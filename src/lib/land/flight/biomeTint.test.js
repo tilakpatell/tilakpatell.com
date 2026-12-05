@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BIOME_TINT, biomeTints, tintAt, tintOf } from './biomeTint';
+import { BIOME_TINT, MARK_PULL, biomeTints, paintAt, paintOf, tintAt, tintOf } from './biomeTint';
 import { weightsAt } from './biomes';
 import { groundColour } from './orbitMap';
 import { sphereField } from './sphereField';
@@ -123,3 +123,59 @@ describe('biomeTints and tintAt', () => {
     }
   });
 });
+
+describe('paintOf: the tint with the land’s marks over it', () => {
+  const spec = roundSpec({ type: 'rock', kind: 'mesas' });
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const dir = randomDirs(1, 3)[0];
+  const w = weightsAt(spec.biomes, ...sphereField(spec).climateAt(dir));
+
+  it('is the tint where the land has no mark, and nothing on a plane planet', () => {
+    expect(paintOf(spec, w)).toEqual(tintOf(spec, w));
+    expect(paintOf(spec, w, 0, 0)).toEqual(tintOf(spec, w));
+    expect(paintOf(planetSpecOf('hoth'), [1], 1, 1)).toEqual([0, 0, 0, 0]);
+  });
+
+  it('is the palette’s rock on a wall: pulled MARK_PULL.rock of the way and more, to within a byte or two of it', () => {
+    const p = paintOf(spec, w, 1, 0);
+    expect(p[3]).toBeGreaterThanOrEqual(MARK_PULL.rock - 1 / 255);
+    // what the ground wears there: its own colour leaned p[3] toward p's
+    const rock = hex(spec.palette.rock);
+    const worn = groundColour(spec, { h: 50, slope: 0, tint: p }).rgb;
+    const bare = groundColour(spec, { h: 50, slope: 0, tint: tintOf(spec, w) }).rgb;
+    const off = (c) => Math.max(...c.map((v, i) => Math.abs(v - rock[i] * 0.99)));
+    expect(off(worn)).toBeLessThan(off(bare));
+    expect(off(worn)).toBeLessThanOrEqual(40);
+  });
+
+  it('leans a silted floor toward the deep, less than a wall leans to rock, and holds its pull to a byte', () => {
+    const withDeep = { ...spec, ground: { palette: { ...spec.palette, deep: '#201810' } } };
+    const p = paintOf(withDeep, w, 0, 1);
+    const t = tintOf(withDeep, w);
+    expect(p[3]).toBeGreaterThan(t[3]);
+    expect(p[3]).toBeLessThan(paintOf(withDeep, w, 1, 0)[3]);
+    expect(Number.isInteger(Math.round(p[3] * 255 * 1e6) / 1e6)).toBe(true);
+    // (no deep in the palette: no pull, the low is the land's own colour)
+    const noDeep = { ...spec, ground: { palette: { low: spec.palette.low, high: spec.palette.high, rock: spec.palette.rock } } };
+    expect(paintOf(noDeep, w, 0, 1)).toEqual(tintOf(noDeep, w));
+  });
+
+  it('grows with the mark, never stepping: a wall fades into the land round it', () => {
+    let last = paintOf(spec, w, 0, 0)[3];
+    for (let r = 0.05; r <= 1.0001; r += 0.05) {
+      const k = paintOf(spec, w, r, 0)[3];
+      expect(k).toBeGreaterThanOrEqual(last);
+      expect(k - last).toBeLessThan(0.08);
+      last = k;
+    }
+  });
+
+  it('is what the field paints there: paintAt(spec, dir) from the field’s own marks', () => {
+    for (const d of randomDirs(200, 23)) {
+      const g = sphereField(spec).groundAt(d);
+      expect(paintAt(spec, d)).toEqual(paintOf(spec, g.w, g.rock, g.sed));
+    }
+    expect(paintAt(planetSpecOf('hoth'), [0, 1, 0])).toEqual([0, 0, 0, 0]);
+  });
+});
+
