@@ -11,7 +11,7 @@
 // were otherwise held on the graphics chip for the rest of the visit, hidden.
 // Its save is kept as it was left; the Menu’s “The arrival” builds them again.
 //
-//   arrivalLater(make, saves) → { built, active, save, start(at), skip(),
+//   arrivalLater(make, saves) → { built, active, opening, save, start(at), skip(),
 //     answer(i), step(dt, pressed), idle(dt), info(), jump(at), dispose() }
 //     make() → world/arrival.js’s createArrival(…), called at the first start() or jump(), and
 //       again at the first after a ride has ended and its sets have gone
@@ -42,6 +42,10 @@ export function arrivalLater(make, saves = null) {
     },
     get active() {
       return made?.active ?? false;
+    },
+    // (a promise of what the ride's first shot waits on, or null: world/arrival.js's `opening`)
+    get opening() {
+      return made?.opening ?? null;
     },
     get save() {
       return made ? made.save : (kept ?? migrate(saves?.get?.(SAVE.key, null)));

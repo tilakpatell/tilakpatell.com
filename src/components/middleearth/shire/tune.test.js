@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createHouse } from '../../../lib/three/house';
 import { shireTuning } from './tune';
-import { MOODS } from './sky';
+import { MOODS } from '../nodes/shire/sky';
 
 const fake = () => {
   const house = createHouse();
