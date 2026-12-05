@@ -71,7 +71,7 @@ export function buildThrone(kit, scene, { dais, fx }) {
     kit.add('cyl', brass, { p: [lx, 1.48, lz], s: [0.9, 0.12, 0.9] });
   }
   const flames = fx(
-    makeFx({ count: 2 * 90, kind: 'fountain', shape: 'glow', size: 0.32, from: (i) => [lamps[i % 2][0], 1.55, lamps[i % 2][1]], color: (i) => (i % 3 ? 0xff8a1e : 0xffd060), additive: true, life: 0.55, rate: 3.2, glow: 2.4, seed: 31 }),
+    makeFx({ count: 2 * 180, kind: 'fountain', shape: 'glow', size: 0.32, from: (i) => [lamps[i % 2][0], 1.55, lamps[i % 2][1]], color: (i) => (i % 3 ? 0xff8a1e : 0xffd060), additive: true, life: 0.55, rate: 3.2, glow: 2.4, seed: 31 }),
   );
   const glow = new THREE.PointLight(0xffa040, 18, 9, 1.6);
   glow.position.set(x, 2.2, z + 1.4);

@@ -289,7 +289,7 @@ export function buildDesi(kit, scene, { detail = 'high', fx } = {}) {
     bake(kit, P.done(), SW);
   }
   // the milk, poured from the pot over his head and down him
-  const n = (k) => Math.round(k * fxScale);
+  const n = (k) => Math.round(2 * k * fxScale); // (twice what it was: the owner wants it everywhere)
   const own = [];
   const addFx = fx ?? ((o) => (own.push(o), scene.add(o.points), o));
   const normal = V(Math.sin(c.face), 0, Math.cos(c.face));

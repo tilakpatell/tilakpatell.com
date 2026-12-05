@@ -402,7 +402,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const crowdKinds = crowd.map((i) => folk.people[i].kind);
 
   // the sparks, the paper, the petals, the rain
-  const n = (k) => Math.round(k * fxScale);
+  const n = (k) => Math.round(2 * k * fxScale); // (twice what it was: the owner wants it everywhere)
   const fx = [];
   const fxOf = (o) => (fx.push(o), scene.add(o.points), o);
   move(buildThrone(kit, scene, { dais, fx: fxOf }));
@@ -413,7 +413,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const fountains = [];
   for (let z = CARPET_END + 0.5; z < GATE_Z - 1; z += 3) for (const s of [-1, 1]) fountains.push([s * 2.4, 0.1, z]);
   for (const [x, z] of [[-9.6, 0], [9.6, 0], [-9.6, 16.2], [9.6, 16.2], [-10.6, -6.5], [10.6, -6.5], [-10.6, -19.5], [10.6, -19.5]]) fountains.push([x, 0.1, z]);
-  const per = low ? 18 : 40;
+  const per = low ? 36 : 80;
   fxOf(makeFx({ count: fountains.length * per, kind: 'fountain', shape: 'glow', size: 0.07, from: (i) => fountains[Math.floor(i / per)], color: (i) => (i % 3 ? 0xffd27a : 0xffffff), additive: true, life: 1.1, rate: 5.5, glow: 3, seed: 1 }));
   const pyroAt = Array.from({ length: 6 }, (_, i) => [STAGE.x1 - 0.4, STAGE.h, STAGE.z - 8 + i * 3.2]);
   const pyro = fxOf(makeFx({ count: n(6 * 80), kind: 'fountain', shape: 'glow', size: 0.1, from: (i) => pyroAt[i % 6], color: () => 0xffe8b0, additive: true, life: 1.3, rate: 10, glow: 0, seed: 2 }));

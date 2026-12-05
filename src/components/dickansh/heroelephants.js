@@ -572,8 +572,8 @@ export function buildElephants(scene, { detail = 'high', fx, heroZ = HERO_Z } = 
   const own = [];
   const addFx = fx ?? ((o) => (own.push(o), group.add(o.points), o));
   const sprays = herdList.map((e, i) => ({
-    burst: addFx(makeFx({ count: Math.round(260 * fxScale), kind: 'burst', shape: 'petal', size: 0.17, from: () => [0, 0, 0], color: (k) => PETALS[k % PETALS.length], dir: [0, 1, 0.3], rate: 6.5, life: 4.2, seed: 80 + i })),
-    jet: addFx(makeFx({ count: Math.round(120 * fxScale), kind: 'fountain', shape: 'petal', size: 0.15, from: () => [0, 0, 0], color: (k) => PETALS[(k + 2) % PETALS.length], life: 1.3, rate: 4.2, seed: 90 + i })),
+    burst: addFx(makeFx({ count: Math.round(260 * 2 * fxScale), kind: 'burst', shape: 'petal', size: 0.17, from: () => [0, 0, 0], color: (k) => PETALS[k % PETALS.length], dir: [0, 1, 0.3], rate: 6.5, life: 4.2, seed: 80 + i })),
+    jet: addFx(makeFx({ count: Math.round(120 * 2 * fxScale), kind: 'fountain', shape: 'petal', size: 0.15, from: () => [0, 0, 0], color: (k) => PETALS[(k + 2) % PETALS.length], life: 1.3, rate: 4.2, seed: 90 + i })),
     fired: true,
   }));
   for (const s of sprays) s.jet.points.visible = false;

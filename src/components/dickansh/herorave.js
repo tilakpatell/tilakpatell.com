@@ -31,7 +31,7 @@ const GULAL = [
 
 export function buildRave(kit, scene, { detail = 'high', fx, fire, time }) {
   const low = detail === 'low';
-  const n = (k) => Math.round(k * (low ? 0.35 : detail === 'mid' ? 0.65 : 1));
+  const n = (k) => Math.round(2 * k * (low ? 0.35 : detail === 'mid' ? 0.65 : 1));
 
   // the moving heads, on road cases round the floor, pointing at the sky
   const caseMat = kit.mat('roadCase', { color: 0x15161a, roughness: 0.6, metalness: 0.3 });
