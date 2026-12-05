@@ -1,7 +1,7 @@
 /* The launch's full-page screens: the welcome, the quick tour and the
    arrival (components/launch). */
 
-/* The welcome at the front door (Welcome.jsx), on every visit: a title card
+/* The welcome at the front door (Welcome.jsx): a title card
    over the starfield the crawl opens on, a planet's edge lit by the sun the
    map has at its middle, and the ways in. Above everything. The quick tour
    (QuickTour.jsx) is the same frame with its cards in it.
@@ -333,6 +333,14 @@
 @media (max-width: 640px), (max-aspect-ratio: 9/10) {
   .launch-arrive .launch-arrive-veil { right: 0; bottom: var(--horizon-h); }
   .launch-arrive .welcome-horizon { position: absolute; right: 0; bottom: 0; left: 0; margin: 0; }
+}
+/* A return's two ways out, under the bar: quiet links side by side, each a
+   full control's height to press */
+.launch-arrive-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.5rem; }
+.launch-arrive-ways button { min-height: 36px; padding: 0 0.25rem; font-size: var(--fs-sm); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 4px; }
+.launch-arrive-ways button:hover { text-decoration-color: currentColor; }
+@media (pointer: coarse) {
+  .launch-arrive-ways button { min-height: 44px; }
 }
 /* (the planet is already up when the arrival comes, behind the tour or the
    cockpit's white: it doesn't rise in again) */

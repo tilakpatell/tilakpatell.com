@@ -1,27 +1,37 @@
-import { lazy, startTransition, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ErrorBoundary from '../ErrorBoundary';
 import { local, prefersReducedMotion } from '../../lib/hooks';
 import { gpu, mode3D, resolve3D } from '../../lib/gpu';
 import { introPlaying } from '../../lib/stale';
 import { isMapPath, readStart, saveStart } from '../../lib/view';
+import { INTRO_EVENT, markSeen } from '../../lib/visit';
+import { audioContext } from '../../lib/audio';
 import { mapMade, mapState, onMapState } from '../../lib/mapReady';
 import { TOUR_KEY, writeProgress } from '../../lib/tour';
 import { BRIEF_KEY, sawBrief } from '../tour/brief';
-import { after, arrival, covers, mapAhead, readPath, visitOf, waysIn } from './rules';
+import { after, arrival, covers, firstStage, mapAhead, readPath, visitOf, waysIn } from './rules';
 import { FLY_BRIEF } from './cards';
 import { useMapState } from './useLaunch';
 
 // The launch: everything between arriving at the front door (/) and flying
 // the universe, in one place (rules.js has its rules). index.html decides a
-// visit gets one (html[data-intro]: '1' a first visit, 'back' a return, at
-// the front door only) and covers the page until it starts. Then:
+// visit gets one (html[data-intro], by lib/visit's doorFor: '1' a first
+// visit, 'back' a return with no pick kept, 'go' a return who picked the
+// universe, at the front door only) and covers the page until it starts. Then:
 //
 //   welcome → quick tour → opening crawl → cockpit → arrival → the universe
 //
 // any part skipped (Skip to the universe, Skip the intro, Esc) straight to
-// the arrival; a return's welcome offers the universe (or the classic site,
-// last picked) with the intro beside it. The whole time the page underneath
+// the arrival. A return who picked the universe opens on the arrival, with
+// nothing to press: its card greets them and has the intro and the classic
+// site under its bar. A return who picked the classic site never gets here
+// (index.html sends them to /home). A return with no pick kept meets the
+// welcome's return face, the universe first with the intro beside it. And
+// the intro asked for again (lib/visit's replayIntro: ⌘K, the settings)
+// plays from the welcome wherever the visitor is, as a 'replay': it keeps
+// nothing and changes nothing kept, its second button and Esc put it away,
+// and it ends in the universe as the intro does. The whole time the page underneath
 // is covered (html[data-covered]): the universe map is made behind the
 // cover, a slice at a time in the page's idle moments (universe/
 // prepFrame.js), so it isn't drawn, and nothing over it waits on it. The
@@ -59,23 +69,24 @@ const UNCOVER_AFTER = 80; // ms: the arrival's card painted before the map under
 
 function Run() {
   const navigate = useNavigate();
-  const [visit] = useState(() => visitOf(document.documentElement.dataset.intro));
-  const [ways] = useState(() => waysIn({ visit, start: readStart() }));
+  const [door] = useState(() => document.documentElement.dataset.intro);
+  const [doorWays] = useState(() => waysIn({ visit: visitOf(door), start: readStart() }));
   const [reduced] = useState(prefersReducedMotion);
-  const [stage, setStage] = useState(() => (visit ? 'welcome' : null));
-  const [ride, setRide] = useState(null); // ⌘K's replay: { vehicle }, or null for the front door's
+  const [stage, setStage] = useState(() => firstStage(door));
+  const [ride, setRide] = useState(null); // ⌘K's cockpit again: { vehicle }, or null for the front door's
+  const [replay, setReplay] = useState(false); // the intro asked for again: nothing picked, nothing kept changed
+  const [greet, setGreet] = useState(() => firstStage(door) === 'arrive'); // a return sent straight into the arrival: its card greets them
+  const visit = replay ? 'replay' : visitOf(door);
+  const ways = useMemo(() => (replay ? waysIn({ visit: 'replay' }) : doorWays), [replay, doorWays]);
   const [peaked, setPeaked] = useState(false); // the cockpit's flash has come: the arrival waits under its white
   const [arriveUp, setArriveUp] = useState(false); // the arrival mounted once it's wanted, and kept for its fade
   const map = useMapState();
 
   // a visit had: the next one is a return (index.html)
   useEffect(() => {
-    if (!stage) return;
-    try {
-      window.localStorage.setItem('tp-intro', '1');
-    } catch {
-      /* storage unavailable */
-    }
+    if (stage) markSeen();
+    // (any arrival after another part is the launch's own, not a greeting)
+    if (stage && stage !== 'arrive') setGreet(false);
   }, [stage]);
   // what comes next, fetched while this part is up: the map's code behind a
   // welcome that leads to it, the intro's parts once it may be started
@@ -102,8 +113,9 @@ function Run() {
     if (stage !== 'cockpit') setPeaked(false);
   }, [stage]);
   useEffect(() => () => cover(false), []);
-  // (a reload for the new build in the middle of a first visit's launch plays it again: lib/stale)
-  useEffect(() => introPlaying(Boolean(stage) && !ride), [stage, ride]);
+  // (a reload for the new build in the middle of a first visit's launch plays it again: lib/stale;
+  // a return's, or the intro asked for again, forgets nothing)
+  useEffect(() => introPlaying(Boolean(stage) && !ride && !replay && door === '1'), [stage, ride, replay, door]);
 
   // ⌘K: back to the cockpit, from anywhere
   useEffect(() => {
@@ -117,10 +129,22 @@ function Run() {
     return () => window.removeEventListener('tp:cockpit', again);
   }, [stage]);
 
+  // the intro again, from anywhere (lib/visit's replayIntro)
+  useEffect(() => {
+    const again = () => {
+      if (stage) return;
+      setReplay(true);
+      setStage('welcome');
+    };
+    window.addEventListener(INTRO_EVENT, again);
+    return () => window.removeEventListener(INTRO_EVENT, again);
+  }, [stage]);
+
   const finish = useCallback(() => {
     cover(false);
     setStage(null);
     setRide(null);
+    setReplay(false);
     focusMain();
   }, []);
 
@@ -167,6 +191,10 @@ function Run() {
   // the welcome's ways in (rules.js's waysIn): each is the front door's
   // choice too, kept (lib/view's saveStart), so a return opens on it
   const pick = (way) => {
+    // the intro asked for again: put away, or played from where the visitor
+    // is (the cockpit's launch takes them out to the map)
+    if (way === 'back') return finish();
+    if (replay) return setStage('tour');
     // (the classic site, or its résumé page for whoever came for that)
     const read = readPath(way);
     if (read) {
@@ -192,6 +220,19 @@ function Run() {
   // the cover between them while its file comes
   const onTo = useCallback((next) => startTransition(() => setStage(next)), []);
   const closeCrawl = useCallback(() => onTo('cockpit'), [onTo]);
+  // the arrival's ways out, for a return sent straight into it: the intro
+  // (the tour at once: the welcome's button has been pressed, in effect, and
+  // the card stays up till the tour can draw) or the classic site, kept
+  const greeted = {
+    onIntro: () => {
+      audioContext(); // inside the click, so the crawl's music may play
+      startTransition(() => {
+        setReplay(true);
+        setStage('tour');
+      });
+    },
+    onClassic: () => pick('classic'),
+  };
 
   const arriving = stage === 'arrive' || (stage === 'cockpit' && peaked && !made());
   useEffect(() => {
@@ -225,7 +266,10 @@ function Run() {
             onCard,
             onDone: () => {
               toured();
-              onTo(after('tour', { reduced }));
+              const next = after('tour', { reduced });
+              // (asked for again with reduced motion, there's no cockpit to take them out to the map)
+              if (replay && next === 'arrive' && !isMapPath(pathNow())) navigate('/universe');
+              onTo(next);
             },
             onSkipIntro: () => {
               toured();
@@ -251,7 +295,7 @@ function Run() {
         />
       )}
       {/* (mounted with the launch, drawing nothing till it's wanted, so it's there the moment it is) */}
-      {(stage || arriveUp) && <Arrive shown={arriving} map={map} onSkip={finish} />}
+      {(stage || arriveUp) && <Arrive shown={arriving} map={map} onSkip={finish} ways={greet ? greeted : null} />}
     </Suspense>
   );
 }
