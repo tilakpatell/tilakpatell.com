@@ -82,3 +82,36 @@ describe('a house', () => {
     expect(act(s, 'ask', [YOU.id]).state.duel.houses).toEqual({ a: 'ravenclaw', b: null });
   });
 });
+
+describe('a duel seen by those standing by', () => {
+  const C = { id: 'c'.repeat(10), name: 'Charlie', where: '/hogwarts', mate: false, ally: false };
+  const D = 'd'.repeat(10);
+  it('a cast goes to the whole place, naming who it is cast at, and is read with it', () => {
+    const asked = act(kitted(), 'ask', [YOU.id]).state;
+    const from = { id: YOU.id, name: YOU.name, where: '/hogwarts', mate: false, ally: false };
+    const on = step(asked, { type: 'msg', msg: { t: 'yes', n: asked.duel.n, k: [], h: null }, from }, ctx()).state;
+    expect(on.duel.phase).toBe('on');
+    const out = act(on, 'cast', ['stupefy'], ctx({ now: on.duel.start + 500 }));
+    expect(out.send).toHaveLength(1);
+    expect(out.send[0].to).toBeUndefined();
+    expect(out.send[0].data).toMatchObject({ t: 'c', s: 'stupefy', w: YOU.id });
+    expect(read(out.send[0].data)).toMatchObject({ t: 'c', w: YOU.id });
+    // (an older wand's cast, with no one named, still reads)
+    expect(read({ t: 'c', n: 5, i: 2, s: 'stupefy', r: 1, ms: 1 }).w).toBeUndefined();
+  });
+  it('a bystander keeps the bolt a moment as something seen, and nothing of the duel', () => {
+    const s = kitted();
+    const c = ctx({ peers: [C] });
+    const heard = step(s, { type: 'msg', msg: { t: 'c', n: 3, i: 1, s: 'stupefy', r: 1, ms: 400, w: D }, from: C }, c).state;
+    expect(heard.duel).toBeNull();
+    expect(view(heard, c).seen).toEqual([{ key: `${C.id}:3:1`, from: C.id, to: D, spell: 'stupefy', at: 1000 }]);
+    // (the same said twice is one bolt; one cast at you is the duel's, not a sight; one from elsewhere isn't seen)
+    expect(step(heard, { type: 'msg', msg: { t: 'c', n: 3, i: 1, s: 'stupefy', r: 1, ms: 400, w: D }, from: C }, c).state.seen).toHaveLength(1);
+    expect(step(s, { type: 'msg', msg: { t: 'c', n: 3, i: 1, s: 'stupefy', r: 1, ms: 400, w: ME.id }, from: C }, c).state.seen).toEqual([]);
+    expect(step(s, { type: 'msg', msg: { t: 'c', n: 3, i: 1, s: 'stupefy', r: 1, ms: 400, w: D }, from: { ...C, where: '/universe' } }, c).state.seen).toEqual([]);
+    // (let go once it has had time to land, or when its caster goes)
+    expect(step(heard, { type: 'tick' }, ctx({ now: 6000, peers: [C] })).state.seen).toEqual([]);
+    expect(step(heard, { type: 'gone', id: C.id }, ctx({ now: 1500, peers: [] })).state.seen).toEqual([]);
+    expect(step(heard, { type: 'tick' }, ctx({ now: 1500, peers: [C] })).state.seen).toHaveLength(1);
+  });
+});
