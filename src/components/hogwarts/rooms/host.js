@@ -255,16 +255,28 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
     veil.updateMatrixWorld(true);
   };
   const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  // (one cover live at a time: a new one takes over the last. `heldBefore` is the walk's hold from before the first
+  // of them, given back when the last ends or is put away; the eye, as it was, put back before the veil lifts)
   let covering = 0;
+  let coverOn = false;
+  let heldBefore = false;
+  const uncover = () => {
+    veil.visible = false;
+    veil.removeFromParent();
+    if (coverOn) host.hold = heldBefore;
+    coverOn = false;
+  };
   const cover = async (r) => {
     if (!camera || !scene || typeof requestAnimationFrame !== 'function') return;
     const ticket = ++covering;
-    const was = host.hold;
+    if (!coverOn) heldBefore = host.hold;
+    coverOn = true;
     host.hold = true;
     scene.add(veil);
     veil.visible = true;
     veil.material.opacity = 1;
     const eye = camera.position.clone();
+    const was = { q: camera.quaternion.clone(), fov: camera.fov };
     const look = eye.clone();
     const yaw = walker?.state?.yaw ?? 0;
     const t0 = now();
@@ -301,14 +313,22 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
       while (live() && !settled && now() - t0 < COVER.readyMs) await tick();
       if (settled) await turn();
     }
-    // facing the way in again, until it runs smooth or the cap
-    look.set(eye.x - Math.sin(yaw), eye.y, eye.z - Math.cos(yaw));
-    camera.lookAt(look);
     while (live() && good < 2 && !(now() - t0 > COVER.capMs && frames >= COVER.minFrames)) await tick();
-    if (covering === ticket) host.hold = was;
-    for (let k = 1; k <= COVER.fade && live(); k++) {
+    // (taken over by another room's cover, or the room left: that one, or leave(), puts things away)
+    if (covering !== ticket) return;
+    // the eye exactly as it was (the walk puts it each frame from here on, pitch and all), the walk given back
+    camera.position.copy(eye);
+    camera.quaternion.copy(was.q);
+    if (camera.fov !== was.fov) {
+      camera.fov = was.fov;
+      camera.updateProjectionMatrix?.();
+    }
+    camera.updateMatrixWorld?.(true);
+    host.hold = heldBefore;
+    coverOn = false;
+    for (let k = 1; k <= COVER.fade && covering === ticket && room === r; k++) {
       veil.material.opacity = 1 - k / COVER.fade;
-      if (walker && !host.hold) veilOn();
+      veilOn();
       await nextFrame();
     }
     if (covering !== ticket) return;
@@ -328,6 +348,10 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
     },
     get walker() {
       return walker;
+    },
+    // (the door's cover is up)
+    get covered() {
+      return coverOn;
     },
     async enter(roomId, { at = null, yaw = null, props = {}, walk = true, from = null } = {}) {
       const ticket = ++entering;
@@ -408,6 +432,8 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
     },
     // out the way you came: into the room you were in before this one, at its door
     back() {
+      // (not while the door's cover is up: nothing is done behind it)
+      if (coverOn) return true;
       const was = behind.pop();
       if (!was || !room) return false;
       host.enter(was.id, { at: was.at, yaw: was.yaw }).catch(() => host.leave());
@@ -415,6 +441,11 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
     },
     leave({ quiet = false, keep = false } = {}) {
       if (!keep) behind.length = 0;
+      // (a cover up for the room being left is put away, the walk's hold given back)
+      if (coverOn || veil.parent) {
+        covering++;
+        uncover();
+      }
       if (!room) return;
       clearInterval(arriving);
       arriving = null;
@@ -441,6 +472,7 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
     },
     // E at a door, or the prompt’s own button on touch: what the door does, or through it
     act() {
+      if (coverOn) return true;
       if (!near || !room) return false;
       if (near.act) near.act();
       else if (near.to === 'out') {
@@ -492,13 +524,16 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
         }
         if (pressed('act')) host.act();
       }
+      // (nothing in the room happens behind the door's cover: no line said, no lesson begun)
+      if (coverOn) return true;
       room?.step?.(dt, { camera, input, at: walker ? host.frame([walker.state.x, walker.state.z]) : null, hold: (on) => (host.hold = Boolean(on)) });
       return true;
     },
     dispose() {
       gone = true;
-      covering++;
       host.leave({ quiet: true });
+      covering++;
+      uncover();
       veil.removeFromParent();
       veil.geometry.dispose();
       veil.material.dispose();
