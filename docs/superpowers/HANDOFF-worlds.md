@@ -104,6 +104,8 @@ The party’s second pass (2026-12-05): the signs’ Telugu in the world’s own
 
 The party’s third pass (2026-12-05): the searchlights stand on their trailers outside the gate, a barrel with its fins and burning lens on a yoke that turns, their beams slim (`herobeams.js`, which now holds the beam’s shader the stage’s beams use too); the island’s beams come out of moving heads round its rim, panning and tilting, in the same haze as the lawn’s; the LED cubes’ faces are panels of LED dots in a black frame; everyone at the party has a soft dark shadow under their feet (`herofolk.js`, one draw for the crowd: it stands them on the LED floor, where a lamp’s shadow could never show); and the dancers on the floor stand on it, 16 cm up, where before their feet were in it (`heroset.js`), with the floor walkable on foot (`partywalk.js`) and the trailers in the way.
 
+The world’s cost, measured (2026-12-05): `scripts/dickansh-cost.mjs` seals a made-up museum and walks every place at every tier and on a phone, recording the renderer’s counts, the lights, the heap and the bytes, each frame’s draws put down to the scene’s parts; the numbers and how to read them are `docs/superpowers/evidence/dickansh/`. From it: from under the island’s floor the cases it hides aren’t drawn (`island.js`’s `underFloor`, tested; the net centre at mid 353 → 267 draws, on foot there 371 → 243), the friendship wall’s cards are two draws each where they were six, and the low tier draws no bloom. The party is the heaviest place (740k triangles at low, 1.5M at ultra); the first load is 9.7 MB, 13.2 MB in all at low (no `WORLD_MB` row: the world is kept out of `worlds.js` on purpose).
+
 ## Left
 
 ### Albuquerque
@@ -192,6 +194,10 @@ The party’s third pass (2026-12-05): the searchlights stand on their trailers 
 - The birthday clip from 2:30 to 3:55 was never seen playing. Started from its real control in the container, the reel comes up with no music over it, YouTube’s player loads and cues 2:30, and the reel hears it; but the headless browser draws no picture (the player stays unstarted, with no error). Watch it once on a real browser. In the container the albums’ player says “Video unavailable” though all four videos are public and embeddable (YouTube’s oEmbed answers for each): the container’s network, most likely, but worth a look on a real connection.
 - The party was measured only in software GL; its draws and frame time on a real chip are still to be read, the serial lights’ points and the washes included (they are three draws).
 - Shadows: everyone has a soft one underfoot now, but nothing casts a real one. The hero’s spotlight casting onto the dais and the lawn is the next step, if a real chip can afford it.
+- The party’s cost (the hero-entry lane has the numbers): at low the garden’s trees are 169k triangles, a twenty-mesh group 142k and two instanced icosahedra 74k between them; the venue stays on the chip after you leave (textures 155 → 197, geometries 362 → 653); the island’s party is 20 to 47 draws in every island view.
+- The gate’s cost (the crossing lane has the numbers): ten palm clones of five parts (50 draws) and the diyas and flames (about fifty more), none instanced; the sun’s 2048 shadow on every tier; the 3 MB gopuram.
+- On a phone with 3D on: the computer’s tab row runs off the right edge and the achievement toast covers its title bar; after the party the video wall stays on screen as a black box over the island (`HeroEntry.jsx`, desktop too); the gate’s banner is cut off in portrait. `docs/superpowers/evidence/dickansh/README.md`, “The phone”.
+- The island at high carries 18 point lights (a lamp in each case’s lid): read its frame time on a real chip.
 
 ## The owner’s rules
 
