@@ -35,6 +35,16 @@ const TAN = Math.tan((FOV * Math.PI) / 360);
 // camera looks down at it (scene.js's TILT).
 export const CHASE = { ahead: 0.15, up: 0.1, dist: 1.1, speed: 0.24, streak: 0.12, tilt: 0.21 };
 
+// How quickly the chase camera's way round comes after the ship's, a second
+// (scene.js's follow slerps after it at this): in the pilot's seat it's your
+// head, all but at once; behind the ship it's the Camera follow setting's
+// share of `chase`. In a steady turn it trails the nose by the turn's rate
+// over this, so it's tight enough that a full swing leaves the ship under
+// 18° off the view (it had been 4.5 a second: 26°, the nose well off to one
+// side of the sights) and the view's back in line about half a second after.
+export const CAMERA_FOLLOW = { chase: 6.5, seat: 20 };
+export const camFollowK = (setting = 1, seat = false) => (seat ? CAMERA_FOLLOW.seat : CAMERA_FOLLOW.chase * setting);
+
 export const chaseDist = ({ speed = 0, boost = 1, streak = 0 } = {}) => CHASE.dist + Math.min(Math.abs(speed) / boost, 1.5) * CHASE.speed + streak * CHASE.streak;
 
 // How far in front of the camera, along its view, the ship sits at a chase
