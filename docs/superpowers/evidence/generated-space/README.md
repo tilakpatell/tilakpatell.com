@@ -68,3 +68,5 @@ After #1513 merged, what its “Left” held, 2026-12-05. `belts.jpg` is five vi
 
 **The endless check** in plain Node, `--only system,travel`: `start`, `system` and `travel` ok, no pop, the planet’s park held for 30 s.
 
+**Merged with the hand-made worlds’ orbits** (#1549, which rings each hand-made world’s keep-out and takes ten small generated things out of two worlds’ bands). No digest moved because of the merge: `fingerprint.json` and `links.test.js` are as the spacing left them, and that lane’s `keepOuts.test.js`, `worldRings.test.js` and `worldsFollow` tests pass unchanged, `keepOuts.test.js` among them holding every generated system’s reach, the wider one, clear of every hand-made world’s ring. `spaced.jpg` is the nursery’s belt and the spaced system from above, taken on the merged tree.
+
