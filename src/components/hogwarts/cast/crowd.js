@@ -139,10 +139,11 @@ const seatBody = (bodies, i) => {
 };
 
 // How a crowd loads a body: bare (the library's clips, fetched once for all the bodies, not three files of
-// its own each) and from the small cut, near places too (a near place is cut to 3,800 triangles, the small
-// cut's 2,500 whole): six bodies loaded whole, the tier's cut and three clips each, were 0.6 MB more of the
-// arrival's first download than the three before them, and the near ones' full cuts as much again.
-export const bodyFor = () => ({ bare: true, cut: 'lo' });
+// its own each) and from the small cut, so the arrival's first download carries six bodies at about 90 KB
+// each (whole, their cuts and clips, they were 0.6 MB more than the three before them, and the near seats'
+// full cuts as much again). A body is made sharp for its near seats on demand (`fine`, `sharpen`): its full
+// cut is fetched and its near bakes made again from it.
+export const bodyFor = (lod) => (lod === 'fine' ? { bare: true } : { bare: true, cut: 'lo' });
 
 const FRAMES = { low: 4, mid: 6, high: 8, ultra: 10 };
 // the triangles a figure in the crowd is cut to, by the tier: across the
@@ -169,6 +170,25 @@ const ASK_NEAR = 15; // m
 // which cut a place at d metres from the eye is drawn at, and whether its near cut is wanted ready by now
 export const lodFor = (d, distant = true) => (d < NEAR ? 'near' : d > DISTANT && distant ? 'distant' : 'far');
 export const wantsNear = (d) => d < ASK_NEAR;
+
+// Which bodies are made sharp now (pure): within arm's length (under NEAR) the FINE.first nearest at
+// once (the one beside you in the boat on the ride); within ASK_NEAR any, once the crowd has been shown FINE.shown
+// seconds (the hall's next tables, a platform walked along). nearest: [[body, metres]], nearest first;
+// done: the bodies already made sharp.
+// (one at arm's length on the ride: its full cut is some 0.2 MB of the arrival's first download, two would be 0.4)
+export const FINE = Object.freeze({ first: 1, shown: 20 });
+export function sharpen(nearest, done, shown) {
+  const out = [];
+  let early = done.size;
+  for (const [body, d] of nearest) {
+    if (done.has(body)) continue;
+    if (d < NEAR && early < FINE.first) {
+      out.push(body);
+      early++;
+    } else if (d < ASK_NEAR && shown >= FINE.shown) out.push(body);
+  }
+  return out;
+}
 const RELOD = 0.4; // s between looks at who is near
 const cuts = new Map(); // `${body}|${triangles}` → Promise<[geometry]> (each skinned mesh’s, cut)
 
@@ -191,7 +211,7 @@ async function slice() {
   sliceStart = now();
 }
 function bakeShared(tpl, clip, opts) {
-  const key = `${tpl.name}|${clip}|${opts.frames}|${opts.height.toFixed(2)}|${opts.triangles}|${opts.permissive}`;
+  const key = `${tpl.file ?? tpl.name}|${clip}|${opts.frames}|${opts.height.toFixed(2)}|${opts.triangles}|${opts.permissive}`;
   if (!bakes.has(key)) {
     const job = queue.then(async () => {
       sliceStart = now();
@@ -256,7 +276,7 @@ function painted(g, map) {
 }
 
 async function cutFigure(tpl, triangles, permissive) {
-  const key = `${tpl.name}|${triangles}|${permissive}`;
+  const key = `${tpl.file ?? tpl.name}|${triangles}|${permissive}`;
   if (!cuts.has(key)) {
     const meshes = [];
     tpl.scene.traverse((o) => o.isSkinnedMesh && meshes.push(o));
@@ -373,7 +393,7 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
   const group = new THREE.Group();
   group.name = 'hogwarts:crowd';
   const frames = FRAMES[tier] ?? FRAMES.high;
-  const lods = [{ lod: 'far', triangles: CUT[tier] ?? CUT.high, permissive: true }, ...((CUT_NEAR[tier] ?? 0) ? [{ lod: 'near', triangles: CUT_NEAR[tier], permissive: false }] : []), ...((CUT_DISTANT[tier] ?? 0) ? [{ lod: 'distant', triangles: CUT_DISTANT[tier], permissive: true }] : [])];
+  const lods = [{ lod: 'far', triangles: CUT[tier] ?? CUT.high, permissive: true }, ...((CUT_NEAR[tier] ?? 0) ? [{ lod: 'near', triangles: CUT_NEAR[tier], permissive: false }, { lod: 'fine', triangles: CUT_NEAR[tier], permissive: false }] : []), ...((CUT_DISTANT[tier] ?? 0) ? [{ lod: 'distant', triangles: CUT_DISTANT[tier], permissive: true }] : [])];
   // each place: its body, where it is in its clip and how fast it goes
   // through it (no two breathe together), what it is doing, how near the eye
   const places = spots.map((s, i) => {
@@ -395,7 +415,8 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
     set.slots.length = 0;
     for (const p of places) {
       // (a place drawn near or distant, if that set has come; else far)
-      const at = p.lod !== 'far' && sets.has(`${body}|${clip}|${p.lod}`) ? p.lod : 'far';
+      // (a near place from its body's full cut once that is baked, else the small cut's, else far)
+      const at = p.lod === 'near' && sets.has(`${p.body}|${clip}|fine`) ? 'fine' : p.lod !== 'far' && sets.has(`${p.body}|${clip}|${p.lod}`) ? p.lod : 'far';
       if (p.body !== body || p.doing !== clip || at !== lod) continue;
       q.setFromAxisAngle(up, p.yaw ?? 0);
       // (sat: the baked hips put on the seat, turned as the place faces)
@@ -442,12 +463,13 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
     set.mesh.morphTexture.needsUpdate = true;
   };
 
-  const templates = new Map(); // body → template
+  const templates = new Map(); // body → its small cut's template
+  const fine = new Map(); // body → its full cut's template, once made sharp
   // a body doing its clips at a cut, baked (or taken from the shared bakes) and drawn
   const want = async (body, lod) => {
-    const tpl = templates.get(body) ?? (await loadFigure(body, rt, bodyFor(lod)));
+    const tpl = lod === 'fine' ? fine.get(body) : templates.get(body) ?? (await loadFigure(body, rt, bodyFor(lod)));
     if (!tpl || gone) return;
-    templates.set(body, tpl);
+    if (lod !== 'fine') templates.set(body, tpl);
     const spec = lods.find((l) => l.lod === lod);
     if (!spec) return;
     const h = height ?? heightOf(body);
@@ -488,6 +510,19 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
     asked.add(`${body}|${lod}`);
     want(body, lod).catch(() => {});
   };
+  // a body made sharp: its full cut fetched and its near places baked again from it, drawn in place of the small cut's once ready
+  const sharp = new Set();
+  const upgrade = (body) => {
+    sharp.add(body);
+    loadFigure(body, rt, bodyFor('fine'))
+      .then((tpl) => {
+        if (!tpl || gone) return;
+        fine.set(body, tpl);
+        ask(body, 'fine');
+      })
+      .catch(() => {});
+  };
+  let shown = 0;
   const ready = (async () => {
     for (const body of [...new Set(places.map((p) => p.body))]) await want(body, 'far');
     return !gone;
@@ -541,19 +576,23 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
         sinceLod = 0;
         group.updateWorldMatrix(true, false);
         group.worldToLocal(eye.copy(ctx.camera.position));
+        const nearest = new Map(); // body → its nearest place's distance
         for (const p of places) {
           const d = Math.hypot(p.at[0] - eye.x, p.at[2] - eye.z);
           const lod = lodFor(d, lods.some((l) => l.lod === 'distant'));
           if (lod === 'distant') ask(p.body, lod);
           if (wantsNear(d)) ask(p.body, 'near');
+          if (d < (nearest.get(p.body) ?? Infinity)) nearest.set(p.body, d);
           if (lod !== p.lod) {
             p.lod = lod;
             back = true;
           }
         }
+        if (lods.some((l) => l.lod === 'near')) for (const body of sharpen([...nearest].sort((a, b) => a[1] - b[1]), sharp, shown)) upgrade(body);
       }
       if (back) relayout();
       if (!group.visible) return;
+      shown += dt;
       for (const set of sets.values()) if (set.mesh.count) pose(set);
     },
     info() {

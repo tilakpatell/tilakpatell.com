@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AXES, KEYS, SHARED_KEYS } from './keys';
-import { BOARD, DOWN_KEYS, LEAVE_FADE, STEP_OUT, WALK_AXES, WALK_KEYS, createFlightLanding, flyKeys, pressed, walkInput } from './landing';
+import { BOARD, DOWN_KEYS, LEAVE_FADE, STEP_OUT, TOUCH_WORDS, WALK_AXES, WALK_KEYS, createFlightLanding, flyKeys, pressed, walkInput } from './landing';
 import { createFooting } from './footing';
-import { LAND, LEAVE, LIFT } from '../../../lib/land/flight/touchdown';
+import { LAND, LEAVE, LIFT, TOUCH } from '../../../lib/land/flight/touchdown';
 import { FOOT_WORDS, LAND_WORDS, createJump } from '../../universe/shared/foot';
 
 // a flat field at 40 m, a generated place's spec, the universe's walk over it
@@ -66,7 +66,7 @@ describe('the flight’s landing: its keys', () => {
     expect(flyKeys({ walkable: false, canLeave: false })).toEqual({ ...KEYS, ...SHARED_KEYS });
     expect(flyKeys({ walkable: true, canLeave: false })).toEqual({ ...KEYS, ...SHARED_KEYS, land: ['KeyL'] });
     expect(flyKeys({ walkable: true, canLeave: true })).toEqual({ ...KEYS, ...SHARED_KEYS, land: ['KeyL'], takeoff: ['KeyT'] });
-    expect(DOWN_KEYS).toEqual({ out: ['KeyG'], takeoff: ['KeyT'], faster: KEYS.faster });
+    expect(DOWN_KEYS).toEqual({ out: ['KeyG'], takeoff: ['KeyT'], faster: KEYS.faster, rise: ['KeyS', 'ArrowDown'] });
     expect(Object.keys(WALK_KEYS).sort()).toEqual(['back', 'board', 'forward', 'jump', 'left', 'right', 'run', 'stepL', 'stepR']);
     expect(WALK_AXES).toEqual({ move: ['back', 'forward'], turn: ['left', 'right'], strafe: ['stepL', 'stepR'] });
     expect(LEAVE_FADE).toBe(0.6);
@@ -321,7 +321,7 @@ describe('the flight’s landing', () => {
     r.step(0.1, { press: ['KeyL'] });
     expect(r.landing.keys()).toEqual({ keys: {}, axes: {} });
     r.until('down');
-    expect(Object.keys(r.landing.keys().keys).sort()).toEqual(['faster', 'out', 'takeoff']);
+    expect(Object.keys(r.landing.keys().keys).sort()).toEqual(['faster', 'out', 'rise', 'takeoff']);
     expect(r.landing.keys().axes).toEqual({});
     r.step(0.1, { press: ['KeyG'] });
     const walk = r.landing.keys();
@@ -440,5 +440,49 @@ describe('the flight’s landing', () => {
     expect(r.landing.takeoff()).toBe(true);
     expect(r.landing.phase).toBe('lift');
     expect(FOOT_WORDS.takeoff).toBe('Take off');
+  });
+});
+
+describe('the flight’s landing by hand', () => {
+  const low = { y: FLAT + 4, speed: 10, pitch: 0, vy: -5 };
+
+  it('lets a slow, level ship down onto flat ground and parks it there', () => {
+    const r = rig();
+    r.ship = low;
+    expect(r.landing.touch(r.ship)).toBe(true);
+    expect(r.landing.phase).toBe('land');
+    expect(r.told.some((e) => e.type === 'toast' && e.text === TOUCH_WORDS.down)).toBe(true);
+    r.step(TOUCH + 0.1);
+    expect(r.landing.phase).toBe('down');
+    expect(r.ship.y).toBeCloseTo(FLAT + LAND.rest, 6);
+    expect(r.ship.x).toBe(0);
+  });
+
+  it('won’t touch down fast, nose-down, on rough ground, or where nobody lands', () => {
+    const fast = rig();
+    expect(fast.landing.touch({ ...fast.ship, ...low, speed: 200 })).toBe(false);
+    const dive = rig();
+    expect(dive.landing.touch({ ...dive.ship, ...low, pitch: -0.8 })).toBe(false);
+    const rough = rig({ field: { heightAt: (x) => x * 0.6 } });
+    expect(rough.landing.touch({ ...rough.ship, ...low })).toBe(false);
+    expect(rough.told.filter((e) => e.type === 'toast' && e.text === LAND_WORDS.rough)).toHaveLength(1);
+    // (said once in a while, not every frame it skims)
+    expect(rough.landing.touch({ ...rough.ship, ...low })).toBe(false);
+    expect(rough.told.filter((e) => e.type === 'toast' && e.text === LAND_WORDS.rough)).toHaveLength(1);
+    const named = rig({ walkable: false, canLeave: false });
+    expect(named.landing.touch({ ...named.ship, ...low })).toBe(false);
+    expect(named.landing.phase).toBe('fly');
+  });
+
+  it('rises straight up off the ground into a hover on S, and flies from there', () => {
+    const r = parked();
+    expect(r.landing.info().can.rise).toBe(true);
+    const at = { ...r.ship };
+    r.step(0.1, { press: ['KeyS'] });
+    expect(r.landing.phase).toBe('lift');
+    r.until('fly');
+    expect(r.ship.y).toBeCloseTo(at.y + LIFT.up, 6);
+    expect(r.ship.x).toBeCloseTo(at.x, 6);
+    expect(r.ship.speed).toBe(0);
   });
 });
