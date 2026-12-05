@@ -15,8 +15,9 @@
 //   ROOM: the room's options (heights and speeds sent; the grounds and the
 //     broom's margin round them are wider than the link's 200 m)
 //   areaOf(roomId | null) → the area's name
-//   stepOf({ walk, rider, floor, room, origin, roomFloor, away }) → [h, flags]
-//     for the link's pose(h, flags)
+//   stepOf({ walk, rider, floor, room, origin, roomFloor, away, house }) → [h, flags]
+//     for the link's pose(h, flags); your house goes as the link's `hero`
+//     (a short id it carries for a world), so the others see your trim
 //   studentsOf(list, at, most) → the nearest of them, `most` at most
 
 import { HALF } from './places';
@@ -39,8 +40,8 @@ export function areaOf(roomId) {
 // (rules/flight.js: p, yaw 0 along +z, spd) or null; floor: the ground's
 // height under you on the grounds; room: its id, origin: where its frame
 // stands, roomFloor: its floor's height where you stand, in its own frame
-export function stepOf({ walk, rider = null, floor = 0, room = null, origin = null, roomFloor = 0, away = false }) {
-  const flags = { area: areaOf(room), ...(away ? { inside: true } : {}) };
+export function stepOf({ walk, rider = null, floor = 0, room = null, origin = null, roomFloor = 0, away = false, house = null }) {
+  const flags = { area: areaOf(room), ...(away ? { inside: true } : {}), ...(typeof house === 'string' && /^[a-z]{1,12}$/.test(house) ? { hero: house } : {}) };
   // (a figure turned by `face` looks along (sin, cos))
   if (room) {
     const o = origin ?? [0, 0, 0];
