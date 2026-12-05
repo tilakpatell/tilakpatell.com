@@ -4,6 +4,8 @@ import { createSky, skyDefines } from './sky';
 import { skyLookOf } from './skyLook';
 import { createFlightScene } from './scene';
 import { planetSpecOf } from './planets';
+import { planetsOf } from '../../../lib/land/flight/planetSpec';
+import { SEEDED_EXPANSE } from '../../../lib/space/worldTables.js';
 import { STRIP } from './look';
 
 const XIEEQUU = 'e:-13,-19:0:1';
@@ -80,10 +82,35 @@ describe('a generated planet’s sky, drawn', () => {
     expect(old.sun.intensity).toBe(2.2);
     expect(old.hemi.intensity).toBe(1.7);
     expect(old.scene.fog.color.equals(new THREE.Color(hoth.palette.skyLow))).toBe(true);
-    expect(old.air.low.equals(new THREE.Color(hoth.palette.skyLow))).toBe(true);
-    expect(old.air.high.equals(new THREE.Color(hoth.palette.skyHigh))).toBe(true);
     expect(old.air.sunDir).toBe(old.sunDir);
     expect(Object.keys(old.air).sort()).toEqual(['high', 'low', 'sunDir']);
     old.dispose();
+  });
+
+  it('hands the house’s fog the fifty’s horizon in the screen’s numbers too, so no band lies along it', () => {
+    // (the fog mixes after the tone map: handed the scene's numbers, the far ground fogged darker
+    // than the dome it met. The dome, the light and the scene's fog are the fifty's own still)
+    const roster = [...planetsOf().map((w) => w.id), ...SEEDED_EXPANSE.map(([id]) => id)].map((id) => planetSpecOf(id));
+    expect(roster.length).toBe(50);
+    expect(roster.every((world) => skyLookOf(world, {}) === null)).toBe(true);
+    for (const world of roster) {
+      const { skyLow, skyHigh, low } = world.palette;
+      for (const hex of [skyLow ?? low, skyHigh ?? STRIP[3]]) expect(hex, world.id).toMatch(/^#[0-9a-f]{6}$/i);
+    }
+    for (const id of ['hoth', 'tatooine']) {
+      const world = planetSpecOf(id);
+      const view = createFlightScene({ spec: world, palette: STRIP });
+      const p = world.palette;
+      for (const [got, hex] of [[view.air.low, p.skyLow ?? p.low], [view.air.high, p.skyHigh ?? STRIP[3]]]) {
+        const want = shown(hex);
+        expect(got.r).toBeCloseTo(want[0], 5);
+        expect(got.g).toBeCloseTo(want[1], 5);
+        expect(got.b).toBeCloseTo(want[2], 5);
+      }
+      // (and not the scene's: the two differ for any colour that is not black or white)
+      expect(view.air.low.equals(new THREE.Color(p.skyLow ?? p.low))).toBe(false);
+      expect(view.scene.fog.color.equals(new THREE.Color(p.skyLow ?? p.low))).toBe(true);
+      view.dispose();
+    }
   });
 });
