@@ -14,17 +14,17 @@ Cloudflare R2, the bucket the raw city packs are kept in, is S3’s API signed b
 <!-- census:start -->
 | package | version | page | files |
 | --- | --- | --- | --- |
-| `three` | ^0.186.1 | [three.md](three.md) | 1223 |
-| `react` | ^19.3.0 | [react.md](react.md) | 402 |
-| `playwright-core` | ^1.56.0 | [testing.md](testing.md) | 107 |
-| `sharp` | ^0.35.5 | [assets-pipeline.md](assets-pipeline.md) | 107 |
-| `react-router-dom` | ^7.18.4 | [react.md](react.md) | 99 |
-| `react-icons` | ^5.7.0 | [react.md](react.md) | 84 |
-| `@gltf-transform/core` | ^4.5.1 | [assets-pipeline.md](assets-pipeline.md) | 74 |
-| `meshoptimizer` | ^1.3.0 | [assets-pipeline.md](assets-pipeline.md) | 73 |
-| `@gltf-transform/extensions` | ^4.5.1 | [assets-pipeline.md](assets-pipeline.md) | 68 |
-| `@gltf-transform/functions` | ^4.5.1 | [assets-pipeline.md](assets-pipeline.md) | 63 |
-| `react-dom` | ^19.3.0 | [react.md](react.md) | 32 |
+| `three` | ^0.186.1 | [three.md](three.md) | 1270 |
+| `react` | ^19.3.0 | [react.md](react.md) | 411 |
+| `playwright-core` | ^1.56.0 | [testing.md](testing.md) | 110 |
+| `sharp` | ^0.35.5 | [assets-pipeline.md](assets-pipeline.md) | 110 |
+| `react-router-dom` | ^7.18.4 | [react.md](react.md) | 101 |
+| `react-icons` | ^5.7.0 | [react.md](react.md) | 89 |
+| `@gltf-transform/core` | ^4.5.1 | [assets-pipeline.md](assets-pipeline.md) | 75 |
+| `meshoptimizer` | ^1.3.0 | [assets-pipeline.md](assets-pipeline.md) | 74 |
+| `@gltf-transform/extensions` | ^4.5.1 | [assets-pipeline.md](assets-pipeline.md) | 69 |
+| `@gltf-transform/functions` | ^4.5.1 | [assets-pipeline.md](assets-pipeline.md) | 64 |
+| `react-dom` | ^19.3.0 | [react.md](react.md) | 34 |
 | `vite` | ^8.3.2 | [build.md](build.md) | 32 |
 | `@fontsource/cinzel` | ^5.3.0 | [fonts.md](fonts.md) | 8 |
 | `@fontsource/press-start-2p` | ^5.3.0 | [fonts.md](fonts.md) | 4 |
@@ -41,6 +41,7 @@ Cloudflare R2, the bucket the raw city packs are kept in, is S3’s API signed b
 | `@fontsource-variable/archivo` | ^5.3.0 | [fonts.md](fonts.md) | 1 |
 | `@fontsource/cinzel-decorative` | ^5.3.0 | [fonts.md](fonts.md) | 1 |
 | `@fontsource/jetbrains-mono` | ^5.3.0 | [fonts.md](fonts.md) | 1 |
+| `@fontsource/noto-sans-telugu` | ^5.3.0 | [fonts.md](fonts.md) | 1 |
 | `@fontsource/yatra-one` | ^5.3.0 | [fonts.md](fonts.md) | 1 |
 | `fastnoise-lite` | 1.1.1 | [fastnoise-lite.md](fastnoise-lite.md) | 1 |
 | `watlas` | ^1.0.1 | [assets-pipeline.md](assets-pipeline.md) | 1 |

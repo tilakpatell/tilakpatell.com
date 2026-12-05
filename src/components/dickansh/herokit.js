@@ -113,7 +113,7 @@ export function paint(w, h, draw) {
   return t;
 }
 
-const SANS = "'Arial Black', 'Helvetica Neue', Impact, sans-serif";
+const SANS = "'Arial Black', 'Helvetica Neue', Impact, 'Noto Sans Telugu', sans-serif"; // (Telugu in the world's own face: ./signs.js)
 const fitFont = (g, text, max, size, family, weight = 900) => {
   let s = size;
   do {

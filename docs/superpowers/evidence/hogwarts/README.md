@@ -1350,6 +1350,13 @@ A cut that comes up out of the black (the station, the path, the boathouse, the 
 
 By beat on high, links seen: the hall 88 → 0, the path 14 → 1, the station 11 → 10, the Hat 0 → 0 (its cut was already in the black: the stall there is the dip, now over sooner). What is left in sight is the platform’s and the station’s, hard cuts with no black to hide in, a dozen links each. (The longest frames before were under the cliff with no links in them, the scene’s own cost; main changed the crag between the two runs, so that column is not this change’s alone.)
 
+
+## Introduction, round ten (`claude/hogwarts-intro-10`, 2026-12-05)
+
+### The Entrance Hall’s window
+
+The tall window of three lights over the marble stair was three flat blue boxes. It is the rooms’ leaded glass now (`rooms/parts/glass.js`’s `createWindows`): diamond quarries in lead, each pane a little different, a candle’s glint in one here and there, the night behind them a moonlit blue a little lighter than the rooms’ darkest (from the stair’s foot the window is what the eye goes to, and a moonless black read as a hole in the wall). The saddle bars and the upright across them are iron that takes the lamps. High, the doors’ beat, before on the left: ![](intro10-hall-window.webp) ![](intro10-hall-window-wide.webp)
+
 ## Figures, round nine (`claude/hogwarts-figures-9`, `-b`, `-c`, 2026-12-05)
 
 ### The others in their houses, and the broom’s rider
@@ -1649,6 +1656,24 @@ What is left in the Great Hall links over the six seconds after the veil, one or
 
 At a seat's height on mid every place's plate was a flat disc of mirror gold showing the night through the windows: a dark blue oval. Now a dish with a rim and a well, in a burnished gold lit by the candles (mid and up; low keeps its disc). The near benches and tables hold at this distance. +35k triangles on mid (the hall at about 700k of 800k), no draws. Before and after, mid, 19:00, from a seat:
 ![](rooms9g-feast-plates-mid.webp)
+
+## Rooms, round ten
+
+### Portrait faces at arm's length (`claude/hogwarts-rooms-10`)
+
+The painted sitters' faces (`rooms/paintings/heads.js`) were broad dabs that went soft at arm's length: an iris one ellipse, a brow one stroke, the hair a few sweeps. They take finer strokes now in the same cells: fibres in the iris and a darker ring round it, a second small catchlight, lashes along the upper lid, the brow in short hairs, a glaze of shadow under each brow and along the jaw, a light on the cheekbone, the mouth's corners and the groove above the lip, and fine strands through the hair. The canvas keeps its weave, and its varnish is glossier in patches (`paintings/index.js`, a roughness that varies over the picture), so the highlight on a portrait moves as you walk past it. No atlas is larger.
+
+Hesper Quill (first floor's east landing) and the Fat Lady, before (main at `486495d4f`) on the left, after on the right, high above mid, 16:00, at 1.5 m and 4 m; then each face cropped from the 1.5 m shots (before, after on high; before, after on mid):
+![](rooms10-faces-quill-15m.webp)
+![](rooms10-faces-quill-4m.webp)
+![](rooms10-faces-quill-close.webp)
+![](rooms10-faces-fatlady-15m.webp)
+![](rooms10-faces-fatlady-4m.webp)
+![](rooms10-faces-fatlady-close.webp)
+
+Cost: painting eight portraits takes 1,065 ms in the worker instead of 992 ms (512 px cells), off the main thread. Draws and triangles unchanged (staircase 61 draws, 228k triangles, high and mid). Low as it was. Console errors: none.
+
+The Fat Lady's corridor is dim at 16:00, so her face reads less at 1.5 m than Quill's; her lighting is not changed here.
 
 ### The forest path’s lanterns (`claude/hogwarts-outside-9-i`)
 

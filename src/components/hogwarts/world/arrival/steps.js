@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createRoomKit } from '../../rooms/kit';
 import { clothMaterial } from '../../rooms/parts/surfaces';
+import { createWindows } from '../../rooms/parts/glass';
 import { createFire } from '../../rooms/parts/fire';
 import { doors } from '../../rooms/parts/furniture';
 import { createCrowd } from '../../cast/crowd';
@@ -265,15 +266,19 @@ export function createSteps({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
     for (const e of [-1, 1]) B.box('gold', e * 1.22, y + 0.016, z, 0.07, 0.026, depth + 0.02);
   }
   B.box(crimson, 0, H.y + 0.012, M.z0 - 2.2, 2.6, 0.024, 4.4);
-  // over the stair’s head, a tall window of three lights and its tracery, the night blue in it
+  // over the stair’s head, a tall window of three lights: the rooms’ leaded glass (rooms/parts/glass.js), diamond
+  // quarries in lead, each pane a little different, the night’s sky behind them, a candle’s glint here and there;
+  // the saddle bars across them iron that catches the lamps (flat blue boxes, they read as painted card)
   const wy = H.y + M.rise + 2.2;
-  const moonGlass = K.glow('#5a78c8', 0.75);
+  const lights = createWindows([-1, 0, 1].map((e) => ({ at: [e * 1.5, wy, H.z1 - 0.03], w: 1.2, h: 5.4, ry: Math.PI })));
+  group.add(lights.group);
+  // (a moonlit night behind them, a little lighter than the rooms' darkest: from the stair's foot the window
+  // is what the eye goes to, and a moonless black read as a hole in the wall)
+  lights.set({ day: 0.14 });
+  const bars = K.paint('#3a3631', { rough: 0.35, metal: 0.5 });
   for (const e of [-1, 0, 1]) {
-    B.box(moonGlass, e * 1.5, wy + 2.4, H.z1 - 0.02, 1.2, 4.8, 0.04);
-    B.ring('ashlar', e * 1.5, wy + 4.8, H.z1 - 0.05, 0.6, 0.09, 'z', { seg: 12, tube: 5, arc: Math.PI });
-    B.box(moonGlass, e * 1.5, wy + 4.95, H.z1 - 0.02, 0.9, 0.55, 0.04);
-    for (const y of [1.2, 2.4, 3.6]) B.box('iron', e * 1.5, wy + y, H.z1 - 0.06, 1.2, 0.04, 0.04);
-    B.box('iron', e * 1.5, wy + 2.4, H.z1 - 0.06, 0.04, 4.8, 0.04);
+    for (const y of [1.2, 2.4, 3.6]) B.box(bars, e * 1.5, wy + y, H.z1 - 0.06, 1.2, 0.035, 0.035);
+    B.box(bars, e * 1.5, wy + 2.4, H.z1 - 0.06, 0.03, 4.8, 0.03);
   }
   for (const e of [-2.25, -0.75, 0.75, 2.25]) B.box('ashlar', e, wy + 2.6, H.z1 - 0.1, 0.24, 5.4, 0.3);
   B.box('ashlar', 0, wy - 0.12, H.z1 - 0.14, 5.2, 0.24, 0.4);
@@ -410,6 +415,7 @@ export function createSteps({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
       fittings.dispose();
       boatLamp.dispose();
       K.dispose();
+      lights.dispose();
       release(group);
       group.removeFromParent();
     },

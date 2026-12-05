@@ -28,9 +28,14 @@ const box = (x0, x1, z0, z1, y1 = 3) => ({ box: [x0, x1, z0, z1], y0: 0, y1 });
 export const PARTY_SOLIDS = [
   box(-10, 10, -20, -6, 1), // the pool: its edge, so no one walks on the water
   box(-26.5, -17.6, -3.2, 19.2), // the stage, the DJ's booth and the video wall
-  box(-33.6, -28.4, 21.4, 26.6), // the dosa station
-  box(-33.6, -28.4, 29, 34), // the filter coffee stall
-  box(-33.6, -28.4, 14, 19), // the tender coconut stall
+  // the food (./herostalls.js's FOOD: its test keeps these on its places)
+  box(-32.6, -29.4, 20.7, 27.3), // the dosa station, under its awning
+  box(-32.2, -29.5, 29.4, 33.6), // the filter coffee stall
+  box(-32.2, -29.6, 14, 18.8), // the tender coconuts' cart, its heap beside it
+  round(-25.4, 20, 1.15), // the tables and their chairs
+  round(-25.4, 28.4, 1.15),
+  round(-25.6, 33.8, 1.15),
+  round(-28.2, 20.4, 0.55), // the menu on its easel
   box(-26, -18, 37.3, 38.7, 1), // the banana-leaf table
   round(-14, 22, 1), // the trophies
   round(-15, 32, 1.4), // the dancing horse
