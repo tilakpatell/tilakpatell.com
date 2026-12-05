@@ -387,15 +387,15 @@
       "sizes": {
         "hq": {
           "triangles": 14000,
-          "bytes": 460304
+          "bytes": 418792
         },
         "mid": {
           "triangles": 8000,
-          "bytes": 234976
+          "bytes": 223904
         },
         "lo": {
           "triangles": 2482,
-          "bytes": 104268
+          "bytes": 101620
         }
       },
       "hipsY": 116.5,
