@@ -38,4 +38,16 @@ describe('the castle’s materials answer the light as themselves', () => {
     expect(m.ashlar.userData.core.uCoreScale.value).toBeCloseTo(1 / 2.5, 6);
     m.dispose();
   });
+
+  it('pools the gates’ lanterns’ light as well as the doors’, a face of a gate as one', async () => {
+    const { POOLS } = await import('./materials');
+    const { DOORS, LAMPS } = await import('./plan');
+    const gates = DOORS.filter((d) => d.kind === 'gate' && !d.plain);
+    expect(POOLS.length).toBe(LAMPS.filter((l) => l.pool).length + gates.length * 2);
+    for (const g of gates) {
+      const near = POOLS.filter((p) => Math.hypot(p.at[0] - g.at[0], p.at[2] - g.at[1]) < 4);
+      expect(near.length).toBe(2);
+    }
+  });
 });
+

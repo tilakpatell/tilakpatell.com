@@ -53,4 +53,15 @@ describe('the ground menu’s World tab', () => {
     expect(html).toContain('On now');
     expect(html).toContain('The lost droid');
   });
+
+  it('says what you have found further out and where you stand for the world’s jobs, where there is either', () => {
+    const none = tab();
+    expect(none).not.toContain('Found further out');
+    expect(none).not.toContain('Standing');
+    const html = tab({ out: 3, standing: { rank: 1, name: 'Hired hand', more: 1, next: { name: 'Trusted', left: 1 } } });
+    expect(html).toContain('<dt>Found further out</dt><dd>3</dd>');
+    expect(html).toContain('Hired hand');
+    expect(html).toContain('1 more job to Trusted');
+    expect(tab({ standing: { rank: 3, name: 'Known all over', more: 3, next: null } })).toContain('<dd>Known all over</dd>');
+  });
 });
