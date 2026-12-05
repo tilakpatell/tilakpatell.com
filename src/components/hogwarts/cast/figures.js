@@ -9,6 +9,7 @@ import { creased, facing } from './normals';
 import { even } from './skin';
 import { createDress, dressOf, fitOf } from './dress';
 import { ghostMaterial } from './ghostly';
+import { TRIM, houseOf, recolour } from './house';
 import CAST from '../../../../public/models/hogwarts/cast/cast.json';
 
 const OWN = '/models/hogwarts/cast';
@@ -186,7 +187,40 @@ function hullOf(g) {
   return hull;
 }
 
+// A body’s picture in a house’s trim (house.js), made once a picture and a
+// house and shared by every figure that wears it; null where there is
+// nothing to change (Gryffindor’s own, a body with no trim, no canvas).
+const dyed = new Map(); // `${texture.uuid}|${house}` → Texture
+function dyedMap(map, body, house) {
+  const h = houseOf(house);
+  if (!map?.image || !h || h === 'gryffindor' || !TRIM[body] || typeof document === 'undefined') return null;
+  const key = `${map.uuid}|${h}`;
+  if (dyed.has(key)) return dyed.get(key);
+  let out = null;
+  try {
+    const img = map.image;
+    const w = img.width;
+    const hgt = img.height;
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = hgt;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(img, 0, 0);
+    const data = g.getImageData(0, 0, w, hgt);
+    data.data.set(recolour(data.data, h, TRIM[body]));
+    g.putImageData(data, 0, 0);
+    out = new THREE.CanvasTexture(c);
+    for (const k of ['flipY', 'colorSpace', 'wrapS', 'wrapT', 'channel', 'anisotropy', 'magFilter', 'minFilter', 'generateMipmaps']) out[k] = map[k];
+    out.needsUpdate = true;
+  } catch {
+    out = null;
+  }
+  dyed.set(key, out);
+  return out;
+}
+
 export const forgetFigures = () => {
+  // (the dyed pictures stay: a figure still standing, yours, wears one, and there are four at most a cut)
   templates.clear();
 };
 
@@ -208,7 +242,7 @@ export function moveFor(speed, walk, run) {
   return 1;
 }
 
-export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.quality?.tier ?? 'high') !== 'low', material: given = null } = {}) {
+export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.quality?.tier ?? 'high') !== 'low', material: given = null, house = null } = {}) {
   // (a teacher who is a ghost wears the ghosts’ stuff unless told otherwise: Binns)
   const ghosted = !given && dressOf(name)?.ghost ? [] : null;
   const material = given ?? (ghosted ? () => ghosted[ghosted.push(ghostMaterial([0.82, 0.86, 0.95])) - 1] : null);
@@ -226,6 +260,9 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
     model.traverse((o) => {
       if (!o.isMesh) return;
       o.material = material ? material(o.material) : o.material.clone();
+      // (a student in their own house’s trim: house.js)
+      const dye = !material && house ? dyedMap(o.material.map, tpl.name, house) : null;
+      if (dye) o.material.map = dye;
       if (!material) {
         if ('roughness' in o.material) o.material.roughness = 0.85;
         if ('metalness' in o.material) o.material.metalness = 0;

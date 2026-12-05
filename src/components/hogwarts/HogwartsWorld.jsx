@@ -60,7 +60,7 @@ const lineFor = (text) => Math.max(2800, 900 + text.length * 52);
 // frame through `map()`, never through React.
 const SAID_FOR = 5000; // ms a commentator's line stays up
 // (the Menu's players line, in the school's words)
-const STUDENTS_LORE = { off: 'Go online, and see the other students here: each a pale figure in robes, their name over them', on: 'Every other student where you are, the grounds or the room you’re in: open your party to invite them, chat or say a quick line' };
+const STUDENTS_LORE = { off: 'Go online, and see the other students here: each in their own house’s robes, their name over them', on: 'Every other student where you are, the grounds or the room you’re in: open your party to invite them, chat or say a quick line' };
 // the classes on the Menu, until the term's lane sends you to them in their rooms
 const LESSON_ITEMS = [
   ['charms', 'Charms: the feather'],

@@ -1,0 +1,278 @@
+/* global window */
+// The castle’s figures in motion: short runs of frames, not single stills,
+// so a T-pose between clips, a foot that skates or a prop off its hand shows.
+// It starts its own Vite (the development hook is development’s only), goes
+// in sorted and puts each subject where it can be seen, then takes FRAMES
+// pictures STEP ms apart and lays them side by side in one strip.
+//
+//   node scripts/hogwarts-figure-shots.mjs [subject …]   (all of them with none named)
+//   subjects: others rig you-idle you-walk you-run you-back you-side you-turn you-broom staff hall station boats
+//   TIER (default high), HOUSE (yours, default gryffindor), VIEW (default 960x600), FRAMES (default 6), STEP (default 350 ms), OUT (default lab/hogwarts/figures)
+import { chromium } from 'playwright-core';
+import { mkdirSync } from 'node:fs';
+import sharp from 'sharp';
+import { findChromium, launchArgs, angleFor } from './lib/chromium.mjs';
+
+const ALL = ['you-idle', 'you-walk', 'you-run', 'you-back', 'you-side', 'you-turn', 'you-broom', 'staff', 'hall', 'station', 'boats'];
+const named = process.argv.slice(2).filter((a) => !a.startsWith('--'));
+const subjects = named.length ? named : ALL;
+const tier = process.env.TIER ?? 'high';
+const [vw, vh] = (process.env.VIEW ?? '960x600').split('x').map(Number);
+const FRAMES = Number(process.env.FRAMES ?? 6);
+const STEP = Number(process.env.STEP ?? 350);
+const out = process.env.OUT ?? 'lab/hogwarts/figures';
+mkdirSync(out, { recursive: true });
+
+const { createServer } = await import('vite');
+const port = Number(process.env.PORT ?? 5298);
+const server = await createServer({ server: { host: '127.0.0.1', port, strictPort: true, hmr: false, watch: null }, logLevel: 'error' });
+await server.listen();
+const base = `http://127.0.0.1:${port}`;
+const browser = await chromium.launch({ executablePath: findChromium(), args: launchArgs({ angle: angleFor(), uncapped: true }) });
+
+// a strip of FRAMES pictures, each a third of the view, side by side, written as one .webp
+async function strip(page, name, between = null) {
+  const shots = [];
+  for (let i = 0; i < FRAMES; i++) {
+    if (i && between) await between(i);
+    else if (i) await page.waitForTimeout(STEP);
+    shots.push(await page.screenshot());
+  }
+  // (CROP=x,y,w,h in fractions of the view: the figure’s own part of each frame, at its own pixels)
+  const crop = process.env.CROP?.split(',').map(Number);
+  const box = crop ? { left: Math.round(crop[0] * vw), top: Math.round(crop[1] * vh), width: Math.round(crop[2] * vw), height: Math.round(crop[3] * vh) } : null;
+  const w = box ? box.width : Math.round(vw / 2);
+  const h = box ? box.height : Math.round(vh / 2);
+  const tiles = await Promise.all(shots.map((s) => (box ? sharp(s).extract(box) : sharp(s).resize(w, h)).toBuffer()));
+  const cols = Math.min(3, FRAMES);
+  const rows = Math.ceil(FRAMES / cols);
+  await sharp({ create: { width: w * cols, height: h * rows, channels: 3, background: '#000' } })
+    .composite(tiles.map((input, i) => ({ input, left: (i % cols) * w, top: Math.floor(i / cols) * h })))
+    .webp({ quality: 78 })
+    .toFile(`${out}/${name}-${tier}.webp`);
+  console.log(`${out}/${name}-${tier}.webp`);
+}
+
+// the walk’s keys held for a run of frames: the player as the step and the camera leave them
+async function you(page, name, keys, { hold = 0 } = {}) {
+  await page.evaluate(() => {
+    const H = window.__HOGWARTS__;
+    H.view(null);
+    H.time(15);
+    H.place(180, -10, Math.PI * 0.6);
+  });
+  await page.waitForTimeout(2500);
+  for (const k of keys) await page.keyboard.down(k);
+  if (hold) await page.waitForTimeout(hold);
+  await strip(page, name);
+  for (const k of keys) await page.keyboard.up(k);
+}
+
+try {
+  const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 1 });
+  ctx.setDefaultNavigationTimeout(240000);
+  await ctx.addInitScript((q) => {
+    const set = (k, v) => window.localStorage.setItem(k, v);
+    set('tp-intro', '1');
+    set('tp-3d', 'on');
+    set('tp-sound', 'off');
+    set('tp-tour', 'skipped');
+    set('tp-worlds', JSON.stringify('load'));
+    set('tp-software', JSON.stringify('on'));
+    set('tp-quality', JSON.stringify(q.tier));
+    set('tp-hogwarts', JSON.stringify({ v: 1, data: { arrived: 1, house: q.house, sorted: 1 } }));
+    window.__tpNoShaderChecks = true;
+  }, { tier, house: process.env.HOUSE ?? 'gryffindor' });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => console.log('page error:', String(e).slice(0, 300)));
+  await page.goto(`${base}/?quality=${tier}#/hogwarts?at=lawn`, { waitUntil: 'domcontentloaded' });
+  await page.waitForFunction(() => window.__HOGWARTS__ && window.__RUNTIME__?.status === 'on', null, { timeout: 600000 });
+  await page.evaluate(() => {
+    const rt = window.__RUNTIME__;
+    rt?.quality?.reset?.();
+    rt?.quality?.hold?.(36e5);
+  });
+  await page.mouse.click(vw / 2, vh / 2);
+  await page.waitForTimeout(4000);
+  for (const s of subjects) {
+    if (s === 'houses') {
+      // the player's own figure in each house's trim, side by side, facing the eye from two and a half metres
+      await page.evaluate(async () => {
+        const H = window.__HOGWARTS__;
+        H.time(11);
+        const { figure } = await import('/src/components/hogwarts/cast/figures.js');
+        const g = (x, z) => H.world.grounds.groundAt(x, z);
+        const four = ['gryffindor', 'slytherin', 'ravenclaw', 'hufflepuff'].map((house, i) => {
+          const f = figure('firstyear', { rt: window.__RUNTIME__, seed: i + 1, house });
+          const x = 190 + (i - 1.5) * 0.7;
+          f.group.position.set(x, g(x, -20), -20);
+          f.group.rotation.y = 0;
+          H.world.scene.add(f.group);
+          return f;
+        });
+        await Promise.all(four.map((f) => f.ready));
+        let last = performance.now();
+        const tick = () => {
+          const now = performance.now();
+          for (const f of four) f.tick(Math.min(0.1, (now - last) / 1000));
+          last = now;
+          window.requestAnimationFrame(tick);
+        };
+        tick();
+        H.view([190, g(190, -17.6) + 1.1, -17.6], [190, g(190, -20) + 0.8, -20]);
+      });
+      await page.waitForTimeout(5000);
+      await strip(page, 'houses');
+    } else if (s === 'others') {
+      // four students online, one of each house, as the link lists them: three on foot (one walking), one on a broom
+      await page.evaluate(() => {
+        const H = window.__HOGWARTS__;
+        H.time(15);
+        const g = (x, z) => H.world.grounds.groundAt(x, z);
+        const t0 = performance.now();
+        const rows = () => {
+          const t = (performance.now() - t0) / 1000;
+          return [
+            { id: 'a', name: 'Ada', hero: 'gryffindor', x: 188, z: -20, face: 0.3, moving: false },
+            { id: 'b', name: 'Bram', hero: 'slytherin', x: 189.5, z: -20.5, face: -0.4, moving: false },
+            { id: 'c', name: 'Cass', hero: 'ravenclaw', x: 191 + ((t * 1.2) % 4), z: -21, face: Math.PI / 2, moving: true, speed: 1.2 },
+            { id: 'd', name: 'Dot', hero: 'hufflepuff', x: 193, z: -19.5, y: 1.4, face: -0.8, moving: true, speed: 8, ride: true },
+          ];
+        };
+        H.world.online(() => ({ pose() {}, list: rows }));
+        H.view([191, g(191, -12.5) + 1.7, -12.5], [191.5, g(191.5, -20) + 1, -20]);
+      });
+      await page.waitForTimeout(6000);
+      await strip(page, 'others');
+    } else if (s === 'rig') {
+      // the player’s own figure driven as you.js drives it (signed speed and side), seen side on and
+      // carried across the grass at the speed asked, so a skating foot or a backward stride shows
+      await page.evaluate(async () => {
+        const H = window.__HOGWARTS__;
+        H.time(15);
+        const { figure } = await import('/src/components/hogwarts/cast/figures.js');
+        const f = figure(window.__RIG ?? 'firstyear', { rt: window.__RUNTIME__, seed: 3 });
+        H.world.scene.add(f.group);
+        await f.ready;
+        const x0 = 190;
+        const z0 = -20;
+        const g = (x, z) => H.world.grounds.groundAt(x, z);
+        window.__rig = { f, x: x0, z: z0, vx: 0, vz: 0, yaw: 0 };
+        let last = performance.now();
+        const tick = () => {
+          const now = performance.now();
+          const dt = Math.min(0.1, (now - last) / 1000);
+          last = now;
+          const r = window.__rig;
+          r.x += r.vx * dt;
+          r.z += r.vz * dt;
+          f.group.position.set(r.x, g(r.x, r.z), r.z);
+          f.group.rotation.set(0, r.yaw, 0);
+          // (the figure faces +z at yaw 0: speed along it, side along +x)
+          const c = Math.cos(r.yaw);
+          const sn = Math.sin(r.yaw);
+          f.set({ base: r.base ?? null, speed: r.vx * sn + r.vz * c, side: r.vx * c - r.vz * sn });
+          f.tick(dt);
+          H.view([r.x, g(r.x, r.z) + 0.9, r.z + 3.2], [r.x, g(r.x, r.z) + 0.7, r.z]);
+          window.requestAnimationFrame(tick);
+        };
+        tick();
+      });
+      // (faces +x, side on to the eye: walking forward, running, stepping back, stepping aside)
+      const runs = [
+        ['rig-idle', { vx: 0, vz: 0, yaw: Math.PI / 2 }],
+        ['rig-walk', { vx: 1.3, vz: 0, yaw: Math.PI / 2 }],
+        ['rig-run', { vx: 4.2, vz: 0, yaw: Math.PI / 2 }],
+        ['rig-back', { vx: -1.3, vz: 0, yaw: Math.PI / 2 }],
+        ['rig-side', { vx: 0, vz: 0, yaw: Math.PI / 2, side: 1.3 }],
+        ['rig-sit', { vx: 0, vz: 0, yaw: Math.PI / 2, base: 'sit.idle' }],
+      ];
+      for (const [name, v] of runs) {
+        await page.evaluate((v) => {
+          const r = window.__rig;
+          Object.assign(r, { vx: v.vx, vz: v.side ? -v.side : v.vz, yaw: v.yaw, base: v.base ?? null });
+        }, v);
+        await page.waitForTimeout(1500);
+        await strip(page, name);
+      }
+      await page.evaluate(() => window.__rig.f.dispose());
+    } else if (s === 'you-idle') await you(page, s, []);
+    else if (s === 'you-walk') await you(page, s, ['KeyW'], { hold: 400 });
+    else if (s === 'you-run') await you(page, s, ['KeyW', 'ShiftLeft'], { hold: 600 });
+    else if (s === 'you-back') await you(page, s, ['KeyS'], { hold: 400 });
+    else if (s === 'you-side') await you(page, s, ['KeyD'], { hold: 400 });
+    else if (s === 'you-turn') await you(page, s, ['ArrowLeft'], { hold: 200 });
+    else if (s === 'you-broom') {
+      await page.evaluate(() => {
+        const H = window.__HOGWARTS__;
+        H.view(null);
+        H.time(15);
+        H.place(180, -10, Math.PI * 0.6);
+        H.fly();
+      });
+      await page.waitForTimeout(4000);
+      await page.keyboard.down('KeyW');
+      await strip(page, s);
+      await page.keyboard.up('KeyW');
+      await page.evaluate(() => window.__HOGWARTS__.world.summon());
+      await page.waitForTimeout(1500);
+      await strip(page, 'you-land');
+    } else if (s === 'staff') {
+      // the staff stood in a row in the Charms classroom, walking on the spot, from four metres
+      await page.evaluate(() => window.__HOGWARTS__.room('charms'));
+      await page.waitForFunction(() => window.__HOGWARTS__.state().room === 'charms', null, { timeout: 240000 });
+      await page.waitForTimeout(8000);
+      await page.evaluate(async () => {
+        const H = window.__HOGWARTS__;
+        const { figure } = await import('/src/components/hogwarts/cast/figures.js');
+        const grp = H.world.rooms.room.group;
+        const names = ['hagrid', 'dumbledore', 'mcgonagall', 'snape', 'flitwick', 'lupin', 'sinistra', 'trelawney'];
+        const rt = window.__RUNTIME__;
+        window.__row = names.map((name, i) => {
+          const f = figure(name, { rt, seed: i + 1 });
+          f.group.position.set((i - (names.length - 1) / 2) * 1.4, 0, -3.5);
+          grp.add(f.group);
+          return f;
+        });
+        await Promise.all(window.__row.map((f) => f.ready));
+        let last = performance.now();
+        const tick = () => {
+          const now = performance.now();
+          for (const f of window.__row) f.tick(Math.min(0.1, (now - last) / 1000));
+          last = now;
+          window.requestAnimationFrame(tick);
+        };
+        tick();
+        const o = grp.position;
+        H.eye([o.x, o.y + 1.6, o.z + 4], [o.x, o.y + 1.2, o.z - 3.5]);
+      });
+      await page.waitForTimeout(4000);
+      await strip(page, 'staff-idle');
+      await page.evaluate(() => window.__row.forEach((f, i) => f.set({ speed: i % 2 ? 1.2 : 3 })));
+      await page.waitForTimeout(800);
+      await strip(page, 'staff-walk');
+      await page.evaluate(() => window.__HOGWARTS__.world.out?.());
+    } else if (s === 'hall') {
+      await page.evaluate(() => window.__HOGWARTS__.room('greatHall'));
+      await page.waitForFunction(() => window.__HOGWARTS__.state().room === 'greatHall', null, { timeout: 240000 });
+      await page.waitForTimeout(40000);
+      const o = await page.evaluate(() => window.__HOGWARTS__.world.rooms.room.group.position.toArray());
+      await page.evaluate(([a, l]) => window.__HOGWARTS__.eye(a, l), [[o[0] - 3, o[1] + 1.7, o[2] - 4], [o[0] - 1, o[1] + 0.8, o[2] - 9]]);
+      await page.waitForTimeout(3000);
+      await strip(page, 'hall-bench');
+      await page.evaluate(([a, l]) => window.__HOGWARTS__.eye(a, l), [[o[0] - 3, o[1] + 2.4, o[2] - 21.5], [o[0] - 4.5, o[1] + 1.5, o[2] - 25]]);
+      await page.waitForTimeout(3000);
+      await strip(page, 'hall-staff');
+      await page.evaluate(() => window.__HOGWARTS__.world.out?.());
+    } else if (s === 'station' || s === 'boats') {
+      await page.evaluate((at) => window.__HOGWARTS__.arrive(at), s);
+      await page.waitForTimeout(25000);
+      await strip(page, s);
+      await page.evaluate(() => window.__HOGWARTS__.world.arrival?.skip?.());
+    }
+  }
+} finally {
+  await browser.close();
+  await server.close();
+}
+process.exit(0);

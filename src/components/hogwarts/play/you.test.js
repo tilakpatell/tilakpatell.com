@@ -3,9 +3,9 @@ import * as THREE from 'three';
 
 // (the cast's figure is a download: a stand-in group here, the calls it takes counted)
 vi.mock('../cast/figures', () => ({
-  figure: () => {
+  figure: (name, opts = {}) => {
     const group = new THREE.Group();
-    return { group, set: vi.fn(), tick: vi.fn(), dispose: vi.fn() };
+    return { group, house: opts.house ?? null, ready: Promise.resolve(true), set: vi.fn(), tick: vi.fn(), dispose: vi.fn() };
   },
 }));
 
@@ -73,5 +73,23 @@ describe('you, from behind', () => {
     const { you } = stage();
     you.frame(1 / 60, { ...foot, world: { ...flat, bounds: { x0: -3, x1: 3, z0: -3, z1: 0.3 } } });
     expect(you.group.visible).toBe(false);
+  });
+
+  it('wears your house, and is dressed again once you are sorted, in the same group the world holds', async () => {
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 100);
+    let house = null;
+    const you = createYou({ rt: null, scene, camera, house: () => house });
+    const group = you.group;
+    you.frame(1 / 60, foot)();
+    expect(group.children[0].parent).toBe(group);
+    const first = group.children[0];
+    house = 'slytherin';
+    you.frame(1 / 60, foot)();
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(you.group).toBe(group);
+    expect(group.children).toHaveLength(1);
+    expect(group.children[0]).not.toBe(first);
   });
 });

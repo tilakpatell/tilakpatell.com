@@ -9,9 +9,10 @@
 // step. The wand stays where the step put it, out in front of the figure.
 //
 // The figure is the cast's first-year (cast/figures.js: Lane B's, stood in
-// for until it lands), walking at your pace, sat on the broom when you fly.
+// for until it lands), walking at your pace, sat on the broom when you fly,
+// in your house's trim (cast/house.js): dressed again when you are sorted.
 //
-//   createYou({ rt, scene, camera }) → { group, seen ('third' | 'first'), turn() → seen,
+//   createYou({ rt, scene, camera, house }) → (house(): your house's id, or null) { group, seen ('third' | 'first'), turn() → seen,
 //     frame(dt, on) → restore(), dispose() }
 //   on: what the step left this frame; null when you stand held (a
 //     lesson's hold: the camera glides in to your eye), false when the
@@ -29,12 +30,31 @@ const NOTHING = () => {};
 // (hand: how far under the broom's seat the sitting figure's feet hang)
 const SEAT_DROP = 0.5;
 
-export function createYou({ rt, scene, camera }) {
+export function createYou({ rt, scene, camera, house = () => null }) {
   let seen = 'third';
   let k = null; // (the blend: 0 behind, 1 at the eyes)
-  const fig = figure('firstyear', { rt, seed: 3 });
-  fig.group.visible = false;
-  scene.add(fig.group);
+  // (the group the world holds stays the same one; the figure in it is made again for a new house)
+  const group = new THREE.Group();
+  group.name = 'hogwarts:you';
+  group.visible = false;
+  scene.add(group);
+  let dressed = house?.() ?? null;
+  let fig = figure('firstyear', { rt, seed: 3, house: dressed });
+  group.add(fig.group);
+  const redress = () => {
+    const now = house?.() ?? null;
+    if (now === dressed) return;
+    dressed = now;
+    const next = figure('firstyear', { rt, seed: 3, house: now });
+    // (the old one kept until the new one has loaded, so you never stand there as nobody)
+    next.ready.then((ok) => {
+      if (!ok || dressed !== now) return next.dispose();
+      group.remove(fig.group);
+      fig.dispose();
+      fig = next;
+      group.add(fig.group);
+    });
+  };
   const f = new THREE.Vector3();
   const u = new THREE.Vector3();
   const eye = new THREE.Vector3();
@@ -44,7 +64,7 @@ export function createYou({ rt, scene, camera }) {
     camera.quaternion.copy(was);
   };
   return {
-    group: fig.group,
+    group,
     get seen() {
       return seen;
     },
@@ -55,8 +75,9 @@ export function createYou({ rt, scene, camera }) {
     frame(dt, on) {
       const first = isFirst(seen) || !on;
       k = on === false ? 1 : easeView(k ?? (first ? 1 : 0), first, dt);
+      redress();
       if (k >= 1) {
-        fig.group.visible = false;
+        group.visible = false;
         return NOTHING;
       }
       eye.copy(camera.position);
@@ -70,16 +91,16 @@ export function createYou({ rt, scene, camera }) {
       camera.lookAt(v.look[0], v.look[1], v.look[2]);
       camera.up.set(0, 1, 0);
       const show = Boolean(on) && !hidden(k) && v.room > NEAR;
-      fig.group.visible = show;
+      group.visible = show;
       if (show) {
         if (on.seat) {
-          fig.group.quaternion.copy(on.seat.quaternion);
-          fig.group.position.set(0, -SEAT_DROP, 0).applyQuaternion(on.seat.quaternion).add(on.seat.position);
+          group.quaternion.copy(on.seat.quaternion);
+          group.position.set(0, -SEAT_DROP, 0).applyQuaternion(on.seat.quaternion).add(on.seat.position);
           fig.set({ base: 'sit.idle', speed: 0, side: 0 });
         } else {
-          fig.group.position.set(on.feet[0], on.feet[1], on.feet[2]);
+          group.position.set(on.feet[0], on.feet[1], on.feet[2]);
           // (the walk looks along (−sin, −cos); the cast faces +z)
-          fig.group.rotation.set(0, on.yaw + Math.PI, 0);
+          group.rotation.set(0, on.yaw + Math.PI, 0);
           // Resolve travel in the camera's horizontal frame. The shared rig
           // reverses its stride on a backstep and turns its hips on a sidestep.
           const cos = Math.cos(on.yaw);
@@ -93,7 +114,9 @@ export function createYou({ rt, scene, camera }) {
       return restore;
     },
     dispose() {
+      dressed = undefined;
       fig.dispose();
+      group.removeFromParent();
     },
   };
 }
