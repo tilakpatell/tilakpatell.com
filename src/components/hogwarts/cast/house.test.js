@@ -15,7 +15,7 @@ describe('a student’s house in their robes', () => {
     expect(trimOf(70, 8, 10)).toBe(1); // in shade
     expect(trimOf(200, 150, 40)).toBe(2); // its gold
     expect(trimOf(232, 160, 128)).toBe(0); // a face
-    expect(trimOf(170, 70, 20)).toBe(0); // red hair
+    expect(trimOf(170, 70, 20, { gold: false })).toBe(0); // red hair (Ron’s: his body’s gold is off, TRIM)
     expect(trimOf(20, 20, 22)).toBe(0); // the robe
     expect(trimOf(200, 150, 40, { gold: false })).toBe(0); // a body whose gold can’t be told
   });

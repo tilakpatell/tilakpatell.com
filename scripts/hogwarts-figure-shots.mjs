@@ -111,8 +111,10 @@ try {
           return f;
         });
         await Promise.all(four.map((f) => f.ready));
+        window.__four = four;
         let last = performance.now();
         const tick = () => {
+          if (!window.__four) return;
           const now = performance.now();
           for (const f of four) f.tick(Math.min(0.1, (now - last) / 1000));
           last = now;
@@ -123,6 +125,10 @@ try {
       });
       await page.waitForTimeout(5000);
       await strip(page, 'houses');
+      await page.evaluate(() => {
+        for (const f of window.__four) f.dispose();
+        window.__four = null;
+      });
     } else if (s === 'others') {
       // four students online, one of each house, as the link lists them: three on foot (one walking), one on a broom
       await page.evaluate(() => {

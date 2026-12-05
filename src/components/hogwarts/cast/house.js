@@ -23,7 +23,8 @@ export const HOUSES = Object.freeze({
 
 export const houseOf = (name) => (typeof name === 'string' && Object.hasOwn(HOUSES, name.toLowerCase()) ? name.toLowerCase() : null);
 
-// (Harry’s scarf has gold stripes of its own; Ron’s hair and Hermione’s brown jumper sit where a gold would)
+// (Harry’s scarf has gold stripes of its own, as warm as a face but far more saturated; Ron’s hair and
+// Hermione’s brown jumper sit where a gold would)
 export const TRIM = Object.freeze({ harry: { gold: true }, ron: { gold: false }, hermione: { gold: false } });
 
 // the painted trim’s own colours, as the bodies have them (the mean of their texels, measured)
@@ -45,7 +46,7 @@ function hsv(r, g, b) {
 export function trimOf(r, g, b, { gold = true } = {}) {
   const [h, s, v] = hsv(r / 255, g / 255, b / 255);
   if (h >= -16 && h <= 9 && s >= 0.6 && v >= 0.08 && v <= 0.62) return 1;
-  if (gold && h >= 22 && h <= 52 && s >= 0.55 && v >= 0.35 && v <= 0.92) return 2;
+  if (gold && h >= 16 && h <= 52 && s >= 0.62 && v >= 0.35 && v <= 0.92) return 2;
   return 0;
 }
 
