@@ -3,6 +3,10 @@
 .installed-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.85rem 1rem; border: 1px solid var(--border); border-radius: 12px; }
 .installed-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; min-width: 0; }
 .installed-name a { font-weight: 600; color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border); }
+/* (a name is a link on a line of its own: 36px to press, 44 by touch) */
+.installed-name a { position: relative; }
+.installed-name a::after { content: ''; position: absolute; inset: -6px -4px; }
+@media (pointer: coarse) { .installed-name a::after { inset: -10px -4px; } }
 .installed-name a:hover { text-decoration-color: currentColor; }
 .installed-size { font: 500 0.8rem/1.3 var(--font-mono); color: var(--muted); }
 .installed-note { font-size: 0.8rem; color: var(--muted); }
