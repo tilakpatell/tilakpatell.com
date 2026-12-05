@@ -27,6 +27,7 @@ import { buildLandmarks } from './landmarks';
 import { buildLife } from './life';
 import { LINES } from './lines';
 import { createNpcs } from './npcs';
+import { createParks } from './parkKit';
 import { buildHall } from './hall';
 import { createCavalryScene } from './cavalryScene';
 import { hallTalkers } from './inside';
@@ -73,6 +74,8 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
   const ground = buildGround(world, { small });
   const city = buildCity(world, { small, tier: engine.tier });
   const landmarks = await buildLandmarks(world, city.uniforms);
+  const parks = createParks(world, { tier: engine.tier }); // (the parks and squares, ./parkKit.js: under the city's group, so the mirror city has them)
+  city.group.add(parks.group);
   scene.add(ground.group, city.group, landmarks.group);
   // the hall's inside (./hall.js), drawn in its own zone at the plaza's place
   const hall = buildHall();
@@ -280,6 +283,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     engine.exposure = L.exposure;
     ground.setNight(L.night);
     city.setNight(L.night);
+    parks.setNight(L.night);
     landmarks.setNight(L.night);
     hall.setNight(L.night);
     clouds.setLook(L.cloud);
@@ -308,6 +312,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     dim = d;
     ground.setDimension({ water: d.water, tint: d.tint });
     city.setDimension({ ruins: d.ruins, tint: d.tint });
+    parks.setDimension(d);
     for (const g of mirrored()) if (g) g.scale.x = d.mirror ? -1 : 1;
     npcs.setHidden(d.crowd === 'none');
     look = null;
@@ -847,6 +852,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     course.update(sim.gates, sim.photo, t);
     ground.update(t);
     city.update(t, look?.night ?? 0, zone === 'city' ? camera : null);
+    if (zone === 'city') parks.update(t, camera, frameDt);
     // coming down through the air from space, fast: the air in front of him burns
     const altNow = zone === 'space' ? altitudeOf(h) : h.p[1];
     const down = zone === 'space' ? -(h.v[0] * h.p[0] + h.v[1] * h.p[1] + h.v[2] * h.p[2]) / Math.hypot(...h.p) : -h.v[1];
@@ -935,6 +941,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
       course.dispose();
       ghosts.dispose();
       city.streets.dispose();
+      parks.dispose();
       marsSite?.dispose();
       for (const c of casts) c.dispose();
       for (const f of Object.values(heroFigs)) if (f !== mark) f.dispose();

@@ -78,6 +78,13 @@ const SHOTS = {
   // (a tenements block hit: its box again, cracked, till it's mended)
   brickruin: { drive: [['go', [768, 3, 772], -2.64, 'air'], ['ruin', [735, 735], 1, 0.7], ['wait', 900]], pitch: -0.04 },
   levystreet: { drive: [['dim', 'burnt'], ['go', [768, 3, 772], -2.64, 'air'], ['wait', 1500]], time: 'night', pitch: -0.04 },
+  // the parks and squares (./parks.js, ./parkKit.js): the big park from a path by its bandstand, from the air and at night, the market, the sports ground by the school, the green belt's path
+  park: { p: [-240, 3, -772], mode: 'air', yaw: Math.PI, pitch: -0.06 },
+  parkhigh: { p: [-240, 110, -690], mode: 'air', yaw: Math.PI, pitch: -0.62 },
+  parknight: { p: [-240, 3, -772], mode: 'air', yaw: Math.PI, pitch: -0.06, time: 'night' },
+  market: { p: [-160, 3.5, 116], mode: 'air', yaw: Math.PI, pitch: -0.1 },
+  sports: { p: [-2610, 14, -236], mode: 'air', yaw: Math.PI, pitch: -0.3 },
+  belt: { p: [-1684, 3, -150], mode: 'air', yaw: Math.PI, pitch: -0.05 },
   streetnight: { p: [40, 18, 200], mode: 'air', yaw: Math.PI, pitch: -0.22, time: 'night' },
   downtown: { p: [-300, 140, 600], mode: 'air', yaw: Math.PI * 0.9, pitch: -0.12 },
   high: { p: [-900, 1400, 1500], mode: 'air', yaw: Math.PI * 0.85, pitch: -0.45 },
