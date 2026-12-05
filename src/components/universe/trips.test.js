@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createTrips } from './trips';
+import { createTrips, worldPark } from './trips';
+import { setWorldsTime, worldMoved, worldsLaid } from './worldsNow';
+import { STATIONS_ORBIT } from './systems';
 import { driveById, parkFor } from './nav';
 import { OVERDRIVE, forward, goalAt, orbiting, spawn } from './ship';
 import { SECTORS } from './layout';
@@ -29,7 +31,44 @@ describe('trips (the scene’s travel, moved out)', () => {
   it('flies to a place on super speed, parked as nav.js parks it', () => {
     const { state, trips } = make();
     expect(trips.travel('marvel', 'super')).toBe(true);
-    expect(state.auto).toEqual({ id: 'marvel', park: parkFor('marvel', [state.ship.x, state.ship.z]), od: OVERDRIVE });
+    const park = parkFor('marvel', [state.ship.x, state.ship.z]);
+    expect(state.auto).toEqual({ id: 'marvel', park, od: OVERDRIVE, world: { park, t: 0 } });
+  });
+  it('moves a hand-made world’s park on with it, as far as the world goes: the ship carried beside it stays on its park', () => {
+    for (const id of [...(STATIONS_ORBIT ? ['projects'] : []), 'marvel']) {
+      const t0 = 1_800_000_000;
+      const { state, trips } = make({ state: { worldT: t0 } });
+      trips.travel(id, 'super');
+      const park = state.auto.park;
+      expect(state.auto.world).toEqual({ park, t: t0 });
+      // a minute on: the park has gone with the world, by the step worldCarry.js carries a ship by
+      state.worldT = t0 + 60;
+      trips.followPlace();
+      const d = worldMoved(id, t0, t0 + 60);
+      expect(Math.hypot(...d), id).toBeGreaterThan(id === 'projects' ? 55 : 5);
+      expect([state.auto.park.x, state.auto.park.y, state.auto.park.z], id).toEqual([park.x + d[0], park.y + d[1], park.z + d[2]]);
+      expect(state.auto.park.heading).toBe(park.heading);
+      // the jump comes out where the world is at its flash, not where it was when the trip set off
+      const flash = (later) => {
+        setWorldsTime(t0);
+        const j = make({ state: { worldT: t0 } });
+        j.trips.travel(id, 'hyper');
+        j.state.worldT = setWorldsTime(t0 + later);
+        const out = j.trips.outOfJump(j.state.jump);
+        worldsLaid();
+        return out;
+      };
+      const [now, then] = [flash(0), flash(60)];
+      expect([then.x - now.x, then.z - now.z].map((v, k) => v - d[2 * k]).every((v) => Math.abs(v) < 1e-6), id).toBe(true);
+    }
+    // a world that stands still: its park is the one worked out, the same object
+    const { state, trips } = make({ state: { worldT: 1_800_000_000 } });
+    trips.travel('starwars', 'super');
+    const park = state.auto.park;
+    state.worldT += 600;
+    trips.followPlace();
+    expect(state.auto.park).toBe(park);
+    expect(worldPark('starwars', { park, t: 0 }, 600)).toBe(park);
   });
   it('jumps with the jump charged, and goes on super speed saying why when it isn’t', () => {
     const a = make();

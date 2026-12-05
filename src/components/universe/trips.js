@@ -13,7 +13,13 @@
 //   → { travel(id, drive), stopHops(), continueHops(), dropAuto(), arriveAt(park), navTo(id),
 //       withPilot(name), pilotGone(id, name), chasePilot(),
 //       followPlace(), outOfJump(j) → park, endTrip(id) }
+// worldPark(id, { park, t }, now) → park: a trip's park at a hand-made world moved on with it to now
 //
+// A hand-made world that goes round its star (systems.js: a fandom's world, a
+// station) is gone to as it is now too: its park, worked out once where the
+// world was when the trip set off, is moved by as far as the world has gone
+// since (worldsNow.js's worldMoved, the same step worldCarry.js carries the
+// ship by, so a ship carried beside it stays on its park: worldPark).
 // A generated place (an `E:` id in any spelling) is gone to as it is now: its
 // park moves with it (park.js's followPark), a jump comes out where it is at
 // the flash, and one whose sector isn't made yet waits for the pool's fetch
@@ -30,6 +36,16 @@ import { REAIM_MS, parkBehind, pilotId, pilotSpace, reached } from './pilotGoal'
 import { HOPS, JAMMED, jumpState } from './words';
 import { hopCount, hopPoint } from './explore/route';
 import { sectorAt } from '../../lib/space/address.js';
+import { worldMoved } from './worldsNow';
+
+// a trip's park at a hand-made world, where the world is now: `world` is { park, t }, the park as it
+// was worked out at the shared clock's t (a park, a new object; the same one when the world has not moved)
+const MOVED = [0, 0, 0];
+export function worldPark(id, world, t) {
+  const [dx, dy, dz] = worldMoved(id, world.t, t, MOVED);
+  if (dx === 0 && dy === 0 && dz === 0) return world.park;
+  return { ...world.park, x: world.park.x + dx, y: (world.park.y ?? 0) + dy, z: world.park.z + dz };
+}
 
 export function createTrips(deps) {
   const { state, emit, pilots, reduced, onFoot, wall } = deps;
@@ -86,13 +102,13 @@ export function createTrips(deps) {
     // (the Maw's own spot is past its point of no return: to the edge of its pull instead; a pilot's, behind them)
     const park = pose ? parkBehind(pose) : parkFor(id, [s.x, s.z]);
     if (!park) return false;
-    return setOff(id, park, drive, pose, pid, null);
+    return setOff(id, park, drive, pose, pid, null, pose ? null : { park, t: state.worldT ?? 0 });
   };
   // under way to a park (travel's, the same for a place on the map, a pilot
   // and a generated place): the jump if it's charged, else the autopilot, or
   // simply there with reduced motion. `place` is a generated place's { dest,
-  // park }, which its trip follows as it moves
-  const setOff = (id, park, drive, pose, pid, place) => {
+  // park }, which its trip follows as it moves; `world` a hand-made world's { park, t } (worldPark)
+  const setOff = (id, park, drive, pose, pid, place, world = null) => {
     const s = state.ship;
     deps.heard();
     state.view = state.seat;
@@ -123,14 +139,14 @@ export function createTrips(deps) {
       const l = Math.hypot(dx, dy, dz) || 1;
       deps.powers().cancel();
       deps.unique().clear();
-      state.jump = { id, park, phase: 'align', age: 0, dir: [dx / l, dy / l, dz / l], at: Infinity, name: pose?.name ?? null, place };
+      state.jump = { id, park, phase: 'align', age: 0, dir: [dx / l, dy / l, dz / l], at: Infinity, name: pose?.name ?? null, place, world };
     } else {
       if (hyper) {
         // (not yet: on super speed instead, and the HUD says why)
         emit({ type: 'hyper', why: hyper.why, wait: hyper.wait });
         state.note = { text: hyper.why === 'interdicted' ? JAMMED.long : `${jumpState(false, hyper.wait)}: super speed instead`, until: wall() + 3.5 };
       }
-      state.auto = { id, park, od: driveById(hyper ? 'super' : drive).od };
+      state.auto = { id, park, od: driveById(hyper ? 'super' : drive).od, world };
       if (place) Object.assign(state.auto, { place, space: placeSpace(state.flySpace ?? OPEN_SPACE, place.dest) });
       // (a pilot moves: where they'll be parked behind is worked out again every REAIM_MS, chasePilot)
       if (pose) Object.assign(state.auto, { pilot: pid, name: pose.name, drive, space: pilotSpace(state.flySpace ?? OPEN_SPACE, pid, pose), reaimAt: performance.now() + REAIM_MS });
@@ -262,9 +278,11 @@ export function createTrips(deps) {
   };
 
   // each frame of a trip to a generated place: its park where the place is
-  // now, and its goal in the autopilot's space with it
+  // now, and its goal in the autopilot's space with it; to a hand-made world,
+  // its park where the world is now (its goal is the world's live place)
   const followPlace = () => {
     const a = state.auto;
+    if (a?.world) a.park = worldPark(a.id, a.world, state.worldT ?? 0);
     if (!a?.place) return;
     a.park = followPark(a.place.dest, a.place.park, state.spaceT);
     const g = a.space?.goals?.[a.id];
@@ -281,7 +299,7 @@ export function createTrips(deps) {
   const outOfJump = (j) => {
     const pid = pilotId(j.id);
     const pose = pid ? pilots.pose(pid) : null;
-    const park = j.place ? followPark(j.place.dest, j.place.park, state.spaceT) : (parkBehind(pose) ?? j.park);
+    const park = j.place ? followPark(j.place.dest, j.place.park, state.spaceT) : (parkBehind(pose) ?? (j.world ? worldPark(j.id, j.world, state.worldT ?? 0) : j.park));
     if (pid && pose) withPilot(pose.name);
     else if (pid) pilotGone(j.id, j.name);
     return planetStop(j.id, park, j.place);

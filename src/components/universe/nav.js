@@ -154,7 +154,7 @@ export const DESTINATIONS = [
       at: POSITIONS[id],
       reach: REACH[id],
       color: u.swatch,
-      about: station ? u.sign[1] : u.portal ? `The hyperspace gate into ${u.world.toLowerCase()}.` : `${u.world}, the ${u.label} world. ${systemLine(id)}`.trim(),
+      about: station ? [u.sign[1], systemLine(id)].filter(Boolean).join('. ') : u.portal ? `The hyperspace gate into ${u.world.toLowerCase()}.` : `${u.world}, the ${u.label} world. ${systemLine(id)}`.trim(),
       to: u.to,
     };
   }),
