@@ -188,7 +188,8 @@
   .gb-left::after { inset: -6px 0 -6px -10px; }
   .gb-right::after { inset: -6px -10px -6px 0; }
   .gb-pills button { position: relative; }
-  .gb-pills button::after { inset: -4px -2px 0; }
+  /* (Start sits 2px under B: the pills' pads go down and out, never up) */
+  .gb-pills button::after { inset: 0 -4px -19px; }
 }
 .gb-up { top: -6%; left: 30%; width: 40%; height: 42%; }
 .gb-down { bottom: -6%; left: 30%; width: 40%; height: 42%; }
