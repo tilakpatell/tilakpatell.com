@@ -49,4 +49,20 @@ describe('the ground under the water on low', () => {
     expect(underAll({ heightAt: (x, z) => (x === 10 && z === 10 ? -1 : -10) }, 0, 0, 20, 20)).toBe(false);
     expect(underAll({ heightAt: () => LAKE - DROWNED }, 0, 0, 20, 20)).toBe(false);
   });
+
+  it('floors the glasshouses: no grass inside, a damp strip under the benches, nothing outside', async () => {
+    const { underGlass } = await import('./ground');
+    const { PLAN } = await import('./castle/plan');
+    for (const g of PLAN.filter((p) => p.kind === 'glasshouse')) {
+      expect(underGlass(g.at[0], g.at[1]).inside).toBe(1);
+      expect(underGlass(g.at[0], g.at[1]).damp).toBe(0);
+      expect(underGlass(g.at[0] + 30, g.at[1])).toBeNull();
+    }
+    // (greenhouse three's benches run along its length, 3.25 m either side of its middle line)
+    const g = PLAN.find((p) => p.id === 'greenhouse-3');
+    const [x, z] = g.at;
+    // (whichever way the glasshouse is turned, one of the two offsets lands on a bench's strip)
+    expect(Math.max(underGlass(x + 3.25, z)?.damp ?? 0, underGlass(x, z + 3.25)?.damp ?? 0)).toBeGreaterThan(0.9);
+  });
 });
+

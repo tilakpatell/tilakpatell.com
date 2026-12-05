@@ -10,11 +10,15 @@
 //   whole sphere within [star size + gap, first planet's orbit − its extent − gap] of the
 //   star's middle, so it keeps `gap` off its star and every planet at every t. Memoised by
 //   the system's seed (the last 512), never its id, which a pocket universe shares.
+// companionsReach(system, k = 1) → how far from its star any companion of it can reach, k of its
+//   radius round it, wherever it is on its way round; 0 with none drawn. From the seed and the
+//   planets' orbits and radii alone, never their moons (a sector off the worker makes a planet's
+//   moons when first asked for), so it bounds companionsOf's rather than making them
 // companionAt(c, system, t) → [x, y, z]: a circle round the star, tilted about x, on the
-//   shared clock (a whole number of turns a cycle, as orbits.js's are)
+//   shared clock (orbits.js's law and turn), anticlockwise from above as its planets go
 
 import { extentOf } from './extent';
-import { ORBIT_CYCLE, revsFor } from './orbits';
+import { revsFor, turnAt } from './orbits';
 import { hash64, range, rngOf, weighted } from './seed';
 import { STAR_CLASSES } from './tables';
 
@@ -51,6 +55,13 @@ function make(system) {
   return drawn.map((c) => ({ ...c, revs: revsFor(c.orbit) }));
 }
 
+export function companionsReach(system, k = 1) {
+  if (rngOf(hash64(system.seed, 'companions'))() >= COMPANIONS.one + COMPANIONS.two) return 0;
+  // (make's hi, each planet's extent at least its radius: a companion's whole sphere is inside it)
+  const hi = (system.planets.length ? Math.min(...system.planets.map((p) => p.orbit - p.radius)) : 3 * system.star.size) - COMPANIONS.gap;
+  return hi + (k - 1) * COMPANIONS.size[1] * system.star.size;
+}
+
 const memo = new Map();
 export function companionsOf(system) {
   const key = String(system.seed);
@@ -64,8 +75,7 @@ export function companionsOf(system) {
 }
 
 export function companionAt(c, system, t) {
-  const f = t / ORBIT_CYCLE;
-  const a = c.phase + TAU * c.revs * (f - Math.floor(f));
+  const a = c.phase - turnAt(c.revs, t);
   const x = c.orbit * Math.cos(a);
   const z = c.orbit * Math.sin(a);
   const cs = Math.cos(c.tilt);

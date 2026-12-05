@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import '@fontsource/luckiest-guy/400.css';
+import '../../lib/faces/luckiest-guy.css';
 import { useAchievements } from '../Achievements';
 import { audioContext } from '../../lib/audio';
 import { useMediaQuery } from '../../lib/hooks';

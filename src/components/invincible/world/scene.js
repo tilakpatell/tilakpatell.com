@@ -18,6 +18,7 @@ import { CAST, asset } from '../cast';
 import { createChallenges } from './challenges';
 import { DAD, newDad, stepDad } from './companions';
 import { buildCity } from './city';
+import { addRoofs } from './roofs';
 import { anyOf, standing } from './foes';
 import { createVillains } from './villains';
 import { createFlightFx } from './fx';
@@ -28,8 +29,10 @@ import { buildLife } from './life';
 import { createSkyLife } from './skyLifeKit';
 import { createWaterLife } from './waterLifeKit';
 import { createFleet } from './cars';
+import { createFigureCull } from './figureCull';
 import { LINES } from './lines';
 import { createNpcs } from './npcs';
+import { createParks } from './parkKit';
 import { buildHall } from './hall';
 import { createCavalryScene } from './cavalryScene';
 import { hallTalkers } from './inside';
@@ -71,12 +74,16 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
   const engine = createStage(rt, { exposure: 1, fov: FOV, near: 0.3, far: 26000, bloom: ART.bloom, onSlow });
   const { scene, camera } = engine;
   const small = engine.small;
-  const world = buildWorld();
+  const world = addRoofs(buildWorld()); // (what stands on the roofs is solid too: ./roofs.js)
 
   const ground = buildGround(world, { small });
   const fleet = createFleet({ tier: engine.tier }); // the cars as models, the traffic's and the kerbs' (./cars.js)
+  // the cast drawn only where it can be seen (./figureCull.js)
+  const figureCull = createFigureCull(scene, { tier: engine.tier });
   const city = buildCity(world, { small, tier: engine.tier, fleet });
   const landmarks = await buildLandmarks(world, city.uniforms);
+  const parks = createParks(world, { tier: engine.tier }); // (the parks and squares, ./parkKit.js: under the city's group, so the mirror city has them)
+  city.group.add(parks.group);
   scene.add(ground.group, city.group, landmarks.group);
   // the hall's inside (./hall.js), drawn in its own zone at the plaza's place
   const hall = buildHall();
@@ -288,6 +295,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     engine.exposure = L.exposure;
     ground.setNight(L.night);
     city.setNight(L.night);
+    parks.setNight(L.night);
     landmarks.setNight(L.night);
     hall.setNight(L.night);
     clouds.setLook(L.cloud);
@@ -316,6 +324,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     dim = d;
     ground.setDimension({ water: d.water, tint: d.tint });
     city.setDimension({ ruins: d.ruins, tint: d.tint });
+    parks.setDimension(d);
     city.streetLife.group.visible = d.crowd !== 'none'; // (the burnt and the drowned city: no car at a kerb, no shop open)
     for (const g of mirrored()) if (g) g.scale.x = d.mirror ? -1 : 1;
     npcs.setHidden(d.crowd === 'none');
@@ -813,13 +822,14 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
       }
       props.update(sim.getaway, frameDt);
       fleet.begin(camera);
+      figureCull.update(camera, frameDt);
       // (no traffic to speak of from up where the clouds are)
       life.group.visible = dim.crowd !== 'none'; // (the burnt and the drowned city: no traffic, nobody on the pavements)
       if ((h.p[1] < 2200 || scare.length) && life.group.visible) {
         traffic = stepTraffic(traffic, frameDt, { cx: camera.position.x, cz: camera.position.z, yaw: sim.yaw, scare });
         life.update(traffic, frameDt, camera, look?.night ?? 0);
       }
-      skyLife.update(frameDt, { hero: h.p, speed, night: look?.night ?? 0, dim, hold: sim.hold });
+      skyLife.update(frameDt, { hero: h.p, speed, night: look?.night ?? 0, dim, hold: sim.hold, follow: { ferry: waterLife.ferry } });
       waterLife.update(frameDt, { night: look?.night ?? 0, dim, hold: sim.hold, camera });
       // the burnt city's embers, up off the street round him
       if (dim.embers && !calm && stride++ % 5 === 0) fx.vfx.sparks(new THREE.Vector3(h.p[0] + (Math.random() - 0.5) * 60, Math.max(h.p[1] - 20, groundAt(h.p[0], h.p[2])) + 1, h.p[2] + (Math.random() - 0.5) * 60), { count: 4, speed: 2.5, color: 0xffa040, to: 0x401000, life: 2.4, size: 0.16, dir: UPV, spread: 0.6, gravity: -0.6 });
@@ -859,6 +869,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     course.update(sim.gates, sim.photo, t);
     ground.update(t);
     city.update(t, look?.night ?? 0, zone === 'city' ? camera : null);
+    if (zone === 'city') parks.update(t, camera, frameDt);
     fleet.end();
     // coming down through the air from space, fast: the air in front of him burns
     const altNow = zone === 'space' ? altitudeOf(h) : h.p[1];
@@ -949,6 +960,8 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
       course.dispose();
       ghosts.dispose();
       city.streets.dispose();
+      parks.dispose();
+      city.roofs.dispose();
       skyLife.dispose();
       waterLife.dispose();
       city.streetLife.dispose();

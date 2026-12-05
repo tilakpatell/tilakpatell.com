@@ -51,7 +51,7 @@ export const PARTS = [
   // boosters, strapped to its flanks, lit as it boosts
   part('booster', STOCK, 'None', 'The engines it came with.'),
   part('booster', 'srb', 'Twin solid boosters', 'A pair of rockets strapped either side. More boost, sooner, and a little slower to turn.', { mass: 2, power: 1, boost: 0.25, accel: 0.2, agility: -0.05 }),
-  part('booster', 'iondrive', 'Ion drive', 'A long blue ion engine under the hull: a faster cruise and a little more boost, slow to get going.', { mass: 0.5, power: 1, cruise: 0.12, boost: 0.1, accel: -0.05 }),
+  part('booster', 'iondrive', 'Ion drive', 'A pair of long blue ion engines where boosters go: a faster cruise and a little more boost, slow to get going.', { mass: 0.5, power: 1, cruise: 0.12, boost: 0.1, accel: -0.05 }),
   part('booster', 'afterburner', 'Afterburner', 'A collar round the engines that lights the boost up long and white.', {
     mass: 1,
     power: 2,

@@ -4,7 +4,8 @@ import { MISSIONS } from './missions';
 import { RINGS } from './quests';
 import { PORTAL } from './foes';
 import { BURNT_LEDGE } from './season2';
-import { AIRLINERS, BIRDS, BLIMP, airlinerAt, blimpAt, heliAt, newSky, roofUnder, stepSky } from './skyLife';
+import { AIRLINERS, BIRDS, BLIMP, FLOCKS, airlinerAt, blimpAt, heliAt, newSky, roofUnder, stepSky } from './skyLife';
+import { FERRY, ferryAt } from './waterLife';
 
 const world = buildWorld();
 const JET_Y = 1400; // (./jet.js's JET.y: it imports three, so the number is here)
@@ -64,6 +65,19 @@ describe('the flocks', () => {
   it('do not scatter for him standing still among them', () => {
     const sky = newSky(world, { birds: 60 });
     expect(stepSky(sky, { hero: [...sky.flocks[1].mid], speed: 0 }, 1 / 30)).toEqual([]);
+  });
+});
+
+describe('the gulls behind the ferry', () => {
+  it('keep with it out to sea and back', () => {
+    const k = FLOCKS.findIndex((f) => f.follow === 'ferry');
+    expect(k).toBeGreaterThanOrEqual(0);
+    const sky = newSky(world, { birds: 120 });
+    for (let t = FERRY.dwell; t < FERRY.dwell + 240; t += 1 / 15) {
+      const f = ferryAt(t);
+      stepSky(sky, { follow: { ferry: [f.x, f.z] } }, 1 / 15);
+      if (t > FERRY.dwell + 30) expect(Math.hypot(sky.flocks[k].mid[0] - f.x, sky.flocks[k].mid[2] - f.z)).toBeLessThan(90);
+    }
   });
 });
 

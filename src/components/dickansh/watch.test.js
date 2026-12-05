@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLAYER, embedOf, fresher, jumped, quadCss, showOf, valid, videoOf, whereAt } from './watch';
+import { FAULTS, PLAYER, PLAYERS, embedOf, faultOf, fresher, jumped, quadCss, showOf, valid, videoOf, whereAt } from './watch';
 
 const ID = 'dQw4w9WgXcQ';
 
@@ -55,6 +55,18 @@ describe('watching together', () => {
     expect(url.searchParams.get('start')).toBe('42');
     expect(url.searchParams.get('autoplay')).toBe('1');
     expect(url.searchParams.get('origin')).toBe('https://example.org');
+  });
+
+  it('asks the other player before giving a video up, and says why when neither plays it', () => {
+    expect(new URL(embedOf(showOf(ID, 0, true, 0, 'a'), 0, 'https://example.org', PLAYERS[1])).origin).toBe('https://www.youtube.com');
+    expect(faultOf(150, 0)).toBe('again');
+    expect(faultOf(150, 1)).toBe('owner');
+    expect(faultOf(101, 1)).toBe('owner');
+    expect(faultOf(153, 0)).toBe('again');
+    expect(faultOf(5, 1)).toBe('fault');
+    // (gone is gone on both)
+    expect(faultOf(100, 0)).toBe('gone');
+    for (const k of ['gone', 'owner', 'fault']) expect(FAULTS[k]).toBeTruthy();
   });
 
   it('lays a box on four corners', () => {
