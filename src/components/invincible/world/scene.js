@@ -18,6 +18,7 @@ import { CAST, asset } from '../cast';
 import { createChallenges } from './challenges';
 import { DAD, newDad, stepDad } from './companions';
 import { buildCity } from './city';
+import { addRoofs } from './roofs';
 import { anyOf, standing } from './foes';
 import { createVillains } from './villains';
 import { createFlightFx } from './fx';
@@ -68,7 +69,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
   const engine = createStage(rt, { exposure: 1, fov: FOV, near: 0.3, far: 26000, bloom: ART.bloom, onSlow });
   const { scene, camera } = engine;
   const small = engine.small;
-  const world = buildWorld();
+  const world = addRoofs(buildWorld()); // (what stands on the roofs is solid too: ./roofs.js)
 
   const ground = buildGround(world, { small });
   const city = buildCity(world, { small, tier: engine.tier });
@@ -935,6 +936,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
       course.dispose();
       ghosts.dispose();
       city.streets.dispose();
+      city.roofs.dispose();
       marsSite?.dispose();
       for (const c of casts) c.dispose();
       for (const f of Object.values(heroFigs)) if (f !== mark) f.dispose();
