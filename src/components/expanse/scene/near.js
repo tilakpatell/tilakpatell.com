@@ -41,9 +41,13 @@ export { SHADER_FAMILIES };
 import { companionAt, companionsOf } from '../gen/companions';
 import { moonAt, orbitAt } from '../gen/orbits';
 import { moonRowOf, planetLook, planetRowOf } from '../../../lib/space/planetLook';
-import { createStarMaterial, starSeed, starShell, starTime } from '../../../lib/three/starSurface';
+import { STAR_CALM, createStarMaterial, starSeed, starShell, starTime } from '../../../lib/three/starSurface';
 import { createRingMaterial } from './ringLook';
 import { WORKINGS_SHOW, createWorkings } from './workings';
+import { createBelt } from './belt';
+import { beltOf } from '../gen/belts';
+import { sectorAt } from '../../../lib/space/address.js';
+import { generatedRegion } from '../../../lib/space/regions';
 import { spinAngle, spinOf, spinQuat } from '../../../lib/space/spin';
 import { fullOf, lightShare } from '../../../lib/space/starlight';
 
@@ -118,7 +122,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
     g.name = `system:${s.id}`;
     group.add(g);
     // (the star and its corona are one draw: lib/three/starSurface.js's shell, fewer triangles than the ball was)
-    const starMat = createStarMaterial({ colour: s.star.color, seed: starSeed(s.id), glow: STAR_GLOW, corona: true, streamers: tier !== 'low' });
+    const starMat = createStarMaterial({ colour: s.star.color, seed: starSeed(s.id), glow: STAR_GLOW, corona: true, streamers: tier !== 'low', calm: STAR_CALM[s.star.class] ?? 0 });
     const star = new THREE.Mesh(starShell(), starMat);
     star.name = `star:${s.id}`;
     star.position.set(...s.at);
@@ -131,7 +135,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
     // (a binary's or trinary's companions, lane 4a's: a star each, the disc's size and colour, so
     // the disc gives way to one like it; made with the star, in its group, so readied with it)
     sys.companions = companionsOf(s).map((c) => {
-      const mat = createStarMaterial({ colour: c.color, seed: starSeed(`${s.id}:c${c.k}`), glow: STAR_GLOW, corona: true, streamers: tier !== 'low' });
+      const mat = createStarMaterial({ colour: c.color, seed: starSeed(`${s.id}:c${c.k}`), glow: STAR_GLOW, corona: true, streamers: tier !== 'low', calm: STAR_CALM[c.class] ?? 0 });
       const ball = new THREE.Mesh(starShell(), mat);
       ball.name = `companion:${s.id}:${c.k}`;
       ball.scale.setScalar(c.size);
@@ -183,6 +187,20 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
         });
       }
     }
+    // its belt, if it has one: last, so its planets are in before its rubble (belt.js; a region
+    // leans what its belts are, gen/belts.js, and the Core's sector has no region)
+    const sec = sectorAt(s.at[0], s.at[1], s.at[2]);
+    const row = beltOf(s, sec.some(Boolean) ? generatedRegion(sec) : null);
+    if (row) {
+      sys.queue.push(() => {
+        const belt = createBelt(row, { tier });
+        belt.group.name = `belt:${s.id}`;
+        belt.group.position.set(...s.at);
+        g.add(belt.group);
+        show(belt.group, sys, belt.readied);
+        sys.belt = belt;
+      });
+    }
     built.set(s.id, sys);
   };
 
@@ -197,6 +215,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
       r.geo.dispose();
       r.mat.dispose();
     }
+    sys.belt?.dispose();
     sys.starMat.dispose();
     for (const k of sys.companions ?? []) k.mat.dispose();
     sys.group.removeFromParent();
@@ -280,6 +299,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           r.ring.position.set(at[0], at[1], at[2]);
           r.mat.uniforms.uSun.value.set(s.at[0] - at[0], s.at[1] - at[1], s.at[2] - at[2]).normalize().transformDirection(group.matrixWorld);
         }
+        sys.belt?.update(t, cam);
         starList.push(sys.entry);
         for (const so of sys.solids) solidList.push(so);
       }
