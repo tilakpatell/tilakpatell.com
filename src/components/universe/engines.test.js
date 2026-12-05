@@ -128,7 +128,7 @@ describe('the exhausts', () => {
       mesh.getMatrixAt(1, matrix);
       const across = new THREE.Vector3().setFromMatrixColumn(matrix, 0);
       const high = new THREE.Vector3().setFromMatrixColumn(matrix, 1);
-      expect(high.length()).toBeLessThan(across.length() / 4);
+      expect(high.length()).toBeLessThan(across.length()); // (a section of a slot: flatter than it's wide)
       expect(across.normalize().y).toBeCloseTo(1);
       expect(high.normalize().x).toBeCloseTo(-1);
       expect(new THREE.Vector3().setFromMatrixColumn(matrix, 2).normalize().z).toBeCloseTo(1);
@@ -136,6 +136,24 @@ describe('the exhausts', () => {
     }
     expect(flameOf(engines, 1).s.x).toBeCloseTo(HERO_ENGINES.falcon[1].r, 6);
     engines.dispose();
+  });
+
+  it('the Falcon’s band is one light round the curve of its stern, not flat pieces with steps between', () => {
+    for (const band of [HERO_ENGINES.falcon, MOUNTED_ENGINES.falcon]) {
+      expect(band.length).toBeGreaterThanOrEqual(9);
+      const mid = (band.length - 1) / 2;
+      for (let i = 1; i < band.length; i++) {
+        const [a, b] = [band[i - 1], band[i]];
+        // each section meets the next: no further apart than a sheet is wide (0.95 of its nozzle each side)
+        expect(Math.hypot(b.at[0] - a.at[0], b.at[2] - a.at[2])).toBeLessThan(2 * 0.95 * a.r);
+        // and the band falls away from its middle either side, as the stern does, a little a section
+        expect(i <= mid ? b.at[2] : a.at[2]).toBeGreaterThan(i <= mid ? a.at[2] : b.at[2]);
+        expect(Math.abs(b.at[2] - a.at[2])).toBeLessThan(a.r);
+      }
+      expect(band[0].at[0]).toBeCloseTo(-band.at(-1).at[0], 6);
+      // the whole band's light, three wakes
+      expect(band.filter((e) => e.wake).length).toBe(3);
+    }
   });
 
   it('moves all four X-wing jets to the smaller mouths at the stern of the mounted model', () => {

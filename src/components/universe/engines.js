@@ -78,9 +78,29 @@ const at = (list, r, colour, box = false) => list.map((p) => ({ at: [...p], r, c
 // (a ring of exhausts round the back of a saucer's rim)
 const ring = (n, radius, z, r, colour, box = false) => Array.from({ length: n }, (_, i) => ({ at: [Math.cos(((i + 0.5) / n) * Math.PI - Math.PI) * radius, 0, z], r, colour, box }));
 
+// The Falcon’s band is one slot round the back of a saucer, so its light is
+// one light that follows the curve: BAND sections along the arc, each as wide
+// as the next is far (so their sheets of flame run together, engines.js’s
+// `slot`), `high` tall, each where the stern is at its own angle. Three
+// sections drew it as three flat pieces with steps between them. Only the
+// middle and the two ends leave a wake (`wake`: shipExhaust.js).
+const FALCON_RIM = Math.hypot(FALCON_ENGINES[0][0], FALCON_ENGINES[0][2]);
+const BAND = 13;
+const BAND_ARC = 1.16; // radians of the stern it covers (hulls.js’s engineArc, short of its ends)
+function falconBand(place, high) {
+  const step = BAND_ARC / (BAND - 1);
+  // (a sheet is 0.95 of its nozzle wide to where it has half gone: two meet there)
+  const r = (step * FALCON_RIM) / (2 * 0.9 * 0.95);
+  return Array.from({ length: BAND }, (_, i) => {
+    const a = -BAND_ARC / 2 + i * step;
+    return { at: place(a), r, colour: '#8fd0ff', box: false, heightRatio: high / r, wake: i === 0 || i === BAND - 1 || i === (BAND - 1) / 2 };
+  });
+}
+
 export const HERO_ENGINES = {
-  // Three sections of the Falcon’s broad, shallow sublight band (hulls.js).
-  falcon: at(FALCON_ENGINES, 0.033, '#8fd0ff').map((e) => ({ ...e, heightRatio: 0.005 / e.r })),
+  // The Falcon’s broad, shallow sublight band (hulls.js), as the sections of
+  // one light round the curve of its stern (falconBand).
+  falcon: falconBand((a) => [Math.sin(a) * FALCON_RIM, 0, Math.cos(a) * FALCON_RIM], 0.005),
   xwing: at(XWING_ENGINES, 0.012, '#ffb0c8'),
   rv: at(PLUMES.rv, 0.0095, '#ffb060'),
   cruiser: at([[0, 0, 0.162]], 0.03, '#7dff9a'),
@@ -90,10 +110,8 @@ export const HERO_ENGINES = {
 // These mouths are measured in the fitted pivot. The GLBs have no nozzle sockets.
 export const MOUNTED_ENGINES = {
   xwing: at([-1, 1].flatMap((sy) => [-1, 1].map((sx) => [sx * 0.04359, sy * 0.02523, 0.18])), 0.0085, '#ffb0c8'),
-  falcon: HERO_ENGINES.falcon.map((e) => {
-    const centre = e.at[0] === 0;
-    return { ...e, at: [e.at[0], -0.0031, centre ? 0.132 : 0.123], heightRatio: (centre ? 0.00545 : 0.004) / e.r };
-  }),
+  // (the model's stern is flatter than the built hull's circle: its middle at 0.132, 0.123 where the old three sections' outer two sat)
+  falcon: falconBand((a) => [Math.sin(a) * FALCON_RIM, -0.0031, 0.132 - 0.009 * ((1 - Math.cos(a)) / (1 - Math.cos(0.42)))], 0.0052),
 };
 
 export const ENGINES = {
@@ -170,7 +188,7 @@ export const FLAME_HEART = 2.6;
 //   plasma  portal fluid: a green corkscrew that never sits still
 export const FLAME_STYLES = {
   jet: { shape: [0.34, 1, 1, 0], long: 1 },
-  slot: { shape: [0.1, 1, 0, -1], long: 0.62 },
+  slot: { shape: [0.1, 1, 0, -1], long: 0.8 },
   rocket: { shape: [0.95, 0.62, 0.3, 0], long: 1.15 },
   ion: { shape: [0.07, 1.7, 0, 0], long: 1.5 },
   plasma: { shape: [0.6, 0.9, 0, 1], long: 1.1 },
@@ -190,7 +208,7 @@ const KICK = 0.22;
 // (flameFrag), so it's a jet from the side, a bright mouth from dead astern
 // and right from anywhere between.
 const ROOM = 2.2; // half the room's width, in nozzle radii (a rocket's fire spreads)
-const ROOM_BACK = -0.06;
+const ROOM_BACK = -0.03;
 function flameGeometry(max) {
   const geo = new THREE.BoxGeometry(ROOM * 2, ROOM * 2, 1 - ROOM_BACK).translate(0, 0, (1 + ROOM_BACK) / 2);
   // each flame's kind of fire (FLAME_STYLES' shape) and how hard it burns: [heat, boost]
@@ -262,7 +280,9 @@ float lumps(vec3 x) {
 // the light at a point of the room: (its sheath, its heart, the sheath's new fire)
 vec3 flame(vec3 p) {
   float z = p.z;
-  if (z < 0.0 || z > 1.0) return vec3(0.0);
+  // (it starts inside the nozzle, not at its lip: a flame cut off square at the mouth hangs behind its engine)
+  if (z < ${ROOM_BACK.toFixed(2)} || z > 1.0) return vec3(0.0);
+  z = max(z, 0.0);
   float zr = z * vLong; // nozzle radii from the nozzle
   float ragged = vStyle.x;
   // the gas boils as it's carried aft, quicker the harder it burns: coarse
@@ -278,7 +298,8 @@ vec3 flame(vec3 p) {
   // its edge: swelling just out of the nozzle (a jet is harder than the
   // nothing it's let out into), then drawn out to a point; a loose fire
   // spreads as it goes instead, and every edge is pulled about by the lumps
-  float swell = 0.82 + 0.2 * sin(min(1.0, z * 3.2) * 3.14159);
+  // (and it leaves as wide as the mouth it leaves)
+  float swell = mix(1.0, 0.82 + 0.2 * sin(min(1.0, z * 3.2) * 3.14159), smoothstep(0.0, 0.1, z));
   float taper = pow(1.0 - z, 0.6);
   float spread = mix(1.0 + 1.5 * z, 1.0, clamp(vStyle.y, 0.0, 1.0)) / max(vStyle.y, 1.0);
   float edge = swell * taper * spread * (1.0 + ragged * 1.5 * (coarse - 0.5) * smoothstep(0.0, 0.3, z));
