@@ -1316,6 +1316,7 @@ export async function create(canvas, ctx) {
 
   const state = {
     worldT: worldT0, // (the hand-made worlds' clock: the shared one, held at the start with motion reduced, at a pose's own time while one is held)
+    beside: null, // (the deep star's planet the ship is carried by, which no `at` names: worldCarry.js's beside, the save's place)
     spaceT: spaceTime(reduced ? 0 : Date.now()), arrived: null, pending: null, // (the shared clock, a trip's end, a trip waiting on its sector: trips.js)
     through: null, // a gate flown into (galaxy/gateway.js): the page's taking you through
     yaw: 0,
@@ -5110,7 +5111,10 @@ export async function create(canvas, ctx) {
         removerFrom.add(removerGone);
       }
     }
-    if (!state.held && state.ship) state.ship = worldCarry.step(state.ship, { here: onFoot() ? foot.id : state.at, going: state.jump?.id ?? state.auto?.id ?? state.pending?.id ?? null, t: wt, dt });
+    if (!state.held && state.ship) {
+      state.ship = worldCarry.step(state.ship, { here: onFoot() ? foot.id : state.at, going: state.jump?.id ?? state.auto?.id ?? state.pending?.id ?? null, t: wt, dt });
+      state.beside = worldCarry.beside();
+    }
   };
 
   function render(ms, now) {

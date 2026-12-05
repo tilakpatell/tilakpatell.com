@@ -196,7 +196,7 @@ export function createFirstMinute({
     if (portal && portal.until === null) portal.until = wall() + PORTAL;
   };
 
-  const placeOf = (s) => here() ?? s.at ?? null;
+  const placeOf = (s) => here() ?? s.at ?? s.beside ?? null; // (beside: a deep star's planet, which only the carry knows the ship is at, worldCarry.js)
   // (the shared clock's time the ship's place is for: each frame carries it to the time the frame before had, then
   // moves the clock on, so a save's t and the offset read are the carry's, else the clock)
   const timeOf = (s) => s?.carryT ?? now();

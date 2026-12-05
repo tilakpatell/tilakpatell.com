@@ -98,7 +98,7 @@ export const WONDERS = [
     r: 75,
     color: '#9cc4ff',
     planets: [
-      { r: 18, orbit: 260, angle: 2.2, color: '#d9d3c4', kind: 'rock' },
+      { r: 18, orbit: 270, angle: 2.2, color: '#d9d3c4', kind: 'rock' }, // (270, not 260: a ship parked at it is carried round its year, and its park comes round to its star's side, where at 260 it was 1.4 inside the star's heat, starHeat.js)
       { r: 36, orbit: 450, angle: 5.1, color: '#c58fd8', kind: 'gas' },
     ],
   },
