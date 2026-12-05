@@ -25,5 +25,5 @@
 .palette-close:hover { border-color: var(--text); }
 /* the cap stays a cap; a thumb gets 44px round it */
 .palette-close { position: relative; }
-.palette-close::after { content: ''; position: absolute; inset: -7px 0; }
+.palette-close::after { content: ''; position: absolute; inset: -7px -2px; }
 @media (pointer: coarse) { .palette-close::after { inset: -11px -8px; } }
