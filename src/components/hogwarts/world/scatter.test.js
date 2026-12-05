@@ -84,10 +84,14 @@ describe('what grows on the grounds', () => {
       expect(it.tint).toBeNull();
     }
     expect(ids('low').some((it) => it.pack)).toBe(false);
-    // (each stands as tall as the kit’s tree it stands in for)
+    // (the oak as tall as the kit’s tree it stands in for; the pine no taller, its crown where the kit pine’s was)
     for (const row of ROWS.filter((r) => r.meshy)) {
       const [s0] = row.scale;
-      expect(TREES[row.meshy.name].height * s0 * row.meshy.scale).toBeCloseTo(TREES[row.model].height * s0, 1);
+      const own = TREES[row.meshy.name].height * s0 * row.meshy.scale;
+      if (row.meshy.name === 'OldOak') expect(own).toBeCloseTo(TREES[row.model].height * s0, 1);
+      else expect(own).toBeLessThan(TREES[row.model].height * s0);
     }
+    // (and none on a worn way or a place: there the kit’s smaller tree stands)
+    for (const it of high) expect(land.pathAt(it.x, it.z)).toBeGreaterThan(2.9);
   });
 });

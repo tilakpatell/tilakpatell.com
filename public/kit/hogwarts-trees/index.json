@@ -7,7 +7,8 @@
    "family": "scotspine",
    "file": "scots-pine.glb",
    "parts": [
-    "ScotsPine"
+    "ScotsPine_Bark",
+    "ScotsPine_Leaves"
    ],
    "tris": 3911,
    "tris1": 1093,
@@ -32,7 +33,8 @@
    "family": "oldoak",
    "file": "old-oak.glb",
    "parts": [
-    "OldOak"
+    "OldOak_Bark",
+    "OldOak_Leaves"
    ],
    "tris": 5000,
    "tris1": 1397,
@@ -55,7 +57,7 @@
   }
  },
  "materials": {
-  "ScotsPine": {
+  "ScotsPine_Bark": {
    "alpha": "opaque",
    "leaf": false,
    "wind": "tree",
@@ -64,9 +66,27 @@
     "normal": "512x512"
    }
   },
-  "OldOak": {
+  "ScotsPine_Leaves": {
+   "alpha": "mask",
+   "leaf": true,
+   "wind": "tree",
+   "maps": {
+    "colour": "1024x1024",
+    "normal": "512x512"
+   }
+  },
+  "OldOak_Bark": {
    "alpha": "opaque",
    "leaf": false,
+   "wind": "tree",
+   "maps": {
+    "colour": "1024x1024",
+    "normal": "512x512"
+   }
+  },
+  "OldOak_Leaves": {
+   "alpha": "mask",
+   "leaf": true,
    "wind": "tree",
    "maps": {
     "colour": "1024x1024",

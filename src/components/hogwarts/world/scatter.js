@@ -23,7 +23,7 @@
 //     from `base` up to `top`, `r` wide; under it a trunk `trunk` wide (pure: play/air.js)
 
 import { createKitScatter } from '../../../lib/three/kitScatter';
-import { placeById } from '../rules/places';
+import { PLACES, placeById } from '../rules/places';
 import { BRIDGES } from './castle/plan';
 import { CELL, cellRect } from './ground';
 import { LAKE } from './terrain';
@@ -49,13 +49,23 @@ const LAWN = { Grass: { recolour: '#5e7a38' } };
 const BIRCH = { Leaves_Birch: { recolour: '#6f8a3e' } };
 const OAK = { Leaves_NormalTree: { recolour: '#3e5a2a' }, Bark_NormalTree: { recolour: '#5a4c3e' } };
 const STONE = { Rocks: { recolour: '#5e5950' } };
-// The lone trees close to the walk, a pine and an oak of the grounds' own (made with Meshy, cut into
-// public/kit/hogwarts-trees/ by scripts/hogwarts-trees.mjs) in place of the kit's, on mid and up: `name` the
-// kit's model, `scale` its height to the kit tree's it stands in for, so the broom meets the same crown. Low
-// keeps the kit's (lighter, and low only gets cheaper).
+// The lone trees of the grounds' own (made with Meshy, cut into public/kit/hogwarts-trees/ by
+// scripts/hogwarts-trees.mjs) in place of the kit's, on mid and up: the oak on the lawn and by the lake, the Scots
+// pine out on the moor (on the open lawn in front of the castle its tall bare trunk stood a pole in the view).
+// `name` the model, `scale` it to the kit tree it stands in for: the oak as tall, the pine lower, so its crown
+// stands where the kit pine's did and not on a pole over it. `clear`: metres (at its scale) it keeps off the worn
+// ways and the grounds' places, so no crown hangs over a path or stands on where a walk starts or a view is
+// taken (there the kit's stands, smaller). Low keeps the kit's (lighter, and low only gets cheaper).
 export const MESHY_PACK = 'hogwarts-trees';
-const SCOTS_PINE = { name: 'ScotsPine', scale: 10 / 12 };
-const OLD_OAK = { name: 'OldOak', scale: 7.02 / 9 };
+const SCOTS_PINE = { name: 'ScotsPine', scale: (10 / 12) * 0.62, clear: 3 };
+const OLD_OAK = { name: 'OldOak', scale: 7.02 / 9, clear: 6.5 };
+const PLACE_SPOTS = PLACES.filter((p) => p.at && p.kind !== 'castle').map((p) => p.at);
+// whether the grounds' own tree may stand here at this scale: off the worn ways and the places by its clearance
+const roomFor = (land, own, x, z, scale) => {
+  const r = own.clear * scale;
+  if (land.pathAt(x, z) < r) return false;
+  return !PLACE_SPOTS.some(([px, pz]) => (x - px) ** 2 + (z - pz) ** 2 < (r + 10) ** 2);
+};
 
 // the kit’s rocks’ footprints (metres from the middle at scale 1, a little inside their radius)
 const ROCK_FOOT = { Rock_Medium_1: 1.5, Rock_Medium_2: 1.4, Rock_Big_1: 2.4, Rock_Big_2: 2.8 };
@@ -77,7 +87,7 @@ export const ROWS = [
   { model: 'Flower_7_Group', on: 'lawn', per100: 0.05, clump: 3, spread: 4, scale: [0.4, 0.6], slope: 0.5, kind: 'grass', tint: MEADOW },
   { model: 'CommonTree_1', on: 'lawn', per100: 0.014, clump: 1, spread: 1, scale: [1.3, 1.9], slope: 0.6, tint: OAK, meshy: OLD_OAK },
   { model: 'Birch_3', on: 'lawn', per100: 0.012, clump: 3, spread: 7, scale: [0.9, 1.3], slope: 0.7, tint: BIRCH },
-  { model: 'Pine_4', on: 'lawn', per100: 0.006, clump: 2, spread: 6, scale: [1.2, 1.7], slope: 0.9, tint: LONE_PINE, meshy: SCOTS_PINE },
+  { model: 'Pine_4', on: 'lawn', per100: 0.006, clump: 2, spread: 6, scale: [1.2, 1.7], slope: 0.9, tint: LONE_PINE },
   // the moor: heather in clumps, straw-coloured grass, boulders
   { model: 'Bush_Common', on: 'moor', per100: 1.2, clump: 6, spread: 5, scale: [0.6, 1.1], slope: 1, tint: HEATHER },
   { model: 'Grass_Wispy_Short', on: 'moor', per100: 0.8, clump: 5, spread: 4, scale: [0.8, 1.2], slope: 1, kind: 'grass', tint: STRAW },
@@ -229,7 +239,7 @@ export function placementsFor(land, i, j, { tier = 'high', rows = ROWS } = {}) {
         let y = h;
         const foot = ROCK_FOOT[row.model];
         if (foot) for (let q = 0; q < 6; q++) y = Math.min(y, land.heightAt(x + Math.cos(q * 1.047) * foot * scale, z + Math.sin(q * 1.047) * foot * scale));
-        const own = row.meshy && tier !== 'low' ? row.meshy : null;
+        const own = row.meshy && tier !== 'low' && roomFor(land, row.meshy, x, z, scale) ? row.meshy : null;
         if (own) out.push({ model: own.name, pack: MESHY_PACK, x, y: y - 0.12, z, yaw, scale: scale * own.scale, tint: null });
         else out.push({ model: row.model, x, y: y - 0.12 - (row.sink ?? 0) * scale * 3, z, yaw, scale, tint: row.tint ?? null });
       }

@@ -1,7 +1,8 @@
 // The grounds' own trees, made with Meshy from words (scripts/meshy-hogwarts.mjs: scots-pine, old-oak), cut
 // into a kit the grounds' scatter plants as it plants the nature kit's (lib/three/kitNodes' loadKit):
 // public/kit/hogwarts-trees/, a file a tree holding its model as a node of its name and its far cut as
-// `<name>.lod1`, both on one material (its colour map and its normal map), and the index the kit reads.
+// `<name>.lod1`, each parted into its bark (`<name>_Bark`) and its leaves (`<name>_Leaves`, by the map's
+// green under each triangle, so they take the kit's crown light), both on the one map, and the index the kit reads.
 //
 // Each raw model is stood on the ground (its foot's middle on the origin, its foot at y 0), scaled to its
 // height in metres, its ground plate cut away (Meshy stands a tree on a disc of earth: every triangle wholly
@@ -78,6 +79,9 @@ export function standOn(positions, { height, plate = 0.006 }) {
   return { positions: out, keep: (a, b, c) => !(low(a) && low(b) && low(c)), radius, trunk };
 }
 
+// (a leaf's texel: green over red, and over blue, and not black) (pure)
+export const isLeaf = (r, g, b) => g > r * 1.05 && g >= b && r + g + b > 40;
+
 // (the wind's weight: none up to a share of the height, all at the top, eased)
 export const windWeight = (y, height, from) => {
   const t = Math.min(1, Math.max(0, (y / height - from * 0.6) / (1 - from * 0.6)));
@@ -119,10 +123,39 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       prim.getIndices().setArray(out);
     }
     const mat = prim.getMaterial();
-    mat.setName(name);
+    mat.setName(`${name}_Bark`);
     // (the kit is Lambert-lit: the metal-rough map would only be fetched)
     mat.setMetallicRoughnessTexture(null);
     return { doc, prim, stood };
+  };
+
+  // A cut's triangles parted into its leaves and its bark by the colour of the map under each (a leaf's texel
+  // green), so the leaves take the kit's crown light (lit as a volume, the day through them) and the bark its own:
+  // one material, the crown a dark blob turned from the sun. Returns [bark, leaves], the leaves on `leaves`.
+  const pixelsOf = new Map();
+  const part = async (doc, prim, leaves) => {
+    const tex = prim.getMaterial().getBaseColorTexture();
+    if (!pixelsOf.has(tex)) pixelsOf.set(tex, await sharp(Buffer.from(tex.getImage())).removeAlpha().raw().toBuffer({ resolveWithObject: true }));
+    const { data, info } = pixelsOf.get(tex);
+    const uv = prim.getAttribute('TEXCOORD_0').getArray();
+    const idx = prim.getIndices().getArray();
+    const bark = [];
+    const leaf = [];
+    for (let i = 0; i < idx.length; i += 3) {
+      const u = (uv[idx[i] * 2] + uv[idx[i + 1] * 2] + uv[idx[i + 2] * 2]) / 3;
+      const v = (uv[idx[i] * 2 + 1] + uv[idx[i + 1] * 2 + 1] + uv[idx[i + 2] * 2 + 1]) / 3;
+      const px = Math.min(info.width - 1, Math.max(0, Math.floor((u - Math.floor(u)) * info.width)));
+      const py = Math.min(info.height - 1, Math.max(0, Math.floor((v - Math.floor(v)) * info.height)));
+      const o = (py * info.width + px) * 3;
+      const [r, g, b] = [data[o], data[o + 1], data[o + 2]];
+      (isLeaf(r, g, b) ? leaf : bark).push(idx[i], idx[i + 1], idx[i + 2]);
+    }
+    const buffer = doc.getRoot().listBuffers()[0];
+    prim.getIndices().setArray(new Uint32Array(bark));
+    const other = doc.createPrimitive().setMaterial(leaves);
+    for (const sem of prim.listSemantics()) other.setAttribute(sem, prim.getAttribute(sem));
+    other.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(leaf)).setBuffer(buffer));
+    return [prim, other];
   };
 
   mkdirSync(TO, { recursive: true });
@@ -147,7 +180,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const n of doc.getRoot().listNodes()) n.dispose();
     for (const m of doc.getRoot().listMeshes()) if (!m.listPrimitives().includes(near.prim)) m.dispose();
     const nearMesh = doc.getRoot().listMeshes().find((m) => m.listPrimitives().includes(near.prim)).setName(name);
-    const farMesh = doc.createMesh(`${name}.lod1`).addPrimitive(copy);
+    const leaves = doc.createMaterial(`${name}_Leaves`).setBaseColorTexture(near.prim.getMaterial().getBaseColorTexture()).setNormalTexture(near.prim.getMaterial().getNormalTexture()).setRoughnessFactor(1).setMetallicFactor(0);
+    const [, nearLeaves] = await part(doc, near.prim, leaves);
+    nearMesh.addPrimitive(nearLeaves);
+    const farMesh = doc.createMesh(`${name}.lod1`);
+    for (const p of await part(doc, copy, leaves)) farMesh.addPrimitive(p);
     scene.addChild(doc.createNode(name).setMesh(nearMesh));
     scene.addChild(doc.createNode(`${name}.lod1`).setMesh(farMesh));
     const half = Math.round(t.tex / 2);
@@ -162,16 +199,17 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     index.models[name] = {
       family: name.toLowerCase(),
       file: t.file,
-      parts: [name],
-      tris: Math.round(tris(near.prim)),
-      tris1: Math.round(tris(far.prim)),
+      parts: [`${name}_Bark`, `${name}_Leaves`],
+      tris: Math.round(tris(near.prim) + tris(nearLeaves)),
+      tris1: Math.round(farMesh.listPrimitives().reduce((n, p) => n + tris(p), 0)),
       radius: Math.round(near.stood.radius * 1000) / 1000,
       height: t.height,
       trunk: Math.round(near.stood.trunk * 1000) / 1000,
       kind: 'tree',
       tones: t.tones,
     };
-    index.materials[name] = { alpha: 'opaque', leaf: false, wind: 'tree', maps: { colour: `${t.tex}x${t.tex}`, normal: `${half}x${half}` } };
+    index.materials[`${name}_Bark`] = { alpha: 'opaque', leaf: false, wind: 'tree', maps: { colour: `${t.tex}x${t.tex}`, normal: `${half}x${half}` } };
+    index.materials[`${name}_Leaves`] = { alpha: 'mask', leaf: true, wind: 'tree', maps: { colour: `${t.tex}x${t.tex}`, normal: `${half}x${half}` } };
     console.log(`${name}: ${index.models[name].tris} / ${index.models[name].tris1} triangles, crown ${index.models[name].radius} m, ${Math.round(statSync(join(TO, t.file)).size / 1024)} KB`);
   }
   writeFileSync(join(TO, 'index.json'), `${JSON.stringify(index, null, 1)}\n`);
