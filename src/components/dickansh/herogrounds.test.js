@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clear, planGrounds } from './herogrounds';
+import { clear, light, planGrounds } from './herogrounds';
 import { DAIS, FLOOR } from './heroset';
 
 const all = (plan) => Object.entries(plan).flatMap(([name, items]) => items.map((it) => ({ name, ...it })));
@@ -30,5 +30,16 @@ describe('the grounds', () => {
     expect(planGrounds('low').CherryBlossom_1 ?? []).toHaveLength(0);
     const trees = (d) => Object.entries(planGrounds(d)).filter(([n]) => n.startsWith('CommonTree')).reduce((n, [, v]) => n + v.length, 0);
     expect(trees('high')).toBe(22);
+  });
+
+  it('draws it lighter the less detail there is', () => {
+    expect(light('low', 'Bush_Common')).toBe(true);
+    expect(light('low', 'CommonTree_3')).toBe(true);
+    expect(light('mid', 'CommonTree_3')).toBe(true);
+    expect(light('mid', 'Grass_Wispy_Short')).toBe(true);
+    expect(light('mid', 'Flower_6_2')).toBe(true);
+    expect(light('mid', 'Bush_Common_Flowers')).toBe(false); // (the border, seen close)
+    expect(light('mid', 'CherryBlossom_1')).toBe(false);
+    for (const detail of ['high', 'ultra']) expect(Object.keys(planGrounds(detail)).some((name) => light(detail, name))).toBe(false);
   });
 });
