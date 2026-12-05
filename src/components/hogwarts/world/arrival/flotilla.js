@@ -14,7 +14,7 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { abs, diffuseColor, dot, float, length, materialEmissive, mix, normalView, positionViewDirection, smoothstep, uniform, uv, vec3 } from 'three/tsl';
+import { abs, cameraPosition, diffuseColor, distance, dot, float, fract, length, materialEmissive, mix, normalView, positionViewDirection, positionWorld, smoothstep, uniform, uv, vec3 } from 'three/tsl';
 import { BOAT_COUNT, BOW_THWART_Z, LAUNCH, boatPosition } from './formation';
 import { arrivalSurface } from './woodAndStone';
 import { createCrowd } from '../../cast/crowd';
@@ -112,8 +112,19 @@ export function createFlotilla({ rt = null, kit, tier = 'high', route, water = 0
   // the lanterns: a warm glass box on each pole (instanced) and its flame as a soft card
   // (the glass: six panes widening upward, inside the cage the boat’s own parts hang off the pole’s arm)
   const glassGeo = new THREE.CylinderGeometry(0.1, 0.07, 0.22, 6, 1, true);
-  const glass = new MeshBasicNodeMaterial({ color: new THREE.Color(1.0, 0.62, 0.3).multiplyScalar(3.2), fog: false, side: THREE.DoubleSide });
+  const glass = new MeshBasicNodeMaterial({ fog: false, side: THREE.DoubleSide });
   glass.userData.noHouse = true;
+  // (bright enough at a boat's length off to bloom as a light on the water; within arm's reach, where the
+  // passenger's eye sits a metre behind its own boat's lantern, it is toned down to a warm glass the tone
+  // mapper keeps its colour in: at its full brightness there it was a white patch a fifth of the frame)
+  // (and seen that close it reads as glass round a flame: brightest at the flame's height in the middle of
+  // each pane, darker toward the leading between the six, where a flat colour read as a card)
+  const glassNear = smoothstep(1.2, 4, distance(positionWorld, cameraPosition));
+  const gu = uv();
+  const flameAt = smoothstep(0.45, 0.0, abs(gu.y.sub(0.42)));
+  const leading = smoothstep(1.0, 0.72, abs(fract(gu.x.mul(6)).sub(0.5)).mul(2));
+  const inPane = mix(float(0.14), float(0.8), flameAt).mul(mix(float(0.35), float(1), leading));
+  glass.colorNode = vec3(1.0, 0.62, 0.3).mul(mix(inPane, float(3.2), glassNear));
   const lamps = new THREE.InstancedMesh(glassGeo, glass, n);
   lamps.frustumCulled = false;
   group.add(lamps);
