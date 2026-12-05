@@ -189,18 +189,15 @@ export const HEROES = {
   },
   'standing-stone': {
     url: '/models/hogwarts/props/standing-stone.glb',
-    made: 'sketchfab',
-    from: 'standing-stone.glb',
-    uid: 'dfe747c771534f43ba202f49ea5ea403',
-    what: 'a standing stone, scanned from a real one; a ring of them, each turned and sized its own way, is the stone circle at the far end of the covered bridge',
+    made: 'meshy',
+    task: 'standing-stone',
+    // (from words: a stone of the grounds' own, its foot rounded and swelling into the turf, its own grey granite,
+    // lichen and moss painted on; it replaced a scanned stone painted with the cliff's rock)
+    words: true,
+    from: { mid: 'standing-stone.glb', lo: 'standing-stone.glb' },
+    what: 'a weathered standing stone, grey granite with lichen and moss on its shaded side, its foot rounded where it meets the turf; a ring of them, each turned and sized its own way, is the stone circle at the far end of the covered bridge',
     size: { along: 'y', metres: 3.6 },
-    // (its shape only: the scan's eleven tiles of photograph would be eleven
-    // draws a ring; the world paints it with the cliff's rock)
-    bare: [0.2, 0.19, 0.17],
-    paint: { role: 'rock', metres: 1.8 },
-    // (the patch of field it was scanned standing in, cut away round it)
-    ground: true,
-    cuts: { mid: { tris: 4000, tex: 0 }, lo: { tris: 1200, tex: 0 } },
+    cuts: { mid: { tris: 4000, tex: 1024 }, lo: { tris: 1200, tex: 512 } },
   },
 };
 
