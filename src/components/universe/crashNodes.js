@@ -4,7 +4,9 @@
 // hit() plays the impact where the ship went in: a flash hot enough to
 // bloom, sparks and bits of hull thrown out from the surface, and on a planet
 // a shockwave that runs out over its surface and a crater that glows white,
-// cools to red and goes dark; the sun just swallows the ship in a flare.
+// cools to red and goes dark (into a giant's clouds, the wave alone, in its
+// colour: there's no ground to scar); the sun just swallows the ship in a
+// flare.
 // arrive() brings the ship back: out of a green portal for Rick's cruiser,
 // out of hyperspace (a flash and a ring of light) for the others.
 // Everything is made once and reused, so a crash costs a few draws while it
@@ -53,7 +55,8 @@ function spot() {
 }
 
 // On the planet’s surface: the shockwave, a ring running out from where the
-// ship went in, and the crater, glowing and cooling (SHELL_FRAG, as nodes)
+// ship went in, and the crater, glowing and cooling (SHELL_FRAG, as nodes;
+// uCrater 0: a giant's cloud tops, the ring alone)
 function shellMaterial(u) {
   const material = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, forceSinglePass: true });
   const vP = positionGeometry.toVarying('vP');
@@ -68,7 +71,7 @@ function shellMaterial(u) {
   const hot = mix(vec3(0.45, 0.05, 0.01), vec3(5.0, 2.6, 1.0), heat);
   // (smoothstep(9, 4, age), its edges reversed: WGSL’s is undefined there)
   const fade = smoothstep(4, 9, u.uAge).oneMinus();
-  material.colorNode = u.uWave.mul(ring).mul(2.4).add(hot.mul(crater.add(halo.mul(heat))).mul(fade));
+  material.colorNode = u.uWave.mul(ring).mul(2.4).add(hot.mul(crater.add(halo.mul(heat))).mul(fade).mul(u.uCrater));
   material.uniforms = u;
   return material;
 }
@@ -108,7 +111,7 @@ export function createCrash(parent) {
   parent.add(flash);
 
   // the shockwave and crater, laid over a planet's surface
-  const shellMat = keep(shellMaterial({ uDir: uniform(new THREE.Vector3(0, 0, 1)), uAge: uniform(0), uWave: uniform(new THREE.Color(1.6, 1.2, 0.9)) }));
+  const shellMat = keep(shellMaterial({ uDir: uniform(new THREE.Vector3(0, 0, 1)), uAge: uniform(0), uWave: uniform(new THREE.Color(1.6, 1.2, 0.9)), uCrater: uniform(1) }));
   const shell = new THREE.Mesh(keep(new THREE.SphereGeometry(1, 96, 48)), shellMat);
   shell.visible = false;
 
@@ -162,8 +165,9 @@ export function createCrash(parent) {
 
   return {
     // info: { point, normal (unit, out of the surface), body (the planet's
-    // surface mesh, for the shockwave; none for a station), radius, sun }
-    hit({ point, normal, body = null, radius = 1, sun = false, colour = null }) {
+    // surface mesh, for the shockwave; none for a station), radius, sun,
+    // colour (a giant's), gas (a giant's clouds: the wave in its colour, no crater) }
+    hit({ point, normal, body = null, radius = 1, sun = false, colour = null, gas = false }) {
       fx.hit = clock;
       fx.flashAt = clock;
       fx.flashSize = sun ? 2.4 : 0.55 + Math.min(radius, 12) * 0.25;
@@ -204,6 +208,9 @@ export function createCrash(parent) {
         body.worldToLocal(tmp);
         shellMat.uniforms.uDir.value.copy(tmp).normalize();
         shellMat.uniforms.uAge.value = 0;
+        shellMat.uniforms.uCrater.value = gas ? 0 : 1;
+        if (gas && colour) shellMat.uniforms.uWave.value.set(colour).multiplyScalar(1.8);
+        else shellMat.uniforms.uWave.value.setRGB(1.6, 1.2, 0.9);
         shell.visible = true;
       }
     },
