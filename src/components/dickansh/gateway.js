@@ -221,10 +221,11 @@ export function build({ renderer, still }) {
   scene.add(new THREE.HemisphereLight(0xffa898, 0x3a1a10, 0.6));
   const sun = new THREE.DirectionalLight(0xff9a50, 1.7);
   sun.position.copy(SUN).multiplyScalar(60);
-  sun.castShadow = true;
+  // (the tier's shadows: none on the lowest, its map's size elsewhere)
+  sun.castShadow = Boolean(budget().shadows);
   sun.shadow.autoUpdate = false; // the courtyard's shadow casters stand still
   sun.shadow.needsUpdate = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.setScalar(budget().shadowMap ?? 2048);
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 140 });
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.04;
@@ -298,7 +299,8 @@ export function build({ renderer, still }) {
 
   // the banner over the gate, cloth on two bamboo poles: what Pushpa says,
   // and under it what's showing and when; it lifts in the evening air
-  const BANNER = { w: 9.6, h: 1.7, y: 7.5, z: 2.6 };
+  // (narrow enough to read whole on a phone held upright)
+  const BANNER = { w: 8.2, h: 1.46, y: 7.4, z: 2.6 };
   const bambooMat = keep(new THREE.MeshStandardMaterial({ color: 0xb08a4a, roughness: 0.8 }));
   const pole = keep(new THREE.CylinderGeometry(0.07, 0.08, 1, 8));
   for (const sx of [-1, 1]) {
