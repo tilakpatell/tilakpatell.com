@@ -155,11 +155,18 @@ export default commonRoom({
     hangWall(kit, { id: 'charms:w', at: [-W + 0.07, 0, 0], ry: Math.PI / 2, u0: -L + 0.5, u1: L - 0.5, v0: 3.7, v1: H - 0.9, seed: 5, min: 0.6, max: 1.7, gap: 0.3, kinds: CHARTS });
     for (const [u0, u1] of [[-W + 0.5, -3.6], [3.6, W - 0.5]]) hangWall(kit, { id: `charms:n${u0}`, at: [0, 0, -L + 0.07], ry: 0, u0, u1, v0: 3.7, v1: H - 0.9, seed: 9 + u0, min: 0.8, max: 1.8, gap: 0.35, kinds: CHARTS });
     // the little door to his office, at the front of the west wall (the panelling stops either side of it), in an
-    // oak frame, its handle low
-    kit.box('darkoak', -W + 0.06, 0, -L + 2.2, 0.12, 2.1, 1.0);
-    for (const dz of [-0.56, 0.56]) kit.box('oak', -W + 0.08, 0, -L + 2.2 + dz, 0.16, 2.22, 0.12);
-    kit.box('oak', -W + 0.08, 2.1, -L + 2.2, 0.16, 0.14, 1.24);
-    kit.box('iron', -W + 0.14, 0.75, -L + 2.55, 0.04, 0.05, 0.05);
+    // oak frame: five boards of two oaks, two iron straps across them nailed, a ring handle low (it was one slab)
+    const dz0 = -L + 2.2;
+    for (let i = 0; i < 5; i++) kit.box(i % 2 ? 'darkoak' : 'oak', -W + 0.06 + (i % 2) * 0.006, 0, dz0 - 0.4 + i * 0.2, 0.1, 2.1, 0.195);
+    // (the straps' nails and the ring, mid and up)
+    for (const y of kit.tier === 'low' ? [] : [0.4, 1.6]) {
+      kit.box('iron', -W + 0.12, y, dz0 - 0.05, 0.02, 0.07, 0.86);
+      for (let k = 0; k < 4; k++) kit.box('iron', -W + 0.13, y + 0.02, dz0 - 0.4 + k * 0.24, 0.02, 0.03, 0.03);
+    }
+    for (const dz of [-0.56, 0.56]) kit.box('oak', -W + 0.08, 0, dz0 + dz, 0.16, 2.22, 0.12);
+    kit.box('oak', -W + 0.08, 2.1, dz0, 0.16, 0.14, 1.24);
+    kit.box('iron', -W + 0.13, 0.82, dz0 + 0.33, 0.04, 0.08, 0.06);
+    if (kit.tier !== 'low') kit.add('iron', new THREE.TorusGeometry(0.05, 0.008, 6, 14), { at: [-W + 0.16, 0.76, dz0 + 0.33], ry: Math.PI / 2 });
     let spoke = false;
     const spot = [-4.2 - 1.95 + 3 * 1.3, 0, -0.2];
     return {
