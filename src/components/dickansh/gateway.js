@@ -5,13 +5,16 @@
 // of diyas lead up to it, marigold garlands hang across it, a cloth banner
 // in Telugu is strung over it (తగ్గేదే లే), and the giant fan cutouts that go
 // up outside a cinema on release day, all four of them Pushpa, tower over
-// the courtyard. Embers drift up into the sky.
+// the courtyard. Embers drift up into the sky. The day's own dressing (a
+// mango-leaf toran, banana plants at the door, the flag mast, a tiffin cart)
+// is ./festival.js's.
 //
 // build({ renderer, still }) → { scene, portal, portalCenter, update(dt, t), ready, dispose }
 // (`still` is a still from the film, seen through the portal.)
 
 import * as THREE from 'three';
 import { loadGltf } from '../../lib/three/gltf';
+import { build as buildFestival } from './festival';
 import { courtyardTexture, flameTexture, glowTexture, rng } from './textures';
 import { sharpen } from '../../lib/three/textures';
 import { WORDS, paintSign } from './signs';
@@ -239,6 +242,10 @@ export function build({ renderer, still }) {
   });
   scene.add(garland);
 
+  // the festival's own dressing: the toran, the banana plants, the flag mast, the tiffin cart
+  const festival = buildFestival({ arch: ARCH });
+  scene.add(festival.group);
+
   // the cutouts: fan banners on bamboo scaffolds, a garland along each top
   const loader = new THREE.TextureLoader();
   const cutouts = [
@@ -377,6 +384,7 @@ export function build({ renderer, still }) {
   for (let k = -3; k <= 3; k++) if (k) diyaSpots.push([k * 0.62, 1.75]);
 
   const ready = Promise.all([
+    festival.ready,
     place('arch', (m) => {
       // carved sandstone, warm in the lamplight
       m.traverse((o) => {
@@ -480,6 +488,7 @@ export function build({ renderer, still }) {
     dispose() {
       disposed = true;
       for (const d of disposables) d.dispose?.();
+      festival.dispose();
       for (const f of flames) f.sprite?.material.dispose();
     },
   };

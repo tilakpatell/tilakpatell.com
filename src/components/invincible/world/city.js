@@ -4,17 +4,20 @@
 // box whose walls the shader paints with siding, windows, a front door and
 // a garage door, under a hipped roof; the strip's shops; the trees (round
 // ones in town, pines on the hills); the bridges over the river and its
-// embankments. Lit windows and spire beacons at night.
+// embankments. Lit windows at night. The crowns of the tall towers
+// (./roofs.js: setbacks, plant, lanterns) are more of the towers' boxes;
+// what stands on the roofs is ./roofKit.js's.
 
 import * as THREE from 'three';
-import { hot } from '../../avengers/hq/stage';
-import { SKIN, WINDOWS, towerField, towerMaterial } from './facade';
+import { CROWN, SKIN, WINDOWS, towerField, towerMaterial } from './facade';
 import { BRIDGES, COAST, BEACH, RIVER, groundAt, rng } from './map';
 import { LAND } from './ground';
 import { STAGES, heightOf } from './demolish';
-import { isTenement } from './streetPlan';
 import { createStreetKit } from './streetKit';
+import { crownOf, settle } from './roofs';
+import { createRoofKit } from './roofKit';
 import { createStreetLife } from './streetLifeKit';
+import { createPaving } from './pavingKit';
 
 const M4 = new THREE.Matrix4();
 const Q = new THREE.Quaternion();
@@ -173,9 +176,20 @@ export function buildCity(world, { small = false, tier = 'mid', fleet = null } =
   const index = new Map(); // `b:<id>` → its instances in `list` (the base first, a top piece after)
   for (const b of world.buildings) {
     const style = { kind: SKIN[b.kind], tone: b.tone, seed: (b.id * 0.6180339) % 1 };
-    index.set(`b:${b.id}`, b.top ? [list.length, list.length + 1] : [list.length]);
+    const at = [list.length];
     list.push({ x: b.x, z: b.z, w: b.w, d: b.d, h: b.h, ...style });
-    if (b.top) list.push({ x: b.x, y: b.h, z: b.z, w: b.top.w, d: b.top.d, h: b.top.h, ...style });
+    if (b.top) {
+      at.push(list.length);
+      list.push({ x: b.x, y: b.h, z: b.z, w: b.top.w, d: b.top.d, h: b.top.h, ...style });
+    }
+    // the crown's tiers, the tower's own walls (a lantern all lit glass in its accent, the plant blank: facade.js's CROWN)
+    const crown = crownOf(b);
+    for (const t of crown.tiers) {
+      at.push(list.length);
+      const kind = t.lantern ? CROWN.lantern : t.plant ? CROWN.plant : style.kind;
+      list.push({ x: t.x, y: t.y, z: t.z, w: t.w, d: t.d, h: t.h, ...style, kind, tone: t.lantern ? (crown.accent + 0.5) / 8 : style.tone });
+    }
+    index.set(`b:${b.id}`, at);
   }
   // the strip's shops: low brick and stone with their shopfronts
   for (const s of world.shops) list.push({ x: s.x, z: s.z, w: s.w, d: s.d, h: s.h, kind: s.tone < 0.5 ? SKIN.brick : SKIN.stone, tone: s.tone, seed: s.tone });
@@ -185,37 +199,19 @@ export function buildCity(world, { small = false, tier = 'mid', fleet = null } =
   towers.name = 'towers';
   group.add(towers);
 
-  // ── on the roofs: water towers, plant, spires and their beacons ──
-  const tanks = [];
-  const units = [];
-  const spires = [];
+  // ── on the roofs: the parapets (what stands on the roofs is ./roofKit.js's, the crowns are above) ──
   const parapets = [];
   for (const t of world.buildings) {
     const top = t.h + (t.top?.h ?? 0);
     const w = t.top?.w ?? t.w;
     const d = t.top?.d ?? t.d;
-    if (t.roof === 'tank') tanks.push([t.x + (r() - 0.5) * w * 0.4, top, t.z + (r() - 0.5) * d * 0.4]);
-    else if (t.roof === 'spire') spires.push([t.x, top, t.z, 0.5 + r() * 0.5, 16 + t.h * 0.12 + r() * 14]);
-    // (a tenement's roof has the kit's own units, ./streetKit.js: its rolls are made all the same, so every other roof keeps its plant)
-    if (t.roof !== 'spire' && (t.zone === 'core' || r() < 0.35))
-      for (let i = 0, m = 1 + Math.floor(r() * 2); i < m; i++) {
-        const unit = [t.x + (r() - 0.5) * w * 0.6, top, t.z + (r() - 0.5) * d * 0.6, 2 + r() * 3, 1.4 + r(), 2 + r() * 2];
-        if (!isTenement(t)) units.push(unit);
-      }
+    // (the rolls the roofs' old tanks, masts and plant took, made all the same, so the trees keep their places)
+    if (t.roof === 'tank') r(), r();
+    else if (t.roof === 'spire') r(), r();
+    if (t.roof !== 'spire' && (t.zone === 'core' || r() < 0.35)) for (let i = 0, m = 1 + Math.floor(r() * 2); i < m; i++) r(), r(), r(), r(), r();
     if (t.h > 24) parapets.push([t.x, top, t.z, w, d]);
   }
-  const wood = new THREE.MeshStandardMaterial({ color: 0x6b4a33, roughness: 0.85 });
-  const iron = new THREE.MeshStandardMaterial({ color: 0x2c2d30, roughness: 0.6, metalness: 0.6 });
-  const metal = new THREE.MeshStandardMaterial({ color: 0x9a9da3, roughness: 0.45, metalness: 0.7 });
   const stone = new THREE.MeshStandardMaterial({ color: 0x8a8780, roughness: 0.9 });
-  const at = ([x, y, z], m) => m.makeTranslation(x, y, z);
-  instances(group, new THREE.CylinderGeometry(2.2, 2.2, 4, 8, 1, true).translate(0, 4.4, 0), wood, tanks, at);
-  instances(group, new THREE.ConeGeometry(2.5, 1.8, 8, 1, true).translate(0, 7.3, 0), iron, tanks, at);
-  instances(group, new THREE.BoxGeometry(3.2, 2.4, 0.25).translate(0, 1.2, 0), iron, tanks, at);
-  instances(group, new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), metal, units, ([x, y, z, w, h, d], m) => m.makeScale(w, h, d).setPosition(x, y, z));
-  // the masts: a plinth and an aerial
-  instances(group, new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), metal, spires, ([x, y, z, rr], m) => m.makeScale(rr * 6, 3, rr * 6).setPosition(x, y, z));
-  instances(group, new THREE.CylinderGeometry(0.35, 1, 1, 6, 1, true).translate(0, 0.5, 0), metal, spires, ([x, y, z, rr, h], m) => m.makeScale(rr, h, rr).setPosition(x, y + 3, z));
   // a low wall round the roof's edge: four quads facing out and four in
   const frame = new THREE.BufferGeometry();
   {
@@ -246,8 +242,6 @@ export function buildCity(world, { small = false, tier = 'mid', fleet = null } =
     frame.computeVertexNormals();
   }
   instances(group, frame, stone, parapets, ([x, y, z, w, d], m) => m.makeScale(w, 1.1, d).setPosition(x, y, z), { shadow: false });
-  const beaconMat = new THREE.MeshBasicMaterial({ color: hot(0xff2a2a, 3), toneMapped: false });
-  instances(group, new THREE.SphereGeometry(0.7, 8, 6), beaconMat, spires, ([x, y, z, , h], m) => m.makeTranslation(x, y + h + 3.4, z), { shadow: false });
 
   // ── the suburbs: houses and their roofs ──
   const houses = world.houses;
@@ -368,9 +362,15 @@ export function buildCity(world, { small = false, tier = 'mid', fleet = null } =
   // ── the street furniture and the tenements (./streetKit.js), from the Downtown City MegaKit and the Street Pack ──
   const streets = createStreetKit(world, { tier });
   group.add(streets.group);
+  // ── what stands on the roofs, and the skyline's caps and lights (./roofKit.js) ──
+  const roofs = createRoofKit(world, { tier });
+  group.add(roofs.group);
   // the streets lived in: the parked cars, the pavements' things, the shops (./streetLifeKit.js)
   const streetLife = createStreetLife(world, { tier, fleet });
   group.add(streetLife.group);
+  // the streets themselves: the kit's asphalt, kerbs and pavements over the painted ground (./pavingKit.js)
+  const paving = createPaving({ tier });
+  group.add(paving.group);
   if (fleet) group.add(fleet.group);
   const here = new THREE.Vector3();
   const eye = { position: here };
@@ -395,7 +395,6 @@ export function buildCity(world, { small = false, tier = 'mid', fleet = null } =
     tuck([...streets.ids], !streets.group.visible);
   });
 
-  let blink = 0;
   // a thing's damage, drawn (./demolish.js): the facade's cracks and soot from
   // `aHurt`, the top lowered by heightOf through the bite (a top piece goes
   // with it), the style's roof height following; a house cracks only
@@ -420,6 +419,9 @@ export function buildCity(world, { small = false, tier = 'mid', fleet = null } =
       hurt.needsUpdate = true;
       style.needsUpdate = true;
       towers.instanceMatrix.needsUpdate = true;
+      // (its roof goes with its top, for the eye and for the flying)
+      roofs.setDamage(Number(key.slice(2)), d);
+      settle(world, Number(key.slice(2)), d);
       // (a block of tenements hurt is its box again, cracks and all; mended, the tenements are back over it)
       const id = Number(key.slice(2));
       if (d > 0) streetLife.hide(id);
@@ -466,31 +468,31 @@ export function buildCity(world, { small = false, tier = 'mid', fleet = null } =
       uniforms.uBurn.value = ruins;
       // (the burnt city is the towers' boxes burnt: the tenements give way to them)
       streets.group.visible = ruins === 0;
+      roofs.setDimension({ ruins });
       if (tucked) tuck([...streets.ids], ruins > 0);
       uniforms.uTint.value.set(...(tint ?? [1, 1, 1]));
     },
     setNight(k) {
       uniforms.uNight.value = k;
       streets.setNight(k);
+      roofs.setNight(k);
       streetLife.setNight(k);
     },
     streets,
+    roofs,
     streetLife,
+    paving,
     // (`camera`: the furniture and the tenements stream round it, in the city's frame: the mirror city's is turned)
     update(t, night, camera) {
       if (camera && streets.group.visible) {
         here.copy(camera.position);
         group.worldToLocal(here);
         streets.update(eye, Math.min(0.1, Math.max(0, t - lastT)));
+        roofs.update(eye, Math.min(0.1, Math.max(0, t - lastT)), t);
         streetLife.update(eye, Math.min(0.1, Math.max(0, t - lastT)));
+        paving.update(eye, Math.min(0.1, Math.max(0, t - lastT)));
       }
       lastT = t;
-      // the beacons blink at night
-      const on = night > 0.3 ? (Math.sin(t * 3) > 0 ? 1 : 0.15) : 0.7;
-      if (on !== blink) {
-        blink = on;
-        beaconMat.color.copy(hot(0xff2a2a, 3 * on));
-      }
     },
   };
 }

@@ -16,6 +16,18 @@ const W = 1;
 const H = 2.126;
 const D = 0.11;
 const R = 0.13;
+// What lies flat on the phone stands this far off it, in phone widths: the
+// screen off the glass, the print and the flash off the back. The universe
+// draws the phone 45 times this size from hundreds of units off, between a
+// near plane at 0.08 and a far one at 45,000: at a five-hundredth of a width
+// the two faces fell inside one step of the depth buffer and the screen
+// flickered to black. LIFT is clear of that step out to the far side of the
+// home system (./galaxyPhone.test.js), and POLYGON pulls each face a step or
+// two toward the eye as well, for further off than that. (No more than a
+// step or two: the case lies over these faces, and a face pulled past it
+// hides the case.)
+export const LIFT = { screen: 0.014, print: 0.014, flash: 0.008 };
+const POLYGON = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 };
 
 function roundedRect(w, h, r, cy = 0, Kind = THREE.Shape) {
   const s = new Kind();
@@ -138,7 +150,18 @@ float noise(vec2 p) {
   vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
 }
-float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += a * noise(p); p *= 2.03; a *= 0.5; } return v; }
+// (grain: how much of a pixel one unit of p covers. An octave finer than
+// two pixels is left out and its share given to the middle grey: from far off
+// the swirl was finer than a pixel and flickered as it turned)
+float fbm(vec2 p, float grain) {
+  float v = 0.0, a = 0.5, f = 1.0;
+  for (int i = 0; i < 4; i++) {
+    float keep = 1.0 - smoothstep(0.25, 0.5, f * grain);
+    v += a * mix(0.5, noise(p), keep);
+    p *= 2.03; f *= 2.03; a *= 0.5;
+  }
+  return v;
+}
 float sdRound(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 void main() {
   vec2 p = (vUv - 0.5) * size;
@@ -148,7 +171,10 @@ void main() {
   float a = atan(q.y, q.x);
   float swirl = a + 1.6 / (r + 0.25) - time * 1.2;
   // noise read round a circle, so the swirl has no seam where the angle wraps
-  float n = fbm(vec2(cos(swirl), sin(swirl)) * 1.8 + vec2(log(r + 0.05) * 2.4 - time * 1.2, 0.0));
+  vec2 at = vec2(cos(swirl), sin(swirl)) * 1.8 + vec2(log(r + 0.05) * 2.4 - time * 1.2, 0.0);
+  // (the swirl winds tighter toward its middle: the grain there is finer for the same pixel)
+  float grain = max(fwidth(p.x), fwidth(p.y)) * 1.8 * (1.0 + 1.6 / ((r + 0.25) * (r + 0.25)));
+  float n = fbm(at, grain);
   vec3 col = mix(vec3(0.35, 0.02, 0.04), vec3(1.0, 0.42, 0.06), n);
   col = mix(col, vec3(1.0, 0.85, 0.5), smoothstep(0.66, 0.92, n));
   col += vec3(1.0, 0.8, 0.5) * smoothstep(0.35, 0.0, r) * 0.8;
@@ -173,11 +199,12 @@ export function build() {
       vertexShader: SCREEN_VS,
       fragmentShader: SCREEN_FS,
       toneMapped: false,
+      ...POLYGON,
       uniforms: { time: { value: 0 }, glow: { value: 1.1 }, ui: { value: ui }, size: { value: new THREE.Vector2(W - 0.07, H - 0.07) } },
     }),
   );
   const screen = new THREE.Mesh(keep(new THREE.PlaneGeometry(W - 0.07, H - 0.07)), screenMat);
-  screen.position.z = D / 2 + 0.002;
+  screen.position.z = D / 2 + LIFT.screen;
   group.add(screen);
 
   // the back: the camera bar, and the print
@@ -193,18 +220,19 @@ export function build() {
     bar.add(rim);
     const glass = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.065, 0.065, 0.022, 32)), lens);
     glass.rotation.x = Math.PI / 2;
-    glass.position.set(x, 0, -0.042);
+    glass.position.set(x, 0, -0.046); // (proud of its ring by more than a depth step)
     bar.add(glass);
   }
-  const flash = new THREE.Mesh(keep(new THREE.CircleGeometry(0.03, 20)), keep(new THREE.MeshBasicMaterial({ color: 0xfff2d0 })));
+  const flash = new THREE.Mesh(keep(new THREE.CircleGeometry(0.03, 20)), keep(new THREE.MeshBasicMaterial({ color: 0xfff2d0, ...POLYGON })));
   flash.rotation.y = Math.PI;
-  flash.position.set(0.22, 0, -0.0362);
+  flash.position.set(0.22, 0, -0.035 - LIFT.flash);
   bar.add(flash);
   bar.position.set(0, H * 0.3, -D / 2 - 0.01);
   group.add(bar);
-  const print = new THREE.Mesh(keep(new THREE.PlaneGeometry(0.8, 0.8)), keep(new THREE.MeshStandardMaterial({ map: keep(backPrint()), transparent: true, roughness: 0.5 })));
+  const print = new THREE.Mesh(keep(new THREE.PlaneGeometry(0.8, 0.8)), keep(new THREE.MeshStandardMaterial({ map: keep(backPrint()), transparent: true, roughness: 0.5, depthWrite: false, ...POLYGON })));
   print.rotation.y = Math.PI;
-  print.position.set(0, -0.25, -D / 2 - 0.003);
+  // (ink on the back, under the case's plate: it hides nothing, so it writes no depth)
+  print.position.set(0, -0.25, -D / 2 - LIFT.print);
   group.add(print);
 
   // the case: clear plastic gone yellow, a rim round the screen and a back plate

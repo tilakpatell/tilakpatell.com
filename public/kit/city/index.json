@@ -630,6 +630,201 @@
       "trunk": 9.573,
       "kind": "building"
     },
+    "Cornice_Brick_90Angle_L": {
+      "family": "cornice",
+      "file": "cornice.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 29,
+      "tris1": 18,
+      "radius": 1.097,
+      "height": 1,
+      "trunk": 1.031,
+      "kind": "prop"
+    },
+    "Cornice_Brick_90Angle_R": {
+      "family": "cornice",
+      "file": "cornice.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 29,
+      "tris1": 18,
+      "radius": 1.097,
+      "height": 1,
+      "trunk": 1.031,
+      "kind": "prop"
+    },
+    "Cornice_Brick_Center": {
+      "family": "cornice",
+      "file": "cornice.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 6,
+      "tris1": 6,
+      "radius": 1.02,
+      "height": 1,
+      "trunk": 1,
+      "kind": "prop"
+    },
+    "Cornice_Brick_L": {
+      "family": "cornice",
+      "file": "cornice.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 6,
+      "tris1": 6,
+      "radius": 1.02,
+      "height": 1,
+      "trunk": 1,
+      "kind": "prop"
+    },
+    "Cornice_Brick_R": {
+      "family": "cornice",
+      "file": "cornice.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 6,
+      "tris1": 6,
+      "radius": 1.02,
+      "height": 1,
+      "trunk": 1,
+      "kind": "prop"
+    },
+    "Cornice_Metal_90Angle_L": {
+      "family": "cornice",
+      "file": "cornice.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 90,
+      "tris1": 25,
+      "radius": 1.059,
+      "height": 1,
+      "trunk": 1.059,
+      "kind": "prop"
+    },
+    "Cornice_Metal_90Angle_R": {
+      "family": "cornice",
+      "file": "cornice.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 90,
+      "tris1": 25,
+      "radius": 1.059,
+      "height": 1,
+      "trunk": 1.059,
+      "kind": "prop"
+    },
+    "Cornice_Metal_Center": {
+      "family": "cornice",
+      "file": "cornice.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 30,
+      "tris1": 12,
+      "radius": 1.005,
+      "height": 1,
+      "trunk": 1.005,
+      "kind": "prop"
+    },
+    "Cornice_Metal_L": {
+      "family": "cornice",
+      "file": "cornice.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 72,
+      "tris1": 17,
+      "radius": 1.055,
+      "height": 1,
+      "trunk": 1.055,
+      "kind": "prop"
+    },
+    "Cornice_Metal_R": {
+      "family": "cornice",
+      "file": "cornice.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 72,
+      "tris1": 18,
+      "radius": 1.055,
+      "height": 1,
+      "trunk": 1.055,
+      "kind": "prop"
+    },
+    "Cornice_Trim_90Angle_L": {
+      "family": "cornice",
+      "file": "cornice.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 160,
+      "tris1": 44,
+      "radius": 1.148,
+      "height": 0.998,
+      "trunk": 1.054,
+      "kind": "prop"
+    },
+    "Cornice_Trim_90Angle_R": {
+      "family": "cornice",
+      "file": "cornice.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 160,
+      "tris1": 44,
+      "radius": 1.148,
+      "height": 0.998,
+      "trunk": 1.054,
+      "kind": "prop"
+    },
+    "Cornice_Trim_Center": {
+      "family": "cornice",
+      "file": "cornice.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 112,
+      "tris1": 28,
+      "radius": 1.048,
+      "height": 0.998,
+      "trunk": 1.003,
+      "kind": "prop"
+    },
+    "Cornice_Trim_L": {
+      "family": "cornice",
+      "file": "cornice.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 116,
+      "tris1": 28,
+      "radius": 1.302,
+      "height": 0.998,
+      "trunk": 1.036,
+      "kind": "prop"
+    },
+    "Cornice_Trim_R": {
+      "family": "cornice",
+      "file": "cornice.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 116,
+      "tris1": 28,
+      "radius": 1.302,
+      "height": 0.998,
+      "trunk": 1.036,
+      "kind": "prop"
+    },
     "Decal_ArrowForwardLeft": {
       "family": "decal",
       "file": "decal.glb",
@@ -934,6 +1129,231 @@
       "radius": 0.509,
       "height": 2.2,
       "trunk": 0.502,
+      "kind": "prop"
+    },
+    "Entrance_Concrete_2x1": {
+      "family": "entrance",
+      "file": "entrance.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 12,
+      "tris1": 12,
+      "radius": 1.119,
+      "height": 1.007,
+      "trunk": 1.118,
+      "kind": "prop"
+    },
+    "Entrance_Concrete_2x2": {
+      "family": "entrance",
+      "file": "entrance.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 12,
+      "tris1": 12,
+      "radius": 1.415,
+      "height": 1.007,
+      "trunk": 1.414,
+      "kind": "prop"
+    },
+    "Metal_Column_Bottom": {
+      "family": "metal",
+      "file": "metal.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 112,
+      "tris1": 28,
+      "radius": 0.403,
+      "height": 3,
+      "trunk": 0.374,
+      "kind": "prop"
+    },
+    "Metal_Column_Center": {
+      "family": "metal",
+      "file": "metal.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 16,
+      "tris1": 16,
+      "radius": 0.352,
+      "height": 3,
+      "trunk": 0.352,
+      "kind": "prop"
+    },
+    "Metal_Column_Small_Bottom": {
+      "family": "metal",
+      "file": "metal.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 112,
+      "tris1": 28,
+      "radius": 0.201,
+      "height": 3,
+      "trunk": 0.187,
+      "kind": "prop"
+    },
+    "Metal_Column_Small_Center": {
+      "family": "metal",
+      "file": "metal.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 16,
+      "tris1": 4,
+      "radius": 0.176,
+      "height": 3,
+      "trunk": 0.176,
+      "kind": "prop"
+    },
+    "Metal_Column_Small_Top": {
+      "family": "metal",
+      "file": "metal.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 120,
+      "tris1": 30,
+      "radius": 0.228,
+      "height": 2.996,
+      "trunk": 0.176,
+      "kind": "prop"
+    },
+    "Metal_Column_Top": {
+      "family": "metal",
+      "file": "metal.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 120,
+      "tris1": 30,
+      "radius": 0.456,
+      "height": 2.996,
+      "trunk": 0.352,
+      "kind": "prop"
+    },
+    "Metal_FirstFloor_Wall": {
+      "family": "metal",
+      "file": "metal.glb",
+      "parts": [
+        "main",
+        "main",
+        "main"
+      ],
+      "tris": 36,
+      "tris1": 14,
+      "radius": 1.007,
+      "height": 3,
+      "trunk": 1.007,
+      "kind": "prop"
+    },
+    "Metal_FirstFloor_Wall_1": {
+      "family": "metal",
+      "file": "metal.glb",
+      "parts": [
+        "main",
+        "main"
+      ],
+      "tris": 8,
+      "tris1": 4,
+      "radius": 1.007,
+      "height": 1,
+      "trunk": 1.007,
+      "kind": "prop"
+    },
+    "Metal_FirstFloor_Window": {
+      "family": "metal",
+      "file": "metal.glb",
+      "parts": [
+        "main",
+        "main",
+        "main",
+        "main",
+        "main"
+      ],
+      "tris": 156,
+      "tris1": 43,
+      "radius": 1.008,
+      "height": 3,
+      "trunk": 1.007,
+      "kind": "prop"
+    },
+    "Metal_FullWindow": {
+      "family": "metal",
+      "file": "metal.glb",
+      "parts": [
+        "main",
+        "main",
+        "main"
+      ],
+      "tris": 210,
+      "tris1": 56,
+      "radius": 1.007,
+      "height": 3,
+      "trunk": 1.005,
+      "kind": "prop"
+    },
+    "Metal_Plain_1": {
+      "family": "metal",
+      "file": "metal.glb",
+      "parts": [
+        "main",
+        "main"
+      ],
+      "tris": 6,
+      "tris1": 6,
+      "radius": 1.005,
+      "height": 1,
+      "trunk": 1.005,
+      "kind": "prop"
+    },
+    "Metal_Plain_3": {
+      "family": "metal",
+      "file": "metal.glb",
+      "parts": [
+        "main",
+        "main"
+      ],
+      "tris": 18,
+      "tris1": 16,
+      "radius": 1.005,
+      "height": 3,
+      "trunk": 1.005,
+      "kind": "prop"
+    },
+    "Metal_Window": {
+      "family": "metal",
+      "file": "metal.glb",
+      "parts": [
+        "main",
+        "main",
+        "main",
+        "main",
+        "main"
+      ],
+      "tris": 578,
+      "tris1": 158,
+      "radius": 2.003,
+      "height": 3,
+      "trunk": 2.003,
+      "kind": "prop"
+    },
+    "Metal_Window_Half": {
+      "family": "metal",
+      "file": "metal.glb",
+      "parts": [
+        "main",
+        "main",
+        "main"
+      ],
+      "tris": 312,
+      "tris1": 84,
+      "radius": 1.007,
+      "height": 3,
+      "trunk": 1.005,
       "kind": "prop"
     },
     "Prop_ACUnit": {
@@ -1486,6 +1906,160 @@
       "height": 0,
       "trunk": 14.37,
       "kind": "street"
+    },
+    "Trim_90Angle_TopCover": {
+      "family": "trim",
+      "file": "trim.glb",
+      "parts": [
+        "main",
+        "main"
+      ],
+      "tris": 10,
+      "tris1": 4,
+      "radius": 1.059,
+      "height": 0,
+      "trunk": 1.031,
+      "kind": "prop"
+    },
+    "Trim_Column_Bottom": {
+      "family": "trim",
+      "file": "trim.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 216,
+      "tris1": 54,
+      "radius": 0.512,
+      "height": 3,
+      "trunk": 0.489,
+      "kind": "prop"
+    },
+    "Trim_Column_Center": {
+      "family": "trim",
+      "file": "trim.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 64,
+      "tris1": 20,
+      "radius": 0.475,
+      "height": 3,
+      "trunk": 0.475,
+      "kind": "prop"
+    },
+    "Trim_Column_Top": {
+      "family": "trim",
+      "file": "trim.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 216,
+      "tris1": 54,
+      "radius": 0.512,
+      "height": 3,
+      "trunk": 0.475,
+      "kind": "prop"
+    },
+    "Trim_Corner": {
+      "family": "trim",
+      "file": "trim.glb",
+      "parts": [
+        "main",
+        "main"
+      ],
+      "tris": 68,
+      "tris1": 20,
+      "radius": 1.448,
+      "height": 3,
+      "trunk": 1.444,
+      "kind": "prop"
+    },
+    "Trim_FirstFloor_Wall": {
+      "family": "trim",
+      "file": "trim.glb",
+      "parts": [
+        "main",
+        "main"
+      ],
+      "tris": 50,
+      "tris1": 15,
+      "radius": 1.008,
+      "height": 3,
+      "trunk": 1.007,
+      "kind": "prop"
+    },
+    "Trim_FirstFloor_Window_001": {
+      "family": "trim",
+      "file": "trim.glb",
+      "parts": [
+        "main",
+        "main",
+        "main",
+        "main"
+      ],
+      "tris": 160,
+      "tris1": 47,
+      "radius": 1.006,
+      "height": 3,
+      "trunk": 1.003,
+      "kind": "prop"
+    },
+    "Trim_FirstFloor_Window_Columns": {
+      "family": "trim",
+      "file": "trim.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 32,
+      "tris1": 8,
+      "radius": 1.074,
+      "height": 2.927,
+      "trunk": 0,
+      "kind": "prop"
+    },
+    "Trim_Plain_3": {
+      "family": "trim",
+      "file": "trim.glb",
+      "parts": [
+        "main",
+        "main"
+      ],
+      "tris": 34,
+      "tris1": 11,
+      "radius": 1.005,
+      "height": 3,
+      "trunk": 1.005,
+      "kind": "prop"
+    },
+    "Trim_Wall_Guard": {
+      "family": "trim",
+      "file": "trim.glb",
+      "parts": [
+        "main"
+      ],
+      "tris": 32,
+      "tris1": 10,
+      "radius": 1.002,
+      "height": 0.644,
+      "trunk": 1.002,
+      "kind": "prop"
+    },
+    "Trim_Window": {
+      "family": "trim",
+      "file": "trim.glb",
+      "parts": [
+        "main",
+        "main",
+        "main",
+        "main",
+        "main"
+      ],
+      "tris": 574,
+      "tris1": 195,
+      "radius": 1.007,
+      "height": 3,
+      "trunk": 1.005,
+      "kind": "prop"
     }
   },
   "materials": {

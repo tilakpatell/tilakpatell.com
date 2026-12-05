@@ -45,10 +45,18 @@ function fieldsOf(ctx, made) {
     const size = range(rng, ...FIELD.size);
     const ice = rng() < shapeShare(ctx, 'ice', FIELD.ice);
     const a = rng() * 2 * Math.PI;
-    const out1 = range(rng, ...FIELD.out) * sys.reach;
+    const k = range(rng, ...FIELD.out);
     const h = range(rng, -FIELD.height, FIELD.height);
-    const at = [sys.at[0] + Math.cos(a) * out1, sys.at[1] + h, sys.at[2] + Math.sin(a) * out1];
-    if (!roomFor(at, { size, own: sys.id }, ctx, placed)) continue;
+    // at its system's edge, which is its reach now its planets stand further out: a field goes out with
+    // them, or a planet would plough through it. Where there is no room that far out it stays where the
+    // old, nearer edge (the system's claim) put it, so no field a link names is lost
+    const spot = (out1) => [sys.at[0] + Math.cos(a) * out1, sys.at[1] + h, sys.at[2] + Math.sin(a) * out1];
+    let at = spot(k * sys.reach);
+    if (!roomFor(at, { size, own: sys.id }, ctx, placed)) {
+      if (!(sys.claim < sys.reach)) continue;
+      at = spot(k * sys.claim);
+      if (!roomFor(at, { size, own: sys.id }, ctx, placed)) continue;
+    }
     placed.push({ at, r: size });
     out.push({ kind: ice ? 'icefield' : 'field', name: `${sys.name} ${THING_NAMES[ice ? 'icefield' : 'field']}`, at, size, system: sys.id, seed });
   }
@@ -65,7 +73,7 @@ function crowded(systems, sys, span) {
   const [x, y, z] = sys.at;
   for (const o of systems) {
     if (o === sys) continue;
-    const r = span + o.reach;
+    const r = span + (o.claim ?? o.reach);
     const dx = o.at[0] - x;
     const dy = o.at[1] - y;
     const dz = o.at[2] - z;
@@ -102,7 +110,7 @@ function cometsOf(ctx) {
     if (!(rng() < shapeShare(ctx, 'comet', COMET.share))) continue;
     const size = range(rng, ...COMET.size);
     const q = range(rng, ...COMET.q) * sys.star.size;
-    const Q = range(rng, ...COMET.Q) * sys.reach;
+    const Q = range(rng, ...COMET.Q) * (sys.claim ?? sys.reach);
     const tail = range(rng, ...COMET.tail);
     const peri = sphere(rng);
     // (a normal near the star's up, tilted by at most COMET.tilt, then square to peri)

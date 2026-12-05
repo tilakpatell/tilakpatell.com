@@ -2,7 +2,7 @@
 // each part says which way the hull is from it ('up' for one slung under a
 // wing or the belly, 'down' for one on top, 'in' for one strapped to a side,
 // its mirror the other way), a few rays go that way from the part's facing
-// side, and the part moves so that side meets the hull, a hair into it (at
+// side, and the part moves so that side meets the hull, its embed off it (at
 // the rays' median: on a curved hull its high side sinks a little and its
 // low side touches, as a part bolted to a curve does, rather than the whole
 // of it lifted clear of the hull's highest point). Each ray starts a little out from the part, toward where it came from,
