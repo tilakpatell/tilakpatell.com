@@ -52,7 +52,8 @@
 // bring its own `fog` (an outdoor set’s), and a room marked `hub` in LOCAL (the
 // village’s street) is a fresh start: Esc from it goes out, not back.
 
-import { Color } from 'three';
+import { Color, Mesh, PlaneGeometry } from 'three';
+import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { createWalker } from '../play/walk';
 import { ROOM_ORIGIN } from './origin';
 
@@ -228,6 +229,94 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
     }
   };
 
+  // The door's cover. Three links a mesh's shader program the first time the mesh is drawn, and the runtime
+  // cannot link them ahead in this version (its compile keys them apart from the frame's own), so a room's
+  // sixty or seventy programs linked in the frames after the door, in view: the hitch at every door. Behind a
+  // black veil the room is drawn for real while the eye turns through it a quarter at a time, so what links,
+  // links unseen; the veil lifts when two frames running come in inside budget, or at a cap (frames and the
+  // clock both: a software renderer's slow frames must not hold it for minutes), and fades. A room whose things
+  // come in late (the Great Hall's figures) gives a `ready`: the veil waits for it, to a cap, and turns again.
+  const COVER = { quarters: 4, frames: 2, goodMs: 34, capMs: 1500, readyMs: 2500, minFrames: 10, fade: 6 };
+  const veil = (() => {
+    const m = new MeshBasicNodeMaterial({ color: 0x000000, transparent: true, opacity: 1, depthTest: false, depthWrite: false, fog: false });
+    m.userData.noHouse = true;
+    const v = new Mesh(new PlaneGeometry(4, 4), m);
+    v.renderOrder = 1e6;
+    v.frustumCulled = false;
+    v.visible = false;
+    v.name = 'rooms:cover';
+    return v;
+  })();
+  // (the veil just in front of the eye, square to it)
+  const veilOn = () => {
+    veil.position.copy(camera.position);
+    veil.quaternion.copy(camera.quaternion);
+    veil.translateZ(-0.25);
+    veil.updateMatrixWorld(true);
+  };
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  let covering = 0;
+  const cover = async (r) => {
+    if (!camera || !scene || typeof requestAnimationFrame !== 'function') return;
+    const ticket = ++covering;
+    const was = host.hold;
+    host.hold = true;
+    scene.add(veil);
+    veil.visible = true;
+    veil.material.opacity = 1;
+    const eye = camera.position.clone();
+    const look = eye.clone();
+    const yaw = walker?.state?.yaw ?? 0;
+    const t0 = now();
+    let last = t0;
+    let frames = 0;
+    let good = 0;
+    const live = () => room === r && covering === ticket;
+    // (a frame: how long since the last, and whether it came in inside budget)
+    const tick = async () => {
+      veilOn();
+      await nextFrame();
+      const t = now();
+      good = t - last < COVER.goodMs ? good + 1 : 0;
+      last = t;
+      frames++;
+    };
+    // the turn: each quarter held a frame or two, looking level from where you stand
+    const turn = async () => {
+      for (let q = 0; q < COVER.quarters && live(); q++) {
+        const a = yaw + (q * Math.PI) / 2;
+        look.set(eye.x - Math.sin(a), eye.y, eye.z - Math.cos(a));
+        camera.lookAt(look);
+        for (let k = 0; k < COVER.frames && live(); k++) await tick();
+      }
+    };
+    await turn();
+    // (what comes in late: waited for while frames go on being drawn, then turned through once more)
+    if (r.ready?.then) {
+      let settled = false;
+      r.ready.then(
+        () => (settled = true),
+        () => (settled = true),
+      );
+      while (live() && !settled && now() - t0 < COVER.readyMs) await tick();
+      if (settled) await turn();
+    }
+    // facing the way in again, until it runs smooth or the cap
+    look.set(eye.x - Math.sin(yaw), eye.y, eye.z - Math.cos(yaw));
+    camera.lookAt(look);
+    while (live() && good < 2 && !(now() - t0 > COVER.capMs && frames >= COVER.minFrames)) await tick();
+    if (covering === ticket) host.hold = was;
+    for (let k = 1; k <= COVER.fade && live(); k++) {
+      veil.material.opacity = 1 - k / COVER.fade;
+      if (walker && !host.hold) veilOn();
+      await nextFrame();
+    }
+    if (covering !== ticket) return;
+    veil.visible = false;
+    veil.removeFromParent();
+    host.lifted = now();
+  };
+
   const host = {
     // (the checks’ named views hold the camera where they put it: the walk doesn’t move it)
     hold: false,
@@ -288,7 +377,9 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
       const o = stood;
       scene.add(room.group);
       house?.adopt?.(room.group);
-      if (rt?.gfx?.backend === 'nodes-webgl') comeIn(room);
+      // (behind the door's cover the room is drawn whole; without one, it comes in a few meshes a frame)
+      const covered = walk && typeof requestAnimationFrame === 'function' && Boolean(camera && scene);
+      if (!covered && rt?.gfx?.backend === 'nodes-webgl') comeIn(room);
       // (what comes into a room after it is built — a teacher’s model, an elf, a body’s far cut, a card laid in
       // it — has a material of its own that the look was never put on, and stood grey beside what had it: the
       // look is put on whatever has arrived, once a second; adopt takes each material once)
@@ -312,6 +403,7 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
       near = null;
       tell('near', { door: null });
       tell('room', { id: roomId, name: room.name ?? def.name ?? roomId });
+      if (covered && walker) await cover(room);
       return room;
     },
     // out the way you came: into the room you were in before this one, at its door
@@ -405,7 +497,11 @@ export function createRoomHost({ rt, scene, camera, house, tier = 'high', reduce
     },
     dispose() {
       gone = true;
+      covering++;
       host.leave({ quiet: true });
+      veil.removeFromParent();
+      veil.geometry.dispose();
+      veil.material.dispose();
     },
   };
   return host;
