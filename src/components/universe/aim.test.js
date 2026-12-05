@@ -66,7 +66,7 @@ describe('the aim', () => {
     expect(aimFrom([0, 0, 0], nose, [at(0.09, 'a')], 'gone')).toBe(null);
   });
 
-  it('takes a hand-made place in the cone over any generated one, then the nearer generated one', () => {
+  it('takes a hand-made place in the cone over any generated one, then the generated one the nose is truest on', () => {
     const nose = [0, 0, -1];
     const home = { id: 'home', at: [Math.tan(0.04) * 30000, 0, -30000] };
     const far = { id: 'E:1,0:0', at: [0, 0, -120000], gen: true };
@@ -74,11 +74,27 @@ describe('the aim', () => {
     // (the generated star is dead ahead and home is off to the side, but still in the cone)
     expect(aimFrom([0, 0, 0], nose, [far, home])?.id).toBe('home');
     expect(aimFrom([0, 0, 0], nose, [far, near, home])?.id).toBe('home');
-    // (no hand-made place in the cone: the nearer generated one, not the one nearer the nose)
-    expect(aimFrom([0, 0, 0], nose, [far, near])?.id).toBe('E:0,0:5');
-    // (one it had stays while it's in the cone)
-    expect(aimFrom([0, 0, 0], nose, [far, near], 'E:1,0:0')?.id).toBe('E:1,0:0');
+    // (no hand-made place in the cone: the one the nose is on, not one off to the side of it, however near)
+    expect(aimFrom([0, 0, 0], nose, [far, near])?.id).toBe('E:1,0:0');
+    // (of two as far off the nose as each other, the nearer: it is the brighter)
+    const left = { id: 'E:2,0:1', at: [-Math.tan(0.03) * 110000, 0, -110000], gen: true };
+    expect(aimFrom([0, 0, 0], nose, [left, near])?.id).toBe('E:0,0:5');
+    // (one it had stays while another is not clearly truer)
+    const beside = { id: 'E:3,0:2', at: [Math.tan(0.008) * 120000, 0, -120000], gen: true };
+    expect(aimFrom([0, 0, 0], nose, [far, beside], 'E:3,0:2')?.id).toBe('E:3,0:2');
+    expect(aimFrom([0, 0, 0], nose, [far, beside])?.id).toBe('E:1,0:0');
     expect(aimFrom([0, 0, 0], [0, 1, 0], [far, near])).toBe(null);
+  });
+
+  it('lets a bright star of the sky draw the aim from a faint one nearer the nose', () => {
+    const nose = [0, 0, -1];
+    const off = (angle, id, seen) => ({ id, at: [Math.tan(angle) * 600000, 0, -600000], gen: true, sky: true, seen });
+    // (a bright one a little off the nose over a faint one a little nearer it)
+    expect(aimFrom([0, 0, 0], nose, [off(0.02, 'E:5,0:0', 1.1), off(0.015, 'E:5,0:1', 0.3)])?.id).toBe('E:5,0:0');
+    // (but the nose put right on the faint one has it)
+    expect(aimFrom([0, 0, 0], nose, [off(0.02, 'E:5,0:0', 1.1), off(0.002, 'E:5,0:1', 0.3)])?.id).toBe('E:5,0:1');
+    // (and outside the cone it is no aim)
+    expect(aimFrom([0, 0, 0], nose, [off(0.07, 'E:5,0:0', 1.1)])).toBe(null);
   });
 
   it('never aims at where you are, nor the other sector', () => {

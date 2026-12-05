@@ -31,7 +31,7 @@ describe('the sky’s shaders', () => {
 
   it('colours them by where the ship is, with no deep noise worked out a frame', () => {
     const src = lookFrag(NOISE);
-    for (const u of ['uFieldA', 'uFieldB', 'uGasA', 'uGasB', 'uGasMix', 'uCore', 'uNear', 'uSide', 'uInside', 'uTexel', 'uLit', 'uDeep']) expect(src).toContain(`${u};`);
+    for (const u of ['uFieldA', 'uFieldB', 'uGasA', 'uGasB', 'uGasMix', 'uCore', 'uNear', 'uSide', 'uInside', 'uTexel', 'uLit', 'uDeep', 'uOld', 'uYoung', 'uBand']) expect(src).toContain(`${u};`);
     expect(src.replace(NOISE, '')).not.toMatch(/fbm[47]\(/);
   });
 
