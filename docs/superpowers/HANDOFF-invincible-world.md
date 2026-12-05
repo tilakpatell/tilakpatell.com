@@ -191,3 +191,17 @@ Still open from part 2: Eve’s ghost on the line at her best time and Allen fly
 - **Dad’s talk is over the city, not through it.** The spec puts his points over downtown, the river and the school at the heights he watches and flies at; at those heights his straight lines pass through towers, so the three in the air are at 380 m, above the tallest. The one on the way home stays at 40 m.
 - **`scripts/hq-world-check.mjs` stores `tp-3d` quoted too**, the same slip; it is the HQ lane’s to fix, not this one’s.
 - **This machine.** Playwright’s bundled Chromium is not installed here; the checks ran in Edge through `playwright-core` with SwiftShader, as the other Windows hand-offs do. `npm ci` needs `--ignore-scripts` here (`cpu-features` cannot find a compiler; nothing else has an install script). `npm test` on Windows fails about 110 tests in 20 files on main as well (path separators, 5 s timeouts under load, none in `src/components/invincible`); CI on Linux is the gate.
+
+## The streets laid from the kit (2026-12-05)
+
+The owner's word: the world is to be rebuilt from his own packs, not painted and not boxes. The streets are the first of it.
+
+- `world/paving.js` (pure, tested) says where the Downtown City MegaKit's pieces go on the map's grid, a streamed tile at a time: asphalt squares 10 m across (the kit's 9 m square, so its grain keeps its size), kerbed pavement slabs from 7 to 10 m off each centre line before every block, a rounded corner on each block at a crossing, the double yellow, a zebra across each way in. Streets are where `traffic.js`'s `segmentOk` says, so the river's stretch is left to the bridges.
+- `world/pavingKit.js` draws them through the kit's pools. The kit models the road 15 cm under the pavement; everything in the city stands at the ground's own height, so the pieces are laid with the pool's new `rise` (an item's height alone, `lib/three/kit`): kerb about 5 cm, road at 0.02, pavement top at about 0.07.
+- Past the pools' reach (200 m on low, 800 on ultra) `ground.js`'s painted streets still stand for them, as from the air. The paint is the far level now, not the street.
+- A fix in `lib/three/textures.js` came with it: a cut-out map's hand-made mip levels went up upside down whenever its top level was a bitmap (three sets no row order for a bitmap's texture, and the canvases under it took whatever the last texture left). The kit's street decals showed it (a zebra drew as STOP and arrows); far leaves everywhere had it unseen. The top level is a canvas too now.
+- Budget, low tier: `street` 1.475 M / 203 calls, `brick` 1.479 M / 292, `high` 1.390 M / 309. There is very little room left on low: the next piece must take triangles out (Mark's model alone is about 330 k).
+
+- The suburb's streets are laid the same way (`paving.js`'s `suburb`): a 6 m road and 3 m pavements inside its 12 m streets, 7 m asphalt squares, the kit's broken white line, a rounded corner on every block. Low tier there: `suburb` 1.445 M / 177.
+
+Not done: stop lines and lane arrows; the bridges' decks (the sky and water lane); the shopfronts are still `streetLifeKit.js`'s code shapes, to be the kit's ground floors next.
