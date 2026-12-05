@@ -110,16 +110,44 @@ function pillar(b, x, z, cell) {
   }
 }
 
+// a kalasa: the brass pot every finial ends in, its spike on top
+function kalasa(b, x, y, z, k = 1) {
+  b.add(
+    'brass',
+    0xffffff,
+    lathe(
+      [
+        [0, 0],
+        [0.07 * k, 0],
+        [0.14 * k, 0.09 * k],
+        [0.12 * k, 0.19 * k],
+        [0.05 * k, 0.24 * k],
+        [0.08 * k, 0.28 * k],
+        [0.03 * k, 0.36 * k],
+        [0.0, 0.5 * k],
+      ],
+      x,
+      y,
+      z,
+      12,
+    ),
+  );
+}
+
 // a little shrine on the parapet: a kuta (square, domed) or a shala (oblong, its roof a barrel)
 function kuta(b, x, y, z) {
   b.add('granite', GREY, box(0.7, 0.42, 0.7, x, y + 0.21, z));
   b.add('granite', GREY, new THREE.SphereGeometry(0.4, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.85, 1).translate(x, y + 0.42, z));
-  b.add('granite', GREY, new THREE.ConeGeometry(0.07, 0.22, 8).translate(x, y + 0.86, z));
+  kalasa(b, x, y + 0.76, z, 0.9);
 }
 function shala(b, x, y, z, w = 1.2, turn = 0) {
   const parts = [box(w, 0.38, 0.6, 0, 0.19, 0), new THREE.CylinderGeometry(0.3, 0.3, w, 12, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).translate(0, 0.38, 0)];
-  for (let k = -1; k <= 1; k++) parts.push(new THREE.ConeGeometry(0.05, 0.18, 6).translate((k * w) / 3, 0.75, 0));
   for (const g of parts) b.add('granite', GREY, g.rotateY(turn).translate(x, y, z));
+  // (a kalasa at each end of its ridge and one in the middle)
+  for (let k = -1; k <= 1; k++) {
+    const along = (k * w) / 3;
+    kalasa(b, x + Math.cos(turn) * along, y + 0.66, z - Math.sin(turn) * along, 0.7);
+  }
 }
 
 // a kudu: the horseshoe arch the cornice is studded with
@@ -205,6 +233,17 @@ export function mandapam(b) {
     }
     shala(b, 0, top, z, 2.2);
   }
+  // over the door, a small stepped tower: three storeys, a dome, the biggest kalasa
+  for (const [w, d, h, y] of [
+    [3.0, 2.0, 0.42, 0],
+    [2.4, 1.6, 0.4, 0.42],
+    [1.8, 1.2, 0.36, 0.82],
+  ]) {
+    b.add('granite', GREY, box(w, h, d, 0, top + y + h / 2, 0));
+    b.add('granite', DARK, box(w + 0.16, 0.08, d + 0.16, 0, top + y + h - 0.04, 0));
+  }
+  b.add('granite', GREY, new THREE.SphereGeometry(0.85, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.8, 0.75).translate(0, top + 1.18, 0));
+  kalasa(b, 0, top + 1.82, 0, 1.6);
   for (const s of [-1, 1]) shala(b, s * 4.3, top, 0, 1.1, Math.PI / 2);
   // (its front gable: a big horseshoe with a face of glory at its crown)
   b.add('granite', GREY, new THREE.TorusGeometry(0.46, 0.08, 6, 16, Math.PI).translate(0, top + 0.38, 1.62), new THREE.SphereGeometry(0.13, 10, 8).scale(1, 1, 0.6).translate(0, top + 0.86, 1.62));
