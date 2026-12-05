@@ -5,6 +5,9 @@
 // toward the system's sun (the picked beacon nearest the view, pulsing).
 // Seeded by the system, so the same every run; levels and systems with no
 // panorama of the game's (loading one is not the shader's question).
+// Neither side is given the atlas, so neither draws the sky's own stars
+// (skyStars.js): the twin places the same ones but keeps the sprite it had,
+// where sky.js draws them with lib/three/starLook.js.
 import * as THREE from 'three';
 import * as SO from '../../../src/components/galaxy/sky.js';
 import * as SN from '../../../src/components/galaxy/nodes/sky.js';

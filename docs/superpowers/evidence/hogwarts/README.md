@@ -1461,6 +1461,10 @@ Not done in code: the trees are still the kit’s low-poly models; the cards’ 
 
 `outside9-sprout-door.webp`, `high`, 15:00, from inside greenhouse three. A plain single door (no stone portal) in the glasshouse’s far gable, beside the Venomous Tentacula and out of its reach, faced from inside: “E Go in · Professor Sprout’s office” once the rooms lane registers the room `sprout-office`, “Locked” until then (`doors.js`’s own rule). The door is `castle/plan.js`’s `sprout-office`, its place in `rules/places.js`; tested in `doors.test.js` (in the gable, out of reach, its prompt from inside only, locked until the room is in).
 
+### The crag’s faces, read by their own facing (`claude/hogwarts-outside-9-k`)
+
+`outside9-crag-faces.webp`: main (`70aeb7cf`) on the left; the cliff under the boathouse stair from above, and the crag from the lake, `high`, 15:00. The streaks down the crag came from the normals, not from any one scan: the ground cells’ normals are their vertices’, averaged over a two-metre grid, so down a near-vertical face they still leaned up toward the flat above and below it, the read laid from above won there, and the triplanar rock and the paint were drawn out down the face. (Switching the top-down reads to triplanar on slopes, tried first, changed nothing for +3 % frame time, and was dropped.) On high and ultra the face’s own normal, from the position’s change across the pixel, now steers which side each scan is read from and how steep the ground counts as; the light still takes the smooth normal. The face reads as broken rock in facets. No texture read added (two derivatives the reads already take and a cross product); mid and low unchanged.
+
 ## Rooms, round nine (2026-12-05)
 
 ### Cloth, limewash, stone grain, worked timber (#1507)
@@ -1526,6 +1530,38 @@ Every professor was to have a room; Professor Flitwick had none. A little door a
 ![](rooms9c-flitwick-office-tiers.webp)
 
 The office draws 38 on high, 33 on low, 11k triangles; the Charms classroom keeps its draws (27 high, 16 low) and gains the door's few dozen triangles. Console errors on entry: none.
+
+### Rooms 9d: the follow-up (`claude/hogwarts-rooms-9-d`)
+
+Before is main as it stood after #1507 and #1523 (Muggle Studies: before #1507), after is this branch; high unless marked.
+
+- **Limewash** with half the broad patches (they read as damp stains beside the Three Broomsticks' chimney and Hufflepuff's round window); sweeps, cracks and smoke kept.
+![](rooms9d-limewash-broomsticks.webp)
+![](rooms9d-limewash-hufflepuff.webp)
+![](rooms9d-muggles.webp)
+- **Ceilings:** Divination's lamp under the drape lowered (it blew a hole of light in it); the Ravenclaw dormitory's dome a canopy of midnight-blue cloth; the Gryffindor dormitory's cone boarded.
+![](rooms9d-ceiling-divination.webp)
+![](rooms9d-gryffindor-dorm.webp)
+- **The round dormitories' pictures** hung on the wall's very face, so the stone hid their canvases and only frames showed; they hang 7 cm off it now, as every room's do.
+![](rooms9d-ravenclaw-dorm.webp)
+- **Ravenclaw's marble** darker and veined (it was a white block in the firelight), and a view of the hearth to shoot it from.
+![](rooms9d-ravenclaw-hearth.webp)
+- **Low:** a room on low, which lights no lamps, has at least 1.1 of fill (the Gryffindor common room was all but black); no lights, no draws.
+![](rooms9d-low-gryffindor.webp)
+![](rooms9d-low-hufflepuff.webp)
+![](rooms9d-flitwick-low.webp)
+- **Charms:** the office door in boards of two oaks with iron straps and a ring; the wainscot's broken caps were the panelling's second row of panels given a negative height in a wainscot under 2.2 m (most of the staff rooms): a low wainscot has one row now.
+![](rooms9d-charms-door.webp)
+- **Professor Flitwick's cabinet:** a teapot with its blue band, a furled umbrella, a mantel clock and a feather on its stand, each legible through the glass.
+![](rooms9d-flitwick-cabinet.webp)
+
+Low is equal or cheaper in every room; high inside its budgets.
+
+### Rooms 9e: Professor Sprout's office (`claude/hogwarts-rooms-9-e`)
+
+Through the door the outside lane puts in greenhouse three's far gable (room `sprout-office`): a low warm room of earthen plaster and flags, a potting bench under a glazed opening into the glasshouse, pots and seed trays, a chest of seed drawers whose labels can be read, pressed specimens framed, herbs drying from the beams, an iron stove with a copper kettle, a patched hat on a peg, muddy boots and footprints from the door. Her evenings are spent there (`rules/people.js`); the Map has it (`rules/paths.js`). 38 draws on high, 35 on low, 9k triangles; no console errors.
+![](rooms9e-sprout-office.webp)
+![](rooms9e-sprout-details.webp)
 
 ### The forest path’s lanterns (`claude/hogwarts-outside-9-i`)
 
