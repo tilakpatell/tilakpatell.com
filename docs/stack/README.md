@@ -14,16 +14,16 @@ Cloudflare R2, the bucket the raw city packs are kept in, is S3’s API signed b
 <!-- census:start -->
 | package | version | page | files |
 | --- | --- | --- | --- |
-| `three` | ^0.186.1 | [three.md](three.md) | 1218 |
-| `react` | ^19.3.0 | [react.md](react.md) | 401 |
-| `playwright-core` | ^1.56.0 | [testing.md](testing.md) | 106 |
-| `sharp` | ^0.35.5 | [assets-pipeline.md](assets-pipeline.md) | 105 |
+| `three` | ^0.186.1 | [three.md](three.md) | 1223 |
+| `react` | ^19.3.0 | [react.md](react.md) | 402 |
+| `playwright-core` | ^1.56.0 | [testing.md](testing.md) | 107 |
+| `sharp` | ^0.35.5 | [assets-pipeline.md](assets-pipeline.md) | 107 |
 | `react-router-dom` | ^7.18.4 | [react.md](react.md) | 99 |
 | `react-icons` | ^5.7.0 | [react.md](react.md) | 84 |
-| `@gltf-transform/core` | ^4.5.1 | [assets-pipeline.md](assets-pipeline.md) | 73 |
-| `meshoptimizer` | ^1.3.0 | [assets-pipeline.md](assets-pipeline.md) | 72 |
-| `@gltf-transform/extensions` | ^4.5.1 | [assets-pipeline.md](assets-pipeline.md) | 67 |
-| `@gltf-transform/functions` | ^4.5.1 | [assets-pipeline.md](assets-pipeline.md) | 62 |
+| `@gltf-transform/core` | ^4.5.1 | [assets-pipeline.md](assets-pipeline.md) | 74 |
+| `meshoptimizer` | ^1.3.0 | [assets-pipeline.md](assets-pipeline.md) | 73 |
+| `@gltf-transform/extensions` | ^4.5.1 | [assets-pipeline.md](assets-pipeline.md) | 68 |
+| `@gltf-transform/functions` | ^4.5.1 | [assets-pipeline.md](assets-pipeline.md) | 63 |
 | `react-dom` | ^19.3.0 | [react.md](react.md) | 32 |
 | `vite` | ^8.3.2 | [build.md](build.md) | 32 |
 | `@fontsource/cinzel` | ^5.3.0 | [fonts.md](fonts.md) | 8 |
