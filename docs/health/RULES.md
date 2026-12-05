@@ -52,7 +52,7 @@ Mandatory for every session, whichever tool runs it. A pull request that changes
 - `node scripts/docs-check.mjs` fails code changed with no page changed, unless a commit (or, for CI and the deploy, the pull request’s body) says `Docs: none, <why>`. It runs before every push (git’s `pre-push` hook, which `npm ci` puts in place, and Claude Code’s own hook in `.claude/settings.json`), as the `Docs` check on every pull request, and before every deploy, on what the push to `main` brought.
 - `node scripts/docs-check.mjs --tree` (`scripts/docs-tree.mjs`; the `CI` job, the `Docs` check, the deploy) holds every page to its shape and its order: the decisions’ sections and their index oldest first, the architecture map’s index linking each of its parts and each part grouped and in path order, the map of the docs naming everything under `docs/`, `AGENTS.md` and `CLAUDE.md` saying the same.
 - `doc-map` counts the folders under `src/components/`, `src/lib/` and `src/` that the map (`docs/architecture.md` and its parts under `docs/architecture/`) does not name by path; it is budgeted at 0, so a new folder fails CI until it has its entry.
-- `doc-paths` counts the files the living docs name (the entry files, the pages straight under `docs/`, the map’s parts, `docs/health/`, `docs/autopilot/`, `docs/assets/`, and the hand-offs) that are not there. It is budgeted at its count on the day it landed and may only fall: a path is fixed or, where the page is telling what went, written without its backticks. The dated records and the records of what landed are not read.
+- `doc-paths` counts the files the living docs name (the entry files, the pages straight under `docs/`, the map’s parts, `docs/health/`, `docs/assets/`, and the hand-offs) that are not there. It is budgeted at its count on the day it landed and may only fall: a path is fixed or, where the page is telling what went, written without its backticks. The dated records and the records of what landed are not read.
 - `doc-size` counts the living pages, and the stack pages, over one read (60,000 bytes, about 20,000 tokens; `docs/DOCUMENTING.md`, “A page fits one read”); it is budgeted at 0, so a page that outgrows a read is split before it merges.
 - `docs/docs.test.js` runs the tree’s checks in `npm test` and tests each rule on a tree made for it.
 - Battlefront is left out of every one of these (`scripts/docs-scope.mjs`; `docs/DOCUMENTING.md`, “What is left out”).
@@ -97,6 +97,24 @@ A world's HUD is built from the kit in `src/runtime/hud/` (`index.js` lists the 
 - **Buttons in the frame take a tap.** The frame is `pointer-events: none`; a world card put inside it turns them back on.
 
 `hud-kit` in the measure counts the worlds whose HUD imports nothing from the kit (its folder, or its own page); it only goes down. At 1: the Death Star, whose trench run is a game inside a scrolling page.
+
+## The owner’s standing rules
+
+Every change keeps these, whoever makes it: the owner’s, gathered from the hand-offs (they were the autopilot’s step 5 until the autopilot went, 2026-12-05).
+
+- Quality over quantity: one piece of work finished before the next is started.
+- No sequel trilogy (Episodes 7–9) anywhere in the Star Wars content; after Episode 6, only The Mandalorian and Ahsoka.
+- The site’s own words: no copied dialogue beyond short famous lines; characters and marks as they are; new buildings, props and signs original.
+- Content is data: the roles, projects and education in `src/data/` change only when the owner asks.
+- No runtime calls to asset services. Everything is generated or fetched ahead of time and committed, credited in `public/cc0/README.md`, `public/games/credits.json` or `src/data/modelCredits.json`. Never print or commit a key: they live in `.env.local` and the environment, nowhere else.
+- Game rules in a tested `rules.js`, apart from the drawing. New pure logic gets its tests first.
+- Every scene starts from `lib/device`’s tier (`budget()`), lowers itself under `lib/three/pace`, loads only when near (`lib/three/useScene`) and is disposed on leave. A world that downloads more updates `WORLD_MB` in `src/components/worlds/worlds.js`, so phones are asked before a heavy world downloads.
+- Textures: WebP (KTX2 where it pays), 2K at most on desktop with a `-sm` copy for phones, mipmapped, anisotropy from the tier, `SRGBColorSpace` on colour maps only, `RepeatWrapping` only where tiled. A new texture earns its bytes, and the change says what it replaced and how big it is. The biggest wins are usually a texture far larger than the pixels it covers, a material with no normal map that looks flat, or a scan where a painted surface was.
+- Triangles and draw calls: instance anything repeated, merge what stands still, and use LOD or impostors far off (`scripts/hq-impostors.mjs` is the pattern). Measure with `renderer.info` before and after, and give the numbers.
+- A change anyone will see is checked in a browser before it merges: `node scripts/autopilot-check.mjs --routes <the routes touched>`, and its screenshots looked at.
+- A new dependency says why in its pull request.
+- British spelling, curly quotes (’ “ ”), plain sentences, no run of exclamation marks. Comments say why, in the file’s voice. A commit message opens with one plain sentence about what changed.
+- Don’t touch another session’s open work (an open pull request’s files), and don’t rename or reformat files you aren’t changing.
 
 ## Never
 

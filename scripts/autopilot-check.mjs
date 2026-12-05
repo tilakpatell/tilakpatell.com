@@ -1,6 +1,6 @@
 /* global window, document */
-// Everything that must be green before the autopilot (.claude/skills/autopilot)
-// merges a change, in one command: lint, the tests, the build, a look at the
+// Everything that must be green before a change anyone will see merges
+// (docs/health/RULES.md, the owner's standing rules), in one command: lint, the tests, the build, a look at the
 // bundle, then the pages themselves in headless Chromium (software WebGL),
 // which must load without a page error or a console error that isn't known
 // noise, and draw a canvas where there's 3D. With --shots it also takes the

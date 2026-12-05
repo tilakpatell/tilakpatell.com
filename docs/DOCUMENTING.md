@@ -22,10 +22,10 @@ Four rules come before the shapes:
 | something measured: a frame, a download, a count | the lane’s `docs/superpowers/evidence/<lane>/README.md`; binaries over 1 MB go to the bucket | the numbers, the command that made them, the date |
 | a technique or another site looked into | a dated note in `docs/research/` | the question, what was found with its sources, what the site should take from it |
 | a rule every session must keep | `docs/health/RULES.md`; this page or `docs/SESSION.md` when it is about docs or sessions | a short section: the rule, its why, what enforces it |
-| a third-party model, texture or kit | `docs/assets/`, and the credits file the autopilot’s skill names | where it came from, its licence |
+| a third-party model, texture or kit | `docs/assets/`, and its credits file (`public/cc0/README.md`, `public/games/credits.json` or `src/data/modelCredits.json`) | where it came from, its licence |
 | a new folder or top-level file under `docs/` | its row in `docs/README.md` | `docs/docs.test.js` fails until it is there |
 | a new tool in `scripts/` that others will run | the header of the script (what it does, how to run it), and the architecture entry of the part it checks | — |
-| something a visitor will notice | the ship’s log, when the autopilot or the owner asks for an entry (`node scripts/autopilot-log.mjs`) | the skill’s step 7 |
+| something a visitor will notice | the ship’s log, when the owner asks for an entry (`node scripts/autopilot-log.mjs`) | `scripts/ai-e2e/agent/changes.test.mjs` holds every entry’s shape |
 
 A change can write more than one page. A bug fix that restores what the page already says writes none, and says so:
 
@@ -83,7 +83,7 @@ A session that lands work moves its line from “Left” to the end of the area�
 
 ## A page fits one read
 
-A session learns a living page by reading it, and one read hands back so much and no more (Claude Code’s Read stops at 25,000 tokens). A page past that is read in pieces, or half read and taken for whole. So every living page (the entry files; the pages straight under `docs/`; the map’s parts; `health/`, `autopilot/`, `assets/` and `stack/`; the decisions’ index; the hand-offs) stays under 60,000 bytes, about 20,000 tokens. `doc-size` (`scripts/health/doc-size.mjs`) counts the pages over, at a budget of 0.
+A session learns a living page by reading it, and one read hands back so much and no more (Claude Code’s Read stops at 25,000 tokens). A page past that is read in pieces, or half read and taken for whole. So every living page (the entry files; the pages straight under `docs/`; the map’s parts; `health/`, `assets/` and `stack/`; the decisions’ index; the hand-offs) stays under 60,000 bytes, about 20,000 tokens. `doc-size` (`scripts/health/doc-size.mjs`) counts the pages over, at a budget of 0.
 
 A page that outgrows it is split where it divides, never trimmed of what is still true:
 
