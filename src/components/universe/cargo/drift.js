@@ -9,8 +9,8 @@
 // Why a short tractor that needs no key: gathering is flying, not pressing.
 // A key a piece made a full hold a dozen presses; a long beam made it no
 // flying at all. So pieces come to a ship that slows among them (under the
-// boost) from a few ship lengths, and a ship going fast takes only what it
-// flies through. It works the same by keys, by touch and by a pad, since
+// boost) from a little way off, short beside the rocks they break from, and a
+// ship going fast takes only what it flies through. It works the same by keys, by touch and by a pad, since
 // nothing is pressed.
 //
 // DRIFT: the numbers (map units and seconds; the ship is 0.26 long, cruises
@@ -31,14 +31,14 @@ export const DRIFT = Object.freeze({
   life: 150, // seconds a piece drifts before it's lost
   fade: 8, // and the last of them it shrinks away
   drag: 0.35, // a share of its speed lost a second, drifting free: a spill slows to a drift round where it broke
-  spill: 0.7, // map units a second a piece is thrown out at, about
+  spill: 1.6, // map units a second a piece is thrown out at, about: with the drag, it comes about 4.5 out
   spread: 0.55, // how far off `toward` it's thrown, at most (a unit vector's worth)
-  reach: 2.6, // the tractor's reach: ten ship lengths
-  take: 0.34, // how close a piece is taken aboard
-  most: 5.5, // map units a second the tractor draws a piece at, at most, over the ship's own speed
+  reach: 12, // the tractor's reach: short beside a field's rocks (3 to 30 across), so you fly in to the face you broke
+  take: 0.45, // how close a piece is taken aboard
+  most: 7, // map units a second the tractor draws a piece at, at most, over the ship's own speed
   grip: 5, // how quickly a drawn piece comes to that (a share a second)
   pullBelow: 12, // the ship's speed the tractor works under: the boost and slower
-  size: { ore: 0.055, ice: 0.05, can: 0.045, rare: 0.05 },
+  size: { ore: 0.09, ice: 0.08, can: 0.075, rare: 0.08 }, // (a third of the ship)
 });
 
 // ore and ice from rocks, a canister for anything salvaged or made, the rares their own glow

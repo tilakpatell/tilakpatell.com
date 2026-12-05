@@ -14,7 +14,7 @@
 
 import { fieldRocks } from '../things/layout';
 
-export const ROCKS = Object.freeze({ reach: 30, hits: 3, cool: 1.2, range: 600, shown: 48 });
+export const ROCKS = Object.freeze({ reach: 22, hits: 3, cool: 1.2, range: 600, shown: 48 });
 const SCALE = 1 / 60; // (drawers.js: a rock's radius is r × size / 60)
 const BODY = 0.9; // (the rock's mesh is lumpy: a shot that grazes its outline still meets rock)
 
