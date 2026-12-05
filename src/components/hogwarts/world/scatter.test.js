@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import MEGAKIT from '../../../../public/kit/naturemega/index.json';
 import KIT from '../../../../public/kit/hogwarts/index.json';
-import { CLEAR, ROWS, placementsFor, rngOf } from './scatter';
+import { CLEAR, ROWS, TREES, placementsFor, rngOf } from './scatter';
 import { bakeLand } from './land';
 import { LAKE } from './terrain';
 
@@ -58,5 +58,17 @@ describe('what grows on the grounds', () => {
     const lawn = placementsFor(land, 4, 3).filter((it) => it.model.includes('Pine')).length;
     expect(forest).toBeGreaterThan(lawn * 5);
     expect(placementsFor(land, 1, 1, { tier: 'low' }).length).toBeLessThan(placementsFor(land, 1, 1).length);
+  });
+
+  it('thins mid and low as subsets of high, every tree on mid where high has it', () => {
+    const key = (it) => `${it.model}:${it.x.toFixed(3)}:${it.z.toFixed(3)}`;
+    for (const [i, j] of [[1, 1], [4, 3], [2, 3]]) {
+      const high = new Set(placementsFor(land, i, j, { tier: 'high' }).map(key));
+      const mid = placementsFor(land, i, j, { tier: 'mid' });
+      const low = placementsFor(land, i, j, { tier: 'low' });
+      for (const it of [...mid, ...low]) expect(high.has(key(it)), key(it)).toBe(true);
+      const trees = (list) => list.filter((it) => TREES[it.model]).map(key).sort();
+      expect(trees(mid)).toEqual(trees(placementsFor(land, i, j, { tier: 'high' })));
+    }
   });
 });

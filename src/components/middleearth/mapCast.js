@@ -95,6 +95,7 @@ export const HOBBIT_LINES = {
   sam: ['I can’t carry it for you, but I can carry you!', 'There’s some good in this world, Mr. Frodo, and it’s worth fighting for.', 'Po-tay-toes! Boil ’em, mash ’em, stick ’em in a stew.'],
 };
 // the lines the site has the films' own recordings of (lib/clips); the rest
-// are said in the speaker's made voice, where it's been made (./voicelines.js)
+// are said in the speaker's voice (lib/voiced.js: the films' own there too,
+// where lib/clips.js has one, else the made one, from ./voicelines.js)
 export const SPOKEN = { 'Fly, you fools!': 'flyYouFools', 'I can’t carry it for you, but I can carry you!': 'carryYou', 'My precious…': 'myPrecious' };
 export const NAMES = { frodo: 'Frodo Baggins', sam: 'Samwise Gamgee', ...Object.fromEntries(CAST.map((c) => [c.id, c.name])) };

@@ -235,7 +235,10 @@ const HUE = 0.3;
 // sixteen stays on ultra.
 export const SCAN_ANISO = { mid: 2, high: 4, ultra: 16 };
 
-export function createGroundMaterial({ house = null, groundMap, coverMap, surfaceDetail, tier = 'high', sink = false, after = null }) {
+// `night` (a uniform node, 0…1, the grounds' windows' night): on low, which has no grade at the end of its chain,
+// the ground takes the grade's moonlight itself (drained toward a cold blue-grey by the night), so a low lawn at
+// midnight is not the green of noon under a dark sky. (Mid and up: the chain's grade does it, for everything.)
+export function createGroundMaterial({ house = null, groundMap, coverMap, surfaceDetail, tier = 'high', sink = false, after = null, night = null }) {
   const raw = house ? house.material({ color: 0xffffff }) : new MeshLambertNodeMaterial({ color: 0xffffff });
   const m = raw;
   const uSnow = uniform(0);
@@ -408,7 +411,10 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, surfac
       const level = smoothstep(0.72, 0.9, normalize(normalWorldGeometry).y);
       const dry = smoothstep(0.2, 0.9, positionWorld.y);
       const drift = smoothstep(-0.4, 0.5, groundMap.groundGrass(xz).add(level).sub(0.6));
-      return mix(c, vec3(0.82, 0.85, 0.9), uSnow.mul(level).mul(dry).mul(drift.mul(0.5).add(0.5)));
+      const snowed = mix(c, vec3(0.82, 0.85, 0.9), uSnow.mul(level).mul(dry).mul(drift.mul(0.5).add(0.5)));
+      if (scans || !night) return snowed;
+      // (softer than the grade's: in the material's linear colour the same drain reads a teal, not a grey-blue)
+      return mix(snowed, vec3(0.74, 0.8, 0.95).mul(dot(snowed, vec3(0.2126, 0.7152, 0.0722))), night.mul(0.6));
     },
     'grounds:soil',
     nodes,

@@ -10,9 +10,14 @@
 // across a wall, as an interpolated one can, comes out as noise.)
 
 import * as THREE from 'three';
+import { ACCENTS } from './roofs';
 
 // what a tower's walls are (its style's first number)
 export const SKIN = { glass: 0, stone: 1, brick: 2, concrete: 3 };
+// and a crown's tiers (./roofs.js): a lantern, all glass and lit in its tower's
+// accent at night (`tone` picks it, ACCENTS[floor(tone × 8)]); the plant, blank
+// concrete with louvres
+export const CROWN = { lantern: 4, plant: 5 };
 
 // The windows. By day, above the street's `street` storeys, a lighter pane
 // (`tone`, toward which a glass tower's own tint goes by `tint`) with the
@@ -74,10 +79,12 @@ export function towerMaterial(uniforms) {
         float top = vStyle.w; // the roof's height
         float roof = step(0.6, cn.y);
         float u = abs(cn.x) > 0.5 ? vCity.z : vCity.x;
-        float glassK = 1.0 - step(0.5, kind);
+        float lanternK = step(3.5, kind) * (1.0 - step(4.5, kind));
+        float plantK = step(4.5, kind);
+        float glassK = 1.0 - step(0.5, kind) + lanternK;
         float stoneK = step(0.5, kind) * (1.0 - step(1.5, kind));
         float brickK = step(1.5, kind) * (1.0 - step(2.5, kind));
-        float concK = step(2.5, kind);
+        float concK = step(2.5, kind) * (1.0 - step(3.5, kind)) + plantK;
         float fh = glassK * 3.9 + stoneK * 3.7 + brickK * 3.2 + concK * 3.5;
         float cw = glassK * 1.6 + stoneK * 2.9 + brickK * 2.6 + concK * 4.2;
         vec2 cell = vec2(u / cw, vCity.y / fh);
@@ -95,7 +102,7 @@ export function towerMaterial(uniforms) {
         float lobby = 1.0 - step(5.2, vCity.y);
         float crown = step(top - 3.2, vCity.y) * step(14.0, top);
         float street = lobby * box(vec2(fract(u / 6.0), vCity.y), vec4(0.06, 0.94, 0.3, 4.6));
-        win = mix(win, street, lobby) * (1.0 - roof) * (1.0 - crown);
+        win = mix(win, street, lobby) * (1.0 - roof) * (1.0 - crown) * (1.0 - plantK);
         // each tower's colours
         float k = fract(seed * 7.13 + tone * 0.37);
         vec3 wall = glassK * srgb(pick4(k, vec3(0.55, 0.62, 0.7), vec3(0.42, 0.6, 0.62), vec3(0.62, 0.55, 0.45), vec3(0.36, 0.38, 0.42)))
@@ -106,6 +113,8 @@ export function towerMaterial(uniforms) {
         // a floor's band of spandrel, the crown a shade lighter, grime toward the street
         wall *= 0.93 + 0.07 * step(0.5, fract(vCity.y / fh + 0.35));
         wall *= mix(1.0, 1.18, crown);
+        // (the plant's louvres, a band of slats under its top)
+        wall *= 1.0 - plantK * step(top - 2.6, vCity.y) * step(vCity.y, top - 0.7) * (0.25 + 0.2 * step(0.5, fract(vCity.y * 2.5)));
         wall *= 0.78 + 0.22 * smoothstep(0.0, 22.0, vCity.y);
         float pane = cityHash(wid + seed * 13.0);
         vec3 tint = glassK * srgb(pick4(k, vec3(0.2, 0.3, 0.42), vec3(0.12, 0.3, 0.32), vec3(0.32, 0.24, 0.14), vec3(0.1, 0.11, 0.13)))
@@ -117,7 +126,14 @@ export function towerMaterial(uniforms) {
         vec3 dayPane = glassK * mix(tint, paneTone, ${num(WINDOWS.tint)}) + (1.0 - glassK) * paneTone;
         glass = mix(glass, dayPane * (0.85 + 0.3 * pane), cityDay);
         vec3 daySky = mix(vec3(1.0), dayPane / max(dot(dayPane, vec3(0.2126, 0.7152, 0.0722)), 1e-3), ${num(WINDOWS.sky)} * glassK);
-        vec3 roofC = srgb(vec3(0.36, 0.36, 0.37)) * (0.8 + 0.35 * cityHash(floor(vCity.xz * 0.4)));
+        // each roof its own: gravel, tar, a white membrane in seamed strips, pavers, sedum, or
+        // (on brick) terracotta; from the air the city is its roofs, and one grey reads as boxes
+        float rk = cityHash(vec2(seed * 17.0, 3.3 + kind));
+        vec3 roofBase = rk < 0.26 ? vec3(0.4, 0.4, 0.41) : rk < 0.44 ? vec3(0.19, 0.19, 0.2) : rk < 0.66 ? vec3(0.8, 0.8, 0.78)
+          : rk < 0.8 ? vec3(0.55, 0.52, 0.47) : rk < 0.9 ? vec3(0.36, 0.45, 0.3) : vec3(0.56, 0.33, 0.25);
+        vec2 rp = vCity.xz;
+        float seam = rk >= 0.44 && rk < 0.66 ? step(0.9, fract(rp.x * 0.45 + seed)) : rk >= 0.66 && rk < 0.8 ? max(step(0.92, fract(rp.x * 0.6)), step(0.92, fract(rp.y * 0.6))) : 0.0;
+        vec3 roofC = srgb(roofBase) * (0.82 + 0.3 * cityHash(floor(rp * 0.4) + seed)) * (1.0 - 0.18 * seam);
         diffuseColor.rgb = mix(mix(wall, glass, win), roofC, roof);
         float cityWin = win;
         // the damage (./demolish.js, 0 to 1): cracks and dark panes as it climbs,
@@ -158,18 +174,42 @@ export function towerMaterial(uniforms) {
         }
         #endif
         {
-          // a lit window, here and there: whole floors of an office, a few flats
-          float floorOn = step(0.55, cityHash(vec2(wid.y, seed * 9.0)));
-          float lit = step(mix(0.86, 0.55, floorOn), cityHash(wid * 1.7 + seed * 5.0));
-          vec3 warm = mix(vec3(1.0, 0.68, 0.36), vec3(0.72, 0.84, 1.0), step(0.72, cityHash(wid + seed)));
+          // who is in tonight. Each tower its own share (busy); each face its own.
+          // An office (glass, stone, concrete) is lit a tenant at a time, a run of
+          // one to four floors with most of its windows on, and the odd late
+          // worker on a dark floor; a block of flats (brick) a window here and
+          // there, warm, the odd television blue; on some towers a stair core
+          // lit floor on floor, and the top floors more often lit than not.
+          float face = abs(cn.x) > 0.5 ? (cn.x > 0.0 ? 1.0 : 3.0) : (cn.z > 0.0 ? 0.0 : 2.0);
+          float busy = 0.2 + 0.65 * cityHash(vec2(seed * 31.0, 7.0));
+          float office = 1.0 - brickK;
+          float run = 1.0 + floor(cityHash(vec2(seed, 3.0)) * 4.0);
+          float tenant = floor(wid.y / run);
+          float tenantOn = step(1.0 - busy, cityHash(vec2(tenant + face * 0.37, seed * 9.0)));
+          float officeLit = step(mix(0.95, 0.2, tenantOn), cityHash(wid * 1.7 + seed * 5.0 + face * 11.0));
+          float flatLit = step(1.0 - busy * 0.7, cityHash(wid * 2.3 + seed * 3.0 + face * 17.0));
+          float core = step(0.55, cityHash(vec2(seed, 41.0 + face))) * (1.0 - step(0.5, abs(mod(wid.x, 9.0) - floor(cityHash(vec2(seed, face + 40.0)) * 9.0))));
+          float high = step(top - 2.0 * fh, vCity.y) * step(0.35, cityHash(wid + seed * 7.0));
+          float lit = max(max(mix(flatLit, officeLit, office), core * 0.85), high);
+          float tc = cityHash(vec2(tenant, seed * 2.0 + face));
+          vec3 warm = office > 0.5 ? mix(vec3(0.78, 0.88, 1.0), vec3(1.0, 0.72, 0.42), step(0.62, tc))
+            : mix(vec3(1.0, 0.66, 0.34), vec3(0.5, 0.62, 1.0), step(0.92, cityHash(wid + seed)));
           vec3 glow = lit * warm * (0.22 + 0.4 * cityHash(wid * 3.1 + seed));
           // (where windows are under a pixel, what a wall of them comes to, as
-          // by day: one window on or off a pixel at random is noise from the air)
-          glow = mix(glow, vec3(0.12, 0.094, 0.07), smoothstep(0.22, 0.6, max(fw.x, fw.y)));
+          // by day: one window on or off a pixel at random is noise from the air;
+          // a busy tower's wall is brighter than a quiet one's, so far off they differ)
+          vec3 avgGlow = mix(vec3(0.13, 0.095, 0.065), vec3(0.1, 0.11, 0.13), office) * (0.35 + 1.3 * busy);
+          glow = mix(glow, avgGlow, smoothstep(0.22, 0.6, max(fw.x, fw.y)));
+          // a lantern crown: all its glass lit in the tower's accent
+          int ai = int(floor(tone * 8.0));
+          vec3 accent = ${ACCENTS.map((c, i) => `ai == ${i} ? ${glslVec(new THREE.Color(c).toArray())} :`).join(' ')} vec3(1.0);
+          glow = mix(glow, accent * (1.1 + 0.8 * cityHash(wid + seed)) * (1.0 - step(0.01, uBurn)), lanternK);
+          float alive = 1.0 - step(0.01, uBurn);
           totalEmissiveRadiance += glow * cityWin * uNight * ${num(WINDOWS.light)};
           totalEmissiveRadiance += street * lobby * uNight * vec3(1.0, 0.85, 0.6) * ${num(0.3 * WINDOWS.light)};
-          // the crown lit from below on the tall ones
-          totalEmissiveRadiance += crown * step(90.0, top) * uNight * vec3(0.9, 0.85, 0.75) * 0.25;
+          // the crown floodlit on the tall ones, some of them in a colour
+          vec3 flood = mix(vec3(0.9, 0.85, 0.75), accent, 0.55 * step(0.6, cityHash(vec2(seed, 5.0))) * (1.0 - lanternK));
+          totalEmissiveRadiance += crown * (1.0 - roof) * step(90.0, top) * uNight * flood * 0.3 * alive;
           diffuseColor.rgb *= 1.0 - 0.5 * uNight * (1.0 - cityWin);
         }`,
       );
