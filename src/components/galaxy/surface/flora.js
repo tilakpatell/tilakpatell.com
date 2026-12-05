@@ -34,6 +34,8 @@
 //     round you a tile at a time (living.js), in place of the cover, the
 //     kit's bushes and the trees floraRows would lay once
 //     (docs/superpowers/specs/2026-10-20-galaxy-living-free-roam-design.md, 1)
+//   wildFlora(site, kind) → a stand-in site whose biome is its far land's
+//     (roam.js's wildsFor), for a world with no streamed cover of its own; null otherwise
 //   airOf(site) → { weather, song, flocks }: a biome's `air`, its flocks
 //     ([{ at, count, size, colour, height, radius, speed, seed }]), its
 //     birdsong and its pollen
@@ -533,7 +535,23 @@ export function livingRows(site) {
       const canopy = band === 'trees' ? CANOPY[name.replace(/_.*$/, '')] : 0;
       return { band, kind: kindOf(name), model: PACK + name, per100: per100 * density, scale: sizeOf(name), ...liveOf(name), ...(canopy ? { canopy } : {}), ...(band === 'trees' ? { clear: CLEAR } : {}), ...wet, ...more };
     });
-  return { near: rows('near', living.near ?? []), cover: rows('cover', living.cover), mid: rows('mid', living.mid), trees: site.flora.trees === false ? [] : rows('trees', living.trees) };
+  // (`flora.woods`: the far land's woods that many times as thick, wildFlora's)
+  const woods = site.flora.woods ?? 1;
+  return { near: rows('near', living.near ?? []), cover: rows('cover', living.cover), mid: rows('mid', living.mid), trees: site.flora.trees === false ? [] : rows('trees', living.trees).map((r) => (woods === 1 ? r : { ...r, per100: r.per100 * woods })) };
+}
+
+// The far land's own cover, where a world's core has none streamed (its
+// trees built for it and laid once, or no plants at all): the biome its
+// kind of far land (lib/land/wilds.js) grows, and how thick its woods
+// stand beside the biome's own. A stand-in site for livingRows and
+// floraTint: the scene lays it only past the world's reach (living.js's
+// `inside`), so the core is what it was. Null where the world streams its
+// own cover, or has the cold and the airless rock's bare ground.
+const WILD = { mire: ['swamp', 5], calderas: ['ash', 1], karst: ['jungle', 2.5], highland: ['temperate', 1], prairie: ['plains', 1], spires: ['plains', 1], dunesea: ['dry', 1], canyons: ['dry', 1], isles: ['tropical', 1] };
+export function wildFlora(site, kind) {
+  const [biome, woods] = WILD[kind] ?? [];
+  if (!biome || livingOn(site) || site.noGround || site.level || (site.flora && site.flora.biome !== 'none')) return null;
+  return { ...site, flora: { biome, woods } };
 }
 
 export function floraRows(site) {

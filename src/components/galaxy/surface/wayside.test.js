@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { REGION, laidOn, regionsAround, waysideAt, wreckOf } from './wayside';
+import { KINDS, NAMES, REGION, laidOn, oddsFor, regionsAround, waysideAt, wreckOf } from './wayside';
+import { LANDABLE, siteOf } from './sites';
 import { SPAN as TOWN } from './town';
 import { PROPS } from './props';
 import { SURFACE_MODELS } from './catalog';
@@ -51,18 +52,33 @@ describe('waysideAt', () => {
     expect(wreckOf([100, -50], 0.7, seeded(3))).toEqual(a);
   });
 
-  it('turns up camps, ruins, downed fighters and towns on a green world, outposts, wrecks and towns on a bare one', () => {
+  it('turns up what a world’s own far land holds: no two kinds of world the same', () => {
     const kinds = (site) => new Set(regions(site).filter(Boolean).map((w) => w.kind));
-    expect([...kinds(green)].sort()).toEqual(['camp', 'ruin', 'town', 'wreck']);
-    expect([...kinds(bare)].sort()).toEqual(['camp', 'outpost', 'town', 'wreck']);
+    expect([...kinds(green)].sort()).toEqual(['camp', 'lookout', 'pod', 'ruin', 'town', 'wreck']);
+    expect([...kinds(bare)].sort()).toEqual(['bones', 'camp', 'farm', 'outpost', 'pod', 'town', 'wreck']);
+    expect([...kinds({ ...bare, water: { kind: 'swamp' } })].sort()).toEqual(['camp', 'hut', 'pod', 'ruin', 'wreck']);
+    expect([...kinds({ ...bare, water: { kind: 'lava' } })].sort()).toEqual(['dig', 'outpost', 'pod', 'town', 'wreck']);
+    expect([...kinds({ ...bare, flora: { biome: 'tundra' } })].sort()).toEqual(['outpost', 'pod', 'probe', 'shelter', 'town', 'wreck']);
     const ships = regions(bare).filter((w) => w?.kind === 'wreck').map((w) => w.things[0]);
     expect(ships.every((t) => t.kind === 'downed' && Math.abs(t.opts.roll) >= 0.3 && t.lie === t.opts.metres * 0.45)).toBe(true);
     expect(new Set(ships.map((t) => t.opts.ship))).toEqual(new Set(['xwing', 'ywing', 'tie']));
   });
 
+  it('names every kind, and every world’s odds are of kinds it can build and come to one', () => {
+    expect(Object.keys(NAMES).sort()).toEqual([...KINDS].sort());
+    for (const id of LANDABLE) {
+      const odds = oddsFor(siteOf(id));
+      for (const k of Object.keys(odds)) expect(KINDS, `${id}: ${k}`).toContain(k);
+      expect(Object.values(odds).reduce((a, b) => a + b, 0), id).toBeCloseTo(1, 9);
+    }
+    const w = regions(green).find(Boolean);
+    expect(w.name).toBe(NAMES[w.kind]);
+  });
+
   it('stands only things the scene can place', () => {
-    const kinds = new Set([...regions(green), ...regions(bare)].filter(Boolean).flatMap((w) => w.things.map((t) => t.kind)));
-    expect(kinds.size).toBeGreaterThan(8);
+    const worlds = [green, bare, { ...bare, water: { kind: 'swamp' } }, { ...bare, water: { kind: 'lava' } }, { ...bare, flora: { biome: 'tundra' } }, { ...green, flora: { biome: 'jungle' } }];
+    const kinds = new Set(worlds.flatMap(regions).filter(Boolean).flatMap((w) => w.things.map((t) => t.kind)));
+    expect(kinds.size).toBeGreaterThan(20);
     for (const k of kinds) expect(Boolean(PROPS[k] || SURFACE_MODELS[k]), k).toBe(true);
   });
 });

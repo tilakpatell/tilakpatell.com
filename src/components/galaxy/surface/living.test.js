@@ -190,6 +190,21 @@ describe('createLiving', () => {
     living.dispose();
   });
 
+  it('lays in again only the tiles whose ground changed, told where it is the same', async () => {
+    const { living } = livingOf();
+    living.fill(0, 0);
+    await living.ready;
+    const tiles = living.stats.tiles;
+    // (the same everywhere: nothing to lay again)
+    living.relay(() => true);
+    expect(living.stats.queued).toBe(0);
+    // (the same west of x = 0, less a clump's spread: the tiles east of it, and those across it)
+    living.relay((x0, z0, x1) => x1 <= 0);
+    expect(living.stats.queued).toBeGreaterThan(tiles * 0.4);
+    expect(living.stats.queued).toBeLessThan(tiles * 0.7);
+    living.dispose();
+  });
+
   it('still lays the tiles in again when you walk on before they are', async () => {
     let lift = 0;
     const kit = kitFor();
@@ -213,6 +228,12 @@ describe('createLiving', () => {
     expect(ys.length).toBeGreaterThan(100);
     expect(ys.filter((y) => y < 5 - 1e-4)).toEqual([]);
     living.dispose();
+  });
+
+  it('keeps nothing within `inside` metres of the middle: the far land’s own cover begins past the reach', () => {
+    const k = keepOf({ site: { reach: 590 }, heightAt: () => 0, avoid: [], bound: Infinity, edge: Infinity, inside: 650 });
+    expect(k(400, 300, { band: 'trees' })).toBe(false);
+    expect(k(600, 300, { band: 'trees' })).toBe(true);
   });
 
   it('keeps no bound or edge in the free roam', () => {

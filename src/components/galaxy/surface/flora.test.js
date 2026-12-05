@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { BIOMES, airOf, floraNames, floraRows, floraTint, livingOn, livingRows } from './flora';
+import { BIOMES, airOf, floraNames, floraRows, floraTint, livingOn, livingRows, wildFlora } from './flora';
 
 const MANIFEST = JSON.parse(readFileSync(new URL('../../../../public/kit/naturemega/index.json', import.meta.url), 'utf8'));
 // (the rings the scene lays once: a world whose cover doesn't stream)
@@ -264,5 +264,28 @@ describe('floraNames', () => {
   it('every biome’s shares sum to one a band', () => {
     for (const [id, b] of Object.entries(BIOMES))
       for (const list of [b.near, b.cover, b.mid, b.trees]) if (list.length) expect(list.reduce((s, [, share]) => s + share, 0), id).toBeCloseTo(1, 2);
+  });
+});
+
+describe('wildFlora', () => {
+  const bare = { id: 'x', reach: 590, ground: { seed: 1 }, water: { level: 0 } };
+
+  it('gives a world with no cover of its own its far land’s biome, its woods thicker where the kind says', () => {
+    const mire = wildFlora(bare, 'mire');
+    expect(mire.flora).toEqual({ biome: 'swamp', woods: 5 });
+    const rows = livingRows(mire);
+    const swamp = livingRows({ ...bare, flora: { biome: 'swamp' } });
+    expect(rows.trees.map((r) => r.per100)).toEqual(swamp.trees.map((r) => r.per100 * 5));
+    expect(rows.cover).toEqual(swamp.cover);
+    expect(wildFlora({ ...bare, flora: { biome: 'none' } }, 'highland').flora.biome).toBe('temperate');
+  });
+
+  it('leaves a world that streams its own, the cold and the airless, a game level and a world with no ground', () => {
+    expect(wildFlora({ ...bare, flora: { biome: 'plains' } }, 'prairie')).toBeNull();
+    expect(wildFlora({ ...bare, flora: { biome: 'tundra' } }, 'highland')).toBeNull();
+    expect(wildFlora(bare, 'glacier')).toBeNull();
+    expect(wildFlora(bare, 'craters')).toBeNull();
+    expect(wildFlora({ ...bare, level: 'endor' }, 'mire')).toBeNull();
+    expect(wildFlora({ ...bare, noGround: true }, 'mire')).toBeNull();
   });
 });
