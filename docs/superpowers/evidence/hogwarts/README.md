@@ -1257,3 +1257,12 @@ The whole arrival watched as a first visitor at 960 × 540 on low and on high (h
 
 **The ride’s frame.** The letterbox’s bars hung over half the Menu and half the “Enter Straight to the castle” prompt; the house scarf hung over the Menu once sorted. The top row and the foot now stand inside the bars, and the right edge keeps the scarf’s width clear.
 ![](intro9-letterbox.webp)
+
+## Rooms 9c: Professor Flitwick's office (2026-12-05)
+
+Every professor was to have a room; Professor Flitwick had none. A little door at the front of the Charms classroom's west wall, in an oak frame (the panelling stops either side), opens on his office: a tall narrow room furnished for both sizes of visitor, a desk with a stack of books on his chair and library steps by shelves to the ceiling, a glass-fronted cabinet of things that misbehaved in lessons and were kept (its labels read, one a look), a shelf of small duelling cups over the door, a music stand by the window and a fire. His day keeps him there between lessons (`rules/people.js`), and the Map has it (`rules/paths.js`). Charms before and after, then the office on high and on low:
+![](rooms9c-charms-door.webp)
+![](rooms9c-flitwick-office.webp)
+![](rooms9c-flitwick-office-tiers.webp)
+
+The office draws 38 on high, 33 on low, 11k triangles; the Charms classroom keeps its draws (27 high, 16 low) and gains the door's few dozen triangles. Console errors on entry: none.
