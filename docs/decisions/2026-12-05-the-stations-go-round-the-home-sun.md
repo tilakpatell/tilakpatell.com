@@ -28,12 +28,13 @@ What was measured on `main` at `486495d4`:
 ## Consequences
 
 - The home system on the first screen turns: a sixth of the way round in two and a half minutes. A first visit’s ship sits 920 off the sun and is carried by nothing.
-- Arriving and docking are as easy as they were: `evidence/stations-in-orbit/` has the seconds, before and after, for an autopilot trip and for docking by hand from three sides.
+- Arriving is as easy as it was: an autopilot trip across the home system took 118.7 s against 115.5 with the stations held, and parks as near. Docking by hand works from every side and a ship let go stays put; from behind a station it is a chase and takes 23.5 s flown against 16 when held, from ahead 12.1, from outside 17.6 (`evidence/stations-in-orbit/`).
+- Under 20 frames a second the scene steps the ship by at most 0.05 s a frame (`runtime/runtime.js`’s `MAX_DT`) while the worlds keep the shared clock, so on a device that slow a station is that much harder to catch by hand. The autopilot is not troubled: its park follows the station.
 - The generator’s fingerprint and the links’ digests did not move: the stations’ ring is whole inside the home sphere.
 - Draw calls and triangles are what they were at the same pose.
-- A save made beside a station before this, with no mark, resumes by the old guess: right unless the station happened to be within about 60 of where it was laid at the save’s time, and then put back by `clearToResume` or the park.
+- A save made beside a station before this, with no mark, resumes by the old guess: right unless the station happened to be near where it was laid at the save’s time, about one in fifteen. Then the ship comes back in open space off the ring, beside where the station was, or at the station’s park if that spot is in something.
 - Another pilot’s parked ship is drawn from poses sent ten times a second, so it sits up to a tenth of a unit behind its park. A merchant parked off a station flies to keep its place.
-- A ship parked at a station keeps its side of it on the map, so over a year it passes between its station and the sun, 111 from the sun’s middle and 6 clear of its heat.
+- A ship left beside a station keeps its side of it on the map (the carry moves it as far as the station goes), so half a year on it is between its station and the sun. From the autopilot’s park that is 111 from the sun’s middle: 6 clear of the sun’s solid and 13.5 clear of its heat (1.3 of its radius, `starHeat.js`). A ship left at the very edge of being at a station, 39 off it, would come 4 inside the sun’s solid and be nudged out by the step, at a unit a second, never burned.
 
 ## Revisit when
 
