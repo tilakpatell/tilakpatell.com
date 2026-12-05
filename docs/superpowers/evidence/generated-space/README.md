@@ -34,7 +34,7 @@ A star and each companion are the one draw they were, on a shell of 528 triangle
 
 **The checked poses** with a generated system built (`node scripts/universe-check.mjs --quality mid --frames 3 --poses expanse-system,expanse-station`, each tree run alone): `expanse-system` 34 calls and 209,894 triangles on `main`, 34 and 209,192 on the branch. `expanse-station` 28 and 83,814 on `main`, 29 and 84,356 on the branch: `--draws` names the one call, the system’s star, whose ball was just off the frame’s edge and whose shell, out to its corona’s reach, is not. The picture there is the same to the eye. It is the one place a count is higher, and it is the corona’s bounds, not a new mesh.
 
-**The generator’s time.** `inStep` runs over a planet’s moons as they are made: five full sectors with their moons take 81 ms each in Node, as before to within the noise; `sector.test.js` and `space.test.js` hold their speed tests.
+**The generator’s time.** `inStep` runs over a planet’s moons as they are made: five full sectors with their moons take 81 ms each in Node (not timed on `main`); `sector.test.js` and `space.test.js` hold their speed tests as they did.
 
 **Moons in lanes**, five sectors (`E:1,0`, `E:0,1`, `E:-4,6`, `E:3,1`, `E:5,-9,2`): 9,484 moons round 3,774 planets; 829 planets have a lane; 1,040 lanes hold 2,921 moons; the longest holds 7. `moonLanes.test.js` walks every pair in a lane all the way round and finds none nearer than a park’s room.
 
