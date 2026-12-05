@@ -17,20 +17,31 @@
 // - Speeder run: on one of the world's speeders, through a loop of gates in
 //   time.
 // - Patrol: out to a place, an ambush there, and back to the ship.
+// And one more from further out, where the free roam's ground holds a place
+// (finds.js's, the board's `waysides`), so the walk out there has a reason:
+// - Scout: something sighted a kilometre or two off, not yet found. Go and see.
+// - Raid: a gang holding a camp or an outpost out there, all brought down.
+// - Strip: a downed starfighter's parts, picked up where it lies.
 //
 // jobsOn(site, mission) → whether there's work here; foesOf(site, effects)
 // → [{ kind, plural, spawn }]; jobBoard(site, { from, home, ok, rand,
-// effects, n, start }) → [job] (`ok(p)`: somewhere a job can be, the scene's
+// effects, n, start, waysides }) → [job] (`ok(p)`: somewhere a job can be, the scene's
 // standable, in reach and clear; `start`: the first job's number, so a new
-// board's ids are new). A job: a quest with `job` (its kind) and `pay` (how
-// many of the wallet's jobDone it pays).
+// board's ids are new; `waysides`: [{ key, kind, at, found, far }] nearest
+// first, what the ground holds within OUT of you). A job: a quest with `job`
+// (its kind), `pay` (how many of the wallet's jobDone it pays), `to` (where
+// it first sends you, for the board's "320 m north-east") and, where its
+// foes are the war's holder's, `war` (jobRank.js: a point for your side).
 
 import { sideOfKind, relation } from './ground/standing';
 import { dressOf, kindFor } from './ground/troops';
 import { RIDES } from './rides';
 import { wreckOf } from './wayside';
+import { bearingOf, farText, nameOf } from './finds';
 
 export const KINDS = ['bounty', 'salvage', 'courier', 'race', 'patrol'];
+export const FAR_KINDS = ['survey', 'raid', 'strip']; // (the one more, from further out)
+export const OUT = 2400; // metres off a far job may be
 export const NEAR = 70; // metres from you that work starts
 export const FAR = 380; // and how far it goes
 const SPEEDERS = new Set(['speederbike', 'landspeeder']);
@@ -98,7 +109,7 @@ export function foesOf(site, effects = null) {
   const holder = effects?.owner && effects.owner !== 'hutt' && effects.side && relation(effects.owner, effects.side, war) === 'enemy' ? kindFor(effects.owner, () => 0) : null;
   if (holder) {
     const kind = dressOf(holder, site.uniforms ?? null);
-    if (!seen.has(kind)) seen.set(kind, { kind, plural: FOE_NAMES[kind] ?? FOE_NAMES[holder] ?? 'soldiers', spawn: { kind, ...SOLDIER } });
+    if (!seen.has(kind)) seen.set(kind, { kind, plural: FOE_NAMES[kind] ?? FOE_NAMES[holder] ?? 'soldiers', spawn: { kind, ...SOLDIER }, war: true });
   }
   if (!seen.size) seen.set('mercenary', { kind: 'mercenary', plural: FOE_NAMES.mercenary, spawn: { ...HIRED } });
   return [...seen.values()];
@@ -133,6 +144,7 @@ const bounty = ({ id, spot, foe, rand }) => {
   return {
     id,
     job: 'bounty',
+    ...(foe.war ? { war: true } : {}),
     name: `Bounty: ${foe.plural}`,
     about: `${n} ${foe.plural} at ${where}. Bring them all down.`,
     pay: n >= 5 ? 2 : 1,
@@ -234,6 +246,7 @@ const patrol = ({ id, spot, foe, home, ok, rand }) => {
   return {
     id,
     job: 'patrol',
+    ...(foe.war ? { war: true } : {}),
     name: `Patrol to ${where}`,
     about: `Out to ${where} and back to the ship. Keep your eyes open.`,
     pay: 2,
@@ -248,10 +261,79 @@ const patrol = ({ id, spot, foe, home, ok, rand }) => {
   };
 };
 
+// ── The one more, from further out: a place the endless ground holds ──
+const offAt = (w, from) => `${farText(w.far ?? dist(w.at, from))} to the ${bearingOf(from, w.at)}`;
+const theKind = (w) => inLine(nameOf(w.kind)).replace(/^an? /, 'the ');
+const payFar = (w) => (w.far > 1200 ? 3 : 2);
+
+const survey = ({ id, way, from }) => ({
+  id,
+  job: 'survey',
+  name: 'Scout: something sighted',
+  about: `Something’s been sighted ${offAt(way, from)}, and it’s on nobody’s chart. Go and see what it is.`,
+  pay: payFar(way),
+  intro: [[null, `A sighting’s come in: something ${offAt(way, from)}. Nobody’s been out to look.`]],
+  steps: [{ type: 'reach', at: round(way.at), r: 30, text: 'Go and see what’s out there' }],
+  done: [[null, `${nameOf(way.kind)}. It’s on the chart now.`]],
+  reward: 'Sighting charted.',
+});
+
+const raid = ({ id, way, from, foe, ok, rand }) => {
+  const n = 4;
+  const where = theKind(way);
+  const at = near(round(way.at), 12, ok, rand);
+  return {
+    id,
+    job: 'raid',
+    ...(foe.war ? { war: true } : {}),
+    name: `Raid: ${where}`,
+    about: `${upFront(foe.plural)} have taken ${where} ${offAt(way, from)}. Go out there and bring down all ${n}.`,
+    pay: payFar(way) + 1,
+    intro: [[null, `${upFront(foe.plural)} have dug in at ${where}, ${offAt(way, from)}. Somebody’s paying to have them out.`]],
+    steps: [
+      { type: 'reach', at: round(way.at), r: 70, text: `Get out to ${where}` },
+      { type: 'shoot', tag: id, n, at, text: `Bring down the ${foe.plural} at ${where}`, lines: [[null, 'There they are. They’ve seen you.']], spawn: { ...foe.spawn, n, at, spread: 9, roam: 6, tag: id, hostile: { ...foe.spawn.hostile, chase: Math.max(1.6, foe.spawn.hostile?.chase ?? 0), delay: 0.8 } } },
+    ],
+    done: [[null, 'That’s the last of them. The place is its own again.']],
+    reward: 'Raid paid.',
+  };
+};
+
+const strip = ({ id, way, from, ok, rand }) => {
+  const n = 4;
+  const spots = Array.from({ length: n }, () => near(round(way.at), 9 + rand() * 8, ok, rand));
+  return {
+    id,
+    job: 'strip',
+    name: 'Strip the downed starfighter',
+    about: `A starfighter lies ${offAt(way, from)}, and its parts are worth the walk. Pick up all ${n}.`,
+    pay: payFar(way),
+    intro: [[null, `There’s a starfighter down ${offAt(way, from)}. Its parts are yours if you get there first.`]],
+    steps: [
+      { type: 'reach', at: round(way.at), r: 40, text: 'Get out to the downed starfighter' },
+      { type: 'collect', item: 'salvage', n, spots, at: round(way.at), color: '#ffb34a', text: 'Pick up its parts' },
+    ],
+    done: [[null, 'Stripped clean. That’ll fetch a fair price.']],
+    reward: 'Parts sold.',
+  };
+};
+
+const FAR_MAKE = { survey, raid, strip };
+// (which place each kind is made from: the nearest not yet found; a camp or an outpost; a wreck)
+const FAR_FROM = {
+  survey: (ws) => ws.find((w) => !w.found),
+  raid: (ws) => ws.find((w) => w.kind === 'camp' || w.kind === 'outpost'),
+  strip: (ws) => ws.find((w) => w.kind === 'wreck'),
+};
+
+// where a job first sends you (the board says how far and which way)
+export const whereOf = (job) => job?.steps?.find((st) => st.at)?.at ?? job?.steps?.find((st) => st.gates)?.gates[0] ?? null;
+
 const MAKE = { bounty, salvage, courier, race, patrol };
 
-// A board of `n` jobs of as many kinds, from where you are.
-export function jobBoard(site, { from, home = site.land?.at ?? from, ok = () => true, rand = Math.random, effects = null, n = 3, start = 0 } = {}) {
+// A board of `n` jobs of as many kinds, from where you are, and one more
+// from further out where the ground holds a place within OUT.
+export function jobBoard(site, { from, home = site.land?.at ?? from, ok = () => true, rand = Math.random, effects = null, n = 3, start = 0, waysides = null } = {}) {
   if (!from) return [];
   const foes = foesOf(site, effects);
   const { named, open } = spotsFor(site, from, ok, rand);
@@ -281,5 +363,16 @@ export function jobBoard(site, { from, home = site.land?.at ?? from, ok = () => 
     if (!job) continue;
     out.push(job);
   }
-  return out;
+  // (drawn after the board's own, so the three are the same with or without the far ground)
+  const ways = (waysides ?? []).filter((w) => w.at && (w.far ?? dist(w.at, from)) <= OUT && (w.far ?? dist(w.at, from)) > FAR);
+  if (ways.length) {
+    for (const kind of shuffled(FAR_KINDS, rand)) {
+      const way = FAR_FROM[kind](ways);
+      if (!way) continue;
+      const foe = foes[Math.floor(rand() * foes.length)];
+      out.push(FAR_MAKE[kind]({ id: `job:${site.id ?? 'site'}:${start + out.length}`, way: { ...way, far: way.far ?? dist(way.at, from) }, from, foe, ok, rand }));
+      break;
+    }
+  }
+  return out.map((j) => ({ ...j, to: whereOf(j) }));
 }
