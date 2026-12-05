@@ -19,8 +19,8 @@
 //
 // buildModules(kind, loadout, engines, { fresh, mounts, tiers, ink }) → { group,
 //   nozzles (where the boosters' and the exhausts' fire leaves from, for
-//   shipExhaust.js's plumes), nozzleColors and nozzleStyles (each one's
-//   colour and kind of fire, engines.js's FLAME_STYLES), boosterColor, boosterStyle,
+//   shipExhaust.js's plumes), nozzleColors, nozzleStyles and nozzleRadii (each
+//   one's colour, kind of fire, engines.js's FLAME_STYLES, and mouth), boosterColor, boosterStyle,
 //   flame (how much longer the main exhaust burns, boosting), muzzles (where
 //   the guns' shots leave from, in turn), muzzlesFor(line) (a weapon line's:
 //   weapons.js's primary, secondary or ordnance, its own part's mouths, else
@@ -62,8 +62,11 @@ export const OWN_LOOKS = {
 // the colours the boosters' exhaust burns, and the racing pipes'
 const BOOSTER_COLOR = { srb: '#ffb15c', iondrive: '#7ccaff', repulsor: '#a8eeff', portal: '#7dff5c' };
 const PIPE_COLOR = '#ff8a3c';
+// A ship that burns something of its own burns it in whatever's strapped to
+// it: Rick's cruiser runs on portal fluid, so its rockets and pipes are green.
+const FUEL = { cruiser: '#7dff9a' };
 // and the kind of fire each is (engines.js's FLAME_STYLES): a solid rocket boils, an ion drive is a needle (a racing pipe's a rocket's)
-const BOOSTER_STYLE = { srb: 'rocket', iondrive: 'ion', repulsor: 'ion', portal: 'plasma' };
+const BOOSTER_STYLE = { srb: 'rocket', iondrive: 'ion', repulsor: 'pulse', portal: 'plasma' };
 // the part each weapon line (weapons.js's LINES) fires from, whose lights flare as it does
 const LINE_SLOT = { primary: 'guns', secondary: 'secondary', ordnance: 'ordnance' };
 const EASE_IN = 0.45; // seconds a part takes to swing into place
@@ -78,6 +81,7 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
   const looks = (slot) => (OWN_LOOKS[slot]?.includes(loadout[slot]) ? loadout[slot] : (partById(slot, loadout[slot])?.look ?? loadout[slot]));
   const fittedLooks = Object.fromEntries(['booster', 'thrusters', 'shields'].map((k) => [k, looks(k)]));
   const at = chain(mountsFor(kind, mounts), fittedLooks); // (a garage build brings its hull's own; made room in for what else is fitted)
+  const fire = (colour) => (colour ? (FUEL[kind] ?? colour) : colour); // (what a part's exhaust is lit as on this ship)
   const skinKey = mounts ? 'build' : SKINS[kind] ? kind : 'build';
   const skin = SKINS[skinKey];
   const u = at.u;
@@ -89,6 +93,7 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
   const nozzles = [];
   const nozzleColors = [];
   const nozzleStyles = [];
+  const nozzleRadii = []; // (each one's mouth, so its flame is as wide as what it burns out of; null: shipExhaust's guess)
   const muzzles = [];
   const launch = { secondary: [], ordnance: [] }; // (the secondary's and the ordnance's own mouths)
   const easing = []; // { holder, age }: the parts just fitted, swinging into place
@@ -141,11 +146,12 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
     list.push(p);
     (ports[slot] ??= []).push(p);
   };
-  // an exhaust's mouth, the colour it burns and the kind of fire it is
-  const exhaust = (p, color, style = 'rocket') => {
+  // an exhaust's mouth, the colour it burns, the kind of fire it is and how wide its mouth is
+  const exhaust = (p, color, style = 'rocket', r = null) => {
     port(nozzles, p);
-    nozzleColors.push(color);
+    nozzleColors.push(fire(color));
     nozzleStyles.push(style);
+    nozzleRadii.push(r);
   };
 
   const [px, py, pz, plen, pr, yaw = 0] = at.pod;
@@ -208,10 +214,11 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
       28,
     );
     onPods([[bell, [0, 0, L / 2 - L * 0.01]]], dark);
-    podGlow(new THREE.CircleGeometry(r * 0.58, 24).translate(0, 0, L / 2 + L * 0.085), BOOSTER_COLOR.srb, { idle: 0, hot: 3 });
-    const end = at3(podM, [0, 0, L / 2 + L * 0.1]);
-    exhaust(end, BOOSTER_COLOR.srb, BOOSTER_STYLE.srb);
-    exhaust([-end[0], end[1], end[2]], BOOSTER_COLOR.srb, BOOSTER_STYLE.srb);
+    podGlow(new THREE.CircleGeometry(r * 0.58, 24).translate(0, 0, L / 2 + L * 0.085), fire(BOOSTER_COLOR.srb), { idle: 0, hot: 3 });
+    // (at the bell's own mouth, where its glow is: a flame that starts past it hangs off the pod)
+    const end = at3(podM, [0, 0, L / 2 + L * 0.085]);
+    exhaust(end, BOOSTER_COLOR.srb, BOOSTER_STYLE.srb, r * 0.58);
+    exhaust([-end[0], end[1], end[2]], BOOSTER_COLOR.srb, BOOSTER_STYLE.srb, r * 0.58);
     podSeat();
   } else if (booster === 'iondrive') {
     // an ion engine either side where a booster goes (the belly's the
@@ -235,11 +242,11 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
     onPods([[turned([[0, -L * 0.02], [R * 0.55, 0], [R * 0.62, L * 0.02]], 32), [0, 0, -L / 2 + L * 0.01]], ...[0.05, 0.11, 0.17, 0.23, 0.29].map((f) => [tube(R * 1.03, L * 0.012, 32), [0, 0, L * f], LAY])], dark);
     onPods([[tube(R * 1.01, L * 0.05, 36), [0, 0, -L * 0.24], LAY]], band);
     if (at.podSeat === 'in') onPods(straps(L, R), dark);
-    podGlow(new THREE.CircleGeometry(R * 0.86, 32).translate(0, 0, L / 2 + 0.0004), BOOSTER_COLOR.iondrive, { idle: 0.9, hot: 3.2 });
+    podGlow(new THREE.CircleGeometry(R * 0.86, 32).translate(0, 0, L / 2 + 0.0004), fire(BOOSTER_COLOR.iondrive), { idle: 0.9, hot: 3.2 });
     onPods([-1, 0, 1].flatMap((k) => [[rounded(R * 1.7, R * 0.07, R * 0.06, R * 0.02), [0, k * R * 0.45, L / 2 + 0.0008]], [rounded(R * 0.07, R * 1.7, R * 0.06, R * 0.02), [k * R * 0.45, 0, L / 2 + 0.0008]]]), dark);
-    const end = at3(podM, [0, 0, L / 2 + L * 0.06]);
-    exhaust(end, BOOSTER_COLOR.iondrive, BOOSTER_STYLE.iondrive);
-    exhaust([-end[0], end[1], end[2]], BOOSTER_COLOR.iondrive, BOOSTER_STYLE.iondrive);
+    const end = at3(podM, [0, 0, L / 2 + 0.0004]);
+    exhaust(end, BOOSTER_COLOR.iondrive, BOOSTER_STYLE.iondrive, R * 0.86);
+    exhaust([-end[0], end[1], end[2]], BOOSTER_COLOR.iondrive, BOOSTER_STYLE.iondrive, R * 0.86);
     podSeat();
   } else if (booster === 'repulsor') {
     // a domed disc under either flank, its face lit down in rings, vanes across it
@@ -259,7 +266,7 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
     );
     add(merge(both([[disc, [cx, cy, cz], [-Math.PI / 2, 0, 0]]])), metal);
     add(merge(both([[new THREE.TorusGeometry(r * 0.8, pr * 0.1, 10, 48), [cx, cy - pr * 0.44, cz], [Math.PI / 2, 0, 0]], ...[0, 1, 2].map((i) => [rounded(r * 1.5, pr * 0.08, pr * 0.16, pr * 0.03), [cx, cy - pr * 0.47, cz], [0, (i * Math.PI) / 3, 0]])])), dark);
-    glow(merge(both([[new THREE.RingGeometry(r * 0.25, r * 0.72, 40), [cx, cy - pr * 0.44, cz], [Math.PI / 2, 0, 0]]])), BOOSTER_COLOR.repulsor, { idle: 0.6, hot: 3.4 });
+    glow(merge(both([[new THREE.RingGeometry(r * 0.25, r * 0.72, 40), [cx, cy - pr * 0.44, cz], [Math.PI / 2, 0, 0]]])), fire(BOOSTER_COLOR.repulsor), { idle: 0.6, hot: 3.4 });
     glow(merge(both([[new THREE.CircleGeometry(r * 0.16, 24), [cx, cy - pr * 0.43, cz], [Math.PI / 2, 0, 0]]])), '#ffffff', { idle: 0.8, hot: 2.4 });
     exhaust([cx, cy - pr * 0.1, cz + r * 0.95], BOOSTER_COLOR.repulsor, BOOSTER_STYLE.repulsor);
     exhaust([-cx, cy - pr * 0.1, cz + r * 0.95], BOOSTER_COLOR.repulsor, BOOSTER_STYLE.repulsor);
@@ -270,7 +277,7 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
     const r = pr * 1.1;
     const L = plen * 0.66;
     onPods([[new THREE.CapsuleGeometry(r, L - r * 2, 8, 32), [0, 0, 0], LAY]], glass, { noPaint: true });
-    podGlow(new THREE.CapsuleGeometry(r * 0.72, L - r * 2, 6, 24).rotateX(Math.PI / 2), BOOSTER_COLOR.portal, { idle: 0.6, hot: 2.2, additive: false });
+    podGlow(new THREE.CapsuleGeometry(r * 0.72, L - r * 2, 6, 24).rotateX(Math.PI / 2), fire(BOOSTER_COLOR.portal), { idle: 0.6, hot: 2.2, additive: false });
     const cap = (dir) =>
       turned(
         dir < 0
@@ -292,10 +299,10 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
       );
     onPods([[cap(-1), [0, 0, -L / 2]], [cap(1), [0, 0, L / 2]]], chrome, { noPaint: true });
     onPods([...straps(L, r * 1.0), ...holdOn(L, r)], dark);
-    podGlow(new THREE.CircleGeometry(r * 0.5, 24).translate(0, 0, L / 2 + r * 0.96), BOOSTER_COLOR.portal, { idle: 0.2, hot: 3.2 });
-    const end = at3(podM, [0, 0, L / 2 + r]);
-    exhaust(end, BOOSTER_COLOR.portal, BOOSTER_STYLE.portal);
-    exhaust([-end[0], end[1], end[2]], BOOSTER_COLOR.portal, BOOSTER_STYLE.portal);
+    podGlow(new THREE.CircleGeometry(r * 0.5, 24).translate(0, 0, L / 2 + r * 0.96), fire(BOOSTER_COLOR.portal), { idle: 0.2, hot: 3.2 });
+    const end = at3(podM, [0, 0, L / 2 + r * 0.96]);
+    exhaust(end, BOOSTER_COLOR.portal, BOOSTER_STYLE.portal, r * 0.5);
+    exhaust([-end[0], end[1], end[2]], BOOSTER_COLOR.portal, BOOSTER_STYLE.portal, r * 0.5);
     podSeat();
   } else if (booster === 'afterburner') {
     // a turned collar round each engine, its petals out round the rim, lit inside, and the exhaust burning long out of it
@@ -399,10 +406,10 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
     add(pairOf(merge([[pipe]])), chrome, { noPaint: true });
     add(merge(both([[flare, [x1, y1, z1], rot], [tube(R * 1.25, R * 1.2, 20), [x0, y0, z0], [Math.PI / 2, 0, 0]]])), chrome, { noPaint: true });
     const mouth = new THREE.Vector3(x1, y1, z1).addScaledVector(tangent, R * 0.5);
-    glow(merge(both([[new THREE.CircleGeometry(R * 0.92, 20), mouth.toArray(), rot]])), PIPE_COLOR, { idle: 0.5, hot: 3 });
-    const out = new THREE.Vector3(x1, y1, z1).addScaledVector(tangent, R * 1.1).toArray();
-    exhaust(out, PIPE_COLOR);
-    exhaust([-out[0], out[1], out[2]], PIPE_COLOR);
+    glow(merge(both([[new THREE.CircleGeometry(R * 0.92, 20), mouth.toArray(), rot]])), fire(PIPE_COLOR), { idle: 0.5, hot: 3 });
+    const out = mouth.toArray();
+    exhaust(out, PIPE_COLOR, 'rocket', R * 0.92);
+    exhaust([-out[0], out[1], out[2]], PIPE_COLOR, 'rocket', R * 0.92);
   } else if (thrusters === 'vector') {
     // a pair of vanes at each engine's mouth, steering the blast (they swing
     // with the stick about their hinges), each held out on two arms from the
@@ -673,6 +680,7 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
     nozzles,
     nozzleColors,
     nozzleStyles,
+    nozzleRadii,
     muzzles,
     // where a weapon line's shots leave: its own part's mouths, else the guns' barrels (none: the ship's own)
     muzzlesFor(line) {
@@ -682,7 +690,7 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
     flame,
     // how livery.js reads the skin: a plain panel's luminance (its base's), the markings' saturation
     fit: { mid: skin.mid ?? 0.5, marks: [0.45, 0.65], keep: 0.03 },
-    boosterColor: BOOSTER_COLOR[booster] ?? (thrusters === 'racing' ? PIPE_COLOR : null),
+    boosterColor: fire(BOOSTER_COLOR[booster] ?? (thrusters === 'racing' ? PIPE_COLOR : null)),
     boosterStyle: BOOSTER_STYLE[booster] ?? 'rocket',
     seat,
     // a shot's gone (weapons.js's line, the guns' by default): the lights of the part it left from flare

@@ -43,7 +43,8 @@
 // FLAME_HEART: how hot a flame's heart is
 // createEngines({ parent, max, steps }) → { add(kind, object, { size, list, aft, flame }) →
 //   handle, set(handle, { throttle, boost, power, colour, list }), remove(handle), update(t,
-//   camera, viewport), count, dispose }: `object` is what the engines ride
+//   camera, viewport), count, dispose }: a handle's `now` is where its flames
+//   have got to ({ throttle, boost }: they follow what's set); `object` is what the engines ride
 //   on (their places are in its space), `parent` where the one mesh is drawn;
 //   `aft` which way its exhaust goes in that space ([0, 0, −1]: a model's nose
 //   is +z), `flame: false` for none; `flames` is the exhausts' mesh
@@ -78,9 +79,33 @@ const at = (list, r, colour, box = false) => list.map((p) => ({ at: [...p], r, c
 // (a ring of exhausts round the back of a saucer's rim)
 const ring = (n, radius, z, r, colour, box = false) => Array.from({ length: n }, (_, i) => ({ at: [Math.cos(((i + 0.5) / n) * Math.PI - Math.PI) * radius, 0, z], r, colour, box }));
 
+// The Falcon’s band is one slot round the back of a saucer, so its light is
+// one light that follows the curve: BAND sections across it, evenly spaced
+// from side to side and each as wide as the next is far (so their sheets of
+// flame run together, engines.js’s `slot`), `high` tall, each where the stern
+// is there. A section’s root isn’t square to the ship but lies along the
+// stern (`slope`: how far aft it goes for each step across), so the roots
+// join into the curve and not a staircase of flat ends. Only the middle and
+// the two ends leave a wake (`wake`: shipExhaust.js).
+const FALCON_RIM = Math.hypot(FALCON_ENGINES[0][0], FALCON_ENGINES[0][2]);
+const BAND = 13;
+const BAND_ARC = 1.16; // radians of the stern it covers (hulls.js’s engineArc, short of its ends)
+// (how far apart two sheets sit, in nozzle radii: each is 0.95 wide to where it has half gone, and they cross just inside that)
+export const SHEET_PITCH = 2 * 0.9 * 0.95;
+function falconBand(place, high) {
+  const half = Math.sin(BAND_ARC / 2) * FALCON_RIM;
+  const r = (2 * half) / (BAND - 1) / SHEET_PITCH;
+  return Array.from({ length: BAND }, (_, i) => {
+    const a = Math.asin((-half + (2 * half * i) / (BAND - 1)) / FALCON_RIM);
+    const [fore, aft] = [place(a - 1e-3), place(a + 1e-3)];
+    return { at: place(a), r, colour: '#8fd0ff', box: false, heightRatio: high / r, slope: (aft[2] - fore[2]) / (aft[0] - fore[0]), wake: i === 0 || i === BAND - 1 || i === (BAND - 1) / 2 };
+  });
+}
+
 export const HERO_ENGINES = {
-  // Three sections of the Falcon’s broad, shallow sublight band (hulls.js).
-  falcon: at(FALCON_ENGINES, 0.033, '#8fd0ff').map((e) => ({ ...e, heightRatio: 0.005 / e.r })),
+  // The Falcon’s broad, shallow sublight band (hulls.js), as the sections of
+  // one light round the curve of its stern (falconBand).
+  falcon: falconBand((a) => [Math.sin(a) * FALCON_RIM, 0, Math.cos(a) * FALCON_RIM], 0.005),
   xwing: at(XWING_ENGINES, 0.012, '#ffb0c8'),
   rv: at(PLUMES.rv, 0.0095, '#ffb060'),
   cruiser: at([[0, 0, 0.162]], 0.03, '#7dff9a'),
@@ -90,10 +115,8 @@ export const HERO_ENGINES = {
 // These mouths are measured in the fitted pivot. The GLBs have no nozzle sockets.
 export const MOUNTED_ENGINES = {
   xwing: at([-1, 1].flatMap((sy) => [-1, 1].map((sx) => [sx * 0.04359, sy * 0.02523, 0.18])), 0.0085, '#ffb0c8'),
-  falcon: HERO_ENGINES.falcon.map((e) => {
-    const centre = e.at[0] === 0;
-    return { ...e, at: [e.at[0], -0.0031, centre ? 0.132 : 0.123], heightRatio: (centre ? 0.00545 : 0.004) / e.r };
-  }),
+  // (the model's stern is flatter than the built hull's circle: its middle at 0.132, 0.123 where the old three sections' outer two sat)
+  falcon: falconBand((a) => [Math.sin(a) * FALCON_RIM, -0.0031, 0.132 - 0.009 * ((1 - Math.cos(a)) / (1 - Math.cos(0.42)))], 0.0052),
 };
 
 export const ENGINES = {
@@ -167,21 +190,37 @@ export const FLAME_HEART = 2.6;
 //           corkscrew is −1: the shader's word for a sheet)
 //   rocket  a solid booster: wide, boiling, ragged, spreading as it goes
 //   ion     a thin, steady needle, half as long again
+//   pulse   a repulsor's push: a short, soft tongue off the back of its disc
 //   plasma  portal fluid: a green corkscrew that never sits still
 export const FLAME_STYLES = {
   jet: { shape: [0.34, 1, 1, 0], long: 1 },
-  slot: { shape: [0.1, 1, 0, -1], long: 0.62 },
+  slot: { shape: [0.1, 1, 0, -1], long: 0.8 },
   rocket: { shape: [0.95, 0.62, 0.3, 0], long: 1.15 },
   ion: { shape: [0.07, 1.7, 0, 0], long: 1.5 },
+  pulse: { shape: [0.22, 1.2, 0, 0], long: 0.5 },
   plasma: { shape: [0.6, 0.9, 0, 1], long: 1.1 },
 };
 export const flameStyle = (name) => FLAME_STYLES[name] ?? FLAME_STYLES.jet;
 // (a kind's own fire, where it isn't a jet's)
 const KIND_STYLE = { falcon: 'slot', cruiser: 'plasma', councilship: 'plasma', saucer: 'plasma', federation: 'plasma', rv: 'rocket' };
-// how quickly a flame follows the throttle, a share a second: it lights
-// quicker than it dies, and a boost lighting overshoots a moment (KICK)
-const FOLLOW = { up: 9, down: 4.5, kick: 2.6 };
-const KICK = 0.22;
+// How a flame follows the throttle: it swells up to it and sinks back, never
+// steps. `up` and `down` are how long it takes, in seconds (it lights quicker
+// than it dies); it starts from rest and arrives at rest (follow, below), so
+// a key pressed is a flame growing, not one a third longer the next frame. A
+// boost lighting runs a little long while it's growing fastest (KICK).
+const FOLLOW = { up: 0.34, down: 0.6 };
+const KICK = 0.12;
+const KICK_AT = 2 / (Math.E * FOLLOW.up); // (how fast a boost grows at its fastest, a share a second)
+// (a critically damped spring to `target`, good at any frame time: Game Programming Gems 4's smooth damp)
+function follow(now, key, target, dt) {
+  const w = 2 / (target > now[key] ? FOLLOW.up : FOLLOW.down);
+  const x = w * dt;
+  const k = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const away = now[key] - target;
+  const step = (now.rate[key] + w * away) * dt;
+  now.rate[key] = (now.rate[key] - w * step) * k;
+  now[key] = target + (away + step) * k;
+}
 
 // The room a flame is drawn in, in its own units: a nozzle's radius across
 // (x, y) and its whole length along z, 0 at the nozzle and 1 at its tip. The
@@ -190,7 +229,7 @@ const KICK = 0.22;
 // (flameFrag), so it's a jet from the side, a bright mouth from dead astern
 // and right from anywhere between.
 const ROOM = 2.2; // half the room's width, in nozzle radii (a rocket's fire spreads)
-const ROOM_BACK = -0.06;
+const ROOM_BACK = -0.03;
 function flameGeometry(max) {
   const geo = new THREE.BoxGeometry(ROOM * 2, ROOM * 2, 1 - ROOM_BACK).translate(0, 0, (1 + ROOM_BACK) / 2);
   // each flame's kind of fire (FLAME_STYLES' shape) and how hard it burns: [heat, boost]
@@ -210,6 +249,7 @@ varying vec2 vBurn;
 varying float vLong;
 varying float vHeight;
 varying float vSeed;
+varying float vBand;
 varying float vVisibility;
 void main() {
   vColour = instanceColor;
@@ -220,7 +260,9 @@ void main() {
   // (the eye in the flame's own room: one inverse a corner, eight corners a flame)
   vEye = inverse(mv)[3].xyz;
   // The dimensions of the jet in units of its nozzle's half-width.
-  float radius = max(length(mv[0].xyz), 1e-6);
+  // (across it, not along it: a band's section leans along its stern)
+  vec3 along = normalize(mv[2].xyz);
+  float radius = max(length(mv[0].xyz - along * dot(mv[0].xyz, along)), 1e-6);
   vLong = length(mv[2].xyz) / radius;
   vHeight = length(mv[1].xyz) / radius;
   // Fade as the camera approaches the room. Once the eye is inside, the
@@ -230,6 +272,8 @@ void main() {
   vec3 clearance = max(max(nearWall - vEye, vEye - farWall), 0.0);
   vVisibility = smoothstep(0.25, 1.25, length(clearance * vec3(1.0, vHeight, vLong)));
   vSeed = float(gl_InstanceID) * 1.618;
+  // (a sheet's place in its band, in nozzle radii: its streaks run on from its neighbour's)
+  vBand = float(gl_InstanceID) * ${SHEET_PITCH.toFixed(3)};
   gl_Position = projectionMatrix * mv * vec4(position, 1.0);
 }`;
 
@@ -243,6 +287,7 @@ varying vec2 vBurn; // how hard it burns, and how much of that is the boost
 varying float vLong;
 varying float vHeight;
 varying float vSeed;
+varying float vBand;
 varying float vVisibility;
 
 float hash(vec3 p) {
@@ -262,7 +307,9 @@ float lumps(vec3 x) {
 // the light at a point of the room: (its sheath, its heart, the sheath's new fire)
 vec3 flame(vec3 p) {
   float z = p.z;
-  if (z < 0.0 || z > 1.0) return vec3(0.0);
+  // (it starts inside the nozzle, not at its lip: a flame cut off square at the mouth hangs behind its engine)
+  if (z < ${ROOM_BACK.toFixed(2)} || z > 1.0) return vec3(0.0);
+  z = max(z, 0.0);
   float zr = z * vLong; // nozzle radii from the nozzle
   float ragged = vStyle.x;
   // the gas boils as it's carried aft, quicker the harder it burns: coarse
@@ -278,7 +325,8 @@ vec3 flame(vec3 p) {
   // its edge: swelling just out of the nozzle (a jet is harder than the
   // nothing it's let out into), then drawn out to a point; a loose fire
   // spreads as it goes instead, and every edge is pulled about by the lumps
-  float swell = 0.82 + 0.2 * sin(min(1.0, z * 3.2) * 3.14159);
+  // (and it leaves as wide as the mouth it leaves)
+  float swell = mix(1.0, 0.82 + 0.2 * sin(min(1.0, z * 3.2) * 3.14159), smoothstep(0.0, 0.1, z));
   float taper = pow(1.0 - z, 0.6);
   float spread = mix(1.0 + 1.5 * z, 1.0, clamp(vStyle.y, 0.0, 1.0)) / max(vStyle.y, 1.0);
   float edge = swell * taper * spread * (1.0 + ragged * 1.5 * (coarse - 0.5) * smoothstep(0.0, 0.3, z));
@@ -287,7 +335,7 @@ vec3 flame(vec3 p) {
   // band meet and are one light) and only thins; streaks run along it
   float across = abs(p.x) / 0.95;
   float thick = abs(p.y) / max(swell * pow(1.0 - z, 0.4), 1e-3);
-  float streaks = lumps(vec3(p.x * 4.5 + vSeed, 0.0, zr * 0.16 - flow * 0.1));
+  float streaks = lumps(vec3((p.x + vBand) * 2.6, 0.0, zr * 0.16 - flow * 0.1));
   if (sheet > 0.5) d = pow(pow(across, 4.0) + pow(thick, 4.0), 0.25);
   // A jet has an edge: where it meets the nothing round it, it burns (its
   // skin the brightest of its sheath), and inside that it's clear fire. Drawn
@@ -482,17 +530,16 @@ export function createEngines({ parent, max = 256, steps = 12 } = {}) {
       let nf = 0;
       for (const h of live) {
         const o = h.object;
-        const now = (h.now ??= { throttle: h.throttle, boost: h.boost });
+        const now = (h.now ??= { throttle: h.throttle, boost: h.boost, rate: { throttle: 0, boost: 0 } });
         if (follows) {
-          if (h.boost > 0.5 && now.boost <= 0.5 && h.boost > now.boost + 0.3) h.kick = 1; // (the boost lighting)
-          now.throttle += (h.throttle - now.throttle) * (1 - Math.exp(-(h.throttle > now.throttle ? FOLLOW.up : FOLLOW.down) * dt));
-          now.boost += (h.boost - now.boost) * (1 - Math.exp(-(h.boost > now.boost ? FOLLOW.up : FOLLOW.down) * dt));
-          h.kick = Math.max(0, h.kick - FOLLOW.kick * dt);
+          follow(now, 'throttle', h.throttle, dt);
+          follow(now, 'boost', h.boost, dt);
         } else {
           now.throttle = h.throttle;
           now.boost = h.boost;
-          h.kick = 0;
+          now.rate.throttle = now.rate.boost = 0;
         }
+        h.kick = Math.max(0, Math.min(1, now.rate.boost / KICK_AT));
         if (!o.parent || !o.visible || !h.list.length || h.power < 0.01) continue;
         // (anywhere up the tree hidden: none of it)
         let shown = true;
@@ -527,7 +574,10 @@ export function createEngines({ parent, max = 256, steps = 12 } = {}) {
             // still has room to grow between cruise and boost.
             const style = e.style ? flameStyle(e.style) : h.style;
             const length = Math.min(r * MAX_FLAME * h.reach, most) * stretch * style.long;
-            flames.setMatrixAt(nf, m4.compose(p, turn, sc.set(r, r * height, length)));
+            m4.compose(p, turn, sc.set(r, r * height, length));
+            // (a section of a band: its root along the stern, not square to the ship)
+            if (e.slope) for (let k = 0; k < 3; k++) m4.elements[k] += ((e.slope * r) / Math.max(length, 1e-9)) * m4.elements[8 + k];
+            flames.setMatrixAt(nf, m4);
             flames.setColorAt(nf, col);
             styles.setXYZW(nf, ...style.shape);
             burns.setXY(nf, heat * h.power, now.boost);
