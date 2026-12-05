@@ -1,0 +1,33 @@
+/* A screen that behaves like a tube: it switches on from a line, its scan
+   lines and a vignette lie over the glass, the picture flickers a little and
+   tears when something goes wrong. The terminal wears all of it; the 404
+   page borrows the tear. After the CRT in Shreyaan Pathak's portfolio
+   (github.com/shreyaanpathak/portfolio). Reduced motion cuts every animation
+   here short (index.css), which leaves the still picture. */
+.crt { position: relative; }
+.crt::before,
+.crt::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+/* (1 px in 3: the pitch of the lines, not a spacing) */
+.crt::before { z-index: 1; background: repeating-linear-gradient(180deg, rgb(0 0 0 / 0.2) 0 1px, transparent 1px 3px); }
+.crt::after { z-index: 2; background: radial-gradient(ellipse at center, transparent 62%, rgb(0 0 0 / 0.42)); }
+.crt-glass { text-shadow: 0 0 6px color-mix(in srgb, currentColor 38%, transparent); animation: crt-on 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both, crt-flicker 7s steps(1) 0.55s infinite; }
+.crt-tear { animation: crt-tear 0.45s steps(1) both; }
+
+@keyframes crt-on {
+  0%, 45% { transform: scale(1, 0.004); filter: brightness(4); }
+  100% { transform: none; filter: none; }
+}
+@keyframes crt-flicker {
+  0%, 32%, 75%, 100% { opacity: 1; }
+  31% { opacity: 0.96; }
+  74% { opacity: 0.97; }
+}
+@keyframes crt-tear {
+  0% { transform: none; clip-path: inset(0); }
+  12% { transform: translateX(-6px) skewX(-2deg); text-shadow: 2px 0 var(--danger), -2px 0 var(--accent); }
+  24% { transform: translateX(5px); clip-path: inset(12% 0 55% 0); }
+  36% { transform: translateX(-3px); clip-path: inset(48% 0 8% 0); }
+  48% { transform: translateX(4px) skewX(1.5deg); clip-path: inset(0); text-shadow: -2px 0 var(--danger), 2px 0 var(--accent); }
+  62% { transform: translateX(-2px); }
+  76%, 100% { transform: none; clip-path: inset(0); }
+}

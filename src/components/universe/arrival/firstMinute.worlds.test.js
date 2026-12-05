@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createSaves } from '../../../runtime/saves';
 import { POSITIONS, REACH } from '../layout';
 import { MOVERS, worldAt } from '../systems';
+import { DEEP_MOVERS, deepAt } from '../deep';
 import { setWorldsTime, worldsLaid } from '../worldsNow';
 import { createFirstMinute } from './firstMinute';
 import { ARRIVAL_FRAME } from './parks';
@@ -16,10 +17,10 @@ const store = () => {
 afterEach(() => worldsLaid());
 
 // (the scene with motion reduced: the shared clock reads 0, the worlds' clock is where the visit began)
-function visit(local, { worldT, at }) {
+function visit(local, { worldT, at, beside = null }) {
   const env = { wall: 100 };
   const first = createFirstMinute({ saves: createSaves({ local }), shared: true, wall: () => env.wall, now: () => 0, worldT: () => worldT, view: () => ARRIVAL_FRAME, win: new EventTarget(), doc: Object.assign(new EventTarget(), { hidden: false }), takeArrival: () => null });
-  const state = { clock: 0, ship: null, held: null, flown: false, dive: null, crash: null, jump: null, auto: null, kind: 'falcon', at, yaw: 0 };
+  const state = { clock: 0, ship: null, held: null, flown: false, dive: null, crash: null, jump: null, auto: null, kind: 'falcon', at, beside, yaw: 0 };
   const start = first.start({});
   state.ship = { ...start, speed: 0 };
   first.started(state.ship);
@@ -63,5 +64,31 @@ describe('the first minute beside a world that goes round its star', () => {
     expect(b.state.ship.z - now[2]).toBeCloseTo(0, 1);
     expect(shipNow(saved, T1).x).toBeCloseTo(b.state.ship.x, 6);
     expect(WHERE.key).toBe('tp-universe-where'); // (the key and its shape as they were: nothing new is kept)
+  });
+
+  it('saves a ship beside a deep star’s planet by it, which nothing names but the carry (state.beside), and brings it back there', () => {
+    const id = DEEP_MOVERS[0];
+    const local = store();
+    const T0 = 1_800_000_000;
+    setWorldsTime(T0);
+    const p0 = deepAt(id, T0);
+    const park = { x: p0[0], y: p0[1], z: p0[2] + 80, heading: 1.1 };
+    const a = visit(local, { worldT: T0, at: null });
+    a.state.beside = id;
+    a.tick(1);
+    a.tick(1, park);
+    a.tick(24);
+    const saved = readSaved(createSaves({ local }));
+    expect(saved?.place).toBe(id);
+    expect(saved.t).toBe(T0);
+    // (a third of its year on: it has gone a third of the way round, hundreds off)
+    const T1 = T0 + 200;
+    setWorldsTime(T1);
+    const now = deepAt(id, T1);
+    expect(Math.hypot(now[0] - p0[0], now[2] - p0[2])).toBeGreaterThan(300);
+    const b = visit(local, { worldT: T1, at: null });
+    expect(b.plan().kind).toBe('resume');
+    expect(b.state.ship.x - now[0]).toBeCloseTo(0, 1);
+    expect(b.state.ship.z - now[2]).toBeCloseTo(80, 1);
   });
 });

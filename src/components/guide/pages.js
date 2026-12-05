@@ -129,6 +129,7 @@ export const PAGES = {
       ['Deep space', 'Between the worlds are the wonders: a ringed gas giant, an ice giant, two other suns with their own worlds, a black hole, two nebulae, the Citadel of Ricks, a pulsar, a binary star, a rogue planet and a wreck field round a white dwarf, with a rim of ice round the edge of the map. The crew have a word about each.'],
       ['The way home', 'Two places on the map are spaces of their own. A galaxy far, far away is through its gate, and a gold gate in every system there brings you back. The Central Finite Curve is through the green portal by the Rick and Morty planet, and the portal home by the Citadel brings you back. In either, U (Home on a touch screen) flies you to the way back and through it.'],
       ['Mind the planets', 'Fly down into a planet’s air and you’re straight into its world; come in boosting and you crash into it. Brush a station and you bounce off.'],
+      ['Mind the stars', 'Fly too near a star and it pulls you in while its heat burns through the shields: cruise and it has you, boost and you’re out. Burn through them all and you’re back at the nearest place.'],
       ['Hunted', 'Now and then someone comes after you, sooner if you’ve been shooting. The guns lock on: shoot at the pip ahead of them and the shots bend home. Lose your shields and you’re back at the nearest place.'],
       ['Wanted', 'Shooting down what came for you is never a crime. Shooting down an ordinary ship or one of the law’s patrols going about its business is, if anyone sees it; so is firing on an inspector, running from one, or shooting down the police. Stars bring the police and a bounty stays on your head. It all belongs to the sector you’re in: cross into the next and the chase stays behind, though a big bounty is heard next door, and the biggest everywhere. Land or dock with no stars on you to pay it off; go down with the law on you and it takes what it can. The nav map says where there’s a price on you.'],
       ['The Citadel of Ricks', 'Knock out the four shield generators, then only heavy ordnance hurts the core. Everyone online shares the siege.'],
@@ -431,7 +432,7 @@ export const PAGES = {
       },
     ],
     tips: [
-      ['The Red Book', 'Touch what stands up on a page: three to five things on each answer. Play it opens that place’s game; Walk it starts the Road there.'],
+      ['The Red Book', 'Touch what stands up on a page: three to five things on each answer. Play opens that place’s chapter, to walk about in; Ride the Road from here starts the long ride at that page. The Menu’s ways through Middle-earth says how the book, the Road and the chapters fit together.'],
       ['The Palantír', 'The smoke parts on the Eye of Sauron, and it follows where you look. Hold it long and it speaks to you; longer, and it sees you.'],
       ['The study', 'Bilbo’s study answers too: stir the fire, snuff a candle, draw Sting, blow smoke rings, take down a book. The round door opens on the Road, the map on the wall on the map.'],
       ['The window', 'Out of the round window: Gandalf at the gate, and over him Eru’s light and the Valar in the stars. Point at each to hear who they are.'],
@@ -747,7 +748,7 @@ export const PAGES = {
   },
   '/terminal': {
     keys: [{ rows: [['Enter', 'Run a command'], ['Tab', 'Complete'], ['↑ ↓', 'Walk the history'], ['Ctrl+L', 'Clear']] }],
-    tips: [['Commands', 'Type help. Try worlds, order66, deathstar or language.']],
+    tips: [['Commands', 'Type help. Try worlds, order66, deathstar or language.'], ['The screen', 'Lines decode as they print, and a command that fails tears the picture. Motion: Reduced in the settings holds it still.']],
   },
   '/travel': {
     tips: [

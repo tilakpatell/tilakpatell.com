@@ -5,6 +5,8 @@
   "client-json-kb": 1260,
   "cycles": 5,
   "doc-binaries": 1,
+  "doc-map": 0,
+  "doc-paths": 10,
   "glsl-sites": 614,
   "hud-kit": 0,
   "kbd-styles": 66,

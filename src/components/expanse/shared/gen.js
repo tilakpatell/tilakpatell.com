@@ -15,7 +15,7 @@
 // (things.js); SECTOR_EXTRAS, NEBULA_SHOW (extras/index.js); WONDER_KINDS, WONDER_DRAWN (tables.js); STATION_BASE, stationsOf
 // (stations.js); extentOf (extent.js); KINDS, lookOf, traitsOf (catalogue.js);
 // COMET_PERIOD, pathAt, pathSpeed, rowAt (paths.js); tailOf (extras/systems.js);
-// companionsOf, companionAt (companions.js); wormholeExit (extras/stars.js);
+// companionsOf, companionsReach, companionAt (companions.js); wormholeExit (extras/stars.js);
 // GARGANTUAN_FORMS, GARGANTUAN, gargantuanSectors, formOf, gargantuanKeeps, gargantuanStand, ARRIVAL_BASE,
 // ARRIVAL_MAX, ARRIVAL_GARGANTUANS, checkGargantuan (gargantuans.js); CATALOGUE, solidOf,
 // rowSolids, fleetLayout, discRadius, PLANET_SIZE (catalogue.js); EXTRA_HIGH (things.js);
@@ -38,7 +38,7 @@ export { CATALOGUE, KINDS, PLANET_SIZE, discRadius, fleetLayout, lookOf, rowSoli
 export { EXTRA_LISTS, NEBULA_SHOW, SECTOR_EXTRAS } from '../gen/extras';
 export { COMET_PERIOD, pathAt, pathSpeed, rowAt } from '../gen/paths';
 export { tailOf } from '../gen/extras/systems';
-export { companionAt, companionsOf } from '../gen/companions';
+export { companionAt, companionsOf, companionsReach } from '../gen/companions';
 export { wormholeExit } from '../gen/extras/stars';
 export { ARRIVAL_BASE, ARRIVAL_GARGANTUANS, ARRIVAL_MAX, GARGANTUAN, GARGANTUAN_FORMS, checkGargantuan, formOf, gargantuanKeeps, gargantuanSectors, gargantuanStand } from '../gen/gargantuans';
 export { kindsIn, nearestOfKind } from '../gen/finder';

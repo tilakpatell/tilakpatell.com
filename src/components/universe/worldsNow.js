@@ -19,7 +19,9 @@
 // it when it draws. Until something does, every world is where it was laid.
 //
 // setWorldsTime(t, { at = worldAt, ids = MOVERS }) → t: every world in `ids` put where `at(id, t, out)`
-//   says, and what rides with it carried as far (the options are the tests': a law and a list of their own)
+//   says, and what rides with it carried as far (the options are the tests': a law and a list of their own);
+//   and the deep stars' planets and the Twins where the same clock has them (deep.js's moveDeep), so they
+//   are where they are for every pilot too, in the scene and on a page with no scene alike
 // worldsTime() → the time last set (0 before any)
 // ride(id, at, { turn = false }) → at: `at` ([x, y, z], its owner's own array) keeps its offset from that
 //   world from now on. Plain, the offset keeps its direction on the map (a ramp stays on the side it
@@ -36,6 +38,7 @@
 
 import { LAID, POSITIONS } from './layout';
 import { MOVERS, systemOf, worldAt } from './systems';
+import { moveDeep } from './deep';
 
 const riders = new Map();
 const moved = new Set();
@@ -89,6 +92,7 @@ export function setWorldsTime(t, { at = worldAt, ids = MOVERS } = {}) {
     put(id, to);
     moved.add(id);
   }
+  moveDeep(t);
   return t;
 }
 

@@ -16,7 +16,8 @@
 
 import * as THREE from 'three';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
-import { abs, fract, mix, positionLocal, sin, smoothstep, uniform, uv, vec3 } from 'three/tsl';
+import { abs, float, floor, fract, mix, positionGeometry, positionLocal, positionWorld, sin, smoothstep, uniform, uv, vec3 } from 'three/tsl';
+import { wrapLighting } from '../../../../lib/three/foliageNodes';
 import { createMesh } from '../castle/mesh';
 import { TONES } from '../castle/materials';
 import { partById } from '../castle/plan';
@@ -44,14 +45,43 @@ const potGeometry = () =>
     12,
   );
 
-// a plant: three crossed cards of leaves, cut in the shader, a little different each
-function plantMaterial(house) {
+// a plant: three crossed cards of leaves, cut in the shader, a little different each. On mid and up (`fine`)
+// each blade has a pale midrib and a darker edge, two greens by the plant's place on the bench, and the light
+// comes through it from behind
+function plantMaterial(house, fine = false) {
   const m = house ? house.material({ side: THREE.DoubleSide, alphaTest: 0.5 }) : new MeshLambertNodeMaterial({ side: THREE.DoubleSide, alphaTest: 0.5 });
   const u = uv();
   const leaf = abs(fract(u.x.mul(3).add(u.y.mul(0.6))).sub(0.5)).mul(2);
   const shape = smoothstep(0.95, 0.6, leaf.add(u.y.mul(0.5))).mul(smoothstep(0, 0.08, u.y));
   m.opacityNode = shape;
-  m.colorNode = mix(vec3(0.07, 0.16, 0.05), vec3(0.24, 0.38, 0.1), u.y.mul(0.8).add(sin(u.x.mul(17)).mul(0.1)));
+  const green = mix(vec3(0.07, 0.16, 0.05), vec3(0.24, 0.38, 0.1), u.y.mul(0.8).add(sin(u.x.mul(17)).mul(0.1)));
+  if (!fine) {
+    m.colorNode = green;
+    return m;
+  }
+  const rib = smoothstep(0.1, 0.02, leaf).mul(smoothstep(0.05, 0.2, u.y));
+  const edge = smoothstep(0.45, 0.75, leaf.add(u.y.mul(0.5)));
+  // (a second green, bluer, for every other plant down the bench)
+  const kind = fract(sin(floor(positionWorld.z.div(0.86)).mul(12.9898)).mul(43758.5));
+  const tone = mix(green, green.mul(vec3(0.8, 1.0, 1.15)), smoothstep(0.45, 0.55, kind));
+  m.colorNode = mix(tone.mul(float(1).sub(edge.mul(0.35))), vec3(0.42, 0.52, 0.22), rib.mul(0.6));
+  wrapLighting(m, { wrap: 0.4, backScatter: 0.45 });
+  return m;
+}
+
+// terracotta on mid and up: each pot its own shade of the clay by where it stands, a paler rim, the body darker
+// and greener toward the damp foot, and a fine grain to the fired clay (positionGeometry: the pot's own metres)
+function potMaterial(house, fine = false) {
+  const m = house ? house.material({ color: 0xa4583a }) : new MeshLambertNodeMaterial({ color: 0xa4583a });
+  if (!fine) return m;
+  const y = positionGeometry.y;
+  const p = positionWorld;
+  const own = fract(sin(floor(p.z.div(0.86)).mul(78.233).add(floor(p.x.div(2)).mul(12.9))).mul(43758.5)).sub(0.5).mul(0.22);
+  const rim = smoothstep(0.255, 0.275, y);
+  const damp = smoothstep(0.14, 0.02, y);
+  const grain = fract(sin(floor(p.mul(140)).dot(vec3(12.9898, 78.233, 37.719))).mul(43758.5)).sub(0.5).mul(0.08);
+  const clay = vec3(0.37, 0.1, 0.042).mul(float(1).add(own).add(grain));
+  m.colorNode = mix(mix(clay, clay.mul(vec3(1.18, 1.12, 1.05)), rim), clay.mul(vec3(0.62, 0.66, 0.55)), damp.mul(0.8));
   return m;
 }
 
@@ -63,7 +93,8 @@ export function createGreenhouses({ house = null, materials, ground, tier = 'hig
   const rng = seeded(31);
   // (inside the house: x across, z along; its door at the north end, −z)
   const m = createMesh();
-  m.tone(TONES.oak);
+  // (the benches' oak weathered as light as the great doors', so its grain reads; the house's darkest was one brown)
+  m.tone(TONES.oak.map((v, c) => v * [2.3, 2.2, 2.1][c]));
   for (const side of [-1, 1]) {
     const x = hx + side * BENCH.off;
     m.box('timber', { at: [x, base + BENCH.h - 0.08, hz + 0.5], size: [BENCH.d, 0.08, BENCH.len] });
@@ -93,7 +124,8 @@ export function createGreenhouses({ house = null, materials, ground, tier = 'hig
       spots.push([hx + side * BENCH.off + (rng() - 0.5) * 0.7, base + BENCH.h, hz + 0.5 - BENCH.len / 2 + 0.5 + k * 0.86 + (rng() - 0.5) * 0.2, 0.8 + rng() * 0.6]);
     }
   const potGeo = potGeometry();
-  const potMat = house ? house.material({ color: 0xa4583a }) : new MeshLambertNodeMaterial({ color: 0xa4583a });
+  const fine = tier !== 'low';
+  const potMat = potMaterial(house, fine);
   const pots = new THREE.InstancedMesh(potGeo, potMat, spots.length);
   const plantGeo = new THREE.BufferGeometry();
   {
@@ -110,7 +142,7 @@ export function createGreenhouses({ house = null, materials, ground, tier = 'hig
     }
     cards.forEach((g) => g.dispose());
   }
-  const plantMat = plantMaterial(house);
+  const plantMat = plantMaterial(house, fine);
   const plants = new THREE.InstancedMesh(plantGeo, plantMat, spots.length);
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();

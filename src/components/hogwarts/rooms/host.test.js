@@ -26,7 +26,7 @@ function hostWith(mod, outside = []) {
   const camera = new THREE.PerspectiveCamera();
   const told = [];
   const host = createRoomHost({ rt: null, scene, camera, house: null, outside, load: async () => mod, tell: (type, data) => told.push([type, data]) });
-  return { host, scene, told };
+  return { host, scene, told, camera };
 }
 
 describe('the room host', () => {
@@ -196,5 +196,107 @@ describe('a room’s count', () => {
     const host = createRoomHost({ rt: null, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), house: null, load: async () => roomOf({ origin: [0, 0, 0] }), grade: (inside) => graded.push(inside) });
     await host.enter('test', { walk: false });
     expect(graded.includes(true)).toBe(false);
+  });
+
+  describe('the door’s cover', () => {
+    // (a frame every turn of the event loop, as fast as it comes: every frame inside budget)
+    const withFrames = async (fn) => {
+      vi.stubGlobal('requestAnimationFrame', (cb) => setTimeout(() => cb(performance.now()), 0));
+      try {
+        await fn();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    };
+    const veilOf = (scene) => scene.getObjectByName('rooms:cover');
+    const settle = () => new Promise((r) => setTimeout(r, 60));
+
+    it('covers a walked-in room, holds the walk and the room while it is up, and gives both back with the eye as it was', () =>
+      withFrames(async () => {
+        const steps = [];
+        const { host, scene } = hostWith(roomOf({ step: () => steps.push(1), doors: [{ id: 'out', at: [1, 2], r: 2, to: 'elsewhere' }] }));
+        const pending = host.enter('test');
+        await new Promise((r) => setTimeout(r, 5));
+        expect(host.covered).toBe(true);
+        expect(veilOf(scene)?.visible).toBe(true);
+        expect(host.hold).toBe(true);
+        // (nothing done behind it: the room's life, a door, the way back)
+        host.step(0.016, {}, null, () => true);
+        expect(steps).toEqual([]);
+        expect(host.act()).toBe(true);
+        expect(host.back()).toBe(true);
+        await pending;
+        await settle();
+        expect(host.covered).toBe(false);
+        expect(host.hold).toBe(false);
+        expect(veilOf(scene)).toBeUndefined();
+        host.step(0.016, {}, null);
+        expect(steps.length).toBe(1);
+      }));
+
+    it('puts the eye back exactly, position, turn and field of view', () =>
+      withFrames(async () => {
+        const { host, camera } = hostWith(roomOf());
+        // (the eye as the walk stood it, taken the moment before the cover first turns it)
+        let before = null;
+        const lookAt = camera.lookAt.bind(camera);
+        camera.lookAt = (...a) => {
+          before ??= { p: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov };
+          return lookAt(...a);
+        };
+        const pending = host.enter('test');
+        await new Promise((r) => setTimeout(r, 3));
+        camera.fov = 20;
+        await pending;
+        expect(before).not.toBeNull();
+        expect(camera.position.distanceTo(before.p)).toBeLessThan(1e-9);
+        expect(camera.quaternion.angleTo(before.q)).toBeLessThan(1e-9);
+        expect(camera.fov).toBe(before.fov);
+      }));
+
+    it('leaves the walk free and the veil down when a second room is gone into under the first one’s cover', () =>
+      withFrames(async () => {
+        const { host, scene } = hostWith(roomOf());
+        const a = host.enter('test');
+        await new Promise((r) => setTimeout(r, 3));
+        expect(host.covered).toBe(true);
+        const b = host.enter('test');
+        await Promise.all([a, b]);
+        await settle();
+        expect(host.covered).toBe(false);
+        expect(host.hold).toBe(false);
+        expect(veilOf(scene)).toBeUndefined();
+      }));
+
+    it('puts the veil away and frees the walk when the room is left under it', () =>
+      withFrames(async () => {
+        const { host, scene } = hostWith(roomOf());
+        const a = host.enter('test');
+        await new Promise((r) => setTimeout(r, 3));
+        host.leave();
+        await a;
+        await settle();
+        expect(host.covered).toBe(false);
+        expect(host.hold).toBe(false);
+        expect(veilOf(scene)).toBeUndefined();
+      }));
+
+    it('keeps a hold the checks had set before it', () =>
+      withFrames(async () => {
+        const { host } = hostWith(roomOf());
+        host.hold = true;
+        await host.enter('test');
+        await settle();
+        expect(host.covered).toBe(false);
+        expect(host.hold).toBe(true);
+      }));
+
+    it('does not cover a room gone into without the walk (the arrival’s own black covers that one)', () =>
+      withFrames(async () => {
+        const { host, scene } = hostWith(roomOf());
+        await host.enter('test', { walk: false });
+        expect(host.covered).toBe(false);
+        expect(veilOf(scene)).toBeUndefined();
+      }));
   });
 });
