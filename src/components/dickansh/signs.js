@@ -81,13 +81,15 @@ export function canTelugu() {
   }
 }
 
-// a line's words and face: Telugu where it can be drawn, else as spelt in Latin
-// (a line said already, { text, family }, keeps its words)
-export const say = (line) => {
-  if (line.te && canTelugu()) return { text: line.te, family: TELUGU };
-  if (line.en == null && line.text != null) return { text: line.text, family: line.family ?? LATIN };
-  return { text: line.en, family: LATIN };
-};
+// a line's words and face: Telugu where it can be drawn, else as spelt in
+// Latin. A line already said ({ text, family }, as a sign spreads say()'s
+// answer into its line) is kept as it is; a line with no Latin keeps its
+// Telugu; and a line with neither is blank, never the word "undefined"
+export function say(line) {
+  if (typeof line?.text === 'string') return { text: line.text, family: line.family ?? LATIN };
+  if (line?.te && (canTelugu() || line.en == null)) return { text: line.te, family: TELUGU };
+  return { text: line?.en ?? '', family: LATIN };
+}
 
 async function fonts() {
   if (typeof document === 'undefined' || !document.fonts) return;

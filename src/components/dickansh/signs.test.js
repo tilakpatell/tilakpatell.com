@@ -33,3 +33,17 @@ describe('a rope hung between two points', () => {
     expect(pts[4].y).toBeLessThan(5);
   });
 });
+
+describe('a line’s words', () => {
+  it('keeps a line that has already been said (the mansion’s welcome banner spreads say() into its line)', () => {
+    const said = say({ te: 'స్వాగతం', en: 'WELCOME' });
+    const again = say({ ...said, y: 128, size: 120 });
+    expect(again.text).toBe(said.text);
+    expect(again.family).toBe(said.family);
+  });
+  it('never paints “undefined”: no Latin falls back to the Telugu, and nothing to nothing', () => {
+    expect(say({ te: 'నేడే' }).text).toBe('నేడే');
+    expect(say({}).text).toBe('');
+    for (const w of Object.values(WORDS)) expect(say(w).text).toBeTruthy();
+  });
+});
