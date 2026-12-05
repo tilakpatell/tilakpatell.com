@@ -3088,10 +3088,30 @@ export function createFoot({ map, emit, reduced = false, small = false, planetOf
     return { pos: S.cam.pos, look: S.cam.look, up: S.cam.up };
   };
 
+  // The world gone on round its star while you are down on it (worldsNow.js moves its place in
+  // layout.js's POSITIONS): the centre is that place, and whatever is kept in the map's own space
+  // from one frame to the next goes as far with it, the ship where it stands, the camera, where the
+  // ship came in from. What hangs under `root` goes with root. Nothing, for a world that stands still.
+  const gone = new V();
+  const follow = () => {
+    if (!S.phase || !S.id) return false;
+    const at = POSITIONS[S.id];
+    gone.set(at[0] - S.c.x, at[1] - S.c.y, at[2] - S.c.z);
+    if (gone.lengthSq() === 0) return false;
+    S.c.add(gone);
+    root.position.copy(S.c);
+    S.cam.pos?.add(gone);
+    S.cam.look?.add(gone);
+    S.from?.p.add(gone);
+    S.model?.group.position.add(gone);
+    return true;
+  };
+
   return {
     get phase() {
       return S.phase;
     },
+    follow,
     // (development: the numbers, for checking from a browser)
     get debug() {
       if (!import.meta.env.DEV) return null;

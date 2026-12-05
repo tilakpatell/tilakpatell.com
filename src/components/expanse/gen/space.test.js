@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { spaceId } from '../../../lib/space/address.js';
 import { PRINTED, digest, plainSector } from './fixtures/fingerprint';
 import fingerprint from './fixtures/fingerprint.json';
-import { KEEP_OUTS, keepOutsNear } from './keepOuts';
+import { KEEP_OUTS, keepGap, keepOutsNear } from './keepOuts';
 import { UNIVERSE, universeOf } from './seed';
 import { beaconsOf, makeSector } from './sector';
 import { fullSector, placeOf } from './space';
@@ -125,7 +125,7 @@ describe('determinism', () => {
     );
     const core = fullSector(other, 0, 0, 0, { things: false });
     expect(keepOutsNear(0, 0, 0).map((o) => o.id)).toContain('home');
-    for (const s of core.systems) for (const o of KEEP_OUTS) expect(dist(s.at, o.at)).toBeGreaterThanOrEqual(o.r + s.reach);
+    for (const s of core.systems) for (const o of KEEP_OUTS) expect(keepGap(o, s.at)).toBeGreaterThanOrEqual(s.reach); // (a sphere's edge, or a ring's band's)
   });
 });
 

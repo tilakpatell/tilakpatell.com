@@ -5,6 +5,7 @@
 // data), for the galaxy's gate home, which shows the universe in its mouth.
 
 export { PLACES } from '../deep';
+export { systemOf } from '../systems';
 export { SECTORS, SECTOR_RADIUS, mapSectorOf, sectorOf } from '../layout';
 export { PALETTE, tint } from '../palette';
 export { UNIVERSES } from '../universes';

@@ -200,7 +200,9 @@ import { PHONE, createPhone } from './phone';
 import { createSupernovae } from './supernova';
 import { DEEP, WONDERS, moveBinaries, movePlanets, openness, reachOf, wonderById } from './deep';
 import { KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, dayYaw, lightAt, sunFor } from './lighting';
-import { systemOf } from './systems';
+import { MOVERS, systemOf } from './systems';
+import { claimWorlds, setWorldsTime } from './worldsNow';
+import { createWorldCarry } from './worldCarry';
 import { createCrash } from './crash';
 import { createExplosions } from '../../lib/three/explosions';
 import { createInfall } from './infall';
@@ -549,6 +551,11 @@ export async function create(canvas, ctx) {
 
   // each planet lit from its own star (lighting.js's sunFor, in the map's
   // axes; turned with the map into the world's each frame: lights())
+  // (the worlds that go round their stars are where the shared clock has them before anything
+  // is built round them: worldsNow.js. With motion reduced they stay where that finds them)
+  const worldT0 = spaceTime(Date.now());
+  const releaseWorlds = claimWorlds(); // (the clock is this scene's while it lives: a mini-map drawn beside it leaves it be)
+  setWorldsTime(worldT0);
   const sunInMap = Object.fromEntries(BODIES.map((id) => [id, sunFor(id)]));
   // (and by how far it is from that star: its share of the key, systems.js; lights() keeps each)
   const worldLit = Object.fromEntries(BODIES.map((id) => [id, { value: 1 }]));
@@ -1222,7 +1229,7 @@ export async function create(canvas, ctx) {
   const play = createExistingPlay({ group: map, hunters, traffic, pieces, leviathans, meteors, mines, novae, fleet, camera, burn, small, reduced, state: () => state, side: sideHere, emit: (e) => emit(e), hurt: (n) => hurt(n), deed, wall: () => wall(), travelling: (s) => travelling(s), leadOf: (s) => leadOf(s), hunts: () => hunts, hunted: () => (hunts += 1), litKey: () => litBy.key, onRemover: (s) => startRemover(s), onDestroyer: (ambush) => (capFight = { interdict: Boolean(ambush.interdict), said: new Set(), hurt: false }), remover: () => remover, places, stars: () => expanse.stars() });
   const far = createFarPlay({ skirmishes, group: map, fleet, hulls: hitHulls, spark: shipSpark, note: (text) => (state.note = { text, until: wall() + 4 }), hunters, pieces, leviathans, meteors, pops, burn, crashFx, deed, camLocal, expanse, side: sideHere, later: play.later, look: places.look, reduced, state: () => state, emit: (e) => emit(e), solids: () => solidsNow, spaceT: () => state.spaceT });
   const events = createSceneEvents({ play, players: [far, createSignalsPlay({ group: map, hunters, traffic, npcs, pieces, universe, burn, reduced, side: sideHere, emit: (e) => emit(e), deed, pay, note: (text) => (state.note = { text, until: wall() + 4 }), prepare: (o) => sendAndWarm(o), solids: () => solidsNow, pick: (id) => { if (state.auto || state.jump || props.selected) return false; state.sel = id; props.onPick?.(id); return true; }, setCameFrom: (o) => events.setCameFrom(o), stowCache, deal: dealHere }), createFightsPlay({ hunters, traffic, places, side: sideHere, state: () => state, emit: (e) => emit(e), note: (text) => (state.note = { text, until: wall() + 4 }), flash: (p) => crashFx.arrive({ point: new THREE.Vector3(p.x, p.y, p.z), kind: state.kind, heading: p.heading, size: jumpSize(state.tiers.hyperdrive ?? 1) }), spaceT: () => state.spaceT, solids: () => solidsNow, group: map, bolts: () => powerBolts, hurt: (n) => hurt(n), burn, deed, prepare: (o) => sendAndWarm(o), reduced }), createSweepsPlay({ group: map, pieces, meteors, traffic, reduced, state: () => state, side: sideHere, emit: (e) => emit(e), note: (text) => (state.note = { text, until: wall() + 4 }), prepare: (o) => sendAndWarm(o), solids: () => solidsNow }), createHerdsPlay({ group: map, small, reduced, emit: (e) => emit(e), note: (text) => (state.note = { text, until: wall() + 4 }), prepare: (o) => sendAndWarm(o), solids: () => solidsNow })], hunters, expanse, places, device: device(), small, state: () => state, side: sideHere, busyElse: (live) => Boolean(law?.busy) || Boolean(hunters?.active) || pieces.destroyerHere || Boolean(remover) || leviathans.holds(live) || meteors.count > 0 || mines.count > 0 || state.view === 'map' || Boolean(props.charting) || Boolean(state.held), setHolder: (h) => { holderNow = h; stockUp(); }, jumping: () => state.jump, atStation: () => Boolean(state.at && byId(state.at)?.kind === 'core'), inGate: () => state.at === 'starwars', hurtNow: () => state.hurtNow ?? 0, spaceT: () => state.spaceT, diff, standing, litKey: () => litBy.key, travelling: (s) => travelling(s), solids: () => solidsNow });
-  const first = createFirstMinute({ saves: ctx.rt?.saves ?? null, shared: universe === UNIVERSE, places, traffic, events, charted, note: (text, secs) => (state.note = { text, until: wall() + secs }), invalidate: () => ctx.invalidate(), travel: (id, drive) => travel(id, drive), crew: (sector) => traffic?.setCrew(crewAt(state.kind, sector)), bodies: () => expanse.solids(), onFoot, frozen: () => props.frozen, here: () => places.here()?.id ?? null, shown: () => renderer.domElement.parentElement?.dataset.gl === 'on', wall: () => wall(), now: () => state.spaceT, view: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect }) }); // (the first minute and the saves: arrival/firstMinute.js; state, size, wall and travel are declared further down, and making it calls none of its thunks)
+  const first = createFirstMinute({ saves: ctx.rt?.saves ?? null, shared: universe === UNIVERSE, places, traffic, events, charted, note: (text, secs) => (state.note = { text, until: wall() + secs }), invalidate: () => ctx.invalidate(), travel: (id, drive) => travel(id, drive), crew: (sector) => traffic?.setCrew(crewAt(state.kind, sector)), bodies: () => expanse.solids(), onFoot, frozen: () => props.frozen, here: () => places.here()?.id ?? null, shown: () => renderer.domElement.parentElement?.dataset.gl === 'on', wall: () => wall(), now: () => state.spaceT, worldT: () => state.worldT, view: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect }) }); // (the first minute and the saves: arrival/firstMinute.js; state, size, wall and travel are declared further down, and making it calls none of its thunks)
   let leviathanSaidAt = -1e9; // the crew's last word about shooting one
   // the other pilots, once online (with reduced motion too: they're people)
   const pilots = createPilots(map, { T, colors: BOLT_COLOR, fleet: reduced ? null : fleet, kinds: HUNTER_KINDS, hulls: hitHulls });
@@ -1280,6 +1287,7 @@ export async function create(canvas, ctx) {
   };
 
   const state = {
+    worldT: worldT0, // (the hand-made worlds' clock: the shared one, held at the start with motion reduced, at a pose's own time while one is held)
     spaceT: spaceTime(reduced ? 0 : Date.now()), arrived: null, pending: null, // (the shared clock, a trip's end, a trip waiting on its sector: trips.js)
     through: null, // a gate flown into (galaxy/gateway.js): the page's taking you through
     yaw: 0,
@@ -3512,6 +3520,8 @@ export async function create(canvas, ctx) {
   const travelling = (s) => openness(s.x, s.y, s.z) > 0.5 && Math.abs(s.speed) > 40;
   const leadOf = (s) => holdReach(s, { ramp: INTERDICT_IN, solids: siegeSt.down ? SOLIDS_OPEN : SOLIDS, space: state.flySpace });
   // the Planet Remover, the director's (the player asks): false if there's no planet for it, or one's here
+  const removerFrom = new THREE.Vector3(); // (where its planet was as it was last put beside it: moveWorlds carries it on)
+  const removerGone = new THREE.Vector3();
   const startRemover = (ship) => {
     if (remover) return false;
     // over the planet you're at, or the nearest one near enough to see it
@@ -3531,6 +3541,7 @@ export async function create(canvas, ctx) {
     out.normalize().applyAxisAngle(Y_AXIS, (Math.random() < 0.5 ? -1 : 1) * 0.6);
     const at = c.clone().addScaledVector(out, pick.size + NX5_LEN * 1.15).add(new THREE.Vector3(0, pick.size * 0.22, 0));
     remover = newRemover(pick.id);
+    removerFrom.copy(c);
     removerView.start(at, c);
     emit({ type: 'event', id: 'remover' });
     return true;
@@ -3708,7 +3719,8 @@ export async function create(canvas, ctx) {
   // Morty for a duel); what they say, the crew's comms say, their shots land
   // where they hit, and one that's the wing's or the hunt's is handed over
   const NPC_EVERY = [85, 150]; // seconds between them
-  const STATIONS = PLANETS.map((p) => ({ id: p.id, at: { x: p.at[0], y: p.at[1], z: p.at[2] }, r: p.r }));
+  // (each where it is now: a world that goes round its star takes its place with it, worldsNow.js)
+  const STATIONS = PLANETS.map((p) => ({ id: p.id, at: { get x() { return p.at[0]; }, get y() { return p.at[1]; }, get z() { return p.at[2]; } }, r: p.r }));
   const npcWorld = { you: null, hunters: [], stations: STATIONS, get solids() { return solidsNow; }, next: null, heat: 0, shield: 100, stims: [] }; // (stims: your shots this frame, heard by the characters, and dodged by a nemesis they're aimed at)
   const meet = (dt, t, live) => {
     const side = sideHere();
@@ -4997,6 +5009,46 @@ export async function create(canvas, ctx) {
     mapSky.setStep(at.step); // (its makings in the open in finer strips: mapSky.js)
     return at;
   };
+  // The hand-made worlds that go round their stars (systems.js's MOVERS), put where the shared
+  // clock has them before anything in the frame reads a place: each world's group, the way to its
+  // star (its day side, and the foot scene's day), and the ship carried with the world it is at,
+  // flying, landing or on foot (worldCarry.js). Held at a pose, the worlds are at the pose's own
+  // time (0: where they were laid, so a pose's picture is the same on any day) and the ship is
+  // left where the pose put it; let go, it is carried from where the hold began.
+  const worldCarry = createWorldCarry();
+  const worldClock = () => (state.held ? (state.held.t ?? 0) : reduced ? worldT0 : spaceTime(Date.now()));
+  let sunsAt = -Infinity;
+  const placeWorlds = (wt) => {
+    state.worldT = setWorldsTime(wt);
+    for (const id of MOVERS) planetOf[id].group.position.set(...POSITIONS[id]);
+    // (a world's star swings round it once a year: looked up again a second or so apart)
+    if (Math.abs(wt - sunsAt) < 1) return;
+    sunsAt = wt;
+    for (const id of MOVERS) {
+      const to = sunFor(id);
+      const s = sunInMap[id];
+      s[0] = to[0];
+      s[1] = to[1];
+      s[2] = to[2];
+    }
+  };
+  const moveWorlds = (dt) => {
+    if (!MOVERS.length) return;
+    const wt = worldClock();
+    if (wt !== state.worldT) placeWorlds(wt);
+    foot.follow(); // (down on one of them: its ground, your ship and the camera go with it, footScene.js)
+    if (remover && remover.phase !== 'gone') {
+      // (the Planet Remover beside one: it keeps its place by the planet, and its aim on it)
+      const at = POSITIONS[remover.planet];
+      removerGone.set(at[0], at[1], at[2]).sub(removerFrom);
+      if (removerGone.lengthSq() > 0) {
+        removerView.carry(removerGone);
+        removerFrom.add(removerGone);
+      }
+    }
+    if (!state.held && state.ship) state.ship = worldCarry.step(state.ship, { here: onFoot() ? foot.id : state.at, going: state.jump?.id ?? state.auto?.id ?? state.pending?.id ?? null, t: wt, dt });
+  };
+
   function render(ms, now) {
     const dt = ms / 1000;
     const elapsed = (now - t0) / 1000;
@@ -5006,6 +5058,7 @@ export async function create(canvas, ctx) {
     // (the Twins' suns going round each other: their solids where they're drawn, deep.js)
     moveBinaries(t);
     movePlanets(t);
+    moveWorlds(dt);
     if (!state.pose && !flying()) {
       // first frame: straight onto a universe from a link; the overview
       // drifts in from a little further out (flying, it's below)
@@ -5854,7 +5907,10 @@ export async function create(canvas, ctx) {
     const tick = () => (n-- <= 0 ? done() : (ctx.invalidate(), requestAnimationFrame(tick)));
     tick();
   });
-  const holdPose = async (name) => {
+  const holdPose = async (name, { t: heldT = 0 } = {}) => {
+    // (the worlds where the pose's time has them before the pose is worked out from their places:
+    // 0, where each was laid, unless a check asks for another time on the shared clock)
+    if (MOVERS.length) placeWorlds(heldT);
     const p = poseFor(name);
     if (!p) throw new Error(`[universe] no pose ${name}`);
     if (!state.ship || onFoot() || state.crash || state.dive) throw new Error('[universe] a pose needs the ship flying (reload for another after a landing)');
@@ -5889,7 +5945,7 @@ export async function create(canvas, ctx) {
       const dist = Math.min(eye.distanceTo(look), eye.distanceTo(new THREE.Vector3(x, y, z)));
       view = { target: eye.clone().addScaledVector(look.sub(eye).normalize(), dist), quat, dist };
     }
-    state.held = { name, view };
+    state.held = { name, view, t: heldT };
     await frames(2);
     // (what coming near the pose's place set fetching: its models and maps)
     while (nearLoading.size) {
@@ -6360,6 +6416,7 @@ export async function create(canvas, ctx) {
     },
     dispose() {
       disposed = true;
+      releaseWorlds();
       state.pending = null; // a destination lookup may finish after the scene is gone
       first.dispose(); // (it saves first)
       powers.keep(); // (the big one's charge, kept in the session for the next take-off)
