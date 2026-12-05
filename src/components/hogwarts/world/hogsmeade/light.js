@@ -29,7 +29,7 @@ const DAY = { zenith: '#5d7ea8', horizon: '#c9d3dc', glow: '#e9e2d4', key: '#fff
 const DUSK = { zenith: '#2a3260', horizon: '#c98a6a', glow: '#f0965a', key: '#ffb07a', keyI: 1.3, hemiSky: '#7c7aa0', hemiGround: '#40342c', hemiI: 0.95, fog: '#6c6478', density: 0.0055, exposure: 1.25 };
 // (the night warmer low down: the village's own lamps and windows on the cloud and the street's bounce, not
 // one blue over everything; the zenith still a deep night blue)
-const NIGHT = { zenith: '#070b1c', horizon: '#2a2636', glow: '#3a3040', key: '#a8b4dc', keyI: 1.15, hemiSky: '#4e5480', hemiGround: '#2c2520', hemiI: 1.3, fog: '#221f2c', density: 0.006, exposure: 1.55 };
+const NIGHT = { zenith: '#070b1c', horizon: '#2a2636', glow: '#3a3040', key: '#a8b4dc', keyI: 1.15, hemiSky: '#4e5480', hemiGround: '#3a2e24', hemiI: 1.3, fog: '#241f2a', density: 0.006, exposure: 1.55 };
 
 export function skyAt(hour = 21, { snow = 0 } = {}) {
   const h = ((hour % 24) + 24) % 24;

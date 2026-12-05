@@ -214,8 +214,8 @@ export function glintOf(light) {
 
 // (the deep a dark green-blue, not black: at night, lit only by the lifted dark, a near-black deep read as a hole
 // in the picture, the boats on nothing; the peat still in it, warmer than open sea)
-const DEEP = new THREE.Color(0.012, 0.034, 0.04);
-const BODY = new THREE.Color(0.026, 0.07, 0.072);
+const DEEP = new THREE.Color(0.02, 0.05, 0.056);
+const BODY = new THREE.Color(0.03, 0.078, 0.08);
 const SHALLOW = new THREE.Color(0.115, 0.155, 0.116);
 
 export function createLake({ camera = null, sky = null, groundMap = null, land = null, tier = 'high', reflection = tier === 'high' || tier === 'ultra' } = {}) {
@@ -293,14 +293,14 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
       // (a peaty loch gives back four fifths of what stands over it, its colour a little drained; but a light
       // whole and in its own colour, a lit window or a lantern a warm streak down the water, not a grey smudge)
       const lum = dot(m.rgb, vec3(0.2126, 0.7152, 0.0722));
-      const back = mix(vec3(lum), m.rgb, 0.8).mul(0.8).add(m.rgb.mul(smoothstep(0.3, 0.85, lum)).mul(0.7));
+      const back = mix(vec3(lum), m.rgb, 0.8).mul(0.8).add(m.rgb.mul(smoothstep(0.25, 0.8, lum)).mul(1.4));
       above = mix(skyCol, back, m.a.max(0).min(1).mul(u.uMirror));
     }
     // how deep it stands, from the ground map (none known past the ground: deep)
     const inside = p.x.greaterThan(-HALF).and(p.x.lessThan(HALF)).and(p.y.greaterThan(-HALF)).and(p.y.lessThan(HALF));
     const ground = groundMap ? groundMap.groundHeight(p) : float(-20);
     const depth = inside.select(float(LAKE).sub(ground), float(20));
-    const body = mix(vec3(SHALLOW.r, SHALLOW.g, SHALLOW.b), mix(vec3(BODY.r, BODY.g, BODY.b), vec3(DEEP.r, DEEP.g, DEEP.b), smoothstep(3, 14, depth)), smoothstep(0.15, 2.2, depth)).mul(u.uLight);
+    const body = mix(vec3(SHALLOW.r, SHALLOW.g, SHALLOW.b), mix(vec3(BODY.r, BODY.g, BODY.b), vec3(DEEP.r, DEEP.g, DEEP.b), smoothstep(3, 14, depth)), smoothstep(0.15, 2.2, depth)).mul(u.uLight.max(0.6));
     const glint = u.uSunCol.mul(pow(max(dot(r, u.uSun), 0), 300).mul(u.uGlint).mul(6));
     // Wind ruffles reflect a broader patch of sky than the glass between them.
     // The ripple samples already in hand carry the small crests through the foreground.

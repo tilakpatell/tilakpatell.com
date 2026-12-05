@@ -44,7 +44,8 @@ export function createSky({ radius = 2500 } = {}) {
   const plain = (dir) => {
     const up = max(dir.y, 0);
     const zenith = mix(vec3(NIGHT.r, NIGHT.g, NIGHT.b), vec3(DAY.r, DAY.g, DAY.b), u.day);
-    const sky = mix(u.horizon, zenith, pow(up, 0.5)).toVar();
+    // (the zenith's blue down nearer the horizon: the haze's pale band was half the day's sky)
+    const sky = mix(u.horizon, zenith, pow(up, 0.38)).toVar();
     // the halo round the sun, and a low sun’s glow along the horizon on its side
     const c = max(dot(dir, u.sunDir), 0);
     const low = smoothstep(0.5, 0.0, u.sunDir.y).mul(smoothstep(-0.3, 0.0, u.sunDir.y));

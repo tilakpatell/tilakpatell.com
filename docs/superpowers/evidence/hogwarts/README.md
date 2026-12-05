@@ -1785,3 +1785,12 @@ Looking over the moor towards the forest from [76, -546] was 1.81 M triangles on
 | the lawn | mid | 115 → 113 | 0.65 M → 0.61 M |
 | the forest's edge | high | 102 → 94 | 1.31 M → 0.87 M |
 | the forest's edge | mid | 73 → 69 | 0.60 M → 0.49 M |
+
+### The grounds' colours: the lake at night, the lawn by day, Hogsmeade's street
+
+From the owner's ask to improve the world's colours (the cast session's audit). The arrival's grade and the station are the cast session's, and are untouched.
+
+- **The lake** (`world/lake.js`): the deep is now a dark green-blue rather than black, and at night it is lit at no less than the dark's own lift, so the boats do not float on a hole. The mirror gives a light back whole and in its own colour, so a lit window or a lantern is a warm streak down the water.
+- **The lawn by day** (`world/ground.js`): drier patches gone to straw and wetter, darker, bluer ones, by a noise some sixty metres across; the turf along a worn way trodden paler.
+- **The castle and the sky:** the castle's stone is a shade warmer, a sandstone-tinted grey (`castle/materials.js`). The day's sky is a deeper blue, and the zenith comes down nearer the horizon (`world/sky.js`). The haze is the clock's (`rules/clock.js`, shared with the arrival), so it is left as it was.
+- **Hogsmeade's street** (`hogsmeade/light.js`, `hogsmeade/materials.js`): the night is warmer low down (the horizon, the glow, the fog and the street's bounce light), the setts warmer and wet under the lamps, the slates a grey-brown, the plaster a touch less pale.

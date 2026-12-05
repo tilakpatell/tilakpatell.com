@@ -43,8 +43,8 @@ const SINK = 40; // m a far vertex under a built cell drops
 const C = (hex) => new THREE.Color(hex).toArray(); // linear
 // (the lawns a Highland summer’s: lighter and a little yellower than they were, which read as a dark, even green in full sun)
 const LAWN = [C(0x52692f), C(0x66813a), C(0x8aa452)];
-const LAWN_DRY = C(0x8f8c4c); // (gone to straw)
-const LAWN_WET = C(0x3a5634); // (dark and a little blue)
+const LAWN_DRY = C(0x9c9548); // (gone to straw)
+const LAWN_WET = C(0x34522f); // (dark and a little blue)
 const FOREST = C(0x2e2e1e);
 const NEEDLES = C(0x4a3a26);
 const HEATHER = [C(0x5a3c4c), C(0x7a5266)];
@@ -106,10 +106,10 @@ export function paintFor(land) {
     // (and a lawn is not one green: drier patches gone to straw on the rises, wetter ones darker and bluer in the
     // hollows, by a noise some sixty metres across; and the turf along a worn way trodden thin and paler)
     const wet = noise2(x / 63, z / 63, 17) + (12 - h) / 90;
-    if (wet > 0.18) mixTo(out, out, LAWN_WET, clamp01((wet - 0.18) * 2.2) * 0.7);
-    else if (wet < -0.12) mixTo(out, out, LAWN_DRY, clamp01((-0.12 - wet) * 2.4) * 0.65);
+    if (wet > 0.08) mixTo(out, out, LAWN_WET, clamp01((wet - 0.08) * 3) * 0.85);
+    else if (wet < -0.05) mixTo(out, out, LAWN_DRY, clamp01((-0.05 - wet) * 3) * 0.8);
     const trodden = land.pathAt(x, z);
-    if (trodden < 5) mixTo(out, out, LAWN_DRY, clamp01((5 - trodden) / 3.8) * 0.45);
+    if (trodden < 6) mixTo(out, out, LAWN_DRY, clamp01((6 - trodden) / 4.5) * 0.6);
     let grass = 1;
     // the forest’s floor
     if (cv.forest > 0) {
