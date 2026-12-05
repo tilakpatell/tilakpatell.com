@@ -39,6 +39,19 @@ describe('binary and trinary systems', () => {
       }
     }
   });
+  it('goes round its star the way the planets do: anticlockwise from above', () => {
+    const about = (r, v) => r[2] * v[0] - r[0] * v[2];
+    const less = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+    let seen = 0;
+    for (const s of systems)
+      for (const c of companionsOf(s))
+        for (const t of [0, 1.7e9]) {
+          const [a, b] = [less(companionAt(c, s, t), s.at), less(companionAt(c, s, t + 1), s.at)];
+          expect(about(a, less(b, a))).toBeGreaterThan(0);
+          seen++;
+        }
+    expect(seen).toBeGreaterThan(20);
+  });
   it('bounds how far any companion reaches from the planets’ orbits and radii alone, never their moons', () => {
     for (const s of systems) {
       const cs = companionsOf(s);

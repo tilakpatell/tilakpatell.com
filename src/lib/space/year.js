@@ -5,7 +5,8 @@
 // (universe/systems.js) can read it without the generator. Pure.
 //
 // YEAR_CYCLE (seconds: the shared clock's cycle), YEAR_K (turns a cycle at 1,000 out)
-// revsAt(out) → whole turns a cycle (at least 1); nearer in, more
+// revsAt(out) → turns a cycle, in whole sixty-fourths (one at the least): the generator's
+//   revsFor, its phase taken over sixty-four cycles (WORLD_CYCLE) so the law holds out to its edge
 // yearAt(out) → seconds a turn, by the law itself (not rounded to whole turns)
 //
 // The hand-made worlds are thousands out from their stars, where the law
@@ -20,7 +21,7 @@
 
 export const YEAR_CYCLE = 65536;
 export const YEAR_K = 4;
-export const revsAt = (out) => Math.max(1, Math.round(YEAR_K * Math.pow(1000 / out, 1.5)));
+export const revsAt = (out) => Math.max(1, Math.round(YEAR_K * 64 * Math.pow(1000 / out, 1.5))) / 64;
 export const yearAt = (out) => YEAR_CYCLE / (YEAR_K * Math.pow(1000 / out, 1.5));
 
 export const WORLD_CYCLE = YEAR_CYCLE * 64;
