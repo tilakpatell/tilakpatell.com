@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { DEFAULT_THEME, THEMES, routeTheme } from './themes';
 import { CUSTOM_DEFAULT, CUSTOM_KEY, customTokens, isHex } from './custom';
 import { usePageActive } from '../lib/page';
+import { MODE_KEY, modeChoice, resolveMode } from './mode';
 
 const ThemeTransition = lazy(() => import('../components/ThemeTransition'));
 
@@ -53,11 +54,11 @@ const THEME_FONTS = {
 // One active theme re-skins the whole site. It flows on its own — AWS by
 // default, the company whose chapter is on screen on the Experience page, and
 // each project's own theme on its page — unless the visitor pins a company
-// from the dots in the nav. Light or dark mode is remembered.
+// from the dots in the nav. Light or dark mode is remembered; System (no
+// pick kept) follows the device, as index.html does before the first paint.
 
 const PIN_KEY = 'tp-theme-pin';
 const SEEN_KEY = 'tp-themes-seen';
-const MODE_KEY = 'tp-mode';
 
 const session = {
   get(key) {
@@ -89,7 +90,14 @@ export function ThemeProvider({ children }) {
     const saved = session.get(PIN_KEY);
     return saved && THEMES[saved] ? saved : null;
   });
-  const [mode, setMode] = useState(() => (document.documentElement.dataset.mode === 'dark' ? 'dark' : 'light'));
+  const [mode, setModeState] = useState(() => (document.documentElement.dataset.mode === 'dark' ? 'dark' : 'light'));
+  const [modeChoiceNow, setModeChoice] = useState(() => {
+    try {
+      return modeChoice(window.localStorage.getItem(MODE_KEY));
+    } catch {
+      return 'system';
+    }
+  });
   const [seen, setSeen] = useState(() => {
     try {
       return new Set(JSON.parse(session.get(SEEN_KEY) || '[]'));
@@ -150,7 +158,7 @@ export function ThemeProvider({ children }) {
       }
       const next = e.matches ? 'dark' : 'light';
       document.documentElement.dataset.mode = next;
-      setMode(next);
+      setModeState(next);
     };
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
@@ -167,18 +175,25 @@ export function ThemeProvider({ children }) {
     session.set(PIN_KEY, next);
   }, []);
 
-  const toggleMode = useCallback(() => {
-    setMode((m) => {
-      const next = m === 'dark' ? 'light' : 'dark';
-      document.documentElement.dataset.mode = next;
-      try {
-        window.localStorage.setItem(MODE_KEY, next);
-      } catch {
-        /* storage unavailable */
-      }
-      return next;
-    });
+  // Light, Dark or System (the settings panel's three; the nav's sun and
+  // moon pick one of the first two). System forgets the pick, so the page
+  // follows the device again, now and before the next first paint.
+  const setMode = useCallback((choice) => {
+    const kept = modeChoice(choice);
+    try {
+      if (kept === 'system') window.localStorage.removeItem(MODE_KEY);
+      else window.localStorage.setItem(MODE_KEY, kept);
+    } catch {
+      /* storage unavailable */
+    }
+    const next = resolveMode(kept, Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches));
+    document.documentElement.dataset.mode = next;
+    setModeChoice(kept);
+    setModeState(next);
   }, []);
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  const toggleMode = useCallback(() => setMode(modeRef.current === 'dark' ? 'light' : 'dark'), [setMode]);
 
   // The visitor's own colour: kept across visits, applied as CSS variables.
   const [customColor, setCustomColorState] = useState(() => {
@@ -208,8 +223,8 @@ export function ThemeProvider({ children }) {
   );
 
   const value = useMemo(
-    () => ({ active, theme: THEMES[active], pinned, pin, setScrollTheme, seen, mode, toggleMode, customColor, setCustomColor }),
-    [active, pinned, pin, seen, mode, toggleMode, customColor, setCustomColor],
+    () => ({ active, theme: THEMES[active], pinned, pin, setScrollTheme, seen, mode, modeChoice: modeChoiceNow, setMode, toggleMode, customColor, setCustomColor }),
+    [active, pinned, pin, seen, mode, modeChoiceNow, setMode, toggleMode, customColor, setCustomColor],
   );
   return (
     <ThemeSetterContext.Provider value={setScrollTheme}>

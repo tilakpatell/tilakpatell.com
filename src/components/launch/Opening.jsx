@@ -13,8 +13,8 @@ import './launch.css';
 // (the page, or the map's loading screen under it), and the planet's edge
 // doesn't rise in again. A modal dialog, portalled outside #root: the page
 // behind it is inert while it's up (useLaunch's useFullPage). Esc skips a
-// first visit's welcome to the universe and takes a return's main way in;
-// on the tour it skips the intro. The main button has the focus from the
+// first visit's welcome to the universe, takes a return's main way in and
+// puts a replay away; on the tour it skips the intro. The main button has the focus from the
 // start, so Enter takes it, but its ring is drawn only once a key has been
 // pressed (data-keys, launch.css): a visitor with a mouse or a thumb never
 // asked for one.
@@ -24,7 +24,8 @@ import './launch.css';
 export default function Opening({ stage, visit, ways, reduced = false, map, onPick, tour }) {
   const frame = useRef(null);
   const onTour = stage === 'tour';
-  useFullPage({ onEscape: onTour ? (tour.next === 'arrive' ? tour.onDone : tour.onSkipIntro) : () => onPick(escapeWay(visit, ways)) });
+  // (the intro asked for again is put away by Esc at any point, back where it was asked from)
+  useFullPage({ onEscape: onTour ? (tour.next === 'arrive' && visit !== 'replay' ? tour.onDone : tour.onSkipIntro) : () => onPick(escapeWay(visit, ways)) });
   // (a phone scrolled down the welcome starts the tour at its top)
   useEffect(() => {
     if (frame.current) frame.current.scrollTop = 0;

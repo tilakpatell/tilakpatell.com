@@ -43,4 +43,4 @@
 }
 
 /* a page of the feed that didn't load, in its place */
-.feed-error { padding-top: calc(var(--nav-h, 64px) + 48px); padding-bottom: 64px; }
+.feed-error { padding-top: calc(var(--nav-top, 0px) + var(--nav-h, 64px) + 48px); padding-bottom: 64px; }

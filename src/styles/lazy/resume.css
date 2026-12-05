@@ -2,7 +2,7 @@
    (each imports it), not with every page. */
 .resume-toolbar {
   position: sticky;
-  top: calc(var(--nav-h) + 6px);
+  top: calc(var(--nav-top, 0px) + var(--nav-h) + 6px);
   z-index: calc(var(--z-page) + 10); /* sticks over the page's sections, under the bar */
   display: flex;
   flex-wrap: wrap;
