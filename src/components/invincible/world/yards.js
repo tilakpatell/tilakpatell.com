@@ -70,7 +70,7 @@ const PHOTO = { x: -2050.2, z: 240 };
 function clearSpots(world) {
   const door = world.places.find((p) => p.id === 'home')?.door ?? [0, 0];
   return [
-    [SPAWN.x, SPAWN.z, 3.8],
+    [SPAWN.x, SPAWN.z, 3.55],
     [door[0], door[1], 2.6],
     [PHOTO.x, PHOTO.z, 4.2],
   ];
@@ -171,7 +171,8 @@ export function planYards(world) {
         if (b - a < 1.4) continue;
         const [x, z] = at((a + b) / 2, 0.75);
         put('beds', { x, z, yaw, len: b - a, d: 1.1 });
-        for (let u = a + 0.6; u < b - 0.4; u += 1.25 + r() * 0.5) {
+        // (the best kept beds planted closer)
+        for (let u = a + 0.5; u < b - 0.35; u += (best ? 0.7 : 1.25) + r() * 0.5) {
           const [fx, fz] = at(u, 0.7 + (r() - 0.5) * 0.3);
           put('flowers', { x: fx, z: fz, yaw: r() * Math.PI * 2, s: 0.4 + r() * 0.18, pick: r() });
         }
@@ -182,7 +183,7 @@ export function planYards(world) {
     for (const side of [-1, 1]) {
       const pick = r();
       if (!roll(P.bush)) continue;
-      const [x, z] = at(side * (h.w / 2 + 0.9), 1.5);
+      const [x, z] = at(side * (h.w / 2 + 0.9), 1.25);
       if (!ok(x, z, 0.7)) continue;
       take(x, z, 0.9);
       put('bushes', { x, z, yaw: r() * Math.PI * 2, s: 0.75 + r() * 0.25, pick });

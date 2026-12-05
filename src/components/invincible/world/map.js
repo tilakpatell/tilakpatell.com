@@ -289,15 +289,19 @@ export function buildWorld(seed = 11) {
       for (const side of [-1, 1]) {
         for (let k = 0; k < 5; k++) {
           const lw = B.w / 5;
-          const w = 10 + r() * 4;
-          const d = 9 + r() * 2.5;
+          // (sized to the Downtown City MegaKit's modules, 2 m across and 3 m a storey, ./houses.js: an odd
+          // number across, so the door is a module's middle, two storeys and a slate roof 3 m high; the
+          // rolls are the ones they always were, so the rest of the map stays where it was)
+          const w = 10 + r() * 4 < 12.4 ? 10 : 14;
+          const home = HOME.a === a && HOME.m === m && HOME.lot === k && side === -1;
+          const d = 9 + r() * 2.5 < 10.2 && !home ? 8 : 10; // (the Graysons' the deeper)
           const x = B.cx - B.w / 2 + lw * (k + 0.5) + (r() - 0.5) * 2;
           const front = B.cz + side * (B.d / 2); // the lot's street edge
           const z = front - side * (8 + d / 2);
-          const home = HOME.a === a && HOME.m === m && HOME.lot === k && side === -1;
-          const h = { x, z, w, d, h: 6 + r() * 1.8, yaw: side < 0 ? Math.PI : 0, tone: r(), roof: r(), home };
+          r(); // (the height's roll: every house two storeys now)
+          const h = { x, z, w, d, h: 6, yaw: side < 0 ? Math.PI : 0, tone: r(), roof: r(), home };
           houses.push(h);
-          box({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y1: h.h + 2.2, house: houses.length - 1 });
+          box({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y1: h.h + 3, house: houses.length - 1 });
           // a tree on the front lawn and one out back
           if (!home && r() < 0.8) trees.push([x + (r() < 0.5 ? -1 : 1) * (w / 2 + 1.2 + r() * 1.5), front - side * (3 + r() * 2), 2.4 + r() * 1.6, 1]);
           if (r() < 0.7) trees.push([x + (r() - 0.5) * lw * 0.6, z - side * (d / 2 + 4 + r() * 3), 2.6 + r() * 1.8, 1]);
