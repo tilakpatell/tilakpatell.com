@@ -1,4 +1,4 @@
-/* global window, navigator */
+/* global window */
 // A browser check of flying the ship on the universe map (lane F1:
 // universe/handling.js, controls.js's padAxes): one visitor, offline, flying
 // out of window.__universeDebug's state.ship.
