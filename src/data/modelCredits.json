@@ -6864,5 +6864,82 @@
     "where": "hogwarts",
     "as": "a standing stone",
     "file": "/models/hogwarts/props/standing-stone.glb"
+  },
+  "invincible-car-lt80": {
+    "title": "Fairheaven LT '80 - Low poly model",
+    "author": "Daniel Zhabotinsky",
+    "authorUrl": "https://sketchfab.com/DanielZhabotinsky",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/fairheaven-lt-80-low-poly-model-e2678da920cc4be68dbc193727919ffb",
+    "where": "invincible",
+    "as": "a saloon in the traffic and at the kerbs",
+    "file": "/models/invincible/cars/lt80.glb"
+  },
+  "invincible-car-kiri86": {
+    "title": "Kiri '86 - Low poly model",
+    "author": "Daniel Zhabotinsky",
+    "authorUrl": "https://sketchfab.com/DanielZhabotinsky",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/kiri-86-low-poly-model-5c17c582ef9549798f694b660feea42a",
+    "where": "invincible",
+    "as": "a small saloon in the traffic and at the kerbs",
+    "file": "/models/invincible/cars/kiri86.glb"
+  },
+  "invincible-car-illinois90": {
+    "title": "Illinois '90 - Low poly model",
+    "author": "Daniel Zhabotinsky",
+    "authorUrl": "https://sketchfab.com/DanielZhabotinsky",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/illinois-90-low-poly-model-d604871eee5b4181bb298163b0b675b7",
+    "where": "invincible",
+    "as": "a big saloon in the traffic and at the kerbs",
+    "file": "/models/invincible/cars/illinois90.glb"
+  },
+  "invincible-car-sw84": {
+    "title": "Fairheaven SW '84 - Low poly model",
+    "author": "Daniel Zhabotinsky",
+    "authorUrl": "https://sketchfab.com/DanielZhabotinsky",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/fairheaven-sw-84-low-poly-model-aa0becb6e854422596cac6b21bf79787",
+    "where": "invincible",
+    "as": "an estate car in the traffic and at the kerbs",
+    "file": "/models/invincible/cars/sw84.glb"
+  },
+  "invincible-car-kiri10": {
+    "title": "Kiri '10 - Low poly model",
+    "author": "Daniel Zhabotinsky",
+    "authorUrl": "https://sketchfab.com/DanielZhabotinsky",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/kiri-10-low-poly-model-7fd6e15785fa4aa9bfd6e31eb7c97ba6",
+    "where": "invincible",
+    "as": "a modern saloon in the traffic and at the kerbs",
+    "file": "/models/invincible/cars/kiri10.glb"
+  },
+  "invincible-car-taxi": {
+    "title": "Fairheaven LT '80 Taxi - Low poly model",
+    "author": "Daniel Zhabotinsky",
+    "authorUrl": "https://sketchfab.com/DanielZhabotinsky",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/fairheaven-lt-80-taxi-low-poly-model-7da68ec2677f4abd8e31e9998b497a67",
+    "where": "invincible",
+    "as": "the city’s cabs",
+    "file": "/models/invincible/cars/taxi.glb"
+  },
+  "invincible-car-cruiser97": {
+    "title": "Murphy '97 Cruiser - Low Poly model",
+    "author": "Daniel Zhabotinsky",
+    "authorUrl": "https://sketchfab.com/DanielZhabotinsky",
+    "license": "CC-BY-4.0",
+    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "source": "https://sketchfab.com/3d-models/murphy-97-cruiser-low-poly-model-31f0ac0f03ad42e3bbf236b3ecb2049e",
+    "where": "invincible",
+    "as": "a police cruiser parked at a kerb",
+    "file": "/models/invincible/cars/cruiser97.glb"
   }
 }

@@ -142,5 +142,68 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "cars/lt80": {
+    "source": "https://sketchfab.com/3d-models/fairheaven-lt-80-low-poly-model-e2678da920cc4be68dbc193727919ffb",
+    "id": "e2678da920cc4be68dbc193727919ffb",
+    "name": "Fairheaven LT '80 - Low poly model (simplified, its cabin left out, its materials on one atlas: scripts/inv-cars.mjs)",
+    "authors": [
+      "Daniel Zhabotinsky"
+    ],
+    "license": "CC BY 4.0"
+  },
+  "cars/kiri86": {
+    "source": "https://sketchfab.com/3d-models/kiri-86-low-poly-model-5c17c582ef9549798f694b660feea42a",
+    "id": "5c17c582ef9549798f694b660feea42a",
+    "name": "Kiri '86 - Low poly model (simplified, its cabin left out, its materials on one atlas: scripts/inv-cars.mjs)",
+    "authors": [
+      "Daniel Zhabotinsky"
+    ],
+    "license": "CC BY 4.0"
+  },
+  "cars/illinois90": {
+    "source": "https://sketchfab.com/3d-models/illinois-90-low-poly-model-d604871eee5b4181bb298163b0b675b7",
+    "id": "d604871eee5b4181bb298163b0b675b7",
+    "name": "Illinois '90 - Low poly model (simplified, its cabin left out, its materials on one atlas: scripts/inv-cars.mjs)",
+    "authors": [
+      "Daniel Zhabotinsky"
+    ],
+    "license": "CC BY 4.0"
+  },
+  "cars/sw84": {
+    "source": "https://sketchfab.com/3d-models/fairheaven-sw-84-low-poly-model-aa0becb6e854422596cac6b21bf79787",
+    "id": "aa0becb6e854422596cac6b21bf79787",
+    "name": "Fairheaven SW '84 - Low poly model (simplified, its cabin left out, its materials on one atlas: scripts/inv-cars.mjs)",
+    "authors": [
+      "Daniel Zhabotinsky"
+    ],
+    "license": "CC BY 4.0"
+  },
+  "cars/kiri10": {
+    "source": "https://sketchfab.com/3d-models/kiri-10-low-poly-model-7fd6e15785fa4aa9bfd6e31eb7c97ba6",
+    "id": "7fd6e15785fa4aa9bfd6e31eb7c97ba6",
+    "name": "Kiri '10 - Low poly model (simplified, its cabin left out, its materials on one atlas: scripts/inv-cars.mjs)",
+    "authors": [
+      "Daniel Zhabotinsky"
+    ],
+    "license": "CC BY 4.0"
+  },
+  "cars/taxi": {
+    "source": "https://sketchfab.com/3d-models/fairheaven-lt-80-taxi-low-poly-model-7da68ec2677f4abd8e31e9998b497a67",
+    "id": "7da68ec2677f4abd8e31e9998b497a67",
+    "name": "Fairheaven LT '80 Taxi - Low poly model (simplified, its cabin left out, its materials on one atlas: scripts/inv-cars.mjs)",
+    "authors": [
+      "Daniel Zhabotinsky"
+    ],
+    "license": "CC BY 4.0"
+  },
+  "cars/cruiser97": {
+    "source": "https://sketchfab.com/3d-models/murphy-97-cruiser-low-poly-model-31f0ac0f03ad42e3bbf236b3ecb2049e",
+    "id": "31f0ac0f03ad42e3bbf236b3ecb2049e",
+    "name": "Murphy '97 Cruiser - Low Poly model (simplified, its cabin left out, its materials on one atlas: scripts/inv-cars.mjs)",
+    "authors": [
+      "Daniel Zhabotinsky"
+    ],
+    "license": "CC BY 4.0"
   }
 }
