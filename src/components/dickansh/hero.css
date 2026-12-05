@@ -48,6 +48,65 @@
   border: 0;
   pointer-events: none;
 }
+/* the still over the player till it plays (./PartyWall.jsx): drawn at the
+   box's 1280 × 720, so its words are big enough when the wall is small */
+.hx-wall-still {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 30% 20%, #5a1238, #12060c 70%);
+}
+.hx-wall-still img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hx-wall-words {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 10px;
+  padding: 160px 72px 60px;
+  background: linear-gradient(180deg, transparent, rgb(10 3 7 / 0.78) 45%, rgb(10 3 7 / 0.94));
+}
+.hx-wall-words p { margin: 0; }
+.hx-wall-by {
+  color: var(--dk-gold-hi, #ffd98a);
+  font: 700 30px / 1.2 var(--font-sans, sans-serif);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.hx-wall-title {
+  color: #fff6e6;
+  font: 700 74px / 1.08 Cinzel, Georgia, serif;
+  text-shadow: 0 4px 24px rgb(0 0 0 / 0.6);
+}
+.hx-wall-say {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  color: #eadfce;
+  font: 600 32px / 1.2 var(--font-sans, sans-serif);
+}
+.hx-wall-say::before {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--dk-gold-hi, #ffd98a);
+  content: '';
+  animation: hx-wall-wait 1.2s ease-in-out infinite alternate;
+}
+.hx-wall-still[data-says='refused'] .hx-wall-say { color: #ffb3d6; }
+.hx-wall-still[data-says='refused'] .hx-wall-say::before { background: #ff5aa8; animation: none; }
+@keyframes hx-wall-wait {
+  from { opacity: 0.25; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hx-wall-say::before { animation: none; }
+}
 
 /* the entry */
 .hx-entry {

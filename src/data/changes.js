@@ -1,6 +1,6 @@
-// The ship's log: every change the autopilot (.claude/skills/autopilot) has
-// made to the site, newest first. One file per entry in ./changes/, so two
-// runs never fight over one file; scripts/autopilot-log.mjs writes them and
+// The ship's log: the changes to the site a visitor would notice, newest
+// first (the retired autopilot wrote most of them). One file per entry in
+// ./changes/, so two sessions never fight over one file; scripts/autopilot-log.mjs writes them and
 // changes.test.js checks every one. The /changes page reads this.
 //
 //   id        the entry's number (its file is changes/<id, four digits>.json)

@@ -47,7 +47,7 @@ The docs are checked as the code is ([the rules](../DOCUMENTING.md), [the gates]
 
 The AI and the models are tested end to end in tiers ([the design](../superpowers/specs/2026-10-07-ai-e2e-testing-design.md); `scripts/ai-e2e/README.md` is the manual):
 
-- `npm run test:ai` (`vitest.ai.config.js`), CI’s `AI` job on every pull request: the pipelines with fake engines, the shipped models and voice lines, every brain scripted and fuzzed, the autopilot’s guards.
+- `npm run test:ai` (`vitest.ai.config.js`), CI’s `AI` job on every pull request: the pipelines with fake engines, the shipped models and voice lines, every brain scripted and fuzzed, the ship’s log and its revert.
 - `npm run test:ai:render` (`vitest.render.config.js`): every gen3d model rendered headless, on a pull request that touches a model and every night.
 - `npm run test:ai:gpu`, on the desktop: the judges against labelled sets, one real model and one real line made start to end.
 - `.github/workflows/ai-health.yml` runs the GPU tiers nightly on the desktop’s runner and keeps one issue labelled `ai-health`; `node scripts/desktop/status.mjs` shows the last night.

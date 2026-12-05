@@ -15,12 +15,17 @@ import { budget } from '../../lib/device';
 import { CORE, loadCore } from '../../lib/three/core';
 import { anisotropyFor } from '../../lib/three/textures';
 import { bench, box, cyl, rbox } from './craft';
-import { GRANITE_M, frieze, granite, panels } from './carving';
+import { FLAGS_M, GRANITE_M, flags, frieze, granite, panels } from './carving';
 import { flames } from './flames';
 import { crowd, gopuram } from './gopuram';
 import { PLINTH, lamp, mandapam } from './mandapam';
 
-export const GOPURAM = { at: [0, -66], scale: 1.0 };
+// (near enough and tall enough to fill the sky over the gate from where you stand)
+export const GOPURAM = { at: [0, -46], scale: 1.5 };
+// the forecourt, paved in granite inside a kerb: round the mandapam and up
+// the path as far as the diyas go; sand and earth beyond it
+const DARK = 0xb5b0aa;
+export const FORECOURT = { x0: -9.5, x1: 9.5, z0: -3.4, z1: 22 };
 // the tall lamps: a pair on the ground before the steps, a pair inside by the door
 const LAMPS = [
   [-3.7, 0, 2.6, 1],
@@ -56,6 +61,9 @@ export function temple({ keep, wicks = [] }) {
   // the plinths Nandi and Ganesha sit on, moulded like the gate's
   b.add('granite', 0xc8c3bc, box(2.4, 0.12, 3.2, 0, 0.06, 0).rotateY(Math.PI * 0.82).translate(-6.2, 0, 6.5), rbox(2.2, 0.33, 3.0, 0, 0.285, 0, 0.08).rotateY(Math.PI * 0.82).translate(-6.2, 0, 6.5));
   b.add('granite', 0xc8c3bc, cyl(1.36, 1.4, 0.14, 6.2, 0, 5.6, 32), cyl(1.15, 1.28, 0.62, 6.2, 0.14, 5.6, 32), cyl(1.28, 1.2, 0.14, 6.2, 0.76, 5.6, 32));
+  const F = FORECOURT;
+  for (const x of [F.x0, F.x1]) b.add('granite', DARK, box(0.34, 0.1, F.z1 - F.z0 + 0.34, x, 0.05, (F.z0 + F.z1) / 2));
+  for (const z of [F.z0, F.z1]) b.add('granite', DARK, box(F.x1 - F.x0, 0.1, 0.34, 0, 0.05, z));
   const spots = [];
   for (const [x, y, z, s] of LAMPS) for (const w of lamp(b, x, y, z, s)) spots.push([...w, 0.26 * s]);
 
@@ -90,7 +98,19 @@ export function temple({ keep, wicks = [] }) {
     mesh.receiveShadow = true;
     group.add(mesh);
   }
-  for (const m of crowd(GOPURAM, keep)) group.add(m);
+  for (const m of crowd(GOPURAM, keep, low)) group.add(m);
+
+  // the paving: one plane, its slabs a picture with their joints in relief
+  const paving = flags();
+  for (const t of [paving.map, paving.normalMap]) keep(t).anisotropy = anisotropyFor(16);
+  const pave = keep(new THREE.PlaneGeometry(F.x1 - F.x0, F.z1 - F.z0));
+  const pu = pave.attributes.uv;
+  for (let i = 0; i < pu.count; i++) pu.setXY(i, (pu.getX(i) * (F.x1 - F.x0)) / FLAGS_M, (pu.getY(i) * (F.z1 - F.z0)) / FLAGS_M);
+  const forecourt = new THREE.Mesh(pave, keep(new THREE.MeshStandardMaterial({ map: paving.map, normalMap: low ? null : paving.normalMap, color: 0xc9c2b8, roughness: 0.78, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })));
+  forecourt.rotation.x = -Math.PI / 2;
+  forecourt.position.set(0, 0.003, (F.z0 + F.z1) / 2);
+  forecourt.receiveShadow = true;
+  group.add(forecourt);
 
   const swing = new THREE.Group();
   swing.position.set(...bell.pivot);

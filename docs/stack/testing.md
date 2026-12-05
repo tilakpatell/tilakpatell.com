@@ -34,7 +34,7 @@ Vitest runs the unit tests beside every file; `playwright-core` drives headless 
 ## Rules
 
 - Skip, quieten or delete a test to get green: never (`docs/health/RULES.md`, Never).
-- A change that touches a route runs `node scripts/autopilot-check.mjs` with that route before it merges (the autopilot’s standing rules in `.claude/skills/autopilot/SKILL.md`).
+- A change that touches a route runs `node scripts/autopilot-check.mjs` with that route before it merges (the owner’s standing rules, `docs/health/RULES.md`).
 - `npm test` passes on every pull request (`.github/workflows/ci.yml`).
 
 ## Upgrading

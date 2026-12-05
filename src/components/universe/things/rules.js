@@ -22,16 +22,23 @@
 export const STORM = Object.freeze({ drain: 4, floor: 10 });
 export const SCRAMBLE = 1.2;
 export const TAIL = Object.freeze({ secs: 2, times: 1 });
-export const ORE_CAP = 5; // rocks of one field a visit
+export const ORE_CAP = 5; // rocks of one field (or presses of a lone rock) a visit
 const THROAT = 0.45;
 const BEAM_WIDTH = 0.1;
 
 export const ACTIONS = Object.freeze({
   field: { verb: 'mine', times: 1, once: false, near: 2 },
   icefield: { verb: 'mine', times: 1, once: false, near: 2 },
+  // (a lone rock or ice shard of the lattice, mined as a field is, at its skin: cargo/rocks.js's reach;
+  // `near` is its drawn body, 1.8 sizes, past which the reach is counted)
+  rock: { verb: 'mine', times: 1, once: false, near: 1.8 },
+  ice: { verb: 'mine', times: 1, once: false, near: 1.8 },
   derelict: { verb: 'salvage', times: 2, once: true, near: 3 },
   outpost: { verb: 'salvage', times: 2, once: true, near: 3 },
   debris: { verb: 'salvage', times: 2, once: true, near: 1.5 },
+  // (what the miners of a mined-out moon left in its ring of tailings: worked once, as a derelict;
+  // `near` is the band round the moon, in its radii, the scene's look's)
+  workings: { verb: 'salvage', times: 2, once: true, near: 2.2 },
   relay: { verb: 'scan', times: 1, once: true, near: 6 },
   monolith: { verb: 'scan', times: 3, once: true, near: 6 },
   beacon: { verb: 'follow', times: 0, once: true, near: 8 },

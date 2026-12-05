@@ -35,7 +35,7 @@ The census rows are in [README.md](README.md); every file that imports these is 
 
 ## Rules
 
-- A new texture or model earns its bytes, and the change says what it replaced and how big it is (the autopilot’s standing rules in `.claude/skills/autopilot/SKILL.md`).
+- A new texture or model earns its bytes, and the change says what it replaced and how big it is (the owner’s standing rules, `docs/health/RULES.md`).
 - A model is held to its level’s budget (`scripts/gen3d/web.mjs` refuses one over it; `scripts/galaxy-check.mjs` holds every world to its level’s row of `src/lib/budgets.js`).
 - An asset from elsewhere is credited (`public/games/credits.json`, `scripts/credits.mjs`; nothing fails without one).
 - `docs/assets/quaternius.md` says where the Quaternius kits are kept and how their credits go in.

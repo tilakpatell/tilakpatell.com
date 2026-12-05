@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import * as glsl from '../../../towns/lorien/propsShaders';
 import * as nodes from './propsShaders';
 
 // the kit’s K.water: the fog’s uniforms, the clock, the night it shares
@@ -17,28 +16,30 @@ const mirrorUniforms = (water) => ({
   uNight: water.uNight,
   uShire: { value: new THREE.Texture() },
 });
+// the values the GLSL original had when it was deleted (2026-12-05): its
+// exports here, and in the test below each material’s own uniforms (its u…)
+// and its [transparent, depthWrite, side, fog, toneMapped]
+const GLSL_EXPORTS = ['basinWaterMaterial', 'fallSheetMaterial', 'glowByColour', 'mirrorWaterMaterial'];
 
 describe('nodes/towns/lorien/propsShaders, the twin of Lothlórien’s shaders', () => {
   it('exports what the GLSL module exports', () => {
-    expect(Object.keys(nodes).sort()).toEqual(Object.keys(glsl).sort());
+    expect(Object.keys(nodes).sort()).toEqual(GLSL_EXPORTS);
   });
 
   it('makes node materials whose uniforms carry the GLSL’s names and values', () => {
     const water = kitWater();
+    const mirror = mirrorUniforms(water);
+    // (the mirror’s map the very one it was handed)
     const pairs = [
-      ['basinWaterMaterial', water],
-      ['fallSheetMaterial', water],
-      ['mirrorWaterMaterial', mirrorUniforms(water)],
-    ].map(([k, u]) => [k, glsl[k](u), nodes[k](u)]);
-    for (const [k, a, n] of pairs) {
+      ['basinWaterMaterial', water, { uNight: 0.25, uTime: 3 }, [true, false, THREE.FrontSide, true, true]],
+      ['fallSheetMaterial', water, { uNight: 0.25, uTime: 3 }, [true, false, THREE.DoubleSide, true, true]],
+      ['mirrorWaterMaterial', mirror, { uK: 0.4, uKind: 2, uNight: 0.25, uShire: mirror.uShire.value, uTime: 1.5 }, [false, true, THREE.FrontSide, true, true]],
+    ].map(([k, u, want, flags]) => [k, nodes[k](u), want, flags]);
+    for (const [k, n, want, flags] of pairs) {
       expect(n.isNodeMaterial, k).toBe(true);
-      expect(Object.keys(n.uniforms).sort(), k).toEqual(
-        Object.keys(a.uniforms)
-          .filter((u) => u.startsWith('u'))
-          .sort(),
-      );
-      for (const u of Object.keys(n.uniforms)) expect(n.uniforms[u].value, `${k}.${u}`).toBe(a.uniforms[u].value);
-      expect([n.transparent, n.depthWrite, n.side, n.fog, n.toneMapped], k).toEqual([a.transparent, a.depthWrite, a.side, a.fog, true]);
+      expect(Object.keys(n.uniforms).sort(), k).toEqual(Object.keys(want).sort());
+      for (const u of Object.keys(n.uniforms)) expect(n.uniforms[u].value, `${k}.${u}`).toBe(want[u]);
+      expect([n.transparent, n.depthWrite, n.side, n.fog, n.toneMapped], k).toEqual(flags);
     }
   });
 
@@ -72,7 +73,5 @@ describe('nodes/towns/lorien/propsShaders, the twin of Lothlórien’s shaders',
     // (#ifdef USE_COLOR: no vertex colours, nothing changed)
     expect(plain.emissiveNode).toBeFalsy();
     expect(lit.customProgramCacheKey()).toContain('lorien-glow');
-    const classic = M({ vertexColors: true });
-    expect(glsl.glowByColour(classic)).toBe(classic);
   });
 });

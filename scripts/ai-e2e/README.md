@@ -2,7 +2,7 @@
 
 Everything on the site that a model makes, judges or drives (the gen3d and
 voices pipelines, their judges, the shipped models and voice lines, the
-desktop jobs, the NPC brains, the autopilot) is tested here, from the request
+desktop jobs, the NPC brains, the ship's log) is tested here, from the request
 to what a visitor sees. The design is
 `docs/superpowers/specs/2026-10-07-ai-e2e-testing-design.md`.
 
@@ -284,7 +284,6 @@ report are in `results/real-work/`); drift is a question for a person, and
 
 | file | what it proves |
 | --- | --- |
-| `agent/budget.test.mjs` | `scripts/autopilot-budget.mjs`, the check the autopilot makes before anything: paused stops; 80% of the plan stops and 79% goes; no figure with status `allowed` goes, any other status stops; overage stops; `runsPerDay` entries today stop |
 | `agent/changes.test.mjs` | every ship's log entry (`src/data/changes/`) is well-formed, its screenshots exist, and `autopilot-log.mjs --next` is one past the highest |
 | `agent/revert.test.mjs` | in a temporary repository with three merged pull requests, `autopilot-revert.mjs 2` takes the second out and keeps its entry marked reverted; it stops and names #103 when the third built on the same lines; it refuses a change reverted already |
 | `agent/jobs.test.mjs` | 100 generated gen3d requests and 50 voices requests: what `ask.mjs --dry-run` writes, `parseIssue` reads back as the same job; `status.mjs --json` over the fake gh in every state; `doctor.mjs` over a made-up AppData finds a tool in the Claude app's box and says how to fix a missing one |
@@ -324,7 +323,6 @@ gh workflow run ai-health.yml                the night, now
 | `VOICES_TEST_PYTHON` | the voices contract tests | a Python with numpy and soundfile |
 | `CHROME`, `AI_RENDER_ALL` | tier 3, the judging sheet | the browser; every model |
 | `AI_RESULTS`, `AI_DATE` | tiers 5 and 6, the report | where results go; the night's date |
-| `AUTOPILOT_UTILIZATION`, `AUTOPILOT_STATUS`, `AUTOPILOT_OVERAGE` (and `AUTOPILOT_BUDGET`, `AUTOPILOT_CHANGES`, `AUTOPILOT_TODAY` for tests) | `autopilot-budget.mjs` | the plan's figures |
 
 ## Adding a case
 

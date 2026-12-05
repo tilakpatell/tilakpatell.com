@@ -28,7 +28,7 @@
 //     blur         the post's rush, 0…1 (and its aberration's and grain's)
 //     fov          degrees the lens widens by (the scene adds its kick)
 //     streaks      { amount (0…1), speed (the field's units a second) }
-//     lines        { stretch, speed }: lib/three/speedLines.js's, super speed's
+//     lines        { stretch, speed }: super speed's streaks
 //     boosting     the boost held with the throttle on, and moving (as the
 //                  scenes' own `boosting` always was)
 //     lit, into, out   this frame's moments: the boost lighting (said under
