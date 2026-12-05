@@ -17,7 +17,7 @@
 
 import * as THREE from 'three';
 import { rock, rockMaterial, rng } from '../../../lib/three/rock';
-import { ORBIT_CYCLE } from '../gen/orbits';
+import { turnAt } from '../gen/orbits';
 import { createRingMaterial } from './ringLook';
 
 export const BELT_ROCKS = Object.freeze({ low: 90, mid: 220, high: 360, ultra: 360 });
@@ -81,8 +81,7 @@ export function createBelt(belt, { tier = 'mid' } = {}) {
       ready = true;
     },
     update(t, cam) {
-      const f = t / ORBIT_CYCLE;
-      group.rotation.y = TAU * belt.revs * (f - Math.floor(f));
+      group.rotation.y = turnAt(belt.revs, t); // (anticlockwise from above, as its planets go)
       if (!ready) return;
       // how far the camera is from the belt itself: from its band in its plane, and above or below it
       const dx = cam[0] - group.position.x;

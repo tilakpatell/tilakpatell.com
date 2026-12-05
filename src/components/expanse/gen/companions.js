@@ -15,10 +15,10 @@
 //   planets' orbits and radii alone, never their moons (a sector off the worker makes a planet's
 //   moons when first asked for), so it bounds companionsOf's rather than making them
 // companionAt(c, system, t) → [x, y, z]: a circle round the star, tilted about x, on the
-//   shared clock (a whole number of turns a cycle, as orbits.js's are)
+//   shared clock (orbits.js's law and turn), anticlockwise from above as its planets go
 
 import { extentOf } from './extent';
-import { ORBIT_CYCLE, revsFor } from './orbits';
+import { revsFor, turnAt } from './orbits';
 import { hash64, range, rngOf, weighted } from './seed';
 import { STAR_CLASSES } from './tables';
 
@@ -75,8 +75,7 @@ export function companionsOf(system) {
 }
 
 export function companionAt(c, system, t) {
-  const f = t / ORBIT_CYCLE;
-  const a = c.phase + TAU * c.revs * (f - Math.floor(f));
+  const a = c.phase - turnAt(c.revs, t);
   const x = c.orbit * Math.cos(a);
   const z = c.orbit * Math.sin(a);
   const cs = Math.cos(c.tilt);
