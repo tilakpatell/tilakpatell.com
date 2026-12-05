@@ -207,6 +207,13 @@ The owner: "it's just boxes"; the coordinating session: the street's ground floo
 - **Shot** `shopfront` (a glass tower's ground floor and its door, from the road).
 - **Left**: the near buildings' upper storeys as the kit's modules (window bays, corners, cornices, roofs), the painted box only far off.
 
+### The storeys above the street from the kit (2026-12-05, roofs and skyline lane, part 4)
+
+- **`upperFloors.js`** (pure, 5 tests): `storeysOf(b, { most, from })`, on each face the kit's 2 m window modules end to end and storey on storey on the painted bays' grid (`Brick_Window_Trim` on brick, `Trim_Window` on stone and concrete, `Metal_FullWindow` on glass), from the street on a face without a shopfront and from the first storey on one with (meeting `groundFloors.js`'s modules module for module), up to `most` storeys, the set's cornice along the top when the top is reached; `from` (the camera) keeps to the faces turned toward it (`facingFrom`).
+- **`upperKit.js`** models the nearest few buildings that way through the kit's pools, each under its own key, re-sorted every half second or 20 m and set again only when the faces it shows change: low the nearest 2 within 70 m to 4 storeys (everything whole: a part a draw), mid 4 within 130 m to 7, high 8 within 220 m to 14, ultra 12 within 320 m to 24. Above that, and past them, the painted bays go on on the same lines. Lit at night, gone from a building hurt till mended, none in the burnt city.
+- **The budget** (`renderer.info`, main → this). Low: `street` 1.332 M / 250 → 1.452 M / 258, `curb` 1.329 / 245 → 1.386 / 248, `brick` 1.246 / 310 → 1.275 / 318, `brickhigh` 1.234 / 188 → 1.302 / 193, `roofs` 1.111 / 174 → 1.205 / 179, `plazanight` 1.216 / 235 → 1.264 / 238, `shopfront` 1.353 / 285 → 1.387 / 288; `spawn`, `downtown`, `suburb`, `high` unchanged: all within 1.5 M and 350. Mid: `street` 2.031 M / 334 → 2.356 / 350, `brick` 1.948 / 402 → 2.137 / 412, `downtown` 1.883 / 319 → 1.917 / 324, `shopfront` 2.146 / 367 → 2.276 / 374.
+- **Left**: a tower's corner columns and roofs from the kit (`Metal_Column_*`, `Trim_Column_*`, `Brick_CornerColumn_*`, `Roof_*`), and more storeys on mid and up as the budget allows.
+
 ## Left, in order
 
 The plan’s tasks 2 to 14, as written there; done for each is its boxes ticked and its pull request merged.
