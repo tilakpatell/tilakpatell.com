@@ -6,7 +6,7 @@
 // patternFor(beat) → the heads' look: a new one every bar in the groove, every
 //   beat in the drop, one cone over the throne through a build, a slow wave in a break
 // aimFor(pattern, head, i, step, beat) → [az, tilt, on] (./herobeams.js
-//   movingHead's aim: `tilt` off the vertical, `az` round towards +x)
+//   movingHeads' aim: `tilt` off the vertical, `az` round towards +x)
 // colourFor(beat, i) → a hex: a pair a bar in the groove, all of them changing
 //   every beat in the drop, one colour whitening through a build, deep in a break
 // lasersFor(beat, laser, li, t) → { on, flicker, dirs: [{ x, y, z }], hex }

@@ -689,6 +689,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       lights.dispose();
       for (const s of search) s.dispose();
       for (const f of fx) f.dispose();
+      rave.dispose();
       elephants.dispose();
       desi.dispose();
       kit.dispose();

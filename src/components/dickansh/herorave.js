@@ -9,13 +9,13 @@
 // a strobe through the last bar of a build (none under reduced motion).
 // The patterns themselves are ./raveplan.js's (pure, tested).
 //
-// buildRave(kit, scene, { detail, fx, fire, time }) → { update(dt, t, beat, calm) }
+// buildRave(kit, scene, { detail, fx, fire, time }) → { sign, update(dt, t, beat, calm), dispose }
 //   `fx(o)` adds a spark draw (heroset's), `fire(what)` sets off heroset's
 //   own (confetti, glitter, boom), `time` the beams' shared clock
 
 import * as THREE from 'three';
 import { neonSign } from './herokit';
-import { beamGeometry, beamMaterial, movingHead } from './herobeams';
+import { beamGeometry, beamMaterial, movingHeads } from './herobeams';
 import { makeFx } from './herofx';
 import { THRONE } from './partywalk';
 import { HEADS, LASERS, aimFor, colourFor, lasersFor, patternFor } from './raveplan';
@@ -35,11 +35,13 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, time }) {
 
   // the moving heads, on road cases round the floor, pointing at the sky
   const caseMat = kit.mat('roadCase', { color: 0x15161a, roughness: 0.6, metalness: 0.3 });
+  // (one instanced rig, a draw a part: each beam's colour and level its instance's tint)
   const heads = (low ? HEADS.filter((_, i) => i % 2 === 0) : HEADS).map((h) => {
     kit.add('box', caseMat, { p: [h.x, h.y / 2, h.z], s: [0.8, h.y, 0.7] });
-    const m = movingHead(kit, scene, [h.x, h.y, h.z], 0xffffff, { time, len: 55, strength: 0.75 });
-    return { ...h, m, az: 0, tilt: 0.3, k: 1 };
+    return { ...h, az: 0, tilt: 0.3 };
   });
+  const rig = movingHeads(kit, scene, heads.map((h) => ({ at: [h.x, h.y, h.z], hex: 0xffffff })), { time, len: 55, strength: 1 });
+  const tint = new THREE.Color();
 
   // the lasers: fans of hair-thin beams from the temple tower's top and the stage
   const laserGeo = beamGeometry(kit, 0.008, 0.07, 70);
@@ -124,6 +126,7 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, time }) {
   const colour = new THREE.Color();
   return {
     sign,
+    dispose: () => rig.dispose(),
     update(dt, t, beat, calm = false) {
       if (!beat) return;
       const beatN = Math.floor(beat.beat);
@@ -141,12 +144,11 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, time }) {
         const k = 1 - Math.exp(-dt * (section === 'break' ? 3 : section === 'drop' ? 26 : 16));
         h.az += Math.atan2(Math.sin(az - h.az), Math.cos(az - h.az)) * k;
         h.tilt += (tilt - h.tilt) * k;
-        h.m.aim(h.az, h.tilt);
-        const hex = colourFor(beat, i);
-        h.m.beam.material.uniforms.color.value.setHex(hex);
+        rig.aim(i, h.az, h.tilt);
         const level = section === 'break' ? 0.35 : section === 'drop' ? 0.75 + hit * 0.6 : 0.6 + hit * 0.3;
-        h.m.beam.material.uniforms.strength.value = on ? level : 0.05;
+        rig.beams.setColorAt(i, tint.setHex(colourFor(beat, i)).multiplyScalar(on ? level : 0.05));
       });
+      if (rig.beams.instanceColor) rig.beams.instanceColor.needsUpdate = true;
 
       // the lasers: on in the groove and the drop, scanning; a flicker through the build's end; off in a break
       lasers.forEach((L, li) => {
