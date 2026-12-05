@@ -1705,7 +1705,7 @@ The Fat Lady's corridor is dim at 16:00, so her face reads less at 1.5 m than Qu
 `outside9-lantern-head.webp`: main on the left, a lantern at arm’s length at noon and at 19:36, and the path from 10 m, `high`. The lanterns’ panes took the castle windows’ glass, whose quarries one window in three stain jewel-coloured by its threshold, so lanterns stood in pastel pink and blue; and the head was two plates with glass between, a box. Now an iron post at each corner makes the head a cage, the panes sit on thresholds the glass never stains (`plainLit`, tested) in a smoky tone (amber and dull by day, the candle’s warmth at dusk unchanged), and the post’s foot is a shade darker where it stands in the wet. Eight boxes a lantern more (a few hundred triangles over the path), no draw.
 
 
-## Outside, round ten (`claude/hogwarts-outside-10`, `-b`, 2026-12-05)
+## Outside, round ten (`claude/hogwarts-outside-10`, `-b`, `-e`, 2026-12-05)
 
 ### The forest's lantern posts, and a broom under the forest's crowns
 
@@ -1714,3 +1714,18 @@ The Fat Lady's corridor is dim at 16:00, so her face reads less at 1.5 m than Qu
 At arm's length a lantern post was a flat red-brown slab. Each post is now squared oak with its four arrises chamfered: the chamfers are worn paler, so a highlight runs down each edge, and a low pyramid cap sheds the rain. The oak is a weathered dull brown rather than the house's indoor red, and its wet foot is darker (`world/grounds/forest.js`, `post`). A plain grey came out lavender under the forest's blue light, so the brown is kept warm. Each post (with its foot) is 28 triangles more than the two boxes it was. The frame at arm's length draws 560 more triangles (of 1.24 M), with the same 92 draws.
 
 Mounting a broom deep in the forest used to lift the rider to the top of the canopy, because the forest's crowns counted as a floor at any height. They now follow the lone trees' rule (`play/air.js`): they are a floor only to a rider up in them or over them, and under them the trunks are the solids. A mount, which gives no height, reads from where the walker stands. The flight now asks whether the crowns are no place to land at the rider's own height (`rules/flight.js` passes it), so the forest floor under the crowns is a place to land. Tested in `play/air.test.js` (it fails without the fix).
+
+### The ground's cover drawn to a stone's throw (the moor view over budget)
+
+![Before (left) and after (right): the moor towards the forest on high and mid, the lawn and the forest's edge on high](outside10-cover-reach.webp)
+
+Looking over the moor towards the forest from [76, -546] was 1.81 M triangles on high, over the outdoor budget of 1.4 M. A count by pool put the weight on the knee-high cover: the moor's heather (`Bush_Common`, about 390 k over its three levels), the lawn's tussocks' far stand-ins (132 k), the moor's wispy grass (about 100 k) and the ferns (about 120 k). All of it was drawn by the pools' own bands, the whole model to 70 m on high, the LOD1 to 220 and the far stand-ins to 440. The cover (every `grass` kind and the moor's heather, `cover: true`) now has a reach and bands of its own (`REACH.cover`, `BANDS.cover` in `world/scatter.js`). On high that is the whole model to 30 m, the LOD1 to 90 and nothing past 140, shrinking away toward the reach as the forest's pines do; mid and low are nearer still. Past the reach, the ground's own colour carries it, and the pictures show no change.
+
+| pose | tier | draws before → after | triangles before → after |
+|---|---|---|---|
+| the moor towards the forest | high | 85 → 79 | 1.81 M → 1.04 M |
+| the moor towards the forest | mid | 79 → 71 | 1.04 M → 0.70 M |
+| the lawn | high | 121 → 108 | 1.18 M → 0.89 M |
+| the lawn | mid | 115 → 113 | 0.65 M → 0.61 M |
+| the forest's edge | high | 102 → 94 | 1.31 M → 0.87 M |
+| the forest's edge | mid | 73 → 69 | 0.60 M → 0.49 M |
