@@ -6,7 +6,7 @@
 // pictures STEP ms apart and lays them side by side in one strip.
 //
 //   node scripts/hogwarts-figure-shots.mjs [subject …]   (all of them with none named)
-//   subjects: others rig you-idle you-walk you-run you-back you-side you-turn you-broom staff hall station boats
+//   subjects: cloth cloth-lamp others rig you-idle you-walk you-run you-back you-side you-turn you-broom staff hall station boats
 //   TIER (default high), HOUSE (yours, default gryffindor), VIEW (default 960x600), FRAMES (default 6), STEP (default 350 ms), OUT (default lab/hogwarts/figures)
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
@@ -95,7 +95,54 @@ try {
   await page.mouse.click(vw / 2, vh / 2);
   await page.waitForTimeout(4000);
   for (const s of subjects) {
-    if (s === 'broom-side') {
+    if (s === 'cloth' || s === 'cloth-lamp') {
+      // the cast's black cloth at two metres: two first-years (Gryffindor, Slytherin), Snape and McGonagall, in a
+      // row; by day on the lawn, or (cloth-lamp) in the Charms classroom at night by its lamps
+      const lamp = s === 'cloth-lamp';
+      if (lamp) {
+        await page.evaluate(() => window.__HOGWARTS__.time(21));
+        await page.evaluate(() => window.__HOGWARTS__.room('charms'));
+        await page.waitForFunction(() => window.__HOGWARTS__.state().room === 'charms', null, { timeout: 240000 });
+        await page.waitForTimeout(8000);
+      }
+      await page.evaluate(async (lamp) => {
+        const H = window.__HOGWARTS__;
+        if (!lamp) H.time(11);
+        const { figure } = await import('/src/components/hogwarts/cast/figures.js');
+        const grp = lamp ? H.world.rooms.room.group : H.world.scene;
+        const o = lamp ? grp.position : { x: 0, y: 0, z: 0 };
+        const at = lamp ? [0, 0, -2] : [190, H.world.grounds.groundAt(190, -20), -20];
+        const row = [['firstyear', 'gryffindor'], ['firstyear', 'slytherin'], ['snape', null], ['mcgonagall', null]].map(([name, house], i) => {
+          const f = figure(name, { rt: window.__RUNTIME__, seed: i + 1, house });
+          f.group.position.set(at[0] + (i - 1.5) * 0.85, at[1], at[2]);
+          f.group.rotation.y = 0.25;
+          grp.add(f.group);
+          return f;
+        });
+        await Promise.all(row.map((f) => f.ready));
+        window.__cloth = row;
+        let last = performance.now();
+        const tick = () => {
+          if (!window.__cloth) return;
+          const now = performance.now();
+          for (const f of row) f.tick(Math.min(0.1, (now - last) / 1000));
+          last = now;
+          window.requestAnimationFrame(tick);
+        };
+        tick();
+        const eye = [o.x + at[0], o.y + at[1] + 1.35, o.z + at[2] + 2.2];
+        const look = [o.x + at[0], o.y + at[1] + 0.95, o.z + at[2]];
+        if (lamp) H.eye(eye, look);
+        else H.view(eye, look);
+      }, lamp);
+      await page.waitForTimeout(5000);
+      await strip(page, s);
+      await page.evaluate(() => {
+        for (const f of window.__cloth) f.dispose();
+        window.__cloth = null;
+      });
+      if (lamp) await page.evaluate(() => window.__HOGWARTS__.world.out?.());
+    } else if (s === 'broom-side') {
       // you on your broom as play/you.js sits you (the broom's group the seat, the figure SEAT_DROP under it), side on
       await page.evaluate(async () => {
         const H = window.__HOGWARTS__;
