@@ -139,6 +139,8 @@ const FRAMES = { low: 4, mid: 6, high: 8, ultra: 10 };
 // needs triangles to hold an atlas together: at 1,500 the hall’s 218 places
 // were 327,000 triangles on high, two fifths of the room’s budget)
 const CUT = { low: 500, mid: 700, high: 900, ultra: 2600 };
+// (the far and distant cuts' crease: the least cosine between two faces that still share a normal, about 105°)
+export const SOFT_CREASE = -0.25;
 const CUT_NEAR = { low: 0, mid: 3200, high: 3800, ultra: 7000 };
 // (within the next table but one: at 7.5 m and 4,500 the hall's crowd alone
 // came to 415,000 triangles on high, half the room's budget)
@@ -276,8 +278,10 @@ async function bakeClip(tpl, name, { frames, height, triangles, permissive = tru
     if (!baked) break;
     const g = baked.geometry.scale(k, k, k).translate(0, -tpl.ground * k, 0);
     // (the same normals a figure has, smooth to a crease: three’s own are by vertex alone, and a cut
-    // body’s vertex can sit on a fold)
-    g.setAttribute('normal', new THREE.BufferAttribute(creased(g.attributes.position.array, g.index.array), 3));
+    // body’s vertex can sit on a fold. A body cut to a few hundred faces, seen from six metres on, is
+    // smoothed across far more: its hair and shoulders meet at sharper angles than a fold, and kept
+    // apart they drew as facets, blobs of flat-lit hair on the platform's nearest first-years)
+    g.setAttribute('normal', new THREE.BufferAttribute(creased(g.attributes.position.array, g.index.array, { crease: permissive ? SOFT_CREASE : undefined }), 3));
     g.computeBoundingSphere();
     // (where the hips sit in the baked figure: a sat one’s are well behind its feet)
     if (seat == null && hips) {
