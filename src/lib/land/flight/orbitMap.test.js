@@ -40,9 +40,12 @@ describe('bakeOrbitMap', () => {
       for (let k = 0; k < 12; k++) {
         const i = (k * 37) % W, j = (k * 11 + 3) % H;
         const g = planetField(chartedAt(spec, dirOfUv((i + 0.5) / W, (j + 0.5) / H)));
-        const s = SLOPE_STEP;
+        // (a texel's grain is its height in metres: its slope is read across it, its marks as a
+        // leaf that coarse would carry them)
+        const grain = (Math.PI * spec.round.radius) / H;
+        const s = Math.max(SLOPE_STEP, grain / 2);
         const gx = (g.heightAt(s, 0) - g.heightAt(-s, 0)) / (2 * s), gz = (g.heightAt(0, s) - g.heightAt(0, -s)) / (2 * s);
-        const want = groundColour(spec, { h: g.heightAt(0, 0), slope: 1 - 1 / Math.hypot(1, gx, gz), tint: g.tintAt(0, 0) });
+        const want = groundColour(spec, { h: g.heightAt(0, 0), slope: 1 - 1 / Math.hypot(1, gx, gz), tint: g.tintAt(0, 0, grain) });
         const at = (j * W + i) * 4;
         expect([...m.rgba.slice(at, at + 3)], `${spec.id} ${i},${j}`).toEqual(want.rgb);
         expect(m.rgba[at + 3]).toBe(want.water ? 0 : 255);
