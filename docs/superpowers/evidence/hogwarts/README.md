@@ -1328,3 +1328,15 @@ Until the Patronus was learnt, “Go there” put you on the lawn’s stretch by
 `outside9-grounds-tints.webp`, main on the left: the lawn where you start, the forest’s edge, Hagrid’s hut, 15:00, `high`.
 
 The scatter’s tints named materials the kit’s files don’t have. The bushes wear the twisted tree’s leaves (an autumn red) and the giant pine’s, so a tint keyed `Leaves` missed them and every bush in the forest, by the lake and on the moor stood a cartoon red; the pines wear the common tree’s bark, so their trunks stood orange. Each tint now names what its model wears (a test reads each model’s materials out of its file); a lone pine out in the open is a lighter green than the forest’s, so its crown is not a black hole in the view from the lawn; the lawn’s flowers are a meadow’s, pale and smaller. No pool, draw or byte added: the same pools, recoloured.
+
+## Outside, ninth pass: what a broom meets on the grounds (`claude/hogwarts-outside-9-c`, 2026-12-05)
+
+A broom flew straight through the lone trees on the lawns, the moor and the lakeside, the four boats at the jetty, the stone circle, the pitch’s towers and a shut gate’s leaves: `play/air.js` knew the castle, the landmarks and the forest’s roof only. Now:
+
+- **Trees**: every tree the scatter places (`scatter.js`’s `treesIn`, the same rule, cell and tier as the pools draw by) is a crown the broom skims over, as the forest’s roof is, and can’t land under. 4,239 trees on high, 2,586 on low; read a 200 m cell at a time, cached.
+- **Placed models**: the boats, the eleven standing stones and the pitch’s six towers stood up to their heights (`placedSolids`).
+- **Gates**: each gate’s leaves a thin box up to its height (the greenhouse’s door on the ground under it), out of the way once it is more than 0.6 open, read off the doors each step the broom flies (`gateSolids`).
+
+- **Under a crown**: a crown is a floor only from 40% of its tree’s height up, so getting on the broom at a tree’s foot, or flying in low, does not lift you to the treetop; under the crown the trunk is in the way (the trunks within 30 m of the rider join the broom’s solids as it flies, swapped as it moves).
+
+Tested in `play/air.test.js` (pure: the trees against the scatter’s own placements and the kit’s heights, a boat’s top over the water, a gate shut and open, a rider mounting at a tree’s foot stepped by the flight’s own rule and staying under the crown). No picture: nothing drawn changes. Loaded on `high` with the broom up: no page error.
