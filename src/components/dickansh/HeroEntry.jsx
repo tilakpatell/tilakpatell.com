@@ -3,7 +3,7 @@ import { RiCloseLine } from 'react-icons/ri';
 import { soundOn } from '../../lib/audio';
 import { createBeat } from './herobeat';
 import { VIDEOS, embedFor, embedPick, musicAfter } from './hero';
-import { PLAYER, PLAYERS, faultOf, onYouTube, quadCss } from './watch';
+import { PLAYER, PLAYERS, faultOf, onYouTube, wallAt } from './watch';
 import MusicCard from './MusicCard';
 import HeroReel from './HeroReel';
 import MusicFind from './MusicFind';
@@ -190,19 +190,29 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, onEar
     setSpoken((n) => n + 1);
   };
 
-  // the wall: the scene says where it is each frame, and the frame is laid on it
+  // the wall: the scene says where it is each frame, and the frame is laid
+  // on it; it belongs to the party, so it's hidden the moment you're not
+  // there, whichever way you went (./watch.js wallAt)
   const partying = mode === 'party' || mode === 'hero';
+  const modeNow = useRef(mode);
+  useEffect(() => {
+    modeNow.current = mode;
+  });
   useEffect(() => {
     const v = view.current;
     if (!v || !partying) return undefined;
-    v.partyScreen((q) => {
+    const lay = (q) => {
       const el = wall.current;
       if (!el) return;
-      const css = q && quadCss(W, H, q);
+      const css = wallAt(modeNow.current, W, H, q);
       el.style.visibility = css ? 'visible' : 'hidden';
       if (css) el.style.transform = css;
-    });
-    return () => v.partyScreen(null);
+    };
+    v.partyScreen(lay);
+    return () => {
+      v.partyScreen(null);
+      lay(null);
+    };
   }, [partying, view]);
 
   // Esc: out of the finder, the interval or the video first, then the entry

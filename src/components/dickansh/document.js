@@ -224,6 +224,9 @@ export function build({ doc }) {
   const winY = (CHROME.title + CHROME.ribbon - CHROME.status) / 2;
   const BACK = -0.45; // behind the pages' middle
 
+  // (the window's dark board and brass wait for its pages: a black slab
+  // hung over the island while the fonts come in reads as something broken)
+  group.visible = false;
   const ready = fonts().then(() => {
     const sheet = paperCanvas(k);
     const rule = sheet.getContext('2d');
@@ -264,6 +267,7 @@ export function build({ doc }) {
     win.position.set(0, winY, BACK);
     win.raycast = () => {};
     group.add(win);
+    group.visible = true;
   });
   // the brass round the window, and a dark board behind it (so its back isn't a mirrored Word)
   const brass = keep(new THREE.MeshStandardMaterial({ color: 0xe0aa3e, metalness: 1, roughness: 0.5, envMapIntensity: 0.5 }));

@@ -755,10 +755,10 @@
   .px-music[data-compact] {
     left: 8px;
     width: min(360px, calc(100% - 16px));
-    grid-template-columns: 176px minmax(0, 1fr);
+    grid-template-columns: 136px minmax(0, 1fr);
     align-items: start;
-    gap: 0.5rem 0.65rem;
-    padding: 0.5rem;
+    gap: 0.4rem 0.6rem;
+    padding: 0.4rem;
   }
   .px-music > .px-player,
   .px-music > .px-hype { grid-row: 1; grid-column: 1; border-radius: 8px; }

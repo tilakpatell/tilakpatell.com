@@ -115,7 +115,7 @@ What has landed here is recorded in [`landed/worlds.md`](landed/worlds.md), an e
 - In the container’s headless browser, a YouTube player (the music card’s) sometimes leaves a hole in the canvas: its own rectangle flipped top to bottom (y → height − y), with the page’s background showing through. It isn’t the site’s drawing (nothing on the page is there, and hiding the player removes it), so it was left. It’s probably the “black rectangle” the cost lane saw after the party. Look once on a real phone and desktop with the music on.
 - The party’s cost (the hero-entry lane has the numbers): at low the garden’s trees are 169k triangles, a twenty-mesh group 142k and two instanced icosahedra 74k between them; the venue stays on the chip after you leave (textures 155 → 197, geometries 362 → 653); the island’s party is 20 to 47 draws in every island view.
 - The gate’s triangles: rebuilt in code it is 68 draws at low but 521k triangles, more than the island’s 255k (a ten-mesh group 125k, three more of about 80k each); `docs/superpowers/evidence/dickansh/README.md`, “After the gate was rebuilt”.
-- On a phone with 3D on: the computer’s tab row runs off the right edge and the achievement toast covers its title bar; after the party the video wall stays on screen as a black box over the island (`HeroEntry.jsx`, desktop too); the gate’s banner is cut off in portrait. `docs/superpowers/evidence/dickansh/README.md`, “The phone”.
+- On a phone with 3D on: the gate’s banner is cut off in portrait. `docs/superpowers/evidence/dickansh/README.md`, “The phone”.
 - The island at high carries 18 point lights (a lamp in each case’s lid): read its frame time on a real chip.
 
 ## The owner’s rules
