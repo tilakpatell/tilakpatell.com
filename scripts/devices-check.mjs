@@ -105,7 +105,13 @@ const wait = (page, ms) => page.waitForTimeout(ms);
 const dialogs = (page) => page.evaluate(() => [...document.querySelectorAll('[role=dialog]')].filter((d) => d.checkVisibility()).length);
 const modal = (page) => page.evaluate(() => [...document.querySelectorAll('[role=dialog][aria-modal=true]')].some((d) => d.checkVisibility()));
 // (a panel loads the first time it is asked for: it is given a few seconds to come up, then a moment to settle)
+// On the map the wait is long: drawn in software at 2560×1080 the map holds
+// the main thread, and ⌘K was timed opening 13 seconds after the key
+// arrived (the key is not lost; a graphics chip answers at once).
+// (each visit says how slow its page is: the visits run side by side)
+const slowBy = new WeakMap();
 const rises = async (page, before, ms = 8000) => {
+  ms *= slowBy.get(page) ?? 1;
   for (const t0 = Date.now(); Date.now() - t0 < ms; await wait(page, 150)) {
     if ((await dialogs(page)) > before) {
       await wait(page, 600);
@@ -195,10 +201,13 @@ async function visit({ device, mode, route }) {
     if (route.threeD) gotUniverse = await page.waitForSelector('canvas', { timeout: device.kind === 'phone' ? 2500 : 60000, state: 'attached' }).then(() => true, () => false);
     await wait(page, gotUniverse ? 5000 : 1800);
     atRest = await dialogs(page);
+    // (and any page drawing in 3D, the projects' cartridges: its frames hold the keys up too)
+    slowBy.set(page, gotUniverse || (await page.evaluate(() => !!document.querySelector('canvas'))) ? 5 : 1);
   };
   // what is up with nothing opened by the check (a phone's card for a world, a world's ask)
   let atRest = 0;
   const shut = async (ms = 3000) => {
+    ms *= slowBy.get(page) ?? 1;
     for (const t0 = Date.now(); Date.now() - t0 < ms; await wait(page, 150)) if ((await dialogs(page)) <= atRest) return true;
     return false;
   };
@@ -244,9 +253,16 @@ async function visit({ device, mode, route }) {
       // settings). A thing Esc will not shut is a finding, and the page is
       // loaded afresh so the next state still starts clean.
       if (state === 'menu') {
-        if (opened) await page.locator('button[aria-controls="mobile-menu"]').click({ timeout: 2000 }).catch(() => {});
-        await wait(page, 400);
-        if ((await page.locator('button[aria-controls="mobile-menu"]').getAttribute('aria-expanded').catch(() => null)) === 'true') {
+        const button = page.locator('button[aria-controls="mobile-menu"]');
+        const up = async () => (await button.getAttribute('aria-expanded').catch(() => null)) === 'true';
+        if (opened) await button.click({ timeout: 5000 }).catch(() => {});
+        await wait(page, 600);
+        // (a slow frame can swallow the first press: once more before it is called stuck)
+        if (await up()) {
+          await button.click({ timeout: 5000 }).catch(() => {});
+          await wait(page, 1200);
+        }
+        if (await up()) {
           rows.push(row(state, { kind: 'error', selector: state, what: 'the menu did not shut on its button', trail: [STATE_TRAIL.menu] }, gotUniverse));
           await load();
         }
