@@ -123,7 +123,10 @@ export default commonRoom({
   dorm: { at: [-3.6, -L + 1.0], to: 'slytherinDorm', name: 'The passage to the dormitories' },
   boardAt: [W - 2.6, -L + 1.3],
   ghostPath: [[-5, -1], [5, -1.5], [6, 1.5], [-4, 1.5]],
-  light: { hemi: [0x6ab89c, 0x060c08, 0.42], points: [[-W + 1.8, 0.9, 0, 0xff9a4a, 7], [-2.4, 2.6, 3.0, 0x5ad8a0, 9], [4.8, 2.6, 3.0, 0x5ad8a0, 9], [0.5, 2.7, -2.4, 0x7cffb0, 4], [-7.2, 2.6, 0, 0x7cffb0, 3]] },
+  // (the lake's green is the windows' and the hemisphere's; the hanging lamps burn a paler green-white under their
+  // green shades, so the oak, the leather and the stone keep their own colours under them, where a lamp of the
+  // shade's own green washed the whole room one green)
+  light: { hemi: [0x6ab89c, 0x060c08, 0.42], points: [[-W + 1.8, 0.9, 0, 0xff9a4a, 7], [-2.4, 2.6, 3.0, 0xa8dcc0, 9], [4.8, 2.6, 3.0, 0xa8dcc0, 9], [0.5, 2.7, -2.4, 0xb4ecc8, 4], [-7.2, 2.6, 0, 0xb4ecc8, 3]] },
   full: 0.85,
   exposure: 1.45,
   shade: 0x08140f,

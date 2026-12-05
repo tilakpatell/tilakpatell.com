@@ -17,27 +17,7 @@
 
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { float, positionGeometry, sin, smoothstep } from 'three/tsl';
 import { canvasTexture } from '../../../../lib/three/canvasTexture';
-import { onColor } from '../../../../lib/three/hookNodes';
-
-// a room's plaster as years of lamps, fires and boots have left it (mid and up, where its scan is worn): smoke
-// darkening it toward the ceiling, scuffed at its foot, and broad blotches where it was patched and limewashed
-// again, from where a point is in the room's frame (the floor at y 0), a few sums a pixel
-function aged(m, h) {
-  const p = positionGeometry;
-  onColor(
-    m,
-    (d) => {
-      const soot = smoothstep(h - 1.0, h, p.y).mul(0.18);
-      const scuff = smoothstep(0.8, 0, p.y).mul(0.2);
-      const patch = sin(p.x.mul(1.3).add(p.z.mul(0.7))).mul(sin(p.y.mul(1.9).add(p.z.mul(1.1)).add(p.x.mul(0.4)))).mul(0.09);
-      return d.rgb.mul(float(1).sub(soot).sub(scuff).add(patch));
-    },
-    'village:aged',
-  );
-  return m;
-}
 
 const T = 0.3; // m, a wall’s thickness
 
@@ -46,12 +26,10 @@ export function shell(kit, { w, d, h, floor = 'board', wall = '#cdbf9f', lower =
   const D = d / 2;
   // (its scan worn plainly: at half strength, under a shop's lamps, a wall read as one flat colour)
   const own = typeof wall === 'string' && wall.startsWith('#');
-  const plaster = own ? kit.paint(wall, { scan, metres: 2.2, strength: 0.72, rough: 0.95 }) : wall;
-  if (own && kit.tier !== 'low' && !plaster.userData.aged) {
-    plaster.userData.aged = true;
-    aged(plaster, h);
-  }
-  const roof = kit.paint(ceiling, { scan, metres: 2.2, strength: 0.45, rough: 0.95 });
+  // (and its limewash's coats, cracks, smoke and scuffs over the scan, parts/surfaces.js: the scan alone, under a
+  // shop's warm lamps, still read as one cream)
+  const plaster = own ? kit.paint(wall, { scan, metres: 2.2, strength: 0.72, rough: 0.95, wash: { top: h } }) : wall;
+  const roof = kit.paint(ceiling, { scan, metres: 2.2, strength: 0.45, rough: 0.95, wash: { top: 99, amp: 0.8 } });
   // underfoot, and the ceiling over it
   kit.box(floor, 0, -0.2, 0, w + 2 * T, 0.2, d + 2 * T);
   kit.box(roof, 0, h, 0, w + 2 * T, 0.2, d + 2 * T);

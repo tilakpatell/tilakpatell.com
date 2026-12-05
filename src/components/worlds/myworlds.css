@@ -15,6 +15,7 @@
   font: inherit;
 }
 .myworlds-seed { flex: 1; }
+@media (pointer: coarse) { .myworlds-seed, .myworlds-name-input { min-height: 44px; } }
 .myworlds-seed:focus-visible,
 .myworlds-name-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .myworlds-status { min-height: 1.5em; margin-top: 0.75rem; font-size: 0.875rem; }

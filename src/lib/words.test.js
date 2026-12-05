@@ -108,6 +108,21 @@ describe('the glossary', () => {
     expect(wayOut('universe')).toBe('Universe map');
     expect(wayOut(undefined)).toBe(WORDS.universeMap);
   });
+
+  it('has one word for each view and for the way back to it', () => {
+    expect(WORDS.universeSwitch).toBe('Universe');
+    expect(WORDS.classicSite).toBe('Classic site');
+    expect(WORDS.universeMap).toBe('Universe map');
+    expect(WORDS.backToMap).toBe('Back to the universe map');
+    expect(WORDS.backToClassic).toBe('Back to the classic site');
+    expect(WORDS.classicSwitch, 'the switch says “Classic site”, as the menus do').toBeUndefined();
+  });
+
+  it('retires the switch’s old short word where it stood as a label', () => {
+    expect(retiredIn([{ text: 'Classic', line: 1 }])).toHaveLength(1);
+    expect(retiredIn([{ text: 'Classic site', line: 1 }])).toHaveLength(0);
+    expect(retiredIn([{ text: 'The classic site', line: 1 }])).toHaveLength(0);
+  });
 });
 
 describe('reading a file’s words', () => {

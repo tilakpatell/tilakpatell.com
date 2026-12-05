@@ -9,6 +9,7 @@
 //   three          'auto' | 'on' | 'off', whether to draw in 3D (lib/gpu: 'tp-3d')
 //   sharpness      0.5 – 2, the pixel ratio against the level's own (lib/device: 'tp-sharpness')
 //   motion         'auto' (the system's) | 'full' | 'reduced' ('tp-motion', html[data-motion])
+//   mode           'system' | 'light' | 'dark' (theme/ThemeProvider and index.html: 'tp-mode', html[data-mode])
 //   sound          on or off (lib/audio: 'tp-sound')
 //   volume, music, voices   0 – 1 (lib/audio: 'tp-volume' { master, music, voices })
 //   voicesOn       whether anyone speaks (lib/audio: 'tp-voices' 'off'; a world's Menu and ⌘K switch it too)
@@ -21,12 +22,13 @@
 // Pure but for the storage it's handed (the page's localStorage by default).
 
 import { RENDERER_NAMES } from '../../runtime/backend.js';
+import { MODE_KEY, modeChoice } from '../../theme/mode.js';
 
 export const KEY = 'tp-settings';
 const LEVELS = ['low', 'mid', 'high', 'ultra'];
 const MODES = ['auto', ...LEVELS];
 
-export const DEFAULTS = Object.freeze({ v: 1, quality: 'auto', three: 'auto', sharpness: 1, motion: 'auto', sound: true, volume: 1, music: 1, voices: 1, voicesOn: true, askBigDownload: true, capped: null });
+export const DEFAULTS = Object.freeze({ v: 1, quality: 'auto', three: 'auto', sharpness: 1, motion: 'auto', mode: 'system', sound: true, volume: 1, music: 1, voices: 1, voicesOn: true, askBigDownload: true, capped: null });
 
 export const renderResolutionLabel = (value) => value === 1 ? 'Preset default' : `${Math.round(value * 100)}%`;
 
@@ -72,6 +74,7 @@ function clean(s) {
     three: ['auto', 'on', 'off'].includes(s.three) ? s.three : DEFAULTS.three,
     sharpness: Number.isFinite(sharp) ? Math.min(2, Math.max(0.5, sharp)) : DEFAULTS.sharpness,
     motion: ['auto', 'full', 'reduced'].includes(s.motion) ? s.motion : DEFAULTS.motion,
+    mode: ['system', 'light', 'dark'].includes(s.mode) ? s.mode : DEFAULTS.mode,
     sound: typeof s.sound === 'boolean' ? s.sound : DEFAULTS.sound,
     volume: unit(s.volume, DEFAULTS.volume),
     music: unit(s.music, DEFAULTS.music),
@@ -96,6 +99,7 @@ function legacy(store) {
   if (sharp != null) out.sharpness = sharp;
   const motion = get(store, 'tp-motion');
   out.motion = motion === 'full' || motion === 'reduced' ? motion : 'auto';
+  out.mode = modeChoice(get(store, MODE_KEY));
   out.askBigDownload = get(store, 'tp-ask-download') !== 'off';
   const vol = json(get(store, 'tp-volume'));
   if (vol && typeof vol === 'object') {
@@ -128,6 +132,7 @@ export function write(patch, store = pageStore()) {
   set(store, 'tp-sound', next.sound ? 'on' : 'off');
   set(store, 'tp-sharpness', String(next.sharpness));
   set(store, 'tp-motion', next.motion === 'auto' ? null : next.motion);
+  set(store, MODE_KEY, next.mode === 'system' ? null : next.mode);
   set(store, 'tp-ask-download', next.askBigDownload ? null : 'off');
   set(store, 'tp-voices', next.voicesOn ? null : 'off');
   set(store, 'tp-volume', JSON.stringify({ master: next.volume, music: next.music, voices: next.voices }));

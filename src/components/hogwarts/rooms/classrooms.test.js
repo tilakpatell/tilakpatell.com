@@ -3,7 +3,7 @@ import library, { PAGES } from './library';
 import potions, { CAULDRONS } from './potions';
 import charms, { TIERS } from './charms';
 import defence from './defence';
-import owlery, { perches } from './owlery';
+import owlery, { dayAt, perches } from './owlery';
 import { AT, scopes } from './astronomy';
 import { heaps, surface } from './parts/needs';
 import { placeBooks, placeJars } from './parts/shelves';
@@ -129,5 +129,16 @@ describe('the top of the Astronomy Tower', () => {
       const at = [s.at[0], s.at[2]];
       expect((out[0] * at[0] + out[1] * at[1]) / Math.hypot(...at), s.id).toBeGreaterThan(0.9);
     }
+  });
+
+  it('shows the Owlery’s openings the day’s sky by day and the night’s by night', () => {
+    expect(dayAt(13)).toBe(1);
+    expect(dayAt(16)).toBe(1);
+    expect(dayAt(23)).toBe(0);
+    expect(dayAt(3)).toBe(0);
+    expect(dayAt(7)).toBeGreaterThan(0);
+    expect(dayAt(7)).toBeLessThan(1);
+    expect(dayAt(19.5)).toBeGreaterThan(0);
+    expect(dayAt(19.5)).toBeLessThan(1);
   });
 });

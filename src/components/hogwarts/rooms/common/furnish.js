@@ -5,7 +5,7 @@
 // something growing. Built into a room’s kit as static pieces.
 //
 //   trunk(kit, { at, ry, open, colour }) → [x, y, z]: the trunk’s middle (a lid up when open)
-//   pouffe(kit, { at, cloth, r })   seat(kit, { at, ry, w, cloth }) (a window seat’s cushion on a stone ledge)
+//   pouffe(kit, { at, cloth, r })   tuffet(kit, { at, cloth, trim, ry, s }) (a buttoned drum, piped)   seat(kit, { at, ry, w, cloth }) (a window seat’s cushion on a stone ledge)
 //   fourPoster(kit, { at, ry, hangings, quilt, len, w, carved }) → [x, z]: the foot’s middle
 //   carvedChair(kit, { at, ry, cloth })
 //   roundDoor(kit, { at, ry, r, wood }) a round door in a wall (its middle at `at`, facing out along ry)
@@ -38,29 +38,53 @@ export function trunk(kit, { at, ry = 0, open = false, colour = '#4a2e1c' }) {
   return [at[0], at[1] + 0.45, at[2]];
 }
 
+// a pouffe: a tuffet in the cloth, piped in a darker shade of it (it was a squashed ball)
 export function pouffe(kit, { at, cloth = '#7a1c22', r = 0.3 }) {
-  const fab = kit.paint(cloth, { rough: 0.95, scan: 'adobe', metres: 0.5, strength: 0.25 });
-  const g = new THREE.SphereGeometry(r, 16, 10);
-  g.scale(1, 0.62, 1);
-  kit.add(fab, g, { at: [at[0], at[1] + r * 0.6, at[2]] });
-  kit.add('darkoak', new THREE.TorusGeometry(r * 0.92, 0.025, 6, 20).rotateX(Math.PI / 2), { at: [at[0], at[1] + 0.06, at[2]] });
+  tuffet(kit, { at, cloth, trim: shade(cloth, 0.6), s: r / 0.29, ry: at[0] * 3.1 + at[2] });
+}
+const shade = (hex, k) => `#${new THREE.Color(hex).multiplyScalar(k).getHexString()}`;
+
+const lathe = (pts, seg) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+
+// a tuffet: a buttoned drum of cloth, its top domed and sat in, piped in another colour round its top and foot,
+// on four short turned feet
+export function tuffet(kit, { at, cloth, trim, ry = 0, s = 1 }) {
+  const [x, y, z] = at;
+  // (from its foot up, so its faces are outward)
+  const body = lathe([[0.27, 0.07], [0.285, 0.1], [0.29, 0.2], [0.285, 0.32], [0.27, 0.36], [0.22, 0.385], [0.12, 0.395], [0.001, 0.4]], kit.tier === 'low' ? 12 : 20);
+  kit.add(kit.cloth(cloth), body, { at: [x, y, z], ry, scale: s });
+  // (on low the drum alone: fewer triangles than the stool and cushion it replaced)
+  if (kit.tier === 'low') return;
+  const pipe = kit.cloth(trim, { sheen: 0.5 });
+  kit.add(pipe, new THREE.TorusGeometry(0.278, 0.014, 4, 24).rotateX(Math.PI / 2), { at: [x, y + 0.345 * s, z], scale: s });
+  kit.add(pipe, new THREE.TorusGeometry(0.272, 0.014, 4, 24).rotateX(Math.PI / 2), { at: [x, y + 0.075 * s, z], scale: s });
+  // (the buttons pulled into the top, and the cloth puckered round each)
+  for (let b = 0; b < 5; b++) {
+    const t = ry + (b / 5) * Math.PI * 2;
+    const [bx, bz] = b === 4 ? [0, 0] : [Math.sin(t) * 0.14 * s, Math.cos(t) * 0.14 * s];
+    kit.add(pipe, new THREE.SphereGeometry(0.016, 6, 4), { at: [x + bx, y + (b === 4 ? 0.396 : 0.389) * s, z + bz], scale: s });
+  }
+  for (let f = 0; f < 4; f++) {
+    const t = ry + Math.PI / 4 + (f / 4) * Math.PI * 2;
+    kit.add('darkoak', lathe([[0.001, 0], [0.025, 0.0], [0.032, 0.03], [0.022, 0.06], [0.03, 0.075], [0.001, 0.075]], 8), { at: [x + Math.sin(t) * 0.2 * s, y, z + Math.cos(t) * 0.2 * s], scale: s });
+  }
 }
 
 export function seat(kit, { at, ry = 0, w = 1.2, cloth = '#7a1c22', d = 0.5 }) {
   const f = frame(kit, { at, ry });
   f.box('freestone', 0, 0, 0, w, 0.44, d);
-  f.add(kit.paint(cloth, { rough: 0.95, scan: 'adobe', metres: 0.5, strength: 0.25 }), soft(w - 0.06, 0.1, d - 0.04, 0.04), { y: 0.49 });
+  f.add(kit.cloth(cloth), soft(w - 0.06, 0.1, d - 0.04, 0.04), { y: 0.49 });
 }
 
 // a four-poster: turned posts, a panelled head, the curtains on a rail round the tester (drawn back at the
 // foot, hanging full at the head), a valance, a quilt in the house’s colour turned down over the sheet
 export function fourPoster(kit, { at, ry = 0, hangings = '#7a1c22', quilt = null, len = 2.1, w = 1.3, h = 2.3, carved = 'darkoak' }) {
   const f = frame(kit, { at, ry });
-  const cloth = kit.paint(hangings, { rough: 0.95, scan: 'adobe', metres: 0.6, strength: 0.3, side: THREE.DoubleSide });
+  const cloth = kit.cloth(hangings, { side: THREE.DoubleSide, sheen: 0.45 });
   f.box(carved, 0, 0.22, 0, w, 0.22, len);
-  f.add(kit.paint('#ebe4d4', { rough: 0.95 }), soft(w - 0.08, 0.2, len - 0.1, 0.06), { y: 0.54, z: 0.02 });
-  f.add(kit.paint(quilt ?? hangings, { rough: 0.95, scan: 'adobe', metres: 0.5, strength: 0.35 }), soft(w - 0.02, 0.06, len * 0.66, 0.03), { y: 0.66, z: len * 0.16 });
-  f.add(kit.paint('#f3eee2', { rough: 0.95 }), soft(w - 0.36, 0.14, 0.38, 0.06), { y: 0.72, z: -len / 2 + 0.3 });
+  f.add(kit.cloth('#ebe4d4', { weave: 0.004, sheen: 0.15, nap: 0.1 }), soft(w - 0.08, 0.2, len - 0.1, 0.06), { y: 0.54, z: 0.02 });
+  f.add(kit.cloth(quilt ?? hangings, { weave: 0.008, nap: 0.24 }), soft(w - 0.02, 0.06, len * 0.66, 0.03), { y: 0.66, z: len * 0.16 });
+  f.add(kit.cloth('#f3eee2', { weave: 0.004, sheen: 0.15, nap: 0.1 }), soft(w - 0.36, 0.14, 0.38, 0.06), { y: 0.72, z: -len / 2 + 0.3 });
   // the posts, turned; the head panelled to the tester
   for (const x of [-w / 2, w / 2]) for (const z of [-len / 2, len / 2]) {
     f.cyl(carved, x, 0, z, 0.05, 0.05, h, { seg: 8 });

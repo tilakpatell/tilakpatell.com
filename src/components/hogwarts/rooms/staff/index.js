@@ -21,6 +21,7 @@ export const STAFF_ROOMS = {
   'filch-office': { name: 'Mr Filch’s office', load: () => import('./filchOffice.js') },
   'snape-office': { name: 'Professor Snape’s office', load: () => import('./snapeOffice.js') },
   'lupin-office': { name: 'The Defence teacher’s office', load: () => import('./lupinOffice.js') },
+  'flitwick-office': { name: 'Professor Flitwick’s office', load: () => import('./flitwickOffice.js') },
 };
 
 // where each is gone into from: a landing of the staircase (rules/staircases.js), or another room’s door
@@ -39,4 +40,5 @@ export const ENTERED = {
   'filch-office': 'trophy',
   'snape-office': 'potions',
   'lupin-office': 'defence',
+  'flitwick-office': 'charms',
 };
