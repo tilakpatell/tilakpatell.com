@@ -13,8 +13,8 @@ describe('the first step the hub offers', () => {
     expect(ghost([])).toEqual(BEGIN);
     expect(nextUnfinished([])).toBe('shire');
   });
-  it('once the Road is ridden, says walk it yourself, and the Road is ridden again beside it', () => {
-    expect(firstStep([], { ridden: true })).toEqual({ ...BEGIN, label: 'Now walk it yourself · Begin at the Shire' });
+  it('once the Road is ridden, says play it yourself, and the Road is ridden again beside it', () => {
+    expect(firstStep([], { ridden: true })).toEqual({ ...BEGIN, label: 'Now play it yourself · Begin at the Shire' });
     expect(ghost([], { ridden: true })).toEqual(AGAIN);
   });
   it('carries on at the first chapter not won, even when a later one has seals', () => {

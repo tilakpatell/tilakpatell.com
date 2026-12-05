@@ -8,13 +8,14 @@ describe('a year by distance', () => {
     for (let out = 100; out < 30000; out *= 1.4) expect(yearAt(out * 1.4)).toBeGreaterThan(yearAt(out));
   });
 
-  it('goes round a whole number of times a cycle, once at the least', () => {
+  it('goes round a whole number of times in sixty-four cycles, once at the least, as the worlds do', () => {
     for (let out = 60; out < 60000; out *= 1.3) {
-      expect(Number.isInteger(revsAt(out))).toBe(true);
-      expect(revsAt(out)).toBeGreaterThanOrEqual(1);
+      expect(Number.isInteger(revsAt(out) * 64)).toBe(true);
+      expect(revsAt(out) * 64).toBe(worldRevs(out));
+      expect(revsAt(out) * 64).toBeGreaterThanOrEqual(1);
     }
     expect(revsAt(140)).toBeGreaterThan(revsAt(600));
-    expect(revsAt(50000)).toBe(1);
+    expect(revsAt(60000)).toBe(1 / 64);
   });
 
   it('gives the hand-made worlds a longer cycle, so a year of days is still whole turns by the law', () => {

@@ -641,7 +641,7 @@ export async function create(canvas, ctx) {
       state.sectorWas = id; // (a major area is named once, crossing into it: regionOf.js)
     },
   });
-  const landing = createSceneLanding({ map, workers: ctx.rt?.workers ?? null, tier, small, reduced, things: () => expanse.things(), ship: () => state.ship, setShip: (s) => (state.ship = s), busy: () => onFoot() || Boolean(state.crash), dropAuto: () => dropAuto(), invalidate: () => ctx.invalidate(), camera, emit: (e) => emit(e), note: (text, s = 3) => { state.note = { text, until: wall() + s }; }, pocket: universe !== UNIVERSE, flyInto: (id) => flyInto(id), open: (id) => landingOpen(removed, id, state.clock), placeName: (id) => placeName(id), roar: (k) => { roar ??= entrySound(); roar.set(k); }, hush: () => quietRoar(), prepare: (o) => warm(o), model: () => state.model, begin: (id) => { powers.cancel(); unique.clear(); hunters?.clear(); events.clear(); dropAuto(); state.dive = { id, start: performance.now(), generated: true }; }, end: () => { state.dive = null; } }); // (each thunk reads a name declared further down)
+  const landing = createSceneLanding({ map, workers: ctx.rt?.workers ?? null, tier, small, reduced, things: () => expanse.things(), ship: () => state.ship, setShip: (s) => (state.ship = s), busy: () => onFoot() || Boolean(state.crash), dropAuto: () => dropAuto(), invalidate: () => ctx.invalidate(), camera, emit: (e) => emit(e), note: (text, s = 3) => { state.note = { text, until: wall() + s }; }, pocket: universe !== UNIVERSE, flyInto: (id, colour) => flyInto(id, colour), crash: (e) => { if (!state.crash) startCrash({ type: 'crash', ...e }); }, open: (id) => landingOpen(removed, id, state.clock), placeName: (id) => placeName(id), roar: (k) => { roar ??= entrySound(); roar.set(k); }, hush: () => quietRoar(), prepare: (o) => warm(o), model: () => state.model, begin: (id) => { powers.cancel(); unique.clear(); hunters?.clear(); events.clear(); dropAuto(); state.dive = { id, start: performance.now(), generated: true }; }, end: () => { state.dive = null; } }); // (each thunk reads a name declared further down)
   const charted = createSceneChart({ places: () => places, sectors: () => expanse.sectors(), workers: ctx.rt?.workers ?? null, universe, shared: universe === UNIVERSE, store: universeStore(), t: () => state.spaceT }); // (the nav map's chart of them, and the places you know: charted/sceneChart.js; places and state are declared further down)
   const places = createScenePlaces({ group: map, universe, expanse, workers: ctx.rt?.workers ?? null, startAt: props.startAt, toScreen: (...a) => toScreen(...a), prepare: (o) => warm(o), emit: (e) => { charted.heard(e); emit(e); }, note: (text) => (state.note = { text, until: wall() + 3 }), device: device(), tags: () => props.tags?.current ?? null, onPick: (id) => navTo(id), frame: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect, obstacles: labelBoxes }), named: (ids) => charted.named(ids) });
   // lane 4a's things in space played: E at one, a storm's drain, a pulsar's beam, a wormhole's throw (things/index.js)
@@ -3143,14 +3143,17 @@ export async function create(canvas, ctx) {
     const s = state.ship;
     // (into a black hole out in the generated universe: its well is what it went into, maw.js's)
     const well = e.swallowed ? (e.well ?? MAW) : null;
-    const solid = well?.far ? { at: well.at, r: well.shadow } : (solidsNow.find((o) => o.id === e.id) ?? SOLIDS.find((o) => o.id === e.id));
+    // (a plunge's body, the landing's, should the frame's solids have none for it: e.ball)
+    const solid = well?.far ? { at: well.at, r: well.shadow } : (solidsNow.find((o) => o.id === e.id) ?? SOLIDS.find((o) => o.id === e.id) ?? e.ball);
+    // a generated body or a rogue (sceneLanding.js's crashOf): a giant goes down into its clouds, in its colour; anything else takes its crater
+    const gen = landing.crashOf(e.id);
     const center = new THREE.Vector3(...solid.at);
     const from = new THREE.Vector3(s.x, s.y, s.z);
     const normal = from.clone().sub(center).normalize();
     // into a wonder, it's a crash of its own kind
     const wonder = wonderById(e.id) ?? (e.id.includes('-') ? wonderById(e.id.split('-')[0]) : null);
     // (a wonder with a world of its own, the Citadel, crashes under its own name)
-    const kind = !wonder || (wonder.id !== e.id && !solid.part) ? null : wonder.kind === 'star' || wonder.kind === 'pulsar' || wonder.kind === 'binary' || wonder.kind === 'graveyard' ? 'star' : wonder.kind.endsWith('giant') || wonder.kind === 'rogue' ? 'giant' : wonder.world ? wonder.id : null;
+    const kind = !wonder || (wonder.id !== e.id && !solid.part) ? (gen?.giant ? 'giant' : null) : wonder.kind === 'star' || wonder.kind === 'pulsar' || wonder.kind === 'binary' || wonder.kind === 'graveyard' ? 'star' : wonder.kind.endsWith('giant') || wonder.kind === 'rogue' ? 'giant' : wonder.world ? wonder.id : null;
     const swallow = Boolean(e.swallowed);
     state.crash = {
       age: 0, // seconds of frames since the hit (a hidden tab pauses it)
@@ -3159,7 +3162,10 @@ export async function create(canvas, ctx) {
       kind,
       world: wonder?.world ?? null,
       page: wonder?.page ?? null, // (the Citadel: its own world, inside)
-      colour: kind === 'giant' ? (wonder.color ?? wonder.colors?.[0] ?? null) : null, // (the rogue's: its auroras, not its near-black rock)
+      colour: kind === 'giant' ? (wonder?.color ?? wonder?.colors?.[0] ?? gen?.colour ?? null) : null, // (the rogue's: its auroras, not its near-black rock)
+      solid, // what it went into, its place kept moving (a generated body's goes on round its star): where it comes back out from
+      gen: Boolean(gen),
+      surface: planetOf[e.id]?.surface ?? gen?.surface ?? null, // (the mesh the shockwave and the crater are laid over)
       swallow, // into the black hole: the fall, then on through to what's beyond it
       well, // (whose fall it is: the Maw's, or a generated black hole's)
       exit: null, // (a generated one's far side, once it's found: farSide.js)
@@ -4149,7 +4155,7 @@ export async function create(canvas, ctx) {
     } else if (!c.impact) {
       c.impact = true;
       m.group.visible = false;
-      crashFx.hit({ point: c.point, normal: c.normal, body: planetOf[c.id]?.surface ?? null, radius: c.radius, sun: c.sun, colour: c.colour });
+      crashFx.hit({ point: c.point, normal: c.normal, body: c.surface ?? null, radius: c.radius, sun: c.sun, colour: c.colour, gas: c.kind === 'giant' });
       // (and your ship goes up as theirs do, into the shockwave)
       if (!c.sun) burn(c.point, LENGTH * 2);
       state.shake = reduced ? 0 : c.kind === 'giant' ? 1.4 : 1;
@@ -4177,11 +4183,13 @@ export async function create(canvas, ctx) {
         arms().reload();
       } else if (c.sun || !isPlace(c.id)) {
         // the sun (or a star), or a wonder out in deep space: back out the way it went in, facing away
-        const solid = c.ship ? { at: c.centre, r: c.radius } : (SOLIDS.find((o) => o.id === c.id) ?? { at: SUN.at, r: SUN.r });
+        // (a generated body: its own, where it's gone on to round its star since the hit, landing.ball, and out past its air)
+        const solid = c.ship ? { at: c.centre, r: c.radius } : (SOLIDS.find((o) => o.id === c.id) ?? (c.gen ? landing.ball(c.id) : null) ?? c.solid ?? { at: SUN.at, r: SUN.r });
         const out = c.from.clone().sub(new THREE.Vector3(...solid.at));
         if (c.id === 'sun') out.y = 0;
         out.normalize();
-        const r = (c.sun ? hotEdge(solid.r) : solid.r) + 12; // (a star's out past its heat: starHeat.js)
+        const edge = c.sun ? hotEdge(solid.r) : solid.r; // (a star's out past its heat: starHeat.js)
+        const r = c.gen ? Math.max(edge + 12, airTop(solid) + ENTRY.clear) : edge + 12;
         at = { x: solid.at[0] + out.x * r, y: c.id === 'sun' ? SHIP.height : solid.at[1] + out.y * r, z: solid.at[2] + out.z * r, heading: headingTo(out.x, out.z) };
       } else at = parkAt(c.id, [c.from.x, c.from.z]);
       state.ship = { ...state.ship, x: at.x, y: at.y, z: at.z, heading: at.heading, speed: 0, vy: 0, lift: 0, pitch: 0, bank: 0, rate: 0, tipRate: 0, rollRate: 0, lean: 0, edge: false };
@@ -4668,11 +4676,12 @@ export async function create(canvas, ctx) {
     ctx.invalidate();
     return true;
   };
-  // Flown down into a planet's air (fly's entering()): straight on into its
-  // world, the way E and the panel's button go (the page dives in), not a
-  // landing beside the ship first. The ship's stopped where it is, so the
-  // next frame isn't another way in, nor on into the ground
-  const flyInto = (id) => {
+  // Flown down into a planet's air (the landing's dive, behind its white-out:
+  // landing/sceneLanding.js): on into its world, the way E and the panel's
+  // button go (the page fades, in `colour`, the cloud the dive came down
+  // through), not a landing beside the ship first. The ship's stopped where
+  // it is, so the next frame isn't another way in, nor on into the ground
+  const flyInto = (id, colour = null) => {
     const to = flownInto(id);
     if (!to || !props.onOpen) return false;
     dropAuto();
@@ -4682,7 +4691,7 @@ export async function create(canvas, ctx) {
     state.boosting = false;
     speedFeel.reset();
     engine?.set({ speed: 0, boost: false, on: false });
-    props.onOpen(to);
+    props.onOpen(to, colour ? { colour } : undefined);
     return true;
   };
   // what a planet's landing is called, as the panel's Land button has it (Middle-earth, not The Lord of the Rings)
@@ -6509,7 +6518,8 @@ export async function create(canvas, ctx) {
     },
     // fly into a planet; the page fades to it and goes after `ms`
     dive(id) {
-      if (reduced || !planetOf[id] || !state.pose) return 0;
+      // (already on its way down, the landing's dive: flown in, the page's way in follows it)
+      if (reduced || !planetOf[id] || !state.pose || landing.diving()) return 0;
       powers.cancel();
       unique.clear();
       state.dive = { id, start: performance.now(), from: { ...state.pose, target: [...state.pose.target] } };

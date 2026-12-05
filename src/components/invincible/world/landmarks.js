@@ -353,7 +353,7 @@ export async function buildLandmarks(world, uniforms) {
     addCar(b, 'car', { x: m.x + m.w / 2 + 14, z: m.z + 8, yaw: Math.PI / 2 });
   }
 
-  // ── the Graysons': the porch, the mailbox, Mom's car in the drive ──
+  // ── the Graysons': the porch and the mailbox ──
   {
     const home = world.places.find((p) => p.id === 'home');
     const h = world.houses.find((q) => q.home);
@@ -371,8 +371,7 @@ export async function buildLandmarks(world, uniforms) {
     nm.position.set(h.x + 2.36, 1.2, home.door[1] + s * 2.4);
     nm.rotation.y = Math.PI / 2;
     group.add(nm);
-    const dx = h.w >= 12 ? h.w * 0.5 - 2.7 : h.w * 0.5 + 1.8;
-    addCar(b, 'car', { x: h.x + s * dx, z: fz + s * 4.2, yaw: s > 0 ? Math.PI : 0 });
+    // (Mom's car in the drive is the fleet's model now: ./yards.js parks it)
   }
 
   group.add(b.build(mats));

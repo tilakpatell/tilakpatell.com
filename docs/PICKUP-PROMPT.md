@@ -7,7 +7,7 @@ The lanes at the bottom are the open pull requests on 14 October 2026, so they w
 ## The prompt
 
 ```text
-You're picking up work on my portfolio site, tilakpatell.com (https://github.com/tilakpatell/new-portfolio-website). Claude sessions on my other account started it. Other sessions are working other lanes at the same time, so stay in yours.
+You're picking up work on my portfolio site, tilakpatell.com (https://github.com/tilakpatell/tilakpatell.com). Claude sessions on my other account started it. Other sessions are working other lanes at the same time, so stay in yours.
 
 LANE:        {{short name, e.g. "Galaxy perf"}}
 START FROM:  {{main | an existing branch, e.g. origin/claude/sharp-carson-h9c6mp | an open PR, e.g. #246}}
@@ -25,7 +25,7 @@ You have none of those sessions' conversation history. The `Claude-Session:` lin
 When the docs and the code disagree, trust the code and fix the doc.
 
 ## 1. Set up
-- No clone yet? Run `git clone https://github.com/tilakpatell/new-portfolio-website.git`. Work in your own worktree or clone, never in a checkout another session is using.
+- No clone yet? Run `git clone https://github.com/tilakpatell/tilakpatell.com.git`. Work in your own worktree or clone, never in a checkout another session is using.
 - Run `git fetch --all --prune`.
 - Starting from main: `git checkout -b claude/<lane-slug> origin/main`.
 - Starting from a branch or PR: check it out, then `git merge origin/main`. Merge, don't rebase. The repo uses merge commits, and nobody force-pushes.
@@ -40,6 +40,7 @@ When the docs and the code disagree, trust the code and fix the doc.
 - Then tell me, in a few lines: what's done, what's half-done, what you'll do this session, and which files you expect to touch. Carry on without waiting, unless the goal is unclear or the work would cross into another lane.
 
 ## 3. Rules
+The whole of a session, from its branch to its merge, is docs/SESSION.md; what a change must write down, and where, is docs/DOCUMENTING.md. Read both: a pull request whose code changed with no page changed fails its Docs check.
 Follow the owner's standing rules. They're in two places: the "Standing rules" section of docs/superpowers/specs/2026-10-05-autopilot-design.md, and step 5 of .claude/skills/autopilot/SKILL.md. These are the easiest to break:
 - Game rules and other pure logic go in tested modules (rules.js and the like), apart from the drawing. Write the tests first.
 - No runtime calls to asset services. Fetch or generate assets ahead of time, commit them, and credit them.
@@ -57,7 +58,7 @@ Follow the owner's standing rules. They're in two places: the "Standing rules" s
 - docs/architecture.md, README.md and the backlog are shared by every session. Edit only your own area's part of each, and keep it small.
 
 ## 4. Check
-- Run `npm run lint`, `npm test` and `npm run build`.
+- Run `npm run lint`, `npm test`, `npm run build`, `node scripts/health.mjs --check --skip build` and `node scripts/docs-check.mjs`.
 - For anything visible, run `node scripts/autopilot-check.mjs --routes <the routes you touched>`. Then open the screenshots and look at them. Add `--phone` for layout changes.
 - Never skip or quieten a test. If something is red, fix it.
 

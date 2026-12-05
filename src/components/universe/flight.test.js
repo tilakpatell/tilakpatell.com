@@ -124,23 +124,23 @@ describe('diving into a generated planet', () => {
     const state = { from: 'universe', row: { id: 'e:1,0:3:0' }, cover: '#a0b0c0' };
     const hand = { type: 'land', what: 'hand', id, colour: '#a0b0c0', to: '/to/e:1,0:3:0?at=1,2,3', state };
     expect(landAction(hand, { asked: false })).toEqual({ leave: { id, mode: 'dive', colour: '#a0b0c0' }, to: hand.to, state });
-    // (a hand-off with no cloud still covers the page, in white, never the fandom planets' colours)
+    // (a hand-off with no cloud still covers the page, in white, never the fandom planets' palettes)
     expect(landAction({ ...hand, colour: null }, { asked: false }).leave.colour).toBe('#ffffff');
     // (and one with no route has nowhere to go)
     expect(landAction({ ...hand, to: undefined }, { asked: false })).toBe(null);
     const cancel = { type: 'land', what: 'cancel', id };
     expect(landAction(cancel, { asked: false })).toEqual({ thaw: true });
     expect(landAction(cancel, { asked: true })).toBe(null);
-    expect(landAction({ type: 'land', what: 'turned', id, why: 'gas' }, { asked: false })).toBe(null);
+    expect(landAction({ type: 'land', what: 'crash', id, why: 'gas' }, { asked: false })).toBe(null);
     expect(landAction({ type: 'crash', id }, { asked: false })).toBe(null);
     expect(landAction(null)).toBe(null);
   });
 
   // (the page keeps its flight menu shut and Escape to itself meanwhile: a hand-made dive is leaving from the start)
-  it('holds a dive from its beginning till the hand-off or a give-up', () => {
+  it('holds a dive from its beginning till the hand-off, a give-up or a plunge’s crash', () => {
     const id = 'E:1,0:3:0';
     expect(divingNow(null, { type: 'land', what: 'begin', id })).toBe(id);
-    expect(divingNow(id, { type: 'land', what: 'turned', id: 'E:1,0:3:1', why: 'gas' })).toBe(id);
+    expect(divingNow(id, { type: 'land', what: 'crash', id, why: 'gas' })).toBe(null);
     expect(divingNow(id, { type: 'arrive', id: 'home' })).toBe(id);
     expect(divingNow(id, { type: 'land', what: 'hand', id, to: '/to/e:1,0:3:0' })).toBe(null);
     expect(divingNow(id, { type: 'land', what: 'cancel', id })).toBe(null);

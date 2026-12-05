@@ -22,7 +22,8 @@
 
 import { HALL } from './hall';
 import { ISLAND, islandPlan } from './island';
-import { box, pathAt, pathHeight, round } from './walk';
+import { netSolids, stallSolids } from './stations';
+import { pathAt, pathHeight } from './walk';
 
 export const TERRACES = {
   towels: { angle: 2.9, out: 37.2, y: -7, flip: true, radius: 8.6 },
@@ -51,22 +52,11 @@ export function toLocal(name, { x, z, yaw = 0 }) {
   return { x: (x - cx) * c - (z - cz) * s, z: (x - cx) * s + (z - cz) * c, yaw: yaw - turnOf(t) };
 }
 
-// the towel area (./towels.js): the lines' six poles, the hero's towel in
-// its case, the basket; and the net centre (./netcentre.js): the booth's
-// three sides and its desk, the chair, the signboard's posts
-const LINES = [
-  [5.9, -2.9, 4.05],
-  [5.6, -0.2, 3.6],
-  [5.2, 2.5, 3.15],
-];
+// the towel area and the net centre: what stands on each is ./stations.js's
 const FLOORS = {
-  towels: { floor: 8, start: { x: 0, z: 6.4, yaw: 0 }, solids: [...LINES.flatMap(([x, z, top]) => [round(-x, z, 0.1, top), round(x, z, 0.1, top)]), round(4.3, 5.1, 0.85, 2.6), round(-6.3, 2.4, 0.62, 0.7)] },
+  towels: { floor: 8, start: { x: 0, z: 6.4, yaw: 0 }, solids: stallSolids() },
   talkies: HALL,
-  net: {
-    floor: 6,
-    start: { x: 0, z: 4.6, yaw: 0 },
-    solids: [box(0, -0.6, 1.8, 0.85, 1.25), box(-1.85, -0.5, 0.05, 1.15, 2.6), box(1.85, -0.5, 0.05, 1.15, 2.6), box(0, -1.6, 1.9, 0.05, 2.6), box(-0.3, 1.3, 0.48, 0.47, 0.95), round(-2.85, -4.02, 0.12, 4.6), round(2.85, -4.02, 0.12, 4.6)],
-  },
+  net: { floor: 6, start: { x: 0, z: 4.6, yaw: 0 }, solids: netSolids() },
 };
 
 const SLOPE = 0.5; // a stair's fall to its run

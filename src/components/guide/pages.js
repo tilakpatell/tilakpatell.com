@@ -432,7 +432,7 @@ export const PAGES = {
       },
     ],
     tips: [
-      ['The Red Book', 'Touch what stands up on a page: three to five things on each answer. Play it opens that place’s game; Walk it starts the Road there.'],
+      ['The Red Book', 'Touch what stands up on a page: three to five things on each answer. Play opens that place’s chapter, to walk about in; Ride the Road from here starts the long ride at that page. The Menu’s ways through Middle-earth says how the book, the Road and the chapters fit together.'],
       ['The Palantír', 'The smoke parts on the Eye of Sauron, and it follows where you look. Hold it long and it speaks to you; longer, and it sees you.'],
       ['The study', 'Bilbo’s study answers too: stir the fire, snuff a candle, draw Sting, blow smoke rings, take down a book. The round door opens on the Road, the map on the wall on the map.'],
       ['The window', 'Out of the round window: Gandalf at the gate, and over him Eru’s light and the Valar in the stars. Point at each to hear who they are.'],

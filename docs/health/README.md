@@ -19,7 +19,7 @@ One module per number in `scripts/health/<id>.mjs`; `scripts/health.mjs` lists t
 
 ## The steward
 
-`.claude/skills/health/SKILL.md` (to come: the plan's task 6) is the protocol a Routine runs every eight hours: one repair, verified with `scripts/autopilot-check.mjs`, one pull request, merged, logged on `/changes` as `kind: "health"`, then the ratchet. It shares the autopilot's pause switch (`docs/autopilot/budget.json`). `backlog.md` here is what it does next when nothing is over budget.
+The steward’s skill (a `health` skill under `.claude/skills/`, to come: the plan's task 6) is the protocol a Routine runs every eight hours: one repair, verified with `scripts/autopilot-check.mjs`, one pull request, merged, logged on `/changes` as `kind: "health"`, then the ratchet. It shares the autopilot's pause switch (`docs/autopilot/budget.json`). `backlog.md` here is what it does next when nothing is over budget.
 
 ## Files
 
@@ -30,5 +30,7 @@ One module per number in `scripts/health/<id>.mjs`; `scripts/health.mjs` lists t
 | `docs/health/budgets.json` | the ceilings |
 | `docs/health/RULES.md` | what may import what, how big a file may grow, what must have tests |
 | `docs/health/backlog.md` | the steward's queue |
+| `scripts/health/doc-map.mjs`, `doc-paths.mjs` | the docs’ two numbers: folders of `src/` with no architecture entry, and files the living docs name that are gone (`docs/DOCUMENTING.md`) |
+| `scripts/docs-check.mjs` | not a number but a gate on each pull request: code changed, so a page changed or a line says why |
 | `src/data/health/latest.json`, `history.jsonl` | the latest numbers and every ratchet, for `/changes` |
 | `.github/workflows/ci.yml` | `health.mjs --check` after the build |
