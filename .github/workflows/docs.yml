@@ -1,10 +1,15 @@
 name: Docs
 
-# A change leaves its page (docs/DOCUMENTING.md): a pull request that changes
-# code changes a doc with it, or its body says in one line why none was
-# needed (`Docs: none, <why>`). A workflow of its own, apart from ci.yml, so
-# an edit to the body (which is where that line goes) runs this check again
-# in seconds without building the site again.
+# The documentation step of every pull request (docs/DOCUMENTING.md): the
+# change (code changed, so a page changed with it, or a line in a commit or
+# the pull request’s body says why none was needed: `Docs: none, <why>`) and
+# the tree (every page in its shape and its order: scripts/docs-tree.mjs).
+# A workflow of its own, apart from ci.yml, so an edit to the body runs it
+# again in seconds without building the site again. The body and every
+# commit message of the pull request are read from the API as the job runs,
+# so a re-run sees a body edited since. The same gate runs on the machine
+# before a push (.githooks/pre-push, .claude/settings.json) and before the
+# deploy (deploy.yml).
 on:
   pull_request:
     branches: [main]
@@ -12,6 +17,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: docs-${{ github.event.pull_request.number }}
@@ -32,8 +38,17 @@ jobs:
         with:
           node-version: 22
 
-      # no install: the check reads names and words with Node alone. The body
-      # goes in by the environment, never into the command line.
-      - run: node scripts/docs-check.mjs --base HEAD^1
+      # no install: the check reads names and words with Node alone. What
+      # the pull request says goes in by the environment, never into the
+      # command line.
+      - name: The change and its pages, and every page in its shape
         env:
-          PR_BODY: ${{ github.event.pull_request.body }}
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          text="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" --jq '.body // ""')"
+          for page in 1 2 3; do
+            text="$text
+          $(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits?per_page=100&page=$page" --jq '.[].commit.message')"
+          done
+          DOCS_TEXT="$text" node scripts/docs-check.mjs --base HEAD^1
