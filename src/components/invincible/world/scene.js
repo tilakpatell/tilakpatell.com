@@ -25,6 +25,8 @@ import { buildGround } from './ground';
 import { buildJet } from './jet';
 import { buildLandmarks } from './landmarks';
 import { buildLife } from './life';
+import { createSkyLife } from './skyLifeKit';
+import { createWaterLife } from './waterLifeKit';
 import { createFleet } from './cars';
 import { LINES } from './lines';
 import { createNpcs } from './npcs';
@@ -94,6 +96,10 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
   let traffic = createTraffic({ cars: small ? 260 : 420, walkers: small ? 160 : 260 });
   const life = buildLife(traffic, fleet);
   scene.add(life.group);
+  // the air and the water alive (./skyLife.js, ./waterLife.js), in the city's group so the mirror reflects them
+  const skyLife = createSkyLife(world, { tier: engine.tier });
+  const waterLife = createWaterLife(world, { tier: engine.tier });
+  city.group.add(skyLife.group, waterLife.group);
   // (a shadow box this big wants more bias than the HQ games' rooms)
   engine.sun.shadow.normalBias = 0.12;
   engine.sun.shadow.bias = -0.0006;
@@ -813,6 +819,8 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
         traffic = stepTraffic(traffic, frameDt, { cx: camera.position.x, cz: camera.position.z, yaw: sim.yaw, scare });
         life.update(traffic, frameDt, camera, look?.night ?? 0);
       }
+      skyLife.update(frameDt, { hero: h.p, speed, night: look?.night ?? 0, dim, hold: sim.hold });
+      waterLife.update(frameDt, { night: look?.night ?? 0, dim, hold: sim.hold, camera });
       // the burnt city's embers, up off the street round him
       if (dim.embers && !calm && stride++ % 5 === 0) fx.vfx.sparks(new THREE.Vector3(h.p[0] + (Math.random() - 0.5) * 60, Math.max(h.p[1] - 20, groundAt(h.p[0], h.p[2])) + 1, h.p[2] + (Math.random() - 0.5) * 60), { count: 4, speed: 2.5, color: 0xffa040, to: 0x401000, life: 2.4, size: 0.16, dir: UPV, spread: 0.6, gravity: -0.6 });
       clouds.update(t, scene.fog);
@@ -909,6 +917,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     debug: {
       npcs,
       jet,
+      sky: skyLife,
       villains,
       world,
       bodies: BODIES,
@@ -940,6 +949,8 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
       course.dispose();
       ghosts.dispose();
       city.streets.dispose();
+      skyLife.dispose();
+      waterLife.dispose();
       city.streetLife.dispose();
       fleet.dispose();
       marsSite?.dispose();
