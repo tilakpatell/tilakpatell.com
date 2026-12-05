@@ -823,6 +823,9 @@ html:not([data-mode='dark'])[data-theme='bose'] .dark-scope { --accent: #ffffff;
 /* (display at no specificity, so Tailwind's `hidden` still hides a cap) */
 :where(.kbd, .guide-kbd) { display: inline-grid; }
 .kbd, .guide-kbd { place-items: center; min-width: 1.6rem; height: 1.6rem; padding: 0 0.4rem; border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: min(6px, var(--r-chip)); background: var(--surface-2); color: var(--text); font: 600 0.72rem/1 var(--font-mono); white-space: nowrap; }
+/* an arrow key or Enter, drawn as an icon (guide/KeyCap.jsx): as tall as a
+   capital in the cap's face, so ← ↑ ↓ → read as one row of keys */
+.kbd-glyph { display: block; width: 1.3em; height: 1.3em; }
 /* a pointer action (Click, Drag), not a key: dashed, and in the text face */
 .kbd.is-pointer, .guide-kbd.is-pointer { border-style: dashed; border-bottom-width: 1px; font-family: var(--font-sans); font-weight: 600; }
 /* a quiet one: a hint beside a control (the bar's ⌘K), not a key to learn */

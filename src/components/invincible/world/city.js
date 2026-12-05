@@ -15,6 +15,7 @@ import { STAGES, heightOf } from './demolish';
 import { isTenement } from './streetPlan';
 import { createStreetKit } from './streetKit';
 import { createStreetLife } from './streetLifeKit';
+import { createPaving } from './pavingKit';
 
 const M4 = new THREE.Matrix4();
 const Q = new THREE.Quaternion();
@@ -358,6 +359,9 @@ export function buildCity(world, { small = false, tier = 'mid', fleet = null } =
   // the streets lived in: the parked cars, the pavements' things, the shops (./streetLifeKit.js)
   const streetLife = createStreetLife(world, { tier, fleet });
   group.add(streetLife.group);
+  // the streets themselves: the kit's asphalt, kerbs and pavements over the painted ground (./pavingKit.js)
+  const paving = createPaving({ tier });
+  group.add(paving.group);
   if (fleet) group.add(fleet.group);
   const here = new THREE.Vector3();
   const eye = { position: here };
@@ -462,6 +466,7 @@ export function buildCity(world, { small = false, tier = 'mid', fleet = null } =
     },
     streets,
     streetLife,
+    paving,
     // (`camera`: the furniture and the tenements stream round it, in the city's frame: the mirror city's is turned)
     update(t, night, camera) {
       if (camera && streets.group.visible) {
@@ -469,6 +474,7 @@ export function buildCity(world, { small = false, tier = 'mid', fleet = null } =
         group.worldToLocal(here);
         streets.update(eye, Math.min(0.1, Math.max(0, t - lastT)));
         streetLife.update(eye, Math.min(0.1, Math.max(0, t - lastT)));
+        paving.update(eye, Math.min(0.1, Math.max(0, t - lastT)));
       }
       lastT = t;
       // the beacons blink at night
