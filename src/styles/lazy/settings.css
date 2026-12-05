@@ -34,20 +34,23 @@
 
 /* a segmented control: the choices in one pill, the chosen one lifted */
 .settings-seg { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; /* the track's edge: 2px of gap and a hair */ border-radius: var(--r-btn); background: var(--surface-2); }
-.settings-seg-btn { flex: 1 1 auto; min-height: 32px; padding: 0 12px; border-radius: var(--r-btn); font-size: var(--fs-xs); font-weight: 550; color: var(--muted); white-space: nowrap; transition: background var(--t-fast), color var(--t-fast); }
+.settings-seg-btn { flex: 1 1 auto; min-height: 36px; padding: 0 12px; border-radius: var(--r-btn); font-size: var(--fs-xs); font-weight: 550; color: var(--muted); white-space: nowrap; transition: background var(--t-fast), color var(--t-fast); }
 .settings-seg-btn:hover { color: var(--text); }
 .settings-seg-btn:disabled { cursor: not-allowed; opacity: 0.55; }
-.settings-seg-btn[aria-checked='true'] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px color-mix(in srgb, var(--shadow-ink) 14%, transparent), inset 0 -2px 0 var(--accent); }
+.settings-seg-btn[aria-checked='true'] { background: var(--surface); color: var(--text); font-weight: 650; /* chosen by weight and the lifted face, not by colour alone */ box-shadow: 0 1px 3px color-mix(in srgb, var(--shadow-ink) 14%, transparent), inset 0 -2px 0 var(--accent); }
 .settings-seg-btn:focus-visible, .settings-link:focus-visible, .settings-fold > summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 @media (pointer: coarse) {
   .settings-seg-btn { min-height: 44px; }
+  .settings-slider input { height: 44px; }
+  /* (held in a hand: nothing a visitor reads is under 14px) */
+  .settings-row-hint, .settings-note, .settings-reload, .settings-links span, .settings-facts { font-size: var(--fs-sm); }
 }
 
 /* a slider: the range and what it reads. Its label is the row's title, so
    the one inside is for a screen reader. */
 .settings-slider { display: grid; grid-template-columns: minmax(0, 1fr) minmax(3rem, auto); align-items: center; gap: 12px; min-height: 36px; font-size: var(--fs-sm); }
 .settings-slider label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.settings-slider input { width: 100%; min-width: 0; accent-color: var(--accent); }
+.settings-slider input { width: 100%; min-width: 0; height: 36px; /* the track is drawn as before; the taller box is what a pointer catches */ accent-color: var(--accent); }
 .settings-slider input:disabled { opacity: 0.4; }
 .settings-slider output { font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); }
 
@@ -83,7 +86,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); /* a phone on its side: clear of the notch */
   background: var(--scrim);
   animation: fade-in var(--t-fast) ease;
 }
@@ -107,7 +110,7 @@
 /* the section list: a row of chips over the body, until there is room for a column */
 .settings-rail { display: flex; flex: none; gap: 8px; overflow-x: auto; padding: 12px 20px; border-bottom: 1px solid var(--border); scrollbar-width: none; }
 .settings-rail::-webkit-scrollbar { display: none; }
-.settings-jump { flex: none; white-space: nowrap; }
+.settings-jump { flex: none; min-height: 36px; white-space: nowrap; }
 .settings-jump:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
 .settings-sheet .settings-body { flex: 1; min-height: 0; container-type: inline-size; }
@@ -126,8 +129,8 @@
    the right, every control starting on one edge */
 @container (min-width: 560px) {
   .settings-row { display: grid; grid-template-columns: var(--settings-label) minmax(0, 1fr); column-gap: var(--settings-gap); align-items: start; padding: 12px 0; }
-  .settings-row-head { margin-bottom: 0; padding-top: 8px; /* the title's line centred on a control's 38px */ }
-  .settings-row-control { min-height: 38px; /* a segmented control's height, so a row of words alone keeps the rhythm */ justify-content: center; }
+  .settings-row-head { margin-bottom: 0; padding-top: 10px; /* the title's line centred on a control's 42px */ }
+  .settings-row-control { min-height: 42px; /* a segmented control's height, so a row of words alone keeps the rhythm */ justify-content: center; }
   .settings-row-control > .settings-seg { display: inline-flex; align-self: flex-start; max-width: 100%; }
   .settings-seg-btn { min-width: 60px; /* On and Off are not slivers */ padding: 0 10px; /* five choices on one line beside the words on a tablet */ }
   .settings-slider { grid-template-columns: minmax(0, 1fr) 6rem; /* “Preset default”: every range ends on one edge */ }

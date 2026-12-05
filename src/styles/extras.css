@@ -352,6 +352,8 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 .theme-chip { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 40px; padding: 0 0.9rem 0 0.7rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 0.875rem; }
 .theme-chip[aria-pressed='true'] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
 .theme-chip:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+/* (a thumb's 44px: the chip itself grows, since its edge is its look) */
+@media (pointer: coarse) { .theme-chip { min-height: 44px; } }
 .theme-chip-dot { width: 12px; height: 12px; flex: none; border-radius: 999px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent); }
 
 /* ─── Résumé ─────────────────────────────────────────────────────────────── */
@@ -700,6 +702,15 @@ html[data-mode='dark'][data-theme='custom'] { --btn-ink: #0b0b0b; }
 .color-dot[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--text); }
 .color-dot:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .color-input { position: relative; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; background: conic-gradient(#ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #3b82f6, #8b5cf6, #ec4899, #ef4444); box-shadow: 0 0 0 1px var(--border-strong); cursor: pointer; }
+/* A dot is drawn at 26px and pressed at 36 (44 by touch): an unseen pad
+   round each, and the gap between them opened so no two pads overlap. */
+.color-pick { gap: 14px; }
+.color-dot { position: relative; }
+:is(.color-dot, .color-input)::after { content: ''; position: absolute; inset: -7px; /* past the dot's 2px edge: 36 across */ }
+@media (pointer: coarse) {
+  .color-pick { gap: 22px; }
+  :is(.color-dot, .color-input)::after { inset: -11px; }
+}
 .color-input input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .color-input:focus-within { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
@@ -1050,3 +1061,11 @@ html.meeseeks-shake main { animation: meeseeks-shake 0.8s cubic-bezier(0.3, 0.7,
    ground, and on a dark photograph it disappears. (Unlayered and !important,
    as the !text-white it replaces was, so the theme rules above can't win.) */
 .on-photo .display { color: #ffffff !important; }
+
+/* The bar's right cluster by touch: each small button's unseen pad reaches
+   44px wide as well as tall (index.css gives it 40). The colours' dot, with
+   its name let go, is a 36px button like the icons beside it. */
+@media (pointer: coarse) {
+  .nav-bar :is(.nav-icon, .nav-search)::after { inset: -4px; }
+}
+.nav-search.theme-dot { min-width: 36px; justify-content: center; }

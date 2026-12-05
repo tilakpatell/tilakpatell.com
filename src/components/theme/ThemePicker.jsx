@@ -28,7 +28,7 @@ export default function ThemePicker({ nameless = false }) {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls="theme-panel"
-        className="nav-search whitespace-nowrap"
+        className="nav-search theme-dot whitespace-nowrap"
         data-tip="Site colours"
       >
         <span className="h-3 w-3 rounded-full" style={{ background: t.swatch, boxShadow: '0 0 0 3px color-mix(in srgb, var(--text) 16%, transparent)' }} aria-hidden="true" />
