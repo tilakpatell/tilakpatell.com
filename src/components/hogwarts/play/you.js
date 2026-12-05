@@ -27,8 +27,15 @@ import { BEHIND, NEAR, behindOf } from '../rules/behind';
 import { easeView, hidden, isFirst, otherView } from '../../../lib/viewMode';
 
 const NOTHING = () => {};
-// (hand: how far under the broom's seat the sitting figure's feet hang)
-const SEAT_DROP = 0.5;
+// (how far under the broom's shaft the hips' joint sits: the pelvis's own depth. The feet hang
+// as far under it as the sitting clip puts them, measured: a fixed drop put the shaft through the chest)
+export const PELVIS = 0.08;
+const SEAT_DROP = 0.5; // (until the figure has loaded and can be measured)
+// where a sitting figure's feet go under the seat, eased toward its hips as measured
+export const seatDrop = (was, hips, dt) => {
+  const want = Number.isFinite(hips) && hips > 0 ? hips - PELVIS : SEAT_DROP;
+  return was == null ? want : was + (want - was) * (1 - Math.exp(-dt * 8));
+};
 
 export function createYou({ rt, scene, camera, house = () => null }) {
   let seen = 'third';
@@ -39,6 +46,7 @@ export function createYou({ rt, scene, camera, house = () => null }) {
   group.visible = false;
   scene.add(group);
   let dressed = house?.() ?? null;
+  let drop = null; // (how far under the broom's seat your feet are, while you ride)
   let fig = figure('firstyear', { rt, seed: 3, house: dressed });
   group.add(fig.group);
   const redress = () => {
@@ -94,10 +102,12 @@ export function createYou({ rt, scene, camera, house = () => null }) {
       group.visible = show;
       if (show) {
         if (on.seat) {
+          drop = seatDrop(drop, fig.hipsHeight?.() ?? null, dt);
           group.quaternion.copy(on.seat.quaternion);
-          group.position.set(0, -SEAT_DROP, 0).applyQuaternion(on.seat.quaternion).add(on.seat.position);
+          group.position.set(0, -drop, 0).applyQuaternion(on.seat.quaternion).add(on.seat.position);
           fig.set({ base: 'sit.idle', speed: 0, side: 0 });
         } else {
+          drop = null;
           group.position.set(on.feet[0], on.feet[1], on.feet[2]);
           // (the walk looks along (−sin, −cos); the cast faces +z)
           group.rotation.set(0, on.yaw + Math.PI, 0);

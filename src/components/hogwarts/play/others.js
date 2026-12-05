@@ -15,7 +15,7 @@
 //
 //   makeStudent({ rt, house, look, id }) → { group, top, fig, broom, house, dispose() }
 //     house: their house's id (the trim); look: the world's art (the broom's paint)
-//   sway(student, p): the figure told how they move: on foot at their pace, sat on the broom
+//   sway(student, p, dt): the figure told how they move: on foot at their pace, sat on the broom (its hips on the shaft)
 //   createOthers({ rt, scene, floorAt, rooms, origin, walker, rider, away, keep, house, look })
 //     → { group, online(get), step(dt), where(id), dispose() }
 //     walker(), rider(), away(): the grounds' walker's state, the broom's
@@ -33,11 +33,11 @@ import { createQuipSprite } from '../../../lib/three/quipSprite';
 import { figure } from '../cast/figures';
 import { houseOf } from '../cast/house';
 import { makeProp } from './props';
+import { seatDrop } from './you';
 import { stepOf, studentsOf } from '../rules/online';
 
 const TALL = 1.5; // (a student: cast/figures.js's heightOf)
 const SNAP = 8; // m: a jump this far (a new place, a long gap) goes straight there
-const SEAT_DROP = 0.5; // (as play/you.js sits you: the feet this far under the broom's seat)
 const TAG = 0.3;
 const ALLY_INK = '#8dffad';
 
@@ -76,10 +76,12 @@ export function makeStudent({ rt = null, house = null, look = null, id = '' } = 
 }
 
 // how they move, told to the figure: the walk at the pace they said, sat on the broom in the air
-export function sway(f, p) {
+export function sway(f, p, dt = 1 / 60) {
   const ride = Boolean(p.ride);
   f.broom.visible = ride;
-  f.fig.group.position.y = ride ? -SEAT_DROP : 0;
+  // (sat on it as you are: play/you.js's seatDrop, the hips on the shaft)
+  f.drop = ride ? seatDrop(f.drop ?? null, f.fig.hipsHeight?.() ?? null, dt) : null;
+  f.fig.group.position.y = ride ? -f.drop : 0;
   const speed = p.moving ? Math.max(p.speed ?? 0, ride ? 0 : 1.2) : 0;
   f.fig.set(ride ? { base: 'sit.idle', speed: 0, side: 0 } : { base: null, speed, side: 0 });
 }
@@ -171,7 +173,7 @@ function createStudents({ rt, look, height }) {
         d.f.group.position.y = d.y;
         d.f.group.rotation.y = d.face;
         d.tag.position.y = d.y + d.f.top + TAG * 0.85 + (p.ride ? 0.3 : 0);
-        sway(d.f, p);
+        sway(d.f, p, dt);
         d.f.fig.tick(dt);
         if (p.quip && !d.quip) {
           d.quip = createQuipSprite({ height: TAG });

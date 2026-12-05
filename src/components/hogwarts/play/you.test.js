@@ -93,3 +93,16 @@ describe('you, from behind', () => {
     expect(group.children[0]).not.toBe(first);
   });
 });
+
+describe('you on your broom', async () => {
+  const { seatDrop, PELVIS } = await import('./you');
+  it('puts the seat under your hips as the sitting clip has them, easing there, and a guess until it can measure', () => {
+    expect(seatDrop(null, null, 1 / 60)).toBe(0.5);
+    expect(seatDrop(null, 0.3, 1 / 60)).toBeCloseTo(0.3 - PELVIS);
+    let d = 0.5;
+    for (let i = 0; i < 120; i++) d = seatDrop(d, 0.3, 1 / 60);
+    expect(d).toBeCloseTo(0.3 - PELVIS, 3);
+    // (a frame's breath moves it a little, never at once)
+    expect(seatDrop(0.22, 0.4, 1 / 60)).toBeLessThan(0.26);
+  });
+});

@@ -101,6 +101,7 @@ try {
         const H = window.__HOGWARTS__;
         H.time(11);
         const { figure } = await import('/src/components/hogwarts/cast/figures.js');
+        const { seatDrop } = await import('/src/components/hogwarts/play/you.js');
         const g = (x, z) => H.world.grounds.groundAt(x, z);
         const y = g(190, -20) + 1.2;
         // (the world's own broom, the one you ride, cloned: play/broom.js's)
@@ -116,13 +117,17 @@ try {
         H.world.scene.add(rideGroup);
         const f = figure('firstyear', { rt: window.__RUNTIME__, seed: 3, house: 'slytherin' });
         await f.ready;
-        f.group.position.set(0, -(window.__SEAT_DROP ?? 0.5), 0);
         rideGroup.add(f.group);
         f.set({ base: 'sit.idle', speed: 0, side: 0 });
         let last = performance.now();
+        let drop = null;
         const tick = () => {
           const now = performance.now();
-          f.tick(Math.min(0.1, (now - last) / 1000));
+          const dt = Math.min(0.1, (now - last) / 1000);
+          // (as play/you.js sits you; FIXED_DROP: the drop main had, for the before)
+          drop = window.__FIXED_DROP ?? seatDrop(drop, f.hipsHeight?.() ?? null, dt);
+          f.group.position.y = -drop;
+          f.tick(dt);
           last = now;
           window.requestAnimationFrame(tick);
         };
@@ -131,6 +136,9 @@ try {
       });
       await page.waitForTimeout(6000);
       await strip(page, 'broom-side');
+      await page.evaluate(() => (window.__FIXED_DROP = 0.5));
+      await page.waitForTimeout(1500);
+      await strip(page, 'broom-side-fixed-drop');
     } else if (s === 'houses') {
       // the player's own figure in each house's trim, side by side, facing the eye from two and a half metres
       await page.evaluate(async () => {

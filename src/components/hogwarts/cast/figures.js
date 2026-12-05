@@ -307,6 +307,7 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
   });
   const frame = { forward: new THREE.Vector3(), up: new THREE.Vector3() };
   const q = new THREE.Quaternion();
+  const at = new THREE.Vector3();
   const self = {
     group,
     ready,
@@ -321,6 +322,14 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
     },
     look(target, opts) {
       st?.anim.look(target, opts);
+    },
+    // how high its hips stand over its feet as it is posed now, in its own frame (null until
+    // loaded): a seat that carries it (a broom) is put under them, whatever the clip sits it at
+    hipsHeight() {
+      const hips = st?.model.getObjectByName('Hips');
+      if (!hips) return null;
+      hips.updateWorldMatrix(true, false);
+      return group.worldToLocal(at.setFromMatrixPosition(hips.matrixWorld)).y;
     },
     // a bone of its rig by name ('RightHand'…), once it has loaded: what it carries hangs from it
     bone(name) {
