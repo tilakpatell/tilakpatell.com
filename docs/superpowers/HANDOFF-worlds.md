@@ -102,6 +102,8 @@ The hero’s entry and the party at Granby Ct (pull request #1582, 2026-12-05): 
 
 The party’s second pass (2026-12-05): the signs’ Telugu in the world’s own face (Noto Sans Telugu, served with the page; the scene waits for it, at most 2.5 s, and the Latin spelling stays the fallback); the LED floor as panels of LEDs, dots in the dark up close and their average from across the lawn, dimmer nearer the eye; the food rebuilt as a street of stalls (`herostalls.js`: awnings with scalloped edges and bulbs, painted counters in English and Telugu, the dosa tawa, idli steamer and gas cylinder, the brass coffee urn and tumblers, the coconut cart under its umbrella, a chalk menu, red plastic chairs, a queue and three vendors); the lawn mown in stripes; the beams brighter at their lamps, with motes in them, gone as the eye comes into them, the searchlights warm and either side of the gate, the couple’s spotlight still on them; the house in serial lights down its front, coloured washes up its walls and pools of light on the grass (`herolights.js`), with the night’s fill turned down (environment 0.34) so they show.
 
+The party’s third pass (2026-12-05): the searchlights stand on their trailers outside the gate, a barrel with its fins and burning lens on a yoke that turns, their beams slim (`herobeams.js`, which now holds the beam’s shader the stage’s beams use too); the island’s beams come out of moving heads round its rim, panning and tilting, in the same haze as the lawn’s; the LED cubes’ faces are panels of LED dots in a black frame; everyone at the party has a soft dark shadow under their feet (`herofolk.js`, one draw for the crowd: it stands them on the LED floor, where a lamp’s shadow could never show); and the dancers on the floor stand on it, 16 cm up, where before their feet were in it (`heroset.js`), with the floor walkable on foot (`partywalk.js`) and the trailers in the way.
+
 ## Left
 
 ### Albuquerque
@@ -189,8 +191,7 @@ The party’s second pass (2026-12-05): the signs’ Telugu in the world’s own
 
 - The birthday clip from 2:30 to 3:55 was never seen playing. Started from its real control in the container, the reel comes up with no music over it, YouTube’s player loads and cues 2:30, and the reel hears it; but the headless browser draws no picture (the player stays unstarted, with no error). Watch it once on a real browser. In the container the albums’ player says “Video unavailable” though all four videos are public and embeddable (YouTube’s oEmbed answers for each): the container’s network, most likely, but worth a look on a real connection.
 - The party was measured only in software GL; its draws and frame time on a real chip are still to be read, the serial lights’ points and the washes included (they are three draws).
-- Shadows: nothing at the party casts one. A shadow from the hero’s spotlight onto the dais would ground the dancers; the LED floor is unlit, so it would show only on the dais and the lawn.
-- The searchlights have no lamps under them, and the island’s beams and LED cubes were not looked at close up this pass.
+- Shadows: everyone has a soft one underfoot now, but nothing casts a real one. The hero’s spotlight casting onto the dais and the lawn is the next step, if a real chip can afford it.
 
 ## The owner’s rules
 

@@ -5,7 +5,7 @@
 //
 // createFolk(rows) → { group, put(i, { x, z, face, kind }), update(t), dispose }
 // rows: [{ x, z, face, kind, seed, shirt, legs, skin, hair, marble, belly,
-//   shades, towel, hold: 'camera' | 'dhol' | 'mic' | 'flag' | null, y, scale }]
+//   shades, towel, hold: 'camera' | 'dhol' | 'mic' | 'flag' | null, y, scale, blob }]
 // (a flag: a tall pole in the right hand and a big white flag waving from it,
 // as the dancers either side of the carpet had them the night he came in)
 // (face nought looks down +z; y lifts someone onto a stage)
@@ -42,6 +42,25 @@ function shapes() {
     pole: new THREE.CylinderGeometry(0.014, 0.014, 2.4, 6).translate(0, 1.1, 0),
     flag: new THREE.PlaneGeometry(1.1, 1.5, 6, 1).translate(0.56, 1.45, 0),
   };
+}
+
+// the soft dark on the ground under someone, as the light at a party falls
+// from overhead (the spots, the ball): it stands them on the floor, the LED
+// floor's lights too, where a shadow from a lamp could never show
+function blobMap() {
+  const S = 64;
+  const data = new Uint8Array(S * S * 4);
+  for (let y = 0; y < S; y++)
+    for (let x = 0; x < S; x++) {
+      const d = Math.min(1, Math.hypot(x + 0.5 - S / 2, y + 0.5 - S / 2) / (S / 2));
+      const k = Math.min(1, Math.max(0, (d - 0.22) / 0.78)); // (dark right under them, soft to its edge)
+      const a = Math.round(255 * (1 - k * k * (3 - 2 * k)));
+      data.set([a, a, a, 255], (y * S + x) * 4);
+    }
+  const t = new THREE.DataTexture(data, S, S);
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
 }
 
 export function createFolk(rows) {
@@ -126,6 +145,24 @@ export function createFolk(rows) {
   }
   for (const im of parts) if (im.instanceColor) im.instanceColor.needsUpdate = true;
 
+  // everyone's shadow underfoot, one draw (a row's `blob` sizes it when the row itself isn't drawn)
+  const blobTex = blobMap();
+  const blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+  const blobMat = new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: blobTex, transparent: true, opacity: 0.88, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const blobs = new THREE.InstancedMesh(blobGeo, blobMat, Math.max(1, n));
+  blobs.count = n;
+  blobs.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  blobs.frustumCulled = false;
+  group.add(blobs);
+  const bm = new THREE.Matrix4();
+  const bp = new THREE.Vector3();
+  const bs = new THREE.Vector3();
+  const bq = new THREE.Quaternion();
+  const blob1 = (p) => {
+    const r = 1.1 * (p.blob ?? p.scale);
+    blobs.setMatrixAt(p.i, bm.compose(bp.set(p.x, p.y + 0.03, p.z), bq, bs.set(r, 1, r)));
+  };
+
   // the joints, as matrices
   const root = new THREE.Matrix4();
   const torso = new THREE.Matrix4();
@@ -205,13 +242,18 @@ export function createFolk(rows) {
       Object.assign(people[i], change);
     },
     update(t) {
-      for (const p of people) pose1(p, t);
+      for (const p of people) {
+        pose1(p, t);
+        blob1(p);
+      }
       for (const im of parts) im.instanceMatrix.needsUpdate = true;
+      blobs.instanceMatrix.needsUpdate = true;
     },
     dispose() {
       for (const g of Object.values(geo)) g.dispose();
-      for (const x of [mat, dark, shiny, towelMat, camMat, dholMat, flagMat]) x.dispose();
+      for (const x of [mat, dark, shiny, towelMat, camMat, dholMat, flagMat, blobGeo, blobMat, blobTex]) x.dispose();
       for (const im of parts) im.dispose();
+      blobs.dispose();
     },
   };
 }
