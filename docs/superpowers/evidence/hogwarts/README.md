@@ -1266,3 +1266,15 @@ Recorded as runs of frames, not stills, by `scripts/hogwarts-figure-shots.mjs` (
 - **The broom ran through the rider’s chest**: the rider was hung a fixed half metre under the seat. Now the seat goes under the hips as the sitting clip puts them, measured, eased (`play/you.js`’s `seatDrop`, the others’ riders the same). Top the old drop, bottom now: ![](figures9-broom-side.webp)
 
 Not done here: the Great Hall’s tables in their own houses (needs a house on each seat from `rooms/greatHall.js`; asked), duel spectators seeing the spells (the duel expansion’s own messages; later), the Patronus’s “Go there” (it plays the lesson on the lawn, not in the Defence classroom; `module.js`, the intro lane’s, told). For the owner’s desktop: Hagrid’s coat, Buckbeak, the newer professors’ own figures, the stone circle’s feet (the commands are in the pull request).
+
+## A first visit’s download before the veil lifts (`claude/hogwarts-intro-9-e`, 2026-12-05)
+
+A first visit opens on the arrival’s station, a set of its own with the grounds hidden, but the grounds’ ground scans and the growing things round where you start (birch, giant pine, common tree, bush, flower, pebble) were fetched ahead of it, before the veil lifted. When the visit opens on the arrival they now wait until its station has been showing two seconds (`world/grounds.js` and `world/ground.js`, an `after` promise that defaults to none; `module.js` passes one only then). Landing straight on the lawn is unchanged. Measured on the production build, served locally, cold, 1440 × 900, bytes received when the veil lifts (main at 0487bb54 → this branch):
+
+| tier | before the veil lifts | 30 s on |
+| --- | --- | --- |
+| high | 11.59 MB → 9.13 MB | 11.62 MB → 11.62 MB |
+| low | 4.72 MB → 3.83 MB | 4.74 MB → 4.74 MB |
+
+The ride reaches the grounds at the path (28 s): the ground, its gravel and grass and the trees by the lake are in by then. Before on the left, after on the right, high, 29 s:
+![](intro9-deferred-path.webp)
