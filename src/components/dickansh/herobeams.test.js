@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createKit } from './herokit';
-import { beamGeometry, movingHead, searchlight } from './herobeams';
+import { beamGeometry, movingHeads, searchlight } from './herobeams';
 
 // where a beam starts, and which way it goes (its cone runs down its own −y)
 const ray = (beam) => {
@@ -40,17 +40,37 @@ describe('the party’s beams and their lamps', () => {
     kit.dispose();
   });
 
-  it('swings a moving head’s beam round as its yoke turns', () => {
+  it('swings each of a rig’s beams round as its yoke turns, all in one draw', () => {
     const kit = createKit();
     const group = new THREE.Group();
-    const h = movingHead(kit, group, [10, 0, 0], 0xff2fa0, { time: { value: 0 } });
-    h.aim(0, 0.3);
-    const { from, way } = ray(h.beam);
-    expect(from.y).toBeGreaterThan(0.5);
-    expect(way.z).toBeCloseTo(Math.sin(0.3), 5);
-    h.aim(Math.PI, 0.3);
-    expect(ray(h.beam).way.z).toBeCloseTo(-Math.sin(0.3), 5);
-    h.dispose();
+    const lamps = [
+      { at: [10, 0, 0], hex: 0xff2fa0 },
+      { at: [-10, 0, 0], hex: 0x2fd0ff },
+    ];
+    const rig = movingHeads(kit, group, lamps, { time: { value: 0 } });
+    const meshes = group.children.filter((o) => o.isInstancedMesh);
+    expect(meshes.every((im) => im.count === 2)).toBe(true);
+    // (one beam each, its own colour)
+    const c = new THREE.Color();
+    rig.beams.getColorAt(1, c);
+    expect(c.getHex()).toBe(0x2fd0ff);
+    // where lamp i's beam starts, and which way it goes
+    const ray = (i) => {
+      const m = new THREE.Matrix4();
+      rig.beams.getMatrixAt(i, m);
+      m.premultiply(rig.beams.matrixWorld);
+      return { from: new THREE.Vector3().setFromMatrixPosition(m), way: new THREE.Vector3(0, -1, 0).transformDirection(m) };
+    };
+    rig.aim(0, 0, 0.3);
+    rig.aim(1, Math.PI, 0.3);
+    group.updateMatrixWorld(true);
+    expect(ray(0).from.x).toBeCloseTo(10, 5);
+    expect(ray(0).from.y).toBeGreaterThan(0.5);
+    expect(ray(0).way.z).toBeCloseTo(Math.sin(0.3), 5);
+    expect(ray(1).from.x).toBeCloseTo(-10, 5);
+    expect(ray(1).way.z).toBeCloseTo(-Math.sin(0.3), 5);
+    rig.dispose();
+    expect(group.children.filter((o) => o.isInstancedMesh)).toHaveLength(0);
     kit.dispose();
   });
 });

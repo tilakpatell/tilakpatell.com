@@ -187,6 +187,27 @@ export const HEROES = {
     size: { along: 'y', metres: 22 },
     cuts: { mid: { tris: 36000, tex: 2048 }, lo: { tris: 12000, tex: 1024 } },
   },
+  // (for the rooms lane, which places them: rooms/owlery.js and rooms/dressing/bust.js)
+  owl: {
+    url: '/models/hogwarts/props/owl.glb',
+    made: 'meshy',
+    task: 'owl',
+    words: true,
+    from: { mid: 'owl.glb', lo: 'owl.glb' },
+    what: 'an owl perched upright on a stub of branch, its wings folded, a pale brown and cream plumage the owlery recolours per owl (tawny, barn, snowy)',
+    size: { along: 'y', metres: 0.42 },
+    cuts: { mid: { tris: 4000, tex: 1024 }, lo: { tris: 1400, tex: 512 } },
+  },
+  bust: {
+    url: '/models/hogwarts/props/bust.glb',
+    made: 'meshy',
+    task: 'bust',
+    words: true,
+    from: { mid: 'bust.glb', lo: 'bust.glb' },
+    what: 'a white marble bust of an invented elderly scholar, long-bearded, in a high-collared robe, on a round fluted marble pedestal',
+    size: { along: 'y', metres: 1.75 },
+    cuts: { mid: { tris: 6000, tex: 1024 }, lo: { tris: 2000, tex: 512 } },
+  },
   'standing-stone': {
     url: '/models/hogwarts/props/standing-stone.glb',
     made: 'meshy',
