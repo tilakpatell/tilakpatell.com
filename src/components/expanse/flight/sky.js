@@ -17,6 +17,8 @@
 //   skyDefines(look, tier) → the shader's defines: what this sky has, and how fine (pure)
 //   createSky(look, { tier }) → { mesh, air: { low, high, below, halo } (the house's fog sky),
 //     sunDir (Vector3: the sun's way, the light's on a world with none), tick(clock) }
+//   shownOf('#rrggbb') → the colour as the screen shows it, its numbers unconverted: what the
+//     house's fog mixes with (./scene.js hands the fifty's two colours through it as well)
 
 import * as THREE from 'three';
 import { SKY_R } from './dome';
@@ -247,7 +249,7 @@ export function skyDefines(look, tier = 'mid') {
 }
 
 // a colour as the screen shows it, its numbers unconverted: what the house's fog mixes with
-const shownOf = (hex) => new THREE.Color().setRGB(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), THREE.LinearSRGBColorSpace);
+export const shownOf = (hex) => new THREE.Color().setRGB(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), THREE.LinearSRGBColorSpace);
 
 export function createSky(look, { tier = 'mid' } = {}) {
   const sunDir = new THREE.Vector3(...(look.sun?.dir ?? look.light.dir));

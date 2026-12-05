@@ -82,11 +82,28 @@ function eye(g, rnd, { x, y, w, h, iris, skin, look, asleep, lid }) {
   const ir = h * 0.95;
   ellipse(g, ix, y, ir, ir, iris);
   ellipse(g, ix, y, ir * 0.6, ir * 0.6, lift(iris, 0.6), 0.7);
+  // (the iris's fibres out from the pupil and its darker rim: an eye at arm's length is not a flat disc)
+  g.lineCap = 'round';
+  g.strokeStyle = css(lift(iris, 1.45), 0.45);
+  g.lineWidth = Math.max(0.4, ir * 0.08);
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * Math.PI * 2 + rnd() * 0.3;
+    g.beginPath();
+    g.moveTo(ix + Math.cos(a) * ir * 0.5, y + Math.sin(a) * ir * 0.5);
+    g.lineTo(ix + Math.cos(a) * ir * 0.9, y + Math.sin(a) * ir * 0.9);
+    g.stroke();
+  }
+  g.strokeStyle = css(lift(iris, 0.45), 0.7);
+  g.lineWidth = Math.max(0.5, ir * 0.14);
+  g.beginPath();
+  g.arc(ix, y, ir * 0.93, 0, Math.PI * 2);
+  g.stroke();
   ellipse(g, ix, y, ir * 0.45, ir * 0.45, '#0e0806');
   // (the lid’s shadow across the top of the eye)
   glaze(g, x, y - h * 0.9, w * 0.7, h * 0.9, lift(shade, 0.5), 0.5);
   g.restore();
   ellipse(g, ix - ir * 0.35, y - ir * 0.35, ir * 0.18, ir * 0.18, '#fff8ee', 0.9);
+  ellipse(g, ix + ir * 0.3, y + ir * 0.32, ir * 0.07, ir * 0.07, '#fff8ee', 0.5);
   // the upper lid’s dark line and its crease, the lower lid’s light rim
   g.lineCap = 'round';
   g.strokeStyle = css(lift(shade, 0.45), 0.9);
@@ -95,6 +112,20 @@ function eye(g, rnd, { x, y, w, h, iris, skin, look, asleep, lid }) {
   g.moveTo(x - w / 2, y + h * 0.1);
   g.bezierCurveTo(x - w * 0.25, y - h * 1.05, x + w * 0.2, y - h * 1.1, x + w / 2, y - h * 0.05);
   g.stroke();
+  // the lashes: short strokes off the upper lid, longer and sweeping out toward its outer end
+  g.strokeStyle = css(lift(shade, 0.3), 0.75);
+  g.lineWidth = Math.max(0.4, h * 0.12);
+  for (let k = 0; k < 8; k++) {
+    const t = 0.15 + (k / 7) * 0.8;
+    const lx = x - w / 2 + w * t;
+    const ly = y - h * 0.95 * Math.sin(t * Math.PI) + h * 0.05;
+    const out = (t - 0.4) * 1.4;
+    const len = h * (0.45 + t * 0.35 + rnd() * 0.15);
+    g.beginPath();
+    g.moveTo(lx, ly);
+    g.lineTo(lx + Math.sin(out) * len, ly - Math.cos(out) * len);
+    g.stroke();
+  }
   g.strokeStyle = css(shade, 0.35 + lid * 0.2);
   g.lineWidth = Math.max(0.8, h * 0.16);
   g.beginPath();
@@ -110,11 +141,12 @@ function eye(g, rnd, { x, y, w, h, iris, skin, look, asleep, lid }) {
 }
 
 function brow(g, rnd, { x, y, w, hair, thick, tilt }) {
-  for (let i = 0; i < 16; i++) {
-    const t = i / 15;
+  // (hairs, not a bar: more of them and finer, laid along the brow and lifting at its inner end)
+  for (let i = 0; i < 28; i++) {
+    const t = i / 27;
     const bx = x - w / 2 + w * t;
-    const by = y - Math.sin(t * Math.PI) * w * 0.14 + tilt * (t - 0.5) * w * 0.2;
-    dab(g, bx, by, w * 0.16, thick * (1 - Math.abs(t - 0.35) * 0.8), -0.25 + t * 0.5, hair, 0.55, rnd);
+    const by = y - Math.sin(t * Math.PI) * w * 0.14 + tilt * (t - 0.5) * w * 0.2 + (rnd() - 0.5) * thick * 0.6;
+    dab(g, bx, by, w * 0.13, thick * 0.7 * (1 - Math.abs(t - 0.35) * 0.8), (t < 0.2 ? -0.8 : -0.25) + t * 0.5, hair, 0.5, rnd);
   }
 }
 
@@ -199,7 +231,27 @@ function hairFront(g, rnd, { cx, cy, r, hair, style, turn, sex }) {
     p.closePath();
   };
   const box = [cx - r * 1.15, top - r * 0.3, cx + r * 1.15, cy];
-  hairStrokes(g, rnd, { path, box, hair, n: 360, len: r * 0.5, wid: r * 0.07, ang: (x, y) => Math.atan2(y - (top + r * 0.2), x - part) * 0.6 + (x < part ? Math.PI * 0.85 : Math.PI * 0.15) });
+  const flow = (x, y) => Math.atan2(y - (top + r * 0.2), x - part) * 0.6 + (x < part ? Math.PI * 0.85 : Math.PI * 0.15);
+  hairStrokes(g, rnd, { path, box, hair, n: 360, len: r * 0.5, wid: r * 0.07, ang: flow });
+  // fine strands over the masses, a lit one here and a dark one there, so the hair is hair at arm's length
+  g.save();
+  g.beginPath();
+  path(g);
+  g.clip();
+  g.lineCap = 'round';
+  g.lineWidth = Math.max(0.5, r * 0.014);
+  for (let i = 0; i < 70; i++) {
+    const x = box[0] + rnd() * (box[2] - box[0]);
+    const y = box[1] + rnd() * (box[3] - box[1]);
+    const a = flow(x, y);
+    const l = r * (0.25 + rnd() * 0.3);
+    g.strokeStyle = css(i % 3 ? lift(hair, 1.5) : lift(hair, 0.4), 0.45);
+    g.beginPath();
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + Math.cos(a) * l * 0.5 + (rnd() - 0.5) * r * 0.05, y + Math.sin(a) * l * 0.5, x + Math.cos(a) * l, y + Math.sin(a) * l);
+    g.stroke();
+  }
+  g.restore();
   // a sheen where the light falls on the crown
   glaze(g, cx - r * 0.35, top + r * 0.45, r * 0.45, r * 0.16, lift(hair, 1.6), 0.35, -0.3);
   if (style === 'bun') {
@@ -359,6 +411,15 @@ export function head(g, rnd, spec) {
   glaze(g, fx - r * 0.5, cy + r * 0.38, r * 0.32, r * 0.24, warm, 0.22 + (1 - age) * 0.1);
   glaze(g, fx + r * 0.48, cy + r * 0.38, r * 0.28, r * 0.22, warm, 0.16);
   glaze(g, fx - r * 0.2, cy - r * 0.7, r * 0.55, r * 0.3, lit, 0.45);
+  // the brow's shadow over each eye, the cheekbone's light, the jaw's turn into shadow, the face's own edge
+  for (const side of [-1, 1]) glaze(g, fx + side * r * 0.4, cy - r * 0.14, r * 0.32, r * 0.11, shade, side > 0 ? 0.32 : 0.22);
+  glaze(g, fx - r * 0.55, cy + r * 0.12, r * 0.24, r * 0.09, lit, 0.32, -0.3);
+  glaze(g, cx + r * 0.35, cy + r * 1.05, r * 0.6, r * 0.18, lift(shade, 0.8), 0.4);
+  g.strokeStyle = css(shade, 0.28);
+  g.lineWidth = r * 0.06;
+  g.beginPath();
+  face(g);
+  g.stroke();
   g.restore();
   // the eyes
   const near = 1;
@@ -412,6 +473,16 @@ export function head(g, rnd, spec) {
   g.quadraticCurveTo(mx, my + r * 0.02, mx + mw / 2, my - r * 0.01);
   g.stroke();
   glaze(g, mx, my + r * 0.24, mw * 0.4, r * 0.08, shade, 0.35);
+  // the mouth's corners turned into the cheek, the groove down from the nose
+  for (const side of [-1, 1]) ellipse(g, mx + side * mw * 0.52, my + r * 0.005, r * 0.035, r * 0.025, lift(shade, 0.5), 0.5);
+  g.strokeStyle = css(shade, 0.16);
+  g.lineWidth = Math.max(0.5, r * 0.02);
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(nx + side * r * 0.05, cy + r * 0.64);
+    g.lineTo(mx + side * r * 0.06, my - r * 0.08);
+    g.stroke();
+  }
   blob(g, mx - r * 0.05, cy + r * 1.08, r * 0.16, lit, 0.3);
   // the years
   if (age > 0.45) {

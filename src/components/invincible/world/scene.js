@@ -988,6 +988,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
       waterLife.dispose();
       city.streetLife.dispose();
       city.paving.dispose();
+      city.grounds.dispose();
       fleet.dispose();
       marsSite?.dispose();
       for (const c of casts) c.dispose();
