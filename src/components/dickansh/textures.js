@@ -1,7 +1,6 @@
 // The secret world's painted textures, drawn on canvases: the kolam on the
 // gateway's courtyard, the island's inlaid floor, the exhibits' plaques, the
-// laptop's blue screen, the speech bubble's word, the red sandalwood's bark
-// and heartwood, and a soft glow for flames and sparks.
+// laptop's blue screen, the speech bubble's word, and a soft glow for flames and sparks.
 
 import * as THREE from 'three';
 
@@ -292,37 +291,6 @@ export async function wordTexture(word, { bg = '#fff7e6', fg = '#b3122e' } = {})
 }
 
 // red sandalwood: grey-brown bark down the log, blood-red heartwood at the cut
-export function barkTexture() {
-  const [c, g] = canvas(256, 512);
-  const r = rng(3);
-  g.fillStyle = '#4a2a1c';
-  g.fillRect(0, 0, 256, 512);
-  for (let k = 0; k < 220; k++) {
-    g.strokeStyle = `rgba(${r() < 0.5 ? '20,10,6' : '120,80,56'},${0.25 + r() * 0.4})`;
-    g.lineWidth = 1 + r() * 4;
-    const x = r() * 256;
-    g.beginPath();
-    g.moveTo(x, 0);
-    g.bezierCurveTo(x + (r() - 0.5) * 30, 170, x + (r() - 0.5) * 30, 340, x + (r() - 0.5) * 20, 512);
-    g.stroke();
-  }
-  return texture(c, { repeat: null });
-}
-
-export function heartwoodTexture() {
-  const [c, g] = canvas(256);
-  const r = rng(5);
-  g.fillStyle = '#3a1a10';
-  g.fillRect(0, 0, 256, 256);
-  for (let rad = 118; rad > 0; rad -= 3 + r() * 4) {
-    g.fillStyle = `hsl(${2 + r() * 8}, ${70 + r() * 15}%, ${22 + (1 - rad / 118) * 16 + r() * 4}%)`;
-    g.beginPath();
-    g.arc(128 + (r() - 0.5) * 3, 128 + (r() - 0.5) * 3, rad, 0, Math.PI * 2);
-    g.fill();
-  }
-  return texture(c);
-}
-
 // a soft round glow, for flames, sparks and stars
 export function glowTexture() {
   const [c, g] = canvas(128);

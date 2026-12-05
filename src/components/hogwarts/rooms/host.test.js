@@ -20,12 +20,12 @@ const roomOf = (extra = {}) => ({
   }),
 });
 
-function hostWith(mod, outside = []) {
+function hostWith(mod, outside = [], rt = null) {
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x000000, 0.01);
   const camera = new THREE.PerspectiveCamera();
   const told = [];
-  const host = createRoomHost({ rt: null, scene, camera, house: null, outside, load: async () => mod, tell: (type, data) => told.push([type, data]) });
+  const host = createRoomHost({ rt, scene, camera, house: null, outside, load: async () => mod, tell: (type, data) => told.push([type, data]) });
   return { host, scene, told, camera };
 }
 
@@ -289,6 +289,44 @@ describe('a room’s count', () => {
         await settle();
         expect(host.covered).toBe(false);
         expect(host.hold).toBe(true);
+      }));
+
+    it('links the room ahead behind the veil where the runtime can: four quarters, the whole scene, the eye given back each time', () =>
+      withFrames(async () => {
+        const calls = [];
+        const compile = (root, cam, sc) => {
+          calls.push({ root, cam, sc, at: cam.position.clone(), yaw: cam.rotation.y, fov: cam.fov, veil: sc.getObjectByName('rooms:cover')?.visible });
+          return new Promise((r) => setTimeout(r, 1));
+        };
+        const { host, scene, camera } = hostWith(roomOf(), [], { gfx: { compile } });
+        const pending = host.enter('test');
+        await new Promise((r) => setTimeout(r, 2));
+        // (between the compiles, the frames draw from the real eye)
+        const between = camera.fov;
+        await pending;
+        expect(calls.length).toBe(4);
+        for (const c of calls) {
+          expect(c.root).toBe(scene);
+          expect(c.sc).toBe(scene);
+          expect(c.cam).toBe(camera);
+          expect(c.fov).toBe(100);
+          expect(c.veil).toBe(true);
+          expect(c.at.x).toBeCloseTo(1, 6);
+          expect(c.at.z).toBeCloseTo(2, 6);
+        }
+        expect(calls.map((c) => c.yaw.toFixed(3))).toEqual([0, 1, 2, 3].map((q) => ((q * Math.PI) / 2).toFixed(3)));
+        expect(between).not.toBe(100);
+        expect(host.covered).toBe(false);
+        expect(host.hold).toBe(false);
+      }));
+
+    it('lifts the veil even if a link ahead fails', () =>
+      withFrames(async () => {
+        const { host, scene } = hostWith(roomOf(), [], { gfx: { compile: () => Promise.reject(new Error('lost')) } });
+        await host.enter('test');
+        await new Promise((r) => setTimeout(r, 60));
+        expect(host.covered).toBe(false);
+        expect(veilOf(scene)).toBeUndefined();
       }));
 
     it('does not cover a room gone into without the walk (the arrival’s own black covers that one)', () =>
