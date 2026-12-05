@@ -41,7 +41,7 @@ export const DAIS = new THREE.Vector3(THRONE.x, THRONE.top, THRONE.z); // (his t
 const FLOOR_TOP = 0.16; // (the LED floor's top: who's on it stands this far up)
 const onFloor = (x, z) => Math.abs(x - FLOOR.x) < FLOOR.w / 2 + 0.3 && Math.abs(z - FLOOR.z) < FLOOR.d / 2 + 0.3;
 const CARPET_END = 17.5;
-export const WIND = [5.4, 0, 24.5]; // the wind machine (./partywalk.js keeps it solid)
+export const WIND = [4.3, 0, 23.4]; // the wind machine (./partywalk.js keeps it solid)
 const STAGE = { x0: -26, x1: -18, z: 8, w: 22, h: 1.4 };
 const WALL = { x: -25.4, y: 10, z: 8, w: 18, h: 10 };
 
@@ -419,13 +419,16 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const pyro = fxOf(makeFx({ count: n(6 * 80), kind: 'fountain', shape: 'glow', size: 0.1, from: (i) => pyroAt[i % 6], color: () => 0xffe8b0, additive: true, life: 1.3, rate: 10, glow: 0, seed: 2 }));
   const co2 = fxOf(makeFx({ count: n(300), kind: 'fountain', shape: 'glow', size: 0.6, from: (i) => [STAGE.x1 - 0.6, STAGE.h, STAGE.z + (i % 2 ? 2.4 : -2.4)], color: () => 0xdfe8ff, additive: true, life: 1.4, rate: 9, glow: 0, seed: 3 }));
   const CONFETTI = [0xff2fa0, 0xffd23a, 0x2fd0ff, 0x7aff6a, 0xffffff, 0xff6a2a];
-  fxOf(makeFx({ count: n(900), kind: 'fall', shape: 'confetti', size: 0.14, from: () => [FLOOR.x, 0, FLOOR.z], color: (i) => pick(CONFETTI, i), box: [11, 16, 9], rate: 1.1, seed: 4 }));
+  fxOf(makeFx({ count: n(2600), kind: 'fall', shape: 'confetti', size: 0.2, from: () => [FLOOR.x, 0, FLOOR.z], color: (i) => pick(CONFETTI, i), box: [16, 18, 13], rate: 1.1, seed: 4 }));
+  // (and over the whole lawn: paper, marigold petals and hearts everywhere, all night)
+  fxOf(makeFx({ count: n(2400), kind: 'fall', shape: 'confetti', size: 0.22, from: () => [0, 0, 10], color: (i) => pick(CONFETTI, i + 3), box: [44, 20, 44], rate: 0.9, seed: 17 }));
+  fxOf(makeFx({ count: n(1400), kind: 'fall', shape: 'petal', size: 0.22, from: () => [FLOOR.x, 0, FLOOR.z], color: (i) => (i % 3 ? 0xff9a12 : 0xffd21e), box: [18, 16, 16], rate: 1, wind: [0.6, 0, 0.4], seed: 18 }));
   const cannons = [-9, 9].map((dz, k) => fxOf(makeFx({ count: n(700), kind: 'burst', shape: 'confetti', size: 0.24, from: () => [STAGE.x1 - 0.8, STAGE.h + 2, STAGE.z + dz], color: (i) => pick(CONFETTI, i + k), dir: [1, 1.1, -dz * 0.04], rate: 14, life: 7, seed: 5 + k })));
-  fxOf(makeFx({ count: n(600), kind: 'fall', shape: 'petal', size: 0.16, from: () => [0, 0, 30], color: (i) => (i % 4 ? 0xd8102e : 0xff7aa0), box: [4.5, 9, 13], rate: 1.2, wind: [0, 0, 2.2], seed: 6 }));
+  fxOf(makeFx({ count: n(1200), kind: 'fall', shape: 'petal', size: 0.2, from: () => [0, 0, 30], color: (i) => (i % 4 ? 0xd8102e : 0xff7aa0), box: [4.5, 9, 13], rate: 1.2, wind: [0, 0, 2.2], seed: 6 }));
   fxOf(makeFx({ count: n(320), kind: 'fall', shape: 'petal', size: 0.16, from: () => [proposal.at.x, 0, proposal.at.z], color: (i) => (i % 3 ? 0xd8102e : 0xff9ab8), box: [4, 9, 4], rate: 1, seed: 7 }));
   fxOf(makeFx({ count: n(1100), kind: 'fall', shape: 'streak', size: 0.22, from: () => [-34, 0.4, -28], color: () => 0x9ad8ff, box: [4.5, 6, 4.5], rate: 9, seed: 8 }));
   fxOf(makeFx({ count: n(300), kind: 'fall', shape: 'streak', size: 0.2, from: () => [bench.rainAt[0], 0, bench.rainAt[2]], color: () => 0x9ad8ff, box: [2.2, 5.6, 1.6], rate: 8, seed: 9 }));
-  fxOf(makeFx({ count: n(160), kind: 'rise', shape: 'heart', size: 0.5, from: () => [14, 0, 18], color: (i) => (i % 3 ? 0xff3a6a : 0xff9ab8), box: [22, 16, 18], rate: 0.8, seed: 10 }));
+  fxOf(makeFx({ count: n(700), kind: 'rise', shape: 'heart', size: 0.6, from: () => [4, 0, 12], color: (i) => (i % 3 ? 0xff3a6a : 0xff9ab8), box: [40, 18, 40], rate: 0.8, seed: 10 }));
   fxOf(makeFx({ count: n(1800), kind: 'fireworks', shape: 'sparkle', size: 0.5, from: () => [0, 16, MANSION.front - 12], color: () => 0xffffff, additive: true, box: [36, 16, 14], life: 2.8, rate: 9, groups: 6, glow: 2.2, seed: 11 }));
   const glitter = fxOf(makeFx({ count: n(1200), kind: 'burst', shape: 'sparkle', size: 0.28, from: () => [DAIS.x, 1.6, DAIS.z], color: (i) => (i % 2 ? 0xffd86a : 0xe0e8ff), dir: [0, 1, 0], additive: true, rate: 11, life: 4.5, glow: 2.5, seed: 12 }));
   const poppers = [0, 1, 2].map((k) => fxOf(makeFx({ count: n(400), kind: 'burst', shape: 'confetti', size: 0.2, from: () => [0, 0, 0], color: (i) => pick(CONFETTI, i + k * 2), dir: [0, 1, 0.2], rate: 9, life: 3.5, seed: 13 + k })));

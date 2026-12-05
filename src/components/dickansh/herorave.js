@@ -170,15 +170,17 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, time }) {
       if (calm && section === 'build') glow = 1 + u;
       sign.material.color.copy(colour.setScalar(glow));
 
-      // the drop: everything at once on its first beat, more on every fourth bar of it
-      if (section === 'drop' && newBar && (beat.drop || (beat.bar % 4 === 0 && u < 0.95))) {
-        gulal.forEach((g, k) => (beat.drop || (k + beat.bar) % 2 === 0) && g.fire(t + (beat.drop ? 0 : k * 0.08)));
-        if (beat.drop) {
-          fire('confetti');
-          fire('glitter');
-          fire('boom');
-        } else fire('poppers');
+      // the drop: everything at once on its first beat, gulal and confetti again every
+      // fourth bar of it, and poppers and glitter on every bar between
+      if (section === 'drop' && newBar && u < 0.97) {
+        const big = beat.drop || beat.bar % 4 === 0;
+        if (big) gulal.forEach((g, k) => (beat.drop || (k + beat.bar) % 2 === 0) && g.fire(t + (beat.drop ? 0 : k * 0.08)));
+        if (beat.drop) fire('boom');
+        if (big) fire('confetti');
+        fire(beat.bar % 2 ? 'poppers' : 'glitter');
       }
+      // (and poppers on the groove's every fourth bar, so the paper never stops)
+      if (section === 'groove' && newBar && beat.bar % 4 === 2) fire('poppers');
       // flames on the first and third beats of a drop's bars, a whoosh as the beat lands
       const onFlame = section === 'drop' && (beatN % 2 === 0) && beat.phase < 0.35;
       flames.uniforms.glow.value = onFlame ? 2.6 : 0;

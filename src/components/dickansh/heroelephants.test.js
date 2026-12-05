@@ -45,7 +45,7 @@ describe('the temple elephants', () => {
     const body = h.group.children.find((o) => o.isInstancedMesh && o.count === 4 && o.geometry.attributes.position.count > 5000);
     h.update(0.016, 1, { phase: 'slowmo', u: 0.3 }, undefined);
     const walking = at(body, 0);
-    expect(Math.abs(walking.x)).toBeGreaterThan(7);
+    expect(Math.abs(walking.x)).toBeGreaterThan(6);
     h.update(0.016, 2, { phase: 'party', u: 1 }, beatAt(2));
     herd('high').forEach((e, i) => {
       const p = at(body, i);

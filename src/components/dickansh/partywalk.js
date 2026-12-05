@@ -98,7 +98,7 @@ export const PARTY_SOLIDS = [
   round(-15, 32, 1.4), // the dancing horse
   round(17, -16, 1.2), // the champagne tower
   box(-41, -39, -13.2, -10.8, 1), // the breakup bench
-  round(5.4, 24.5, 0.9), // the wind machine, by the carpet (./heroset.js WIND)
+  round(4.3, 23.4, 0.9), // the wind machine, by the carpet (./heroset.js WIND)
   ...[-13, 13].map((x) => box(x - 1.3, x + 1.3, GATE_AT + 1.8, GATE_AT + 5.3)), // the searchlights on their trailers, outside the gate (./herobeams.js)
   box(-12.6, -6.4, 42.5, 43.5, 12), // the Rebel Star's cutout
   box(6.4, 12.6, 42.5, 43.5, 12), // the birthday boy's

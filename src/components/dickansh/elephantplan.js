@@ -21,7 +21,7 @@
 
 export const CARPET_END = 17.5; // (./heroset.js's: where the carpet meets the floor)
 export const SLOW_FROM = 24.5; // where the hero is when the slow motion starts
-export const LANE = 7.8; // the elephants' line, either side of the carpet
+export const LANE = 6.6; // the elephants' line, either side of the carpet
 export const STRIDE = 2.1; // metres a gait cycle
 export const DUTY = 0.68; // how much of a cycle a foot is down
 export const STEP_LIFT = 0.26; // how high a foot comes up
@@ -66,10 +66,10 @@ const spot = (side, which) => ({ x: side * SPOTS[which].x, z: SPOTS[which].z, fa
 // `behind`: how far behind the hero each walks (its head about level with his
 // for the nearer one); the left side a pace behind the right, so the line's staggered
 const HERD = [
-  { side: 1, behind: 3.4, spot: spot(1, 'inner'), seed: 0.13 },
-  { side: -1, behind: 4.2, spot: spot(-1, 'inner'), seed: 0.61 },
-  { side: 1, behind: 8.8, spot: spot(1, 'outer'), seed: 0.37 },
-  { side: -1, behind: 9.6, spot: spot(-1, 'outer'), seed: 0.84 },
+  { side: 1, behind: 4.0, spot: spot(1, 'inner'), seed: 0.13 },
+  { side: -1, behind: 4.8, spot: spot(-1, 'inner'), seed: 0.61 },
+  { side: 1, behind: 9.4, spot: spot(1, 'outer'), seed: 0.37 },
+  { side: -1, behind: 10.2, spot: spot(-1, 'outer'), seed: 0.84 },
 ];
 
 export function herd(detail = 'high') {
