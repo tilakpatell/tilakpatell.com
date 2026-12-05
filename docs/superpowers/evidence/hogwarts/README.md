@@ -1342,5 +1342,6 @@ Every pair is before (main at `70aeb7cf`) on the left, after on the right, 16:00
 ![](rooms9-staff-filch-office-desk.webp)
 ![](rooms9-staff-snape-office-desk.webp)
 ![](rooms9-staff-requirement-corridor.webp)
+![](rooms9-staff-owlery-hedwig.webp)
 
 Not done here: portraits' eyes (#1523), Professor Flitwick's office (#1525), Professor Sprout's office, sharper painted faces.

@@ -140,7 +140,8 @@ function skyMaterial(hour = 21) {
   const stars = smoothstep(0.985, 1.0, mx_fractal_noise_float(vec3(uv().mul(260), 1), 1).mul(0.5).add(0.5)).mul(smoothstep(0.5, 0.75, y));
   const up = smoothstep(0.45, 0.85, y);
   const night = mix(vec3(0.16, 0.2, 0.32), vec3(0.03, 0.04, 0.1), up).mul(cloud.mul(0.6).add(0.7)).add(stars.mul(1.4));
-  const day = mix(mix(vec3(0.72, 0.8, 0.9), vec3(0.3, 0.48, 0.78), up), vec3(0.95, 0.95, 0.96), cloud.mul(0.85));
+  // (under the bloom's threshold: an unlit sky brighter than this read as a white sheet in the opening)
+  const day = mix(mix(vec3(0.5, 0.58, 0.7), vec3(0.2, 0.33, 0.58), up), vec3(0.66, 0.67, 0.7), cloud.mul(0.7));
   m.colorNode = mix(night, day, uDay);
   m.userData.day = uDay;
   return m;
