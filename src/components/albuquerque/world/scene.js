@@ -46,7 +46,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { HouseBloomPass } from '../../../lib/three/bloomPass';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { loadPeople } from '../../office/people';
@@ -227,10 +227,11 @@ function paintIcon(g, open, glyph) {
 }
 const GLYPH = { home: 'W', rv: 'Me', saul: 'Sa', pollos: 'Po', superlab: 'Bl', casa: 'Ti' };
 
-// The glow on bright things (UnrealBloomPass): its strength by day (times the
-// device's fit), how much of it goes after dark, its radius, the threshold
-// and how soft the edge over it is, the weight of each blur level (the
-// widest last, and least), and the brightest a pixel counts for.
+// The glow on bright things (the house's, lib/three/bloomPass): its strength
+// by day (times the device's fit), how much of it goes after dark, its
+// radius, the threshold and how soft the edge round it is (its knee), the
+// weight of each blur level (the widest last, and least), and the most a
+// pixel's glow is held down under (its peak).
 const BLOOM = { ...LOOK.bloom, night: 0.4, soft: 0.35, levels: [1, 0.65, 0.35, 0.12, 0.04], clamp: 4 };
 
 // ── shapes standing in for a model that didn't load ──
@@ -319,11 +320,7 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
     const composer = new EffectComposer(renderer, target);
     composer.renderTarget2.samples = 0;
     composer.addPass(new RenderPass(scene, camera));
-    const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), BLOOM.strength * fit.bloom + 0.1, BLOOM.radius, BLOOM.threshold);
-    bloom.highPassUniforms.smoothWidth.value = BLOOM.soft;
-    bloom.compositeMaterial.uniforms.bloomFactors.value = BLOOM.levels;
-    bloom.materialHighPassFilter.fragmentShader = bloom.materialHighPassFilter.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', `vec4 texel = min( texture2D( tDiffuse, vUv ), vec4( ${BLOOM.clamp.toFixed(1)} ) );`);
-    bloom.materialHighPassFilter.needsUpdate = true;
+    const bloom = new HouseBloomPass(new THREE.Vector2(256, 256), BLOOM.strength * fit.bloom + 0.1, BLOOM.radius, BLOOM.threshold, { knee: BLOOM.soft, peak: BLOOM.clamp, falloff: BLOOM.levels });
     composer.addPass(bloom);
     composer.addPass(new OutputPass());
     const grade = new ShaderPass(GRADE);

@@ -38,9 +38,11 @@
 import * as THREE from 'three';
 import { RenderPipeline } from 'three/webgpu';
 import { Fn, If, clamp, dot, float, length, luminance, max, mix, pass, pow, rtt, screenCoordinate, screenUV, select, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import * as tsl from 'three/tsl';
 import { bloom as bloomNode } from 'three/addons/tsl/display/BloomNode.js';
 import { fsr1 } from 'three/addons/tsl/display/FSR1Node.js';
 import { blueNoiseTexture } from '../../../lib/three/noise';
+import { houseGlow } from '../../../lib/three/bloomNode';
 import { RCAS_STOPS, drawnRatio, rcasStops, samplesAt, upscaling } from '../../../lib/three/finish';
 import { LOOK } from '../../universe/look';
 import { UNREAL, bloomSize } from '../surface/nodes/post';
@@ -122,7 +124,9 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     });
   }
   // the falloff: three’s factor times the tint is the look’s
-  if (BLOOM.falloff) glowing.bloomTintColors.forEach((t, i) => t.setScalar(BLOOM.falloff[i] / FACTORS[i]));
+  if (knee && BLOOM.falloff) glowing.bloomTintColors.forEach((t, i) => t.setScalar(BLOOM.falloff[i] / FACTORS[i]));
+  // (a look with no knee of its own: the house’s, lib/three/bloomNode, as the GLSL post’s)
+  if (!knee) houseGlow(tsl, glowing, BLOOM);
   let on = true;
   let glow = true; // bloom, until lite() takes it off
   let overOn = false;
