@@ -15,7 +15,13 @@
 //   What you do to it shows on it: a shot that meets its hull leaves the
 //   plating hot where it landed (lib/three/fx/hullScars.js; a ripple off
 //   its shield while that stands), a part you've hurt sparks, and one you've
-//   put out burns where it stood, all riding with the ship.
+//   put out burns where it stood, all riding with the ship. It comes in as
+//   itself: a kind whose model is on its way waits for it, and for the hit
+//   shapes made of it (`destroyer` declines till then, and the director
+//   tries again later; after CAPITAL_WAIT seconds the stand-in built in code
+//   comes instead), and a model that lands while the stand-in is here takes
+//   its place there and then, its parts seated on it again
+//   (capitalRules.js's `refit`): what you shoot is what you see.
 // - A DEA helicopter for the roadblock (Albuquerque's): it drops in ahead of
 //   you and hangs there, nose on, its searchlight on you, while the SUVs
 //   hold you; when they're seen off (or after a while) it climbs away.
@@ -35,7 +41,7 @@
 //   one mesh is a wormhole's too (events/playSignals.js): asked, it holds
 //   open longer and larger, where it's told.
 //
-// createSetPieces(parent, { small, fleet, solids, engines }) → { destroyer(ship, kind) → { hangar } | null, leave(), cleared(),
+// createSetPieces(parent, { small, fleet, solids, engines }) → { destroyer(ship, kind) → { hangar } | null, warm(kind), leave(), cleared(),
 //   destroyerHere, targets, solids (its hull: capitalRules.js's), hit(from, to, punch) → hit | null, drain() → events (capitalRules.js's),
 //   roadblock(ship, lead) → boolean, chopperHere,
 //   portals(points), comet(ship, { pass }) → { going, end() } (pass: { from, vel, life }, else today's crossing;
@@ -54,29 +60,21 @@ import { SOLIDS, forward } from './ship';
 import { RIFT_R, riftSpot } from './nav';
 import { SWIRL_GLSL } from '../rickmorty/swirl';
 import { createEjection } from './cme';
-import { JUMP, LENGTH, ZONE, createCapital, jumpSmear } from './capitalRules';
+import { JUMP, LENGTH, arrivalHeading, arrivalSpot, createCapital, jumpSmear } from './capitalRules';
 import { bracketTexture, createHullScars, scarTexture } from '../../lib/three/fx/hullScars';
 import { pieceCapitalPose } from '../../lib/combat/pose';
 
 export const STAR_DESTROYER = LENGTH.destroyer; // map units long
 
-// Where a Star Destroyer drops in by a ship ({ x, y, z, heading }): 28 ahead
-// and 10 off to `side` (1 or −1), broadside on, a little below; but never
-// inside anything solid (parked at a station, 28 ahead is its middle): the
-// other side, then further aside, until it's clear of every solid by more
-// than its own half-length. [x, y, z] in the map's space.
-export function destroyerSpot(ship, side, solids = SOLIDS) {
-  const [fx, fz] = forward(ship.heading);
-  const at = (aside, s) => [ship.x + fx * 28 - fz * s * aside, ship.y - 0.5, ship.z + fz * 28 + fx * s * aside];
-  const clear = (p) => solids.every((o) => Math.hypot(p[0] - o.at[0], p[1] - o.at[1], p[2] - o.at[2]) > o.r + STAR_DESTROYER * 0.6);
-  for (const aside of [10, 30, 60]) {
-    for (const s of [side, -side]) {
-      const p = at(aside, s);
-      if (clear(p)) return p;
-    }
-  }
-  return at(10, side);
-}
+// Where a Star Destroyer drops in by a ship ({ x, y, z, heading }), on
+// `side` (1 or −1): capitalRules.js's arrivalSpot (well ahead and a little
+// below, the whole of it in the chase camera's frame), never inside
+// anything solid. [x, y, z] in the map's space.
+export const destroyerSpot = (ship, side, solids = SOLIDS) => arrivalSpot(ship, side, solids, STAR_DESTROYER);
+// seconds a capital ship whose model is coming waits for it before its stand-in comes instead
+export const CAPITAL_WAIT = 20;
+// a part's bracket, across, in the part's radii
+const BRACKET = 2.0;
 // the capital ships' turbolaser bolts, by ship
 const BOLT_COLOR = { destroyer: [0.6, 5.5, 1.0], fedcruiser: [0.6, 2.2, 6.5], madrigal: [6.0, 1.4, 0.6] };
 const CHOPPER = { len: 1.6, ahead: 22, above: 0.4, stay: 45, climb: 6 }; // map units long; where it hangs; seconds it stays, and climbing away
@@ -202,6 +200,42 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
   let sdKind = null; // (which capital ship sd is)
   let sdTop = 0.14; // how high its top is above its middle, as a fraction of its length (its parts sit on it)
   const cap = createCapital({ hulls });
+  // the capital ship drawn: its model, or the stand-in built in code till that's here
+  const build = (kind) => {
+    fleet.want([kind]);
+    hulls?.want([kind]);
+    dress();
+    sd = fleet.make(kind);
+    sdKind = kind;
+    // (where its top is, in its own unit frame: its parts are marked up there)
+    const box = new THREE.Box3().setFromObject(sd.group);
+    sdTop = Number.isFinite(box.max.y) && box.max.y > 0.02 ? Math.min(0.35, box.max.y) : 0.14;
+    sd.group.visible = false;
+    sd.group.rotation.order = 'YXZ'; // (yaw, then its own pitch and roll: it lists as it dies)
+    parent.add(sd.group);
+    // (its engines alight, engines.js: the model's own nozzles where it has them)
+    sd.engine = engines?.add(kind, sd.group, { list: sd.jets?.length ? sd.jets : null, size: sd.size }) ?? null;
+  };
+  const unbuild = () => {
+    if (!sd) return;
+    scars?.clear(sd.group);
+    sd.group.removeFromParent();
+    engines?.remove(sd.engine);
+    sd.dispose();
+    sd = null;
+  };
+  // whether `kind` can come now: its model here (a kind that's only ever built
+  // needs none) and its hit shapes made, or it's been waited for long enough
+  let clock = 0; // seconds of update()
+  const asked = new Map(); // kind → the clock when it was first wanted
+  const ready = (kind) => {
+    const model = !fleet.isModel?.(kind) || fleet.loaded(kind);
+    if (model && (!hulls || hulls.get(kind))) return true;
+    fleet.want([kind]);
+    hulls?.want([kind]);
+    if (!asked.has(kind)) asked.set(kind, clock);
+    return clock - asked.get(kind) >= CAPITAL_WAIT;
+  };
   // the roadblock's helicopter: hanging ahead of you ('here'), then climbing away ('out')
   let chopper = null;
   const hover = { state: null, age: 0, at: new THREE.Vector3(), heading: 0 };
@@ -311,42 +345,29 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
   };
 
   return {
-    // a Star Destroyer drops out of hyperspace ahead of you and off to one
-    // side, broadside on. Returns where its TIEs launch from (its belly), or
-    // null if one's already here
+    // a Star Destroyer drops out of hyperspace ahead of you and a little
+    // below, crossing your way with its bow swung toward you. Returns where
+    // its TIEs launch from (its belly), or null if one's already here, or
+    // its model or hit shapes are still coming (`ready`)
     destroyer(ship, kind = 'destroyer') {
-      if (cap.state) return null;
+      if (cap.state || !ready(kind)) return null;
       // (the built one until the model's here; another side's ship, made again as this one)
-      if (sd && ((!sd.model && fleet.loaded(kind)) || sdKind !== kind)) {
-        sd.group.removeFromParent();
-        engines?.remove(sd.engine);
-        sd.dispose();
-        sd = null;
-      }
-      if (!sd) {
-        fleet.want([kind]);
-        hulls?.want([kind]);
-        dress();
-        sd = fleet.make(kind);
-        sdKind = kind;
-        // (where its top is, in its own unit frame: its parts are marked up there)
-        const box = new THREE.Box3().setFromObject(sd.group);
-        sdTop = Number.isFinite(box.max.y) && box.max.y > 0.02 ? Math.min(0.35, box.max.y) : 0.14;
-        sd.group.visible = false;
-        sd.group.rotation.order = 'YXZ'; // (yaw, then its own pitch and roll: it lists as it dies)
-        parent.add(sd.group);
-        // (its engines alight, engines.js: the model's own nozzles where it has them)
-        sd.engine = engines?.add(kind, sd.group, { list: sd.jets?.length ? sd.jets : null, size: sd.size }) ?? null;
-      }
+      if (sd && ((!sd.model && fleet.loaded(kind)) || sdKind !== kind)) unbuild();
+      if (!sd) build(kind);
       const side = Math.random() < 0.5 ? -1 : 1;
-      // crossing your path, slowly
-      const heading = ship.heading + side * (Math.PI / 2 + 0.3);
+      // crossing your path, slowly, its bow swung toward you
+      const heading = arrivalHeading(ship.heading, side);
       const d = cap.arrive(kind, destroyerSpot(ship, side, solids()), heading, { len: LENGTH[kind] ?? LENGTH.destroyer, top: sdTop });
       if (!d) return null;
       sd.group.visible = true;
       sdFlash.visible = true;
       sdFlash.position.set(...cap.at);
       return { hangar: new THREE.Vector3(...d.hangar), heading };
+    },
+    // the capital ship that may come here (sides.js's `capitalShip`): its
+    // model and hit shapes asked for now, so it's ready when the director wants it
+    warm(kind) {
+      if (kind && !cap.state) ready(kind);
     },
     // and it jumps away (early: the TIEs are all down)
     leave() {
@@ -501,6 +522,14 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
       parent.worldToLocal(cam);
 
       // the capital ship: the rules move it (and fight it); this poses it
+      clock += dt;
+      // (its model came while its stand-in was here: drawn as itself from now, its parts seated on it)
+      if (sd && !sd.model && cap.state === 'here' && fleet.loaded(sdKind)) {
+        unbuild();
+        build(cap.kind);
+        sd.group.visible = true;
+        cap.refit({ top: sdTop });
+      }
       const was = cap.state;
       if (cap.state && cap.update(dt, ship)) busy = true;
       for (const e of cap.events.splice(0)) {
@@ -561,10 +590,11 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
         if (!tg) return;
         busy = true;
         m.material = markMats[tg.id === 'cap:bridge' ? 'bridge' : 'shield'];
-        // (the bracket frames the part's zone on the hull: a thin frame, drawn over the ship as the HUD's own marker is)
-        const zone = (tg.size / 1.4) * ZONE;
+        // (the bracket frames the part on the hull: a thin frame, drawn over the ship as the HUD's own marker is; a
+        // little inside the zone a shot there takes it in, capitalRules.js's ZONE, so a Star Destroyer's two domes
+        // are two frames and not one tangle of corners)
         m.position.set(tg.at.x, tg.at.y, tg.at.z);
-        m.scale.setScalar(zone * 2 * (1 + 0.04 * Math.sin(t * 4 + i)));
+        m.scale.setScalar((tg.size / 1.4) * BRACKET * (1 + 0.04 * Math.sin(t * 4 + i)));
         m.material.opacity = 0.7 + 0.25 * Math.sin(t * 4 + i);
       });
       // a part that's been hurt sparks; one that's gone burns where it stood

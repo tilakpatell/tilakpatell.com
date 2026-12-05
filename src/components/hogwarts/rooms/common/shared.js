@@ -297,6 +297,9 @@ export function lessonDoor({ id, name, at, spot, yaw = 0, teacher, lesson = null
 
 // a common room put together: the house’s own parts made into the kit, the
 // shared ones round them, the doors (the Floo, the bed, the board), the ghost
+// (the least fill a room has on low, where its lamps are not lit)
+const LOW_FILL = 1.1;
+
 export function commonRoom(spec) {
   function build(rt, ctx = {}) {
     const tier = ctx.tier ?? rt?.quality?.tier ?? 'high';
@@ -354,7 +357,8 @@ export function commonRoom(spec) {
     const points = { low: 0, mid: 3, high: 5, ultra: 6 }[tier] ?? 3;
     // (on mid and up a room's `light.tone` takes its warm lamps and fill toward white: lamplight on stone, not orange)
     const toned = (c) => (tier === 'low' ? c : warmToward(c, spec.light?.tone ?? 0));
-    group.add(new THREE.HemisphereLight(toned(sky), toned(ground), points ? k * 0.8 : k));
+    // (on low, with no lamps, never under a floor of fill: a room lit for its lamps, Gryffindor's, was all but black)
+    group.add(new THREE.HemisphereLight(toned(sky), toned(ground), points ? k * 0.8 : Math.max(k, LOW_FILL)));
     for (const [x, y, z, colour, power] of (spec.light?.points ?? []).slice(0, points)) {
       const l = new THREE.PointLight(toned(colour), power * 2.6, 16, 1.7);
       l.position.set(x, y, z);
