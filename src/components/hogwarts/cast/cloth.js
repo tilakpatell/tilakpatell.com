@@ -11,8 +11,9 @@
 //   lift(v) → the value a texel of value v (0 to 1, its brightest channel) is drawn at
 //   lifted(pixels) → a new RGBA byte array, the dark cloth lifted
 
-export const FLOOR = 0.1; // (a charcoal: what pure black becomes, a little over a tenth of white)
-export const LIFT_TO = 0.24; // (the value from which on a texel is as painted)
+export const FLOOR = 0.26; // (a charcoal: what pure black becomes. A quarter of white in the picture is some 5 % of the light
+// reflected once drawn, as black wool reflects; a tenth, 1 %, and a fifth still drew as black)
+export const LIFT_TO = 0.42; // (the value from which on a texel is as painted)
 const SAT = 0.5; // (a texel more saturated than this is a colour, not black cloth: the trim's crimson in shade)
 // (the charcoal's own hue, for a texel with none: a little cool, as dyed black wool is)
 const NEUTRAL = [0.92, 0.95, 1];

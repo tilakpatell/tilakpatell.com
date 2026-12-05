@@ -21,7 +21,7 @@ describe('black cloth that reads as cloth', () => {
   });
 
   it('leaves the trim’s crimson in shade, a face and anything lighter as they were', () => {
-    const before = px([60, 8, 10], [232, 160, 128], [90, 90, 90]);
+    const before = px([60, 8, 10], [232, 160, 128], [140, 140, 140]);
     expect([...lifted(before)]).toEqual([...before]);
   });
 });

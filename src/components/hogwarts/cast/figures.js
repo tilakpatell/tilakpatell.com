@@ -195,7 +195,7 @@ function hullOf(g) {
 // A figure's own material: the model's, and on mid and up a cloth's sheen over it, the soft
 // light wool and serge catch where they turn from you (the sky on a shoulder's edge, a lamp
 // along a sleeve), which a plain matte doesn't have. Low keeps the model's own, as cheap as it was.
-const SHEEN = { sheen: 0.55, sheenRoughness: 0.7, sheenColor: new THREE.Color(0.62, 0.66, 0.74) };
+const SHEEN = { sheen: 1, sheenRoughness: 0.75, sheenColor: new THREE.Color(0.2, 0.22, 0.26) };
 function clothed(m, tier) {
   if (tier === 'low' || !m?.isMeshStandardMaterial || m.isMeshPhysicalMaterial) return m.clone();
   const p = new THREE.MeshPhysicalMaterial();
