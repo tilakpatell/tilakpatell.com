@@ -25,6 +25,7 @@ export const DEAD = 0.1;
 
 // the sliders: their range and step, and what they're called
 export const CONTROLS = {
+  flightAssist: { min: 0, max: 1, step: 0.1, label: 'Flight assist', hint: 'On: it goes where the nose points and stops turning when you let go. Down: it carries on, drifts through turns and coasts' },
   turn: { min: 0.5, max: 2, step: 0.05, label: 'Steering', hint: 'How fast the nose swings left and right' },
   pitch: { min: 0.5, max: 2, step: 0.05, label: 'Pitch', hint: 'How fast the nose comes up and over' },
   roll: { min: 0.5, max: 2, step: 0.05, label: 'Roll', hint: 'How fast it rolls over' },
@@ -40,7 +41,7 @@ export const AD = ['roll', 'turn'];
 export const LONG_JUMPS = ['direct', 'hops'];
 // how hard the fight is (difficulty.js): the hunters' skill, how hard they hit, and the law's search
 export const DIFFICULTIES = LEVELS;
-export const DEFAULTS = { turn: 1, pitch: 1, roll: 1, ease: 1, level: 1, drag: 1, assist: 1, track: 1, camera: 1, invert: false, dragUp: 'auto', ad: 'roll', longJump: 'direct', difficulty: DEFAULT_DIFFICULTY };
+export const DEFAULTS = { flightAssist: 1, turn: 1, pitch: 1, roll: 1, ease: 1, level: 1, drag: 1, assist: 1, track: 1, camera: 1, invert: false, dragUp: 'auto', ad: 'roll', longJump: 'direct', difficulty: DEFAULT_DIFFICULTY };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // inside the dead zone nothing; past it rescaled, so the stick's length is still full
@@ -137,7 +138,8 @@ export function easeKeys(mem, axes, dt, c) {
 //   of it past 1 / POINT.gain radians and less and less as it closes, less
 //   again the faster the nose is already coming round (POINT.damp, of the
 //   ship's rate and tipRate: it arrives, it doesn't swing past and back)
-// pointStep(aim, ship, dt) → the aim less what the ship turned this frame
+// pointStep(aim, ship, dt) → the aim less what the ship turned this frame (its
+//   rates for dt, or `spun` where its step said)
 //   (whatever else had a hand on the nose, it ends where the pointer said),
 //   or null once it's let go and there (within POINT.near, the nose at
 //   rest) or POINT.after seconds have gone
@@ -164,8 +166,9 @@ export function pointStep(aim, ship, dt) {
   if (!aim) return null;
   const rate = ship.rate || 0;
   const tip = ship.tipRate || 0;
-  aim.yaw += rate * dt;
-  aim.pitch -= tip * dt;
+  // (a long frame flown as several steps says how far it came round over them: ship.js's `spun`)
+  aim.yaw += ship.spun ? ship.spun.yaw : rate * dt;
+  aim.pitch -= ship.spun ? ship.spun.pitch : tip * dt;
   if (aim.held) return aim;
   aim.left += dt;
   const there = Math.abs(aim.yaw) < POINT.near && Math.abs(aim.pitch) < POINT.near && Math.abs(rate) < POINT.rest && Math.abs(tip) < POINT.rest;
@@ -185,4 +188,24 @@ export function keyFlies(el, key) {
   if (tag === 'TEXTAREA' || tag === 'SELECT') return false;
   if (tag === 'INPUT') return el.type === 'checkbox' && /^arrow/.test(key);
   return true;
+}
+
+// A controller as a stick, the keys' way round (games/pad.js's readings):
+// the left stick the throttle (up) and what A and D do (side to side: the
+// roll, or the turn if the settings say), the right stick the nose (up and
+// down turned over when inverted), the left bumper or A the boost, the
+// right trigger the guns, and the left trigger pulled the brakes (as S).
+// Null with no controller; nothing pushed is all zeros.
+export function padAxes(pad, c) {
+  if (!pad) return null;
+  const side = pad.lx || 0;
+  const brake = pad.ltv > 0.15 || pad.lt;
+  return {
+    throttle: clamp(0 - (pad.ly || 0) - (brake ? 1 : 0), -1, 1),
+    turn: clamp((pad.rx || 0) + (c.ad === 'turn' ? side : 0), -1, 1),
+    climb: clamp(0 - (pad.ry || 0), -1, 1) * (c.invert ? -1 : 1) || 0,
+    roll: c.ad === 'turn' ? 0 : side,
+    boost: Boolean(pad.lb || pad.a),
+    fire: Boolean(pad.rt || pad.rtv > 0.5),
+  };
 }

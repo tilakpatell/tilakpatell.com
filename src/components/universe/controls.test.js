@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTROLS, DEAD, DEFAULTS, KEY_EASE, POINT, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, pointBy, pointInput, pointStep, readControls, stickInput } from './controls';
+import { CONTROLS, DEAD, DEFAULTS, KEY_EASE, POINT, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, pointBy, pointInput, padAxes, pointStep, readControls, stickInput } from './controls';
 import { OPEN_SPACE, noseOf, spawn, step } from './ship';
 
 describe('the flying settings', () => {
@@ -292,5 +292,45 @@ describe('a mouse drag pointing the nose', () => {
       frames++;
     }
     expect(frames / 60).toBeCloseTo(POINT.after, 1);
+  });
+});
+
+describe('the flight assist setting', () => {
+  it('is all of it as it comes, and can be turned off', () => {
+    expect(DEFAULTS.flightAssist).toBe(1);
+    expect(readControls({ flightAssist: 0 }).flightAssist).toBe(0);
+    expect(readControls({ flightAssist: 4 }).flightAssist).toBe(1);
+    expect(readControls({ flightAssist: 'lots' }).flightAssist).toBe(1);
+  });
+});
+
+describe('a controller', () => {
+  const pad = (o = {}) => ({ lx: 0, ly: 0, rx: 0, ry: 0, a: false, lb: false, lt: false, rt: false, ltv: 0, rtv: 0, ...o });
+
+  it('is nothing with none plugged in, and all zeros at rest', () => {
+    expect(padAxes(null, DEFAULTS)).toBe(null);
+    expect(padAxes(pad(), DEFAULTS)).toEqual({ throttle: 0, turn: 0, climb: 0, roll: 0, boost: false, fire: false });
+  });
+
+  it('flies the keys’ way: the left stick the throttle and the roll, the right stick the nose', () => {
+    const a = padAxes(pad({ ly: -1, lx: 0.5, rx: -0.4, ry: -0.8 }), DEFAULTS);
+    expect(a.throttle).toBe(1);
+    expect(a.roll).toBe(0.5);
+    expect(a.turn).toBe(-0.4);
+    expect(a.climb).toBeCloseTo(0.8, 9); // (the stick pushed up: the nose up)
+    // inverted, a flight sim's way; A and D as the turn, the left stick side to side turns too
+    expect(padAxes(pad({ ry: -0.8 }), { ...DEFAULTS, invert: true }).climb).toBeCloseTo(-0.8, 9);
+    const t = padAxes(pad({ lx: 0.5, rx: 0.8 }), { ...DEFAULTS, ad: 'turn' });
+    expect(t.turn).toBe(1);
+    expect(t.roll).toBe(0);
+  });
+
+  it('boosts on the bumper or A, brakes on the left trigger and fires on the right', () => {
+    expect(padAxes(pad({ lb: true }), DEFAULTS).boost).toBe(true);
+    expect(padAxes(pad({ a: true }), DEFAULTS).boost).toBe(true);
+    expect(padAxes(pad({ ltv: 0.8 }), DEFAULTS).throttle).toBe(-1);
+    expect(padAxes(pad({ ly: -1, ltv: 1 }), DEFAULTS).throttle).toBe(0);
+    expect(padAxes(pad({ rtv: 0.9 }), DEFAULTS).fire).toBe(true);
+    expect(padAxes(pad({ rtv: 0.2 }), DEFAULTS).fire).toBe(false);
   });
 });

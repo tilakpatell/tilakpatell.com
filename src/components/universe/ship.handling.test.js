@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import { noseOf, spawn, step } from './ship';
+
+// flown on a fixed clock with nothing to bump into
+const fly = (s, input, secs, dt = 1 / 60) => {
+  for (let t = 0; t < secs - 1e-9; t += dt) s = step(s, typeof input === 'function' ? input(t) : input, dt, []).ship;
+  return s;
+};
+const cruising = () => fly(spawn(null), { throttle: 1 }, 5);
+const deg = (r) => (r * 180) / Math.PI;
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const way = (s) => {
+  const f = noseOf(s);
+  const v = [f[0] * s.speed + s.slip[0], f[1] * s.speed + s.slip[1], f[2] * s.speed + s.slip[2]];
+  const l = Math.hypot(...v);
+  return [v[0] / l, v[1] / l, v[2] / l];
+};
+
+describe('the ship with the flight assist', () => {
+  it('stops a full turn within a few degrees of where it was let go', () => {
+    const turning = fly(cruising(), { throttle: 1, turn: 1 }, 1);
+    const h = turning.heading;
+    let most = 0;
+    let s = turning;
+    for (let i = 0; i < 120; i++) {
+      s = step(s, { throttle: 1 }, 1 / 60, []).ship;
+      most = Math.max(most, Math.abs(wrap(s.heading - h)));
+    }
+    expect(deg(most)).toBeLessThan(4);
+    expect(Math.abs(s.rate)).toBeLessThan(1e-6);
+    // with none of it, it carries on as it always did
+    s = turning;
+    most = 0;
+    for (let i = 0; i < 120; i++) {
+      s = step(s, { throttle: 1, assist: 0 }, 1 / 60, []).ship;
+      most = Math.max(most, Math.abs(wrap(s.heading - h)));
+    }
+    expect(deg(most)).toBeGreaterThan(10);
+  });
+
+  it('goes where its nose points with all of it, and slides through a turn with none', () => {
+    const on = fly(cruising(), { throttle: 1, turn: 1 }, 0.8);
+    expect(on.slip).toEqual([0, 0, 0]);
+    const off = fly(cruising(), { throttle: 1, turn: 1, assist: 0 }, 0.8);
+    const f = noseOf(off);
+    const w = way(off);
+    // (going well off its nose, the old way still in it)
+    expect(deg(Math.acos(f[0] * w[0] + f[1] * w[1] + f[2] * w[2]))).toBeGreaterThan(20);
+    // and comes round onto its nose in time, the throttle on
+    const later = fly(off, { throttle: 1, assist: 0 }, 12);
+    const f2 = noseOf(later);
+    const w2 = way(later);
+    expect(deg(Math.acos(Math.min(1, f2[0] * w2[0] + f2[1] * w2[1] + f2[2] * w2[2])))).toBeLessThan(3);
+  });
+
+  it('coasts further with less of it', () => {
+    const stop = (assist) => {
+      let s = cruising();
+      let t = 0;
+      while (s.speed > 0.05 && t < 20) {
+        s = step(s, { throttle: 0, assist }, 1 / 60, []).ship;
+        t += 1 / 60;
+      }
+      return t;
+    };
+    expect(stop(0)).toBeGreaterThan(stop(1) * 2.5);
+  });
+
+  it('bumps off a world it slides into, and never through it', () => {
+    const world = { id: 'w', at: [0, 0, -6], r: 3, reach: 4 };
+    // sliding sideways into it: the nose turned away, the old way still on into it
+    let s = { ...cruising(), x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0, speed: 0.2, slip: [0, 0, -2.2] };
+    const events = [];
+    for (let i = 0; i < 180; i++) {
+      const r = step(s, { throttle: 0, assist: 0 }, 1 / 60, [world]);
+      events.push(...r.events);
+      s = r.ship;
+      expect(Math.hypot(s.x, s.y, s.z + 6)).toBeGreaterThanOrEqual(3 + 0.15 - 1e-6);
+    }
+    expect(events.some((e) => e.type === 'bump' && e.id === 'w')).toBe(true);
+  });
+});
+
+describe('a slow device', () => {
+  it('flies a long frame as steps of the cap, so it keeps the wall clock', () => {
+    const b = fly(spawn(null), { throttle: 1, boost: true }, 6);
+    const ten = fly(b, { throttle: 1, boost: true }, 2, 0.1);
+    const sixty = fly(b, { throttle: 1, boost: true }, 2, 1 / 60);
+    const gone = (s) => Math.hypot(s.x - b.x, s.y - b.y, s.z - b.z);
+    expect(gone(ten) / gone(sixty)).toBeGreaterThan(0.97);
+    // and a turn at ten frames a second comes round as far as at sixty
+    const t10 = fly(b, { throttle: 1, turn: 1 }, 1, 0.1);
+    const t60 = fly(b, { throttle: 1, turn: 1 }, 1, 1 / 60);
+    expect(Math.abs(wrap(t10.heading - t60.heading))).toBeLessThan(0.08);
+  });
+
+  it('passes on every bump in a long frame', () => {
+    const world = { id: 'w', at: [0, 0, -1], r: 0.5, reach: 1 };
+    const s = { ...spawn(null), x: 0, y: 0, z: -0.1, heading: 0, pitch: 0, bank: 0, speed: 2.2 };
+    const r = step(s, { throttle: 0.6 }, 0.15, [world]);
+    expect(r.events.filter((e) => e.type === 'bump').length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('a drag’s aim through a long frame', () => {
+  it('comes round as far as the pointer moved, however long the frames', async () => {
+    const { DEFAULTS, pointBy, pointInput, pointStep } = await import('./controls');
+    for (const dt of [1 / 60, 0.05, 0.15]) {
+      let s = cruising();
+      const h0 = s.heading;
+      let aim = pointBy(null, 180, 0, 0.183 / 180, DEFAULTS);
+      aim.held = false;
+      for (let t = 0; aim && t < 10; t += dt) {
+        const p = pointInput(aim, s);
+        s = step(s, { throttle: 1, turn: p.turn, climb: p.climb }, dt, []).ship;
+        aim = pointStep(aim, s, dt);
+      }
+      expect(h0 - s.heading, `${dt}`).toBeCloseTo(0.183, 2);
+    }
+  });
+});
