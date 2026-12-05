@@ -17,14 +17,14 @@ Left is `main` at `70aeb7cf`, right is this lane, the same planet, the same pose
 | archipelago, Dukvok, from 900 m | ![](archipelago-high.jpg) |
 | canyons, Ooaxieelnyo, from 900 m | ![](canyons-high.jpg) |
 | a forest’s range, Xiunloin, from 900 m | ![](forest-ridges-high.jpg) |
-| the same, on foot: its first place now stands in the forest’s `range` biome, which `BIOME_TINT` leans 0.9 toward the palette’s rock, and it reads as scorched earth (under “Left” in the hand-off) | ![](forest-ridges-foot.jpg) |
+| the same, on foot | ![](forest-ridges-foot.jpg) |
 
 The contact sheet (`node scripts/planet-contact-sheet.mjs`, 24 planets, each from orbit, its map, its sky and 3 km of its ground): [before](sheet-before.jpg), [after](sheet-after.jpg). The ground tile is painted with the ground’s own paint since this lane (the biomes’ tint and the land’s marks, as a leaf with a vertex every 8 m carries them); before, it was the height’s colour alone.
 
 ## What was judged, and what was changed for it
 
 - **Before.** At 3 km most kinds were one noise with peaks: craters, plateaus and continents showed nothing at the feet, dunes were lumps with no wind, a range had no valley, and every kind wore 60 m of the same rolling hills over its own shape. From orbit a ridged world was speckled with rock, a texel a time.
-- **First try, and what it showed.** Valleys cut at three scales along closed contours read as brain coral at 5 km: the second and third scales became notches in a ridged body and only the through valleys kept the cut. Marks painted at full strength on every sampler speckled the orbit maps worse than before and would have blotched the far leaves: `markFade` came from that. Rock at a slope of 40° (`rockAt` 0.24 to 0.36) blacked out a forest’s range: it is 45° to 55° now (0.3 to 0.42; it was 0.42 to 0.6, which a range’s flank seldom reached).
+- **First try, and what it showed.** Valleys cut at three scales along closed contours read as brain coral at 5 km: the second and third scales became notches in a ridged body and only the through valleys kept the cut. Marks painted at full strength on every sampler speckled the orbit maps worse than before and would have blotched the far leaves: `markFade` came from that. Rock at a slope of 40° (`rockAt` 0.24 to 0.36) blacked out a forest’s range: it is 45° to 55° now (0.3 to 0.42; it was 0.42 to 0.6, which a range’s flank seldom reached). A forest’s `range` biome leaned 0.9 toward the palette’s rock (`BIOME_TINT`, so the two commonest biomes of a forest world read apart): with rock crests marked over it a whole range was scorched earth, on foot and from 900 m (Xiunloin, the coordinator’s catch). It leans 0.3 toward the palette’s high now, the open ground above the trees, and is rock where the marks put it; “shows the biomes apart” holds unchanged, the redwoods leaning to the deep. The ice, desert and rock families’ tints did not move.
 
 ## Draw calls and triangles
 

@@ -31,13 +31,15 @@
 import { weightsAt } from './biomes.js';
 import { sphereField } from './sphereField.js';
 
-// (a forest's range leans 0.9 toward its rock: its redwoods lean toward the deep, both dark, and
-// at 0.3 the two commonest biomes of a forest world met on the ground a byte or three apart; a
-// range of bare rock above the trees reads apart, by 13 or more)
+// (a forest's range leans toward the palette's high, the open ground above the trees, as its
+// redwoods lean toward the deep: the two commonest biomes of a forest world read apart by 12
+// bytes or more that way. It leaned 0.9 toward the rock until the land marked its own rock
+// (./characters.js, paintOf below): with the crests painted over it, a whole range was scorched
+// earth, on foot and from the air. A range is its world's own ground now, rock where the marks put it.)
 export const BIOME_TINT = {
   ice: { plains: ['high', 0], shelf: ['deep', 0.35], range: ['rock', 0.25], glacier: ['accent', 0.3], valley: ['low', 0.3] },
   desert: { jundland: ['rock', 0.3], dunesea: ['high', 0.3], plateau: ['accent', 0.3], chott: ['deep', 0.35], wastes: ['low', 0.2] },
-  forest: { redwoods: ['deep', 0.4], savannah: ['accent', 0.35], range: ['rock', 0.9], lakes: ['low', 0.3], desert: ['high', 0.4] },
+  forest: { redwoods: ['deep', 0.4], savannah: ['accent', 0.35], range: ['high', 0.3], lakes: ['low', 0.3], desert: ['high', 0.4] },
   lava: { fields: ['low', 0], volcanoes: ['rock', 0.3], ash: ['deep', 0.4], glass: ['accent', 0.35] },
   ocean: { islands: ['high', 0.2], volcano: ['rock', 0.35], reef: ['accent', 0.4], deep: ['deep', 0.3] },
   rock: { plains: ['low', 0], mesas: ['accent', 0.3], badlands: ['rock', 0.35], craters: ['deep', 0.3] },
