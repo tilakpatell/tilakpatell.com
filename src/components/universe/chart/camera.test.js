@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAMERA, cameraProject, cameraReach, cameraUnproject, horizonOf } from './camera';
+import { CAMERA, cameraProject, cameraReach, cameraUnproject, horizonOf, liftOf } from './camera';
 
 const view = (over = {}) => ({ focus: [700, 50, -300], range: 90000, yaw: 0, pitch: CAMERA.pitch, follow: false, lens: 'camera', ...over });
 const pts = [[1200, 0, -300], [-5000, 800, 2500], [40000, -3000, 1000], [3, 0, 4], [0, 0, -80000]];
@@ -13,7 +13,21 @@ describe('the nav map’s camera', () => {
     // (no rim: a place past the range is still charted, till the light's reach gives out)
     expect(cameraProject(v, [700 + 90000 * 2, 50, -300]).inside).toBe(true);
     expect(cameraProject(v, [700 + 90000 * CAMERA.show + 1, 50, -300]).inside).toBe(false);
-    expect(cameraProject(v, [700, 50 + 90000 * 30, -300]).inside).toBe(false); // (nor one behind the eye)
+    expect(cameraProject(v, [700, 50 + 90000 * 30, -300]).inside).toBe(true); // (a height never takes a place off: its stem is capped)
+  });
+  it('draws a height as a short stem: its own while it’s small, never past the cap however high', () => {
+    expect(liftOf(0)).toBe(0);
+    expect(liftOf(0.01)).toBeCloseTo(0.01, 3);
+    expect(liftOf(-0.01)).toBeCloseTo(-0.01, 3);
+    expect(liftOf(40)).toBeCloseTo(CAMERA.lift, 9);
+    expect(liftOf(-40)).toBeCloseTo(-CAMERA.lift, 9);
+    expect(liftOf(NaN)).toBe(0);
+    // (a ship a thousand lengths over the disc: the home system stays on the stage under it, each station by its foot)
+    const v = view({ focus: [0, 1000, 0], range: 381 });
+    const st = cameraProject(v, [140, 0, 0]);
+    expect(st.seen && st.inside).toBe(true);
+    expect(st.v).toBeGreaterThan(st.foot[1]);
+    expect(Math.hypot(st.u - st.foot[0], st.v - st.foot[1])).toBeLessThan(CAMERA.lift * 1.6);
   });
   it('draws the near side bigger than the far, and the far side nearer the top', () => {
     const v = view();

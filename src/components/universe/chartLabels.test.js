@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SIDES, boxAt, placeLabels } from './chartLabels';
+import { LEADS, SIDES, boxAt, placeLabels } from './chartLabels';
 import { CHART_VIEWS, DESTINATIONS, chartAt, onChart } from './nav';
 import { NEIGHBOURHOODS, NEIGHBOURHOOD_OF } from './neighbourhoods';
 
@@ -110,3 +110,66 @@ describe('placeLabels', () => {
     for (const n of NEIGHBOURHOODS) expect([...Object.keys(n.members), ...Object.keys(n.landmarks)].some((id) => !off.has(id)), n.id).toBe(true);
   });
 });
+
+describe('a name set off on a leader', () => {
+  const frame = { x0: 0, y0: 0, x1: 600, y1: 600 };
+  // a place walled in: a dot at each side a name could stand on
+  const ring = SIDES.map((side, i) => {
+    const a = (i / SIDES.length) * Math.PI * 2;
+    return { id: `wall${i}`, x: 300 + Math.cos(a) * 26, y: 300 + Math.sin(a) * 26, text: 'x', label: false };
+  });
+  const mid = { id: 'mid', x: 300, y: 300, text: 'The Middle' };
+  const opts = { size: 600, measure, height: H, box: frame };
+  it('is left off with no side free, unless it may be led', () => {
+    expect(placeLabels([mid, ...ring], opts).get('mid').off).toBe(true);
+    const led = placeLabels([{ ...mid, lead: true }, ...ring], opts).get('mid');
+    expect(led).toMatchObject({ side: 'lead', off: false });
+    // (its box is clear of every dot, and its leader runs from its own dot's edge out to it)
+    const b = box(mid, led);
+    for (const o of ring) expect(Math.hypot(o.x - Math.max(b.x0, Math.min(o.x, b.x1)), o.y - Math.max(b.y0, Math.min(o.y, b.y1))), o.id).toBeGreaterThanOrEqual(6);
+    expect(Math.hypot(led.lead.x0, led.lead.y0)).toBeCloseTo(7, 6);
+    expect(LEADS.map((d) => d + 6).some((d) => Math.abs(Math.hypot(led.lead.x1, led.lead.y1) - d) < 1e-6)).toBe(true);
+  });
+  it('takes a side beside its dot first, where one is free', () => {
+    expect(placeLabels([{ ...mid, lead: true }], opts).get('mid')).toMatchObject({ side: 'right', off: false });
+    expect(placeLabels([{ ...mid, lead: true }], opts).get('mid').lead).toBeUndefined();
+  });
+  it('goes the way out of the crowd, not into it', () => {
+    // (a crowd to its left and all round its near sides: its name is led off to the right)
+    const crowd = [...ring, ...[0, 1, 2, 3, 4].map((i) => ({ id: `c${i}`, x: 220 - i * 14, y: 260 + i * 20, text: 'x', label: false }))];
+    const led = placeLabels([{ ...mid, lead: true }, ...crowd], opts).get('mid');
+    expect(led.side).toBe('lead');
+    expect(led.lead.x1).toBeGreaterThan(0);
+  });
+  it('lies over no name already down, crosses none with its leader, and stays on the frame', () => {
+    const before = { id: 'before', x: 300, y: 240, text: 'A long name already down' };
+    const out = placeLabels([before, { ...mid, lead: true }, ...ring], opts);
+    const a = box(before, out.get('before'));
+    const led = out.get('mid');
+    expect(led.side).toBe('lead');
+    expect(overlaps(a, box(mid, led))).toBe(false);
+    for (const k of [0.25, 0.5, 0.75]) {
+      const [x, y] = [mid.x + led.lead.x0 + (led.lead.x1 - led.lead.x0) * k, mid.y + led.lead.y0 + (led.lead.y1 - led.lead.y0) * k];
+      expect(x > a.x0 && x < a.x1 && y > a.y0 && y < a.y1).toBe(false);
+    }
+    const corner = { ...mid, x: 30, y: 30, lead: true };
+    const walls = ring.map((o) => ({ ...o, x: o.x - 270, y: o.y - 270 }));
+    const c = placeLabels([corner, ...walls], opts).get('mid');
+    if (!c.off) {
+      const b = box(corner, c);
+      expect(b.x0 >= 0 && b.y0 >= 0 && b.x1 <= 600 && b.y1 <= 600).toBe(true);
+    }
+  });
+  it('is left off when no distance tried has room', () => {
+    expect(placeLabels([{ ...mid, lead: true }, ...ring], { ...opts, leads: [] }).get('mid').off).toBe(true);
+  });
+  it('stands a name off by its reach, where it stands for more than its dot, and keeps others out of its dot alone', () => {
+    const wide = placeLabels([{ id: 'cap', x: 300, y: 300, text: 'A CAPTION', r: 0, reach: 80, sides: ['up'] }], opts).get('cap');
+    expect(wide).toMatchObject({ side: 'up', off: false });
+    expect(wide.dy + H).toBeLessThanOrEqual(-80);
+    // (a name inside what it stands for is not kept out of it)
+    const inner = placeLabels([{ id: 'cap', x: 300, y: 300, text: 'A CAPTION', r: 0, reach: 80, sides: ['up'] }, { id: 'in', x: 320, y: 290, text: 'Inside' }], opts).get('in');
+    expect(inner.off).toBe(false);
+  });
+});
+

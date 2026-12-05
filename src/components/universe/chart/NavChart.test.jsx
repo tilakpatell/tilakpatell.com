@@ -76,10 +76,74 @@ describe('the nav map’s chart', () => {
     expect(li(renderToStaticMarkup(<NavChart view={view} frame={frame} covers={[cover]} marks={marks} />), 'a')).toContain('data-quiet');
     expect(li(renderToStaticMarkup(<NavChart view={view} frame={frame} marks={marks} />), 'a')).not.toContain('data-quiet');
   });
-  it('keeps the home system’s name on the chart from anywhere, but leaves it to the sun close in', () => {
-    expect(li(draw({ view: stageView({ focus: [9e6, 0, 0], range: 120000 }) }), 'chart:home')).not.toBe('');
-    expect(li(draw({ view: stageView({ range: 2000 }) }), 'chart:home')).toBe('');
+  it('keeps the way home on the chart from anywhere: the Home system’s name, or the Core’s where that is one name', () => {
+    // (far off, pulled out till the Core is one name: held at the stage's edge with an arrow the way it lies, the Home system's in it)
+    const far = draw({ view: stageView({ focus: [9e7, 0, 0], range: 3000000 }) });
+    expect(li(far, 'chart:core')).not.toBe('');
+    expect(far).toMatch(/data-id="chart:core"[^>]*>.*?class="navmap-toward"/);
+    expect(li(far, 'chart:home')).toBe('');
+    // (far off at a closer zoom, where the Core would be its places: the Home system's own name at the edge)
+    const off = draw({ view: stageView({ focus: [9e6, 0, 0], range: 120000 }) });
+    expect(off).toMatch(/data-id="chart:home"[^>]*>.*?class="navmap-toward"/);
+    expect(off).not.toContain('6 stations'); // (at the edge it's the way home, not a count)
+    // (the Core open round it: the Home system's own name, and what's in it while it's closed)
+    const core = draw({ view: stageView({ range: 20000 }) });
+    expect(li(core, 'chart:home')).not.toContain('data-quiet');
+    expect(core).toMatch(/Home system<small class="navmap-sub">6 stations<\/small>/);
+    expect(li(core, 'chart:core')).toBe(''); // (open, the Core has no caption: the bar says the chart is in it)
+    // (close in on the Home system it's a caption over its six stations, each named)
+    const home = draw({ view: stageView({ range: 900 }) });
+    expect(li(home, 'chart:home')).toContain('data-caption');
+    for (const id of ['home', 'experience', 'projects', 'resume', 'contact', 'terminal']) expect(li(home, id), id).not.toContain('data-quiet');
+    // (and close in somewhere else, it's the way home at the edge again)
     expect(li(draw({ view: stageView({ focus: [60000, 0, 0], range: 2000 }) }), 'chart:home')).not.toBe('');
+    // (driven a little way off it, the Home system still big enough to be open but off the stage: its name at the
+    // edge and the way to it, not a caption over stations that aren't there)
+    const near = draw({ view: stageView({ focus: [1400, 0, -1100], range: 1200 }) });
+    expect(li(near, 'chart:home')).not.toContain('data-quiet');
+    expect(li(near, 'chart:home')).not.toContain('data-caption');
+    expect(near).toMatch(/data-id="chart:home"[^>]*>.*?class="navmap-toward"/);
+  });
+  it('names a part of space or its places, never some of each: closed, its members are lights; open, every one is named', () => {
+    const names = (html, ids) => ids.filter((id) => li(html, id) && !li(html, id).includes('data-quiet'));
+    const stations = ['home', 'experience', 'projects', 'resume', 'contact', 'terminal'];
+    const wonders = ['aurelia', 'glacia', 'maw', 'wanderer', 'graveyard'];
+    // (the Home system from a little way out: one name and what's in it, its six stations lights with no names)
+    const out = draw({ view: stageView({ range: 6000 }) });
+    expect(names(out, stations)).toEqual([]);
+    expect(stations.every((id) => li(out, id).includes('data-quiet'))).toBe(true);
+    expect(li(out, 'chart:home')).not.toContain('data-quiet');
+    // (the Core open: its five wonders all named, on a side or set off on a leader)
+    const core = draw({ view: stageView({ range: 60000 }) });
+    expect(names(core, wonders)).toEqual(wonders);
+    // (everything: the Core one name, each neighbourhood one name, no world's name among them)
+    const all = draw({ view: stageView({ range: 437000 }) });
+    expect(li(all, 'chart:core')).not.toContain('data-quiet');
+    expect(all).toMatch(/The Core<small class="navmap-sub">6 stations, 5 wonders<\/small>/);
+    expect(names(all, [...wonders, 'marvel', 'potter', 'travel', 'gaming'])).toEqual([]);
+    for (const id of ['chart:heroes', 'chart:oldroads', 'chart:earthside', 'chart:arcade']) expect(li(all, id), id).not.toContain('data-quiet');
+    // (a member picked is named all the same)
+    expect(li(draw({ view: stageView({ range: 437000 }), pick: 'marvel' }), 'marvel')).not.toContain('data-quiet');
+  });
+  it('sets a name in its class: a part of space, a place of the portfolio’s, a generated place, an area', () => {
+    const star = generatedMarks([chartRow({ id: 'E:1,0:0', place: 'system', kind: 'star', name: 'Ledex', type: 'Yellow star system', at: [-30000, 0, -45000], color: '#ffd27a', reach: 80, cube: [1, 0, 0] })]);
+    const html = draw({ view: stageView({ range: 60000 }), marks: mergeMarks(HAND_MARKS, star) });
+    expect(li(html, 'maw')).toContain('data-class="place"');
+    expect(li(html, 'chart:home')).toContain('data-class="group"');
+    expect(li(html, 'E:1,0:0')).toContain('data-class="gen"');
+    const wide = draw({ view: stageView({ range: 3000000 }) });
+    expect(areaMarks(stageView({ range: 3000000 })).some((a) => li(wide, a.id).includes('data-class="area"'))).toBe(true);
+  });
+  it('sets a crowded place’s name off on a leader, in its colour, rather than leave it off', () => {
+    const world = (id, x, z) => ({ id, kind: 'world', name: `World ${id}`, at: [x, 0, z], priority: 60, color: '#abcdef', levels: ['neighbourhood'], pickable: true });
+    // (seven in a tight ring, a few pixels apart: no room beside most of them)
+    const ring = Array.from({ length: 7 }, (_, i) => world(`w${i}`, 8000 * Math.cos(i * 0.9), 8000 * Math.sin(i * 0.9)));
+    const html = renderToStaticMarkup(<NavChart view={view} frame={frame} marks={ring} />);
+    const shown = ring.filter((m) => !li(html, m.id).includes('data-quiet'));
+    expect(shown.length).toBe(7);
+    expect(ring.some((m) => li(html, m.id).includes('data-side="lead"'))).toBe(true);
+    expect(tags(html, 'navmap-leader').length).toBe(ring.filter((m) => li(html, m.id).includes('data-side="lead"')).length);
+    expect(tags(html, 'navmap-leader')[0]).toContain('stroke:#abcdef');
   });
   it('only gives regions with a visible name a button when their marks overlap', () => {
     const home = markById('chart:home');
@@ -112,11 +176,23 @@ describe('the nav map’s chart', () => {
     const near = renderToStaticMarkup(<NavChart view={stageView({ focus: [40000, 0, 0], range: 3000 })} frame={frame} marks={marks.map((m) => ({ ...m, levels: ['system'] }))} />);
     for (const id of ['a', 'b']) expect(li(near, id)).not.toContain('data-quiet');
   });
-  it('says what a square of the grid is', () => {
-    expect(draw({ view: stageView({ range: 1000000 }), readout: 'Sector 0, 0, 0' })).toContain('A square: 1 sector');
-    expect(draw({ readout: 'Sector 0, 0, 0' })).toContain('A square: 1/10 sector');
-    expect(draw({ view: stageView({ range: 400 }), readout: 'Sector 0, 0, 0' })).toContain('A square: 1/1,000 sector');
-    expect(draw({ view: stageView({ range: 3000000 }), readout: 'Sector 0, 0, 0' })).toContain('A square: 5 sectors');
+  it('says its scale: a rule of a round length, as long on the page as that is at the focus', () => {
+    const rule = (range) => {
+      const html = draw({ view: stageView({ range }), readout: 'Sector 0, 0, 0' });
+      const m = /class="navmap-rule" data-px="(\d+)"><i aria-hidden="true" style="width:(\d+)px"><\/i>([^<]+)</.exec(html);
+      return m && { px: Number(m[1]), wide: Number(m[2]), words: m[3] };
+    };
+    expect(rule(1000000).words).toBe('2 sectors');
+    expect(rule(120000).words).toBe('1/5 sector');
+    expect(rule(400).words).toBe('500 ship-lengths');
+    expect(rule(3000000).words).toBe('5 sectors');
+    for (const range of [400, 9000, 120000, 3000000]) {
+      const r = rule(range);
+      expect(r.px).toBe(r.wide);
+      expect(r.px).toBeGreaterThan(40);
+      expect(r.px).toBeLessThanOrEqual(150);
+    }
+    expect(draw({})).not.toContain('navmap-rule'); // (no bar, no rule)
   });
   it('identifies the chart’s zoom level and focus independently of the ship', () => {
     const html = draw({ readout: 'Sector 0, 0, 0', focusName: 'The Ithira Reef' });
@@ -479,7 +555,8 @@ describe('what moves, drawn, and the core over the generated places', () => {
     const handy = HAND_MARKS.filter((m) => m.name);
     // (`lit`: how many of the crowd are on the chart, neither under the core nor in a crowd of lights; at the
     // open view the places you know round home are all under the core's knot of lights and names)
-    for (const [v, how, least, lit] of [[open, 'named', 5, 0], [near, null, 3, 6], [near, 'named', 3, 6]]) {
+    // (and fewer of them at the neighbourhood's zoom since the Core's five wonders are all named: 2026-12-05)
+    for (const [v, how, least, lit] of [[open, 'named', 5, 0], [near, null, 8, 3], [near, 'named', 8, 3]]) {
       const beside = handy.flatMap((m, i) => [[600, 0], [-600, 0], [0, 600]].map(([dx, dz], k) => sys(i * 3 + k, [m.at[0] + dx, m.at[1], m.at[2] + dz], how)));
       const ring = Array.from({ length: 120 }, (_, i) => sys(500 + i, [home.x + 30000 * Math.cos(i), home.y, home.z + 30000 * Math.sin(i)], how));
       // (half beside the core's places, half on a ring round home: the beside alone come to more than 120)
@@ -517,7 +594,7 @@ describe('the thinning, with the generated places giving way', () => {
   // (a crowd of generated lights is left off till the chart closes on it; a place beside a part of space's
   // name is no crowd: it keeps its light, its own name waiting for a hover, as the core's worlds do)
   it('keeps a place you know beside a neighbourhood’s name on the chart, its name thinned', () => {
-    const part = { id: 'chart:heroes', kind: 'region', name: 'Hero Reach', at: atPx(frame.cx, frame.cy), priority: 72, color: '#ffd9a0', levels: ['system'], shape: 'dot', pickable: false };
+    const part = { id: 'chart:somewhere', kind: 'region', name: 'Hero Reach', at: atPx(frame.cx, frame.cy), priority: 72, color: '#ffd9a0', levels: ['system'], shape: 'dot', pickable: false };
     const html = renderToStaticMarkup(<NavChart view={close} frame={frame} marks={[part, gen('E:0,0:1:1', frame.cx, frame.cy + 30)]} />);
     expect(li(html, 'E:0,0:1:1')).toContain('data-quiet');
     expect(html).toMatch(/data-id="E:0,0:1:1"[^>]*><button type="button" class="navmap-place"/);
@@ -551,7 +628,7 @@ describe('the thinning, with the generated places giving way', () => {
   // (the pick and the place lit from the list are weighed before everything else, the core's names
   // included: a generated system picked or hovered beside a hand-made world keeps its name, and the
   // world's gives way to it, so the two never stand side by side, running into each other)
-  it('weighs a generated place picked or lit from the list before the core’s names, and thins the world beside it', () => {
+  it('names a generated place picked or lit from the list, and the world beside it keeps its name too', () => {
     const world = { id: 'nearby', kind: 'world', name: 'Nearworld', at: atPx(frame.cx, frame.cy), priority: 60, color: '#fff', levels: ['system'], shape: 'dot', pickable: true };
     const star = generatedMarks([chartRow({ id: 'E:1,0:0', place: 'system', kind: 'star', name: 'Ledex', type: 'Yellow star system', at: atPx(frame.cx - 25, frame.cy), color: '#ffd27a', reach: 80, cube: [1, 0, 0] })]).map((m) => ({ ...m, levels: ['system'] }));
     const alone = renderToStaticMarkup(<NavChart view={close} frame={frame} marks={[world, ...star]} />);
@@ -560,7 +637,8 @@ describe('the thinning, with the generated places giving way', () => {
       const html = renderToStaticMarkup(<NavChart view={close} frame={frame} marks={[world, ...star]} {...{ [lit]: 'E:1,0:0' }} />);
       expect(li(html, 'E:1,0:0'), lit).toMatch(/data-side="\w+"/);
       expect(li(html, 'E:1,0:0'), lit).not.toContain('data-quiet');
-      expect(li(html, 'nearby'), lit).toContain('data-quiet');
+      // (the world beside it is one of the portfolio's: it keeps its name too, beside it or set off on a leader)
+      expect(li(html, 'nearby'), lit).not.toContain('data-quiet');
     }
   });
   it('lets one hidden under the core thin nothing', () => {
@@ -574,7 +652,8 @@ describe('the thinning, with the generated places giving way', () => {
   // it is back on the chart, weighed and named with the rest; the light of a place thinned is still drawn,
   // and one on it stays under it)
   it('hides a generated place only under a name or a light that is drawn', () => {
-    const big = { id: 'big', kind: 'world', name: 'Bigworld', at: atPx(frame.cx - 30, frame.cy), priority: 60, color: '#fff', levels: ['system'], shape: 'dot', pickable: true };
+    // (a world on the very spot the station stands on: the one hand-made name that takes another's)
+    const big = { id: 'big', kind: 'world', name: 'Big', at: atPx(frame.cx - 6, frame.cy), priority: 60, color: '#fff', levels: ['system'], shape: 'dot', pickable: true };
     const dock = { ...hand, name: 'Dockyard Station' };
     const star = (id, x) => generatedMarks([chartRow({ id, place: 'system', kind: 'star', name: 'Ledex', type: 'Yellow star system', at: atPx(x, frame.cy), color: '#ffd27a', reach: 80, cube: [1, 0, 0] })]).map((m) => ({ ...m, levels: ['system'] }));
     const draw = (marks) => renderToStaticMarkup(<NavChart view={close} frame={frame} marks={marks} />);
