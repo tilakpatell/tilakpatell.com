@@ -128,7 +128,8 @@
     "library": [
       "walk",
       "run"
-    ]
+    ],
+    "seams": true
   },
   "binns": {
     "words": true,

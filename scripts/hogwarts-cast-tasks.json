@@ -1650,15 +1650,15 @@
           "bytes": 733392
         },
         "mid": {
-          "triangles": 7975,
-          "bytes": 436152
+          "triangles": 10279,
+          "bytes": 520788
         },
         "lo": {
           "triangles": 2491,
           "bytes": 137172
         }
       },
-      "hipsY": 65.6,
+      "hipsY": 65.5,
       "by": "meshy",
       "at": "2026-12-05"
     }
