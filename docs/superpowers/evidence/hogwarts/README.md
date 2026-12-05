@@ -1336,6 +1336,8 @@ The four house banners over the marble stair were flat cards of one colour each.
 
 The ground’s hold (#1516) was keyed on any `at=`, so a link or a shot script opening at a pose on the grounds stood on bare ground for two seconds of the world’s frames (twenty to forty of the wall’s in this container). It now holds only when `at=` is an arrival’s beat or part, the same test the module plays the arrival by; tested for a first visit, a returning one, `at=` a beat and `at=` a pose.
 
+For the outside lane: on mid the lawn at 23:56 is bright green under a purple castle whether a visitor came back to it without the arrival (left) or after the whole ride (middle); on high it is dark (right). So it is mid’s own night, not state the arrival leaves behind: ![](intro9-mid-night-lawn.webp)
+
 ## Figures, round nine (`claude/hogwarts-figures-9`, `-b`, `-c`, 2026-12-05)
 
 ### The others in their houses, and the broom’s rider
