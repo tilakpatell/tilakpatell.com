@@ -1,4 +1,4 @@
-/* global window, document */
+/* global window, document, HTMLElement */
 // The six stations going round the home sun as one (universe/systems.js's
 // STATIONS_ORBIT), looked at in a browser: what a test in Node can't see.
 // Each step reads the scene through its development hooks (__universe,
