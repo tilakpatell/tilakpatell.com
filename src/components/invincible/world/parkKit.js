@@ -30,10 +30,10 @@ import { PT, personAt, planParks, ptileOf, ptilesNear, sportsLayout } from './pa
 // [full, LOD1]; how far the built things are drawn; how far the people go and how many at once; how
 // many of each kit family's models; the far trees' crowns' detail
 const TIERS = {
-  low: { reach: 170, bands: [22, 70], built: 480, folk: 130, cap: 110, trees: 2, bushes: 1, flowers: 1, grass: 0, shadows: false, crown: 0 },
-  mid: { reach: 250, bands: [30, 90], built: 900, folk: 240, cap: 260, trees: 3, bushes: 2, flowers: 2, grass: 1, shadows: true, crown: 0 },
-  high: { reach: 440, bands: [55, 180], built: 1300, folk: 360, cap: 420, trees: 5, bushes: 2, flowers: 3, grass: 1, shadows: true, crown: 1 },
-  ultra: { reach: 600, bands: [80, 260], built: 1800, folk: 480, cap: 600, trees: 5, bushes: 2, flowers: 3, grass: 1, shadows: true, crown: 1 },
+  low: { reach: 170, bands: [22, 70], built: 400, folk: 130, cap: 110, trees: 2, bushes: 1, flowers: 1, grass: 0, shadows: false, crown: 0 },
+  mid: { reach: 250, bands: [30, 90], built: 600, folk: 240, cap: 260, trees: 3, bushes: 2, flowers: 2, grass: 1, shadows: true, crown: 0 },
+  high: { reach: 440, bands: [55, 180], built: 900, folk: 360, cap: 420, trees: 5, bushes: 2, flowers: 3, grass: 1, shadows: true, crown: 1 },
+  ultra: { reach: 600, bands: [80, 260], built: 1300, folk: 480, cap: 600, trees: 5, bushes: 2, flowers: 3, grass: 1, shadows: true, crown: 1 },
 };
 // the kit's models for each of the plan's families, and the size each is drawn at
 const MODELS = {
@@ -486,7 +486,8 @@ export function createParks(world, { tier = 'mid' } = {}) {
   const farTrunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.32, 1, 4, 1, true).translate(0, 0.5, 0), bark, Math.max(1, plan.trees.length));
   const farCrowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, T.crown), leaf, Math.max(1, plan.trees.length));
   for (const m of [farTrunks, farCrowns]) {
-    m.castShadow = T.shadows;
+    // (no shadow: they are past the sun's shadow box round him, and a shadow pass over thousands is for nothing)
+    m.castShadow = false;
     m.receiveShadow = true;
     m.name = 'parks:far-trees';
     living.add(m);
@@ -630,6 +631,8 @@ export function createParks(world, { tier = 'mid' } = {}) {
 
   function setNight(k) {
     glowMat.color.set(0xf2efe6).lerp(new THREE.Color(0xffd9a0).multiplyScalar(3), k);
+    // (the fountains lit from under the water after dark)
+    jetMat.emissive.set(0x8fd0ff).multiplyScalar(k * 0.9);
   }
 
   const here = new THREE.Vector3();
