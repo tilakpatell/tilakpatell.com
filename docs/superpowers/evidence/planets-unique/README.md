@@ -25,7 +25,7 @@ Measured with `scripts/flight-sky-shot.mjs` on five planets, view `over` (the sh
 | ocean `e:9,3:6:0` | 47 / 232k → 49 / 237k | 51 / 432k → 51 / 426k |
 | rock `e:22,-13:7:0` | 45 / 242k → 45 / 256k | 44 / 393k → 44 / 416k |
 
-The forests' rows are the planets' own after the second pass below. Each other row is that planet's own first after-run: no cover, no forest trees there, so nothing the second pass changed.
+The forests' mid figures are from the final code. Their high figures were taken after the twisted trees left but while the cover was still a bush, so they hold one or two draws more than the final code would. The other rows are from the first after-run: no cover and no forest trees stand there, so nothing that changed since moves them.
 
 What is this lane's own, the same branch with and without the ground cover, at the same pose (mid, the scene’s visible meshes summed): `e:-13,-19:0:1` 57 → 59 calls, 262k → 268k triangles; `e:-7,-23:6:1` 49 → 50 calls, 325k → 330k. **Ground cover costs 1 or 2 draw calls and 5k to 7k triangles on a vegetated world**, the measured small rise this lane asks for. It is `plant.glb`’s plants only, one material each: the first try used `bush.glb`’s bushes too, which wear three or four materials, and twisted trees, which cost half again a giant pine’s triangles at the middle distance. Both were taken out after the first run (forest `e:-7,-23:6:1` at mid was 379k triangles with a twisted tree). The rest of the difference is the pose and the tree:
 
