@@ -15,7 +15,7 @@
 // Pure: sector maths through lib/space/address.js.
 //
 // labelSize(name, fontPx) → [w, h]
-// placeMarks(view, marks, frame, { level, keep, pin, yields, over, cover, quiet, text, fontPx, scale, sides, avoid, levels, measure, height, obstacles, dot, gap, radius }) → [{ id, mark, x, y, footX, footY, size, side, dx, dy, edge, depth, under }]
+// placeMarks(view, marks, frame, { level, keep, pin, yields, over, cover, quiet, text, width, lead, prefer, sidesFor, fontPx, scale, sides, avoid, levels, measure, height, obstacles, dot, gap, radius }) → [{ id, mark, x, y, footX, footY, size, side, dx, dy, lead, edge, depth, under }]
 //   keep: ids drawn whatever the level and range, pinned to the rim past
 //     it, and named first. pin: the same, but named at its own priority, so
 //     it never takes a kept one's room. avoid: the ships, [{ x, y, r }],
@@ -30,7 +30,18 @@
 //     (the nav map's names thinned out): given no side, and no name keeps
 //     clear of their dots, but their lights are drawn, so a yielding dot on
 //     one is under it all the same. text(mark): the words its name shows,
-//     as measure() measures them (its name unless given).
+//     as measure() measures them (its name unless given). width(mark, p): how
+//     wide its name's box is, where the chart knows better than measure()
+//     (a name set in its own class's type). lead(mark): whether its name may
+//     be set off on a leader when no side beside it is free (chartLabels.js);
+//     a placed mark's `lead` is then that leader, { x0, y0, x1, y1 } from its
+//     middle, or null. prefer: Map(id → side), the side each name had last
+//     time, tried first so a name doesn't hop as the chart moves.
+//     reach(p): how far off its middle a name stands where that isn't its
+//     dot's edge (a caption over a part of space: clear of all of it, while
+//     the names inside it take no notice of it), or null.
+//     sidesFor(mark): the only sides its name may take, where it has its own
+//     (a caption over a part of space: above it or below).
 // placeShip(view, ship, frame) → { x, y, angle, edge }
 // sectorGrid(view, n) → [{ key, at: [sx, sy, sz], ring, points: [[u, v], …], corner: [u, v] }]
 // ringOn(view, centre, radius, n) → [[u, v], …]
@@ -38,7 +49,7 @@
 // reveal(view, mark) → a view that shows it
 
 import { SECTOR, sectorAt, sectorCentre, sectorKey } from '../../../lib/space/address';
-import { placeLabels } from '../chartLabels';
+import { SIDES, placeLabels } from '../chartLabels';
 import { CHART, createView, levelOf, project, reachOn, toFrame } from './projection';
 
 // a name's box, in px, before the browser measures it: its letters, and the dot and gap before it
@@ -59,7 +70,7 @@ const meets = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1
 const SHIP_BOX = 14;
 
 export function placeMarks(view, marks, frame, opts = {}) {
-  const { level = levelOf(view.range), fontPx = 11, scale = 1, sides, avoid = [], levels = true, measure = null, height = null, obstacles = [], dot, gap, radius = null, yields = null, over = null, cover = null, text = (mark) => mark.name ?? '' } = opts;
+  const { level = levelOf(view.range), fontPx = 11, scale = 1, sides, avoid = [], levels = true, measure = null, height = null, obstacles = [], dot, gap, radius = null, yields = null, over = null, cover = null, text = (mark) => mark.name ?? '', width = null, lead = null, prefer = null, sidesFor = null, reach = null } = opts;
   const keep = new Set((opts.keep ?? []).filter(Boolean));
   const pin = new Set((opts.pin ?? []).filter(Boolean));
   const quiet = new Set(opts.quiet ?? []);
@@ -75,7 +86,7 @@ export function placeMarks(view, marks, frame, opts = {}) {
     const foot = toFrame(frame, p.foot, { pin: stays || p.inside });
     // (a mark pinned from off the chart stands on no stem: its foot is off the chart too)
     const footAt = at.edge && foot.edge ? at : foot;
-    out.push({ id: mark.id, mark, x: at.x, y: at.y, footX: footAt.x, footY: footAt.y, size: reachOn(view, mark.at, mark.reach ?? 0) * frame.r, side: null, dx: 0, dy: 0, edge: at.edge, depth: p.depth, under: false });
+    out.push({ id: mark.id, mark, x: at.x, y: at.y, footX: footAt.x, footY: footAt.y, size: reachOn(view, mark.at, mark.reach ?? 0) * frame.r, side: null, dx: 0, dy: 0, lead: null, edge: at.edge, depth: p.depth, under: false });
   }
   const h = height ?? labelSize('', fontPx)[1];
   const ships = avoid.map(({ x, y, r = SHIP_BOX }) => ({ x0: (x - r) * scale, y0: (y - r) * scale, x1: (x + r) * scale, y1: (y + r) * scale }));
@@ -89,7 +100,18 @@ export function placeMarks(view, marks, frame, opts = {}) {
     ...(sides ? { sides } : {}),
   };
   // (`radius(p)`: how far a mark is drawn from its middle, where that's more than a dot: its name stands clear of it)
-  const item = (p, label = true) => ({ id: p.id, x: p.x * scale, y: p.y * scale, text: text(p.mark), ...(radius ? { r: radius(p) * scale } : {}), ...(label ? {} : { label: false }) });
+  // (the side a name had last time first, where it's one of the sides beside a dot: a name on a leader finds its own way)
+  const sidesOf = (p) => {
+    const own = sidesFor?.(p.mark);
+    if (own) return own;
+    const had = prefer?.get(p.id);
+    const all = sides ?? SIDES;
+    return had && all.includes(had) && all[0] !== had ? [had, ...all.filter((s) => s !== had)] : null;
+  };
+  const item = (p, label = true) => {
+    const own = label ? sidesOf(p) : null;
+    return { id: p.id, x: p.x * scale, y: p.y * scale, text: text(p.mark), ...(radius ? { r: radius(p) * scale } : {}), ...(reach && reach(p) !== null ? { reach: reach(p) * scale } : {}), ...(width ? { w: width(p.mark, p) * scale } : {}), ...(label && lead?.(p.mark) ? { lead: true } : {}), ...(own ? { sides: own } : {}), ...(label ? {} : { label: false }) };
+  };
   // the names, highest priority first, clear of one another, of every dot and of the ship
   // (`hidden`: named marks given only the side a hover shows their name on)
   const name = (named, dots, more, hidden = []) => {
@@ -100,6 +122,7 @@ export function placeMarks(view, marks, frame, opts = {}) {
       p.dx = l.dx;
       p.dy = l.dy;
       p.side = l.off ? null : l.side;
+      p.lead = l.off ? null : (l.lead ?? null);
     }
     return sideOf;
   };
