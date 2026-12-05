@@ -12,10 +12,11 @@ import * as THREE from 'three';
 import { BAY, BAYS, CELL, SHEET } from './bays';
 import { CROWN, SKIN, WINDOWS, baySheets, towerField, towerMaterial } from './facade';
 import { kitPattern } from './houses';
-import { BRIDGES, COAST, BEACH, RIVER, groundAt, rng } from './map';
+import { COAST, BEACH, RIVER, groundAt, rng } from './map';
 import { LAND } from './ground';
 import { STAGES, heightOf } from './demolish';
 import { createStreetKit } from './streetKit';
+import { createBridges } from './bridgeKit';
 import { crownOf, settle } from './roofs';
 import { createRoofKit } from './roofKit';
 import { createStreetLife } from './streetLifeKit';
@@ -335,46 +336,9 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
     wall.receiveShadow = true;
     group.add(wall);
   }
-  const steel = new THREE.MeshStandardMaterial({ color: 0x2f5d6b, roughness: 0.55, metalness: 0.55 });
-  const span = RIVER.x1 - RIVER.x0 + 32;
-  for (const z of BRIDGES) {
-    const b = new THREE.Group();
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(span, 1.6, 18), conc);
-    deck.position.set(0, -0.4, 0);
-    const road = new THREE.Mesh(new THREE.BoxGeometry(span, 0.05, 14), new THREE.MeshStandardMaterial({ color: 0x232325, roughness: 0.85 }));
-    road.position.y = 0.42;
-    b.add(deck, road);
-    // the trusses down both sides, and the bridge-tender's houses at the ends
-    for (const s of [-1, 1]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(span, 1.1, 0.25), steel);
-      rail.position.set(0, 0.95, s * 8.8);
-      b.add(rail);
-      for (let k = 0; k < 9; k++) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 5, 0.5), steel);
-        post.position.set(-span / 2 + 16 + k * ((span - 32) / 8), 2.9, s * 8.8);
-        b.add(post);
-      }
-      const top = new THREE.Mesh(new THREE.BoxGeometry(span - 30, 0.6, 0.6), steel);
-      top.position.set(0, 5.4, s * 8.8);
-      b.add(top);
-      for (const e of [-1, 1]) {
-        const house = new THREE.Mesh(new THREE.BoxGeometry(5, 7, 5), stone);
-        house.position.set(e * (span / 2 - 4), 3.9, s * 12.5);
-        const cap = new THREE.Mesh(new THREE.ConeGeometry(4, 2.4, 4), steel);
-        cap.rotation.y = Math.PI / 4;
-        cap.position.set(e * (span / 2 - 4), 8.6, s * 12.5);
-        b.add(house, cap);
-      }
-    }
-    b.position.set((RIVER.x0 + RIVER.x1) / 2, 0, z);
-    b.traverse((o) => {
-      if (o.isMesh) {
-        o.castShadow = true;
-        o.receiveShadow = true;
-      }
-    });
-    group.add(b);
-  }
+  // the four bridges: the Street Pack's bridge tiles laid across it (./bridgeKit.js, ./bridges.js)
+  const bridges = createBridges({ tier });
+  group.add(bridges.group);
 
   // ── the street furniture and the tenements (./streetKit.js), from the Downtown City MegaKit and the Street Pack ──
   const streets = createStreetKit(world, { tier });
@@ -506,10 +470,12 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
       streets.setNight(k);
       roofs.setNight(k);
       streetLife.setNight(k);
+      bridges.setNight(k);
       grounds.setNight(k);
       uppers.setNight(k);
     },
     streets,
+    bridges,
     roofs,
     streetLife,
     paving,
@@ -517,6 +483,7 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
     uppers,
     // (`camera`: the furniture and the tenements stream round it, in the city's frame: the mirror city's is turned)
     update(t, night, camera) {
+      if (camera) bridges.update(camera, 1 / 60);
       if (camera && streets.group.visible) {
         here.copy(camera.position);
         group.worldToLocal(here);
