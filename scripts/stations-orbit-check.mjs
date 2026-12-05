@@ -122,7 +122,7 @@ const read = (page, id) =>
     const u = window.__universe();
     const w = u.worlds();
     const m = w.movers.find((x) => x.id === sid);
-    return { t: w.t, station: m?.at ?? null, year: m?.year ?? null, ship: [u.ship.x, u.ship.y, u.ship.z], speed: u.ship.speed, at: u.at, auto: u.auto, calls: u.calls, triangles: u.triangles, yard: Boolean(document.querySelector('.hangar-panel')), held: u.held };
+    return { t: w.t, station: m?.at ?? null, year: m?.year ?? null, ship: [u.ship.x, u.ship.y, u.ship.z], speed: u.ship.speed, at: u.at, auto: u.auto, calls: u.calls, triangles: u.triangles, yard: [...document.querySelectorAll('[aria-modal="true"]')].map((el) => el.className || el.getAttribute('aria-labelledby') || 'dialog').join(' ') || null, held: u.held };
   }, id);
 const waitScene = async (page, id) => {
   await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model, null, { timeout: 300000, polling: 250 });
@@ -189,8 +189,8 @@ try {
       const shut = await until(page, 'projects', (r) => !r.yard, 30);
       const y2 = await read(page, 'projects');
       const drift = len(sub(sub(y2.ship, y2.station), sub(y0.ship, y0.station)));
-      report.yard = { opened: r2(open.secs), moved: r2(len(sub(y1.station, y0.station))), drift, shut: shut.secs !== null, at: y2.at, held: y1.held };
-      console.log(`yard      opened in ${report.yard.opened} s; 15 s open, the station went ${report.yard.moved}, the ship stayed within ${drift.toFixed(4)} of it; shut ${report.yard.shut}, at ${y2.at}`);
+      report.yard = { opened: r2(open.secs), panel: open.r.yard, moved: r2(len(sub(y1.station, y0.station))), drift, shut: shut.secs !== null, at: y2.at, held: y1.held };
+      console.log(`yard      opened (${report.yard.panel}) in ${report.yard.opened} s; 15 s open, the station went ${report.yard.moved}, the ship stayed within ${drift.toFixed(4)} of it; shut ${report.yard.shut}, at ${y2.at}`);
       if (drift > 0.05) fail('yard: the ship was left behind while the Shipyard was open');
       if (y2.at !== 'projects') fail(`yard: no longer at projects (${y2.at})`);
     }
