@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BOOM, CLIP, CLIP_AT, COUNT, DANCES, ENTRY, MUSIC, PLAYLIST, REVEAL, SLOW, VIDEOS, advance, cueAt, embedFor, embedListFor, embedPick, musicAfter, poseOf, titleAt } from './hero';
+import * as THREE from 'three';
+import { PARTY_SOLIDS } from './partywalk';
+import { ARCH_SWAG, BOOM, CLIP, CLIP_AT, COUNT, DANCES, ENTRY, MUSIC, PARTY_VIEW, PLAYLIST, REVEAL, SLOW, VIDEOS, advance, cueAt, embedFor, embedListFor, embedPick, musicAfter, poseOf, titleAt } from './hero';
 
 describe('the hero entry’s timeline', () => {
   it('counts down from five, a whole second each', () => {
@@ -75,6 +77,13 @@ describe('the dances', () => {
         expect(p.bob).toBeLessThan(0.5);
       }
     }
+  });
+
+  it('jumps the floor up between beats and lands it on the beat', () => {
+    const beat = 60 / 128;
+    expect(poseOf('jump', beat * 0.5, 0).bob).toBeGreaterThan(0.3);
+    expect(poseOf('jump', beat * 3, 0).bob).toBeLessThan(0.02);
+    expect(poseOf('handsup', 1, 0).out[0]).toBeGreaterThan(2);
   });
 
   it('is the same pose for the same moment and seed', () => {
@@ -175,5 +184,37 @@ describe('the real entry', () => {
     expect(url.searchParams.get('start')).toBe('150');
     expect(url.searchParams.get('end')).toBe('235');
     expect(url.searchParams.get('mute')).toBeNull();
+  });
+});
+
+describe('the party’s own view', () => {
+  it('opens on the carpet and the house, the cutouts at the gate below the frame', () => {
+    const camera = new THREE.PerspectiveCamera(50, 1440 / 900, 0.1, 500);
+    const [tx, ty, tz] = PARTY_VIEW.target;
+    camera.position.set(tx, ty + Math.sin(PARTY_VIEW.pitch) * PARTY_VIEW.dist, tz + Math.cos(PARTY_VIEW.pitch) * PARTY_VIEW.dist);
+    camera.lookAt(tx, ty, tz);
+    camera.updateMatrixWorld();
+    const seen = (x, y, z) => new THREE.Vector3(x, y, z).project(camera);
+    // the cutouts (partywalk's solids twelve metres tall): every corner of their boxes, to their tops, under the frame
+    const cutouts = PARTY_SOLIDS.filter((s) => s.box && s.y1 === 12);
+    expect(cutouts).toHaveLength(2);
+    for (const { box: [x0, x1, z0, z1], y1 } of cutouts)
+      for (const x of [x0, x1]) for (const z of [z0, z1]) for (const y of [0, y1 + 0.5]) expect(seen(x, y, z).y, `${x} ${y} ${z}`).toBeLessThan(-1);
+    // and the carpet, the dance floor and the house's front in it
+    for (const [x, y, z] of [[0, 0, 30], [0, 0, 8], [0, 8, -26]]) {
+      const p = seen(x, y, z);
+      expect(Math.abs(p.x)).toBeLessThan(1);
+      expect(Math.abs(p.y)).toBeLessThan(1);
+    }
+  });
+});
+
+describe('the garlands on the carpet’s arches', () => {
+  it('hang from the arch, over a walker’s head and above the eye’s frame on foot', () => {
+    expect(Math.hypot(ARCH_SWAG.x, ARCH_SWAG.y)).toBeLessThanOrEqual(3.45);
+    const lowest = ARCH_SWAG.y - ARCH_SWAG.sag;
+    expect(lowest).toBeGreaterThan(2.5);
+    // stood 1.4 m short of the first arch (the walk's start), eyes at 1.7 m: above a 56° lens's top edge
+    expect(Math.atan2(lowest - 1.7, 1.4)).toBeGreaterThan((56 / 2) * (Math.PI / 180));
   });
 });

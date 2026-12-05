@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { RiCloseLine, RiEqualizerLine, RiSearchLine } from 'react-icons/ri';
 import { PLAYLIST } from './hero';
+import { SAI } from './partymusic';
 import { newsOf } from './watch';
 
 // Dickansh’s playlist, playing: what it’s playing from over the player (or
@@ -11,26 +12,32 @@ import { newsOf } from './watch';
 // to be hidden while it plays.
 //
 // <MusicCard music setMusic src player picked onFind onFail note compact at />
-// — `music`: 'album', 'full', 'score', 'hype' or 'pick' (a song from a
+// — `music`: 'sai' (Sai's playlist for him, ./partymusic.js), 'album',
+// 'full', 'score', 'hype' or 'pick' (a song from a
 // pasted link, `picked` once there is one); `src` the player’s address (none
-// for the beat); `onFind` opens the finder (./MusicFind.jsx); `onFail(code)`:
+// for the beat); `onFind` opens the finder (./MusicFind.jsx); `onNews(news)`
+// every word from the player (./watch.js newsOf: where it is, for the
+// party's beat clock); `onSpeech` puts his speech on now; `onFail(code)`:
 // the player says it can’t play this (YouTube’s error code), and the page
 // puts something else on; `note` { text, href }: why it isn’t what was asked
 // for, and where to hear that on YouTube itself.
 
 const SOURCES = [
+  ['sai', 'Sai’s playlist'],
   ['album', 'Dhurandhar'],
   ['full', 'First album'],
   ['score', 'The score'],
   ['hype', 'Hype beat'],
 ];
 
-export default function MusicCard({ music, setMusic, src, player, picked, onFind, onFail, note, compact, at }) {
+export default function MusicCard({ music, setMusic, src, player, picked, onFind, onFail, onNews, onSpeech, note, compact, at }) {
   const [more, setMore] = useState(false);
-  const [songs, setSongs] = useState(false);
+  const [listed, setListed] = useState(false);
   const fail = useRef(onFail);
+  const news = useRef(onNews);
   useEffect(() => {
     fail.current = onFail;
+    news.current = onNews;
   });
   // (the player says it can't play something only once it's asked to tell)
   const from = src ? new URL(src).origin : null;
@@ -38,8 +45,9 @@ export default function MusicCard({ music, setMusic, src, player, picked, onFind
     if (!from) return undefined;
     const onMessage = (e) => {
       if (e.origin !== from || e.source !== player.current?.contentWindow) return;
-      const news = newsOf(e.data);
-      if (news?.error != null) fail.current?.(news.error);
+      const said = newsOf(e.data);
+      if (said?.error != null) fail.current?.(said.error);
+      else if (said) news.current?.(said);
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
@@ -55,6 +63,7 @@ export default function MusicCard({ music, setMusic, src, player, picked, onFind
   };
   const sources = picked ? [...SOURCES, ['pick', 'Your pick']] : SOURCES;
   const name = sources.find(([id]) => id === music)?.[1] ?? '';
+  const songs = music === 'sai' ? SAI.tracks.map((t) => ({ title: t.title, who: t.who, length: `${Math.floor(t.secs / 60)}:${String(t.secs % 60).padStart(2, '0')}` })) : PLAYLIST.tracks;
   return (
     <aside className="px-music" aria-label={PLAYLIST.name} data-compact={compact || undefined} data-at={at}>
       <header className="px-music-top">
@@ -74,7 +83,7 @@ export default function MusicCard({ music, setMusic, src, player, picked, onFind
         </button>
       </header>
       {src ? (
-        <iframe key={src} ref={player} className="px-player" src={src} title="Dickansh’s playlist: Dhurandhar" allow="autoplay; encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" onLoad={listen} />
+        <iframe key={src} ref={player} className="px-player" src={src} title={`Dickansh’s playlist: ${name}`} allow="autoplay; encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" onLoad={listen} />
       ) : (
         <div className="px-hype" role="img" aria-label="The hype beat, 128 to the minute">
           {Array.from({ length: 14 }, (_, i) => (
@@ -100,17 +109,22 @@ export default function MusicCard({ music, setMusic, src, player, picked, onFind
             ))}
           </div>
           <div className="px-music-foot">
-            <button type="button" className="px-back px-songs-toggle" aria-expanded={songs} onClick={() => setSongs((s) => !s)}>
-              {songs ? 'Hide the songs' : `The songs (${PLAYLIST.tracks.length})`}
+            <button type="button" className="px-back px-songs-toggle" aria-expanded={listed} onClick={() => setListed((s) => !s)}>
+              {listed ? 'Hide the songs' : `The songs (${songs.length})`}
             </button>
+            {onSpeech && (
+              <button type="button" className="px-back" onClick={onSpeech}>
+                His speech
+              </button>
+            )}
             <button type="button" className="px-find-open" onClick={onFind}>
               <RiSearchLine aria-hidden="true" /> Find more
             </button>
           </div>
-          {songs && (
+          {listed && (
             <ol className="px-songs">
-              {PLAYLIST.tracks.map((t) => (
-                <li key={t.title}>
+              {songs.map((t, i) => (
+                <li key={`${i}-${t.title}`}>
                   <span>
                     <strong>{t.title}</strong>
                     <small>{t.who}</small>

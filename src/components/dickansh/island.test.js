@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ISLAND, RING, exhibitNear, exhibitSpot, islandPlan } from './island';
+import { ISLAND, RING, exhibitNear, exhibitSpot, islandPlan, underFloor } from './island';
 import { BODY, PACE, groundAt, stride } from './walk';
 
 const still = (at) => ({ x: at.x, z: at.z, yaw: at.yaw ?? 0, y: 0, vy: 0, speed: 0, side: 0 });
@@ -79,5 +79,31 @@ describe('walking the island', () => {
     const at = exhibitSpot(5, 13);
     expect(exhibitNear(13, at.x * 1.15, at.z * 1.15)).toBe(5);
     expect(exhibitNear(13, at.x * 0.5, at.z * 0.5)).toBe(-1);
+  });
+});
+
+describe('what the island’s floor hides', () => {
+  const thing = { x: RING, z: 0, r: 1.1, h: 2.5 };
+  it('hides nothing from above the floor', () => {
+    expect(underFloor({ x: 0, y: 0.2, z: 60 }, thing)).toBe(false);
+    expect(underFloor({ x: RING, y: 40, z: 0 }, thing)).toBe(false);
+  });
+  it('hides what stands on it from right under it, and from low down out past the rim', () => {
+    expect(underFloor({ x: RING, y: -10, z: 0 }, thing)).toBe(true);
+    expect(underFloor({ x: 0, y: -3, z: 0 }, thing)).toBe(true);
+    // (a station hangs under the rim, a few metres down and out)
+    expect(underFloor({ x: 0, y: -6, z: ISLAND + 8 }, thing)).toBe(true);
+  });
+  it('lets a tall thing near the rim show over it, seen from a little under it', () => {
+    expect(underFloor({ x: ISLAND + 30, y: -0.5, z: 0 }, thing)).toBe(false);
+    expect(underFloor({ x: ISLAND + 2, y: -0.4, z: 0 }, { x: ISLAND - 3, z: 0, r: 1, h: 8 })).toBe(false);
+  });
+  it('hides a thing only if every line to it crosses the floor', () => {
+    // (the line to its top, near the eye, just clears the rim: shown)
+    const eye = { x: ISLAND + 10, y: -2, z: 0 };
+    const k = 2 / (thing.h + 2);
+    const edge = (RING + thing.r) + (eye.x - RING - thing.r) * (1 - k);
+    expect(edge).toBeGreaterThan(ISLAND - 1);
+    expect(underFloor(eye, thing)).toBe(false);
   });
 });

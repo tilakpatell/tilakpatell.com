@@ -49,7 +49,8 @@ export const onYouTube = (v) => `https://www.youtube.com/watch?v=${v}`;
 
 // What a player's message says, however it's put: { state, time, error },
 // each null where it says nothing of it (`info` is onStateChange's number,
-// onError's code, or infoDelivery's object). Null for what isn't a message.
+// onError's code, or infoDelivery's object), and `video` and `index` where it
+// says which video of a playlist it's on. Null for what isn't a message.
 export function newsOf(raw) {
   let d = raw;
   if (typeof d === 'string') {
@@ -64,7 +65,12 @@ export function newsOf(raw) {
   const error = d.event === 'onError' && Number.isFinite(Number(info)) ? Number(info) : null;
   const state = d.event === 'onStateChange' && typeof info === 'number' ? info : typeof info?.playerState === 'number' ? info.playerState : null;
   const time = typeof info?.currentTime === 'number' && Number.isFinite(info.currentTime) ? info.currentTime : null;
-  return { state, time, error };
+  const news = { state, time, error };
+  // (which video, when the player says: the playlist's player moves on by itself)
+  const video = info?.videoData?.video_id;
+  if (typeof video === 'string' && ID.test(video)) news.video = video;
+  if (Number.isInteger(info?.playlistIndex)) news.index = info.playlistIndex;
+  return news;
 }
 
 // (a still is shown only till the player plays: it's never over YouTube's

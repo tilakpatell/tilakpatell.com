@@ -1,0 +1,187 @@
+// How the universe map's ship flies, measured on a fixed clock in Node (no
+// browser: software GL's few frames a second say nothing about feel). Each
+// number is one manoeuvre flown through ship.js's step at a steady frame
+// rate, the runtime's frame cap (MAX_DT, 0.05 s) applied as it is on a page:
+//
+//   node scripts/map-flight-feel.mjs [--fps 60] [--json]
+//
+// turn: how quickly the nose gets to its full swing (to 90%), the swing at
+//   cruise and at the boost, and how far it carries on once the stick's let
+//   go (the overshoot) and how long till it's still
+// roll: the same for the roll, and the self-levelling from a 45° bank
+// tap: what a tenth of a second on an arrow does (the fine aim's ease)
+// speed: to cruise, to the boost, and stopping (coasting and braking)
+// camera: how far the chase camera's view trails the nose in a full turn,
+//   and how long it takes to come back in line once the turn stops
+// wall: the room flown in three seconds of the wall clock at the boost, at
+//   this frame rate against sixty (under twenty, the frame cap slows it)
+
+const args = process.argv.slice(2);
+const opt = (k, d) => {
+  const i = args.indexOf(`--${k}`);
+  return i >= 0 ? args[i + 1] : d;
+};
+const FPS = Number(opt('fps', 60));
+const JSON_OUT = args.includes('--json');
+const MAX_DT = 0.05;
+
+const { createServer } = await import('vite');
+const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' });
+try {
+  const load = (p) => vite.ssrLoadModule(p);
+  const ship = await load('/src/components/universe/ship.js');
+  // (the scene's catch-up, where there is one: a slow device's frame given the wall clock's time, handling.js)
+  const handling = await load('/src/components/universe/handling.js').catch(() => ({}));
+  const shipDt = (fps) => {
+    const ms = Math.min(MAX_DT, 1 / fps) * 1000;
+    return (ms / 1000) * (handling.catchUp ? handling.catchUp(ms, 1000 / fps) : 1);
+  };
+  const controls = await load('/src/components/universe/controls.js');
+  const flight = await load('/src/components/universe/flight.js');
+  const { SHIP, spawn, step } = ship;
+  const deg = (r) => (r * 180) / Math.PI;
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const out = { fps: FPS };
+  const fly = (fps, s, input, secs, each) => {
+    const wallDt = 1 / fps;
+    const dt = shipDt(fps);
+    let t = 0;
+    while (t < secs - 1e-9) {
+      const inp = typeof input === 'function' ? input(t, s) : input;
+      s = step(s, inp, dt, []).ship;
+      t += wallDt;
+      if (each && each(t, s) === false) break;
+    }
+    return s;
+  };
+  const cruiseShip = () => fly(60, spawn(null), { throttle: 1 }, 6);
+
+  // the turn, at cruise
+  {
+    const s0 = cruiseShip();
+    let rise = null;
+    const want = SHIP.turn * ship.turnAt(s0.speed);
+    let s = fly(FPS, s0, { throttle: 1, turn: 1 }, 1, (t, x) => {
+      if (rise === null && Math.abs(x.rate) >= 0.9 * want) rise = t;
+    });
+    const steady = Math.abs(s.rate);
+    const h0 = s.heading;
+    let still = null;
+    let peak = 0;
+    fly(FPS, s, { throttle: 1 }, 3, (t, x) => {
+      peak = Math.max(peak, Math.abs(wrap(x.heading - h0)));
+      if (still === null && Math.abs(x.rate) < 0.01) still = t;
+    });
+    out.turn = { riseS: rise, steadyDegS: deg(steady), overshootDeg: deg(peak), stillS: still };
+  }
+  // the turn at the boost
+  {
+    const s0 = fly(60, spawn(null), { throttle: 1, boost: true }, 8);
+    const s = fly(FPS, s0, { throttle: 1, boost: true, turn: 1 }, 1.5);
+    out.turnBoost = { speed: s0.speed, steadyDegS: deg(Math.abs(s.rate)) };
+  }
+  // the pitch, at cruise
+  {
+    const s0 = cruiseShip();
+    let s = fly(FPS, s0, { throttle: 1, climb: 1 }, 0.8);
+    const p0 = s.tipRate;
+    let ang = 0;
+    let still = null;
+    fly(FPS, s, { throttle: 1 }, 3, (t, x) => {
+      ang += x.tipRate * shipDt(FPS);
+      if (still === null && Math.abs(x.tipRate) < 0.01) still = t;
+    });
+    out.pitch = { steadyDegS: deg(p0), overshootDeg: deg(ang), stillS: still };
+  }
+  // the roll, and the self-levelling
+  {
+    const s0 = cruiseShip();
+    let rise = null;
+    const want = SHIP.roll * ship.turnAt(s0.speed);
+    let s = fly(FPS, s0, { throttle: 1, roll: 1 }, 0.3, (t, x) => {
+      if (rise === null && Math.abs(x.rollRate) >= 0.9 * want) rise = t;
+    });
+    const b0 = s.bank;
+    let peak = 0;
+    fly(FPS, s, { throttle: 1, level: 0 }, 2, (t, x) => {
+      peak = Math.max(peak, wrap(x.bank - b0));
+    });
+    let lv = { ...s0, bank: Math.PI / 4 };
+    let level = null;
+    fly(FPS, lv, { throttle: 1 }, 6, (t, x) => {
+      if (level === null && Math.abs(x.bank) < (2 * Math.PI) / 180) level = t;
+    });
+    out.roll = { riseS: rise, steadyDegS: deg(want), overshootDeg: deg(peak), levelFrom45S: level };
+  }
+  // a tap of an arrow (0.1 s), the fine aim's ease
+  {
+    const s0 = cruiseShip();
+    const mem = { turn: 0, climb: 0 };
+    const c = controls.DEFAULTS;
+    const dt = Math.min(MAX_DT, 1 / FPS);
+    const h0 = s0.heading;
+    const s = fly(FPS, s0, (t) => {
+      const a = controls.easeKeys(mem, { throttle: 1, turn: t < 0.1 - 1e-9 ? 1 : 0, climb: 0, roll: 0 }, dt, c);
+      return { ...a, throttle: 1 };
+    }, 2);
+    out.tap = { degFor100ms: deg(Math.abs(wrap(s.heading - h0))) };
+  }
+  // speed
+  {
+    const at = (s0, input, test, secs = 30) => {
+      let hit = null;
+      fly(FPS, s0, input, secs, (t, x) => {
+        if (test(x)) {
+          hit = t;
+          return false;
+        }
+      });
+      return hit;
+    };
+    const rest = spawn(null);
+    const toCruise = at(rest, { throttle: 1 }, (x) => x.speed >= 0.9 * SHIP.cruise);
+    const toBoost = at(rest, { throttle: 1, boost: true }, (x) => x.speed >= 0.9 * SHIP.boost);
+    const c = cruiseShip();
+    const b = fly(60, spawn(null), { throttle: 1, boost: true }, 8);
+    out.speed = {
+      toCruiseS: toCruise,
+      toBoostS: toBoost,
+      coastFromCruiseS: at(c, { throttle: 0 }, (x) => x.speed < 0.05),
+      brakeFromCruiseS: at(c, { throttle: -1 }, (x) => x.speed <= 0.001),
+      brakeFromBoostS: at(b, { throttle: -1 }, (x) => x.speed <= 0.001),
+      boostSpeed: b.speed,
+    };
+  }
+  // the chase camera's lag: the way it looks slerps after the nose (scene.js's
+  // follow, at flight.js's camFollowK; 4.5 a second before it was there). In
+  // a steady turn it trails by the turn's rate over that
+  {
+    const k = flight.camFollowK ? flight.camFollowK(1, false) : 4.5;
+    const dt = shipDt(FPS); // (the camera's frame: the ship's, on a slow device the wall clock's)
+    let lag = 0;
+    let s = fly(FPS, cruiseShip(), { throttle: 1, turn: 1 }, 1.5, (t, x) => {
+      lag += Math.abs(x.rate) * shipDt(FPS) - lag * (1 - Math.exp(-k * dt));
+    });
+    const steady = lag;
+    let back = null;
+    fly(FPS, s, { throttle: 1 }, 3, (t, x) => {
+      lag += Math.abs(x.rate) * shipDt(FPS) - lag * (1 - Math.exp(-k * dt));
+      if (back === null && Math.abs(lag) < Math.PI / 180) back = t;
+    });
+    out.camera = { follow: k, steadyLagDeg: deg(steady), inLineS: back };
+  }
+  // the wall clock: three seconds flat out, at this rate against sixty
+  {
+    const b = fly(60, spawn(null), { throttle: 1, boost: true }, 8);
+    const gone = (fps) => {
+      let d = 0;
+      fly(fps, b, { throttle: 1, boost: true }, 3, (t, x) => void (d += x.speed * shipDt(fps)));
+      return d;
+    };
+    out.wall = { at60: gone(60), atThis: gone(FPS), share: gone(FPS) / gone(60) };
+  }
+  if (JSON_OUT) console.log(JSON.stringify(out, null, 2));
+  else for (const [k, v] of Object.entries(out)) console.log(k.padEnd(10), typeof v === 'object' ? Object.entries(v).map(([a, b]) => `${a} ${typeof b === 'number' ? +b.toFixed(3) : b}`).join('  ') : v);
+} finally {
+  await vite.close();
+}

@@ -6,13 +6,16 @@ import { FOOT_WORDS } from '../../universe/shared/foot';
 import LifeLine from './LifeLine';
 import EventLine from './EventLine';
 import FlightMap from './FlightMap';
+import { TOUCH_WORDS } from './landing';
 
 // The flight's HUD, from the kit: the planet's name top left, the one Menu
 // top right (the way out, and the planets to fly to next), the toast under
 // the top row, and at the foot the speed and the height over the ground,
 // written by the page into the refs it holds (numbers through refs, not
 // state). On touch, the kit's stick flies it and two buttons work the
-// throttle. `map`: { spec, source } for the planet map (./FlightMap). The
+// throttle. Beside the speed and height: the heading, the climb rate, a tag
+// while the ship hovers or burns, and, where climbing out of the air leaves
+// for orbit, how far up that is (a bar filling as the ship climbs). `map`: { spec, source } for the planet map (./FlightMap). The
 // shared world (./shared.js) adds its prompt at the foot, B to build or X by
 // one of your own (the button itself on touch), and the other pilots near
 // you in the Menu.
@@ -53,7 +56,7 @@ export default function FlightHud({ name, way, planets = [], onPlanet, toast, nu
   if (phase === 'fly') {
     const own = build(take) ?? take;
     prompt = can.land && !(shared?.build && shared?.unbuild) ? press('L', FOOT_WORDS.land, 'land', build(null) ?? take) : own;
-  } else if (phase === 'down') prompt = press('G', FOOT_WORDS.out, 'out', press('T', FOOT_WORDS.takeoff, 'takeoff'));
+  } else if (phase === 'down') prompt = press('G', FOOT_WORDS.out, 'out', can.rise ? press('S', TOUCH_WORDS.rise, 'rise', press('T', FOOT_WORDS.takeoff, 'takeoff')) : press('T', FOOT_WORDS.takeoff, 'takeoff'));
   else if (phase === 'walk') {
     const reap = harvest ? <Prompt k="H" verb={FOOT_WORDS.harvest} thing={name} touch={touch} onClick={harvest.onClick} /> : null;
     prompt = can.in ? press('G', FOOT_WORDS.in(landing.ship), 'board', reap) : reap;
@@ -91,6 +94,14 @@ export default function FlightHud({ name, way, planets = [], onPlanet, toast, nu
             <small>m/s</small>
             <span ref={(el) => (numbers.current.alt = el)}>0</span>
             <small>m up</small>
+            <span ref={(el) => (numbers.current.climb = el)}>0</span>
+            <small>m/s climb</small>
+            <span ref={(el) => (numbers.current.heading = el)}>0</span>
+            <small>° heading</small>
+            <b className="fly-mode" ref={(el) => (numbers.current.mode = el)} hidden />
+            <span className="fly-orbit" ref={(el) => (numbers.current.orbit = el)} hidden>
+              <i ref={(el) => (numbers.current.orbitBar = el)} />
+            </span>
           </p>
         </>
       }

@@ -1491,6 +1491,13 @@ The two bodies the crowd and the players wore were the books' leads, repeated; t
 - **Trelawney's face was scratchy**: streaks and wedges of her robe's teal across her brow and cheeks. Not Meshy's paint (the untouched 14,524-triangle cut is clean): her middle cut could not reach 8,000 triangles with the atlas's seams kept (it stops at 10,279), so the fetch crossed them, and the crossing smeared the robe's islands into her face's. She now keeps her seams (`--seams`, kept in her task entry): the middle cut is 10,279 triangles and 509 KB (was 7,975 and 436 KB), most of the smear gone, one small teal patch left on a cheek on high and mid; ultra's cut is whole. Unsimplified, her face was clean on high too, but her walk's toes slid 0.157 m/s, past rig-check's 0.15, on the robe's hem: not taken. `rig-check`: ok, 0.123 m/s. No credits. Before, after (high) and ultra's cut: ![face](cast10-trelawney-face.webp)
 - Each standing and mid-walk: ![staff](cast10-staff.webp)
 
+### Crowd seats made sharp on demand (`claude/hogwarts-cast-10-f`)
+
+- **A crowd boots small and sharpens what you come near.** Every crowd body still boots from its small cut (the first download is unchanged), and a body is made sharp on demand (`cast/crowd.js`'s `sharpen` and `upgrade`): its full cut is fetched and its near seats baked again from it, drawn in place of the small cut's once ready, with nothing torn down meanwhile. Which, and when (`sharpen`, tested): the nearest body within arm's length (6 m) at once, the one beside you in the boat on the ride; any body within 15 m once the crowd has been on screen 20 s (the hall's next tables, a platform walked along). The bakes and cuts are keyed by the file they came from, so a near bake from the small cut and one from the full cut never stand in for each other.
+- Boot slice, high (`node scripts/hogwarts-check.mjs station boats`): 9.3 MB, as before (#1598: 9.2 to 9.3). The nearest body in your boat is asked for on the ride (in this container it was asked for later in the ride than the check's window, which the boat strip's log shows, so it is not in the count). On a real chip it comes during the ride: one full cut, about 0.2 MB, about 9.5 MB in all, inside the 9.6 MB the boat was allowed. Two would have been 0.4 MB, over it.
+- The bench's end at the Great Hall, at the camera's own pixels, the small cut (main) and made sharp (after 150 s in the hall: `HALL_WAIT=150000 CROP=0.45,0.3,0.55,0.7 node scripts/hogwarts-figure-shots.mjs hall`): ![bench](cast10-bench-near-before-after.webp). At this distance the two are close; the full cut's 1,024 px picture shows in the scarves' stripes and the hair, and more as a seat fills the screen.
+- The boat on the ride: in software GL the near bakes outlast the strip, so the strip is the same as #1598's; not shown again.
+
 ## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
 
 The outdoor lane’s pull requests this round, one part each.
@@ -1759,6 +1766,21 @@ Measured with `LINKS=room:<id> node scripts/hogwarts-figure-shots.mjs links` (20
 | Professor McGonagall's office | low | 19 → 3 | 19 → 19 |
 
 None wasted on high (a link made twice); 2 → 4 on the Great Hall's low. Where the Great Hall's 17 fall (`WHERE=1`): most in a single-target pass that is not the scene's (`rt:1x4`, no MRT), a few in figures that arrive after the room is shown. The compile on the scene pass does not reach those; they are the figures lane's. Measured in this container's software renderer while other work ran, so the times (the room shown 0.1–0.3 s later on low, the longest frame) are rough; the owner's machine will say more.
+
+### Rooms 10d: the Great Hall's colours (`claude/hogwarts-rooms-10-d`)
+
+At the feast the hall was one warm amber: the stone, the flags, the tables and the faces all the same orange-brown, the banners the only other colour. The warm is meant to be the candles' light, not the stone's paint. Now, mid and up (`rooms/greatHall.js`):
+
+- The hall's stone its own grey: the ashlar, the dressed stone and the flags' beige cooled in this room's kit alone (`kit.tune(name, fn)`, new: a material and its square twin after the build).
+- The candles' fill from above paler and less orange, and the bounce off the flags a cool grey instead of brown.
+- The look's shade in the hall a cool dark instead of the rooms' warm brown.
+- By night a little cool moonlight from the east windows' side; the sun by day, as before.
+
+The cressets' wash, the fires and the candles stay as warm as they were, so the warmth is where the light is. Low keeps its own fill, the flags' bounce greyed a little. Before on the left, high above mid, 20:00 at the feast, from the doors and from a seat at Gryffindor's table:
+![](rooms10-hall-colour-doors.webp)
+![](rooms10-hall-colour-seat.webp)
+
+Draws and triangles unchanged (from the doors 106 high, 104 mid, 88 low). Console errors: none. The common rooms are next only if their pictures show the same monotone.
 
 ### Rooms 10e: the owls and the busts are models (`claude/hogwarts-rooms-10-e`)
 
