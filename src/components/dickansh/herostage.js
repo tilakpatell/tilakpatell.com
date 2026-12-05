@@ -1,0 +1,363 @@
+// The hero’s entry and the party, run for ./scene.js: the entry’s clock
+// (./hero.js), the cut from wherever you were to the party at Granby Ct
+// (./heroset.js, fetched the first time it’s wanted, while the count goes
+// down), the camera through the slow motion and round the party after it,
+// clicks on the party (the gazebo’s swirl goes to the island), and the
+// party on the island itself (./heroisland.js). And the party on foot:
+// your own crew walking the lawn, the house and the court (./granbywalk.js,
+// fetched the first time you set off), the gazebo's swirl underfoot taking
+// you to the island as a click on it does.
+//
+// createHeroStage({ renderer, camera, env, detail, reduced, tell, onMode })
+//   → { on, start({ skip, clip }), release() (on from the real entry, its
+//   clip played), stop(), frame(dt, wall) → { own, scene, bloom,
+//   island }, shake(camera), drag(dx, dy), zoom(k), click(e, el), hover(e,
+//   el), go(spot), fire(what), quad(w, h), island(scene), islandFrame(dt, t),
+//   walk(on, at) → Promise<bool> (at: { x, z, yaw }, inside the gate if
+//   none), walking, walker (its stick, jump, first and state), dispose }
+// While `own` is false (the count, the first half of the boom) the scene
+// draws what it was drawing, shaken; after that the party has the screen.
+
+import * as THREE from 'three';
+import { FOOT_FOV } from '../universe/shared/foot';
+import { CLIP_AT, ENTRY, advance, cueAt, titleAt } from './hero';
+
+const BLOOM = 0.32;
+const WARP = 2.2;
+const angleTo = (from, to) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from));
+const ease = (u) => u * u * (3 - 2 * u);
+
+export function createHeroStage({ renderer, camera, env, detail = 'high', reduced = false, tell = () => {}, onMode = () => {} }) {
+  let venue = null;
+  let building = null;
+  let isle = null;
+  let isleLoading = false;
+  let on = false;
+  let clock = 0;
+  let partyT = 0;
+  let entering = false;
+  let told = '';
+  let warp = null;
+  let gone = false;
+  let held = false; // the real entry is playing (the page lets it go)
+  const cam = { yaw: 0, pitch: 0.36, dist: 62, target: new THREE.Vector3(0, 3, 2) };
+  const goal = { yaw: 0, pitch: 0.36, dist: 62, target: new THREE.Vector3(0, 3, 2) };
+  const ray = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const drawn = new THREE.Vector2();
+  const corner = new THREE.Vector3();
+  const from = new THREE.Vector3();
+  let idle = 0;
+  let walker = null;
+  let walkerLoading = null;
+  const SWIRL = 1.4; // metres from the gazebo's middle: stepped into its swirl
+
+  const build = () =>
+    (building ??= import('./heroset')
+      .then((m) => m.buildVenue({ detail }))
+      .then((v) => {
+        if (gone) {
+          v.dispose();
+          return null;
+        }
+        v.scene.environment = env;
+        v.scene.environmentIntensity = 0.6;
+        venue = v;
+        renderer.compileAsync?.(v.scene, camera)?.catch?.(() => {});
+        return v;
+      }));
+
+  const setGoal = (s) => {
+    if (!s) return;
+    if (s.from) {
+      // (a place to look from, rather than a thing to look at)
+      const off = s.from.clone().sub(s.target);
+      goal.dist = off.length();
+      goal.pitch = Math.asin(off.y / goal.dist);
+      goal.yaw = angleTo(cam.yaw, Math.atan2(off.x, off.z));
+    } else Object.assign(goal, { yaw: angleTo(cam.yaw, s.yaw), pitch: s.pitch, dist: s.dist });
+    goal.target.copy(s.target);
+  };
+  const toParty = () => {
+    entering = false;
+    clock = ENTRY;
+    const s = venue?.spots.party;
+    if (s) {
+      Object.assign(cam, { yaw: s.yaw, pitch: s.pitch, dist: s.dist });
+      cam.target.copy(s.target);
+      setGoal(s);
+    }
+    onMode('party');
+  };
+  const say = (cue) => {
+    const title = entering ? (titleAt(clock)?.id ?? null) : null;
+    const clip = entering && held && clock >= CLIP_AT;
+    const key = `${cue.phase}|${cue.n}|${title}|${clip}`;
+    if (key === told) return;
+    told = key;
+    tell({ type: 'cue', phase: cue.phase, n: cue.n, title, clip });
+  };
+
+  const stage = {
+    get on() {
+      return on;
+    },
+    get entering() {
+      return entering;
+    },
+    start({ skip = false, clip = true } = {}) {
+      on = true;
+      warp = null;
+      told = '';
+      held = !skip && clip;
+      build();
+      if (skip) {
+        entering = false;
+        clock = ENTRY;
+        if (venue) toParty();
+        else build().then((v) => v && on && toParty());
+        onMode('party');
+      } else {
+        entering = true;
+        clock = 0;
+        partyT = 0;
+        onMode('hero');
+      }
+    },
+    // straight past the rest of the entry
+    skip() {
+      held = false;
+      if (entering && venue) toParty();
+    },
+    // on from the real entry, into the walk down the carpet
+    release() {
+      held = false;
+    },
+    stop() {
+      on = false;
+      entering = false;
+      warp = null;
+      if (walker?.on) {
+        walker.stop();
+        tell({ type: 'partywalk', on: false });
+      }
+      venue?.setPower(0);
+    },
+    frame(dt, wall) {
+      if (!on) return { own: false };
+      if (entering) clock = advance(clock, wall * (reduced ? 1.5 : 1), Boolean(venue), held);
+      const cue = entering ? cueAt(clock) : cueAt(ENTRY + 1);
+      say(cue);
+      if (entering && cue.phase === 'party') toParty();
+      if (!venue || !cue.party) return { own: false, cue, bloom: BLOOM + (cue.phase === 'boom' ? cue.u * 3 : 0) };
+      partyT += dt * cue.speed;
+      venue.update(dt * cue.speed, partyT, entering ? cue : { phase: 'party' });
+      venue.setView(renderer.getDrawingBufferSize(drawn).y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
+      let bloom = BLOOM + 0.18;
+      if (warp) {
+        // into the gazebo’s swirl, and out over the island
+        warp.t += wall;
+        const u = Math.min(1, warp.t / WARP);
+        const e = ease(u);
+        const into = venue.portalAt.clone().add(new THREE.Vector3(1.5, 0, 0));
+        camera.position.lerpVectors(warp.from, into, e);
+        camera.lookAt(warp.look.clone().lerp(venue.portalAt.clone().add(new THREE.Vector3(6, 0, 0)), e));
+        camera.fov = 50 + (reduced ? 0 : e * 55);
+        camera.updateProjectionMatrix();
+        venue.setPower(e);
+        bloom += e * e * 1.6;
+        if (u >= 1) {
+          stage.stop();
+          return { own: false, island: true };
+        }
+      } else if (entering) {
+        const s = venue.shot(cue);
+        camera.position.copy(s.pos);
+        if (!reduced) camera.position.y += Math.sin(clock * 1.3) * 0.03;
+        camera.lookAt(s.look);
+        camera.fov = s.fov;
+        camera.updateProjectionMatrix();
+        if (cue.phase === 'boom') bloom += (1 - cue.u) * 3;
+      } else if (walker?.on) {
+        // on foot: the walker has the camera, through the person's own lens
+        walker.update(dt, partyT);
+        const k = 1 - Math.exp(-dt * 4);
+        if (Math.abs(camera.fov - FOOT_FOV) > 0.01) {
+          camera.fov += (FOOT_FOV - camera.fov) * k;
+          camera.updateProjectionMatrix();
+        }
+        // (into the gazebo's swirl: to the island)
+        const at = walker.state();
+        if (Math.hypot(at.x - venue.portalAt.x, at.z - venue.portalAt.z) < SWIRL) stage.through();
+      } else {
+        idle += dt;
+        if (idle > 5 && !reduced) goal.yaw += dt * 0.05;
+        goal.pitch = Math.max(0.04, Math.min(1.3, goal.pitch));
+        goal.dist = Math.max(4, Math.min(95, goal.dist));
+        const k = 1 - Math.exp(-dt * 2.8);
+        cam.yaw += (goal.yaw - cam.yaw) * k;
+        cam.pitch += (goal.pitch - cam.pitch) * k;
+        cam.dist += (goal.dist - cam.dist) * k;
+        cam.target.lerp(goal.target, k);
+        const cp = Math.cos(cam.pitch);
+        camera.position.set(cam.target.x + Math.sin(cam.yaw) * cp * cam.dist, Math.max(0.6, cam.target.y + Math.sin(cam.pitch) * cam.dist), cam.target.z + Math.cos(cam.yaw) * cp * cam.dist);
+        camera.lookAt(cam.target);
+        if (Math.abs(camera.fov - 50) > 0.01) {
+          camera.fov += (50 - camera.fov) * k;
+          camera.updateProjectionMatrix();
+        }
+      }
+      return { own: true, scene: venue.scene, bloom, cue };
+    },
+    // the count’s drum shaking the camera, and the boom
+    shake(cam0) {
+      if (!on || reduced || !entering) return;
+      const cue = cueAt(clock);
+      const k = cue.phase === 'count' ? Math.pow(1 - cue.u, 6) * 0.06 * (6 - cue.n) : cue.phase === 'boom' ? 0.5 * (1 - cue.u) : 0;
+      if (k) cam0.position.add(corner.set((Math.random() - 0.5) * k, (Math.random() - 0.5) * k, (Math.random() - 0.5) * k));
+    },
+    drag(dx, dy) {
+      if (entering || warp) return;
+      if (walker?.on) return walker.look(dx, dy);
+      goal.yaw -= dx * 0.0055;
+      goal.pitch += dy * 0.004;
+      idle = 0;
+    },
+    zoom(k) {
+      if (entering || warp || walker?.on) return;
+      goal.dist *= k;
+      idle = 0;
+    },
+    pick(e, el) {
+      if (!venue || entering || warp) return null;
+      const box = el.getBoundingClientRect();
+      ndc.set(((e.clientX - box.left) / box.width) * 2 - 1, -((e.clientY - box.top) / box.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      return ray.intersectObject(venue.portal, false).length ? 'portal' : null;
+    },
+    click(e, el) {
+      if (stage.pick(e, el) === 'portal') stage.through();
+    },
+    // through the gazebo to the island
+    through() {
+      if (!venue || entering || warp) return;
+      if (walker?.on) {
+        // (from where you stand, the swirl in front of you)
+        walker.stop();
+        tell({ type: 'partywalk', on: false });
+        cam.target.copy(venue.portalAt);
+      }
+      warp = { t: 0, from: camera.position.clone(), look: from.copy(cam.target).clone() };
+      tell({ type: 'mode', mode: 'warp' });
+    },
+    go(name) {
+      if (!venue || entering || warp) return;
+      stage.walk(false);
+      setGoal(venue.spots[name]);
+      idle = 0;
+    },
+    fire(what) {
+      venue?.fire(what, partyT);
+      isle?.fire?.(what);
+    },
+    // the video wall’s four corners on the page, or null when it’s out of sight
+    quad(cw, ch) {
+      if (!on || !venue || warp || (entering && cueAt(clock).phase !== 'reveal')) return null;
+      const { mesh, w, h } = venue.screen;
+      const out = [];
+      mesh.updateWorldMatrix(true, false);
+      camera.updateMatrixWorld();
+      for (const [sx, sy] of [
+        [-1, 1],
+        [1, 1],
+        [1, -1],
+        [-1, -1],
+      ]) {
+        corner.set((sx * w) / 2, (sy * h) / 2, 0).applyMatrix4(mesh.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+        if (corner.z > -0.2) return null;
+        corner.applyMatrix4(camera.projectionMatrix);
+        out.push((corner.x * 0.5 + 0.5) * cw, (0.5 - corner.y * 0.5) * ch);
+      }
+      const facing = (out[2] - out[0]) * (out[7] - out[1]) - (out[6] - out[0]) * (out[3] - out[1]);
+      return facing > 0 ? out : null;
+    },
+    // the island’s own party, put up the first time you’re there
+    island(scene) {
+      if (isle || isleLoading) return;
+      isleLoading = true;
+      import('./heroisland')
+        .then((m) => {
+          if (gone) return;
+          isle = m.buildIslandParty({ detail });
+          scene.add(isle.group);
+        })
+        .catch(() => {});
+    },
+    islandFrame(dt, t) {
+      if (!isle) return;
+      isle.update(dt, t);
+      isle.setView(renderer.getDrawingBufferSize(drawn).y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
+    },
+    // on foot round the party (from inside the gate, or `at`), or back to looking on
+    walk(want = true, at = undefined) {
+      if (!want) {
+        if (walker?.on) {
+          walker.stop();
+          const at = walker.state();
+          if (at.inside && venue.spots.house) {
+            // (indoors there's no standing back without a wall in the way: out at once to look at the house)
+            setGoal(venue.spots.house);
+            Object.assign(cam, { yaw: goal.yaw, pitch: goal.pitch, dist: goal.dist });
+            cam.target.copy(goal.target);
+            idle = 0;
+            tell({ type: 'partywalk', on: false });
+            return Promise.resolve(false);
+          }
+          // (the look-on camera picks up from where the walker's was, and stands back)
+          cam.target.set(at.x, at.y + 1.6, at.z);
+          const off = from.copy(camera.position).sub(cam.target);
+          Object.assign(cam, { dist: Math.max(1, off.length()), yaw: Math.atan2(off.x, off.z) });
+          cam.pitch = Math.asin(Math.max(-1, Math.min(1, off.y / cam.dist)));
+          Object.assign(goal, { yaw: cam.yaw, pitch: 0.32, dist: 16 });
+          goal.target.copy(cam.target);
+          idle = 0;
+          tell({ type: 'partywalk', on: false });
+        }
+        return Promise.resolve(false);
+      }
+      if (!venue || entering || warp) return Promise.resolve(false);
+      walkerLoading ??= Promise.all([import('./granbywalk'), import('./partywalk')]).then(([g, p]) => {
+        if (gone || !venue) return null;
+        walker = g.createGranbyWalk({ scene: venue.scene, camera, walk: p.partyWalk(detail, venue.standing ?? []), reduced });
+        return walker;
+      });
+      return walkerLoading.then(
+        (w) => {
+          if (!w || !on || entering || warp) return false;
+          if (w.on && at) w.stop();
+          w.start(at);
+          tell({ type: 'partywalk', on: true });
+          return true;
+        },
+        () => false,
+      );
+    },
+    get walking() {
+      return Boolean(walker?.on);
+    },
+    get walker() {
+      return walker;
+    },
+    dispose() {
+      gone = true;
+      walker?.dispose();
+      walker = null;
+      venue?.dispose();
+      isle?.group.removeFromParent();
+      isle?.dispose();
+      venue = null;
+      isle = null;
+    },
+  };
+  return stage;
+}

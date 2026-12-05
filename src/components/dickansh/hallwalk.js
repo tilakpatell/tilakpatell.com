@@ -47,7 +47,7 @@ import { makeBucket } from './popcorn';
 // W and S go, A and D step aside, the arrows (or Q and E) turn: the mouse
 // looks, so the keys under the left hand are all for the feet. (They were the
 // universe's on foot, A and D turning: with nothing else to look round by)
-const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'stepL', KeyD: 'stepR', ArrowLeft: 'left', ArrowRight: 'right', KeyQ: 'left', KeyE: 'right', ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump' };
+export const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'stepL', KeyD: 'stepR', ArrowLeft: 'left', ArrowRight: 'right', KeyQ: 'left', KeyE: 'right', ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump' };
 const MUNCH = 0.9; // seconds, the tub to your face and back
 const EASE = 12; // a second: the camera's follow, as the universe's borrowers have it
 const HAND = /right.?hand$|hand.?r$|r.?hand$|^hand_r|wrist.?r$|r.?wrist$/i;
@@ -61,7 +61,7 @@ const LIFT = SEAT.top - 0.48;
 
 // a figure of the universe's, stood in the hall: its model in a holder scaled
 // from the map's units to metres, its right hand found for the tub
-function stand(fig, spec) {
+export function stand(fig, spec) {
   const holder = new THREE.Group();
   const body = new THREE.Group();
   body.scale.setScalar(1 / METRE);
@@ -78,7 +78,7 @@ function stand(fig, spec) {
 const forward = new THREE.Vector3();
 const up = new THREE.Vector3(0, 1, 0);
 // (and sat or stood: the figure's own sat pose, asked for once as it changes)
-function pose(s, dt, at, f, w, sat = false) {
+export function pose(s, dt, at, f, w, sat = false) {
   if (sat !== s.sat) {
     s.sat = sat;
     s.fig.base?.(sat ? 'sit' : null)?.catch?.(() => {});

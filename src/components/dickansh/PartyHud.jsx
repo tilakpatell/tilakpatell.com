@@ -1,0 +1,274 @@
+import { useEffect, useRef, useState } from 'react';
+import { RiArrowLeftLine, RiArrowUpDoubleLine, RiCloseLine, RiCupLine, RiDoorOpenLine, RiEyeLine, RiFireLine, RiFootprintLine, RiGroupLine, RiMagicLine, RiMapPin2Line, RiMegaphoneLine, RiMoreFill, RiMovie2Line, RiPlayList2Line, RiRestartLine, RiSearchLine, RiSparkling2Line, RiStarSmileLine } from 'react-icons/ri';
+import { Stick, TouchButton } from '../../runtime/hud';
+
+// The party’s controls, kept out of the party’s way: where you are, on a
+// small plate in the top corner; a rail of three buttons down the right
+// (on a phone, a bar along the foot), each opening one small card beside
+// it: the places to go, the things to set off, and the rest (the entry
+// again, the gazebo, the interval, the film, the music, the way out). One
+// card at a time; a click anywhere else, or Esc, puts it away. How to look
+// round is said once, at the foot, and then goes. ./HeroEntry.jsx holds it
+// and says what each button does. On foot (./granbywalk.js), the plate
+// names the room or the corner of the lawn you're in, the keys are said
+// once instead, and a thumb gets the universe's stick and a jump.
+//
+// <PartyHud view onAct={(what) => …} music start walk walking /> — `onAct`:
+// 'glitter', 'hype', 'interval', 'watch', 'play', 'find', 'walk'; the rest
+// go straight to the scene. `walk`: whether going on foot is offered;
+// `walking`: whether you are.
+
+const PLACES = [
+  ['floor', 'The dance floor', '#ff4fa8'],
+  ['stage', 'The stage', '#43d2ff'],
+  ['pool', 'The pool', '#3fe0c8'],
+  ['food', 'Live dosa', '#ffb347'],
+  ['romance', 'The proposal', '#ff5a7a'],
+  ['rain', 'The rain corner', '#7aa8ff'],
+  ['balcony', 'The balcony', '#ffd23a'],
+  ['house', 'The house', '#f4e7cf'],
+  ['gazebo', 'The gazebo', '#ff8a3a'],
+  ['gate', 'The gate', '#8dff7a'],
+];
+
+const FIRE = [
+  ['confetti', 'Confetti', RiStarSmileLine, '#ff4fa8'],
+  ['glitter', 'Glitter', RiSparkling2Line, '#ffd23a'],
+  ['boom', 'Boom', RiFireLine, '#ff7a2a'],
+  ['poppers', 'Poppers', RiMagicLine, '#43d2ff'],
+  ['flashmob', 'Flash mob', RiGroupLine, '#b07aff'],
+  ['hype', 'Air horn', RiMegaphoneLine, '#8dff7a'],
+];
+const OWN = new Set(['glitter', 'hype']);
+
+export default function PartyHud({ view, onAct, music, start, walk = false, walking = false }) {
+  const [open, setOpen] = useState(null); // 'places' | 'fire' | 'more'
+  const [here, setHere] = useState('party');
+  const [afoot, setAfoot] = useState(null); // where you've walked to, by name
+  const hud = useRef(null);
+  const card = useRef(null);
+  const opener = useRef(null);
+
+  // (a click anywhere but the rail and its card puts the card away)
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = (e) => {
+      if (!hud.current?.contains(e.target)) setOpen(null);
+    };
+    document.addEventListener('pointerdown', away);
+    card.current?.querySelector('button')?.focus({ preventScroll: true });
+    return () => document.removeEventListener('pointerdown', away);
+  }, [open]);
+
+  // on foot: where you are, asked of the scene a few times a second
+  useEffect(() => {
+    if (!walking) return undefined;
+    const ask = () => setAfoot(view.current?.party.where()?.place ?? null);
+    ask();
+    const t = setInterval(ask, 300);
+    return () => {
+      clearInterval(t);
+      setAfoot(null);
+      setHere('party');
+    };
+  }, [walking, view]);
+
+  const toggle = (which) => (e) => {
+    opener.current = e.currentTarget;
+    setOpen((o) => (o === which ? null : which));
+  };
+  const close = () => {
+    setOpen(null);
+    opener.current?.focus({ preventScroll: true });
+  };
+  const go = (id) => {
+    setHere(id);
+    view.current?.party.go(id);
+    setOpen(null);
+  };
+  const fire = (id) => {
+    if (id !== 'hype') view.current?.party.fire(id);
+    if (OWN.has(id)) onAct(id);
+  };
+  const then = (fn) => () => {
+    setOpen(null);
+    fn();
+  };
+  const place = walking ? afoot : PLACES.find(([id]) => id === here)?.[1];
+
+  const RAIL = [
+    ['places', 'Places', RiMapPin2Line],
+    ['fire', 'Set off', RiSparkling2Line],
+    ['more', 'More', RiMoreFill],
+  ];
+  const TITLES = { places: 'Go to', fire: 'Set off', more: 'The party' };
+
+  return (
+    <div className="px-hud" data-walking={walking || undefined}>
+      <p className="px-where">
+        <span className="px-kicker">Granby Ct</span>
+        <span className="px-where-name">
+          Dickansh’s <span>16th</span>
+        </span>
+        {place && <span className="px-where-at">{place}</span>}
+      </p>
+
+      <div ref={hud} className="px-dock">
+        <nav className="px-rail" aria-label="The party">
+          {walk && (
+            <button type="button" className="px-rail-btn" aria-pressed={walking} onClick={then(() => onAct('walk'))}>
+              {walking ? <RiEyeLine aria-hidden="true" /> : <RiFootprintLine aria-hidden="true" />}
+              <span>{walking ? 'Look on' : 'On foot'}</span>
+            </button>
+          )}
+          {RAIL.map(([id, label, Icon]) => (
+            <button key={id} type="button" className="px-rail-btn" aria-expanded={open === id} aria-controls={open === id ? 'px-card' : undefined} onClick={toggle(id)}>
+              <Icon aria-hidden="true" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
+
+        {open && (
+          <section
+            ref={card}
+            id="px-card"
+            className="px-card"
+            data-card={open}
+            aria-label={TITLES[open]}
+            onKeyDown={(e) => {
+              if (e.key !== 'Escape') return;
+              e.stopPropagation();
+              close();
+            }}
+          >
+            <header className="px-card-top">
+              <h2 className="px-card-title">{TITLES[open]}</h2>
+              <button type="button" className="px-icon" aria-label="Put it away" onClick={close}>
+                <RiCloseLine aria-hidden="true" />
+              </button>
+            </header>
+
+            {open === 'places' && (
+              <div className="px-places">
+                {PLACES.map(([id, name, c]) => (
+                  <button key={id} type="button" className="px-place" style={{ '--c': c }} aria-current={here === id ? 'true' : undefined} onClick={() => go(id)}>
+                    <span className="px-dot" aria-hidden="true" />
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {open === 'fire' && (
+              <div className="px-acts">
+                {FIRE.map(([id, name, Icon, c]) => (
+                  <button key={id} type="button" className="px-act" style={{ '--c': c }} onClick={() => fire(id)}>
+                    <Icon aria-hidden="true" />
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {open === 'more' && (
+              <ul className="px-more">
+                <li>
+                  <button type="button" onClick={then(() => start(false))}>
+                    <RiRestartLine aria-hidden="true" /> Hero entry again
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={then(() => view.current?.party.through())}>
+                    <RiDoorOpenLine aria-hidden="true" /> Through the gazebo, to the island
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={then(() => onAct('interval'))}>
+                    <RiCupLine aria-hidden="true" /> Interval
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={then(() => onAct('watch'))}>
+                    <RiMovie2Line aria-hidden="true" /> Watch the 16th
+                  </button>
+                </li>
+                {!music && (
+                  <li>
+                    <button type="button" onClick={then(() => onAct('play'))}>
+                      <RiPlayList2Line aria-hidden="true" /> Play the playlist
+                    </button>
+                  </li>
+                )}
+                <li>
+                  <button type="button" onClick={then(() => onAct('find'))}>
+                    <RiSearchLine aria-hidden="true" /> Find music
+                  </button>
+                </li>
+                <li className="px-more-out">
+                  <button type="button" onClick={then(() => view.current?.leave())}>
+                    <RiArrowLeftLine aria-hidden="true" /> Back to the gateway
+                  </button>
+                </li>
+              </ul>
+            )}
+          </section>
+        )}
+      </div>
+
+      {walking ? (
+        <p key="walk" className="px-hint">
+          <span>
+            <kbd className="hud-cap">W</kbd>
+            <kbd className="hud-cap">S</kbd> walk
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            <kbd className="hud-cap">A</kbd>
+            <kbd className="hud-cap">D</kbd> step aside
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            <kbd className="hud-cap">←</kbd>
+            <kbd className="hud-cap">→</kbd> turn
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            <kbd className="hud-cap">Shift</kbd> run
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            <kbd className="hud-cap">Space</kbd> jump
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            <kbd className="hud-cap">V</kbd> your own eyes
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            <kbd className="hud-cap">Esc</kbd> stop
+          </span>
+        </p>
+      ) : (
+        <p key="look" className="px-hint">
+          <span>Drag to look round</span>
+          <span aria-hidden="true">·</span>
+          <span>Scroll to come closer</span>
+          <span aria-hidden="true">·</span>
+          <span>
+            <kbd className="hud-cap">Esc</kbd> to leave
+          </span>
+        </p>
+      )}
+
+      {walking && (
+        <>
+          <Stick className="px-stick" label="Walk" onMove={(x, y) => view.current?.party.stick(x, -y)} />
+          <TouchButton size={64} className="px-jump" aria-label="Jump" onPress={() => view.current?.party.jump(true)} onRelease={() => view.current?.party.jump(false)}>
+            <RiArrowUpDoubleLine aria-hidden="true" />
+          </TouchButton>
+        </>
+      )}
+    </div>
+  );
+}

@@ -4989,6 +4989,16 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
   },
+  "meshy/dickansh/hero": {
+    "source": "https://www.meshy.ai",
+    "id": "01a24580-46e9-75c8-9a37-cac225a94d7a",
+    "name": "dickansh/hero, the party’s hero in his gold sherwani, generated for this site with Meshy AI from a still of the birthday video",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "King Bussycharit at the party at Granby Ct (src/components/dickansh/herofigure.js), made and rigged by scripts/meshy-dickansh.mjs, its skirt’s cloth bones by scripts/hero-rig.mjs"
+  },
   "hogwarts/cast/harry": {
     "source": "https://github.com/microsoft/TRELLIS.2",
     "name": "Harry, a big-headed toy figure for the Hogwarts world, made on the site owner's machine from a concept picture drawn there (FLUX.1-schnell, scripts/gen3d/picture.mjs) with TRELLIS.2 (trellis.cpp), baked in Blender and skinned on Meshy's skeleton by scripts/rig/skin.mjs (scripts/hogwarts-cast.mjs)",

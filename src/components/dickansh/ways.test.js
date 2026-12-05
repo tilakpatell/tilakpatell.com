@@ -22,7 +22,7 @@ describe('the foot’s prompts', () => {
   const ids = (at) => actsFor(at).acts.map((a) => a.id);
 
   it('offers the portal at the gate, and nothing while crossing or under a sheet', () => {
-    expect(ids({ mode: 'gate' })).toEqual(['enter']);
+    expect(ids({ mode: 'gate' })).toEqual(['hero', 'enter']);
     expect(ids({ mode: 'warp' })).toEqual([]);
     expect(ids({ mode: 'universe', focus: 'net', sheet: 'pc' })).toEqual([]);
   });
@@ -64,5 +64,10 @@ describe('the foot’s prompts', () => {
         expect(a.verb).toBeTruthy();
       }
     for (const group of KEY_ROWS) for (const row of group.rows) expect(row.every((s) => typeof s === 'string' && s)).toBe(true);
+  });
+
+  it('stands down while the party at Granby Ct has the screen', () => {
+    expect(ids({ mode: 'hero' })).toEqual([]);
+    expect(ids({ mode: 'party', walking: true })).toEqual([]);
   });
 });

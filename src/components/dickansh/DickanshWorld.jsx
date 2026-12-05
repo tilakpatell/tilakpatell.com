@@ -7,6 +7,7 @@ import { typing } from '../games/pad';
 import Tribute from './Tribute';
 import Computer from './Computer';
 import HallHud from './HallHud';
+import HeroEntry from './HeroEntry';
 import WorldMenu from './WorldMenu';
 import { ACHIEVEMENTS, EARNED, count, earn } from './achievements';
 import { MENU_TABS, actsFor, backOut } from './ways';
@@ -23,8 +24,10 @@ import './picturehall.css';
 // to). Esc backs out of where you are a step at a time (a
 // seat, the hall, a place) and opens the menu once there's nothing left to
 // back out of. The site's own nav is put away while the world is on screen;
-// the menu has its ways out. Without 3D, nothing: the catalogue under it is
-// the whole museum.
+// the menu has its ways out. The hero's entry and the party at Granby Ct
+// have their own overlay and their own Esc (./HeroEntry.jsx): the HUD and
+// the menu stand down while they're on. Without 3D, nothing: the catalogue
+// under it is the whole museum.
 
 const load = () => import('./scene');
 // the terraces under the island's rim: the tour calls at them after the exhibits
@@ -56,6 +59,10 @@ export default function DickanshWorld({ museum, photos = [] }) {
     stop: null,
   });
   const [flash, setFlash] = useState(0);
+  // the hero's entry, as far as it's got (./herostage.js), and the party's overlay (./HeroEntry.jsx)
+  const [cue, setCue] = useState(null);
+  const [partyWalk, setPartyWalk] = useState(false); // on foot round the party
+  const hero = useRef(null);
   // what's open over the world: the net centre's computer ('pc'), or nothing
   const [sheet, setSheet] = useState(null);
   // on foot: which floor ('talkies', 'island' or a station; null on none),
@@ -109,7 +116,9 @@ export default function DickanshWorld({ museum, photos = [] }) {
       } else if (e.type === 'seat') {
         setSeat({ offer: e.offer, sat: e.sat });
         if (e.sat) mark('seat');
-      } else if (e.type === 'hover')
+      } else if (e.type === 'cue') setCue({ phase: e.phase, n: e.n, title: e.title, clip: e.clip });
+      else if (e.type === 'partywalk') setPartyWalk(e.on);
+      else if (e.type === 'hover')
         setHover({
           index: e.index,
           line: e.line ?? null,
@@ -138,6 +147,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
   const [under, setUnder] = useState(null); // (under the canvas: the hall's player shows through its screen)
   const loading = meant && status !== 'on';
   const live = meant && !loading;
+  const partying = mode === 'hero' || mode === 'party';
 
   // the site's nav away while the world is what's on screen (./dickansh.css): the menu has its ways out
   useEffect(() => {
@@ -178,6 +188,8 @@ export default function DickanshWorld({ museum, photos = [] }) {
       const v = view.current;
       if (!v) return;
       if (id === 'enter') v.enter();
+      else if (id === 'hero') hero.current?.start(false);
+      else if (id === 'party') hero.current?.start(true);
       else if (id === 'prev') go((at < 0 ? 1 : at) - 1);
       else if (id === 'next') go((at < 0 ? -1 : at) + 1);
       else if (id === 'walk') v.walk(here.current.focus === -1 ? 'island' : here.current.focus);
@@ -198,6 +210,8 @@ export default function DickanshWorld({ museum, photos = [] }) {
     const onKey = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const now = here.current;
+      // (the entry and the party hear their own keys: ./HeroEntry.jsx)
+      if (now.mode === 'hero' || now.mode === 'party') return;
       // (Esc out of the computer's own boxes too: it's the way out of the sheet)
       if (e.key === 'Escape') {
         if (typing(e.target) && !now.sheet) return;
@@ -242,6 +256,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
     const v = view.current;
     if (!v) return;
     if (to === 'gate') v.leave();
+    else if (to === 'party') hero.current?.start(true);
     else if (to === 'island') v.focus(-1);
     else if (to === 'doc') v.readList();
     else if (to === 'friends') v.friends();
@@ -277,7 +292,8 @@ export default function DickanshWorld({ museum, photos = [] }) {
           Lighting the lamps…
         </div>
       )}
-      {live && (
+      {live && <HeroEntry ref={hero} view={view} mode={mode} cue={cue} walking={partyWalk} />}
+      {live && !partying && (
         <Hud
           className="dk-hud"
           data-walking={walking ? '' : undefined}
@@ -370,7 +386,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
           onTab={setMenu}
           onOpen={(t) => setMenu(t ?? MENU_TABS[0].id)}
           onClose={() => setMenu(null)}
-          enabled={seen && !sheet}
+          enabled={seen && !sheet && !partying}
           mode={mode}
           focus={focus}
           exhibits={exhibits}

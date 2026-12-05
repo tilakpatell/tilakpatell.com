@@ -12,7 +12,7 @@ import { KEY_ROWS, MENU_TABS } from './ways';
 // site. Everything in it is handed in: the page keeps the state.
 //
 //   <WorldMenu open tab onTab onOpen onClose enabled mode focus exhibits places tribute earned tally label onPlace />
-//   onPlace(to): 'island', 'gate', 'doc', 'friends', a terrace's name or an exhibit's index
+//   onPlace(to): 'island', 'gate', 'party' (Dickansh's 16th at Granby Ct), 'doc', 'friends', a terrace's name or an exhibit's index
 
 export default function WorldMenu({ open, tab, onTab, onOpen, onClose, enabled = true, mode, focus, exhibits, places, tribute = false, earned, tally, label, onPlace }) {
   const there = mode === 'universe';
@@ -40,6 +40,9 @@ export default function WorldMenu({ open, tab, onTab, onOpen, onClose, enabled =
           </ul>
           <button type="button" className="dk-menu-way" disabled={!there} onClick={() => onPlace('gate')}>
             Back to the gateway
+          </button>
+          <button type="button" className="dk-menu-way" onClick={() => onPlace('party')}>
+            The party at Granby Ct
           </button>
         </section>
         <section aria-labelledby="dk-menu-exhibits">

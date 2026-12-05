@@ -9,7 +9,9 @@
 // actsFor(at) → { sub, acts }: the foot's line and its pills, the key first.
 //   Each act is { id, k, verb, thing? }; `id` is what the page does for it
 // `at`: { mode, focus, walking, afoot, offer, sat, sheet, touch }: the
-//   scene's mode ('gate' | 'warp' | 'universe'), where the camera is (-1, an
+//   scene's mode ('gate' | 'warp' | 'universe', or 'hero' | 'party' while the
+//   party at Granby Ct has the screen, with its own overlay and keys:
+//   ./HeroEntry.jsx), where the camera is (-1, an
 //   exhibit's index, 'doc', 'friends' or a terrace's name), on foot or not
 //   and on which floor ('island', or a terrace's name), the seat on offer
 //   and the one sat in (their names), the sheet open
@@ -35,8 +37,15 @@ const PC = { id: 'pc', k: 'C', verb: 'Use', thing: 'the computer' };
 const STATIONS = { towels: 'the towel area', talkies: 'the picture hall', net: 'the net centre' };
 
 export function actsFor({ mode = 'gate', focus = -1, walking = false, afoot = walking ? 'talkies' : null, offer = null, sat = null, sheet = null, touch = false } = {}) {
-  if (mode === 'warp' || sheet) return { sub: null, acts: [] };
-  if (mode === 'gate') return { sub: KEYS.gate, acts: [{ id: 'enter', k: 'Enter', verb: 'Step through', thing: 'the portal' }] };
+  if (mode === 'warp' || mode === 'hero' || mode === 'party' || sheet) return { sub: null, acts: [] };
+  if (mode === 'gate')
+    return {
+      sub: KEYS.gate,
+      acts: [
+        { id: 'hero', k: 'H', verb: 'Hero entry', thing: 'Dickansh’s 16th' },
+        { id: 'enter', k: 'Enter', verb: 'Step through', thing: 'the portal' },
+      ],
+    };
   if (sat) return { sub: touch ? `${sat}. Drag to look round.` : `${sat} · ${KEYS.sat}`, acts: [{ id: 'stand', k: 'F', verb: 'Get up' }] };
   if (walking) {
     const acts = offer ? [{ id: 'sit', k: 'F', verb: 'Sit down', thing: offer }] : [];
@@ -64,6 +73,7 @@ export function actsFor({ mode = 'gate', focus = -1, walking = false, afoot = wa
 
 // the keys, a place at a time, for the menu's Keys tab
 export const KEY_ROWS = [
+  { where: 'The gateway', rows: [['H', 'The hero’s entry, then Dickansh’s 16th at Granby Ct'], ['Enter', 'Through the portal to the island']] },
   { where: 'Anywhere', rows: [['Esc', 'Back out of where you are, then the menu'], ['← →', 'The tour: the stop before, the stop after'], ['Drag', 'Look round'], ['Scroll', 'Closer, or further off']] },
   { where: 'On foot', rows: [['E', 'Walk the island, or in at a station'], ['W S', 'Walk'], ['A D', 'Step aside'], ['← →', 'Turn (or Q and E)'], ['Shift', 'Run'], ['Space', 'Jump'], ['V', 'Your own eyes, or over the shoulder'], ['Click', 'Look round with the mouse; Esc gives it back']] },
   { where: 'The picture hall', rows: [['F', 'Sit down and get up; away from a seat, a handful of popcorn'], ['Tap', 'A handful of popcorn']] },
