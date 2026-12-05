@@ -107,7 +107,9 @@ function groundLookOf(family, v, water, field = null, seed = 0) {
     const q = (t) => (hs.length ? hs[Math.min(hs.length - 1, Math.floor(t * hs.length))] : 0);
     palette.hLow = Math.round(Math.max(q(0.1), (water?.level ?? -Infinity) + 2));
     palette.hHigh = Math.round(Math.max(palette.hLow + 40, q(0.9)));
-    palette.rockAt = Math.round(between(seeded(seed ^ 0x2545f491), [0.42, 0.6]) * 100) / 100;
+    // (a slope of 45° to 55°: the character's own marks paint its cliffs, ./biomeTint.js's paintOf;
+    // this is the bare flank of a range close up, where the mesh is fine enough to say)
+    palette.rockAt = Math.round(between(seeded(seed ^ 0x2545f491), [0.3, 0.42]) * 100) / 100;
   }
   if (palette.wet) palette.wet = { ...palette.wet, level: water?.level ?? palette.wet.level };
   return { ...g, palette };
