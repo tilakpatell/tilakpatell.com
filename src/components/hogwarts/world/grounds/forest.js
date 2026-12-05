@@ -27,6 +27,14 @@ import { placeById } from '../../rules/places';
 import { seeded } from '../../../../lib/seeded';
 
 export const FAR = 120;
+const PANE = [0.16, 0.14, 0.11]; // (linear: the lantern glass's tone by day, smoky)
+// A pane's threshold nudged off the castle glass's stained ones (materials.js: fract(lit × 631.7) past 0.7 is
+// stained): the first a hair above `lit` that is plain. (pure)
+export function plainLit(lit) {
+  let l = lit;
+  while ((((l * 631.7) % 1) + 1) % 1 > 0.66) l += 0.0002;
+  return l;
+}
 export const THICK = 55;
 export const HAGRID = '“Not that way. Not without me.”';
 const PATH = PATHS.find((p) => p.id === 'forest').points;
@@ -125,18 +133,27 @@ export function createForest({ house = null, materials, ground, tier = 'high' } 
       const x = ax + (bx - ax) * t + nx * side * 2;
       const z = az + (bz - az) * t + nz * side * 2;
       const y = ground(x, z);
-      m.tone(TONES.oak);
+      // (a weathered oak post, as light as the great doors’ oak: in the forest’s shade the house’s darkest oak
+      // stood a flat black at arm’s length, its grain unseen)
+      m.tone(TONES.oak.map((v, c) => v * [2.4, 2.3, 2.2][c]));
       m.box('timber', { at: [x, y - 0.4, z], size: [0.18, 2.9, 0.18], turn: Math.atan2(nx, nz) });
+      // (its foot dark with the wet it stands in, a hand proud where the earth was banked round it)
+      m.tone(TONES.oak.map((v, c) => v * [1.5, 1.45, 1.4][c]));
+      m.box('timber', { at: [x, y - 0.4, z], size: [0.2, 0.75, 0.2], turn: Math.atan2(nx, nz) });
       const hx = x - nx * side * 0.6;
       const hz = z - nz * side * 0.6;
       m.tone(TONES.iron);
       m.beam('iron', [x, y + 2.35, z], [hx, y + 2.35, hz], 0.05);
       m.box('iron', { at: [hx, y + 1.75, hz], size: [0.34, 0.06, 0.34] });
       m.box('iron', { at: [hx, y + 2.22, hz], size: [0.4, 0.08, 0.4] });
-      // (the glass: four panes round the flame, lit first of anything at dusk)
+      // (an iron frame: a post at each corner between the plates, so the head is a cage round its glass, not a box)
+      for (const [cx, cz] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) m.box('iron', { at: [hx + cx * 0.155, y + 1.78, hz + cz * 0.155], size: [0.035, 0.44, 0.035] });
+      // (the glass: four panes round the flame, lit first of anything at dusk. Smoky and dull by day, its tone the
+      // dark of old glass with a wick behind it, not the white a window's pale quarries take; and each on a
+      // threshold the castle's glass never stains, or one lantern in three stood in jewel-coloured pink and blue)
       for (let k = 0; k < 4; k++) {
         const a = (k / 4) * Math.PI * 2;
-        m.tone([1, 1, 1]).lit(0.01 + rng() * 0.03);
+        m.tone(PANE).lit(plainLit(0.01 + rng() * 0.03));
         m.shape('glass', { at: [hx + Math.sin(a) * 0.15, y + 1.81, hz + Math.cos(a) * 0.15], turn: a, outline: archOutline(0.28, 0.4, { pointed: false, segs: 2 }) });
         m.lit(0);
       }

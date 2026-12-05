@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { addBodies } from '../gen/systems';
+import { beltOf } from '../gen/belts';
 import { moonAt, orbitAt } from '../gen/orbits';
 import { LOOKS } from '../../galaxy/bodies';
 import { PLANET_TYPES } from '../gen/tables';
@@ -220,6 +221,30 @@ describe('the nearest systems, built whole', () => {
     const again = createNear(new THREE.Group(), { budget: { systemsBuilt: 1 }, build: other.build, perFrame: Infinity });
     again.update(SECTOR.systems, cam, epoch + 7, null, 0, 0);
     other.made.forEach((b, i) => expect(b.group.quaternion.angleTo(made[i].group.quaternion)).toBeLessThan(1e-9));
+  });
+
+  it('gives a system its belt, if the generator gives it one: round its star, readied with it, freed with it', () => {
+    const row = (seed) => addBodies({ id: 'E:6,0', systems: [{ id: 'S', seed, at: [0, 0, 0], star: { class: 'G', color: '#fff4ea', size: 150 }, planets: [planet('S:0', 'rock', [600, 0, 0])] }] }).systems[0];
+    let withBelt = null;
+    let without = null;
+    for (let k = 1n; k < 200n && !(withBelt && without); k++) {
+      const s = row(k);
+      if (beltOf(s)) withBelt ??= s;
+      else without ??= s;
+    }
+    const group = new THREE.Group();
+    const near = createNear(group, { budget: { systemsBuilt: 1 }, build: fakeBuild().build, perFrame: Infinity });
+    near.update([without], [100, 0, 0], 0, null);
+    expect(named(group, 'belt:')).toHaveLength(0);
+    near.dispose();
+    near.update([withBelt], [100, 0, 0], 0, null);
+    const [belt] = named(group, 'belt:');
+    expect(belt.name).toBe('belt:S');
+    expect(belt.position.toArray()).toEqual([0, 0, 0]);
+    expect(belt.parent.name).toBe('system:S');
+    expect(near.built().has('S')).toBe(true);
+    near.dispose();
+    expect(belt.parent).toBeNull();
   });
 
   it('keeps a system to 1.3 × its reach, then lets it go and frees it', () => {

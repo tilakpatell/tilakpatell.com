@@ -1,16 +1,19 @@
 // The gate home: the way back out of a galaxy far, far away, to the universe
 // it hangs in. On the universe map you fly into a hyperspace gate to come in
 // (gateway.js); here the same gate is seen from its far side, one in every
-// system, gold where everything else in this galaxy is blue or red, with the
-// universe you left turning in its mouth (homeGateDraw.js). Fly into it and
-// you're on your way home; U, a tap on its name or E beside it flies you in.
-// Pure numbers, so it's tested in Node: the scene places it and asks, the
-// page leaves.
+// system, its hyperspace gold where everything else in this galaxy is blue or
+// red (homeGateDraw.js). Fly into it and you're on your way home; U, a tap on
+// its name or E beside it flies you in. Pure numbers, so it's tested in
+// Node: the scene places it and asks, the page leaves.
 //
 // HOME_GATE: its id, names, sizes and where the page goes
-// gateSpot(sys, solids) → [x, y, z]: where it hangs in a system, the same for
-//   every pilot every time, out past the moment round the planet and short of
-//   the places to find, clear of everything solid there
+// gateSpot(sys, solids, seen) → [x, y, z]: where it hangs in a system: in
+//   view of `seen` ({ at: [x, y, z], aspect, fov }: where a pilot comes out of
+//   hyperspace, nose on the planet, and the lens they see it through), beside
+//   the planet where a wide screen has room, over it on a narrow one, out past
+//   the moment round the planet and clear of everything solid there; with no
+//   `seen`, or no room in view, round from the system's own bearing (the
+//   same every time)
 // gateSolid(at) → the scene's solid for it (space.js's shape: a goal, not solid, flown `into`)
 // intoGate(gate, ship) → { x, y, z, heading }: where the autopilot takes you: its middle
 // throughGate(a, b, gate) → whether the step from a to b ({ x, y, z }) went into its mouth
@@ -23,9 +26,9 @@ export const HOME_GATE = {
   wide: 'Home · back to the universe', // (a touch screen's button, for the first moments of a visit)
   line: 'The gate home · back to the universe',
   to: '/universe/starwars', // (the gate you came in by, on the universe map)
-  r: 14, // the ring's radius (a Star Destroyer is 16 long: a fighter flies in with room, a freighter too)
-  reach: 26, // at it within this: where its prompt comes up
-  mouth: 0.82, // of the ring's radius: nearer its middle than this and you're through
+  r: 18, // the mouth's radius (a Star Destroyer is 16 long: a fighter flies in with room, a freighter too, and it's found from where you come out)
+  reach: 36, // at it within this: where its prompt comes up (and its name, under its burning edge)
+  mouth: 0.82, // of its radius: nearer its middle than this and you're through
   accent: '#ffd27a', // Home's gold on the universe map (universes.js): the colour of the way back
 };
 
@@ -33,6 +36,13 @@ export const HOME_GATE = {
 // round a planet is all within about 400, places.js), past the planet's own
 // reach by `past`, and each try further out and round by `step`
 const SPOT = { least: 520, past: 200, step: 70, rings: 5, turns: 16, height: 70, clear: 70 };
+// and in view: the chase camera looks this far under the level (planetArrival.js); the
+// gate this far above the planet's middle (of its radius on the screen) when it's beside
+// it, where there's `room` beside it on the screen; the nearest and furthest it hangs
+// from where you come out; and nothing as big as `big` or bigger (a Death Star, its
+// shield, a big moon, a capital ship's hull) within `gap` of its `halo` (of its radius) on the screen
+const DEG = Math.PI / 180;
+const VIEW = { down: 12 * DEG, lift: 0.35, room: 2.6 * DEG, near: 300, far: 1500, big: 12, halo: 1.6, gap: 1.5 * DEG };
 
 // a system's own number, from its id (the same every visit)
 const seedOf = (id) => {
@@ -52,9 +62,76 @@ const roomAt = (x, y, z, solids) => {
   return room;
 };
 
-export function gateSpot(sys, solids = []) {
+// The ways from `seen` it could hang, best first: off the planet's limb
+// halfway to the screen's side, a little above its middle, where the
+// screen has room there (a phone's too: over the planet is under the
+// crew's lines and the top row), right first (the crew's lines are on the
+// left); else over it, halfway to the screen's top; then the other side,
+// and the other way. Each is { yaw, pitch } from the level line to the
+// planet, in radians (yaw to the right, pitch up)
+function bearingsFrom(seen, planet) {
+  const [x, y, z] = seen.at;
+  const out = Math.hypot(x, y, z) || 1;
+  const v = ((seen.fov ?? 34) * Math.PI) / 360;
+  const h = Math.atan(Math.tan(v) * (seen.aspect ?? 16 / 9));
+  const p0 = -Math.atan2(y, Math.hypot(x, z)); // (the planet's middle, under the level from above its equator)
+  const a = Math.asin(Math.min(1, (planet?.r ?? 0) / out)); // (its radius, as seen)
+  const side = { yaw: (a + h) / 2, pitch: p0 + a * VIEW.lift };
+  const top = { yaw: h * 0.3, pitch: (p0 + a + v - VIEW.down) / 2 };
+  const [first, second] = h - a >= VIEW.room ? [side, top] : [top, side];
+  return [first, { ...first, yaw: -first.yaw }, second, { ...second, yaw: -second.yaw }];
+}
+
+// whether something big is over the gate or behind it, from `from` looking along `d` to it `go` off
+// (the planet isn't asked: the bearings are off its limb)
+function crowded(from, d, go, solids) {
+  const g = Math.atan((HOME_GATE.r * VIEW.halo) / go);
+  for (const o of solids) {
+    if ((o.r ?? 0) < VIEW.big || o.id === 'planet' || o.id === HOME_GATE.id) continue;
+    const [ox, oy, oz] = [o.at[0] - from[0], o.at[1] - from[1], o.at[2] - from[2]];
+    const od = Math.hypot(ox, oy, oz);
+    if (od <= o.r) return true;
+    const apart = Math.acos(Math.max(-1, Math.min(1, (ox * d[0] + oy * d[1] + oz * d[2]) / od)));
+    if (apart < Math.asin(o.r / od) + g + VIEW.gap) return true;
+  }
+  return false;
+}
+
+// along each bearing from `seen`, the nearest spot `from` or more off the
+// planet's middle with room (short of the planet's moment, where you come
+// out far off a big one, or past it), then each `step` further; one with
+// nothing big over it or behind it first, else the first with room
+function inView(seen, solids, from) {
+  const [x, y, z] = seen.at;
+  const l = Math.hypot(x, z) || 1;
+  const [fx, fz] = [-x / l, -z / l]; // (the nose, on the planet)
+  let fallback = null;
+  for (const { yaw, pitch } of bearingsFrom(seen, solids.find((o) => o.id === 'planet'))) {
+    const c = Math.cos(pitch);
+    // (the right of a nose (fx, 0, fz) is (-fz, 0, fx))
+    const d = [c * (Math.cos(yaw) * fx - Math.sin(yaw) * fz), Math.sin(pitch), c * (Math.cos(yaw) * fz + Math.sin(yaw) * fx)];
+    // (where the line of sight leaves the ball `from` round the planet, if it goes in)
+    const b = x * d[0] + y * d[1] + z * d[2];
+    const q = b * b - (x * x + y * y + z * z - from * from);
+    const ways = [VIEW.near];
+    for (let go = VIEW.near + SPOT.step; go <= VIEW.far; go += SPOT.step) ways.push(go);
+    if (q > 0 && -b + Math.sqrt(q) > VIEW.near) ways.push(-b + Math.sqrt(q));
+    ways.sort((m, n) => m - n);
+    for (const go of ways) {
+      const at = [x + d[0] * go, y + d[1] * go, z + d[2] * go];
+      if (Math.hypot(at[0], at[1], at[2]) < from - 1e-6 || roomAt(at[0], at[1], at[2], solids) < SPOT.clear) continue;
+      if (!crowded(seen.at, d, go, solids)) return at;
+      fallback ??= at;
+    }
+  }
+  return fallback;
+}
+
+export function gateSpot(sys, solids = [], seen = null) {
   const planet = solids.find((o) => o.id === 'planet');
   const from = Math.max(SPOT.least, (planet ? (planet.reach ?? planet.r) : 0) + SPOT.past);
+  const seenAt = seen?.at && inView(seen, solids, from);
+  if (seenAt) return seenAt;
   const seed = seedOf(sys?.id ?? '');
   const a0 = seed * Math.PI * 2;
   let best = null;

@@ -33,7 +33,7 @@ const TAN = Math.tan((FOV * Math.PI) / 360);
 // a quarter of the frame's width at cruise and not under a seventh at the
 // boost (the hero, the biggest thing on screen); `tilt` is the radians the
 // camera looks down at it (scene.js's TILT).
-export const CHASE = { ahead: 0.15, up: 0.1, dist: 1.1, speed: 0.6, streak: 0.5, tilt: 0.21 };
+export const CHASE = { ahead: 0.15, up: 0.1, dist: 1.1, speed: 0.24, streak: 0.12, tilt: 0.21 };
 
 export const chaseDist = ({ speed = 0, boost = 1, streak = 0 } = {}) => CHASE.dist + Math.min(Math.abs(speed) / boost, 1.5) * CHASE.speed + streak * CHASE.streak;
 
