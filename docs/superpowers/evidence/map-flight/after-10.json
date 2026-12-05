@@ -1,0 +1,45 @@
+{
+  "fps": 10,
+  "turn": {
+    "riseS": 0.30000000000000004,
+    "steadyDegS": 114.57741730431522,
+    "overshootDeg": 1.2168282285605267,
+    "stillS": 0.1
+  },
+  "turnBoost": {
+    "speed": 21.270393839229655,
+    "steadyDegS": 68.75466300490581
+  },
+  "pitch": {
+    "steadyDegS": 120.12121651721141,
+    "overshootDeg": 0,
+    "stillS": 0.1
+  },
+  "roll": {
+    "riseS": 0.30000000000000004,
+    "steadyDegS": 194.8056503444799,
+    "overshootDeg": 4.24196169822195,
+    "levelFrom45S": 0.9999999999999999
+  },
+  "tap": {
+    "degFor100ms": 1.1176210501694417
+  },
+  "speed": {
+    "toCruiseS": 0.8999999999999999,
+    "toBoostS": 0.1,
+    "coastFromCruiseS": 0.30000000000000004,
+    "brakeFromCruiseS": 0.1,
+    "brakeFromBoostS": 1.9000000000000006,
+    "boostSpeed": 21.270393839229655
+  },
+  "camera": {
+    "follow": 6.5,
+    "steadyLagDeg": 23.971731308342793,
+    "inLineS": 0.5
+  },
+  "wall": {
+    "at60": 39.154122009337925,
+    "atThis": 38.81104923224943,
+    "share": 0.9912378886440953
+  }
+}

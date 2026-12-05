@@ -30,7 +30,9 @@
 // party.skip(), party.release() (on from the real entry), party.through()
 // (to the island by the gazebo), party.walk(on, at) (on foot round it, the
 // scene telling the page 'partywalk' { on }), party.stick(x, y),
-// party.jump(down), party.first() and party.where() while walking, and
+// party.jump(down), party.first() and party.where() while walking,
+// party.music({ id, synth, time, playing }) (where the music is, for the
+// party's beat clock) and party.beat() (that clock now), and
 // partyScreen(fn) for the video wall, as onScreen does for the hall’s.
 //
 // And the hall's seats: 'seat' { offer, sat } (the seat you could sit in from
@@ -53,7 +55,7 @@ import { build as buildGateway } from './gateway';
 import { build as buildUniverse } from './universe';
 import { createHallWalk } from './hallwalk';
 import { createHeroStage } from './herostage';
-import { device } from '../../lib/device';
+import { budget, device } from '../../lib/device';
 import { exhibitNear } from './island';
 import { PLANS, crossing, worldPlan } from './routes';
 import { teluguReady } from './signs';
@@ -136,6 +138,8 @@ export async function create(canvas, ctx) {
   const output = new OutputPass();
   composer.addPass(pass);
   composer.addPass(bloom);
+  // (the low tier has no glow to spare: lib/device's budget gives it none, and the passes are a dozen draws over the screen)
+  bloom.enabled = budget().bloom > 0;
   composer.addPass(output);
   composer.setPixelRatio(1); // size the compositor from the actual drawing buffer
   const drawn = new THREE.Vector2();
@@ -452,6 +456,8 @@ export async function create(canvas, ctx) {
       jump: (down) => stage.walker?.jump(down),
       first: () => stage.walker?.first() ?? false,
       where: () => (stage.walking ? stage.walker.state() : null),
+      music: (at) => stage.music(at),
+      beat: () => stage.beat,
     },
     partyScreen(fn) {
       partyScreen = fn;
@@ -515,6 +521,16 @@ export async function create(canvas, ctx) {
     // what the last frame cost: { calls, triangles } (the QA scripts' too)
     get drawn() {
       return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+    },
+    // what the chip holds and what the last frame drew it with (scripts/dickansh-cost.mjs):
+    // { calls, triangles, points, lines, textures, geometries, programs, eye }, and the scene it drew
+    get cost() {
+      const { render, memory, programs } = renderer.info;
+      const { x, y, z } = camera.position;
+      return { calls: render.calls, triangles: render.triangles, points: render.points, lines: render.lines, textures: memory.textures, geometries: memory.geometries, programs: programs?.length ?? 0, eye: [x, y, z].map((v) => Math.round(v * 10) / 10) };
+    },
+    get scene() {
+      return pass.scene;
     },
     resize(w, h) {
       gl.setSize(w, h);
@@ -609,6 +625,7 @@ export async function create(canvas, ctx) {
         } else bloom.strength = party.bloom ?? BLOOM;
         stage.shake(camera);
       }
+      if (pass.scene === uni.scene) uni.cull(camera.position);
       if (onScreen) {
         const q = mode === 'universe' && focused === 'talkies' && (walk.on || arrive <= 0) ? screenQuad() : null;
         if (q || seen) onScreen(q);

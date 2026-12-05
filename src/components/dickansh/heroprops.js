@@ -5,7 +5,7 @@
 // dancing horse, the champagne tower, the award trophies, the karaoke and
 // confession microphones, the heart arch and the proposal stage, the
 // breakup bench, the rain-dance platform, the wedding mandap, the banana-leaf
-// table, the wind machine, the confetti cannons, the temple elephant and the
+// table, the wind machine, the confetti cannons and the
 // DJ’s lift. The food stalls are ./herostalls.js's.
 //
 // Each: (kit, scene, at, …) → { update?(dt, t), … }
@@ -29,22 +29,24 @@ export function discoBall(kit, scene, [x, y, z], r = 1.6) {
   return { ball, update: (dt) => (ball.rotation.y += dt * 0.6) };
 }
 
-// a ring of truss over the floor, small mirror balls hanging from it all round
+// a ring of truss over the floor, small mirror balls hanging from it all round, one height
 export function mirrorCeiling(kit, scene, [x, y, z], radius = 10, count = 28) {
   const truss = kit.mat('truss', { color: 0x9aa0a8, metalness: 0.9, roughness: 0.35 });
   for (let i = 0; i < 32; i++) {
     const a = (i / 32) * Math.PI * 2;
     kit.add('box', truss, { p: [x + Math.cos(a) * radius, y, z + Math.sin(a) * radius], r: [0, -a, 0], s: [0.35, 0.35, (Math.PI * 2 * radius) / 32 + 0.05] });
   }
-  for (const s of [-1, 1]) for (const t of [-1, 1]) kit.add('box', truss, { p: [x + s * radius * 0.71, y / 2, z + t * radius * 0.71], s: [0.3, y, 0.3] });
+  // (its four posts either side of what's under it, at a third of the way round from front and back, off the floor)
+  for (const a of [Math.PI / 6, (5 * Math.PI) / 6, (7 * Math.PI) / 6, (11 * Math.PI) / 6]) kit.add('box', truss, { p: [x + Math.cos(a) * radius, y / 2, z + Math.sin(a) * radius], s: [0.3, y, 0.3] });
   const mirror = kit.mat('mirror');
   const im = new THREE.InstancedMesh(kit.keep(new THREE.IcosahedronGeometry(0.45, 2)), mirror, count);
   const m = new THREE.Matrix4();
   const balls = [];
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2;
-    const r = radius * (i % 2 ? 0.92 : 0.6);
-    const drop = 1.2 + (i % 3) * 0.9;
+    // (all on the ring, all at one height: a rig, not a scatter)
+    const r = radius;
+    const drop = 1.1;
     balls.push([x + Math.cos(a) * r, y - drop, z + Math.sin(a) * r]);
     kit.add('cyl', kit.mat('chain'), { p: [x + Math.cos(a) * r, y - drop / 2, z + Math.sin(a) * r], s: [0.02, drop, 0.02] });
   }
@@ -450,26 +452,6 @@ export function confettiCannon(kit, at, aim) {
   kit.add('box', metal, { p: [at[0], at[1] + 0.3, at[2]], s: [0.9, 0.6, 0.9] });
   kit.add('cyl', metal, { p: [at[0], at[1] + 1.2, at[2]], r: aim, s: [0.5, 1.6, 0.5] });
   kit.add('cyl', band, { p: [at[0], at[1] + 1.5, at[2]], r: aim, s: [0.56, 0.12, 0.56] });
-}
-
-// the temple elephant, in its gold caparison, by the gate
-export function elephant(kit, [x, z], ry = 0) {
-  const grey = kit.mat('elephant', { color: 0x6a6460, roughness: 0.85 });
-  const gold = kit.mat('gold');
-  const red = kit.mat('velvet');
-  const c = Math.cos(ry);
-  const s = Math.sin(ry);
-  const at = (dx, y, dz) => [x + dx * c + dz * s, y, z - dx * s + dz * c];
-  kit.add('sphere', grey, { p: at(0, 2.6, 0), s: [4.2, 3, 2.6] });
-  kit.add('sphere', grey, { p: at(2.3, 3.4, 0), s: [1.9, 2, 1.8] });
-  for (const dz of [-0.9, 0.9]) kit.add('sphere', grey, { p: at(2.0, 3.5, dz), r: [0, ry, 0], s: [0.3, 1.8, 1.3] });
-  for (let i = 0; i < 5; i++) kit.add('cyl', grey, { p: at(3.1 + i * 0.12, 2.6 - i * 0.45, 0), s: [0.36 - i * 0.04, 0.55, 0.36 - i * 0.04] });
-  for (const dz of [-0.25, 0.25]) kit.add('cone', kit.mat('tusk', { color: 0xf6f0e0 }), { p: at(2.9, 2.6, dz), r: [0, 0, -2.2], s: [0.12, 0.9, 0.12] });
-  for (const dx of [-1.3, 1.3]) for (const dz of [-0.75, 0.75]) kit.add('cyl', grey, { p: at(dx, 0.75, dz), s: [0.75, 1.5, 0.75] });
-  // the caparison on its face, and the cloth over its back
-  kit.add('box', gold, { p: at(3.12, 3.5, 0), r: [0, ry, 0.15], s: [0.1, 1.4, 0.9] });
-  kit.add('box', red, { p: at(0, 3.6, 0), r: [0, ry, 0], s: [2.4, 1.3, 2.75] });
-  kit.add('box', gold, { p: at(0, 3.0, 0), r: [0, ry, 0], s: [2.5, 0.12, 2.8] });
 }
 
 // the DJ’s booth, on a lift that brings him up from under the stage
