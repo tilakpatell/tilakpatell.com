@@ -48,8 +48,8 @@ export const NEIGHBOURHOODS = Object.freeze([
     about: 'Wizards and rings, in the light of the Veil.',
     centre: [-274000, -250, 126000],
     members: { middleearth: [-7800, -200, 2600], potter: [5600, 350, 6600] },
-    landmarks: { veil: [0, 0, 0] },
-    light: { at: [0, 0, 0], colour: '#c9a8ff' }, // (the Veil's own young stars)
+    // (Vesper, the young star at the Veil's edge that lights them: out of its gas, between its two worlds)
+    landmarks: { veil: [0, 0, 0], vesper: [-1500, 250, 7900] },
   },
   {
     id: 'earthside',
@@ -65,8 +65,8 @@ export const NEIGHBOURHOODS = Object.freeze([
     about: 'Music, alone with a stellar nursery.',
     centre: [-58000, 175, 295000],
     members: { music: [8200, 250, 1500] },
-    landmarks: { cradle: [0, 0, 0] },
-    light: { at: [0, 0, 0], colour: '#e6f2b0' }, // (the Cradle's newborn stars)
+    // (Chorus, the newborn star out of the Cradle that lights it: clear of its gas, on Music's side)
+    landmarks: { cradle: [0, 0, 0], chorus: [5200, 300, -6500] },
   },
   {
     id: 'arcade',
@@ -82,8 +82,8 @@ export const NEIGHBOURHOODS = Object.freeze([
     about: 'Rick and Morty’s world, and the portal into the Central Finite Curve.',
     centre: [-392000, -60, -55000],
     members: { rickmorty: [0, -150, 0] },
-    landmarks: {},
-    light: { at: [-6000, 1500, 4000], colour: '#b8ffc8' }, // (the rift's glow)
+    // (Schism, the green sun the rift's glow came from, where the glow was)
+    landmarks: { schism: [-6000, 1200, 4000] }, // (under the ceiling: the autopilot parks level with it)
   },
   {
     id: 'maelstrom',

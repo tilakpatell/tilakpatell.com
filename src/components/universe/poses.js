@@ -111,6 +111,10 @@ export const LIGHT_POSES = {
   'rogue-core': { rogue: [0, 0, 0], dist: 3.4 },
   'rogue-rim': { rogue: [9, 0, 0], dist: 3.4 },
   wanderer: { wonder: 'wanderer', dist: 3.6, off: 0.7 },
+  // and the three suns given to the neighbourhoods that had none, each from a way off
+  vesper: { wonder: 'vesper', dist: 7, off: 0.7 },
+  chorus: { wonder: 'chorus', dist: 7, off: 0.7 },
+  schism: { wonder: 'schism', dist: 7, off: 0.7 },
 };
 export const LIGHT_POSE_NAMES = Object.keys(LIGHT_POSES);
 

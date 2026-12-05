@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SYSTEMS, WORLD_IDS, orbitYear, systemOf, worldAt } from './systems';
+import { SYSTEMS, WORLD_IDS, orbitYear, systemLine, systemOf, worldAt } from './systems';
+import { destinationById as destination } from './nav';
 import { BODIES, POSITIONS, RING } from './layout';
 import { LIGHTS, STARS, WORLD_LIGHT } from './lighting';
 import { NEIGHBOURHOODS } from './neighbourhoods';
@@ -44,6 +45,10 @@ describe('the hand-made worlds’ systems', () => {
     expect([...by.ember].sort()).toEqual(['invincible', 'marvel', 'transformers']);
     expect([...by.halcyon].sort()).toEqual(['breakingbad', 'caribbean', 'office', 'travel']);
     expect(by.twins).toEqual(['gaming']);
+    // and the neighbourhoods that had only a glow have a sun of their own now
+    expect(by.vesper).toEqual(['potter', 'middleearth']);
+    expect(by.chorus).toEqual(['music']);
+    expect(by.schism).toEqual(['rickmorty']);
     // the Curve's worlds round the Curve's own sun
     for (const id of BODIES.filter((b) => byId(b).kind === 'moon')) expect(systemOf(id).star, id).toBe('curvesun');
   });
@@ -73,7 +78,11 @@ describe('the hand-made worlds’ systems', () => {
     expect(systemOf('aurelia').share).toBe(WORLD_LIGHT.least);
   });
 
-  it('says plainly which worlds have no star: lit by a glow as they were, or by nothing', () => {
+  it('says plainly which have no star: the gate, a place and no world, in the Maelstrom’s glare; and the Wanderer, in nothing’s', () => {
+    expect(NEIGHBOURHOODS.filter((n) => n.light).map((n) => n.id)).toEqual(['maelstrom']);
+    expect(Object.keys(NEIGHBOURHOODS.find((n) => n.id === 'maelstrom').members)).toEqual(['starwars']);
+    // every other world, hand-made, has a star
+    for (const id of WORLD_IDS) if (id !== 'starwars' && id !== 'wanderer') expect(systemOf(id).star, id).toBeTruthy();
     const glows = NEIGHBOURHOODS.filter((n) => n.light);
     for (const n of glows) {
       for (const id of Object.keys(n.members)) {
@@ -101,6 +110,20 @@ describe('the hand-made worlds’ systems', () => {
       poles.add(`${spin.tilt.toFixed(4)},${spin.lean.toFixed(4)},${spin.turns}`);
     }
     expect(poles.size).toBe(WORLD_IDS.filter((id) => systemOf(id).spin).length);
+  });
+
+  it('says a world’s system in a sentence for its card, and nothing for a world with no star or a station', () => {
+    expect(systemLine('marvel')).toBe('In Ember’s system, 4,100 out from its star.');
+    expect(systemLine('middleearth')).toBe('In Vesper’s system, 8,200 out from its star.');
+    expect(systemLine('music')).toBe('In Chorus’ system, 8,500 out from its star.');
+    expect(systemLine('aurelia')).toBe('In the home sun’s system, 21,600 out from its star.');
+    expect(systemLine('gaming')).toMatch(/^In The Twins’ system, 5,[0-9]00 out from its star\.$/);
+    for (const id of ['home', 'starwars', 'wanderer', 'nowhere']) expect(systemLine(id)).toBe('');
+    // and the nav map's card for each world carries it
+    for (const id of WORLD_IDS) {
+      const line = systemLine(id);
+      if (line) expect(destination(id).about, id).toContain(line);
+    }
   });
 
   it('gives a year by the distance: a station’s minutes, a fandom’s hours', () => {

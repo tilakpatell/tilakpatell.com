@@ -55,7 +55,7 @@ const FIRST = ['arrival'];
 const SKY = ['heartward', 'heart', 'region-edge', 'region-in', 'region-other'];
 // (and the light's, poses.js's LIGHT_POSES: a fandom's star's nearest world and its farthest, a generated system's inner
 // and outer world, a rogue in the Core's sector and one past the rim, and the Wanderer; named only, likewise)
-const LIGHT = ['marvel', 'travel', 'inner-world', 'outer-world', 'rogue-core', 'rogue-rim', 'wanderer'];
+const LIGHT = ['marvel', 'travel', 'inner-world', 'outer-world', 'rogue-core', 'rogue-rim', 'wanderer', 'vesper', 'chorus', 'schism'];
 const TIERS = ['high', 'mid', 'low'];
 
 const args = {};
