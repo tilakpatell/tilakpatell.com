@@ -195,6 +195,17 @@ The owner's ask ("dry", "make it a full world and live"), the suburb's lane: the
 - **Next**: the far houses as the kit's too (a picture box, as the tenements' LOD1, so the old box and its shader can go from `city.js`), entrance stairs and porches, the back fences from the kit, the drives' and the Graysons' walk from the city kit's pavement.
 - **Shots** `yards yardsnight yardsback` are new.
 
+### The ground floors from the kit (2026-12-05, roofs and skyline lane, part 3)
+
+The owner: "it's just boxes"; the coordinating session: the street's ground floors the kit's own, the code-built shopfronts gone.
+
+- **`groundFloors.js`** (pure, 5 tests): `frontsOf` (what `streetLife.js`'s `shopsOf` held: a wall within 5 m of its lot's edge, on a built block, not a tenement's, a warehouse's or a building under 9 m) and `floorsOf`: along each such wall the kit's first floor, 2 m modules end to end on the painted bays' grid (`facade.js`: whole 4 m bays, two modules each; the storey the tower's own height in whole 3 m storeys), so the kit's glass lines up with the painted storeys over it. The metal shopfront under a glass tower, the trim's under the rest; a door in its frame near each wall's middle with a low entrance step before it; on longer walls a blank end now and then. `floorsIn` by `streetPlan.js`'s 400 m tile.
+- **`groundKit.js`** draws them through the kit's pools, tile-streamed like `pavingKit.js` (low 140 m with the windows, frames and steps only; mid 260, high 400, ultra 560 with the end walls and doors); the rooms behind the glass lit at night; a building hurt loses its ground floor till mended; none in the burnt city.
+- **Gone**: `streetLife.js`'s `shopsOf` and the shops and cafés in `lifeIn`, `streetLifeKit.js`'s shop windows, fascias, awnings and café tables (their shapes, materials, colours and night light); its `setNight`, `hide` and `show` stay for `city.js`'s calls and do nothing now. The parked cars and the pavements' things stay.
+- **The budget** (`renderer.info`, main → this). Low: `street` 1.305 M / 221 → 1.343 M / 258, `curb` 1.309 / 228 → 1.340 / 253, `downtown` 1.139 / 221 → 1.167 / 233, `brick` 1.257 / 311 → 1.279 / 334, `brickhigh` 1.245 / 185 → 1.270 / 203, `plazanight` 1.200 / 222 → 1.228 / 243, `spawn` 1.210 / 329 → 1.210 / 327, `high` 1.149 / 311 → 1.144 / 307, `suburb` unchanged, `shopfront` 1.363 / 293 → 1.395 / 321: all within 1.5 M and 350. Mid: `street` 1.908 M / 271 → 2.042 / 342, `brick` 1.879 / 379 → 1.981 / 426, `downtown` 1.758 / 281 → 1.894 / 327.
+- **Shot** `shopfront` (a glass tower's ground floor and its door, from the road).
+- **Left**: the near buildings' upper storeys as the kit's modules (window bays, corners, cornices, roofs), the painted box only far off.
+
 ## Left, in order
 
 The plan’s tasks 2 to 14, as written there; done for each is its boxes ticked and its pull request merged.

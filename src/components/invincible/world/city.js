@@ -18,6 +18,7 @@ import { crownOf, settle } from './roofs';
 import { createRoofKit } from './roofKit';
 import { createStreetLife } from './streetLifeKit';
 import { createPaving } from './pavingKit';
+import { createGroundKit } from './groundKit';
 
 const M4 = new THREE.Matrix4();
 const Q = new THREE.Quaternion();
@@ -357,6 +358,9 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
   // the streets themselves: the kit's asphalt, kerbs and pavements over the painted ground (./pavingKit.js)
   const paving = createPaving({ tier });
   group.add(paving.group);
+  // the ground floors along the streets, the kit's own shopfronts and doors (./groundKit.js)
+  const grounds = createGroundKit(world, { tier });
+  group.add(grounds.group);
   if (fleet) group.add(fleet.group);
   const here = new THREE.Vector3();
   const eye = { position: here };
@@ -412,6 +416,8 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
       const id = Number(key.slice(2));
       if (d > 0) streetLife.hide(id);
       else streetLife.show(id);
+      if (d > 0) grounds.hide(id);
+      else grounds.show(id);
       if (streets.ids.has(id)) {
         if (d > 0) streets.hide(id);
         else {
@@ -455,6 +461,7 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
       // (the burnt city is the towers' boxes burnt: the tenements give way to them)
       streets.group.visible = ruins === 0;
       roofs.setDimension({ ruins });
+      grounds.group.visible = ruins === 0;
       if (tucked) tuck([...streets.ids], ruins > 0);
       uniforms.uTint.value.set(...(tint ?? [1, 1, 1]));
     },
@@ -463,11 +470,13 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
       streets.setNight(k);
       roofs.setNight(k);
       streetLife.setNight(k);
+      grounds.setNight(k);
     },
     streets,
     roofs,
     streetLife,
     paving,
+    grounds,
     // (`camera`: the furniture and the tenements stream round it, in the city's frame: the mirror city's is turned)
     update(t, night, camera) {
       if (camera && streets.group.visible) {
@@ -477,6 +486,7 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
         roofs.update(eye, Math.min(0.1, Math.max(0, t - lastT)), t);
         streetLife.update(eye, Math.min(0.1, Math.max(0, t - lastT)));
         paving.update(eye, Math.min(0.1, Math.max(0, t - lastT)));
+        grounds.update(eye, Math.min(0.1, Math.max(0, t - lastT)));
       }
       lastT = t;
     },
