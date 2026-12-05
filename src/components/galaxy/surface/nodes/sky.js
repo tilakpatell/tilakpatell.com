@@ -87,12 +87,12 @@ export function skyMaterial(site, { clouds = 0, uniforms = skyUniforms(site) } =
     // (a round soft point somewhere in some of the cells the view passes through, each its
     // own brightness and colour, most of them faint: never a lit square, never under a pixel)
     If(u.uStars.greaterThan(0), () => {
-      const sp = dir.mul(150);
+      const sp = dir.mul(110);
       const cell = floor(sp);
       const s = sHash(cell.xy.add(cell.z.mul(7.13)));
       const at = vec3(sHash(cell.yz.add(cell.x.mul(3.31))), sHash(cell.zx.add(cell.y.mul(5.17))), sHash(cell.xy.mul(1.7).add(cell.z.mul(2.9)))).mul(0.4).add(0.3);
-      const mag = min(s.div(0.04), 1);
-      const star = step(0.04, s).oneMinus().mul(mag.mul(mag).mul(mag).mul(2.2).add(0.3)).mul(rev(0.3, 0, length(fract(sp).sub(at)))).mul(sin(u.uTime.mul(2).add(s.mul(2000))).mul(0.18).add(0.82));
+      const mag = min(s.div(0.09), 1);
+      const star = step(0.09, s).oneMinus().mul(mag.mul(mag).mul(mag).mul(2.4).add(0.5)).mul(rev(0.3, 0.1, length(fract(sp).sub(at)))).mul(sin(u.uTime.mul(2).add(s.mul(2000))).mul(0.18).add(0.82));
       c.addAssign(mix(vec3(0.76, 0.85, 1), vec3(1, 0.86, 0.7), sHash(cell.xy.mul(2.3).add(cell.z))).mul(star).mul(u.uStars).mul(smoothstep(0, 0.15, el)).mul(1.4));
     });
 
