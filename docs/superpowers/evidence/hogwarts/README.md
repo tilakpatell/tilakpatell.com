@@ -1557,6 +1557,12 @@ Before is main as it stood after #1507 and #1523 (Muggle Studies: before #1507),
 
 Low is equal or cheaper in every room; high inside its budgets.
 
+### Rooms 9e: Professor Sprout's office (`claude/hogwarts-rooms-9-e`)
+
+Through the door the outside lane puts in greenhouse three's far gable (room `sprout-office`): a low warm room of earthen plaster and flags, a potting bench under a glazed opening into the glasshouse, pots and seed trays, a chest of seed drawers whose labels can be read, pressed specimens framed, herbs drying from the beams, an iron stove with a copper kettle, a patched hat on a peg, muddy boots and footprints from the door. Her evenings are spent there (`rules/people.js`); the Map has it (`rules/paths.js`). 38 draws on high, 35 on low, 9k triangles; no console errors.
+![](rooms9e-sprout-office.webp)
+![](rooms9e-sprout-details.webp)
+
 ### The forest path’s lanterns (`claude/hogwarts-outside-9-i`)
 
 `outside9-lantern-head.webp`: main on the left, a lantern at arm’s length at noon and at 19:36, and the path from 10 m, `high`. The lanterns’ panes took the castle windows’ glass, whose quarries one window in three stain jewel-coloured by its threshold, so lanterns stood in pastel pink and blue; and the head was two plates with glass between, a box. Now an iron post at each corner makes the head a cage, the panes sit on thresholds the glass never stains (`plainLit`, tested) in a smoky tone (amber and dull by day, the candle’s warmth at dusk unchanged), and the post’s foot is a shade darker where it stands in the wet. Eight boxes a lantern more (a few hundred triangles over the path), no draw.
