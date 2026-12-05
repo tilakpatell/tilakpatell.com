@@ -259,6 +259,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
         if (!sys.queue.length && sys.pending === 0) ids.add(sys.system.id);
       }
       // everything on its orbit, now
+      group.updateWorldMatrix(true, false);
       starList.length = 0;
       solidList.length = 0;
       for (const sys of built.values()) {
@@ -271,7 +272,10 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           b.solid.at[2] = at[2];
           spinQuat(b.spin, spinAngle(b.spin, t), b.normal, turn);
           b.body.group.quaternion.set(turn[0], turn[1], turn[2], turn[3]);
-          sunDir.set(s.at[0] - at[0], s.at[1] - at[1], s.at[2] - at[2]).normalize();
+          // (the way to its star, in the world's axes: the body's shader reads it there, and the map
+          // this group is in turns with the ship, so left in the map's a world's day side swung
+          // round with your heading and seldom faced its star)
+          sunDir.set(s.at[0] - at[0], s.at[1] - at[1], s.at[2] - at[2]).normalize().transformDirection(group.matrixWorld);
           sunColour.set(s.star.color).multiplyScalar(b.share);
           b.body.setSuns(sun);
           b.body.update(surfaceTime, camera, dt);

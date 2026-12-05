@@ -131,6 +131,19 @@ describe('the nearest systems, built whole', () => {
     expect(dir.distanceTo(want)).toBeLessThan(1e-9);
   });
 
+  it('hands a body the way to its star in the world’s axes, however the map it is in is turned', () => {
+    const { build, made } = fakeBuild();
+    const map = new THREE.Group();
+    map.rotation.y = 1.1; // (the universe map turns with the ship's heading)
+    const group = new THREE.Group();
+    map.add(group);
+    const near = createNear(group, { budget: { systemsBuilt: 1 }, build, perFrame: Infinity });
+    near.update(SECTOR.systems, [A.at[0] - 200, 0, 0], 0, null);
+    const at = orbitAt(A.planets[0], 0);
+    const want = new THREE.Vector3(A.at[0] - at[0], A.at[1] - at[1], A.at[2] - at[2]).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), 1.1);
+    expect(made[0].suns[0].dir.distanceTo(want)).toBeLessThan(1e-9);
+  });
+
   it('lights a world by the square of how far out it goes round: the inner bright, the outer dim, a moon as its planet', () => {
     const { build, made } = fakeBuild();
     const near = createNear(new THREE.Group(), { budget: { systemsBuilt: 1 }, build, perFrame: Infinity });

@@ -83,7 +83,7 @@ const HOME_LIGHT = new THREE.Color(1.0, 0.96, 0.9).multiplyScalar(1.55); // the 
 // map's own floor), against the old light, which was the floor's: so the furthest is lit as it was
 const giantShare = (id) => (systemOf(id)?.share ?? WORLD_LIGHT.least) / WORLD_LIGHT.least;
 // (the world shader has no ambient of its own, so the light of space is all a rogue has: a little over its plain strength)
-const ROGUE_LIFT = 1.6;
+const ROGUE_LIFT = 2.3;
 
 const SUBTITLE = {
   lantern: 'pulsar',

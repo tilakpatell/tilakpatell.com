@@ -128,6 +128,7 @@ export function createRogues(group, { make, prepare = null, tier = 'mid', most =
       const dt = last === null ? 0 : Math.max(0, Math.min(0.1, now - last));
       last = now;
       seen.clear();
+      group.updateWorldMatrix(true, false);
       let spare = 0;
       const detail = 1 - Math.max(0, Math.min(3, step() | 0)) * 0.25;
       for (let i = 0; i < rows.length; i++) {
@@ -148,7 +149,8 @@ export function createRogues(group, { make, prepare = null, tier = 'mid', most =
           if (lit.sun > 0) sunDir.set(star.at[0] - e.at[0], star.at[1] - e.at[1], star.at[2] - e.at[2]);
           else sunDir.copy(HOME).sub(body.group.position).setY(sunDir.y + sunDir.length() * 0.5 + 1);
           if (sunDir.lengthSq() < 1e-9) sunDir.set(0, 1, 0);
-          sunDir.normalize();
+          // (in the world's axes, where the body's shader reads it: the map this group is in turns with the ship)
+          sunDir.normalize().transformDirection(group.matrixWorld);
           backDir.copy(sunDir).negate();
           if (lit.sun > 0) {
             sunColour.set(star.colour ?? '#ffffff').multiplyScalar(lit.sun * 1.25);

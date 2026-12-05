@@ -17,7 +17,9 @@
 //   spaceSuns(space = null) → { key: [r, g, b], back: [r, g, b] }, leaned toward the colour
 //   of the space the world is in ({ colour, k }: sky/place.js's spaceLightAt), never dimmer
 
-export const STARLIGHT = Object.freeze({ most: 1.3, least: 0.1 });
+// (the least is a twenty-fifth: on a screen that is still a third of the way up from black, a
+// world dim against its star's inner ones and never lost; a tenth read as nearly lit)
+export const STARLIGHT = Object.freeze({ most: 1.3, least: 0.04 });
 
 export function lightShare(dist, full, { most = STARLIGHT.most, least = STARLIGHT.least } = STARLIGHT) {
   if (!(dist > 0) || !(full > 0)) return most;
@@ -31,10 +33,11 @@ export function lightShare(dist, full, { most = STARLIGHT.most, least = STARLIGH
 export const FULL_RADII = Object.freeze({ O: 7.5, B: 7, A: 6.5, F: 6, G: 5.5, K: 5, M: 4.5, 'white dwarf': 4, neutron: 3.5 });
 export const fullOf = (star) => star.full ?? star.size * (FULL_RADII[star.class] ?? 5);
 
-// (the night sky's own blue-white, a seventh of a sun at its brightest side
+// (the night sky's own blue-white, a ninth of a sun at its brightest side
 // and half that from behind: enough to tell a dark world from the sky it's
-// against and see its ground, never a day)
-export const SPACE_LIGHT = Object.freeze({ colour: Object.freeze([0.62, 0.7, 1]), key: 0.16, back: 0.08 });
+// against and see its ground, never a day; a seventh lit a pale ocean world
+// nearly as a sun's)
+export const SPACE_LIGHT = Object.freeze({ colour: Object.freeze([0.62, 0.7, 1]), key: 0.11, back: 0.055 });
 
 export function spaceSuns(space = null) {
   const k = space && space.k > 0 ? Math.min(1, space.k) : 0;

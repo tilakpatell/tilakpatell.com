@@ -101,8 +101,11 @@ export const SKY_POSE_NAMES = Object.keys(SKY_POSES);
 // system's innermost world and its outermost, each from its sun's side and a way round, so its
 // terminator shows (the near one bright, the far one dim, at t = 0); a rogue in the Core's own
 // sector and one nine sectors out past the rim, from the side space lights it more; and the
-// Wanderer, the hand-made rogue
+// Wanderer, the hand-made rogue; and a fandom's star's nearest world and its farthest, as a planet's
+// pose is taken (Halcyon's Breaking Bad is its nearest, but Marvel's maps load without the bucket)
 export const LIGHT_POSES = {
+  marvel: { planet: 'marvel', dist: 2.4, off: 0 },
+  travel: { planet: 'travel', dist: 2.4, off: 0 },
   'inner-world': { sector: [1, 0, 0], system: 0, world: 0, dist: 3.2, off: 0.7 },
   'outer-world': { sector: [1, 0, 0], system: 0, world: -1, dist: 3.2, off: 0.7 },
   'rogue-core': { rogue: [0, 0, 0], dist: 3.4 },
@@ -225,8 +228,8 @@ export function poseFor(name, { positions = POSITIONS, sun = SUN.at, reach = REA
   if (ENDLESS_POSES[name]) return endlessPose(name, ENDLESS_POSES[name]);
   if (FIRST_POSES[name]) return firstPose(name);
   if (SKY_POSES[name]) return skyPose(name, SKY_POSES[name]);
-  if (LIGHT_POSES[name]) return lightPose(name, LIGHT_POSES[name]);
-  const p = POSES[name];
+  if (LIGHT_POSES[name] && !LIGHT_POSES[name].planet) return lightPose(name, LIGHT_POSES[name]);
+  const p = POSES[name] ?? LIGHT_POSES[name];
   if (!p) return null;
   if (p.planet) {
     const c = positions[p.planet];

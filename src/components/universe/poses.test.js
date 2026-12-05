@@ -252,7 +252,7 @@ describe('the sky’s poses', () => {
 describe('the light’s poses', () => {
   it('are found from the generator’s own rows, the same each time: an inner and an outer world of one star, two rogues, the Wanderer', async () => {
     const { LIGHT_POSE_NAMES } = await import('./poses');
-    expect(LIGHT_POSE_NAMES).toEqual(['inner-world', 'outer-world', 'rogue-core', 'rogue-rim', 'wanderer']);
+    expect(LIGHT_POSE_NAMES).toEqual(['marvel', 'travel', 'inner-world', 'outer-world', 'rogue-core', 'rogue-rim', 'wanderer']);
     for (const n of LIGHT_POSE_NAMES) {
       const p = poseFor(n);
       expect(p, n).toBeTruthy();
@@ -269,5 +269,8 @@ describe('the light’s poses', () => {
     // (the rim's rogue is nine sectors out, past where any hand-made star's light is a sun's)
     expect(Math.hypot(...poseFor('rogue-rim').at)).toBeGreaterThan(8 * 120000);
     expect(poseFor('wanderer').world).toBe('wanderer');
+    // a star's nearest world and its farthest, as any planet's pose
+    expect(poseFor('marvel').planet).toBe('marvel');
+    expect(poseFor('travel').planet).toBe('travel');
   });
 });
