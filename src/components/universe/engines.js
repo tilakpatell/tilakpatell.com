@@ -43,7 +43,8 @@
 // FLAME_HEART: how hot a flame's heart is
 // createEngines({ parent, max, steps }) → { add(kind, object, { size, list, aft, flame }) →
 //   handle, set(handle, { throttle, boost, power, colour, list }), remove(handle), update(t,
-//   camera, viewport), count, dispose }: `object` is what the engines ride
+//   camera, viewport), count, dispose }: a handle's `now` is where its flames
+//   have got to ({ throttle, boost }: they follow what's set); `object` is what the engines ride
 //   on (their places are in its space), `parent` where the one mesh is drawn;
 //   `aft` which way its exhaust goes in that space ([0, 0, −1]: a model's nose
 //   is +z), `flame: false` for none; `flames` is the exhausts' mesh
@@ -196,10 +197,24 @@ export const FLAME_STYLES = {
 export const flameStyle = (name) => FLAME_STYLES[name] ?? FLAME_STYLES.jet;
 // (a kind's own fire, where it isn't a jet's)
 const KIND_STYLE = { falcon: 'slot', cruiser: 'plasma', councilship: 'plasma', saucer: 'plasma', federation: 'plasma', rv: 'rocket' };
-// how quickly a flame follows the throttle, a share a second: it lights
-// quicker than it dies, and a boost lighting overshoots a moment (KICK)
-const FOLLOW = { up: 9, down: 4.5, kick: 2.6 };
-const KICK = 0.22;
+// How a flame follows the throttle: it swells up to it and sinks back, never
+// steps. `up` and `down` are how long it takes, in seconds (it lights quicker
+// than it dies); it starts from rest and arrives at rest (follow, below), so
+// a key pressed is a flame growing, not one a third longer the next frame. A
+// boost lighting runs a little long while it's growing fastest (KICK).
+const FOLLOW = { up: 0.34, down: 0.6 };
+const KICK = 0.12;
+const KICK_AT = 2 / (Math.E * FOLLOW.up); // (how fast a boost grows at its fastest, a share a second)
+// (a critically damped spring to `target`, good at any frame time: Game Programming Gems 4's smooth damp)
+function follow(now, key, target, dt) {
+  const w = 2 / (target > now[key] ? FOLLOW.up : FOLLOW.down);
+  const x = w * dt;
+  const k = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const away = now[key] - target;
+  const step = (now.rate[key] + w * away) * dt;
+  now.rate[key] = (now.rate[key] - w * step) * k;
+  now[key] = target + (away + step) * k;
+}
 
 // The room a flame is drawn in, in its own units: a nozzle's radius across
 // (x, y) and its whole length along z, 0 at the nozzle and 1 at its tip. The
@@ -503,17 +518,16 @@ export function createEngines({ parent, max = 256, steps = 12 } = {}) {
       let nf = 0;
       for (const h of live) {
         const o = h.object;
-        const now = (h.now ??= { throttle: h.throttle, boost: h.boost });
+        const now = (h.now ??= { throttle: h.throttle, boost: h.boost, rate: { throttle: 0, boost: 0 } });
         if (follows) {
-          if (h.boost > 0.5 && now.boost <= 0.5 && h.boost > now.boost + 0.3) h.kick = 1; // (the boost lighting)
-          now.throttle += (h.throttle - now.throttle) * (1 - Math.exp(-(h.throttle > now.throttle ? FOLLOW.up : FOLLOW.down) * dt));
-          now.boost += (h.boost - now.boost) * (1 - Math.exp(-(h.boost > now.boost ? FOLLOW.up : FOLLOW.down) * dt));
-          h.kick = Math.max(0, h.kick - FOLLOW.kick * dt);
+          follow(now, 'throttle', h.throttle, dt);
+          follow(now, 'boost', h.boost, dt);
         } else {
           now.throttle = h.throttle;
           now.boost = h.boost;
-          h.kick = 0;
+          now.rate.throttle = now.rate.boost = 0;
         }
+        h.kick = Math.max(0, Math.min(1, now.rate.boost / KICK_AT));
         if (!o.parent || !o.visible || !h.list.length || h.power < 0.01) continue;
         // (anywhere up the tree hidden: none of it)
         let shown = true;

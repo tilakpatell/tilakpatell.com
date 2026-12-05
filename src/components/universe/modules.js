@@ -53,6 +53,9 @@ export const OWN_LOOKS = {
 const BOOSTER_COLOR = { srb: '#ffb15c', iondrive: '#7ccaff', repulsor: '#a8eeff', portal: '#7dff5c' };
 // each secondary's light, at its emitter's mouth
 // and the kind of fire each is (engines.js's FLAME_STYLES): a solid rocket boils, an ion drive is a needle
+// A ship that burns something of its own burns it in whatever's strapped to
+// it: Rick's cruiser runs on portal fluid, so its rockets and pipes are green.
+const FUEL = { cruiser: '#7dff9a' };
 const BOOSTER_STYLE = { srb: 'rocket', iondrive: 'ion', repulsor: 'ion', portal: 'plasma' };
 const SECOND_COLOR = { ion: '#7ec8ff', flak: '#ffb347', darkmatter: '#9a6bff', energon: '#ff6fd8' };
 const EASE_IN = 0.45; // seconds a part takes to swing into place
@@ -158,6 +161,7 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
   // a part with a model of its own here is drawn as it; one with none as the one it borrows the look of (outfit.js's `look`)
   const looks = (slot) => (OWN_LOOKS[slot]?.includes(loadout[slot]) ? loadout[slot] : (partById(slot, loadout[slot])?.look ?? loadout[slot]));
   const at = mountsFor(kind, mounts); // (a garage build brings its hull's own)
+  const fire = (colour) => (colour ? (FUEL[kind] ?? colour) : colour); // (what a part's exhaust is lit as on this ship)
   const skinKey = mounts ? 'build' : SKINS[kind] ? kind : 'build';
   const skin = SKINS[skinKey];
   const u = at.u;
@@ -278,7 +282,7 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
       28,
     );
     onPods([[bell, [0, 0, L / 2 - L * 0.01]]], dark);
-    podGlow(new THREE.CircleGeometry(r * 0.58, 24).translate(0, 0, L / 2 + L * 0.085), BOOSTER_COLOR.srb, { idle: 0, hot: 3 });
+    podGlow(new THREE.CircleGeometry(r * 0.58, 24).translate(0, 0, L / 2 + L * 0.085), fire(BOOSTER_COLOR.srb), { idle: 0, hot: 3 });
     // (at the bell's own mouth, where its glow is: a flame that starts past it hangs off the pod)
     const end = at3(podM, [0, 0, L / 2 + L * 0.085]);
     port(nozzles, end, r * 0.58);
@@ -306,7 +310,7 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
     add(merge([[housing, [bx, by - R * 0.4, z0]], [rounded(R * 0.55, R * 1.7, L * 0.5, R * 0.16), [bx, by + R * 0.75, z0 - L * 0.05]], [rounded(R * 1.4, R * 0.25, L * 0.62, R * 0.1), [bx, by + R * 1.5, z0 - L * 0.05]]]), metal);
     add(merge([[turned([[0, -L * 0.02], [R * 0.55, 0], [R * 0.62, L * 0.02]], 32), [bx, by - R * 0.4, z0 - L / 2 + L * 0.01]], ...[0.05, 0.11, 0.17, 0.23, 0.29].map((f) => [tube(R * 1.03, L * 0.012, 32), [bx, by - R * 0.4, z0 + L * f], LAY])]), dark);
     add(merge([[tube(R * 1.01, L * 0.05, 36), [bx, by - R * 0.4, z0 - L * 0.24], LAY]]), band);
-    glow(new THREE.CircleGeometry(R * 0.86, 32).translate(bx, by - R * 0.4, z0 + L / 2 + 0.0004), BOOSTER_COLOR.iondrive, { idle: 0.9, hot: 3.2 });
+    glow(new THREE.CircleGeometry(R * 0.86, 32).translate(bx, by - R * 0.4, z0 + L / 2 + 0.0004), fire(BOOSTER_COLOR.iondrive), { idle: 0.9, hot: 3.2 });
     add(merge([-1, 0, 1].flatMap((k) => [[rounded(R * 1.7, R * 0.07, R * 0.06, R * 0.02), [bx, by - R * 0.4 + k * R * 0.45, z0 + L / 2 + 0.0008]], [rounded(R * 0.07, R * 1.7, R * 0.06, R * 0.02), [bx + k * R * 0.45, by - R * 0.4, z0 + L / 2 + 0.0008]]])), dark);
     port(nozzles, [bx, by - R * 0.4, z0 + L / 2 + 0.0004], R * 0.86);
     seatAs('up');
@@ -328,7 +332,7 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
     );
     add(merge(both([[disc, [cx, cy, cz], [-Math.PI / 2, 0, 0]]])), metal);
     add(merge(both([[new THREE.TorusGeometry(r * 0.8, pr * 0.1, 10, 48), [cx, cy - pr * 0.44, cz], [Math.PI / 2, 0, 0]], ...[0, 1, 2].map((i) => [rounded(r * 1.5, pr * 0.08, pr * 0.16, pr * 0.03), [cx, cy - pr * 0.47, cz], [0, (i * Math.PI) / 3, 0]])])), dark);
-    glow(merge(both([[new THREE.RingGeometry(r * 0.25, r * 0.72, 40), [cx, cy - pr * 0.44, cz], [Math.PI / 2, 0, 0]]])), BOOSTER_COLOR.repulsor, { idle: 0.6, hot: 3.4 });
+    glow(merge(both([[new THREE.RingGeometry(r * 0.25, r * 0.72, 40), [cx, cy - pr * 0.44, cz], [Math.PI / 2, 0, 0]]])), fire(BOOSTER_COLOR.repulsor), { idle: 0.6, hot: 3.4 });
     glow(merge(both([[new THREE.CircleGeometry(r * 0.16, 24), [cx, cy - pr * 0.43, cz], [Math.PI / 2, 0, 0]]])), '#ffffff', { idle: 0.8, hot: 2.4 });
     port(nozzles, [cx, cy - pr * 0.1, cz + r * 0.95]);
     port(nozzles, [-cx, cy - pr * 0.1, cz + r * 0.95]);
@@ -339,7 +343,7 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
     const r = pr * 1.1;
     const L = plen * 0.66;
     onPods([[new THREE.CapsuleGeometry(r, L - r * 2, 8, 32), [0, 0, 0], LAY]], glass, { noPaint: true });
-    podGlow(new THREE.CapsuleGeometry(r * 0.72, L - r * 2, 6, 24).rotateX(Math.PI / 2), BOOSTER_COLOR.portal, { idle: 0.6, hot: 2.2, additive: false });
+    podGlow(new THREE.CapsuleGeometry(r * 0.72, L - r * 2, 6, 24).rotateX(Math.PI / 2), fire(BOOSTER_COLOR.portal), { idle: 0.6, hot: 2.2, additive: false });
     const cap = (dir) =>
       turned(
         dir < 0
@@ -361,7 +365,7 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
       );
     onPods([[cap(-1), [0, 0, -L / 2]], [cap(1), [0, 0, L / 2]]], chrome, { noPaint: true });
     onPods([...straps(L, r * 1.0), ...holdOn(L, r)], dark);
-    podGlow(new THREE.CircleGeometry(r * 0.5, 24).translate(0, 0, L / 2 + r * 0.96), BOOSTER_COLOR.portal, { idle: 0.2, hot: 3.2 });
+    podGlow(new THREE.CircleGeometry(r * 0.5, 24).translate(0, 0, L / 2 + r * 0.96), fire(BOOSTER_COLOR.portal), { idle: 0.2, hot: 3.2 });
     const end = at3(podM, [0, 0, L / 2 + r * 0.96]);
     port(nozzles, end, r * 0.5);
     port(nozzles, [-end[0], end[1], end[2]], r * 0.5);
@@ -466,7 +470,7 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
     const rot = [turn.x, turn.y, turn.z];
     add(merge(both([[pipe], [flare, [x1, y1, z1], rot], [tube(R * 1.25, R * 1.2, 20), [x0, y0, z0], [Math.PI / 2, 0, 0]]])), chrome, { noPaint: true });
     const mouth = new THREE.Vector3(x1, y1, z1).addScaledVector(tangent, R * 0.5);
-    glow(merge(both([[new THREE.CircleGeometry(R * 0.92, 20), mouth.toArray(), rot]])), '#ff8a3c', { idle: 0.5, hot: 3 });
+    glow(merge(both([[new THREE.CircleGeometry(R * 0.92, 20), mouth.toArray(), rot]])), fire('#ff8a3c'), { idle: 0.5, hot: 3 });
     const out = mouth.toArray();
     port(nozzles, out, R * 0.92);
     port(nozzles, [-out[0], out[1], out[2]], R * 0.92);
@@ -839,7 +843,7 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
     flame,
     // how livery.js reads the skin: a plain panel's luminance (its base's), the markings' saturation
     fit: { mid: skin.mid ?? 0.5, marks: [0.45, 0.65], keep: 0.03 },
-    boosterColor: BOOSTER_COLOR[booster] ?? (thrusters === 'racing' ? '#ff8a3c' : null),
+    boosterColor: fire(BOOSTER_COLOR[booster] ?? (thrusters === 'racing' ? '#ff8a3c' : null)),
     boosterStyle: BOOSTER_STYLE[booster] ?? 'rocket',
     seat,
     // a shot's gone: the cannon's coils flare

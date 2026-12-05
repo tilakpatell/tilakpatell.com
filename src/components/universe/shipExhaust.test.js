@@ -82,8 +82,8 @@ describe('the player ship’s exhaust on the flight maps', () => {
     expect(main.visible).toBe(true);
     expect(booster.visible).toBe(false);
     exhaust.set(1, 1);
-    frame();
-    frame();
+    // (they light as the flames grow into the boost, not on the frame it's pressed: engines.js's follow)
+    for (let i = 0; i < 40; i++) frame();
     expect(engines.flames.count).toBe(2);
     expect(booster.visible).toBe(true);
 
@@ -102,10 +102,12 @@ describe('the player ship’s exhaust on the flight maps', () => {
     expect(main.visible || booster.visible).toBe(false);
     exhaust.set(1, 0);
     frame();
-    expect(engines.flames.count).toBe(1);
     expect(main.visible).toBe(false); // History restarts at this frame’s mouth.
     frame();
     expect(main.visible).toBe(true);
+    // (the boost let go: the boosters die back with it, and are out soon after)
+    for (let i = 0; i < 180; i++) frame();
+    expect(engines.flames.count).toBe(1);
   });
 
   it('replaces the stand-in with the mounted cans, then releases the main and fitted wakes when switching ships', () => {
@@ -118,7 +120,8 @@ describe('the player ship’s exhaust on the flight maps', () => {
     canParent.rotation.y = 0.4;
     can.position.set(0.08, 0.02, 0.15);
     canParent.add(can);
-    const mouth = pivot.worldToLocal(can.getWorldPosition(new THREE.Vector3()));
+    // (from just inside the can, not off its back: a flame from its back shows a gap)
+    const mouth = pivot.worldToLocal(can.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(0, 0, -0.008));
     exhaust.mounted([can]);
     exhaust.fit({ nozzles: [[-0.05, 0, 0.13]], boosterColor: '#ffff00' });
     exhaust.set(1, 1);

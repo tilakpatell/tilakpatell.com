@@ -341,8 +341,26 @@ describe('the exhausts', () => {
     const lighting = flameOf(engines, 0).s.z;
     expect(lighting).toBeGreaterThan(idle);
     expect(lighting).toBeLessThan(0.01 * flameLength(1, 1));
+    // it grows, it doesn't step: from rest a frame is a small part of the way, the next a
+    // little more than it, and no frame more than a tenth of all there is to grow
+    engines.update(2 / 60, camera);
+    const next = flameOf(engines, 0).s.z;
+    const all = 0.01 * flameLength(1, 1) - idle;
+    expect(lighting - idle).toBeLessThan(all * 0.03);
+    expect(next - lighting).toBeGreaterThan(lighting - idle);
+    let was = next;
+    for (let i = 3; i < 60; i++) {
+      engines.update(i / 60, camera);
+      const z = flameOf(engines, 0).s.z;
+      expect(z).toBeGreaterThan(was);
+      expect(z - was).toBeLessThan(all * 0.1);
+      was = z;
+    }
+    // (and where it has got to is the handle's to read: the wake goes by it, shipExhaust.js)
+    expect(h.now.throttle).toBeGreaterThan(0.9);
+    expect(h.now.throttle).toBeLessThanOrEqual(1);
     // (settled, and the lighting's kick spent)
-    for (let i = 2; i < 240; i++) engines.update(i / 60, camera);
+    for (let i = 60; i < 300; i++) engines.update(i / 60, camera);
     expect(flameOf(engines, 0).s.z).toBeCloseTo(0.01 * flameLength(1, 1), 4);
     // let go, then not drawn for a while: there at once
     engines.set(h, { throttle: 0, boost: 0 });

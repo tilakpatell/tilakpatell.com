@@ -16,6 +16,10 @@ const WAKE = {
 const WAKE_WIDTH = 0.5;
 const BOOSTER = { core: '#fff6e2', life: 0.32 };
 const AFT = [0, 0, 1];
+// The cruiser's cans: a flame as wide as a can's mouth, from just inside it
+// (its glow sits on the can's back, and a flame from there shows a gap).
+const CAN_R = 0.03;
+const CAN_IN = new THREE.Vector3(0, 0, -0.008);
 
 export function createShipExhaust({ parent, engines }) {
   let model = null;
@@ -108,7 +112,7 @@ export function createShipExhaust({ parent, engines }) {
     mounted(cans) {
       if (!model) return;
       const list = cans?.length
-        ? cans.map((can) => ({ at: model.pivot.worldToLocal(can.getWorldPosition(new THREE.Vector3())).toArray(), r: 0.018, colour: '#7dff9a' }))
+        ? cans.map((can) => ({ at: model.pivot.worldToLocal(can.getWorldPosition(new THREE.Vector3())).add(CAN_IN).toArray(), r: CAN_R, colour: '#7dff9a' }))
         : MOUNTED_ENGINES[kind];
       if (list) setNozzles(list);
     },
@@ -134,7 +138,7 @@ export function createShipExhaust({ parent, engines }) {
       if (!model) return;
       const lit = model.group.visible ? power : 0;
       if (main) engines.set(main.handle, { throttle, boost, power: lit, reach: model.modules?.flame ?? 1 });
-      if (boosters) engines.set(boosters.handle, { throttle: 1, boost, power: boost * lit });
+      if (boosters) engines.set(boosters.handle, { throttle: 1, boost, power: (main?.handle?.now?.boost ?? boost) * lit });
       if (!lit) {
         if (!cleared) clear();
         return;
@@ -145,8 +149,11 @@ export function createShipExhaust({ parent, engines }) {
       toParent.copy(parent.matrixWorld).invert();
       local.multiplyMatrices(toParent, model.pivot.matrixWorld);
       eye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(toParent);
-      updateWake(main, dt, t, throttle * (0.7 + 0.3 * boost) * lit, 1 + 1.3 * boost * (model.modules?.flame ?? 1));
-      updateWake(boosters, dt, t, boost * lit, 1 + boost);
+      // (the wake goes by where the flames have got to, not the throttle: it grows with them)
+      const drive = main?.handle?.now?.throttle ?? throttle;
+      const burn = main?.handle?.now?.boost ?? boost;
+      updateWake(main, dt, t, drive * (0.7 + 0.3 * burn) * lit, 1 + 1.3 * burn * (model.modules?.flame ?? 1));
+      updateWake(boosters, dt, t, burn * lit, 1 + burn);
     },
     clear,
     get colour() {
