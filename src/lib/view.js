@@ -26,7 +26,9 @@ export function viewOf(pathname) {
 
 // The view a world's way out leads to: the classic site for a visitor who
 // kept it, the universe otherwise (it's where the site opens until they pick).
-export const homeView = (start) => (start === 'home' ? 'classic' : 'universe');
+// A phone is shown the classic site alone (lib/handheld), so its way out is
+// always the pages, whatever it kept on a bigger screen.
+export const homeView = (start, phone = false) => (phone || start === 'home' ? 'classic' : 'universe');
 
 // What the switch shows, the universe first, for the view of the page
 // (`view`) and the view its way out leads to (`home`). In a view that one is
@@ -45,7 +47,8 @@ export const switchFaces = (view, home) =>
 // Where the wordmark goes: the front of the view you're in (of the way out's
 // view, in a world). The universe's front is the front door only for whoever
 // picked it, so the door doesn't ask them again.
-export const frontOf = (view, start) => ((view === 'world' ? homeView(start) : view) === 'classic' ? '/home' : start === 'universe' ? '/' : '/universe');
+// A phone's front is always the home page.
+export const frontOf = (view, start, phone = false) => (phone || (view === 'world' ? homeView(start) : view) === 'classic' ? '/home' : start === 'universe' ? '/' : '/universe');
 
 const under = (pathname, to) => pathname === to || pathname.startsWith(`${to}/`);
 

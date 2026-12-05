@@ -56,6 +56,13 @@
 @media (pointer: coarse) {
   .view-switch[data-size='hud'] > button { height: 38px; }
 }
+/* A short touch screen flying a ship (a small tablet on its side): the ship's
+   shields have the chip's line there, from 134 px in (thumbs.css), which is
+   where this would start. They stay; this goes, and the Esc menu keeps
+   “Classic site”. With no ship there are no shields, and it stays. */
+@media (pointer: coarse) and (max-height: 500px) {
+  .universe-page:has(.universe-map[data-ship]) .view-switch[data-size='hud'] { display: none; }
+}
 /* (no hover on a touch screen to bring it up: it is at full strength there) */
 @media (hover: none) {
   .view-switch[data-size='hud'] { opacity: 1; }
