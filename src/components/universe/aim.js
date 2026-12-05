@@ -16,9 +16,11 @@
 //   off to be stars (past farStars.js's realAt: one nearer is somewhere to
 //   fly to); `keep`, the one it had, is kept a little longer, so the aim
 //   doesn't flick between two close ones. A hand-made place in the cone
-//   always wins: a generated target (gen: true, lane 3's) is aimed at only
-//   with none in it, and then the nearest of them, `keep` while it's in the
-//   cone (the hand-made worlds stay one jump away). With none of either in
+//   always wins: a generated target (gen: true: a system round the ship, or
+//   a star or galaxy of the sky, mapSky.js's, with how bright it is, `seen`)
+//   is aimed at only with none in it, and then the one the nose is truest
+//   on, a bright one over a faint one beside it, `keep` unless another is
+//   clearly truer (the hand-made worlds stay one jump away). With none of either in
 //   the cone, `keep` is still the aim out to AIM_HOLD, nearly twice as wide
 //   (the fine aim's design, 2026-12-03: a nudge too many doesn't lose it)
 // jumpPhase(jump, { aligned, age, input }) → 'align' | 'spool' | 'cancel'
@@ -91,12 +93,16 @@ function held(from, nose, targets, keep) {
   }
   return null;
 }
-// (a generated one: the nearest in the cone, the one it had while it's in it)
+// (a generated one: the one the nose is truest on in the cone, a bright one drawing it from further off than a
+// faint one does (lib/space/starSky.js's pickSeen); the one it had is kept unless another is clearly truer. A
+// star of the sky says how bright it is (`seen`); a system round the ship is as bright as it is near)
+const DRAW = 0.35;
+const NEAR = 18000;
 function generated(from, nose, targets, keep) {
   const cos = Math.cos(AIM_CONE);
   const len = nl(nose);
   let best = null;
-  let bestL = Infinity;
+  let bestScore = Infinity;
   for (const t of targets) {
     if (!t.gen) continue;
     const dx = t.at[0] - from[0];
@@ -109,10 +115,12 @@ function generated(from, nose, targets, keep) {
       realArg.reach = t.reach;
       if (l < realAt(realArg)) continue;
     }
-    const score = t.id === keep ? -1 : l;
-    if (score < bestL) {
-      bestL = score;
-      best = { id: t.id, angle: Math.acos(Math.min(1, c)) };
+    const angle = Math.acos(Math.min(1, c));
+    const seen = t.seen ?? Math.min(1, NEAR / l);
+    const score = (t.id === keep ? angle - STICK : angle) / (DRAW + seen);
+    if (score < bestScore) {
+      bestScore = score;
+      best = { id: t.id, angle };
     }
   }
   return best;
