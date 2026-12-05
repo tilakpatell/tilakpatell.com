@@ -1,6 +1,7 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HashRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { ThemeProvider } from './theme/ThemeProvider';
+import { markPages } from './lib/pages';
 import { AchievementProvider, useAchievements } from './components/Achievements';
 import { FunProvider } from './fun/FunProvider';
 import OnlineProvider from './components/universe/online/OnlineProvider';
@@ -282,6 +283,9 @@ function Shell() {
   const { pathname } = useLocation();
   const page = pageKey(pathname);
   const firstPage = useRef(page);
+  // (the pages that are pages wear html[data-pages], from before the first
+  // paint: index.html marks the address it opened at, this keeps it true)
+  useLayoutEffect(() => markPages(pathname), [pathname]);
 
   useEffect(() => {
     const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1500));

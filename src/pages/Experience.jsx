@@ -59,7 +59,7 @@ function CurrentRole({ role, onCrawl }) {
   return (
     <section id={role.id} data-theme-section={role.id} className="exp-hero relative z-10 scroll-mt-24" data-dim={dimmed(track, role) || undefined} aria-labelledby={`${role.id}-title`}>
       <div className="exp-hero-bg" aria-hidden="true" />
-      <div className="shell relative pb-14 pt-[calc(var(--nav-h)+32px)] md:pb-20 md:pt-[calc(var(--nav-h)+52px)]">
+      <div className="shell relative pb-14 pt-[calc(var(--nav-top,0px)+var(--nav-h)+32px)] md:pb-20 md:pt-[calc(var(--nav-top,0px)+var(--nav-h)+52px)]">
         <div className="relative">
           <Waypoint top="0.6rem" />
           <p className="eyebrow hero-in text-center">
@@ -130,7 +130,7 @@ function Chapter({ role, episode, last }) {
       <div className="shell relative pt-16 md:pt-24">
         <RoleBanner role={role.id} className="mb-10 md:mb-14" />
         <div className="grid gap-10 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-16">
-          <div className="relative lg:sticky lg:top-[calc(var(--nav-h)+32px)] lg:self-start">
+          <div className="relative lg:sticky lg:top-[calc(var(--nav-top,0px)+var(--nav-h)+32px)] lg:self-start">
             <Waypoint top="0.45rem" />
             <p className="eyebrow">
               Episode {ROMAN[episode - 1]} · {role.sector}
@@ -188,14 +188,14 @@ function Timeline() {
         ))}
         <span className="mono absolute right-0 top-0 text-xs text-accent">now</span>
       </div>
-      <ol className="mt-2 grid gap-2.5">
+      <ol className="mt-2 grid gap-0">
         {roles.map((r) => {
           const a = monthIndex(r.start);
           const b = r.end ? monthIndex(r.end) + 1 : end;
           return (
             <li key={r.id} className="exp-tl-row grid grid-cols-[5.5rem_1fr] items-center sm:grid-cols-[7rem_1fr]" data-dim={dimmed(track, r) || undefined}>
-              <Link to={roleLink(r.id)} className="mono truncate pr-3 text-sm text-body hover:text-ink">
-                {r.short}
+              <Link to={roleLink(r.id)} className="tap-row mono min-w-0 pr-3 text-sm text-body hover:text-ink">
+                <span className="block truncate">{r.short}</span>
               </Link>
               <span className="relative h-5 rounded-full" style={{ background: 'var(--surface-2)' }}>
                 <span
@@ -208,7 +208,7 @@ function Timeline() {
           );
         })}
       </ol>
-      <figcaption className="mono mt-4 text-xs text-muted">
+      <figcaption className="mono mt-4 text-sm text-muted">
         {fmtMonth(roles[roles.length - 1].start)} to now. Empowerreg was part-time and remote, alongside Pendar
       </figcaption>
     </figure>
