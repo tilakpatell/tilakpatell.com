@@ -28,18 +28,20 @@
 // heatAt(x, y, z, star) → { k, v: [vx, vy, vz], d, star } | null outside its zone
 // hottest(x, y, z, ...lists) → the heatAt of the star in any list that has the
 //   ship hardest, or null
-// driftOf(heat, dt, keep = SHIP.radius) → [dx, dy, dz]: its pull over dt, no
+// driftOf(heat, dt, keep = STAR_HEAT.keep) → [dx, dy, dz]: its pull over dt, no
 //   further in than `keep` off its surface (the step holds a ship off it, and
 //   a pull after the step must not undo that)
 // burnOf(k, dt) → the shields its heat takes in dt
-
-import { SHIP } from './ship';
+//
+// It imports nothing, so ship.js and the place cards can read a star's zone
+// without a cycle.
 
 export const STAR_HEAT = Object.freeze({
   edge: 1.3, // its radii from its middle
   pull: 7, // map units a second toward it at its surface (the cruise is 3.3, the boost 12)
   burn: 50, // the shields a second at its surface
   deep: 0.6, // the heat past which the HUD says the hull's going
+  keep: 0.15, // how far off its surface the pull leaves a ship: ship.js's SHIP.radius (the test holds them equal)
 });
 
 export const HEAT_WORDS = Object.freeze({
@@ -73,7 +75,7 @@ export function hottest(x, y, z, ...lists) {
   return best;
 }
 
-export function driftOf(h, dt, keep = SHIP.radius) {
+export function driftOf(h, dt, keep = STAR_HEAT.keep) {
   const [vx, vy, vz] = h.v;
   const go = Math.sqrt(vx * vx + vy * vy + vz * vz) * dt;
   const room = Math.max(0, h.d - h.star.r - keep);

@@ -191,11 +191,7 @@ export function reachOf(w) {
   if (w.kind === 'star') return Math.max(w.r, ...w.planets.map((p) => p.orbit + p.r));
   if (w.kind === 'black-hole') return w.disk;
   if (w.kind === 'pulsar') return w.r * 14; // (its glare, and its beams: nobody goes near; the solid's own reach, so the ship parks at it)
-  if (w.kind === 'binary') {
-    // (the further either sun swings from the middle, and its own radius)
-    const { ra, rb } = swings(w);
-    return Math.max(ra + w.r, rb + w.pair.r);
-  }
+  if (w.kind === 'binary') return pairReach(w); // (the further either sun swings from the middle, and its own radius)
   if (w.kind === 'graveyard') return w.field; // (the hulls)
   if (w.ring) return w.r * 2.3;
   if (w.kind === 'citadel') return w.r * 1.9; // (its arms and its crystal: CITADEL_PARTS)
@@ -261,6 +257,13 @@ function swings(w) {
   const ma = w.r ** 3;
   const mb = w.pair.r ** 3;
   return { ra: (w.pair.apart * mb) / (ma + mb), rb: (w.pair.apart * ma) / (ma + mb) };
+}
+// pairReach(w, k = 1) → how far from a binary's middle either sun reaches, k of
+// its radius round it, wherever it is in its swing (k 1: its body; ship.js
+// parks the pair out past its heat, starHeat.js's edge)
+export function pairReach(w, k = 1) {
+  const { ra, rb } = swings(w);
+  return Math.max(ra + k * w.r, rb + k * w.pair.r);
 }
 export function binaryAt(w, t = 0) {
   const { ra, rb } = swings(w);

@@ -10,6 +10,10 @@
 //   whole sphere within [star size + gap, first planet's orbit − its extent − gap] of the
 //   star's middle, so it keeps `gap` off its star and every planet at every t. Memoised by
 //   the system's seed (the last 512), never its id, which a pocket universe shares.
+// companionsReach(system, k = 1) → how far from its star any companion of it can reach, k of its
+//   radius round it, wherever it is on its way round; 0 with none drawn. From the seed and the
+//   planets' orbits and radii alone, never their moons (a sector off the worker makes a planet's
+//   moons when first asked for), so it bounds companionsOf's rather than making them
 // companionAt(c, system, t) → [x, y, z]: a circle round the star, tilted about x, on the
 //   shared clock (a whole number of turns a cycle, as orbits.js's are)
 
@@ -49,6 +53,13 @@ function make(system) {
     b.orbit = least + rng() * (hi - b.size - least);
   }
   return drawn.map((c) => ({ ...c, revs: revsFor(c.orbit) }));
+}
+
+export function companionsReach(system, k = 1) {
+  if (rngOf(hash64(system.seed, 'companions'))() >= COMPANIONS.one + COMPANIONS.two) return 0;
+  // (make's hi, each planet's extent at least its radius: a companion's whole sphere is inside it)
+  const hi = (system.planets.length ? Math.min(...system.planets.map((p) => p.orbit - p.radius)) : 3 * system.star.size) - COMPANIONS.gap;
+  return hi + (k - 1) * COMPANIONS.size[1] * system.star.size;
 }
 
 const memo = new Map();

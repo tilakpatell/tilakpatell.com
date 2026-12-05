@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { STAR_HEAT, burnOf, driftOf, heatAt, hotEdge, hottest, isStar } from './starHeat';
 import { GLOWS, STARS } from './lighting';
-import { GOALS, PLANETS, SHIP, SOLIDS, STARTS, clearOf, parkAt } from './ship';
+import { GOALS, PARK_GAP, PLANETS, SHIP, SOLIDS, STARTS, clearOf, parkAt } from './ship';
+import { WONDERS, binaryAt } from './deep';
 import { placeReach } from './places/cards';
-import { PARK_GAP } from './ship';
+import { parkDistance } from './places/park';
+import { UNIVERSE, companionAt, companionsOf, fullSector } from '../expanse/shared/gen';
 
 const STAR = { id: 'test', at: [100, -20, 50], r: 80, colour: '#ffffff', strength: 1 };
 const out = (star, d, dir = [1, 0, 0]) => [star.at[0] + dir[0] * d, star.at[1] + dir[1] * d, star.at[2] + dir[2] * d];
@@ -60,6 +62,7 @@ describe('a star flown too near', () => {
   });
 
   it('outpulls the cruise at its surface, never the boost', () => {
+    expect(STAR_HEAT.keep).toBe(SHIP.radius);
     expect(STAR_HEAT.pull).toBeGreaterThan(SHIP.cruise);
     expect(STAR_HEAT.pull).toBeLessThan(SHIP.boost);
   });
@@ -116,6 +119,24 @@ describe('no one is left in a star’s heat', () => {
     }
   });
 
+  it('the Twins are parked at outside both suns’ heat, all the way round', () => {
+    for (const w of WONDERS.filter((o) => o.kind === 'binary')) {
+      expect(GOALS[w.id].at).toEqual(w.at); // (from the point they go round, not either sun)
+      for (const from of [
+        [w.at[0] + 5000, w.at[2]],
+        [w.at[0], w.at[2] - 5000],
+        [w.at[0] - 5000, w.at[2] + 300],
+      ]) {
+        const p = parkAt(w.id, from);
+        for (let t = 0; t < w.pair.period; t += 0.25) {
+          const { a, b } = binaryAt(w, t);
+          expect(apart([p.x, p.y, p.z], a), `${w.id} at ${t}`).toBeGreaterThan(hotEdge(w.r));
+          expect(apart([p.x, p.y, p.z], b), `${w.id}-2 at ${t}`).toBeGreaterThan(hotEdge(w.pair.r));
+        }
+      }
+    }
+  });
+
   it('a new ship starts outside the home sun’s', () => {
     const sun = stars.find((s) => s.id === 'sun');
     for (const st of STARTS) if (st.id === 'sun') expect(st.d).toBeGreaterThan(hotEdge(sun.r));
@@ -124,6 +145,22 @@ describe('no one is left in a star’s heat', () => {
 
   it('a stop left clear of a star by the autopilot is out of its heat', () => {
     for (const r of [3, 14, 60, 75, 180, 420]) expect(clearOf(r), `r ${r}`).toBeGreaterThan(hotEdge(r));
+  });
+
+  it('a generated system is parked at outside its companions’ heat, all the way round', () => {
+    let seen = 0;
+    for (const [x, y, z] of [[1, 0, 0], [2, 0, 0], [-3, 0, 1], [1, 1, 0], [5, 0, 5]])
+      for (const row of fullSector(UNIVERSE, x, y, z, { things: false }).systems) {
+        const cs = companionsOf(row);
+        if (!cs.length) continue;
+        seen++;
+        const d = parkDistance({ place: 'system', reach: placeReach('system', row), deep: true, src: { row } });
+        for (let i = 0; i < 8; i++) {
+          const p = [row.at[0] + d * Math.cos(i), row.at[1], row.at[2] + d * Math.sin(i)];
+          for (const c of cs) for (let t = 0; t < 2e4; t += 997) expect(apart(p, companionAt(c, row, t)), `${row.id}:c${c.k}`).toBeGreaterThan(hotEdge(c.size));
+        }
+      }
+    expect(seen).toBeGreaterThan(50);
   });
 
   it('a generated system is parked at outside its star’s', () => {
