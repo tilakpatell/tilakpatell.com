@@ -27,7 +27,11 @@ import { placeById } from '../../rules/places';
 import { seeded } from '../../../../lib/seeded';
 
 export const FAR = 120;
-const PANE = [0.16, 0.14, 0.11]; // (linear: the lantern glass's tone by day, smoky)
+const PANE = [0.16, 0.14, 0.11];
+// (linear: a lantern post's oak weathered silver-brown, its chamfers worn paler, its foot dark with the wet)
+const WEATHERED = [0.11, 0.086, 0.066];
+const WORN = [0.18, 0.15, 0.12];
+const WET = [0.045, 0.032, 0.022]; // (linear: the lantern glass's tone by day, smoky)
 // A pane's threshold nudged off the castle glass's stained ones (materials.js: fract(lit × 631.7) past 0.7 is
 // stained): the first a hair above `lit` that is plain. (pure)
 export function plainLit(lit) {
@@ -158,13 +162,13 @@ export function createForest({ house = null, materials, ground, tier = 'high' } 
       const x = ax + (bx - ax) * t + nx * side * 2;
       const z = az + (bz - az) * t + nz * side * 2;
       const y = ground(x, z);
-      // (a weathered oak post, as light as the great doors’ oak: in the forest’s shade the house’s darkest oak
-      // stood a flat black at arm’s length, its grain unseen. Squared with its arrises taken off, the chamfers
+      // (a weathered oak post, gone the silver-brown of oak left out in the weather: the house’s oak, a red-brown
+      // made for the doors indoors, stood a flat dark slab at arm’s length in the forest’s shade. Squared with its arrises taken off, the chamfers
       // worn paler and catching the light down its length, a pyramid cap to shed the rain: a post, not a slab)
       const turn = Math.atan2(nx, nz);
-      post(m, 'timber', { at: [x, y - 0.4, z], w: 0.18, h: 2.9, c: 0.035, turn, tone: TONES.oak.map((v, c) => v * [2.4, 2.3, 2.2][c]), edge: TONES.oak.map((v, c) => v * [3.1, 2.95, 2.75][c]), cap: 0.06 });
+      post(m, 'timber', { at: [x, y - 0.4, z], w: 0.18, h: 2.9, c: 0.045, turn, tone: WEATHERED, edge: WORN, cap: 0.06 });
       // (its foot dark with the wet it stands in, a hand proud where the earth was banked round it)
-      post(m, 'timber', { at: [x, y - 0.4, z], w: 0.205, h: 0.75, c: 0.04, turn, tone: TONES.oak.map((v, c) => v * [1.3, 1.25, 1.2][c]), edge: TONES.oak.map((v, c) => v * [1.6, 1.55, 1.45][c]), cap: 0 });
+      post(m, 'timber', { at: [x, y - 0.4, z], w: 0.205, h: 0.75, c: 0.05, turn, tone: WET, edge: WET.map((v) => v * 1.35), cap: 0 });
       const hx = x - nx * side * 0.6;
       const hz = z - nz * side * 0.6;
       m.tone(TONES.iron);
