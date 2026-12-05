@@ -8,7 +8,9 @@
 // the cast, so a world loads it as it loads any of them (cast.json).
 //
 //   node --env-file=.env.local scripts/hogwarts-cast-meshy.mjs <step> NAME…
-//   steps: model (image-to-3D from scripts/gen3d/cache/hogwarts/NAME/concept.png),
+//   steps: model (image-to-3D from scripts/gen3d/cache/hogwarts/NAME/concept.png;
+//   with no picture, text-to-3D from the figure's words: a preview in the
+//   A-pose, then its paint), 
 //   rig, fetch (the cuts, the clips, the credit, cast.json), all, balance (idle: Meshy's own, when one's wanted)
 //   [--library walk,run]: those from the library instead of Meshy's (a walk that floats on a long skirt)
 //
@@ -28,7 +30,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CUTS, MAX_BYTES, OUT, TASKS, manifest, matte, record, smooth } from './hogwarts-cast.mjs';
 import { fileOf, ground, GROUND, hipsFor, LOCO, onFigure } from './rig/clips.mjs';
-import { FIGURES } from './hogwarts-cast-figures.mjs';
+import { FIGURES, words } from './hogwarts-cast-figures.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const MESHY_TASKS = join(ROOT, 'scripts', 'hogwarts-cast-meshy-tasks.json');
@@ -36,7 +38,7 @@ const CACHE = join(ROOT, 'scripts', 'gen3d', 'cache', 'hogwarts');
 const API = 'https://api.meshy.ai/openapi';
 export const ACCOUNTS = ['MESHY_API_KEY', 'MESHY_API_KEY_ACC_2', 'MESHY_API_KEY_ACC_3'];
 // what each step costs (credits), so a figure starts on an account that can finish it
-export const COST = { model: 30, rig: 5, idle: 0 }; // (the idle is the library's: the step stays for a figure that wants Meshy's)
+export const COST = { model: 30, rig: 5, idle: 0 }; // (text-to-3D's preview and paint are 20 and 10: 30 too) // (the idle is the library's: the step stays for a figure that wants Meshy's)
 export const OWN_GROUND = { idle: 'each', walk: null, run: 'lowest' };
 export const POLY = 14000; // (Meshy's remesh: the hq cut's size, the others simplified from it)
 
@@ -48,13 +50,30 @@ export function account(entry, balances) {
   return ACCOUNTS.find((a) => (balances[a] ?? 0) >= need) ?? null;
 }
 
-// The credit for a figure made with Meshy (as Middle-earth's are, the picture the desktop's own)
-export const credit = (name) => ({
+// The credit for a figure made with Meshy (as Middle-earth's are, the picture the desktop's own;
+// or from the words written for it here, with no picture at all)
+export const credit = (name, { words = false } = {}) => ({
   source: 'https://www.meshy.ai',
-  name: `${name[0].toUpperCase()}${name.slice(1)}, a big-headed toy figure for the Hogwarts world, made with Meshy AI from a concept picture drawn on the site owner's machine (FLUX.1-schnell, scripts/gen3d/picture.mjs), rigged with its walk, run and idle (scripts/hogwarts-cast-meshy.mjs)`,
+  name: words
+    ? `${name[0].toUpperCase()}${name.slice(1)}, a big-headed toy figure for the Hogwarts world, made with Meshy AI's text-to-3D from a description written for the site (scripts/hogwarts-cast-figures.mjs), rigged with its walk, run and idle (scripts/hogwarts-cast-meshy.mjs)`
+    : `${name[0].toUpperCase()}${name.slice(1)}, a big-headed toy figure for the Hogwarts world, made with Meshy AI from a concept picture drawn on the site owner's machine (FLUX.1-schnell, scripts/gen3d/picture.mjs), rigged with its walk, run and idle (scripts/hogwarts-cast-meshy.mjs)`,
   authors: ['Tilak Patel, with Meshy AI'],
-  license: 'Meshy paid-plan output, owned by the site owner; FLUX.1-schnell Apache 2.0',
+  license: words ? 'Meshy paid-plan output, owned by the site owner' : 'Meshy paid-plan output, owned by the site owner; FLUX.1-schnell Apache 2.0',
 });
+
+// What a text-to-3D task is asked: the preview (the shape, in the A-pose the
+// rig reads the joints off), then the paint on it. (pure)
+export const previewBody = (name) => ({
+  mode: 'preview',
+  prompt: words(name),
+  ai_model: 'latest',
+  should_remesh: true,
+  topology: 'triangle',
+  target_polycount: POLY,
+  pose_mode: 'a-pose',
+  target_formats: ['glb'],
+});
+export const refineBody = (preview) => ({ mode: 'refine', preview_task_id: preview, enable_pbr: false, texture_resolution: '2k', target_formats: ['glb'] });
 
 const headers = (acc) => ({ Authorization: `Bearer ${process.env[acc]}`, 'Content-Type': 'application/json' });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -80,7 +99,8 @@ async function download(url, file) {
   writeFileSync(file, Buffer.from(await r.arrayBuffer()));
 }
 const load = () => (existsSync(MESHY_TASKS) ? JSON.parse(readFileSync(MESHY_TASKS, 'utf8')) : {});
-const save = (s) => writeFileSync(MESHY_TASKS, `${JSON.stringify(s, null, 2)}\n`);
+// (only the figure's own entry written over what is on disk: figures made side by side, each in its own run)
+const save = (s, name) => writeFileSync(MESHY_TASKS, `${JSON.stringify(name ? { ...load(), [name]: s[name] } : s, null, 2)}\n`);
 const balances = async () => Object.fromEntries(await Promise.all(ACCOUNTS.filter((a) => process.env[a]).map(async (a) => [a, (await api(a, 'GET', '/v1/balance')).balance])));
 
 let nio = null;
@@ -95,8 +115,8 @@ async function io() {
 const steps = {
   async model(name, s) {
     const picture = join(CACHE, name, 'concept.png');
-    if (!existsSync(picture)) throw new Error(`${name}: no picked concept picture (node scripts/hogwarts-cast.mjs picture, then pick)`);
     s[name] ??= {};
+    if (s[name].words || !existsSync(picture)) return steps.words(name, s);
     if (!s[name].model) {
       const acc = account(s[name], await balances());
       if (!acc) throw new Error(`${name}: no account has ${COST.model + COST.rig + COST.idle} credits`);
@@ -115,16 +135,37 @@ const steps = {
           target_formats: ['glb'],
         })
       ).result;
-      save(s);
+      save(s, name);
     }
     const t = await wait(s[name].acc, '/v1/image-to-3d', s[name].model, `${name} model`);
     console.log(`model    ${name}: ${t.consumed_credits ?? '?'} credits`);
+  },
+  // A figure with no concept picture, from its words (text-to-3D): the preview, then its paint,
+  // each kept as it is asked, so a run cut off between them picks up at the paint
+  async words(name, s) {
+    s[name] ??= {};
+    s[name].words = true;
+    if (!s[name].preview) {
+      const acc = account(s[name], await balances());
+      if (!acc) throw new Error(`${name}: no account has ${COST.model + COST.rig + COST.idle} credits`);
+      s[name].acc = acc;
+      s[name].preview = (await api(acc, 'POST', '/v2/text-to-3d', previewBody(name))).result;
+      save(s, name);
+    }
+    const p = await wait(s[name].acc, '/v2/text-to-3d', s[name].preview, `${name} preview`);
+    console.log(`preview  ${name}: ${p.consumed_credits ?? '?'} credits`);
+    if (!s[name].model) {
+      s[name].model = (await api(s[name].acc, 'POST', '/v2/text-to-3d', refineBody(s[name].preview))).result;
+      save(s, name);
+    }
+    const t = await wait(s[name].acc, '/v2/text-to-3d', s[name].model, `${name} paint`);
+    console.log(`paint    ${name}: ${t.consumed_credits ?? '?'} credits`);
   },
   async rig(name, s) {
     if (!s[name]?.model) throw new Error(`${name}: no model yet`);
     if (!s[name].rig) {
       s[name].rig = (await api(s[name].acc, 'POST', '/v1/rigging', { input_task_id: s[name].model, height_meters: FIGURES[name].height })).result;
-      save(s);
+      save(s, name);
     }
     const t = await wait(s[name].acc, '/v1/rigging', s[name].rig, `${name} rig`);
     console.log(`rig      ${name}: ${t.consumed_credits ?? '?'} credits`);
@@ -134,7 +175,7 @@ const steps = {
     if (!s[name]?.rig) throw new Error(`${name}: not rigged yet`);
     if (!s[name].idle) {
       s[name].idle = (await api(s[name].acc, 'POST', '/v1/animations', { rig_task_id: s[name].rig, action_id: 0, post_process: { operation_type: 'extract_armature' } })).result;
-      save(s);
+      save(s, name);
     }
     const t = await wait(s[name].acc, '/v1/animations', s[name].idle, `${name} idle`);
     console.log(`idle     ${name}: ${t.consumed_credits ?? '?'} credits`);
@@ -207,7 +248,7 @@ const steps = {
     }
     const creditsFile = join(ROOT, 'public', 'games', 'credits.json');
     const credits = JSON.parse(readFileSync(creditsFile, 'utf8'));
-    credits[`hogwarts/cast/${name}`] = credit(name);
+    credits[`hogwarts/cast/${name}`] = credit(name, { words: Boolean(s[name].words) });
     writeFileSync(creditsFile, `${JSON.stringify(credits, null, 2)}\n`);
     // the cast's own record, so cast.json and the sheet step treat it as any figure
     const cast = existsSync(TASKS) ? JSON.parse(readFileSync(TASKS, 'utf8')) : {};
@@ -237,7 +278,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const n of names) {
     if (library) {
       s[n] = { ...s[n], library };
-      save(s);
+      save(s, n);
     }
     await steps[step](n, s);
   }

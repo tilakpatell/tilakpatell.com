@@ -6,8 +6,9 @@
 // pictures STEP ms apart and lays them side by side in one strip.
 //
 //   node scripts/hogwarts-figure-shots.mjs [subject …]   (all of them with none named)
-//   subjects: links hall-houses cloth cloth-lamp spectate others rig you-idle you-walk you-run you-back you-side you-turn you-broom staff hall station boats
+//   subjects: lineup links hall-houses cloth cloth-lamp spectate others rig you-idle you-walk you-run you-back you-side you-turn you-broom staff hall station boats
 //   links: LINKS=room:<id> | arrive:<beat> (default room:greatHall), SETTLE (ms, default 40000)
+//   lineup: LINEUP=a,b (the new bodies, each in the four houses' trim beside the old crowd's two), at arm's length and 5 m
 //   TIER (default high), HOUSE (yours, default gryffindor), VIEW (default 960x600), FRAMES (default 6), STEP (default 350 ms), OUT (default lab/hogwarts/figures)
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
@@ -420,6 +421,56 @@ try {
       await page.evaluate(() => window.__HOGWARTS__.world.summon());
       await page.waitForTimeout(1500);
       await strip(page, 'you-land');
+    } else if (s === 'lineup') {
+      // a new body beside the bodies it replaces, in each house's trim: from five metres, then at arm's length, standing and walking
+      await page.evaluate(() => window.__HOGWARTS__.room('charms'));
+      await page.waitForFunction(() => window.__HOGWARTS__.state().room === 'charms', null, { timeout: 240000 });
+      await page.waitForTimeout(8000);
+      const bodies = (process.env.LINEUP ?? 'student-a').split(',');
+      await page.evaluate(async (bodies) => {
+        const H = window.__HOGWARTS__;
+        const { figure } = await import('/src/components/hogwarts/cast/figures.js');
+        const grp = H.world.rooms.room.group;
+        const rt = window.__RUNTIME__;
+        const houses = ['gryffindor', 'slytherin', 'ravenclaw', 'hufflepuff'];
+        const row = [['harry', 'gryffindor'], ['hermione', 'gryffindor'], ...bodies.flatMap((b) => houses.map((h) => [b, h]))];
+        window.__row = row.map(([name, house], i) => {
+          const f = figure(name, { rt, seed: i + 1, house });
+          f.group.position.set((i - (row.length - 1) / 2) * 0.9, 0, -3.5);
+          grp.add(f.group);
+          return f;
+        });
+        await Promise.all(window.__row.map((f) => f.ready));
+        let last = performance.now();
+        const tick = () => {
+          const now = performance.now();
+          for (const f of window.__row) f.tick(Math.min(0.1, (now - last) / 1000));
+          last = now;
+          window.requestAnimationFrame(tick);
+        };
+        tick();
+        const o = grp.position;
+        H.eye([o.x, o.y + 1.5, o.z + 1.5], [o.x, o.y + 0.9, o.z - 3.5]);
+      }, bodies);
+      await page.waitForTimeout(6000);
+      await strip(page, 'lineup-5m');
+      // (at arm's length: the first new body, Gryffindor then Slytherin)
+      await page.evaluate(() => {
+        const H = window.__HOGWARTS__;
+        const p = window.__row[2].group.getWorldPosition(new window.__row[2].group.position.constructor());
+        H.eye([p.x + 0.4, p.y + 1.25, p.z + 1.1], [p.x + 0.4, p.y + 0.9, p.z]);
+      });
+      await page.waitForTimeout(3000);
+      await strip(page, 'lineup-near');
+      await page.evaluate(() => {
+        const H = window.__HOGWARTS__;
+        const o = H.world.rooms.room.group.position;
+        H.eye([o.x, o.y + 1.5, o.z + 1.5], [o.x, o.y + 0.9, o.z - 3.5]);
+        window.__row.forEach((f) => f.set({ speed: 1.2 }));
+      });
+      await page.waitForTimeout(1500);
+      await strip(page, 'lineup-walk');
+      await page.evaluate(() => window.__HOGWARTS__.world.out?.());
     } else if (s === 'staff') {
       // the staff stood in a row in the Charms classroom, walking on the spot, from four metres
       await page.evaluate(() => window.__HOGWARTS__.room('charms'));

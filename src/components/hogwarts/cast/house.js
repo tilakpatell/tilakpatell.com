@@ -34,7 +34,10 @@ export const houseOf = (name) => (typeof name === 'string' && Object.hasOwn(HOUS
 
 // (Harry’s scarf has gold stripes of its own, as warm as a face but far more saturated; Ron’s hair and
 // Hermione’s brown jumper sit where a gold would)
-export const TRIM = Object.freeze({ harry: { gold: true }, ron: { gold: false }, hermione: { gold: false } });
+// (the school's six, made from words, were asked for crimson-and-gold stripes and nothing else as warm and
+// saturated: each one's gold is told by the dye sheet, docs/superpowers/evidence/hogwarts/README.md)
+const SIX = ['student-a', 'student-b', 'student-c', 'student-d', 'student-e', 'student-f'];
+export const TRIM = Object.freeze({ harry: { gold: true }, ron: { gold: false }, hermione: { gold: false }, ...Object.fromEntries(SIX.map((b) => [b, { gold: true }])) });
 
 // the painted trim’s own colours, as the bodies have them (the mean of their texels, measured)
 const CRIMSON_V = 0.36;

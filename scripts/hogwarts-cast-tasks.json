@@ -1463,5 +1463,27 @@
       "bytes": 79260,
       "at": "2026-10-21"
     }
+  },
+  "student-a": {
+    "cut": {
+      "key": "meshy:01a24722-6f12-7386-b2c9-fd4e8b666e51",
+      "sizes": {
+        "hq": {
+          "triangles": 14000,
+          "bytes": 315740
+        },
+        "mid": {
+          "triangles": 8000,
+          "bytes": 196356
+        },
+        "lo": {
+          "triangles": 2500,
+          "bytes": 94568
+        }
+      },
+      "hipsY": 64.3,
+      "by": "meshy",
+      "at": "2026-12-05"
+    }
   }
 }
