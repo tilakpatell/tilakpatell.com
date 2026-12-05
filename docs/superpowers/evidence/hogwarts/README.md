@@ -1257,6 +1257,15 @@ The whole arrival watched as a first visitor at 960 × 540 on low and on high (h
 
 **The ride’s frame.** The letterbox’s bars hung over half the Menu and half the “Enter Straight to the castle” prompt; the house scarf hung over the Menu once sorted. The top row and the foot now stand inside the bars, and the right edge keeps the scarf’s width clear.
 ![](intro9-letterbox.webp)
+## The figures, pass nine: the others in their houses, and the broom’s rider (`claude/hogwarts-figures-9`, 2026-12-05)
+
+Recorded as runs of frames, not stills, by `scripts/hogwarts-figure-shots.mjs` (software GL; `TIER` in the URL). The audit of `main` at 70aeb7cf: the player’s walk, run, backstep, sidestep and sit read the right way side on with no bind pose between clips; the staff walk and idle in a row; the station’s Hagrid holds his lantern. What failed, worst first:
+
+- **The other students online were pale see-through lathes** while you were a rigged figure, and nobody’s house showed. Now each is one of the cast’s students (`play/others.js`), walking at the pace they say, sat on a broom when they fly, with the name card and the chat bubble as before. Your house goes out with your step as the link’s existing `hero` field (`rules/online.js`), so no world’s protocol changes. Top before (`main`), bottom after, Ada a Gryffindor, Bram a Slytherin, Cass a Ravenclaw walking, Dot a Hufflepuff on a broom: ![](figures9-others-high.webp) ![](figures9-others-low.webp)
+- **Every student body wore Gryffindor’s trim**, a Slytherin player included. `cast/house.js` recolours the trim in the body’s picture once a body and a house: crimson to the house’s first colour, gold to its second, each keeping its shade; skin, hair and the black robe untouched (told apart by hue, saturation and value together, `house.test.js`). You are dressed again when sorted. The four houses on the player’s own body, high then low: ![](figures9-houses-high.webp) ![](figures9-houses-low.webp)
+- **The broom ran through the rider’s chest**: the rider was hung a fixed half metre under the seat. Now the seat goes under the hips as the sitting clip puts them, measured, eased (`play/you.js`’s `seatDrop`, the others’ riders the same). Top the old drop, bottom now: ![](figures9-broom-side.webp)
+
+Not done here: the Great Hall’s tables in their own houses (needs a house on each seat from `rooms/greatHall.js`; asked), duel spectators seeing the spells (the duel expansion’s own messages; later), the Patronus’s “Go there” (it plays the lesson on the lawn, not in the Defence classroom; `module.js`, the intro lane’s, told). For the owner’s desktop: Hagrid’s coat, Buckbeak, the newer professors’ own figures, the stone circle’s feet (the commands are in the pull request).
 
 ## The passenger’s own lantern on the glide (`claude/hogwarts-intro-9-d`, 2026-12-05)
 

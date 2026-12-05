@@ -188,19 +188,19 @@ describe('Hogwarts, the world module', () => {
     world.online(() => ({ pose: (h, flags) => said.push([h, flags]), list: () => [] }));
     world.walker.place([30, 30], 0);
     world.step(1 / 60, snap([]));
-    expect(said.at(-1)).toEqual([expect.objectContaining({ x: 30, z: 30, y: 0 }), { area: 'grounds' }]);
+    expect(said.at(-1)).toEqual([expect.objectContaining({ x: 30, z: 30, y: 0 }), { area: 'grounds', hero: 'gryffindor' }]); // (your house with it: the others see your trim)
     const { Group } = await import('three');
     registerRoom('test-den', { name: 'A den for the test', load: async () => ({ default: { build: () => ({ name: 'A den for the test', group: new Group(), spawn: { at: [0, 0, 5], yaw: 0 }, floorAt: () => 3, colliders: [], doors: [], bounds: { x0: -20, x1: 20, z0: -20, z1: 20 }, step() {}, dispose() {} }) } }) });
     expect(await world.enter('test-den', 'great-doors')).toBe(true);
     world.step(1 / 60, snap([]));
     // (in the room's own frame, on its floor; and the others' group left up in there, stood where the room is)
-    expect(said.at(-1)).toEqual([expect.objectContaining({ x: 0, z: 5, y: 3 }), { area: 'test-den' }]);
+    expect(said.at(-1)).toEqual([expect.objectContaining({ x: 0, z: 5, y: 3 }), { area: 'test-den', hero: 'gryffindor' }]);
     const group = world.scene.getObjectByName('travellers');
     expect(group.visible).toBe(true);
     expect(group.position.y).toBeLessThan(-1000);
     world.leave();
     world.step(1 / 60, snap([]));
-    expect(said.at(-1)[1]).toEqual({ area: 'grounds' });
+    expect(said.at(-1)[1]).toEqual({ area: 'grounds', hero: 'gryffindor' });
     expect(group.position.y).toBe(0);
     delete ROOMS['test-den'];
     world.dispose();
