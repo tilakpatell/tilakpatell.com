@@ -1,6 +1,6 @@
 # Worlds, space, the sky and free roam, raised together. The design
 
-2026-12-05. The owner’s ask, in his words: “architect and work on the world generation and space generation and quality of the sky. I want everything to be high quality and work on free roam for gameplay performance UI UX and everything.” Six sessions take a lane each, at once, and a coordinator holds the lines between them. This page is those lines: who owns which files, what done looks like, and how the six merge without treading on one another.
+2026-12-05. The owner’s ask, in his words: “architect and work on the world generation and space generation and quality of the sky. I want everything to be high quality and work on free roam for gameplay performance UI UX and everything.” Six sessions take a lane each, at once (a seventh, W3, since his second ask the same day), and a coordinator holds the lines between them. This page is those lines: who owns which files, what done looks like, and how the six merge without treading on one another.
 
 ## What is there today
 
@@ -51,6 +51,14 @@ Done looks like: each of the eight characters reads as land of its kind from the
 Owns `src/components/expanse/gen/`, `src/lib/space/regions.js`, `traits.js` and `planetLook.js`, and the drawing of what the generator newly places.
 
 Done looks like: a generated system reads as a system (stars of believable kinds and companions, orbits spaced so no moon’s park is swept by a sibling, belts and rings where they belong), regions that differ at a glance, a mined-out moon that shows its workings, and nothing drawn bare. Every id a live link can name still resolves to the same place: what the generator makes today is held by its fingerprint tests, so new variety comes as layers added over it, never a reshuffle. Generation stays off the frame (`frameGuard` at a sector’s face). Judged on `scripts/universe-endless-check.mjs` and flown round six systems in three regions.
+
+### W3. Systems that turn, and light by distance
+
+Added the same day, from the owner’s second ask: “Make it so planets spin and each planet including our custom planets is in a proper solar system etc. and planets that don’t have a star see the light reflection off as they don’t have a sun to illuminate him and different distances give different light amounts and speeds of orbit etc”.
+
+Owns `src/components/universe/lighting.js`, `planets.js`, `deep.js`, `neighbourhoods.js`, `eclipse.js` and the hand-made worlds’ layout, and the motion and light of what `src/components/expanse/scene/` draws (shared with W2, who draws what the generator newly places there: small edits, added not moved). W2 keeps the generator and its clock (`expanse/gen/orbits.js`); a change W3 needs there is asked of the coordinator.
+
+Done looks like: every planet and moon turns on an axis of its own, hand-made and generated alike; every hand-made world (the stations, the fandoms’ planets, the wonders) belongs to a star it goes round or is said to have none, its year set by its distance as the generated ones’ already are (`revsFor`), on the shared clock so every pilot sees it in the same place, with everything that reads a world’s place (the nav map, the autopilot and its parks, arrivals, links, the pilots online, saves) following it; a world is lit by its own star, by the square of its distance, so a near world is bright and a far one dim, seen and not only computed; and a world with no star (a rogue, a wanderer between systems) has no day side: it shows by the light of space and the stars alone, dark but never lost against the sky. Arrivals still find the world they came for. Every id resolves where it did. Judged by flying to a near world, a far one and a rogue in the Core and past the rim, shot before and after, and by `lighting.test.js`.
 
 ### R1. The endless ground of the Star Wars worlds
 
