@@ -110,6 +110,8 @@ const SHOTS = {
   heli: { follow: 'heli', back: 34, up: 6, turn: 0.6, pitch: -0.1 },
   helinight: { follow: 'heli', back: 60, up: 20, turn: 1.2, pitch: -0.35, time: 'night' },
   harbour: { p: [1300, 35, 2440], mode: 'air', yaw: Math.PI * 0.8, pitch: -0.14 },
+  bridge: { p: [1290, 7, 430], mode: 'air', yaw: -1.95, pitch: -0.02 }, // a bridge from the east bank, side on (./bridges.js)
+  bridgelow: { p: [1170, 0, 405], mode: 'air', yaw: Math.PI + 0.35, pitch: 0.06 }, // and from the water under its side
   ski: { follow: 'skier', back: 30, up: 6, side: 12, turn: 1.1, pitch: -0.2 }, // the speedboat and its water-skier in the bay
   drowned: { drive: [['dim', 'drowned'], ['go', [-40, 30, 150], Math.PI * 0.75, 'air'], ['wait', 2500]], pitch: -0.25 }, // the drowned city's boats in its streets
   boost: { p: [0, 220, 900], mode: 'air', v: [0, 0, -250], yaw: Math.PI, pitch: -0.1 },

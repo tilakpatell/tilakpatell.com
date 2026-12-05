@@ -973,6 +973,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
       course.dispose();
       ghosts.dispose();
       city.streets.dispose();
+      city.bridges.dispose();
       parks.dispose();
       city.roofs.dispose();
       yards.dispose();
