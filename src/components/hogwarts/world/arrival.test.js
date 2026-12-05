@@ -103,6 +103,21 @@ describe('a cut held in the black', () => {
     atCap(run(1000, (k) => ({ n: k })).i);
     atCap(run(1000, () => ({ n: -1 })).i);
   });
+  it('holds past its cap only while the part’s figures are not in, and never past their wait', () => {
+    const waiting = (out) => {
+      let c = { ...fresh(), wait: 5 };
+      let i = 0;
+      for (; c && i < 1000; i++) c = coverStep(c, { dt: 1 / 60, n: i, out: out(i) });
+      return i;
+    };
+    const near = (n, want) => expect(Math.abs(n - want)).toBeLessThanOrEqual(1);
+    // (in: the cap as before; out throughout: the wait; in at 3 s: lifts at once, the cap passed)
+    near(waiting(() => false), 150);
+    near(waiting(() => true), 300);
+    near(waiting((k) => k < 180), 181);
+    // (out, with a count stood still: it does not lift until they are in)
+    expect(run(100, (k) => ({ n: 7, out: k < 30 })).i).toBe(36);
+  });
   it('takes no settling, or one that is not a number, as nothing on its way', () => {
     expect(run(100, () => ({ n: 5, settling: undefined })).i).toBe(7);
     expect(run(100, () => ({ n: 5, settling: NaN })).i).toBe(7);
