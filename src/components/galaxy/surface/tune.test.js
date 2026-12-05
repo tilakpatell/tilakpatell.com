@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createHouse } from '../../../lib/three/house';
-import { createSkyFog } from './skyfog';
+import { createSkyFog } from './nodes/skyfog';
 import { siteCode, surfaceTuning } from './tune';
 
 const sky = () => ({
@@ -26,7 +26,7 @@ const fake = ({ grass = true } = {}) => {
     },
   };
   const post = { k: 1, exposure(v) { this.k = v; } };
-  return { house, wind, post, exposure: 1, skyFog: createSkyFog(sky(), THREE.ShaderChunk), grass: grass ? { uniforms: { uGrassHeight: { value: 0.5 }, uGrassWidth: { value: 0.05 }, uGrassRoot: { value: 0.35 } } } : null };
+  return { house, wind, post, exposure: 1, skyFog: createSkyFog(sky()), grass: grass ? { uniforms: { uGrassHeight: { value: 0.5 }, uGrassWidth: { value: 0.05 }, uGrassRoot: { value: 0.35 } } } : null };
 };
 const item = (groups, g, k) => groups.find((x) => x.name === g).items.find((i) => i.key === k);
 const values = (groups) => groups.map((g) => ({ name: g.name, items: g.items.map((it) => ({ key: it.key, type: it.type, value: it.get() })) }));
