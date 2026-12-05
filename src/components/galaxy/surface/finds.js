@@ -21,7 +21,7 @@
 //   (a place is found within FOUND metres of its middle, a town within
 //   TOWN: emit({ type: 'wayside', key, kind, at }) once each)
 
-import { REGION, regionsAround, waysideAt } from './wayside';
+import { NAMES as WAYSIDE_NAMES, REGION, regionsAround, waysideAt } from './wayside';
 
 export const FINDS_KEY = 'tp-galaxy-finds';
 export const POOL = 5; // marks on the compass at once
@@ -31,14 +31,24 @@ export const FOUND = 42;
 const TOWN = 70;
 const LOOK = 50; // metres walked before the regions round you are read again
 
-const NAMES = { camp: 'A camp', wreck: 'A downed starfighter', outpost: 'An outpost', ruin: 'A ruin', town: 'A small town' };
-const SHORT = { camp: 'Camp', wreck: 'Wreck', outpost: 'Outpost', ruin: 'Ruin', town: 'Town' };
+// (the names are the ground's own, wayside.js's: what a world's far land holds, it names)
+const NAMES = WAYSIDE_NAMES;
+const SHORT = { camp: 'Camp', wreck: 'Wreck', outpost: 'Outpost', ruin: 'Ruin', town: 'Town', farm: 'Farm', bones: 'Bones', pod: 'Pod', shrine: 'Shrine', lookout: 'Lookout', dig: 'Works', shelter: 'Shelter', probe: 'Probe', hut: 'Hut' };
 const ABOUT = {
   camp: 'Tents and a fire, a long way from anywhere. Whoever sleeps here is out.',
   wreck: 'It came down hard and has lain here since. The smoke gives it away for miles.',
   outpost: 'A bunker and two turrets, watching ground nobody crosses.',
   ruin: 'Stone figures, older than anyone’s map of this world.',
   town: 'A few houses round a well. Somebody lives out here after all.',
+  farm: 'A house and its vaporators, pulling water out of dry air.',
+  bones: 'A krayt dragon’s spine and ribs, half under the sand.',
+  pod: 'An escape pod, its hatch blown. Whoever rode it down walked away.',
+  shrine: 'A great stone head and its keepers, facing nothing you can see.',
+  lookout: 'A tower over the hills, and a camp at its foot.',
+  dig: 'A mining works, its crates stacked and nobody at them.',
+  shelter: 'A shelter dug in against the cold, a gun set to cover it.',
+  probe: 'A probe droid, burnt out where it fell.',
+  hut: 'A hut of mud and roots, a fire still warm outside it.',
 };
 export const nameOf = (kind) => NAMES[kind] ?? 'Something out there';
 export const shortOf = (kind) => SHORT[kind] ?? 'Place';
