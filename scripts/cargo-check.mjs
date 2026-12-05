@@ -85,6 +85,14 @@ async function open(viewport, touch = false) {
     localStorage.setItem('tp-quality', JSON.stringify(q));
     localStorage.setItem('tp-universe-ship', '"rv"');
     window.__tpKeepFrames = true;
+    // (a standard pad, plugged in and at rest, its buttons pressed by the check: __pad(i, down))
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }));
+    const pad = { id: 'check pad', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons, timestamp: 0 };
+    window.__pad = (i, down) => {
+      buttons[i] = { pressed: down, touched: down, value: down ? 1 : 0 };
+      pad.timestamp += 1;
+    };
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [pad, null, null, null], configurable: true });
   }, Q);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log(`page error: ${e.message}`));
@@ -232,9 +240,15 @@ try {
     await until(page, (id) => window.__universeDebug.thingPlay.near()?.id === id, lone.id, 60000);
     const loneNear = await debug(page, () => window.__universeDebug.thingPlay.near());
     const l0 = await debug(page, () => window.__universeDebug.cargo.loose());
-    await page.keyboard.press('e');
+    // (mined with the pad's X, held a moment and let go; the prompt then names X, not E)
+    await debug(page, () => window.__pad(2, true));
+    const padMined = await until(page, (n) => window.__universeDebug.cargo.loose() > n, l0, 30000);
+    await debug(page, () => window.__pad(2, false));
     await page.waitForTimeout(1500);
     const l1 = await debug(page, () => window.__universeDebug.cargo.loose());
+    const cap = await until(page, () => document.querySelector('.universe-prompt-key')?.textContent === 'X', null, 30000);
+    if (padMined && cap) pass(`a pad's X mined the lone rock, and the prompt says X while the pad's in use`);
+    else fail(`the pad: mined ${padMined}, the prompt's key “${await page.locator('.universe-prompt-key').textContent().catch(() => '')}”`);
     await page.screenshot({ path: join(OUT, 'lone-rock.png') });
     if (loneNear?.id === lone.id && l1 > l0) pass(`a lone rock (${Math.round(lone.size)} across): “${loneNear.verb} · ${loneNear.name}”, ${l1 - l0} broke loose`);
     else fail(`the lone rock ${lone.id}: near ${JSON.stringify(loneNear)}, loose ${l0} → ${l1}`);

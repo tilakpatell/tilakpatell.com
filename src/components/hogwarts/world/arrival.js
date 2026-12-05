@@ -37,7 +37,7 @@ import { createStation } from './arrival/station';
 import { createSteps } from './arrival/steps';
 import { createHat } from './arrival/hat';
 import { createRoomKit } from '../rooms/kit';
-import { ROOM_ORIGIN } from '../rooms/host';
+import { LOCAL, ROOM_ORIGIN } from '../rooms/host';
 import { forgetCrowds, prebake } from '../cast/crowd';
 import { CROWD, forgetFigures } from '../cast/figures';
 
@@ -65,7 +65,8 @@ const NEXT_AT = Object.fromEntries(BEATS.map((b, i) => [b.id, BEATS[i + 1]?.at ?
 const COVER_CAP = { hall: 4 };
 const COVER_CAP_ANY = 2.5;
 // (and longer, only while the part's own figures are not in yet: s of the wall's time at most)
-const COVER_WAIT = { station: 5, path: 4, boathouse: 4 };
+// (the hall's the longest: it is fetched and built at its cut, and until it is in there is nothing at all to see)
+const COVER_WAIT = { station: 5, path: 4, boathouse: 4, hall: 10 };
 const COVER_STILL = 6; // frames: on a slow machine a frame is a quarter of a second of the ride, on a fast one a sixtieth
 // One frame of a held cut: it lifts once the count (programs drawn, and the hall's meshes) has stood still
 // COVER_STILL frames with nothing left settling and its figures in, or at its cap. `settling` is what the
@@ -122,7 +123,9 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
   const inYet = { station: false, boats: false, steps: false };
   for (const [k, p] of [['station', station.ready], ['boats', flotilla.ready], ['steps', steps.ready]]) Promise.resolve(p).catch(() => {}).then(() => (inYet[k] = true));
   // (the part a cut up out of the black waits on: the path's shot is the jetty and its boats)
-  const WAITS = { station: 'station', path: 'boats', boathouse: 'steps' };
+  const WAITS = { station: 'station', path: 'boats', boathouse: 'steps', hall: 'hall' };
+  // (the hall is in once the room host has built it: `hall` below)
+  const outYet = (w) => (w === 'hall' ? !hall : !inYet[w]);
 
   // the black between the parts: a sheet just in front of the eye
   const veilMat = new MeshBasicNodeMaterial({ color: 0x000000, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false });
@@ -238,6 +241,8 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
           if (p === 'boats' || p === 'steps') prebake(rt, CROWD, { idle: 'sit.idle', cheer: 'sit.cheer' }, { tier }).catch(() => {});
           // (the Hat’s model asked for as the steps begin, or on going straight into the hall)
           if (p === 'steps' || p === 'hall') hat.fetch();
+          // (and the Great Hall's code, so at its cut the room host builds it from what is here already)
+          if (p === 'steps') Promise.resolve(LOCAL.greatHall?.load?.()).catch(() => {});
           if (p === 'hall') {
             enterHall();
           }
@@ -321,7 +326,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     const now = clock();
     const wall = Number.isFinite(cover.at) && Number.isFinite(now) ? Math.max(dt, (now - cover.at) / 1000) : dt;
     const at = now;
-    cover = coverStep(cover, { dt: wall, n, settling, out: Boolean(cover.waits && !inYet[cover.waits]) });
+    cover = coverStep(cover, { dt: wall, n, settling, out: Boolean(cover.waits && outYet(cover.waits)) });
     if (cover) cover.at = at;
     return Boolean(cover);
   };

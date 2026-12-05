@@ -108,7 +108,8 @@ import { settle as settleWithin } from '../../lib/settle';
 import { device, pixelRatio, quality as qualityNow } from '../../lib/device';
 import { stepAt } from './qualityStep';
 import { borrow } from './borrow';
-import { CHASE, DIVE_MS, FOV, chaseDist, cover, cameraFrom, focusPose, overviewPose, poseAt, startFlight, worldPos } from './flight';
+import { CHASE, DIVE_MS, FOV, camFollowK, chaseDist, cover, cameraFrom, focusPose, overviewPose, poseAt, startFlight, worldPos } from './flight';
+import { catchUp } from './handling';
 import { easeOpen, sameOpen } from './openPart';
 import { layoutSceneLabels } from './sceneLabels';
 import { BELT, BODIES, ORDER, POSITIONS, REACH, RIM, RING, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
@@ -235,7 +236,8 @@ import { BUILT_KINDS, buildTraffic } from './trafficModels';
 import { entrySound, lockSound, shipEngine, wellSound } from './sounds';
 import { AIM, nose } from './targeting';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
-import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, pointBy, pointInput, pointStep, stickInput } from './controls';
+import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, padActive, padAxes, pointBy, pointInput, pointStep, stickInput } from './controls';
+import { readPad } from '../games/pad';
 import { byId } from './universes';
 import { SIZE as PILOT_SIZE, createPilots } from './online/pilots';
 import { arsenalOf, createArmory, fan } from './weapons';
@@ -280,6 +282,7 @@ import { createThingDrawers } from './things/drawers';
 import { createThingPlay } from './things';
 import { createCargo } from './cargo';
 import { DRIFT } from './cargo/drift';
+import { PAD_ACT, createPadAct } from './cargo/padAct';
 import { planetsAround } from './places/planetsAround';
 import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY } from './cabs';
 import { SEAT_LEAN, blinkLook, boardNow, seatLook, seatTravel, stepBlink, stepLean, stepSeat } from '../../lib/flight/seatSwap';
@@ -781,6 +784,7 @@ export async function create(canvas, ctx) {
   };
   // what mining and salvage break loose, gathered with the ship into the crew's hold (the market's:
   // props.market), the guns chipping ore off a rock, what a ship shot down sheds, and the hold's gauge (cargo/)
+  const padAct = createPadAct(); // (the pad's X for E: cargo/padAct.js)
   const cargo = createCargo({ group: map, tier, market: () => props.market, crew: () => state.kind, room: () => state.core?.hold ?? 0, areaOf, sectors: () => expanse.sectors().values(), work: (target, from) => thingPlay.work(target, from), gauge: () => props.cargo?.current ?? null, burst: (at, out) => pops.hit({ point: new THREE.Vector3(...at), normal: new THREE.Vector3(...(out ?? [0, 1, 0])), radius: 0.9 }) });
   const stow = cargo.stow;
   const worked = new Map(); // (each planet's harvests, this visit)
@@ -1332,6 +1336,7 @@ export async function create(canvas, ctx) {
     beside: null, // (the deep star's planet the ship is carried by, which no `at` names: worldCarry.js's beside, the save's place)
     spaceT: spaceTime(reduced ? 0 : Date.now()), arrived: null, pending: null, // (the shared clock, a trip's end, a trip waiting on its sector: trips.js)
     through: null, // a gate flown into (galaxy/gateway.js): the page's taking you through
+    catchUp: 1, // (the ship's share of the wall clock a frame: handling.js's catchUp)
     yaw: 0,
     vel: 0, // radians per ms, after a flick
     sel: props.selected ?? null,
@@ -1605,11 +1610,12 @@ export async function create(canvas, ctx) {
   // turns with the way it looks, as far as it looks along the disc (so the
   // light stays where it was on the screen, and the whole map comes up the
   // way the ship was going)
-  const follow = (dt) => {
+  const follow = (frameDt) => {
+    const dt = frameDt * state.catchUp; // (after the ship, on its clock: a slow device's the wall clock's, handling.js)
     const s = state.ship;
     orientOf(s, shipQ);
     if (!camQOn || reduced) camQ.copy(shipQ);
-    else camQ.slerp(shipQ, 1 - Math.exp(-dt * (state.cabWant ? 20 : 4.5 * controls().camera)));
+    else camQ.slerp(shipQ, 1 - Math.exp(-dt * camFollowK(controls().camera, Boolean(state.cabWant))));
     camQOn = true;
     if (state.view === 'map' || (state.crash && !state.crash.back)) return;
     camF.set(0, 0, -1).applyQuaternion(camQ);
@@ -1976,6 +1982,8 @@ export async function create(canvas, ctx) {
   // over the page in real time, and the ship has to be out under its flash
   // however slowly the frames come)
   const wall = () => performance.now() / 1000;
+  let lastNow = 0; // (the frame before's, render's)
+  const PAD_POLL = 250; // ms: how often a resting map looks for a controller picked up
   const { travel, stopHops, continueHops, dropAuto, arriveAt, navTo, pilotGone, chasePilot, followPlace, outOfJump, endTrip } = createTrips({
     state, aspect: () => camera.aspect, crossing: () => crossing, props: () => props, emit, pilots, powers: () => powers, unique: () => unique,
     heard: () => heard(), retarget: (ms) => retarget(ms), invalidate: () => ctx.invalidate(), reduced, onFoot, wall,
@@ -2486,6 +2494,18 @@ export async function create(canvas, ctx) {
       climb += p.climb;
     }
     climb += state.climbBtn;
+    // (a controller, as the keys are: controls.js's padAxes; only while it's in use, so one left untouched lets the map rest)
+    const raw = readPad();
+    const pad = (state.pad = padActive(raw) ? padAxes(raw, c) : null);
+    // (X does what E does, on the press: cargo/padAct.js; a pad in use, the prompt says X)
+    if (pad) state.padSeen = true;
+    if (padAct.pressed(raw) && !onFoot() && !state.at) thingPlay.press(state);
+    if (pad) {
+      throttle += pad.throttle;
+      turn += pad.turn;
+      climb += pad.climb;
+      roll += pad.roll;
+    }
     const st = state.stick;
     if (st?.on) {
       const d = stickInput(st.dx, st.dy, c, st.pointer);
@@ -2499,11 +2519,12 @@ export async function create(canvas, ctx) {
       turn: clamp(turn, -1, 1) * m.turn,
       climb: clamp(climb, -1, 1) * m.turn,
       roll: clamp(roll, -1, 1) * m.turn,
-      boost: Boolean(state.keys.boost || state.boostBtn),
+      boost: Boolean(state.keys.boost || state.boostBtn || pad?.boost),
       turnRate: c.turn * m.agility,
       pitchRate: c.pitch * m.agility,
       rollRate: c.roll * m.agility,
       level: c.level,
+      assist: c.flightAssist, // (the flight assist: handling.js)
     };
   };
 
@@ -4474,7 +4495,7 @@ export async function create(canvas, ctx) {
       input.boost = false;
       input.interdicted = 1;
     }
-    if (state.keys.fire || state.fireBtn) fire(); // (the trigger held: at the guns' own pace)
+    if (state.keys.fire || state.fireBtn || state.pad?.fire) fire(); // (the trigger held: at the guns' own pace)
     const before = state.ship;
     solidsNow = solidsWith(siegeSt.down ? SOLIDS_OPEN : SOLIDS, moving);
     // (a big ship with shapes of its own is met on them, after the step: the balls it keeps for the autopilot and the hunters to steer round are left out of the step)
@@ -4484,9 +4505,9 @@ export async function create(canvas, ctx) {
       ? { ship: jumpDoor.pose(state.jump.age), events: [] }
       : gunTake
       ? { ship: gunPullAt(gunTake.path, (gunTake.t += dt)), events: [] }
-      : step(state.ship, input, dt, held.length ? solidsNow.filter(notHeld) : solidsNow, state.flySpace);
+      : step(state.ship, input, dt * state.catchUp, held.length ? solidsNow.filter(notHeld) : solidsNow, state.flySpace); // (the wall clock's time on a slow device: handling.js)
     const steppedRaw = held.length ? keepOut(state.ship, steppedFree, held, stepEvents) : steppedFree;
-    if (state.point) state.point = pointStep(state.point, steppedRaw, dt); // (a drag's aim, less what it turned)
+    if (state.point) state.point = pointStep(state.point, steppedRaw, dt * state.catchUp); // (a drag's aim, less what it turned)
     const stepped = powers.afterStep(steppedRaw, dt); // (Han's corkscrew: its sidestep)
     // what pulls it (pullScene.js: the Maw, the Maelstrom's beam, the Rift's grab); held at a pose, nothing: every frame measured the same
     const ship = pulls.step(stepped, { boost: Boolean(input.boost), dt, now: state.clock, off: state.held || Boolean(state.jump || crossing || gunTake) });
@@ -4924,14 +4945,14 @@ export async function create(canvas, ctx) {
       // press; nearer to hand than a star on the nose, so before J's line)
       const near = thingPlay.near();
       text = `${THINGS.verb[near.verb] ?? near.verb}${near.name ? ` · ${near.name}` : ''}`;
-      cap = 'E';
+      cap = state.padSeen ? PAD_ACT.cap : 'E';
     } else if (!onFoot() && state.aim && !state.jump && flying()) {
       // (the star the nose is on: J jumps to it)
       text = `Jump · ${destinationById(state.aim, places.look)?.name ?? skyName(state.aim) ?? state.aim}`;
       cap = 'J';
     }
-    if (text === promptWas) return;
-    promptWas = text;
+    if (`${cap}|${text}` === promptWas) return;
+    promptWas = `${cap}|${text}`;
     // what they say, in their own voice where it's been made (landings/voicelines.js); walking off stops it, and only it
     figureSaid?.stop();
     figureSaid = say ? sayVoiced(figureVoice(say), say.line) : null;
@@ -5192,6 +5213,8 @@ export async function create(canvas, ctx) {
 
   function render(ms, now) {
     const dt = ms / 1000;
+    state.catchUp = catchUp(ms, lastNow ? now - lastNow : ms); // (how far the frame's time is behind the wall clock's: the ship's step keeps up)
+    lastNow = now;
     const elapsed = (now - t0) / 1000;
     const t = reduced ? 0 : state.low ? state.tLow : elapsed;
     // The quality floor parks orbits. Stars can still flow on frames already being drawn.
@@ -5560,12 +5583,13 @@ export async function create(canvas, ctx) {
     if (state.dive) return state.dive.generated || now - state.dive.start < DIVE_MS; // then the page takes over
     if (state.crash?.through) return true; // the crater glows on while the page washes out
     if (props.frozen) return false;
-    return !still() || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || speedFx.busy || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || state.critMark > 0 || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || Math.abs(state.fovBase - baseWant) > 0.01 || pulseAt || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.point || state.yawTo !== null || state.blend) || landing.fading();
+    return !still() || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || speedFx.busy || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || state.critMark > 0 || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || Math.abs(state.fovBase - baseWant) > 0.01 || pulseAt || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.point || state.yawTo !== null || state.blend || state.pad) || landing.fading();
   }
 
   // ── Keys, while flying ──
   const held = new Set(); // the keys down now (as e.key, lower case) that steer
   const onKeyDown = (e) => {
+    state.padSeen = false; // (the keys again: the prompt says E)
     if (!flying() || props.frozen || e.metaKey || e.ctrlKey || e.altKey) return;
     const el = e.target;
     const key = e.key.toLowerCase();
@@ -5803,6 +5827,21 @@ export async function create(canvas, ctx) {
     state.boostBtn = false;
     state.climbBtn = 0;
     state.fireBtn = false;
+    state.pad = null;
+  };
+  // A resting map draws no frames, so none reads the controller: while one's
+  // plugged in, a light poll (PAD_POLL ms, on a timer) wakes it once it's
+  // picked up
+  let padPoll = null;
+  const stopPadPoll = () => {
+    if (padPoll) clearInterval(padPoll);
+    padPoll = null;
+  };
+  const onPad = () => {
+    if (!padPoll) padPoll = setInterval(() => padActive(readPad()) && ctx.invalidate(), PAD_POLL);
+  };
+  const onPadGone = () => {
+    if (!readPad()) stopPadPoll();
   };
   let awayAt = 0; // when the tab was hidden (the scene's clock, t0, stops while nobody's looking)
   const onHidden = () => {
@@ -5821,6 +5860,9 @@ export async function create(canvas, ctx) {
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', onBlur);
+  window.addEventListener('gamepadconnected', onPad);
+  window.addEventListener('gamepaddisconnected', onPadGone);
+  if (readPad()) onPad(); // (one plugged in already)
   document.addEventListener('visibilitychange', onHidden);
 
   // ── Pointer: a click picks a planet; a drag turns the map, or steers ──
@@ -6597,6 +6639,9 @@ export async function create(canvas, ctx) {
       forgetShip(); // (no map: a launch waits for no ship)
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
+      window.removeEventListener('gamepadconnected', onPad);
+      window.removeEventListener('gamepaddisconnected', onPadGone);
+      stopPadPoll();
       document.removeEventListener('visibilitychange', onHidden);
       canvas.removeEventListener('pointerdown', onDown);
       looker.detach();

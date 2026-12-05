@@ -20,7 +20,7 @@ import { buildCourt } from './granbyct';
 import { HOUSE, LEVEL, PORCH, WALLS, wallPieces } from './granbyplan';
 import { banana, garland, hipRoof, lamp, tileTexture, toran } from './housekit';
 import { buildInside } from './mansioninside';
-import { paintSign, say } from './signs';
+import { paintSign } from './signs';
 
 export const MANSION = { front: HOUSE.front, width: HOUSE.wing * 2, depth: HOUSE.front - HOUSE.back };
 export { banana, garland, lamp, toran }; // (./heroset.js and ./heroprops.js dress the party with them)
@@ -375,7 +375,7 @@ export function buildMansion(kit, scene, { detail = 'high' } = {}) {
   for (let i = 0; i < 5; i++) scene.add(garland(kit, new THREE.Vector3(-4 + i * 1.6, 6.2, gz + 0.7), new THREE.Vector3(-2.4 + i * 1.6, 6.2, gz + 0.7), 0.7));
   // the welcome boards: in Telugu where it can be written, and the house’s name
   const boards = Promise.all([
-    paintSign({ w: 1024, h: 256, bg: '#7a0a14', edge: '#f2c562', lines: [{ ...say({ te: 'స్వాగతం · సుస్వాగతం', en: 'WELCOME · SUSWAGATHAM' }), y: 128, size: 120, color: '#ffd24a' }] }),
+    paintSign({ w: 1024, h: 256, bg: '#7a0a14', edge: '#f2c562', lines: [{ te: 'స్వాగతం · సుస్వాగతం', en: 'WELCOME · SUSWAGATHAM', y: 128, size: 120, color: '#ffd24a' }] }),
     paintSign({ w: 1024, h: 256, bg: '#f4e7cf', edge: '#b3122e', lines: [{ en: 'GRANBY CT', y: 128, size: 150, color: '#7a0a14' }] }),
   ]).then(([welcome, name]) => {
     for (const [tex, y, z, w, h] of [
