@@ -18,7 +18,8 @@
 //   createScatter({ kitFor, tier }) → kitScatter’s, its pools’ reach from the rows
 //   rngOf(seed) → () → 0…1
 //   TREES: { model: { height, crown } } the kit’s trees’ heights and crowns’ radii at scale 1 (its index.json’s)
-//   treesIn(land, i, j, { tier }) → [{ x, z, top, r }]: a cell’s trees as a broom meets them (pure: play/air.js)
+//   treesIn(land, i, j, { tier }) → [{ x, z, top, r, base, trunk }]: a cell’s trees as a broom meets them: the crown
+//     from `base` up to `top`, `r` wide; under it a trunk `trunk` wide (pure: play/air.js)
 
 import { createKitScatter } from '../../../lib/three/kitScatter';
 import { placeById } from '../rules/places';
@@ -204,12 +205,18 @@ export function placementsFor(land, i, j, { tier = 'high', rows = ROWS } = {}) {
   return out;
 }
 
+// (a crown starts this share of the way up its tree: under it, only the trunk is in the way)
+const CROWN_FROM = 0.4;
+
 // A cell’s trees as solids for the broom: the top of each crown over the ground it stands on and its radius
 // (a little inside the kit’s, which takes in the branches’ tips), placed as the pools place them.
 export function treesIn(land, i, j, { tier = 'high' } = {}) {
   return placementsFor(land, i, j, { tier })
     .filter((it) => TREES[it.model])
-    .map((it) => ({ x: it.x, z: it.z, top: it.y + TREES[it.model].height * it.scale, r: TREES[it.model].crown * it.scale * 0.8 }));
+    .map((it) => {
+      const h = TREES[it.model].height * it.scale;
+      return { x: it.x, z: it.z, top: it.y + h, r: TREES[it.model].crown * it.scale * 0.8, base: it.y + h * CROWN_FROM, trunk: 0.45 * it.scale };
+    });
 }
 
 export function createScatter({ kitFor, tier = 'high' } = {}) {

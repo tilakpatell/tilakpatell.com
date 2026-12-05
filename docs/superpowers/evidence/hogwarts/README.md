@@ -1312,4 +1312,6 @@ A broom flew straight through the lone trees on the lawns, the moor and the lake
 - **Placed models**: the boats, the eleven standing stones and the pitch’s six towers stood up to their heights (`placedSolids`).
 - **Gates**: each gate’s leaves a thin box up to its height (the greenhouse’s door on the ground under it), out of the way once it is more than 0.6 open, read off the doors each step the broom flies (`gateSolids`).
 
-Tested in `play/air.test.js` (pure: the trees against the scatter’s own placements and the kit’s heights, a boat’s top over the water, a gate shut and open). No picture: nothing drawn changes. Loaded on `high` with the broom up: no page error.
+- **Under a crown**: a crown is a floor only from 40% of its tree’s height up, so getting on the broom at a tree’s foot, or flying in low, does not lift you to the treetop; under the crown the trunk is in the way (the trunks within 30 m of the rider join the broom’s solids as it flies, swapped as it moves).
+
+Tested in `play/air.test.js` (pure: the trees against the scatter’s own placements and the kit’s heights, a boat’s top over the water, a gate shut and open, a rider mounting at a tree’s foot stepped by the flight’s own rule and staying under the crown). No picture: nothing drawn changes. Loaded on `high` with the broom up: no page error.

@@ -61,4 +61,36 @@ describe('what a broom meets outside the castle', () => {
       expect(t.top).toBeGreaterThan(placed[k].y + 4);
     }
   });
+
+  it('does not lift a rider under a crown to the top of the tree: the trunk is in the way there, the crown over it', () => {
+    const space = airspaceOf({ land, tier: 'high', landmarks: { colliders: [] }, groundAt: heightAt });
+    const tree = treesIn(land, 4, 3).find((t) => t.r > 2 && t.base - heightAt(t.x, t.z) > 2);
+    const x = tree.x + tree.r * 0.5;
+    const g = heightAt(x, tree.z);
+    // (mounting at the tree's foot: the floor is the ground, not the crown)
+    expect(space.floor(x, tree.z, g + 1)).toBeLessThan(g + 1);
+    // (up in the crown, or over it: the crown's top)
+    expect(space.floor(x, tree.z, tree.base + 0.5)).toBeCloseTo(tree.top);
+    expect(space.floor(x, tree.z, tree.top + 5)).toBeCloseTo(tree.top);
+    // (the trunk stands up to the crown's foot round a rider flying there, and goes when the rider has gone)
+    space.step([tree.x + 3, g + 1, tree.z]);
+    const trunk = space.solids.find((s) => s.id === 'trunk' && s.x === tree.x && s.z === tree.z);
+    expect(trunk).toBeDefined();
+    expect(trunk.y1).toBeCloseTo(tree.base);
+    expect(trunk.r).toBeLessThan(1.2);
+    space.step([tree.x + 500, g + 1, tree.z + 500]);
+    expect(space.solids.find((s) => s.id === 'trunk' && s.x === tree.x && s.z === tree.z)).toBeUndefined();
+  });
+
+  it('flies a rider at the tree’s foot out sideways, not up to its top (the flight’s own step)', async () => {
+    const { mount, stepBroom } = await import('../rules/flight');
+    const space = airspaceOf({ land, tier: 'high', landmarks: { colliders: [] }, groundAt: heightAt });
+    const tree = treesIn(land, 4, 3).find((t) => t.r > 2 && t.base - heightAt(t.x, t.z) > 2);
+    const x = tree.x + tree.r * 0.5;
+    const g = heightAt(x, tree.z);
+    let rider = mount({ x, y: g, z: tree.z, yaw: 0 });
+    space.step(rider.p);
+    for (let k = 0; k < 30; k++) rider = stepBroom(rider, undefined, 1 / 30, { floorAt: space.floor, solids: space.solids, steep: space.steep, edge: space.edge, glide: true });
+    expect(rider.p[1]).toBeLessThan(tree.base);
+  });
 });
