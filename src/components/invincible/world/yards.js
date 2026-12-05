@@ -1,6 +1,6 @@
 // The Graysons' suburb's yards, as plain data from ./map.js's world: what
 // stands round each house besides the house itself. Hedges and flower beds
-// along the fronts, bushes at the corners, a stepping-stone path from the
+// along the fronts, a hedge for the back fence between the rows, bushes at the corners, a stepping-stone path from the
 // door to the pavement, a light by every front door, a car on most drives
 // and some at the kerb (for the city's fleet of car models to park); and
 // which of the kit's trees stands for each of the map's yard trees
@@ -229,6 +229,17 @@ export function planYards(world) {
             else x1 -= 1;
           }
         if (x1 - x0 >= 1.6) put('hedges', { x: (x0 + x1) / 2, z, yaw: 0, len: x1 - x0 });
+      }
+    }
+    // the back fence between the rows, behind each south-row house: a hedge, gapped for any tree on its line
+    if (s > 0) {
+      const z = f.back - 9;
+      const cuts = treesNear(h.x, z).filter(([, cz]) => Math.abs(cz - z) < 1.6).map(([cx]) => [cx - 1.4, cx + 1.4]).sort((p, q) => p[0] - q[0]);
+      let a = h.x - 12.5;
+      const end = h.x + 12.5;
+      for (const [c0, c1] of [...cuts, [end, end]]) {
+        if (Math.min(c0, end) - a >= 1.6) put('hedges', { x: (a + Math.min(c0, end)) / 2, z, yaw: 0, len: Math.min(c0, end) - a });
+        a = Math.max(a, c1);
       }
     }
     // a car on the drive, nose to the garage; the Graysons' is Mom's, a red saloon (./cars.js's paint)

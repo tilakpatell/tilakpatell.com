@@ -16,11 +16,12 @@ import * as THREE from 'three';
 import { createPool, loadKit } from '../../../lib/three/kit';
 import { SLATE, WALLS, houseParts, housesByTile, htileOf } from './houses';
 
-// by tier: how far the kit's houses go and the kit's bands [full, LOD1] within it (low draws the
-// LOD1 alone: half the draws and a quarter of the triangles), and how many houses at once
+// by tier: how far the kit's houses go and the kit's bands [full, LOD1] within it (low and mid draw
+// the LOD1 alone: half the draws and a quarter of the triangles, and from the street the two look
+// the same; high and ultra have the whole models near), and how many houses at once
 const TIERS = {
   low: { reach: 45, bands: [0, 45], cap: 10 },
-  mid: { reach: 100, bands: [28, 100], cap: 40 },
+  mid: { reach: 100, bands: [0, 100], cap: 40 },
   high: { reach: 160, bands: [50, 160], cap: 90 },
   ultra: { reach: 240, bands: [80, 240], cap: 180 },
 };

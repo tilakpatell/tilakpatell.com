@@ -20,6 +20,9 @@ const ROBE = 'a black school robe with narrow fitted sleeves, open at the front 
 const scarf = (a, b) => `a ${a}-and-${b} striped knitted scarf round the neck`;
 const tie = (a, b) => `a white shirt and a ${a}-and-${b} striped tie`;
 const cap = (t) => `${t[0].toUpperCase()}${t.slice(1)}`;
+// the school's dress for the students made from words: the trim in crimson and gold, as house.js reads it
+const SCHOOL = (legs) =>
+  `A plain black school robe to the knees, open at the front, over a grey V-neck jumper, a white shirt and a crimson-and-gold striped tie, a thick crimson-and-gold striped knitted scarf round the neck, ${legs === 'skirt' ? 'a grey pleated skirt, grey knee socks' : 'grey trousers'}, black shoes.`;
 
 export const FIGURES = {
   // ── the three friends, and the keeper of the grounds (B2) ──
@@ -43,12 +46,15 @@ export const FIGURES = {
     house: 'gryffindor',
     look: `A twelve-year-old schoolgirl with a big mane of very bushy wavy brown hair and brown eyes. ${cap(ROBE)}, over a grey V-neck jumper, ${tie('red', 'gold')}, a grey pleated skirt to the knee, grey knee socks, black shoes, a brown leather satchel on a strap across her body, bulging with books.`,
   },
+  // (made again from words in round ten: the desktop's coat was in wedges, not skinned to the legs; a coat to the
+  // knees and open, so the rig can tell the legs apart under it)
   hagrid: {
     height: 2.6,
     kind: 'staff',
     tall: true,
+    words: true,
     build: 'a huge broad round body, thick strong arms and legs',
-    look: 'A huge burly giant of a man, twice as broad as a person, with a wild bushy black beard and long shaggy tangled black hair hiding most of his face, small kind black eyes and a big round belly. A long heavy brown moleskin overcoat with big patch pockets, reaching to his shins, over a brown waistcoat and a rough cream shirt, big brown boots.',
+    look: 'A huge, burly gamekeeper twice as broad as a person, with a wild bushy black beard and long shaggy tangled black hair, small kind black eyes and a big round belly. A heavy brown moleskin overcoat with deep patch pockets, open at the front and reaching his knees, over a brown waistcoat and a rough cream shirt, brown trousers, big brown boots.',
   },
 
   // ── the staff (B3) ──
@@ -106,6 +112,62 @@ export const FIGURES = {
     kind: 'staff',
     build: 'a curvy body, rounded arms and legs',
     look: 'A curvy, pretty, smiling innkeeper with wavy chestnut hair piled up on her head and rosy cheeks. A fitted burgundy bodice dress with a full skirt to the ankles, a white barmaid’s apron, sturdy brown shoes.',
+  },
+
+  // ── the newer staff, each a figure of their own (round ten): a look of the site's own, from their subject ──
+  lupin: {
+    height: 1.82,
+    kind: 'staff',
+    words: true,
+    build: 'a lean tall body, long arms and legs',
+    look: 'A lean, watchful wizard teacher of defensive magic with short dark-auburn hair and a neat short beard. A long dark-green duelling coat with a high collar and brass buckles down the front, brown leather bracers on the forearms, a wide brown belt, grey trousers, tall black boots.',
+  },
+  sinistra: {
+    height: 1.8,
+    kind: 'staff',
+    words: true,
+    build: 'a tall slim body, long arms and legs',
+    look: 'A tall, calm astronomer witch with dark brown skin and short silver-grey hair. A long midnight-blue robe to the floor embroidered with small gold stars, a gold crescent-moon brooch at the collar, a short dark-blue cape, a tall pointed midnight-blue hat.',
+  },
+  trelawney: {
+    height: 1.64,
+    kind: 'staff',
+    words: true,
+    build: 'a small round body, short arms and legs',
+    look: 'A small, round fortune-teller witch with a cloud of curly grey hair tied with a purple headband, a band of little crystals across her forehead and many strings of beads. A long deep-teal robe to the floor patterned with small golden suns and moons, a plum-purple fringed wrap round her shoulders, many bangles.',
+  },
+  binns: {
+    height: 1.6,
+    kind: 'staff',
+    words: true,
+    build: 'a thin stooped body, thin arms and legs',
+    look: 'A very old, thin, stooped history teacher with a bald head, a long thin white beard, a wrinkled face and small round spectacles. A plain long grey robe to the floor with wide sleeves, a grey skullcap, grey slippers.',
+  },
+  vector: {
+    height: 1.77,
+    kind: 'staff',
+    words: true,
+    build: 'a tall slim body, long arms and legs',
+    look: 'A tall, precise mathematician witch with straight black hair in a sharp short bob and square black-rimmed spectacles. A fitted charcoal-grey robe to the ankles with a high collar and rows of small silver numbers along the hem, a flat square black cap, black boots.',
+  },
+  burbage: {
+    height: 1.68,
+    kind: 'staff',
+    words: true,
+    build: 'a plump friendly body, rounded arms and legs',
+    look: 'A cheerful, plump witch who teaches about ordinary non-magical life, with curly copper hair in a loose bun and rosy cheeks. A mustard-yellow cardigan over a green-and-cream checked dress to the shins, a teal knitted scarf, brown buttoned boots.',
+  },
+  pomfrey: {
+    height: 1.62,
+    kind: 'staff',
+    words: true,
+    look: 'A brisk, kindly older school nurse witch with grey hair under a white starched cap. A long navy-blue dress to the ankles under a long crisp white apron with a small embroidered green leaf on its bib, a small brown satchel at her hip, black shoes.',
+  },
+  babbling: {
+    height: 1.55,
+    kind: 'staff',
+    words: true,
+    look: 'A short, lively scholar witch who reads ancient runes, with long chestnut hair in a thick braid. A rust-orange robe to the ankles embroidered with angular rune marks along the hem and cuffs, a brown leather belt hung with little pouches, a flat round brown cap, brown boots.',
   },
 
   // ── the students and the others (B4) ──
@@ -177,6 +239,57 @@ export const FIGURES = {
     tint: { magenta: 'house', cyan: 'house2' },
     look: `A friendly twelve-year-old schoolgirl with a dark plait over one shoulder. ${cap(ROBE)}, over a grey V-neck jumper, a white shirt and a bright magenta-and-cyan striped tie, a bright magenta-and-cyan striped knitted scarf round her neck, a grey pleated skirt to the knee, grey socks, black shoes.`,
   },
+  // ── the school's own students (round ten): six original children, made from
+  // these words with Meshy's text-to-3D, who fill the hall, the train, the boats
+  // and the platform, and whom the players wear. (No age in their words: Meshy's
+  // safety check turned down three of six that gave one.) All in Gryffindor's crimson and
+  // gold, which cast/house.js dyes to the wearer's house: so the trim must be there ──
+  'student-a': {
+    height: 1.42,
+    kind: 'student',
+    house: 'gryffindor',
+    words: true,
+    build: 'a small slight body, thin arms and legs',
+    look: `A slight eleven-year-old schoolboy with short curly dark-brown hair and a freckled face. ${SCHOOL('trousers')}`,
+  },
+  'student-b': {
+    height: 1.55,
+    kind: 'student',
+    house: 'gryffindor',
+    words: true,
+    build: 'a tall broad body, strong arms and legs',
+    look: `A tall, broad-shouldered boy student with very short fair blond hair and a cheerful face. ${SCHOOL('trousers')}`,
+  },
+  'student-c': {
+    height: 1.46,
+    kind: 'student',
+    house: 'gryffindor',
+    words: true,
+    look: `A cartoon schoolgirl with long straight black hair tied back in a ponytail and rosy cheeks. ${SCHOOL('skirt')}`,
+  },
+  'student-d': {
+    height: 1.4,
+    kind: 'student',
+    house: 'gryffindor',
+    words: true,
+    build: 'a small slim body, short arms and legs',
+    look: `A small eleven-year-old schoolgirl with wavy auburn-brown hair to her shoulders. ${SCHOOL('skirt')}`,
+  },
+  'student-e': {
+    height: 1.48,
+    kind: 'student',
+    house: 'gryffindor',
+    words: true,
+    look: `A twelve-year-old schoolgirl with brown skin, short tight black curls and a wide happy smile. ${SCHOOL('skirt')}`,
+  },
+  'student-f': {
+    height: 1.53,
+    kind: 'student',
+    house: 'gryffindor',
+    words: true,
+    build: 'a lanky body, long thin arms and legs',
+    look: `A tall, thin cartoon schoolboy with a straight brown fringe over his forehead and thick dark eyebrows. ${SCHOOL('trousers')}`,
+  },
   // (never touches the floor: the world lifts it and plays act-dance.* in the air)
   peeves: {
     height: 1.2,
@@ -229,7 +342,24 @@ export const TINTS = {
 };
 
 // the words that must never reach the picture step: who the figures are
-export const NAMES_NEVER = /\b(harry|potter|ron|weasley|hermione|granger|hagrid|rubeus|dumbledore|mcgonagall|snape|flitwick|sprout|hooch|filch|pince|rosmerta|malfoy|draco|crabbe|goyle|longbottom|neville|lovegood|luna|diggory|cedric|ginny|fred|george|peeves|nick|baron|friar|dobby|hogwarts|gryffindor|slytherin|ravenclaw|hufflepuff|radcliffe|grint|watson|coltrane|gambon|harris|smith|rickman|warwick|davis)\b/i;
+export const NAMES_NEVER = /\b(harry|potter|ron|weasley|hermione|granger|hagrid|rubeus|dumbledore|mcgonagall|snape|flitwick|sprout|hooch|filch|pince|rosmerta|malfoy|draco|crabbe|goyle|longbottom|neville|lovegood|luna|diggory|cedric|ginny|fred|george|peeves|nick|baron|friar|dobby|buckbeak|hogwarts|gryffindor|slytherin|ravenclaw|hufflepuff|radcliffe|grint|watson|coltrane|gambon|harris|smith|rickman|warwick|davis)\b/i;
+
+// The same, short enough for text-to-3D (800 characters at most), for a figure
+// made from words alone: the look, the toy's shape and the A-pose in brief
+// (the task asks for the A-pose too).
+export const WORDS_LOOK = (build = 'a small body, short sturdy arms and legs') =>
+  `Stylized chibi vinyl toy figure: an oversized round head a third of the height, ${build}, chunky hands, soft rounded shapes, matte hand-painted colours, a friendly cartoon face with small dark eyes.`;
+export const WORDS_POSE = 'Full body, A-pose: arms straight and angled down away from the body, open hands, legs apart, feet flat, no base.';
+export const WORDS_MAX = 800;
+export function words(name) {
+  const f = FIGURES[name];
+  if (!f) throw new Error(`no figure ${name}`);
+  const w = `${f.look} ${WORDS_LOOK(f.build)} ${WORDS_POSE}`;
+  const hit = w.match(NAMES_NEVER);
+  if (hit) throw new Error(`${name}'s words name someone ("${hit[0]}"): describe the look, never the person`);
+  if (w.length > WORDS_MAX) throw new Error(`${name}'s words are ${w.length} characters, over ${WORDS_MAX}`);
+  return w;
+}
 
 export function prompt(name) {
   const f = FIGURES[name];

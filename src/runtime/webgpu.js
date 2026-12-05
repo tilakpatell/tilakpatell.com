@@ -146,6 +146,10 @@ export function buildPostProcessing(renderer, passes) {
     get passes() {
       return passes;
     },
+    // (the pass the scene is drawn into: gfx.compile links its programs there)
+    get scenePass() {
+      return notePassDepth(renderer, scenePass);
+    },
     render: () => post?.render(),
     setSize: () => {},
     compile: () => settle(ready, 4000),
@@ -180,6 +184,9 @@ export function buildLitPost(renderer, passes) {
     get parts() {
       return chain?.parts ?? null;
     },
+    get scenePass() {
+      return notePassDepth(renderer, chain?.parts?.scenePass ?? null);
+    },
     render: () => chain?.pipeline.render(),
     setSize: () => {},
     compile: () => settle(ready, 4000),
@@ -188,6 +195,65 @@ export function buildLitPost(renderer, passes) {
       chain?.dispose();
     },
   };
+}
+
+// A compile linked where the frame draws. A program is made for the render
+// context it is drawn in: three keys that context by the attachments drawn
+// into, the MRT outputs and the renderer's call depth (RenderContexts.get(
+// renderTarget, mrt, callDepth)), and keys a pipeline through it. A world drawn
+// through a post chain draws its scene into the chain's scene pass, its target
+// and MRT, some calls deep (the pass draws from inside the pipeline's own draw,
+// and a chain that renders nodes to textures nests further: Hogwarts' lit
+// chain draws its scene four deep).
+// three's compileAsync (0.186) asks for its context with neither the pass's
+// target nor a depth, so everything it compiled was compiled for another
+// context, and the frame then linked its own: entering the Great Hall, 70 of
+// some 77 programs linked inside frames, a hitch at every door and the
+// Sorting's cut. Here the compile starts under the scene pass's target and MRT
+// and at the depth the pass last drew at (passDepth: noted as it draws; one,
+// the shallowest a pass can be, before its first frame), and is given back at once: compileAsync takes its context
+// synchronously, before its first await, once the renderer is initialised, so
+// a frame drawn while the compile finishes draws as it always did. (three's
+// own PassNode.compileAsync holds the target across the await, and a frame in
+// between would draw the picture into the pass's buffer.) Without a scene pass
+// the compile is as it was. The depth is passed by wrapping the renderer's
+// context lookup for that one synchronous call: no change to three's files.
+// webgpu.test.js reads three's installed source and fails the day either
+// fact this leans on changes: compileAsync's lookup with no depth, and the
+// frame's with its call depth. docs/stack/three.md says how to drop it.
+//   compileUnder(renderer, scenePass, compile) → what compile() returned
+export const PASS_DEPTH = 1; // (the least a scene pass draws at: inside the pipeline's own draw)
+// the depth a pass's scene is drawn at, noted each time it draws: its draw is the
+// renderer's own render, one deeper than whatever is drawing when the pass updates
+export function notePassDepth(renderer, scenePass) {
+  if (!scenePass?.updateBefore || scenePass.passDepth !== undefined) return scenePass;
+  const update = scenePass.updateBefore.bind(scenePass);
+  scenePass.passDepth = null;
+  scenePass.updateBefore = (frame) => {
+    const depth = renderer._callDepth;
+    if (Number.isInteger(depth)) scenePass.passDepth = depth + 1;
+    return update(frame);
+  };
+  return scenePass;
+}
+export function compileUnder(renderer, scenePass, compile) {
+  const target = scenePass?.renderTarget ?? null;
+  if (!target) return compile();
+  const was = renderer.getRenderTarget();
+  const wasMRT = renderer.getMRT();
+  const contexts = renderer._renderContexts;
+  const get = contexts?.get;
+  renderer.setRenderTarget(target);
+  renderer.setMRT(scenePass.getMRT?.() ?? null);
+  const at = scenePass.passDepth ?? PASS_DEPTH;
+  if (get) contexts.get = (rt, mrt, depth) => get.call(contexts, rt, mrt, depth ?? at);
+  try {
+    return compile();
+  } finally {
+    if (get) contexts.get = get;
+    renderer.setRenderTarget(was);
+    renderer.setMRT(wasMRT);
+  }
 }
 
 // The limits a device is asked for: the adapter's own values for the ones a
@@ -278,11 +344,12 @@ export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneM
   if (onWebGL) canvas.addEventListener('webglcontextlost', onContextLost);
   else renderer.backend?.device?.lost?.then(gone);
   let jitter = null; // (made on the first gfx.jitter: until then render is three's own)
+  let lastPost = null; // (the chain the world draws through now: compile links into its scene pass)
   const gfx = makeGfx({
     backend: onWebGL ? 'nodes-webgl' : 'webgpu',
     renderer,
     canvas,
-    compile: (root, camera, scene) => settle(renderer.compileAsync(root, camera, scene ?? root), 4000),
+    compile: (root, camera, scene) => settle(compileUnder(renderer, lastPost?.scenePass ?? null, () => renderer.compileAsync(root, camera, scene ?? root)), 4000),
     upload: (root) =>
       root.traverse((o) => {
         for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) {
@@ -297,7 +364,19 @@ export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneM
           }
         }
       }),
-    post: (passes) => buildPostProcessing(renderer, temporal ? passes : passes.filter((p) => p.kind !== 'traa')),
+    post: (passes) => {
+      const made = buildPostProcessing(renderer, temporal ? passes : passes.filter((p) => p.kind !== 'traa'));
+      // (a chain let go is no longer where the world draws)
+      const free = made.dispose;
+      made.dispose = () => {
+        if (lastPost === made) lastPost = null;
+        free();
+      };
+      // (the depth its scene pass draws at noted from its first frame: compile links there)
+      Promise.resolve(made.ready).then(() => made.scenePass, () => null);
+      lastPost = made;
+      return made;
+    },
     isLost: () => lost,
     release: () => {
       released = true;

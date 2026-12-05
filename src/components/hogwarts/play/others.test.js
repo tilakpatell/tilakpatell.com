@@ -8,6 +8,7 @@ vi.mock('../cast/figures', () => ({
     made.push([name, opts]);
     return { group: new THREE.Group(), set: vi.fn(), tick: vi.fn(), dispose: vi.fn() };
   },
+  studentFor: (seed) => `student-${'abcdef'[seed % 6]}`,
 }));
 vi.mock('./props', () => ({ makeProp: () => new THREE.Group() }));
 
@@ -16,7 +17,11 @@ const { createOthers, makeStudent, sway } = await import('./others');
 describe('a student, to the others', () => {
   it('is one of the cast’s students in their house, with a broom under one who flies, sat on it', () => {
     const f = makeStudent({ house: 'hufflepuff', id: 'a' });
-    expect(made.at(-1)).toEqual(['student', expect.objectContaining({ house: 'hufflepuff' })]);
+    expect(made.at(-1)).toEqual([expect.stringMatching(/^student-[a-f]$/), expect.objectContaining({ house: 'hufflepuff' })]);
+    // (the same body for the same student every time, and not one body for everyone)
+    expect(makeStudent({ id: 'a' }) && made.at(-1)[0]).toBe(made.at(-2)[0]);
+    const bodies = new Set(['b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'].map((id) => (makeStudent({ id }), made.at(-1)[0])));
+    expect(bodies.size).toBeGreaterThan(1);
     expect(f.house).toBe('hufflepuff');
     expect(f.broom.visible).toBe(false);
     sway(f, { ride: true, moving: true, speed: 12 });
