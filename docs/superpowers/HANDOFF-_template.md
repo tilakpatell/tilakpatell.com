@@ -8,7 +8,7 @@ A paragraph: what the area is, and the state it is in today.
 
 ## Landed
 
-- **<A name>** (the files; the pull request’s number): what is on `main`, and the numbers measured.
+What has landed here is recorded in [`landed/<area>.md`](landed/), an entry a change, the newest at its end: search it for a file or a name rather than read it whole. A session that lands work here moves its line from “Left” to the end of that record, in the same pull request.
 
 ## Left
 

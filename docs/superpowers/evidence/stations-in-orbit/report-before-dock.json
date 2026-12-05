@@ -1,0 +1,41 @@
+{
+  "label": "before",
+  "tier": "high",
+  "first": {
+    "moves": false,
+    "year": null,
+    "calls": 55,
+    "triangles": 523489,
+    "off": 29.2
+  },
+  "dock": [
+    {
+      "side": "outside",
+      "from": 80,
+      "flown": 14.95,
+      "wall": 213.05,
+      "at": "projects",
+      "off": 30.19,
+      "slid": 0
+    },
+    {
+      "side": "ahead",
+      "from": 80,
+      "flown": 15.05,
+      "wall": 196.48,
+      "at": "projects",
+      "off": 29.84,
+      "slid": 0
+    },
+    {
+      "side": "behind",
+      "from": 80,
+      "flown": 14.95,
+      "wall": 192.04,
+      "at": "projects",
+      "off": 30.19,
+      "slid": 0
+    }
+  ],
+  "errors": []
+}

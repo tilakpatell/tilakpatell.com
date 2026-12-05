@@ -99,7 +99,7 @@ export const ISLAND = {
   ],
   // what the remover leaves for a hand: prose that names the flight
   docsByHand: [
-    'docs/architecture.md: the flight’s paragraphs',
+    'docs/architecture/runtime.md and shared.md: the flight’s paragraphs',
     'docs/stack/supabase.md: the durable world’s prose (its marked rows go)',
     'supabase/README.md: the planets and world_entities sections',
     'docs/health/RULES.md: the flight as the example of a removable world',

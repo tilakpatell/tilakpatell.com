@@ -88,7 +88,7 @@ Lint, tests, build, bundle sizes, then every core page and your routes in headle
 
 ## 7. Ship
 
-Before the commit, write the change down (`docs/DOCUMENTING.md`): the part’s entry in `docs/architecture.md` when how it works, what it saves or how it is checked changed; a decision when a choice was made; the hand-off’s “Landed” and “Left”. A change no page describes says `Docs: none, <why>` in the pull request’s body. `node scripts/docs-check.mjs` must pass: the `Docs` check on the pull request runs the same.
+Before the commit, write the change down (`docs/DOCUMENTING.md`): the part’s entry in the map (its file under `docs/architecture/`; `docs/architecture.md` says which) when how it works, what it saves or how it is checked changed; a decision when a choice was made; the hand-off’s “Left”, and an entry at the end of the area’s record (`docs/superpowers/landed/<area>.md`). A change no page describes says `Docs: none, <why>` in its commit message. `node scripts/docs-check.mjs` must pass: the push is refused without it (the hooks), and the `Docs` check and the deploy run the same.
 
 1. Commit: one plain sentence about what changed, the body saying why and the numbers; end with the attribution lines the harness gives you. No model names in the message.
 2. `git push -u origin autopilot/$ID-<slug>`.
