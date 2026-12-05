@@ -1,0 +1,106 @@
+/* global window */
+// A browser check of flying the ship on the universe map (lane F1:
+// universe/handling.js, controls.js's padAxes): one visitor, offline, flying
+// out of window.__universeDebug's state.ship.
+//   a controller (a standard pad put in navigator.getGamepads): the left
+//     stick up gets it going, the right stick swings the nose, and let go
+//     the nose stops within a few degrees
+//   the Flight assist turned off: a turn leaves it sliding across its nose
+//   the Flight assist as it comes: no slide
+// With the dev server up (npx vite --port 5173):
+//   node scripts/map-flight-check.mjs
+// PORT=5175 for a dev server on another port; OUT=dir for a screenshot.
+import { chromium } from 'playwright-core';
+
+const out = process.env.OUT ?? null;
+const PORT = process.env.PORT ?? '5173';
+const URL = `http://localhost:${PORT}/?quality=low#/universe`;
+const VIEW = { width: 960, height: 600 };
+const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const errors = [];
+let failed = 0;
+const ok = (good, what) => {
+  if (!good) failed++;
+  console.log(good ? 'ok  ' : 'FAIL', what);
+};
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const deg = (r) => (r * 180) / Math.PI;
+
+async function visitor(controls) {
+  const ctx = await browser.newContext({ viewport: VIEW });
+  await ctx.addInitScript((c) => {
+    window.localStorage.setItem('tp-intro', '1');
+    window.localStorage.setItem('tp-start', '"universe"');
+    window.localStorage.setItem('tp-tour', '"skipped"');
+    window.localStorage.setItem('tp-universe-online', JSON.stringify('off'));
+    window.localStorage.setItem('tp-universe-ship', JSON.stringify('xwing'));
+    window.localStorage.setItem('tp-universe-controls', JSON.stringify(c));
+    window.localStorage.setItem('tp-worlds', JSON.stringify('load'));
+    window.localStorage.setItem('tp-software', JSON.stringify('on'));
+    window.sessionStorage.setItem('tp-gl-anyway', 'true');
+    // a standard pad, its sticks and buttons set from the page by window.__pad
+    const pad = { connected: true, mapping: 'standard', id: 'probe pad', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    window.__pad = pad;
+    navigator.getGamepads = () => [pad];
+  }, controls);
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto(URL);
+  await page.waitForFunction(() => window.__universeDebug?.state?.ship && !window.__universeDebug.state.jump, null, { timeout: 240000, polling: 500 });
+  await page.waitForTimeout(3000);
+  // (the hand's: no trip, no lock, at rest and level)
+  await page.evaluate(() => {
+    const g = window.__universeDebug;
+    g.state.auto = g.state.pending = null;
+    g.state.lock = null;
+    g.state.ship = { ...g.state.ship, speed: 0, pitch: 0, bank: 0, rate: 0, tipRate: 0, rollRate: 0, slip: [0, 0, 0] };
+  });
+  return page;
+}
+const ship = (page) => page.evaluate(() => ({ ...window.__universeDebug.state.ship }));
+const axes = (page, a) => page.evaluate((v) => (window.__pad.axes = v), a);
+// wait for the ship to have flown `secs` of its own time (software GL draws a few frames a second)
+const flown = async (page, test, timeout = 60000) => page.waitForFunction(test, null, { timeout, polling: 100 });
+
+try {
+  const page = await visitor({});
+  // the left stick up: it gets going
+  await axes(page, [0, -1, 0, 0]);
+  await flown(page, () => window.__universeDebug.state.ship.speed > 2.5);
+  ok(true, `the left stick up gets it going (${(await ship(page)).speed.toFixed(2)})`);
+  // the right stick over: the nose swings round; let go, it stops
+  const a = await ship(page);
+  await axes(page, [0, -1, 1, 0]);
+  await flown(page, () => Math.abs(window.__universeDebug.state.ship.rate) > 1.5);
+  const b = await ship(page);
+  ok(b.rate < -1.5, `the right stick swings the nose right (rate ${b.rate.toFixed(2)})`);
+  await axes(page, [0, -1, 0, 0]);
+  const let0 = await ship(page);
+  await flown(page, () => Math.abs(window.__universeDebug.state.ship.rate) < 0.001);
+  const c = await ship(page);
+  const past = deg(Math.abs(wrap(c.heading - let0.heading)));
+  console.log(`swung ${deg(Math.abs(wrap(b.heading - a.heading))).toFixed(1)}°, ${past.toFixed(1)}° on after the stick was let go (read a frame after, at software GL's frame)`);
+  ok(past < 25, 'and stops soon after it’s let go');
+  ok((c.slip ?? [0, 0, 0]).every((v) => v === 0), 'with the assist, no slide');
+  if (out) await page.screenshot({ path: `${out}/pad.png` });
+  await page.context().close();
+
+  // the assist off: a turn slides
+  const drift = await visitor({ flightAssist: 0 });
+  await axes(drift, [0, -1, 0, 0]);
+  await flown(drift, () => window.__universeDebug.state.ship.speed > 2.5);
+  await axes(drift, [0, -1, 1, 0]);
+  await flown(drift, () => Math.hypot(...(window.__universeDebug.state.ship.slip ?? [0, 0, 0])) > 1);
+  const d = await ship(drift);
+  ok(Math.hypot(...d.slip) > 1, `with the assist off a turn slides across the nose (${Math.hypot(...d.slip).toFixed(2)} a second)`);
+  if (out) await drift.screenshot({ path: `${out}/drift.png` });
+  await drift.context().close();
+  ok(errors.length === 0, `no page errors (${errors.slice(0, 3).join(' | ') || 'none'})`);
+} catch (e) {
+  failed++;
+  console.log('FAIL', e.message);
+} finally {
+  await browser.close();
+}
+process.exit(failed);
