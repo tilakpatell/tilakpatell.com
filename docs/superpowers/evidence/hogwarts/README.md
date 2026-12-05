@@ -1276,6 +1276,16 @@ A duel between two others was invisible to anyone watching: each cast went to th
 
 Left before (`main`), right after: Ada and Bram duelling on the lawn, from a step away, one bolt each way held part way for the picture (a frame in this container's software renderer takes longer than a bolt's flight). Only the bolts' sparks show: the bolt's own body (`play/glow.js`'s `createBolt`, transparent) is not drawn on this renderer, here or in the duellists' own view (`duel-Bravo.webp`); an opaque copy of its material, put beside it, draws. Reported, not changed here. ![](figures9b-spectate-high.webp)
 
+### Black cloth that reads as cloth, and the crest in the house’s colours
+
+The robes, Snape’s coat and the students’ hair were painted near pure black (half of a student’s picture under a twentieth of white), so at arm’s length a figure was a black shape with a face. Each picture’s dark cloth is now lifted once, as it loads, to a charcoal of about a quarter of white (some 5 % of the light reflected once drawn, as black wool reflects; a tenth still drew as black), keeping every step of its shading so a fold stays a fold (`cast/cloth.js`). Coloured paint and anything lighter is left alone. On mid and up the figure’s material also takes a soft, dark cloth sheen where it turns from the light; low keeps the model’s own. The crest on the chest is as warm as a face’s shading, so it can’t be told from the skin islands’ edges by colour. It is told by having no skin within three texels, and takes the house’s second colour. The trim is now dyed only where no skin is near too, which keeps the dark red and orange at a face’s edge off the face (`cast/house.js`). Not done: a sheen on hair that differs from cloth’s. Hair and robe share one material and one picture, with nothing in the model that tells them apart.
+
+Two metres off, two first-years (Gryffindor, Slytherin), Snape and McGonagall, left `main` and right after: by day on the lawn on high, by the Charms classroom’s lamps at night on high, and by day on low.
+
+![](figures9c-cloth-high.webp)
+![](figures9c-cloth-lamp-high.webp)
+![](figures9c-cloth-low.webp)
+
 ## The arrival’s boathouse and the walk up the Great Hall (`claude/hogwarts-intro-9-b`, 2026-12-05)
 
 960 × 540, the ride from the boathouse’s beat; before on the left, after on the right.
