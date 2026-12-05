@@ -304,7 +304,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
           Lighting the lamps…
         </div>
       )}
-      {live && <HeroEntry ref={hero} view={view} mode={mode} cue={cue} walking={partyWalk} />}
+      {live && <HeroEntry ref={hero} view={view} mode={mode} cue={cue} walking={partyWalk} onEarn={mark} />}
       {live && !partying && (
         <Hud
           className="dk-hud"

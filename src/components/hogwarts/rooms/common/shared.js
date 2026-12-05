@@ -314,7 +314,7 @@ export function commonRoom(spec) {
     if (spec.staircaseDoor) {
       doubleDoors(kit, { at: spec.staircaseDoor, ry: Math.PI, w: 1.7, h: 3.35 });
     }
-    const parts = spec.make(kit, { tier, renderer, props, group, rt, tell, toast, place: (at, yaw) => ctx.place?.(at, yaw), enter: (id) => ctx.enter?.(id), lesson: ctx.lesson ?? null }) ?? {};
+    const parts = spec.make(kit, { tier, renderer, props, group, rt, tell, toast, load: ctx.load ?? ((url) => rt?.assets?.gltf?.(url)), place: (at, yaw) => ctx.place?.(at, yaw), enter: (id) => ctx.enter?.(id), lesson: ctx.lesson ?? null }) ?? {};
     // (the bare walls a room leaves for pictures hung with the kit’s picture(): the paintings lane paints them)
     for (const h of [...(spec.hangs ?? []), ...(parts.hangs ?? [])]) picture(kit, h);
     // (the pictures the room asked for, hung before the kit is built: their frames go into it)
@@ -437,6 +437,8 @@ export function commonRoom(spec) {
       full: spec.full,
       exposure: spec.exposure,
       shade: spec.shade,
+      // (settled when what the room loads late has come: its models; the door's cover waits for it)
+      ready: parts.ready ?? null,
       hangs: [...(spec.hangs ?? []), ...(parts.hangs ?? [])],
       // (where each lesson held here is set out, in the room’s frame: Lane E’s hook)
       lessons: parts.lessons ?? {},

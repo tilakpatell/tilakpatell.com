@@ -1368,6 +1368,11 @@ The whole ride again on `main` once the six text-to-3D students landed, high, on
 The owner, in Edge on a Mac: the arrival and the boats load in slowly, and the doors and the Sorting are a black screen. Reproduced on WebGPU here (Chromium’s SwiftShader adapter, its fallback flag hidden from the runtime, `?quality=high`, `arrive('doors')`): the device was lost seconds in and the runtime rebuilt the world on WebGL 2, after which the doors and the hall drew (black only in their fades). The loss is the figures lane’s (the far castle’s byte attribute, no WebGPU vertex format; a second loss, “Instance dropped”, with that patched here, may be SwiftShader’s). The arrival’s side: the cover over a cut (#1572) lifted once the programs’ count stood still six frames, and on WebGPU the pipeline guard builds a few at a time with a gap between, so the count stood still in a gap and the rest came in in the picture; and a part’s figures were never waited for. The cover now lifts on a pure rule (`world/arrival.js`’s `coverStep`, tested): the count still six frames *and* nothing settling, the renderer’s pipelines on their way (`gfx.settling()`, where the runtime gives it) and the part’s figures (the station’s at the station, the boats’ at the path, the steps’ at the boathouse); always at a cap of ride seconds (the hall 4, the rest 2.5, as before), held past it only while the part’s figures are not in (to 5 at the station, 4 at the path and the boathouse), so the black is no longer than it was where they are in, and can never stay. The cap is counted on the wall’s clock (`createArrival`’s `clock`): a ride frame is at most a quarter second (`RIDE_STEP`), so on slow frames, a shader made in each, a cap in the ride’s seconds was many times as long in the wall’s, all of it black. And the Hat’s shot, from under its brim for sixteen seconds, was a slot a sixth of the view’s height in near-black felt: on a dim screen, a black one. The gap is two fifths of the height now and the felt a brown that takes the hall’s light (`world/arrival/hat.js`). High, the Hat’s beat, before above: ![](intro10-hat-brim.webp)
 
 The whole ride on WebGL (software GL here, so only comparative), before and after, from the station to the feast: on `high` 414.5 s of the wall and 50.8 s of it under black before, 348.5 and 20.8 after (shaders linked in a frame you see: 74 before, 60 after, more of them now at the path’s cut); on `mid` 354.1 and 69.7 before, 355.9 and 69.6 after.
+
+### The hall’s cut waits for the hall (`claude/hogwarts-intro-10-e`)
+
+What else in the arrival waits on the ride’s clock where the eye sees black, after the cover’s cap went onto the wall’s: the fades and the platform’s and the cliff’s holds are the ride’s own time and slow with it (a frame of the ride is at most `RIDE_STEP`, so on frames slower than a quarter second the whole ride slows, not the black alone); the Hat’s brim fades on the ride’s seconds and is never black; the room host’s cover is two frames. One was not bounded by what it waited for: the Great Hall is fetched and built by the room host at its own cut, and until it is in the shot has nothing in it, but the hall’s cover lifted at its 4 s cap whether it was in or not, onto an empty, black room. It now holds while the hall is still coming, to 10 s of the wall at most (`COVER_WAIT.hall`, tested), and the hall’s code is fetched as the steps begin (`rooms/host.js`’s `LOCAL.greatHall.load()`), so at the cut it is built from what is already here.
+
 On a first visit the ride's first shot is the station, and the module's `ready` now waits on its figures as well as its compile (`world/arrival.js`'s `opening`, through `arrivalLater.js`), so the runtime's loading veil stays up for them (4 s at most, `READY_WAIT`) and the station's cover is the rest, not a black stage.
 
 ## Figures, round nine (`claude/hogwarts-figures-9`, `-b`, `-c`, 2026-12-05)
@@ -1494,6 +1499,62 @@ The arrival's own night over the grounds' (`world/arrival/grade.js`), the aim a 
 - Main (left) against this (right), on high: the station's wide and the walk up the platform, the boats on the lake twice, the hall from a bench. The boats and the hall are shot with #1632's crowd fix on both sides (without it the crowd's page error leaves the frame black, on main too). On mid: the station's three beats. ![high](grade10-high.webp) ![mid](grade10-mid.webp)
 - With the station's light (#1633) as well (main, the light alone, the light and this): the Express a full scarlet, the coat brown. Together the red is near its limit, so its glow (`#300306` in `station.js`) is looked at again once both are in. ![with the light](grade10-with-light.webp)
 - The hall's warm cast on the crowd's faces and hair is the same with and without the grade: it is the hall's light, not the night's.
+
+### Crowd seats made sharp on demand (`claude/hogwarts-cast-10-f`)
+
+- **A crowd boots small and sharpens what you come near.** Every crowd body still boots from its small cut (the first download is unchanged), and a body is made sharp on demand (`cast/crowd.js`'s `sharpen` and `upgrade`): its full cut is fetched and its near seats baked again from it, drawn in place of the small cut's once ready, with nothing torn down meanwhile. Which, and when (`sharpen`, tested): the nearest body within arm's length (6 m) at once, the one beside you in the boat on the ride; any body within 15 m once the crowd has been on screen 20 s (the hall's next tables, a platform walked along). The bakes and cuts are keyed by the file they came from, so a near bake from the small cut and one from the full cut never stand in for each other.
+- Boot slice, high (`node scripts/hogwarts-check.mjs station boats`): 9.3 MB, as before (#1598: 9.2 to 9.3). The nearest body in your boat is asked for on the ride (in this container it was asked for later in the ride than the check's window, which the boat strip's log shows, so it is not in the count). On a real chip it comes during the ride: one full cut, about 0.2 MB, about 9.5 MB in all, inside the 9.6 MB the boat was allowed. Two would have been 0.4 MB, over it.
+- The bench's end at the Great Hall, at the camera's own pixels, the small cut (main) and made sharp (after 150 s in the hall: `HALL_WAIT=150000 CROP=0.45,0.3,0.55,0.7 node scripts/hogwarts-figure-shots.mjs hall`): ![bench](cast10-bench-near-before-after.webp). At this distance the two are close; the full cut's 1,024 px picture shows in the scarves' stripes and the hair, and more as a seat fills the screen.
+- The boat on the ride: in software GL the near bakes outlast the strip, so the strip is the same as #1598's; not shown again.
+
+### The crowd's page error at the station and the boats (`claude/hogwarts-cast-10-m`)
+
+- `node scripts/hogwarts-figure-shots.mjs hall boats` logged a page error on main ("Cannot read properties of null (reading 'element')", in three's morph build), and the station's beats did too. A crowd's set was made with no instances (count 0, hidden until laid out) and an empty set went back to none; built so (a warm-up compiles the hidden ones), three reads a single instance's moment from the influences the crowd's sets have none of. A set is now never drawn with fewer than two (`cast/crowd.js`'s `spareTo`), the spare ones at no size, and the same run logs none.
+
+### The hippogriff (`claude/hogwarts-cast-10-e`)
+
+- **The paddock's hippogriff was a stand-in** of spheres, cones and boxes (`play/props.js`'s `buckbeak`). It is now a model made with Meshy from words (`scripts/hogwarts-cast-meshy.mjs`'s `BEASTS` and its `beast` step: text-to-3D with no pose and no rig, three cuts stood on their hooves at the origin and scaled to 2.2 m): a storm-grey eagle's head, neck, wings and taloned forelegs on a dapple-grey horse's body, hind legs and tail, standing, wings folded. 30 credits. Cuts 16,000 / 9,000 / 3,054 triangles, 271 / 221 / 88 KB; `PROPS.buckbeak.glb` loads the middle one in the stand-in's place, so the lesson's bow, rearing and ride are as they were.
+- **A gentle idle in code** (`play/lessons/buckbeak.js`): a breath that lifts his chest, a slow shift of his weight and a turn of the head's whole line, under the rearing and the bow.
+- **What a rig would need**: Meshy's rigger takes a biped or a four-legged body, not both with wings; a hippogriff is four-legged with a bird's forelegs and two wings. A rig of its own would want a quadruped skeleton (spine, neck, head, four legs, tail) plus two wing chains (shoulder, elbow, wrist, a few primary feather bones), weighted by hand or by Blender's heat weights on the desktop (`scripts/rig/skin.py`'s way), and a walk, a rear and a wing-beat made for it: the site's clip library has none for a four-legged body.
+- Four views, both cuts: ![hippogriff](cast10-hippogriff.webp)
+
+### Trelawney's middle cut whole (`claude/hogwarts-cast-10-g`)
+
+- The small teal patch left on her cheek (#1600) is gone: her middle cut, drawn on high and mid, is now her fine cut's 14,524 triangles, never simplified (`--whole`, kept in her task entry), 562 KB against 509. `rig-check` then measures her walk's toes sliding 0.157 m/s against its 0.15: taken for her alone, as her feet are under a hem to the floor (the coordinator's call). No credits. Before and after: ![face](cast10-trelawney-whole.webp)
+
+### The crowd's seats in both their house's colours (`claude/hogwarts-cast-10-h`)
+
+- **A table wore its house's first colour on Gryffindor's gold.** The crowd's shader (#1537) dyed only the trim's crimson, so a Slytherin table read green and gold, Ravenclaw blue and gold, Hufflepuff yellow and gold, where your own figure and the other players (dyed on a canvas, `cast/house.js`'s `recolour`) wore both. The shader now dyes the gold too, in the house's second colour, told as `trimOf` tells it with each body's floors (`TRIM`): `cast/house.js`'s `seatDye` is the same rule in plain code, and its tests hold every new student's own trim, as measured in its middle and small cuts' pictures (`cast/fixtures/trim-medians.json`), to its table's two colours in each house, and keep a face, a brown skin, auburn and brown hair and the robe as painted. The seat's texture carries the second colour in a second row; one draw a set still.
+- Not whole: at the hall's warm lamps a scarf's gold in shade falls under a body's floors here and there (student-b's paler gold, student-e's, whose floor keeps her skin clear) and stays painted, and the crimson's darkest folds stay red. A Hufflepuff seat now reads yellow and black on most bodies, a Slytherin one green and silver.
+- Before (left) and after (right), a Hufflepuff and a Slytherin seat on high (`node scripts/hogwarts-figure-shots.mjs hall-houses`), and the four tables on mid after: ![dye](cast10-seat-dye-before-after.webp) ![mid](cast10-seat-dye-mid.webp)
+
+### The Express in scarlet (`claude/hogwarts-cast-10-i`, the owner's “the train is red”)
+
+- **The train read brown at night.** The engine's body was painted a dark maroon (its atlas averaged sRGB 73, 25, 25) and the coaches' livery bands a maroon too (an earlier `recolour`), on a coach exterior marked fully metal, which with nothing to mirror drew a grey-brown. Both are now a true scarlet (`world/heroes.js`'s `recolour`: the engine's whole body atlas, the coach's two panel bands), the wear and the gold lining kept, and the coach's exterior no metal (`matte`). The downloads are not in this container (the owner's token is the desktop's), so `node scripts/hogwarts-models.mjs --repaint express-engine express-coach` lays the livery on the cuts already shipped; a cut made afresh from the download takes the same. Bytes: the engine 1,490 → 1,596 KB and 931 → 981 KB (lo), the coach about the same (556 → 557, 363 → 357).
+- Four views of each, before and after (lit as the sheet lights it): ![train](cast10-train-before-after.webp)
+
+## Station, round ten (`claude/hogwarts-station-10`, `-b` …, 2026-12-05; the owner: “improve the lighting and textures and angles for the train station”)
+
+The arrival's station is a set built in code (`world/arrival/station.js`, `train.js`, `platform.js`), its own train among it; the grounds' station after the arrival is `world/grounds/station.js`. The before pictures are `node scripts/hogwarts-figure-shots.mjs beats` (the new subject: each of the station's three beats begun on its own and shot 6 s in), on main a78a3615.
+
+### The paints
+
+- The Express a true scarlet enamel (`#b3141a` the engine, `#a3121a` the carriages, a twentieth of metal where a third had mirrored the night sky into pink and mauve); the platform's flags a warm grey stone (`#7d7367`, was `#aba6a1`, which read as frost under the moon); the fence stained timber (`#5c4a38` over the wood scan, was a near-white, the brightest thing in the night; on low it joins the wood, not the cream); the teal-grey trunks oxblood (`#5e2a22`).
+- What it shows: the fence reads as timber and the trunks as leather; the train and the flags move less than their paint does, because the light decides how they read (a blue fill from the sky and the moon over everything, and the lamps' pools laid on as glowing cards). The lighting is the next pull request.
+- The wide (high, the 5th frame) and the walk up the platform (the 3rd), before and after; the wide on mid; the fence at arm's length: ![high](station10-paints-high.webp) ![mid](station10-paints-mid.webp) ![near](station10-paints-near.webp)
+
+### The light (`claude/hogwarts-station-10-b`)
+
+- **The night was a blue fill over everything**: the sky's hemisphere light at 1.35 and the moon at 2.1, both blue, bleached the flags to frost and the train's scarlet to pink, and the lamps (38, reaching 17 m) left small pools with nothing warm about them. Now the sky a deeper blue at 0.9 (1.4 on low, which has no moon), the moon at 1.3 for the edges, and each lamp a soft warm white (`#ffc58a`, 24, reaching 22 m, decay 1.4; an orange lamp on a deep red reads salmon, and at 46 the flags by each lamp blew out to cream), its pool card at 0.22. No new light, so no draw or pixel more.
+- **The Express was pink-grey, whatever its red**: its flat sides (the cab's, the tender's, the carriages') came out a dusty pink however deep the paint. Tried in turn, each in the platform beat with the tender's side measured: a darker red, a duller finish, the fog off, the steam off, a sheen turned down; none moved it. A blue paint in its place came out grey-blue: a grey laid over the paint, not the paint's own. Out of the house's look it came out scarlet: the look's bounce of the flags' colour up onto low, upright faces. So the Express's enamel (`enamel()` in `station.js`: `#8e0e15` the engine and tender, `#6c0a12` the carriages) is out of the look, its sheen a fifth of a standard paint's, a little red glow of its own (`#300306`) so it is red in the dark. The tender's side, measured: (162, 107, 80) before, (75, 37, 43) now.
+- **The gamekeeper's coat read ochre**: the lantern's flicker set its light to 30 every frame, whatever it was made at; now it flickers about its own 9 (and the light on his face 4). And his coat's browns deepened as the figure is cut (`tone` in `scripts/hogwarts-cast-figures.mjs`, `deepen()` in `scripts/hogwarts-cast-meshy.mjs`: hues 12°–45° in the darker half, a little more saturated and lower; no credits, the same model re-cut). The coat reads a dark brown.
+- Main (left) against this (right): the wide, the gamekeeper, the walk up the platform, on high and on mid: ![high](station10-light2-high.webp) ![mid](station10-light2-mid.webp) (the first pass, for the record: ![high](station10-light-high.webp) ![mid](station10-light-mid.webp))
+- Still to do: the angles (`-c`, below), and the arrival's night grade (the shade's violet over everything, with the intro lane).
+
+### The angles (`claude/hogwarts-station-10-c`)
+
+- **The wide was a crane over the fence**: 4.6 m up and 46° wide, the students small and the train cut at the frame's edge. Now a person's eye on the platform (`STATION_EYE`, 1.62 m, in `world/arrival/shots.js`), between the trunks and the students, a longer lens (36° easing to 40°) down the platform to the engine and its steam: the carriages lead the eye along the left, the lamps along the right. The gamekeeper's and the platform's beats were already at a person's height and stay; a test holds all three between 1.3 and 1.9 m and no wider than 40°.
+- The light's revision (left) against this (right), the 2nd, 4th and 5th frames of the wide, on high and on mid: ![high](station10-angles-high.webp) ![mid](station10-angles-mid.webp)
 
 ## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
 
@@ -1763,6 +1824,36 @@ Measured with `LINKS=room:<id> node scripts/hogwarts-figure-shots.mjs links` (20
 | Professor McGonagall's office | low | 19 → 3 | 19 → 19 |
 
 None wasted on high (a link made twice); 2 → 4 on the Great Hall's low. Where the Great Hall's 17 fall (`WHERE=1`): most in a single-target pass that is not the scene's (`rt:1x4`, no MRT), a few in figures that arrive after the room is shown. The compile on the scene pass does not reach those; they are the figures lane's. Measured in this container's software renderer while other work ran, so the times (the room shown 0.1–0.3 s later on low, the longest frame) are rough; the owner's machine will say more.
+
+### Rooms 10d: the Great Hall's colours (`claude/hogwarts-rooms-10-d`)
+
+At the feast the hall was one warm amber: the stone, the flags, the tables and the faces all the same orange-brown, the banners the only other colour. The warm is meant to be the candles' light, not the stone's paint. Now, mid and up (`rooms/greatHall.js`):
+
+- The hall's stone its own grey: the ashlar, the dressed stone and the flags' beige cooled in this room's kit alone (`kit.tune(name, fn)`, new: a material and its square twin after the build).
+- The candles' fill from above paler and less orange, and the bounce off the flags a cool grey instead of brown.
+- The look's shade in the hall a cool dark instead of the rooms' warm brown.
+- By night a little cool moonlight from the east windows' side; the sun by day, as before.
+
+The cressets' wash, the fires and the candles stay as warm as they were, so the warmth is where the light is. Low keeps its own fill, the flags' bounce greyed a little. Before on the left, high above mid, 20:00 at the feast, from the doors and from a seat at Gryffindor's table:
+![](rooms10-hall-colour-doors.webp)
+![](rooms10-hall-colour-seat.webp)
+
+Draws and triangles unchanged (from the doors 106 high, 104 mid, 88 low). Console errors: none. The common rooms are next only if their pictures show the same monotone.
+
+### Rooms 10e: the owls and the busts are models (`claude/hogwarts-rooms-10-e`)
+
+The outside lane's two models (#1629, `world/heroes.js`'s `owl` and `bust`) in place of the shapes drawn in code:
+
+- **The Owlery** (`rooms/owlery.js`): one owl stood on every perch at once, a draw for the lot (`rooms/parts/model.js`, new: a model instanced at many places, a colour a place), recoloured per owl, tawny darker and redder, barn paler; a little over life size so they read from the floor. Hedwig is the same owl drawn white (the plumage's brightness as white, its darker flecks a soft grey). Each owl turns to keep you in sight, a snap at a time, one owl a frame. The drawn owls stand in until the model is in, and where it fails to load; the door's cover waits for it (the room's `ready`).
+- **The library's busts** (`rooms/dressing/bust.js`'s `busts`): the long-bearded scholar in marble on his fluted pedestal, both either side of the way in, one draw. Low has none, as before.
+
+Before on the left, the white owl at arm's length and the ledges from the floor (high above low), then a bust at arm's length and the two across the library (high), 14:00:
+![](rooms10-owl-close.webp)
+![](rooms10-owlery.webp)
+![](rooms10-bust-close.webp)
+![](rooms10-bust-room.webp)
+
+Cost: the Owlery draws 26 on high instead of 27, and 237k triangles instead of 55k (47 owls of 4,000); on low 25 draws instead of 26, and 53k triangles instead of 32k (the light cut, 1,400 an owl). The library draws 29 instead of 32 on high, 243k triangles instead of 235k; low as it was. Within a room's 300 draws and 800k triangles. Console errors: none.
 
 ### The forest path’s lanterns (`claude/hogwarts-outside-9-i`)
 

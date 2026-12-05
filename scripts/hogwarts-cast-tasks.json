@@ -387,15 +387,15 @@
       "sizes": {
         "hq": {
           "triangles": 14000,
-          "bytes": 460304
+          "bytes": 418792
         },
         "mid": {
           "triangles": 8000,
-          "bytes": 234976
+          "bytes": 223904
         },
         "lo": {
           "triangles": 2482,
-          "bytes": 104268
+          "bytes": 101620
         }
       },
       "hipsY": 116.5,
@@ -1650,15 +1650,15 @@
           "bytes": 733392
         },
         "mid": {
-          "triangles": 10279,
-          "bytes": 520788
+          "triangles": 14524,
+          "bytes": 575160
         },
         "lo": {
           "triangles": 2491,
           "bytes": 137172
         }
       },
-      "hipsY": 65.5,
+      "hipsY": 65.7,
       "by": "meshy",
       "at": "2026-12-05"
     }

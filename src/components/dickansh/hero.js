@@ -30,6 +30,16 @@
 
 import { PLAYER } from './watch';
 
+// the party's own view (./heroset.js's `party` spot, where the entry's crane
+// ends): from over the gate, down the red carpet to the dance floor and the
+// house; high enough that the cutouts at the gate stand below the frame
+// rather than in its bottom corners
+export const PARTY_VIEW = { target: [0, 3, 2], dist: 62, pitch: 0.5 };
+// the marigolds on the red carpet's arches (./heroset.js, radius 3.4): from
+// shoulder to shoulder, their lowest bead well over a walker's head and out
+// of the eye's way on foot
+export const ARCH_SWAG = { x: 1.7, y: 2.95, sag: 0.25 };
+
 export const COUNT = 5;
 export const BOOM = 1;
 export const SLOW = 9;
@@ -81,8 +91,8 @@ export function titleAt(t) {
 
 // ---- the dances ----
 
-export const DANCES = ['disco', 'bolly', 'thumka', 'bhangra', 'pushpa', 'uncle', 'statue', 'slow', 'paparazzi', 'dj', 'walk', 'dhol', 'cook', 'wave'];
-const BPM = 128;
+export const DANCES = ['disco', 'bolly', 'thumka', 'bhangra', 'pushpa', 'uncle', 'statue', 'slow', 'paparazzi', 'dj', 'walk', 'dhol', 'cook', 'wave', 'jump', 'handsup'];
+export const BPM = 128;
 const TAU = Math.PI * 2;
 
 const rest = () => ({ bob: 0, sway: 0, twist: 0, lean: 0, nod: 0, fwd: [0.05, 0.05], out: [0.12, 0.12], elbow: [0.15, 0.15], hip: [0, 0], knee: [0, 0] });
@@ -257,6 +267,28 @@ export function poseOf(kind, t, seed = 0) {
       p.elbow = [1.1, 0.65];
       p.lean = 0.2;
       p.nod = 0.25;
+      break;
+    }
+    case 'jump': {
+      // the drop: everyone off the ground between beats, landing on them, both arms up (all at once, whatever the seed)
+      const up = Math.max(0, Math.sin((((t * BPM) / 60) % 1) * Math.PI));
+      p.bob = up * 0.38;
+      p.out = [2.5 + up * 0.3, 2.5 + up * 0.3];
+      p.fwd = [0.2, 0.2];
+      p.elbow = [0.2, 0.2];
+      p.knee = [0.5 * (1 - up), 0.5 * (1 - up)];
+      p.hip = [0.25 * (1 - up), 0.25 * (1 - up)];
+      p.nod = -up * 0.15;
+      break;
+    }
+    case 'handsup': {
+      // the build: hands up and waving side to side, bouncing on the knees
+      p.out = [2.4 + s1 * 0.2, 2.4 - s1 * 0.2];
+      p.fwd = [0.15, 0.15];
+      p.elbow = [0.25, 0.25];
+      p.sway = s1 * 0.12;
+      p.knee = [0.12 + hit * 0.2, 0.12 + hit * 0.2];
+      p.bob = -hit * 0.06;
       break;
     }
     case 'wave': {

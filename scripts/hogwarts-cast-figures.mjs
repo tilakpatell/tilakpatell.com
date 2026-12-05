@@ -53,6 +53,8 @@ export const FIGURES = {
     kind: 'staff',
     tall: true,
     words: true,
+    // (his brown coat deepened as it is cut: it read beige under the platform's lamp, scripts/hogwarts-cast-meshy.mjs's deepen)
+    tone: { hue: [12, 45], under: 0.55, sat: 1.4, value: 0.85 },
     build: 'a huge broad round body, thick strong arms and legs',
     look: 'A huge, burly gamekeeper twice as broad as a person, with a wild bushy black beard and long shaggy tangled black hair, small kind black eyes and a big round belly. A heavy brown moleskin overcoat with deep patch pockets, open at the front and reaching his knees, over a brown waistcoat and a rough cream shirt, brown trousers, big brown boots.',
   },

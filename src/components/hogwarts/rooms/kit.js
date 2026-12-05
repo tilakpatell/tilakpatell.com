@@ -10,6 +10,7 @@
 //   MATS: { name: { colour, scan, from, metres, strength, normal, rough, metal } }
 //   createRoomKit({ tier, lowColourScans }) → kit (the house’s look goes on when the room’s group is adopted)
 //     kit.mat(name) → the material (made once a kit; a scan worn when it loads)
+//     kit.tune(name, fn) → fn(material) on the named material and its square twin (after the build: a room's own toning)
 //     kit.paint(hex, opts) → a plain material in the look, by colour (paint; opts.wash: true or { top, amp }, a
 //       plastered surface's limewash, parts/surfaces.js, mid and up)
 //     kit.cloth(hex, { rough, side, weave, nap, sheen, glow }) → cloth by colour, woven and napped (parts/surfaces.js;
@@ -155,6 +156,13 @@ export function createRoomKit({ tier = 'high', lowColourScans = [] } = {}) {
   const kit = {
     colliders,
     tier,
+    // (a material by name changed after the build, its square faces' twin with it: a room's own toning)
+    tune(name, fn) {
+      const m = kit.mat(name);
+      fn(m);
+      const twin = square.get(m)?.twin;
+      if (twin) fn(twin);
+    },
     mat(name) {
       if (!mats.has(name)) {
         const spec = MATS[name];

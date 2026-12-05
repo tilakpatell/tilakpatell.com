@@ -27,7 +27,7 @@
 //   createStation({ rt, kit, tier, at }) → { group, step(dt, { camera, beat, since }), info(), dispose() }
 
 import * as THREE from 'three';
-import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
+import { MeshBasicNodeMaterial, MeshPhysicalNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import { length, lights as lightsOf, smoothstep, uv, vec3 } from 'three/tsl';
 import { createCrowd } from '../../cast/crowd';
 import { CROWD, figure } from '../../cast/figures';
@@ -71,22 +71,37 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
     own.push(m);
     return m;
   };
+  // The Express's enamel. Out of the house's look (lib/three/houseNodes.js): under it the cab's, the tender's
+  // and the carriages' flat sides came out a pink-grey however deep the red, a grey laid over whatever the paint
+  // (a blue tried in its place came out grey-blue), from the look's bounce of the flags' colour up onto low,
+  // upright faces; out of it they are scarlet, lit by the lamps. Its sheen turned down (a standard paint's, at a
+  // glance along a flat side, read pink), and a little of the red's own glow, so it is red in the dark.
+  const enamel = (hex, o = {}) => {
+    const m = new MeshPhysicalNodeMaterial({ color: new THREE.Color(hex), emissive: new THREE.Color('#300306'), roughness: o.rough ?? 0.6, metalness: 0, specularIntensity: 0.2, side: o.side ?? THREE.FrontSide });
+    m.userData.noHouse = true;
+    own.push(m);
+    return m;
+  };
   const glass = new MeshStandardNodeMaterial({ color: 0x9fb4b8, transparent: true, opacity: 0.2, roughness: 0.06, metalness: 0, depthWrite: false });
   own.push(glass);
   // a pool of light on the ground: a card whose glow falls off from its middle
   const pool = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   pool.userData.noHouse = true;
   const fall = smoothstep(0.5, 0.0, length(uv().sub(0.5)));
-  pool.colorNode = vec3(1.0, 0.63, 0.3).mul(fall.mul(fall)).mul(0.3);
+  pool.colorNode = vec3(1.0, 0.63, 0.3).mul(fall.mul(fall)).mul(0.22);
   own.push(pool);
 
   const surfaceMaps = new Map();
   const surface = (...args) => arrivalSurface(K, surfaceMaps, ...args);
-  const paving = surface('flags', '#aba6a1', 4.8, 0.82);
+  // (a warm grey stone, darker than it was: a pale flag under the moon read as frost, and the lamps' pools barely showed on it)
+  const paving = surface('flags', '#7d7367', 4.8, 0.86);
   const M = {
-    red: K.paint('#b01818', { rough: 0.34, metal: 0.3 }),
-    red2: K.paint('#b01818', { rough: 0.34, metal: 0.3, side: THREE.DoubleSide }),
-    carRed: K.paint('#7e1518', { rough: 0.4, metal: 0.2 }),
+    // (the Express a deep scarlet enamel: with a third of metal the engine mirrored the night sky and read pink,
+    // and the carriages' red a mauve; and a red as light as a scarlet swatch, lit by the lamps, the house's
+    // Neutral tone mapper takes toward white, to salmon: so its value is low, and the lamps make it glow red)
+    red: enamel('#8e0e15', { rough: 0.5 }),
+    red2: enamel('#8e0e15', { rough: 0.5, side: THREE.DoubleSide }),
+    carRed: enamel('#6c0a12', { rough: 0.65 }), // (deep and dull: the house's Neutral tone mapper takes a bright lit red to salmon)
     black: K.paint('#17171a', { rough: 0.5, metal: 0.45 }),
     soot: K.paint('#0b0b0c', { rough: 0.95 }),
     steel: K.paint('#a3a6aa', { rough: 0.32, metal: 0.9 }),
@@ -119,13 +134,13 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
     iron: K.mat('iron'),
     bench: surface('wood', '#916c4c', 2.2, 0.74),
     leather: K.paint('#5a3822', { rough: 0.68, scan: 'wood', metres: 0.5, strength: 0.25 }),
-    leather2: K.paint('#2f3b34', { rough: 0.7 }),
+    leather2: K.paint('#5e2a22', { rough: 0.7 }), // (oxblood: the teal-grey trunks read as plastic)
     strap: K.paint('#2a1a10', { rough: 0.8 }),
     owlWhite: K.paint('#e8e4da', { rough: 0.95 }),
     owlTawny: K.paint('#8a6238', { rough: 0.95 }),
     owlBarn: K.paint('#c9a877', { rough: 0.95 }),
     owlEye: K.glow('#ffc94a', 1.2),
-    fence: K.paint('#b8b2a2', { rough: 0.85 }),
+    fence: K.paint('#5c4a38', { rough: 0.9, scan: 'wood', metres: 1.2, strength: 0.35 }), // (stained timber: a white fence was the brightest thing in the night)
     stone: surface('stone', '#c5b49e', 3.4, 0.9),
     ashlar: K.mat('ashlar'),
     slate: K.mat('slate'),
@@ -155,9 +170,9 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
     same('brass', 'gold', 'copper');
     same('roof2', 'roof');
     same('red2', 'red', 'bucket', 'signalRed');
-    same('bench', 'varnish', 'boards', 'darkoak');
+    same('bench', 'varnish', 'boards', 'darkoak', 'fence');
     same('leather', 'leather2', 'owlTawny', 'owlBarn', 'pot');
-    same('frame', 'fence', 'valance', 'owlWhite');
+    same('frame', 'valance', 'owlWhite');
     same('signBoard', 'doorPanel');
     same('mantle', 'lamp', 'clockface', 'owlEye');
     same('window', 'fire', 'fireglass', 'blind');
@@ -287,10 +302,12 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   // own light is gone: the lamp at 28 lights its underside as well, and its hung lamps lay their pools)
   // (on a phone the moon’s share is the sky’s: every light is paid for at every pixel, and one that
   // is switched off is paid for all the same, so the ones a phone does not have are not made)
-  const sky = new THREE.HemisphereLight(0x6b7fb5, 0x1a1c22, low ? 2.0 : 1.35);
+  // (the night a deep blue fill, less of it than it was: a strong sky and moon bleached the flags and the train's
+  // scarlet to a frosty pink, and left the lamps' pools nothing to be warm against)
+  const sky = new THREE.HemisphereLight(0x4f5d86, 0x17181d, low ? 1.4 : 0.9);
   group.add(sky);
   if (!low) {
-    const moon = new THREE.DirectionalLight(0x9db4e6, 2.1);
+    const moon = new THREE.DirectionalLight(0x9db4e6, 1.3);
     moon.position.set(-30, 60, -70);
     moon.target.position.set(0, 0, 0);
     group.add(moon, moon.target);
@@ -299,7 +316,8 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   const lamps = LIGHTS[tier] ?? 4;
   const litAt = (shot) => LIT_FOR[shot].slice(0, lamps).forEach((x, i) => lights[i].position.set(x, LAMP_H - 0.25, lampZ - 0.15));
   for (let i = 0; i < lamps; i++) {
-    const l = new THREE.PointLight(0xffb469, 38, 17, 1.7);
+    // (each lamp's light wider and warmer: a pool of it on the flags from lamp to lamp, the night beyond)
+    const l = new THREE.PointLight(0xffc58a, 24, 22, 1.4); // (its peak lower and less orange: by the lamp the flags blew out to cream, and an orange light on a deep red reads salmon)
     group.add(l);
     lights.push(l);
   }
@@ -332,12 +350,14 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   LS.cyl(LK.glow('#ffb45c', 2.2, { transparent: true, opacity: 0.9 }), 0, -0.01, 0, 0.085, 0.085, 0.28, 'y', { seg: 8, open: true });
   LS.ball(LK.glow('#fff0c0', 5), 0, -0.04, 0, 0.04, { sy: 1.8, seg: 8 });
   LK.build(lantern, { shadows: false });
-  const lanternLight = new THREE.PointLight(0xffb066, 30, 16, 1.6);
+  // (a hand's width from his coat at 30 it bleached him a pale beige, and at 18 an ochre: 9, and less orange)
+  const LANTERN = 9;
+  const lanternLight = new THREE.PointLight(0xffc48a, LANTERN, 16, 1.6);
   // (a lantern held up lights the face over it: a little of its light put where his face can take it,
   // and on him alone: the set’s own surfaces are told the lights that reach them on the first frame)
   let face = null;
   if (!low) {
-    face = new THREE.PointLight(0xffb878, 9, 7, 1.5);
+    face = new THREE.PointLight(0xffc898, 4, 7, 1.5);
     face.position.set(STATION.hagrid[0] - 2.2, 2.7, STATION.hagrid[2] + 1.9);
     group.add(face);
   }
@@ -408,7 +428,7 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
         hand.applyMatrix4(inv);
         lantern.position.set(hand.x, hand.y - 0.3, hand.z);
       } else lantern.position.set(STATION.hagrid[0] - 0.4, 2.3, STATION.hagrid[2] + 0.3);
-      lanternLight.intensity = 30 * (0.9 + 0.1 * Math.sin(t * 9.7));
+      lanternLight.intensity = LANTERN * (0.9 + 0.1 * Math.sin(t * 9.7)); // (its flicker about its own 9: a stray 30 here undid the 9 above)
     },
     dispose() {
       backdrop.dispose();

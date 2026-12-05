@@ -26,7 +26,8 @@
 // item does the same, through ./viewNews.js). Every flight opens behind.
 //
 // It tells the page through rt.events:
-//   'hud' { speed, alt } (ten times a second at most)
+//   'hud' { speed, alt, heading (degrees, 0 north: −z), climb (m/s), mode ('fly' | 'hover' |
+//     'burn'), orbit (metres up where the air is left behind, or null) } (ten times a second at most)
 //   'toast' { text } (a crash, a build, the landing's lines)
 //   'shared' { build, unbuild, shield, others, kept } (./shared.js's prompt, four times a second)
 //   'landing' { phase, can, back, ship } (./landing.js's info, as it changes)
@@ -41,7 +42,10 @@ import { planetField } from '../../../lib/land/flight/field';
 import { arrivalShip } from '../../../lib/land/flight/arrival';
 import { seeded } from '../../../lib/seeded';
 import { LEVELS } from '../../../lib/device';
-import { SHIP, crashed, stepShip } from './flightRules';
+import { SHIP, burning, crashed, hoverOf, settles, stepShip } from './flightRules';
+import { LEAVE } from '../../../lib/land/flight/touchdown';
+import { createFlightFx } from './flightFx';
+import { createWonders } from './wonderScene';
 import { createFlightScene } from './scene';
 import { createGround, heroOf } from './ground';
 import { createMap } from './map';
@@ -68,6 +72,12 @@ export { KEYS, AXES, inputOf } from './keys';
 const QUIET = { keys: new Set(), pressed: new Set(), action: () => false, axis: () => 0, stick: { x: 0, y: 0 } };
 
 const HUD_EVERY = 0.1; // s
+// said once a flight, the first time the lift jets take the ship
+export const HOVER_WORDS = 'Hovering: W and S sink and rise, A and D slide, Q and E turn. Let down on flat ground to land.';
+// the HUD's mode: hovering once the jets hold most of it, burning past the top speed
+export const modeOf = (ship) => (burning(ship) ? 'burn' : hoverOf(ship.speed) > 0.5 ? 'hover' : 'fly');
+// the compass: degrees round from north (−z, yaw 0), clockwise as a map reads
+export const headingOf = (yaw) => Math.round((((-yaw * 180) / Math.PI) % 360) + 360) % 360;
 
 // where a place's buildings stand: a part's `count` of them seeded round the
 // place, between `inner` and `outer` of its r (0.12 and 0.7 unless the part
@@ -215,6 +225,9 @@ export default {
     for (const m of [...ground.materials, ...(water ? [water.mesh.material] : [])]) house.adopt(new THREE.Mesh(undefined, m));
     // (the fog's sky is the dome's: the planet's two colours, or a generated planet's hour, ./sky.js)
     house.sky(view.air);
+    // a generated planet's wonders, its own few kinds of strange thing round the ship (./wonderScene.js)
+    const wonders = createWonders(ground.root, { spec, heightAt: field.heightAt, tier });
+    for (const m of wonders.materials) house.adopt(new THREE.Mesh(undefined, m));
 
     let ship = props.landing ? arrivalShip(props.landing, groundAt) : spawnOf(spec, groundAt);
     // (as `create` made it, for the checks)
@@ -240,6 +253,9 @@ export default {
     const walker = walkable ? createWalker(view.scene, { footing, warm }) : noWalker();
     // (the ship you fly round the map in the wedge's place, readied the same way: ./flownShip.js)
     const flown = createFlownShip(view, { load: props.shipFace, warm });
+    // (the streaks, the dust and the jets' wash round the ship: ./flightFx.js)
+    const fx = createFlightFx(view.scene, { spec, tier });
+    let hinted = false;
     const landing = createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave: generated, climbOut: generated && props.from === 'universe', tell, who: () => SHIP_NAMES[walker.kind] ?? null });
     // the view, behind at every start; a turn of it (V, or the Menu's item) said in the toast,
     // in the ship's words or the walker's
@@ -368,9 +384,27 @@ export default {
         // (a crash only on ground drawn: what isn't in yet can't be hit)
         const g = ground.heightUnder(ship.x, ship.z);
         // (a soft world's ground is cloud: flown into, it's fog, not a crash; landed, it's where the ship rests)
-        if (landing.phase === 'fly' && !spec.soft && crashed(ship, g)) {
+        // (a wonder flown into is a crash as the ground is; through an arch's gap is clear)
+        const struck = landing.phase === 'fly' ? wonders.hit(ship) : null;
+        if (struck) {
+          tell('toast', { text: `Hit ${struck.replace(/^(A|An|The) /, (w) => w.toLowerCase())}: back up you go.` });
+          ship = { ...ship, y: ship.y + RESPAWN_UP, pitch: 0, roll: 0, speed: Math.max(SHIP.speedMin, 120) };
+        }
+        const seen = landing.phase === 'fly' ? wonders.spotted(ship) : null;
+        if (seen) tell('toast', { text: `${seen} nearby.` });
+        // (slow and level, the ground is touched, not hit: let down where it's flat and dry, held
+        // over it where it isn't; over the sea the water is the floor a hovering ship rests on)
+        const floor = Math.max(g, spec.water?.level ?? -Infinity);
+        if (landing.phase === 'fly' && !spec.soft && Number.isFinite(g) && settles(ship, floor) && ship.y < floor + SHIP.clearance) {
+          if (!(g >= floor && landing.touch(ship))) ship = { ...ship, y: floor + SHIP.clearance, vy: 0 };
+          sync();
+        } else if (landing.phase === 'fly' && !spec.soft && crashed(ship, g)) {
           tell('toast', { text: 'Too low: back up you go.' });
           ship = { ...ship, y: g + RESPAWN_UP, pitch: 0, roll: 0, speed: Math.max(SHIP.speedMin, 120) };
+        }
+        if (landing.phase === 'fly' && !hinted && hoverOf(ship.speed) > 0.5) {
+          hinted = true;
+          tell('toast', { text: HOVER_WORDS });
         }
         // (the pilots, the turrets and the room in every phase; B, X and Space only while flying)
         shared.step(dt, ship, landing.phase === 'fly' ? snap : QUIET);
@@ -380,13 +414,23 @@ export default {
           view.look(walker.view(dt, w, at, me, firstNow()));
         }
         flown.step(dt, ship, landing.phase);
+        wonders.update(out ? { x: foot.x, y: foot.y, z: foot.z } : ship, dt);
         view.place(ship, at, dt);
+        fx.update(dt, { ship, at, camera: view.camera, phase: landing.phase, under: Number.isFinite(g) ? g : groundAt(ship.x, ship.z), water: spec.water?.level ?? null });
         fall(at, dt);
         water?.place(ship, at);
         hudIn -= dt;
         if (hudIn <= 0) {
           hudIn = HUD_EVERY;
-          tell('hud', { speed: ship.speed, alt: ship.y - groundAt(ship.x, ship.z) });
+          const flying = landing.phase === 'fly';
+          tell('hud', {
+            speed: ship.speed,
+            alt: ship.y - groundAt(ship.x, ship.z),
+            heading: headingOf(ship.yaw),
+            climb: flying ? (ship.vy ?? 0) : 0,
+            mode: flying ? modeOf(ship) : 'fly',
+            orbit: generated && props.from === 'universe' ? LEAVE.alt : null,
+          });
         }
       },
       draw(frame) {
@@ -401,6 +445,8 @@ export default {
       // the scene, for the checks (scripts/.cache's flights wait on a landmark in it)
       scene: view.scene,
       stats: () => ground.stats(),
+      // (the planet's wonders round the ship: which kinds, how many placed)
+      wonders: () => wonders.stats(),
       // the height of the ground drawn under the ship (NaN: none in yet)
       groundUnder: () => ground.heightUnder(ship.x, ship.z),
       tune: () => [
@@ -416,6 +462,8 @@ export default {
         unView();
         rt.input.unbind();
         walker.dispose();
+        fx.dispose();
+        wonders.dispose();
         flown.dispose(); // (out of the scene before the scene frees what is in it: its models' shapes are the cache's)
         shared.dispose();
         map.dispose();

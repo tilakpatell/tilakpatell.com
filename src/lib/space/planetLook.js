@@ -177,13 +177,15 @@ function lushLook(v, rnd, base, cloud, atmo, ch) {
       sea: (ch.sea - 0.5) * 0.8,
       forest: v.flora ? Math.min(1.3, v.flora.density) : 0.2,
       mountains: Math.min(1, ch.peaks / 900),
-      caps: between(rnd, 0, 0.12),
+      // (caps by how cold the world runs: none on most, broad on a few)
+      caps: rnd() < 0.35 ? between(rnd, 0.08, 0.28) : between(rnd, 0, 0.05),
       islands: islands ? between(rnd, 0.2, 0.5) : 0,
       swamp: 0,
       rivers: rain && !islands ? between(rnd, 0.3, 1) : 0,
       scale: between(rnd, 1.9, 2.8),
     },
-    clouds: cloud(v.sky.clouds),
+    // (its land shows through: the deck's cover held under four parts in five from space)
+    clouds: cloud(v.sky.clouds * 0.75),
     atmo,
   };
 }
@@ -206,31 +208,38 @@ function desertLook(v, rnd, base, cloud, atmo, ch) {
 
 function iceLook(v, rnd, base, cloud, atmo, ch) {
   const P = v.palette;
+  // (how white its snow, how much bare ice, how deep its cracks: each its own, so two ice worlds
+  // of one colour still read apart; its shadowed ice turned a little round the wheel)
   return {
     ...base,
     family: 'ice',
     bump: 0.02,
-    pal: { snow: mix(P.high, '#ffffff', 0.35), ice: P.low, rock: P.rock, deep: P.deep },
-    p: { ice: between(rnd, 0.2, 0.7), mountains: Math.min(1, ch.peaks / 900), crevasses: between(rnd, 0.3, 1) },
-    clouds: cloud(v.sky.clouds),
+    pal: { snow: turn(mix(P.high, '#ffffff', between(rnd, 0, 0.3)), 0, between(rnd, 0.05, 0.25), between(rnd, -0.08, 0)), ice: turn(P.low, between(rnd, -12, 12), between(rnd, 0, 0.15), between(rnd, -0.08, 0.02)), rock: P.rock, deep: turn(P.deep, between(rnd, -25, 25), 0, between(rnd, -0.08, 0.04)) },
+    p: { ice: between(rnd, 0.1, 0.9), mountains: Math.min(1, ch.peaks / 900) * between(rnd, 0.6, 1.3), crevasses: between(rnd, 0.2, 1.1) },
+    clouds: cloud(v.sky.clouds * 0.75),
     atmo,
   };
 }
 
 // a moon, and a rock world (whose old look, a dusty moon's, was this family's, on its coarser
-// sphere: kept, so its triangles hold): craters, dark seas and cracks by its land's character
+// sphere: kept, so its triangles hold): craters, seas and cracks by its land's character. Its seas
+// are a colour of their own (the palette's deep, or its rock turned round the wheel, or its low
+// darkened), its highlands its accent's, so two rock worlds of one colour wear different maps
 function moonLook(v, rnd, base, ch = null) {
   const P = v.palette;
   const k = ch?.kind;
+  const seas = [() => scale(P.deep, between(rnd, 0.7, 0.95)), () => turn(P.rock, between(rnd, -60, 60), between(rnd, 0, 0.12), between(rnd, -0.08, 0)), () => scale(P.low, between(rnd, 0.5, 0.7))];
+  const sea = seas[Math.floor(rnd() * seas.length)]();
   return {
     ...base,
     family: 'moon',
     bump: 0.03,
-    pal: { base: mix(P.low, P.high, 0.5), dark: scale(P.low, 0.75), bright: turn(P.high, 0, -0.05, 0.08), crack: scale(P.rock, 0.7) },
+    pal: { base: mix(P.low, P.high, between(rnd, 0.3, 0.7)), dark: sea, bright: turn(mix(P.high, P.accent, between(rnd, 0, 0.6)), 0, -0.05, 0.08), crack: v.exotic === 'glowing' ? P.accent : scale(P.rock, between(rnd, 0.5, 0.8)) },
     p: {
-      craters: k === 'craters' ? between(rnd, 0.8, 1.2) : between(rnd, 0.3, 0.9),
-      maria: k === 'mesas' || k === 'plateaus' ? between(rnd, 0.5, 0.9) : between(rnd, 0.1, 0.5),
-      cracks: v.family === 'ice' || k === 'canyons' || k === 'ridges' ? between(rnd, 0.4, 1) : between(rnd, 0, 0.2),
+      craters: k === 'craters' ? between(rnd, 0.8, 1.2) : between(rnd, 0.2, 0.9),
+      // (a rock world's seas always show from space; a moon's may be faint)
+      maria: k === 'mesas' || k === 'plateaus' ? between(rnd, 0.7, 1.15) : between(rnd, ch ? 0.5 : 0.1, ch ? 1 : 0.8),
+      cracks: v.family === 'ice' || k === 'canyons' || k === 'ridges' ? between(rnd, 0.4, 1) : between(rnd, 0, 0.3),
     },
   };
 }

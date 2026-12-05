@@ -2,7 +2,8 @@
 // It is the roster's shape (the same seventeen fields and the same extras),
 // filled from the planet's own variety (./variety.js): a round ground on its
 // sphere (./sphereField.js) for a rocky, icy, desert, forest, lava or ocean
-// world, flown through a chart round its landing spot; a plane cloud deck,
+// world, flown through a chart round its landing spot, its biomes and climate
+// its own (./biomeSets.js); a plane cloud deck,
 // recoloured, for a gas giant. Its places stand on dry, gentle land, apart;
 // the chart starts at the first.
 //
@@ -18,6 +19,8 @@ import { seeded } from '../../seeded.js';
 import { FIB_512 } from './characters.js';
 import { CLIMATE_SPHERE, sphereField } from './sphereField.js';
 import { angleBetween, chartOf, unit } from './sphere.js';
+import { biomeSetOf, settleLeans } from './biomeSets.js';
+import { COVER_PER_KM2, coverOf } from './landmarkTables.js';
 import { varietyOf } from './variety.js';
 import { PLANE_CLIMATE, TYPE_BIOMES, TYPE_LOOK, expand, roundBiomes } from './planetTables.js';
 
@@ -78,10 +81,30 @@ const charted = (pois, chart) => pois.map((p) => ({ ...p, at: chart.toChart(p.di
 // an exotic's growth takes the place of the template's row of its kind and depth: the ground
 // seeds a row's places by kind and depth, so a second row beside it would stand on the first's
 // (found on claude/trusting-sagan-tda0fm). A giant's cloud deck stands nothing new.
-function clutterOf(family, v) {
+// A generated forest's trees keep to its wooded biomes (./biomeSets.js's ids) and stand one in
+// eight elsewhere, so it is groves and open country, not one even scatter; where its biomes are
+// all wooded or all open, they stand anywhere. Its ground cover, where it has one
+// (./landmarkTables.js's coverOf), stands in the debris' row, as thick as its flora, off bare
+// ground. A row's `where` is each biome's share of it (./leafMesh.js).
+export const WOODED = ['woods', 'redwoods', 'jungle', 'shadow', 'swamp', 'rivers', 'highlands', 'lakes', 'range'];
+export const OPEN_TREES = 0.12;
+export const BARE = ['desert', 'dunesea', 'chott', 'glass', 'ash', 'deep', 'reef', 'shoals', 'whitesands', 'drifts', 'salt'];
+function clutterOf(family, v, biomes = []) {
   const d = v.flora?.density ?? 1;
   const rows = TYPE_LOOK[family].clutter.map((c) => (c.kind === 'trunk' || c.kind === 'spire' ? { ...c, perKm2: Math.round(c.perKm2 * d * 10) / 10 } : { ...c }));
   if (family === 'gas' || family === 'ringed') return rows;
+  const ids = biomes.map((b) => b.id);
+  const woods = ids.filter((id) => WOODED.includes(id));
+  // (open country keeps a tree in eight: a savannah's lone trees, not a bare plain)
+  const share = (keep, other) => Object.fromEntries(ids.map((id) => [id, keep(id) ? 1 : other]));
+  for (const r of rows) if (r.kind === 'trunk' && woods.length && woods.length < ids.length) r.where = share((id) => WOODED.includes(id), OPEN_TREES);
+  const low = coverOf({ flora: v.flora, type: family });
+  const debris = rows.find((r) => r.kind === 'debris');
+  if (low && debris) {
+    debris.perKm2 = Math.round(COVER_PER_KM2[v.flora.family] * d);
+    const open = ids.filter((id) => !BARE.includes(id));
+    if (open.length && open.length < ids.length) debris.where = share((id) => !BARE.includes(id), 0);
+  }
   const put = (row) => {
     const i = rows.findIndex((c) => c.kind === row.kind && (c.depth ?? 0) === (row.depth ?? 0));
     if (i >= 0) rows[i] = { ...rows[i], ...row };
@@ -148,17 +171,23 @@ export function generatedSpecOf(row, family) {
   }
   const water = v.water && { kind: v.water.kind, level: 0, ...(v.water.colour ? { colour: v.water.colour } : {}) };
   const radius = groundRadius(row);
-  const spec0 = { ...common, climate: CLIMATE_SPHERE, biomes: roundBiomes(family), pois: [], character: v.character, round: { radius, at: [0, 1, 0] }, water };
+  // (its own biomes and climate, ./biomeSets.js; a family with no pool keeps its template's)
+  const set = biomeSetOf(family, seed);
+  const climate = set?.climate ?? CLIMATE_SPHERE;
+  const biomes = set?.biomes ?? roundBiomes(family);
+  const spec0 = { ...common, climate, biomes, pois: [], character: v.character, round: { radius, at: [0, 1, 0] }, water };
   const { pois, at } = placesOf(spec0, v.poiKinds);
   const ground = groundLookOf(family, v, water, sphereField(spec0), seed);
+  // (each biome's lean pushed clear of the world's ground, now its palette is known)
+  const leaned = set ? settleLeans(biomes, ground.palette) : biomes;
   return {
     ...common,
-    climate: CLIMATE_SPHERE,
-    biomes: roundBiomes(family),
+    climate,
+    biomes: leaned,
     pois: charted(pois, chartOf(at, radius)),
     pits: [],
     palette: v.palette,
-    clutter: clutterOf(family, v),
+    clutter: clutterOf(family, v, biomes),
     step: 0,
     soft: false,
     ground,

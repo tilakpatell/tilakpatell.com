@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { CLUTTER_KIT, CLUTTER_KIT_OF, EXOTIC_KIT, FLORA_TRUNKS, LANDMARKS, LANDMARK_MIN, POI_KITS, SITE_PLACES, clutterKitOf, landmarkRowsOf } from './landmarkTables.js';
+import { CLUTTER_KIT, CLUTTER_KIT_OF, COVER_KIT, COVER_PER_KM2, EXOTIC_KIT, FLORA_TRUNKS, LANDMARKS, LANDMARK_MIN, POI_KITS, SITE_PLACES, TREE_HEIGHT, clutterKitOf, coverOf, landmarkRowsOf } from './landmarkTables.js';
 import { PLANETS, planetSpecOf } from './fixtures/expanse.js';
 import { CLUTTER_KINDS } from './leafMesh.js';
 
@@ -94,8 +94,43 @@ describe('a generated planet’s places and growth', () => {
 
   it('gives a generated planet a tree from its flora, and an exotic one its own', () => {
     const spec = { id: 'e:3,-2:0:1', type: 'forest', flora: { family: 'forest', pick: 0.6 } };
-    expect(clutterKitOf(spec).trunk.name).toBe('GiantPine_5');
+    expect(clutterKitOf(spec).trunk).toBe(FLORA_TRUNKS[Math.floor(0.6 * FLORA_TRUNKS.length)]);
+    expect(clutterKitOf({ ...spec, flora: { family: 'forest', pick: 0.9999 } }).trunk).toBe(FLORA_TRUNKS.at(-1));
     expect(clutterKitOf({ ...spec, exotic: 'glowing' }).trunk.name).toBe('Tree_Light_1');
+  });
+
+  it('draws a generated forest’s trees from five families, each stood at its family’s height', () => {
+    const models = manifest('naturemega').models;
+    const families = new Set(FLORA_TRUNKS.map((t) => models[t.name].family));
+    expect(families.size).toBeGreaterThanOrEqual(5);
+    for (const t of FLORA_TRUNKS) {
+      expect(TREE_HEIGHT[t.name], t.name).toBeCloseTo(models[t.name].height, 3);
+      const tall = models[t.name].height * t.size;
+      expect(tall, t.name).toBeGreaterThan(45);
+      expect(tall, t.name).toBeLessThan(80);
+      // (no tree much heavier at its middle distance than a giant pine)
+      expect(models[t.name].tris1, t.name).toBeLessThanOrEqual(1.15 * models.GiantPine_2.tris1);
+    }
+  });
+
+  it('covers a generated planet’s ground with one low growth by its flora, and only a round one', () => {
+    const models = manifest('naturemega').models;
+    for (const [family, list] of Object.entries(COVER_KIT)) {
+      expect(COVER_PER_KM2[family], family).toBeGreaterThan(0);
+      for (const c of list) {
+        expect(kitHas(c), c.name).toBe(true);
+        const tall = Math.max(models[c.name].height, models[c.name].radius) * c.size;
+        expect(tall, c.name).toBeGreaterThan(1);
+        expect(tall, c.name).toBeLessThan(4);
+      }
+    }
+    const spec = { id: 'e:3,-2:0:1', type: 'forest', round: { radius: 20000 }, flora: { family: 'forest', pick: 0.3, density: 1 } };
+    expect(COVER_KIT.forest).toContain(clutterKitOf(spec).debris);
+    expect(clutterKitOf({ ...spec, round: undefined }).debris).toBeUndefined();
+    expect(coverOf({ ...spec, flora: { family: 'ice', pick: 0.3 } })).toBeNull();
+    expect(coverOf({ ...spec, type: 'gas' })).toBeNull();
+    // (too thin to be worth its pool: none)
+    expect(coverOf({ ...spec, flora: { family: 'desert', pick: 0.3, density: 0.2 } })).toBeNull();
   });
 
   it('reads a generated POI’s rows by its kind, a named one by its id', () => {

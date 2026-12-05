@@ -5,9 +5,42 @@
 // chin, and hair carved as a cap; all into the room’s kit in one marble,
 // merged with its statics. An invented face, as the pictures’ are.
 //
-//   bust(kit, { at: [x, y, z], ry, h })
+//   bust(kit, { at: [x, y, z], ry, h })  (the drawn one, into the kit: where the model can't be had)
+//   busts(kit, spots, { tier, load }) → { group, ready, dispose() }: the model (world/heroes.js's `bust`, a long-
+//     bearded scholar in marble on his fluted pedestal) at every spot [{ at, ry }], one draw however many; the
+//     drawn one where there is no loader; none on low, as before
 
 import * as THREE from 'three';
+import { modelUrl, standModel } from '../parts/model';
+
+export function busts(kit, spots, { tier = kit.tier, load = null } = {}) {
+  const group = new THREE.Group();
+  group.name = 'busts';
+  if (tier === 'low') return { group, ready: Promise.resolve(false), dispose() {} };
+  if (!load) {
+    for (const s of spots) bust(kit, s);
+    return { group, ready: Promise.resolve(false), dispose() {} };
+  }
+  for (const s of spots) kit.solid(s.at[0], s.at[2], 0.4);
+  let model = null;
+  let gone = false;
+  const ready = Promise.resolve(load(modelUrl('bust', tier)))
+    .then((gltf) => {
+      if (gone || !gltf?.scene) return false;
+      model = standModel(gltf.scene, spots.map((s) => ({ at: s.at, ry: s.ry ?? 0 })));
+      group.add(model.group);
+      return true;
+    })
+    .catch(() => false);
+  return {
+    group,
+    ready,
+    dispose() {
+      gone = true;
+      model?.dispose();
+    },
+  };
+}
 
 export function bust(kit, { at, ry = 0, h = 1.15 }) {
   // (low only gets cheaper: no bust there)
