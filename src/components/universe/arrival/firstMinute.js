@@ -98,7 +98,9 @@
 //   sector the ship starts in (layout.js's mapSectorOf; the scene's crewAt its kind). bodies() is the
 //   Expanse's built bodies ([{ id, at, r }]), here() the generated place the ship is at, shown()
 //   whether the canvas is shown (its box's data-gl is 'on'), wall() the page's seconds, now() the
-//   shared clock (a save's t), view() the canvas and its open part (parks.js's View). `state` is the
+//   shared clock (a save's t), worldT() the hand-made worlds' clock (worldsNow.js: a save's t beside a
+//   world that goes round its star; now() unless given), view() the canvas and its open part
+//   (parks.js's View). `state` is the
 //   scene's: ship, clock, held, flown, dive, crash, jump, auto, kind, at, yaw, carryT and arrived.
 //   carryT is the shared clock the scene's carry by a moving place goes on from (places/carry.js):
 //   held at now() while a resume waits to settle, and set to it as the settle parks the ship off a
@@ -125,6 +127,7 @@ import { mapSectorOf } from '../layout';
 import { destinationById } from '../nav';
 import { atTime, isPlaceId } from '../places/ids';
 import { PACE } from '../ship';
+import { MOVERS } from '../systems';
 import { ARRIVAL_WORDS } from '../words';
 import { ARRIVAL_ID, ARRIVAL_VIEW, arrivalLane, arrivalPark, isMeasured } from './parks';
 import { startPlan } from './start';
@@ -157,6 +160,7 @@ export function createFirstMinute({
   shown = () => true,
   wall = () => performance.now() / 1000,
   now = () => 0,
+  worldT = now,
   view = () => null,
   rand = Math.random,
   win = typeof window !== 'undefined' ? window : null,
@@ -199,9 +203,11 @@ export function createFirstMinute({
   const timeOf = (s) => s?.carryT ?? now();
   const unsafe = (s, still = frozen()) => !s?.ship || Boolean(s.held || s.dive || s.crash || s.jump) || onFoot() || still || !clearToResume(s.ship, bodies(), places?.solids?.() ?? []);
   const unsettled = () => settling && plan?.settled === null;
-  const write = (ship, place, t = timeOf(st)) => {
+  // (beside a hand-made world that goes round its star, the time kept is that world's clock's: the
+  // scene's, which stands still with motion reduced while the shared one reads 0. where.js's shipNow)
+  const write = (ship, place, t = timeOf(st), wt = worldT()) => {
     if (!shared || restarting || !ship) return false;
-    const w = whereOf(ship, { place, t });
+    const w = whereOf(ship, { place, t: MOVERS.includes(place) ? wt : t });
     if (!w || !writeSaved(saves, w)) return false;
     last = { place, at: [ship.x, ship.y, ship.z], when: wall() };
     return true;
@@ -214,7 +220,7 @@ export function createFirstMinute({
   // writes nothing, so the last ship that passed every guard is written, unless a write since holds it already
   const saveGoing = () => {
     if (save() || !st || !lastShip || !frozen() || unsafe(st, false) || unsettled()) return;
-    if (!last || lastShip.when > last.when) write(lastShip, lastShip.place, lastShip.t);
+    if (!last || lastShip.when > last.when) write(lastShip, lastShip.place, lastShip.t, lastShip.wt);
   };
 
   // the line: where you are, once the canvas can be seen; up from the spawn till it's down
@@ -335,12 +341,13 @@ export function createFirstMinute({
 
   // the cadence: a look every LOOK s, before here() and the guards are asked
   const keep = (ship, place, when) => {
-    lastShip ??= { x: 0, y: 0, z: 0, heading: 0, t: 0, place: null, when: 0 };
+    lastShip ??= { x: 0, y: 0, z: 0, heading: 0, t: 0, wt: 0, place: null, when: 0 };
     lastShip.x = ship.x;
     lastShip.y = ship.y;
     lastShip.z = ship.z;
     lastShip.heading = ship.heading;
     lastShip.t = timeOf(st);
+    lastShip.wt = worldT();
     lastShip.place = place;
     lastShip.when = when;
   };
@@ -441,7 +448,7 @@ export function createFirstMinute({
     },
     heard(e) {
       if (e?.type === 'land' && e.what === 'hand') {
-        if (lastShip) write(lastShip, e.id ?? null, lastShip.t); // (the dive's: the ship as the dive began, at its time then, the planet as its place)
+        if (lastShip) write(lastShip, e.id ?? null, lastShip.t, lastShip.wt); // (the dive's: the ship as the dive began, at its time then, the planet as its place)
         return;
       }
       if (e?.type !== 'place' || (e.what !== 'arrive' && e.what !== 'dock')) return;

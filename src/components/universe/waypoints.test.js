@@ -1,6 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { HOME_BEACONS, NODES, nodeById, rampOf } from './waypoints';
 import FIXTURE from './__fixtures__/nodes.json';
+import { LAID, POSITIONS, REACH } from './layout';
+import { ringAt } from './systems';
+import { setWorldsTime, worldsLaid } from './worldsNow';
+
+afterEach(() => worldsLaid());
 
 // The places the far fights are at: the lane
 // nodes as they were (__fixtures__/nodes.json, taken from hyperlanes.js
@@ -27,5 +32,26 @@ describe('the waypoints', () => {
       expect(n.place, n.id).toBeTruthy();
       expect(rampOf(n.place)).toBe(n);
     }
+  });
+
+  it('takes a ramp round with its world, id and name as they were, the same offset from it at any time', () => {
+    const ramp = rampOf('marvel');
+    const beacon = nodeById(`beacon:${ramp.region}`);
+    const off = ramp.at.map((v, k) => v - LAID.marvel[k]);
+    const still = [...beacon.at];
+    const other = [...rampOf('invincible').at];
+    const T = 1_800_000_123;
+    // (the ring every world with a star would go round, flown or not: the law handed in)
+    setWorldsTime(T, { at: ringAt, ids: ['marvel'] });
+    expect(Math.hypot(POSITIONS.marvel[0] - LAID.marvel[0], POSITIONS.marvel[2] - LAID.marvel[2])).toBeGreaterThan(100);
+    expect(ramp.id).toBe('ramp:marvel');
+    ramp.at.forEach((v, k) => expect(v - POSITIONS.marvel[k]).toBeCloseTo(off[k], 6));
+    // still RAMP_OUT of its reach out, as it was laid
+    expect(Math.hypot(...ramp.at.map((v, k) => v - POSITIONS.marvel[k]))).toBeGreaterThan(REACH.marvel * 1.5);
+    // a beacon and a world not stepped stay put
+    expect(beacon.at).toEqual(still);
+    expect(rampOf('invincible').at).toEqual(other);
+    worldsLaid();
+    ramp.at.forEach((v, k) => expect(v).toBeCloseTo(LAID.marvel[k] + off[k], 9));
   });
 });
