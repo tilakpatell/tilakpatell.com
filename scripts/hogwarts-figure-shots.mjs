@@ -415,7 +415,7 @@ try {
       await page.evaluate(() => window.__HOGWARTS__.world.out?.());
     } else if (s === 'station' || s === 'boats') {
       await page.evaluate((at) => window.__HOGWARTS__.arrive(at), s);
-      await page.waitForTimeout(25000);
+      await page.waitForTimeout(Number(process.env.WAIT ?? 25000)); // (WAIT: ms into the ride before the first frame)
       await strip(page, s);
       await page.evaluate(() => window.__HOGWARTS__.world.arrival?.skip?.());
     }

@@ -1349,7 +1349,9 @@ Every seat at all four tables wore Gryffindor’s crimson. The hall’s seats al
 ![](figures9e-hall-high.webp)
 ![](figures9e-hall-low.webp)
 
-Ron’s body keeps a maroon tie where it is drawn at its far cut: there the paint is averaged and its tie isn’t clearly crimson.
+Ron’s body keeps a maroon tie: its paint is browner than the trim’s crimson, and widening the test to take it would take his hair’s shadows too.
+
+Found on the way: walking up to a table, the nearest bodies were still the far cut at arm’s length (a smear for a face, no eyes). The near cut is baked when first wanted, which takes seconds, and was asked for only at six metres. It is now asked for from fifteen and still shown from six (`crowd.js`’s `lodFor`, `wantsNear`, tested). And the far and distant cuts, a few hundred faces seen from six metres on, are smoothed across a softer crease (about 105°, the near cut keeps 72°), so a cut body’s hair and shoulders shade as one surface rather than facets. On the station’s platform (the intro lane’s finding) the depth of field blurs the nearest first-years, and the before and after there look the same; no picture is offered for it.
 
 ## Outside, ninth pass: the castle’s near surfaces (`claude/hogwarts-outside-9`, 2026-12-05)
 
