@@ -733,3 +733,33 @@ The frame times are the software rasteriser’s. Low’s worst frames are shader
 - **The company on a phone**: at the walk’s 50° a portrait frame saw ±12° across and the follow’s lead, ten degrees off its aim, stood at the edge or out of it. The director’s `fovFor` opens a frame narrower than 0.6 upward (58° on this phone), and in Lothlórien all eight stand inside it, Frodo at two thirds of the half-width (`lorien-phone.webp`). Hobbiton’s opening placed shot still has Frodo just off the right of a phone’s frame until he walks into it.
 - **Reduced motion** (`prefers-reduced-motion` emulated): the ride stands still (the clock at the same metre over ten seconds), the prompt is “Enter · Next”, and Enter steps to the next mark (at Bree, to the gate’s deed). A phone had no Next: the thumbs are Walk and a big Next there now, and the prompt’s click is Next too (the world’s `next()`).
 - In the lab a figure takes longer to load than a stage: a picture taken in the first seconds can have no company in it. The phone pictures were taken once the figures were in.
+
+## No shader built in a frame (2026-12-05)
+
+The container’s Chromium, its WebGL 2 in software (SwiftShader, no `KHR_parallel_shader_compile`: a link there is still made in the call that asks for it), low, 960 × 600. A build counted “in a frame” is three’s node builder made inside a `requestAnimationFrame` callback. The frame times are the software rasteriser’s and noisy from run to run: the builds are the measure, the frames a guide.
+
+### The boot (`?at=hobbiton`, from the page opened to the world on, then 15 s)
+
+| | world on | builds in a frame, boot | then 15 s: frames | over 100 ms | worst | builds in a frame |
+| --- | --- | --- | --- | --- | --- | --- |
+| before | 2.5 s | 17 | 55 | about 52 | about 2,000 ms | 100 |
+| after | 7.0 to 7.8 s (behind the veil, its pipe playable) | 0 (227 off) | 102 to 112 | 63 to 70 | 600 to 717 ms | 0 (29 off) |
+
+The world comes on later and builds its shaders behind the veil; the first fifteen seconds after it twice as many frames, none waiting on a shader.
+
+### The seam (`node lab/road/probe-hitch.mjs weathertop`: at Bree, settled 20 s, then the ride put at Weathertop’s start, 40 s)
+
+| | frames | over 100 ms | over 250 ms | worst | builds in a frame |
+| --- | --- | --- | --- | --- | --- |
+| before | 697 | 84 | 3 | 683 ms | 22 |
+| after | 795 | 30 | 6 | 567 ms | 0 (29 off) |
+
+Before, of the main thread’s 3,789 ms busy over the seam, three’s node builds were 2,439 ms, all in frames (34 frames over 100 ms in the probe’s own count, 4 over 250). The over-250 ms frames after are the stage’s scene build (one task of about 400 ms, `scenes.js`) and the software rasteriser’s first draws of new textures.
+
+### The other node worlds
+
+`/middle-earth`, `/middle-earth/shire`, `/hogwarts`, `/earth` and the Minecraft and Mario 64 start cards, pictured before and after: the same. The Shire’s veil converges by 20 s, its mini-map there.
+
+### The first load
+
+The JavaScript `dist/index.html` names, gzipped: 297,154 bytes before, 255,543 after (the crews’ module out of it: `universe/crewIds.js`).
