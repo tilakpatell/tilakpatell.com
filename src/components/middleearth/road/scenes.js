@@ -14,6 +14,7 @@
 //       (`lead`: { x, z }, the lead's place in the line this frame, whichever walker is asked first)
 //       ({ x, y, z, yaw, base, speed, hide }, each left out for the module’s own), or null
 //     solids(index) → the stage’s solids.js grid (in its land’s frame) once filled, or null
+//     built(index) → whether the stage’s scene is in (or failed, or it has none): the boot’s veil waits on it
 //     dispose() }
 //
 // The grid is filled from what the build left standing (its merged statics,
@@ -37,7 +38,13 @@ import * as THREE from 'three';
 import { fxAt, rigAt, stepBeats } from './beats';
 import { createSolids } from './solids';
 
-const SLICE = 40000; // triangles a frame into a stage's grid
+// ms a frame into a stage's grid, by the clock: a count (40,000 triangles a
+// frame) was 30 to 50 ms a frame in the container's software for the second
+// or two a stage's grid filled (lab/road/probe-hitch.mjs), and a slow
+// phone's frame is nearer that than a desktop's
+const SLICE_MS = 2;
+const CHECK = 512; // triangles between looks at the clock
+const clock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 const PAST = 40; // m of the grid either side of the stage's ends
 const SOFT = /lantern|pool|corn|grass|flower|reed|water|falls|spray|vision|mist|cloud|light/i;
 
@@ -45,7 +52,7 @@ const SOFT = /lantern|pool|corn|grass|flower|reed|water|falls|spray|vision|mist|
 const solid = (o) => o.isMesh && !o.isSkinnedMesh && !o.userData.ink && !o.userData.moves && (o.visible || o.userData.far) && (o.userData.solid || o.isInstancedMesh) && ![o.material].flat().some((m) => m?.transparent) && !SOFT.test(o.name);
 
 // the build's solid triangles into the grid, in the land's frame, a slice at a time
-function* fill(root, frame, grid) {
+export function* fill(root, frame, grid, { ms = SLICE_MS, now = clock } = {}) {
   const meshes = [];
   // (nothing hidden, nor under a hidden group or one that moves: a beat's figure or prop, not yet
   // shown, was a wall no one could see; the grid is filled once, from what stands; but what a scene
@@ -61,6 +68,7 @@ function* fill(root, frame, grid) {
   const one = new THREE.Matrix4();
   const v = new THREE.Vector3();
   let done = 0;
+  let t0 = now();
   // (once: what's still never moves under its land, and a land re-rooted between slices moves it all together)
   frame.updateMatrixWorld(true);
   for (const o of meshes) {
@@ -78,7 +86,10 @@ function* fill(root, frame, grid) {
         const b = 3 * (index ? index.getX(3 * t + 1) : 3 * t + 1);
         const c = 3 * (index ? index.getX(3 * t + 2) : 3 * t + 2);
         grid.add(at[a], at[a + 1], at[a + 2], at[b], at[b + 1], at[b + 2], at[c], at[c + 1], at[c + 2]);
-        if (++done % SLICE === 0) yield;
+        if (++done % CHECK === 0 && now() - t0 > ms) {
+          yield;
+          t0 = now();
+        }
       }
     }
   }
@@ -178,6 +189,12 @@ export function createScenes({ rt, road, lands, weather, ambience, tier, sky = n
     solids(index) {
       const e = made.get(index);
       return e?.grid && !e.filling ? e.grid : null;
+    },
+    built(index) {
+      const id = STAGES[index]?.id;
+      if (!id || !SCENES[id]) return true;
+      const e = made.get(index);
+      return Boolean(e && (e.scene || e.failed));
     },
     floor(index, x, z) {
       return made.get(index)?.scene?.floor?.(x, z) ?? null;

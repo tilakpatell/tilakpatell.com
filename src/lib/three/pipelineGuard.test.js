@@ -349,8 +349,55 @@ describe('guardPipelines', () => {
     expect(node.getLights()).toEqual([sun, sky]);
   });
 
-  it('does nothing on the WebGL 2 backend or the classic renderer, and can be undone', () => {
-    expect(guardPipelines(fakeRenderer({ webgl: true }))).toBeNull();
+  it('guards the WebGL 2 backend only inside its frames: a one-time draw outside them builds and links in the call', async () => {
+    const r = fakeRenderer({ webgl: true });
+    const origGet = r._pipelines.getForRender;
+    const origDraw = r._renderObjectDirect;
+    const guard = guardPipelines(r);
+    expect(guard).not.toBeNull();
+    // (outside a frame, as a PMREM bake draws: the draw goes through, the link in the call)
+    draw(r, 'bake');
+    r._pipelines.getForRender({ id: 'bake' });
+    expect(r.drawn).toEqual(['bake']);
+    expect(guard.held()).toBe(0);
+    expect(r.made[0].async).toBe(false);
+    // (inside one, as the runtime draws: held back and built off the frame, the link given a promise list)
+    guard.holding(() => {
+      draw(r, 'a');
+      r._pipelines.getForRender({ id: 'a' });
+    });
+    expect(r.drawn).toEqual(['bake']);
+    expect(guard.held()).toBe(1);
+    expect(r.made[1].async).toBe(true);
+    await tick(150);
+    expect(r._nodes.builds).toBe(1);
+    // (nested, and thrown out of: the scope still closes)
+    expect(() =>
+      guard.holding(() => {
+        guard.holding(() => {});
+        throw new Error('a frame that fails');
+      }),
+    ).toThrow();
+    r._pipelines.getForRender({ id: 'after' });
+    expect(r.made[2].async).toBe(false);
+    expect(guard.holding(() => 7)).toBe(7);
+    guard.dispose();
+    expect(r._pipelines.getForRender).toBe(origGet);
+    expect(r._renderObjectDirect).toBe(origDraw);
+  });
+
+  it('holds back on WebGPU outside holding() as in it, as it always has', () => {
+    const r = fakeRenderer();
+    const guard = guardPipelines(r);
+    draw(r, 'a');
+    expect(guard.held()).toBe(1);
+    guard.holding(() => draw(r, 'b'));
+    expect(guard.held()).toBe(2);
+    expect(r.drawn).toEqual([]);
+    guard.dispose();
+  });
+
+  it('does nothing on the classic renderer, and can be undone', () => {
     expect(guardPipelines({})).toBeNull();
     expect(guardPipelines(null)).toBeNull();
     const r = fakeRenderer();

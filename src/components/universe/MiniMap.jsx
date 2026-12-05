@@ -7,6 +7,8 @@ import { miniView, placeMarks, placeShip, ringOn } from './chart/place';
 import { useChartView } from './chart/useChartView';
 import { chartKey, ringStep } from './chart/input';
 import ChartTools from './chart/ChartTools';
+import { showWorldsAt } from './worldsNow';
+import { spaceTime } from '../expanse/shared/orbits';
 import './universe.css';
 
 // The universe map drawn flat: the nav map's own chart (chart/projection.js
@@ -52,6 +54,9 @@ const marksFor = (kind) => [
 const within = (offset, position, limit, extent) => Math.max(-position, Math.min(offset, limit - position - extent));
 
 export default function MiniMap({ selected = null, onSelect, linkTo, kind = null, className = '', interactive = false, ship = null }) {
+  // (the worlds that go round their stars, where the shared clock has them as the map is first
+  // drawn: with no scene there is nothing else to say, worldsNow.js; with one, the scene's time stands)
+  useState(() => showWorldsAt(spaceTime(Date.now())));
   const shown = useMemo(() => marksFor(kind), [kind]);
   const box = useRef(null);
   const list = useRef(null);

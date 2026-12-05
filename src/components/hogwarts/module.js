@@ -193,7 +193,12 @@ export default {
     // showing, released by the step a couple of seconds in; the station needs none of them)
     let release = null;
     let releaseIn = 2; // s of the world's frames
-    const after = props.at || landsInArrival(migrate(rt.saves?.get?.(SAVE.key, null))) ? new Promise((r) => (release = r)) : null;
+    // (the save read as the arrival reads it, registered first: unregistered, the store hands back its envelope,
+    // which read as no save at all, and a returning visitor on the lawn was held as a first one)
+    rt.saves?.register?.({ ...SAVE, migrate });
+    // (an `at` that is an arrival's beat or part opens on the arrival; any other, a pose on the grounds, does not)
+    const known = (at) => Boolean(at) && (PARTS.includes(at) || BEATS.some((x) => x.id === at));
+    const after = known(props.at) || landsInArrival(migrate(rt.saves?.get?.(SAVE.key, null))) ? new Promise((r) => (release = r)) : null;
     const grounds = await createGrounds(rt, { scene, camera, tier, house, hour: start.hour, week: Number(props.week) || 1, skip: String(props.skip ?? '').split(',').filter(Boolean), onBuild: (k) => built(k * 0.9, 'load'), after });
     // (what the grounds stand in the scene: hidden under a room, shown on the arrival's lake)
     const outside = scene.children.filter((o) => !before.has(o) && !o.isLight);
@@ -510,7 +515,6 @@ export default {
       arrivalOwn = new Set(scene.children.filter((o) => !beforeArrival.has(o)));
       return made;
     }, rt.saves);
-    const known = (at) => Boolean(at) && (PARTS.includes(at) || BEATS.some((x) => x.id === at));
     if (known(props.at) || landsInArrival(arrival.save)) arrival.start(known(props.at) ? props.at : null);
     // you, from behind (play/you.js): kept up in a room, as the others are
     const you = createYou({ rt, scene, camera, house: () => school.house ?? null });
