@@ -29,10 +29,19 @@
 //   landPath(ship, spot, groundAt) → { T, at(t) → ship }: the glide and the settle
 //   liftPath(ship, groundAt, speedMin) → { T, at(t) → ship }: the rise and the climb
 //   leaving(ship, groundAt) → whether the ship is LEAVE.alt or more over the ground
+//   flatUnder(groundAt, [x, z], { water, slope }) → whether the ground drawn there is dry and as
+//     flat as `slope` (LAND.foot either way; LAND.slope unless said): where a pilot may let down
+//     by hand, whose eye is let a steeper slope (TOUCH_SLOPE) than L's search
+//   touchPath(ship, groundAt) → { T, at(t) → ship }: a ship let down by hand, settled onto the
+//     ground under it in TOUCH seconds, level, stopped
+//   risePath(ship, groundAt) → { T, at(t) → ship }: straight up LIFT.up off the ground and held
+//     there, stopped, for a pilot who'd rather hover than climb away
 
 export const LAND = { alt: 450, speed: 160, reach: 700, step: 25, foot: 9, slope: 0.12, dry: 2, hover: 30, glide: 3.5, settle: 2, rest: 2.5 };
 export const LIFT = { up: 60, rise: 2, climb: 5 };
 export const LEAVE = { alt: 4000 };
+export const TOUCH = 0.8; // s: a hand landing's last settle
+export const TOUCH_SLOPE = 0.2; // the steepest a hand landing sets down on (the parked ship's rest covers it)
 
 const CLIMB_PITCH = 0.9; // rad: the nose at the climb's end
 const CLIMB_SPEED = 3; // times the slowest the ship flies, at the climb's end
@@ -154,4 +163,31 @@ export function liftPath(ship, groundAt, speedMin) {
     return { ...ship, x, y, z, pitch: pitchAt(s), roll: 0, speed: speedAt(s) };
   };
   return { T, at: (t) => at(Math.max(0, Math.min(T, t))) };
+}
+
+export function flatUnder(groundAt, [x, z], { water = null, slope = LAND.slope } = {}) {
+  const h = groundAt(x, z);
+  if (!finite(h) || h < (water?.level ?? -Infinity) + LAND.dry) return false;
+  const f = LAND.foot;
+  const sx = Math.abs(groundAt(x + f, z) - groundAt(x - f, z));
+  const sz = Math.abs(groundAt(x, z + f) - groundAt(x, z - f));
+  // (a NaN either way fails, as flatSpot's does)
+  return Math.max(sx, sz) / (2 * f) <= slope;
+}
+
+export function touchPath(ship, groundAt) {
+  const floor = () => {
+    const g = groundAt(ship.x, ship.z);
+    return finite(g) ? g : ship.y - LAND.rest;
+  };
+  const at = (t) => {
+    const k = ease(t / TOUCH);
+    return { ...ship, y: lerp(ship.y, floor() + LAND.rest, k), pitch: ship.pitch * (1 - k), roll: ship.roll * (1 - k), speed: 0, vy: 0 };
+  };
+  return { T: TOUCH, at: (t) => at(Math.max(0, Math.min(TOUCH, t))) };
+}
+
+export function risePath(ship, groundAt) {
+  const up = liftPath(ship, groundAt, 0);
+  return { T: LIFT.rise, at: (t) => ({ ...up.at(Math.max(0, Math.min(LIFT.rise, t))), vy: 0 }) };
 }

@@ -28,6 +28,7 @@
 
 import * as THREE from 'three';
 import { forwardOf } from './flightRules';
+import { lensKick, shakeOf } from './flightFxRules';
 import { createLandmarks } from './landmarkScene';
 import { withLife } from './lifeScene';
 import { withOccurrences } from './occurrenceScene';
@@ -38,7 +39,9 @@ import { starOf } from './star';
 import { FOOT_FOV } from '../../universe/shared/foot';
 import { easeView, hidden, mixPose } from '../../../lib/viewMode';
 
-const FOV = 62; // the chase's lens
+const FOV = 62; // the chase's lens (wider with the speed: ./flightFxRules.js's lensKick)
+// (a visitor who asks for less motion gets no tremble on the burn)
+const calm = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
 // m: the lens's near plane, chasing and on foot. The walker's camera is held only 0.35 m over
 // the ground (walker.js's GROUND_CLEAR), so on foot the near plane is well inside that, its
 // corners too, or the ground in front of the lens is cut away (the galaxy's walk draws from 0.12)
@@ -141,6 +144,8 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
   let foot = null; // the walker's view, while on foot
   let seated = false; // from the cockpit (V)
   let seatK = 0; // the blend: 0 the chase, 1 the seat
+  let kick = 0; // degrees the lens is widened by now, eased toward the speed's
+  const still = calm();
   const seatAt = new THREE.Vector3();
   const seatUp = new THREE.Vector3();
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -199,8 +204,12 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
           camera.up.lerp(seatUp.set(0, 1, 0).applyQuaternion(ship.quaternion), seatK * seatK * (3 - 2 * seatK)).normalize();
           look.fromArray(to.look);
         }
+        // (the burn trembles the chase a little, never the seat)
+        const shake = still ? 0 : shakeOf(s.speed) * (1 - seatK);
+        if (shake > 0) camera.position.set(camera.position.x + (Math.random() - 0.5) * shake, camera.position.y + (Math.random() - 0.5) * shake, camera.position.z + (Math.random() - 0.5) * shake);
         camera.lookAt(look);
-        lens(FOV, NEAR.chase);
+        kick += (lensKick(s.speed) - kick) * (dt > 0 ? 1 - Math.exp(-dt * 3) : 1);
+        lens(Math.round((FOV + kick) * 10) / 10, NEAR.chase);
       }
       sky.position.copy(camera.position);
       clock += dt;

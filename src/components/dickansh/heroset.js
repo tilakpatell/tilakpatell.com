@@ -16,6 +16,7 @@
 // `fire`: 'confetti', 'glitter', 'fireworks', 'boom', 'poppers', 'flashmob'
 
 import * as THREE from 'three';
+import { ARCH_SWAG, PARTY_VIEW } from './hero';
 import { createKit, cutout, neonSign, paint } from './herokit';
 import { GATE_Z, MANSION, buildMansion, garland, lamp } from './mansion';
 import { dressFacade } from './mansionfacade';
@@ -211,7 +212,8 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       bulbs.push(new THREE.Vector3(Math.cos(a) * 3.4, Math.sin(a) * 3.4, z + 0.12));
     }
     scene.add(kit.beads(bulbs, i % 2 ? [0xfff1c4, 0xff7ad0] : [0xfff1c4, 0x7ad8ff], 0.08, 3));
-    if (i % 2 === 0) scene.add(garland(kit, new THREE.Vector3(-3.3, 1.2, z), new THREE.Vector3(3.3, 1.2, z), -0.4));
+    // (the marigolds swag between the arch's shoulders, over a walker's head: nothing across the carpet to walk into)
+    if (i % 2 === 0) scene.add(garland(kit, new THREE.Vector3(-ARCH_SWAG.x, ARCH_SWAG.y, z + 0.05), new THREE.Vector3(ARCH_SWAG.x, ARCH_SWAG.y, z + 0.05), ARCH_SWAG.sag));
   }
   for (let z = 21.8; z < GATE_Z - 2; z += 7.2) for (const s of [-1, 1]) lamp(kit, s * 4.4, z, 0.9);
 
@@ -502,8 +504,8 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     return { z, y: onFloor(0, z) ? lerp(FLOOR_TOP, DAIS.y, Math.min(1, Math.max(0, (k - 0.8) / 0.2))) : 0, face: Math.PI * (1 - turn), walking: k < 1 };
   };
   const craneMid = new THREE.Vector3(10, 6, 22);
-  const craneEnd = new THREE.Vector3(0, 24.8, 60);
-  const partyLook = new THREE.Vector3(0, 3, 2);
+  const partyLook = new THREE.Vector3(...PARTY_VIEW.target);
+  const craneEnd = partyLook.clone().add(new THREE.Vector3(0, Math.sin(PARTY_VIEW.pitch) * PARTY_VIEW.dist, Math.cos(PARTY_VIEW.pitch) * PARTY_VIEW.dist));
   // the entry’s camera: low in front of him as he walks, round him as his name comes up, then up and away
   const shot = (cue) => {
     const u = cue.phase === 'slowmo' ? cue.u : cue.phase === 'boom' ? 0 : 1;
@@ -658,7 +660,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     screen: { mesh: wall, w: WALL.w, h: WALL.h },
     spots: {
       ...mansion.spots,
-      party: { target: new THREE.Vector3(0, 3, 2), dist: 62, yaw: 0, pitch: 0.36 },
+      party: { target: new THREE.Vector3(...PARTY_VIEW.target), dist: PARTY_VIEW.dist, yaw: 0, pitch: PARTY_VIEW.pitch },
       floor: { target: new THREE.Vector3(FLOOR.x, 1.6, FLOOR.z), dist: 17, yaw: 0.35, pitch: 0.32 },
       stage: { target: new THREE.Vector3(STAGE.x1 - 4, 6, STAGE.z), dist: 28, yaw: Math.PI / 2, pitch: 0.14 },
       food: { target: new THREE.Vector3(-30.5, 1.6, 25), dist: 8.5, yaw: Math.PI / 2 - 0.3, pitch: 0.2 },
@@ -674,6 +676,8 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     shot,
     fire,
     update,
+    // (what's strung near the eye, rounder: herokit's near())
+    near: (eye) => kit.near(eye),
     setView(px) {
       for (const f of fx) f.uniforms.px.value = px;
       lights.setView(px);
