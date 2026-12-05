@@ -4,8 +4,9 @@ import { fullSector } from '../gen/space';
 import { UNIVERSE } from '../gen/seed';
 import { THING_KINDS } from '../gen/things';
 import { orbitAt } from '../gen/orbits';
-import { rogueSwatch, rogueTypeOf } from '../../../lib/space/planetLook';
+import { planetSwatch, rogueSwatch, rogueTypeOf } from '../../../lib/space/planetLook';
 import { createDiscs, pickDiscs } from './discs';
+import { STARLIGHT, fullOf, lightShare } from '../../../lib/space/starlight';
 
 const planet = (id, type, at) => ({ id, name: id, type, radius: 30, color: '#888888', at, orbit: 400, moons: 0, rings: false, seed: 1n });
 // two systems by hand, 35,000 apart, and a wonder of each kind
@@ -89,7 +90,34 @@ describe('the discs fed', () => {
 
   // a rogue world's ball wears its own generated look (rogues.js): its disc is
   // that look's colour, so one gives way to the other without a change
-  it('colours a rogue world’s disc as the look it is built with', () => {
+  it('lights a planet’s disc as its body is lit: by the square of how far out it goes round, never lost', () => {
+    const at = (out) => [390000 + out, 0, 0];
+    const sector = addBodies({
+      id: 'E:5,0',
+      origin: [400000, 0, 0],
+      systems: [{ id: 'E:5,0:0', at: [390000, 0, 0], star: { class: 'G', color: '#fff4ea', size: 150 }, planets: [500, 1650, 9000].map((out, i) => planet(`E:5,0:0:${i}`, 'rock', at(out))) }],
+      wonders: [],
+    });
+    const w = writer();
+    createDiscs(w, { budget: { discs: 100 } }).feed([sector], [390000, 300, -1500], 0); // (inside the system: past its reach a planet is no disc, levels.js)
+    const full = fullOf(sector.systems[0].star);
+    // each disc's colour against its own look's: what is left is how much of the star's light it is in
+    const liftOf = (k) => {
+      const row = sector.systems[0].planets[k];
+      const p = orbitAt(row, 0);
+      const d = w.got.find((x) => Math.hypot(x.at[0] - p[0], x.at[1] - p[1], x.at[2] - p[2]) < 1e-3);
+      const hex = planetSwatch(row);
+      const ch = [1, 3, 5].map((c) => parseInt(hex.slice(c, c + 2), 16) / 255);
+      const best = ch.indexOf(Math.max(...ch));
+      return d.c[best] / ch[best];
+    };
+    expect(liftOf(0)).toBeCloseTo(STARLIGHT.most, 6);
+    expect(liftOf(1)).toBeCloseTo(lightShare(1650, full), 6);
+    expect(liftOf(1)).toBeLessThan(liftOf(0) / 4);
+    expect(liftOf(2)).toBeCloseTo(0.08, 6);
+  });
+
+  it('colours a rogue world’s disc as the look it is built with, dim: it has no star', () => {
     const rogue = (seed) => addBodies({ id: 'E:5,0', origin: [400000, 0, 0], systems: [], wonders: [{ id: 'E:5,0:w7', kind: 'rogue', at: [392000, 0, -22000], size: 400, ...(seed == null ? {} : { seed }) }] });
     const discOf = (sector) => {
       const w = writer();
@@ -99,7 +127,8 @@ describe('the discs fed', () => {
     };
     const a = discOf(rogue(5n));
     const hex = rogueSwatch('E:5,0:w7', 5n, rogueTypeOf(5n));
-    expect(a.c.map((v) => Math.round(v * 255))).toEqual([1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)));
+    // (the look's own colour, in the light of space: it has no star, so three tenths of a lit world's)
+    expect(a.c.map((v) => Math.round((v / 0.3) * 255))).toEqual([1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)));
     expect(discOf(rogue(6n)).c).not.toEqual(a.c);
     // (one with no seed to make a look from keeps the kind's own brown)
     expect(discOf(rogue(null)).c).not.toEqual(a.c);

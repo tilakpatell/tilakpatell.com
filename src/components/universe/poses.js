@@ -23,7 +23,7 @@
 // nose. A held pose ends the arrival's crossing (arrival/firstMinute.js), so
 // it's measured without one, however long the page took to draw.
 import { BELT, HOME_RADIUS, ORDER, POSITIONS, REACH, RIM, SUN } from './layout';
-import { UNIVERSE, fullSector, stationsOf } from '../expanse/shared/gen';
+import { UNIVERSE, fullSector, nearestOfKind, orbitAt, stationsOf } from '../expanse/shared/gen';
 import { resolvePlace } from './places/resolve';
 import { parkPlace } from './places/park';
 import { MAW } from './maw';
@@ -97,6 +97,26 @@ export const SKY_POSES = {
   'region-other': { kind: 'reef', off: 60000 },
 };
 export const SKY_POSE_NAMES = Object.keys(SKY_POSES);
+// and the light's (systems.js, lighting.js, lib/space/starlight.js), named only likewise: a generated
+// system's innermost world and its outermost, each from its sun's side and a way round, so its
+// terminator shows (the near one bright, the far one dim, at t = 0); a rogue in the Core's own
+// sector and one nine sectors out past the rim, from the side space lights it more; and the
+// Wanderer, the hand-made rogue; and a fandom's star's nearest world and its farthest, as a planet's
+// pose is taken (Halcyon's Breaking Bad is its nearest, but Marvel's maps load without the bucket)
+export const LIGHT_POSES = {
+  marvel: { planet: 'marvel', dist: 2.4, off: 0 },
+  travel: { planet: 'travel', dist: 2.4, off: 0 },
+  'inner-world': { sector: [1, 0, 0], system: 0, world: 0, dist: 3.2, off: 0.7 },
+  'outer-world': { sector: [1, 0, 0], system: 0, world: -1, dist: 3.2, off: 0.7 },
+  'rogue-core': { rogue: [0, 0, 0], dist: 3.4 },
+  'rogue-rim': { rogue: [9, 0, 0], dist: 3.4 },
+  wanderer: { wonder: 'wanderer', dist: 3.6, off: 0.7 },
+  // and the three suns given to the neighbourhoods that had none, each from a way off
+  vesper: { wonder: 'vesper', dist: 7, off: 0.7 },
+  chorus: { wonder: 'chorus', dist: 7, off: 0.7 },
+  schism: { wonder: 'schism', dist: 7, off: 0.7 },
+};
+export const LIGHT_POSE_NAMES = Object.keys(LIGHT_POSES);
 
 const sub = (a, b) => a.map((v, i) => v - b[i]);
 const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
@@ -162,6 +182,41 @@ function skyPose(name, p) {
   return { name, body: body.id, at, heading, ...chase(at, heading) };
 }
 
+// the light's: found from the generator's own rows when asked (nothing at import), the same each time
+function lightPose(name, p) {
+  let c;
+  let r;
+  let toSun;
+  let id;
+  if (p.rogue) {
+    const sec = fullSector(UNIVERSE, ...p.rogue);
+    const row = nearestOfKind([sec], 'rogue', sec.centre ?? p.rogue.map((v) => v * 120000));
+    if (!row) return null;
+    ({ id } = row);
+    c = row.at;
+    r = row.size ?? 180; // (a middle-layer wonder's row has no size of its own: the middle of a rogue's range)
+    // (no sun: from the side space lights it more, the galaxy's and a little above: rogues.js)
+    toSun = unit([-c[0], Math.hypot(...c) * 0.5 + 1 - c[1], -c[2]]);
+    toSun = turnY(unit([toSun[0], 0, toSun[2]]), 0.5);
+  } else if (p.wonder) {
+    const w = WONDERS.find((x) => x.id === p.wonder);
+    id = w.id;
+    c = w.at;
+    r = w.r;
+    toSun = turnY(unit([-c[0], 0, -c[2]]), p.off);
+  } else {
+    const s = fullSector(UNIVERSE, ...p.sector, { things: false }).systems[p.system];
+    const row = s.planets.at(p.world);
+    id = row.id;
+    c = orbitAt(row, 0);
+    r = row.radius;
+    toSun = turnY(unit([s.at[0] - c[0], 0, s.at[2] - c[2]]), p.off);
+  }
+  const at = add(c, toSun, p.dist * r);
+  const heading = headingOf([-toSun[0], 0, -toSun[2]]);
+  return { name, world: id, at, heading, ...chase(at, heading, { back: 2.4, rise: 0.25, look: c }) };
+}
+
 // the arrival on a desktop as parked before the canvas is measured, the camera where the chase camera has it at rest: CHASE.dist back along the view,
 // which looks CHASE.tilt down along the nose (made when asked: nothing at import)
 function firstPose(name) {
@@ -177,7 +232,8 @@ export function poseFor(name, { positions = POSITIONS, sun = SUN.at, reach = REA
   if (ENDLESS_POSES[name]) return endlessPose(name, ENDLESS_POSES[name]);
   if (FIRST_POSES[name]) return firstPose(name);
   if (SKY_POSES[name]) return skyPose(name, SKY_POSES[name]);
-  const p = POSES[name];
+  if (LIGHT_POSES[name] && !LIGHT_POSES[name].planet) return lightPose(name, LIGHT_POSES[name]);
+  const p = POSES[name] ?? LIGHT_POSES[name];
   if (!p) return null;
   if (p.planet) {
     const c = positions[p.planet];

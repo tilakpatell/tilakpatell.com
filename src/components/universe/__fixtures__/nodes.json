@@ -87,9 +87,9 @@
   "id": "beacon:ember",
   "kind": "beacon",
   "at": [
-   185856.483049,
-   -105.60881,
-   -151220.907979
+   186580.52441,
+   238.968669,
+   -152671.838214
   ],
   "region": "ember",
   "name": "Hero Reach",
@@ -123,9 +123,9 @@
   "id": "beacon:halcyon",
   "kind": "beacon",
   "at": [
-   124653.982233,
-   200.639488,
-   231666.720593
+   124710.010442,
+   54.557404,
+   231670.677498
   ],
   "region": "halcyon",
   "name": "Earthside",
@@ -178,6 +178,18 @@
   "region": "rickmorty",
   "name": "The Portal",
   "place": "rmportal"
+ },
+ {
+  "id": "ramp:schism",
+  "kind": "ramp",
+  "at": [
+   -397826.343259,
+   1140,
+   -51114.487276
+  ],
+  "region": "rickmorty",
+  "name": "Schism",
+  "place": "schism"
  },
  {
   "id": "ramp:graveyard",
@@ -255,9 +267,9 @@
   "id": "ramp:transformers",
   "kind": "ramp",
   "at": [
-   187163.160768,
-   750,
-   -157425.085311
+   187533.791339,
+   885,
+   -159103.179799
   ],
   "region": "ember",
   "name": "Cybertron",
@@ -267,9 +279,9 @@
   "id": "ramp:marvel",
   "kind": "ramp",
   "at": [
-   180955.629725,
-   600,
-   -149649.888719
+   182392.920002,
+   515,
+   -150349.267703
   ],
   "region": "ember",
   "name": "Avengers HQ",
@@ -279,9 +291,9 @@
   "id": "ramp:invincible",
   "kind": "ramp",
   "at": [
-   189676.54692,
+   189709.896457,
    50,
-   -147907.092636
+   -147936.348257
   ],
   "region": "ember",
   "name": "Invincible",
@@ -291,9 +303,9 @@
   "id": "ramp:ember",
   "kind": "ramp",
   "at": [
-   185831.881265,
+   186606.739112,
    300,
-   -151087.355441
+   -152702.176367
   ],
   "region": "ember",
   "name": "Ember",
@@ -339,9 +351,9 @@
   "id": "ramp:breakingbad",
   "kind": "ramp",
   "at": [
-   119341.483256,
-   75,
-   229458.801624
+   120543.412162,
+   25,
+   230103.926752
   ],
   "region": "halcyon",
   "name": "Albuquerque",
@@ -351,9 +363,9 @@
   "id": "ramp:office",
   "kind": "ramp",
   "at": [
-   122845.570816,
+   122846.84133,
    -425,
-   237259.0762
+   237259.493394
   ],
   "region": "halcyon",
   "name": "Scranton",
@@ -363,9 +375,9 @@
   "id": "ramp:travel",
   "kind": "ramp",
   "at": [
-   126535.529089,
-   275,
-   226961.232808
+   127572.549667,
+   435,
+   224880.009278
   ],
   "region": "halcyon",
   "name": "Earth",
@@ -375,9 +387,9 @@
   "id": "ramp:caribbean",
   "kind": "ramp",
   "at": [
-   129454.622689,
-   25,
-   233737.296945
+   130353.916733,
+   50,
+   234028.959728
   ],
   "region": "halcyon",
   "name": "The Caribbean",
@@ -387,9 +399,9 @@
   "id": "ramp:halcyon",
   "kind": "ramp",
   "at": [
-   124744.141576,
+   124757.666385,
    -125,
-   231620.774005
+   231648.573352
   ],
   "region": "halcyon",
   "name": "Halcyon",
@@ -418,6 +430,18 @@
   "region": "cradle",
   "name": "The Cradle",
   "place": "cradle"
+ },
+ {
+  "id": "ramp:chorus",
+  "kind": "ramp",
+  "at": [
+   -52914.461658,
+   475,
+   288690.217057
+  ],
+  "region": "cradle",
+  "name": "Chorus",
+  "place": "chorus"
  },
  {
   "id": "ramp:middleearth",
@@ -454,5 +478,17 @@
   "region": "veil",
   "name": "The Veil",
   "place": "veil"
+ },
+ {
+  "id": "ramp:vesper",
+  "kind": "ramp",
+  "at": [
+   -275458.488055,
+   0,
+   133667.679621
+  ],
+  "region": "veil",
+  "name": "Vesper",
+  "place": "vesper"
  }
 ]

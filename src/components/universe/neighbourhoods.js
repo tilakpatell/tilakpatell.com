@@ -11,6 +11,13 @@
 // 120,000), each neighbourhood bunched loosely round a landmark, with the
 // generated systems all round and between them. The jump gets you there.
 //
+// Round a star, a neighbourhood's worlds are a system: each at its own
+// distance from it, a thousand and more apart (Hero Reach's 4,100, 5,700 and
+// 7,500 from Ember; Earthside's 4,100 to 8,200 from Halcyon), so the nearest
+// is in more of its light and the farthest in less (lighting.js's
+// worldShare, systems.js; laid so on 2026-12-05: till then all sat about
+// 5,700 out). A neighbourhood lit by a glow has no star to be a system of.
+//
 // Each centre sits where the Expanse's old middle layer (expanse/gen's
 // makeSector, fingerprinted and never moved) left the most room in that
 // part of the sky: neighbourhoods.test.js holds every member clear of every
@@ -32,7 +39,7 @@ export const NEIGHBOURHOODS = Object.freeze([
     name: 'Hero Reach',
     about: 'Capes and robots round a red giant.',
     centre: [186000, 300, -152000],
-    members: { marvel: [-5200, 300, 2400], invincible: [3800, -250, 4200], transformers: [1200, 450, -5600] },
+    members: { marvel: [-3750, 215, 1730], invincible: [3800, -250, 4200], transformers: [1560, 585, -7280] },
     landmarks: { ember: [0, 0, 0] },
   },
   {
@@ -41,15 +48,15 @@ export const NEIGHBOURHOODS = Object.freeze([
     about: 'Wizards and rings, in the light of the Veil.',
     centre: [-274000, -250, 126000],
     members: { middleearth: [-7800, -200, 2600], potter: [5600, 350, 6600] },
-    landmarks: { veil: [0, 0, 0] },
-    light: { at: [0, 0, 0], colour: '#c9a8ff' }, // (the Veil's own young stars)
+    // (Vesper, the young star at the Veil's edge that lights them: out of its gas, between its two worlds)
+    landmarks: { veil: [0, 0, 0], vesper: [-1500, 250, 7900] },
   },
   {
     id: 'earthside',
     name: 'Earthside',
     about: 'The worlds most like home, round a warm sun.',
     centre: [124000, -125, 232000],
-    members: { breakingbad: [-4800, 200, -2600], office: [-1200, -300, 5400], caribbean: [5600, 150, 1800], travel: [2600, 400, -5200] },
+    members: { breakingbad: [-3600, 150, -1950], office: [-1200, -300, 5400], caribbean: [6500, 175, 2090], travel: [3640, 560, -7280] },
     landmarks: { halcyon: [0, 0, 0] },
   },
   {
@@ -58,8 +65,8 @@ export const NEIGHBOURHOODS = Object.freeze([
     about: 'Music, alone with a stellar nursery.',
     centre: [-58000, 175, 295000],
     members: { music: [8200, 250, 1500] },
-    landmarks: { cradle: [0, 0, 0] },
-    light: { at: [0, 0, 0], colour: '#e6f2b0' }, // (the Cradle's newborn stars)
+    // (Chorus, the newborn star out of the Cradle that lights it: clear of its gas, on Music's side)
+    landmarks: { cradle: [0, 0, 0], chorus: [5200, 300, -6500] },
   },
   {
     id: 'arcade',
@@ -75,8 +82,8 @@ export const NEIGHBOURHOODS = Object.freeze([
     about: 'Rick and Morty’s world, and the portal into the Central Finite Curve.',
     centre: [-392000, -60, -55000],
     members: { rickmorty: [0, -150, 0] },
-    landmarks: {},
-    light: { at: [-6000, 1500, 4000], colour: '#b8ffc8' }, // (the rift's glow)
+    // (Schism, the green sun the rift's glow came from, where the glow was)
+    landmarks: { schism: [-6000, 1200, 4000] }, // (under the ceiling: the autopilot parks level with it)
   },
   {
     id: 'maelstrom',

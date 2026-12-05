@@ -21,7 +21,7 @@
 // out in the void between them.
 
 import { HOME_RADIUS, ORDER, POSITIONS, REACH, SUN, mapSectorOf } from './layout';
-import { DEEP_SOLIDS, PLACES, wonderById } from './deep';
+import { DEEP_SOLIDS, PLACES, WONDERS, wonderById } from './deep';
 import { byId } from './universes';
 import { NEIGHBOURHOODS, NEIGHBOURHOOD_OF } from './neighbourhoods';
 
@@ -112,11 +112,16 @@ const nameOf = (id) => byId(id)?.world ?? byId(id)?.label ?? wonderById(id)?.nam
 const CORE_GROUPS = 2; // how many regions the places left round the Core make
 export const REGION_COUNT = NEIGHBOURHOODS.length + CORE_GROUPS; // (besides the home system's)
 
-function regionOf(g, name, i) {
+// (a sun given to a neighbourhood after its region was made, deep.js's `sun`: one of the region's members, but its
+// id, its name and its hub are reckoned without it, so the beacon the far fights are shared by stays what and where it was)
+const LATER_SUNS = new Set(WONDERS.filter((w) => w.sun).map((w) => w.id));
+function regionOf(all, name, i) {
+  const first = all.filter((p) => !LATER_SUNS.has(p.id));
+  const g = first.length ? first : all;
   const biggest = g.reduce((a, b) => (b.reach > a.reach ? b : a));
   const at = g.length > 1 ? centroid(g) : toward(g[0], ALONE);
   const lifted = [at[0], at[1] + (i % 2 ? -HUB_LIFT : HUB_LIFT), at[2]];
-  return { id: biggest.id, name: name ?? `Near ${nameOf(biggest.id).replace(/^The /, 'the ')}`, members: g.map((p) => p.id), hub: clearOf(lifted) };
+  return { id: biggest.id, name: name ?? `Near ${nameOf(biggest.id).replace(/^The /, 'the ')}`, members: all.map((p) => p.id), hub: clearOf(lifted) };
 }
 
 function build() {
