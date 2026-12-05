@@ -1,0 +1,117 @@
+// How the ship handles past its rates and its speeds (ship.js's step): the
+// flight assist. Pure, so it's tested in Node.
+//
+// The assist is a share, 0 … 1 (`input.assist`; the flight settings' Flight
+// assist, all of it as it comes; the autopilot flies with all of it, its
+// turns on their own easing, unbraked, as its steering was tuned: `stop`).
+// All of it is how the ship always flew, tightened where it overshot: it
+// flies where its nose points (no slide), and a turn let go stops, quickly,
+// rather than carrying on (with the stick let go, or eased back, each turn's
+// rate is braked as well as eased, so the nose ends where the pilot let go:
+// 3° to 6° past at a full swing, where it had been 12° to 17°). Turned down, the ship keeps more of what it had:
+// - a turn carries on further once it's let go (the stop is less of itself);
+// - the speed it had is no longer swung round with the nose at once. What
+//   the nose turned away from goes on as a slide (`slip`, [x, y, z], map
+//   units a second in the map's own frame), swung round onto the nose at
+//   `grip` a second, its speed kept: a skid at 0.9, a long drift at 0, so it
+//   can be flown sideways past a station, turning to face it;
+// - and let off the throttle, it coasts further (its coasting, times `coast`).
+// Fittings that change how it handles (outfit.js's statsOf, through
+// `input.tune`) come in through the agility as ever: the stop is a share of
+// each turn's own easing, so a quicker ship stops quicker too.
+
+export const HANDLING = {
+  stop: 3.5, // all of the assist: a turn coming to rest is braked by this many times its easing, radians a second, a second
+  grip: [0.35, 8], // a second the slide's swung onto the nose at: with none of the assist, and with all of it but a breath (and at once with all of it)
+  coast: [0.25, 1], // of its coasting, with none of the assist and with all of it
+};
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// the assist an input asks for, held to 0 … 1 (all of it, unless it says)
+export const assistOf = (input) => {
+  const a = input?.assist;
+  return typeof a === 'number' && Number.isFinite(a) ? clamp(a, 0, 1) : 1;
+};
+
+// how much of the brake on a turn coming to rest (easeRate's `assist`): the
+// assist's, unless the input says (`input.stop`, 0 … 1: the autopilot's 0,
+// flying on the easing its steering was tuned on)
+export const stopOf = (input, assist = assistOf(input)) => {
+  const k = input?.stop;
+  return typeof k === 'number' && Number.isFinite(k) ? clamp(k, 0, 1) : assist;
+};
+
+// One turn's rate eased toward what the stick asks (`to`) at `k` a second
+// over `dt`, as it always was; and coming to rest (let go, eased back, or
+// pushed the other way, as far as still), braked as well: never less than
+// HANDLING.stop × k × assist radians a second, a second, off it. A steady
+// brake rather than a quicker ease: it stops in less of a turn for the same
+// hardest frame (a quarter of the turn's rate a sixtieth of a second, at the
+// most, so it's never a snap).
+export function easeRate(from, to, k, assist, dt) {
+  const eased = from + (to - from) * (1 - Math.exp(-k * dt));
+  const resting = Math.abs(to) < Math.abs(from) || to * from < 0;
+  if (!resting || assist <= 0) return eased;
+  const still = to * from < 0 ? 0 : to; // (pushed the other way: braked as far as still, and the ease from there)
+  const braked = from > still ? Math.max(still, from - HANDLING.stop * k * assist * dt) : Math.min(still, from + HANDLING.stop * k * assist * dt);
+  return Math.abs(braked - to) < Math.abs(eased - to) ? braked : eased;
+}
+
+// how quickly the slide's swung onto the nose, a second, at an assist (Infinity: at once)
+export const gripOf = (assist) => (assist >= 1 ? Infinity : lerp(HANDLING.grip[0], HANDLING.grip[1], assist * assist));
+// how much of its coasting it has, at an assist
+export const coastOf = (assist) => lerp(HANDLING.coast[0], HANDLING.coast[1], assist);
+
+// The slide after a step: the ship's way (the speed along the nose before,
+// `f0`, and its slide, `slip`), and the nose after (`f`). Its way is split
+// along the new nose and across it; what's across is the slide, and the
+// assist swings it round onto the nose at its grip a second, keeping its
+// speed (what the nose turned away from isn't lost, it's turned). With all
+// of the assist it's all swung round at once: the speed goes round with the
+// nose, as it always did. Returns the speed along the new nose; the slide is
+// written into `out`.
+export function slide(slip, f0, f, speed, assist, dt, out = [0, 0, 0]) {
+  const s0 = slip?.[0] || 0;
+  const s1 = slip?.[1] || 0;
+  const s2 = slip?.[2] || 0;
+  const v0 = f0[0] * speed + s0;
+  const v1 = f0[1] * speed + s1;
+  const v2 = f0[2] * speed + s2;
+  const along = v0 * f[0] + v1 * f[1] + v2 * f[2];
+  const l0 = v0 - f[0] * along;
+  const l1 = v1 - f[1] * along;
+  const l2 = v2 - f[2] * along;
+  const across2 = l0 * l0 + l1 * l1 + l2 * l2;
+  // (how much of the slide is left after the step: none with all of the assist)
+  const keep = Math.exp(-gripOf(assist) * dt);
+  out[0] = l0 * keep;
+  out[1] = l1 * keep;
+  out[2] = l2 * keep;
+  // (a breath of a slide is none: a ship at rest has no slide left over)
+  if (across2 * keep * keep < 1e-10) out[0] = out[1] = out[2] = 0;
+  const left2 = out[0] * out[0] + out[1] * out[1] + out[2] * out[2];
+  return (along < 0 ? -1 : 1) * Math.sqrt(along * along + across2 - left2);
+}
+
+// The slide off a solid it's touching on `n` (a unit vector out of it): what
+// it had into it bounces back a little, as the ship's own speed does
+export function slideOff(slip, n) {
+  const into = slip[0] * n[0] + slip[1] * n[1] + slip[2] * n[2];
+  if (into >= 0) return slip;
+  for (let i = 0; i < 3; i++) slip[i] -= 1.3 * into * n[i];
+  return slip;
+}
+
+// The longest frame one step takes (the runtime's own cap, 0.05 s): a
+// longer one is flown as that many steps of it (ship.js's step), so a slow
+// device's ship keeps the wall clock, up to STEP.most a frame (a tab coming
+// back doesn't leap)
+export const STEP = { each: 0.05, most: 0.15 };
+export const stepsFor = (dt) => (dt > STEP.each ? Math.ceil(Math.min(dt, STEP.most) / STEP.each - 1e-9) : 1);
+// How many times the frame's own time (`ms`, the runtime's, held to its cap)
+// the ship's step is given, for the wall clock's (`wallMs`, since the frame
+// before): 1 as long as the device keeps up, more where its frames run past
+// the cap (under twenty a second), up to STEP.most's worth
+export const catchUp = (ms, wallMs) => (ms > 0 && wallMs > ms ? Math.min(wallMs, STEP.most * 1000) / ms : 1);
