@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTrips } from './trips';
 import { driveById, parkFor } from './nav';
 import { OVERDRIVE, forward, goalAt, orbiting, spawn } from './ship';
-import { SECTORS } from './layout';
+import { POSITIONS, SECTORS } from './layout';
+import { setWorldsTime, worldsLaid } from './worldsNow';
 import { JAMMED, jumpState } from './words';
 import { resolvePlace } from './places/resolve';
 import { atTime } from './places/ids';
@@ -23,13 +24,49 @@ const make = ({ state = {}, props = {}, deps = {} } = {}) => {
   });
   return { state: st, events, trips, setProps: (next) => { now = { ...now, ...next }; } };
 };
-afterEach(() => vi.useRealTimers());
+afterEach(() => (vi.useRealTimers(), worldsLaid()));
 
 describe('trips (the scene’s travel, moved out)', () => {
   it('flies to a place on super speed, parked as nav.js parks it', () => {
     const { state, trips } = make();
     expect(trips.travel('marvel', 'super')).toBe(true);
-    expect(state.auto).toEqual({ id: 'marvel', park: parkFor('marvel', [state.ship.x, state.ship.z]), od: OVERDRIVE });
+    const park = parkFor('marvel', [state.ship.x, state.ship.z]);
+    // (Marvel goes round its star: the trip keeps the park as planned and when, for where it is each frame)
+    expect(state.auto).toEqual({ id: 'marvel', park, od: OVERDRIVE, world: { park, t: 0 } });
+    // a world that stands still has nothing to follow
+    const still = make();
+    still.trips.travel('transformers', 'super');
+    expect(still.state.auto).not.toHaveProperty('world');
+  });
+  it('keeps a trip’s park beside a station as the station goes round: the same side of it, its nose still on it', () => {
+    const { state, trips } = make({ state: { ship: { ...spawn(null) } } });
+    expect(trips.travel('projects', 'super')).toBe(true);
+    const planned = { ...state.auto.park };
+    const was = [...POSITIONS.projects];
+    const off = Math.hypot(planned.x - was[0], planned.z - was[2]);
+    const sunOff = Math.hypot(planned.x, planned.z);
+    // a minute on: the station is sixty on round the sun, and the park has gone with it
+    setWorldsTime(60);
+    trips.followPlace();
+    const now = POSITIONS.projects;
+    expect(Math.hypot(now[0] - was[0], now[2] - was[2])).toBeGreaterThan(55);
+    const park = state.auto.park;
+    expect(Math.hypot(park.x - now[0], park.z - now[2])).toBeCloseTo(off, 6);
+    expect(Math.hypot(park.x, park.z)).toBeCloseTo(sunOff, 6);
+    expect(park.y).toBe(planned.y);
+    // its nose is on the station still
+    const [fx, fz] = forward(park.heading);
+    expect(fx * (now[0] - park.x) + fz * (now[2] - park.z)).toBeCloseTo(off, 6);
+    // and a jump comes out beside where the station is at the flash
+    const j = make({ state: { ship: { ...spawn(null) } } });
+    j.trips.travel('projects', 'hyper');
+    expect(j.state.jump.world).toEqual({ park: j.state.jump.park, t: 60 });
+    setWorldsTime(90);
+    const out = j.trips.outOfJump(j.state.jump);
+    expect(Math.hypot(out.x - POSITIONS.projects[0], out.z - POSITIONS.projects[2])).toBeLessThan(120);
+    // (thirty seconds after it was planned: thirty on from the park it was planned with)
+    const stale = j.state.jump.park;
+    expect(Math.hypot(out.x - stale.x, out.z - stale.z)).toBeGreaterThan(20);
   });
   it('jumps with the jump charged, and goes on super speed saying why when it isn’t', () => {
     const a = make();

@@ -61,6 +61,10 @@
 //   star level with the map; where it was laid, for a world held or with no star
 // ringAt(id, t, out?) → the same for any world with a star, held or not: where it would be
 //   (for what measures a ring: the keep-outs and the tests)
+// roundWith(id, { x, y, z, heading }, t0, t1) → the same spot gone round with that world from t0 to t1:
+//   turned about the world's star by as far as the world went, its heading with it, its height kept
+//   (a park worked out beside a world keeps its side of it, its clearance of the sun and of the worlds
+//   beside it, and its nose on the world). The same object for a world that does not go round, or no time
 
 import { BODIES, LAID } from './layout';
 import { WONDERS } from './deep';
@@ -80,7 +84,7 @@ export const orbitYear = yearAt;
 export const WORLDS_ORBIT = true;
 // The stations' own switch (2026-12-05, the owner's “Yes they should orbit the world”): on, the six go
 // round the home sun on the ring they share, as one; off, each is held where it was laid and says so.
-export const STATIONS_ORBIT = false;
+export const STATIONS_ORBIT = true;
 
 // Held still, each with its why (a row's `held`). A ring that would not fit is one that crosses
 // its sector's face, sweeps something that stands still, or leaves its pocket: measured on
@@ -202,4 +206,17 @@ export function worldAt(id, t, out = [0, 0, 0]) {
   const row = ROWS.get(id);
   if (!row) return null;
   return row.round ? ringAt(id, t, out) : put(out, row.at);
+}
+
+export function roundWith(id, p, t0, t1) {
+  const row = ROWS.get(id);
+  if (!row?.round || t0 === t1) return p;
+  const { centre, r } = row.ring;
+  const a = worldTurn(r, t1) - worldTurn(r, t0);
+  const c = Math.cos(a);
+  const k = Math.sin(a);
+  const dx = p.x - centre[0];
+  const dz = p.z - centre[2];
+  // (a heading grows turning left, and the worlds go round from +x toward +z: the nose turns back by as much)
+  return { ...p, x: centre[0] + dx * c - dz * k, z: centre[2] + dx * k + dz * c, ...(typeof p.heading === 'number' ? { heading: p.heading - a } : {}) };
 }

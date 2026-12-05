@@ -18,6 +18,12 @@
 // park moves with it (park.js's followPark), a jump comes out where it is at
 // the flash, and one whose sector isn't made yet waits for the pool's fetch
 // (state.pending), which a later trip, a drop, the stick or a crash calls off.
+// A hand-made world that goes round its star (systems.js) is gone to as it is
+// now too: the trip keeps the park it was planned with and the worlds' time
+// then (`world`), and each frame its park is that one gone round with the
+// world (roundWith), so the autopilot stops beside the world where it has got
+// to, and a jump comes out there. A station goes a unit a second: a minute's
+// trip to a park left where it was planned would end sixty off its station.
 // A trip's end is state.arrived, a new object each time.
 
 import { HYPER, driveById, hyperState, legOf, parkFor } from './nav';
@@ -30,6 +36,8 @@ import { REAIM_MS, parkBehind, pilotId, pilotSpace, reached } from './pilotGoal'
 import { HOPS, JAMMED, jumpState } from './words';
 import { hopCount, hopPoint } from './explore/route';
 import { sectorAt } from '../../lib/space/address.js';
+import { roundWith, systemOf } from './systems';
+import { worldsTime } from './worldsNow';
 
 export function createTrips(deps) {
   const { state, emit, pilots, reduced, onFoot, wall } = deps;
@@ -94,6 +102,8 @@ export function createTrips(deps) {
   // park }, which its trip follows as it moves
   const setOff = (id, park, drive, pose, pid, place) => {
     const s = state.ship;
+    // (a world that goes round: the park as planned and when, for where it is each frame after: followPlace)
+    const world = !place && !pose && systemOf(id)?.round ? { park, t: worldsTime() } : null;
     deps.heard();
     state.view = state.seat;
     state.lastInput = performance.now();
@@ -123,14 +133,14 @@ export function createTrips(deps) {
       const l = Math.hypot(dx, dy, dz) || 1;
       deps.powers().cancel();
       deps.unique().clear();
-      state.jump = { id, park, phase: 'align', age: 0, dir: [dx / l, dy / l, dz / l], at: Infinity, name: pose?.name ?? null, place };
+      state.jump = { id, park, phase: 'align', age: 0, dir: [dx / l, dy / l, dz / l], at: Infinity, name: pose?.name ?? null, place, ...(world && { world }) };
     } else {
       if (hyper) {
         // (not yet: on super speed instead, and the HUD says why)
         emit({ type: 'hyper', why: hyper.why, wait: hyper.wait });
         state.note = { text: hyper.why === 'interdicted' ? JAMMED.long : `${jumpState(false, hyper.wait)}: super speed instead`, until: wall() + 3.5 };
       }
-      state.auto = { id, park, od: driveById(hyper ? 'super' : drive).od };
+      state.auto = { id, park, od: driveById(hyper ? 'super' : drive).od, ...(world && { world }) };
       if (place) Object.assign(state.auto, { place, space: placeSpace(state.flySpace ?? OPEN_SPACE, place.dest) });
       // (a pilot moves: where they'll be parked behind is worked out again every REAIM_MS, chasePilot)
       if (pose) Object.assign(state.auto, { pilot: pid, name: pose.name, drive, space: pilotSpace(state.flySpace ?? OPEN_SPACE, pid, pose), reaimAt: performance.now() + REAIM_MS });
@@ -262,9 +272,12 @@ export function createTrips(deps) {
   };
 
   // each frame of a trip to a generated place: its park where the place is
-  // now, and its goal in the autopilot's space with it
+  // now, and its goal in the autopilot's space with it; and of a trip to a
+  // hand-made world that goes round, its park gone round with the world
+  const worldPark = (id, world) => roundWith(id, world.park, world.t, worldsTime());
   const followPlace = () => {
     const a = state.auto;
+    if (a?.world) a.park = worldPark(a.id, a.world);
     if (!a?.place) return;
     a.park = followPark(a.place.dest, a.place.park, state.spaceT);
     const g = a.space?.goals?.[a.id];
@@ -281,7 +294,7 @@ export function createTrips(deps) {
   const outOfJump = (j) => {
     const pid = pilotId(j.id);
     const pose = pid ? pilots.pose(pid) : null;
-    const park = j.place ? followPark(j.place.dest, j.place.park, state.spaceT) : (parkBehind(pose) ?? j.park);
+    const park = j.place ? followPark(j.place.dest, j.place.park, state.spaceT) : (parkBehind(pose) ?? (j.world ? worldPark(j.id, j.world) : j.park));
     if (pid && pose) withPilot(pose.name);
     else if (pid) pilotGone(j.id, j.name);
     return planetStop(j.id, park, j.place);

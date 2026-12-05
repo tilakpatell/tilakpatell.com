@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HELD, MOVERS, SYSTEMS, WORLDS_ORBIT, WORLD_IDS, orbitYear, ringAt, systemLine, systemOf, worldAt, yearWords } from './systems';
+import { HELD, MOVERS, STATIONS_ORBIT, SYSTEMS, WORLDS_ORBIT, WORLD_IDS, orbitYear, ringAt, roundWith, systemLine, systemOf, worldAt, yearWords } from './systems';
 import { destinationById as destination } from './nav';
 import { BODIES, LAID, RING } from './layout';
 import { STARS, WORLD_LIGHT } from './lighting';
@@ -113,7 +113,7 @@ describe('the hand-made worlds’ systems', () => {
     expect(poles.size).toBe(WORLD_IDS.filter((id) => systemOf(id).spin).length);
   });
 
-  it('says a world’s system in a sentence for its card, and nothing for a world with no star or a station', () => {
+  it('says a world’s system in a sentence for its card, a station’s ring and year among them, and nothing for a world with no star', () => {
     // (a world that goes round has its year too; one held still has none to say)
     expect(systemLine('marvel')).toBe('In Ember’s system, 4,100 out from its star, a year of 1.6 days.');
     expect(systemLine('travel')).toBe('In Halcyon’s system, 8,200 out from its star, a year of 4.4 days.');
@@ -122,7 +122,10 @@ describe('the hand-made worlds’ systems', () => {
     expect(systemLine('music')).toBe('In Chorus’ system, 8,500 out from its star.');
     expect(systemLine('aurelia')).toBe('In the home sun’s system, 21,600 out from its star.');
     expect(systemLine('gaming')).toMatch(/^In The Twins’ system, 5,[0-9]00 out from its star\.$/);
-    for (const id of ['home', 'starwars', 'wanderer', 'nowhere']) expect(systemLine(id)).toBe('');
+    for (const id of ['starwars', 'wanderer', 'nowhere']) expect(systemLine(id)).toBe('');
+    // a station says the ring the six share, to the nearest ten, and the year they share
+    for (const id of BODIES.filter((b) => byId(b).kind === 'core')) expect(systemLine(id), id).toBe('In the home sun’s system, 140 out from its star, a year of 14 minutes.');
+    expect(destination('home').about).toBe('Who I am, and what I do. In the home sun’s system, 140 out from its star, a year of 14 minutes.');
     // and the nav map's card for each world carries it
     for (const id of WORLD_IDS) {
       const line = systemLine(id);
@@ -132,6 +135,10 @@ describe('the hand-made worlds’ systems', () => {
 
   it('gives a year by the distance: a station’s minutes, a fandom’s hours', () => {
     expect(orbitYear(RING)).toBeLessThan(30 * 60);
+    // as it is flown: whole turns of the worlds' cycle, the law unbent (lib/space/year.js), a unit a second
+    expect(systemOf('home').year).toBe(WORLD_CYCLE / 4887);
+    expect(systemOf('home').year / 60).toBeCloseTo(14.3, 1);
+    expect((2 * Math.PI * RING) / systemOf('home').year).toBeCloseTo(1.025, 2);
     expect(systemOf('marvel').year).toBeGreaterThan(3600);
     expect(systemOf('transformers').year).toBeGreaterThan(systemOf('marvel').year * 2);
   });
@@ -171,7 +178,7 @@ describe('the hand-made worlds’ systems', () => {
       const s = systemOf(id);
       expect(s.round, id).toBe(WORLDS_ORBIT && Boolean(s.star) && !s.held);
       if (!s.star) expect(s.held, id).toBeNull();
-      if (s.kind === 'station' || s.kind === 'moon' || HELD[id]) expect(s.held, id).toMatch(/\.$/);
+      if (s.kind === 'moon' || HELD[id]) expect(s.held, id).toMatch(/\.$/);
       const t = 1_800_000_123;
       if (s.round) {
         expect(worldAt(id, t), id).toEqual(ringAt(id, t));
@@ -180,8 +187,14 @@ describe('the hand-made worlds’ systems', () => {
       } else expect(worldAt(id, t), id).toEqual([...s.at]);
     }
     expect(MOVERS).toEqual(WORLD_IDS.filter((id) => systemOf(id).round));
-    // the owner's ruling: stations and the gate stand still, and the gate has no star
-    for (const id of BODIES.filter((b) => byId(b).kind === 'core')) expect(MOVERS).not.toContain(id);
+    // the owner's word (2026-12-05, “Yes they should orbit the world”): the six stations go round the home
+    // sun, behind their own switch; the gate stands still, and has no star
+    expect(STATIONS_ORBIT).toBe(true);
+    for (const id of BODIES.filter((b) => byId(b).kind === 'core')) {
+      expect(MOVERS, id).toContain(id);
+      expect(systemOf(id), id).toMatchObject({ star: 'sun', round: true, held: null, spin: null });
+    }
+    expect([...MOVERS].sort()).toEqual(['breakingbad', 'caribbean', 'contact', 'experience', 'home', 'invincible', 'marvel', 'office', 'projects', 'resume', 'terminal', 'travel']);
     expect(MOVERS).not.toContain('starwars');
     expect(systemOf('starwars').star).toBeNull();
     // every held world is one there is (a why for a world that is gone is a lie)
@@ -190,6 +203,31 @@ describe('the hand-made worlds’ systems', () => {
     // and worldAt writes into the array it is handed, for a caller every frame
     const out = [0, 0, 0];
     expect(worldAt('marvel', 5, out)).toBe(out);
+  });
+
+  it('takes a spot beside a world round with it: turned about its star as far as the world went', () => {
+    const t0 = 1_800_000_000;
+    for (const [id, dt] of [['home', 215], ['projects', 61], ['marvel', 3600]]) {
+      const a = worldAt(id, t0);
+      const b = worldAt(id, t0 + dt);
+      const { centre } = systemOf(id).ring;
+      // a park 30 off the world, out from its star, its nose on the world
+      const out = Math.hypot(a[0] - centre[0], a[2] - centre[2]);
+      const u = [(a[0] - centre[0]) / out, (a[2] - centre[2]) / out];
+      const park = { x: a[0] + u[0] * 30, y: a[1] + 0.3, z: a[2] + u[1] * 30, heading: Math.atan2(u[0], u[1]), speed: 0 };
+      const now = roundWith(id, park, t0, t0 + dt);
+      expect(Math.hypot(now.x - b[0], now.z - b[2]), id).toBeCloseTo(30, 6);
+      expect(Math.hypot(now.x - centre[0], now.z - centre[2]), id).toBeCloseTo(out + 30, 6);
+      expect(now.y).toBe(park.y);
+      expect(now.speed).toBe(0);
+      // (ship.js's forward: [−sin h, −cos h], still pointing at the world)
+      expect(-Math.sin(now.heading) * (b[0] - now.x) - Math.cos(now.heading) * (b[2] - now.z), id).toBeCloseTo(30, 6);
+      expect(roundWith(id, park, t0, t0)).toBe(park);
+    }
+    // a world held still, and one there is not, take nothing anywhere
+    const p = { x: 1, y: 2, z: 3, heading: 0.5 };
+    expect(roundWith('transformers', p, 0, 9000)).toBe(p);
+    expect(roundWith('nowhere', p, 0, 9000)).toBe(p);
   });
 
   it('says a year in words', () => {
