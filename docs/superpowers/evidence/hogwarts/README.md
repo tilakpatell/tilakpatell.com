@@ -1782,6 +1782,21 @@ The cressets' wash, the fires and the candles stay as warm as they were, so the 
 
 Draws and triangles unchanged (from the doors 106 high, 104 mid, 88 low). Console errors: none. The common rooms are next only if their pictures show the same monotone.
 
+### Rooms 10e: the owls and the busts are models (`claude/hogwarts-rooms-10-e`)
+
+The outside lane's two models (#1629, `world/heroes.js`'s `owl` and `bust`) in place of the shapes drawn in code:
+
+- **The Owlery** (`rooms/owlery.js`): one owl stood on every perch at once, a draw for the lot (`rooms/parts/model.js`, new: a model instanced at many places, a colour a place), recoloured per owl, tawny darker and redder, barn paler; a little over life size so they read from the floor. Hedwig is the same owl drawn white (the plumage's brightness as white, its darker flecks a soft grey). Each owl turns to keep you in sight, a snap at a time, one owl a frame. The drawn owls stand in until the model is in, and where it fails to load; the door's cover waits for it (the room's `ready`).
+- **The library's busts** (`rooms/dressing/bust.js`'s `busts`): the long-bearded scholar in marble on his fluted pedestal, both either side of the way in, one draw. Low has none, as before.
+
+Before on the left, the white owl at arm's length and the ledges from the floor (high above low), then a bust at arm's length and the two across the library (high), 14:00:
+![](rooms10-owl-close.webp)
+![](rooms10-owlery.webp)
+![](rooms10-bust-close.webp)
+![](rooms10-bust-room.webp)
+
+Cost: the Owlery draws 26 on high instead of 27, and 237k triangles instead of 55k (47 owls of 4,000); on low 25 draws instead of 26, and 53k triangles instead of 32k (the light cut, 1,400 an owl). The library draws 29 instead of 32 on high, 243k triangles instead of 235k; low as it was. Within a room's 300 draws and 800k triangles. Console errors: none.
+
 ### Rooms 10f: two common rooms' warm as light (`claude/hogwarts-rooms-10-f`)
 
 The four common rooms at 20:00 on high: Ravenclaw (blue chairs, a starry dome) and Slytherin (green lamps and lake light) have colours of their own; Hufflepuff read as one amber, plaster and stone and floor, and Gryffindor's stone leaned orange behind its reds. In those two the lights are now toned toward white (Hufflepuff half way, from none; Gryffindor 0.45, from 0.35: `warmToward`, the room's `light.tone`), Hufflepuff's hearth lamp a little lower, and the bounce and the look's shade an earthen grey instead of brown. Hufflepuff stays warm and earthy where its lamps and hearth are. Before on the left, high above mid:
