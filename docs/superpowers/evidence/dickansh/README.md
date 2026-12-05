@@ -15,6 +15,7 @@ It seals a made-up museum of thirteen exhibits (one of each prop) under a made-u
 - `cost.json`, `cost.md`: the branch, every tier, each place’s draws put down to the scene’s top-level parts, the lights, the camera’s place and the files it fetched.
 - `cost-main.json`: `main` at `70d67b38` (with the measure only), for the comparison below.
 - `cost-phone.json`, `cost-phone.md`: the phone.
+- `cost-merged-low.json`: the branch with `main` merged in after the gate was rebuilt in code, low only (below).
 
 ## Before and after
 
@@ -47,6 +48,10 @@ At low, 1280 × 800: the stations 85 to 120 draws and 165k to 185k triangles; th
 Downloads: 9.7 MB at the first load (7.4 of it the gate’s temple models: `gopuram.glb` 3.0 MB, `palm.glb` 1.3, `ganesha.glb` 1.2, `kit.glb` 0.9, `nandi.glb` 0.5, `arch.glb` 0.4; the rest the island’s stills and posters), 1.0 MB for the crew’s clips the first time you walk, 2.4 MB (3.7 from mid) for the hero’s entry and the party: 13.2 MB at low and 14.6 at high in all. It has no row in `WORLD_MB` (`src/components/worlds/worlds.js`) and can’t: the world is kept out of every file but its own few (`src/components/universe/phone.test.js`), so a card that wants to say its size says 15 MB from here.
 
 Memory: after the party and back to the island the chip still holds the party’s venue (textures 155 → 197, geometries 362 → 653), and the gate is kept while you are on the island; the heap peaks at about 210 MB on the phone in the hero’s entry.
+
+## After the gate was rebuilt
+
+`main` rebuilt the gate in code while this was measured (the gopuram, the mandapam, the kolam, the flames in one instanced draw). With it merged, at low: **the gate 68 draws (from 257) but 521k triangles (from 401k)**, the hero’s count over it the same; the first load 8.0 MB (from 9.7: the gopuram’s and the arch’s files are gone; the palm, ganesha, kit and nandi models and the red soil’s scans stay). Its heaviest parts: a ten-mesh group of 125k triangles, the GLB models’ 23 draws and 83k, and three groups of 78k to 83k. Everything past the gate measured the same. The gate’s instancing and shadow notes below are about the gate before that.
 
 ## The phone
 
