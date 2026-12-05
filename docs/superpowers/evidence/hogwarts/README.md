@@ -1699,7 +1699,7 @@ The Fat Lady's corridor is dim at 16:00, so her face reads less at 1.5 m than Qu
 `outside9-lantern-head.webp`: main on the left, a lantern at arm’s length at noon and at 19:36, and the path from 10 m, `high`. The lanterns’ panes took the castle windows’ glass, whose quarries one window in three stain jewel-coloured by its threshold, so lanterns stood in pastel pink and blue; and the head was two plates with glass between, a box. Now an iron post at each corner makes the head a cage, the panes sit on thresholds the glass never stains (`plainLit`, tested) in a smoky tone (amber and dull by day, the candle’s warmth at dusk unchanged), and the post’s foot is a shade darker where it stands in the wet. Eight boxes a lantern more (a few hundred triangles over the path), no draw.
 
 
-## Outside, round ten (`claude/hogwarts-outside-10`, `-b`, 2026-12-05)
+## Outside, round ten (`claude/hogwarts-outside-10`, `-b`, `-c`, 2026-12-05)
 
 ### The forest's lantern posts, and a broom under the forest's crowns
 
@@ -1708,3 +1708,17 @@ The Fat Lady's corridor is dim at 16:00, so her face reads less at 1.5 m than Qu
 At arm's length a lantern post was a flat red-brown slab. Each post is now squared oak with its four arrises chamfered: the chamfers are worn paler, so a highlight runs down each edge, and a low pyramid cap sheds the rain. The oak is a weathered dull brown rather than the house's indoor red, and its wet foot is darker (`world/grounds/forest.js`, `post`). A plain grey came out lavender under the forest's blue light, so the brown is kept warm. Each post (with its foot) is 28 triangles more than the two boxes it was. The frame at arm's length draws 560 more triangles (of 1.24 M), with the same 92 draws.
 
 Mounting a broom deep in the forest used to lift the rider to the top of the canopy, because the forest's crowns counted as a floor at any height. They now follow the lone trees' rule (`play/air.js`): they are a floor only to a rider up in them or over them, and under them the trunks are the solids. A mount, which gives no height, reads from where the walker stands. The flight now asks whether the crowns are no place to land at the rider's own height (`rules/flight.js` passes it), so the forest floor under the crowns is a place to land. Tested in `play/air.test.js` (it fails without the fix).
+
+### The grounds' own pine, oak and standing stone (Meshy)
+
+![High, before (left) and after (right): the pine at arm's length, at 20 m and at dusk; the oak at arm's length and at 20 m; the lawn; the stone circle](outside10-trees-high.webp)
+
+![The same on mid](outside10-trees-mid.webp)
+
+Three models were made with Meshy from words (the prompts are in `scripts/meshy-hogwarts.mjs`, each an original design): a Scots pine, a broad old oak and a weathered standing stone, 30 credits each, 90 in all, from MESHY_API_KEY (191 → 101). MESHY_API_KEY_ACC_2 is on Meshy's free plan, which no longer creates tasks: Meshy refused it with nothing charged. So the owl and the bust for the rooms lane were not made, the cap being spent.
+
+`scripts/hogwarts-trees.mjs` cuts the two trees into a kit of their own, `public/kit/hogwarts-trees/`. Each tree is stood on the ground with Meshy's ground plate cut away, given a wind weight from nothing at the foot to all at the top, and kept as a near cut and a far cut on one material: 3,911 / 1,093 triangles (273 KB) for the pine, 5,000 / 1,397 (229 KB) for the oak. On mid and up, `world/scatter.js` plants them where the kit's lone trees stood: the pine for `Pine_4` on the lawn and the moor, the oak for `CommonTree_1` on the lawn and by the lake. Each stands as tall as the tree it replaces, so `play/air.js` meets the same crowns. Low keeps the kit's trees. The forest's own pines are still the kit's: the forest's edge stands at 1.30–1.35 M triangles on high already.
+
+The circle's stones were a scan of a real stone, drawn bare and painted with the cliff's rock. They are now the Meshy stone, wearing its own granite, lichen and moss, its foot rounded into the turf (`world/heroes.js`): 4,000 / 1,200 triangles, as before.
+
+Cost on high, before → after: the lawn 104 → 112 draws, 1.19 M → 1.20 M triangles; 20 m from the pine 121 → 124 draws, 1.16 M → 1.05 M; the circle 88 → 85 draws. Every pose stays within 400 draws and 1.4 M. The trees' kit is 0.5 MB, fetched only when the scatter first plants one.
