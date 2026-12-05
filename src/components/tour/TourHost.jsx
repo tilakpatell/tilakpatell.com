@@ -318,6 +318,18 @@ export default function TourHost() {
   const start = (audience) => () => openTour({ audience });
   // (over the map, the notes wear its dark glass, as the panel beside them does)
   const onMap = isMapPath(pathname);
+  // The offer and the carry-on note give way to the page's foot: its fine
+  // print is under where they sit (offer.css's [data-foot])
+  const noted = (offer || Boolean(nudge)) && !run;
+  const [atFoot, setAtFoot] = useState(false);
+  useEffect(() => {
+    setAtFoot(false);
+    const foot = noted ? document.querySelector('#root footer') : null;
+    if (!foot || typeof IntersectionObserver === 'undefined') return undefined;
+    const seen = new IntersectionObserver(([e]) => setAtFoot(e.isIntersecting));
+    seen.observe(foot);
+    return () => seen.disconnect();
+  }, [noted, pathname]);
 
   // where an audience's tour has got to: remembered, so a reload, the guide
   // or the note can carry on
@@ -358,7 +370,7 @@ export default function TourHost() {
   return (
     <>
       {offer && !run && (
-        <div className={`tour-offer notice${onMap ? ' dark-scope' : ''}`} data-map={onMap ? '' : undefined} role="status">
+        <div className={`tour-offer notice${onMap ? ' dark-scope' : ''}`} data-map={onMap ? '' : undefined} data-foot={atFoot ? '' : undefined} role="status">
           <div className="tour-offer-head">
             <IconTour className="tour-offer-icon" aria-hidden="true" />
             <p className="tour-offer-title">New here? I’ll show you round</p>
@@ -384,7 +396,7 @@ export default function TourHost() {
         </div>
       )}
       {nudge && !run && !offer && (
-        <div className={`tour-offer notice${onMap ? ' dark-scope' : ''}`} data-map={onMap ? '' : undefined} role="status">
+        <div className={`tour-offer notice${onMap ? ' dark-scope' : ''}`} data-map={onMap ? '' : undefined} data-foot={atFoot ? '' : undefined} role="status">
           <div className="tour-offer-head">
             <IconTour className="tour-offer-icon" aria-hidden="true" />
             <p className="tour-offer-title">Carry on {lower(TOUR_NAMES[nudge.audience])}</p>
