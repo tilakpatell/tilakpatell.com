@@ -1342,7 +1342,11 @@ The quarter-of-white lift read cool and slate grey: the students looked grey-hai
 ![](figures9d-cloth-lamp-high.webp)
 ![](figures9d-cloth-low.webp)
 
-## Outside, ninth pass: the castle’s near surfaces (`claude/hogwarts-outside-9`, 2026-12-05)
+## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
+
+The outdoor lane’s pull requests this round, one part each.
+
+### The castle’s near surfaces (`claude/hogwarts-outside-9`)
 
 Shot with `W=960 H=600 node scripts/hogwarts-outside-shots.mjs <pose>` on `high`, main (`70aeb7cf`) on the left, this branch on the right.
 
@@ -1362,13 +1366,13 @@ Shot with `W=960 H=600 node scripts/hogwarts-outside-shots.mjs <pose>` on `high`
 
 Not done here: the far windows’ shimmer from the lake (`far.js`), the stair’s and the harbour’s look on low, the paddock’s rails; the grounds’ trees and the broom’s air are the next pull requests.
 
-## Outside, ninth pass: the grounds’ trees and bushes in their own colours (`claude/hogwarts-outside-9-b`, 2026-12-05)
+### The grounds’ trees and bushes in their own colours (`claude/hogwarts-outside-9-b`)
 
 `outside9-grounds-tints.webp`, main on the left: the lawn where you start, the forest’s edge, Hagrid’s hut, 15:00, `high`.
 
 The scatter’s tints named materials the kit’s files don’t have. The bushes wear the twisted tree’s leaves (an autumn red) and the giant pine’s, so a tint keyed `Leaves` missed them and every bush in the forest, by the lake and on the moor stood a cartoon red; the pines wear the common tree’s bark, so their trunks stood orange. Each tint now names what its model wears (a test reads each model’s materials out of its file); a lone pine out in the open is a lighter green than the forest’s, so its crown is not a black hole in the view from the lawn; the lawn’s flowers are a meadow’s, pale and smaller. No pool, draw or byte added: the same pools, recoloured.
 
-## Outside, ninth pass: what a broom meets on the grounds (`claude/hogwarts-outside-9-c`, 2026-12-05)
+### What a broom meets on the grounds (`claude/hogwarts-outside-9-c`)
 
 A broom flew straight through the lone trees on the lawns, the moor and the lakeside, the four boats at the jetty, the stone circle, the pitch’s towers and a shut gate’s leaves: `play/air.js` knew the castle, the landmarks and the forest’s roof only. Now:
 
@@ -1380,10 +1384,39 @@ A broom flew straight through the lone trees on the lawns, the moor and the lake
 
 Tested in `play/air.test.js` (pure: the trees against the scatter’s own placements and the kit’s heights, a boat’s top over the water, a gate shut and open, a rider mounting at a tree’s foot stepped by the flight’s own rule and staying under the crown). No picture: nothing drawn changes. Loaded on `high` with the broom up: no page error.
 
-## Outside, ninth pass: the viaduct’s far end (`claude/hogwarts-outside-9-d`, 2026-12-05)
+### The viaduct’s far end (`claude/hogwarts-outside-9-d`)
 
 `outside9-viaduct-end.webp`, main on the left, at dusk and by day, `high`. The viaduct ran out a metre over the grass at its far end, its parapets cut off square and its end open: a box set down on the lawn. It now lands: a newel pier closes each parapet, a ramp runs the way down to the grass between walls that step down with it, a stepped abutment under the end. The far castle (which is what is drawn there, 300 m from the castle’s middle, and on low everywhere) takes the newels and the ramp only, 38 triangles, and holds to its count (`far.test.js`: 12,258 of 12,268). Near: about 130 triangles more, no draw.
-## Rooms 9: cloth, limewash, stone grain, worked timber (2026-12-05, #1507)
+
+### The stone under the castle’s floor, and the forest’s lantern posts (`claude/hogwarts-outside-9-e`)
+
+Main on the left, `high`, 15:00.
+
+- **The boathouse stair, the bastions and the boathouse** (`outside9-stair.webp`) were one damp moss green top to bottom: the stone’s damp foot and its moss were measured from the castle’s floor, so every wall standing below the floor was its foot all the way up. The floor now counts only within a few metres under it (and the lake’s edge as before), so the stair’s rubble reads as stone with moss where moss would be.
+- **The forest path’s lantern posts** (`outside9-lantern-post.webp`) were the house’s darkest oak, a flat black in the trees’ shade at arm’s length; they are the great doors’ weathered oak now, so the timber’s grain and joints show.
+
+- **The crag under the castle** (`outside9-crag.webp`: under the boathouse stair, and from the lake) wore the ground map’s paint drawn down its faces in green and brown streaks: the map is painted from above. Where the ground is steep the paint now gives way to the rock’s own tone (`ground.js`), and the rock’s scan, read from three sides, carries the face; from the lake the crag is one rock. Close under the stair some streaking stays, where the slope is not quite steep enough to be all rock and the grass’s and the ways’ scans, read from above, still show.
+
+No draw, triangle or byte added.
+
+### The kit’s crowns lit as volumes, the pitch’s turf (`claude/hogwarts-outside-9-f`)
+
+Main on the left. `outside9-crowns-lawn.webp`: under the lone pine where you start, 15:00 and 19:12, `high`. `outside9-crowns-far.webp`: an oak across the lawn by the east wall, and Hagrid’s hut with the forest’s edge and the lakeside trees at 20 m and more, `high`. `outside9-crowns-mid.webp`: the lawn and the hut on `mid`. `outside9-pitch.webp`: the pitch’s turf, `high`.
+
+The kit’s trees and bushes are shaded as volumes, in the shader and at load, with no new model or byte (`lib/three/kitNodes`’ `crowns` option, off by default; Hogwarts passes it on mid and up, so low is as it was):
+
+- **The crown as one volume**: each leaf part’s cards have their normals pointed out from its crown’s middle (the library’s own `spherifyNormals`, a third of the card’s own kept), so a crown has a lit side and a shaded side, not each card flashing on its own; the light wraps round it and comes through from behind.
+- **Seen from under a tree**, the cards’ undersides sat in the crown’s own shadow, where the house look’s shade multiplies the albedo down and no lighter albedo lifts it: the whole crown was one near-black roof. A share of the day’s full light (`houseNodes`’ `uLookRef`) now comes through the undersides, gone at night with the day. The first try darkened the undersides as ambient occlusion and made it worse; it was dropped.
+- **Top and drift**: a crown’s top a little lighter and warmer; a slow wave of hue and value over the ground, so a stand is not one green and no crown is split by it (not per instance: the pools re-sort their instances, and a colour keyed to the instance would jump).
+- **Bark**: a darker foot, from the trunk’s own metres.
+- **The far crowns** (the pools’ puffs past their models) took the manifest’s colours and ignored the tint, so a bush the tint made green stood the kit’s red on the hills at a distance (the orange blob right of the hut on `mid`). With `crowns` a puff takes its leaves’ recolour.
+- **The pitch’s turf** wears the lawns’ own grass scan over its mown stripes (mid and up; the scan the ground already fetched).
+
+Not done in code: the trees are still the kit’s low-poly models; the cards’ silhouettes and the trunks’ shapes are the GPU desktop’s (the pine and oak `gen3d` commands are in #1517’s body). At dusk the crowns stay dark against the sky, as they should. Draws and triangles: nothing drawn is added (no mesh, no texture); the counts in this run’s rows move by the walking crowd and the streaming between runs (high lawn 151 → 122, hut 96 → 92; mid hut 71 → 81, lawn 106 → 106).
+
+## Rooms, round nine (2026-12-05)
+
+### Cloth, limewash, stone grain, worked timber (#1507)
 
 Every pair is before (main at `70aeb7cf`) on the left, after on the right, 16:00, shot with each room's named views once the draw count held still. Console errors on entry: none, before or after.
 
@@ -1429,3 +1462,20 @@ Every pair is before (main at `70aeb7cf`) on the left, after on the right, 16:00
 ![](rooms9-staff-owlery-hedwig.webp)
 
 Not done here: portraits' eyes (#1523), Professor Flitwick's office (#1525), Professor Sprout's office, sharper painted faces.
+
+### The staircase's sitters watch you (#1523)
+
+Before, Violet was the only sitter on the Grand Staircase whose eyes followed you. Now every named sitter painted with a face to you (busts, half-lengths, standing figures, the pair), the Fat Lady and three of the Entrance Hall's portraits at eye height turn their eyes toward whichever side of the frame you stand, and look ahead again once you are more than 16 m off. Hesper Quill on the first floor's east landing, from either side, before and after (high, 16:00):
+![](rooms9b-eyes-quill-close.webp)
+![](rooms9b-eyes-quill-wide.webp)
+
+Cost: the named frames take two atlases instead of one (a frame shows only its own sitter, the wanderer or nobody); the hall's watchers sit in the Fat Lady's atlas, which had room. The staircase's pictures draw 8 on high and mid (6 before); low is as it was (1 draw, Violet's eyes alone). `stairPictures.test.js` turns every watcher and checks each face it shows is painted in its frame's atlas.
+
+### Professor Flitwick's office (#1525)
+
+Every professor was to have a room; Professor Flitwick had none. A little door at the front of the Charms classroom's west wall, in an oak frame (the panelling stops either side), opens on his office: a tall narrow room furnished for both sizes of visitor, a desk with a stack of books on his chair and library steps by shelves to the ceiling, a glass-fronted cabinet of things that misbehaved in lessons and were kept (its labels read, one a look), a shelf of small duelling cups over the door, a music stand by the window and a fire. His day keeps him there between lessons (`rules/people.js`), and the Map has it (`rules/paths.js`). Charms before and after, then the office on high and on low:
+![](rooms9c-charms-door.webp)
+![](rooms9c-flitwick-office.webp)
+![](rooms9c-flitwick-office-tiers.webp)
+
+The office draws 38 on high, 33 on low, 11k triangles; the Charms classroom keeps its draws (27 high, 16 low) and gains the door's few dozen triangles. Console errors on entry: none.

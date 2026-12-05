@@ -24,6 +24,50 @@
   .galaxy-page { --hud-edge: max(12px, env(safe-area-inset-left), env(safe-area-inset-right)); }
 }
 
+/* The map's top row (menu/FlightMenu.jsx): the Esc Menu chip (the HUD kit's,
+   fixed in this corner on its own) and, beside it, the site's view switch,
+   since the nav that carries it everywhere else is put away here. A row, so
+   the switch sits after the chip whatever a ship's dress makes the chip's
+   width; with the menu open it is no box at all. */
+.universe-toprow { display: contents; }
+.universe-toprow:has(> .hud-pause-chip) {
+  position: fixed;
+  z-index: var(--z-float);
+  top: calc(env(safe-area-inset-top, 0px) + 14px);
+  left: calc(env(safe-area-inset-left, 0px) + 14px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.universe-toprow > .hud-pause-chip { position: static; }
+/* The switch's HUD face: the house .switch on the chip's glass (never bare
+   over the 3D), as faint as the chip till it's wanted, and as tall. */
+.view-switch[data-size='hud'] {
+  border-color: rgb(255 255 255 / 0.18); /* (the chip's line and glass: runtime/hud/pause.css) */
+  background: rgb(8 12 20 / 0.78);
+  opacity: 0.72;
+  transition: opacity var(--t-fast) ease, border-color var(--t-fast) ease;
+}
+.view-switch[data-size='hud']:is(:hover, :focus-within) { opacity: 1; }
+/* (the way you aren't on reads over a sun as over the dark: brighter than the page's muted ink) */
+.view-switch[data-size='hud'] > button { color: color-mix(in srgb, var(--text) 82%, transparent); }
+.view-switch[data-size='hud'] > button:hover { color: var(--text); }
+.view-switch[data-size='hud'] > button[aria-pressed='true'] { background: rgb(255 255 255 / 0.14); color: var(--text); box-shadow: none; }
+@media (pointer: coarse) {
+  .view-switch[data-size='hud'] > button { height: 38px; }
+}
+/* A short touch screen flying a ship (a small tablet on its side): the ship's
+   shields have the chip's line there, from 134 px in (thumbs.css), which is
+   where this would start. They stay; this goes, and the Esc menu keeps
+   “Classic site”. With no ship there are no shields, and it stays. */
+@media (pointer: coarse) and (max-height: 500px) {
+  .universe-page:has(.universe-map[data-ship]) .view-switch[data-size='hud'] { display: none; }
+}
+/* (no hover on a touch screen to bring it up: it is at full strength there) */
+@media (hover: none) {
+  .view-switch[data-size='hud'] { opacity: 1; }
+}
+
 /* A key cap on the HUD: flat, the keymap's and the hint's. (The site's raised
    .kbd belongs to the light pages; on dark glass a flat cap reads better.) */
 .hud-kbd,

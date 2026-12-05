@@ -12,7 +12,8 @@
 // RING: its numbers (the bands' counts across it, how dark the planet's shadow is, how much it brightens towards its star)
 // RING_VERT, RING_FRAG: the two stages
 // createRingMaterial({ colours: [bright, dark], inner, outer, radius, seed }) → THREE.ShaderMaterial; its
-//   uniforms: uColor, uColor2, uInner, uOuter, uRadius (the planet's), uSeed (0 … 1), uSun (the way to
+//   uniforms: uColor, uColor2, uInner, uOuter, uRadius (the planet's), uSeed (0 … 1), uDim (how much of
+//   it is there, 1 a ring's: a belt's dust is the same bands, thinner, belt.js), uSun (the way to
 //   its star from the planet, a unit vector the caller turns each frame)
 
 import * as THREE from 'three';
@@ -44,6 +45,7 @@ export const RING_FRAG = /* glsl */ `
   uniform float uOuter;
   uniform float uRadius;
   uniform float uSeed;
+  uniform float uDim;
   varying vec2 vAt;
   varying vec3 vW;
   varying vec3 vMid;
@@ -79,12 +81,12 @@ export const RING_FRAG = /* glsl */ `
     vec3 v = normalize(cameraPosition - vW);
     float toward = pow(max(dot(-v, uSun), 0.0), 6.0) * ${f(RING.scatter)} * (1.0 - 0.6 * b);
     vec3 col = mix(uColor2, uColor, b) * (0.7 + 0.6 * b) * (1.0 + toward);
-    gl_FragColor = vec4(col * mix(${f(RING.shadow)}, 1.0, lit), a);
+    gl_FragColor = vec4(col * mix(${f(RING.shadow)}, 1.0, lit), a * uDim);
     #include <colorspace_fragment>
   }
 `;
 
-export function createRingMaterial({ colours, inner, outer, radius, seed = 0 }) {
+export function createRingMaterial({ colours, inner, outer, radius, seed = 0, dim = 1 }) {
   return new THREE.ShaderMaterial({
     vertexShader: RING_VERT,
     fragmentShader: RING_FRAG,
@@ -95,6 +97,7 @@ export function createRingMaterial({ colours, inner, outer, radius, seed = 0 }) 
       uOuter: { value: outer },
       uRadius: { value: radius },
       uSeed: { value: seed },
+      uDim: { value: dim },
       uSun: { value: new THREE.Vector3(1, 0, 0) },
     },
     transparent: true,
