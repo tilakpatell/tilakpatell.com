@@ -82,6 +82,10 @@ const SHOTS = {
   downtown: { p: [-300, 140, 600], mode: 'air', yaw: Math.PI * 0.9, pitch: -0.12 },
   high: { p: [-900, 1400, 1500], mode: 'air', yaw: Math.PI * 0.85, pitch: -0.45 },
   suburb: { p: [-2060, 30, 330], mode: 'air', yaw: Math.PI, pitch: -0.25 },
+  // the yards (./world/yardKit.js): down the Graysons' street at head height, by night, and over the back yards
+  yards: { p: [-2022, 2.6, 249], mode: 'air', yaw: -Math.PI / 2 - 0.25, pitch: -0.06 },
+  yardsnight: { p: [-2036, 3.2, 243], mode: 'air', yaw: -0.55, pitch: -0.1, time: 'night' },
+  yardsback: { p: [-2075, 22, 315], mode: 'air', yaw: Math.PI * 0.85, pitch: -0.55 },
   river: { p: [1150, 25, 600], mode: 'air', yaw: Math.PI, pitch: -0.05 },
   boost: { p: [0, 220, 900], mode: 'air', v: [0, 0, -250], yaw: Math.PI, pitch: -0.1 },
   porch: { place: 'home', back: 9, up: 1.5 },
