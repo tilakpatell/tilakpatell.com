@@ -58,7 +58,7 @@ void main() {
   // 1 down the middle, 0 at the edges (clamped: with multisampling a pixel at
   // the edge can be shaded from just outside it, and pow() below zero is NaN)
   float across = clamp(1.0 - abs(vSide), 0.0, 1.0);
-  float body = across * across * (3.0 - 2.0 * across);
+  float body = across * across * across;
   float core = pow(across, 7.0) * (1.0 - vAlong);
   // a flicker running back along it (busier for the plasma)
   float flick = 0.82 + 0.18 * sin(vAlong * (24.0 + 30.0 * uWobble) - uTime * (34.0 + 20.0 * uWobble));

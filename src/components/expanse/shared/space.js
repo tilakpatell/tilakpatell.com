@@ -3,7 +3,7 @@
 // without reaching inside. It lends three.js with it; a page that wants only
 // the generator takes gen.js, the pure face, instead.
 //
-// createExpanse, sectorPools (scene/expanse.js); UNIVERSE (gen/seed.js)
+// createExpanse, sectorPools, leadAsk (scene/expanse.js); UNIVERSE (gen/seed.js)
 
-export { createExpanse, sectorPools } from '../scene/expanse';
+export { createExpanse, leadAsk, sectorPools } from '../scene/expanse';
 export { UNIVERSE } from '../gen/seed';

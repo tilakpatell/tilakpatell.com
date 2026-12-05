@@ -158,6 +158,10 @@ describe('parts fitted together', () => {
     expect(m.nozzleColors).toHaveLength(4);
     expect(new Set(m.nozzleColors).size).toBe(2);
     m.dispose();
+    // (and its own kind of fire: an ion drive's needles beside the pipes' rockets)
+    const ion = buildModules('xwing', { ...STOCK_LOADOUT, booster: 'iondrive', thrusters: 'racing' }, ENGINES.xwing);
+    expect(ion.nozzleStyles).toEqual(['ion', 'ion', 'rocket', 'rocket']);
+    ion.dispose();
   });
 
   it('draws the racing pipes on both sides', () => {
