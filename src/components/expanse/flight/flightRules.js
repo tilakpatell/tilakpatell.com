@@ -5,8 +5,10 @@
 // and the wings level when let go, so a keyboard alone flies it. Pure, so
 // it's tested.
 //
-// Flown fast it is a plane. Slowed under SHIP.hover its lift jets take the
-// weight, blended in as it slows (hoverOf): the nose comes level, the stick
+// Flown fast it is a plane, down to the slowest a plane flies. Slowed under
+// that (SHIP.hover, speedMin's own 40, so a ship at 40 or more flies exactly
+// as it always did) its lift jets take the weight, blended in as it slows
+// (hoverOf): the nose comes level, the stick
 // that pitched it sinks and raises it (W down, S up), a bank slides it
 // sideways rather than turning it, and the yaw turns it on the spot, twice
 // as fast at a standstill. So a pilot can stop over a valley, look round,
@@ -26,7 +28,7 @@
 //   settles(ship, groundY?) → slow and level enough to touch the ground rather than hit it (and,
 //     given the ground, no deeper into it than a step's sink: a ship found buried has hit it)
 
-export const SHIP = { speedMin: 40, speedMax: 320, accel: 60, pitchRate: 1.2, yawRate: 0.9, rollRate: 2.4, clearance: 3, hover: 60, burn: 560, burnAccel: 110, climb: 45, strafe: 35 };
+export const SHIP = { speedMin: 40, speedMax: 320, accel: 60, pitchRate: 1.2, yawRate: 0.9, rollRate: 2.4, clearance: 3, hover: 40, burn: 560, burnAccel: 110, climb: 45, strafe: 35 };
 
 const MAX_PITCH = 1.45; // rad: short of straight up, so the camera never flips over
 const MAX_ROLL = 1.1; // rad
@@ -77,4 +79,4 @@ export function stepShip(ship, input, dt) {
 export const crashed = (ship, groundY) => Number.isFinite(groundY) && ship.y < groundY + SHIP.clearance;
 
 export const settles = (ship, groundY = NaN) =>
-  ship.speed <= SHIP.hover && ship.pitch > -SETTLE.pitch && (ship.vy ?? 0) > -SETTLE.sink && !(Number.isFinite(groundY) && ship.y < groundY - SHIP.clearance);
+  ship.speed < SHIP.hover && ship.pitch > -SETTLE.pitch && (ship.vy ?? 0) > -SETTLE.sink && !(Number.isFinite(groundY) && ship.y < groundY - SHIP.clearance);

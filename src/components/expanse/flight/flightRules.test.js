@@ -11,7 +11,7 @@ const run = (ship, input, seconds, dt = 1 / 60) => {
 
 describe('the ship', () => {
   it('keeps the spec’s numbers', () => {
-    expect(SHIP).toEqual({ speedMin: 40, speedMax: 320, accel: 60, pitchRate: 1.2, yawRate: 0.9, rollRate: 2.4, clearance: 3, hover: 60, burn: 560, burnAccel: 110, climb: 45, strafe: 35 });
+    expect(SHIP).toEqual({ speedMin: 40, speedMax: 320, accel: 60, pitchRate: 1.2, yawRate: 0.9, rollRate: 2.4, clearance: 3, hover: 40, burn: 560, burnAccel: 110, climb: 45, strafe: 35 });
   });
 
   it('speeds up by accel a second to speedMax, and slows to a standstill', () => {
@@ -83,6 +83,13 @@ describe('the afterburner', () => {
 });
 
 describe('hovering', () => {
+  it('flies a ship at the old slowest, speedMin, exactly as a plane', () => {
+    expect(SHIP.hover).toBe(SHIP.speedMin);
+    expect(hoverOf(SHIP.speedMin)).toBe(0);
+    const nose = run(at({ speed: SHIP.speedMin, pitch: -0.4 }), none, 1);
+    expect(nose.pitch).toBeCloseTo(-0.4, 9);
+  });
+
   it('holds from a standstill and lets go by SHIP.hover', () => {
     expect(hoverOf(0)).toBe(1);
     expect(hoverOf(SHIP.hover)).toBe(0);
