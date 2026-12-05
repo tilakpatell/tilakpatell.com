@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { HouseBloomPass } from '../../lib/three/bloomPass';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { paintStation } from './plating';
 import { paintGiant, paintPlanet } from './planetPaint';
@@ -588,7 +588,7 @@ export function createDeathStar3D(canvas, { onLost } = {}) {
   // ── post: bloom on what glows (the beam, the lights, the fire) ──
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), BLOOMS.station.strength, BLOOMS.station.radius, BLOOMS.station.threshold);
+  const bloom = new HouseBloomPass(new THREE.Vector2(256, 256), BLOOMS.station.strength, BLOOMS.station.radius, BLOOMS.station.threshold);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   let useBloom = true;

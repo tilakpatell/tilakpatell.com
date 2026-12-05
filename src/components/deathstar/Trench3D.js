@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { HouseBloomPass } from '../../lib/three/bloomPass';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { gen3dUrlChecked } from '../../lib/three/gen3d';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -761,7 +761,7 @@ export function createTrench3D(canvas, { onLost, onSlow } = {}) {
   // ── post: bloom for everything that glows ──
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), BLOOMS.trench.strength, BLOOMS.trench.radius, BLOOMS.trench.threshold);
+  const bloom = new HouseBloomPass(new THREE.Vector2(256, 256), BLOOMS.trench.strength, BLOOMS.trench.radius, BLOOMS.trench.threshold);
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   let useBloom = true;

@@ -1,7 +1,8 @@
 // The 3D games' common ground: a renderer set up the same way for each (the
 // house's Neutral tone mapping at the house's exposure, lib/three/house, so a
 // world that calls houseOn after it passes keepExposure; sRGB, multisampled,
-// bloom for what is over white only, lib/three/bloom's numbers; then a grade:
+// bloom for what is over white only, lib/three/bloom's numbers drawn the
+// house's way, lib/three/bloomPass; then a grade:
 // contrast, saturation, split toning, a vignette and fine grain), sized to its canvas,
 // that steps its own quality down when frames run long, tells the game when
 // the GPU goes away, and frees everything it made when the game ends.
@@ -11,7 +12,6 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { budget, pixelRatio } from './device';
@@ -25,6 +25,7 @@ import { canvasTexture, hot } from './three/canvasTexture';
 // node world may paint a canvas too; here for the scenes that import them from here)
 export { canvasTexture, hot };
 import { BLOOM } from './three/bloom';
+import { HouseBloomPass } from './three/bloomPass';
 import { LOOK } from './three/house';
 
 // The last step, on the display-ready picture: a film-like grade.
@@ -212,7 +213,7 @@ export function createStage(canvas, { soft = false, bloom = BLOOM, exposure = LO
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: soft ? 0 : fit.samples });
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
-  const bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), bloom.strength, bloom.radius, bloom.threshold);
+  const bloomPass = new HouseBloomPass(new THREE.Vector2(256, 256), bloom.strength, bloom.radius, bloom.threshold, { knee: bloom.knee, peak: bloom.peak, falloff: bloom.falloff });
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
   const gradePass = new ShaderPass(GRADE);

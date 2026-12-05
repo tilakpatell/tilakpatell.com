@@ -8,8 +8,8 @@
 // EffectComposer, so a 'shader' pass is refused here. A lost device, or a
 // lost WebGL 2 context, is reported through onLost; the runtime comes back
 // on 'nodes-webgl'. Tone-mapped the house’s way (Neutral) and bloomed by
-// the house’s numbers (lib/three/bloom) unless a world says otherwise, as
-// the WebGL backend is.
+// the house’s numbers (lib/three/bloom) unless a world says otherwise,
+// drawn the house’s way (lib/three/bloomNode), as the WebGL backend is.
 //
 // On a WebGPU device the depth buffer is reversed (GPU-first lane N2:
 // three's reversedDepthBuffer, a 32-bit float depth with the far plane at
@@ -26,6 +26,7 @@
 import * as THREE from 'three';
 import { settle } from '../lib/settle';
 import { BLOOM } from '../lib/three/bloom';
+import { houseGlow } from '../lib/three/bloomNode';
 import { NODE_PASSES, temporal } from '../lib/three/light/post';
 import { watchTextures } from './textureWatch';
 import { setMipState } from '../lib/three/mipBias';
@@ -124,7 +125,7 @@ export function buildPostProcessing(renderer, passes) {
         node = scenePass.getTextureNode();
       } else if (p.kind === 'bloom') {
         if (!node) throw new Error('a bloom pass needs a render pass first');
-        const glow = bloomMod.bloom(node, p.strength ?? BLOOM.strength, p.radius ?? BLOOM.radius, p.threshold ?? BLOOM.threshold);
+        const glow = houseGlow(tsl, bloomMod.bloom(node, p.strength ?? BLOOM.strength, p.radius ?? BLOOM.radius, p.threshold ?? BLOOM.threshold), p);
         node = node.add(p.composer ? composerGlow(tsl, composerSizes(glow)) : glow);
       } else if (p.kind === 'output') {
         // (the output transform is the renderer's own on this backend)
