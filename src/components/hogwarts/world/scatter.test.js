@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import MEGAKIT from '../../../../public/kit/naturemega/index.json';
+import KIT from '../../../../public/kit/hogwarts/index.json';
 import { CLEAR, ROWS, placementsFor, rngOf } from './scatter';
 import { bakeLand } from './land';
 import { LAKE } from './terrain';
@@ -7,11 +9,28 @@ import { LAKE } from './terrain';
 // (a coarse bake: the rule is the same, the test a tenth of a second)
 const land = bakeLand({ step: 20 });
 
+// the materials a kit model wears, by name (its file's glTF JSON chunk: the mesh of the model's name)
+const materialsOf = (model) => {
+  const b = readFileSync(new URL(`../../../../public/kit/hogwarts/${KIT.models[model].file}`, import.meta.url));
+  const j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString());
+  return j.meshes.find((m) => m.name === model).primitives.map((p) => j.materials[p.material].name);
+};
+
 describe('what grows on the grounds', () => {
   it('names only the kit’s models, and tints only its materials', () => {
     for (const row of ROWS) {
       expect(MEGAKIT.models[row.model]).toBeDefined();
       for (const name of Object.keys(row.tint ?? {})) expect(MEGAKIT.materials[name]).toBeDefined();
+    }
+  });
+
+  it('tints what a tinted model wears: every leaf of it, and its bark where the tint names a bark', () => {
+    for (const row of ROWS) {
+      if (!row.tint) continue;
+      const keys = Object.keys(row.tint);
+      for (const name of materialsOf(row.model)) {
+        if (name.startsWith('Leaves') || (name.startsWith('Bark') && keys.some((k) => k.startsWith('Bark')))) expect(keys, `${row.model} ${name}`).toContain(name);
+      }
     }
   });
 

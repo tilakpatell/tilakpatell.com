@@ -18,11 +18,13 @@
 //     laid where nothing of it shows yet
 //   shareOf(level) → (row) → the share of a row's count the level lays (its
 //     `props`; on low no grass clumps, the blades being its grass)
-//   keepOf({ site, heightAt, solids, avoid, clearings, busy, wade, bound, edge }) →
+//   keepOf({ site, heightAt, solids, avoid, clearings, busy, wade, bound, edge, inside }) →
 //     keep(x, z, row): nothing on a place's flat or by the landing (`avoid`,
 //     the scene's), in the water, in a wall or past the ground's edge (`bound`
 //     metres from the origin, the world's reach and a little; `edge` across
-//     the ground's square; both Infinity in the free roam, roam.js); a
+//     the ground's square; both Infinity in the free roam, roam.js) or
+//     within `inside` metres of it (the far land's own cover, flora.js's
+//     wildFlora, begins past the world's reach); a
 //     row's `clear` metres kept off a flat (a tree's 25). The trees take no
 //     notice of the walls or of `clearings` (where your ship came down,
 //     read each call), so the ground map's shade under them is laid before
@@ -31,14 +33,16 @@
 //     streamed trees' crowns over the ground map's square (groundPaint.js
 //     shades the grass under them, as under a tree row's)
 //   createLiving({ rows, kitFor, level, seed, height, keep, cover, solids })
-//     → { group, update(x, z, camera, dt), fill(x, z), refresh(), relay(), ready,
+//     → { group, update(x, z, camera, dt), fill(x, z), refresh(), relay(same?), ready,
 //       stats: { tiles, queued, pools, total }, dispose() }
 //     kitFor(pack) the placer's (the world's tint and wind); cover(x, z)
 //     the ground's grass, 0…1 (null: every row on any ground); fill lays
 //     every tile round (x, z) at once (the landing's, before you see it);
 //     refresh lays every tile in again (once the walls are in); relay lays
 //     them in again over the frames to come, nearest first (the free roam's
-//     ground moved: its far items onto the ground as it's now drawn)
+//     ground moved: its far items onto the ground as it's now drawn;
+//     `same(x0, z0, x1, z1)`: where the ground is what it was, roam.js's
+//     sameGround, and a tile there is left as it's laid)
 
 import { budget } from '../../../lib/budgets';
 import { TILE, coverTile, tilesAround } from '../../../lib/land/cover';
@@ -59,6 +63,7 @@ const SPEND = 2; // ms a frame laying tiles, at most
 const UNDER = 12; // metres: a tile this near is laid this frame, whatever it costs
 const EDGE = 12; // metres inside the ground's square nothing is laid past
 const WALL = 0.6; // metres a bush or a tuft keeps from a wall
+const SPREAD = 12; // metres a clump's members may stand past their tile's edge, at most
 
 export function reachOf(level) {
   const { near, mid, far } = budget(level);
@@ -70,9 +75,10 @@ export function shareOf(level) {
   return (row) => (level === 'low' && row.kind === 'grassclump' ? 0 : props);
 }
 
-export function keepOf({ site, heightAt, solids = null, avoid, clearings = [], busy = () => false, wade = null, bound = (site.reach ?? HALF) + 40, edge = HALF - EDGE }) {
+export function keepOf({ site, heightAt, solids = null, avoid, clearings = [], busy = () => false, wade = null, bound = (site.reach ?? HALF) + 40, edge = HALF - EDGE, inside = 0 }) {
   return (x, z, row) => {
     if (Math.abs(x) > edge || Math.abs(z) > edge || Math.hypot(x, z) > bound) return false;
+    if (inside && Math.hypot(x, z) < inside) return false;
     const pad = row.clear ?? 4;
     for (const v of avoid) if (Math.hypot(x - v.at[0], z - v.at[1]) < v.r + pad) return false;
     if (wade != null && heightAt(x, z) < wade + (row.above ?? 0.2)) return false;
@@ -181,9 +187,11 @@ export function createLiving({ rows, kitFor, level = 'high', seed = 1, height, k
     refresh() {
       for (const t of [...tiles.values()]) lay(t.band, t.tx, t.tz);
     },
-    relay() {
+    relay(same = null) {
       const at = last ?? { x: 0, z: 0 };
-      const again = [...tiles.values()].map((t) => [t.band, t.tx, t.tz, off(t.band, t.tx, t.tz, at.x, at.z) + UNDER, true]);
+      // (a tile whose ground is what it was, and a clump's spread round it, stays as it's laid)
+      const kept = (t) => same?.(t.tx * SIZE[t.band] - SPREAD, t.tz * SIZE[t.band] - SPREAD, (t.tx + 1) * SIZE[t.band] + SPREAD, (t.tz + 1) * SIZE[t.band] + SPREAD);
+      const again = [...tiles.values()].filter((t) => !kept(t)).map((t) => [t.band, t.tx, t.tz, off(t.band, t.tx, t.tz, at.x, at.z) + UNDER, true]);
       queue = [...queue.filter((e) => !e[4]), ...again].sort((a, b) => a[3] - b[3]);
     },
     // (every model laid so far drawn)
