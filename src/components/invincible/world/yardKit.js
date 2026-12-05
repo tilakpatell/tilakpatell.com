@@ -4,8 +4,9 @@
 // and its stepping stones for the paths, CC0 out of public/kit/ through the
 // kit's loader and pools (lib/three/kit), bending in the wind. Built here
 // only what is flat or tiny: the beds' soil, and a lamp by every front door
-// (lit at night, a pool of its light on the step). The plan's parked cars
-// are left for the city's fleet of car models. Far off, the yard trees are
+// (lit at night, a pool of its light on the step). The cars on the drives
+// and at the kerbs are the city's fleet's models (./cars.js), each asked for
+// every frame and drawn while the fleet has it in reach. Far off, the yard trees are
 // what they always were (./city.js's trunk and crown, a mesh a square
 // kilometre so three culls them), each taken out while its kit tree stands
 // near. Everything near is streamed by the plan's tiles and cut at the
@@ -13,7 +14,7 @@
 // burnt and the drowned city the yards' life is gone: only the far trees
 // stand.
 //
-//   createYardKit(world, { tier, small }) → { group, ready, update(camera, dt),
+//   createYardKit(world, { tier, small, fleet }) → { group, ready, update(camera, dt),
 //     setNight(k), setDimension({ ruins, water }), stats, dispose() }
 
 import * as THREE from 'three';
@@ -49,7 +50,7 @@ const GREENS = [0x3d6a2a, 0x4f7a2f, 0x35602c, 0x5b7d34, 0x46702b];
 const SOIL = 0x4a3526;
 const LAMP = 0xffd59a;
 
-export function createYardKit(world, { tier = 'mid', small = false } = {}) {
+export function createYardKit(world, { tier = 'mid', small = false, fleet = null } = {}) {
   const T = TIERS[NAMES[tier] ?? tier] ?? TIERS.mid;
   const group = new THREE.Group();
   group.name = 'yards';
@@ -267,8 +268,10 @@ export function createYardKit(world, { tier = 'mid', small = false } = {}) {
     for (const name of kinds.trees) pools[name]?.set('near', by[name] ?? []);
   }
 
-  // the beds and the lamps within reach
+  // the beds and the lamps within reach, and the parked cars the fleet may draw, nearest first
+  let parked = [];
   function writeThings(cx, cz, tiles) {
+    parked = [];
     const n = {};
     const put = (name, m) => {
       const mesh = draws[name];
@@ -283,6 +286,7 @@ export function createYardKit(world, { tier = 'mid', small = false } = {}) {
         const t = plan.tiles.get(key);
         if (!t) continue;
         const within = (it) => (it.x - cx) ** 2 + (it.z - cz) ** 2 < R2;
+        if (fleet) for (const c of t.cars) if ((c.x - cx) ** 2 + (c.z - cz) ** 2 < (fleet.far + MOVE) ** 2) parked.push(c);
         for (const b of t.beds) if (within(b)) put('beds', M.compose(P.set(b.x, 0, b.z), Q.setFromAxisAngle(UP, b.yaw), S.set(b.len, 1, b.d)));
         for (const p of t.porch) {
           if (!within(p)) continue;
@@ -292,6 +296,7 @@ export function createYardKit(world, { tier = 'mid', small = false } = {}) {
           if (draws.glow) put('glow', M.compose(P.set(p.x + 0.4, 0.04, p.z + out * 1.6), Q.identity(), S.set(4.2, 1, 4.2)));
         }
       }
+    parked.sort((a, b) => (a.x - cx) ** 2 + (a.z - cz) ** 2 - ((b.x - cx) ** 2 + (b.z - cz) ** 2));
     let things = 0;
     for (const [name, mesh] of Object.entries(draws)) {
       mesh.count = n[name] ?? 0;
@@ -335,6 +340,8 @@ export function createYardKit(world, { tier = 'mid', small = false } = {}) {
         writeThings(x, z, tiles);
       }
       if (detail) for (const p of Object.values(pools)) p.update({ position: here }, dt);
+      // (the fleet draws what it takes this frame, between its begin and end: ./scene.js asks before its end)
+      if (detail && fleet) for (const c of parked) fleet.take(c.kind, Math.round(c.x * 7 + c.z * 13) >>> 0, c.x, 0.02, c.z, c.yaw, c.colour);
     },
     setNight,
     // a dimension's look (./dimensions.js): in the burnt city and the drowned one, nobody's yard; the far trees stand

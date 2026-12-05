@@ -65,11 +65,15 @@ describe('the suburb’s yards', () => {
     // (and no car parked at the kerb in the photo)
     for (const c of every('cars').filter((c) => c.kerb)) if (Math.hypot(c.x + 2050.2, c.z - 240) <= 7) bad.push(`a car at ${c.x.toFixed(1)}, ${c.z.toFixed(1)}`);
     expect(bad).toEqual([]);
-    // the landmarks draw the home's own walk, mailbox and car: the plan adds none
+    // the landmarks draw the home's own walk and mailbox: the plan adds neither
     const f = houseFrame(home);
     const mine = (it) => Math.abs(it.x - home.x) < 13 && Math.abs(it.z - f.face) < 12;
     expect(every('paths').filter(mine)).toHaveLength(0);
-    expect(every('cars').filter((c) => mine(c) && !c.kerb)).toHaveLength(0);
+    // (but Mom's car in their drive, where the landmarks' was)
+    const drive = every('cars').filter((c) => mine(c) && !c.kerb);
+    expect(drive).toHaveLength(1);
+    expect(drive[0].mom).toBe(true);
+    expect(drive[0].x).toBeCloseTo(f.drive, 5);
   });
 
   it('gives the Graysons and their street the best of it', () => {

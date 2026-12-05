@@ -228,8 +228,11 @@ export function planYards(world) {
         if (x1 - x0 >= 1.6) put('hedges', { x: (x0 + x1) / 2, z, yaw: 0, len: x1 - x0 });
       }
     }
-    // a car on the drive, nose to the garage (the Graysons' is Mom's, the landmarks')
-    if (!isHome && roll(P.drive)) {
+    // a car on the drive, nose to the garage; the Graysons' is Mom's, a red saloon (./cars.js's paint)
+    if (isHome) {
+      const [x, z] = at(f.drive - h.x, 4.2);
+      put('cars', { x, z, yaw: s > 0 ? Math.PI : 0, kind: 0, colour: 0.29, kerb: false, mom: true });
+    } else if (roll(P.drive)) {
       const [x, z] = at(f.drive - h.x, 4.3);
       put('cars', { x, z, yaw: s > 0 ? Math.PI : 0, kind: CAR_KINDS[Math.floor(r() * CAR_KINDS.length)], colour: r(), kerb: false });
     }

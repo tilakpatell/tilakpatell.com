@@ -14,6 +14,7 @@ import { LAND } from './ground';
 import { STAGES, heightOf } from './demolish';
 import { isTenement } from './streetPlan';
 import { createStreetKit } from './streetKit';
+import { createStreetLife } from './streetLifeKit';
 
 const M4 = new THREE.Matrix4();
 const Q = new THREE.Quaternion();
@@ -161,7 +162,7 @@ function houseMaterial(uniforms) {
   return m;
 }
 
-export function buildCity(world, { small = false, tier = 'mid' } = {}) {
+export function buildCity(world, { small = false, tier = 'mid', fleet = null } = {}) {
   const group = new THREE.Group();
   group.name = 'city';
   const uniforms = { uNight: { value: 0 }, uBurn: { value: 0 }, uTint: { value: new THREE.Vector3(1, 1, 1) } };
@@ -354,6 +355,10 @@ export function buildCity(world, { small = false, tier = 'mid' } = {}) {
   // ── the street furniture and the tenements (./streetKit.js), from the Downtown City MegaKit and the Street Pack ──
   const streets = createStreetKit(world, { tier });
   group.add(streets.group);
+  // the streets lived in: the parked cars, the pavements' things, the shops (./streetLifeKit.js)
+  const streetLife = createStreetLife(world, { tier, fleet });
+  group.add(streetLife.group);
+  if (fleet) group.add(fleet.group);
   const here = new THREE.Vector3();
   const eye = { position: here };
   let lastT = 0;
@@ -404,6 +409,8 @@ export function buildCity(world, { small = false, tier = 'mid' } = {}) {
       towers.instanceMatrix.needsUpdate = true;
       // (a block of tenements hurt is its box again, cracks and all; mended, the tenements are back over it)
       const id = Number(key.slice(2));
+      if (d > 0) streetLife.hide(id);
+      else streetLife.show(id);
       if (streets.ids.has(id)) {
         if (d > 0) streets.hide(id);
         else {
@@ -451,14 +458,17 @@ export function buildCity(world, { small = false, tier = 'mid' } = {}) {
     setNight(k) {
       uniforms.uNight.value = k;
       streets.setNight(k);
+      streetLife.setNight(k);
     },
     streets,
+    streetLife,
     // (`camera`: the furniture and the tenements stream round it, in the city's frame: the mirror city's is turned)
     update(t, night, camera) {
       if (camera && streets.group.visible) {
         here.copy(camera.position);
         group.worldToLocal(here);
         streets.update(eye, Math.min(0.1, Math.max(0, t - lastT)));
+        streetLife.update(eye, Math.min(0.1, Math.max(0, t - lastT)));
       }
       lastT = t;
       // the beacons blink at night

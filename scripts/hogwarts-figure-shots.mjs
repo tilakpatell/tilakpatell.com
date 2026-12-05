@@ -6,7 +6,7 @@
 // pictures STEP ms apart and lays them side by side in one strip.
 //
 //   node scripts/hogwarts-figure-shots.mjs [subject …]   (all of them with none named)
-//   subjects: cloth cloth-lamp spectate others rig you-idle you-walk you-run you-back you-side you-turn you-broom staff hall station boats
+//   subjects: hall-houses cloth cloth-lamp spectate others rig you-idle you-walk you-run you-back you-side you-turn you-broom staff hall station boats
 //   TIER (default high), HOUSE (yours, default gryffindor), VIEW (default 960x600), FRAMES (default 6), STEP (default 350 ms), OUT (default lab/hogwarts/figures)
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
@@ -121,6 +121,32 @@ try {
       await page.waitForTimeout(6000);
       console.log('bolts in flight', await page.evaluate(() => window.__HOGWARTS__.world.grimoire.duelists?.state().watched));
       await strip(page, 'spectate');
+    } else if (s === 'hall-houses') {
+      // the Great Hall's four tables from beside the first of them, a little over head height, looking down its length
+      await page.evaluate(() => window.__HOGWARTS__.room('greatHall'));
+      await page.waitForFunction(() => window.__HOGWARTS__.state().room === 'greatHall', null, { timeout: 240000 });
+      await page.waitForTimeout(45000);
+      // (a seat of each house, looked at from a metre and a half in front and above, the room's own crowd's places)
+      const seats = await page.evaluate(() => {
+        const r = window.__HOGWARTS__.world.rooms.room;
+        const places = r.folk?.crowd?.places ?? [];
+        const by = {};
+        for (const p of places) if (p.tag && !by[p.tag] && p.lod) by[p.tag] = { at: p.at, yaw: p.yaw ?? 0, trim: Boolean(p.trim) };
+        return by;
+      });
+      console.log('seats', JSON.stringify(seats));
+      for (const house of Object.keys(seats)) {
+        await page.evaluate(([s]) => {
+          const H = window.__HOGWARTS__;
+          const o = H.world.rooms.room.group.position;
+          const fx = Math.sin(s.yaw);
+          const fz = Math.cos(s.yaw);
+          H.eye([o.x + s.at[0] + fx * 1.5, o.y + s.at[1] + 1.4, o.z + s.at[2] + fz * 1.5], [o.x + s.at[0], o.y + s.at[1] + 0.5, o.z + s.at[2]]);
+        }, [seats[house]]);
+        await page.waitForTimeout(5000);
+        await strip(page, `hall-${house}`);
+      }
+      await page.evaluate(() => window.__HOGWARTS__.world.out?.());
     } else if (s === 'cloth' || s === 'cloth-lamp') {
       // the cast's black cloth at two metres: two first-years (Gryffindor, Slytherin), Snape and McGonagall, in a
       // row; by day on the lawn, or (cloth-lamp) in the Charms classroom at night by its lamps
@@ -389,7 +415,7 @@ try {
       await page.evaluate(() => window.__HOGWARTS__.world.out?.());
     } else if (s === 'station' || s === 'boats') {
       await page.evaluate((at) => window.__HOGWARTS__.arrive(at), s);
-      await page.waitForTimeout(25000);
+      await page.waitForTimeout(Number(process.env.WAIT ?? 25000)); // (WAIT: ms into the ride before the first frame)
       await strip(page, s);
       await page.evaluate(() => window.__HOGWARTS__.world.arrival?.skip?.());
     }

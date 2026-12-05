@@ -10,7 +10,24 @@
   user-select: none;
 }
 .road-stage .world-canvas { position: absolute; inset: 0; touch-action: none; }
-.road-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; color: var(--road-ink); font-size: var(--fs-sm); }
+
+/* the wait (pages/TheRoad.jsx's LoadingVeil, with Middle-earth's smoke rings):
+   the house veil in the Road's ink, a warm dark like the inside of a smial,
+   its title carved in Cinzel and its bar a line of gold */
+.loading-veil.road-veil {
+  --hud-accent: #d8b25a;
+  --hud-title-face: 'Cinzel', Georgia, serif;
+  background: radial-gradient(ellipse at center 60%, rgb(44 36 26 / 0.96), rgb(14 12 9 / 0.99));
+  color: var(--road-ink);
+}
+.road-veil .loading-veil-kicker { color: #d9cdb0; font-family: var(--hud-title-face); }
+.road-veil .loading-veil-title { font: 700 var(--fs-display-3)/1.1 var(--hud-title-face); letter-spacing: 0.03em; }
+.road-veil .loading-veil-stages li { color: rgb(243 234 214 / 0.55); }
+.road-veil .loading-veil-stages li[data-state='now'],
+.road-veil .loading-veil-stages li[data-state='done'] { color: var(--road-ink); }
+/* (the gold over a dark island's own accent, which the house veil takes there) */
+.loading-veil.road-veil .loading-veil-bar span { background: var(--hud-accent); }
+.loading-veil.road-veil .loading-veil-stages li[data-state='now']::before { border-color: var(--hud-accent); background: var(--hud-accent); box-shadow: 0 0 8px var(--hud-accent); }
 
 /* the HUD’s skin (runtime/hud): warm parchment ink on dark glass, Cinzel
    for the titles, as Middle-earth’s pages carve them */
