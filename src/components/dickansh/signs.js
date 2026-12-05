@@ -23,6 +23,7 @@ export const WORDS = {
   towels: { te: 'టవల్ సెంటర్', en: 'TOWEL CENTRE' },
   net: { te: 'ఇంటర్నెట్ సెంటర్', en: 'NET CENTRE' },
   hall: { te: 'సినిమా హాలు', en: 'PICTURE HALL' },
+  tiffin: { te: 'టిఫిన్ సెంటర్', en: 'TIFFIN CENTRE' },
   wildfire: { te: 'వైల్డ్ ఫైర్', en: 'WILDFIRE' },
 };
 
