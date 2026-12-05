@@ -30,10 +30,10 @@ import { PT, personAt, planParks, ptileOf, ptilesNear, sportsLayout } from './pa
 // [full, LOD1]; how far the built things are drawn; how far the people go and how many at once; how
 // many of each kit family's models; the far trees' crowns' detail
 const TIERS = {
-  low: { reach: 170, bands: [22, 70], built: 400, folk: 130, cap: 110, trees: 2, bushes: 1, flowers: 1, grass: 0, shadows: false, crown: 0 },
-  mid: { reach: 250, bands: [30, 90], built: 600, folk: 240, cap: 260, trees: 3, bushes: 2, flowers: 2, grass: 1, shadows: true, crown: 0 },
-  high: { reach: 440, bands: [55, 180], built: 900, folk: 360, cap: 420, trees: 5, bushes: 2, flowers: 3, grass: 1, shadows: true, crown: 1 },
-  ultra: { reach: 600, bands: [80, 260], built: 1300, folk: 480, cap: 600, trees: 5, bushes: 2, flowers: 3, grass: 1, shadows: true, crown: 1 },
+  low: { reach: 170, bands: [22, 70], built: 400, folk: 130, cap: 110, trees: 2, bushes: 1, flowers: 1, grass: 0, rocks: 1, streets: 1, shadows: false, crown: 0 },
+  mid: { reach: 250, bands: [30, 90], built: 600, folk: 240, cap: 260, trees: 3, bushes: 2, flowers: 2, grass: 1, rocks: 2, streets: 1, shadows: true, crown: 0 },
+  high: { reach: 440, bands: [55, 180], built: 900, folk: 360, cap: 420, trees: 5, bushes: 2, flowers: 3, grass: 1, rocks: 3, streets: 2, shadows: true, crown: 1 },
+  ultra: { reach: 600, bands: [80, 260], built: 1300, folk: 480, cap: 600, trees: 5, bushes: 2, flowers: 3, grass: 1, rocks: 3, streets: 2, shadows: true, crown: 1 },
 };
 // the kit's models for each of the plan's families, and the size each is drawn at
 const MODELS = {
@@ -41,7 +41,11 @@ const MODELS = {
   bushes: ['Bush_Common_Flowers', 'Bush_Large'],
   flowers: ['Flower_3_Group', 'Flower_1_Group', 'Flower_4_Group'],
   grass: ['Grass_Wispy_Tall'],
+  rocks: ['Rock_Medium_1', 'Rock_Medium_3', 'Rock_Medium_2'],
+  // (the street trees: the kit's smallest, light enough to line every pavement in reach)
+  streets: ['CommonTree_5', 'CommonTree_3'],
 };
+const PAVEMENT = 0.07; // the kit pavement's top (./pavingKit.js), where a street tree stands
 const SIZE = { Bush_Large: 0.7, Flower_3_Group: 0.5, Flower_1_Group: 0.62, Flower_4_Group: 0.45, Grass_Wispy_Tall: 0.75 };
 const SHIRTS = [0xc94b3a, 0x3a6fb5, 0x2f8a5f, 0xe2b13c, 0x7a4fa0, 0xe8e6e0, 0x2c2f36, 0xd67b3a, 0x4fa3b8, 0xb83d6e, 0x5fb0a0, 0xf0a0b8];
 const LEGS = [0x2c3a55, 0x3b3b3e, 0x6b5a45, 0x1d1f24, 0x8a7c66, 0x41556b, 0x7a3b3b];
@@ -522,8 +526,11 @@ export function createParks(world, { tier = 'mid' } = {}) {
         const n = T[family];
         pools[family] = names.slice(0, n).map((name) => {
           // (the trees out to past their tiles' edge, where the cheap ones take over; the small things only near)
-          const reach = family === 'trees' ? T.reach + 300 : family === 'bushes' ? T.reach : T.reach * 0.6;
-          const pool = createPool(kit, name, { bands: family === 'trees' ? T.bands : [T.bands[0] * 0.6, T.bands[1] * 0.6], reach, cap: family === 'trees' ? 256 : 128, shadows: T.shadows && family === 'trees' });
+          // (the street trees to the reach and no further: nothing stands in for them past it, as before)
+          const big = family === 'trees' || family === 'streets';
+          const reach = family === 'trees' ? T.reach + 300 : family === 'streets' ? T.reach + 50 : family === 'bushes' ? T.reach : T.reach * 0.6;
+          const k = family === 'trees' ? 1 : family === 'streets' ? 0.7 : 0.6;
+          const pool = createPool(kit, name, { bands: [T.bands[0] * k, T.bands[1] * k], reach, cap: big ? 256 : 128, shadows: T.shadows && big });
           living.add(pool.group);
           return { name, pool };
         });
@@ -540,7 +547,7 @@ export function createParks(world, { tier = 'mid' } = {}) {
         continue;
       }
       const by = list.map(() => []);
-      for (const t of b[family]) by[t.v % list.length].push({ x: t.x, y: 0, z: t.z, yaw: t.yaw, scale: t.s * (SIZE[list[t.v % list.length].name] ?? 1) });
+      for (const t of b[family]) by[t.v % list.length].push({ x: t.x, y: family === 'streets' ? PAVEMENT : 0, z: t.z, yaw: t.yaw, scale: t.s * (SIZE[list[t.v % list.length].name] ?? 1) });
       list.forEach(({ pool }, k) => pool.set(key, by[k]));
     }
   }

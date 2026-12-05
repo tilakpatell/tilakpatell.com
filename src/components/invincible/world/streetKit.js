@@ -5,8 +5,7 @@
 // public/kit/ through the kit's loader (lib/three/kit). The furniture goes
 // through the kit's pools, streamed by tile round the camera (a tile's items
 // set as it comes within reach, freed as it goes); the street trees are the
-// city's own (./city.js's trunk and crown) in one draw of the tiles in
-// reach. The tenements are every one of the outer city's low brick blocks:
+// nature kit's, drawn with the parks' (./parkKit.js). The tenements are every one of the outer city's low brick blocks:
 // far off, the kit's LOD1, a box wearing pictures of its own sides, all of
 // them in a draw a model; near, the whole building, for the nearest few
 // (each taken out of the far draw while it is near). The towers' own boxes
@@ -36,13 +35,12 @@ const FURNITURE = [
 // by tier: the streamed reach (the roof units', seen from over the roofs; the street's own go
 // to the LOD1's band's end, past which a lamp is a line), the kit's bands [full, LOD1], how many
 // tenements are whole at once and within what, how far their pictures go (past it, the towers'
-// box tucked under each stands for it: from there the two are alike), and the street trees at
-// once and their crowns' detail
+// box tucked under each stands for it: from there the two are alike)
 const TIERS = {
-  low: { reach: 220, bands: [25, 90], near: 50, whole: 2, far: 800, trees: 300, crown: 0 },
-  mid: { reach: 420, bands: [40, 140], near: 70, whole: 3, far: 1000, trees: 500, crown: 0 },
-  high: { reach: 600, bands: [60, 220], near: 100, whole: 10, far: 1600, trees: 900, crown: 1 },
-  ultra: { reach: 800, bands: [100, 360], near: 140, whole: 16, far: Infinity, trees: 1300, crown: 1 },
+  low: { reach: 220, bands: [25, 90], near: 50, whole: 2, far: 800 },
+  mid: { reach: 420, bands: [40, 140], near: 70, whole: 3, far: 1000 },
+  high: { reach: 600, bands: [60, 220], near: 100, whole: 10, far: 1600 },
+  ultra: { reach: 800, bands: [100, 360], near: 140, whole: 16, far: Infinity },
 };
 const RESORT = 0.5; // seconds between the tenements' re-sorts (or 20 m of travel)
 const MOVE = 20;
@@ -60,21 +58,6 @@ export function createStreetKit(world, { tier = 'mid' } = {}) {
   let gone = false;
   let lights = []; // the materials that glow at night: [material, colour, strength, map?]
   const off = new Set(); // the blocks whose tenements are not drawn (hurt: their box stands instead)
-
-  // the street trees: the city's own trunk and crown, the tiles in reach
-  const TREES = T.trees;
-  const bark = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 0.9 });
-  const leaf = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, flatShading: true });
-  const greens = [0x3d6a2a, 0x4f7a2f, 0x35602c, 0x5b7d34, 0x46702b].map((c) => new THREE.Color(c));
-  const trunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16, 0.24, 1, 5, 1, true).translate(0, 0.5, 0), bark, TREES);
-  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, T.crown), leaf, TREES);
-  for (const m of [trunks, crowns]) {
-    m.count = 0;
-    m.frustumCulled = false;
-    m.castShadow = tier !== 'low';
-    m.receiveShadow = true;
-    group.add(m);
-  }
 
   // ── the tenements ──
   const tiles = tenementTiles(world);
@@ -95,7 +78,6 @@ export function createStreetKit(world, { tier = 'mid' } = {}) {
   let nearNow = new Set();
   let farTiles = new Set(); // the tiles whose tenements' pictures are drawn
   const last = { x: Infinity, z: Infinity, wait: 0 };
-  const P = new THREE.Vector3();
 
   async function build() {
     await Promise.all([kits.street.manifest, kits.city.manifest]);
@@ -176,21 +158,17 @@ export function createStreetKit(world, { tier = 'mid' } = {}) {
   }
   function stream(cx, cz) {
     const want = new Set(tilesNear(cx, cz, T.reach));
-    let changed = false;
     for (const key of live) {
       if (want.has(key)) continue;
       for (const p of Object.values(pools)) p.free(key);
       live.delete(key);
-      changed = true;
     }
     for (const key of want) {
       if (live.has(key) || !pools.lamps) continue;
       setTile(key);
       live.add(key);
-      changed = true;
     }
     stats.tiles = live.size;
-    if (changed) writeTrees();
     // the tenements' pictures within their reach, the rest left to the boxes under them
     if (!Object.keys(far).length) return;
     const farNow = new Set(tilesNear(cx, cz, Math.min(T.far, 1e5)).filter((k) => tiles.has(k)));
@@ -198,23 +176,6 @@ export function createStreetKit(world, { tier = 'mid' } = {}) {
     const moved = [...farTiles].filter((k) => !farNow.has(k)).concat([...farNow].filter((k) => !farTiles.has(k)));
     farTiles = farNow;
     for (const k of moved) for (const t of tiles.get(k) ?? []) refresh(t);
-  }
-  function writeTrees() {
-    let n = 0;
-    for (const key of live) {
-      for (const t of cache.get(key)?.trees ?? []) {
-        if (n >= TREES) break;
-        M.compose(P.set(t.x, 0, t.z), Q.identity(), new THREE.Vector3(1, t.s * 1.4, 1));
-        trunks.setMatrixAt(n, M);
-        M.compose(P.set(t.x, t.s * 2.1, t.z), Q.setFromAxisAngle(UP, n), new THREE.Vector3(t.s, t.s * 1.05, t.s));
-        crowns.setMatrixAt(n, M);
-        crowns.setColorAt(n, greens[n % greens.length]);
-        n++;
-      }
-    }
-    trunks.count = crowns.count = n;
-    trunks.instanceMatrix.needsUpdate = crowns.instanceMatrix.needsUpdate = true;
-    if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
   }
 
   // the nearest few tenements whole, the rest as their pictures
@@ -308,12 +269,6 @@ export function createStreetKit(world, { tier = 'mid' } = {}) {
       group.removeFromParent();
       for (const p of Object.values(pools)) p.dispose();
       for (const list of [...Object.values(far), ...Object.values(whole)]) for (const m of list) m.dispose();
-      for (const m of [trunks, crowns]) {
-        m.geometry.dispose();
-        m.dispose();
-      }
-      bark.dispose();
-      leaf.dispose();
       for (const k of Object.values(kits)) k.dispose();
       lights = [];
     },

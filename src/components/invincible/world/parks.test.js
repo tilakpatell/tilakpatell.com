@@ -8,7 +8,7 @@ const W = buildWorld();
 const P = planParks(W);
 const all = (list) => [...P.tiles.values()].flatMap((b) => b[list]);
 // everything that stands still, with how far it reaches from its middle
-const SOLID = { benches: 1.1, lamps: 0.3, fountains: 0, ponds: 0, bandstands: 4.6, stalls: 1.8, play: 3, beds: 2.7, flags: 0.2, goals: 1, hoops: 1, sculptures: 1.2, bushes: 1.2, flowers: 0.6, grass: 0.6, trees: 0.5 };
+const SOLID = { benches: 1.1, lamps: 0.3, fountains: 0, ponds: 0, bandstands: 4.6, stalls: 1.8, play: 3, beds: 2.7, flags: 0.2, goals: 1, hoops: 1, sculptures: 1.2, bushes: 1.2, flowers: 0.6, grass: 0.6, trees: 0.5, streets: 0.3, rocks: 0.8 };
 const things = Object.entries(SOLID).flatMap(([list, r]) => all(list).map((t) => ({ ...t, list, r: t.r ?? r })));
 // how far a point is from the nearest town street's centre line (streets at 80i + 40)
 const offStreet = (v) => Math.abs(v - (Math.round((v - GRID.cell / 2) / GRID.cell) * GRID.cell + GRID.cell / 2));
@@ -43,6 +43,8 @@ describe('the parks, planned', () => {
     expect(all('stalls')).toHaveLength(28);
     expect(all('bandstands').length).toBeGreaterThan(0);
     expect(all('flags')).toHaveLength(8);
+    // (and the pavements' trees, the kit's now: ./streetPlan.js's places, every one)
+    expect(all('streets').length).toBeGreaterThan(3000);
     expect(P.people.length).toBeGreaterThan(900);
   });
   it('keeps every tile’s things in that tile', () => {
@@ -60,7 +62,7 @@ describe('the parks, planned', () => {
   });
   it('keeps the park blocks’ things on their own block, inside its pavement', () => {
     for (const t of things) {
-      if (zoneAt(t.x, t.z) !== 'city') continue;
+      if (zoneAt(t.x, t.z) !== 'city' || t.list === 'streets') continue;
       const b = blockAt(t.x, t.z);
       expect(b, `${t.list} at ${t.x}, ${t.z}`).not.toBe(null);
       expect(['park', 'plaza']).toContain(b.kind);
