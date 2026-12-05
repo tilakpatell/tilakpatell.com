@@ -14,7 +14,7 @@
 
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { attribute, float, texture, uv, vec2 } from 'three/tsl';
+import { attribute, float, mix, mx_noise_float, positionWorld, texture, uv, vec2 } from 'three/tsl';
 import { sharpen } from '../../../../lib/three/textures';
 import { frameFor, plan, rand, subjectOf } from '../../rules/paintings';
 import { atlasSpec, jobOf, paintAtlas } from './atlas';
@@ -45,6 +45,9 @@ export function createGallery({ frames, kit, renderer = null, tier = 'high', rt 
     node.uvNode = vec2(rect.x.add(uv().x.mul(rect.z)), rect.y.add(float(1).sub(uv().y).mul(rect.w)));
     const mat = new MeshStandardNodeMaterial({ roughness: 0.5, metalness: 0 });
     mat.colorNode = node;
+    // (varnished: a highlight that moves over the paint as you pass, the varnish laid on unevenly so it breaks up;
+    // the canvas's weave and cracks are in the painting itself, brush.js's age())
+    mat.roughnessNode = mix(float(0.24), float(0.44), mx_noise_float(positionWorld.mul(3.1)).mul(0.5).add(0.5));
     const part = { job, mat, node, meshes: [], tex: null };
     for (const oval of [false, true]) {
       const list = hung.filter((f) => where[f.id] === k && (f.frame === 'oval') === oval);
