@@ -85,16 +85,6 @@ Follow the owner's standing rules: "The owner’s standing rules" in docs/health
   - any file you touched outside your lane
 ```
 
-## Lanes in flight (14 October 2026)
+## What to pick up
 
-Each is one session. START FROM the pull request’s branch; READ FIRST its handoff (`docs/superpowers/HANDOFF-battlefront.md` for the Hoth and Battlefront lanes, `HANDOFF-runtime.md` for performance) and the spec the handoff names; GOAL: check it in the browser, fix what is broken, merge when CI is green.
-
-- #1004 `claude/hoth-terrain-weight`: Hoth’s ground by the tier’s texel density.
-- #1002 `claude/hoth-charges`: Hoth’s fuel charges as the game runs them.
-- #1001 `claude/hoth-ga-doors`: Galactic Assault’s base doors, gates and mode walls.
-- #1000 `claude/hoth-base-light`: Echo Base under its own light.
-- #993 `claude/perf-p4-main-thread`: performance lane P4, the main thread.
-- #984 `claude/bf-landing-leftovers`: Hoth’s old surface address out of the links and checks.
-- Drafts, not yet ready for a pickup: #982 far soldiers as rows, #975 guests on the game’s rig, #974 a hero’s own kit and star cards, #970 the bots’ line of fire, #968 a design, #912 WebGPU by default on the Star Wars worlds.
-
-For anything else, take an item from the “Left” section of a handoff, and start from `main`.
+What is open in an area is the “Left” section of its hand-off; what other sessions are on now is the open pull requests. Take an item from the “Left” section of a handoff, and start from `main`.
