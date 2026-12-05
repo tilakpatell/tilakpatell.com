@@ -9,21 +9,22 @@
 // crown sways and the trunk stands), and simplified to the two cuts' budgets.
 //
 //   node scripts/hogwarts-trees.mjs            (writes public/kit/hogwarts-trees/, prints each cut)
-//   TREES: name → { from, height, near, far, tex, crownFrom, plate (the ground plate's share of the raw height), tones }
+//   TREES: name → { what, from, height, near, far, tex, crownFrom, plate (the ground plate's share of the raw height), tones }
 //   standOn(positions, { height, plate }) → { positions, keep, radius, trunk } (pure: the stand and the plate cut)
 
-import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const RAW = join(ROOT, 'scripts', 'gen3d', 'cache', 'meshy');
 export const TO = join(ROOT, 'public', 'kit', 'hogwarts-trees');
+const CREDITS = join(ROOT, 'public', 'games', 'credits.json');
 
 // (heights the kit's trees stand at their scale's middle: the scatter's rows scale them from there)
 export const TREES = {
-  ScotsPine: { from: 'scots-pine.glb', file: 'scots-pine.glb', height: 12, near: 4000, far: 1100, tex: 1024, crownFrom: 0.5, plate: 0.006, tones: [[0.035, 0.07, 0.035], [0.05, 0.095, 0.05]] },
-  OldOak: { from: 'old-oak.glb', file: 'old-oak.glb', height: 9, near: 5000, far: 1400, tex: 1024, crownFrom: 0.3, plate: 0.025, tones: [[0.06, 0.12, 0.03], [0.08, 0.155, 0.04]] },
+  ScotsPine: { what: 'a Scots pine, its trunk orange-red and flaking above and grey at its foot, its crown flat-topped on long branches', from: 'scots-pine.glb', file: 'scots-pine.glb', height: 12, near: 4000, far: 1100, tex: 1024, crownFrom: 0.5, plate: 0.006, tones: [[0.035, 0.07, 0.035], [0.05, 0.095, 0.05]] },
+  OldOak: { what: 'a broad old oak, a short gnarled trunk under low twisting limbs and a crown wider than it is tall', from: 'old-oak.glb', file: 'old-oak.glb', height: 9, near: 5000, far: 1400, tex: 1024, crownFrom: 0.3, plate: 0.025, tones: [[0.06, 0.12, 0.03], [0.08, 0.155, 0.04]] },
 };
 
 // The raw model's positions (x, y, z flat) stood on the ground and scaled so it is `height` tall: its foot's
@@ -173,4 +174,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(`${name}: ${index.models[name].tris} / ${index.models[name].tris1} triangles, crown ${index.models[name].radius} m, ${Math.round(statSync(join(TO, t.file)).size / 1024)} KB`);
   }
   writeFileSync(join(TO, 'index.json'), `${JSON.stringify(index, null, 1)}\n`);
+  // (credited as the hero models made with Meshy are, scripts/hogwarts-models.mjs)
+  const credits = JSON.parse(readFileSync(CREDITS, 'utf8'));
+  for (const [name, t] of Object.entries(TREES)) {
+    if (!index.models[name]) continue;
+    credits[`hogwarts/${t.file.replace(/\.glb$/, '')}`] = { source: 'https://www.meshy.ai', name: `${t.what}, generated for this site with Meshy AI from a written description`, authors: ['Tilak Patel, with Meshy AI'], license: 'Meshy paid-plan output, owned by the site owner' };
+  }
+  writeFileSync(CREDITS, `${JSON.stringify(credits, null, 2)}\n`);
 }
