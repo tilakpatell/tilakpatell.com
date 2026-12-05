@@ -1357,6 +1357,12 @@ By beat on high, links seen: the hall 88 → 0, the path 14 → 1, the station 1
 
 The tall window of three lights over the marble stair was three flat blue boxes. It is the rooms’ leaded glass now (`rooms/parts/glass.js`’s `createWindows`): diamond quarries in lead, each pane a little different, a candle’s glint in one here and there, the night behind them a moonlit blue a little lighter than the rooms’ darkest (from the stair’s foot the window is what the eye goes to, and a moonless black read as a hole in the wall). The saddle bars and the upright across them are iron that takes the lamps. High, the doors’ beat, before on the left: ![](intro10-hall-window.webp) ![](intro10-hall-window-wide.webp)
 
+### Two banners out of black, and the ride on the new students (`claude/hogwarts-intro-10-c`)
+
+In the Entrance Hall’s torchlight two of the four house banners read as black strips beside the gold and the green: Ravenclaw’s navy and Hufflepuff’s black stripe. The navy is a mid blue now and the stripe a dark brown, both still the houses’ own (`world/arrival/steps.js`’s `banners`). High, the doors’ beat at 134 s, before above: ![](intro10-banners.webp)
+
+The whole ride again on `main` once the six text-to-3D students landed, high, one picture a beat: on the platform, in the boats, up the stair and in the hall they stand, sit and walk in their places, with no bind pose, no sliding, floating or sinking and none facing the wrong way. Two things for the cast: the gamekeeper reads pale on the platform (24 s), and in the hall’s walk (148 s) the heads of the nearest seated students pass large and dark close to the camera. ![](intro10-ride-new-bodies.webp)
+
 ## Figures, round nine (`claude/hogwarts-figures-9`, `-b`, `-c`, 2026-12-05)
 
 ### The others in their houses, and the broom’s rider
