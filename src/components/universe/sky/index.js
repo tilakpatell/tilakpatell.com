@@ -7,14 +7,15 @@
 // `band: false`); ../mapSky.js puts the two together and feeds this.
 //
 // createBand({ renderer, small, level, seed, noise }) → { mesh,
-//   prepare() → Promise, bake(drift), bakeFace(i, drift) (i 0 … 11),
+//   prepare() → Promise, bake(drift), bakeFace(i, drift, renderer, part) (i 0 … 11; part: a strip
+//   of it, ./cube.js's), parts (the strips a face is made in on a cruise),
 //   setVantage({ core, near, side, inside }), setGas(a, b, mix), setDeep(k), dispose() }
 //   seed and noise are the galaxy sky's own (its seed for the home system,
 //   its GLSL noise), handed in so this world reaches into no other; black
 //   until the first bake
 
 import * as THREE from 'three';
-import { FIELD_FACES, createFields, fieldSize } from './fields';
+import { FIELD_FACES, createFields, fieldParts, fieldSize } from './fields';
 import { skyGrain } from './grain';
 import { SKY_VERT, lookFrag, skyMaterial } from './shaders';
 
@@ -69,10 +70,11 @@ export function createBand({ renderer = null, small = false, level = null, seed 
   let gone = false;
   let drawn = 0; // (faces made so far: lit once all twelve have been, the first time)
 
-  const bakeFace = (i, drift = [0, 0, 0], r = renderer) => {
+  const bakeFace = (i, drift = [0, 0, 0], r = renderer, part = null) => {
     if (gone || !r) return;
-    fields.face(r, i, drift);
-    drawn = Math.min(FIELD_FACES, drawn + 1);
+    fields.face(r, i, drift, part);
+    // (a strip is part of a making over shapes already whole: it counts for nothing here)
+    if (!part) drawn = Math.min(FIELD_FACES, drawn + 1);
     if (drawn >= FIELD_FACES) u.uLit.value = 1;
   };
 
@@ -87,8 +89,9 @@ export function createBand({ renderer = null, small = false, level = null, seed 
       if (gone || !r) return;
       for (let i = 0; i < FIELD_FACES; i++) bakeFace(i, drift, r);
     },
-    // one of them (behind a jump's dark, a face a frame)
+    // one of them (behind a jump's dark, a face a frame), or a strip of one (on a cruise)
     bakeFace,
+    parts: fieldParts(size),
     setVantage({ core, near, side, inside }) {
       if (gone) return;
       u.uCore.value.set(core[0], core[1], core[2]);

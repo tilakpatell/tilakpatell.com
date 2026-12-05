@@ -88,7 +88,8 @@ void main() {
 // under 1, each noise call now its field (and where a cube's texel is wider
 // than a pixel, finer grain added to a field before its threshold: SKY_FINE),
 // the regions' gas laid in behind the band's dust, then galaxy/sky.js's
-// LOOK_FRAG from its grain on: the deep mode, the band's own stars, the dither.
+// LOOK_FRAG from its grain on: the deep mode, the band's own stars (their
+// brightness spread wider here, and their tints), the dither.
 export const lookFrag = (noise) => /* glsl */ `
 uniform samplerCube uFieldA;
 uniform samplerCube uFieldB;
@@ -261,13 +262,20 @@ void main() {
   }
   vec2 s1 = dustStar(f, id, 190.0, px);
   vec2 s2 = dustStar(f, id, 83.0, px);
-  float m1 = s1.y * s1.y;
-  float m2 = s2.y * s2.y * s2.y * s2.y;
+  // (their brightness spread as a sky's is, most of them faint and a few bright:
+  // LOOK_FRAG's squares gave three in ten within half of the brightest, an even
+  // salt over every lit cloud; a fourth and a sixth power give one in six and
+  // one in nine, and the brightest are let be brighter for it)
+  float q1 = s1.y * s1.y;
+  float q2 = s2.y * s2.y * s2.y * s2.y;
+  float m1 = q1 * q1;
+  float m2 = q2 * s2.y * s2.y;
   vec3 tone = max(c, vec3(1e-4)) / max(max(c.r, max(c.g, c.b)), 1e-4);
-  vec3 tint = mix(vec3(0.72, 0.84, 1.0), vec3(1.0, 0.8, 0.6), step(0.5, fract(s2.y * 7.0 + s1.y * 3.0)));
+  // (and their tints from blue-white through white to gold, not one or the other)
+  vec3 tint = mix(vec3(0.72, 0.84, 1.0), vec3(1.0, 0.8, 0.6), smoothstep(0.15, 0.85, fract(s2.y * 7.0 + s1.y * 3.0)));
   float glow = smoothstep(0.003, 0.12, lum) * (1.0 + 2.5 * lum);
   float dim = mix(1.0, 0.6, clamp(uDeep - 1.0, 0.0, 1.0));
-  c += (mix(tone, tint, 0.35) * (s1.x * m1 * 1.5 + s2.x * m2 * 3.5) * glow * 0.55 + tint * (s1.x * m1 * m1 * m1 + s2.x * m2 * m2) * 0.16) * dim * uLit;
+  c += (mix(tone, tint, 0.35) * (s1.x * m1 * 2.6 + s2.x * m2 * 5.0) * glow * 0.55 + tint * (s1.x * q1 * q1 * q1 + s2.x * q2 * q2) * 0.16) * dim * uLit;
   float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
   c = sRGBTransferOETF(vec4(c, 1.0)).rgb + n / 255.0;
   gl_FragColor = vec4(sRGBTransferEOTF(vec4(max(c, 0.0), 1.0)).rgb, 1.0);

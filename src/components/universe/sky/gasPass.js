@@ -1,20 +1,31 @@
 // The regions' gas, made into a sky where the ship is: ./gas.js's bodies
 // marched by the nebulae's own field (./shaders.js's gasFrag) into a small
-// cube, a face a frame, so six frames make a sky and no frame pays for one.
-// Two cubes: the one shown and the one being made; when the new is whole
-// the look eases across to it over a second (./index.js's setGas), and only
-// then can the next be started. A jump's sky is finished at once, behind
-// the tunnel's dark (finish).
+// cube, a strip of a face a frame (gasParts: a pixel of this is two dozen
+// steps through every body its way crosses, the dearest pixel the sky has,
+// so a whole face in one frame was the map's worst frame on a cruise), so
+// no frame pays for a sky. Two cubes: the one shown and the one being made;
+// when the new is whole the look eases across to it over a second
+// (./index.js's setGas), and only then can the next be started: a sky begun
+// in the open is finished even if the ship has flown on to want another,
+// or a slow chip at speed would begin for ever and show none. A jump's sky
+// is made a whole face a frame behind the tunnel's dark (step's `whole`),
+// and finished at once when the tunnel can wait no longer (finish).
 //
 // createGasPass({ renderer, small, level, tier }) → {
 //   textures() → { a, b, mix }: the sky eased from (a) and to (b), mix 0 … 1
 //   shown() → the key of the sky in b (null before the first)
 //   want(gas): the gas a sky should be made of (gasFor's); made when its key is not the shown one's
-//   step(dt) → true while there is making or easing left: one face, or a little of the ease
+//   step(dt, renderer, whole) → true while there is making or easing left: one strip (a whole
+//     face when `whole`: in a jump's dark, where a part-made sky no longer wanted is dropped for
+//     the one that is), or a little of the ease
+//   drew() → whether the last step drew a face (so the frame has had its making)
+//   setSlow(k): each face in k times the strips from the next sky on (the pace has stepped the
+//     quality down: ../mapSky.js's setStep)
 //   finish(): what is wanted made whole now and shown with no ease
 //   prepare() → Promise: its shader linking ahead
 //   dispose() }
 // LIGHT → how bright the gas is on the sky, of the nebulae's own light
+// gasParts(size) → the strips a face is made in: about twenty-eight thousand pixels a frame
 
 import * as THREE from 'three';
 import { precompile } from '../../../lib/three/renderer';
@@ -33,9 +44,14 @@ export const LIGHT = 0.55;
 // steps through a body (a face is drawn once and kept, so it can afford them)
 const STEPS = 24;
 const EASE = 1; // seconds from the old sky to the new
+// (1, 5, 12 and 21 strips a face by tier: a sky in 6, 30, 72 and 126 frames)
+export const gasParts = (size) => Math.max(1, Math.round((size * size) / 28000));
 
 export function createGasPass({ renderer = null, small = false, level = null, tier = level } = {}) {
   const size = gasSize({ small, level });
+  const base = gasParts(size);
+  let parts = base; // (the strips a face of the sky being made is in)
+  let slow = 1;
   const volume = volumeTexture(nebulaBudget(small ? 'low' : tier).volume);
   const list = (make) => Array.from({ length: GAS_MOST }, make);
   const uniforms = {
@@ -63,7 +79,8 @@ export function createGasPass({ renderer = null, small = false, level = null, ti
   let mix = 1;
   let shown = null; // the key of the sky in the front cube
   let wanted = null; // gasFor's answer, the latest asked for
-  let making = null; // { gas, face }: the back cube, part made
+  let making = null; // { gas, face, part }: the back cube, part made
+  let drew = false; // the last step drew a face
 
   const load = (gas) => {
     const n = Math.min(GAS_MOST, gas.bodies.length);
@@ -80,10 +97,21 @@ export function createGasPass({ renderer = null, small = false, level = null, ti
     }
   };
   const pending = () => Boolean(wanted) && wanted.key !== shown && wanted.key !== making?.gas.key;
-  const face = (r) => {
+  const face = (r, whole) => {
     // (the uniforms are the making's own: nothing else draws with them between its faces)
-    draw.face(r, making.face, cubes[1 - front]);
-    making.face += 1;
+    if (whole || parts === 1) {
+      // (a face part made in strips is drawn again whole: the same picture)
+      draw.face(r, making.face, cubes[1 - front]);
+      making.part = 0;
+      making.face += 1;
+      return;
+    }
+    draw.face(r, making.face, cubes[1 - front], [making.part, parts]);
+    making.part += 1;
+    if (making.part >= parts) {
+      making.part = 0;
+      making.face += 1;
+    }
   };
   const swap = (eased) => {
     from = eased ? front : 1 - front;
@@ -93,7 +121,8 @@ export function createGasPass({ renderer = null, small = false, level = null, ti
     making = null;
   };
   const start = () => {
-    making = { gas: wanted, face: 0 };
+    parts = base * slow; // (only ever changed between skies: a strip's place is by this)
+    making = { gas: wanted, face: 0, part: 0 };
     load(wanted);
   };
 
@@ -105,12 +134,22 @@ export function createGasPass({ renderer = null, small = false, level = null, ti
       if (gone || !gas) return;
       wanted = gas;
     },
-    step(dt = 0, r = renderer) {
+    drew: () => drew,
+    get parts() {
+      return parts;
+    },
+    setSlow(k) {
+      slow = Math.max(1, Math.floor(k) || 1);
+      if (!making) parts = base * slow;
+    },
+    step(dt = 0, r = renderer, whole = false) {
+      drew = false;
       if (gone || !r) return false;
+      drew = Boolean(making) || (mix >= 1 && pending());
       if (making) {
-        // (a sky no longer wanted is dropped part made, and the wanted one begun in its place)
-        if (wanted.key !== making.gas.key && wanted.key !== shown) start();
-        face(r);
+        // (in a jump's dark, a sky no longer wanted is dropped part made, and the wanted one begun in its place)
+        if (whole && wanted.key !== making.gas.key && wanted.key !== shown) start();
+        face(r, whole);
         if (making.face >= 6) swap(true);
         return true;
       }
@@ -120,7 +159,7 @@ export function createGasPass({ renderer = null, small = false, level = null, ti
       }
       if (pending()) {
         start();
-        face(r);
+        face(r, whole);
         return true;
       }
       return false;
@@ -132,7 +171,7 @@ export function createGasPass({ renderer = null, small = false, level = null, ti
       if (making && wanted.key !== making.gas.key) making = null;
       if (!making && pending()) start();
       if (!making) return;
-      while (making.face < 6) face(r);
+      while (making.face < 6) face(r, true);
       swap(false);
     },
     prepare(r = renderer) {
