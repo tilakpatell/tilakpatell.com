@@ -31,6 +31,7 @@ import { createWork, dropOf } from './work';
 
 const LOOK = 0.5; // (seconds the rocks round the ship are kept for, while the guns fire)
 const GAUGE_EVERY = 0.25;
+const LONE = 2; // (a lone rock's sphere for a shot, in its sizes: nearThings.js draws it twice its size)
 const MINED = new Set(THING_KINDS.map((k, i) => (actionOf(k.kind)?.verb === 'mine' ? i : -1)).filter((i) => i >= 0));
 
 export function createCargo({ group, prepare = null, tier = 'mid', market, crew, room, areaOf, sectors, work, gauge = () => null, burst = null }) {
@@ -64,7 +65,7 @@ export function createCargo({ group, prepare = null, tier = 'mid', market, crew,
       for (let i = 0; i < (th?.count ?? 0); i++) {
         if (!MINED.has(th.kind[i])) continue;
         const at = [o[0] + th.at[i * 3], o[1] + th.at[i * 3 + 1], o[2] + th.at[i * 3 + 2]];
-        const r = th.size[i] * actionOf(THING_KINDS[th.kind[i]].kind).near;
+        const r = th.size[i] * LONE; // (a shot meets it inside its lumps' furthest)
         if (Math.hypot(at[0] - ship[0], at[1] - ship[1], at[2] - ship[2]) - r > ROCKS.range) continue;
         // (its row only when it's hit: made from the sector, as things/index.js's look does)
         rocks.push({ k: 0, at, r, target: { kind: THING_KINDS[th.kind[i]].kind, sector: s, i, row: null, id: null } });

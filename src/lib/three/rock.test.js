@@ -93,4 +93,10 @@ describe('a rock to be flown up to', () => {
     const bb = box(stone(19, { ice: true }));
     expect(bb.max.y - bb.min.y).toBeGreaterThan(bb.max.x - bb.min.x);
   });
+
+  it('shades round when smooth: its points shared, the same faces', () => {
+    const g = stone(7, { smooth: true });
+    expect(g.index.count / 3).toBe(320);
+    expect(g.attributes.color.count).toBe(g.attributes.position.count);
+  });
 });

@@ -109,7 +109,7 @@ const SHAPES = {
     { name: 'tail', geometry: new THREE.ConeGeometry(1, 1, 16, 1, true).translate(0, -0.5, 0).rotateX(Math.PI), material: glow('#9fd8ff', 1.4, 0.28), additive: true },
   ],
   // (a field's rocks and shards are flown up to and mined: stone(), its finer facets and its grain on its corners)
-  field: (tier) => [{ name: 'rocks', geometry: stone(7), material: grained(rockMaterial({ tier })), many: 'rocks', tint: KINDS.rock.color }],
+  field: (tier) => [{ name: 'rocks', geometry: stone(7, { smooth: tier !== 'low' }), material: grained(rockMaterial({ tier })), many: 'rocks', tint: KINDS.rock.color }],
   icefield: () => [{ name: 'shards', geometry: stone(19, { ice: true }), material: grained(new THREE.MeshStandardMaterial({ color: KINDS.icefield.color, roughness: 0.3, metalness: 0.05, flatShading: true })), many: 'rocks' }],
   rig: (tier) => [
     { name: 'rock', geometry: rock(11), material: rockMaterial({ tier }), tint: KINDS.rock.color },

@@ -27,7 +27,8 @@
 //   1,280), its facets small enough to read as broken stone; and its grain in a colour on its corners
 //   (lighter on the knuckles, darker in the hollows, bands and flecks through it), which a material
 //   with vertexColors shows at no cost in its shader, the low tier's flat one too. `ice` is sharper and
-//   its colour runs to white on the ridges. Its colour multiplies the instance's.
+//   its colour runs to white on the ridges. Its colour multiplies the instance's. `smooth`: shaded round, its
+//   points shared, for a material whose shader carries the detail (rockHook's, from the mid tier up)
 // grained(material) → the material, showing stone()'s grain (vertexColors)
 
 import * as THREE from 'three';
@@ -83,7 +84,7 @@ export function rock(seed, { craters = false } = {}) {
 // a value noise from sines, cheap and the same everywhere: −1 … 1
 const wave3 = (x, y, z) => (Math.sin(x * 1.7 + Math.sin(y * 2.3)) + Math.sin(y * 1.9 + Math.sin(z * 2.9)) + Math.sin(z * 2.1 + Math.sin(x * 1.3))) / 3;
 
-export function stone(seed, { detail = 3, ice = false } = {}) {
+export function stone(seed, { detail = 3, ice = false, smooth = false } = {}) {
   const rand = rng(seed);
   // the same point on every face moves the same way: the shape is made on the shared points, then
   // the faces split apart so each is flat-lit (a facet), the colour shared at each corner
@@ -115,6 +116,11 @@ export function stone(seed, { detail = 3, ice = false } = {}) {
     pos.setXYZ(i, v.x, v.y, v.z);
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  // (smooth: its points shared, so it shades round and a shader's pits and cracks are its detail, rockHook's)
+  if (smooth) {
+    g.computeVertexNormals();
+    return g;
+  }
   const flat = g.toNonIndexed();
   g.dispose();
   flat.computeVertexNormals();

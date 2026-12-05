@@ -146,7 +146,7 @@ export function createThingPlay({
         const d = len(at, ship) - th.size[i] * a.near - (a.verb === 'mine' ? ROCKS.reach : 0);
         if (d < 0 && d < best) {
           best = d;
-          near = { id: null, kind: THING_KINDS[th.kind[i]].kind, sector: s, i, rock: a.verb === 'mine' ? { at, r: th.size[i] * a.near } : null };
+          near = { id: null, kind: THING_KINDS[th.kind[i]].kind, sector: s, i, rock: a.verb === 'mine' ? { at, r: th.size[i] * 2 } : null };
         }
       }
     }

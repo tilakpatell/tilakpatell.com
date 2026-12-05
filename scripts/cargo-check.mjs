@@ -234,7 +234,7 @@ try {
           if ((!best || dd < best.dd) && clear(at)) best = { dd, at, size: th.size[i], id: thingRow(sec, i).id };
         }
       }
-      d.teleport(best.at[0], best.at[1], best.at[2] + best.size * 1.8 + 12, 0, 0);
+      d.teleport(best.at[0], best.at[1], best.at[2] + best.size * 2.3 + 12, 0, 0);
       return best;
     });
     await until(page, (id) => window.__universeDebug.thingPlay.near()?.id === id, lone.id, 60000);

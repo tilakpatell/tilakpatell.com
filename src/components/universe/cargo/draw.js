@@ -8,8 +8,8 @@
 // Made once, warmed once (the scene's prepare), written each frame there are
 // pieces.
 //
-// Where ore broke off a rock, a chip: a pale, fresh-broken scoop pressed into its face, kept while the
-// visit lasts (CHIPS at most, the oldest let go), one more instanced draw while any is in view.
+// Where ore broke off a rock, a chip: its fresh rubble, a few pale stones on its face round where it broke,
+// kept while the visit lasts (CHIPS breaks at most, the oldest let go), one more instanced draw while any is in view.
 //
 // Inside a mined-out moon's band of tailings, its dust round the ship: motes fixed in the world, lit,
 // fading out at the edge of the box they're kept in, so the band reads against the moon behind it.
@@ -74,12 +74,14 @@ const p = new THREE.Vector3();
 const s = new THREE.Vector3();
 const axis = new THREE.Vector3();
 const col = new THREE.Color();
+const e3 = new THREE.Euler();
 
-export const CHIPS = 32;
+export const CHIPS = 24;
+const RUBBLE = 6;
 const DUST = 700;
 const BOX = 56; // (map units, at most: the box is the moon's radius and a fifth, so a small moon's band is as thick with it)
 const DUST_TINT = new THREE.Color('#e3d6bf').multiplyScalar(1.8);
-const CHIP = '#ddd2bd'; // (fresh stone, under the weathered skin: the palette's bone, a shade greyer)
+const CHIP = '#ddd2bd'; // (fresh stone, under the weathered skin)
 const up = new THREE.Vector3(0, 1, 0);
 
 export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
@@ -117,21 +119,34 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
   beams.frustumCulled = false;
   beams.visible = false;
   root.add(beams);
-  // the chips: a flattened stone, pale, its grain on it, set into the rock along the way out of its face
-  const chips = new THREE.InstancedMesh(stone(5, { detail: 2 }), grained(rockMaterial({ tier })), CHIPS);
+  // the chips: where a rock broke, its fresh rubble, pale (the stone under the weathered skin), a few
+  // small stones lying on the face round where it broke, RUBBLE a break
+  const chips = new THREE.InstancedMesh(stone(5, { detail: 1 }), grained(rockMaterial({ tier })), CHIPS * RUBBLE);
   chips.material.color.set(CHIP);
   chips.name = 'cargo-chips';
   chips.count = 0;
   chips.visible = false;
   root.add(chips);
   const chipList = [];
+  const tan = new THREE.Vector3();
+  const bit = new THREE.Vector3();
   const chipAt = (c, i) => {
-    q.setFromUnitVectors(up, axis.set(c.out[0], c.out[1], c.out[2]));
-    const k = c.size;
-    s.set(k, k * 0.14, k);
-    // (pressed in: its middle under the face, so only a pale, flat scar shows, not a lump)
-    p.set(c.at[0] - c.out[0] * k * 0.1, c.at[1] - c.out[1] * k * 0.1, c.at[2] - c.out[2] * k * 0.1);
-    chips.setMatrixAt(i, m4.compose(p, q, s));
+    const o = axis.set(c.out[0], c.out[1], c.out[2]);
+    tan.crossVectors(o, Math.abs(o.y) < 0.9 ? up : bit.set(1, 0, 0)).normalize();
+    bit.crossVectors(o, tan);
+    for (let j = 0; j < RUBBLE; j++) {
+      const h = (n) => {
+        const x = Math.sin((i * RUBBLE + j) * 12.9898 + n * 78.233) * 43758.5453;
+        return x - Math.floor(x);
+      };
+      const a = h(1) * Math.PI * 2;
+      const d = c.size * (0.15 + 0.85 * h(2));
+      const k = c.size * (0.1 + 0.16 * h(3));
+      p.set(c.at[0], c.at[1], c.at[2]).addScaledVector(tan, Math.cos(a) * d).addScaledVector(bit, Math.sin(a) * d).addScaledVector(o, k * 0.4);
+      q.setFromEuler(e3.set(h(4) * 6.28, h(5) * 6.28, h(6) * 6.28));
+      s.setScalar(k);
+      chips.setMatrixAt(i * RUBBLE + j, m4.compose(p, q, s));
+    }
   };
 
   // the tailings' dust: DUST motes in a box BOX wide round the ship, each fixed in the world and
@@ -180,7 +195,7 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
       for (const m of Object.values(meshes)) if (!m.userData.live) (m.count = 0), (m.visible = false);
       if (!glints.userData.live) glints.visible = false;
       if (!beams.userData.live) beams.visible = false;
-      chips.count = chipList.length;
+      chips.count = chipList.length * RUBBLE;
       chips.visible = chipList.length > 0;
       if (!dust.userData.live) dust.visible = false;
     });
@@ -242,18 +257,12 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
     // a chip where a rock broke (at its face, `out` the way out of it, `size` the rock's radius)
     chip({ at, out, size }) {
       if (!at || !out || !(size > 0)) return;
-      // (a scar an eighth of the rock across, never smaller than the ship nor bigger than 2.5 units; moved
-      // round the face a little each time, so a rock worked again shows its scoops side by side)
+      // (spread over a patch an eighth of the rock across, never smaller than the ship nor bigger than 2.5 units)
       const k = Math.min(2.5, Math.max(0.4, size * 0.12));
-      const j = chipList.length * 2.399;
-      const side = new THREE.Vector3(out[0], out[1], out[2]).cross(Math.abs(out[1]) < 0.9 ? up : axis.set(1, 0, 0)).normalize();
-      const other = new THREE.Vector3(out[0], out[1], out[2]).cross(side);
-      const r = k * 0.6 * Math.min(1, chipList.length);
-      const at2 = [0, 1, 2].map((a) => at[a] + (side.getComponent(a) * Math.cos(j) + other.getComponent(a) * Math.sin(j)) * r);
       if (chipList.length >= CHIPS) chipList.shift();
-      chipList.push({ at: at2, out: [...out], size: k });
+      chipList.push({ at: [...at], out: [...out], size: k });
       chipList.forEach(chipAt);
-      chips.count = chipList.length;
+      chips.count = chipList.length * RUBBLE;
       chips.visible = true;
       chips.instanceMatrix.needsUpdate = true;
       chips.computeBoundingSphere();

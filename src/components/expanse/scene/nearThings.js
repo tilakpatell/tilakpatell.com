@@ -148,9 +148,9 @@ export function pickNear(sectorAt, sectors, cam, { max, t = 0, giants = [] }) {
 }
 
 // a kind's shape: rocks and ice lumpy, a derelict a broken hull, a rogue world a ball, a pulsar a bright one
-const shapeOf = (kind) => {
+const shapeOf = (kind, tier) => {
   // (a lone rock or ice shard is flown up to and mined, and fills the view: stone()'s finer facets and grain)
-  if (kind === 'rock') return stone(7, { detail: 7 });
+  if (kind === 'rock') return stone(7, { detail: 7, smooth: tier !== 'low' });
   if (kind === 'ice') return stone(19, { detail: 7, ice: true });
   if (kind === 'derelict') {
     const hull = new THREE.CylinderGeometry(0.22, 0.32, 1.6, 7, 1).rotateZ(Math.PI / 2);
@@ -180,7 +180,7 @@ export function createNearThings(group, { drawers = {}, prepare = null, tier = '
   const meshFor = (kind, look) => {
     let m = meshes.get(kind);
     if (!m) {
-      m = new THREE.InstancedMesh(shapeOf(kind), materialOf(kind, look, tier), max);
+      m = new THREE.InstancedMesh(shapeOf(kind, tier), materialOf(kind, look, tier), max);
       m.name = `things:${kind}`;
       m.count = 0;
       m.visible = false;
