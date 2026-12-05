@@ -13,7 +13,9 @@
 // draws nothing where there's no canvas to draw on (a server, a browser
 // with no 2D context).
 //
-// paintStage(canvas, { frame, view, grid, dust, level, minor, regions, placed, dim, clear, horizon, north, lightOf, sectorName })
+// paintStage(canvas, { frame, view, grid, dust, level, minor, regions, rings, captions, placed, dim, clear, horizon, north, lightOf, sectorName })
+//   (rings: stage.js's shipRings, each with the `text` of its distance; captions: the ids of the parts of space
+//   whose names are captions over their places, which get no tick)
 //   (dust: stage.js's stageDust; level: the chart's, which says how small a far place's light is; minor: the ids
 //   of the places whose names have thinned out, each a smaller light on no stem; a placed one `under` another's
 //   name or dot, place.js's, is drawn not at all, as its button isn't)
@@ -192,7 +194,7 @@ function paintSky(g, frame, view) {
 
 const meets = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
 
-function paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sectorName }) {
+function paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sectorName, rings = [] }) {
   const { w, h } = frame;
   // the plane's own light: brightest under the focus, and a glow along the horizon it runs out to
   // (the horizon is above the stage unless the chart is tipped right over: its glow comes down from the top)
@@ -262,10 +264,12 @@ function paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sect
   // the sectors named in their corners: the focus's, and close in the ones round it
   g.font = `500 10.5px ${monoOf()}`;
   g.textBaseline = 'alphabetic';
+  const written = []; // (what's written on the plane: the ship's rings keep their distances off it)
   for (const c of grid.cells) {
     const text = sectorName(c.at, c.here);
     const box = { x0: c.x + 3, y0: c.y - 16, x1: c.x + 9 + g.measureText(text).width, y1: c.y - 2 };
     if (clear.some((b) => meets(b, box))) continue;
+    written.push(box);
     g.fillStyle = `rgba(${INK.text}, ${(c.here ? 0.95 : 0.3 + 0.3 * c.alpha).toFixed(3)})`;
     g.fillText(text, c.x + 6, c.y - 5);
   }
@@ -279,6 +283,13 @@ function paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sect
       g.strokeStyle = `rgba(${INK.warm}, 0.5)`;
       g.lineWidth = 1;
       g.setLineDash([]);
+    } else if (r.id === 'group') {
+      // (a part of space that's one name: a faint ring as far as it reaches, what the name stands for)
+      g.fillStyle = 'rgba(255, 200, 120, 0.035)';
+      g.fill();
+      g.strokeStyle = `rgba(${INK.warm}, 0.34)`;
+      g.lineWidth = 1;
+      g.setLineDash([2, 4]);
     } else if (r.id === 'belt') {
       g.strokeStyle = 'rgba(190, 176, 150, 0.26)';
       g.lineWidth = 5;
@@ -291,6 +302,30 @@ function paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sect
     g.stroke();
   }
   g.setLineDash([]);
+
+  // the ship's reach: a ring or two round it at round distances, each with its distance written on its near side
+  g.font = `500 10.5px ${monoOf()}`;
+  for (const r of rings) {
+    if (!(r.alpha > 0.05) || !poly(g, r.points, true)) continue;
+    g.strokeStyle = `rgba(${INK.text}, ${(0.2 * r.alpha).toFixed(3)})`;
+    g.lineWidth = 1;
+    g.setLineDash([2, 6]);
+    g.stroke();
+    g.setLineDash([]);
+    if (!r.text) continue;
+    const [x, y] = r.at;
+    const wide = g.measureText(r.text).width;
+    const box = { x0: x - wide / 2 - 4, y0: y - 8, x1: x + wide / 2 + 4, y1: y + 8 };
+    if (box.x0 < frame.box.x0 || box.x1 > frame.box.x1 || box.y0 < frame.box.y0 || box.y1 > frame.box.y1 || clear.some((b) => meets(b, box)) || written.some((b) => meets(b, box))) continue;
+    written.push(box);
+    // (a gap in the ring for its words, then the words)
+    g.fillStyle = 'rgba(4, 8, 22, 0.78)';
+    g.fillRect(box.x0, box.y0 + 1, box.x1 - box.x0, 14);
+    g.fillStyle = `rgba(${INK.text}, ${(0.72 * r.alpha).toFixed(3)})`;
+    g.textAlign = 'center';
+    g.fillText(r.text, x, y + 4);
+    g.textAlign = 'left';
+  }
 
   // which way is north, in the clear part's corner: a ring and a needle that turns with the chart
   const cx = frame.box.x0 + 30;
@@ -454,7 +489,7 @@ function paintStation(g, x, y, r, color, flat) {
   g.lineWidth = 1;
 }
 
-function paintMarks(g, view, placed, dim, lightOf, level, minor) {
+function paintMarks(g, view, placed, dim, lightOf, level, minor, captions = null) {
   const flat = Math.max(0.3, Math.cos(view.pitch));
   const far = FAR_SIZE[level] ?? 1;
   // (a place whose name has thinned out is a small far light among the named ones: no stem, half the size)
@@ -558,7 +593,8 @@ function paintMarks(g, view, placed, dim, lightOf, level, minor) {
       continue; // (a major area of the Expanse: its wash on the plane and its name are the mark)
     } else if (mark.kind === 'region') {
       // (a part of space's name: a small tick where it stands, its words the mark; no words, no tick)
-      if (p.side === null) continue;
+      // (nor under a caption: an open part of space is its places, its name over them)
+      if (p.side === null || captions?.has(p.id)) continue;
       g.strokeStyle = `rgba(${INK.warm}, 0.75)`;
       g.beginPath();
       g.moveTo(x - 4, y);
@@ -640,7 +676,7 @@ function paintLens(g, frame) {
   g.fillRect(0, 0, w, h);
 }
 
-export function paintStage(canvas, { frame, view, grid, dust = [], level = 'system', minor = null, regions = [], placed = [], dim = null, clear = [], horizon = null, north = [0, -1], lightOf = () => 1, sectorName = String }) {
+export function paintStage(canvas, { frame, view, grid, dust = [], level = 'system', minor = null, regions = [], rings = [], captions = null, placed = [], dim = null, clear = [], horizon = null, north = [0, -1], lightOf = () => 1, sectorName = String }) {
   if (!canvas?.ownerDocument || !frame) return;
   doc = canvas.ownerDocument;
   const dpr = Math.min(2, doc.defaultView?.devicePixelRatio || 1);
@@ -655,9 +691,9 @@ export function paintStage(canvas, { frame, view, grid, dust = [], level = 'syst
   g.globalAlpha = 1;
   g.globalCompositeOperation = 'source-over';
   paintSky(g, frame, view);
-  paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sectorName });
+  paintPlane(g, frame, view, grid, regions, { clear, horizon, north, sectorName, rings });
   paintAreas(g, view, placed, lightOf);
   paintDust(g, dust);
-  paintMarks(g, view, placed, dim, lightOf, level, minor);
+  paintMarks(g, view, placed, dim, lightOf, level, minor, captions);
   paintLens(g, frame);
 }
