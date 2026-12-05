@@ -34,11 +34,20 @@
 // clear of (SOLIDS, the hand-made map's, unless it's given the ones round
 // you out there).
 //
+// A lane laid by a world that goes round its star goes with it while it is
+// flown (worldsNow.js's ride): laneRiders(pts, of, movers) says which of its
+// points ride with what. Laid by a world that moves (a port, a place): all of
+// them, keeping their offset. Laid round the home system as a whole (`of` the
+// home system, whose id is 'home' as the Home station's is): none, for it is
+// laid outside the system, past the stations' ring and their reach, and the
+// stations never come to it.
+// laneRiders(pts, of, movers) → [{ id, at, turn: false }]: `at` each a point of pts
+//
 // Out among the generated systems, portLane(a, b, ship, rand, solids) runs
 // between two of a system's ports (events/life.js), and says where along it
 // a group starts so you see it.
 
-import { MAP_RADIUS, ORDER, POSITIONS, REACH } from './layout';
+import { HOME_RADIUS, MAP_RADIUS, ORDER, POSITIONS, REACH } from './layout';
 import { SOLIDS, forward, noseOf } from './ship';
 import { byId } from './universes';
 
@@ -446,4 +455,10 @@ export function portLane(a, b, ship, rand, solids = SOLIDS) {
     if (clearBy(pts, solids, PORT.clear)) return { pts, k0: seenFrom(pts, ship) };
   }
   return null;
+}
+
+// (the home system as a place is no world: its id is the Home station's, and a lane round it is not that station's)
+export function laneRiders(pts, of, movers) {
+  if (!pts || !of || (of.id === 'home' && of.kind !== 'station' && of.reach === HOME_RADIUS)) return [];
+  return movers.includes(of.id) ? pts.map((at) => ({ id: of.id, at, turn: false })) : [];
 }
