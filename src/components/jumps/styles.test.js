@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { T } from '../hyperspace3d/timeline';
-import { JUMP_STYLES, jumpEvent, jumpFrom, jumpStyle } from './styles';
+import { JUMP_STYLES, jumpEvent, jumpFrom, jumpStyle, warmCrewJump, warmJump } from './styles';
+
+vi.mock('./PortalJump', () => ({ default: function PortalJump() {} }));
+vi.mock('./BlueSkyJump', () => ({ default: function BlueSkyJump() {} }));
 
 describe('the jump styles', () => {
   it('fall back to the site’s own jump', () => {
@@ -37,5 +40,14 @@ describe('the jump styles', () => {
     expect(jumpFrom(T.end)).toBe(T.jump); // (a page waiting on the dark still gets it)
     expect(jumpEvent('portal', { quiet: true }).detail.quiet).toBe(true);
     expect(jumpEvent('portal').detail).not.toHaveProperty('quiet');
+  });
+
+  it('keep a crew’s overlay once fetched, so App draws it without suspending', async () => {
+    expect(warmJump('portal')).toBeUndefined();
+    await warmCrewJump('portal');
+    await warmCrewJump('bluesky');
+    expect(warmJump('portal')?.name).toBe('PortalJump');
+    expect(warmJump('bluesky')?.name).toBe('BlueSkyJump');
+    expect(warmJump('hyper')).toBeUndefined();
   });
 });
