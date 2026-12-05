@@ -14,13 +14,23 @@
 // Pure: runs in Node and in a worker; the drawing is expanse/flight/kitClutter.js's.
 //
 //   CROWN_DEEP → how far a crown leans from the ground's accent toward its deep (0…1)
-//   FLORA_MATERIALS[pack] → { leaves: [material names], rocks: [material names] }: what a look recolours
-//   floraLookOf(spec) → null | { crown: '#rrggbb', rock: '#rrggbb',
+//   CROWN_DEEP, COVER_DEEP → the same for the ground cover's leaves
+//   FLORA_MATERIALS[pack] → { leaves, cover, rocks: [material names] }: what a look recolours
+//   floraLookOf(spec) → null | { crown: '#rrggbb', cover: '#rrggbb', rock: '#rrggbb',
 //     tints: { [pack]: { [material]: { recolour: '#rrggbb' } } },
 //     tones: [[r, g, b], [r, g, b]] (linear 0…1: the crown in shade, then in light) }
 
 export const CROWN_DEEP = 0.35;
-export const FLORA_MATERIALS = { naturemega: { leaves: ['Leaves_GiantPine', 'Leaves_NormalTree'], rocks: ['Rocks'] } };
+// (every leaf the generated trees and cover wear: ./landmarkTables.js's FLORA_TRUNKS and COVER_KIT;
+// the cover's own, plant.glb's `Leaves`, lighter than a crown, the meadow's own colour under the wood)
+export const FLORA_MATERIALS = {
+  naturemega: {
+    leaves: ['Leaves_GiantPine', 'Leaves_NormalTree', 'Leaves_TallThick', 'Leaves_TwistedTree', 'Leaves_Pine', 'Leaves_Birch'],
+    cover: ['Leaves'],
+    rocks: ['Rocks'],
+  },
+};
+export const COVER_DEEP = 0.12;
 
 const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const toSrgb = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);
@@ -43,13 +53,15 @@ function make(spec) {
   const l = luma(crown);
   if (l < DARKEST) crown = l > 0 ? crown.map((v) => (v * DARKEST) / l) : [DARKEST, DARKEST, DARKEST];
   const crownHex = hexOf(crown);
+  const coverHex = hexOf(a.map((v, i) => v + (d[i] - v) * COVER_DEEP));
   const tints = {};
   for (const [pack, m] of Object.entries(FLORA_MATERIALS)) {
     tints[pack] = {};
     for (const name of m.leaves) tints[pack][name] = { recolour: crownHex };
+    for (const name of m.cover ?? []) tints[pack][name] = { recolour: coverHex };
     for (const name of m.rocks) tints[pack][name] = { recolour: rock.toLowerCase() };
   }
-  return { crown: crownHex, rock: rock.toLowerCase(), tints, tones: [crown.map((v) => v * 0.7), crown.map((v) => Math.min(1, v * 1.25))] };
+  return { crown: crownHex, cover: coverHex, rock: rock.toLowerCase(), tints, tones: [crown.map((v) => v * 0.7), crown.map((v) => Math.min(1, v * 1.25))] };
 }
 
 export function floraLookOf(spec) {

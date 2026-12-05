@@ -175,14 +175,14 @@ function fading(group, fade, keep) {
 // the ground: sandstone flags over the courtyard (the house's scan, in
 // metres), a little darker where feet don't go; red laterite beyond it
 function ground(keep, jobs) {
-  const court = keep(new THREE.PlaneGeometry(44, 116, 22, 58));
+  const court = keep(new THREE.PlaneGeometry(44, 140, 22, 70));
   const uv = court.attributes.uv;
   const pos = court.attributes.position;
   const metres = CORE.stone?.metres ?? 3;
   const col = new Float32Array(pos.count * 3);
   const r = rng(5);
   for (let i = 0; i < uv.count; i++) {
-    uv.setXY(i, (uv.getX(i) * 44) / metres, (uv.getY(i) * 116) / metres);
+    uv.setXY(i, (uv.getX(i) * 44) / metres, (uv.getY(i) * 140) / metres);
     const edge = Math.min(1, Math.abs(pos.getX(i)) / 22) ** 2;
     const k = (0.95 - edge * 0.25) * (0.92 + r() * 0.1);
     col.set([k, k * 0.93, k * 0.86], i * 3);
@@ -209,7 +209,7 @@ function ground(keep, jobs) {
   dress(earthMat, 'redsoil', 0x9a5a40);
   const a = new THREE.Mesh(court, courtMat);
   a.rotation.x = -Math.PI / 2;
-  a.position.set(0, 0, -28);
+  a.position.set(0, 0, -40);
   a.receiveShadow = true;
   const b = new THREE.Mesh(earthGeo, earthMat);
   b.rotation.x = -Math.PI / 2;
@@ -425,7 +425,7 @@ export function build({ renderer, still }) {
     ...jobs,
     place('kit', (m) => {
       m.scale.setScalar(1.25);
-      m.position.set(0, 0, -112);
+      m.position.set(0, 0, -140);
       m.rotation.y = Math.PI;
       scene.add(m);
     }),
