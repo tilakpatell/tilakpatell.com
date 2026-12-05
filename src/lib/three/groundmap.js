@@ -10,13 +10,16 @@
 //
 //   createGroundMap({ area, size, heightSize, paint, height }) → { texture, heightTexture,
 //     uniforms, glsl, colourAt(x, z, out), grassAt(x, z), heightAt(x, z),
-//     paint(material), moveTo(area) → { step(ms) → done }, dispose() }
+//     paint(material), moveTo(area) → { step(ms) → done },
+//     put(area, texels, heights?), dispose() }
 //   paintGround({ area, size, paint }) → RGBA bytes (pure)
 //   groundPaintShader(shader) → { vertexShader, fragmentShader, swapped } (pure)
 //
 // `moveTo` paints a new area of the same size a few rows at a time (`step`,
 // till `ms` have gone), then puts it in all at once: its texels, its
 // heights and where it lies (the free roam's ground, round you: roam.js).
+// `put` puts in an area painted elsewhere (a worker's): `texels` the RGBA
+// bytes paintGround makes, `heights` the height texture's metres.
 //
 // `area` { x0, z0, w, d } is the part of the world it covers (metres);
 // `size` texels a side. `paint` fills `out` with a linear colour (three's
@@ -134,6 +137,20 @@ export function createGroundMap({ area, size = 512, heightSize = size, paint, he
     return a * (1 - fv) + b * fv;
   };
 
+  // (all of an area in at once: the texels, the heights, where it lies)
+  const place = (next, fresh, lifted = null) => {
+    px.set(fresh);
+    texture.needsUpdate = true;
+    if (lifted && heights) {
+      heights.set(lifted);
+      const half = heightTexture.image.data;
+      for (let i = 0; i < lifted.length; i++) half[i] = THREE.DataUtils.toHalfFloat(lifted[i]);
+      heightTexture.needsUpdate = true;
+    }
+    Object.assign(area, next);
+    uniforms.uGroundRect.value.set(area.x0, area.z0, 1 / area.w, 1 / area.d);
+  };
+
   return {
     texture,
     heightTexture,
@@ -198,22 +215,13 @@ export function createGroundMap({ area, size = 512, heightSize = size, paint, he
             hrow++;
             if (performance.now() - t0 >= ms) return false;
           }
-          // (all of it in at once: the texels, the heights, where it lies)
-          px.set(fresh);
-          texture.needsUpdate = true;
-          if (lifted) {
-            heights.set(lifted);
-            const half = heightTexture.image.data;
-            for (let i = 0; i < lifted.length; i++) half[i] = THREE.DataUtils.toHalfFloat(lifted[i]);
-            heightTexture.needsUpdate = true;
-          }
-          Object.assign(area, next);
-          uniforms.uGroundRect.value.set(area.x0, area.z0, 1 / area.w, 1 / area.d);
+          place(next, fresh, lifted);
           done = true;
           return true;
         },
       };
     },
+    put: place,
     dispose() {
       texture.dispose();
       heightTexture.dispose();

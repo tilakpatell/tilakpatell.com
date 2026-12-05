@@ -7,8 +7,10 @@
 // fieldSize({ small, level }) → a face's side in pixels (0.6 of the galaxy's
 //   baked sky's a tier: with the gas's two cubes, the pixels of the one cube
 //   these replace)
+// fieldParts(size) → how many strips a face is made in on a cruise, so no
+//   frame draws more of this noise than a weak chip's face (the lowest tier's)
 // createFields({ size, seed, noise }) → { a, b (cube textures), size,
-//   face(renderer, i, drift) (i 0 … 11: a's six, then b's), all(renderer, drift),
+//   face(renderer, i, drift, part) (i 0 … 11: a's six, then b's; part: ./cube.js's strip), all(renderer, drift),
 //   prepare(renderer) → Promise, dispose() }
 
 import { precompile } from '../../../lib/three/renderer';
@@ -19,6 +21,8 @@ const SIZE = { ultra: 1216, high: 928, mid: 608, low: 304 };
 export const fieldSize = ({ small = false, level = null } = {}) => (small ? SIZE.low : (SIZE[level] ?? SIZE.mid));
 
 export const FIELD_FACES = 12;
+// (about two hundred thousand pixels of it a frame: 1, 2, 4 and 7 strips a face by tier)
+export const fieldParts = (size) => Math.max(1, Math.round((size * size) / 200000));
 
 export function createFields({ size, seed = 0, noise }) {
   // (one seed and one drift between the two: they are one sky)
@@ -26,10 +30,11 @@ export function createFields({ size, seed = 0, noise }) {
   const fragmentShader = fieldsFrag(noise);
   const cubes = [createCubeDraw({ name: 'sky.fields.a', size, fragmentShader, uniforms: shared }), createCubeDraw({ name: 'sky.fields.b', size, fragmentShader, uniforms: shared, defines: { FIELD_B: 1 } })];
   let gone = false;
-  const face = (renderer, i, drift = [0, 0, 0]) => {
+  const face = (renderer, i, drift = [0, 0, 0], part = null) => {
     if (gone || !renderer) return;
     shared.uDrift.value = [drift[0], drift[1], drift[2]];
-    cubes[i < 6 ? 0 : 1].face(renderer, i % 6);
+    const c = cubes[i < 6 ? 0 : 1];
+    c.face(renderer, i % 6, c.target, part);
   };
   return {
     a: cubes[0].texture,
