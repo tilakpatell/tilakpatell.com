@@ -1,0 +1,15 @@
+{
+  "still": {
+    "ms": 333.3,
+    "calls": 33
+  },
+  "loose": {
+    "ms": 316.7,
+    "calls": 35
+  },
+  "looseDraws": 2,
+  "after": {
+    "ms": 533.4,
+    "calls": 42
+  }
+}

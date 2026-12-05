@@ -38,8 +38,7 @@ The same docs gate (`scripts/docs-check.mjs`) runs at each of these, so a step s
 
 - `docs/SESSION.md`: a session from its start to its merge, and every gate.
 - `docs/DOCUMENTING.md`: what a change writes down, where, and in what shape.
-- `docs/health/RULES.md`: layers, size, tests, UI, and what may import what.
-- `.claude/skills/autopilot/SKILL.md`: the standing rules every change keeps (its step 5), whichever tool you are.
+- `docs/health/RULES.md`: layers, size, tests, UI, what may import what, and the owner’s standing rules every change keeps, whichever tool you are.
 
 Every library has a page under `docs/stack/`; a new one gets its page before it is imported.
 

@@ -1363,6 +1363,18 @@ In the Entrance Hall’s torchlight two of the four house banners read as black 
 
 The whole ride again on `main` once the six text-to-3D students landed, high, one picture a beat: on the platform, in the boats, up the stair and in the hall they stand, sit and walk in their places, with no bind pose, no sliding, floating or sinking and none facing the wrong way. Two things for the cast: the gamekeeper reads pale on the platform (24 s), and in the hall’s walk (148 s) the heads of the nearest seated students pass large and dark close to the camera. ![](intro10-ride-new-bodies.webp)
 
+### A cut held in the black until its figures and pipelines are in (`claude/hogwarts-intro-10-d`)
+
+The owner, in Edge on a Mac: the arrival and the boats load in slowly, and the doors and the Sorting are a black screen. Reproduced on WebGPU here (Chromium’s SwiftShader adapter, its fallback flag hidden from the runtime, `?quality=high`, `arrive('doors')`): the device was lost seconds in and the runtime rebuilt the world on WebGL 2, after which the doors and the hall drew (black only in their fades). The loss is the figures lane’s (the far castle’s byte attribute, no WebGPU vertex format; a second loss, “Instance dropped”, with that patched here, may be SwiftShader’s). The arrival’s side: the cover over a cut (#1572) lifted once the programs’ count stood still six frames, and on WebGPU the pipeline guard builds a few at a time with a gap between, so the count stood still in a gap and the rest came in in the picture; and a part’s figures were never waited for. The cover now lifts on a pure rule (`world/arrival.js`’s `coverStep`, tested): the count still six frames *and* nothing settling, the renderer’s pipelines on their way (`gfx.settling()`, where the runtime gives it) and the part’s figures (the station’s at the station, the boats’ at the path, the steps’ at the boathouse); always at a cap of ride seconds (the hall 4, the rest 2.5, as before), held past it only while the part’s figures are not in (to 5 at the station, 4 at the path and the boathouse), so the black is no longer than it was where they are in, and can never stay. The cap is counted on the wall’s clock (`createArrival`’s `clock`): a ride frame is at most a quarter second (`RIDE_STEP`), so on slow frames, a shader made in each, a cap in the ride’s seconds was many times as long in the wall’s, all of it black. And the Hat’s shot, from under its brim for sixteen seconds, was a slot a sixth of the view’s height in near-black felt: on a dim screen, a black one. The gap is two fifths of the height now and the felt a brown that takes the hall’s light (`world/arrival/hat.js`). High, the Hat’s beat, before above: ![](intro10-hat-brim.webp)
+
+The whole ride on WebGL (software GL here, so only comparative), before and after, from the station to the feast: on `high` 414.5 s of the wall and 50.8 s of it under black before, 348.5 and 20.8 after (shaders linked in a frame you see: 74 before, 60 after, more of them now at the path’s cut); on `mid` 354.1 and 69.7 before, 355.9 and 69.6 after.
+
+### The hall’s cut waits for the hall (`claude/hogwarts-intro-10-e`)
+
+What else in the arrival waits on the ride’s clock where the eye sees black, after the cover’s cap went onto the wall’s: the fades and the platform’s and the cliff’s holds are the ride’s own time and slow with it (a frame of the ride is at most `RIDE_STEP`, so on frames slower than a quarter second the whole ride slows, not the black alone); the Hat’s brim fades on the ride’s seconds and is never black; the room host’s cover is two frames. One was not bounded by what it waited for: the Great Hall is fetched and built by the room host at its own cut, and until it is in the shot has nothing in it, but the hall’s cover lifted at its 4 s cap whether it was in or not, onto an empty, black room. It now holds while the hall is still coming, to 10 s of the wall at most (`COVER_WAIT.hall`, tested), and the hall’s code is fetched as the steps begin (`rooms/host.js`’s `LOCAL.greatHall.load()`), so at the cut it is built from what is already here.
+
+On a first visit the ride's first shot is the station, and the module's `ready` now waits on its figures as well as its compile (`world/arrival.js`'s `opening`, through `arrivalLater.js`), so the runtime's loading veil stays up for them (4 s at most, `READY_WAIT`) and the station's cover is the rest, not a black stage.
+
 ## Figures, round nine (`claude/hogwarts-figures-9`, `-b`, `-c`, 2026-12-05)
 
 ### The others in their houses, and the broom’s rider
@@ -1753,7 +1765,7 @@ None wasted on high (a link made twice); 2 → 4 on the Great Hall's low. Where 
 `outside9-lantern-head.webp`: main on the left, a lantern at arm’s length at noon and at 19:36, and the path from 10 m, `high`. The lanterns’ panes took the castle windows’ glass, whose quarries one window in three stain jewel-coloured by its threshold, so lanterns stood in pastel pink and blue; and the head was two plates with glass between, a box. Now an iron post at each corner makes the head a cage, the panes sit on thresholds the glass never stains (`plainLit`, tested) in a smoky tone (amber and dull by day, the candle’s warmth at dusk unchanged), and the post’s foot is a shade darker where it stands in the wet. Eight boxes a lantern more (a few hundred triangles over the path), no draw.
 
 
-## Outside, round ten (`claude/hogwarts-outside-10`, `-b`, `-d`, `-e`, `-f`, 2026-12-05)
+## Outside, round ten (`claude/hogwarts-outside-10`, `-b`, `-d` … `-g`, 2026-12-05)
 
 ### The forest's lantern posts, and a broom under the forest's crowns
 
@@ -1791,3 +1803,20 @@ Looking over the moor towards the forest from [76, -546] was 1.81 M triangles on
 ![The owl and the bust as Meshy made them (its own previews)](outside10-owl-bust.webp)
 
 Two models made with Meshy from words for the rooms lane, which places them: a perched owl (`public/models/hogwarts/props/owl.glb`, 4,000 triangles, and `owl.lo.glb`, 1,400; 0.42 m tall, one model the owlery recolours per owl) and a white marble bust of an invented elderly scholar on a fluted pedestal (`public/models/hogwarts/props/bust.glb`, 6,000 triangles, and `bust.lo.glb`, 2,000; 1.75 m). They are listed in `world/heroes.js`, cut by `scripts/hogwarts-models.mjs` and credited in `public/games/credits.json`. Each is an original design; neither was remade. 30 credits each, from MESHY_API_KEY (101 → 41): this round's Meshy spend came to 150 in all.
+
+### The grounds' colours: the lake at night, the lawn by day, Hogsmeade's street
+
+From the owner's ask to improve the world's colours (the cast session's audit). The arrival's grade and the station are the cast session's, and are untouched.
+
+![High, before (left) and after (right): the lake under the castle at night, the castle across the water at night, the lawn, the lawn wide, Hogsmeade's street](outside10-colours-high.webp)
+
+![The same on mid](outside10-colours-mid.webp)
+
+- **The lake** (`world/lake.js`): the deep is now a dark green-blue rather than black, and at night it is lit at no less than the dark's own lift, so the boats do not float on a hole. The mirror gives a light back whole and in its own colour, so a lit window or a lantern is a warm streak down the water.
+- **The lawn by day** (`world/ground.js`): drier patches gone to straw and wetter, darker, bluer ones, by a noise some sixty metres across; the turf along a worn way trodden paler. A first pass swung the whole lawn olive, like a drought; the straw is now only an accent in the driest patches, and a castle's kept lawn is green again (the pair below, high then mid, the lawn, wide, and at dusk).
+
+![The lawn, before (left) and after (right): high (top three) and mid (bottom three), by day, wide and at dusk](outside10-lawn-pair.webp)
+- **The castle and the sky:** the castle's stone is a shade warmer, a sandstone-tinted grey (`castle/materials.js`). The day's sky is a deeper blue, and the zenith comes down nearer the horizon (`world/sky.js`). The haze is the clock's (`rules/clock.js`, shared with the arrival), so it is left as it was.
+- **Hogsmeade's street** (`hogsmeade/light.js`, `hogsmeade/materials.js`): the night is warmer low down (the horizon, the glow, the fog and the street's bounce light), the setts warmer and wet under the lamps, the slates a grey-brown, the plaster a touch less pale.
+
+The lawn and the street changed the most. The lake at night changed the least: a little greener and its lights a little stronger, but still a dark lake under a dark sky. On mid it has no mirror, so it shows no lights at all, and giving it one is a larger job. The draws and triangles are unchanged within the streaming's own swing (on high, the lawn 117–128 draws and 1.13–1.16 M triangles; the lake 113–120 and 0.78–0.98 M).

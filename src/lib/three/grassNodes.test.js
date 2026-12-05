@@ -1,32 +1,33 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import * as glsl from './grass';
 import * as nodes from './grassNodes';
 import { createGroundMap } from './groundmapNodes';
 import { createWind } from './windNodes';
-import { createGroundMap as glslMap } from './groundmap';
-import { createWind as glslWind } from './wind';
 
 const AREA = { x0: -10, z0: -10, w: 20, d: 20 };
 const paint = () => 1;
+// a long array by its length, its sum and a few of its entries
+const sampled = (a, at) => [a.length, [...a].reduce((s, v) => s + v, 0), ...at.map((i) => a[i])];
+
+// what the GLSL original (./grass.js) made when it was deleted (2026-12-05):
+// the blades of a 6 by 3 patch (aBlade, sampled), and its uniforms once set
+const BLADES = [324, 59.551340052857995, -1.4942647218704224, -1.4696404933929443, 0.9769076108932495, -0.6574759483337402, -1.2444918155670166, 0.4055216908454895, -1.0526129007339478, 0.15798921883106232, 0.19037552177906036, 1.3944095373153687, 1.305955410003662, 0.8301389217376709];
+const UNIFORMS = { uGrassCentre: [3, 4], uGrassSize: 3, uGrassHeight: 0.8, uGrassWidth: 0.1, uGrassRoot: 0.2 };
 
 describe('grassNodes, the twin of grass', () => {
   it('the same blades', () => {
-    expect(Array.from(nodes.grassGeometry({ side: 6, size: 3 }).attributes.aBlade.array)).toEqual(Array.from(glsl.grassGeometry({ side: 6, size: 3 }).attributes.aBlade.array));
+    expect(sampled(nodes.grassGeometry({ side: 6, size: 3 }).attributes.aBlade.array, [0, 1, 2, 9, 10, 11, 162, 163, 164, 321, 322, 323])).toEqual(BLADES);
   });
 
   it('the same mesh, flags and uniforms, centred and set the same', () => {
-    const a = glsl.createGrass({ ground: glslMap({ area: AREA, size: 4, paint }), wind: glslWind(), side: 6, size: 3 });
     const n = nodes.createGrass({ ground: createGroundMap({ area: AREA, size: 4, paint }), wind: createWind(), side: 6, size: 3 });
     expect(n.material.isMeshLambertNodeMaterial).toBe(true);
     expect(n.material.side).toBe(THREE.DoubleSide);
     expect(n.mesh).toMatchObject({ name: 'grass', frustumCulled: false, castShadow: false, receiveShadow: false });
-    expect(Object.keys(n.uniforms).sort()).toEqual(Object.keys(a.uniforms).sort());
-    for (const g of [a, n]) {
-      g.update({ x: 3, z: 4 });
-      g.set({ height: 0.8, width: 0.1, root: 0.2 });
-    }
-    for (const k of Object.keys(a.uniforms)) expect(n.uniforms[k].value?.toArray?.() ?? n.uniforms[k].value).toEqual(a.uniforms[k].value?.toArray?.() ?? a.uniforms[k].value);
+    expect(Object.keys(n.uniforms).sort()).toEqual(Object.keys(UNIFORMS).sort());
+    n.update({ x: 3, z: 4 });
+    n.set({ height: 0.8, width: 0.1, root: 0.2 });
+    for (const k of Object.keys(UNIFORMS)) expect(n.uniforms[k].value?.toArray?.() ?? n.uniforms[k].value).toEqual(UNIFORMS[k]);
     expect(n.material.customProgramCacheKey()).toContain('grass');
   });
 

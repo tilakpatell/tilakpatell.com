@@ -80,8 +80,8 @@ export const RECRUITER = [
       {
         id: 'hood-log',
         at: 'changes-log',
-        title: 'A site that improves itself',
-        text: 'React and Three.js on a static host, its rules under test. A scheduled Claude session makes one checked change at a time and writes it in this ship’s log.',
+        title: 'How it’s built',
+        text: 'React and Three.js on a static host, its rules under test. Every change is a pull request checked in a browser; the ones you’d notice are logged here.',
         todo: 'changes',
       },
     ],

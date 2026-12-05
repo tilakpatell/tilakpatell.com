@@ -37,7 +37,7 @@ import { createStation } from './arrival/station';
 import { createSteps } from './arrival/steps';
 import { createHat } from './arrival/hat';
 import { createRoomKit } from '../rooms/kit';
-import { ROOM_ORIGIN } from '../rooms/host';
+import { LOCAL, ROOM_ORIGIN } from '../rooms/host';
 import { forgetCrowds, prebake } from '../cast/crowd';
 import { CROWD, forgetFigures } from '../cast/figures';
 
@@ -60,14 +60,33 @@ const HOLD = { platform: { s: 0.5, next: 'path' }, cliff: { s: 0.5, next: 'boath
 const PART_OF = Object.fromEntries(BEATS.map((b) => [b.id, b.part]));
 const AT_OF = Object.fromEntries(BEATS.map((b) => [b.id, b.at]));
 const NEXT_AT = Object.fromEntries(BEATS.map((b, i) => [b.id, BEATS[i + 1]?.at ?? END]));
-// (a cut that comes up out of the black held in it until what it shows has linked: s of the ride at most,
+// (a cut that comes up out of the black held in it until what it shows has linked: s of the wall's time at most,
 // the hall's longer as it builds there, and frames of nothing new first)
 const COVER_CAP = { hall: 4 };
 const COVER_CAP_ANY = 2.5;
+// (and longer, only while the part's own figures are not in yet: s of the wall's time at most)
+// (the hall's the longest: it is fetched and built at its cut, and until it is in there is nothing at all to see)
+const COVER_WAIT = { station: 5, path: 4, boathouse: 4, hall: 10 };
 const COVER_STILL = 6; // frames: on a slow machine a frame is a quarter of a second of the ride, on a fast one a sixtieth
+// One frame of a held cut: it lifts once the count (programs drawn, and the hall's meshes) has stood still
+// COVER_STILL frames with nothing left settling and its figures in, or at its cap. `settling` is what the
+// renderer still has on its way (gfx.settling(): on WebGPU, pipelines compiling and draws skipped while they
+// do, which the programs' count alone stood still through between its runs); without it, the count alone.
+// `out` is true while the part's figures are not in: only then may it hold past `cap`, to `wait`; so where
+// they are in, the black is never longer than it was.
+//   coverStep({ held, count, still, cap, wait }, { dt, n, settling, out }) → the cover, or null once it lifts
+export function coverStep(cover, { dt, n, settling = 0, out = false }) {
+  if (!cover) return null;
+  const held = cover.held + dt;
+  const busy = (Number.isFinite(settling) && settling > 0) || out;
+  const still = n >= 0 && n === cover.count && !busy ? cover.still + 1 : 0;
+  const cap = out ? Math.max(cover.cap, cover.wait ?? 0) : cover.cap;
+  if ((n >= 0 && still >= COVER_STILL) || held >= cap) return null;
+  return { ...cover, held, count: n, still };
+}
 const SQUID_AT = 2.5; // s into its beat the arm breaks the water
 
-export function createArrival({ rt = null, scene, camera, house = null, tier = 'high', reduced = false, anchors = ANCHORS_A, heightAt = () => 0, sky = null, lake = [], lampCrest = null, hide = [], rooms = null, tell = () => {}, saves = null, night = () => {}, dim = () => {} }) {
+export function createArrival({ rt = null, scene, camera, house = null, tier = 'high', reduced = false, anchors = ANCHORS_A, heightAt = () => 0, sky = null, lake = [], lampCrest = null, hide = [], rooms = null, tell = () => {}, saves = null, night = () => {}, dim = () => {}, clock = () => globalThis.performance?.now?.() ?? Date.now() }) {
   const route = routeOf(anchors.route);
   const kit = createRoomKit({ house, tier });
   const group = new THREE.Group();
@@ -99,6 +118,14 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
   Promise.all([flotilla.ready, station.ready, steps.ready])
     .then(() => !gone && house?.adopt?.(group))
     .catch(() => {});
+  // (which of the parts' figures are in: a cut up out of the black onto a part is held for its own, as for
+  // its programs, so they do not come in one by one in the picture; a figure that fails counts as in)
+  const inYet = { station: false, boats: false, steps: false };
+  for (const [k, p] of [['station', station.ready], ['boats', flotilla.ready], ['steps', steps.ready]]) Promise.resolve(p).catch(() => {}).then(() => (inYet[k] = true));
+  // (the part a cut up out of the black waits on: the path's shot is the jetty and its boats)
+  const WAITS = { station: 'station', path: 'boats', boathouse: 'steps', hall: 'hall' };
+  // (the hall is in once the room host has built it: `hall` below)
+  const outYet = (w) => (w === 'hall' ? !hall : !inYet[w]);
 
   // the black between the parts: a sheet just in front of the eye
   const veilMat = new MeshBasicNodeMaterial({ color: 0x000000, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false });
@@ -206,7 +233,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
         const p = partOf(e.id);
         shownAhead = null;
         // (only where the renderer counts its programs: without that there is nothing to wait for)
-        if (FADES[e.id]?.in && !reduced && Number.isFinite(rt?.gfx?.renderer?.info?.memory?.programs)) cover = { held: 0, count: -1, still: 0, hall: e.id === 'hall', cap: COVER_CAP[e.id] ?? COVER_CAP_ANY };
+        if (FADES[e.id]?.in && !reduced && Number.isFinite(rt?.gfx?.renderer?.info?.memory?.programs)) cover = { held: 0, count: -1, still: 0, hall: e.id === 'hall', waits: WAITS[e.id] ?? null, cap: COVER_CAP[e.id] ?? COVER_CAP_ANY, wait: COVER_WAIT[e.id] ?? 0 };
         if (p !== part) {
           part = p;
           show(p);
@@ -214,6 +241,8 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
           if (p === 'boats' || p === 'steps') prebake(rt, CROWD, { idle: 'sit.idle', cheer: 'sit.cheer' }, { tier }).catch(() => {});
           // (the Hat’s model asked for as the steps begin, or on going straight into the hall)
           if (p === 'steps' || p === 'hall') hat.fetch();
+          // (and the Great Hall's code, so at its cut the room host builds it from what is here already)
+          if (p === 'steps') Promise.resolve(LOCAL.greatHall?.load?.()).catch(() => {});
           if (p === 'hall') {
             enterHall();
           }
@@ -288,13 +317,17 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
   };
   const covering = (dt) => {
     if (!cover) return false;
-    cover.held += dt;
     // (its meshes and the renderer's programs both: a mesh in place can still link a program as its scan comes)
     const programs = rt?.gfx?.renderer?.info?.memory?.programs ?? 0;
     const n = cover.hall ? (hall ? meshesIn(hall.group) * 100000 + programs : -1) : programs;
-    cover.still = n >= 0 && n === cover.count ? cover.still + 1 : 0;
-    cover.count = n;
-    if ((cover.count >= 0 && cover.still >= COVER_STILL) || cover.held >= cover.cap) cover = null;
+    const settling = rt?.gfx?.settling?.();
+    // (its cap on the wall's time, not the ride's: a ride frame is at most RIDE_STEP, so on slow frames, a
+    // shader made in each, a cap counted in the ride's seconds was many more of the wall's, all of them black)
+    const now = clock();
+    const wall = Number.isFinite(cover.at) && Number.isFinite(now) ? Math.max(dt, (now - cover.at) / 1000) : dt;
+    const at = now;
+    cover = coverStep(cover, { dt: wall, n, settling, out: Boolean(cover.waits && outYet(cover.waits)) });
+    if (cover) cover.at = at;
     return Boolean(cover);
   };
   const veilFor = () => {
@@ -346,6 +379,11 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
   const api = {
     get active() {
       return Boolean(ride);
+    },
+    // what the ride's first shot waits on, while it is the station's (its figures): the module's `ready`
+    // holds the loading veil for it, so a first visit sees the veil and not a black station
+    get opening() {
+      return ride && part === 'station' ? Promise.resolve(station.ready).catch(() => {}) : null;
     },
     get save() {
       return save;

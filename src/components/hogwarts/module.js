@@ -526,7 +526,8 @@ export default {
 
     built(0.92, 'shaders');
     const world = {
-      ready: rt.gfx?.compile?.(scene, camera),
+      // (and, on a ride's first shot, the station's figures: the runtime holds its loading veil for both, 4 s at most)
+      ready: Promise.all([rt.gfx?.compile?.(scene, camera), arrival.opening]),
       resize(w, h) {
         camera.aspect = w / Math.max(1, h);
         camera.updateProjectionMatrix();
