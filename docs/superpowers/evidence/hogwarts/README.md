@@ -1461,6 +1461,15 @@ Not done in code: the trees are still the kit’s low-poly models; the cards’ 
 
 `outside9-sprout-door.webp`, `high`, 15:00, from inside greenhouse three. A plain single door (no stone portal) in the glasshouse’s far gable, beside the Venomous Tentacula and out of its reach, faced from inside: “E Go in · Professor Sprout’s office” once the rooms lane registers the room `sprout-office`, “Locked” until then (`doors.js`’s own rule). The door is `castle/plan.js`’s `sprout-office`, its place in `rules/places.js`; tested in `doors.test.js` (in the gable, out of reach, its prompt from inside only, locked until the room is in).
 
+### Night on mid and low; mid’s trees where high’s are (`claude/hogwarts-outside-9-m`)
+
+`outside9-night-mid-low.webp`, main on the left, `mid` unless said: the lawn at 23:54, 19:00 and noon; the forest’s edge at 23:54; the arrival’s path beat; and the last row `low` at 23:54 (this branch’s first try on the left, the shipped one on the right).
+
+- **Mid at night was a daylight green lawn under a dark castle**: mid’s chain had no grade, and the grade is what turns night’s lifted exposure into moonlight. Mid now runs it (`hooks.js`’s chain: render, bloom, grade, SMAA, output), one full-screen pass. Dusk and noon do not jump.
+- **Low** had the same green midnight lawn and no grade either; a pass would make low dearer, so on low the ground’s own material takes a softer moonlight by the night (`ground.js`’s `night`, an ALU mix).
+- **A tree on mid that high did not have** (the arrival’s path, mid-frame before the lake): the scatter thinned mid’s grass by halving its count, which shifted every later row’s random numbers, trees included. Every tier now walks high’s numbers and keeps a share (`scatter.js`), so mid and low are subsets of high and mid’s trees are high’s (tested).
+- `scripts/hogwarts-outside-shots.mjs`: the extra wait for the ground’s scans is gone, as `at=` visits load them at once again since #1538.
+
 ## Rooms, round nine (2026-12-05)
 
 ### Cloth, limewash, stone grain, worked timber (#1507)
