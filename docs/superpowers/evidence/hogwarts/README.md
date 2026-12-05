@@ -1246,7 +1246,9 @@ What this leaves in place is a check that a room enters with a clean console. `C
 
 Page errors: none. The warnings logged are the software renderer’s own, which every world says in this container: WebGL’s ReadPixels format and stalls, “WebGPU is not available”, a missing `uv` attribute and a `roughness` set on a Lambert material.
 
-## The arrival’s Sorting and the ride’s frame on a short screen (`claude/hogwarts-intro-9`, 2026-12-05)
+## Introduction, round nine: the arrival, the HUD and the site (`claude/hogwarts-intro-9`, `-b` … `-h`, 2026-12-05)
+
+### The arrival’s Sorting and the ride’s frame on a short screen (`claude/hogwarts-intro-9`)
 
 The whole arrival watched as a first visitor at 960 × 540 on low and on high (high forced with `?quality=high`: in this container the runtime floors to low otherwise), a replay from the Menu with Enter at the platform, and the Sorting at 960 × 540, 1440 × 900 and a 390 × 844 window. Before on the left, after on the right.
 
@@ -1258,16 +1260,7 @@ The whole arrival watched as a first visitor at 960 × 540 on low and on high (h
 **The ride’s frame.** The letterbox’s bars hung over half the Menu and half the “Enter Straight to the castle” prompt; the house scarf hung over the Menu once sorted. The top row and the foot now stand inside the bars, and the right edge keeps the scarf’s width clear.
 ![](intro9-letterbox.webp)
 
-## The figures, pass nine: the others in their houses, and the broom’s rider (`claude/hogwarts-figures-9`, 2026-12-05)
-
-Recorded as runs of frames, not stills, by `scripts/hogwarts-figure-shots.mjs` (software GL; `TIER` in the URL). The audit of `main` at 70aeb7cf: the player’s walk, run, backstep, sidestep and sit read the right way side on with no bind pose between clips; the staff walk and idle in a row; the station’s Hagrid holds his lantern. What failed, worst first:
-
-- **The other students online were pale see-through lathes** while you were a rigged figure, and nobody’s house showed. Now each is one of the cast’s students (`play/others.js`), walking at the pace they say, sat on a broom when they fly, with the name card and the chat bubble as before. Your house goes out with your step as the link’s existing `hero` field (`rules/online.js`), so no world’s protocol changes. Top before (`main`), bottom after, Ada a Gryffindor, Bram a Slytherin, Cass a Ravenclaw walking, Dot a Hufflepuff on a broom: ![](figures9-others-high.webp) ![](figures9-others-low.webp)
-- **Every student body wore Gryffindor’s trim**, a Slytherin player included. `cast/house.js` recolours the trim in the body’s picture once a body and a house: crimson to the house’s first colour, gold to its second, each keeping its shade; skin, hair and the black robe untouched (told apart by hue, saturation and value together, `house.test.js`). You are dressed again when sorted. The four houses on the player’s own body, high then low: ![](figures9-houses-high.webp) ![](figures9-houses-low.webp)
-- **The broom ran through the rider’s chest**: the rider was hung a fixed half metre under the seat. Now the seat goes under the hips as the sitting clip puts them, measured, eased (`play/you.js`’s `seatDrop`, the others’ riders the same). Top the old drop, bottom now: ![](figures9-broom-side.webp)
-
-Not done here: the Great Hall’s tables in their own houses (needs a house on each seat from `rooms/greatHall.js`; asked), duel spectators seeing the spells (the duel expansion’s own messages; later), the Patronus’s “Go there” (it plays the lesson on the lawn, not in the Defence classroom; `module.js`, the intro lane’s, told). For the owner’s desktop: Hagrid’s coat, Buckbeak, the newer professors’ own figures, the stone circle’s feet (the commands are in the pull request).
-## The arrival’s boathouse and the walk up the Great Hall (`claude/hogwarts-intro-9-b`, 2026-12-05)
+### The arrival’s boathouse and the walk up the Great Hall (`claude/hogwarts-intro-9-b`)
 
 960 × 540, the ride from the boathouse’s beat; before on the left, after on the right.
 
@@ -1278,7 +1271,50 @@ Not done here: the Great Hall’s tables in their own houses (needs a house on e
 **The walk up the hall.** The eye went up the aisle half a metre off its middle, a head’s width from the seated school’s faces; it keeps to the middle now.
 ![](intro9-hall-aisle.webp)
 
+### Things to do’s “Go there” for the Patronus (`claude/hogwarts-intro-9-c`)
 
+Until the Patronus was learnt, “Go there” put you on the lawn’s stretch by where you start and held the lesson there, though it belongs to the Defence classroom (play/lessons.js). It now takes you into the classroom and to the lesson’s place there. Before (on the lawn) and after (in the classroom, the lesson running), low, 960 × 540:
+![](intro9-patronus-go.webp)
+
+### The passenger’s own lantern on the glide (`claude/hogwarts-intro-9-d`)
+
+The passenger’s eye on the glide (#1494) sits a metre behind its own boat’s lantern, and the glass, bright enough to bloom as a light on the water from a boat’s length off, was a white patch a fifth of the frame from there. The camera stays where it is; the glass is toned by nearness (`world/arrival/flotilla.js`): within arm’s reach it is warm glass round a flame, brightest at the flame’s height in each pane and darker toward the leading; from four metres on it is as bright as it was. High, 960 × 540, ride 52 s; before on the left:
+![](intro9-glide-lantern.webp)
+![](intro9-glide-lantern-near.webp)
+
+### A first visit’s download before the veil lifts (`claude/hogwarts-intro-9-e`)
+
+A first visit opens on the arrival’s station, a set of its own with the grounds hidden, but the grounds’ ground scans and the growing things round where you start (birch, giant pine, common tree, bush, flower, pebble) were fetched ahead of it, before the veil lifted. When the visit opens on the arrival they now wait until its station has been showing two seconds (`world/grounds.js` and `world/ground.js`, an `after` promise that defaults to none; `module.js` passes one only then). Landing straight on the lawn is unchanged. Measured on the production build, served locally, cold, 1440 × 900, bytes received when the veil lifts (main at 0487bb54 → this branch):
+
+| tier | before the veil lifts | 30 s on |
+| --- | --- | --- |
+| high | 11.59 MB → 9.13 MB | 11.62 MB → 11.62 MB |
+| low | 4.72 MB → 3.83 MB | 4.74 MB → 4.74 MB |
+
+The ride reaches the grounds at the path (28 s): the ground, its gravel and grass and the trees by the lake are in by then. Before on the left, after on the right, high, 29 s:
+![](intro9-deferred-path.webp)
+
+### The grounds’ moon kept out of the arrival’s stair (`claude/hogwarts-intro-9-f`)
+
+The arrival asks for the grounds’ moon and sky light at 0.12 of themselves while its harbour, stair and Entrance Hall are up (`dim(k)`), but the module had wired that as a no-op since it was added; on low, with no shadows, the moon lit the stair’s rock walls through the rock, one side beige and one blue. The grounds now take it (`grounds.dim(k)`, through the daylight’s `dim(k)`: the key and sky lights scaled after the house look has taken its measure of the full light, held across the daylight’s relights). Low, 960 × 540, the stair at 117–119 s; before on the left:
+![](intro9-stair-low-dim.webp)
+
+Low’s walls there are still flat colour: low wears no scans, and giving it some would make low dearer.
+
+### Further, in brief
+
+- **Charms, Potions and the boggart’s “Go there”** (`-g`): like the Patronus’s, each now takes you into its classroom and starts the lesson at its place there; they were held on the lawn’s stretch by where you start. The duelling club keeps the lawn: its room has no place for it. Low, 960 × 540, each twelve seconds after “Go there”: ![](intro9-goto-classrooms.webp)
+- **A lesson’s choices, its toast and the HUD round them** (`-h`): in the boggart’s lesson at 960 × 540 the three jokes’ card lay across the foot’s Leave and Practise prompts and over the Map disc’s edge, and the lesson’s toast across the room’s name and the objective. The card now stands on the prompts, narrow enough to clear the disc; the toast hangs under the brand column (measured) and clears the disc too; on a short screen with a mouse the card is a little tighter so both fit. Before on the left: ![](intro9-lesson-choices.webp)
+
+## The figures, pass nine: the others in their houses, and the broom’s rider (`claude/hogwarts-figures-9`, 2026-12-05)
+
+Recorded as runs of frames, not stills, by `scripts/hogwarts-figure-shots.mjs` (software GL; `TIER` in the URL). The audit of `main` at 70aeb7cf: the player’s walk, run, backstep, sidestep and sit read the right way side on with no bind pose between clips; the staff walk and idle in a row; the station’s Hagrid holds his lantern. What failed, worst first:
+
+- **The other students online were pale see-through lathes** while you were a rigged figure, and nobody’s house showed. Now each is one of the cast’s students (`play/others.js`), walking at the pace they say, sat on a broom when they fly, with the name card and the chat bubble as before. Your house goes out with your step as the link’s existing `hero` field (`rules/online.js`), so no world’s protocol changes. Top before (`main`), bottom after, Ada a Gryffindor, Bram a Slytherin, Cass a Ravenclaw walking, Dot a Hufflepuff on a broom: ![](figures9-others-high.webp) ![](figures9-others-low.webp)
+- **Every student body wore Gryffindor’s trim**, a Slytherin player included. `cast/house.js` recolours the trim in the body’s picture once a body and a house: crimson to the house’s first colour, gold to its second, each keeping its shade; skin, hair and the black robe untouched (told apart by hue, saturation and value together, `house.test.js`). You are dressed again when sorted. The four houses on the player’s own body, high then low: ![](figures9-houses-high.webp) ![](figures9-houses-low.webp)
+- **The broom ran through the rider’s chest**: the rider was hung a fixed half metre under the seat. Now the seat goes under the hips as the sitting clip puts them, measured, eased (`play/you.js`’s `seatDrop`, the others’ riders the same). Top the old drop, bottom now: ![](figures9-broom-side.webp)
+
+Not done here: the Great Hall’s tables in their own houses (needs a house on each seat from `rooms/greatHall.js`; asked), duel spectators seeing the spells (the duel expansion’s own messages; later), the Patronus’s “Go there” (it plays the lesson on the lawn, not in the Defence classroom; `module.js`, the intro lane’s, told). For the owner’s desktop: Hagrid’s coat, Buckbeak, the newer professors’ own figures, the stone circle’s feet (the commands are in the pull request).
 ## Outside, ninth pass: the castle’s near surfaces (`claude/hogwarts-outside-9`, 2026-12-05)
 
 Shot with `W=960 H=600 node scripts/hogwarts-outside-shots.mjs <pose>` on `high`, main (`70aeb7cf`) on the left, this branch on the right.
@@ -1299,36 +1335,8 @@ Shot with `W=960 H=600 node scripts/hogwarts-outside-shots.mjs <pose>` on `high`
 
 Not done here: the far windows’ shimmer from the lake (`far.js`), the stair’s and the harbour’s look on low, the paddock’s rails; the grounds’ trees and the broom’s air are the next pull requests.
 
-## Things to do’s “Go there” for the Patronus (`claude/hogwarts-intro-9-c`, 2026-12-05)
+## Outside, ninth pass: the grounds’ trees and bushes in their own colours (`claude/hogwarts-outside-9-b`, 2026-12-05)
 
-Until the Patronus was learnt, “Go there” put you on the lawn’s stretch by where you start and held the lesson there, though it belongs to the Defence classroom (play/lessons.js). It now takes you into the classroom and to the lesson’s place there. Before (on the lawn) and after (in the classroom, the lesson running), low, 960 × 540:
-![](intro9-patronus-go.webp)
-## The passenger’s own lantern on the glide (`claude/hogwarts-intro-9-d`, 2026-12-05)
+`outside9-grounds-tints.webp`, main on the left: the lawn where you start, the forest’s edge, Hagrid’s hut, 15:00, `high`.
 
-The passenger’s eye on the glide (#1494) sits a metre behind its own boat’s lantern, and the glass, bright enough to bloom as a light on the water from a boat’s length off, was a white patch a fifth of the frame from there. The camera stays where it is; the glass is toned by nearness (`world/arrival/flotilla.js`): within arm’s reach it is warm glass round a flame, brightest at the flame’s height in each pane and darker toward the leading; from four metres on it is as bright as it was. High, 960 × 540, ride 52 s; before on the left:
-![](intro9-glide-lantern.webp)
-![](intro9-glide-lantern-near.webp)
-## A first visit’s download before the veil lifts (`claude/hogwarts-intro-9-e`, 2026-12-05)
-
-A first visit opens on the arrival’s station, a set of its own with the grounds hidden, but the grounds’ ground scans and the growing things round where you start (birch, giant pine, common tree, bush, flower, pebble) were fetched ahead of it, before the veil lifted. When the visit opens on the arrival they now wait until its station has been showing two seconds (`world/grounds.js` and `world/ground.js`, an `after` promise that defaults to none; `module.js` passes one only then). Landing straight on the lawn is unchanged. Measured on the production build, served locally, cold, 1440 × 900, bytes received when the veil lifts (main at 0487bb54 → this branch):
-
-| tier | before the veil lifts | 30 s on |
-| --- | --- | --- |
-| high | 11.59 MB → 9.13 MB | 11.62 MB → 11.62 MB |
-| low | 4.72 MB → 3.83 MB | 4.74 MB → 4.74 MB |
-
-The ride reaches the grounds at the path (28 s): the ground, its gravel and grass and the trees by the lake are in by then. Before on the left, after on the right, high, 29 s:
-![](intro9-deferred-path.webp)
-## The grounds’ moon kept out of the arrival’s stair (`claude/hogwarts-intro-9-f`, 2026-12-05)
-
-The arrival asks for the grounds’ moon and sky light at 0.12 of themselves while its harbour, stair and Entrance Hall are up (`dim(k)`), but the module had wired that as a no-op since it was added; on low, with no shadows, the moon lit the stair’s rock walls through the rock, one side beige and one blue. The grounds now take it (`grounds.dim(k)`, through the daylight’s `dim(k)`: the key and sky lights scaled after the house look has taken its measure of the full light, held across the daylight’s relights). Low, 960 × 540, the stair at 117–119 s; before on the left:
-![](intro9-stair-low-dim.webp)
-
-Low’s walls there are still flat colour: low wears no scans, and giving it some would make low dearer.
-
-## Introduction, round nine (`claude/hogwarts-intro-9-*`, 2026-12-05)
-
-- **Charms, Potions and the boggart’s “Go there”** (`-g`): like the Patronus’s, each now takes you into its classroom and starts the lesson at its place there; they were held on the lawn’s stretch by where you start. The duelling club keeps the lawn: its room has no place for it. Low, 960 × 540, each twelve seconds after “Go there”: ![](intro9-goto-classrooms.webp)
-## Introduction, round nine (`claude/hogwarts-intro-9-*`, 2026-12-05)
-
-- **A lesson’s choices, its toast and the HUD round them** (`-h`): in the boggart’s lesson at 960 × 540 the three jokes’ card lay across the foot’s Leave and Practise prompts and over the Map disc’s edge, and the lesson’s toast across the room’s name and the objective. The card now stands on the prompts, narrow enough to clear the disc; the toast hangs under the brand column (measured) and clears the disc too; on a short screen with a mouse the card is a little tighter so both fit. Before on the left: ![](intro9-lesson-choices.webp)
+The scatter’s tints named materials the kit’s files don’t have. The bushes wear the twisted tree’s leaves (an autumn red) and the giant pine’s, so a tint keyed `Leaves` missed them and every bush in the forest, by the lake and on the moor stood a cartoon red; the pines wear the common tree’s bark, so their trunks stood orange. Each tint now names what its model wears (a test reads each model’s materials out of its file); a lone pine out in the open is a lighter green than the forest’s, so its crown is not a black hole in the view from the lawn; the lawn’s flowers are a meadow’s, pale and smaller. No pool, draw or byte added: the same pools, recoloured.

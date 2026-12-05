@@ -9,23 +9,40 @@
 // surface), cut off softly between its reach and half again. The heaviest
 // is the key light, coming from that star; the second, if it counts for a
 // tenth of the first, the fill; else a cool fill from the far side of the
-// key and below, as the map always had one. Deep space between the stars is never black: the key
-// is floored. Inside a nebula the ambient takes a quarter of its colour.
+// key and below, as the map always had one.
+//
+// How bright the key is goes by the square of the distance too (the owner's
+// "different distances give different light amounts"): each star has a
+// `full`, how far out its light is at the strength the map was always lit
+// at, and past it the key falls as (full / distance)², lib/space/starlight.js.
+// So the home system is lit as it was and the Core round it is not: a ship
+// two thousand out from the sun is in the dusk of it. Deep space between the
+// stars is never black: the key is floored. Inside a nebula the ambient takes
+// a quarter of its colour.
 // And the light of space itself (sky/place.js's spaceLightAt, handed in as
 // `space`): in a region's glow or near the galaxy's heart the ambient and
 // the map's own cool fill lean toward its colour, by under a half;
 // the key never, and with none (or its k at nought, as all through the
 // Core) the numbers are the ones they were.
 //
-// STARS → [{ id, at, r, colour, strength, reach }]: the stars drawn
+// STARS → [{ id, at, r, colour, strength, reach, full }]: the stars drawn
 // GLOWS → the same, for a neighbourhood's glow (`glow: true`); LIGHTS → both
 // weightOf(star, point) → its weight there
+// shareOf(star, point) → how much of the key's full strength the star gives there, 0 … 1:
+//   by the square past its `full` (a star with none, a generated one handed in without it or
+//   a nova: by its weight against the home sun's far out, as the map always had it)
 // lightAt(point, { stars, nova, space }) → { key, fill: { id, dir (from the star
 //   toward the point, unit), colour (linear [r, g, b]), strength }, ambient }
 //   (`nova`, { at, colour, strength } while one burns, is one more star)
 //   (`space`, { colour: linear [r, g, b], k: 0 … 1 }: the light of space at the point)
 // sunFor(id, { positions, stars }) → the unit direction from a planet toward
 //   the star that lights it
+// litBy(point, { stars }) → the light that weighs most at a point (a LIGHTS row), or null
+//   past every reach
+// WORLD_LIGHT = { most, least }: the share of the key a hand-made world takes at the nearest
+//   and the farthest (the least is the key's own floor: a far world is dim, never lost);
+//   worldShare(point, star) → that share for a world at `point` lit by `star` (a glow's is
+//   never over 1: it is no sun), 0 for a world with no star at all
 // daySideApproach(at, sunDir, radius, from, { dist }) → a point `dist`
 //   radii from `at` on the side facing `sunDir`, as near the way `from` is
 //   as it can be: arrivals see a lit world, not a black disc
@@ -37,6 +54,7 @@ import { POSITIONS, SUN } from './layout';
 import { DEEP_SOLIDS, WONDERS } from './deep';
 import { SPREAD } from './scale';
 import { NEIGHBOURHOODS, offsetFrom } from './neighbourhoods';
+import { STARLIGHT, lightShare } from '../../lib/space/starlight';
 
 const solidAt = (id) => DEEP_SOLIDS.find((o) => o.id === id)?.at;
 
@@ -44,20 +62,29 @@ const solidAt = (id) => DEEP_SOLIDS.find((o) => o.id === id)?.at;
 // (SPREAD): the worlds lie 8,000 to 23,000 out from the home sun, the deep
 // stars among them; every reach grows with the gaps, so each star lights
 // what it lit before)
+// (`full`: how far out a star's light is whole, before it falls by the square.
+// The home sun's is three of its system's radii, so the stations, the belt
+// and the way out of them are lit as they always were; a deep star's is where
+// its fandoms' worlds go round it, 5,700 out, so the nearest of them is in
+// more than the old light and the farthest in less; the Curve's sun's is the
+// middle of its sector's spiral of worlds; a pulsar and a white dwarf, small
+// as they are, light little past their own fields)
+export const FULL = Object.freeze({ sun: 1000, star: 950 * SPREAD, curve: 3000, pulsar: 1500, dwarf: 1200, glow: 1500 * SPREAD });
 export const STARS = [
-  { id: 'sun', at: SUN.at, r: SUN.r, colour: '#ffd6a8', strength: 1, reach: 9000 * SPREAD },
+  { id: 'sun', at: SUN.at, r: SUN.r, colour: '#ffd6a8', strength: 1, reach: 9000 * SPREAD, full: FULL.sun },
   // (a star can light further, as the home sun does, `light` says: the Rick and Morty sector's sun lights all of its sector, deep.js)
-  ...WONDERS.filter((w) => w.kind === 'star').map((w) => ({ id: w.id, at: w.at, r: w.r, colour: w.color, strength: w.light?.strength ?? 0.8, reach: w.light?.reach ?? 7000 * SPREAD })),
+  ...WONDERS.filter((w) => w.kind === 'star').map((w) => ({ id: w.id, at: w.at, r: w.r, colour: w.color, strength: w.light?.strength ?? 0.8, reach: w.light?.reach ?? 7000 * SPREAD, full: w.light?.full ?? (w.sector ? FULL.curve : FULL.star) })),
   ...WONDERS.filter((w) => w.kind === 'binary').flatMap((w) => [
-    { id: w.id, at: solidAt(w.id) ?? w.at, r: w.r, colour: w.color, strength: 0.5, reach: 7000 * SPREAD },
-    { id: `${w.id}-2`, at: solidAt(`${w.id}-2`) ?? w.at, r: w.pair.r, colour: w.pair.color, strength: 0.5, reach: 7000 * SPREAD },
+    { id: w.id, at: solidAt(w.id) ?? w.at, r: w.r, colour: w.color, strength: 0.5, reach: 7000 * SPREAD, full: FULL.star },
+    { id: `${w.id}-2`, at: solidAt(`${w.id}-2`) ?? w.at, r: w.pair.r, colour: w.pair.color, strength: 0.5, reach: 7000 * SPREAD, full: FULL.star },
   ]),
-  ...WONDERS.filter((w) => w.kind === 'pulsar').map((w) => ({ id: w.id, at: w.at, r: w.r, colour: '#cfe6ff', strength: 0.3, reach: 3000 * SPREAD })),
-  ...WONDERS.filter((w) => w.kind === 'graveyard').map((w) => ({ id: w.id, at: w.at, r: w.r, colour: w.color, strength: 0.25, reach: 2500 * SPREAD })),
+  ...WONDERS.filter((w) => w.kind === 'pulsar').map((w) => ({ id: w.id, at: w.at, r: w.r, colour: '#cfe6ff', strength: 0.3, reach: 3000 * SPREAD, full: FULL.pulsar })),
+  ...WONDERS.filter((w) => w.kind === 'graveyard').map((w) => ({ id: w.id, at: w.at, r: w.r, colour: w.color, strength: 0.25, reach: 2500 * SPREAD, full: FULL.dwarf })),
 ];
 // a neighbourhood with no star of its own is lit by its glow (neighbourhoods.js):
 // a light alone, no star to flare or be eclipsed; LIGHTS is both, what lights a point
-export const GLOWS = NEIGHBOURHOODS.filter((n) => n.light).map((n) => ({ id: `glow:${n.id}`, at: offsetFrom(n, n.light.at), r: 50, colour: n.light.colour, strength: 0.8, reach: 7000 * SPREAD, glow: true }));
+// (its light whole out past its worlds, 8,700 at the furthest: they are lit as they were)
+export const GLOWS = NEIGHBOURHOODS.filter((n) => n.light).map((n) => ({ id: `glow:${n.id}`, at: offsetFrom(n, n.light.at), r: 50, colour: n.light.colour, strength: 0.8, reach: 7000 * SPREAD, full: FULL.glow, glow: true }));
 export const LIGHTS = [...STARS, ...GLOWS];
 const HOME = STARS[0];
 const NEBULAE = WONDERS.filter((w) => w.kind === 'nebula');
@@ -95,12 +122,25 @@ export function weightOf(star, point) {
   const r = star.r ?? 1;
   return (star.strength / Math.max(d * d, r * r)) * smooth(star.reach * 1.5, star.reach, d);
 }
-// (the home sun's weight 24,000 out, past the farthest world: where the key is
-// still at its full strength, so every world is lit as brightly as the map
-// always lit them, in its own star's colour and from its way; only out past
-// the stars does the light fall toward the floor)
+// (the home sun's weight 36,000 out: what a light with no `full` of its own is
+// weighed against, a nova, or a generated star handed in without one: whole
+// anywhere its weight is that or more)
 export const FULL_AT = 6000 * SPREAD;
-const FULL = weightOf(HOME, [FULL_AT, 0, 0]);
+const FULL_WEIGHT = HOME.strength / (FULL_AT * FULL_AT);
+
+export function shareOf(star, point) {
+  const d = len(sub(point, star.at));
+  const cut = smooth(star.reach * 1.5, star.reach, d);
+  if (star.full > 0) return lightShare(d, star.full, { most: 1, least: 0 }) * cut;
+  return Math.min(1, weightOf(star, point) / FULL_WEIGHT);
+}
+
+export const WORLD_LIGHT = Object.freeze({ most: STARLIGHT.most, least: FLOOR / KEY });
+export function worldShare(point, star) {
+  if (!star) return 0;
+  const d = len(sub(point, star.at));
+  return lightShare(d, star.full ?? d, { most: star.glow ? 1 : WORLD_LIGHT.most, least: WORLD_LIGHT.least });
+}
 
 // the stars by weight at a point, heaviest first; past every star's reach, by
 // the square of the distance alone, so there's always a nearest
@@ -122,11 +162,11 @@ export function lightAt(point, { stars = LIGHTS, nova = null, space = null } = {
     id: first.s.id,
     dir: unit(sub(point, first.s.at)),
     colour: linear(first.s.colour),
-    strength: first.uncut ? FLOOR : Math.max(FLOOR, KEY * Math.min(1, first.w / FULL)),
+    strength: first.uncut ? FLOOR : Math.max(FLOOR, KEY * shareOf(first.s, point)),
   };
   const fill =
     second && !second.uncut && second.w > first.w * 0.1
-      ? { id: second.s.id, dir: unit(sub(point, second.s.at)), colour: linear(second.s.colour), strength: Math.min(1.2, Math.max(FILL.strength, KEY * Math.min(1, second.w / FULL) * 0.5)) }
+      ? { id: second.s.id, dir: unit(sub(point, second.s.at)), colour: linear(second.s.colour), strength: Math.min(1.2, Math.max(FILL.strength, KEY * shareOf(second.s, point) * 0.5)) }
       : // (else the map's cool fill: from the far side of the key, and from below)
         { id: null, dir: unit([-key.dir[0], 0.6 - key.dir[1] * 0.5, -key.dir[2]]), colour: linear(FILL.colour), strength: FILL.strength };
   // the ambient, a quarter of the way toward the colour of a nebula you're in
@@ -149,6 +189,11 @@ export function sunFor(id, { positions = POSITIONS, stars = LIGHTS } = {}) {
   const p = positions[id];
   const [first] = ranked(p, stars);
   return unit(sub(first.s.at, p));
+}
+
+export function litBy(point, { stars = LIGHTS } = {}) {
+  const [first] = ranked(point, stars);
+  return first && !first.uncut ? first.s : null;
 }
 
 export const dayYaw = (sun) => Math.atan2(-sun[0], sun[2]);
