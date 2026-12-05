@@ -237,7 +237,7 @@ import { BUILT_KINDS, buildTraffic } from './trafficModels';
 import { entrySound, lockSound, shipEngine, wellSound } from './sounds';
 import { AIM, nose } from './targeting';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
-import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, padAxes, pointBy, pointInput, pointStep, stickInput } from './controls';
+import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, padActive, padAxes, pointBy, pointInput, pointStep, stickInput } from './controls';
 import { readPad } from '../games/pad';
 import { byId } from './universes';
 import { SIZE as PILOT_SIZE, createPilots } from './online/pilots';
@@ -1999,6 +1999,7 @@ export async function create(canvas, ctx) {
   // however slowly the frames come)
   const wall = () => performance.now() / 1000;
   let lastNow = 0; // (the frame before's, render's)
+  const PAD_POLL = 250; // ms: how often a resting map looks for a controller picked up
   const { travel, stopHops, continueHops, dropAuto, arriveAt, navTo, pilotGone, chasePilot, followPlace, outOfJump, endTrip } = createTrips({
     state, aspect: () => camera.aspect, crossing: () => crossing, props: () => props, emit, pilots, powers: () => powers, unique: () => unique,
     heard: () => heard(), retarget: (ms) => retarget(ms), invalidate: () => ctx.invalidate(), reduced, onFoot, wall,
@@ -2509,8 +2510,9 @@ export async function create(canvas, ctx) {
       climb += p.climb;
     }
     climb += state.climbBtn;
-    // (a controller, as the keys are: controls.js's padAxes)
-    const pad = (state.pad = padAxes(readPad(), c));
+    // (a controller, as the keys are: controls.js's padAxes; only while it's in use, so one left untouched lets the map rest)
+    const raw = readPad();
+    const pad = (state.pad = padActive(raw) ? padAxes(raw, c) : null);
     if (pad) {
       throttle += pad.throttle;
       turn += pad.turn;
@@ -5826,7 +5828,20 @@ export async function create(canvas, ctx) {
     state.fireBtn = false;
     state.pad = null;
   };
-  const onPad = () => ctx.invalidate();
+  // A resting map draws no frames, so none reads the controller: while one's
+  // plugged in, a light poll (PAD_POLL ms, on a timer) wakes it once it's
+  // picked up
+  let padPoll = null;
+  const stopPadPoll = () => {
+    if (padPoll) clearInterval(padPoll);
+    padPoll = null;
+  };
+  const onPad = () => {
+    if (!padPoll) padPoll = setInterval(() => padActive(readPad()) && ctx.invalidate(), PAD_POLL);
+  };
+  const onPadGone = () => {
+    if (!readPad()) stopPadPoll();
+  };
   let awayAt = 0; // when the tab was hidden (the scene's clock, t0, stops while nobody's looking)
   const onHidden = () => {
     syncJumpPause();
@@ -5844,7 +5859,9 @@ export async function create(canvas, ctx) {
   window.addEventListener('keydown', onKeyDown);
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', onBlur);
-  window.addEventListener('gamepadconnected', onPad); // (a controller plugged in wakes a resting map: its frames read it)
+  window.addEventListener('gamepadconnected', onPad);
+  window.addEventListener('gamepaddisconnected', onPadGone);
+  if (readPad()) onPad(); // (one plugged in already)
   document.addEventListener('visibilitychange', onHidden);
 
   // ── Pointer: a click picks a planet; a drag turns the map, or steers ──
@@ -6621,6 +6638,8 @@ export async function create(canvas, ctx) {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
       window.removeEventListener('gamepadconnected', onPad);
+      window.removeEventListener('gamepaddisconnected', onPadGone);
+      stopPadPoll();
       document.removeEventListener('visibilitychange', onHidden);
       canvas.removeEventListener('pointerdown', onDown);
       looker.detach();

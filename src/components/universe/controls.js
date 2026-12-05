@@ -190,6 +190,16 @@ export function keyFlies(el, key) {
   return true;
 }
 
+// Whether a controller is in use (games/pad.js's reading: its sticks already
+// held to their dead zone): a stick off centre, a button down, or a trigger
+// pulled. One plugged in and untouched isn't, so a resting map stays at rest
+export const padActive = (pad) => {
+  if (!pad) return false;
+  if (pad.lx || pad.ly || pad.rx || pad.ry || pad.ltv > 0.05 || pad.rtv > 0.05) return true;
+  for (const k in pad) if (pad[k] === true) return true;
+  return false;
+};
+
 // A controller as a stick, the keys' way round (games/pad.js's readings):
 // the left stick the throttle (up) and what A and D do (side to side: the
 // roll, or the turn if the settings say), the right stick the nose (up and

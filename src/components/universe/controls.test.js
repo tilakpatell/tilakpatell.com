@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTROLS, DEAD, DEFAULTS, KEY_EASE, POINT, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, pointBy, pointInput, padAxes, pointStep, readControls, stickInput } from './controls';
+import { CONTROLS, DEAD, DEFAULTS, KEY_EASE, POINT, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, pointBy, pointInput, padActive, padAxes, pointStep, readControls, stickInput } from './controls';
 import { OPEN_SPACE, noseOf, spawn, step } from './ship';
 
 describe('the flying settings', () => {
@@ -306,6 +306,17 @@ describe('the flight assist setting', () => {
 
 describe('a controller', () => {
   const pad = (o = {}) => ({ lx: 0, ly: 0, rx: 0, ry: 0, a: false, lb: false, lt: false, rt: false, ltv: 0, rtv: 0, ...o });
+
+  it('is in use only while touched: one plugged in and left alone lets the map rest', () => {
+    expect(padActive(null)).toBe(false);
+    expect(padActive(pad())).toBe(false); // (the idle pad: no frame drawn for it, and the poll wakes nothing)
+    expect(padActive(pad({ lx: 0.3 }))).toBe(true);
+    expect(padActive(pad({ ry: -1 }))).toBe(true);
+    expect(padActive(pad({ a: true }))).toBe(true);
+    expect(padActive(pad({ start: true }))).toBe(true);
+    expect(padActive(pad({ ltv: 0.6 }))).toBe(true);
+    expect(padActive(pad({ rtv: 0.01 }))).toBe(false); // (a trigger resting a hair off)
+  });
 
   it('is nothing with none plugged in, and all zeros at rest', () => {
     expect(padAxes(null, DEFAULTS)).toBe(null);
