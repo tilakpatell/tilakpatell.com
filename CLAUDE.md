@@ -2,21 +2,31 @@
 
 A portfolio site: a classic page and a universe of 3D worlds, built on React and three.js, deployed as a static site.
 
-`AGENTS.md` says the same for every other agent. Neither file copies the rules; they say where the rules are.
+This file is read by Claude Code; `AGENTS.md` says the same for every other reader. Neither file copies the rules; they say where the rules are.
 
-## Every session
+## Mandatory, every session
 
-1. **Start** from today’s `main`, on a branch of your own (the one the harness names, when it names one): `docs/SESSION.md`, steps 1 and 2.
+These steps are not advice. They bind every session in this repository: Claude Code on the web, in the desktop app, in a terminal or an IDE; Codex; any other agent; a person. A step is skipped only where it does not apply, never because the work is small.
+
+1. **Start** from today’s `main`, on a branch of your own (the one the harness names, when it names one), and run `npm ci`: `docs/SESSION.md`, steps 1 and 2.
 2. **Read** `docs/README.md`: it maps every folder under `docs/` and says where to look for a question.
-3. **Write it down.** A change to how the site works changes its page in the same pull request: `docs/DOCUMENTING.md` says which page, and the shape it keeps.
-4. **Check**, then **open a pull request** to `main`, and **merge it** once every check is green: `docs/SESSION.md`, steps 5 to 7. Nothing is pushed to `main`.
+3. **Write it down.** A change to how the site works changes its page in the same commits: `docs/DOCUMENTING.md` says which page, and the shape it keeps. When no page describes what changed, a commit says `Docs: none, <why>`. Battlefront (`bf2-web`’s engine and the 2017 game’s data) is left out: its changes need no page.
+4. **Check**, then **open a pull request** to `main`, and **merge it** with a merge commit once every check is green: `docs/SESSION.md`, steps 5 to 7. Nothing is pushed to `main`.
+
+## What holds it
+
+The same docs gate (`scripts/docs-check.mjs`) runs at each of these, so a step skipped is caught at the next:
+
+- **This machine.** In Claude Code, `.claude/settings.json`’s hooks: the brief as a session starts, the gate before every `git push` (a push that fails it does not run), a reminder as a turn ends. For any tool, git’s `pre-push` hook (`.githooks/`, put in place by `npm ci`). Never `--no-verify`.
+- **The pull request.** The `Docs` check (the change and its pages) and the `CI` job (every page in its shape).
+- **The deploy.** Every push to `main` is held to the same rule before it is built.
 
 ## The rules
 
-- `docs/SESSION.md`: a session from its start to its merge.
-- `docs/DOCUMENTING.md`: what a change writes down, and where.
+- `docs/SESSION.md`: a session from its start to its merge, and every gate.
+- `docs/DOCUMENTING.md`: what a change writes down, where, and in what shape.
 - `docs/health/RULES.md`: layers, size, tests, UI, and what may import what.
-- `.claude/skills/autopilot/SKILL.md`: the standing rules every change keeps.
+- `.claude/skills/autopilot/SKILL.md`: the standing rules every change keeps (its step 5), whichever tool you are.
 
 Every library has a page under `docs/stack/`; a new one gets its page before it is imported.
 

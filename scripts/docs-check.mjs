@@ -1,33 +1,48 @@
-// A change leaves its page (docs/DOCUMENTING.md): a pull request that changes
-// how the site works changes a doc in the same pull request, or says in a
-// line why none was needed. This is the check that holds it.
+// The docs gate (docs/DOCUMENTING.md). Two questions:
 //
-//   node scripts/docs-check.mjs               # this branch and the working tree, against origin/main
-//   node scripts/docs-check.mjs --base HEAD^1 # CI's: the pull request's merge commit against main
+//   the change: did code change with no page changing, and no line saying
+//     why none was needed?
+//   the tree:   is every page where and how it should be? (./docs-tree.mjs)
 //
-// The waiver is one line, in the pull request's body (CI reads PR_BODY) or
-// in a commit message of the branch:
+// The same script runs at every gate, so a session meets the same answer
+// on its machine, on the pull request and before the deploy:
+//
+//   node scripts/docs-check.mjs                   # by hand: this branch and the working tree against origin/main, and the tree
+//   node scripts/docs-check.mjs --committed       # the Claude Code hook before a push: the commits alone; the tree a warning
+//   node scripts/docs-check.mjs --pre-push        # the git hook (.githooks/pre-push): the refs git is pushing, read from stdin
+//   node scripts/docs-check.mjs --base HEAD^1     # CI’s Docs check: the pull request’s merge commit against main
+//   node scripts/docs-check.mjs --files <list>    # the deploy: the files a push changed, a path a line
+//   node scripts/docs-check.mjs --tree            # the tree alone (CI’s CI job)
+//   node scripts/docs-check.mjs --change          # the change alone (the Claude Code hook as a turn ends)
+//
+// The line that says why no page changed, in a commit message of the change
+// (read everywhere) or the pull request’s body (read by CI, from DOCS_TEXT):
 //
 //   Docs: none, <why no page changes>
 //
-// It reads names and words only: no network, no install. Whether the page
-// written is the right one is the session's judgement and the reviewer's;
-// this only refuses the silent change.
+// Battlefront is left out of both (./docs-scope.mjs). Node alone: no install, no network. Whether the page written is the right
+// one is the session’s judgement and the reviewer’s; this only refuses the
+// silent change and the page out of its shape.
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { isBattlefront } from './docs-scope.mjs';
+import { describeProblems, problems } from './docs-tree.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 // what counts as how the site works: its code, its tools, its servers, its
-// pipelines. Tests, fixtures and data records (the ship's log, the health
-// snapshot, a baked table) are not: a record is written by a tool, and the
-// tool is the thing with a page.
+// pipelines, its hooks. Tests, fixtures and data records (the ship’s log,
+// the health snapshot, a baked table) are not: a record is written by a
+// tool, and the tool is the thing with a page.
 const CODE = [
   /^src\/.+\.(js|jsx|css)$/,
   /^scripts\/.+\.(mjs|js|py)$/,
   /^cloudflare\//,
   /^supabase\//,
   /^\.github\/workflows\//,
+  /^\.githooks\//,
+  /^\.claude\/settings\.json$/,
   /^public\/sw\.js$/,
   /^(vite|vitest\.[a-z]+|eslint|tailwind|postcss)\.config\.js$/,
   /^wrangler\.jsonc$/,
@@ -40,7 +55,7 @@ const DOCS = [/^docs\/.+\.md$/, /(^|\/)README\.md$/, /^(AGENTS|CLAUDE|CREDITS)\.
 export const isCode = (file) => CODE.some((r) => r.test(file)) && !NOT_CODE.some((r) => r.test(file));
 export const isDoc = (file) => DOCS.some((r) => r.test(file));
 
-// the waiver's reason, or null. A comment is not a waiver (the pull request
+// the waiver’s reason, or null. A comment is not a waiver (the pull request
 // template shows the line in one), and a reason is a few words at least.
 export function waiver(text = '') {
   const shown = text.replace(/<!--[\s\S]*?-->/g, '');
@@ -49,52 +64,98 @@ export function waiver(text = '') {
   return why.length >= 10 ? why : null;
 }
 
-// { ok, why, code, docs }: `files` the paths the change touches, `text` the
-// pull request's body and the branch's commit messages
+// { ok, why, code, docs, left }: `files` the paths the change touches,
+// `text` the commit messages and the pull request’s body. Battlefront’s
+// code is left out (./docs-scope.mjs): it needs no page.
 export function verdict({ files = [], text = '' }) {
-  const code = files.filter(isCode);
+  const left = files.filter((f) => isCode(f) && isBattlefront(f));
+  const code = files.filter((f) => isCode(f) && !isBattlefront(f));
   const docs = files.filter(isDoc);
-  if (!code.length) return { ok: true, why: 'no code changed', code, docs };
-  if (docs.length) return { ok: true, why: `${docs.length} page${docs.length === 1 ? '' : 's'} changed with the code`, code, docs };
+  const also = left.length ? `; ${left.length} file${left.length === 1 ? '' : 's'} of Battlefront’s left out` : '';
+  if (!code.length) return { ok: true, why: `no code changed that needs a page${also}`, code, docs, left };
+  if (docs.length) return { ok: true, why: `${docs.length} page${docs.length === 1 ? '' : 's'} changed with the code${also}`, code, docs, left };
   const reason = waiver(text);
-  if (reason) return { ok: true, why: `waived: ${reason}`, code, docs };
-  return { ok: false, why: 'code changed, no page did, and no line says why', code, docs };
+  if (reason) return { ok: true, why: `waived: ${reason}${also}`, code, docs, left };
+  return { ok: false, why: 'code changed, no page did, and no line says why', code, docs, left };
 }
 
-const git = (...args) => execFileSync('git', args, { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 }).toString();
-const lines = (s) => s.split('\n').map((l) => l.trim()).filter(Boolean);
+// git’s pre-push stdin: `<local ref> <local sha> <remote ref> <remote sha>`
+// a line; the shas to check (a delete pushes nothing, so it is none)
+export const pushedShas = (stdin = '') => stdin.split('\n').map((l) => l.trim().split(/\s+/)).filter((p) => p.length >= 4 && !/^0+$/.test(p[1])).map((p) => p[1]);
 
-function main() {
-  const at = process.argv.indexOf('--base');
-  const given = at > 0 ? process.argv[at + 1] : null;
-  let base = given;
-  if (!base) {
-    try { base = git('merge-base', 'origin/main', 'HEAD').trim(); } catch {
-      console.log('docs-check: no origin/main to compare with (git fetch origin main); nothing checked');
-      return;
+export const advice = (v) => [
+  `docs-check: ${v.why}.`,
+  '',
+  `${v.code.length} file${v.code.length === 1 ? '' : 's'} of code changed, the first of them:`,
+  ...v.code.slice(0, 8).map((f) => `  ${f}`),
+  '',
+  'Write the change down in the page docs/DOCUMENTING.md names for it (most',
+  'often the part’s entry in docs/architecture.md, or its hand-off), and',
+  'commit it with the code. When no page describes what changed, say so in',
+  'one line of a commit message (or, for CI, the pull request’s body):',
+  '',
+  '  Docs: none, <why no page changes>',
+].join('\n');
+
+const git = (...args) => execFileSync('git', args, { cwd: ROOT, maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }).toString();
+const lines = (s) => s.split('\n').map((l) => l.trim()).filter(Boolean);
+const flag = (name) => process.argv.includes(name);
+const valueOf = (name) => {
+  const i = process.argv.indexOf(name);
+  return i > 0 ? process.argv[i + 1] : null;
+};
+const mergeBase = (sha) => { try { return git('merge-base', 'origin/main', sha).trim(); } catch { return null; } };
+const messages = (range) => { try { return git('log', '--format=%B', range); } catch { return ''; } };
+
+// the change to judge, by the mode the flags name; null when there is
+// nothing to compare with (no origin/main, as in a fresh clone not fetched)
+function change() {
+  const extra = `${process.env.DOCS_TEXT ?? ''}\n${process.env.PR_BODY ?? ''}`;
+  const list = valueOf('--files');
+  if (list) return { files: lines(readFileSync(list, 'utf8')), text: extra };
+  if (flag('--pre-push')) {
+    let stdin = '';
+    try { stdin = readFileSync(0, 'utf8'); } catch { /* no refs: nothing pushed */ }
+    const files = new Set();
+    let text = extra;
+    for (const sha of pushedShas(stdin)) {
+      const base = mergeBase(sha);
+      if (!base) return null;
+      for (const f of lines(git('diff', '--name-only', base, sha))) files.add(f);
+      text += `\n${messages(`${base}..${sha}`)}`;
     }
+    return { files: [...files], text };
   }
+  const base = valueOf('--base') ?? mergeBase('HEAD');
+  if (!base) return null;
+  if (flag('--committed')) return { files: lines(git('diff', '--name-only', base, 'HEAD')), text: `${extra}\n${messages(`${base}..HEAD`)}` };
   // against the working tree, so a change not yet committed is counted; and
   // the files git does not know yet
   const files = [...new Set([...lines(git('diff', '--name-only', base)), ...lines(git('ls-files', '--others', '--exclude-standard'))])];
-  let messages = '';
-  try { messages = git('log', '--format=%B', `${base}..HEAD`); } catch { /* a shallow clone: the body alone */ }
-  const v = verdict({ files, text: `${process.env.PR_BODY ?? ''}\n${messages}` });
-  if (v.ok) { console.log(`docs-check: ok (${v.why})`); return; }
-  console.error([
-    `docs-check: ${v.why}.`,
-    '',
-    `${v.code.length} file${v.code.length === 1 ? '' : 's'} of code changed, the first of them:`,
-    ...v.code.slice(0, 8).map((f) => `  ${f}`),
-    '',
-    'Either write the change down, in the page docs/DOCUMENTING.md names for it',
-    '(most often the part’s entry in docs/architecture.md or its hand-off),',
-    'or, when no page describes what changed, say so in one line of the pull',
-    'request’s body or a commit message:',
-    '',
-    '  Docs: none, <why no page changes>',
-  ].join('\n'));
-  process.exit(1);
+  return { files, text: `${extra}\n${messages(`${base}..HEAD`)}` };
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();
+async function main() {
+  let failed = false;
+  if (!flag('--tree')) {
+    const c = change();
+    if (!c) console.log('docs-check: no origin/main to compare with (git fetch origin main); the change not checked');
+    else {
+      const v = verdict(c);
+      if (v.ok) console.log(`docs-check: the change is ok (${v.why})`);
+      else { console.error(advice(v)); failed = true; }
+    }
+  }
+  if (flag('--change')) { if (failed) process.exit(1); return; }
+  // the tree: a failure everywhere but where the change alone is the gate
+  // (a push), since a page out of shape on main is not the pusher’s to fix
+  // before they may push
+  const tree = await problems(ROOT);
+  const warnOnly = flag('--committed') || flag('--pre-push');
+  if (!tree.length) console.log('docs-check: the tree is ok (every page in its shape and its order)');
+  else if (warnOnly) console.warn(`docs-check: ${tree.length} page${tree.length === 1 ? '' : 's'} out of shape (CI will fail on these; docs/DOCUMENTING.md):\n${describeProblems(tree)}`);
+  else { console.error(`\ndocs-check: ${tree.length} page${tree.length === 1 ? '' : 's'} out of shape (docs/DOCUMENTING.md):\n${describeProblems(tree)}`); failed = true; }
+  if (failed) process.exit(1);
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main().catch((e) => { console.error(`docs-check: ${e.message}`); process.exit(1); });

@@ -6,6 +6,7 @@
 // until it has its entry, in the shape docs/DOCUMENTING.md gives.
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { isBattlefront } from '../docs-scope.mjs';
 import { metric } from './context.mjs';
 
 export const MAP = 'docs/architecture.md';
@@ -16,11 +17,11 @@ const folders = async (root, dir) => (await readdir(join(root, dir), { withFileT
   .filter((e) => e.isDirectory()).map((e) => `${dir}/${e.name}`);
 
 // the parts: src/<name> for each folder of src but the split ones, whose own
-// folders stand in for them
+// folders stand in for them; Battlefront’s left out (../docs-scope.mjs)
 export async function parts(root) {
   const out = [];
   for (const dir of await folders(root, 'src')) out.push(...(SPLIT.includes(dir) ? await folders(root, dir) : [dir]));
-  return out.sort();
+  return out.filter((p) => !isBattlefront(p)).sort();
 }
 
 // named: its path with the slash after it, as an entry writes a folder

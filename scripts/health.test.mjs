@@ -113,6 +113,19 @@ describe('the docs’ two numbers, on a tree made for the test', () => {
     expect((await docMap(await makeContext(dir))).value).toBe(2);
   });
 
+  it('doc-map and doc-paths leave Battlefront out', async () => {
+    const dir = await tree({
+      'src/components/battlefront/engine.js': '',
+      'src/lib/bf2017/x.js': '',
+      'docs/architecture.md': '`src/components/bf2017/gone.js`',
+      'docs/superpowers/HANDOFF-battlefront.md': '`src/gone.js`',
+      'docs/assets/battlefront-2017.md': '`src/gone.js`',
+    });
+    expect(await parts(dir)).toEqual([]);
+    expect(await living(dir)).toEqual(['docs/architecture.md']);
+    expect((await docPaths(await makeContext(dir))).value).toBe(0);
+  });
+
   it('doc-paths reads backticked paths from the root and links beside the page, and leaves patterns, sites and anchors', () => {
     const md = 'See `src/a.js`, `scripts/x/`, `src/<world>/pack.js`, `src/*.css`, `npm test`, [the design](specs/one.md), [the top](#top), [a site](https://example.com/a.md), [a shape](specs/….md) and [here](../README.md#where).';
     expect(namedIn(md, 'docs/superpowers/HANDOFF-x.md')).toEqual(['src/a.js', 'scripts/x/', 'docs/superpowers/specs/one.md', 'docs/README.md']);
