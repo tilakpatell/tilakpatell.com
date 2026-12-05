@@ -212,8 +212,10 @@ export function glintOf(light) {
   return { k: clear * k, moon };
 }
 
-const DEEP = new THREE.Color(0.012, 0.02, 0.018);
-const BODY = new THREE.Color(0.027, 0.063, 0.061);
+// (the deep a dark green-blue, not black: at night, lit only by the lifted dark, a near-black deep read as a hole
+// in the picture, the boats on nothing; the peat still in it, warmer than open sea)
+const DEEP = new THREE.Color(0.012, 0.034, 0.04);
+const BODY = new THREE.Color(0.026, 0.07, 0.072);
 const SHALLOW = new THREE.Color(0.115, 0.155, 0.116);
 
 export function createLake({ camera = null, sky = null, groundMap = null, land = null, tier = 'high', reflection = tier === 'high' || tier === 'ultra' } = {}) {
@@ -288,8 +290,10 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
     if (mirror) {
       // (the mirror’s picture, shifted by the ripple: the castle’s lights break into streaks down the water)
       const m = mirror.map.sample(mirror.uv.add(vec2(sx.mul(0.4), sz).mul(rough).mul(0.05)));
-      // (a peaty loch gives back four fifths of what stands over it, its colour a little drained)
-      const back = mix(vec3(dot(m.rgb, vec3(0.2126, 0.7152, 0.0722))), m.rgb, 0.8).mul(0.8);
+      // (a peaty loch gives back four fifths of what stands over it, its colour a little drained; but a light
+      // whole and in its own colour, a lit window or a lantern a warm streak down the water, not a grey smudge)
+      const lum = dot(m.rgb, vec3(0.2126, 0.7152, 0.0722));
+      const back = mix(vec3(lum), m.rgb, 0.8).mul(0.8).add(m.rgb.mul(smoothstep(0.3, 0.85, lum)).mul(0.7));
       above = mix(skyCol, back, m.a.max(0).min(1).mul(u.uMirror));
     }
     // how deep it stands, from the ground map (none known past the ground: deep)

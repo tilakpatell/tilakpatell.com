@@ -86,12 +86,14 @@ export function createVillageMaterials({ tier = 'high', renderer = null, scans =
 
   const mats = {
     stone: make({ color: 0xffffff, vertexColors: true, roughness: 0.92 }, { scan: 'stone', metres: 1.5, strength: 0.75, snowOn: { lo: 0.6, hi: 0.85 } }),
-    plaster: make({ color: 0xffffff, vertexColors: true, roughness: 0.9 }, { scan: 'adobe', metres: 1.4, strength: 0.62, mottle: { tone: 0.3, sheen: 0.22, metres: 0.8 } }),
+    // (the plaster a touch less pale, the slates a grey-brown not the scan's blue, the setts warmer and wet:
+    // at night under the lamps the street was blue-black between cream walls under blue roofs)
+    plaster: make({ color: 0xe6ddd0, vertexColors: true, roughness: 0.9 }, { scan: 'adobe', metres: 1.4, strength: 0.62, mottle: { tone: 0.3, sheen: 0.22, metres: 0.8 } }),
     timber: make({ color: 0x3a2a1d, roughness: 0.85 }, { scan: 'wood', metres: 1.1, strength: 0.6, snowOn: { lo: 0.7, hi: 0.9, strength: 0.9 } }),
     paint: make({ color: 0xffffff, vertexColors: true, roughness: 0.55 }, { scan: 'wood', metres: 1.2, strength: 0.68, snowOn: { lo: 0.7, hi: 0.9 }, mottle: { tone: 0.18, sheen: 0.4, metres: 0.9 } }),
     shackwood: make({ color: 0xffffff, vertexColors: true, roughness: 0.95 }, { scan: 'wood', metres: 1.3, strength: 0.75, snowOn: { lo: 0.6, hi: 0.85 } }),
-    slate: make({ color: 0xffffff, vertexColors: true, map: rep(slate.map), normalMap: rep(slate.normal, false), normalScale: new THREE.Vector2(1.1, 1.1), roughness: 0.72 }, { snowOn: { lo: 0.35, hi: 0.6 } }),
-    setts: make({ color: 0xffffff, map: rep(setts.map), normalMap: rep(setts.normal, false), roughness: 0.8 }, { snowOn: { lo: 0.6, hi: 0.9 } }),
+    slate: make({ color: 0xdcc8b2, vertexColors: true, map: rep(slate.map), normalMap: rep(slate.normal, false), normalScale: new THREE.Vector2(1.1, 1.1), roughness: 0.72 }, { snowOn: { lo: 0.35, hi: 0.6 } }),
+    setts: make({ color: 0xfff0dc, map: rep(setts.map), normalMap: rep(setts.normal, false), roughness: 0.5 }, { snowOn: { lo: 0.6, hi: 0.9 } }),
     flags: make({ color: 0xffffff, map: rep(flags.map), normalMap: rep(flags.normal, false), roughness: 0.85 }, { snowOn: { lo: 0.6, hi: 0.9 } }),
     ground: make({ color: 0xffffff, vertexColors: true, roughness: 1 }, { scan: 'grass', metres: 2.5, strength: 0.6, snowOn: { lo: 0.2, hi: 0.6 } }),
     rock: make({ color: 0xffffff, vertexColors: true, roughness: 1 }, { scan: 'rock', metres: 9, strength: 0.6, snowOn: { lo: 0.45, hi: 0.75 } }),

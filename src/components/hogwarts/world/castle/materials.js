@@ -72,9 +72,11 @@ const lin = (hex) => new THREE.Color(hex).toArray();
 // lichen, the plinths and the piers darker, a few towers paler or older,
 // the Highland slate’s blue-grey, weathered lead, old oak, black iron
 export const TONES = {
-  stone: lin(0x9a948a),
-  pale: lin(0xaaa498),
-  old: lin(0x847e74),
+  // (a shade warmer than a cold grey: by day on the lawn the castle stood a pale grey against the green, a
+  // sandstone-tinted grey reads as stone in the sun)
+  stone: lin(0xa09684),
+  pale: lin(0xb0a692),
+  old: lin(0x8a8070),
   plinth: lin(0x6f6a62),
   pier: lin(0x7a7469),
   slate: lin(0x56585b),

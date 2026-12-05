@@ -18,7 +18,8 @@ import { Fn, cross, dot, float, floor, length, max, mix, normalize, positionLoca
 import { noiseWith } from '../../../lib/three/noiseNodes';
 
 const NIGHT = new THREE.Color(0.006, 0.01, 0.03);
-const DAY = new THREE.Color(0.2, 0.38, 0.72);
+// (a deeper blue overhead: the day's sky stood washed out over the lawn, nearly the haze's own pale)
+const DAY = new THREE.Color(0.15, 0.32, 0.72);
 const STAR_GRID = 520; // cells round the dome a star may sit in (a star a point inside its cell, not the cell)
 
 export function createSky({ radius = 2500 } = {}) {
