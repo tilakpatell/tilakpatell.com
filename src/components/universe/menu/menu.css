@@ -231,18 +231,16 @@ body:has(.hud-pause) .fm-look { display: none; }
   --surface-2: var(--pause-slot);
   --border: var(--pause-line);
   --r-btn: var(--pause-radius);
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 1.5rem 2rem;
+  /* (two columns the sections flow down, not a grid of pairs: General is
+     tall and the flying controls may be one line, and a grid left a hole
+     beside whichever was short) */
+  columns: 2;
+  column-gap: 2rem;
 }
 .fm .settings-body { overflow: visible; padding: 0; }
-.fm-settings > section, .fm-settings > .fm-set-side { min-width: 0; border-top: 1px solid var(--pause-line); }
+.fm-settings > section, .fm-settings > .fm-set-side { min-width: 0; margin-bottom: 1.5rem; border-top: 1px solid var(--pause-line); break-inside: avoid; }
 .fm-settings .settings-seg-btn { min-height: 36px; }
 .fm-settings .settings-seg-btn[aria-checked='true'] { background: var(--pause-accent); color: var(--pause-accent-ink); box-shadow: none; }
-.fm-settings .settings-slider { grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr) auto; }
-.fm-settings .settings-row .settings-slider { grid-template-columns: minmax(0, 1fr) auto; }
-.fm-settings .settings-slider input { min-width: 0; }
 @media (pointer: coarse) {
   .fm-settings .settings-seg-btn, .fm-settings .settings-slider input { min-height: 44px; }
 }
@@ -398,6 +396,7 @@ body:has(.hud-pause) .fm-look { display: none; }
 /* narrower: the columns stack */
 @media (max-width: 980px) {
   .fm-ship, .fm-cargo, .fm-settings, .fm-help, .fm-world, .fm-online[data-off] { grid-template-columns: minmax(0, 1fr); }
+  .fm-settings { columns: 1; }
   /* (Online, stacked: how many are online, then who, then the party and this browser, those two side by side
      while there's the width for both; the number sits beside its words, so the list starts sooner) */
   .fm-online { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem 2rem; }
@@ -411,7 +410,7 @@ body:has(.hud-pause) .fm-look { display: none; }
   .fm-set-flight { grid-template-columns: minmax(0, 1fr); }
 }
 @media (pointer: coarse) {
-  .fm-btn, .fm-chip { min-height: 44px; }
+  .fm-btn, .fm-chip, .fm-look .hud-prompt { min-height: 44px; } /* (the camera's line with no ship, LookPrompt.jsx: “Nav map” was 36 on an iPad) */
   /* every control in the menu a finger's size (measured on a touch phone, 390 × 844: the difficulty's and the
      stick's choices were 34 px, a slider 22, a question's line 20, the Map tab's buttons 36, Reset all 25) */
   .fm :is(.universe-seg, .universe-hangar-slots) button { min-height: 44px; }

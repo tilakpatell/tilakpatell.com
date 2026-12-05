@@ -1,5 +1,6 @@
 import { UNIVERSES } from '../universe/universes';
-import { classicPathFor, readStart, universePathFor, viewOf } from '../../lib/view';
+import { classicPathFor, homeView, readStart, universePathFor } from '../../lib/view';
+import { WORDS } from '../../lib/words';
 
 // The hidden worlds, one per fandom, each a page of its own (the universes
 // on the map that have one, and the pages inside them: Star Wars has the
@@ -62,9 +63,9 @@ export const worldAt = (pathname) =>
 // toast, the graphics note) goes in one place on all of them.
 export const flownAt = (pathname) => Boolean(worldAt(pathname)) || pathname === '/' || pathname === '/universe' || pathname.startsWith('/universe/');
 
-// The way out of a world, for the view the visitor is in (the glossary's
-// last row): "Universe map", back to this world's place on the map, or
-// "Classic site", to the pages, for one who reads the site as pages. For a
+// The way out of a world, to the view the visitor kept (lib/view's homeView;
+// a world is in neither): "Universe map", back to this world's place on the
+// map, or "Classic site", to the pages, for one who reads the site as pages. For a
 // world's HUD Menu (runtime/hud's Menu takes it as it is).
 export const wayOut = (pathname, start = readStart()) =>
-  viewOf(pathname, start) === 'classic' ? { label: 'Classic site', to: classicPathFor(pathname) } : { label: 'Universe map', to: universePathFor(pathname) };
+  homeView(start) === 'classic' ? { label: WORDS.classicSite, to: classicPathFor(pathname) } : { label: WORDS.universeMap, to: universePathFor(pathname) };

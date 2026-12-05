@@ -13,8 +13,8 @@ import './launch.css';
 // (the page, or the map's loading screen under it), and the planet's edge
 // doesn't rise in again. A modal dialog, portalled outside #root: the page
 // behind it is inert while it's up (useLaunch's useFullPage). Esc skips a
-// first visit's welcome to the universe and takes a return's main way in;
-// on the tour it skips the intro. The main button has the focus from the
+// first visit's welcome to the universe, takes a return's main way in and
+// puts a replay away; on the tour it skips the intro. The main button has the focus from the
 // start, so Enter takes it, but its ring is drawn only once a key has been
 // pressed (data-keys, launch.css): a visitor with a mouse or a thumb never
 // asked for one.

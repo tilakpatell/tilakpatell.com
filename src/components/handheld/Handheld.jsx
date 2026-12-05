@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { BIG_SCREEN_EVENT, handheld } from '../../lib/handheld';
+import { INTRO_EVENT } from '../../lib/visit';
 import { bigScreenOnly, placeName, routeOf, stayAt } from './rules';
 
 // The site on a phone (lib/handheld): the classic pages, and nothing of the
@@ -58,10 +59,12 @@ function PhoneOnly({ pathname, children }) {
     };
     window.addEventListener(BIG_SCREEN_EVENT, ask);
     window.addEventListener('tp:cockpit', ask);
+    window.addEventListener(INTRO_EVENT, ask); // (the intro again: it is the universe's)
     document.addEventListener('click', click, true);
     return () => {
       window.removeEventListener(BIG_SCREEN_EVENT, ask);
       window.removeEventListener('tp:cockpit', ask);
+      window.removeEventListener(INTRO_EVENT, ask);
       document.removeEventListener('click', click, true);
     };
   }, []);

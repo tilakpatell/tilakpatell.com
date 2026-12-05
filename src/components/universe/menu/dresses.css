@@ -334,6 +334,13 @@
 .hud-pause-chip.fm[data-dress='xwing'] { border-radius: 0; border-color: rgb(127 178 255 / 0.45); font-family: 'BF Univers Condensed', var(--font-sans); letter-spacing: 0.18em; text-transform: uppercase; }
 .hud-pause-chip.fm[data-dress='cruiser'] { border-color: rgb(151 206 76 / 0.6); font-family: 'Luckiest Guy', var(--font-sans); font-weight: 400; letter-spacing: 0.03em; }
 .hud-pause-chip.fm[data-dress='rv'] { border-radius: 4px; border-color: rgb(127 214 255 / 0.4); font-family: 'Courier Prime', var(--font-mono); }
+/* (and the view switch beside it, universe/hud.css: its corners and line, the house's type) */
+.view-switch[data-dress='falcon'] { border-radius: 3px; border-color: rgb(255 179 71 / 0.4); }
+.view-switch[data-dress='xwing'] { border-radius: 0; border-color: rgb(127 178 255 / 0.45); }
+.view-switch[data-dress='cruiser'] { border-color: rgb(151 206 76 / 0.6); }
+.view-switch[data-dress='rv'] { border-radius: 4px; border-color: rgb(127 214 255 / 0.4); }
+.view-switch:is([data-dress='falcon'], [data-dress='rv']) > button { border-radius: 2px; }
+.view-switch[data-dress='xwing'] > button { border-radius: 0; }
 
 /* (a phone: the stencils and the lab's label would sit over the scrolling tab, so they go) */
 @media (max-width: 640px), (max-height: 520px) {

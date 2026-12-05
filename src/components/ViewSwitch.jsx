@@ -2,13 +2,17 @@ import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { IconClassic, IconUniverse } from './icons';
 import { useAchievements } from './Achievements';
-import { START_KEY, VIEW_EVENT, classicPathFor, readStart, saveStart, universePathFor, viewOf } from '../lib/view';
+import { START_KEY, VIEW_EVENT, classicPathFor, homeView, readStart, saveStart, switchFaces, universePathFor, viewOf } from '../lib/view';
+import { WORDS } from '../lib/words';
 import { handheld, openBigScreen } from '../lib/handheld';
 
 // The way between the two views of the site, both ways, from anywhere: the
 // universe (the map) and the classic site (the pages). Picking one goes to the
 // same place in it (Experience's station, or its page) and keeps the pick, so
 // the front door opens there next time. See lib/view.js.
+// `view` is where the page is: 'universe', 'classic', or 'world' for a world
+// or any other page, which is in neither; `home` is the view its way out
+// leads to (the kept pick's, the universe till there is one).
 // eslint-disable-next-line react-refresh/only-export-components
 export function useView() {
   const { pathname } = useLocation();
@@ -28,7 +32,9 @@ export function useView() {
   // (a phone is always on the classic site: its Universe says the universe
   // needs a bigger screen, components/handheld, and the pick stays as it was)
   const phone = handheld();
-  const view = phone ? 'classic' : viewOf(pathname, start);
+  const at = viewOf(pathname, start);
+  const view = phone && at === 'universe' ? 'classic' : at;
+  const home = phone ? 'classic' : homeView(start);
   const switchTo = useCallback(
     (next) => {
       if (phone) {
@@ -43,33 +49,40 @@ export function useView() {
       if (to !== pathname) navigate(to);
       if (changed)
         // one sentence: a toast is gone in under four seconds
-        notify(next === 'classic' ? 'Classic site' : 'The universe', 'The site opens here from now on.');
+        notify(next === 'classic' ? WORDS.classicSite : WORDS.universeSwitch, 'The site opens here from now on.');
     },
     [phone, pathname, navigate, notify],
   );
-  return { view, start, switchTo };
+  return { view, home, start, switchTo };
 }
 
-const OPTIONS = [
-  { id: 'universe', label: 'Universe', title: 'Universe: fly through the site in 3D', phoneTitle: 'Universe: on a laptop, a desktop or an iPad', Icon: IconUniverse },
-  { id: 'classic', label: 'Classic', title: 'Classic: the site as pages to read', Icon: IconClassic },
-];
+const ICONS = { universe: IconUniverse, classic: IconClassic };
+// (a phone's Universe opens the card that says where the universe does)
+const PHONE_TITLE = { universe: `${WORDS.universeSwitch}: on a laptop, a desktop or an iPad` };
 
+// What it shows is lib/view's switchFaces: in a view, that one pressed; in a
+// world neither, both ways back, the kept pick's leading (a ring, extras.css).
 // `size` 'bar' sits in the nav, where the words go when room is short:
-// `labels` 'all', then 'active' (only the view you're in is named), then
-// 'none' (icons, named for screen readers). 'menu' is the phone menu's
-// full-width version.
-export default function ViewSwitch({ size = 'bar', labels = 'all', className = '' }) {
-  const { view, switchTo } = useView();
+// `labels` 'all', then 'active' (only the view you're in, or the way back
+// that leads, is named), then 'none' (icons, named for screen readers).
+// 'menu' is the phone menu's full-width version; 'hud' the map's, on glass
+// beside the Esc Menu chip where the nav is put away (universe/hud.css).
+export default function ViewSwitch({ size = 'bar', labels = 'all', className = '', dress }) {
+  const { view, home, switchTo } = useView();
   const phone = handheld();
+  const away = view === 'world';
   return (
-    <div className={`view-switch switch ${className}`} data-size={size} data-tour="view" role="group" aria-label="View the site as">
-      {OPTIONS.map(({ id, label, title, phoneTitle, Icon }) => (
-        <button key={id} type="button" aria-pressed={view === id} title={(phone && phoneTitle) || title} aria-haspopup={phone && phoneTitle ? 'dialog' : undefined} onClick={() => switchTo(id)}>
-          <Icon className="h-4 w-4 flex-none" aria-hidden="true" />
-          <span className={labels === 'all' || (labels === 'active' && view === id) ? 'view-switch-label' : 'sr-only'}>{label}</span>
-        </button>
-      ))}
+    <div className={`view-switch switch ${className}`} data-size={size} data-dress={dress} data-away={away ? '' : undefined} data-tour="view" role="group" aria-label={away ? 'Back to the site' : 'View the site as'}>
+      {switchFaces(view, home).map(({ id, label, pressed, back, lead, title }) => {
+        const Icon = ICONS[id];
+        const card = phone && PHONE_TITLE[id];
+        return (
+          <button key={id} type="button" aria-pressed={back ? undefined : pressed} aria-label={back && !card ? title : undefined} data-lead={lead ? '' : undefined} title={card || title} aria-haspopup={card ? 'dialog' : undefined} onClick={() => switchTo(id)}>
+            <Icon className="h-4 w-4 flex-none" aria-hidden="true" />
+            <span className={labels === 'all' || (labels === 'active' && (pressed || lead)) ? 'view-switch-label' : 'sr-only'}>{label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

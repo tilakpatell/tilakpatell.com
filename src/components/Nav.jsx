@@ -1,22 +1,19 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, NavLink, useLocation, useNavigationType } from 'react-router-dom';
-import { RiCheckLine, RiCloseLine, RiGithubFill, RiLinkedinBoxFill, RiLockLine, RiMenuLine, RiMoonClearLine, RiRestartLine, RiSearchLine, RiSettings3Line, RiSunLine, RiTerminalBoxLine } from 'react-icons/ri';
+import { RiCloseLine, RiGithubFill, RiLinkedinBoxFill, RiMenuLine, RiMoonClearLine, RiSearchLine, RiSettings3Line, RiSunLine, RiTerminalBoxLine } from 'react-icons/ri';
 import { openPalette, openSettings, shortcutLabel } from '../lib/palette';
 import { jumpTo } from '../lib/anchors';
 import { profile } from '../data/profile';
-import { useAchievements } from './Achievements';
 import { useTheme } from '../theme/ThemeProvider';
 import { useFun } from '../fun/FunProvider';
-import { FAN_THEMES, THEMES, THEME_ORDER } from '../theme/themes';
 import Wordmark from './Wordmark';
-import { CUSTOM_PRESETS } from '../theme/custom';
+import { ThemeOptions, ThemePicker } from './theme';
 import { DROPS, dropped, nextFit } from './navFit';
-import { restartSite } from '../lib/restart';
 import { isFeedMove } from './feed/feed';
 import ViewSwitch, { useView } from './ViewSwitch';
+import { frontOf } from '../lib/view';
 import { BIG_SCREEN_EVENT, handheld } from '../lib/handheld';
-import { useAmbienceSetting } from './ambience/setting';
 
 // The universe isn't one of them: the view switch next to the name goes
 // there (and back), from wherever you are.
@@ -26,199 +23,6 @@ const LINKS = [
   { to: '/travel', label: 'Travel' },
   { to: '/contact', label: 'Contact' },
 ];
-
-// Your own colour: a few presets, or any colour at all. The text drawn in it
-// and on it is kept readable (see theme/custom.js).
-function CustomColor({ onPick }) {
-  const { pinned, customColor, setCustomColor } = useTheme();
-  const on = pinned === 'custom';
-  return (
-    <div className="color-pick" role="group" aria-label="Your own colour">
-      {CUSTOM_PRESETS.map(([hex, name]) => (
-        <button
-          key={hex}
-          type="button"
-          className="color-dot"
-          style={{ background: hex }}
-          aria-pressed={on && customColor === hex}
-          aria-label={name}
-          title={name}
-          onClick={() => {
-            setCustomColor(hex);
-            onPick?.();
-          }}
-        />
-      ))}
-      <label className="color-input" title="Any colour">
-        <span className="sr-only">Pick any colour</span>
-        <input type="color" value={customColor} onChange={(e) => setCustomColor(e.target.value)} />
-      </label>
-    </div>
-  );
-}
-
-// Site colours: a small "Auto" control that explains what the colours mean.
-// Auto follows the page; picking a company keeps its colours everywhere.
-// `compact` lays them out as chips, for the phone menu.
-// The themes' backgrounds behind the classic site (components/ambience), on or off.
-function AmbienceToggle({ compact }) {
-  const [on, set] = useAmbienceSetting();
-  if (compact)
-    return (
-      <button type="button" className="theme-chip mt-3" aria-pressed={on} onClick={() => set(!on)}>
-        Backgrounds: {on ? 'on' : 'off'}
-      </button>
-    );
-  return (
-    <button type="button" className="flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left text-sm hover:bg-[var(--surface-2)]" aria-pressed={on} onClick={() => set(!on)}>
-      <span className="flex-1">
-        <span className="text-ink">Backgrounds</span>
-        <span className="block text-xs text-muted">Behind the classic site</span>
-      </span>
-      <span className="text-xs font-semibold text-muted">{on ? 'On' : 'Off'}</span>
-    </button>
-  );
-}
-
-function ThemeOptions({ onPick, compact = false }) {
-  const { active, pinned, pin } = useTheme();
-  const { unlocked } = useAchievements();
-  const choose = (id) => {
-    pin(id);
-    onPick?.();
-  };
-  if (compact) {
-    const fans = FAN_THEMES.filter((f) => unlocked.includes(f.achievement));
-    const locked = FAN_THEMES.length - fans.length;
-    const chip = (id, label, color) => (
-      <button key={id ?? 'auto'} type="button" className="theme-chip" aria-pressed={pinned === id || (!pinned && id === null)} onClick={() => choose(id)}>
-        <span className="theme-chip-dot" style={{ background: color }} aria-hidden="true" />
-        {label}
-      </button>
-    );
-    return (
-      <div>
-        <div role="group" aria-label="Site colours" className="flex flex-wrap gap-2">
-          {chip(null, 'Auto', THEMES[active].swatch)}
-          {THEME_ORDER.map((id) => chip(id, THEMES[id].label, THEMES[id].swatch))}
-          {fans.map((f) => chip(f.id, THEMES[f.id].label, THEMES[f.id].swatch))}
-        </div>
-        <p className="label mt-4">Your colour</p>
-        <CustomColor onPick={onPick} />
-        <AmbienceToggle compact />
-        {locked > 0 && (
-          <p className="mt-3 text-xs text-muted">
-            {locked} more {locked === 1 ? 'unlocks' : 'unlock'} through easter eggs.
-          </p>
-        )}
-      </div>
-    );
-  }
-  const row = 'flex w-full items-center gap-3 rounded-md px-2.5 py-2 text-left text-sm hover:bg-[var(--surface-2)]';
-  return (
-    <div role="group" aria-label="Site colours">
-      <button type="button" className={row} aria-pressed={!pinned} onClick={() => choose(null)}>
-        <span className="grid h-4 w-4 place-items-center rounded-full border border-line-strong" aria-hidden="true">
-          <span className="swatch-dot h-2 w-2 rounded-full" style={{ background: THEMES[active].swatch }} />
-        </span>
-        <span className="flex-1">
-          <span className="font-semibold text-ink">Auto</span>
-          <span className="block text-xs text-muted">Follows the page you’re on</span>
-        </span>
-        {!pinned && <RiCheckLine className="h-4 w-4 text-accent" aria-hidden="true" />}
-      </button>
-      <div className="my-1 h-px bg-[var(--border)]" />
-      {THEME_ORDER.map((id) => {
-        const t = THEMES[id];
-        const on = pinned === id;
-        return (
-          <button key={id} type="button" className={row} aria-pressed={on} onClick={() => choose(id)}>
-            <span className="swatch-dot h-4 w-4 flex-none rounded-full" style={{ background: t.swatch }} aria-hidden="true" />
-            <span className="flex-1 text-ink">{t.company}</span>
-            {on && <RiCheckLine className="h-4 w-4 text-accent" aria-hidden="true" />}
-          </button>
-        );
-      })}
-      <div className="my-1 h-px bg-[var(--border)]" />
-      <p className="px-2.5 pb-0.5 pt-2 text-xs text-muted">Your colour</p>
-      <CustomColor onPick={onPick} />
-      <div className="my-1 h-px bg-[var(--border)]" />
-      <p className="px-2.5 pb-1 pt-2 text-xs text-muted">
-        Unlocked by easter eggs: {FAN_THEMES.filter((f) => unlocked.includes(f.achievement)).length} of {FAN_THEMES.length}
-      </p>
-      {FAN_THEMES.map((f, i) => {
-        const t = THEMES[f.id];
-        const open = unlocked.includes(f.achievement);
-        const on = pinned === f.id;
-        // several colours behind one easter egg show their hint once
-        const sharing = FAN_THEMES.filter((g) => g.achievement === f.achievement);
-        if (!open && FAN_THEMES.findIndex((g) => g.achievement === f.achievement) !== i) return null;
-        return open ? (
-          <button key={f.id} type="button" className={row} aria-pressed={on} onClick={() => choose(f.id)}>
-            <span className="swatch-dot h-4 w-4 flex-none rounded-full" style={{ background: t.swatch }} aria-hidden="true" />
-            <span className="flex-1 text-ink">{t.company}</span>
-            {on && <RiCheckLine className="h-4 w-4 text-accent" aria-hidden="true" />}
-          </button>
-        ) : (
-          <div key={f.id} className={`${row} cursor-default hover:bg-transparent`}>
-            <RiLockLine className="h-4 w-4 flex-none text-muted" aria-hidden="true" />
-            <span className="flex-1 text-muted">
-              <span className="sr-only">{sharing.length > 1 ? `${sharing.length} locked colours` : 'Locked colours'}. Hint: </span>
-              {f.hint}
-              {sharing.length > 1 && <span className="text-fine"> ({sharing.length} colours)</span>}
-            </span>
-          </div>
-        );
-      })}
-      <div className="my-1 h-px bg-[var(--border)]" />
-      <AmbienceToggle />
-    </div>
-  );
-}
-
-export function ThemePicker({ nameless = false }) {
-  const { active, pinned } = useTheme();
-  const [open, setOpen] = useState(false);
-  const wrap = useRef(null);
-  useEffect(() => {
-    if (!open) return undefined;
-    const down = (e) => !wrap.current?.contains(e.target) && setOpen(false);
-    const key = (e) => e.key === 'Escape' && setOpen(false);
-    document.addEventListener('pointerdown', down);
-    document.addEventListener('keydown', key);
-    return () => {
-      document.removeEventListener('pointerdown', down);
-      document.removeEventListener('keydown', key);
-    };
-  }, [open]);
-  const t = THEMES[active];
-  return (
-    <div ref={wrap} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-        aria-controls="theme-panel"
-        className="nav-search whitespace-nowrap"
-        data-tip="Site colours"
-      >
-        <span className="h-3 w-3 rounded-full" style={{ background: t.swatch, boxShadow: '0 0 0 3px color-mix(in srgb, var(--text) 16%, transparent)' }} aria-hidden="true" />
-        <span className={nameless ? 'sr-only' : 'theme-pick-label'}>
-          <span className="sr-only">Site colours: </span>
-          {pinned ? t.label : `Auto · ${t.label}`}
-        </span>
-      </button>
-      {open && (
-        <div id="theme-panel" className="card dialog absolute right-0 top-[calc(100%+10px)] z-50 max-h-[calc(100dvh-110px)] w-[19rem] overflow-y-auto p-2" style={{ background: 'var(--surface)' }}>
-          <p className="px-2.5 pb-2 pt-1.5 text-xs leading-relaxed text-muted">
-            The companies I’ve worked at, your own colour and the ones you find along the way. <span className="font-semibold text-ink">Auto</span> follows the page you’re on.
-          </p>
-          <ThemeOptions onPick={() => setOpen(false)} />
-        </div>
-      )}
-    </div>
-  );
-}
 
 export default function Nav() {
   const location = useLocation();
@@ -239,9 +43,9 @@ export default function Nav() {
   const { mode, toggleMode, active, pinned } = useTheme();
   const { script } = useFun();
   const { view, start } = useView();
-  // the name goes to the front of the view you're in: the home page, or the
-  // map (at the front door only for whoever picked it, so it doesn't ask again)
-  const front = view === 'classic' ? '/home' : start === 'universe' ? '/' : '/universe';
+  // the name goes to the front of the view you're in; in a world, of the
+  // view its way out leads to (lib/view's frontOf)
+  const front = frontOf(view, start);
 
   // The bar never lets its contents spill past its ends (the Résumé button
   // used to stick out of the right end): while they're wider than the bar it
@@ -272,7 +76,7 @@ export default function Nav() {
     // settled: a menu left open with its button gone (the links came back) closes
     if (open && menuButton.current && getComputedStyle(menuButton.current).display === 'none') setOpen(false);
   }, [fit, round, open]);
-  useLayoutEffect(refit, [active, pinned, script, view, refit]);
+  useLayoutEffect(refit, [active, pinned, script, view, start, refit]);
   useEffect(() => {
     let frame = 0;
     const later = () => {
@@ -425,7 +229,7 @@ export default function Nav() {
           </button>
           <div className="hidden items-center lg:flex">
             <ThemePicker nameless={gone('colorName')} />
-            <button type="button" className={`${iconBtn} settings-gear`} onClick={openSettings} aria-label="Settings: quality, sound and this device" data-tip="Settings">
+            <button type="button" className={`${iconBtn} settings-gear`} onClick={openSettings} aria-label="Settings" data-tip="Settings">
               <RiSettings3Line className="h-[18px] w-[18px]" aria-hidden="true" />
             </button>
           </div>
@@ -463,7 +267,7 @@ export default function Nav() {
       {open &&
         createPortal(
         <div id="mobile-menu" className={`mobile-menu ${menu ? '' : 'lg:hidden'}`}>
-          <p className="eyebrow">View the site as</p>
+          <p className="eyebrow">{view === 'world' ? 'Back to the site' : 'View the site as'}</p>
           <ViewSwitch size="menu" className="mt-3" />
           {handheld() && <p className="mt-2 text-sm text-muted">The universe opens on a laptop, a desktop or an iPad.</p>}
           <ul className="mt-5 divide-y divide-[var(--border)]">
@@ -509,9 +313,6 @@ export default function Nav() {
               }}
             >
               <RiSettings3Line className="h-4 w-4" aria-hidden="true" /> Settings
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={restartSite}>
-              <RiRestartLine className="h-4 w-4" aria-hidden="true" /> Start over
             </button>
             <a href={profile.linkedin.url} target="_blank" rel="noopener noreferrer" className="btn btn-ghost w-11 px-0" aria-label="LinkedIn">
               <RiLinkedinBoxFill className="h-5 w-5" />
