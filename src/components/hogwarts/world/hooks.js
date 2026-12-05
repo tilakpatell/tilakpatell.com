@@ -36,7 +36,8 @@ export function createGroundsHouse(look) {
 }
 export const createHogwartsHouse = (look = {}) => createHouse(look);
 
-export function gradeNode(tex, uNight) {
+// (`drain`: how much of the night's moonlit drain, 1 as the hour has it: the arrival's grade takes less, world/arrival/grade.js)
+export function gradeNode(tex, uNight, drain = float(1)) {
   const uv = screenUV;
   const off = uv.sub(0.5);
   const rgb = tex.sample(uv).rgb;
@@ -51,7 +52,7 @@ export function gradeNode(tex, uNight) {
   // (and its colour drained toward a cold blue, as an eye sees by moonlight: a moonlit lawn grey-blue,
   // not green; the windows and the lamps, bright, keep theirs)
   // (up to the mid-greys a moonlit lawn reaches under the night's lifted exposure; a lit window is far over them)
-  const dim = uNight.mul(float(1).sub(smoothstep(0.35, 0.85, lum)));
+  const dim = uNight.mul(drain).mul(float(1).sub(smoothstep(0.35, 0.85, lum)));
   const moonlit = mix(graded, vec3(0.62, 0.72, 1.0).mul(dot(graded, LUMA)), dim.mul(0.7));
   const night = mix(moonlit, moonlit.mul(vec3(0.86, 0.95, 1.12)), dim.mul(0.6));
   const vignette = float(1).sub(pow(length(off.mul(vec2(1.1, 1))).mul(1.25), 2.6).mul(0.24));

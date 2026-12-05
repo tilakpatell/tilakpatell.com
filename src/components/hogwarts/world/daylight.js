@@ -11,6 +11,8 @@
 //     follow(camera),           the key light kept over the camera (its shadow’s cascades fit there)
 //     key,                      the last keyLight (dir, colour, intensity, moon)
 //     dim(k),                   the key light and the sky light at k of the day's from the next set() (1: as they are)
+//     grade({ tint, exposure }), from the next set(): the house shade times tint ([r, g, b]) and the eye at exposure of
+//                               the hour's (grade() with nothing: as the hour has them)
 //     dispose() }               the renderer’s exposure put back
 
 import * as THREE from 'three';
@@ -18,6 +20,7 @@ import { keyLight, shadeOf, skyColour, skyLight } from '../rules/clock';
 
 const GREEN = new THREE.Color(0x3d4a2c); // (the light up off the lawns and the forest, dimmed)
 const COLD = new THREE.Color(0.42, 0.44, 0.47); // (the shade the dementors drain it toward)
+const TINT = new THREE.Color();
 
 export function createDaylight({ scene, renderer = null, house = null, sky = null, sun, hemi }) {
   const exposureWas = renderer?.toneMappingExposure ?? null;
@@ -26,6 +29,8 @@ export function createDaylight({ scene, renderer = null, house = null, sky = nul
   const shade = new THREE.Color();
   let key = null;
   let dimK = 1;
+  let tint = [1, 1, 1];
+  let gradeExposure = 1;
   return {
     get key() {
       return key;
@@ -42,7 +47,7 @@ export function createDaylight({ scene, renderer = null, house = null, sky = nul
       // (the haze’s colour by day, a dim blue of its own by night: rules/clock.js’s skyColour)
       hemi.color.setRGB(...skyColour(l));
       hemi.groundColor.copy(GREEN).multiplyScalar(0.45 + 0.55 * Math.min(1, Math.max(0, (l.sun.el + 0.1) / 0.4)));
-      if (renderer) renderer.toneMappingExposure = base * l.exposure;
+      if (renderer) renderer.toneMappingExposure = base * l.exposure * gradeExposure;
       if (scene.fog) {
         scene.fog.color.setRGB(...l.fog.colour);
         scene.fog.density = l.fog.density;
@@ -50,7 +55,7 @@ export function createDaylight({ scene, renderer = null, house = null, sky = nul
       if (house) {
         house.sky({ low: scene.fog?.color ?? new THREE.Color(...l.fog.colour), high: scene.fog?.color ?? new THREE.Color(...l.fog.colour), sunDir: dir });
         house.light({ sun, hemi });
-        house.set({ shadow: shade.setRGB(...shadeOf(l, key)).lerp(COLD, cold * 0.85) });
+        house.set({ shadow: shade.setRGB(...shadeOf(l, key)).multiply(TINT.setRGB(...tint)).lerp(COLD, cold * 0.85) });
       }
       // (dimmed after the house has taken its measure of the full light, so what is lit by its own lamps,
       // the arrival's harbour and stair far under the grounds, is judged by the day's and not lifted)
@@ -60,6 +65,11 @@ export function createDaylight({ scene, renderer = null, house = null, sky = nul
     // (the arrival's sets under the rock: the moon and the sky reached into the cave on a tier without shadows)
     dim(k) {
       dimK = Math.min(1, Math.max(0, Number(k) || 0));
+    },
+    // (a mood over the hour's light, a ride's own: the arrival's night grade, world/arrival/grade.js)
+    grade({ tint: t = [1, 1, 1], exposure = 1 } = {}) {
+      tint = [...t];
+      gradeExposure = exposure;
     },
     follow(camera) {
       sun.position.copy(camera.position).addScaledVector(dir, 120);
