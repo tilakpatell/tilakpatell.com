@@ -299,7 +299,9 @@ describe('a flight sent to a spot', () => {
 // (each makes the ground's leaves in process, a second or two alone, longer on a busy machine)
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
-const SEARCH = '?at=12,-40,90';
+// (dry ground on e:9,4:120:0 since each generated planet's biomes and land became its own,
+// lib/land/flight/biomeSets.js: the start at 12,-40 is a crater floor under its lava now, 20,-40's flat)
+const SEARCH = '?at=20,-40,90';
 const press = (...codes) => ({ axis: () => 0, action: () => false, stick: { x: 0, y: 0 }, keys: new Set(codes), pressed: new Set(codes) });
 // one frame: the landing's clock (performance, faked) moved by the frame's time, the answers let in
 async function frame(world, dt = 1 / 10, s = snap()) {
