@@ -280,7 +280,7 @@ export const MARKET = {
 };
 
 // the Cargo tab's hold (menu/CargoTab.jsx; market/manifest.js's rows)
-export const CARGO = {
+export const CARGO_TAB = {
   empty: 'Nothing in the hold. What you mine, salvage and buy to trade is kept here, and a station’s works make it into more.',
   worth: (n) => `worth ${credits(n)}`,
   fill: (used, room) => `${used} of ${room} units of room used`,

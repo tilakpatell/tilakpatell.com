@@ -1,7 +1,7 @@
 import { useEconomy } from '../EconomyProvider';
 import { GOODS } from '../market/goods';
 import { WORKS } from '../market/works';
-import { MARKET, CARGO } from '../words';
+import { MARKET, CARGO_TAB as CARGO } from '../words';
 import { headOf } from '../../hangar/hangarHead';
 import GoodIcon from './GoodIcon';
 import './cargo.css';
