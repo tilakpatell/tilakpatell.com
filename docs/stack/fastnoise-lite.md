@@ -12,7 +12,7 @@ The census row is in [README.md](README.md): one file imports it, `src/lib/land/
 
 - `biomes.js` beside it: the two climate fields the biome weights come from.
 - `field.js` beside it: a planet's height.
-- `characters.js` beside it: a generated planet's land by its character, 3D noise of a direction on its sphere (`noise3For`, `cells3For`).
+- `characters.js` beside it: a generated planet's land by its character, 3D noise of a direction on its sphere (`noise3For`, `cells3For`): a range's valleys are cut along a noise's zero lines, a canyon's gorge and a mesa's cliff along its contours, craters by the distance to a cell's point.
 - `sphereField.js` beside it: a generated planet's climate, hills and detail on its sphere.
 
 ## How the site uses it

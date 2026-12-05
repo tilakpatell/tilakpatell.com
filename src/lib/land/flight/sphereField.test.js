@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CLIMATE_SPHERE, SLOPE_STEP, sphereField } from './sphereField';
+import { CLIMATE_SPHERE, SHORE, SLOPE_STEP, shoreOf, sphereField } from './sphereField';
 import { CHARACTERS } from './characters';
 import { weightsAt } from './biomes';
 import { angleBetween, chartOf, dirOfLatLon, dirOfUv } from './sphere';
@@ -68,5 +68,48 @@ describe('sphereField', () => {
     const f = sphereField(roundSpec({ type: 'forest', kind: 'continents' }));
     const mean = (lat) => Array.from({ length: 72 }, (_, k) => f.climateAt(dirOfLatLon(lat, k * 5))[0]).reduce((a, b) => a + b) / 72;
     expect(mean(0)).toBeGreaterThan(mean(80) + 0.2);
+  });
+
+  it('lays a shore at a third of the land’s slope: shoreOf rises with the land and is the land’s own from SHORE out', () => {
+    expect(shoreOf(0)).toBe(0);
+    expect(shoreOf(SHORE)).toBe(SHORE);
+    expect(shoreOf(-SHORE)).toBe(-SHORE);
+    expect(shoreOf(SHORE + 50)).toBe(SHORE + 50);
+    expect(shoreOf(1) / 1).toBeCloseTo(0.3, 1);
+    for (let d = -SHORE - 5; d < SHORE + 5; d += 0.5) expect(shoreOf(d + 0.5)).toBeGreaterThan(shoreOf(d));
+  });
+
+  it('answers the land’s marks with its height, and none on a place’s levelled ground', () => {
+    const spec = roundSpec({ type: 'rock', kind: 'mesas' });
+    const f = sphereField(spec);
+    let rocky = 0;
+    for (const d of randomDirs(3000, 17)) {
+      const g = f.groundAt(d);
+      expect(g.h).toBe(f.heightAt(d));
+      expect(g.rock).toBeGreaterThanOrEqual(0);
+      expect(g.rock).toBeLessThanOrEqual(1);
+      if (g.rock > 0.5) rocky++;
+    }
+    expect(rocky).toBeGreaterThan(10);
+    const at = f.groundAt(spec.pois[0].dir);
+    expect(at.rock).toBe(0);
+    expect(at.sed).toBe(0);
+    const s = f.sample(spec.pois[0].dir);
+    expect([s.rock, s.sed]).toEqual([0, 0]);
+  });
+
+  it('keeps a mark for a fine sampler and drops it for a coarse one, the height the same either way', () => {
+    const spec = roundSpec({ type: 'rock', kind: 'mesas' });
+    const f = sphereField(spec);
+    let marked = 0;
+    for (const d of randomDirs(2000, 19)) {
+      const fine = f.groundAt(d, 8), far = f.groundAt(d, 512), own = f.groundAt(d);
+      expect(fine).toEqual(own);
+      expect(far.h).toBe(own.h);
+      expect(far.w).toEqual(own.w);
+      expect([far.rock, far.sed]).toEqual([0, 0]);
+      if (own.rock > 0) marked++;
+    }
+    expect(marked).toBeGreaterThan(20);
   });
 });
