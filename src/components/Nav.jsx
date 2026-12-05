@@ -195,7 +195,7 @@ export default function Nav() {
           <Link to={front} className="wordmark flex-none rounded-md" aria-label="Tilak Patel, home">
             <Wordmark />
           </Link>
-          <ViewSwitch labels={gone('viewActive') ? 'none' : gone('viewLabel') ? 'active' : 'all'} />
+          <ViewSwitch labels={gone('viewActive') ? 'none' : gone('viewLabel') ? 'active' : 'all'} arrow={!gone('viewBack')} />
         </div>
 
         {!collapsed && (

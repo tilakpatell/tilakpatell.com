@@ -27,6 +27,11 @@ html[data-flight] .guide-btn { display: none; }
 html[data-flight] .tour-offer { display: none; }
 /* (the guide's corner sits over the menu's tabs on a phone, and the tour's offer over its foot: put away while it's open, the Help tab has both) */
 body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
+/* and the camera's line gives way to the guide where the two would cross (a tablet on its side: the panel reaches
+   the middle of the foot), as the tour's offer does; on a wide screen both have room */
+@media (max-width: 1279px) {
+  body:has(#guide-panel) .fm-look { visibility: hidden; }
+}
 /* the camera's line at the foot, with no ship (LookPrompt.jsx): the kit's
    prompt in the house glass, centred at the foot where a flight's strip
    sits; its line over the pills on glass too, never bare over the 3D */
