@@ -15,7 +15,9 @@ export function probe({ rest = true } = {}) {
   const round = (r) => ({ x: Math.round(r.x * 10) / 10, y: Math.round(r.y * 10) / 10, w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 });
   const name = (el) => {
     const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/).filter((c) => c && !/[[\]:/]/.test(c)).slice(0, 3) : [];
-    return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${cls.length ? `.${cls.join('.')}` : ''}`;
+    // (an id React made up, _r_3_, is a different one on every page: left out)
+    const id = el.id && !/^_r_|^:r/.test(el.id) ? `#${el.id}` : '';
+    return `${el.tagName.toLowerCase()}${id}${cls.length ? `.${cls.join('.')}` : ''}`;
   };
   // the element and what holds it, nearest first: enough to find it in the
   // code, and to say whose it is
@@ -96,14 +98,13 @@ export function probe({ rest = true } = {}) {
     // (an inline link that wraps: its first line's box)
     return { x: box.left, y: box.top, width: box.right - box.left, height: box.bottom - box.top };
   };
-  // a link in running text: inline, with words of the sentence beside it
+  // a link or a word-button in running text: inline, with the sentence's words beside it
   const inlineLink = (el) => {
-    if (el.tagName !== 'A' || !getComputedStyle(el).display.startsWith('inline') || getComputedStyle(el).display !== 'inline') return false;
+    if (!/^(A|BUTTON)$/.test(el.tagName) || !/^inline(-block)?$/.test(getComputedStyle(el).display)) return false;
     const p = el.parentElement;
-    if (!p) return false;
-    const own = (el.textContent ?? '').trim().length;
-    const around = [...p.childNodes].filter((n) => n.nodeType === 3 && n.textContent.trim().length > 1).reduce((s, n) => s + n.textContent.trim().length, 0);
-    return around > 0 && own > 0;
+    if (!p || !(el.textContent ?? '').trim()) return false;
+    // (words of the sentence beside it, or the next word of a list set as a line: "Java, Python, C")
+    return [...p.childNodes].some((n) => n !== el && (n.nodeType === 3 ? n.textContent.trim().length > 0 : n.nodeType === 1 && /^inline(-block)?$/.test(getComputedStyle(n).display)));
   };
   const controls = [];
   const offEdge = [];
@@ -146,7 +147,10 @@ export function probe({ rest = true } = {}) {
     // (what its own box cuts off, scrolled away inside it, is not on the screen)
     if (inner && /(hidden|clip|auto|scroll)/.test(`${s.overflowX} ${s.overflowY}`)) inner = { left: Math.max(inner.left, r.left), top: Math.max(inner.top, r.top), right: Math.min(inner.right, r.right), bottom: Math.min(inner.bottom, r.bottom) };
     const id = ++n;
-    fixed.push({ id, within, selector: selector(el), trail: trail(el), rect: round(r), inner: inner ? round({ x: inner.left, y: inner.top, width: inner.right - inner.left, height: inner.bottom - inner.top }) : null, content: hasContent(el), taps });
+    // (a box that takes no taps, laid across the screen to place what is in
+    // it, a toast's host, is where its contents are)
+    const box = !taps && inner ? { x: inner.left, y: inner.top, width: inner.right - inner.left, height: inner.bottom - inner.top } : r;
+    fixed.push({ id, within, selector: selector(el), trail: trail(el), rect: round(box), inner: inner ? round({ x: inner.left, y: inner.top, width: inner.right - inner.left, height: inner.bottom - inner.top }) : null, content: hasContent(el), taps });
     return id;
   };
   const ids = new Map();

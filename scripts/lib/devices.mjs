@@ -144,8 +144,13 @@ const OTHERS = [
   { lane: 'B universe', re: /[.#](uni|universe|hud|cockpit|navmap)(-[-\w]*)?\b/ },
 ];
 
+// (and what is this lane's wherever it is drawn: the guide, the palette's
+// layout, the toast, a phone's card and a world's cards, over the map too)
+const MINE = /[.#](guide-[-\w]*|palette[-\w]*|toast[-\w]*|big-screen[-\w]*|world-(gate|unfit)[-\w]*)\b/;
+
 export function ownerOf(f, { route, gotUniverse = false } = {}) {
   const trail = (f.trail ?? []).join(' ');
+  if (MINE.test((f.trail ?? []).slice(0, 4).join(' '))) return 'mine';
   for (const o of OTHERS) if (o.re.test(trail)) return o.lane;
   if (f.kind === 'error') return route === '/universe' && gotUniverse ? 'B universe' : 'mine';
   if (route === '/universe' && gotUniverse) return 'B universe';

@@ -107,6 +107,8 @@ describe('ownerOf', () => {
     // (a phone asked for the universe is on the classic site, under this lane's card)
     expect(ownerOf({ trail: ['button.btn', 'div.big-screen.card'] }, { route: '/universe', gotUniverse: false })).toBe('mine');
     expect(ownerOf({ kind: 'error' }, { route: '/home' })).toBe('mine');
+    // (the guide opened over the map is still the guide)
+    expect(ownerOf({ trail: ['button', 'div.guide-tabs.switch', 'div.guide-head-tabs', 'div#guide-panel.guide-panel'] }, { route: '/universe', gotUniverse: true })).toBe('mine');
   });
 });
 
