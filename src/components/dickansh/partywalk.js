@@ -11,7 +11,10 @@
 //   { start, solids, floors, ramps, bounds }; `people` [[x, z]] are the
 //   party's guests who stand where they are (./heroset.js's `standing`)
 // strideOn(walk, h, input, dt) → the walker's next h:
-//   h: { x, z, yaw, y, vy, speed, side }; input: hall.js's stride's
+//   h: { x, z, yaw, y, vy, speed, side }; input: hall.js's stride's. A long
+//   frame is walked in slices of at most STEP_DT, so a slow device walks at
+//   the same pace as a fast one; a frame past MAX_DT (a tab come back to)
+//   walks MAX_DT
 // placeOf(x, z, y) → the name of where that is, for the page to say
 // indoors(x, z) → whether that's inside the house's walls
 
@@ -93,8 +96,21 @@ export function placeOf(x, z, y = 0) {
   return 'The lawn';
 }
 
+export const STEP_DT = 0.05; // seconds: the longest slice a stride is taken in
+export const MAX_DT = 0.25; // and the most of a frame that's walked
+
 export function strideOn(walk, h, input, dt) {
-  dt = clamp(dt, 0, 0.05);
+  let left = clamp(dt, 0, MAX_DT);
+  if (!(left > 0)) return stride(walk, h, input, 0);
+  while (left > 1e-9) {
+    const slice = Math.min(left, STEP_DT);
+    h = stride(walk, h, input, slice);
+    left -= slice;
+  }
+  return h;
+}
+
+function stride(walk, h, input, dt) {
   const move = clamp(input.move || 0, -1, 1);
   const strafe = clamp(input.strafe || 0, -1, 1);
   const yaw = h.yaw - clamp(input.turn || 0, -1, 1) * FOOT.turn * dt;

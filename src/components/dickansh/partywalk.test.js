@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BODY, LEVEL, blocked, groundAt } from './granbyplan';
-import { PARTY_FLOORS, indoors, partyWalk, placeOf, strideOn } from './partywalk';
+import { MAX_DT, PARTY_FLOORS, STEP_DT, indoors, partyWalk, placeOf, strideOn } from './partywalk';
 
 const DT = 1 / 60;
 const walk = partyWalk('high');
@@ -136,5 +136,35 @@ describe('walking the party at Granby Ct', () => {
     h = go({ ...h, side: 0 }, { move: 1 }, 8);
     expect(h.y).toBeCloseTo(LEVEL.landing, 5);
     expect(placeOf(h.x, h.z, h.y)).toBe('The landing');
+  });
+});
+
+describe('the pace, whatever the frame rate', () => {
+  const run = (h, input, seconds, dt) => {
+    for (let t = 0; t < seconds - 1e-9; t += dt) h = strideOn(walk, h, input, dt);
+    return h;
+  };
+
+  it('walks as far in long frames as in short ones', () => {
+    const fast = run(at(0, 30), { move: 1 }, 3, 1 / 60);
+    for (const dt of [1 / 15, 1 / 8, 0.25]) {
+      const slow = run(at(0, 30), { move: 1 }, 3, dt);
+      expect(slow.z, `${dt}`).toBeCloseTo(fast.z, 1);
+    }
+  });
+
+  it('walks at most MAX_DT of a frame, in slices of at most STEP_DT', () => {
+    expect(STEP_DT).toBeLessThanOrEqual(0.05);
+    const once = strideOn(walk, at(0, 30), { move: 1 }, MAX_DT);
+    const stalled = strideOn(walk, at(0, 30), { move: 1 }, 10);
+    expect(stalled.z).toBeCloseTo(once.z, 6);
+    expect(stalled.z).toBeLessThan(30);
+  });
+
+  it('jumps and lands the same at 15 frames a second as at 60', () => {
+    const fast = run(at(0, 30), { press: once() }, 0.3, 1 / 60);
+    const slow = run(at(0, 30), { press: once() }, 0.3, 1 / 15);
+    expect(slow.y).toBeGreaterThan(0.2);
+    expect(slow.y).toBeCloseTo(fast.y, 1);
   });
 });

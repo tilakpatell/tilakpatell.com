@@ -10,11 +10,12 @@
 //
 // createHeroStage({ renderer, camera, env, detail, reduced, tell, onMode })
 //   → { on, start({ skip, clip }), release() (on from the real entry, its
-//   clip played), stop(), frame(dt, wall) → { own, scene, bloom,
+//   clip played), stop(), frame(dt, wall, pace) → { own, scene, bloom,
 //   island }, shake(camera), drag(dx, dy), zoom(k), click(e, el), hover(e,
 //   el), go(spot), fire(what), quad(w, h), island(scene), islandFrame(dt, t),
 //   walk(on, at) → Promise<bool> (at: { x, z, yaw }, inside the gate if
 //   none), walking, walker (its stick, jump, first and state), dispose }
+// `pace` is the frame's own seconds (to 0.25), which the walk keeps to.
 // While `own` is false (the count, the first half of the boom) the scene
 // draws what it was drawing, shaken; after that the party has the screen.
 // On low detail the party is let go AWAY ms after you leave it (a phone's
@@ -23,7 +24,7 @@
 
 import * as THREE from 'three';
 import { FOOT_FOV } from '../universe/shared/foot';
-import { CLIP_AT, ENTRY, advance, cueAt, titleAt } from './hero';
+import { CLIP_AT, ENTRY, PARTY_VIEW, advance, cueAt, titleAt } from './hero';
 
 export const AWAY = 30000;
 const BLOOM = 0.32;
@@ -44,8 +45,8 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
   let warp = null;
   let gone = false;
   let held = false; // the real entry is playing (the page lets it go)
-  const cam = { yaw: 0, pitch: 0.36, dist: 62, target: new THREE.Vector3(0, 3, 2) };
-  const goal = { yaw: 0, pitch: 0.36, dist: 62, target: new THREE.Vector3(0, 3, 2) };
+  const cam = { yaw: 0, pitch: PARTY_VIEW.pitch, dist: PARTY_VIEW.dist, target: new THREE.Vector3(...PARTY_VIEW.target) };
+  const goal = { yaw: 0, pitch: PARTY_VIEW.pitch, dist: PARTY_VIEW.dist, target: new THREE.Vector3(...PARTY_VIEW.target) };
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
   const drawn = new THREE.Vector2();
@@ -170,7 +171,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
         away = setTimeout(forget, AWAY);
       }
     },
-    frame(dt, wall) {
+    frame(dt, wall, pace = wall) {
       if (!on) return { own: false };
       if (entering) clock = advance(clock, wall * (reduced ? 1.5 : 1), Boolean(venue), held);
       const cue = entering ? cueAt(clock) : cueAt(ENTRY + 1);
@@ -207,7 +208,8 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
         if (cue.phase === 'boom') bloom += (1 - cue.u) * 3;
       } else if (walker?.on) {
         // on foot: the walker has the camera, through the person's own lens
-        walker.update(dt, partyT);
+        // (on the clock's own pace: a slow frame is walked whole, in partywalk's slices, not dropped)
+        walker.update(pace, partyT);
         const k = 1 - Math.exp(-dt * 4);
         if (Math.abs(camera.fov - FOOT_FOV) > 0.01) {
           camera.fov += (FOOT_FOV - camera.fov) * k;
@@ -234,6 +236,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
           camera.updateProjectionMatrix();
         }
       }
+      venue.near?.(camera.position);
       return { own: true, scene: venue.scene, bloom, cue };
     },
     // the count’s drum shaking the camera, and the boom
