@@ -1,5 +1,5 @@
 // Invincible's cars, from Daniel Zhabotinsky's low-poly cars on Sketchfab
-// (CC BY 4.0; public/models/invincible/credits.json names each) into
+// (CC BY 4.0; src/data/modelCredits.json names each) into
 // public/models/invincible/cars/: a car as two draws, so a street of them is
 // instanced (src/components/invincible/world/cars.js).
 //
