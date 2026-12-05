@@ -36,5 +36,9 @@
     "account": "MESHY_API_KEY_ACC_3",
     "words": true,
     "@12000": "01a16137-f849-717a-8685-55cda7a0b396"
+  },
+  "scots-pine:preview": {
+    "task": "01a24793-d6b3-736f-a07f-b8a73fcd10cf",
+    "account": "MESHY_API_KEY"
   }
 }
