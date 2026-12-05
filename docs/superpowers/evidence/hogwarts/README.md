@@ -1319,3 +1319,9 @@ A first visit opens on the arrival’s station, a set of its own with the ground
 
 The ride reaches the grounds at the path (28 s): the ground, its gravel and grass and the trees by the lake are in by then. Before on the left, after on the right, high, 29 s:
 ![](intro9-deferred-path.webp)
+## The grounds’ moon kept out of the arrival’s stair (`claude/hogwarts-intro-9-f`, 2026-12-05)
+
+The arrival asks for the grounds’ moon and sky light at 0.12 of themselves while its harbour, stair and Entrance Hall are up (`dim(k)`), but the module had wired that as a no-op since it was added; on low, with no shadows, the moon lit the stair’s rock walls through the rock, one side beige and one blue. The grounds now take it (`grounds.dim(k)`, through the daylight’s `dim(k)`: the key and sky lights scaled after the house look has taken its measure of the full light, held across the daylight’s relights). Low, 960 × 540, the stair at 117–119 s; before on the left:
+![](intro9-stair-low-dim.webp)
+
+Low’s walls there are still flat colour: low wears no scans, and giving it some would make low dearer.

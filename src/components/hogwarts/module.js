@@ -505,7 +505,7 @@ export default {
     // every boot (arrivalLater.js: a visitor already sorted never sees them)
     const arrival = arrivalLater(() => {
       const beforeArrival = new Set(scene.children);
-      const made = createArrival({ rt, scene, camera, house, tier, reduced, anchors: ANCHORS_C, heightAt: (x, z) => grounds.groundAt(x, z), sky: grounds.sky, lake: outside, lampCrest: grounds.lake?.lampCrest, hide: [], rooms, tell, saves: rt.saves, night: () => grounds.setHour(ARRIVAL_NIGHT), dim: () => {} });
+      const made = createArrival({ rt, scene, camera, house, tier, reduced, anchors: ANCHORS_C, heightAt: (x, z) => grounds.groundAt(x, z), sky: grounds.sky, lake: outside, lampCrest: grounds.lake?.lampCrest, hide: [], rooms, tell, saves: rt.saves, night: () => grounds.setHour(ARRIVAL_NIGHT), dim: (k) => grounds.dim?.(k) });
       arrivalOwn = new Set(scene.children.filter((o) => !beforeArrival.has(o)));
       return made;
     }, rt.saves);
