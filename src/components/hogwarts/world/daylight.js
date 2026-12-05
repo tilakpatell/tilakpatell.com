@@ -10,6 +10,7 @@
 //     set(light, { cold }),     the scene in that light (cold: the dementors’, 0…1, its shade drained toward grey)
 //     follow(camera),           the key light kept over the camera (its shadow’s cascades fit there)
 //     key,                      the last keyLight (dir, colour, intensity, moon)
+//     dim(k),                   the key light and the sky light at k of the day's from the next set() (1: as they are)
 //     dispose() }               the renderer’s exposure put back
 
 import * as THREE from 'three';
@@ -24,6 +25,7 @@ export function createDaylight({ scene, renderer = null, house = null, sky = nul
   const dir = new THREE.Vector3(0, 1, 0);
   const shade = new THREE.Color();
   let key = null;
+  let dimK = 1;
   return {
     get key() {
       return key;
@@ -50,6 +52,14 @@ export function createDaylight({ scene, renderer = null, house = null, sky = nul
         house.light({ sun, hemi });
         house.set({ shadow: shade.setRGB(...shadeOf(l, key)).lerp(COLD, cold * 0.85) });
       }
+      // (dimmed after the house has taken its measure of the full light, so what is lit by its own lamps,
+      // the arrival's harbour and stair far under the grounds, is judged by the day's and not lifted)
+      sun.intensity *= dimK;
+      hemi.intensity *= dimK;
+    },
+    // (the arrival's sets under the rock: the moon and the sky reached into the cave on a tier without shadows)
+    dim(k) {
+      dimK = Math.min(1, Math.max(0, Number(k) || 0));
     },
     follow(camera) {
       sun.position.copy(camera.position).addScaledVector(dir, 120);

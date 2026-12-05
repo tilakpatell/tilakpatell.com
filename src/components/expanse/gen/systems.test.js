@@ -62,7 +62,8 @@ describe("moonsOf", () => {
         expect(m.name).toBe(`${p.name} ${["I", "II", "III", "IV", "V", "VI"][k]}`);
         expect(["rocky", "icy"]).toContain(m.type);
         expect(m.seed).toBe(moonSeed(p.seed, k));
-        expect(m.revs).toBe(revsFor(m.orbit));
+        // (its own turns, or, in a lane too close to pass in, the lane's first moon's: moonLanes.js)
+        expect(p.moonList.slice(0, k + 1).map((o) => revsFor(o.orbit))).toContain(m.revs);
         expect(m.phase).toBeGreaterThanOrEqual(0);
         expect(m.phase).toBeLessThan(2 * Math.PI);
         expect(Math.abs(m.tilt)).toBeLessThanOrEqual(0.35);

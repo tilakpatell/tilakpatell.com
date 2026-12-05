@@ -9,6 +9,8 @@
 // hash it seeds from, which the market's rolls take too); fullSector,
 // placeOf, placeIn (space.js);
 // orbitAt, moonAt, bodiesAt, spaceTime (orbits.js); systemReach (systems.js);
+// MOON_PARK, moonParkOff, moonKeepOff (moonLanes.js: the park the generator keeps clear round a moon,
+// which universe/places/moonPark.test.js holds equal to the universe's own);
 // THING_BASE, THING_CELLS, THING_NEAR, THING_KINDS, thingRow
 // (things.js); SECTOR_EXTRAS, NEBULA_SHOW (extras/index.js); WONDER_KINDS, WONDER_DRAWN (tables.js); STATION_BASE, stationsOf
 // (stations.js); extentOf (extent.js); KINDS, lookOf, traitsOf (catalogue.js);
@@ -27,6 +29,7 @@ export { UNIVERSE, hash64, rngOf, universeOf } from '../gen/seed';
 export { fullSector, placeIn, placeOf } from '../gen/space';
 export { bodiesAt, moonAt, orbitAt, spaceTime } from '../gen/orbits';
 export { systemReach } from '../gen/systems';
+export { MOON_PARK, moonKeepOff, moonParkOff } from '../gen/moonLanes';
 export { EXTRA_HIGH, THING_BASE, THING_CELLS, THING_KINDS, THING_NEAR, thingRow } from '../gen/things';
 export { WONDER_DRAWN, WONDER_KINDS } from '../gen/tables';
 export { STATION_BASE, stationsOf } from '../gen/stations';

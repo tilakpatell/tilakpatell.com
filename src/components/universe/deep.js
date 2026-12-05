@@ -128,6 +128,15 @@ export const WONDERS = [
   // `r`, where it takes you through, stays: its grab, pull.js, carries you round and into it)
   { id: 'rmportal', kind: 'portal', name: 'The Portal', at: besideRickAndMorty(), r: 10, show: 55, color: '#7dff9a', solid: false, leadsTo: { sector: 'rickmorty', exit: 'rmportal-back' } },
   { id: 'rmportal-back', kind: 'portal', name: 'The Portal Home', sector: 'rickmorty', at: inSector('rickmorty', [0, 20, 420]), r: 10, color: '#7dff9a', solid: false, leadsTo: { sector: 'main', exit: 'rmportal' } },
+  // the suns of the neighbourhoods that had none (the owner's "each planet including our custom planets is in a proper
+  // solar system", 2026-12-05): Vesper, a young violet star at the Veil's edge, Middle-earth's and the Wizarding World's; Chorus,
+  // a pale gold one out of the Cradle, Music's; Schism, the green sun by the rift, Rick and Morty's world's. Each takes the place of
+  // its neighbourhood's glow (neighbourhoods.js places it: its `at` here is never read), a light that came from
+  // nowhere before, and lights as far out as its worlds go round (`light.full`, lighting.js), so they are lit as they were
+  // (`sun`: given to a neighbourhood whose region was already made: regions.js keeps that region's id and hub without it)
+  { id: 'vesper', kind: 'star', name: 'Vesper', at: [0, 0, 0], r: 70, color: '#d9c8ff', planets: [], sun: true, light: { full: 8300 } },
+  { id: 'chorus', kind: 'star', name: 'Chorus', at: [0, 0, 0], r: 65, color: '#f0f2c4', planets: [], sun: true, light: { full: 8600 } },
+  { id: 'schism', kind: 'star', name: 'Schism', at: [0, 0, 0], r: 60, color: '#b8ffc8', planets: [], sun: true, light: { full: 7400 } },
   { id: 'lantern', kind: 'pulsar', name: 'The Lantern', at: [-6200, 300, 2600], r: 12, color: '#bfe0ff' },
   { id: 'twins', kind: 'binary', name: 'The Twins', at: [6100, -220, -1500], r: 60, color: '#ffd27a', pair: { r: 42, color: '#f4f6ff', apart: 230, period: 300 } }, // (at: the point the two go round, once in period seconds)
   { id: 'wanderer', kind: 'rogue', name: 'The Wanderer', at: [-900, -700, -6600], r: 55, ring: true, color: '#7fd8c8', colors: ['#1a2238', '#3a4a70', '#7fd8c8'] }, // (color: its auroras, for the chart and its name; colors: its rock, its accent, its auroras)
