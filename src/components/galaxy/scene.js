@@ -346,6 +346,7 @@ export async function create(canvas, ctx) {
     return state.effects;
   };
   const pieces = reduced ? null : createSetPieces(scene, { small, fleet, solids: () => state.space?.solids ?? [], hulls: models.hulls }); // (clear of this system's planet, not the universe map's)
+  let capitalWarmFor; // (the system whose side's capital ship was last made ready: pieces.warm)
   // the Empire's count of your jumps, and the Interdictor waiting on the one that's due
   // the places found out in the open (places.js), kept across visits
   const finds = createFinds({ store: { get: () => window.localStorage.getItem(FOUND_KEY), set: (v) => window.localStorage.setItem(FOUND_KEY, v) } });
@@ -2023,6 +2024,11 @@ export async function create(canvas, ctx) {
         const got = hunters.damage(h.id, h.damage);
         if (got?.down) pops.hit({ point: got.at, normal: new THREE.Vector3(0, 1, 0), radius: got.size * 1.8 });
       }
+    }
+    // (the capital ship that may jump in on this system's side, its model and hit shapes made ahead: setpieces.js)
+    if (pieces && state.sys !== capitalWarmFor) {
+      capitalWarmFor = state.sys;
+      pieces.warm(roam.side(state.sys, state.effects)?.capitalShip ?? null);
     }
     let busy = pieces ? pieces.update(dt, t, camera) : false;
     if (interdictor) busy = interdictor.update(dt, t) || busy;
