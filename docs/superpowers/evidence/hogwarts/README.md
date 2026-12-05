@@ -1489,6 +1489,12 @@ The arrival's station is a set built in code (`world/arrival/station.js`, `train
 - What it shows: the fence reads as timber and the trunks as leather; the train and the flags move less than their paint does, because the light decides how they read (a blue fill from the sky and the moon over everything, and the lamps' pools laid on as glowing cards). The lighting is the next pull request.
 - The wide (high, the 5th frame) and the walk up the platform (the 3rd), before and after; the wide on mid; the fence at arm's length: ![high](station10-paints-high.webp) ![mid](station10-paints-mid.webp) ![near](station10-paints-near.webp)
 
+### The light (`claude/hogwarts-station-10-b`)
+
+- **The night was a blue fill over everything**: the sky's hemisphere light at 1.35 and the moon at 2.1, both blue, bleached the flags to frost and the train's scarlet to pink, and the lamps (38, reaching 17 m) left small pools with nothing warm about them. Now the sky a deeper blue at 0.9 (1.4 on low, which has no moon), the moon at 1.3 for the edges, and each lamp wider and warmer (64, reaching 24 m, decay 1.45): a pool of warm light from lamp to lamp on the platform, the night beyond it. The gamekeeper's lantern, held a hand's width from his coat, bleached him beige at 30: 18, and the light on his face 6 (was 9). No new light, so no draw or pixel more.
+- Main (left) against this (right), on high: the wide (5th frame), the gamekeeper (2nd), the walk up the platform (3rd); and on mid: ![high](station10-light-high.webp) ![mid](station10-light-mid.webp)
+- Still to do: the train reads salmon more than scarlet under the warm light (the grade, the last of the station's pull requests), and the angles.
+
 ## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
 
 The outdoor lane’s pull requests this round, one part each.

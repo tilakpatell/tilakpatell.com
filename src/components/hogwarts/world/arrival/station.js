@@ -290,10 +290,12 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   // own light is gone: the lamp at 28 lights its underside as well, and its hung lamps lay their pools)
   // (on a phone the moon’s share is the sky’s: every light is paid for at every pixel, and one that
   // is switched off is paid for all the same, so the ones a phone does not have are not made)
-  const sky = new THREE.HemisphereLight(0x6b7fb5, 0x1a1c22, low ? 2.0 : 1.35);
+  // (the night a deep blue fill, less of it than it was: a strong sky and moon bleached the flags and the train's
+  // scarlet to a frosty pink, and left the lamps' pools nothing to be warm against)
+  const sky = new THREE.HemisphereLight(0x4f5d86, 0x17181d, low ? 1.4 : 0.9);
   group.add(sky);
   if (!low) {
-    const moon = new THREE.DirectionalLight(0x9db4e6, 2.1);
+    const moon = new THREE.DirectionalLight(0x9db4e6, 1.3);
     moon.position.set(-30, 60, -70);
     moon.target.position.set(0, 0, 0);
     group.add(moon, moon.target);
@@ -302,7 +304,8 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   const lamps = LIGHTS[tier] ?? 4;
   const litAt = (shot) => LIT_FOR[shot].slice(0, lamps).forEach((x, i) => lights[i].position.set(x, LAMP_H - 0.25, lampZ - 0.15));
   for (let i = 0; i < lamps; i++) {
-    const l = new THREE.PointLight(0xffb469, 38, 17, 1.7);
+    // (each lamp's light wider and warmer: a pool of it on the flags from lamp to lamp, the night beyond)
+    const l = new THREE.PointLight(0xffad5c, 64, 24, 1.45);
     group.add(l);
     lights.push(l);
   }
@@ -335,12 +338,13 @@ export function createStation({ rt = null, kit, tier = 'high', at = [0, 0, 0] })
   LS.cyl(LK.glow('#ffb45c', 2.2, { transparent: true, opacity: 0.9 }), 0, -0.01, 0, 0.085, 0.085, 0.28, 'y', { seg: 8, open: true });
   LS.ball(LK.glow('#fff0c0', 5), 0, -0.04, 0, 0.04, { sy: 1.8, seg: 8 });
   LK.build(lantern, { shadows: false });
-  const lanternLight = new THREE.PointLight(0xffb066, 30, 16, 1.6);
+  // (a hand's width from his coat at 30 it bleached him a pale beige: 18, and the face's a little less)
+  const lanternLight = new THREE.PointLight(0xffb066, 18, 16, 1.6);
   // (a lantern held up lights the face over it: a little of its light put where his face can take it,
   // and on him alone: the set’s own surfaces are told the lights that reach them on the first frame)
   let face = null;
   if (!low) {
-    face = new THREE.PointLight(0xffb878, 9, 7, 1.5);
+    face = new THREE.PointLight(0xffb878, 6, 7, 1.5);
     face.position.set(STATION.hagrid[0] - 2.2, 2.7, STATION.hagrid[2] + 1.9);
     group.add(face);
   }
