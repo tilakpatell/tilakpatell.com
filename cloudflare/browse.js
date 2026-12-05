@@ -31,7 +31,8 @@ export function wanted(u) {
   } catch {
     return null;
   }
-  if (url.protocol !== 'https:' || url.username || url.password || url.port) return null;
+  // (https on its usual port, and nobody's name before the host)
+  if (url.origin !== `https://${url.hostname}` || /^https:\/\/[^/?#]*@/.test(url.href)) return null;
   // (a name, never a number: nothing on anyone's own network)
   if (!SITE.test(url.hostname) || /^(localhost|.*\.(local|internal|lan|home|corp))$/i.test(url.hostname)) return null;
   return url;
