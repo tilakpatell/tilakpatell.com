@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { STATIONS_ORBIT } from '../../universe/systems';
-import { MOVERS, PLACES, SECTORS, SECTOR_RADIUS, mapSectorOf as sectorOf, ringAt, systemOf } from '../../universe/shared/space'; // (the Curve's or the main map's: a neighbourhood's places are out in the Expanse)
+import { MOVERS, PLACES, STATIONS_ORBIT, SECTORS, SECTOR_RADIUS, mapSectorOf as sectorOf, ringAt, systemOf } from '../../universe/shared/space'; // (the Curve's or the main map's: a neighbourhood's places are out in the Expanse)
 import { sectorAt } from '../../../lib/space/address.js';
 import { HOME_KEEP, KEEP_OUTS, clearOfKeepOuts, keepGap, keepOutsNear } from './keepOuts';
 import { UNIVERSE } from './seed';
