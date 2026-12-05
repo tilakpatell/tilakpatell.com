@@ -1,24 +1,21 @@
 // What makes the city's streets lived in, as plain data from ./map.js's
 // world (./streetLifeKit.js draws it): the cars parked at the kerbs, the
 // pavements' own things (benches, bins, hydrants, post boxes, newspaper
-// boxes, bus shelters) and the ground floors of the buildings that face a
-// street (a shop's window, its awning and its sign, a café's tables on the
-// forecourt). Pure, from the map alone and a tile at a time, as
+// boxes, bus shelters). (The ground floors that face a street are the
+// kit's own shopfronts, ./groundFloors.js.) Pure, from the map alone and a tile at a time, as
 // ./streetPlan.js's furniture is, so a test holds the parked cars out of
 // the moving lanes (./traffic.js's LANE), everything off the crossings and
-// out of every box, and each shop on a wall of its own building.
+// out of every box.
 //
-//   lifeIn(world, key) → { parked, benches, bins, hydrants, posts, papers, shelters, shops, cafes }
+//   lifeIn(world, key) → { parked, benches, bins, hydrants, posts, papers, shelters }
 //     parked   [{ x, z, yaw, kind, tone }]   kind as ./life.js's cars (0 saloon, 1 SUV, 2 cab, 3 van)
 //     benches … shelters [{ x, z, yaw, tone }]   yaw: its front toward the street
-//     shops    [{ x, z, yaw, w, tone, sign, id }]   the middle of its window on the wall, facing out; `id` its building
-//     cafes    [{ x, z, yaw, tone, id }]   a table under an umbrella
 //
 // A street is 20 m between the lots: the road to 7 m either side of its
 // centre line, the pavement from there to 10 (./ground.js paints it so).
 
-import { GRID, LOT, blockKind } from './map';
-import { TILE, isTenement, tileOf } from './streetPlan';
+import { GRID, blockKind } from './map';
+import { TILE } from './streetPlan';
 
 const HALF = GRID.cell / 2;
 export const PARK = 5.95; // a parked car's middle off the centre line: clear of the moving lane (to 4.5), inside the kerb (7)
@@ -28,7 +25,6 @@ const CLEAR = 15; // and nothing on a pavement nearer it than this
 const KERB = 7.55; // the kerb's edge of the pavement: hydrants, bins
 const BACK = 9.45; // its back edge, by the lots: benches, boxes, shelters
 const SHELTER = 8; // nothing parks this near a bus shelter's middle (the bus's place)
-const BAY = 8.5; // a shop's width along its wall, about
 const DOWNTOWN = { x: 60, z: -80 };
 
 const boundsOf = (key) => {
@@ -100,67 +96,9 @@ function side(t, f, ns, line, s, lo) {
   }
 }
 
-// ── the ground floors ──
-// A wall of a building that faces a street across its pavement (within 5 m
-// of its lot's edge): shops along it, each a window on the wall with an
-// awning over it; a café's tables stand before some where the forecourt is
-// deep enough. The outer city's brick tenements have the kit's own ground
-// floors (./streetPlan.js), and a warehouse has none.
-export function shopsOf(b) {
-  const out = { shops: [], cafes: [] };
-  if (isTenement(b) || b.h < 9 || (b.zone === 'outer' && b.h < 17 && b.w > 40)) return out;
-  const cx = cellOf(b.x) * GRID.cell;
-  const cz = cellOf(b.z) * GRID.cell;
-  if (blockKind(cellOf(b.x), cellOf(b.z)) !== 'built') return out;
-  // (how likely a bay is a shop: a glass tower's ground floor is mostly lobby)
-  const p = b.kind === 'glass' ? 0.4 : 0.8;
-  const walls = [
-    { n: [0, 1], gap: cz + LOT - (b.z + b.d / 2), len: b.w, yaw: 0 }, // south
-    { n: [0, -1], gap: b.z - b.d / 2 - (cz - LOT), len: b.w, yaw: Math.PI }, // north
-    { n: [1, 0], gap: cx + LOT - (b.x + b.w / 2), len: b.d, yaw: Math.PI / 2 }, // east
-    { n: [-1, 0], gap: b.x - b.w / 2 - (cx - LOT), len: b.d, yaw: -Math.PI / 2 }, // west
-  ];
-  walls.forEach((wall, wi) => {
-    if (wall.gap > 5 || wall.gap < 0) return;
-    const n = Math.floor((wall.len - 3) / BAY);
-    if (n < 1) return;
-    const bay = (wall.len - 3) / n;
-    for (let k = 0; k < n; k++) {
-      const roll = hash(b.x + wi, b.z + k, 40);
-      if (roll > p) continue;
-      const along = -wall.len / 2 + 1.5 + bay * (k + 0.5);
-      // (the wall's own line, then along it)
-      const x = b.x + wall.n[0] * (b.w / 2) + (wall.n[0] ? 0 : along);
-      const z = b.z + wall.n[1] * (b.d / 2) + (wall.n[1] ? 0 : along);
-      const tone = hash(b.x + wi, b.z + k, 41);
-      out.shops.push({ x, z, yaw: wall.yaw, w: bay - 1.4, tone, sign: hash(b.x + wi, b.z + k, 42), id: b.id });
-      if (wall.gap >= 2.8 && hash(b.x + wi, b.z + k, 43) < 0.3)
-        for (const off of [-1.5, 1.5]) out.cafes.push({ x: x + wall.n[0] * 1.5 + (wall.n[0] ? 0 : off), z: z + wall.n[1] * 1.5 + (wall.n[1] ? 0 : off), yaw: wall.yaw, tone, id: b.id });
-    }
-  });
-  return out;
-}
-
-// every building's shops, by the tile its middle is in (made once a world)
-const shopTiles = new WeakMap();
-function shopsIn(world, key) {
-  if (!shopTiles.has(world)) {
-    const tiles = new Map();
-    for (const b of world.buildings) {
-      const k = tileOf(b.x, b.z);
-      if (!tiles.has(k)) tiles.set(k, { shops: [], cafes: [] });
-      const s = shopsOf(b);
-      tiles.get(k).shops.push(...s.shops);
-      tiles.get(k).cafes.push(...s.cafes);
-    }
-    shopTiles.set(world, tiles);
-  }
-  return shopTiles.get(world).get(key) ?? { shops: [], cafes: [] };
-}
-
 export function lifeIn(world, key) {
   const t = boundsOf(key);
-  const f = { parked: [], benches: [], bins: [], hydrants: [], posts: [], papers: [], shelters: [], ...shopsIn(world, key) };
+  const f = { parked: [], benches: [], bins: [], hydrants: [], posts: [], papers: [], shelters: [] };
   const reach = 10; // (a pavement's things are within this of their street's line)
   for (const ns of [true, false]) {
     const [a0, a1, b0, b1] = ns ? [t.x0, t.x1, t.z0, t.z1] : [t.z0, t.z1, t.x0, t.x1];

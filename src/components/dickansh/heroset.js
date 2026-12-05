@@ -21,7 +21,9 @@ import { createFolk } from './herofolk';
 import { createHeroBody } from './herobody';
 import { createHeroFigure } from './herofigure';
 import { crownHero } from './herolabel';
-import { plantGrounds } from './herogrounds';
+import { lawnTexture, plantGrounds } from './herogrounds';
+import { foodStalls } from './herostalls';
+import { partyLights } from './herolights';
 import { makeFx } from './herofx';
 
 export const FLOOR = { x: 0, z: 8, w: 18, d: 16 };
@@ -30,8 +32,12 @@ const CARPET_END = 17.5;
 const STAGE = { x0: -26, x1: -18, z: 8, w: 22, h: 1.4 };
 const WALL = { x: -25.4, y: 10, z: 8, w: 18, h: 10 };
 
+// a beam of light through the night's haze: brightest down its middle and at
+// its lamp, fading along its length; drifting motes in it, and gone as the eye
+// comes into it, so a beam you stand by is no grey wall across the view
 const BEAM_VS = /* glsl */ `
 varying float vAlong;
+varying float vDepth;
 varying vec3 vN;
 varying vec3 vView;
 void main() {
@@ -39,23 +45,44 @@ void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
   vN = normalize(normalMatrix * normal);
   vView = normalize(-mv.xyz);
+  vDepth = -mv.z;
   gl_Position = projectionMatrix * mv;
 }`;
 const BEAM_FS = /* glsl */ `
 uniform vec3 color;
 uniform float strength;
 uniform float len;
+uniform float time;
 varying float vAlong;
+varying float vDepth;
 varying vec3 vN;
 varying vec3 vView;
 void main() {
-  float edge = pow(abs(dot(vN, vView)), 1.6);
+  float edge = pow(abs(dot(vN, vView)), 2.2);
   float fall = 1.0 - smoothstep(0.0, len, vAlong);
-  gl_FragColor = vec4(color * strength * edge * fall, 1.0);
+  float lamp = 1.0 + 1.5 * exp(-vAlong * 0.35);
+  float motes = 0.82 + 0.18 * sin(vAlong * 1.7 - time * 1.3 + vN.x * 4.0) * sin(vAlong * 0.6 + time * 0.7);
+  float near = smoothstep(3.0, 16.0, vDepth);
+  gl_FragColor = vec4(color * strength * edge * fall * lamp * motes * near, 1.0);
+}`;
+
+// (each tile a panel of LEDs behind a frosted top: seen close, its lights are
+// dots in the dark and the floor is dimmer, so it doesn't glare at you as you
+// stand on it; seen from across the lawn the dots are less than a pixel, and
+// the panel is its dots' average, a little under the sheet of light it was)
+const FLOOR_VS = /* glsl */ `
+varying vec2 vUv;
+varying float vDist;
+void main() {
+  vUv = uv;
+  vec4 v = modelViewMatrix * vec4(position, 1.0);
+  vDist = -v.z;
+  gl_Position = projectionMatrix * v;
 }`;
 
 const FLOOR_FS = /* glsl */ `
 varying vec2 vUv;
+varying float vDist;
 uniform float time;
 uniform vec2 tiles;
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -75,6 +102,12 @@ void main() {
   float a = atan(p.y, p.x) + time * 0.6;
   vec2 q = vec2(a * 5.0, length(p) * 1.4);
   col += vec3(1.0, 0.95, 0.85) * smoothstep(0.14, 0.0, length(fract(q) - 0.5)) * 1.6;
+  // the panel's LEDs, six by six, faded to their average once smaller than a pixel
+  float px = length(fwidth(g));
+  float dots = smoothstep(0.36, 0.18, length(fract(f * 6.0) - 0.5));
+  col *= mix(0.12 + dots * 1.15, 0.4, smoothstep(0.05, 0.14, px));
+  // and nearer the eye, less of it: no sheet of light underfoot
+  col *= mix(0.8, 2.0, smoothstep(3.0, 16.0, vDist));
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -127,13 +160,14 @@ export async function buildVenue({ detail = 'high' } = {}) {
   scene.add(heroLight, heroLight.target);
 
   // the ground: the lawn, the drive under the carpet
-  const lawn = kit.mat('lawn', { color: 0x1e3a1c, roughness: 1 });
+  const lawn = kit.mat('lawn', { map: kit.keep(lawnTexture(66)), roughness: 1 });
   const paving = kit.mat('paving', { color: 0x8a8070, roughness: 0.9 });
   kit.addGeo(new THREE.CircleGeometry(66, 64).rotateX(-Math.PI / 2), lawn, { p: [0, 0, 0] });
   kit.add('box', paving, { p: [0, 0.02, (GATE_Z + 16) / 2], s: [6, 0.04, GATE_Z - 16 + 4] });
 
   const mansion = move(buildMansion(kit, scene, { detail }));
   const grounds = move(plantGrounds(scene, { detail }));
+  const lights = move(partyLights(scene, { detail })); // (the house's serial sets, the washes, the pools of light)
 
   // the red carpet, its gold edges, the posts and ropes, and the tunnel of lights over it
   const red = kit.mat('carpet', { color: 0xa80c1c, roughness: 0.95 });
@@ -181,7 +215,7 @@ export async function buildVenue({ detail = 'high' } = {}) {
   }
 
   // the dance floor: LED tiles, a gold rim, the hero’s dais in the middle
-  const floorMat = kit.keep(new THREE.ShaderMaterial({ vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: FLOOR_FS, uniforms: { time: { value: 0 }, tiles: { value: new THREE.Vector2(FLOOR.w, FLOOR.d) } } }));
+  const floorMat = kit.keep(new THREE.ShaderMaterial({ vertexShader: FLOOR_VS, fragmentShader: FLOOR_FS, uniforms: { time: { value: 0 }, tiles: { value: new THREE.Vector2(FLOOR.w, FLOOR.d) } } }));
   const floor = new THREE.Mesh(kit.keep(new THREE.PlaneGeometry(FLOOR.w, FLOOR.d)), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(FLOOR.x, 0.16, FLOOR.z);
@@ -245,17 +279,19 @@ export async function buildVenue({ detail = 'high' } = {}) {
   // the stage’s beams, sweeping the sky, and the searchlights at the gate for the premiere
   const beamGeo = kit.keep(new THREE.CylinderGeometry(0.15, 2.6, 40, 20, 1, true).translate(0, -20, 0));
   const beams = [];
-  const beam = (x, y, z, hex, strength) => {
-    const m = kit.keep(new THREE.ShaderMaterial({ vertexShader: BEAM_VS, fragmentShader: BEAM_FS, uniforms: { color: { value: new THREE.Color(hex) }, strength: { value: strength }, len: { value: 40 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  const beamTime = { value: 0 }; // (one clock for every beam's motes)
+  const beam = (x, y, z, hex, strength, sweeps = true) => {
+    const m = kit.keep(new THREE.ShaderMaterial({ vertexShader: BEAM_VS, fragmentShader: BEAM_FS, uniforms: { color: { value: new THREE.Color(hex) }, strength: { value: strength }, len: { value: 40 }, time: beamTime }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     const b = new THREE.Mesh(beamGeo, m);
     b.position.set(x, y, z);
     scene.add(b);
-    beams.push(b);
+    if (sweeps) beams.push(b);
     return b;
   };
   [0xff2fa0, 0x2fd0ff, 0xffd23a, 0x7aff6a, 0xff2fa0, 0x2fd0ff].forEach((hex, i) => beam(WALL.x + 0.6, WALL.y + WALL.h / 2 + 0.6, WALL.z - 8 + i * 3.2, hex, 0.9));
-  const search = [beam(-6, 0.5, GATE_Z + 2, 0xdfe8ff, 0.5), beam(6, 0.5, GATE_Z + 2, 0xdfe8ff, 0.5)];
-  for (const b of search) b.scale.set(1.4, 2.4, 1.4);
+  // (a premiere's searchlights: warm carbon-arc white, slim, either side of the gate, crossing high over it)
+  const search = [beam(-13, 0.5, GATE_Z + 3, 0xffd9a8, 0.55), beam(13, 0.5, GATE_Z + 3, 0xffd9a8, 0.55)];
+  for (const b of search) b.scale.set(0.9, 2.4, 0.9);
 
   // everything else at the party
   move(P.ledCubes(kit, scene, low ? 8 : 16, (i) => [Math.cos(i * 0.8) * (17 + (i % 3) * 3), 6.5 + (i % 4) * 1.2, FLOOR.z + Math.sin(i * 0.8) * (15 + (i % 3) * 3), 1 + (i % 3) * 0.4]));
@@ -275,15 +311,13 @@ export async function buildVenue({ detail = 'high' } = {}) {
   for (let i = 0; i < 6; i++) kit.add('sphere', kit.mat('cloud', { color: 0x3a3a48, roughness: 1 }), { p: [bench.rainAt[0] + (i - 2.5) * 0.7, 6.4 + (i % 2) * 0.3, bench.rainAt[2] + (i % 3) * 0.3], s: 1.6 });
   P.rainDance(kit, scene, [-34, -28]);
   move(P.mandap(kit, scene, [38, 10]));
-  const dosa = P.dosaStation(kit, scene, [-31, 24], Math.PI / 2);
-  P.stall(kit, scene, [-31, 31.5], Math.PI / 2, 'FILTER COFFEE', 0x5a2e14, 'coffee');
-  P.stall(kit, scene, [-31, 16.5], Math.PI / 2, 'ELANEER · COCONUT', 0x1f6f5c, 'coconut');
+  const food = foodStalls(kit, scene);
   P.bananaLeafTable(kit, [-22, 38], 0, 8);
   P.elephant(kit, [15, 39], Math.PI);
   move(P.windMachine(kit, scene, [3.6, 0, CARPET_END - 1], 0));
   // the couple’s spotlight
   const coupleAt = [13, 31];
-  beam(coupleAt[0], 14, coupleAt[1], 0xfff0d8, 1.4).scale.set(1, 0.36, 1);
+  beam(coupleAt[0], 14, coupleAt[1], 0xffd9b8, 0.55, false).scale.set(0.7, 0.36, 0.7); // (straight down on them, not swept)
   // the statues’ plinths on the lawn
   const statueSpots = [[13, 2], [13, 14], [-13, 2], [-13, 14]];
   for (const [x, z] of statueSpots) kit.add('cyl', kit.mat('plinthWhite'), { p: [x, 0.6, z], s: [1.3, 1.2, 1.3] });
@@ -325,7 +359,7 @@ export async function buildVenue({ detail = 'high' } = {}) {
   // the baraat going round the floor: drums in front
   const baraat = [];
   for (let i = 0; i < 9; i++) baraat.push(add({ x: 0, z: 0, kind: i < 2 ? 'dhol' : i === 2 ? 'wave' : 'bhangra', seed: 5 + i, hold: i < 2 ? 'dhol' : null, shirt: i < 2 ? 0xffd23a : 0xc81e2c, legs: 0xf2ede2 }));
-  add({ x: dosa.cook[0], z: dosa.cook[2], face: Math.PI / 2, kind: 'cook', seed: 1, shirt: 0xf2ede2, legs: 0xf2ede2 });
+  food.people.forEach((p, i) => add({ seed: 40 + i, ...p }));
   for (const s of [-1, 1]) add({ x: coupleAt[0] + s * 0.32, z: coupleAt[1], face: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'slow', seed: 2, shirt: s > 0 ? 0xc81e2c : 0x101010 });
   for (const s of [-1, 1]) add({ x: s * 0.32, z: MANSION.front + 3, y: 5.75, face: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'slow', seed: 3, shirt: s > 0 ? 0xff3fa4 : 0xf2ede2 });
   add({ x: proposal.at.x - 1.4, z: proposal.at.z + 0.4, y: 0.62, face: 0, kind: 'wave', seed: 1, hold: 'mic', shirt: 0x7a2f8f });
@@ -369,7 +403,8 @@ export async function buildVenue({ detail = 'high' } = {}) {
   const glitter = fxOf(makeFx({ count: n(900), kind: 'burst', shape: 'sparkle', size: 0.18, from: () => [DAIS.x, 1.6, DAIS.z], color: (i) => (i % 2 ? 0xffd86a : 0xe0e8ff), dir: [0, 1, 0], additive: true, rate: 11, life: 4.5, glow: 2.5, seed: 12 }));
   const poppers = [0, 1, 2].map((k) => fxOf(makeFx({ count: n(220), kind: 'burst', shape: 'confetti', size: 0.12, from: () => [0, 0, 0], color: (i) => pick(CONFETTI, i + k * 2), dir: [0, 1, 0.2], rate: 9, life: 3.5, seed: 13 + k })));
   const blast = fxOf(makeFx({ count: n(700), kind: 'burst', shape: 'glow', size: 0.7, from: () => [0, 0, 0], color: (i) => (i % 3 ? 0xff7a1e : 0xffd23a), dir: [0, 1, 0], additive: true, rate: 12, life: 1.8, glow: 3, seed: 16 }));
-  fxOf(makeFx({ count: n(80), kind: 'rise', shape: 'glow', size: 0.5, from: () => [dosa.tawa.x, dosa.tawa.y, dosa.tawa.z], color: () => 0x8a8a8a, box: [0.4, 2.2, 0.4], rate: 0.8, glow: 0.4, seed: 17 }));
+  fxOf(makeFx({ count: n(80), kind: 'rise', shape: 'glow', size: 0.5, from: () => [food.tawa.x, food.tawa.y, food.tawa.z], color: () => 0x8a8a8a, box: [0.4, 2.2, 0.4], rate: 0.8, glow: 0.4, seed: 17 }));
+  fxOf(makeFx({ count: n(30), kind: 'rise', shape: 'glow', size: 0.32, from: () => [food.urn.x, food.urn.y, food.urn.z], color: () => 0x9a9a9a, box: [0.15, 1.2, 0.15], rate: 0.6, glow: 0.3, seed: 18 }));
   const flash = new THREE.PointLight(0xffa040, 0, 40, 1.4);
   scene.add(flash);
   const shock = new THREE.Mesh(kit.keep(new THREE.RingGeometry(0.8, 1, 48).rotateX(-Math.PI / 2)), kit.keep(new THREE.MeshBasicMaterial({ color: 0xffc070, toneMapped: false, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })));
@@ -533,6 +568,7 @@ export async function buildVenue({ detail = 'high' } = {}) {
     me.look = ahead > 0.5 ? heroLook : null;
     figure.update(me, t, dt);
     // the beams sweep, the searchlights cross
+    beamTime.value = t;
     beams.forEach((b, i) => {
       if (search.includes(b)) b.rotation.set(Math.sin(t * 0.3 + i) * 0.35, 0, Math.PI + Math.sin(t * 0.21 + i * 2) * 0.4);
       else b.rotation.set(Math.sin(t * 0.9 + i) * 0.5, 0, Math.PI * 0.75 + Math.sin(t * 0.7 + i * 1.3) * 0.35);
@@ -564,7 +600,7 @@ export async function buildVenue({ detail = 'high' } = {}) {
       party: { target: new THREE.Vector3(0, 3, 2), dist: 62, yaw: 0, pitch: 0.36 },
       floor: { target: new THREE.Vector3(FLOOR.x, 1.6, FLOOR.z), dist: 17, yaw: 0.35, pitch: 0.32 },
       stage: { target: new THREE.Vector3(STAGE.x1 - 4, 6, STAGE.z), dist: 28, yaw: Math.PI / 2, pitch: 0.14 },
-      food: { target: new THREE.Vector3(-30, 1.6, 24), dist: 15, yaw: Math.PI / 2 + 0.35, pitch: 0.22 },
+      food: { target: new THREE.Vector3(-30.5, 1.6, 25), dist: 8.5, yaw: Math.PI / 2 - 0.3, pitch: 0.2 },
       romance: { target: new THREE.Vector3(proposal.at.x, 2.4, proposal.at.z), dist: 16, yaw: 0.2, pitch: 0.18 },
       rain: { target: new THREE.Vector3(-36, 2.4, -22), dist: 20, yaw: 1.0, pitch: 0.22 },
     },
@@ -579,6 +615,7 @@ export async function buildVenue({ detail = 'high' } = {}) {
     update,
     setView(px) {
       for (const f of fx) f.uniforms.px.value = px;
+      lights.setView(px);
     },
     dispose() {
       folk.dispose();
@@ -586,6 +623,7 @@ export async function buildVenue({ detail = 'high' } = {}) {
       figure.dispose();
       king.dispose();
       grounds.dispose();
+      lights.dispose();
       for (const f of fx) f.dispose();
       kit.dispose();
       scene.traverse((o) => {

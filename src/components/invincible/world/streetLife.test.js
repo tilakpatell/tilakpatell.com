@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { GRID, blockKind, buildWorld, near } from './map';
-import { furnitureIn, isTenement, tilesNear } from './streetPlan';
-import { PARK, lifeIn, shopsOf } from './streetLife';
+import { GRID, buildWorld, near } from './map';
+import { furnitureIn, tilesNear } from './streetPlan';
+import { PARK, lifeIn } from './streetLife';
 import { LANE } from './traffic';
 
 const world = buildWorld();
@@ -97,49 +97,5 @@ describe('the pavements', () => {
         expect(seen.has(k), k).toBe(false);
         seen.add(k);
       }
-  });
-});
-
-describe('the ground floors', () => {
-  const shops = of('shops');
-  const byId = new Map(world.buildings.map((b) => [b.id, b]));
-
-  it('opens shops along the streets, none on a tenement, a warehouse or a landmark’s block', () => {
-    expect(shops.length).toBeGreaterThan(1500);
-    for (const s of shops) {
-      const b = byId.get(s.id);
-      expect(isTenement(b)).toBe(false);
-      expect(blockKind(Math.round(b.x / 80), Math.round(b.z / 80))).toBe('built');
-    }
-  });
-
-  it('sets each window on a wall of its own building, facing the street, clear of its corners', () => {
-    for (const s of shops) {
-      const b = byId.get(s.id);
-      const out = [Math.sin(s.yaw), Math.cos(s.yaw)]; // (its +z turned by its yaw)
-      const onX = Math.abs(out[0]) > 0.5;
-      // on the wall: half the building from its middle along the way it faces
-      expect(onX ? (s.x - b.x) * out[0] : (s.z - b.z) * out[1]).toBeCloseTo((onX ? b.w : b.d) / 2, 5);
-      // within the wall's length
-      expect(Math.abs(onX ? s.z - b.z : s.x - b.x) + s.w / 2).toBeLessThan((onX ? b.d : b.w) / 2 - 1);
-      expect(s.w).toBeGreaterThan(4);
-      // and a pavement is a few metres before it
-      const front = [s.x + out[0] * 6, s.z + out[1] * 6];
-      expect(Math.min(off(front[0]), off(front[1]))).toBeLessThan(10);
-    }
-  });
-
-  it('puts the cafés’ tables on the forecourt: off the pavement, out of every box', () => {
-    const cafes = of('cafes');
-    expect(cafes.length).toBeGreaterThan(60);
-    for (const c of cafes) {
-      expect(Math.min(off(c.x), off(c.z))).toBeGreaterThan(10.9);
-      expect(inABox(c.x, c.z)).toBe(false);
-    }
-  });
-
-  it('gives a building the same shops every time', () => {
-    const b = world.buildings.find((x) => shopsOf(x).shops.length > 2);
-    expect(shopsOf(b)).toEqual(shopsOf(b));
   });
 });

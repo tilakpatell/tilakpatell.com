@@ -11,6 +11,8 @@
 //
 //   MOD, WALL, ROOF                     a module's width, the walls' height, the roof's
 //   houseParts(house) → [{ model, x, y, z, yaw }]   in the world, each the kit's model by name
+//   kitPattern(house) → { parity, garage }   which bays down the sides and back are plain, and the
+//                                       front's garage module (−1 for none): ./city.js's far houses match
 //   HTILE                               the streamed square; htileOf(x, z) → key
 //   housesByTile(world) → Map(key → [house index])
 
@@ -41,6 +43,15 @@ const hash = (a, b, c = 0) => {
 export const WALLS = { plain: 'Brick_Plain_3', window: 'Brick_Window_Trim_Single', frame: 'DoorFrame_Wooden', door: 'Door_2' };
 export const SLATE = { side: 'Roof_Slate_Center', corner: 'Roof_Slate_Corner', dormer: 'Roof_Slate_Window_1', top: 'Roof_2x2' };
 
+export function kitPattern(h) {
+  const W = Math.round(h.w / MOD) * MOD;
+  return {
+    parity: Math.floor(hash(h.x, h.z, 3) * 2),
+    // (./city.js's drive, before a wide house's garage)
+    garage: h.w >= 12 ? Math.round((h.w * 0.5 - 2.7 + W / 2 - 1) / MOD) : -1,
+  };
+}
+
 export function houseParts(h) {
   const nx = Math.round(h.w / MOD);
   const nz = Math.round(h.d / MOD);
@@ -52,8 +63,7 @@ export function houseParts(h) {
   // (a point in the house's own frame, its front toward +z, into the world; three's turn about y)
   const put = (model, u, y, v, yaw) => out.push({ model, x: h.x + u * c + v * s, y, z: h.z - u * s + v * c, yaw: yaw + h.yaw });
   const mid = (nx - 1) / 2;
-  const garage = h.w >= 12 ? Math.round((h.w * 0.5 - 2.7 + W / 2 - 1) / MOD) : -1; // (./city.js's drive, before a wide house's garage)
-  const k = hash(h.x, h.z, 3);
+  const { parity, garage } = kitPattern(h);
   // the four faces, a module at a time, both storeys: front (+z), right (+x), back, left
   const faces = [
     { n: nx, at: (i) => [-W / 2 + 1 + MOD * i, D / 2], yaw: 0 },
@@ -74,7 +84,7 @@ export function houseParts(h) {
           put(WALLS.door, u + 0.5, 0, v - 0.02, f.yaw);
         } else if (corner || (side === 0 && storey === 0 && i === garage)) model = WALLS.plain;
         // (round the sides and the back, every other window bricked, as the house's own hash has it)
-        else if (side !== 0 && (i + Math.floor(k * 2)) % 2 === 1) model = WALLS.plain;
+        else if (side !== 0 && (i + parity) % 2 === 1) model = WALLS.plain;
         put(model, u, y, v, f.yaw);
       }
   });

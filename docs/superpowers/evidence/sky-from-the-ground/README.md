@@ -95,3 +95,14 @@ Tatooine’s frames: 1,372 draw calls and 3,380,374 triangles at the landing bef
 The low tier and a phone’s width, the planet flight after:
 
 ![low tier, dusk](flight-low.jpg) ![a phone, dusk](flight-phone.jpg)
+
+## The fifty’s horizon, after the owner’s yes
+
+2026-12-05, the same day, a pull request of its own. Asked “Should the roster’s fifty planets get the new horizon?”, the owner said “Yes”. `scene.js` hands the house’s fog the fifty’s two sky colours in the screen’s numbers (`sky.js`’s `shownOf`), as a generated planet’s are; the dome, the light and the scene’s fog are theirs still.
+
+`OUT=<dir> node scripts/flight-sky-shot.mjs hoth tatooine --views north,anti`, software GL, `high`, 1280 × 720, `main` at `486495d4` on the left and the change on the right, the strip of each picture round its horizon: Tatooine away from its suns, Hoth away from its sun, Hoth to the north.
+
+![the fifty’s horizon, before and after](fifty-horizon.jpg)
+
+The darker line where the far ground met the dome is gone on both. Draw calls and triangles as they were: Hoth north 180 and 832,107, away 86 before and 87 after and 839,927; Tatooine away 83 and 778,569. The median frame the same within the scatter (Hoth away 933 ms and 917, Tatooine away 750 and 750). Tatooine’s northward pair is not shown: the before was taken inside a dust storm. Two of the fifty were looked at; `sky.test.js` holds the other forty-eight to the same numbers by their colours.
+
