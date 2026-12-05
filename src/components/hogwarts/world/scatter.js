@@ -30,9 +30,19 @@ import { LAKE } from './terrain';
 // the forest’s pines dark (the kit’s are a cartoon green), their bark a cold
 // brown; the moor’s heather in its late purple, its grass straw; the
 // lakeside’s birches white-barked over green; the stones a warm grey
-const PINES = { Leaves_Pine: { recolour: '#1c3020' }, Leaves_GiantPine: { recolour: '#1a2c1e' }, Bark_Pine: { recolour: '#3e342c' } };
-const UNDER = { Leaves: { recolour: '#26381f' } };
-const HEATHER = { Leaves: { recolour: '#6a3a5c' }, Flowers: { recolour: '#8a4a78' } };
+// (the kit’s pines wear the common tree’s bark, its giant pine a bark of its own: both browned, or a pine’s
+// trunk stood out the common tree’s orange)
+const PINES = { Leaves_Pine: { recolour: '#1c3020' }, Leaves_GiantPine: { recolour: '#1a2c1e' }, Bark_Pine: { recolour: '#5a4a3c' }, Bark_NormalTree: { recolour: '#5a4a3c' } };
+// (a lone pine out on the lawn or the moor in the full light: the forest’s near-black read as a hole in the
+// view from where you start, its fronds’ undersides black; a pine’s green, still dark, still cold)
+const LONE_PINE = { Leaves_Pine: { recolour: '#2f4a2e' }, Bark_NormalTree: { recolour: '#76604c' } };
+// (the bushes wear other models’ leaves in the kit’s file: the common bush the twisted tree’s, an autumn red,
+// the large one the giant pine’s; a tint keyed 'Leaves' missed them both, and every bush in the forest and
+// on the moor stood out a cartoon red)
+const UNDER = { Leaves_TwistedTree: { recolour: '#26381f' }, Leaves_GiantPine: { recolour: '#26381f' } };
+const HEATHER = { Leaves_TwistedTree: { recolour: '#6a3a5c' } };
+// (the lawn’s flowers a meadow’s, pale and small among their leaves, not the kit’s red and yellow)
+const MEADOW = { Leaves: { recolour: '#4a6630' }, Flowers: { recolour: '#d8d2b8' } };
 const STRAW = { Grass: { recolour: '#8a8456' } };
 const LAWN = { Grass: { recolour: '#5e7a38' } };
 const BIRCH = { Leaves_Birch: { recolour: '#6f8a3e' } };
@@ -56,15 +66,15 @@ export const ROWS = [
   // the lawns: grass and a few flowers, a lone oak here and there
   // (tussocks in the lawn, knee-high at most: at their full size among the fine blades they stood like reeds)
   { model: 'Grass_Common_Short', on: 'lawn', per100: 2.2, clump: 6, spread: 3, scale: [0.3, 0.6], slope: 0.6, kind: 'grass', tint: LAWN },
-  { model: 'Flower_7_Group', on: 'lawn', per100: 0.05, clump: 3, spread: 4, scale: [0.6, 0.9], slope: 0.5, kind: 'grass' },
+  { model: 'Flower_7_Group', on: 'lawn', per100: 0.05, clump: 3, spread: 4, scale: [0.4, 0.6], slope: 0.5, kind: 'grass', tint: MEADOW },
   { model: 'CommonTree_1', on: 'lawn', per100: 0.014, clump: 1, spread: 1, scale: [1.3, 1.9], slope: 0.6, tint: OAK },
   { model: 'Birch_3', on: 'lawn', per100: 0.012, clump: 3, spread: 7, scale: [0.9, 1.3], slope: 0.7, tint: BIRCH },
-  { model: 'Pine_4', on: 'lawn', per100: 0.006, clump: 2, spread: 6, scale: [1.2, 1.7], slope: 0.9, tint: PINES },
+  { model: 'Pine_4', on: 'lawn', per100: 0.006, clump: 2, spread: 6, scale: [1.2, 1.7], slope: 0.9, tint: LONE_PINE },
   // the moor: heather in clumps, straw-coloured grass, boulders
   { model: 'Bush_Common', on: 'moor', per100: 1.2, clump: 6, spread: 5, scale: [0.6, 1.1], slope: 1, tint: HEATHER },
   { model: 'Grass_Wispy_Short', on: 'moor', per100: 0.8, clump: 5, spread: 4, scale: [0.8, 1.2], slope: 1, kind: 'grass', tint: STRAW },
   { model: 'Rock_Big_1', on: 'moor', per100: 0.012, clump: 2, spread: 6, scale: [0.7, 1.4], slope: 1.4, tint: STONE },
-  { model: 'Pine_4', on: 'moor', per100: 0.008, clump: 3, spread: 9, scale: [1.1, 1.6], slope: 1, tint: PINES },
+  { model: 'Pine_4', on: 'moor', per100: 0.008, clump: 3, spread: 9, scale: [1.1, 1.6], slope: 1, tint: LONE_PINE },
   // the steep: rocks out of the slopes (the crag’s cliffs, the knolls’ flanks)
   // (and crags: the kit’s big rocks two and three times over, sunk into the cliffs, so a cliff has a broken face)
   { model: 'Rock_Medium_1', on: 'steep', per100: 0.35, clump: 3, spread: 4, scale: [1.2, 2.8], slope: 2, tint: STONE, sink: 0.12 },

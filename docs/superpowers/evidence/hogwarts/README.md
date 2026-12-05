@@ -1304,6 +1304,12 @@ Not done here: the far windows’ shimmer from the lake (`far.js`), the stair’
 Until the Patronus was learnt, “Go there” put you on the lawn’s stretch by where you start and held the lesson there, though it belongs to the Defence classroom (play/lessons.js). It now takes you into the classroom and to the lesson’s place there. Before (on the lawn) and after (in the classroom, the lesson running), low, 960 × 540:
 ![](intro9-patronus-go.webp)
 
+## Outside, ninth pass: the grounds’ trees and bushes in their own colours (`claude/hogwarts-outside-9-b`, 2026-12-05)
+
+`outside9-grounds-tints.webp`, main on the left: the lawn where you start, the forest’s edge, Hagrid’s hut, 15:00, `high`.
+
+The scatter’s tints named materials the kit’s files don’t have. The bushes wear the twisted tree’s leaves (an autumn red) and the giant pine’s, so a tint keyed `Leaves` missed them and every bush in the forest, by the lake and on the moor stood a cartoon red; the pines wear the common tree’s bark, so their trunks stood orange. Each tint now names what its model wears (a test reads each model’s materials out of its file); a lone pine out in the open is a lighter green than the forest’s, so its crown is not a black hole in the view from the lawn; the lawn’s flowers are a meadow’s, pale and smaller. No pool, draw or byte added: the same pools, recoloured.
+
 ## Outside, ninth pass: what a broom meets on the grounds (`claude/hogwarts-outside-9-c`, 2026-12-05)
 
 A broom flew straight through the lone trees on the lawns, the moor and the lakeside, the four boats at the jetty, the stone circle, the pitch’s towers and a shut gate’s leaves: `play/air.js` knew the castle, the landmarks and the forest’s roof only. Now:
