@@ -1473,6 +1473,10 @@ The two bodies the crowd and the players wore were the books' leads, repeated; t
 - **Trelawney's face was scratchy**: streaks and wedges of her robe's teal across her brow and cheeks. Not Meshy's paint (the untouched 14,524-triangle cut is clean): her middle cut could not reach 8,000 triangles with the atlas's seams kept (it stops at 10,279), so the fetch crossed them, and the crossing smeared the robe's islands into her face's. She now keeps her seams (`--seams`, kept in her task entry): the middle cut is 10,279 triangles and 509 KB (was 7,975 and 436 KB), most of the smear gone, one small teal patch left on a cheek on high and mid; ultra's cut is whole. Unsimplified, her face was clean on high too, but her walk's toes slid 0.157 m/s, past rig-check's 0.15, on the robe's hem: not taken. `rig-check`: ok, 0.123 m/s. No credits. Before, after (high) and ultra's cut: ![face](cast10-trelawney-face.webp)
 - Each standing and mid-walk: ![staff](cast10-staff.webp)
 
+### Trelawney's middle cut whole (`claude/hogwarts-cast-10-g`)
+
+- The small teal patch left on her cheek (#1600) is gone: her middle cut, drawn on high and mid, is now her fine cut's 14,524 triangles, never simplified (`--whole`, kept in her task entry), 562 KB against 509. `rig-check` then measures her walk's toes sliding 0.157 m/s against its 0.15: taken for her alone, as her feet are under a hem to the floor (the coordinator's call). No credits. Before and after: ![face](cast10-trelawney-whole.webp)
+
 ## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
 
 The outdoor lane’s pull requests this round, one part each.
