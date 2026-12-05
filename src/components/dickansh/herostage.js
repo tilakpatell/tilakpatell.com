@@ -61,7 +61,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
           return null;
         }
         v.scene.environment = env;
-        v.scene.environmentIntensity = 0.6;
+        v.scene.environmentIntensity = 0.34; // (a night: the house white under the moon, its own lights to show it off)
         venue = v;
         renderer.compileAsync?.(v.scene, camera)?.catch?.(() => {});
         return v;
