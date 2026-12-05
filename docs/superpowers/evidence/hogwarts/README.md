@@ -1760,6 +1760,21 @@ Measured with `LINKS=room:<id> node scripts/hogwarts-figure-shots.mjs links` (20
 
 None wasted on high (a link made twice); 2 → 4 on the Great Hall's low. Where the Great Hall's 17 fall (`WHERE=1`): most in a single-target pass that is not the scene's (`rt:1x4`, no MRT), a few in figures that arrive after the room is shown. The compile on the scene pass does not reach those; they are the figures lane's. Measured in this container's software renderer while other work ran, so the times (the room shown 0.1–0.3 s later on low, the longest frame) are rough; the owner's machine will say more.
 
+### Rooms 10e: the owls and the busts are models (`claude/hogwarts-rooms-10-e`)
+
+The outside lane's two models (#1629, `world/heroes.js`'s `owl` and `bust`) in place of the shapes drawn in code:
+
+- **The Owlery** (`rooms/owlery.js`): one owl stood on every perch at once, a draw for the lot (`rooms/parts/model.js`, new: a model instanced at many places, a colour a place), recoloured per owl, tawny darker and redder, barn paler; a little over life size so they read from the floor. Hedwig is the same owl drawn white (the plumage's brightness as white, its darker flecks a soft grey). Each owl turns to keep you in sight, a snap at a time, one owl a frame. The drawn owls stand in until the model is in, and where it fails to load; the door's cover waits for it (the room's `ready`).
+- **The library's busts** (`rooms/dressing/bust.js`'s `busts`): the long-bearded scholar in marble on his fluted pedestal, both either side of the way in, one draw. Low has none, as before.
+
+Before on the left, the white owl at arm's length and the ledges from the floor (high above low), then a bust at arm's length and the two across the library (high), 14:00:
+![](rooms10-owl-close.webp)
+![](rooms10-owlery.webp)
+![](rooms10-bust-close.webp)
+![](rooms10-bust-room.webp)
+
+Cost: the Owlery draws 26 on high instead of 27, and 237k triangles instead of 55k (47 owls of 4,000); on low 25 draws instead of 26, and 53k triangles instead of 32k (the light cut, 1,400 an owl). The library draws 29 instead of 32 on high, 243k triangles instead of 235k; low as it was. Within a room's 300 draws and 800k triangles. Console errors: none.
+
 ### The forest path’s lanterns (`claude/hogwarts-outside-9-i`)
 
 `outside9-lantern-head.webp`: main on the left, a lantern at arm’s length at noon and at 19:36, and the path from 10 m, `high`. The lanterns’ panes took the castle windows’ glass, whose quarries one window in three stain jewel-coloured by its threshold, so lanterns stood in pastel pink and blue; and the head was two plates with glass between, a box. Now an iron post at each corner makes the head a cage, the panes sit on thresholds the glass never stains (`plainLit`, tested) in a smoky tone (amber and dull by day, the candle’s warmth at dusk unchanged), and the post’s foot is a shade darker where it stands in the wet. Eight boxes a lantern more (a few hundred triangles over the path), no draw.

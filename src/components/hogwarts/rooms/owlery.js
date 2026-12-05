@@ -8,18 +8,21 @@
 // write a line, an owl takes it, and a reply is on your common room’s board
 // the morning after you’ve slept (rules/post.js, in the world’s save).
 //
-// (hogwarts cast) The owls are a stand-in drawn here until Lane B’s owl
-// (its props, B5) is in public/models/hogwarts; the head-turning stays.
+// The owls are one model (world/heroes.js's `owl`), stood on every perch at
+// once and recoloured per owl, tawny and barn and Hedwig snowy; each turns
+// to keep you in sight a snap at a time, as an owl does. Until it is in (and
+// where it fails to load) the owls drawn here stand in, their heads turning.
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
-import { atan, attribute, cameraPosition, clamp, cos, floor, mix, mx_fractal_noise_float, normalGeometry, positionGeometry, sin, smoothstep, time, transformNormalToView, uniform, uv, vec3 } from 'three/tsl';
+import { atan, attribute, cameraPosition, clamp, cos, dot, float, floor, mix, mx_fractal_noise_float, normalGeometry, positionGeometry, sin, smoothstep, texture, time, transformNormalToView, uniform, uv, vec3 } from 'three/tsl';
 import { SAVE } from '../rules/save';
 import { send, waiting } from '../rules/post';
 import { commonRoom } from './common/shared';
 import { rod, table } from './parts/furniture';
 import { instanced } from './kit';
 import { PROFILES, ring } from './parts/stone';
+import { modelUrl, standModel } from './parts/model';
 
 const R = 5.6;
 const H = 11;
@@ -30,6 +33,18 @@ const TOP = 3.2; // the openings’ lintel over the floor
 const HEDWIG = { t: 0.95, y: 1.9 };
 const TAU = Math.PI * 2;
 const OWL_COLOURS = ['#8a6a4a', '#6a5038', '#a08060', '#7a7066', '#b89a74', '#5a4a3a', '#9a8a7a', '#c8b090'];
+// (the model's plumage is pale brown and cream: tawny owls darker and redder, barn owls paler, Hedwig white)
+const MODEL_COLOURS = ['#b08a66', '#9a7656', '#f4e6cc', '#c09a74', '#ead8bc', '#a8825e', '#fff2dc', '#b89470'];
+// (the model a little over life size, so an owl reads from the floor three ledges down)
+const SIZE = 1.15;
+// a snowy owl's material from the model's: white where the plumage is light, its dark flecks a soft grey
+function snowy(m) {
+  const w = new MeshStandardNodeMaterial({ roughness: 0.9, metalness: 0 });
+  const tex = m.map ? texture(m.map) : null;
+  const lum = tex ? dot(tex.rgb, vec3(0.3, 0.59, 0.11)) : float(0.8);
+  w.colorNode = mix(vec3(0.42, 0.42, 0.44), vec3(1, 1, 0.98), smoothstep(0.18, 0.5, lum));
+  return w;
+}
 
 const near = (t, list, w) => list.some((a) => Math.abs(((t - a + Math.PI * 3) % TAU) - Math.PI) < w);
 
@@ -43,7 +58,7 @@ export function perches(tier = 'high') {
       // (the lowest ledge stands clear of the openings; above them the wall is whole)
       if (y < TOP + 0.4 && near(t, WINDOWS, 0.36)) return;
       const r = R - 0.32;
-      out.push({ at: [Math.sin(t) * r, y + 0.12, Math.cos(t) * r], yaw: t + Math.PI, colour: OWL_COLOURS[(i * 3 + k * 5) % OWL_COLOURS.length] });
+      out.push({ at: [Math.sin(t) * r, y + 0.12, Math.cos(t) * r], yaw: t + Math.PI, colour: OWL_COLOURS[(i * 3 + k * 5) % OWL_COLOURS.length], plumage: MODEL_COLOURS[(i * 3 + k * 5) % MODEL_COLOURS.length] });
     }),
   );
   return out;
@@ -163,7 +178,7 @@ export default commonRoom({
     hedwig: { at: [Math.sin(HEDWIG.t) * 2.4, 1.7, Math.cos(HEDWIG.t) * 2.4], look: [Math.sin(HEDWIG.t) * R, 2.2, Math.cos(HEDWIG.t) * R] },
     up: { at: [0, 1.4, -2.2], look: [0, H, 0.6] },
   },
-  make(kit, { group, rt, tell, toast, props = {} }) {
+  make(kit, { group, rt, tell, toast, load, props = {} }) {
     const tier = rt?.quality?.tier ?? 'high';
     // the tower’s wall, open at the windows from the sill to the lintel
     const segs = 32;
@@ -225,8 +240,44 @@ export default commonRoom({
     const pelletMat = new MeshStandardNodeMaterial({ color: new THREE.Color('#5a5650'), roughness: 1 });
     group.add(instanced(strawGeo, strawMat, straw), instanced(blob, dropMat, drops), instanced(blob, pelletMat, pellets));
     // the owls
-    const flock = owls(perches(tier), { hedwig: { at: [hx, HEDWIG.y + 0.03, hz], yaw: HEDWIG.t + Math.PI, s: 1.25 } });
+    const sitting = perches(tier);
+    const hedwig = { at: [hx, HEDWIG.y + 0.03, hz], yaw: HEDWIG.t + Math.PI, s: 1.25 };
+    const flock = owls(sitting, { hedwig });
     group.add(flock.group);
+    // (the model, once it is in: the drawn ones go)
+    const birds = [...sitting, hedwig];
+    let model = null;
+    let white = null;
+    let gone = false;
+    const ready = Promise.resolve(load?.(modelUrl('owl', tier)))
+      .then((gltf) => {
+        if (gone || !gltf?.scene) return false;
+        model = standModel(gltf.scene, sitting.map((o) => ({ at: o.at, ry: o.yaw, s: SIZE })), { colours: sitting.map((o) => o.plumage) });
+        // (Hedwig white: the plumage's brightness drawn as white, its darker flecks kept)
+        white = standModel(gltf.scene, [{ at: hedwig.at, ry: hedwig.yaw, s: hedwig.s * SIZE }], { material: snowy });
+        group.add(model.group, white.group);
+        flock.group.visible = false;
+        return true;
+      })
+      .catch(() => false);
+    // each owl's turn toward you: snapped, within a little over a quarter either side of the way it sits,
+    // one owl looked at a frame (they don't all move together)
+    const turn = birds.map(() => 0);
+    let next = 0;
+    const watch = (at) => {
+      if (!model || !at) return;
+      const o = birds[next];
+      const i = next;
+      next = (next + 1) % birds.length;
+      let d = Math.atan2(at[0] - o.at[0], at[1] - o.at[2]) - o.yaw;
+      d -= Math.round(d / TAU) * TAU;
+      const want = Math.round(Math.max(-1.9, Math.min(1.9, d)) / 0.32) * 0.32;
+      if (want === turn[i]) return;
+      turn[i] = want;
+      const t = { at: o.at, ry: o.yaw + want, s: (o.s ?? 1) * SIZE };
+      if (i < sitting.length) model.place(i, t);
+      else white.place(0, t);
+    };
     // the sky outside the openings
     const skyGeo = new THREE.SphereGeometry(60, 24, 12);
     const skyMat = skyMaterial(props.hour ?? 21);
@@ -269,6 +320,7 @@ export default commonRoom({
     let asked = false;
     const rtSave = () => rt?.saves?.get?.(SAVE.key, null) ?? null;
     return {
+      ready,
       tapers: [[lampAt[0], lampAt[1] + 0.12, lampAt[2]]],
       word(text) {
         if (!asked) return;
@@ -301,7 +353,11 @@ export default commonRoom({
           set: (p) => {
             if (p?.hour != null) skyMat.userData.day.value = dayAt(p.hour);
           },
+          step: (dt, c) => watch(c?.at),
           dispose() {
+            gone = true;
+            model?.dispose();
+            white?.dispose();
             flock.dispose();
             strawGeo.dispose();
             strawMat.dispose();
