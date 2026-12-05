@@ -124,14 +124,22 @@
     "acc": "MESHY_API_KEY",
     "preview": "01a24735-433c-742e-ae8a-8af9c2c21811",
     "model": "01a24736-3bd8-7443-ab44-ae1aa448cbe7",
-    "rig": "01a24738-adf2-76db-aba7-10d2aaaa1d87"
+    "rig": "01a24738-adf2-76db-aba7-10d2aaaa1d87",
+    "library": [
+      "walk",
+      "run"
+    ]
   },
   "binns": {
     "words": true,
     "acc": "MESHY_API_KEY",
     "preview": "01a24735-4aff-70fe-8e0e-c2cfee5c77f9",
     "model": "01a24736-095a-777c-bfcf-a0e6849a1cb5",
-    "rig": "01a24738-ae35-763d-a6f9-b330ec6d2fbf"
+    "rig": "01a24738-ae35-763d-a6f9-b330ec6d2fbf",
+    "library": [
+      "walk",
+      "run"
+    ]
   },
   "vector": {
     "words": true,

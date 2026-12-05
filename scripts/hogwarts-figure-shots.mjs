@@ -8,6 +8,7 @@
 //   node scripts/hogwarts-figure-shots.mjs [subject …]   (all of them with none named)
 //   subjects: lineup links hall-houses cloth cloth-lamp spectate others rig you-idle you-walk you-run you-back you-side you-turn you-broom staff hall station boats
 //   links: LINKS=room:<id> | arrive:<beat> (default room:greatHall), SETTLE (ms, default 40000)
+//   staff: STAFF=a,b (who stands in the row; the first eight of the staff by default)
 //   lineup: LINEUP=a,b (the new bodies beside the old crowd's two: one in each house's trim, or several, the houses in turn), at arm's length and 5 m
 //   TIER (default high), HOUSE (yours, default gryffindor), VIEW (default 960x600), FRAMES (default 6), STEP (default 350 ms), OUT (default lab/hogwarts/figures)
 import { chromium } from 'playwright-core';
@@ -477,11 +478,10 @@ try {
       await page.evaluate(() => window.__HOGWARTS__.room('charms'));
       await page.waitForFunction(() => window.__HOGWARTS__.state().room === 'charms', null, { timeout: 240000 });
       await page.waitForTimeout(8000);
-      await page.evaluate(async () => {
+      await page.evaluate(async (names) => {
         const H = window.__HOGWARTS__;
         const { figure } = await import('/src/components/hogwarts/cast/figures.js');
         const grp = H.world.rooms.room.group;
-        const names = ['hagrid', 'dumbledore', 'mcgonagall', 'snape', 'flitwick', 'lupin', 'sinistra', 'trelawney'];
         const rt = window.__RUNTIME__;
         window.__row = names.map((name, i) => {
           const f = figure(name, { rt, seed: i + 1 });
@@ -500,7 +500,7 @@ try {
         tick();
         const o = grp.position;
         H.eye([o.x, o.y + 1.6, o.z + 4], [o.x, o.y + 1.2, o.z - 3.5]);
-      });
+      }, (process.env.STAFF ?? 'hagrid,dumbledore,mcgonagall,snape,flitwick,lupin,sinistra,trelawney').split(','));
       await page.waitForTimeout(4000);
       await strip(page, 'staff-idle');
       await page.evaluate(() => window.__row.forEach((f, i) => f.set({ speed: i % 2 ? 1.2 : 3 })));
