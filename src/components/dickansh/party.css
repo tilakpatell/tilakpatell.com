@@ -54,7 +54,7 @@
   background: linear-gradient(180deg, #fff3cf, var(--px-gold) 45%, #c98a2c);
   background-clip: text;
   color: transparent;
-  font: 700 1.1rem / 1.15 Cinzel, Georgia, serif;
+  font: 700 1.1rem / 1.15 Cinzel, 'Noto Sans Telugu', Georgia, serif;
   letter-spacing: 0.03em;
 }
 .px-where-name span {
@@ -265,7 +265,7 @@
   border-radius: 999px;
   background: linear-gradient(180deg, #ff5a72, #b3122e 55%, #6a0612);
   color: #fff8e8;
-  font: 700 0.78rem / 1.1 Cinzel, Georgia, serif;
+  font: 700 0.78rem / 1.1 Cinzel, 'Noto Sans Telugu', Georgia, serif;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   box-shadow: 0 0 22px rgb(255 60 90 / 0.35);
@@ -388,13 +388,20 @@
   overflow: hidden;
   margin: 0.2rem 0 0;
   color: var(--px-ink);
-  font: 700 0.9rem / 1.25 Cinzel, Georgia, serif;
+  font: 700 0.9rem / 1.25 Cinzel, 'Noto Sans Telugu', Georgia, serif;
   letter-spacing: 0.04em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .px-music-more { display: grid; gap: 0.6rem; }
 .px-music-name span { color: var(--px-muted); font: 500 0.78rem var(--font-sans, sans-serif); letter-spacing: 0; }
+/* (why the music isn't what was asked for, and where to hear it instead) */
+.px-music-note {
+  margin: 0;
+  color: var(--px-muted);
+  font: 500 0.78rem / 1.4 var(--font-sans, sans-serif);
+}
+.px-music-note a { color: var(--px-gold); text-underline-offset: 2px; }
 .px-player,
 .px-hype {
   display: block;
@@ -528,7 +535,7 @@
 .px-watch-title {
   margin: 0.3rem 0 0;
   color: var(--px-ink);
-  font: 700 clamp(1rem, 2.4vw, 1.35rem) / 1.2 Cinzel, Georgia, serif;
+  font: 700 clamp(1rem, 2.4vw, 1.35rem) / 1.2 Cinzel, 'Noto Sans Telugu', Georgia, serif;
 }
 .px-watch-frame {
   width: 100%;
@@ -565,7 +572,7 @@
   from { opacity: 0; translate: 0 12px; }
 }
 .px-find-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
-.px-find-title { margin: 0.3rem 0 0; color: var(--px-ink); font: 700 1.35rem / 1.2 Cinzel, Georgia, serif; }
+.px-find-title { margin: 0.3rem 0 0; color: var(--px-ink); font: 700 1.35rem / 1.2 Cinzel, 'Noto Sans Telugu', Georgia, serif; }
 .px-find-search { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .px-field {
   display: flex;

@@ -1,8 +1,14 @@
 // The painted signs of a Telugu picture hall: a cloth banner, a marquee, a
 // HOUSE FULL board, the band of words round the island's rim. They are drawn
-// on canvases in Telugu, which wants a Telugu face on the device: where there
-// is none every letter would be the same empty box, so canTelugu() looks
+// on canvases in Telugu, in Noto Sans Telugu, which the world serves itself
+// (its 600 and 700, imported with the page, src/pages/Dickansh.jsx) so every
+// device draws it the same; teluguReady() waits for it, and the scene waits
+// on that before it paints a sign (./scene.js). If it never comes (offline,
+// blocked), every letter would be the same empty box, so canTelugu() looks
 // first and each line carries its Latin spelling to fall back on.
+//
+// teluguReady() → a promise, settled once the face has loaded or given up
+//   (WAIT at most); canTelugu() → whether a Telugu letter can be drawn here
 //
 // paintSign({ w, h, bg, edge, lines }) → a CanvasTexture; a line is
 //   { te?, en, y, size, color?, stroke?, weight?, max? } (y and size in canvas px)
@@ -27,10 +33,30 @@ export const WORDS = {
   wildfire: { te: 'వైల్డ్ ఫైర్', en: 'WILDFIRE' },
 };
 
+const WAIT = 2500; // ms: the longest the world waits for its Telugu face
 let telugu = null;
+let settled = false; // (the served face has loaded, or won't)
+let ready = null;
+
+export function teluguReady() {
+  if (ready) return ready;
+  const fonts = typeof document === 'undefined' ? null : document.fonts;
+  if (!fonts?.load) {
+    settled = true;
+    return (ready = Promise.resolve());
+  }
+  const load = Promise.all(['600', '700'].map((w) => fonts.load(`${w} 32px 'Noto Sans Telugu'`, 'క'))).catch(() => {});
+  ready = Promise.race([load, new Promise((done) => setTimeout(done, WAIT))]).then(() => {
+    settled = true;
+    if (telugu === false) telugu = null; // (asked too early: ask again)
+  });
+  return ready;
+}
+
 // is there a Telugu face here? A letter and a code point that is no letter
 // are drawn and measured: without a face both are the missing-glyph box (the
-// same picture in one browser, the same width in another)
+// same picture in one browser, the same width in another). A no is only kept
+// once the served face has had its chance: asked before, it's asked again.
 export function canTelugu() {
   if (telugu !== null) return telugu;
   if (typeof document === 'undefined') return (telugu = false);
@@ -47,11 +73,12 @@ export function canTelugu() {
     };
     const letter = 'క';
     const none = '఍';
-    telugu = ink(letter) !== ink(none) && Math.abs(g.measureText(letter).width - g.measureText(none).width) > 0.01;
+    const can = ink(letter) !== ink(none) && Math.abs(g.measureText(letter).width - g.measureText(none).width) > 0.01;
+    if (can || settled) telugu = can;
+    return can;
   } catch {
-    telugu = false;
+    return (telugu = false);
   }
-  return telugu;
 }
 
 // a line's words and face: Telugu where it can be drawn, else as spelt in Latin

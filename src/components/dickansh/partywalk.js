@@ -1,10 +1,11 @@
 // Walking the party at Granby Ct: ./granbyplan.js's house, lawn and court,
 // with the party's own things in the way as well (where ./heroset.js puts
-// them: the stage, the stalls, the elephant, the cutouts at the gate; the
-// pool's water; the palms and ./herogrounds.js's trees by their trunks), and
-// the things to step up onto (the dais, the heart's stage, the mandap). Then
-// a stride over all of it: ./hall.js's, the universe's paces and keys, with
-// floors and stairs to stand on and a fall off an edge.
+// them: the stage, the stalls, the elephant, the cutouts and the searchlights
+// at the gate; the pool's water; the palms and ./herogrounds.js's trees by
+// their trunks), and the things to step up onto (the dance floor, the dais,
+// the heart's stage, the mandap). Then a stride over all of it: ./hall.js's,
+// the universe's paces and keys, with floors and stairs to stand on and a
+// fall off an edge.
 //
 // partyWalk(detail, people) → a walk for granbyplan's groundAt and blocked:
 //   { start, solids, floors, ramps, bounds }; `people` [[x, z]] are the
@@ -28,9 +29,14 @@ const box = (x0, x1, z0, z1, y1 = 3) => ({ box: [x0, x1, z0, z1], y0: 0, y1 });
 export const PARTY_SOLIDS = [
   box(-10, 10, -20, -6, 1), // the pool: its edge, so no one walks on the water
   box(-26.5, -17.6, -3.2, 19.2), // the stage, the DJ's booth and the video wall
-  box(-33.6, -28.4, 21.4, 26.6), // the dosa station
-  box(-33.6, -28.4, 29, 34), // the filter coffee stall
-  box(-33.6, -28.4, 14, 19), // the tender coconut stall
+  // the food (./herostalls.js's FOOD: its test keeps these on its places)
+  box(-32.6, -29.4, 20.7, 27.3), // the dosa station, under its awning
+  box(-32.2, -29.5, 29.4, 33.6), // the filter coffee stall
+  box(-32.2, -29.6, 14, 18.8), // the tender coconuts' cart, its heap beside it
+  round(-25.4, 20, 1.15), // the tables and their chairs
+  round(-25.4, 28.4, 1.15),
+  round(-25.6, 33.8, 1.15),
+  round(-28.2, 20.4, 0.55), // the menu on its easel
   box(-26, -18, 37.3, 38.7, 1), // the banana-leaf table
   round(-14, 22, 1), // the trophies
   round(-15, 32, 1.4), // the dancing horse
@@ -38,6 +44,7 @@ export const PARTY_SOLIDS = [
   round(17, -16, 1.2), // the champagne tower
   box(-41, -39, -13.2, -10.8, 1), // the breakup bench
   round(3.6, 16.5, 0.6), // the wind machine
+  ...[-13, 13].map((x) => box(x - 1.3, x + 1.3, GATE_AT + 1.8, GATE_AT + 5.3)), // the searchlights on their trailers, outside the gate (./herobeams.js)
   box(-12.6, -6.4, 42.5, 43.5, 12), // the Rebel Star's cutout
   box(6.4, 12.6, 42.5, 43.5, 12), // the birthday boy's
   ...[[-30, -42], [32, -36], [46, -10], [-46, 6], [-40, 30], [42, 34], [-18, -26], [20, 40]].map(([x, z]) => round(x, z, 0.6, 6)), // the disco mushrooms' stems
@@ -46,11 +53,12 @@ export const PARTY_SOLIDS = [
   round(0, 11, 0.45, 2.3), // the birthday boy himself, on his dais
   ...PALMS.map(({ x, z }) => round(x, z, 0.45, 12)),
 ];
-// what's stood on: the hero's dais, the heart's stage, the mandap
+// what's stood on: the dance floor and the hero's dais on it, the heart's stage, the mandap
 export const PARTY_FLOORS = [
   { round: [0, 11, 2.4], y: 0.35 },
   { round: [24, 22, 3], y: 0.4 },
   { round: [38, 10, 3.6], y: 0.3 },
+  { box: [-9.3, 9.3, -0.3, 16.3], y: 0.16 }, // (the LED floor, its edge too: ./heroset.js FLOOR)
 ];
 
 export function partyWalk(detail = 'high', people = []) {

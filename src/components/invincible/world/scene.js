@@ -973,6 +973,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
       course.dispose();
       ghosts.dispose();
       city.streets.dispose();
+      city.bridges.dispose();
       parks.dispose();
       city.roofs.dispose();
       yards.dispose();
@@ -982,6 +983,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
       city.streetLife.dispose();
       city.paving.dispose();
       city.grounds.dispose();
+      city.uppers.dispose();
       fleet.dispose();
       marsSite?.dispose();
       for (const c of casts) c.dispose();

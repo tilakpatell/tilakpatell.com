@@ -13,7 +13,7 @@
 }
 
 .dk-eyebrow {
-  font: 600 0.72rem/1.2 Cinzel, Georgia, serif;
+  font: 600 0.72rem/1.2 Cinzel, 'Noto Sans Telugu', Georgia, serif;
   letter-spacing: 0.32em;
   text-transform: uppercase;
   color: var(--dk-gold);
@@ -26,7 +26,7 @@
 .dk-title,
 .dk-hud-title,
 .dk-h2 {
-  font-family: Cinzel, Georgia, serif;
+  font-family: Cinzel, 'Noto Sans Telugu', Georgia, serif;
   font-weight: 700;
   line-height: 1.05;
   background: linear-gradient(180deg, var(--dk-gold-hi), var(--dk-gold) 55%, #a8741f);
@@ -95,7 +95,7 @@
 .dk-label {
   display: block;
   margin-top: 1.6rem;
-  font: 600 0.72rem/1 Cinzel, Georgia, serif;
+  font: 600 0.72rem/1 Cinzel, 'Noto Sans Telugu', Georgia, serif;
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--dk-gold);
@@ -184,7 +184,7 @@
   place-content: center;
   justify-items: center;
   gap: 14px;
-  font: 600 0.8rem/1 Cinzel, Georgia, serif;
+  font: 600 0.8rem/1 Cinzel, 'Noto Sans Telugu', Georgia, serif;
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--dk-gold);
@@ -221,7 +221,7 @@
   --hud-line: rgb(232 180 76 / 0.5);
   --hud-accent: var(--dk-gold);
   --hud-accent-ink: #2a1204;
-  --hud-title-face: Cinzel, Georgia, serif;
+  --hud-title-face: Cinzel, 'Noto Sans Telugu', Georgia, serif;
   --hud-key-radius: 5px;
 }
 /* (the corner the site's "?" keeps is free here: the foot is centred on the page) */
@@ -259,7 +259,7 @@
 .dk-hud .hud-toast {
   /* (under the world's name, which stands under the top row on a wide screen) */
   top: calc(var(--hud-under) + 3.6rem);
-  font-family: Cinzel, Georgia, serif;
+  font-family: Cinzel, 'Noto Sans Telugu', Georgia, serif;
   letter-spacing: 0.04em;
   color: var(--dk-gold-hi);
 }
@@ -380,8 +380,8 @@
   --pause-accent-ink: #2a1204;
   --pause-slot: rgb(232 180 76 / 0.07);
   --pause-radius: 8px;
-  --pause-display: Cinzel, Georgia, serif;
-  --pause-face: Cinzel, Georgia, serif;
+  --pause-display: Cinzel, 'Noto Sans Telugu', Georgia, serif;
+  --pause-face: Cinzel, 'Noto Sans Telugu', Georgia, serif;
   --pause-measure: 980px;
   --pause-h: 720px;
 }
@@ -419,7 +419,7 @@
 }
 .dk-menu-h {
   margin: 0 0 0.7rem;
-  font: 700 1rem/1.2 Cinzel, Georgia, serif;
+  font: 700 1rem/1.2 Cinzel, 'Noto Sans Telugu', Georgia, serif;
   letter-spacing: 0.08em;
   color: var(--dk-gold-hi);
 }
@@ -543,7 +543,7 @@
   background: linear-gradient(180deg, rgb(32 12 9 / 0.9), rgb(16 6 6 / 0.9));
 }
 .dk-card-no {
-  font: 600 0.68rem/1.4 Cinzel, Georgia, serif;
+  font: 600 0.68rem/1.4 Cinzel, 'Noto Sans Telugu', Georgia, serif;
   letter-spacing: 0.22em;
   text-transform: uppercase;
   color: var(--dk-gold);
@@ -551,7 +551,7 @@
 }
 .dk-card-title {
   margin-top: 0.4rem;
-  font: 700 1.35rem/1.15 Cinzel, Georgia, serif;
+  font: 700 1.35rem/1.15 Cinzel, 'Noto Sans Telugu', Georgia, serif;
   color: var(--dk-gold-hi);
 }
 .dk-card-blurb {
@@ -643,12 +643,12 @@
   color: var(--dk-cream);
 }
 .dk-tribute-line:first-of-type {
-  font: 700 1.35rem/1.4 Cinzel, Georgia, serif;
+  font: 700 1.35rem/1.4 Cinzel, 'Noto Sans Telugu', Georgia, serif;
   color: var(--dk-gold-hi);
 }
 .dk-tribute-from {
   margin-top: 1.2rem;
-  font: 600 1rem/1 Cinzel, Georgia, serif;
+  font: 600 1rem/1 Cinzel, 'Noto Sans Telugu', Georgia, serif;
   letter-spacing: 0.12em;
   color: var(--dk-gold);
 }

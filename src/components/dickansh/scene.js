@@ -56,6 +56,7 @@ import { createHeroStage } from './herostage';
 import { device } from '../../lib/device';
 import { exhibitNear } from './island';
 import { PLANS, crossing, worldPlan } from './routes';
+import { teluguReady } from './signs';
 
 const WARP = 2.3; // seconds, into the portal
 const BLOOM = 0.32; // the glow's strength, only over what's brighter than white
@@ -94,6 +95,8 @@ export async function create(canvas, ctx) {
   const still = new THREE.TextureLoader().load('/dickansh/stills/pushpa-03.webp');
   still.colorSpace = THREE.SRGBColorSpace;
 
+  // (the signs are painted in Telugu: its face first, or at most a moment's wait for it)
+  await teluguReady();
   const gate = buildGateway({ renderer, still });
   const uni = buildUniverse({ renderer, exhibits: ctx.exhibits ?? [], doc: ctx.doc, tribute: ctx.tribute });
   if (ctx.photos) uni.setPhotos(ctx.photos);

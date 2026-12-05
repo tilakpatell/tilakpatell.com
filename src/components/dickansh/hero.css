@@ -71,7 +71,7 @@
   text-shadow: 0 0 30px rgb(255 120 40 / 0.9), 0 4px 0 #6a0612;
 }
 .hx-count small {
-  font: 700 clamp(0.8rem, 2vw, 1.1rem) / 1 Cinzel, Georgia, serif;
+  font: 700 clamp(0.8rem, 2vw, 1.1rem) / 1 Cinzel, 'Noto Sans Telugu', Georgia, serif;
   letter-spacing: 0.4em;
   text-transform: uppercase;
 }
@@ -132,7 +132,7 @@
   border-radius: 3px;
   background: rgb(0 0 0 / 0.78);
   color: #fff1c4;
-  font: 700 0.75rem / 1.4 Cinzel, Georgia, serif;
+  font: 700 0.75rem / 1.4 Cinzel, 'Noto Sans Telugu', Georgia, serif;
   letter-spacing: 0.3em;
   text-transform: uppercase;
 }
@@ -153,13 +153,13 @@
   border-radius: 999px;
   background: rgb(0 0 0 / 0.78);
   color: #ffd98a;
-  font: 700 clamp(0.75rem, 1.8vw, 1rem) / 1.4 Cinzel, Georgia, serif;
+  font: 700 clamp(0.75rem, 1.8vw, 1rem) / 1.4 Cinzel, 'Noto Sans Telugu', Georgia, serif;
   letter-spacing: 0.3em;
   text-transform: uppercase;
 }
 .hx-title strong {
   color: #fff8e8;
-  font: 900 clamp(2.6rem, 9vw, 7rem) / 1 Cinzel, Georgia, serif;
+  font: 900 clamp(2.6rem, 9vw, 7rem) / 1 Cinzel, 'Noto Sans Telugu', Georgia, serif;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   text-shadow: 0 0 24px rgb(255 140 40 / 0.85), 0 3px 0 #6a0612, 0 0 2px #000;
@@ -206,7 +206,7 @@
 }
 .hx-interval-word {
   color: #fff1c4;
-  font: 900 clamp(3.6rem, 14vw, 9rem) / 1 Cinzel, Georgia, serif;
+  font: 900 clamp(3.6rem, 14vw, 9rem) / 1 Cinzel, 'Noto Sans Telugu', Georgia, serif;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   text-shadow: 0 0 26px rgb(255 160 60 / 0.6);
@@ -289,7 +289,7 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  font: 700 clamp(1.1rem, 2.6vw, 1.6rem) / 1.15 Cinzel, Georgia, serif;
+  font: 700 clamp(1.1rem, 2.6vw, 1.6rem) / 1.15 Cinzel, 'Noto Sans Telugu', Georgia, serif;
   letter-spacing: 0.04em;
 }
 .hx-reel-screen iframe {
@@ -300,6 +300,13 @@
   border-radius: 10px;
   background: #000;
 }
+/* (the clip that won't play, or hasn't started: said, with the way to it on YouTube) */
+.hx-reel-say {
+  margin: 0;
+  color: var(--px-ink);
+  font: 500 0.82rem / 1.45 var(--font-sans, sans-serif);
+}
+.hx-reel-say a { color: var(--px-gold); text-underline-offset: 2px; }
 .hx-reel-foot {
   display: flex;
   flex-wrap: wrap;

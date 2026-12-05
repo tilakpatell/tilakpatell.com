@@ -1350,6 +1350,13 @@ A cut that comes up out of the black (the station, the path, the boathouse, the 
 
 By beat on high, links seen: the hall 88 → 0, the path 14 → 1, the station 11 → 10, the Hat 0 → 0 (its cut was already in the black: the stall there is the dip, now over sooner). What is left in sight is the platform’s and the station’s, hard cuts with no black to hide in, a dozen links each. (The longest frames before were under the cliff with no links in them, the scene’s own cost; main changed the crag between the two runs, so that column is not this change’s alone.)
 
+
+## Introduction, round ten (`claude/hogwarts-intro-10`, 2026-12-05)
+
+### The Entrance Hall’s window
+
+The tall window of three lights over the marble stair was three flat blue boxes. It is the rooms’ leaded glass now (`rooms/parts/glass.js`’s `createWindows`): diamond quarries in lead, each pane a little different, a candle’s glint in one here and there, the night behind them a moonlit blue a little lighter than the rooms’ darkest (from the stair’s foot the window is what the eye goes to, and a moonless black read as a hole in the wall). The saddle bars and the upright across them are iron that takes the lamps. High, the doors’ beat, before on the left: ![](intro10-hall-window.webp) ![](intro10-hall-window-wide.webp)
+
 ## Figures, round nine (`claude/hogwarts-figures-9`, `-b`, `-c`, 2026-12-05)
 
 ### The others in their houses, and the broom’s rider
@@ -1397,6 +1404,25 @@ Ron’s body keeps a maroon tie: its paint is browner than the trim’s crimson,
 
 Found on the way: walking up to a table, the nearest bodies were still the far cut at arm’s length (a smear for a face, no eyes). The near cut is baked when first wanted, which takes seconds, and was asked for only at six metres. It is now asked for from fifteen and still shown from six (`crowd.js`’s `lodFor`, `wantsNear`, tested). And the far and distant cuts, a few hundred faces seen from six metres on, are smoothed across a softer crease (about 105°, the near cut keeps 72°), so a cut body’s hair and shoulders shade as one surface rather than facets. On the station’s platform (the intro lane’s finding) the depth of field blurs the nearest first-years, and the before and after there look the same; no picture is offered for it.
 
+## Figures, round ten (`claude/hogwarts-figures-10`, 2026-12-05)
+
+### A compile that links what the frame draws
+
+Entering a room linked its shader programs inside the frames that first showed it: the hitch at every door and at the Sorting’s cut. The runtime’s `gfx.compile` couldn’t warm them ahead, because three r186 keys a render context by attachments, MRT and call depth and `compileAsync` asks with the canvas and no depth, while Hogwarts draws its scene through the post chain’s scene pass, into a four-sample target, four calls deep. `src/runtime/webgpu.js` now starts a compile under that pass’s target and MRT and at the depth the pass was last seen drawing at, and gives all of it back at once (`compileUnder`, `notePassDepth`; three’s files untouched; a test reads three’s source and fails the day what this leans on changes; `docs/stack/three.md` says how to drop it).
+
+Measured with `LINKS=room:<id> node scripts/hogwarts-figure-shots.mjs links` (software GL), each room in a fresh page: before is `main`; after is this branch with the room compiled ahead behind the door’s cover, from its spawn, in four quarters, with the world’s own camera and the whole scene as the root (added locally in `rooms/host.js` for the measure only; that file is the rooms lane’s). Wasted is a program’s same text linked twice.
+
+| room | tier | links before → after | in a frame before → after | wasted after |
+| --- | --- | --- | --- | --- |
+| Great Hall | high | 116 → 81 | 61 → 18 | 0 |
+| Gryffindor common room | high | 48 → 50 | 40 → 8 | 0 |
+| McGonagall’s office | high | 30 → 34 | 22 → 4 | 0 |
+| Great Hall | low | 60 → 59 | 60 → 16 | 0 |
+| Gryffindor common room | low | 25 → 26 | 25 → 8 | 0 |
+| McGonagall’s office | low | 19 → 19 | 19 → 4 | 0 |
+
+What still links in a frame (`WHERE=1`): the post chain’s own full-screen programs as a room’s grade changes (three, at depth 0), a skinned figure’s shadow (drawn inside the scene’s draw, which `compileAsync` doesn’t compile) and what comes into the room after the compile (figures and models that finish loading late). The longest frame is the cover’s, behind the black; software GL’s times compare one run with another only.
+
 ## Cast, round ten (`claude/hogwarts-cast-10`, `-b` …, 2026-12-05)
 
 The two bodies the crowd and the players wore were the books' leads, repeated; this round makes the school's own students and staff with Meshy from words (no concept picture: there is no picture generator in the cloud), on the cast's shared skeleton.
@@ -1416,6 +1442,19 @@ The two bodies the crowd and the players wore were the books' leads, repeated; t
 - **Five more students**, from words: `student-b` (tall and broad, very short fair hair, 1.55 m), `student-c` (long straight black hair tied back, rosy cheeks, 1.46 m), `student-d` (small, wavy auburn hair to the shoulders, 1.40 m), `student-e` (tight black curls, a wide smile, 1.48 m), `student-f` (tall and thin, a straight brown fringe and thick brows, 1.53 m). 35 credits each, 175 in all. Cuts 14,000 / 8,000 / 2,500 triangles, 299 to 333 KB at the finest. `rig-check`: every one ok, soles within 1.3 to 2.0 cm walking and 0.0 to 0.1 cm standing, toes sliding 0.030 to 0.074 m/s.
 - **Who is drawn from them** (`cast/figures.js`'s `STUDENTS`, `CROWD` and `studentFor(seed)`): every seat of the hall, the boats, the train's platform and the steps by its own index (`cast/crowd.js`, hashed so neighbours differ); each other player by their id (`play/others.js`); you by a seed kept in this browser (`play/you.js`'s `ownSeed`, `tp-hogwarts-you`), the same one each visit and when sorted. The unnamed students' roles (`firstyear`, `student` …, the prefect, and the named boys with no figure of their own) stand in one of the six. Harry, Ron and Hermione are drawn only as themselves.
 - **The house dye on six new pictures** (`cast/house.js`): each body paints its gold at its own hue, and three paint hair or skin as warm as it. The dye now keeps off the hair the rig binds to the head (`recolour`'s `keep`, the mask `cast/cloth.js` already makes for the lift), and `TRIM` gives a body its gold's least hue, value or saturation where its own hair or skin shares the rest: `student-d`'s auburn hair (24° to 32°, its gold 34° and over), `student-e`'s brown skin (under 36°), `student-f`'s brown hair (darker than its gold). Before, `student-d`'s hair turned silver in Slytherin and `student-e`'s skin was flecked.
+- **The first download**: six bodies loaded whole by the arrival's crowds (the platform's walkers, the steps, the boats), each its cut and its own idle, walk and run, and every near seat's full cut, put the boot slice on high at 9.9 MB (main, three bodies: 9.3) against the 10 MB budget. A crowd now loads each body bare from its small cut, one file of about 90 KB, near seats too, with the library's clips fetched once for all six (`cast/crowd.js`'s `bodyFor`, `cast/figures.js`'s `loadFigure(…, { bare, cut })`); a bare body faces ahead as Meshy's walks do (their hips' twist 0.01 to 0.03), so the library no longer fetches a walk only to read its heading. The trade: a crowd seat at arm's length draws the 2,500-triangle cut and its 512 px picture, where it was cut to 3,800 from the 1,024 px one; you and the named figures are unchanged.
+
+  | | main (three bodies) | six, loaded whole | six, now |
+  | --- | --- | --- | --- |
+  | boot slice, high | 9.3 MB | 9.9 MB | 9.2 to 9.3 MB |
+  | boot slice, low | 2.8 MB | 3.3 MB | 3.0 MB |
+  | Great Hall, high (draws / triangles) | 95 / 446k | 90 / 358k | 99 / 416k |
+  | Great Hall, low | 103 / 207k | 102 / 188k | 101 / 177k |
+  | boats, high | 60 / 342k | 64 / 368k | 70 / 485k |
+  | station, high | 72 / 87k | 75 / 89k | 78 / 118k |
+
+  (`TIERS=high,low node scripts/hogwarts-check.mjs greatHall station boats`, software GL; a room's budget is 300 draws and 800,000 triangles, outside 400 and 1,400,000. The triangles move run to run with which seats are near the eye when the frame is counted.)
+- Seated at a Great Hall table, at the bench's end, and in a boat on the lake (high), and the lineup on low: ![bench](cast10-six-hall-bench.webp) ![boat](cast10-six-boat.webp) ![5 m low](cast10-six-lineup-5m-low.webp) ![walking low](cast10-six-lineup-walk-low.webp) ![near low](cast10-six-near-low.webp)
 - **A light in their eyes** (`cast/eyes.js`): the six are painted with plain dark ovals for eyes, and under the rooms' warm lamps a face at arm's length looked hollow. Each eye is found in the picture as a small, round dark patch ringed by skin (a brow is long, hair and cloth are big or not ringed by a face) and a soft white catch-light painted into its upper part, once a picture, before the cloth's lift. Found: two eyes on b, e and f, one on a and d; none on c (hers are joined to their lashes, and the test that keeps the dot out of a brow keeps it out of them too), none on the old bodies (Harry's behind his glasses, Hermione's likewise joined). A dot in a brow is worse than an eye without one.
 - The lineup, the six beside the two old bodies (Harry, Hermione, then a to f), each house in turn, from five metres on high, walking, and at arm’s length: ![5 m](cast10-six-lineup-5m.webp) ![walking](cast10-six-lineup-walk.webp) ![near](cast10-six-near.webp)
 - Their rig sheets (idle, walk, cast; four views): ![b](cast10-student-b-rig.webp) ![c](cast10-student-c-rig.webp) ![d](cast10-student-d-rig.webp) ![e](cast10-student-e-rig.webp) ![f](cast10-student-f-rig.webp); the dye on `student-d` and `student-e` with the floors: ![d](cast10-student-d-dye.webp) ![e](cast10-student-e-dye.webp)
@@ -1651,7 +1690,35 @@ What is left in the Great Hall links over the six seconds after the veil, one or
 At a seat's height on mid every place's plate was a flat disc of mirror gold showing the night through the windows: a dark blue oval. Now a dish with a rim and a well, in a burnished gold lit by the candles (mid and up; low keeps its disc). The near benches and tables hold at this distance. +35k triangles on mid (the hall at about 700k of 800k), no draws. Before and after, mid, 19:00, from a seat:
 ![](rooms9g-feast-plates-mid.webp)
 
+## Rooms, round ten
+
+### Portrait faces at arm's length (`claude/hogwarts-rooms-10`)
+
+The painted sitters' faces (`rooms/paintings/heads.js`) were broad dabs that went soft at arm's length: an iris one ellipse, a brow one stroke, the hair a few sweeps. They take finer strokes now in the same cells: fibres in the iris and a darker ring round it, a second small catchlight, lashes along the upper lid, the brow in short hairs, a glaze of shadow under each brow and along the jaw, a light on the cheekbone, the mouth's corners and the groove above the lip, and fine strands through the hair. The canvas keeps its weave, and its varnish is glossier in patches (`paintings/index.js`, a roughness that varies over the picture), so the highlight on a portrait moves as you walk past it. No atlas is larger.
+
+Hesper Quill (first floor's east landing) and the Fat Lady, before (main at `486495d4f`) on the left, after on the right, high above mid, 16:00, at 1.5 m and 4 m; then each face cropped from the 1.5 m shots (before, after on high; before, after on mid):
+![](rooms10-faces-quill-15m.webp)
+![](rooms10-faces-quill-4m.webp)
+![](rooms10-faces-quill-close.webp)
+![](rooms10-faces-fatlady-15m.webp)
+![](rooms10-faces-fatlady-4m.webp)
+![](rooms10-faces-fatlady-close.webp)
+
+Cost: painting eight portraits takes 1,065 ms in the worker instead of 992 ms (512 px cells), off the main thread. Draws and triangles unchanged (staircase 61 draws, 228k triangles, high and mid). Low as it was. Console errors: none.
+
+The Fat Lady's corridor is dim at 16:00, so her face reads less at 1.5 m than Quill's; her lighting is not changed here.
+
 ### The forest path’s lanterns (`claude/hogwarts-outside-9-i`)
 
 `outside9-lantern-head.webp`: main on the left, a lantern at arm’s length at noon and at 19:36, and the path from 10 m, `high`. The lanterns’ panes took the castle windows’ glass, whose quarries one window in three stain jewel-coloured by its threshold, so lanterns stood in pastel pink and blue; and the head was two plates with glass between, a box. Now an iron post at each corner makes the head a cage, the panes sit on thresholds the glass never stains (`plainLit`, tested) in a smoky tone (amber and dull by day, the candle’s warmth at dusk unchanged), and the post’s foot is a shade darker where it stands in the wet. Eight boxes a lantern more (a few hundred triangles over the path), no draw.
 
+
+## Outside, round ten (`claude/hogwarts-outside-10`, `-b`, 2026-12-05)
+
+### The forest's lantern posts, and a broom under the forest's crowns
+
+![The first lantern post past the forest's edge, before (left) and after (right): at arm's length, its foot, at dusk, and from six metres](outside10-lantern-post.webp)
+
+At arm's length a lantern post was a flat red-brown slab. Each post is now squared oak with its four arrises chamfered: the chamfers are worn paler, so a highlight runs down each edge, and a low pyramid cap sheds the rain. The oak is a weathered dull brown rather than the house's indoor red, and its wet foot is darker (`world/grounds/forest.js`, `post`). A plain grey came out lavender under the forest's blue light, so the brown is kept warm. Each post (with its foot) is 28 triangles more than the two boxes it was. The frame at arm's length draws 560 more triangles (of 1.24 M), with the same 92 draws.
+
+Mounting a broom deep in the forest used to lift the rider to the top of the canopy, because the forest's crowns counted as a floor at any height. They now follow the lone trees' rule (`play/air.js`): they are a floor only to a rider up in them or over them, and under them the trunks are the solids. A mount, which gives no height, reads from where the walker stands. The flight now asks whether the crowns are no place to land at the rider's own height (`rules/flight.js` passes it), so the forest floor under the crowns is a place to land. Tested in `play/air.test.js` (it fails without the fix).

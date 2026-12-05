@@ -9,6 +9,7 @@
 // where ./heroset.js puts things), and the scatter is seeded, so it's the
 // same garden every visit.
 //
+// lawnTexture(r) → the lawn's picture, mown in stripes, for a disc r metres round
 // planGrounds(detail) → { [model]: [{ x, z, yaw, scale }] } (pure)
 // clear(x, z, pad) → whether nothing of the party's is within `pad` of there
 // plantGrounds(scene, { detail }) → { group, ready: Promise<boolean>,
@@ -17,7 +18,44 @@
 import * as THREE from 'three';
 import { seeded } from '../../lib/seeded';
 import { loadKit } from '../../lib/three/kit';
+import { paint } from './herokit';
 import { PALMS } from './mansion';
+
+const MOW = 3.2; // metres: the width of a stripe the mower left
+
+// the lawn as a gardener leaves it for a party: mown up toward the house in
+// stripes, one way and back (the grass laid toward you is darker), speckled
+// blade by blade, a few soft patches where it grows thicker; one picture over
+// the whole disc of the lawn, so a stripe is MOW metres wherever you stand
+export function lawnTexture(r = 66, size = 1024) {
+  const n = Math.round((r * 2) / MOW);
+  const rand = seeded(1606);
+  return paint(size, size, (g, w, h) => {
+    for (let i = 0; i < n; i++) {
+      g.fillStyle = i % 2 ? '#2b5426' : '#1d3d1b';
+      g.fillRect(Math.floor((i * w) / n), 0, Math.ceil(w / n) + 1, h);
+    }
+    for (let i = 0; i < 40; i++) {
+      const x = rand() * w;
+      const y = rand() * h;
+      const rr = 20 + rand() * 70;
+      const blot = g.createRadialGradient(x, y, 0, x, y, rr);
+      blot.addColorStop(0, rand() < 0.5 ? 'rgba(10, 30, 8, 0.28)' : 'rgba(70, 110, 40, 0.16)');
+      blot.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = blot;
+      g.fillRect(x - rr, y - rr, rr * 2, rr * 2);
+    }
+    const img = g.getImageData(0, 0, w, h);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const k = 0.82 + rand() * 0.36;
+      d[i] *= k;
+      d[i + 1] *= k;
+      d[i + 2] *= k;
+    }
+    g.putImageData(img, 0, 0);
+  });
+}
 
 // where the party stands: boxes [x0, x1, z0, z1], rounds [x, z, r]
 const BOXES = [
