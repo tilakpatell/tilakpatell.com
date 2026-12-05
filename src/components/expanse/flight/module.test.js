@@ -354,10 +354,52 @@ describe('the flight’s crash rule, with the ground in', () => {
     }
     expect(Number.isFinite(world.groundUnder())).toBe(true);
     const g = world.groundUnder();
-    world.ship = { y: g + 2.5, pitch: 0, speed: SHIP.speedMin };
+    world.ship = { y: g + 2.5, pitch: 0, speed: 120, vy: 0 };
     world.step(1 / 30, snap());
     expect(toasts).toContain('Too low: back up you go.');
     expect(world.ship.y - (g + 2.5)).toBeGreaterThan(150);
+    world.dispose();
+  });
+
+  it('rests a hovering ship on the sea, not on the floor under it', { timeout: 30_000 }, async () => {
+    const rt = fakeRt({ answer: true });
+    const hoth = planetSpecOf('hoth');
+    const probe = await flight.create(fakeRt({ answer: true }), { spec: hoth });
+    for (let i = 0; i < 200 && !Number.isFinite(probe.groundUnder()); i++) {
+      probe.step(1 / 30, snap());
+      await flush();
+    }
+    const level = probe.groundUnder() + 40;
+    probe.dispose();
+    const world = await flight.create(rt, { spec: { ...hoth, water: { kind: 'sea', level } } });
+    for (let i = 0; i < 200 && !Number.isFinite(world.groundUnder()); i++) {
+      world.step(1 / 30, snap());
+      await flush();
+    }
+    world.ship = { y: level + 1, pitch: 0, roll: 0, speed: 0, vy: -5 };
+    world.step(1 / 30, snap());
+    expect(world.landing.phase).toBe('fly');
+    expect(world.ship.y).toBeCloseTo(level + SHIP.clearance, 3);
+    world.dispose();
+  });
+
+  it('holds a slow, level ship over the ground rather than crashing it, where nobody lands', { timeout: 30_000 }, async () => {
+    const rt = fakeRt({ answer: true });
+    const toasts = [];
+    rt.events.on('toast', (e) => toasts.push(e.text));
+    const world = await flight.create(rt, { spec: planetSpecOf('hoth') });
+    for (let i = 0; i < 200 && !Number.isFinite(world.groundUnder()); i++) {
+      world.step(1 / 30, snap());
+      await flush();
+    }
+    const g = world.groundUnder();
+    expect(Number.isFinite(g)).toBe(true);
+    world.ship = { y: g + 1, pitch: 0, roll: 0, speed: 0, vy: 0 };
+    world.step(1 / 30, snap());
+    expect(toasts).not.toContain('Too low: back up you go.');
+    expect(world.landing.phase).toBe('fly');
+    expect(world.ship.y - world.groundUnder()).toBeGreaterThanOrEqual(SHIP.clearance - 0.5);
+    expect(world.ship.y - world.groundUnder()).toBeLessThan(10);
     world.dispose();
   });
 });

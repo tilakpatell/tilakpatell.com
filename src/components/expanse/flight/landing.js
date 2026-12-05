@@ -11,6 +11,13 @@
 // and T), 'land' (landPath on the wall clock), 'down' (parked), 'walk' (out
 // of the ship, on foot), 'lift' (liftPath, bound for 'fly' or 'leave') and
 // 'leave' (held: the page covers itself and goes back to the universe).
+// A pilot may also let the ship down by hand (touch): hovered slow and level
+// onto dry flat ground (flightRules.js's settles, touchdown.js's flatUnder),
+// it settles there (touchPath) through 'land' as L's does, and is parked.
+// Parked, S (or the down arrow) rises straight up into a hover (risePath,
+// bound for 'fly' at a standstill), R or Shift lifts off and climbs away as
+// ever, and T leaves for orbit.
+//
 // Every path runs on the wall clock (`now`, seconds), so it takes as long at
 // a frame or two a second as at sixty. A key acts on its press
 // (snap.pressed), once, never while held, and so does the touch throttle
@@ -30,8 +37,8 @@
 //   walkInput(snap, jump) → { move, turn, strafe, run, jump }: the walk's input, the stick added in
 //   createFlightLanding({ spec, field, groundAt, footing, walkable, canLeave, climbOut, tell, who, now })
 //     → { phase, keys() → { keys, axes }, step(ship, snap, dt, touch) → { ship, walker, place },
-//         land(ship?) → [x, z] | null, out(), board(), takeoff() → boolean, teleport(x, z),
-//         at() → [x, y, z] | null, walker, info() → { phase, can: { land, out, in, takeoff, leave },
+//         land(ship?) → [x, z] | null, touch(ship) → boolean, out(), board(), takeoff(), rise() → boolean,
+//         teleport(x, z), at() → [x, y, z] | null, walker, info() → { phase, can: { land, out, in, takeoff, leave, rise },
 //         back: { dist } | null, ship } }
 //   `place` and at() are where the walker is ([x, y, z] in metres, footing.at's,
 //   read-only), worked out once as it's put down or steps, for all that reads
@@ -41,8 +48,8 @@
 //   flat under L is its line alone (LAND_WORDS.rough): the HUD keeps its L.
 
 import { AXES, KEYS, SHARED_KEYS } from './keys';
-import { SHIP } from './flightRules';
-import { canLand, flatSpot, landPath, leaving, liftPath } from '../../../lib/land/flight/touchdown';
+import { SHIP, settles } from './flightRules';
+import { TOUCH_SLOPE, canLand, flatSpot, flatUnder, landPath, leaving, liftPath, risePath, touchPath } from '../../../lib/land/flight/touchdown';
 import { LAND_WORDS, createJump } from '../../universe/shared/foot';
 
 export const LEAVE_FADE = 0.6;
@@ -50,11 +57,13 @@ export const BOARD = 14;
 export const STEP_OUT = { side: 9, back: 2 };
 
 const PARKED_R = 6; // m round the ship's middle the walker goes round
-const CAN = { land: 1, out: 2, in: 4, takeoff: 8, leave: 16 }; // the HUD's buttons, as bits
+const CAN = { land: 1, out: 2, in: 4, takeoff: 8, leave: 16, rise: 32 }; // the HUD's buttons, as bits
+export const TOUCH_WORDS = { down: 'Touched down.', rise: 'Rise' };
 const TELL_EVERY = 0.25; // s between the HUD's 'landing' events, a phase change aside
+const ROUGH_EVERY = 4; // s between “too rough” as a pilot skims ground it won't set down on
 
 export const flyKeys = ({ walkable, canLeave }) => ({ ...KEYS, ...SHARED_KEYS, ...(walkable ? { land: ['KeyL'] } : null), ...(canLeave ? { takeoff: ['KeyT'] } : null) });
-export const DOWN_KEYS = { out: ['KeyG'], takeoff: ['KeyT'], faster: KEYS.faster };
+export const DOWN_KEYS = { out: ['KeyG'], takeoff: ['KeyT'], faster: KEYS.faster, rise: ['KeyS', 'ArrowDown'] };
 // (as the universe walks: universe/scene.js's FOOT_KEYS)
 export const WALK_KEYS = {
   forward: ['KeyW', 'ArrowUp'],
@@ -95,6 +104,7 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
   let walker = null; // the universe's walker, out of the ship
   let place = null; // where it is, footing.at's: worked out once each time it's put or steps
   let left = false;
+  let roughAt = -Infinity; // when “too rough” was last said
   const jump = createJump();
   // what the HUD was last told, field by field (info's, the way back's metres to a tenth)
   const told = { phase: null, can: -1, back: null, ship: null };
@@ -145,6 +155,31 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
     go('down');
     return true;
   };
+  // by hand: slow and level onto dry flat ground under the ship, settled there and parked
+  const touch = (ship) => {
+    if (phase !== 'fly' || !walkable || !ship || !settles(ship)) return false;
+    if (!flatUnder(groundAt, [ship.x, ship.z], { water: spec.water ?? null, slope: TOUCH_SLOPE })) {
+      if (now() - roughAt >= ROUGH_EVERY) {
+        roughAt = now();
+        tell('toast', { text: LAND_WORDS.rough });
+      }
+      return false;
+    }
+    path = touchPath(ship, groundAt);
+    began = now();
+    tell('toast', { text: TOUCH_WORDS.down });
+    go('land');
+    return true;
+  };
+  // parked: straight up into a hover, stopped there, flying
+  const rise = () => {
+    if (phase !== 'down') return false;
+    path = risePath(rest, groundAt);
+    began = now();
+    after = 'fly';
+    go('lift');
+    return true;
+  };
   const lift = (to) => {
     path = liftPath(rest, groundAt, SHIP.speedMin);
     began = now();
@@ -166,14 +201,14 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
   // what the HUD's buttons can do, as CAN's bits (info's `can`, read without making it)
   const cans = () =>
     (phase === 'fly' && walkable && seen && canLand(seen, groundAt) ? CAN.land : 0) |
-    (phase === 'down' ? CAN.out | CAN.takeoff : 0) |
+    (phase === 'down' ? CAN.out | CAN.takeoff | CAN.rise : 0) |
     (phase === 'walk' && near() ? CAN.in : 0) |
     (phase === 'fly' && canLeave ? CAN.leave : 0);
   const info = () => {
     const c = cans();
     return {
       phase,
-      can: { land: Boolean(c & CAN.land), out: Boolean(c & CAN.out), in: Boolean(c & CAN.in), takeoff: Boolean(c & CAN.takeoff), leave: Boolean(c & CAN.leave) },
+      can: { land: Boolean(c & CAN.land), out: Boolean(c & CAN.out), in: Boolean(c & CAN.in), takeoff: Boolean(c & CAN.takeoff), leave: Boolean(c & CAN.leave), rise: Boolean(c & CAN.rise) },
       back: phase === 'walk' && walker ? { dist: dist() } : null,
       ship: who(),
     };
@@ -213,6 +248,7 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
       s = rest;
       if (pressed(snap, DOWN_KEYS.out)) out();
       else if (pressed(snap, DOWN_KEYS.takeoff)) lift('leave');
+      else if (pressed(snap, DOWN_KEYS.rise)) rise();
       else if (pressed(snap, DOWN_KEYS.faster) || (touch > 0 && !(touched > 0))) lift('fly');
     } else if (phase === 'walk') {
       s = rest;
@@ -244,6 +280,8 @@ export function createFlightLanding({ spec, field, groundAt, footing, walkable =
     keys,
     step,
     land,
+    touch,
+    rise,
     out,
     board,
     takeoff,

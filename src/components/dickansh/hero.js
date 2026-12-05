@@ -30,6 +30,16 @@
 
 import { PLAYER } from './watch';
 
+// the party's own view (./heroset.js's `party` spot, where the entry's crane
+// ends): from over the gate, down the red carpet to the dance floor and the
+// house; high enough that the cutouts at the gate stand below the frame
+// rather than in its bottom corners
+export const PARTY_VIEW = { target: [0, 3, 2], dist: 62, pitch: 0.5 };
+// the marigolds on the red carpet's arches (./heroset.js, radius 3.4): from
+// shoulder to shoulder, their lowest bead well over a walker's head and out
+// of the eye's way on foot
+export const ARCH_SWAG = { x: 1.7, y: 2.95, sag: 0.25 };
+
 export const COUNT = 5;
 export const BOOM = 1;
 export const SLOW = 9;
