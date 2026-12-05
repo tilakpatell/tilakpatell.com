@@ -148,6 +148,37 @@ describe('the map’s hit shapes', () => {
     expect(hulls.get('cruiser').rays.count).toBeLessThanOrEqual(HULL_TRIS.big);
   });
 
+  it('keeps every triangle of a capital ship, so a shot down onto a dome on its tower meets the dome', () => {
+    // a long slab of a hull with a small dome standing on it, the slab cut fine (the grid that thins a hull melts the dome)
+    const ship = () => {
+      const group = new THREE.Group();
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.1, 1, 30, 2, 60), new THREE.MeshStandardMaterial());
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.02, 24, 12), new THREE.MeshStandardMaterial());
+      dome.position.set(0.1, 0.07, -0.4);
+      group.add(slab, dome);
+      return { group, fit: 1, model: true };
+    };
+    const fleet = { has: () => true, loaded: () => true, make: ship, stock() {} };
+    const drawn = (() => {
+      let n = 0;
+      ship().group.traverse((o) => o.isMesh && (n += o.geometry.index.count / 3));
+      return n;
+    })();
+    expect(drawn).toBeGreaterThan(HULL_TRIS.big);
+    expect(drawn).toBeLessThanOrEqual(HULL_TRIS.capital);
+    const s = slices();
+    const hulls = createHitHulls({ fleet, big: () => true, capital: (k) => k === 'flagship', idle: s.idle });
+    hulls.want(['flagship', 'freighter']);
+    s.run();
+    s.run();
+    expect(hulls.get('flagship').rays.count).toBe(drawn);
+    expect(hulls.get('freighter').rays.count).toBeLessThanOrEqual(HULL_TRIS.big);
+    // straight down onto the dome's crown: met at the crown as drawn, where the thinned hull has it sunk
+    const crown = (kind) => segmentHit(hulls.get(kind), pose(), [0.1, 1, -0.4], [0.1, -1, -0.4]).point[1];
+    expect(crown('flagship')).toBeCloseTo(0.09, 4);
+    expect(0.09 - crown('freighter')).toBeGreaterThan(0.001);
+  });
+
   it('makes nothing once disposed', () => {
     const fleet = fakeFleet();
     const s = slices();

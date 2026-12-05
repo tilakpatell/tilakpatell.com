@@ -269,8 +269,8 @@ import { createNearMaps } from './nearMaps';
 import { poseFor } from './poses';
 import { REMOVER, hitRemover, hpLeft, landingOpen, newRemover, stepRemover } from './remover';
 import { NX5_LEN, createRemoverView } from './removerView';
-import { UNIVERSE, createExpanse, sectorPools } from '../expanse/shared/space';
-import { spaceTime } from '../expanse/shared/gen';
+import { UNIVERSE, createExpanse, leadAsk, sectorPools } from '../expanse/shared/space';
+import { leadSystem, spaceTime } from '../expanse/shared/gen';
 import { createScenePlaces } from './places/scenePlaces';
 import { createSceneChart } from './charted/sceneChart';
 import { createFirstMinute } from './arrival/firstMinute';
@@ -502,7 +502,10 @@ export async function create(canvas, ctx) {
 
   // the sky (mapSky.js): the galaxy's band, dust and stars as Kashyyyk sees
   // them, its clouds left out: every nebula is a place now (nebula/)
-  const mapSky = createMapSky(map, { renderer, small, level: device().detail, post, prepFrame });
+  // (its far stars are the Expanse's own systems, asked of its worker pool once there is one: sky/starField.js)
+  let skyLead = null;
+  const leadThunk = (msg) => (skyLead ? skyLead(msg) : null);
+  const mapSky = createMapSky(map, { renderer, small, level: device().detail, post, prepFrame, lead: leadThunk });
   const { sky, followDrawn } = mapSky;
   await breathe();
 
@@ -593,11 +596,14 @@ export async function create(canvas, ctx) {
     }
     return wellsNow;
   };
+  const spacePools = sectorPools(ctx.rt?.workers, spaceBudget);
+  skyLead = leadAsk(spacePools);
+  leadThunk.chunk = skyLead.chunk;
   const expanse = createExpanse(map, {
     drawers: thingDrawers.drawers,
     universe,
     tier,
-    workers: sectorPools(ctx.rt?.workers, spaceBudget),
+    workers: spacePools,
     far: farStars,
     budget: spaceBudget,
     stars: LIGHTS, // (the hand-made lights, lighting.js's: the generated stars lit beside them)
@@ -831,6 +837,22 @@ export async function create(canvas, ctx) {
   // (held steady, runtime/hud/steady.js: a star once the nose rests on it, not each one a turn sweeps past, so the
   // jump's mark and J agree on one name rather than reading out the sky; let go a moment after the nose leaves it)
   const aimSteady = createSteady();
+  // (the places round the ship and the sky's own, the far stars and galaxies of mapSky.js, as one list: made again
+  // only when either is)
+  let aimNear = null;
+  let aimSky = null;
+  let aimAll = [];
+  const aimList = (near, sky) => {
+    if (near !== aimNear || sky !== aimSky) {
+      aimNear = near;
+      aimSky = sky;
+      aimAll = sky.length ? [...near, ...sky] : near;
+    }
+    return aimAll;
+  };
+  // (what a light on the sky is called before its sector is made: a galaxy's name, where the star is the way into
+  // one, or the system's own, read alone)
+  const skyName = (id) => mapSky.nameOf(id) ?? leadSystem(universe, id)?.name ?? null;
   const aimAt = () => {
     const was = state.aim ?? null;
     const s = state.ship;
@@ -840,11 +862,11 @@ export async function create(canvas, ctx) {
       aimSight.set(s.x + nx * 6, s.y + ny * 6, s.z + nz * 6).sub(camLocal);
       if (aimSight.lengthSq() > 1e-6) aimSight.normalize().toArray(aimNose);
       const sector = mapSectorOf(s.x, s.y, s.z);
-      const under = aimFrom([camLocal.x, camLocal.y, camLocal.z], aimNose, places.aimTargets(sector, state.at), aimSteady.shown ?? was)?.id ?? null;
+      const under = aimFrom([camLocal.x, camLocal.y, camLocal.z], aimNose, aimList(places.aimTargets(sector, state.at), mapSky.targets()), aimSteady.shown ?? was)?.id ?? null;
       id = aimSteady.step(performance.now() / 1000, under);
     } else aimSteady.reset();
     state.aim = id;
-    if (id !== was) emit({ type: 'aim', id, name: id ? (destinationById(id, places.look)?.name ?? null) : null });
+    if (id !== was) emit({ type: 'aim', id, name: id ? (destinationById(id, places.look)?.name ?? skyName(id)) : null });
   };
   // whose name shows (aim.js's nameShows): while flying, a place's only
   // where you look (within NAME_CONE of the nose), where it's real, picked
@@ -913,7 +935,7 @@ export async function create(canvas, ctx) {
   // everyone else out here (none with reduced motion), and the pops when a shot hits one
   const fleet = createFleet(); // the ships that are models, shared
   // and their hit shapes, made from what the fleet draws: a shot meets the ship you see, not a ball round its middle (hitHulls.js)
-  const hitHulls = createHitHulls({ fleet, big: (kind) => Boolean(TRAFFIC_TYPES[kind]?.big) || kind in CAPITAL_LENGTH });
+  const hitHulls = createHitHulls({ fleet, big: (kind) => Boolean(TRAFFIC_TYPES[kind]?.big) || kind in CAPITAL_LENGTH, capital: (kind) => kind in CAPITAL_LENGTH });
   // every ship's engines alight with its throttle, yours, the traffic's and
   // the hunters', as one draw (engines.js)
   const engines = createEngines({ parent: map, steps: small ? 8 : 18 }); // (a flame's samples along each line of sight: fewer on a weak device)
@@ -1371,6 +1393,7 @@ export async function create(canvas, ctx) {
     skirmishAt: 50 + Math.random() * 40, // when the next skirmish may be (state.clock)
     npcAt: 70 + Math.random() * 50, // when the next character may come by (state.clock)
     npcLast: null, // who came by last (someone else next time)
+    capitalWarm: null, // the capital ship last made ready to jump in (pieces.warm)
     skirmishHelped: 0, // hunters you've hit in this one
     saw: new Set(), // the wonders out in deep space you've come up on, and the places you've been
     // the hunters you've helped another pilot with (owner:hunter), paid
@@ -3868,6 +3891,9 @@ export async function create(canvas, ctx) {
     if (wingmen) helpFrom(dt, t, live);
     farFights.update(dt, state.fights, camera); // (what the far play has burning: events/playFar.js, in events.update)
     if (npcs) meet(dt, t, live);
+    // (the capital ship that may jump in here, its model and hit shapes made ahead: setpieces.js)
+    const capitalKind = sideHere()?.capitalShip ?? null;
+    if (capitalKind !== state.capitalWarm) pieces.warm((state.capitalWarm = capitalKind));
     let busy = pieces.update(dt, t, camera, live);
     for (const e of pieces.drain()) capitalEvent(e, live);
     // the NX-5: charging, firing on its planet, going up, leaving; and the
@@ -4799,7 +4825,7 @@ export async function create(canvas, ctx) {
     }
     else if (!onFoot() && state.phoneNear && !state.auto && !state.jump && flying()) text = 'Unlock the phone';
     else if (!onFoot() && state.jump?.phase === 'align' && flying()) {
-      text = `Coming round to jump · ${destinationById(state.jump.id, places.look)?.name ?? state.jump.name ?? ''}`;
+      text = `Coming round to jump · ${destinationById(state.jump.id, places.look)?.name ?? state.jump.name ?? skyName(state.jump.id) ?? ''}`;
       plain = true;
     } else if (!onFoot() && flying() && !state.auto && !state.jump && !state.at && thingPlay.near()) {
       // (a thing in space or a generated planet near enough to act on: E does it, things/index.js's
@@ -4809,7 +4835,7 @@ export async function create(canvas, ctx) {
       cap = 'E';
     } else if (!onFoot() && state.aim && !state.jump && flying()) {
       // (the star the nose is on: J jumps to it)
-      text = `Jump · ${destinationById(state.aim, places.look)?.name ?? state.aim}`;
+      text = `Jump · ${destinationById(state.aim, places.look)?.name ?? skyName(state.aim) ?? state.aim}`;
       cap = 'J';
     }
     if (text === promptWas) return;
@@ -5362,6 +5388,7 @@ export async function create(canvas, ctx) {
     deep.update(t, camera, camLocal, { plasmaTime, names: onFoot() && foot.entry() ? false : (id) => named(id, wonderById(id)?.at) });
     const skySector = mapSectorOf(camLocal.x, camLocal.y, camLocal.z);
     farStars.update(camera, dt, { focus: state.jump?.id ?? state.aim ?? state.auto?.id ?? null, sector: skySector });
+    mapSky.focus(state.jump?.id ?? state.aim ?? state.auto?.id ?? null); // (and the sky's own, the far stars and galaxies)
     landmarks.update(camera, t, { sector: skySector, groups: landmarkGroup });
     aimAt();
     const nowMs = state.held || reduced ? 0 : Date.now();

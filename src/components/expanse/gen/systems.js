@@ -8,6 +8,8 @@
 // localFactions(rng, id, d) → [{ id: '<sector id>:f<k>', name }]
 // systemAt(sSeed, { id, i, at, d, band, local }) → a system (sector.js's
 //   shape); id is the sector's, at is the system's place, height included
+// starOf(sSeed, d) → { class, color, size }: the star systemAt gives that seed, and nothing else
+//   made (the sky's far stars are systems read this way: space.js's leadSystems)
 // planetsOf(sysId, sysSeed, at, star, culture) → the planets
 // moonsOf(planet) → [{ id: '<planet id>:k', k, name, type: 'rocky' | 'icy',
 //   seed, radius, orbit, phase, revs, tilt, mined? }]: its `moons` moons within 4.4 r, and a
@@ -103,8 +105,8 @@ export function planetsOf(sysId, sysSeed, at, star, culture) {
   return planets;
 }
 
-export function systemAt(sSeed, { id, i, at, d, band, local }) {
-  const sr = rngOf(sSeed);
+// (a system's first draws: its culture, then its star; systemAt goes on from here)
+function headOf(sr, d) {
   const culture = cultureOf(sr, d);
   const cls = weighted(sr, STAR_CLASSES);
   const star = {
@@ -112,6 +114,14 @@ export function systemAt(sSeed, { id, i, at, d, band, local }) {
     color: cls.color,
     size: Math.round(range(sr, ...cls.size)),
   };
+  return { culture, star };
+}
+
+export const starOf = (sSeed, d) => headOf(rngOf(sSeed), d).star;
+
+export function systemAt(sSeed, { id, i, at, d, band, local }) {
+  const sr = rngOf(sSeed);
+  const { culture, star } = headOf(sr, d);
   const f = weighted(sr, band);
   const faction =
     f.id === "generated" ? pick(sr, local) : { id: f.id, name: f.name };

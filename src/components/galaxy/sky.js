@@ -7,7 +7,9 @@
 // farthest from"), and from the Unknown Regions the whole galaxy hangs off
 // to one side, the other side all but empty. Three nebulae (nebulaeOf),
 // clouds of gas glowing in their own colours, with dark dust across them and
-// across the band. A field of stars, thickest along the band; and the
+// across the band. Its stars, every one a system of the atlas where it lies
+// from here (skyStars.js), so thickest along the band and toward the core
+// because that is where the systems are; and the
 // system's own star or stars (up to three), glaring, the way the light comes
 // from (they light the planet: bodies.js). And the other systems' stars,
 // where they really are from here (skyBeacons.js), brighter the nearer, the
@@ -32,14 +34,17 @@
 // up at its sharpest level with the seam's wrap (no line where it joins). It
 // loads after the system's first bake, and the sky is baked again with it.
 //
-// createSky({ small, level, renderer, beacons, clouds, band, stars, wilds }) → { group, setSystem(system), bake(renderer),
-//   prepare(renderer) → Promise, update(camera, t), focus(id), beacons, sunDirs, seed, noise,
+// createSky({ small, level, renderer, beacons, clouds, band, stars, wilds, atlas }) → { group, setSystem(system), bake(renderer),
+//   prepare(renderer) → Promise, update(camera, t, { live }), focus(id), beacons, stars, sunDirs, seed, noise,
 //   setRatio(r), setDeep(k) (0 … 1 the dark between taken down, 1 … 2 the whole dimmed too), dispose() };
 //   setSystem then bake (with the renderer it was made with, unless given
 //   another); beacons: [{ id, dir }] (unit vectors), the other systems' stars
 //   (drawn unless `beacons: false`, for a sky borrowed where there's no jumping)
 //   wilds(system) → the uncharted systems its sky shows (skyBeacons.js's
 //   wildsSeen; none unless it's given: the galaxy's scene gives it)
+//   atlas() → every system there is ([{ id, pos, suns, stars? … }]: the named and wilds.js's allWilds): the sky's
+//   stars are these, each where it lies from the system (skyStars.js), and `stars` the ones bright enough to put
+//   the nose on ([{ id, dir, seen }]); none given, no stars (the scene gives it)
 //   clouds: false bakes it without its nebulae (the universe map's: its
 //   nebulae are places, universe/nebula/); the galaxy keeps them
 //   band: false leaves the baked galaxy out altogether, its sphere not drawn
@@ -52,15 +57,16 @@
 import * as THREE from 'three';
 import { precompile } from '../../lib/three/renderer';
 import { tileFbm } from '../../lib/texture';
+import { STAR_FRAG, STAR_OUT, STAR_UNIFORMS, starDefines, starUniforms } from '../../lib/three/starLook';
 import { RIM, coreBearing } from './systems';
 import { BEACON_MOST, beaconsOf } from './skyBeacons';
+import { aimStars, skyStarsOf } from './skyStars';
 import { panoramaUrl } from './skyPanorama';
 import { skyLandmark } from './landmarks';
 
 const SKY_R = 5200; // (inside the camera's far plane, outside everything else)
 const SUN_R = 4800;
-const TODAY = 4200; // the stars the sky always had (the ones past them are fainter: STARS_PAST)
-const STARS_PAST = 0.7; // how bright the stars past those are, of what they'd be
+const TODAY = 4200; // how many stars a sky holds where no level is given
 const GRAIN_SIZE = 256;
 
 const SKY_NOISE = /* glsl */ `
@@ -359,37 +365,17 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+// the stars: every one a system of the atlas (skyStars.js), where it lies from here, drawn as every world's
+// stars that are places are (lib/three/starLook.js): a small round light that keeps still as the ship turns, a
+// halo and spikes on the brightest, a slow waver of its own, and the one the nose is on beating
 const STAR_VERT = /* glsl */ `
-attribute float aSize;
+attribute float aStops; // how much of its light arrives
 attribute vec3 aColor;
-uniform float uDpr;
-varying vec3 vColor;
-varying float vBig;
+attribute float aSeed;
+${STAR_UNIFORMS}
+${STAR_OUT}
 void main() {
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  // the few biggest are the near, bright ones: drawn hotter (over the
-  // bloom's line, so the lens glints on them) on a wider sprite, which
-  // their halo and their spikes need; the rest as they were
-  float big = smoothstep(2.3, 3.4, aSize);
-  gl_PointSize = clamp(aSize * uDpr, 1.0, 5.0 * uDpr) * (1.0 + 2.2 * big);
-  // (their tints told apart: the blue ones bluer, the gold ones more gold)
-  float l = dot(aColor, vec3(0.3333));
-  vColor = max(mix(vec3(l), aColor, 1.7), 0.0) * (1.0 + 1.6 * big);
-  vBig = big;
-  vec4 p = projectionMatrix * mv;
-  gl_Position = vec4(p.xy, p.w * 0.99999, p.w);
-}`;
-const STAR_FRAG = /* glsl */ `
-varying vec3 vColor;
-varying float vBig;
-void main() {
-  vec2 q = (gl_PointCoord - 0.5) * (1.0 + 2.2 * vBig); // (the sprite's wider: its core is the size it was)
-  float d = length(q);
-  float core = smoothstep(0.5, 0.1, d);
-  float halo = exp(-d * 3.2) * 0.22 * vBig;
-  float spikes = (exp(-abs(q.x) * 26.0) + exp(-abs(q.y) * 26.0)) * exp(-d * 2.4) * 0.5 * vBig;
-  gl_FragColor = vec4(vColor * (core + (halo + spikes) * smoothstep(1.6, 1.1, d)), 1.0);
-  #include <colorspace_fragment>
+  starOut(position, aStops, aColor, aSeed, 1.0);
 }`;
 
 // the other systems' stars: each a hot point in a glare with a cross of
@@ -505,11 +491,11 @@ export function nebulaeOf(sys) {
 // magnified, and the more pixels a face the sharper it stays
 const BAKE = { ultra: 2048, high: 1536, mid: 1024, low: 512 };
 export const bakeSize = ({ small = false, level = null } = {}) => (small ? 512 : (BAKE[level] ?? 1024));
-// and how many stars it has: today's 4,200 first, the rest fainter
+// and the most stars it draws: the brightest of the atlas's systems from where it is
 const STAR_COUNT = { ultra: 12000, high: 12000, mid: 7000, low: 3000 };
 export const starCount = ({ small = false, level = null } = {}) => (small ? 3000 : (STAR_COUNT[level] ?? TODAY));
 
-export function createSky({ small = false, level = null, renderer = null, beacons: showBeacons = true, clouds = true, band = true, stars: showStars = true, wilds = null } = {}) {
+export function createSky({ small = false, level = null, renderer = null, beacons: showBeacons = true, clouds = true, band = true, stars: showStars = true, wilds = null, atlas = null } = {}) {
   const group = new THREE.Group();
   group.renderOrder = -20;
   const made = [];
@@ -559,9 +545,11 @@ export function createSky({ small = false, level = null, renderer = null, beacon
   const n = showStars ? starCount({ small, level }) : 0;
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-  starGeo.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(n), 1));
+  starGeo.setAttribute('aStops', new THREE.BufferAttribute(new Float32Array(n), 1));
   starGeo.setAttribute('aColor', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-  const starMat = new THREE.ShaderMaterial({ vertexShader: STAR_VERT, fragmentShader: STAR_FRAG, uniforms: { uDpr: { value: 1 } }, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+  starGeo.setAttribute('aSeed', new THREE.BufferAttribute(new Float32Array(n), 1));
+  starGeo.setDrawRange(0, 0);
+  const starMat = new THREE.ShaderMaterial({ vertexShader: STAR_VERT, fragmentShader: STAR_FRAG, defines: starDefines(SKY_R * 0.98), uniforms: starUniforms(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
   const stars = new THREE.Points(starGeo, starMat);
   stars.frustumCulled = false;
   stars.renderOrder = -19;
@@ -602,12 +590,8 @@ export function createSky({ small = false, level = null, renderer = null, beacon
   const beaconColor = new THREE.Color();
   let focused = null;
 
-  const tints = [
-    [1, 1, 1],
-    [0.78, 0.86, 1],
-    [1, 0.9, 0.76],
-    [1, 0.78, 0.62],
-  ];
+  let starList = null; // (skyStars.js's, for the system it was last set)
+  let aims = null; // (and the ones the nose can be put on, made when first asked for)
 
   // the game's star field for the system, loaded once a system and baked
   // in again when it's here (null: none, the sky as it was)
@@ -654,40 +638,23 @@ export function createSky({ small = false, level = null, renderer = null, beacon
       u.uSeed.value = rand() * 40;
       nebulaeFrom(sys, rand, showBeacons).forEach((nb, i) => {
         u.uNebDir.value[i].set(...nb.dir);
-        u.uNebCol.value[i].set(clouds ? nb.color : 0x000000); // (drawn all the same, so the stars after land where they did)
+        u.uNebCol.value[i].set(clouds ? nb.color : 0x000000); // (worked out all the same, and shown black)
         u.uNebShape.value[i].set(nb.size, nb.warp);
       });
-      // the stars: half anywhere, the rest along the band, thickest toward the core
-      const pos = starGeo.attributes.position.array;
-      const size = starGeo.attributes.aSize.array;
-      const col = starGeo.attributes.aColor.array;
-      const v = new THREE.Vector3();
-      const core = new THREE.Vector3(...dir);
-      for (let i = 0; i < n; i++) {
-        const k = rand();
-        if (k < 0.5) v.set(rand() * 2 - 1, rand() * 2 - 1, rand() * 2 - 1);
-        else {
-          const a = rand() * Math.PI * 2;
-          const lat = (rand() + rand() + rand() - 1.5) * 0.16;
-          v.set(Math.cos(a), lat, Math.sin(a));
-          if (k > 0.82) v.lerp(core, rand() * 0.45 * near + 0.05);
-        }
-        v.normalize();
-        // fewer on the empty side, out at the rim
-        if (u.uSide.value > 0.2 && v.dot(core) < -0.2 && rand() < u.uSide.value * 0.7) v.lerp(core, 0.9).normalize();
-        pos[i * 3] = v.x * SKY_R * 0.98;
-        pos[i * 3 + 1] = v.y * SKY_R * 0.98;
-        pos[i * 3 + 2] = v.z * SKY_R * 0.98;
-        const b = (0.18 + rand() ** 3 * 0.9) * (i < TODAY ? 1 : STARS_PAST);
-        const t = tints[rand() < 0.66 ? 0 : Math.floor(rand() * tints.length)];
-        col[i * 3] = t[0] * b;
-        col[i * 3 + 1] = t[1] * b;
-        col[i * 3 + 2] = t[2] * b;
-        size[i] = 0.8 + rand() ** 5 * 2.6;
+      // the stars: the atlas's systems, each where it lies from here (skyStars.js), but the ones drawn as
+      // beacons below (the named, and the nearest uncharted)
+      const shown = beaconsOf(sys, showBeacons && wilds ? wilds(sys) : []);
+      starList = n && atlas ? skyStarsOf(sys, atlas(), { most: n, skip: showBeacons ? new Set(shown.map((o) => o.id)) : null }) : null;
+      aims = null;
+      if (starList) {
+        starGeo.attributes.position.array.set(starList.dir);
+        starGeo.attributes.aStops.array.set(starList.stops);
+        starGeo.attributes.aColor.array.set(starList.tint);
+        starGeo.attributes.aSeed.array.set(starList.seed);
+        for (const a of Object.values(starGeo.attributes)) a.needsUpdate = true;
       }
-      starGeo.attributes.position.needsUpdate = true;
-      starGeo.attributes.aSize.needsUpdate = true;
-      starGeo.attributes.aColor.needsUpdate = true;
+      starGeo.setDrawRange(0, starList?.count ?? 0);
+      starMat.uniforms.uFocus.value = -1;
       // its suns
       sunDirs.length = 0;
       suns.forEach((m, i) => {
@@ -709,7 +676,7 @@ export function createSky({ small = false, level = null, renderer = null, beacon
       const bs = beaconGeo.attributes.aSize.array;
       const bc = beaconGeo.attributes.aColor.array;
       const bf = beaconGeo.attributes.aFocus.array;
-      for (const o of beaconsOf(sys, showBeacons && wilds ? wilds(sys) : [])) {
+      for (const o of shown) {
         const i = beacons.length;
         const dir = new THREE.Vector3(...o.dir);
         beacons.push({ id: o.id, dir });
@@ -733,11 +700,19 @@ export function createSky({ small = false, level = null, renderer = null, beacon
       const bf = beaconGeo.attributes.aFocus.array;
       beacons.forEach((b, i) => (bf[i] = b.id === id ? 1 : 0));
       beaconGeo.attributes.aFocus.needsUpdate = true;
+      // (or one of the atlas's stars: it beats where it is)
+      starMat.uniforms.uFocus.value = id && starList ? starList.ids.indexOf(id) : -1;
     },
-    // the sky and its stars round the camera, wherever it flies
-    update(camera, t = 0) {
+    // the atlas's stars bright enough from here to put the nose on: [{ id, dir, seen }] (skyStars.js's aimStars)
+    get stars() {
+      return (aims ??= starList ? aimStars(starList) : []);
+    },
+    // the sky and its stars round the camera, wherever it flies; `live: false` holds the stars' waver still
+    update(camera, t = 0, { live = true } = {}) {
       group.position.copy(camera.position);
       beaconMat.uniforms.uTime.value = t;
+      starMat.uniforms.uTime.value = t;
+      starMat.uniforms.uLive.value = live ? 1 : 0;
     },
     setRatio(dpr) {
       starMat.uniforms.uDpr.value = dpr;
