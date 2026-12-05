@@ -469,7 +469,8 @@ export function nearCast(x, z, sky, r = 2.6) {
 // at dawn at the edge of the Shire seeing you off.
 export const GANDALF_LINES = ['A wizard is never late, Frodo Baggins. Nor is he early. He arrives precisely when he means to.', 'All we have to decide is what to do with the time that is given us.', 'You can learn all there is to know about their ways in a month, and after a hundred years they can still surprise you.'];
 // the lines the site has the films' own recordings of (lib/clips); the rest
-// are said in the speaker's made voice, where it's been made (./voicelines.js)
+// are said in the speaker's voice (lib/voiced.js: the films' own there too,
+// where lib/clips.js has one, else the made one, from ./voicelines.js)
 export const SPOKEN = { 'A wizard is never late, Frodo Baggins. Nor is he early. He arrives precisely when he means to.': 'wizardLate', 'What about second breakfast?': 'secondBreakfast', 'We’ve had one, yes. What about second breakfast?': 'secondBreakfast' };
 
 // ── 1. Shortcut to mushrooms ──

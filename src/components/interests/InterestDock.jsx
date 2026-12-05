@@ -174,7 +174,7 @@ export default function InterestDock() {
       run: () => {
         audioContext();
         setSay(SAID.mellon.text);
-        // Gandalf says it, where his voice has been made (lib/voiced.js), and then the doors open
+        // Gandalf says it (the films' own “Mellon.”, through lib/voiced.js), and then the doors open
         // (the Shire's scene has Galadriel's line, which would cut him off)
         sayVoiced(SAID.mellon.who, SAID.mellon.text)
           .then((h) => h?.ended)

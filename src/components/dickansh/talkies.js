@@ -15,11 +15,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sharpen } from '../../lib/three/textures';
 import { WORDS, catenary, paintSign, say } from './signs';
-import { buildTerrace, bulbFrame, tint, worldPose } from './terrace';
-import { reelAt } from './hall';
+import { buildTerrace, bulbFrame, edgeRail, tint, worldPose } from './terrace';
+import { RADIUS, RAIL, SEATS, reelAt } from './hall';
 import { rng } from './textures';
 
-const RADIUS = 11.2;
 const SCREEN = { w: 11, h: 11 * (9 / 16), y: 4.7, z: -6.4 };
 const MARQUEE = { w: 12.6, h: 2.5, y: 10.1, z: -6.25 };
 const LENS = new THREE.Vector3(0, 2.45, 6.9);
@@ -50,7 +49,7 @@ function streaks() {
 const cyl = (r0, r1, h, x, y, z, seg = 10) => new THREE.CylinderGeometry(r0, r1, h, seg).translate(x, y + h / 2, z);
 const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 
-export function build({ kit, stills = [], poster }) {
+export function build({ kit, stills = [], poster, doors = [] }) {
   const disposables = [];
   const keep = (x) => (disposables.push(x), x);
   const r = rng(131);
@@ -78,6 +77,10 @@ export function build({ kit, stills = [], poster }) {
   fading.renderOrder = 1;
   group.add(fading);
   let dark = 0;
+  // a video's on: the screen is cut out of the picture (nothing written, and
+  // no see-through blend to write it with), and the page's player shows
+  // through the canvas there, behind whoever stands in front of it
+  const holeMat = keep(new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, blending: THREE.NoBlending, toneMapped: false, fog: false }));
   matte.push(tint(box(SCREEN.w + 0.5, SCREEN.h + 0.5, 0.2, 0, SCREEN.y, SCREEN.z - 0.14), 0x120806), tint(box(15.6, 0.5, 2.4, 0, 0.25, SCREEN.z + 0.2), 0x3a1a10));
   // the curtains, drawn back in pleats, and the pelmet over them
   for (const s of [-1, 1]) {
@@ -103,13 +106,11 @@ export function build({ kit, stills = [], poster }) {
   const col = new THREE.Color();
 
   // three rows of red seats, their backs to you
-  for (let row = 0; row < 3; row++)
-    for (let i = 0; i < 7; i++) {
-      const x = (i - 3) * 1.42;
-      const z = 0.1 + row * 1.85;
-      matte.push(tint(box(1.0, 0.16, 0.9, x, 0.52, z), 0xb3122e), tint(box(1.0, 0.8, 0.16, x, 0.92, z + 0.45), 0x9c0f26), tint(box(0.9, 0.44, 0.12, x, 0.22, z + 0.1), 0x1a0c0a));
-      for (const s of [-1, 1]) matte.push(tint(box(0.09, 0.3, 0.8, x + s * 0.55, 0.72, z), 0x2a1410));
-    }
+  // (where ./hall.js says they are: a walker sits in what's drawn)
+  for (const { x, z } of SEATS) {
+    matte.push(tint(box(1.0, 0.16, 0.9, x, 0.52, z), 0xb3122e), tint(box(1.0, 0.8, 0.16, x, 0.92, z + 0.45), 0x9c0f26), tint(box(0.9, 0.44, 0.12, x, 0.22, z + 0.1), 0x1a0c0a));
+    for (const s of [-1, 1]) matte.push(tint(box(0.09, 0.3, 0.8, x + s * 0.55, 0.72, z), 0x2a1410));
+  }
 
   // the projector on its stand, two reels on its side, and its beam
   matte.push(tint(cyl(0.07, 0.11, 2.0, 0, 0, LENS.z + 0.55, 10), 0x1c1c1e), tint(box(0.72, 0.56, 1.0, 0, 2.4, LENS.z + 0.6), 0x2b2b30), tint(new THREE.CylinderGeometry(0.13, 0.16, 0.3, 16).rotateX(Math.PI / 2).translate(0, LENS.y, LENS.z + 0.05), 0x0c0c0e));
@@ -135,7 +136,10 @@ export function build({ kit, stills = [], poster }) {
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     // (fainter toward the screen: the light's own colour, less of it along its length)
     geo.setAttribute('color', new THREE.Float32BufferAttribute(ts.flatMap((t) => [1, 0.86, 0.66].map((k) => k * 0.11 * (1 - t * 0.7))), 3));
-    beamMat = keep(new THREE.MeshBasicMaterial({ map: keep(streaks()), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false }));
+    // (its light added to what's behind it and nothing else: an additive blend
+    // of three's own also writes its cover, which would fill the screen's
+    // cut-out back in under the beam while a video's on)
+    beamMat = keep(new THREE.MeshBasicMaterial({ map: keep(streaks()), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, side: THREE.DoubleSide, toneMapped: false, fog: false }));
     const beam = new THREE.Mesh(geo, beamMat);
     beam.renderOrder = 3;
     group.add(beam);
@@ -225,6 +229,11 @@ export function build({ kit, stills = [], poster }) {
   });
   group.add(pile);
 
+  // the rail round the floor's edge: brass posts and a rope, where a walker
+  // is turned back (./hall.js's RAIL), so the edge is a thing you can see
+  // (not where the screen's wall stands; open at the door to the stair: ./routes.js)
+  gilt.push(...edgeRail({ radius: RAIL + 0.08, doors, clear: (x, z) => z < -6.2 }));
+
   const wood = new THREE.Mesh(keep(mergeGeometries(matte)), woodMat);
   matte.forEach((g) => g.dispose());
   group.add(wood);
@@ -302,6 +311,10 @@ export function build({ kit, stills = [], poster }) {
       fallen.needsUpdate = true;
       turned.needsUpdate = true;
       dark += ((showing ? 1 : 0) - dark) * Math.min(1, dt * 4);
+      // (once the reel's gone dark, and back before it comes up again)
+      const cut = showing && dark > 0.97;
+      screen.material = cut ? holeMat : screenMat;
+      fading.visible = !cut;
       // a lamp behind film: never quite steady
       const lit = (0.95 + 0.05 * Math.sin(t * 37) * Math.sin(t * 11.3)) * 1.15 * (1 - dark);
       if (screenMat.map) screenMat.color.setScalar(lit);
