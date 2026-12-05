@@ -6,7 +6,7 @@
 // waits for the tractor to draw it in to the hold and the gauge to say so;
 // chips a rock with the guns' hits until a piece breaks off; has a ship shot
 // down shed a canister; mines a lone rock of the lattice; salvages a mined-out
-// moon's workings; fills the hold and checks the gauge warns; and on a phone,
+// moon's workings; fills the hold and checks the gauge warns; and on a tablet,
 // taps the prompt to mine. Draw calls and frame times with pieces loose are
 // taken beside the ones with none. Pictures and a JSON of the numbers in
 // --out (lab/cargo). Exit 1 on any miss.
@@ -177,7 +177,7 @@ try {
       const d = window.__universeDebug;
       d.teleport(rock.at[0], rock.at[1], rock.at[2] + rock.r + 30, 0, 0);
       const from = { x: rock.at[0], y: rock.at[1], z: rock.at[2] + rock.r + 29 };
-      const to = { x: rock.at[0], y: rock.at[1], z: rock.at[2] + rock.r - 1 };
+      const to = { x: rock.at[0], y: rock.at[1], z: rock.at[2] };
       const hits = [];
       for (let i = 0; i < 3; i++) hits.push(d.cargo.hit(from, to));
       return hits.map((h) => h && { broke: h.broke });
@@ -275,18 +275,18 @@ try {
   }
   await ctx.close();
 
-  // a phone on its side: the prompt tapped mines, and the gauge sits clear of the stick
+  // a touch screen (a tablet's: a phone is sent to the classic site): the prompt tapped mines, and the gauge sits clear of the stick
   if (!BEFORE) {
-    const phone = await open({ width: 844, height: 390 }, true);
+    const phone = await open({ width: 1024, height: 768 }, true);
     await parkByRock(phone.page, 14);
     await until(phone.page, () => document.querySelector('.universe-prompt')?.dataset.key === 'E', null, 60000);
     const was = await debug(phone.page, () => window.__universeDebug.cargo.loose());
     await phone.page.locator('.universe-prompt').tap({ force: true });
     await phone.page.waitForTimeout(1500);
     const now = await debug(phone.page, () => window.__universeDebug.cargo.loose());
-    await phone.page.screenshot({ path: join(OUT, 'phone.png') });
-    if (now > was) pass(`on a phone, a tap on the prompt mined: ${now - was} loose`);
-    else fail(`the phone's tap: loose ${was} → ${now}`);
+    await phone.page.screenshot({ path: join(OUT, 'touch.png') });
+    if (now > was) pass(`on a touch screen, a tap on the prompt mined: ${now - was} loose`);
+    else fail(`the touch screen's tap: loose ${was} → ${now}`);
     await phone.ctx.close();
   }
 } catch (e) {
