@@ -732,37 +732,3 @@ void main() {
   gl_FragColor = vec4(c.rgb, c.a * vAlpha);
   #include <colorspace_fragment>
 }`;
-
-// ── Background galaxies ──
-
-export const SKY_VERT = `
-attribute vec3 color;
-attribute vec3 aSpin;
-varying vec2 vUv;
-varying vec3 vColor;
-varying vec3 vSpin;
-void main() {
-  vUv = uv;
-  vColor = color;
-  vSpin = aSpin;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}`;
-// each galaxy turning in its own plane: its picture turned about its
-// cell's middle (vSpin.xy) at its own rate (vSpin.z, radians a second),
-// nothing read from past the cell's round edge
-export const SKY_FRAG = `
-uniform sampler2D uMap;
-uniform float uTime;
-varying vec2 vUv;
-varying vec3 vColor;
-varying vec3 vSpin;
-void main() {
-  vec2 o = vUv - vSpin.xy;
-  float a = uTime * vSpin.z;
-  float cs = cos(a);
-  float sn = sin(a);
-  o = vec2(cs * o.x - sn * o.y, sn * o.x + cs * o.y);
-  vec4 c = texture2D(uMap, vSpin.xy + o) * smoothstep(0.25, 0.235, length(o));
-  gl_FragColor = vec4(c.rgb * c.a * vColor, 1.0);
-  #include <colorspace_fragment>
-}`;

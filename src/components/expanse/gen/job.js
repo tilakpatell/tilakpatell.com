@@ -16,11 +16,19 @@
 //   → { answer: { key, centre, stars }, transfer }: the systems of beyondKeys(centre, ring),
 //   from centre's middle, each sector's biggest stars first, as many as `cap` shares out
 //   between them; sectors made once and kept in `cache` (the 400 last used)
+// leadJob({ type: 'lead', key, universe, sectors: Int32Array (sx, sy, sz, n times), most }) → { answer: { key, sectors,
+//   most, at: Float32Array (n × most × 3: each system's place from its sector's middle, in sectors),
+//   look: Float32Array (n × most × 4: its tint, linear, and its light; a light of nought is no star) }, transfer }:
+//   the sky's far stars, each sector's first `most` systems read alone (space.js's leadSystems), so a star
+//   on the sky is a system that is there on arrival; a middle-layer sector (sy 0) gives none
+// starLight(star) → a system's star's light (lib/space/starSky.js's lumOf: its class's, by its size in it)
 // withMoons(sector) → the same sector, each planet's moonList back (made when first read)
 
-import { sectorCentre } from '../../../lib/space/address.js';
-import { fullSector } from './space';
+import { SECTOR, sectorCentre } from '../../../lib/space/address.js';
+import { lumOf, starTint } from '../../../lib/space/starSky.js';
+import { LEAD, fullSector, leadSystems } from './space';
 import { moonsOf } from './systems';
+import { STAR_CLASSES } from './tables';
 
 const WONDER_SPECK = { nebula: { color: '#b48cff', r: 0.4 }, pulsar: { color: '#b8f4ff', r: 0.4 }, derelict: { color: '#7a808c', r: 0.4 }, rogue: { color: '#6b5a50', r: 0.4 } };
 const KEPT = 400;
@@ -124,4 +132,33 @@ export function beyondJob({ key, universe, centre, ring, cap = Infinity }, cache
   }
   const stars = specks(rows, mid);
   return { answer: { key, centre, stars }, transfer: buffersOf(stars) };
+}
+
+// (a star's size over the middle of its class's: a big one of its class gives more light)
+const MID = Object.fromEntries(STAR_CLASSES.map((c) => [c.class, (c.size[0] + c.size[1]) / 2]));
+export const starLight = (star) => lumOf(star.class, star.size / (MID[star.class] ?? star.size));
+
+export function leadJob({ key, universe, sectors, most = LEAD }) {
+  const n = Math.floor(sectors.length / 3);
+  const at = new Float32Array(n * most * 3);
+  const look = new Float32Array(n * most * 4);
+  for (let k = 0; k < n; k++) {
+    const sx = sectors[k * 3];
+    const sy = sectors[k * 3 + 1];
+    const sz = sectors[k * 3 + 2];
+    // (the middle layer's first systems are the old flat chart's, every one within 500 of the level: from on that
+    // level they are a line of lights across the sky, not a sky. They are that layer's own specks when the ship
+    // is near; the far sky leaves them out)
+    if (sy === 0) continue;
+    const mid = sectorCentre(sx, sy, sz);
+    for (const sys of leadSystems(universe, sx, sy, sz, most)) {
+      const v = k * most + sys.i;
+      at[v * 3] = (sys.at[0] - mid[0]) / SECTOR;
+      at[v * 3 + 1] = (sys.at[1] - mid[1]) / SECTOR;
+      at[v * 3 + 2] = (sys.at[2] - mid[2]) / SECTOR;
+      look.set(starTint(sys.star.color), v * 4);
+      look[v * 4 + 3] = starLight(sys.star);
+    }
+  }
+  return { answer: { key, sectors, most, at, look }, transfer: [at.buffer, look.buffer] };
 }
