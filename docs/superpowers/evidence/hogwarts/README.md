@@ -1357,6 +1357,12 @@ By beat on high, links seen: the hall 88 → 0, the path 14 → 1, the station 1
 
 The tall window of three lights over the marble stair was three flat blue boxes. It is the rooms’ leaded glass now (`rooms/parts/glass.js`’s `createWindows`): diamond quarries in lead, each pane a little different, a candle’s glint in one here and there, the night behind them a moonlit blue a little lighter than the rooms’ darkest (from the stair’s foot the window is what the eye goes to, and a moonless black read as a hole in the wall). The saddle bars and the upright across them are iron that takes the lamps. High, the doors’ beat, before on the left: ![](intro10-hall-window.webp) ![](intro10-hall-window-wide.webp)
 
+### Two banners out of black, and the ride on the new students (`claude/hogwarts-intro-10-c`)
+
+In the Entrance Hall’s torchlight two of the four house banners read as black strips beside the gold and the green: Ravenclaw’s navy and Hufflepuff’s black stripe. The navy is a mid blue now and the stripe a dark brown, both still the houses’ own (`world/arrival/steps.js`’s `banners`). High, the doors’ beat at 134 s, before above: ![](intro10-banners.webp)
+
+The whole ride again on `main` once the six text-to-3D students landed, high, one picture a beat: on the platform, in the boats, up the stair and in the hall they stand, sit and walk in their places, with no bind pose, no sliding, floating or sinking and none facing the wrong way. Two things for the cast: the gamekeeper reads pale on the platform (24 s), and in the hall’s walk (148 s) the heads of the nearest seated students pass large and dark close to the camera. ![](intro10-ride-new-bodies.webp)
+
 ## Figures, round nine (`claude/hogwarts-figures-9`, `-b`, `-c`, 2026-12-05)
 
 ### The others in their houses, and the broom’s rider
@@ -1458,6 +1464,20 @@ The two bodies the crowd and the players wore were the books' leads, repeated; t
 - **A light in their eyes** (`cast/eyes.js`): the six are painted with plain dark ovals for eyes, and under the rooms' warm lamps a face at arm's length looked hollow. Each eye is found in the picture as a small, round dark patch ringed by skin (a brow is long, hair and cloth are big or not ringed by a face) and a soft white catch-light painted into its upper part, once a picture, before the cloth's lift. Found: two eyes on b, e and f, one on a and d; none on c (hers are joined to their lashes, and the test that keeps the dot out of a brow keeps it out of them too), none on the old bodies (Harry's behind his glasses, Hermione's likewise joined). A dot in a brow is worse than an eye without one.
 - The lineup, the six beside the two old bodies (Harry, Hermione, then a to f), each house in turn, from five metres on high, walking, and at arm’s length: ![5 m](cast10-six-lineup-5m.webp) ![walking](cast10-six-lineup-walk.webp) ![near](cast10-six-near.webp)
 - Their rig sheets (idle, walk, cast; four views): ![b](cast10-student-b-rig.webp) ![c](cast10-student-c-rig.webp) ![d](cast10-student-d-rig.webp) ![e](cast10-student-e-rig.webp) ![f](cast10-student-f-rig.webp); the dye on `student-d` and `student-e` with the floors: ![d](cast10-student-d-dye.webp) ![e](cast10-student-e-dye.webp)
+
+### The gamekeeper (`claude/hogwarts-cast-10-c`)
+
+- **The coat was wedges**: the old figure (made on the desktop from a picture) had its long coat cut into shards that stood off the back and tore as he walked. He is made again from words with Meshy, as tall (2.6 m) and the same id: a wild black beard, shaggy hair, a moleskin coat with deep pockets, open and to the knees so the rig can tell the legs apart under it, skinned with the body and swinging with the legs. 35 credits.
+- Cuts 14,000 / 8,000 / 2,482 triangles, 450 / 229 / 102 KB. `rig-check`: ok; soles within 3.5 cm walking (a heavy step sinks the heel that far at its lowest), 0.1 cm standing; toes slide 0.065 m/s; his walk 1.68 m/s against the old 0.82, a giant's stride.
+- Before (left) and after (right), idle, walk and a cast, four views: ![gamekeeper](cast10-hagrid-before-after.webp)
+
+### The newer staff, each their own figure (`claude/hogwarts-cast-10-d`)
+
+- **Eight teachers stood in other people's bodies** with a dress built in code over them (`cast/dress.js`: Sinistra in McGonagall's, Trelawney and Pomfrey in Sprout's, Binns in Flitwick's, Lupin in Filch's …). Each now has a figure of their own, made from words written for their subject, never from a film: Lupin, defence (a green duelling coat with brass buckles, leather bracers); Sinistra, astronomy (a midnight-blue starred robe and hat); Trelawney, divination (a teal robe of suns and moons, a plum wrap, beads); Binns, history, the ghost (a long grey robe and skullcap; drawn see-through as before); Vector, arithmancy (a charcoal robe with numbers at the hem, a square cap); Burbage, ordinary life (a mustard cardigan over a checked dress); Pomfrey, the matron (navy dress, white apron with a green leaf); Babbling, runes (a rust robe with rune bands, a braid). 35 credits each, 280 in all.
+- `cast.json` lists them, so `figures.js` loads their own body and no longer puts the stand-in's dress over it (#1598); their heights are those the castle already gave them.
+- Cuts at the finest 289 to 716 KB (Trelawney's beads the heaviest), 14,000 to 14,524 triangles. `rig-check`: all ok. Trelawney and Binns, in robes to the floor, slid on Meshy's own walk (0.124 and 0.308 m/s) and take the library's walk and run, as Sprout does (`--library walk,run`, kept in the tasks file): soles within 0.1 cm.
+- **Trelawney's face was scratchy**: streaks and wedges of her robe's teal across her brow and cheeks. Not Meshy's paint (the untouched 14,524-triangle cut is clean): her middle cut could not reach 8,000 triangles with the atlas's seams kept (it stops at 10,279), so the fetch crossed them, and the crossing smeared the robe's islands into her face's. She now keeps her seams (`--seams`, kept in her task entry): the middle cut is 10,279 triangles and 509 KB (was 7,975 and 436 KB), most of the smear gone, one small teal patch left on a cheek on high and mid; ultra's cut is whole. Unsimplified, her face was clean on high too, but her walk's toes slid 0.157 m/s, past rig-check's 0.15, on the robe's hem: not taken. `rig-check`: ok, 0.123 m/s. No credits. Before, after (high) and ultra's cut: ![face](cast10-trelawney-face.webp)
+- Each standing and mid-walk: ![staff](cast10-staff.webp)
 
 ## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
 
@@ -1733,7 +1753,7 @@ None wasted on high (a link made twice); 2 → 4 on the Great Hall's low. Where 
 `outside9-lantern-head.webp`: main on the left, a lantern at arm’s length at noon and at 19:36, and the path from 10 m, `high`. The lanterns’ panes took the castle windows’ glass, whose quarries one window in three stain jewel-coloured by its threshold, so lanterns stood in pastel pink and blue; and the head was two plates with glass between, a box. Now an iron post at each corner makes the head a cage, the panes sit on thresholds the glass never stains (`plainLit`, tested) in a smoky tone (amber and dull by day, the candle’s warmth at dusk unchanged), and the post’s foot is a shade darker where it stands in the wet. Eight boxes a lantern more (a few hundred triangles over the path), no draw.
 
 
-## Outside, round ten (`claude/hogwarts-outside-10`, `-b`, 2026-12-05)
+## Outside, round ten (`claude/hogwarts-outside-10`, `-b`, `-d`, 2026-12-05)
 
 ### The forest's lantern posts, and a broom under the forest's crowns
 
@@ -1742,3 +1762,11 @@ None wasted on high (a link made twice); 2 → 4 on the Great Hall's low. Where 
 At arm's length a lantern post was a flat red-brown slab. Each post is now squared oak with its four arrises chamfered: the chamfers are worn paler, so a highlight runs down each edge, and a low pyramid cap sheds the rain. The oak is a weathered dull brown rather than the house's indoor red, and its wet foot is darker (`world/grounds/forest.js`, `post`). A plain grey came out lavender under the forest's blue light, so the brown is kept warm. Each post (with its foot) is 28 triangles more than the two boxes it was. The frame at arm's length draws 560 more triangles (of 1.24 M), with the same 92 draws.
 
 Mounting a broom deep in the forest used to lift the rider to the top of the canopy, because the forest's crowns counted as a floor at any height. They now follow the lone trees' rule (`play/air.js`): they are a floor only to a rider up in them or over them, and under them the trunks are the solids. A mount, which gives no height, reads from where the walker stands. The flight now asks whether the crowns are no place to land at the rider's own height (`rules/flight.js` passes it), so the forest floor under the crowns is a place to land. Tested in `play/air.test.js` (it fails without the fix).
+
+### The stone circle's stones (Meshy)
+
+![The circle on high (top) and mid (bottom), before (left) and after (right)](outside10-stones.webp)
+
+The circle's stones were a scan of a real stone, drawn bare and painted with the cliff's rock. They are now a weathered granite stone of the grounds' own, made with Meshy from words (the prompt is in `scripts/meshy-hogwarts.mjs`). It wears its own paint, lichen and moss on its shaded side, and its foot is rounded where it meets the turf (`world/heroes.js`): 4,000 / 1,200 triangles, as before, 0.3 MB. The scan's credit is gone, and the stone is credited as the other Meshy models are. On high the circle is 85–108 draws and 0.99–1.06 M triangles, from 88 and 0.99 M.
+
+Meshy credits this round: 90 from MESHY_API_KEY (191 → 101), 30 each for the stone, a Scots pine and a broad old oak. MESHY_API_KEY_ACC_2 is on Meshy's free plan, which no longer creates tasks, so the owl and the bust were not made. The two trees are not on the grounds: at arm's length the oak's leaf clumps were large flat polygons, worse than the kit's cards, and on the open lawn the pine's tall bare trunk stood a pole in the view of the castle. They wait in the draft #1609 (their cut, `scripts/hogwarts-trees.mjs`, and the pictures), for a tree the owner's GPU job makes.

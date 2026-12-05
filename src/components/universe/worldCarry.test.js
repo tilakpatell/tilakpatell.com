@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { WORLD_BODIES, besideOf, createWorldCarry, worldBody } from './worldCarry';
 import { LAID, REACH } from './layout';
 import { PARK_GAP, SHIP } from './ship';
-import { MOVERS, ringAt } from './systems';
+import { MOVERS, STATIONS_ORBIT, ringAt, systemOf, worldAt } from './systems';
 import { DEEP_LAID, DEEP_MOVERS, DEEP_SOLIDS, deepAt, orbitPeriod, WONDERS } from './deep';
 import { STARS } from './lighting';
 import { heatAt, hotEdge } from './starHeat';
@@ -122,6 +122,42 @@ describe('a ship carried by a hand-made world', () => {
       }
       expect(nearest - hotEdge(star.r), id).toBeGreaterThan(SHIP.radius);
     }
+  });
+
+  it('keeps a ship parked at any station out of the home sun’s heat all the way round, parked on the sun’s side', () => {
+    const sun = STARS.find((o) => o.id === 'sun');
+    const stations = MOVERS.filter((id) => systemOf(id).kind === 'station');
+    expect(stations).toHaveLength(STATIONS_ORBIT ? 6 : 0);
+    for (const id of stations) {
+      const b = WORLD_BODIES.find((o) => o.id === id);
+      const c = createWorldCarry();
+      const p0 = worldAt(id, T);
+      const out = Math.hypot(p0[0], p0[2]);
+      let ship = { x: p0[0] - (p0[0] / out) * b.park, y: p0[1], z: p0[2] - (p0[2] / out) * b.park, heading: 0, speed: 0 };
+      let nearest = Infinity;
+      for (let s = 0; s <= systemOf(id).year; s += 2) {
+        ship = c.step(ship, { here: id, t: T + s, dt: 2 });
+        expect(heatAt(ship.x, ship.y, ship.z, sun), id).toBeNull();
+        nearest = Math.min(nearest, Math.hypot(ship.x, ship.y, ship.z));
+      }
+      expect(nearest - hotEdge(sun.r), id).toBeGreaterThan(SHIP.radius);
+      // and it is still on its park when the year is done
+      const p1 = worldAt(id, T + Math.floor(systemOf(id).year / 2) * 2);
+      expect(Math.hypot(ship.x - p1[0], ship.z - p1[2]), id).toBeCloseTo(b.park, 6);
+    }
+  });
+
+  it('carries a ship put down where the worlds were from then, however late the first frame comes', () => {
+    const c = createWorldCarry([body()]);
+    const ship = parked(T);
+    const g0 = gap(ship, T);
+    // put down at T, its first frame five seconds on
+    c.since(T);
+    const later = c.step(ship, { here: 'marvel', t: T + 5, dt: 5 });
+    gap(later, T + 5).forEach((v, k) => expect(v).toBeCloseTo(g0[k], 6));
+    // without since, that first frame had no time to carry from: left behind
+    const none = createWorldCarry([body()]);
+    expect(none.step(ship, { here: 'marvel', t: T + 5, dt: 5 })).toBe(ship);
   });
 
   it('carries across a gap in the clock: a page an hour in the background finds the ship where the world went', () => {
