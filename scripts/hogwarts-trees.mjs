@@ -15,6 +15,7 @@
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { OWNED } from './kit/manifest.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const RAW = join(ROOT, 'scripts', 'gen3d', 'cache', 'meshy');
@@ -125,7 +126,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   };
 
   mkdirSync(TO, { recursive: true });
-  const index = { pack: 'hogwarts-trees', licence: 'the site owner’s', source: 'Meshy text to 3D (meshy.ai), from the prompts in scripts/meshy-hogwarts.mjs', models: {}, materials: {} };
+  const index = { pack: 'hogwarts-trees', licence: OWNED, source: 'Meshy text to 3D (meshy.ai), from the prompts in scripts/meshy-hogwarts.mjs', models: {}, materials: {} };
   for (const [name, t] of Object.entries(TREES)) {
     if (!existsSync(join(RAW, t.from))) {
       console.log(`${name}: no ${t.from} (node scripts/meshy-hogwarts.mjs fetch)`);
@@ -178,7 +179,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const credits = JSON.parse(readFileSync(CREDITS, 'utf8'));
   for (const [name, t] of Object.entries(TREES)) {
     if (!index.models[name]) continue;
-    credits[`hogwarts/${t.file.replace(/\.glb$/, '')}`] = { source: 'https://www.meshy.ai', name: `${t.what}, generated for this site with Meshy AI from a written description`, authors: ['Tilak Patel, with Meshy AI'], license: 'Meshy paid-plan output, owned by the site owner' };
+    credits[`hogwarts/${t.file.replace(/\.glb$/, '')}`] = { source: 'https://www.meshy.ai', name: `${t.what}, generated for this site with Meshy AI from a written description`, authors: ['Tilak Patel, with Meshy AI'], license: OWNED };
   }
   writeFileSync(CREDITS, `${JSON.stringify(credits, null, 2)}\n`);
 }

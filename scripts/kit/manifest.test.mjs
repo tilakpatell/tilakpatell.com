@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildManifest, byName, checkManifest, sortByName } from './manifest.mjs';
+import { OWNED, buildManifest, byName, checkManifest, sortByName } from './manifest.mjs';
 import { importPack } from './import.mjs';
 
 // The tiny fixture's shape (scripts/fixtures/kit/tiny/): two birches of one
@@ -159,6 +159,12 @@ describe('checking a manifest against its files', () => {
   it('is clean when every file is there and within its budget', () => {
     const m = buildManifest('tiny', tiny());
     expect(checkManifest(m, { 'birch.glb': 0.4 * MiB })).toEqual([]);
+  });
+
+  it('takes a pack of the site owner’s own as well as a CC0 one, and flags any other licence', () => {
+    const m = buildManifest('tiny', tiny());
+    expect(checkManifest({ ...m, licence: OWNED }, { 'birch.glb': 0.4 * MiB })).toEqual([]);
+    expect(checkManifest({ ...m, licence: 'CC-BY-4.0' }, { 'birch.glb': 0.4 * MiB })).toEqual([expect.stringMatching(/tiny.*licence/)]);
   });
 
   it('flags a family file over 1.5 MiB, a tree over 15,000 triangles, a tree’s LOD1 over 40 % and a missing file', () => {

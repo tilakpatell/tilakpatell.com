@@ -42,7 +42,10 @@ npx vitest run scripts/kit scripts/kit-check.test.mjs      # the pure half, the 
 - **Credit.** Every manifest carries `licence: 'CC0-1.0'` and `source`
   (`Quaternius, <pack> (https://quaternius.com)`); `npm run credits` reads
   them (`kits()` in `scripts/credits.mjs`) into one line of CREDITS.md's
-  CC0 section: Quaternius, each pack and its model count.
+  CC0 section: Quaternius, each pack and its model count. The one pack of
+  the site owner's own, `hogwarts-trees` (made with Meshy, cut by
+  `scripts/hogwarts-trees.mjs`), carries `OWNED` (`scripts/kit/manifest.mjs`)
+  instead, and its models are credited one by one in `public/games/credits.json`.
 
 ## The city's bays
 

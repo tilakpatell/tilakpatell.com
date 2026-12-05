@@ -103,9 +103,12 @@ export function buildManifest(pack, families, { title = pack } = {}) {
 // What is wrong with a manifest and the files beside it: the credit unsaid,
 // a model whose file is missing, a file over budget, a tree too heavy, a
 // tree's LOD1 that saves too little, any LOD1 heavier than its model.
+// (a pack is CC0, or the site owner's own: made with Meshy on the owner's paid plan, credited model by model
+// in public/games/credits.json, as scripts/hogwarts-trees.mjs writes public/kit/hogwarts-trees/)
+export const OWNED = 'Meshy paid-plan output, owned by the site owner';
 export function checkManifest(manifest, files) {
   const errors = [];
-  if (manifest.licence !== 'CC0-1.0') errors.push(`${manifest.pack}: the licence is not CC0-1.0`);
+  if (manifest.licence !== 'CC0-1.0' && manifest.licence !== OWNED) errors.push(`${manifest.pack}: the licence is neither CC0-1.0 nor the site owner's own`);
   if (!manifest.source) errors.push(`${manifest.pack}: no source credited`);
   const used = new Set();
   for (const [name, m] of Object.entries(manifest.models)) {

@@ -1,6 +1,6 @@
 {
  "pack": "hogwarts-trees",
- "licence": "the site owner’s",
+ "licence": "Meshy paid-plan output, owned by the site owner",
  "source": "Meshy text to 3D (meshy.ai), from the prompts in scripts/meshy-hogwarts.mjs",
  "models": {
   "ScotsPine": {
