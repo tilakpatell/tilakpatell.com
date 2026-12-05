@@ -215,6 +215,86 @@
         "run": "student-a-run.glb"
       },
       "hipsY": 64.3
+    },
+    "student-b": {
+      "height": 1.55,
+      "kind": "student",
+      "house": "gryffindor",
+      "cuts": {
+        "hq": "student-b.hq.glb",
+        "mid": "student-b.glb",
+        "lo": "student-b.lo.glb"
+      },
+      "clips": {
+        "idle": "student-b-idle.glb",
+        "walk": "student-b-walk.glb",
+        "run": "student-b-run.glb"
+      },
+      "hipsY": 88.6
+    },
+    "student-c": {
+      "height": 1.46,
+      "kind": "student",
+      "house": "gryffindor",
+      "cuts": {
+        "hq": "student-c.hq.glb",
+        "mid": "student-c.glb",
+        "lo": "student-c.lo.glb"
+      },
+      "clips": {
+        "idle": "student-c-idle.glb",
+        "walk": "student-c-walk.glb",
+        "run": "student-c-run.glb"
+      },
+      "hipsY": 66.8
+    },
+    "student-d": {
+      "height": 1.4,
+      "kind": "student",
+      "house": "gryffindor",
+      "cuts": {
+        "hq": "student-d.hq.glb",
+        "mid": "student-d.glb",
+        "lo": "student-d.lo.glb"
+      },
+      "clips": {
+        "idle": "student-d-idle.glb",
+        "walk": "student-d-walk.glb",
+        "run": "student-d-run.glb"
+      },
+      "hipsY": 57.1
+    },
+    "student-e": {
+      "height": 1.48,
+      "kind": "student",
+      "house": "gryffindor",
+      "cuts": {
+        "hq": "student-e.hq.glb",
+        "mid": "student-e.glb",
+        "lo": "student-e.lo.glb"
+      },
+      "clips": {
+        "idle": "student-e-idle.glb",
+        "walk": "student-e-walk.glb",
+        "run": "student-e-run.glb"
+      },
+      "hipsY": 66.2
+    },
+    "student-f": {
+      "height": 1.53,
+      "kind": "student",
+      "house": "gryffindor",
+      "cuts": {
+        "hq": "student-f.hq.glb",
+        "mid": "student-f.glb",
+        "lo": "student-f.lo.glb"
+      },
+      "clips": {
+        "idle": "student-f-idle.glb",
+        "walk": "student-f-walk.glb",
+        "run": "student-f-run.glb"
+      },
+      "hipsY": 76.8
     }
   }
 }

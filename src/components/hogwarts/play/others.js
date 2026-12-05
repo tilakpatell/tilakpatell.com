@@ -30,7 +30,7 @@
 
 import * as THREE from 'three';
 import { createQuipSprite } from '../../../lib/three/quipSprite';
-import { figure } from '../cast/figures';
+import { figure, studentFor } from '../cast/figures';
 import { houseOf } from '../cast/house';
 import { makeProp } from './props';
 import { seatDrop } from './you';
@@ -50,7 +50,7 @@ function idHash(id) {
 export function makeStudent({ rt = null, house = null, look = null, id = '' } = {}) {
   const group = new THREE.Group();
   group.name = 'hogwarts:other';
-  const fig = figure('student', { rt, seed: idHash(id) % 997, house });
+  const fig = figure(studentFor(idHash(id)), { rt, seed: idHash(id) % 997, house }); // (one of the school's six, the same for one id every time)
   group.add(fig.group);
   // (under one who's flying, a broom as yours is: play/props.js's, its seat at the group's origin)
   const broom = makeProp('broom', { house: look, rt });

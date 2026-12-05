@@ -34,7 +34,7 @@ import { MeshoptSimplifier } from 'three/examples/jsm/libs/meshopt_simplifier.mo
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { Fn, float, instanceIndex, int, ivec2, select, texture, textureLoad, vec4, vertexColor } from 'three/tsl';
 import { forFigure } from '../../../lib/three/clipLibrary';
-import { heightOf, loadFigure } from './figures';
+import { heightOf, loadFigure, studentFor } from './figures';
 import { creased } from './normals';
 import { colours } from './paint';
 import { CRIMSON_LINEAR, trimLinear } from './house';
@@ -130,6 +130,13 @@ export function bakePose(root) {
   const g = parts.length === 1 ? parts[0].g : mergeGeometries(parts.map((p) => p.g));
   return { geometry: g, material: parts[0].material };
 }
+
+// a seat's body: the school's students by the seat's own seed (figures.js), so the same seat is the same child
+// every time and neighbours differ; a crowd given other bodies takes them in turn
+const seatBody = (bodies, i) => {
+  const s = studentFor(i);
+  return bodies.includes(s) ? s : bodies[i % bodies.length];
+};
 
 const FRAMES = { low: 4, mid: 6, high: 8, ultra: 10 };
 // the triangles a figure in the crowd is cut to, by the tier: across the
@@ -365,7 +372,7 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
   // through it (no two breathe together), what it is doing, how near the eye
   const places = spots.map((s, i) => {
     const h = Math.abs(Math.sin((i + 1) * 12.9898) * 43758.5453) % 1;
-    return { ...s, body: s.body ?? bodies[i % bodies.length], trim: trimLinear(s.house ?? s.tag), offset: h, pace: 0.88 + ((h * 7) % 1) * 0.24, doing: 'idle', until: 0, lod: 'far' };
+    return { ...s, body: s.body ?? seatBody(bodies, i), trim: trimLinear(s.house ?? s.tag), offset: h, pace: 0.88 + ((h * 7) % 1) * 0.24, doing: 'idle', until: 0, lod: 'far' };
   });
   const sets = new Map(); // `${body}|${doing}|${lod}` → { mesh, hips, span, n, len, morph, slots: [place] }
   const materials = new Set();

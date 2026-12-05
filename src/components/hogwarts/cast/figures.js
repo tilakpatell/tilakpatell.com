@@ -17,15 +17,30 @@ const OWN = '/models/hogwarts/cast';
 const LOCO = ['idle', 'walk', 'run'];
 const INK = 0.012;
 
+// The school's own students (round ten, made from words: scripts/hogwarts-cast-figures.mjs), the
+// bodies the crowd, the other players and you are drawn from, each by a stable seed. The books'
+// three leads are only ever themselves (their own named roles), never a face in the crowd.
+export const STUDENTS = Object.freeze(['student-a', 'student-b', 'student-c', 'student-d', 'student-e', 'student-f']);
+const MADE = STUDENTS.filter((n) => Object.hasOwn(CAST.figures, n));
+// the bodies a crowd of students is made of: the six, as many as have shipped
+export const CROWD = Object.freeze(MADE.length ? MADE : ['harry', 'ron', 'hermione']);
+// a seed's student: a seat's index, a player's id hashed (mixed first, so neighbouring seats differ)
+export function studentFor(seed) {
+  let h = Math.imul((Number(seed) | 0) ^ 0x9e3779b9, 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return CROWD[((h ^ (h >>> 16)) >>> 0) % CROWD.length];
+}
+
 export const STAND_IN = {
-  firstyear: 'harry',
-  student: 'harry',
-  student2: 'ron',
-  student3: 'hermione',
-  student4: 'ron',
-  neville: 'ron',
-  malfoy: 'harry',
-  prefect: 'hermione',
+  firstyear: studentFor(0),
+  student: studentFor(1),
+  student2: studentFor(2),
+  student3: studentFor(3),
+  student4: studentFor(4),
+  // (named in the lines but with no figure of their own: a student of the school's, never a lead's likeness)
+  neville: CROWD[0],
+  malfoy: CROWD[CROWD.length - 1],
+  prefect: CROWD[Math.min(2, CROWD.length - 1)],
   nick: 'filch',
   friar: 'hagrid',
   greylady: 'pince',
@@ -44,10 +59,7 @@ export const STAND_IN = {
 
 // how tall each stands (the films’ as the site reads them; the students at an eleven-year-old’s)
 export const HEIGHTS = { hagrid: 2.6, flitwick: 0.95, elf: 0.9, firstyear: 1.38, student: 1.5, harry: 1.42, ron: 1.5, hermione: 1.4, neville: 1.42, malfoy: 1.45, peeves: 1.2, dumbledore: 1.88, snape: 1.86, mcgonagall: 1.74, lupin: 1.82, sinistra: 1.8, trelawney: 1.64, binns: 1.6, babbling: 1.55, vector: 1.77, burbage: 1.68, pomfrey: 1.62 };
-export const heightOf = (name) => HEIGHTS[name] ?? (/^student/.test(name) ? 1.5 : 1.78);
-
-// the bodies a crowd of students is made of (Lane B’s house students, once made)
-export const CROWD = ['student', 'student2', 'student3', 'student4'];
+export const heightOf = (name) => HEIGHTS[name] ?? (STUDENTS.includes(name) ? CAST.figures[name]?.height : null) ?? (/^student/.test(name) ? 1.5 : 1.78);
 
 const templates = new Map();
 // (the three cuts: the middle one on high and mid, the low one on low, the
@@ -57,7 +69,7 @@ const templates = new Map();
 export const cutFor = (rt) => ({ ultra: 'hq', high: 'mid', mid: 'mid', low: 'lo' })[rt?.quality?.tier ?? 'high'] ?? 'mid';
 
 export function loadFigure(name, rt) {
-  const body = Object.hasOwn(CAST.figures, name) ? name : STAND_IN[name] ?? 'harry';
+  const body = Object.hasOwn(CAST.figures, name) ? name : STAND_IN[name] ?? CROWD[0];
   const entry = CAST.figures[body];
   const model = cutOf(entry, rt?.quality?.tier);
   if (templates.has(model)) return templates.get(model);
@@ -249,7 +261,10 @@ function liftCloth(map, meshes = []) {
     const g = c.getContext('2d', { willReadFrequently: true });
     g.drawImage(img, 0, 0);
     const data = g.getImageData(0, 0, c.width, c.height);
-    data.data.set(lifted(data.data, { hair: hairOf(meshes, c.width, c.height) }));
+    const hair = hairOf(meshes, c.width, c.height);
+    data.data.set(lifted(data.data, { hair }));
+    // (kept for the house dye: the hair is never the trim, whatever its colour)
+    if (hair) map.userData.hair = hair;
     g.putImageData(data, 0, 0);
     map.image = c;
     map.userData.lifted = true;
@@ -279,7 +294,8 @@ function dyedMap(map, body, house) {
     const g = c.getContext('2d', { willReadFrequently: true });
     g.drawImage(img, 0, 0);
     const data = g.getImageData(0, 0, w, hgt);
-    data.data.set(recolour(data.data, h, { ...TRIM[body], width: w }));
+    const keep = map.userData.hair?.length === w * hgt ? map.userData.hair : null;
+    data.data.set(recolour(data.data, h, { ...TRIM[body], width: w, keep }));
     g.putImageData(data, 0, 0);
     out = new THREE.CanvasTexture(c);
     for (const k of ['flipY', 'colorSpace', 'wrapS', 'wrapT', 'channel', 'anisotropy', 'magFilter', 'minFilter', 'generateMipmaps']) out[k] = map[k];
@@ -358,7 +374,8 @@ export function figure(name, { rt = null, height = null, seed = 0, ink = (rt?.qu
     // (what a teacher with no figure of their own wears over the body that stands in, fitted to it as it
     // stands: dress.js. Measured once a body and a height, posed as the clips stand it)
     let dress = null;
-    if (dressOf(name)) {
+    // (one with a figure of their own, made since, wears what it was made in: the dress is for a stand-in)
+    if (dressOf(name) && tpl.name !== name) {
       anim.update(0);
       const key = `fit:${k.toFixed(3)}`;
       tpl[key] ??= fitOf(group, model);
