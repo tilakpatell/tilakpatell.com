@@ -1459,6 +1459,12 @@ The two bodies the crowd and the players wore were the books' leads, repeated; t
 - The lineup, the six beside the two old bodies (Harry, Hermione, then a to f), each house in turn, from five metres on high, walking, and at arm’s length: ![5 m](cast10-six-lineup-5m.webp) ![walking](cast10-six-lineup-walk.webp) ![near](cast10-six-near.webp)
 - Their rig sheets (idle, walk, cast; four views): ![b](cast10-student-b-rig.webp) ![c](cast10-student-c-rig.webp) ![d](cast10-student-d-rig.webp) ![e](cast10-student-e-rig.webp) ![f](cast10-student-f-rig.webp); the dye on `student-d` and `student-e` with the floors: ![d](cast10-student-d-dye.webp) ![e](cast10-student-e-dye.webp)
 
+### The gamekeeper (`claude/hogwarts-cast-10-c`)
+
+- **The coat was wedges**: the old figure (made on the desktop from a picture) had its long coat cut into shards that stood off the back and tore as he walked. He is made again from words with Meshy, as tall (2.6 m) and the same id: a wild black beard, shaggy hair, a moleskin coat with deep pockets, open and to the knees so the rig can tell the legs apart under it, skinned with the body and swinging with the legs. 35 credits.
+- Cuts 14,000 / 8,000 / 2,482 triangles, 450 / 229 / 102 KB. `rig-check`: ok; soles within 3.5 cm walking (a heavy step sinks the heel that far at its lowest), 0.1 cm standing; toes slide 0.065 m/s; his walk 1.68 m/s against the old 0.82, a giant's stride.
+- Before (left) and after (right), idle, walk and a cast, four views: ![gamekeeper](cast10-hagrid-before-after.webp)
+
 ## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
 
 The outdoor lane’s pull requests this round, one part each.
