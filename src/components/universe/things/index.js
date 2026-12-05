@@ -6,8 +6,12 @@
 // stores only the planets you've surveyed: what's been paid is for the visit.
 //
 // createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown, trap, store, reap, noteHeld })
-//   → { update(state, dt, t), press(state) → boolean,
+//   → { update(state, dt, t), press(state) → boolean, work(target, ship) → the line said, or null,
 //   near() → { id, kind, verb } | null, surveys() → the planets surveyed (ids, newest last), ledger }
+//   A field is mined at one of its rocks (cargo/rocks.js's reach of its skin), a lone rock or ice shard
+//   of the lattice at its own, and a mined-out moon's workings from inside the band round it; what
+//   a press gives breaks loose there (stow's `at` and `toward`: cargo/work.js). work() is the same
+//   press for a target the guns broke a piece off ({ kind, id, row, sector, rock: { at, r } })
 //   store: a localStorage-like store for the surveys' log (lib/space/planetPlay.js), or none
 //   reap({ traits, id, sector }) → the line to say, a planet's harvest into the hold (the market's
 //     harvest.js); reap.ready() → whether there's a hold to take it
@@ -31,6 +35,7 @@ import { THING_KINDS, moonAt, orbitAt, rowAt, tailOf, thingRow, traitsOf, wormho
 import { planetTraits, traitFacts } from '../places/cards';
 import { LOW, ORBIT, PLAY, addSurvey, hazardDrain, loadSurveys, saveSurveys, surveyPay, verbAt } from '../../../lib/space/planetPlay.js';
 import { HOLD, THINGS } from '../words';
+import { ROCKS, faceOf, fieldRocksAt, nearestRock } from '../cargo/rocks';
 import { beamDirs } from './layout';
 import { SCRAMBLE, STORM, TAIL, act, actionOf, createLedger, inBeam, jetDirs, stormDrain, wormholeThrows } from './rules';
 
@@ -82,6 +87,18 @@ export function createThingPlay({
             best = d - p.radius * ORBIT;
             near = { id: p.id, kind: 'planet', verb, row: p, traits: tr, sector: s };
           }
+          // a mined-out moon's workings: salvaged once from inside the band of tailings round it
+          for (const mm of p.moonList ?? []) {
+            if (!mm.mined || ledger.paid(`${mm.id}:workings`)) continue;
+            const mc = moonAt(mm, p, t);
+            const dm = len(mc, ship);
+            const w = actionOf('workings').near;
+            if (dm < mm.radius * 1.2 || dm > mm.radius * w) continue;
+            if (dm - mm.radius * w < best) {
+              best = dm - mm.radius * w;
+              near = { id: `${mm.id}:workings`, kind: 'workings', verb: 'salvage', row: { ...mm, name: THINGS.workings(mm.name ?? p.name) }, sector: s, rock: { at: mc, r: dm - 3 } };
+            }
+          }
           const m = tr.secret && p.moonList?.[tr.secret.moon];
           if (m && !ledger.paid(`${p.id}:search`)) {
             const dm = len(moonAt(m, p, t), ship) - m.radius * PLAY.search.near;
@@ -97,7 +114,19 @@ export function createThingPlay({
         for (const r of rows) {
           const a = actionOf(r.kind);
           if (!a) continue;
-          const d = len(rowAt(r, 0), ship) - r.size * a.near;
+          const at = rowAt(r, 0);
+          // (a field is mined at a rock: within reach of the nearest one's skin)
+          if (a.verb === 'mine') {
+            if (len(at, ship) > r.size * 1.1 + ROCKS.reach) continue;
+            const rock = nearestRock(fieldRocksAt(r), ship);
+            const d = rock ? rock.gap - ROCKS.reach : Infinity;
+            if (d < 0 && d < best) {
+              best = d;
+              near = { id: r.id, kind: r.kind, row: r, sector: s, rock };
+            }
+            continue;
+          }
+          const d = len(at, ship) - r.size * a.near;
           if (d < 0 && d < best) {
             best = d;
             near = { id: r.id, kind: r.kind, row: r, sector: s };
@@ -108,10 +137,11 @@ export function createThingPlay({
         if (!LATTICE_ACTS.has(th.kind[i])) continue;
         const a = actionOf(THING_KINDS[th.kind[i]].kind);
         const at = [o[0] + th.at[i * 3], o[1] + th.at[i * 3 + 1], o[2] + th.at[i * 3 + 2]];
-        const d = len(at, ship) - th.size[i] * a.near;
+        // (a lone rock: mined within reach of its skin, its drawn body `near` sizes round)
+        const d = len(at, ship) - th.size[i] * a.near - (a.verb === 'mine' ? ROCKS.reach : 0);
         if (d < 0 && d < best) {
           best = d;
-          near = { id: null, kind: THING_KINDS[th.kind[i]].kind, sector: s, i };
+          near = { id: null, kind: THING_KINDS[th.kind[i]].kind, sector: s, i, rock: a.verb === 'mine' ? { at, r: th.size[i] * a.near } : null };
         }
       }
     }
@@ -152,8 +182,28 @@ export function createThingPlay({
     return true;
   };
 
+  // a press at a thing (E, or the guns breaking a piece off a rock): the ledger's act, and what it gives
+  // broken loose by the hold's stow, at the rock's face or the wreck's side toward the ship; the line said
+  const work = (n, ship) => {
+    const traits = n.kind === 'workings' ? {} : traitsOf(n.row);
+    const r = act(ledger, { kind: n.kind, id: n.id, traits });
+    if (!r) return null;
+    const id = n.id ?? `${n.sector?.id}:t${n.i}`;
+    const body = n.rock ?? { at: rowAt(n.row, 0), r: (n.row?.size ?? 0) * 0.6 };
+    const face = ship ? faceOf(body, ship) : { at: body.at, out: null };
+    const stowed = stow?.({ kind: n.kind, id, sector: n.sector, worked: r.pay > 0, name: n.row?.name ?? null, at: face.at, toward: face.out }) ?? null;
+    if (stowed) {
+      if (r.trap && stowed !== HOLD.stripped(n.row?.name ?? null)) trap?.(n.row);
+      return stowed;
+    }
+    if (r.pay) pay('found', r.pay);
+    if (r.trap) trap?.(n.row);
+    return THINGS.did({ ...r, kind: n.kind, name: n.row?.name });
+  };
+
   return {
     ledger,
+    work,
     near: () => (near ? { id: near.id, kind: near.kind, verb: verbOf(near), name: near.row.name } : null),
     surveys: () => surveys,
     update(state, dt, t) {
@@ -253,24 +303,17 @@ export function createThingPlay({
     press(state) {
       if (!near || !state.ship) return false;
       if (near.kind === 'planet' || near.kind === 'secret') return pressPlanet();
-      const traits = traitsOf(near.row);
-      const first = !ledger.paid(near.id); // (read before act marks it)
-      const r = act(ledger, { kind: near.kind, id: near.id, traits });
-      if (!r) return false;
-      if (near.kind === 'beacon' && first && follow?.(near.row, r.leads)) return true;
-      // (mining and salvage go into the hold, the market's, when there is one;
-      // its own line said: what it took, the hold full, or the field worked out)
-      const id = near.id ?? `${near.sector?.id}:t${near.i}`;
-      const stowed = stow?.({ kind: near.kind, id, sector: near.sector, worked: r.pay > 0, name: near.row?.name ?? null }) ?? null;
-      if (stowed) {
-        say(stowed);
-        if (r.trap && stowed !== HOLD.stripped(near.row?.name ?? null)) trap?.(near.row);
+      const first = !ledger.paid(near.id); // (read before work marks it)
+      if (near.kind === 'beacon' && first) {
+        const r = act(ledger, { kind: 'beacon', id: near.id, traits: traitsOf(near.row) });
+        if (follow?.(near.row, r.leads)) return true;
+        say(THINGS.did({ ...r, kind: near.kind, name: near.row?.name }));
         return true;
       }
-      if (r.pay) pay('found', r.pay);
-      say(THINGS.did({ ...r, kind: near.kind, name: near.row?.name }));
-      if (r.trap) trap?.(near.row);
-      return true;
+      const said = work(near, [state.ship.x, state.ship.y, state.ship.z]);
+      if (said) say(said);
+      return Boolean(said);
     },
   };
+
 }
