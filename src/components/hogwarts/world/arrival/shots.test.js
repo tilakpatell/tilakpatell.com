@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ANCHORS_A, boatsAt, moonFor, routeOf, shotFor } from './shots';
+import { ANCHORS_A, STATION_EYE, boatsAt, moonFor, routeOf, shotFor } from './shots';
 import { BEATS } from '../../rules/arrival';
 import { STEPS, rearOnStair } from './sets';
 
@@ -125,5 +125,23 @@ describe('the stair’s shot', () => {
     const z0 = shotFor('stair', 0, { route, sets }).at[2];
     const z1 = shotFor('stair', 1, { route, sets }).at[2];
     expect(z1 - z0).toBeGreaterThan(15);
+  });
+});
+
+describe('the station’s shots, at a person’s eye on the platform', () => {
+  const sets = { station: [0, 0, 0] };
+  it('keeps the camera between a first-year’s and a grown-up’s eye, on the platform, looking along it', () => {
+    for (const beat of ['station', 'hagrid', 'platform'])
+      for (let k = 0; k <= 1; k += 0.25) {
+        const s = shotFor(beat, k, { sets });
+        expect(s.at[1], `${beat} ${k}`).toBeGreaterThanOrEqual(1.3);
+        expect(s.at[1], `${beat} ${k}`).toBeLessThanOrEqual(1.9);
+        // (on the platform, z 0.5 to 7, clear of its edge and its back)
+        expect(s.at[2], `${beat} ${k}`).toBeGreaterThan(1);
+        expect(s.at[2], `${beat} ${k}`).toBeLessThan(6.5);
+      }
+    expect(STATION_EYE).toBeCloseTo(1.62);
+    // (the wide's lens long: the engine drawn large down the platform)
+    expect(shotFor('station', 0, { sets }).fov).toBeLessThanOrEqual(40);
   });
 });
