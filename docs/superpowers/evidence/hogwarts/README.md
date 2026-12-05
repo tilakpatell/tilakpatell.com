@@ -1309,3 +1309,18 @@ Until the Patronus was learnt, “Go there” put you on the lawn’s stretch by
 `outside9-grounds-tints.webp`, main on the left: the lawn where you start, the forest’s edge, Hagrid’s hut, 15:00, `high`.
 
 The scatter’s tints named materials the kit’s files don’t have. The bushes wear the twisted tree’s leaves (an autumn red) and the giant pine’s, so a tint keyed `Leaves` missed them and every bush in the forest, by the lake and on the moor stood a cartoon red; the pines wear the common tree’s bark, so their trunks stood orange. Each tint now names what its model wears (a test reads each model’s materials out of its file); a lone pine out in the open is a lighter green than the forest’s, so its crown is not a black hole in the view from the lawn; the lawn’s flowers are a meadow’s, pale and smaller. No pool, draw or byte added: the same pools, recoloured.
+
+## Outside, ninth pass: the kit’s crowns lit as volumes, the pitch’s turf (`claude/hogwarts-outside-9-f`, 2026-12-05)
+
+Main on the left. `outside9-crowns-lawn.webp`: under the lone pine where you start, 15:00 and 19:12, `high`. `outside9-crowns-far.webp`: an oak across the lawn by the east wall, and Hagrid’s hut with the forest’s edge and the lakeside trees at 20 m and more, `high`. `outside9-crowns-mid.webp`: the lawn and the hut on `mid`. `outside9-pitch.webp`: the pitch’s turf, `high`.
+
+The kit’s trees and bushes are shaded as volumes, in the shader and at load, with no new model or byte (`lib/three/kitNodes`’ `crowns` option, off by default; Hogwarts passes it on mid and up, so low is as it was):
+
+- **The crown as one volume**: each leaf part’s cards have their normals pointed out from its crown’s middle (the library’s own `spherifyNormals`, a third of the card’s own kept), so a crown has a lit side and a shaded side, not each card flashing on its own; the light wraps round it and comes through from behind.
+- **Seen from under a tree**, the cards’ undersides sat in the crown’s own shadow, where the house look’s shade multiplies the albedo down and no lighter albedo lifts it: the whole crown was one near-black roof. A share of the day’s full light (`houseNodes`’ `uLookRef`) now comes through the undersides, gone at night with the day. The first try darkened the undersides as ambient occlusion and made it worse; it was dropped.
+- **Top and drift**: a crown’s top a little lighter and warmer; a slow wave of hue and value over the ground, so a stand is not one green and no crown is split by it (not per instance: the pools re-sort their instances, and a colour keyed to the instance would jump).
+- **Bark**: a darker foot, from the trunk’s own metres.
+- **The far crowns** (the pools’ puffs past their models) took the manifest’s colours and ignored the tint, so a bush the tint made green stood the kit’s red on the hills at a distance (the orange blob right of the hut on `mid`). With `crowns` a puff takes its leaves’ recolour.
+- **The pitch’s turf** wears the lawns’ own grass scan over its mown stripes (mid and up; the scan the ground already fetched).
+
+Not done in code: the trees are still the kit’s low-poly models; the cards’ silhouettes and the trunks’ shapes are the GPU desktop’s (the pine and oak `gen3d` commands are in #1517’s body). At dusk the crowns stay dark against the sky, as they should. Draws and triangles: nothing drawn is added (no mesh, no texture); the counts in this run’s rows move by the walking crowd and the streaming between runs (high lawn 151 → 122, hut 96 → 92; mid hut 71 → 81, lawn 106 → 106).

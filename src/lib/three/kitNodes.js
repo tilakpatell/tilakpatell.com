@@ -16,7 +16,7 @@
 // a reach of the pool's own, nothing beyond, shrinking away toward its end. (docs/superpowers/specs/2026-10-08-kit-worlds-design.md, 2)
 //
 //   loadKit(pack, { load, base, house, wind, manifest, puffs = true,
-//     puffWind, tint }) → {
+//     puffWind, tint, crowns }) → {
 //     pack, manifest: Promise (<base>/<pack>/index.json, fetched unless
 //       the option hands it over),
 //     info(name) → the model's manifest row (null for one it hasn't; throws
@@ -43,7 +43,14 @@
 //     would never bend and its top bend a fiftieth of what it should. A
 //     rig's are as its file has them, a skinned mesh placed by its bones,
 //     for its own mixer, never a pool)
-//   kitMaterial(def, { house, wind, tint }) → a new material for a manifest entry
+//   crowns: null (as it always was), or { keep, wrap, backScatter }: a tree's or
+//     a bush's leaf cards lit as one crown, their normals pointed out from the
+//     middle of their part (keep: of the card's own left in), the light
+//     wrapping round it and coming through from behind; its top lighter and
+//     warmer than its underside; a stand drifting in colour across the
+//     ground; and the bark darker at its foot. Off by default: no world but
+//     the one asking changes.
+//   kitMaterial(def, { house, wind, tint, crowns }) → a new material for a manifest entry
 //     tint: a colour ('#rrggbb' or a number) for a material by its manifest
 //     name, a world's palette by data (Mustafar's rock black, a jungle's
 //     mossed): it stands in for the file's colour, so the map is multiplied
@@ -81,7 +88,9 @@ import { budget } from '../budgets';
 import { detailLevel, modelTexCap } from '../detail';
 import { hashSeed } from '../land/spec';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
-import { faceless, wind as windOn } from './foliageNodes';
+import { faceless, spherifyNormals, wind as windOn, wrapLighting } from './foliageNodes';
+import { onColor } from './hookNodes';
+import { diffuseColor, normalGeometry, positionGeometry, positionWorld, sin, smoothstep, vec3 } from 'three/tsl';
 import { loadGltf } from './gltf';
 import { lodBand } from './lod';
 import { dissolveOf } from './scatter/grid';
@@ -102,7 +111,7 @@ const DISSOLVE = 0.25; // the last share of a pool's reach its items shrink away
 // by its crown's normals, and in the wind if `def.wind` says how ('tree',
 // 'shrub'), on `wind.time` (and `wind.dir`). Its maps come from a file
 // (loadKit). `tint`, when given, is its colour.
-export function kitMaterial(def = {}, { house = null, wind = null, tint = null } = {}) {
+export function kitMaterial(def = {}, { house = null, wind = null, tint = null, crowns = null } = {}) {
   const opts = def.leaf ? { alphaTest: CUT, side: THREE.DoubleSide } : {};
   // (a node material from the start, so each hook changes it in place)
   const m = house ? house.material(opts) : new MeshLambertNodeMaterial(opts);
@@ -110,7 +119,54 @@ export function kitMaterial(def = {}, { house = null, wind = null, tint = null }
   else if (tint != null) m.color.set(tint);
   if (def.leaf) faceless(m);
   if (def.wind) windOn(m, { kind: def.wind, weight: WEIGHT, time: wind?.time, ...(wind?.dir ? { dir: wind.dir } : {}) });
+  if (crowns && def.wind) crownShade(m, def, crowns, house);
   return m;
+}
+
+// A far crown's tones in its leaves' recolour (with `crowns`): the manifest's are the file's own colours, so a
+// bush the tint turned green stood the kit's red again past its pool's model, a blob on the hills. The tint's
+// first leaf recolour, dark and light as the manifest pairs them.
+const PUFF_LIFT = 1.5;
+function tonesOf(tones, tint) {
+  const leaf = Object.entries(tint ?? {}).find(([k, v]) => k.startsWith('Leaves') && v?.recolour != null)?.[1];
+  if (!leaf) return tones;
+  // (a little over the colour itself: the near crown is its map's light and shade in it, about half as bright again)
+  const c = new THREE.Color(leaf.recolour).multiplyScalar(PUFF_LIFT);
+  return [
+    [c.r, c.g, c.b],
+    [c.r * 1.27, c.g * 1.27, c.b * 1.27],
+  ];
+}
+
+// A crown lit as a volume and a trunk as standing on the ground (loadKit's `crowns`): the leaves' normals are
+// the geometry's (partsOf spherifies them), so their up is the crown's top; the stand's drift is a slow wave
+// over the ground, so neighbours differ a little and no crown splits; the bark's foot is in metres up from it.
+function crownShade(m, def, { wrap = 0.5, backScatter = 0.65, through = 0.3 } = {}, house = null) {
+  if (def.leaf) {
+    wrapLighting(m, { wrap, backScatter });
+    onColor(
+      m,
+      (d) => {
+        const up = normalGeometry.y.mul(0.5).add(0.5);
+        const lift = smoothstep(0.35, 1, up);
+        const under = smoothstep(0.6, 0, up);
+        // (its top lighter and warmer; its underside lighter and yellower, as leaves are with the day coming through
+        // them from above: seen from under a tree, the cards' undersides, turned from the sun, were the whole
+        // crown, one near-black roof. The house's shade still darkens it all at night)
+        const shade = vec3(1, 1, 1).add(vec3(0.22, 0.2, 0.1).mul(lift)).add(vec3(0.2, 0.24, 0.06).mul(under));
+        const p = positionWorld;
+        const drift = sin(p.x.mul(0.061).add(sin(p.z.mul(0.047)).mul(2.1))).mul(sin(p.z.mul(0.053).add(p.x.mul(0.019))));
+        const stand = vec3(1, 1, 1).add(vec3(0.07, 0.05, -0.03).mul(drift));
+        return d.rgb.mul(shade).mul(stand);
+      },
+      'kit:crown',
+    );
+    // (the day through the leaves: an underside sits in its own crown's shadow, where the house's shade is the
+    // albedo times the shade's colour and no lighter albedo lifts it; so a share of the day's full light
+    // (houseNodes' uLookRef) comes through it, gone at night with the day)
+    if (house?.uniforms?.uLookRef) m.emissiveNode = diffuseColor.rgb.mul(house.uniforms.uLookRef).mul(smoothstep(0.6, 0, normalGeometry.y.mul(0.5).add(0.5))).mul(through);
+  } else if (def.wind === 'tree')
+    onColor(m, (d) => d.rgb.mul(smoothstep(0, 1.2, positionGeometry.y).mul(0.18).add(0.82)), 'kit:bark-foot');
 }
 
 // A file's material's look onto the kit's: its colour (the farm animals
@@ -157,13 +213,14 @@ function fetchManifest(url) {
   return fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`kit: couldn't load ${url} (${r.status})`))));
 }
 
-export function loadKit(pack, { load = loadGltf, base = '/kit', house = null, wind = null, manifest = null, puffs = true, puffWind = null, tint = null } = {}) {
+export function loadKit(pack, { load = loadGltf, base = '/kit', house = null, wind = null, manifest = null, puffs = true, puffWind = null, tint = null, crowns = null } = {}) {
   const root = `${base}/${pack}`;
   let index = null; // the manifest, once in
   let gone = false;
   let warned = false;
   const files = new Map(); // url → Promise<{ scene, roots }>
   const baked = new Map(); // a file's geometry → [{ local, geometry }]: the kit's copies of it in metres
+  const rounded = new WeakSet(); // the copies whose normals `crowns` has pointed out from their crown
   const mats = new Map(); // name → the kit's material
   const dressed = new Set();
   const models = new Map(); // name → Promise<model>
@@ -184,7 +241,7 @@ export function loadKit(pack, { load = loadGltf, base = '/kit', house = null, wi
     if (!m) {
       const def = index.materials?.[name];
       if (!def) throw new Error(`kit ${pack}: no material ${name} in its manifest`);
-      m = kitMaterial(def, { house, wind, tint: tint?.[name] ?? null });
+      m = kitMaterial(def, { house, wind, tint: tint?.[name] ?? null, crowns });
       m.name = name;
       mats.set(name, m);
     }
@@ -270,7 +327,15 @@ export function loadKit(pack, { load = loadGltf, base = '/kit', house = null, wi
       const part = o.geometry.userData?.part ?? 'main';
       const m = material(o.material.name);
       const local = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
-      if (index.materials[o.material.name]?.wind && !o.isSkinnedMesh) parts.push({ geometry: inMetres(o.geometry, local), material: m, local: new THREE.Matrix4(), part });
+      if (index.materials[o.material.name]?.wind && !o.isSkinnedMesh) {
+        const g = inMetres(o.geometry, local);
+        // (a crown's cards' normals out from its middle, once a copy: the kit's own copy, never the file's)
+        if (crowns && index.materials[o.material.name]?.leaf && !rounded.has(g)) {
+          spherifyNormals(g, { keep: crowns.keep ?? 0.35 });
+          rounded.add(g);
+        }
+        parts.push({ geometry: g, material: m, local: new THREE.Matrix4(), part });
+      }
       else parts.push({ geometry: o.geometry, material: m, local, part });
     });
     return parts;
@@ -306,7 +371,7 @@ export function loadKit(pack, { load = loadGltf, base = '/kit', house = null, wi
       if (!puffed.has(name)) {
         const row = info(name);
         // (seeded by the model's name, so its far crowns differ from another's)
-        puffed.set(name, puffs && row?.tones && !row.rig ? puffFor(row.tones, { radius: row.radius, height: row.height, trunk: row.trunk, wind: puffWind, seed: hashSeed(name), house }) : null);
+        puffed.set(name, puffs && row?.tones && !row.rig ? puffFor(crowns ? tonesOf(row.tones, tint) : row.tones, { radius: row.radius, height: row.height, trunk: row.trunk, wind: puffWind, seed: hashSeed(name), house }) : null);
       }
       return puffed.get(name);
     },
