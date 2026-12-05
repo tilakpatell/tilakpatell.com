@@ -14,7 +14,9 @@
 //
 // worldBody(id, at = worldAt) → { id, at, reach, park, move }: a row places/carry.js can carry by
 //   (at: layout.js's live place; move(row, t): where the world is at t)
-// WORLD_BODIES → a body for each of systems.js's MOVERS
+// deepBody(id) → the same for a deep star's planet (deep.js's DEEP_MOVERS: ember-1 …), parked where the
+//   autopilot's deep stop is (its solid's reach + PARK_GAP.deep), moving by deep.js's deepAt
+// WORLD_BODIES → a body for each of systems.js's MOVERS, then each deep star's planet
 // createWorldCarry(bodies = WORLD_BODIES) → { step(ship, { here, going, t, dt }) → ship, frames(), reset() }
 //   step: the ship carried from the last step's time to t (the same object when that is nothing,
 //   and on the first step: there is no time to carry from); here: the world it is at, going: where
@@ -23,6 +25,7 @@
 import { POSITIONS, REACH } from './layout';
 import { PARK_GAP } from './ship';
 import { MOVERS, worldAt } from './systems';
+import { DEEP_MOVERS, DEEP_SOLIDS, deepAt } from './deep';
 import { carry, carryFrames, frameOf } from './places/carry';
 
 export function worldBody(id, at = worldAt) {
@@ -30,7 +33,15 @@ export function worldBody(id, at = worldAt) {
   return { id, at: POSITIONS[id], reach: REACH[id], park: REACH[id] + PARK_GAP.near, move: (row, t) => at(id, t, scratch) };
 }
 
-export const WORLD_BODIES = MOVERS.map((id) => worldBody(id));
+// (they go round at three units a second or so, on the same clock: a ship parked at one is left a ship's
+// length behind in a tenth of a second, and the planet comes back round through its park)
+export function deepBody(id) {
+  const solid = DEEP_SOLIDS.find((o) => o.id === id);
+  const scratch = [0, 0, 0];
+  return { id, at: solid.at, reach: solid.reach, park: solid.reach + PARK_GAP.deep, move: (row, t) => deepAt(id, t, scratch) };
+}
+
+export const WORLD_BODIES = [...MOVERS.map((id) => worldBody(id)), ...DEEP_MOVERS.map(deepBody)];
 
 export function createWorldCarry(bodies = WORLD_BODIES) {
   let frames = [];

@@ -127,11 +127,10 @@ import { mapSectorOf } from '../layout';
 import { destinationById } from '../nav';
 import { atTime, isPlaceId } from '../places/ids';
 import { PACE } from '../ship';
-import { MOVERS } from '../systems';
 import { ARRIVAL_WORDS } from '../words';
 import { ARRIVAL_ID, ARRIVAL_VIEW, arrivalLane, arrivalPark, isMeasured } from './parks';
 import { startPlan } from './start';
-import { WHERE, clearToResume, inTheWay, readSaved, whereOf, writeSaved } from './where';
+import { WHERE, clearToResume, goesRound, inTheWay, readSaved, whereOf, writeSaved } from './where';
 
 export const FIRST = Object.freeze({ line: 6, cross: 1, crossBy: 20, name: 60 });
 export const LOOK = 0.25; // (a few frames at 60 a second; every frame in software GL, at one or two)
@@ -203,11 +202,11 @@ export function createFirstMinute({
   const timeOf = (s) => s?.carryT ?? now();
   const unsafe = (s, still = frozen()) => !s?.ship || Boolean(s.held || s.dive || s.crash || s.jump) || onFoot() || still || !clearToResume(s.ship, bodies(), places?.solids?.() ?? []);
   const unsettled = () => settling && plan?.settled === null;
-  // (beside a hand-made world that goes round its star, the time kept is that world's clock's: the
-  // scene's, which stands still with motion reduced while the shared one reads 0. where.js's shipNow)
+  // (beside a hand-made world that goes round its star, or a deep star's planet, the time kept is the worlds'
+  // clock's: the scene's, which stands still with motion reduced while the shared one reads 0. where.js's shipNow)
   const write = (ship, place, t = timeOf(st), wt = worldT()) => {
     if (!shared || restarting || !ship) return false;
-    const w = whereOf(ship, { place, t: MOVERS.includes(place) ? wt : t });
+    const w = whereOf(ship, { place, t: goesRound(place) ? wt : t });
     if (!w || !writeSaved(saves, w)) return false;
     last = { place, at: [ship.x, ship.y, ship.z], when: wall() };
     return true;

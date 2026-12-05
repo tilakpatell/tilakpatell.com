@@ -3,6 +3,7 @@ import { WORLD_BODIES, createWorldCarry, worldBody } from './worldCarry';
 import { LAID, REACH } from './layout';
 import { PARK_GAP } from './ship';
 import { MOVERS, ringAt } from './systems';
+import { DEEP_LAID, DEEP_MOVERS, DEEP_SOLIDS, deepAt } from './deep';
 
 // (the ring a world with a star would go round, whether or not it is flown yet)
 const body = () => worldBody('marvel', ringAt);
@@ -18,7 +19,7 @@ const gap = (ship, t) => {
 
 describe('a ship carried by a hand-made world', () => {
   it('has a body for every world that goes round, parked where the autopilot stops', () => {
-    expect(WORLD_BODIES.map((b) => b.id)).toEqual([...MOVERS]);
+    expect(WORLD_BODIES.map((b) => b.id)).toEqual([...MOVERS, ...DEEP_MOVERS]);
     const b = body();
     expect(b.park).toBe(REACH.marvel + PARK_GAP.near);
     expect(b.move(null, 0)).toEqual([...LAID.marvel]);
@@ -34,6 +35,23 @@ describe('a ship carried by a hand-made world', () => {
     g1.forEach((v, k) => expect(v).toBeCloseTo(g0[k], 6));
     // and what else it is stays as it was
     expect(ship.heading).toBe(1);
+  });
+
+  it('carries a ship parked at a deep star’s planet, at the autopilot’s deep stop, for an hour', () => {
+    const id = DEEP_MOVERS[0];
+    const b = WORLD_BODIES.find((o) => o.id === id);
+    const solid = DEEP_SOLIDS.find((o) => o.id === id);
+    expect(b.park).toBe(solid.reach + PARK_GAP.deep);
+    expect(b.move(null, 0)).toEqual(DEEP_LAID[id]);
+    const c = createWorldCarry([b]);
+    const at = (t) => deepAt(id, t);
+    const p0 = at(T);
+    let ship = { x: p0[0] + b.park, y: p0[1], z: p0[2], heading: 1, speed: 0 };
+    for (let i = 0; i <= 3600 * 4; i++) ship = c.step(ship, { here: id, t: T + i / 4, dt: 0.25 });
+    const p1 = at(T + 3600);
+    expect(ship.x - p1[0]).toBeCloseTo(b.park, 6);
+    expect(ship.y - p1[1]).toBeCloseTo(0, 6);
+    expect(ship.z - p1[2]).toBeCloseTo(0, 6);
   });
 
   it('carries across a gap in the clock: a page an hour in the background finds the ship where the world went', () => {

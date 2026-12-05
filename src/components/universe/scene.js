@@ -198,7 +198,7 @@ import { createModels as createBattleModels } from '../galaxy/models';
 import { createTrench } from './trench';
 import { PHONE, createPhone } from './phone';
 import { createSupernovae } from './supernova';
-import { DEEP, WONDERS, moveBinaries, movePlanets, openness, reachOf, wonderById } from './deep';
+import { DEEP, DEEP_MOVERS, WONDERS, openness, reachOf, wonderById } from './deep';
 import { KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, dayYaw, lightAt, sunFor } from './lighting';
 import { MOVERS, systemOf } from './systems';
 import { rampOf } from './waypoints';
@@ -5094,8 +5094,10 @@ export async function create(canvas, ctx) {
       s[2] = to[2];
     }
   };
+  // (the deep stars' planets and the Twins go round on the same clock: setWorldsTime moves them, and the
+  // ship is carried with a deep star's planet as with a world, worldCarry.js's deepBody)
   const moveWorlds = (dt) => {
-    if (!MOVERS.length) return;
+    if (!MOVERS.length && !DEEP_MOVERS.length) return;
     const wt = worldClock();
     if (wt !== state.worldT) placeWorlds(wt);
     foot.follow(); // (down on one of them: its ground, your ship and the camera go with it, footScene.js)
@@ -5117,9 +5119,8 @@ export async function create(canvas, ctx) {
     const t = reduced ? 0 : state.low ? state.tLow : elapsed;
     // The quality floor parks orbits. Stars can still flow on frames already being drawn.
     const plasmaTime = reduced || state.held ? 0 : elapsed;
-    // (the Twins' suns going round each other: their solids where they're drawn, deep.js)
-    moveBinaries(t);
-    movePlanets(t);
+    // (the worlds, the deep stars' planets and the Twins' suns where the worlds' clock has them: their solids
+    // where they're drawn, deep.js)
     moveWorlds(dt);
     if (!state.pose && !flying()) {
       // first frame: straight onto a universe from a link; the overview
@@ -5406,11 +5407,11 @@ export async function create(canvas, ctx) {
     lights(dt);
     // (the look follows the lights; what's come into the scene since is taken on every half second or so)
     house.follow({ adopt: houseFrames++ % 30 === 0 });
-    deep.update(t, camera, camLocal, { plasmaTime, names: onFoot() && foot.entry() ? false : (id) => named(id, wonderById(id)?.at) });
+    deep.update(t, camera, camLocal, { plasmaTime, orbitT: state.worldT, names: onFoot() && foot.entry() ? false : (id) => named(id, wonderById(id)?.at) });
     const skySector = mapSectorOf(camLocal.x, camLocal.y, camLocal.z);
     farStars.update(camera, dt, { focus: state.jump?.id ?? state.aim ?? state.auto?.id ?? null, sector: skySector });
     mapSky.focus(state.jump?.id ?? state.aim ?? state.auto?.id ?? null); // (and the sky's own, the far stars and galaxies)
-    landmarks.update(camera, t, { sector: skySector, groups: landmarkGroup });
+    landmarks.update(camera, t, { sector: skySector, groups: landmarkGroup, orbitT: state.worldT });
     aimAt();
     const nowMs = state.held || reduced ? 0 : Date.now();
     state.spaceT = spaceTime(nowMs);
@@ -6083,8 +6084,9 @@ export async function create(canvas, ctx) {
       pose: holdPose,
       // (the hand-made worlds that go round their stars: where each and its ramp are now, the worlds' clock, and a
       // check's way to move that clock on, to see a quarter of a year go by: scripts/worlds-orbit-check.mjs)
-      worlds: () => ({ t: state.worldT, movers: MOVERS.map((id) => ({ id, at: [...POSITIONS[id]], ramp: rampOf(id) ? [...rampOf(id).at] : null, year: systemOf(id).year })) }),
+      worlds: () => ({ t: state.worldT, movers: MOVERS.map((id) => ({ id, at: [...POSITIONS[id]], ramp: rampOf(id) ? [...rampOf(id).at] : null, year: systemOf(id).year })), deep: DEEP_MOVERS.map((id) => ({ id, at: [...SOLIDS.find((o) => o.id === id).at], park: parkAt(id, [0, 0]) })) }),
       worldsBy: (seconds) => ((worldSkew += seconds), worldClock()),
+      park: (id) => parkAt(id, [0, 0]), // (where the autopilot parks at a place: a check puts the ship there)
       land: () => startFoot(),
       soon: (id) => events.debug.soon(id), // (a check's force: on the next step, events/sceneEvents.js)
       frames, // (resolves after n more frames, each one drawn)

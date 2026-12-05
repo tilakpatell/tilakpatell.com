@@ -5,7 +5,8 @@ import { MAW } from '../maw';
 import { parkFor } from '../nav';
 import { byId } from '../universes';
 import { ringAt } from '../systems';
-import { WHERE, clearToResume, farFromHome, inTheWay, readSaved, readWhere, shipNow, shipOfWhere, whereOf, writeSaved } from './where';
+import { WHERE, clearToResume, farFromHome, goesRound, inTheWay, readSaved, readWhere, shipNow, shipOfWhere, whereOf, writeSaved } from './where';
+import { DEEP_MOVERS, deepAt } from '../deep';
 
 // a stand-in for localStorage, over a Map
 const store = () => {
@@ -132,5 +133,20 @@ describe('where you were', () => {
     }
     // and with no world going round, nothing is: the default is the worlds that do
     expect(shipNow(w, T1, { movers: [] })).toEqual(shipOfWhere(w));
+  });
+  it('puts a save beside a deep star’s planet back at the same offset from where it is now, by default', () => {
+    const id = DEEP_MOVERS[0];
+    const T0 = 1_800_000_000;
+    const T1 = T0 + 300;
+    const was = deepAt(id, T0);
+    const now = deepAt(id, T1);
+    expect(Math.hypot(now[0] - was[0], now[2] - was[2])).toBeGreaterThan(100);
+    const off = [90, 0, -40];
+    const w = whereOf({ x: was[0] + off[0], y: was[1] + off[1], z: was[2] + off[2], heading: 0.2 }, { place: id, t: T0 });
+    const back = shipNow(w, T1);
+    expect(back.x - now[0]).toBeCloseTo(off[0], 1);
+    expect(back.z - now[2]).toBeCloseTo(off[2], 1);
+    expect(goesRound(id)).toBe(true);
+    expect(goesRound('twins')).toBe(false); // (gone to at its middle, which stands still)
   });
 });

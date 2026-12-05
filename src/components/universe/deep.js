@@ -176,13 +176,20 @@ export function trenchBand(place) {
 // Kepler's, the period as the orbit's size to the one and a half, once in
 // ORBIT_PERIOD seconds at ORBIT_AT out (a few units a second, as the Twins
 // swing). At t 0 each is at its `angle`. planetAt(star, p, t) is where it is
-// then, in the map's space; movePlanets(t) puts its solid there.
+// then, in the map's space; movePlanets(t) puts its solid there. The clock is
+// the hand-made worlds' (worldsNow.js's setWorldsTime: the shared one, so
+// every pilot has them in the same place at the same moment), and only the
+// fraction of a turn is taken, so the angle keeps its precision years on.
 export const ORBIT_PERIOD = 600;
 const ORBIT_AT = 320;
 export const orbitPeriod = (p) => ORBIT_PERIOD * (p.orbit / ORBIT_AT) ** 1.5;
-export function planetAt(star, p, t = 0) {
-  const a = p.angle + (t / orbitPeriod(p)) * Math.PI * 2;
-  return [star.at[0] + Math.cos(a) * p.orbit, star.at[1], star.at[2] + Math.sin(a) * p.orbit];
+const frac = (x) => x - Math.floor(x);
+export function planetAt(star, p, t = 0, out = [0, 0, 0]) {
+  const a = p.angle + frac(t / orbitPeriod(p)) * Math.PI * 2;
+  out[0] = star.at[0] + Math.cos(a) * p.orbit;
+  out[1] = star.at[1];
+  out[2] = star.at[2] + Math.sin(a) * p.orbit;
+  return out;
 }
 
 // how far a wonder's things reach out from its middle (its rings, its disk,
@@ -251,8 +258,8 @@ export const DEEP_SOLIDS = WONDERS.filter((w) => w.solid !== false).flatMap((w) 
 // the disc, once every `pair.period` seconds. binaryAt(w, t) → { a, b }, each
 // [x, y, z]; at t 0 they lie along x, the bigger short of the middle.
 // moveBinaries(t) puts their solids there (ship.js's SOLIDS holds the same
-// objects): the scene calls it each frame with its own clock, which stands
-// still under reduced motion, so the suns do too.
+// objects), on the hand-made worlds' clock as the suns' planets are: it stands
+// still with motion reduced, and so do they.
 function swings(w) {
   const ma = w.r ** 3;
   const mb = w.pair.r ** 3;
@@ -283,15 +290,26 @@ export function moveBinaries(t) {
   }
 }
 
-// (the scene calls this with moveBinaries, on the same clock)
-const ORBITERS = WONDERS.filter((w) => w.kind === 'star').flatMap((w) => w.planets.map((p, i) => ({ w, p, one: DEEP_SOLIDS.find((o) => o.id === `${w.id}-${i + 1}`) })).filter((o) => o.one));
+// (moved with moveBinaries, on the same clock)
+const ORBITERS = WONDERS.filter((w) => w.kind === 'star').flatMap((w) => w.planets.map((p, i) => ({ id: `${w.id}-${i + 1}`, w, p, one: DEEP_SOLIDS.find((o) => o.id === `${w.id}-${i + 1}`) })).filter((o) => o.one));
 export function movePlanets(t) {
-  for (const { w, p, one } of ORBITERS) {
-    const a = p.angle + (t / orbitPeriod(p)) * Math.PI * 2;
-    one.at[0] = w.at[0] + Math.cos(a) * p.orbit;
-    one.at[1] = w.at[1];
-    one.at[2] = w.at[2] + Math.sin(a) * p.orbit;
-  }
+  for (const { w, p, one } of ORBITERS) planetAt(w, p, t, one.at);
+}
+
+// The deep stars' planets as the hand-made worlds that go round are kept (worldsNow.js, worldCarry.js,
+// arrival/where.js): DEEP_MOVERS their ids ('ember-1', …); DEEP_LAID where each was laid (t 0);
+// deepAt(id, t, out) where one is at t, or null for any other id; moveDeep(t) the Twins and the
+// planets together, as setWorldsTime moves them
+export const DEEP_MOVERS = ORBITERS.map((o) => o.id);
+export const DEEP_LAID = Object.fromEntries(ORBITERS.map(({ id, w, p }) => [id, planetAt(w, p, 0)]));
+const ORBITER = new Map(ORBITERS.map((o) => [o.id, o]));
+export function deepAt(id, t, out = [0, 0, 0]) {
+  const o = ORBITER.get(id);
+  return o ? planetAt(o.w, o.p, t, out) : null;
+}
+export function moveDeep(t) {
+  moveBinaries(t);
+  movePlanets(t);
 }
 
 export const wonderById = (id) => WONDERS.find((w) => w.id === id) ?? null;
