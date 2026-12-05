@@ -190,7 +190,7 @@ try {
           ];
         };
         H.world.online(() => ({ pose() {}, list: rows }));
-        H.view([191, g(191, -12.5) + 1.7, -12.5], [191.5, g(191.5, -20) + 1, -20]);
+        H.view([190.5, g(190.5, -15.5) + 1.6, -15.5], [191.5, g(191.5, -20) + 0.9, -20]);
       });
       await page.waitForTimeout(6000);
       await strip(page, 'others');
