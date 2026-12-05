@@ -33,7 +33,7 @@ export const PAGES = {
   ...group('fonts.md', [
     '@fontsource-variable/archivo', '@fontsource/bebas-neue', '@fontsource/cinzel', '@fontsource/cinzel-decorative',
     '@fontsource/courier-prime', '@fontsource/jetbrains-mono', '@fontsource/luckiest-guy', '@fontsource/news-cycle',
-    '@fontsource/noto-sans-runic', '@fontsource/orbitron', '@fontsource/press-start-2p', '@fontsource/yatra-one',
+    '@fontsource/noto-sans-runic', '@fontsource/noto-sans-telugu', '@fontsource/orbitron', '@fontsource/press-start-2p', '@fontsource/yatra-one',
   ]),
   ...group('build.md', [
     'vite', '@vitejs/plugin-react', 'tailwindcss', 'postcss', 'autoprefixer', 'eslint', '@eslint/js',
