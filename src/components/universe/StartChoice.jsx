@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconClassic, IconUniverse } from '../icons';
 
-// Over the universe at the front door, for a visitor the first visit's
-// welcome didn't ask (one who prefers less motion, or a later visit that
-// wasn't remembered): how would you like to look round? Two ways, side by
-// side, each saying what it is. Remembered unless told not to.
+// Over the universe at the front door, for a visitor the welcome didn't ask
+// (components/launch plays only on a page that opens at the front door: this
+// is one who came in by a link to another page and reached the front door
+// from there with no pick kept, or a visit driven by a script): how would
+// you like to look round? Two ways, side by side, each saying what it is.
+// Remembered unless told not to; the view switch in the nav and on the map
+// (ViewSwitch.jsx) changes it.
 const OPTIONS = [
   { id: 'universe', Icon: IconUniverse, title: 'Fly through the universe', text: 'Pilot a ship to my pages and to the worlds I love.' },
   { id: 'home', Icon: IconClassic, title: 'Read the classic site', text: 'The same site as pages: experience, projects and résumé.' },

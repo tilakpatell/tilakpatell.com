@@ -80,8 +80,8 @@ function furnish(kit, plan) {
     cp.setZ(i, (Math.sin(cp.getX(i) * 9.5) * 0.045 + Math.sin(cp.getX(i) * 23) * 0.012) * (0.25 + hang * 0.75));
   }
   cloth.computeVertexNormals();
-  kit.add(kit.paint('#5a1730', { rough: 0.92, side: THREE.DoubleSide }), cloth, { at: [0, y + 0.44, plan.staffZ + 0.66] });
-  kit.box(kit.paint('#5a1730', { rough: 0.92 }), 0, y + 0.8, plan.staffZ, 17.5, 0.012, 1.3);
+  kit.add(kit.cloth('#5a1730', { rough: 0.92, side: THREE.DoubleSide, sheen: 0.45 }), cloth, { at: [0, y + 0.44, plan.staffZ + 0.66] });
+  kit.box(kit.cloth('#5a1730', { rough: 0.92, sheen: 0.45 }), 0, y + 0.8, plan.staffZ, 17.5, 0.012, 1.3);
   kit.box(kit.paint('#c9a24a', { rough: 0.45, metal: 0.7 }), 0, y + 0.07, plan.staffZ + 0.7, 17.5, 0.05, 0.02);
   // two branched candlesticks on it, and a tall iron stand of candles at each end of the dais
   const lit = [];

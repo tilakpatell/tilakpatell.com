@@ -1383,3 +1383,68 @@ Tested in `play/air.test.js` (pure: the trees against the scatter’s own placem
 ## Outside, ninth pass: the viaduct’s far end (`claude/hogwarts-outside-9-d`, 2026-12-05)
 
 `outside9-viaduct-end.webp`, main on the left, at dusk and by day, `high`. The viaduct ran out a metre over the grass at its far end, its parapets cut off square and its end open: a box set down on the lawn. It now lands: a newel pier closes each parapet, a ramp runs the way down to the grass between walls that step down with it, a stepped abutment under the end. The far castle (which is what is drawn there, 300 m from the castle’s middle, and on low everywhere) takes the newels and the ramp only, 38 triangles, and holds to its count (`far.test.js`: 12,258 of 12,268). Near: about 130 triangles more, no draw.
+## Rooms, round nine (2026-12-05)
+
+### Cloth, limewash, stone grain, worked timber (#1507)
+
+Every pair is before (main at `70aeb7cf`) on the left, after on the right, 16:00, shot with each room's named views once the draw count held still. Console errors on entry: none, before or after.
+
+**Cloth.** Upholstery, hangings, quilts, sheets and the high table's cloth wore the plaster scan as a nap and read as one colour; now a weave at arm's length, a crushed nap, a few creases, the pile bright at the rim (`rooms/parts/surfaces.js`).
+![](rooms9-gryffindor-hearth-high.webp)
+![](rooms9-gryffindor-fender-high.webp)
+![](rooms9-closeups-high.webp)
+
+**Limewash.** Plastered walls and ceilings take coats of wash, sweeps, the odd crack, smoke and scuffs.
+![](rooms9-hufflepuff-helga-high.webp)
+![](rooms9-hufflepuff-doors-high.webp)
+![](rooms9-broomsticks-fire-high.webp)
+![](rooms9-broomsticks-tables-high.webp)
+![](rooms9-honeydukes-counter-high.webp)
+
+**Stone and timber.** The staircase's dressed stone grained and its landings paved; wooden boxes chamfered.
+![](rooms9-staircase-fourth-high.webp)
+![](rooms9-staircase-ladies-high.webp)
+![](rooms9-greathall-aisle-high.webp)
+
+**The Great Hall's window light** brightens the flags instead of covering them.
+![](rooms9-greathall-windowlight-high.webp)
+
+**Divination**: lamps and tuffets. **Slytherin** and the **Gryffindor dormitory**: a room's lamps, not one wash. **The Ravenclaw dormitory**: pictures over the beds.
+![](rooms9-divination-room-high.webp)
+![](rooms9-divination-balls-high.webp)
+![](rooms9-slytherin-length-high.webp)
+![](rooms9-slytherin-hearth-high.webp)
+![](rooms9-gryffindor-dorm-high.webp)
+![](rooms9-ravenclaw-dorm-high.webp)
+
+**Low** is as it was (every room equal or cheaper in draws and triangles):
+![](rooms9-gryffindor-hearth-low.webp)
+![](rooms9-divination-room-low.webp)
+![](rooms9-greathall-doors-low.webp)
+![](rooms9-broomsticks-tables-low.webp)
+
+**Staff rooms**, walked after the first pass: the staff limewash carries the wash at 0.4 (the hospital wing came out blotchy at full weight); Mr Filch's ceiling on beams (mid and up); Professor Snape's lamp toned like Slytherin's; the Room of Requirement's runner in cloth; the Owlery's openings show the hour's sky (they were night's at noon).
+![](rooms9-staff-hospital-ward.webp)
+![](rooms9-staff-filch-office-desk.webp)
+![](rooms9-staff-snape-office-desk.webp)
+![](rooms9-staff-requirement-corridor.webp)
+![](rooms9-staff-owlery-hedwig.webp)
+
+Not done here: portraits' eyes (#1523), Professor Flitwick's office (#1525), Professor Sprout's office, sharper painted faces.
+
+### The staircase's sitters watch you (#1523)
+
+Before, Violet was the only sitter on the Grand Staircase whose eyes followed you. Now every named sitter painted with a face to you (busts, half-lengths, standing figures, the pair), the Fat Lady and three of the Entrance Hall's portraits at eye height turn their eyes toward whichever side of the frame you stand, and look ahead again once you are more than 16 m off. Hesper Quill on the first floor's east landing, from either side, before and after (high, 16:00):
+![](rooms9b-eyes-quill-close.webp)
+![](rooms9b-eyes-quill-wide.webp)
+
+Cost: the named frames take two atlases instead of one (a frame shows only its own sitter, the wanderer or nobody); the hall's watchers sit in the Fat Lady's atlas, which had room. The staircase's pictures draw 8 on high and mid (6 before); low is as it was (1 draw, Violet's eyes alone). `stairPictures.test.js` turns every watcher and checks each face it shows is painted in its frame's atlas.
+
+### Professor Flitwick's office (#1525)
+
+Every professor was to have a room; Professor Flitwick had none. A little door at the front of the Charms classroom's west wall, in an oak frame (the panelling stops either side), opens on his office: a tall narrow room furnished for both sizes of visitor, a desk with a stack of books on his chair and library steps by shelves to the ceiling, a glass-fronted cabinet of things that misbehaved in lessons and were kept (its labels read, one a look), a shelf of small duelling cups over the door, a music stand by the window and a fire. His day keeps him there between lessons (`rules/people.js`), and the Map has it (`rules/paths.js`). Charms before and after, then the office on high and on low:
+![](rooms9c-charms-door.webp)
+![](rooms9c-flitwick-office.webp)
+![](rooms9c-flitwick-office-tiers.webp)
+
+The office draws 38 on high, 33 on low, 11k triangles; the Charms classroom keeps its draws (27 high, 16 low) and gains the door's few dozen triangles. Console errors on entry: none.
