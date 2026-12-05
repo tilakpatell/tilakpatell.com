@@ -16,7 +16,6 @@ import { picture } from '../common/dress';
 import { pot } from '../common/furnish';
 import { chair, table } from '../parts/furniture';
 import { boxRoom, teacher } from './shell';
-import { paneMaterial } from '../parts/pane';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
 import { mix, mx_fractal_noise_float, smoothstep, uv, vec3 } from 'three/tsl';
 
@@ -75,8 +74,7 @@ export default commonRoom({
     const shell = boxRoom(kit, { W, L, H, wall: earth, floor: 'flags', ceiling: 'roofoak', windows: [{ z: 1.3, w: 1.4, h: 1.3, sill: 1.15 }], renderer, sconces: false, panelWalls: '' });
     // (the window is in the east wall in boxRoom; the bench stands under the west wall's light from the glasshouse
     // door's side: a second, borrowed light, a glazed opening into the glasshouse, painted with its green)
-    // (mid and up, the glasshouse beyond along the eye's ray, its leaves and glazing bars, parts/pane.js)
-    const glass = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.0), kit.tier === 'low' ? glasshouse() : paneMaterial({ beyond: 'glasshouse', hour: props.hour ?? 14, warm: '#ffc890' }));
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.0), glasshouse());
     glass.position.set(-W + 0.02, 1.7, -0.6);
     glass.rotation.y = Math.PI / 2;
     group.add(glass);

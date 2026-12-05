@@ -20,7 +20,6 @@ import { armchair, commonRoom, flat, lowTable, sofa } from './shared';
 import { instanced } from '../kit';
 import { inward, onSide, ringSolids, ringWalls } from './plan';
 import { brickMaterial, pot, pouffe, roundDoor } from './furnish';
-import { paneMaterial } from '../parts/pane';
 import { createRoomSound } from './sound';
 import { paintGrass } from './view';
 import { frame } from '../parts/furniture';
@@ -298,20 +297,14 @@ export default commonRoom({
       const helga = flat(paintHelga(), { renderer, w: 0.8, h: 1.04, at: [hx, 1.45, hz], ry: ha + Math.PI });
       kit.box('gold', fx, 0.83, fz, 0.98, 1.24, 0.05, { ry: ha });
       flats.push(helga);
-      const grassCanvas = kit.tier === 'low' ? paintGrass(512, { day }) : null;
-      const lawnGlass = kit.tier === 'low' ? null : kit.own(paneMaterial({ beyond: 'lawn', hour: props.hour ?? 14 }));
+      const grassCanvas = paintGrass(512, { day });
       for (const a of WINDOWS) {
         const s = sides[sideOf(a)];
         const [x, z] = onSide(s, 0, s.thick - 0.05);
-        if (kit.tier === 'low') {
-          const w = flat(grassCanvas, { renderer, w: 1.1, h: 1.1, at: [x, 2.0, z], ry: s.ry, rough: 0.6 });
-          w.mesh.material.emissiveMap = w.mesh.material.map;
-          w.mesh.material.emissive = new THREE.Color(0.95, 0.92, 0.8).multiplyScalar(day ? 1 : 0.25);
-          flats.push(w);
-        } else {
-          // (mid and up, the lawn along the eye's ray through the glass, so it moves as a view does: parts/pane.js)
-          kit.add(lawnGlass, new THREE.CircleGeometry(0.5, 24), { at: [x, 2.0, z], ry: s.ry });
-        }
+        const w = flat(grassCanvas, { renderer, w: 1.1, h: 1.1, at: [x, 2.0, z], ry: s.ry, rough: 0.6 });
+        w.mesh.material.emissiveMap = w.mesh.material.map;
+        w.mesh.material.emissive = new THREE.Color(0.95, 0.92, 0.8).multiplyScalar(day ? 1 : 0.25);
+        flats.push(w);
         kit.add('brass', new THREE.TorusGeometry(0.5, 0.05, 6, 24), { at: on3(s, 0, 0.02, 2.0), ry: s.ry });
       }
     }
