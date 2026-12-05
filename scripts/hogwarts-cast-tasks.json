@@ -383,23 +383,24 @@
       "at": "2026-10-21"
     },
     "cut": {
-      "key": "98eed9d03534c89d2561924f850d445075150561",
+      "key": "meshy:01a24738-ad85-7338-a21e-92c39c961a47",
       "sizes": {
         "hq": {
-          "triangles": 13962,
-          "bytes": 606880
+          "triangles": 14000,
+          "bytes": 460304
         },
         "mid": {
-          "triangles": 7973,
-          "bytes": 334600
+          "triangles": 8000,
+          "bytes": 234976
         },
         "lo": {
-          "triangles": 2496,
-          "bytes": 107624
+          "triangles": 2482,
+          "bytes": 104268
         }
       },
-      "hipsY": 91.2,
-      "at": "2026-10-21"
+      "hipsY": 116.5,
+      "by": "meshy",
+      "at": "2026-12-05"
     },
     "model": {
       "key": "83358b62136f2c3a40f87b47a0f7e58c8f255ad0",
@@ -1482,6 +1483,292 @@
         }
       },
       "hipsY": 64.3,
+      "by": "meshy",
+      "at": "2026-12-05"
+    }
+  },
+  "student-b": {
+    "cut": {
+      "key": "meshy:01a24734-97b4-7675-ad5d-b73c1ac6d9ff",
+      "sizes": {
+        "hq": {
+          "triangles": 14000,
+          "bytes": 312084
+        },
+        "mid": {
+          "triangles": 8000,
+          "bytes": 190948
+        },
+        "lo": {
+          "triangles": 2500,
+          "bytes": 90400
+        }
+      },
+      "hipsY": 88.6,
+      "by": "meshy",
+      "at": "2026-12-05"
+    }
+  },
+  "student-c": {
+    "cut": {
+      "key": "meshy:01a24734-9776-75be-9e12-4f49a0bc6a33",
+      "sizes": {
+        "hq": {
+          "triangles": 14000,
+          "bytes": 305708
+        },
+        "mid": {
+          "triangles": 8000,
+          "bytes": 190080
+        },
+        "lo": {
+          "triangles": 2500,
+          "bytes": 91544
+        }
+      },
+      "hipsY": 66.8,
+      "by": "meshy",
+      "at": "2026-12-05"
+    }
+  },
+  "student-d": {
+    "cut": {
+      "key": "meshy:01a24734-9797-7766-ad35-f23a99eb3126",
+      "sizes": {
+        "hq": {
+          "triangles": 14000,
+          "bytes": 314680
+        },
+        "mid": {
+          "triangles": 8000,
+          "bytes": 203340
+        },
+        "lo": {
+          "triangles": 2500,
+          "bytes": 99804
+        }
+      },
+      "hipsY": 57.1,
+      "by": "meshy",
+      "at": "2026-12-05"
+    }
+  },
+  "student-e": {
+    "cut": {
+      "key": "meshy:01a24734-9790-77eb-974d-3cfabdca3abb",
+      "sizes": {
+        "hq": {
+          "triangles": 14000,
+          "bytes": 340688
+        },
+        "mid": {
+          "triangles": 8000,
+          "bytes": 207368
+        },
+        "lo": {
+          "triangles": 2500,
+          "bytes": 99760
+        }
+      },
+      "hipsY": 66.2,
+      "by": "meshy",
+      "at": "2026-12-05"
+    }
+  },
+  "student-f": {
+    "cut": {
+      "key": "meshy:01a24734-97ef-742e-a739-3024b06407b0",
+      "sizes": {
+        "hq": {
+          "triangles": 14000,
+          "bytes": 335768
+        },
+        "mid": {
+          "triangles": 8000,
+          "bytes": 208140
+        },
+        "lo": {
+          "triangles": 2500,
+          "bytes": 99592
+        }
+      },
+      "hipsY": 76.8,
+      "by": "meshy",
+      "at": "2026-12-05"
+    }
+  },
+  "lupin": {
+    "cut": {
+      "key": "meshy:01a24738-ae08-77d3-8e03-d90fc7ac9589",
+      "sizes": {
+        "hq": {
+          "triangles": 14000,
+          "bytes": 303384
+        },
+        "mid": {
+          "triangles": 8000,
+          "bytes": 190292
+        },
+        "lo": {
+          "triangles": 2500,
+          "bytes": 90128
+        }
+      },
+      "hipsY": 97.4,
+      "by": "meshy",
+      "at": "2026-12-05"
+    }
+  },
+  "sinistra": {
+    "cut": {
+      "key": "meshy:01a24738-ae2c-7798-aa9f-db4a4ff29717",
+      "sizes": {
+        "hq": {
+          "triangles": 14000,
+          "bytes": 296212
+        },
+        "mid": {
+          "triangles": 8000,
+          "bytes": 186956
+        },
+        "lo": {
+          "triangles": 2500,
+          "bytes": 88236
+        }
+      },
+      "hipsY": 85.8,
+      "by": "meshy",
+      "at": "2026-12-05"
+    }
+  },
+  "trelawney": {
+    "cut": {
+      "key": "meshy:01a24738-adf2-76db-aba7-10d2aaaa1d87",
+      "sizes": {
+        "hq": {
+          "triangles": 14524,
+          "bytes": 733392
+        },
+        "mid": {
+          "triangles": 10279,
+          "bytes": 520788
+        },
+        "lo": {
+          "triangles": 2491,
+          "bytes": 137172
+        }
+      },
+      "hipsY": 65.5,
+      "by": "meshy",
+      "at": "2026-12-05"
+    }
+  },
+  "binns": {
+    "cut": {
+      "key": "meshy:01a24738-ae35-763d-a6f9-b330ec6d2fbf",
+      "sizes": {
+        "hq": {
+          "triangles": 14000,
+          "bytes": 301804
+        },
+        "mid": {
+          "triangles": 8000,
+          "bytes": 165176
+        },
+        "lo": {
+          "triangles": 2500,
+          "bytes": 78228
+        }
+      },
+      "hipsY": 71.9,
+      "by": "meshy",
+      "at": "2026-12-05"
+    }
+  },
+  "vector": {
+    "cut": {
+      "key": "meshy:01a24738-adf8-77a6-89cf-aaf419d28830",
+      "sizes": {
+        "hq": {
+          "triangles": 14316,
+          "bytes": 458692
+        },
+        "mid": {
+          "triangles": 8000,
+          "bytes": 303592
+        },
+        "lo": {
+          "triangles": 2500,
+          "bytes": 118600
+        }
+      },
+      "hipsY": 93.9,
+      "by": "meshy",
+      "at": "2026-12-05"
+    }
+  },
+  "burbage": {
+    "cut": {
+      "key": "meshy:01a24738-acdf-7254-ab5a-8ac962dbdcca",
+      "sizes": {
+        "hq": {
+          "triangles": 14000,
+          "bytes": 591032
+        },
+        "mid": {
+          "triangles": 8000,
+          "bytes": 300504
+        },
+        "lo": {
+          "triangles": 2500,
+          "bytes": 115836
+        }
+      },
+      "hipsY": 71.4,
+      "by": "meshy",
+      "at": "2026-12-05"
+    }
+  },
+  "pomfrey": {
+    "cut": {
+      "key": "meshy:01a24738-adc2-76dd-8f6b-062a1f63edc4",
+      "sizes": {
+        "hq": {
+          "triangles": 14000,
+          "bytes": 315600
+        },
+        "mid": {
+          "triangles": 8000,
+          "bytes": 191468
+        },
+        "lo": {
+          "triangles": 2500,
+          "bytes": 93188
+        }
+      },
+      "hipsY": 69.8,
+      "by": "meshy",
+      "at": "2026-12-05"
+    }
+  },
+  "babbling": {
+    "cut": {
+      "key": "meshy:01a2473b-a7ad-75b0-94e2-2851dc2d0504",
+      "sizes": {
+        "hq": {
+          "triangles": 14000,
+          "bytes": 370324
+        },
+        "mid": {
+          "triangles": 8000,
+          "bytes": 224104
+        },
+        "lo": {
+          "triangles": 2500,
+          "bytes": 106328
+        }
+      },
+      "hipsY": 67.9,
       "by": "meshy",
       "at": "2026-12-05"
     }

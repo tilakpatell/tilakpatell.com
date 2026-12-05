@@ -8,11 +8,13 @@
 // wall) and hands back what puts it at the eye again, before the next
 // step. The wand stays where the step put it, out in front of the figure.
 //
-// The figure is the cast's first-year (cast/figures.js: Lane B's, stood in
-// for until it lands), walking at your pace, sat on the broom when you fly,
+// The figure is one of the school's six students (cast/figures.js's
+// studentFor), the same one every visit: its seed is kept in this browser
+// (ownSeed, `tp-hogwarts-you`), walking at your pace, sat on the broom when you fly,
 // in your house's trim (cast/house.js): dressed again when you are sorted.
 //
-//   createYou({ rt, scene, camera, house }) → (house(): your house's id, or null) { group, seen ('third' | 'first'), turn() → seen,
+//   ownSeed(store) → this browser's seed for your body (made once, kept in `store`, a localStorage-like)
+//   createYou({ rt, scene, camera, house, seed }) → (house(): your house's id, or null) { group, seen ('third' | 'first'), turn() → seen,
 //     frame(dt, on) → restore(), dispose() }
 //   on: what the step left this frame; null when you stand held (a
 //     lesson's hold: the camera glides in to your eye), false when the
@@ -22,7 +24,7 @@
 //     { seat: Object3D (the broom's group), world }     on the broom
 
 import * as THREE from 'three';
-import { figure } from '../cast/figures';
+import { figure, studentFor } from '../cast/figures';
 import { BEHIND, NEAR, behindOf } from '../rules/behind';
 import { easeView, hidden, isFirst, otherView } from '../../../lib/viewMode';
 
@@ -37,7 +39,22 @@ export const seatDrop = (was, hips, dt) => {
   return was == null ? want : was + (want - was) * (1 - Math.exp(-dt * 8));
 };
 
-export function createYou({ rt, scene, camera, house = () => null }) {
+const SEED_KEY = 'tp-hogwarts-you';
+export function ownSeed(store = typeof localStorage === 'undefined' ? null : localStorage) {
+  if (!store) return 0; // (no storage: the first of them, every time, never a new one a call)
+  try {
+    const had = Number.parseInt(store.getItem(SEED_KEY) ?? '', 10);
+    if (Number.isFinite(had) && had >= 0) return had;
+    const made = Math.floor(Math.random() * 1e6);
+    store.setItem(SEED_KEY, String(made));
+    return made;
+  } catch {
+    return 0; // (no storage: the first of them, every time)
+  }
+}
+
+export function createYou({ rt, scene, camera, house = () => null, seed = ownSeed() }) {
+  const body = studentFor(seed);
   let seen = 'third';
   let k = null; // (the blend: 0 behind, 1 at the eyes)
   // (the group the world holds stays the same one; the figure in it is made again for a new house)
@@ -47,13 +64,13 @@ export function createYou({ rt, scene, camera, house = () => null }) {
   scene.add(group);
   let dressed = house?.() ?? null;
   let drop = null; // (how far under the broom's seat your feet are, while you ride)
-  let fig = figure('firstyear', { rt, seed: 3, house: dressed });
+  let fig = figure(body, { rt, seed: 3, house: dressed });
   group.add(fig.group);
   const redress = () => {
     const now = house?.() ?? null;
     if (now === dressed) return;
     dressed = now;
-    const next = figure('firstyear', { rt, seed: 3, house: now });
+    const next = figure(body, { rt, seed: 3, house: now });
     // (the old one kept until the new one has loaded, so you never stand there as nobody)
     next.ready.then((ok) => {
       if (!ok || dressed !== now) return next.dispose();

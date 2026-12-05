@@ -3,7 +3,9 @@
 // which, from the hangar's: an `offer` event), once; leaves when you've
 // gone, and runs from any fight that comes near it. It remembers being
 // shot at: shoot it once and next time it has nothing for you, says so
-// (`grudge`) and goes.
+// (`grudge`) and goes. A station goes round the home sun, so its park is
+// kept as where it is off the station, and is off the station wherever the
+// station has got to (the station's `at` is its live place).
 import { NPC, add, apart, nearest, sub, unit } from './common';
 
 export default function merchant(npc, me, world) {
@@ -23,8 +25,13 @@ export default function merchant(npc, me, world) {
     const { it: st, d } = nearest(world.stations, me.pos);
     // just off the station, on the side it came from (or where it is, with
     // none near enough: out in deep space it would drive off and never be met)
-    m.park = st && d - st.r < NPC.station ? add(st.at, unit(sub(me.pos, st.at)), st.r + NPC.park) : { ...me.pos };
+    if (st && d - st.r < NPC.station) {
+      m.by = st;
+      m.off = add({ x: 0, y: 0, z: 0 }, unit(sub(me.pos, st.at)), st.r + NPC.park);
+    }
+    m.park = { ...me.pos };
   }
+  if (m.by) m.park = add(m.by.at, m.off);
   const you = world.you;
   if (!m.parked && apart(me.pos, m.park) < 1) m.parked = true;
   if (!m.parked) return { to: m.park };

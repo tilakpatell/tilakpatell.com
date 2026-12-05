@@ -28,8 +28,9 @@ export const HOME_KEEP = 8000;
 
 // A place keeps three of its own reaches clear, wherever it is (the Core,
 // or a neighbourhood out in the Expanse: neighbourhoods.js); a station rides
-// with its planet, and what sits inside the pocket is covered by the
-// pocket's sphere.
+// with its planet (a generated one), or goes round the home sun inside the
+// home sphere (a hand-made one: its whole ring is a sliver of HOME_KEEP), and
+// what sits inside the pocket is covered by the pocket's sphere.
 const PLACE_KEEP = 3;
 const POCKET_MARGIN = 4000;
 
