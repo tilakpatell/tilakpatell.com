@@ -1383,6 +1383,11 @@ Tested in `play/air.test.js` (pure: the trees against the scatter’s own placem
 ## Outside, ninth pass: the viaduct’s far end (`claude/hogwarts-outside-9-d`, 2026-12-05)
 
 `outside9-viaduct-end.webp`, main on the left, at dusk and by day, `high`. The viaduct ran out a metre over the grass at its far end, its parapets cut off square and its end open: a box set down on the lawn. It now lands: a newel pier closes each parapet, a ramp runs the way down to the grass between walls that step down with it, a stepped abutment under the end. The far castle (which is what is drawn there, 300 m from the castle’s middle, and on low everywhere) takes the newels and the ramp only, 38 triangles, and holds to its count (`far.test.js`: 12,258 of 12,268). Near: about 130 triangles more, no draw.
+
+### A door to Professor Sprout’s office (`claude/hogwarts-outside-9-j`)
+
+`outside9-sprout-door.webp`, `high`, 15:00, from inside greenhouse three. A plain single door (no stone portal) in the glasshouse’s far gable, beside the Venomous Tentacula and out of its reach, faced from inside: “E Go in · Professor Sprout’s office” once the rooms lane registers the room `sprout-office`, “Locked” until then (`doors.js`’s own rule). The door is `castle/plan.js`’s `sprout-office`, its place in `rules/places.js`; tested in `doors.test.js` (in the gable, out of reach, its prompt from inside only, locked until the room is in).
+
 ## Rooms, round nine (2026-12-05)
 
 ### Cloth, limewash, stone grain, worked timber (#1507)
