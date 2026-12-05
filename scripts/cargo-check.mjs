@@ -214,13 +214,16 @@ try {
       const { THING_KINDS, thingRow } = await import('/src/components/expanse/shared/gen.js');
       const s = d.state.ship;
       let best = null;
+      // (one clear of every field, so it's the nearest thing to mine there)
+      const fields = [...d.expanse.sectors().values()].flatMap((sec) => [...(sec.extras?.field ?? []), ...(sec.extras?.icefield ?? [])]);
+      const clear = (at) => fields.every((f) => Math.hypot(f.at[0] - at[0], f.at[1] - at[1], f.at[2] - at[2]) > f.size * 1.2 + 400);
       for (const sec of d.expanse.sectors().values()) {
         const th = sec.things;
         for (let i = 0; i < (th?.count ?? 0); i++) {
           if (THING_KINDS[th.kind[i]].kind !== 'rock') continue;
           const at = [sec.origin[0] + th.at[i * 3], sec.origin[1] + th.at[i * 3 + 1], sec.origin[2] + th.at[i * 3 + 2]];
           const dd = Math.hypot(at[0] - s.x, at[1] - s.y, at[2] - s.z);
-          if (!best || dd < best.dd) best = { dd, at, size: th.size[i], id: thingRow(sec, i).id };
+          if ((!best || dd < best.dd) && clear(at)) best = { dd, at, size: th.size[i], id: thingRow(sec, i).id };
         }
       }
       d.teleport(best.at[0], best.at[1], best.at[2] + best.size * 1.8 + 12, 0, 0);
@@ -241,7 +244,7 @@ try {
       const h = d.market().hold('rv', d.state.core.hold);
       h.add('scrap', h.free);
     });
-    await page.waitForTimeout(1200);
+    await until(page, () => document.querySelector('.universe-cargo')?.dataset.level === 'full', null, 30000);
     const full = await page.locator('.universe-cargo').getAttribute('data-level');
     await page.screenshot({ path: join(OUT, 'full.png') });
     if (full === 'full') pass(`full: the gauge “${await page.locator('.universe-cargo').innerText().then((t) => t.replace(/\s+/g, ' '))}”`);
