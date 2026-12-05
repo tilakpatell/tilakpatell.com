@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import * as glsl from '../../../towns/lorien/sceneShaders';
 import * as nodes from './sceneShaders';
 
 const water = () => ({
@@ -13,22 +12,22 @@ const water = () => ({
 });
 const plain = (v) => (v?.toArray ? v.toArray() : v);
 
+// the values the GLSL original had when it was deleted (2026-12-05): its
+// exports, and its water’s own uniforms (its u…) made from water() and 0.9
+const GLSL_EXPORTS = ['waterMaterial'];
+const GLSL_WATER = { uDeep: [0.1, 0.2, 0.2], uFlow: 0.9, uSky: [0.5, 0.6, 0.6], uSun: [0, 1, 0], uSunColor: [1, 0.9, 0.6], uTime: 0 };
+
 describe('nodes/towns/lorien/sceneShaders, the twin of the streams’ water', () => {
   it('exports what the GLSL module exports', () => {
-    expect(Object.keys(nodes).sort()).toEqual(Object.keys(glsl).sort());
+    expect(Object.keys(nodes).sort()).toEqual(GLSL_EXPORTS);
   });
 
   it('makes a node material whose uniforms carry the GLSL’s names and values', () => {
     const w = water();
-    const a = glsl.waterMaterial(w, 0.9);
     const n = nodes.waterMaterial(w, 0.9);
     expect(n.isNodeMaterial).toBe(true);
-    expect(Object.keys(n.uniforms).sort()).toEqual(
-      Object.keys(a.uniforms)
-        .filter((k) => k.startsWith('u'))
-        .sort(),
-    );
-    for (const k of Object.keys(n.uniforms)) expect(plain(n.uniforms[k].value), k).toEqual(plain(a.uniforms[k].value));
+    expect(Object.keys(n.uniforms).sort()).toEqual(Object.keys(GLSL_WATER));
+    for (const k of Object.keys(n.uniforms)) expect(plain(n.uniforms[k].value), k).toEqual(GLSL_WATER[k]);
     expect([n.fog, n.toneMapped, n.transparent]).toEqual([true, false, false]);
   });
 

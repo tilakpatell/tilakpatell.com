@@ -21,8 +21,6 @@ import * as HO from '../../src/lib/three/house.js';
 import * as HN from '../../src/lib/three/houseNodes.js';
 import * as IO from '../../src/lib/three/ink.js';
 import * as IN from '../../src/lib/three/inkNodes.js';
-import * as RO from '../../src/lib/three/grass.js';
-import * as RN from '../../src/lib/three/grassNodes.js';
 import * as DO from '../../src/lib/three/dust.js';
 import * as DN from '../../src/lib/three/dustNodes.js';
 import * as KO from '../../src/lib/three/recolour.js';
@@ -32,21 +30,14 @@ import * as XN from '../../src/lib/three/matcapNodes.js';
 import * as BO from '../../src/lib/three/grounding-bake.js';
 import * as BN from '../../src/lib/three/groundingBakeNodes.js';
 import { createSky } from '../../src/components/galaxy/surface/sky.js';
-import { createSkyFog } from '../../src/components/galaxy/surface/skyfog.js';
-import { createWater } from '../../src/components/galaxy/surface/water.js';
 import * as WEO from '../../src/components/galaxy/surface/weather.js';
 import { litWindows as windowsO } from '../../src/components/galaxy/surface/props/windows.js';
-import { seaFor, wavesFor } from '../../src/components/galaxy/surface/ocean.js';
 import { skyMaterial } from '../../src/components/galaxy/surface/nodes/sky.js';
-import { createSkyFog as nodeSkyFog } from '../../src/components/galaxy/surface/nodes/skyfog.js';
-import { planeMaterial, seaMaterial } from '../../src/components/galaxy/surface/nodes/water.js';
 import * as WEN from '../../src/components/galaxy/surface/nodes/weather.js';
 import { litWindows as windowsN } from '../../src/components/galaxy/surface/nodes/props.js';
 import * as POSTO from '../../src/components/universe/post.js';
 import * as POSTN from '../../src/components/galaxy/surface/nodes/post.js';
 import { SITES as DESERT } from '../../src/components/galaxy/surface/sites/desert.js';
-import { SITES as EDGE } from '../../src/components/galaxy/surface/sites/edge.js';
-import { SITES as FOREST } from '../../src/components/galaxy/surface/sites/forest.js';
 import { SITE as BESPIN } from '../../src/components/galaxy/surface/sites/bespin.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -147,30 +138,6 @@ const ink = (I) => ({ scene }) => {
   I.inkHull(g, 0.06, { clipY: 0.5 });
   m.material = I.rimToon(m.material, { color: 0xffeecc, strength: 0.8 });
 };
-const grass = ([G, M, W]) => ({ scene, camera }) => {
-  camera.position.set(0, 1.6, 5);
-  camera.lookAt(0, 0.2, 0);
-  const groundMap = M.createGroundMap({ area: { x0: -20, z0: -20, w: 40, d: 40 }, size: 64, paint: (x, z, out) => ((out[0] = 0.2), (out[1] = 0.45 + 0.01 * x), (out[2] = 0.1), z > 3 ? 0 : 1), height: (x) => 0.05 * x });
-  const wind = W.createWind({ strength: 0.6 });
-  wind.update(2);
-  const g = G.createGrass({ ground: groundMap, wind, side: 120, size: 12, height: 0.5, width: 0.06, root: 0.35 });
-  g.update({ x: 0.3, z: 0.1 });
-  scene.add(g.mesh);
-};
-// the Shire's grass: its wind, its patch, in the house look (Middle-earth's towns)
-const shireGrass = ([G, M, W, H]) => ({ scene, camera, sun }) => {
-  camera.position.set(0, 1.6, 5);
-  camera.lookAt(0, 0.2, 0);
-  const groundMap = M.createGroundMap({ area: { x0: -20, z0: -20, w: 40, d: 40 }, size: 64, paint: (x, z, out) => ((out[0] = 0.2), (out[1] = 0.45 + 0.01 * x), (out[2] = 0.1), z > 3 ? 0 : 1), height: (x) => 0.05 * x });
-  const wind = W.createWind({ strength: 0.45, angle: 0.6 * Math.PI });
-  for (let i = 0; i < 40; i++) wind.update(0.016);
-  const g = G.createGrass({ ground: groundMap, wind, side: 120, size: 12 });
-  g.update({ x: 0.3, z: 0.1 });
-  scene.add(g.mesh);
-  const h = H.createHouse();
-  h.adopt(scene);
-  h.light({ sun });
-};
 const dust = (D) => ({ scene }) => {
   const r = Math.random;
   let k = 0;
@@ -241,28 +208,6 @@ const skyCase = (site, clouds, dir) => ({
     scene.background = null;
   },
 });
-const sun = new THREE.Vector3(0.4, 0.5, -0.7).normalize();
-const shoreAt = (x, z) => -3 + Math.hypot(x - 30, z + 60) * -0.05 + (Math.hypot(x, z + 40) < 25 ? 6 - Math.hypot(x, z + 40) * 0.3 : 0);
-const waterCase = (id, site, fine) => {
-  const build = (asNode) => ({ scene, camera }) => {
-    camera.position.set(0, site.water.level + 6, 20);
-    camera.lookAt(0, site.water.level, -30);
-    camera.far = 3000;
-    camera.updateProjectionMatrix();
-    scene.fog = new THREE.FogExp2(0xaabbcc, 0.004);
-    const w = createWater(site, sun, '#fff2dd', { heightAt: shoreAt, id, foam: fine, small: true });
-    w.update(12.5, camera);
-    if (asNode) {
-      const vals = Object.fromEntries(Object.entries(w.mesh.material.uniforms).filter(([k]) => k.startsWith('u')).map(([k, v]) => [k, v.value]));
-      const kind = site.water.kind;
-      w.mesh.material = (kind === 'sea' || kind === 'swamp' || kind === 'salt' ? seaMaterial(vals, wavesFor(seaFor(id, site.water)), { fine }) : planeMaterial(vals, { fine })).material;
-      const f = nodeSkyFog({ uniforms: skyMaterial(site).uniforms });
-      f.scene(scene);
-    } else createSkyFog(createSky(site), THREE.ShaderChunk).scene(scene);
-    scene.add(w.mesh);
-  };
-  return { node: build(true), classic: build(false) };
-};
 const weather = (W, kinds) => ({ scene, camera }) => {
   camera.position.set(0, 2, 0);
   camera.lookAt(0, 1.5, -10);
@@ -293,8 +238,6 @@ const post = (P) => ({ scene, camera, renderer }) => {
   return { render: () => p.render(256, 256) };
 };
 
-const pick = (sites, kind) => Object.entries(sites).find(([, s]) => s.water?.kind === kind);
-const waters = { ...EDGE, ...FOREST, bespin: BESPIN };
 const cases = {
   'grounding:floor': pair(floor, GO, GN),
   'grounding:movers': pair(movers, GO, GN),
@@ -307,8 +250,6 @@ const cases = {
   'puffs': pair(puffs, [PO, WO, HO], [PN, WN, HN]),
   'house': pair(house, [HO, MO], [HN, MN]),
   'ink': pair(ink, IO, IN),
-  'grass': pair(grass, [RO, MO, WO], [RN, MN, WN]),
-  'grass:shire': pair(shireGrass, [RO, MO, WO, HO], [RN, MN, WN, HN]),
   'dust': pair(dust, DO, DN),
   'recolour': pair(recolour, KO, KN),
   'matcap': pair(matcap, XO, XN),
@@ -337,8 +278,4 @@ const cases = {
 };
 // (each twin's own cases, in ./cases/<topic>.js: a default export of { name: case })
 for (const mod of Object.values(import.meta.glob('./cases/*.js', { eager: true }))) Object.assign(cases, mod.default);
-for (const kind of ['sea', 'swamp', 'lava', 'clouds']) {
-  const [id, site] = pick(waters, kind);
-  cases[`surface:water:${kind}`] = waterCase(id, site, true);
-}
 export default cases;

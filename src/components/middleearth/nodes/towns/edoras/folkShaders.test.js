@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import * as glsl from '../../../towns/edoras/folkShaders';
 import * as nodes from './folkShaders';
 
 // the kit's uniforms (folk.js's `uniforms`)
@@ -25,6 +24,10 @@ const holders = () => ({
 });
 const PROPS = ['type', 'vertexColors', 'flatShading', 'side', 'transparent', 'depthWrite'];
 const look = (m) => Object.fromEntries(PROPS.map((k) => [k, k === 'type' ? m.type.replace('Node', '') : m[k]]));
+// the values the GLSL original had when it was deleted (2026-12-05): its
+// exports, and the look of its host, banner and flag alike
+const GLSL_EXPORTS = ['bannerMaterial', 'hostMaterial'];
+const GLSL_LOOK = { type: 'MeshLambertMaterial', vertexColors: true, flatShading: true, side: THREE.DoubleSide, transparent: false, depthWrite: true };
 const both = (M) => {
   const u = holders();
   return {
@@ -37,15 +40,14 @@ const both = (M) => {
 
 describe('nodes/towns/edoras/folkShaders, the twin of the host’s materials', () => {
   it('exports what the original exports', () => {
-    expect(Object.keys(nodes).sort()).toEqual(Object.keys(glsl).sort());
+    expect(Object.keys(nodes).sort()).toEqual(GLSL_EXPORTS);
   });
 
   it('makes Lambert node materials set as the classic ones are', () => {
-    const a = both(glsl);
     const n = both(nodes);
     for (const k of ['host', 'banner', 'flag']) {
       expect(n[k].isNodeMaterial).toBe(true);
-      expect(look(n[k])).toEqual(look(a[k]));
+      expect(look(n[k])).toEqual(GLSL_LOOK);
     }
   });
 

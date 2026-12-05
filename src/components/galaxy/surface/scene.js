@@ -608,7 +608,7 @@ export async function create(canvas, ctx) {
   // (and its biome's birds, over its places: flocks.js)
   const flocks = createFlocks(site.air?.flocks, { heightAt: world.heightAt, reduced });
   if (flocks) scene.add(flocks.group);
-  // the grass round you (lib/three/grass, Bruno's: a triangle a blade, one
+  // the grass round you (lib/three/grassNodes, Bruno's: a triangle a blade, one
   // draw, the patch going with you), standing on the ground map and its
   // colour, where the site grows it
   const grass = pieces.grass
