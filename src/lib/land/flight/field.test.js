@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fieldKey, planetField } from './field';
 import { sphereField } from './sphereField';
-import { tintAt } from './biomeTint';
+import { paintAt } from './biomeTint';
 import { chartOf } from './sphere';
 import { roundSpec } from './fixtures/generated';
 import { TYPE_BIOMES } from './planetSpec';
@@ -120,10 +120,10 @@ describe('planetField on a round planet', () => {
     for (let k = 0; k < 16; k++) expect(Number.isFinite(g.heightAt(Math.cos(k) * Math.PI * R, Math.sin(k) * Math.PI * R))).toBe(true);
   });
 
-  it('tints its ground through the chart, by the biomes there; a plane planet’s field has no tint', () => {
-    expect(g.tintAt(0, 0)).toEqual(tintAt(spec, spec.round.at));
+  it('paints its ground through the chart, by the biomes and the land’s marks there; a plane planet’s field has no tint', () => {
+    expect(g.tintAt(0, 0)).toEqual(paintAt(spec, spec.round.at));
     const chart = chartOf(spec.round.at, R);
-    for (const [x, z] of [[1200, -300], [-25000, 8000], [Math.PI * R * 0.7, 0]]) expect(g.tintAt(x, z)).toEqual(tintAt(spec, chart.toDir(x, z)));
+    for (const [x, z] of [[1200, -300], [-25000, 8000], [Math.PI * R * 0.7, 0]]) expect(g.tintAt(x, z)).toEqual(paintAt(spec, chart.toDir(x, z)));
     expect(planetField(planetSpecOf('hoth')).tintAt).toBeUndefined();
   });
 
