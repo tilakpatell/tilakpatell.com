@@ -111,6 +111,31 @@ function centaurGeometry() {
   return out;
 }
 
+// a squared post with its four arrises chamfered: broad faces in `tone`, the narrow chamfers in `edge` (worn
+// paler, so a highlight runs down each), and a low pyramid cap `cap` high (none at 0: a flat top)
+function post(m, mat, { at, w, h, c, turn = 0, tone, edge, cap = 0 }) {
+  const [x, y, z] = at;
+  const cs = Math.cos(turn);
+  const sn = Math.sin(turn);
+  const P = (u, yy, v) => [x + u * cs + v * sn, y + yy, z - u * sn + v * cs];
+  const hw = w / 2;
+  // (round the post the way the box's faces run, so every face looks out)
+  const ring = [[-hw + c, hw], [hw - c, hw], [hw, hw - c], [hw, -hw + c], [hw - c, -hw], [-hw + c, -hw], [-hw, -hw + c], [-hw, hw - c]];
+  for (let k = 0; k < 8; k++) {
+    const [u0, v0] = ring[k];
+    const [u1, v1] = ring[(k + 1) % 8];
+    m.tone(k % 2 ? edge : tone);
+    m.quad(mat, P(u0, 0, v0), P(u1, 0, v1), P(u1, h, v1), P(u0, h, v0));
+  }
+  m.tone(tone);
+  const apex = P(0, h + cap, 0);
+  for (let k = 0; k < 8; k++) {
+    const [u0, v0] = ring[k];
+    const [u1, v1] = ring[(k + 1) % 8];
+    m.tri(mat, P(u0, h, v0), P(u1, h, v1), apex);
+  }
+}
+
 export function createForest({ house = null, materials, ground, tier = 'high' } = {}) {
   const group = new THREE.Group();
   group.name = 'grounds:forest';
@@ -134,12 +159,12 @@ export function createForest({ house = null, materials, ground, tier = 'high' } 
       const z = az + (bz - az) * t + nz * side * 2;
       const y = ground(x, z);
       // (a weathered oak post, as light as the great doors’ oak: in the forest’s shade the house’s darkest oak
-      // stood a flat black at arm’s length, its grain unseen)
-      m.tone(TONES.oak.map((v, c) => v * [2.4, 2.3, 2.2][c]));
-      m.box('timber', { at: [x, y - 0.4, z], size: [0.18, 2.9, 0.18], turn: Math.atan2(nx, nz) });
+      // stood a flat black at arm’s length, its grain unseen. Squared with its arrises taken off, the chamfers
+      // worn paler and catching the light down its length, a pyramid cap to shed the rain: a post, not a slab)
+      const turn = Math.atan2(nx, nz);
+      post(m, 'timber', { at: [x, y - 0.4, z], w: 0.18, h: 2.9, c: 0.035, turn, tone: TONES.oak.map((v, c) => v * [2.4, 2.3, 2.2][c]), edge: TONES.oak.map((v, c) => v * [3.1, 2.95, 2.75][c]), cap: 0.06 });
       // (its foot dark with the wet it stands in, a hand proud where the earth was banked round it)
-      m.tone(TONES.oak.map((v, c) => v * [1.5, 1.45, 1.4][c]));
-      m.box('timber', { at: [x, y - 0.4, z], size: [0.2, 0.75, 0.2], turn: Math.atan2(nx, nz) });
+      post(m, 'timber', { at: [x, y - 0.4, z], w: 0.205, h: 0.75, c: 0.04, turn, tone: TONES.oak.map((v, c) => v * [1.3, 1.25, 1.2][c]), edge: TONES.oak.map((v, c) => v * [1.6, 1.55, 1.45][c]), cap: 0 });
       const hx = x - nx * side * 0.6;
       const hz = z - nz * side * 0.6;
       m.tone(TONES.iron);
