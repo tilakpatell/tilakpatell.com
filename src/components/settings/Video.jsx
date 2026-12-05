@@ -10,8 +10,11 @@ import { Row, Segmented, Slider } from './parts.jsx';
 // picture Custom beside the Quality row (Settings.jsx reads `custom`); a
 // value this device cannot afford is greyed with the reason; a control that
 // is not live says the world is built once and takes the panel's reload.
+// `nested` draws the groups under one section's heading (the sheet's "The
+// universe's picture"); without it each group is a section of its own, a
+// column of the universe menu's tab.
 
-export default function Video({ onNeedsReload = null }) {
+export default function Video({ onNeedsReload = null, nested = false }) {
   const { values, held } = useVideo();
   const ceiling = ceilingOf();
   const hintId = useId();
@@ -19,13 +22,15 @@ export default function Video({ onNeedsReload = null }) {
     write({ [control.id]: value });
     if (!control.live) onNeedsReload?.(control);
   };
+  const Group = nested ? 'div' : 'section';
+  const Head = nested ? 'h4' : 'h3';
   return (
     <>
       {groupsOf(CONTROLS.filter((c) => !c.shown || c.shown())).map(({ group, controls }) => {
         const heading = `settings-video-${group.toLowerCase().replaceAll(' ', '-')}`;
         return (
-          <section key={group} aria-labelledby={heading}>
-            <h3 id={heading} tabIndex={-1}>{group}</h3>
+          <Group key={group} className={nested ? 'settings-group' : undefined} role={nested ? 'group' : undefined} aria-labelledby={heading}>
+            <Head id={heading} tabIndex={-1}>{group}</Head>
             {controls.map((c) => {
               const heldAt = held[c.id];
               const hint = heldAt !== undefined ? `${c.hint} Held at ${LEVEL[ceiling] ?? ceiling}’s value: this device cannot draw more.` : c.live ? c.hint : `${c.hint} A change here takes a reload of the world.`;
@@ -39,7 +44,7 @@ export default function Video({ onNeedsReload = null }) {
                 </Row>
               );
             })}
-          </section>
+          </Group>
         );
       })}
     </>

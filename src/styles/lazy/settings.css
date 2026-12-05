@@ -1,9 +1,81 @@
-/* The settings panel (components/settings/Settings.jsx): a calm sheet over
-   the page, a dialog on a desktop and a sheet from the bottom on a phone.
-   Loaded with the panel. No backdrop blur: blurring the whole page is slow
-   without a GPU (as the palette). The sheet is the house .card and .dialog,
-   so it wears the colour's frame, corners and title face (styles/dialogs.css),
-   as the palette and the guide do. */
+/* The settings panel (components/settings): a calm sheet over the page, a
+   dialog on a desktop and a sheet from the bottom on a phone. Loaded with
+   the panel. No backdrop blur: blurring the whole page is slow without a GPU
+   (as the palette). The sheet is the house .card and .dialog, so it wears
+   the colour's frame, corners and title face (styles/dialogs.css), as the
+   palette and the guide do.
+
+   The first half is the panel's body, which the universe's menu draws too
+   (.fm-settings, universe/menu/menu.css, in the menu's own ink); the second
+   is the sheet round it. Sizes are the type tokens and the 4px grid; a
+   number that is neither says why. */
+
+/* ─── The body: sections, rows and their parts ───────────────────────────── */
+.settings-body { overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px 20px; }
+.settings-body section { padding: 16px 0 8px; }
+.settings-body section + section { border-top: 1px solid var(--border); }
+/* (a heading takes the focus when the panel is opened at its section,
+   SettingsContent.jsx: it is not a control, so no ring) */
+.settings-body :is(h3, h4):focus { outline: none; }
+.settings-body :is(h3, h4) { margin-bottom: 8px; font-size: 0.7rem; /* an eyebrow: the smallest the house reads */ font-weight: 650; letter-spacing: var(--eyebrow-tracking, 0.12em); text-transform: uppercase; color: var(--muted); }
+.settings-group { padding-top: 16px; }
+
+.settings-row { padding: 8px 0 12px; }
+.settings-row-head { margin-bottom: 8px; }
+.settings-row-title { font-size: var(--fs-sm); font-weight: 600; }
+.settings-badge { margin-left: 8px; vertical-align: middle; font-size: 0.7rem; /* the eyebrow's size */ }
+.settings-row-hint, .settings-note { max-width: var(--measure); margin-top: 2px; font-size: var(--fs-xs); line-height: 1.45; color: var(--muted); }
+.settings-row-control { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.settings-row-control:empty { display: none; }
+.settings-row-control > :is(.settings-seg, .settings-slider) { align-self: stretch; }
+/* (the colours' own dots line up with the chips over them) */
+.settings-row-control .color-pick { padding-inline: 0; }
+.settings-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* a segmented control: the choices in one pill, the chosen one lifted */
+.settings-seg { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; /* the track's edge: 2px of gap and a hair */ border-radius: var(--r-btn); background: var(--surface-2); }
+.settings-seg-btn { flex: 1 1 auto; min-height: 32px; padding: 0 12px; border-radius: var(--r-btn); font-size: var(--fs-xs); font-weight: 550; color: var(--muted); white-space: nowrap; transition: background var(--t-fast), color var(--t-fast); }
+.settings-seg-btn:hover { color: var(--text); }
+.settings-seg-btn:disabled { cursor: not-allowed; opacity: 0.55; }
+.settings-seg-btn[aria-checked='true'] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px color-mix(in srgb, var(--shadow-ink) 14%, transparent), inset 0 -2px 0 var(--accent); }
+.settings-seg-btn:focus-visible, .settings-link:focus-visible, .settings-fold > summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+@media (pointer: coarse) {
+  .settings-seg-btn { min-height: 44px; }
+}
+
+/* a slider: the range and what it reads. Its label is the row's title, so
+   the one inside is for a screen reader. */
+.settings-slider { display: grid; grid-template-columns: minmax(0, 1fr) minmax(3rem, auto); align-items: center; gap: 12px; min-height: 36px; font-size: var(--fs-sm); }
+.settings-slider label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.settings-slider input { width: 100%; min-width: 0; accent-color: var(--accent); }
+.settings-slider input:disabled { opacity: 0.4; }
+.settings-slider output { font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); }
+
+.settings-reload { font-size: var(--fs-xs); color: var(--muted); }
+.settings-link { color: var(--accent-text); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+.settings-links li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 8px 0; font-size: var(--fs-sm); }
+.settings-links a { font-weight: 600; color: var(--text); text-decoration: underline; text-decoration-color: var(--border-strong, var(--border)); text-underline-offset: 3px; }
+.settings-links a:hover { color: var(--accent-text); text-decoration-color: currentColor; }
+.settings-links span { font-size: var(--fs-xs); color: var(--muted); }
+
+/* the disclosure: the universe's picture, shut on a page that draws none */
+.settings-fold > summary { display: flex; align-items: center; gap: 12px; min-height: 44px; border-radius: var(--r-chip); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; list-style: none; }
+.settings-fold > summary::-webkit-details-marker { display: none; }
+.settings-fold > summary::before { content: ''; flex: none; width: 8px; height: 8px; margin-left: 2px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform var(--t-fast); }
+.settings-fold[open] > summary::before { transform: rotate(45deg); }
+.settings-fold > summary:hover { color: var(--accent-text); }
+
+/* the readout: what Auto sees, and what the world that's up costs */
+.settings-facts { display: grid; gap: 4px; font-size: var(--fs-xs); }
+.settings-facts div { display: grid; grid-template-columns: 9.5rem 1fr; /* the longest name, “Hardware acceleration” */ gap: 12px; }
+.settings-facts dt { color: var(--muted); }
+.settings-facts dd { overflow-wrap: anywhere; }
+.settings-live { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.settings-live span { padding: 8px 12px; border-radius: var(--r-chip); background: var(--surface-2); font-size: 0.72rem; /* three across on a phone */ color: var(--muted); }
+.settings-live b { display: block; font-family: var(--font-mono); font-size: var(--fs-base); font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+
+/* ─── The sheet ──────────────────────────────────────────────────────────── */
 .settings-backdrop {
   position: fixed;
   inset: 0;
@@ -13,75 +85,72 @@
   justify-content: center;
   padding: 16px;
   background: var(--scrim);
-  animation: fade-in 0.15s ease;
+  animation: fade-in var(--t-fast) ease;
 }
 .settings-sheet {
+  --settings-label: clamp(11rem, 34cqi, 15rem); /* the words' column beside a control: a third of the body, a hint at 28 to 38 characters a line */
+  --settings-gap: 24px;
   display: flex;
   flex-direction: column;
-  width: min(100%, 460px);
-  max-height: min(86vh, 760px);
+  width: min(100%, 960px); /* the section list, the words' column and five choices in a row */
+  height: min(88dvh, 800px); /* a fixed height: the sheet doesn't jump as the disclosure opens */
   color: var(--text);
   box-shadow: var(--shadow-dialog);
-  animation: settings-in 0.22s var(--ease-out, ease-out);
+  animation: settings-in var(--t-base) var(--ease-out, ease-out);
 }
 @keyframes settings-in {
   from { opacity: 0; transform: translateY(8px) scale(0.985); }
 }
-.settings-head { display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 10px 20px; border-bottom: 1px solid var(--border); }
-.settings-body { overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px 20px; }
-.settings-body section { padding: 14px 0 6px; }
-.settings-body section + section { border-top: 1px solid var(--border); }
-/* (a heading takes the focus when the panel is opened at its section, Settings.jsx: it is not a control, so no ring) */
-.settings-body h3:focus { outline: none; }
-.settings-body h3 { margin-bottom: 8px; font-size: 0.7rem; font-weight: 650; letter-spacing: var(--eyebrow-tracking, 0.12em); text-transform: uppercase; color: var(--muted); }
+.settings-head { display: flex; flex: none; align-items: center; justify-content: space-between; padding: 12px 12px 12px 24px; border-bottom: 1px solid var(--border); }
+.settings-main { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 
-.settings-row { padding: 6px 0 10px; }
-.settings-row-title { font-size: 0.9rem; font-weight: 600; }
-.settings-badge { margin-left: 8px; vertical-align: middle; font-size: 0.7rem; }
-.settings-row-hint, .settings-note { margin-top: 2px; font-size: 0.78rem; line-height: 1.45; color: var(--muted); }
-.settings-row-head { margin-bottom: 8px; }
+/* the section list: a row of chips over the body, until there is room for a column */
+.settings-rail { display: flex; flex: none; gap: 8px; overflow-x: auto; padding: 12px 20px; border-bottom: 1px solid var(--border); scrollbar-width: none; }
+.settings-rail::-webkit-scrollbar { display: none; }
+.settings-jump { flex: none; white-space: nowrap; }
+.settings-jump:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
-/* a segmented control: the choices in one pill, the chosen one lifted */
-.settings-seg { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: var(--r-btn); background: var(--surface-2); }
-.settings-seg-btn { flex: 1 1 auto; min-height: 32px; padding: 0 12px; border-radius: var(--r-btn); font-size: 0.8rem; font-weight: 550; color: var(--muted); white-space: nowrap; transition: background 0.15s, color 0.15s; }
-.settings-seg-btn:hover { color: var(--text); }
-.settings-seg-btn:disabled { cursor: not-allowed; opacity: 0.55; }
-.settings-seg-btn[aria-checked='true'] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px color-mix(in srgb, var(--shadow-ink) 14%, transparent), inset 0 -2px 0 var(--accent); }
-.settings-seg-btn:focus-visible, .settings-link:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+.settings-sheet .settings-body { flex: 1; min-height: 0; container-type: inline-size; }
+.settings-sheet .settings-body section { padding: 24px 0 12px; }
+.settings-sheet .settings-body section:first-child { padding-top: 20px; }
+.settings-sheet .settings-body h3 { margin-bottom: 4px; scroll-margin-top: 16px; font-size: var(--fs-lg); letter-spacing: 0; text-transform: none; color: var(--text); }
+.settings-sheet .settings-fold-section { padding: 8px 0; }
+.settings-sheet .settings-fold > summary { scroll-margin-top: 16px; }
+.settings-sheet .settings-fold > .settings-note { margin: 0 0 4px 24px; /* under the summary's words, past its arrow */ }
+@media (prefers-reduced-motion: no-preference) {
+  .settings-sheet .settings-body { scroll-behavior: smooth; }
+  html[data-motion='reduced'] .settings-sheet .settings-body { scroll-behavior: auto; }
+}
 
-.settings-slider { display: grid; grid-template-columns: 6.5rem 1fr 3.2rem; align-items: center; gap: 10px; padding: 6px 0; font-size: 0.84rem; }
-.settings-slider input { width: 100%; accent-color: var(--accent); }
-.settings-slider input:disabled { opacity: 0.4; }
-.settings-slider output { font-variant-numeric: tabular-nums; text-align: right; color: var(--muted); }
-.settings-row .settings-slider { grid-template-columns: 1fr 3.2rem; }
-.settings-row .settings-slider label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+/* with the width for it, a row is its words on the left and its control on
+   the right, every control starting on one edge */
+@container (min-width: 560px) {
+  .settings-row { display: grid; grid-template-columns: var(--settings-label) minmax(0, 1fr); column-gap: var(--settings-gap); align-items: start; padding: 12px 0; }
+  .settings-row-head { margin-bottom: 0; padding-top: 8px; /* the title's line centred on a control's 38px */ }
+  .settings-row-control { min-height: 38px; /* a segmented control's height, so a row of words alone keeps the rhythm */ justify-content: center; }
+  .settings-row-control > .settings-seg { display: inline-flex; align-self: flex-start; max-width: 100%; }
+  .settings-seg-btn { min-width: 60px; /* On and Off are not slivers */ padding: 0 10px; /* five choices on one line beside the words on a tablet */ }
+  .settings-slider { grid-template-columns: minmax(0, 1fr) 6rem; /* “Preset default”: every range ends on one edge */ }
+  .settings-links, .settings-readout { margin-top: 8px; }
+  .settings-links li, .settings-facts div { display: grid; grid-template-columns: var(--settings-label) minmax(0, 1fr); column-gap: var(--settings-gap); }
+}
 
-.settings-reload { margin-top: 8px; font-size: 0.8rem; color: var(--muted); }
-.settings-link { color: var(--accent-text); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
-
-.settings-links li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding: 6px 0; font-size: 0.86rem; }
-.settings-links a { font-weight: 600; color: var(--text); }
-.settings-links a:hover { color: var(--accent-text); }
-.settings-links span { font-size: 0.78rem; color: var(--muted); }
-.settings-links kbd, .settings-live b { font-family: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace; }
-.settings-links kbd { padding: 0 5px; border: 1px solid var(--border); border-radius: 4px; font-size: 0.72rem; }
-
-/* the readout: what Auto sees, and what the world that's up costs */
-.settings-facts { display: grid; gap: 4px; font-size: 0.8rem; }
-.settings-facts div { display: grid; grid-template-columns: 9.5rem 1fr; gap: 10px; }
-.settings-facts dt { color: var(--muted); }
-.settings-facts dd { overflow-wrap: anywhere; }
-.settings-live { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 12px; }
-.settings-live span { padding: 8px 10px; border-radius: 10px; background: var(--surface-2); font-size: 0.72rem; color: var(--muted); }
-.settings-live b { display: block; font-size: 1rem; font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; }
+@media (min-width: 768px) {
+  .settings-main { display: grid; grid-template-columns: 200px minmax(0, 1fr); /* the longest name, “The universe’s picture”, on one line */ }
+  .settings-rail { flex-direction: column; gap: 2px; overflow: hidden auto; padding: 16px 12px; border-right: 1px solid var(--border); border-bottom: 0; }
+  .settings-rail .settings-jump { justify-content: flex-start; width: 100%; min-height: 36px; padding: 0 12px; border-color: transparent; border-radius: var(--r-btn); background: none; font-family: inherit; font-size: var(--fs-sm); font-weight: 550; color: var(--muted); text-align: left; transition: background var(--t-fast), color var(--t-fast); }
+  .settings-rail .settings-jump:hover { border-color: transparent; color: var(--text); }
+  .settings-rail .settings-jump[aria-current='true'] { background: var(--surface-2); color: var(--text); }
+  .settings-sheet .settings-body { padding: 0 28px 32px; }
+}
 
 /* a phone: a sheet from the bottom */
 @media (max-width: 640px) {
   .settings-backdrop { align-items: flex-end; padding: 0; }
-  .settings-sheet { width: 100%; max-height: 88vh; border-radius: min(var(--r-card), 18px) min(var(--r-card), 18px) 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom); animation-name: settings-up; }
-  .settings-head::before { content: ''; position: absolute; left: 50%; width: 36px; height: 4px; margin-top: -10px; border-radius: 4px; background: var(--border-strong, var(--border)); transform: translateX(-50%); }
-  .settings-head { position: relative; }
-  .settings-slider { grid-template-columns: 5.5rem 1fr 3rem; }
+  .settings-sheet { width: 100%; height: 88dvh; border-radius: min(var(--r-card), 18px) min(var(--r-card), 18px) 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom); animation-name: settings-up; }
+  .settings-head { position: relative; padding-left: 20px; }
+  /* the grab bar: 36 by 4, a thumb's cue that the sheet came from below */
+  .settings-head::before { content: ''; position: absolute; top: 6px; left: 50%; width: 36px; height: 4px; border-radius: 4px; background: var(--border-strong, var(--border)); transform: translateX(-50%); }
   .settings-facts div { grid-template-columns: 8rem 1fr; }
 }
 @keyframes settings-up {
