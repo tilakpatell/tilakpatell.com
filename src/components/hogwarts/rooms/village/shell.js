@@ -16,6 +16,7 @@
 //   signBoard({ text, w, h, bg, fg, renderer }) → { mesh, dispose() }: a painted name board
 
 import * as THREE from 'three';
+import { paneMaterial } from '../parts/pane';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { canvasTexture } from '../../../../lib/three/canvasTexture';
 
@@ -99,7 +100,8 @@ export function streetLight(hour = 12) {
 export function panes(kit, list, hour = 12, { grime = 0 } = {}) {
   const light = streetLight(hour);
   const tint = new THREE.Color(light.colour).lerp(new THREE.Color('#6a5a3a'), grime);
-  const glass = kit.glow(`#${tint.getHexString()}`, light.k * (1 - grime * 0.55));
+  // (mid and up, the street beyond the glass along the eye's ray, parts/pane.js; low, the glass one lit colour)
+  const glass = kit.tier === 'low' ? kit.glow(`#${tint.getHexString()}`, light.k * (1 - grime * 0.55)) : kit.own(paneMaterial({ beyond: 'street', hour, grime }));
   const lead = kit.paint('#2a2622', { rough: 0.5, metal: 0.4 });
   for (const p of list) {
     kit.box(glass, p.at[0], p.at[1], p.at[2] + 0.04, p.w, p.h, 0.02);

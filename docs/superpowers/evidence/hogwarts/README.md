@@ -1700,6 +1700,29 @@ Cost: painting eight portraits takes 1,065 ms in the worker instead of 992 ms (5
 
 The Fat Lady's corridor is dim at 16:00, so her face reads less at 1.5 m than Quill's; her lighting is not changed here.
 
+### Window panes and the Fat Lady's light (`claude/hogwarts-rooms-10-b`)
+
+**The panes.** The short list of rooms whose glass was one flat colour or a flat painting: the Hogsmeade shops (Honeydukes, the Three Broomsticks, the Hog's Head, the Shrieking Shack: one flat glow colour), Professor Sprout's office (a painting of green clouds) and Hufflepuff's round windows (a painting of grass). On mid and up each now draws what is beyond along the ray from your eye (`rooms/parts/pane.js`, new), so the view moves against the frame as you walk past, through old glass that wavers a little, with the room's warm light caught where you see the pane slantwise:
+
+- **Hogsmeade's shops:** across the street, roofs of different heights with a darker band of slates, their walls, lit windows at dusk and after, the setts below; the Hog's Head's grime dims and browns it.
+- **Professor Sprout's office:** the glasshouse beyond, darker and blurred: leaves massed against its glass, the roof's glazing brighter overhead, the shadows of its glazing bars soft across it.
+- **Hufflepuff's round windows:** the lawn at the glass, two layers of blades a little apart in depth, dandelions over them, the sun low behind.
+
+Low keeps the old glass and paintings. Before (main) on the left, after on the right, high, 16:00:
+![](rooms10-panes-honeydukes-window.webp)
+![](rooms10-panes-broomsticks-door.webp)
+![](rooms10-panes-hogshead-window.webp)
+![](rooms10-panes-sprout-office-bench.webp)
+![](rooms10-panes-hufflepuff-window.webp)
+
+Draws and triangles are unchanged in every shop and the office, high and low; Hufflepuff on high draws 49 instead of 52 (the three painted panes were a mesh and a texture each, the lawn is one merged material). Console errors: none.
+
+**The Fat Lady's light.** She hangs at the top of the staircase where no landing's lamp reached her, only the cressets' painted wash, so she was barely visible at 1.5 m on high and close to black on mid. Mid and up, a warm lamp now lights her from high and out from the wall (toned as the landings' lamps, flickering with them; placed so the varnish's shine falls below the eye). Low lights no lamps: her canvas glows a little of its own instead (a picture's `glow` in `paintings/index.js`, carried only by an atlas that holds one). Before on the left, high, mid, low from the top, at 1.5 m and 4 m:
+![](rooms10-fatlady-15m.webp)
+![](rooms10-fatlady-4m.webp)
+
+Draws unchanged (staircase 61 high and mid, 47 low). The other house doors were looked at on all three tiers: the Slytherin wall and Hufflepuff's barrels read on high and mid; the eagle knocker's door reads on high and is dimmer but legible on mid; on low each is as dim as the rest of low. Not changed.
+
 ### The forest path’s lanterns (`claude/hogwarts-outside-9-i`)
 
 `outside9-lantern-head.webp`: main on the left, a lantern at arm’s length at noon and at 19:36, and the path from 10 m, `high`. The lanterns’ panes took the castle windows’ glass, whose quarries one window in three stain jewel-coloured by its threshold, so lanterns stood in pastel pink and blue; and the head was two plates with glass between, a box. Now an iron post at each corner makes the head a cage, the panes sit on thresholds the glass never stains (`plainLit`, tested) in a smoky tone (amber and dull by day, the candle’s warmth at dusk unchanged), and the post’s foot is a shade darker where it stands in the wet. Eight boxes a lantern more (a few hundred triangles over the path), no draw.

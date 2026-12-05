@@ -141,7 +141,18 @@ function build(rt, ctx = {}) {
     lamps.push(lamp);
     group.add(lamp);
   }
-  const fires = [{ step: (dt) => { lampT += dt; for (const l of lamps) l.intensity = POWER * (0.9 + 0.06 * Math.sin(lampT * 7.9 + l.userData.phase) + 0.04 * Math.sin(lampT * 14.3 + l.userData.phase * 2)); }, dispose() {} }, flames, washes];
+  // the light on the Fat Lady, mid and up: she is the tower's door, and hung where no landing's lamp reached
+  // her, only the cressets' painted wash (on low her canvas glows instead, stairPictures.js); from high and out
+  // from the wall, so the varnish's shine falls below the eye
+  if (tier !== 'low') {
+    const lamp = new THREE.PointLight(warmToward(0xffa860, 0.4), 16, 8, 1.6);
+    lamp.position.set(...portraits.ladyLight);
+    lamp.userData.phase = 5.3;
+    lamp.userData.power = 16;
+    lamps.push(lamp);
+    group.add(lamp);
+  }
+  const fires = [{ step: (dt) => { lampT += dt; for (const l of lamps) l.intensity = (l.userData.power ?? POWER) * (0.9 + 0.06 * Math.sin(lampT * 7.9 + l.userData.phase) + 0.04 * Math.sin(lampT * 14.3 + l.userData.phase * 2)); }, dispose() {} }, flames, washes];
   let lampT = 0;
   const windows = createWindows(shell.windows);
   windows.set({ day: 0, dusk: 0.15 });
