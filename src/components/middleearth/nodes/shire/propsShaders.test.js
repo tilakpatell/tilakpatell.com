@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import * as glsl from '../../shire/propsShaders';
 import * as nodes from './propsShaders';
 
 describe('nodes/shire/propsShaders, the twin of the props’ GLSL', () => {
   it('exports what the original exports', () => {
-    expect(Object.keys(nodes).sort()).toEqual(Object.keys(glsl).sort());
+    // (what the GLSL original, ../../shire/propsShaders.js, exported when it was deleted, 2026-12-05)
+    expect(Object.keys(nodes).sort()).toEqual(['flowerTint']);
   });
 
   it("hooks the flowers' tint onto a node material, keyed", () => {

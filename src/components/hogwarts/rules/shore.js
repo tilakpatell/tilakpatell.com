@@ -1,8 +1,8 @@
 // The shore of the Black Lake where the world opens: the ground's height,
 // the water's level, where you may walk, the jetty with its four boats, the
 // way in, what grows and lies about, and where the castle stands across the
-// water. Pure numbers in metres, tested in Node; world/shore.js and
-// world/boats.js draw them. (Lane C's grounds take the shore over: this is
+// water. Pure numbers in metres, tested in Node; scripts/hogwarts-kit.mjs
+// reads them. (Lane C's grounds took the shore over: this was
 // its first stretch.)
 //
 // The lake is to -z, the castle on its crag across it; +x is to the right
@@ -20,7 +20,7 @@ export const LEVEL = 0;
 // the crag's foot, its middle, across the water (world/castle/silhouette.js's origin)
 export const CASTLE = { at: [70, -620] };
 
-// the ground's mesh (out either side to the far hills' ring, world/shore.js),
+// the ground's mesh (out either side to the far hills' ring),
 // and the box the walk keeps to
 export const GROUND = { x0: -1100, x1: 1100, z0: -60, z1: 220 };
 export const BOUNDS = { x0: -150, x1: 150, z0: -40, z1: 150 };

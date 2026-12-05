@@ -195,3 +195,31 @@
 .universe-place-tag-measure { display: flex; width: max-content; visibility: hidden; pointer-events: none; }
 .universe-place-tag b { font-weight: 500; }
 .universe-place-tag small { font-size: 1em; opacity: 0.8; }
+
+/* The hold's gauge (cargo/gauge.js, written by the scene): the kit's glass
+   block, label and bar, bottom left while you fly, so the cluster's row
+   keeps its width; its bar in the ship's engine colour, amber near full,
+   the shot's red when full. A touch screen's stands over the shields'
+   block in its corner (the top left is the speakers' cards'). */
+.universe-cargo {
+  position: absolute;
+  left: var(--hud-edge);
+  bottom: calc(var(--hud-pad-b, 12px) + 12px);
+  min-width: 168px;
+  max-width: 220px;
+  color: var(--hud-cluster-ink, #e8f4ff);
+  pointer-events: none;
+  transition: opacity var(--t-base, 0.25s);
+}
+.universe-cargo[hidden] { display: none; }
+.universe-cargo[data-quiet] { opacity: 0.7; }
+.universe-cargo-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.universe-cargo-bar > span { --v: var(--fill, 0); background: var(--engine, #8fd0ff); }
+.universe-cargo[data-level='near'] .universe-cargo-bar > span { background: var(--hud-warn); }
+.universe-cargo[data-level='full'] .universe-cargo-bar > span { background: #ff4a3d; }
+.universe-cargo[data-level='full'] .universe-cargo-count { color: var(--hud-warn-tint); }
+.universe-cargo-line { min-height: 1.1em; overflow: hidden; color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); font-size: 0.72rem; white-space: nowrap; text-overflow: ellipsis; }
+.universe-cargo-line:empty { display: none; }
+@media (pointer: coarse) {
+  .universe-cargo { bottom: calc(var(--hud-pad-b, 12px) + 168px); min-width: 132px; }
+}

@@ -7,7 +7,7 @@ import { CHANGES, KINDS, KIND_ORDER, fmtDay, isBefore, pad, prUrl, revertPhrase,
 import { useDocumentTitle } from '../lib/hooks';
 import { AurebeshLine } from '../components/Wordmark';
 
-// The ship's log: every change the autopilot has made to the site, newest
+// The ship's log: the changes to the site a visitor would notice, newest
 // first, with a picture of it and the words to say to take it out again.
 // Plain and light: no 3D, every image lazy with its size set.
 
@@ -86,7 +86,7 @@ export default function Changes() {
           <p className="mt-3 text-sm text-muted">
             <AurebeshLine>What’s changed.</AurebeshLine>
           </p>
-          <p className="lead mt-6 max-w-2xl">This site improves itself: on a schedule, a Claude session makes one thing better, checks nothing broke, and logs it here with a picture.</p>
+          <p className="lead mt-6 max-w-2xl">The changes to this site you would notice, each with a picture. Each was made by a Claude session, checked in a browser, and merged once every check was green.</p>
           <p className="mt-4 max-w-[var(--measure)] leading-relaxed text-body">
             Every change is one pull request, so any can come out again: tell a Claude session <span className="mono text-ink">Revert change 12</span> and it does.
           </p>
@@ -141,11 +141,11 @@ export default function Changes() {
             ))}
           </div>
         ) : (
-          <p className="card p-6 text-muted">Nothing here yet. The autopilot’s next run is the first entry.</p>
+          <p className="card p-6 text-muted">Nothing here yet.</p>
         )}
         <p className="mt-10 max-w-[var(--measure)] text-sm leading-relaxed text-muted">
-          How it works: the protocol is <span className="mono">.claude/skills/autopilot</span> in the site’s repository. The checks: lint, tests, the build and every page opened in a browser. Nothing merges
-          red. It stops on its own when its Claude plan is most of the way used.
+          How it works: the steps every session follows are <span className="mono">docs/SESSION.md</span> in the site’s repository. The checks: lint, tests, the build and every page opened in a browser. Nothing merges
+          red.
         </p>
       </section>
     </div>

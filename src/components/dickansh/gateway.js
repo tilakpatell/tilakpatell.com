@@ -321,8 +321,10 @@ export function build({ renderer, still }) {
 
   // the banner over the gate, cloth on two bamboo poles: what Pushpa says,
   // and under it what's showing and when; it lifts in the evening air
-  // (narrow enough to read whole on a phone held upright)
-  const BANNER = { w: 8.2, h: 1.46, y: 7.4, z: 2.6 };
+  // (narrow enough to read whole on a phone held upright, and hung low,
+  // just over the mandapam's parapet: from where you stand it covers only
+  // the gopuram's granite base, and the painted storeys read over it)
+  const BANNER = { w: 7.4, h: 1.32, y: 6.95, z: 2.6 };
   const bambooMat = keep(new THREE.MeshStandardMaterial({ color: 0xb08a4a, roughness: 0.8 }));
   const pole = keep(new THREE.CylinderGeometry(0.07, 0.08, 1, 8));
   for (const sx of [-1, 1]) {
