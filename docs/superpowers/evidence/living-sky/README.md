@@ -17,9 +17,9 @@ For `docs/decisions/2026-12-05-every-light-on-the-sky-is-a-place.md`. Taken on 2
 
 | reach (sectors) | points held | stars with light | drawn (within the reach, brightness over nought) | bright enough to aim at (0.4) |
 | --- | --- | --- | --- | --- |
-| 8 (high, ultra) | 29,478 | 27,744 | 9,492 | the brightest 3,000 of 5,485 at 0.3 |
-| 7 (mid) | 20,250 | 18,900 | 6,112 | the brightest 3,000 of 3,853 at 0.3 |
-| 5 (low, phones) | 7,986 | 7,260 | 1,891 | 1,350 at 0.3 |
+| 8 (high, ultra) | 29,478 | 27,744 | 9,492 | 4,510, the brightest 3,000 kept |
+| 7 (mid) | 20,250 | 18,900 | 6,112 | 3,300, the brightest 3,000 kept |
+| 5 (low, phones) | 7,986 | 7,260 | 1,891 | 1,238 |
 
 The book holds a cube of sectors and the sky draws the ball inside it, a little over a third of them. At a reach of 4 the sky had 832 stars where it had 3,000, which is why low reads 5 and mid 7. The lattice sky drew 12,000, 7,000 and 3,000, every one of them, most of a brightness.
 
