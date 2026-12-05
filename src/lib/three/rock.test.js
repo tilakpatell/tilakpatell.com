@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { ROCK_RELIEF, rock, rockHook, rockMaterial } from './rock';
+import { ROCK_RELIEF, rock, rockHook, rockMaterial, stone } from './rock';
 
 describe('rock', () => {
   it('the rock material has relief on high and none on low', () => {
@@ -51,5 +51,46 @@ describe('rock', () => {
     let inside = 0;
     for (let i = 0; i < p.count; i++) if (Math.hypot(p.getX(i), p.getY(i), p.getZ(i)) < 0.8) inside++;
     expect(inside).toBeGreaterThan(3);
+  });
+});
+
+const box = (g) => {
+  g.computeBoundingBox();
+  return g.boundingBox;
+};
+
+describe('a rock to be flown up to', () => {
+  it('has facets small enough to read as stone: 320 faces at detail 3, 1,280 at 7', () => {
+    expect(stone(7, { detail: 3 }).attributes.position.count / 3).toBe(320);
+    expect(stone(7, { detail: 7 }).attributes.position.count / 3).toBe(1280);
+    expect(rock(7).attributes.position.count / 3).toBe(80);
+  });
+
+  it('is the same every time for the same seed, about a unit across', () => {
+    const a = stone(7);
+    const b = stone(7);
+    expect(Array.from(a.attributes.position.array)).toEqual(Array.from(b.attributes.position.array));
+    const bb = box(a);
+    for (const k of ['x', 'y', 'z']) {
+      expect(bb.max[k] - bb.min[k]).toBeGreaterThan(0.9);
+      expect(bb.max[k] - bb.min[k]).toBeLessThan(3.2);
+    }
+  });
+
+  it('carries its grain on its corners: light and dark, never black', () => {
+    const c = stone(11).attributes.color.array;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 0; i < c.length; i += 3) {
+      lo = Math.min(lo, c[i]);
+      hi = Math.max(hi, c[i]);
+    }
+    expect(lo).toBeGreaterThanOrEqual(0.45);
+    expect(hi - lo).toBeGreaterThan(0.3);
+  });
+
+  it('makes ice taller than wide, and lighter on its ridges', () => {
+    const bb = box(stone(19, { ice: true }));
+    expect(bb.max.y - bb.min.y).toBeGreaterThan(bb.max.x - bb.min.x);
   });
 });

@@ -6,18 +6,20 @@
 // round the ship are looked at only while the guns are firing; the gauge is
 // read four times a second and written only when what it shows changes.
 //
-// createCargo({ group, prepare, market, crew, room, areaOf, sectors, work, gauge, burst }) → {
+// createCargo({ group, prepare, tier, market, crew, room, areaOf, sectors, work, gauge, burst }) → {
 //   stow: work.js's stow (things/index.js's `stow`),
-//   step(dt, { ship, pull, show, t, now }): the pieces moved and drawn, what reaches the ship taken
+//   step(dt, { ship, pull, show, t, band }): the pieces moved and drawn, what reaches the ship taken
 //     into the hold, the gauge written; pull: whether the tractor works (flying by hand or the
-//     autopilot, slower than DRIFT.pullBelow); show: whether the gauge is up (flying, a hold)
+//     autopilot, slower than DRIFT.pullBelow); show: whether the gauge is up (flying, a hold); band: the
+//     mined-out moon whose tailings the ship is in (things/index.js's band()), its dust drawn round it
 //   hit(from, to) → { at, normal, size } | null: a shot's way against the rocks round the ship; every
 //     ROCKS.hits a rock takes, a piece breaks off (things/index.js's work: the same press as E)
 //   wreck(at, key): a ship shot down sheds what dropOf(key) says, round where it went
 //   loose() → pieces loose; warm(prepare): its shaders made (the scene's warm, once it has one); debug: { drift, spill(goods, at), draws() }, dispose() }
 //   market(), crew(), room(): thunks; sectors() → the loaded sectors; work(target, from) → the line
 //   said for a press at a target (things/index.js's work); gauge() → the gauge's element or null;
-//   burst(at, out): the scene's puff where a press breaks something loose
+//   burst(at, out): the scene's puff where a press breaks something loose; hull() → the ship's model
+//   (its `pivot`), the hold's pods slung under it (pods.js)
 
 import { THING_KINDS, thingRow } from '../../expanse/shared/gen';
 import { GOODS } from '../market/goods';
@@ -25,6 +27,7 @@ import { actionOf } from '../things/rules';
 import { createDriftDraw } from './draw';
 import { DRIFT, createDrift } from './drift';
 import { gaugeOf } from './gauge';
+import { createHullPods } from './pods';
 import { ROCKS, fieldRocksAt, rayHit } from './rocks';
 import { createWork, dropOf } from './work';
 
@@ -32,11 +35,13 @@ const LOOK = 0.5; // (seconds the rocks round the ship are kept for, while the g
 const GAUGE_EVERY = 0.25;
 const MINED = new Set(THING_KINDS.map((k, i) => (actionOf(k.kind)?.verb === 'mine' ? i : -1)).filter((i) => i >= 0));
 
-export function createCargo({ group, prepare = null, market, crew, room, areaOf, sectors, work, gauge = () => null, burst = null }) {
+export function createCargo({ group, prepare = null, tier = 'mid', market, crew, room, areaOf, sectors, work, gauge = () => null, burst = null, hull = () => null }) {
   const drift = createDrift();
-  const draw = createDriftDraw(group, { prepare });
-  const kit = createWork({ market, crew, room, areaOf, spill: (o) => (burst?.(o.at, o.toward), drift.spill(o)) });
-  let drawn = false; // (something drawn last frame: one more update hides it)
+  const draw = createDriftDraw(group, { prepare, tier });
+  const pods = createHullPods();
+  const kit = createWork({ market, crew, room, areaOf, spill: (o) => (burst?.(o.at, o.toward), o.rocky && draw.chip({ at: o.at, out: o.toward, size: o.size }), drift.spill(o)) });
+  let drawn = false;
+  let dusty = false; // (something drawn last frame: one more update hides it)
   let last = null;
   let lastAt = -Infinity;
   let gaugeT = 0;
@@ -85,11 +90,14 @@ export function createCargo({ group, prepare = null, market, crew, room, areaOf,
   };
 
   const writeGauge = (show, now) => {
-    const el = gauge();
-    if (!el) return;
     const m = market();
     const c = crew();
-    const hold = show && m && c ? m.hold(c, room()) : null;
+    const held = m && c ? m.hold(c, room()) : null;
+    const hold = show ? held : null;
+    // (the hold on the hull, on foot and in a jump too: a pod a quarter full, pods.js)
+    pods.set(hull(), held && held.room ? held.used / held.room : 0);
+    const el = gauge();
+    if (!el) return;
     const g = hold ? gaugeOf({ used: hold.used, room: hold.room, last, lastAt, now, loose: drift.pieces.filter((p) => p.held).length }) : { show: false, key: 'none' };
     if (g.key === gaugeKey && el === gaugeEl) return;
     gaugeKey = g.key;
@@ -111,8 +119,11 @@ export function createCargo({ group, prepare = null, market, crew, room, areaOf,
 
   return {
     stow: kit.stow,
-    step(dt, { ship = null, pull = false, show = false, t = 0 } = {}) {
+    step(dt, { ship = null, pull = false, show = false, t = 0, band = null } = {}) {
       clock += dt;
+      // (in a mined-out moon's band of tailings: its dust round the ship; out of it, gone, one write)
+      if (band && ship) draw.dust(ship), (dusty = true);
+      else if (dusty) draw.dust(null), (dusty = false);
       if (drift.count) {
         drift.step(dt, ship, { accept, pull });
         draw.update(drift.pieces, t, ship);
@@ -174,6 +185,7 @@ export function createCargo({ group, prepare = null, market, crew, room, areaOf,
     dispose() {
       drift.clear();
       draw.dispose();
+      pods.dispose();
     },
   };
 }

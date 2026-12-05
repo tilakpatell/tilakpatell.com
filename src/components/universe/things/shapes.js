@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hot } from '../../../lib/three/canvasTexture';
-import { rock, rockMaterial } from '../../../lib/three/rock';
+import { grained, rock, rockMaterial, stone } from '../../../lib/three/rock';
 import { KINDS } from '../../expanse/shared/gen';
 
 const merged = (list) => {
@@ -108,8 +108,9 @@ const SHAPES = {
     // (a cone, its base at the head and its tip a tail's length away along +y)
     { name: 'tail', geometry: new THREE.ConeGeometry(1, 1, 16, 1, true).translate(0, -0.5, 0).rotateX(Math.PI), material: glow('#9fd8ff', 1.4, 0.28), additive: true },
   ],
-  field: (tier) => [{ name: 'rocks', geometry: rock(7), material: rockMaterial({ tier }), many: 'rocks', tint: KINDS.rock.color }],
-  icefield: () => [{ name: 'shards', geometry: rock(19).scale(0.8, 1.35, 0.8), material: new THREE.MeshStandardMaterial({ color: KINDS.icefield.color, roughness: 0.35, flatShading: true }), many: 'rocks' }],
+  // (a field's rocks and shards are flown up to and mined: stone(), its finer facets and its grain on its corners)
+  field: (tier) => [{ name: 'rocks', geometry: stone(7), material: grained(rockMaterial({ tier })), many: 'rocks', tint: KINDS.rock.color }],
+  icefield: () => [{ name: 'shards', geometry: stone(19, { ice: true }), material: grained(new THREE.MeshStandardMaterial({ color: KINDS.icefield.color, roughness: 0.3, metalness: 0.05, flatShading: true })), many: 'rocks' }],
   rig: (tier) => [
     { name: 'rock', geometry: rock(11), material: rockMaterial({ tier }), tint: KINDS.rock.color },
     { name: 'tower', geometry: merged([new THREE.CylinderGeometry(0.06, 0.1, 1.2, 6).translate(0, 0.9, 0), box(0.9, 0.06, 0.06, 0, 1.3, 0), box(0.06, 0.06, 0.9, 0, 1.1, 0)]), material: lit('rig', { color: '#7d7466' }) },

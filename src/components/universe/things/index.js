@@ -7,7 +7,8 @@
 //
 // createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown, trap, store, reap, noteHeld })
 //   → { update(state, dt, t), press(state) → boolean, work(target, ship) → the line said, or null,
-//   near() → { id, kind, verb } | null, surveys() → the planets surveyed (ids, newest last), ledger }
+//   near() → { id, kind, verb } | null, band() → { id, at, r } | null (the mined-out moon whose band of
+//   tailings the ship is in, looked for with the rest), surveys() → the planets surveyed (ids, newest last), ledger }
 //   A field is mined at one of its rocks (cargo/rocks.js's reach of its skin), a lone rock or ice shard
 //   of the lattice at its own, and a mined-out moon's workings from inside the band round it; what
 //   a press gives breaks loose there (stow's `at` and `toward`: cargo/work.js). work() is the same
@@ -64,6 +65,7 @@ export function createThingPlay({
   let braveFor = 0;
   let looked = 0;
   let near = null; // { id, kind, row, reach }
+  let band = null; // { id, at, r }: the mined-out moon whose band of tailings the ship is in
   let owed = null; // (the id of the thing in reach whose key is still to be said)
   let inTail = null;
   let tailFor = 0;
@@ -72,6 +74,7 @@ export function createThingPlay({
   const look = (ship, t = 0) => {
     near = null;
     hazardAt = null;
+    band = null;
     let best = Infinity;
     for (const s of sectors()) {
       // a planet you're in orbit round: survey it, probe it, search its secret moon, brave it
@@ -89,14 +92,16 @@ export function createThingPlay({
           }
           // a mined-out moon's workings: salvaged once from inside the band of tailings round it
           for (const mm of p.moonList ?? []) {
-            if (!mm.mined || ledger.paid(`${mm.id}:workings`)) continue;
+            if (!mm.mined) continue;
             const mc = moonAt(mm, p, t);
             const dm = len(mc, ship);
             const w = actionOf('workings').near;
             if (dm < mm.radius * 1.2 || dm > mm.radius * w) continue;
+            band = { id: mm.id, at: mc, r: mm.radius };
+            if (ledger.paid(`${mm.id}:workings`)) continue;
             if (dm - mm.radius * w < best) {
               best = dm - mm.radius * w;
-              near = { id: `${mm.id}:workings`, kind: 'workings', verb: 'salvage', row: { ...mm, name: THINGS.workings(mm.name ?? p.name) }, sector: s, rock: { at: mc, r: dm - 3 } };
+              near = { id: `${mm.id}:workings`, kind: 'workings', verb: 'salvage', row: { ...mm, name: THINGS.workings(mm.name ?? p.name) }, sector: s, rock: { at: mc, r: dm - 10 } };
             }
           }
           const m = tr.secret && p.moonList?.[tr.secret.moon];
@@ -191,7 +196,7 @@ export function createThingPlay({
     const id = n.id ?? `${n.sector?.id}:t${n.i}`;
     const body = n.rock ?? { at: rowAt(n.row, 0), r: (n.row?.size ?? 0) * 0.6 };
     const face = ship ? faceOf(body, ship) : { at: body.at, out: null };
-    const stowed = stow?.({ kind: n.kind, id, sector: n.sector, worked: r.pay > 0, name: n.row?.name ?? null, at: face.at, toward: face.out }) ?? null;
+    const stowed = stow?.({ kind: n.kind, id, sector: n.sector, worked: r.pay > 0, name: n.row?.name ?? null, at: face.at, toward: face.out, size: body.r }) ?? null;
     if (stowed) {
       if (r.trap && stowed !== HOLD.stripped(n.row?.name ?? null)) trap?.(n.row);
       return stowed;
@@ -204,6 +209,7 @@ export function createThingPlay({
   return {
     ledger,
     work,
+    band: () => band,
     near: () => (near ? { id: near.id, kind: near.kind, verb: verbOf(near), name: near.row.name } : null),
     surveys: () => surveys,
     update(state, dt, t) {

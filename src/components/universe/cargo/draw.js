@@ -8,12 +8,19 @@
 // Made once, warmed once (the scene's prepare), written each frame there are
 // pieces.
 //
-// createDriftDraw(group, { prepare }) → { update(pieces, t, ship), warm(prepare), draws() → meshes shown, dispose() }
+// Where ore broke off a rock, a chip: a pale, fresh-broken scoop pressed into its face, kept while the
+// visit lasts (CHIPS at most, the oldest let go), one more instanced draw while any is in view.
+//
+// Inside a mined-out moon's band of tailings, its dust round the ship: motes fixed in the world, lit,
+// fading out at the edge of the box they're kept in, so the band reads against the moon behind it.
+//
+// createDriftDraw(group, { prepare, tier }) → { update(pieces, t, ship), chip({ at, out, size }), dust(ship | null), warm(prepare),
+//   draws() → meshes shown, dispose() }
 //   ship: { x, y, z } or null (the beams start there)
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { rock } from '../../../lib/three/rock';
+import { grained, rock, rockMaterial, stone } from '../../../lib/three/rock';
 import { hot } from '../../../lib/three/canvasTexture';
 import { PALETTE } from '../palette';
 import { DRIFT } from './drift';
@@ -68,7 +75,14 @@ const s = new THREE.Vector3();
 const axis = new THREE.Vector3();
 const col = new THREE.Color();
 
-export function createDriftDraw(group, { prepare = null } = {}) {
+export const CHIPS = 32;
+const DUST = 260;
+const BOX = 56; // (map units: ten of the tractor's reach would be too thin to read, the band too wide to fill)
+const DUST_TINT = new THREE.Color('#d9cbb4').multiplyScalar(0.9);
+const CHIP = '#b9ad98'; // (fresh stone, under the weathered skin: the palette's bone, a shade greyer)
+const up = new THREE.Vector3(0, 1, 0);
+
+export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
   const root = new THREE.Group();
   root.name = 'cargo-drift';
   group.add(root);
@@ -103,9 +117,60 @@ export function createDriftDraw(group, { prepare = null } = {}) {
   beams.frustumCulled = false;
   beams.visible = false;
   root.add(beams);
+  // the chips: a flattened stone, pale, its grain on it, set into the rock along the way out of its face
+  const chips = new THREE.InstancedMesh(stone(5, { detail: 2 }), grained(rockMaterial({ tier })), CHIPS);
+  chips.material.color.set(CHIP);
+  chips.name = 'cargo-chips';
+  chips.count = 0;
+  chips.visible = false;
+  root.add(chips);
+  const chipList = [];
+  const chipAt = (c, i) => {
+    q.setFromUnitVectors(up, axis.set(c.out[0], c.out[1], c.out[2]));
+    const k = c.size;
+    s.set(k, k * 0.3, k);
+    // (pressed in: its middle a little under the face, so its rim is what shows)
+    p.set(c.at[0] - c.out[0] * k * 0.12, c.at[1] - c.out[1] * k * 0.12, c.at[2] - c.out[2] * k * 0.12);
+    chips.setMatrixAt(i, m4.compose(p, q, s));
+  };
+
+  // the tailings' dust: DUST motes in a box BOX wide round the ship, each fixed in the world and
+  // wrapped round as the ship moves (so flying through it, it streams past)
+  const dustBase = new Float32Array(DUST * 3);
+  for (let i = 0; i < DUST * 3; i++) dustBase[i] = (Math.sin(i * 12.9898 + 78.233) * 43758.5453) % 1;
+  const dPos = new Float32Array(DUST * 3);
+  const dCol = new Float32Array(DUST * 3);
+  const dustGeo = new THREE.BufferGeometry();
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3).setUsage(THREE.DynamicDrawUsage));
+  dustGeo.setAttribute('color', new THREE.BufferAttribute(dCol, 3).setUsage(THREE.DynamicDrawUsage));
+  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: 3, map: glints.material.map, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  dust.name = 'cargo-dust';
+  dust.frustumCulled = false;
+  dust.visible = false;
+  root.add(dust);
+  const placeDust = (ship) => {
+    const lo = [ship.x - BOX / 2, ship.y - BOX / 2, ship.z - BOX / 2];
+    for (let i = 0; i < DUST; i++) {
+      let d2 = 0;
+      for (let a = 0; a < 3; a++) {
+        const b = Math.abs(dustBase[i * 3 + a]) * BOX;
+        const w = lo[a] + ((((b - lo[a]) % BOX) + BOX) % BOX);
+        dPos[i * 3 + a] = w;
+        const o = (w - (lo[a] + BOX / 2)) / (BOX / 2);
+        d2 += o * o;
+      }
+      const k = Math.max(0, 1 - d2) * (0.55 + 0.45 * Math.abs(dustBase[i * 3]));
+      dCol.set([DUST_TINT.r * k, DUST_TINT.g * k, DUST_TINT.b * k], i * 3);
+    }
+    dustGeo.attributes.position.needsUpdate = true;
+    dustGeo.attributes.color.needsUpdate = true;
+  };
+
   // (warmed once with something to draw, then hidden again)
   const warm = (prepare) => {
     for (const m of Object.values(meshes)) (m.count = 1), (m.visible = true);
+    dust.visible = true;
+    if (!chipList.length) (chips.count = 1), (chips.visible = true);
     glintGeo.setDrawRange(0, 1);
     glints.visible = true;
     beamGeo.setDrawRange(0, 2);
@@ -114,6 +179,9 @@ export function createDriftDraw(group, { prepare = null } = {}) {
       for (const m of Object.values(meshes)) if (!m.userData.live) (m.count = 0), (m.visible = false);
       if (!glints.userData.live) glints.visible = false;
       if (!beams.userData.live) beams.visible = false;
+      chips.count = chipList.length;
+      chips.visible = chipList.length > 0;
+      if (!dust.userData.live) dust.visible = false;
     });
   };
   if (prepare) warm(prepare);
@@ -164,7 +232,32 @@ export function createDriftDraw(group, { prepare = null } = {}) {
       }
     },
     warm,
-    draws: () => KINDS.reduce((n, k) => n + (meshes[k].visible ? [meshes[k].material].flat().length : 0), 0) + (glints.visible ? 1 : 0) + (beams.visible ? 1 : 0),
+    // the band's dust round the ship, or none
+    dust(ship) {
+      dust.userData.live = Boolean(ship);
+      dust.visible = Boolean(ship);
+      if (ship) placeDust(ship);
+    },
+    // a chip where a rock broke (at its face, `out` the way out of it, `size` the rock's radius)
+    chip({ at, out, size }) {
+      if (!at || !out || !(size > 0)) return;
+      // (a scoop a fifth of the rock across, never smaller than the ship nor bigger than four units; moved
+      // round the face a little each time, so a rock worked again shows its scoops side by side)
+      const k = Math.min(4, Math.max(0.5, size * 0.2));
+      const j = chipList.length * 2.399;
+      const side = new THREE.Vector3(out[0], out[1], out[2]).cross(Math.abs(out[1]) < 0.9 ? up : axis.set(1, 0, 0)).normalize();
+      const other = new THREE.Vector3(out[0], out[1], out[2]).cross(side);
+      const r = k * 0.6 * Math.min(1, chipList.length);
+      const at2 = [0, 1, 2].map((a) => at[a] + (side.getComponent(a) * Math.cos(j) + other.getComponent(a) * Math.sin(j)) * r);
+      if (chipList.length >= CHIPS) chipList.shift();
+      chipList.push({ at: at2, out: [...out], size: k });
+      chipList.forEach(chipAt);
+      chips.count = chipList.length;
+      chips.visible = true;
+      chips.instanceMatrix.needsUpdate = true;
+      chips.computeBoundingSphere();
+    },
+    draws: () => KINDS.reduce((n, k) => n + (meshes[k].visible ? [meshes[k].material].flat().length : 0), 0) + (glints.visible ? 1 : 0) + (beams.visible ? 1 : 0) + (chips.visible ? 1 : 0) + (dust.visible ? 1 : 0),
     dispose() {
       for (const m of Object.values(meshes)) {
         m.geometry.dispose();
@@ -176,6 +269,11 @@ export function createDriftDraw(group, { prepare = null } = {}) {
       glints.material.dispose();
       beamGeo.dispose();
       beams.material.dispose();
+      dustGeo.dispose();
+      dust.material.dispose();
+      chips.geometry.dispose();
+      chips.material.dispose();
+      chips.dispose();
       root.removeFromParent();
     },
   };
