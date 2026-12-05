@@ -20,6 +20,7 @@ import { createMesh } from './mesh';
 import { PARTS, coveredFrame } from './parts';
 import { CLOCK, DOORS, LAMPS, PLAN, floors, footprints } from './plan';
 import { lantern } from './dressing';
+import { createFlags } from './flags';
 import { FAR, createFarCastle } from './far';
 import { createCastleMaterials } from './materials';
 import { heightAt } from '../terrain';
@@ -86,6 +87,9 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
   }
   group.add(fine);
   let fineOn = true;
+  // (the pennants on the lesser towers, one draw, in the wind on the materials’ clock: mid and up)
+  const flags = tier === 'low' ? null : createFlags({ house, time: materials.uniforms.uTime });
+  if (flags) group.add(flags.mesh);
   // the covered bridge, in its own group from its west gate, turned and tilted to the stone circle
   const spec = PLAN.find((p) => p.kind === 'covered');
   const frame = coveredFrame(spec);
@@ -240,6 +244,7 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
       rod.geometry.dispose();
       bob.geometry.dispose();
       far.dispose();
+      flags?.dispose();
       materials.dispose();
     },
   };
