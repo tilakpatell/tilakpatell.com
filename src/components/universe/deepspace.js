@@ -52,6 +52,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { DEEP, WONDERS, binaryAt, planetAt, reachOf } from './deep';
+import { systemOf } from './systems';
+import { WORLD_LIGHT } from './lighting';
+import { spaceSuns } from '../../lib/space/starlight';
 import { TILT } from './maw';
 import { blackHoleParts } from './blackHole';
 import { rng } from './kit';
@@ -76,6 +79,11 @@ const LABEL_H = 0.15; // a name's height on screen, in clip units (about a thirt
 const LABEL_W = 1024; // a name's row in the atlas, in px
 const LABEL_RH = 128;
 const HOME_LIGHT = new THREE.Color(1.0, 0.96, 0.9).multiplyScalar(1.55); // the home sun, far out here
+// how much of it a giant takes where it is (systems.js: by the square of its distance, never under the
+// map's own floor), against the old light, which was the floor's: so the furthest is lit as it was
+const giantShare = (id) => (systemOf(id)?.share ?? WORLD_LIGHT.least) / WORLD_LIGHT.least;
+// (the world shader has no ambient of its own, so the light of space is all a rogue has: a little over its plain strength)
+const ROGUE_LIFT = 1.6;
 
 const SUBTITLE = {
   lantern: 'pulsar',
@@ -672,6 +680,8 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
     const bands = own(bandTexture(w.colors, w.id, { soft: ice ? 6 : 0 }));
     const mat = world(ice ? 'ICE' : 'GAS', {
       light: homeW,
+      // (the home sun's light this far out, by the square of the distance: systems.js's share of it)
+      lightColor: HOME_LIGHT.clone().multiplyScalar(giantShare(w.id)),
       radius: w.r,
       bands,
       base: ice ? '#b6e2f6' : w.colors[0],
@@ -1060,7 +1070,9 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
     const tilt = new THREE.Group();
     tilt.rotation.set(0.42, 0, 0.3);
     g.add(tilt);
-    const mat = world('ROCK', { light: homeW, radius: w.r, base: w.colors[0], accent: w.colors[1], tex: rockTex, rim: w.colors[2], rimStrength: 1.2, dusk: '#2a3a60', seed: 5.5 });
+    // (no star, so no day side: the light of space alone, lib/space/starlight.js, from the way
+    // the home sun lies as good as any; it was lit as a sun's world before, at the giants' strength)
+    const mat = world('ROCK', { light: homeW, lightColor: new THREE.Color(...spaceSuns().key).multiplyScalar(ROGUE_LIFT), radius: w.r, base: w.colors[0], accent: w.colors[1], tex: rockTex, rim: w.colors[2], rimStrength: 1.2, dusk: '#2a3a60', seed: 5.5 });
     const body = mesh(new THREE.SphereGeometry(w.r, seg(96, 56), seg(64, 36)), mat, tilt);
     halo(tilt, w.r, w.colors[2], homeW, { reach: 1.06, strength: 0.5 });
     // (an auroral oval over each pole, hanging just off the cap, as one reads from orbit)

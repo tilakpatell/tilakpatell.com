@@ -7,7 +7,8 @@ import FIXTURE from './__fixtures__/nodes.json';
 // before the lanes went; their places moved out with the spread to six on
 // 2026-10-09, scale.js's SPREAD, and again with the worlds when they moved
 // out to their neighbourhoods on 2026-11-18, neighbourhoods.js, the regions
-// with them), ids and all, since online the far fights are shared by these ids
+// with them, and with the five worlds laid at their own distances from
+// their stars on 2026-12-05, systems.js), ids and all, since online the far fights are shared by these ids
 describe('the waypoints', () => {
   it('are the lane nodes as they were', () => {
     expect(NODES.map((n) => n.id)).toEqual(FIXTURE.map((n) => n.id));

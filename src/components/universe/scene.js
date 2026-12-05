@@ -200,6 +200,7 @@ import { PHONE, createPhone } from './phone';
 import { createSupernovae } from './supernova';
 import { DEEP, WONDERS, moveBinaries, movePlanets, openness, reachOf, wonderById } from './deep';
 import { KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, dayYaw, lightAt, sunFor } from './lighting';
+import { systemOf } from './systems';
 import { createCrash } from './crash';
 import { createExplosions } from '../../lib/three/explosions';
 import { createInfall } from './infall';
@@ -549,9 +550,11 @@ export async function create(canvas, ctx) {
   // each planet lit from its own star (lighting.js's sunFor, in the map's
   // axes; turned with the map into the world's each frame: lights())
   const sunInMap = Object.fromEntries(BODIES.map((id) => [id, sunFor(id)]));
+  // (and by how far it is from that star: its share of the key, systems.js; lights() keeps each)
+  const worldLit = Object.fromEntries(BODIES.map((id) => [id, { value: 1 }]));
   const planets = [];
   for (const id of BODIES) {
-    const p = buildPlanet(byId(id), T, { sun: new THREE.Vector3(...sunInMap[id]), tier, key: keyW });
+    const p = buildPlanet(byId(id), T, { sun: new THREE.Vector3(...sunInMap[id]), tier, key: keyW, spin: systemOf(id)?.spin ?? null, share: worldLit[id] });
     p.group.position.set(...POSITIONS[id]);
     map.add(p.group);
     planets.push(p);
@@ -590,6 +593,7 @@ export async function create(canvas, ctx) {
     far: farStars,
     budget: spaceBudget,
     stars: LIGHTS, // (the hand-made lights, lighting.js's: the generated stars lit beside them)
+    space: spaceLightAt, // (and the light of space, which a world with no star shows by: rogues.js)
     drawNebula: expanseNebulae(deep.nebulae), // (its nebulae drawn by the map's one renderer: nebula/)
     prepare: (o) => sendAndWarm(o), dress: (look, o, build) => landing.dress(look, o, build), // (both declared further down)
     keyed: import.meta.env.DEV,
@@ -4960,6 +4964,11 @@ export async function create(canvas, ctx) {
     const covered = play.eclipse && l.key.id === play.eclipse.star.id ? 1 - ECLIPSE.dim * play.eclipseK : 1;
     key.intensity += Math.max(-k, Math.min(k, l.key.strength * covered - key.intensity));
     fill.intensity += Math.max(-k, Math.min(k, l.fill.strength - fill.intensity));
+    // each world in its own star's light by how far out it is, whatever the key is where the camera is
+    for (const p of planets) {
+      const sys = systemOf(p.id);
+      worldLit[p.id].value = (KEY_FULL * sys.share * (covered < 1 && sys.light === l.key.id ? covered : 1)) / Math.max(0.05, key.intensity);
+    }
     ambient.color.setRGB(...day.ambient);
     ambient.intensity = 1;
     // (the styles that read the light or the screen: Cybertron's seams, Dot Matrix's dither)
@@ -5248,7 +5257,7 @@ export async function create(canvas, ctx) {
       const d = camera.position.distanceTo(placeBound.center);
       const px = d > placeBound.radius ? (placeBound.radius / (d * tanHalf)) * (size.h / 2) : Infinity;
       const seen = viewFrustum.intersectsSphere(placeBound);
-      p.update(t, camera, px > 2 && seen);
+      p.update(t, camera, px > 2 && seen, state.spaceT); // (its day by the shared clock: the same face for every pilot)
       if (!nearAsked.has(p.id) && nearEnough({ dist: d, r: p.radius, inView: seen, focal: size.h / 2 / tanHalf })) comeNear(p.id);
     }
     near.update(camera.position, planets, state.jump?.id);

@@ -4,7 +4,11 @@ import { addBodies } from '../gen/systems';
 import { moonAt, orbitAt } from '../gen/orbits';
 import { LOOKS } from '../../galaxy/bodies';
 import { PLANET_TYPES } from '../gen/tables';
-import { AHEAD, STAR_STRENGTH, TYPE_LOOK, buildReach, createNear } from './near';
+import { AHEAD, STAR_STRENGTH, TYPE_LOOK, axisOf, buildReach, createNear } from './near';
+import { STARLIGHT, fullOf, lightShare } from '../../../lib/space/starlight';
+import { SPIN_CYCLE } from '../../../lib/space/spin';
+import { ORBIT_CYCLE, REV_K, revsFor } from '../gen/orbits';
+import { YEAR_CYCLE, YEAR_K, revsAt } from '../../../lib/space/year';
 
 const planet = (id, type, at, extra = {}) => ({ id, name: id, type, radius: 30, color: '#888888', at, orbit: 400, moons: 0, rings: false, seed: 7n, ...extra });
 const SECTOR = addBodies({
@@ -33,6 +37,16 @@ const named = (g, prefix) => {
 };
 
 describe('the nearest systems, built whole', () => {
+  it('spins on the orbits’ cycle, so a day and a year meet their own starts together', () => {
+    expect(SPIN_CYCLE).toBe(ORBIT_CYCLE);
+  });
+
+  it('keeps the year’s law the hand-made worlds read the generator’s own', () => {
+    expect(YEAR_CYCLE).toBe(ORBIT_CYCLE);
+    expect(YEAR_K).toBe(REV_K);
+    for (let out = 60; out < 60000; out *= 1.17) expect(revsAt(out)).toBe(revsFor(out));
+  });
+
   it('has a look for every planet type, and every look is real', () => {
     for (const { type } of PLANET_TYPES) expect(LOOKS[TYPE_LOOK[type]], type).toBeTruthy();
     for (const id of Object.values(TYPE_LOOK)) expect(LOOKS[id], id).toBeTruthy();
@@ -85,7 +99,7 @@ describe('the nearest systems, built whole', () => {
       const m = made.find((b) => b.opts.small);
       expect(m.group.position.toArray()).toEqual(moonAt(moons[0], A.planets[0], t));
     }
-    expect(near.stars()).toEqual([{ id: 'A', at: A.at, r: 150, colour: '#fff4ea', strength: STAR_STRENGTH.G, reach: A.reach * 3 }]);
+    expect(near.stars()).toEqual([{ id: 'A', at: A.at, r: 150, colour: '#fff4ea', strength: STAR_STRENGTH.G, reach: A.reach * 3, full: fullOf(A.star) }]);
     const solids = near.solids();
     expect(solids.map((s) => s.id)).toEqual(['A', 'A:0', ...moons.map((m) => m.id), 'A:1']);
     const row = solids[1];
@@ -115,6 +129,53 @@ describe('the nearest systems, built whole', () => {
     const at = orbitAt(A.planets[0], 0);
     const want = new THREE.Vector3(A.at[0] - at[0], A.at[1] - at[1], A.at[2] - at[2]).normalize();
     expect(dir.distanceTo(want)).toBeLessThan(1e-9);
+  });
+
+  it('lights a world by the square of how far out it goes round: the inner bright, the outer dim, a moon as its planet', () => {
+    const { build, made } = fakeBuild();
+    const near = createNear(new THREE.Group(), { budget: { systemsBuilt: 1 }, build, perFrame: Infinity });
+    near.update(SECTOR.systems, [A.at[0] - 200, 0, 0], 0, null);
+    const by = (id) => made.find((b) => b.opts.of.id === id).suns[0].color;
+    const full = fullOf(A.star);
+    const star = new THREE.Color(A.star.color);
+    // (A:0 goes round 450 out, inside the star's full distance: the most; A:1 900 out)
+    expect(by('A:0').r).toBeCloseTo(star.r * STARLIGHT.most, 6);
+    expect(by('A:1').r).toBeCloseTo(star.r * lightShare(900, full), 6);
+    expect(by('A:1').r).toBeLessThan(by('A:0').r);
+    // (its colour stays the star's: only how much of it)
+    expect(by('A:1').g / by('A:1').r).toBeCloseTo(star.g / star.r, 6);
+    for (const m of A.planets[0].moonList) expect(by(m.id).r).toBeCloseTo(by('A:0').r, 9);
+    // and the star tells what else it lights how far its full light goes (rogues.js)
+    expect(near.stars()[0].full).toBe(full);
+  });
+
+  it('turns every planet and moon on an axis of its own, on the shared clock', () => {
+    const { build, made } = fakeBuild();
+    const near = createNear(new THREE.Group(), { budget: { systemsBuilt: 1 }, build, perFrame: Infinity });
+    const cam = [A.at[0] - 200, 0, 0];
+    const epoch = 1_800_000_000;
+    near.update(SECTOR.systems, cam, epoch, null, 0, 0);
+    const then = made.map((b) => b.group.quaternion.clone());
+    near.update(SECTOR.systems, cam, epoch + 7, null, 0, 0);
+    const y = new THREE.Vector3(0, 1, 0);
+    made.forEach((b, i) => {
+      const id = b.opts.of.id;
+      expect(b.group.quaternion.length(), id).toBeCloseTo(1, 9);
+      // it has turned, about a pole that has not moved
+      expect(b.group.quaternion.angleTo(then[i]), id).toBeGreaterThan(0.05);
+      expect(y.clone().applyQuaternion(b.group.quaternion).distanceTo(y.clone().applyQuaternion(then[i])), id).toBeLessThan(1e-9);
+    });
+    // each its own axis and its own day
+    const poles = new Set(made.map((b) => y.clone().applyQuaternion(b.group.quaternion).toArray().map((v) => v.toFixed(3)).join()));
+    expect(poles.size).toBe(made.length);
+    // a ringed world stands upright in its ring
+    const ringed = made.find((b) => b.opts.of.id === 'A:0');
+    expect(y.clone().applyQuaternion(ringed.group.quaternion).distanceTo(axisOf(A.planets[0]))).toBeLessThan(1e-9);
+    // and the same clock gives the same face, whoever asks
+    const other = fakeBuild();
+    const again = createNear(new THREE.Group(), { budget: { systemsBuilt: 1 }, build: other.build, perFrame: Infinity });
+    again.update(SECTOR.systems, cam, epoch + 7, null, 0, 0);
+    other.made.forEach((b, i) => expect(b.group.quaternion.angleTo(made[i].group.quaternion)).toBeLessThan(1e-9));
   });
 
   it('keeps a system to 1.3 × its reach, then lets it go and frees it', () => {
