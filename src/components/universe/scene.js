@@ -2418,6 +2418,7 @@ export async function create(canvas, ctx) {
       state.at = state.sel && orbiting(state.ship, null) === state.sel ? state.sel : null;
       state.yaw = -state.ship.heading;
       first.started(state.ship);
+      state.carryFrom = state.worldT; // (placed where the worlds are at this time: carried from it on the first frame, worldCarry.js's since)
     }
     state.view = state.seat;
     if (!was) retarget(state.pose ? 1600 : 0);
@@ -5177,6 +5178,8 @@ export async function create(canvas, ctx) {
       }
     }
     if (!state.held && state.ship) {
+      if (state.carryFrom != null) worldCarry.since(state.carryFrom);
+      state.carryFrom = null;
       state.ship = worldCarry.step(state.ship, { here: onFoot() ? foot.id : state.at, going: state.jump?.id ?? state.auto?.id ?? state.pending?.id ?? null, t: wt, dt });
       state.beside = worldCarry.beside();
     }

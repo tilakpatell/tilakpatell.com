@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { followed, placesIn } from './worldsFollow.fixture';
-import { MOVERS } from './systems';
+import { followed, nearOf, placesIn } from './worldsFollow.fixture';
+import { MOVERS, STATIONS_ORBIT, systemOf } from './systems';
+import { LAID, POSITIONS, REACH } from './layout';
+import { ride, unride } from './worldsNow';
 import * as layout from './layout';
 import * as deep from './deep';
 import * as ship from './ship';
@@ -38,5 +40,39 @@ describe('nothing is left pointing at where a world was', () => {
     // a ramp rides, a war's line turns: both are found
     expect(rows.some((r) => r.how === 'rides' && /^waypoints\.NODES\./.test(r.path))).toBe(true);
     expect(rows.some((r) => r.id === 'breakingbad' && r.how === 'turns' && /^wars\./.test(r.path))).toBe(true);
+    // the stations go round too, each with its own (its solid, its goal, its destination, its mark, its ramp)
+    expect(MOVERS.filter((id) => systemOf(id).kind === 'station')).toHaveLength(STATIONS_ORBIT ? 6 : 0);
+  });
+
+  it('looks round a station as far as its own things go, and no further: past four reaches is the home system’s', () => {
+    // (inside four reaches: its ramp, 1.6 off, its park, reach + 4, its label; what lies further, out to the
+    // next station 140 away, is the sun's, the home sector's, the chart's and the ships' own hull offsets, none
+    // of a station's: measured 2026-12-05 by widening the look to seven reaches)
+    for (const id of MOVERS) {
+      if (systemOf(id).kind !== 'station') expect(nearOf(id), id).toBe(3000);
+      else {
+        expect(nearOf(id), id).toBe(4 * REACH[id]);
+        expect(nearOf(id), id).toBeGreaterThan(REACH[id] + 4);
+        expect(nearOf(id), id).toBeLessThan(Math.hypot(LAID[id][0], LAID[id][2])); // (short of the sun's middle, and of the next station)
+      }
+    }
+  });
+
+  it('catches a station’s ramp, park, label or copied place left behind, and lets one that rides go', () => {
+    const id = 'projects';
+    const at = LAID[id];
+    const r = REACH[id];
+    const planted = {
+      copy: [...POSITIONS[id]], // (a copy of its place, taken once)
+      ramp: [at[0] + 1.6 * r, at[1], at[2]],
+      park: { x: at[0], y: at[1] + 0.3, z: at[2] + r + 4 },
+      label: { at: [at[0], at[1] + 1.2 * r, at[2]] },
+      ridden: [at[0] - 1.6 * r, at[1], at[2]],
+    };
+    ride(id, planted.ridden);
+    const rows = followed({ planted }, [id]);
+    unride(planted.ridden);
+    const how = Object.fromEntries(rows.map((row) => [row.path, row.how]));
+    expect(how).toEqual({ 'planted.copy': 'still', 'planted.ramp': 'still', 'planted.park': 'still', 'planted.label.at': 'still', 'planted.ridden': 'rides' });
   });
 });
