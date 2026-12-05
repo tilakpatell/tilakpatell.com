@@ -69,25 +69,29 @@ const templates = new Map();
 // room’s 800,000, and its seated cloth is the least whole of the three)
 export const cutFor = (rt) => ({ ultra: 'hq', high: 'mid', mid: 'mid', low: 'lo' })[rt?.quality?.tier ?? 'high'] ?? 'mid';
 
-export function loadFigure(name, rt) {
+// bare: the body alone, none of its own clips (a crowd bakes the library's, fetched once for every body,
+// where its own idle, walk and run were three files a body before the veil lifted); cut: a cut other than
+// the tier's (a crowd's far and distant places are cut from the small one: crowd.js)
+export function loadFigure(name, rt, { bare = false, cut = null } = {}) {
   const body = Object.hasOwn(CAST.figures, name) ? name : STAND_IN[name] ?? CROWD[0];
   const entry = CAST.figures[body];
-  const model = cutOf(entry, rt?.quality?.tier);
-  if (templates.has(model)) return templates.get(model);
-  const files = [model, ...LOCO.map((clip) => entry.clips[clip])];
+  const model = (cut && entry?.cuts?.[cut]) || cutOf(entry, rt?.quality?.tier);
+  const key = bare ? `${model}|bare` : model;
+  if (templates.has(key)) return templates.get(key);
+  const files = [model, ...(bare ? [] : LOCO.map((clip) => entry.clips[clip]))];
   const load = async (file) => file ? rt?.assets?.gltf?.(`${OWN}/${file}`) : null;
   const p = Promise.all(files.map((file) => load(file).catch(() => null)))
-    .then(([g, ...clips]) => made(body, g, clips, entry))
+    .then(([g, ...clips]) => made(body, g, clips, entry, { bare }))
     .catch(() => null);
-  templates.set(model, p);
-  p.then((tpl) => !tpl && templates.get(model) === p && templates.delete(model));
+  templates.set(key, p);
+  p.then((tpl) => !tpl && templates.get(key) === p && templates.delete(key));
   return p;
 }
 
 // Lane B’s cut for the device’s detail (cutFor’s rule): hq on ultra, the plain one on high and mid, lo on low
 export const cutOf = (entry, tier = 'high') => (entry?.cuts ? (entry.cuts[cutFor({ quality: { tier } })] ?? entry.cuts.mid ?? null) : null);
 
-async function made(name, g, files, entry = null) {
+async function made(name, g, files, entry = null, { bare = false } = {}) {
   const scene = g?.scene;
   const hips = scene?.getObjectByName('Hips');
   if (!hips?.parent) return null;
@@ -143,21 +147,24 @@ async function made(name, g, files, entry = null) {
     if (a) own[c] = a;
   });
   // (a figure of the shared rig without its own walk takes the library’s, fitted to its hips)
-  if (LOCO.some((clip) => !own[clip])) {
+  // (a bare body takes its library clips as its crowd asks for them, never the three here)
+  if (!bare && LOCO.some((clip) => !own[clip])) {
     const key = `hogwarts:${name}`;
     const got = await Promise.all(LOCO.map((c) => own[c] ?? forFigure(c, { hipsY, up, key, rest }).catch(() => null)));
     LOCO.forEach((c, i) => {
       if (!own[c] && got[i]) own[c] = got[i];
     });
   }
-  if (!own.idle && !own.walk) return null;
+  if (!bare && !own.idle && !own.walk) return null;
   if (own.walk) faceAhead(own, up);
   const box = new THREE.Box3().setFromObject(scene);
   const ground = box.isEmpty() ? 0 : box.min.y;
   const crown = scene.getObjectByName('head_end') ?? scene.getObjectByName('Head');
   const top = (crown ? crown.getWorldPosition(new THREE.Vector3()).y : box.max.y) - ground;
   if (!(top > 0.1)) return null;
-  return { name, scene, own, up, hipsY, rest, ahead: own.walk ? heading(own.walk, up) : null, top, ground, height: entry?.height ?? null };
+  // (a bare body faces where Meshy's own walks do, straight ahead: their hips' twist is 0.01 to 0.03, measured;
+  // without it the library would fetch a walk of its own only to read its heading)
+  return { name, scene, own, up, hipsY, rest, ahead: own.walk ? heading(own.walk, up) : bare ? 0 : null, top, ground, height: entry?.height ?? null };
 }
 
 // A skinned mesh’s reach: a sphere round it as it stands, grown to hold it

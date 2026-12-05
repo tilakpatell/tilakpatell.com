@@ -1,8 +1,8 @@
 // The party carries on over the island: sparkler fountains all round its
 // rim, confetti coming down over the exhibits, hearts going up, fireworks
-// round it, LED cubes circling it, a disco ball hung over it, beams from the
-// rim into the dark, and a ring of dancers just inside the edge. Nothing on
-// the island is moved for it: it goes round what’s there.
+// round it, LED cubes circling it, a disco ball hung over it, beams into the
+// dark from moving heads round the rim, and a ring of dancers just inside the
+// edge. Nothing on the island is moved for it: it goes round what’s there.
 //
 // buildIslandParty({ detail }) → { group, update(dt, t), setView(px), fire(what), dispose }
 
@@ -11,6 +11,7 @@ import { createKit } from './herokit';
 import { createFolk } from './herofolk';
 import { makeFx } from './herofx';
 import { discoBall, ledCubes } from './heroprops';
+import { movingHead } from './herobeams';
 
 const RIM = 26.4; // (the island’s edge is 27 metres out: ./universe.js ISLAND)
 const CONFETTI = [0xff2fa0, 0xffd23a, 0x2fd0ff, 0x7aff6a, 0xffffff, 0xff6a2a];
@@ -34,16 +35,11 @@ export function buildIslandParty({ detail = 'high' } = {}) {
   add(makeFx({ count: Math.round(1600 * k), kind: 'fireworks', shape: 'sparkle', size: 0.7, from: () => [0, 18, 0], color: () => 0xffffff, additive: true, box: [70, 18, 70], life: 3, rate: 11, groups: 6, glow: 2.2, seed: 24 }));
   const glitter = add(makeFx({ count: Math.round(900 * k), kind: 'burst', shape: 'sparkle', size: 0.25, from: () => [0, 4, 0], color: (i) => (i % 2 ? 0xffd86a : 0xe0e8ff), dir: [0, 1, 0], additive: true, rate: 16, life: 5, glow: 2.5, seed: 25 }));
 
-  // the beams from the rim, turning slowly
-  const beams = [];
-  const geo = kit.keep(new THREE.CylinderGeometry(0.2, 3, 60, 18, 1, true).translate(0, 30, 0));
-  [0xff2fa0, 0x2fd0ff, 0xffd23a, 0x7aff6a, 0xff2fa0, 0x2fd0ff].forEach((hex, i) => {
-    const m = kit.keep(new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.07, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-    const b = new THREE.Mesh(geo, m);
+  // the beams from the rim, each out of a moving head on the ground, circling slowly
+  const beamTime = { value: 0 };
+  const heads = [0xff2fa0, 0x2fd0ff, 0xffd23a, 0x7aff6a, 0xff2fa0, 0x2fd0ff].map((hex, i) => {
     const a = (i / 6) * Math.PI * 2;
-    b.position.set(Math.cos(a) * RIM, 0, Math.sin(a) * RIM);
-    group.add(b);
-    beams.push(b);
+    return movingHead(kit, group, [Math.cos(a) * RIM, 0, Math.sin(a) * RIM], hex, { time: beamTime, len: 60, strength: 0.5 });
   });
 
   // dancers just inside the rim
@@ -64,7 +60,8 @@ export function buildIslandParty({ detail = 'high' } = {}) {
       now = t;
       for (const m of movers) m.update(dt, t);
       for (const f of fx) f.uniforms.time.value = t;
-      beams.forEach((b, i) => b.rotation.set(Math.sin(t * 0.4 + i) * 0.4, 0, Math.cos(t * 0.33 + i * 1.7) * 0.4));
+      beamTime.value = t;
+      heads.forEach((h, i) => h.aim(i * 1.05 + t * 0.35, 0.32 + Math.sin(t * 0.5 + i * 1.3) * 0.2));
       folk.update(t);
     },
     setView(px) {
@@ -75,6 +72,7 @@ export function buildIslandParty({ detail = 'high' } = {}) {
     },
     dispose() {
       folk.dispose();
+      for (const h of heads) h.dispose();
       for (const f of fx) f.dispose();
       kit.dispose();
     },

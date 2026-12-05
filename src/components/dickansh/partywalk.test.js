@@ -43,16 +43,36 @@ describe('walking the party at Granby Ct', () => {
     expect(h.z).not.toBeCloseTo(8, 1);
   });
 
-  it('steps up onto the hero’s dais and down off it, past him', () => {
+  it('steps up onto the hero’s dais and down off it, past him, onto the dance floor', () => {
     const [{ round, y }] = PARTY_FLOORS;
+    const dance = PARTY_FLOORS.find((f) => f.box);
     // (a pace to his side: he's stood in the middle of it)
     const x = round[0] + 1.2;
     const half = Math.sqrt(round[2] ** 2 - 1.2 ** 2);
-    let h = go(at(x, round[1] + half + 1), { move: 1 }, 1.2);
+    let h = at(x, round[1] + half + 1);
+    expect(h.y).toBeCloseTo(dance.y, 5);
+    h = go(h, { move: 1 }, 1.2);
     expect(h.y).toBeCloseTo(y, 5);
     h = go(h, { move: 1 }, 3);
     expect(h.z).toBeLessThan(round[1] - half);
+    expect(h.y).toBeCloseTo(dance.y, 5);
+  });
+
+  it('steps up onto the dance floor from the lawn, and off it again', () => {
+    const dance = PARTY_FLOORS.find((f) => f.box);
+    let h = at(dance.box[1] + 1.5, 4, Math.PI / 2); // (east of it, facing west: a quarter turn left)
     expect(h.y).toBe(0);
+    h = go(h, { move: 1 }, 1);
+    expect(h.x).toBeLessThan(dance.box[1]);
+    expect(h.y).toBeCloseTo(dance.y, 5);
+    h = go(h, { move: -1 }, 2);
+    expect(h.x).toBeGreaterThan(dance.box[1]);
+    expect(h.y).toBe(0);
+  });
+
+  it('keeps the searchlights’ trailers in the way, outside the gate', () => {
+    expect(blocked(-13, 49, 0, BODY, walk)).toBe(true);
+    expect(blocked(13, 49, 0, BODY, walk)).toBe(true);
   });
 
   it('can’t walk through the birthday boy', () => {

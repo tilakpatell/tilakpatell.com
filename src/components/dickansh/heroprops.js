@@ -4,15 +4,15 @@
 // mushrooms, the dancing tube men, the giant spinning shades, the golden
 // dancing horse, the champagne tower, the award trophies, the karaoke and
 // confession microphones, the heart arch and the proposal stage, the
-// breakup bench, the rain-dance platform, the wedding mandap, the dosa
-// station and the stalls beside it, the wind machine, the confetti cannons,
-// the temple elephant and the DJ’s lift.
+// breakup bench, the rain-dance platform, the wedding mandap, the banana-leaf
+// table, the wind machine, the confetti cannons, the temple elephant and the
+// DJ’s lift. The food stalls are ./herostalls.js's.
 //
 // Each: (kit, scene, at, …) → { update?(dt, t), … }
 
 import * as THREE from 'three';
 import { garland } from './mansion';
-import { heartGeometry, neonSign } from './herokit';
+import { heartGeometry, paint } from './herokit';
 
 const put = (obj, scene, p, ry = 0) => {
   obj.position.set(...p);
@@ -61,8 +61,34 @@ export function mirrorCeiling(kit, scene, [x, y, z], radius = 10, count = 28) {
   };
 }
 
+// a face of an LED cube: a panel of lights in rows behind its black frame
+// (seen close, dots; from across the lawn, a face of colour; one picture for every face)
+function ledPanel() {
+  return paint(128, 128, (g, w) => {
+    g.fillStyle = '#060609';
+    g.fillRect(0, 0, w, w);
+    g.strokeStyle = '#2a2a33';
+    g.lineWidth = 6;
+    g.strokeRect(3, 3, w - 6, w - 6);
+    const N = 8;
+    const cell = (w - 14) / N;
+    for (let i = 0; i < N; i++)
+      for (let j = 0; j < N; j++) {
+        const x = 7 + (i + 0.5) * cell;
+        const y = 7 + (j + 0.5) * cell;
+        const dot = g.createRadialGradient(x, y, 0, x, y, cell * 0.5);
+        dot.addColorStop(0, 'rgba(255, 255, 255, 1)');
+        dot.addColorStop(0.55, 'rgba(255, 255, 255, 0.85)');
+        dot.addColorStop(0.75, 'rgba(255, 255, 255, 0.12)');
+        dot.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        g.fillStyle = dot;
+        g.fillRect(x - cell / 2, y - cell / 2, cell, cell);
+      }
+  });
+}
+
 export function ledCubes(kit, scene, n, place) {
-  const mat = kit.keep(new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
+  const mat = kit.keep(new THREE.MeshBasicMaterial({ color: 0xffffff, map: kit.keep(ledPanel()), toneMapped: false }));
   const im = new THREE.InstancedMesh(kit.keep(new THREE.BoxGeometry(1, 1, 1)), mat, n);
   im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   const spots = Array.from({ length: n }, (_, i) => place(i));
@@ -78,7 +104,7 @@ export function ledCubes(kit, scene, n, place) {
         p.set(c[0], c[1] + Math.sin(t * 0.8 + i) * 0.6, c[2]);
         q.setFromEuler(e.set(t * 0.7 + i, t * 0.9 + i * 2, 0));
         im.setMatrixAt(i, m.compose(p, q, s.setScalar(c[3] ?? 1.2)));
-        hsl.setHSL((t * 0.08 + i * 0.13) % 1, 1, 0.55).multiplyScalar(2.6);
+        hsl.setHSL((t * 0.08 + i * 0.13) % 1, 1, 0.55).multiplyScalar(3.8);
         im.setColorAt(i, hsl);
       });
       im.instanceMatrix.needsUpdate = true;
@@ -379,56 +405,6 @@ export function mandap(kit, scene, [x, z], ry = 0) {
   fire.position.set(x, 2, z);
   scene.add(fire);
   return { update: (dt, t) => (fire.intensity = 10 + Math.sin(t * 13) * 2 + Math.sin(t * 7.3) * 2) };
-}
-
-// the dosa station: a counter, a tawa with dosas on it, the batter, the chutneys
-export function dosaStation(kit, scene, [x, z], ry = 0) {
-  const steel = kit.mat('steel', { color: 0xc8ccd2, metalness: 1, roughness: 0.3 });
-  const tawa = kit.mat('tawa', { color: 0x151515, metalness: 0.6, roughness: 0.5 });
-  const dosa = kit.mat('dosa', { color: 0xd99a3a, roughness: 0.7 });
-  const counter = kit.mat('counter', { color: 0x7a0a14, roughness: 0.6 });
-  const c = Math.cos(ry);
-  const s = Math.sin(ry);
-  const at = (dx, y, dz) => [x + dx * c + dz * s, y, z - dx * s + dz * c];
-  kit.add('box', counter, { p: at(0, 0.5, 0), r: [0, ry, 0], s: [6, 1, 1.6] });
-  kit.add('box', steel, { p: at(0, 1.02, 0), r: [0, ry, 0], s: [6.1, 0.05, 1.7] });
-  kit.add('cyl', tawa, { p: at(-1, 1.1, 0), s: [1.6, 0.08, 1.6] });
-  for (let i = 0; i < 4; i++) kit.add('cone', dosa, { p: at(0.8 + i * 0.55, 1.2, 0.1), r: [0, ry, Math.PI / 2], s: [0.35, 1.1, 0.35] });
-  for (const [dx, hex] of [
-    [-2.5, 0xf2ede2],
-    [-2.1, 0xd94a1e],
-    [-1.7, 0x3a8a3a],
-  ]) {
-    kit.add('cyl', steel, { p: at(dx, 1.12, 0.45), s: [0.34, 0.14, 0.34] });
-    kit.add('cyl', kit.mat(`chutney${hex}`, { color: hex, roughness: 0.6 }), { p: at(dx, 1.19, 0.45), s: [0.3, 0.02, 0.3] });
-  }
-  // the canopy over it
-  for (const dx of [-3, 3]) kit.add('cyl', steel, { p: at(dx, 1.6, -0.7), s: [0.08, 3.2, 0.08] });
-  kit.add('box', kit.mat('awning', { color: 0xffc21a, roughness: 0.7 }), { p: at(0, 3.25, -0.2), r: [0.25, ry, 0], s: [6.4, 0.1, 2], order: 'YXZ' });
-  const sign = neonSign(kit, [{ text: 'LIVE DOSA', color: '#ffb020' }], { w: 4.4, h: 1.1, frame: '#ff3a3a' });
-  put(sign, scene, at(0, 4.1, -0.6), ry);
-  return { tawa: new THREE.Vector3(...at(-1, 1.2, 0)), cook: at(-1, 0, -0.9) };
-}
-
-// a stall beside it: filter coffee, or tender coconuts
-export function stall(kit, scene, [x, z], ry, word, hex, what) {
-  const c = Math.cos(ry);
-  const s = Math.sin(ry);
-  const at = (dx, y, dz) => [x + dx * c + dz * s, y, z - dx * s + dz * c];
-  kit.add('box', kit.mat(`stall${hex}`, { color: hex, roughness: 0.6 }), { p: at(0, 0.5, 0), r: [0, ry, 0], s: [3.2, 1, 1.4] });
-  if (what === 'coffee') {
-    const brass = kit.mat('brass');
-    for (let i = 0; i < 5; i++) {
-      kit.add('cyl', brass, { p: at(-1 + i * 0.5, 1.07, 0), s: [0.3, 0.12, 0.3] });
-      kit.add('cyl', brass, { p: at(-1 + i * 0.5, 1.25, 0), s: [0.16, 0.3, 0.16] });
-    }
-  } else {
-    const green = kit.mat('coconutGreen', { color: 0x5a8a2a, roughness: 0.6 });
-    for (let i = 0; i < 12; i++) kit.add('sphere', green, { p: at(-1.2 + (i % 6) * 0.48, 1.2 + Math.floor(i / 6) * 0.38, (Math.floor(i / 6) - 0.5) * 0.3), s: 0.45 });
-  }
-  const sign = neonSign(kit, [{ text: word, color: '#7affd0' }], { w: 3.2, h: 0.8, frame: '#22c3ff' });
-  put(sign, scene, at(0, 2.6, -0.5), ry);
-  for (const dx of [-1.5, 1.5]) kit.add('cyl', kit.mat('steel'), { p: at(dx, 1.1, -0.6), s: [0.06, 2.2, 0.06] });
 }
 
 // a long table laid with banana leaves, a meal on each

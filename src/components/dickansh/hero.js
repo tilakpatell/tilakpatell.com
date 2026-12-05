@@ -21,9 +21,12 @@
 //   twist, lean and nod, and each arm’s and leg’s angles, [left, right], in
 //   radians: fwd lifts an arm forward, out lifts it out to the side, elbow
 //   bends it; hip lifts a thigh forward, knee bends it back
-// embedFor(id, { origin, wall, start, end }) → the YouTube player’s address: the
-//   party’s wall plays silent, round and round, with nothing to press; the
-//   music plays out loud from `start` seconds (to `end`, where it’s given)
+// embedFor(id, { origin, wall, start, end, player }) → the YouTube player’s
+//   address: the party’s wall plays silent, round and round, with nothing to
+//   press; the music plays out loud from `start` seconds (to `end`, where
+//   it’s given); `player` one of ./watch.js's PLAYERS (the first by default)
+// musicAfter(failed) → what to play when a source won't: the next of MUSIC
+//   not in the Set `failed`, else the hype beat
 
 import { PLAYER } from './watch';
 
@@ -279,6 +282,11 @@ export const VIDEOS = {
   score: 'sF0UG1mP3Es', // Dhurandhar, the background score (Jio Studios)
 };
 
+// the playlist's sources in the order they're tried when one won't play
+// (its player's error); after them, the hype beat, which always will
+export const MUSIC = ['album', 'full', 'score'];
+export const musicAfter = (failed) => MUSIC.find((m) => !failed.has(m)) ?? 'hype';
+
 // the real entry, from the birthday video: 2:30 to 3:55
 export const CLIP = { id: VIDEOS.birthday, start: 150, end: 235 };
 
@@ -301,7 +309,7 @@ export const PLAYLIST = {
 };
 
 const ID = /^[\w-]{11}$/;
-export function embedFor(id, { origin, wall = false, start = 0, end = 0 } = {}) {
+export function embedFor(id, { origin, wall = false, start = 0, end = 0, player = PLAYER } = {}) {
   if (!ID.test(String(id))) return null;
   const q = new URLSearchParams({ autoplay: '1', playsinline: '1', rel: '0', enablejsapi: '1', origin: String(origin ?? '') });
   if (wall) {
@@ -310,17 +318,17 @@ export function embedFor(id, { origin, wall = false, start = 0, end = 0 } = {}) 
     if (start > 0) q.set('start', String(Math.floor(start)));
     if (end > start) q.set('end', String(Math.floor(end)));
   }
-  return `${PLAYER}/embed/${id}?${q}`;
+  return `${player}/embed/${id}?${q}`;
 }
 
 // a playlist or an album (YouTube's `list`), through the same player: the
 // wall's loops on its own, muted
 const LIST = /^[\w-]{10,64}$/;
-export function embedListFor(list, { origin, wall = false } = {}) {
+export function embedListFor(list, { origin, wall = false, player = PLAYER } = {}) {
   if (!LIST.test(String(list))) return null;
   const q = new URLSearchParams({ list, autoplay: '1', playsinline: '1', rel: '0', enablejsapi: '1', origin: String(origin ?? '') });
   if (wall) for (const [k, v] of Object.entries({ mute: '1', loop: '1', controls: '0', disablekb: '1', iv_load_policy: '3', fs: '0' })) q.set(k, v);
-  return `${PLAYER}/embed/videoseries?${q}`;
+  return `${player}/embed/videoseries?${q}`;
 }
 // a pick ({ kind: 'video' | 'list', id }) through the player
 export const embedPick = (pick, opts) => (pick?.kind === 'list' ? embedListFor(pick.id, opts) : embedFor(pick?.id, opts));
