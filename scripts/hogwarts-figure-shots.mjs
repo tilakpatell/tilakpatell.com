@@ -183,14 +183,14 @@ try {
         const rows = () => {
           const t = (performance.now() - t0) / 1000;
           return [
-            { id: 'a', name: 'Ada', hero: 'gryffindor', x: 188, z: -20, face: 0.3, moving: false },
-            { id: 'b', name: 'Bram', hero: 'slytherin', x: 189.5, z: -20.5, face: -0.4, moving: false },
-            { id: 'c', name: 'Cass', hero: 'ravenclaw', x: 191 + ((t * 1.2) % 4), z: -21, face: Math.PI / 2, moving: true, speed: 1.2 },
-            { id: 'd', name: 'Dot', hero: 'hufflepuff', x: 193, z: -19.5, y: 1.4, face: -0.8, moving: true, speed: 8, ride: true },
+            { id: 'a', name: 'Ada', hero: 'gryffindor', x: 186.6, z: -20, face: 0.3, moving: false },
+            { id: 'b', name: 'Bram', hero: 'slytherin', x: 187.8, z: -20.5, face: -0.4, moving: false },
+            { id: 'c', name: 'Cass', hero: 'ravenclaw', x: 188.6 + ((t * 1.2) % 2.5), z: -21.5, face: Math.PI / 2, moving: true, speed: 1.2 },
+            { id: 'd', name: 'Dot', hero: 'hufflepuff', x: 190.6, z: -20.5, y: 1.4, face: -0.8, moving: true, speed: 8, ride: true },
           ];
         };
         H.world.online(() => ({ pose() {}, list: rows }));
-        H.view([190.5, g(190.5, -15.5) + 1.6, -15.5], [191.5, g(191.5, -20) + 0.9, -20]);
+        H.view([189.2, g(189.2, -15.8) + 1.5, -15.8], [188.6, g(188.6, -20) + 1, -20]);
       });
       await page.waitForTimeout(6000);
       await strip(page, 'others');
