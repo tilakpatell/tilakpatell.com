@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOUSES, crestOf, houseOf, recolour, trimOf } from './house';
+import { HOUSES, crestOf, crimsonLinear, houseOf, recolour, trimLinear, trimOf } from './house';
 
 const px = (...rgb) => new Uint8ClampedArray(rgb.flatMap((c) => [...c, 255]));
 
@@ -63,5 +63,26 @@ describe('the crest on the chest', () => {
     expect([...out.slice((W + 7) * 4, (W + 7) * 4 + 3)]).toEqual([200, 120, 50]);
     // (without the picture's width, or on a body whose gold is off, nothing of it is touched)
     expect([...recolour(pic(), 'slytherin', { gold: false, width: W }).slice(W * 4, W * 4 + 3)]).toEqual([200, 120, 50]);
+  });
+});
+
+describe('the trim in the light’s own values, for a crowd’s seats', () => {
+  const lin = (c) => ((c / 255) <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4);
+  const L = (r, g, b) => [lin(r), lin(g), lin(b)];
+  it('tells the crimson from a face and from red hair', () => {
+    expect(crimsonLinear(...L(128, 22, 26))).toBe(true);
+    expect(crimsonLinear(...L(70, 8, 10))).toBe(true);
+    expect(crimsonLinear(...L(100, 20, 15))).toBe(true); // (Ron's maroon tie: a little less blue than green)
+    expect(crimsonLinear(...L(232, 160, 128))).toBe(false);
+    expect(crimsonLinear(...L(170, 70, 20))).toBe(false);
+    expect(crimsonLinear(...L(120, 30, 8))).toBe(false); // (red hair in its darkest shade, as red as the trim)
+    expect(crimsonLinear(...L(20, 20, 22))).toBe(false);
+  });
+  it('gives each house but Gryffindor its colour to lay on, linear', () => {
+    expect(trimLinear('gryffindor')).toBeNull();
+    expect(trimLinear(null)).toBeNull();
+    const g = trimLinear('slytherin');
+    expect(g[1]).toBeGreaterThan(g[0]);
+    expect(g.every((c) => c >= 0 && c <= 1)).toBe(true);
   });
 });
