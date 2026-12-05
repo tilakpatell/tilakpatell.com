@@ -1635,6 +1635,24 @@ What is left in the Great Hall links over the six seconds after the veil, one or
 At a seat's height on mid every place's plate was a flat disc of mirror gold showing the night through the windows: a dark blue oval. Now a dish with a rim and a well, in a burnished gold lit by the candles (mid and up; low keeps its disc). The near benches and tables hold at this distance. +35k triangles on mid (the hall at about 700k of 800k), no draws. Before and after, mid, 19:00, from a seat:
 ![](rooms9g-feast-plates-mid.webp)
 
+## Rooms, round ten
+
+### Portrait faces at arm's length (`claude/hogwarts-rooms-10`)
+
+The painted sitters' faces (`rooms/paintings/heads.js`) were broad dabs that went soft at arm's length: an iris one ellipse, a brow one stroke, the hair a few sweeps. They take finer strokes now in the same cells: fibres in the iris and a darker ring round it, a second small catchlight, lashes along the upper lid, the brow in short hairs, a glaze of shadow under each brow and along the jaw, a light on the cheekbone, the mouth's corners and the groove above the lip, and fine strands through the hair. The canvas keeps its weave, and its varnish is glossier in patches (`paintings/index.js`, a roughness that varies over the picture), so the highlight on a portrait moves as you walk past it. No atlas is larger.
+
+Hesper Quill (first floor's east landing) and the Fat Lady, before (main at `486495d4f`) on the left, after on the right, high above mid, 16:00, at 1.5 m and 4 m; then each face cropped from the 1.5 m shots (before, after on high; before, after on mid):
+![](rooms10-faces-quill-15m.webp)
+![](rooms10-faces-quill-4m.webp)
+![](rooms10-faces-quill-close.webp)
+![](rooms10-faces-fatlady-15m.webp)
+![](rooms10-faces-fatlady-4m.webp)
+![](rooms10-faces-fatlady-close.webp)
+
+Cost: painting eight portraits takes 1,065 ms in the worker instead of 992 ms (512 px cells), off the main thread. Draws and triangles unchanged (staircase 61 draws, 228k triangles, high and mid). Low as it was. Console errors: none.
+
+The Fat Lady's corridor is dim at 16:00, so her face reads less at 1.5 m than Quill's; her lighting is not changed here.
+
 ### The forest path’s lanterns (`claude/hogwarts-outside-9-i`)
 
 `outside9-lantern-head.webp`: main on the left, a lantern at arm’s length at noon and at 19:36, and the path from 10 m, `high`. The lanterns’ panes took the castle windows’ glass, whose quarries one window in three stain jewel-coloured by its threshold, so lanterns stood in pastel pink and blue; and the head was two plates with glass between, a box. Now an iron post at each corner makes the head a cage, the panes sit on thresholds the glass never stains (`plainLit`, tested) in a smoky tone (amber and dull by day, the candle’s warmth at dusk unchanged), and the post’s foot is a shade darker where it stands in the wet. Eight boxes a lantern more (a few hundred triangles over the path), no draw.
