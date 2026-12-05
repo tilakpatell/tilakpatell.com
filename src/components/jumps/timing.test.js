@@ -59,8 +59,15 @@ describe('the portal', () => {
       const half = portalAt(s((T.tunnel + T.end) / 2), view, true);
       const end = portalAt(s(T.end), view, true);
       expect(tunnel.reveal).toBe(0);
-      expect(half.reveal).toBeCloseTo(0.5);
+      // bursting open: more than half out by halfway, and never closing back
+      expect(half.reveal).toBeGreaterThan(0.7);
       expect(end.reveal).toBe(1);
+      let last = 0;
+      for (let ms = T.tunnel; ms <= T.end; ms += 25) {
+        const { reveal } = portalAt(s(ms), view, true);
+        expect(reveal).toBeGreaterThanOrEqual(last);
+        last = reveal;
+      }
       expect(end.grow).toBe(tunnel.grow);
     }
   });

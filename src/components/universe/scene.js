@@ -186,6 +186,7 @@ import { aligned, steerToward } from '../galaxy/space';
 import { createSectorPortals } from './sectorPortals';
 import { createOddityScene } from './oddityScene';
 import { CROSS, GUN, gunHit, gunTransit } from './gunPortal';
+import { gunCatch, gunPull, gunPullAt, pullHand } from './gunPull';
 import { createGunPortal } from './gunPortalFx';
 import { CREW_JUMP, createJumpDoor } from './shared/jump';
 import { createCurve } from './curve';
@@ -543,6 +544,7 @@ export async function create(canvas, ctx) {
   const jumpDoor = createJumpDoor(map); // the crew’s departure, independent of a portal opened with P
   const syncJumpPause = () => jumpDoor.setPaused(props.frozen || !state.shown || document.hidden);
   let gunAt = -Infinity;
+  let gunTake = null; // the open portal drawing the ship in (gunPull.js): { path, t }
   // and the Rick and Morty sector's edge, the Central Finite Curve (curve.js)
   const curve = createCurve(map);
   const trenches = PLANETS.filter((p) => p.trench).map((p) => createTrench({ at: p.at, r: p.r, trench: p.trench }, { small }));
@@ -4364,6 +4366,7 @@ export async function create(canvas, ctx) {
   const crossNow = () => {
     const c = crossing;
     crossing = null;
+    gunTake = null;
     // (shot down, landed or gone off to the map since: nothing to take through)
     if (c && state.ship && flying() && !onFoot() && !state.crash) c.go();
   };
@@ -4374,7 +4377,7 @@ export async function create(canvas, ctx) {
   // dimension from anywhere at home, on home from there. False if it can't
   // be fired now (on foot, mid-jump, too soon)
   const portalGun = () => {
-    if (!state.kind || !flying() || onFoot() || state.crash || state.jump || state.held || crossing || state.view === 'map') return false;
+    if (!state.kind || !flying() || onFoot() || state.crash || state.jump || state.held || crossing || gunTake || state.view === 'map') return false;
     if (state.clock - gunAt < GUN.cool || !gunPortal.fire(state.ship)) return false;
     gunAt = state.clock;
     heard();
@@ -4418,7 +4421,8 @@ export async function create(canvas, ctx) {
 
   const fly = (dt, t) => {
     if (crossing && wall() >= crossing.until) crossNow();
-    if (state.crash) return crashing(dt);
+    if (state.crash) return (gunTake = null), crashing(dt);
+    if (gunTake && state.jump) gunTake = null; // (a jump asked for while it drew the ship in has it)
     if (first.portalDue(state)) gunThrough(); // (out of the cockpit through Rick's portal: in his dimension, once it flies)
     let input;
     // coming round onto the jump (aim.js's jumpPhase): pointing true (or
@@ -4456,7 +4460,7 @@ export async function create(canvas, ctx) {
     // the big ships moving through (the capital, the sector fleet, the big traffic): solids for the step, and for the autopilot to steer round
     if (!state.held) state.ship = places.carry(state.ship, state.carryT ?? state.spaceT, state.spaceT), (state.carryT = state.spaceT);
     const moving = solidsWith(NO_SHIPS, pieces.solids, sectorFleet.solids, traffic?.solids(state.ship, 12), expanse.solids(), places.solids());
-    if (state.jump || state.auto) handsOff(); // (not the hand's flying: the keys start again after it, and no drag is left over)
+    if (state.jump || state.auto || gunTake) handsOff(); // (not the hand's flying: the keys start again after it, and no drag is left over)
     if (state.jump?.phase === 'align') input = { throttle: state.ship.speed > SHIP.cruise ? 0 : 0.35, ...steerToward(state.ship, state.jump.dir) }; // (coming round onto it, easing off to cruise)
     else if (state.jump) input = { throttle: 1, boost: true }; // (spooling up: straight on, flat out)
     else if (state.auto) {
@@ -4494,21 +4498,23 @@ export async function create(canvas, ctx) {
     solidsNow = solidsWith(siegeSt.down ? SOLIDS_OPEN : SOLIDS, moving);
     // (a big ship with shapes of its own is met on them, after the step: the balls it keeps for the autopilot and the hunters to steer round are left out of the step)
     const flight = state.jump?.flight;
-    const held = flight || state.dive || state.crash || powers.mods.ghost ? NO_HULLS : bigHulls();
+    const held = flight || gunTake || state.dive || state.crash || powers.mods.ghost ? NO_HULLS : bigHulls();
     const { ship: steppedFree, events: stepEvents } = flight
       ? { ship: jumpDoor.pose(state.jump.age), events: [] }
+      : gunTake
+      ? { ship: gunPullAt(gunTake.path, (gunTake.t += dt)), events: [] }
       : step(state.ship, input, dt * state.catchUp, held.length ? solidsNow.filter(notHeld) : solidsNow, state.flySpace); // (the wall clock's time on a slow device: handling.js)
     const steppedRaw = held.length ? keepOut(state.ship, steppedFree, held, stepEvents) : steppedFree;
     if (state.point) state.point = pointStep(state.point, steppedRaw, dt * state.catchUp); // (a drag's aim, less what it turned)
     const stepped = powers.afterStep(steppedRaw, dt); // (Han's corkscrew: its sidestep)
     // what pulls it (pullScene.js: the Maw, the Maelstrom's beam, the Rift's grab); held at a pose, nothing: every frame measured the same
-    const ship = pulls.step(stepped, { boost: Boolean(input.boost), dt, now: state.clock, off: state.held || Boolean(state.jump || crossing) });
+    const ship = pulls.step(stepped, { boost: Boolean(input.boost), dt, now: state.clock, off: state.held || Boolean(state.jump || crossing || gunTake) });
     if (!state.held) state.ship = ship;
     state.pull = pulls.k;
     burning(pulls.heat, dt);
     // into a rock (rockHits.js): a bump at the boost or under, the shields
     // past it
-    if (!state.jump && !state.held) rocksHit(before, ship, t);
+    if (!state.jump && !state.held && !gunTake) rocksHit(before, ship, t);
     for (const e of stepEvents) {
       // into a gate (the way into a galaxy far, far away): not a crash nor a
       // bump, but through (the page jumps you to lightspeed)
@@ -4522,11 +4528,15 @@ export async function create(canvas, ctx) {
     }
     if (state.crash) return true;
     // into another ship (shipHits.js): a glance, or a ram; a ghost (a power's) goes through, as in the galaxy
-    if (!state.jump && !state.held && !state.dive && state.view !== 'map' && !powers.mods.ghost) shipsHit(before, state.ship, dt);
+    if (!state.jump && !state.held && !state.dive && !gunTake && state.view !== 'map' && !powers.mods.ghost) shipsHit(before, state.ship, dt);
     if (state.crash) return true;
-    if (!state.jump && !state.held && !crossing) {
+    // Rick's portal open ahead, and the ship heading in: it takes the ship
+    // (gunPull.js), and the page's jump starts as its goo fills the view
+    if (gunTake && !crossing && gunTake.t >= pullHand(gunTake.path)) cross(gunThrough);
+    else if (!state.jump && !state.held && !crossing && !gunTake) {
       const into = portalHit(before, state.ship);
       if (into) cross(() => portalThrough(into));
+      else if (gunPortal.spot && gunCatch(state.ship, gunPortal.spot, gunPortal.age)) gunTake = { path: gunPull(state.ship, gunPortal.spot), t: 0 };
       else if (gunPortal.spot && gunHit(before, state.ship, gunPortal.spot, gunPortal.age)) cross(gunThrough);
     }
     if (!state.jump && !state.auto && landing.air(state.ship)) return true; // (into a planet's air, not while the autopilot's taking it somewhere: sceneLanding.js)
