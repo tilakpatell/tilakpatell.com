@@ -119,7 +119,7 @@ const FRAG = /* glsl */ `
         // (what else is added keeps clear of the horizon: 0 at it, whole a few degrees up)
         float clear = smoothstep(0.0, 0.09, y);
         // deeper overhead
-        c *= 1.0 - 0.24 * smoothstep(0.25, 1.0, y);
+        c *= 1.0 - (0.24 + 0.14 * uSun.z) * smoothstep(0.2, 1.0, y);
         float sunUp = uSun.x > 0.0 ? smoothstep(-0.03, 0.03, uSunDir.y) : 0.0;
         // a low sun's light along the horizon, strongest toward it, just over the haze
         float toward = max(dot(normalize(dir.xz + vec2(1e-5)), normalize(uSunDir.xz + vec2(1e-5))), 0.0);

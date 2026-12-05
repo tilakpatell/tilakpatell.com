@@ -95,7 +95,8 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
   const sky = own ? own.mesh : skyDome(p.skyLow ?? p.low, p.skyHigh ?? palette[3], suns ? { suns } : null);
   scene.add(sky);
   // (a planet may have its own haze: Coruscant's dusk closes in sooner)
-  scene.fog = new THREE.Fog(new THREE.Color(skyLook ? skyLook.low : (p.skyLow ?? p.low)), spec.fog?.near ?? FOG.near, spec.fog?.far ?? FOG.far);
+  const reach = skyLook?.reach ?? 1;
+  scene.fog = new THREE.Fog(new THREE.Color(skyLook ? skyLook.low : (p.skyLow ?? p.low)), (spec.fog?.near ?? FOG.near) * reach, (spec.fog?.far ?? FOG.far) * reach);
   const hemi = skyLook
     ? new THREE.HemisphereLight(new THREE.Color(skyLook.light.sky), new THREE.Color(skyLook.light.ground), skyLook.light.skyStrength)
     : new THREE.HemisphereLight(new THREE.Color(p.skyHigh ?? palette[3]).lerp(new THREE.Color('#ffffff'), 0.4), new THREE.Color(p.rock), 1.7);

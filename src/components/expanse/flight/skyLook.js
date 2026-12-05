@@ -29,7 +29,8 @@
 // (colours as '#rrggbb', the fog's and the dome's alike), stars (0…1), murk (0…1: dust or ash
 // in the air), clouds: { cover, lit, shade, drift, veil }, moons: [{ dir, size, colour }],
 // rings: { tilt, yaw, colour } | null, band: [x, y, z] (the pole of the galaxy's band across
-// the night), light: { dir, colour, strength, sky, ground, skyStrength }, seed }
+// the night), light: { dir, colour, strength, sky, ground, skyStrength }, reach (the share
+// of the day's fog distance the hour leaves), seed }
 
 import { seeded } from '../../../lib/seeded';
 import { frameAt, unit } from '../../../lib/land/flight/sphere';
@@ -41,9 +42,10 @@ const DEG = Math.PI / 180;
 export const LIGHT = { sun: 2.2, sky: 1.7 };
 // the light the flight always had: low and to one side, long across the ridges
 const OLD_SUN = unit([0.55, 0.45, -0.7]);
-// the night's light: the moons' and the stars', cool, enough to walk by
+// the night's light: the moons' and the stars', enough to walk by, and close to neutral (a
+// blue one turns yellow sand green)
 // (`back`: the light a night ground gives back, as a share of full; `least`: under snow)
-const NIGHT = { sky: '#8fa3cf', light: '#b9c8ea', back: 0.05, least: 0.2, floor: [0.012, 0.015, 0.026] };
+const NIGHT = { sky: '#b3b8c6', light: '#d3d8e4', back: 0.05, least: 0.2, floor: [0.012, 0.015, 0.026] };
 const WARM = [1, 0.46, 0.2]; // a low sun through a long path of air
 // the weathers that close the sky over, and the ones that fill the air
 const WET = new Set(['rain', 'snow']);
@@ -169,11 +171,19 @@ export function skyLookOf(spec, { star = null } = {}) {
   const ground = lumOf(mix(rgbOf(spec.palette.low), rgbOf(spec.palette.high), 0.5)) ** 2.2;
   const open = Math.max(NIGHT.least, Math.min(LIGHT.sky, NIGHT.back / Math.max(ground, 1e-3)));
   const moonlight = open * 1.15 + 0.03 * Math.min(3, hangs.moons.length);
+  // the night's light keeps some of the air's own colour (the moons give back the planet's
+  // sun, and its air glows a little), so the ground stays in the hue it has by day
+  const tinted = (hex, air) => {
+    const top = Math.max(...air, 1e-3);
+    return mix(rgbOf(hex), times(air, 0.86 / top), 0.42);
+  };
+  const nightLight = tinted(NIGHT.light, airLow);
+  const nightSky = tinted(NIGHT.sky, mix(airLow, airHigh, 0.5));
   const light = {
     dir: unit(from),
-    colour: hexOf(sunUp > 0 ? mix(mix(sunC, [1, 1, 1], 0.6 - 0.35 * hour.low), rgbOf(NIGHT.light), 1 - sunUp) : rgbOf(NIGHT.light)),
+    colour: hexOf(sunUp > 0 ? mix(mix(sunC, [1, 1, 1], 0.6 - 0.35 * hour.low), nightLight, 1 - sunUp) : nightLight),
     strength: sunUp > 0 ? Math.max(moonlight, LIGHT.sun * sunUp * (1 - 0.55 * closed) * (1 - 0.3 * murk)) : moonlight,
-    sky: hexOf(mix(glow ? mix(rgbOf(NIGHT.sky), glow, 0.3) : rgbOf(NIGHT.sky), mix(mix(airHigh, [1, 1, 1], 0.4), mix(duskLow, [1, 1, 1], 0.3), dusk), day)),
+    sky: hexOf(mix(glow ? mix(nightSky, glow, 0.3) : nightSky, mix(mix(airHigh, [1, 1, 1], 0.4), mix(duskLow, [1, 1, 1], 0.3), dusk), day)),
     ground: spec.palette.rock,
     skyStrength: open + (LIGHT.sky - open) * day,
   };
@@ -197,6 +207,9 @@ export function skyLookOf(spec, { star = null } = {}) {
     rings: hangs.rings,
     band: [bandR * Math.cos(bandA), bandY, bandR * Math.sin(bandA)],
     light,
+    // (the night closes the distance in: the far ground is gone into the dark well before it ends,
+    // where by day it pales into the haze; the scene scales its fog by this)
+    reach: 1 - 0.55 * night,
     seed: ((spec.seed ?? 0) >>> 0) % 1000,
   };
 }

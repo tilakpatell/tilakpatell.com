@@ -1,4 +1,4 @@
-/* global window, requestAnimationFrame */
+/* global window, document, requestAnimationFrame */
 // Pictures of a planet's sky from its flight (/fly/<planet>), for judging the
 // dome by eye: toward the sun along the horizon, away from it, and up. Through
 // the dev server (npx vite --port 5188), the ship put where each view wants it
@@ -79,6 +79,8 @@ for (const arg of argv) {
     }
     await open(at);
     await page.waitForFunction(() => window.__FLIGHT__.stats().leaves > 60, null, { timeout: 180000 }).catch(() => {});
+    // (the arrival's card gone: a shot through it is of the card)
+    await page.waitForFunction(() => !document.body.innerText.includes('Coming down over'), null, { timeout: 180000 }).catch(() => {});
     await page.waitForTimeout(3000);
     for (const v of views) {
       const [turn, pitch, fixed = false] = VIEWS[v];

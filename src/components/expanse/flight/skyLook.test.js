@@ -109,6 +109,14 @@ describe('a planet’s sky, as numbers', () => {
     expect(night.light.strength).toBeLessThan(day.light.strength * 0.5);
     expect(night.light.skyStrength).toBeGreaterThanOrEqual(0.2);
     expect(night.light.skyStrength).toBeLessThan(LIGHT.sky * 0.5);
+    // near neutral, so sand is still sand under it; and the dark closes the distance in
+    // never a blue that turns sand green, and warm over a world whose air is warm
+    const [r, , b] = [1, 3, 5].map((i) => parseInt(night.light.colour.slice(i, i + 2), 16));
+    expect(b - r).toBeLessThan(40);
+    const amber = skyLookOf({ ...at(-0.8), sky: { ...spec.sky, low: '#f0dab2', high: '#e49644' } }, { star: STAR }).light.colour;
+    expect(parseInt(amber.slice(1, 3), 16)).toBeGreaterThan(parseInt(amber.slice(5, 7), 16));
+    expect(day.reach).toBe(1);
+    expect(night.reach).toBeLessThan(0.6);
     // (the sun is still said, under the horizon: the moons and rings are lit from there)
     expect(night.sun.h).toBeCloseTo(-0.8, 6);
     expect(night.halo).toBe('#000000');
