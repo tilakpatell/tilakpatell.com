@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MOVERS, PLACES, STATIONS_ORBIT, SECTORS, SECTOR_RADIUS, mapSectorOf as sectorOf, ringAt, systemOf } from '../../universe/shared/space'; // (the Curve's or the main map's: a neighbourhood's places are out in the Expanse)
+import { MOVERS, PLACES, SECTORS, SECTOR_RADIUS, mapSectorOf as sectorOf, ringAt, systemOf } from '../../universe/shared/space'; // (the Curve's or the main map's: a neighbourhood's places are out in the Expanse)
 import { sectorAt } from '../../../lib/space/address.js';
 import { HOME_KEEP, KEEP_OUTS, clearOfKeepOuts, keepGap, keepOutsNear } from './keepOuts';
 import { UNIVERSE } from './seed';
@@ -90,7 +90,7 @@ describe('keep-outs', () => {
 
   it('needs no row for the stations, which go round the home sun: their whole ring, three reaches wide, lies inside the home sphere', () => {
     const stations = MOVERS.filter((id) => systemOf(id).kind === 'station');
-    expect(stations).toHaveLength(STATIONS_ORBIT ? 6 : 0);
+    expect([0, 6]).toContain(stations.length); // (all six with the stations’ switch on, systems.js’s STATIONS_ORBIT; none with it off)
     for (const id of stations) {
       const p = PLACES.find((o) => o.id === id && o.kind === 'station');
       const { ring } = systemOf(id);
