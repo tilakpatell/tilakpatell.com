@@ -1,6 +1,8 @@
-import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ErrorBoundary from '../ErrorBoundary';
+import { useAchievements } from '../Achievements';
+import { WORDS } from '../../lib/words';
 import { local, prefersReducedMotion } from '../../lib/hooks';
 import { gpu, mode3D, resolve3D } from '../../lib/gpu';
 import { introPlaying } from '../../lib/stale';
@@ -71,7 +73,11 @@ function Run() {
   const navigate = useNavigate();
   const [door] = useState(() => document.documentElement.dataset.intro);
   const [doorWays] = useState(() => waysIn({ visit: visitOf(door), start: readStart() }));
-  const [reduced] = useState(prefersReducedMotion);
+  const { notify } = useAchievements();
+  // (read again as a replay starts: Settings' Motion may have changed since the page loaded)
+  const [reduced, setReduced] = useState(prefersReducedMotion);
+  // the intro asked for from the arrival's card, its first part still loading: the arrival stands down
+  const asked = useRef(false);
   const [stage, setStage] = useState(() => firstStage(door));
   const [ride, setRide] = useState(null); // ⌘K's cockpit again: { vehicle }, or null for the front door's
   const [replay, setReplay] = useState(false); // the intro asked for again: nothing picked, nothing kept changed
@@ -85,6 +91,7 @@ function Run() {
   // a visit had: the next one is a return (index.html)
   useEffect(() => {
     if (stage) markSeen();
+    if (stage !== 'arrive') asked.current = false;
     // (any arrival after another part is the launch's own, not a greeting)
     if (stage && stage !== 'arrive') setGreet(false);
   }, [stage]);
@@ -101,13 +108,15 @@ function Run() {
     }
     // (the arrival, small, behind every part: whichever is left early needs it)
     if (stage) ahead(import('./Arrive'));
+    // (and the tour's frame behind a greeting, whose card can ask for it)
+    if (stage === 'arrive' && greet) ahead(import('./Opening'));
     const intro = stage === 'tour' || stage === 'crawl' || (stage === 'welcome' && ways.main === 'intro');
     if (intro && !reduced) {
       ahead(import('../experience/OpeningCrawl'));
       // (the crew, the biggest part, once the crawl's begun: the tour may yet be skipped)
       ahead(import('../cockpit/load').then((m) => m.preloadCockpit('falcon', { crew: stage === 'crawl' })));
     }
-  }, [stage, ways, reduced]);
+  }, [stage, ways, reduced, greet]);
   useEffect(() => {
     cover(covers(stage));
     if (stage !== 'cockpit') setPeaked(false);
@@ -133,6 +142,7 @@ function Run() {
   useEffect(() => {
     const again = () => {
       if (stage) return;
+      setReduced(prefersReducedMotion());
       setReplay(true);
       setStage('welcome');
     };
@@ -159,7 +169,8 @@ function Run() {
     let later = 0;
     let done = false;
     const check = () => {
-      if (done) return;
+      // (the intro asked for from its card: it is not let go under the tour that's coming)
+      if (done || asked.current) return;
       const now = performance.now();
       const step = arrival({
         map: mapState(),
@@ -226,12 +237,19 @@ function Run() {
   const greeted = {
     onIntro: () => {
       audioContext(); // inside the click, so the crawl's music may play
+      asked.current = true;
+      setReduced(prefersReducedMotion());
       startTransition(() => {
         setReplay(true);
         setStage('tour');
       });
     },
-    onClassic: () => pick('classic'),
+    onClassic: () => {
+      // (the kept pick changes: said in the switch's one sentence, components/ViewSwitch)
+      const changed = readStart() !== 'home';
+      pick('classic');
+      if (changed) notify(WORDS.classicSite, WORDS.opensHere);
+    },
   };
 
   const arriving = stage === 'arrive' || (stage === 'cockpit' && peaked && !made());

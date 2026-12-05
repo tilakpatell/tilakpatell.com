@@ -49,7 +49,7 @@ export function useView() {
       if (to !== pathname) navigate(to);
       if (changed)
         // one sentence: a toast is gone in under four seconds
-        notify(next === 'classic' ? WORDS.classicSite : WORDS.universeSwitch, 'The site opens here from now on.');
+        notify(next === 'classic' ? WORDS.classicSite : WORDS.universeSwitch, WORDS.opensHere);
     },
     [phone, pathname, navigate, notify],
   );

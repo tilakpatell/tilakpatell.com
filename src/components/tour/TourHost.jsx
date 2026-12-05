@@ -65,6 +65,13 @@ const busy = () => {
   return ['covered', 'intro', 'menu', 'touring'].some((k) => k in html.dataset) || Boolean(document.querySelector('[aria-modal="true"], .world-gate'));
 };
 
+// the page's footer is on screen: the offer, which sits over its fine print,
+// stays out of the way there (offer.css's [data-foot])
+const footShows = () => {
+  const r = document.querySelector('#root footer')?.getBoundingClientRect();
+  return Boolean(r && r.height > 0 && r.top < window.innerHeight && r.bottom > 0);
+};
+
 const BOTH = { mixed: ['recruiter', 'player'] };
 const PRIZE = { recruiter: 'tourRecruiter', player: 'tourPlayer' };
 const NUDGED = 'tp-tour-nudged'; // (session) the carry-on note's been shown this visit
@@ -245,7 +252,10 @@ export default function TourHost() {
     let calm = 0;
     const check = setInterval(() => {
       if (!unset()) return clearInterval(check);
-      calm = busy() ? 0 : calm + 1;
+      // (not made where it would be hidden at once: a short page on a tall
+      // window has its footer up from the start, and an offer counted as made
+      // there is one nobody saw; it waits for a page with room)
+      calm = busy() || footShows() ? 0 : calm + 1;
       if (calm < 2) return;
       clearInterval(check);
       local.set(TOUR_KEY, writeProgress(null, {}));
