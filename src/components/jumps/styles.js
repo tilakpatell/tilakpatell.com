@@ -13,8 +13,20 @@ export const JUMP_STYLES = ['hyper', 'portal', 'bluesky'];
 // a jump style, or the site's own for anything that isn't one
 export const jumpStyle = (v) => (JUMP_STYLES.includes(v) ? v : 'hyper');
 
-// Fetch the crew's overlay while its bolt is still on the way out.
-export const warmCrewJump = (style) => (style === 'bluesky' ? import('./BlueSkyJump') : import('./PortalJump')).catch(() => {});
+// Fetch the crew's overlay while its bolt is still on the way out, and keep
+// it: App.jsx draws a warmed one at once (warmJump). Through React's lazy
+// alone the first jump suspended, and React holds a suspended boundary's
+// reveal back about 300 ms, so the overlay came in after the ship had
+// reached the mouth.
+const warm = {};
+export const warmCrewJump = (style) =>
+  (style === 'bluesky' ? import('./BlueSkyJump') : import('./PortalJump'))
+    .then((m) => {
+      warm[style === 'bluesky' ? 'bluesky' : 'portal'] = m.default;
+    })
+    .catch(() => {});
+// the crew's overlay if it's been fetched, or undefined
+export const warmJump = (style) => warm[style];
 
 // the event App.jsx listens for: window.dispatchEvent(jumpEvent(style, {
 // onPeak, from, quiet })). `quiet`: without its own sound (the page plays the
