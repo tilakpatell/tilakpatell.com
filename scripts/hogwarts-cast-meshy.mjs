@@ -57,6 +57,43 @@ export const BEASTS = {
 };
 export const beastBody = (name) => ({ mode: 'preview', prompt: BEASTS[name].words, ai_model: 'latest', should_remesh: true, topology: 'triangle', target_polycount: BEASTS[name].faces.hq, target_formats: ['glb'] });
 
+// A figure's paint deepened where the world's light washed it out (`tone` in its table entry): each texel of
+// the hues `hue` (°) and under `under` in value has its saturation times `sat` (to 0.85 at most) and its
+// value times `value`, the rest as painted (RGBA bytes). The gamekeeper's mid-brown coat read beige under the platform's
+// lamp and the night's grade; skin (lighter) and hair (darker, less saturated) are left. (pure)
+export function deepen(pixels, { hue: [h0, h1], under, sat = 1, value = 1, over = 0.06 }) {
+  const out = new Uint8ClampedArray(pixels);
+  for (let i = 0; i + 3 < out.length; i += 4) {
+    const r = out[i] / 255;
+    const g = out[i + 1] / 255;
+    const b = out[i + 2] / 255;
+    const mx = Math.max(r, g, b);
+    const d = mx - Math.min(r, g, b);
+    if (!d || mx >= under || mx < over || mx !== r) continue;
+    const h = (60 * (g - b)) / d;
+    if (h < h0 || h > h1) continue;
+    const s = Math.min(0.85, (d / mx) * sat);
+    const v = mx * value;
+    // (hsv to rgb in the red-max sector: r = v, the least = v(1 − s), the middle by the hue)
+    const mn = v * (1 - s);
+    const mid = mn + ((h / 60) * (v - mn));
+    out[i] = v * 255;
+    out[i + 1] = mid * 255;
+    out[i + 2] = mn * 255;
+  }
+  return out;
+}
+async function toneDoc(doc, tone) {
+  const { default: sharp } = await import('sharp');
+  for (const mat of doc.getRoot().listMaterials()) {
+    const tex = mat.getBaseColorTexture();
+    if (!tex) continue;
+    const { data, info } = await sharp(Buffer.from(tex.getImage())).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const out = deepen(data, tone);
+    tex.setImage(await sharp(Buffer.from(out), { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer()).setMimeType('image/png');
+  }
+}
+
 // The account a figure's tasks go on: the one it started on, else the first
 // that can pay for all of it. (pure: the balances are given)
 export function account(entry, balances) {
@@ -212,6 +249,7 @@ const steps = {
       const read = async () => {
         const d = await n.read(figure);
         for (const a of d.getRoot().listAnimations()) a.dispose();
+        if (FIGURES[name].tone) await toneDoc(d, FIGURES[name].tone);
         return smooth(matte(d));
       };
       let doc = await read();
