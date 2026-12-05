@@ -15,13 +15,23 @@
 //           trip ends (auto cleared, at Contact), and where the ship is then
 //   hand    flown in by hand: put ahead of Contact on its ring, 16 short of
 //           being at it, at rest, nose on it, the throttle (W) held: the seconds until it is at Contact
+//   dock    docking by hand at Projects from three sides, 80 off: outside it (out from the sun, the
+//           station crossing the nose), ahead of it on its ring and behind it (a chase). W held and an
+//           arrow held toward it whenever the nose is over 0.06 rad off, until the ship is at it; then
+//           let go, and how far it slides against the station in 8 s. The flight steps by at most
+//           0.05 s a frame (runtime.js's MAX_DT), so under 20 frames a second the ship flies slower
+//           than its speed while the stations keep the wall clock; here the worlds' clock is held to
+//           the scene's own (state.clock, the time the ship has flown), as a device at 20 frames a
+//           second or more has it, and the seconds are flown seconds, bounded at two minutes flown
+//   chart   the nav map (M) at two times a quarter year apart: each station's mark, and another
+//           station's card (its system line and its year)
 //   foot    down at a station on foot (__universe().land()), if a station
 //           can be landed at; another quarter year on
 //   flat    the flat map (3D off) at two times, a quarter year apart: the
 //           six stations' dots turned about the sun, and a saved ship's with
 //           its station
 //
-//   node scripts/stations-orbit-check.mjs [--steps parked,yard,trip,hand,foot,flat]
+//   node scripts/stations-orbit-check.mjs [--steps parked,yard,trip,hand,dock,chart,foot,flat]
 //     [--quality high] [--out docs/superpowers/evidence/stations-in-orbit] [--label after]
 //     [--url http://127.0.0.1:5173] [--chromium /path]
 //
@@ -50,7 +60,7 @@ for (let i = 0; i < argv.length; i++) {
 const TIER = typeof args.quality === 'string' ? args.quality : 'high';
 const OUT = resolve(ROOT, typeof args.out === 'string' ? args.out : 'docs/superpowers/evidence/stations-in-orbit');
 const LABEL = typeof args.label === 'string' ? args.label : 'after';
-const STEPS = new Set((typeof args.steps === 'string' ? args.steps : 'parked,yard,trip,hand,foot,flat').split(','));
+const STEPS = new Set((typeof args.steps === 'string' ? args.steps : 'parked,yard,trip,hand,dock,chart,foot,flat').split(','));
 const STATIONS = ['home', 'experience', 'projects', 'resume', 'contact', 'terminal'];
 
 const freePort = () =>
@@ -244,6 +254,126 @@ try {
     await shot(page, `${LABEL}-hand.webp`);
     console.log(`hand      from ${report.hand.from} ahead of contact on its ring, at ${report.hand.fps} frames a second, flown in by hand: ${hand.secs === null ? 'never at it in 90 s' : `at it in ${hand.secs.toFixed(0)} s`}; then ${report.hand.off} off, at ${r.at}`);
     if (hand.secs === null) fail(`hand: never came to contact (${JSON.stringify(trace.slice(0, 10))})`);
+  }
+
+  if (STEPS.has('dock')) {
+    const FROM = 80;
+    // (the worlds' clock held to the time the ship has flown: what the wall clock ran past that is taken back)
+    const sync = () =>
+      page.evaluate(() => {
+        const now = { wall: performance.now() / 1000, sim: window.__universeDebug.state.clock };
+        const was = window.__dockSync ?? now;
+        window.__dockSync = now;
+        const over = now.wall - was.wall - (now.sim - was.sim);
+        if (over > 0) window.__universe().worldsBy(-over);
+      });
+    const flown = () => page.evaluate(() => window.__universeDebug.state.clock);
+    report.dock = [];
+    for (const side of ['outside', 'ahead', 'behind']) {
+      await page.evaluate(() => (window.__dockSync = null));
+      const r0 = await read(page, 'projects');
+      const p = r0.station;
+      const out = Math.hypot(p[0], p[2]);
+      const u = [p[0] / out, p[2] / out];
+      const tan = [-u[1], u[0]]; // (the way the stations go round, from +x toward +z)
+      const d = side === 'outside' ? u : side === 'ahead' ? tan : [-tan[0], -tan[1]];
+      await page.evaluate(
+        async ([x, y, z, heading]) => {
+          window.__universeDebug.state.auto = null;
+          window.__universeDebug.teleport(x, y, z, heading);
+          window.__universeDebug.state.yaw = -heading;
+          await window.__universe().frames(4);
+        },
+        [p[0] + d[0] * FROM, p[1] + 0.3, p[2] + d[1] * FROM, Math.atan2(d[0], d[1])],
+      );
+      await page.evaluate(() => (document.activeElement instanceof HTMLElement && document.activeElement.blur(), window.focus()));
+      await sync();
+      const f0 = await flown();
+      const w0 = Date.now();
+      let held = null;
+      let at = null;
+      await page.keyboard.down('w');
+      while ((await flown()) - f0 < 120 && Date.now() - w0 < 1500000) {
+        const r = await read(page, 'projects');
+        if (r.at === 'projects') {
+          at = (await flown()) - f0;
+          break;
+        }
+        const want = Math.atan2(-(r.station[0] - r.ship[0]), -(r.station[2] - r.ship[2]));
+        const err = Math.atan2(Math.sin(want - r.heading), Math.cos(want - r.heading)); // (> 0: it is to the left)
+        const key = err > 0.06 ? 'ArrowLeft' : err < -0.06 ? 'ArrowRight' : null;
+        if (key !== held) {
+          if (held) await page.keyboard.up(held);
+          if (key) await page.keyboard.down(key);
+          held = key;
+        }
+        await sync();
+        await page.waitForTimeout(120);
+      }
+      if (held) await page.keyboard.up(held);
+      await page.keyboard.up('w');
+      // let go: it coasts to a stop beside the station, then 8 s more of flown time to see it stays
+      const settle = async (secs) => {
+        const s0 = await flown();
+        while ((await flown()) - s0 < secs) (await sync(), await page.waitForTimeout(400));
+      };
+      await settle(6);
+      const a = await read(page, 'projects');
+      await settle(8);
+      const b = await read(page, 'projects');
+      if (side === 'outside') await shot(page, `${LABEL}-dock.webp`);
+      const off = (r) => sub(r.ship, r.station);
+      const row = { side, from: FROM, flown: at === null ? null : r2(at), wall: r2((Date.now() - w0) / 1000), at: b.at, off: r2(len(off(b))), slid: r2(len(sub(off(b), off(a)))) };
+      report.dock.push(row);
+      console.log(`dock      by hand from ${FROM} ${side}: ${at === null ? 'never at it in 120 s flown' : `at it in ${row.flown} s flown`} (${row.wall} s of wall); let go, ${row.off} off it, at ${row.at}, and slid ${row.slid} in 8 s`);
+      if (at === null) fail(`dock ${side}: never came to projects by hand`);
+      else if (b.at !== 'projects') fail(`dock ${side}: let go, the ship is at ${b.at}`);
+      if (row.slid > 0.2) fail(`dock ${side}: let go, it slid ${row.slid} against the station`);
+    }
+    await page.evaluate(() => (window.__dockSync = null));
+  }
+
+  if (STEPS.has('chart')) {
+    const ids = ['home', 'experience', 'projects', 'resume', 'contact', 'terminal'];
+    // (a mark is a point on the chart: an li of no size, placed where its place is)
+    const marks = () =>
+      page.evaluate(
+        (list) =>
+          Object.fromEntries(
+            list.map((id) => {
+              const b = document.querySelector(`.navmap li[data-id="${id}"]`)?.getBoundingClientRect();
+              return [id, b ? [Math.round(b.x * 10) / 10, Math.round(b.y * 10) / 10] : null];
+            }),
+          ),
+        ids,
+      );
+    const r0 = await read(page, 'projects');
+    const quarter = (r0.year ?? 858.26) / 4;
+    await page.keyboard.press('m');
+    await page.waitForSelector('.navmap', { timeout: 60000 });
+    await page.waitForTimeout(2500);
+    const m0 = await marks();
+    await shot(page, `${LABEL}-chart-0.webp`);
+    await page.evaluate((q) => (window.__universe().worldsBy(q), window.__universe().frames(6)), quarter);
+    await page.waitForTimeout(2500);
+    const m1 = await marks();
+    await shot(page, `${LABEL}-chart-quarter.webp`);
+    // another station's card, picked from the list (the ship's own has none: it is where you are)
+    await page.evaluate(() => [...document.querySelectorAll('.navmap button')].find((b) => b.innerText.trim().toLowerCase().startsWith('contact'))?.click());
+    await page.waitForTimeout(1200);
+    const about = await page.evaluate(() => document.querySelector('.navmap-about')?.innerText ?? null);
+    await shot(page, `${LABEL}-chart-card.webp`);
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(800);
+    await page.evaluate((q) => (window.__universe().worldsBy(-q), window.__universe().frames(4)), quarter);
+    const moved = Object.fromEntries(ids.filter((id) => m0[id] && m1[id]).map((id) => [id, r2(len(sub(m1[id], m0[id])))]));
+    report.chart = { quarter: r2(quarter), at: r0.at, moved, about };
+    console.log(`chart     the nav map a quarter year apart, from ${r0.at}: the stations' marks moved ${JSON.stringify(moved)} px; Contact's card: ${JSON.stringify(about)}`);
+    const others = Object.entries(moved).filter(([id]) => id !== r0.at);
+    // (the chart places a mark only for what is in its view: two or more of the others, each one moved)
+    if (others.length < 2) fail(`chart: found ${others.length} of the other stations' marks`);
+    if (r0.year && others.some(([, d]) => d < 2)) fail('chart: a station’s mark did not move in a quarter of its year');
+    if (r0.year && !/a year of \d+ minutes/.test(about ?? '')) fail('chart: a station’s card does not say its year');
   }
 
   if (STEPS.has('foot')) {

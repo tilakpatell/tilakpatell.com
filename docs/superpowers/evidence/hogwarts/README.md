@@ -1731,12 +1731,29 @@ Professor Sprout's office and Hufflepuff's round windows were tried the same way
 
 Draws unchanged (staircase 61 high and mid, 47 low). The other house doors were looked at on all three tiers: the Slytherin wall and Hufflepuff's barrels read on high and mid; the eagle knocker's door reads on high and is dimmer but legible on mid; on low each is as dim as the rest of low. Not changed.
 
+### Rooms 10c: a room's programs linked before it is shown (`claude/hogwarts-rooms-10-c`)
+
+The runtime can now link ahead where the frame draws (`gfx.compile`, #1604). `rooms/host.js` uses it behind the door's veil: once the veil is up and before any frame of the room is turned through, the room is compiled from where you stand, four quarters of the eye at a wide 100° each, with the world's own camera and the whole scene as the root. Three keys a program by the scene's lights and the camera, so a clone or the room's group alone would link other programs. The eye is put back before each wait, so the frames drawn meanwhile draw from the real eye. With that, the veil is a short safety net for what arrives late: one frame a quarter, and a 600 ms cap instead of 1,500. A room with a `ready` (the Great Hall's figures) is compiled again once it settles. Without `gfx.compile` the cover is as it was. The stuck-hold tests are kept; two tests are new (the four compiles, the camera handed in and given back, the veil up; a compile that fails still lifts the veil).
+
+Measured with `LINKS=room:<id> node scripts/hogwarts-figure-shots.mjs links` (20 s settle), programs linked inside a frame's drawing, before → after:
+
+| room | tier | in a frame, before → after | links in all |
+| --- | --- | --- | --- |
+| Great Hall | high | 56 → 17 | 64 → 78 |
+| Gryffindor common room | high | 40 → 8 | 52 → 55 |
+| Professor McGonagall's office | high | 22 → 6 | 31 → 32 |
+| Great Hall | low | 59 → 24 | 59 → 68 |
+| Gryffindor common room | low | 25 → 8 | 25 → 26 |
+| Professor McGonagall's office | low | 19 → 3 | 19 → 19 |
+
+None wasted on high (a link made twice); 2 → 4 on the Great Hall's low. Where the Great Hall's 17 fall (`WHERE=1`): most in a single-target pass that is not the scene's (`rt:1x4`, no MRT), a few in figures that arrive after the room is shown. The compile on the scene pass does not reach those; they are the figures lane's. Measured in this container's software renderer while other work ran, so the times (the room shown 0.1–0.3 s later on low, the longest frame) are rough; the owner's machine will say more.
+
 ### The forest path’s lanterns (`claude/hogwarts-outside-9-i`)
 
 `outside9-lantern-head.webp`: main on the left, a lantern at arm’s length at noon and at 19:36, and the path from 10 m, `high`. The lanterns’ panes took the castle windows’ glass, whose quarries one window in three stain jewel-coloured by its threshold, so lanterns stood in pastel pink and blue; and the head was two plates with glass between, a box. Now an iron post at each corner makes the head a cage, the panes sit on thresholds the glass never stains (`plainLit`, tested) in a smoky tone (amber and dull by day, the candle’s warmth at dusk unchanged), and the post’s foot is a shade darker where it stands in the wet. Eight boxes a lantern more (a few hundred triangles over the path), no draw.
 
 
-## Outside, round ten (`claude/hogwarts-outside-10`, `-b`, `-d`, 2026-12-05)
+## Outside, round ten (`claude/hogwarts-outside-10`, `-b`, `-d`, `-e`, 2026-12-05)
 
 ### The forest's lantern posts, and a broom under the forest's crowns
 
@@ -1753,3 +1770,18 @@ Mounting a broom deep in the forest used to lift the rider to the top of the can
 The circle's stones were a scan of a real stone, drawn bare and painted with the cliff's rock. They are now a weathered granite stone of the grounds' own, made with Meshy from words (the prompt is in `scripts/meshy-hogwarts.mjs`). It wears its own paint, lichen and moss on its shaded side, and its foot is rounded where it meets the turf (`world/heroes.js`): 4,000 / 1,200 triangles, as before, 0.3 MB. The scan's credit is gone, and the stone is credited as the other Meshy models are. On high the circle is 85–108 draws and 0.99–1.06 M triangles, from 88 and 0.99 M.
 
 Meshy credits this round: 90 from MESHY_API_KEY (191 → 101), 30 each for the stone, a Scots pine and a broad old oak. MESHY_API_KEY_ACC_2 is on Meshy's free plan, which no longer creates tasks, so the owl and the bust were not made. The two trees are not on the grounds: at arm's length the oak's leaf clumps were large flat polygons, worse than the kit's cards, and on the open lawn the pine's tall bare trunk stood a pole in the view of the castle. They wait in the draft #1609 (their cut, `scripts/hogwarts-trees.mjs`, and the pictures), for a tree the owner's GPU job makes.
+
+### The ground's cover drawn to a stone's throw (the moor view over budget)
+
+![Before (left) and after (right): the moor towards the forest on high and mid, the lawn and the forest's edge on high](outside10-cover-reach.webp)
+
+Looking over the moor towards the forest from [76, -546] was 1.81 M triangles on high, over the outdoor budget of 1.4 M. A count by pool put the weight on the knee-high cover: the moor's heather (`Bush_Common`, about 390 k over its three levels), the lawn's tussocks' far stand-ins (132 k), the moor's wispy grass (about 100 k) and the ferns (about 120 k). All of it was drawn by the pools' own bands, the whole model to 70 m on high, the LOD1 to 220 and the far stand-ins to 440. The cover (every `grass` kind and the moor's heather, `cover: true`) now has a reach and bands of its own (`REACH.cover`, `BANDS.cover` in `world/scatter.js`). On high that is the whole model to 30 m, the LOD1 to 90 and nothing past 140, shrinking away toward the reach as the forest's pines do; mid and low are nearer still. Past the reach, the ground's own colour carries it, and the pictures show no change.
+
+| pose | tier | draws before → after | triangles before → after |
+|---|---|---|---|
+| the moor towards the forest | high | 85 → 79 | 1.81 M → 1.04 M |
+| the moor towards the forest | mid | 79 → 71 | 1.04 M → 0.70 M |
+| the lawn | high | 121 → 108 | 1.18 M → 0.89 M |
+| the lawn | mid | 115 → 113 | 0.65 M → 0.61 M |
+| the forest's edge | high | 102 → 94 | 1.31 M → 0.87 M |
+| the forest's edge | mid | 73 → 69 | 0.60 M → 0.49 M |
