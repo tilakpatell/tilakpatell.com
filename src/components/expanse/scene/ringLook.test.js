@@ -10,6 +10,8 @@ describe('a generated planet’s ring', () => {
     expect(a.vertexShader).toBe(RING_VERT);
     expect(a.uniforms.uInner.value).toBe(150);
     expect(a.uniforms.uRadius.value).toBe(100);
+    // (a ring is whole and banded: the belt's dust is the same program at other numbers)
+    expect([a.uniforms.uDim.value, a.uniforms.uBand.value]).toEqual([1, 1]);
     expect(a.uniforms.uSun.value.length()).toBeCloseTo(1, 9);
     expect(a.transparent).toBe(true);
     expect(a.depthWrite).toBe(false);
