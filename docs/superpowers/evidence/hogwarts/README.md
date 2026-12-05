@@ -1245,3 +1245,34 @@ What this leaves in place is a check that a room enters with a clean console. `C
 | astronomy | 0 |
 
 Page errors: none. The warnings logged are the software renderer’s own, which every world says in this container: WebGL’s ReadPixels format and stalls, “WebGPU is not available”, a missing `uv` attribute and a `roughness` set on a Lambert material.
+
+## The arrival’s Sorting and the ride’s frame on a short screen (`claude/hogwarts-intro-9`, 2026-12-05)
+
+The whole arrival watched as a first visitor at 960 × 540 on low and on high (high forced with `?quality=high`: in this container the runtime floors to low otherwise), a replay from the Menu with Enter at the platform, and the Sorting at 960 × 540, 1440 × 900 and a 390 × 844 window. Before on the left, after on the right.
+
+**The Sorting’s text.** The Hat’s lines lay over the question’s answers and over the house’s card, the card ran off the foot of a 540-high screen with two answers out of sight, and the “Sorted” achievement and the house’s toast came down over the card. The cards, what is said and the wand’s card now stand in one column, the question’s card sized to the height left; the achievement and the toast wait for the house’s card to go.
+![](intro9-sorting-ask.webp)
+![](intro9-sorting-house.webp)
+![](intro9-sorting-phone.webp)
+
+**The ride’s frame.** The letterbox’s bars hung over half the Menu and half the “Enter Straight to the castle” prompt; the house scarf hung over the Menu once sorted. The top row and the foot now stand inside the bars, and the right edge keeps the scarf’s width clear.
+![](intro9-letterbox.webp)
+## The figures, pass nine: the others in their houses, and the broom’s rider (`claude/hogwarts-figures-9`, 2026-12-05)
+
+Recorded as runs of frames, not stills, by `scripts/hogwarts-figure-shots.mjs` (software GL; `TIER` in the URL). The audit of `main` at 70aeb7cf: the player’s walk, run, backstep, sidestep and sit read the right way side on with no bind pose between clips; the staff walk and idle in a row; the station’s Hagrid holds his lantern. What failed, worst first:
+
+- **The other students online were pale see-through lathes** while you were a rigged figure, and nobody’s house showed. Now each is one of the cast’s students (`play/others.js`), walking at the pace they say, sat on a broom when they fly, with the name card and the chat bubble as before. Your house goes out with your step as the link’s existing `hero` field (`rules/online.js`), so no world’s protocol changes. Top before (`main`), bottom after, Ada a Gryffindor, Bram a Slytherin, Cass a Ravenclaw walking, Dot a Hufflepuff on a broom: ![](figures9-others-high.webp) ![](figures9-others-low.webp)
+- **Every student body wore Gryffindor’s trim**, a Slytherin player included. `cast/house.js` recolours the trim in the body’s picture once a body and a house: crimson to the house’s first colour, gold to its second, each keeping its shade; skin, hair and the black robe untouched (told apart by hue, saturation and value together, `house.test.js`). You are dressed again when sorted. The four houses on the player’s own body, high then low: ![](figures9-houses-high.webp) ![](figures9-houses-low.webp)
+- **The broom ran through the rider’s chest**: the rider was hung a fixed half metre under the seat. Now the seat goes under the hips as the sitting clip puts them, measured, eased (`play/you.js`’s `seatDrop`, the others’ riders the same). Top the old drop, bottom now: ![](figures9-broom-side.webp)
+
+Not done here: the Great Hall’s tables in their own houses (needs a house on each seat from `rooms/greatHall.js`; asked), duel spectators seeing the spells (the duel expansion’s own messages; later), the Patronus’s “Go there” (it plays the lesson on the lawn, not in the Defence classroom; `module.js`, the intro lane’s, told). For the owner’s desktop: Hagrid’s coat, Buckbeak, the newer professors’ own figures, the stone circle’s feet (the commands are in the pull request).
+## The arrival’s boathouse and the walk up the Great Hall (`claude/hogwarts-intro-9-b`, 2026-12-05)
+
+960 × 540, the ride from the boathouse’s beat; before on the left, after on the right.
+
+**The boathouse.** The cave’s vault was a half-cylinder stood on its side: it roofed the water and left the quay open, a black nothing over its wall. It is now the half over the top, from the water’s far side to behind the quay’s wall. The fill light was 1.6 of a saturated orange, which washed every surface one yellow; it is 0.95 of a paler warm, so the torches’ pools read. On low (no scans, no shadows) the walls are still flat colour and the grounds’ moon still reaches the stair: the arrival’s `dim()` has been a no-op in the module since it was wired, and hiding the grounds’ lights there would fight the rooms’ host, which hides them for the hall.
+![](intro9-boathouse-high.webp)
+![](intro9-boathouse-low.webp)
+
+**The walk up the hall.** The eye went up the aisle half a metre off its middle, a head’s width from the seated school’s faces; it keeps to the middle now.
+![](intro9-hall-aisle.webp)
