@@ -199,7 +199,7 @@ import { createTrench } from './trench';
 import { PHONE, createPhone } from './phone';
 import { createSupernovae } from './supernova';
 import { DEEP, DEEP_MOVERS, WONDERS, openness, reachOf, wonderById } from './deep';
-import { KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, dayYaw, lightAt, sunFor } from './lighting';
+import { HOLE_LIGHT, KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, dayYaw, holeLight, lightAt, sunFor } from './lighting';
 import { MOVERS, systemOf } from './systems';
 import { rampOf } from './waypoints';
 import { claimWorlds, setWorldsTime } from './worldsNow';
@@ -288,6 +288,7 @@ import { createPayLedger, hunterEarn } from './earnRules';
 import { contact, keptSpeed } from '../../lib/combat/contact';
 import { createKeepOut } from '../../lib/combat/keepOut';
 import { LENGTH as CAPITAL_LENGTH } from './capitalRules';
+import { createCapitalLight } from './capitalLight';
 import { createShipHits, ramNote, solidsWith } from './shipHits';
 
 const BOLTS = 40; // shots in flight at once (a spread throws five)
@@ -602,6 +603,24 @@ export async function create(canvas, ctx) {
       wellsNow.push(w);
     }
     return wellsNow;
+  };
+  // and they light what's near them, as the Maw does (lighting.js's holeLight), as faded in as they're drawn:
+  // what lights you is the endless space's stars and theirs (a light made once a hole, the list one kept)
+  const holeLightsBy = new Map();
+  const lightsNow = [];
+  const lightsHere = () => {
+    lightsNow.length = 0;
+    for (const s of expanse.stars()) lightsNow.push(s);
+    for (const h of thingDrawers.holes()) {
+      let l = holeLightsBy.get(h.id);
+      if (!l) {
+        if (holeLightsBy.size > 32) holeLightsBy.clear();
+        holeLightsBy.set(h.id, (l = holeLight(h)));
+      }
+      l.strength = HOLE_LIGHT.strength * h.k;
+      lightsNow.push(l);
+    }
+    return lightsNow;
   };
   const spacePools = sectorPools(ctx.rt?.workers, spaceBudget);
   skyLead = leadAsk(spacePools);
@@ -940,7 +959,11 @@ export async function create(canvas, ctx) {
     return out;
   };
   // everyone else out here (none with reduced motion), and the pops when a shot hits one
-  const fleet = createFleet(); // the ships that are models, shared
+  const capitalLight = createCapitalLight(); // (a capital ship's hull lit to read in the dark: capitalLight.js)
+  // (a built one: and a capital ship's stand-in, flown till its model comes, lit as the model will be; the
+  // fleet's, and the ones made ahead for it)
+  const buildTrafficShip = (kind) => capitalLight.standIn(kind, buildTraffic(kind));
+  const fleet = createFleet({ build: buildTrafficShip, dress: capitalLight.dress }); // the ships that are models, shared
   // and their hit shapes, made from what the fleet draws: a shot meets the ship you see, not a ball round its middle (hitHulls.js)
   const hitHulls = createHitHulls({ fleet, big: (kind) => Boolean(TRAFFIC_TYPES[kind]?.big) || kind in CAPITAL_LENGTH, capital: (kind) => kind in CAPITAL_LENGTH });
   // every ship's engines alight with its throttle, yours, the traffic's and
@@ -2418,7 +2441,7 @@ export async function create(canvas, ctx) {
       if (disposed) return;
       const job = want.find(([k, n]) => fleet.stocked(k) < n && !fleet.loaded(k));
       if (!job) return;
-      const model = buildTraffic(job[0]);
+      const model = buildTrafficShip(job[0]);
       singlePass(model.group); // (as the ones made with the map were: the same shaders)
       fleet.stock(job[0], model);
       idle(next);
@@ -3684,7 +3707,7 @@ export async function create(canvas, ctx) {
     map.worldToLocal(lensCam.copy(camera.position)).sub(L.at);
     const facing = Math.sign(lensCam.dot(lensN)) || 1;
     const twist = -(0.1 + 0.45 * state.pull + 1.6 * plunge) * facing;
-    post.lens((lensAt.x + 1) / 2, (lensAt.y + 1) / 2, r, { front, twist, black: edge });
+    post.lens((lensAt.x + 1) / 2, (lensAt.y + 1) / 2, r, { front, twist, black: edge, ring: fade * (1 - plunge) }); // (and its photon ring on that edge, going as the camera goes in)
   };
 
   // the flight cluster (the HUD kit's, as the galaxy has it): the shields in
@@ -5050,7 +5073,7 @@ export async function create(canvas, ctx) {
     for (let i = 0; i < nearest.length; i++) nearest[i].p.near(i < 2 ? nearest[i].d : 1e9);
     const nv = novae.nova();
     const nova = nv && nv.k > 0.05 ? { at: nv.at.toArray ? nv.at.toArray() : nv.at, colour: '#ffffff', strength: 3 * nv.k } : null;
-    const l = lightAt(camLocal.toArray(camAt), { nova, stars: expanse.stars(), space: spaceLightAt(camAt) }); // (and the shade leans to the colour of the space you're in)
+    const l = lightAt(camLocal.toArray(camAt), { nova, stars: lightsHere(), space: spaceLightAt(camAt) }); // (and the shade leans to the colour of the space you're in)
     litBy = l;
     // what metal reflects made again round the new key when the star that
     // lights you changes (a few ms, and only crossing from one star's
@@ -5091,6 +5114,7 @@ export async function create(canvas, ctx) {
     // and your ship's edges catch the fill's light, so it stands off the dark
     // (livery.js: in the key's complement, so the outline is a line of light)
     state.model?.rim({ colour: fill.color, dir: lightNow.fill, key: key.color });
+    capitalLight.rim({ colour: fill.color, dir: lightNow.fill, key: key.color });
   };
 
   // the runtime’s quality level on everything that follows it (./qualityStep.js)
@@ -5985,7 +6009,7 @@ export async function create(canvas, ctx) {
   if (!reduced) {
     const kinds = new Set([...Object.values(FACTIONS).flatMap((f) => [...f.kinds.map(([k]) => k), f.ace].filter(Boolean)), ...BUILT_KINDS, ...Object.keys(GLB).filter((k) => GLB[k].built)]);
     for (const k of kinds) {
-      const made = buildTraffic(k);
+      const made = buildTrafficShip(k);
       spares.add(made.group);
       stock.push([k, made]);
       await breathe();
@@ -6596,6 +6620,7 @@ export async function create(canvas, ctx) {
       mines.dispose();
       events.dispose();
       fleet.dispose();
+      capitalLight.dispose();
       deep.dispose();
       farStars.dispose();
       landmarks.dispose();

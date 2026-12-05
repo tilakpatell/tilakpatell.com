@@ -103,3 +103,17 @@ describe('the hull’s light ratio', () => {
     expect(shader.uniforms.uFillScale).toBeUndefined();
   });
 });
+
+describe('a livery’s own light', () => {
+  it('a hull can take the light its own way: its fill and its rim, the paint as it was', () => {
+    const m = new THREE.MeshStandardMaterial();
+    createLivery({ light: { key: 1, fill: 1.8, rim: 0.9 } }).apply(new THREE.Mesh(new THREE.BoxGeometry(), m), FIT);
+    const shader = compiled(m);
+    expect(shader.uniforms.uRimStrength.value).toBe(0.9);
+    expect(shader.uniforms.uFillScale.value).toBeCloseTo(1.8, 12);
+    // (and none given: a hero ship's, as ever)
+    const plain = new THREE.MeshStandardMaterial();
+    createLivery().apply(new THREE.Mesh(new THREE.BoxGeometry(), plain), FIT);
+    expect(compiled(plain).uniforms.uFillScale.value).toBeCloseTo(0.6, 12);
+  });
+});

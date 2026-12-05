@@ -14,13 +14,15 @@
 //   still reads as a star. Their planets orbit, lit by them: rock (craters
 //   pressed into a height map, lit with relief), ocean (seas, coasts, ice
 //   caps, clouds, the sun's glint on the water) and gas.
-// - The Maw, the black hole: a shadow of pure black, a thin hard ring of
-//   light at its edge, and the far side of its accretion disk bent up over
-//   the top and under the bottom (a ring that always faces you, shaped by
-//   how the disk is tipped toward you). The disk itself swirls, inner parts
-//   faster, white-blue hot inside to red outside, one side brighter where it
-//   comes toward you; faint jets run out of the poles. lens() is where it is,
-//   for the post's bending of the light round it.
+// - The Maw, the black hole: a shadow of pure black, a hair-thin white-hot
+//   ring of light at its edge, and the far side of its accretion disk bent
+//   up over the top and under the bottom (a ring that always faces you,
+//   shaped by how the disk is tipped toward you). The disk itself swirls,
+//   inner parts faster, a blue-white blaze at its inner edge cooling to red
+//   embers at its rim, far brighter on the side coming toward you; jets run
+//   out of the poles, a bright spine with knots along it. It lights what's
+//   near it (lighting.js's HOLES). lens() is where it is, for the post's
+//   bending of the light round it.
 // - The Veil and the Cradle, nebulae: places fixed in the world, drawn by
 //   the nebula renderer (./nebula/, one for the whole map, `nebulae` here):
 //   far, a volume of gas with its true angle on the sky; near, marched

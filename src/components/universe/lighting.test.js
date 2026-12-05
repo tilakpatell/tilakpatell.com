@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FULL, GLOWS, KEY, LIGHTS, SPACE, STARS, WORLD_LIGHT, dayYaw, daySideApproach, lightAt, litBy, shareOf, sunFor, weightOf, worldShare } from './lighting';
+import { FULL, GLOWS, HOLES, HOLE_LIGHT, KEY, LIGHTS, SPACE, STARS, WORLD_LIGHT, dayYaw, daySideApproach, holeLight, lightAt, litBy, shareOf, sunFor, weightOf, worldShare } from './lighting';
 import { HOME_RADIUS, POSITIONS, SUN } from './layout';
 
 const FLOOR = 0.9; // (the key's least: lighting.js's)
@@ -222,5 +222,56 @@ describe('the light of space on the shade', () => {
     const p = [twins.at[0] + 400, twins.at[1], twins.at[2]];
     const was = lightAt(p);
     if (was.fill.id !== null) expect(lightAt(p, { space: { colour: gold, k: 1 } }).fill).toEqual(was.fill);
+  });
+});
+
+describe('a black hole’s light', () => {
+  const maw = WONDERS.find((w) => w.kind === 'black-hole');
+  const out = (shadows) => [maw.at[0] + maw.r * shadows, maw.at[1], maw.at[2]];
+
+  it('the Maw’s disk lights what’s near it: the key from it, gold, whole close in, at the floor further out, gone far off', () => {
+    const near = lightAt(out(12));
+    expect(near.key.id).toBe(`glow:${maw.id}`);
+    expect(near.key.strength).toBe(KEY);
+    expect(near.key.dir).toEqual(close([1, 0, 0])); // (from the hole toward you)
+    const [r, g, b] = near.key.colour;
+    expect(r).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(b);
+    // by the square past twice its pull's reach, then the floor, still from it
+    expect(lightAt(out(HOLE_LIGHT.full * 1.25)).key.strength).toBeCloseTo(KEY / 1.5625, 6);
+    expect(lightAt(out(40))).toMatchObject({ key: { id: `glow:${maw.id}`, strength: FLOOR } });
+    // far off, the home sun's dusk as it was
+    expect(lightAt(out(HOLE_LIGHT.reach * 1.6)).key.id).toBe('sun');
+  });
+
+  it('is a light alone: no star to flare or be eclipsed, and in every list of lights', () => {
+    expect(HOLES.map((h) => h.id)).toEqual([`glow:${maw.id}`]);
+    for (const h of HOLES) {
+      expect(h.glow).toBe(true);
+      expect(STARS.map((s) => s.id)).not.toContain(h.id);
+      expect(LIGHTS).toContain(h);
+    }
+    expect(litBy(out(12)).glow).toBe(true);
+  });
+
+  it('every black hole lights by its own shadow: the Maw’s is holeLight’s, whole', () => {
+    expect(HOLES).toEqual([holeLight(maw)]);
+  });
+
+  it('a generated one lights what’s near it too, out in the endless space, as faded in as it’s drawn', () => {
+    // (a gargantuan's, far past every hand-made light: things/gargantuans.js's holes() row)
+    const h = { id: 'E:9,0,0:w3', at: [4e6, 0, 0], r: 450, disk: 5000 };
+    const at = (shadows) => [h.at[0], h.at[1] + h.r * shadows, h.at[2]];
+    const lit = (k, p = at(12)) => lightAt(p, { stars: [...LIGHTS, holeLight(h, k)] });
+    expect(lit(1).key).toMatchObject({ id: `glow:${h.id}`, strength: KEY });
+    expect(lit(1).key.dir).toEqual(close([0, 1, 0]));
+    expect(lit(1).key.colour).toEqual(lightAt(out(12)).key.colour); // (gold, as the Maw's)
+    // by the square past its own twenty shadows, as the Maw's past its
+    expect(lit(1, at(HOLE_LIGHT.full * 1.25)).key.strength).toBeCloseTo(KEY / 1.5625, 6);
+    // a little faded in, it still lights you; not at all, and it's the dark between the stars
+    expect(lit(0.2).key).toMatchObject({ id: `glow:${h.id}`, strength: KEY });
+    expect(lit(0).key.id).not.toBe(`glow:${h.id}`);
+    expect(lit(0).key.strength).toBe(FLOOR);
+    expect(lightAt(at(12)).key.strength).toBe(FLOOR); // (and so it was, before)
   });
 });

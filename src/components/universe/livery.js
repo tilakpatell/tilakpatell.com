@@ -23,8 +23,10 @@
 // the key's complement, warm when the key is cool and cool when it's warm,
 // so the outline is a line of light against whatever lights the rest.
 //
-// createLivery() → { apply(root, fit, { clone, only }), set(paint),
+// createLivery({ light }) → { apply(root, fit, { clone, only }), set(paint),
 //   rim({ colour, dir, key }), dispose() }
+// light: { key, fill, rim }, how the hull takes the light (SHIP_PROFILE.light
+//   when none is given; a capital ship's is capitalLight.js's)
 // rim: colour (a THREE.Color or linear [r, g, b]: the fill's), dir (the way
 //   toward the fill, in the world) and key (the key's colour, optional: the
 //   rim is the fill's colour alone without it), each frame; the paint's
@@ -112,4 +114,4 @@ function teach(m, uniforms) {
   return m;
 }
 
-export const createLivery = () => createLiveryWith(teach);
+export const createLivery = (o) => createLiveryWith(teach, o);

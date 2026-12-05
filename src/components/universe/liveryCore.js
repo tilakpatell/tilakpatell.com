@@ -5,8 +5,10 @@
 // wears it`: livery.js's GLSL patch, or liveryNodes.js's node hooks (which
 // hand back the material's node twin, so a mesh is given what comes back).
 //
-// createLiveryWith(teach) → { apply(root, fit, { clone, only }), set(paint),
+// createLiveryWith(teach, { light }) → { apply(root, fit, { clone, only }), set(paint),
 //   rim({ colour, dir, key }), dispose() }
+//   light: { key, fill, rim }, how the hull takes the light (SHIP_PROFILE.light,
+//   a hero ship's, unless it's given another: a capital ship's, capitalLight.js)
 // complement(key) → [r, g, b]
 
 import * as THREE from 'three';
@@ -30,15 +32,15 @@ export function complement(key) {
   return c.map((v) => (v * l) / lc);
 }
 
-export function createLiveryWith(teach) {
+export function createLiveryWith(teach, { light = SHIP_PROFILE.light } = {}) {
   const shared = {
     paintHull: { value: new THREE.Color() },
     paintTrim: { value: new THREE.Color() },
     paintOn: { value: 0 },
     uRimColour: { value: new THREE.Color(0, 0, 0) },
     uRimDir: { value: new THREE.Vector3(0, 1, 0) },
-    uRimStrength: { value: SHIP_PROFILE.light.rim },
-    uFillScale: { value: SHIP_PROFILE.light.fill / SHIP_PROFILE.light.key },
+    uRimStrength: { value: light.rim },
+    uFillScale: { value: light.fill / light.key },
   };
   const copies = [];
   // (a material taught in place but handed back as another, its node twin:

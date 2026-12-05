@@ -10,7 +10,7 @@
 // place. Every material a livery teaches reads one node a uniform, so they
 // share their programs as the GLSL's did.
 //
-// createLivery() → { apply(root, fit, { clone, only }), set(paint),
+// createLivery({ light }) → { apply(root, fit, { clone, only }), set(paint),
 //   rim({ colour, dir, key }), dispose() }
 // complement(key) → [r, g, b]
 
@@ -72,4 +72,4 @@ function teach(material, uniforms) {
   return m;
 }
 
-export const createLivery = () => createLiveryWith(teach);
+export const createLivery = (o) => createLiveryWith(teach, o);

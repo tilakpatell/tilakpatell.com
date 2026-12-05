@@ -15,7 +15,8 @@
 //
 // createGiantDrawer's `lens()` → the black hole built nearest the camera at the last update,
 //   { at: [x, y, z], r, axis, k (its fade), d (how far) }, or null: the scene bends the light round it
-//   (post.js's lens); `holes()` → every one built, [{ id, at, r, axis }], for what pulls a ship (../holes.js)
+//   (post.js's lens); `holes()` → every one built, [{ id, at, r, disk, axis, k (its fade) }], for what pulls
+//   a ship (../holes.js) and what lights what's near it (../lighting.js's holeLight)
 // holeOf(row) → { r, disk, axis, jet } | null: a hole's or a quasar's black hole, from its row
 //
 // GIANT_KINDS: the five forms
@@ -225,7 +226,7 @@ export function createGiantDrawer(kind, group, { prepare, budget = () => null } 
         seen.add(e.id);
         if (holey) {
           const h = holeOf(e.row);
-          holes.push({ id: e.id, at: e.row.at, r: h.r, axis: h.axis });
+          holes.push({ id: e.id, at: e.row.at, r: h.r, disk: h.disk, axis: h.axis, k });
           if (!lens || e.d < lens.d) lens = { d: e.d, at: e.row.at, r: h.r, axis: h.axis, k };
         }
         let b = built.get(e.id);
@@ -238,7 +239,10 @@ export function createGiantDrawer(kind, group, { prepare, budget = () => null } 
         }
         b.group.visible = true;
         for (const m of b.materials) {
-          if (m.userData.blend) m.blendAlpha = k; // (a shader's light, faded by its blend: blackHole.js)
+          if (m.userData.blend) {
+            m.blendAlpha = k; // (a shader's light, faded by its blend: blackHole.js)
+            if (m.userData.depthWhole) m.depthWrite = k >= 1; // (its disk where it is in depth, once it's whole)
+          }
           else m.opacity = (m.userData.opacity ?? 1) * k;
         }
         if (b.uTime) b.uTime.value = t;

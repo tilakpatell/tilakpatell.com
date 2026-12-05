@@ -11,7 +11,7 @@ describe('one black hole, at any size', () => {
         ['SphereGeometry', 0, false],
         ['PlaneGeometry', 2, false],
         ['RingGeometry', 1, true],
-        ['BufferGeometry', 1, true],
+        ['BufferGeometry', 0, true],
       ]);
       const [shadow, plate, swirl, jets] = hole.parts;
       expect(shadow.geometry.parameters.radius).toBe(r);
@@ -42,8 +42,24 @@ describe('one black hole, at any size', () => {
 
   it('is plain additive light, or light a constant blend can fade', () => {
     const plain = blackHoleParts({ r: 10, disk: 60, uTime: { value: 0 } });
-    for (const m of plain.lit) expect(m).toMatchObject({ blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
+    for (const m of plain.lit) expect(m).toMatchObject({ blending: THREE.AdditiveBlending, transparent: true });
     const faded = blackHoleParts({ r: 10, disk: 60, uTime: { value: 0 }, fade: true });
     for (const m of faded.lit) expect(m).toMatchObject({ blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneFactor, blendAlpha: 0, depthWrite: false });
+  });
+
+  it('its disk is where it is in depth, so its near side crosses the shadow: always plain, once whole faded', () => {
+    const plain = blackHoleParts({ r: 10, disk: 60, uTime: { value: 0 } });
+    const [, plate, swirl, jets] = plain.parts;
+    expect(swirl.material.depthWrite).toBe(true);
+    expect(swirl.material.userData.depthWhole).toBe(true);
+    // (the light round it and the jets write none: they hide nothing)
+    expect(plate.material.depthWrite).toBe(false);
+    expect(jets.material.depthWrite).toBe(false);
+    // (faded, none till the caller says it's whole: a disk not seen yet hides nothing behind it)
+    const faded = blackHoleParts({ r: 10, disk: 60, uTime: { value: 0 }, fade: true });
+    expect(faded.parts[2].material.depthWrite).toBe(false);
+    expect(faded.parts[2].material.userData.depthWhole).toBe(true);
+    // and where it's too faint to see it isn't drawn at all, so it hides nothing there either
+    expect(swirl.material.fragmentShader).toMatch(/< 0\.004\) discard/);
   });
 });

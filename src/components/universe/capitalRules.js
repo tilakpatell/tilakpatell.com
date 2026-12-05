@@ -35,11 +35,13 @@
 // for the sparks. Without a hull, or for a part the hull has nothing under,
 // the old rule: a ball for each part and a row of them for the hull.
 //
-// Where it comes in (`arrivalSpot`, `arrivalHeading`): well ahead of you
-// and below, turned across your way with its bow swung toward you, so the
-// chase camera looks down on its deck and has the whole dagger in view.
-// (Dropped in level with you, close in and broadside on, it was a slab seen
-// edge on, its bridge tower off the edge of the screen.)
+// Where it comes in (`arrival`, `arrivalSpot`, `arrivalHeading`): well
+// ahead of you and below, turned across your way with its bow swung toward
+// you, so the chase camera looks down on its deck and has the whole dagger
+// in view. (Dropped in level with you, close in and broadside on, it was a
+// slab seen edge on, its bridge tower off the edge of the screen.) With
+// something big in the way it tries further out before off to the side,
+// and with nowhere clear it doesn't come.
 //
 // Its parts are seated on the hull it is drawn as. A hull that changes
 // under it (the model takes over from the stand-in built in code, which has
@@ -102,23 +104,33 @@ export const LENGTH = { destroyer: 16, fedcruiser: 12, madrigal: 8 };
 // open to a shot from you (seen in a browser: 2026-12-05)
 export const ARRIVAL = { ahead: 34, aside: 2, below: 3, turn: 0.55 };
 
+// And where it tries next when something big is there (a planet, a sun):
+// [ahead, aside], each on the side asked and then the other. First the
+// spots still in the chase camera's frame, further out and a little more
+// to the side; then out to the side, as far as it must (half out of the
+// frame, but clear). Near the sun it was put straight out to the side:
+// half of it off the screen.
+export const ARRIVAL_TRIES = [[ARRIVAL.ahead, ARRIVAL.aside], [ARRIVAL.ahead, 10], [48, 4], [48, 14], [64, 6], [64, 18], [ARRIVAL.ahead, 30], [ARRIVAL.ahead, 60]];
+
 // Where a capital ship `len` long drops in by a ship ({ x, y, z, heading }),
-// on `side` (1 or −1); never inside anything solid (`solids`, ship.js's
-// shape: { at, r }): the other side, then further aside, until it's clear of
-// every solid by more than its own half-length. [x, y, z] in the map's space.
-export function arrivalSpot(ship, side, solids, len = LENGTH.destroyer) {
+// on `side` (1 or −1), and which way it points: never inside anything solid
+// (`solids`, ship.js's shape: { at, r }), clear of every solid by more than
+// its own half-length, trying ARRIVAL_TRIES in turn. { at: [x, y, z] in the
+// map's space, heading }, or null with nowhere clear (it doesn't come).
+export function arrival(ship, side, solids, len = LENGTH.destroyer) {
   const fx = -Math.sin(ship.heading);
   const fz = -Math.cos(ship.heading);
-  const at = (aside, s) => [ship.x + fx * ARRIVAL.ahead - fz * s * aside, ship.y - ARRIVAL.below, ship.z + fz * ARRIVAL.ahead + fx * s * aside];
   const clear = (p) => solids.every((o) => Math.hypot(p[0] - o.at[0], p[1] - o.at[1], p[2] - o.at[2]) > o.r + len * 0.6);
-  for (const aside of [ARRIVAL.aside, 30, 60]) {
+  for (const [ahead, aside] of ARRIVAL_TRIES) {
     for (const s of [side, -side]) {
-      const p = at(aside, s);
-      if (clear(p)) return p;
+      const p = [ship.x + fx * ahead - fz * s * aside, ship.y - ARRIVAL.below, ship.z + fz * ahead + fx * s * aside];
+      if (clear(p)) return { at: p, heading: arrivalHeading(ship.heading, s) };
     }
   }
-  return at(ARRIVAL.aside, side);
+  return null;
 }
+// (where alone)
+export const arrivalSpot = (ship, side, solids, len = LENGTH.destroyer) => arrival(ship, side, solids, len)?.at ?? null;
 
 // which way it points, coming in on `side` of a ship heading `heading`:
 // across its way, the bow swung toward it
