@@ -11,6 +11,7 @@
 //     WHERE=1 lists where each in-frame link fell (call depth, target, MRT); DIFF=1 diffs one against the nearest linked ahead
 //   staff: STAFF=a,b (who stands in the row; the first eight of the staff by default)
 //   lineup: LINEUP=a,b (the new bodies beside the old crowd's two: one in each house's trim, or several, the houses in turn), at arm's length and 5 m
+//   hall: HALL_WAIT (ms in the hall before the first frame, default 40000)
 //   TIER (default high), HOUSE (yours, default gryffindor), VIEW (default 960x600), FRAMES (default 6), STEP (default 350 ms), OUT (default lab/hogwarts/figures)
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
@@ -546,7 +547,7 @@ try {
     } else if (s === 'hall') {
       await page.evaluate(() => window.__HOGWARTS__.room('greatHall'));
       await page.waitForFunction(() => window.__HOGWARTS__.state().room === 'greatHall', null, { timeout: 240000 });
-      await page.waitForTimeout(40000);
+      await page.waitForTimeout(Number(process.env.HALL_WAIT ?? 40000)); // (HALL_WAIT: ms in the hall before the first frame)
       const o = await page.evaluate(() => window.__HOGWARTS__.world.rooms.room.group.position.toArray());
       await page.evaluate(([a, l]) => window.__HOGWARTS__.eye(a, l), [[o[0] - 3, o[1] + 1.7, o[2] - 4], [o[0] - 1, o[1] + 0.8, o[2] - 9]]);
       await page.waitForTimeout(3000);

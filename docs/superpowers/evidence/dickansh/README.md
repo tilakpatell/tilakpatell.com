@@ -16,6 +16,7 @@ It seals a made-up museum of thirteen exhibits (one of each prop) under a made-u
 - `cost-main.json`: `main` at `70d67b38` (with the measure only), for the comparison below.
 - `cost-phone.json`, `cost-phone.md`: the phone.
 - `cost-merged-low.json`: the branch with `main` merged in after the gate was rebuilt in code, low only (below).
+- `cost-rerun-low.json`: `main` at `c2762c92`, later the same day, low only (“The re-run”).
 
 ## Before and after
 
@@ -53,16 +54,34 @@ Memory: after the party and back to the island the chip still holds the party’
 
 `main` rebuilt the gate in code while this was measured (the gopuram, the mandapam, the kolam, the flames in one instanced draw). With it merged, at low: **the gate 68 draws (from 257) but 521k triangles (from 401k)**, the hero’s count over it the same; the first load 8.0 MB (from 9.7: the gopuram’s and the arch’s files are gone; the palm, ganesha, kit and nandi models and the red soil’s scans stay). Its heaviest parts: a ten-mesh group of 125k triangles, the GLB models’ 23 draws and 83k, and three groups of 78k to 83k. Everything past the gate measured the same. The gate’s instancing and shadow notes below are about the gate before that.
 
+## The re-run
+
+`main` at `c2762c92`, the same evening, low, 1280 × 800, after the party’s and the gate’s low-tier cuts (#1630, #1634) and the party’s elephants and extra particles. Against “After the gate was rebuilt” (before → now):
+
+| place | draws | triangles |
+| --- | --- | --- |
+| the gate | 68 → 69 | 521k → 372k |
+| the island from its circle | 135 → 130 | 255k → 254k |
+| the list | 60 → 63 | 89k → 125k |
+| the net centre, tour | 203 → 186 | 249k → 307k |
+| the party | 335 → 372 | 824k → 819k |
+| the party, on foot | 297 → 417 | 738k → 793k |
+| the island after the party | 263 → 243 | 310k → 367k |
+
+- Better: the gate’s low cut, and in the party the garden (169k → 54k triangles) and the bulbs’ beads (74k → 11k).
+- Worse: in the party the elephants (36 draws, 110k triangles), about 84 more small objects of one to four draws each (the confetti, petals and hearts), and 7 → 10 point lights, so the party’s triangles are where they were and on foot it is 120 draws more. The island’s two rings of stills went from about 350 triangles to 34k, in every island view.
+- Downloads: the first load 8.7 MB (the gate now fetches the bark scans, 0.7 MB, at full size: neither they nor the red soil have a `-sm` copy), 12.0 MB in all.
+
 ## The phone
 
 390 × 844, touch, 3D turned on (`tp-3d`), low: the gate 164 draws, the island 122, the stations 50 to 145, on foot 64 to 145, the party 243 draws and 706k triangles. What breaks:
 
 - **The computer**: its tab row runs off the right edge (“r/tollyw…”), the achievement toast lies over its title bar, and the film’s Telugu title comes out with its letters apart.
-- **The party**: after going back to the island by the gazebo, the party’s video wall stays on screen as a black rectangle over the island (desktop too: `HeroEntry.jsx`’s wall is never hidden when the party ends). The Now Playing card covers a third of the top of the screen.
+- **The party**: a black rectangle over the island after the party (desktop too) was first put down here to `HeroEntry.jsx`’s video wall. It isn’t the site’s: the party lane found it is a hole the music card’s YouTube player leaves in the canvas under headless SwiftShader, the player’s own rectangle flipped top to bottom, with nothing on the page there (the hand-off’s “Left” has it). The Now Playing card covers a third of the top of the screen.
 - **The gate**: in portrait its banner is cut off at both sides.
 - The stick, the jump and the party’s rail sit clear of each other; the island’s HUD, the plaques and the hero’s count fit.
 
 ## Sent to the other lanes
 
 - The gate (the crossing lane): the palms are ten clones of a five-part model (50 draws) and the diyas and their flames about fifty more, none instanced; the sun casts a 2048 shadow on every tier where low’s budget has none; the gopuram is 3 MB for one building 40 m off.
-- The party (the hero-entry lane): the garden’s trees (169k triangles at low), a twenty-mesh group of 142k and two instanced icosahedra of 41k and 33k; the venue kept after leaving; the island’s party drawn in every island view (20 to 47 draws); the black wall above.
+- The party (the hero-entry lane): the garden’s trees (169k triangles at low), a twenty-mesh group of 142k and two instanced icosahedra of 41k and 33k; the venue kept after leaving; the island’s party drawn in every island view (20 to 47 draws); the black rectangle above (since found to be headless SwiftShader’s, not the party’s).

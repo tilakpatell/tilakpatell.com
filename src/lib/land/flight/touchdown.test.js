@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LAND, LEAVE, LIFT, canLand, flatSpot, landPath, leaving, liftPath } from './touchdown';
+import { LAND, LEAVE, LIFT, TOUCH, TOUCH_SLOPE, canLand, flatSpot, flatUnder, landPath, leaving, liftPath, risePath, touchPath } from './touchdown';
 import { planetField } from './field';
 import { roundSpec } from './fixtures/generated';
 
@@ -141,5 +141,40 @@ describe('setting a ship down and lifting it off', () => {
     expect(leaving(ship({ y: 120 + LEAVE.alt }), groundAt)).toBe(true);
     expect(leaving(ship({ y: 120 + LEAVE.alt - 1 }), groundAt)).toBe(false);
     expect(leaving(ship({ y: 1e6 }), () => NaN)).toBe(false);
+  });
+});
+
+describe('letting a ship down by hand, and rising off the ground into a hover', () => {
+  const ground = (h) => () => h;
+  it('lets down only on dry ground as flat as a landing wants', () => {
+    expect(flatUnder(ground(40), [0, 0])).toBe(true);
+    expect(flatUnder((x) => x * 0.5, [0, 0])).toBe(false);
+    expect(flatUnder(ground(NaN), [0, 0])).toBe(false);
+    expect(flatUnder(ground(1), [0, 0], { water: { level: 0 } })).toBe(false);
+    expect(flatUnder(ground(5), [0, 0], { water: { level: 0 } })).toBe(true);
+    expect(flatUnder((x) => x * 0.15, [0, 0])).toBe(false);
+    expect(flatUnder((x) => x * 0.15, [0, 0], { slope: TOUCH_SLOPE })).toBe(true);
+  });
+
+  it('settles onto the ground under it, level and stopped', () => {
+    const p = touchPath(ship({ y: 46, pitch: -0.2, roll: 0.2, speed: 20 }), ground(40));
+    expect(p.T).toBe(TOUCH);
+    const end = p.at(p.T);
+    expect(end.y).toBeCloseTo(40 + LAND.rest, 9);
+    expect(end.pitch).toBeCloseTo(0, 9);
+    expect(end.roll).toBeCloseTo(0, 9);
+    expect(end.speed).toBe(0);
+    expect(p.at(0).y).toBeCloseTo(46, 9);
+  });
+
+  it('rises straight up off the ground and holds there, stopped', () => {
+    const rest = ship({ y: 40 + LAND.rest, speed: 0 });
+    const p = risePath(rest, ground(40));
+    expect(p.T).toBe(LIFT.rise);
+    const end = p.at(p.T + 5);
+    expect(end.y).toBeCloseTo(rest.y + LIFT.up, 9);
+    expect(end.x).toBe(rest.x);
+    expect(end.z).toBe(rest.z);
+    expect(end.speed).toBe(0);
   });
 });
