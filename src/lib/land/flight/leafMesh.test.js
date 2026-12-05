@@ -136,6 +136,30 @@ describe('makeLeaf', () => {
     expect(makeLeaf(unknown, leafOf(6, 3, 3), { n, field: f }).clutter.length).toBe(0);
   });
 
+  it('keeps a row to its biomes by their share: all where 1, none where 0 or left out, some between', () => {
+    const spec = roundSpec({ type: 'forest', kind: 'continents' });
+    const f = planetField(spec);
+    const ids = spec.biomes.map((b) => b.id);
+    const rows = (where) => {
+      const s = { ...spec, clutter: [{ kind: 'trunk', perKm2: 400, depth: 5, ...(where ? { where } : {}) }] };
+      const out = [];
+      for (let ix = 0; ix < 4; ix++) out.push(...makeLeaf(s, leafOf(5, 30 + ix, 30), { n, field: f, tier: 'high' }).clutter);
+      return out;
+    };
+    const all = rows(null);
+    expect(all.length).toBeGreaterThan(60);
+    expect(rows(Object.fromEntries(ids.map((id) => [id, 1])))).toEqual(all);
+    expect(rows(Object.fromEntries(ids.map((id) => [id, 0])))).toEqual([]);
+    expect(rows({})).toEqual([]);
+    const some = rows(Object.fromEntries(ids.map((id) => [id, 0.3])));
+    expect(some.length).toBeGreaterThan(0);
+    expect(some.length).toBeLessThan(all.length * 0.5);
+    // (a kept one is the same placement as without the rule: no draw added)
+    const at = new Set();
+    for (let r = 0; r < all.length; r += 6) at.add(`${all[r]},${all[r + 2]}`);
+    for (let r = 0; r < some.length; r += 6) expect(at.has(`${some[r]},${some[r + 2]}`)).toBe(true);
+  });
+
   it('carries the biome’s tint on a round planet, none on a plane', () => {
     const spec = roundSpec({ type: 'forest', kind: 'continents' });
     const field = planetField(spec);

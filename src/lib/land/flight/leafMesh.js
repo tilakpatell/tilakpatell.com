@@ -190,6 +190,13 @@ function clutterFor(spec, leaf, heights, n, field, tier) {
       if (pois.some((p) => Math.hypot(x - p.at[0], z - p.at[1]) < p.r + (p.edge ?? Math.max(8, p.r * 0.6)))) continue;
       const sx = (field.heightAt(x + 1, z) - field.heightAt(x - 1, z)) / 2, sz = (field.heightAt(x, z + 1) - field.heightAt(x, z - 1)) / 2;
       if (Math.hypot(sx, sz) > STEEP) continue;
+      // (a row that keeps to some biomes, a generated forest's trees to its woods: `where` is each
+      // biome's share of the row, by id, none where it is left out (./generated.js). Kept or not by
+      // the placement's own yaw, so no draw is added and a share of 1 keeps every one)
+      if (c.where && field.biomeAt) {
+        const share = c.where[spec.biomes?.[field.biomeAt(x, z)]?.id] ?? 0;
+        if (share < 1 && ((yaw / (Math.PI * 2)) * 7) % 1 >= share) continue;
+      }
       rows.push(x, heightOn(leaf, heights, n, x, z), z, yaw, (0.7 + 0.6 * r * r) * (c.size ?? 1), kind);
     }
   }
