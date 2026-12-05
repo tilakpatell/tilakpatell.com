@@ -114,6 +114,8 @@ No new dependency. No model made (the cloud has no GPU for `gen3d` and no key fo
 
 The whole of `main` with all of it in: `npm run lint`, `npm test`, `npm run build` and `node scripts/health.mjs --check --skip build` exit 0 (2,327 test files, 24,938 tests).
 
+One thing was mended after the last merge, in the coordinator’s own pull request. #1547 made each planet’s moons twice, once to space the planets and once to hand them on, and the generator’s speed test (`space.test.js`, ten sectors in under 600 ms) ran at 603 on CI. `systems.js` keeps the first making beside the planet and `addBodies` hands it on; the time is back where it was before the spacing (ten sectors about 270 ms here, from about 370), the fingerprint as #1547 left it, and the test’s limit untouched.
+
 Each lane’s Landed and Left are in its area’s hand-off (`HANDOFF-universe.md`, `HANDOFF-galaxy.md`) and its numbers and pictures under `docs/superpowers/evidence/` (`generated-ground`, `free-roam-play`, `sky-in-space`, `endless-ground`, `systems-and-light`, `generated-space`, `sky-from-the-ground`, `worlds-in-orbit`).
 
 ## What is left, across the lanes

@@ -67,6 +67,11 @@ const held = (planet) => ROSTER.has(String(planet.id).toLowerCase());
 // (and the systems those planets are in, whose planets go round where they always did)
 const ROSTER_SYSTEMS = new Set(SEEDED_EXPANSE.map(([id]) => id.slice(0, id.lastIndexOf(":"))));
 
+// (a planet's moons and ring band are worked out once: planetsOf needs them to stand the planets a
+// whole reach apart, and addBodies hands the same ones on. Kept beside the planet and not on it, so a
+// planet reads as it did, and a planet that came another way, a worker's copy, has them made afresh)
+const MADE = new WeakMap();
+
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export function cultureOf(rng, d) {
@@ -115,10 +120,12 @@ export function planetsOf(sysId, sysSeed, at, star, culture) {
     const moons = int(pr, ...kind.moons);
     const rings = pr() < kind.rings;
     const body = { id: `${sysId}:${j}`, name, type: kind.type, radius, moons, rings, seed };
-    const out = extentOf({ ...body, moonList: moonsOf(body), ringBand: ringBandOf(body) });
+    const moonList = moonsOf(body);
+    const ringBand = ringBandOf(body);
+    const out = extentOf({ ...body, moonList, ringBand });
     // (never closer than the old law set two bare planets: a small one beside a big one stood two of the big one's radii off)
     if (j) wide += Math.max(lastOut + out, 2 * Math.max(radius, lastR)) + gap;
-    laid.push({ id: body.id, name, type: kind.type, radius, color, a, y, moons, rings, seed, slot: orbit, wide: keep ? orbit : wide, out });
+    laid.push({ id: body.id, name, type: kind.type, radius, color, a, y, moons, rings, seed, slot: orbit, wide: keep ? orbit : wide, out, moonList, ringBand });
     lastR = radius;
     lastOut = out;
   }
@@ -127,9 +134,9 @@ export function planetsOf(sysId, sysSeed, at, star, culture) {
   const end = laid.reduce((m, p) => Math.max(m, p.wide + p.out), 0);
   const endSlot = laid.reduce((m, p) => Math.max(m, p.slot + p.out), 0);
   const k = end > WIDE_MAX ? Math.max(0, (WIDE_MAX - endSlot) / (end - endSlot)) : 1;
-  return laid.map(({ a, y, slot, wide: w, ...p }) => {
+  return laid.map(({ a, y, slot, wide: w, moonList, ringBand, ...p }) => {
     const round = slot + (w - slot) * k;
-    return {
+    const planet = {
       id: p.id,
       name: p.name,
       type: p.type,
@@ -142,6 +149,8 @@ export function planetsOf(sysId, sysSeed, at, star, culture) {
       seed: p.seed,
       ...(round === slot ? {} : { slot }),
     };
+    MADE.set(planet, { moonList, ringBand });
+    return planet;
   });
 }
 
@@ -276,8 +285,7 @@ export function addBodies(sector) {
         ...p,
         centre: s.at,
         revs: revsFor(p.orbit),
-        moonList: moonsOf(p),
-        ringBand: ringBandOf(p),
+        ...(MADE.get(p) ?? { moonList: moonsOf(p), ringBand: ringBandOf(p) }),
       }));
       const withBodies = { ...s, planets };
       return { ...withBodies, reach: systemReach(withBodies), claim: systemClaim(withBodies) };
