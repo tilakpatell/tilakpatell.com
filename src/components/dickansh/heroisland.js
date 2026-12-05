@@ -11,7 +11,7 @@ import { createKit } from './herokit';
 import { createFolk } from './herofolk';
 import { makeFx } from './herofx';
 import { discoBall, ledCubes } from './heroprops';
-import { movingHead } from './herobeams';
+import { movingHeads } from './herobeams';
 
 const RIM = 26.4; // (the island’s edge is 27 metres out: ./universe.js ISLAND)
 const CONFETTI = [0xff2fa0, 0xffd23a, 0x2fd0ff, 0x7aff6a, 0xffffff, 0xff6a2a];
@@ -19,7 +19,7 @@ const CONFETTI = [0xff2fa0, 0xffd23a, 0x2fd0ff, 0x7aff6a, 0xffffff, 0xff6a2a];
 export function buildIslandParty({ detail = 'high' } = {}) {
   const low = detail === 'low';
   const k = low ? 0.35 : detail === 'mid' ? 0.65 : 1;
-  const kit = createKit();
+  const kit = createKit({ bead: low ? 0 : 1 });
   const group = new THREE.Group();
   const movers = [discoBall(kit, group, [0, 26, 0], 2.2), ledCubes(kit, group, low ? 8 : 14, (i) => [Math.cos(i * 0.45) * 38, 10 + (i % 4) * 2, Math.sin(i * 0.45) * 38, 1.6])];
   const fx = [];
@@ -37,10 +37,11 @@ export function buildIslandParty({ detail = 'high' } = {}) {
 
   // the beams from the rim, each out of a moving head on the ground, circling slowly
   const beamTime = { value: 0 };
-  const heads = [0xff2fa0, 0x2fd0ff, 0xffd23a, 0x7aff6a, 0xff2fa0, 0x2fd0ff].map((hex, i) => {
+  const lamps = [0xff2fa0, 0x2fd0ff, 0xffd23a, 0x7aff6a, 0xff2fa0, 0x2fd0ff].map((hex, i) => {
     const a = (i / 6) * Math.PI * 2;
-    return movingHead(kit, group, [Math.cos(a) * RIM, 0, Math.sin(a) * RIM], hex, { time: beamTime, len: 60, strength: 0.5 });
+    return { at: [Math.cos(a) * RIM, 0, Math.sin(a) * RIM], hex };
   });
+  const heads = movingHeads(kit, group, lamps, { time: beamTime, len: 60, strength: 0.5 });
 
   // dancers just inside the rim
   const KINDS = ['bhangra', 'disco', 'bolly', 'thumka', 'pushpa', 'uncle'];
@@ -61,7 +62,7 @@ export function buildIslandParty({ detail = 'high' } = {}) {
       for (const m of movers) m.update(dt, t);
       for (const f of fx) f.uniforms.time.value = t;
       beamTime.value = t;
-      heads.forEach((h, i) => h.aim(i * 1.05 + t * 0.35, 0.32 + Math.sin(t * 0.5 + i * 1.3) * 0.2));
+      lamps.forEach((_, i) => heads.aim(i, i * 1.05 + t * 0.35, 0.32 + Math.sin(t * 0.5 + i * 1.3) * 0.2));
       folk.update(t);
     },
     setView(px) {
@@ -72,7 +73,7 @@ export function buildIslandParty({ detail = 'high' } = {}) {
     },
     dispose() {
       folk.dispose();
-      for (const h of heads) h.dispose();
+      heads.dispose();
       for (const f of fx) f.dispose();
       kit.dispose();
     },

@@ -17,7 +17,9 @@ import tunnelUrl from './portal-tunnel.webp?inline';
 //   1.30–1.95s  between dimensions: a green vortex, light streaming past, the
 //               next portal's eye glowing at the far end
 //   1.95–2.45s  out the other side: the portal closes behind, shrinking to a
-//               point over the new place
+//               point over the new place; or, for a portal the ship flew
+//               into on the map, its far mouth bursts open from the middle,
+//               a lip of lit goo going out past the corners onto the place
 //
 // The swirl is the show's, from rickmorty/swirl.js (the same goo as the
 // hero's portal and the one the cruiser comes out of on the map), with the
@@ -27,6 +29,10 @@ import tunnelUrl from './portal-tunnel.webp?inline';
 // `from` (ms) starts it partway: the universe map's ship flown into a portal
 // it drew in 3D goes in where the goo fills the view. The exit opens onto
 // the destination and the shot was already heard in the flight scene.
+
+// How far the mouth's lip goes by the end of the way out, in half diagonals:
+// past the corners with its lumps at their deepest and its glow with it.
+export const REVEAL_REACH = 1.45;
 
 const FRAG = `
 precision highp float;
@@ -97,8 +103,23 @@ void main() {
   vec3 fc = vec3(0.93, 1.0, 0.76);
   col = col * (1.0 - flash) + vec4(fc, 1.0) * flash;
   if (reveal > 0.0) {
+    // out the far side: the mouth opens from the middle and its lip of goo
+    // goes out past the corners, lumpy and lit, the new place inside it
     float radius = length(uv) / (0.5 * length(res / res.y));
-    col *= smoothstep(reveal * 1.08 - 0.04, reveal * 1.08, radius);
+    float a = atan(uv.y, uv.x);
+    vec2 ring = vec2(cos(a), sin(a));
+    float lump = (sw_fbm(ring * 1.7 + vec2(seed * 2.3, clock * 0.9)) - 0.5) * 0.22 + 0.025 * sin(a * 11.0 + clock * 5.0);
+    float edge = reveal * ${REVEAL_REACH.toFixed(2)} * (1.0 + lump);
+    float hole = smoothstep(edge - 0.035, edge + 0.01, radius);
+    // the lip: a band of lime goo just outside the hole, bright where it's thin
+    float lip = exp(-pow((radius - edge - 0.03) / 0.045, 2.0)) * (1.0 - smoothstep(0.85, 1.0, reveal));
+    float ridge = sw_fbm(vec2(a * 3.0, radius * 6.0 - clock * 2.0) + seed);
+    vec3 lipC = mix(vec3(0.45, 0.95, 0.25), vec3(0.95, 1.0, 0.7), smoothstep(0.45, 0.7, ridge));
+    col *= hole;
+    col.rgb = col.rgb * (1.0 - lip) + lipC * lip;
+    col.a = max(col.a, lip);
+    // and the light of the far side spilling onto the tunnel's walls round it
+    col.rgb += vec3(0.85, 1.0, 0.65) * exp(-max(0.0, radius - edge) * 9.0) * hole * 0.35 * (1.0 - reveal);
   }
   gl_FragColor = col;
 }`;
@@ -185,17 +206,35 @@ function fallback(ctx, t, clock, { W, H }, u) {
     ctx.restore();
   }
   if (u.reveal > 0) {
+    // the mouth opening onto the far side, its lip of lime goo going out
     const radius = Math.hypot(W, H) * 0.5;
-    const edge = u.reveal * 1.08 * radius;
-    const fade = ctx.createRadialGradient(cx, cy, 0, cx, cy, edge);
-    fade.addColorStop(0, 'black');
-    fade.addColorStop(Math.max(0, 1 - radius * 0.04 / edge), 'black');
-    fade.addColorStop(1, 'transparent');
+    const edge = u.reveal * REVEAL_REACH * radius;
+    const lumpy = (path) => {
+      for (let k = 0; k <= 48; k++) {
+        const a = (k / 48) * Math.PI * 2;
+        const r = edge * (1 + 0.06 * Math.sin(a * 5 + clock * 3 + u.seed) + 0.03 * Math.sin(a * 11 - clock * 5));
+        path[k ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      }
+      path.closePath();
+    };
     ctx.save();
     ctx.globalCompositeOperation = 'destination-out';
-    ctx.fillStyle = fade;
-    ctx.fillRect(0, 0, W, H);
+    ctx.beginPath();
+    lumpy(ctx);
+    ctx.fill();
     ctx.restore();
+    const lip = 1 - Math.max(0, Math.min(1, (u.reveal - 0.85) / 0.15));
+    if (lip > 0) {
+      ctx.save();
+      ctx.beginPath();
+      lumpy(ctx);
+      ctx.strokeStyle = `rgba(190,255,120,${0.95 * lip})`;
+      ctx.lineWidth = Math.max(3, radius * 0.05);
+      ctx.shadowColor = 'rgba(160,255,90,0.9)';
+      ctx.shadowBlur = radius * 0.06;
+      ctx.stroke();
+      ctx.restore();
+    }
   }
   if (u.flash > 0) {
     ctx.fillStyle = `rgba(237,255,194,${u.flash})`;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FAULTS, PLAYER, PLAYERS, embedOf, faultOf, fresher, jumped, newsOf, quadCss, showOf, valid, videoOf, whereAt } from './watch';
+import { FAULTS, PLAYER, PLAYERS, embedOf, faultOf, fresher, jumped, newsOf, quadCss, showOf, stillOf, valid, videoOf, wallAfter, whereAt } from './watch';
 
 const ID = 'dQw4w9WgXcQ';
 
@@ -102,5 +102,24 @@ describe('watching together', () => {
     expect(newsOf('not json')).toBe(null);
     expect(newsOf(null)).toBe(null);
     expect(newsOf(7)).toBe(null);
+  });
+
+  it('shows the wall’s still till its player plays, and never over it after', () => {
+    let shows = 'still';
+    for (const raw of [{ event: 'onStateChange', info: -1 }, { event: 'infoDelivery', info: { playerState: 3 } }, 'not json']) shows = wallAfter(shows, newsOf(raw));
+    expect(shows).toBe('still');
+    shows = wallAfter(shows, newsOf({ event: 'infoDelivery', info: { playerState: 1, currentTime: 2 } }));
+    expect(shows).toBe('playing');
+    // (paused, buffering or round again: still YouTube's)
+    for (const state of [2, 3, 0, -1]) shows = wallAfter(shows, newsOf({ event: 'onStateChange', info: state }));
+    expect(shows).toBe('playing');
+    expect(wallAfter('still', newsOf({ event: 'onError', info: 150 }))).toBe('refused');
+  });
+
+  it('finds a video’s still, and none for a playlist', () => {
+    expect(stillOf({ kind: 'video', id: ID })).toBe(`https://i.ytimg.com/vi/${ID}/hqdefault.jpg`);
+    expect(stillOf({ kind: 'list', id: 'PL1234567890' })).toBe(null);
+    expect(stillOf({ kind: 'video', id: 'nope' })).toBe(null);
+    expect(stillOf(null)).toBe(null);
   });
 });

@@ -1,9 +1,14 @@
 // The portal gun's shot, drawn (gunPortal.js has the numbers, scene.js flies
-// it): a green bolt out of the ship's nose, then the portal splatting open
-// where it lands, upright across the way the ship's flying (not turned to
-// the camera: it's a door, flown through), the show's swirl
+// it): a flash at the ship's nose and a green bolt out of it, a hot head
+// with a tail that thins behind it, then a flash where it lands and the
+// portal splatting open there, upright across the way the ship's flying (not
+// turned to the camera: it's a door, flown through), the show's swirl
 // (rickmorty/swirl.js's portal()) on both faces, a green haze round it, a
 // ring of goo thrown off as it opens, and flecks spiralling in. All shaders.
+//
+// The goo is a door you can't see through: a disc just behind it writes the
+// depth (drawn before anything solid), so a ship that flies in goes into it
+// nose first and is gone, rather than showing whole through the swirl.
 //
 // createGunPortal(parent) → { fire(ship), update(dt), shut(), spot, age, open, dispose() }
 
@@ -62,21 +67,45 @@ void main() {
   }
   gl_FragColor = vec4(palette(vec3(0.6, 1.0, 0.35)) * c, c);
 }`;
-// the bolt: a hot core in a green glow, long along its way
+// the bolt's tail: hot at the head, thinning and fading behind it, soft at
+// both ends (vUv.y 0 is the head, 1 the end of the tail)
 const BOLT_FRAG = `
 ${PALETTE}
 varying vec2 vUv;
 void main() {
-  vec2 o = vUv * 2.0 - 1.0;
-  float d = length(vec2(o.x, o.y * 0.22));
-  float c = exp(-d * d * 7.0);
-  vec3 col = mix(vec3(0.3, 1.0, 0.35), vec3(0.95, 1.0, 0.85), exp(-d * d * 30.0));
+  float along = vUv.y;
+  float across = (vUv.x * 2.0 - 1.0) / mix(1.0, 0.25, along);
+  float c = exp(-across * across * 4.0) * pow(1.0 - along, 1.6) * smoothstep(0.0, 0.06, along);
+  vec3 col = mix(vec3(0.3, 1.0, 0.35), vec3(0.95, 1.0, 0.85), exp(-across * across * 18.0) * (1.0 - along));
   gl_FragColor = vec4(palette(col) * c, c);
+}`;
+// a round glow, white-hot in the middle (the bolt's head, the flash at the
+// nose, the flash where it lands): drawn facing the camera
+const SPOT_FRAG = `
+${PALETTE}
+uniform float uK;
+varying vec2 vUv;
+void main() {
+  float r = length(vUv * 2.0 - 1.0);
+  float c = (exp(-r * r * 9.0) + exp(-r * r * 40.0) * 1.5) * smoothstep(1.0, 0.7, r) * uK;
+  vec3 col = mix(vec3(0.35, 1.0, 0.4), vec3(1.0), exp(-r * r * 30.0));
+  gl_FragColor = vec4(palette(col) * c, c);
+}`;
+const SPOT_VERT = `varying vec2 vUv;
+void main() {
+  vUv = uv;
+  // a quad that faces the camera, its size the object's scale
+  vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+  float s = length(modelMatrix[0].xyz);
+  mv.xy += position.xy * s;
+  gl_Position = projectionMatrix * mv;
 }`;
 
 const shader = (frag, uniforms, extra = {}) =>
   new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: frag, uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide, ...extra });
-const glow = (frag, uniforms) => shader(frag, uniforms, { blending: THREE.AdditiveBlending, toneMapped: false });
+const glow = (frag, uniforms, extra = {}) => shader(frag, uniforms, { blending: THREE.AdditiveBlending, toneMapped: false, ...extra });
+const BOLT_LONG = 1.4; // the tail's length at most (the cruiser's 0.26 long)
+const BOLT_WIDE = 0.07;
 
 export function createGunPortal(parent) {
   const group = new THREE.Group();
@@ -96,8 +125,22 @@ export function createGunPortal(parent) {
   haze.renderOrder = 3;
   const splat = new THREE.Mesh(new THREE.PlaneGeometry(S * 1.6, S * 1.6), splatMat);
   splat.renderOrder = 5;
+  // the door's depth: a disc inside the goo's lumpy lip, a hair behind it,
+  // drawn first and only into the depth, so what's past it is hidden (from
+  // the ship's side alone: from behind, the swirl's back is all there is)
+  const maskMat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.FrontSide });
+  const mask = new THREE.Mesh(new THREE.CircleGeometry(GUN.r * 0.86, 40), maskMat);
+  mask.name = 'gun-portal-depth';
+  mask.renderOrder = -10;
+  mask.position.z = -0.01;
+  // the flash where the bolt lands
+  const spotGeo = new THREE.PlaneGeometry(1, 1);
+  const hitMat = glow(SPOT_FRAG, { uBlue, uK: { value: 0 } }, { vertexShader: SPOT_VERT });
+  const hit = new THREE.Mesh(spotGeo, hitMat);
+  hit.renderOrder = 7;
+  hit.frustumCulled = false;
   const door = new THREE.Group(); // the portal's own frame: +z back at the ship
-  door.add(haze, swirl, splat);
+  door.add(haze, swirl, splat, mask, hit);
   group.add(door);
   // the bolt: a quad along its way (turned about it to face the eye isn't
   // worth it: two crossed quads read from anywhere)
@@ -110,6 +153,16 @@ export function createGunPortal(parent) {
   bolt.add(b1, b2);
   bolt.renderOrder = 6;
   group.add(bolt);
+  // the bolt's head, and the flash at the nose as it goes
+  const headMat = glow(SPOT_FRAG, { uBlue, uK: { value: 1 } }, { vertexShader: SPOT_VERT });
+  const head = new THREE.Mesh(spotGeo, headMat);
+  head.renderOrder = 7;
+  head.frustumCulled = false;
+  const muzzleMat = glow(SPOT_FRAG, { uBlue, uK: { value: 0 } }, { vertexShader: SPOT_VERT });
+  const muzzle = new THREE.Mesh(spotGeo, muzzleMat);
+  muzzle.renderOrder = 7;
+  muzzle.frustumCulled = false;
+  group.add(head, muzzle);
 
   let spot = null;
   let from = null;
@@ -126,13 +179,14 @@ export function createGunPortal(parent) {
       if (spot) return false;
       spot = target ?? gunSpot(ship);
       const centre = [ship.x, ship.y, ship.z];
-      const muzzle = Math.min(0.14, Math.hypot(...spot.at.map((v, i) => v - centre[i])));
-      from = centre.map((v, i) => v + spot.normal[i] * muzzle);
+      const lip = Math.min(0.14, Math.hypot(...spot.at.map((v, i) => v - centre[i])));
+      from = centre.map((v, i) => v + spot.normal[i] * lip);
       uBlue.value = blue ? 1 : 0;
       age = 0;
       shutAt = null;
       seed = (seed + 1.618) % 7;
       swirlMat.uniforms.uSeed.value = seed;
+      muzzle.position.set(...from);
       door.position.set(...spot.at);
       // facing back down the way it was fired (both faces are drawn)
       door.quaternion.copy(q.setFromUnitVectors(zAxis, v.set(-spot.normal[0], -spot.normal[1], -spot.normal[2])));
@@ -173,31 +227,47 @@ export function createGunPortal(parent) {
       haze.scale.setScalar(Math.max(0.001, o));
       swirl.visible = o > 0.002;
       haze.visible = swirl.visible;
+      // the door's depth, once the goo's solid enough to hide what's past it
+      mask.visible = o > 0.5;
+      mask.scale.setScalar(Math.max(0.001, Math.min(1, o)));
       // the splat's ring, in the first half second it's open
       const ks = (age - GUN.bolt) / 0.5;
       splat.visible = ks > 0 && ks < 1;
       splatMat.uniforms.uK.value = Math.max(0, Math.min(1, ks));
-      // the bolt, out from the nose to where it lands
+      // the flash where it lands: up at once, gone in a fifth of a second
+      const kh = (age - GUN.bolt) / 0.2;
+      hit.visible = kh > 0 && kh < 1;
+      hitMat.uniforms.uK.value = hit.visible ? (1 - kh) ** 2 : 0;
+      hit.scale.setScalar(GUN.r * (1.2 + kh * 1.6));
+      // the flash at the nose, as the bolt leaves
+      const km = age / 0.14;
+      muzzle.visible = km < 1;
+      muzzleMat.uniforms.uK.value = muzzle.visible ? (1 - km) ** 2 : 0;
+      muzzle.scale.setScalar(0.18 + km * 0.25);
+      // the bolt: its head out from the nose to where it lands, its tail behind
       const kb = age / GUN.bolt;
-      bolt.visible = kb < 1;
+      bolt.visible = head.visible = kb < 1;
       if (bolt.visible) {
-        const a = Math.max(0, kb - 0.35);
-        const b = Math.min(1, kb + 0.05);
-        const at = (k) => from.map((f, i) => f + (spot.at[i] - f) * k);
-        const p0 = at(a);
-        const p1 = at(b);
-        const len = Math.max(0.05, Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]));
-        bolt.position.set((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2);
+        const total = Math.hypot(spot.at[0] - from[0], spot.at[1] - from[1], spot.at[2] - from[2]);
+        const pos = (k) => from.map((f, i) => f + (spot.at[i] - f) * k);
+        const kHead = Math.min(1, kb * 1.05);
+        const tail = Math.min(BOLT_LONG, total * 0.3, total * kHead);
+        const h = pos(kHead);
+        const t = total > 1e-6 ? pos(Math.max(0, kHead - tail / total)) : h;
+        const len = Math.max(0.02, Math.hypot(h[0] - t[0], h[1] - t[1], h[2] - t[2]));
+        // (the quad's +z end is its head: vUv.y 0)
+        bolt.position.set((h[0] + t[0]) / 2, (h[1] + t[1]) / 2, (h[2] + t[2]) / 2);
         bolt.quaternion.copy(q.setFromUnitVectors(zAxis, v.set(...spot.normal)));
-        const width = Math.min(0.3, Math.max(0.12, len * 0.04));
-        bolt.scale.set(width, width, len);
+        bolt.scale.set(BOLT_WIDE, BOLT_WIDE, len);
+        head.position.set(...h);
+        head.scale.setScalar(0.16 + 0.04 * Math.sin(age * 90));
       }
       return true;
     },
     dispose() {
       parent.remove(group);
-      for (const m of [swirlMat, hazeMat, splatMat, boltMat]) m.dispose();
-      for (const g of [swirl.geometry, haze.geometry, splat.geometry, boltGeo]) g.dispose();
+      for (const m of [swirlMat, hazeMat, splatMat, boltMat, maskMat, hitMat, headMat, muzzleMat]) m.dispose();
+      for (const g of [swirl.geometry, haze.geometry, splat.geometry, boltGeo, mask.geometry, spotGeo]) g.dispose();
     },
   };
 }

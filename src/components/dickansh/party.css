@@ -366,6 +366,7 @@
   left: 12px;
   z-index: 4; /* (over the entry's bars: the music plays through it) */
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* (the player as wide as the card, never wider) */
   gap: 0.6rem;
   width: 300px;
   padding: 0.85rem;
@@ -748,8 +749,34 @@
     top: calc(var(--nav-h, 68px) + 8px);
     bottom: auto;
   }
+  /* (the music a strip: the player at its left, what it is and its two
+     buttons beside it; what to play, and why, under them both) */
   .px-music,
-  .px-music[data-compact] { left: 8px; width: min(232px, calc(100% - 16px)); padding: 0.65rem; }
+  .px-music[data-compact] {
+    left: 8px;
+    width: min(360px, calc(100% - 16px));
+    grid-template-columns: 176px minmax(0, 1fr);
+    align-items: start;
+    gap: 0.5rem 0.65rem;
+    padding: 0.5rem;
+  }
+  .px-music > .px-player,
+  .px-music > .px-hype { grid-row: 1; grid-column: 1; border-radius: 8px; }
+  .px-music-top {
+    grid-row: 1;
+    grid-column: 2;
+    flex-wrap: wrap;
+    align-self: stretch;
+    align-content: space-between;
+  }
+  .px-music-say { flex-basis: 100%; }
+  .px-music-top .px-icon,
+  .px-music-top .px-icon:last-child { margin: 0 0 0 -0.4rem; }
+  .px-music-top .px-icon:first-of-type { margin-left: auto; }
+  .px-music-name { white-space: normal; }
+  .px-music-name span { display: none; }
+  .px-music-note,
+  .px-music-more { grid-column: 1 / -1; }
   .px-music .px-seg { grid-template-columns: 1fr 1fr; border-radius: 12px; }
 }
 @media (min-width: 768px) and (max-width: 1100px) {

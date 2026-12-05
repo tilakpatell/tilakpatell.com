@@ -24,6 +24,9 @@
 // the beat is handed it each frame.
 // While `own` is false (the count, the first half of the boom) the scene
 // draws what it was drawing, shaken; after that the party has the screen.
+// On low detail the party is let go AWAY ms after you leave it (a phone's
+// memory: the textures and geometry it holds), unless you're back by then;
+// on any other it's kept for the next visit.
 
 import * as THREE from 'three';
 import { FOOT_FOV } from '../universe/shared/foot';
@@ -31,6 +34,7 @@ import { CLIP_AT, ENTRY, advance, cueAt, titleAt } from './hero';
 import { clockAt, readMap, synthMap } from './beatclock';
 import BEATS from './beats.json';
 
+export const AWAY = 30000;
 const BLOOM = 0.32;
 const WARP = 2.2;
 const angleTo = (from, to) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from));
@@ -70,11 +74,14 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
   const song = { map: null, t: 0, playing: false };
   let beat = clockAt(SYNTH, 0);
 
-  const build = () =>
-    (building ??= import('./heroset')
+  let away = null;
+  const build = () => {
+    if (building) return building;
+    const made = import('./heroset')
       .then((m) => m.buildVenue({ detail, reduced }))
       .then((v) => {
-        if (gone) {
+        // (gone, or let go while it was being made)
+        if (gone || building !== made) {
           v.dispose();
           return null;
         }
@@ -83,7 +90,21 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
         venue = v;
         renderer.compileAsync?.(v.scene, camera)?.catch?.(() => {});
         return v;
-      }));
+      });
+    building = made;
+    return made;
+  };
+  // the party let go, to be made afresh if it's wanted again
+  const forget = () => {
+    away = null;
+    if (on) return;
+    walker?.dispose();
+    walker = null;
+    walkerLoading = null;
+    venue?.dispose();
+    venue = null;
+    building = null;
+  };
 
   const setGoal = (s) => {
     if (!s) return;
@@ -124,6 +145,8 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       return entering;
     },
     start({ skip = false, clip = true } = {}) {
+      clearTimeout(away);
+      away = null;
       on = true;
       warp = null;
       told = '';
@@ -160,6 +183,10 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
         tell({ type: 'partywalk', on: false });
       }
       venue?.setPower(0);
+      if (detail === 'low' && building) {
+        clearTimeout(away);
+        away = setTimeout(forget, AWAY);
+      }
     },
     frame(dt, wall) {
       if (!on) return { own: false };
@@ -387,6 +414,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     },
     dispose() {
       gone = true;
+      clearTimeout(away);
       walker?.dispose();
       walker = null;
       venue?.dispose();

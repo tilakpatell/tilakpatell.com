@@ -11,6 +11,9 @@
 //
 // lawnTexture(r) → the lawn's picture, mown in stripes, for a disc r metres round
 // planGrounds(detail) → { [model]: [{ x, z, yaw, scale }] } (pure)
+// light(detail, model) → whether it's drawn at its LOD1, a third of the
+//   triangles from the same file: all of it on low; the trees round the edge
+//   and the lawn's grass and flowers on mid; none of it above
 // clear(x, z, pad) → whether nothing of the party's is within `pad` of there
 // plantGrounds(scene, { detail }) → { group, ready: Promise<boolean>,
 //   update(dt), dispose }
@@ -116,6 +119,12 @@ const BLOSSOM_SPOTS = [
   [22, -30],
 ];
 
+const LAWN = /^(Grass_|Flower_6)/;
+export function light(detail, model) {
+  if (detail === 'low') return true;
+  return detail === 'mid' && (TREES.includes(model) || LAWN.test(model));
+}
+
 export function planGrounds(detail = 'high') {
   const L = LEVELS[detail] ?? LEVELS.high;
   const rand = seeded(4021);
@@ -198,8 +207,10 @@ export function plantGrounds(scene, { detail = 'high' } = {}) {
   const s = new THREE.Vector3();
   const UP = new THREE.Vector3(0, 1, 0);
 
+  const full = (name) => kit.model(name).then((it) => it.parts);
   const plant = async (name, items) => {
-    const { parts } = await kit.model(name);
+    // (a model without a LOD1 is drawn whole)
+    const parts = await (light(detail, name) ? kit.lod1(name).catch(() => full(name)) : full(name));
     if (gone) return;
     for (const part of parts) {
       const mesh = new THREE.InstancedMesh(part.geometry, part.material, items.length);

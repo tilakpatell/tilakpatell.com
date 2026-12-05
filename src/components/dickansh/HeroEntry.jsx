@@ -11,6 +11,7 @@ import SpeechCard from './SpeechCard';
 import DosaShift from './dosa/DosaShift';
 import { SAI, SPEECH, embedSai, songOf } from './partymusic';
 import PartyHud from './PartyHud';
+import PartyWall from './PartyWall';
 
 import './hero.css';
 import './party.css';
@@ -47,6 +48,9 @@ const WHY = {
   fault: (name) => `YouTube won’t play ${name} here`,
 };
 const sentence = (s) => s[0].toUpperCase() + s.slice(1);
+// what's on the wall, said on its still (./PartyWall.jsx)
+const wallWords = (p) =>
+  p.id === VIDEOS.birthday ? { title: 'Eepsitha and Eekansh’s 16th birthday', by: 'Ossum Events and Entertainments' } : { title: p.title || (p.kind === 'list' ? 'A playlist from YouTube' : 'A video from YouTube'), by: 'Your pick' };
 
 const TITLES = {
   presents: { small: 'The Deekbeggers', big: 'present' },
@@ -286,9 +290,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, onEar
     <>
       {partying && (
         <div className="hx-stage" aria-hidden={mode === 'hero' ? 'true' : undefined}>
-          <div ref={wall} className="hx-wall" style={{ visibility: 'hidden' }}>
-            <iframe src={wallSrc} title="Eepsitha and Eekansh’s 16th birthday, on the party’s wall" width={W} height={H} allow="autoplay; encrypted-media" referrerPolicy="strict-origin-when-cross-origin" tabIndex={-1} />
-          </div>
+          <PartyWall key={wallSrc} ref={wall} src={wallSrc} pick={onWall} {...wallWords(onWall)} w={W} h={H} />
         </div>
       )}
 
