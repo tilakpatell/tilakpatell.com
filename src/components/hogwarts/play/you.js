@@ -41,11 +41,12 @@ export const seatDrop = (was, hips, dt) => {
 
 const SEED_KEY = 'tp-hogwarts-you';
 export function ownSeed(store = typeof localStorage === 'undefined' ? null : localStorage) {
+  if (!store) return 0; // (no storage: the first of them, every time, never a new one a call)
   try {
-    const had = Number.parseInt(store?.getItem(SEED_KEY) ?? '', 10);
+    const had = Number.parseInt(store.getItem(SEED_KEY) ?? '', 10);
     if (Number.isFinite(had) && had >= 0) return had;
     const made = Math.floor(Math.random() * 1e6);
-    store?.setItem(SEED_KEY, String(made));
+    store.setItem(SEED_KEY, String(made));
     return made;
   } catch {
     return 0; // (no storage: the first of them, every time)

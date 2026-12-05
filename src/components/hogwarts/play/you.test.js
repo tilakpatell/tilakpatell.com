@@ -102,6 +102,7 @@ describe('you, from behind', () => {
     const seed = ownSeed(local);
     expect(ownSeed(local)).toBe(seed);
     expect(ownSeed({ getItem: () => { throw new Error('blocked'); } })).toBe(0);
+    expect(ownSeed(null)).toBe(0);
     let house = null;
     worn.length = 0;
     const you = createYou({ rt: null, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), house: () => house, seed: 4 });
