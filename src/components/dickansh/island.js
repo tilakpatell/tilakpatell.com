@@ -1,0 +1,62 @@
+// The island, as plain numbers (no three.js): where each exhibit stands on
+// it, and its floor plan for walking it (./walk.js). ./universe.js builds
+// what these numbers stand for: Exhibit Zero in the middle, twice the size,
+// the others in a ring round it, each a glass case on a pedestal with its
+// plaque on a lectern in front, facing out.
+//
+// exhibitSpot(i, count) → { x, z, yaw, s }: where exhibit i stands, the way
+//   it faces (three.js's rotation.y: its plaque is that side) and its scale
+// islandPlan(count) → the plan: the floor inside the gold lip, each case and
+//   each lectern in the way, and where a walker comes in
+// exhibitNear(count, x, z) → the exhibit a walker at (x, z) is standing at
+//   (close enough to read its plaque), or −1
+
+import { box, round } from './walk';
+
+export const RING = 17; // metres from the centre to each exhibit
+export const ISLAND = 27;
+const CASE = 0.98; // a case's reach from its middle, to scale: its pedestal, and all but the corners of its glass
+const CASE_TOP = 2.45; // pedestal and case
+const LECTERN = { off: 2.0, hw: 0.98, hd: 0.36, top: 1.6 }; // its plaque's middle is 1.15 scales and this much less 1.15 out
+const START_OUT = 23; // where a walker comes in, metres from the middle
+const READ = 3.4; // metres from a case's edge within which its plaque is read
+
+export function exhibitSpot(i, count) {
+  if (i === 0) return { x: 0, z: 0, yaw: 0, s: 1.9 };
+  const a = ((i - 1) / Math.max(1, count - 1)) * Math.PI * 2 + Math.PI / 2;
+  const dx = Math.cos(a);
+  const dz = Math.sin(a);
+  return { x: dx * RING, z: dz * RING, yaw: Math.atan2(dx, dz), s: 1 };
+}
+
+// how far out from its middle an exhibit's lectern stands
+const lecternOut = (s) => 1.15 * s + LECTERN.off - 1.15;
+
+export function islandPlan(count) {
+  const solids = [];
+  for (let i = 0; i < count; i++) {
+    const { x, z, yaw, s } = exhibitSpot(i, count);
+    solids.push(round(x, z, CASE * s, CASE_TOP * s));
+    const out = lecternOut(s);
+    solids.push(box(x + Math.sin(yaw) * out, z + Math.cos(yaw) * out, LECTERN.hw, LECTERN.hd, LECTERN.top, yaw));
+  }
+  // in from the near side, by the gap between the first two cases (Exhibit 01
+  // stands square on the middle of that side), looking at Exhibit Zero
+  const a = Math.PI / 2 + (count > 2 ? Math.PI / (count - 1) : 0);
+  const start = { x: Math.cos(a) * START_OUT, z: Math.sin(a) * START_OUT, yaw: Math.atan2(Math.cos(a), Math.sin(a)) };
+  return { floor: ISLAND - 0.75, start, solids };
+}
+
+export function exhibitNear(count, x, z) {
+  let best = -1;
+  let least = Infinity;
+  for (let i = 0; i < count; i++) {
+    const at = exhibitSpot(i, count);
+    const d = Math.hypot(x - at.x, z - at.z) - CASE * at.s;
+    if (d < READ && d < least) {
+      least = d;
+      best = i;
+    }
+  }
+  return best;
+}

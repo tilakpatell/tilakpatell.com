@@ -27,12 +27,21 @@ describe('the foot’s prompts', () => {
     expect(ids({ mode: 'universe', focus: 'net', sheet: 'pc' })).toEqual([]);
   });
 
-  it('offers the tour on the island, and each terrace’s own thing first', () => {
-    expect(ids({ mode: 'universe' })).toEqual(['next']);
+  it('offers a walk and the tour on the island, and each terrace’s own thing first', () => {
+    expect(ids({ mode: 'universe' })).toEqual(['walk', 'next']);
     expect(ids({ mode: 'universe', focus: 3 })).toEqual(['prev', 'next']);
     expect(ids({ mode: 'universe', focus: 'talkies' })).toEqual(['walk', 'prev', 'next']);
-    expect(ids({ mode: 'universe', focus: 'net' })).toEqual(['pc', 'prev', 'next']);
-    expect(ids({ mode: 'universe', focus: 'towels' })).toEqual(['prev', 'next']);
+    expect(ids({ mode: 'universe', focus: 'net' })).toEqual(['pc', 'walk', 'prev', 'next']);
+    expect(ids({ mode: 'universe', focus: 'towels' })).toEqual(['walk', 'prev', 'next']);
+  });
+
+  it('keeps the computer in reach on its own floor, and the eyes where the hall’s panel is not', () => {
+    expect(ids({ mode: 'universe', focus: 'net', walking: true, afoot: 'net' })).toEqual(['pc', 'eyes', 'step-out']);
+    expect(ids({ mode: 'universe', focus: -1, walking: true, afoot: 'island' })).toEqual(['eyes', 'step-out']);
+    expect(actsFor({ mode: 'universe', walking: true, afoot: 'island' }).acts.at(-1).verb).toBe('Step off');
+    // (no key of a walker's feet is anything else's while on foot, but the computer's)
+    const feet = ['W', 'A', 'S', 'D', 'Q', 'E', '←', '→', 'Shift', 'Space'];
+    for (const afoot of ['island', 'talkies', 'towels', 'net']) for (const a of actsFor({ mode: 'universe', walking: true, afoot, offer: 'Row A, seat 1' }).acts) expect(feet, `${afoot} ${a.id}`).not.toContain(a.k);
   });
 
   it('offers a seat only where one is in reach, by its name, and the way up once sat', () => {
@@ -45,7 +54,7 @@ describe('the foot’s prompts', () => {
   });
 
   it('writes no keys in a line on touch', () => {
-    for (const at of [{ walking: true }, { walking: true, sat: 'Row A, seat 2' }]) expect(actsFor({ mode: 'universe', focus: 'talkies', touch: true, ...at }).sub).not.toMatch(/Shift|W S|A D/);
+    for (const at of [{ walking: true }, { walking: true, afoot: 'island' }, { walking: true, sat: 'Row A, seat 2' }]) expect(actsFor({ mode: 'universe', focus: 'talkies', touch: true, ...at }).sub).not.toMatch(/Shift|W S|A D|click/);
   });
 
   it('gives every act a key and a verb, and every key row both its halves', () => {

@@ -217,8 +217,9 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: radial-gradient(closest-side, rgb(60 20 6 / 0.55), rgb(0 0 0 / 0.82));
-  backdrop-filter: blur(3px);
+  /* (a scrim, and no blur: a blur over the universe's canvas, redrawn every
+     frame under it, flickered on some graphics chips and cost a frame on all) */
+  background: radial-gradient(closest-side, rgb(46 15 5 / 0.8), rgb(0 0 0 / 0.9));
   animation: ph-in 0.35s ease both;
 }
 @keyframes ph-in {

@@ -15,11 +15,10 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sharpen } from '../../lib/three/textures';
 import { WORDS, catenary, paintSign, say } from './signs';
-import { buildTerrace, bulbFrame, tint, worldPose } from './terrace';
-import { SEATS, reelAt } from './hall';
+import { buildTerrace, bulbFrame, edgeRail, tint, worldPose } from './terrace';
+import { RADIUS, RAIL, SEATS, reelAt } from './hall';
 import { rng } from './textures';
 
-const RADIUS = 11.2;
 const SCREEN = { w: 11, h: 11 * (9 / 16), y: 4.7, z: -6.4 };
 const MARQUEE = { w: 12.6, h: 2.5, y: 10.1, z: -6.25 };
 const LENS = new THREE.Vector3(0, 2.45, 6.9);
@@ -50,7 +49,7 @@ function streaks() {
 const cyl = (r0, r1, h, x, y, z, seg = 10) => new THREE.CylinderGeometry(r0, r1, h, seg).translate(x, y + h / 2, z);
 const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 
-export function build({ kit, stills = [], poster }) {
+export function build({ kit, stills = [], poster, doors = [] }) {
   const disposables = [];
   const keep = (x) => (disposables.push(x), x);
   const r = rng(131);
@@ -229,6 +228,11 @@ export function build({ kit, stills = [], poster }) {
     }
   });
   group.add(pile);
+
+  // the rail round the floor's edge: brass posts and a rope, where a walker
+  // is turned back (./hall.js's RAIL), so the edge is a thing you can see
+  // (not where the screen's wall stands; open at the door to the stair: ./routes.js)
+  gilt.push(...edgeRail({ radius: RAIL + 0.08, doors, clear: (x, z) => z < -6.2 }));
 
   const wood = new THREE.Mesh(keep(mergeGeometries(matte)), woodMat);
   matte.forEach((g) => g.dispose());

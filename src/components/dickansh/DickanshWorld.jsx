@@ -11,13 +11,16 @@ import WorldMenu from './WorldMenu';
 import { ACHIEVEMENTS, EARNED, count, earn } from './achievements';
 import { MENU_TABS, actsFor, backOut } from './ways';
 
+import './picturehall.css';
+
 // The world over the page: the 3D (./scene.js, through useScene) and what's
 // over it, drawn with the worlds' HUD kit so it reads as the universe's own:
 // the Esc chip in the corner and the menu behind it (./WorldMenu.jsx: the
 // places, the achievements, the keys, the way out), the place you're at
 // across the top, one line of prompts at the foot (./ways.js says which, the
 // key first), a toast for what's just been earned, and the plaque of the
-// exhibit you're at. Esc backs out of where you are a step at a time (a
+// exhibit you're at (or, on foot on the island, the one you've walked up
+// to). Esc backs out of where you are a step at a time (a
 // seat, the hall, a place) and opens the menu once there's nothing left to
 // back out of. The site's own nav is put away while the world is on screen;
 // the menu has its ways out. Without 3D, nothing: the catalogue under it is
@@ -55,7 +58,12 @@ export default function DickanshWorld({ museum, photos = [] }) {
   const [flash, setFlash] = useState(0);
   // what's open over the world: the net centre's computer ('pc'), or nothing
   const [sheet, setSheet] = useState(null);
-  const [walking, setWalking] = useState(false);
+  // on foot: which floor ('talkies', 'island' or a station; null on none),
+  // the exhibit walked up to and its plaque put away
+  const [afoot, setAfoot] = useState(null);
+  const [near, setNear] = useState(-1);
+  const [shut, setShut] = useState(-1);
+  const walking = afoot !== null;
   // the hall's seats: the one in reach and the one you're in, by name
   const [seat, setSeat] = useState({ offer: null, sat: null });
   const [menu, setMenu] = useState(null); // the menu's open tab, or null
@@ -91,8 +99,14 @@ export default function DickanshWorld({ museum, photos = [] }) {
         mark(e.index);
         // (the computer stays on its own terrace)
         setSheet((open) => (open === 'pc' && e.index !== 'net' ? null : open));
-      } else if (e.type === 'walk') setWalking(e.on);
-      else if (e.type === 'seat') {
+      } else if (e.type === 'walk') {
+        setAfoot(e.on ? e.where : null);
+        setNear(-1);
+      } else if (e.type === 'near') {
+        setNear(e.index);
+        setShut(-1);
+        if (e.index >= 0) mark(e.index);
+      } else if (e.type === 'seat') {
         setSeat({ offer: e.offer, sat: e.sat });
         if (e.sat) mark('seat');
       } else if (e.type === 'hover')
@@ -154,6 +168,10 @@ export default function DickanshWorld({ museum, photos = [] }) {
     mark('pc');
   }, [mark]);
 
+  const where = { mode, focus, walking, afoot, offer: seat.offer, sat: seat.sat, sheet, touch };
+  const here = useRef(where);
+  here.current = where;
+
   // what each of the foot's acts does (./ways.js names them), by key or by a press
   const act = useCallback(
     (id) => {
@@ -162,8 +180,9 @@ export default function DickanshWorld({ museum, photos = [] }) {
       if (id === 'enter') v.enter();
       else if (id === 'prev') go((at < 0 ? 1 : at) - 1);
       else if (id === 'next') go((at < 0 ? -1 : at) + 1);
-      else if (id === 'walk') v.walk(true);
+      else if (id === 'walk') v.walk(here.current.focus === -1 ? 'island' : here.current.focus);
       else if (id === 'step-out') v.walk(false);
+      else if (id === 'eyes') v.first();
       else if (id === 'sit') v.sit();
       else if (id === 'stand') v.stand();
       else if (id === 'pc') openComputer();
@@ -174,9 +193,6 @@ export default function DickanshWorld({ museum, photos = [] }) {
     [at, go, openComputer, view],
   );
 
-  const where = { mode, focus, walking, offer: seat.offer, sat: seat.sat, sheet, touch };
-  const here = useRef(where);
-  here.current = where;
   useEffect(() => {
     if (!live || !seen || menu) return undefined;
     const onKey = (e) => {
@@ -190,11 +206,10 @@ export default function DickanshWorld({ museum, photos = [] }) {
         return;
       }
       if (typing(e.target) || now.sheet) return;
-      // (on foot in the hall the arrows and the letters are your feet's: ./hallwalk.js)
-      if (now.walking) return;
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       const hit = actsFor(now).acts.find((a) => (a.k === '←' ? key === 'ArrowLeft' : a.k === '→' ? key === 'ArrowRight' : a.k.toLowerCase() === key.toLowerCase()));
-      if (!hit) return;
+      // (on foot the arrows and most letters are your feet's: ./hallwalk.js. The computer's is not)
+      if (!hit || (now.walking && hit.id !== 'pc')) return;
       act(hit.id);
       e.preventDefault();
     };
@@ -206,7 +221,8 @@ export default function DickanshWorld({ museum, photos = [] }) {
     if (focus !== -1) panel.current?.scrollTo?.({ top: 0 });
   }, [focus]);
 
-  const ex = typeof focus === 'number' && focus >= 0 ? exhibits[focus] : null;
+  const shown = afoot === 'island' ? (near === shut ? -1 : near) : typeof focus === 'number' ? focus : -1;
+  const ex = shown >= 0 ? exhibits[shown] : null;
   const place = PLACES[focus] ?? null;
   const lineHint = hover.line ? (hover.line.link ? `${hover.line.t}: opens the video` : `“${hover.line.t}” → ${label(hover.line.x)}: ${exhibits[hover.line.x]?.title}`) : null;
   const tally = count(earned);
@@ -310,7 +326,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
             )}
           </header>
           <Toast toast={toast} />
-          {mode === 'universe' && focus === 'talkies' && <HallHud view={view} exhibits={exhibits} walking={walking} sat={Boolean(seat.sat)} under={under} queued={queued} onQueued={onQueued} onParty={onParty} />}
+          {mode === 'universe' && focus === 'talkies' && <HallHud view={view} exhibits={exhibits} walking={afoot === 'talkies'} sat={Boolean(seat.sat)} under={under} queued={queued} onQueued={onQueued} onParty={onParty} />}
           {sheet === 'pc' && <Computer onClose={() => setSheet(null)} onHall={toHall} onEarn={mark} />}
           {focus === 'friends' && museum.tribute && !sheet && (
             <aside ref={panel} className="dk-panel dk-panel-friends" aria-live="polite">
@@ -322,11 +338,11 @@ export default function DickanshWorld({ museum, photos = [] }) {
           )}
           {ex && !sheet && (
             <aside ref={panel} className="dk-panel" aria-live="polite" aria-labelledby="dk-panel-title">
-              <button type="button" className="dk-icon dk-panel-close" aria-label="Close the plaque" onClick={() => view.current?.focus(-1)}>
+              <button type="button" className="dk-icon dk-panel-close" aria-label="Close the plaque" onClick={() => (afoot === 'island' ? setShut(near) : view.current?.focus(-1))}>
                 <RiCloseLine aria-hidden="true" />
               </button>
               <p className="dk-card-no">
-                {label(focus)} · {ex.wing}
+                {label(shown)} · {ex.wing}
               </p>
               <h2 id="dk-panel-title" className="dk-card-title">
                 {ex.title}

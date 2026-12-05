@@ -15,9 +15,12 @@
 // the page: 'mode' { mode: 'gate' | 'warp' | 'universe' }, 'focus' { index }
 // (-1 for none, 'doc' for the list, 'friends', or a terrace: 'towels',
 // 'talkies', 'net'), 'hover' { index, line?, stop? } (-1 for none; `line` the
-// list's line under the pointer, `stop` the terrace), 'walk' { on } (in the
-// picture hall on foot: ./hallwalk.js). The page calls enter(), leave(),
-// focus(i), readList(), stop(name), walk(on); and while walking, stick(x, y)
+// list's line under the pointer, `stop` the terrace), 'walk' { on, where } (on
+// foot, in the picture hall or on the island among the exhibits:
+// ./hallwalk.js), 'near' { index } (the exhibit you've walked up to, -1 for
+// none) and 'look' { taken } (the mouse taken for looking round, or given
+// back). The page calls enter(), leave(), focus(i), readList(), stop(name),
+// walk(where: 'talkies' | 'island' | false); and while walking, stick(x, y)
 // for a thumb, walker() for where you are and others(list) for who else is.
 // And the hall's seats: 'seat' { offer, sat } (the seat you could sit in from
 // where you stand, and the one you're in: each a seat's name, or null), with
@@ -38,6 +41,8 @@ import { clamp01, createRenderer, easeInOut } from '../../lib/three/renderer';
 import { build as buildGateway } from './gateway';
 import { build as buildUniverse } from './universe';
 import { createHallWalk } from './hallwalk';
+import { exhibitNear } from './island';
+import { PLANS, crossing, worldPlan } from './routes';
 
 const WARP = 2.3; // seconds, into the portal
 const BLOOM = 0.32; // the glow's strength, only over what's brighter than white
@@ -64,6 +69,7 @@ export async function create(canvas, ctx) {
   renderer.setClearColor(0x000000, 1); // (solid everywhere the screen's cut-out isn't)
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.info.autoReset = false;
   let onEvent = ctx.onEvent ?? (() => {});
   const tell = (e) => onEvent(e);
 
@@ -85,6 +91,14 @@ export async function create(canvas, ctx) {
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 2000);
   const walk = createHallWalk({ hall: uni.hall, camera, scene: uni.scene, reduced: Boolean(ctx.reduced), onSeat: ({ offer, sat }) => tell({ type: 'seat', offer: offer?.name ?? null, sat: sat?.name ?? null }) });
+  const count = (ctx.exhibits ?? []).length;
+  // the island's own floor, walked among the exhibits (the hall's is the walk's own)
+  // (less of the walk's plain light out here: the island has a sky's worth of its own)
+  const island = { name: 'island', group: uni.ground, plan: worldPlan(count), fill: 0.1 };
+  // the stations under the rim, each walked in its own metres (the hall, the
+  // walk's own, is null) and reached by its stair from the island (./routes.js)
+  const floors = { island, talkies: null, towels: { name: 'towels', group: uni.area('towels'), plan: PLANS.towels, fill: 0.5 }, net: { name: 'net', group: uni.area('net'), plan: PLANS.net, fill: 0.5 } };
+  let near = -1; // the exhibit walked up to
   const composer = new EffectComposer(renderer);
   const pass = new RenderPass(gate.scene, camera);
   const bloom = new WorldBloomPass(new THREE.Vector2(256, 256), BLOOM, 0.4, 1.4);
@@ -142,23 +156,41 @@ export async function create(canvas, ctx) {
     camera.lookAt(cam.target);
   };
 
-  // on foot in the picture hall, or back to the camera's circle
-  const setWalk = (go) => {
-    if (go === walk.on || (go && mode !== 'universe')) return;
-    if (go) {
-      focus('talkies');
-      walk.start();
+  // the mouse, taken for looking round while you walk: a click takes it, Esc gives it back
+  const taken = () => document.pointerLockElement === el;
+  const setNear = (i) => {
+    if (i === near) return;
+    near = i;
+    uni.setHover(i);
+    uni.markExhibit(i);
+    tell({ type: 'near', index: i });
+  };
+  // on foot (`where`: in the picture hall, or on the island among the
+  // exhibits), or back to the camera's circle
+  const setWalk = (where) => {
+    const to = where === true ? 'talkies' : where in floors ? where : null;
+    if (to === (walk.on ? walk.place : null) || (to && mode !== 'universe')) return;
+    if (walk.on) {
+      walk.stop();
+      setNear(-1);
+      if (taken()) document.exitPointerLock?.();
+    }
+    if (to) {
+      // (the camera's own stop for that floor: where it is again when you step off)
+      focus(to === 'island' ? -1 : to);
+      walk.start(floors[to]);
       arrive = 0;
-    } else walk.stop();
-    uni.afoot(go);
-    camera.fov = go ? walk.fov : FOV;
+    }
+    uni.afoot(Boolean(to));
+    camera.fov = to ? walk.fov : FOV;
     camera.updateProjectionMatrix();
     el.style.cursor = '';
-    tell({ type: 'walk', on: go });
+    tell({ type: 'walk', on: Boolean(to), where: to });
   };
   const focus = (i) => {
     if (mode !== 'universe') return;
-    if (walk.on && i !== 'talkies') setWalk(false);
+    // (on foot, the floor you're on is where you are: stepping onto one doesn't end the walk)
+    if (walk.on && walk.place !== (i === -1 ? 'island' : i)) setWalk(false);
     focused = i;
     // its lines picked out on the list, Word's highlighter yellow
     uni.markExhibit(typeof i === 'number' ? i : -1);
@@ -175,6 +207,14 @@ export async function create(canvas, ctx) {
       goal.yaw = angleTo(cam.yaw, Math.atan2(off.x, off.z));
     }
     tell({ type: 'focus', index: i });
+  };
+
+  // on foot, off a stair onto a terrace or off a terrace onto its stair
+  const cross = ({ to, at }) => {
+    walk.go(floors[to], at);
+    setNear(-1);
+    focus(to === 'island' ? -1 : to);
+    tell({ type: 'walk', on: true, where: to });
   };
 
   const enter = () => {
@@ -289,8 +329,11 @@ export async function create(canvas, ctx) {
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinch = 0;
     if (down && pointers.size === 0) {
-      if (down.moved < 8 && walk.on) walk.munch(); // (a tap: a handful)
-      else if (down.moved < 8) {
+      if (down.moved < 8 && walk.on) {
+        // a click with a mouse takes it for looking round; after that, and for a finger, a tap is a handful
+        if (e.pointerType === 'mouse' && !taken() && el.requestPointerLock) Promise.resolve(el.requestPointerLock()).catch(() => {});
+        else walk.munch();
+      } else if (down.moved < 8) {
         const h = pick(e);
         if (mode === 'gate' && h === 0) enter();
         else if (mode === 'universe') {
@@ -311,11 +354,16 @@ export async function create(canvas, ctx) {
     goal.dist *= 1 + Math.max(-0.3, Math.min(0.3, e.deltaY * 0.0012));
     idle = 0;
   };
+  // (a taken mouse says how far it moved, not where it is)
+  const onTakenMove = (e) => walk.on && taken() && walk.look(e.movementX, e.movementY, 0.4);
+  const onTaken = () => tell({ type: 'look', taken: taken() });
   el.addEventListener('pointerdown', onDown);
   el.addEventListener('pointermove', onMove);
   el.addEventListener('pointerup', onUp);
   el.addEventListener('pointercancel', onUp);
   el.addEventListener('wheel', onWheel, { passive: false });
+  document.addEventListener('mousemove', onTakenMove);
+  document.addEventListener('pointerlockchange', onTaken);
 
   let lowered = false;
   let frames = 0;
@@ -331,10 +379,16 @@ export async function create(canvas, ctx) {
     readList: () => focus('doc'),
     friends: () => focus('friends'),
     stop: (name) => focus(name),
-    walk: (go) => setWalk(Boolean(go)),
+    walk: (where) => setWalk(where),
     get walking() {
       return walk.on;
     },
+    // which floor you're walking ('talkies' or 'island'), or null
+    get walkingAt() {
+      return walk.on ? walk.place : null;
+    },
+    // on foot: stood at { x, z, yaw, y } on the floor you're on (for the QA scripts)
+    put: (at) => walk.on && walk.go(floors[walk.place], at),
     stick: (x, y) => walk.stick(x, y),
     walker: () => walk.state(),
     others: (list) => walk.others(list),
@@ -377,6 +431,10 @@ export async function create(canvas, ctx) {
     get frames() {
       return frames;
     },
+    // what the last frame cost: { calls, triangles } (the QA scripts' too)
+    get drawn() {
+      return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+    },
     resize(w, h) {
       gl.setSize(w, h);
       ratio = gl.ratio;
@@ -404,7 +462,7 @@ export async function create(canvas, ctx) {
       }
       idle += dt;
       if (mode === 'gate' || mode === 'warp') gate.update(dt, t);
-      else uni.update(dt, t, typeof focused === 'number' && focused >= 0);
+      else uni.update(dt, t, (typeof focused === 'number' && focused >= 0) || near >= 0);
 
       // the limits, then the ease toward the goal
       goal.pitch = Math.max(view.pitchMin, Math.min(view.pitchMax, goal.pitch));
@@ -431,6 +489,12 @@ export async function create(canvas, ctx) {
         if (u >= 1) arriveInUniverse();
       } else if (walk.on) {
         walk.update(dt, t);
+        const over = crossing(walk.place, walk.feet(), island.plan);
+        if (over) cross(over);
+        else if (walk.place === 'island') {
+          const at = walk.feet();
+          setNear(at.y > -0.5 ? exhibitNear(count, at.x, at.z) : -1);
+        }
         bloom.strength = BLOOM;
       } else {
         place();
@@ -443,10 +507,11 @@ export async function create(canvas, ctx) {
         } else bloom.strength = BLOOM;
       }
       if (onScreen) {
-        const q = mode === 'universe' && (walk.on || (focused === 'talkies' && arrive <= 0)) ? screenQuad() : null;
+        const q = mode === 'universe' && focused === 'talkies' && (walk.on || arrive <= 0) ? screenQuad() : null;
         if (q || seen) onScreen(q);
         seen = Boolean(q);
       }
+      renderer.info.reset(); // (counted across the composer's passes: `drawn`)
       composer.render(dt);
       frames += 1;
       gl.watch(now);
@@ -459,6 +524,9 @@ export async function create(canvas, ctx) {
       el.removeEventListener('pointerup', onUp);
       el.removeEventListener('pointercancel', onUp);
       el.removeEventListener('wheel', onWheel);
+      document.removeEventListener('mousemove', onTakenMove);
+      document.removeEventListener('pointerlockchange', onTaken);
+      if (taken()) document.exitPointerLock?.();
       el.style.cursor = '';
       walk.dispose();
       gate.dispose();

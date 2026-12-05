@@ -1,68 +1,83 @@
 import { describe, expect, it } from 'vitest';
 import { webcrypto } from 'node:crypto';
-import { FOOT, METRE, createJump } from '../universe/shared/foot';
-import { BODY, FADE, FLOOR, PERIOD, REACH, SCREEN_AT, SEAT, SEATS, SIT_LOOK, SOLID, START, forwardOf, reelAt, roomOf, seatAt, seatBeside, seatNear, sitView, stride } from './hall';
+import { createJump } from '../universe/shared/foot';
+import { BODY, FADE, FLOOR, HALL, PERIOD, RADIUS, RAIL, REACH, ROWS, SCREEN_AT, SEAT, SEATS, SIT_LOOK, START, reelAt, roomOf, seatAt, seatBeside, seatNear, sitView, stride } from './hall';
+import { STEP, groundAt } from './walk';
 
-const still = (at) => ({ x: at.x, z: at.z, yaw: at.yaw ?? 0, y: 0, vy: 0, speed: 0, side: 0 });
+const still = (at) => ({ x: at.x, z: at.z, yaw: at.yaw ?? 0, y: at.y ?? 0, vy: 0, speed: 0, side: 0 });
 const walk = (from, input, seconds) => {
   let h = still(from);
   for (let i = 0; i < seconds * 60; i++) h = stride(h, input, 1 / 60);
+  return h;
+};
+// a jump pressed once: `going` seconds of `input`, then standing until `seconds` are up
+const hop = (from, input, seconds, going = seconds) => {
+  const { press } = createJump();
+  press.press();
+  let h = still(from);
+  for (let i = 0; i < seconds * 60; i++) h = stride({ ...h }, { ...(i < going * 60 ? input : {}), press }, 1 / 60);
   return h;
 };
 
 describe('walking the picture hall', () => {
   it('starts you on the floor, clear of everything', () => {
     expect(Math.hypot(START.x, START.z)).toBeLessThan(FLOOR);
-    for (const [x0, x1, z0, z1] of SOLID) expect(START.x > x0 - BODY && START.x < x1 + BODY && START.z > z0 - BODY && START.z < z1 + BODY).toBe(false);
+    expect(stride(still(START), {}, 1 / 60)).toEqual(still(START));
+    expect(groundAt(HALL, START.x, START.z, 0)).toBe(0);
   });
 
-  it('keeps you on the terrace however long you walk, whichever way you face', () => {
+  it('keeps you inside the rope round the terrace however long you walk, whichever way you face', () => {
+    expect(RAIL).toBeLessThan(RADIUS);
+    expect(FLOOR + BODY).toBeLessThanOrEqual(RAIL);
     for (const yaw of [0, 1.3, 2.6, -2]) {
       const h = walk({ ...START, yaw }, { move: 1, run: true }, 20);
       expect(Math.hypot(h.x, h.z)).toBeLessThanOrEqual(FLOOR + 1e-9);
     }
   });
 
-  it('stops you at the stage and the seats, and lets you slide along them', () => {
-    const atStage = walk({ x: 6, z: -3, yaw: 0 }, { move: 1 }, 6);
-    expect(atStage.z).toBeGreaterThan(-4.9 + BODY - 0.05);
-    // (walking at the back row on a slant: held off it, and carried along it)
-    const along = walk({ x: 0, z: 5.2, yaw: -0.55 }, { move: 1 }, 3);
-    expect(along.z).toBeGreaterThan(4.4 + BODY - 0.05);
-    expect(along.x).toBeGreaterThan(1);
-  });
-
-  it('walks at the universe’s paces: a walk, a run, a slower step back and sideways', () => {
-    const pace = (input) => Math.hypot(...['x', 'z'].map((k) => walk({ x: 6, z: 6, yaw: Math.PI / 2 }, input, 1.5)[k] - walk({ x: 6, z: 6, yaw: Math.PI / 2 }, input, 0.5)[k]));
-    expect(pace({ move: 1 })).toBeCloseTo(FOOT.walk / METRE, 1);
-    expect(pace({ move: 1, run: true })).toBeCloseTo(FOOT.run / METRE, 1);
-    expect(pace({ move: -1 })).toBeCloseTo(FOOT.back / METRE, 1);
-    expect(pace({ strafe: 1 })).toBeCloseTo(FOOT.side / METRE, 1);
-    expect(stride(still(START), {}, 0.1)).toEqual(still(START));
-  });
-
-  it('faces the screen at a yaw of nought, turns right with the key, and steps right of where it faces', () => {
-    expect(forwardOf(0)[2]).toBeCloseTo(-1);
-    const turned = walk(START, { turn: 1 }, 0.5);
-    expect(turned.yaw).toBeCloseTo(START.yaw - FOOT.turn * 0.5, 5);
-    expect(forwardOf(turned.yaw)[0]).toBeGreaterThan(forwardOf(START.yaw)[0]);
-    expect(walk({ x: 0, z: 6, yaw: 0 }, { strafe: 1 }, 1).x).toBeGreaterThan(0.5);
-    expect(walk({ x: 0, z: 6, yaw: 0 }, { move: 1 }, 1).z).toBeLessThan(5.5);
-  });
-
-  it('jumps about a metre and comes back down to the floor', () => {
-    const { press } = createJump();
-    press.press();
-    let h = stride(still(START), { press }, 1 / 60);
-    let top = 0;
-    for (let i = 0; i < 120; i++) {
-      h = stride(h, { press }, 1 / 60);
-      top = Math.max(top, h.y);
+  it('lets you between the rows, from either aisle to the other', () => {
+    // (the knee room behind each row: a seat’s depth and its back, then floor to the next row)
+    for (const z of ROWS.slice(0, -1)) {
+      const lane = z + 0.55 + (ROWS[1] - ROWS[0] - 1) / 2;
+      const h = walk({ x: -6, z: lane, yaw: -Math.PI / 2 }, { move: 1 }, 6);
+      expect(h.x, `behind the row at ${z}`).toBeGreaterThan(5.5);
     }
-    expect(top).toBeGreaterThan(0.7);
-    expect(top).toBeLessThan(1.1);
-    expect(h.y).toBe(0);
-    expect(h.vy).toBe(0);
+  });
+
+  it('stops you at the stage on the level, and lets you up onto it with a jump, as far as the screen', () => {
+    const atStage = walk({ x: 6, z: -3, yaw: 0 }, { move: 1 }, 4);
+    expect(atStage.z).toBeCloseTo(-5 + BODY, 1);
+    expect(atStage.y).toBe(0);
+    const up = hop({ x: 2, z: -4.4, yaw: 0 }, { move: 1 }, 1.5);
+    expect(up.y).toBe(0.5);
+    const on = walk(up, { move: 1 }, 3);
+    expect(on.y).toBe(0.5);
+    expect(on.z).toBeCloseTo(-6.2 + BODY, 1);
+  });
+
+  it('holds you off a row’s seats and slides you along them, and lets you jump onto one', () => {
+    // (walking at the back row on a slant: held off it, and carried along it)
+    const along = walk({ x: 0, z: 5.4, yaw: -0.55 }, { move: 1 }, 2);
+    expect(along.z).toBeGreaterThan(ROWS[2] + 0.55 + BODY - 0.05);
+    expect(along.x).toBeGreaterThan(1);
+    const seat = hop({ x: 0, z: ROWS[2] - 1, yaw: Math.PI }, { move: 1 }, 1.2);
+    expect(seat.y).toBe(0.6);
+    // (and its back still stops you there)
+    expect(seat.z).toBeLessThan(ROWS[2] + 0.45);
+  });
+
+  it('lets you climb the stack of logs to the top, a jump at a time', () => {
+    let h = still({ x: 6.6, z: -2.4, yaw: -Math.PI / 2 });
+    const tops = [0];
+    for (let n = 0; n < 6 && h.y < 2.24; n++) {
+      h = hop(h, { move: 1 }, 1.2, 0.3);
+      // (never up by more than a jump, and never inside a log)
+      expect(h.y - tops.at(-1)).toBeLessThan(1.25);
+      expect(h.y).toBe(groundAt(HALL, h.x, h.z, h.y));
+      tops.push(h.y);
+    }
+    expect(h.y).toBe(2.24);
+    expect(Math.abs(h.x - 8.5)).toBeLessThan(0.32);
   });
 });
 
@@ -96,7 +111,8 @@ describe('the hall’s room', () => {
 });
 
 describe('the seats', () => {
-  const blocked = (x, z) => SOLID.some(([x0, x1, z0, z1]) => x > x0 - BODY && x < x1 + BODY && z > z0 - BODY && z < z1 + BODY);
+  // (something stands there that a walker on the floor can't step onto)
+  const blocked = (x, z) => groundAt(HALL, x, z, 99) > STEP;
 
   it('are three rows of seven, each named as a ticket names it, the front row first', () => {
     expect(SEATS).toHaveLength(21);
@@ -106,7 +122,7 @@ describe('the seats', () => {
     expect(new Set(SEATS.map((s) => `${s.x},${s.z}`)).size).toBe(21);
   });
 
-  it('stand where no walker can: someone at a seat’s middle is sat in it', () => {
+  it('stand where no walker walks: someone at a seat’s middle is sat in it', () => {
     for (const s of SEATS) {
       expect(blocked(s.x, s.z)).toBe(true);
       expect(seatAt(s.x, s.z)).toBe(s);
