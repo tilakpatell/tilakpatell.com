@@ -84,6 +84,12 @@ In the world, Coruscant’s dusk (stars 0.25), the upper sky cropped at full siz
 
 Coruscant’s frames are the same before and after, to the triangle (the shot holds the clock and seeds the random numbers): 1,089 draw calls and 2,617,303 triangles at the landing, 843 and 2,637,375 to the side, 941 and 2,699,801 looking up.
 
+Tatooine, looking up before and after, and toward its two suns after (white and small by the site’s own file; the larger soft discs are the falling sand, which is the weather’s):
+
+![Tatooine](surface-tatooine.jpg)
+
+Tatooine’s frames: 1,372 draw calls and 3,380,374 triangles at the landing before, 1,370 and 3,374,074 after; looking up 1,248 and 3,442,706 before, 1,247 and 3,439,556 after. Dagobah and Mustafar were shot before; after, they pass CI’s “Worlds on the node renderer” check, and neither has stars or a low sun for the change to show in.
+
 The low tier and a phone’s width, the planet flight after:
 
 ![low tier, dusk](flight-low.jpg) ![a phone, dusk](flight-phone.jpg)
