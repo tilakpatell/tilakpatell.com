@@ -112,13 +112,38 @@ describe('the worlds’ conversations, said in their speakers’ voices', () => 
   });
 });
 
+describe('the lines the films recorded', () => {
+  it('are the films’ own, whatever has been made, and only from the mouth that said them', async () => {
+    const { lineId, voicedSrc } = await import('./voiced');
+    const say = '“One does not simply walk into Mordor.”';
+    const id = lineId('boromir', say);
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ lines: { [id]: `boromir/${id}.mp3` } }) })));
+    await expect(voicedSrc('boromir', say)).resolves.toBe('/audio/clips/one-does-not-simply.mp3');
+    // the quoted words of a line that mixes them with narration
+    await expect(voicedSrc('gandalf', 'Gandalf looks up. “Mellon.” And with a groan of stone, the Doors swing slowly open.')).resolves.toBe('/audio/clips/mellon.mp3');
+    // the same words from someone else are theirs to make
+    await expect(voicedSrc('merry', 'It comes in pints?')).resolves.toBeNull();
+  });
+  it('are said on the floor like any other line, in the voice the speaker is', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ lines: {} }) })));
+    const played = speaking();
+    const { sayVoiced } = await import('./voiced');
+    const h = await sayVoiced('strider', '“You draw far too much attention to yourself, Mr. Underhill.”');
+    expect(h.src).toBe('/audio/clips/too-much-attention.mp3');
+    expect(h.opts).toMatchObject({ voice: true, tag: 'voiced' });
+    expect(played).toHaveLength(1);
+  });
+});
+
 // lib/clips' playFile as far as the floor (lib/speech.js), with lines that
-// play until they're stopped
+// play until they're stopped (and its filmSrc as it is)
 function speaking() {
   const played = [];
   vi.doMock('./clips', async () => {
     const { speech } = await import('./speech');
+    const { filmSrc } = await vi.importActual('./clips');
     return {
+      filmSrc,
       playFile: (src, opts) =>
         speech.say(
           src,

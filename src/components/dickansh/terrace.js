@@ -7,6 +7,9 @@
 //   merged mesh of many colours)
 // bulbFrame({ w, h, y, z, count, keep }) → { mesh, chase(t, rate, lit) }: the
 //   bulbs round a signboard, and the run of light going round them
+// edgeRail({ radius, doors, posts, clear }) → geometries (for a merged brass
+//   mesh): posts and a rope round a floor's edge, where a walker is turned
+//   back, open at each door ({ angle, half }, radians about the middle)
 // place(group, { angle, out, y, flip, face }) → the group set on the circle
 //   round the island, its front (+z) along the circle (or turned to `face`)
 // worldPose(group, target, camera) → a camera stop, from the group's own space
@@ -78,6 +81,32 @@ export function bulbFrame({ w, h, y, z, count, radius = 0.09, keep }) {
       mesh.instanceColor.needsUpdate = true;
     },
   };
+}
+
+// a walker is stopped at a floor's edge (./walk.js): this is the edge, seen.
+// `clear(x, z)` says where a post would stand in something (left out there)
+export function edgeRail({ radius, doors = [], posts = 28, clear = null }) {
+  const out = [];
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const open = (a) => doors.some((d) => Math.abs(wrap(a - d.angle)) < d.half);
+  for (let i = 0; i < posts; i++) {
+    const a = ((i + 0.5) / posts) * Math.PI * 2;
+    const [px, pz] = [Math.cos(a) * radius, Math.sin(a) * radius];
+    if (open(a) || clear?.(px, pz)) continue;
+    out.push(new THREE.CylinderGeometry(0.035, 0.05, 0.95, 8).translate(px, 0.475, pz), new THREE.SphereGeometry(0.07, 10, 8).translate(px, 0.98, pz));
+  }
+  // the rope: one run from each door round to the next, a post at each end of it
+  const gaps = doors.length ? [...doors].sort((a, b) => wrap(a.angle) - wrap(b.angle)) : [{ angle: 0, half: 0 }];
+  gaps.forEach((d, i) => {
+    const next = gaps[(i + 1) % gaps.length];
+    const from = d.angle + d.half;
+    let arc = wrap(next.angle - next.half - from);
+    if (arc <= 0) arc += Math.PI * 2;
+    out.push(new THREE.TorusGeometry(radius, 0.022, 6, Math.max(8, Math.round(arc * 16)), arc).rotateX(Math.PI / 2).rotateY(-from).translate(0, 0.86, 0));
+    if (!doors.length) return;
+    for (const a of [from, from + arc]) out.push(new THREE.CylinderGeometry(0.05, 0.065, 1.1, 10).translate(Math.cos(a) * radius, 0.55, Math.sin(a) * radius), new THREE.SphereGeometry(0.09, 12, 8).translate(Math.cos(a) * radius, 1.14, Math.sin(a) * radius));
+  });
+  return out;
 }
 
 export function place(group, { angle, out, y, flip = false, face = null }) {

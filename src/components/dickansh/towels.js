@@ -12,7 +12,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { WORDS, catenary, paintSign } from './signs';
-import { buildTerrace, bulbFrame, tint, worldPose } from './terrace';
+import { buildTerrace, bulbFrame, edgeRail, tint, worldPose } from './terrace';
 import { plaqueTexture, rng } from './textures';
 
 const RADIUS = 8.6;
@@ -123,7 +123,7 @@ function towel({ w, h, design, phase, at, yaw = 0, over = 0.3 }) {
 const cyl = (r0, r1, h, x, y, z, seg = 10) => new THREE.CylinderGeometry(r0, r1, h, seg).translate(x, y + h / 2, z);
 const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 
-export function build({ kit }) {
+export function build({ kit, doors = [] }) {
   const disposables = [];
   const keep = (x) => (disposables.push(x), x);
   const r = rng(77);
@@ -237,6 +237,8 @@ export function build({ kit }) {
   const wood = new THREE.Mesh(keep(mergeGeometries(matte)), keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })));
   matte.forEach((g) => g.dispose());
   group.add(wood);
+  // the rail round the floor's edge, open at the door to the stair (./routes.js)
+  gilt.push(...edgeRail({ radius: RADIUS - 0.5, doors, posts: 22 }));
   const brass = new THREE.Mesh(keep(mergeGeometries(gilt)), kit.gold);
   gilt.forEach((g) => g.dispose());
   group.add(brass);

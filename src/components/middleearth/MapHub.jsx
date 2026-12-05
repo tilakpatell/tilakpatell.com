@@ -50,7 +50,8 @@ export default function MapHub({ api, hover, onHover, onGo, leaving, hidden, fra
   const prompt = useRef(null);
   const [talk, setTalk] = useState(null); // { id, name, line, n }
   // what they say, in their own voice: the films' recording where the site has
-  // it (SPOKEN), else the made one, where it's been made (./voicelines.js)
+  // it (SPOKEN, or lib/clips.js through lib/voiced.js), else the made one,
+  // where it's been made (./voicelines.js)
   useVoiced(talk?.id, talk && !SPOKEN[talk.line] ? talk.line : null);
   const [near, setNear] = useState(null); // the place Frodo is at
   const nearRef = useRef(null);

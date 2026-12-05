@@ -1,6 +1,7 @@
 // What pulls the ship each frame, drawn: the Maw's gravity (maw.js), a
-// generated black hole's by the same rules (`wells`), and the
-// two great portals' pulls (pull.js: the Maelstrom's tractor beam, the Curve
+// generated black hole's by the same rules (`wells`), a star's flown too
+// near (starHeat.js: its heat is the scene's to take off the shields), and
+// the two great portals' pulls (pull.js: the Maelstrom's tractor beam, the Curve
 // Rift's grab). The scene hands it the stepped ship and takes back where
 // it's been pulled to; this draws the beam (a pale cone from the gate to the
 // ship, pulsing) and squashes the ship in the Rift's grab, and says so in
@@ -8,10 +9,13 @@
 // scene's 'portal', the page's jump into /galaxy); into the Rift, the Rick
 // portal's crossing (the scene's cross, then portalThrough).
 //
-// createPulls(parent, { model() (the ship's: its pivot squashed), note(text), emit(event), through(portalId), reduced, tide(ship), wells() })
+// createPulls(parent, { model() (the ship's: its pivot squashed), note(text), emit(event), through(portalId), reduced, tide(ship), wells(), stars(), companions() })
 //   → { step(ship, { boost, dt, now, off }) → ship (and drawn), k (a black hole's pull, else the tide's, 0 … 1), maw (the
-//       pullAt there of the black hole that has it, the Maw or a well, held or not: its `well` says whose), state
-//       (pull.js's), dispose() }
+//       pullAt there of the black hole that has it, the Maw or a well, held or not: its `well` says whose), heat (the
+//       heatAt there of the star that has it, or null), state (pull.js's), dispose() }
+//   stars(), companions() → the lights near (the expanse's: lighting.js's and the generated ones) and the solids near,
+//     of which those marked hot (a generated system's companions) are stars too: the one that has the ship hardest
+//     draws it in, on top of any other pull
 //   wells() → [well]: the black holes out in the generated universe near enough to pull (maw.js's wellOf: the scene's,
 //     of those drawn near), asked where the Maw's pull isn't; the hardest of them has the ship
 //   off: nothing pulls (held at a pose, on foot, mid-jump, crossing)
@@ -21,15 +25,17 @@
 import * as THREE from 'three';
 import { pullAt } from './maw';
 import { PULLS, PULL_WORDS, freshPull, pullStep, squashOf } from './pull';
+import { driftOf, hottest } from './starHeat';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
 const NONE = [];
 
-export function createPulls(parent, { model = () => null, note = () => {}, emit = () => {}, through = () => {}, reduced = false, tide = () => null, wells = () => NONE } = {}) {
+export function createPulls(parent, { model = () => null, note = () => {}, emit = () => {}, through = () => {}, reduced = false, tide = () => null, wells = () => NONE, stars = () => NONE, companions = () => NONE } = {}) {
   let st = freshPull();
   let k = 0;
   let maw = null; // (maw.js's pullAt where the ship is: { k, v }, or null)
+  let heat = null; // (starHeat.js's heatAt where the ship is, or null)
   // the beam: a cone, narrow at the ship and wide at the gate, open, added light
   // (unit high, its top, +y, at the ship: a twentieth as wide there as at the gate)
   const geo = new THREE.CylinderGeometry(0.05, 1, 1, 24, 1, true);
@@ -57,12 +63,19 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
       if (st.phase !== 'free') st = { ...freshPull(), restUntil: st.restUntil };
       last = null;
       k = 0;
+      heat = null;
       draw(model());
       return ship;
     }
     const w = g ?? tide(ship); // (a black hole's, else an event's tide)
     k = w?.k ?? 0;
     let s = w ? { ...ship, x: ship.x + w.v[0] * dt, y: ship.y + w.v[1] * dt, z: ship.z + w.v[2] * dt } : ship;
+    // (and a star's, flown too near)
+    heat = hottest(ship.x, ship.y, ship.z, stars(), companions());
+    if (heat) {
+      const [dx, dy, dz] = driftOf(heat, dt);
+      s = { ...s, x: s.x + dx, y: s.y + dy, z: s.z + dz };
+    }
     const r = pullStep(st, s, { boost, dt, now });
     st = r.st;
     s = r.ship;
@@ -116,6 +129,9 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
     },
     get maw() {
       return maw;
+    },
+    get heat() {
+      return heat;
     },
     get state() {
       return st;

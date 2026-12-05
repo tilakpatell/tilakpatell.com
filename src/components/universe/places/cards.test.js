@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PLACE } from '../words';
 import { PARK_GAP, clearOf } from '../ship';
-import { GARGANTUAN_FORMS, THING_KINDS, WONDER_DRAWN, WONDER_KINDS, companionsOf, fullSector, placeIn, thingRow, UNIVERSE } from '../../expanse/shared/gen';
+import { GARGANTUAN_FORMS, THING_KINDS, WONDER_DRAWN, WONDER_KINDS, companionsOf, companionsReach, fullSector, placeIn, thingRow, UNIVERSE } from '../../expanse/shared/gen';
+import { STAR_HEAT } from '../starHeat';
 import { parseSpaceId } from '../../../lib/space/address';
 import { FAR, THING_CARDS, placeCard, placeLook, placeReach, traitFacts } from './cards';
 
@@ -33,7 +34,7 @@ describe('a generated place’s card', () => {
   it('says a system’s star, its planets, who holds it and how busy it is', () => {
     const sys = s.systems[0];
     const c = placeCard(found(sys.id));
-    expect(c).toMatchObject({ kind: 'star', sub: sys.star.class, name: sys.name, type: PLACE.system(PLACE.star[sys.star.class]), r: sys.star.size, reach: sys.star.size * 2, deep: true, span: sys.reach, dock: false, land: false });
+    expect(c).toMatchObject({ kind: 'star', sub: sys.star.class, name: sys.name, type: PLACE.system(PLACE.star[sys.star.class]), r: sys.star.size, reach: Math.max(sys.star.size * 2, companionsReach(sys, STAR_HEAT.edge)), deep: true, span: sys.reach, dock: false, land: false });
     expect(c.about).toMatch(/^An? .+, held by .+\.$/);
     expect(c.facts.map(([k]) => k)).toEqual([PLACE.facts.planets, PLACE.facts.held, PLACE.facts.traffic, ...(sys.hazard ? [PLACE.facts.hazard] : [])]);
   });

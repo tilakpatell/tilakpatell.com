@@ -42,9 +42,11 @@
 // readWhere(value) → Where | null: null for anything it can't trust; a bad place becomes null, a
 //   non-finite t 0, unknown keys are dropped
 // shipOfWhere(where) → { x, y, z, heading }: the absolute position, in doubles
-// shipNow(where, t, { at = worldAt, movers = MOVERS, laid = LAID }) → { x, y, z, heading }: the same,
-//   carried with a hand-made world that goes round its star (systems.js), when the save's place is
-//   one: at the same offset from where the world is at t as the ship was from it at the save's own
+// goesRound(place) → whether a save beside it keeps the worlds' clock and goes with it: a hand-made
+//   world that goes round its star (systems.js's MOVERS) or a deep star's planet (deep.js's DEEP_MOVERS)
+// shipNow(where, t, { at, movers, laid }) → { x, y, z, heading }: the same,
+//   carried with a hand-made world that goes round its star (systems.js) or a deep star's planet
+//   (deep.js), when the save's place is one: at the same offset from where the world is at t as the ship was from it at the save's own
 //   t. A save from before the worlds went round was made beside the world's laid place whatever its
 //   t says, and is told by that: of the laid place and the place at the save's t, the nearer to the
 //   saved ship is where the world was for it. (The options are the tests': a law of their own.)
@@ -64,6 +66,7 @@ import { LAID, mapSectorOf } from '../layout';
 import { MAW } from '../maw';
 import { SHIP, SOLIDS, isGoal } from '../ship';
 import { MOVERS, worldAt } from '../systems';
+import { DEEP_LAID, DEEP_MOVERS, deepAt } from '../deep';
 
 export const WHERE = Object.freeze({ key: 'tp-universe-where', version: 1, every: 5, moved: 20, settle: 10, air: 1.25, maw: 20, far: 54000, sectors: 8000 });
 
@@ -102,7 +105,12 @@ export function shipOfWhere(where) {
 }
 
 const far2 = (p, at) => (p.x - at[0]) ** 2 + (p.y - at[1]) ** 2 + (p.z - at[2]) ** 2;
-export function shipNow(where, t, { at = worldAt, movers = MOVERS, laid = LAID } = {}) {
+const GOING_ROUND = [...MOVERS, ...DEEP_MOVERS];
+const ROUND_LAID = { ...LAID, ...DEEP_LAID };
+const roundAt = (id, t, out) => worldAt(id, t, out) ?? deepAt(id, t, out);
+export const goesRound = (place) => GOING_ROUND.includes(place);
+
+export function shipNow(where, t, { at = roundAt, movers = GOING_ROUND, laid = ROUND_LAID } = {}) {
   const ship = shipOfWhere(where);
   if (!where.place || !movers.includes(where.place)) return ship;
   const then = at(where.place, where.t);

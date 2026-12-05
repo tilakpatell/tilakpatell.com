@@ -48,7 +48,8 @@
 // Lit things are lit in world space from where their light is (the home sun
 // at the map's middle, or their own star), so the map can turn under them.
 //
-// buildDeepSpace({ small, tier }) → { group, update(t, camera, cam, { names, plasmaTime }), lens(), dispose() }
+// buildDeepSpace({ small, tier }) → { group, update(t, camera, cam, { names, plasmaTime, orbitT }), lens(), dispose() }
+//   (orbitT: the worlds' clock the suns' planets and the Twins go round on, deep.js's; t the page's, for the rest)
 // cam is the camera's position in the map's space (the group's own).
 
 import * as THREE from 'three';
@@ -472,6 +473,7 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
     return x;
   };
   const ticks = []; // per-frame work: (t, dt, cam) => void
+  const orbits = []; // where what goes round is: (orbitT) => void, on the worlds' clock (deep.js)
   const uTime = { value: 0 };
   const uPlasmaTime = { value: 0 };
   const homeW = { value: new THREE.Vector3() }; // the home sun, in world space
@@ -600,8 +602,9 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
       holder.position.set(at[0] - w.at[0], at[1] - w.at[1], at[2] - w.at[2]);
       holder.rotation.set(0.25 * (i ? -1 : 1), 0, 0.15);
       g.add(holder);
-      // going round its sun (deep.js's planetAt, the solid's own clock)
-      ticks.push((t) => holder.position.fromArray(planetAt(w, pl, t)).sub(g.position));
+      // going round its sun (deep.js's planetAt, on the clock that moves its solid)
+      const now = [0, 0, 0];
+      orbits.push((t) => holder.position.fromArray(planetAt(w, pl, t, now)).sub(g.position));
       const base = new THREE.Color(pl.color);
       const kind = pl.kind === 'rock' ? 'ROCK' : pl.kind === 'ocean' ? 'OCEAN' : 'GAS';
       const look = {
@@ -933,7 +936,7 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
       bridge.rotation.y = -Math.atan2(at.b[2] - at.a[2], at.b[0] - at.a[0]);
     };
     orbit(0);
-    ticks.push(orbit);
+    orbits.push(orbit);
   };
 
   // ── a rogue planet ──
@@ -1141,7 +1144,7 @@ mat3 tumble(float id) {
     // (`names` false: the wonders' names fade, the way in through a planet's
     // air being under a sky of its own; or a test, by wonder id, of whose
     // name may show: the scene's, a name only where you look)
-    update(t, camera, cam, { names = true, plasmaTime = t } = {}) {
+    update(t, camera, cam, { names = true, plasmaTime = t, orbitT = t } = {}) {
       const dt = lastT === null ? 1 : Math.min(0.1, Math.max(0, t - lastT));
       lastT = t;
       uTime.value = t;
@@ -1150,6 +1153,7 @@ mat3 tumble(float id) {
       homeW.value.setFromMatrixPosition(group.matrixWorld);
       for (const [id, light] of lightOf) light.value.copy(wonderGroups[id].position).applyMatrix4(group.matrixWorld);
       for (const tick of ticks) tick(t, dt, cam);
+      for (const o of orbits) o(orbitT);
       nebulae.update(camera, t);
       if (cam) {
         // names: out of the home system, and well clear of the wonder

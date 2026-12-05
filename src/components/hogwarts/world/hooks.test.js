@@ -18,4 +18,11 @@ describe('the post chain', () => {
     expect(chainFor('high', 'webgpu').map((p) => p.kind)).toContain('traa');
     expect(chainFor('high', 'nodes-webgl').map((p) => p.kind)).toEqual(['render', 'bloom', 'smaa', 'output']);
   });
+
+  it('grades the picture from mid up, so night reads as moonlight on mid as on high', () => {
+    const grade = () => null;
+    for (const tier of ['mid', 'high', 'ultra']) expect(chainFor(tier, 'nodes-webgl', { grade }).map((p) => p.kind), tier).toContain('grade');
+    expect(chainFor('mid', 'nodes-webgl', { grade }).map((p) => p.kind)).toEqual(['render', 'bloom', 'grade', 'smaa', 'output']);
+    expect(chainFor('low', 'nodes-webgl', { grade }).map((p) => p.kind)).not.toContain('grade');
+  });
 });
