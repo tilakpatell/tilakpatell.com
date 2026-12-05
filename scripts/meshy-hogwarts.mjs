@@ -18,7 +18,8 @@
 // (a task is read back only with the key that made it); delete a name's
 // entry there to make it again. The key is the first of MESHY_API_KEY,
 // MESHY_API_KEY_ACC_2 and MESHY_API_KEY_ACC_3 with the credits for the
-// step; none is ever printed.
+// step (MESHY_FIRST=<one of them> tries that one first); none is ever printed.
+// A model marked `named` is made only when its name is given.
 
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -47,6 +48,41 @@ export const MODELS = {
     cuts: [12000],
     as: 'a Quidditch stand',
   },
+  // (the grounds' own trees and props, from words, for the near ground where the kit's low-poly ones read as toys:
+  // each its own design, nothing modelled on a photograph or on any film's or game's)
+  'scots-pine': {
+    named: true,
+    prompt: 'a single tall mature Scots pine tree, realistic: a long straight bare trunk with flaking orange-red bark in its upper half and grey furrowed bark at its foot, a few dead side branches low down, an open flat-topped crown of blue-green needle clumps on long spreading branches in its top third, standing alone on bare ground',
+    poly: 30000,
+    cuts: [8000, 2000],
+    as: 'a Scots pine for the forest’s edge, the lakeside and the lawn',
+  },
+  'old-oak': {
+    named: true,
+    prompt: 'a single broad ancient oak tree, realistic: a short massive gnarled trunk with deep rough grey-brown bark and a hollow at its foot, thick twisting limbs spreading wide and low, a broad rounded crown of dense dark green lobed leaves wider than it is tall, standing alone on bare ground',
+    poly: 30000,
+    cuts: [8000, 2000],
+    as: 'a broad old oak for the lawn and the lakeside',
+  },
+  'standing-stone': {
+    named: true,
+    prompt: 'a single tall weathered standing stone, ancient grey granite monolith about three metres tall, slightly tapered and leaning, rough pitted surface with lichen patches and moss on its shaded side, rounded worn edges, its foot rounded and swelling where it meets the ground, no carvings',
+    poly: 12000,
+    cuts: [3000],
+    as: 'a stone for the stone circle',
+  },
+  owl: {
+    named: true,
+    prompt: 'a single owl perched upright on a short stub of branch, wings folded, realistic proportions, round facial disc, large forward-facing eyes, soft layered feathers, neutral pale brown and cream plumage, natural pose, isolated',
+    poly: 4000,
+    as: 'a perched owl, one model recoloured per owl (the rooms lane’s owlery)',
+  },
+  bust: {
+    named: true,
+    prompt: 'a white marble portrait bust of an invented elderly scholar with a long beard, deep-set eyes and a lined brow, wearing a high-collared robe, on a round fluted marble pedestal with a moulded base, classical carving, polished stone',
+    poly: 6000,
+    as: 'a marble bust on a fluted pedestal (the rooms lane’s dressing)',
+  },
 };
 
 const keyOf = (account) => process.env[account];
@@ -72,9 +108,14 @@ const load = async () => (existsSync(TASKS) ? JSON.parse(await readFile(TASKS, '
 const save = (s) => writeFile(TASKS, `${JSON.stringify(s, null, 2)}\n`);
 const dataUri = async (file) => `data:image/png;base64,${(await readFile(file)).toString('base64')}`;
 
-// the first account that can pay for `credits`
+// the first account that can pay for `credits` (MESHY_FIRST, when set, names the account to try first; the
+// order is otherwise the one above)
+const order = () => {
+  const first = process.env.MESHY_FIRST;
+  return first && ACCOUNTS.includes(first) ? [first, ...ACCOUNTS.filter((a) => a !== first)] : ACCOUNTS;
+};
 async function payer(credits) {
-  for (const a of ACCOUNTS) {
+  for (const a of order()) {
     if (!keyOf(a)) continue;
     const { balance } = await api(a, 'GET', '/v1/balance');
     if (balance >= credits) return a;
@@ -193,7 +234,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [step, ...asked] = process.argv.slice(2);
   if (!steps[step]) throw new Error(`usage: meshy-hogwarts.mjs ${Object.keys(steps).join('|')} [name …]`);
   if (!ACCOUNTS.some(keyOf)) throw new Error('Set the Meshy keys in .env.local and run with node --env-file=.env.local.');
-  const names = asked.length ? asked : Object.keys(MODELS);
+  // (a model marked `named` is made only when named: a bare step never pays for one nobody asked for)
+  const names = asked.length ? asked : Object.keys(MODELS).filter((n) => !MODELS[n].named);
   const bad = names.filter((n) => !MODELS[n]);
   if (bad.length) throw new Error(`no model ${bad.join(', ')}`);
   await steps[step](names, await load());

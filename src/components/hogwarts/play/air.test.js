@@ -93,4 +93,31 @@ describe('what a broom meets outside the castle', () => {
     for (let k = 0; k < 30; k++) rider = stepBroom(rider, undefined, 1 / 30, { floorAt: space.floor, solids: space.solids, steep: space.steep, edge: space.edge, glide: true });
     expect(rider.p[1]).toBeLessThan(tree.base);
   });
+  it('keeps a rider who mounts deep in the forest under its crowns, and lets one over them skim them', async () => {
+    const { mount, stepBroom } = await import('../rules/flight');
+    const space = airspaceOf({ land, tier: 'high', landmarks: { colliders: [] }, groundAt: heightAt });
+    // (a point well inside the forest, with no lone crown over it: only the forest's own crowns)
+    const cv = {};
+    let at = null;
+    for (let x = -600; x < 0 && !at; x += 7)
+      for (let z = -600; z < 0 && !at; z += 7) {
+        land.coverAt(x, z, cv);
+        if (cv.forest > 0.7 && space.treeTop(x, z, heightAt(x, z) + 1) === -Infinity && space.treeTop(x, z) > heightAt(x, z) + 8) at = [x, z];
+      }
+    expect(at).not.toBeNull();
+    const [x, z] = at;
+    const g = heightAt(x, z);
+    const top = space.treeTop(x, z);
+    // (the mount, which asks for no height: the forest's floor, not its crowns)
+    expect(space.floor(x, z)).toBeLessThan(g + 1);
+    expect(space.floor(x, z, g + 1)).toBeLessThan(g + 1);
+    // (up over them: the crowns, and no place to land)
+    expect(space.floor(x, z, top + 5)).toBeCloseTo(top);
+    expect(space.steep(x, z, top + 5)).toBe(true);
+    // (the flight's own step: a rider up off the forest's floor stays under the crowns)
+    let rider = mount({ x, y: space.floor(x, z), z, yaw: 0 });
+    space.step(rider.p);
+    for (let k = 0; k < 30; k++) rider = stepBroom(rider, undefined, 1 / 30, { floorAt: space.floor, solids: space.solids, steep: space.steep, edge: space.edge, glide: true });
+    expect(rider.p[1]).toBeLessThan(g + 4);
+  });
 });

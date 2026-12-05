@@ -23,7 +23,7 @@
 // gets you. Low over the water, spray off the broom.
 //
 //   AIR_KEYS → the code the summons answers (B, bound with the broom’s: play/broom.js’s BROOM_KEYS)
-//   airspaceOf(grounds, { level }) → { solids, edge, floor(x, z, y), steep(x, z), standOn(x, z), stand(y), treeTop(x, z, y), step(at) }
+//   airspaceOf(grounds, { level }) → { solids, edge, floor(x, z, y), steep(x, z, y), standOn(x, z), stand(y), treeTop(x, z, y), step(at) }
 //   createFlight({ rt, scene, house, broom, wand, walker, school, tell, space, floorAt, cards, inside, reduced, saves })
 //     → { fly(), landed([x, z], yaw), nearBroom(), summon(), step(dt, input, { busy }), wings, state(), dispose() }
 //   'wings' { on } as the broom becomes yours; 'course' { name, text } (null as one ends) a few times a second while one runs
@@ -37,7 +37,7 @@ import { CASTLE_FLOOR } from '../rules/places';
 import { DOORS, PLAN, spans } from '../world/castle/plan';
 import { CELL } from '../world/ground';
 import { PLACED } from '../world/placed';
-import { treesIn } from '../world/scatter';
+import { CROWN_FROM, treesIn } from '../world/scatter';
 import { HALF, cover, heightAt, isWater, slopeAt } from '../world/terrain';
 import { makeProp } from './props';
 import { readSave, writeSave } from './school';
@@ -132,19 +132,22 @@ export function airspaceOf(grounds, { level = 0 } = {}) {
     solids.push(...trunks);
   };
   // (the forest’s crowns, a cell at a time: the cover’s noise is too dear to read at the flight’s every slice)
+  // (as a lone tree’s: a floor only to a rider up in them or over them. One under them, mounting on the forest’s
+  // floor or flying in low between the trunks, stays under them, and the trunks are the solids there)
   const crowns = new Map();
-  const treeTop = (x, z, y) => {
+  const forestTop = (x, z, y) => {
     const key = Math.round(x / 4) * 4096 + Math.round(z / 4);
-    let top = crowns.get(key);
-    if (top === undefined) {
+    let at = crowns.get(key);
+    if (at === undefined) {
       if (crowns.size > 8192) crowns.clear();
       const h = heightAt(x, z);
       const k = Math.min(1, Math.max(0, (cover(x, z, h).forest - 0.25) / 0.45));
-      top = k > 0.15 ? h + CROWNS * k : -Infinity;
-      crowns.set(key, top);
+      at = k > 0.15 ? [h + CROWNS * k, h + CROWNS * k * CROWN_FROM] : null;
+      crowns.set(key, at);
     }
-    return Math.max(top, loneTop(x, z, y));
+    return at && y >= at[1] ? at[0] : -Infinity;
   };
+  const treeTop = (x, z, y = Infinity) => Math.max(forestTop(x, z, y), loneTop(x, z, y));
   let standY = null;
   return {
     solids,
@@ -156,8 +159,13 @@ export function airspaceOf(grounds, { level = 0 } = {}) {
     },
     edge: EDGE,
     treeTop,
-    floor: (x, z, y) => Math.max(grounds.groundAt(x, z, y), level + 0.2, treeTop(x, z, y)),
-    steep: (x, z) => isWater(x, z) || treeTop(x, z) > -Infinity || slopeAt(x, z, 1.5) > STEEP,
+    // (with no height, as the broom's mount asks: from where you stand, so the crowns over you are not your floor)
+    floor: (x, z, y) => {
+      const g = grounds.groundAt(x, z, y);
+      return Math.max(g, level + 0.2, treeTop(x, z, y ?? g));
+    },
+    // (and the crowns no place to land only for a rider up in them: under them, the forest's floor is)
+    steep: (x, z, y) => isWater(x, z) || treeTop(x, z, y) > -Infinity || slopeAt(x, z, 1.5) > STEEP,
     // (where the walk stands after a landing on a flat top: that top, while you’re on it)
     standOn: (x, z) => (standY == null ? null : roofAt(solids, x, z, standY)),
     stand(y) {

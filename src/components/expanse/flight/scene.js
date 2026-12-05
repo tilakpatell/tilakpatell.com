@@ -32,7 +32,7 @@ import { createLandmarks } from './landmarkScene';
 import { withLife } from './lifeScene';
 import { withOccurrences } from './occurrenceScene';
 import { SKY_R, skyDome, sunDirOf } from './dome';
-import { createSky } from './sky';
+import { createSky, shownOf } from './sky';
 import { skyLookOf } from './skyLook';
 import { starOf } from './star';
 import { FOOT_FOV } from '../../universe/shared/foot';
@@ -110,10 +110,12 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
   // generated planet, where its hour puts it, the moons' light by night)
   const sunDir = skyLook ? new THREE.Vector3(...skyLook.light.dir) : suns ? sunDirOf(suns[0]) : new THREE.Vector3(0.55, 0.45, -0.7).normalize();
   // what the house skyLook's fog takes for its sky (module.js hands it on): the dome's own
-  // numbers on a generated planet, the planet's two colours on the fifty
+  // numbers on a generated planet, the planet's two colours on the fifty. Both in the screen's
+  // numbers, since the fog mixes after the tone map: handed the scene's, the far ground fogged
+  // darker than the dome it met, a band along the fifty's horizon
   const air = own
     ? { ...own.air, sunDir: own.sunDir }
-    : { low: new THREE.Color(p.skyLow ?? p.low), high: new THREE.Color(p.skyHigh ?? palette[3]), sunDir };
+    : { low: shownOf(p.skyLow ?? p.low), high: shownOf(p.skyHigh ?? palette[3]), sunDir };
   sun.position.copy(sunDir).multiplyScalar(1000);
   scene.add(sun, sun.target);
   // (a second sun, Tatooine's: its own, weaker light from where it is)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOUSES, crestOf, crimsonLinear, houseOf, recolour, trimLinear, trimOf } from './house';
+import { HOUSES, TRIM, crestOf, crimsonLinear, houseOf, recolour, trimLinear, trimOf } from './house';
 
 const px = (...rgb) => new Uint8ClampedArray(rgb.flatMap((c) => [...c, 255]));
 
@@ -32,6 +32,28 @@ describe('a student’s house in their robes', () => {
     expect(Math.abs(after[8] - after[10])).toBeLessThan(20);
     // (the face as it was)
     expect([...after.slice(12, 16)]).toEqual([232, 160, 128, 255]);
+  });
+
+  it('never dyes the hair, whatever its colour: an auburn head is as warm as the gold', () => {
+    const before = px([200, 150, 40], [200, 150, 40]);
+    const after = recolour(before, 'slytherin', { keep: new Uint8Array([0, 1]) });
+    expect(Math.abs(after[0] - after[2])).toBeLessThan(20); // (the stripe silver)
+    expect([...after.slice(4, 8)]).toEqual([200, 150, 40, 255]); // (the hair as painted)
+  });
+
+  it('takes a body’s own floor for its gold, where its hair or skin is as warm', () => {
+    // (an auburn texel at 28°, a stripe's gold at 40°)
+    expect(trimOf(200, 120, 40)).toBe(2);
+    expect(trimOf(200, 120, 40, { goldFrom: 34 })).toBe(0);
+    expect(trimOf(220, 175, 40, { goldFrom: 34 })).toBe(2);
+    // (a dark brown of the gold's hue, under the body's least value)
+    expect(trimOf(120, 75, 30, { goldV: 0.6 })).toBe(0);
+    expect(trimOf(120, 75, 30)).toBe(2);
+    expect(trimOf(200, 150, 40, { goldS: 0.9 })).toBe(0);
+  });
+
+  it('dyes the school’s six students, each painted in crimson and gold', () => {
+    for (const b of ['student-a', 'student-b', 'student-c', 'student-d', 'student-e', 'student-f']) expect(TRIM[b], b).toBeDefined();
   });
 
   it('gives Gryffindor’s own picture back as it is', () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FLY, JUMP, jumpPress, newHero, onWater, speedOf, stepHero, launch } from './flight';
 import { BRIDGES, RIVER, SPAWN, WATER_Y, WORLD, buildWorld, groundAt } from './map';
+import { ROAD, deckY } from './bridges';
 
 const W = buildWorld();
 const still = { fwd: 0, side: 0, up: 0, down: 0, boost: false, run: false, jump: false, look: [0, 0, -1] };
@@ -158,7 +159,8 @@ describe('the water', () => {
     expect(kinds(ev, 'slam')).toHaveLength(1);
     expect(kinds(ev, 'splash')).toHaveLength(0);
     expect(h.mode).toBe('ground');
-    expect(h.p[1]).toBeCloseTo(0.4, 6);
+    // (on the deck's road, where ./bridges.js puts it: the streets' height)
+    expect(h.p[1]).toBeCloseTo(deckY(ROAD.surface), 6);
   });
 });
 

@@ -30,6 +30,16 @@ describe('the suburb’s yards', () => {
     expect(every('paths').length).toBeGreaterThan(n * 4);
   });
 
+  it('hedges the back fence between the rows, behind every south-row house', () => {
+    const hedges = every('hedges');
+    const south = world.houses.filter((h) => h.yaw === 0);
+    const missing = south.filter((h) => {
+      const z = houseFrame(h).back - 9;
+      return !hedges.some((g) => Math.abs(g.z - z) < 0.01 && Math.abs(g.x - h.x) < 13);
+    });
+    expect(missing.length).toBeLessThan(south.length * 0.02);
+  });
+
   it('files each thing under the tile it stands in', () => {
     for (const [key, t] of plan.tiles) for (const k of KINDS) for (const it of t[k]) expect(yardTileOf(it.x, it.z)).toBe(key);
     expect(yardTilesNear(0, 0, YTILE / 2)).toHaveLength(4);

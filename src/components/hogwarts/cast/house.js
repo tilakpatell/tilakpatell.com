@@ -11,9 +11,13 @@
 //
 //   HOUSES: { gryffindor, slytherin, ravenclaw, hufflepuff } → { first, second }: sRGB bytes
 //   houseOf(name) → a house’s id, or null (anything else)
-//   TRIM: { body → { gold } }: which bodies have a gold that can be told from their hair or robe
-//   recolour(pixels, house, { gold, width }) → a new RGBA byte array (the same one back for Gryffindor)
+//   TRIM: { body → { gold, goldFrom? } }: which bodies have a gold that can be told from their hair or robe
+//     goldFrom: the least hue (°) of that body's gold, where its hair is as warm and as bright below it;
+//     goldV: the least value of its gold, where a darker brown (hair, skin in shade) shares its hue;
+//     goldS: the least saturation of its gold, where a brown skin's highlights share its hue and value
+//   recolour(pixels, house, { gold, width, keep }) → a new RGBA byte array (the same one back for Gryffindor)
 //     width: the picture's, in texels; given it, the crest on the chest is dyed too (crestOf)
+//     keep: a mask, 1 a texel never dyed: the hair (cloth.js's headOf), which an auburn head paints in the gold's hues
 //   crestOf(pixels, width) → a mask, 1 a texel of the painted crest
 //
 // The crest is the house's lion in orange and gold, and its texels are as
@@ -34,7 +38,12 @@ export const houseOf = (name) => (typeof name === 'string' && Object.hasOwn(HOUS
 
 // (Harry’s scarf has gold stripes of its own, as warm as a face but far more saturated; Ron’s hair and
 // Hermione’s brown jumper sit where a gold would)
-export const TRIM = Object.freeze({ harry: { gold: true }, ron: { gold: false }, hermione: { gold: false } });
+// (the school's six, made from words, were asked for crimson-and-gold stripes and nothing else as warm and
+// saturated: each one's gold is told by the dye sheet, docs/superpowers/evidence/hogwarts/README.md)
+const SIX = ['student-a', 'student-b', 'student-c', 'student-d', 'student-e', 'student-f'];
+// (student-d's auburn hair is painted at 24° to 32°, its stripes' gold at 34° and over; student-e's brown skin
+// under 36° and student-f's brown hair at 16° to 28° and darker than their gold: measured on their pictures)
+export const TRIM = Object.freeze({ harry: { gold: true }, ron: { gold: false }, hermione: { gold: false }, ...Object.fromEntries(SIX.map((b) => [b, { gold: true }])), 'student-d': { gold: true, goldFrom: 34 }, 'student-e': { gold: true, goldFrom: 36, goldV: 0.6 }, 'student-f': { gold: true, goldFrom: 26, goldV: 0.6 } });
 
 // the painted trim’s own colours, as the bodies have them (the mean of their texels, measured)
 const CRIMSON_V = 0.36;
@@ -52,10 +61,10 @@ function hsv(r, g, b) {
 }
 
 // which trim a texel is: 1 crimson, 2 gold, 0 neither
-export function trimOf(r, g, b, { gold = true } = {}) {
+export function trimOf(r, g, b, { gold = true, goldFrom = 16, goldV = 0.35, goldS = 0.62 } = {}) {
   const [h, s, v] = hsv(r / 255, g / 255, b / 255);
   if (h >= -16 && h <= 9 && s >= 0.6 && v >= 0.08 && v <= 0.62) return 1;
-  if (gold && h >= 16 && h <= 52 && s >= 0.62 && v >= 0.35 && v <= 0.92) return 2;
+  if (gold && h >= goldFrom && h <= 52 && s >= goldS && v >= goldV && v <= 0.92) return 2;
   return 0;
 }
 
@@ -105,18 +114,19 @@ function nearSkin(pixels, width, want) {
   return { hit, clear: clearOf };
 }
 
-export function recolour(pixels, house, { gold = true, width = 0 } = {}) {
+export function recolour(pixels, house, { gold = true, goldFrom = 16, goldV = 0.35, goldS = 0.62, width = 0, keep = null } = {}) {
   const to = HOUSES[houseOf(house)];
   if (!to || houseOf(house) === 'gryffindor') return pixels;
   const out = new Uint8ClampedArray(pixels);
   // (given the picture's width: the crest found, and the trim dyed only where no skin is near, so a face's
   // edge, where the paint between islands runs dark red and orange, stays a face's)
-  const near = width > 0 ? nearSkin(pixels, width, gold ? warmOf : () => false) : null;
+  const near = width > 0 ? nearSkin(pixels, width, gold ? (h, s, v) => h >= goldFrom && v >= goldV && s >= goldS && warmOf(h, s, v) : () => false) : null;
   for (let i = 0; i < out.length; i += 4) {
     const r = out[i];
     const g = out[i + 1];
     const b = out[i + 2];
-    let k = trimOf(r, g, b, { gold });
+    if (keep?.[i / 4]) continue;
+    let k = trimOf(r, g, b, { gold, goldFrom, goldV, goldS });
     if (near && k && !near.clear[i / 4]) k = 0;
     if (!k && near?.hit[i / 4]) k = 2;
     if (!k) continue;

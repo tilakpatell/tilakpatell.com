@@ -9,15 +9,20 @@
 // what stands on the roofs is ./roofKit.js's.
 
 import * as THREE from 'three';
-import { CROWN, SKIN, WINDOWS, towerField, towerMaterial } from './facade';
-import { BRIDGES, COAST, BEACH, RIVER, groundAt, rng } from './map';
+import { BAY, BAYS, CELL, SHEET } from './bays';
+import { CROWN, SKIN, WINDOWS, baySheets, towerField, towerMaterial } from './facade';
+import { kitPattern } from './houses';
+import { COAST, BEACH, RIVER, groundAt, rng } from './map';
 import { LAND } from './ground';
 import { STAGES, heightOf } from './demolish';
 import { createStreetKit } from './streetKit';
+import { createBridges } from './bridgeKit';
 import { crownOf, settle } from './roofs';
 import { createRoofKit } from './roofKit';
 import { createStreetLife } from './streetLifeKit';
 import { createPaving } from './pavingKit';
+import { createGroundKit } from './groundKit';
+import { createUpperKit } from './upperKit';
 
 const M4 = new THREE.Matrix4();
 const Q = new THREE.Quaternion();
@@ -65,37 +70,53 @@ function instanced(group, geo, mat, list, shadow) {
   return mesh;
 }
 
-// A hipped roof over a unit footprint (−0.5…0.5), 1 high, a ridge along x.
-function hipRoof(ridge = 0.32) {
+// A mansard over a unit footprint (−0.5…0.5), 1 high: the slope in from every side to a flat top
+// `inset` in (the kit's slate rises 3 m over 2 m in; a house 10 to 14 m across is near enough a
+// fifth in), the top included, as the near houses' slate is (./houses.js).
+function mansardRoof(inset = 0.18) {
   const g = new THREE.BufferGeometry();
-  const a = [-0.5, 0, -0.5];
-  const b = [0.5, 0, -0.5];
-  const c = [0.5, 0, 0.5];
-  const d = [-0.5, 0, 0.5];
-  const e = [-ridge, 1, 0];
-  const f = [ridge, 1, 0];
-  const tris = [a, e, f, a, f, b, b, f, c, c, f, e, c, e, d, d, e, a];
+  const o = 0.5;
+  const t = o - inset;
+  const A = [-o, 0, -o];
+  const B = [o, 0, -o];
+  const C = [o, 0, o];
+  const D = [-o, 0, o];
+  const a = [-t, 1, -t];
+  const b = [t, 1, -t];
+  const c = [t, 1, t];
+  const d = [-t, 1, t];
+  const tris = [D, C, c, D, c, d, C, B, b, C, b, c, B, A, a, B, a, b, A, D, d, A, d, a, d, c, b, d, b, a];
   g.setAttribute('position', new THREE.Float32BufferAttribute(tris.flat(), 3));
   g.computeVertexNormals();
   return g;
 }
 
-// The suburbs' houses: siding, two storeys of windows, a front door, a
-// garage door on the wider ones, painted from where each point is on the
-// house (its own metres, from the instance's size), the front toward +z.
+// The suburbs' houses past the kit's reach (./houseKit.js draws the near ones from the Downtown
+// City MegaKit's modules): the same walls, pictured. Each face is cut into the kit's 2 m modules
+// and 3 m storeys and each module is the bay sheet's (./bays.js, the roofs lane's bake of the
+// kit's own models) window or plain brick, as ./houses.js lays them out: plain at the corners,
+// where a wide house's garage is and every other bay down the sides and back (`aKit`: that
+// parity and the garage's module), the door in the middle of the front. The front toward +z.
+const BAYI = Object.fromEntries(BAYS.map((b, k) => [b.id, k]));
+const HALF = ((BAY.w * CELL) / SHEET.w) / 2; // (a module: half a bay across)
+const BAYH = (BAY.h * CELL) / SHEET.h;
+const bayAt = (id) => [BAYI[id] % SHEET.cols, Math.floor(BAYI[id] / SHEET.cols)].map((v) => v.toFixed(1)).join(', ');
 function houseMaterial(uniforms) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 });
+  const bays = baySheets();
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uNight = uniforms.uNight;
     sh.uniforms.uTint = uniforms.uTint;
+    sh.uniforms.uBays = bays.colour;
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aHouse;\nattribute float aHurt;\nvarying vec3 vH;\nvarying vec3 vHN;\nflat varying vec4 vHouse;\nflat varying float vHurt;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 aHouse;\nattribute vec2 aKit;\nattribute float aHurt;\nvarying vec3 vH;\nvarying vec3 vHN;\nflat varying vec4 vHouse;\nflat varying vec2 vKit;\nflat varying float vHurt;')
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
         vH = position * vec3(aHouse.x, aHouse.y, aHouse.z);
         vHN = normal;
         vHouse = aHouse;
+        vKit = aKit;
         vHurt = aHurt;`,
       );
     sh.fragmentShader = sh.fragmentShader
@@ -104,9 +125,11 @@ function houseMaterial(uniforms) {
         `#include <common>
         uniform float uNight;
         uniform vec3 uTint;
+        uniform sampler2D uBays;
         varying vec3 vH;
         varying vec3 vHN;
         flat varying vec4 vHouse;
+        flat varying vec2 vKit;
         flat varying float vHurt;
         float hh(float n) { return fract(sin(n * 91.7) * 43758.5); }
         float box2(vec2 f, vec4 r) { return step(r.x, f.x) * step(f.x, r.y) * step(r.z, f.y) * step(f.y, r.w); }`,
@@ -116,51 +139,60 @@ function houseMaterial(uniforms) {
         `#include <color_fragment>
         float seed = vHouse.w;
         vec3 n = normalize(vHN);
-        float front = step(0.5, n.z);
-        float side = step(0.5, abs(n.x));
-        float u = side > 0.5 ? vH.z * sign(n.x) : vH.x * sign(n.z + 0.001);
+        float W = vHouse.x;
+        float D = vHouse.z;
+        // along the face from its left end as seen from outside, the faces in ./houses.js's order
+        float a = vH.x + W * 0.5;
+        float mods = W * 0.5;
+        float face = 0.0;
+        if (n.x > 0.5) { a = D * 0.5 - vH.z; mods = D * 0.5; face = 1.0; }
+        else if (n.z < -0.5) { a = W * 0.5 - vH.x; face = 2.0; }
+        else if (n.x < -0.5) { a = vH.z + D * 0.5; mods = D * 0.5; face = 3.0; }
         float y = vH.y + vHouse.y * 0.5;
-        float w = side > 0.5 ? vHouse.z : vHouse.x;
-        // brick, the Downtown City MegaKit's (./houseKit.js draws the near houses in it): from the
-        // street the far ones read as the same red, a shade lighter or darker a house
-        vec3 sid = vec3(0.56, 0.3, 0.24);
-        float k = hh(seed * 7.0);
-        sid *= 0.86 + 0.24 * k;
-        // the windows: two storeys, a column every 3 m; the door in the middle of the front
-        float cols = max(1.0, floor(w / 3.0));
-        float cu = (u + w * 0.5) / w * cols;
-        vec2 f = vec2(fract(cu), y);
-        float win = box2(f, vec4(0.28, 0.72, 0.95, 2.15)) + box2(f, vec4(0.28, 0.72, 3.6, 4.8));
-        float garage = front * step(12.0, vHouse.x) * box2(vec2(u, y), vec4(vHouse.x * 0.5 - 4.2, vHouse.x * 0.5 - 1.2, 0.0, 2.4));
-        float door = front * box2(vec2(u, y), vec4(-0.55, 0.55, 0.0, 2.2));
-        win *= (1.0 - garage) * (1.0 - door) * (1.0 - step(0.6, n.y));
-        float trim = (1.0 - win) * (box2(f, vec4(0.24, 0.76, 0.9, 2.2)) + box2(f, vec4(0.24, 0.76, 3.55, 4.85))) * (1.0 - step(0.6, n.y));
-        vec3 glass = mix(vec3(0.08, 0.1, 0.13), vec3(0.18, 0.22, 0.26), hh(floor(cu) + seed));
-        vec3 c = mix(sid, vec3(0.95), clamp(trim + garage * 0.85, 0.0, 1.0));
-        c = mix(c, glass, win);
-        c = mix(c, mix(vec3(0.42, 0.16, 0.12), vec3(0.15, 0.22, 0.35), hh(seed * 3.0)), door);
-        // the bottom: a band of brick or stone
-        c = mix(c, vec3(0.45, 0.32, 0.26), step(y, 0.45) * (1.0 - door) * (1.0 - garage));
-        diffuseColor.rgb = pow(c, vec3(2.2));
-        // the damage (./demolish.js): cracked siding, dark panes
+        vec2 cell = vec2(a * 0.5, y / 3.0);
+        float i = floor(cell.x);
+        float storey = floor(cell.y);
+        vec2 f = clamp(fract(cell), 0.004, 0.996);
+        float plain = step(i, 0.5) + step(mods - 1.5, i);
+        float door = 0.0;
+        if (face < 0.5) {
+          door = (1.0 - step(0.5, storey)) * (1.0 - step(0.5, abs(i - (mods - 1.0) * 0.5)));
+          plain += (1.0 - step(0.5, storey)) * (1.0 - step(0.5, abs(i - vKit.y)));
+        } else plain += step(0.5, mod(i + vKit.x, 2.0));
+        plain = min(1.0, plain + door);
+        vec2 at = plain > 0.5 ? vec2(${bayAt('brick-plain')}) : vec2(${bayAt('brick-trim')});
+        vec2 uv = vec2(at.x * ${(HALF * 2).toFixed(5)}, 1.0 - (at.y + 1.0) * ${BAYH.toFixed(5)}) + f * vec2(${HALF.toFixed(5)}, ${BAYH.toFixed(5)});
+        vec2 gx = dFdx(cell) * vec2(${HALF.toFixed(5)}, ${BAYH.toFixed(5)});
+        vec2 gy = dFdy(cell) * vec2(${HALF.toFixed(5)}, ${BAYH.toFixed(5)});
+        vec4 bay = textureGrad(uBays, uv, gx, gy);
+        float roofTop = step(0.6, n.y);
+        float win = (1.0 - bay.a) * (1.0 - roofTop);
+        vec3 c = bay.rgb * (0.9 + 0.2 * hh(seed * 7.0));
+        // the door: the kit's wooden frame's colours, painted, a metre wide in the middle of its module
+        float leaf = door * box2(vec2(f.x, y), vec4(0.25, 0.75, 0.0, 2.2));
+        float frame = door * box2(vec2(f.x, y), vec4(0.18, 0.82, 0.0, 2.45)) * (1.0 - leaf);
+        c = mix(c, vec3(0.86, 0.84, 0.78), frame);
+        c = mix(c, mix(vec3(0.42, 0.18, 0.12), vec3(0.14, 0.2, 0.3), hh(seed * 3.0)), leaf);
+        diffuseColor.rgb = c;
+        // the damage (./demolish.js): cracked brick, dark panes
         if (vHurt > 0.0) {
-          float crack = step(1.0 - vHurt * 0.5, hh(floor(u * 1.3) * 7.0 + floor(y * 1.3) * 3.0 + seed)) * (1.0 - step(0.6, n.y));
+          float crack = step(1.0 - vHurt * 0.5, hh(floor(a * 1.3) * 7.0 + floor(y * 1.3) * 3.0 + seed)) * (1.0 - roofTop);
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.3, max(crack, vHurt * win * 0.7));
         }
         float houseWin = win;
-        float houseCol = floor(cu);`,
+        float houseCol = i + face * 9.0;`,
       )
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.12, houseWin);')
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-        float lit = step(0.45, hh(houseCol * 3.1 + seed * 17.0 + step(3.0, y) * 5.0)) * houseWin * uNight;
+        float lit = step(0.45, hh(houseCol * 3.1 + seed * 17.0 + storey * 5.0)) * houseWin * uNight;
         totalEmissiveRadiance += lit * vec3(1.0, 0.72, 0.42) * ${(0.6 * WINDOWS.light).toFixed(3)};
         diffuseColor.rgb *= 1.0 - 0.4 * uNight * (1.0 - houseWin);
         diffuseColor.rgb *= uTint;`,
       );
   };
-  m.customProgramCacheKey = () => 'inv-house';
+  m.customProgramCacheKey = () => 'inv-house-kit';
   return m;
 }
 
@@ -250,25 +282,28 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
   houses.forEach((h, i) => hattr.set([h.w, h.h, h.d, h.home ? 0.137 : h.tone], i * 4));
   hgeo.setAttribute('aHouse', new THREE.InstancedBufferAttribute(hattr, 4));
   hgeo.setAttribute('aHurt', new THREE.InstancedBufferAttribute(new Float32Array(houses.length), 1));
-  // (each house's box, roof and chimney where they were put: a house the kit draws near, ./houseKit.js, has them taken out)
-  const shown = { box: [], roof: [], chimney: [] };
+  const kattr = new Float32Array(houses.length * 2);
+  houses.forEach((h, i) => {
+    const k = kitPattern(h);
+    kattr.set([k.parity, k.garage], i * 2);
+  });
+  hgeo.setAttribute('aKit', new THREE.InstancedBufferAttribute(kattr, 2));
+  // (each house's box and roof where they were put: a house the kit draws near, ./houseKit.js, has them taken out)
+  const shown = { box: [], roof: [] };
   const houseMesh = instances(group, hgeo, houseMaterial(uniforms), houses, (h, m) => m.compose(P.set(h.x, h.h / 2, h.z), Q.setFromAxisAngle(UP, h.yaw), S.set(h.w, h.h, h.d)), { slots: shown.box });
   houseMesh.name = 'houses';
   const roofColors = [0x3d4148, 0x464a52, 0x363a41, 0x4c5057]; // (the kit's slate)
   const roofMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, flatShading: true });
-  instances(group, hipRoof(), roofMat, houses, (h, m) => m.compose(P.set(h.x, h.h, h.z), Q.setFromAxisAngle(UP, h.yaw), S.set(h.w + 0.9, 3, h.d + 0.9)), {
+  instances(group, mansardRoof(), roofMat, houses, (h, m) => m.compose(P.set(h.x, h.h, h.z), Q.setFromAxisAngle(UP, h.yaw), S.set(h.w, 3, h.d)), {
     tiled: true,
     slots: shown.roof,
     color: (h) => new THREE.Color(roofColors[Math.floor(h.roof * roofColors.length)]),
   });
-  // a chimney on half of them; driveways from the street to the garage
-  const chimneys = houses.filter((h) => h.roof > 0.5);
-  instances(group, new THREE.BoxGeometry(0.9, 2.6, 0.9).translate(0, 1.3, 0), new THREE.MeshStandardMaterial({ color: 0x7a4a3a, roughness: 0.9 }), chimneys, (h, m) => m.makeTranslation(h.x - h.w * 0.3, h.h + 0.4, h.z), { tiled: true, slots: shown.chimney });
-  const chimneyOf = new Map(chimneys.map((h, i) => [h, i]));
+  // the drives from the street to the garage (the kit's houses have no chimney, and so none here)
   const NONE = new THREE.Matrix4().makeScale(0, 0, 0);
-  // a house's box, roof and chimney taken out (the kit's house stands there) or put back
+  // a house's box and roof taken out (the kit's house stands there) or put back
   function showHouse(i, on) {
-    for (const s of [shown.box[i], shown.roof[i], shown.chimney[chimneyOf.get(houses[i])]]) {
+    for (const s of [shown.box[i], shown.roof[i]]) {
       if (!s) continue;
       s.mesh.setMatrixAt(s.slot, on ? s.m : NONE);
       s.mesh.instanceMatrix.addUpdateRange(s.slot * 16, 16);
@@ -281,10 +316,7 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
     return [x, h.z + s * (h.d / 2 + 4.6), 3.2, 9.2];
   });
   instances(group, new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x8c8a85, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), drives, ([x, z, w, d], m) => m.makeScale(w, 1, d).setPosition(x, 0.02, z), { shadow: false, tiled: true });
-  // back-yard fences
-  // (one fence down the middle of each block, behind the south row)
-  const fences = houses.filter((h) => h.yaw === 0).map((h) => [h.x, h.z - (h.d / 2 + 9), 25.4]);
-  instances(group, new THREE.BoxGeometry(1, 1.6, 0.12).translate(0, 0.8, 0), new THREE.MeshStandardMaterial({ color: 0x8d7a62, roughness: 0.95 }), fences, ([x, z, w], m) => m.makeScale(w, 1, 1).setPosition(x, 0, z), { shadow: false, tiled: true });
+  // (the back fences are the yards' hedges now, ./yards.js: the Nature MegaKit's, near)
 
   // ── the hills' pines (the parks', the pavements' and the yards' trees are the nature kit's: ./parkKit.js, ./yardKit.js) ──
   const pines = world.trees.filter((t) => t[3] === 2);
@@ -304,46 +336,9 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
     wall.receiveShadow = true;
     group.add(wall);
   }
-  const steel = new THREE.MeshStandardMaterial({ color: 0x2f5d6b, roughness: 0.55, metalness: 0.55 });
-  const span = RIVER.x1 - RIVER.x0 + 32;
-  for (const z of BRIDGES) {
-    const b = new THREE.Group();
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(span, 1.6, 18), conc);
-    deck.position.set(0, -0.4, 0);
-    const road = new THREE.Mesh(new THREE.BoxGeometry(span, 0.05, 14), new THREE.MeshStandardMaterial({ color: 0x232325, roughness: 0.85 }));
-    road.position.y = 0.42;
-    b.add(deck, road);
-    // the trusses down both sides, and the bridge-tender's houses at the ends
-    for (const s of [-1, 1]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(span, 1.1, 0.25), steel);
-      rail.position.set(0, 0.95, s * 8.8);
-      b.add(rail);
-      for (let k = 0; k < 9; k++) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 5, 0.5), steel);
-        post.position.set(-span / 2 + 16 + k * ((span - 32) / 8), 2.9, s * 8.8);
-        b.add(post);
-      }
-      const top = new THREE.Mesh(new THREE.BoxGeometry(span - 30, 0.6, 0.6), steel);
-      top.position.set(0, 5.4, s * 8.8);
-      b.add(top);
-      for (const e of [-1, 1]) {
-        const house = new THREE.Mesh(new THREE.BoxGeometry(5, 7, 5), stone);
-        house.position.set(e * (span / 2 - 4), 3.9, s * 12.5);
-        const cap = new THREE.Mesh(new THREE.ConeGeometry(4, 2.4, 4), steel);
-        cap.rotation.y = Math.PI / 4;
-        cap.position.set(e * (span / 2 - 4), 8.6, s * 12.5);
-        b.add(house, cap);
-      }
-    }
-    b.position.set((RIVER.x0 + RIVER.x1) / 2, 0, z);
-    b.traverse((o) => {
-      if (o.isMesh) {
-        o.castShadow = true;
-        o.receiveShadow = true;
-      }
-    });
-    group.add(b);
-  }
+  // the four bridges: the Street Pack's bridge tiles laid across it (./bridgeKit.js, ./bridges.js)
+  const bridges = createBridges({ tier });
+  group.add(bridges.group);
 
   // ── the street furniture and the tenements (./streetKit.js), from the Downtown City MegaKit and the Street Pack ──
   const streets = createStreetKit(world, { tier });
@@ -357,6 +352,12 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
   // the streets themselves: the kit's asphalt, kerbs and pavements over the painted ground (./pavingKit.js)
   const paving = createPaving({ tier });
   group.add(paving.group);
+  // the ground floors along the streets, the kit's own shopfronts and doors (./groundKit.js)
+  const grounds = createGroundKit(world, { tier });
+  group.add(grounds.group);
+  // and the nearest buildings' storeys above them, the kit's window modules and cornices (./upperKit.js)
+  const uppers = createUpperKit(world, { tier });
+  group.add(uppers.group);
   if (fleet) group.add(fleet.group);
   const here = new THREE.Vector3();
   const eye = { position: here };
@@ -412,6 +413,10 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
       const id = Number(key.slice(2));
       if (d > 0) streetLife.hide(id);
       else streetLife.show(id);
+      if (d > 0) grounds.hide(id);
+      else grounds.show(id);
+      if (d > 0) uppers.hide(id);
+      else uppers.show(id);
       if (streets.ids.has(id)) {
         if (d > 0) streets.hide(id);
         else {
@@ -455,6 +460,8 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
       // (the burnt city is the towers' boxes burnt: the tenements give way to them)
       streets.group.visible = ruins === 0;
       roofs.setDimension({ ruins });
+      grounds.group.visible = ruins === 0;
+      uppers.group.visible = ruins === 0;
       if (tucked) tuck([...streets.ids], ruins > 0);
       uniforms.uTint.value.set(...(tint ?? [1, 1, 1]));
     },
@@ -463,13 +470,20 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
       streets.setNight(k);
       roofs.setNight(k);
       streetLife.setNight(k);
+      bridges.setNight(k);
+      grounds.setNight(k);
+      uppers.setNight(k);
     },
     streets,
+    bridges,
     roofs,
     streetLife,
     paving,
+    grounds,
+    uppers,
     // (`camera`: the furniture and the tenements stream round it, in the city's frame: the mirror city's is turned)
     update(t, night, camera) {
+      if (camera) bridges.update(camera, 1 / 60);
       if (camera && streets.group.visible) {
         here.copy(camera.position);
         group.worldToLocal(here);
@@ -477,6 +491,8 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
         roofs.update(eye, Math.min(0.1, Math.max(0, t - lastT)), t);
         streetLife.update(eye, Math.min(0.1, Math.max(0, t - lastT)));
         paving.update(eye, Math.min(0.1, Math.max(0, t - lastT)));
+        grounds.update(eye, Math.min(0.1, Math.max(0, t - lastT)));
+        uppers.update(eye, Math.min(0.1, Math.max(0, t - lastT)));
       }
       lastT = t;
     },

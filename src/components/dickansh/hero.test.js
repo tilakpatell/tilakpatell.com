@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOOM, CLIP, CLIP_AT, COUNT, DANCES, ENTRY, PLAYLIST, REVEAL, SLOW, VIDEOS, advance, cueAt, embedFor, embedListFor, embedPick, poseOf, titleAt } from './hero';
+import { BOOM, CLIP, CLIP_AT, COUNT, DANCES, ENTRY, MUSIC, PLAYLIST, REVEAL, SLOW, VIDEOS, advance, cueAt, embedFor, embedListFor, embedPick, musicAfter, poseOf, titleAt } from './hero';
 
 describe('the hero entry’s timeline', () => {
   it('counts down from five, a whole second each', () => {
@@ -124,6 +124,20 @@ describe('the playlist and the screen', () => {
 
   it('refuses an id that isn’t one', () => {
     expect(embedFor('nope', { origin: 'https://example.com' })).toBe(null);
+  });
+
+  it('asks YouTube’s own player when it’s told to', () => {
+    expect(new URL(embedFor(VIDEOS.album, { player: 'https://www.youtube.com' })).origin).toBe('https://www.youtube.com');
+  });
+
+  it('falls from one source to the next when one won’t play, and to the hype beat after them all', () => {
+    expect(MUSIC[0]).toBe('album');
+    for (const m of MUSIC) expect(VIDEOS[m]).toMatch(/^[\w-]{11}$/);
+    expect(musicAfter(new Set())).toBe('album');
+    expect(musicAfter(new Set(['album']))).toBe('full');
+    expect(musicAfter(new Set(['album', 'full']))).toBe('score');
+    expect(musicAfter(new Set(MUSIC))).toBe('hype');
+    expect(musicAfter(new Set(['full']))).toBe('album');
   });
 });
 
