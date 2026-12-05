@@ -25,7 +25,6 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { hot } from '../../avengers/hq/stage';
 import { WATER_Y, groundAt } from './map';
 import { FERRY, RIVER_KINDS, SAILS, SHIP, addSolid, coastPlan, ferryAt, ferryBox, moveSolid, riverBoatAt, riverBoats, riverside, sailAt, solids, streetBoatAt, streetBoats } from './waterLife';
 
@@ -48,6 +47,8 @@ function part(geo, color, { p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1], shade =
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const cyl = (r0, r1, h, seg = 6) => new THREE.CylinderGeometry(r0, r1, h, seg, 1);
 const merge = (parts) => mergeGeometries(parts, false);
+// a colour pushed past 1, for the bloom to take (the HQ stage's `hot`, kept here: worlds are islands)
+const hot = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
 
 // a hull seen from above (bow to +z), extruded `h` up from its keel at y = 0
 function hull(len, beam, h, color, { bow = 0.3, stern = 0.85, y = 0 } = {}) {

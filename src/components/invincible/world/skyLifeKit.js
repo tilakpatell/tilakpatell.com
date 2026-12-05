@@ -20,12 +20,44 @@
 
 import * as THREE from 'three';
 import { loadFigure } from '../../../lib/three/rig';
-import { PartBuilder, canvasTexture } from '../../avengers/hq/kit/shapes';
-import { hot } from '../../avengers/hq/stage';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { CAST, asset } from '../cast';
 import { buildJet } from './jet';
 import { BLIMP, BLIMP_CORE, airlinerAt, blimpAt, heliAt, newSky, stepSky } from './skyLife';
 import { addSolid, moveSolid } from './waterLife';
+
+// a colour pushed past 1, for the bloom to take; a texture drawn on a canvas; parts
+// merged a mesh per material (the HQ kit's helpers, kept here: worlds are islands)
+const hot = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
+function canvasTexture(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+class PartBuilder {
+  parts = {};
+  add(key, geo, { p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1] } = {}) {
+    const g = geo.index ? geo.toNonIndexed() : geo;
+    g.scale(...s).rotateX(r[0]).rotateY(r[1]).rotateZ(r[2]).translate(...p);
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    (this.parts[key] ??= []).push(g);
+  }
+  build(materials) {
+    const group = new THREE.Group();
+    for (const [k, list] of Object.entries(this.parts)) {
+      const mesh = new THREE.Mesh(mergeGeometries(list, false), materials[k]);
+      mesh.name = k;
+      group.add(mesh);
+      for (const g of list) g.dispose();
+    }
+    return group;
+  }
+}
 
 const KIND = {
   pigeon: { size: 0.75, body: 0x4f555e, wing: 0x666d77 },
@@ -161,7 +193,7 @@ export function createSkyLife(world, { tier = 'medium' } = {}) {
       b.add('dark', new THREE.BoxGeometry(0.1, 0.1, 3.4), { p: [-0.8, 0.1, 0.4] });
       const mats = { paint: new THREE.MeshStandardMaterial({ color: 0x1d6fb8, roughness: 0.4 }), dark: new THREE.MeshStandardMaterial({ color: 0x222428 }) };
       owned.push(...Object.values(mats));
-      body.add(b.build(mats, { shadows: false }));
+      body.add(b.build(mats));
     });
   // the rotor going round: a soft disc, darker at its rim
   const discTex = canvasTexture(128, 128, (x, w, h) => {
@@ -258,7 +290,7 @@ export function createSkyLife(world, { tier = 'medium' } = {}) {
       glass: new THREE.MeshStandardMaterial({ color: 0x14191f, roughness: 0.15, metalness: 0.6 }),
     };
     owned.push(tex, ...Object.values(mats));
-    const g = b.build(mats, { shadows: false });
+    const g = b.build(mats);
     g.name = 'blimp';
     const tip = lamp(0xff2a2a, [0, 0, 0], 0.4);
     heli.remove(tip);
