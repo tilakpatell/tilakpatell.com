@@ -130,3 +130,20 @@ export function recolour(pixels, house, { gold = true, width = 0 } = {}) {
   }
   return out;
 }
+
+// The same trim, told in the light's own (linear) values, for a shader that
+// dyes a crowd's seats by their house (crowd.js): a texel is the crimson when
+// its red stands far over its green and blue (a face's red is not half so
+// far over, and red hair's green is twice the crimson's share). And crimson
+// is a red with as much blue in it as green, where red hair, in its darkest
+// shades as red as the trim, is an orange: far more green than blue. The
+// house's first colour is laid on it in proportion to the texel's red.
+export const CRIMSON_LINEAR = Object.freeze({ red: 0.11, green: 0.08, blue: 0.12, cool: 0.45, least: 0.004 });
+export const crimsonLinear = (r, g, b) => r > CRIMSON_LINEAR.least && g < r * CRIMSON_LINEAR.green && b < r * CRIMSON_LINEAR.blue && b > g * CRIMSON_LINEAR.cool;
+const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+// a house's first colour in linear values, or null (Gryffindor's own is painted, and anything else isn't a house)
+export function trimLinear(house) {
+  const h = houseOf(house);
+  if (!h || h === 'gryffindor') return null;
+  return HOUSES[h].first.map((c) => toLinear(c / 255));
+}

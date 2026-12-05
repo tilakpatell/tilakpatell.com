@@ -18,9 +18,12 @@
 // where the ball's own was a stair. Without it a star is a planet-sized ball
 // with weather.
 //
-// createStarMaterial({ colour, seed, glow = 3, corona = false, streamers = true }) → THREE.ShaderMaterial; its uniforms:
+// STAR_CALM: { [class]: 0 … 1 } how still a star of a class is: a white dwarf's and a neutron star's faces
+//   are all but even and hot, their halos hard; every other class boils (0)
+// createStarMaterial({ colour, seed, glow = 3, corona = false, streamers = true, calm = 0 }) → THREE.ShaderMaterial; its uniforms:
 //   uTime (starTime's seconds: the boil; a clock that stands still leaves a still star), uColor (the
-//   colour, linear), uGlow, uSeed (whole numbers: its own stretch of the noise)
+//   colour, linear), uGlow, uSeed (whole numbers: its own stretch of the noise), uCalm (a uniform, so a
+//   still star is the same program)
 //   with corona: transparent (its glow added, its surface whole), drawn from inside, its depth written
 //   a pixel at a time; on starShell()'s geometry, never a plain unit ball. streamers: false leaves the
 //   corona an even glow (a phone's tier: one program more, the noise over its whole area not paid for)
@@ -77,6 +80,7 @@ const STAR_HEAD = /* glsl */ `
 uniform float uTime;
 uniform vec3 uColor;
 uniform float uGlow;
+uniform float uCalm;
 varying vec3 vObj;
 varying vec3 vW;
 varying vec3 vN;
@@ -101,18 +105,20 @@ vec3 starSurfaceAt(vec3 P, float foot, float mu) {
   // a few spots, cooler and dark, that wander slowly
   float spot = smoothstep(0.34, 0.5, fbm(P * ${f(STAR_SURFACE.spots)} + 31.7 + t * 0.2, 3.0));
   float heat = 0.5 + 0.6 * cells + 0.34 * gran + 0.12 * fine;
+  // (a star's dead core, a white dwarf or a neutron star, does not boil: its face is all but even, and hot)
+  heat = mix(heat, 0.86, uCalm * 0.8);
   vec3 lanes = uColor * vec3(0.72, 0.46, 0.38) * 0.42;
   vec3 tops = mix(uColor, vec3(1.0, 0.96, 0.9), 0.12);
   vec3 col = mix(lanes, tops, smoothstep(0.12, 0.82, heat));
   // (where it boils over: these are what blooms from close in)
   col += tops * smoothstep(0.78, 1.15, heat) * 0.6;
-  col *= 1.0 - 0.8 * spot;
+  col *= 1.0 - 0.8 * spot * (1.0 - uCalm);
   // the limb: darker, and redder
   col *= 0.38 + 0.62 * pow(mu, 0.5);
   col *= mix(vec3(1.0, 0.68, 0.5), vec3(1.0), smoothstep(0.0, 0.6, mu));
   // from far off it burns as one light, in its own colour; close in it is
   // held under that, so the tone map leaves its colour and only its tops bloom
-  return mix(col * 0.62, uColor, vFar * 0.85);
+  return mix(col * (0.62 + 0.4 * uCalm), uColor, vFar * 0.85);
 }`;
 export const STAR_FRAG = /* glsl */ `${STAR_HEAD}
 void main() {
@@ -129,6 +135,7 @@ void main() {
 // much. The depth written is the surface's where it is met, and the middle's
 // where it is passed, so a planet in front covers star and corona alike and
 // one behind is covered by the star and only lit over by the corona.
+export const STAR_CALM = Object.freeze({ 'white dwarf': 0.75, neutron: 1 });
 export const STAR_CORONA = Object.freeze({ reach: 2.125, shell: 2.25, fade: 0.25, skin: 0.045, glow: 0.42, rays: 7 });
 export const STAR_CORONA_VERT = /* glsl */ `
 varying vec3 vW;
@@ -192,7 +199,8 @@ void main() {
   float glow = ${f(STAR_CORONA.glow)} / (1.0 + (34.0 - 24.0 * rays) * h * h) * (0.85 + 0.3 * rays);
   vec3 hot = mix(uColor, vec3(1.0, 0.97, 0.92), 0.35);
   // (far off the star is one flat light and its corona only a faint halo, so the far disc it takes over from is matched)
-  vec3 corona = (hot * skin * 0.9 + uColor * glow) * edge * (1.0 - on) * mix(1.0, 0.5, vFar);
+  // (and its light is fierce for its size: a brighter, harder halo)
+  vec3 corona = (hot * skin * 0.9 + uColor * glow) * (1.0 + 1.2 * uCalm) * edge * (1.0 - on) * mix(1.0, 0.5, vFar);
   gl_FragColor = vec4((col + corona) * uGlow, on);
   gl_FragDepth = depthAt(at);
   #include <colorspace_fragment>
@@ -209,7 +217,7 @@ export function starShell() {
   return shell;
 }
 
-export function createStarMaterial({ colour = '#ffffff', seed = [0, 0, 0], glow = 3, corona = false, streamers = true } = {}) {
+export function createStarMaterial({ colour = '#ffffff', seed = [0, 0, 0], glow = 3, corona = false, streamers = true, calm = 0 } = {}) {
   return new THREE.ShaderMaterial({
     ...(corona && streamers ? { defines: { STREAMERS: 1 } } : {}),
     vertexShader: corona ? STAR_CORONA_VERT : STAR_VERT,
@@ -218,6 +226,7 @@ export function createStarMaterial({ colour = '#ffffff', seed = [0, 0, 0], glow 
       uTime: { value: 0 },
       uColor: { value: new THREE.Color(colour) },
       uGlow: { value: glow },
+      uCalm: { value: calm },
       uSeed: { value: new THREE.Vector3(seed[0], seed[1], seed[2]) },
       uFar: { value: new THREE.Vector2(STAR_SURFACE.far[0], STAR_SURFACE.far[1]) },
     },

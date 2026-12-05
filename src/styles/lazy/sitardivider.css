@@ -2,7 +2,10 @@
    (each imports it), not with every page. */
 .sitar-divider { display: flex; align-items: center; gap: 0.6rem; max-width: 760px; }
 .sd-peg { width: 10px; height: 10px; flex: none; border-radius: 3px; background: linear-gradient(#e7cf8f, #a8853f); }
-.sd-string { flex: 1; height: 26px; cursor: pointer; border-radius: 4px; }
+.sd-string { position: relative; flex: 1; height: 26px; cursor: pointer; border-radius: 4px; }
+/* (a string is plucked on more than its 26px: 36 with a mouse, 44 by touch) */
+.sd-string::after { content: ''; position: absolute; inset: -5px 0; }
+@media (pointer: coarse) { .sd-string::after { inset: -9px 0; } }
 .sd-string:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .sd-string svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .sd-wave {

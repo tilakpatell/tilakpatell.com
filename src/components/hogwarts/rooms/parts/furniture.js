@@ -91,8 +91,8 @@ export function throne(kit, { at, ry = 0 }) {
   }
   // the crest at its top: a gilt disc between the finials
   f.cyl('gold', 0, 2.3, -0.29, 0.2, 0.2, 0.05, { seg: 20, rx: Math.PI / 2 });
-  f.box(kit.paint('#5a1830', { rough: 0.8 }), 0, 0.5, 0.02, 0.62, 0.06, 0.56);
-  f.box(kit.paint('#5a1830', { rough: 0.8 }), 0, 0.62, -0.23, 0.6, 1.2, 0.04);
+  f.box(kit.cloth('#5a1830', { rough: 0.8, sheen: 0.5 }), 0, 0.5, 0.02, 0.62, 0.06, 0.56);
+  f.box(kit.cloth('#5a1830', { rough: 0.8, sheen: 0.5 }), 0, 0.62, -0.23, 0.6, 1.2, 0.04);
 }
 
 // the three-legged stool the first-years sit on to be sorted
@@ -227,13 +227,13 @@ export function bookcase(kit, { at, ry = 0, w = 2.4, h = 3.2, shelves = 6, mat =
 export function bed(kit, { at, ry = 0, hangings = '#7a1c22', len = 2.1, w = 1.2 }) {
   const f = frame(kit, { at, ry });
   f.box('darkoak', 0, 0.25, 0, w, 0.25, len);
-  f.box(kit.paint('#e9e1cf', { rough: 0.95 }), 0, 0.5, 0.05, w - 0.08, 0.18, len - 0.12);
-  f.box(kit.paint(hangings, { rough: 0.95 }), 0, 0.62, 0.3, w - 0.04, 0.08, len * 0.6);
-  f.box(kit.paint('#f2ece0', { rough: 0.95 }), 0, 0.68, -len / 2 + 0.3, w - 0.3, 0.14, 0.4);
+  f.box(kit.cloth('#e9e1cf', { weave: 0.004, sheen: 0.15, nap: 0.1 }), 0, 0.5, 0.05, w - 0.08, 0.18, len - 0.12);
+  f.box(kit.cloth(hangings, { weave: 0.008, nap: 0.24 }), 0, 0.62, 0.3, w - 0.04, 0.08, len * 0.6);
+  f.box(kit.cloth('#f2ece0', { weave: 0.004, sheen: 0.15, nap: 0.1 }), 0, 0.68, -len / 2 + 0.3, w - 0.3, 0.14, 0.4);
   for (const x of [-w / 2, w / 2]) for (const z of [-len / 2, len / 2]) f.box('darkoak', x, 0, z, 0.09, 2.3, 0.09);
   f.box('darkoak', 0, 2.25, 0, w + 0.1, 0.12, len + 0.1);
   // the curtains, drawn back to the posts
-  const cloth = kit.paint(hangings, { rough: 0.95, side: THREE.DoubleSide });
+  const cloth = kit.cloth(hangings, { side: THREE.DoubleSide, sheen: 0.45 });
   for (const x of [-w / 2 + 0.06, w / 2 - 0.06]) for (const z of [-len / 2 + 0.2, len / 2 - 0.2]) f.box(cloth, x, 0.3, z, 0.08, 1.95, 0.4);
   f.box(cloth, 0, 1.9, 0, w + 0.06, 0.35, len + 0.06);
 }

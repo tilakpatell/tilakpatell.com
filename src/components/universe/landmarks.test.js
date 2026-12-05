@@ -17,7 +17,7 @@ const byId = (id) => LANDMARKS.find((l) => l.id === id);
 
 describe('the rules', () => {
   it('lists the big things', () => {
-    expect([...LANDMARK_IDS].sort()).toEqual(['cradle', 'curvesun', 'ember', 'halcyon', 'lantern', 'maw', 'sun', 'twins', 'veil']);
+    expect([...LANDMARK_IDS].sort()).toEqual(['chorus', 'cradle', 'curvesun', 'ember', 'halcyon', 'lantern', 'maw', 'schism', 'sun', 'twins', 'veil', 'vesper']);
   });
 
   it('leaves the far stars to everything else', () => {

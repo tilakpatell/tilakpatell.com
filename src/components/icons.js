@@ -5,6 +5,7 @@
 export {
   RiRocket2Line as IconUniverse,
   RiLayoutGridLine as IconClassic,
+  RiArrowLeftLine as IconBack, // a way back: the view switch in a world
   RiQuestionLine as IconGuide,
   RiCompass3Line as IconTour,
   RiDownloadLine as IconDownload,

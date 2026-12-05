@@ -6,11 +6,12 @@
 
 export const WORDS = {
   universe: 'the universe',
-  universeSwitch: 'Universe',
+  universeSwitch: 'Universe', // the view, on the switch
   universeMap: 'Universe map', // a world's way out to the map
   classic: 'the classic site',
-  classicSwitch: 'Classic',
-  classicSite: 'Classic site', // a world's way out to the pages
+  classicSite: 'Classic site', // the switch's, the menus', and a world's way out to the pages
+  backToMap: 'Back to the universe map', // the switch in a world: neither view is the one you're in
+  backToClassic: 'Back to the classic site',
   guide: 'the guide',
   checklist: 'The checklist', // the guide's site-wide tab
   thingsToDo: 'Things to do', // a world's own list, under M
@@ -28,6 +29,7 @@ export const WORDS = {
   colours: 'colours',
   siteColours: 'Site colours',
   startOver: 'Start over',
+  opensHere: 'The site opens here from now on.', // the one sentence said when the kept pick changes (the switch, the arrival's way out)
   close: 'Close',
   leave: 'Leave',
   again: 'Again',
@@ -61,6 +63,7 @@ export const RETIRED = [
   { re: /\bthe whole map\b/i, use: 'universe' },
   { re: /\b(plain|portfolio) (home )?pages?\b/i, use: 'classic' },
   { re: /\bend of the feed\b/i, use: 'classic' },
+  { re: /^Classic$/, use: 'classicSite', why: 'the switch says “Classic site”, as the menus and a world’s way out do' },
   { re: /\bhyper(speed|drive)\b/i, use: 'jump' },
   { re: /\bgrand tour\b/i, use: 'flyPast' },
   { re: /\bthis guide\b/i, use: 'guide', why: '“The guide”: a label has no “this” to point at' },

@@ -142,7 +142,7 @@ function build(rt, ctx = {}) {
     kit.cyl('darkoak', x, 2.3, z - s * 0.28, 0.04, 0.03, 0.36, { seg: 6 });
     kit.cyl(kit.glow('#ffb050', 2.4), x, 2.62, z - s * 0.28, 0.05, 0.02, 0.18, { seg: 6 });
   }
-  kit.box(kit.paint('#5a1a1a', { rough: 1 }), 0, 0.005, 0, C.w * 2 - 2, 0.01, 1.4);
+  kit.box(kit.cloth('#5a1a1a', { rough: 1, weave: 0.008, nap: 0.3 }), 0, 0.005, 0, C.w * 2 - 2, 0.01, 1.4);
   // the corridor’s bones: a pointed arch of dressed stone under every beam, a cornice, the end window in its
   // tracery, stone benches under the tapestry, old pictures (none on the bare stretch: nothing on it at all)
   dressBox(kit, { W: C.w, L: C.d, H: C.h, walls: '' });
