@@ -86,6 +86,17 @@ Dagobah’s and Mandalore’s triangles are the far land’s own cover, which th
 
 The land from above, 12 km across, before and after, was read off a hillshade of the height function (a scratch script, not committed): the ring still round the landing with two or three passes, Lothal’s valleys winding through, Dagobah’s pools and hummocks, Mustafar’s calderas with lava in them and its ridges along the wind.
 
+## The budget check
+
+`BUDGET=1 BUDGET_REPORT=1 node scripts/galaxy-check.mjs surface dagobah,lothal` at high, against `lab/baseline/surface-high.json`:
+
+| World | The baseline’s line | main | the branch |
+|---|---:|---:|---:|
+| Dagobah | 85 calls, 1,419,019 triangles | 91, 1,218,326 | 90, 1,214,025 |
+| Lothal | 102 calls, 1,363,221 triangles | 175, 1,568,235 | 154, 1,552,633 |
+
+Both worlds fail the check on `main` as it stands (Dagobah by its calls, Lothal by both): the baseline is older than what main draws. The branch is no higher than main on either, and the baseline is not touched here.
+
 ## The checks
 
-`npm run lint`, `npm test`, `npm run build` and `node scripts/health.mjs --check --skip build`, and `BUDGET=1 BUDGET_REPORT=1 node scripts/galaxy-check.mjs surface dagobah,lothal`: as the pull request says.
+`npm run lint`, `npm test`, `npm run build` and `node scripts/health.mjs --check --skip build`: as the pull request says.
