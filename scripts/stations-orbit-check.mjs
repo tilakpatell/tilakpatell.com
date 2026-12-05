@@ -13,8 +13,8 @@
 //           station once it shuts; Escape shuts it
 //   trip    the autopilot from Projects to Contact (cruise): the seconds until the
 //           trip ends (auto cleared, at Contact), and where the ship is then
-//   hand    flown in by hand: put 16 short of being at Contact, at rest,
-//           nose on it, the throttle (W) held: the seconds until it is at Contact
+//   hand    flown in by hand: put ahead of Contact on its ring, 16 short of
+//           being at it, at rest, nose on it, the throttle (W) held: the seconds until it is at Contact
 //   foot    down at a station on foot (__universe().land()), if a station
 //           can be landed at; another quarter year on
 //   flat    the flat map (3D off) at two times, a quarter year apart: the
@@ -209,34 +209,39 @@ try {
   }
 
   if (STEPS.has('hand')) {
-    // (12 past its park on the far side from the sun, at rest, nose on it; then a moment of throttle)
-    const put = await page.evaluate(() => {
+    // Put ahead of Contact on its ring, 16 short of being at it (its reach + 8, ship.js's ORBIT_IN), at rest,
+    // nose on it, and the throttle (W) held. Ahead, because headless Chromium draws in software: a frame
+    // takes so long that the flight steps a twentieth of the wall clock, while the stations go round on
+    // the wall clock (the frame rate is in the report); on a real device the ship closes at 3.3 against 1.
+    const put = await page.evaluate(async () => {
       const u = window.__universe();
+      const c0 = [...u.worlds().movers.find((x) => x.id === 'contact').at];
+      await new Promise((r) => setTimeout(r, 1000));
       const c = u.worlds().movers.find((x) => x.id === 'contact').at;
-      const out = Math.hypot(c[0], c[2]);
-      const d = 23.52 + 8 + 16; // (16 short of where it counts as at Contact: its reach + 8, ship.js's ORBIT_IN)
-      const x = c[0] + (c[0] / out) * d;
-      const z = c[2] + (c[2] / out) * d;
+      const v = [c[0] - c0[0], c[2] - c0[2]];
+      const l = Math.hypot(...v) || 1;
+      const d = 23.52 + 8 + 16;
+      const x = c[0] + (v[0] / l) * d;
+      const z = c[2] + (v[1] / l) * d;
       const heading = Math.atan2(-(c[0] - x), -(c[2] - z));
       window.__universeDebug.state.auto = null;
       window.__universeDebug.teleport(x, c[1] + 0.3, z, heading);
-      window.__universeDebug.state.yaw = -heading; // (the hook moves the ship, not the camera's yaw the stick turns toward: as arriveAt sets it)
-      return Math.hypot(x - c[0], z - c[2]);
+      window.__universeDebug.state.yaw = -heading; // (the hook moves the ship, not the camera's yaw the stick turns toward)
+      const f0 = performance.now();
+      await u.frames(10);
+      return { off: Math.hypot(x - c[0], z - c[2]), fps: 10000 / (performance.now() - f0) };
     });
-    await page.waitForFunction(() => window.__universe().at !== 'contact', null, { timeout: 30000, polling: 250 }).catch(() => {});
-    // (the page's focus without the mouse: a click on the canvas is a pilot pointing the nose)
     await page.evaluate(() => (document.activeElement instanceof HTMLElement && document.activeElement.blur(), window.focus()));
     await page.keyboard.down('w');
     const trace = [];
-    const hand = await until(page, 'contact', (r) => r.at === 'contact', 60, (r, secs) => trace.push([Math.round(secs), r2(len(sub(r.ship, r.station))), r2(r.speed), r2(r.heading), r2(Math.atan2(-(r.station[0] - r.ship[0]), -(r.station[2] - r.ship[2]))), r2(r.ship[1] - r.station[1])]));
+    const hand = await until(page, 'contact', (r) => r.at === 'contact', 90, (r, secs) => trace.push([Math.round(secs), r2(len(sub(r.ship, r.station))), r2(r.speed)]));
     await page.keyboard.up('w');
-    console.log(`hand      [secs, off, speed, heading, bearing, height]: ${JSON.stringify(trace.slice(0, 12))}`);
     await page.waitForTimeout(4000);
     const r = await read(page, 'contact');
-    report.hand = { from: r2(put), secs: hand.secs, at: r.at, off: r2(len(sub(r.ship, r.station))) };
+    report.hand = { from: r2(put.off), fps: r2(put.fps), secs: hand.secs, at: r.at, off: r2(len(sub(r.ship, r.station))), trace };
     await shot(page, `${LABEL}-hand.webp`);
-    console.log(`hand      from ${report.hand.from} off contact, flown in by hand: ${hand.secs === null ? 'never at it in 60 s' : `at it in ${hand.secs.toFixed(0)} s`}; then ${report.hand.off} off, at ${r.at}`);
-    if (hand.secs === null) fail('hand: never came to contact');
+    console.log(`hand      from ${report.hand.from} ahead of contact on its ring, at ${report.hand.fps} frames a second, flown in by hand: ${hand.secs === null ? 'never at it in 90 s' : `at it in ${hand.secs.toFixed(0)} s`}; then ${report.hand.off} off, at ${r.at}`);
+    if (hand.secs === null) fail(`hand: never came to contact (${JSON.stringify(trace.slice(0, 10))})`);
   }
 
   if (STEPS.has('foot')) {
