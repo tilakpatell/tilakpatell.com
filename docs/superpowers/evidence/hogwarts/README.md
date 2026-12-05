@@ -1502,6 +1502,13 @@ The two bodies the crowd and the players wore were the books' leads, repeated; t
 
 - `node scripts/hogwarts-figure-shots.mjs hall boats` logged a page error on main ("Cannot read properties of null (reading 'element')", in three's morph build), and the station's beats did too. A crowd's set was made with no instances (count 0, hidden until laid out) and an empty set went back to none; built so (a warm-up compiles the hidden ones), three reads a single instance's moment from the influences the crowd's sets have none of. A set is now never drawn with fewer than two (`cast/crowd.js`'s `spareTo`), the spare ones at no size, and the same run logs none.
 
+### The hippogriff (`claude/hogwarts-cast-10-e`)
+
+- **The paddock's hippogriff was a stand-in** of spheres, cones and boxes (`play/props.js`'s `buckbeak`). It is now a model made with Meshy from words (`scripts/hogwarts-cast-meshy.mjs`'s `BEASTS` and its `beast` step: text-to-3D with no pose and no rig, three cuts stood on their hooves at the origin and scaled to 2.2 m): a storm-grey eagle's head, neck, wings and taloned forelegs on a dapple-grey horse's body, hind legs and tail, standing, wings folded. 30 credits. Cuts 16,000 / 9,000 / 3,054 triangles, 271 / 221 / 88 KB; `PROPS.buckbeak.glb` loads the middle one in the stand-in's place, so the lesson's bow, rearing and ride are as they were.
+- **A gentle idle in code** (`play/lessons/buckbeak.js`): a breath that lifts his chest, a slow shift of his weight and a turn of the head's whole line, under the rearing and the bow.
+- **What a rig would need**: Meshy's rigger takes a biped or a four-legged body, not both with wings; a hippogriff is four-legged with a bird's forelegs and two wings. A rig of its own would want a quadruped skeleton (spine, neck, head, four legs, tail) plus two wing chains (shoulder, elbow, wrist, a few primary feather bones), weighted by hand or by Blender's heat weights on the desktop (`scripts/rig/skin.py`'s way), and a walk, a rear and a wing-beat made for it: the site's clip library has none for a four-legged body.
+- Four views, both cuts: ![hippogriff](cast10-hippogriff.webp)
+
 ## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
 
 The outdoor lane’s pull requests this round, one part each.
