@@ -109,8 +109,8 @@ export const WONDERS = [
     at: [4320, 200, -3510],
     r: 30,
     disk: 200,
-    // on its far side: Shrey Pathak's portfolio, the Matrix (where Rick and Morty come out)
-    beyond: { name: 'Shrey Pathak', what: 'the Matrix', url: 'https://shreyaanpathak.github.io/portfolio' },
+    // on its far side: Shreyaan Pathak's portfolio, the Matrix (where Rick and Morty come out)
+    beyond: { name: 'Shreyaan Pathak', what: 'the Matrix', url: 'https://shreyaanpathak.github.io/portfolio' },
   },
   // (a nebula's `r` is its reach, as every place's: where its name, its ramp
   // and the generator's keep-out are reckoned from; `cloud` is how far its gas

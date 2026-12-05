@@ -11,10 +11,9 @@ const ThemeTransition = lazy(() => import('../components/ThemeTransition'));
 // Caribbean’s and Middle-earth’s own sheets beside it). The fonts load the
 // first time their theme is on, not before.
 const both = (...loaders) => () => Promise.all(loaders.map((l) => l()));
-const newsCycle = both(
-  () => import('@fontsource/news-cycle/400.css'),
-  () => import('@fontsource/news-cycle/700.css'),
-);
+// (News Cycle on the house's vertical metrics, so its words sit in the
+// middle of a button as Archivo's do: src/lib/faces/news-cycle.css)
+const newsCycle = () => import('../lib/faces/news-cycle.css');
 const cinzel = both(
   () => import('@fontsource/cinzel/600.css'),
   () => import('@fontsource/cinzel/700.css'),
@@ -45,10 +44,10 @@ const THEME_FONTS = {
   bumblebee: orbitron,
   shockwave: orbitron,
   soundwave: orbitron,
-  portal: () => import('@fontsource/luckiest-guy/400.css'),
-  morty: () => import('@fontsource/luckiest-guy/400.css'),
-  summer: () => import('@fontsource/luckiest-guy/400.css'),
-  beth: () => import('@fontsource/luckiest-guy/400.css'),
+  portal: () => import('../lib/faces/luckiest-guy.css'),
+  morty: () => import('../lib/faces/luckiest-guy.css'),
+  summer: () => import('../lib/faces/luckiest-guy.css'),
+  beth: () => import('../lib/faces/luckiest-guy.css'),
 };
 
 // One active theme re-skins the whole site. It flows on its own — AWS by
