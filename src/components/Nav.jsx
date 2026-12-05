@@ -15,6 +15,7 @@ import { DROPS, dropped, nextFit } from './navFit';
 import { restartSite } from '../lib/restart';
 import { isFeedMove } from './feed/feed';
 import ViewSwitch, { useView } from './ViewSwitch';
+import { frontOf } from '../lib/view';
 import { BIG_SCREEN_EVENT, handheld } from '../lib/handheld';
 import { useAmbienceSetting } from './ambience/setting';
 
@@ -239,9 +240,9 @@ export default function Nav() {
   const { mode, toggleMode, active, pinned } = useTheme();
   const { script } = useFun();
   const { view, start } = useView();
-  // the name goes to the front of the view you're in: the home page, or the
-  // map (at the front door only for whoever picked it, so it doesn't ask again)
-  const front = view === 'classic' ? '/home' : start === 'universe' ? '/' : '/universe';
+  // the name goes to the front of the view you're in; in a world, of the
+  // view its way out leads to (lib/view's frontOf)
+  const front = frontOf(view, start);
 
   // The bar never lets its contents spill past its ends (the Résumé button
   // used to stick out of the right end): while they're wider than the bar it
@@ -272,7 +273,7 @@ export default function Nav() {
     // settled: a menu left open with its button gone (the links came back) closes
     if (open && menuButton.current && getComputedStyle(menuButton.current).display === 'none') setOpen(false);
   }, [fit, round, open]);
-  useLayoutEffect(refit, [active, pinned, script, view, refit]);
+  useLayoutEffect(refit, [active, pinned, script, view, start, refit]);
   useEffect(() => {
     let frame = 0;
     const later = () => {
@@ -463,7 +464,7 @@ export default function Nav() {
       {open &&
         createPortal(
         <div id="mobile-menu" className={`mobile-menu ${menu ? '' : 'lg:hidden'}`}>
-          <p className="eyebrow">View the site as</p>
+          <p className="eyebrow">{view === 'world' ? 'Back to the site' : 'View the site as'}</p>
           <ViewSwitch size="menu" className="mt-3" />
           {handheld() && <p className="mt-2 text-sm text-muted">The universe opens on a laptop, a desktop or an iPad.</p>}
           <ul className="mt-5 divide-y divide-[var(--border)]">

@@ -64,6 +64,12 @@ function score(item, q) {
   return total;
 }
 
+// The switch's two ways, in ⌘K's words (lib/words: the universe, the classic site).
+const VIEW_ROWS = [
+  { to: 'universe', id: 's-uni', go: `Switch to ${WORDS.universe}`, back: WORDS.backToMap, keywords: 'view mode 3d map front door start page landing universe fly back', icon: RiRocket2Line },
+  { to: 'classic', id: 's-home', go: `Switch to ${WORDS.classic}`, back: WORDS.backToClassic, keywords: 'view mode plain pages front door start page landing home classic simple 2d back', icon: RiLayoutGridLine },
+];
+
 export default function CommandPalette({ onClose }) {
   const navigate = useNavigate();
   const { pin, toggleMode, mode } = useTheme();
@@ -93,9 +99,8 @@ export default function CommandPalette({ onClose }) {
     const go = (to) => () => navigate(to);
     const all = [
       { id: 'p-home', group: 'Go to', label: 'Home', keywords: 'about me intro', icon: RiArrowRightLine, run: go('/home') },
-      view === 'classic'
-        ? { id: 's-uni', group: 'Actions', label: 'Switch to the universe', hint: 'and open there next time', keywords: 'view mode 3d map front door start page landing universe fly', icon: RiRocket2Line, run: () => switchTo('universe') }
-        : { id: 's-home', group: 'Actions', label: 'Switch to the classic site', hint: 'and open there next time', keywords: 'view mode plain pages front door start page landing home classic simple 2d', icon: RiLayoutGridLine, run: () => switchTo('classic') },
+      // the way to each view you aren't in: the other one, or from a world (in neither) the way back to both
+      ...VIEW_ROWS.filter((r) => r.to !== view).map(({ to, id, go, back, ...row }) => ({ ...row, id, group: 'Actions', label: view === 'world' ? back : go, hint: 'and open there next time', run: () => switchTo(to) })),
       { id: 'a-guide', group: 'Actions', label: 'Guide: the controls and tips for this page', hint: '?', keywords: 'help controls keys keyboard shortcuts how to play tips instructions question', icon: RiQuestionLine, run: openGuide },
       { id: 'a-settings', group: 'Actions', label: 'Settings', hint: 'Quality, sound, this device', keywords: 'settings preferences options quality graphics ultra high medium low performance fps sharpness resolution pixel ratio 3d sound volume music voices motion data download gpu device', icon: RiSettings3Line, run: openSettings },
       // the party's dialog (universe/online/PartyHost.jsx hears it), on its first tab or on quick chat; offline it offers the way online

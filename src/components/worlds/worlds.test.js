@@ -31,7 +31,7 @@ describe('the worlds', () => {
     expect(worldAt('/deathstar').to).toBe('/deathstar');
   });
 
-  it('lead out by the view the visitor is in', () => {
+  it('lead out to the view the visitor kept, the universe till they keep one', () => {
     expect(wayOut('/invincible', 'universe')).toEqual({ label: 'Universe map', to: '/universe/invincible' });
     expect(wayOut('/invincible', null)).toEqual({ label: 'Universe map', to: '/universe/invincible' });
     expect(wayOut('/invincible', 'home')).toEqual({ label: 'Classic site', to: '/home' });

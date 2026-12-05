@@ -1,5 +1,6 @@
 import { MOONS, UNIVERSES, byId } from '../components/universe/universes';
 import { parseSpaceId, spaceId } from './space/address'; // planet flight
+import { WORDS } from './words';
 
 // The two ways to look round the site: the universe (the map, where every
 // page is a place to fly to) and the classic site (the pages as pages). The
@@ -13,13 +14,38 @@ export const isMapPath = (pathname) => pathname === '/' || pathname === '/univer
 
 const CLASSIC = /^\/(home|experience|projects|resume|contact|travel|terminal)(\/|$)/;
 
-// The view a page is in. The worlds belong to neither: they show the one the
-// visitor picked (the universe until they pick, since that's where they open).
-export function viewOf(pathname, start) {
+// The view a page is in: 'universe' (the map), 'classic' (the pages), or
+// 'world' for a world and any other page (/worlds, /changes, /music): a place
+// reached from either view, which belongs to neither, whatever the visitor
+// picked. (Callers still pass the pick; it has no say here, homeView has.)
+export function viewOf(pathname) {
   if (isMapPath(pathname)) return 'universe';
   if (CLASSIC.test(pathname)) return 'classic';
-  return start === 'home' ? 'classic' : 'universe';
+  return 'world';
 }
+
+// The view a world's way out leads to: the classic site for a visitor who
+// kept it, the universe otherwise (it's where the site opens until they pick).
+export const homeView = (start) => (start === 'home' ? 'classic' : 'universe');
+
+// What the switch shows, the universe first, for the view of the page
+// (`view`) and the view its way out leads to (`home`). In a view that one is
+// pressed. In a world neither is: both are ways back (`back`), named as that,
+// and the one `home` names leads (`lead`: drawn with a ring, never filled).
+const FACES = [
+  { id: 'universe', label: WORDS.universeSwitch, is: `${WORDS.universeSwitch}: fly through the site in 3D`, back: WORDS.backToMap },
+  { id: 'classic', label: WORDS.classicSite, is: `${WORDS.classicSite}: the site as pages to read`, back: WORDS.backToClassic },
+];
+export const switchFaces = (view, home) =>
+  FACES.map(({ id, label, is, back }) => {
+    const away = view === 'world';
+    return { id, label, pressed: view === id, back: away, lead: away && home === id, title: away ? back : is };
+  });
+
+// Where the wordmark goes: the front of the view you're in (of the way out's
+// view, in a world). The universe's front is the front door only for whoever
+// picked it, so the door doesn't ask them again.
+export const frontOf = (view, start) => ((view === 'world' ? homeView(start) : view) === 'classic' ? '/home' : start === 'universe' ? '/' : '/universe');
 
 const under = (pathname, to) => pathname === to || pathname.startsWith(`${to}/`);
 

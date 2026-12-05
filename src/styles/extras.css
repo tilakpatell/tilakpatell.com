@@ -322,10 +322,14 @@ html[data-script] .toast-host { bottom: calc(88px + env(safe-area-inset-bottom))
 .nav-search:hover { background: var(--surface-2); color: var(--text); }
 
 /* The view switch: the universe or the classic site, a pill of two beside the
-   name (ViewSwitch.jsx). The one you're in is filled; on a world page, the one
-   you picked. */
+   name (ViewSwitch.jsx). The one you're in is filled. A world is in neither,
+   so neither is filled there: both are ways back, and the one the site opens
+   in leads, with a ring (an outline says "this way", a fill says "you are
+   here"). */
 .view-switch > button:has(.sr-only) { padding: 0 0.45rem; }
 .view-switch > button[aria-pressed='true'] svg { color: var(--accent-text); }
+.view-switch > button[data-lead] { color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-text) 60%, var(--border-strong)); }
+.view-switch > button[data-lead] svg { color: var(--accent-text); }
 
 /* Home's way into the universe, under the hero's buttons */
 .hero-universe { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; color: var(--muted); font-size: 0.9rem; transition: color 0.15s ease; }

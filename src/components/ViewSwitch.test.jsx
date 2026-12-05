@@ -1,0 +1,54 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it } from 'vitest';
+import ViewSwitch from './ViewSwitch';
+
+// (no page here: no kept pick, so a world's way out leads to the universe)
+const at = (path, props = {}) =>
+  renderToStaticMarkup(
+    <MemoryRouter initialEntries={[path]}>
+      <ViewSwitch {...props} />
+    </MemoryRouter>,
+  );
+const buttons = (html) => html.match(/<button[^>]*>/g);
+
+describe('the view switch', () => {
+  it('presses the classic site on a page of it, and only that', () => {
+    const [universe, classic] = buttons(at('/experience'));
+    expect(universe).toContain('aria-pressed="false"');
+    expect(classic).toContain('aria-pressed="true"');
+    expect(at('/experience')).toContain('aria-label="View the site as"');
+  });
+
+  it('presses the universe on the map', () => {
+    const [universe, classic] = buttons(at('/universe/projects'));
+    expect(universe).toContain('aria-pressed="true"');
+    expect(classic).toContain('aria-pressed="false"');
+  });
+
+  it('presses neither in a world: two ways back, each named as one, the universe’s leading', () => {
+    const html = at('/scranton');
+    const [universe, classic] = buttons(html);
+    expect(html).not.toContain('aria-pressed');
+    expect(html).toContain('data-away');
+    expect(universe).toContain('title="Back to the universe map"');
+    expect(universe).toContain('aria-label="Back to the universe map"');
+    expect(universe).toContain('data-lead');
+    expect(classic).toContain('title="Back to the classic site"');
+    expect(classic).not.toContain('data-lead');
+  });
+
+  it('says “Universe” and “Classic site”, and with room short names only the one that is pressed or leads', () => {
+    expect(at('/home')).toMatch(/view-switch-label">Universe<.*view-switch-label">Classic site</);
+    expect(at('/home', { labels: 'active' })).toMatch(/sr-only">Universe<.*view-switch-label">Classic site</);
+    expect(at('/worlds', { labels: 'active' })).toMatch(/view-switch-label">Universe<.*sr-only">Classic site</);
+    expect(at('/home', { labels: 'none' })).not.toContain('view-switch-label');
+  });
+
+  it('has a face for the map’s top row, which the tour can point at as it does the nav’s', () => {
+    const html = at('/universe', { size: 'hud', dress: 'xwing' });
+    expect(html).toContain('data-size="hud"');
+    expect(html).toContain('data-dress="xwing"');
+    expect(html).toContain('data-tour="view"');
+  });
+});
