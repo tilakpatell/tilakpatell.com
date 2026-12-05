@@ -656,3 +656,63 @@
     animation: none;
   }
 }
+
+/* a page read, a link in it, and the machine's recent searches */
+.dk-web-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pc-blue);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.dk-web-read article {
+  max-width: 72ch;
+}
+.dk-web-read h4 {
+  margin: 18px 0 6px;
+  font-size: 1.05rem;
+}
+.dk-web-first .dk-web-li {
+  margin: 0 0 6px;
+  padding-left: 1.1em;
+  text-indent: -1.1em;
+}
+.dk-web-li::before {
+  content: '• ';
+}
+.dk-web-ways {
+  display: inline-flex;
+  gap: 6px;
+}
+.dk-web-recent {
+  max-width: 820px;
+  margin: 0 0 16px;
+}
+.dk-web-recent h4 {
+  margin: 0 0 6px;
+  color: #ff4a4a;
+  font-size: 0.9rem;
+}
+.dk-web-recent ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dk-web-own .dk-web-link {
+  min-height: 28px;
+  color: #7f9cff;
+}
+.dk-note-lines {
+  display: grid;
+  gap: 6px;
+  max-width: 76ch;
+  margin: 10px 0 0;
+  padding-left: 1.2em;
+}

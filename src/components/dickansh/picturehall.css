@@ -158,3 +158,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.dk-hall-note a {
+  color: inherit;
+  text-decoration: underline;
+}

@@ -22,12 +22,24 @@ export const PLACES = [
 const REFUSE = ['google.com', 'bing.com', 'duckduckgo.com', 'youtube.com', 'youtu.be', 'reddit.com', 'justwatch.com', 'netflix.com', 'primevideo.com', 'hotstar.com', 'amazon.com', 'amazon.in', 'imdb.com', 'facebook.com', 'instagram.com', 'x.com', 'twitter.com', 'linkedin.com', 'github.com', 'whatsapp.com', 'spotify.com'];
 const under = (host, site) => host === site || host.endsWith(`.${site}`);
 
+// A page that refuses a frame can still be seen in the window two ways.
+// Read: its words and links as they are now, fetched as text by a reader
+// (r.jina.ai, which answers any page that asks) and drawn here; the trail
+// keeps it under a name of its own. Archived: the Wayback Machine's last
+// saved copy, which is a page of the archive's and frames like one.
+export const READ = 'read:';
+const READER = 'https://r.jina.ai/';
+export const readOf = (href) => READ + href;
+export const readerOf = (href) => READER + href;
+export const archiveOf = (href) => `https://web.archive.org/web/2/${href}`;
+
 // What the window does with a place on the trail: draws what a search
-// found, plays a video in the player that lets itself be framed, says a
-// site refuses, or frames the page.
+// found, plays a video in the player that lets itself be framed, draws a
+// page's words, says a site refuses, or frames the page.
 export function page(href) {
   if (!href) return { kind: 'first' };
   if (href.startsWith(SEARCH)) return { kind: 'found', words: decodeURIComponent(href.slice(SEARCH.length)) };
+  if (href.startsWith(READ)) return address(href.slice(READ.length))?.startsWith('https://') ? { kind: 'read', of: href.slice(READ.length) } : { kind: 'first' };
   const video = videoOf(href);
   if (video) return { kind: 'video', video };
   let host = '';
@@ -40,7 +52,7 @@ export function page(href) {
 }
 
 // what the address bar reads on a place
-export const shown = (href) => (href?.startsWith(SEARCH) ? decodeURIComponent(href.slice(SEARCH.length)) : (href ?? ''));
+export const shown = (href) => (href?.startsWith(SEARCH) ? decodeURIComponent(href.slice(SEARCH.length)) : href?.startsWith(READ) ? href.slice(READ.length) : (href ?? ''));
 
 // Where the words are looked up: Wikipedia answers a page on any site.
 export const lookUp = (words) => `https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=8&srsearch=${encodeURIComponent(words)}`;
@@ -126,3 +138,62 @@ export function step(trail, by) {
 }
 
 export const home = (trail) => ({ list: trail.list, at: -1 });
+
+// What the reader sent back (a title line, then the page as markdown), as
+// blocks to draw: headings and paragraphs, each a run of words and links.
+// Pictures are left out; a link is kept only where it leads somewhere https.
+const LINK = /!?\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g;
+function parts(whole) {
+  // (a picture inside a link first: what's left of the link is its words)
+  const line = whole.replace(/!\[[^\]]*\]\([^)]*\)/g, '');
+  const out = [];
+  let at = 0;
+  for (const m of line.matchAll(LINK)) {
+    if (m.index > at) out.push({ t: line.slice(at, m.index) });
+    at = m.index + m[0].length;
+    if (m[0].startsWith('!')) continue;
+    const href = /^https:\/\//i.test(m[2]) ? m[2] : null;
+    if (m[1].trim()) out.push(href ? { t: m[1], href } : { t: m[1] });
+  }
+  if (at < line.length) out.push({ t: line.slice(at) });
+  return out.map((p) => ({ ...p, t: p.t.replace(/[*_`]{1,3}/g, '') })).filter((p) => p.t.trim());
+}
+const MOST = 400; // blocks: a page's worth, and no more for the window to draw
+export function reading(text) {
+  const all = String(text ?? '');
+  const title = /^Title:[ \t]*(\S.*)$/m.exec(all)?.[1].trim() ?? '';
+  const body = all.includes('Markdown Content:') ? all.slice(all.indexOf('Markdown Content:') + 17) : all;
+  const blocks = [];
+  for (const raw of body.split(/\n+/)) {
+    const line = raw.trim();
+    if (!line || /^[-=*_]{3,}$/.test(line)) continue;
+    const head = /^(#{1,6})\s+(.*)$/.exec(line);
+    const item = /^(?:[-*+]|\d+\.)\s+(.*)$/.exec(line);
+    const p = parts(head ? head[2] : item ? item[1] : line);
+    if (p.length) blocks.push({ kind: head ? 'h' : item ? 'li' : 'p', parts: p });
+    if (blocks.length >= MOST) break;
+  }
+  return { title, blocks };
+}
+
+// What this machine was last asked, on its first page: each a search to run again.
+export const RECENT = [
+  'is Kolkata a city',
+  'did Kung Fu Panda copy RRR',
+  'IMAX or Dolby or 4DX which screen to watch a film on',
+  'why is a cinema ticket $20',
+  'GTA 6 deluxe edition',
+  'ROG Ally or PS5',
+  'Kohl’s Black Friday opening time 4 am',
+  'what are Box Tops',
+  'milk first or cereal first',
+  'best Capri-Sun flavour',
+  'shooter games hold the trigger or tap',
+  'Sampoornesh Babu heart transplant scene',
+  'A Minecraft Movie reviews',
+  'Deadpool & Wolverine cast interviews',
+  'Dhurandhar showtimes 2 am',
+  'never played Agar.io or Diep.io',
+  'Tommy Hilfiger brand ambassador',
+  'trackpad clicks by itself how to fix',
+];

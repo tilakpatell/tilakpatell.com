@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLACES, SEARCH, WIDER, address, found, go, here, home, lookUp, meant, page, shown, start, step } from './browse';
+import { PLACES, RECENT, SEARCH, WIDER, address, archiveOf, found, go, here, home, lookUp, meant, page, readOf, readerOf, reading, shown, start, step } from './browse';
 
 describe('what was typed in the address bar', () => {
   it('goes to an address as it is', () => {
@@ -100,6 +100,42 @@ describe('what the window does with a place', () => {
     expect(page('https://notgoogle.com/')).toEqual({ kind: 'frame' });
     expect(page('https://en.wikipedia.org/wiki/RRR')).toEqual({ kind: 'frame' });
     expect(page(null)).toEqual({ kind: 'first' });
+  });
+});
+
+describe('a page that refuses a frame', () => {
+  const href = 'https://www.reddit.com/r/tollywood/';
+
+  it('can be read in the window, under its own address', () => {
+    expect(page(readOf(href))).toEqual({ kind: 'read', of: href });
+    expect(shown(readOf(href))).toBe(href);
+    expect(readerOf(href)).toBe(`https://r.jina.ai/${href}`);
+    expect(page(readOf('javascript:alert(1)'))).toEqual({ kind: 'first' });
+  });
+
+  it('can be seen as the archive last saved it, in a frame', () => {
+    expect(page(archiveOf(href))).toEqual({ kind: 'frame' });
+    expect(address(archiveOf(href))).toBe(archiveOf(href));
+  });
+
+  it('is read as headings, paragraphs and links, with the pictures out', () => {
+    const got = reading('Title: The talk\nURL Source: x\nMarkdown Content:\n# A **heading**\n\nSome words and [a link](https://example.org/a "t") after.\n\n![pic](https://example.org/p.png)\n\n[![logo](https://example.org/l.png) Home](https://example.org/)\n\n- an item with [a bad link](javascript:void)\n---\n');
+    expect(got.title).toBe('The talk');
+    expect(got.blocks).toEqual([
+      { kind: 'h', parts: [{ t: 'A heading' }] },
+      { kind: 'p', parts: [{ t: 'Some words and ' }, { t: 'a link', href: 'https://example.org/a' }, { t: ' after.' }] },
+      { kind: 'p', parts: [{ t: ' Home', href: 'https://example.org/' }] },
+      { kind: 'li', parts: [{ t: 'an item with ' }, { t: 'a bad link' }] },
+    ]);
+    expect(reading(null)).toEqual({ title: '', blocks: [] });
+    expect(reading('x\n'.repeat(2000)).blocks.length).toBe(400);
+  });
+});
+
+describe('what the machine was last asked', () => {
+  it('is each a search, said once', () => {
+    expect(new Set(RECENT).size).toBe(RECENT.length);
+    for (const w of RECENT) expect(page(address(w)).kind, w).toBe('found');
   });
 });
 

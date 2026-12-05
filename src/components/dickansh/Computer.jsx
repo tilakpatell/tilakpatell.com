@@ -2,6 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { RiCloseLine } from 'react-icons/ri';
 import Browser from './Browser';
 import Homework from './Homework.jsx';
+import Notes from './Notes';
+import { storage } from '../../lib/hooks';
+import { NONE, extrasOf } from './pcbox';
+import { KEPT, unseal } from './seal';
+import BOX from './sealedPc.json';
 import { SEARCH, go, start } from './browse';
 import { FILMS, FORUM, SHELVES, find } from './films';
 import './computer.css';
@@ -10,7 +15,8 @@ import './computer.css';
 // is a list of Telugu films by shelf and by what you type, and for the one
 // picked, who made it and where its row leads (./films.js). One is a
 // browser, to go anywhere else (./Browser.jsx). One is its owner's
-// homework (./Homework.jsx). And it can be shut down, which goes the way
+// homework (./Homework.jsx), and, where the world's password opens them,
+// its notes (./Notes.jsx, ./pcbox.js). And it can be shut down, which goes the way
 // it always went. The machine itself is on its terrace (./netcentre.js);
 // this is its screen.
 //
@@ -29,6 +35,17 @@ export default function Computer({ onClose, onHall = () => {}, onEarn = () => {}
   // homework looked up from another program lands in it)
   const [trail, setTrail] = useState(start);
   const [down, setDown] = useState(false);
+  // the private part: sealed with the world's password, opened with the one kept for the visit
+  const [extras, setExtras] = useState(NONE);
+  useEffect(() => {
+    let live = true;
+    const kept = storage.get(KEPT);
+    if (kept && BOX.data) unseal(BOX, kept).then((v) => live && setExtras(extrasOf(v)));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const programs = extras.notes.length ? [...PROGRAMS, { id: 'notes', name: 'Notes' }] : PROGRAMS;
   const look = (words) => {
     setTrail((t) => go(t, SEARCH + encodeURIComponent(words)));
     setProg('web');
@@ -38,7 +55,7 @@ export default function Computer({ onClose, onHall = () => {}, onEarn = () => {}
   const [shelf, setShelf] = useState('all');
   const [words, setWords] = useState('');
   const films = useMemo(() => find(shelf, words), [shelf, words]);
-  const name = PROGRAMS.find((p) => p.id === prog).name;
+  const name = programs.find((p) => p.id === prog)?.name ?? '';
 
   return (
     <section className="dk-pc" data-prog={prog} aria-labelledby="dk-pc-title">
@@ -51,11 +68,12 @@ export default function Computer({ onClose, onHall = () => {}, onEarn = () => {}
         </button>
       </header>
       {prog === 'films' && <Films films={films} shelf={shelf} setShelf={setShelf} words={words} setWords={setWords} onLook={look} />}
-      {prog === 'web' && <Browser key={trail.at === -1 ? 'first' : 'on'} trail={trail} onTrail={setTrail} onHall={onHall} />}
+      {prog === 'web' && <Browser key={trail.at === -1 ? 'first' : 'on'} trail={trail} onTrail={setTrail} onHall={onHall} recent={extras.searches} />}
       {prog === 'homework' && <Homework onLook={look} />}
+      {prog === 'notes' && extras.notes.length > 0 && <Notes notes={extras.notes} />}
       <footer className="dk-pc-task">
         <div className="dk-pc-progs" role="group" aria-label="Programs">
-          {PROGRAMS.map((p) => (
+          {programs.map((p) => (
             <button key={p.id} type="button" className="dk-pc-prog" aria-pressed={prog === p.id} onClick={() => setProg(p.id)}>
               {p.name}
             </button>
