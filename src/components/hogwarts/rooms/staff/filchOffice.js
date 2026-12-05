@@ -29,7 +29,8 @@ export default commonRoom({
   shade: 0x241a10,
   poses: { desk: { at: [-0.4, 1.5, 2.0], look: [0.4, 1.0, -1.6] } },
   make(kit, { renderer, group, rt, tell, toast, props }) {
-    const shell = boxRoom(kit, { W, L, H, wall: 'rubble', floor: 'flags', renderer, sconces: false, panelWalls: '', beams: false });
+    // (its ceiling on beams, mid and up: a plain board over the rubble read as one brown band)
+    const shell = boxRoom(kit, { W, L, H, wall: 'rubble', floor: 'flags', renderer, sconces: false, panelWalls: '', beams: kit.tier !== 'low' });
     // the filing cabinets down the west wall, a drawer a pupil
     for (let i = 0; i < 6; i++) {
       kit.box('darkoak', -W + 0.35, 0, -2.4 + i * 0.85, 0.6, 1.8, 0.82);

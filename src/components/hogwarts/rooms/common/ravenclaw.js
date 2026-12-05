@@ -163,7 +163,7 @@ export default commonRoom({
     group.add(sky.mesh);
     // the windows: the view in each, the leading of a tall light in bronze, silk drawn back either side
     const view = createView('ravenclaw', { hour: props.hour ?? 21 });
-    const silk = kit.paint(BLUE, { rough: 0.6, scan: 'adobe', metres: 0.6, strength: 0.3 });
+    const silk = kit.cloth(BLUE, { rough: 0.6, weave: 0.003, sheen: 0.5, nap: 0.12 });
     for (const i of WINDOWS) {
       const s = sides[i];
       const [gx, gz] = onSide(s, 0, s.thick - 0.1);

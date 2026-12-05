@@ -18,7 +18,7 @@ export default function CareerStrip() {
     <div className="relative">
       <div className="flex items-baseline justify-between gap-4">
         <h2 className="stretch-semi text-lg font-semibold text-ink">Where I’ve worked</h2>
-        <Link to="/experience" className="link text-sm">
+        <Link to="/experience" className="link hit-pad text-sm">
           Full timeline
         </Link>
       </div>
@@ -48,7 +48,7 @@ export default function CareerStrip() {
       <ol className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 md:grid-cols-3 lg:hidden">
         {stops.map((r) => (
           <li key={r.id}>
-            <Link to={r.to} className="flex items-center gap-3">
+            <Link to={r.to} className="flex min-h-11 items-center gap-3">
               <CompanyLogo id={r.id} className="h-10 w-12 flex-none" />
               <span className="min-w-0">
                 <span className="stretch-semi block font-semibold text-ink">{r.short}</span>
