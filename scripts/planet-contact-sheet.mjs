@@ -82,13 +82,15 @@ try {
       for (let i = 0; i < GROUND; i++) {
         const x = -half + (i + 0.5) * METRES;
         const z = -half + (j + 0.5) * METRES;
-        const h = f.heightAt(x, z);
+        // (the height with the ground's paint there, its biomes' tint and its land's marks, as a
+        // leaf with a vertex every 8 m carries them: lib/land/flight/biomeTint.js's paintOf)
+        const { h, tint } = f.groundAt ? f.groundAt(x, z, METRES) : { h: f.heightAt(x, z), tint: null };
         const gx = (f.heightAt(x + METRES, z) - f.heightAt(x - METRES, z)) / (2 * METRES);
         const gz = (f.heightAt(x, z + METRES) - f.heightAt(x, z - METRES)) / (2 * METRES);
         const len = Math.hypot(gx, 1, gz);
         const n = [-gx / len, 1 / len, -gz / len];
         const lit = 0.4 + 0.6 * Math.max(0, n[0] * sun[0] + n[1] * sun[1] + n[2] * sun[2]);
-        const { rgb: c } = groundColour(spec, { h, slope: 1 - 1 / len });
+        const { rgb: c } = groundColour(spec, { h, slope: 1 - 1 / len, tint });
         const k = (j * GROUND + i) * 3;
         for (let q = 0; q < 3; q++) rgb[k + q] = Math.min(255, Math.round(c[q] * lit));
       }
