@@ -46,6 +46,7 @@ import { pilotId } from './pilotGoal';
 import { SYSTEM_MARKS, SYSTEM_NAMES, WILD_ID } from '../galaxy/names';
 import { canonicalPlace, isPlaceId } from './places/ids';
 import { longTrip } from './places/trip';
+import { systemLine } from './systems';
 
 export const DRIVE_KEY = 'tp-universe-drive';
 
@@ -101,6 +102,9 @@ const WONDER_ABOUT = {
   glacia: 'An ice giant: cold, blue and very quiet.',
   ember: 'An orange sun with two planets of its own, a rock and an ocean world.',
   halcyon: 'A blue sun, hot and young, with a rock and a gas giant round it.',
+  vesper: 'A young violet sun at the Veil’s edge. Middle-earth and the Wizarding World go round it.',
+  chorus: 'A newborn sun out of the Cradle, pale gold. Music goes round it.',
+  schism: 'A green sun by the rift. Rick and Morty’s world goes round it.',
   maw: 'A black hole. The autopilot stops you at the edge of its pull: past that it has you, and on its far side is a friend’s universe.',
   veil: 'A nebula, purple and rose. Not solid: fly right through it on the pulse drive.',
   cradle: 'A green and gold nebula. Not solid: fly right through it on the pulse drive.',
@@ -150,7 +154,7 @@ export const DESTINATIONS = [
       at: POSITIONS[id],
       reach: REACH[id],
       color: u.swatch,
-      about: station ? u.sign[1] : u.portal ? `The hyperspace gate into ${u.world.toLowerCase()}.` : `${u.world}, the ${u.label} world.`,
+      about: station ? u.sign[1] : u.portal ? `The hyperspace gate into ${u.world.toLowerCase()}.` : `${u.world}, the ${u.label} world. ${systemLine(id)}`.trim(),
       to: u.to,
     };
   }),
@@ -163,7 +167,7 @@ export const DESTINATIONS = [
     at: POSITIONS[m.id],
     reach: REACH[m.id],
     color: m.swatch,
-    about: `${m.label}, a planet from the show, out in the Rick and Morty sector. ${moonWay(m)}`,
+    about: `${m.label}, a planet from the show, out in the Rick and Morty sector. ${systemLine(m.id)} ${moonWay(m)}`.replace(/ {2,}/g, ' ').trim(),
     to: m.to,
   })),
   ...WONDERS.map((w) => ({
@@ -174,7 +178,7 @@ export const DESTINATIONS = [
     at: w.at,
     reach: reachOf(w),
     color: wonderColor(w),
-    about: WONDER_ABOUT[w.id] ?? '',
+    about: `${WONDER_ABOUT[w.id] ?? ''} ${systemLine(w.id)}`.trim(), // (a giant's system, with the home sun's; no other wonder is a world round a star)
     to: null,
   })),
   ...Object.entries(SYSTEM_NAMES).map(([id, name]) => systemDestination(id, name)),
