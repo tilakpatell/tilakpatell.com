@@ -78,8 +78,8 @@ const col = new THREE.Color();
 export const CHIPS = 32;
 const DUST = 260;
 const BOX = 56; // (map units: ten of the tractor's reach would be too thin to read, the band too wide to fill)
-const DUST_TINT = new THREE.Color('#d9cbb4').multiplyScalar(0.9);
-const CHIP = '#b9ad98'; // (fresh stone, under the weathered skin: the palette's bone, a shade greyer)
+const DUST_TINT = new THREE.Color('#e3d6bf').multiplyScalar(1.5);
+const CHIP = '#ddd2bd'; // (fresh stone, under the weathered skin: the palette's bone, a shade greyer)
 const up = new THREE.Vector3(0, 1, 0);
 
 export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
@@ -128,9 +128,9 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
   const chipAt = (c, i) => {
     q.setFromUnitVectors(up, axis.set(c.out[0], c.out[1], c.out[2]));
     const k = c.size;
-    s.set(k, k * 0.3, k);
-    // (pressed in: its middle a little under the face, so its rim is what shows)
-    p.set(c.at[0] - c.out[0] * k * 0.12, c.at[1] - c.out[1] * k * 0.12, c.at[2] - c.out[2] * k * 0.12);
+    s.set(k, k * 0.14, k);
+    // (pressed in: its middle under the face, so only a pale, flat scar shows, not a lump)
+    p.set(c.at[0] - c.out[0] * k * 0.1, c.at[1] - c.out[1] * k * 0.1, c.at[2] - c.out[2] * k * 0.1);
     chips.setMatrixAt(i, m4.compose(p, q, s));
   };
 
@@ -143,7 +143,7 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
   const dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3).setUsage(THREE.DynamicDrawUsage));
   dustGeo.setAttribute('color', new THREE.BufferAttribute(dCol, 3).setUsage(THREE.DynamicDrawUsage));
-  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: 3, map: glints.material.map, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: 5, map: glints.material.map, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   dust.name = 'cargo-dust';
   dust.frustumCulled = false;
   dust.visible = false;
@@ -241,9 +241,9 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
     // a chip where a rock broke (at its face, `out` the way out of it, `size` the rock's radius)
     chip({ at, out, size }) {
       if (!at || !out || !(size > 0)) return;
-      // (a scoop a fifth of the rock across, never smaller than the ship nor bigger than four units; moved
+      // (a scar an eighth of the rock across, never smaller than the ship nor bigger than 2.5 units; moved
       // round the face a little each time, so a rock worked again shows its scoops side by side)
-      const k = Math.min(4, Math.max(0.5, size * 0.2));
+      const k = Math.min(2.5, Math.max(0.4, size * 0.12));
       const j = chipList.length * 2.399;
       const side = new THREE.Vector3(out[0], out[1], out[2]).cross(Math.abs(out[1]) < 0.9 ? up : axis.set(1, 0, 0)).normalize();
       const other = new THREE.Vector3(out[0], out[1], out[2]).cross(side);

@@ -229,7 +229,7 @@ try {
       d.teleport(best.at[0], best.at[1], best.at[2] + best.size * 1.8 + 12, 0, 0);
       return best;
     });
-    await until(page, () => window.__universeDebug.thingPlay.near()?.verb === 'mine', null, 30000);
+    await until(page, (id) => window.__universeDebug.thingPlay.near()?.id === id, lone.id, 60000);
     const loneNear = await debug(page, () => window.__universeDebug.thingPlay.near());
     const l0 = await debug(page, () => window.__universeDebug.cargo.loose());
     await page.keyboard.press('e');
