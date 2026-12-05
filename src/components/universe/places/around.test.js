@@ -255,7 +255,7 @@ describe('a gargantuan', () => {
     // (a rock nearer in line covers it, as it should: picked among what isn't in front of it)
     const behind = rows.filter((r) => len(r.at, cam) >= 90000);
     expect(pickPlace(behind, project, 640, 360, { tanHalf: 1, height: 720 })).toBe(g.id);
-  });
+  }, 20000); // (it makes the 27 sectors round the core whole: about 3 s here, 4.5 to 5.6 s on a slower CI runner, past Vitest's 5)
 });
 
 describe('a place by the arrival’s giant', () => {
