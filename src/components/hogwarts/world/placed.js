@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { dot, float, max, mix, smoothstep, texture, uv, vec3 } from 'three/tsl';
+import { dot, float, fract, max, mix, positionWorld, sin, smoothstep, texture, uv, vec3 } from 'three/tsl';
 import { HEROES, fileOf, tierFor } from './heroes';
 import { wear } from '../../../lib/three/coreNodes';
 import { loadScan } from '../../../lib/three/scansNodes';
@@ -97,7 +97,10 @@ export const GONE_SET = 320;
 // the dark. Its material again with the pale let through, so the benches and the plants inside are seen
 // through the panes and the frame stays solid. (What is inside is drawn before it, being solid.)
 const glazedOf = new WeakMap();
-export function glazed(material) {
+// `fine` (mid and up): the iron painted, catching a highlight, rusting at its feet (`base`, the ground's height
+// there); the glass a little dirty, more so low down and in the corners where the rain leaves it, and glossy
+// where it is clean, so it gives back the sky.
+export function glazed(material, { fine = false, base = 0 } = {}) {
   if (!material?.map) return material;
   if (glazedOf.has(material)) return glazedOf.get(material);
   const m = new MeshStandardNodeMaterial();
@@ -120,6 +123,22 @@ export function glazed(material) {
   m.colorNode = tint;
   const pale = smoothstep(0.3, 0.55, dot(tint, vec3(0.3, 0.5, 0.2)));
   m.opacityNode = mix(float(1), float(0.34), pale);
+  if (fine) {
+    const p = positionWorld;
+    const up = p.y.sub(base);
+    // (grime: heavier toward the sills, in soft patches a pane or two across, and drawn down in runs)
+    const patch = sin(p.x.mul(0.9).add(sin(p.z.mul(1.3)).mul(1.7))).mul(sin(p.z.mul(0.7).add(p.y.mul(0.4)))).mul(0.5).add(0.5);
+    const runs = fract(sin(p.x.add(p.z).mul(23.1)).mul(437.5)).mul(smoothstep(2.5, 0, up));
+    const grime = smoothstep(3, 0.2, up).mul(0.55).add(patch.mul(0.3)).add(runs.mul(0.2)).clamp(0, 1);
+    // (the iron: its paint a deeper green with the light on its edges, and rust coming through a hand up from the ground)
+    const rust = smoothstep(0.45, 0.05, up).mul(patch.mul(0.6).add(0.4));
+    const iron = mix(tint.mul(0.85), vec3(0.24, 0.12, 0.05), rust);
+    const glass = mix(tint, tint.mul(vec3(0.78, 0.74, 0.62)), grime.mul(0.6));
+    m.colorNode = mix(iron, glass, pale);
+    m.opacityNode = mix(float(1), float(0.3).add(grime.mul(0.25)), pale);
+    m.roughnessNode = mix(mix(float(0.42), float(0.85), rust), mix(float(0.06), float(0.5), grime), pale);
+    m.metalnessNode = mix(float(0.25), float(0), pale);
+  }
   m.name = `${material.name}:glazed`;
   glazedOf.set(material, m);
   return m;
@@ -237,7 +256,7 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
         const flat = got.map((g) => (g?.scene ? flatten(g.scene) : null));
         for (const f of flat) for (const part of f ?? []) part.material = paintOf(name, part.material);
         // (a glasshouse’s panes are seen through)
-        if (mine[0].glass) for (const f of flat) for (const part of f ?? []) part.material = glazed(part.material);
+        if (mine[0].glass) for (const f of flat) for (const part of f ?? []) part.material = glazed(part.material, { fine: tier !== 'low', base: ground(mine[0].at[0], mine[0].at[1]) });
         for (const f of flat) for (const part of f ?? []) made.push(part.geometry);
         // (a model stood many times, the stones: its light cut, a mesh a material instanced, a draw however many)
         if (many) {
@@ -295,7 +314,7 @@ export function createPlaced({ load, tier = 'high', ground, onMesh = () => {} })
         }
         for (const { p, lod } of stood.filter((q) => q.name === name)) {
           const o = new THREE.Group();
-          for (const { geometry, material } of flat) o.add(dress(new THREE.Mesh(geometry, p.glass ? glazed(material) : material), { cast: true, mirror: false }));
+          for (const { geometry, material } of flat) o.add(dress(new THREE.Mesh(geometry, p.glass ? glazed(material, { fine: tier !== 'low', base: ground(p.at[0], p.at[1]) }) : material), { cast: true, mirror: false }));
           lod.levels[0].distance = NEAR;
           lod.addLevel(o, 0);
           // (the light cut casts nothing once the near one is there to)

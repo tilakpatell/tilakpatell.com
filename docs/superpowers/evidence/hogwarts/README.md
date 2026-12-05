@@ -1425,6 +1425,15 @@ The kit’s trees and bushes are shaded as volumes, in the shader and at load, w
 
 Not done in code: the trees are still the kit’s low-poly models; the cards’ silhouettes and the trunks’ shapes are the GPU desktop’s (the pine and oak `gen3d` commands are in #1517’s body). At dusk the crowns stay dark against the sky, as they should. Draws and triangles: nothing drawn is added (no mesh, no texture); the counts in this run’s rows move by the walking crowd and the streaming between runs (high lawn 151 → 122, hut 96 → 92; mid hut 71 → 81, lawn 106 → 106).
 
+### Greenhouse three inside (`claude/hogwarts-outside-9-l`)
+
+`outside9-greenhouse.webp`: main on the left; from the door, and the bench at arm’s length, `high`, 15:00. Mid and up, no draw or byte added; low as it was:
+
+- **The pots**: terracotta each a shade of its own by where it stands, a paler rim, the body darker and greener toward its damp foot, a fine grain to the clay (they were one flat orange).
+- **The plants**: each blade a pale midrib and a darker edge, two greens down the bench, the light through them from behind.
+- **The benches**: the great doors’ weathered oak, so the castle timber’s grain and joints read (they were the house’s darkest, one brown).
+- **The glasshouse**: its iron a painted green that takes a highlight and rusts a hand up from the ground; its glass grimy toward the sills and in soft patches, glossy where clean (`placed.js`’s `glazed`, `fine`).
+
 ## Rooms, round nine (2026-12-05)
 
 ### Cloth, limewash, stone grain, worked timber (#1507)
