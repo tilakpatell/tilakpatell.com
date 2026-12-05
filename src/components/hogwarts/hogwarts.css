@@ -14,6 +14,17 @@
   user-select: none;
 }
 .hogwarts-stage .world-canvas { position: absolute; inset: 0; touch-action: none; }
+/* While the letterbox is in, the top row and the foot stand inside its bars:
+   the bars hung over half the Menu and half the prompt to skip. A bar is
+   0.07 of the stage's height (runtime/hud/hud.js's LETTERBOX.bar), and the
+   stage is the screen under the nav. */
+.hogwarts-stage:has(.hud-letterbox:not([data-off])) .hogwarts-hud { --hp-bar: calc((100svh - var(--nav-h, 64px)) * 0.07); }
+.hogwarts-stage:has(.hud-letterbox:not([data-off])) .hogwarts-hud > .hud-top { padding-top: calc(var(--hud-pad) + var(--hp-bar)); }
+.hogwarts-stage:has(.hud-letterbox:not([data-off])) .hogwarts-hud > .hud-foot { padding-bottom: calc(var(--hud-foot) + var(--hp-bar)); }
+/* Once sorted, the scarf hangs in the top right corner (hud/cards.css): the
+   right edge keeps its width and a gap clear, so it hangs beside the Menu
+   and the wand's chip, not over them. */
+.hogwarts-hud[data-house] { --hud-pad-r: calc(max(var(--hud-pad), env(safe-area-inset-right, 0px)) + 26px); }
 /* the HUD's skin (runtime/hud) */
 .hogwarts-hud {
   --hud-ink: var(--hw-ink);
