@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { gltfLoader } from '../../../lib/three/gltf';
 import { forgetFigures } from './figures';
-import { FINE, bodyFor, cut, sharpen, createCrowd, forgetCrowds, lodFor, wantsNear } from './crowd';
+import { FINE, bodyFor, cut, sharpen, spareTo, createCrowd, forgetCrowds, lodFor, wantsNear } from './crowd';
 
 describe('the crowd’s cut-down figures', () => {
   it('cuts a dense mesh to about the triangles asked, inside its own bounds', async () => {
@@ -121,5 +121,14 @@ describe('which bodies are made sharp', () => {
     // (then every body within fifteen metres; never one further off)
     expect(sharpen(nearest, new Set(['a']), FINE.shown)).toEqual(['b', 'c', 'd']);
     expect(sharpen([['e', 30]], new Set(), 999)).toEqual([]);
+  });
+});
+
+describe('a crowd’s set never drawn with fewer than two', () => {
+  it('gives a set of none or one two instances, the rest as many as it has', () => {
+    // (the node renderer reads an instance’s moment only for two or more: one or none read influences the set has none of)
+    expect(spareTo(0)).toBe(2);
+    expect(spareTo(1)).toBe(2);
+    expect(spareTo(7)).toBe(7);
   });
 });

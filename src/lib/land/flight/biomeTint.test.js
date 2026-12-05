@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BIOME_TINT, MARK_PULL, biomeTints, paintAt, paintOf, tintAt, tintOf } from './biomeTint';
 import { weightsAt } from './biomes';
+import { leanColour } from './biomeSets';
 import { groundColour } from './orbitMap';
 import { sphereField } from './sphereField';
 import { chartOf, dirOfUv } from './sphere';
@@ -68,9 +69,12 @@ describe('biomeTints and tintAt', () => {
     const rows = randomSystems(200, 6).flat();
     const ocean = specWith(rows.find((r) => r.type === 'ocean').id, { expanse: lookupOf(rows) });
     expect(ocean.ground.palette.accent).not.toBe(ocean.palette.accent);
-    const reef = ocean.biomes.findIndex((b) => b.id === 'reef');
-    const hex = ocean.ground.palette.accent;
-    expect(biomeTints(ocean)[reef].slice(0, 3)).toEqual([1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)));
+    // (a generated biome leans by its own lean, ./biomeSets.js: the slot's colour of the ground's palette, turned)
+    const i2 = ocean.biomes.findIndex((b) => b.lean[0] === 'accent');
+    expect(i2).toBeGreaterThanOrEqual(0);
+    const hex = leanColour(ocean.ground.palette, ocean.biomes[i2].lean);
+    expect(hex).not.toBe(leanColour(ocean.palette, ocean.biomes[i2].lean));
+    expect(biomeTints(ocean)[i2].slice(0, 3)).toEqual([1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)));
   });
 
   it('is each biome’s own where it alone holds the ground, and holds k to a byte', () => {
