@@ -16,7 +16,7 @@
 // None of it in the burnt city (nobody flies there); in the mirror city the
 // blimp holds still (the mirror copies a solid once, as it finds it).
 //
-//   createSkyLife(world, { tier }) → { group, sky, update(dt, { hero, speed, night, dim, hold }), focus(what), dispose() }
+//   createSkyLife(world, { tier }) → { group, sky, update(dt, { hero, speed, night, dim, hold, follow }), focus(what), dispose() }
 
 import * as THREE from 'three';
 import { loadFigure } from '../../../lib/three/rig';
@@ -24,7 +24,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { CAST, asset } from '../cast';
 import { buildJet } from './jet';
 import { BLIMP, BLIMP_CORE, airlinerAt, blimpAt, heliAt, newSky, stepSky } from './skyLife';
-import { addSolid, moveSolid } from './waterLife';
+import { addSolid, moveSolid, skierAt } from './waterLife';
+import { WATER_Y } from './map';
 
 // a colour pushed past 1, for the bloom to take; a texture drawn on a canvas; parts
 // merged a mesh per material (the HQ kit's helpers, kept here: worlds are islands)
@@ -309,9 +310,10 @@ export function createSkyLife(world, { tier = 'medium' } = {}) {
   return {
     group,
     sky,
-    update(dt, { hero = null, speed = 0, night = 0, dim = null, hold = false } = {}) {
+    update(dt, { hero = null, speed = 0, night = 0, dim = null, hold = false, follow = null } = {}) {
       const d = dim ?? { id: 'home', mirror: false };
       const step = hold ? 0 : dt;
+      t += step; // (on the water's clock, step for step: ./waterLifeKit.js's, for `focus`)
       group.visible = d.id !== 'burnt';
       if (!group.visible) {
         if (wasDim !== d.id) moveSolid(world, blimpSolid, NOWHERE);
@@ -319,11 +321,10 @@ export function createSkyLife(world, { tier = 'medium' } = {}) {
         return [];
       }
       wasDim = d.id;
-      t += step;
       if (!d.mirror) tBlimp += step;
       // the rules see him where the map has him (the mirror city's groups are drawn reflected in x)
       const at = hero ? [d.mirror ? -hero[0] : hero[0], hero[1], hero[2]] : null;
-      const ev = stepSky(sky, { hero: at, speed }, step);
+      const ev = stepSky(sky, { hero: at, speed, follow }, step);
       // the birds roost at night
       const roost = night > 0.6;
       bodies.visible = wings.visible = !roost;
@@ -365,6 +366,11 @@ export function createSkyLife(world, { tier = 'medium' } = {}) {
         // (the first flock, the pigeons; or the river's gulls, whose ring stays over the open water)
         const f = what === 'gulls' ? sky.flocks.find((q) => q.kind === 'gull') : sky.flocks[0];
         return { p: new THREE.Vector3(...f.mid), v: new THREE.Vector3(f.v[0], 0, f.v[2]) };
+      }
+      if (what === 'skier') {
+        // (the water's, framed from here for the shots: the skier where the rules have it at the sky's clock)
+        const k = skierAt(t);
+        return { p: new THREE.Vector3(k.x, WATER_Y + 1, k.z), v: new THREE.Vector3(Math.sin(k.yaw), 0, Math.cos(k.yaw)) };
       }
       if (what === 'blimp') {
         const b = blimpAt(tBlimp);

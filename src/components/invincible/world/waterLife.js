@@ -316,5 +316,63 @@ export function streetBoatAt(b, t) {
   return { x, z, yaw, speed: b.speed };
 }
 
+// ── people walking: up and down the wet sand by the water (kept off the pier's and the
+// stage's decks, which a walker that height would walk into) and along the pier ──
+const WALKS = [
+  [-880, -262],
+  [-238, 788],
+  [812, 950],
+];
+export function strollers(seed = 11, n = 40) {
+  const r = rng(seed * 37 + 11);
+  const out = [];
+  const total = WALKS.reduce((a, [x0, x1]) => a + x1 - x0, 0);
+  for (let k = 0; k < n; k++) {
+    const look = { colour: r(), skin: r(), speed: 0.9 + r() * 0.6, s0: r() * 3000 };
+    if (k % 6 === 5) {
+      out.push({ id: k, on: 'pier', x: PIER.x + (r() < 0.5 ? -2.2 : 2.2), a: PIER.z0 + 6, b: PIER.z1 - 2, ...look });
+      continue;
+    }
+    // (a walk chosen by its length, so the long stretch has most of them)
+    let u = r() * total;
+    const [a, b] = WALKS.find(([x0, x1]) => (u -= x1 - x0) < 0) ?? WALKS[1];
+    out.push({ id: k, on: 'beach', z: 2172.6 + r() * 3, a, b, ...look });
+  }
+  return out;
+}
+// where one is at t: there and back along its walk, facing the way it goes
+export function strollerAt(w, t) {
+  const L = w.b - w.a;
+  const u = wrap(w.s0 + w.speed * t, 2 * L);
+  const back = u > L;
+  const along = w.a + (back ? 2 * L - u : u);
+  if (w.on === 'pier') return { x: w.x, y: PIER.deck, z: along, yaw: back ? Math.PI : 0 };
+  return { x: along, y: groundAt(along, w.z), z: w.z, yaw: back ? -Math.PI / 2 : Math.PI / 2 };
+}
+
+// ── a speedboat round the bay's east end, a water-skier on a rope behind it ──
+export const SPEEDBOAT = { c: [2300, 3150], rx: 380, rz: 160, speed: 15, rope: 20, len: 6.5 };
+const speedPer = TAU * Math.sqrt((SPEEDBOAT.rx ** 2 + SPEEDBOAT.rz ** 2) / 2);
+// (round the ellipse by its angle: quicker down the long sides, slower round the ends, as a boat goes)
+const rate = (a) => Math.hypot(Math.sin(a) * SPEEDBOAT.rx, Math.cos(a) * SPEEDBOAT.rz); // metres a radian
+const onSpeedLoop = (a) => ({ x: SPEEDBOAT.c[0] + Math.cos(a) * SPEEDBOAT.rx, z: SPEEDBOAT.c[1] + Math.sin(a) * SPEEDBOAT.rz, yaw: Math.atan2(-Math.sin(a) * SPEEDBOAT.rx, Math.cos(a) * SPEEDBOAT.rz), speed: (SPEEDBOAT.speed * rate(a) * TAU) / speedPer });
+const angleAt = (t) => (SPEEDBOAT.speed * t * TAU) / speedPer;
+export const speedboatAt = (t) => onSpeedLoop(angleAt(t));
+// (the skier a rope's length back round the loop, swung a little out of the wake)
+export function skierAt(t) {
+  let a = angleAt(t);
+  for (let k = 0; k < 4; k++) a -= SPEEDBOAT.rope / 4 / rate(a);
+  const at = onSpeedLoop(a);
+  const swing = Math.sin(t * 0.7) * 4;
+  return { ...at, x: at.x + Math.cos(at.yaw) * swing, z: at.z - Math.sin(at.yaw) * swing };
+}
+
+// ── the swimming area's buoys: a line off the beach, past where anyone swims ──
+export function buoys() {
+  const out = [];
+  for (let x = SAND.x0 + 20; x <= 620; x += 14) if (Math.abs(x - PIER.x) > 14) out.push([x, 2214]);
+  return out;
+}
+
 // whether a point is on open water (the land well under the sea's level)
 export const openWater = (x, z, depth = 1.5) => groundAt(x, z) < WATER_Y - depth;
