@@ -123,7 +123,7 @@ describe('a saved place to start from', () => {
     expect(isSafeStart(W, { x: tower.x - tower.w / 2 - 0.2, y: 0, z: tower.z })).toBe(false); // so close he'd be in it
     expect(isSafeStart(W, { x: top.x0 + 1, y: body.y1, z: tower.z })).toBe(false); // on the roof, but inside the top
     expect(isSafeStart(W, { x: top.x0 + 1, y: top.y1 - 1, z: tower.z })).toBe(false); // a metre down into the top
-    expect(isSafeStart(W, { x: RIVER.x1 + 10, y: 0, z: (bridge.z0 + bridge.z1) / 2 })).toBe(false); // in a bridge's deck
+    expect(isSafeStart(W, { x: RIVER.x1 + 10, y: (bridge.y0 + bridge.y1) / 2 - 0.1, z: (bridge.z0 + bridge.z1) / 2 })).toBe(false); // in a bridge's deck
     expect(isSafeStart(W, { x: house.x, y: 1, z: house.z })).toBe(false);
     expect(isSafeStart(W, { x: 0, y: 5, z: 0 })).toBe(false); // the Guardians' hall
   });

@@ -12,6 +12,8 @@
 //   with no picture, text-to-3D from the figure's words: a preview in the
 //   A-pose, then its paint), 
 //   rig, fetch (the cuts, the clips, the credit, cast.json), all, balance (idle: Meshy's own, when one's wanted)
+//   beast NAME: a creature that is not on the humanoid skeleton (BEASTS): from its words, no
+//   pose and no rig, cut and credited as a prop into public/models/hogwarts/props/
 //   [--library walk,run]: those from the library instead of Meshy's (a walk that floats on a long skirt)
 //
 // Three accounts' keys (MESHY_API_KEY, MESHY_API_KEY_ACC_2, _ACC_3, never
@@ -30,7 +32,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CUTS, MAX_BYTES, OUT, TASKS, manifest, matte, record, smooth } from './hogwarts-cast.mjs';
 import { fileOf, ground, GROUND, hipsFor, LOCO, onFigure } from './rig/clips.mjs';
-import { FIGURES, words } from './hogwarts-cast-figures.mjs';
+import { FIGURES, NAMES_NEVER, words } from './hogwarts-cast-figures.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const MESHY_TASKS = join(ROOT, 'scripts', 'hogwarts-cast-meshy-tasks.json');
@@ -41,6 +43,18 @@ export const ACCOUNTS = ['MESHY_API_KEY', 'MESHY_API_KEY_ACC_2', 'MESHY_API_KEY_
 export const COST = { model: 30, rig: 5, idle: 0 }; // (text-to-3D's preview and paint are 20 and 10: 30 too) // (the idle is the library's: the step stays for a figure that wants Meshy's)
 export const OWN_GROUND = { idle: 'each', walk: null, run: 'lowest' };
 export const POLY = 14000; // (Meshy's remesh: the hq cut's size, the others simplified from it)
+
+// The creatures, static: no skeleton (Meshy's rig is a biped's or a four-legged one's, and a
+// hippogriff is both and winged): a gentle idle is the world's, in code. `height`: crown to hoof (m).
+export const BEASTS = {
+  buckbeak: {
+    height: 2.2,
+    faces: { hq: 16000, mid: 9000, lo: 3000 },
+    words:
+      'A stylized vinyl toy figure of a hippogriff, a magical beast: the head, neck, wings and front legs of a great storm-grey eagle with a hooked amber beak, fierce orange eyes and taloned front feet, joined to the body, hind legs, hooves and long tail of a dapple-grey horse. Standing square on all four legs, both wings folded flat along its back, head held high. Soft rounded shapes, matte hand-painted colours, chunky proportions, no base or plinth.',
+  },
+};
+export const beastBody = (name) => ({ mode: 'preview', prompt: BEASTS[name].words, ai_model: 'latest', should_remesh: true, topology: 'triangle', target_polycount: BEASTS[name].faces.hq, target_formats: ['glb'] });
 
 // The account a figure's tasks go on: the one it started on, else the first
 // that can pay for all of it. (pure: the balances are given)
@@ -258,6 +272,62 @@ const steps = {
     writeFileSync(join(OUT, 'cast.json'), `${JSON.stringify(manifest(cast), null, 2)}\n`);
   },
 };
+// A creature from its words: the shape, its paint, then its three cuts stood on their hooves at the
+// origin and scaled to its height, into the props, credited
+steps.beast = async (name, s) => {
+  const b = BEASTS[name];
+  if (!b) throw new Error(`no beast ${name}`);
+  if (b.words.match(NAMES_NEVER)) throw new Error(`${name}'s words name someone`);
+  s[name] ??= {};
+  if (!s[name].preview) {
+    const acc = account(s[name], await balances());
+    if (!acc) throw new Error(`${name}: no account has the credits`);
+    s[name].acc = acc;
+    s[name].preview = (await api(acc, 'POST', '/v2/text-to-3d', beastBody(name))).result;
+    save(s, name);
+  }
+  await wait(s[name].acc, '/v2/text-to-3d', s[name].preview, `${name} preview`);
+  if (!s[name].model) {
+    s[name].model = (await api(s[name].acc, 'POST', '/v2/text-to-3d', refineBody(s[name].preview))).result;
+    save(s, name);
+  }
+  const t = await wait(s[name].acc, '/v2/text-to-3d', s[name].model, `${name} paint`);
+  const raw = join(CACHE, name, 'meshy', 'model.glb');
+  if (!existsSync(raw)) await download(t.model_urls.glb, raw);
+  const { webReady } = await import('./gen3d/web.mjs');
+  const { getBounds } = await import('@gltf-transform/core');
+  const n = await io();
+  const out = join(ROOT, 'public', 'models', 'hogwarts', 'props');
+  for (const [tier, suffix] of [['hq', '.hq'], ['mid', ''], ['lo', '.lo']]) {
+    const doc = await n.read(raw);
+    const { after } = await webReady(doc, { tris: b.faces[tier], tex: tier === 'lo' ? 512 : 1024, acrossSeams: tier === 'lo' });
+    // (stood on its hooves at the origin, its height the creature's)
+    const scene = doc.getRoot().listScenes()[0];
+    const box = getBounds(scene);
+    const k = b.height / (box.max[1] - box.min[1]);
+    const root = doc.createNode(name).setScale([k, k, k]).setTranslation([-((box.min[0] + box.max[0]) / 2) * k, -box.min[1] * k, -((box.min[2] + box.max[2]) / 2) * k]);
+    for (const c of scene.listChildren()) {
+      scene.removeChild(c);
+      root.addChild(c);
+    }
+    scene.addChild(root);
+    const file = join(out, `${name}${suffix}.glb`);
+    await n.write(file, doc);
+    const bytes = statSync(file).size;
+    if (bytes > MAX_BYTES) throw new Error(`${name}${suffix}.glb is over 4 MB`);
+    console.log(`beast    ${name} ${tier}: ${Math.round(after)} triangles, ${(bytes / 1024).toFixed(0)} KB`);
+  }
+  const creditsFile = join(ROOT, 'public', 'games', 'credits.json');
+  const credits = JSON.parse(readFileSync(creditsFile, 'utf8'));
+  credits[`hogwarts/props/${name}`] = {
+    source: 'https://www.meshy.ai',
+    name: `${name[0].toUpperCase()}${name.slice(1)}, a toy-like hippogriff for the Hogwarts world, made with Meshy AI's text-to-3D from a description written for the site (scripts/hogwarts-cast-meshy.mjs)`,
+    authors: ['Tilak Patel, with Meshy AI'],
+    license: 'Meshy paid-plan output, owned by the site owner',
+  };
+  writeFileSync(creditsFile, `${JSON.stringify(credits, null, 2)}\n`);
+};
+
 steps.all = async (name, s) => {
   for (const st of ['model', 'rig', 'fetch']) await steps[st](name, s);
 };
@@ -272,7 +342,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // --library walk,run: those clips from the library for these figures, kept in their entries
   const at = names.indexOf('--library');
   const library = at >= 0 ? names.splice(at, 2)[1].split(',') : null;
-  for (const n of names) if (!FIGURES[n]) throw new Error(`no figure ${n}`);
+  for (const n of names) if (!FIGURES[n] && !(step === 'beast' && BEASTS[n])) throw new Error(`no figure ${n}`);
   if (!ACCOUNTS.some((a) => process.env[a])) throw new Error('no Meshy key: run with node --env-file=.env.local');
   const s = load();
   for (const n of names) {
