@@ -16,12 +16,14 @@
 import * as THREE from 'three';
 import { createKit, cutout, neonSign, paint } from './herokit';
 import { GATE_Z, MANSION, buildMansion, garland, lamp } from './mansion';
+import { dressFacade } from './mansionfacade';
 import * as P from './heroprops';
 import { createFolk } from './herofolk';
 import { createHeroBody } from './herobody';
 import { createHeroFigure } from './herofigure';
 import { crownHero } from './herolabel';
 import { lawnTexture, plantGrounds } from './herogrounds';
+import { buildHorizon } from './granbyhorizon';
 import { foodStalls } from './herostalls';
 import { partyLights } from './herolights';
 import { beamGeometry, beamMaterial, searchlight } from './herobeams';
@@ -80,20 +82,6 @@ void main() {
   gl_FragColor = vec4(col, 1.0);
 }`;
 
-const SKY_FS = /* glsl */ `
-varying vec3 vDir;
-uniform float time;
-float h(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
-void main() {
-  vec3 d = normalize(vDir);
-  float y = d.y;
-  vec3 col = mix(vec3(0.16, 0.04, 0.2), vec3(0.02, 0.01, 0.06), smoothstep(0.0, 0.55, y));
-  col = mix(col, vec3(0.32, 0.08, 0.22), smoothstep(0.12, -0.02, y) * 0.8);
-  vec3 cell = floor(d * 300.0);
-  col += vec3(step(0.9972, h(cell)) * smoothstep(0.05, 0.4, y)) * (0.6 + 0.4 * sin(time * 2.0 + h(cell + 1.0) * 30.0));
-  gl_FragColor = vec4(col, 1.0);
-}`;
-
 const pick = (list, i) => list[i % list.length];
 const ease = (u) => u * u * (3 - 2 * u);
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -107,11 +95,7 @@ export async function buildVenue({ detail = 'high' } = {}) {
   const movers = [];
   const move = (x) => (x?.update && movers.push(x), x);
 
-  // the night: a sky of its own, a moon’s light, colour from the floor and the stage
-  const sky = new THREE.Mesh(kit.keep(new THREE.SphereGeometry(900, 32, 16)), kit.keep(new THREE.ShaderMaterial({ vertexShader: 'varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position = p.xyww; }', fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { time: { value: 0 } } })));
-  sky.frustumCulled = false;
-  sky.renderOrder = -1;
-  scene.add(sky);
+  // the night: its sky (./granbyhorizon.js, with the neighbourhood), a moon’s light, colour from the floor and the stage
   scene.add(new THREE.HemisphereLight(0x8a6aff, 0x1a0a14, 0.55));
   const moon = new THREE.DirectionalLight(0xb8c4ff, 0.7);
   moon.position.set(-30, 60, 40);
@@ -146,7 +130,9 @@ export async function buildVenue({ detail = 'high' } = {}) {
   kit.add('box', paving, { p: [0, 0.02, (GATE_Z + 16) / 2], s: [6, 0.04, GATE_Z - 16 + 4] });
 
   const mansion = move(buildMansion(kit, scene, { detail }));
+  const facade = dressFacade(kit, scene, { detail }); // (the life on its front: ./mansionfacade.js)
   const grounds = move(plantGrounds(scene, { detail }));
+  const horizon = move(buildHorizon(kit, scene, { detail })); // (the sky, and the neighbourhood past the bounds)
   const lights = move(partyLights(scene, { detail })); // (the house's serial sets, the washes, the pools of light)
 
   // the red carpet, its gold edges, the posts and ropes, and the tunnel of lights over it
@@ -490,7 +476,6 @@ export async function buildVenue({ detail = 'high' } = {}) {
     now = t;
     for (const m of movers) m.update(dt, t);
     floorMat.uniforms.time.value = t;
-    sky.material.uniforms.time.value = t;
     for (const f of fx) f.uniforms.time.value = t;
     // the hero: in from the gate in slow motion, the hand under the chin, then up onto his dais
     if (cue && cue.phase !== 'party') {
@@ -604,6 +589,8 @@ export async function buildVenue({ detail = 'high' } = {}) {
       figure.dispose();
       king.dispose();
       grounds.dispose();
+      horizon.dispose();
+      facade.dispose();
       lights.dispose();
       for (const s of search) s.dispose();
       for (const f of fx) f.dispose();
