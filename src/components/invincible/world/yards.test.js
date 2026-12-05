@@ -47,8 +47,8 @@ describe('the suburb’s yards', () => {
         if (offNS(it.x) < 8.2) bad.push(`${at}: on a N–S street`);
         // a parked car in the strip by the kerb, clear of the lane; nothing else in the road
         if (k === 'cars' && it.kerb) {
-          if (offEW(it.z) < 3.4 || offEW(it.z) > 4.4) bad.push(`${at}: off the kerb`);
-        } else if (offEW(it.z) < 4.9) bad.push(`${at}: in the road`);
+          if (offEW(it.z) < 1.6 || offEW(it.z) > 2.2) bad.push(`${at}: off the kerb`);
+        } else if (offEW(it.z) < 6) bad.push(`${at}: in the road or on the pavement`);
       }
     }
     expect(bad).toEqual([]);
@@ -99,7 +99,7 @@ describe('the suburb’s yards', () => {
     const bad = [];
     for (let i = 0; i < cars.length; i++)
       for (let j = i + 1; j < cars.length && cars[j].x - cars[i].x < 5; j++) if (Math.hypot(cars[i].x - cars[j].x, cars[i].z - cars[j].z) <= 4.6) bad.push([cars[i], cars[j]]);
-    const mouths = world.houses.map((h) => houseFrame(h)).map((f) => [f.drive, f.front + f.s * 2.1]);
+    const mouths = world.houses.map((h) => houseFrame(h)).map((f) => [f.drive, f.front + f.s * 4]);
     for (const c of cars.filter((c) => c.kerb)) for (const [x, z] of mouths) if (Math.abs(c.x - x) <= 4 && Math.abs(c.z - z) <= 1) bad.push(c);
     expect(bad).toEqual([]);
   });

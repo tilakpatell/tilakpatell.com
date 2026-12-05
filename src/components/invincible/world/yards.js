@@ -36,9 +36,9 @@ const hash = (a, b, c = 0) => {
 
 // Where a house's yard is, from how ./map.js lays a lot out: the front 8 m
 // out from the house's face to the lot's street edge, the street's centre
-// 6 m past that, its pavement 4.8 to 8 m off the centre (./ground.js: so
-// the lawn ends 2 m inside the lot's edge and the kerb is 1.2 m outside
-// it); the drive (./city.js) from the face to the kerb, beside a narrow
+// 6 m past that, its kit pavement 3 to 6 m off the centre (./paving.js: so
+// the lawn runs to the lot's edge and the kerb is 3 m outside it); the
+// drive (./city.js) from the face to the street, beside a narrow
 // house, in front of a wide one's garage. `s` is the way the front faces
 // in z; `lot` the yard's width, clear of the neighbours' and of the N–S
 // streets' pavements; `deep` how far back the back yard goes (to the
@@ -55,7 +55,7 @@ export function houseFrame(h) {
     face,
     back: h.z - (s * h.d) / 2,
     front,
-    lawn: front - 2 * s,
+    lawn: front,
     centre: front + 6 * s,
     drive: h.x + s * (h.w >= 12 ? h.w * 0.5 - 2.7 : h.w * 0.5 + 1.8),
     lot: [Math.max(bx - edge, h.x - 11.6), Math.min(bx + edge, h.x + 11.6)],
@@ -132,7 +132,7 @@ export function planYards(world) {
     const span = (v0, v1) => [Math.min(f.face + s * v0, f.face + s * v1), Math.max(f.face + s * v0, f.face + s * v1)];
     boxes.push([h.x - h.w / 2 - 0.3, h.x + h.w / 2 + 0.3, h.z - h.d / 2 - 0.3, h.z + h.d / 2 + 0.3]); // the house
     boxes.push([f.drive - 1.8, f.drive + 1.8, ...span(0, 9.2)]); // the drive
-    boxes.push([h.x - 0.8, h.x + 0.8, ...span(0, 6)]); // the path (the Graysons' is the landmarks' walk)
+    boxes.push([h.x - 0.8, h.x + 0.8, ...span(0, 8)]); // the path (the Graysons' is the landmarks' walk)
     if (isHome) boxes.push([h.x - 2.4, h.x + 2.4, ...span(0, 2.6)]); // their porch
     const ok = (x, z, rr) => {
       if (x - rr < f.lot[0] || x + rr > f.lot[1]) return false;
@@ -150,9 +150,11 @@ export function planYards(world) {
       put('porch', { x, y: 2.3, z, yaw });
     }
     // the path from the door to the pavement: a stone every metre (the Graysons' is the landmarks' walk)
-    if (!isHome) for (let v = 0.6; v < 5.8; v += 1.05) {
+    if (!isHome) for (let v = 0.6; v < 7.6; v += 1.05) {
       const [x, z] = at((r() - 0.5) * 0.12, v);
-      put('paths', { x, z, yaw: yaw + (r() - 0.5) * 0.2, pick: r() });
+      const turn = yaw + (r() - 0.5) * 0.2;
+      const pick = r();
+      if (!clear.some(([cx, cz, cr]) => Math.hypot(x - cx, z - cz) < cr + 0.5)) put('paths', { x, z, yaw: turn, pick });
     }
     // the flower beds along the front, either side of the door, their flowers in them
     const door = isHome ? 2.5 : 1.5;
@@ -236,10 +238,10 @@ export function planYards(world) {
       const [x, z] = at(f.drive - h.x, 4.3);
       put('cars', { x, z, yaw: s > 0 ? Math.PI : 0, kind: CAR_KINDS[Math.floor(r() * CAR_KINDS.length)], colour: r(), kerb: false });
     }
-    // one at the kerb on the house's side, the way that side's traffic goes, clear of the drive's mouth
+    // one at the kerb on the house's side, in the road beside it, the way that side's traffic goes, clear of the drive's mouth
     if (roll(P.kerb)) {
       const x = h.x - outward * (3 + r() * 4);
-      const z = f.front + s * 2.1;
+      const z = f.front + s * 4;
       const free = Math.abs(x - f.drive) > 4.8 && x > f.lot[0] - 1 && x < f.lot[1] + 1 && Math.hypot(x - PHOTO.x, z - PHOTO.z) > 7.5 && !kerbCars.some(([cx, cz]) => Math.abs(cx - x) < 5.2 && Math.abs(cz - z) < 2);
       if (free) {
         kerbCars.push([x, z]);

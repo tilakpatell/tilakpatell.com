@@ -30,9 +30,10 @@ const FLOWERS = ['Flower_3_Group', 'Flower_7_Group', 'Flower_2_Group', 'Flower_4
 const STONES = ['RockPath_Square_Small_1', 'RockPath_Square_Small_2', 'RockPath_Square_Small_3'];
 // by tier: `reach` the kit trees', `near` everything else's, `hedge` the hedges' and `flowers` a share
 // of `near` for the flowers and the paths' stones (the low tier keeps the little things close); the kit's
-// bands [full, LOD1]; how many kinds of tree, bush, flower and stone; how many beds and lamps at once
+// bands [full, LOD1]; how many kinds of tree, bush, flower and stone; how many beds and lamps at once; and on
+// a small device the share of the map's yard trees kept (the low tier's fewer still, for its budget)
 const TIERS = {
-  low: { reach: 75, near: 40, hedge: 30, bands: [8, 75], flowers: 0.6, trees: 2, bushes: 1, kinds: 1, stones: 1, cap: 40 },
+  low: { reach: 75, near: 40, hedge: 30, bands: [8, 75], flowers: 0.6, trees: 2, bushes: 1, kinds: 1, stones: 1, cap: 40, keep: 0.4 },
   mid: { reach: 130, near: 90, hedge: 55, bands: [18, 130], flowers: 0.45, trees: 4, bushes: 2, kinds: 2, stones: 2, cap: 120 },
   high: { reach: 210, near: 150, hedge: 90, bands: [40, 210], flowers: 0.5, trees: 5, bushes: 3, kinds: 3, stones: 3, cap: 260 },
   ultra: { reach: 300, near: 220, hedge: 140, bands: [70, 300], flowers: 0.6, trees: 5, bushes: 3, kinds: 4, stones: 3, cap: 460 },
@@ -74,7 +75,7 @@ export function createYardKit(world, { tier = 'mid', small = false, fleet = null
   const own = []; // geometries, materials and textures made here, to free
 
   // ── the far trees: the city's trunk and crown, a mesh a square kilometre ──
-  const trees = plan.trees.filter((t) => !small || t.pick * 7.31 - Math.floor(t.pick * 7.31) < 0.6);
+  const trees = plan.trees.filter((t) => !small || t.pick * 7.31 - Math.floor(t.pick * 7.31) < (T.keep ?? 0.6));
   const bark = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 0.9 });
   const leaf = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, flatShading: true });
   // (three-sided: under a crown seen from past the kit trees' reach, a trunk is a stroke; a quarter fewer triangles over thousands)
