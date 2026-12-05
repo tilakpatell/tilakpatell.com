@@ -602,6 +602,7 @@ export async function create(canvas, ctx) {
         } else bloom.strength = party.bloom ?? BLOOM;
         stage.shake(camera);
       }
+      if (pass.scene === uni.scene) uni.cull(camera.position);
       if (onScreen) {
         const q = mode === 'universe' && focused === 'talkies' && (walk.on || arrive <= 0) ? screenQuad() : null;
         if (q || seen) onScreen(q);

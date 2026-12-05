@@ -388,6 +388,8 @@ export function build({ renderer, exhibits, doc, tribute }) {
     setHover(i) {
       museum.setHover(i);
     },
+    // what the island's floor hides from the camera where it is now (./museum.js)
+    cull: (eye) => museum.cull(eye),
     update(dt, t, exhibitCloseUp = false) {
       // (the scene's environment arrives after it's built: the museum's materials take it as their own, once)
       if (scene.environment && lent !== scene.environment) mats.environment((lent = scene.environment));
