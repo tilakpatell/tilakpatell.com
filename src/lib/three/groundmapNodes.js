@@ -9,7 +9,7 @@
 //   createGroundMap({ area, size, heightSize, paint, height }) → { texture, heightTexture,
 //     uniforms (uGroundMap, uGroundHeight, uGroundRect: nodes), groundColour(xz),
 //     groundGrass(xz), groundHeight(xz), groundUv(xz), colourAt, grassAt, heightAt,
-//     paint(material) → the node material, moveTo(area) → { step(ms) → done },
+//     paint(material) → the node material, moveTo(area) → { step(ms) → done }, put(area, texels, heights?),
 //     dispose() }
 //   paintGround({ area, size, paint }) → RGBA bytes (pure)
 //   groundFns(uniforms) → { groundUv, groundColour, groundGrass, groundHeight }
@@ -117,6 +117,20 @@ export function createGroundMap({ area, size = 512, heightSize = size, paint, he
     return a * (1 - fv) + b * fv;
   };
 
+  // (all of an area in at once: the texels, the heights, where it lies)
+  const place = (next, fresh, lifted = null) => {
+    px.set(fresh);
+    texture.needsUpdate = true;
+    if (lifted && heights) {
+      heights.set(lifted);
+      const half = heightTexture.image.data;
+      for (let i = 0; i < lifted.length; i++) half[i] = THREE.DataUtils.toHalfFloat(lifted[i]);
+      heightTexture.needsUpdate = true;
+    }
+    Object.assign(area, next);
+    uniforms.uGroundRect.value.set(area.x0, area.z0, 1 / area.w, 1 / area.d);
+  };
+
   return {
     texture,
     heightTexture,
@@ -174,22 +188,14 @@ export function createGroundMap({ area, size = 512, heightSize = size, paint, he
             hrow++;
             if (performance.now() - t0 >= ms) return false;
           }
-          // (all of it in at once: the texels, the heights, where it lies)
-          px.set(fresh);
-          texture.needsUpdate = true;
-          if (lifted) {
-            heights.set(lifted);
-            const half = heightTexture.image.data;
-            for (let i = 0; i < lifted.length; i++) half[i] = THREE.DataUtils.toHalfFloat(lifted[i]);
-            heightTexture.needsUpdate = true;
-          }
-          Object.assign(area, next);
-          uniforms.uGroundRect.value.set(area.x0, area.z0, 1 / area.w, 1 / area.d);
+          place(next, fresh, lifted);
           done = true;
           return true;
         },
       };
     },
+    // (an area painted elsewhere put in at once, as groundmap.js's)
+    put: place,
     dispose() {
       texture.dispose();
       heightTexture.dispose();

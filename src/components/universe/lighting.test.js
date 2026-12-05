@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { SPACE, STARS, dayYaw, daySideApproach, lightAt, sunFor, weightOf } from './lighting';
-import { POSITIONS, SUN } from './layout';
+import { FULL, GLOWS, KEY, LIGHTS, SPACE, STARS, WORLD_LIGHT, dayYaw, daySideApproach, lightAt, litBy, shareOf, sunFor, weightOf, worldShare } from './lighting';
+import { HOME_RADIUS, POSITIONS, SUN } from './layout';
+
+const FLOOR = 0.9; // (the key's least: lighting.js's)
 import { WONDERS } from './deep';
 
 const len = (a) => Math.hypot(...a);
@@ -105,8 +107,70 @@ describe('arriving on the day side', () => {
 describe('the worlds in their stars’ light', () => {
   // (the map scaled up puts the worlds thousands out from the home sun: they
   // must still be lit as brightly as the map always lit them)
-  it('every world is lit at full strength, by whichever star is its own', () => {
-    for (const [id, at] of Object.entries(POSITIONS)) expect(lightAt(at).key.strength, id).toBeCloseTo(2.35, 2);
+  it('the key at a world goes by the square of how far it is from its star, never over the old light, never under the floor', () => {
+    for (const [id, at] of Object.entries(POSITIONS)) {
+      const l = lightAt(at);
+      const star = LIGHTS.find((x) => x.id === l.key.id);
+      const d = len(at.map((v, i) => v - star.at[i]));
+      const want = Math.max(FLOOR, KEY * Math.min(1, (star.full / d) ** 2));
+      expect(l.key.strength, id).toBeCloseTo(want, 6);
+      expect(l.key.strength, id).toBeLessThanOrEqual(KEY);
+      expect(l.key.strength, id).toBeGreaterThanOrEqual(FLOOR);
+    }
+    // the home system is lit as it always was, and so is a world in a glow
+    for (const id of ['home', 'terminal', 'middleearth', 'music', 'rickmorty', 'starwars']) expect(lightAt(POSITIONS[id]).key.strength, id).toBe(KEY);
+    // a star's near world and its far one are in different light
+    expect(lightAt(POSITIONS.marvel).key.strength).toBe(KEY);
+    expect(lightAt(POSITIONS.transformers).key.strength).toBeLessThan(KEY * 0.65);
+    expect(lightAt(POSITIONS.travel).key.strength).toBeLessThan(lightAt(POSITIONS.caribbean).key.strength * 0.8);
+  });
+  it('falls away from the home sun by the square: whole across the home system, dusk by two thousand out, the floor past that', () => {
+    expect(lightAt([HOME_RADIUS, 0, 0]).key.strength).toBe(KEY);
+    expect(lightAt([FULL.sun, 0, 0]).key.strength).toBeCloseTo(KEY, 9);
+    expect(lightAt([FULL.sun * 1.25, 0, 0]).key.strength).toBeCloseTo(KEY / 1.5625, 6);
+    let last = Infinity;
+    for (let x = 200; x < 30000; x *= 1.2) {
+      const k = lightAt([x, 0, 0]).key.strength;
+      expect(k).toBeLessThanOrEqual(last);
+      last = k;
+    }
+    expect(lightAt([2000, 0, 0]).key.strength).toBe(FLOOR);
+    expect(lightAt([2000, 0, 0]).key.id).toBe('sun'); // (dim, and still the sun's, from its way)
+  });
+  it('a star’s share is 1 out to its full distance, then the square, then nothing past its reach', () => {
+    const ember = STARS.find((x) => x.id === 'ember');
+    const from = (d) => [ember.at[0] + d, ember.at[1], ember.at[2]];
+    expect(shareOf(ember, from(ember.full * 0.5))).toBe(1);
+    expect(shareOf(ember, from(ember.full * 2))).toBeCloseTo(0.25, 9);
+    expect(shareOf(ember, from(ember.reach * 1.5))).toBe(0);
+    // a light handed in with no full of its own (a nova) is weighed as the map always weighed one
+    const nova = { id: 'nova', at: [0, 0, 0], r: 1, strength: 3, reach: 24000 };
+    expect(shareOf(nova, [5000, 0, 0])).toBe(1);
+    expect(shareOf(nova, [36000, 0, 0])).toBe(0);
+  });
+  it('a world’s own share: more than the old light close in, the floor’s far out, a glow’s never over 1, none with no star', () => {
+    const ember = STARS.find((x) => x.id === 'ember');
+    const from = (d) => [ember.at[0] + d, ember.at[1], ember.at[2]];
+    expect(worldShare(from(ember.full * 0.5), ember)).toBe(WORLD_LIGHT.most);
+    expect(worldShare(from(ember.full), ember)).toBe(1);
+    expect(worldShare(from(ember.full * 1.25), ember)).toBeCloseTo(0.64, 9);
+    expect(worldShare(from(ember.full * 9), ember)).toBe(WORLD_LIGHT.least);
+    expect(WORLD_LIGHT.least).toBeCloseTo(FLOOR / KEY, 12);
+    const glow = GLOWS[0];
+    expect(worldShare([glow.at[0] + 100, glow.at[1], glow.at[2]], glow)).toBe(1);
+    expect(worldShare([0, 0, 0], null)).toBe(0);
+  });
+  it('knows which light is a point’s, and that past every reach there is none', () => {
+    expect(litBy(POSITIONS.home).id).toBe('sun');
+    expect(litBy(POSITIONS.marvel).id).toBe('ember');
+    expect(litBy(POSITIONS.middleearth).glow).toBe(true);
+    expect(litBy([30 * 120000, 0, -22 * 120000])).toBeNull();
+  });
+  it('every light has a full distance inside its reach', () => {
+    for (const s of LIGHTS) {
+      expect(s.full, s.id).toBeGreaterThan(s.r);
+      expect(s.full, s.id).toBeLessThan(s.reach);
+    }
   });
   it('far out past the stars the light falls toward its floor', () => {
     // (out past the main map's edge on the far side from the Rick and Morty

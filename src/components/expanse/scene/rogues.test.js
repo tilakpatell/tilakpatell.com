@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { traitsOf } from '../gen/catalogue';
 import { planetLook, rogueLookRow, rogueTypeOf } from '../../../lib/space/planetLook';
-import { ROGUE_LIGHT, createRogues, rogueOf } from './rogues';
+import { ROGUE_LIGHT, createRogues, rogueLight, rogueOf } from './rogues';
+import { spaceSuns } from '../../../lib/space/starlight';
 
 const row = (id, seed, size = 40) => ({ id, kind: 'rogue', name: id, seed, size });
 const entry = (r, at) => ({ id: r.id, kind: 'rogue', at, size: r.size, row: r });
@@ -106,20 +107,63 @@ describe('rogue worlds, near', () => {
     expect(group.getObjectByName('things:rogue').visible).toBe(false);
   });
 
-  it('lights it from the star that lights the most of it, dimly, and from home with none', () => {
+  it('has no day side: with no star it shows by the light of space alone, from two ways, faintly', () => {
     const group = new THREE.Group();
     const { made, make } = fakeMake();
-    const star = { at: [0, 0, 1000], colour: '#ff0000', strength: 5 };
-    const rogues = createRogues(group, { make, most: 2, starFor: (at) => (at[0] === 0 ? star : null) });
-    rogues.update([entry(A, [0, 0, 0]), entry(B, [500, 0, 0])], camera, 0);
+    const rogues = createRogues(group, { make, most: 2 });
+    rogues.update([entry(B, [500, 0, 0])], camera, 0);
+    const [key, back] = made[0].suns;
+    const lit = spaceSuns();
+    expect(key.color.toArray()).toEqual(lit.key);
+    expect(back.color.toArray()).toEqual(lit.back);
+    // (the two from opposite ways: neither side is a night)
+    expect(key.dir.clone().add(back.dir).length()).toBeLessThan(1e-9);
+    expect(key.dir.length()).toBeCloseTo(1, 9);
+    // far under any sun's light
+    expect(Math.max(...key.color.toArray())).toBeLessThan(0.2);
+  });
+
+  it('leans to the colour of the space it is in', () => {
+    const group = new THREE.Group();
+    const { made, make } = fakeMake();
+    const space = { colour: [1, 0.1, 0.1], k: 1 };
+    const rogues = createRogues(group, { make, most: 2, space: () => space });
+    rogues.update([entry(A, [0, 0, 0])], camera, 0);
+    expect(made[0].suns[0].color.toArray()).toEqual(spaceSuns(space).key);
+  });
+
+  it('takes a star’s light only among its worlds, by the square, and none from one far off', () => {
+    const star = { at: [0, 0, 1000], colour: '#ff0000', full: 1000, reach: 9000 };
+    // at its full distance: the most a rogue takes; the light of space from behind
+    const near = rogueLight({ at: [0, 0, 0] }, star, null);
+    expect(near.sun).toBe(ROGUE_LIGHT.most);
+    expect(rogueLight({ at: [0, 0, -1000] }, star, null).sun).toBeCloseTo(0.25, 9);
+    // past where its share is a sun's at all: none, however long its reach is
+    expect(rogueLight({ at: [0, 0, -4000] }, star, null).sun).toBe(0);
+    expect(rogueLight({ at: [0, 0, 0] }, null, null).sun).toBe(0);
+    expect(ROGUE_LIGHT.most).toBeLessThan(1);
+
+    const group = new THREE.Group();
+    const { made, make } = fakeMake();
+    const rogues = createRogues(group, { make, most: 2, starFor: () => star });
+    rogues.update([entry(A, [0, 0, 0]), entry(B, [0, 0, -9000])], camera, 0);
     expect(made[0].suns[0].dir.toArray()).toEqual([0, 0, 1]);
     expect(made[0].suns[0].color.r).toBeCloseTo(ROGUE_LIGHT.most * 1.25);
     expect(made[0].suns[0].color.g).toBe(0);
-    // (no star in reach: the least, from the way home lies)
-    expect(made[1].suns[0].dir.toArray()).toEqual([-1, 0, 0]);
-    expect(made[1].suns[0].color.r).toBeCloseTo(ROGUE_LIGHT.least * 1.25);
-    expect(ROGUE_LIGHT.least).toBeLessThan(ROGUE_LIGHT.most);
-    expect(ROGUE_LIGHT.most).toBeLessThan(1);
+    expect(made[0].suns[1].color.toArray()).toEqual(spaceSuns().key);
+    expect(made[1].suns[0].color.toArray()).toEqual(spaceSuns().key);
+  });
+
+  it('turns on an axis of its own, on the shared clock', () => {
+    const group = new THREE.Group();
+    const { made, make } = fakeMake();
+    const rogues = createRogues(group, { make, most: 2 });
+    const rows = [entry(A, [0, 0, 0]), entry(B, [500, 0, 0])];
+    rogues.update(rows, camera, 1_800_000_000);
+    const then = made.map((b) => b.group.quaternion.clone());
+    rogues.update(rows, camera, 1_800_000_009);
+    made.forEach((b, i) => expect(b.group.quaternion.angleTo(then[i])).toBeGreaterThan(0.05));
+    expect(made[0].group.quaternion.angleTo(made[1].group.quaternion)).toBeGreaterThan(1e-3);
   });
 
   it('draws less of each as the pace steps down', () => {

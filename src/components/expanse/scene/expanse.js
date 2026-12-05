@@ -18,12 +18,14 @@
 //   ones drawing till then; a place with nothing before it (the first, or
 //   after a jump) fades in over half a second.
 //
-// createExpanse(parent, { universe, tier, workers, far, budget, prepare, onSector, keyed, drawNebula, drawers, stars, dress })
+// createExpanse(parent, { universe, tier, workers, far, budget, prepare, onSector, keyed, drawNebula, drawers, stars, dress, space })
 //   budget: universe/budget.js's row; stars: the hand-made stars (lighting.js's), lit beside the built ones
 //   drawNebula(w) → { object?, dispose() }: a middle-layer nebula drawn while its sector holds a
 //   slot, dispose()d when it gives it back (the universe's one nebula renderer:
 //   universe/nebula/expanse.js; null, the default, draws none); drawers: nearThings.js's, a kind's own drawing;
 //   dress: near.js's, each built planet and moon handed through it (null: built as they are)
+//   space(at) → { colour, k } | null: the light of space at a point (the universe map's sky/place.js),
+//   which a world with no star shows by (rogues.js; none: the plain night sky's)
 //   → { root, update({ camera, ship, t, dt, now, hidden }), loaded(), sector(), sectors(),
 //       nearestSystem(at), things(), stars(), solids(), setStep(step, floor), pops(), workMs(), reload(key), dispose() }
 //   things() → [{ id, kind, at, size, row, … }]: the near things drawn this frame, the rows pickNear
@@ -97,7 +99,7 @@ export function localPool() {
   };
 }
 
-export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', workers = null, far = null, budget, prepare = null, onSector = null, keyed = false, drawNebula = null, drawers = {}, stars: baseStars = [], dress = null } = {}) {
+export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', workers = null, far = null, budget, prepare = null, onSector = null, keyed = false, drawNebula = null, drawers = {}, stars: baseStars = [], dress = null, space = () => null } = {}) {
   const root = new THREE.Group();
   root.name = 'expanse';
   parent.add(root);
@@ -108,7 +110,7 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
   let paceStep = 0;
   // what lights a point out between the systems: of the stars lit now (the hand-made, and the
   // built systems'), the one that reaches it strongest, its strength falling off past its reach
-  const lightOn = { at: null, colour: '#ffffff', strength: 0 };
+  const lightOn = { at: null, colour: '#ffffff', strength: 0, full: null, reach: 0, power: 1 };
   const starFor = (at) => {
     let best = null;
     let most = -1;
@@ -124,10 +126,14 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
     lightOn.at = best.at;
     lightOn.colour = best.colour;
     lightOn.strength = most;
+    // (and what a world with no star of its own needs to weigh it by the square: rogues.js)
+    lightOn.full = best.full ?? null;
+    lightOn.reach = best.reach ?? 0;
+    lightOn.power = best.strength ?? 0.7;
     return lightOn;
   };
   // (a rogue world a body of its own, as a planet is: rogues.js; a caller's own drawer for it wins)
-  const rogues = (g) => createRogues(g, { make: near.make, prepare, tier, most: Math.max(1, budget.systemsBuilt) + 1, starFor, step: () => paceStep });
+  const rogues = (g) => createRogues(g, { make: near.make, prepare, tier, most: Math.max(1, budget.systemsBuilt) + 1, starFor, step: () => paceStep, space });
   const things = createNearThings(root, { drawers: { rogue: rogues, ...drawers }, prepare, tier, max: Math.max(1, budget.thingsNear) });
 
   const loaded = new Map(); // grid key → { key, id, sector, stars, slot, staged, nebulae }
