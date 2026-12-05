@@ -18,11 +18,12 @@
 // where the ball's own was a stair. Without it a star is a planet-sized ball
 // with weather.
 //
-// createStarMaterial({ colour, seed, glow = 3, corona = false }) → THREE.ShaderMaterial; its uniforms:
+// createStarMaterial({ colour, seed, glow = 3, corona = false, streamers = true }) → THREE.ShaderMaterial; its uniforms:
 //   uTime (starTime's seconds: the boil; a clock that stands still leaves a still star), uColor (the
 //   colour, linear), uGlow, uSeed (whole numbers: its own stretch of the noise)
 //   with corona: transparent (its glow added, its surface whole), drawn from inside, its depth written
-//   a pixel at a time; on starShell()'s geometry, never a plain unit ball
+//   a pixel at a time; on starShell()'s geometry, never a plain unit ball. streamers: false leaves the
+//   corona an even glow (a phone's tier: one program more, the noise over its whole area not paid for)
 // starShell() → the unit shell a corona'd star is drawn on (shared; its bounds reach the corona's edge)
 // STAR_CORONA: { reach (radii the light reaches to), shell (the mesh's, a little past it), fade (the height its
 //   last fade to nothing starts at), skin, glow, rays }
@@ -181,7 +182,11 @@ void main() {
   vec3 q = by / max(miss, 1e-6);
   float t = uTime * ${f(STAR_SURFACE.boil)};
   // streamers: brighter along some ways out than others, each drifting
+  #ifdef STREAMERS
   float rays = fbm(q * ${f(STAR_CORONA.rays)} + uSeed + vec3(0.0, t * 0.6, 0.0), 3.0);
+  #else
+  float rays = 0.5; // (a phone's tier: an even glow, the noise not paid for over the corona's whole area)
+  #endif
   float skin = exp(-h / ${f(STAR_CORONA.skin)});
   // (a streamer reaches further out, it isn't a brighter spoke: the light's fall with height is what varies)
   float glow = ${f(STAR_CORONA.glow)} / (1.0 + (34.0 - 24.0 * rays) * h * h) * (0.85 + 0.3 * rays);
@@ -204,8 +209,9 @@ export function starShell() {
   return shell;
 }
 
-export function createStarMaterial({ colour = '#ffffff', seed = [0, 0, 0], glow = 3, corona = false } = {}) {
+export function createStarMaterial({ colour = '#ffffff', seed = [0, 0, 0], glow = 3, corona = false, streamers = true } = {}) {
   return new THREE.ShaderMaterial({
+    ...(corona && streamers ? { defines: { STREAMERS: 1 } } : {}),
     vertexShader: corona ? STAR_CORONA_VERT : STAR_VERT,
     fragmentShader: corona ? STAR_CORONA_FRAG : STAR_FRAG,
     uniforms: {

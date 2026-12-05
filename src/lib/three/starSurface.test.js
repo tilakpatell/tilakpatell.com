@@ -75,6 +75,13 @@ describe('a star’s surface', () => {
     expect(a.side).toBe(THREE.BackSide);
     expect([a.blendSrc, a.blendDst]).toEqual([THREE.OneFactor, THREE.OneMinusSrcAlphaFactor]);
     expect(a.toneMapped).toBe(false);
+    // (the streamers are a define, so a phone's tier has the one text too, and an even glow)
+    const plain = createStarMaterial({ corona: true, streamers: false });
+    expect(a.defines).toEqual({ STREAMERS: 1 });
+    expect(plain.defines ?? {}).toEqual({});
+    expect(plain.fragmentShader).toBe(a.fragmentShader);
+    expect(STAR_CORONA_FRAG).toContain('#ifdef STREAMERS');
+    plain.dispose();
     a.dispose();
     b.dispose();
   });

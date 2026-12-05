@@ -86,12 +86,13 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
   let step = 0;
 
   // a mesh shown once it's readied; the system counts it till then
-  const show = (o, sys) => {
+  const show = (o, sys, then = null) => {
     o.visible = false;
     sys.pending++;
     const done = () => {
       o.visible = true;
       sys.pending--;
+      then?.();
     };
     const p = prepare?.(o);
     if (p?.then) p.then(done, done);
@@ -107,7 +108,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
     g.name = `system:${s.id}`;
     group.add(g);
     // (the star and its corona are one draw: lib/three/starSurface.js's shell, fewer triangles than the ball was)
-    const starMat = createStarMaterial({ colour: s.star.color, seed: starSeed(s.id), glow: STAR_GLOW, corona: true });
+    const starMat = createStarMaterial({ colour: s.star.color, seed: starSeed(s.id), glow: STAR_GLOW, corona: true, streamers: tier !== 'low' });
     const star = new THREE.Mesh(starShell(), starMat);
     star.name = `star:${s.id}`;
     star.position.set(...s.at);
@@ -120,7 +121,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
     // (a binary's or trinary's companions, lane 4a's: a star each, the disc's size and colour, so
     // the disc gives way to one like it; made with the star, in its group, so readied with it)
     sys.companions = companionsOf(s).map((c) => {
-      const mat = createStarMaterial({ colour: c.color, seed: starSeed(`${s.id}:c${c.k}`), glow: STAR_GLOW, corona: true });
+      const mat = createStarMaterial({ colour: c.color, seed: starSeed(`${s.id}:c${c.k}`), glow: STAR_GLOW, corona: true, streamers: tier !== 'low' });
       const ball = new THREE.Mesh(starShell(), mat);
       ball.name = `companion:${s.id}:${c.k}`;
       ball.scale.setScalar(c.size);
@@ -162,9 +163,10 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           const works = createWorkings(m, { tier });
           if (works) mb.group.add(works.mesh);
           g.add(mb.group);
-          show(mb.group, sys);
           const ms = { id: m.id, at: [0, 0, 0], r: m.radius, reach: m.radius * 1.05 };
-          sys.bodies.push({ row: m, body: mb, kind: 'moon', planet: p, solid: ms, works });
+          const rec = { row: m, body: mb, kind: 'moon', planet: p, solid: ms, works, ready: false };
+          show(mb.group, sys, () => (rec.ready = true));
+          sys.bodies.push(rec);
           sys.solids.push(ms);
         });
       }
@@ -241,8 +243,10 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           sunDir.set(s.at[0] - at[0], s.at[1] - at[1], s.at[2] - at[2]).normalize().transformDirection(group.matrixWorld);
           b.body.setSuns(sun);
           b.body.update(surfaceTime, camera, dt);
-          // (drawn only from near enough to be more than a pixel; till the system is whole it stays as it was readied)
-          if (b.works && ids.has(s.id)) b.works.show(d2(at, cam) <= (WORKINGS_SHOW * b.row.radius) ** 2);
+          // (drawn only from near enough to be more than a pixel. Till its moon is readied it is left
+          // as it was made, shown, so its program is made with the moon's: the moon's group is hidden
+          // till then, so nothing of it is drawn)
+          if (b.works && b.ready) b.works.show(d2(at, cam) <= (WORKINGS_SHOW * b.row.radius) ** 2);
         }
         // (the stars boil on the orbits' clock: it stands still where the visitor asked for less motion)
         const boil = starTime(t);

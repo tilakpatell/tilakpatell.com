@@ -132,6 +132,37 @@ describe('the nearest systems, built whole', () => {
     expect(made[0].suns[0].dir.distanceTo(want)).toBeLessThan(1e-9);
   });
 
+  it('gives a mined-out moon its workings, in its group, drawn only from near and never before the moon is readied', async () => {
+    const mined = addBodies({ id: 'E:6,0', systems: [{ id: 'M', at: [0, 0, 0], star: { class: 'G', color: '#fff4ea', size: 150 }, planets: [planet('M:0', 'gas', [450, 0, 0], { radius: 60, moons: 2 })] }] }).systems[0];
+    const moon = mined.planets[0].moonList[0];
+    moon.mined = true;
+    const group = new THREE.Group();
+    const { build } = fakeBuild();
+    const waiting = [];
+    const prepare = () => new Promise((res) => waiting.push(res));
+    const near = createNear(group, { budget: { systemsBuilt: 1 }, build, prepare, perFrame: Infinity });
+    const far = [450, 0, 0]; // (its planet's place at t = 0: the moon is two or three of the planet's radii off, hundreds of its own)
+    near.update([mined], far, 0, null);
+    const works = named(group, 'workings:');
+    expect(works.map((o) => o.name)).toEqual([`workings:${moon.id}`]);
+    expect(works[0].parent.name).toBe(`moon:${moon.id}`);
+    // (not readied yet: it stays as made, so the moon's readying makes its program, and the moon's group hides it)
+    near.update([mined], far, 0, null);
+    expect(works[0].visible).toBe(true);
+    expect(works[0].parent.visible).toBe(false);
+    for (const done of waiting) done();
+    await Promise.resolve();
+    await Promise.resolve();
+    near.update([mined], [-700, 0, 0], 0, null); // (across its star from it: still in the system, 45 of its radii and more off)
+    expect(works[0].parent.visible).toBe(true);
+    expect(works[0].visible).toBe(false);
+    const at = moonAt(moon, mined.planets[0], 0);
+    near.update([mined], [at[0] + moon.radius * 5, at[1], at[2]], 0, null);
+    expect(works[0].visible).toBe(true);
+    near.dispose();
+    expect(works[0].parent).toBeNull();
+  });
+
   it('keeps a system to 1.3 × its reach, then lets it go and frees it', () => {
     const group = new THREE.Group();
     const { build, made } = fakeBuild();
