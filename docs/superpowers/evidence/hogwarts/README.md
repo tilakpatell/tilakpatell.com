@@ -1299,6 +1299,10 @@ Shot with `W=960 H=600 node scripts/hogwarts-outside-shots.mjs <pose>` on `high`
 
 Not done here: the far windows’ shimmer from the lake (`far.js`), the stair’s and the harbour’s look on low, the paddock’s rails; the grounds’ trees and the broom’s air are the next pull requests.
 
+## Things to do’s “Go there” for the Patronus (`claude/hogwarts-intro-9-c`, 2026-12-05)
+
+Until the Patronus was learnt, “Go there” put you on the lawn’s stretch by where you start and held the lesson there, though it belongs to the Defence classroom (play/lessons.js). It now takes you into the classroom and to the lesson’s place there. Before (on the lawn) and after (in the classroom, the lesson running), low, 960 × 540:
+![](intro9-patronus-go.webp)
 ## The passenger’s own lantern on the glide (`claude/hogwarts-intro-9-d`, 2026-12-05)
 
 The passenger’s eye on the glide (#1494) sits a metre behind its own boat’s lantern, and the glass, bright enough to bloom as a light on the water from a boat’s length off, was a white patch a fifth of the frame from there. The camera stays where it is; the glass is toned by nearness (`world/arrival/flotilla.js`): within arm’s reach it is warm glass round a flame, brightest at the flame’s height in each pane and darker toward the leading; from four metres on it is as bright as it was. High, 960 × 540, ride 52 s; before on the left:

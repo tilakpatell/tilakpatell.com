@@ -3,8 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../lib/three/renderer', () => ({ precompile: vi.fn(() => Promise.resolve()) }));
 const { precompile } = await import('../../../lib/three/renderer');
-const { LIGHT, createGasPass } = await import('./gasPass');
-const { GAS_MOST } = await import('./gas');
+const { LIGHT, createGasPass, gasParts } = await import('./gasPass');
+const { GAS_MOST, gasSize } = await import('./gas');
 const { fakeRenderer } = await import('./fixtures/renderer');
 const { EMIT } = await import('../nebula/tone');
 
@@ -22,8 +22,12 @@ describe('the gas pass', () => {
     expect(before.mix).toBe(1);
     expect(p.shown()).toBe(null);
     expect(p.step(0.016)).toBe(false); // (nothing wanted: nothing drawn)
+    expect(p.drew()).toBe(false);
     p.want(gas('a'));
-    for (let i = 0; i < 5; i++) expect(p.step(0.016)).toBe(true);
+    for (let i = 0; i < 5; i++) {
+      expect(p.step(0.016)).toBe(true);
+      expect(p.drew()).toBe(true); // (so the frame has had its making: ../mapSky.js)
+    }
     expect(r.render).toHaveBeenCalledTimes(5);
     expect(p.textures().b).toBe(before.b);
     p.step(0.016);
@@ -36,6 +40,9 @@ describe('the gas pass', () => {
     expect(after.b).not.toBe(before.b);
     expect(after.mix).toBe(0);
     expect(p.shown()).toBe('a');
+    // (easing is no draw)
+    expect(p.step(0.016)).toBe(true);
+    expect(p.drew()).toBe(false);
     p.dispose();
   });
 
@@ -105,18 +112,87 @@ describe('the gas pass', () => {
     p.dispose();
   });
 
-  it('drops a sky no longer wanted for the one that is', () => {
+  it('in a jump’s dark, drops a sky no longer wanted for the one that is', () => {
+    const r = fakeRenderer();
+    const p = pass(r);
+    p.want(gas('a'));
+    p.step(0.016, r, true);
+    p.step(0.016, r, true);
+    p.want(gas('b', 2));
+    for (let i = 0; i < 6; i++) p.step(0.016, r, true);
+    expect(r.render).toHaveBeenCalledTimes(8);
+    expect(r.faces.slice(2).map((f) => f.face)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(uniformsOf(r).uCount.value).toBe(2);
+    expect(p.textures().mix).toBe(0);
+    p.dispose();
+  });
+
+  it('in the open, finishes the sky it began before it begins the one wanted since', () => {
+    // (a slow chip at speed wants a new sky before the last is made: dropping it each time would show none)
     const r = fakeRenderer();
     const p = pass(r);
     p.want(gas('a'));
     p.step(0.016);
     p.step(0.016);
     p.want(gas('b', 2));
+    for (let i = 0; i < 4; i++) p.step(0.016);
+    expect(p.shown()).toBe('a');
+    expect(uniformsOf(r).uCount.value).toBe(1);
+    // (eased across, then the next)
+    p.step(1.1);
     for (let i = 0; i < 6; i++) p.step(0.016);
-    expect(r.render).toHaveBeenCalledTimes(8);
-    expect(r.faces.slice(2).map((f) => f.face)).toEqual([0, 1, 2, 3, 4, 5]);
-    expect(uniformsOf(r).uCount.value).toBe(2);
-    expect(p.textures().mix).toBe(0);
+    expect(p.shown()).toBe('b');
+    expect(r.render).toHaveBeenCalledTimes(12);
+    p.dispose();
+  });
+
+  it('makes a face in strips where a face is too dear for a frame, and whole faces in a jump’s dark', () => {
+    expect(['low', 'mid', 'high', 'ultra'].map((level) => gasParts(gasSize({ level })))).toEqual([1, 5, 12, 21]);
+    const r = fakeRenderer();
+    const p = createGasPass({ renderer: r, level: 'mid' });
+    expect(p.parts).toBe(5);
+    p.want(gas('a'));
+    for (let i = 0; i < 29; i++) {
+      expect(p.step(0.016)).toBe(true);
+      expect(p.drew()).toBe(true);
+    }
+    expect(p.shown()).toBe(null);
+    expect(r.faces.map((f) => f.face)).toEqual(Array.from({ length: 29 }, (_, i) => Math.floor(i / 5)));
+    const rows = Math.ceil(gasSize({ level: 'mid' }) / 5);
+    expect(r.strips.slice(0, 6)).toEqual([0, 1, 2, 3, 4, 0].map((k) => [0, k * rows, gasSize({ level: 'mid' }), rows]));
+    p.step(0.016);
+    expect(p.shown()).toBe('a');
+    // (a jump's: a face part made is drawn again whole, and the rest a face a step)
+    p.step(1.1);
+    p.want(gas('b'));
+    p.step(0.016);
+    p.step(0.016);
+    const before = r.render.mock.calls.length;
+    for (let i = 0; i < 6; i++) p.step(0.016, r, true);
+    expect(r.render).toHaveBeenCalledTimes(before + 6);
+    expect(r.strips.slice(before)).toEqual([null, null, null, null, null, null]);
+    expect(r.faces.slice(before).map((f) => f.face)).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(p.shown()).toBe('b');
+    // (the pace stepped down: twice the strips, from the next sky on)
+    p.step(1.1);
+    p.want(gas('d'));
+    p.step(0.016);
+    p.setSlow(2);
+    expect(p.parts).toBe(5);
+    for (let i = 0; i < 29; i++) p.step(0.016);
+    expect(p.shown()).toBe('d');
+    expect(p.parts).toBe(5);
+    p.step(1.1);
+    p.want(gas('e'));
+    p.step(0.016);
+    expect(p.parts).toBe(10);
+    expect(r.strips.at(-1)).toEqual([0, 0, gasSize({ level: 'mid' }), Math.ceil(gasSize({ level: 'mid' }) / 10)]);
+    p.setSlow(1);
+    // (and finish leaves nothing in strips)
+    p.want(gas('c'));
+    p.finish();
+    expect(r.strips.slice(-6)).toEqual([null, null, null, null, null, null]);
+    expect(p.shown()).toBe('c');
     p.dispose();
   });
 

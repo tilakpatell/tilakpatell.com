@@ -3,18 +3,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SECTOR } from '../../lib/space/address';
 
 const stub = vi.hoisted(() => ({ setSystem: vi.fn(), setRatio: vi.fn(), setDeep: vi.fn(), prepare: vi.fn(() => Promise.resolve()), bake: vi.fn(), dispose: vi.fn(), seed: 17.5, noise: 'NOISE' }));
-const band = vi.hoisted(() => ({ prepare: vi.fn(() => Promise.resolve()), bake: vi.fn(), bakeFace: vi.fn(), setVantage: vi.fn(), setGas: vi.fn(), setDeep: vi.fn(), dispose: vi.fn() }));
-const gas = vi.hoisted(() => ({ key: null, prepare: vi.fn(() => Promise.resolve()), want: vi.fn(), step: vi.fn(), finish: vi.fn(), shown: vi.fn(), textures: vi.fn(() => ({ a: 'A', b: 'B', mix: 0.5 })), dispose: vi.fn() }));
+const band = vi.hoisted(() => ({ parts: 2, prepare: vi.fn(() => Promise.resolve()), bake: vi.fn(), bakeFace: vi.fn(), setVantage: vi.fn(), setGas: vi.fn(), setDeep: vi.fn(), dispose: vi.fn() }));
+const stars = vi.hoisted(() => ({ setRatio: vi.fn(), setVantage: vi.fn(), setPlace: vi.fn(), dispose: vi.fn() }));
+const gas = vi.hoisted(() => ({ key: null, drew: vi.fn(() => false), setSlow: vi.fn(), prepare: vi.fn(() => Promise.resolve()), want: vi.fn(), step: vi.fn(), finish: vi.fn(), shown: vi.fn(), textures: vi.fn(() => ({ a: 'A', b: 'B', mix: 0.5 })), dispose: vi.fn() }));
 vi.mock('../galaxy/sky', () => ({ createSky: vi.fn(() => stub) }));
 vi.mock('./sky', () => ({ createBand: vi.fn(() => band) }));
 vi.mock('./sky/gasPass', () => ({ createGasPass: vi.fn(() => gas) }));
+vi.mock('./sky/starField', () => ({ createStarField: vi.fn(() => stars) }));
 const { createSky } = await import('../galaxy/sky');
 const { RIM, coreBearing, systemById } = await import('../galaxy/systems');
 const { createBand } = await import('./sky');
 const { createGasPass } = await import('./sky/gasPass');
 const { gasFor } = await import('./sky/gas');
 const { HOME_BEARING, HOME_OVER, vantageAt } = await import('./sky/place');
-const { createMapSky } = await import('./mapSky');
+const { createStarField } = await import('./sky/starField');
+const { CRUISE, createMapSky } = await import('./mapSky');
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 const cam = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -29,6 +32,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   stub.group = new THREE.Group();
   band.mesh = new THREE.Mesh();
+  stars.points = new THREE.Points();
+  gas.drew.mockImplementation(() => false);
   // (a gas pass that makes a sky in three steps)
   let wanted = null;
   let left = 0;
@@ -47,14 +52,18 @@ beforeEach(() => {
 });
 
 describe('the map’s sky', () => {
-  it('is Kashyyyk’s stars without suns, beacons, clouds or its own band, and a band of the map’s own', async () => {
+  it('borrows the galaxy’s sky with nothing of its own drawn, and has a band, gas and stars of the map’s own', async () => {
     const parent = new THREE.Group();
     const prepFrame = vi.fn(() => Promise.resolve());
     createMapSky(parent, { renderer: null, small: true, level: 'low', post: { ratio: 1 }, prepFrame });
-    expect(createSky).toHaveBeenCalledWith({ small: true, level: 'low', renderer: null, beacons: false, clouds: false, band: false });
+    expect(createSky).toHaveBeenCalledWith({ small: true, level: 'low', renderer: null, beacons: false, clouds: false, band: false, stars: false });
     expect(stub.setSystem).toHaveBeenCalledWith(expect.objectContaining({ id: 'kashyyyk', suns: [] }));
     expect(createBand).toHaveBeenCalledWith({ renderer: null, small: true, level: 'low', seed: 17.5, noise: 'NOISE' });
     expect(createGasPass).toHaveBeenCalledWith({ renderer: null, small: true, level: 'low' });
+    expect(createStarField).toHaveBeenCalledWith({ small: true, level: 'low' });
+    expect(stub.group.children).toContain(stars.points);
+    expect(stars.setPlace).toHaveBeenCalledWith([0, 0, 0]);
+    expect(stars.setVantage).toHaveBeenCalledWith(vantageAt([0, 0, 0]));
     expect(band.setDeep).toHaveBeenCalledWith(2); // (the map's deep sky, PR #1311, and dark: the owner's ask)
     expect(parent.children).toContain(stub.group);
     expect(stub.group.children).toContain(band.mesh);
@@ -82,6 +91,7 @@ describe('the map’s sky', () => {
     expect(followDrawn()).toBe(0.75);
     followDrawn();
     expect(stub.setRatio.mock.calls).toEqual([[1], [0.75]]);
+    expect(stars.setRatio.mock.calls).toEqual([[1], [0.75]]);
   });
 
   it('makes its first sky for where the pilot is, not for home', async () => {
@@ -112,13 +122,68 @@ describe('the map’s sky', () => {
     expect(gas.want).toHaveBeenCalledWith(gasFor(to));
     expect(gas.step).toHaveBeenCalledWith(0.1);
     expect(band.setGas).toHaveBeenLastCalledWith('A', 'B', 0.5);
-    expect(band.bakeFace).not.toHaveBeenCalled(); // (cruising, the shapes stay)
+    // (the stars are the place's own, every frame, with the vantage the band has)
+    expect(stars.setPlace).toHaveBeenLastCalledWith(to);
+    expect(stars.setVantage).toHaveBeenLastCalledWith(v);
     // (a little way on, the gas is not looked up again)
     sky.update(cam(20100, 0, 0), 0.1);
     expect(gas.want).toHaveBeenCalledTimes(1);
     expect(gas.step).toHaveBeenCalledTimes(2);
     for (let i = 0; i < 100; i++) sky.update(cam(20100, 0, 0), 0.1);
     expect(band.setVantage.mock.lastCall[0].near).toBeCloseTo(vantageAt([20100, 0, 0]).near, 6);
+  });
+
+  it('makes the band again on a cruise: a strip a frame, a whole making read at one place, none in a frame the gas drew in', async () => {
+    const sky = await made();
+    vi.clearAllMocks();
+    // (short of the step, the shapes stay)
+    sky.update(cam(CRUISE - 10, 0, 0), 0.016);
+    expect(band.bakeFace).not.toHaveBeenCalled();
+    // (past it, the first strip; the ship flies on while the rest are made)
+    const from = [CRUISE + 10, 0, 0];
+    const drift = vantageAt(from).drift;
+    sky.update(cam(...from), 0.016);
+    expect(band.bakeFace.mock.calls).toEqual([[0, drift, undefined, [0, 2]]]);
+    // (a frame the gas draws a face in is left to the gas)
+    gas.drew.mockImplementation(() => true);
+    sky.update(cam(CRUISE + 20, 0, 0), 0.016);
+    expect(band.bakeFace).toHaveBeenCalledTimes(1);
+    gas.drew.mockImplementation(() => false);
+    for (let i = 1; i < 24; i++) sky.update(cam(CRUISE + 20 + i, 0, 0), 0.016);
+    expect(band.bakeFace).toHaveBeenCalledTimes(24);
+    band.bakeFace.mock.calls.forEach((c, i) => expect(c).toEqual([Math.floor(i / 2), drift, undefined, [i % 2, 2]]));
+    // (whole: nothing more until the ship has flown the step again, from where that making was read)
+    for (let i = 0; i < 5; i++) sky.update(cam(CRUISE + 60, 0, 0), 0.016);
+    expect(band.bakeFace).toHaveBeenCalledTimes(24);
+    sky.update(cam(2 * CRUISE + 20, 0, 0), 0.016);
+    expect(band.bakeFace).toHaveBeenCalledTimes(25);
+    expect(band.bakeFace).toHaveBeenLastCalledWith(0, vantageAt([2 * CRUISE + 20, 0, 0]).drift, undefined, [0, 2]);
+    // (a jump drops a making part done, and makes the shapes whole in its dark)
+    const done = vi.fn();
+    sky.jumpTo(FAR, { done });
+    vi.clearAllMocks();
+    for (let i = 0; i < 12; i++) sky.update(cam(...FAR), 0.016);
+    band.bakeFace.mock.calls.forEach((c, i) => expect(c).toEqual([i, vantageAt(FAR).drift]));
+    expect(done).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes in finer strips when the pace has stepped the quality down', async () => {
+    const sky = await made();
+    vi.clearAllMocks();
+    sky.setStep(2);
+    expect(gas.setSlow).toHaveBeenLastCalledWith(3);
+    sky.update(cam(CRUISE + 10, 0, 0), 0.016);
+    expect(band.bakeFace).toHaveBeenLastCalledWith(0, vantageAt([CRUISE + 10, 0, 0]).drift, undefined, [0, 6]);
+    // (a making under way keeps the strips it began with)
+    sky.setStep(0);
+    sky.update(cam(CRUISE + 10, 0, 0), 0.016);
+    expect(band.bakeFace).toHaveBeenLastCalledWith(0, expect.anything(), undefined, [1, 6]);
+    expect(gas.setSlow).toHaveBeenLastCalledWith(1);
+    // (and never past four times, whatever the step)
+    sky.setStep(9);
+    expect(gas.setSlow).toHaveBeenLastCalledWith(4);
+    sky.setStep(NaN);
+    expect(gas.setSlow).toHaveBeenLastCalledWith(1);
   });
 
   it('sets the vantage at once under reduced motion', async () => {
@@ -139,6 +204,7 @@ describe('the map’s sky', () => {
     expect(band.bakeFace).toHaveBeenLastCalledWith(10, vantageAt(FAR).drift);
     expect(band.setVantage).toHaveBeenLastCalledWith(vantageAt(FAR)); // (at once: nobody sees it turn)
     expect(gas.want).toHaveBeenLastCalledWith(gasFor(FAR));
+    expect(gas.step).toHaveBeenLastCalledWith(0.016, undefined, true); // (whole faces: it is dark)
     expect(done).not.toHaveBeenCalled();
     sky.update(cam(...FAR), 0.016);
     expect(band.bakeFace).toHaveBeenCalledTimes(12);
@@ -155,13 +221,17 @@ describe('the map’s sky', () => {
     const done = vi.fn();
     const near = [SECTOR / 4, 0, 0];
     sky.jumpTo(near, { done });
-    for (let i = 0; i < 4; i++) sky.update(cam(...near), 0.016);
+    for (let i = 0; i < 3; i++) sky.update(cam(...near), 0.016);
     expect(band.bakeFace).not.toHaveBeenCalled();
     expect(done).toHaveBeenCalledTimes(1);
-    // (and from there, half a sector is measured from where the shapes were made: home)
+    // (its shapes follow in the open, a strip a frame, as a cruise's do)
+    sky.update(cam(...near), 0.016);
+    expect(band.bakeFace).toHaveBeenLastCalledWith(0, vantageAt(near).drift, undefined, [0, 2]);
+    // (and from there, half a sector is measured from where the shapes were last whole: home)
+    vi.clearAllMocks();
     sky.jumpTo([SECTOR * 0.6, 0, 0], {});
     sky.update(cam(SECTOR * 0.6, 0, 0), 0.016);
-    expect(band.bakeFace).toHaveBeenCalledTimes(1);
+    expect(band.bakeFace.mock.calls).toEqual([[0, vantageAt([SECTOR * 0.6, 0, 0]).drift]]);
   });
 
   it('does not wait for ever on gas that never comes', async () => {
@@ -207,7 +277,7 @@ describe('the map’s sky', () => {
     sky.dispose();
     sky.dispose();
     expect(held).toHaveBeenCalledTimes(1); // (the page is not left holding its tunnel)
-    expect([band.dispose, gas.dispose, stub.dispose].map((f) => f.mock.calls.length)).toEqual([1, 1, 1]);
+    expect([band.dispose, gas.dispose, stars.dispose, stub.dispose].map((f) => f.mock.calls.length)).toEqual([1, 1, 1, 1]);
     vi.clearAllMocks();
     sky.update(cam(1, 2, 3), 0.016);
     sky.jumpTo(FAR, {});

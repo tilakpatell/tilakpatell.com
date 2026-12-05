@@ -1,3 +1,4 @@
+import { KINDS, NAMES } from './wayside';
 import { describe, expect, it } from 'vitest';
 import { FINDS_KEY, FOUND, POOL, SIGHT, UNSEEN, aboutOf, bearingOf, createFinds, farText, keptFinds, nameOf, readFinds, shortOf } from './finds';
 import { waysideAt, regionsAround } from './wayside';
@@ -35,6 +36,15 @@ describe('what you find out in the free roam', () => {
     expect(nameOf('moonbase')).toBe('Something out there');
     expect(shortOf('moonbase')).toBe('Place');
     expect(aboutOf('moonbase')).toMatch(/\.$/);
+  });
+
+  it('has a name, a short name and a line for every kind the far land may hold (wayside.js’s KINDS)', () => {
+    for (const kind of KINDS) {
+      expect(nameOf(kind), kind).toBe(NAMES[kind]);
+      expect(shortOf(kind), kind).not.toBe('Place');
+      expect(shortOf(kind).length, kind).toBeLessThanOrEqual(8);
+      expect(aboutOf(kind), kind).not.toBe('Not on any map.');
+    }
   });
 
   it('says a bearing as the compass has it, and how far in metres then kilometres', () => {
