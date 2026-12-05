@@ -2211,17 +2211,6 @@
       "galaxy"
     ]
   },
-  "dickansh-arch": {
-    "title": "Temple arch-3DView",
-    "author": "Er.B.Nijithkumar",
-    "authorUrl": "https://sketchfab.com/nijithkumar99",
-    "source": "https://sketchfab.com/3d-models/temple-arch-3dview-a724b52dd9004fc892c59b1b5f5ec1eb",
-    "as": "the arch the portal opens in",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "where": "dickansh",
-    "file": "/models/dickansh/arch.glb"
-  },
   "dickansh-diya": {
     "title": "diwali diya",
     "author": "sinuboy072",
@@ -2243,17 +2232,6 @@
     "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
     "where": "dickansh",
     "file": "/models/dickansh/ganesha.glb"
-  },
-  "dickansh-gopuram": {
-    "title": "Ancient Hindu temple tower, gopuram",
-    "author": "abhi_soni14",
-    "authorUrl": "https://sketchfab.com/abhisheksoni14",
-    "source": "https://sketchfab.com/3d-models/ancient-hindu-temple-tower-gopuram-1449065e882445b188f08ca033d25218",
-    "as": "the gopuram over the gateway",
-    "license": "CC-BY-4.0",
-    "licenseUrl": "http://creativecommons.org/licenses/by/4.0/",
-    "where": "dickansh",
-    "file": "/models/dickansh/gopuram.glb"
   },
   "dickansh-kit": {
     "title": "South Indian Temple - Modular Kit",
