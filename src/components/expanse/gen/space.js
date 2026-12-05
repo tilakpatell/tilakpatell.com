@@ -139,7 +139,7 @@ function appendSystems(sector, outs, { most = Infinity, light = false } = {}) {
       ];
       if (!grid.clear(p) || fixed.some((f) => near(p, f, NEAR))) continue;
       if (outs.length) {
-        if (reach < 0) reach = built(sSeed, ctx, origin).reach;
+        if (reach < 0) reach = built(sSeed, ctx, origin).claim; // (its claim, the reach it had before its planets were spaced out: systems.js)
         if (!clearOfKeepOuts(p, reach, outs)) continue;
       }
       at = p;

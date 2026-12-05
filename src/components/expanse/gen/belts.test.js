@@ -45,9 +45,10 @@ describe('a system’s belt', () => {
       if (s.planets.some((p) => p.orbit > b.outer)) between++;
       else past++;
     }
-    // (most systems' planets leave no room between them, their moons reaching past their neighbours: a belt out past them all is the commoner)
-    expect(between).toBeGreaterThan(5);
-    expect(past).toBeGreaterThan(20);
+    // (planets stand a whole reach and 40 to 400 clear of each other, so most belts have room between two; a
+    // system of one planet, or of planets close set, has its belt out past them all)
+    expect(between).toBeGreaterThan(20);
+    expect(past).toBeGreaterThan(5);
   });
   it('lists a system’s gaps widest first, each wide enough for a belt', () => {
     for (const s of systems.slice(0, 200)) {

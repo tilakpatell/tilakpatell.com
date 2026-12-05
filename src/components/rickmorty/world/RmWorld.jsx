@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { createPortal } from 'react-dom';
-import '@fontsource/luckiest-guy/400.css';
+import '../../../lib/faces/luckiest-guy.css';
 import { useAchievements } from '../../Achievements';
 import { WorldHost, useWorld } from '../../../runtime';
 import { audioContext } from '../../../lib/audio';

@@ -36,7 +36,7 @@ import { KINDS } from './catalogue';
 import { clearOfKeepOuts } from './keepOuts';
 import { nameOf } from './names';
 import { hash64, rngOf } from './seed';
-import { systemReach } from './systems';
+import { systemClaim } from './systems';
 
 export const THING_BASE = 64;
 export const THING_CELLS = 20;
@@ -100,7 +100,7 @@ function prepare(ctx, kinds) {
   const grid = new Map();
   const [ox, oy, oz] = ctx.origin;
   for (const s of ctx.systems) {
-    const reach = (s.reach ?? systemReach(s)) + maxSize;
+    const reach = (s.claim ?? systemClaim(s)) + maxSize;
     const e = [s.at[0] - ox, s.at[1] - oy, s.at[2] - oz];
     if (e.some((v) => Math.abs(v) - reach > SKIN)) continue;
     const lo = e.map((v) => Math.floor((v - reach) / BUCKET));
@@ -170,7 +170,7 @@ function cell(ctx, p, kinds, slot) {
       const dx = at[0] - s.at[0];
       const dy = at[1] - s.at[1];
       const dz = at[2] - s.at[2];
-      const min = s.reach + size;
+      const min = (s.claim ?? s.reach) + size;
       if (dx * dx + dy * dy + dz * dz < min * min) return null;
     }
   }
