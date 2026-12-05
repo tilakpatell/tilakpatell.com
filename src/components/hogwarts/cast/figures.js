@@ -82,6 +82,7 @@ export function loadFigure(name, rt, { bare = false, cut = null } = {}) {
   const load = async (file) => file ? rt?.assets?.gltf?.(`${OWN}/${file}`) : null;
   const p = Promise.all(files.map((file) => load(file).catch(() => null)))
     .then(([g, ...clips]) => made(body, g, clips, entry, { bare }))
+    .then((tpl) => tpl && Object.assign(tpl, { file: model }))
     .catch(() => null);
   templates.set(key, p);
   p.then((tpl) => !tpl && templates.get(key) === p && templates.delete(key));

@@ -10,6 +10,10 @@
 //   each lectern in the way, and where a walker comes in
 // exhibitNear(count, x, z) → the exhibit a walker at (x, z) is standing at
 //   (close enough to read its plaque), or −1
+// underFloor(eye, { x, z, r, h }) → true when the island's floor hides all
+//   of an upright drum standing on it (r its reach, h its height) from an
+//   eye under the floor's level: from a station under the rim, the exhibits
+//   are behind the floor, and needn't be drawn
 
 import { box, round } from './walk';
 
@@ -59,4 +63,19 @@ export function exhibitNear(count, x, z) {
     }
   }
   return best;
+}
+
+// (the floor is solid out to its gold lip: a metre in from the rim, to be sure)
+const SOLID = ISLAND - 1;
+export function underFloor(eye, { x, z, r, h }) {
+  if (!(eye.y < 0)) return false;
+  // A line from the eye to the drum's top crosses the floor's level a share k
+  // of the way from the eye; the top's circle crosses as a circle k times its
+  // size, there. The drum's foot is on the floor, inside it. Everything else
+  // of it crosses between the two (lines through a solid, crossing a plane,
+  // make a solid), so it's hidden if that circle is inside the floor.
+  const k = -eye.y / (h - eye.y);
+  const cx = eye.x + (x - eye.x) * k;
+  const cz = eye.z + (z - eye.z) * k;
+  return Math.hypot(cx, cz) + r * k <= SOLID && Math.hypot(x, z) + r <= SOLID;
 }
