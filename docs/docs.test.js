@@ -1,104 +1,105 @@
-// The docs keep their shapes (docs/DOCUMENTING.md): the entry files point at
-// the rule pages, the map of the docs names everything under docs/, every
-// decision has its four sections and its row in the index, and the templates
-// pass their own checks. What needs the whole tree (a folder of src/ with no
-// architecture entry, a path that is gone) is the measure’s: scripts/health/
-// doc-map.mjs and doc-paths.mjs. The helpers live in this file because a
-// docs test has no module of its own to import from.
+// The docs keep their shapes and their order (docs/DOCUMENTING.md). The rules
+// are scripts/docs-tree.mjs’s, which CI’s Docs check, the CI job and the
+// deploy run with Node alone; here they run in `npm test` over the real
+// tree, and each is tried on a small tree made for it.
 import { describe, expect, it } from 'vitest';
-import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { COMMANDS, POINTS, ROOT, decisionRows, describeProblems, inOrder, outOfOrder, partsOf, problems } from '../scripts/docs-tree.mjs';
 
 const DIR = fileURLToPath(new URL('.', import.meta.url));
-const ROOT = join(DIR, '..');
-const read = (p) => readFileSync(join(ROOT, p), 'utf8');
 
-const headings = (markdown) => markdown.split('\n').filter((l) => l.startsWith('## ')).map((l) => l.trim());
-
-// the wanted ## headings appear in the page in that order (others may stand
-// between them); the first one missing or out of place is named
-export function inOrder(markdown, wanted) {
-  const page = headings(markdown);
-  let at = 0;
-  for (const h of wanted) {
-    const i = page.indexOf(h, at);
-    if (i < 0) return h;
-    at = i + 1;
+// a tree that passes every rule, for a test to break one thing in
+function tree(changes = {}) {
+  const root = mkdtempSync(join(tmpdir(), 'docs-tree-'));
+  const entry = `${POINTS.join('\n')}\n${COMMANDS.join('\n')}\n`;
+  const files = {
+    'AGENTS.md': entry,
+    'CLAUDE.md': entry,
+    'docs/README.md': '`SESSION.md` `architecture.md` `decisions/` `superpowers/` `health/`',
+    'docs/SESSION.md': COMMANDS.join('\n'),
+    'docs/architecture.md': '# A\n\n## Where things live\n\n### Pages\n\n- `src/a/` — a.\n- `src/b/` — b.\n\n### Battlefront\n\n- Hoth on the engine.\n- `src/lib/bf2017/z/` — z.\n- `src/components/battlefront/c/` — c.\n\n## Next\n',
+    'docs/decisions/README.md': '| 2026-01-01 | [One](2026-01-01-one.md): x |\n| 2026-01-02 | [Two](2026-01-02-two.md): y |\n',
+    'docs/decisions/2026-01-01-one.md': '# One\n\n## Context\n\n## Decision\n\n## Consequences\n\n## Revisit when\n',
+    'docs/decisions/2026-01-02-two.md': '# Two\n\n## Context\n\n## Decision\n\n## Consequences\n\n## Revisit when\n',
+    'docs/superpowers/HANDOFF-_template.md': '## The designs\n## Landed\n## Left\n## Checks\n## The owner’s rules\n',
+    'docs/health/budgets.json': '{ "doc-map": 0, "doc-paths": 0 }',
+    'src/a/x.js': '',
+    'src/b/x.js': '',
+    ...changes,
+  };
+  for (const [file, text] of Object.entries(files)) {
+    if (text == null) continue;
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    writeFileSync(join(root, file), text);
   }
-  return null;
+  return root;
 }
+const own = (root) => problems(root, { asTheyAre: [] });
+const checks = async (changes) => (await own(tree(changes))).map((p) => p.check);
 
-describe('the entry files', () => {
-  // what a session must be pointed at, whichever tool reads which file
-  const POINTS = ['docs/README.md', 'docs/SESSION.md', 'docs/DOCUMENTING.md', 'docs/health/RULES.md', '.claude/skills/autopilot/SKILL.md'];
-  const COMMANDS = ['npm run lint', 'npm test', 'npm run build', 'node scripts/health.mjs --check --skip build', 'node scripts/docs-check.mjs'];
-  for (const file of ['AGENTS.md', 'CLAUDE.md']) {
-    it(`${file} points at every rule page and lists the checks`, () => {
-      const md = read(file);
-      expect([...POINTS, ...COMMANDS].filter((p) => !md.includes(p))).toEqual([]);
-    });
-  }
-  it('the session page lists the same checks', () => {
-    const md = read('docs/SESSION.md');
-    expect(COMMANDS.filter((c) => !md.includes(c))).toEqual([]);
+describe('the docs, as they are', () => {
+  it('have every page in its shape and its order', async () => {
+    const found = await problems(ROOT);
+    expect(found, describeProblems(found)).toEqual([]);
   });
 });
 
-describe('the map of the docs', () => {
-  it('names every folder and file straight under docs/', () => {
-    const map = read('docs/README.md');
-    const unnamed = readdirSync(DIR, { withFileTypes: true })
-      .filter((e) => e.name !== 'README.md' && !e.name.endsWith('.test.js'))
-      .map((e) => (e.isDirectory() ? `${e.name}/` : e.name))
-      // a folder by a row of its own or of something in it (`superpowers/specs/`)
-      .filter((name) => !map.includes(name.endsWith('/') ? `\`${name}` : `\`${name}\``));
-    expect(unnamed).toEqual([]);
+describe('the rules, each on a tree made for it', () => {
+  it('a tree that keeps them all passes', async () => {
+    expect(await own(tree())).toEqual([]);
+  });
+
+  it('an entry file must name every rule page and every check', async () => {
+    expect(await checks({ 'AGENTS.md': POINTS.join('\n') })).toContain('entry-files');
+    expect(await checks({ 'CLAUDE.md': null })).toContain('entry-files');
+  });
+
+  it('the map of the docs must name what stands under docs/', async () => {
+    expect(await checks({ 'docs/new.md': 'x' })).toEqual(['docs-map']);
+  });
+
+  it('a decision keeps its four sections and its row, and the rows go oldest first', async () => {
+    expect(await checks({ 'docs/decisions/2026-01-02-two.md': '## Context\n## Decision\n' })).toEqual(['decision-shape']);
+    expect(await checks({ 'docs/decisions/2026-01-03-three.md': readFileSync(join(DIR, 'decisions/_template.md'), 'utf8') })).toEqual(['decision-index']);
+    expect(await checks({ 'docs/decisions/README.md': '| 2026-01-02 | [Two](2026-01-02-two.md): y |\n| 2026-01-01 | [One](2026-01-01-one.md): x |\n' })).toEqual(['decision-index']);
+  });
+
+  it('the architecture map is grouped, each group in path order', async () => {
+    const swap = '# A\n\n## Where things live\n\n### Pages\n\n- `src/b/` — b.\n- `src/a/` — a.\n\n## Next\n';
+    expect(await checks({ 'docs/architecture.md': swap })).toEqual(['architecture-order']);
+    const loose = '# A\n\n## Where things live\n\n- `src/a/` — a.\n- `src/b/` — b.\n\n## Next\n';
+    expect(await checks({ 'docs/architecture.md': loose })).toEqual(['architecture-order', 'architecture-order']);
+  });
+
+  it('a folder of src with no entry is doc-map’s, a path that is gone doc-paths’', async () => {
+    expect(await checks({ 'src/d/x.js': '' })).toEqual(['doc-map']);
+    expect(await checks({ 'docs/SESSION.md': `${COMMANDS.join('\n')}\n\`src/gone.js\`` })).toEqual(['doc-paths']);
+  });
+
+  it('Battlefront is left out: its decisions, its pages, its group’s order, its folders', async () => {
+    expect(await own(tree({
+      'docs/decisions/2026-01-03-bf2-cache.md': '# No sections, no row',
+      'docs/superpowers/HANDOFF-battlefront.md': '`src/gone.js`',
+      'src/components/battlefront/engine.js': '',
+      'src/lib/bf2017/x.js': '',
+    }))).toEqual([]);
   });
 });
 
-describe('the decisions', () => {
-  const SECTIONS = ['## Context', '## Decision', '## Consequences', '## Revisit when'];
-  // written before this test, on other headings. The list only shrinks: an
-  // entry leaves it when it is brought to the shape, and none is added.
-  const AS_THEY_ARE = [
-    '2026-10-12-hoth-at-the-records-clamp.md',
-    '2026-10-12-no-frame-waits-for-a-shader-on-webgpu.md',
-    '2026-10-28-bf2web-pipeline.md',
-    '2026-10-29-bf2-active-cache.md',
-    '2026-10-29-bf2-cache-failure.md',
-    '2026-10-29-bf2-cache-quota.md',
-    '2026-10-29-bf2-deploy-continuity.md',
-    '2026-10-29-bf2-edge-cache.md',
-    '2026-10-29-bf2-entry-return.md',
-    '2026-10-29-bf2-quit-preload-return.md',
-    '2026-12-05-planets-a-whole-reach-apart.md',
-  ];
-  const dir = join(DIR, 'decisions');
-  const entries = readdirSync(dir).filter((f) => /^\d{4}-\d{2}-\d{2}-.+\.md$/.test(f));
-  const index = read('docs/decisions/README.md');
-
-  it('the template has the four sections', () => {
-    expect(inOrder(read('docs/decisions/_template.md'), SECTIONS)).toBe(null);
+describe('the helpers', () => {
+  it('inOrder names the first heading missing or out of place', () => {
+    expect(inOrder('## A\n## X\n## B', ['## A', '## B'])).toBe(null);
+    expect(inOrder('## B\n## A', ['## A', '## B'])).toBe('## B');
   });
-  it('every entry has the four sections, in order', () => {
-    const off = entries.filter((f) => !AS_THEY_ARE.includes(f)).map((f) => [f, inOrder(readFileSync(join(dir, f), 'utf8'), SECTIONS)]).filter(([, missing]) => missing);
-    expect(off).toEqual([]);
+  it('decisionRows and outOfOrder read the index', () => {
+    const rows = decisionRows('| 2026-01-02 | [b](2026-01-02-b.md): x |\n| 2026-01-01 | [a](2026-01-01-a.md): y |');
+    expect(rows).toEqual([{ date: '2026-01-02', file: '2026-01-02-b.md' }, { date: '2026-01-01', file: '2026-01-01-a.md' }]);
+    expect(outOfOrder(rows, (r) => r.date)?.[1].file).toBe('2026-01-01-a.md');
   });
-  it('the list of older entries names only files that are there and still off the shape', () => {
-    expect(AS_THEY_ARE.filter((f) => !entries.includes(f) || !inOrder(readFileSync(join(dir, f), 'utf8'), SECTIONS))).toEqual([]);
-  });
-  it('every entry has its row in the index', () => {
-    expect(entries.filter((f) => !index.includes(`](${f})`))).toEqual([]);
-  });
-  it('the index names no entry that is gone', () => {
-    const rows = [...index.matchAll(/\]\((\d{4}-\d{2}-\d{2}-[^)]+\.md)\)/g)].map((m) => m[1]);
-    expect(rows.filter((f) => !entries.includes(f))).toEqual([]);
-  });
-});
-
-describe('the hand-off’s template', () => {
-  it('has the five sections DOCUMENTING.md gives a hand-off', () => {
-    expect(inOrder(read('docs/superpowers/HANDOFF-_template.md'), ['## The designs', '## Landed', '## Left', '## Checks', '## The owner’s rules'])).toBe(null);
+  it('partsOf reads each entry’s group and key', () => {
+    expect(partsOf('## Where things live\n\n### G\n\n- `src/B/` — b.\n- text\n\n## Next\n- `src/x/`').map((p) => [p.group, p.key])).toEqual([['G', 'src/b/'], ['G', null]]);
   });
 });

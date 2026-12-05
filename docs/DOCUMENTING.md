@@ -1,6 +1,6 @@
 # Writing it down
 
-The site is too large for any session to read whole, and no session remembers the last one. What a session knows on arriving is what the docs say; what the next one knows is what this one wrote. So a change and its page travel in one pull request, each kind of page has one shape, and the checks at the foot of this page hold both.
+This is mandatory for every session, whichever tool runs it (`docs/SESSION.md`). The site is too large for any session to read whole, and no session remembers the last one. What a session knows on arriving is what the docs say; what the next one knows is what this one wrote. So a change and its page travel in one pull request, each kind of page has one shape, and the checks at the foot of this page hold both.
 
 Three rules come before the shapes:
 
@@ -32,19 +32,19 @@ A change can write more than one page. A bug fix that restores what the page alr
 Docs: none, <why no page changes>
 ```
 
-in the pull request’s body or a commit message. The reason is a real one in a few words (“a fix that restores what the entry already says”, “a test added, no behaviour changed”); “n/a” is refused.
+in a commit message (read by every gate: the hook before a push, CI and the deploy) or the pull request’s body (read by CI and the deploy only). The reason is a real one in a few words (“a fix that restores what the entry already says”, “a test added, no behaviour changed”); “n/a” is refused.
 
 ## The shapes
 
 ### An architecture entry
 
-One list item in `docs/architecture.md`, under the heading its part belongs to, in this order. A piece that does not exist is left out; the order stays.
+One list item in `docs/architecture.md`, in the group its part belongs to under “Where things live” (the shell and the classic pages, the front door, the universe map, the galaxy, Battlefront, the worlds, what every part shares), **at the place its path sorts to** in that group (Battlefront’s group excepted: below). Its pieces go in this order; a piece that does not exist is left out, and the order stays.
 
 ```markdown
 - `src/<the folder>/` or `<the files>` — <what it is, in a clause> ([the design](superpowers/specs/…), [the decision](decisions/…)). <Which file owns what, the pure and tested ones named so.> Saves: `tp-…`. Dev hook: `window.__…__`. Checked by `scripts/….mjs`.
 ```
 
-- The path first, backticked, a folder with its trailing slash. That exact string is what `doc-map` looks for.
+- The path first, backticked, a folder with its trailing slash. That exact string is what `doc-map` looks for, and what the group’s order is sorted by.
 - What a file *owns*, not what it contains: “`rules.js` (tested) is the whole island with no drawing in it”.
 - Every storage key the part writes, every `window.__…__` hook, and the script that checks it in a browser. These are what a session cannot guess.
 - A link to the design and the decision rather than their arguments again.
@@ -52,7 +52,7 @@ One list item in `docs/architecture.md`, under the heading its part belongs to, 
 
 ### A decision
 
-`docs/decisions/YYYY-MM-DD-<slug>.md`, from `docs/decisions/_template.md`: **Context**, **Decision**, **Consequences**, **Revisit when**, in that order, under 80 lines, with a row in `docs/decisions/README.md`. Never edited after a week; a change of mind is a new entry that links the old one.
+`docs/decisions/YYYY-MM-DD-<slug>.md`, from `docs/decisions/_template.md`: **Context**, **Decision**, **Consequences**, **Revisit when**, in that order, under 80 lines, with a row in `docs/decisions/README.md` (oldest first: a new entry is the last row). Never edited after a week; a change of mind is a new entry that links the old one.
 
 ### A design
 
@@ -75,19 +75,32 @@ A session that lands work moves its line from “Left” to “Landed” in the 
 
 `docs/stack/_template.md`, its seven headings in order. `docs/health/RULES.md` (“A dependency has a page”) is the rule.
 
+## What is left out: Battlefront
+
+Battlefront is left out of these rules, on the owner’s word (2026-12-05: “Except for battlefront stuff”). It is `bf2-web`’s engine and the 2017 game’s data the site reads ([the decision](decisions/2026-10-29-battlefront-is-bf2-webs-engine.md)), worked on in its own lanes.
+
+- **Its code needs no page.** A change to a Battlefront file passes every gate without a page or a `Docs: none` line; a change that touches Battlefront and something else still writes the page for the something else.
+- **Its pages keep no shape.** Its hand-off, its asset notes and its decisions are held to no sections and need no row; the measure’s `doc-map` and `doc-paths` do not count them.
+- **Its entries keep their order.** The architecture map’s Battlefront group stands as it was written, outside the path order.
+
+What is Battlefront’s is one rule, `scripts/docs-scope.mjs`: a path named for it (`battlefront`, `bf2web`, `bf2-web`, `bf2017`, `bf2-…`: `src/components/battlefront/`, `src/lib/bf2web/`, `src/lib/bf2017/`, `src/data/bf2017/`, the `bf2017-*` and `bf2web-*` scripts and workflows, its decisions and hand-off), or the Worker’s files that serve the engine (`cloudflare/play.js`, `playReturn.js`, `playTimers.js`, `engineCache.js`). Writing Battlefront down is still welcome; it is only not required.
+
 ## The voice
 
 British spelling, curly quotes, sentence case, plain sentences, no Oxford comma. A page says where its numbers come from. A path is backticked and written from the repository’s root (or as a link relative to the page), so the checks can follow it.
 
 ## What holds this
 
+The same script answers at every gate: `scripts/docs-check.mjs` (the change) and `scripts/docs-tree.mjs` (the tree), Node alone, no install. `docs/SESSION.md` (“What holds this”) says where each gate stands; in short:
+
 | the check | what it fails on | where it runs |
 | --- | --- | --- |
-| `node scripts/docs-check.mjs` | code changed with no page changed and no `Docs: none` line | the `Docs` check on every pull request; by hand before a push |
-| `doc-map` (`scripts/health/doc-map.mjs`) | a folder under `src/` with no entry in `docs/architecture.md` (budget 0) | `node scripts/health.mjs --check`, in CI |
+| the change: `node scripts/docs-check.mjs` | code changed with no page changed and no `Docs: none` line | before every push (the git hook, `.githooks/pre-push`, and Claude Code’s own hook); the `Docs` check on every pull request; the deploy, on what each push to `main` brought |
+| the tree: `node scripts/docs-check.mjs --tree` | an entry file that stops pointing at the rule pages; a file under `docs/` the map does not name; a decision without its four sections, its row, or out of date order; an architecture entry outside a group or out of path order; `doc-map` or `doc-paths` over budget | the `CI` job and the `Docs` check on every pull request; the deploy; `npm test` (`docs/docs.test.js`); a warning before a push |
+| `doc-map` (`scripts/health/doc-map.mjs`) | a folder under `src/` with no entry in `docs/architecture.md` (budget 0) | the tree, and `node scripts/health.mjs --check` |
 | `doc-paths` (`scripts/health/doc-paths.mjs`) | more missing files named by the living docs than its budget; the count only falls | the same |
-| `stack-pages` | a package with no page | the same |
-| `docs/docs.test.js` | a decision without its four sections or its row in the index; a file under `docs/` the map does not name; an entry file (`AGENTS.md`, `CLAUDE.md`) that stops pointing at the rule pages | `npm test` |
+| `stack-pages` | a package with no page | `node scripts/health.mjs --check` |
 | `docs/stack/stack.test.js` | a stack page off its template, or naming a file that is gone | `npm test` |
+| the Claude Code hook as a turn ends | code changed with no page and no line, said once a turn | every Claude Code session |
 
 Whether the page written is the right one, and true, no script can tell. That is the session’s care and the reviewer’s.

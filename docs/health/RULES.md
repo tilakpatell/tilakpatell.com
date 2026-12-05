@@ -47,12 +47,14 @@ A record a world reads is a slice. A `.json` imported statically becomes an obje
 
 ## A change leaves its page
 
-A pull request that changes how the site works changes the page that describes it, in the same pull request: `docs/DOCUMENTING.md` says which page each kind of change writes and the shape it keeps, and `docs/SESSION.md` how a session reaches `main`. The docs are the only memory a session has, so a part with no page is found by a grep and understood by reading it whole.
+Mandatory for every session, whichever tool runs it. A pull request that changes how the site works changes the page that describes it, in the same pull request: `docs/DOCUMENTING.md` says which page each kind of change writes and the shape it keeps, and `docs/SESSION.md` how a session reaches `main`. The docs are the only memory a session has, so a part with no page is found by a grep and understood by reading it whole.
 
-- `node scripts/docs-check.mjs` (the `Docs` check on every pull request) fails code changed with no page changed, unless the pull request’s body or a commit says `Docs: none, <why>`.
+- `node scripts/docs-check.mjs` fails code changed with no page changed, unless a commit (or, for CI and the deploy, the pull request’s body) says `Docs: none, <why>`. It runs before every push (git’s `pre-push` hook, which `npm ci` puts in place, and Claude Code’s own hook in `.claude/settings.json`), as the `Docs` check on every pull request, and before every deploy, on what the push to `main` brought.
+- `node scripts/docs-check.mjs --tree` (`scripts/docs-tree.mjs`; the `CI` job, the `Docs` check, the deploy) holds every page to its shape and its order: the decisions’ sections and their index oldest first, the architecture map grouped and in path order, the map of the docs naming everything under `docs/`.
 - `doc-map` counts the folders under `src/components/`, `src/lib/` and `src/` that `docs/architecture.md` does not name by path; it is budgeted at 0, so a new folder fails CI until it has its entry.
 - `doc-paths` counts the files the living docs name (the entry files, the pages straight under `docs/`, `docs/health/`, `docs/autopilot/`, `docs/assets/`, and the hand-offs) that are not there. It is budgeted at its count on the day it landed and may only fall: a path is fixed or, where the page is telling what went, written without its backticks. The dated records are not read.
-- `docs/docs.test.js` holds the decisions to their four sections and their index, the map of the docs to everything under `docs/`, and `AGENTS.md` and `CLAUDE.md` to the same pointers.
+- `docs/docs.test.js` runs the tree’s checks in `npm test` and tests each rule on a tree made for it.
+- Battlefront is left out of every one of these (`scripts/docs-scope.mjs`; `docs/DOCUMENTING.md`, “What is left out”).
 
 ## Evidence is pictures on the bucket
 
@@ -104,3 +106,4 @@ A world's HUD is built from the kit in `src/runtime/hud/` (`index.js` lists the 
 - Skip, quieten or delete a test to get green.
 - Change code and leave its page saying what it used to do.
 - Push to `main`, or merge a pull request with a red check (`docs/SESSION.md`).
+- Push with `--no-verify`, or take a hook out, to get past the docs gate.

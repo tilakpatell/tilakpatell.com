@@ -1,6 +1,6 @@
 # A session, from its start to its merge
 
-What every session does, whoever runs it: Claude Code on the web or on a machine, Codex, or any other agent, and a person too. Work reaches `main` one way, as a pull request that is green and then merged, with the change written down in it. The steps are in order; a step that does not apply is skipped, never reordered.
+What every session does, whoever runs it: Claude Code on the web, in the desktop app, in a terminal or an IDE; Codex; any other agent; a person too. **These steps are mandatory.** Work reaches `main` one way, as a pull request that is green and then merged, with the change written down in it. The steps are in order; a step that does not apply is skipped, never reordered. What holds each step, on the machine, in CI and before the deploy, is the last section of this page.
 
 A scheduled run of the autopilot follows its own skill (`.claude/skills/autopilot/SKILL.md`), which is this page made specific to one improvement a run. Where the two differ, the skill wins for that run.
 
@@ -9,7 +9,7 @@ A scheduled run of the autopilot follows its own skill (`.claude/skills/autopilo
 ```bash
 git fetch origin main
 git checkout -b <branch> origin/main      # or the branch your harness named: use that one and no other
-npm ci
+npm ci                                     # also puts the git hook in place (the docs gate before a push)
 ```
 
 - **The branch.** If the harness names a branch (Claude Code on the web does), work on it. Otherwise `claude/<slug>`, `codex/<slug>` or `<tool>/<slug>`, cut from `origin/main` today, not from a checkout of last week. Nothing is committed on `main` itself; the two exceptions are the autopilot’s, and its skill names them.
@@ -45,7 +45,7 @@ Every change leaves its page, in the same pull request as the code. `docs/DOCUME
 | a dependency added, upgraded or dropped | its page in `docs/stack/` |
 | a rule every session must keep | `docs/health/RULES.md` |
 
-A change that alters nothing a page describes says so in one line of the pull request: `Docs: none, <why>`.
+A change that alters nothing a page describes says so in one line of a commit message: `Docs: none, <why>`. A commit is read by every gate, on the machine, in CI and at the deploy; the pull request’s body is read by CI and the deploy, not by the hook before a push, so the commit is the place. Battlefront is left out: a change to its files needs no page (`docs/DOCUMENTING.md`, “What is left out”).
 
 ## 5. Check
 
@@ -57,12 +57,12 @@ node scripts/health.mjs --check --skip build
 node scripts/docs-check.mjs
 ```
 
-All five green, here, before the push. Anything a visitor sees is also looked at in a browser (`node scripts/autopilot-check.mjs --routes <the routes touched>`, or the area’s own check script, named in its architecture entry). A red check is fixed; a test is never skipped, quietened or deleted to get green.
+All five green, here, before the push. The last is also run for you as you push (step 6): a push whose code changed with no page and no `Docs: none` line is refused. Anything a visitor sees is also looked at in a browser (`node scripts/autopilot-check.mjs --routes <the routes touched>`, or the area’s own check script, named in its architecture entry). A red check is fixed; a test is never skipped, quietened or deleted to get green.
 
 ## 6. Open the pull request
 
 1. Commit: a plain sentence saying what changed; the body says why, and the numbers where something was measured. No model’s name in a commit, a pull request or a comment in the code.
-2. `git push -u origin <branch>`.
+2. `git push -u origin <branch>`. The docs gate runs first (the git hook, and in Claude Code the session’s own hook); a refused push is answered with the page or the line it asks for, never with `--no-verify`.
 3. Open the pull request to `main` with the template’s four headings filled in (`.github/pull_request_template.md`): what changed, why, the checks that ran, the docs. Open it at once, even as a draft, so other sessions can see which files are taken.
 
 ## 7. Merge
@@ -70,7 +70,7 @@ All five green, here, before the push. Anything a visitor sees is also looked at
 A pull request is merged by the session that opened it, once all of this holds:
 
 - The work is whole. Nothing half-done reaches `main`.
-- Every check is green: `CI`, `AI`, `Docs` and the three `Worlds`. `Multiplayer` is evidence, not a gate: a red run is read, then fixed or explained in the pull request.
+- Every check is green: `CI` (which holds every page to its shape), `AI`, `Docs` (the change and its page) and the three `Worlds`. `Multiplayer` is evidence, not a gate: a red run is read, then fixed or explained in the pull request.
 - The branch has `main` merged into it, without conflict.
 - The owner did not ask for it to be left open. “Open the pull request and stop” is obeyed: say that it is waiting, and for what.
 
@@ -82,10 +82,27 @@ A check that stays red and cannot be fixed in the session is not merged round. T
 
 The report at the end is a few lines: what changed, the pull request’s link, the numbers, what is left and where that is written down. If the session ends before the merge, the pull request’s description carries the same, so the next session can pick it up without this one’s memory.
 
+## What holds this
+
+Each gate runs the same script, `scripts/docs-check.mjs`, so a session meets the same answer wherever it is.
+
+| where | when | what it does |
+| --- | --- | --- |
+| Claude Code (`.claude/settings.json`, `scripts/hooks/claude.mjs`) | a session starts | prints the brief of this page and puts the git hook in place |
+| | before a Bash `git push` | runs the docs gate on the commits being pushed and refuses the push when it fails; refuses `--no-verify` |
+| | a turn ends | once a turn, sends the session back when code changed with no page and no line |
+| git (`.githooks/pre-push`, put in place by `npm ci` through `scripts/hooks/install.mjs`) | before any push, from any tool | the docs gate on the refs being pushed |
+| the `Docs` check (`.github/workflows/docs.yml`) | every pull request, and every edit to its body | the change and its pages, and every page in its shape |
+| the `CI` job (`.github/workflows/ci.yml`) | every pull request | every page in its shape (`--tree`), the docs’ tests in `npm test`, `doc-map` and `doc-paths` in the measure |
+| the deploy (`.github/workflows/deploy.yml`) | every push to `main`, before anything is built | the change the push brought and its pages, and every page in its shape; on a failure that deploy stops before the build, and the site stays as it was until a push that passes |
+
+The repository sets no required check on GitHub (the desktop runner’s pull requests get no checks, and the autopilot pushes its backlog to `main`), so a red `Docs` check does not lock the merge button: the rule above (“every check is green”) is what keeps it shut, and the deploy is what refuses what got past.
+
 ## Never
 
 - A push to `main`, a force-push, or a rebase of a branch someone else has seen.
 - A merge with a red or a missing check; two pull requests merged as one piece of work.
 - A change to code with no page and no `Docs: none` line.
+- A push with `--no-verify`, or a hook taken out, to get past the docs gate.
 - A key, a token or a password printed or committed.
 - Another session’s open files; a reformat or a rename of lines you are not changing.

@@ -9,7 +9,7 @@ The record of choices the site has made, so the next session that asks “why no
 - Under 80 lines. Link the spec that holds the long version rather than copying it.
 - Never edited after a week. A change of mind is a new entry that links the old one; the old one stays as it was, so the record shows what was known when.
 - Written when a session makes or touches a choice, not retroactively.
-- Started from `_template.md`. `docs/docs.test.js` holds every entry to the four sections and to its row below; the entries older than the test that have other headings are listed in it, and that list only shrinks.
+- Started from `_template.md`. The rows below go oldest first: a new entry is the last row. `scripts/docs-tree.mjs` (run by `docs/docs.test.js`, CI and the deploy) holds every entry to the four sections, to its row and to that order; the entries older than the test that have other headings are listed in it, and that list only shrinks.
 
 ## Entries
 
@@ -81,3 +81,4 @@ The record of choices the site has made, so the next session that asks “why no
 | 2026-12-05 | [The films’ own lines first, wherever a world has them said](2026-12-05-the-films-own-lines-first.md): a clip with a `voice` is played by `voicedSrc` in place of the made voice for the same words from the same voice; the export leaves those lines out |
 | 2026-12-05 | [Generated orbits keep Kepler’s law, and a system goes round one way](2026-12-05-generated-orbits-keep-keplers-law-one-way.md): moons and companions turn the planets’ way; a year in sixty-fourths of a turn over 2^22 s, the hand-made worlds’ law; neighbours’ moons still cross, the generator’s to re-lay |
 | 2026-12-05 | [Bloom glows the light over the line, and falls away from the sharpest](2026-12-05-bloom-glows-the-light-over-the-line.md): one house bloom on both renderers (`lib/three/bloomPass.js`, `bloomNode.js`), three’s passes kept; the bright pass glows only what is over the threshold, over a soft knee and under a soft peak; the five mips fall from the sharpest by the radius (the widest 1.5 % of the glow, not 20 %); the galaxy, the lens chain and Battlefront’s record keep their own |
+| 2026-12-05 | [The docs gate runs on the machine, on the pull request and before the deploy, the docs are sorted, and Battlefront is left out](2026-12-05-the-docs-gate-runs-everywhere.md): git’s `pre-push` hook and Claude Code’s hooks before every push, the `Docs` check reading every commit, a docs step in `CI`, the gate first in the deploy; the waiver in a commit; the architecture map grouped in path order, the index in sections; Battlefront’s code, pages and entries outside every rule |
