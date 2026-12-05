@@ -139,6 +139,18 @@ export default function HogwartsWorld() {
   const [choices, setChoices] = useState(null);
   const [ride, setRide] = useState(false);
   const menu = useRef(null);
+  // (the brand column's foot, measured: the toast hangs under it, not across it. The kit hangs it under the
+  // top row's buttons, and a room's long name with an objective under it reached lower than they do)
+  useEffect(() => {
+    const hud = menu.current?.closest('.hud');
+    const brand = hud?.querySelector('.hud-brand');
+    if (!brand || typeof ResizeObserver !== 'function') return undefined;
+    const fit = () => hud.style.setProperty('--hp-brand-b', `${Math.round(brand.getBoundingClientRect().bottom - hud.getBoundingClientRect().top)}px`);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(brand);
+    return () => ro.disconnect();
+  }, []);
   const line = useRef(null);
   const bubble = useRef(null);
   const card = useRef(null);

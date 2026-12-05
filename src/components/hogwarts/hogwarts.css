@@ -47,4 +47,8 @@
 .hogwarts-hud .hud-prompt { box-shadow: var(--hud-shadow); }
 .hogwarts-hud .hud-prompt-verb { font-family: var(--hud-title-face); font-weight: 700; letter-spacing: 0.02em; }
 .hogwarts-toast { font-family: var(--hud-title-face); font-weight: 600; letter-spacing: 0.02em; box-shadow: var(--hud-shadow); }
+/* (under the brand column as well as the top row's buttons: HogwartsWorld.jsx measures its foot) */
+.hogwarts-hud .hogwarts-toast { top: max(var(--hud-under), calc(var(--hp-brand-b, 0px) + 0.5rem)); }
+/* (and, while the Map's disc stands in the right column, narrow enough to stand clear of it, as the lessons' choices do) */
+.hogwarts-hud:has(.hogwarts-map-disc) .hogwarts-toast { max-width: min(32rem, calc(100% - 2rem), max(18rem, calc(100% - 2 * (var(--hud-pad-r, 1rem) + 15.5rem)))); }
 .hogwarts-list .hud-list-head p { font-family: var(--hud-title-face); font-weight: 700; }
