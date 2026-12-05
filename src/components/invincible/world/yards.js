@@ -1,11 +1,10 @@
 // The Graysons' suburb's yards, as plain data from ./map.js's world: what
 // stands round each house besides the house itself. Hedges and flower beds
-// along the fronts, a path from the door to the pavement, a post box at
-// the kerb, bins by the drive, a car on most drives and some at the kerb,
-// a basketball hoop or a swing or a washing line here and there, a light
-// by every front door, a few people out in their yards; and which of the
-// kit's trees stands for each of the map's yard trees (./yardKit.js draws
-// them). Pure, from the map alone and its seed, so a test holds all of it
+// along the fronts, bushes at the corners, a stepping-stone path from the
+// door to the pavement, a light by every front door, a car on most drives
+// and some at the kerb (for the city's fleet of car models to park); and
+// which of the kit's trees stands for each of the map's yard trees
+// (./yardKit.js draws them, every one a kit model). Pure, from the map alone and its seed, so a test holds all of it
 // out of the houses, off the streets (the kerb's parked cars in the
 // parking strip, never the lane), off the Graysons' lawn where he lands,
 // their door and the photo of home from the street.
@@ -19,7 +18,7 @@
 import { SPAWN, SUBURB, rng } from './map';
 
 export const YTILE = 100;
-export const KINDS = ['hedges', 'beds', 'flowers', 'bushes', 'paths', 'postboxes', 'bins', 'cars', 'hoops', 'swings', 'lines', 'porch', 'people'];
+export const KINDS = ['hedges', 'beds', 'flowers', 'bushes', 'paths', 'cars', 'porch'];
 
 export const yardTileOf = (x, z) => `${Math.floor(x / YTILE)},${Math.floor(z / YTILE)}`;
 export function yardTilesNear(x, z, r) {
@@ -80,10 +79,10 @@ function clearSpots(world) {
 // how likely each thing is round an ordinary house, and round one on the
 // Graysons' street (the first street a visitor sees: the best kept)
 const ODDS = {
-  plain: { beds: 0.75, hedge: 0.42, bush: 0.6, drive: 0.55, kerb: 0.16, post: 0.92, bins: 0.62, hoop: 0.1, swing: 0.1, line: 0.14, person: 0.08, side: 0.35 },
-  best: { beds: 1, hedge: 0.75, bush: 1, drive: 0.7, kerb: 0.25, post: 1, bins: 0.7, hoop: 0.2, swing: 0.2, line: 0.2, person: 0.4, side: 0.8 },
+  plain: { beds: 0.75, hedge: 0.42, bush: 0.6, drive: 0.55, kerb: 0.16, side: 0.35 },
+  best: { beds: 1, hedge: 0.75, bush: 1, drive: 0.7, kerb: 0.25, side: 0.8 },
 };
-const CAR_KINDS = [0, 0, 0, 1, 1, 3]; // saloons mostly, SUVs, the odd van (./life.js's carGeometry; no cabs at home)
+const CAR_KINDS = [0, 0, 0, 1, 1, 3]; // saloons mostly, SUVs, the odd van (./life.js's kinds; no cabs at home)
 
 export function planYards(world) {
   const tiles = new Map();
@@ -150,43 +149,13 @@ export function planYards(world) {
       const [x, z] = at(-outward * 1.3, 0.08);
       put('porch', { x, y: 2.3, z, yaw });
     }
-    // the path from the door to the pavement
-    if (!isHome) {
-      const [x, z] = at(0, 3.1);
-      put('paths', { x, z, yaw, len: 5.8, w: 1.1 });
-    }
-    // a basketball hoop at the head of the drive, beside it, its board out over the drive to the street
-    let hoop = null;
-    if (isHome || roll(P.hoop)) {
-      const [x, z] = at(f.drive - h.x + outward * 2.3, 0.9);
-      if (isHome || ok(x, z, 0.4)) {
-        take(x, z, 0.5);
-        hoop = { x, z, yaw, arm: f.drive - x };
-        put('hoops', hoop);
-      }
-    }
-    // bins by the drive (on bin day, out at the kerb by the post box)
-    const binDay = roll(0.22);
-    if (roll(P.bins)) {
-      const m = 1 + (roll(0.5) ? 1 : 0);
-      for (let k = 0; k < m; k++) {
-        const [x, z] = binDay ? at(f.drive - h.x + outward * (3.3 + k * 0.8), 7.9) : at(f.drive - h.x + outward * 2.3, 1.9 + k * 0.85);
-        if (!ok(x, z, 0.45)) continue;
-        take(x, z, 0.45);
-        put('bins', { x, z, yaw: binDay ? yaw : yaw + outward * s * (Math.PI / 2), tone: r() });
-      }
-    } else r();
-    // a post box at the kerb, by the drive's mouth
-    if (!isHome && roll(P.post)) {
-      const [x, z] = at(f.drive - h.x + outward * 2.4, 8.6);
-      if (ok(x, z, 0.3)) {
-        take(x, z, 0.4);
-        put('postboxes', { x, z, yaw, tone: r() });
-      }
+    // the path from the door to the pavement: a stone every metre (the Graysons' is the landmarks' walk)
+    if (!isHome) for (let v = 0.6; v < 5.8; v += 1.05) {
+      const [x, z] = at((r() - 0.5) * 0.12, v);
+      put('paths', { x, z, yaw: yaw + (r() - 0.5) * 0.2, pick: r() });
     }
     // the flower beds along the front, either side of the door, their flowers in them
     const door = isHome ? 2.5 : 1.5;
-    const beds = [];
     const driveIn = Math.abs(f.drive - h.x) < h.w / 2 + 1.8 ? [f.drive - h.x - 2, f.drive - h.x + 2] : null;
     if (roll(P.beds)) {
       for (const [u0, u1] of [
@@ -202,7 +171,6 @@ export function planYards(world) {
         if (b - a < 1.4) continue;
         const [x, z] = at((a + b) / 2, 0.75);
         put('beds', { x, z, yaw, len: b - a, d: 1.1 });
-        beds.push(x);
         for (let u = a + 0.6; u < b - 0.4; u += 1.25 + r() * 0.5) {
           const [fx, fz] = at(u, 0.7 + (r() - 0.5) * 0.3);
           put('flowers', { x: fx, z: fz, yaw: r() * Math.PI * 2, s: 0.4 + r() * 0.18, pick: r() });
@@ -275,35 +243,6 @@ export function planYards(world) {
         put('cars', { x, z, yaw: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: CAR_KINDS[Math.floor(r() * CAR_KINDS.length)], colour: r(), kerb: true });
       }
     } else r();
-    // out back: a swing set, a washing line
-    let line = null;
-    if (roll(P.line)) {
-      const [x, z] = at((r() - 0.5) * 3, -h.d - Math.min(3.4, f.deep - 1.5));
-      if (ok(x - 2.5, z, 0.4) && ok(x + 2.5, z, 0.4) && ok(x, z, 0.5)) {
-        for (const dx of [-2.5, 0, 2.5]) take(x + dx, z, 0.6);
-        line = { x, z, yaw: 0, len: 5, tone: r() };
-        put('lines', line);
-      }
-    }
-    if (roll(P.swing)) {
-      const [x, z] = at((r() < 0.5 ? -1 : 1) * (3 + r() * 3), -h.d - Math.min(f.deep - 2.4, 5.4 + r() * 2));
-      if (ok(x, z, 1.9)) {
-        take(x, z, 2);
-        put('swings', { x, z, yaw: 0, tone: r() });
-      }
-    }
-    // somebody out: shooting hoops, at the beds, hanging the washing, by the car or on the lawn
-    if (!isHome && roll(P.person)) {
-      const tone = r();
-      const choices = [];
-      if (hoop) choices.push(['hoop', hoop.x + hoop.arm, f.face + s * 4, yaw + Math.PI]);
-      // (on the Graysons' street, out front where they're seen)
-      if (line && !best) choices.push(['line', line.x + 1.2, line.z + s * 0.7, yaw + Math.PI]);
-      if (beds.length) choices.push(['garden', beds[0], f.face + s * 1.9, yaw + Math.PI]);
-      choices.push(['lawn', ...at(-outward * (2.5 + r() * 2), 3.6 + r() * 1.2), yaw + (r() - 0.5)]);
-      const [pose, x, z, face] = choices[Math.floor(r() * choices.length)];
-      if (pose !== 'lawn' || ok(x, z, 0.4)) put('people', { x, z, yaw: face, pose, tone, phase: r() * 10 });
-    }
   });
   return { tiles, trees };
 }

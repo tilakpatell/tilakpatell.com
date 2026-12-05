@@ -19,18 +19,15 @@ describe('the suburb’s yards', () => {
     expect(again.trees).toEqual(plan.trees);
   });
 
-  it('dresses most houses: hedges, beds, cars, post boxes, bins, porch lights and a few people', () => {
+  it('dresses most houses: hedges, beds of flowers, bushes, paths, porch lights and cars', () => {
     const n = world.houses.length;
     expect(every('porch').length).toBe(n);
-    expect(every('postboxes').length).toBeGreaterThan(n * 0.8);
     expect(every('beds').length).toBeGreaterThan(n * 0.6);
     expect(every('hedges').length).toBeGreaterThan(n * 0.4);
     expect(every('cars').length).toBeGreaterThan(n * 0.6);
-    expect(every('bins').length).toBeGreaterThan(n * 0.4);
     expect(every('flowers').length).toBeGreaterThan(n);
     expect(every('bushes').length).toBeGreaterThan(n);
-    for (const k of ['hoops', 'swings', 'lines', 'people']) expect(every(k).length).toBeGreaterThan(n * 0.05);
-    expect(every('people').length).toBeLessThan(n * 0.3);
+    expect(every('paths').length).toBeGreaterThan(n * 4);
   });
 
   it('files each thing under the tile it stands in', () => {
@@ -71,7 +68,7 @@ describe('the suburb’s yards', () => {
     // the landmarks draw the home's own walk, mailbox and car: the plan adds none
     const f = houseFrame(home);
     const mine = (it) => Math.abs(it.x - home.x) < 13 && Math.abs(it.z - f.face) < 12;
-    for (const k of ['postboxes', 'paths']) expect(every(k).filter(mine)).toHaveLength(0);
+    expect(every('paths').filter(mine)).toHaveLength(0);
     expect(every('cars').filter((c) => mine(c) && !c.kerb)).toHaveLength(0);
   });
 
@@ -82,7 +79,6 @@ describe('the suburb’s yards', () => {
     expect(at('beds').length).toBeGreaterThan(0);
     expect(at('bushes').length).toBeGreaterThanOrEqual(2);
     expect(at('flowers').length).toBeGreaterThanOrEqual(4);
-    expect(at('hoops')).toHaveLength(1);
     // every house on the street gets a hedge or beds, and bushes
     const street = world.houses.filter((h) => !h.home && h.yaw === home.yaw && Math.abs(h.z - home.z) < 1 && Math.abs(h.x - home.x) < 140);
     expect(street.length).toBeGreaterThan(3);
