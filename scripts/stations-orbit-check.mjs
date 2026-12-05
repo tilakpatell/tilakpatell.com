@@ -13,8 +13,8 @@
 //           station once it shuts; Escape shuts it
 //   trip    the autopilot from Projects to Contact (cruise): the seconds until the
 //           trip ends (auto cleared, at Contact), and where the ship is then
-//   hand    flown in by hand: put 12 past Contact's park at rest, nose on
-//           it, the throttle held a moment: the seconds until it is at Contact
+//   hand    flown in by hand: put 16 short of being at Contact, at rest,
+//           nose on it, the throttle (W) held: the seconds until it is at Contact
 //   foot    down at a station on foot (__universe().land()), if a station
 //           can be landed at; another quarter year on
 //   flat    the flat map (3D off) at two times, a quarter year apart: the
@@ -214,7 +214,7 @@ try {
       const u = window.__universe();
       const c = u.worlds().movers.find((x) => x.id === 'contact').at;
       const out = Math.hypot(c[0], c[2]);
-      const d = 23.52 + 4 + 30 + 12;
+      const d = 23.52 + 8 + 16; // (16 short of where it counts as at Contact: its reach + 8, ship.js's ORBIT_IN)
       const x = c[0] + (c[0] / out) * d;
       const z = c[2] + (c[2] / out) * d;
       const heading = Math.atan2(-(c[0] - x), -(c[2] - z));
@@ -223,9 +223,12 @@ try {
       return Math.hypot(x - c[0], z - c[2]);
     });
     await page.waitForFunction(() => window.__universe().at !== 'contact', null, { timeout: 30000, polling: 250 }).catch(() => {});
+    await page.mouse.click(640, 600); // (the page's focus, as a pilot's first click gives it)
     await page.keyboard.down('w');
-    const hand = await until(page, 'contact', (r) => r.at === 'contact', 60);
+    const trace = [];
+    const hand = await until(page, 'contact', (r) => r.at === 'contact', 60, (r, secs) => trace.push([Math.round(secs), r2(len(sub(r.ship, r.station))), r2(r.speed)]));
     await page.keyboard.up('w');
+    console.log(`hand      [secs, off, speed]: ${JSON.stringify(trace.slice(0, 12))}`);
     await page.waitForTimeout(4000);
     const r = await read(page, 'contact');
     report.hand = { from: r2(put), secs: hand.secs, at: r.at, off: r2(len(sub(r.ship, r.station))) };
