@@ -9,9 +9,22 @@
 // the whole disc burns brighter, so it blooms as the flat disc it takes over
 // from did (the far layer's).
 //
-// createStarMaterial({ colour, seed, glow = 3 }) → THREE.ShaderMaterial; its uniforms:
+// With `corona` the same one draw is the star and the light round it: the
+// ball is drawn out to STAR_CORONA.reach of its radii, from inside, and each
+// pixel works out where its line of sight meets the star. Where it does, the
+// surface, at the surface's own depth; where it passes by, the corona, added
+// over what is behind it: a bright skin at the limb, a glow that thins with
+// height, and streamers that turn slowly. The limb is an edge a pixel soft,
+// where the ball's own was a stair. Without it a star is a planet-sized ball
+// with weather.
+//
+// createStarMaterial({ colour, seed, glow = 3, corona = false }) → THREE.ShaderMaterial; its uniforms:
 //   uTime (starTime's seconds: the boil; a clock that stands still leaves a still star), uColor (the
 //   colour, linear), uGlow, uSeed (whole numbers: its own stretch of the noise)
+//   with corona: transparent (its glow added, its surface whole), drawn from inside, its depth written
+//   a pixel at a time; on starShell()'s geometry, never a plain unit ball
+// starShell() → the unit shell a corona'd star is drawn on (shared; its bounds reach the corona's edge)
+// STAR_CORONA: { reach (radii the light reaches to), shell (the mesh's, a little past it) }
 // starTime(t) → the seconds its uTime takes, from any clock (kept small: see below)
 // starSeed(text) → [x, y, z]: whole numbers from a star's id, the same every time
 // STAR_SURFACE: its numbers (the granules' and cells' frequencies a radius, how fast it boils)
@@ -58,7 +71,7 @@ void main() {
 }`;
 
 const f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
-export const STAR_FRAG = /* glsl */ `
+const STAR_HEAD = /* glsl */ `
 uniform float uTime;
 uniform vec3 uColor;
 uniform float uGlow;
@@ -68,8 +81,8 @@ varying vec3 vN;
 varying float vFar;
 ${NOISE}
 ${PLASMA_FLOW}
-void main() {
-  vec3 n = normalize(vObj);
+// the surface where the line of sight meets it: n out from the middle, mu how square on it is seen
+vec3 starSurface(vec3 n, float mu) {
   vec3 P = plasmaPoint(n, plasmaTurn(n.y, uTime + uSeed.x));
   float foot = max(length(dFdx(P)), length(dFdy(P)));
   float t = uTime * ${f(STAR_SURFACE.boil)};
@@ -94,20 +107,102 @@ void main() {
   col += tops * smoothstep(0.78, 1.15, heat) * 0.6;
   col *= 1.0 - 0.8 * spot;
   // the limb: darker, and redder
-  float mu = clamp(dot(normalize(vN), normalize(cameraPosition - vW)), 0.0, 1.0);
   col *= 0.38 + 0.62 * pow(mu, 0.5);
   col *= mix(vec3(1.0, 0.68, 0.5), vec3(1.0), smoothstep(0.0, 0.6, mu));
   // from far off it burns as one light, in its own colour; close in it is
   // held under that, so the tone map leaves its colour and only its tops bloom
-  col = mix(col * 0.62, uColor, vFar * 0.85);
-  gl_FragColor = vec4(col * uGlow, 1.0);
+  return mix(col * 0.62, uColor, vFar * 0.85);
+}`;
+export const STAR_FRAG = /* glsl */ `${STAR_HEAD}
+void main() {
+  float mu = clamp(dot(normalize(vN), normalize(cameraPosition - vW)), 0.0, 1.0);
+  gl_FragColor = vec4(starSurface(normalize(vObj), mu) * uGlow, 1.0);
   #include <colorspace_fragment>
 }`;
 
-export function createStarMaterial({ colour = '#ffffff', seed = [0, 0, 0], glow = 3 } = {}) {
+// The corona's half. The shell's far side is what is drawn (so a ship inside
+// the corona still sees it), and the pixel's line of sight is followed to the
+// star: `near` is how far along it comes nearest the middle, `miss` by how
+// much. The depth written is the surface's where it is met, and the middle's
+// where it is passed, so a planet in front covers star and corona alike and
+// one behind is covered by the star and only lit over by the corona.
+export const STAR_CORONA = Object.freeze({ reach: 2.1, shell: 2.2, skin: 0.045, glow: 0.42, rays: 7 });
+export const STAR_CORONA_VERT = /* glsl */ `
+varying vec3 vW;
+varying vec3 vMid;
+varying float vR;
+varying float vFar;
+uniform vec2 uFar;
+void main() {
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vW = w.xyz;
+  vMid = modelMatrix[3].xyz;
+  vR = length(modelMatrix[0].xyz);
+  float away = length(cameraPosition - vMid) / max(vR, 1e-6);
+  vFar = smoothstep(uFar.x, uFar.y, away);
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+export const STAR_CORONA_FRAG = /* glsl */ `
+uniform mat4 projectionMatrix;
+varying vec3 vMid;
+varying float vR;
+${STAR_HEAD.replace('varying vec3 vObj;\n', '').replace('varying vec3 vN;\n', '')}
+float depthAt(vec3 p) {
+  vec4 c = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  return clamp(0.5 * c.z / c.w + 0.5, 0.0, 1.0);
+}
+void main() {
+  vec3 d = normalize(vW - cameraPosition);
+  vec3 to = vMid - cameraPosition;
+  float near = dot(to, d);
+  if (near <= 0.0) discard;
+  vec3 by = cameraPosition + d * near - vMid; // (from the middle to the line of sight's nearest point)
+  float miss = length(by);
+  float soft = max(fwidth(miss), vR * 1e-4);
+  float on = 1.0 - smoothstep(vR - soft, vR + soft, miss);
+  vec3 col = vec3(0.0);
+  vec3 at = cameraPosition + d * near;
+  if (on > 0.0) {
+    float m = min(miss, vR);
+    float in_ = sqrt(max(vR * vR - m * m, 0.0));
+    vec3 hit = at - d * in_;
+    vec3 n = normalize(hit - vMid);
+    col = starSurface(n, clamp(dot(n, -d), 0.0, 1.0)) * on;
+    if (on > 0.5) at = hit;
+  }
+  // the light round it, by its height over the limb in the star's radii
+  float h = max(miss / vR - 1.0, 0.0);
+  float edge = 1.0 - smoothstep(${f(STAR_CORONA.reach * 0.55 - 1)}, ${f(STAR_CORONA.reach - 1)}, h);
+  vec3 q = by / max(miss, 1e-6);
+  float t = uTime * ${f(STAR_SURFACE.boil)};
+  // streamers: brighter along some ways out than others, each drifting
+  float rays = fbm(q * ${f(STAR_CORONA.rays)} + uSeed + vec3(0.0, t * 0.6, 0.0), 3.0);
+  float skin = exp(-h / ${f(STAR_CORONA.skin)});
+  // (a streamer reaches further out, it isn't a brighter spoke: the light's fall with height is what varies)
+  float glow = ${f(STAR_CORONA.glow)} / (1.0 + (34.0 - 24.0 * rays) * h * h) * (0.85 + 0.3 * rays);
+  vec3 hot = mix(uColor, vec3(1.0, 0.97, 0.92), 0.35);
+  // (far off the star is one flat light and its corona only a faint halo, so the far disc it takes over from is matched)
+  vec3 corona = (hot * skin * 0.9 + uColor * glow) * edge * (1.0 - on) * mix(1.0, 0.5, vFar);
+  gl_FragColor = vec4((col + corona) * uGlow, on);
+  gl_FragDepth = depthAt(at);
+  #include <colorspace_fragment>
+}`;
+
+// A shell every corona'd star shares: a ball out past the corona's reach (its flat faces dip
+// inside their corners' radius, so the corners sit a little further out than the light goes).
+let shell = null;
+export function starShell() {
+  if (!shell) {
+    shell = new THREE.SphereGeometry(STAR_CORONA.shell, 24, 12);
+    shell.computeBoundingSphere();
+  }
+  return shell;
+}
+
+export function createStarMaterial({ colour = '#ffffff', seed = [0, 0, 0], glow = 3, corona = false } = {}) {
   return new THREE.ShaderMaterial({
-    vertexShader: STAR_VERT,
-    fragmentShader: STAR_FRAG,
+    vertexShader: corona ? STAR_CORONA_VERT : STAR_VERT,
+    fragmentShader: corona ? STAR_CORONA_FRAG : STAR_FRAG,
     uniforms: {
       uTime: { value: 0 },
       uColor: { value: new THREE.Color(colour) },
@@ -117,5 +212,8 @@ export function createStarMaterial({ colour = '#ffffff', seed = [0, 0, 0], glow 
     },
     toneMapped: false,
     fog: false,
+    // (the corona is added over what is behind it and the surface covers it: colour as it is, alpha
+    // the surface's cover. From inside the shell, so a ship in the corona still sees the star)
+    ...(corona ? { transparent: true, side: THREE.BackSide, depthWrite: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor } : {}),
   });
 }

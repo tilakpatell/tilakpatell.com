@@ -112,7 +112,9 @@ export function createRogues(group, { make, prepare = null, tier = 'mid', most =
           if (star) sunDir.set(star.at[0] - e.at[0], star.at[1] - e.at[1], star.at[2] - e.at[2]);
           else sunDir.copy(HOME).sub(body.group.position);
           if (sunDir.lengthSq() < 1e-9) sunDir.set(0, 1, 0);
-          sunDir.normalize();
+          // (the body's shader works in the world's axes and the map turns with the ship: the way to its
+          // star is turned with it, or its day side swings round as the ship steers)
+          sunDir.normalize().transformDirection(body.group.parent.matrixWorld);
           const k = star ? Math.min(ROGUE_LIGHT.most, Math.max(ROGUE_LIGHT.least, star.strength ?? ROGUE_LIGHT.least)) : ROGUE_LIGHT.least;
           sunColour.set(star?.colour ?? '#ffffff').multiplyScalar(k * 1.25);
           body.setSuns(sun);

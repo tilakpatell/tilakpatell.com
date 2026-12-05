@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { NOISE } from './noiseGlsl';
-import { STAR_FRAG, STAR_SURFACE, STAR_VERT, createStarMaterial, starSeed, starTime } from './starSurface';
+import { STAR_CORONA, STAR_CORONA_FRAG, STAR_CORONA_VERT, STAR_FRAG, STAR_SURFACE, STAR_VERT, createStarMaterial, starSeed, starShell, starTime } from './starSurface';
 
 describe('a star’s surface', () => {
   it('is its own light in its own colour, over the bloom, tone mapped by no one', () => {
@@ -56,5 +56,35 @@ describe('a star’s surface', () => {
     }
     // (the fastest term: the grain's, nine times the boil; a float holds 1/1024 of a cell there)
     expect(STAR_SURFACE.wrap * STAR_SURFACE.boil * 9).toBeLessThan(2 ** 24 / 1024);
+  });
+
+  it('with a corona is still one draw: the same surface, the light round it added, its own depth written', () => {
+    const a = createStarMaterial({ colour: '#ffb56c', seed: starSeed('A'), corona: true });
+    const b = createStarMaterial({ colour: '#aaccff', seed: starSeed('B'), corona: true });
+    expect(a.fragmentShader).toBe(STAR_CORONA_FRAG);
+    expect(a.vertexShader).toBe(STAR_CORONA_VERT);
+    expect(a.fragmentShader).toBe(b.fragmentShader);
+    // (the surface is the plain star's own text, not a copy that could drift)
+    const surface = STAR_FRAG.slice(STAR_FRAG.indexOf('vec3 starSurface('), STAR_FRAG.indexOf('void main()'));
+    expect(surface.length).toBeGreaterThan(500);
+    expect(STAR_CORONA_FRAG).toContain(surface);
+    expect(STAR_CORONA_FRAG).toContain('gl_FragDepth');
+    expect(STAR_CORONA_FRAG).not.toContain('varying vec3 vObj');
+    expect(a.transparent).toBe(true);
+    expect(a.depthWrite).toBe(true);
+    expect(a.side).toBe(THREE.BackSide);
+    expect([a.blendSrc, a.blendDst]).toEqual([THREE.OneFactor, THREE.OneMinusSrcAlphaFactor]);
+    expect(a.toneMapped).toBe(false);
+    a.dispose();
+    b.dispose();
+  });
+
+  it('draws a corona’d star on a shell past the light’s reach, even at its flat faces’ middles, with fewer triangles than the ball had', () => {
+    const g = starShell();
+    expect(starShell()).toBe(g);
+    expect(g.boundingSphere.radius).toBeCloseTo(STAR_CORONA.shell, 6);
+    // (a face's middle dips to the cosine of half its span, across both ways round)
+    expect(STAR_CORONA.shell * Math.cos(Math.PI / 24) * Math.cos(Math.PI / 24)).toBeGreaterThan(STAR_CORONA.reach);
+    expect(g.index.count / 3).toBeLessThan(32 * 20 * 2);
   });
 });
