@@ -177,6 +177,9 @@
   max-width: 560px;
   text-align: center;
 }
+.dk-flat-go {
+  margin-top: 18px;
+}
 .dk-loading {
   position: absolute;
   inset: 0;
@@ -506,21 +509,6 @@
   font-size: 0.9rem;
   line-height: 1.4;
 }
-.dk-flash {
-  position: absolute;
-  inset: 0;
-  z-index: 5;
-  pointer-events: none;
-  background: radial-gradient(circle, #fff8e8 0%, #ffd48a 45%, #ff7a20 100%);
-  opacity: 0;
-  animation: dk-flash 3.6s ease both;
-}
-@keyframes dk-flash {
-  0%, 45% { opacity: 0; }
-  62%, 68% { opacity: 1; }
-  100% { opacity: 0; }
-}
-
 /* the catalogue */
 .dk-catalogue {
   padding-top: 72px;
@@ -620,9 +608,6 @@
   .dk-spinner,
   .dk-panel {
     animation: none;
-  }
-  .dk-flash {
-    animation-duration: 1.6s;
   }
 }
 

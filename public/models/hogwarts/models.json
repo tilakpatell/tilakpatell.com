@@ -79,6 +79,31 @@
       }
     }
   },
+  "bust": {
+    "url": "/models/hogwarts/props/bust.glb",
+    "group": "props",
+    "what": "a white marble bust of an invented elderly scholar, long-bearded, in a high-collared robe, on a round fluted marble pedestal",
+    "size": [
+      1.15,
+      1.75,
+      0.65
+    ],
+    "made": "meshy",
+    "by": "made for this site",
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "cuts": {
+      "mid": {
+        "file": "/models/hogwarts/props/bust.glb",
+        "tris": 6000,
+        "bytes": 199620
+      },
+      "lo": {
+        "file": "/models/hogwarts/props/bust.lo.glb",
+        "tris": 2000,
+        "bytes": 73920
+      }
+    }
+  },
   "candle": {
     "url": "/models/hogwarts/hall/candle.glb",
     "group": "hall",
@@ -256,6 +281,31 @@
         "file": "/models/hogwarts/hall/house-table.lo.glb",
         "tris": 1802,
         "bytes": 94000
+      }
+    }
+  },
+  "owl": {
+    "url": "/models/hogwarts/props/owl.glb",
+    "group": "props",
+    "what": "an owl perched upright on a stub of branch, its wings folded, a pale brown and cream plumage the owlery recolours per owl (tawny, barn, snowy)",
+    "size": [
+      0.17,
+      0.42,
+      0.17
+    ],
+    "made": "meshy",
+    "by": "made for this site",
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "cuts": {
+      "mid": {
+        "file": "/models/hogwarts/props/owl.glb",
+        "tris": 4000,
+        "bytes": 318388
+      },
+      "lo": {
+        "file": "/models/hogwarts/props/owl.lo.glb",
+        "tris": 1400,
+        "bytes": 109784
       }
     }
   },
