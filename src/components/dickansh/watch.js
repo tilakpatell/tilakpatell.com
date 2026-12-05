@@ -13,7 +13,9 @@
 // valid(msg, now) → is this, off the wire, a show
 // jumped(prev, next) → did the player move by the viewer's own hand between
 //   two reads ({ t, at }): back, or on by more than the clock explains
-// embedOf(show, now, origin) → the player's address
+// embedOf(show, now, origin, player?) → the player's address (PLAYERS: the
+//   one that sets no cookie, then YouTube's own; faultOf says when to turn
+//   to the second and what to say when neither plays it)
 // quadCss(w, h, q) → the CSS transform that lays a w × h box on the four
 //   corners q = [x, y] × 4 (top left, top right, bottom right, bottom left)
 
@@ -21,6 +23,25 @@ export const DRIFT = 1.5; // seconds a player may be out before it's put right
 const ID = /^[\w-]{11}$/;
 const HOSTS = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com'];
 export const PLAYER = 'https://www.youtube-nocookie.com';
+// Where a video is asked for, in turn: the site that sets no cookie, then
+// YouTube's own, which now and then plays what the first says is unavailable.
+export const PLAYERS = [PLAYER, 'https://www.youtube.com'];
+
+// What the player's own error means for whoever is watching (its codes:
+// 2 a bad id, 5 a player that can't, 100 gone or private, 101 and 150 its
+// owner lets it play on YouTube alone, 153 a page that didn't say who it is).
+// 'again': worth asking the other player; then what to say of it.
+export function faultOf(code, tried = 0) {
+  if (code === 100 || code === 2) return 'gone';
+  if (tried + 1 < PLAYERS.length) return 'again';
+  return code === 101 || code === 150 ? 'owner' : 'fault';
+}
+export const FAULTS = {
+  gone: 'That video is gone, or private. Put another on.',
+  owner: 'Its owner only lets this one play on YouTube itself. Put another on, or open it there.',
+  fault: 'The player won’t start this one here. Put another on, or open it on YouTube.',
+};
+export const onYouTube = (v) => `https://www.youtube.com/watch?v=${v}`;
 
 export function videoOf(text) {
   const s = String(text ?? '').trim();
@@ -53,9 +74,9 @@ export function jumped(prev, next) {
   return moved < -1 || moved - (next.at - prev.at) / 1000 > DRIFT;
 }
 
-export function embedOf(show, now, origin) {
+export function embedOf(show, now, origin, player = PLAYER) {
   const q = new URLSearchParams({ enablejsapi: '1', autoplay: show.on ? '1' : '0', playsinline: '1', rel: '0', start: String(Math.floor(whereAt(show, now))), origin });
-  return `${PLAYER}/embed/${show.v}?${q}`;
+  return `${player}/embed/${show.v}?${q}`;
 }
 
 // the unit square onto the four corners (Heckbert's), then the box onto the square

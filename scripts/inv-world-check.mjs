@@ -71,6 +71,9 @@ const SHOTS = {
   levy: { drive: [['dim', 'burnt'], ['go', [40, 60, 200], Math.PI, 'air'], ['wait', 1500]], time: 'night', pitch: -0.2 },
   cavalry: { drive: [['go', [22, 9, 46], Math.PI, 'air'], ['spawn', 'mauler', 4, [22, 0, 24]], ['wait', 4500]], pitch: -0.22 },
   curb: { p: [44, 3, 120], mode: 'air', yaw: Math.PI, pitch: -0.12 },
+  crossing: { p: [40, 26, 124], mode: 'air', yaw: Math.PI, pitch: -1.35 },
+  subroad: { p: [-1980, 3, 150], mode: 'air', yaw: Math.PI, pitch: -0.12 },
+  subtop: { p: [-1980, 13, 177], mode: 'air', yaw: Math.PI, pitch: -1.35 },
   // the streets lived in (./streetLifeKit.js): the kerb's parked cars and the shops' awnings from the pavement, and the shops lit at night
   shops: { p: [47.5, 2.2, 148], mode: 'air', yaw: Math.PI * 0.86, pitch: -0.06 },
   shopsnight: { p: [47.5, 2.2, 148], mode: 'air', yaw: Math.PI * 0.86, pitch: -0.06, time: 'night' },
@@ -83,6 +86,9 @@ const SHOTS = {
   levystreet: { drive: [['dim', 'burnt'], ['go', [768, 3, 772], -2.64, 'air'], ['wait', 1500]], time: 'night', pitch: -0.04 },
   streetnight: { p: [40, 18, 200], mode: 'air', yaw: Math.PI, pitch: -0.22, time: 'night' },
   downtown: { p: [-300, 140, 600], mode: 'air', yaw: Math.PI * 0.9, pitch: -0.12 },
+  // what stands on the roofs (./roofs.js, ./roofKit.js): downtown's from 60 m over them by day; the skyline from 1,400 m at night
+  roofs: { p: [760, 80, 600], mode: 'air', yaw: Math.PI, pitch: -0.5 },
+  highnight: { p: [-900, 1400, 1500], mode: 'air', yaw: Math.PI * 0.85, pitch: -0.45, time: 'night' },
   high: { p: [-900, 1400, 1500], mode: 'air', yaw: Math.PI * 0.85, pitch: -0.45 },
   suburb: { p: [-2060, 30, 330], mode: 'air', yaw: Math.PI, pitch: -0.25 },
   river: { p: [1150, 25, 600], mode: 'air', yaw: Math.PI, pitch: -0.05 },
@@ -93,6 +99,7 @@ const SHOTS = {
   heli: { follow: 'heli', back: 34, up: 6, turn: 0.6, pitch: -0.1 },
   helinight: { follow: 'heli', back: 60, up: 20, turn: 1.2, pitch: -0.35, time: 'night' },
   harbour: { p: [1300, 35, 2440], mode: 'air', yaw: Math.PI * 0.8, pitch: -0.14 },
+  ski: { follow: 'skier', back: 30, up: 6, side: 12, turn: 1.1, pitch: -0.2 }, // the speedboat and its water-skier in the bay
   drowned: { drive: [['dim', 'drowned'], ['go', [-40, 30, 150], Math.PI * 0.75, 'air'], ['wait', 2500]], pitch: -0.25 }, // the drowned city's boats in its streets
   boost: { p: [0, 220, 900], mode: 'air', v: [0, 0, -250], yaw: Math.PI, pitch: -0.1 },
   porch: { place: 'home', back: 9, up: 1.5 },

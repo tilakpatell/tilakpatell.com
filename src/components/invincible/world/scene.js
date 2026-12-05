@@ -18,6 +18,7 @@ import { CAST, asset } from '../cast';
 import { createChallenges } from './challenges';
 import { DAD, newDad, stepDad } from './companions';
 import { buildCity } from './city';
+import { addRoofs } from './roofs';
 import { anyOf, standing } from './foes';
 import { createVillains } from './villains';
 import { createFlightFx } from './fx';
@@ -71,7 +72,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
   const engine = createStage(rt, { exposure: 1, fov: FOV, near: 0.3, far: 26000, bloom: ART.bloom, onSlow });
   const { scene, camera } = engine;
   const small = engine.small;
-  const world = buildWorld();
+  const world = addRoofs(buildWorld()); // (what stands on the roofs is solid too: ./roofs.js)
 
   const ground = buildGround(world, { small });
   const fleet = createFleet({ tier: engine.tier }); // the cars as models, the traffic's and the kerbs' (./cars.js)
@@ -819,7 +820,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
         traffic = stepTraffic(traffic, frameDt, { cx: camera.position.x, cz: camera.position.z, yaw: sim.yaw, scare });
         life.update(traffic, frameDt, camera, look?.night ?? 0);
       }
-      skyLife.update(frameDt, { hero: h.p, speed, night: look?.night ?? 0, dim, hold: sim.hold });
+      skyLife.update(frameDt, { hero: h.p, speed, night: look?.night ?? 0, dim, hold: sim.hold, follow: { ferry: waterLife.ferry } });
       waterLife.update(frameDt, { night: look?.night ?? 0, dim, hold: sim.hold, camera });
       // the burnt city's embers, up off the street round him
       if (dim.embers && !calm && stride++ % 5 === 0) fx.vfx.sparks(new THREE.Vector3(h.p[0] + (Math.random() - 0.5) * 60, Math.max(h.p[1] - 20, groundAt(h.p[0], h.p[2])) + 1, h.p[2] + (Math.random() - 0.5) * 60), { count: 4, speed: 2.5, color: 0xffa040, to: 0x401000, life: 2.4, size: 0.16, dir: UPV, spread: 0.6, gravity: -0.6 });
@@ -949,9 +950,11 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
       course.dispose();
       ghosts.dispose();
       city.streets.dispose();
+      city.roofs.dispose();
       skyLife.dispose();
       waterLife.dispose();
       city.streetLife.dispose();
+      city.paving.dispose();
       fleet.dispose();
       marsSite?.dispose();
       for (const c of casts) c.dispose();
