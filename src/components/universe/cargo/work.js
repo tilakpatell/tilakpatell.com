@@ -17,6 +17,10 @@
 //   presses(id) → this visit's presses of a field so far }
 //   market(), crew(), room(): thunks (the scene's props.market, state.kind, state.core.hold);
 //   areaOf(cube) → the area (market/areas.js); spill({ at, goods, from, seed, toward }) → pieces
+// DROP: what a ship shot down sheds, now and then (a hunter's or a pirate's: their hold's
+//   scraps, never their bounty's worth); dropOf(key) → [{ good, n }] for that kill, the same for
+//   the same key; DROP_WORTH: what it's worth a kill on average at the goods' base (the pacing
+//   model counts it in a fight's pay: ships/pacing.js)
 
 import { GOODS } from '../market/goods';
 import { MINED_OUT, WORKS, yieldOf } from '../market/yields';
@@ -24,6 +28,22 @@ import { CARGO, HOLD } from '../words';
 
 export const WORK_AS = Object.freeze({ rock: 'field', ice: 'icefield', workings: 'derelict' });
 const ROCKY = new Set(['field', 'icefield']);
+
+export const DROP = Object.freeze({ scrap: 0.25, components: 0.05 });
+export const DROP_WORTH = Object.entries(DROP).reduce((n, [good, k]) => n + k * GOODS[good].base, 0);
+// (a number in [0, 1) from the key and a draw: FNV-1a, enough for a roll)
+const roll = (key, k) => {
+  let h = 2166136261 >>> 0;
+  for (const c of `${key}|${k}`) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  h ^= h >>> 13;
+  h = Math.imul(h, 0x5bd1e995) >>> 0;
+  return ((h ^ (h >>> 15)) >>> 0) / 4294967296;
+};
+export function dropOf(key) {
+  return Object.entries(DROP)
+    .filter(([, k], i) => roll(key, i) < k)
+    .map(([good]) => ({ good, n: 1 }));
+}
 
 const listOf = (got) => got.map((g) => `${g.n} ${GOODS[g.good].name.toLowerCase()}`).join(', ');
 

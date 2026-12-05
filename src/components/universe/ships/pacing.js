@@ -11,6 +11,7 @@
 //   targets(ship) → { mk2, allMk3, firstMk5 } in minutes
 
 import { EARN } from '../economy';
+import { DROP_WORTH } from '../cargo/work';
 import { PRICE } from '../market/prices';
 import { worthOf } from '../explore/values';
 import { coreStats, SYSTEMS } from './profiles';
@@ -21,6 +22,9 @@ import { TIER_PRICE } from './tiers';
 export const PLAY = Object.freeze({
   kills: [0.8, 1.1, 1.3, 1.5, 1.7], // hunters a minute, a fight in three: a better ship kills quicker
   killPay: (EARN.killHunter.credits + EARN.killPirate.credits) / 2,
+  // what a kill sheds and is gathered (cargo/work.js's DROP, at its base: sold where it's dropped, so
+  // no haul, and a gather share of it, the rest drifting off in the fight)
+  killDrop: DROP_WORTH * 0.7,
   // the share of a fight's pay the hull's repairs take after it (ships/repairs.js): less on a better
   // ship, whose shields (Mk V's twice Mk I's) let less of the fight through to wear the hull
   repairs: [0.15, 0.13, 0.11, 0.09, 0.07],
@@ -49,7 +53,7 @@ const coreAt = (ship, tier) => {
 
 export function perMinute(tier, ship = 'neutral') {
   const d = at(PLAY.workAt, tier);
-  const combat = at(PLAY.kills, tier) * PLAY.killPay * at(PLAY.danger, tier) * (1 - at(PLAY.repairs, tier));
+  const combat = at(PLAY.kills, tier) * (PLAY.killPay * at(PLAY.danger, tier) + PLAY.killDrop) * (1 - at(PLAY.repairs, tier));
   const explore = at(PLAY.systemsAt, tier) * (worthOf('system', d) + PLAY.planets * worthOf('planet', d));
   const hold = coreAt(ship, tier).hold;
   const haul = Math.min(PRICE.haulMost, 1 + PRICE.haulPer * Math.min(d, 10));

@@ -73,3 +73,14 @@ describe('mining and salvage, worked loose', () => {
     expect(market.isEmpty('f4')).toBe(true);
   });
 });
+
+describe('what a ship shot down sheds', () => {
+  it('sheds now and then, the same for the same kill, at about DROP’s rates', async () => {
+    const { DROP, DROP_WORTH, dropOf } = await import('./work');
+    expect(dropOf('k1')).toEqual(dropOf('k1'));
+    const N = 4000;
+    const all = Array.from({ length: N }, (_, i) => dropOf(`kill:${i}`)).flat();
+    for (const [good, k] of Object.entries(DROP)) expect(all.filter((g) => g.good === good).length / N).toBeCloseTo(k, 1);
+    expect(DROP_WORTH).toBeLessThan(10);
+  });
+});
