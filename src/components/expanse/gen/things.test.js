@@ -4,7 +4,7 @@ import { KINDS } from "./catalogue";
 import { keepOutsNear } from "./keepOuts";
 import { UNIVERSE, sectorSeedOf } from "./seed";
 import { makeSector } from "./sector";
-import { addBodies, systemReach } from "./systems";
+import { addBodies, systemClaim } from "./systems";
 import {
   THING_BASE,
   THING_CELLS,
@@ -86,7 +86,9 @@ describe("thingsOf", () => {
     }
   });
   it("leaves keep-outs and systems clear", () => {
-    const reach = ctx.systems.map(systemReach);
+    // (a system's claim: the reach it had before its planets were spaced out, which the lattice is still
+    // kept off, so no thing a link names went. About twenty things a sector now lie where a planet passes.)
+    const reach = ctx.systems.map(systemClaim);
     for (let i = 0; i < set.count; i++) {
       const p = [0, 1, 2].map((a) => ctx.origin[a] + set.at[i * 3 + a]);
       for (const k of ctx.outs) {
@@ -192,10 +194,10 @@ describe("clearance, forced", () => {
   it("has a free site to aim at", () => {
     expect(free).not.toBeNull();
   });
-  it("drops a thing whose site is inside a system's reach", () => {
-    const hit = { ...ctx, outs: [], systems: [{ at: spot, reach: 1 }] };
+  it("drops a thing whose site is inside a system's claim", () => {
+    const hit = { ...ctx, outs: [], systems: [{ at: spot, reach: 1, claim: 1 }] };
     expect(thingInCell(hit, slot)).toBeNull();
-    const miss = { ...ctx, outs: [], systems: [{ at: spot.map((v) => v + 5000), reach: 1 }] };
+    const miss = { ...ctx, outs: [], systems: [{ at: spot.map((v) => v + 5000), reach: 1, claim: 1 }] };
     expect(thingInCell(miss, slot)).not.toBeNull();
     expect(thingsOf(hit).things.slot).not.toContain(slot);
   });
