@@ -95,11 +95,13 @@ export function createHat({ kit, load = null, tier = 'high' }) {
   const uOn = uniform(0);
   const brimMat = new MeshBasicNodeMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false });
   brimMat.userData.noHouse = true;
-  const q = uv().sub(vec2(0.5, 0.36)).mul(vec2(1.0, 2.3));
+  // (the gap a wide one, two fifths of the view's height, and the felt a brown that takes the hall's light: it was
+  // a slot a sixth of the height in near-black, and on a dim screen the Hat's sixteen seconds read as a black one)
+  const q = uv().sub(vec2(0.5, 0.4)).mul(vec2(1.0, 1.5));
   const d = length(q);
   const fibre = mx_fractal_noise_float(vec3(uv().mul(vec2(40, 12)), float(1)), 3).mul(0.5).add(0.5);
-  const edge = smoothstep(0.34, 0.5, d.add(fibre.mul(0.05)));
-  brimMat.colorNode = vec3(0.09, 0.065, 0.04).mul(fibre.mul(0.6).add(0.4)).mul(smoothstep(0.62, 0.38, d).mul(0.8).add(0.2));
+  const edge = smoothstep(0.4, 0.56, d.add(fibre.mul(0.05)));
+  brimMat.colorNode = vec3(0.2, 0.15, 0.1).mul(fibre.mul(0.6).add(0.4)).mul(smoothstep(0.62, 0.38, d).mul(0.8).add(0.2));
   brimMat.opacityNode = edge.mul(uOn);
   const brim = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), brimMat);
   brim.renderOrder = 9999;
