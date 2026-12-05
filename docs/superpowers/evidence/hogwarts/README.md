@@ -1473,6 +1473,7 @@ Not done in code: the trees are still the kit’s low-poly models; the cards’ 
 - **The plants**: each blade a pale midrib and a darker edge, two greens down the bench, the light through them from behind.
 - **The benches**: the great doors’ weathered oak, so the castle timber’s grain and joints read (they were the house’s darkest, one brown).
 - **The glasshouse**: its iron a painted green that takes a highlight and rusts a hand up from the ground; its glass grimy toward the sills and in soft patches, glossy where clean (`placed.js`’s `glazed`, `fine`).
+- **The floor and the far doorway** (`outside9-greenhouse-floor.webp`, main on the left): the lawn’s grass blades grew up through the floor, a spiky turf between the benches; under the glass (`ground.js`’s `underGlass`, tested) the ground map now paints no grass and a packed gravel floor, darker and damp under the benches, so neither the blades nor the lawn’s scans stand there. The glasshouse model’s doorways were painted pure black, a flat hole at the gable’s middle: they are an oak door of boards now (`glazed`). Professor Sprout’s door stands beside it, and offers “Professor Sprout’s office” from inside since the rooms lane registered the room.
 
 ## Rooms, round nine (2026-12-05)
 

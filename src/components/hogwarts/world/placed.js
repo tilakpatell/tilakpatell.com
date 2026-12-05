@@ -134,7 +134,12 @@ export function glazed(material, { fine = false, base = 0 } = {}) {
     const rust = smoothstep(0.45, 0.05, up).mul(patch.mul(0.6).add(0.4));
     const iron = mix(tint.mul(0.85), vec3(0.24, 0.12, 0.05), rust);
     const glass = mix(tint, tint.mul(vec3(0.78, 0.74, 0.62)), grime.mul(0.6));
-    m.colorNode = mix(iron, glass, pale);
+    // (the model's doorways are painted pure black, a flat hole in the gable: there, an oak door of boards, its
+    // grain run up them; the iron is a green, so only the doors are this dark)
+    const doorway = smoothstep(0.05, 0.02, max(tint.r, max(tint.g, tint.b)));
+    const board = fract(p.x.add(p.z).mul(5.5));
+    const oak = vec3(0.12, 0.07, 0.035).mul(smoothstep(0, 0.08, board).mul(smoothstep(1, 0.92, board)).mul(0.35).add(0.65)).mul(sin(p.y.mul(31).add(p.x.mul(7))).mul(0.06).add(1));
+    m.colorNode = mix(mix(iron, oak, doorway), glass, pale);
     m.opacityNode = mix(float(1), float(0.3).add(grime.mul(0.25)), pale);
     m.roughnessNode = mix(mix(float(0.42), float(0.85), rust), mix(float(0.06), float(0.5), grime), pale);
     m.metalnessNode = mix(float(0.25), float(0), pale);
