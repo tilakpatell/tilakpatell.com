@@ -161,13 +161,16 @@ export const FLAME_HEART = 2.6;
 // jet. A jet is the engines every ship came with; the rest are what's
 // strapped on in the hangar (modules.js) or a crew's own drive.
 //   jet     a hard, clean burn with diamonds in it
-//   slot    the Falcon's broad band: a sheet of light, hardly a diamond
+//   slot    the Falcon's broad band: not jets but one sheet of light off the
+//           whole of it, its sections' flames as wide all the way down so they
+//           run together, streaked along its length, thinning to nothing (its
+//           corkscrew is −1: the shader's word for a sheet)
 //   rocket  a solid booster: wide, boiling, ragged, spreading as it goes
 //   ion     a thin, steady needle, half as long again
 //   plasma  portal fluid: a green corkscrew that never sits still
 export const FLAME_STYLES = {
   jet: { shape: [0.34, 1, 1, 0], long: 1 },
-  slot: { shape: [0.16, 1, 0, 0], long: 1 },
+  slot: { shape: [0.1, 1, 0, -1], long: 0.62 },
   rocket: { shape: [0.95, 0.62, 0.3, 0], long: 1.15 },
   ion: { shape: [0.07, 1.7, 0, 0], long: 1.5 },
   plasma: { shape: [0.6, 0.9, 0, 1], long: 1.1 },
@@ -270,7 +273,8 @@ vec3 flame(vec3 p) {
   ${steps > 8 ? 'float fine = lumps(q * 2.7 + 11.0);' : 'float fine = coarse;'}
   // portal fluid corkscrews: its middle line winds round the axis as it goes
   float wind = zr * 1.15 - uTime * 13.0 + vSeed;
-  vec2 mid = vStyle.w * 0.3 * z * (1.0 - z) * 4.0 * vec2(cos(wind), sin(wind));
+  float sheet = step(vStyle.w, -0.5);
+  vec2 mid = max(vStyle.w, 0.0) * 0.3 * z * (1.0 - z) * 4.0 * vec2(cos(wind), sin(wind));
   // its edge: swelling just out of the nozzle (a jet is harder than the
   // nothing it's let out into), then drawn out to a point; a loose fire
   // spreads as it goes instead, and every edge is pulled about by the lumps
@@ -279,6 +283,12 @@ vec3 flame(vec3 p) {
   float spread = mix(1.0 + 1.5 * z, 1.0, clamp(vStyle.y, 0.0, 1.0)) / max(vStyle.y, 1.0);
   float edge = swell * taper * spread * (1.0 + ragged * 1.5 * (coarse - 0.5) * smoothstep(0.0, 0.3, z));
   float d = length(p.xy - mid) / max(edge, 1e-3);
+  // a sheet keeps its width down its whole length (so the sections of one
+  // band meet and are one light) and only thins; streaks run along it
+  float across = abs(p.x) / 0.95;
+  float thick = abs(p.y) / max(swell * pow(1.0 - z, 0.4), 1e-3);
+  float streaks = lumps(vec3(p.x * 4.5 + vSeed, 0.0, zr * 0.16 - flow * 0.1));
+  if (sheet > 0.5) d = pow(pow(across, 4.0) + pow(thick, 4.0), 0.25);
   // A jet has an edge: where it meets the nothing round it, it burns (its
   // skin the brightest of its sheath), and inside that it's clear fire. Drawn
   // as a haze with no edge it read as a smear of light, not an exhaust (the
@@ -286,8 +296,11 @@ vec3 flame(vec3 p) {
   float inside = smoothstep(1.06, 0.74, d);
   float skin = smoothstep(0.35, 0.9, d) * inside;
   float sheath = (0.5 * inside + 0.3 * skin) * pow(1.0 - z, 0.75) * (1.0 - ragged * 0.6 * (1.0 - fine));
+  if (sheet > 0.5) sheath = 0.55 * inside * pow(1.0 - z, 1.5) * (0.5 + 0.9 * streaks);
   // the heart: a third as wide, burnt out before the flame is
   float heart = exp(-d * d * 13.0) * pow(max(0.0, 1.0 - z * 1.22), 1.35) * (0.86 + 0.28 * fine);
+  // (a sheet's heart is the line of the band itself, bright where it leaves the hull)
+  if (sheet > 0.5) heart = exp(-thick * thick * 5.0) * smoothstep(1.02, 0.8, across) * pow(max(0.0, 1.0 - z * 1.7), 1.8) * (0.7 + 0.5 * streaks);
   // the diamonds a hard-driven jet stands in itself: one every 2.6 nozzle
   // radii, each fainter than the last, none in a pilot light, hard and
   // many when it boosts
