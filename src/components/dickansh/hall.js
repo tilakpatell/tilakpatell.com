@@ -38,6 +38,12 @@ export const ROWS = [0.1, 1.95, 3.8];
 const HALF = 4.87; // half a row, armrest to armrest
 // the stack of red sandalwood, a row of logs narrower at each height: [half its width, its top]
 const PILE = [[1.28, 0.62], [0.96, 1.16], [0.64, 1.7], [0.32, 2.24]];
+// what stands behind the seats (./foyer.js builds each where these say): the
+// operator's booth round the projector, the ticket window, and the board of
+// today's shows ({ x, z, turn, hw, hd }: its middle, and half its width and depth)
+export const BOOTH = { x: 0, z: 7.95, turn: 0, hw: 1.35, hd: 1.2 };
+export const TICKETS = { x: -6, z: 6.3, turn: 0.35, hw: 0.92, hd: 0.8 };
+export const SHOWS = { x: 6.3, z: 7, turn: -0.4, hw: 1.05, hd: 0.14 };
 
 export const HALL = {
   floor: FLOOR,
@@ -47,7 +53,7 @@ export const HALL = {
     box(0, -6.2, 7.8, 1.2, 0.5), // the stage in front of them
     // (a row is its seats and, behind them, their backs: the knee room between rows is floor)
     ...ROWS.flatMap((z) => [box(0, z, HALF, 0.45, 0.6), box(0, z + 0.45, HALF, 0.1, 1.32)]),
-    box(0, 7.5, 0.4, 0.55, 3), // the projector on its stand
+    ...[BOOTH, TICKETS, SHOWS].map((f) => box(f.x, f.z, f.hw, f.hd, 3, f.turn)), // the projector in its booth, the ticket window, the shows' board
     box(-8.348, 0.812, 1.85, 0.22, 6.7, 0.5), // the fans' cut-out and its bamboo
     box(8.62, 2.996, 1.12, 0.54, 2.25, -0.5), // the HOUSE FULL board on its easel
     ...PILE.map(([hw, top]) => box(8.5, -2.4, hw, 1.42, top)), // the logs

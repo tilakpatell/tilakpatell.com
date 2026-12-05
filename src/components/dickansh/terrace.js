@@ -2,7 +2,11 @@
 // hung in the void below its rim, for a place that isn't an exhibit (the
 // towel area, the picture hall). And the few shapes those places share.
 //
-// buildTerrace({ radius, kit, keep }) → a Group, its floor at y = 0
+// buildTerrace({ radius, kit, keep, floor? }) → a Group, its floor at y = 0
+//   (`floor`: { material, metres, shade?(x, z) }, a floor of the place's own
+//   in place of the island's stone: its picture a tile `metres` a side, and
+//   each corner lightened or darkened where feet have worn it)
+// floorDisc({ radius, metres, shade, step, around }) → that floor's geometry
 // tint(geometry, colour) → the geometry, every corner that colour (for one
 //   merged mesh of many colours)
 // bulbFrame({ w, h, y, z, count, keep }) → { mesh, chase(t, rate, lit) }: the
@@ -13,6 +17,8 @@
 // place(group, { angle, out, y, flip, face }) → the group set on the circle
 //   round the island, its front (+z) along the circle (or turned to `face`)
 // worldPose(group, target, camera) → a camera stop, from the group's own space
+// nearOnly(far) → a Group for a place's small things: drawn while the camera
+//   is within `far` metres of the place's middle, left out beyond
 
 import * as THREE from 'three';
 
@@ -25,11 +31,44 @@ export function tint(geo, hex) {
   return geo;
 }
 
-export function buildTerrace({ radius, kit, keep }) {
+// a floor as rings of corners, so wear can be coloured into it corner by
+// corner; its UVs are its own metres over the tile's
+export function floorDisc({ radius, metres = 1, shade = null, step = 0.55, around = 96 }) {
+  const rings = Math.max(2, Math.round(radius / step));
+  const pos = [0, 0, 0];
+  const uv = [0, 0];
+  const first = shade ? shade(0, 0) : [1, 1, 1];
+  const col = [...first];
+  const idx = [];
+  for (let j = 1; j <= rings; j++)
+    for (let i = 0; i < around; i++) {
+      const a = (i / around) * Math.PI * 2;
+      const [x, z] = [Math.cos(a) * radius * (j / rings), Math.sin(a) * radius * (j / rings)];
+      pos.push(x, 0, z);
+      uv.push(x / metres, z / metres);
+      col.push(...(shade ? shade(x, z) : [1, 1, 1]));
+    }
+  const at = (j, i) => 1 + (j - 1) * around + (i % around);
+  for (let i = 0; i < around; i++) idx.push(0, at(1, i + 1), at(1, i));
+  for (let j = 1; j < rings; j++) for (let i = 0; i < around; i++) idx.push(at(j, i), at(j, i + 1), at(j + 1, i), at(j, i + 1), at(j + 1, i + 1), at(j + 1, i));
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export function buildTerrace({ radius, kit, keep, floor = null }) {
   const g = new THREE.Group();
-  const top = new THREE.Mesh(keep(new THREE.CylinderGeometry(radius, radius, 0.5, 72)), [kit.stone, kit.floor, kit.gold]);
+  const top = new THREE.Mesh(keep(new THREE.CylinderGeometry(radius, radius, 0.5, 72, 1, Boolean(floor))), floor ? kit.stone : [kit.stone, kit.floor, kit.gold]);
   top.position.y = -0.25;
   g.add(top);
+  if (floor) {
+    const laid = new THREE.Mesh(keep(floorDisc({ radius, ...floor })), floor.material);
+    g.add(laid);
+  }
   const lip = new THREE.Mesh(keep(new THREE.TorusGeometry(radius, 0.16, 10, 96)), kit.gold);
   lip.rotation.x = Math.PI / 2;
   g.add(lip);
@@ -119,4 +158,15 @@ export function place(group, { angle, out, y, flip = false, face = null }) {
 export function worldPose(group, target, camera) {
   group.updateMatrixWorld(true);
   return { target: group.localToWorld(new THREE.Vector3(...target)), camera: group.localToWorld(new THREE.Vector3(...camera)) };
+}
+
+// keys on a keyboard and pegs on a line are nothing but corners from the
+// island or the next station: what's added to this is drawn only from near
+export function nearOnly(far = 42) {
+  const lod = new THREE.LOD();
+  const near = new THREE.Group();
+  lod.addLevel(near, 0);
+  lod.addLevel(new THREE.Object3D(), far);
+  near.holder = lod; // (add `holder` to the place, things to the group)
+  return near;
 }
