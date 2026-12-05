@@ -4,13 +4,21 @@
    the game's own faces, as its widgets name them (src/lib/bf2017/ui/'s
    fontFor): Univers Condensed for its labels, RaxusPrime for its numerals,
    Univers and News Gothic for running text, Aurebesh for signage. The CJK
-   and Arabic faces load only for a glyph in their ranges. */
+   and Arabic faces load only for a glyph in their ranges.
+   Univers is drawn on other vertical metrics than its files carry. Theirs
+   are 0.72 em up and 0.28 down for capitals 0.73 tall (the 820's 0.97 up
+   and −0.23 down), so in every box that centres its line, a key cap, a
+   pill, a button, the words of 400 to 800 sat 0.15 em high and the 820's
+   a quarter em low, out of the box. The overrides keep each line as tall
+   and move the split, so the capitals sit in the middle. */
 @font-face {
   font-family: 'BF Univers Condensed';
   src: url('/fonts/bf2017/LinotypeUnivers-420Cn.ttf') format('truetype');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
+  ascent-override: 86.5%;
+  descent-override: 13.5%;
 }
 @font-face {
   font-family: 'BF Univers Condensed';
@@ -18,6 +26,8 @@
   font-weight: 500;
   font-style: normal;
   font-display: swap;
+  ascent-override: 86.5%;
+  descent-override: 13.5%;
 }
 @font-face {
   font-family: 'BF Univers Condensed';
@@ -25,6 +35,8 @@
   font-weight: 700;
   font-style: normal;
   font-display: swap;
+  ascent-override: 86.5%;
+  descent-override: 13.5%;
 }
 @font-face {
   font-family: 'BF Univers Condensed';
@@ -32,6 +44,8 @@
   font-weight: 800;
   font-style: normal;
   font-display: swap;
+  ascent-override: 86.5%;
+  descent-override: 13.5%;
 }
 @font-face {
   font-family: 'BF Univers Condensed';
@@ -39,6 +53,8 @@
   font-weight: 900;
   font-style: normal;
   font-display: swap;
+  ascent-override: 73.5%;
+  descent-override: 0.5%;
 }
 @font-face {
   font-family: 'BF Univers';
@@ -46,6 +62,8 @@
   font-weight: 400;
   font-style: normal;
   font-display: swap;
+  ascent-override: 86.5%;
+  descent-override: 13.5%;
 }
 @font-face {
   font-family: 'BF Univers';
@@ -53,6 +71,8 @@
   font-weight: 700;
   font-style: normal;
   font-display: swap;
+  ascent-override: 86.5%;
+  descent-override: 13.5%;
 }
 @font-face {
   font-family: 'BF RaxusPrime';

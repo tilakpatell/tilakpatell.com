@@ -42,12 +42,14 @@ export const SYSTEMS = [
 // outside it with the star at its middle (the Rime's ice, a nursery's dust, the Quiet's rare rock, a reef's), and a
 // white dwarf and a neutron star
 export const BELTS = [
-  { name: 'belt-rime', system: 'E:-4,6:2', planet: 'E:-4,6:2:0', views: [{ view: 'belt', of: 'system', dist: 2300, round: 0, up: 0.45 }, { view: 'rocks', of: 'system', dist: 1500, round: 0.5, up: 0.012 }] },
-  { name: 'belt-nursery', system: 'E:4,9,-2:0', planet: 'E:4,9,-2:0:0', views: [{ view: 'belt', of: 'system', dist: 1000, round: 0, up: 0.45 }] },
-  { name: 'belt-quiet', system: 'E:3,1:37', planet: 'E:3,1:37:0', views: [{ view: 'belt', of: 'system', dist: 1200, round: 0, up: 0.45 }] },
+  { name: 'belt-rime', system: 'E:-4,6:1', planet: 'E:-4,6:1:0', views: [{ view: 'belt', of: 'system', dist: 1500, round: 0, up: 0.45 }, { view: 'rocks', of: 'system', dist: 880, round: 0.5, up: 0.012 }] },
+  { name: 'belt-nursery', system: 'E:4,9,-2:0', planet: 'E:4,9,-2:0:0', views: [{ view: 'belt', of: 'system', dist: 1200, round: 0, up: 0.45 }] },
+  { name: 'belt-quiet', system: 'E:3,1:37', planet: 'E:3,1:37:0', views: [{ view: 'belt', of: 'system', dist: 3000, round: 0, up: 0.45 }] },
   { name: 'belt-reef', system: 'E:1,0:2', planet: 'E:1,0:2:0', views: [{ view: 'belt', of: 'system', dist: 3600, round: 0, up: 0.45 }] },
   { name: 'white-dwarf', system: 'E:-4,6:25', planet: 'E:-4,6:25:0', views: [{ view: 'star', of: 'system', off: 7, round: 0, up: 0.1 }] },
   { name: 'neutron', system: 'E:-4,6:16', planet: 'E:-4,6:16:0', views: [{ view: 'star', of: 'system', off: 7, round: 0, up: 0.1 }] },
+  // and a whole system from above, its planets a whole reach apart
+  { name: 'spaced', system: 'E:-4,6:119', planet: 'E:-4,6:119:1', views: [{ view: 'above', of: 'system', dist: 3300, round: 0, up: 1.0 }] },
 ];
 // how far off its body each view sits, in the body's radii, and how far round from the star's side
 const VIEWS = [

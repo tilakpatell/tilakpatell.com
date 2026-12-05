@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { RiCloseLine } from 'react-icons/ri';
-import '@fontsource/luckiest-guy/400.css';
+import '../../../../lib/faces/luckiest-guy.css';
 import { useFrameLoop, useMediaQuery } from '../../../../lib/hooks';
 import { readPad } from '../../../games/pad';
 import { SAY } from '../say';

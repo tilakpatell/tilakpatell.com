@@ -30,7 +30,10 @@ describe('a belt, drawn', () => {
     const rocks = b.group.getObjectByName('belt-rocks');
     expect(dust.material.fragmentShader).toBe(RING_FRAG);
     expect(dust.material.uniforms.uDim.value).toBeGreaterThan(0.1);
-    expect(dust.material.uniforms.uDim.value).toBeLessThan(0.6);
+    expect(dust.material.uniforms.uDim.value).toBeLessThan(0.85);
+    // (rubble, not a ring: all but unbanded, so it clumps and has no swept gaps)
+    expect(dust.material.uniforms.uBand.value).toBeLessThan(0.3);
+    expect(RING_FRAG).toContain('mix(1.0, gap, uBand)');
     expect(dust.material.uniforms.uSun.value.length()).toBe(0);
     expect(rocks.isInstancedMesh).toBe(true);
     expect(rocks.count).toBe(BELT_ROCKS.mid);

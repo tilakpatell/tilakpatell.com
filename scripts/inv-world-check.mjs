@@ -71,6 +71,9 @@ const SHOTS = {
   levy: { drive: [['dim', 'burnt'], ['go', [40, 60, 200], Math.PI, 'air'], ['wait', 1500]], time: 'night', pitch: -0.2 },
   cavalry: { drive: [['go', [22, 9, 46], Math.PI, 'air'], ['spawn', 'mauler', 4, [22, 0, 24]], ['wait', 4500]], pitch: -0.22 },
   curb: { p: [44, 3, 120], mode: 'air', yaw: Math.PI, pitch: -0.12 },
+  crossing: { p: [40, 26, 124], mode: 'air', yaw: Math.PI, pitch: -1.35 },
+  subroad: { p: [-1980, 3, 150], mode: 'air', yaw: Math.PI, pitch: -0.12 },
+  subtop: { p: [-1980, 13, 177], mode: 'air', yaw: Math.PI, pitch: -1.35 },
   // the streets lived in (./streetLifeKit.js): the kerb's parked cars and the shops' awnings from the pavement, and the shops lit at night
   shops: { p: [47.5, 2.2, 148], mode: 'air', yaw: Math.PI * 0.86, pitch: -0.06 },
   shopsnight: { p: [47.5, 2.2, 148], mode: 'air', yaw: Math.PI * 0.86, pitch: -0.06, time: 'night' },
