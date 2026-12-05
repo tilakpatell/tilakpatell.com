@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOUSES, houseOf, recolour, trimOf } from './house';
+import { HOUSES, crestOf, houseOf, recolour, trimOf } from './house';
 
 const px = (...rgb) => new Uint8ClampedArray(rgb.flatMap((c) => [...c, 255]));
 
@@ -37,5 +37,31 @@ describe('a student’s house in their robes', () => {
   it('gives Gryffindor’s own picture back as it is', () => {
     const before = px([120, 20, 24]);
     expect(recolour(before, 'gryffindor')).toBe(before);
+  });
+});
+
+describe('the crest on the chest', () => {
+  // (a picture 9 texels wide: a warm patch on black at the left, the same warm next to a face at the right)
+  const W = 9;
+  const pic = () => {
+    const p = new Uint8ClampedArray(W * 3 * 4);
+    const put = (x, y, rgb) => p.set([...rgb, 255], (y * W + x) * 4);
+    for (let y = 0; y < 3; y++) for (let x = 0; x < W; x++) put(x, y, [10, 10, 12]);
+    put(0, 1, [200, 120, 50]); // (the crest's orange, on the robe)
+    put(7, 1, [200, 120, 50]); // (the same warm, at a face's edge)
+    put(8, 1, [232, 160, 128]); // (the face)
+    return p;
+  };
+  it('is told from a face’s edge by what is round it', () => {
+    const m = crestOf(pic(), W);
+    expect(m[W + 0]).toBe(1);
+    expect(m[W + 7]).toBe(0);
+  });
+  it('takes the house’s second colour on a body whose gold can be told; the face’s edge stays', () => {
+    const out = recolour(pic(), 'slytherin', { gold: true, width: W });
+    expect(Math.abs(out[(W + 0) * 4] - out[(W + 0) * 4 + 2])).toBeLessThan(25); // (silver)
+    expect([...out.slice((W + 7) * 4, (W + 7) * 4 + 3)]).toEqual([200, 120, 50]);
+    // (without the picture's width, or on a body whose gold is off, nothing of it is touched)
+    expect([...recolour(pic(), 'slytherin', { gold: false, width: W }).slice(W * 4, W * 4 + 3)]).toEqual([200, 120, 50]);
   });
 });

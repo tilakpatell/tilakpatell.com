@@ -1306,7 +1306,9 @@ Low’s walls there are still flat colour: low wears no scans, and giving it som
 - **Charms, Potions and the boggart’s “Go there”** (`-g`): like the Patronus’s, each now takes you into its classroom and starts the lesson at its place there; they were held on the lawn’s stretch by where you start. The duelling club keeps the lawn: its room has no place for it. Low, 960 × 540, each twelve seconds after “Go there”: ![](intro9-goto-classrooms.webp)
 - **A lesson’s choices, its toast and the HUD round them** (`-h`): in the boggart’s lesson at 960 × 540 the three jokes’ card lay across the foot’s Leave and Practise prompts and over the Map disc’s edge, and the lesson’s toast across the room’s name and the objective. The card now stands on the prompts, narrow enough to clear the disc; the toast hangs under the brand column (measured) and clears the disc too; on a short screen with a mouse the card is a little tighter so both fit. Before on the left: ![](intro9-lesson-choices.webp)
 
-## The figures, pass nine: the others in their houses, and the broom’s rider (`claude/hogwarts-figures-9`, 2026-12-05)
+## Figures, round nine (`claude/hogwarts-figures-9`, `-b`, `-c`, 2026-12-05)
+
+### The others in their houses, and the broom’s rider
 
 Recorded as runs of frames, not stills, by `scripts/hogwarts-figure-shots.mjs` (software GL; `TIER` in the URL). The audit of `main` at 70aeb7cf: the player’s walk, run, backstep, sidestep and sit read the right way side on with no bind pose between clips; the staff walk and idle in a row; the station’s Hagrid holds his lantern. What failed, worst first:
 
@@ -1315,6 +1317,23 @@ Recorded as runs of frames, not stills, by `scripts/hogwarts-figure-shots.mjs` (
 - **The broom ran through the rider’s chest**: the rider was hung a fixed half metre under the seat. Now the seat goes under the hips as the sitting clip puts them, measured, eased (`play/you.js`’s `seatDrop`, the others’ riders the same). Top the old drop, bottom now: ![](figures9-broom-side.webp)
 
 Not done here: the Great Hall’s tables in their own houses (needs a house on each seat from `rooms/greatHall.js`; asked), duel spectators seeing the spells (the duel expansion’s own messages; later), the Patronus’s “Go there” (it plays the lesson on the lawn, not in the Defence classroom; `module.js`, the intro lane’s, told). For the owner’s desktop: Hagrid’s coat, Buckbeak, the newer professors’ own figures, the stone circle’s feet (the commands are in the pull request).
+
+### A duel seen by those standing by
+
+A duel between two others was invisible to anyone watching: each cast went to the foe alone. Now a cast goes to the whole place as the same one message, naming who it is cast at (`w`); the foe takes it as before, and anyone else there keeps it four seconds as something seen (the duel pack's `seen`, `expansions/duel/rules.js`). The world flies it from the caster toward the other at the duel's own pace, down the rules' stage, and plays its sound (`play/duelists.js`). An older wand's cast, with no one named, still reads. `node scripts/online-check.mjs --duel` (fake relays): ALL OK.
+
+Left before (`main`), right after: Ada and Bram duelling on the lawn, from a step away, one bolt each way held part way for the picture (a frame in this container's software renderer takes longer than a bolt's flight). Only the bolts' sparks show: the bolt's own body (`play/glow.js`'s `createBolt`, transparent) is not drawn on this renderer, here or in the duellists' own view (`duel-Bravo.webp`); an opaque copy of its material, put beside it, draws. Reported, not changed here. ![](figures9b-spectate-high.webp)
+
+### Black cloth that reads as cloth, and the crest in the house’s colours
+
+The robes, Snape’s coat and the students’ hair were painted near pure black (half of a student’s picture under a twentieth of white), so at arm’s length a figure was a black shape with a face. Each picture’s dark cloth is now lifted once, as it loads, to a charcoal of about a quarter of white (some 5 % of the light reflected once drawn, as black wool reflects; a tenth still drew as black), keeping every step of its shading so a fold stays a fold (`cast/cloth.js`). Coloured paint and anything lighter is left alone. On mid and up the figure’s material also takes a soft, dark cloth sheen where it turns from the light; low keeps the model’s own. The crest on the chest is as warm as a face’s shading, so it can’t be told from the skin islands’ edges by colour. It is told by having no skin within three texels, and takes the house’s second colour. The trim is now dyed only where no skin is near too, which keeps the dark red and orange at a face’s edge off the face (`cast/house.js`). Not done: a sheen on hair that differs from cloth’s. Hair and robe share one material and one picture, with nothing in the model that tells them apart.
+
+Two metres off, two first-years (Gryffindor, Slytherin), Snape and McGonagall, left `main` and right after: by day on the lawn on high, by the Charms classroom’s lamps at night on high, and by day on low.
+
+![](figures9c-cloth-high.webp)
+![](figures9c-cloth-lamp-high.webp)
+![](figures9c-cloth-low.webp)
+
 ## Outside, ninth pass: the castle’s near surfaces (`claude/hogwarts-outside-9`, 2026-12-05)
 
 Shot with `W=960 H=600 node scripts/hogwarts-outside-shots.mjs <pose>` on `high`, main (`70aeb7cf`) on the left, this branch on the right.
