@@ -1753,7 +1753,7 @@ None wasted on high (a link made twice); 2 → 4 on the Great Hall's low. Where 
 `outside9-lantern-head.webp`: main on the left, a lantern at arm’s length at noon and at 19:36, and the path from 10 m, `high`. The lanterns’ panes took the castle windows’ glass, whose quarries one window in three stain jewel-coloured by its threshold, so lanterns stood in pastel pink and blue; and the head was two plates with glass between, a box. Now an iron post at each corner makes the head a cage, the panes sit on thresholds the glass never stains (`plainLit`, tested) in a smoky tone (amber and dull by day, the candle’s warmth at dusk unchanged), and the post’s foot is a shade darker where it stands in the wet. Eight boxes a lantern more (a few hundred triangles over the path), no draw.
 
 
-## Outside, round ten (`claude/hogwarts-outside-10`, `-b`, `-d`, `-e`, 2026-12-05)
+## Outside, round ten (`claude/hogwarts-outside-10`, `-b`, `-d`, `-e`, `-f`, 2026-12-05)
 
 ### The forest's lantern posts, and a broom under the forest's crowns
 
@@ -1785,3 +1785,9 @@ Looking over the moor towards the forest from [76, -546] was 1.81 M triangles on
 | the lawn | mid | 115 → 113 | 0.65 M → 0.61 M |
 | the forest's edge | high | 102 → 94 | 1.31 M → 0.87 M |
 | the forest's edge | mid | 73 → 69 | 0.60 M → 0.49 M |
+
+### An owl and a marble bust for the rooms lane (Meshy)
+
+![The owl and the bust as Meshy made them (its own previews)](outside10-owl-bust.webp)
+
+Two models made with Meshy from words for the rooms lane, which places them: a perched owl (`public/models/hogwarts/props/owl.glb`, 4,000 triangles, and `owl.lo.glb`, 1,400; 0.42 m tall, one model the owlery recolours per owl) and a white marble bust of an invented elderly scholar on a fluted pedestal (`public/models/hogwarts/props/bust.glb`, 6,000 triangles, and `bust.lo.glb`, 2,000; 1.75 m). They are listed in `world/heroes.js`, cut by `scripts/hogwarts-models.mjs` and credited in `public/games/credits.json`. Each is an original design; neither was remade. 30 credits each, from MESHY_API_KEY (101 → 41): this round's Meshy spend came to 150 in all.
