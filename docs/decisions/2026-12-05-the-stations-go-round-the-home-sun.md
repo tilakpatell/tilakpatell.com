@@ -31,7 +31,7 @@ Measured in headless Chromium, software GL, at about 3.4 frames a second (`evide
 
 - Parked at Projects 29.2 off: in 17 s by itself the station went 17.6 and the ship stayed with it to under 0.0001; a quarter year on (212 gone), the same.
 - H at Projects opens the Hangar (the pause menu’s page) in 0.18 s; with it open the map is frozen; shut, the ship is beside the station to under 0.0001.
-- The autopilot from Projects to Contact ended in 63 s, 27.5 off Contact.
+- The autopilot from Projects to Contact ended in 63 s, 27.5 off Contact, as it does with the stations held (63 s, 54 draw calls held, 53 going round).
 - Flown in by hand from ahead of Contact on its ring: at it in 10 s. From behind, the ship could not close here: the flight steps by the frame and the stations by the wall clock, and a frame took about a third of a second. On a device drawing at speed the ship closes at 3.3 against the station’s 1.
 - The flat map a quarter year apart: all six stations’ dots turned; a ship saved beside Projects 1.7 px from its dot, then 1.8 px.
 - A station cannot be landed at on foot; nothing changed there.
