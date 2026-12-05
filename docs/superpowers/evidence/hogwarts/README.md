@@ -1731,6 +1731,21 @@ Professor Sprout's office and Hufflepuff's round windows were tried the same way
 
 Draws unchanged (staircase 61 high and mid, 47 low). The other house doors were looked at on all three tiers: the Slytherin wall and Hufflepuff's barrels read on high and mid; the eagle knocker's door reads on high and is dimmer but legible on mid; on low each is as dim as the rest of low. Not changed.
 
+### Rooms 10d: the Great Hall's colours (`claude/hogwarts-rooms-10-d`)
+
+At the feast the hall was one warm amber: the stone, the flags, the tables and the faces all the same orange-brown, the banners the only other colour. The warm is meant to be the candles' light, not the stone's paint. Now, mid and up (`rooms/greatHall.js`):
+
+- The hall's stone its own grey: the ashlar, the dressed stone and the flags' beige cooled in this room's kit alone (`kit.tune(name, fn)`, new: a material and its square twin after the build).
+- The candles' fill from above paler and less orange, and the bounce off the flags a cool grey instead of brown.
+- The look's shade in the hall a cool dark instead of the rooms' warm brown.
+- By night a little cool moonlight from the east windows' side; the sun by day, as before.
+
+The cressets' wash, the fires and the candles stay as warm as they were, so the warmth is where the light is. Low keeps its own fill, the flags' bounce greyed a little. Before on the left, high above mid, 20:00 at the feast, from the doors and from a seat at Gryffindor's table:
+![](rooms10-hall-colour-doors.webp)
+![](rooms10-hall-colour-seat.webp)
+
+Draws and triangles unchanged (from the doors 106 high, 104 mid, 88 low). Console errors: none. The common rooms are next only if their pictures show the same monotone.
+
 ### The forest path’s lanterns (`claude/hogwarts-outside-9-i`)
 
 `outside9-lantern-head.webp`: main on the left, a lantern at arm’s length at noon and at 19:36, and the path from 10 m, `high`. The lanterns’ panes took the castle windows’ glass, whose quarries one window in three stain jewel-coloured by its threshold, so lanterns stood in pastel pink and blue; and the head was two plates with glass between, a box. Now an iron post at each corner makes the head a cage, the panes sit on thresholds the glass never stains (`plainLit`, tested) in a smoky tone (amber and dull by day, the candle’s warmth at dusk unchanged), and the post’s foot is a shade darker where it stands in the wet. Eight boxes a lantern more (a few hundred triangles over the path), no draw.
