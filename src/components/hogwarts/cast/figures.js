@@ -11,6 +11,7 @@ import { createDress, dressOf, fitOf } from './dress';
 import { ghostMaterial } from './ghostly';
 import { TRIM, houseOf, recolour } from './house';
 import { headOf, lifted } from './cloth';
+import { lit } from './eyes';
 import CAST from '../../../../public/models/hogwarts/cast/cast.json';
 
 const OWN = '/models/hogwarts/cast';
@@ -126,7 +127,7 @@ async function made(name, g, files, entry = null) {
     sj.needsUpdate = true;
     sw.needsUpdate = true;
   });
-  // (its black cloth lifted to a charcoal that shows its folds, once a picture: cloth.js)
+  // (its black cloth lifted to a charcoal that shows its folds, once a picture: cloth.js; and its eyes lit: eyes.js)
   // (and its hair, the triangles bound to the head, lifted less and warmer: the rig is what tells hair from robe)
   const pictures = new Map(); // map → the skinned meshes painted with it
   scene.traverse((o) => o.isMesh && o.material?.map && pictures.set(o.material.map, [...(pictures.get(o.material.map) ?? []), o]));
@@ -262,7 +263,8 @@ function liftCloth(map, meshes = []) {
     g.drawImage(img, 0, 0);
     const data = g.getImageData(0, 0, c.width, c.height);
     const hair = hairOf(meshes, c.width, c.height);
-    data.data.set(lifted(data.data, { hair }));
+    // (a light in each eye first, while the eyes are still their own black: eyes.js)
+    data.data.set(lifted(lit(data.data, c.width), { hair }));
     // (kept for the house dye: the hair is never the trim, whatever its colour)
     if (hair) map.userData.hair = hair;
     g.putImageData(data, 0, 0);
