@@ -12,6 +12,7 @@
 // strideOn(walk, h, input, dt) → the walker's next h:
 //   h: { x, z, yaw, y, vy, speed, side }; input: hall.js's stride's
 // placeOf(x, z, y) → the name of where that is, for the page to say
+// indoors(x, z) → whether that's inside the house's walls
 
 import { FOOT, METRE } from '../universe/shared/foot';
 import { BALCONY, BODY, GATE_AT, GAZEBO_AT, HOUSE, LEVEL, ROOMS, STAIRS, STEP, WALK, blocked, groundAt } from './granbyplan';
@@ -64,6 +65,7 @@ export function partyWalk(detail = 'high', people = []) {
 // party's places by ./heroset.js's
 const ROOM_NAMES = { foyer: 'The foyer', living: 'The living hall', alcove: 'The reading nook', dining: 'The dining room', sweets: 'The sweets room', kitchen: 'The kitchen' };
 const inBox = ([x0, x1, z0, z1], x, z) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
+export const indoors = (x, z) => inBox([-HOUSE.wing, HOUSE.wing, HOUSE.back, HOUSE.front], x, z);
 export function placeOf(x, z, y = 0) {
   if (y >= LEVEL.first - 0.5) {
     if (inBox(BALCONY.box, x, z) && z > HOUSE.front) return 'The balcony';

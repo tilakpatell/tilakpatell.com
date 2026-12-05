@@ -1,17 +1,17 @@
-// What the houses at Granby Ct are built of, beyond ./herokit.js's boxes: a
+// What the houses at Granby Ct are built of, beyond ./herokit.js’s boxes: a
 // hipped roof, floors whose pictures repeat by the metre, and the pictures
 // themselves, painted on canvases: Mangalore tiles for the roofs, white
 // marble for the floors, a kolam for the foyer, a silk carpet, photos in
-// frames (scenes, nobody in them), the night's kerb and road.
+// frames (scenes, nobody in them), the night’s kerb and road.
 //
 // hipRoof(w, d, h, over) → BufferGeometry: a hipped roof over a w × d
 //   block, its eaves `over` out all round, its ridge along the longer side,
 //   standing on y = 0, its pictures a metre a repeat
 // floorPlane(w, d, tile) → a flat w × d, its picture `tile` metres a repeat
-// marbleTexture(), kolamTexture(), rugTexture(), tileTexture(),
+// marbleTexture(), kolamTexture() (kolamMaterial(kit): it, laid down), rugTexture(), tileTexture(),
 // photoTexture() (eight scenes in a 4 × 2 sheet: photoCell(i) → its uv
 // rectangle), asphaltTexture(), pavingTexture()
-// And the wedding's dressing, into a ./herokit.js kit: banana(kit, x, z, s)
+// And the wedding’s dressing, into a ./herokit.js kit: banana(kit, x, z, s)
 // a banana plant tied to a post; lamp(kit, x, z, s, y) a tall brass lamp;
 // toran(kit, a0, a1, y, at, alongZ) mango leaves over a doorway;
 // garland(kit, a, b, sag) → marigolds on a rope between two points
@@ -76,7 +76,7 @@ export function hipRoof(w, d, h, over = 0.8) {
     b.set(...q);
     c.set(...s);
     n.subVectors(b, a).cross(c.clone().sub(a)).normalize();
-    // (the tiles' rows run along the eaves, up the slope a metre at a time)
+    // (the tiles’ rows run along the eaves, up the slope a metre at a time)
     const flat = new THREE.Vector3(n.x, 0, n.z).normalize();
     const side = new THREE.Vector3(-flat.z, 0, flat.x);
     for (const v of [a, b, c]) {
@@ -98,7 +98,7 @@ export function floorPlane(w, d, tile = 1) {
   return g;
 }
 
-// Mangalore tiles: rows of rounded clay, each row's lip in shadow
+// Mangalore tiles: rows of rounded clay, each row’s lip in shadow
 export function tileTexture() {
   return repeat(
     paint(256, 256, (g, w, h) => {
@@ -125,7 +125,7 @@ export function tileTexture() {
   );
 }
 
-// white marble, grey veins, a tile's joint every 1.2 m (the picture is two tiles square)
+// white marble, grey veins, a tile’s joint every 1.2 m (the picture is two tiles square)
 export function marbleTexture() {
   return repeat(
     paint(512, 512, (g, w, h) => {
@@ -323,7 +323,20 @@ export function pavingTexture() {
   );
 }
 
-// a plane's uvs set to one cell of a sheet
+// the kolam’s material, painted once a kit (the foyer’s, the puja’s, at every neighbour’s gate)
+const kolams = new WeakMap();
+export function kolamMaterial(kit) {
+  if (!kolams.has(kit)) {
+    const map = kit.keep(kolamTexture());
+    kolams.set(
+      kit,
+      kit.mat('kolam', { map, transparent: true, depthWrite: false, roughness: 0.9, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.18, polygonOffset: true, polygonOffsetFactor: -2 }),
+    );
+  }
+  return kolams.get(kit);
+}
+
+// a plane’s uvs set to one cell of a sheet
 export function cellOf(geo, [u0, v0, u1, v1]) {
   const uv = geo.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * (u1 - u0), v0 + uv.getY(i) * (v1 - v0));

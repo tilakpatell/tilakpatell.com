@@ -303,8 +303,17 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       if (!want) {
         if (walker?.on) {
           walker.stop();
-          // (the look-on camera picks up from where the walker's was, and stands back)
           const at = walker.state();
+          if (at.inside && venue.spots.house) {
+            // (indoors there's no standing back without a wall in the way: out at once to look at the house)
+            setGoal(venue.spots.house);
+            Object.assign(cam, { yaw: goal.yaw, pitch: goal.pitch, dist: goal.dist });
+            cam.target.copy(goal.target);
+            idle = 0;
+            tell({ type: 'partywalk', on: false });
+            return Promise.resolve(false);
+          }
+          // (the look-on camera picks up from where the walker's was, and stands back)
           cam.target.set(at.x, at.y + 1.6, at.z);
           const off = from.copy(camera.position).sub(cam.target);
           Object.assign(cam, { dist: Math.max(1, off.length()), yaw: Math.atan2(off.x, off.z) });

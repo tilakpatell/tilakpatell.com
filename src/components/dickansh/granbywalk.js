@@ -9,7 +9,7 @@
 //
 // createGranbyWalk({ scene, camera, walk, reduced }) → { on, start(at),
 //   stop(), look(dx, dy), stick(x, y), jump(down), first() → bool,
-//   update(dt, t), state() → { x, z, y, place }, dispose }
+//   update(dt, t), state() → { x, z, y, place, inside }, dispose }
 // `scene` is the party's (its metres are the plan's); `walk` is partyWalk's.
 
 import { typing } from '../games/pad';
@@ -18,7 +18,7 @@ import { createCrew } from './crew';
 import { blocked, groundAt } from './granbyplan';
 import { forwardOf } from './hall';
 import { KEYS, pose, stand } from './hallwalk';
-import { placeOf, strideOn } from './partywalk';
+import { indoors, placeOf, strideOn } from './partywalk';
 
 const EASE = 12; // a second: the camera's follow
 const UP = [0, 1, 0];
@@ -138,7 +138,7 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
     get firstPerson() {
       return cam.first;
     },
-    state: () => ({ x: h.x, z: h.z, y: h.y, place: placeOf(h.x, h.z, h.y) }),
+    state: () => ({ x: h.x, z: h.z, y: h.y, place: placeOf(h.x, h.z, h.y), inside: indoors(h.x, h.z) }),
     update(dt) {
       if (!on) return;
       jump.hold(held.jump === 1 || touchJump);

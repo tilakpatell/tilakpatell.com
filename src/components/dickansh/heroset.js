@@ -132,7 +132,7 @@ export async function buildVenue({ detail = 'high' } = {}) {
   kit.addGeo(new THREE.CircleGeometry(66, 64).rotateX(-Math.PI / 2), lawn, { p: [0, 0, 0] });
   kit.add('box', paving, { p: [0, 0.02, (GATE_Z + 16) / 2], s: [6, 0.04, GATE_Z - 16 + 4] });
 
-  const mansion = move(buildMansion(kit, scene));
+  const mansion = move(buildMansion(kit, scene, { detail }));
   const grounds = move(plantGrounds(scene, { detail }));
 
   // the red carpet, its gold edges, the posts and ropes, and the tunnel of lights over it
@@ -196,7 +196,8 @@ export async function buildVenue({ detail = 'high' } = {}) {
   const black = kit.mat('stageBlack', { color: 0x0e0b10, roughness: 0.5 });
   const truss = kit.mat('truss', { color: 0x9aa0a8, metalness: 0.9, roughness: 0.35 });
   kit.add('box', black, { p: [(STAGE.x0 + STAGE.x1) / 2, STAGE.h / 2, STAGE.z], s: [STAGE.x1 - STAGE.x0, STAGE.h, STAGE.w] });
-  for (let i = 0; i < 4; i++) kit.add('box', black, { p: [STAGE.x1 + 0.3 + i * 0.4, (STAGE.h * (3 - i)) / 8, STAGE.z], s: [0.4, (STAGE.h * (3 - i)) / 4, 6] });
+  // (three steps: a fourth would be no height at all, and a box squashed flat has no normals, which bloom spreads as black over the frame)
+  for (let i = 0; i < 3; i++) kit.add('box', black, { p: [STAGE.x1 + 0.3 + i * 0.4, (STAGE.h * (3 - i)) / 8, STAGE.z], s: [0.4, (STAGE.h * (3 - i)) / 4, 6] });
   for (const dz of [-WALL.w / 2 - 0.6, WALL.w / 2 + 0.6]) kit.add('box', truss, { p: [WALL.x, 9.5, WALL.z + dz], s: [0.5, 19, 0.5] });
   kit.add('box', truss, { p: [WALL.x, WALL.y + WALL.h / 2 + 0.5, WALL.z], s: [0.5, 0.5, WALL.w + 1.7] });
   kit.add('box', black, { p: [WALL.x - 0.25, WALL.y, WALL.z], s: [0.3, WALL.h + 0.6, WALL.w + 0.6] });

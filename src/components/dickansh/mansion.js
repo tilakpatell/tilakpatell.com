@@ -1,6 +1,6 @@
 // Granby Ct: the mansion the party is at. A white house of three floors at
 // the top of the lawn, built wall by wall from its plan (./granbyplan.js, the
-// one it's walked by): quoins up its corners, a cornice with its teeth under
+// one it’s walked by): quoins up its corners, a cornice with its teeth under
 // the eaves, every window framed and lit, hipped roofs of Mangalore tiles with
 // a brass kalasam at each end of the ridges, its name over the door and a
 // balcony over the portico for looking down on everyone. Its doors stand open
@@ -152,7 +152,7 @@ export function buildMansion(kit, scene, { detail = 'high' } = {}) {
       const [x0, x1, z0, z1] = p.box;
       kit.add('box', w.inside === 0 ? paintIn : white, { p: [(x0 + x1) / 2, (p.y0 + p.y1) / 2, (z0 + z1) / 2], s: [x1 - x0, p.y1 - p.y0, z1 - z0] });
       if (w.inside === 0 || p.y0 >= LEVEL.foyerTop) continue;
-      // its inside painted, as far up as there's a room to see it from
+      // its inside painted, as far up as there’s a room to see it from
       const top = Math.min(p.y1, LEVEL.foyerTop);
       const a0 = w.along === 'x' ? x0 : z0;
       const a1 = w.along === 'x' ? x1 : z1;
@@ -413,7 +413,7 @@ export function buildMansion(kit, scene, { detail = 'high' } = {}) {
     portal,
     portalAt: portal.position.clone(),
     spots,
-    ready: boards,
+    ready: Promise.all([boards, court.ready]),
     setPower(p) {
       swirl.uniforms.power.value = p;
     },

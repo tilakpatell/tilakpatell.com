@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BODY, LEVEL, blocked, groundAt } from './granbyplan';
-import { PARTY_FLOORS, partyWalk, placeOf, strideOn } from './partywalk';
+import { PARTY_FLOORS, indoors, partyWalk, placeOf, strideOn } from './partywalk';
 
 const DT = 1 / 60;
 const walk = partyWalk('high');
@@ -95,6 +95,13 @@ describe('walking the party at Granby Ct', () => {
     expect(placeOf(0, -30, 5.75)).toBe('The balcony');
     expect(placeOf(30, -8, 0.6)).toBe('The gazebo');
     expect(placeOf(40, 30)).toBe('The lawn');
+  });
+
+  it('knows the inside of the house from the lawn and the porch', () => {
+    expect(indoors(0, -40)).toBe(true);
+    expect(indoors(-15, -42)).toBe(true);
+    expect(indoors(0, -26)).toBe(false);
+    expect(indoors(0, 30)).toBe(false);
   });
 
   it('goes up the porch steps, in at the front doors, round the foyer’s table and up the stairs', () => {
