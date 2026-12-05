@@ -1,6 +1,6 @@
 # Worlds, space, the sky and free roam, raised together. The design
 
-2026-12-05. The owner’s ask, in his words: “architect and work on the world generation and space generation and quality of the sky. I want everything to be high quality and work on free roam for gameplay performance UI UX and everything.” Six sessions take a lane each, at once (a seventh, W3, since his second ask the same day), and a coordinator holds the lines between them. This page is those lines: who owns which files, what done looks like, and how the six merge without treading on one another.
+2026-12-05. The owner’s ask, in his words: “architect and work on the world generation and space generation and quality of the sky. I want everything to be high quality and work on free roam for gameplay performance UI UX and everything.” Six sessions take a lane each, at once (a seventh, W3, since his second ask the same day, and an eighth, W4, for what W3 measured and left), and a coordinator holds the lines between them. This page is those lines: who owns which files, what done looks like, and how the six merge without treading on one another.
 
 ## What is there today
 
@@ -24,7 +24,7 @@ One sentence a lane: a visitor who stops and looks should find nothing that read
 - **Pure first.** A generator, a rule or a table is a tested module with no three.js and no React; the drawing reads it.
 - **The same on both renderers.** A look that has a node twin gets its twin’s half in the same pull request, held by `scripts/twin-parity.mjs` where a row exists.
 
-## The six lanes
+## The lanes
 
 Each lane owns its files. Another lane’s files are read, never edited; a need in someone else’s file is a message to the coordinator, who decides which lane takes it. The big shared scene files (`galaxy/surface/scene.js`, `expanse/flight/scene.js`, `universe/scene.js`) take wiring only, a few lines a lane, with the work itself in a module beside them.
 
@@ -59,6 +59,16 @@ Added the same day, from the owner’s second ask: “Make it so planets spin an
 Owns `src/components/universe/lighting.js`, `planets.js`, `deep.js`, `neighbourhoods.js`, `eclipse.js` and the hand-made worlds’ layout, and the motion and light of what `src/components/expanse/scene/` draws (shared with W2, who draws what the generator newly places there: small edits, added not moved). W2 keeps the generator and its clock (`expanse/gen/orbits.js`); a change W3 needs there is asked of the coordinator.
 
 Done looks like: every planet and moon turns on an axis of its own, hand-made and generated alike; every hand-made world (the stations, the fandoms’ planets, the wonders) belongs to a star it goes round or is said to have none, its year set by its distance as the generated ones’ already are (`revsFor`), on the shared clock so every pilot sees it in the same place, with everything that reads a world’s place (the nav map, the autopilot and its parks, arrivals, links, the pilots online, saves) following it; a world is lit by its own star, by the square of its distance, so a near world is bright and a far one dim, seen and not only computed; and a world with no star (a rogue, a wanderer between systems) has no day side: it shows by the light of space and the stars alone, dark but never lost against the sky. Arrivals still find the world they came for. Every id resolves where it did. Judged by flying to a near world, a far one and a rogue in the Core and past the rim, shot before and after, and by `lighting.test.js`.
+
+### W4. The hand-made worlds go round their stars
+
+Added when W3 handed in: W3 landed the spin, the light by distance, the starless worlds and a drawn star for every neighbourhood, measured the orbits of the hand-made worlds and stopped before them, since every reader of a world’s place takes it as fixed. W4 starts from `main` with W3’s note (“Systems and light, what’s left” in `HANDOFF-universe.md`) as its brief.
+
+Owns the readers of `layout.js`’s `POSITIONS` wherever they are (the map’s scene, the ship’s parks and autopilot, carries, arrivals and saves, lanes and waypoints, the chart and the flat map, labels, picking and the eclipse), `universe/systems.js`, and `expanse/gen/keepOuts.js`, which W2 has let go of.
+
+The coordinator’s rulings: ramps, hubs and beacons keep their ids and take their place from `worldAt` on the shared clock, so nothing new is sent between pilots; the generator’s keep-outs become the ring a world sweeps; a neighbourhood whose ring would cross a sector’s face or sweep the Citadel is laid again or its world is held still and said to be; the stations and the gate stand still.
+
+Done looks like: each hand-made world with a star goes round it, the nearer the faster, the same for every pilot; its label, its ramp, a parked ship and a pilot on foot stay on it; a save comes back at the same place over it; no generated system is swept. Judged by one world shot at two clock times a quarter of its year apart, in the scene and on the flat map, and by the universe checks before and after.
 
 ### R1. The endless ground of the Star Wars worlds
 
