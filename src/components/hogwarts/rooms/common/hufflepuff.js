@@ -169,7 +169,7 @@ export default commonRoom({
     open[sideOf(DOOR)] = { w: 1.3, sill: 0, head: 1.95, point: 0.95 };
     for (const a of WINDOWS) open[sideOf(a)] = { w: 0.95, sill: 1.55, head: 2.45, point: 0.5 };
     // (limewash over earth: the plaster scan read strong, so the wall is never one flat colour in the firelight)
-    const lime = kit.paint('#c4b08e', { rough: 0.97, scan: 'concrete', metres: 1.1, strength: 0.75 });
+    const lime = kit.paint('#c4b08e', { rough: 0.97, scan: 'concrete', metres: 1.1, strength: 0.75, wash: { top: H } });
     const sides = ringWalls(kit, { r: R, n: N, h: H, thick: 0.8, mat: lime, open });
     kit.cyl('flags', 0, -0.2, 0, R + 4.5, R + 4.5, 0.2, { seg: 32 });
     // the earthen dome over the middle, the beams to its crown, roots between them
@@ -178,7 +178,7 @@ export default commonRoom({
       inward(dome);
     dome.translate(0, H, 0);
     // (earth, not plaster: a warm brown with the grain of packed soil and stone in it)
-    const earth = kit.paint('#9a7a52', { rough: 1, scan: 'rock', metres: 1.6, strength: 0.6 });
+    const earth = kit.paint('#9a7a52', { rough: 1, scan: 'rock', metres: 1.6, strength: 0.6, wash: { top: 99, amp: 0.8 } });
     kit.add(earth, dome);
     const BEAMS = 12;
     for (let i = 0; i < BEAMS; i++) {

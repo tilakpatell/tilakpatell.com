@@ -20,7 +20,7 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { Fn, If, abs, acos, cameraPosition, clamp, cos, cross, dot, exp, float, floor, fract, max, min, mix, modelWorldMatrix, normalize, positionLocal, pow, select, sin, smoothstep, sqrt, step, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, abs, acos, cameraPosition, clamp, cos, cross, dot, exp, float, floor, fract, length, max, min, mix, modelWorldMatrix, normalize, positionLocal, pow, select, sin, smoothstep, sqrt, step, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
 import { noiseTexture } from '../noiseTex';
 import { held, onFar, rev } from './common';
 import { MAX_BODIES, MAX_SUNS, dirOf, skyDome } from '../skyDome';
@@ -84,11 +84,16 @@ export function skyMaterial(site, { clouds = 0, uniforms = skyUniforms(site) } =
     c.assign(mix(c, u.uHaze, exp(abs(el).mul(-9)).mul(u.uHazeK)));
 
     // the stars, where the sky's dark enough to show them
+    // (a round soft point somewhere in some of the cells the view passes through, each its
+    // own brightness and colour, most of them faint: never a lit square, never under a pixel)
     If(u.uStars.greaterThan(0), () => {
-      const cell = floor(dir.mul(380));
+      const sp = dir.mul(110);
+      const cell = floor(sp);
       const s = sHash(cell.xy.add(cell.z.mul(7.13)));
-      const star = step(0.9965, s).mul(sin(u.uTime.mul(2).add(s.mul(80))).mul(0.4).add(0.6));
-      c.addAssign(vec3(star).mul(u.uStars).mul(smoothstep(0, 0.15, el)).mul(1.4));
+      const at = vec3(sHash(cell.yz.add(cell.x.mul(3.31))), sHash(cell.zx.add(cell.y.mul(5.17))), sHash(cell.xy.mul(1.7).add(cell.z.mul(2.9)))).mul(0.4).add(0.3);
+      const mag = min(s.div(0.09), 1);
+      const star = step(0.09, s).oneMinus().mul(mag.mul(mag).mul(mag).mul(2.4).add(0.5)).mul(rev(0.3, 0.1, length(fract(sp).sub(at)))).mul(sin(u.uTime.mul(2).add(s.mul(2000))).mul(0.18).add(0.82));
+      c.addAssign(mix(vec3(0.76, 0.85, 1), vec3(1, 0.86, 0.7), sHash(cell.xy.mul(2.3).add(cell.z))).mul(star).mul(u.uStars).mul(smoothstep(0, 0.15, el)).mul(1.4));
     });
 
     // what hangs in the sky
@@ -129,6 +134,12 @@ export function skyMaterial(site, { clouds = 0, uniforms = skyUniforms(site) } =
         const disc = smoothstep(cos(r), cos(r.mul(0.82)), d);
         const glow = pow(max(d, 0), 12).mul(0.32).add(pow(max(d, 0), 220).mul(0.9));
         c.addAssign(sunColor[i].mul(glow.mul(sunSize[i].y).add(disc.mul(9))));
+        // a low sun's light through the long air along the horizon: strongest toward it, a
+        // few degrees up, nothing at the horizon itself (where the fog's own sky takes over)
+        const lowSun = smoothstep(0, 0.5, sunDir[i].y).oneMinus();
+        const toward = max(dot(normalize(dir.xz.add(vec2(1e-5, 1e-5))), normalize(sunDir[i].xz.add(vec2(1e-5, 1e-5)))), 0);
+        const up = max(el, 0).mul(9);
+        c.addAssign(sunColor[i].mul(sunSize[i].y).mul(lowSun).mul(0.2).mul(toward.mul(toward).mul(toward)).mul(up).mul(exp(up.oneMinus())));
       });
     }
 
