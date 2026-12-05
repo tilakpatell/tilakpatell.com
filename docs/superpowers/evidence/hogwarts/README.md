@@ -1425,6 +1425,10 @@ The kit’s trees and bushes are shaded as volumes, in the shader and at load, w
 
 Not done in code: the trees are still the kit’s low-poly models; the cards’ silhouettes and the trunks’ shapes are the GPU desktop’s (the pine and oak `gen3d` commands are in #1517’s body). At dusk the crowns stay dark against the sky, as they should. Draws and triangles: nothing drawn is added (no mesh, no texture); the counts in this run’s rows move by the walking crowd and the streaming between runs (high lawn 151 → 122, hut 96 → 92; mid hut 71 → 81, lawn 106 → 106).
 
+### The crag’s faces, read by their own facing (`claude/hogwarts-outside-9-k`)
+
+`outside9-crag-faces.webp`: main (`70aeb7cf`) on the left; the cliff under the boathouse stair from above, and the crag from the lake, `high`, 15:00. The streaks down the crag came from the normals, not from any one scan: the ground cells’ normals are their vertices’, averaged over a two-metre grid, so down a near-vertical face they still leaned up toward the flat above and below it, the read laid from above won there, and the triplanar rock and the paint were drawn out down the face. (Switching the top-down reads to triplanar on slopes, tried first, changed nothing for +3 % frame time, and was dropped.) On high and ultra the face’s own normal, from the position’s change across the pixel, now steers which side each scan is read from and how steep the ground counts as; the light still takes the smooth normal. The face reads as broken rock in facets. No texture read added (two derivatives the reads already take and a cross product); mid and low unchanged.
+
 ## Rooms, round nine (2026-12-05)
 
 ### Cloth, limewash, stone grain, worked timber (#1507)
