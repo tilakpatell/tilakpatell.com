@@ -1257,3 +1257,43 @@ The whole arrival watched as a first visitor at 960 × 540 on low and on high (h
 
 **The ride’s frame.** The letterbox’s bars hung over half the Menu and half the “Enter Straight to the castle” prompt; the house scarf hung over the Menu once sorted. The top row and the foot now stand inside the bars, and the right edge keeps the scarf’s width clear.
 ![](intro9-letterbox.webp)
+
+## Rooms 9: cloth, limewash, stone grain, worked timber (2026-12-05, #1507)
+
+Every pair is before (main at `70aeb7cf`) on the left, after on the right, 16:00, shot with each room's named views once the draw count held still. Console errors on entry: none, before or after.
+
+**Cloth.** Upholstery, hangings, quilts, sheets and the high table's cloth wore the plaster scan as a nap and read as one colour; now a weave at arm's length, a crushed nap, a few creases, the pile bright at the rim (`rooms/parts/surfaces.js`).
+![](rooms9-gryffindor-hearth-high.webp)
+![](rooms9-gryffindor-fender-high.webp)
+![](rooms9-closeups-high.webp)
+
+**Limewash.** Plastered walls and ceilings take coats of wash, sweeps, the odd crack, smoke and scuffs.
+![](rooms9-hufflepuff-helga-high.webp)
+![](rooms9-hufflepuff-doors-high.webp)
+![](rooms9-broomsticks-fire-high.webp)
+![](rooms9-broomsticks-tables-high.webp)
+![](rooms9-honeydukes-counter-high.webp)
+
+**Stone and timber.** The staircase's dressed stone grained and its landings paved; wooden boxes chamfered.
+![](rooms9-staircase-fourth-high.webp)
+![](rooms9-staircase-ladies-high.webp)
+![](rooms9-greathall-aisle-high.webp)
+
+**The Great Hall's window light** brightens the flags instead of covering them.
+![](rooms9-greathall-windowlight-high.webp)
+
+**Divination**: lamps and tuffets. **Slytherin** and the **Gryffindor dormitory**: a room's lamps, not one wash. **The Ravenclaw dormitory**: pictures over the beds.
+![](rooms9-divination-room-high.webp)
+![](rooms9-divination-balls-high.webp)
+![](rooms9-slytherin-length-high.webp)
+![](rooms9-slytherin-hearth-high.webp)
+![](rooms9-gryffindor-dorm-high.webp)
+![](rooms9-ravenclaw-dorm-high.webp)
+
+**Low** is as it was (every room equal or cheaper in draws and triangles):
+![](rooms9-gryffindor-hearth-low.webp)
+![](rooms9-divination-room-low.webp)
+![](rooms9-greathall-doors-low.webp)
+![](rooms9-broomsticks-tables-low.webp)
+
+Not done here: portraits' eyes (next pull request), Professor Flitwick's and Professor Sprout's offices, sharper painted faces.
