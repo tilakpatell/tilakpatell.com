@@ -54,4 +54,40 @@ describe('the Grand Staircase’s pictures', () => {
       kit.dispose();
     }
   });
+
+  it('turns every facing sitter’s eyes after you on mid and up, and Violet’s alone on low', () => {
+    const origin = [0, -2000, 0];
+    for (const tier of ['high', 'low']) {
+      const kit = createRoomKit({ tier });
+      const p = stairPictures({ kit, tier, pstate: hangs() });
+      const shown = [];
+      const real = p.gallery.show;
+      p.gallery.show = (id, subject) => {
+        shown.push([id, subject]);
+        return real(id, subject);
+      };
+      for (const w of p.watchers) {
+        // (stood two metres along the wall to the frame's right, a metre and a half out from it)
+        const out = 1.5;
+        const at = [w.at[0] + Math.cos(w.ry) * 2 + Math.sin(w.ry) * out, w.at[1], w.at[2] - Math.sin(w.ry) * 2 + Math.cos(w.ry) * out];
+        p.look({ position: { x: at[0] + origin[0], y: at[1] + origin[1], z: at[2] + origin[2] } }, origin);
+      }
+      const turned = shown.filter(([, s]) => s.endsWith('@1'));
+      if (tier === 'low') expect(turned.map(([, s]) => s)).toEqual(['violet@1']);
+      else {
+        expect(turned.length, tier).toBeGreaterThan(8);
+        // (the Entrance Hall's own portraits among them, and every one painted both ways in its atlas)
+        expect(p.watchers.some((w) => !w.id.match(/^\d[we]-|fatlady/))).toBe(true);
+        for (const [id, subject] of turned) expect(real(id, subject), `${id} ${subject}`).toBe(true);
+      }
+      // (far off, they look ahead again)
+      shown.length = 0;
+      p.look({ position: { x: 0, y: 500, z: 0 } }, origin);
+      expect(shown.every(([, s]) => !s.includes('@'))).toBe(true);
+      const { draws } = countOf(p.gallery.group);
+      expect(draws, tier).toBeLessThanOrEqual(tier === 'low' ? 1 : 8);
+      p.gallery.dispose();
+      kit.dispose();
+    }
+  });
 });

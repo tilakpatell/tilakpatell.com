@@ -52,6 +52,11 @@ describe('the offer on a first arrival', () => {
     expect(offerHere('/home', readProgress({ offered: true, done: [] }))).toBe(false);
   });
 
+  it('is for a first visit: a return is never called new, whatever was kept', () => {
+    for (const p of ['/', '/universe', '/home', '/projects']) expect(offerHere(p, null, { seen: true }), p).toBe(false);
+    expect(offerHere('/home', null, { seen: false })).toBe(true);
+  });
+
   it('is made when nothing’s been kept, or what was kept is unreadable', () => {
     expect(offerHere('/home', readProgress(null))).toBe(true);
     expect(offerHere('/home', readProgress(undefined))).toBe(true);

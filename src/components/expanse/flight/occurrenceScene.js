@@ -92,6 +92,8 @@ function createAtmosphere(view) {
   let mix = 1;
   let looked = false;
   const tint = new THREE.Color();
+  // how much daylight a generated planet's hour leaves a storm's colour (the fifty: all of it)
+  const lit = 0.08 + 0.92 * (view.skyLook?.hour.day ?? 1);
   const dark = new THREE.Color('#14141e');
   const warm = new THREE.Color('#c8603a');
   // (taken as a look starts, so whatever set the light since the scene was made is kept)
@@ -141,7 +143,8 @@ function createAtmosphere(view) {
         fog.near = base.near + (Math.min(base.near, look.vis * 0.08) - base.near) * k;
       }
       if (fog && look.tint) {
-        tint.set(look.tint);
+        // (in the light of the hour: a white-out at night is a dark one; ./skyLook.js)
+        tint.set(look.tint).multiplyScalar(lit);
         fog.color.copy(base.color).lerp(tint, k);
         if (house) house.uLookFogMix.value = mix + (0.1 - mix) * k;
         if (sky) {

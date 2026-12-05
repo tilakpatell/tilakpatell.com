@@ -180,6 +180,17 @@
 .gb-dpad-h { left: 0; right: 0; top: 34%; bottom: 34%; }
 .gb-dpad-v { top: 0; bottom: 0; left: 34%; right: 34%; }
 .gb-dpad-btn { position: absolute; z-index: 1; border: 0; background: transparent; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent; }
+/* (the cross is small on a phone: each arm takes a thumb on 44px, outwards) */
+@media (pointer: coarse) {
+  .gb-dpad-btn::after, .gb-pills button::after { content: ''; position: absolute; }
+  .gb-up::after { inset: -10px -6px 0; }
+  .gb-down::after { inset: 0 -6px -10px; }
+  .gb-left::after { inset: -6px 0 -6px -10px; }
+  .gb-right::after { inset: -6px -10px -6px 0; }
+  .gb-pills button { position: relative; }
+  /* (Start sits 2px under B: the pills' pads go down and out, never up) */
+  .gb-pills button::after { inset: 0 -4px -19px; }
+}
 .gb-up { top: -6%; left: 30%; width: 40%; height: 42%; }
 .gb-down { bottom: -6%; left: 30%; width: 40%; height: 42%; }
 .gb-left { left: -6%; top: 30%; width: 42%; height: 40%; }

@@ -185,8 +185,9 @@ if (runs('smoke')) {
       // Exercise the ordinary phone front door and opt in for explicit world probes.
       await page.goto(`${base}/${phone && world && !phoneFrontDoor ? '?universe=on' : ''}#${route}`, { waitUntil: 'load', timeout: 120000 });
       if (phoneFrontDoor) {
+        // (the home page, with nothing over it: the card comes when the universe is asked for)
         await page.waitForURL((url) => url.hash === '#/home');
-        await page.getByRole('dialog', { name: /needs a bigger screen/i }).waitFor();
+        await page.getByRole('link', { name: /universe of 3D worlds/i }).waitFor();
       }
       await page.evaluate(() => document.fonts?.ready).catch(() => {});
       let canvas = true;

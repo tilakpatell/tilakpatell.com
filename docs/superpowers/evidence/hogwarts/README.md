@@ -1326,13 +1326,21 @@ Left before (`main`), right after: Ada and Bram duelling on the lawn, from a ste
 
 ### Black cloth that reads as cloth, and the crest in the house’s colours
 
-The robes, Snape’s coat and the students’ hair were painted near pure black (half of a student’s picture under a twentieth of white), so at arm’s length a figure was a black shape with a face. Each picture’s dark cloth is now lifted once, as it loads, to a charcoal of about a quarter of white (some 5 % of the light reflected once drawn, as black wool reflects; a tenth still drew as black), keeping every step of its shading so a fold stays a fold (`cast/cloth.js`). Coloured paint and anything lighter is left alone. On mid and up the figure’s material also takes a soft, dark cloth sheen where it turns from the light; low keeps the model’s own. The crest on the chest is as warm as a face’s shading, so it can’t be told from the skin islands’ edges by colour. It is told by having no skin within three texels, and takes the house’s second colour. The trim is now dyed only where no skin is near too, which keeps the dark red and orange at a face’s edge off the face (`cast/house.js`). Not done: a sheen on hair that differs from cloth’s. Hair and robe share one material and one picture, with nothing in the model that tells them apart.
+The robes, Snape’s coat and the students’ hair were painted near pure black (half of a student’s picture under a twentieth of white), so at arm’s length a figure was a black shape with a face. Each picture’s dark cloth is now lifted once, as it loads, to a charcoal of about a quarter of white (some 5 % of the light reflected once drawn, as black wool reflects; a tenth still drew as black), keeping every step of its shading so a fold stays a fold (`cast/cloth.js`). Coloured paint and anything lighter is left alone. On mid and up the figure’s material also takes a soft, dark cloth sheen where it turns from the light; low keeps the model’s own. The crest on the chest is as warm as a face’s shading, so it can’t be told from the skin islands’ edges by colour. It is told by having no skin within three texels, and takes the house’s second colour. The trim is now dyed only where no skin is near too, which keeps the dark red and orange at a face’s edge off the face (`cast/house.js`). Hair and robe share one material and one picture; the next pass tells them apart by the rig.
 
 Two metres off, two first-years (Gryffindor, Slytherin), Snape and McGonagall, left `main` and right after: by day on the lawn on high, by the Charms classroom’s lamps at night on high, and by day on low.
 
 ![](figures9c-cloth-high.webp)
 ![](figures9c-cloth-lamp-high.webp)
 ![](figures9c-cloth-low.webp)
+
+### The cloth softer and warm, the hair darker than the robe
+
+The quarter-of-white lift read cool and slate grey: the students looked grey-haired by day and washed out by the Charms classroom’s lamps, because their hair shares the robe’s picture. Cloth now lifts to about a sixth of white (some 2.5 % reflected once drawn), neutral and a breath warm. The picture alone can’t tell hair from robe: their patches lie mixed across it, and the head’s rays and the body’s land in the same parts. The rig can: the triangles bound mostly to the head bone are rasterised once into a mask of the picture, and those texels lift less and warmer still (`cast/cloth.js`’s `headOf`). The sheen is kept. `main` left, after right: by day on high, by the lamps on high, by day on low.
+
+![](figures9d-cloth-high.webp)
+![](figures9d-cloth-lamp-high.webp)
+![](figures9d-cloth-low.webp)
 
 ## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
 
@@ -1380,9 +1388,6 @@ Tested in `play/air.test.js` (pure: the trees against the scatter’s own placem
 
 `outside9-viaduct-end.webp`, main on the left, at dusk and by day, `high`. The viaduct ran out a metre over the grass at its far end, its parapets cut off square and its end open: a box set down on the lawn. It now lands: a newel pier closes each parapet, a ramp runs the way down to the grass between walls that step down with it, a stepped abutment under the end. The far castle (which is what is drawn there, 300 m from the castle’s middle, and on low everywhere) takes the newels and the ramp only, 38 triangles, and holds to its count (`far.test.js`: 12,258 of 12,268). Near: about 130 triangles more, no draw.
 
-Until the Patronus was learnt, “Go there” put you on the lawn’s stretch by where you start and held the lesson there, though it belongs to the Defence classroom (play/lessons.js). It now takes you into the classroom and to the lesson’s place there. Before (on the lawn) and after (in the classroom, the lesson running), low, 960 × 540:
-![](intro9-patronus-go.webp)
-
 ### The stone under the castle’s floor, and the forest’s lantern posts (`claude/hogwarts-outside-9-e`)
 
 Main on the left, `high`, 15:00.
@@ -1408,3 +1413,69 @@ The kit’s trees and bushes are shaded as volumes, in the shader and at load, w
 - **The pitch’s turf** wears the lawns’ own grass scan over its mown stripes (mid and up; the scan the ground already fetched).
 
 Not done in code: the trees are still the kit’s low-poly models; the cards’ silhouettes and the trunks’ shapes are the GPU desktop’s (the pine and oak `gen3d` commands are in #1517’s body). At dusk the crowns stay dark against the sky, as they should. Draws and triangles: nothing drawn is added (no mesh, no texture); the counts in this run’s rows move by the walking crowd and the streaming between runs (high lawn 151 → 122, hut 96 → 92; mid hut 71 → 81, lawn 106 → 106).
+
+## Rooms, round nine (2026-12-05)
+
+### Cloth, limewash, stone grain, worked timber (#1507)
+
+Every pair is before (main at `70aeb7cf`) on the left, after on the right, 16:00, shot with each room's named views once the draw count held still. Console errors on entry: none, before or after.
+
+**Cloth.** Upholstery, hangings, quilts, sheets and the high table's cloth wore the plaster scan as a nap and read as one colour; now a weave at arm's length, a crushed nap, a few creases, the pile bright at the rim (`rooms/parts/surfaces.js`).
+![](rooms9-gryffindor-hearth-high.webp)
+![](rooms9-gryffindor-fender-high.webp)
+![](rooms9-closeups-high.webp)
+
+**Limewash.** Plastered walls and ceilings take coats of wash, sweeps, the odd crack, smoke and scuffs.
+![](rooms9-hufflepuff-helga-high.webp)
+![](rooms9-hufflepuff-doors-high.webp)
+![](rooms9-broomsticks-fire-high.webp)
+![](rooms9-broomsticks-tables-high.webp)
+![](rooms9-honeydukes-counter-high.webp)
+
+**Stone and timber.** The staircase's dressed stone grained and its landings paved; wooden boxes chamfered.
+![](rooms9-staircase-fourth-high.webp)
+![](rooms9-staircase-ladies-high.webp)
+![](rooms9-greathall-aisle-high.webp)
+
+**The Great Hall's window light** brightens the flags instead of covering them.
+![](rooms9-greathall-windowlight-high.webp)
+
+**Divination**: lamps and tuffets. **Slytherin** and the **Gryffindor dormitory**: a room's lamps, not one wash. **The Ravenclaw dormitory**: pictures over the beds.
+![](rooms9-divination-room-high.webp)
+![](rooms9-divination-balls-high.webp)
+![](rooms9-slytherin-length-high.webp)
+![](rooms9-slytherin-hearth-high.webp)
+![](rooms9-gryffindor-dorm-high.webp)
+![](rooms9-ravenclaw-dorm-high.webp)
+
+**Low** is as it was (every room equal or cheaper in draws and triangles):
+![](rooms9-gryffindor-hearth-low.webp)
+![](rooms9-divination-room-low.webp)
+![](rooms9-greathall-doors-low.webp)
+![](rooms9-broomsticks-tables-low.webp)
+
+**Staff rooms**, walked after the first pass: the staff limewash carries the wash at 0.4 (the hospital wing came out blotchy at full weight); Mr Filch's ceiling on beams (mid and up); Professor Snape's lamp toned like Slytherin's; the Room of Requirement's runner in cloth; the Owlery's openings show the hour's sky (they were night's at noon).
+![](rooms9-staff-hospital-ward.webp)
+![](rooms9-staff-filch-office-desk.webp)
+![](rooms9-staff-snape-office-desk.webp)
+![](rooms9-staff-requirement-corridor.webp)
+![](rooms9-staff-owlery-hedwig.webp)
+
+Not done here: portraits' eyes (#1523), Professor Flitwick's office (#1525), Professor Sprout's office, sharper painted faces.
+
+### The staircase's sitters watch you (#1523)
+
+Before, Violet was the only sitter on the Grand Staircase whose eyes followed you. Now every named sitter painted with a face to you (busts, half-lengths, standing figures, the pair), the Fat Lady and three of the Entrance Hall's portraits at eye height turn their eyes toward whichever side of the frame you stand, and look ahead again once you are more than 16 m off. Hesper Quill on the first floor's east landing, from either side, before and after (high, 16:00):
+![](rooms9b-eyes-quill-close.webp)
+![](rooms9b-eyes-quill-wide.webp)
+
+Cost: the named frames take two atlases instead of one (a frame shows only its own sitter, the wanderer or nobody); the hall's watchers sit in the Fat Lady's atlas, which had room. The staircase's pictures draw 8 on high and mid (6 before); low is as it was (1 draw, Violet's eyes alone). `stairPictures.test.js` turns every watcher and checks each face it shows is painted in its frame's atlas.
+
+### Professor Flitwick's office (#1525)
+
+Every professor was to have a room; Professor Flitwick had none. A little door at the front of the Charms classroom's west wall, in an oak frame (the panelling stops either side), opens on his office: a tall narrow room furnished for both sizes of visitor, a desk with a stack of books on his chair and library steps by shelves to the ceiling, a glass-fronted cabinet of things that misbehaved in lessons and were kept (its labels read, one a look), a shelf of small duelling cups over the door, a music stand by the window and a fire. His day keeps him there between lessons (`rules/people.js`), and the Map has it (`rules/paths.js`). Charms before and after, then the office on high and on low:
+![](rooms9c-charms-door.webp)
+![](rooms9c-flitwick-office.webp)
+![](rooms9c-flitwick-office-tiers.webp)
+
+The office draws 38 on high, 33 on low, 11k triangles; the Charms classroom keeps its draws (27 high, 16 low) and gains the door's few dozen triangles. Console errors on entry: none.

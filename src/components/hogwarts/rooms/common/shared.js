@@ -112,7 +112,7 @@ const foot = () => new THREE.LatheGeometry(FEET.map(([r, y]) => new THREE.Vector
 export function armchair(kit, { at, ry = 0, cloth = '#7a1c22' }) {
   const put = piece(kit, at, ry);
   // (the cloth’s nap: the plaster scan read small and strong enough to break up a face of one colour)
-  const fab = kit.paint(cloth, { rough: 0.95, scan: 'adobe', metres: 0.35, strength: 0.5 });
+  const fab = kit.cloth(cloth);
   put(fab, soft(0.92, 0.26, 0.86, 0.06), 0, 0.26, 0);
   put(fab, soft(0.66, 0.2, 0.66, 0.09), 0, 0.47, 0.06);
   put(fab, soft(0.9, 0.86, 0.24, 0.11), 0, 0.82, -0.36, { rx: -0.12 });
@@ -129,7 +129,7 @@ export function armchair(kit, { at, ry = 0, cloth = '#7a1c22' }) {
 
 export function sofa(kit, { at, ry = 0, cloth = '#2a4a32', len = 2.1 }) {
   const put = piece(kit, at, ry);
-  const fab = kit.paint(cloth, { rough: 0.8, scan: 'adobe', metres: 0.35, strength: 0.5 });
+  const fab = kit.cloth(cloth, { rough: 0.85 });
   put(fab, soft(len, 0.26, 0.9, 0.06), 0, 0.26, 0);
   put(fab, soft(len - 0.1, 0.6, 0.22, 0.1), 0, 0.72, -0.37, { rx: -0.1 });
   const n = Math.max(2, Math.round((len - 0.4) / 0.72));

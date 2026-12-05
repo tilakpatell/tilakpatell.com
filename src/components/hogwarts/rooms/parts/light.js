@@ -27,12 +27,20 @@ const place = (mesh, list, each) => {
   mesh.receiveShadow = false;
 };
 
+// (how much brighter the floor under a patch is, at k 1: times the light's colour; it read as k alone when added)
+const LIFT = 8;
+
 export function createPools(spots, { colour = '#8fa6d8' } = {}) {
   // a unit patch on the floor: x across the window (−0.5…0.5), z from the wall (0) into the room (1)
   const geo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5);
   const uK = uniform(1);
   const uColour = uniform(new THREE.Color(colour));
-  const mat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  // (the floor lit by it, not painted over: what is under it times one and the light, so the flags' joints and
+  // grain show through the patch; added, a strong patch was a white shape laid on the floor)
+  const mat = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, fog: false });
+  mat.blendEquation = THREE.AddEquation;
+  mat.blendSrc = THREE.DstColorFactor;
+  mat.blendDst = THREE.OneFactor;
   mat.userData.noHouse = true;
   const aLights = attribute('aLights', 'float');
   // (the plane’s uv: x across, y 1 at the wall … 0 at the far end: the window’s head lands farthest)
@@ -47,7 +55,7 @@ export function createPools(spots, { colour = '#8fa6d8' } = {}) {
   const saddle = smoothstep(0.03, 0.1, abs(fract(up.mul(7)).sub(0.5))).mul(0.3).add(0.7);
   // softer and fainter the farther the light has travelled
   const soft = mx_noise_float(vec3(p.mul(vec2(3, 9)), 0)).mul(0.12).add(0.9);
-  mat.colorNode = uColour.mul(inside).mul(mull).mul(saddle).mul(soft).mul(up.mul(0.55).oneMinus()).mul(uK);
+  mat.colorNode = uColour.mul(inside).mul(mull).mul(saddle).mul(soft).mul(up.mul(0.55).oneMinus()).mul(uK).mul(LIFT);
   const mesh = new THREE.InstancedMesh(geo, mat, Math.max(1, spots.length));
   mesh.count = spots.length;
   geo.setAttribute('aLights', new THREE.InstancedBufferAttribute(Float32Array.from(spots.map((s) => s.lights ?? 2)), 1));
