@@ -37,7 +37,9 @@ export function portalAt(t, view, through = false) {
   // A door the ship flew through opens outward onto the far side. A standalone
   // page transition closes its portal to a point over the new page.
   const k = clamp((t - U) / (E - U));
-  if (through) return { grow: cover, open: 1, inside: 1, reveal: ease(k) };
+  // (out through it: quick at first, the mouth bursting open, then easing
+  // as its lip goes out past the corners)
+  if (through) return { grow: cover, open: 1, inside: 1, reveal: 1 - (1 - k) ** 2.2 };
   const grow = cover * (1 - ease(k)) ** 1.6;
   const open = 1 - clamp((k - 0.82) / 0.18) ** 2;
   return { grow, open, inside: 1, reveal: 0 };
