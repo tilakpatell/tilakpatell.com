@@ -95,12 +95,14 @@ try {
       localStorage.setItem('tp-start', '"universe"');
       localStorage.setItem('tp-quality', 'low');
       localStorage.setItem('tp-universe-ship', '"rv"');
+      localStorage.setItem('tp-worlds', '"load"'); // (a phone's 3D on, as home-check.mjs has it)
+      localStorage.setItem('tp-software', '"on"'); // (past the GPU gate: a software GL is the point here)
       window.__tpKeepFrames = true;
     });
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
-    await page.goto(`${base}/?quality=low#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+    await page.goto(`${base}/?quality=low&universe=on#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
     await page.waitForFunction(() => window.__universeDebug?.state?.model && window.__universeDebug.market?.(), null, { timeout: 900000, polling: 250 });
     await until(page, () => Boolean(window.__universeDebug.economy), null, 60000);
     await page.evaluate(() => {
