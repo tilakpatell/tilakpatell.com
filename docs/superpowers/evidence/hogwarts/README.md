@@ -1479,6 +1479,11 @@ The two bodies the crowd and the players wore were the books' leads, repeated; t
 - **Trelawney's face was scratchy**: streaks and wedges of her robe's teal across her brow and cheeks. Not Meshy's paint (the untouched 14,524-triangle cut is clean): her middle cut could not reach 8,000 triangles with the atlas's seams kept (it stops at 10,279), so the fetch crossed them, and the crossing smeared the robe's islands into her face's. She now keeps her seams (`--seams`, kept in her task entry): the middle cut is 10,279 triangles and 509 KB (was 7,975 and 436 KB), most of the smear gone, one small teal patch left on a cheek on high and mid; ultra's cut is whole. Unsimplified, her face was clean on high too, but her walk's toes slid 0.157 m/s, past rig-check's 0.15, on the robe's hem: not taken. `rig-check`: ok, 0.123 m/s. No credits. Before, after (high) and ultra's cut: ![face](cast10-trelawney-face.webp)
 - Each standing and mid-walk: ![staff](cast10-staff.webp)
 
+### The Express in scarlet (`claude/hogwarts-cast-10-i`, the owner's “the train is red”)
+
+- **The train read brown at night.** The engine's body was painted a dark maroon (its atlas averaged sRGB 73, 25, 25) and the coaches' livery bands a maroon too (an earlier `recolour`), on a coach exterior marked fully metal, which with nothing to mirror drew a grey-brown. Both are now a true scarlet (`world/heroes.js`'s `recolour`: the engine's whole body atlas, the coach's two panel bands), the wear and the gold lining kept, and the coach's exterior no metal (`matte`). The downloads are not in this container (the owner's token is the desktop's), so `node scripts/hogwarts-models.mjs --repaint express-engine express-coach` lays the livery on the cuts already shipped; a cut made afresh from the download takes the same. Bytes: the engine 1,490 → 1,596 KB and 931 → 981 KB (lo), the coach about the same (556 → 557, 363 → 357).
+- Four views of each, before and after (lit as the sheet lights it): ![train](cast10-train-before-after.webp)
+
 ## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
 
 The outdoor lane’s pull requests this round, one part each.

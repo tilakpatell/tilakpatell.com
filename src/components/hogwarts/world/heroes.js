@@ -42,6 +42,9 @@ export const HEROES = {
     uid: '373a1594ecd24ee59f4517cb2d5a7b96',
     what: 'the Hogwarts Express’s engine and tender, a scarlet Hall-class locomotive',
     size: { along: 'z', metres: 19.2 },
+    // (its body painted a dark maroon, read brown at night: a true scarlet laid on its whole atlas, the wear
+    // kept; `node scripts/hogwarts-models.mjs --repaint express-engine` lays it on the cuts shipped)
+    recolour: { material: /^material$/, bands: [{ rows: [0, 1], to: [0.7, 0.08, 0.07] }] },
     cuts: { mid: { tris: 64000, tex: 2048 }, lo: { tris: 20000, tex: 1024 } },
   },
   boat: {
@@ -132,10 +135,12 @@ export const HEROES = {
     size: { along: 'x', metres: 19.5 },
     // The Express's livery on the coach's own paint: its atlas is in bands
     // (scripts/hogwarts-models.mjs recolour), the chocolate lower panel and
-    // the cream upper one both the Express's maroon, the pale roof dark
-    // grey, the wear and the lining kept (rows: the share of the atlas, top
-    // down; to: sRGB, scaled by each pixel's brightness against the band's)
-    recolour: { material: /Exterior/, bands: [{ rows: [0.546, 0.621], to: [0.42, 0.06, 0.07] }, { rows: [0.622, 0.728], to: [0.5, 0.08, 0.09] }, { rows: [0.731, 1], to: [0.17, 0.17, 0.18] }] },
+    // the cream upper one both the Express's scarlet (a maroon before, which
+    // read brown at night), the pale roof dark grey, the wear and the gold
+    // lining kept (rows: the share of the atlas, top down; to: sRGB, scaled
+    // by each pixel's brightness against the band's), and no metal: a
+    // painted coach, which with nothing to mirror read grey-brown
+    recolour: { material: /Exterior/, matte: true, bands: [{ rows: [0.546, 0.621], to: [0.62, 0.07, 0.07] }, { rows: [0.622, 0.728], to: [0.72, 0.09, 0.08] }, { rows: [0.731, 1], to: [0.17, 0.17, 0.18] }] },
     // (its lo cut no lower: under 12,000 the roof's paint smears)
     cuts: { mid: { tris: 26000, tex: 2048 }, lo: { tris: 12000, tex: 1024 } },
   },
