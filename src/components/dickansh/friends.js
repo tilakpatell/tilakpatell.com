@@ -95,7 +95,17 @@ export function build({ tribute }) {
   // the polaroids
   const ring = new THREE.Group();
   group.add(ring);
+  // (a card is two draws, its paper and its face: a box's six sides, each
+  // drawn on its own, made a card six, and the wall's dozens of them six times that)
   const frameGeo = keep(new THREE.BoxGeometry(1.9, 2.3, 0.04));
+  {
+    const idx = frameGeo.index.array;
+    const side = (k) => Array.from(idx.subarray(k * 6, k * 6 + 6));
+    frameGeo.setIndex([0, 1, 2, 3, 5, 4].flatMap(side));
+    frameGeo.clearGroups();
+    frameGeo.addGroup(0, 30, 0);
+    frameGeo.addGroup(30, 6, 1);
+  }
   const paper = keep(new THREE.MeshStandardMaterial({ color: 0xf4efe4, roughness: 0.85 }));
   const cards = [];
   const lay = (faces) => {
@@ -109,7 +119,7 @@ export function build({ tribute }) {
     faces.forEach((f, i) => {
       const tex = face(f);
       const mat = new THREE.MeshBasicMaterial({ map: tex, color: 0xd9d9d9 });
-      const mesh = new THREE.Mesh(frameGeo, [paper, paper, paper, paper, mat, paper]);
+      const mesh = new THREE.Mesh(frameGeo, [paper, mat]);
       const a = (i / n) * Math.PI * 2;
       mesh.position.set(Math.sin(a) * RING, Math.sin(i * 1.7) * 0.5, Math.cos(a) * RING);
       mesh.rotation.set(-0.08, a, (i % 2 ? 1 : -1) * 0.07);
