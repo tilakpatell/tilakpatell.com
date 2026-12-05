@@ -212,6 +212,11 @@ export function createRoomKit({ tier = 'high', lowColourScans = [] } = {}) {
       }
       return mats.get(key);
     },
+    // (a material made elsewhere, freed with the kit's)
+    own(m) {
+      owned.add(m);
+      return m;
+    },
     // (a material by name, or one already made)
     resolve(m) {
       return typeof m === 'string' ? kit.mat(m) : m;
