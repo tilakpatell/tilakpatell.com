@@ -85,6 +85,8 @@ try {
   }, { tier, house: process.env.HOUSE ?? 'gryffindor' });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log('page error:', String(e).slice(0, 300)));
+  // (CONSOLE=1: the page's console errors and warnings as it logs them)
+  if (process.env.CONSOLE) page.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log(`console ${m.type()}: ${m.text().slice(0, 240)}`));
   await page.goto(`${base}/?quality=${tier}#/hogwarts?at=lawn`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__HOGWARTS__ && window.__RUNTIME__?.status === 'on', null, { timeout: 600000 });
   await page.evaluate(() => {
@@ -103,24 +105,21 @@ try {
         H.time(15);
         const g = (x, z) => H.world.grounds.groundAt(x, z);
         const rows = [
-          { id: 'a', name: 'Ada', hero: 'gryffindor', x: 185.8, z: -20.3, face: Math.PI / 2, moving: false },
-          { id: 'b', name: 'Bram', hero: 'slytherin', x: 189.4, z: -20.3, face: -Math.PI / 2, moving: false },
+          { id: 'a', name: 'Ada', hero: 'gryffindor', x: 185.8, z: -22.6, face: Math.PI / 2, moving: false },
+          { id: 'b', name: 'Bram', hero: 'slytherin', x: 189.4, z: -22.6, face: -Math.PI / 2, moving: false },
         ];
         H.world.online(() => ({ pose() {}, list: () => rows }));
-        const seen = [];
-        let n = 0;
-        const cast = () => {
-          n += 1;
-          const now = performance.now();
-          seen.push({ key: `a:1:${n}`, from: n % 2 ? 'a' : 'b', to: n % 2 ? 'b' : 'a', spell: n % 3 ? 'stupefy' : 'expelliarmus', at: now });
-          while (seen.length && now - seen[0].at > 4000) seen.shift();
-        };
-        cast();
-        window.setInterval(cast, 700);
+        // (a frame in this container's software renderer takes longer than a bolt's flight, so for the picture
+        // each is held part way: one each way, kept that far along by their `at`, every frame)
+        // (a frame in this container's software renderer takes longer than a bolt's flight, so for the picture
+        // each is held part way: one each way, always this long since it was cast)
+        const held = (key, from, to, spell, age) => ({ key, from, to, spell, get at() { return performance.now() - age; } });
+        const seen = [held('a:1:1', 'a', 'b', 'stupefy', 220), held('b:1:1', 'b', 'a', 'expelliarmus', 420)];
         H.world.grimoire.duel(() => ({ view: { duel: null, seen }, act: () => false }));
-        H.view([188.2, g(188.2, -16.2) + 1.4, -16.2], [187.4, g(187.4, -20.3) + 1, -20.3]);
+        H.view([187.6, g(187.6, -19.6) + 2.3, -19.6], [187.6, g(187.6, -22.6) + 0.8, -22.6]);
       });
       await page.waitForTimeout(6000);
+      console.log('bolts in flight', await page.evaluate(() => window.__HOGWARTS__.world.grimoire.duelists?.state().watched));
       await strip(page, 'spectate');
     } else if (s === 'broom-side') {
       // you on your broom as play/you.js sits you (the broom's group the seat, the figure SEAT_DROP under it), side on

@@ -156,9 +156,10 @@ export function createDuelists({ scene, camera, wand = null, tell = () => {}, ca
       if (!art?.bolt || !a || !z) continue;
       from.set(a[0], a[1] + CHEST, a[2]);
       to.set(z[0], z[1] + CHEST, z[2]);
+      // (down the rules' stage, as the two duelling see it: the same time whatever the distance between them)
+      const x = DUEL.reach + (art.bolt.speed * (now - b.at)) / 1000;
+      if (x > DUEL.gap + 1) continue; // (landed: gone)
       const span = from.distanceTo(to);
-      const x = (art.bolt.speed * (now - b.at)) / 1000;
-      if (x > span + 1) continue; // (landed: gone)
       live.add(b.key);
       let g = watched.get(b.key);
       if (!g) {
@@ -168,7 +169,7 @@ export function createDuelists({ scene, camera, wand = null, tell = () => {}, ca
         sounds.cast(spellById(b.spell));
       }
       ahead.copy(to).sub(from).normalize();
-      p.copy(from).addScaledVector(ahead, Math.min(x, span));
+      p.copy(from).addScaledVector(ahead, (span * Math.min(x, DUEL.gap - DUEL.reach)) / DUEL.gap);
       g.v.group.position.copy(p);
       g.v.group.lookAt(along.copy(p).add(ahead));
       // (a hidden one stays faint to a bystander, as it is to the one it flies at)
