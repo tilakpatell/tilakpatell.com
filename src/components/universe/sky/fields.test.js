@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../lib/three/renderer', () => ({ precompile: vi.fn(() => Promise.resolve()) }));
 const { precompile } = await import('../../../lib/three/renderer');
-const { FIELD_FACES, createFields, fieldSize } = await import('./fields');
+const { FIELD_FACES, createFields, fieldParts, fieldSize } = await import('./fields');
 const { fakeRenderer } = await import('./fixtures/renderer');
 
 describe('the sky’s shapes', () => {
@@ -36,6 +36,18 @@ describe('the sky’s shapes', () => {
     f.face(r, 8);
     expect(r.faces).toEqual([{ target: expect.objectContaining({ texture: f.b }), face: 2 }]);
     expect(r.scene.children[0].material.uniforms.uDrift.value).toEqual([0, 0, 0]);
+    f.dispose();
+  });
+
+  it('makes a face in strips on a cruise: one for the weakest tier, more the bigger the face', () => {
+    expect(['low', 'mid', 'high', 'ultra'].map((level) => fieldParts(fieldSize({ level })))).toEqual([1, 2, 4, 7]);
+    // (never more of the noise in a frame than a little over the weakest tier's two faces' worth)
+    for (const level of ['low', 'mid', 'high', 'ultra']) expect(fieldSize({ level }) ** 2 / fieldParts(fieldSize({ level }))).toBeLessThan(220000);
+    const f = createFields({ size: 16, noise: '' });
+    const r = fakeRenderer();
+    f.face(r, 7, [1, 2, 3], [1, 2]);
+    expect(r.faces).toEqual([{ target: expect.objectContaining({ texture: f.b }), face: 1 }]);
+    expect(r.strips).toEqual([[0, 8, 16, 8]]);
     f.dispose();
   });
 
