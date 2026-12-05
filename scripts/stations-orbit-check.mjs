@@ -157,7 +157,7 @@ try {
   saved = { t: a.t, station: a.station, ship: a.ship };
   report.first = { moves: a.year !== null, year: a.year, calls: a.calls, triangles: a.triangles, off: r2(len(sub(a.ship, a.station))) };
   console.log(`parked    at projects: ${report.first.off} off it; the stations ${a.year ? `go round, a year of ${(a.year / 60).toFixed(1)} min` : 'stand still'}; calls ${a.calls}, triangles ${a.triangles}`);
-  await shot(page, `${LABEL}-parked.webp`);
+  if (STEPS.has('parked')) await shot(page, `${LABEL}-parked.webp`);
 
   if (STEPS.has('parked') && a.year) {
     await page.waitForTimeout(13000);
