@@ -1397,6 +1397,20 @@ Ron’s body keeps a maroon tie: its paint is browner than the trim’s crimson,
 
 Found on the way: walking up to a table, the nearest bodies were still the far cut at arm’s length (a smear for a face, no eyes). The near cut is baked when first wanted, which takes seconds, and was asked for only at six metres. It is now asked for from fifteen and still shown from six (`crowd.js`’s `lodFor`, `wantsNear`, tested). And the far and distant cuts, a few hundred faces seen from six metres on, are smoothed across a softer crease (about 105°, the near cut keeps 72°), so a cut body’s hair and shoulders shade as one surface rather than facets. On the station’s platform (the intro lane’s finding) the depth of field blurs the nearest first-years, and the before and after there look the same; no picture is offered for it.
 
+## Cast, round ten (`claude/hogwarts-cast-10`, `-b` …, 2026-12-05)
+
+The two bodies the crowd and the players wore were the books' leads, repeated; this round makes the school's own students and staff with Meshy from words (no concept picture: there is no picture generator in the cloud), on the cast's shared skeleton.
+
+### The text-to-3D path, and the first student (`claude/hogwarts-cast-10`)
+
+- **`scripts/hogwarts-cast-meshy.mjs`'s `model` step makes a figure with no concept picture from its words**: Meshy's text-to-3D preview in the A-pose (`pose_mode`, remeshed to 14,000 triangles), then its paint (2K, matte, no PBR), then the same rig, clips, cuts and credit as a figure from a picture. The words are `scripts/hogwarts-cast-figures.mjs`'s `words(name)`: the figure's look, the toy's shape and the pose in brief, under Meshy's 800 characters and checked against `NAMES_NEVER`. Each step is kept in the tasks file as it is asked, so nothing is paid for twice; each run writes only its own figure's entry, so figures can be made side by side (the `fetch` step, which writes the cast's shared files, one at a time).
+- **Meshy's safety check turns some words down** (the task fails and is refunded): three of six students' first words were declined, all of them giving an age. The words now give none.
+- **`student-a`**, a slight boy with curly dark hair (1.42 m): 35 credits (20 the shape, 10 the paint, 5 the rig). Its cuts are 14,000, 8,000 and 2,500 triangles in 316, 196 and 92 KB, under the cast's 4 MB; its own walk and run, the library's idle. 24 joints and no fingers, as every Meshy figure of the cast has (the decision's hands script never landed for Hogwarts): the hand curls by the morph grip.
+- `node scripts/rig/rig-check.mjs public/models/hogwarts/cast/student-a.glb`: ok; walk 0.88 m/s, toes slide 0.046 m/s (under the check's limit), lowest sole within 1.9 cm walking and 0.0 cm standing; the run lifts to 8.7 cm (a run's flight). No torn armpit, the legs apart under the robe: ![rig sheet](cast10-student-a-rig.webp)
+- The house dye on its picture (`cast/house.js`'s `recolour` after `cast/cloth.js`'s lift, Gryffindor, Slytherin, Ravenclaw, Hufflepuff): 6.2 % of the texels read as the trim's crimson and 5.8 % its gold (Harry's: 2.9 and 1.1), every one on the scarf, the tie and the crest; hair and faces untouched. ![dye](cast10-student-a-dye.webp)
+- In the Charms classroom on high (software GL), beside the two old bodies (Harry, Hermione) and in each house's trim, from five metres standing and walking, and at arm's length: ![5 m](cast10-student-a-lineup-5m.webp) ![walking](cast10-student-a-lineup-walk.webp) ![near](cast10-student-a-near.webp)
+- Made by `TIER=high LINEUP=student-a node scripts/hogwarts-figure-shots.mjs lineup` (the new `lineup` subject).
+
 ## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
 
 The outdoor lane’s pull requests this round, one part each.

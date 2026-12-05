@@ -199,6 +199,22 @@
         "run": "rosmerta-run.glb"
       },
       "hipsY": 69.5
+    },
+    "student-a": {
+      "height": 1.42,
+      "kind": "student",
+      "house": "gryffindor",
+      "cuts": {
+        "hq": "student-a.hq.glb",
+        "mid": "student-a.glb",
+        "lo": "student-a.lo.glb"
+      },
+      "clips": {
+        "idle": "student-a-idle.glb",
+        "walk": "student-a-walk.glb",
+        "run": "student-a-run.glb"
+      },
+      "hipsY": 64.3
     }
   }
 }

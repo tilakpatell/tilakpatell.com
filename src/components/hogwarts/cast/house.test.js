@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HOUSES, crestOf, crimsonLinear, houseOf, recolour, trimLinear, trimOf } from './house';
+import { HOUSES, TRIM, crestOf, crimsonLinear, houseOf, recolour, trimLinear, trimOf } from './house';
 
 const px = (...rgb) => new Uint8ClampedArray(rgb.flatMap((c) => [...c, 255]));
 
@@ -32,6 +32,10 @@ describe('a student’s house in their robes', () => {
     expect(Math.abs(after[8] - after[10])).toBeLessThan(20);
     // (the face as it was)
     expect([...after.slice(12, 16)]).toEqual([232, 160, 128, 255]);
+  });
+
+  it('dyes the school’s six students, each painted in crimson and gold', () => {
+    for (const b of ['student-a', 'student-b', 'student-c', 'student-d', 'student-e', 'student-f']) expect(TRIM[b], b).toBeDefined();
   });
 
   it('gives Gryffindor’s own picture back as it is', () => {

@@ -5166,5 +5166,13 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "hogwarts/cast/student-a": {
+    "source": "https://www.meshy.ai",
+    "name": "Student-a, a big-headed toy figure for the Hogwarts world, made with Meshy AI's text-to-3D from a description written for the site (scripts/hogwarts-cast-figures.mjs), rigged with its walk, run and idle (scripts/hogwarts-cast-meshy.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
   }
 }
