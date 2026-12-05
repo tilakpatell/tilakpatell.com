@@ -8,8 +8,9 @@
 //   parked  started at a station by a link, the ship parked beside it: its
 //           offset from the station over 13 s by itself, then a quarter of
 //           the stations' year on (__universe().worldsBy)
-//   yard    the Spacedock at Projects: H opens the Shipyard, 15 s with it
-//           open, the ship kept beside the station; Escape shuts it
+//   yard    the Spacedock at Projects: H opens the Hangar (its Shipyard), 15 s
+//           with it open (the map frozen under it), the ship kept beside the
+//           station once it shuts; Escape shuts it
 //   trip    the autopilot from Projects to Contact (cruise): the seconds until the
 //           trip ends (auto cleared, at Contact), and where the ship is then
 //   hand    flown in by hand: put 12 past Contact's park at rest, nose on
@@ -121,7 +122,7 @@ const read = (page, id) =>
     const u = window.__universe();
     const w = u.worlds();
     const m = w.movers.find((x) => x.id === sid);
-    return { t: w.t, station: m?.at ?? null, year: m?.year ?? null, ship: [u.ship.x, u.ship.y, u.ship.z], speed: u.ship.speed, at: u.at, auto: u.auto, calls: u.calls, triangles: u.triangles, yard: Boolean(document.querySelector('.yard-rail')), held: u.held };
+    return { t: w.t, station: m?.at ?? null, year: m?.year ?? null, ship: [u.ship.x, u.ship.y, u.ship.z], speed: u.ship.speed, at: u.at, auto: u.auto, calls: u.calls, triangles: u.triangles, yard: Boolean(document.querySelector('.hangar-panel')), held: u.held };
   }, id);
 const waitScene = async (page, id) => {
   await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model, null, { timeout: 300000, polling: 250 });
@@ -176,7 +177,10 @@ try {
     const y0 = await read(page, 'projects');
     await page.keyboard.press('h');
     const open = await until(page, 'projects', (r) => r.yard, 30);
-    if (open.secs === null) fail('yard: H did not open the Shipyard at projects');
+    if (open.secs === null) {
+      fail('yard: H did not open the Hangar at projects');
+      if ((await read(page, 'projects')).yard) await page.keyboard.press('Escape');
+    }
     else {
       await page.waitForTimeout(15000);
       const y1 = await read(page, 'projects');
