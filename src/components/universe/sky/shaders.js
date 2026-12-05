@@ -106,6 +106,9 @@ uniform float uSeed;
 uniform float uTexel;
 uniform float uLit;
 uniform float uDeep;
+uniform vec3 uOld;   // the galaxy's heart's light, and its arms' (./place.js: home's are the sky's own gold and blue)
+uniform vec3 uYoung;
+uniform float uBand; // how much of a galaxy's band there is here: all of it inside one, none out between them
 varying vec3 vDir;
 ${noise}
 // the grain (./grain.js): two scales of it in one map, on three sides of the sphere
@@ -131,19 +134,6 @@ vec2 dustStar(vec2 f, float id, float cells, float w) {
   float k = 0.07 / rad;
   float m = max(h.z - 0.6, 0.0) * 2.5;
   return vec2(exp(-dot(o, o) / (rad * rad)) * k * k, m);
-}
-vec3 deepField(vec3 d) {
-  vec3 p = d * 11.0;
-  vec3 i = floor(p);
-  vec3 h = vec3(hash3(i + uSeed), hash3(i + 17.3 + uSeed), hash3(i + 41.7 + uSeed));
-  if (h.x > 0.36) return vec3(0.0);
-  vec3 o = p - (i + 0.3 + 0.4 * h);
-  vec3 axis = normalize(vec3(h.y, h.z, h.x) - 0.5);
-  float along = dot(o, axis);
-  float size = 0.035 + 0.11 * h.y * h.y;
-  float r2 = (dot(o, o) + along * along * (1.0 + 9.0 * h.z)) / (size * size);
-  vec3 tint = mix(vec3(0.62, 0.74, 1.0), vec3(1.0, 0.8, 0.58), step(0.45, h.z));
-  return tint * (exp(-r2) * 0.075 + exp(-r2 * 7.0) * 0.1) * (0.4 + 1.6 * h.y);
 }
 void main() {
   vec3 d = normalize(vDir);
@@ -200,8 +190,8 @@ void main() {
   thread = smoothstep(0.84, 0.99, thread) * mid;
   // (dust takes the blue first: what's behind it goes amber, then rust, then out)
   vec3 veil = exp(-(lanes * 2.6 + dustBand * 0.9 + thread * 1.1) * vec3(0.62, 0.95, 1.5));
-  vec3 young = vec3(0.46, 0.63, 1.0);
-  vec3 old = vec3(1.0, 0.64, 0.37);
+  vec3 young = uYoung;
+  vec3 old = uOld;
   vec3 bandCol = mix(young, old, clamp(pow(toward, 1.5) * 0.85 + mid * 0.18, 0.0, 1.0));
   vec3 col = bandCol * band * side * (0.045 + mass * (0.3 + 0.75 * clouds) + 0.3 * knots * (0.25 + mass)) * 0.4;
   col += mix(bandCol, vec3(1.0), 0.3) * exp(-wl * wl / (width * width * 0.45)) * side * grainy * grainy * grainy * (0.05 + 0.1 * mass);
@@ -209,6 +199,8 @@ void main() {
   col += vec3(1.0, 0.2, 0.36) * born * mid * side * (0.25 + lanes + dustBand) * 0.2;
   float blue = smoothstep(0.62, 0.84, blueN);
   col += vec3(0.36, 0.58, 1.0) * blue * band * side * (0.2 + mass) * 0.13;
+  // (out between the galaxies there is no band: the one left behind is a galaxy on the sky, ./galaxyField.js)
+  col *= uBand;
   // the regions' gas, as it lies from here (./gasPass.js: its light, and in
   // alpha how much of it the way crosses): over the band's far light, under
   // the band's own dust. Its cube is small and gas is soft, so its thin edge
@@ -231,10 +223,10 @@ void main() {
   // (nearer than home ever is, the map keeps its dark: the heart a deep gold
   // with the night showing through it, not a lit wall; at home, as baked)
   heat *= mix(1.0, CORE_DEEP, smoothstep(0.5, 1.0, uNear));
-  vec3 coreCol = mix(mix(vec3(1.0, 0.3, 0.1), vec3(1.0, 0.53, 0.23), smoothstep(0.0, 0.3, heat)), vec3(1.0, 0.86, 0.64), smoothstep(0.45, 1.3, heat));
-  col += coreCol * heat * mix(vec3(1.0), veil, 0.75) * (0.7 + 0.3 * clouds) * (1.0 - gas.a * 0.35);
-  // the far galaxies, where the disc and its dust aren't in the way
-  col += deepField(d) * (1.0 - band) * (1.0 - dust * 0.7) * (1.0 - gas.a);
+  // (its colour the heart's own: home's gold as it always was, another galaxy's leaned to its own light)
+  vec3 coreCol = mix(mix(vec3(1.0, 0.3, 0.1), vec3(1.0, 0.53, 0.23), smoothstep(0.0, 0.3, heat)), vec3(1.0, 0.86, 0.64), smoothstep(0.45, 1.3, heat)) * (old / vec3(1.0, 0.64, 0.37));
+  col += coreCol * heat * uBand * mix(vec3(1.0), veil, 0.75) * (0.7 + 0.3 * clouds) * (1.0 - gas.a * 0.35);
+  // (the far galaxies are not painted here: each is a place, drawn where it lies, ./galaxyField.js)
   // and the dark between
   col += vec3(0.0035, 0.005, 0.011);
   // what's brighter than 1 eased under it whole, its colour kept
@@ -279,7 +271,9 @@ void main() {
   vec3 tint = mix(vec3(0.72, 0.84, 1.0), vec3(1.0, 0.8, 0.6), smoothstep(0.15, 0.85, fract(s2.y * 7.0 + s1.y * 3.0)));
   float glow = smoothstep(0.003, 0.12, lum) * (1.0 + 2.5 * lum);
   float dim = mix(1.0, 0.6, clamp(uDeep - 1.0, 0.0, 1.0));
-  c += (mix(tone, tint, 0.35) * (s1.x * m1 * 2.6 + s2.x * m2 * 3.5) * glow * 0.55 + tint * (s1.x * q1 * q1 * q1 + s2.x * q2 * q2) * 0.16) * dim * uLit;
+  // (only where the galaxy's own light is: the grain of its far stars, too many and too far to tell apart. The
+  // thin scatter this laid over the dark as well is gone: a star out there is a system, ./starField.js)
+  c += mix(tone, tint, 0.35) * (s1.x * m1 * 2.6 + s2.x * m2 * 3.5) * glow * 0.55 * dim * uLit;
   float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
   c = sRGBTransferOETF(vec4(c, 1.0)).rgb + n / 255.0;
   gl_FragColor = vec4(sRGBTransferEOTF(vec4(max(c, 0.0), 1.0)).rgb, 1.0);

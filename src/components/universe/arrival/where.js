@@ -42,6 +42,12 @@
 // readWhere(value) → Where | null: null for anything it can't trust; a bad place becomes null, a
 //   non-finite t 0, unknown keys are dropped
 // shipOfWhere(where) → { x, y, z, heading }: the absolute position, in doubles
+// shipNow(where, t, { at = worldAt, movers = MOVERS, laid = LAID }) → { x, y, z, heading }: the same,
+//   carried with a hand-made world that goes round its star (systems.js), when the save's place is
+//   one: at the same offset from where the world is at t as the ship was from it at the save's own
+//   t. A save from before the worlds went round was made beside the world's laid place whatever its
+//   t says, and is told by that: of the laid place and the place at the save's t, the nearer to the
+//   saved ship is where the world was for it. (The options are the tests': a law of their own.)
 // inTheWay({ x, y, z }, ...lists) → { id, at, r } | null: the Maw's row within its reach plus
 //   WHERE.maw, else the first solid of SOLIDS or of a further list ([{ id, at, r }], the generated
 //   bodies and the stations the scene knows) whose air (WHERE.air × r, plus the ship's radius) the
@@ -54,9 +60,10 @@
 
 import { SECTOR, sectorAt, sectorCentre } from '../../../lib/space/address.js';
 import { canonicalPlace } from '../places/ids';
-import { mapSectorOf } from '../layout';
+import { LAID, mapSectorOf } from '../layout';
 import { MAW } from '../maw';
 import { SHIP, SOLIDS, isGoal } from '../ship';
+import { MOVERS, worldAt } from '../systems';
 
 export const WHERE = Object.freeze({ key: 'tp-universe-where', version: 1, every: 5, moved: 20, settle: 10, air: 1.25, maw: 20, far: 54000, sectors: 8000 });
 
@@ -92,6 +99,17 @@ export function whereOf(ship, { place = null, t } = {}) {
 export function shipOfWhere(where) {
   const c = sectorCentre(...where.sector);
   return { x: c[0] + where.at[0], y: c[1] + where.at[1], z: c[2] + where.at[2], heading: where.heading };
+}
+
+const far2 = (p, at) => (p.x - at[0]) ** 2 + (p.y - at[1]) ** 2 + (p.z - at[2]) ** 2;
+export function shipNow(where, t, { at = worldAt, movers = MOVERS, laid = LAID } = {}) {
+  const ship = shipOfWhere(where);
+  if (!where.place || !movers.includes(where.place)) return ship;
+  const then = at(where.place, where.t);
+  const now = then && at(where.place, t);
+  if (!now) return ship;
+  const was = far2(ship, laid[where.place]) < far2(ship, then) ? laid[where.place] : then;
+  return { ...ship, x: ship.x + (now[0] - was[0]), y: ship.y + (now[1] - was[1]), z: ship.z + (now[2] - was[2]) };
 }
 
 // (the Maw's own row of SOLIDS: its body, out past its shadow)

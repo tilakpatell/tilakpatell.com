@@ -32,8 +32,11 @@ export function panelling(box, from, to, h = PANEL_H) {
   const mid = (from + to) / 2;
   box('oak', mid, 0, len, h, 0.04, 0.02);
   // the skirting, the middle rail and the top rail
+  // (a wainscot under 2.2 m has one row of panels and no middle rail: two rows in a low one gave the upper a height
+  // under nothing and its rail across the top rail, the Charms classroom's broken caps)
+  const tall = h >= 2.2;
   box('darkoak', mid, 0, len, 0.3, 0.09, 0.045);
-  box('darkoak', mid, 1.12, len, 0.14, 0.07, 0.035);
+  if (tall) box('darkoak', mid, 1.12, len, 0.14, 0.07, 0.035);
   box('darkoak', mid, h - 0.2, len, 0.2, 0.08, 0.04);
   const n = Math.max(1, Math.round(len / 1.16));
   const bay = len / n;
@@ -41,6 +44,10 @@ export function panelling(box, from, to, h = PANEL_H) {
   for (let i = 0; i < n; i++) {
     const x = from + (i + 0.5) * bay;
     // the fielded panels: a low one and a tall one, each raised a little off its ground
+    if (!tall) {
+      box('oak', x, 0.42, bay - 0.37, h - 0.74, 0.035, 0.0575);
+      continue;
+    }
     box('oak', x, 0.42, bay - 0.37, 0.58, 0.035, 0.0575);
     box('oak', x, 1.38, bay - 0.37, h - 1.7, 0.035, 0.0575);
   }
