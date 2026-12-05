@@ -8,7 +8,7 @@ export default function NotFound() {
   useDocumentTitle('Page not found');
   const { pathname } = useLocation();
   return (
-    <div className="shell relative z-10 flex min-h-[100svh] items-center pb-20 pt-[calc(var(--nav-h)+40px)]">
+    <div className="shell relative z-10 flex min-h-[100svh] items-center pb-20 pt-[calc(var(--nav-top,0px)+var(--nav-h)+40px)]">
       <div className="max-w-3xl">
         <p className="eyebrow">Error 404</p>
         <h1 className="display mt-6 text-[clamp(2.6rem,1.5rem+4.6vw,5.2rem)]">This isn’t the page you’re looking for.</h1>

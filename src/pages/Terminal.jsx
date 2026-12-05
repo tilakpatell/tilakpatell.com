@@ -653,7 +653,7 @@ export default function Terminal() {
   };
 
   return (
-    <div className="shell relative z-10 pb-20 pt-[calc(var(--nav-h)+32px)] md:pt-[calc(var(--nav-h)+48px)]">
+    <div className="shell relative z-10 pb-20 pt-[calc(var(--nav-top,0px)+var(--nav-h)+32px)] md:pt-[calc(var(--nav-top,0px)+var(--nav-h)+48px)]">
       <p className="eyebrow">Imperial terminal</p>
       <h1 className="sr-only">Terminal</h1>
       <div

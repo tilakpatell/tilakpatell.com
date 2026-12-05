@@ -300,7 +300,7 @@ export default function Home() {
       {/* Focus: a pinned heading beside the three areas */}
       <section data-theme-section="aws" className="shell relative z-10 py-14 md:py-20" aria-labelledby="focus-title">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-20">
-          <div className="lg:sticky lg:top-[calc(var(--nav-h)+40px)] lg:self-start">
+          <div className="lg:sticky lg:top-[calc(var(--nav-top,0px)+var(--nav-h)+40px)] lg:self-start">
             <SectionHeading title="Close to the infrastructure, the data and the hardware." id="focus-title" />
           </div>
           <ol className="grid">

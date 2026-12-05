@@ -30,7 +30,7 @@ export default function ProjectDetail() {
   return (
     <div ref={page} className="relative" key={project.id}>
       <RouteLine containerRef={page} />
-      <header className="shell relative z-10 pt-[calc(var(--nav-h)+28px)] md:pt-[calc(var(--nav-h)+48px)]">
+      <header className="shell relative z-10 pt-[calc(var(--nav-top,0px)+var(--nav-h)+28px)] md:pt-[calc(var(--nav-top,0px)+var(--nav-h)+48px)]">
         <Link to="/projects" className="hit-pad inline-flex items-center gap-2 text-sm text-muted hover:text-ink">
           <RiArrowLeftLine className="h-4 w-4" aria-hidden="true" /> All projects
         </Link>

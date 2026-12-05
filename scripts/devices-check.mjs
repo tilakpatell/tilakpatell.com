@@ -155,7 +155,15 @@ const OPEN = {
   settings: async (page) => {
     const before = await dialogs(page);
     await page.evaluate(() => window.dispatchEvent(new Event('tp:settings')));
-    return rises(page, before);
+    if (!(await rises(page, before))) return false;
+    // On the map and in a world the menu takes the request (lib/palette's
+    // settingsForDialog): it must have landed on its Settings tab, or what is
+    // measured is another tab's.
+    const tab = await page.evaluate(() => {
+      const tabs = [...document.querySelectorAll('[role=tab][data-tab]')].filter((t) => t.checkVisibility());
+      return tabs.length ? (tabs.find((t) => t.getAttribute('aria-selected') === 'true')?.dataset.tab ?? 'none') : null;
+    });
+    return tab == null || tab === 'settings' ? true : { wrong: `the settings opened the menu on its ${tab} tab, not Settings` };
   },
 };
 
@@ -186,6 +194,13 @@ async function visit({ device, mode, route }) {
     await page.evaluate(() => document.fonts?.ready).catch(() => {});
     if (route.threeD) gotUniverse = await page.waitForSelector('canvas', { timeout: device.kind === 'phone' ? 2500 : 60000, state: 'attached' }).then(() => true, () => false);
     await wait(page, gotUniverse ? 5000 : 1800);
+    atRest = await dialogs(page);
+  };
+  // what is up with nothing opened by the check (a phone's card for a world, a world's ask)
+  let atRest = 0;
+  const shut = async (ms = 3000) => {
+    for (const t0 = Date.now(); Date.now() - t0 < ms; await wait(page, 150)) if ((await dialogs(page)) <= atRest) return true;
+    return false;
   };
   try {
     await load();
@@ -197,6 +212,11 @@ async function visit({ device, mode, route }) {
         opened = await OPEN[state](page);
       } catch (e) {
         notes.push(`${state}: ${String(e.message ?? e).split('\n')[0]}`);
+      }
+      // (up, but not what was asked for: measured as it is, and said)
+      if (opened && opened !== true) {
+        rows.push(row(state, { kind: 'error', selector: state, what: opened.wrong, trail: [gotUniverse ? 'div.hud' : (STATE_TRAIL[state] ?? '')] }, gotUniverse));
+        opened = true;
       }
       if (opened) {
         const m = await page.evaluate(probe, { rest: state === 'rest' });
@@ -219,13 +239,26 @@ async function visit({ device, mode, route }) {
         await wait(page, 400);
         continue;
       }
-      // shut it again; a thing that won't shut gets a fresh page
-      if (opened) {
-        if (state === 'menu') await page.locator('button[aria-controls="mobile-menu"]').click({ timeout: 2000 }).catch(() => {});
-        else await page.keyboard.press('Escape');
+      // Shut it again, and see that it is shut, before the next state opens:
+      // one left up would be measured under the next (the guide over the
+      // settings). A thing Esc will not shut is a finding, and the page is
+      // loaded afresh so the next state still starts clean.
+      if (state === 'menu') {
+        if (opened) await page.locator('button[aria-controls="mobile-menu"]').click({ timeout: 2000 }).catch(() => {});
         await wait(page, 400);
-        const still = state === 'menu' ? (await page.locator('button[aria-controls="mobile-menu"]').getAttribute('aria-expanded').catch(() => null)) === 'true' : (await dialogs(page)) > (route.threeD && !gotUniverse ? 1 : 0);
-        if (still) await load();
+        if ((await page.locator('button[aria-controls="mobile-menu"]').getAttribute('aria-expanded').catch(() => null)) === 'true') {
+          rows.push(row(state, { kind: 'error', selector: state, what: 'the menu did not shut on its button', trail: [STATE_TRAIL.menu] }, gotUniverse));
+          await load();
+        }
+        continue;
+      }
+      if (opened) await page.keyboard.press('Escape');
+      if (!(await shut())) {
+        await page.keyboard.press('Escape'); // (a menu with a page open inside it takes two)
+        if (!(await shut(1500))) {
+          if (opened) rows.push(row(state, { kind: 'error', selector: state, what: `the ${state} did not shut on Esc`, trail: [STATE_TRAIL[state] ?? ''] }, gotUniverse));
+          await load();
+        }
       }
     }
   } catch (e) {
