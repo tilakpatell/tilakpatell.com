@@ -220,6 +220,7 @@ try {
       const heading = Math.atan2(-(c[0] - x), -(c[2] - z));
       window.__universeDebug.state.auto = null;
       window.__universeDebug.teleport(x, c[1] + 0.3, z, heading);
+      window.__universeDebug.state.yaw = -heading; // (the hook moves the ship, not the camera's yaw the stick turns toward: as arriveAt sets it)
       return Math.hypot(x - c[0], z - c[2]);
     });
     await page.waitForFunction(() => window.__universe().at !== 'contact', null, { timeout: 30000, polling: 250 }).catch(() => {});
