@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BOOTH, HALL, SEATS, SHOWS, START, TICKETS } from './hall';
-import { PLANS } from './routes';
+import { PLANS, TERRACES } from './routes';
 import { NET, STALL, awningPoles, netSolids, partitions, stallSolids } from './stations';
 import { BODY, groundAt, stride } from './walk';
 
@@ -71,6 +71,11 @@ describe('the towel area’s furniture', () => {
     const plan = PLANS.towels;
     expect(stride(still(plan.start), {}, 1 / 60, plan)).toEqual(still(plan.start));
     for (const s of stallSolids()) expect(Math.hypot(s.x - plan.door.x, s.z - plan.door.z), JSON.stringify(s)).toBeGreaterThan(plan.door.reach + (s.r ?? Math.hypot(s.hw, s.hd)));
+  });
+
+  it('hangs the lamp under the island’s floor, so its light never falls on that floor from above', () => {
+    // (the lantern is half a metre over the post’s top at most; the island’s floor is −y of the terrace over this one)
+    expect(STALL.lamp.tall + 0.6).toBeLessThan(-TERRACES.towels.y - 0.5);
   });
 
   it('turns a walker back from the bench and the lamp’s post', () => {

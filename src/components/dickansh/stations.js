@@ -82,7 +82,8 @@ export const STALL = {
   awning: { x0: -5.7, x1: -2.7, z0: 4.1, z1: 5.62, back: 3.25, front: 2.85 },
   machine: { x: -1.45, z: 4.75, w: 1.0, d: 0.5, top: 0.8 },
   stool: { x: -1.45, z: 5.6 },
-  lamp: { x: 6.9, z: 2.9, tall: 7, reach: 2.6 },
+  // (its lantern well under the island's floor, seven metres over this one: its light never reaches that floor from above)
+  lamp: { x: 6.9, z: 2.9, tall: 5.6, reach: 2.6 },
 };
 
 export const awningPoles = () => [STALL.awning.x0, STALL.awning.x1].flatMap((x) => [STALL.awning.z0, STALL.awning.z1].map((z) => ({ x, z })));

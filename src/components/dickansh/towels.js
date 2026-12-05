@@ -326,7 +326,7 @@ export function build({ kit, doors = [] }) {
   group.add(towels);
 
   // the street lamp's light: sodium, from where its lantern hangs
-  const lamp = new THREE.PointLight(0xff8a26, 46, 30, 1.5);
+  const lamp = new THREE.PointLight(0xff8a26, 34, 17, 1.5);
   lamp.position.set(stall.lampAt[0], stall.lampAt[1] - 0.25, stall.lampAt[2]);
   group.add(lamp);
 
