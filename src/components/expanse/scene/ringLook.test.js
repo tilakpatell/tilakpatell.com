@@ -23,10 +23,12 @@ describe('a generated planet’s ring', () => {
     expect(RING.fine).toBeGreaterThan(RING.mid);
     expect(RING.mid).toBeGreaterThan(RING.broad);
   });
-  it('takes its planet’s shadow and its star’s side', () => {
+  it('takes its planet’s shadow, and no side of its star’s', () => {
     expect(RING_FRAG).toContain('uRadius');
     expect(RING_FRAG).toContain('dot(rel, uSun)');
     expect(RING.shadow).toBeLessThan(0.2);
-    expect(RING.unlit).toBeLessThan(1);
+    // (and takes no side: its star is in its own plane, and the sign of which face it lights was noise, drawn as dashes)
+    expect(RING_FRAG).not.toContain('step(0.0, dot(');
+    expect(RING_VERT).not.toContain('vUp');
   });
 });

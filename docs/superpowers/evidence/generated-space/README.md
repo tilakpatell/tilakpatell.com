@@ -20,13 +20,13 @@ Lane W2 of [the lanes’ design](../../specs/2026-12-05-worlds-space-sky-free-ro
 | system, pose | draws, main | draws, branch | triangles, main | triangles, branch |
 | --- | --: | --: | --: | --: |
 | `E:-4,6:119`, off its giant | 22 | 22 | 238,848 | 237,472 |
-| the same, within 45 radii of its mined moon | 22 | 23 | 238,848 | 239,368 |
+| the same, close to its mined moon | 22 | 23 | 238,848 | 239,368 |
 | `E:3,1:54`, off its giant | 31 | 31 | 268,608 | 267,232 |
-| the same, within 45 radii of its mined moon | 31 | 32 | 268,608 | 268,684 |
+| the same, close to its mined moon | 31 | 32 | 268,608 | 268,684 |
 | `E:1,0:164`, off its giant | 28 | 28 | 279,744 | 279,056 |
 | `E:-4,6:52`, by its two mined moons | 30 | 32 | 256,768 | 258,944 |
 
-A star and each companion are the one draw they were, on a shell of 528 triangles where the ball had 1,216. A ring is the one draw it was. A mined-out moon’s workings are one draw and 1,200 to 3,200 triangles (30 tailings on `low`, 70 on `mid`, all of them above), drawn only within 45 of the moon’s radii: a system flown through costs nothing for them.
+A star and each companion are the one draw they were, on a shell of 528 triangles where the ball had 1,216. A ring is the one draw it was. A mined-out moon’s workings are one draw and 700 to 3,000 triangles (30 tailings on `low`, 70 on `mid`, all of them above), drawn only within 24 of the moon’s radii, where a rig is a few pixels and more: a system flown through costs nothing for them. (The table’s rows with a mined moon were taken with the first workings, shown within 45 radii and 1,200 to 3,200 triangles.)
 
 **The whole frame** over the 24 poses, the median: 30 calls on `main` and 30.5 on the branch (29 in a second run); 113,918 triangles and 114,646 (106,385 in the second).
 
@@ -43,3 +43,12 @@ A star and each companion are the one draw they were, on a shell of 528 triangle
 `node scripts/universe-endless-check.mjs --only system,travel,link` on the branch: `system` and `travel` pass (no pop, the planet’s park held for 30 s). `link` fails twice on “no card (the flight menu’s Map tab never came)”, and fails the same two ways on `main` at `70aeb7cf` run beside it: the hand-off lists it among the checks red in software GL.
 
 The check does not start in plain Node on `main`: `universe/director.js` imports `./eventFlavour` with no extension, which `scripts/lib/endless-arrival.mjs` loads. It was run here through a resolve hook that adds the `.js`; the import is not this lane’s file, so it is under “Left” for whoever owns it.
+
+## After the coordinator’s read
+
+Two things read as stand-ins in the first sheets and were made again, 2026-12-05.
+
+**The ring’s face** showed a block a segment, hatched. The ring’s distance from its planet was worked out at the mesh’s corners and drawn across each flat face, so it was short in a face’s middle and kinked at every edge, and its slope, which fades the fine bands, differed triangle to triangle. It is taken at each pixel now. Rendered alone at the Rime’s coordinates, old beside new at one and at two device pixels, the blocks are gone and the grain is along the circles only.
+
+**The workings** were slabs a fifth of the moon’s radius across. They are a camp’s worth of small things now (`mined.jpg` is the new ones): a pit, tanks, stepped towers and open derricks a twentieth to a tenth of the radius tall, pipes, lamps as hot points.
+

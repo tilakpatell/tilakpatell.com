@@ -4,11 +4,12 @@
 // band's edge, and a ring that read as a decal. Now its bands are smooth
 // noise along the radius, each as fine as it can be before it would alias
 // (the finest fade as a pixel covers more of the ring), the planet's shadow
-// falls across it on the side away from its star, the face its star lights
-// is brighter than the one seen through it, and it brightens towards the
-// star as dust does. Every ring's text is the same, so they share a program.
+// falls across it on the side away from its star, and it brightens towards
+// the star as dust does. (Its star is edge-on to it, so neither face is the
+// lit one.) Its grain is along its circles only: how far out a pixel is, is
+// worked out at the pixel. Every ring's text is the same, so they share a program.
 //
-// RING: its numbers (the bands' counts across it, how dark the planet's shadow and the unlit face are)
+// RING: its numbers (the bands' counts across it, how dark the planet's shadow is, how much it brightens towards its star)
 // RING_VERT, RING_FRAG: the two stages
 // createRingMaterial({ colours: [bright, dark], inner, outer, radius, seed }) → THREE.ShaderMaterial; its
 //   uniforms: uColor, uColor2, uInner, uOuter, uRadius (the planet's), uSeed (0 … 1), uSun (the way to
@@ -16,13 +17,12 @@
 
 import * as THREE from 'three';
 
-export const RING = Object.freeze({ broad: 7, mid: 31, fine: 113, gaps: 19, shadow: 0.08, unlit: 0.38, scatter: 0.9 });
+export const RING = Object.freeze({ broad: 7, mid: 31, fine: 113, gaps: 19, shadow: 0.08, scatter: 0.9 });
 
 export const RING_VERT = /* glsl */ `
   varying vec2 vAt;
   varying vec3 vW;
   varying vec3 vMid;
-  varying vec3 vUp;
   void main() {
     // (where on the ring's own plane, not how far out: a distance worked out at the corners and
     // drawn across a flat face is short in the face's middle and kinks at each edge, which showed as
@@ -31,7 +31,6 @@ export const RING_VERT = /* glsl */ `
     vec4 w = modelMatrix * vec4(position, 1.0);
     vW = w.xyz;
     vMid = modelMatrix[3].xyz;
-    vUp = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));
     gl_Position = projectionMatrix * viewMatrix * w;
   }
 `;
@@ -48,7 +47,6 @@ export const RING_FRAG = /* glsl */ `
   varying vec2 vAt;
   varying vec3 vW;
   varying vec3 vMid;
-  varying vec3 vUp;
   float h(float x) { return fract(sin(x * 127.1 + uSeed * 311.7) * 43758.5453); }
   // noise along the radius: smooth between whole numbers, so a band has no stair
   float vn(float x) {
@@ -75,12 +73,12 @@ export const RING_FRAG = /* glsl */ `
     float along = dot(rel, uSun);
     float off = length(rel - along * uSun);
     float lit = along > 0.0 ? 1.0 : smoothstep(uRadius * 0.96, uRadius * 1.05, off);
-    // the face its star lights, and the one seen through the ring; dust brightens towards the star
+    // (no lit face and dark face: a ring lies in its planet's orbit, so its star is edge-on to it,
+    // and which side the star is on is a sign taken of nothing: it flickered pixel to pixel as
+    // dashes across the ring. Both faces are lit alike; dust brightens towards the star)
     vec3 v = normalize(cameraPosition - vW);
-    float same = step(0.0, dot(vUp, uSun) * dot(vUp, v));
-    float face = mix(${f(RING.unlit)} + 0.5 * (1.0 - b), 1.0, same);
     float toward = pow(max(dot(-v, uSun), 0.0), 6.0) * ${f(RING.scatter)} * (1.0 - 0.6 * b);
-    vec3 col = mix(uColor2, uColor, b) * (0.7 + 0.6 * b) * (face + toward);
+    vec3 col = mix(uColor2, uColor, b) * (0.7 + 0.6 * b) * (1.0 + toward);
     gl_FragColor = vec4(col * mix(${f(RING.shadow)}, 1.0, lit), a);
     #include <colorspace_fragment>
   }
