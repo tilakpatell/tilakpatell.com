@@ -111,8 +111,11 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
       m,
       (d) => {
         const p = positionWorld;
-        // (the damp a metre or two up from wherever the wall stands is read off the castle’s floor and the lake’s)
-        const foot = smoothstep(2.5, 0, p.y.sub(CASTLE_FLOOR)).max(smoothstep(4, 0, p.y)).mul(0.22);
+        // (the damp a metre or two up from wherever the wall stands is read off the castle’s floor and the lake’s;
+        // the floor’s only a few metres down past it, or every wall that stands below the floor, the boathouse
+        // stair, the bastions, the boathouse, was its foot from top to bottom and went one damp moss green)
+        const underFloor = smoothstep(-4, -1, p.y.sub(CASTLE_FLOOR));
+        const foot = smoothstep(2.5, 0, p.y.sub(CASTLE_FLOOR)).mul(underFloor).max(smoothstep(4, 0, p.y)).mul(0.22);
         const grime = noise(p.mul(vec3(0.05, 0.09, 0.05)), uniforms.uSeed).mul(0.5).add(0.5);
         const streak = noise(p.mul(vec3(0.9, 0.035, 0.9)), uniforms.uSeed).mul(0.5).add(0.5);
         // (each block a shade of its own, a block the size the ashlar’s are: from across the lake,
@@ -126,7 +129,7 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
         // (where the wall meets the ground, and on what faces up and holds the wet: moss in the joints and in
         // patches, olive going to a dark green-black at the very foot, and a green stain run down under a ledge)
         if (moss) {
-          const low = smoothstep(1.8, 0, p.y.sub(CASTLE_FLOOR)).max(smoothstep(2.6, 0, p.y));
+          const low = smoothstep(1.8, 0, p.y.sub(CASTLE_FLOOR)).mul(underFloor).max(smoothstep(2.6, 0, p.y));
           // (a ledge off the ground: the flags underfoot are walked clean)
           const ledge = smoothstep(0.6, 0.95, normalWorld.y).mul(smoothstep(0.4, 1.2, p.y.sub(CASTLE_FLOOR)).max(smoothstep(2, 3, p.y).mul(p.y.lessThan(CASTLE_FLOOR - 4).select(1, 0))));
           const patch = smoothstep(0.45, 0.8, noise(p.mul(vec3(0.7, 1.4, 0.7)).add(vec3(3.1, 0, 9.7)), uniforms.uSeed).mul(0.5).add(0.5).add(grime.mul(0.25)));

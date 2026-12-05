@@ -1276,3 +1276,12 @@ Not done here: the Great Hall’s tables in their own houses (needs a house on e
 
 **The walk up the hall.** The eye went up the aisle half a metre off its middle, a head’s width from the seated school’s faces; it keeps to the middle now.
 ![](intro9-hall-aisle.webp)
+
+## Outside, ninth pass: the stone under the castle’s floor, and the forest’s lantern posts (`claude/hogwarts-outside-9-e`, 2026-12-05)
+
+Main on the left, `high`, 15:00.
+
+- **The boathouse stair, the bastions and the boathouse** (`outside9-stair.webp`) were one damp moss green top to bottom: the stone’s damp foot and its moss were measured from the castle’s floor, so every wall standing below the floor was its foot all the way up. The floor now counts only within a few metres under it (and the lake’s edge as before), so the stair’s rubble reads as stone with moss where moss would be.
+- **The forest path’s lantern posts** (`outside9-lantern-post.webp`) were the house’s darkest oak, a flat black in the trees’ shade at arm’s length; they are the great doors’ weathered oak now, so the timber’s grain and joints show.
+
+No draw, triangle or byte added.
