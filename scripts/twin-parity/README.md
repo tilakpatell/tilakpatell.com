@@ -13,3 +13,5 @@ The pictures go to `scripts/twin-parity/out/` (gitignored), `<case>-node.png` an
 It is the shader-level check under the world-level one: when `scripts/gpu-parity.mjs` finds a world off, this says which twin. A new twin adds its case here, built the same way on both sides.
 
 In the cloud container it runs on SwiftShader (both sides); the numbers in lane T's pull request are SwiftShader's.
+
+A case lives while its original does. Once a world draws with its twins and nothing the site loads reaches the original, the original goes, and its cases with it; the twin's own test keeps the values the original had. That happened to Middle-earth's shaders, the galaxy surface's water and sky fog, the grass and the fallen leaves on 2026-12-05. Mario 64's original is the exception, kept in `originals/` for its world's tests.

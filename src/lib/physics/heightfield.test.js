@@ -1,8 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { GROUPS, createPhysics } from './world';
 import { addHeightfield, addHoledGround } from './heightfield';
-import { CELL, heightAt, makeCell } from '../land/cell';
-import { landSpec } from '../land/spec';
 import { seeded } from '../seeded';
 
 let physics;
@@ -11,20 +9,26 @@ beforeAll(async () => {
 });
 
 describe('addHeightfield', () => {
-  it('is the cell’s ground exactly: 200 rays down hit heightAt', () => {
+  it('is the grid’s ground exactly: 200 rays down hit it', () => {
+    // (a tilted plane, steeper along x than along z, so a grid read the wrong
+    // way round shows; every way of cutting it into triangles is the plane)
     const cx = 2;
     const cz = -1;
-    const cell = makeCell(landSpec('seven'), cx, cz);
-    const hf = addHeightfield(physics, { heights: cell.heights, x: cx * CELL, z: cz * CELL });
+    const n = 65;
+    const size = 64;
+    const plane = (lx, lz) => 3 + 0.25 * lx - 0.1 * lz;
+    const heights = new Float32Array(n * n);
+    for (let iz = 0; iz < n; iz++) for (let ix = 0; ix < n; ix++) heights[iz * n + ix] = plane((ix * size) / (n - 1), (iz * size) / (n - 1));
+    const hf = addHeightfield(physics, { heights, x: cx * size, z: cz * size });
     physics.world.step();
     const { Ray } = physics.RAPIER;
     const rand = seeded(42);
     for (let i = 0; i < 200; i++) {
-      const lx = rand() * CELL;
-      const lz = rand() * CELL;
-      const hit = physics.world.castRay(new Ray({ x: cx * CELL + lx, y: 100, z: cz * CELL + lz }, { x: 0, y: -1, z: 0 }), 1000, true);
+      const lx = rand() * size;
+      const lz = rand() * size;
+      const hit = physics.world.castRay(new Ray({ x: cx * size + lx, y: 100, z: cz * size + lz }, { x: 0, y: -1, z: 0 }), 1000, true);
       expect(hit).toBeTruthy();
-      expect(Math.abs(100 - hit.timeOfImpact - heightAt(cell, lx, lz))).toBeLessThan(1e-3);
+      expect(Math.abs(100 - hit.timeOfImpact - plane(lx, lz))).toBeLessThan(1e-3);
     }
     physics.remove(hf);
   });

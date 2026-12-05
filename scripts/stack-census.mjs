@@ -37,7 +37,7 @@ export const PAGES = {
   ]),
   ...group('build.md', [
     'vite', '@vitejs/plugin-react', 'tailwindcss', 'postcss', 'autoprefixer', 'eslint', '@eslint/js',
-    'eslint-plugin-react', 'eslint-plugin-react-hooks', 'eslint-plugin-react-refresh', 'globals', 'gh-pages',
+    'eslint-plugin-react', 'eslint-plugin-react-hooks', 'eslint-plugin-react-refresh', 'globals',
   ]),
   ...group('testing.md', ['vitest', 'playwright-core', 'fake-indexeddb', 'yaml']),
   ...group('assets-pipeline.md', [

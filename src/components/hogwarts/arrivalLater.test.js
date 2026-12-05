@@ -22,6 +22,17 @@ describe('the arrival, built when it is first played', () => {
     a.dispose();
     expect(make).not.toHaveBeenCalled();
   });
+  it('gives what the first shot waits on once built, and nothing before', () => {
+    const r = ride();
+    const a = arrivalLater(() => r, store({ arrived: 0 }));
+    expect(a.opening).toBe(null);
+    const p = Promise.resolve();
+    r.opening = p;
+    a.start(null);
+    expect(a.opening).toBe(p);
+    r.opening = null;
+    expect(a.opening).toBe(null);
+  });
   it('reads a blank save where the store has none', () => {
     expect(arrivalLater(ride, store(null)).save).toMatchObject({ house: null, arrived: 0 });
     expect(arrivalLater(ride).save).toMatchObject({ arrived: 0 });

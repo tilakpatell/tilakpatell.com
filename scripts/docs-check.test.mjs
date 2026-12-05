@@ -25,7 +25,7 @@ describe('the docs check', () => {
     expect(isDoc('docs/decisions/2026-12-05-x.md')).toBe(true);
     expect(isDoc('scripts/gen3d/README.md')).toBe(true);
     expect(isDoc('AGENTS.md')).toBe(true);
-    expect(isDoc('.claude/skills/autopilot/SKILL.md')).toBe(true);
+    expect(isDoc('.claude/skills/desktop-jobs/SKILL.md')).toBe(true);
     expect(isDoc('docs/health/budgets.json')).toBe(false);
     expect(isDoc('docs/readme/hero.webp')).toBe(false);
   });

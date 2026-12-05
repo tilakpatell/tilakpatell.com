@@ -29,7 +29,7 @@ import { BATTLEFRONT_GROUP, isBattlefront } from './docs-scope.mjs';
 export const ROOT = fileURLToPath(new URL('..', import.meta.url));
 
 // what every session must be pointed at, whichever tool reads which file
-export const POINTS = ['docs/README.md', 'docs/SESSION.md', 'docs/DOCUMENTING.md', 'docs/health/RULES.md', '.claude/skills/autopilot/SKILL.md'];
+export const POINTS = ['docs/README.md', 'docs/SESSION.md', 'docs/DOCUMENTING.md', 'docs/health/RULES.md'];
 export const COMMANDS = ['npm run lint', 'npm test', 'npm run build', 'node scripts/health.mjs --check --skip build', 'node scripts/docs-check.mjs'];
 export const ENTRY_FILES = ['AGENTS.md', 'CLAUDE.md'];
 // the one line in which the entry files differ: the reader each is for
