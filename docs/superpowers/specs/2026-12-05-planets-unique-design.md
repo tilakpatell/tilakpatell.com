@@ -22,7 +22,7 @@ Only how a planet looks changes. Its id, name, place, system, orbit and type, th
 
 - A forest stands one of 23 trees from five of the kit’s families (giant pine, tall thick, common, pine, birch), each at its family’s height, recoloured to the planet’s crown (`floraLook.js`). The cherry blossoms and the twisted trees are left out: half again a giant pine’s triangles at their middle distance, which the first measure showed on the ground.
 - Its trees keep to its wooded biomes and stand one in eight elsewhere (a clutter row’s `where`, each biome’s share, read by `leafMesh.js`): groves and open country, never a forest world bare where you land.
-- A vegetated world grows one low plant or bush (`COVER_KIT`), in the debris’ row, as thick as its flora, off bare ground, recoloured to a lighter crown; none where fewer than 15 a square kilometre would grow, a pool drawn for a handful. Only from the two files the flight’s pack already holds.
+- A vegetated world grows one low plant (`COVER_KIT`, `plant.glb`’s: one material, one draw a level), in the debris’ row, as thick as its flora, off bare ground, recoloured to a lighter crown; none where fewer than 15 a square kilometre would grow, a pool drawn for a handful. Only from a file the flight’s pack already holds.
 
 ### From space
 

@@ -235,16 +235,17 @@ export const FLORA_TRUNKS = TREES.map(([family, i]) => {
 
 // A generated planet's ground cover, in place of the code-built debris: low growth under and
 // between its trees, recoloured to its own (./floraLook.js's cover). By its flora's family: broad
-// plants and bushes where it grows thick, scrub where it is dry. One
+// plants where it grows thick, low scrub where it is dry. One
 // model a planet; sized to stand 1.2 to 3 m.
-// (from the two files the flight's install pack already holds, bush.glb and plant.glb:
-// expanse/flight/pack.js)
+// (from plant.glb, which the flight's install pack already holds, expanse/flight/pack.js: one
+// material, so a cover is one draw a level; bush.glb's bushes wear three or four, measured at a
+// dozen draws more on the ground)
 const cover = (name, size) => ({ ...k(name, 'naturemega'), size });
 export const COVER_KIT = {
-  forest: [cover('Plant_1_Big', 1.1), cover('Plant_2_Big', 0.9), cover('Bush_Common', 1.6), cover('Bush_Large', 0.9), cover('Plant_4', 1.5), cover('Plant_5', 1.6)],
-  temperate: [cover('Bush_Common', 1.4), cover('Bush_Long_1', 1.2), cover('Plant_4', 1.4), cover('Plant_2', 1.5)],
-  ocean: [cover('Plant_2_Big', 0.9), cover('Plant_1_Big', 1.1), cover('Bush_Long_1', 1.2)],
-  desert: [cover('Bush_Long_1', 1), cover('Plant_6', 1.8), cover('Plant_7_Big', 4)],
+  forest: [cover('Plant_1_Big', 1.1), cover('Plant_2_Big', 0.9), cover('Plant_4', 1.5), cover('Plant_5', 1.6), cover('Plant_2', 1.6)],
+  temperate: [cover('Plant_4', 1.4), cover('Plant_2', 1.5), cover('Plant_5', 1.4), cover('Plant_1_Big', 1)],
+  ocean: [cover('Plant_2_Big', 0.9), cover('Plant_1_Big', 1.1), cover('Plant_4', 1.4)],
+  desert: [cover('Plant_6', 1.8), cover('Plant_7_Big', 4), cover('Plant_1', 2)],
 };
 // how thick it grows a square kilometre at a flora density of 1 (./generated.js scales it)
 export const COVER_PER_KM2 = { forest: 55, temperate: 45, ocean: 35, desert: 14 };
