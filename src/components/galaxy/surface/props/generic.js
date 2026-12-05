@@ -181,7 +181,7 @@ export const PROPS = {
   },
 
   // a campfire: stones round embers, its flame flickering
-  fire(k) {
+  fire(k, { light = true } = {}) {
     const parts = [];
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * PI * 2;
@@ -194,16 +194,20 @@ export const PROPS = {
     k.own(flame.material);
     flame.position.y = 0.5;
     object.add(flame);
-    const light = new THREE.PointLight('#ff9a4a', 6, 14, 2);
-    light.position.y = 1;
-    object.add(light);
+    // (`light: false`: the flame alone. A light put in as you walk makes
+    // every lit thing's shader be made again, so the far land's fires have none: wayside.js)
+    const lamp = light ? new THREE.PointLight('#ff9a4a', 6, 14, 2) : null;
+    if (lamp) {
+      lamp.position.y = 1;
+      object.add(lamp);
+    }
     return {
       object,
       solids: [{ circle: [0, 0, 0.9], top: 0.4 }],
       update(t) {
         const f = 1 + 0.18 * sin(t * 13) + 0.1 * sin(t * 29);
         flame.scale.set(1, f, 1);
-        light.intensity = 5 + f * 2;
+        if (lamp) lamp.intensity = 5 + f * 2;
       },
     };
   },

@@ -56,9 +56,10 @@ export const WILDS = {
   // (pools and hummocks, long low rises between: no ranges at all)
   mire: {
     layers: () => [
-      { type: 'basins', scale: 260, depth: 2.2, cover: 0.2, edge: 0.25 },
-      { type: 'swell', scale: 1400, height: 3 },
-      { type: 'level', height: 1.2 },
+      // (the pools no deeper than you wade, on the whole)
+      { type: 'basins', scale: 260, depth: 2, cover: 0.15, edge: 0.25 },
+      { type: 'swell', scale: 1400, height: 1.5 },
+      { type: 'level', height: 1.6 },
       { type: 'mounds', shape: 'dome', cell: 210, cover: 0.5, r: [35, 95], height: [4, 16] },
     ],
   },

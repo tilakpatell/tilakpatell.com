@@ -41,12 +41,15 @@ const FLAT = 0.12; // the most its ground may rise across it, a metre a metre
 // (the metres across a place that must be flat: a ship's its length)
 const SPAN = { camp: 10, outpost: 12, ruin: 12, town: TOWN, farm: 14, bones: 15, pod: 6, shrine: 14, lookout: 10, dig: 16, shelter: 14, probe: 6, hut: 8 };
 
+// (a fire out here is its flame alone: a light put in as you walk has every
+// lit thing's shader made again, a frame lost to it: props/generic.js's fire)
+const UNLIT = { opts: { light: false } };
 // a place's things, about its middle and turned with it: [kind, x, z, more]
 const KITS = {
   camp: [
     ['tent', 0, 0],
     ['tent', 7, 3, { yaw: 0.9 }],
-    ['fire', 3, -4],
+    ['fire', 3, -4, UNLIT],
     ['crates', -5, 2],
     ['barrels', -4, -3],
     ['log', 2, -7, { yaw: 1.3 }],
@@ -92,7 +95,7 @@ const KITS = {
     ['stonehead', 0, 0],
     ['statue', 9, 6, { scale: 0.6 }],
     ['statue', -9, 6, { scale: 0.6, yaw: 0.4 }],
-    ['fire', 0, 7],
+    ['fire', 0, 7, UNLIT],
   ],
   lookout: [
     ['lookout', 0, 0],
@@ -119,7 +122,7 @@ const KITS = {
   ],
   hut: [
     ['yodahut', 0, 0],
-    ['fire', 6, 4],
+    ['fire', 6, 4, UNLIT],
     ['log', -5, 5, { yaw: 0.8 }],
   ],
 };

@@ -75,6 +75,12 @@ describe('waysideAt', () => {
     expect(w.name).toBe(NAMES[w.kind]);
   });
 
+  it('lights no fire out there: its flame alone, so no light is put in as you walk', () => {
+    const fires = [green, bare, { ...bare, water: { kind: 'swamp' } }].flatMap(regions).filter(Boolean).flatMap((w) => w.things.filter((t) => t.kind === 'fire'));
+    expect(fires.length).toBeGreaterThan(10);
+    expect(fires.every((t) => t.opts?.light === false)).toBe(true);
+  });
+
   it('stands only things the scene can place', () => {
     const worlds = [green, bare, { ...bare, water: { kind: 'swamp' } }, { ...bare, water: { kind: 'lava' } }, { ...bare, flora: { biome: 'tundra' } }, { ...green, flora: { biome: 'jungle' } }];
     const kinds = new Set(worlds.flatMap(regions).filter(Boolean).flatMap((w) => w.things.map((t) => t.kind)));

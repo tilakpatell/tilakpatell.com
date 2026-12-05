@@ -271,11 +271,13 @@ describe('wildFlora', () => {
   const bare = { id: 'x', reach: 590, ground: { seed: 1 }, water: { level: 0 } };
 
   it('gives a world with no cover of its own its far land’s biome, its woods thicker where the kind says', () => {
-    const mire = wildFlora(bare, 'mire');
-    expect(mire.flora).toEqual({ biome: 'swamp', woods: 5 });
+    const mire = wildFlora({ ...bare, ground: { seed: 1, palette: { rock: '#2e2b28' } } }, 'mire');
+    expect(mire.flora).toMatchObject({ biome: 'swamp', woods: 2 });
+    // (its stones the world's rock, its plants one murky green: the kit's own are red and blue)
+    expect(floraTint(mire)).toMatchObject({ PathRocks: { recolour: '#2e2b28' }, Leaves: { recolour: '#4c5a34' }, Leaves_TwistedTree: { recolour: '#4c5a34' } });
     const rows = livingRows(mire);
     const swamp = livingRows({ ...bare, flora: { biome: 'swamp' } });
-    expect(rows.trees.map((r) => r.per100)).toEqual(swamp.trees.map((r) => r.per100 * 5));
+    expect(rows.trees.map((r) => r.per100)).toEqual(swamp.trees.map((r) => r.per100 * 2));
     expect(rows.cover).toEqual(swamp.cover);
     expect(wildFlora({ ...bare, flora: { biome: 'none' } }, 'highland').flora.biome).toBe('temperate');
   });

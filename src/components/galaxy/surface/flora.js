@@ -547,11 +547,28 @@ export function livingRows(site) {
 // floraTint: the scene lays it only past the world's reach (living.js's
 // `inside`), so the core is what it was. Null where the world streams its
 // own cover, or has the cold and the airless rock's bare ground.
-const WILD = { mire: ['swamp', 5], calderas: ['ash', 1], karst: ['jungle', 2.5], highland: ['temperate', 1], prairie: ['plains', 1], spires: ['plains', 1], dunesea: ['dry', 1], canyons: ['dry', 1], isles: ['tropical', 1] };
+const WILD = {
+  // (`leaves`: the kit's plants, some of them red and blue, in the far land's own green)
+  mire: { biome: 'swamp', woods: 2, leaves: '#4c5a34' },
+  calderas: { biome: 'ash' },
+  karst: { biome: 'jungle', woods: 2, leaves: '#3e6230' },
+  highland: { biome: 'temperate' },
+  prairie: { biome: 'plains' },
+  spires: { biome: 'plains' },
+  dunesea: { biome: 'dry' },
+  canyons: { biome: 'dry' },
+  isles: { biome: 'tropical' },
+};
 export function wildFlora(site, kind) {
-  const [biome, woods] = WILD[kind] ?? [];
-  if (!biome || livingOn(site) || site.noGround || site.level || (site.flora && site.flora.biome !== 'none')) return null;
-  return { ...site, flora: { biome, woods } };
+  const wild = WILD[kind];
+  if (!wild || livingOn(site) || site.noGround || site.level || (site.flora && site.flora.biome !== 'none')) return null;
+  // (its stones the world's own rock, its leaves the kind's green)
+  const rock = site.ground?.palette?.rock;
+  const tint = {
+    ...(rock ? { PathRocks: { recolour: rock }, Rocks: { recolour: rock } } : {}),
+    ...(wild.leaves ? Object.fromEntries(['Leaves', 'Leaves_TwistedTree', 'Leaves_NormalTree', 'Flowers'].map((m) => [m, { recolour: wild.leaves }])) : {}),
+  };
+  return { ...site, flora: { biome: wild.biome, woods: wild.woods ?? 1, tint } };
 }
 
 export function floraRows(site) {

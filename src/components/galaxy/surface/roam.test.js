@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { WILDS } from '../../../lib/land/wilds';
 import { HALF, heightGrid, makeHeight } from './terrain';
 import { MOVE, areaAt, createRoam, roamGround, roamOn, sameGround, wildsFor } from './roam';
@@ -196,10 +196,14 @@ describe('createRoam', () => {
   });
 
   it('counts the frame’s own work a move took', () => {
+    // (a clock that goes on a millisecond each time it is read: every step is seen to take time)
+    let now = 0;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now++);
     const { roam } = roamOf();
     settle(roam, MOVE + 30, 10);
+    clock.mockRestore();
     expect(roam.stats.off).toBe(false);
-    expect(roam.stats.work).toBeGreaterThan(0);
+    expect(roam.stats.work).toBeGreaterThan(5);
   });
 
   it('goes on as far as you go', () => {
