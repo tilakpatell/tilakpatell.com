@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { claimWorlds, ride, setWorldsTime, unride, showWorldsAt, worldMoved, worldNow, worldsLaid, worldsTime } from './worldsNow';
 import { BODIES, LAID, POSITIONS } from './layout';
 import { MOVERS, ringAt, systemOf, worldAt } from './systems';
-import { PLACES } from './deep';
+import { DEEP_SOLIDS, PLACES, WONDERS, binaryAt, planetAt } from './deep';
 import { GOALS, PLANETS, SOLIDS } from './ship';
 import { destinationById } from './nav';
 
@@ -106,5 +106,20 @@ describe('where the hand-made worlds are now', () => {
     release(); // (twice is once)
     expect(showWorldsAt(T + 5)).toBe(true);
     expect(worldsTime()).toBe(T + 5);
+  });
+});
+
+describe('the deep stars’ planets and the Twins, on the worlds’ clock', () => {
+  it('go where the clock has them wherever it is set, and back', () => {
+    const sun = WONDERS.find((w) => w.kind === 'star' && w.planets.length);
+    const one = DEEP_SOLIDS.find((o) => o.id === `${sun.id}-1`);
+    const tw = WONDERS.find((w) => w.kind === 'binary');
+    const a = DEEP_SOLIDS.find((o) => o.id === tw.id);
+    const t = 1_800_000_000 + 4321.5;
+    setWorldsTime(t);
+    planetAt(sun, sun.planets[0], t).forEach((v, i) => expect(one.at[i]).toBeCloseTo(v, 6));
+    binaryAt(tw, t).a.forEach((v, i) => expect(a.at[i]).toBeCloseTo(v, 6));
+    setWorldsTime(0);
+    planetAt(sun, sun.planets[0], 0).forEach((v, i) => expect(one.at[i]).toBeCloseTo(v, 6));
   });
 });
