@@ -1,22 +1,30 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { RiArrowLeftSLine, RiArrowRightSLine, RiCloseLine } from 'react-icons/ri';
+import { RiCloseLine } from 'react-icons/ri';
+import { Exit, Hud, Prompt, Stick, Toast } from '../../runtime/hud';
 import { useScene } from '../../lib/three/useScene';
-import { local } from '../../lib/hooks';
+import { local, useInView, useMediaQuery } from '../../lib/hooks';
 import { typing } from '../games/pad';
 import Tribute from './Tribute';
 import Computer from './Computer';
 import HallHud from './HallHud';
+import WorldMenu from './WorldMenu';
 import { ACHIEVEMENTS, EARNED, count, earn } from './achievements';
+import { MENU_TABS, actsFor, backOut } from './ways';
+
+import './picturehall.css';
 
 // The world over the page: the 3D (./scene.js, through useScene) and what's
-// over it. At the gate, the way through; in the universe, the exhibits'
-// arrows, the plaque of the one you're at, the way to the list (the docx,
-// hung beside the island: its lines lead to their exhibits), the ways down
-// to the three terraces (the towel area, the picture hall, the net centre
-// and its computer: ./Computer.jsx), what's been earned so far
-// (./achievements.js), and the way back. The white-out
-// as you go through is here too. Without 3D, nothing: the catalogue under it
-// is the whole museum.
+// over it, drawn with the worlds' HUD kit so it reads as the universe's own:
+// the Esc chip in the corner and the menu behind it (./WorldMenu.jsx: the
+// places, the achievements, the keys, the way out), the place you're at
+// across the top, one line of prompts at the foot (./ways.js says which, the
+// key first), a toast for what's just been earned, and the plaque of the
+// exhibit you're at (or, on foot on the island, the one you've walked up
+// to). Esc backs out of where you are a step at a time (a
+// seat, the hall, a place) and opens the menu once there's nothing left to
+// back out of. The site's own nav is put away while the world is on screen;
+// the menu has its ways out. Without 3D, nothing: the catalogue under it is
+// the whole museum.
 
 const load = () => import('./scene');
 // the terraces under the island's rim: the tour calls at them after the exhibits
@@ -48,16 +56,33 @@ export default function DickanshWorld({ museum, photos = [] }) {
     stop: null,
   });
   const [flash, setFlash] = useState(0);
-  // what's open over the world: the net centre's computer ('pc'), the achievements ('earned'), or nothing
+  // what's open over the world: the net centre's computer ('pc'), or nothing
   const [sheet, setSheet] = useState(null);
-  const [walking, setWalking] = useState(false);
+  // on foot: which floor ('talkies', 'island' or a station; null on none),
+  // the exhibit walked up to and its plaque put away
+  const [afoot, setAfoot] = useState(null);
+  const [near, setNear] = useState(-1);
+  const [shut, setShut] = useState(-1);
+  const walking = afoot !== null;
+  // the hall's seats: the one in reach and the one you're in, by name
+  const [seat, setSeat] = useState({ offer: null, sat: null });
+  const [menu, setMenu] = useState(null); // the menu's open tab, or null
+  const [toast, setToast] = useState(null);
+  // a video picked at the computer, for the hall's screen: put on once you're there
+  const [queued, setQueued] = useState(null);
   const [earned, setEarned] = useState(() => local.get(EARNED, []) ?? []);
+  const touch = useMediaQuery('(pointer: coarse)');
+  const [world, seen] = useInView({ rootMargin: '0px', threshold: 0.5 });
   const exhibits = museum.exhibits;
   const mark = useCallback(
     (what) =>
       setEarned((have) => {
         const next = earn(have, what, exhibits.length);
-        if (next !== have) local.set(EARNED, next);
+        if (next === have) return have;
+        local.set(EARNED, next);
+        // (said once, as it's earned)
+        const fresh = ACHIEVEMENTS.find((a) => next.includes(a.id) && !have.includes(a.id));
+        if (fresh) setToast({ key: `${fresh.id}-${Date.now()}`, text: `Achievement earned · ${fresh.name}` });
         return next;
       }),
     [exhibits.length],
@@ -74,8 +99,17 @@ export default function DickanshWorld({ museum, photos = [] }) {
         mark(e.index);
         // (the computer stays on its own terrace)
         setSheet((open) => (open === 'pc' && e.index !== 'net' ? null : open));
-      } else if (e.type === 'walk') setWalking(e.on);
-      else if (e.type === 'hover')
+      } else if (e.type === 'walk') {
+        setAfoot(e.on ? e.where : null);
+        setNear(-1);
+      } else if (e.type === 'near') {
+        setNear(e.index);
+        setShut(-1);
+        if (e.index >= 0) mark(e.index);
+      } else if (e.type === 'seat') {
+        setSeat({ offer: e.offer, sat: e.sat });
+        if (e.sat) mark('seat');
+      } else if (e.type === 'hover')
         setHover({
           index: e.index,
           line: e.line ?? null,
@@ -101,6 +135,19 @@ export default function DickanshWorld({ museum, photos = [] }) {
     near: '0px',
   });
   const panel = useRef(null);
+  const [under, setUnder] = useState(null); // (under the canvas: the hall's player shows through its screen)
+  const loading = meant && status !== 'on';
+  const live = meant && !loading;
+
+  // the site's nav away while the world is what's on screen (./dickansh.css): the menu has its ways out
+  useEffect(() => {
+    if (!live || !seen) return undefined;
+    const root = document.documentElement;
+    root.dataset.playing = 'dickansh';
+    return () => {
+      if (root.dataset.playing === 'dickansh') delete root.dataset.playing;
+    };
+  }, [live, seen]);
 
   // the tour: every exhibit in turn, then the terraces, and the friendship wall last
   const after = useMemo(() => [...Object.keys(PLACES), ...(museum.tribute ? ['friends'] : [])], [museum.tribute]);
@@ -115,53 +162,104 @@ export default function DickanshWorld({ museum, photos = [] }) {
     },
     [after, exhibits.length, stops, view],
   );
+  const at = stopOf(focus, exhibits.length, after);
+  const openComputer = useCallback(() => {
+    setSheet('pc');
+    mark('pc');
+  }, [mark]);
 
-  useEffect(() => {
-    const onKey = (e) => {
-      if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+  const where = { mode, focus, walking, afoot, offer: seat.offer, sat: seat.sat, sheet, touch };
+  const here = useRef(where);
+  here.current = where;
+
+  // what each of the foot's acts does (./ways.js names them), by key or by a press
+  const act = useCallback(
+    (id) => {
       const v = view.current;
       if (!v) return;
-      if (v.mode === 'gate' && e.key === 'Enter') v.enter();
-      else if (v.mode === 'universe') {
-        const at = stopOf(v.focused, exhibits.length, after);
-        // (on foot in the hall the arrows are your feet's: ./hallwalk.js)
-        if (v.walking) {
-          if (e.key !== 'Escape') return;
-          v.walk(false);
-        } else if (e.key === 'ArrowRight') go((at < 0 ? -1 : at) + 1);
-        else if (e.key === 'ArrowLeft') go((at < 0 ? 1 : at) - 1);
-        else if (e.key === 'Escape') sheet ? setSheet(null) : v.focused !== -1 ? v.focus(-1) : v.leave();
-        else return;
+      if (id === 'enter') v.enter();
+      else if (id === 'prev') go((at < 0 ? 1 : at) - 1);
+      else if (id === 'next') go((at < 0 ? -1 : at) + 1);
+      else if (id === 'walk') v.walk(here.current.focus === -1 ? 'island' : here.current.focus);
+      else if (id === 'step-out') v.walk(false);
+      else if (id === 'eyes') v.first();
+      else if (id === 'sit') v.sit();
+      else if (id === 'stand') v.stand();
+      else if (id === 'pc') openComputer();
+      else if (id === 'island') v.focus(-1);
+      else if (id === 'sheet') setSheet(null);
+      else if (id === 'menu') setMenu(MENU_TABS[0].id);
+    },
+    [at, go, openComputer, view],
+  );
+
+  useEffect(() => {
+    if (!live || !seen || menu) return undefined;
+    const onKey = (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const now = here.current;
+      // (Esc out of the computer's own boxes too: it's the way out of the sheet)
+      if (e.key === 'Escape') {
+        if (typing(e.target) && !now.sheet) return;
+        act(backOut(now));
         e.preventDefault();
+        return;
       }
+      if (typing(e.target) || now.sheet) return;
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      const hit = actsFor(now).acts.find((a) => (a.k === '←' ? key === 'ArrowLeft' : a.k === '→' ? key === 'ArrowRight' : a.k.toLowerCase() === key.toLowerCase()));
+      // (on foot the arrows and most letters are your feet's: ./hallwalk.js. The computer's is not)
+      if (!hit || (now.walking && hit.id !== 'pc')) return;
+      act(hit.id);
+      e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [after, exhibits.length, go, sheet, view]);
+  }, [act, live, menu, seen]);
 
   useEffect(() => {
     if (focus !== -1) panel.current?.scrollTo?.({ top: 0 });
   }, [focus]);
 
-  const ex = typeof focus === 'number' && focus >= 0 ? exhibits[focus] : null;
-  const at = stopOf(focus, exhibits.length, after);
+  const shown = afoot === 'island' ? (near === shut ? -1 : near) : typeof focus === 'number' ? focus : -1;
+  const ex = shown >= 0 ? exhibits[shown] : null;
   const place = PLACES[focus] ?? null;
   const lineHint = hover.line ? (hover.line.link ? `${hover.line.t}: opens the video` : `“${hover.line.t}” → ${label(hover.line.x)}: ${exhibits[hover.line.x]?.title}`) : null;
-  const hint =
-    lineHint ??
-    (hover.friend && focus !== 'friends' ? 'Why you’re here' : null) ??
-    (hover.stop && hover.stop !== focus ? PLACES[hover.stop]?.name : null) ??
-    (place ? place.line : null) ??
-    (hover.index >= 0 && !ex ? `${label(hover.index)}: ${exhibits[hover.index].title}` : focus === 'doc' ? 'The list, as written. Click a line to go to its exhibit.' : 'Drag to circle the island. Click a case or a line of the list, or use ← →. Esc to step back.');
-  const loading = meant && status !== 'on';
   const tally = count(earned);
-  const useComputer = () => {
-    setSheet('pc');
-    mark('pc');
+  const foot = actsFor(where);
+  // the line over the pills: what's under the pointer first, then the place's own, then the keys
+  const sub =
+    mode !== 'universe' || walking
+      ? foot.sub
+      : (lineHint ??
+        (hover.friend && focus !== 'friends' ? 'Why you’re here' : null) ??
+        (hover.stop && hover.stop !== focus ? PLACES[hover.stop]?.name : null) ??
+        (place ? place.line : null) ??
+        (hover.index >= 0 && !ex ? `${label(hover.index)}: ${exhibits[hover.index].title}` : focus === 'doc' ? 'The list, as written. Click a line to go to its exhibit.' : foot.sub));
+  const inner = mode === 'universe' && focus !== -1 && !walking && !sheet;
+  const toPlace = (to) => {
+    setMenu(null);
+    const v = view.current;
+    if (!v) return;
+    if (to === 'gate') v.leave();
+    else if (to === 'island') v.focus(-1);
+    else if (to === 'doc') v.readList();
+    else if (to === 'friends') v.friends();
+    else if (typeof to === 'number') v.focus(to);
+    else v.stop(to);
+  };
+  const onQueued = useCallback(() => setQueued(null), []);
+  const onParty = useCallback(() => mark('party'), [mark]);
+  // a video picked at the computer: over to the hall, where its HUD puts it on
+  const toHall = (video) => {
+    setQueued(video);
+    setSheet(null);
+    view.current?.stop('talkies');
   };
 
   return (
-    <section className="dk-world" aria-label="The Dickansh and Deekbeggers Universe">
+    <section ref={world} className="dk-world" aria-label="The Dickansh and Deekbeggers Universe">
+      <div ref={setUnder} className="dk-under" />
       <div ref={wrap} className="dk-canvas" />
       {!meant && (
         <div className="dk-flat">
@@ -179,9 +277,31 @@ export default function DickanshWorld({ museum, photos = [] }) {
           Lighting the lamps…
         </div>
       )}
-      {meant && !loading && (
-        <div className="dk-hud" data-walking={walking ? '' : undefined}>
-          {mode === 'universe' && focus === 'talkies' && <HallHud view={view} exhibits={exhibits} walking={walking} />}
+      {live && (
+        <Hud
+          className="dk-hud"
+          data-walking={walking ? '' : undefined}
+          touch={touch}
+          tools={
+            mode === 'universe' && (
+              <button type="button" className="hud-btn" onClick={() => setMenu('earned')}>
+                Achievements <b>{tally.got}</b>/{tally.of}
+              </button>
+            )
+          }
+          foot={
+            (foot.acts.length > 0 || sub) && (
+              <div className="dk-foot">
+                {sub && <p className="dk-hint">{sub}</p>}
+                <div className="dk-acts">
+                  {foot.acts.map((a) => (a.k === 'Esc' ? <Exit key={a.id} label={a.verb} touch={touch} className="dk-exit" onLeave={() => act(a.id)} /> : <Prompt key={a.id} k={a.k} verb={a.verb} thing={a.thing} touch={touch} onClick={() => act(a.id)} />))}
+                  {inner && <Exit label="The whole island" touch={touch} className="dk-exit" onLeave={() => act('island')} />}
+                </div>
+              </div>
+            )
+          }
+          thumbs={walking && !seat.sat && <Stick className="dk-stick" label="Walk" onMove={(x, y) => view.current?.stick(x, -y)} />}
+        >
           <header className="dk-hud-top">
             <p className="dk-eyebrow">
               {mode === 'gate' ? (
@@ -199,142 +319,67 @@ export default function DickanshWorld({ museum, photos = [] }) {
                 </>
               )}
             </p>
-            <h1 className="dk-hud-title">
-              Dickansh <span>&amp;</span> Deekbeggers Universe
-            </h1>
+            {!walking && (
+              <h1 className="dk-hud-title">
+                Dickansh <span>&amp;</span> Deekbeggers Universe
+              </h1>
+            )}
           </header>
-
-          {mode === 'gate' && (
-            <div className="dk-hud-bottom">
-              <p className="dk-hint">Drag to look round. Scroll to come closer. Click the portal, or press Enter.</p>
-              <button type="button" className="dk-btn" onClick={() => view.current?.enter()}>
-                Step through the portal
+          <Toast toast={toast} />
+          {mode === 'universe' && focus === 'talkies' && <HallHud view={view} exhibits={exhibits} walking={afoot === 'talkies'} sat={Boolean(seat.sat)} under={under} queued={queued} onQueued={onQueued} onParty={onParty} />}
+          {sheet === 'pc' && <Computer onClose={() => setSheet(null)} onHall={toHall} onEarn={mark} />}
+          {focus === 'friends' && museum.tribute && !sheet && (
+            <aside ref={panel} className="dk-panel dk-panel-friends" aria-live="polite">
+              <button type="button" className="dk-icon dk-panel-close" aria-label="Close" onClick={() => view.current?.focus(-1)}>
+                <RiCloseLine aria-hidden="true" />
               </button>
-            </div>
+              <Tribute tribute={museum.tribute} photos={photos} id="dk-tribute-panel-title" />
+            </aside>
           )}
-
-          {mode === 'universe' && (
-            <>
-              <div className="dk-hud-bottom">
-                {!ex && focus !== 'friends' && !sheet && <p className="dk-hint">{walking ? 'W and S walk, A and D turn, Q and E step aside. Shift runs, Space jumps, V is your own eyes. Drag to look, tap for a handful. Esc to step out.' : hint}</p>}
-                {focus === 'net' && sheet !== 'pc' && (
-                  <button type="button" className="dk-btn" onClick={useComputer}>
-                    Use the computer
-                  </button>
-                )}
-                {focus === 'talkies' && (
-                  <button type="button" className={walking ? 'dk-btn dk-btn-ghost' : 'dk-btn'} onClick={() => view.current?.walk(!walking)}>
-                    {walking ? 'Step out' : 'Walk in'}
-                  </button>
-                )}
-                <div className="dk-hud-tour">
-                  <div className="dk-nav">
-                    <button type="button" className="dk-icon" aria-label="Previous exhibit" onClick={() => go((at < 0 ? 1 : at) - 1)}>
-                      <RiArrowLeftSLine aria-hidden="true" />
-                    </button>
-                    <button type="button" className="dk-btn dk-btn-ghost" onClick={() => (focus !== -1 ? view.current?.focus(-1) : go(0))}>
-                      {focus !== -1 ? 'The whole island' : 'Start the tour'}
-                    </button>
-                    <button type="button" className="dk-icon" aria-label="Next exhibit" onClick={() => go((at < 0 ? -1 : at) + 1)}>
-                      <RiArrowRightSLine aria-hidden="true" />
-                    </button>
-                  </div>
-                  <div className="dk-row">
-                    {museum.tribute && focus !== 'friends' && (
-                      <button type="button" className="dk-back-btn" onClick={() => view.current?.friends()}>
-                        Why you’re here
-                      </button>
-                    )}
-                    {focus !== 'doc' && (
-                      <button type="button" className="dk-back-btn" onClick={() => view.current?.readList()}>
-                        Read the list
-                      </button>
-                    )}
-                    {Object.entries(PLACES).map(
-                      ([id, p]) =>
-                        focus !== id && (
-                          <button key={id} type="button" className="dk-back-btn" onClick={() => view.current?.stop(id)}>
-                            {p.name}
-                          </button>
-                        ),
-                    )}
-                    <button type="button" className="dk-back-btn" aria-expanded={sheet === 'earned'} onClick={() => setSheet((open) => (open === 'earned' ? null : 'earned'))}>
-                      Achievements {tally.got}/{tally.of}
-                    </button>
-                    <button type="button" className="dk-back-btn" onClick={() => view.current?.leave()}>
-                      Back to the gateway
-                    </button>
-                  </div>
-                </div>
-              </div>
-              {sheet === 'pc' && <Computer onClose={() => setSheet(null)} />}
-              {sheet === 'earned' && (
-                <aside className="dk-panel dk-panel-earned" aria-labelledby="dk-earned-title">
-                  <button type="button" className="dk-icon dk-panel-close" aria-label="Close the achievements" onClick={() => setSheet(null)}>
-                    <RiCloseLine aria-hidden="true" />
-                  </button>
-                  <p className="dk-card-no">
-                    {tally.got} of {tally.of} earned
-                  </p>
-                  <h2 id="dk-earned-title" className="dk-card-title">
-                    Achievements
-                  </h2>
-                  <ul className="dk-earned">
-                    {ACHIEVEMENTS.map((a) => {
-                      const got = earned.includes(a.id);
-                      return (
-                        <li key={a.id} className="dk-earned-row" data-got={got ? '' : undefined} data-his={a.his ? '' : undefined}>
-                          <span className="dk-earned-mark" aria-hidden="true">
-                            {a.his ? '👀' : got ? '★' : '☆'}
-                          </span>
-                          <span>
-                            <strong>
-                              {a.name}
-                              {a.his ? '?' : ''}
-                            </strong>
-                            <small>{a.his ? 'Still locked. Only he can earn it.' : got ? 'Earned.' : a.how}</small>
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </aside>
+          {ex && !sheet && (
+            <aside ref={panel} className="dk-panel" aria-live="polite" aria-labelledby="dk-panel-title">
+              <button type="button" className="dk-icon dk-panel-close" aria-label="Close the plaque" onClick={() => (afoot === 'island' ? setShut(near) : view.current?.focus(-1))}>
+                <RiCloseLine aria-hidden="true" />
+              </button>
+              <p className="dk-card-no">
+                {label(shown)} · {ex.wing}
+              </p>
+              <h2 id="dk-panel-title" className="dk-card-title">
+                {ex.title}
+              </h2>
+              <p className="dk-card-blurb">{ex.blurb}</p>
+              <ul className="dk-card-items">
+                {ex.items.map((it) => (
+                  <li key={it}>{it}</li>
+                ))}
+              </ul>
+              {ex.link && (
+                <a className="dk-card-link" href={ex.link.href} target="_blank" rel="noopener noreferrer">
+                  {ex.link.label}
+                </a>
               )}
-              {focus === 'friends' && museum.tribute && !sheet && (
-                <aside ref={panel} className="dk-panel dk-panel-friends" aria-live="polite">
-                  <button type="button" className="dk-icon dk-panel-close" aria-label="Close" onClick={() => view.current?.focus(-1)}>
-                    <RiCloseLine aria-hidden="true" />
-                  </button>
-                  <Tribute tribute={museum.tribute} photos={photos} id="dk-tribute-panel-title" />
-                </aside>
-              )}
-              {ex && !sheet && (
-                <aside ref={panel} className="dk-panel" aria-live="polite" aria-labelledby="dk-panel-title">
-                  <button type="button" className="dk-icon dk-panel-close" aria-label="Close the plaque" onClick={() => view.current?.focus(-1)}>
-                    <RiCloseLine aria-hidden="true" />
-                  </button>
-                  <p className="dk-card-no">
-                    {label(focus)} · {ex.wing}
-                  </p>
-                  <h2 id="dk-panel-title" className="dk-card-title">
-                    {ex.title}
-                  </h2>
-                  <p className="dk-card-blurb">{ex.blurb}</p>
-                  <ul className="dk-card-items">
-                    {ex.items.map((it) => (
-                      <li key={it}>{it}</li>
-                    ))}
-                  </ul>
-                  {ex.link && (
-                    <a className="dk-card-link" href={ex.link.href} target="_blank" rel="noopener noreferrer">
-                      {ex.link.label}
-                    </a>
-                  )}
-                </aside>
-              )}
-            </>
+            </aside>
           )}
-        </div>
+        </Hud>
+      )}
+      {live && (
+        <WorldMenu
+          open={Boolean(menu)}
+          tab={menu ?? MENU_TABS[0].id}
+          onTab={setMenu}
+          onOpen={(t) => setMenu(t ?? MENU_TABS[0].id)}
+          onClose={() => setMenu(null)}
+          enabled={seen && !sheet}
+          mode={mode}
+          focus={focus}
+          exhibits={exhibits}
+          places={PLACES}
+          tribute={Boolean(museum.tribute)}
+          earned={earned}
+          tally={tally}
+          label={label}
+          onPlace={toPlace}
+        />
       )}
       {flash > 0 && <div key={flash} className="dk-flash" aria-hidden="true" />}
     </section>
