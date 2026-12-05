@@ -1,8 +1,11 @@
-// The towel area: a terrace under the island's rim with a Telugu signboard
-// over it (టవల్ సెంటర్, its bulbs chasing round), three lines of towels drying
-// in a wind that isn't there, a bench of them folded and a basket of them
-// rolled, and on a brass stand in a gilt frame, under its own light, the one
-// a hero wears on one shoulder and never drops: red, with a gold border.
+// The towel area: a roadside stall on a terrace under the island's rim, a
+// Telugu signboard over it (టవల్ సెంటర్, its bulbs chasing round) and a street
+// lamp's sodium light on its cement. Three lines of towels dry in a wind
+// that isn't there (woven, fringed at both ends, a price pegged by each), a
+// bench of them folded under a tarpaulin and a basket of them rolled
+// (./stall.js builds the stall), and on a brass stand in a gilt frame, under
+// its own light, the one a hero wears on one shoulder and never drops: red,
+// with a gold border.
 //
 // build({ kit }) → { group, pickables, pose(), update(dt, t), ready, dispose }
 // (kit: the island's own stone, gold and marble, and an exhibit's beam of
@@ -11,11 +14,17 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { budget } from '../../lib/device';
+import { bench, box, cyl, tube } from './craft';
 import { WORDS, catenary, paintSign } from './signs';
-import { buildTerrace, bulbFrame, edgeRail, tint, worldPose } from './terrace';
+import { buildStall } from './stall';
+import { STALL } from './stations';
+import { surfaces, weaveNormal } from './surfaces';
+import { buildTerrace, bulbFrame, edgeRail, worldPose } from './terrace';
 import { plaqueTexture, rng } from './textures';
 
 const RADIUS = 8.6;
+const THREADS = 30; // the weave's repeats across a towel
 const DESIGNS = 8; // across the sheet below
 const HERO = 7; // the last of them: the hero's
 const BULBS = 30;
@@ -81,9 +90,37 @@ function towelSheet() {
     g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},${0.03 + r() * 0.05})`;
     g.fillRect(r() * c.width, r() * 256, 2, 1);
   }
+  // the fringe at each end: the warp left loose, a gap between each tuft
+  // (the cloth's alpha cuts the gaps out)
+  for (let x = 0; x < c.width; x += 6) {
+    g.clearRect(x + 3.5, 0, 2.5, 9 + r() * 3);
+    g.clearRect(x + 3.5, 256 - 9 - r() * 3, 2.5, 12);
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
+  return t;
+}
+
+// what a folded towel shows: its folds' edges along one side, a band woven near its end
+function foldSheet() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fff';
+  g.fillRect(0, 0, 64, 64);
+  g.fillStyle = 'rgba(0,0,0,0.16)';
+  for (const y of [20, 42]) g.fillRect(0, y, 64, 2);
+  g.fillStyle = 'rgba(0,0,0,0.3)';
+  g.fillRect(6, 0, 3, 64);
+  g.fillRect(12, 0, 1.5, 64);
+  const r = rng(19);
+  for (let k = 0; k < 500; k++) {
+    g.fillStyle = `rgba(${r() < 0.5 ? '0,0,0' : '255,255,255'},${0.04 + r() * 0.06})`;
+    g.fillRect(r() * 64, r() * 64, 2, 1);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
 
@@ -94,7 +131,7 @@ function towelSheet() {
 // neighbours.
 function towel({ w, h, design, phase, at, yaw = 0, over = 0.3 }) {
   const part = (len, back) => {
-    const geo = new THREE.PlaneGeometry(w, len, 5, 9);
+    const geo = new THREE.PlaneGeometry(w, len, 8, back ? 6 : 14);
     geo.translate(0, -len / 2, back ? -0.035 : 0.035);
     const uv = geo.attributes.uv;
     const hang = new Float32Array(uv.count);
@@ -120,29 +157,42 @@ function towel({ w, h, design, phase, at, yaw = 0, over = 0.3 }) {
   return geo;
 }
 
-const cyl = (r0, r1, h, x, y, z, seg = 10) => new THREE.CylinderGeometry(r0, r1, h, seg).translate(x, y + h / 2, z);
-const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+// the cement's years: damp under each line where the washing drips, paler
+// where the customers stand, oil by the tailor's treadle
+function wornCement() {
+  const lane = (d, wide) => Math.exp(-((d / wide) ** 2));
+  return (x, z) => {
+    let k = 0.92 + 0.07 * Math.sin(x * 1.7 + z * 0.9) * Math.sin(z * 1.3 - x * 0.4);
+    for (const [half, lz] of STALL.lines) if (Math.abs(x) < half) k -= 0.2 * lane(z - lz, 0.45) * (0.6 + 0.4 * Math.sin(x * 3.3 + lz));
+    k += 0.1 * lane(z - 6.3, 0.9) * (Math.abs(x) < 6 ? 1 : 0);
+    k -= 0.22 * lane(Math.hypot(x - STALL.machine.x, z - STALL.machine.z - 0.2), 0.45);
+    k -= 0.14 * (Math.hypot(x, z) / RADIUS) ** 6;
+    return [k * 0.3, k * 0.29, k * 0.27];
+  };
+}
 
 export function build({ kit, doors = [] }) {
   const disposables = [];
   const keep = (x) => (disposables.push(x), x);
   const r = rng(77);
-  const group = buildTerrace({ radius: RADIUS, kit, keep });
+  const mats = surfaces({ keep });
+  const b = bench(mats.sizes);
+  const weave = budget().tier === 'low' ? null : keep(weaveNormal());
+  // a cement floor, as a stall by the road stands on
+  const cement = mats.more('concrete', { roughness: 0.92 });
+  const group = buildTerrace({ radius: RADIUS, kit, keep, floor: { material: cement, metres: mats.sizes.cement, shade: wornCement() } });
   const time = { value: 0 };
+  // the stall: its bamboo, the bench under its tarpaulin, the tailor's corner, the lamp (./stall.js)
+  const stall = buildStall({ b, weave, keep });
+  group.add(stall.group);
 
   // the lines: three, the back one highest so every row shows from the front
-  const LINES = [
-    { z: -2.9, y: 3.7, x: 5.9 },
-    { z: -0.2, y: 3.25, x: 5.6 },
-    { z: 2.5, y: 2.8, x: 5.2 },
-  ];
-  const matte = []; // the painted wood, bamboo, rope and cane: one mesh, many colours
+  const LINES = STALL.lines.map(([x, z, y]) => ({ x, z, y }));
   const cloth = [];
   let k = 0;
   for (const L of LINES) {
-    for (const s of [-1, 1]) matte.push(tint(cyl(0.07, 0.09, L.y + 0.35, s * L.x, 0, L.z), 0xb08a4a));
     const rope = catenary(new THREE.Vector3(-L.x, L.y, L.z), new THREE.Vector3(L.x, L.y, L.z), 0.32, 24);
-    matte.push(tint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(rope), 24, 0.022, 5), 0xd8cdb4));
+    b.add('paint', 0xd8cdb4, tube(rope, 0.022, 5, 3));
     const n = 5;
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) / n;
@@ -150,8 +200,9 @@ export function build({ kit, doors = [] }) {
       at.x += (r() - 0.5) * 0.25;
       const w = 1.25 + r() * 0.35;
       cloth.push(towel({ w, h: 2.5 + r() * 0.5, design: (k * 3 + i * 5 + Math.floor(r() * 2)) % (DESIGNS - 1), phase: r() * 6.28, at, over: 0.22 + r() * 0.2 }));
-      // (and its two pegs)
-      for (const s of [-1, 1]) matte.push(tint(box(0.05, 0.17, 0.09, at.x + s * w * 0.3, at.y + 0.01, at.z), 0xc9a26a));
+      // (its two pegs, and its price on a string beside it)
+      for (const s of [-1, 1]) b.add('wood', 0xc9a26a, box(0.05, 0.17, 0.09, at.x + s * w * 0.3, at.y + 0.01, at.z));
+      stall.tagAt(at.x + w * 0.5 + 0.1, at.y - 0.02, at.z, k + i);
       k += 1;
     }
   }
@@ -160,6 +211,7 @@ export function build({ kit, doors = [] }) {
   // in the wind like the rest, and behind an exhibit's glass its red went pink)
   const CASE = { x: 4.3, z: 5.1, ped: 0.9 };
   const gilt = [];
+  const CASE_GLOW = 0.2;
   const marble = cyl(0.78, 0.86, CASE.ped, CASE.x, 0, CASE.z, 40);
   gilt.push(cyl(0.035, 0.05, 1.55, CASE.x, CASE.ped, CASE.z, 10), new THREE.CylinderGeometry(0.04, 0.04, 1.05, 10).rotateZ(Math.PI / 2).translate(CASE.x, CASE.ped + 1.55, CASE.z), cyl(0.26, 0.3, 0.05, CASE.x, CASE.ped, CASE.z, 24));
   cloth.push(towel({ w: 0.86, h: 2.05, design: HERO, phase: 1.3, at: new THREE.Vector3(CASE.x, CASE.ped + 1.59, CASE.z), over: 0.38 }));
@@ -172,7 +224,7 @@ export function build({ kit, doors = [] }) {
     for (const x of [-1, 1]) gilt.push(box(e, e, cw, CASE.x + (x * cw) / 2, y, CASE.z));
   }
   for (const y of [0.05, CASE.ped - 0.04]) gilt.push(new THREE.TorusGeometry(0.82, 0.045, 8, 48).rotateX(Math.PI / 2).translate(CASE.x, y, CASE.z));
-  const beam = kit.beam(0.2);
+  const beam = kit.beam(CASE_GLOW);
   beam.position.set(CASE.x, CASE.ped + 3.5, CASE.z);
   group.add(beam);
   const ped = new THREE.Mesh(keep(marble), kit.marble);
@@ -190,13 +242,11 @@ export function build({ kit, doors = [] }) {
   stand.rotation.x = -0.55;
   group.add(stand);
 
-  // the bench of folded ones and the basket of rolled ones
-  const BENCH = { x: -4.2, z: 4.9, top: 0.85 };
-  matte.push(tint(box(3.3, 0.1, 1.15, BENCH.x, BENCH.top - 0.05, BENCH.z), 0x6a3a1c));
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) matte.push(tint(box(0.1, BENCH.top - 0.1, 0.1, BENCH.x + sx * 1.5, (BENCH.top - 0.1) / 2, BENCH.z + sz * 0.45), 0x4a2812));
+  // the bench's folded ones and the basket's rolled ones
+  const BENCH = STALL.bench;
   const SHADES = [0xf3efe6, 0xb3122e, 0x2a5fb0, 0xf08a1c, 0x1f7a4a, 0xe2578c, 0xf2c562, 0xf5f1e8];
   const stacks = [7, 5, 8, 4];
-  const folded = new THREE.InstancedMesh(keep(new RoundedBoxGeometry(0.66, 0.12, 0.92, 2, 0.05)), keep(new THREE.MeshStandardMaterial({ roughness: 0.95 })), stacks.reduce((a, b) => a + b, 0));
+  const folded = new THREE.InstancedMesh(keep(new RoundedBoxGeometry(0.66, 0.12, 0.92, 1, 0.05)), keep(new THREE.MeshStandardMaterial({ roughness: 0.95, map: keep(foldSheet()), normalMap: weave, normalScale: new THREE.Vector2(0.5, 0.5) })), stacks.reduce((a, c) => a + c, 0));
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const col = new THREE.Color();
@@ -211,8 +261,7 @@ export function build({ kit, doors = [] }) {
     }
   });
   group.add(folded);
-  const BASKET = { x: -6.3, z: 2.4 };
-  matte.push(tint(new THREE.CylinderGeometry(0.62, 0.48, 0.7, 20, 1, true).translate(BASKET.x, 0.35, BASKET.z), 0x9a6a34), tint(cyl(0.48, 0.48, 0.04, BASKET.x, 0, BASKET.z, 20), 0x7a5026));
+  const BASKET = STALL.basket;
   const rolls = new THREE.InstancedMesh(keep(new THREE.CylinderGeometry(0.15, 0.15, 0.72, 14)), folded.material, 9);
   for (let i = 0; i < 9; i++) {
     const a = (i / 8) * Math.PI * 2;
@@ -225,8 +274,9 @@ export function build({ kit, doors = [] }) {
 
   // the signboard over the back, on two posts, its bulbs chasing round it
   const SIGN = { w: 8.4, h: 2.1, y: 6.2, z: -5.6 };
-  for (const s of [-1, 1]) matte.push(tint(cyl(0.11, 0.13, SIGN.y - SIGN.h / 2 + 0.2, s * (SIGN.w / 2 - 0.5), 0, SIGN.z - 0.12), 0x5a2a12));
-  matte.push(tint(box(SIGN.w + 0.3, SIGN.h + 0.3, 0.12, 0, SIGN.y, SIGN.z - 0.07), 0x3a0a0e));
+  for (const s of [-1, 1]) b.add('wood', 0x5a2a12, cyl(0.11, 0.13, SIGN.y - SIGN.h / 2 + 0.2, s * (SIGN.w / 2 - 0.5), 0, SIGN.z - 0.12));
+  b.add('wood', 0x4a2210, box(SIGN.w - 1, 0.1, 0.08, 0, SIGN.y - SIGN.h / 2 - 0.4, SIGN.z - 0.12));
+  b.add('paint', 0x3a0a0e, box(SIGN.w + 0.3, SIGN.h + 0.3, 0.12, 0, SIGN.y, SIGN.z - 0.07));
   const signMat = keep(new THREE.MeshStandardMaterial({ color: 0x8f0f1a, roughness: 0.7, emissive: 0xffffff, emissiveIntensity: 0 }));
   const sign = new THREE.Mesh(keep(new THREE.PlaneGeometry(SIGN.w, SIGN.h)), signMat);
   sign.position.set(0, SIGN.y, SIGN.z);
@@ -234,18 +284,21 @@ export function build({ kit, doors = [] }) {
   const bulbs = bulbFrame({ w: SIGN.w + 0.3, h: SIGN.h + 0.3, y: SIGN.y, z: SIGN.z + 0.04, count: BULBS, radius: 0.085, keep });
   group.add(bulbs.mesh);
 
-  const wood = new THREE.Mesh(keep(mergeGeometries(matte)), keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide })));
-  matte.forEach((g) => g.dispose());
-  group.add(wood);
   // the rail round the floor's edge, open at the door to the stair (./routes.js)
   gilt.push(...edgeRail({ radius: RADIUS - 0.5, doors, posts: 22 }));
-  const brass = new THREE.Mesh(keep(mergeGeometries(gilt)), kit.gold);
-  gilt.forEach((g) => g.dispose());
-  group.add(brass);
+  b.add('brass', 0xffffff, gilt);
+  stall.finish();
+  for (const surface of b.surfaces()) group.add(b.mesh(surface, surface === 'brass' ? kit.gold : mats[surface], keep));
 
   // the cloth: one mesh, moved in the vertex shader by a wind along each towel's own facing
   const sheet = keep(towelSheet());
-  const clothMat = keep(new THREE.MeshStandardMaterial({ map: sheet, roughness: 0.95, side: THREE.DoubleSide }));
+  // (the weave: the same tile across every towel, each a design's width of the sheet)
+  let woven = null;
+  if (weave) {
+    woven = keep(weave.clone());
+    woven.repeat.set(THREADS * DESIGNS, THREADS * 2);
+  }
+  const clothMat = keep(new THREE.MeshStandardMaterial({ map: sheet, roughness: 0.95, side: THREE.DoubleSide, alphaTest: 0.5, normalMap: woven, normalScale: new THREE.Vector2(0.6, 0.6) }));
   clothMat.onBeforeCompile = (shader) => {
     shader.uniforms.time = time;
     shader.vertexShader = `uniform float time;\nattribute float aHang;\nattribute float aAcross;\nattribute float aPhase;\nvarying float vShade;\n${shader.vertexShader}`
@@ -272,8 +325,9 @@ export function build({ kit, doors = [] }) {
   cloth.forEach((g) => g.dispose());
   group.add(towels);
 
-  const lamp = new THREE.PointLight(0xffd2a0, 22, 26, 1.5);
-  lamp.position.set(0, 7.5, 4);
+  // the street lamp's light: sodium, from where its lantern hangs
+  const lamp = new THREE.PointLight(0xff8a26, 24, 17, 1.5);
+  lamp.position.set(stall.lampAt[0], stall.lampAt[1] - 0.25, stall.lampAt[2]);
   group.add(lamp);
 
   group.traverse((o) => {
@@ -281,6 +335,8 @@ export function build({ kit, doors = [] }) {
   });
 
   const ready = Promise.all([
+    mats.ready,
+    stall.ready,
     paintSign({
       w: 1024,
       h: 256,

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ChainBloomPass } from '../../lib/three/bloomChain';
+import { HouseBloomPass } from '../../lib/three/bloomPass';
 import { guard } from '../../lib/three/frameGuard';
 import { MAP_LENS, RCAS_STOPS, aberrationFor, bloomSize, createPost, edgeWeight, rcasStops, toe } from './post';
 
@@ -49,11 +50,15 @@ describe('post.lite', () => {
 });
 
 describe('a scene’s own bloom', () => {
-  it('is the map’s when a scene names none', () => {
+  it('is the map’s when a scene names none, drawn the house’s way', () => {
     const bloom = bloomOf(createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera()));
+    expect(bloom).toBeInstanceOf(HouseBloomPass);
     expect([bloom.threshold, bloom.strength, bloom.radius]).toEqual([1.7, 0.8, 0.55]);
-    expect(bloom.compositeMaterial.uniforms.bloomFactors.value).toEqual([1, 0.8, 0.6, 0.4, 0.2]);
-    expect(bloom.materialHighPassFilter.fragmentShader).not.toContain('uKnee');
+    // (the house's knee, a third of the threshold, and its peak; the mips falling by the radius)
+    expect(bloom.knee).toBeCloseTo(1.7 / 3, 10);
+    expect(bloom.peak).toBe(4);
+    expect(bloom.falloff).toBe(null);
+    expect(bloom.materialHighPassFilter.fragmentShader).toContain('finite(');
   });
 
   it('takes the scene’s numbers, its knee and how fast the wide glow falls off', () => {
@@ -61,7 +66,7 @@ describe('a scene’s own bloom', () => {
     const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera(), { bloom: look });
     const bloom = bloomOf(post);
     expect([bloom.threshold, bloom.strength, bloom.radius]).toEqual([1.4, 0.5, 0]);
-    expect(bloom.compositeMaterial.uniforms.bloomFactors.value).toEqual([1, 0.6, 0.3, 0.12, 0.04]);
+    expect(bloom.falloff).toEqual([1, 0.6, 0.3, 0.12, 0.04]);
     const bright = bloom.materialHighPassFilter;
     expect(bright.fragmentShader).toContain('uKnee');
     expect(bright.fragmentShader).toContain('finite(');

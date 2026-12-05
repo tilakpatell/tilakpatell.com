@@ -69,8 +69,8 @@
 // too, put a long way off till the finest ground follows, and back in),
 // `back` (taken off: the page goes back to that planet, the ship parked in
 // its orbit, facing it) and `gas` (./lib/endless-gas.mjs: back in the universe,
-// the nearest giant flown at: the ship turned back out of its air with its
-// line, and the page stays). `weigh` runs only when `--only` names it: what a
+// the nearest giant flown at: its air takes the ship down into its clouds
+// with its line, to its crash, the page stays and the ship comes back out). `weigh` runs only when `--only` names it: what a
 // phone downloads to fly a generated planet and then walk it, in MB.
 // `nebula` (lane 1's three measures, ./lib/nebula-shots.mjs) runs on a page
 // of its own. `--only a,b` runs `start` and then only the steps named.

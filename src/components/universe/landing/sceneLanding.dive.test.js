@@ -1,12 +1,13 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { DIVE, ENTRY, LANDABLE, airTop, diveFx, divePath, diveSpot, entering, velocityOf } from '../entry';
+import { DIVE, ENTRY, airTop, diveFx, divePath, diveSpot, entering, velocityOf } from '../entry';
 import { SHIP, headingTo, spawn } from '../ship';
 import { LAND_WORDS } from '../words';
-import { createSceneLanding } from './sceneLanding';
+import { EASE_IN, createSceneLanding } from './sceneLanding';
 
 // The dive into a generated planet, out of ./sceneLanding.test.js (which keeps the orbit maps
-// and the scene's wiring) for its size: the air, the dive, the hand-off and the turn-backs.
+// and the scene's wiring) for its size: the air, the dive and the hand-off. The plunge into what
+// nothing lands on, and a fandom planet's dive, are ./sceneLanding.crush.test.js.
 
 // the entry show, as reentry.js's is handed: a real group to place, and each update kept
 // (copied: the show's vectors are the landing's, reused frame to frame)
@@ -97,6 +98,7 @@ const world = (o = {}) => {
     placeName: (id) => `Place ${id}`,
     roar: vi.fn(),
     hush: vi.fn(),
+    rumble: vi.fn(),
     prepare: vi.fn(),
     model: () => model,
     begin: vi.fn(),
@@ -135,7 +137,7 @@ describe('the scene’s landings: down into a generated planet', () => {
     expect(w.landing.air(inAir(at))).toBe(true);
     expect(w.d.begin).toHaveBeenCalledTimes(1);
     expect(w.d.prepare).toHaveBeenCalledTimes(1);
-    expect(w.landing.debug.state()).toMatchObject({ diving: true, id: ROCK.id, handed: false, turned: null, to: null });
+    expect(w.landing.debug.state()).toMatchObject({ diving: true, id: ROCK.id, how: 'land', handed: false, crushed: null, to: null });
   });
 
   // (the page keeps its flight menu shut from the beginning, Universe.jsx: flight.js's divingNow)
@@ -173,7 +175,8 @@ describe('the scene’s landings: down into a generated planet', () => {
       // (on the path, from the planet's middle, its nose along the way it's going)
       const p = path.at(w.clock.now);
       expect(apart(s, [at[0] + p.p[0], at[1] + p.p[1], at[2] + p.p[2]])).toBeLessThan(1e-9);
-      if (w.clock.now < DIVE.T - 0.1) {
+      // (once it's come round onto the way: EASE_IN, below)
+      if (w.clock.now >= EASE_IN.T && w.clock.now < DIVE.T - 0.1) {
         const ahead = new THREE.Vector3(...path.at(w.clock.now + 0.08).p).sub(new THREE.Vector3(...p.p)).normalize();
         expect(new THREE.Vector3(...velocityOf(s)).normalize().dot(ahead)).toBeGreaterThan(0.999);
       }
@@ -191,6 +194,64 @@ describe('the scene’s landings: down into a generated planet', () => {
     hands[0].spot.dir.forEach((v, k) => expect(v).toBeCloseTo(dir.getComponent(k), 9));
     hands[0].spot.track.forEach((v, k) => expect(v).toBeCloseTo(f.getComponent(k), 9));
     expect(w.landing.debug.state()).toMatchObject({ diving: true, id: ROCK.id, handed: true, to: '/to/' + ROCK.row.id });
+  });
+
+  it('comes round onto the way down from how it was flying, nothing jumping on the frame it’s taken', () => {
+    const w = world();
+    const at = [1000, 0, 0];
+    w.put(ROCK, at);
+    // banked and leaning into a turn, nose a little up, at the boost's edge
+    const s0 = { ...inAir(at), heading: headingTo(1, 0.5), pitch: 0.2, bank: 0.5, lean: 0.3, speed: 6 };
+    w.model.group.rotation.set(s0.pitch, s0.heading, -s0.bank, 'YXZ');
+    w.model.pivot.rotation.set(0.05, 0, -s0.lean);
+    const q0 = w.model.group.quaternion.clone();
+    w.model.group.position.set(0, 0, 0); // (where the flight left it a frame ago)
+    expect(w.landing.air(s0)).toBe(true);
+    // (put with the ship the frame the air takes it, as the flight would have: no frame behind it)
+    expect(w.model.group.position.toArray()).toEqual([s0.x, s0.y, s0.z]);
+    const turns = [];
+    const steps = [];
+    let q = q0.clone();
+    let speed = s0.speed;
+    for (let i = 1; i * (1 / 60) <= EASE_IN.T + 0.3; i++) {
+      w.clock.now = i / 60;
+      w.landing.ride(1 / 60, i);
+      const s = w.d.state.ship;
+      turns.push(THREE.MathUtils.radToDeg(w.model.group.quaternion.angleTo(q)));
+      steps.push(Math.abs(s.speed - speed));
+      q = w.model.group.quaternion.clone();
+      speed = s.speed;
+      // (the ship's turn as the scene reads it is the model's: the camera comes round after it)
+      const turned = new THREE.Quaternion().setFromEuler(new THREE.Euler(s.pitch, s.heading, -s.bank, 'YXZ'));
+      expect(turned.angleTo(w.model.group.quaternion)).toBeLessThan(1e-6);
+    }
+    // (the first frame as it was, near enough; no frame's turn or change of pace a jump)
+    expect(turns[0]).toBeLessThan(1);
+    expect(Math.max(...turns)).toBeLessThan(4);
+    expect(steps[0]).toBeLessThan(1);
+    expect(Math.max(...steps)).toBeLessThan(1);
+    // (and by EASE_IN.T, its nose along the way, level across it, its lean and the pivot's dip let go)
+    const s = w.d.state.ship;
+    expect(s.bank).toBeCloseTo(0, 9);
+    expect(s.lean).toBeCloseTo(0, 9);
+    expect(w.model.pivot.quaternion.angleTo(new THREE.Quaternion())).toBeLessThan(1e-6);
+  });
+
+  it('holds its heading where the way is straight down, never spinning about the vertical', () => {
+    const w = world();
+    const at = [1000, 0, 0];
+    w.put(ROCK, at);
+    // in over the top of it, straight down
+    const s0 = { ...spawn(null), x: at[0], y: at[1] + 0.99 * airTop({ r: R }), z: at[2], heading: 0.7, pitch: -Math.PI / 2 + 0.01, speed: SHIP.cruise, vy: -SHIP.cruise };
+    expect(w.landing.air(s0)).toBe(true);
+    let was = w.d.state.ship.heading;
+    for (let i = 1; i <= 40; i++) {
+      w.clock.now = i / 60;
+      w.landing.ride(1 / 60, i);
+      const h = w.d.state.ship.heading;
+      expect(Math.abs(Math.atan2(Math.sin(h - was), Math.cos(h - was)))).toBeLessThan(0.1);
+      was = h;
+    }
   });
 
   it('rides on the wall clock, whatever the frame rate', () => {
@@ -245,6 +306,8 @@ describe('the scene’s landings: down into a generated planet', () => {
       expect(u.t).toBe(w.clock.now);
       const fx = diveFx(w.clock.now);
       expect(w.d.roar).toHaveBeenLastCalledWith(fx.burn + 0.45 * fx.cloud);
+      // (and the camera shaken a little with it: a rumble, never more than 0.4 of a crash's)
+      expect(w.d.rumble).toHaveBeenLastCalledWith(fx.shake * 0.4);
     }
     // (the ship's model placed there and turned along the way, its own motion run)
     const s = w.d.state.ship;
@@ -358,58 +421,6 @@ describe('the scene’s landings: down into a generated planet', () => {
     expect(w.shows[0].dispose).toHaveBeenCalledTimes(1);
   });
 
-  it('turns back from a gas giant with its line, and never dives', () => {
-    const w = world();
-    const at = [-1000, 0, 0];
-    w.put(GAS, at);
-    for (let i = 0; i < 3; i++) expect(w.landing.air(inAir(at))).toBe(false);
-    expect(w.d.begin).not.toHaveBeenCalled();
-    expect(w.said()).toEqual([LAND_WORDS.gas('Bellow')]);
-    expect(entering(w.d.state.ship, [ballOf(GAS.id, at)])).toBeNull();
-    expect(w.d.state.ship.speed).toBe(SHIP.cruise);
-    expect(w.of('turned')).toEqual([{ type: 'land', what: 'turned', id: GAS.id, why: 'gas' }]);
-    expect(w.landing.debug.state()).toMatchObject({ diving: false, turned: GAS.id });
-    // (out and back in again is a new entry: said again)
-    expect(w.landing.air(w.d.state.ship)).toBe(false);
-    w.landing.air(inAir(at));
-    expect(w.said()).toEqual([LAND_WORDS.gas('Bellow'), LAND_WORDS.gas('Bellow')]);
-  });
-
-  it('turns back from a body by the type its of gives', () => {
-    const rogue = { id: 'E:1,0:r7', row: { name: 'Drift' }, rogue: true, type: 'gas' };
-    for (const link of [diveLink(), null]) {
-      const w = world({ link });
-      const at = [0, 0, 1000];
-      w.put(rogue, at);
-      expect(w.landing.air(inAir(at))).toBe(false);
-      expect(w.d.begin).not.toHaveBeenCalled();
-      expect(w.said()).toEqual([LAND_WORDS.gas('Drift')]);
-      expect(entering(w.d.state.ship, [ballOf(rogue.id, at)])).toBeNull();
-      expect(w.of('turned')).toEqual([{ type: 'land', what: 'turned', id: rogue.id, why: 'gas' }]);
-    }
-  });
-
-  it('turns back from what the link won’t land', () => {
-    const w = world({ link: diveLink({ landable: vi.fn(() => false) }) });
-    const at = [1000, 0, 0];
-    w.put(ROCK, at);
-    expect(w.landing.air(inAir(at))).toBe(false);
-    expect(w.d.begin).not.toHaveBeenCalled();
-    expect(w.said()).toEqual([LAND_WORDS.gas('Arden')]);
-    expect(w.of('turned')).toEqual([{ type: 'land', what: 'turned', id: ROCK.id, why: 'gas' }]);
-    expect(entering(w.d.state.ship, [ballOf(ROCK.id, at)])).toBeNull();
-  });
-
-  it('turns back in a pocket universe', () => {
-    const w = world({ pocket: true });
-    const at = [1000, 0, 0];
-    w.put(ROCK, at);
-    expect(w.landing.air(inAir(at))).toBe(false);
-    expect(w.d.begin).not.toHaveBeenCalled();
-    expect(w.said()).toEqual([LAND_WORDS.pocket]);
-    expect(w.of('turned')).toEqual([{ type: 'land', what: 'turned', id: ROCK.id, why: 'pocket' }]);
-  });
-
   it('says when a ship is too fast to fly in', () => {
     const w = world();
     const at = [1000, 0, 0];
@@ -422,25 +433,6 @@ describe('the scene’s landings: down into a generated planet', () => {
     expect(w.d.state.ship).toBe(held);
     expect(w.of('turned')).toEqual([]);
     expect(w.d.note).toHaveBeenCalledWith(LAND_WORDS.hot('Arden'), 2.5);
-  });
-
-  it('without the flight, a rocky planet’s air takes nothing; a giant still turns you back', () => {
-    const w = world({ link: null });
-    const rock = [1000, 0, 0];
-    const gas = [-1000, 0, 0];
-    w.put(ROCK, rock);
-    w.put(GAS, gas);
-    const held = w.d.state.ship;
-    expect(w.landing.air(inAir(rock))).toBe(false);
-    expect(w.d.state.ship).toBe(held);
-    expect(w.d.begin).not.toHaveBeenCalled();
-    expect(w.said()).toEqual([]);
-    expect(w.events).toEqual([]);
-    expect(w.landing.air(inAir(gas))).toBe(false);
-    expect(w.said()).toEqual([LAND_WORDS.gas('Bellow')]);
-    expect(w.of('turned')).toHaveLength(1);
-    expect(w.landing.debug.nearest('rock')).toBe(null);
-    expect(w.landing.debug.nearest('gas')).toBe(GAS.id);
   });
 
   it('hands off at once with reduced motion', () => {
@@ -461,35 +453,6 @@ describe('the scene’s landings: down into a generated planet', () => {
     expect(w.of('hand')).toHaveLength(1);
   });
 
-  it('flies into a fandom planet as it did', () => {
-    const p = LANDABLE[0];
-    const at = p.at;
-    const into = (speed = SHIP.cruise) => inAir(at, { speed, r: p.r });
-    const w = world();
-    expect(w.landing.air(into())).toBe(true);
-    expect(w.d.flyInto).toHaveBeenCalledWith(p.id);
-    expect(w.d.begin).not.toHaveBeenCalled();
-    // (its answer, whatever it is)
-    w.d.flyInto.mockReturnValueOnce(false);
-    expect(w.landing.air(into())).toBe(false);
-    // (removed by the NX-5: said once an entry, never flown into)
-    const gone = world({ open: vi.fn(() => false) });
-    expect(gone.landing.air(into())).toBe(false);
-    expect(gone.landing.air(into())).toBe(false);
-    expect(gone.d.flyInto).not.toHaveBeenCalled();
-    expect(gone.d.note.mock.calls).toEqual([[`Place ${p.id} has been removed. Give it a minute.`, 3]]);
-    expect(gone.d.open).toHaveBeenCalledWith(p.id);
-    // (boosting: said once an entry, and again once forgotten, as the scene's way in forgets it)
-    const hot = world();
-    expect(hot.landing.air(into(12))).toBe(false);
-    expect(hot.landing.air(into(12))).toBe(false);
-    expect(hot.d.note.mock.calls).toEqual([[LAND_WORDS.hot(`Place ${p.id}`), 2.5]]);
-    hot.landing.forget();
-    hot.landing.air(into(12));
-    expect(hot.d.note).toHaveBeenCalledTimes(2);
-    expect(hot.d.flyInto).not.toHaveBeenCalled();
-  });
-
   it('puts the ship outside a generated body’s air for a script, and names the nearest of each kind', () => {
     const w = world();
     const rock = [1000, 0, 0];
@@ -498,7 +461,7 @@ describe('the scene’s landings: down into a generated planet', () => {
     w.put(GAS, gas);
     expect(w.landing.debug.nearest('rock')).toBe(ROCK.id);
     expect(w.landing.debug.nearest('gas')).toBe(GAS.id);
-    expect(w.landing.debug.state()).toEqual({ diving: false, id: null, tau: 0, handed: false, turned: null, to: null });
+    expect(w.landing.debug.state()).toEqual({ diving: false, id: null, how: null, tau: 0, handed: false, crushed: null, to: null });
     expect(w.landing.debug.diveAt(ROCK.id)).toBe(true);
     const s = w.d.state.ship;
     expect(apart(s, rock)).toBeCloseTo(airTop({ r: R }) + 0.6, 9);

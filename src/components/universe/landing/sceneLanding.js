@@ -1,26 +1,31 @@
 // The scene's landings: the generated planets and moons dressed in the maps
 // baked from the ground you'd walk on, kept by id while they're built; the
 // air round every planet you can fly into, the fandom planets' and the
-// generated ones'; the dive into a rocky one and the hand-off to the planet
-// flight's page; and, for a script, the ship put just outside an air.
+// generated ones'; the way down into each: the dive into a rocky one and the
+// hand-off to the planet flight's page, the dive into a fandom one and on into
+// its world, and the plunge into anything nothing lands on, to its crash;
+// and, for a script, the ship put just outside an air.
 //
 // It wraps the build its caller already has (near.js's, handed to dress), so
 // it imports nothing of the galaxy's: the universe reaches the bodies only
 // through the expanse it already draws. The flight lends the maps and the way
 // down through its one face, made here on one marked line; with the flight
 // gone there is no link, nothing is dressed, a rocky planet's air takes
-// nothing (its solid does, as ever), and a giant still turns you back.
+// nothing (its solid does, as ever), and a giant still takes you down to
+// your crash.
 //
 // The air, each frame the ship flies (air(ship), from the scene's fly()):
-// - a fandom planet's, exactly as the scene had it: flown into at a speed it
-//   can land at, into its world (flyInto); one the NX-5 removed, said so;
-//   too fast, said so, and on it goes to crash
+// - a fandom planet's: flown into at a speed it can land at, the dive, and
+//   behind its white-out on into its world (flyInto, the page's own way in,
+//   as E's is); one the NX-5 removed, said so; too fast, said so, and on it
+//   goes to crash
 // - a generated body's (the registry's), and a rogue world's (one of the near
 //   things the expanse lends, a ball of its size, its type its traits'): too
 //   fast, said so, and on into its solid; a giant (gas, ringed, a gas rogue, or
-//   what the link won't land) or anything in a pocket universe turns the ship
-//   back out with its line (entry.js's turnBack); a rocky planet, moon or rogue,
-//   the dive (with no link, nothing). A rogue near is a body too (the expanse's
+//   what the link won't land) or anything in a pocket universe, its line said
+//   and the plunge (entry.js's crushPath) down into its cloud tops or its
+//   ground, where the scene's crash takes it (crash); a rocky planet, moon or
+//   rogue, the dive (with no link, nothing). A rogue near is a body too (the expanse's
 //   rogues.js, dressed here like any other, its context the same { id, row,
 //   rogue, type }), read from the kept once it's drawn; till then, and for one
 //   past the few built, it's the ball the expanse lends, its frame the map's
@@ -28,10 +33,13 @@
 // hand-off comes DIVE.hand seconds in at any frame rate: its beginning said
 // ({ type: 'land', what: 'begin' }), the ship down entry.js's divePath
 // toward the spot ahead, the entry show (reentry.js) round the planet's
-// middle, and behind its white-out the route, said once
-// ({ type: 'land', what: 'hand' }). Should the page not go DIVE.giveUp
-// seconds after that (and a few frames, so a slow page gets its turn), the
-// ship is put back over the air, flying ('cancel').
+// middle, and behind its white-out a generated planet's route, said once
+// ({ type: 'land', what: 'hand' }), or a fandom planet's world gone into
+// (flyInto, nothing said: the page's way in says it). Should the page not go
+// DIVE.giveUp seconds after that (and a few frames, so a slow page gets its
+// turn), the ship is put back over the air, flying ('cancel'). The plunge
+// rides the same way, CRUSH.T seconds down to the ground, the show without
+// its white-out, and ends in the crash ({ type: 'land', what: 'crash' }).
 //
 // createSceneLanding({ map, workers, tier, small, reduced, ship, setShip, busy, dropAuto, invalidate, link,
 //     camera, emit, note, pocket, flyInto, open, placeName, roar, hush, prepare, model, begin, end,
@@ -43,28 +51,34 @@
 //   pending() → how many of their maps are still baking
 //   fading() → a map that came in is part way through its fade: the scene draws on till none
 //     is (at rest it draws only when asked, and a map that comes in asks: invalidate)
-//   air(ship) → true when the air took it (into a fandom world, or diving)
+//   air(ship) → true when the air took it (diving, or plunging)
 //   ride(dt, t) → true while it dives; diving() → the body's id, or null
 //   cancel(): the dive given up, the ship back over the air; forget(): what it said, forgotten
+//   crashOf(id) → { giant, colour, surface } | null: what a crash into a generated body or a
+//     rogue is made of (scene.js's startCrash): down into a giant's clouds in its colour, or a
+//     crater laid over the surface mesh; ball(id) → { id, at, r } | null: where a body or a
+//     rogue is now (a crash's ship comes back out beside it)
 //   debug: { diveAt(id, speed, from, aside), nearest('rock' | 'gas' | 'rogue') → id | null (a body that
 //     lands, a giant, a rogue that lands), ball(id) → { id, at, r } | null (a body's or a rogue's
-//     air, as entry.js reads it), state() → { diving, id, tau, handed, turned, to },
+//     air, as entry.js reads it), state() → { diving, id, how, tau, handed, crushed, to },
 //     pending, settled() → nothing baking, and every map that came in worn whole (orbitIn 1),
 //     so a measure shows the maps, not their fade }
 //     (scripts/entry-check.mjs, scripts/universe-check.mjs, scripts/universe-endless-check.mjs)
 //   dispose(): the link's maps and their asks let go, the show freed, the registry cleared }
 // ship() and setShip(s) read and write the scene's ship; busy() is on foot or crashing.
 // emit(e) is the scene's word to the page; note(text, seconds) its line on the HUD; open(id)
-// whether a fandom planet's landing is open; roar(k) and hush() the air roaring past; prepare(o)
-// readies a thing's shaders; model() is the ship's model; begin(id) and end() start and end the
-// scene's dive; clock() is the wall's seconds; things() the expanse's near things, [{ id, kind,
-// at, size, row }] in the map's frame. link undefined is the flight's own; a test hands a fake,
+// whether a fandom planet's landing is open; flyInto(id, colour) goes on into a fandom planet's
+// world, the page's fade in that colour (false: it won't); roar(k) and hush() the air roaring
+// past; rumble(k) the camera's shake while it does (0 … 1, the scene's shake); prepare(o) readies a thing's shaders; model() is the ship's model; begin(id) and end()
+// start and end the scene's dive; crash({ id, speed, ball }) starts the scene's crash where the
+// ship is (ball: the body's { at, r }, should the scene have no solid for it); clock() is the
+// wall's seconds; things() the expanse's near things, [{ id, kind, at, size, row }] in the map's frame. link undefined is the flight's own; a test hands a fake,
 // or null for none. workers and tier are read on the flight's marked line alone, so
 // with it gone nothing is left unused.
 
 import * as THREE from 'three';
 import { createFlightLink } from '../../expanse/shared/flight'; // planet flight
-import { AIR, DIVE, ENTRY, LANDABLE, airTop, diveFx, divePath, diveSpot, entering, turnBack, velocityOf } from '../entry';
+import { AIR, DIVE, ENTRY, LANDABLE, airTop, crushFx, crushPath, deckOf, diveFx, divePath, diveSpot, entering, velocityOf } from '../entry';
 import { createReentry } from '../reentry';
 import { SHIP, headingTo } from '../ship';
 import { LAND_WORDS } from '../words';
@@ -77,15 +91,31 @@ const typeOf = (of) => of?.type ?? of?.row?.type ?? null;
 const giant = (of) => GIANTS.has(typeOf(of));
 const LENGTH = 0.26; // the ship's length in map units, at its own scale (the show's size)
 const AHEAD = 0.08; // seconds on along the way down: the way it's going
+// The first EASE_IN.T seconds of a dive the ship comes round onto its way down from how it was
+// flying, its lean and its bank let go, as a pilot rolls out into a dive: nothing jumps on the
+// frame the air takes it. Its speed, which the chase camera stands back by, eases onto the
+// way's over EASE_IN.speedTau seconds (to 1/e), so the camera doesn't lurch in or out. Its heading,
+// with the way nearly straight up or down, is held, eased round as the way levels (EASE_IN.level:
+// the share of the way along the level under which it's held): no spin about the vertical
+export const EASE_IN = { T: 0.45, speedTau: 0.3, level: 0.25 };
+// how hard the air shakes the camera at the show's most (entry.js's fx.shake, 0 … 1), as the
+// scene's shake: its trauma, so a shake of 0.4 moves it 0.16 of its most, a rumble, not a jolt
+const RUMBLE = 0.4;
+const smooth01 = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+const turnTo = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k;
 // frames ridden past the hand-off, at the least, before the dive gives up: the page waits a
 // moment before it asks for the route (landPlan), and at a frame every few seconds that wait
 // only gets its turn between frames, so seconds alone would give up on a page about to go
 const GIVE_UP_FRAMES = 3;
-const SAY = { removed: 3, hot: 2.5, back: 4 }; // seconds each line is up
+const SAY = { removed: 3, hot: 2.5, down: 4 }; // seconds each line is up
+const DECK = '#e9eef4'; // the cloud deck of a body with no colour of its own to give (footScene's)
+// a generated body's own colour, from the look it was built in (planetLook's: a giant's middle
+// band, anything else what it shows from far off), or null for a look named by hand
+const colourOf = (look) => (look && typeof look === 'object' ? ((look.family === 'gas' ? look.pal?.band2 : null) ?? look.swatch ?? null) : null);
 
 export function createSceneLanding(deps = {}) {
   const { map = null, camera = null, small = false, reduced = false, pocket = false, ship, setShip, busy = () => false, dropAuto = () => {}, invalidate = () => {} } = deps;
-  const { emit = () => {}, note = () => {}, flyInto = () => false, open = () => true, placeName = (id) => id, roar = () => {}, hush = () => {}, prepare = () => {}, model = () => null, begin = () => {}, end = () => {} } = deps;
+  const { emit = () => {}, note = () => {}, flyInto = () => false, open = () => true, placeName = (id) => id, roar = () => {}, hush = () => {}, rumble = () => {}, prepare = () => {}, model = () => null, begin = () => {}, end = () => {}, crash = () => {} } = deps;
   const { clock = () => performance.now() / 1000, makeShow = createReentry, things = () => [] } = deps;
   let link = deps.link;
   if (link === undefined) link = createFlightLink({ workers: deps.workers ?? null, tier: deps.tier ?? 'mid' }); // planet flight
@@ -94,9 +124,10 @@ export function createSceneLanding(deps = {}) {
   // shaders readied from the first air, prepare: the scene's warm-up is made after this). It
   // sits in a holder at the planet's middle, as footScene's root is: the show builds its cloud
   // deck on a sphere round its group's origin and fades it to a floor from there, and its
-  // float32 positions stay tens of units, so the ship's sheath doesn't shake far out. None
-  // with no dive to play it (no flight, or reduced motion: the hand-off comes at once).
-  let show = link && !reduced ? makeShow({ small, reduced }) : null;
+  // float32 positions stay tens of units, so the ship's sheath doesn't shake far out. Made with
+  // the flight gone too (a fandom planet's dive plays it, and a plunge); none with reduced
+  // motion (the hand-off, or the crash, comes at once).
+  let show = !reduced ? makeShow({ small, reduced }) : null;
   const holder = show ? new THREE.Group() : null;
   if (holder) {
     holder.name = 'landing:entry';
@@ -105,6 +136,7 @@ export function createSceneLanding(deps = {}) {
   }
   let prepared = false;
   const kept = new Map(); // id → { id, of, body }, in the order built
+  const looks = new WeakMap(); // a kept body → the look it was built in (its colour, for a plunge and a crash)
   const wearing = new WeakSet(); // the bodies whose map came in
   const waiting = new WeakSet(); // the bodies whose map is still baking
   let baking = 0;
@@ -135,6 +167,7 @@ export function createSceneLanding(deps = {}) {
     if (orbit) count(orbit.map, body);
     if (of && typeof of.id === 'string' && body) {
       const entry = { id: of.id, of, body };
+      looks.set(body, look);
       kept.delete(of.id);
       kept.set(of.id, entry);
       const own = body.dispose;
@@ -209,18 +242,19 @@ export function createSceneLanding(deps = {}) {
     }
     return balls;
   };
-  // where a dive's body is now: a body's middle as it goes round its star; a rogue's place
-  const whereIs = (d) => (d.body ? centreOf(d.body) : (lentRogue(d.id)?.at ?? null));
+  // where a dive's body is now: a fandom planet's place (moved in place as it goes round its
+  // star: worldsNow.js); a body's middle as it goes round its star; a rogue's place
+  const whereIs = (d) => (d.place ? d.place.at : d.body ? centreOf(d.body) : (lentRogue(d.id)?.at ?? null));
 
   // what's been said, once an entry: a fandom planet removed (removed) or flown into too fast
-  // (hot); a generated one flown into too fast (fast), or turned back from (turned)
-  const said = { removed: null, hot: null, fast: null, turned: null };
-  let turned = null; // the last body turned back from (for a script)
-  let to = null; // the route the last hand-off said (for a script)
+  // (hot); a generated one flown into too fast (fast)
+  const said = { removed: null, hot: null, fast: null };
+  let crushed = null; // the last body plunged into to its crash (for a script)
+  let to = null; // the route the last hand-off said, or the world gone into (for a script)
   let dive = null;
 
-  // The fandom planets, exactly as the scene had it: at a speed it can land at, straight on
-  // into its world (flyInto); any faster, no way in, and the HUD says so
+  // The fandom planets: at a speed it can land at, the dive, and behind its white-out on into
+  // its world (flyInto, at the hand-off); any faster, no way in, and the HUD says so
   const fandom = (s) => {
     const air = entering(s, LANDABLE);
     // (a planet the NX-5 removed: no landing on it till it's back)
@@ -229,7 +263,11 @@ export function createSceneLanding(deps = {}) {
         said.removed = air.id;
         note(`${placeName(air.id)} has been removed. Give it a minute.`, SAY.removed);
       }
-    } else if (air?.kind === 'enter' && flyInto(air.id)) return true;
+    } else if (air?.kind === 'enter') {
+      const p = LANDABLE.find((o) => o.id === air.id);
+      down(s, air, { id: p.id, at: p.at, r: p.r, of: null, body: null, place: p }, 'world');
+      return true;
+    }
     if (air?.kind !== 'enter') said.removed = null;
     if (air?.kind !== 'hot') said.hot = null;
     else if (said.hot !== air.id) {
@@ -240,18 +278,18 @@ export function createSceneLanding(deps = {}) {
   };
 
   // The generated bodies: too fast, said so (on it goes, into the solid, as at a fandom
-  // planet); a giant, anything the flight won't land, or anything in a pocket universe,
-  // turned back out with its line; with no flight, nothing (its solid takes it); else, down
+  // planet); a giant, anything the flight won't land, or anything in a pocket universe, its
+  // line said and the plunge to its crash; with no flight, a rocky body's air takes nothing
+  // (its solid does); else, down
   const generated = (s) => {
     const e = entering(s, gather(s));
     if (!e) {
-      said.fast = said.turned = null;
+      said.fast = null;
       return false;
     }
     const b = balls.find((o) => o.id === e.id);
     const name = b.of?.row?.name ?? b.id;
     if (e.kind === 'hot') {
-      said.turned = null;
       if (said.fast !== b.id) {
         said.fast = b.id;
         note(LAND_WORDS.hot(name), SAY.hot);
@@ -261,18 +299,12 @@ export function createSceneLanding(deps = {}) {
     said.fast = null;
     const why = giant(b.of) || (link && !link.landable(b.of)) ? 'gas' : pocket ? 'pocket' : null;
     if (why) {
-      setShip(turnBack(s, b));
-      turned = b.id;
-      if (said.turned !== b.id) {
-        said.turned = b.id;
-        note(why === 'gas' ? LAND_WORDS.gas(name) : LAND_WORDS.pocket, SAY.back);
-        emit({ type: 'land', what: 'turned', id: b.id, why });
-      }
-      invalidate();
-      return false;
+      note(why === 'gas' ? LAND_WORDS.gas(name) : LAND_WORDS.pocket, SAY.down);
+      down(s, e, b, 'crush', why);
+      return true;
     }
     if (!link) return false;
-    down(s, e, b);
+    down(s, e, b, 'land');
     return true;
   };
 
@@ -297,30 +329,50 @@ export function createSceneLanding(deps = {}) {
   const mapQ = new THREE.Quaternion();
   const bodyQ = new THREE.Quaternion();
   const cam = { pos: new THREE.Vector3(), look: new THREE.Vector3(), up: new THREE.Vector3(0, 1, 0) };
+  const wantQ = new THREE.Quaternion();
+  const shipQ = new THREE.Quaternion();
+  const euler = new THREE.Euler();
+  const NO_TURN = new THREE.Quaternion();
 
-  // into the air of a rocky body, landable: the scene's dive begun, the spot ahead along the
-  // track, the way down to over it, and the show (with reduced motion, the hand-off at once)
-  const down = (s, e, b) => {
+  // the cloud deck a dive comes down through: a generated planet's the clouds it wears from
+  // orbit (the flight's, which its page comes in under), a fandom planet's its air's (the page
+  // fades in it too), a plunge's the body's own colour (a giant's cloud tops)
+  const deckFor = (b, how) => (how === 'world' ? deckOf(b.id) : how === 'land' ? (link?.cover(b.of) ?? '#ffffff') : (colourOf(looks.get(b.body)) ?? link?.cover(b.of) ?? DECK));
+
+  // into the air of a body: the scene's dive begun, the way down (a landing's, to over the spot
+  // ahead along the track; a plunge's, to the ground), and the show (with reduced motion, the
+  // hand-off, or the crash, at once). `how`: 'land' (a generated planet, on to the planet
+  // flight's page), 'world' (a fandom planet, on into its world) or 'crush' (down to a crash;
+  // `why`, 'gas' or 'pocket')
+  const down = (s, e, b, how, why = null) => {
     begin(b.id);
     const track = velocityOf(s);
-    const spot = diveSpot({ n: e.n, track, speed: e.speed, R: b.r });
-    const path = divePath({ nE: e.n, hE: e.h, nS: spot.n, R: b.r, track });
-    dive = { id: b.id, of: b.of, body: b.body, r: b.r, at: [...b.at], n: e.n, spot, path, start: clock(), tau: 0, speed: e.speed, last: null, handed: false, after: 0, giveAt: Infinity };
+    const crushing = how === 'crush';
+    const spot = crushing ? null : diveSpot({ n: e.n, track, speed: e.speed, R: b.r });
+    const path = crushing ? crushPath({ nE: e.n, hE: e.h, R: b.r, track, speed: e.speed }) : divePath({ nE: e.n, hE: e.h, nS: spot.n, R: b.r, track });
+    const cloud = deckFor(b, how);
+    // (how it was flying as the air took it: the way down eases on from there. The flight's step
+    // moved the ship this frame and stopped short of its model, so the model's put with it: a
+    // frame behind, it jumped on the screen as the dive began)
+    const m = model();
+    m?.group.position.set(s.x, s.y, s.z);
+    const from = { q: m ? m.group.quaternion.clone() : null, pivot: m?.pivot ? m.pivot.quaternion.clone() : null, bank: s.bank ?? 0, lean: s.lean ?? 0, heading: s.heading ?? 0 };
+    dive = { id: b.id, how, why, of: b.of, body: b.body, place: b.place ?? null, r: b.r, at: [...b.at], n: e.n, spot, path, fx: crushing ? crushFx : diveFx, cloud, start: clock(), tau: 0, speed: e.speed, shown: Math.abs(s.speed ?? e.speed), heading: from.heading, from, last: null, handed: false, after: 0, giveAt: Infinity };
     to = null;
-    said.fast = said.turned = null;
+    said.fast = null;
     way.set(...track);
     if (way.lengthSq() < 1e-12) way.set(...e.n).negate();
     way.normalize();
     emit({ type: 'land', what: 'begin', id: b.id }); // (the page keeps its menu shut from here)
     if (reduced) hand(dive);
-    else show?.start({ cloud: link.cover(b.of) ?? '#ffffff' });
+    else show?.start({ cloud });
   };
 
   // the ship down the way, its nose along it, at the speed the step makes; its model placed
   // there; the show round the planet's middle, seen from where the camera is
   const glide = (d, tau, dt, t) => {
     const a = d.path.at(tau);
-    const b = d.path.at(Math.min(DIVE.T, tau + AHEAD));
+    const b = d.path.at(Math.min(d.path.T, tau + AHEAD));
     step.set(b.p[0] - a.p[0], b.p[1] - a.p[1], b.p[2] - a.p[2]);
     if (step.lengthSq() > 1e-14) way.copy(step).normalize();
     const x = d.at[0] + a.p[0];
@@ -329,15 +381,35 @@ export function createSceneLanding(deps = {}) {
     const gap = d.last ? tau - d.last.tau : 0;
     const speed = d.last && gap > 1e-6 ? Math.hypot(x - d.last.x, y - d.last.y, z - d.last.z) / gap : (d.last?.speed ?? d.speed);
     d.last = { x, y, z, tau, speed };
+    // (the speed shown, eased: a frame's step is the way's, and the way's pace changes as it bends)
+    d.shown += (speed - d.shown) * (1 - Math.exp(-Math.max(0, dt) / EASE_IN.speedTau));
     const s = ship();
-    const heading = Math.hypot(way.x, way.z) > 1e-6 ? headingTo(way.x, way.z) : (s?.heading ?? 0);
+    // its nose along the way; its heading held where the way's nearly up or down
+    const level = Math.hypot(way.x, way.z);
+    if (level > 1e-6) d.heading = turnTo(d.heading, headingTo(way.x, way.z), Math.min(1, level / EASE_IN.level));
+    const heading = d.heading;
     const pitch = Math.asin(Math.max(-1, Math.min(1, way.y)));
-    if (s) setShip({ ...s, x, y, z, heading, pitch, bank: 0, speed, vy: way.y * speed, lift: 0, rate: 0, tipRate: 0, rollRate: 0, lean: 0 });
+    // and come round onto it from how it was flying
+    const k = smooth01(tau / EASE_IN.T);
     const m = model();
+    wantQ.setFromEuler(euler.set(pitch, heading, 0, 'YXZ'));
+    let turn = { heading, pitch, bank: 0 };
+    if (d.from.q && k < 1) {
+      shipQ.slerpQuaternions(d.from.q, wantQ, k);
+      euler.setFromQuaternion(shipQ, 'YXZ');
+      // (its heading kept whole turns on from where it was, as the flight keeps it)
+      const was = s?.heading ?? heading;
+      turn = { heading: turnTo(was, euler.y, 1), pitch: euler.x, bank: -euler.z };
+    } else shipQ.copy(wantQ);
+    const lean = d.from.lean * (1 - k);
+    if (s) setShip({ ...s, x, y, z, ...turn, speed: d.shown, vy: way.y * d.shown, lift: 0, rate: 0, tipRate: 0, rollRate: 0, lean });
     if (m) {
       m.group.position.set(x, y, z);
-      m.group.rotation.set(pitch, heading, 0, 'YXZ');
-      m.pivot?.rotation.set(0, 0, 0);
+      m.group.rotation.set(turn.pitch, turn.heading, -turn.bank, 'YXZ'); // (as the flight turns it)
+      if (m.pivot) {
+        if (d.from.pivot && k < 1) m.pivot.quaternion.slerpQuaternions(d.from.pivot, NO_TURN, k);
+        else m.pivot.quaternion.identity();
+      }
       m.update?.(t);
     }
     if (!show) return;
@@ -352,18 +424,27 @@ export function createSceneLanding(deps = {}) {
       map.worldToLocal(cam.look.copy(lookV)).sub(atV);
       cam.up.set(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(bodyQ)).applyQuaternion(map.getWorldQuaternion(mapQ).invert());
     }
-    const fx = diveFx(tau);
+    const fx = d.fx(tau);
     show.update(dt, { ship: shipV.set(...a.p), dir: way, up: upV.set(...a.n), size: LENGTH * (m?.group.scale.x ?? 1), cam, fx, t: tau });
     roar(fx.burn + 0.45 * fx.cloud);
+    rumble(fx.shake * RUMBLE); // (the air shaking the camera a little as it's heard)
   };
 
   // behind the cloud: the route to the planet flight's page, said once, with the spot and the
   // way it was heading there in the body's own frame (so a body turned on its axis names the
-  // ground under the spot). The page has its DIVE.giveUp seconds from the hand-off itself, so
-  // one that comes late (the tab hidden mid-dive, no frames meanwhile) still gives it them all
+  // ground under the spot); or a fandom planet's world, gone into the page's own way (it won't:
+  // the ship back over the air). The page has its DIVE.giveUp seconds from the hand-off itself,
+  // so one that comes late (the tab hidden mid-dive, no frames meanwhile) still gives it them
+  // all. A plunge has no hand-off: its end is its crash
   const hand = (d) => {
+    if (d.how === 'crush') return crashed(d);
     d.handed = true;
     d.giveAt = d.tau + DIVE.giveUp;
+    if (d.how === 'world') {
+      to = d.id;
+      if (!flyInto(d.id, d.cloud)) cancel();
+      return;
+    }
     if (map) map.getWorldQuaternion(mapQ);
     else mapQ.identity();
     // (a rogue's own frame is the map's: it wears no map for a turn to move)
@@ -384,6 +465,10 @@ export function createSceneLanding(deps = {}) {
     d.tau = tau;
     d.at = whereIs(d) ?? d.at; // (the body goes on round its star; gone, where it last was)
     if (!reduced) glide(d, tau, dt, t);
+    if (d.how === 'crush') {
+      if (tau >= d.path.T) crashed(d);
+      return true;
+    }
     if (d.handed) d.after++;
     else if (tau >= DIVE.hand) hand(d);
     if (dive === d && tau >= d.giveAt && d.after >= GIVE_UP_FRAMES) cancel();
@@ -404,6 +489,23 @@ export function createSceneLanding(deps = {}) {
     if (s) setShip({ ...s, x: d.at[0] + nx * up, y: d.at[1] + ny * up, z: d.at[2] + nz * up, heading: Math.hypot(nx, nz) > 0.05 ? headingTo(nx, nz) : s.heading, pitch: 0, bank: 0, speed: 0, vy: 0, lift: 0, rate: 0, tipRate: 0, rollRate: 0, lean: 0 });
     end();
     emit({ type: 'land', what: 'cancel', id: d.id });
+    invalidate();
+  }
+
+  // the plunge's end: the ship on the ground (or the cloud tops) where its way down ends, the
+  // dive over and the show gone, said ('crash'), and the scene's crash begun from there
+  function crashed(d) {
+    dive = null;
+    crushed = d.id;
+    show?.stop();
+    hush();
+    const p = d.path.at(d.path.T).p;
+    const s = ship();
+    const speed = d.last?.speed ?? d.speed;
+    if (s) setShip({ ...s, x: d.at[0] + p[0], y: d.at[1] + p[1], z: d.at[2] + p[2], speed });
+    end();
+    emit({ type: 'land', what: 'crash', id: d.id, why: d.why });
+    crash({ id: d.id, speed, ball: { at: [...d.at], r: d.r } });
     invalidate();
   }
 
@@ -439,7 +541,17 @@ export function createSceneLanding(deps = {}) {
     }
     return best;
   };
-  const state = () => ({ diving: Boolean(dive), id: dive?.id ?? null, tau: dive?.tau ?? 0, handed: dive?.handed ?? false, turned, to });
+  const state = () => ({ diving: Boolean(dive), id: dive?.id ?? null, how: dive?.how ?? null, tau: dive?.tau ?? 0, handed: dive?.handed ?? false, crushed, to });
+  // what a crash into a generated body is made of: a giant's goes down into its clouds in its
+  // colour; anything else lays its crater over the surface mesh buildBody hands back. A rogue
+  // the expanse only lends, by its type alone
+  const crashOf = (id) => {
+    const k = kept.get(id);
+    if (k) return { giant: giant(k.of), colour: colourOf(looks.get(k.body)), surface: k.body.surface ?? null };
+    const t = lentRogue(id);
+    const of = t ? rogueOf(t) : null;
+    return of ? { giant: giant(of), colour: null, surface: null } : null;
+  };
 
   // (development: the ship put just outside a planet's air, a fandom one's or a generated
   // one's, level, flying at its middle at `speed` from the way `from` points, for flying in
@@ -483,9 +595,11 @@ export function createSceneLanding(deps = {}) {
     ride,
     cancel,
     diving: () => dive?.id ?? null,
+    crashOf,
+    ball: ballOf, // (where a body is now: a crash's comes back out beside it, where it's gone on to)
     // (the scene's own ways in, flown or set down: what was said is forgotten, as it was there)
     forget() {
-      said.hot = said.fast = said.turned = null;
+      said.hot = said.fast = null;
     },
     debug: { diveAt, nearest, ball: ballOf, state, pending, settled },
     dispose() {

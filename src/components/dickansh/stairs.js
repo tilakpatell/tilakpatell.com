@@ -1,7 +1,9 @@
 // The ways down from the island to its three stations, built: for each of
 // ./routes.js's stairs a landing at the island's edge under a painted gate,
-// marble steps round the outside of the rim with a brass rail either side,
-// and a landing at the terrace's door. And on the island's floor a red
+// veined marble steps round the outside of the rim (a nosing on each with a
+// brass strip let into it, the middle of every tread dulled by feet),
+// carried between two stringers with a brass rail on each, and a landing at
+// the terrace's door. And on the island's floor a red
 // carpet: a ring outside the exhibits, and a runner from it to each gate, so
 // the ways are seen from anywhere on it.
 //
@@ -10,9 +12,11 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { box, tint, weld } from './craft';
 import { ISLAND } from './island';
 import { STAIRS, doorsOf } from './routes';
 import { WORDS, paintSign } from './signs';
+import { marble } from './surfaces';
 import { edgeRail } from './terrace';
 
 const RISE = 0.2; // a step's height
@@ -27,11 +31,53 @@ const SIGNS = {
   net: { bg: '#143a8f', lines: [{ ...WORDS.net, y: 150, size: 150, stroke: '#061436' }] },
 };
 
-// a slab between two radii and two angles, its top at y: a box, turned to face the middle
-const slab = (r0, r1, a, wide, y, thick) =>
-  new THREE.BoxGeometry(r1 - r0, thick, wide)
+const STONE = 0xf1ece4;
+const STRINGER = { wide: 0.16, over: 0.14, under: 0.34 }; // a stringer's width, and how far it stands over and hangs under the treads' line
+// a tread's top, dulled along the middle where everyone walks
+const trodden = (half) => (x, y) => (y > -1e-3 ? 1 - 0.2 * Math.exp(-((x / (half * 0.55)) ** 2)) : 0.86);
+// a slab between two radii and two angles, its top at y: a box, turned to
+// face the middle (across it is the box's own x, along the stair its z)
+const slab = (r0, r1, a, wide, y, thick, along = 0, hex = STONE, worn = true) =>
+  tint(box(r1 - r0, thick, wide, 0, -thick / 2, along, worn ? [4, 1, 1] : [1, 1, 1]), hex, worn ? trodden((r1 - r0) / 2) : null)
     .rotateY(-a)
-    .translate(Math.cos(a) * ((r0 + r1) / 2), y - thick / 2, Math.sin(a) * ((r0 + r1) / 2));
+    .translate(Math.cos(a) * ((r0 + r1) / 2), y, Math.sin(a) * ((r0 + r1) / 2));
+
+// a beam swept along a stair's side: a rectangle from r0 to r1 across and
+// from top(u) down `deep`, at each of n + 1 places from u0 to u1
+function sweep({ r0, r1, top, deep, angle, u0, u1, n }) {
+  const pos = [];
+  const uv = [];
+  const corner = (u, r, y) => [Math.cos(angle(u)) * r, y, Math.sin(angle(u)) * r];
+  const arc = Math.abs(angle(u1) - angle(u0)) * r1;
+  const back = angle(u1) < angle(u0);
+  for (let i = 0; i < n; i++) {
+    const [ua, ub] = [u0 + ((u1 - u0) * i) / n, u0 + ((u1 - u0) * (i + 1)) / n];
+    const [ta, tb] = [top(ua), top(ub)];
+    // its four faces between the two places: top, outer, under, inner (each two triangles)
+    const ring = (u, t) => [corner(u, r0, t), corner(u, r1, t), corner(u, r1, t - deep), corner(u, r0, t - deep)];
+    const [A, B] = [ring(ua, ta), ring(ub, tb)];
+    for (let f = 0; f < 4; f++) {
+      const [a0, a1, b0, b1] = [A[f], A[(f + 1) % 4], B[f], B[(f + 1) % 4]];
+      const [va, vb] = [(i / n) * arc, ((i + 1) / n) * arc];
+      const w = f % 2 ? deep : r1 - r0;
+      // (wound so each face looks out of the beam, whichever way round the rim the stair runs)
+      if (back) {
+        pos.push(...a0, ...a1, ...b0, ...a1, ...b1, ...b0);
+        uv.push(va, 0, va, w, vb, 0, va, w, vb, w, vb, 0);
+      } else {
+        pos.push(...a0, ...b0, ...a1, ...a1, ...b0, ...b1);
+        uv.push(va, 0, vb, 0, va, w, va, w, vb, 0, vb, w);
+      }
+    }
+    // (and its two ends)
+    for (const [end, R] of [[i === 0, A], [i === n - 1, B]]) if (end) pos.push(...R[0], ...R[1], ...R[2], ...R[0], ...R[2], ...R[3]) && uv.push(0, 0, 0.2, 0, 0.2, 0.2, 0, 0, 0.2, 0.2, 0, 0.2);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.computeVertexNormals();
+  return geo;
+}
 const at = (a, r, y) => new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
 
 export function build({ kit }) {
@@ -55,12 +101,24 @@ export function build({ kit }) {
       stoneG.push(slab(ISLAND - 0.3, s.rOut, angle(((i + 0.5) / LAND) * s.head), wide, 0, THICK));
       stoneG.push(slab(s.rIn, s.rOut, angle(1 - ((i + 0.5) / LAND) * s.foot), wide, s.y1, THICK));
     }
-    // the steps between them
+    // the steps between them, each with its nosing proud of the riser below
+    // and a brass strip let into it
     const steps = Math.round(-s.y1 / RISE);
     const run = 1 - s.head - s.foot;
+    const going = (run * arc) / steps;
+    const down = Math.sign(span); // which way along the stair is down
     for (let i = 0; i < steps; i++) {
       const u = s.head + ((i + 0.5) / steps) * run;
-      stoneG.push(slab(s.rIn, s.rOut, angle(u), (run * arc) / steps + 0.03, height(u), THICK));
+      stoneG.push(slab(s.rIn, s.rOut, angle(u), going + 0.03, height(u), THICK));
+      stoneG.push(slab(s.rIn, s.rOut, angle(u), 0.09, height(u) + 0.004, 0.05, down * (going / 2 + 0.01), 0xfaf6ee, false));
+      brassG.push(slab(s.rIn + 0.24, s.rOut - 0.24, angle(u), 0.03, height(u) + 0.008, 0.012, down * (going / 2 - 0.09), 0xffffff, false));
+    }
+    // the stringers: a beam down each side that the treads sit between, its
+    // top following the stair's line
+    const line = (u) => s.y1 * Math.min(1, Math.max(0, (u - s.head) / run));
+    for (const [r0, hex] of [[s.rIn - STRINGER.wide + 0.02, 0xb4ab9c], [s.rOut - 0.02, 0xb4ab9c]]) {
+      const from = r0 < s.rIn ? s.head * 0.6 : 0;
+      stoneG.push(tint(sweep({ r0, r1: r0 + STRINGER.wide, top: (u) => line(u) + STRINGER.over, deep: STRINGER.over + THICK + STRINGER.under, angle, u0: from, u1: 1, n: Math.max(8, Math.round(arc / 0.5)) }), hex));
     }
     // the rails: the outer one all the way to the foot's landing (the terrace
     // is that side of it), the inner from where the head's landing ends
@@ -108,10 +166,21 @@ export function build({ kit }) {
 
   // the island's own edge: a rail where a walker is turned back, open at each gate
   brassG.push(...edgeRail({ radius: ISLAND - 0.45, doors: doorsOf('island'), posts: 64 }));
-  const stone = new THREE.Mesh(keep(mergeGeometries(stoneG)), kit.marble);
+  // (the island's own marble with veins in it, and the wear coloured into each tread)
+  const veined = marble();
+  keep(veined.map);
+  const stoneMat = keep(kit.marble.clone());
+  stoneMat.map = veined.map;
+  stoneMat.vertexColors = true;
+  stoneMat.side = THREE.DoubleSide; // (a stringer's ends are seen from either side)
+  stoneMat.color.set(0xffffff);
+  for (const g of stoneG) {
+    const uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / veined.metres, uv.getY(i) / veined.metres);
+  }
+  const stone = new THREE.Mesh(keep(weld(stoneG)), stoneMat);
   stone.receiveShadow = true;
-  const brass = new THREE.Mesh(keep(mergeGeometries(brassG)), kit.gold);
-  [...stoneG, ...brassG].forEach((g) => g.dispose());
+  const brass = new THREE.Mesh(keep(weld(brassG)), kit.gold);
   group.add(stone, brass);
 
   // the carpet: a ring, and a runner out to each gate

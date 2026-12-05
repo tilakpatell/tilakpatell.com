@@ -13,8 +13,9 @@
 //   kind; the ids tried.
 // gasStep({ page, until, fail, inSpace, findBody }): back in the universe,
 //   inside a generated system, the nearest giant flown at under power (W held
-//   till it's turned). Its air turns the ship back out with its line, the
-//   page stays, and the ship stays out of its air.
+//   till it's taken). Its air takes the ship down into its clouds with its
+//   line (sceneLanding.js's plunge) to its crash, the page stays, and the ship
+//   comes back out of hyperspace past its air.
 //   until(fn, arg, ms) and fail(what) are the check's, and inSpace(what)
 //   brings its page back to the universe in E:1,0.
 
@@ -55,10 +56,14 @@ export async function gasStep({ page, until, fail, inSpace, findBody }) {
   if (!id) return fail(`gas: no giant in ${tried.join(', ') || 'any system loaded'}`);
   if (!(await page.evaluate((id) => window.__universeDebug.landing.diveAt(id), id))) return fail(`gas: ${id} wouldn't take the ship`);
   await page.keyboard.down('w');
-  const turned = await until((id) => window.__universeDebug.landing.state().turned === id, id, 300000);
+  const taken = await until((id) => window.__universeDebug.landing.state().id === id || window.__universeDebug.landing.state().crushed === id, id, 300000);
   await page.keyboard.up('w');
-  if (!turned) return fail(`gas: never turned back from ${id}`);
-  // (thirty frames on: the page still the universe's, the ship still out of the giant's air)
+  if (!taken) return fail(`gas: ${id}'s air never took the ship`);
+  const crashed = await until((id) => window.__universeDebug.landing.state().crushed === id, id, 300000);
+  if (!crashed) return fail(`gas: never went down into ${id} to its crash`);
+  // (the crash played, and the ship back: thirty frames on, the page still the universe's, the ship out of the giant's air)
+  const back = await until(() => !window.__universeDebug.state.crash, null, 300000);
+  if (!back) return fail(`gas: the crash into ${id} never ended`);
   const held = await page.evaluate(
     (id) =>
       new Promise((done) => {

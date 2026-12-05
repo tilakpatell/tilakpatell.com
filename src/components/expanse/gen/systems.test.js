@@ -214,3 +214,17 @@ describe("the roster's seeded planets", () => {
     }
   });
 });
+
+describe("addBodies, handed the moons planetsOf made", () => {
+  it("gives each planet the moons and ring moonsOf and ringBandOf would, and fresh ones a second time", () => {
+    for (const [, p] of planets) {
+      expect(p.moonList).toEqual(moonsOf(p));
+      expect(p.ringBand).toEqual(ringBandOf(p));
+    }
+    const sector = makeSector(UNIVERSE, 2, -1);
+    const once = addBodies(sector).systems.flatMap((s) => s.planets);
+    const again = addBodies(sector).systems.flatMap((s) => s.planets);
+    expect(again).toEqual(once);
+    once.forEach((p, k) => expect(again[k].moonList).not.toBe(p.moonList));
+  });
+});

@@ -4,9 +4,10 @@
 //   OUT=/tmp/shots node scripts/entry-check.mjs [--planet middleearth] [--moon birdworld] [--crash breakingbad] [--ship falcon] [--phone]
 // It parks off a planet and checks G doesn't take it in and the prompt says
 // to fly down into the air; flies the ship level into the planet's air at
-// cruise speed and checks it goes straight on into that world's page, with
-// no landing (the crew never step out); does the same for a Rick and Morty
-// moon (Bird World: straight to Birdperson); then flies into another planet
+// cruise speed and checks it dives down through the air (the burn, the cloud
+// deck and its white-out: landing/sceneLanding.js) and on into that world's
+// page, with no landing (the crew never step out); does the same for a Rick
+// and Morty moon (Bird World: on to Birdperson); then flies into another planet
 // at the boost and checks that's still a crash, and that the crash takes the
 // page on into that world's page. Screenshots of each moment go to OUT.
 // Headless Chromium draws in software, slowly: the waits are long, and the
@@ -89,23 +90,26 @@ ok(!s.foot && !s.crash && !s.auto && /#\/universe/.test(await page.evaluate(() =
 // world's page, never a landing (no foot scene, ever) nor a crash
 for (const id of [planet, moon]) {
   await open();
-  await page.evaluate(() => {
+  await page.evaluate((id) => {
     window.__landed = false;
     window.__crashed = false;
+    window.__dove = false;
     const watch = () => {
       const u = window.__universe?.();
       if (u?.foot) window.__landed = true;
       if (u?.crash) window.__crashed = true;
+      if (u?.diving === id) window.__dove = true;
       if (/#\/universe/.test(window.location.hash)) requestAnimationFrame(watch);
     };
     watch();
-  });
+  }, id);
   ok(await page.evaluate((id) => window.__universeDebug.diveAt(id, 5.5), id), `${id}: put just off its air at cruise`);
-  await page.waitForTimeout(400);
+  await page.waitForFunction((id) => window.__universe().diving === id, id, { timeout: 600000, polling: 30 }).catch(() => null);
   await shot(`${id}-1-in`);
   const to = await leftFor();
-  const seen = await page.evaluate(() => ({ landed: window.__landed, crashed: window.__crashed }));
-  ok(to === byId(id).to, `${id}: flying into its air at cruise goes straight into its world (${to}, want ${byId(id).to})`);
+  const seen = await page.evaluate(() => ({ landed: window.__landed, crashed: window.__crashed, dove: window.__dove }));
+  ok(seen.dove, `${id}: its air takes the ship down, the dive through the burn and the cloud first`);
+  ok(to === byId(id).to, `${id}: flying into its air at cruise goes on into its world (${to}, want ${byId(id).to})`);
   ok(!seen.landed && !seen.crashed, `${id}: no landing on the way, nor a crash (landed ${seen.landed}, crashed ${seen.crashed})`);
   await page.waitForTimeout(2500);
   await shot(`${id}-2-world`);

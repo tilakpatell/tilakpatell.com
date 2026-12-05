@@ -1,7 +1,7 @@
 // The surface's post (universe/post.js's createPost, the pass the surface
 // draws through) on the node renderer: the scene into an HDR pass, the
-// bloom (three's TSL bloom, UnrealBloomPass's twin, its bright pass reading
-// through finite() as the GLSL's did), then FINAL as a TSL function: the
+// bloom (three's TSL bloom, UnrealBloomPass's twin, drawn the house's way as
+// the GLSL's is: lib/three/bloomNode), then FINAL as a TSL function: the
 // exposure, the grain, the toe, the neutral shoulder, the sRGB encoding,
 // the saturation, the contrast, the vignette, a hit's red edges, the rush,
 // the aberration, the soft edge and the dither, line for line. The output
@@ -18,10 +18,13 @@
 
 import * as THREE from 'three';
 import { PostProcessing } from 'three/webgpu';
-import { pass, vec4 } from 'three/tsl';
+import * as tsl from 'three/tsl';
 import { bloom as bloomNode } from 'three/addons/tsl/display/BloomNode.js';
 import { BLANK_LUT, finalGrade, finalUniforms, finite } from './final';
 import { LOOK } from '../../../universe/look';
+import { houseGlow } from '../../../../lib/three/bloomNode';
+
+const { pass, vec4 } = tsl;
 
 const SOFTEST = 0.6;
 // UnrealBloomPass's composite multiplies its sum by 3 × the strength
@@ -51,7 +54,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   const scenePass = pass(scene, camera, { samples, type: THREE.HalfFloatType });
   const BLOOM = { ...LOOK.bloom, ...look };
   const sceneTex = scenePass.getTextureNode();
-  const glowing = bloomNode(vec4(finite(sceneTex.rgb), 1), BLOOM.strength * UNREAL, BLOOM.radius, BLOOM.threshold);
+  const glowing = houseGlow(tsl, bloomNode(vec4(finite(sceneTex.rgb), 1), BLOOM.strength * UNREAL, BLOOM.radius, BLOOM.threshold), BLOOM);
   const { u, tNoise, noiseSize } = finalUniforms({ small });
   // the scene and its glow, as the composer's buffer held them after the bloom pass
   const lit = (at) => finite(sceneTex.sample(at).rgb).add(glowing.getTextureNode().sample(at).rgb.mul(u.uGlow));

@@ -10,7 +10,8 @@
 // Mark’s yellow at 1.3 to 1.7 in linear light: at the house's threshold of
 // 1 those glowed, and at 0.92, the bloom the city was first lit by, the
 // whole frame glared white on mid and high (low draws no bloom). So the
-// threshold is 2, with a soft knee of 0.3 so a beacon fades in, not on.
+// threshold is 2, with a soft knee of 0.3 either side (the house pass’s,
+// lib/three/bloom) so a beacon fades in, not on.
 
 import { BLOOM } from '../../../lib/three/bloom';
 

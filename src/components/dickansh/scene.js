@@ -34,9 +34,9 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { HouseBloomPass } from '../../lib/three/bloomPass';
 import { clamp01, createRenderer, easeInOut } from '../../lib/three/renderer';
 import { build as buildGateway } from './gateway';
 import { build as buildUniverse } from './universe';
@@ -55,9 +55,9 @@ const VIEWS = {
 };
 const angleTo = (from, to) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
-class WorldBloomPass extends UnrealBloomPass {
+class WorldBloomPass extends HouseBloomPass {
   setSize(w, h) {
-    // UnrealBloomPass halves these dimensions for its first blur level.
+    // three's pass (the house's is it) halves these dimensions for its first blur level.
     const scale = Math.min(1, (2 * BLOOM_MAX_SIDE) / Math.max(w, h));
     super.setSize(Math.max(1, w * scale), Math.max(1, h * scale));
   }
@@ -97,7 +97,7 @@ export async function create(canvas, ctx) {
   const island = { name: 'island', group: uni.ground, plan: worldPlan(count), fill: 0.1 };
   // the stations under the rim, each walked in its own metres (the hall, the
   // walk's own, is null) and reached by its stair from the island (./routes.js)
-  const floors = { island, talkies: null, towels: { name: 'towels', group: uni.area('towels'), plan: PLANS.towels, fill: 0.5 }, net: { name: 'net', group: uni.area('net'), plan: PLANS.net, fill: 0.5 } };
+  const floors = { island, talkies: null, towels: { name: 'towels', group: uni.area('towels'), plan: PLANS.towels, fill: 0.3 }, net: { name: 'net', group: uni.area('net'), plan: PLANS.net, fill: 0.3 } };
   let near = -1; // the exhibit walked up to
   const composer = new EffectComposer(renderer);
   const pass = new RenderPass(gate.scene, camera);

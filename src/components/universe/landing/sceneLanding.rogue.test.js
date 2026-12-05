@@ -2,13 +2,14 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { UNIVERSE, fullSector, thingRow, traitsOf } from '../../expanse/shared/gen';
-import { DIVE, airTop, divePath, diveSpot, entering, velocityOf } from '../entry';
+import { CRUSH, DIVE, airTop, divePath, diveSpot, entering, velocityOf } from '../entry';
 import { SHIP, headingTo, spawn } from '../ship';
 import { LAND_WORDS } from '../words';
 import { createSceneLanding } from './sceneLanding';
 
 // Rogue worlds, alone between the stars: lane 2's lattice balls, which the expanse lends as its
-// near things. A rocky one is dived into as a rocky planet is; a gas one turns the ship back.
+// near things. A rocky one is dived into as a rocky planet is; a gas one takes the ship down into
+// its clouds, to its crash.
 
 // sector (1, 0)'s first rocky rogue and its first gas one, the lattice's own rows
 const SECTOR = fullSector(UNIVERSE, 1, 0, 0);
@@ -42,7 +43,7 @@ const world = ({ link, things = () => LENT } = {}) => {
   camera.position.set(1500, 60, 300);
   scene.add(camera);
   scene.updateMatrixWorld(true);
-  const d = { state, map, camera, workers: null, tier: 'mid', link, things, ship: () => state.ship, setShip: (s) => (state.ship = s), clock: () => clock.now, makeShow: fakeShow, emit: vi.fn((e) => events.push(e)), note: vi.fn(), begin: vi.fn(), end: vi.fn(), dropAuto: vi.fn() };
+  const d = { state, map, camera, workers: null, tier: 'mid', link, things, ship: () => state.ship, setShip: (s) => (state.ship = s), clock: () => clock.now, makeShow: fakeShow, emit: vi.fn((e) => events.push(e)), note: vi.fn(), begin: vi.fn(), end: vi.fn(), crash: vi.fn(), dropAuto: vi.fn() };
   const landing = createSceneLanding(d);
   return { d, landing, clock, said: () => d.note.mock.calls.map((c) => c[0]), of: (what) => events.filter((e) => e.type === 'land' && e.what === what) };
 };
@@ -62,7 +63,7 @@ describe('the scene’s landings: rogue worlds', () => {
     expect(traitsOf(GAS).land).toBe(false);
   });
 
-  it.each(LINKS)('dives into a rocky rogue, and turns back from a gas one (%s)', (_, link) => {
+  it.each(LINKS)('dives into a rocky rogue, and plunges into a gas one to its crash (%s)', (_, link) => {
     const dives = link === undefined && FLOWN;
     // the rocky one: down onto its own sphere, of its size, round where it is
     const w = world({ link });
@@ -98,14 +99,24 @@ describe('the scene’s landings: rogue worlds', () => {
       expect(w.said()).toEqual([]);
     }
 
-    // the gas one: turned back with the giants' line, with the flight or without it
+    // the gas one: the giants' line, and down into its clouds to its crash, with the flight or without it
     const g = world({ link });
-    expect(g.landing.air(inAir(AT.gas, GAS.size))).toBe(false);
-    expect(g.d.begin).not.toHaveBeenCalled();
+    expect(g.landing.air(inAir(AT.gas, GAS.size))).toBe(true);
+    expect(g.d.begin).toHaveBeenCalledWith(GAS.id);
     expect(g.said()).toEqual([LAND_WORDS.gas(GAS.name)]);
-    expect(entering(g.d.state.ship, [{ id: GAS.id, at: AT.gas, r: GAS.size }])).toBeNull();
-    expect(g.of('turned')).toEqual([{ type: 'land', what: 'turned', id: GAS.id, why: 'gas' }]);
-    expect(g.landing.debug.state()).toMatchObject({ diving: false, turned: GAS.id });
+    expect(g.landing.debug.state()).toMatchObject({ diving: true, id: GAS.id, how: 'crush' });
+    for (let t = 0.05; t <= CRUSH.T + 0.2 && g.landing.diving(); t += 0.05) {
+      g.clock.now = t;
+      g.landing.ride(0.05, t);
+    }
+    expect(g.of('crash')).toEqual([{ type: 'land', what: 'crash', id: GAS.id, why: 'gas' }]);
+    expect(g.d.crash).toHaveBeenCalledTimes(1);
+    expect(g.d.crash.mock.calls[0][0]).toMatchObject({ id: GAS.id, ball: { at: AT.gas, r: GAS.size } });
+    expect(apart(g.d.state.ship, AT.gas)).toBeCloseTo(GAS.size, 6);
+    expect(g.landing.debug.state()).toMatchObject({ diving: false, crushed: GAS.id });
+    // (a rogue the expanse only lends: a giant by its type, with no colour or surface of its own to give)
+    expect(g.landing.crashOf(GAS.id)).toEqual({ giant: true, colour: null, surface: null });
+    expect(g.landing.crashOf(ROCK.id)).toEqual({ giant: false, colour: null, surface: null });
   });
 
   it.each(LINKS)('takes no lattice rock and no legacy rogue for one (%s)', (_, link) => {

@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { AIR, DIVE, ENTRY, LANDABLE, airTop, diveFx, divePath, diveSpot, entering, entryAhead, entryGuess, entryPath, entrySpot, fxAt, turnBack, velocityOf } from './entry';
-import { OPEN_SPACE, PLANETS, SHIP, headingTo, spawn, step } from './ship';
+import { AIR, CRUSH, DECK_WHITE, DIVE, ENTRY, LANDABLE, airTop, crushFx, crushPath, deckOf, diveFx, divePath, diveSpot, entering, entryAhead, entryGuess, entryPath, entrySpot, fxAt, velocityOf } from './entry';
+import { PLANETS, SHIP, headingTo, spawn, step } from './ship';
 import { NOSE, fromAngles, rotate } from './orient';
 import { flat, vec } from './foot';
 import { ORDER } from './layout';
 import { byId } from './universes';
 
 const { dot, cross, add, scale, len, unit } = vec;
+const sub = (a, b) => add(a, scale(b, -1));
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const angle = (a, b) => Math.atan2(len(cross(a, b)), dot(a, b)); // (exact near 0, where acos is not)
 const seeded = (seed = 1) => () => {
@@ -648,37 +649,131 @@ describe('diving into a generated planet', () => {
       expect(diveSpot({ ...args, light: scale(n, -1) })).toEqual(entrySpot({ ...args, light: null }));
     }
   });
+});
 
-  it('turns a ship back out of a gas giant’s air', () => {
-    // a giant out in generated space, far from the Rick and Morty pocket
-    const body = { id: 'E:3,0:7:2', at: [20000, 300, 9000], r: 40 };
-    const outs = [OUT, [0, 1, 0], [0, -1, 0], unit([-0.3, -0.9, 0.2]), [1, 0, 0], unit([-0.7, 0.1, -0.7])];
-    for (const n of outs) {
-      // sinking in at a slant, at cruise
-      const along = Math.abs(n[1]) > 0.99 ? [1, 0, 0] : flat([0, 1, 0], n);
-      const dir = unit(add(scale(n, -0.5), along, 0.8));
-      const ship = flying(add(body.at, n, 0.9 * airTop(body)), dir, SHIP.cruise);
-      expect(entering(ship, [body])?.kind, String(n)).toBe('enter');
-      const back = turnBack(ship, body);
-      expect(entering(back, [body]), String(n)).toBe(null);
-      expect(distTo(back, body)).toBeGreaterThanOrEqual(airTop(body));
-      expect(distTo(back, body)).toBeCloseTo(airTop(body) + ENTRY.clear, 9);
-      expect(back).toMatchObject({ speed: ship.speed, pitch: 0, bank: 0, vy: 0, lift: 0, rate: 0 });
-      // (straight out, level: unless it's over a pole, where any way is out)
-      if (Math.abs(n[1]) < 0.99) expect(back.heading).toBeCloseTo(headingTo(n[0], n[2]), 9);
-      let s = back;
-      for (let i = 0; i < 300; i++) {
-        s = step(s, {}, 1 / 30, [], OPEN_SPACE).ship;
-        expect(distTo(s, body), `${n} at step ${i}`).toBeGreaterThanOrEqual(airTop(body));
+describe('down into what nothing lands on', () => {
+  const R = 40;
+  const at = [20000, 300, 9000];
+  const body = { id: 'E:3,0:7:2', at, r: R };
+
+  it('starts where the ship went in and ends on the ground at T, never under it', () => {
+    const rand = seeded(11);
+    for (let k = 0; k < 8; k++) {
+      const nE = randUnit(rand);
+      const hE = (AIR - 1) * R * (0.4 + 0.6 * rand());
+      const track = add(scale(nE, -1), randUnit(rand), 0.8);
+      const path = crushPath({ nE, hE, R, track, speed: SHIP.cruise });
+      expect(path.T).toBe(CRUSH.T);
+      const a = path.at(0);
+      for (let i = 0; i < 3; i++) expect(a.p[i]).toBeCloseTo(nE[i] * (R + hE), 9);
+      const z = path.at(CRUSH.T);
+      expect(z.h).toBe(0);
+      expect(z.done).toBe(true);
+      expect(len(z.p)).toBeCloseTo(R, 9);
+      // (held there after; before the start, the start)
+      expect(path.at(CRUSH.T + 5)).toEqual(z);
+      expect(path.at(-1)).toEqual(a);
+      let was = Infinity;
+      for (let t = 0; t <= CRUSH.T + 1e-9; t += CRUSH.T / 60) {
+        const p = path.at(t);
+        expect(p.h, `${k} at ${t}`).toBeGreaterThanOrEqual(0);
+        expect(p.h, `${k} at ${t}`).toBeLessThanOrEqual(was + 1e-12);
+        expect(len(p.p)).toBeCloseTo(R + p.h, 9);
+        was = p.h;
       }
     }
   });
 
-  it('turns a ship back that is right at the middle, without NaN', () => {
-    const body = { id: 'E:3,0:7:2', at: [20000, 300, 9000], r: 40 };
-    const ship = flying(body.at, [0, -1, 0], SHIP.cruise);
-    const back = turnBack(ship, body);
-    expect([back.x, back.y, back.z, back.heading].every(Number.isFinite)).toBe(true);
-    expect(distTo(back, body)).toBeCloseTo(airTop(body) + ENTRY.clear, 9);
+  it('sets off as the ship was flying, its sink and its pace along the ground, and steepens to the end', () => {
+    const dt = 1e-5;
+    const rate = (path, t) => scale(sub(path.at(t + dt).p, path.at(t).p), 1 / dt);
+    for (const [track, hE] of [
+      [[-1, 0, 0.4], 8],
+      [[-0.3, 0, 1], 8],
+      [[-0.05, 0.2, 1], 6],
+    ]) {
+      const way = unit(track);
+      const path = crushPath({ nE: [1, 0, 0], hE, R, track, speed: SHIP.cruise });
+      const v0 = rate(path, 0);
+      // (its sink as the ship's, unless that would reach the ground before T: then an even fall)
+      const sink = -way[0] * SHIP.cruise;
+      expect(-v0[0]).toBeCloseTo(Math.min(sink, hE / CRUSH.T), 3);
+      // (along the ground as the ship was going, its arc not held at its least or most)
+      const along = Math.hypot(way[1], way[2]) * SHIP.cruise;
+      const theta = (along * CRUSH.T * CRUSH.reach) / (R + hE);
+      if (theta > CRUSH.arc[0] && theta < CRUSH.arc[1]) expect(Math.hypot(v0[1], v0[2])).toBeCloseTo(along, 3);
+      // (and down steeper at the end than at the start)
+      const down = (t) => path.at(t).h - path.at(t + 0.05).h;
+      expect(down(CRUSH.T - 0.05)).toBeGreaterThan(down(0));
+    }
+  });
+
+  it('goes on round the way it was heading, a little way, further the faster it came in', () => {
+    const nE = [1, 0, 0];
+    const track = [-1, 0, 1]; // (in, and along +z)
+    const round = (speed) => angle(nE, crushPath({ nE, hE: 6, R, track, speed }).at(CRUSH.T).n);
+    const slow = round(SHIP.cruise * 0.5);
+    const fast = round(SHIP.cruise * 2);
+    expect(fast).toBeGreaterThan(slow);
+    expect(crushPath({ nE, hE: 6, R, track, speed: SHIP.cruise }).at(CRUSH.T).n[2]).toBeGreaterThan(0);
+    for (const speed of [0, SHIP.cruise, ENTRY.fast, 1e6]) {
+      const a = round(speed);
+      expect(a).toBeGreaterThanOrEqual(CRUSH.arc[0] - 1e-9);
+      expect(a).toBeLessThanOrEqual(CRUSH.arc[1] + 1e-9);
+    }
+  });
+
+  it('comes straight down from right overhead, or right under, without NaN', () => {
+    for (const nE of [[0, 1, 0], [0, -1, 0]]) {
+      const path = crushPath({ nE, hE: 6, R, track: scale(nE, -SHIP.cruise), speed: SHIP.cruise });
+      for (const t of [0, 0.5, CRUSH.T]) expect(path.at(t).p.every(Number.isFinite)).toBe(true);
+    }
+    expect(crushPath({ nE: [0, 0, 1], hE: 6, R }).at(CRUSH.T).p.every(Number.isFinite)).toBe(true);
+  });
+
+  it('burns from the air on, brings the cloud deck up at it, and never whites out', () => {
+    for (let t = -0.5; t <= CRUSH.T + 0.5; t += 0.05) {
+      const f = crushFx(t);
+      for (const k of ['burn', 'cloud', 'white', 'sky', 'shake']) {
+        expect(f[k], `${k} at ${t}`).toBeGreaterThanOrEqual(0);
+        expect(f[k], `${k} at ${t}`).toBeLessThanOrEqual(1);
+      }
+      expect(f.white).toBe(0);
+      expect(f.title).toBe(false);
+    }
+    expect(crushFx(0).burn).toBe(0);
+    expect(crushFx(CRUSH.T).burn).toBe(1);
+    expect(crushFx(0.2 * CRUSH.T).cloud).toBe(0);
+    expect(crushFx(CRUSH.T).cloud).toBe(1);
+    expect(crushFx(CRUSH.T).shake).toBeGreaterThan(crushFx(0.3 * CRUSH.T).shake);
+  });
+
+  it('is a body’s air as entering reads it: in at cruise is an entry, as a landing’s', () => {
+    const ship = flying(add(at, [1, 0, 0], 0.95 * airTop(body)), [-1, 0, 0], SHIP.cruise);
+    expect(entering(ship, [body])?.kind).toBe('enter');
+  });
+});
+
+describe('a fandom planet’s cloud deck', () => {
+  it('is its air’s colour, well toward white, for every planet that lands', () => {
+    for (const p of LANDABLE) {
+      const c = deckOf(p.id);
+      expect(c, p.id).toMatch(/^#[0-9a-f]{6}$/);
+      const u = byId(p.id);
+      const own = u.air?.colour ?? u.rim ?? u.swatch;
+      if (own) {
+        const [r, g, b] = [1, 3, 5].map((i) => parseInt(own.slice(i, i + 2), 16));
+        const [r2, g2, b2] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+        expect(r2, p.id).toBe(Math.round(r + (255 - r) * DECK_WHITE));
+        expect(g2, p.id).toBe(Math.round(g + (255 - g) * DECK_WHITE));
+        expect(b2, p.id).toBe(Math.round(b + (255 - b) * DECK_WHITE));
+      }
+      // (pale: a white-out in it reads as cloud)
+      expect([1, 3, 5].every((i) => parseInt(c.slice(i, i + 2), 16) >= Math.round(255 * DECK_WHITE)), p.id).toBe(true);
+    }
+  });
+
+  it('is a pale cloud for anything with no colour of its own', () => {
+    expect(deckOf('no-such-planet')).toMatch(/^#[0-9a-f]{6}$/);
   });
 });
