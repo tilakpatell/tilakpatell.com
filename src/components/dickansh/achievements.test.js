@@ -6,7 +6,7 @@ describe('the world’s achievements', () => {
     const a = earn([], 'towels');
     expect(a).toEqual(['towels']);
     expect(earn(a, 'towels')).toBe(a);
-    expect(count(earn(a, 'pc'))).toEqual({ got: 2, of: 7 });
+    expect(count(earn(a, 'pc'))).toEqual({ got: 2, of: 10 });
   });
 
   it('earns the tour only when every exhibit has been stood at', () => {
@@ -15,7 +15,7 @@ describe('the world’s achievements', () => {
     expect(have).not.toContain('tour');
     have = earn(have, 2, 3);
     expect(have).toContain('tour');
-    expect(count(have)).toEqual({ got: 1, of: 7 });
+    expect(count(have)).toEqual({ got: 1, of: 10 });
   });
 
   it('never hands a visitor the two that are his', () => {

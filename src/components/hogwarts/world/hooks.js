@@ -1,7 +1,7 @@
 // The grounds on the house’s look and the chain they are drawn through:
 // the Road’s (middleearth/road/hooks.js) without the Ring. The house
 // (houseNodes) gives every lit material its shade and its sky-coloured fog;
-// the grade at the end of the chain on high is a print’s: a gentle filmic
+// the grade at the end of the chain on mid and up is a print’s: a gentle filmic
 // curve, the colour a little richer, the highlights warm and the shadows
 // cool, the corners darkened, and at night a little more blue in the dark
 // so a moonlit lawn reads as night and not as a dim day.
@@ -60,7 +60,9 @@ export function gradeNode(tex, uNight) {
 
 const CHAINS = {
   low: ['render', 'bloom', 'output'],
-  mid: ['render', 'bloom', 'smaa', 'output'],
+  // (mid takes the grade too: it is one cheap pass, and it is what turns night's lifted exposure into moonlight;
+  // without it mid's lawn at midnight stood a daylight green under a dark castle)
+  mid: ['render', 'bloom', 'grade', 'smaa', 'output'],
   high: ['render', 'bloom', 'grade', 'traa', 'output'],
   ultra: ['render', 'ao', 'bloom', 'grade', 'traa', 'output'],
 };
