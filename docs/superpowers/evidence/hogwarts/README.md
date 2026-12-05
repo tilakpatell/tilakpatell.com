@@ -1325,3 +1325,7 @@ The arrival asks for the grounds’ moon and sky light at 0.12 of themselves whi
 ![](intro9-stair-low-dim.webp)
 
 Low’s walls there are still flat colour: low wears no scans, and giving it some would make low dearer.
+
+## Introduction, round nine (`claude/hogwarts-intro-9-*`, 2026-12-05)
+
+- **Charms, Potions and the boggart’s “Go there”** (`-g`): like the Patronus’s, each now takes you into its classroom and starts the lesson at its place there; they were held on the lawn’s stretch by where you start. The duelling club keeps the lawn: its room has no place for it. Low, 960 × 540, each twelve seconds after “Go there”: ![](intro9-goto-classrooms.webp)

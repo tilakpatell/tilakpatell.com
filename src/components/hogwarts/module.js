@@ -470,15 +470,16 @@ export default {
       grounds.setHour(hour, { forward: true });
       return true;
     };
-    // Things to do’s “Go there” for the Patronus: the lesson until it’s learnt, then the water’s edge after dark
+    // Things to do’s “Go there”: a classroom’s lesson in its room; the Patronus, once learnt, the water’s edge after dark
+    // (a lesson held in a classroom: into the room, and to the lesson's place there, its door acted as E at it
+    // would; lesson() held each on the lawn's stretch instead. The duelling club has no place in its room.)
+    const CLASSROOM = { charms: 'charms', potions: 'potions', boggart: 'defence', patronus: 'defence' };
     const goTo = (id) => {
-      if (id !== 'patronus') return;
-      // (the lesson is held in the Defence classroom, play/lessons.js: into it, and to its place there;
-      // lesson() held it on the lawn's stretch instead)
-      if (!school.knows('patronus')) {
-        enter('defence').then((inside) => inside && rooms.room?.doors?.find((d) => d.id === 'lesson:patronus')?.act());
+      if (CLASSROOM[id] && (id !== 'patronus' || !school.knows('patronus'))) {
+        enter(CLASSROOM[id]).then((inside) => inside && rooms.room?.doors?.find((d) => d.id === `lesson:${id}`)?.act());
         return;
       }
+      if (id !== 'patronus') return;
       waitFor(21.5);
       // (the strand below the greenhouses: walked down from the lawn until the water is at your feet)
       let edge = [150, 40];
