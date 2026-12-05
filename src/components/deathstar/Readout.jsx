@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { RiArrowLeftLine, RiPauseFill, RiPlayFill } from 'react-icons/ri';
 import { audioContext } from '../../lib/audio';
 import { sayVoiced, voicedSrc, voiceOf } from '../../lib/voiced';
+import Decode from '../Decode';
 import Gif from '../Gif';
 import { PARTS } from './parts';
 import { quoteVoice } from './voicelines';
@@ -136,7 +137,7 @@ function PartDetails({ part, onBack, onAction }) {
         {part.name}
       </p>
       <h3 id="readout-part-title" className="stretch-semi mt-1 text-2xl font-semibold text-ink">
-        {part.name}
+        <Decode text={part.name} />
       </h3>
       <p className="mt-2 text-[0.95rem] leading-relaxed text-body">{part.text}</p>
       {part.gif && <Gif key={part.gif} name={part.gif} size="medium" eager className="mt-4" />}

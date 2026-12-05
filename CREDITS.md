@@ -552,6 +552,8 @@ The short clips from the films and shows belong to their studios; where each cam
 
 The worlds' own characters, buildings and props (the Albuquerque town and its people, the Caribbean's ships, Middle-earth's places, Mark Grayson and more) were made for this site with [Meshy](https://www.meshy.ai), or modelled in code. The task behind each one is recorded next to it (`scripts/*-tasks.json`, `public/games/credits.json`).
 
+The terminal's screen (the tube switching on, the scan lines, text decoding out of noise, the tears) follows effects [Shreyaan Pathak](https://github.com/shreyaanpathak/portfolio) built for his portfolio.
+
 ---
 
 Missed someone? [tilakny@gmail.com](mailto:tilakny@gmail.com) or [LinkedIn](https://www.linkedin.com/in/tilakpatell), or a pull request. Thank you.
