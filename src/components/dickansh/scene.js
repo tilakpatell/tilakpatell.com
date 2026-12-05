@@ -557,7 +557,7 @@ export async function create(canvas, ctx) {
         gl.watch(now);
         return true;
       }
-      if (pass.scene === gate.scene) gate.update(dt, t);
+      if (pass.scene === gate.scene) gate.update(dt, t, camera);
       else {
         uni.update(dt, t, (typeof focused === 'number' && focused >= 0) || near >= 0);
         stage.islandFrame(dt, t);

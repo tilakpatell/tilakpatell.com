@@ -151,6 +151,27 @@ function instanced(root, at, keep) {
   return group;
 }
 
+// a model's instances fading out, one by one, by `fade` (1 drawn, 0 gone):
+// screen-door, a fragment dropped in a fixed pattern, so it stays opaque and
+// needs no sorting (the palms, when the camera comes in among their fronds)
+function fading(group, fade, keep) {
+  group.traverse((o) => {
+    if (!o.isInstancedMesh) return;
+    o.geometry = keep(o.geometry.clone());
+    o.geometry.setAttribute('fade', fade);
+    const before = o.material.onBeforeCompile;
+    o.material.onBeforeCompile = (sh, r) => {
+      before?.call(o.material, sh, r);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float fade;\nvarying float vFade;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFade = fade;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vFade;')
+        .replace('void main() {', 'void main() {\n  if (vFade < 0.999 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > vFade) discard;');
+    };
+    o.material.customProgramCacheKey = () => 'dk-fade';
+    o.material.needsUpdate = true;
+  });
+}
+
 // the ground: sandstone flags over the courtyard (the house's scan, in
 // metres), a little darker where feet don't go; red laterite beyond it
 function ground(keep, jobs) {
@@ -385,6 +406,11 @@ export function build({ renderer, still }) {
     sun.shadow.needsUpdate = true;
     return got.scene;
   };
+  const PALMS = [
+    [-9.5, 6.5, 1.3], [9.8, 6, 1.2], [-7.5, 15, 1.1], [8, 16, 1.25], [-16, 9, 1.5], [16.5, 10, 1.4], [-27, -4, 1.6], [27, -3, 1.7], [-9, -16, 1.8], [9.5, -17, 1.7], [-24, -30, 1.7], [24, -30, 1.6],
+  ];
+  const palmFade = new THREE.InstancedBufferAttribute(new Float32Array(PALMS.length).fill(1), 1);
+  const crown = new THREE.Vector3();
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const at = (x, y, z, s, turn) => m4.clone().compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, turn), new THREE.Vector3(s, s, s));
@@ -401,10 +427,9 @@ export function build({ renderer, still }) {
       scene.add(m);
     }),
     place('palm', (m) => {
-      const spots = [
-        [-9.5, 6.5, 1.3], [9.8, 6, 1.2], [-7.5, 15, 1.1], [8, 16, 1.25], [-16, 9, 1.5], [16.5, 10, 1.4], [-27, -4, 1.6], [27, -3, 1.7], [-9, -16, 1.8], [9.5, -17, 1.7], [-24, -30, 1.7], [24, -30, 1.6],
-      ];
-      scene.add(instanced(m, spots.map(([x, z, s]) => at(x, 0, z, s, r() * Math.PI * 2)), keep));
+      const trees = instanced(m, PALMS.map(([x, z, s]) => at(x, 0, z, s, r() * Math.PI * 2)), keep);
+      fading(trees, palmFade, keep);
+      scene.add(trees);
     }),
     place('nandi', (m) => {
       m.position.set(-6.2, 0.45, 6.5);
@@ -428,7 +453,20 @@ export function build({ renderer, still }) {
       portalMat.uniforms.power.value = p;
       portalLight.intensity = 16 + p * 90;
     },
-    update(dt, t) {
+    update(dt, t, camera) {
+      // (a palm the camera has come in among fades away, so its fronds never fill the view)
+      if (camera) {
+        let moved = false;
+        PALMS.forEach(([x, z, s], i) => {
+          const d = camera.position.distanceTo(crown.set(x, 7 * s, z));
+          const f = Math.min(1, Math.max(0, (d - 3 * s) / (3.5 * s)));
+          if (Math.abs(f - palmFade.array[i]) > 0.01) {
+            palmFade.array[i] = f;
+            moved = true;
+          }
+        });
+        if (moved) palmFade.needsUpdate = true;
+      }
       sky.material.uniforms.time.value = t;
       portalMat.uniforms.time.value = t;
       gate.update(t);
