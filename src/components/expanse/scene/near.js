@@ -13,6 +13,11 @@
 // ring its giant's bands, lit by its star (ringLook.js); a star is drawn
 // with its corona, one draw (lib/three/starSurface.js); a mined-out moon
 // has its workings on and round it (workings.js).
+// Each turns on an axis of its own (lib/space/spin.js:
+// its day and its lean from its id, on the orbits' clock, so every pilot sees
+// the same face; a ringed world's axis is its ring's), and takes its star's
+// light by the square of how far out it goes round (lib/space/starlight.js):
+// the inner worlds bright, the outer ones dim, a moon as its planet.
 // TYPE_LOOK: a planet type → the galaxy look it wore before (galaxy/bodies.js's LOOKS)
 // STAR_STRENGTH: how strongly a star of a class lights what's near it
 // createNear(group, { budget, tier, build = buildBody, prepare = null, dress = null, perFrame = 1 }) → {
@@ -39,6 +44,8 @@ import { moonRowOf, planetLook, planetRowOf } from '../../../lib/space/planetLoo
 import { createStarMaterial, starSeed, starShell, starTime } from '../../../lib/three/starSurface';
 import { createRingMaterial } from './ringLook';
 import { WORKINGS_SHOW, createWorkings } from './workings';
+import { spinAngle, spinOf, spinQuat } from '../../../lib/space/spin';
+import { fullOf, lightShare } from '../../../lib/space/starlight';
 
 // (the fixed looks generated planets wore before each had its own, planetLook.js: still the
 // galaxy looks a type is nearest, for anything that names one)
@@ -64,7 +71,7 @@ export const buildReach = (s) => {
 const STAR_GLOW = 3; // (over the bloom's threshold: a star is the brightest thing near it; its surface is lib/three/starSurface.js's)
 
 // the way round a planet's orbit (orbits.js's turning axis), for its ring's plane
-const axisOf = (p) => {
+export const axisOf = (p) => {
   const r0 = [p.at[0] - p.centre[0], p.at[1] - p.centre[1], p.at[2] - p.centre[2]];
   const yx = [r0[2], 0, -r0[0]];
   const m = [r0[1] * yx[2] - r0[2] * yx[1], r0[2] * yx[0] - r0[0] * yx[2], r0[0] * yx[1] - r0[1] * yx[0]];
@@ -72,6 +79,9 @@ const axisOf = (p) => {
   return l > 0 ? new THREE.Vector3(m[0] / l, m[1] / l, m[2] / l) : new THREE.Vector3(0, 1, 0);
 };
 const Z = new THREE.Vector3(0, 0, 1);
+// how far out a planet goes round its star (its orbit keeps that distance: orbits.js)
+const outOf = (p, s) => Math.hypot(p.at[0] - (p.centre ?? s.at)[0], p.at[1] - (p.centre ?? s.at)[1], p.at[2] - (p.centre ?? s.at)[2]);
+const UP = [0, 1, 0];
 // a ring's two colours, its bands mixed between them: a giant's palest and darkest bands (any
 // other look its swatch and its rock)
 const ringColours = (look) => (look.family === 'gas' ? [look.pal.band2, look.pal.band4] : [look.swatch, look.pal.rock ?? look.swatch]);
@@ -114,9 +124,9 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
     star.position.set(...s.at);
     star.scale.setScalar(s.star.size);
     g.add(star);
-    const sys = { system: s, group: g, star, starMat, bodies: [], rings: [], entry: null, solids: [], queue: [], pending: 0 };
+    const sys = { system: s, group: g, star, starMat, bodies: [], rings: [], entry: null, solids: [], queue: [], pending: 0, full: fullOf(s.star) };
     show(star, sys);
-    sys.entry = { id: s.id, at: s.at, r: s.star.size, colour: s.star.color, strength: STAR_STRENGTH[s.star.class] ?? 0.7, reach: s.reach * 3 };
+    sys.entry = { id: s.id, at: s.at, r: s.star.size, colour: s.star.color, strength: STAR_STRENGTH[s.star.class] ?? 0.7, reach: s.reach * 3, full: sys.full };
     sys.solids.push({ id: s.id, at: s.at, r: s.star.size, reach: s.star.size * 1.2 });
     // (a binary's or trinary's companions, lane 4a's: a star each, the disc's size and colour, so
     // the disc gives way to one like it; made with the star, in its group, so readied with it)
@@ -139,7 +149,9 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
         g.add(body.group);
         show(body.group, sys);
         const solid = { id: p.id, at: [0, 0, 0], r: p.radius, reach: (body.reach ?? p.radius) * 1.02 };
-        sys.bodies.push({ row: p, body, kind: 'planet', solid });
+        // (its turn about the way round its orbit, leaned; a ringed world upright in its ring)
+        const spin = spinOf(p.id, { kind: look.family === 'gas' ? 'gas' : 'planet', ...(p.ringBand ? { tilt: 0 } : {}) });
+        sys.bodies.push({ row: p, body, kind: 'planet', solid, spin, normal: axisOf(p).toArray(), share: lightShare(outOf(p, s), sys.full) });
         sys.solids.push(solid);
         if (p.ringBand) {
           const { inner, outer } = p.ringBand;
@@ -164,7 +176,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           if (works) mb.group.add(works.mesh);
           g.add(mb.group);
           const ms = { id: m.id, at: [0, 0, 0], r: m.radius, reach: m.radius * 1.05 };
-          const rec = { row: m, body: mb, kind: 'moon', planet: p, solid: ms, works, ready: false };
+          const rec = { row: m, body: mb, kind: 'moon', planet: p, solid: ms, works, ready: false, spin: spinOf(m.id, { kind: 'moon' }), normal: UP, share: lightShare(outOf(p, s), sys.full) };
           show(mb.group, sys, () => (rec.ready = true));
           sys.bodies.push(rec);
           sys.solids.push(ms);
@@ -195,6 +207,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
   const sunDir = new THREE.Vector3();
   const sunColour = new THREE.Color();
   const sun = [{ dir: sunDir, color: sunColour }];
+  const turn = [0, 0, 0, 1];
   const d2 = (a, c) => (a[0] - c[0]) ** 2 + (a[1] - c[1]) ** 2 + (a[2] - c[2]) ** 2;
   const want = [];
 
@@ -226,21 +239,24 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
         if (!sys.queue.length && sys.pending === 0) ids.add(sys.system.id);
       }
       // everything on its orbit, now
-      group.updateWorldMatrix(true, false); // (how the map is turned this frame, for the way to each star)
+      group.updateWorldMatrix(true, false);
       starList.length = 0;
       solidList.length = 0;
       for (const sys of built.values()) {
         const s = sys.system;
-        sunColour.set(s.star.color);
         for (const b of sys.bodies) {
           const at = b.kind === 'planet' ? orbitAt(b.row, t) : moonAt(b.row, b.planet, t);
           b.body.group.position.set(at[0], at[1], at[2]);
           b.solid.at[0] = at[0];
           b.solid.at[1] = at[1];
           b.solid.at[2] = at[2];
-          // (the body's shader works in the world's axes and the map turns with the ship: the way to its
-          // star is turned with it, or its day side swings round as the ship steers)
+          spinQuat(b.spin, spinAngle(b.spin, t), b.normal, turn);
+          b.body.group.quaternion.set(turn[0], turn[1], turn[2], turn[3]);
+          // (the way to its star, in the world's axes: the body's shader reads it there, and the map
+          // this group is in turns with the ship, so left in the map's a world's day side swung
+          // round with your heading and seldom faced its star)
           sunDir.set(s.at[0] - at[0], s.at[1] - at[1], s.at[2] - at[2]).normalize().transformDirection(group.matrixWorld);
+          sunColour.set(s.star.color).multiplyScalar(b.share);
           b.body.setSuns(sun);
           b.body.update(surfaceTime, camera, dt);
           // (drawn only from near enough to be more than a pixel. Till its moon is readied it is left
