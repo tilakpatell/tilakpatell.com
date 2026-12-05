@@ -698,6 +698,39 @@ export function viaduct(ctx, s) {
     m.quad('rubble', P(ua, w / 2, ya), P(ub, w / 2, yb), P(ub, -w / 2, yb), P(ua, -w / 2, ya));
     m.tone(TONES.stone);
   }
+  // its landing at the far end: the deck ran out a metre over the grass with its parapets cut off square and its
+  // end open. Now a stepped abutment under its end, the parapets closed by a newel pier each side, and the way
+  // run on down a short ramp to the ground, its own walls splayed out and stepping down beside it
+  const g1 = ctx.ground(x1, z1);
+  const ramp = Math.max(3, (y1 - g1) * 3.5);
+  m.tone(TONES.plinth);
+  // (the abutment near only: far off the ramp hides it, and the far castle holds to its count)
+  if (!ctx.far) m.box('rubble', { at: P(L + 0.6, 0, g1 - 1.5), size: [2.4, y1 - g1 + 1.5 - 0.02, w + 0.6], turn });
+  m.tone(TONES.old);
+  // (the ramp's paving, from the deck's end to the grass, a quad and its underside for the ground's dips)
+  const [ex, , ez] = P(L + ramp, 0, 0);
+  const ge = Math.min(ctx.ground(ex, ez), y1) - 0.05;
+  m.quad('rubble', P(L, w / 2, y1), P(L + ramp, w / 2, ge), P(L + ramp, -w / 2, ge), P(L, -w / 2, y1));
+  m.tone(TONES.stone);
+  for (const side of [1, -1]) {
+    const v = side * (w / 2 + 0.05);
+    // the newel at the parapet's end, a little taller than the parapet and capped
+    m.box('ashlar', { at: P(L, v, y1 - 1.2), size: [0.9, 2.55, 0.9], turn });
+    if (!ctx.far) {
+      m.tone(TONES.pale);
+      m.box('dressed', { at: P(L, v, y1 + 1.35), size: [1.05, 0.22, 1.05], turn });
+      m.tone(TONES.stone);
+    }
+    // the ramp's wall, its top stepping down with the ramp in three courses, to a low pier on the grass (near
+    // only: the far castle holds to its count, and from across the lake the newels say it)
+    if (ctx.far) continue;
+    for (let k = 0; k < 3; k++) {
+      const u = L + 0.45 + (k + 0.5) * ((ramp - 0.45) / 3);
+      const y = y1 + ((ge - y1) * (k + 0.5)) / 3;
+      m.box('ashlar', { at: P(u, v, y - 1), size: [(ramp - 0.45) / 3 + 0.02, 1.85, 0.5], turn });
+    }
+    m.box('ashlar', { at: P(L + ramp, v, ge - 0.6), size: [0.7, 1.6, 0.7], turn });
+  }
 }
 
 // The covered bridge: a timber deck on trestles, posts both sides with

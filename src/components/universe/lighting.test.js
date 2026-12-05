@@ -61,10 +61,12 @@ describe('which star lights a point', () => {
     expect(veil).not.toEqual(plain);
   });
 
-  it('a planet’s sun is the home sun for the fandoms’ worlds near home', () => {
+  it('a planet’s sun is its own star: Middle-earth’s is Vesper, a station’s the home sun', () => {
     const d = sunFor('middleearth');
     const p = POSITIONS.middleearth;
-    expect(dot(d, norm(neg(p)))).toBeGreaterThan(0.99);
+    const vesper = STARS.find((x) => x.id === 'vesper').at;
+    expect(dot(d, norm(vesper.map((v, i) => v - p[i])))).toBeCloseTo(1, 9);
+    expect(dot(sunFor('home'), norm(neg(POSITIONS.home)))).toBeCloseTo(1, 9);
     // and every world has one, however far out
     for (const id of Object.keys(POSITIONS)) expect(len(sunFor(id))).toBeCloseTo(1, 6);
   });
@@ -163,7 +165,8 @@ describe('the worlds in their stars’ light', () => {
   it('knows which light is a point’s, and that past every reach there is none', () => {
     expect(litBy(POSITIONS.home).id).toBe('sun');
     expect(litBy(POSITIONS.marvel).id).toBe('ember');
-    expect(litBy(POSITIONS.middleearth).glow).toBe(true);
+    expect(litBy(POSITIONS.middleearth).id).toBe('vesper');
+    expect(litBy(POSITIONS.starwars).glow).toBe(true); // (the gate is no world: it keeps the Maelstrom's glare)
     expect(litBy([30 * 120000, 0, -22 * 120000])).toBeNull();
   });
   it('every light has a full distance inside its reach', () => {
