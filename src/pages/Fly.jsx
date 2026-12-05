@@ -10,6 +10,7 @@ import { useGroundHarvest } from '../components/universe/places/useGroundHarvest
 import { isMate } from '../components/universe/online/mates';
 import { wayOut } from '../components/worlds/worlds';
 import FlightHud from '../components/expanse/flight/FlightHud';
+import { paintHud } from '../components/expanse/flight/hudNumbers';
 import flightModule from '../components/expanse/flight/module';
 import NotFound from './NotFound';
 import '../components/expanse/flight/flight.css';
@@ -90,6 +91,8 @@ function Flight({ spec, landing, from, cover, row = null }) {
       const n = numbers.current;
       if (n.speed) n.speed.textContent = String(Math.round(e.speed));
       if (n.alt) n.alt.textContent = String(Math.max(0, Math.round(e.alt)));
+      // (the heading, the climb, the ship's mode and the way to orbit: hudNumbers.js)
+      paintHud(n, e);
     } else if (e.type === 'toast') setToast({ key: Date.now(), text: e.text, bad: true });
     // (the shared world's prompt: a render only when what it says changes)
     else if (e.type === 'shared') setShared((was) => (was && was.build === e.build && was.unbuild === e.unbuild && was.others === e.others && was.allies === e.allies ? was : e));
