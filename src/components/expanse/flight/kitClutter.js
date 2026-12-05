@@ -7,16 +7,24 @@
 // code-built pools: nothing is ever missing while a file loads, and a model
 // that won't load leaves its kind code-built for the flight, said once.
 //
+// A generated planet's trees and boulders wear its own colours
+// (lib/land/flight/floraLook.js): the kit is loaded with the look's
+// recolours for its leaves and its rocks, and a tree's far stand-in is a
+// puff made in the crown's tones, never the kit's own green one. The fifty
+// have no look and load their kits as they did.
+//
 // Under the ground's root, in world metres (the root moves with the
 // origin), so its pools sort by the ship's own place.
 //
-//   createKitClutter(root, { spec, tier, load, makePool }) → {
+//   createKitClutter(root, { spec, tier, load, makePool, makePuff }) → {
 //     add(rows) → { key (null: none taken), rest (the rows it left), kitted },
 //     free(key), update(ship), stats() → { ready (kinds in), items, drawn
 //     ([full, LOD1, puff]) }, dispose() }
 //   rows: the worker's [x, y, z, yaw, scale, kindIndex] each
 
 import { createPool, loadKit } from '../../../lib/three/kit';
+import { puffFor } from '../../../lib/three/puffs';
+import { floraLookOf } from '../../../lib/land/flight/floraLook';
 import { CLUTTER_KINDS } from '../../../lib/land/flight/leafMesh';
 import { clutterKitOf } from '../../../lib/land/flight/landmarkTables';
 
@@ -26,8 +34,10 @@ import { clutterKitOf } from '../../../lib/land/flight/landmarkTables';
 const BANDS = [150, 900];
 const CAP = 256; // a pool's instances to start (it grows)
 
-export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, makePool = createPool } = {}) {
+export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, makePool = createPool, makePuff = puffFor } = {}) {
   const table = tier === 'low' ? {} : clutterKitOf(spec);
+  const look = floraLookOf(spec);
+  const puffs = []; // the puffs made here: the kit frees only its own
   const kits = new Map(); // pack → kit
   const kinds = new Map(); // kind index → { pool, size, ready }
   let gone = false;
@@ -38,14 +48,18 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
   for (const [kind, row] of Object.entries(table)) {
     const index = CLUTTER_KINDS.indexOf(kind);
     if (index < 0) continue;
-    if (!kits.has(row.kit)) kits.set(row.kit, load(row.kit, {}));
+    if (!kits.has(row.kit)) kits.set(row.kit, load(row.kit, look?.tints[row.kit] ? { tint: look.tints[row.kit] } : {}));
     const kit = kits.get(row.kit);
     const entry = { pool: null, size: row.size, ready: false };
     kinds.set(index, entry);
     Promise.resolve(kit.manifest)
       .then(() => {
         if (gone) return null;
-        entry.pool = makePool(kit, row.name, { bands: BANDS, cap: CAP, shadows: false });
+        // (a tree's puff in the crown's tones, sized as the kit sizes its own: the model's row)
+        const model = look?.tints[row.kit] && kind === 'trunk' ? kit.info?.(row.name) : null;
+        const puff = model?.tones ? makePuff(look.tones, { radius: model.radius, height: model.height, trunk: model.trunk, seed: index + 1 }) : null;
+        if (puff) puffs.push(puff);
+        entry.pool = makePool(kit, row.name, { bands: BANDS, cap: CAP, shadows: false, ...(puff ? { puff } : {}) });
         root.add(entry.pool.group);
         return entry.pool.ready;
       })
@@ -105,6 +119,11 @@ export function createKitClutter(root, { spec, tier = 'mid', load = loadKit, mak
       kinds.clear();
       for (const kit of kits.values()) kit.dispose?.();
       kits.clear();
+      for (const p of puffs) {
+        p.geometry?.dispose?.();
+        p.material?.dispose?.();
+      }
+      puffs.length = 0;
     },
   };
 }

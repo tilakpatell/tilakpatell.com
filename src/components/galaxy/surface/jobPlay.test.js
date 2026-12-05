@@ -18,7 +18,8 @@ describe('the job board the scene keeps', () => {
     expect(heard.length).toBe(1);
     expect(heard[0].type).toBe('jobs');
     expect(heard[0].list.length).toBe(3);
-    expect(heard[0].list[0]).toEqual({ id: jobs.list[0].id, job: jobs.list[0].job, name: jobs.list[0].name, about: jobs.list[0].about, pay: jobs.list[0].pay });
+    const first = jobs.list[0];
+    expect(heard[0].list[0]).toEqual({ id: first.id, job: first.job, name: first.name, about: first.about, pay: first.pay, far: Math.round(Math.hypot(first.to[0] - site.land.at[0], first.to[1] - site.land.at[1])), toward: expect.stringMatching(/^(north|south|east|west)/) });
     expect(jobs.of(jobs.list[1].id)).toBe(jobs.list[1]);
     expect(jobs.of('nope')).toBeNull();
   });
@@ -39,5 +40,17 @@ describe('the job board the scene keeps', () => {
     jobs.ready(site.land.at);
     expect(heard).toEqual([]);
     expect(jobs.list).toEqual([]);
+  });
+
+  it('asks the far ground what it holds round you, and puts one more job up from it', () => {
+    const asked = [];
+    const { site, jobs, heard } = make({ waysides: (from, reach) => (asked.push([from, reach]), [{ key: '1,1', kind: 'camp', at: [site.land.at[0] + 900, site.land.at[1] + 900], found: false }]) });
+    jobs.ready(site.land.at);
+    expect(asked).toEqual([[site.land.at, 2400]]);
+    expect(heard[0].list.length).toBe(4);
+    const far = heard[0].list[3];
+    expect(['survey', 'raid']).toContain(far.job);
+    expect(far.far).toBeGreaterThan(1200);
+    expect(far.toward).toBe('north-west');
   });
 });

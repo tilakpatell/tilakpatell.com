@@ -1,7 +1,8 @@
 // A round planet's ground, as functions of a direction on its unit sphere:
 // its climate (colder toward the poles), the biomes that climate places,
 // its height (the character's land, ./characters.js, plus each biome's base
-// and roughness, hills and detail) and its places levelled in, as
+// and roughness, the kind's share of the hills, detail, and a shore where it
+// has water) and its places levelled in, as
 // lib/land/flats.js levels the plane planets' POIs but measured along the
 // sphere. The flight reads it through a chart (./sphere.js chartOf,
 // ./field.js); the orbit map bakes it (./orbitMap.js). One field, both.
@@ -14,10 +15,13 @@
 //
 //   CLIMATE_SPHERE → the climate's noise; SLOPE_STEP → metres between slope samples
 //   sphereField(spec) → { heightAt(dir), biomeAt(dir), climateAt(dir) → [t, m],
-//     sample(dir) → { h, slope (1 − normal.y), biome },
-//     groundAt(dir) → { h: heightAt(dir), w: the biomes' weights it was made with } } (cached by spec)
+//     sample(dir, step = SLOPE_STEP, grain = 0) → { h, slope (1 − normal.y, read over ±step), biome, w, rock, sed },
+//     groundAt(dir, grain = 0) → { h: heightAt(dir), w: the biomes' weights it was made with,
+//       rock, sed: 0…1, the character's marks there (./characters.js), as a sampler `grain`
+//       metres coarse keeps them } } (cached by spec)
+//   SHORE, shoreOf(d) → a shore's height over the water, from the land's
 
-import { groundOf } from './characters.js';
+import { ROLL, groundOf, markFade } from './characters.js';
 import { noise3For } from './fnl.js';
 import { weightsAt } from './biomes.js';
 import { angleBetween, chartOf } from './sphere.js';
@@ -42,6 +46,18 @@ const soft = (h) => {
   return h;
 };
 
+// A shore, on a world with water: within SHORE metres of the water's level the land lies
+// at a third of its slope, so a coast is a beach and shallows, not the hillside carrying
+// on into the sea. d is metres over the water; what it answers rises with d, and is d
+// from SHORE out.
+export const SHORE = 36;
+export const shoreOf = (d) => {
+  const a = Math.abs(d);
+  if (a >= SHORE) return d;
+  const t = a / SHORE;
+  return d * (0.3 + 0.7 * t * t * (3 - 2 * t));
+};
+
 const heaviest = (w) => {
   let best = 0;
   for (let i = 1; i < w.length; i++) if (w[i] > w[best]) best = i;
@@ -59,15 +75,25 @@ function build(spec) {
   const climateAt = ([x, y, z]) => [clamp01(0.55 * (1 - Math.abs(y)) + 0.45 * stretch(nt(x, y, z))), stretch(nm(x, y, z))];
 
   const ground = groundOf({ ...character, wet: Boolean(spec.water) }, seed + 3, R);
-  const hills = noise3For(seed + 5, { frequency: 1 / 700, octaves: 5 });
+  // (rounder than they were, four octaves at 850 m: the character's own layer carries the
+  // close relief now, and each kind keeps only its share of the hills, ROLL)
+  const hills = noise3For(seed + 5, { frequency: 1 / 850, octaves: 4 });
   const detail = noise3For(seed + 6, { frequency: 1 / 70, octaves: 3 });
+  const roll = HILLS * rough * (ROLL[character.kind] ?? 1);
+  const sea = spec.water ? spec.water.level : null;
   const weightsOf = (dir) => weightsAt(biomes, ...climateAt(dir));
-  const rawWith = (dir, w) => {
+  // the land at dir before its places, and into `g` what it was made of (its rock and silt)
+  const rawWith = (dir, w, g = null) => {
     const [x, y, z] = [dir[0] * R, dir[1] * R, dir[2] * R];
-    const hl = (hills(x, y, z) * 0.5 + 0.5) * HILLS * rough;
-    let h = ground(dir).h + detail(x, y, z) * 3;
+    const hl = (hills(x, y, z) * 0.5 + 0.5) * roll;
+    const land = ground(dir);
+    let h = land.h + detail(x, y, z) * 3;
     for (let i = 0; i < w.length; i++) if (w[i] > 0) h += w[i] * (biomes[i].base + biomes[i].rough * hl);
-    return h;
+    if (g) {
+      g.rock = land.rock;
+      g.sed = land.sed;
+    }
+    return sea === null ? h : sea + shoreOf(h - sea);
   };
   const raw = (dir) => rawWith(dir, weightsOf(dir));
 
@@ -75,32 +101,48 @@ function build(spec) {
     const edge = p.edge ?? Math.max(8, p.r * 0.6);
     return { dir: p.dir, r: p.r, edge, reach: (p.r + edge) / R, h: raw(p.dir) };
   });
-  // the land at dir, the places levelled in
-  const levelled = (dir, h) => {
+  // the land at dir, the places levelled in (a place's ground is its own: no rock, no silt)
+  const levelled = (dir, h, g = null) => {
     for (const p of pads) {
       // (a cheap test first: the chord is shorter than the arc)
       const dx = dir[0] - p.dir[0], dy = dir[1] - p.dir[1], dz = dir[2] - p.dir[2];
       if (dx * dx + dy * dy + dz * dz >= p.reach * p.reach * 1.0001) continue;
       const d = angleBetween(dir, p.dir) * R;
       if (d >= p.r + p.edge) continue;
-      h += (p.h - h) * (1 - smoothstep(p.r, p.r + p.edge, d));
+      const k = 1 - smoothstep(p.r, p.r + p.edge, d);
+      h += (p.h - h) * k;
+      if (g) {
+        g.rock *= 1 - k;
+        g.sed *= 1 - k;
+      }
     }
     return soft(h);
   };
   const heightAt = (dir) => levelled(dir, raw(dir));
-  // (the height and its weights from one read of the climate: a leaf's vertex wants both, ./biomeTint.js)
-  const groundAt = (dir) => {
-    const w = weightsOf(dir);
-    return { h: levelled(dir, rawWith(dir, w)), w };
+  // (the height, its weights and its marks from one read of the climate and the land: a leaf's
+  // vertex and an orbit texel want them all, ./biomeTint.js)
+  // (grain: metres between the asker's samples, 0 for the land itself; coarser than a mark is
+  // wide, the mark fades, ./characters.js's markFade)
+  const groundAt = (dir, grain = 0) => {
+    const g = { h: 0, w: weightsOf(dir), rock: 0, sed: 0 };
+    g.h = levelled(dir, rawWith(dir, g.w, g), g);
+    if (grain > 0) {
+      const keep = markFade(character.kind, grain);
+      g.rock *= keep;
+      g.sed *= keep;
+    }
+    return g;
   };
   const biomeAt = (dir) => heaviest(weightsAt(biomes, ...climateAt(dir)));
-  const sample = (dir) => {
-    const h = heightAt(dir);
+  // (step: metres between the slope's samples; an orbit texel reads its slope across itself)
+  const sample = (dir, step = SLOPE_STEP, grain = 0) => {
+    const g = groundAt(dir, grain);
+    const h = g.h;
     const c = chartOf(dir, R);
-    const s = SLOPE_STEP;
+    const s = step;
     const gx = (heightAt(c.toDir(s, 0)) - heightAt(c.toDir(-s, 0))) / (2 * s);
     const gz = (heightAt(c.toDir(0, s)) - heightAt(c.toDir(0, -s))) / (2 * s);
-    return { h, slope: 1 - 1 / Math.hypot(1, gx, gz), biome: biomeAt(dir) };
+    return { h, slope: 1 - 1 / Math.hypot(1, gx, gz), biome: heaviest(g.w), w: g.w, rock: g.rock, sed: g.sed };
   };
   return { heightAt, biomeAt, climateAt, sample, groundAt };
 }

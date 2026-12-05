@@ -1,0 +1,94 @@
+/* Free roam's HUD on a galaxy world's ground: the compass made readable
+   over a bright sky, the marks for what the far ground holds, the quest
+   line's numbers, the board's rows and the note that a new board is up.
+   After surface.css (the page loads it so), whose classes these extend.
+   Colours are the page's own (--accent, --glass, --line: surface.css). */
+
+/* The compass sat bare on the sky: over Lothal's haze or Hoth's snow its
+   letters went. A scrim under the bar (not a blur: the canvas is redrawn
+   every frame), its ends faded by the bar's own mask, and the letters and
+   distances at full ink with a tight shadow. */
+/* (a mark is its tick, its name and its distance, up to 50 px of them: at 40 the bar's mask cut the distance's feet) */
+.surface-compass { height: 54px; }
+.surface-compass::before {
+  content: '';
+  position: absolute;
+  inset: -8px 0 -2px;
+  z-index: -1;
+  background: linear-gradient(180deg, rgba(6, 8, 14, 0.62), rgba(6, 8, 14, 0.5) 70%, rgba(6, 8, 14, 0));
+}
+.surface-mark-dir { color: rgba(255, 255, 255, 0.86); text-shadow: 0 0 2px rgba(0, 0, 0, 0.9), 0 1px 6px rgba(0, 0, 0, 0.8); }
+.surface-mark :is(b, em) { text-shadow: 0 0 2px rgba(0, 0, 0, 0.9), 0 1px 6px rgba(0, 0, 0, 0.8); }
+.surface-mark em { color: rgba(255, 255, 255, 0.82); font-variant-numeric: tabular-nums; }
+/* what the far ground holds (finds.js): a place found is its short name in the ink of a place of the world's own, one not yet seen a question mark in the job's gold */
+.surface-mark-way i { background: #ffb34a; }
+.surface-mark-way:not([data-found]) b { color: #ffb34a; }
+
+/* the quest line's numbers (QuestLine.jsx): how far, and the clock, on one line under the step */
+.surface-quest-nums { display: flex; gap: 0.6rem; margin: 0.15rem 0 0; min-height: 1.1rem; font-size: 0.8rem; font-weight: 600; font-variant-numeric: tabular-nums; color: rgba(242, 239, 232, 0.86); }
+.surface-quest-far:empty, .surface-quest-time:empty { display: none; }
+.surface-quest-kind { color: rgba(242, 239, 232, 0.72); }
+.surface-quest-link { min-height: 28px; font-size: var(--hud-min, 0.72rem); color: rgba(242, 239, 232, 0.8); }
+@media (pointer: coarse) { .surface-quest-link { min-height: 44px; padding: 0 0.5rem 0 0; } }
+
+/* a new board is up (the page's .surface-comes: it comes for seven seconds and goes; J, and the World tab, have it after) */
+.surface-jobs-cue {
+  display: flex; /* (a line of its own under the count, which keeps its room once it has gone) */
+  width: fit-content;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.35rem 0 0;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid color-mix(in srgb, #ffd36a 60%, transparent);
+  border-radius: 4px;
+  background: var(--glass);
+  color: #f6f3ea;
+  font-size: 0.8rem;
+  font-weight: 600;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.surface-jobs-cue:hover, .surface-jobs-cue:focus-visible { border-color: #ffd36a; }
+@media (pointer: coarse) { .surface-jobs-cue { min-height: 44px; padding: 0 0.85rem; } }
+
+/* the board (JobBoard.jsx): its head stays as the rows scroll, so Close is never scrolled away */
+.surface-board { padding-top: 0; scroll-padding-top: 3.4rem; }
+.surface-board .surface-list-head { position: sticky; top: 0; z-index: 1; margin: 0 -1rem 0.6rem; padding: 0.65rem 1rem 0.5rem; background: rgba(6, 8, 14, 0.96); border-bottom: 1px solid var(--line); }
+.surface-board li button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.surface-board li button:disabled { opacity: 1; }
+.surface-board li button:disabled :is(b, span, small) { color: rgba(242, 239, 232, 0.6); } /* (dimmed by colour, never by fading the row) */
+/* (a row's number is the house cap in the row's own ink, set off by the name's gap: no cap of this file's own) */
+.surface-board li b { display: inline-flex; align-items: center; gap: 0.45rem; }
+.surface-list-on { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 0 0 0.6rem; padding: 0.4rem 0.4rem 0.4rem 0.7rem; border: 1px solid var(--line); border-left: 1px solid var(--accent); border-radius: 6px; font-size: 0.82rem; }
+.surface-list .surface-list-on span { font-size: 0.82rem; color: rgba(242, 239, 232, 0.86); }
+.surface-list-standing { margin: 0 0 0.55rem; font-size: 0.78rem; line-height: 1.4; color: rgba(242, 239, 232, 0.8); }
+.surface-list-standing b { font-size: 0.78rem; color: #ffd36a; }
+.surface-list-pay { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; margin-top: 0.1rem; }
+.surface-list-pay em { font-style: normal; font-weight: 600; letter-spacing: 0.02em; color: rgba(242, 239, 232, 0.9); }
+.surface-list-pay em::after { content: ' ·'; color: rgba(242, 239, 232, 0.5); }
+.surface-list-pay i { font-style: normal; font-weight: 600; letter-spacing: 0; color: rgba(242, 239, 232, 0.8); }
+@media (pointer: coarse) { .surface-board li button { min-height: 44px; } }
+/* (over the compass and the ground its 0.86 let the marks' numbers show through the rows) */
+.surface-board { background: rgba(6, 8, 14, 0.94); }
+
+/* A narrow screen: the line for what you're on goes under the compass, which is 54 px from 82 under the nav's line
+   (surface.css had it at 118, four pixels into a 40 px compass, and over the marks' distances). */
+@media (max-width: 640px) {
+  .surface-quest, .surface-quest-on { top: calc(var(--nav-h, 64px) + 144px); }
+}
+/* (quiet, surface.css puts the line in the top corner from 900 px, beside the compass; the two only clear one another
+   from 1,192, where half the compass's 560 and the line's 316 both fit: till then the line goes under the bar) */
+@media (min-width: 900px) and (max-width: 1191px) {
+  .surface-page[data-quiet] .surface-quest-on { top: calc(env(safe-area-inset-top, 0px) + 76px); }
+}
+
+/* A tablet (a touch screen wider than a phone, which is the touch visitor the worlds have: lib/handheld). Who's
+   talking sat 150 px up and 560 wide in the middle, which is across the Use pill and against the stick at 744 wide.
+   Upright it goes over the height the fight's ring reaches, as a phone's does; on its side it keeps its line and
+   stops short of the two columns (the stick's 146 px and the pill's 290, 300 a side). */
+@media (pointer: coarse) and (min-width: 641px) and (max-width: 1000px) {
+  .surface-talk { bottom: calc(330px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (pointer: coarse) and (min-width: 1001px) {
+  .surface-talk { width: min(560px, calc(100vw - 600px)); }
+}
