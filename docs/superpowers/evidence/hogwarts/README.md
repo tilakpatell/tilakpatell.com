@@ -1306,6 +1306,38 @@ Low’s walls there are still flat colour: low wears no scans, and giving it som
 - **Charms, Potions and the boggart’s “Go there”** (`-g`): like the Patronus’s, each now takes you into its classroom and starts the lesson at its place there; they were held on the lawn’s stretch by where you start. The duelling club keeps the lawn: its room has no place for it. Low, 960 × 540, each twelve seconds after “Go there”: ![](intro9-goto-classrooms.webp)
 - **A lesson’s choices, its toast and the HUD round them** (`-h`): in the boggart’s lesson at 960 × 540 the three jokes’ card lay across the foot’s Leave and Practise prompts and over the Map disc’s edge, and the lesson’s toast across the room’s name and the objective. The card now stands on the prompts, narrow enough to clear the disc; the toast hangs under the brand column (measured) and clears the disc too; on a short screen with a mouse the card is a little tighter so both fit. Before on the left: ![](intro9-lesson-choices.webp)
 
+
+### The second audit, and the boathouse’s stones (`claude/hogwarts-intro-9-i`)
+
+The whole arrival again on `main` at 7cdb5060, a frame a beat at 1280 × 720, on high and on mid, the hall and the lawn after it at the end: ![](intro9-audit2-high.webp) ![](intro9-audit2-mid.webp)
+
+The list it made, and what was done here: the boathouse’s fallen stones were twenty flat faces each, a cut gem in a cave of rock; they are divided once, their points pushed a little in and out, their normals smoothed. The quay’s bollards, rings, the stage’s rails and the barrels’ hoops wore the kit’s bare iron, which with no sky to mirror down there is a black cut-out; they are painted iron now, a worn dull black that takes the torches. The coiled ropes take the wood scan’s grain, fine, for their twist. Before on the left, high, the stones at the quay’s far end: ![](intro9-boathouse-rubble.webp)
+
+The black frame at the stool (≈158.5 s on both tiers) is the scripted dip between the stool and the Hat lengthened by the Hat’s cut linking fifteen shaders (a stall of 2.9 s in this container): four of them are the seated school’s skinned bodies, each with its own bone buffer and so its own program. Warming the Hat’s view during the hall’s walk moved the stall into the walk, where it shows, so that was not kept; the per-body programs are the figures lane’s, passed on.
+
+
+### The first landing after #1516, timed (`claude/hogwarts-intro-9-i`)
+
+The production builds of `main` at 56a61bc2 (before #1516) and 7cdb5060 (after), served locally, cold, 1440 × 900, in this container’s software renderer (so the seconds compare one build with the other, never a real machine’s). From the navigation to the veil lifting; the HUD came up in the same tenth of a second each time, so the veil lifting is the first frame you can act in.
+
+| visit | tier | before (s) | after (s) |
+| --- | --- | --- | --- |
+| first | high | 12.4, 14.3, 11.4 | 12.2, 11.2, 11.6 |
+| first | low | 7.9, 9.2, 11.5 | 10.4, 9.9, 10.4 |
+| returning | high | 17.0, 17.5 | 18.9, 19.3, 17.3 (with the fix below) |
+| returning | low | 14.0, 13.5 | 14.3, 14.9 |
+
+A returning visit opens on the lawn, with no letterbox and the shore’s title, on both builds. But on 7cdb5060 it **was held** as a first visit: the module read the save before the arrival had registered it, the store handed back its envelope, which read as no save at all, and the ground’s scans waited for two seconds of frames on the lawn itself. The save is now registered before it is read (`module.js`, with a test that keeps the store’s envelope); a returning visit on high asks for the ground’s scans before the veil lifts again, a first one still after.
+
+
+### The Entrance Hall’s banners, and `at=` held only for the arrival (`claude/hogwarts-intro-9-i`)
+
+The four house banners over the marble stair were flat cards of one colour each. They are the rooms’ woven cloth now (`rooms/parts/surfaces.js`’s `clothMaterial`, in each house’s colours), hung in two soft folds from the rod, the stripe down the middle and the hem along the foot following the folds. High, the doors’ shot, before above: ![](intro9-banners.webp)
+
+The ground’s hold (#1516) was keyed on any `at=`, so a link or a shot script opening at a pose on the grounds stood on bare ground for two seconds of the world’s frames (twenty to forty of the wall’s in this container). It now holds only when `at=` is an arrival’s beat or part, the same test the module plays the arrival by; tested for a first visit, a returning one, `at=` a beat and `at=` a pose.
+
+For the outside lane: on mid the lawn at 23:56 is bright green under a purple castle whether a visitor came back to it without the arrival (left) or after the whole ride (middle); on high it is dark (right). So it is mid’s own night, not state the arrival leaves behind: ![](intro9-mid-night-lawn.webp)
+
 ## Figures, round nine (`claude/hogwarts-figures-9`, `-b`, `-c`, 2026-12-05)
 
 ### The others in their houses, and the broom’s rider
