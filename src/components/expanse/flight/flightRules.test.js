@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHIP, crashed, forwardOf, stepShip } from './flightRules';
+import { SHIP, burning, crashed, forwardOf, hoverOf, settles, stepShip } from './flightRules';
 
 const at = (o = {}) => ({ x: 0, y: 200, z: 0, pitch: 0, yaw: 0, roll: 0, speed: 100, ...o });
 const none = { pitch: 0, yaw: 0, roll: 0, throttle: 0 };
@@ -11,13 +11,13 @@ const run = (ship, input, seconds, dt = 1 / 60) => {
 
 describe('the ship', () => {
   it('keeps the spec’s numbers', () => {
-    expect(SHIP).toEqual({ speedMin: 40, speedMax: 320, accel: 60, pitchRate: 1.2, yawRate: 0.9, rollRate: 2.4, clearance: 3 });
+    expect(SHIP).toEqual({ speedMin: 40, speedMax: 320, accel: 60, pitchRate: 1.2, yawRate: 0.9, rollRate: 2.4, clearance: 3, hover: 60, burn: 560, burnAccel: 110, climb: 45, strafe: 35 });
   });
 
-  it('speeds up by accel a second, to speedMax at most', () => {
+  it('speeds up by accel a second to speedMax, and slows to a standstill', () => {
     expect(run(at(), { ...none, throttle: 1 }, 1).speed).toBeCloseTo(160, 6);
-    expect(run(at({ speed: 300 }), { ...none, throttle: 1 }, 1).speed).toBe(SHIP.speedMax);
-    expect(run(at({ speed: 60 }), { ...none, throttle: -1 }, 1).speed).toBe(SHIP.speedMin);
+    expect(run(at({ speed: 300 }), { ...none, throttle: 1 }, 0.3).speed).toBeCloseTo(318, 6);
+    expect(run(at({ speed: 60 }), { ...none, throttle: -1 }, 2).speed).toBe(0);
   });
 
   it('flies straight ahead, down −z, with no input', () => {
@@ -64,6 +64,73 @@ describe('the ship', () => {
     const f = forwardOf({ pitch: 0, yaw: Math.PI / 2 });
     expect(f[0]).toBeCloseTo(-1, 9);
     expect(f[2]).toBeCloseTo(0, 9);
+  });
+});
+
+describe('the afterburner', () => {
+  it('burns past speedMax while the throttle is held at the top, to SHIP.burn', () => {
+    const s = run(at({ speed: SHIP.speedMax }), { ...none, throttle: 1 }, 1);
+    expect(s.speed).toBeCloseTo(SHIP.speedMax + SHIP.burnAccel, 6);
+    expect(burning(s)).toBe(true);
+    expect(run(s, { ...none, throttle: 1 }, 10).speed).toBe(SHIP.burn);
+  });
+
+  it('eases back down to speedMax once let go, never under it', () => {
+    const s = run(at({ speed: SHIP.burn }), none, 20);
+    expect(s.speed).toBe(SHIP.speedMax);
+    expect(burning(s)).toBe(false);
+  });
+});
+
+describe('hovering', () => {
+  it('holds from a standstill and lets go by SHIP.hover', () => {
+    expect(hoverOf(0)).toBe(1);
+    expect(hoverOf(SHIP.hover)).toBe(0);
+    expect(hoverOf(SHIP.hover / 2)).toBeCloseTo(0.5, 6);
+  });
+
+  it('stays where it is at a standstill with no input', () => {
+    const s = run(at({ speed: 0 }), none, 2);
+    expect(s.x).toBeCloseTo(0, 9);
+    expect(s.y).toBeCloseTo(200, 9);
+    expect(s.z).toBeCloseTo(0, 9);
+  });
+
+  it('sinks under W and rises under S, its nose kept level', () => {
+    const down = run(at({ speed: 0 }), { ...none, pitch: -1 }, 1);
+    expect(down.y).toBeCloseTo(200 - SHIP.climb, 6);
+    expect(down.pitch).toBe(0);
+    expect(down.vy).toBeCloseTo(-SHIP.climb, 6);
+    expect(run(at({ speed: 0 }), { ...none, pitch: 1 }, 1).y).toBeCloseTo(200 + SHIP.climb, 6);
+  });
+
+  it('brings a pitched nose level as it slows into a hover', () => {
+    expect(Math.abs(run(at({ speed: 0, pitch: 0.8 }), none, 3).pitch)).toBeLessThan(0.01);
+  });
+
+  it('slides sideways under a bank rather than turning', () => {
+    const s = run(at({ speed: 0 }), { ...none, roll: 1 }, 1);
+    expect(s.yaw).toBeCloseTo(0, 9);
+    expect(s.x).toBeGreaterThan(20);
+    expect(Math.abs(s.roll)).toBeLessThanOrEqual(0.3 + 1e-9);
+  });
+
+  it('turns on the spot twice as fast as it does flying', () => {
+    expect(stepShip(at({ speed: 0 }), { ...none, yaw: 1 }, 0.1).yaw).toBeCloseTo(SHIP.yawRate * 0.2, 9);
+  });
+});
+
+describe('settles', () => {
+  it('is slow, level and gentle enough to touch down', () => {
+    expect(settles({ speed: 0, pitch: 0, vy: -10 })).toBe(true);
+    expect(settles({ speed: 200, pitch: 0, vy: 0 })).toBe(false);
+    expect(settles({ speed: 20, pitch: -0.6, vy: 0 })).toBe(false);
+    expect(settles({ speed: 20, pitch: 0, vy: -30 })).toBe(false);
+  });
+
+  it('is never a ship found buried in the ground', () => {
+    expect(settles({ y: 41, speed: 0, pitch: 0, vy: 0 }, 40)).toBe(true);
+    expect(settles({ y: 30, speed: 0, pitch: 0, vy: 0 }, 40)).toBe(false);
   });
 });
 
