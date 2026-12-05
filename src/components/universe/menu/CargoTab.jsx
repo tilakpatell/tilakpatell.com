@@ -61,18 +61,21 @@ export default function CargoTab({ hold = null, manifest = null, wear = 0, onUse
         </dl>
       </section>
       <section className="fm-hold" aria-label="The hold">
-        <div className="fm-hold-head">
-          <h3 className="fm-h">The hold</h3>
-          <span className="fm-muted">
-            {n(used)} of {n(room)} room{worth > 0 ? ` · ${CARGO.worth(worth)}` : ''}
+        {/* (the hold's head, its room and the family bar: pinned over the cards as they scroll, above the body's edge fade) */}
+        <div className="fm-hold-top">
+          <div className="fm-hold-head">
+            <h3 className="fm-h">The hold</h3>
+            <span className="fm-muted">
+              {n(used)} of {n(room)} room{worth > 0 ? ` · ${CARGO.worth(worth)}` : ''}
+            </span>
+          </div>
+          {/* (the hold's room, filled by family: each its colour) */}
+          <span className="fm-hold-fill" role="img" aria-label={CARGO.fill(used, room)}>
+            {(manifest?.families ?? []).map((f) => (
+              <span key={f.family} data-family={f.family} style={{ '--w': f.n / Math.max(1, room), '--c': f.colour }} />
+            ))}
           </span>
         </div>
-        {/* (the hold's room, filled by family: each its colour) */}
-        <span className="fm-hold-fill" role="img" aria-label={CARGO.fill(used, room)}>
-          {(manifest?.families ?? []).map((f) => (
-            <span key={f.family} data-family={f.family} style={{ '--w': f.n / Math.max(1, room), '--c': f.colour }} />
-          ))}
-        </span>
         {rows.length > 0 && (
           <ul className="fm-goods">
             {rows.map((g) => (

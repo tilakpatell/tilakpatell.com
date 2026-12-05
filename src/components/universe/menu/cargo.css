@@ -1,6 +1,8 @@
 /* The Cargo tab's hold (CargoTab.jsx): the room filled by family, then a card a good, each in its own colour */
 .good-icon { flex: none; display: block; }
-.fm-hold-fill { display: flex; height: 8px; margin: 0 0 0.9rem; overflow: hidden; border-radius: 4px; background: var(--pause-slot); }
+/* (pinned at the body's top as the cards scroll: over the kit's edge fade, pause.css's .hud-pause-view::before at z-index 1) */
+.fm-hold-top { position: sticky; z-index: 2; top: -1.4rem; /* (the body's own padding, pause.css: flush with its edge, no cards showing over the head) */ margin: 0 0 0.9rem; padding: 0.15rem 0 0.6rem; background: var(--pause-bg); }
+.fm-hold-fill { display: flex; height: 8px; margin: 0; overflow: hidden; border-radius: 4px; background: var(--pause-slot); }
 .fm-hold-fill > span { flex: none; width: calc(var(--w, 0) * 100%); background: var(--c, var(--pause-accent)); }
 .fm-hold-fill > span + span { box-shadow: inset 1px 0 0 rgb(0 0 0 / 0.35); }
 .fm-goods { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
@@ -29,6 +31,9 @@
 .fm-good-use { justify-self: start; margin-top: 0.3rem; }
 .fm-good-use:disabled { opacity: 0.6; cursor: default; }
 .fm-job .good-icon { flex: none; }
+@media (max-width: 640px), (max-height: 520px) {
+  .fm-hold-top { top: -1rem; } /* (the kit's padding on a phone's sheet) */
+}
 @media (pointer: coarse) {
   .fm-good-use { min-height: 44px; }
 }

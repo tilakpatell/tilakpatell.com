@@ -132,7 +132,6 @@ try {
       await page.locator('canvas').first().click({ position: { x: 5, y: 5 }, force: true }).catch(() => {});
     }
     await page.waitForTimeout(600);
-    await page.locator('.fm-hold').scrollIntoViewIfNeeded().catch(() => {});
     await page.screenshot({ path: join(OUT, `cargo-${size.name}${BEFORE ? '-before' : ''}.png`) });
     const cards = await page.locator('.fm-good').count();
     check(cards >= 6, `${size.name}: the Cargo tab draws ${cards} cards`);
@@ -140,7 +139,22 @@ try {
     check(/31 sectors out/.test(story), `${size.name}: the pure void crystal’s story: ${story}`);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
     check(wide, `${size.name}: no sideways scroll`);
+    // the hold's head at rest: the body opens at its top, no fade over it
+    const rest = await page.evaluate(() => ({ top: document.querySelector('.hud-pause-body')?.scrollTop ?? -1, less: document.querySelector('.hud-pause-view')?.hasAttribute('data-less') }));
+    check(rest.top === 0 && !rest.less, `${size.name}: the tab opens at its top with no fade over the head (scrollTop ${rest.top})`);
     if (!BEFORE) {
+      // scrolled, the hold's head stays pinned at the body's top, over the fade
+      const pinned = await page.evaluate(() => {
+        const body = document.querySelector('.hud-pause-body');
+        const top = document.querySelector('.fm-hold-top');
+        body.scrollTop = 200;
+        const b = body.getBoundingClientRect().top;
+        const t = top.getBoundingClientRect().top;
+        const z = window.getComputedStyle(top).zIndex;
+        body.scrollTop = 0;
+        return { gap: Math.round(t - b), z };
+      });
+      check(Math.abs(pinned.gap) <= 2 && Number(pinned.z) > 1, `${size.name}: scrolled, the hold's head stays pinned over the fade (${pinned.gap} px from the top, z ${pinned.z})`);
       await page.locator('.fm-good-use').click();
       const wear = await page.evaluate(() => window.__universeDebug.market().wearOf('rv'));
       check(Math.abs(wear - 0.3) < 1e-6, `${size.name}: a hull patch took the wear from 60% to ${Math.round(wear * 100)}%`);
