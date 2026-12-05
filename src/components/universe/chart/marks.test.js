@@ -21,8 +21,12 @@ describe('the chart’s marks', () => {
     for (const m of MOONS) expect(markById(m.id).kind).toBe('moon');
     expect(markById('experience')).toMatchObject({ kind: 'station', levels: ['system'] });
     expect(['veil', 'maw', 'ember', 'rmportal', 'aurelia'].map((id) => markById(id).shape)).toEqual(['cloud', 'hole', 'star', 'portal', 'dot']);
-    expect(markById('chart:home')).toMatchObject({ name: CHART_VIEWS.home.name, pickable: false, levels: ['neighbourhood', 'universe'] });
-    expect(markById('chart:curve')).toMatchObject({ name: CHART_VIEWS.rickmorty.name, at: SECTORS.rickmorty.origin, levels: ['neighbourhood', 'universe'] });
+    // (a part of space's name is at every level: whether it's on the chart is its group's to say, groups.js)
+    const every = ['system', 'neighbourhood', 'universe'];
+    expect(markById('chart:home')).toMatchObject({ name: CHART_VIEWS.home.name, pickable: false, levels: every, sub: '6 stations', group: 'chart:core' });
+    expect(markById('chart:curve')).toMatchObject({ name: CHART_VIEWS.rickmorty.name, at: SECTORS.rickmorty.origin, levels: every });
+    expect(markById('chart:core')).toMatchObject({ name: 'The Core', at: [0, 0, 0], group: null });
+    expect(['experience', 'maw', 'marvel', 'citadel', 'rmportal'].map((id) => markById(id).group)).toEqual(['chart:home', 'chart:core', 'chart:heroes', 'chart:curve', 'chart:rift']);
     for (const m of MOONS) expect(markById(m.id).levels).toEqual(['system']);
     for (const id of ['citadel', 'curvesun', 'rmportal-back']) expect(markById(id).levels).toEqual(['system']);
     expect(markById('rmportal').levels).toContain('neighbourhood');
