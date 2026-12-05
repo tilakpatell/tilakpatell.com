@@ -4,7 +4,10 @@
 //
 // The air (airspaceOf): the castle’s parts stood up as solids to their
 // heights and the landmarks to theirs (rules/airspace.js), the forest’s
-// crowns as a floor you skim and can’t sink through, the lake a floor you
+// crowns as a floor you skim and can’t sink through (and a lone tree’s crown
+// the same, where it stands: the scatter’s trees, placed as it places them),
+// the boats at the jetty, the standing stones and the pitch’s towers stood up
+// as the castle is, a shut gate’s leaves in the way until it opens, the lake a floor you
 // skim and can’t land on, a slope too steep to stand on the same; the
 // grounds’ edge a wind that turns you home, with a mist thickening in it.
 // Where you land on a flat top (a wall walk, a battlemented roof) the walk
@@ -31,8 +34,11 @@ import { EDGE, castleSolids, landmarkSolids, roofAt } from '../rules/airspace';
 import { COURSES, HATS, better, clock, found, newRun, stepRun } from '../rules/courses';
 import { edgeOf, settle } from '../rules/flight';
 import { CASTLE_FLOOR } from '../rules/places';
-import { PLAN, spans } from '../world/castle/plan';
-import { cover, heightAt, isWater, slopeAt } from '../world/terrain';
+import { DOORS, PLAN, spans } from '../world/castle/plan';
+import { CELL } from '../world/ground';
+import { PLACED } from '../world/placed';
+import { treesIn } from '../world/scatter';
+import { HALF, cover, heightAt, isWater, slopeAt } from '../world/terrain';
 import { makeProp } from './props';
 import { readSave, writeSave } from './school';
 import { createSpellSounds } from './spellSounds';
@@ -47,10 +53,65 @@ const BROOM_REACH = 2.4; // m: near enough the broom on the ground to get on it
 const HINT_AFTER = 50; // s outside before the first minutes’ toast
 const MIST = 5; // the fog’s density deep in the edge’s wind, times what it was
 const SPRAY = 3; // m over the water under which the broom throws spray
+// (what the placed models stand to over their ground, and how wide, where nothing else stands them up)
+const PLACED_TALL = { boat: [1.4, 1.3], 'standing-stone': [4.5, 0.9], stand: [19, 4.2] };
+
+// The placed models a broom would fly through (play/air.js’s alone: the walk has its own colliders), as solids.
+export function placedSolids(placed = PLACED, ground = heightAt) {
+  return placed
+    .filter((p) => PLACED_TALL[p.model])
+    .map((p, i) => {
+      const [tall, r] = PLACED_TALL[p.model];
+      const foot = p.y ?? ground(p.at[0], p.at[1]);
+      return { id: `air-${p.model}-${i}`, x: p.at[0], z: p.at[1], r: (p.r ?? r) * (p.s ?? 1), y0: -Infinity, y1: foot + tall * (p.s ?? 1) };
+    });
+}
+
+// The gates’ leaves (castle/plan.js’s DOORS of kind 'gate'), each a thin box up to its height, its top moved
+// below the ground while the gate stands open (gateSolids’ open(id, k), k 0…1 open).
+// (a gate with no height of its own stands on the ground: the greenhouse's door)
+export function gateSolids(doors = DOORS, ground = heightAt) {
+  const solids = doors
+    .filter((d) => d.kind === 'gate')
+    .map((d) => {
+      const top = (d.y ?? ground(d.at[0], d.at[1])) + d.h;
+      return { id: `gate-${d.id}`, x: d.at[0], z: d.at[1], w: d.w, d: 0.6, turn: (d.faces ?? 0) + Math.PI / 2, y0: -Infinity, y1: top, top };
+    });
+  return {
+    solids,
+    open(id, k) {
+      const s = solids.find((g) => g.id === `gate-${id}`);
+      if (s) s.y1 = k >= 0.6 ? -Infinity : s.top;
+    },
+  };
+}
 
 export function airspaceOf(grounds, { level = 0 } = {}) {
   // (and the bridges’ piers and the covered bridge’s roof, which the plan’s outlines don’t give)
-  const solids = [...castleSolids(PLAN, { floor: CASTLE_FLOOR, ground: heightAt }), ...spans(PLAN), ...landmarkSolids(grounds.landmarks?.colliders ?? [], heightAt)];
+  const gates = gateSolids();
+  const solids = [
+    ...castleSolids(PLAN, { floor: CASTLE_FLOOR, ground: heightAt }),
+    ...spans(PLAN),
+    ...landmarkSolids(grounds.landmarks?.colliders ?? [], heightAt),
+    ...placedSolids(),
+    ...gates.solids,
+  ];
+  // (the lone trees, a ground cell’s at a time, as the scatter placed them for this tier)
+  const trees = new Map();
+  const treesOf = (i, j) => {
+    const key = i * 64 + j;
+    if (!trees.has(key)) trees.set(key, grounds.land ? treesIn(grounds.land, i, j, { tier: grounds.tier ?? 'high' }) : []);
+    return trees.get(key);
+  };
+  const loneTop = (x, z) => {
+    let top = -Infinity;
+    // (a crown reaches at most a dozen metres from its trunk: the cells within that of the point)
+    const at = (v) => Math.floor((v + HALF) / CELL);
+    for (let i = at(x - 12); i <= at(x + 12); i++)
+      for (let j = at(z - 12); j <= at(z + 12); j++)
+        for (const t of treesOf(i, j)) if (t.top > top && (x - t.x) ** 2 + (z - t.z) ** 2 < t.r * t.r) top = t.top;
+    return top;
+  };
   // (the forest’s crowns, a cell at a time: the cover’s noise is too dear to read at the flight’s every slice)
   const crowns = new Map();
   const treeTop = (x, z) => {
@@ -63,11 +124,15 @@ export function airspaceOf(grounds, { level = 0 } = {}) {
       top = k > 0.15 ? h + CROWNS * k : -Infinity;
       crowns.set(key, top);
     }
-    return top;
+    return Math.max(top, loneTop(x, z));
   };
   let standY = null;
   return {
     solids,
+    // (a gate’s leaves out of the way as it opens: the doors read each step the broom flies)
+    step() {
+      if (grounds.doors?.state) for (const g of gates.solids) gates.open(g.id.slice(5), grounds.doors.state(g.id.slice(5)) ?? 0);
+    },
     edge: EDGE,
     treeTop,
     floor: (x, z, y) => Math.max(grounds.groundAt(x, z, y), level + 0.2, treeTop(x, z)),
@@ -324,6 +389,7 @@ export function createFlight({ rt, scene, house, broom, wand, walker, school, te
     },
     step(dt, input, { busy = false } = {}) {
       const indoors = Boolean(inside());
+      if (broom.riding) space.step?.();
       // (the broom’s yours once the lesson’s done: looked at now and then, not every frame)
       if ((poll -= dt) <= 0) {
         poll = 1;

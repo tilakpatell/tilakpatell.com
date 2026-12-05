@@ -17,6 +17,8 @@
 //   placementsFor(land, i, j, { tier }) → [{ model, x, y, z, yaw, scale, tint }] (pure, seeded by the cell)
 //   createScatter({ kitFor, tier }) → kitScatter’s, its pools’ reach from the rows
 //   rngOf(seed) → () → 0…1
+//   TREES: { model: { height, crown } } the kit’s trees’ heights and crowns’ radii at scale 1 (its index.json’s)
+//   treesIn(land, i, j, { tier }) → [{ x, z, top, r }]: a cell’s trees as a broom meets them (pure: play/air.js)
 
 import { createKitScatter } from '../../../lib/three/kitScatter';
 import { placeById } from '../rules/places';
@@ -71,6 +73,17 @@ export const ROWS = [
   { model: 'Rock_Medium_1', on: 'strand', per100: 0.08, clump: 2, spread: 3, scale: [0.4, 0.9], slope: 1, tint: STONE },
   { model: 'Pebble_Round_1', on: 'strand', per100: 1.2, clump: 6, spread: 3, scale: [0.8, 1.6], slope: 1, kind: 'grass', tint: STONE },
 ];
+
+// the kit’s trees at scale 1 (public/kit/hogwarts/index.json’s height and radius; the test holds them to it):
+// how tall, and how wide the crown a broom flies into
+export const TREES = {
+  Birch_3: { height: 12.93, crown: 5.21 },
+  CommonTree_1: { height: 7.02, crown: 3.14 },
+  GiantPine_3: { height: 12.82, crown: 8.78 },
+  Pine_2: { height: 7.14, crown: 3.88 },
+  Pine_4: { height: 10, crown: 3.95 },
+  Pine_5: { height: 8.49, crown: 4.47 },
+};
 
 // how far each pool draws its items (its far stand-ins out to here), by tier:
 // the forest’s pines out to where the canopy (canopy.js) takes over
@@ -189,6 +202,14 @@ export function placementsFor(land, i, j, { tier = 'high', rows = ROWS } = {}) {
     }
   }
   return out;
+}
+
+// A cell’s trees as solids for the broom: the top of each crown over the ground it stands on and its radius
+// (a little inside the kit’s, which takes in the branches’ tips), placed as the pools place them.
+export function treesIn(land, i, j, { tier = 'high' } = {}) {
+  return placementsFor(land, i, j, { tier })
+    .filter((it) => TREES[it.model])
+    .map((it) => ({ x: it.x, z: it.z, top: it.y + TREES[it.model].height * it.scale, r: TREES[it.model].crown * it.scale * 0.8 }));
 }
 
 export function createScatter({ kitFor, tier = 'high' } = {}) {

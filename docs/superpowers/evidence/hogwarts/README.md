@@ -1245,3 +1245,13 @@ What this leaves in place is a check that a room enters with a clean console. `C
 | astronomy | 0 |
 
 Page errors: none. The warnings logged are the software renderer’s own, which every world says in this container: WebGL’s ReadPixels format and stalls, “WebGPU is not available”, a missing `uv` attribute and a `roughness` set on a Lambert material.
+
+## Outside, ninth pass: what a broom meets on the grounds (`claude/hogwarts-outside-9-c`, 2026-12-05)
+
+A broom flew straight through the lone trees on the lawns, the moor and the lakeside, the four boats at the jetty, the stone circle, the pitch’s towers and a shut gate’s leaves: `play/air.js` knew the castle, the landmarks and the forest’s roof only. Now:
+
+- **Trees**: every tree the scatter places (`scatter.js`’s `treesIn`, the same rule, cell and tier as the pools draw by) is a crown the broom skims over, as the forest’s roof is, and can’t land under. 4,239 trees on high, 2,586 on low; read a 200 m cell at a time, cached.
+- **Placed models**: the boats, the eleven standing stones and the pitch’s six towers stood up to their heights (`placedSolids`).
+- **Gates**: each gate’s leaves a thin box up to its height (the greenhouse’s door on the ground under it), out of the way once it is more than 0.6 open, read off the doors each step the broom flies (`gateSolids`).
+
+Tested in `play/air.test.js` (pure: the trees against the scatter’s own placements and the kit’s heights, a boat’s top over the water, a gate shut and open). No picture: nothing drawn changes. Loaded on `high` with the broom up: no page error.
