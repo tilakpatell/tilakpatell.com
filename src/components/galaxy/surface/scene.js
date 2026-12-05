@@ -74,10 +74,13 @@ import { buildGalaxyShip } from '../fleet';
 import { audioContext } from '../../../lib/audio';
 import { SURFACE_MODELS } from './catalog';
 import { HALF, heightGrid, makeHeight } from './terrain';
-import { createRoam, roamGround, roamOn } from './roam';
+import { createGroundFar } from './groundFar';
+import { createRoam, roamGround, roamOn, sameGround, wildsFor } from './roam';
 import { createJobs } from './jobPlay';
 import { jobsOn } from './jobs';
 import { laidOn, regionsAround, waysideAt } from './wayside';
+import { createFinds } from './finds';
+import { PIN, farOf, parts, say as sayMark, wayMark } from './compassBar';
 import { createMarks, groundBuild, groundGeometry, groundMaterial, groundMesh } from './ground';
 import { lavaFilm } from './lavaFilm';
 import { floatPose } from './floats';
@@ -139,7 +142,7 @@ import { RULES as ASSAULT } from './missions/assault';
 import { garrisonLife, garrisonProbe } from './garrison';
 import { createGround, landingFor } from './ground/index';
 import { standable } from './sites/validity';
-import { floraTint, livingRows } from './flora';
+import { floraTint, livingRows, wildFlora } from './flora';
 import { coverAt } from './grass';
 import { createLiving, keepOf, shadeOf } from './living';
 import { createFlocks } from './flocks';
@@ -386,7 +389,9 @@ export async function create(canvas, ctx) {
   // (free roam with no mission: no edge, the ground moving round you, its
   // mountain rings breaking into ranges past them: roam.js)
   const roaming = roamOn(site, mission);
-  const height = makeHeight(roaming ? roamGround(await levelGround(site.ground)) : await levelGround(site.ground), { relief: amounts.relief });
+  // (in the roam, its far land past the rings too, of the world's own kind: lib/land/wilds.js)
+  const land = roaming ? roamGround(await levelGround(site.ground), site) : await levelGround(site.ground);
+  const height = makeHeight(land, { relief: amounts.relief });
   // (and what the map itself places: its creatures, droids and vehicles where the game stood them)
   const placed = await levelPlaced(site);
   // (and the cells its pieces fill, which the world's own solid scatter keeps out of)
@@ -431,15 +436,19 @@ export async function create(canvas, ctx) {
   const pieces = groundPieces(site);
   // (the cover, the bushes and the trees that stream round you, living.js;
   // null where the rings above are laid once)
-  const live = livingRows(site);
+  // (in the roam, a world with none of its own grows its far land's past its reach: flora.js's wildFlora)
+  const grown = (roaming && wildFlora(site, wildsFor(site))) || site;
+  const wildFrom = grown === site ? 0 : site.reach + 60;
+  const live = livingRows(grown);
   const liveSeed = site.ground.seed ?? 1;
   let groundMap = null;
+  let shade = [];
   if (pieces.map) {
-    const shade = scattered.flatMap(({ s, items }) => {
+    shade = scattered.flatMap(({ s, items }) => {
       const canopy = s.canopy ?? SCATTER[s.kind]?.canopy; // (a kit tree's row says its own: flora.js)
       return canopy ? items.map((it) => ({ at: it.at, r: canopy * it.scale })) : [];
     });
-    if (live) shade.push(...shadeOf(live.trees, { level, seed: liveSeed, height: grid.heightAt, keep: keepOf({ site, heightAt: grid.heightAt, avoid, busy: inBusy, wade }), half: HALF }));
+    if (live) shade.push(...shadeOf(live.trees, { level, seed: liveSeed, height: grid.heightAt, keep: keepOf({ site, heightAt: grid.heightAt, avoid, busy: inBusy, wade, inside: wildFrom }), half: HALF }));
     // (the grid it paints from read where it is now: the free roam moves it, roam.js)
     const painter = groundPainter(site, { heightAt: (x, z) => paintGrid.heightAt(x, z), normalAt: (x, z, e) => paintGrid.normalAt(x, z, e) }, { shade });
     const mapSize = amounts.map;
@@ -495,7 +504,7 @@ export async function create(canvas, ctx) {
   // (the scatter casts its shadow only near you: near.js; a kit model it's
   // given is in the house's look from the start)
   const shadowPhase = sun.castShadow ? createShadowPhase(scene, sun) : null;
-  const placer = createPlacer({ parent: scene, kit, world, warm, shadowOnly: shadowPhase?.only ?? null, seated: amounts.seat, house, kitTint: floraTint(site), models, props: PROPS, scatter: SCATTER });
+  const placer = createPlacer({ parent: scene, kit, world, warm, shadowOnly: shadowPhase?.only ?? null, seated: amounts.seat, house, kitTint: floraTint(grown), models, props: PROPS, scatter: SCATTER });
   // the game's own level, cell by cell round you (lane L; null for a world without one)
   // (its engine, when the pack has the game's shapes and this isn't a phone or
   // the low tier: the player onto the soldier's body, the bolts onto its ray,
@@ -539,11 +548,11 @@ export async function create(canvas, ctx) {
   // placer's kit; nothing where your ship comes down (`clearings`, once known)
   const clearings = [];
   const living = live
-    ? createLiving({ rows: live, kitFor: placer.kitFor, level, seed: liveSeed, height: (x, z) => world.heightAt(x, z), keep: keepOf({ site, heightAt: (x, z) => world.heightAt(x, z), solids: world.solids, avoid, clearings, busy: inBusy, wade, ...(roaming ? { bound: Infinity, edge: Infinity } : {}) }), cover: site.grass ? (x, z) => coverAt(grid, site, x, z) : null, solids: world.solids })
+    ? createLiving({ rows: live, kitFor: placer.kitFor, level, seed: liveSeed, height: (x, z) => world.heightAt(x, z), keep: keepOf({ site, heightAt: (x, z) => world.heightAt(x, z), solids: world.solids, avoid, clearings, busy: inBusy, wade, ...(roaming ? { bound: Infinity, edge: Infinity, inside: wildFrom } : {}) }), cover: site.grass ? (x, z) => coverAt(grid, site, x, z) : null, solids: world.solids })
     : null;
   if (living) {
     scene.add(living.group);
-    living.fill(...site.land.at);
+    if (!wildFrom) living.fill(...site.land.at);
   }
   // the ground round you as you go, in the free roam (roam.js): the grid,
   // its mesh, the walker's ground, the map and the look's square moved on
@@ -556,10 +565,13 @@ export async function create(canvas, ctx) {
         map: groundMap,
         // (the mesh made over the move's frames, not on the frame it goes in)
         build: groundBuild,
+        // (all of a move made in a worker where there is one, and only put in here: groundFar.js)
+        remote: createGroundFar({ workers: rt?.workers, site, ground: land, relief: amounts.relief, grid: amounts.grid, map: groundMap, mapSize: amounts.map, shade }),
         onGrid(next) {
           paintGrid = next;
         },
         onMove(next, made) {
+          const was0 = grid.centre;
           grid = next;
           world.heightAt = next.heightAt;
           const was = ground.geometry;
@@ -567,7 +579,8 @@ export async function create(canvas, ctx) {
           was.dispose();
           gmat.uniforms.uCentre?.value.set(...next.centre);
           marks.moveTo(...next.centre);
-          living?.relay();
+          // (laid again only where the ground under it changed: not in the fine square both grids share)
+          living?.relay(sameGround(was0, next.centre));
         },
       })
     : null;
@@ -590,6 +603,8 @@ export async function create(canvas, ctx) {
         }
       }
     : null;
+  // (what's out there found as you walk up to it, kept, and on the compass: finds.js)
+  const finds = roaming ? createFinds({ site, height, found: props.finds ?? [], emit }) : null;
   // (and its biome's birds, over its places: flocks.js)
   const flocks = createFlocks(site.air?.flocks, { heightAt: world.heightAt, reduced });
   if (flocks) scene.add(flocks.group);
@@ -888,7 +903,7 @@ export async function create(canvas, ctx) {
   const spawnAt = onFoot ? [...mission.start] : [landAt[0] + out.x * (shipBox.w + 2.5), landAt[1] + out.z * (shipBox.w + 2.5)];
   // free roam's work (jobs.js): anywhere dry, in reach, clear of what's built and not too steep
   const jobOk = (p) => standable(site, p) && Math.hypot(p[0] - landAt[0], p[1] - landAt[1]) < world.reach - 40 && world.normalAt(p[0], p[1])[1] > 0.85 && !world.solids.near(p[0], p[1], 6).some((o) => pushOut(o, p[0], p[1], 6));
-  jobs = createJobs({ site, on: jobsOn(site, mission), effects: ctx.effects, home: spawnAt, ok: jobOk, emit });
+  jobs = createJobs({ site, on: jobsOn(site, mission), effects: ctx.effects, home: spawnAt, ok: jobOk, emit, waysides: finds ? (from, reach) => finds.around(from[0], from[1], reach) : null });
   const you = walker(spawnAt[0], spawnAt[1], groundAt(world, ...spawnAt), onFoot ? mission.yaw : site.land.yaw + 0.5);
   const mateAt = [spawnAt[0] + out.x * 1.6, spawnAt[1] + out.z * 1.6];
   const mate = walker(mateAt[0], mateAt[1], groundAt(world, ...mateAt), you.yaw);
@@ -3352,6 +3367,7 @@ export async function create(canvas, ctx) {
     }
     const p = me().st;
     const span = Math.PI * 0.75; // the bar's half-width, in radians
+    let questFar = ''; // (how far what you're on is, for the page's line of it: props.far)
     for (const m of compassMarks) {
       const id = m.dataset.id;
       let at;
@@ -3381,16 +3397,29 @@ export async function create(canvas, ctx) {
       else if (id === 'e') at = [p.x - 1000, p.z];
       else if (id === 's') at = [p.x, p.z - 1000];
       else if (id === 'w') at = [p.x + 1000, p.z];
-      else at = site.places.find((q) => q.id === id)?.at;
+      else if (id.startsWith('way:')) {
+        // (the pool for what the far ground holds: finds.js's nearest few)
+        const way = finds?.marks[Number(id.slice(4))];
+        if (!way) {
+          setStyle(m, 'opacity', '0');
+          continue;
+        }
+        wayMark(m, way);
+        at = way.at;
+      } else at = site.places.find((q) => q.id === id)?.at;
       if (!at) continue;
       const a = wrap(Math.atan2(at[0] - p.x, at[1] - p.z) - state.cam.yaw);
-      const x = (-a / span) * 0.5 * compassW;
       const on = Math.abs(a) < span;
+      // (what you're on never leaves the bar: behind you, its mark waits at that side's end, short of where the bar fades)
+      const pinned = id === 'quest';
+      const x = (-(pinned ? Math.max(-span * PIN, Math.min(span * PIN, a)) : a) / span) * 0.5 * compassW;
       setStyle(m, 'transform', `translateX(${x.toFixed(1)}px)`);
-      setStyle(m, 'opacity', on ? (1 - (Math.abs(a) / span) ** 3).toFixed(2) : '0');
-      const d = m.querySelector('.d');
-      if (d && (state.t * 4) % 1 < 0.3) d.textContent = `${Math.round(Math.hypot(at[0] - p.x, at[1] - p.z))} m`;
+      setStyle(m, 'opacity', pinned ? '1' : on ? (1 - (Math.abs(a) / span) ** 3).toFixed(2) : '0');
+      const far = farOf(m, Math.hypot(at[0] - p.x, at[1] - p.z));
+      sayMark(parts(m).d, far);
+      if (pinned) questFar = far;
     }
+    sayMark(props.far?.current, questFar);
   }
 
   const size = { w: 1, h: 1 };
@@ -3663,7 +3692,9 @@ export async function create(canvas, ctx) {
     placer.update(t, dt, me().st);
     roam?.update(me().st.x, me().st.z);
     comeOn?.(me().st.x, me().st.z);
-    living?.update(me().st.x, me().st.z, camera, dt);
+    finds?.update(me().st.x, me().st.z);
+    // (the far land's own cover from the core's edge on: none of it, nor its kit, at the landing)
+    if (!wildFrom || living?.stats.tiles || Math.hypot(me().st.x, me().st.z) > wildFrom - 300) living?.update(me().st.x, me().st.z, camera, dt);
     flocks?.update(dt);
     gameLevel?.update([me().st.x, me().st.z]);
     // (lane N4: the level's stream paused by its data budget, told the HUD as it begins and ends)
@@ -4321,7 +4352,8 @@ export async function create(canvas, ctx) {
       const p = me().st;
       for (let i = 0; i < 4 && !roam.update(p.x, p.z, Infinity); i++);
       p.y = groundAt(world, p.x, p.z, 1e4, 1e4);
-      living?.fill(p.x, p.z);
+      // (the far land's own cover only from the core's edge on, as in play)
+      if (!wildFrom || Math.hypot(p.x, p.z) > wildFrom - 300) living?.fill(p.x, p.z);
       ctx.invalidate();
       return { centre: roam.centre, ...roam.stats };
     },

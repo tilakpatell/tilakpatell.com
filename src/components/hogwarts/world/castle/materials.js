@@ -23,8 +23,9 @@
 //
 // Moss in the joints at a wall’s foot and on its ledges. The glass is leaded
 // in diamond quarries, one window in four stained. The lanterns at the doors
-// one goes in at (plan.js’s LAMPS) throw a pool of light on the stone and
-// the leaves round them after dusk, in the shader, not as a light.
+// one goes in at and at the gates (plan.js’s LAMPS, POOLS below) throw a pool
+// of light on the stone and the leaves round them after dusk, in the shader,
+// not as a light. Timber, iron and lead have a relief worked out in the shader.
 //
 // The windows (glass) light by `night` (rules/clock.js’s windowsAt): each
 // pane’s threshold (mesh.js’s aLit) says when, so they come on one at a
@@ -38,9 +39,10 @@
 
 import * as THREE from 'three';
 import { MeshLambertNodeMaterial, MeshPhongNodeMaterial } from 'three/webgpu';
-import { abs, attribute, cameraPosition, diffuseColor, cameraViewMatrix, cross, dot, float, floor, fract, max, mix, normalView, normalViewGeometry, normalWorld, normalize, positionLocal, positionViewDirection, positionWorld, pow, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, attribute, normalGeometry, positionGeometry, cameraPosition, diffuseColor, cameraViewMatrix, cross, dot, float, floor, fract, max, mix, normalView, normalViewGeometry, normalWorld, normalize, positionLocal, positionViewDirection, positionWorld, pow, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { loadCore, wear } from '../../../../lib/three/coreNodes';
 import { onColor, onNormal } from '../../../../lib/three/hookNodes';
+import { bent } from './bump';
 import { noiseWith } from '../../../../lib/three/noiseNodes';
 import { CASTLE_FLOOR } from '../../rules/places';
 import { LAMPS, LAMP_LIT } from './plan';
@@ -52,6 +54,18 @@ import { LAMPS, LAMP_LIT } from './plan';
 // Their sizes and centred brightness are index.json’s; these are what the
 // loader asks (each has its packed map).
 export const CASTLE_SCANS = { base: '/cc0/castle', index: { ashlar: { arm: true }, rubble: { arm: true }, slate: { arm: true } } };
+
+// Where the lanterns’ light pools (castle/plan.js’s LAMPS): each that pools on its own, and a gate’s two
+// brackets on a face as one, between them, twice as bright (a gate has four: four more terms on every stone
+// fragment of the castle for light that falls on one arch). `k` its strength.
+export const POOLS = [
+  ...LAMPS.filter((l) => l.pool).map((l) => ({ at: l.at, k: 1 })),
+  ...LAMPS.filter((l) => !l.pool && l.kind === 'bracket').flatMap((l, i, gates) => {
+    const pair = gates[i + 1];
+    if (i % 2 || !pair || pair.door !== l.door) return [];
+    return [{ at: l.at.map((v, c) => (v + pair.at[c]) / 2), k: 1.8 }];
+  }),
+];
 
 const lin = (hex) => new THREE.Color(hex).toArray();
 // the castle’s palette (sRGB in, linear out): a pale grey stone warmed by
@@ -227,6 +241,10 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   const timber = lambert({ color: 0xffffff });
   const ironRust = smoothstep(0.6, 0.85, noise(positionWorld.mul(vec3(1.3, 2.2, 1.3)), uniforms.uSeed).mul(0.5).add(0.5));
   const iron = lambert({ color: 0xffffff }, { specular: vec3(0.26, 0.26, 0.28).mul(float(1).sub(ironRust.mul(0.8))).mul(wetK(1, 1.5)), shininess: float(34) });
+  // (a joint between upright boards, 1 in it: across the face, along the part’s x on a face that looks down its
+  // z and along its z on one that looks down its x, six boards a unit; read off the geometry’s own position, before
+  // an instance’s matrix, as a leaf is instanced and its boards must turn and scale with it)
+  const uprightJoint = () => smoothstep(0.4, 0.48, fract(abs(normalGeometry.z).greaterThan(abs(normalGeometry.x)).select(positionGeometry.x, positionGeometry.z).mul(6)).sub(0.5).abs());
   if (scans) {
     // oak’s grain, in the part’s own frame (a door’s leaf is a unit square, instanced: so the grain swings with
     // it and runs up its boards, whatever the door’s size): long streaks up the board, the growth rings’ figure
@@ -252,7 +270,11 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
         const knot = smoothstep(0.82, 0.9, noise(vec3(p.x.mul(1.3), board.mul(5.3), 0.5), uniforms.uSeed).mul(0.5).add(0.5));
         const plank = float(0.84).add(shade).add(along.mul(0.12)).add(fine.mul(0.1)).sub(knot.mul(0.25)).mul(float(1).sub(joint.mul(0.6)));
         const flat = smoothstep(0.55, 0.85, abs(normalize(normalWorld).y));
-        return d.rgb.mul(mix(k, plank, flat)).mul(mix(float(1), float(0.7), uniforms.uWet));
+        // (and an upright face is boards standing side by side, a sixth of the part a board: a door's leaf is a
+        // unit square, so its six; the castle's own timber is in metres, so boards a hand wide. The boxes the
+        // leaf is built of are a hair apart, under a pixel from the porch: the joint is drawn, dark, and sunk)
+        const k2 = k.mul(float(1).sub(uprightJoint().mul(0.55)));
+        return d.rgb.mul(mix(k2, plank, flat)).mul(mix(float(1), float(0.7), uniforms.uWet));
       },
       'castle:timber',
       uniforms,
@@ -266,6 +288,46 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
         return mix(d.rgb.mul(float(0.8).add(hammer.mul(0.45))), vec3(0.09, 0.04, 0.02), ironRust.mul(0.45));
       },
       'castle:iron',
+      uniforms,
+    );
+    // and their relief, none of it fetched: the oak's grain furrowed along the board and its growth rings a hair
+    // proud (and a flat board's joint sunk), the iron's hammer blows and the rust's pits, the lead's sheets dished
+    // between their rolls; eased out with distance, where a furrow is under a pixel and would only shimmer
+    const fade = (far) => smoothstep(far, far * 0.4, positionWorld.distance(cameraPosition));
+    onNormal(
+      timber,
+      (n) => {
+        const p = positionLocal;
+        const furrow = noise(p.mul(vec3(140, 2.4, 140)), uniforms.uSeed).abs();
+        const rings = sin(p.x.add(p.z).mul(46).add(noise(p.mul(vec3(9, 0.35, 9)), uniforms.uSeed).mul(6))).mul(0.5).add(0.5);
+        const across = p.z.div(0.24);
+        const joint = smoothstep(0.42, 0.49, fract(across).sub(0.5).abs()).mul(smoothstep(0.55, 0.85, abs(normalize(normalWorld).y)));
+        const up = float(1).sub(smoothstep(0.55, 0.85, abs(normalize(normalWorld).y)));
+        const h = furrow.mul(-0.0025).add(rings.pow(3).mul(0.0012)).sub(joint.mul(0.004)).sub(uprightJoint().mul(up).mul(0.006));
+        return bent(n, h.mul(fade(12)), 1);
+      },
+      'castle:timber:n',
+      uniforms,
+    );
+    onNormal(
+      iron,
+      (n) => {
+        const p = positionWorld;
+        const blows = noise(p.mul(vec3(26, 26, 26)), uniforms.uSeed).mul(0.0012);
+        return bent(n, blows.sub(ironRust.mul(0.0008)).mul(fade(8)), 1);
+      },
+      'castle:iron:n',
+      uniforms,
+    );
+    onNormal(
+      lead,
+      (n) => {
+        const p = positionWorld;
+        const dish = noise(p.mul(vec3(1.4, 2.2, 1.4)), uniforms.uSeed).mul(0.012);
+        const roll = smoothstep(0.46, 0.5, fract(p.x.add(p.z).mul(1.6)).sub(0.5).abs()).mul(0.01);
+        return bent(n, dish.add(roll).mul(fade(30)), 1);
+      },
+      'castle:lead:n',
       uniforms,
     );
   }
@@ -324,11 +386,11 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   const lampOn = smoothstep(LAMP_LIT - 0.02, LAMP_LIT + 0.02, uniforms.uNight);
   let pool = float(0);
   if (scans)
-    for (const l of LAMPS.filter((o) => o.pool)) {
-      const to = vec3(...l.at).sub(positionWorld);
+    for (const { at, k } of POOLS) {
+      const to = vec3(...at).sub(positionWorld);
       const d2 = dot(to, to);
       const facing = dot(normalize(normalWorld), normalize(to)).mul(0.6).add(0.4).clamp(0, 1);
-      pool = pool.add(facing.div(d2.mul(0.22).add(1)).mul(smoothstep(81, 4, d2)));
+      pool = pool.add(facing.div(d2.mul(0.22).add(1)).mul(smoothstep(81, 4, d2)).mul(k));
     }
   const lampLight = scans ? vec3(1.0, 0.56, 0.24).mul(lampOn).mul(pool).mul(1.3) : null;
   const lampOnto = (base) => (lampLight ? (base ? base.add(lampLight.mul(diffuseColor.rgb)) : lampLight.mul(diffuseColor.rgb)) : base);

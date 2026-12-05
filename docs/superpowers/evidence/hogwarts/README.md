@@ -1257,7 +1257,10 @@ The whole arrival watched as a first visitor at 960 × 540 on low and on high (h
 
 **The ride’s frame.** The letterbox’s bars hung over half the Menu and half the “Enter Straight to the castle” prompt; the house scarf hung over the Menu once sorted. The top row and the foot now stand inside the bars, and the right edge keeps the scarf’s width clear.
 ![](intro9-letterbox.webp)
-## The figures, pass nine: the others in their houses, and the broom’s rider (`claude/hogwarts-figures-9`, 2026-12-05)
+
+## Figures, round nine (`claude/hogwarts-figures-9`, `-b`, `-c`, 2026-12-05)
+
+### The others in their houses, and the broom’s rider
 
 Recorded as runs of frames, not stills, by `scripts/hogwarts-figure-shots.mjs` (software GL; `TIER` in the URL). The audit of `main` at 70aeb7cf: the player’s walk, run, backstep, sidestep and sit read the right way side on with no bind pose between clips; the staff walk and idle in a row; the station’s Hagrid holds his lantern. What failed, worst first:
 
@@ -1266,3 +1269,74 @@ Recorded as runs of frames, not stills, by `scripts/hogwarts-figure-shots.mjs` (
 - **The broom ran through the rider’s chest**: the rider was hung a fixed half metre under the seat. Now the seat goes under the hips as the sitting clip puts them, measured, eased (`play/you.js`’s `seatDrop`, the others’ riders the same). Top the old drop, bottom now: ![](figures9-broom-side.webp)
 
 Not done here: the Great Hall’s tables in their own houses (needs a house on each seat from `rooms/greatHall.js`; asked), duel spectators seeing the spells (the duel expansion’s own messages; later), the Patronus’s “Go there” (it plays the lesson on the lawn, not in the Defence classroom; `module.js`, the intro lane’s, told). For the owner’s desktop: Hagrid’s coat, Buckbeak, the newer professors’ own figures, the stone circle’s feet (the commands are in the pull request).
+
+### A duel seen by those standing by
+
+A duel between two others was invisible to anyone watching: each cast went to the foe alone. Now a cast goes to the whole place as the same one message, naming who it is cast at (`w`); the foe takes it as before, and anyone else there keeps it four seconds as something seen (the duel pack's `seen`, `expansions/duel/rules.js`). The world flies it from the caster toward the other at the duel's own pace, down the rules' stage, and plays its sound (`play/duelists.js`). An older wand's cast, with no one named, still reads. `node scripts/online-check.mjs --duel` (fake relays): ALL OK.
+
+Left before (`main`), right after: Ada and Bram duelling on the lawn, from a step away, one bolt each way held part way for the picture (a frame in this container's software renderer takes longer than a bolt's flight). Only the bolts' sparks show: the bolt's own body (`play/glow.js`'s `createBolt`, transparent) is not drawn on this renderer, here or in the duellists' own view (`duel-Bravo.webp`); an opaque copy of its material, put beside it, draws. Reported, not changed here. ![](figures9b-spectate-high.webp)
+
+### Black cloth that reads as cloth, and the crest in the house’s colours
+
+The robes, Snape’s coat and the students’ hair were painted near pure black (half of a student’s picture under a twentieth of white), so at arm’s length a figure was a black shape with a face. Each picture’s dark cloth is now lifted once, as it loads, to a charcoal of about a quarter of white (some 5 % of the light reflected once drawn, as black wool reflects; a tenth still drew as black), keeping every step of its shading so a fold stays a fold (`cast/cloth.js`). Coloured paint and anything lighter is left alone. On mid and up the figure’s material also takes a soft, dark cloth sheen where it turns from the light; low keeps the model’s own. The crest on the chest is as warm as a face’s shading, so it can’t be told from the skin islands’ edges by colour. It is told by having no skin within three texels, and takes the house’s second colour. The trim is now dyed only where no skin is near too, which keeps the dark red and orange at a face’s edge off the face (`cast/house.js`). Not done: a sheen on hair that differs from cloth’s. Hair and robe share one material and one picture, with nothing in the model that tells them apart.
+
+Two metres off, two first-years (Gryffindor, Slytherin), Snape and McGonagall, left `main` and right after: by day on the lawn on high, by the Charms classroom’s lamps at night on high, and by day on low.
+
+![](figures9c-cloth-high.webp)
+![](figures9c-cloth-lamp-high.webp)
+![](figures9c-cloth-low.webp)
+
+## The arrival’s boathouse and the walk up the Great Hall (`claude/hogwarts-intro-9-b`, 2026-12-05)
+
+960 × 540, the ride from the boathouse’s beat; before on the left, after on the right.
+
+**The boathouse.** The cave’s vault was a half-cylinder stood on its side: it roofed the water and left the quay open, a black nothing over its wall. It is now the half over the top, from the water’s far side to behind the quay’s wall. The fill light was 1.6 of a saturated orange, which washed every surface one yellow; it is 0.95 of a paler warm, so the torches’ pools read. On low (no scans, no shadows) the walls are still flat colour and the grounds’ moon still reaches the stair: the arrival’s `dim()` has been a no-op in the module since it was wired, and hiding the grounds’ lights there would fight the rooms’ host, which hides them for the hall.
+![](intro9-boathouse-high.webp)
+![](intro9-boathouse-low.webp)
+
+**The walk up the hall.** The eye went up the aisle half a metre off its middle, a head’s width from the seated school’s faces; it keeps to the middle now.
+![](intro9-hall-aisle.webp)
+
+
+## Outside, ninth pass: the castle’s near surfaces (`claude/hogwarts-outside-9`, 2026-12-05)
+
+Shot with `W=960 H=600 node scripts/hogwarts-outside-shots.mjs <pose>` on `high`, main (`70aeb7cf`) on the left, this branch on the right.
+
+- **The ashlar’s repeat** (`outside9-wall-close.webp`, `outside9-porch-night.webp`): the scan’s few black holes and chips came round every 2.5 m, so a curtain wall at arm’s length read as a grid of dark marks. `scripts/galaxy-textures.mjs` now heals a role’s outliers (`heal`: a pixel darker than 0.7 of the stone round it is drawn back to that stone, the normal map with it); the ashlar was re-made with it. Same size.
+- **Timber, iron and lead** (`outside9-door-close.webp`): relief worked out in the shader (`castle/bump.js`), none fetched: the oak furrowed along its grain, an upright face boarded (a door’s leaf its six boards, the joint dark and sunk), iron hammered and pitted, lead dished between its rolls; faded out with distance. Mid and up.
+- **The gates’ lanterns** (`outside9-gate-night.webp`): each face of a gate pools its two lanterns’ light on its arch (`materials.js`’s `POOLS`: four more terms, not eight).
+- **Pennants** (`outside9-pennants.webp`): one over each lesser tower’s cone, in the houses’ colours by turns, rippling down their length in the vertex shader (`castle/flags.js`). One draw, about 800 triangles; none on low.
+
+| tier | pose | draws before → after | triangles before → after |
+| --- | --- | --- | --- |
+| high | the lawn, 15:00 | 124 → 125 | 1,114,916 → 1,115,732 |
+| high | the east curtain wall at arm’s length, 13:00 | 92 → 93 | 992,277 → 993,093 |
+| high | the great doors’ porch, 16:30 | 114 → 115 | 1,020,880 → 1,021,696 |
+| high | the viaduct gate at night, 21:30 | 105 → 106 | 1,038,383 → 1,039,199 |
+| low | the lawn, 15:00 | 45 → 45 | 63,955 → 63,955 |
+| low | the great doors’ porch, 16:30 | 30 → 30 | 50,455 → 50,455 |
+
+Not done here: the far windows’ shimmer from the lake (`far.js`), the stair’s and the harbour’s look on low, the paddock’s rails; the grounds’ trees and the broom’s air are the next pull requests.
+
+## Things to do’s “Go there” for the Patronus (`claude/hogwarts-intro-9-c`, 2026-12-05)
+
+Until the Patronus was learnt, “Go there” put you on the lawn’s stretch by where you start and held the lesson there, though it belongs to the Defence classroom (play/lessons.js). It now takes you into the classroom and to the lesson’s place there. Before (on the lawn) and after (in the classroom, the lesson running), low, 960 × 540:
+![](intro9-patronus-go.webp)
+
+## Outside, ninth pass: the grounds’ trees and bushes in their own colours (`claude/hogwarts-outside-9-b`, 2026-12-05)
+
+`outside9-grounds-tints.webp`, main on the left: the lawn where you start, the forest’s edge, Hagrid’s hut, 15:00, `high`.
+
+The scatter’s tints named materials the kit’s files don’t have. The bushes wear the twisted tree’s leaves (an autumn red) and the giant pine’s, so a tint keyed `Leaves` missed them and every bush in the forest, by the lake and on the moor stood a cartoon red; the pines wear the common tree’s bark, so their trunks stood orange. Each tint now names what its model wears (a test reads each model’s materials out of its file); a lone pine out in the open is a lighter green than the forest’s, so its crown is not a black hole in the view from the lawn; the lawn’s flowers are a meadow’s, pale and smaller. No pool, draw or byte added: the same pools, recoloured.
+
+## Outside, ninth pass: what a broom meets on the grounds (`claude/hogwarts-outside-9-c`, 2026-12-05)
+
+A broom flew straight through the lone trees on the lawns, the moor and the lakeside, the four boats at the jetty, the stone circle, the pitch’s towers and a shut gate’s leaves: `play/air.js` knew the castle, the landmarks and the forest’s roof only. Now:
+
+- **Trees**: every tree the scatter places (`scatter.js`’s `treesIn`, the same rule, cell and tier as the pools draw by) is a crown the broom skims over, as the forest’s roof is, and can’t land under. 4,239 trees on high, 2,586 on low; read a 200 m cell at a time, cached.
+- **Placed models**: the boats, the eleven standing stones and the pitch’s six towers stood up to their heights (`placedSolids`).
+- **Gates**: each gate’s leaves a thin box up to its height (the greenhouse’s door on the ground under it), out of the way once it is more than 0.6 open, read off the doors each step the broom flies (`gateSolids`).
+
+- **Under a crown**: a crown is a floor only from 40% of its tree’s height up, so getting on the broom at a tree’s foot, or flying in low, does not lift you to the treetop; under the crown the trunk is in the way (the trunks within 30 m of the rider join the broom’s solids as it flies, swapped as it moves).
+
+Tested in `play/air.test.js` (pure: the trees against the scatter’s own placements and the kit’s heights, a boat’s top over the water, a gate shut and open, a rider mounting at a tree’s foot stepped by the flight’s own rule and staying under the crown). No picture: nothing drawn changes. Loaded on `high` with the broom up: no page error.
