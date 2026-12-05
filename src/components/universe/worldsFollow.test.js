@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { followed, placesIn } from './worldsFollow';
+import { followed, placesIn } from './worldsFollow.fixture';
 import { MOVERS } from './systems';
 import * as layout from './layout';
 import * as deep from './deep';
@@ -11,14 +11,13 @@ import * as wars from './wars';
 import * as marks from './chart/marks';
 import * as groups from './chart/groups';
 import * as neighbourhoods from './neighbourhoods';
-import * as keepOuts from '../expanse/gen/keepOuts';
 
 // The map's own tables, the ones a world's place is read from: the scan of every module in the
 // folder is worldsFollow.scenario.test.js's, which takes ten seconds and runs when asked.
-const MODS = { layout, deep, ship, nav, regions, waypoints, wars, marks, groups, neighbourhoods, keepOuts };
-// What stands still by design, by its path: where a world was laid, and the generator's rows
-// (made from laid places and rings, never from where a world is now).
-export const STILL = [/^layout\.LAID\./, /^keepOuts\.KEEP_OUTS\./];
+const MODS = { layout, deep, ship, nav, regions, waypoints, wars, marks, groups, neighbourhoods };
+// What stands still by design, by its path: where a world was laid. (The generator's keep-outs are
+// made from laid places and rings, never from where a world is now: expanse/gen/keepOuts.test.js.)
+const STILL = [/^layout\.LAID\./];
 
 describe('nothing is left pointing at where a world was', () => {
   it('finds a place wherever it is kept: an array, an object, a map', () => {

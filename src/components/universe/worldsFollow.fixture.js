@@ -5,7 +5,8 @@
 // offset, gone round with it (as far from the world and from its star as it
 // was), or still where it was. What stands still must be meant to (a laid
 // place, a neighbourhood's middle, a beacon): the tests name those.
-// Pure (no React, DOM or three.js); only the tests import it.
+// Pure (no React, DOM or three.js). A fixture: only the tests import it
+// (worldsFollow.test.js, worldsFollow.scenario.test.js).
 //
 // placesIn(root, name) → [{ path, read() → [x, y, z] }]: every place under an exported value
 // followed(mods, ids, { near, t, at }) → [{ id, path, how: 'rides' | 'turns' | 'still' }]: what lay within

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { PLACES, SECTORS, SECTOR_RADIUS, mapSectorOf as sectorOf, systemOf } from '../../universe/shared/space'; // (the Curve's or the main map's: a neighbourhood's places are out in the Expanse)
-import { MOVERS, ringAt } from '../../universe/systems';
-import { setWorldsTime, worldsLaid } from '../../universe/worldsNow';
+import { MOVERS, PLACES, SECTORS, SECTOR_RADIUS, mapSectorOf as sectorOf, ringAt, systemOf } from '../../universe/shared/space'; // (the Curve's or the main map's: a neighbourhood's places are out in the Expanse)
+import { sectorAt } from '../../../lib/space/address.js';
 import { HOME_KEEP, KEEP_OUTS, clearOfKeepOuts, keepGap, keepOutsNear } from './keepOuts';
+import { UNIVERSE } from './seed';
+import { fullSector } from './space';
 
 const ids = (rows) => rows.map((r) => r.id);
 
@@ -44,11 +45,18 @@ describe('keep-outs', () => {
       // the star it goes round is not in its band, nor is the middle of the ring
       expect(clearOfKeepOuts(row.at, 0, [row]), id).toBe(true);
     }
-    // the worlds stepped on, the rows are what they were: the generator makes the same space at any hour
-    const before = JSON.stringify(KEEP_OUTS);
-    setWorldsTime(1_800_000_123, { at: ringAt, ids: ['marvel', 'office', 'music'] });
-    expect(JSON.stringify(KEEP_OUTS)).toBe(before);
-    worldsLaid();
+    // a row is a copy of what never moves (where the world was laid, its star): it shares no array with
+    // layout.js's live places, so the generator makes the same space at any hour (worldsFollow.test.js
+    // steps the worlds and finds nothing of the map's that stays; these rows are not of the map's)
+    for (const k of KEEP_OUTS) {
+      for (const p of PLACES) expect(k.at, k.id).not.toBe(p.at);
+      const sys = k.ring ? systemOf(k.id) : null;
+      if (sys) {
+        expect(Object.isFrozen(sys.ring.centre)).toBe(true);
+        expect(k.at).not.toBe(sys.ring.centre);
+        expect(k.at).toEqual([...sys.ring.centre]);
+      }
+    }
   });
 
   it('measures a ring as a band: every point within r of the circle, level at its height', () => {
@@ -95,5 +103,26 @@ describe('keep-outs', () => {
     expect(clearOfKeepOuts([0, 0, 8040], 50)).toBe(false);
     expect(clearOfKeepOuts([0, 0, 8100], 50)).toBe(true);
     expect(clearOfKeepOuts([0, 0, 8040], 50, [])).toBe(true);
+  });
+
+  it('has nothing generated in a ring’s band: no system of the old layer or the new, no wonder, no station, no thing', () => {
+    const rings = KEEP_OUTS.filter((k) => k.ring);
+    expect(rings.length).toBe(MOVERS.length);
+    // (a ring fits in its star's sector, universe/worldRings.test.js, and is level: its band is all in that one cube)
+    const sectors = new Map(rings.map((k) => [sectorAt(...k.at).join(','), sectorAt(...k.at)]));
+    for (const [sx, sy, sz] of sectors.values()) {
+      const s = fullSector(UNIVERSE, sx, sy, sz);
+      const here = rings.filter((k) => sectorAt(...k.at).join(',') === `${sx},${sy},${sz}`);
+      expect(s.legacy.systems).toBeGreaterThan(0); // (the old middle layer's are among them: it never asked the keep-outs)
+      for (const k of here) {
+        for (const sys of s.systems) expect(keepGap(k, sys.at), `${k.id} by ${sys.id}`).toBeGreaterThanOrEqual(sys.reach);
+        for (const w of s.wonders) expect(keepGap(k, w.at), `${k.id} by ${w.id}`).toBeGreaterThanOrEqual(w.r ?? 0);
+        for (const st of s.stations ?? []) expect(keepGap(k, st.at), `${k.id} by ${st.id}`).toBeGreaterThan(0);
+        for (let i = 0; i < s.things.count; i++) {
+          const at = [0, 1, 2].map((a) => s.origin[a] + s.things.at[3 * i + a]);
+          expect(keepGap(k, at), `${k.id} by thing ${s.things.slot[i]}`).toBeGreaterThanOrEqual(s.things.size[i]);
+        }
+      }
+    }
   });
 });
