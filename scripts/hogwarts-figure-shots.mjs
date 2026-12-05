@@ -6,7 +6,7 @@
 // pictures STEP ms apart and lays them side by side in one strip.
 //
 //   node scripts/hogwarts-figure-shots.mjs [subject …]   (all of them with none named)
-//   subjects: others rig you-idle you-walk you-run you-back you-side you-turn you-broom staff hall station boats
+//   subjects: spectate others rig you-idle you-walk you-run you-back you-side you-turn you-broom staff hall station boats
 //   TIER (default high), HOUSE (yours, default gryffindor), VIEW (default 960x600), FRAMES (default 6), STEP (default 350 ms), OUT (default lab/hogwarts/figures)
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
@@ -95,7 +95,34 @@ try {
   await page.mouse.click(vw / 2, vh / 2);
   await page.waitForTimeout(4000);
   for (const s of subjects) {
-    if (s === 'broom-side') {
+    if (s === 'spectate') {
+      // two others duelling on the lawn, you standing by: the pack's `seen` as a bystander's would hold it, a bolt
+      // each way in turn (the duel's link handed to the world as the page hands it, grimoire.duel)
+      await page.evaluate(() => {
+        const H = window.__HOGWARTS__;
+        H.time(15);
+        const g = (x, z) => H.world.grounds.groundAt(x, z);
+        const rows = [
+          { id: 'a', name: 'Ada', hero: 'gryffindor', x: 186.4, z: -20.5, face: Math.PI / 2, moving: false },
+          { id: 'b', name: 'Bram', hero: 'slytherin', x: 191.4, z: -20.5, face: -Math.PI / 2, moving: false },
+        ];
+        H.world.online(() => ({ pose() {}, list: () => rows }));
+        const seen = [];
+        let n = 0;
+        const cast = () => {
+          n += 1;
+          const now = performance.now();
+          seen.push({ key: `a:1:${n}`, from: n % 2 ? 'a' : 'b', to: n % 2 ? 'b' : 'a', spell: n % 3 ? 'stupefy' : 'expelliarmus', at: now });
+          while (seen.length && now - seen[0].at > 4000) seen.shift();
+        };
+        cast();
+        window.setInterval(cast, 700);
+        H.world.grimoire.duel(() => ({ view: { duel: null, seen }, act: () => false }));
+        H.view([188.9, g(188.9, -16.4) + 1.5, -16.4], [188.9, g(188.9, -20.5) + 1, -20.5]);
+      });
+      await page.waitForTimeout(6000);
+      await strip(page, 'spectate');
+    } else if (s === 'broom-side') {
       // you on your broom as play/you.js sits you (the broom's group the seat, the figure SEAT_DROP under it), side on
       await page.evaluate(async () => {
         const H = window.__HOGWARTS__;
