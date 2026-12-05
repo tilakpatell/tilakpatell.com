@@ -27,7 +27,7 @@ export default function Footer() {
     <footer className="relative z-10 border-t border-line bg-deep">
       <div className="shell flex flex-col gap-10 py-12 md:flex-row md:items-end md:justify-between">
         <div className="max-w-sm">
-          <Link to="/" className="wordmark hit inline-block" aria-label="Tilak Patel, home">
+          <Link to="/" className="wordmark hit-pad inline-block" aria-label="Tilak Patel, home">
             <Wordmark />
           </Link>
           <p className="mt-4 text-sm leading-relaxed text-muted">
@@ -35,7 +35,7 @@ export default function Footer() {
           </p>
         </div>
 
-        <nav aria-label="Footer" className="footer-links grid flex-none grid-cols-[repeat(2,max-content)] gap-x-10 gap-y-2 whitespace-nowrap text-sm sm:grid-cols-[repeat(3,max-content)]">
+        <nav aria-label="Footer" className="footer-links grid flex-none grid-cols-[repeat(2,max-content)] gap-x-10 gap-y-0 whitespace-nowrap text-sm sm:grid-cols-[repeat(3,max-content)]">
           <Link className="link-quiet" to="/experience">Experience</Link>
           <Link className="link-quiet" to="/projects">Projects</Link>
           <Link className="link-quiet" to="/travel">Travel</Link>

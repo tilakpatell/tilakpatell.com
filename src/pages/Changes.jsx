@@ -42,15 +42,15 @@ function Entry({ c }) {
           ))}
         </div>
       )}
-      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
+      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
         {c.routes.map((r) => (
-          <Link key={r} to={r} className="link-hover inline-flex items-center gap-1 text-ink">
+          <Link key={r} to={r} className="link-hover tap-row gap-1 text-ink">
             See it: <span className="mono">{r}</span>
             <RiArrowRightUpLine className="h-4 w-4 text-muted" aria-hidden="true" />
           </Link>
         ))}
         {c.pr && (
-          <a href={prUrl(c.pr)} target="_blank" rel="noopener noreferrer" className="hit inline-flex items-center gap-1.5 text-body hover:text-ink">
+          <a href={prUrl(c.pr)} target="_blank" rel="noopener noreferrer" className="tap-row gap-1.5 text-body hover:text-ink">
             <RiGitPullRequestLine className="h-4 w-4" aria-hidden="true" /> Pull request #{c.pr}
           </a>
         )}

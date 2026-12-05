@@ -145,15 +145,16 @@
 /* A wide screen and an ultrawide: the column and its type grow a step each,
    so the page is not a laptop's column alone in a field. Prose holds its
    --measure (60ch of the larger type); the grids and the pictures take the
-   room. Not on the map or in a world, whose HUDs are laid out in their own
-   sizes. */
+   room. On the pages only (html[data-pages], by the address: lib/pages.js),
+   not on the map or in a world, whose HUDs are laid out in sizes of their
+   own; the column's width is the bar's too, so that is everywhere. */
 @media (min-width: 1920px) {
   :root { --shell-w: 1440px; }
-  html:not(:has(.universe-page, .world-host)) { font-size: 106.25%; }
+  html[data-pages] { font-size: 106.25%; }
 }
 @media (min-width: 2400px) {
   :root { --shell-w: 1680px; }
-  html:not(:has(.universe-page, .world-host)) { font-size: 112.5%; }
+  html[data-pages] { font-size: 112.5%; }
 }
 
 /* RTX — white, black and one disciplined red; engineered square corners */
@@ -594,8 +595,10 @@ html:not([data-mode='dark'])[data-theme='bose'] .dark-scope { --accent: #ffffff;
   .btn-ghost { background: var(--surface); border-color: var(--border-strong); color: var(--text); }
   .btn-ghost:hover { background: var(--surface-2); }
   .btn-sm { min-height: 36px; padding: 0 0.9rem; font-size: var(--fs-sm); }
-  /* (by touch the small button is a full one in height: a thumb's 44px) */
-  @media (pointer: coarse) { .btn-sm { min-height: 44px; } }
+  /* (by touch the small button is a full one in height, a thumb's 44px: on
+     the pages, in a page's column and the shell's own cards, not in a world's HUD, which is
+     laid out round its own sizes) */
+  @media (pointer: coarse) { html[data-pages] .btn-sm, .shell .btn-sm, :is(.site-nav, .guide-panel, .palette, .world-gate, .world-unfit-card, .big-screen, .settings-sheet) .btn-sm { min-height: 44px; } }
   @media (min-width: 640px) { .btn-lg { min-height: 50px; padding: 0 1.45rem; font-size: var(--fs-base); } }
   .label { font-size: var(--fs-xs); font-weight: 600; letter-spacing: 0; color: var(--muted); }
   .chip-accent { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--accent-text); }
@@ -666,11 +669,20 @@ html:not([data-mode='dark'])[data-theme='bose'] .dark-scope { --accent: #ffffff;
   .link-quiet:hover { color: var(--text); }
   /* A control drawn smaller than a finger takes a press on more than it
      draws: a link on a line of its own (.link-hover, .link-quiet) and
-     anything marked .hit reach 36px with a mouse and 44 by touch. Not for a
+     anything marked .hit-pad reach 36px with a mouse and 44 by touch. Not for a
      link inside a sentence, where the pad would lie over the lines beside it. */
-  .hit, .link-hover, .link-quiet { position: relative; }
-  :is(.hit, .link-hover, .link-quiet)::after { content: ''; position: absolute; inset: -8px -4px; }
-  @media (pointer: coarse) { :is(.hit, .link-hover, .link-quiet)::after { inset: -12px -6px; } }
+  /* …and where there is room to give, a row of its own instead of a pad:
+     .tap-row is 36px tall with a mouse and 44 by touch for real, so two of them
+     one above the other never share a strip. */
+  .tap-row { display: inline-flex; align-items: center; min-height: 36px; }
+  @media (pointer: coarse) { .tap-row { min-height: 44px; } }
+  /* (named so that nothing in the code reads as them: Tailwind takes a bare
+     `!hit` in a script for the important form of a class called hit, and
+     writes the rule again with !important on every line) */
+  .hit-pad, .link-hover, .link-quiet { position: relative; }
+  :is(.hit-pad, .link-hover, .link-quiet)::after { content: ''; position: absolute; inset: -8px -4px; }
+  @media (pointer: coarse) { :is(.hit-pad, .link-hover, .link-quiet)::after { inset: -12px -6px; } }
+  .tap-row.tap-row::after { content: none; } /* (twice: over the pad of a .link-hover that is also a row) */
 
   .divider { height: 1px; background: var(--border); }
 
@@ -906,8 +918,13 @@ html[data-mode='dark'] .nav-bar { box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.
 .settings-gear:hover svg { transform: rotate(60deg); }
 /* On a touch screen the bar's small buttons reach 44px tall and 40 wide
    without being drawn bigger: the bar is 52px, and its pills are its look. */
+/* The footer's links are rows with room of their own, 36px with a mouse and
+   44 by touch, and no pad: a pad on each of a column of links reached into
+   the rows above and below it. */
+.footer-links > * { display: inline-flex; align-items: center; min-height: 36px; }
+.footer-links.footer-links > *::after { content: none; }
 @media (pointer: coarse) {
-  .footer-links > * { display: inline-flex; align-items: center; min-height: 44px; }
+  .footer-links > * { min-height: 44px; }
   .nav-icon, .nav-search { position: relative; }
   .nav-icon::after, .nav-search::after { content: ''; position: absolute; inset: -4px -2px; }
 }

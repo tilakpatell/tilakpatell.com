@@ -71,6 +71,10 @@
         if (INTRO[door]) document.documentElement.dataset.intro = INTRO[door];
         // (a phone's own front door is components/handheld's)
         else if (door === 'classic' && !phone) history.replaceState(null, '', location.pathname + location.search + '#/home');
+        // The pages that are pages (src/lib/pages.js, whose list this copies:
+        // its test holds the two the same): marked before anything paints, so
+        // a wide screen's larger type is there from the first frame.
+        if (/^#\/(home|experience|projects|resume|contact|travel|terminal|worlds|changes)(\/|\?|$)/.test(location.hash)) document.documentElement.dataset.pages = '';
       } catch (e) {}
     </script>
     <style>

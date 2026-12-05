@@ -188,13 +188,13 @@ function Timeline() {
         ))}
         <span className="mono absolute right-0 top-0 text-xs text-accent">now</span>
       </div>
-      <ol className="mt-2 grid gap-2.5">
+      <ol className="mt-2 grid gap-0">
         {roles.map((r) => {
           const a = monthIndex(r.start);
           const b = r.end ? monthIndex(r.end) + 1 : end;
           return (
             <li key={r.id} className="exp-tl-row grid grid-cols-[5.5rem_1fr] items-center sm:grid-cols-[7rem_1fr]" data-dim={dimmed(track, r) || undefined}>
-              <Link to={roleLink(r.id)} className="hit mono min-w-0 pr-3 text-sm text-body hover:text-ink">
+              <Link to={roleLink(r.id)} className="tap-row mono min-w-0 pr-3 text-sm text-body hover:text-ink">
                 <span className="block truncate">{r.short}</span>
               </Link>
               <span className="relative h-5 rounded-full" style={{ background: 'var(--surface-2)' }}>
