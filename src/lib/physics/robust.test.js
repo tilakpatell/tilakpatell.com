@@ -1,10 +1,9 @@
 // The physics library's failure cases, one each (the audit's repros: R for
-// the world, P for props, V for the car), so none comes back.
+// the world, P for props; the car's went with the car), so none comes back.
 import { describe, expect, it } from 'vitest';
 import { createPhysics } from './world';
 import { addProps } from './props';
 import { addHeightfield } from './heightfield';
-import { addVehicle } from './vehicle';
 
 const flat = (p, x = -32, z = -32) => addHeightfield(p, { heights: new Float32Array(65 * 65), x, z });
 const ball = (p, at, more = {}) => p.add({ position: at, colliders: [{ shape: 'ball', args: [0.5] }], ...more });
@@ -240,59 +239,6 @@ describe('props robustness', () => {
     const writes = [];
     props.sync((i, pos) => writes.push([...pos]));
     expect(writes).toEqual([[5, 1.5, 5]]);
-    p.dispose();
-  });
-});
-
-describe('vehicle robustness', () => {
-  it('V1 an origin shift does not spike the car\'s speed', async () => {
-    const p = await createPhysics();
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) flat(p, i * 64 - 32, j * 64 - 32);
-    const car = addVehicle(p);
-    car.moveTo(0, 3, 0, 0);
-    const run = (n, input = {}) => { for (let i = 0; i < n; i++) { car.drive({ throttle: 0, ...input }, 1 / 60); p.step(1 / 60); car.measure(); } };
-    run(120);
-    run(60, { throttle: 1 });
-    p.onOrigin([50, 0, 0]);
-    run(1, { throttle: 1 });
-    expect(car.state.speed).toBeLessThan(10);
-    expect(car.state.goingForward).toBe(true);
-    p.dispose();
-  });
-  it('V2 removing the chassis under a live controller does not kill the world', async () => {
-    const p = await createPhysics();
-    flat(p);
-    const car = addVehicle(p);
-    p.remove(car.chassis);
-    expect(() => p.step(1 / 60)).not.toThrow();
-    p.dispose();
-  });
-  it('V3 car.remove() after physics.dispose() is a no-op', async () => {
-    const p = await createPhysics();
-    const car = addVehicle(p);
-    p.dispose();
-    expect(() => car.remove()).not.toThrow();
-  });
-  it('V4 the chassis can carry an onHit (spec: a crate hit fires it)', async () => {
-    const p = await createPhysics();
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) flat(p, i * 64 - 32, j * 64 - 32);
-    let hit = 0;
-    const car = addVehicle(p, undefined, { onHit: () => hit++, hitThreshold: 5 });
-    car.moveTo(0, 3, 0, 0);
-    addProps(p, [{ kind: 'crate', x: 8, y: 0, z: 0, yaw: 0, scale: 1 }]);
-    for (let i = 0; i < 240; i++) { car.drive({ throttle: 1 }, 1 / 60); p.step(1 / 60); car.measure(); }
-    expect(hit).toBeGreaterThan(0);
-    p.dispose();
-  });
-  it('V5 flipped is computed, and it unflips itself after unflip.after seconds upside down', async () => {
-    const p = await createPhysics();
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) flat(p, i * 64 - 32, j * 64 - 32);
-    const car = addVehicle(p);
-    car.moveTo(0, 2, 0, 0);
-    car.chassis.body.setRotation({ x: 1, y: 0, z: 0, w: 0 }, true);
-    let upright = false;
-    for (let i = 0; i < 60 * 6 && !upright; i++) { car.drive({}, 1 / 60); p.step(1 / 60); car.measure(); upright = i > 60 && !car.state.upsideDown; }
-    expect(upright).toBe(true);
     p.dispose();
   });
 });

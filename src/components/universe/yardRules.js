@@ -1,5 +1,5 @@
 // The shipyard's rules: a draft refit, what it costs, what it will fit and
-// what can be sold. The yard (shipyard/Shipyard.jsx) edits a draft
+// what can be sold. The yard (shipyard/ShipyardBody.jsx) edits a draft
 // { build, loadout } and nothing is bought or fitted until Apply, which
 // checks out every unowned item at once (economy.js's checkout) and then
 // fits the changes `diff` lists, in its order. Pure (no React, no

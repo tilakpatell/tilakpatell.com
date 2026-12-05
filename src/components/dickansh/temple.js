@@ -98,7 +98,7 @@ export function temple({ keep, wicks = [] }) {
     mesh.receiveShadow = true;
     group.add(mesh);
   }
-  for (const m of crowd(GOPURAM, keep)) group.add(m);
+  for (const m of crowd(GOPURAM, keep, low)) group.add(m);
 
   // the paving: one plane, its slabs a picture with their joints in relief
   const paving = flags();

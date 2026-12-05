@@ -1,5 +1,5 @@
-// A 64 m cell's ground as a Rapier heightfield: the same heights it is
-// drawn from (src/lib/land/cell.js), so the wheels' rays meet what you see.
+// A 64 m square of ground as a Rapier heightfield: the same heights it is
+// drawn from, so what lands or walks on it meets what you see.
 //
 // Ours are row-major (heights[iz × n + ix], +x along a row); Rapier's are
 // a column-major matrix whose rows run along z, so the array is transposed
