@@ -1801,7 +1801,9 @@ From the owner's ask to improve the world's colours (the cast session's audit). 
 ![The same on mid](outside10-colours-mid.webp)
 
 - **The lake** (`world/lake.js`): the deep is now a dark green-blue rather than black, and at night it is lit at no less than the dark's own lift, so the boats do not float on a hole. The mirror gives a light back whole and in its own colour, so a lit window or a lantern is a warm streak down the water.
-- **The lawn by day** (`world/ground.js`): drier patches gone to straw and wetter, darker, bluer ones, by a noise some sixty metres across; the turf along a worn way trodden paler.
+- **The lawn by day** (`world/ground.js`): drier patches gone to straw and wetter, darker, bluer ones, by a noise some sixty metres across; the turf along a worn way trodden paler. A first pass swung the whole lawn olive, like a drought; the straw is now only an accent in the driest patches, and a castle's kept lawn is green again (the pair below, high then mid, the lawn, wide, and at dusk).
+
+![The lawn, before (left) and after (right): high (top three) and mid (bottom three), by day, wide and at dusk](outside10-lawn-pair.webp)
 - **The castle and the sky:** the castle's stone is a shade warmer, a sandstone-tinted grey (`castle/materials.js`). The day's sky is a deeper blue, and the zenith comes down nearer the horizon (`world/sky.js`). The haze is the clock's (`rules/clock.js`, shared with the arrival), so it is left as it was.
 - **Hogsmeade's street** (`hogsmeade/light.js`, `hogsmeade/materials.js`): the night is warmer low down (the horizon, the glow, the fog and the street's bounce light), the setts warmer and wet under the lamps, the slates a grey-brown, the plaster a touch less pale.
 
