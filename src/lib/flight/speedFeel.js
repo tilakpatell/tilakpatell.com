@@ -52,8 +52,9 @@ export const FEEL = {
   out: 0.15,
   // the drop-out's lurch: the lens pulled in by `dip` degrees at most, over 1/brake s
   brake: 1.2,
-  // the lens, at the full of each level (the boost's 8 was both scenes')
-  fov: { rush: 8, warp: 6, dip: 4 },
+  // the lens, at the full of each level: wide enough that the boost is felt in
+  // the picture's edges and the ship needn't shrink away from the camera to say it
+  fov: { rush: 11.5, warp: 6, dip: 4 },
   // the post's rush at the full of each: the boost alone 0.6, all of it at the top
   blur: { rush: 0.6, warp: 0.4 },
   // a moment's flare of the bloom (times its strength), kick of the lens and shake

@@ -56,6 +56,7 @@ export const PLACES = [
   { id: 'lawn', name: 'The lawn', kind: 'grounds', at: [165, -30], r: 70 },
   { id: 'greenhouses', name: 'The greenhouses', kind: 'grounds', at: [150, 42], r: 30 },
   { id: 'greenhouse-door', name: 'Greenhouse three', kind: 'door', at: [150, 27], r: 5, door: 'Greenhouse three', faces: N },
+  { id: 'sprout-office', name: 'Professor Sprout’s office', kind: 'door', at: [153.6, 51.6], r: 3, door: 'Professor Sprout’s office', room: 'sprout-office', faces: N },
   { id: 'willow', name: 'The Whomping Willow', kind: 'grounds', at: [-135, -170], r: 16 },
   { id: 'hut', name: 'Hagrid’s hut', kind: 'door', at: [-250, -230], r: 8, door: 'Hagrid’s hut', room: 'hut', faces: E },
   { id: 'pumpkins', name: 'The pumpkin patch', kind: 'grounds', at: [-230, -250], r: 12 },

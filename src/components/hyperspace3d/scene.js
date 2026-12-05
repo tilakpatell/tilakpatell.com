@@ -5,6 +5,14 @@
 // drifting, a line snapping long at the jump, a long blue-white stroke
 // curling round the vanishing point in the tunnel, then a dot again as the
 // ship drops out. Same timeline and callbacks as the 2D version.
+//
+// Behind the streaks, once the flash has gone over: the tunnel itself
+// (TUNNEL_FRAG), blue cloud winding down its walls with long filaments of
+// light running through it toward a bright far end, looked down as a tunnel
+// is (its depth is one over how far from the middle a pixel is). And the way
+// out is through it: the far end opens from the middle and the place the
+// ship has come to rushes out to the edges behind a ring of light, rather
+// than the whole picture fading at once.
 
 import * as THREE from 'three';
 import { createRenderer, precompile } from '../../lib/three/renderer';
@@ -131,6 +139,66 @@ void main() {
 }
 `;
 
+const TUNNEL_FRAG = /* glsl */ `
+uniform vec2 uView;
+uniform float uTime;
+uniform float uAmount; // 0…1: how much of the tunnel is there
+uniform float uHole; // the way out: how wide it's opened, in half-heights of the view (0: shut)
+
+float hash(vec3 p) {
+  p = fract(p * 0.3183099 + 0.1);
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+float noise(vec3 x) {
+  vec3 i = floor(x);
+  vec3 f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash(i), hash(i + vec3(1.0, 0.0, 0.0)), f.x), mix(hash(i + vec3(0.0, 1.0, 0.0)), hash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+             mix(mix(hash(i + vec3(0.0, 0.0, 1.0)), hash(i + vec3(1.0, 0.0, 1.0)), f.x), mix(hash(i + vec3(0.0, 1.0, 1.0)), hash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
+}
+float cloud(vec3 p) {
+  float a = 0.5;
+  float sum = 0.0;
+  for (int i = 0; i < 4; i++) {
+    sum += a * noise(p);
+    p = p * 2.03 + vec3(1.7, 9.2, 3.1);
+    a *= 0.5;
+  }
+  return sum;
+}
+
+void main() {
+  vec2 p = (gl_FragCoord.xy - 0.5 * uView) / (0.5 * uView.y);
+  float r = length(p) + 1e-4;
+  float depth = 0.5 / r;
+  // round the tunnel as a point on a circle (so there's no seam), winding as it goes down
+  float turn = atan(p.y, p.x) + depth * 0.22 + uTime * 0.22;
+  vec2 ring = vec2(cos(turn), sin(turn));
+  float flow = uTime * 3.4;
+  float n = cloud(vec3(ring * 1.4, depth * 0.9 - flow));
+  // the filaments: fine round the tunnel, long down it, the nearer layer quicker
+  float long1 = pow(smoothstep(0.45, 0.95, noise(vec3(ring * 7.0, depth * 0.22 - flow * 0.35))), 2.0);
+  float long2 = pow(smoothstep(0.6, 1.0, noise(vec3(ring * 15.0 + 4.0, depth * 0.4 - flow * 0.6))), 2.0);
+  vec3 deep = vec3(0.01, 0.035, 0.15);
+  vec3 mid = vec3(0.05, 0.22, 0.78);
+  vec3 pale = vec3(0.55, 0.8, 1.0);
+  vec3 c = mix(deep, mid, smoothstep(0.3, 0.7, n));
+  c = mix(c, pale, smoothstep(0.62, 0.9, n) * 0.7);
+  c += pale * (long1 * 0.7 + long2 * 0.45) * (0.55 + 0.9 * n);
+  // its far end: the walls lost in the distance, and the light it's all heading for
+  c *= mix(0.2, 1.0, smoothstep(0.0, 0.55, r));
+  c += vec3(0.8, 0.92, 1.0) * exp(-r * r / 0.012) * 1.2 + vec3(0.2, 0.45, 1.0) * exp(-r * r / 0.12) * 0.45;
+  c *= 1.0 - 0.35 * smoothstep(1.0, 2.2, r);
+  // the way out: open from the middle, a ring of light on its lip
+  float open = uHole > 0.0 ? smoothstep(uHole - 0.02, uHole + 0.22, r) : 1.0;
+  float lip = uHole > 0.0 ? exp(-pow((r - uHole - 0.06) / 0.1, 2.0)) * (1.0 - smoothstep(1.6, 2.6, uHole)) : 0.0;
+  c += vec3(0.85, 0.95, 1.0) * lip * 1.4;
+  float a = uAmount * open;
+  gl_FragColor = vec4(c * a, a);
+}
+`;
+
 const FLASH_FRAG = /* glsl */ `
 uniform float uFlash;
 void main() {
@@ -239,9 +307,11 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
   stars.renderOrder = 1;
   const glowU = { uView: { value: view }, uGlow: { value: 0 } };
   const flashU = { uFlash: { value: 0 } };
+  const tunnelU = { uView: { value: view }, uTime: { value: 0 }, uAmount: { value: 0 }, uHole: { value: 0 } };
+  const tunnel = screenPass(TUNNEL_FRAG, tunnelU, over, -1);
   const glow = screenPass(GLOW_FRAG, glowU, over, 0);
   const flash = screenPass(FLASH_FRAG, flashU, over, 2);
-  scene.add(glow, stars, flash);
+  scene.add(tunnel, glow, stars, flash);
 
   const fit = () => {
     const w = window.innerWidth;
@@ -283,6 +353,7 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
   let last = 0;
   let swirl = 0;
   let travel = 0;
+  let clock = 0; // the tunnel's own time: it goes on flowing while a jump is held in it
   let peaked = false;
   let done = false;
   let covered = entry;
@@ -327,10 +398,18 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
     starU.uSwirl.value = swirl;
     // blue-white from the flash (which hides the change) until the exit
     starU.uTunnel.value = t < T.tunnel ? clamp((t - (T.jump - 80)) / 200) : 1 - ease(clamp((t - T.tunnel) / 260));
-    starU.uFade.value = t > T.tunnel ? 0.6 + 0.4 * dark : 1;
+    starU.uFade.value = t > T.tunnel ? dark : 1;
     glowU.uGlow.value = t > T.jump - 250 && t < T.end - 120 ? (t < T.flash ? clamp((t - (T.jump - 250)) / 400) : t < T.tunnel ? 1 : 1 - clamp((t - T.tunnel) / (T.end - 120 - T.tunnel))) : 0;
     flashU.uFlash.value = flashAt(t);
-    renderer.setClearAlpha(dark);
+    // the tunnel, in under the flash; and out of it through its far end,
+    // which opens to past the view's corners (so the dark under it goes at
+    // once there: the tunnel is what's still covering the page)
+    clock += dt;
+    const out = clamp((t - T.tunnel) / (T.end - T.tunnel));
+    tunnelU.uTime.value = clock;
+    tunnelU.uAmount.value = clamp((t - (T.jump - 40)) / 140);
+    tunnelU.uHole.value = out > 0 ? 0.02 + 2.9 * out ** 1.6 * Math.max(1, camera.aspect / 1.78) : 0;
+    renderer.setClearAlpha(out > 0 ? 0 : dark);
     renderer.render(scene, camera);
     if (covered) {
       covered = false;
