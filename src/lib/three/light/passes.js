@@ -69,6 +69,7 @@
 // buildChain(renderer, passes) → Promise<{ pipeline, nodes, parts: { scenePass, bloom }, dispose }>
 
 import { BLOOM } from '../bloom.js';
+import { houseGlow } from '../bloomNode.js';
 import { OCCLUDER_DISC, OCCLUDER_TAPS } from './flare.js';
 import { fogVolume } from './fog.js';
 import { antialias } from './post.js';
@@ -346,7 +347,10 @@ export async function buildChain(renderer, passes) {
       case 'bloom': {
         const b = keep(mods.bloom.bloom(node, p.strength ?? BLOOM.strength, p.radius ?? BLOOM.radius, p.threshold ?? BLOOM.threshold));
         // (set before the node is first drawn: its composite reads them then)
+        // (the record's five Gaussians are the game's own, as recorded; any
+        // other bloom is drawn the house's way, lib/three/bloomNode)
         if (p.tints) p.tints.forEach((t, i) => b.bloomTintColors[i]?.set(...t));
+        else houseGlow(tsl, b, p);
         if (under < 1) b.setResolutionScale(b.getResolutionScale() * under);
         g.bloom = b;
         node = node.add(b);

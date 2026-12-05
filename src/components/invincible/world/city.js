@@ -32,17 +32,21 @@ const UP = new THREE.Vector3(0, 1, 0);
 // half the triangles drawn downtown, looking east). The sets spread thin
 // over the whole map stay one mesh each: tiled, they were twice the draws.
 const TILE = 1000;
-function instances(group, geo, mat, rows, place, { shadow = true, color, tiled = false } = {}) {
+// (`slots`: where each row was put, { mesh, slot, m }, for a row to be taken out and put back)
+function instances(group, geo, mat, rows, place, { shadow = true, color, tiled = false, slots = null } = {}) {
   const tiles = new Map();
   rows.forEach((row, i) => {
     const m = place(row, M4, i).clone();
     const key = tiled ? Math.floor(m.elements[12] / TILE) * 1000 + Math.floor(m.elements[14] / TILE) : 0;
     if (!tiles.has(key)) tiles.set(key, []);
-    tiles.get(key).push([m, color?.(row, i)]);
+    tiles.get(key).push([m, color?.(row, i), i]);
   });
   if (!tiles.size) tiles.set(0, []);
   let mesh = null;
-  for (const list of tiles.values()) mesh = instanced(group, geo, mat, list, shadow);
+  for (const list of tiles.values()) {
+    mesh = instanced(group, geo, mat, list, shadow);
+    if (slots) list.forEach(([m, , i], slot) => (slots[i] = { mesh, slot, m }));
+  }
   return mesh;
 }
 function instanced(group, geo, mat, list, shadow) {
@@ -117,16 +121,11 @@ function houseMaterial(uniforms) {
         float u = side > 0.5 ? vH.z * sign(n.x) : vH.x * sign(n.z + 0.001);
         float y = vH.y + vHouse.y * 0.5;
         float w = side > 0.5 ? vHouse.z : vHouse.x;
-        // siding colours: white, cream, pale blue, sage, grey, butter, tan
-        vec3 sid = vec3(0.86, 0.85, 0.8);
+        // brick, the Downtown City MegaKit's (./houseKit.js draws the near houses in it): from the
+        // street the far ones read as the same red, a shade lighter or darker a house
+        vec3 sid = vec3(0.56, 0.3, 0.24);
         float k = hh(seed * 7.0);
-        if (k < 0.18) sid = vec3(0.86, 0.84, 0.78);
-        else if (k < 0.32) sid = vec3(0.8, 0.74, 0.6);
-        else if (k < 0.46) sid = vec3(0.58, 0.67, 0.74);
-        else if (k < 0.6) sid = vec3(0.6, 0.66, 0.55);
-        else if (k < 0.74) sid = vec3(0.56, 0.56, 0.56);
-        else if (k < 0.86) sid = vec3(0.86, 0.78, 0.52);
-        else sid = vec3(0.72, 0.6, 0.47);
+        sid *= 0.86 + 0.24 * k;
         // the windows: two storeys, a column every 3 m; the door in the middle of the front
         float cols = max(1.0, floor(w / 3.0));
         float cu = (u + w * 0.5) / w * cols;
@@ -251,17 +250,31 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
   houses.forEach((h, i) => hattr.set([h.w, h.h, h.d, h.home ? 0.137 : h.tone], i * 4));
   hgeo.setAttribute('aHouse', new THREE.InstancedBufferAttribute(hattr, 4));
   hgeo.setAttribute('aHurt', new THREE.InstancedBufferAttribute(new Float32Array(houses.length), 1));
-  const houseMesh = instances(group, hgeo, houseMaterial(uniforms), houses, (h, m) => m.compose(P.set(h.x, h.h / 2, h.z), Q.setFromAxisAngle(UP, h.yaw), S.set(h.w, h.h, h.d)));
+  // (each house's box, roof and chimney where they were put: a house the kit draws near, ./houseKit.js, has them taken out)
+  const shown = { box: [], roof: [], chimney: [] };
+  const houseMesh = instances(group, hgeo, houseMaterial(uniforms), houses, (h, m) => m.compose(P.set(h.x, h.h / 2, h.z), Q.setFromAxisAngle(UP, h.yaw), S.set(h.w, h.h, h.d)), { slots: shown.box });
   houseMesh.name = 'houses';
-  const roofColors = [0x3b3b3e, 0x4a3a30, 0x2f3a44, 0x5a4636, 0x45474a, 0x6a3b2e];
+  const roofColors = [0x3d4148, 0x464a52, 0x363a41, 0x4c5057]; // (the kit's slate)
   const roofMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, flatShading: true });
-  instances(group, hipRoof(), roofMat, houses, (h, m) => m.compose(P.set(h.x, h.h, h.z), Q.setFromAxisAngle(UP, h.yaw), S.set(h.w + 0.9, 2.2, h.d + 0.9)), {
+  instances(group, hipRoof(), roofMat, houses, (h, m) => m.compose(P.set(h.x, h.h, h.z), Q.setFromAxisAngle(UP, h.yaw), S.set(h.w + 0.9, 3, h.d + 0.9)), {
     tiled: true,
+    slots: shown.roof,
     color: (h) => new THREE.Color(roofColors[Math.floor(h.roof * roofColors.length)]),
   });
   // a chimney on half of them; driveways from the street to the garage
   const chimneys = houses.filter((h) => h.roof > 0.5);
-  instances(group, new THREE.BoxGeometry(0.9, 2.6, 0.9).translate(0, 1.3, 0), new THREE.MeshStandardMaterial({ color: 0x7a4a3a, roughness: 0.9 }), chimneys, (h, m) => m.makeTranslation(h.x - h.w * 0.3, h.h + 0.4, h.z), { tiled: true });
+  instances(group, new THREE.BoxGeometry(0.9, 2.6, 0.9).translate(0, 1.3, 0), new THREE.MeshStandardMaterial({ color: 0x7a4a3a, roughness: 0.9 }), chimneys, (h, m) => m.makeTranslation(h.x - h.w * 0.3, h.h + 0.4, h.z), { tiled: true, slots: shown.chimney });
+  const chimneyOf = new Map(chimneys.map((h, i) => [h, i]));
+  const NONE = new THREE.Matrix4().makeScale(0, 0, 0);
+  // a house's box, roof and chimney taken out (the kit's house stands there) or put back
+  function showHouse(i, on) {
+    for (const s of [shown.box[i], shown.roof[i], shown.chimney[chimneyOf.get(houses[i])]]) {
+      if (!s) continue;
+      s.mesh.setMatrixAt(s.slot, on ? s.m : NONE);
+      s.mesh.instanceMatrix.addUpdateRange(s.slot * 16, 16);
+      s.mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
   const drives = houses.map((h) => {
     const s = h.yaw === 0 ? 1 : -1; // the front faces +z when yaw is 0
     const x = h.x + s * (h.w >= 12 ? h.w * 0.5 - 2.7 : h.w * 0.5 + 1.8);
@@ -434,6 +447,7 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
     uniforms,
     setDamage,
     boxOf,
+    showHouse,
     // 0 by day, 1 at night: the windows, the houses' lights
     // a dimension's look (./dimensions.js): every tower hurt `ruins`, the city in a tint
     setDimension({ ruins = 0, tint = null } = {}) {

@@ -356,6 +356,11 @@ describe('the scene’s landings in the scene', () => {
     const made = scene.split('\n').find((line) => line.includes('= createSceneLanding({'));
     expect(made).toMatch(/[{,] crash: \(e\) => \{ if \(!state\.crash\) startCrash\(\{ type: 'crash', \.\.\.e \}\); \},/);
     expect(made).toMatch(/[{,] flyInto: \(id, colour\) => flyInto\(id, colour\),/);
+    // (the show readied whole, its cloud's picture sent with its shaders: the first dive's deck
+    // was held back a frame or more by the frame guard, waiting for it)
+    expect(made).toMatch(/[{,] prepare: \(o\) => sendAndWarm\(o\),/);
+    // (the air's rumble is the scene's shake, never with reduced motion)
+    expect(made).toMatch(/[{,] rumble: \(k\) => \{ if \(!reduced\) state\.shake = Math\.max\(state\.shake, k\); \},/);
     const flyInto = between('\n  const flyInto = (id, colour = null) => {', '\n  };\n');
     expect(flyInto).toMatch(/props\.onOpen\(to, colour \? \{ colour \} : undefined\);/);
   });
@@ -379,6 +384,45 @@ describe('the scene’s landings in the scene', () => {
     expect(crashing).toMatch(/SOLIDS\.find\(\(o\) => o\.id === c\.id\) \?\? \(c\.gen \? landing\.ball\(c\.id\) : null\) \?\? c\.solid \?\? \{ at: SUN\.at, r: SUN\.r \}/);
     expect(crashing).toMatch(/const edge = c\.sun \? hotEdge\(solid\.r\) : solid\.r;/);
     expect(crashing).toMatch(/const r = c\.gen \? Math\.max\(edge \+ 12, airTop\(solid\) \+ ENTRY\.clear\) : edge \+ 12;/);
+  });
+
+  // (the camera through a crash: pulled back to watch and brought back behind the ship, each from
+  // rest and to rest, not set off at full speed: easeOut's start was a whip-pan)
+  it('eases the camera through a crash from rest, never whipping round', () => {
+    const start = between('\n  const startCrash = (e) => {', '\n  };\n');
+    expect(start).toMatch(/if \(state\.cam\) state\.cam = \{ \.\.\.state\.cam, target: state\.cam\.target\.clone\(\)\.add\(state\.crash\.drawn\)\.sub\(camShip\) \};\n {6}retarget\(CRASH_CAM\.out, gently\);/);
+    // (the view it starts from is the one last drawn, moved on with the ship since: camShip is where it framed the ship)
+    expect(scene).toMatch(/state\.cam = view;\n {6}if \(state\.ship\) camShip\.set\(state\.ship\.x, state\.ship\.y, state\.ship\.z\);/);
+    const crashing = between('\n  const crashing = (dt) => {', '\n  };\n');
+    expect(crashing).toMatch(/retarget\(CRASH_CAM\.back, gently\);/);
+    expect(scene).toMatch(/const gently = \(k\) => k \* k \* \(3 - 2 \* k\);/);
+    expect(scene).toMatch(/else view = blendView\(state\.blend\.from, to, \(state\.blend\.ease \?\? easeOut\)\(k\)\);/);
+  });
+
+  it('lets the lens’s widening at speed go over a crash’s first moments, not in a frame', () => {
+    const start = between('\n  const startCrash = (e) => {', '\n  };\n');
+    expect(start).toMatch(/lens: speedFeel\.look\.fov,/);
+    expect(start.indexOf('lens: speedFeel.look.fov')).toBeLessThan(start.indexOf('speedFeel.reset()'));
+    const shot = between('\n  const startDestroyed = (by = null, rammed = false) => {', '\n  };\n');
+    expect(shot).toMatch(/lens: speedFeel\.look\.fov,/);
+    expect(scene).toMatch(/const letGo = state\.crash\?\.lens \? state\.crash\.lens \* \(1 - gently\(clamp01\(\(state\.crash\.age \* 1000\) \/ CRASH_CAM\.lens\)\)\) : 0;/);
+    expect(scene).toMatch(/speedFeel\.look\.fov \+ letGo \+/);
+  });
+
+  it('goes on into a crash from where the ship was drawn, not from where the step put it on the surface', () => {
+    const start = between('\n  const startCrash = (e) => {', '\n  };\n');
+    expect(start).toMatch(/drawn: state\.model \? state\.model\.group\.position\.clone\(\) : from\.clone\(\),/);
+    const crashing = between('\n  const crashing = (dt) => {', '\n  };\n');
+    expect(crashing).toMatch(/m\.group\.position\.lerpVectors\(c\.drawn \?\? c\.from, c\.from, 1 - \(1 - k\) \* \(1 - k\)\)\.addScaledVector\(c\.into, depth\);/);
+  });
+
+  it('carries the ship with the body it comes back beside from then, not by the whole crash at once', () => {
+    const crashing = between('\n  const crashing = (dt) => {', '\n  };\n');
+    const put = crashing.indexOf('state.ship = { ...state.ship, x: at.x');
+    expect(put).toBeGreaterThan(0);
+    expect(crashing.indexOf('state.carryT = state.spaceT;', put)).toBeGreaterThan(put);
+    const back = crashing.slice(crashing.indexOf('    if (c.back) {'));
+    expect(back).toMatch(/if \(!state\.held\) \(state\.ship = places\.carry\(state\.ship, state\.carryT \?\? state\.spaceT, state\.spaceT\)\), \(state\.carryT = state\.spaceT\);\n {6}const s = state\.ship;/);
   });
 
   it('draws on while a map fades in', () => {

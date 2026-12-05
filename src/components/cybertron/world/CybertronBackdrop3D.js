@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { HouseBloomPass } from '../../../lib/three/bloomPass';
 import { LOOK as ART } from './look';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { createLibrary } from '../../../lib/cc0';
@@ -804,7 +804,7 @@ export async function createCybertronBackdrop(canvas, { side = 0, dark = true, c
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2 });
   const composer = new EffectComposer(renderer, target);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), ART.bloom.strength, ART.bloom.radius, ART.bloom.threshold);
+  const bloom = new HouseBloomPass(new THREE.Vector2(256, 256), ART.bloom.strength, ART.bloom.radius, ART.bloom.threshold);
   composer.addPass(bloom);
   const output = new OutputPass();
   composer.addPass(output);

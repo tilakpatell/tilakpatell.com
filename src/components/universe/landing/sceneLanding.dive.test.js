@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { DIVE, ENTRY, airTop, diveFx, divePath, diveSpot, entering, velocityOf } from '../entry';
 import { SHIP, headingTo, spawn } from '../ship';
 import { LAND_WORDS } from '../words';
-import { createSceneLanding } from './sceneLanding';
+import { EASE_IN, createSceneLanding } from './sceneLanding';
 
 // The dive into a generated planet, out of ./sceneLanding.test.js (which keeps the orbit maps
 // and the scene's wiring) for its size: the air, the dive and the hand-off. The plunge into what
@@ -98,6 +98,7 @@ const world = (o = {}) => {
     placeName: (id) => `Place ${id}`,
     roar: vi.fn(),
     hush: vi.fn(),
+    rumble: vi.fn(),
     prepare: vi.fn(),
     model: () => model,
     begin: vi.fn(),
@@ -174,7 +175,8 @@ describe('the scene’s landings: down into a generated planet', () => {
       // (on the path, from the planet's middle, its nose along the way it's going)
       const p = path.at(w.clock.now);
       expect(apart(s, [at[0] + p.p[0], at[1] + p.p[1], at[2] + p.p[2]])).toBeLessThan(1e-9);
-      if (w.clock.now < DIVE.T - 0.1) {
+      // (once it's come round onto the way: EASE_IN, below)
+      if (w.clock.now >= EASE_IN.T && w.clock.now < DIVE.T - 0.1) {
         const ahead = new THREE.Vector3(...path.at(w.clock.now + 0.08).p).sub(new THREE.Vector3(...p.p)).normalize();
         expect(new THREE.Vector3(...velocityOf(s)).normalize().dot(ahead)).toBeGreaterThan(0.999);
       }
@@ -192,6 +194,64 @@ describe('the scene’s landings: down into a generated planet', () => {
     hands[0].spot.dir.forEach((v, k) => expect(v).toBeCloseTo(dir.getComponent(k), 9));
     hands[0].spot.track.forEach((v, k) => expect(v).toBeCloseTo(f.getComponent(k), 9));
     expect(w.landing.debug.state()).toMatchObject({ diving: true, id: ROCK.id, handed: true, to: '/to/' + ROCK.row.id });
+  });
+
+  it('comes round onto the way down from how it was flying, nothing jumping on the frame it’s taken', () => {
+    const w = world();
+    const at = [1000, 0, 0];
+    w.put(ROCK, at);
+    // banked and leaning into a turn, nose a little up, at the boost's edge
+    const s0 = { ...inAir(at), heading: headingTo(1, 0.5), pitch: 0.2, bank: 0.5, lean: 0.3, speed: 6 };
+    w.model.group.rotation.set(s0.pitch, s0.heading, -s0.bank, 'YXZ');
+    w.model.pivot.rotation.set(0.05, 0, -s0.lean);
+    const q0 = w.model.group.quaternion.clone();
+    w.model.group.position.set(0, 0, 0); // (where the flight left it a frame ago)
+    expect(w.landing.air(s0)).toBe(true);
+    // (put with the ship the frame the air takes it, as the flight would have: no frame behind it)
+    expect(w.model.group.position.toArray()).toEqual([s0.x, s0.y, s0.z]);
+    const turns = [];
+    const steps = [];
+    let q = q0.clone();
+    let speed = s0.speed;
+    for (let i = 1; i * (1 / 60) <= EASE_IN.T + 0.3; i++) {
+      w.clock.now = i / 60;
+      w.landing.ride(1 / 60, i);
+      const s = w.d.state.ship;
+      turns.push(THREE.MathUtils.radToDeg(w.model.group.quaternion.angleTo(q)));
+      steps.push(Math.abs(s.speed - speed));
+      q = w.model.group.quaternion.clone();
+      speed = s.speed;
+      // (the ship's turn as the scene reads it is the model's: the camera comes round after it)
+      const turned = new THREE.Quaternion().setFromEuler(new THREE.Euler(s.pitch, s.heading, -s.bank, 'YXZ'));
+      expect(turned.angleTo(w.model.group.quaternion)).toBeLessThan(1e-6);
+    }
+    // (the first frame as it was, near enough; no frame's turn or change of pace a jump)
+    expect(turns[0]).toBeLessThan(1);
+    expect(Math.max(...turns)).toBeLessThan(4);
+    expect(steps[0]).toBeLessThan(1);
+    expect(Math.max(...steps)).toBeLessThan(1);
+    // (and by EASE_IN.T, its nose along the way, level across it, its lean and the pivot's dip let go)
+    const s = w.d.state.ship;
+    expect(s.bank).toBeCloseTo(0, 9);
+    expect(s.lean).toBeCloseTo(0, 9);
+    expect(w.model.pivot.quaternion.angleTo(new THREE.Quaternion())).toBeLessThan(1e-6);
+  });
+
+  it('holds its heading where the way is straight down, never spinning about the vertical', () => {
+    const w = world();
+    const at = [1000, 0, 0];
+    w.put(ROCK, at);
+    // in over the top of it, straight down
+    const s0 = { ...spawn(null), x: at[0], y: at[1] + 0.99 * airTop({ r: R }), z: at[2], heading: 0.7, pitch: -Math.PI / 2 + 0.01, speed: SHIP.cruise, vy: -SHIP.cruise };
+    expect(w.landing.air(s0)).toBe(true);
+    let was = w.d.state.ship.heading;
+    for (let i = 1; i <= 40; i++) {
+      w.clock.now = i / 60;
+      w.landing.ride(1 / 60, i);
+      const h = w.d.state.ship.heading;
+      expect(Math.abs(Math.atan2(Math.sin(h - was), Math.cos(h - was)))).toBeLessThan(0.1);
+      was = h;
+    }
   });
 
   it('rides on the wall clock, whatever the frame rate', () => {
@@ -246,6 +306,8 @@ describe('the scene’s landings: down into a generated planet', () => {
       expect(u.t).toBe(w.clock.now);
       const fx = diveFx(w.clock.now);
       expect(w.d.roar).toHaveBeenLastCalledWith(fx.burn + 0.45 * fx.cloud);
+      // (and the camera shaken a little with it: a rumble, never more than 0.4 of a crash's)
+      expect(w.d.rumble).toHaveBeenLastCalledWith(fx.shake * 0.4);
     }
     // (the ship's model placed there and turned along the way, its own motion run)
     const s = w.d.state.ship;

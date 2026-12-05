@@ -198,6 +198,71 @@ const JOURNEYS = {
     await wait(page, 6000);
     mark('end');
   },
+  // into planets' air (landing/sceneLanding.js, as scripts/descent-check.mjs
+  // flies them): a fandom planet's dive (DIVE names it, Middle-earth unless
+  // told) on into its world's page; then in generated space (E:1,0) the
+  // nearest giant's plunge to its crash, and the nearest rocky body hit at
+  // the boost, each crash on to the ship back out beside the body
+  async descent(page, mark) {
+    const id = process.env.DIVE ?? 'middleearth';
+    const until = (fn, arg, timeout = 300000) =>
+      page
+        .waitForFunction(fn, arg, { timeout, polling: 50 })
+        .then(() => true)
+        .catch(() => false);
+    const open = async () => {
+      await page.goto(`${this.base}/${this.q}#/universe`, { waitUntil: 'domcontentloaded' });
+      await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model && document.querySelector('.universe-map')?.dataset.gl === 'on', null, { timeout: 300000 });
+      await wait(page, 2000);
+      await page.keyboard.press('KeyW');
+      await until(() => window.__universeDebug.state.clock > 0.5);
+    };
+    mark('load');
+    await open();
+    mark('settle');
+    await wait(page, 4000);
+    mark('cruise');
+    await hold(page, 'KeyW', 3000);
+    if (!(await page.evaluate((id) => window.__universeDebug.diveAt(id, 5.5), id))) throw new Error(`no dive into ${id}`);
+    if (!(await until((id) => window.__universe().diving === id, id, 60000))) throw new Error(`${id}'s air didn't take the ship`);
+    mark('dive');
+    if (!(await until(() => !/#\/universe/.test(window.location.hash), null, 120000))) throw new Error(`${id}'s dive went nowhere`);
+    mark('world');
+    await wait(page, 3000);
+    mark('reload');
+    await open();
+    await page.evaluate(() => window.__universeDebug.teleport(61000, 0, 0, -Math.PI / 2, 0));
+    if (!(await until(() => window.__universeDebug.expanse.sector() === 'E:1,0' && window.__universeDebug.expanse.loaded().length >= 27, null, 600000))) throw new Error('E:1,0 never loaded');
+    const { bodyFinder } = await import('./lib/endless-gas.mjs');
+    const { findBody } = bodyFinder({ page, until });
+    const gas = (await findBody('gas')).found;
+    if (!gas) throw new Error('no giant in E:1,0');
+    await page.evaluate((id) => window.__universeDebug.landing.diveAt(id), gas);
+    mark('approach');
+    await page.keyboard.down('KeyW');
+    await until((id) => window.__universeDebug.landing.state().id === id || window.__universeDebug.landing.state().crushed === id, gas, 60000);
+    await page.keyboard.up('KeyW');
+    mark('plunge');
+    await until((id) => window.__universeDebug.landing.state().crushed === id, gas, 60000);
+    mark('crash');
+    await until(() => !window.__universeDebug.state.crash, null, 120000);
+    mark('back');
+    await wait(page, 3000);
+    const rock = (await findBody('rock')).found;
+    if (!rock) throw new Error('no rocky body in E:1,0');
+    await page.evaluate((id) => window.__universeDebug.landing.diveAt(id, 20), rock);
+    mark('boost');
+    await page.keyboard.down('KeyW');
+    await page.keyboard.down('ShiftLeft');
+    await until(() => Boolean(window.__universeDebug.state.crash) || Boolean(window.__universe().diving), null, 60000);
+    await page.keyboard.up('ShiftLeft');
+    await page.keyboard.up('KeyW');
+    mark('hit');
+    await until(() => !window.__universeDebug.state.crash, null, 120000);
+    mark('back2');
+    await wait(page, 3000);
+    mark('end');
+  },
   // down onto a planet of the universe map and out on foot (footScene.js):
   // set down from just off it by the dev hook, as scripts/landing-check.mjs
   // does, the crew out, a walk, then back to the ship, in and up, and a
