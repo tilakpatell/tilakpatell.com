@@ -70,6 +70,25 @@ describe('the map’s sky', () => {
     b.dispose();
   });
 
+  it('is the band of the galaxy the ship is in: its colours, how much of it there is, and turned as its disc is', () => {
+    const b = band();
+    const u = b.mesh.material.uniforms;
+    // (none given: home's, whole, on the map's level)
+    b.setVantage({ core: [0, 0, -1], near: 0.6, side: 0.2, inside: 0.5 });
+    expect(u.uBand.value).toBe(1);
+    expect(b.mesh.quaternion.toArray()).toEqual([0, 0, 0, 1]);
+    b.setVantage({ core: [1, 0, 0], near: 0.6, side: 0.2, inside: 0.5, band: 0.25, old: [1, 0.5, 0.25], young: [0.5, 0.75, 1], axis: [1, 0, 0] });
+    expect(u.uBand.value).toBe(0.25);
+    expect(u.uOld.value.toArray()).toEqual([1, 0.5, 0.25]);
+    expect(u.uYoung.value.toArray()).toEqual([0.5, 0.75, 1]);
+    // (the sphere's own up is the galaxy's axis now, and the way to the heart, back in the world, is the way given)
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(b.mesh.quaternion);
+    expect(up.toArray().map((v) => Math.round(v * 1e6) / 1e6 + 0)).toEqual([1, 0, 0]);
+    const core = u.uCore.value.clone().applyQuaternion(b.mesh.quaternion);
+    expect(core.toArray().map((v) => Math.round(v * 1e6) / 1e6 + 0)).toEqual([1, 0, 0]);
+    b.dispose();
+  });
+
   it('rides behind everything, never culled, its finer grain off on the weakest tier', () => {
     const small = band();
     expect(small.mesh.renderOrder).toBe(-20);
