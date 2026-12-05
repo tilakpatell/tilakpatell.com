@@ -38,4 +38,11 @@ describe('what the stage’s writing keeps clear of', () => {
     expect(boxes.at(-1)).toEqual({ x0: 580, y0: 410, x1: 640, y1: 470 });
     expect(boxes).toHaveLength(2);
   });
+  it('boxes a name as wide as its class sets it, where the chart says how wide that is', () => {
+    const width = (mark, p) => (mark.generated ? 40 : 90) + (p.edge ? 15 : 0);
+    const [gen] = clearOf([planet(['rare'])], null, { measure, width, height: H });
+    expect(gen).toEqual({ x0: 409, y0: 291, x1: 449, y1: 309 });
+    const [edge] = clearOf([planet([], { edge: true, mark: { id: 'chart:home', kind: 'region', name: 'Home system' } })], null, { measure, width, height: H });
+    expect(edge.x1 - edge.x0).toBe(105);
+  });
 });

@@ -36,8 +36,18 @@
 // horizonAt(view, frame) → the page's y the plane's horizon is at, or null
 //   looking straight down
 // northOf(view) → [x, y], the way north (−z) points on the page, a unit
+// roundDown(x) → the 1, 2 or 5 times a power of ten at or under x
+// scaleBar(range, r, most) → { px, units, lengths | sectors }: the chart's
+//   rule, a round length no longer than `most` px at the focus, said in
+//   ship-lengths close in and in sectors once it's a tenth of one
+// shipRings(view, frame, ship) → [{ points: [[x, y], …], at: [x, y], alpha,
+//   units, lengths | sectors }]: the ship's reach on the plane, a ring at a
+//   round distance of about four tenths of a range and one at twice it, each
+//   with where its distance is written (its near side, left of the ship) and
+//   how bright the plane is there; none with no ship
 
 import { SECTOR, sectorAt, sectorCentre, sectorKey } from '../../../lib/space/address';
+import { LENGTH } from '../scale';
 import { CAMERA, horizonOf } from './camera';
 import { createView, project, toFrame } from './projection';
 
@@ -218,3 +228,53 @@ export function horizonAt(view, frame) {
 }
 
 export const northOf = (view) => [Math.sin(view.yaw) + 0, -Math.cos(view.yaw) + 0];
+
+export function roundDown(x) {
+  if (!(x > 0) || !Number.isFinite(x)) return 0;
+  const p = 10 ** Math.floor(Math.log10(x));
+  const m = x / p;
+  return (m >= 5 ? 5 : m >= 2 ? 2 : 1) * p;
+}
+// (a length said in ship-lengths while it's under a tenth of a sector, in sectors from there)
+const SECTORS_FROM = SECTOR / 10;
+const said = (units) => {
+  if (units >= SECTORS_FROM) {
+    const sectors = roundDown(units / SECTOR);
+    return { units: sectors * SECTOR, sectors: +sectors.toPrecision(1) };
+  }
+  const lengths = roundDown(units / LENGTH);
+  return { units: lengths * LENGTH, lengths: +lengths.toPrecision(1) };
+};
+export function scaleBar(range, r = 400, most = 150) {
+  if (!(range > 0) || !(r > 0)) return { px: 0, units: 0, lengths: 0 };
+  const rule = said((most * range) / r);
+  return { ...rule, px: (rule.units / range) * r };
+}
+const RINGS = Object.freeze({ at: 0.42, points: 72 });
+export function shipRings(view, frame, ship) {
+  if (!ship || !Number.isFinite(ship.x) || !Number.isFinite(ship.z)) return [];
+  const y = Number.isFinite(ship.y) ? ship.y : view.focus[1];
+  const first = said(RINGS.at * view.range);
+  if (!(first.units > 0)) return [];
+  const c = Math.cos(view.yaw);
+  const s = Math.sin(view.yaw);
+  const out = [];
+  for (const k of [1, 2]) {
+    const radius = first.units * k;
+    const rule = k === 1 ? first : radius >= SECTORS_FROM ? { units: radius, sectors: +(radius / SECTOR).toPrecision(1) } : { units: radius, lengths: +(radius / LENGTH).toPrecision(1) };
+    const points = [];
+    for (let i = 0; i <= RINGS.points; i++) {
+      const a = (i / RINGS.points) * Math.PI * 2;
+      const p = onFrame(view, frame, [ship.x + Math.cos(a) * radius, y, ship.z + Math.sin(a) * radius]);
+      if (!p) break;
+      points.push(p);
+    }
+    if (points.length <= RINGS.points) continue; // (part of it behind the eye: no ring)
+    // (its distance, written on its near side, left of the ship: half a radius across, the rest toward the eye)
+    const [a, b] = [-0.5 * radius, 0.866 * radius];
+    const at = onFrame(view, frame, [ship.x + a * c + b * s, y, ship.z - a * s + b * c]);
+    if (!at) continue;
+    out.push({ points, at, alpha: lightAt(Math.hypot(ship.x - view.focus[0], ship.z - view.focus[2]) / view.range + radius / view.range / 2), ...rule });
+  }
+  return out;
+}
