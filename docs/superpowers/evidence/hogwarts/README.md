@@ -1473,6 +1473,13 @@ The two bodies the crowd and the players wore were the books' leads, repeated; t
 - **Trelawney's face was scratchy**: streaks and wedges of her robe's teal across her brow and cheeks. Not Meshy's paint (the untouched 14,524-triangle cut is clean): her middle cut could not reach 8,000 triangles with the atlas's seams kept (it stops at 10,279), so the fetch crossed them, and the crossing smeared the robe's islands into her face's. She now keeps her seams (`--seams`, kept in her task entry): the middle cut is 10,279 triangles and 509 KB (was 7,975 and 436 KB), most of the smear gone, one small teal patch left on a cheek on high and mid; ultra's cut is whole. Unsimplified, her face was clean on high too, but her walk's toes slid 0.157 m/s, past rig-check's 0.15, on the robe's hem: not taken. `rig-check`: ok, 0.123 m/s. No credits. Before, after (high) and ultra's cut: ![face](cast10-trelawney-face.webp)
 - Each standing and mid-walk: ![staff](cast10-staff.webp)
 
+### The hippogriff (`claude/hogwarts-cast-10-e`)
+
+- **The paddock's hippogriff was a stand-in** of spheres, cones and boxes (`play/props.js`'s `buckbeak`). It is now a model made with Meshy from words (`scripts/hogwarts-cast-meshy.mjs`'s `BEASTS` and its `beast` step: text-to-3D with no pose and no rig, three cuts stood on their hooves at the origin and scaled to 2.2 m): a storm-grey eagle's head, neck, wings and taloned forelegs on a dapple-grey horse's body, hind legs and tail, standing, wings folded. 30 credits. Cuts 16,000 / 9,000 / 3,054 triangles, 271 / 221 / 88 KB; `PROPS.buckbeak.glb` loads the middle one in the stand-in's place, so the lesson's bow, rearing and ride are as they were.
+- **A gentle idle in code** (`play/lessons/buckbeak.js`): a breath that lifts his chest, a slow shift of his weight and a turn of the head's whole line, under the rearing and the bow.
+- **What a rig would need**: Meshy's rigger takes a biped or a four-legged body, not both with wings; a hippogriff is four-legged with a bird's forelegs and two wings. A rig of its own would want a quadruped skeleton (spine, neck, head, four legs, tail) plus two wing chains (shoulder, elbow, wrist, a few primary feather bones), weighted by hand or by Blender's heat weights on the desktop (`scripts/rig/skin.py`'s way), and a walk, a rear and a wing-beat made for it: the site's clip library has none for a four-legged body.
+- Four views, both cuts: ![hippogriff](cast10-hippogriff.webp)
+
 ## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
 
 The outdoor lane’s pull requests this round, one part each.
