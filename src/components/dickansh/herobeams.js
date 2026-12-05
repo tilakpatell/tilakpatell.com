@@ -10,22 +10,37 @@
 //   { value } shared by every beam, for the motes)
 // beamGeometry(kit, r0, r1, len) → a cone from its lamp at the origin down −y
 // searchlight(kit, parent, [x, z], { time }) → { beam, aim(az, tilt), dispose }
-// movingHead(kit, parent, [x, y, z], hex, { time, len, strength }) → the same
 //   (aim: `tilt` leans the barrel off the vertical, towards +z; `az` turns the
 //   yoke, and the lean with it, round towards +x. The still parts go in `kit`)
+// movingHeads(kit, parent, lamps, { time, len, strength }) → { beams,
+//   aim(i, az, tilt), dispose }: a rig of moving heads, lamps [{ at: [x, y,
+//   z], hex }], drawn together, one instanced draw a part however many there
+//   are (aim as the searchlight's, lamp by lamp; `beams` their one mesh)
 
 import * as THREE from 'three';
 import { createKit } from './herokit';
 
+// (a rig's beams are one instanced mesh: each its own place and colour)
 const BEAM_VS = /* glsl */ `
 varying float vAlong;
 varying float vDepth;
 varying vec3 vN;
 varying vec3 vView;
+varying vec3 vTint;
 void main() {
   vAlong = -position.y;
-  vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  vN = normalize(normalMatrix * normal);
+  vec4 at = vec4(position, 1.0);
+  vec3 n = normal;
+  vTint = vec3(1.0);
+#ifdef USE_INSTANCING
+  at = instanceMatrix * at;
+  n = mat3(instanceMatrix) * n;
+#endif
+#ifdef USE_INSTANCING_COLOR
+  vTint = instanceColor;
+#endif
+  vec4 mv = modelViewMatrix * at;
+  vN = normalize(normalMatrix * n);
   vView = normalize(-mv.xyz);
   vDepth = -mv.z;
   gl_Position = projectionMatrix * mv;
@@ -39,13 +54,14 @@ varying float vAlong;
 varying float vDepth;
 varying vec3 vN;
 varying vec3 vView;
+varying vec3 vTint;
 void main() {
   float edge = pow(abs(dot(vN, vView)), 2.2);
   float fall = 1.0 - smoothstep(0.0, len, vAlong);
   float lamp = 1.0 + 1.5 * exp(-vAlong * 0.35);
   float motes = 0.82 + 0.18 * sin(vAlong * 1.7 - time * 1.3 + vN.x * 4.0) * sin(vAlong * 0.6 + time * 0.7);
   float near = smoothstep(3.0, 16.0, vDepth);
-  gl_FragColor = vec4(color * strength * edge * fall * lamp * motes * near, 1.0);
+  gl_FragColor = vec4(color * vTint * strength * edge * fall * lamp * motes * near, 1.0);
 }`;
 
 export function beamMaterial(kit, hex, strength, len, time) {
@@ -125,32 +141,74 @@ export function searchlight(kit, parent, [x, z], { time }) {
   };
 }
 
-// a stage rig's moving head standing on the ground, its beam going up
-export function movingHead(kit, parent, [x, y, z], hex, { time, len = 60, strength = 0.7 }) {
-  kit.add('box', metal(kit), { p: [x, y + 0.16, z], s: [0.62, 0.32, 0.5] });
-  kit.add('box', kit.glow(`headPanel${hex}`, hex, 2), { p: [x, y + 0.18, z + 0.251], s: [0.4, 0.06, 0.01] });
-  const yoke = baked(parent, (k) => {
+// a stage rig's moving heads standing on the ground, their beams going up:
+// the boxes still (in `kit`), and the parts that move, the yoke, the head
+// and its lens, and the beam, each one instanced draw for the whole rig
+export function movingHeads(kit, parent, lamps, { time, len = 60, strength = 0.7 }) {
+  const n = lamps.length;
+  const lit = kit.glow('headLit', 0xffffff, 1); // (each lamp's colour its instance's)
+  const tinted = (mesh, k) => lamps.forEach((l, i) => mesh.setColorAt(i, tint.set(l.hex).multiplyScalar(k)));
+  const tint = new THREE.Color();
+  const rig = (place) => {
+    const k = createKit();
+    place(k);
+    const g = new THREE.Group();
+    k.build(g);
+    const meshes = g.children.map((m) => {
+      const im = new THREE.InstancedMesh(m.geometry, m.material, n);
+      im.frustumCulled = false; // (they swing: a sphere made once would leave them out)
+      parent.add(im);
+      return im;
+    });
+    return { meshes, dispose: () => (meshes.forEach((im) => (im.removeFromParent(), im.dispose())), k.dispose()) };
+  };
+  for (const { at: [x, y, z] } of lamps) kit.add('box', metal(kit), { p: [x, y + 0.16, z], s: [0.62, 0.32, 0.5] });
+  const panels = rig((k) => k.add('box', lit, { p: [0, 0.18, 0.251], s: [0.4, 0.06, 0.01] }));
+  const yokes = rig((k) => {
     k.add('cyl', metal(kit), { p: [0, 0.03, 0], s: [0.3, 0.06, 0.3] });
     k.add('box', metal(kit), { p: [0, 0.08, 0], s: [0.68, 0.06, 0.18] });
     for (const s of [-1, 1]) k.add('box', metal(kit), { p: [s * 0.31, 0.3, 0], s: [0.06, 0.46, 0.18] });
   });
-  yoke.group.position.set(x, y + 0.32, z);
-  const head = baked(yoke.group, (k) => {
+  const heads = rig((k) => {
     k.add('cyl', metal(kit), { p: [0, 0, 0], s: [0.46, 0.5, 0.46] });
-    k.add('cyl', kit.glow(`headLens${hex}`, hex, 4), { p: [0, 0.26, 0], s: [0.36, 0.02, 0.36] });
+    k.add('cyl', lit, { p: [0, 0.26, 0], s: [0.36, 0.02, 0.36] });
     k.add('cyl', metal(kit), { p: [0, 0, 0], r: [0, 0, Math.PI / 2], s: [0.08, 0.58, 0.08] });
   });
-  head.group.position.y = 0.4;
-  const beam = new THREE.Mesh(beamGeometry(kit, 0.18, 3, len), beamMaterial(kit, hex, strength, len, time));
-  beam.position.y = 0.26;
-  beam.rotation.z = Math.PI;
-  head.group.add(beam);
+  const beams = new THREE.InstancedMesh(beamGeometry(kit, 0.18, 3, len), beamMaterial(kit, 0xffffff, strength, len, time), n);
+  beams.frustumCulled = false;
+  parent.add(beams);
+  for (const im of [...panels.meshes, ...heads.meshes]) if (im.material === lit) tinted(im, im === panels.meshes[0] ? 2 : 4);
+  tinted(beams, 1);
+
+  const m = new THREE.Matrix4();
+  const yoke = new THREE.Matrix4();
+  const head = new THREE.Matrix4();
+  const turn = new THREE.Matrix4();
+  const UP_TO_HEAD = new THREE.Matrix4().makeTranslation(0, 0.4, 0);
+  const OUT_OF_LENS = new THREE.Matrix4().makeTranslation(0, 0.26, 0).multiply(new THREE.Matrix4().makeRotationZ(Math.PI));
+  const moving = [...yokes.meshes, ...heads.meshes, beams];
+  const aim = (i, az, tilt) => {
+    const [x, y, z] = lamps[i].at;
+    yoke.makeRotationY(az).setPosition(x, y + 0.32, z);
+    head.multiplyMatrices(yoke, UP_TO_HEAD).multiply(turn.makeRotationX(tilt));
+    for (const im of yokes.meshes) im.setMatrixAt(i, yoke);
+    for (const im of heads.meshes) im.setMatrixAt(i, head);
+    beams.setMatrixAt(i, m.multiplyMatrices(head, OUT_OF_LENS));
+    for (const im of moving) im.instanceMatrix.needsUpdate = true;
+  };
+  lamps.forEach((l, i) => {
+    for (const im of panels.meshes) im.setMatrixAt(i, m.makeTranslation(l.at[0], l.at[1], l.at[2]));
+    aim(i, 0, 0);
+  });
   return {
-    beam,
-    aim(az, tilt) {
-      yoke.group.rotation.y = az;
-      head.group.rotation.x = tilt;
+    beams,
+    aim,
+    dispose() {
+      panels.dispose();
+      yokes.dispose();
+      heads.dispose();
+      beams.removeFromParent();
+      beams.dispose();
     },
-    dispose: () => (yoke.dispose(), head.dispose()),
   };
 }
