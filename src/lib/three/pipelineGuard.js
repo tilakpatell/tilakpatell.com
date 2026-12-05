@@ -36,11 +36,25 @@
 //   object is forgotten without it.
 //
 // Each landing asks for a frame (`invalidate`), so a still world shows
-// what it held back. Only on a WebGPU backend: the WebGL 2 backend's
-// pipelines link in the frame either way, and its draw never waits on a
-// promise.
+// what it held back.
 //
-// guardPipelines(renderer, { invalidate, run }) → { pending(), held(), dispose() } | null
+// On the WebGL 2 backend too, but `framed`: only what is drawn inside
+// `holding(fn)` is held back, which the runtime puts round each frame's
+// step and draw (src/runtime/runtime.js), where the next frame draws it
+// again. three's WebGL 2 backend, given a promise list, links a program in
+// the background where the browser has KHR_parallel_shader_compile (and
+// `Pipelines.isReady` holds the draw until it has), and the shaders are the
+// same JavaScript to build on either backend. A draw made once outside the
+// frames (a PMREM bake, which would be held and never drawn again, so its
+// environment stayed empty: the risk the P5 lane's review found; a world's
+// calibration) builds and links in the call, as the WebGL 2 backend always
+// did. Kept to WebGPU, the WebGL 2 fallback (Firefox, an older Safari, a chip
+// refused WebGPU) built every new material inside the frame it was first
+// drawn in: on the Road's seam into Weathertop, 2.4 s of the main thread's
+// 3.8 s in frames, 34 of them over 100 ms (lab/road/probe-hitch.mjs).
+//
+// guardPipelines(renderer, { invalidate, run, framed }) → { pending(), held(), holding(fn, a, b, c, d), dispose() } | null
+//   (`framed`, on the WebGL 2 backend by default: hold back only inside holding(), which returns fn(a, b, c, d))
 // guardOf(renderer) → the guard on a renderer, or null (a world's waiting
 //   screen reads pending() and held() to know when its first frames will not hitch)
 // rendererAs(renderer, pass) → the stand-in: getMRT() and getRenderTarget() answer the pass's, the rest is the renderer's
@@ -92,11 +106,13 @@ export function rendererAs(renderer, pass) {
   });
 }
 
-export function guardPipelines(renderer, { invalidate = null, run = RUN } = {}) {
+export function guardPipelines(renderer, { invalidate = null, run = RUN, framed = Boolean(renderer?.backend?.isWebGLBackend) } = {}) {
   const pipelines = renderer?._pipelines;
   if (!pipelines || typeof pipelines.getForRender !== 'function') return null;
-  if (renderer.backend?.isWebGLBackend) return null;
   if (pipelines.__guard) return pipelines.__guard;
+  // (inside holding(fn): framed, nothing is held back outside one)
+  let framing = 0;
+  const holds = () => !framed || framing > 0;
   const origGet = pipelines.getForRender;
   // (the draw's own entry, after three has swapped in a pass's override
   // material: the render object looked up here is the one three draws)
@@ -109,7 +125,7 @@ export function guardPipelines(renderer, { invalidate = null, run = RUN } = {}) 
     invalidate?.();
   };
   pipelines.getForRender = function (renderObject, promises = null) {
-    if (promises !== null) return origGet.call(this, renderObject, promises);
+    if (promises !== null || !holds()) return origGet.call(this, renderObject, promises);
     const made = [];
     const pipeline = origGet.call(this, renderObject, made);
     for (const p of made) {
@@ -189,7 +205,7 @@ export function guardPipelines(renderer, { invalidate = null, run = RUN } = {}) 
   if (deferred) {
     renderer._renderObjectDirect = function (object, material, scene, camera, lightsNode, group, clippingContext, passId) {
       const inFrame = material === scene?.overrideMaterial || object === scene || object?.isQuadMesh === true;
-      if (!inFrame) {
+      if (!inFrame && holds()) {
         const ro = objects.get(object, material, scene, camera, lightsNode, this._currentRenderContext, clippingContext, passId);
         const built = nodes.get(ro).nodeBuilderState !== undefined || nodes.nodeBuilderCache.has(nodes.getForRenderCacheKey(ro));
         if (!built) {
@@ -259,6 +275,15 @@ export function guardPipelines(renderer, { invalidate = null, run = RUN } = {}) 
   const guard = {
     pending: () => pending,
     held: () => held,
+    // (up to four values handed on, not gathered: the runtime calls it every frame)
+    holding(fn, a, b, c, d) {
+      framing++;
+      try {
+        return fn(a, b, c, d);
+      } finally {
+        framing--;
+      }
+    },
     dispose() {
       if (pipelines.getForRender === guard.wrappedGet) pipelines.getForRender = origGet;
       if (deferred && renderer._renderObjectDirect === guard.wrappedDraw) {

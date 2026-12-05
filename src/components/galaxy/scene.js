@@ -115,7 +115,7 @@ import { SHIP_INFO, buildGalaxyShip } from './fleet';
 import { ARRIVAL, HUNTER_GLB, createModels } from './models';
 import { createSky } from './sky';
 import { wildsSeen } from './skyBeacons';
-import { wildsNear } from './wilds';
+import { allWilds, wildsNear } from './wilds';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
 import { createSpeedFx, rushFrom } from '../../lib/three/speedFx';
 import { T as JUMP_T } from '../hyperspace3d/timeline';
@@ -154,7 +154,8 @@ import { HOME_GATE, gateSolid, gateSpot, intoGate, throughGate } from './homeGat
 import { createHomeGate } from './homeGateDraw';
 import { asking } from './asking';
 import { jumpTime, routeBetween } from './routes';
-import { AIM_HOLD, arrival, courseTo, jumpSeconds, kindsIn, lightYears, starAhead, systemById, wantsDeathStar } from './systems';
+import { AIM_HOLD, SYSTEMS, arrival, courseTo, jumpSeconds, kindsIn, lightYears, starAhead, systemById, wantsDeathStar } from './systems';
+import { pickSeen } from '../../lib/space/starSky';
 import { starfighterAt } from './surface/missions/starfighterMaps';
 import { levelOf } from './surface/missions/starfighter';
 import { playerKit, tuneFor } from './surface/missions/starfighterKits';
@@ -297,7 +298,9 @@ export async function create(canvas, ctx) {
   house = houseOn({ renderer, scene, sun: keys[0], ambient, toneMap: false, look: { fog: false } });
   let houseFrames = 0;
 
-  const sky = createSky({ small, level: device().detail, renderer, wilds: (s) => wildsSeen(s, wildsNear) }); // (and the nearest uncharted systems' stars: wilds.js)
+  // (and the nearest uncharted systems' stars: wilds.js; and every other system of the atlas a star where it lies, skyStars.js)
+  let everySystem = null;
+  const sky = createSky({ small, level: device().detail, renderer, wilds: (s) => wildsSeen(s, wildsNear), atlas: () => (everySystem ??= [...SYSTEMS, ...allWilds()]) });
   scene.add(sky.group);
   // the gate home, the way back to the universe: one in every system (homeGate.js; hung as a system is entered, and
   // again in view of where you come out of hyperspace; its shaders are made with the scene's, hidden as it is: `ready`)
@@ -1524,6 +1527,7 @@ export async function create(canvas, ctx) {
   const eyeLine = new THREE.Vector3();
   const aimDir = [0, 0, 0];
   const aimOpts = { keep: null, dirs: null, hold: AIM_HOLD }; // (the sky's stars' bearings are the ones it looks along, not worked out again every frame)
+  const seenOpts = { keep: null, hold: AIM_HOLD };
   // (held steady, runtime/hud/steady.js: a star once the nose rests on it, not each one a turn sweeps past, so the
   // jump's mark and J agree on one name; let go a moment after the nose leaves it)
   const aimSteady = createSteady();
@@ -1544,7 +1548,10 @@ export async function create(canvas, ctx) {
     }
     aimOpts.keep = was;
     aimOpts.dirs = sky.beacons;
-    const under = dir ? starAhead(state.sys, dir, aimOpts) : null;
+    // (a system a pilot knows by name first, or one of the nearest uncharted; with none of those on the nose, any
+    // star of the sky bright enough to pick out: each is a system of the atlas, skyStars.js)
+    seenOpts.keep = was;
+    const under = dir ? (starAhead(state.sys, dir, aimOpts) ?? pickSeen(dir, sky.stars, seenOpts)) : null;
     if (!ship) aimSteady.reset();
     const shown = ship ? aimSteady.step(performance.now() / 1000, under?.id ?? null) : null;
     if (under && under.id === shown) aimHeld = under;
@@ -2465,7 +2472,7 @@ export async function create(canvas, ctx) {
     }
     if (state.aim && (!flying() || state.crash || state.jump || props.frozen)) aimAt(null);
     sky.focus(state.jump?.phase === 'align' ? state.jump.to.id : (state.aim?.id ?? null));
-    sky.update(camera, t);
+    sky.update(camera, t, { live: !reduced });
     if (skyStreaks) {
       skyStreaks.group.visible = !inTunnel && !state.enclosed;
       skyStreaks.update(dt);
