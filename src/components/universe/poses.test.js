@@ -252,7 +252,7 @@ describe('the sky’s poses', () => {
 describe('the light’s poses', () => {
   it('are found from the generator’s own rows, the same each time: an inner and an outer world of one star, two rogues, the Wanderer', async () => {
     const { LIGHT_POSE_NAMES } = await import('./poses');
-    expect(LIGHT_POSE_NAMES).toEqual(['marvel', 'travel', 'inner-world', 'outer-world', 'rogue-core', 'rogue-rim', 'wanderer']);
+    expect(LIGHT_POSE_NAMES).toEqual(['marvel', 'travel', 'inner-world', 'outer-world', 'rogue-core', 'rogue-rim', 'wanderer', 'vesper', 'chorus', 'schism']);
     for (const n of LIGHT_POSE_NAMES) {
       const p = poseFor(n);
       expect(p, n).toBeTruthy();

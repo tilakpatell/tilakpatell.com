@@ -21,7 +21,7 @@ What the map did, read from the code and looked at in a browser on `main` at `70
 - **Each hand-made world takes its own share** (`systems.js`, `keySun.js`). The key light is one light, as strong as where the camera is makes it. A world’s share is by its own distance from its own star, handed to its material as a ratio, so a near world is bright and a far one dim whatever the camera does.
 - **The fandoms’ worlds are laid at their own distances.** Hero Reach at 4,100, 5,700 and 7,500 from Ember; Earthside at 4,100, 5,500, 6,800 and 8,200 from Halcyon. Same ids, same directions from their star, the lane fixtures rewritten with them.
 - **No star, no day side.** A rogue and the Wanderer show by the light of space: two faint lights from opposite ways, leaned to the colour of the space they are in. A rogue among a star’s worlds takes that star by the square, with no floor under it.
-- **The glow-lit worlds stay lit as they were, and are said to have no star** (`systems.js`). Middle-earth, the Wizarding World, Music, Rick and Morty’s world and the Star Wars gate.
+- **Three suns where three glows were** (the same day, a second pull request). Middle-earth and the Wizarding World go with Vesper, Music with Chorus, Rick and Morty’s world with Schism: stars drawn, places on the map, clear of the nebulae’s gas, each lighting as far out as its worlds so they are lit as they were. A region keeps the id, name and hub it had (`regions.js`, the wonders’ `sun`). The Star Wars gate keeps the Maelstrom’s glare: it is a gate and no world, and a sun beside its vortex would read as a second place to fly to. A world’s card says its system (`systemLine`).
 - **The hand-made worlds do not go round yet.** `systems.js` says what each belongs to and `worldAt(id, t)` where it would be; nothing reads it.
 
 ## Consequences
@@ -29,9 +29,9 @@ What the map did, read from the code and looked at in a browser on `main` at `70
 - Draw calls and triangles are what they were at every checked pose (the differences in a run are the traffic passing). No new program: the key’s share is one more uniform in the hook the planets already had.
 - A save made beside Marvel, Transformers, Breaking Bad, the Caribbean or Travel resumes where the ship was, one to two thousand from where the world now is.
 - The far discs of a system’s planets dim with their share, so a disc hands over to a body as bright.
-- Why they do not orbit: a hand-made world’s place is read as a constant by the nav, the lanes and waypoints, the parks, saves, the wars, the far stars, the chart, the flat map and the generator’s keep-outs. Moving one needs each to follow, a carry for a parked ship, and a resume that finds the world again. That is its own pull request.
+- Why they do not orbit, measured: every would-be ring is clear of the generated systems (by 1,900 at the least, Transformers’), but three cross a sector’s face (Music’s, Transformers’ and Games’), and a hand-made world’s place is read as a constant by the lanes’ ramps and the regions’ hubs (shared online by id), the parks and the autopilot, saves, the wars, the far stars, the flat map and the generator’s keep-outs (a point, where a ring is wanted). Moving one needs each to follow, a carry for a parked ship and a resume that finds the world again.
 
 ## Revisit when
 
-- The owner wants the five glow-lit worlds dark, or a star drawn for each.
+- The gate wants a sun after all.
 - The hand-made worlds are to go round: start from `worldAt` and the list in `HANDOFF-universe.md`, Left.

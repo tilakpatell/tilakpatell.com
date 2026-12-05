@@ -74,6 +74,8 @@ const LESSON_ITEMS = [
 // the quests a lesson is, for Things to do’s “Go there” (until the term sends you to their rooms)
 // the wheel's spells whose keys cast what you carry in a duel (play/duelists.js, play/lessons/duel.js)
 const CARRIED_KEYS = ['lumos', 'leviosa', 'alohomora'];
+// (the lessons whose “Go there” is their classroom: module.js's goTo)
+const IN_CLASSROOM = new Set(['charms', 'potions', 'boggart']);
 const LESSON_FOR = { flying: 'flying', feather: 'charms', potion: 'potions', mandrakes: 'herbology', buckbeak: 'buckbeak', duel: 'duel', boggart: 'boggart' };
 export default function HogwartsWorld() {
   const { pathname } = useLocation();
@@ -139,6 +141,18 @@ export default function HogwartsWorld() {
   const [choices, setChoices] = useState(null);
   const [ride, setRide] = useState(false);
   const menu = useRef(null);
+  // (the brand column's foot, measured: the toast hangs under it, not across it. The kit hangs it under the
+  // top row's buttons, and a room's long name with an objective under it reached lower than they do)
+  useEffect(() => {
+    const hud = menu.current?.closest('.hud');
+    const brand = hud?.querySelector('.hud-brand');
+    if (!brand || typeof ResizeObserver !== 'function') return undefined;
+    const fit = () => hud.style.setProperty('--hp-brand-b', `${Math.round(brand.getBoundingClientRect().bottom - hud.getBoundingClientRect().top)}px`);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(brand);
+    return () => ro.disconnect();
+  }, []);
   const line = useRef(null);
   const bubble = useRef(null);
   const card = useRef(null);
@@ -330,8 +344,9 @@ export default function HogwartsWorld() {
   const goTo = (q) => {
     setList(false);
     if (q.id === 'cup') holdFeast();
-    // (the Patronus: the lesson until it’s learnt, then the shore after dark)
+    // (the Patronus: the lesson until it’s learnt, then the shore after dark; a classroom's lesson in its room)
     else if (q.id === 'patronus') api()?.goTo?.('patronus');
+    else if (IN_CLASSROOM.has(LESSON_FOR[q.id])) api()?.goTo?.(LESSON_FOR[q.id]);
     else api()?.lesson(LESSON_FOR[q.id]);
   };
   const foot = onRide ? (

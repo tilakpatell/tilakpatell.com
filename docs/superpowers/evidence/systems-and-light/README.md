@@ -50,3 +50,18 @@ The new poses (`marvel`, `travel`, `inner-world`, `outer-world`, `rogue-core`, `
 node scripts/universe-check.mjs --quality high --frames 5 --draws \
   --poses overview,station,middleearth,caribbean,gaming,rickmorty,expanse-system,marvel,travel,inner-world,outer-world,rogue-core,rogue-rim,wanderer
 ```
+
+## Three suns where three glows were
+
+The second pull request, the same day. Before is `main` at 0583328a.
+
+![Vesper and Chorus; Schism and Middle-earth in Vesper’s light; Rick and Morty’s world before and after](three-suns.webp)
+
+Top: `vesper` and `chorus`. Middle: `schism`, and `middleearth` lit by Vesper. Bottom: `rickmorty` before (the rift’s glow) and after (Schism). The worlds are lit as they were; the light has a source now.
+
+| pose | calls | triangles | frame |
+| --- | --- | --- | --- |
+| `middleearth` | 38 → 38 | 142,601 → 142,607 | 335.0 → 330.7 |
+| `rickmorty` | 41 → 41 | 144,207 → 144,213 | 535.8 → 475.2 |
+
+The frame’s total is six triangles more with three more suns on the map; the two `--draws` lists, object by object, are the same. `vesper`, `chorus` and `schism` draw 22, 40 and 37 calls and 71,674, 72,419 and 72,909 triangles.

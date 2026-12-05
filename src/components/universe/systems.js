@@ -12,12 +12,15 @@
 // states, said plainly here and nowhere else:
 // - round a star: the stations, Aurelia and Glacia round the home sun; the
 //   Heroes' worlds round Ember, Earthside's round Halcyon, Games by the
-//   Twins; the Curve's worlds round the Curve's Sun. `star` is that star,
-//   `out` how far from it, `share` its light there by the square of that.
-// - in a glow, no star: Middle-earth and the Wizarding World in the Veil's
-//   light, Music in the Cradle's, Rick and Morty's world by the rift and the
-//   Star Wars gate in the Maelstrom's glare. `star` is null and `light` the
-//   glow: lit as they were, never more than the map's old light.
+//   Twins; Middle-earth and the Wizarding World round Vesper, Music round
+//   Chorus, Rick and Morty's world round Schism (the three suns drawn on
+//   2026-12-05 where a glow with nothing at its source lit them before);
+//   the Curve's worlds round the Curve's Sun. `star` is that star, `out`
+//   how far from it, `share` its light there by the square of that.
+// - in a glow, no star: the Star Wars gate alone, in the Maelstrom's glare.
+//   It is a gate and no world: it does not turn, and a sun beside the
+//   vortex it sits in would read as a second thing to fly to. `star` is
+//   null and `light` the glow: lit as it was, never more than the old light.
 // - none at all: the Wanderer, a rogue. `star` and `light` are null and its
 //   share is 0: no day side, the light of space alone.
 //
@@ -33,6 +36,7 @@
 //   star: id | null, light: id | null, out: n | null, share: 0 … WORLD_LIGHT.most,
 //   year: seconds | null, spin: Spin | null } | null (spin: lib/space/spin.js's; a station holds its face)
 // SYSTEMS → [{ star, worlds: [id] }]: each star's worlds, nearest first
+// systemLine(id) → 'In Ember’s system, 4,100 out from its star.', for its card; '' with no star, or a station
 // orbitYear(out) → seconds a turn round its star at `out`, by the generated worlds' law
 // worldAt(id, t) → [x, y, z]: where it would be at t on the shared clock, going round its
 //   star level with the map; where it is, for a world with no star
@@ -88,6 +92,17 @@ export const SYSTEMS = Object.freeze(
     }),
   ),
 );
+
+// its system in a sentence, for its card: whose it is and how far out, to the nearest hundred
+// ('' for a world with no star, and for a station: its card is its page's)
+const starName = (id) => (id === 'sun' ? 'the home sun' : (WONDERS.find((w) => w.id === id)?.name ?? id));
+export function systemLine(id) {
+  const row = ROWS.get(id);
+  if (!row?.star || row.kind === 'station') return '';
+  const out = (Math.round(row.out / 100) * 100).toLocaleString('en-GB');
+  const name = starName(row.star);
+  return `In ${name}${name.endsWith('s') ? '’' : '’s'} system, ${out} out from its star.`;
+}
 
 const TAU = 2 * Math.PI;
 export function worldAt(id, t) {

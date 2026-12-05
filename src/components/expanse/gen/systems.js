@@ -12,6 +12,7 @@
 // moonsOf(planet) → [{ id: '<planet id>:k', k, name, type: 'rocky' | 'icy',
 //   seed, radius, orbit, phase, revs, tilt, mined? }]: its `moons` moons within 4.4 r, and a
 //   giant's 0 to OUTER.most outer ones past them (out to 6.4 r); a moon one in ten (MINED) mined out;
+//   moons whose orbits leave no room for a park between them turn in step (moonLanes.js's inStep), but the roster's;
 //   the roster's thirteen seeded planets (lib/space/worldTables.js) keep theirs as they were
 // ringBandOf(planet) → { inner, outer } | null
 // systemReach(system) → how far from its star anything in it reaches
@@ -19,6 +20,7 @@
 //   centre, revs, moonList and ringBand; nothing it had changes
 
 import { SEEDED_EXPANSE } from "../../../lib/space/worldTables.js";
+import { inStep } from "./moonLanes";
 import { designation, nameOf } from "./names";
 import { revsFor } from "./orbits";
 import {
@@ -192,7 +194,9 @@ export function moonsOf(planet) {
       });
     }
   }
-  return moons;
+  // (moons too close to pass each other keep step: moonLanes.js. Their orbits, and so the planet's
+  // extent and everything placed by it, are as they were; the roster's thirteen keep their moons whole)
+  return held(planet) ? moons : inStep(moons);
 }
 
 export function systemReach(system) {
