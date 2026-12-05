@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { createSky, skyDefines } from './sky';
+import { skyLookOf } from './skyLook';
+import { createFlightScene } from './scene';
+import { planetSpecOf } from './planets';
+import { STRIP } from './look';
+
+const XIEEQUU = 'e:-13,-19:0:1';
+const STAR = { color: '#fff4ea', size: 160 };
+const spec = planetSpecOf(XIEEQUU);
+const lookOf = (sky = {}) => skyLookOf({ ...spec, sky: { ...spec.sky, ...sky } }, { star: STAR });
+// a '#rrggbb' as the screen's numbers
+const shown = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+
+describe('a generated planet’s sky, drawn', () => {
+  it('draws what the tier can: finer noise, lit clouds and a veil as it rises', () => {
+    const look = lookOf({ rings: false, moons: 0 });
+    expect(skyDefines(look, 'low')).toEqual({ SKY_OCTAVES: 3 });
+    expect(skyDefines(look, 'mid')).toEqual({ SKY_OCTAVES: 4, SKY_LIT: '' });
+    expect(skyDefines(look, 'high')).toEqual({ SKY_OCTAVES: 5, SKY_LIT: '', SKY_VEIL: '' });
+    expect(skyDefines(look, 'ultra')).toEqual(skyDefines(look, 'high'));
+    expect(skyDefines(look)).toEqual(skyDefines(look, 'mid'));
+    expect(Object.keys(skyDefines(lookOf({ rings: true, moons: 3 }), 'low')).sort()).toEqual(['SKY_MOONS', 'SKY_OCTAVES', 'SKY_RINGS']);
+  });
+
+  it('hands the house’s fog the dome’s own horizon, in the screen’s numbers', () => {
+    const look = lookOf();
+    const sky = createSky(look, { tier: 'high' });
+    const u = sky.mesh.material.uniforms;
+    // (the fog mixes after the tone map, in what the screen shows: the numbers go unconverted)
+    for (const [got, hex] of [[sky.air.low, look.low], [sky.air.high, look.high], [sky.air.halo, look.halo]]) {
+      const want = shown(hex);
+      expect(got.r).toBeCloseTo(want[0], 5);
+      expect(got.g).toBeCloseTo(want[1], 5);
+      expect(got.b).toBeCloseTo(want[2], 5);
+    }
+    // the dome's own two colours are the scene's (an occurrence tints them), shown by the shader
+    expect(u.uLow.value.getHexString()).toBe(look.low.slice(1));
+    expect(u.uHigh.value.getHexString()).toBe(look.high.slice(1));
+    expect(u.uHalo.value).toBe(sky.air.halo);
+    expect(sky.air.below).toBe(look.below);
+    expect(u.uBelow.value).toBe(look.below);
+    // the fog's sky, word for word, before anything else is drawn
+    const frag = sky.mesh.material.fragmentShader;
+    expect(frag).toContain('vec3 c = y < 0.0 ? low * uBelow : mix(low, high, sqrt(y));');
+    expect(frag).toContain('c += uHalo * pow(max(mu, 0.0), 6.0);');
+    expect(sky.mesh.material.fog).toBe(false);
+    sky.mesh.geometry.dispose();
+    sky.mesh.material.dispose();
+  });
+
+  it('puts the sun where the look says, and a rogue’s light in its place', () => {
+    const look = lookOf();
+    const sky = createSky(look);
+    expect(sky.sunDir.toArray()).toEqual(look.sun.dir);
+    expect(sky.mesh.material.uniforms.uSun.value.x).toBe(look.sun.size);
+    const rogue = createSky(skyLookOf(spec, { star: null }));
+    expect(rogue.mesh.material.uniforms.uSun.value.x).toBe(0);
+    expect(rogue.mesh.material.uniforms.uNight.value.x).toBeGreaterThan(0.4);
+    sky.tick(12);
+    expect(sky.mesh.material.uniforms.uNight.value.w).toBe(12);
+  });
+
+  it('lights the flight and fogs it by the look, on a generated planet only', () => {
+    const view = createFlightScene({ spec, palette: STRIP, tier: 'high' });
+    const look = view.skyLook;
+    expect(view.sun.intensity).toBe(look.light.strength);
+    expect(view.hemi.intensity).toBe(look.light.skyStrength);
+    expect(view.sun.color.getHexString()).toBe(look.light.colour.slice(1));
+    expect(view.scene.fog.color.getHexString()).toBe(look.low.slice(1));
+    expect(view.sunDir.toArray()).toEqual(look.light.dir);
+    expect(view.air.sunDir.toArray()).toEqual(look.sun.dir);
+    expect(view.air.halo.isColor).toBe(true);
+    view.dispose();
+    // Hoth: the light, the fog and the fog's sky it always had
+    const hoth = planetSpecOf('hoth');
+    const old = createFlightScene({ spec: hoth, palette: STRIP });
+    expect(old.skyLook).toBe(null);
+    expect(old.sun.intensity).toBe(2.2);
+    expect(old.hemi.intensity).toBe(1.7);
+    expect(old.scene.fog.color.equals(new THREE.Color(hoth.palette.skyLow))).toBe(true);
+    expect(old.air.low.equals(new THREE.Color(hoth.palette.skyLow))).toBe(true);
+    expect(old.air.high.equals(new THREE.Color(hoth.palette.skyHigh))).toBe(true);
+    expect(old.air.sunDir).toBe(old.sunDir);
+    expect(Object.keys(old.air).sort()).toEqual(['high', 'low', 'sunDir']);
+    old.dispose();
+  });
+});
