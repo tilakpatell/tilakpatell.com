@@ -331,9 +331,10 @@ export function buildWorld(seed = 11) {
       if (a === 0) {
         // the strip: low shops facing the arterial, their car parks in front
         for (const oz of [-0.25, 0.25]) {
-          const w = 26 + r() * 10;
-          const d = 18 + r() * 6;
-          const s = { x: B.cx - B.w / 2 + 6 + w / 2 + r() * 8, z: B.cz + oz * B.d, w, d, h: 5 + r() * 4, tone: r() };
+          // (whole modules of the Downtown City MegaKit, 2 m across and 3 m a storey, ./rings.js: the rolls kept)
+          const w = 2 * Math.round((26 + r() * 10) / 2);
+          const d = 2 * Math.round((18 + r() * 6) / 2);
+          const s = { x: B.cx - B.w / 2 + 6 + w / 2 + r() * 8, z: B.cz + oz * B.d, w, d, h: 5 + r() * 4 < 7.5 ? 6 : 9, tone: r() };
           shops.push(s);
           box({ x0: s.x - w / 2, x1: s.x + w / 2, z0: s.z - d / 2, z1: s.z + d / 2, y1: s.h, shop: true });
         }

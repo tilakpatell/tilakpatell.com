@@ -3,9 +3,10 @@
 // their name, a dome, a golden globe on top), the GDA's block on the east
 // bank (an office in smoked glass that says it's a records annex, a hangar
 // with a curved roof, a black helicopter on the pad, a radar dish, a fence),
-// the high school (brick, a portico, the flag, the field's goalposts and
-// bleachers), Burger Mart on the strip (its sign up on a pylon, a
-// drive-thru), and the Graysons' front porch, mailbox and Mom's car.
+// the high school's far box, its pediment, sign, flag, goalposts and
+// bleachers (near, the school is the Downtown City MegaKit's modules and its
+// columns the kit's: ./landmarkKit.js), Burger Mart's far body, its sign up
+// on a pylon and its drive-thru, and the Graysons' front porch and mailbox.
 // Each is merged by material, so the lot is a handful of draws. Over the
 // five places, a beacon each, to find them by from across the city.
 
@@ -131,22 +132,6 @@ export function sign(text, { w = 1024, h = 160, bg = '#0e1a33', fg = '#ffd23a', 
   });
 }
 
-// a car from boxes: body, cabin, wheels (the front toward +z)
-function addCar(b, key, { x, z, yaw = 0, len = 4.6, wid = 1.85 }) {
-  const c = Math.cos(yaw);
-  const s = Math.sin(yaw);
-  const at = (lx, ly, lz) => [x + lx * c + lz * s, ly, z - lx * s + lz * c];
-  b.add(key, box(wid, 0.75, len), { p: at(0, 0.62, 0), r: [0, yaw, 0] });
-  b.add('glass', box(wid * 0.92, 0.62, len * 0.5), { p: at(0, 1.3, -0.15), r: [0, yaw, 0] });
-  for (const [lx, lz] of [
-    [wid / 2 - 0.1, len * 0.32],
-    [-wid / 2 + 0.1, len * 0.32],
-    [wid / 2 - 0.1, -len * 0.32],
-    [-wid / 2 + 0.1, -len * 0.32],
-  ])
-    b.add('tyre', cyl(0.36, 0.36, 0.26, 12), { p: at(lx, 0.36, lz), r: [0, yaw, Math.PI / 2] });
-}
-
 export async function buildLandmarks(world, uniforms) {
   // the lettering wants the show's face loaded first
   try {
@@ -158,6 +143,8 @@ export async function buildLandmarks(world, uniforms) {
   group.name = 'landmarks';
   const L = Object.fromEntries(world.landmarks.map((l) => [l.id, l]));
   const b = new PartBuilder();
+  let school = null; // (the school's box and Burger Mart's body: the kit's buildings stand for them near)
+  let burger = null;
   const mats = {
     stone: new THREE.MeshStandardMaterial({ color: 0xd9d2c3, roughness: 0.75 }),
     stoneDark: new THREE.MeshStandardMaterial({ color: 0x8f877a, roughness: 0.85 }),
@@ -171,8 +158,6 @@ export async function buildLandmarks(world, uniforms) {
     red: new THREE.MeshStandardMaterial({ color: 0xc8322a, roughness: 0.6 }),
     yellow: new THREE.MeshStandardMaterial({ color: 0xf2b632, roughness: 0.55 }),
     wood: new THREE.MeshStandardMaterial({ color: 0x8a6b4c, roughness: 0.85 }),
-    tyre: new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: 0.9 }),
-    car: new THREE.MeshStandardMaterial({ color: 0x9a3b34, roughness: 0.35, metalness: 0.5 }),
     heli: new THREE.MeshStandardMaterial({ color: 0x23262b, roughness: 0.4, metalness: 0.5 }),
     lamp: new THREE.MeshBasicMaterial({ color: hot(0xfff1c8, 2.4), toneMapped: false }),
   };
@@ -278,13 +263,14 @@ export async function buildLandmarks(world, uniforms) {
     schoolMesh.castShadow = true;
     schoolMesh.receiveShadow = true;
     group.add(schoolMesh);
-    // the portico: four columns and a pediment over the doors
-    for (let i = 0; i < 4; i++) b.add('white', cyl(0.5, 0.55, 8, 12), { p: [s.x - 4.5 + i * 3, 4, s.z + s.d / 2 + 2.6] });
-    b.add('white', box(12, 1.2, 4), { p: [s.x, 8.6, s.z + s.d / 2 + 1.6] });
+    // (near, the school is the kit's modules, ./landmarkKit.js, and this box is taken out)
+    school = schoolMesh;
+    // the portico: a pediment over the doors, on the kit's four trim columns (./rings.js)
+    b.add('white', box(12, 1.2, 4), { p: [s.x, 9.6, s.z + s.d / 2 + 1.6] });
     const tri = new THREE.Shape([new THREE.Vector2(-6.6, 0), new THREE.Vector2(6.6, 0), new THREE.Vector2(0, 2.4)]);
-    b.add('white', new THREE.ExtrudeGeometry(tri, { depth: 3.6, bevelEnabled: false }), { p: [s.x, 9.2, s.z + s.d / 2 - 0.2] });
+    b.add('white', new THREE.ExtrudeGeometry(tri, { depth: 3.6, bevelEnabled: false }), { p: [s.x, 10.2, s.z + s.d / 2 - 0.2] });
     const nameS = new THREE.Mesh(new THREE.PlaneGeometry(10, 0.9), new THREE.MeshStandardMaterial({ map: sign('HIGH SCHOOL', { bg: '#f2f2ee', fg: '#1d2b4a' }), roughness: 0.7 }));
-    nameS.position.set(s.x, 8.6, s.z + s.d / 2 + 3.62);
+    nameS.position.set(s.x, 9.6, s.z + s.d / 2 + 3.62);
     group.add(nameS);
     b.add('steel', cyl(0.08, 0.1, 12, 8), { p: [s.x + 14, 6, s.z + s.d / 2 + 6] });
     const flag = new THREE.Mesh(
@@ -319,10 +305,14 @@ export async function buildLandmarks(world, uniforms) {
   // ── Burger Mart ──
   {
     const m = L.burgermart;
-    b.add('red', box(m.w, m.h * 0.6, m.d), { p: [m.x, (m.h * 0.6) / 2, m.z] });
-    b.add('glass', box(m.w + 0.05, m.h * 0.32, m.d - 4), { p: [m.x, m.h * 0.32, m.z] });
-    b.add('yellow', box(m.w + 0.4, m.h * 0.3, m.d + 0.4), { p: [m.x, m.h * 0.75, m.z] });
-    b.add('red', box(m.w + 0.8, 0.3, m.d + 0.8), { p: [m.x, m.h * 0.9 + 0.15, m.z] });
+    // its body, far off (near, the kit's red metal is, ./landmarkKit.js, and this is taken out)
+    const bb = new PartBuilder();
+    bb.add('red', box(m.w, m.h * 0.6, m.d), { p: [m.x, (m.h * 0.6) / 2, m.z] });
+    bb.add('glass', box(m.w + 0.05, m.h * 0.32, m.d - 4), { p: [m.x, m.h * 0.32, m.z] });
+    bb.add('yellow', box(m.w + 0.4, m.h * 0.3, m.d + 0.4), { p: [m.x, m.h * 0.75, m.z] });
+    bb.add('red', box(m.w + 0.8, 0.3, m.d + 0.8), { p: [m.x, m.h * 0.9 + 0.15, m.z] });
+    burger = bb.build(mats);
+    group.add(burger);
     // the drive-thru: a window and a menu board round the back
     b.add('yellow', box(1.6, 1.4, 0.2), { p: [m.x - m.w / 2 + 3, 1.4, m.z - m.d / 2 - 0.1] });
     b.add('black', box(0.2, 1.8, 2.4), { p: [m.x - m.w / 2 - 4, 1.6, m.z - m.d / 2 - 5] });
@@ -349,8 +339,7 @@ export async function buildLandmarks(world, uniforms) {
     front.rotation.y = Math.PI / 2;
     front.userData.glows = true;
     group.add(front);
-    // a car or two in its lot
-    addCar(b, 'car', { x: m.x + m.w / 2 + 14, z: m.z + 8, yaw: Math.PI / 2 });
+    // (the cars in its lot are the fleet's models: ./rings.js's lotCars, ./landmarkKit.js)
   }
 
   // ── the Graysons': the porch and the mailbox ──
@@ -382,6 +371,11 @@ export async function buildLandmarks(world, uniforms) {
   group.add(lights.mesh);
   return {
     group,
+    // the school's box and Burger Mart's body out (the kit's stand there, ./landmarkKit.js) or back
+    show(id, on) {
+      const o = id === 'school' ? school : id === 'burgermart' ? burger : null;
+      if (o) o.visible = on;
+    },
     setNight(k) {
       mats.lamp.color.copy(hot(0xfff1c8, 0.6 + 2 * k));
       for (const o of glows) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m.emissiveMap) m.emissiveIntensity = k * 0.9;
