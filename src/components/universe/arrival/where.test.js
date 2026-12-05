@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { createSaves } from '../../../runtime/saves';
-import { POSITIONS, SECTORS } from '../layout';
+import { LAID, POSITIONS, SECTORS } from '../layout';
 import { MAW } from '../maw';
 import { parkFor } from '../nav';
 import { byId } from '../universes';
-import { WHERE, clearToResume, farFromHome, inTheWay, readSaved, readWhere, shipOfWhere, whereOf, writeSaved } from './where';
+import { ringAt } from '../systems';
+import { WHERE, clearToResume, farFromHome, inTheWay, readSaved, readWhere, shipNow, shipOfWhere, whereOf, writeSaved } from './where';
 
 // a stand-in for localStorage, over a Map
 const store = () => {
@@ -101,5 +102,35 @@ describe('where you were', () => {
     expect(farFromHome({ x: mx, y: my, z: mz })).toBe(true); // (every world is out in its neighbourhood)
     const o = SECTORS.rickmorty.origin;
     expect(farFromHome({ x: o[0], y: o[1], z: o[2] })).toBe(false);
+  });
+  it('puts a save beside a world that goes round its star back at the same offset from where the world is now', () => {
+    // (the ring a world with a star would go round: the law is handed in, so this holds whichever worlds are flown)
+    const opts = { at: ringAt, movers: ['marvel'] };
+    const T0 = 1_800_000_000;
+    const T1 = T0 + 12 * 3600;
+    const was = ringAt('marvel', T0);
+    const now = ringAt('marvel', T1);
+    expect(Math.hypot(now[0] - was[0], now[2] - was[2])).toBeGreaterThan(2000);
+    const off = [130, 4, -60];
+    const w = whereOf({ x: was[0] + off[0], y: was[1] + off[1], z: was[2] + off[2], heading: 0.7 }, { place: 'marvel', t: T0 });
+    const back = shipNow(w, T1, opts);
+    expect(back.x - now[0]).toBeCloseTo(off[0], 1);
+    expect(back.y - now[1]).toBeCloseTo(off[1], 1);
+    expect(back.z - now[2]).toBeCloseTo(off[2], 1);
+    expect(back.heading).toBeCloseTo(0.7, 9);
+    // the same moment: just where it was
+    expect(shipNow(w, T0, opts)).toEqual(shipOfWhere(w));
+    // a save from before the worlds went round: beside the laid place, whatever its t says
+    const old = whereOf({ x: LAID.marvel[0] + off[0], y: LAID.marvel[1] + off[1], z: LAID.marvel[2] + off[2], heading: 0 }, { place: 'marvel', t: T0 });
+    const oldBack = shipNow(old, T1, opts);
+    expect(oldBack.x - now[0]).toBeCloseTo(off[0], 1);
+    expect(oldBack.z - now[2]).toBeCloseTo(off[2], 1);
+    // a place that stays put, a generated place (the scene settles it) and no place at all are never moved
+    for (const place of ['home', 'E:1,0:3:2', null]) {
+      const still = whereOf({ x: 500, y: 1, z: 500, heading: 0 }, { place, t: T0 });
+      expect(shipNow(still, T1, opts)).toEqual(shipOfWhere(still));
+    }
+    // and with no world going round, nothing is: the default is the worlds that do
+    expect(shipNow(w, T1, { movers: [] })).toEqual(shipOfWhere(w));
   });
 });

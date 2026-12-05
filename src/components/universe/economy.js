@@ -47,7 +47,7 @@
 // The xp isn't, so a pilot levels as fast anywhere.
 
 import { RANKS } from '../galaxy/ranks';
-import { CREWS } from './crews';
+import { CREW_IDS } from './crewIds';
 import { LOADOUT_KEY, SLOTS, STOCK, readLoadouts } from './outfit';
 import { BUILD_SLOTS } from './shipyard/parts';
 import { GARAGE_KEY, HULL_KEY, readHulls } from './shipyard/build';
@@ -161,7 +161,7 @@ const keyOf = (kind, slot, id) => `${kind}:${slot}:${id}`;
 // storage, junk included): the keys to grant when the wallet first appears.
 // Stock is everyone's already, so it isn't listed.
 export function migrateOwned({ loadouts = null, hulls = null, garage = null } = {}) {
-  const crews = CREWS.map((c) => c.id);
+  const crews = CREW_IDS;
   const out = new Set();
   for (const loadout of Object.values(readLoadouts(loadouts, crews)))
     for (const slot of SLOTS)

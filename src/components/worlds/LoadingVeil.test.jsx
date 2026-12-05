@@ -15,6 +15,12 @@ describe('the loading veil', () => {
     expect(renderToStaticMarkup(<LoadingVeil shown progress={3} />)).toContain('scaleX(1)');
     expect(renderToStaticMarkup(<LoadingVeil shown progress={Number.NaN} />)).toContain('scaleX(0)');
   });
+  it('gives a pastime the art’s place, where a screen reader still finds it', () => {
+    const html = renderToStaticMarkup(<LoadingVeil shown progress={0.1} title="The Road" pastime={<button type="button">Blow a ring</button>} />);
+    expect(html).toMatch(/class="loading-veil-card is-full"/);
+    expect(html).toMatch(/<div class="loading-veil-pastime"><button type="button">Blow a ring<\/button><\/div>/);
+    expect(html).not.toMatch(/aria-hidden="true"><button/);
+  });
   it('shows nothing when it was never shown', () => {
     expect(renderToStaticMarkup(<LoadingVeil shown={false} />)).toBe('');
   });
