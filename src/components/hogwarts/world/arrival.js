@@ -365,6 +365,11 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     get active() {
       return Boolean(ride);
     },
+    // what the ride's first shot waits on, while it is the station's (its figures): the module's `ready`
+    // holds the loading veil for it, so a first visit sees the veil and not a black station
+    get opening() {
+      return ride && part === 'station' ? Promise.resolve(station.ready).catch(() => {}) : null;
+    },
     get save() {
       return save;
     },

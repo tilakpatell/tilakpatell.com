@@ -51,12 +51,16 @@ it('returns the outdoor scene after a first-year leaves the Sorting feast', asyn
   };
   const arrival = createArrival({ scene, camera, rooms, lake, tier: 'low' });
   try {
+    expect(arrival.opening).toBe(null);
     arrival.start();
+    // (the station's figures, for the module's `ready` to hold the loading veil on)
+    expect(typeof arrival.opening?.then).toBe('function');
     for (let elapsed = 0; elapsed < 240 && arrival.active; elapsed += 0.25) {
       arrival.step(0.25);
       await Promise.resolve();
     }
     expect(arrival.active).toBe(false);
+    expect(arrival.opening).toBe(null);
     expect(arrival.save.house).toBeTruthy();
     expect(arrival.save.arrived).toBe(1);
     expect(rooms.id).toBe('greatHall');
