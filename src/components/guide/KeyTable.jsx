@@ -1,3 +1,4 @@
+import { KeyCap } from './KeyCap';
 import { keyTokens } from './keys';
 
 // A control's keys as the guide draws them, and a table of them: the guide's
@@ -13,9 +14,7 @@ export function Keys({ keys }) {
             {t.word}
           </span>
         ) : (
-          <kbd key={i} className={t.pointer ? 'kbd is-pointer' : 'kbd'}>
-            {t.key}
-          </kbd>
+          <KeyCap key={i} k={t.key} className={t.pointer ? 'kbd is-pointer' : 'kbd'} />
         ),
       )}
     </span>
