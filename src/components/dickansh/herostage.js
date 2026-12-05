@@ -14,7 +14,14 @@
 //   island }, shake(camera), drag(dx, dy), zoom(k), click(e, el), hover(e,
 //   el), go(spot), fire(what), quad(w, h), island(scene), islandFrame(dt, t),
 //   walk(on, at) → Promise<bool> (at: { x, z, yaw }, inside the gate if
-//   none), walking, walker (its stick, jump, first and state), dispose }
+//   none), walking, walker (its stick, jump, first and state), music({ id,
+//   synth, time, playing }) (where the music is: the page says, from
+//   YouTube's player or the synth beat), beat (./beatclock.js's clock now),
+//   dispose }
+// The party keeps one clock (./beatclock.js): the song playing's beats from
+// ./beats.json, the synth loop's where there are none, or with nothing
+// playing the synth loop on the party's own time; everything that moves on
+// the beat is handed it each frame.
 // While `own` is false (the count, the first half of the boom) the scene
 // draws what it was drawing, shaken; after that the party has the screen.
 // On low detail the party is let go AWAY ms after you leave it (a phone's
@@ -24,12 +31,20 @@
 import * as THREE from 'three';
 import { FOOT_FOV } from '../universe/shared/foot';
 import { CLIP_AT, ENTRY, advance, cueAt, titleAt } from './hero';
+import { clockAt, readMap, synthMap } from './beatclock';
+import BEATS from './beats.json';
 
 export const AWAY = 30000;
 const BLOOM = 0.32;
 const WARP = 2.2;
 const angleTo = (from, to) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from));
 const ease = (u) => u * u * (3 - 2 * u);
+const SYNTH = synthMap(128);
+const maps = new Map();
+const mapOf = (id) => {
+  if (!maps.has(id)) maps.set(id, readMap(BEATS.tracks[id]));
+  return maps.get(id);
+};
 
 export function createHeroStage({ renderer, camera, env, detail = 'high', reduced = false, tell = () => {}, onMode = () => {} }) {
   let venue = null;
@@ -55,12 +70,15 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
   let walker = null;
   let walkerLoading = null;
   const SWIRL = 1.4; // metres from the gazebo's middle: stepped into its swirl
+  // the music, as the page last said, kept going between its words
+  const song = { map: null, t: 0, playing: false };
+  let beat = clockAt(SYNTH, 0);
 
   let away = null;
   const build = () => {
     if (building) return building;
     const made = import('./heroset')
-      .then((m) => m.buildVenue({ detail }))
+      .then((m) => m.buildVenue({ detail, reduced }))
       .then((v) => {
         // (gone, or let go while it was being made)
         if (gone || building !== made) {
@@ -68,7 +86,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
           return null;
         }
         v.scene.environment = env;
-        v.scene.environmentIntensity = 0.34; // (a night: the house white under the moon, its own lights to show it off)
+        v.scene.environmentIntensity = 0.18; // (deep night: the party's own lights show it off, the house its washes)
         venue = v;
         renderer.compileAsync?.(v.scene, camera)?.catch?.(() => {});
         return v;
@@ -178,9 +196,13 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       if (entering && cue.phase === 'party') toParty();
       if (!venue || !cue.party) return { own: false, cue, bloom: BLOOM + (cue.phase === 'boom' ? cue.u * 3 : 0) };
       partyT += dt * cue.speed;
-      venue.update(dt * cue.speed, partyT, entering ? cue : { phase: 'party' });
+      if (song.playing) song.t += wall;
+      beat = clockAt(song.playing ? (song.map ?? SYNTH) : SYNTH, song.playing ? song.t : partyT);
+      venue.update(dt * cue.speed, partyT, entering ? cue : { phase: 'party' }, beat);
       venue.setView(renderer.getDrawingBufferSize(drawn).y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
       let bloom = BLOOM + 0.18;
+      // (the glow kicks with the beat, hardest through a drop)
+      if (!reduced) bloom += beat.hit * (beat.section === 'drop' ? 0.45 : beat.section === 'build' ? 0.12 + beat.u * 0.2 : 0.08);
       if (warp) {
         // into the gazebo’s swirl, and out over the island
         warp.t += wall;
@@ -322,7 +344,9 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     },
     islandFrame(dt, t) {
       if (!isle) return;
-      isle.update(dt, t);
+      if (song.playing) song.t += dt;
+      beat = clockAt(song.playing ? (song.map ?? SYNTH) : SYNTH, song.playing ? song.t : t);
+      isle.update(dt, t, beat);
       isle.setView(renderer.getDrawingBufferSize(drawn).y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
     },
     // on foot round the party (from inside the gate, or `at`), or back to looking on
@@ -371,6 +395,19 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     },
     get walking() {
       return Boolean(walker?.on);
+    },
+    // where the music is: a song's id (its beats from ./beats.json) or the
+    // synth loop, its time in it, and whether it's playing
+    music({ id = null, synth = false, time = null, playing = false } = {}) {
+      song.map = synth ? SYNTH : id ? mapOf(id) : null;
+      song.playing = playing && (synth || Boolean(id));
+      if (time == null) return;
+      // (a big gap is a seek or a new song: jump; a small one is the player's word arriving late: lean)
+      if (Math.abs(time - song.t) > 0.3) song.t = time;
+      else song.t += (time - song.t) * 0.25;
+    },
+    get beat() {
+      return beat;
     },
     get walker() {
       return walker;
