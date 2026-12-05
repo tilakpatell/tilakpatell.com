@@ -34,11 +34,12 @@
 //   of place; a resume by a generated place settled within `settle` s of the scene's clock; no save
 //   or resume within `air` radii of a solid, or within the Maw's reach plus `maw`; Home offered past
 //   `far` from home; a sector at most `sectors` out on each axis
-// Where = { sector: [sx, sy, sz], at: [x, y, z], heading, place, t }: `at` from the sector's centre,
-//   to hundredths; `heading` in (−π, π]; `place` a hand-made goal's id or a canonical place id, else
-//   null; `t` the shared clock's seconds at the save (0 when unknown)
+// Where = { sector: [sx, sy, sz], at: [x, y, z], heading, place, t, round? }: `at` from the sector's
+//   centre, to hundredths; `heading` in (−π, π]; `place` a hand-made goal's id or a canonical place id,
+//   else null; `t` the shared clock's seconds at the save (0 when unknown); `round: true` when its place
+//   went round its star as it was made (goesRound), so the ship was beside where the place was at `t`
 // whereOf(ship, { place = null, t }) → Where | null: null for a missing or non-finite ship, or one
-//   past WHERE.sectors
+//   past WHERE.sectors; `round` set when the place goes round now
 // readWhere(value) → Where | null: null for anything it can't trust; a bad place becomes null, a
 //   non-finite t 0, unknown keys are dropped
 // shipOfWhere(where) → { x, y, z, heading }: the absolute position, in doubles
@@ -47,9 +48,10 @@
 // shipNow(where, t, { at, movers, laid }) → { x, y, z, heading }: the same,
 //   carried with a hand-made world that goes round its star (systems.js) or a deep star's planet
 //   (deep.js), when the save's place is one: at the same offset from where the world is at t as the ship was from it at the save's own
-//   t. A save from before the worlds went round was made beside the world's laid place whatever its
-//   t says, and is told by that: of the laid place and the place at the save's t, the nearer to the
-//   saved ship is where the world was for it. (The options are the tests': a law of their own.)
+//   t. A save marked `round` was made beside the place at its t, and is trusted. One from before the
+//   worlds (or the stations, 2026-12-05) went round, unmarked, may have been made beside the world's laid
+//   place whatever its t says, and is told by that: of the laid place and the place at the save's t, the
+//   nearer to the saved ship is where the world was for it. (The options are the tests': a law of their own.)
 // inTheWay({ x, y, z }, ...lists) → { id, at, r } | null: the Maw's row within its reach plus
 //   WHERE.maw, else the first solid of SOLIDS or of a further list ([{ id, at, r }], the generated
 //   bodies and the stations the scene knows) whose air (WHERE.air × r, plus the ship's radius) the
@@ -87,16 +89,18 @@ const inCube = (n) => fin(n) && Math.abs(n) <= SECTOR / 2 + 1000;
 
 export function readWhere(value) {
   if (!plain(value)) return null;
-  const { sector, at, heading, place, t } = value;
+  const { sector, at, heading, place, t, round } = value;
   if (!three(sector, inSector) || !three(at, inCube) || !fin(heading)) return null;
-  return { sector: sector.map((n) => n + 0), at: [...at], heading: wrap(heading), place: placeOf(place), t: fin(t) ? t : 0 };
+  const out = { sector: sector.map((n) => n + 0), at: [...at], heading: wrap(heading), place: placeOf(place), t: fin(t) ? t : 0 };
+  if (round === true && out.place) out.round = true;
+  return out;
 }
 
 export function whereOf(ship, { place = null, t } = {}) {
   if (!ship || ![ship.x, ship.y, ship.z, ship.heading].every(fin)) return null;
   const sector = sectorAt(ship.x, ship.y, ship.z);
   const c = sectorCentre(...sector);
-  return readWhere({ sector, at: [hundredths(ship.x - c[0]), hundredths(ship.y - c[1]), hundredths(ship.z - c[2])], heading: ship.heading, place, t });
+  return readWhere({ sector, at: [hundredths(ship.x - c[0]), hundredths(ship.y - c[1]), hundredths(ship.z - c[2])], heading: ship.heading, place, t, round: goesRound(placeOf(place)) });
 }
 
 export function shipOfWhere(where) {
@@ -116,7 +120,7 @@ export function shipNow(where, t, { at = roundAt, movers = GOING_ROUND, laid = R
   const then = at(where.place, where.t);
   const now = then && at(where.place, t);
   if (!now) return ship;
-  const was = far2(ship, laid[where.place]) < far2(ship, then) ? laid[where.place] : then;
+  const was = where.round || far2(ship, then) <= far2(ship, laid[where.place]) ? then : laid[where.place];
   return { ...ship, x: ship.x + (now[0] - was[0]), y: ship.y + (now[1] - was[1]), z: ship.z + (now[2] - was[2]) };
 }
 

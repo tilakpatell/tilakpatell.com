@@ -90,7 +90,8 @@ describe('where a new ship starts', () => {
     const generated = whereOf(CLEAR, { place: PLACE, t: 1.76e9 });
     expect(startPlan({ saved: generated, shared: true, rand: stream(5) })).toEqual({ kind: 'resume', ship: shipOfWhere(generated), saved: generated, place: PLACE, settle: true });
     const handMade = whereOf(CLEAR, { place: 'marvel', t: 1.76e9 });
-    expect(startPlan({ saved: handMade, shared: true, rand: stream(5) })).toMatchObject({ kind: 'resume', ship: shipOfWhere(handMade), place: 'marvel', settle: false });
+    // (the same moment on the worlds' clock: a world that goes round is where the save was made beside it)
+    expect(startPlan({ saved: handMade, shared: true, rand: stream(5), t: 1.76e9 })).toMatchObject({ kind: 'resume', ship: shipOfWhere(handMade), place: 'marvel', settle: false });
   });
 
   it('parks off a hand-made place a save inside its air names, and arrives from one with none to fall back on', () => {
@@ -197,7 +198,7 @@ describe('where a new ship starts', () => {
     expect(plan.ship.y - now[1]).toBeCloseTo(off[1], 1);
     expect(plan.ship.z - now[2]).toBeCloseTo(off[2], 1);
     // a world that stands still is resumed just where the ship was
-    const still = whereOf({ x: 300, y: 5, z: 300, heading: 0 }, { place: 'home', t: T0 });
+    const still = whereOf({ x: 300, y: 5, z: 300, heading: 0 }, { place: 'gaming', t: T0 });
     expect(startPlan({ saved: still, shared: true, view: ARRIVAL_FRAME, t: T1 }).ship).toEqual(shipOfWhere(still));
   });
 });
