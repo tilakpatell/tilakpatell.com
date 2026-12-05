@@ -6,7 +6,8 @@ const DOOR_AT = [10, 0];
 let doorAct = null;
 let reflected = 0;
 vi.mock('./world/grounds', () => ({
-  createGrounds: async (rt, { scene }) => {
+  createGrounds: async (rt, { scene, after }) => {
+    globalThis.__groundsAfter = after;
     const { Group } = await import('three');
     const lawn = new Group();
     scene.add(lawn);
@@ -261,6 +262,30 @@ describe('Hogwarts, the world module', () => {
     // (the first frame the runtime's own 0.05 s, then twenty of the wall's 0.1 s)
     expect(world.arrival.info().t - t0).toBeCloseTo(2.05, 3);
     world.dispose();
+  });
+
+  it('holds the grounds back only on a visit that opens on the arrival, the save read as the store keeps it', async () => {
+    // (the store as the runtime's is: the save in its envelope until its version is registered)
+    const enveloped = (saved) => {
+      const rt = fakeRt(null);
+      const known = new Set();
+      rt.saves.register = ({ key }) => known.add(key);
+      rt.saves.get = (k, fallback = null) => (k === 'tp-hogwarts' && saved ? (known.has(k) ? saved.data : saved) : fallback);
+      return rt;
+    };
+    const back = await hogwarts.create(enveloped({ v: 1, data: { house: 'gryffindor', arrived: 1, landed: 5 } }), {});
+    expect(globalThis.__groundsAfter).toBe(null);
+    back.dispose();
+    const first = await hogwarts.create(enveloped(null), {});
+    expect(globalThis.__groundsAfter).toBeInstanceOf(Promise);
+    first.dispose();
+    // (an `at` that is a pose on the grounds, not an arrival's beat, lands eager; one that is a beat holds)
+    const posed = await hogwarts.create(enveloped({ v: 1, data: { house: 'gryffindor', arrived: 1, landed: 5 } }), { at: 'lawn' });
+    expect(globalThis.__groundsAfter).toBe(null);
+    posed.dispose();
+    const beat = await hogwarts.create(enveloped({ v: 1, data: { house: 'gryffindor', arrived: 1, landed: 5 } }), { at: 'hall' });
+    expect(globalThis.__groundsAfter).toBeInstanceOf(Promise);
+    beat.dispose();
   });
 
   it('asks the Hat again from the stool: no train, no boats, and the arrival still counted as seen', async () => {

@@ -24,7 +24,7 @@
 // over (`stock`), so the first of a kind to fly doesn't stall a frame being
 // built.
 //
-// createFleet({ prepare(object) → Promise, build(kind) → model, glb, load }) → { want(kinds), loaded(kind), has(kind), make(kind) → model, stock(kind, model), stocked(kind) → how many, prepare (settable), dispose() }
+// createFleet({ prepare(object) → Promise, build(kind) → model, glb, load }) → { want(kinds), loaded(kind), isModel(kind), has(kind), make(kind) → model, stock(kind, model), stocked(kind) → how many, prepare (settable), dispose() }
 // A model is { group, size (its box, 1 long in z as buildTraffic's are),
 // fit (what to scale it by, times the size it flies at: 1 for a ship, whose
 // size is its length, or what makes its biggest side 1 for a station, a ship
@@ -130,6 +130,8 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
     },
     // its model is here
     loaded: (kind) => Boolean(templates[kind]),
+    // it's one of the models (here or not): a kind that's only ever built is never loaded
+    isModel: (kind) => Boolean(glb[kind]),
     // it can fly now (it's here, or it has a built stand-in, or it was never a model)
     has: (kind) => !glb[kind] || Boolean(templates[kind]) || glb[kind].built,
     make(kind) {
