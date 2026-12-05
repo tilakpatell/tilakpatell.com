@@ -312,6 +312,11 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, surfac
       const past = smoothstep(-30, 90, abs(xz.x).max(abs(xz.y)).sub(HALF));
       const band = sin(positionWorld.y.mul(0.045).add(xz.x.mul(0.011)).add(xz.y.mul(0.007))).mul(0.5).add(0.5);
       c.assign(mix(c, d.rgb.mul(mix(vec3(...HILL[0]), vec3(...HILL[1]), band)), past));
+      // (the map is painted from above: down a cliff its paint, a metre of it across, was drawn out over the whole
+      // face in streaks, green and brown. Where the ground is steep the paint gives way to the rock's own tone,
+      // and the rock's scan, read from three sides, carries the face)
+      const cliff = smoothstep(0.42, 0.7, normalize(normalWorldGeometry).y.oneMinus());
+      c.assign(mix(c, d.rgb.mul(mix(vec3(...ROCK[0]), vec3(...ROCK[1]), 0.45)), cliff.mul(0.85)));
       if (scans) {
         const cv = coverAt(xz).toVar();
         const g = slopes();

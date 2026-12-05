@@ -1284,4 +1284,6 @@ Main on the left, `high`, 15:00.
 - **The boathouse stair, the bastions and the boathouse** (`outside9-stair.webp`) were one damp moss green top to bottom: the stone’s damp foot and its moss were measured from the castle’s floor, so every wall standing below the floor was its foot all the way up. The floor now counts only within a few metres under it (and the lake’s edge as before), so the stair’s rubble reads as stone with moss where moss would be.
 - **The forest path’s lantern posts** (`outside9-lantern-post.webp`) were the house’s darkest oak, a flat black in the trees’ shade at arm’s length; they are the great doors’ weathered oak now, so the timber’s grain and joints show.
 
+- **The crag under the castle** (`outside9-crag.webp`: under the boathouse stair, and from the lake) wore the ground map’s paint drawn down its faces in green and brown streaks: the map is painted from above. Where the ground is steep the paint now gives way to the rock’s own tone (`ground.js`), and the rock’s scan, read from three sides, carries the face; from the lake the crag is one rock. Close under the stair some streaking stays, where the slope is not quite steep enough to be all rock and the grass’s and the ways’ scans, read from above, still show.
+
 No draw, triangle or byte added.
