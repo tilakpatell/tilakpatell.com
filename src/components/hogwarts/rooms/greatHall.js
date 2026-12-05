@@ -390,6 +390,8 @@ function build(rt, ctx = {}) {
     spawn: { at: [plan.start.at[0], 0, plan.start.at[1]], yaw: plan.start.yaw },
     start: plan.start,
     statics,
+    // (settled when what comes in late has: the dressing's models and the figures; the door's cover waits for it)
+    ready: Promise.all([dressed.ready, folk?.crowd.ready, ...(folk?.staff ?? []).map((f) => f.ready)]).catch(() => null),
     // (the checks’ and the arrival’s named views: where the eye stands, where it looks)
     poses: {
       doors: { at: [0, 1.55, L - 2.5], look: [0, 4.2, -L + 4] },
