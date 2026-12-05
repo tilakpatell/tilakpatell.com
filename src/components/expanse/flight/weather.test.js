@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { FALL, FALLS, createPlanetWeather, skyOf, weatherOf } from './weather';
+import { FALL, FALLS, createPlanetWeather, fallColour, skyOf, weatherOf } from './weather';
 import { createFlightScene } from './scene';
 import flight from './module';
 import { PLANETS, planetSpecOf } from './planets';
@@ -50,6 +50,15 @@ describe('a planet’s weather and its sky', () => {
     // (every kind a description can give falls as one of the galaxy's)
     for (const [kind, fall] of Object.entries(FALLS)) expect([kind, weatherOf(generated({ weather: { kind, amount: 0.5 } })).kind]).toEqual([kind, fall]);
     expect(weatherOf(generated({ weather: { kind: 'rain', amount: 0.5 } })).count).toBe(Math.round(0.7 * FALL.rain.count));
+  });
+
+  it('dims what falls by night, but not what glows', () => {
+    expect(fallColour('snow', 1)).toBe(null);
+    expect(fallColour('snow', 0)).toBe('#333d57');
+    expect(fallColour('motes', 0)).toBe(null);
+    const dusk = parseInt(fallColour('snow', 0.5).slice(1, 3), 16);
+    expect(dusk).toBeGreaterThan(0x33);
+    expect(dusk).toBeLessThan(0xff);
   });
 
   it('lets its weather fall in the scene, one draw, and takes it away', () => {
@@ -114,21 +123,22 @@ describe('a planet’s weather and its sky', () => {
     }
   });
 
-  it('defines what a look asks', () => {
+  it('gives a generated planet a sky of its own, with what its look asks', () => {
     const ringed = createFlightScene({ spec: generated({ sky: { rings: true, moons: 2 } }), palette: STRIP });
     const m = ringed.sky.material;
-    expect(Object.keys(m.defines).sort()).toEqual(['SKY_CLOUDS', 'SKY_MOONS', 'SKY_RINGS']);
+    expect(ringed.sky.name).toBe('flight-sky');
+    expect(Object.keys(m.defines).sort()).toEqual(['SKY_LIT', 'SKY_MOONS', 'SKY_OCTAVES', 'SKY_RINGS']);
     expect(m.uniforms.uMoonCount.value).toBe(2);
     expect(m.vertexShader).toBe(DOME.vertexShader);
-    for (const d of ['SKY_CLOUDS', 'SKY_RINGS', 'SKY_MOONS']) expect(m.fragmentShader).toContain(`#ifdef ${d}`);
+    expect(m.fragmentShader).not.toBe(DOME.fragmentShader);
     // (the clouds drift with the scene's clock)
     const ship = { x: 0, y: 300, z: 0, pitch: 0, yaw: 0, roll: 0, speed: 100 };
     ringed.place(ship, [0, 0, 0], 0.5);
     ringed.place(ship, [0, 0, 0], 0.25);
-    expect(m.uniforms.uTime.value).toBe(0.75);
+    expect(m.uniforms.uNight.value.w).toBe(0.75);
     ringed.dispose();
-    const clear = createFlightScene({ spec: generated({ sky: { rings: false, moons: 0 } }), palette: STRIP });
-    expect(Object.keys(clear.sky.material.defines)).toEqual(['SKY_CLOUDS']);
+    const clear = createFlightScene({ spec: generated({ sky: { rings: false, moons: 0 } }), palette: STRIP, tier: 'low' });
+    expect(clear.sky.material.defines).toEqual({ SKY_OCTAVES: 3 });
     clear.dispose();
   });
 

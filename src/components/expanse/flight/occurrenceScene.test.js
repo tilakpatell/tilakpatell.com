@@ -41,6 +41,25 @@ describe('the occurrences drawn', () => {
     expect(root.children).toHaveLength(0);
   });
 
+  it('tints a storm in the light of the hour: a white-out at night is a dark one', () => {
+    const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    const fogged = (skyLook) => {
+      const view = withOccurrences(planetSpecOf('hoth'), { ...viewOf(), skyLook });
+      view.place(ship, [0, 0, 0], 0.016);
+      const ev = view.occurrences.force('blizzard');
+      const now = Date.now;
+      Date.now = () => (ev.t0 + 10) * 1000;
+      view.place(ship, [0, 0, 0], 0.016);
+      const got = lum(view.scene.fog.color);
+      view.dispose();
+      Date.now = now;
+      return got;
+    };
+    const day = fogged(null);
+    expect(fogged({ hour: { day: 1 } })).toBeCloseTo(day, 9);
+    expect(fogged({ hour: { day: 0 } })).toBeLessThan(day * 0.2);
+  });
+
   it('closes the fog in for a blizzard and puts it back exactly when it ends or you leave', () => {
     const view = withOccurrences(planetSpecOf('hoth'), viewOf());
     const fog = view.scene.fog;

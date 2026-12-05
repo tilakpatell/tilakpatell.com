@@ -13,7 +13,7 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
-import { atan, attribute, cameraPosition, clamp, cos, floor, mix, mx_fractal_noise_float, normalGeometry, positionGeometry, sin, smoothstep, time, transformNormalToView, uv, vec3 } from 'three/tsl';
+import { atan, attribute, cameraPosition, clamp, cos, floor, mix, mx_fractal_noise_float, normalGeometry, positionGeometry, sin, smoothstep, time, transformNormalToView, uniform, uv, vec3 } from 'three/tsl';
 import { SAVE } from '../rules/save';
 import { send, waiting } from '../rules/post';
 import { commonRoom } from './common/shared';
@@ -125,14 +125,25 @@ function mergeAll(geos) {
   return out;
 }
 
-// the sky through the openings: night’s blue going up into stars, cloud moving across
-function skyMaterial() {
+// how much day there is at an hour: 1 from eight till six, none from nine at night till five, between at dawn and
+// dusk
+export const dayAt = (h) => Math.min(Math.max((h - 5.5) / 2.5, 0), 1) * Math.min(Math.max((20.5 - h) / 2.5, 0), 1);
+
+// the sky through the openings, by the hour: a day's blue paling to the horizon and white cloud, or night's blue
+// going up into stars and dark cloud; cloud moving across either (it was night's at every hour)
+function skyMaterial(hour = 21) {
   const m = new MeshBasicNodeMaterial({ side: THREE.BackSide, fog: false });
   m.userData.noHouse = true;
+  const uDay = uniform(dayAt(hour));
   const y = uv().y;
   const cloud = smoothstep(0.55, 0.8, mx_fractal_noise_float(vec3(uv().x.mul(9).add(time.mul(0.01)), y.mul(4), 2), 4).mul(0.5).add(0.5));
   const stars = smoothstep(0.985, 1.0, mx_fractal_noise_float(vec3(uv().mul(260), 1), 1).mul(0.5).add(0.5)).mul(smoothstep(0.5, 0.75, y));
-  m.colorNode = mix(vec3(0.16, 0.2, 0.32), vec3(0.03, 0.04, 0.1), smoothstep(0.45, 0.85, y)).mul(cloud.mul(0.6).add(0.7)).add(stars.mul(1.4));
+  const up = smoothstep(0.45, 0.85, y);
+  const night = mix(vec3(0.16, 0.2, 0.32), vec3(0.03, 0.04, 0.1), up).mul(cloud.mul(0.6).add(0.7)).add(stars.mul(1.4));
+  // (under the bloom's threshold: an unlit sky brighter than this read as a white sheet in the opening)
+  const day = mix(mix(vec3(0.5, 0.58, 0.7), vec3(0.2, 0.33, 0.58), up), vec3(0.66, 0.67, 0.7), cloud.mul(0.7));
+  m.colorNode = mix(night, day, uDay);
+  m.userData.day = uDay;
   return m;
 }
 
@@ -152,7 +163,7 @@ export default commonRoom({
     hedwig: { at: [Math.sin(HEDWIG.t) * 2.4, 1.7, Math.cos(HEDWIG.t) * 2.4], look: [Math.sin(HEDWIG.t) * R, 2.2, Math.cos(HEDWIG.t) * R] },
     up: { at: [0, 1.4, -2.2], look: [0, H, 0.6] },
   },
-  make(kit, { group, rt, tell, toast }) {
+  make(kit, { group, rt, tell, toast, props = {} }) {
     const tier = rt?.quality?.tier ?? 'high';
     // the tower’s wall, open at the windows from the sill to the lintel
     const segs = 32;
@@ -218,7 +229,7 @@ export default commonRoom({
     group.add(flock.group);
     // the sky outside the openings
     const skyGeo = new THREE.SphereGeometry(60, 24, 12);
-    const skyMat = skyMaterial();
+    const skyMat = skyMaterial(props.hour ?? 21);
     group.add(new THREE.Mesh(skyGeo, skyMat));
     // the tower’s dressing: dressed jambs and a sill at every opening, a cornice under the roof’s timbers, a
     // lantern hung from the cross perch, and what the post needs: a trough, a barrel, sacks, a ladder to the ledges
@@ -287,6 +298,9 @@ export default commonRoom({
       ],
       live: [
         {
+          set: (p) => {
+            if (p?.hour != null) skyMat.userData.day.value = dayAt(p.hour);
+          },
           dispose() {
             flock.dispose();
             strawGeo.dispose();

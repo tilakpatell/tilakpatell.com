@@ -14,6 +14,7 @@ import { ClaudeFeature, GameBoyFeature } from '../stages';
 import { ClaudeSpark } from '../stages/ClaudeSpark';
 import ProjectThumb from '../components/ProjectThumb';
 import { useDocumentTitle } from '../lib/hooks';
+import { handheld } from '../lib/handheld';
 import { useSectionThemes, useTheme } from '../theme/ThemeProvider';
 import { ThemeBackdrop } from '../components/worlds/Backdrops';
 import { useFun } from '../fun/FunProvider';
@@ -127,7 +128,7 @@ export default function Home() {
         {/* Middle-earth or Cybertron on the horizon, when their themes are on */}
         <HeroBackdrop />
         <div className="relative grid items-end gap-10 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,0.65fr)] lg:items-center lg:gap-16">
-          <div className="relative">
+          <div className="home-hero relative">
             <Waypoint top="0.6rem" />
             <Reveal>
               <p className="eyebrow">Technical Infrastructure PM Intern at AWS</p>
@@ -162,9 +163,16 @@ export default function Home() {
             <Reveal delay={220} className="mt-5">
               <Link to="/universe/home" className="hero-universe group">
                 <RiRocket2Line className="h-4 w-4 flex-none" aria-hidden="true" />
-                <span>
-                  Or fly through it: the whole site as a <span className="hero-universe-em">universe</span>
-                </span>
+                {/* (a phone is told where it opens before it taps: components/handheld) */}
+                {handheld() ? (
+                  <span>
+                    There’s a <span className="hero-universe-em">universe</span> of 3D worlds too, for a bigger screen
+                  </span>
+                ) : (
+                  <span>
+                    Or fly through it: the whole site as a <span className="hero-universe-em">universe</span>
+                  </span>
+                )}
                 <RiArrowRightLine className="h-4 w-4 flex-none transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
               </Link>
             </Reveal>
@@ -292,7 +300,7 @@ export default function Home() {
       {/* Focus: a pinned heading beside the three areas */}
       <section data-theme-section="aws" className="shell relative z-10 py-14 md:py-20" aria-labelledby="focus-title">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-20">
-          <div className="lg:sticky lg:top-[calc(var(--nav-h)+40px)] lg:self-start">
+          <div className="lg:sticky lg:top-[calc(var(--nav-top,0px)+var(--nav-h)+40px)] lg:self-start">
             <SectionHeading title="Close to the infrastructure, the data and the hardware." id="focus-title" />
           </div>
           <ol className="grid">

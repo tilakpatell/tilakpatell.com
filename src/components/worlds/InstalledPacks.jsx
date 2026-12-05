@@ -50,7 +50,7 @@ export default function InstalledPacks({ inst = installer() }) {
       <h2 id="packs-title" className="title">
         Installed worlds
       </h2>
-      <p className="mt-3 max-w-2xl text-muted">Install a world and it’s fetched whole, once, with a bar; after that it opens from this device without waiting for the network. Remove it to give the room back.</p>
+      <p className="mt-3 max-w-[var(--measure)] text-muted">Install a world and it’s fetched whole, once, with a bar; after that it opens from this device without waiting for the network. Remove it to give the room back.</p>
       {room?.quota > 0 && (
         <p className="mt-2 text-sm text-muted">
           The site uses {sizeText(room.used)} of the {sizeText(room.quota)} this browser gives it.
@@ -60,7 +60,7 @@ export default function InstalledPacks({ inst = installer() }) {
         {rows == null ? (
           <p className="text-muted">Looking…</p>
         ) : !inst?.supported || !rows.length ? (
-          <p className="max-w-2xl text-muted">Nothing to install here: this browser has no room for it, or this build came without the worlds’ packs.</p>
+          <p className="max-w-[var(--measure)] text-muted">Nothing to install here: this browser has no room for it, or this build came without the worlds’ packs.</p>
         ) : (
           <InstalledList rows={rows.map((r) => ({ ...r, ...jobs[r.to] }))} onInstall={install} onRemove={remove} />
         )}
