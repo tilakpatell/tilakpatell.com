@@ -13,12 +13,14 @@ The census rows are in [README.md](README.md), one per font. The entry points:
 - `src/main.jsx`: the shell’s two faces, always loaded, Archivo (variable, width axis) and JetBrains Mono.
 - `src/theme/ThemeProvider.jsx`: each fan theme’s face, loaded the first time its theme is on.
 - A world’s own face, imported by the world itself (`src/components/minecraft/Minecraft.jsx`, `src/pages/MiddleEarth.jsx` and the others the census lists).
+- `src/lib/faces/`: a face declared again on vertical metrics that centre it (News Cycle, Luckiest Guy), imported by the theme and the worlds that draw it in place of the package’s own CSS, so the census counts no file for it.
 - `tailwind.config.js`: `sans` and `mono` name the shell’s two faces.
 
 ## How the site uses it
 
 - **Import the weight, not the family.** A file imports `@fontsource/<font>/<weight>.css` for each weight it draws, so only those weights are bundled.
 - **The shell’s faces load up front; everything else waits.** A theme’s face is a dynamic `import()` in `src/theme/ThemeProvider.jsx`; a world’s face comes with the world’s own chunk; an occasional face is imported where it is first needed (`src/components/interests/cards.jsx`).
+- **A face whose words sit off the middle is declared again, on metrics that centre it.** A font’s ascent and descent decide where its capitals sit in a line, and so in every button, chip and key cap that centres its line. A face whose capitals land more than a few hundredths of an em off is declared in `src/lib/faces/` (News Cycle, Luckiest Guy) with `ascent-override` and `descent-override` that keep the line as tall and move the split, and every file that draws it imports that sheet in place of Fontsource’s `<weight>.css`. The game’s Univers faces get the same overrides in `src/lib/bf2017/fonts.css`. Each sheet’s comment gives the face’s own numbers.
 - **Credits come from `package.json`.** `scripts/credits.mjs` lists every `@fontsource` package under fonts in CREDITS.md, by the display name in its `FONT_NAMES` table.
 - **Noto Sans Runic is a source, not a font served.** It is a dev dependency: `scripts/build-durin-runes.py` takes its glyphs, maps Latin letters onto the Anglo-Saxon runes and writes the renamed font to `public/fonts/durin-runes/`, as its licence asks; `src/styles/extras.css` declares it as Durin Runes.
 
