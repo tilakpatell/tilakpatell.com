@@ -315,6 +315,8 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
     // (the sky, for the arrival’s moon over the Astronomy Tower)
     sky,
     land,
+    // (the tier the scatter placed its trees for: play/air.js stands the same trees up)
+    tier,
     castle,
     doors,
     lake,
