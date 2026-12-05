@@ -19,3 +19,26 @@ describe('the party’s kit', () => {
     plain.dispose();
   });
 });
+
+describe('the low strings up close', () => {
+  it('rounds out a low string near the eye, and only that one', () => {
+    const kit = createKit({ bead: 0 });
+    const nearBy = kit.beads([new THREE.Vector3(0, 2.4, 0), new THREE.Vector3(1, 2.4, 0)], ['#ff8a00']);
+    const far = kit.beads([new THREE.Vector3(0, 2.4, 40), new THREE.Vector3(1, 2.4, 40)], ['#ff8a00']);
+    kit.near(new THREE.Vector3(0.5, 1.6, 1.4));
+    expect(tris(nearBy)).toBe(80);
+    expect(tris(far)).toBe(20);
+    // walked away from, it's the low bead again
+    kit.near(new THREE.Vector3(0.5, 1.6, 20));
+    expect(tris(nearBy)).toBe(20);
+    kit.dispose();
+  });
+
+  it('leaves a full-detail kit as it is', () => {
+    const kit = createKit();
+    const s = kit.beads([new THREE.Vector3(0, 0, 0)], ['#ff8a00']);
+    kit.near(new THREE.Vector3(0, 0, 0));
+    expect(tris(s)).toBe(80);
+    kit.dispose();
+  });
+});
