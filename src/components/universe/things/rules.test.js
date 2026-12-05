@@ -48,3 +48,17 @@ describe('a quasar and a brown dwarf', () => {
     expect(inBeam(dirs, [0, 0, 0], [0, 1500, 0], 1000, 1)).toBe(false); // (past the jet's end)
   });
 });
+
+describe('the lattice’s rocks and a mined-out moon’s workings', () => {
+  it('mines a lone rock or ice shard as a field, up to ORE_CAP a visit', () => {
+    const l = createLedger();
+    const ore = Array.from({ length: 8 }, () => act(l, { kind: 'rock', id: 'r' }).pay);
+    expect(ore.reduce((a, b) => a + b, 0)).toBe(ORE_CAP);
+    expect(act(l, { kind: 'ice', id: 'i' })).toEqual({ verb: 'mine', pay: 1 });
+  });
+  it('salvages a moon’s workings once', () => {
+    const l = createLedger();
+    expect(act(l, { kind: 'workings', id: 'm:workings' })).toEqual({ verb: 'salvage', pay: 2 });
+    expect(act(l, { kind: 'workings', id: 'm:workings' }).pay).toBe(0);
+  });
+});

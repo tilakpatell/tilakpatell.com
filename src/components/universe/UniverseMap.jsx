@@ -29,7 +29,7 @@ import FlightHud from '../../runtime/hud/flight/FlightHud.jsx';
 import Prompt from '../../runtime/hud/Prompt.jsx';
 import Reticle from '../../runtime/hud/Reticle.jsx';
 import { PROMPT as LOOK_PROMPT } from '../../runtime/look';
-import { WAY_HOME } from './words';
+import { CARGO, WAY_HOME } from './words';
 
 // The map: the 3D scene (scene.js and planets.js, a world module on the
 // world runtime: ./module.js, mounted with useWorld) with the
@@ -81,6 +81,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const hud = useRef(null);
   const siegeEl = useRef(null); // the Citadel's siege (siege.js)
   const prompt = useRef(null);
+  const cargoEl = useRef(null); // the hold's gauge, flying (cargo/gauge.js: the scene writes it)
   const enterBtn = useRef(null); // into the world you're down on (landings/wayin.js): the scene shows it
   // out of the ship on a planet (the controls change), and where you could land
   const [onFoot, setOnFoot] = useState(false);
@@ -142,6 +143,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
       net,
       tags,
       prompt,
+      cargo: cargoEl,
       enter: enterBtn,
       frozen: frozen || hangar, // (the Shipyard over it: nothing moves, nothing's drawn)
       drive,
@@ -466,6 +468,19 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   </>
                 }
               />
+              {/* the hold: how full, the last thing taken aboard, a word near full (the scene writes it: cargo/) */}
+              {!onFoot && (
+                <div ref={cargoEl} className="universe-cargo hud-glass" data-quiet={quiet || undefined} hidden>
+                  <span className="universe-cargo-head">
+                    <span className="hud-label">{CARGO.label}</span>
+                    <b className="universe-cargo-count" />
+                  </span>
+                  <span className="hud-bar universe-cargo-bar" role="meter" aria-label={CARGO.label} aria-valuemin={0} aria-valuenow={0} aria-valuemax={1}>
+                    <span />
+                  </span>
+                  <span className="universe-cargo-line" aria-live="polite" />
+                </div>
+              )}
               {arrive && (
                 <div className="universe-arrive" key={arrive.at} role="status">
                   <p className="universe-arrive-title">{arrive.title}</p>
