@@ -26,11 +26,10 @@ import { build as buildTalkies } from './talkies';
 import { build as buildNet } from './netcentre';
 import { WORDS, tickerTexture } from './signs';
 import { place } from './terrace';
+import { ISLAND, exhibitSpot } from './island';
 import { barkTexture, glowTexture, heartwoodTexture, islandFloorTexture, plaqueTexture, rng } from './textures';
 import { sharpen } from '../../lib/three/textures';
 
-export const RING = 17; // metres from the centre to each exhibit
-export const ISLAND = 27;
 const STILLS = {
   dhurandhar: Array.from({ length: 13 }, (_, i) => `/dickansh/stills/dhurandhar-${String(i + 1).padStart(2, '0')}.webp`),
   pushpa: Array.from({ length: 15 }, (_, i) => `/dickansh/stills/pushpa-${String(i + 1).padStart(2, '0')}.webp`),
@@ -198,17 +197,13 @@ export function build({ renderer, exhibits, doc, tribute }) {
 
   const makeExhibit = async (ex, i) => {
     const center = i === 0;
-    const s = center ? 1.9 : 1;
+    // (where it stands is ./island.js's: the walk's floor plan reads the same numbers)
+    const spot = exhibitSpot(i, exhibits.length);
+    const s = spot.s;
     const g = new THREE.Group();
-    let dir;
-    if (center) {
-      dir = new THREE.Vector3(0, 0, 1);
-    } else {
-      const a = ((i - 1) / (exhibits.length - 1)) * Math.PI * 2 + Math.PI / 2;
-      dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
-      g.position.copy(dir).multiplyScalar(RING);
-    }
-    g.rotation.y = Math.atan2(dir.x, dir.z);
+    const dir = new THREE.Vector3(Math.sin(spot.yaw), 0, Math.cos(spot.yaw));
+    g.position.set(spot.x, 0, spot.z);
+    g.rotation.y = spot.yaw;
     // pedestal
     const ph = 1.15 * s;
     const ped = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.85 * s, 0.95 * s, ph, 48)), marble);
@@ -387,6 +382,10 @@ export function build({ renderer, exhibits, doc, tribute }) {
       }
   });
 
+  // the island's floor, for walking it: the scene's own space, metres from the middle
+  const ground = new THREE.Group();
+  scene.add(ground);
+
   let hover = -1;
   let afoot = false;
   let hush = 0; // (how far the red rim light has been turned down: 0 to 1)
@@ -405,8 +404,9 @@ export function build({ renderer, exhibits, doc, tribute }) {
     // the places that aren't exhibits: 'towels', 'talkies', 'net'
     stops: () => Object.values(areas).map((a) => a.group),
     stopPose: (name) => areas[name]?.pose() ?? null,
-    // the picture hall's own group, for walking it (./hallwalk.js)
+    // the picture hall's own group, for walking it (./hallwalk.js), and the island's floor
     hall: areas.talkies.group,
+    ground,
     screen: areas.talkies.screen,
     showing: (on) => areas.talkies.showing(on),
     // someone's walking the hall: the red light from behind the island is

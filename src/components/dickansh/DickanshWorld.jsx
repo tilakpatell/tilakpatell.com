@@ -2,15 +2,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RiArrowLeftSLine, RiArrowRightSLine, RiCloseLine } from 'react-icons/ri';
 import { useScene } from '../../lib/three/useScene';
 import { local } from '../../lib/hooks';
+import { Stick } from '../../runtime/hud';
 import { typing } from '../games/pad';
 import Tribute from './Tribute';
 import Computer from './Computer';
 import HallHud from './HallHud';
 import { ACHIEVEMENTS, EARNED, count, earn } from './achievements';
 
+import './picturehall.css';
+
 // The world over the page: the 3D (./scene.js, through useScene) and what's
 // over it. At the gate, the way through; in the universe, the exhibits'
-// arrows, the plaque of the one you're at, the way to the list (the docx,
+// arrows, the plaque of the one you're at (or, on foot on the island, the one
+// you've walked up to), the way to the list (the docx,
 // hung beside the island: its lines lead to their exhibits), the ways down
 // to the three terraces (the towel area, the picture hall, the net centre
 // and its computer: ./Computer.jsx), what's been earned so far
@@ -36,6 +40,7 @@ const PLACES = {
 };
 // where the tour is: an exhibit's index, then the places after them, -1 elsewhere
 const stopOf = (f, n, after) => (typeof f === 'number' ? f : after.includes(f) ? n + after.indexOf(f) : -1);
+const WALK_HINT = 'W and S walk, A and D step aside, ← → turn. Shift runs, Space jumps, V is your own eyes. Click to look round with the mouse (Esc gives it back), or drag. Esc to step out.';
 const label = (i) => (i === 0 ? 'Exhibit Zero' : `Exhibit ${String(i).padStart(2, '0')}`);
 
 export default function DickanshWorld({ museum, photos = [] }) {
@@ -50,7 +55,13 @@ export default function DickanshWorld({ museum, photos = [] }) {
   const [flash, setFlash] = useState(0);
   // what's open over the world: the net centre's computer ('pc'), the achievements ('earned'), or nothing
   const [sheet, setSheet] = useState(null);
-  const [walking, setWalking] = useState(false);
+  // on foot: which floor ('talkies' or 'island', null on neither), the exhibit
+  // walked up to, its plaque put away, and whose eyes the camera has
+  const [afoot, setAfoot] = useState(null);
+  const [near, setNear] = useState(-1);
+  const [shut, setShut] = useState(-1);
+  const [eyes, setEyes] = useState(false);
+  const walking = afoot !== null;
   const [earned, setEarned] = useState(() => local.get(EARNED, []) ?? []);
   const exhibits = museum.exhibits;
   const mark = useCallback(
@@ -74,7 +85,15 @@ export default function DickanshWorld({ museum, photos = [] }) {
         mark(e.index);
         // (the computer stays on its own terrace)
         setSheet((open) => (open === 'pc' && e.index !== 'net' ? null : open));
-      } else if (e.type === 'walk') setWalking(e.on);
+      } else if (e.type === 'walk') {
+        setAfoot(e.on ? e.where : null);
+        setEyes(false);
+        setNear(-1);
+      } else if (e.type === 'near') {
+        setNear(e.index);
+        setShut(-1);
+        if (e.index >= 0) mark(e.index);
+      }
       else if (e.type === 'hover')
         setHover({
           index: e.index,
@@ -143,7 +162,8 @@ export default function DickanshWorld({ museum, photos = [] }) {
     if (focus !== -1) panel.current?.scrollTo?.({ top: 0 });
   }, [focus]);
 
-  const ex = typeof focus === 'number' && focus >= 0 ? exhibits[focus] : null;
+  const shown = afoot === 'island' ? (near === shut ? -1 : near) : typeof focus === 'number' ? focus : -1;
+  const ex = shown >= 0 ? exhibits[shown] : null;
   const at = stopOf(focus, exhibits.length, after);
   const place = PLACES[focus] ?? null;
   const lineHint = hover.line ? (hover.line.link ? `${hover.line.t}: opens the video` : `“${hover.line.t}” → ${label(hover.line.x)}: ${exhibits[hover.line.x]?.title}`) : null;
@@ -216,15 +236,25 @@ export default function DickanshWorld({ museum, photos = [] }) {
           {mode === 'universe' && (
             <>
               <div className="dk-hud-bottom">
-                {!ex && focus !== 'friends' && !sheet && <p className="dk-hint">{walking ? 'W and S walk, A and D turn, Q and E step aside. Shift runs, Space jumps, V is your own eyes. Drag to look, tap for a handful. Esc to step out.' : hint}</p>}
+                {(walking || !ex) && focus !== 'friends' && !sheet && <p className="dk-hint">{walking ? WALK_HINT : hint}</p>}
                 {focus === 'net' && sheet !== 'pc' && (
                   <button type="button" className="dk-btn" onClick={useComputer}>
                     Use the computer
                   </button>
                 )}
                 {focus === 'talkies' && (
-                  <button type="button" className={walking ? 'dk-btn dk-btn-ghost' : 'dk-btn'} onClick={() => view.current?.walk(!walking)}>
+                  <button type="button" className={walking ? 'dk-btn dk-btn-ghost' : 'dk-btn'} onClick={() => view.current?.walk(walking ? false : 'talkies')}>
                     {walking ? 'Step out' : 'Walk in'}
+                  </button>
+                )}
+                {(afoot === 'island' || (focus === -1 && !walking && !sheet)) && (
+                  <button type="button" className={walking ? 'dk-btn dk-btn-ghost' : 'dk-btn'} onClick={() => view.current?.walk(walking ? false : 'island')}>
+                    {walking ? 'Step off' : 'Walk the island'}
+                  </button>
+                )}
+                {afoot === 'island' && (
+                  <button type="button" className="dk-chip" aria-pressed={eyes} onClick={() => setEyes(Boolean(view.current?.first()))}>
+                    {eyes ? 'Over the shoulder' : 'Your own eyes'}
                   </button>
                 )}
                 <div className="dk-hud-tour">
@@ -267,6 +297,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
                   </div>
                 </div>
               </div>
+              {afoot === 'island' && <Stick className="dk-stick" label="Walk" onMove={(x, y) => view.current?.stick(x, -y)} />}
               {sheet === 'pc' && <Computer onClose={() => setSheet(null)} />}
               {sheet === 'earned' && (
                 <aside className="dk-panel dk-panel-earned" aria-labelledby="dk-earned-title">
@@ -310,11 +341,11 @@ export default function DickanshWorld({ museum, photos = [] }) {
               )}
               {ex && !sheet && (
                 <aside ref={panel} className="dk-panel" aria-live="polite" aria-labelledby="dk-panel-title">
-                  <button type="button" className="dk-icon dk-panel-close" aria-label="Close the plaque" onClick={() => view.current?.focus(-1)}>
+                  <button type="button" className="dk-icon dk-panel-close" aria-label="Close the plaque" onClick={() => (afoot === 'island' ? setShut(near) : view.current?.focus(-1))}>
                     <RiCloseLine aria-hidden="true" />
                   </button>
                   <p className="dk-card-no">
-                    {label(focus)} · {ex.wing}
+                    {label(shown)} · {ex.wing}
                   </p>
                   <h2 id="dk-panel-title" className="dk-card-title">
                     {ex.title}
