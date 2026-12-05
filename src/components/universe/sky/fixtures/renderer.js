@@ -15,6 +15,7 @@ export const fakeRenderer = () => {
     xr: { enabled: true },
     target: before,
     faces: [],
+    strips: [], // (the target's scissor at each draw: null when it drew the whole face)
     getRenderTarget() {
       return this.target;
     },
@@ -27,6 +28,7 @@ export const fakeRenderer = () => {
     render: vi.fn(function (scene) {
       this.scene = scene;
       this.faces.push({ target: this.target, face: this.face });
+      this.strips.push(this.target?.scissorTest ? this.target.scissor.toArray() : null);
       this.drew = { autoClear: this.autoClear, toneMapping: this.toneMapping, xr: this.xr.enabled };
     }),
   };
