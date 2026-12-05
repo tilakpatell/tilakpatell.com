@@ -2,8 +2,8 @@ import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react
 import { RiCloseLine } from 'react-icons/ri';
 import { soundOn } from '../../lib/audio';
 import { createBeat } from './herobeat';
-import { VIDEOS, embedFor, embedPick } from './hero';
-import { PLAYER, quadCss } from './watch';
+import { VIDEOS, embedFor, embedPick, musicAfter } from './hero';
+import { PLAYER, PLAYERS, faultOf, onYouTube, quadCss } from './watch';
 import MusicCard from './MusicCard';
 import HeroReel from './HeroReel';
 import MusicFind from './MusicFind';
@@ -27,7 +27,17 @@ import './party.css';
 
 const W = 1280;
 const H = 720;
-const say = (frame, func) => frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), PLAYER);
+// (to whichever of the players it's on)
+const say = (frame, func) => frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), frame.src ? new URL(frame.src).origin : PLAYER);
+
+// what the music is called when it won't play, and what's said of why (./watch.js faultOf)
+const NAMES = { album: 'Dhurandhar', full: 'Dhurandhar’s first album', score: 'Dhurandhar’s score', pick: 'your pick', hype: 'the hype beat' };
+const WHY = {
+  gone: (name) => `${name} is gone from YouTube`,
+  owner: (name) => `${name} only plays on YouTube itself`,
+  fault: (name) => `YouTube won’t play ${name} here`,
+};
+const sentence = (s) => s[0].toUpperCase() + s.slice(1);
 
 const TITLES = {
   presents: { small: 'The Deekbeggers', big: 'present' },
@@ -52,6 +62,10 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false }) {
   const [watching, setWatching] = useState(false);
   const [finding, setFinding] = useState(false);
   const [pick, setPick] = useState(null); // what's played from a link: { kind: 'video' | 'list', id }
+  const [tries, setTries] = useState({}); // which of PLAYERS each source is asked of (the next, once one says it can't)
+  const failed = useRef(new Set()); // what wouldn't play, either player
+  const second = useRef(true); // YouTube's own player is worth asking (until it's failed to play what the first wouldn't)
+  const [note, setNote] = useState(null); // why the music isn't what was asked for: { text, href }
   const [onWall, setOnWall] = useState({ kind: 'video', id: VIDEOS.birthday });
   const wall = useRef(null);
   const player = useRef(null);
@@ -161,7 +175,35 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false }) {
     say(player.current, 'playVideo');
   };
   const wallSrc = useMemo(() => embedPick(onWall, { origin, wall: true }), [onWall, origin]);
-  const musicSrc = useMemo(() => (music === 'pick' ? embedPick(pick, { origin }) : music && music !== 'hype' ? embedFor(VIDEOS[music], { origin }) : null), [music, pick, origin]);
+  const asked = PLAYERS[tries[music] ?? 0];
+  const musicSrc = useMemo(() => (music === 'pick' ? embedPick(pick, { origin, player: asked }) : music && music !== 'hype' ? embedFor(VIDEOS[music], { origin, player: asked }) : null), [music, pick, origin, asked]);
+  // the player can't play it: YouTube's own player next, then the next source, then the beat
+  const musicFailed = (code) => {
+    if (!music || music === 'hype') return;
+    const n = tries[music] ?? 0;
+    const what = faultOf(code, second.current ? n : PLAYERS.length - 1);
+    if (what === 'again') {
+      setTries((t) => ({ ...t, [music]: n + 1 }));
+      return;
+    }
+    if (n > 0) second.current = false;
+    failed.current.add(music);
+    const next = music === 'pick' ? 'hype' : musicAfter(failed.current);
+    const href = music === 'pick' ? (pick?.kind === 'list' ? `https://www.youtube.com/playlist?list=${pick.id}` : onYouTube(pick?.id)) : onYouTube(VIDEOS[next === 'hype' ? 'album' : music]);
+    // (none of Dhurandhar's would play: said of them all)
+    const name = music !== 'pick' && next === 'hype' ? 'Dhurandhar' : NAMES[music];
+    setNote({ text: sentence(`${WHY[what](name)}, so it’s ${NAMES[next]} for now.`), href });
+    setMusic(next);
+  };
+  // (asked for by hand: tried afresh, and no more said of what went before)
+  const chooseMusic = (m) => {
+    setNote(null);
+    if (m) {
+      failed.current.delete(m);
+      setTries((t) => ({ ...t, [m]: 0 }));
+    }
+    setMusic(m);
+  };
   const title = phase ? TITLES[cue?.title] : null;
 
   return (
@@ -232,20 +274,20 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false }) {
             else if (what === 'hype') hype();
             else if (what === 'interval') setIntervalOn(true);
             else if (what === 'watch') openVideo();
-            else if (what === 'play') setMusic('album');
+            else if (what === 'play') chooseMusic('album');
             else if (what === 'find') setFinding(true);
           }}
         />
       )}
 
-      {music && <MusicCard music={music} setMusic={setMusic} src={musicSrc} player={player} picked={Boolean(pick)} onFind={() => setFinding(true)} compact={mode === 'hero'} at={mode === 'party' ? 'foot' : 'top'} />}
+      {music && <MusicCard music={music} setMusic={chooseMusic} src={musicSrc} player={player} picked={Boolean(pick)} onFind={() => setFinding(true)} onFail={musicFailed} note={note} compact={mode === 'hero'} at={mode === 'party' ? 'foot' : 'top'} />}
 
       {finding && (
         <MusicFind
           onClose={() => setFinding(false)}
           onPlay={(p) => {
             setPick(p);
-            setMusic('pick');
+            chooseMusic('pick');
             setFinding(false);
           }}
           onWall={(p) => {

@@ -300,6 +300,13 @@
   border-radius: 10px;
   background: #000;
 }
+/* (the clip that won't play, or hasn't started: said, with the way to it on YouTube) */
+.hx-reel-say {
+  margin: 0;
+  color: var(--px-ink);
+  font: 500 0.82rem / 1.45 var(--font-sans, sans-serif);
+}
+.hx-reel-say a { color: var(--px-gold); text-underline-offset: 2px; }
 .hx-reel-foot {
   display: flex;
   flex-wrap: wrap;

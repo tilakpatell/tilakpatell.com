@@ -104,6 +104,8 @@ The party’s second pass (2026-12-05): the signs’ Telugu in the world’s own
 
 The party’s third pass (2026-12-05): the searchlights stand on their trailers outside the gate, a barrel with its fins and burning lens on a yoke that turns, their beams slim (`herobeams.js`, which now holds the beam’s shader the stage’s beams use too); the island’s beams come out of moving heads round its rim, panning and tilting, in the same haze as the lawn’s; the LED cubes’ faces are panels of LED dots in a black frame; everyone at the party has a soft dark shadow under their feet (`herofolk.js`, one draw for the crowd: it stands them on the LED floor, where a lamp’s shadow could never show); and the dancers on the floor stand on it, 16 cm up, where before their feet were in it (`heroset.js`), with the floor walkable on foot (`partywalk.js`) and the trailers in the way.
 
+When YouTube won’t play (2026-12-05): the music card asks to be told of the player’s errors; on one, the music is asked of YouTube’s own player (`watch.js` `faultOf`, as the picture hall does), then of the next of Dhurandhar’s three, then it’s the hype beat, with a line saying why and a link to it on YouTube (`hero.js` `musicAfter`, tested; YouTube’s own player isn’t asked again once it has failed to play what the first wouldn’t). The reel does the same: YouTube’s own player next, then a line, the clip on YouTube at 2:30, and on to the carpet in nine seconds; if the clip hasn’t moved after fourteen, it says how to start it. A player’s message is read by `watch.js` `newsOf` (tested). And his spotlight casts his shadow across the dais, now ivory marble in its gold rim: his figure alone in its map, the dais alone taking it, none on `low`.
+
 ## Left
 
 ### Albuquerque
@@ -189,9 +191,9 @@ The party’s third pass (2026-12-05): the searchlights stand on their trailers 
 
 ### Dickansh’s world
 
-- The birthday clip from 2:30 to 3:55 was never seen playing. Started from its real control in the container, the reel comes up with no music over it, YouTube’s player loads and cues 2:30, and the reel hears it; but the headless browser draws no picture (the player stays unstarted, with no error). Watch it once on a real browser. In the container the albums’ player says “Video unavailable” though all four videos are public and embeddable (YouTube’s oEmbed answers for each): the container’s network, most likely, but worth a look on a real connection.
+- The birthday clip from 2:30 to 3:55 has still not been seen playing on a real connection. In the container YouTube serves the clip’s page but refuses some of its video (403s from googlevideo), so the player cues 2:30 and never starts; and the three Dhurandhar videos come back from both players with error 150 (“This content isn’t available”). Error 150 is YouTube’s code for an owner who keeps a video to YouTube itself, but the same videos answer YouTube’s oEmbed as embeddable and the clip fails here without an error, so the container’s address is the likelier cause. Watch it once on a real connection; if Dhurandhar shows the same error there, its owner blocks the embed and the playlist wants other sources (the world now falls over to the next and to the hype beat, and says why).
 - The party was measured only in software GL; its draws and frame time on a real chip are still to be read, the serial lights’ points and the washes included (they are three draws).
-- Shadows: everyone has a soft one underfoot now, but nothing casts a real one. The hero’s spotlight casting onto the dais and the lawn is the next step, if a real chip can afford it.
+- His spotlight’s shadow was measured only in software GL: 20 draws and about 32,000 triangles more a frame on `high` (his figure, once more, into a 1024 map; 512 on `mid`, none on `low`), and no frame lost there. Read it on a real chip with the rest.
 
 ## The owner’s rules
 
