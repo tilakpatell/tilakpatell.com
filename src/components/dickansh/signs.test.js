@@ -1,6 +1,6 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { WORDS, canTelugu, catenary, teluguReady } from './signs';
+import { WORDS, canTelugu, catenary, say, teluguReady } from './signs';
 
 describe('the signs’ Telugu', () => {
   it('has a Latin spelling for every Telugu line', () => {
@@ -14,6 +14,13 @@ describe('the signs’ Telugu', () => {
     await expect(teluguReady()).resolves.toBeUndefined();
     expect(teluguReady()).toBe(teluguReady());
     expect(canTelugu()).toBe(false);
+  });
+
+  it('keeps the words of a line that was said already (the gate’s welcome read “undefined”)', () => {
+    const once = say({ te: 'స్వాగతం', en: 'WELCOME' });
+    expect(once.text).toBe('WELCOME');
+    expect(say({ ...once, y: 128 }).text).toBe('WELCOME');
+    expect(say({ ...once, y: 128 }).family).toBe(once.family);
   });
 });
 

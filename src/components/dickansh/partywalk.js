@@ -25,6 +25,19 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const round = (x, z, r, y1 = 3) => ({ round: [x, z, r], y0: 0, y1 });
 const box = (x0, x1, z0, z1, y1 = 3) => ({ box: [x0, x1, z0, z1], y0: 0, y1 });
 
+// King Bussycharit's throne in the middle of the dance floor (./herothrone.js
+// builds it): his dais, the step round it, each rise a stride's, and the
+// temple tower behind his dancers
+export const THRONE = {
+  x: 0,
+  z: 11,
+  top: 0.85, // the dais: where he stands
+  r: 2.4,
+  step: 0.45, // the step round it
+  stepR: 3,
+  tower: { z: 4.4, w: 9, h: 7.6, d: 0.9 },
+};
+
 // what of the party's is in the way (./heroset.js's places for them)
 export const PARTY_SOLIDS = [
   box(-10, 10, -20, -6, 1), // the pool: its edge, so no one walks on the water
@@ -43,19 +56,21 @@ export const PARTY_SOLIDS = [
   round(15, 39, 2.6), // the elephant
   round(17, -16, 1.2), // the champagne tower
   box(-41, -39, -13.2, -10.8, 1), // the breakup bench
-  round(3.6, 16.5, 0.6), // the wind machine
+  round(5.4, 24.5, 0.9), // the wind machine, by the carpet (./heroset.js WIND)
   ...[-13, 13].map((x) => box(x - 1.3, x + 1.3, GATE_AT + 1.8, GATE_AT + 5.3)), // the searchlights on their trailers, outside the gate (./herobeams.js)
   box(-12.6, -6.4, 42.5, 43.5, 12), // the Rebel Star's cutout
   box(6.4, 12.6, 42.5, 43.5, 12), // the birthday boy's
   ...[[-30, -42], [32, -36], [46, -10], [-46, 6], [-40, 30], [42, 34], [-18, -26], [20, 40]].map(([x, z]) => round(x, z, 0.6, 6)), // the disco mushrooms' stems
   ...[[-8, 50], [8, 50], [-13, 53], [13, 53], [-18, 48], [18, 48]].map(([x, z]) => round(x, z, 0.5)), // the tube men
   ...[[13, 2], [13, 14], [-13, 2], [-13, 14]].map(([x, z]) => round(x, z, 0.7, 3.2)), // the marble dancers' plinths
-  round(0, 11, 0.45, 2.3), // the birthday boy himself, on his dais
+  { round: [THRONE.x, THRONE.z, 0.45], y0: THRONE.top, y1: THRONE.top + 2 }, // the birthday boy himself, on his dais
+  box(THRONE.x - THRONE.tower.w / 2, THRONE.x + THRONE.tower.w / 2, THRONE.tower.z - THRONE.tower.d / 2, THRONE.tower.z + THRONE.tower.d / 2, THRONE.tower.h), // the tower behind his dancers
   ...PALMS.map(({ x, z }) => round(x, z, 0.45, 12)),
 ];
-// what's stood on: the dance floor and the hero's dais on it, the heart's stage, the mandap
+// what's stood on: the dance floor and the hero's dais on it (on its step), the heart's stage, the mandap
 export const PARTY_FLOORS = [
-  { round: [0, 11, 2.4], y: 0.35 },
+  { round: [THRONE.x, THRONE.z, THRONE.r], y: THRONE.top },
+  { round: [THRONE.x, THRONE.z, THRONE.stepR], y: THRONE.step },
   { round: [24, 22, 3], y: 0.4 },
   { round: [38, 10, 3.6], y: 0.3 },
   { box: [-9.3, 9.3, -0.3, 16.3], y: 0.16 }, // (the LED floor, its edge too: ./heroset.js FLOOR)

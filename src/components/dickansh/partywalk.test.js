@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BODY, LEVEL, blocked, groundAt } from './granbyplan';
-import { PARTY_FLOORS, indoors, partyWalk, placeOf, strideOn } from './partywalk';
+import { PARTY_FLOORS, THRONE, indoors, partyWalk, placeOf, strideOn } from './partywalk';
 
 const DT = 1 / 60;
 const walk = partyWalk('high');
@@ -73,6 +73,21 @@ describe('walking the party at Granby Ct', () => {
   it('keeps the searchlights’ trailers in the way, outside the gate', () => {
     expect(blocked(-13, 49, 0, BODY, walk)).toBe(true);
     expect(blocked(13, 49, 0, BODY, walk)).toBe(true);
+  });
+
+  it('climbs his throne a stride at a time: the floor, the step, the dais', () => {
+    const dance = PARTY_FLOORS.find((f) => f.box);
+    expect(THRONE.step - dance.y).toBeLessThanOrEqual(0.5);
+    expect(THRONE.top - THRONE.step).toBeLessThanOrEqual(0.5);
+    let h = at(THRONE.x - 1.2, THRONE.z + THRONE.stepR + 0.8); // (in front of him, a pace to his side, facing him)
+    expect(h.y).toBeCloseTo(dance.y, 5);
+    h = go(h, { move: 1 }, 0.7);
+    expect(h.y).toBeGreaterThan(dance.y);
+  });
+
+  it('keeps the temple tower behind his dancers in the way', () => {
+    expect(blocked(THRONE.x + 2, THRONE.tower.z, 0.16, BODY, walk)).toBe(true);
+    expect(blocked(THRONE.x + THRONE.tower.w / 2 + 1, THRONE.tower.z, 0.16, BODY, walk)).toBe(false);
   });
 
   it('can’t walk through the birthday boy', () => {

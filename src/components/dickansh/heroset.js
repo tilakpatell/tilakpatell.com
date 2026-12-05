@@ -26,12 +26,14 @@ import { foodStalls } from './herostalls';
 import { partyLights } from './herolights';
 import { beamGeometry, beamMaterial, searchlight } from './herobeams';
 import { makeFx } from './herofx';
+import { THRONE, buildThrone } from './herothrone';
 
 export const FLOOR = { x: 0, z: 8, w: 18, d: 16 };
-export const DAIS = new THREE.Vector3(0, 0.35, 11);
+export const DAIS = new THREE.Vector3(THRONE.x, THRONE.top, THRONE.z); // (his throne: ./herothrone.js)
 const FLOOR_TOP = 0.16; // (the LED floor's top: who's on it stands this far up)
 const onFloor = (x, z) => Math.abs(x - FLOOR.x) < FLOOR.w / 2 + 0.3 && Math.abs(z - FLOOR.z) < FLOOR.d / 2 + 0.3;
 const CARPET_END = 17.5;
+export const WIND = [5.4, 0, 24.5]; // the wind machine (./partywalk.js keeps it solid)
 const STAGE = { x0: -26, x1: -18, z: 8, w: 22, h: 1.4 };
 const WALL = { x: -25.4, y: 10, z: 8, w: 18, h: 10 };
 
@@ -87,14 +89,19 @@ float h(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 4375
 void main() {
   vec3 d = normalize(vDir);
   float y = d.y;
-  vec3 col = mix(vec3(0.16, 0.04, 0.2), vec3(0.02, 0.01, 0.06), smoothstep(0.0, 0.55, y));
-  col = mix(col, vec3(0.32, 0.08, 0.22), smoothstep(0.12, -0.02, y) * 0.8);
+  // (deep night: near black overhead, a low warm glow on the horizon where the party lights the haze)
+  vec3 col = mix(vec3(0.05, 0.015, 0.07), vec3(0.006, 0.004, 0.018), smoothstep(0.0, 0.45, y));
+  col = mix(col, vec3(0.16, 0.04, 0.1), smoothstep(0.1, -0.02, y) * 0.7);
   vec3 cell = floor(d * 300.0);
-  col += vec3(step(0.9972, h(cell)) * smoothstep(0.05, 0.4, y)) * (0.6 + 0.4 * sin(time * 2.0 + h(cell + 1.0) * 30.0));
+  col += vec3(step(0.996, h(cell)) * smoothstep(0.03, 0.3, y)) * (0.7 + 0.3 * sin(time * 2.0 + h(cell + 1.0) * 30.0));
   gl_FragColor = vec4(col, 1.0);
 }`;
 
 const pick = (list, i) => list[i % list.length];
+const hash = (n) => {
+  const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
 const ease = (u) => u * u * (3 - 2 * u);
 const lerp = (a, b, k) => a + (b - a) * k;
 
@@ -103,7 +110,7 @@ export async function buildVenue({ detail = 'high' } = {}) {
   const fxScale = low ? 0.35 : detail === 'mid' ? 0.65 : 1;
   const kit = createKit();
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x12061a, 0.006);
+  scene.fog = new THREE.FogExp2(0x07030c, 0.0065);
   const movers = [];
   const move = (x) => (x?.update && movers.push(x), x);
 
@@ -112,8 +119,8 @@ export async function buildVenue({ detail = 'high' } = {}) {
   sky.frustumCulled = false;
   sky.renderOrder = -1;
   scene.add(sky);
-  scene.add(new THREE.HemisphereLight(0x8a6aff, 0x1a0a14, 0.55));
-  const moon = new THREE.DirectionalLight(0xb8c4ff, 0.7);
+  scene.add(new THREE.HemisphereLight(0x6a58c8, 0x0c0610, 0.26)); // (night: the party's own lights do the lighting)
+  const moon = new THREE.DirectionalLight(0xb8c4ff, 0.32);
   moon.position.set(-30, 60, 40);
   scene.add(moon);
   const floorLights = [new THREE.PointLight(0xff2fa0, 60, 26, 1.5), new THREE.PointLight(0x2fd0ff, 60, 26, 1.5)];
@@ -203,10 +210,8 @@ export async function buildVenue({ detail = 'high' } = {}) {
   kit.add('box', kit.mat('floorEdge', { color: 0x111111, roughness: 0.4 }), { p: [FLOOR.x, 0.07, FLOOR.z], s: [FLOOR.w + 0.6, 0.14, FLOOR.d + 0.6] });
   // (the dais, ivory marble in a gold rim, in materials of its own: they're what takes his shadow)
   const dais = [kit.mat('daisRim', { color: 0xe6b04a, metalness: 1, roughness: 0.22 }), kit.mat('daisTop', { color: 0xe4d6bf, roughness: 0.38, metalness: 0 })];
-  kit.add('cyl', dais[0], { p: [DAIS.x, 0.25, DAIS.z], s: [3.6, 0.2, 3.6] });
-  kit.add('cyl', dais[1], { p: [DAIS.x, 0.3, DAIS.z], s: [3.3, 0.12, 3.3] });
   move(P.discoBall(kit, scene, [FLOOR.x, 12.5, FLOOR.z], 1.7));
-  move(P.mirrorCeiling(kit, scene, [FLOOR.x, 11, FLOOR.z], 10.5, low ? 14 : 28));
+  move(P.mirrorCeiling(kit, scene, [FLOOR.x, 11, FLOOR.z], 12, low ? 14 : 28)); // (its posts stand off the floor, either side)
 
   // the stage, the truss and the wall of video over it, the neon over that
   const black = kit.mat('stageBlack', { color: 0x0e0b10, roughness: 0.5 });
@@ -295,7 +300,7 @@ export async function buildVenue({ detail = 'high' } = {}) {
   const food = foodStalls(kit, scene);
   P.bananaLeafTable(kit, [-22, 38], 0, 8);
   P.elephant(kit, [15, 39], Math.PI);
-  move(P.windMachine(kit, scene, [3.6, 0, CARPET_END - 1], 0));
+  move(P.windMachine(kit, scene, WIND, -Math.PI / 2)); // (to the carpet's side, blowing across it: not in front of the floor)
   // the couple’s spotlight
   const coupleAt = [13, 31];
   beam(coupleAt[0], 14, coupleAt[1], 0xffd9b8, 0.55, false).scale.set(0.7, 0.36, 0.7); // (straight down on them, not swept)
@@ -313,16 +318,25 @@ export async function buildVenue({ detail = 'high' } = {}) {
   // his backup dancers, in two rows behind him, all on the same beat
   const backup = [];
   for (let i = 0; i < 8; i++) backup.push(add({ x: DAIS.x + (i % 4) * 2.2 - 3.3, z: DAIS.z - 2.6 - Math.floor(i / 4) * 2, face: 0, kind: 'bolly', seed: 4, shirt: 0xe8b23a, legs: 0xf2ede2 }));
-  // the floor, packed
-  const KINDS = ['disco', 'bolly', 'thumka', 'bhangra', 'disco', 'uncle'];
+  // the floor, packed: as many as fit a stride apart (so a walker still gets through), clear of
+  // his throne's step, his dancers, the tower and the lane he walks in by
+  const KINDS = ['disco', 'bolly', 'thumka', 'bhangra', 'disco', 'uncle', 'bhangra', 'pushpa'];
   const crowd = [];
-  for (let i = 0; i < (low ? 14 : 30); i++) {
-    const a = i * 2.399;
-    const r = 3.4 + (i % 7) * 0.85;
-    const x = FLOOR.x + Math.cos(a) * r * 1.05;
-    const z = FLOOR.z + Math.sin(a) * r * 0.9 - 1;
-    if (Math.abs(x - DAIS.x) < 2 && Math.abs(z - DAIS.z) < 2) continue;
-    crowd.push(add({ x, z, face: Math.atan2(DAIS.x - x, DAIS.z - z) + (i % 3) * 0.3, kind: pick(KINDS, i), seed: i * 1.7 + 3 }));
+  const kept = [];
+  const want = low ? 24 : detail === 'mid' ? 60 : 96;
+  const clear = (x, z) =>
+    Math.hypot(x - DAIS.x, z - DAIS.z) > THRONE.stepR + 0.6 &&
+    !(Math.abs(x - DAIS.x) < 4.6 && z > DAIS.z - 5.4 && z < DAIS.z - 1.6) && // his dancers
+    !(Math.abs(x - DAIS.x) < THRONE.tower.w / 2 + 0.5 && Math.abs(z - THRONE.tower.z) < 1) && // the tower
+    !(Math.abs(x) < 1.7 && z > DAIS.z) && // his lane in
+    kept.every(([a, b]) => Math.hypot(x - a, z - b) > 1.2);
+  for (let i = 0; i < 4000 && crowd.length < want; i++) {
+    const x = FLOOR.x + (hash(i * 2 + 1) - 0.5) * (FLOOR.w - 1.2);
+    const z = FLOOR.z + (hash(i * 2 + 2) - 0.5) * (FLOOR.d - 1.2);
+    if (!clear(x, z)) continue;
+    kept.push([x, z]);
+    const k = crowd.length;
+    crowd.push(add({ x, z, face: Math.atan2(DAIS.x - x, DAIS.z - z) + (hash(i + 0.5) - 0.5) * 0.9, kind: pick(KINDS, k), seed: k * 1.7 + 3 }));
   }
   add({ x: 5, z: 3, face: -0.5, kind: 'uncle', seed: 9, shirt: 0xf2ede2, legs: 0xf2ede2, belly: true, hair: 0x9a9a9a });
   add({ x: -5.5, z: 14.5, face: 2.6, kind: 'pushpa', seed: 2, shirt: 0x2a4fa8, legs: 0x3a2f28 });
@@ -364,6 +378,7 @@ export async function buildVenue({ detail = 'high' } = {}) {
   const n = (k) => Math.round(k * fxScale);
   const fx = [];
   const fxOf = (o) => (fx.push(o), scene.add(o.points), o);
+  move(buildThrone(kit, scene, { dais, fx: fxOf }));
   const fountains = [];
   for (let z = CARPET_END + 0.5; z < GATE_Z - 1; z += 3) for (const s of [-1, 1]) fountains.push([s * 2.4, 0.1, z]);
   for (const [x, z] of [[-9.6, 0], [9.6, 0], [-9.6, 16.2], [9.6, 16.2], [-10.6, -6.5], [10.6, -6.5], [-10.6, -19.5], [10.6, -19.5]]) fountains.push([x, 0.1, z]);
@@ -374,16 +389,16 @@ export async function buildVenue({ detail = 'high' } = {}) {
   const co2 = fxOf(makeFx({ count: n(300), kind: 'fountain', shape: 'glow', size: 0.6, from: (i) => [STAGE.x1 - 0.6, STAGE.h, STAGE.z + (i % 2 ? 2.4 : -2.4)], color: () => 0xdfe8ff, additive: true, life: 1.4, rate: 9, glow: 0, seed: 3 }));
   const CONFETTI = [0xff2fa0, 0xffd23a, 0x2fd0ff, 0x7aff6a, 0xffffff, 0xff6a2a];
   fxOf(makeFx({ count: n(900), kind: 'fall', shape: 'confetti', size: 0.14, from: () => [FLOOR.x, 0, FLOOR.z], color: (i) => pick(CONFETTI, i), box: [11, 16, 9], rate: 1.1, seed: 4 }));
-  const cannons = [-9, 9].map((dz, k) => fxOf(makeFx({ count: n(700), kind: 'burst', shape: 'confetti', size: 0.16, from: () => [STAGE.x1 - 0.8, STAGE.h + 2, STAGE.z + dz], color: (i) => pick(CONFETTI, i + k), dir: [1, 1.1, -dz * 0.04], rate: 14, life: 7, seed: 5 + k })));
+  const cannons = [-9, 9].map((dz, k) => fxOf(makeFx({ count: n(700), kind: 'burst', shape: 'confetti', size: 0.24, from: () => [STAGE.x1 - 0.8, STAGE.h + 2, STAGE.z + dz], color: (i) => pick(CONFETTI, i + k), dir: [1, 1.1, -dz * 0.04], rate: 14, life: 7, seed: 5 + k })));
   fxOf(makeFx({ count: n(600), kind: 'fall', shape: 'petal', size: 0.16, from: () => [0, 0, 30], color: (i) => (i % 4 ? 0xd8102e : 0xff7aa0), box: [4.5, 9, 13], rate: 1.2, wind: [0, 0, 2.2], seed: 6 }));
   fxOf(makeFx({ count: n(320), kind: 'fall', shape: 'petal', size: 0.16, from: () => [proposal.at.x, 0, proposal.at.z], color: (i) => (i % 3 ? 0xd8102e : 0xff9ab8), box: [4, 9, 4], rate: 1, seed: 7 }));
   fxOf(makeFx({ count: n(1100), kind: 'fall', shape: 'streak', size: 0.22, from: () => [-34, 0.4, -28], color: () => 0x9ad8ff, box: [4.5, 6, 4.5], rate: 9, seed: 8 }));
   fxOf(makeFx({ count: n(300), kind: 'fall', shape: 'streak', size: 0.2, from: () => [bench.rainAt[0], 0, bench.rainAt[2]], color: () => 0x9ad8ff, box: [2.2, 5.6, 1.6], rate: 8, seed: 9 }));
   fxOf(makeFx({ count: n(160), kind: 'rise', shape: 'heart', size: 0.5, from: () => [14, 0, 18], color: (i) => (i % 3 ? 0xff3a6a : 0xff9ab8), box: [22, 16, 18], rate: 0.8, seed: 10 }));
   fxOf(makeFx({ count: n(1800), kind: 'fireworks', shape: 'sparkle', size: 0.5, from: () => [0, 16, MANSION.front - 12], color: () => 0xffffff, additive: true, box: [36, 16, 14], life: 2.8, rate: 9, groups: 6, glow: 2.2, seed: 11 }));
-  const glitter = fxOf(makeFx({ count: n(900), kind: 'burst', shape: 'sparkle', size: 0.18, from: () => [DAIS.x, 1.6, DAIS.z], color: (i) => (i % 2 ? 0xffd86a : 0xe0e8ff), dir: [0, 1, 0], additive: true, rate: 11, life: 4.5, glow: 2.5, seed: 12 }));
-  const poppers = [0, 1, 2].map((k) => fxOf(makeFx({ count: n(220), kind: 'burst', shape: 'confetti', size: 0.12, from: () => [0, 0, 0], color: (i) => pick(CONFETTI, i + k * 2), dir: [0, 1, 0.2], rate: 9, life: 3.5, seed: 13 + k })));
-  const blast = fxOf(makeFx({ count: n(700), kind: 'burst', shape: 'glow', size: 0.7, from: () => [0, 0, 0], color: (i) => (i % 3 ? 0xff7a1e : 0xffd23a), dir: [0, 1, 0], additive: true, rate: 12, life: 1.8, glow: 3, seed: 16 }));
+  const glitter = fxOf(makeFx({ count: n(1200), kind: 'burst', shape: 'sparkle', size: 0.28, from: () => [DAIS.x, 1.6, DAIS.z], color: (i) => (i % 2 ? 0xffd86a : 0xe0e8ff), dir: [0, 1, 0], additive: true, rate: 11, life: 4.5, glow: 2.5, seed: 12 }));
+  const poppers = [0, 1, 2].map((k) => fxOf(makeFx({ count: n(400), kind: 'burst', shape: 'confetti', size: 0.2, from: () => [0, 0, 0], color: (i) => pick(CONFETTI, i + k * 2), dir: [0, 1, 0.2], rate: 9, life: 3.5, seed: 13 + k })));
+  const blast = fxOf(makeFx({ count: n(1000), kind: 'burst', shape: 'glow', size: 1.1, from: () => [0, 0, 0], color: (i) => (i % 3 ? 0xff7a1e : 0xffd23a), dir: [0, 1, 0], additive: true, rate: 12, life: 1.8, glow: 3, seed: 16 }));
   fxOf(makeFx({ count: n(80), kind: 'rise', shape: 'glow', size: 0.5, from: () => [food.tawa.x, food.tawa.y, food.tawa.z], color: () => 0x8a8a8a, box: [0.4, 2.2, 0.4], rate: 0.8, glow: 0.4, seed: 17 }));
   fxOf(makeFx({ count: n(30), kind: 'rise', shape: 'glow', size: 0.32, from: () => [food.urn.x, food.urn.y, food.urn.z], color: () => 0x9a9a9a, box: [0.15, 1.2, 0.15], rate: 0.6, glow: 0.3, seed: 18 }));
   const flash = new THREE.PointLight(0xffa040, 0, 40, 1.4);

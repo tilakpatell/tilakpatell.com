@@ -82,7 +82,12 @@ export function canTelugu() {
 }
 
 // a line's words and face: Telugu where it can be drawn, else as spelt in Latin
-export const say = (line) => (line.te && canTelugu() ? { text: line.te, family: TELUGU } : { text: line.en, family: LATIN });
+// (a line said already, { text, family }, keeps its words)
+export const say = (line) => {
+  if (line.te && canTelugu()) return { text: line.te, family: TELUGU };
+  if (line.en == null && line.text != null) return { text: line.text, family: line.family ?? LATIN };
+  return { text: line.en, family: LATIN };
+};
 
 async function fonts() {
   if (typeof document === 'undefined' || !document.fonts) return;

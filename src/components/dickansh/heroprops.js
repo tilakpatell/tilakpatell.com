@@ -29,22 +29,24 @@ export function discoBall(kit, scene, [x, y, z], r = 1.6) {
   return { ball, update: (dt) => (ball.rotation.y += dt * 0.6) };
 }
 
-// a ring of truss over the floor, small mirror balls hanging from it all round
+// a ring of truss over the floor, small mirror balls hanging from it all round, one height
 export function mirrorCeiling(kit, scene, [x, y, z], radius = 10, count = 28) {
   const truss = kit.mat('truss', { color: 0x9aa0a8, metalness: 0.9, roughness: 0.35 });
   for (let i = 0; i < 32; i++) {
     const a = (i / 32) * Math.PI * 2;
     kit.add('box', truss, { p: [x + Math.cos(a) * radius, y, z + Math.sin(a) * radius], r: [0, -a, 0], s: [0.35, 0.35, (Math.PI * 2 * radius) / 32 + 0.05] });
   }
-  for (const s of [-1, 1]) for (const t of [-1, 1]) kit.add('box', truss, { p: [x + s * radius * 0.71, y / 2, z + t * radius * 0.71], s: [0.3, y, 0.3] });
+  // (its four posts either side of what's under it, at a third of the way round from front and back, off the floor)
+  for (const a of [Math.PI / 6, (5 * Math.PI) / 6, (7 * Math.PI) / 6, (11 * Math.PI) / 6]) kit.add('box', truss, { p: [x + Math.cos(a) * radius, y / 2, z + Math.sin(a) * radius], s: [0.3, y, 0.3] });
   const mirror = kit.mat('mirror');
   const im = new THREE.InstancedMesh(kit.keep(new THREE.IcosahedronGeometry(0.45, 2)), mirror, count);
   const m = new THREE.Matrix4();
   const balls = [];
   for (let i = 0; i < count; i++) {
     const a = (i / count) * Math.PI * 2;
-    const r = radius * (i % 2 ? 0.92 : 0.6);
-    const drop = 1.2 + (i % 3) * 0.9;
+    // (all on the ring, all at one height: a rig, not a scatter)
+    const r = radius;
+    const drop = 1.1;
     balls.push([x + Math.cos(a) * r, y - drop, z + Math.sin(a) * r]);
     kit.add('cyl', kit.mat('chain'), { p: [x + Math.cos(a) * r, y - drop / 2, z + Math.sin(a) * r], s: [0.02, drop, 0.02] });
   }
