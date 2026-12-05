@@ -15,6 +15,8 @@
 //   runs it back), `stepping` 0..1 how much the legs are going
 // footAt(phase, leg, stepping) → { d, lift }: the foot's reach forward of its hip and its height
 // reach(d, h) → { hip, knee }: the leg's bends (rotation about x) to put the foot d ahead, h below
+// legPose(d, lift, hipY) → { hipY, hip, knee }: a leg set down d ahead (lift up), its hip
+//   let down inside the body as far as it takes for the foot to reach the ground
 // footprint(spot) → [[x, z, r]]: the rounds an elephant stood there fills
 
 export const CARPET_END = 17.5; // (./heroset.js's: where the carpet meets the floor)
@@ -24,7 +26,7 @@ export const STRIDE = 2.1; // metres a gait cycle
 export const DUTY = 0.68; // how much of a cycle a foot is down
 export const STEP_LIFT = 0.26; // how high a foot comes up
 // the legs: hip and knee bone lengths (the sole included), the hips' height
-export const LEG = { upper: 0.86, lower: 0.86, hip: 1.62 };
+export const LEG = { upper: 0.86, lower: 0.86, hip: 1.71 }; // (standing, a knee barely bent: an elephant's legs are columns)
 // where each leg hangs off the body, and its phase: diagonal pairs (left fore
 // with right hind, right fore with left hind), the hind a touch after the fore
 export const LEGS = [
@@ -150,6 +152,13 @@ export function reach(d, h, upper = LEG.upper, lower = LEG.lower) {
   const beta = Math.acos(clamp((upper * upper + lower * lower - D * D) / (2 * upper * lower), -1, 1));
   // (about x, a negative turn swings a hanging leg forward)
   return { hip: -(phi + alpha), knee: Math.PI - beta };
+}
+
+export function legPose(d, lift = 0, hipY = LEG.hip) {
+  const most = LEG.upper + LEG.lower - 0.005;
+  const can = Math.sqrt(Math.max(0, most * most - d * d)) + lift;
+  const y = Math.min(hipY, can);
+  return { hipY: y, ...reach(d, y - lift) };
 }
 
 // what an elephant stood at a spot fills: its body, and its head and trunk

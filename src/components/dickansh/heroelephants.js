@@ -25,7 +25,7 @@
 import * as THREE from 'three';
 import { makeFx } from './herofx';
 import { along, drapeGeometry, drapeProfile, onCloth, painted, pieces, rod, taperTube } from './heroshapes';
-import { LEG, LEGS, STRIDE, elephantAt, footAt, heroZ as HERO_Z, herd, reach } from './elephantplan';
+import { LEG, LEGS, STRIDE, elephantAt, footAt, heroZ as HERO_Z, herd, legPose } from './elephantplan';
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -630,8 +630,8 @@ export function buildElephants(scene, { detail = 'high', fx, heroZ = HERO_Z } = 
           d += 0.35 * lift;
           h -= 0.42 * lift;
         }
-        const r = reach(d, h);
-        R.hips[k].position.y = LEG.hip + bob;
+        const r = legPose(d, LEG.hip + bob - h, LEG.hip + bob);
+        R.hips[k].position.y = r.hipY;
         R.hips[k].rotation.x = r.hip;
         R.knees[k].rotation.x = r.knee;
       }

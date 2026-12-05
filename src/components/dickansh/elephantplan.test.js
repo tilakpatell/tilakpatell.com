@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BULK, CARPET_END, DUTY, LANE, LEG, LEGS, STRIDE, elephantAt, footAt, footprint, heroZ, herd, reach } from './elephantplan';
+import { BULK, CARPET_END, DUTY, LANE, LEG, LEGS, STRIDE, elephantAt, footAt, footprint, heroZ, herd, legPose, reach } from './elephantplan';
 import { elephantSolids, partyWalk } from './partywalk';
 
 const slow = (u) => ({ phase: 'slowmo', u });
@@ -115,13 +115,26 @@ describe('a leg reaching for the ground', () => {
   };
 
   it('puts the foot where it’s sent, the knee bent forward', () => {
-    for (const [d, h] of [[0, LEG.hip], [0.5, LEG.hip], [-0.6, LEG.hip - 0.2], [0.3, 1.3]]) {
+    for (const [d, h] of [[0, LEG.hip], [0.5, 1.6], [-0.6, LEG.hip - 0.2], [0.3, 1.3]]) {
       const r = reach(d, h);
       const [x, y] = tip(r);
       expect(x).toBeCloseTo(d, 6);
       expect(y).toBeCloseTo(h, 6);
       expect(r.knee).toBeGreaterThan(0);
     }
+  });
+
+  it('sets every foot of a stride on the ground, letting the hip down where it must, the knee only a little bent standing', () => {
+    for (let p = 0; p < 1; p += 0.02) {
+      const { d, lift } = footAt(p, LEGS[0]);
+      const pose = legPose(d, lift);
+      const [x, y] = tip(pose);
+      expect(x).toBeCloseTo(d, 5);
+      expect(pose.hipY - y).toBeCloseTo(lift, 5);
+      expect(pose.hipY).toBeGreaterThan(LEG.hip - 0.2);
+    }
+    expect(legPose(0, 0).hipY).toBe(LEG.hip);
+    expect(legPose(0, 0).knee).toBeLessThan(0.3);
   });
 
   it('reaches straight for what’s past its length', () => {

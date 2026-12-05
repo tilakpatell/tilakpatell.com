@@ -75,7 +75,11 @@ const ROUNDS = [
   [17, -16, 3.5], // the champagne tower
   [-14, 22, 2.5], // the trophies
   [-15, 32, 3.5], // the dancing horse
-  [15, 39, 5], // the elephant
+  [-8.6, 22.4, 3.5], // the elephants, at the head of the carpet (./elephantplan.js)
+  [8.6, 22.4, 3.5],
+  [-11.3, 26, 3.5],
+  [11.3, 26, 3.5],
+  [29, 6, 5], // his cut-out and its scaffold (./herodesi.js)
   [24, 22, 7], // the heart arch and its balloons
   [38, 10, 7], // the mandap
   [-40, -12, 3], // the breakup bench

@@ -32,6 +32,8 @@ import { beamGeometry, beamMaterial, searchlight } from './herobeams';
 import { makeFx } from './herofx';
 import { THRONE, buildThrone } from './herothrone';
 import { buildRave } from './herorave';
+import { buildElephants } from './heroelephants';
+import { buildDesi } from './herodesi';
 import { BPM } from './hero';
 
 export const FLOOR = { x: 0, z: 8, w: 18, d: 16 };
@@ -325,7 +327,6 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   move(P.mandap(kit, scene, [38, 10]));
   const food = foodStalls(kit, scene);
   P.bananaLeafTable(kit, [-22, 38], 0, 8);
-  P.elephant(kit, [15, 39], Math.PI);
   move(P.windMachine(kit, scene, WIND, -Math.PI / 2)); // (to the carpet's side, blowing across it: not in front of the floor)
   // the couple’s spotlight
   const coupleAt = [13, 31];
@@ -406,6 +407,9 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const fxOf = (o) => (fx.push(o), scene.add(o.points), o);
   move(buildThrone(kit, scene, { dais, fx: fxOf }));
   const rave = buildRave(kit, scene, { detail, fx: fxOf, fire: (what) => fire(what), time: beamTime });
+  // the decorated elephants that walk in beside him, and the festival's dressing (his cut-out, the bulls, the torans, the lanterns)
+  const elephants = move(buildElephants(scene, { detail, fx: fxOf }));
+  const desi = move(buildDesi(kit, scene, { detail, fx: fxOf }));
   const fountains = [];
   for (let z = CARPET_END + 0.5; z < GATE_Z - 1; z += 3) for (const s of [-1, 1]) fountains.push([s * 2.4, 0.1, z]);
   for (const [x, z] of [[-9.6, 0], [9.6, 0], [-9.6, 16.2], [9.6, 16.2], [-10.6, -6.5], [10.6, -6.5], [-10.6, -19.5], [10.6, -19.5]]) fountains.push([x, 0.1, z]);
@@ -682,6 +686,8 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       lights.dispose();
       for (const s of search) s.dispose();
       for (const f of fx) f.dispose();
+      elephants.dispose();
+      desi.dispose();
       kit.dispose();
       scene.traverse((o) => {
         if (o.isInstancedMesh) o.dispose();

@@ -5,7 +5,7 @@
 // dancing horse, the champagne tower, the award trophies, the karaoke and
 // confession microphones, the heart arch and the proposal stage, the
 // breakup bench, the rain-dance platform, the wedding mandap, the banana-leaf
-// table, the wind machine, the confetti cannons, the temple elephant and the
+// table, the wind machine, the confetti cannons and the
 // DJ’s lift. The food stalls are ./herostalls.js's.
 //
 // Each: (kit, scene, at, …) → { update?(dt, t), … }
@@ -452,26 +452,6 @@ export function confettiCannon(kit, at, aim) {
   kit.add('box', metal, { p: [at[0], at[1] + 0.3, at[2]], s: [0.9, 0.6, 0.9] });
   kit.add('cyl', metal, { p: [at[0], at[1] + 1.2, at[2]], r: aim, s: [0.5, 1.6, 0.5] });
   kit.add('cyl', band, { p: [at[0], at[1] + 1.5, at[2]], r: aim, s: [0.56, 0.12, 0.56] });
-}
-
-// the temple elephant, in its gold caparison, by the gate
-export function elephant(kit, [x, z], ry = 0) {
-  const grey = kit.mat('elephant', { color: 0x6a6460, roughness: 0.85 });
-  const gold = kit.mat('gold');
-  const red = kit.mat('velvet');
-  const c = Math.cos(ry);
-  const s = Math.sin(ry);
-  const at = (dx, y, dz) => [x + dx * c + dz * s, y, z - dx * s + dz * c];
-  kit.add('sphere', grey, { p: at(0, 2.6, 0), s: [4.2, 3, 2.6] });
-  kit.add('sphere', grey, { p: at(2.3, 3.4, 0), s: [1.9, 2, 1.8] });
-  for (const dz of [-0.9, 0.9]) kit.add('sphere', grey, { p: at(2.0, 3.5, dz), r: [0, ry, 0], s: [0.3, 1.8, 1.3] });
-  for (let i = 0; i < 5; i++) kit.add('cyl', grey, { p: at(3.1 + i * 0.12, 2.6 - i * 0.45, 0), s: [0.36 - i * 0.04, 0.55, 0.36 - i * 0.04] });
-  for (const dz of [-0.25, 0.25]) kit.add('cone', kit.mat('tusk', { color: 0xf6f0e0 }), { p: at(2.9, 2.6, dz), r: [0, 0, -2.2], s: [0.12, 0.9, 0.12] });
-  for (const dx of [-1.3, 1.3]) for (const dz of [-0.75, 0.75]) kit.add('cyl', grey, { p: at(dx, 0.75, dz), s: [0.75, 1.5, 0.75] });
-  // the caparison on its face, and the cloth over its back
-  kit.add('box', gold, { p: at(3.12, 3.5, 0), r: [0, ry, 0.15], s: [0.1, 1.4, 0.9] });
-  kit.add('box', red, { p: at(0, 3.6, 0), r: [0, ry, 0], s: [2.4, 1.3, 2.75] });
-  kit.add('box', gold, { p: at(0, 3.0, 0), r: [0, ry, 0], s: [2.5, 0.12, 2.8] });
 }
 
 // the DJ’s booth, on a lift that brings him up from under the stage
