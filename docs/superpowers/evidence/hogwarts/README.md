@@ -1490,3 +1490,9 @@ Every professor was to have a room; Professor Flitwick had none. A little door a
 ![](rooms9c-flitwick-office-tiers.webp)
 
 The office draws 38 on high, 33 on low, 11k triangles; the Charms classroom keeps its draws (27 high, 16 low) and gains the door's few dozen triangles. Console errors on entry: none.
+
+### Rooms 9e: Professor Sprout's office (`claude/hogwarts-rooms-9-e`)
+
+Through the door the outside lane puts in greenhouse three's far gable (room `sprout-office`): a low warm room of earthen plaster and flags, a potting bench under a glazed opening into the glasshouse, pots and seed trays, a chest of seed drawers whose labels can be read, pressed specimens framed, herbs drying from the beams, an iron stove with a copper kettle, a patched hat on a peg, muddy boots and footprints from the door. Her evenings are spent there (`rules/people.js`); the Map has it (`rules/paths.js`). 38 draws on high, 35 on low, 9k triangles; no console errors.
+![](rooms9e-sprout-office.webp)
+![](rooms9e-sprout-details.webp)
