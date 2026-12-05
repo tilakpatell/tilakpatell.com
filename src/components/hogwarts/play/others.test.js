@@ -1,33 +1,35 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { createOthers, makeStudent, sway } from './others';
+
+// (the cast's figure and the broom are downloads: stand-ins here, what each was asked for kept)
+const made = [];
+vi.mock('../cast/figures', () => ({
+  figure: (name, opts) => {
+    made.push([name, opts]);
+    return { group: new THREE.Group(), set: vi.fn(), tick: vi.fn(), dispose: vi.fn() };
+  },
+}));
+vi.mock('./props', () => ({ makeProp: () => new THREE.Group() }));
+
+const { createOthers, makeStudent, sway } = await import('./others');
 
 describe('a student, to the others', () => {
-  it('is one mesh, robes and a pointed hat, a first-year’s height, and a broom under one who flies', () => {
-    const f = makeStudent();
-    const meshes = [];
-    f.group.traverse((o) => o.isMesh && meshes.push(o));
-    expect(meshes).toEqual([f.body, f.broom]);
+  it('is one of the cast’s students in their house, with a broom under one who flies, sat on it', () => {
+    const f = makeStudent({ house: 'hufflepuff', id: 'a' });
+    expect(made.at(-1)).toEqual(['student', expect.objectContaining({ house: 'hufflepuff' })]);
+    expect(f.house).toBe('hufflepuff');
     expect(f.broom.visible).toBe(false);
-    sway(f, 0, { ride: true });
+    sway(f, { ride: true, moving: true, speed: 12 });
     expect(f.broom.visible).toBe(true);
-    sway(f, 0, { moving: true });
+    expect(f.fig.set).toHaveBeenLastCalledWith({ base: 'sit.idle', speed: 0, side: 0 });
+    expect(f.fig.group.position.y).toBeLessThan(0);
+    sway(f, { moving: true, speed: 2.4 });
     expect(f.broom.visible).toBe(false);
-    expect(f.top).toBeCloseTo(1.85);
+    expect(f.fig.set).toHaveBeenLastCalledWith({ base: null, speed: 2.4, side: 0 });
+    sway(f, { moving: false });
+    expect(f.fig.set).toHaveBeenLastCalledWith({ base: null, speed: 0, side: 0 });
     f.dispose();
-  });
-
-  it('rises walking, leans into the wind flying, and stands at rest', () => {
-    const f = makeStudent();
-    for (let i = 0; i < 120; i++) sway(f, i / 60 + 0.1, { moving: true }, 1 / 60);
-    expect(f.gait).toBeGreaterThan(0.99);
-    expect(f.body.rotation.x).toBeCloseTo(0, 3);
-    for (let i = 0; i < 120; i++) sway(f, 2 + i / 60, { moving: true, ride: true }, 1 / 60);
-    expect(f.body.rotation.x).toBeCloseTo(0.5, 2);
-    expect(f.body.position.y).toBeCloseTo(0, 3); // (no step in the air)
-    for (let i = 0; i < 240; i++) sway(f, 4 + i / 60, { moving: false }, 1 / 60);
-    expect(f.body.rotation.x).toBeCloseTo(0, 2);
-    f.dispose();
+    expect(f.fig.dispose).toHaveBeenCalled();
   });
 });
 

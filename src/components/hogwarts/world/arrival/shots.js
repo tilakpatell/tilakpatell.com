@@ -228,8 +228,10 @@ export function shotFor(beat, k, { anchors = ANCHORS_A, route = routeOf(anchors.
       return { at: add(P, [lerp(0.5, 0.3, smooth(t)), STEPS.hall.y + 1.45, lerp(66.5, 70.5, smooth(t))]), look: add(P, [m[0], y + lerp(1.4, 1.6, t), m[2]]), fov: 44 };
     }
     // the Great Hall (rooms/greatHall.js’s frame: the doors at +z, the dais at −z)
+    // (up the middle of the aisle: off it by half a metre, the eye went past the seated school a head's
+    // width from their faces)
     case 'hall':
-      return { at: add(H, [lerp(0.8, 0.3, t), 1.45, lerp(25, 2, smooth(t))]), look: add(H, [0, lerp(5, 2.6, smooth(t)), lerp(-10, -22, smooth(t))]), fov: lerp(58, 50, t) };
+      return { at: add(H, [lerp(0.15, 0, t), 1.5, lerp(25, 2, smooth(t))]), look: add(H, [0, lerp(5, 2.6, smooth(t)), lerp(-10, -22, smooth(t))]), fov: lerp(58, 50, t) };
     case 'stool':
       return { at: add(H, [-2.6, 1.5, -15.2]), look: add(H, [0.3, 1.25, -18.6]), fov: 44 };
     // under the Hat’s brim: the hall through the gap, the tables facing you

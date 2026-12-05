@@ -80,9 +80,12 @@ describe('the universe’s walk on the flight’s chart', () => {
     const sea = roundSpec({ type: 'ocean', kind: 'continents' });
     const field = planetField(sea);
     expect(sea.water.level).toBe(0);
-    // dry ground with the sea a step to its north, found as the grid finds it
+    // dry ground with the sea a beach's width to its north (a shore lies at a third of the land's
+    // slope, sphereField's shoreOf), found as the grid finds it
     let start = null;
-    for (let x = -2000; x <= 2000 && !start; x += 100) for (let z = -2000; z <= 2000 && !start; z += 100) if (field.heightAt(x, z) > 3 && field.heightAt(x, z - 100) < 0) start = [x, z];
+    for (let x = -2000; x <= 2000 && !start; x += 100) for (let z = -2000; z <= 2000 && !start; z += 100) if (field.heightAt(x, z) > 3 && field.heightAt(x, z - 300) < 0) start = [x, z];
+    // (then down to the top of the beach, the water a short walk on)
+    while (start && field.heightAt(start[0], start[1] - 10) > 3) start[1] -= 10;
     expect(start).not.toBe(null);
     const footing = createFooting(sea, field);
     const rand = seeded(5);
