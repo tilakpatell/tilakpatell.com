@@ -57,6 +57,14 @@ describe('the foot’s prompts', () => {
     for (const at of [{ walking: true }, { walking: true, afoot: 'island' }, { walking: true, sat: 'Row A, seat 2' }]) expect(actsFor({ mode: 'universe', focus: 'talkies', touch: true, ...at }).sub).not.toMatch(/Shift|W S|A D|click/);
   });
 
+  it('says pinch, not scroll, on touch, at the gate and round the island', () => {
+    for (const at of [{ mode: 'gate' }, { mode: 'universe' }]) {
+      expect(actsFor({ ...at, touch: true }).sub).toMatch(/Pinch/);
+      expect(actsFor({ ...at, touch: true }).sub).not.toMatch(/Scroll/);
+      expect(actsFor(at).sub).toMatch(/Scroll/);
+    }
+  });
+
   it('gives every act a key and a verb, and every key row both its halves', () => {
     for (const at of [{ mode: 'gate' }, { mode: 'universe' }, { mode: 'universe', focus: 'talkies' }, { mode: 'universe', focus: 'talkies', walking: true, offer: 'Row A, seat 1' }])
       for (const a of actsFor(at).acts) {
