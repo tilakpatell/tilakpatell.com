@@ -21,6 +21,7 @@
 //     landmarks, pitch (for play/snitch.js), willow ({ knot, KNOT_R, book })
 //     places, hour, light, weather, clock,
 //     setHour(h), setWeek(w), setRate(k), indoors(on) (the night's grade held off while a room is up),
+//     dim(k) (the moon and the sky light at k of the day's: the arrival's sets under the rock),
 //     passes: the post chain for rt.gfx.post (hooks.js’s chainFor),
 //     stats(), dispose() }>
 
@@ -317,6 +318,11 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
     indoors(on) {
       inside = Boolean(on);
       uNight.value = inside ? 0 : l.windows;
+    },
+    // (the arrival's dim(k): the moon and the sky at k of themselves while its sets under the rock are up)
+    dim(k) {
+      daylight.dim(k);
+      sinceLight = Infinity;
     },
     setHour(h, { forward = false } = {}) {
       clock = setHour(clock, h, { forward });

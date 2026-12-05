@@ -1276,3 +1276,10 @@ Not done here: the Great Hall’s tables in their own houses (needs a house on e
 
 **The walk up the hall.** The eye went up the aisle half a metre off its middle, a head’s width from the seated school’s faces; it keeps to the middle now.
 ![](intro9-hall-aisle.webp)
+
+## The grounds’ moon kept out of the arrival’s stair (`claude/hogwarts-intro-9-f`, 2026-12-05)
+
+The arrival asks for the grounds’ moon and sky light at 0.12 of themselves while its harbour, stair and Entrance Hall are up (`dim(k)`), but the module had wired that as a no-op since it was added; on low, with no shadows, the moon lit the stair’s rock walls through the rock, one side beige and one blue. The grounds now take it (`grounds.dim(k)`, through the daylight’s `dim(k)`: the key and sky lights scaled after the house look has taken its measure of the full light, held across the daylight’s relights). Low, 960 × 540, the stair at 117–119 s; before on the left:
+![](intro9-stair-low-dim.webp)
+
+Low’s walls there are still flat colour: low wears no scans, and giving it some would make low dearer.
