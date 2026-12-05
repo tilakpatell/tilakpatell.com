@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { FILMS } from './films';
 import { WORDS, canTelugu, paintSign } from './signs';
-import { buildTerrace, bulbFrame, tint, worldPose } from './terrace';
+import { buildTerrace, bulbFrame, edgeRail, tint, worldPose } from './terrace';
 
 const RADIUS = 6.6;
 const SIGN = { w: 6.6, h: 1.7, y: 5.3, z: -3.9 };
@@ -69,7 +69,7 @@ function screenTexture() {
   return t;
 }
 
-export function build({ kit }) {
+export function build({ kit, doors = [] }) {
   const disposables = [];
   const keep = (x) => (disposables.push(x), x);
   const group = buildTerrace({ radius: RADIUS, kit, keep });
@@ -92,6 +92,11 @@ export function build({ kit }) {
   const wood = new THREE.Mesh(keep(mergeGeometries(matte)), keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8 })));
   matte.forEach((g) => g.dispose());
   group.add(wood);
+  // the rail round the floor's edge, open at the door to the stair (./routes.js)
+  const railG = edgeRail({ radius: RADIUS - 0.5, doors, posts: 18 });
+  const rail = new THREE.Mesh(keep(mergeGeometries(railG)), kit.gold);
+  railG.forEach((g) => g.dispose());
+  group.add(rail);
 
   const signMat = keep(new THREE.MeshStandardMaterial({ color: 0x143a8f, roughness: 0.7, emissive: 0xffffff, emissiveIntensity: 0 }));
   const sign = new THREE.Mesh(keep(new THREE.PlaneGeometry(SIGN.w, SIGN.h)), signMat);

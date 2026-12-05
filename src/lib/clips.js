@@ -3,6 +3,10 @@
 // decoded once, and play through the site's master volume, so the sound
 // setting mutes them like everything else. Call this from a click or key press.
 //
+// A clip with a `voice` is that speaker's own line in the films: wherever a
+// world has them say those words, it's played in place of their made voice
+// (filmSrc, and lib/voiced.js).
+//
 // A clip belongs to the page that played it and stops when the visitor leaves
 // (App calls stopPageClips on every route change). `keep` lets one run on
 // across pages: the theme switches, the jump to lightspeed, "say my name".
@@ -95,22 +99,80 @@ export const CLIPS = {
   scaryTerry: { src: '/audio/clips/scary-terry.mp3', line: 'You can run, but you can’t hide, bitch!', by: 'Scary Terry' },
   schwifty: { src: '/audio/clips/get-schwifty.mp3', line: 'Oh yeah, you gotta get schwifty, you gotta get schwifty in here', by: 'Rick and Morty' },
   // Middle-earth
-  youShallNotPass: { src: '/audio/clips/you-shall-not-pass.mp3', line: 'You shall not pass!', by: 'Gandalf' },
-  flyYouFools: { src: '/audio/clips/fly-you-fools.mp3', line: 'Fly, you fools!', by: 'Gandalf' },
-  wizardLate: { src: '/audio/clips/wizard-is-never-late.mp3', line: 'A wizard is never late, Frodo Baggins. Nor is he early. He arrives precisely when he means to.', by: 'Gandalf' },
-  gandalfRun: { src: '/audio/clips/this-foe-is-beyond-any-of-you.mp3', line: 'This foe is beyond any of you. Run!', by: 'Gandalf' },
-  secondBreakfast: { src: '/audio/clips/second-breakfast.mp3', line: 'What about second breakfast?', by: 'Pippin' },
+  youShallNotPass: { src: '/audio/clips/you-shall-not-pass.mp3', line: 'You shall not pass!', by: 'Gandalf', voice: 'gandalf' },
+  flyYouFools: { src: '/audio/clips/fly-you-fools.mp3', line: 'Fly, you fools!', by: 'Gandalf', voice: 'gandalf' },
+  wizardLate: { src: '/audio/clips/wizard-is-never-late.mp3', line: 'A wizard is never late, Frodo Baggins. Nor is he early. He arrives precisely when he means to.', by: 'Gandalf', voice: 'gandalf' },
+  gandalfRun: { src: '/audio/clips/this-foe-is-beyond-any-of-you.mp3', line: 'This foe is beyond any of you. Run!', by: 'Gandalf', voice: 'gandalf' },
+  secondBreakfast: { src: '/audio/clips/second-breakfast.mp3', line: 'What about second breakfast?', by: 'Pippin', voice: 'pippin' },
   oneRing: { src: '/audio/clips/one-ring.mp3', line: 'One Ring to rule them all.', by: 'The prologue' },
-  myPrecious: { src: '/audio/clips/my-precious.mp3', line: 'My precious!', by: 'Gollum' },
-  nobodyLikesYou: { src: '/audio/clips/nobody-likes-you.mp3', line: 'Master’s my friend. You don’t have any friends. Nobody likes you.', by: 'Sméagol and Gollum' },
-  andMyAxe: { src: '/audio/clips/and-my-axe.mp3', line: 'And my axe!', by: 'Gimli' },
+  myPrecious: { src: '/audio/clips/my-precious.mp3', line: 'My precious!', by: 'Gollum', voice: 'gollum' },
+  nobodyLikesYou: { src: '/audio/clips/nobody-likes-you.mp3', line: 'Master’s my friend. You don’t have any friends. Nobody likes you.', by: 'Sméagol and Gollum', voice: 'gollum' },
+  andMyAxe: { src: '/audio/clips/and-my-axe.mp3', line: 'And my axe!', by: 'Gimli', voice: 'gimli' },
   findYouABox: { src: '/audio/clips/find-you-a-box.mp3', line: 'Shall I describe it to you? Or would you like me to find you a box?', by: 'Legolas' },
   meatsBack: { src: '/audio/clips/meats-back-on-the-menu.mp3', line: 'Looks like meat’s back on the menu, boys!', by: 'Uglúk' },
-  taskAppointed: { src: '/audio/clips/task-appointed-to-you.mp3', line: 'This task was appointed to you. And if you do not find a way, no one will.', by: 'Galadriel' },
-  worldIsChanged: { src: '/audio/clips/the-world-is-changed.mp3', line: 'The world is changed. I feel it in the water. I feel it in the earth. I smell it in the air.', by: 'Galadriel' },
-  carryYou: { src: '/audio/clips/i-can-carry-you.mp3', line: 'I can’t carry it for you, but I can carry you!', by: 'Samwise Gamgee' },
-  bowToNoOne: { src: '/audio/clips/you-bow-to-no-one.mp3', line: 'You bow to no one.', by: 'Aragorn' },
+  taskAppointed: { src: '/audio/clips/task-appointed-to-you.mp3', line: 'This task was appointed to you. And if you do not find a way, no one will.', by: 'Galadriel', voice: 'galadriel' },
+  worldIsChanged: { src: '/audio/clips/the-world-is-changed.mp3', line: 'The world is changed. I feel it in the water. I feel it in the earth. I smell it in the air.', by: 'Galadriel', voice: 'galadriel' },
+  carryYou: { src: '/audio/clips/i-can-carry-you.mp3', line: 'I can’t carry it for you, but I can carry you!', by: 'Samwise Gamgee', voice: 'sam' },
+  bowToNoOne: { src: '/audio/clips/you-bow-to-no-one.mp3', line: 'You bow to no one.', by: 'Aragorn', voice: 'aragorn' },
   nazgul: { src: '/audio/clips/nazgul-scream.mp3' },
+  // the lines the towns, the map and the Shire have their people say
+  adventure: { src: '/audio/clips/going-on-an-adventure.mp3', line: 'I’m going on an adventure!', by: 'Bilbo', voice: 'bilbo' },
+  tooMuchAttention: { src: '/audio/clips/too-much-attention.mp3', line: 'You draw far too much attention to yourself, Mr. Underhill.', by: 'Aragorn', voice: 'aragorn' },
+  comesInPints: { src: '/audio/clips/it-comes-in-pints-short.mp3', line: 'It comes in pints?', by: 'Pippin', voice: 'pippin' },
+  areYouFrightened: { src: '/audio/clips/are-you-frightened.mp3', line: 'Are you frightened?', by: 'Aragorn', voice: 'aragorn' },
+  notNearlyFrightened: { src: '/audio/clips/not-nearly-frightened.mp3', line: 'Are you frightened? Not nearly frightened enough.', by: 'Aragorn', voice: 'aragorn' },
+  whatHuntsYou: { src: '/audio/clips/what-hunts-you.mp3', line: 'I know what hunts you.', by: 'Aragorn', voice: 'aragorn' },
+  claimHim: { src: '/audio/clips/come-and-claim-him.mp3', line: 'If you want him, come and claim him!', by: 'Arwen', voice: 'arwen' },
+  oneDoesNotSimply: { src: '/audio/clips/one-does-not-simply.mp3', line: 'One does not simply walk into Mordor.', by: 'Boromir', voice: 'boromir' },
+  nineCompanions: { src: '/audio/clips/nine-companions.mp3', line: 'Nine companions. So be it. You shall be the Fellowship of the Ring.', by: 'Elrond', voice: 'elrond' },
+  whereAreWeGoing: { src: '/audio/clips/where-are-we-going.mp3', line: 'Great! Where are we going?', by: 'Pippin', voice: 'pippin' },
+  myBow: { src: '/audio/clips/and-you-have-my-bow.mp3', line: 'And you have my bow.', by: 'Legolas', voice: 'legolas' },
+  doorsOfDurin: { src: '/audio/clips/doors-of-durin.mp3', line: 'It reads: The Doors of Durin, Lord of Moria. Speak, friend, and enter.', by: 'Gandalf', voice: 'gandalf' },
+  mellon: { src: '/audio/clips/mellon.mp3', line: 'Mellon.', by: 'Gandalf', voice: 'gandalf' },
+  noMemory: { src: '/audio/clips/no-memory-of-this-place.mp3', line: 'I have no memory of this place.', by: 'Gandalf', voice: 'gandalf' },
+  endOfAllThings: { src: '/audio/clips/end-of-all-things.mp3', line: 'I’m glad to be with you, Samwise Gamgee. Here at the end of all things.', by: 'Frodo', voice: 'frodo' },
+  // and more for Rivendell's soundboard (Pippin's whole line about the
+  // pints is the films', though Bree gives the end of it to Merry)
+  gettingOne: { src: '/audio/clips/it-comes-in-pints.mp3', line: 'It comes in pints?! I’m getting one.', by: 'Pippin' },
+  wantsToBeFound: { src: '/audio/clips/it-wants-to-be-found.mp3', line: 'Always remember, Frodo, the Ring is trying to get back to its master. It wants to be found.', by: 'Gandalf', voice: 'gandalf' },
+  halflingsLeaf: { src: '/audio/clips/halflings-leaf.mp3', line: 'Your love of the halflings’ leaf has clearly slowed your mind.', by: 'Saruman', voice: 'saruman' },
+  chosenDeath: { src: '/audio/clips/so-you-have-chosen-death.mp3', line: 'So you have chosen death.', by: 'Saruman', voice: 'saruman' },
+  callItAMine: { src: '/audio/clips/they-call-it-a-mine.mp3', line: 'And they call it a mine. A mine!', by: 'Gimli', voice: 'gimli' },
+  theyAreComing: { src: '/audio/clips/they-are-coming.mp3', line: 'They are coming.', by: 'Gandalf', voice: 'gandalf' },
+  naturalSprinters: { src: '/audio/clips/natural-sprinters.mp3', line: 'I’m wasted on cross-country! We dwarves are natural sprinters. Very dangerous over short distances.', by: 'Gimli', voice: 'gimli' },
+  moreCheer: { src: '/audio/clips/more-cheer-in-a-graveyard.mp3', line: 'You’ll find more cheer in a graveyard.', by: 'Gimli', voice: 'gimli' },
+  turnOfTheTide: { src: '/audio/clips/turn-of-the-tide.mp3', line: 'And I come back to you now, at the turn of the tide.', by: 'Gandalf', voice: 'gandalf' },
+  noPowerHere: { src: '/audio/clips/you-have-no-power-here.mp3', line: 'You have no power here!', by: 'Gandalf', voice: 'gandalf' },
+  newPower: { src: '/audio/clips/a-new-power-is-rising.mp3', line: 'A new power is rising! Its victory is at hand!', by: 'Saruman', voice: 'saruman' },
+  prepareForBattle: { src: '/audio/clips/prepare-for-battle.mp3', line: 'Prepare for battle!', by: 'Gandalf', voice: 'gandalf' },
+  notFearDeath: { src: '/audio/clips/i-do-not-fear-death.mp3', line: 'I do not fear death.', by: 'Aragorn', voice: 'aragorn' },
+  forFrodo: { src: '/audio/clips/for-frodo.mp3', line: 'For Frodo.', by: 'Aragorn', voice: 'aragorn' },
+  // and the films' own lines the people of the road and the towns say to you,
+  // cut from their scenes (on no soundboard)
+  strangers: { src: '/audio/clips/strangers-from-distant-lands.mp3', line: 'Strangers from distant lands, friends of old. You have been summoned here to answer the threat of Mordor. Middle-earth stands upon the brink of destruction. None can escape it.', by: 'Elrond', voice: 'elrond' },
+  bringForth: { src: '/audio/clips/bring-forth-the-ring.mp3', line: 'Bring forth the Ring, Frodo.', by: 'Elrond', voice: 'elrond' },
+  itIsAGift: { src: '/audio/clips/it-is-a-gift.mp3', line: 'It is a gift. A gift to the foes of Mordor. Why not use this Ring?', by: 'Boromir', voice: 'boromir' },
+  cannotWield: { src: '/audio/clips/you-cannot-wield-it.mp3', line: 'You cannot wield it. None of us can. The One Ring answers to Sauron alone. It has no other master.', by: 'Aragorn', voice: 'aragorn' },
+  rangerKnow: { src: '/audio/clips/what-would-a-ranger-know.mp3', line: 'And what would a Ranger know of this matter?', by: 'Boromir', voice: 'boromir' },
+  noMereRanger: { src: '/audio/clips/no-mere-ranger.mp3', line: 'This is no mere Ranger. He is Aragorn, son of Arathorn. You owe him your allegiance.', by: 'Legolas', voice: 'legolas' },
+  cannotStay: { src: '/audio/clips/the-ring-cannot-stay-here.mp3', line: 'The Ring cannot stay here.', by: 'Elrond', voice: 'elrond' },
+  neverCome: { src: '/audio/clips/i-wish-the-ring-had-never-come.mp3', line: 'I wish the Ring had never come to me.', by: 'Frodo', voice: 'frodo' },
+  promise: { src: '/audio/clips/i-made-a-promise.mp3', line: 'I made a promise, Mr. Frodo. A promise! ‘Don’t you leave him, Samwise Gamgee.’ And I don’t mean to. I don’t mean to.', by: 'Sam', voice: 'sam' },
+  kingsfoil: { src: '/audio/clips/kingsfoil.mp3', line: 'Kingsfoil.', by: 'Aragorn', voice: 'aragorn' },
+  aWeed: { src: '/audio/clips/kingsfoil-aye-its-a-weed.mp3', line: 'Kingsfoil. Aye, it’s a weed.', by: 'Sam', voice: 'sam' },
+  certainty: { src: '/audio/clips/certainty-of-death.mp3', line: 'Certainty of death, small chance of success… what are we waiting for?', by: 'Gimli', voice: 'gimli' },
+  machineOfWar: { src: '/audio/clips/the-machine-of-war.mp3', line: 'We will drive the machine of war with the sword and the spear and the iron fists of the orc.', by: 'Saruman', voice: 'saruman' },
+  oldWorld: { src: '/audio/clips/the-old-world-will-burn.mp3', line: 'The old world will burn in the fires of industry. Forests will fall. A new order will rise.', by: 'Saruman', voice: 'saruman' },
+  athelas: { src: '/audio/clips/do-you-know-the-athelas-plant.mp3', line: 'Sam! Do you know the athelas plant?', by: 'Aragorn', voice: 'aragorn' },
+  slowPoison: { src: '/audio/clips/slow-the-poison.mp3', line: 'It may help to slow the poison. Hurry!', by: 'Aragorn', voice: 'aragorn' },
+  kingsfoilPoison: { src: '/audio/clips/kingsfoil-slow-the-poison.mp3', line: 'Kingsfoil. It may help to slow the poison. Hurry!', by: 'Aragorn', voice: 'aragorn' },
+  delayed: { src: '/audio/clips/i-was-delayed.mp3', line: 'I’m sorry, Frodo. I was delayed.', by: 'Gandalf', voice: 'gandalf' },
+  followed: { src: '/audio/clips/i-would-have-followed-you.mp3', line: 'I would have followed you, my brother. My captain. My king.', by: 'Aragorn', voice: 'aragorn' },
+  carasGaladhon: { src: '/audio/clips/caras-galadhon.mp3', line: 'Caras Galadhon. The heart of Elvendom on earth. Realm of the Lord Celeborn and of Galadriel, Lady of Light.', by: 'Haldir', voice: 'haldir' },
+  dwarfBreathes: { src: '/audio/clips/the-dwarf-breathes-so-loud.mp3', line: 'The dwarf breathes so loud we could have shot him in the dark.', by: 'Haldir', voice: 'haldir' },
+  smallest: { src: '/audio/clips/even-the-smallest-person.mp3', line: 'Even the smallest person can change the course of the future.', by: 'Galadriel', voice: 'galadriel' },
+  earendil: { src: '/audio/clips/the-light-of-earendil.mp3', line: 'I give you the light of Eärendil, our most beloved star. May it be a light for you in dark places, when all other lights go out.', by: 'Galadriel', voice: 'galadriel' },
+  oneHair: { src: '/audio/clips/one-hair-from-her-golden-head.mp3', line: 'I asked her for one hair from her golden head. She gave me three.', by: 'Gimli', voice: 'gimli' },
   // the Caribbean
   rumGone: { src: '/audio/clips/why-is-the-rum-always-gone.mp3', line: 'Why is the rum always gone?', by: 'Captain Jack Sparrow' },
   almostCaught: { src: '/audio/clips/almost-caught-captain-jack-sparrow.mp3', line: 'Gentlemen, m’lady, you will always remember this as the day that you almost caught Captain Jack Sparrow.', by: 'Captain Jack Sparrow' },
@@ -183,6 +245,29 @@ export const CLIPS = {
   gettingAway: { src: '/audio/clips/cant-keep-getting-away.mp3', line: 'He can’t keep getting away with it!', by: 'Jesse Pinkman' },
   dontDrinkDrive: { src: '/audio/clips/dont-drink-and-drive.mp3', line: 'Don’t drink and drive, but if you do, call me.', by: 'Saul Goodman' },
 };
+
+// The words of a line, as a film's recording of it is found by: the same
+// whatever its punctuation, quotes or apostrophes (“Fly, you fools.” is
+// Fly, you fools!).
+export const wordsOf = (text) =>
+  String(text ?? '')
+    .toLowerCase()
+    .replace(/['‘’]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+let filmed = null;
+// The films' own recording of a line, if they have this voice say these
+// words (a clip's `voice`), else null: lib/voiced.js plays it in place of
+// the made voice.
+export function filmSrc(voice, text) {
+  filmed ??= new Map(
+    Object.values(CLIPS)
+      .filter((c) => c.voice)
+      .map((c) => [`${c.voice}|${wordsOf(c.line)}`, c.src]),
+  );
+  return (voice && filmed.get(`${voice}|${wordsOf(text)}`)) || null;
+}
 
 const playing = new Set();
 

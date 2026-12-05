@@ -4,7 +4,7 @@ import { focusBack, wrapFocus } from '../../../lib/focus';
 import { CASTS, defaultLook } from './looks';
 import WardrobeControls from './WardrobeControls';
 import WardrobeStage from './WardrobeStage';
-import '@fontsource/luckiest-guy/400.css';
+import '../../../lib/faces/luckiest-guy.css';
 import './wardrobe.css';
 
 // The wardrobe: how your Rick and your Morty look, wherever they turn up

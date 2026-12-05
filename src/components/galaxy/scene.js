@@ -1103,12 +1103,14 @@ export async function create(canvas, ctx) {
     }
     const [fx, fz] = forward(s.heading);
     const dir = sight.aim(nose(s), s, powers.aim(controls()).assist); // (Force Focus's help onto the game's ships only)
-    // from the guns fitted, their barrels in turn; or the ship's own
+    // from the part fitted for the line (the guns' barrels, the secondary's
+    // pods, the ordnance's launcher), each in turn; or the ship's own
     const mods = state.model?.modules;
-    if (mods?.muzzles.length) {
-      state.barrel = ((state.barrel ?? 0) + 1) % mods.muzzles.length;
-      state.model.pivot.localToWorld(shotAt.set(...mods.muzzles[state.barrel]));
-      mods.fire();
+    const mouths = mods?.muzzlesFor?.(arm.line) ?? mods?.muzzles;
+    if (mouths?.length) {
+      state.barrel = ((state.barrel ?? 0) + 1) % mouths.length;
+      state.model.pivot.localToWorld(shotAt.set(...mouths[state.barrel]));
+      mods.fire(arm.line);
     } else {
       const side = state.kind === 'xwing' ? (state.side = -state.side) * 0.12 : 0;
       shotAt.set(s.x + dir[0] * 0.16 - fz * side, s.y + dir[1] * 0.16, s.z + dir[2] * 0.16 + fx * side);
