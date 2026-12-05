@@ -45,6 +45,10 @@ import { missionForMode } from '../components/galaxy/surface/modes';
 import { useModeMenu } from '../components/galaxy/surface/useModeMenu';
 import ModeMenu from '../components/galaxy/surface/ModeMenu';
 import WorldTab from '../components/galaxy/surface/WorldTab';
+import JobBoard from '../components/galaxy/surface/JobBoard';
+import QuestLine from '../components/galaxy/surface/QuestLine';
+import { FINDS_KEY, POOL as WAY_MARKS, aboutOf, keptFinds, nameOf, readFinds } from '../components/galaxy/surface/finds';
+import { JOBS_KEY, keptJobs, paysOf, readJobs, standingOf, warPointsOf } from '../components/galaxy/surface/jobRank';
 import GroundMenu from '../components/universe/menu/GroundMenu';
 import { readGroundTab } from '../components/universe/menu/dress';
 import { useFlightMode } from '../components/universe/menu/useFlightMenu';
@@ -71,6 +75,7 @@ import { EMOTES, wheelAngle } from '../lib/emote';
 import '../components/universe/universe.css';
 import '../components/galaxy/galaxy.css';
 import '../components/galaxy/surface/surface.css';
+import '../components/galaxy/surface/roamHud.css'; // (after surface.css, whose classes it extends)
 
 // a ride's knock, by the hit law (lib/impact.js): its force is the speed into
 // what it hit × BUMP_MASS, so a scrape at 6 m/s is quiet and 20 m/s is full
@@ -222,6 +227,10 @@ export default function GalaxySurface() {
   useEffect(() => setLoadout(loadout), [setLoadout, loadout]);
   useEffect(() => tellBuild?.(build), [tellBuild, build]);
   const [found, setFound] = useState(() => readFound()[id] ?? []);
+  // what you've found out in the free roam, past the world's own places (surface/finds.js), and the jobs you've done here (jobRank.js: your standing)
+  const [finds, setFinds] = useState(() => readFinds(local.get(FINDS_KEY), id));
+  const [jobsDone, setJobsDone] = useState(() => readJobs(local.get(JOBS_KEY), id));
+  const jobsDoneRef = useRef(jobsDone);
   const [phase, setPhase] = useState('landing');
   // what to play, asked once you're down (modes.js, ModeMenu.jsx)
   const modes = useModeMenu({ system: id, phase, named: Boolean(params.get('mode') || params.get('mission')) });
@@ -239,7 +248,7 @@ export default function GalaxySurface() {
   // the wallet (economy.js): a place found and a quest done pay, the first
   // time only (what was found or done before this visit is paid for already)
   const { pay, notes: earned } = usePay({ client: online.client });
-  const [paid] = useState(() => createPayLedger([...found.map((x) => `found:${x}`), ...done.map((x) => `quest:${x}`)]));
+  const [paid] = useState(() => createPayLedger([...found.map((x) => `found:${x}`), ...finds.map((x) => `found:way:${x}`), ...done.map((x) => `quest:${x}`)]));
   const payOnce = useCallback(
     (key, what) => {
       if (paid.once(key)) pay(what, 1, 'galaxy');
@@ -252,13 +261,13 @@ export default function GalaxySurface() {
   const [quest, setQuest] = useState(null); // { id, name, text, left, shoot }
   const [list, setList] = useState(false); // the things-to-do list, open
   const [jobs, setJobs] = useState([]); // free roam's board (scene.js's 'jobs' event: jobs.js's), paid each time
-  // (J opens the list at the board, under the world's quests: list is 'jobs' then)
-  const listBox = useRef(null);
-  const jobsHead = useRef(null);
-  useEffect(() => {
-    if (list === 'jobs' && listBox.current && jobsHead.current) listBox.current.scrollTop = jobsHead.current.offsetTop - 12;
-  }, [list]);
+  // (J opens the list at the board, under the world's quests: list is 'jobs' then; JobBoard.jsx)
+  const jobsRef = useRef(jobs);
   const openJobs = () => setList((l) => (l ? false : 'jobs'));
+  // (what you're on: how far it is and the seconds left, written into these and not into the page's state: QuestLine.jsx)
+  const questFar = useRef(null);
+  const questTime = useRef(null);
+  const questShown = useRef('');
   const [health, setHealth] = useState(100);
   const [zone, setZone] = useState(null); // { id, name } inside somewhere
   const [fade, setFade] = useState(0); // a moment's black, going in or out
@@ -446,13 +455,49 @@ export default function GalaxySurface() {
           holdTalk(2600 + l.text.length * 42, next);
         };
         if (wasEmpty) next();
-      } else if (e.type === 'quest') setQuest(e.id ? e : null);
-      else if (e.type === 'jobs') setJobs(e.list);
-      else if (e.type === 'questDone' && e.job) {
-        // (free roam's work: paid every time, and in no list of what's done)
-        pay('jobDone', e.pay ?? 1, 'galaxy');
-        setToast((t) => ({ title: e.name ?? 'Job done', text: `${e.reward ?? 'Paid.'} ${(e.pay ?? 1) * EARN.jobDone.credits} credits.`, n: (t?.n ?? 0) + 1, done: true }));
-        later('toast', 5000, () => setToast(null));
+      } else if (e.type === 'quest') {
+        // (a timed step says the seconds left once a second: that number is written, and the page drawn only when its words change)
+        const shown = e.id ? `${e.id}|${e.text}|${e.left != null}` : '';
+        if (questTime.current) questTime.current.textContent = e.left != null ? `${e.left}s` : '';
+        if (shown !== questShown.current) {
+          questShown.current = shown;
+          setQuest(e.id ? e : null);
+        }
+      } else if (e.type === 'jobs') {
+        jobsRef.current = e.list;
+        setJobs(e.list);
+      } else if (e.type === 'wayside') {
+        // (something the far ground holds, walked up to: kept, paid once, and on the compass by name from now on)
+        local.set(FINDS_KEY, keptFinds(local.get(FINDS_KEY), id, e.key));
+        setFinds((was) => (was.includes(e.key) ? was : [...was, e.key]));
+        payOnce(`found:way:${e.key}`, 'found');
+        setToast((t) => ({ title: nameOf(e.kind), text: aboutOf(e.kind), n: (t?.n ?? 0) + 1 }));
+        later('toast', 6000, () => setToast(null));
+      } else if (e.type === 'questDone' && e.job) {
+        // (free roam's work: paid every time, and in no list of what's done; your standing here pays on top, and
+        // a job against the war's holder is a point for your side where the war counts them: jobRank.js)
+        const was = jobsDoneRef.current;
+        const units = paysOf(e, was);
+        pay('jobDone', units, 'galaxy');
+        jobsDoneRef.current = was + 1;
+        local.set(JOBS_KEY, keptJobs(local.get(JOBS_KEY), id));
+        setJobsDone(was + 1);
+        const up = standingOf(was + 1).rank > standingOf(was).rank ? standingOf(was + 1).name : null;
+        const points = warPointsOf(jobsRef.current.find((j) => j.id === e.id), effects);
+        let forSide = false;
+        if (points) {
+          const now = Date.now();
+          const row = warNow(now, effects.war).systems.find((r) => r.id === id);
+          if (row && scoresAt(row, effects.side)) {
+            const before = warVersion();
+            addPoints(effects.side, id, campaignAt(now).step, points, now);
+            forSide = warVersion() !== before;
+            const whole = forSide ? warCarry.add(points) : 0;
+            if (whole) pay('warPoints', whole, 'galaxy');
+          }
+        }
+        setToast((t) => ({ title: e.name ?? 'Job done', text: `${(e.reward ?? 'Paid.').replace(/\.$/, '')}: ${units * EARN.jobDone.credits} credits${forSide ? `, and a point for ${SIDES[effects.side]?.short ?? 'your side'}` : ''}.${up ? ` ${up} on ${sys.name} now.` : ''}`, n: (t?.n ?? 0) + 1, done: true }));
+        later('toast', up ? 7000 : 5000, () => setToast(null));
       } else if ((e.type === 'questDone' || e.type === 'questFail') && e.id === mission?.quest?.id) {
         // (a quest mission's own quest: its card says how it went)
       } else if (e.type === 'questDone') {
@@ -583,7 +628,7 @@ export default function GalaxySurface() {
         later('toast', 3200, () => setToast(null));
       }
     },
-    [site, id, unlock, mission, missionKey, flyOut, goUp, navigate, pathname, pay, payOnce, warCarry],
+    [site, id, sys, unlock, mission, missionKey, flyOut, goUp, navigate, pathname, pay, payOnce, warCarry, effects],
   );
   const track = (qid) => {
     view.current?.input?.('track', qid);
@@ -647,7 +692,7 @@ export default function GalaxySurface() {
       <h1 className="sr-only">
         {sys.name}: {site.place}
       </h1>
-      <SurfaceView system={id} site={site.district ? site : null} mission={mission?.id ?? null} ship={ship} hero={hero} loadout={loadout} build={build} found={found} done={done} compass={compass} net={online.client} handle={view} onEvent={onEvent} onLive={setDrawn} effects={effects} skillFx={skillFx} frozen={menu.open && menuOk && !online.on} fight={fighting || Boolean(mission)} />
+      <SurfaceView system={id} site={site.district ? site : null} mission={mission?.id ?? null} ship={ship} hero={hero} loadout={loadout} build={build} found={found} finds={finds} far={questFar} done={done} compass={compass} net={online.client} handle={view} onEvent={onEvent} onLive={setDrawn} effects={effects} skillFx={skillFx} frozen={menu.open && menuOk && !online.on} fight={fighting || Boolean(mission)} />
 
       {/* where you are, and how much of it you've found */}
       <div className="surface-where">
@@ -660,6 +705,13 @@ export default function GalaxySurface() {
         <p className="surface-count" key={`${left}|${phase === 'landing' ? 'down' : 'in'}`}>
           {left ? `${site.places.length - left} of ${site.places.length} places found` : `All ${site.places.length} places found`}
         </p>
+        {/* (quiet, the board says it's there as it comes, and goes: a new board is news, J's the key, and on a touch screen this is the button) */}
+        {quiet && !quest && !list && !mission && phase === 'walk' && jobs.length > 0 && !menu.open && (
+          <button type="button" key={jobs[0].id} className="surface-jobs-cue surface-comes" onClick={openJobs}>
+            {!coarse && <kbd className="hud-cap">J</kbd>}
+            Jobs · {jobs.length} on the board
+          </button>
+        )}
       </div>
 
       {/* the compass: the way to each place, and the ship */}
@@ -686,6 +738,14 @@ export default function GalaxySurface() {
             <em className="d" />
           </span>
         ))}
+        {/* (what the far ground holds, the nearest few: a pool the scene labels and places, finds.js and compassBar.js; hidden till it does) */}
+        {Array.from({ length: WAY_MARKS }, (_, i) => (
+          <span key={`way:${i}`} data-id={`way:${i}`} className="surface-mark surface-mark-way" style={{ opacity: 0 }}>
+            <i />
+            <b />
+            <em className="d" />
+          </span>
+        ))}
       </div>
 
       {/* the quest you're on, and the things to do here */}
@@ -695,22 +755,11 @@ export default function GalaxySurface() {
       {mission?.kind === 'blast' && <BlastHud view={chase} feed={chaseFeed} mission={mission} best={best} fresh={fresh} onSide={(k) => view.current?.input?.('side', k)} onDeploy={(pid) => view.current?.input?.('deploy', pid)} onAgain={() => view.current?.input?.('restart')} onBack={goUp} />}
 
       {/* (quiet, only a quest you're on is shown: the list's and the jobs' chips are the World tab's, and Q and J) */}
-      {phase !== 'landing' && (quest || !quiet) && (site.quests.length > 0 || jobs.length > 0) && !((mission?.kind === 'chase' || BATTLES.has(mission?.kind)) && chase && !chase.result) && (
-        <div className={quest ? 'surface-quest surface-quest-on' : 'surface-quest'}>
-          {quest ? (
-            <>
-              <p className="surface-quest-name">{quest.name}</p>
-              <p className="surface-quest-step">
-                {quest.text}
-                {quest.left != null && <span className="surface-quest-time"> · {quest.left}s</span>}
-              </p>
-              {quest.id !== mission?.quest?.id && (
-                <button type="button" className="surface-quest-link" onClick={() => view.current?.input?.('drop')}>
-                  Drop it
-                </button>
-              )}
-            </>
-          ) : (
+      {phase !== 'landing' && (quest || !quiet) && (site.quests.length > 0 || jobs.length > 0) && !((mission?.kind === 'chase' || BATTLES.has(mission?.kind)) && chase && !chase.result) &&
+        (quest ? (
+          <QuestLine name={quest.name} text={quest.text} far={questFar} time={questTime} left={quest.left} job={quest.id.startsWith('job:') ? 'job' : null} onDrop={quest.id !== mission?.quest?.id ? () => view.current?.input?.('drop') : null} />
+        ) : (
+          <div className="surface-quest">
             <div className="surface-quest-row">
               {site.quests.length > 0 && (
                 <button type="button" className="surface-quest-open" onClick={() => setList((l) => !l)} aria-expanded={Boolean(list)}>
@@ -723,50 +772,22 @@ export default function GalaxySurface() {
                 </button>
               )}
             </div>
-          )}
-        </div>
-      )}
-      {list && (
-        <div ref={listBox} className="surface-list" role="dialog" aria-label="Things to do">
-          {/* (a way to shut it under the pointer and the thumb, beside Q and Esc) */}
-          <div className="surface-list-head">
-            <p className="surface-list-title">Things to do on {sys.name}</p>
-            <button type="button" className="btn btn-ghost btn-sm surface-list-close" onClick={() => setList(false)}>
-              Close
-            </button>
           </div>
-          {site.quests.length > 0 && (
-            <ul>
-              {site.quests.map((q) => (
-                <li key={q.id} data-done={done.includes(q.id) ? '' : undefined}>
-                  <button type="button" onClick={() => track(q.id)} disabled={done.includes(q.id)}>
-                    <b>{q.name}</b>
-                    <span>{done.includes(q.id) ? 'Done' : q.about}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          {/* free roam's work (jobs.js): taken one at a time, paid every time, a new board once one's done */}
-          {jobs.length > 0 && (
-            <>
-              <p ref={jobsHead} className="surface-list-title surface-list-sub">
-                Jobs · paid every time
-              </p>
-              <ul>
-                {jobs.map((j) => (
-                  <li key={j.id} data-job={j.job}>
-                    <button type="button" onClick={() => track(j.id)} disabled={Boolean(quest)} title={quest ? 'Finish or drop the one you’re on first' : undefined}>
-                      <b>{j.name}</b>
-                      <span>{j.about}</span>
-                      <small className="surface-list-pay">{j.pay * EARN.jobDone.credits} credits</small>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </div>
+        ))}
+      {list && (
+        <JobBoard
+          world={sys.name}
+          quests={site.quests.map((q) => ({ id: q.id, name: q.name, about: q.about, done: done.includes(q.id) }))}
+          jobs={jobs}
+          at={list}
+          on={quest ? { name: quest.name, drop: quest.id !== mission?.quest?.id } : null}
+          standing={standingOf(jobsDone)}
+          credits={EARN.jobDone.credits}
+          coarse={coarse}
+          onTake={track}
+          onDrop={() => view.current?.input?.('drop')}
+          onClose={() => setList(false)}
+        />
       )}
       {/* the fight: the kit's cluster, as on the universe map's planets (your health; the gun in your hand and its heat, R to vent it), with the galaxy's own in its row: the stamina a Jedi's block and strikes spend (the game's: lib/combat/saber2017.js), the abilities and their cooldowns, the dodge's charges; who you're squared up to over it */}
       <Cluster
@@ -933,6 +954,8 @@ export default function GalaxySurface() {
               done={done.length}
               quests={site.quests.length}
               jobs={jobs.length}
+              out={finds.length}
+              standing={jobs.length > 0 || jobsDone > 0 ? standingOf(jobsDone) : null}
               quest={quest ? { name: quest.name, text: quest.text } : null}
               hero={heroSpec(hero).name}
               onList={site.quests.length > 0 ? () => (closeMenu(), setList(true)) : null}

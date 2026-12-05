@@ -55,7 +55,8 @@ export function makeLeaf(spec, leaf, { n = 33, field, tier = 'mid' }) {
   const verts = n * n + ringLength;
   const tints = spec.round && field.tintAt ? new Uint8Array(verts * 4) : null;
   // (a vertex's height and its tint from one read of the climate, where the field can)
-  const both = field.groundAt ?? ((x, z) => ({ h: field.heightAt(x, z), tint: field.tintAt(x, z) }));
+  // (and its step with them: a far leaf's vertices are too far apart to carry a cliff's rock)
+  const both = field.groundAt ?? ((x, z, grain) => ({ h: field.heightAt(x, z), tint: field.tintAt(x, z, grain) }));
   const h = new Float32Array(pad * pad);
   for (let iz = 0; iz < pad; iz++)
     for (let ix = 0; ix < pad; ix++) {
@@ -65,7 +66,7 @@ export function makeLeaf(spec, leaf, { n = 33, field, tier = 'mid' }) {
         h[iz * pad + ix] = field.heightAt(x, z);
         continue;
       }
-      const g = both(x, z);
+      const g = both(x, z, step);
       h[iz * pad + ix] = g.h;
       const [r, gr, b, k] = g.tint;
       tints.set([r, gr, b, Math.round(k * 255)], ((iz - 1) * n + (ix - 1)) * 4);

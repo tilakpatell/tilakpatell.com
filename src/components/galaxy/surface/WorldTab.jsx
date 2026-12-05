@@ -6,8 +6,10 @@
 // own parts (its fm- classes), so the crew's dress dresses it. Plain values
 // in; each button shuts the menu as it goes (the page's callbacks do).
 //
-//   <WorldTab world place found places done quests jobs quest hero onList onJobs onModes onLoadout onOrbit />
+//   <WorldTab world place found places done quests jobs out standing quest hero onList onJobs onModes onLoadout onOrbit />
 //   found, places: places found of how many; done, quests: things done of how many; jobs: jobs on the board;
+//   out: what you've found out in the free roam, past the world's own places (finds.js; none, no row);
+//   standing: where you stand for the world's jobs (jobRank.js's standingOf; null, no row);
 //   quest: { name, text } | null, the one you're on; hero: who you play as, by name
 // A world outside the galaxy that draws its ground (the Rick and Morty
 // planets, through galaxy/shared/hud.js) has its own words and keys for the
@@ -17,7 +19,7 @@
 // `emotes` ([{ id, name }]) and `onEmote(id)`: the emotes as buttons, for a
 // touch screen, which has no key to hold for the wheel.
 
-export default function WorldTab({ world, place, found = 0, places = 0, done = 0, quests = 0, jobs = 0, quest = null, hero = '', onList = null, onJobs = null, onModes = null, onLoadout = null, onOrbit, listKey = 'Q', kit = null, orbit = 'Back to orbit', emotes = null, onEmote = null }) {
+export default function WorldTab({ world, place, found = 0, places = 0, done = 0, quests = 0, jobs = 0, out = 0, standing = null, quest = null, hero = '', onList = null, onJobs = null, onModes = null, onLoadout = null, onOrbit, listKey = 'Q', kit = null, orbit = 'Back to orbit', emotes = null, onEmote = null }) {
   return (
     <div className="fm-world">
       <section className="fm-set" aria-label="Where you are">
@@ -35,6 +37,26 @@ export default function WorldTab({ world, place, found = 0, places = 0, done = 0
               <dt>Things done</dt>
               <dd>
                 {done} of {quests}
+              </dd>
+            </div>
+          )}
+          {out > 0 && (
+            <div>
+              <dt>Found further out</dt>
+              <dd>{out}</dd>
+            </div>
+          )}
+          {standing && (
+            <div>
+              <dt>Standing</dt>
+              <dd>
+                {standing.name}
+                {standing.next && (
+                  <span className="fm-muted">
+                    {' '}
+                    · {standing.next.left} more {standing.next.left === 1 ? 'job' : 'jobs'} to {standing.next.name}
+                  </span>
+                )}
               </dd>
             </div>
           )}
