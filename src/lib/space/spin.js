@@ -63,7 +63,9 @@ export function spinOf(id, { kind = 'planet', day = null, tilt = null, retro = n
 
 export function spinAngle(spin, t) {
   const f = t / SPIN_CYCLE;
-  return spin.phase + TAU * spin.turns * (f - Math.floor(f));
+  // (the fraction of the cycle, then the fraction of a turn: the angle stays within one turn of its phase)
+  const turns = spin.turns * (f - Math.floor(f));
+  return spin.phase + TAU * (turns - Math.floor(turns));
 }
 
 export function spinAxis(spin, normal = [0, 1, 0], out = []) {
