@@ -11,27 +11,23 @@
 //
 //   createPaving({ tier }) → { group, ready, stats, update(camera, dt), dispose() }
 
-import * as THREE from "three";
-import { createPool, loadKit } from "../../../lib/three/kit";
-import { tilesNear } from "./streetPlan";
-import { SQUARE, pavingIn } from "./paving";
+import * as THREE from 'three';
+import { createPool, loadKit } from '../../../lib/three/kit';
+import { tilesNear } from './streetPlan';
+import { SQUARE, pavingIn } from './paving';
 
 const RISE = 0.35; // the kerb's height, of the kit's 15 cm
 const LIFT = 0.02; // the road over the painted ground
 const Y = 0.15 * RISE + LIFT; // where a piece's own zero goes: its road 15 cm under that
 const ZEBRA = 1.2; // the kit's wide zebra (11.4 m) across the road's 14
-// what each of the plan's lists is drawn as: its size, how far over the asphalt it lies, and where its middle is from its own corner
+// what each of the plan's lists is drawn as: its size (`size` the model's own, where the plan gives each piece's), and how far over the asphalt it lies
 const LAID = [
-  {
-    list: "asphalt",
-    model: "Street_Asphalt_9x9",
-    scale: SQUARE / 9,
-    off: SQUARE / 2,
-  },
-  { list: "walks", model: "Sidewalk_Straight_3m" },
-  { list: "corners", model: "Sidewalk_Corner_Round_3m" },
-  { list: "lines", model: "Decal_DoubleYellow_Straight", over: 0.012 },
-  { list: "zebras", model: "Decal_Crosswalk_Wide", scale: ZEBRA, over: 0.01 },
+  { list: 'asphalt', model: 'Street_Asphalt_9x9', size: 9 },
+  { list: 'walks', model: 'Sidewalk_Straight_3m' },
+  { list: 'corners', model: 'Sidewalk_Corner_Round_3m' },
+  { list: 'lines', model: 'Decal_DoubleYellow_Straight', over: 0.012 },
+  { list: 'dashes', model: 'Decal_BrokenLine_Straight', over: 0.012 },
+  { list: 'zebras', model: 'Decal_Crosswalk_Wide', scale: ZEBRA, over: 0.01 },
 ];
 // by tier: the streamed reach and the kit's bands [whole, LOD1]
 const TIERS = {
@@ -41,11 +37,11 @@ const TIERS = {
   ultra: { reach: 800, bands: [120, 420] },
 };
 
-export function createPaving({ tier = "mid" } = {}) {
+export function createPaving({ tier = 'mid' } = {}) {
   const T = TIERS[tier] ?? TIERS.mid;
   const group = new THREE.Group();
-  group.name = "paving";
-  const kit = loadKit("city");
+  group.name = 'paving';
+  const kit = loadKit('city');
   const pools = {};
   const live = new Set();
   const stats = { tiles: 0 };
@@ -69,22 +65,24 @@ export function createPaving({ tier = "mid" } = {}) {
 
   function setTile(key) {
     const f = pavingIn(key);
-    for (const d of LAID) {
-      const scale = d.scale ?? 1;
-      const off = d.off ?? 0;
-      // (a piece made bigger keeps the kerb's own height)
+    for (const d of LAID)
       pools[d.list].set(
         key,
-        f[d.list].map((p) => ({
-          x: p.x + off,
-          y: Y + (d.over ?? 0),
-          z: p.z + off,
-          yaw: p.yaw ?? 0,
-          scale,
-          rise: RISE / scale,
-        })),
+        f[d.list].map((p) => {
+          const across = p.size ?? SQUARE;
+          const scale = d.size ? across / d.size : (d.scale ?? 1) * (p.scale ?? 1);
+          // (the kit's asphalt square has its corner at its own zero; a piece made bigger keeps the kerb's own height)
+          const off = d.size ? across / 2 : 0;
+          return {
+            x: p.x + off,
+            y: Y + (d.over ?? 0),
+            z: p.z + off,
+            yaw: p.yaw ?? 0,
+            scale,
+            rise: RISE / scale,
+          };
+        }),
       );
-    }
   }
 
   return {
@@ -94,9 +92,7 @@ export function createPaving({ tier = "mid" } = {}) {
     // each frame, with the camera in the city's own frame (./city.js: the mirror city's is turned)
     update(camera, dt = 0) {
       if (gone || !pools.asphalt) return;
-      const want = new Set(
-        tilesNear(camera.position.x, camera.position.z, T.reach),
-      );
+      const want = new Set(tilesNear(camera.position.x, camera.position.z, T.reach));
       for (const key of live) {
         if (want.has(key)) continue;
         for (const p of Object.values(pools)) p.free(key);

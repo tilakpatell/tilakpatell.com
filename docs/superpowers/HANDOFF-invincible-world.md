@@ -191,4 +191,6 @@ The owner's word: the world is to be rebuilt from his own packs, not painted and
 - A fix in `lib/three/textures.js` came with it: a cut-out map's hand-made mip levels went up upside down whenever its top level was a bitmap (three sets no row order for a bitmap's texture, and the canvases under it took whatever the last texture left). The kit's street decals showed it (a zebra drew as STOP and arrows); far leaves everywhere had it unseen. The top level is a canvas too now.
 - Budget, low tier: `street` 1.475 M / 203 calls, `brick` 1.479 M / 292, `high` 1.390 M / 309. There is very little room left on low: the next piece must take triangles out (Mark's model alone is about 330 k).
 
-Not done: the suburb's streets (its own grid) are still paint; stop lines and lane arrows; the bridges' decks (the sky and water lane); the shopfronts are still `streetLifeKit.js`'s code shapes, to be the kit's ground floors next.
+- The suburb's streets are laid the same way (`paving.js`'s `suburb`): a 6 m road and 3 m pavements inside its 12 m streets, 7 m asphalt squares, the kit's broken white line, a rounded corner on every block. Low tier there: `suburb` 1.445 M / 177.
+
+Not done: stop lines and lane arrows; the bridges' decks (the sky and water lane); the shopfronts are still `streetLifeKit.js`'s code shapes, to be the kit's ground floors next.

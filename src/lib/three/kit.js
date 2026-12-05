@@ -69,20 +69,20 @@
 // re-sort (they are cards; the trunk stands); the LOD1 again where it
 // doesn't, each item at its own turn.
 
-import * as THREE from "three";
-import { budget } from "../budgets";
-import { detailLevel, modelTexCap } from "../detail";
-import { hashSeed } from "../land/spec";
-import { faceless, wind as windOn } from "./foliage";
-import { loadGltf } from "./gltf";
-import { lodBand } from "./lod";
-import { dissolveOf } from "./scatter/grid";
-import { puffFor } from "./puffs";
-import { REF, measureMap, recolour } from "./recolour";
-import { coverageTexture, fitTexture } from "./textures";
+import * as THREE from 'three';
+import { budget } from '../budgets';
+import { detailLevel, modelTexCap } from '../detail';
+import { hashSeed } from '../land/spec';
+import { faceless, wind as windOn } from './foliage';
+import { loadGltf } from './gltf';
+import { lodBand } from './lod';
+import { dissolveOf } from './scatter/grid';
+import { puffFor } from './puffs';
+import { REF, measureMap, recolour } from './recolour';
+import { coverageTexture, fitTexture } from './textures';
 
 const CUT = 0.3; // a leaf map's alpha cut
-const WEIGHT = "_wind"; // the wind weight's attribute, as three's loader names it
+const WEIGHT = '_wind'; // the wind weight's attribute, as three's loader names it
 const GROWTH = 1.5; // a pool's capacity, grown by half again when it overflows
 const HYSTERESIS = 0.1; // a band edge's dead zone, a share of its distance
 const EVERY = 0.5; // seconds between re-sorts
@@ -94,22 +94,13 @@ const DISSOLVE = 0.25; // the last share of a pool's reach its items shrink away
 // by its crown's normals, and in the wind if `def.wind` says how ('tree',
 // 'shrub'), on `wind.time` (and `wind.dir`). Its maps come from a file
 // (loadKit). `tint`, when given, is its colour.
-export function kitMaterial(
-  def = {},
-  { house = null, wind = null, tint = null } = {},
-) {
+export function kitMaterial(def = {}, { house = null, wind = null, tint = null } = {}) {
   const opts = def.leaf ? { alphaTest: CUT, side: THREE.DoubleSide } : {};
   const m = house ? house.material(opts) : new THREE.MeshLambertMaterial(opts);
   if (tint?.recolour != null) recolour(m, tint.recolour);
   else if (tint != null) m.color.set(tint);
   if (def.leaf) faceless(m);
-  if (def.wind)
-    windOn(m, {
-      kind: def.wind,
-      weight: WEIGHT,
-      time: wind?.time,
-      ...(wind?.dir ? { dir: wind.dir } : {}),
-    });
+  if (def.wind) windOn(m, { kind: def.wind, weight: WEIGHT, time: wind?.time, ...(wind?.dir ? { dir: wind.dir } : {}) });
   return m;
 }
 
@@ -132,13 +123,8 @@ function dress(m, def, src) {
 // An attribute as plain floats (the files' are quantised shorts and bytes,
 // interleaved).
 function floats(a) {
-  const out = new THREE.BufferAttribute(
-    new Float32Array(a.count * a.itemSize),
-    a.itemSize,
-  );
-  for (let i = 0; i < a.count; i++)
-    for (let c = 0; c < a.itemSize; c++)
-      out.setComponent(i, c, a.getComponent(i, c));
+  const out = new THREE.BufferAttribute(new Float32Array(a.count * a.itemSize), a.itemSize);
+  for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) out.setComponent(i, c, a.getComponent(i, c));
   return out;
 }
 
@@ -149,43 +135,17 @@ function floats(a) {
 // attribute copied, and a weight of ones where the file gave none.
 function bake(geometry, local) {
   const g = geometry.clone();
-  for (const name of ["position", "normal", "tangent"])
-    if (g.attributes[name])
-      g.setAttribute(name, floats(geometry.attributes[name]));
+  for (const name of ['position', 'normal', 'tangent']) if (g.attributes[name]) g.setAttribute(name, floats(geometry.attributes[name]));
   g.applyMatrix4(local);
-  if (!g.attributes[WEIGHT])
-    g.setAttribute(
-      WEIGHT,
-      new THREE.BufferAttribute(
-        new Uint8Array(g.attributes.position.count).fill(255),
-        1,
-        true,
-      ),
-    );
+  if (!g.attributes[WEIGHT]) g.setAttribute(WEIGHT, new THREE.BufferAttribute(new Uint8Array(g.attributes.position.count).fill(255), 1, true));
   return g;
 }
 
 function fetchManifest(url) {
-  return fetch(url).then((r) =>
-    r.ok
-      ? r.json()
-      : Promise.reject(new Error(`kit: couldn't load ${url} (${r.status})`)),
-  );
+  return fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`kit: couldn't load ${url} (${r.status})`))));
 }
 
-export function loadKit(
-  pack,
-  {
-    load = loadGltf,
-    base = "/kit",
-    house = null,
-    wind = null,
-    manifest = null,
-    puffs = true,
-    puffWind = null,
-    tint = null,
-  } = {},
-) {
+export function loadKit(pack, { load = loadGltf, base = '/kit', house = null, wind = null, manifest = null, puffs = true, puffWind = null, tint = null } = {}) {
   const root = `${base}/${pack}`;
   let index = null; // the manifest, once in
   let gone = false;
@@ -198,29 +158,20 @@ export function loadKit(
   const lods = new Map(); // name → Promise<parts>
   const puffed = new Map(); // name → its puff, or null
 
-  const ready = Promise.resolve(
-    manifest ?? fetchManifest(`${root}/index.json`),
-  ).then((m) => (index = m));
+  const ready = Promise.resolve(manifest ?? fetchManifest(`${root}/index.json`)).then((m) => (index = m));
   ready.catch(() => {});
 
   function info(name) {
-    if (!index)
-      throw new Error(
-        `kit ${pack}: ${name} asked for before the manifest is in (await kit.manifest)`,
-      );
+    if (!index) throw new Error(`kit ${pack}: ${name} asked for before the manifest is in (await kit.manifest)`);
     return index.models?.[name] ?? null;
   }
 
   function material(name) {
-    if (!index)
-      throw new Error(
-        `kit ${pack}: material ${name} asked for before the manifest is in (await kit.manifest)`,
-      );
+    if (!index) throw new Error(`kit ${pack}: material ${name} asked for before the manifest is in (await kit.manifest)`);
     let m = mats.get(name);
     if (!m) {
       const def = index.materials?.[name];
-      if (!def)
-        throw new Error(`kit ${pack}: no material ${name} in its manifest`);
+      if (!def) throw new Error(`kit ${pack}: no material ${name} in its manifest`);
       m = kitMaterial(def, { house, wind, tint: tint?.[name] ?? null });
       m.name = name;
       mats.set(name, m);
@@ -241,11 +192,9 @@ export function loadKit(
       coverageTexture(m.map, { cut: CUT });
       m.map.userData.covered = true;
     }
-    if (typeof document !== "undefined" && m.map.generateMipmaps && !warned) {
+    if (typeof document !== 'undefined' && m.map.generateMipmaps && !warned) {
       warned = true;
-      console.warn(
-        `kit ${pack}: ${m.name}'s map keeps the graphics chip's mips (its pixels couldn't be read), so far crowns will thin`,
-      );
+      console.warn(`kit ${pack}: ${m.name}'s map keeps the graphics chip's mips (its pixels couldn't be read), so far crowns will thin`);
     }
   }
 
@@ -264,8 +213,7 @@ export function loadKit(
         // tint would come out darker than the world asked; a recolour
         // reads the map's light over its mean, measured now it's in)
         const t = tint?.[name];
-        if (t?.recolour != null)
-          m.userData.recolour.uRecolourRef.value = measureMap(m.map) ?? REF;
+        if (t?.recolour != null) m.userData.recolour.uRecolourRef.value = measureMap(m.map) ?? REF;
         else if (t != null) m.color.set(t);
         if (def.leaf && m.map) cover(m);
       }
@@ -280,8 +228,7 @@ export function loadKit(
     if (!files.has(url)) {
       const p = Promise.resolve(load(url)).then((got) => {
         if (!got?.scene) throw new Error(`kit ${pack}: couldn't load ${url}`);
-        if (gone)
-          throw new Error(`kit ${pack}: disposed of while ${url} loaded`);
+        if (gone) throw new Error(`kit ${pack}: disposed of while ${url} loaded`);
         return adopt(got.scene);
       });
       p.catch(() => files.delete(url));
@@ -308,16 +255,10 @@ export function loadKit(
     const parts = [];
     node.traverse((o) => {
       if (!o.isMesh) return;
-      const part = o.geometry.userData?.part ?? "main";
+      const part = o.geometry.userData?.part ?? 'main';
       const m = material(o.material.name);
       const local = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
-      if (index.materials[o.material.name]?.wind && !o.isSkinnedMesh)
-        parts.push({
-          geometry: inMetres(o.geometry, local),
-          material: m,
-          local: new THREE.Matrix4(),
-          part,
-        });
+      if (index.materials[o.material.name]?.wind && !o.isSkinnedMesh) parts.push({ geometry: inMetres(o.geometry, local), material: m, local: new THREE.Matrix4(), part });
       else parts.push({ geometry: o.geometry, material: m, local, part });
     });
     return parts;
@@ -328,16 +269,11 @@ export function loadKit(
     if (!cache.has(name)) {
       const p = ready.then(async () => {
         const row = info(name);
-        if (!row)
-          throw new Error(`kit ${pack}: no model ${name} in its manifest`);
+        if (!row) throw new Error(`kit ${pack}: no model ${name} in its manifest`);
         const { scene, roots } = await fileOf(row.file);
-        if (gone)
-          throw new Error(`kit ${pack}: disposed of while ${name} loaded`);
+        if (gone) throw new Error(`kit ${pack}: disposed of while ${name} loaded`);
         const node = roots.get(name + suffix);
-        if (!node)
-          throw new Error(
-            `kit ${pack}: ${row.file} has no ${suffix ? `LOD1 of ${name}` : name}`,
-          );
+        if (!node) throw new Error(`kit ${pack}: ${row.file} has no ${suffix ? `LOD1 of ${name}` : name}`);
         return make(partsOf(node, scene), row);
       });
       p.catch(() => cache.delete(name));
@@ -351,33 +287,14 @@ export function loadKit(
     manifest: ready,
     info,
     material,
-    model: (name) =>
-      find(models, name, "", (parts, row) => ({
-        parts,
-        radius: row.radius,
-        height: row.height,
-        kind: row.kind,
-        tones: row.tones ?? null,
-      })),
-    lod1: (name) => find(lods, name, ".lod1", (parts) => parts),
+    model: (name) => find(models, name, '', (parts, row) => ({ parts, radius: row.radius, height: row.height, kind: row.kind, tones: row.tones ?? null })),
+    lod1: (name) => find(lods, name, '.lod1', (parts) => parts),
     puff(name) {
       if (gone) return null; // (a puff made now would have no kit to free it)
       if (!puffed.has(name)) {
         const row = info(name);
         // (seeded by the model's name, so its far crowns differ from another's)
-        puffed.set(
-          name,
-          puffs && row?.tones && !row.rig
-            ? puffFor(row.tones, {
-                radius: row.radius,
-                height: row.height,
-                trunk: row.trunk,
-                wind: puffWind,
-                seed: hashSeed(name),
-                house,
-              })
-            : null,
-        );
+        puffed.set(name, puffs && row?.tones && !row.rig ? puffFor(row.tones, { radius: row.radius, height: row.height, trunk: row.trunk, wind: puffWind, seed: hashSeed(name), house }) : null);
       }
       return puffed.get(name);
     },
@@ -387,14 +304,12 @@ export function loadKit(
     dispose() {
       gone = true;
       for (const m of mats.values()) m.dispose();
-      for (const list of baked.values())
-        for (const b of list) b.geometry.dispose();
+      for (const list of baked.values()) for (const b of list) b.geometry.dispose();
       for (const p of puffed.values()) {
         p?.geometry.dispose();
         p?.material.dispose();
       }
-      for (const c of [files, baked, mats, dressed, models, lods, puffed])
-        c.clear();
+      for (const c of [files, baked, mats, dressed, models, lods, puffed]) c.clear();
     },
   };
 }
@@ -420,17 +335,7 @@ function place(out, o, it, b, c = it.c, s = it.s, k = it.v) {
 }
 
 // (`rise` an item's height alone, over its size: a kerb laid lower than it was modelled)
-const itemOf = ({ x = 0, y = 0, z = 0, yaw = 0, scale = 1, rise = 1 }) => ({
-  x,
-  y,
-  z,
-  c: Math.cos(yaw) * scale,
-  s: Math.sin(yaw) * scale,
-  k: scale,
-  v: scale * rise,
-  band: -1,
-  slot: -1,
-});
+const itemOf = ({ x = 0, y = 0, z = 0, yaw = 0, scale = 1, rise = 1 }) => ({ x, y, z, c: Math.cos(yaw) * scale, s: Math.sin(yaw) * scale, k: scale, v: scale * rise, band: -1, slot: -1 });
 
 // A pool of one model: an InstancedMesh a part a level (0 the full parts,
 // 1 the LOD1's, 2 the `puff` ({ geometry, material }, in the model's own
@@ -467,26 +372,10 @@ const itemOf = ({ x = 0, y = 0, z = 0, yaw = 0, scale = 1, rise = 1 }) => ({
 // then are drawn once they're in, and a model that won't load draws
 // nothing, said once (`ready` rejects). Wants the kit's manifest in, and
 // refuses a rigged model: a pool draws still props.
-export function createPool(
-  kit,
-  name,
-  {
-    bands = null,
-    reach = null,
-    dissolve = DISSOLVE,
-    cap = 256,
-    shadows = true,
-    puff = null,
-    lod1 = null,
-    wait: start = Math.random() * EVERY,
-  } = {},
-) {
+export function createPool(kit, name, { bands = null, reach = null, dissolve = DISSOLVE, cap = 256, shadows = true, puff = null, lod1 = null, wait: start = Math.random() * EVERY } = {}) {
   const row = kit.info(name);
   if (!row) throw new Error(`createPool: kit ${kit.pack} has no model ${name}`);
-  if (row.rig)
-    throw new Error(
-      `createPool: ${name} is rigged, and a pool draws still props`,
-    );
+  if (row.rig) throw new Error(`createPool: ${name} is rigged, and a pool draws still props`);
   const far = puff ?? kit.puff?.(name) ?? null;
   const level = budget(detailLevel());
   const [near, mid] = bands ?? [level.near, level.mid];
@@ -507,11 +396,7 @@ export function createPool(
   let gone = false;
 
   function make(lvl, part, i) {
-    const mesh = new THREE.InstancedMesh(
-      part.geometry,
-      part.material,
-      capacity,
-    );
+    const mesh = new THREE.InstancedMesh(part.geometry, part.material, capacity);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.count = 0;
     mesh.visible = false;
@@ -561,8 +446,7 @@ export function createPool(
         const d = Math.hypot(dx, dz);
         // (its size, shrunk toward the reach's end; whole till a camera's
         // known, and always with no dissolve)
-        const f =
-          dissolve > 0 && d < Infinity ? dissolveOf(d, edges[2], dissolve) : 1;
+        const f = dissolve > 0 && d < Infinity ? dissolveOf(d, edges[2], dissolve) : 1;
         let c = it.c * f;
         let s = it.s * f;
         // (a puff turned to the camera across the ground: its +Z, (s, 0, c), toward it)
@@ -570,16 +454,7 @@ export function createPool(
           c = (dz / d) * it.k * f;
           s = (dx / d) * it.k * f;
         }
-        for (let i = 0; i < ps.length; i++)
-          place(
-            meshes[l][i].instanceMatrix.array,
-            at,
-            it,
-            ps[i].local.elements,
-            c,
-            s,
-            it.v * f,
-          );
+        for (let i = 0; i < ps.length; i++) place(meshes[l][i].instanceMatrix.array, at, it, ps[i].local.elements, c, s, it.v * f);
       }
     }
     counted();
@@ -601,22 +476,14 @@ export function createPool(
       if (at === end) continue;
       slots[l][at] = moved;
       moved.slot = at;
-      for (const m of meshes[l])
-        m.instanceMatrix.array.copyWithin(at * 16, end * 16, end * 16 + 16);
+      for (const m of meshes[l]) m.instanceMatrix.array.copyWithin(at * 16, end * 16, end * 16 + 16);
       sent |= 1 << l;
     }
     counted(sent);
   }
 
   function sort(cx, cz) {
-    for (const list of keys.values())
-      for (const it of list)
-        it.band = lodBand(
-          Math.hypot(it.x - cx, it.z - cz),
-          edges,
-          it.band,
-          HYSTERESIS,
-        );
+    for (const list of keys.values()) for (const it of list) it.band = lodBand(Math.hypot(it.x - cx, it.z - cz), edges, it.band, HYSTERESIS);
     last.x = cx;
     last.z = cz;
     dirty = false;
@@ -691,8 +558,7 @@ export function createPool(
       const due = wait <= 0;
       if (due) wait = EVERY + (wait % EVERY);
       const { x, z } = camera.position;
-      if (dirty || due || !(Math.hypot(x - last.x, z - last.z) < MOVE))
-        sort(x, z);
+      if (dirty || due || !(Math.hypot(x - last.x, z - last.z) < MOVE)) sort(x, z);
     },
     dispose() {
       gone = true;
@@ -722,31 +588,17 @@ export function createPool(
     : null;
   pool.ready = Promise.all([kit.model(name), lodParts]).then(([full, lod]) => {
     if (gone) return pool;
-    if (lodError)
-      console.warn(
-        `createPool: ${name}'s LOD1 won't load (${lodError.message}); its full parts stand in`,
-      );
+    if (lodError) console.warn(`createPool: ${name}'s LOD1 won't load (${lodError.message}); its full parts stand in`);
     const lod1Parts = lod ?? full.parts;
     parts[0] = full.parts;
     parts[1] = lod1Parts;
-    parts[2] = far
-      ? [
-          {
-            geometry: far.geometry,
-            material: far.material,
-            local: new THREE.Matrix4(),
-          },
-        ]
-      : lod1Parts;
+    parts[2] = far ? [{ geometry: far.geometry, material: far.material, local: new THREE.Matrix4() }] : lod1Parts;
     meshes = parts.map((list, l) => list.map((p, i) => make(l, p, i)));
     write();
     return pool;
   });
   pool.ready.catch((e) => {
-    if (!gone)
-      console.warn(
-        `createPool: ${name} won't load (${e?.message ?? e}); its pool draws nothing`,
-      );
+    if (!gone) console.warn(`createPool: ${name} won't load (${e?.message ?? e}); its pool draws nothing`);
   });
   return pool;
 }

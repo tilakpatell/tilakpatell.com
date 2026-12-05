@@ -31,24 +31,15 @@
 // Only lazily loaded scene modules import this, so a page that never draws
 // in 3D never downloads three.js.
 
-import * as THREE from "three";
-import { budget } from "../device";
-import { modelTexCap, texScale } from "../detail";
-import { loadBytes } from "../assetLoad";
+import * as THREE from 'three';
+import { budget } from '../device';
+import { modelTexCap, texScale } from '../detail';
+import { loadBytes } from '../assetLoad';
 
-export { setMipBias } from "./mipBias";
+export { setMipBias } from './mipBias';
 
-const TYPES = {
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  png: "image/png",
-  webp: "image/webp",
-  avif: "image/avif",
-  gif: "image/gif",
-  ktx2: "image/ktx2",
-};
-const imageType = (url) =>
-  TYPES[/\.([a-z0-9]+)(?:[?#]|$)/i.exec(url)?.[1]?.toLowerCase()] ?? "";
+const TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', avif: 'image/avif', gif: 'image/gif', ktx2: 'image/ktx2' };
+const imageType = (url) => TYPES[/\.([a-z0-9]+)(?:[?#]|$)/i.exec(url)?.[1]?.toLowerCase()] ?? '';
 
 // The anisotropy to ask for: the tier's, no more than the graphics chip has
 // (16 on most; 1 where the extension is missing, which three reports as 1).
@@ -58,42 +49,13 @@ export function anisotropyFor(max, want = budget().aniso) {
   return Math.max(1, Math.min(w, cap));
 }
 
-export const MAP_SLOTS = [
-  "map",
-  "normalMap",
-  "roughnessMap",
-  "metalnessMap",
-  "aoMap",
-  "emissiveMap",
-  "bumpMap",
-  "displacementMap",
-  "alphaMap",
-  "specularMap",
-  "specularColorMap",
-  "clearcoatMap",
-  "clearcoatNormalMap",
-  "clearcoatRoughnessMap",
-  "sheenColorMap",
-  "transmissionMap",
-  "thicknessMap",
-];
+export const MAP_SLOTS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap', 'bumpMap', 'displacementMap', 'alphaMap', 'specularMap', 'specularColorMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap', 'sheenColorMap', 'transmissionMap', 'thicknessMap'];
 
 // Settings a texture gets once: anisotropy from the budget (under the
 // renderer's maximum when one is given), colour space (`color: true` for
 // sRGB, false for a data map, undefined leaves it), wrapping and repeat.
 // Mipmaps stay on unless `mipmaps: false` (a sky always seen magnified).
-export function sharpen(
-  texture,
-  {
-    renderer = null,
-    color,
-    repeat = null,
-    wrap = null,
-    mipmaps = true,
-    aniso = null,
-    bias = null,
-  } = {},
-) {
+export function sharpen(texture, { renderer = null, color, repeat = null, wrap = null, mipmaps = true, aniso = null, bias = null } = {}) {
   if (!texture?.isTexture) return texture;
   if (Number.isFinite(bias)) texture.userData.mipBias = bias;
   const max = renderer?.capabilities?.getMaxAnisotropy?.() ?? 16;
@@ -101,8 +63,7 @@ export function sharpen(
   if (color === true) texture.colorSpace = THREE.SRGBColorSpace;
   else if (color === false) texture.colorSpace = THREE.NoColorSpace;
   if (wrap === true) texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-  else if (wrap === false)
-    texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
+  else if (wrap === false) texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
   if (repeat) {
     if (wrap == null) texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.repeat.set(repeat[0], repeat[1]);
@@ -131,11 +92,7 @@ export function sharpenTree(root, opts = {}) {
   if (!root?.traverse) return root;
   const seen = new Set();
   root.traverse((o) => {
-    const mats = Array.isArray(o.material)
-      ? o.material
-      : o.material
-        ? [o.material]
-        : [];
+    const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
     for (const m of mats) {
       if (seen.has(m)) continue;
       seen.add(m);
@@ -147,13 +104,13 @@ export function sharpenTree(root, opts = {}) {
 
 // The smaller file for a smaller tier: variant('/t/day.webp', '-sm', true)
 // is '/t/day-sm.webp'; with `use` false the URL comes back as it is.
-export function variant(url, suffix = "-sm", use = true) {
+export function variant(url, suffix = '-sm', use = true) {
   if (!use || !suffix) return url;
   const q = url.search(/[?#]/);
   const path = q < 0 ? url : url.slice(0, q);
-  const tail = q < 0 ? "" : url.slice(q);
-  const dot = path.lastIndexOf(".");
-  const slash = path.lastIndexOf("/");
+  const tail = q < 0 ? '' : url.slice(q);
+  const dot = path.lastIndexOf('.');
+  const slash = path.lastIndexOf('/');
   if (dot <= slash) return `${path}${suffix}${tail}`;
   return `${path.slice(0, dot)}${suffix}${path.slice(dot)}${tail}`;
 }
@@ -161,10 +118,7 @@ export function variant(url, suffix = "-sm", use = true) {
 // Whether this browser decodes images off the main thread well enough to use
 // (three's own GLTFLoader draws the same line: not Safari before 17, not
 // Firefox before 98, and only where createImageBitmap exists).
-export function imageBitmapOk(
-  ua = typeof navigator !== "undefined" ? navigator.userAgent : "",
-  has = typeof createImageBitmap !== "undefined",
-) {
+export function imageBitmapOk(ua = typeof navigator !== 'undefined' ? navigator.userAgent : '', has = typeof createImageBitmap !== 'undefined') {
   if (!has) return false;
   const safari = /^((?!chrome|android).)*safari/i.test(ua);
   if (safari) {
@@ -186,10 +140,7 @@ const loaders = () => {
       // decoded the way a TextureLoader image is drawn: flipped for GL's
       // bottom-up rows (an ImageBitmap can't be flipped at upload), alpha
       // kept straight
-      bitmapLoader.setOptions({
-        imageOrientation: "flipY",
-        premultiplyAlpha: "none",
-      });
+      bitmapLoader.setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none' });
     }
   }
   return { bitmap: bitmapLoader, plain: plainLoader };
@@ -202,10 +153,7 @@ const loaders = () => {
 // (clone it where two need it to differ). Rejects if the file can't be had
 // (and forgets it, so a later try asks again).
 const cache = new Map(); // url → Promise<Texture>
-export function loadTexture(
-  url,
-  { renderer = null, color = true, ...rest } = {},
-) {
+export function loadTexture(url, { renderer = null, color = true, ...rest } = {}) {
   if (!cache.has(url)) {
     const { bitmap, plain } = loaders();
     // a GPU-compressed texture (KTX2) goes through the shared KTX2 loader,
@@ -215,18 +163,13 @@ export function loadTexture(
     // file: the same bytes, so the same texture; then decoded as it always was)
     const p = loadBytes(url).then(async (buf) => {
       if (/\.ktx2(?:[?#]|$)/i.test(url)) {
-        const k = await import("./gltf").then(({ ktx2Loader }) =>
-          ktx2Loader({ renderer }),
-        );
+        const k = await import('./gltf').then(({ ktx2Loader }) => ktx2Loader({ renderer }));
         return new Promise((resolve, reject) => k.parse(buf, resolve, reject));
       }
       const blob = new Blob([buf], { type: imageType(url) });
       if (bitmap) {
         // (ImageBitmapLoader's own decode, from bytes already here)
-        const img = await createImageBitmap(blob, {
-          ...bitmap.options,
-          colorSpaceConversion: "none",
-        });
+        const img = await createImageBitmap(blob, { ...bitmap.options, colorSpaceConversion: 'none' });
         const t = new THREE.Texture(img);
         t.flipY = false; // (the bitmap was flipped as it was decoded)
         return t;
@@ -240,12 +183,10 @@ export function loadTexture(
     });
     cache.set(
       url,
-      p
-        .then((t) => sharpen(t, { renderer, color, ...rest }))
-        .catch((e) => {
-          cache.delete(url);
-          throw e;
-        }),
+      p.then((t) => sharpen(t, { renderer, color, ...rest })).catch((e) => {
+        cache.delete(url);
+        throw e;
+      }),
     );
   }
   return cache.get(url);
@@ -265,29 +206,21 @@ export function texturesOf(what, into = new Set()) {
   else if (what.isTexture) add(what);
   else if (what.traverse) {
     what.traverse((o) => {
-      const mats = Array.isArray(o.material)
-        ? o.material
-        : o.material
-          ? [o.material]
-          : [];
+      const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
       for (const m of mats) {
         for (const slot of MAP_SLOTS) add(m[slot]);
-        if (m.uniforms)
-          for (const u of Object.values(m.uniforms)) add(u?.value);
+        if (m.uniforms) for (const u of Object.values(m.uniforms)) add(u?.value);
       }
     });
   } else if (what.isMaterial) {
     for (const slot of MAP_SLOTS) add(what[slot]);
-  } else if (typeof what === "object") {
+  } else if (typeof what === 'object') {
     for (const v of Object.values(what)) if (v?.isTexture) add(v);
   }
   return into;
 }
 
-const whenIdle = (fn) =>
-  typeof requestIdleCallback === "function"
-    ? requestIdleCallback(fn, { timeout: 1000 })
-    : setTimeout(() => fn({ timeRemaining: () => 8 }), 32);
+const whenIdle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 1000 }) : setTimeout(() => fn({ timeRemaining: () => 8 }), 32));
 
 // Upload every texture under `root` (or in a list, or a set) ahead of the
 // first frame that shows them, so that frame doesn't pay for it. All at
@@ -315,10 +248,7 @@ export function warm(renderer, what, { idle = false, perSlice = 2 } = {}) {
   return new Promise((resolve) => {
     const slice = (deadline) => {
       let done = 0;
-      while (
-        list.length &&
-        (done < perSlice || (deadline?.timeRemaining?.() ?? 0) > 4)
-      ) {
+      while (list.length && (done < perSlice || (deadline?.timeRemaining?.() ?? 0) > 4)) {
         upload(list.shift());
         done += 1;
       }
@@ -338,10 +268,10 @@ export function warm(renderer, what, { idle = false, perSlice = 2 } = {}) {
 // smaller. A painter that works on pixels itself (getImageData) reads `k`.
 export function detailCanvas(w, h = w, { level, max } = {}) {
   const k = texScale(Math.max(w, h), { level, max });
-  const canvas = document.createElement("canvas");
+  const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(w * k));
   canvas.height = Math.max(1, Math.round(h * k));
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext('2d');
   ctx.scale(k, k);
   return { canvas, ctx, k };
 }
@@ -363,22 +293,16 @@ export function fitSize(width, height, cap) {
 // counting its last. Pure.
 export function mipsOver(levels, cap) {
   let n = 0;
-  while (
-    n < levels.length - 1 &&
-    Math.max(levels[n].width, levels[n].height) > cap
-  )
-    n += 1;
+  while (n < levels.length - 1 && Math.max(levels[n].width, levels[n].height) > cap) n += 1;
   return n;
 }
 
 // Something a canvas can draw: a decoded image, a bitmap, another canvas.
 const drawable = (img) =>
-  (typeof ImageBitmap !== "undefined" && img instanceof ImageBitmap) ||
-  (typeof HTMLImageElement !== "undefined" &&
-    img instanceof HTMLImageElement) ||
-  (typeof HTMLCanvasElement !== "undefined" &&
-    img instanceof HTMLCanvasElement) ||
-  (typeof OffscreenCanvas !== "undefined" && img instanceof OffscreenCanvas);
+  (typeof ImageBitmap !== 'undefined' && img instanceof ImageBitmap) ||
+  (typeof HTMLImageElement !== 'undefined' && img instanceof HTMLImageElement) ||
+  (typeof HTMLCanvasElement !== 'undefined' && img instanceof HTMLCanvasElement) ||
+  (typeof OffscreenCanvas !== 'undefined' && img instanceof OffscreenCanvas);
 
 // A texture brought under `cap` texels a side before it reaches the
 // graphics chip: an image halved on a canvas (the texture's source changed
@@ -393,30 +317,20 @@ export function fitTexture(texture, cap) {
     const drop = mipsOver(texture.mipmaps ?? [], cap);
     if (!drop) return false;
     texture.mipmaps = texture.mipmaps.slice(drop);
-    texture.image = {
-      ...texture.image,
-      width: texture.mipmaps[0].width,
-      height: texture.mipmaps[0].height,
-    };
+    texture.image = { ...texture.image, width: texture.mipmaps[0].width, height: texture.mipmaps[0].height };
     texture.needsUpdate = true;
     return true;
   }
-  if (
-    texture.isDataTexture ||
-    texture.isVideoTexture ||
-    texture.isRenderTargetTexture ||
-    typeof document === "undefined"
-  )
-    return false;
+  if (texture.isDataTexture || texture.isVideoTexture || texture.isRenderTargetTexture || typeof document === 'undefined') return false;
   const img = texture.source?.data ?? texture.image;
   const size = fitSize(img?.width, img?.height, cap);
   if (!size || !drawable(img)) return false;
-  const c = document.createElement("canvas");
+  const c = document.createElement('canvas');
   c.width = size.width;
   c.height = size.height;
-  const ctx = c.getContext("2d");
+  const ctx = c.getContext('2d');
   ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = "high";
+  ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(img, 0, 0, size.width, size.height);
   texture.source.data = c;
   texture.needsUpdate = true;
@@ -432,11 +346,7 @@ export function fitTextures(root, cap = modelTexCap()) {
   const seen = new Set();
   let n = 0;
   root.traverse((o) => {
-    const mats = Array.isArray(o.material)
-      ? o.material
-      : o.material
-        ? [o.material]
-        : [];
+    const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
     for (const m of mats) {
       if (m.transparent || m.alphaTest > 0 || m.alphaMap) continue;
       for (const slot of MAP_SLOTS) {
@@ -556,23 +466,12 @@ export function coverageMips(image, { cut = 0.3 } = {}) {
 // pixels a canvas won't give up (a tainted one), is left to make its own.
 // Returns the texture.
 export function coverageTexture(texture, { cut = 0.3 } = {}) {
-  if (
-    !texture?.isTexture ||
-    texture.isDataTexture ||
-    texture.isCompressedTexture ||
-    texture.isVideoTexture ||
-    typeof document === "undefined"
-  )
-    return texture;
+  if (!texture?.isTexture || texture.isDataTexture || texture.isCompressedTexture || texture.isVideoTexture || typeof document === 'undefined') return texture;
   const img = texture.image;
-  if (
-    !(img?.width > 0 && img?.height > 0) ||
-    !(drawable(img) || typeof img.getContext === "function")
-  )
-    return texture;
+  if (!(img?.width > 0 && img?.height > 0) || !(drawable(img) || typeof img.getContext === 'function')) return texture;
   const { width, height } = img;
   const canvas = (w, h) => {
-    const c = document.createElement("canvas");
+    const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
     return c;
@@ -581,15 +480,14 @@ export function coverageTexture(texture, { cut = 0.3 } = {}) {
   let first = img;
   try {
     const c = canvas(width, height);
-    const ctx = c.getContext("2d");
+    const ctx = c.getContext('2d');
     ctx.drawImage(img, 0, 0);
     data = ctx.getImageData(0, 0, width, height).data;
     // (a bitmap can't share a chain with canvases: three sets no row order
     // for a bitmap's texture, so the canvases under it would go up in
     // whatever order the texture before it left, as often as not upside
     // down. The canvas it was read off stands for it, top level too.)
-    if (typeof ImageBitmap !== "undefined" && img instanceof ImageBitmap)
-      first = c;
+    if (typeof ImageBitmap !== 'undefined' && img instanceof ImageBitmap) first = c;
   } catch {
     return texture;
   }
@@ -597,7 +495,7 @@ export function coverageTexture(texture, { cut = 0.3 } = {}) {
   const { mipmaps } = coverageMips({ width, height, data }, { cut });
   const painted = mipmaps.slice(1).map((m) => {
     const c = canvas(m.width, m.height);
-    const ctx = c.getContext("2d");
+    const ctx = c.getContext('2d');
     const out = ctx.createImageData?.(m.width, m.height);
     if (out?.data?.length === m.data.length) {
       out.data.set(m.data);
