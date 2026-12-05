@@ -387,10 +387,14 @@ void main() {
 
 // ── The black hole ──
 
-// the thin ring of light at the shadow's edge, and the far side of the disk
-// bent round the shadow: over the top where the disk tips away, a fainter
-// arc under the bottom, a whole ring when you look down on the disk; the
-// side of the disk coming toward you brighter
+// the ring of light at the shadow's edge and the far side of the disk bent
+// round the shadow: a hair-thin photon ring, white-hot, with a fainter one
+// just outside it and a glow falling away from both; the far side of the
+// disk bent up over the top where the disk tips away (hot white at its
+// inner edge, gold, then ember out to its outer), a thinner arc under the
+// bottom, a whole ring when you look down on the disk; the side of it
+// coming toward you brighter. Bright enough to bloom: the light of the
+// whole map's hottest thing, not a pale band round a hole
 export const PHOTON_VERT = `
 uniform float uR;
 uniform vec3 uDiskN;
@@ -426,34 +430,57 @@ varying vec2 vSide;
 varying float vIncl;
 ${COMMON}
 ${NOISE_GLSL}
+// a line \`w\` wide at \`at\`, never thinner than the pixel it's on (wider
+// and dimmer then, so a far one doesn't shimmer in and out)
+float line(float x, float at, float w, float px) {
+  float ww = max(w, px * 0.9);
+  float k = (x - at) / ww;
+  return exp(-k * k) * sqrt(w / ww);
+}
 void main() {
   float l = length(vC);
   float r = l / vSil;
-  if (r < 0.98) discard;
+  if (r < 0.985) discard;
   vec2 dir = vC / max(l, 1e-4);
+  float x = r - 1.0;
+  float px = fwidth(r);
   float edgeOn = 1.0 - vIncl;
-  float beam = 1.0 + 0.6 * dot(dir, vSide) * edgeOn;
-  // the photon ring
-  float pr = exp(-abs(r - 1.022) * 90.0) * 1.35 + exp(-max(r - 1.0, 0.0) * 18.0) * 0.12;
-  // the bent image of the disk's far side
+  // the side coming toward you brighter, the other dimmer
+  float b = 1.0 + 0.55 * dot(dir, vSide) * (0.35 + 0.65 * edgeOn);
+  float beam = b * b;
+  // the photon ring and its fainter twin, and their glow
+  float ring = line(x, 0.012, 0.008, px) * 3.4 + line(x, 0.036, 0.006, px) * 0.8;
+  float glow = exp(-max(x, 0.0) * 24.0) * 0.6 + exp(-max(x, 0.0) * 5.5) * 0.12;
+  // the far side of the disk bent round it
   float s = dot(dir, vUp);
-  float top = mix(0.55, smoothstep(-0.3, 0.95, s), edgeOn);
-  float bottom = mix(0.55, smoothstep(-0.3, 0.95, -s) * 0.5, edgeOn);
-  float spread = 0.1 + 0.42 * edgeOn * max(s, 0.0) * max(s, 0.0) + 0.12 * vIncl;
-  float arcT = smoothstep(1.04, 1.09, r) * (1.0 - smoothstep(1.08 + spread * 0.55, 1.1 + spread, r)) * top;
-  float arcB = smoothstep(1.04, 1.08, r) * (1.0 - smoothstep(1.09, 1.16, r)) * bottom;
-  // streaks round it, as the disk has
-  float n = snoise(vec3(dir * 1.6, r * 16.0 - uTime * 0.3)) * 0.5 + 0.5;
-  float arcs = (arcT + arcB) * (0.5 + 0.75 * n);
-  vec3 hot = vec3(1.0, 0.86, 0.66);
-  vec3 warm = vec3(1.0, 0.42, 0.13);
-  vec3 col = mix(hot, warm, smoothstep(1.06, 1.5, r)) * arcs * 0.95 * beam * beam;
-  col += vec3(1.0, 0.9, 0.76) * pr * (0.75 + 0.35 * beam);
-  col *= 1.0 - smoothstep(uReach * 0.7, uReach, r);
+  float top = mix(0.6, smoothstep(-0.35, 0.9, s), edgeOn);
+  float bottom = mix(0.6, smoothstep(-0.35, 0.9, -s) * 0.55, edgeOn);
+  float spread = 0.08 + 0.36 * edgeOn * max(s, 0.0) * max(s, 0.0) + 0.3 * vIncl; // (wider looked down on: the gap inside the disk's inner edge filled with its far side's light, not bare sky)
+  float ta = (x - 0.05) / spread; // (0 at its inner edge, 1 at its outer)
+  float arcT = smoothstep(-0.04, 0.08, ta) * (1.0 - smoothstep(0.5, 1.0, ta)) * top;
+  float tb = (x - 0.045) / 0.075;
+  float arcB = smoothstep(-0.05, 0.12, tb) * (1.0 - smoothstep(0.45, 1.0, tb)) * bottom;
+  // streaks round it, as the disk has, and finer threads in them
+  float n = snoise(vec3(dir * 1.6, x * 20.0 - uTime * 0.3)) * 0.5 + 0.5;
+  float f = snoise(vec3(dir * 7.0, x * 70.0 + uTime * 0.12)) * 0.5 + 0.5;
+  float streak = 0.5 + 0.7 * n * (0.65 + 0.35 * f);
+  float heat = clamp(ta, 0.0, 1.0);
+  vec3 arc = mix(vec3(1.0, 0.93, 0.82), vec3(1.0, 0.6, 0.22), smoothstep(0.0, 0.45, heat));
+  arc = mix(arc, vec3(0.92, 0.27, 0.07), smoothstep(0.45, 1.0, heat));
+  vec3 col = arc * (arcT * (1.7 - 1.0 * heat) + arcB * 1.1) * streak * beam;
+  col += vec3(1.0, 0.91, 0.76) * ring * (0.55 + 0.45 * beam);
+  col += vec3(1.0, 0.68, 0.36) * glow * (0.6 + 0.4 * beam);
+  col *= 1.0 - smoothstep(uReach * 0.6, uReach, r);
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`;
 
+// the accretion disk: hot as it nears the shadow (a thin disk's heat goes
+// as its radius to the −¾, its light as the cube), so a blaze of blue-white
+// at its inner edge, white, gold, orange and embers of red at its rim; its
+// inner parts going round faster, in streaks and finer threads; much
+// brighter and bluer where it comes toward you, dimmer and redder going
+// away; brighter seen edge-on, where more of it is along the line of sight
 export const DISK_VERT = RING_VERT;
 export const DISK_FRAG = `
 uniform float uTime;
@@ -471,7 +498,11 @@ vec2 turn(vec2 v, float a) {
   return vec2(c * v.x - s * v.y, s * v.x + c * v.y);
 }
 float streaks(vec2 dir, float rho, float seed) {
-  return snoise(vec3(dir * 1.7, rho * 0.11 + seed)) * 0.6 + snoise(vec3(dir * 4.5, rho * 0.42 + seed)) * 0.4;
+  return snoise(vec3(dir * 1.7, rho * 0.11 + seed)) * 0.65 + snoise(vec3(dir * 4.5, rho * 0.42 + seed)) * 0.35;
+}
+// and broad clumps of hotter and thinner gas in them, so it isn't a record's grooves
+float clumps(vec2 dir, float rho, float seed) {
+  return snoise(vec3(dir * 2.6, rho * 0.03 + seed + 11.0));
 }
 void main() {
   vec2 p = vLocal.xz;
@@ -489,28 +520,41 @@ void main() {
   float wa = 1.0 - abs(2.0 * fa - 1.0);
   // (the streaks by the disk's own size, the Maw's 120 across its inner edge: a bigger hole's are as many)
   float rn = rho * (120.0 / uInner);
-  float n = mix(streaks(turn(dir, omega * fb * 18.0), rn, 7.3), streaks(turn(dir, omega * fa * 18.0), rn, 0.0), wa);
-  float heat = 1.0 - u;
-  float h2 = heat * heat;
-  vec3 col = mix(vec3(0.85, 0.16, 0.05), vec3(1.0, 0.5, 0.16), smoothstep(0.0, 0.45, heat));
-  col = mix(col, vec3(1.0, 0.86, 0.66), smoothstep(0.5, 0.85, heat));
-  col = mix(col, vec3(0.82, 0.9, 1.0), smoothstep(0.86, 1.0, heat));
-  float bright = 0.05 + 0.3 * h2 + 0.65 * h2 * h2 * h2;
-  float dens = 0.3 + 0.9 * smoothstep(-0.6, 0.7, n);
-  // brighter, and bluer, where it comes toward you
+  vec2 da = turn(dir, omega * fa * 18.0);
+  vec2 db = turn(dir, omega * fb * 18.0);
+  float n = mix(streaks(db, rn, 7.3), streaks(da, rn, 0.0), wa);
+  float c = mix(clumps(db, rn, 7.3), clumps(da, rn, 0.0), wa);
+  // its heat, by how far in: 1 at the inner edge
+  float q = uInner / rho;
+  float heat = pow(q, 0.75);
+  vec3 col = mix(vec3(0.7, 0.12, 0.04), vec3(1.0, 0.42, 0.12), smoothstep(0.3, 0.5, heat));
+  col = mix(col, vec3(1.0, 0.7, 0.34), smoothstep(0.5, 0.68, heat));
+  col = mix(col, vec3(1.0, 0.92, 0.8), smoothstep(0.68, 0.88, heat));
+  col = mix(col, vec3(0.86, 0.92, 1.0), smoothstep(0.9, 1.0, heat));
+  float bright = 0.05 + 2.3 * q * q * q + 0.35 * q;
+  float dens = (0.6 + 0.5 * smoothstep(-0.65, 0.75, n)) * (0.6 + 0.6 * smoothstep(-0.55, 0.6, c));
+  // much brighter, and bluer, where it comes toward you; dimmer and redder going away
   vec3 nd = nrm(vN);
   vec3 V = nrm(cameraPosition - vW);
   vec3 vel = nrm(cross(nd, vW - vCentre));
-  float g = 1.0 + 0.45 * dot(vel, V);
-  float beam = g * g;
-  col = mix(col * vec3(1.15, 0.78, 0.6), col * vec3(0.82, 0.95, 1.2), smoothstep(0.6, 1.4, g));
+  float g = 1.0 + 0.42 * dot(vel, V);
+  float beam = g * g * g;
+  col = mix(col * vec3(1.15, 0.72, 0.52), col * vec3(0.85, 0.96, 1.2), smoothstep(0.62, 1.38, g));
   // thin, so brighter seen edge-on (more of it along the line of sight)
   float graze = min(1.0 / max(abs(dot(nd, V)), 0.15), 3.0);
-  float edge = smoothstep(0.0, 0.035, u) * (1.0 - smoothstep(0.5, 1.0, u));
-  gl_FragColor = vec4(col * bright * dens * beam * edge * mix(1.0, graze, 0.3), 1.0);
+  // its inner edge, where it falls in: a bright lip, and no hard cut
+  float lip = 1.0 + 1.4 * exp(-u * 45.0);
+  float edge = smoothstep(0.0, 0.012, u) * (1.0 - smoothstep(0.4, 1.0, u));
+  vec3 light = col * bright * dens * beam * lip * edge * mix(1.0, graze, 0.3);
+  // (where it's too faint to see, it isn't there: no depth written, nothing behind it hidden)
+  if (max(light.r, max(light.g, light.b)) < 0.004) discard;
+  gl_FragColor = vec4(light, 1.0);
   #include <colorspace_fragment>
 }`;
 
+// the jets: a narrow bright spine down each axis, hottest by the hole, with
+// knots of light running out along it, in a faint sheath; kept off the
+// shadow wherever it lies across it (the shadow stays black)
 export const JET_VERT = `
 uniform float uBase;
 uniform float uLen;
@@ -539,18 +583,22 @@ varying vec3 vCentre;
 ${COMMON}
 ${NOISE_GLSL}
 void main() {
-  // kept off the shadow, wherever it lies across it (the shadow stays black)
   vec3 ray = nrm(vW - cameraPosition);
   vec3 oc = vCentre - cameraPosition;
   float along = dot(oc, ray);
   float miss = sqrt(max(dot(oc, oc) - along * along, 0.0));
   float clear = smoothstep(uShadow * 1.05, uShadow * 1.8, miss);
   float facing = abs(dot(nrm(vNW), nrm(cameraPosition - vW)));
-  float core = facing * facing;
-  float n = snoise(vec3(vXZ * (0.18 * 75.0 / uShadow), vAlong * 7.0 - uTime * 0.9)) * 0.5 + 0.5; // (by the shadow's size, the Maw's 75)
-  float fade = (1.0 - smoothstep(0.05, 1.0, vAlong)) * smoothstep(0.0, 0.06, vAlong);
-  vec3 col = mix(vec3(0.7, 0.85, 1.9), vec3(0.35, 0.3, 1.1), sat(vAlong * 1.4));
-  gl_FragColor = vec4(col * core * fade * clear * (0.45 + 0.8 * n) * 0.04, 1.0);
+  float f2 = facing * facing;
+  float f8 = f2 * f2 * f2 * f2;
+  float spine = f8 * f8 * f8; // (a narrow line down its middle: facing²⁴)
+  float n = snoise(vec3(vXZ * (0.18 * 75.0 / uShadow), vAlong * 9.0 - uTime * 1.2)) * 0.5 + 0.5; // (by the shadow's size, the Maw's 75)
+  float knots = 0.55 + 0.45 * sin(vAlong * 44.0 - uTime * 2.6 + n * 2.0);
+  float fade = (1.0 - smoothstep(0.1, 1.0, vAlong)) * smoothstep(0.0, 0.05, vAlong);
+  float hot = exp(-vAlong * 3.5);
+  vec3 col = mix(vec3(0.8, 0.9, 1.6), vec3(0.4, 0.34, 1.15), sat(vAlong * 1.3));
+  float k = spine * (0.3 + 1.8 * hot) * knots + f8 * 0.12 * (0.35 + n) + f2 * 0.025;
+  gl_FragColor = vec4(col * k * fade * clear * 0.32, 1.0);
   #include <colorspace_fragment>
 }`;
 

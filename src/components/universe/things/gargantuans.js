@@ -238,7 +238,10 @@ export function createGiantDrawer(kind, group, { prepare, budget = () => null } 
         }
         b.group.visible = true;
         for (const m of b.materials) {
-          if (m.userData.blend) m.blendAlpha = k; // (a shader's light, faded by its blend: blackHole.js)
+          if (m.userData.blend) {
+            m.blendAlpha = k; // (a shader's light, faded by its blend: blackHole.js)
+            if (m.userData.depthWhole) m.depthWrite = k >= 1; // (its disk where it is in depth, once it's whole)
+          }
           else m.opacity = (m.userData.opacity ?? 1) * k;
         }
         if (b.uTime) b.uTime.value = t;

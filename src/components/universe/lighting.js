@@ -26,7 +26,8 @@
 // Core) the numbers are the ones they were.
 //
 // STARS → [{ id, at, r, colour, strength, reach, full }]: the stars drawn
-// GLOWS → the same, for a neighbourhood's glow (`glow: true`); LIGHTS → both
+// GLOWS → the same, for a neighbourhood's glow (`glow: true`); HOLES → the
+// same, for a black hole's disk (HOLE_LIGHT's numbers, `glow: true`); LIGHTS → all three
 // weightOf(star, point) → its weight there
 // shareOf(star, point) → how much of the key's full strength the star gives there, 0 … 1:
 //   by the square past its `full` (a star with none, a generated one handed in without it or
@@ -85,7 +86,15 @@ export const STARS = [
 // a light alone, no star to flare or be eclipsed; LIGHTS is both, what lights a point
 // (its light whole out past its worlds, 8,700 at the furthest: they are lit as they were)
 export const GLOWS = NEIGHBOURHOODS.filter((n) => n.light).map((n) => ({ id: `glow:${n.id}`, at: offsetFrom(n, n.light.at), r: 50, colour: n.light.colour, strength: 0.8, reach: 7000 * SPREAD, full: FULL.glow, glow: true }));
-export const LIGHTS = [...STARS, ...GLOWS];
+// and a black hole's disk lights what's near it (the Maw's, deep.js): a glow's
+// light, no star to flare or be eclipsed, gold as its disk burns; whole out
+// to twice its pull's reach (maw.js's is ten shadows), then by the square,
+// at the key's floor from about thirty shadows and gone past eighty.
+// (Without it the home sun's far dusk lit a ship by the Maw, the disk
+// blazing beside it and lighting nothing.)
+export const HOLE_LIGHT = Object.freeze({ colour: '#ffbe78', strength: 0.3, full: 20, reach: 80 });
+export const HOLES = WONDERS.filter((w) => w.kind === 'black-hole').map((w) => ({ id: `glow:${w.id}`, at: w.at, r: w.disk, colour: HOLE_LIGHT.colour, strength: HOLE_LIGHT.strength, reach: w.r * HOLE_LIGHT.reach, full: w.r * HOLE_LIGHT.full, glow: true }));
+export const LIGHTS = [...STARS, ...GLOWS, ...HOLES];
 const HOME = STARS[0];
 const NEBULAE = WONDERS.filter((w) => w.kind === 'nebula');
 

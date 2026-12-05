@@ -24,7 +24,10 @@
 // over (`stock`), so the first of a kind to fly doesn't stall a frame being
 // built.
 //
-// createFleet({ prepare(object) → Promise, build(kind) → model, glb, load }) → { want(kinds), loaded(kind), isModel(kind), has(kind), make(kind) → model, stock(kind, model), stocked(kind) → how many, prepare (settable), dispose() }
+// createFleet({ prepare(object) → Promise, build(kind) → model, glb, load, dress(kind, holder) }) → { want(kinds), loaded(kind), isModel(kind), has(kind), make(kind) → model, stock(kind, model), stocked(kind) → how many, prepare (settable), dispose() }
+// dress: anything more a loaded model's materials are taught (the capital
+// ships' light, capitalLight.js), on its template as it comes, before its
+// shaders are made, so every copy of it shares them and none stalls a frame
 // A model is { group, size (its box, 1 long in z as buildTraffic's are),
 // fit (what to scale it by, times the size it flies at: 1 for a ship, whose
 // size is its length, or what makes its biggest side 1 for a station, a ship
@@ -71,7 +74,7 @@ export const GLB = {
 // which are models, GLB's unless another fleet has more, as the galaxy's
 // hunters are, galaxy/models.js; and `load` is the page's one parse of a
 // file, gltfCache.js, unless a test hands in its own)
-export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, load = loadGLTF } = {}) {
+export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, load = loadGLTF, dress = null } = {}) {
   const templates = {};
   const stocked = {}; // kind → built ones made ahead, handed out first
   const loading = new Set();
@@ -117,6 +120,7 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
                 m.emissiveIntensity = 3.2;
               } else if (m.emissiveMap) m.emissiveIntensity = 2.4;
             });
+            dress?.(kind, holder);
             const ready = () => {
               if (dead) return;
               templates[kind] = { holder, size: size.multiplyScalar(k) };

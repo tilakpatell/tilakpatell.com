@@ -287,6 +287,7 @@ import { createPayLedger, hunterEarn } from './earnRules';
 import { contact, keptSpeed } from '../../lib/combat/contact';
 import { createKeepOut } from '../../lib/combat/keepOut';
 import { LENGTH as CAPITAL_LENGTH } from './capitalRules';
+import { createCapitalLight } from './capitalLight';
 import { createShipHits, ramNote, solidsWith } from './shipHits';
 
 const BOLTS = 40; // shots in flight at once (a spread throws five)
@@ -933,7 +934,8 @@ export async function create(canvas, ctx) {
     return out;
   };
   // everyone else out here (none with reduced motion), and the pops when a shot hits one
-  const fleet = createFleet(); // the ships that are models, shared
+  const capitalLight = createCapitalLight(); // (a capital ship's hull lit to read in the dark: capitalLight.js)
+  const fleet = createFleet({ dress: capitalLight.dress }); // the ships that are models, shared
   // and their hit shapes, made from what the fleet draws: a shot meets the ship you see, not a ball round its middle (hitHulls.js)
   const hitHulls = createHitHulls({ fleet, big: (kind) => Boolean(TRAFFIC_TYPES[kind]?.big) || kind in CAPITAL_LENGTH, capital: (kind) => kind in CAPITAL_LENGTH });
   // every ship's engines alight with its throttle, yours, the traffic's and
@@ -3623,7 +3625,7 @@ export async function create(canvas, ctx) {
     map.worldToLocal(lensCam.copy(camera.position)).sub(L.at);
     const facing = Math.sign(lensCam.dot(lensN)) || 1;
     const twist = -(0.1 + 0.45 * state.pull + 1.6 * plunge) * facing;
-    post.lens((lensAt.x + 1) / 2, (lensAt.y + 1) / 2, r, { front, twist, black: edge });
+    post.lens((lensAt.x + 1) / 2, (lensAt.y + 1) / 2, r, { front, twist, black: edge, ring: fade * (1 - plunge) }); // (and its photon ring on that edge, going as the camera goes in)
   };
 
   // the flight cluster (the HUD kit's, as the galaxy has it): the shields in
@@ -5020,6 +5022,7 @@ export async function create(canvas, ctx) {
     // and your ship's edges catch the fill's light, so it stands off the dark
     // (livery.js: in the key's complement, so the outline is a line of light)
     state.model?.rim({ colour: fill.color, dir: lightNow.fill, key: key.color });
+    capitalLight.rim({ colour: fill.color, dir: lightNow.fill, key: key.color });
   };
 
   // the runtime’s quality level on everything that follows it (./qualityStep.js)
@@ -6517,6 +6520,7 @@ export async function create(canvas, ctx) {
       mines.dispose();
       events.dispose();
       fleet.dispose();
+      capitalLight.dispose();
       deep.dispose();
       farStars.dispose();
       landmarks.dispose();

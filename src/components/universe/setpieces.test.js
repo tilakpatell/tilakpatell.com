@@ -1,13 +1,27 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CAPITAL_WAIT, STAR_DESTROYER, createSetPieces, destroyerSpot } from './setpieces';
-import { ARRIVAL, arrivalHeading } from './capitalRules';
+import { ARRIVAL, ARRIVAL_TRIES, arrival, arrivalHeading } from './capitalRules';
 import { FOV, chaseDist } from './flight';
 import { GOALS, SOLIDS, parkAt } from './ship';
 import { ORDER } from './layout';
 import { RIFT_R } from './nav';
 
 const clear = (spot) => SOLIDS.every((o) => Math.hypot(spot[0] - o.at[0], spot[1] - o.at[1], spot[2] - o.at[2]) > o.r + STAR_DESTROYER * 0.6);
+// a ship at `at` pointing `heading`, its nose, stern and middle, as the chase
+// camera behind a ship at { x, z } facing −z sees them: each inside the
+// frame's width (with a margin), and in front of the camera
+// (the camera: chaseDist behind the ship and a little above, 34° tall, on a 16:9 screen)
+const inFrame = (ship, at, heading) => {
+  const back = chaseDist();
+  const tan = Math.tan((FOV * Math.PI) / 360);
+  const nose = [-Math.sin(heading), -Math.cos(heading)];
+  return [-0.5, 0, 0.5].every((k) => {
+    const px = at[0] - ship.x + nose[0] * STAR_DESTROYER * k;
+    const depth = ship.z + back - (at[2] + nose[1] * STAR_DESTROYER * k);
+    return depth > 0 && Math.abs(px / depth) < tan * (16 / 9) * 0.9;
+  });
+};
 
 describe('where the Star Destroyer drops in', () => {
   it('ahead of the ship, below it and off to the side asked, in open space', () => {
@@ -19,22 +33,14 @@ describe('where the Star Destroyer drops in', () => {
   });
 
   it('comes in whole in the chase camera’s frame, its tower under your eye: its deck seen from above, not a slab edge on', () => {
-    // (the camera: chaseDist behind the ship and a little above, 34° tall, on a 16:9 screen)
-    const back = chaseDist();
-    const tan = Math.tan((FOV * Math.PI) / 360);
-    const aspect = 16 / 9;
     for (const side of [-1, 1]) {
       const ship = { x: 0, y: 0, z: 1000, heading: 0 };
       const at = destroyerSpot(ship, side, []);
       const h = arrivalHeading(ship.heading, side);
+      expect(arrival(ship, side, [], STAR_DESTROYER)).toEqual({ at, heading: h });
       // its nose and stern, and its middle, as the camera sees them
+      expect(inFrame(ship, at, h), `${side}`).toBe(true);
       const nose = [-Math.sin(h), -Math.cos(h)];
-      for (const k of [-0.5, 0, 0.5]) {
-        const px = at[0] + nose[0] * STAR_DESTROYER * k;
-        const depth = ship.z + back - (at[2] + nose[1] * STAR_DESTROYER * k);
-        expect(depth).toBeGreaterThan(0);
-        expect(Math.abs(px / depth), `${side} ${k}`).toBeLessThan(tan * aspect * 0.9); // (inside the frame's width, with a margin)
-      }
       // looked down on: its bridge tower (its top about a seventh of its length over its middle) under your eye
       expect(ship.y - at[1]).toBeGreaterThan(STAR_DESTROYER * 0.15);
       // its bow turned toward you from straight across your way
@@ -42,6 +48,37 @@ describe('where the Star Destroyer drops in', () => {
       expect(across).toBeLessThan(0.95);
       expect(nose[1]).toBeGreaterThan(0); // (+z: back toward the ship, which faces −z)
     }
+  });
+
+  it('with something big where it would come, it comes further out or a little more aside, still whole in the frame', () => {
+    const ship = { x: 0, y: 0, z: 1000, heading: 0 };
+    // every spot it tries before going off to the side is in the frame
+    for (const [ahead, aside] of ARRIVAL_TRIES.slice(0, 6))
+      for (const s of [-1, 1]) {
+        const at = [s * aside, -ARRIVAL.below, ship.z - ahead];
+        expect(inFrame(ship, at, arrivalHeading(0, s)), `${ahead} ${aside} ${s}`).toBe(true);
+      }
+    // a moon on its first spot and the ones beside it: further out, not off to the side (as it was: 30 aside, half off the screen)
+    const moon = { id: 'moon', at: [0, -ARRIVAL.below, ship.z - ARRIVAL.ahead], r: 12 };
+    for (const side of [-1, 1]) {
+      const { at, heading } = arrival(ship, side, [moon], STAR_DESTROYER);
+      expect(Math.hypot(at[0] - moon.at[0], at[1] - moon.at[1], at[2] - moon.at[2])).toBeGreaterThan(moon.r + STAR_DESTROYER * 0.6);
+      expect(ship.z - at[2]).toBeGreaterThan(ARRIVAL.ahead);
+      expect(inFrame(ship, at, heading), `${side}`).toBe(true);
+    }
+  });
+
+  it('turned for the side it comes in on, and not at all with nowhere clear', () => {
+    const ship = { x: 0, y: 0, z: 1000, heading: 0 };
+    // (its spot on the right blocked, the left's clear: it comes on the left, turned for the left)
+    const rock = { id: 'rock', at: [12, -ARRIVAL.below, ship.z - ARRIVAL.ahead], r: 4 };
+    const got = arrival(ship, 1, [rock], STAR_DESTROYER);
+    expect(got.at[0]).toBeLessThan(0);
+    expect(got.heading).toBeCloseTo(arrivalHeading(0, -1), 12);
+    // inside the sun: nowhere
+    const sun = { id: 'sun', at: [0, 0, ship.z], r: 400 };
+    expect(arrival(ship, 1, [sun], STAR_DESTROYER)).toBeNull();
+    expect(destroyerSpot(ship, 1, [sun])).toBeNull();
   });
 
   it('never inside a station, planet or the sun, parked at any of them, either side', () => {
@@ -242,6 +279,15 @@ describe('the capital ship comes as itself', () => {
     return p;
   };
   const drawn = (p) => p.group.children.filter((o) => o.isGroup && o.visible && o.children[0]?.isMesh && o.children[0].geometry.type === 'BoxGeometry');
+
+  it('doesn’t come where nowhere is clear of what’s solid, and builds nothing for it', () => {
+    const fleet = fleetOf();
+    fleet.here = true;
+    vi.stubGlobal('document', { createElement: canvas });
+    const p = createSetPieces(new THREE.Group(), { fleet, solids: () => [{ id: 'sun', at: [ship.x, ship.y, ship.z], r: 400 }] });
+    expect(p.destroyer(ship)).toBeNull();
+    expect(fleet.made).toHaveLength(0);
+  });
 
   it('waits for its model, and comes as it once it’s here', () => {
     const fleet = fleetOf();

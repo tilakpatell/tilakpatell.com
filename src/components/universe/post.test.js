@@ -396,6 +396,24 @@ describe("the map's lens", () => {
   });
 });
 
+describe('a black hole’s lens', () => {
+  it('draws its photon ring on the shadow’s edge only where there’s a shadow drawn, and none when it’s off', () => {
+    const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera());
+    const u = gradeOf(post).uniforms;
+    expect(u.uLensRing.value).toBe(0);
+    post.lens(0.4, 0.6, 0.05, { front: 100, twist: 0.1, black: 0.08, ring: 0.7 });
+    expect(u.uLens.value.toArray()).toEqual([0.4, 0.6, 0.05]);
+    expect(u.uLensMore.value.toArray()).toEqual([100, 0.1, 0.08]);
+    expect(u.uLensRing.value).toBe(0.7);
+    // (no black edge to draw it on: none)
+    post.lens(0.4, 0.6, 0.05, { ring: 1 });
+    expect(u.uLensRing.value).toBe(0);
+    post.lens(0, 0, 0);
+    expect(u.uLensRing.value).toBe(0);
+    expect(gradeOf(post).material.fragmentShader).toContain('uLensRing');
+  });
+});
+
 describe('a game’s grade', () => {
   it('samples its LUT in the final pass, the house’s contrast and saturation stepping aside, and gives them back', () => {
     const post = createPost(renderer(), new THREE.Scene(), new THREE.PerspectiveCamera());

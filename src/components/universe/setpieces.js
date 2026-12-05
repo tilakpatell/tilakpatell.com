@@ -60,7 +60,7 @@ import { SOLIDS, forward } from './ship';
 import { RIFT_R, riftSpot } from './nav';
 import { SWIRL_GLSL } from '../rickmorty/swirl';
 import { createEjection } from './cme';
-import { JUMP, LENGTH, arrivalHeading, arrivalSpot, createCapital, jumpSmear } from './capitalRules';
+import { JUMP, LENGTH, arrival, arrivalSpot, createCapital, jumpSmear } from './capitalRules';
 import { bracketTexture, createHullScars, scarTexture } from '../../lib/three/fx/hullScars';
 import { pieceCapitalPose } from '../../lib/combat/pose';
 
@@ -68,8 +68,9 @@ export const STAR_DESTROYER = LENGTH.destroyer; // map units long
 
 // Where a Star Destroyer drops in by a ship ({ x, y, z, heading }), on
 // `side` (1 or −1): capitalRules.js's arrivalSpot (well ahead and a little
-// below, the whole of it in the chase camera's frame), never inside
-// anything solid. [x, y, z] in the map's space.
+// below, the whole of it in the chase camera's frame, further out first
+// when something big is there), never inside anything solid. [x, y, z] in
+// the map's space, or null with nowhere clear: then it doesn't come.
 export const destroyerSpot = (ship, side, solids = SOLIDS) => arrivalSpot(ship, side, solids, STAR_DESTROYER);
 // seconds a capital ship whose model is coming waits for it before its stand-in comes instead
 export const CAPITAL_WAIT = 20;
@@ -351,13 +352,15 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
     // its model or hit shapes are still coming (`ready`)
     destroyer(ship, kind = 'destroyer') {
       if (cap.state || !ready(kind)) return null;
+      // (nowhere clear of what's solid by you: it doesn't come)
+      const spot = arrival(ship, Math.random() < 0.5 ? -1 : 1, solids(), STAR_DESTROYER);
+      if (!spot) return null;
       // (the built one until the model's here; another side's ship, made again as this one)
       if (sd && ((!sd.model && fleet.loaded(kind)) || sdKind !== kind)) unbuild();
       if (!sd) build(kind);
-      const side = Math.random() < 0.5 ? -1 : 1;
       // crossing your path, slowly, its bow swung toward you
-      const heading = arrivalHeading(ship.heading, side);
-      const d = cap.arrive(kind, destroyerSpot(ship, side, solids()), heading, { len: LENGTH[kind] ?? LENGTH.destroyer, top: sdTop });
+      const { heading } = spot;
+      const d = cap.arrive(kind, spot.at, heading, { len: LENGTH[kind] ?? LENGTH.destroyer, top: sdTop });
       if (!d) return null;
       sd.group.visible = true;
       sdFlash.visible = true;

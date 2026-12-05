@@ -378,6 +378,8 @@ const FINAL = {
     // nearer than x (along the view) isn't bent; y the twist; z the shadow's
     // radius on the canvas, where it's to be drawn black itself (0: not)
     uLensMore: { value: new THREE.Vector3(1e9, 0, 0) },
+    // how bright the photon ring drawn on the shadow's edge is (0: none)
+    uLensRing: { value: 0 },
     tDepth: { value: null },
     uNear: { value: 0.1 },
     uFar: { value: 1000 },
@@ -406,6 +408,7 @@ const FINAL = {
     uniform vec2 uCenter;
     uniform vec3 uLens;
     uniform vec3 uLensMore;
+    uniform float uLensRing;
     uniform sampler2D tDepth;
     uniform float uNear, uFar;
     uniform sampler2D tNoise;
@@ -460,6 +463,7 @@ const FINAL = {
     void main() {
       vec2 uv = vUv;
       float shadow = 1.0;
+      vec3 ring = vec3(0.0);
       if (uLens.z > 0.0005 && depthAt(vUv) > uLensMore.x) {
         // bent light round the black hole: each pixel shows what's a little
         // further out from it, by the shadow's size squared over the distance,
@@ -474,7 +478,19 @@ const FINAL = {
         vec2 bent = uLens.xy + dir * (r - min(bend, r * 0.95)) / vec2(uAspect, 1.0);
         // (what lands on something in front of the hole isn't what's behind it)
         if (depthAt(bent) > uLensMore.x) uv = bent;
-        if (uLensMore.z > 0.0) shadow = smoothstep(uLensMore.z * 0.96, uLensMore.z, r);
+        float e = uLensMore.z;
+        if (e > 0.0) shadow = smoothstep(e * 0.96, e, r);
+        if (e > 0.0 && uLensRing > 0.0) {
+          // the photon ring, where the light that skims the shadow comes
+          // out: a hair of white-hot light on its edge (never thinner than
+          // a pixel, dimmer as it's widened), drawn here and not bent onto
+          // it, so it's crisp, and a glow falling away outside it
+          float w = max(e * 0.01, min(uTexel.y, 0.01) * 1.1);
+          float k = (r - e * 1.004) / w;
+          float past = max(r - e, 0.0);
+          float glow = r > e ? exp(-past / (e * 0.07)) * 0.22 + exp(-past / (e * 0.35)) * 0.05 : 0.0;
+          ring = vec3(1.0, 0.86, 0.66) * uLensRing * (exp(-k * k) * 2.6 * sqrt(e * 0.01 / w) + glow);
+        }
       }
       #ifdef UNIVERSE_FOLD
       vec3 lin = (uFoldTexel.x > 0.0 ? foldScene(uv) : scene(uv)) * shadow;
@@ -512,6 +528,7 @@ const FINAL = {
         for (int i = 1; i <= 6; i++) acc += scene(uv - d * (k * 0.0094 * (float(i) - j)));
         lin = acc / 7.0;
       }
+      lin += ring;
       lin *= uExposure;
       // grain: on the light, before the tone map, moving each frame
       if (uGrain > 0.0) lin *= 1.0 + (noise(uFrame) - 0.5) * 2.0 * uGrain;
@@ -870,10 +887,12 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     // shadow r high (as a share of the canvas's height); r 0 for none.
     // front: nearer than this (along the view) is in front of it, and not
     // bent; twist: radians, at its edge, turned round with its spin; black:
-    // the shadow's radius on the canvas, drawn black (0: left to the scene)
-    lens(x, y, r, { front = 1e9, twist = 0, black = 0 } = {}) {
+    // the shadow's radius on the canvas, drawn black (0: left to the scene);
+    // ring: how bright the photon ring drawn on that edge is (0: none)
+    lens(x, y, r, { front = 1e9, twist = 0, black = 0, ring = 0 } = {}) {
       grade.uniforms.uLens.value.set(x, y, r);
       grade.uniforms.uLensMore.value.set(front, twist, black);
+      grade.uniforms.uLensRing.value = black > 0 ? ring : 0;
     },
     off() {
       if (!on) return;

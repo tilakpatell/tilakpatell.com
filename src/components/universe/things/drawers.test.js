@@ -115,6 +115,9 @@ describe('lane 4a’s drawers', () => {
       expect(m.material.blendSrc).toBe(THREE.ConstantAlphaFactor);
       expect(m.material.blendAlpha).toBe(1);
     }
+    // and whole, its disk is where it is in depth (blackHole.js), the rest of its light writing none
+    expect(disk.material.depthWrite).toBe(true);
+    expect(lit.filter((m) => m.material.depthWrite).map((m) => m.material)).toEqual([disk.material]);
     // the lens is the nearest one's
     expect(lens()).toMatchObject({ at: near.at, r: near.body, axis: near.axis, k: 1 });
     d.update([{ id: further.id, at: further.at, size: further.size, d: 30000, row: further }], cam, 13);
