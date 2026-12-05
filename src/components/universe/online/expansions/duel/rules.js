@@ -75,7 +75,16 @@ const other = (s) => (s === 'a' ? 'b' : 'a');
 const who = (s) => (s === 'a' ? 'you' : 'foe'); // (backfires’ side: the challenger’s is the first)
 const flight = (spell) => ((DUEL.gap - 2 * DUEL.reach) / (artOf(spell)?.bolt?.speed ?? 15)) * 1000;
 
-export const init = () => ({ kit: null, invite: null, duel: null, titles: {}, titleAt: -Infinity, result: null });
+export const init = () => ({ kit: null, invite: null, duel: null, titles: {}, titleAt: -Infinity, result: null, seen: [] });
+
+// Anyone else standing where a duel is sees its bolts fly: a cast goes to the
+// whole place (one message, as before, so no more is said than was), naming
+// who it is cast at (`w`); the foe takes it as ever, and the others keep it a
+// moment as something seen (`seen`: who cast what at whom, and when), which
+// the world draws between the two of them. Nothing a bystander keeps counts
+// in the duel.
+const SEEN_MS = 4000; // how long a bolt seen is kept (a bolt's longest flight and more)
+const SEEN_MOST = 12;
 
 export function read(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
@@ -100,7 +109,9 @@ export function read(data) {
       const r = int(data.r, 1, 5);
       const ms = Number.isFinite(data.ms) && data.ms >= 0 && data.ms <= MAX_T ? Math.round(data.ms) : null;
       if (!i || !r || ms === null || typeof data.s !== 'string' || !artOf(data.s)) return null;
-      return { t: 'c', n, i, s: data.s, r, ms };
+      // (who it is cast at, for those watching: an older wand says nothing of it)
+      const w = typeof data.w === 'string' && PILOT.test(data.w) ? { w: data.w } : {};
+      return { t: 'c', n, i, s: data.s, r, ms, ...w };
     }
     case 'm': {
       const r = int(data.r, 1, 5);
@@ -244,8 +255,10 @@ export function step(state0, event, ctx) {
         const ms = clock(d, ctx);
         const r = take(d, d.role, a0, d.last[d.role] + 1, ms);
         if (!r.took) return still(state);
-        const s = say(r.d, ctx, { t: 'c', i: r.d.last[d.role], s: a0, r: d.round, ms });
-        return { state: { ...state, duel: r.backfire ? loss(s.d, d.role, ms, ctx) : s.d }, send: s.send };
+        const s = say(r.d, ctx, { t: 'c', i: r.d.last[d.role], s: a0, r: d.round, ms, w: d.foe.id });
+        // (said to the whole place, not to the foe alone: the others there see it fly)
+        const send = s.send.map(({ data }) => ({ data }));
+        return { state: { ...state, duel: r.backfire ? loss(s.d, d.role, ms, ctx) : s.d }, send };
       }
       case 'arrive': {
         // (one of theirs has reached you, by your world: how it met you is yours to say, by the rules)
@@ -277,6 +290,13 @@ export function step(state0, event, ctx) {
       return { state: { ...state, invite: { n: msg.n, from: { id: from.id, name: from.name }, k: msg.k, h: msg.h, at: ctx.now } } };
     }
     if (state.invite && msg.n === state.invite.n && from.id === state.invite.from.id && msg.t === 'bye') return { state: { ...state, invite: null } };
+    // (a duel of two others, where you stand: its bolt seen, nothing more)
+    if (msg.t === 'c' && msg.w && msg.w !== me.id && from.id !== d?.foe?.id && from.where === me.where) {
+      const key = `${from.id}:${msg.n}:${msg.i}`;
+      if (state.seen.some((x) => x.key === key)) return still(state);
+      const seen = [...state.seen.filter((x) => ctx.now - x.at < SEEN_MS), { key, from: from.id, to: msg.w, spell: msg.s, at: ctx.now }].slice(-SEEN_MOST);
+      return { state: { ...state, seen } };
+    }
     if (!d || msg.n !== d.n || from.id !== d.foe.id) return still(state);
     const heard = { ...d, heard: ctx.now };
     switch (msg.t) {
@@ -331,6 +351,8 @@ export function step(state0, event, ctx) {
   let next = state;
   const send = [];
   if (state.invite && (ctx.now - state.invite.at > ANSWER_MS || (event.type === 'gone' && event.id === state.invite.from.id))) next = { ...next, invite: null };
+  // (bolts seen long enough ago, or cast by one who has gone, let go)
+  if (next.seen?.length && next.seen.some((x) => ctx.now - x.at >= SEEN_MS || (event.type === 'gone' && (x.from === event.id || x.to === event.id)))) next = { ...next, seen: next.seen.filter((x) => ctx.now - x.at < SEEN_MS && !(event.type === 'gone' && (x.from === event.id || x.to === event.id))) };
   // (a title, said now and then for anyone come since)
   if (next.kit?.title && event.type === 'tick' && ctx.now - next.titleAt >= TITLE_MS) {
     send.push({ data: { t: 'ti', title: next.kit.title } });
@@ -392,6 +414,8 @@ export function view(state, ctx) {
     near,
     invite: inv ? { name: inv.from.name } : null,
     result: state.result,
+    // the bolts of others' duels where you stand: who cast what at whom, and when (ctx.now's clock)
+    seen: state.seen ?? [],
     // what the world draws: the line, both sides’ bolts, the round and the score
     duel: d && {
       n: d.n,
