@@ -1,141 +1,226 @@
-// The live stars of a place. They were one world's set wherever the ship
-// was (Kashyyyk's, the galaxy's sky borrowed); now they are stars with
-// places of their own, in a lattice of space that goes on for ever: the
-// same catalogue in every cell (STAR_CELL across), each cell's stars of
-// their own brightness, the ship somewhere in one. A star's way on the sky
-// is the way to it from the ship and its light falls with the square of how
-// far it is, so most are faint and a few are bright (the count a real sky
-// has), a cruise slides the near ones past the far ones, and a long journey
-// ends under another sky. Half are strewn through the cell; half lie in the
-// galaxy's disc, a thin sheet level with the ship, which from inside it is
-// a band along the horizon: the same band ./shaders.js draws.
+// The live stars of a place: the Expanse's own systems. Every star on the
+// map's sky is a system that is there, the first few of each sector round
+// the ship out to STAR_REACH sectors (expanse/gen/space.js's leadSystems:
+// read alone, a fortieth of a millisecond a sector, where they are and with
+// the star they have when the whole sector is made). A star's way on the
+// sky is the way to it and its light falls with the square of how far it is
+// (lib/space/starSky.js), so most are faint and a few are bright, a cruise
+// slides the near ones past the far ones, and the nose put on one is a
+// course to a real place: its id is the system's own. Nearer than the far
+// plane a star hands over to the system's own speck and disc (farStars.js);
+// past the reach it fades, as a far light does.
 //
-// No star comes nearer than the generated sectors round the ship reach
-// (those are places, expanse/; these are the stars past them), and one is
-// out before it wraps to the cell's other side, so none blinks. Nothing
-// here reads a clock or throws a die at runtime: every pilot at a place
-// sees these stars.
+// They were a catalogue repeated through a lattice: stars with places, but
+// no place you could go. Nothing here reads a clock or throws a die: every
+// pilot at a place sees these stars, and finds them there.
 //
-// Pure numbers; ./starField.js draws them, its shader doing starSeen's
-// sums for every star at once.
+// The book is the stars held: a block of `most` stars a sector, one block
+// for each sector of a cube of space 2 × reach + 1 a side that wraps round
+// the ship, so a sector's block is the same wherever the ship is in it and
+// none is ever moved. As the ship crosses into a sector the blocks whose
+// sector fell behind are asked for again, nearest first (the worker pool's:
+// expanse/gen/job.js's leadJob); what a block held is still drawn until
+// its answer comes, where it truly is, far off and all but faded.
 //
-// STAR_CELL → the lattice's period, in the map's units
-// STAR_LOOK → the numbers the shader and starSeen share
-// starCatalogue(n) → { at: Float32Array(3n) (0 … 1 of a cell; a disc star's y its height, 0.5 level),
-//   look: Float32Array(4n) (its colour, linear, and its luminosity), kind: Float32Array(2n) (1 in the disc, and a
-//   number of its own for the cell's roll) }; the first n of a bigger catalogue are the same stars
-// starFrame([x, y, z]) → { cam: [0 … 1) × 3, cell: [int × 3] }: the ship's place in the lattice, small whatever
-//   the place (worked out in doubles here, so the shader's floats keep a star still)
-// starSeen(catalogue, i, frame, vantage) → { dir: unit [x, y, z], bright, size, warm }: star i from there
-//   (without the cell's roll, which only the shader adds)
+// STAR_SKY → the numbers the shader and seenAt share (distances in sectors)
+// starReach({ small, level }) → how many sectors out the sky's stars reach
+// createStarBook({ reach, most }) → { reach, most, side, blocks, verts,
+//   cell: Float32Array(3 × verts) (each star's sector), at: Float32Array(3 × verts) (its place from its sector's
+//   middle, in sectors), look: Float32Array(4 × verts) (its tint, and its light: nought, no star),
+//   centre(point) → true when the ship's sector changed (and the blocks left behind are asked for again),
+//   next(max) → Int32Array (sx, sy, sz …) | null: the sectors to ask for now, nearest first,
+//   take({ sectors, most, at, look }) → [[first vertex, count] …]: an answer written in (a sector no longer
+//   wanted is let go), lost(sectors): an ask that came back empty, to be asked again in its turn (still nearest first),
+//   settled() → nothing left to ask for or wait on,
+//   seenAt(v, point) → { dir, bright, size, big, dist (sectors) } | null: star v from a point (the shader's sums),
+//   idOf(v) → the system's id, vertexOf(id) → v | -1,
+//   targets(point, { least, max }) → [{ id, at: [x, y, z], gen: true, sky: true, seen }]: the stars bright enough
+//   from there to put the nose on (kept and written over from call to call) }
 
-import { SECTOR } from '../../../lib/space/address';
-import { rng } from '../../../lib/noise';
+import { SECTOR, parseSpaceId, sectorAt, spaceId } from '../../../lib/space/address';
+import { starSeen, starStops } from '../../../lib/space/starSky';
 
-export const STAR_CELL = 32 * SECTOR;
-
-export const STAR_LOOK = Object.freeze({
-  // a star is out by the cell's inner sphere (so before it wraps), and no nearer than the sectors that are places
-  far: [0.38, 0.5],
-  near: [0.045, 0.08],
-  // the disc's half thickness, of a cell
-  disc: 0.028,
-  // brightness and size from the light that arrives: each a floor and a gain a doubling
-  // how much of a star's light arrives from the cell's edge, of a brightness's doubling
-  light: 0.32,
-  bright: [0.17, 0.18, 1.15],
-  size: [0.8, 0.42, 3.6],
-  // the size a star has a halo and spikes from, and has them whole by
-  big: [2.3, 3.4],
-  // toward the heart: how much more light, and how much warmer; and how thin the empty side is at the rim
-  heart: 1.4,
-  warm: 0.6,
-  empty: 0.12,
+export const STAR_SKY = Object.freeze({
+  // the sky's exposure: a sun like ours a sector off arrives as log2 of this many doublings
+  light: 60,
+  // nearer than this a star is its system's own speck and disc (the far plane is 0.375 of a sector)
+  near: [0.3, 0.45],
+  // the share of the reach a star begins to fade from
+  edge: 0.8,
 });
 
-// a star's colour by how hot it is: deep orange, gold, near white, blue-white, blue (linear)
-const RAMP = [
-  [0, [1, 0.62, 0.42]],
-  [0.25, [1, 0.8, 0.6]],
-  [0.5, [1, 0.95, 0.88]],
-  [0.7, [0.9, 0.94, 1]],
-  [1, [0.62, 0.76, 1]],
-];
-const colourOf = (t) => {
-  for (let i = 1; i < RAMP.length; i++) {
-    const [t1, c1] = RAMP[i];
-    if (t > t1) continue;
-    const [t0, c0] = RAMP[i - 1];
-    const k = (t - t0) / (t1 - t0);
-    const c = c0.map((v, j) => v + (c1[j] - v) * k);
-    const top = Math.max(...c);
-    return c.map((v) => v / top);
-  }
-  return RAMP[RAMP.length - 1][1];
-};
+const REACH = { ultra: 8, high: 8, mid: 7, low: 5 };
+export const starReach = ({ small = false, level = null } = {}) => (small ? REACH.low : (REACH[level] ?? REACH.mid));
 
-const SEED = 0x5ca1ab1e;
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, x) => {
-  const t = clamp((x - a) / (b - a), 0, 1);
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-const num = (v) => (Number.isFinite(v) ? v : 0);
+const mod = (v, n) => ((v % n) + n) % n;
 
-export function starCatalogue(n) {
-  const rand = rng(SEED);
-  const at = new Float32Array(n * 3);
-  const look = new Float32Array(n * 4);
-  const kind = new Float32Array(n * 2);
-  for (let i = 0; i < n; i++) {
-    // (eleven numbers a star, whatever it turns out to be: the first n of a bigger sky are these)
-    const r = Array.from({ length: 11 }, rand);
-    const disc = r[3] < 0.5;
-    at[i * 3] = Math.min(r[0], 0.999999);
-    at[i * 3 + 1] = disc ? clamp(0.5 + (r[1] + r[8] + r[9] - 1.5) * 2 * STAR_LOOK.disc, 0, 0.999999) : Math.min(r[1], 0.999999);
-    at[i * 3 + 2] = Math.min(r[2], 0.999999);
-    // one in twenty-five a giant: cool, and bright enough to be seen from far (the orange ones a sky has)
-    const giant = r[6] < 0.04;
-    const t = giant ? r[4] * 0.3 : 0.08 + 0.92 * r[4] ** 0.75;
-    const c = colourOf(t);
-    look[i * 4] = c[0];
-    look[i * 4 + 1] = c[1];
-    look[i * 4 + 2] = c[2];
-    // (the hot ones the brighter, as they are)
-    look[i * 4 + 3] = 2 ** ((r[5] + r[10] - 1) * 1.6 + (giant ? 2.2 : t - 0.5));
-    kind[i * 2] = disc ? 1 : 0;
-    kind[i * 2 + 1] = r[7];
-  }
-  return { at, look, kind };
-}
+export function createStarBook({ reach = REACH.mid, most = 6 } = {}) {
+  const side = 2 * reach + 1;
+  const blocks = side * side * side;
+  const verts = blocks * most;
+  const cell = new Float32Array(verts * 3);
+  const at = new Float32Array(verts * 3);
+  const look = new Float32Array(verts * 4);
+  const held = new Int32Array(blocks * 3); // the sector each block is for, now
+  const state = new Uint8Array(blocks); // 0 to ask for, 1 asked, 2 in
+  const ids = new Array(verts).fill(null);
+  let mid = null; // the ship's sector
+  let queue = []; // blocks to ask for, nearest last (popped)
+  let asked = 0;
+  // (complete out to here: every sector within `reach` of the ship's own is held, and the ship is in its sector)
+  const far = reach - 0.5;
 
-export function starFrame(point) {
-  const p = [0, 1, 2].map((i) => num(point?.[i]) / STAR_CELL);
-  if (![0, 1, 2].every((i) => Number.isFinite(point?.[i]))) p.fill(0);
-  const cell = p.map((v) => Math.floor(v) + 0);
-  return { cam: p.map((v, i) => Math.min(v - cell[i], 0.9999999)), cell };
-}
+  const nearLast = (p, q) => q[0] - p[0] || q[1] - p[1];
+  const blockOf = (sx, sy, sz) => mod(sx, side) + side * (mod(sy, side) + side * mod(sz, side));
 
-export function starSeen(cat, i, frame, vantage) {
-  const L = STAR_LOOK;
-  const wrap = (v) => v - Math.floor(v + 0.5);
-  const rel = [0, 1, 2].map((j) => wrap(cat.at[i * 3 + j] - frame.cam[j]));
-  // (a disc star's height is its own: the disc is level with the ship wherever it flies, as the band is)
-  if (cat.kind[i * 2] > 0.5) rel[1] = cat.at[i * 3 + 1] - 0.5;
-  const d = Math.hypot(rel[0], rel[1], rel[2]) || 1e-6;
-  const dir = rel.map((v) => v / d);
-  const core = vantage?.core ?? [1, 0, 0];
-  const to = dir[0] * core[0] + dir[1] * core[1] + dir[2] * core[2];
-  const toward = clamp(0.5 + 0.5 * to + (0.5 - 0.5 * to) * (vantage?.inside ?? 0), 0, 1);
-  const near = vantage?.near ?? 0;
-  const side = vantage?.side ?? 0;
-  const gain = (1 + L.heart * near * toward ** 3) * (1 + (L.empty + (1 - L.empty) * toward ** 1.6 - 1) * side);
-  const s = Math.log2(Math.max((cat.look[i * 4 + 3] * gain * L.light) / (d * d), 1e-4));
-  const fade = (1 - smooth(L.far[0], L.far[1], d)) * smooth(L.near[0], L.near[1], d);
-  return {
-    dir,
-    bright: clamp(L.bright[0] + L.bright[1] * s, 0, L.bright[2]) * fade,
-    size: clamp(L.size[0] + L.size[1] * Math.max(s, 0), L.size[0], L.size[2]),
-    warm: L.warm * near * toward * toward,
+  const centre = (point) => {
+    if (![0, 1, 2].every((i) => Number.isFinite(point?.[i]))) return false;
+    const c = sectorAt(point[0], point[1], point[2]);
+    if (mid && c[0] === mid[0] && c[1] === mid[1] && c[2] === mid[2]) return false;
+    mid = c;
+    queue = [];
+    asked = 0;
+    for (let bz = 0; bz < side; bz++)
+      for (let by = 0; by < side; by++)
+        for (let bx = 0; bx < side; bx++) {
+          const b = bx + side * (by + side * bz);
+          // the one sector of the window that is this block's
+          const kx = mod(bx - c[0] + reach, side) - reach;
+          const ky = mod(by - c[1] + reach, side) - reach;
+          const kz = mod(bz - c[2] + reach, side) - reach;
+          const w = [c[0] + kx, c[1] + ky, c[2] + kz];
+          if (state[b] && held[b * 3] === w[0] && held[b * 3 + 1] === w[1] && held[b * 3 + 2] === w[2]) {
+            if (state[b] === 1) asked++;
+            continue;
+          }
+          held[b * 3] = w[0];
+          held[b * 3 + 1] = w[1];
+          held[b * 3 + 2] = w[2];
+          state[b] = 0;
+          queue.push([kx * kx + ky * ky + kz * kz, b]);
+        }
+    queue.sort(nearLast);
+    return true;
   };
+
+  const next = (max = 512) => {
+    if (!queue.length) return null;
+    const n = Math.min(queue.length, Math.max(1, Math.floor(max)));
+    const out = new Int32Array(n * 3);
+    for (let k = 0; k < n; k++) {
+      const b = queue.pop()[1];
+      out[k * 3] = held[b * 3];
+      out[k * 3 + 1] = held[b * 3 + 1];
+      out[k * 3 + 2] = held[b * 3 + 2];
+      state[b] = 1;
+      asked++;
+    }
+    return out;
+  };
+
+  // (the block a sector's answer is for, if it is still that sector's and still waited on)
+  const waiting = (sx, sy, sz) => {
+    const b = blockOf(sx, sy, sz);
+    return state[b] === 1 && held[b * 3] === sx && held[b * 3 + 1] === sy && held[b * 3 + 2] === sz ? b : -1;
+  };
+
+  const take = (answer) => {
+    const ranges = [];
+    const n = Math.floor((answer?.sectors?.length ?? 0) / 3);
+    const each = answer?.most ?? most;
+    for (let k = 0; k < n; k++) {
+      const sx = answer.sectors[k * 3];
+      const sy = answer.sectors[k * 3 + 1];
+      const sz = answer.sectors[k * 3 + 2];
+      const b = waiting(sx, sy, sz);
+      if (b < 0) continue;
+      state[b] = 2;
+      asked--;
+      for (let i = 0; i < most; i++) {
+        const v = b * most + i;
+        const from = k * each + i;
+        const has = i < each;
+        cell[v * 3] = sx;
+        cell[v * 3 + 1] = sy;
+        cell[v * 3 + 2] = sz;
+        for (let j = 0; j < 3; j++) at[v * 3 + j] = has ? answer.at[from * 3 + j] : 0;
+        for (let j = 0; j < 4; j++) look[v * 4 + j] = has ? answer.look[from * 4 + j] : 0;
+        ids[v] = null;
+      }
+      const last = ranges[ranges.length - 1];
+      if (last && last[0] + last[1] === b * most) last[1] += most;
+      else ranges.push([b * most, most]);
+    }
+    return ranges;
+  };
+
+  const lost = (sectors) => {
+    const n = Math.floor((sectors?.length ?? 0) / 3);
+    let back = 0;
+    for (let k = 0; k < n; k++) {
+      const b = waiting(sectors[k * 3], sectors[k * 3 + 1], sectors[k * 3 + 2]);
+      if (b < 0) continue;
+      state[b] = 0;
+      asked--;
+      // (back where it was by how near it is: the nearest are still the first asked for)
+      const k2 = [0, 1, 2].reduce((sum, j) => sum + (held[b * 3 + j] - mid[j]) ** 2, 0);
+      queue.push([k2, b]);
+      back++;
+    }
+    if (back) queue.sort(nearLast);
+  };
+
+  const rel = [0, 0, 0];
+  const relOf = (v, point) => {
+    for (let j = 0; j < 3; j++) rel[j] = cell[v * 3 + j] + at[v * 3 + j] - point[j] / SECTOR;
+    return Math.hypot(rel[0], rel[1], rel[2]);
+  };
+  const fadeAt = (d) => (1 - smooth(far * STAR_SKY.edge, far, d)) * smooth(STAR_SKY.near[0], STAR_SKY.near[1], d);
+
+  const seenAt = (v, point) => {
+    const lum = look[v * 4 + 3];
+    if (!(lum > 0)) return null;
+    const d = Math.max(relOf(v, point), 1e-5);
+    const seen = starSeen(starStops(lum, d, STAR_SKY.light));
+    return { dir: [rel[0] / d, rel[1] / d, rel[2] / d], bright: seen.bright * fadeAt(d), size: seen.size, big: seen.big, dist: d };
+  };
+
+  const idOf = (v) => {
+    if (!(look[v * 4 + 3] > 0)) return null;
+    return (ids[v] ??= spaceId([cell[v * 3], cell[v * 3 + 1], cell[v * 3 + 2]], v % most));
+  };
+
+  const vertexOf = (id) => {
+    const p = parseSpaceId(id);
+    if (!p || p.system === undefined || p.planet !== undefined || p.system >= most) return -1;
+    const b = blockOf(p.sx, p.sy, p.sz);
+    const v = b * most + p.system;
+    return state[b] === 2 && cell[v * 3] === p.sx && cell[v * 3 + 1] === p.sy && cell[v * 3 + 2] === p.sz && look[v * 4 + 3] > 0 ? v : -1;
+  };
+
+  const pool = [];
+  const list = [];
+  const targets = (point, { least = 0.3, max = 3000 } = {}) => {
+    let n = 0;
+    for (let v = 0; v < verts && n < max; v++) {
+      const lum = look[v * 4 + 3];
+      if (!(lum > 0)) continue;
+      const d = Math.max(relOf(v, point), 1e-5);
+      const seen = starSeen(starStops(lum, d, STAR_SKY.light)).bright * fadeAt(d);
+      if (seen < least) continue;
+      const t = pool[n] ?? (pool[n] = { id: null, at: [0, 0, 0], gen: true, sky: true, seen: 0 });
+      t.id = idOf(v);
+      for (let j = 0; j < 3; j++) t.at[j] = (cell[v * 3 + j] + at[v * 3 + j]) * SECTOR;
+      t.seen = seen;
+      list[n++] = t;
+    }
+    list.length = n;
+    return list;
+  };
+
+  return { reach, most, side, blocks, verts, cell, at, look, far, centre, next, take, lost, settled: () => !queue.length && asked <= 0, seenAt, idOf, vertexOf, targets };
 }
