@@ -327,6 +327,14 @@ html[data-script] .toast-host { bottom: calc(88px + env(safe-area-inset-bottom))
    in leads, with a ring (an outline says "this way", a fill says "you are
    here"). */
 .view-switch > button:has(.sr-only) { padding: 0 0.45rem; }
+/* what takes the press: 36 px square at least by mouse, 44 by touch (the
+   house .switch pads a thumb's height; an icon alone is drawn that wide) */
+.view-switch.switch > button { min-width: 36px; } /* (.switch's own rule weighs two classes) */
+.view-switch:not([data-size='menu']) > button::after { content: ''; position: absolute; inset: -3px 0; }
+@media (pointer: coarse) {
+  .view-switch.switch > button { min-width: 44px; }
+  .view-switch:not([data-size='menu']) > button::after { inset: -8px 0; }
+}
 .view-switch > button[aria-pressed='true'] svg { color: var(--accent-text); }
 .view-switch > button[data-lead] { color: var(--text); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-text) 60%, var(--border-strong)); }
 .view-switch > button[data-lead] svg { color: var(--accent-text); }
@@ -345,7 +353,7 @@ html[data-script] .toast-host { bottom: calc(88px + env(safe-area-inset-bottom))
   z-index: calc(var(--z-nav) - 1); /* a sheet under the bar: the bar stays on top to close it */
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: calc(12px + var(--bar-h) + 12px) var(--gutter-r) calc(28px + env(safe-area-inset-bottom)) var(--gutter-l);
+  padding: calc(env(safe-area-inset-top, 0px) + 12px + var(--bar-h) + 12px) var(--gutter-r) calc(28px + env(safe-area-inset-bottom)) var(--gutter-l);
   background: var(--bg);
   animation: menu-in 0.2s ease both;
 }

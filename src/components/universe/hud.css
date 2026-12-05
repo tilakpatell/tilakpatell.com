@@ -54,7 +54,11 @@
 .view-switch[data-size='hud'] > button:hover { color: var(--text); }
 .view-switch[data-size='hud'] > button[aria-pressed='true'] { background: rgb(255 255 255 / 0.14); color: var(--text); box-shadow: none; }
 @media (pointer: coarse) {
-  .view-switch[data-size='hud'] > button { height: 38px; min-width: 40px; }
+  .view-switch[data-size='hud'] > button { height: 38px; }
+}
+/* (no hover on a touch screen to bring it up: it is at full strength there) */
+@media (hover: none) {
+  .view-switch[data-size='hud'] { opacity: 1; }
 }
 
 /* A key cap on the HUD: flat, the keymap's and the hint's. (The site's raised

@@ -116,7 +116,8 @@
      to stay clear of the route line's crystal, which is 12px to each side of
      --route-x: keep --gutter-l minus this above --route-x plus 12px. */
   --swipe-inset: 8px;
-  --nav-h: 68px;
+  /* (the bar sits below a notch, and what the page keeps clear of it grows by as much) */
+  --nav-h: calc(68px + env(safe-area-inset-top, 0px));
   /* the bar's own height inside --nav-h (which adds its margin round it) */
   --bar-h: 52px;
 }
@@ -127,7 +128,7 @@
     --gutter-r: 56px;
     --route-x: 44px;
     --swipe-inset: 16px;
-    --nav-h: 76px;
+    --nav-h: calc(76px + env(safe-area-inset-top, 0px));
     --bar-h: 56px;
     --page-top: calc(var(--nav-h) + 72px);
   }
@@ -828,10 +829,10 @@ html:not([data-mode='dark'])[data-theme='bose'] .dark-scope { --accent: #ffffff;
   width: 100%;
   max-width: 1280px;
   margin-inline: auto;
-  padding: 12px calc(var(--gutter-r) - 8px) 0 calc(var(--gutter-l) - 8px);
+  padding: calc(12px + env(safe-area-inset-top, 0px)) calc(var(--gutter-r) - 8px) 0 calc(var(--gutter-l) - 8px);
 }
 @media (min-width: 768px) {
-  .nav-shell { padding-top: 16px; }
+  .nav-shell { padding-top: calc(16px + env(safe-area-inset-top, 0px)); }
 }
 .nav-bar {
   background: color-mix(in srgb, var(--bg) 94%, transparent);
@@ -847,6 +848,15 @@ html[data-mode='dark'] .nav-bar { box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.
   letter-spacing: -0.02em;
   color: var(--text);
   white-space: nowrap;
+}
+/* The name and the links are drawn as small as they read well; what takes
+   the press is taller (36 px by mouse, 44 by touch), an unseen pad over each. */
+.nav-bar .wordmark, .nav-link { position: relative; }
+.nav-bar .wordmark::after { content: ''; position: absolute; inset: -5px 0; }
+.nav-link::after { content: ''; position: absolute; inset: -1px 0; }
+@media (pointer: coarse) {
+  .nav-bar .wordmark::after { inset: -9px 0; }
+  .nav-link::after { inset: -5px 0; }
 }
 .nav-link { color: var(--muted); }
 .nav-link:hover { color: var(--text); }
