@@ -17,6 +17,7 @@ import {
   RiMailLine,
   RiMusic2Line,
   RiPaletteLine,
+  RiPlayLine,
   RiQuestionLine,
   RiRestartLine,
   RiRocket2Line,
@@ -39,6 +40,7 @@ import { BACK, SCRIPTS } from '../fun/scripts';
 import { audioContext, setSound, setVoicesOn, soundOn, voicesOn } from '../lib/audio';
 import { useView } from './ViewSwitch';
 import { restartSite } from '../lib/restart';
+import { replayIntro } from '../lib/visit';
 import { openGuide, openParty, openSettings } from '../lib/palette';
 import { WORDS } from '../lib/words';
 import { TOUR_TIMES, openTour } from '../lib/tour';
@@ -108,6 +110,8 @@ export default function CommandPalette({ onClose }) {
       { id: 'a-tour-p', group: 'Actions', label: 'Take the player’s tour', hint: TOUR_TIMES.player, keywords: 'tour help onboarding walkthrough new here first time show around how to get about start player play games worlds', icon: RiCompass3Line, run: () => openTour({ audience: 'player' }) },
       { id: 'a-tour-all', group: 'Actions', label: 'Take the whole tour', hint: TOUR_TIMES.mixed, keywords: 'tour help onboarding walkthrough new here first time show around how to get about start everything both all', icon: RiCompass3Line, run: () => openTour({ audience: 'mixed' }) },
       { id: 'a-todo', group: 'Actions', label: 'Open the checklist', hint: 'Ticked off as you go', keywords: 'todo to do things checklist list what can i do try see games worlds help', icon: RiCompass3Line, run: () => openGuide({ tab: 'checklist' }) },
+      // the intro again, forgetting nothing (components/launch hears it); Start over forgets the visit
+      { id: 's-intro', group: 'Actions', label: 'Replay the intro', hint: 'Forgets nothing', keywords: 'replay intro again welcome tour crawl cockpit launch opening watch play', icon: RiPlayLine, run: replayIntro },
       { id: 's-again', group: 'Actions', label: 'Start over', hint: 'From the beginning', keywords: 'restart start over again reset replay intro welcome crawl cockpit first visit beginning reboot', icon: RiRestartLine, run: restartSite },
       { id: 'w-uni', group: 'Go to', label: 'The universe', keywords: 'universe map planets worlds fandoms space ship fly x-wing falcon cruiser rick morty rv walt jesse breaking bad', icon: IconUniverse, run: go('/universe') },
       { id: 'p-exp', group: 'Go to', label: 'Experience', icon: RiBriefcaseLine, run: go('/experience') },

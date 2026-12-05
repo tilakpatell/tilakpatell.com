@@ -1,7 +1,7 @@
 /* The launch's full-page screens: the welcome, the quick tour and the
    arrival (components/launch). */
 
-/* The welcome at the front door (Welcome.jsx), on every visit: a title card
+/* The welcome at the front door (Welcome.jsx): a title card
    over the starfield the crawl opens on, a planet's edge lit by the sun the
    map has at its middle, and the ways in. Above everything. The quick tour
    (QuickTour.jsx) is the same frame with its cards in it.
@@ -130,8 +130,10 @@
 .welcome-alt .link { position: relative; color: var(--text); font-weight: 600; }
 /* (the way in for reading, kept in one piece: a narrow window breaks the line before it) */
 .welcome-read { display: inline-block; }
-/* a thumb gets 44 px round the one-line link, as the house's controls do */
-@media (pointer: coarse) { .welcome-alt .link::after { content: ''; position: absolute; inset: -12px -6px; } }
+/* the one-line link takes a press round its words, as the house's controls
+   do: 36 px to a mouse, 44 to a thumb */
+.welcome-alt .link::after { content: ''; position: absolute; inset: -7px -4px; }
+@media (pointer: coarse) { .welcome-alt .link::after { inset: -12px -6px; } }
 .welcome :focus-visible { outline: 2px solid var(--saber); outline-offset: 3px; }
 /* The button that has the focus from the start draws no ring, and none of
    its theme's hover (styles/feel.css), till a key is pressed (Opening.jsx's
@@ -333,6 +335,21 @@
 @media (max-width: 640px), (max-aspect-ratio: 9/10) {
   .launch-arrive .launch-arrive-veil { right: 0; bottom: var(--horizon-h); }
   .launch-arrive .welcome-horizon { position: absolute; right: 0; bottom: 0; left: 0; margin: 0; }
+}
+/* The card at the frame's scale (--u), as the welcome's words are: the
+   house veil's own sizes on a laptop and under, more on a bigger screen,
+   where a 360 px card is a speck in the field */
+.launch-arrive .loading-veil-card { width: min(clamp(360px, 30 * var(--u), 560px), 100%); gap: clamp(0.7rem, 0.9 * var(--u), 1.1rem); }
+.launch-arrive .loading-veil-kicker { font-size: clamp(0.7rem, 5px + 0.5 * var(--u), 0.9rem); }
+.launch-arrive .loading-veil-kicker + .loading-veil-title { font-size: clamp(1.3rem, 8px + 1 * var(--u), 2rem); }
+.launch-arrive .loading-veil-step { font-size: clamp(0.74rem, 6px + 0.45 * var(--u), 0.95rem); }
+/* A return's two ways out, under the bar: quiet links side by side, each a
+   full control's height to press */
+.launch-arrive-ways { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 1.5rem; }
+.launch-arrive-ways button { min-height: 36px; padding: 0 0.25rem; font-size: var(--fs-sm); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 4px; }
+.launch-arrive-ways button:hover { text-decoration-color: currentColor; }
+@media (pointer: coarse) {
+  .launch-arrive-ways button { min-height: 44px; }
 }
 /* (the planet is already up when the arrival comes, behind the tour or the
    cockpit's white: it doesn't rise in again) */

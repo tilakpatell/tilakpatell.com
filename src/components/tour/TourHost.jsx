@@ -5,6 +5,7 @@ import { CloseButton } from '../ui';
 import { useAchievements } from '../Achievements';
 import { local, storage } from '../../lib/hooks';
 import { TOUR_EVENT, TOUR_KEY, TOUR_MINUTES, TOUR_NAMES, isLightRoute, offerFirst, offerHere, openTour, parseTourLink, readProgress, samePage, startAt, tourFor, unfinished, writeProgress } from '../../lib/tour';
+import { seenBefore } from '../../lib/visit';
 import { planOf } from './plan';
 import { BRIEF_EVENT, BRIEF_KEY, briefHere, briefKeyFor, sawBrief } from './brief';
 import { guideKeyFor } from '../guide/routes';
@@ -229,13 +230,14 @@ export default function TourHost() {
     return () => clearInterval(check);
   }, [briefKey]);
 
-  // The offer, on a first arrival at the map or the feed: once nothing's
+  // The offer, on a first visit's arrival at the map or the feed (a return
+  // isn't called new: lib/visit's seenBefore): once nothing's
   // covering the page (the intro, the front door's choice, the phone menu,
   // any dialog) for two checks running. Made once: it's remembered as soon
   // as it shows, and a link that started a tour counts. Choosing a place on
   // the map, or scrolling the feed on to its next page, keeps it up;
   // leaving for a world takes it down.
-  const here = offerHere(pathname, null) ? kind : null;
+  const here = offerHere(pathname, null, { seen: seenBefore() }) ? kind : null;
   useEffect(() => {
     setOffer(false);
     const unset = () => readProgress(local.get(TOUR_KEY, null)) == null;
@@ -316,6 +318,18 @@ export default function TourHost() {
   const start = (audience) => () => openTour({ audience });
   // (over the map, the notes wear its dark glass, as the panel beside them does)
   const onMap = isMapPath(pathname);
+  // The offer and the carry-on note give way to the page's foot: its fine
+  // print is under where they sit (offer.css's [data-foot])
+  const noted = (offer || Boolean(nudge)) && !run;
+  const [atFoot, setAtFoot] = useState(false);
+  useEffect(() => {
+    setAtFoot(false);
+    const foot = noted ? document.querySelector('#root footer') : null;
+    if (!foot || typeof IntersectionObserver === 'undefined') return undefined;
+    const seen = new IntersectionObserver(([e]) => setAtFoot(e.isIntersecting));
+    seen.observe(foot);
+    return () => seen.disconnect();
+  }, [noted, pathname]);
 
   // where an audience's tour has got to: remembered, so a reload, the guide
   // or the note can carry on
@@ -356,7 +370,7 @@ export default function TourHost() {
   return (
     <>
       {offer && !run && (
-        <div className={`tour-offer notice${onMap ? ' dark-scope' : ''}`} data-map={onMap ? '' : undefined} role="status">
+        <div className={`tour-offer notice${onMap ? ' dark-scope' : ''}`} data-map={onMap ? '' : undefined} data-foot={atFoot ? '' : undefined} role="status">
           <div className="tour-offer-head">
             <IconTour className="tour-offer-icon" aria-hidden="true" />
             <p className="tour-offer-title">New here? I’ll show you round</p>
@@ -382,7 +396,7 @@ export default function TourHost() {
         </div>
       )}
       {nudge && !run && !offer && (
-        <div className={`tour-offer notice${onMap ? ' dark-scope' : ''}`} data-map={onMap ? '' : undefined} role="status">
+        <div className={`tour-offer notice${onMap ? ' dark-scope' : ''}`} data-map={onMap ? '' : undefined} data-foot={atFoot ? '' : undefined} role="status">
           <div className="tour-offer-head">
             <IconTour className="tour-offer-icon" aria-hidden="true" />
             <p className="tour-offer-title">Carry on {lower(TOUR_NAMES[nudge.audience])}</p>
