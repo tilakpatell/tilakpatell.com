@@ -1340,3 +1340,7 @@ A broom flew straight through the lone trees on the lawns, the moor and the lake
 - **Under a crown**: a crown is a floor only from 40% of its tree’s height up, so getting on the broom at a tree’s foot, or flying in low, does not lift you to the treetop; under the crown the trunk is in the way (the trunks within 30 m of the rider join the broom’s solids as it flies, swapped as it moves).
 
 Tested in `play/air.test.js` (pure: the trees against the scatter’s own placements and the kit’s heights, a boat’s top over the water, a gate shut and open, a rider mounting at a tree’s foot stepped by the flight’s own rule and staying under the crown). No picture: nothing drawn changes. Loaded on `high` with the broom up: no page error.
+
+## Outside, ninth pass: the viaduct’s far end (`claude/hogwarts-outside-9-d`, 2026-12-05)
+
+`outside9-viaduct-end.webp`, main on the left, at dusk and by day, `high`. The viaduct ran out a metre over the grass at its far end, its parapets cut off square and its end open: a box set down on the lawn. It now lands: a newel pier closes each parapet, a ramp runs the way down to the grass between walls that step down with it, a stepped abutment under the end. The far castle (which is what is drawn there, 300 m from the castle’s middle, and on low everywhere) takes the newels and the ramp only, 38 triangles, and holds to its count (`far.test.js`: 12,258 of 12,268). Near: about 130 triangles more, no draw.
