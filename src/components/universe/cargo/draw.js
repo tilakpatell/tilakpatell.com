@@ -14,7 +14,7 @@
 // Inside a mined-out moon's band of tailings, its dust round the ship: motes fixed in the world, lit,
 // fading out at the edge of the box they're kept in, so the band reads against the moon behind it.
 //
-// createDriftDraw(group, { prepare, tier }) → { update(pieces, t, ship), chip({ at, out, size }), dust(ship | null), warm(prepare),
+// createDriftDraw(group, { prepare, tier }) → { update(pieces, t, ship), chip({ at, out, size }), dust(ship | null, r: the moon's radius), warm(prepare),
 //   draws() → meshes shown, dispose() }
 //   ship: { x, y, z } or null (the beams start there)
 
@@ -76,9 +76,9 @@ const axis = new THREE.Vector3();
 const col = new THREE.Color();
 
 export const CHIPS = 32;
-const DUST = 260;
-const BOX = 56; // (map units: ten of the tractor's reach would be too thin to read, the band too wide to fill)
-const DUST_TINT = new THREE.Color('#e3d6bf').multiplyScalar(1.5);
+const DUST = 700;
+const BOX = 56; // (map units, at most: the box is the moon's radius and a fifth, so a small moon's band is as thick with it)
+const DUST_TINT = new THREE.Color('#e3d6bf').multiplyScalar(1.8);
 const CHIP = '#ddd2bd'; // (fresh stone, under the weathered skin: the palette's bone, a shade greyer)
 const up = new THREE.Vector3(0, 1, 0);
 
@@ -143,12 +143,13 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
   const dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3).setUsage(THREE.DynamicDrawUsage));
   dustGeo.setAttribute('color', new THREE.BufferAttribute(dCol, 3).setUsage(THREE.DynamicDrawUsage));
-  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: 5, map: glints.material.map, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const dust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ size: 6, map: glints.material.map, toneMapped: false, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   dust.name = 'cargo-dust';
   dust.frustumCulled = false;
   dust.visible = false;
   root.add(dust);
-  const placeDust = (ship) => {
+  const placeDust = (ship, box) => {
+    const BOX = box;
     const lo = [ship.x - BOX / 2, ship.y - BOX / 2, ship.z - BOX / 2];
     for (let i = 0; i < DUST; i++) {
       let d2 = 0;
@@ -233,10 +234,10 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
     },
     warm,
     // the band's dust round the ship, or none
-    dust(ship) {
+    dust(ship, r = BOX) {
       dust.userData.live = Boolean(ship);
       dust.visible = Boolean(ship);
-      if (ship) placeDust(ship);
+      if (ship) placeDust(ship, Math.min(BOX, Math.max(6, r * 1.2)));
     },
     // a chip where a rock broke (at its face, `out` the way out of it, `size` the rock's radius)
     chip({ at, out, size }) {

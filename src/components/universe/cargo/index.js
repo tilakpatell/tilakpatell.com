@@ -116,7 +116,7 @@ export function createCargo({ group, prepare = null, tier = 'mid', market, crew,
     step(dt, { ship = null, pull = false, show = false, t = 0, band = null } = {}) {
       clock += dt;
       // (in a mined-out moon's band of tailings: its dust round the ship; out of it, gone, one write)
-      if (band && ship) draw.dust(ship), (dusty = true);
+      if (band && ship) draw.dust(ship, band.r), (dusty = true);
       else if (dusty) draw.dust(null), (dusty = false);
       if (drift.count) {
         drift.step(dt, ship, { accept, pull });
