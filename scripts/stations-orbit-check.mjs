@@ -122,7 +122,7 @@ const read = (page, id) =>
     const u = window.__universe();
     const w = u.worlds();
     const m = w.movers.find((x) => x.id === sid);
-    return { t: w.t, station: m?.at ?? null, year: m?.year ?? null, ship: [u.ship.x, u.ship.y, u.ship.z], speed: u.ship.speed, at: u.at, auto: u.auto, calls: u.calls, triangles: u.triangles, yard: [...document.querySelectorAll('[aria-modal="true"]')].map((el) => el.className || el.getAttribute('aria-labelledby') || 'dialog').join(' ') || null, held: u.held };
+    return { t: w.t, station: m?.at ?? null, year: m?.year ?? null, ship: [u.ship.x, u.ship.y, u.ship.z], speed: u.ship.speed, heading: u.ship.heading, at: u.at, auto: u.auto, calls: u.calls, triangles: u.triangles, yard: [...document.querySelectorAll('[aria-modal="true"]')].map((el) => el.className || el.getAttribute('aria-labelledby') || 'dialog').join(' ') || null, held: u.held };
   }, id);
 const waitScene = async (page, id) => {
   await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model, null, { timeout: 300000, polling: 250 });
@@ -228,9 +228,9 @@ try {
     await page.evaluate(() => (document.activeElement instanceof HTMLElement && document.activeElement.blur(), window.focus()));
     await page.keyboard.down('w');
     const trace = [];
-    const hand = await until(page, 'contact', (r) => r.at === 'contact', 60, (r, secs) => trace.push([Math.round(secs), r2(len(sub(r.ship, r.station))), r2(r.speed)]));
+    const hand = await until(page, 'contact', (r) => r.at === 'contact', 60, (r, secs) => trace.push([Math.round(secs), r2(len(sub(r.ship, r.station))), r2(r.speed), r2(r.heading), r2(Math.atan2(-(r.station[0] - r.ship[0]), -(r.station[2] - r.ship[2]))), r2(r.ship[1] - r.station[1])]));
     await page.keyboard.up('w');
-    console.log(`hand      [secs, off, speed]: ${JSON.stringify(trace.slice(0, 12))}`);
+    console.log(`hand      [secs, off, speed, heading, bearing, height]: ${JSON.stringify(trace.slice(0, 12))}`);
     await page.waitForTimeout(4000);
     const r = await read(page, 'contact');
     report.hand = { from: r2(put), secs: hand.secs, at: r.at, off: r2(len(sub(r.ship, r.station))) };
