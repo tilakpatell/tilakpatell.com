@@ -18,6 +18,8 @@ describe('a mined-out moon’s workings, drawn', () => {
     expect(a.mesh.material.onBeforeCompile.toString()).toBe(new a.mesh.material.constructor().onBeforeCompile.toString());
     for (const k of ['position', 'normal', 'color', 'uv']) expect(a.mesh.geometry.attributes[k], k).toBeDefined();
     expect(a.tris).toBeLessThan(3200);
+    // (many small things: a camp's rigs, tanks, pipes and pit, never a few slabs)
+    expect(a.tris).toBeGreaterThan(600);
     a.dispose();
     b.dispose();
   });
@@ -54,6 +56,8 @@ describe('a mined-out moon’s workings, drawn', () => {
     expect(w.mesh.visible).toBe(true);
     w.show(false);
     expect(w.mesh.visible).toBe(false);
-    expect(WORKINGS_SHOW).toBeGreaterThan(20);
+    // (a rig a tenth of a radius tall at most: nearer than this it is a few pixels and more)
+    expect(WORKINGS_SHOW).toBeGreaterThan(15);
+    expect(WORKINGS_SHOW).toBeLessThanOrEqual(30);
   });
 });

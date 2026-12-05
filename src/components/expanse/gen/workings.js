@@ -9,8 +9,9 @@
 //
 // WORKINGS: its numbers, all in the moon's radii but the counts
 // workingsOf(moon) → null for a moon not mined, else {
-//   camps: [{ up: [x, y, z] }]            where on the skin each camp is (a unit vector)
-//   rigs:  [{ camp, up, tall, turn, lamp }]  a rig standing on the skin by its camp: its foot at `up`, its height,
+//   camps: [{ up: [x, y, z], pit, tanks: [{ up, size, turn }] }]  where on the skin each camp is (a unit
+//                                         vector), how wide the pit cut at its middle, and the tanks by it
+//   rigs:  [{ camp, up, tall, turn, lamp, kind: 'tower' | 'derrick' }]  a rig standing on the skin by its camp: its foot at `up`, its height,
 //                                         how it is turned about `up`, and whether its lamp still burns
 //   ring:  { axis: [x, y, z], inner, outer }  the tailings' ring, about a tilted axis
 //   tailings: [{ at: [x, y, z], size, turn: [a, b, c] }]  its pieces, where each is round the moon's middle
@@ -21,9 +22,13 @@ import { hash64, int, range, rngOf } from './seed';
 
 export const WORKINGS = Object.freeze({
   camps: [1, 3],
-  rigs: [2, 4], // (a camp)
-  spread: 0.2, // (how far round the skin a camp's rigs stand from its middle, radians)
-  tall: [0.14, 0.26],
+  rigs: [3, 6], // (a camp)
+  spread: 0.14, // (how far round the skin a camp's rigs stand from its middle, radians)
+  tall: [0.045, 0.095],
+  lattice: 0.5, // (the share of rigs that are open derricks; the rest are stepped towers)
+  tanks: [2, 4], // (a camp: by its pit, inside the rigs)
+  tank: [0.012, 0.02],
+  pit: [0.022, 0.036], // (the cut at a camp's middle, its radius)
   lamps: 0.6, // (the share of rigs whose lamp still burns)
   ring: { inner: [1.3, 1.4], width: [0.12, 0.28], tilt: 0.5, thick: 0.03 },
   tailings: [60, 110],
@@ -60,17 +65,25 @@ export function workingsOf(moon) {
   for (let c = 0; c < campCount; c++) {
     const up = anywhere(rng);
     const [u, v] = frame(up);
-    camps.push({ up });
+    const camp = { up, pit: 0, tanks: [] };
+    camps.push(camp);
+    // a point on the skin, d round from the camp's middle along the bearing a
+    const off = (a, d) => unit([up[0] * Math.cos(d) + (u[0] * Math.cos(a) + v[0] * Math.sin(a)) * Math.sin(d), up[1] * Math.cos(d) + (u[1] * Math.cos(a) + v[1] * Math.sin(a)) * Math.sin(d), up[2] * Math.cos(d) + (u[2] * Math.cos(a) + v[2] * Math.sin(a)) * Math.sin(d)]);
     const n = int(rng, ...WORKINGS.rigs);
     const first = rng() * TAU;
     for (let k = 0; k < n; k++) {
       // (round the camp's middle, never on it, the pit is there; each in its own share of the way round,
       // so no rig stands in another)
-      const a = first + ((k + range(rng, 0.2, 0.8)) * TAU) / n;
-      const d = range(rng, 0.55, 1) * WORKINGS.spread;
-      const at = unit([up[0] * Math.cos(d) + (u[0] * Math.cos(a) + v[0] * Math.sin(a)) * Math.sin(d), up[1] * Math.cos(d) + (u[1] * Math.cos(a) + v[1] * Math.sin(a)) * Math.sin(d), up[2] * Math.cos(d) + (u[2] * Math.cos(a) + v[2] * Math.sin(a)) * Math.sin(d)]);
-      rigs.push({ camp: c, up: at, tall: range(rng, ...WORKINGS.tall), turn: rng() * TAU, lamp: rng() < WORKINGS.lamps });
+      const a = first + ((k + range(rng, 0.35, 0.65)) * TAU) / n;
+      const d = range(rng, 0.7, 1) * WORKINGS.spread;
+      const at = off(a, d);
+      rigs.push({ camp: c, up: at, tall: range(rng, ...WORKINGS.tall), turn: rng() * TAU, lamp: rng() < WORKINGS.lamps, kind: rng() < WORKINGS.lattice ? 'derrick' : 'tower' });
     }
+    // the pit cut at its middle, and the tanks between it and the rigs
+    camp.pit = range(rng, ...WORKINGS.pit);
+    const tanks = int(rng, ...WORKINGS.tanks);
+    const start = rng() * TAU;
+    for (let k = 0; k < tanks; k++) camp.tanks.push({ up: off(start + ((k + range(rng, 0.2, 0.8)) * TAU) / tanks, range(rng, 0.46, 0.6) * WORKINGS.spread), size: range(rng, ...WORKINGS.tank), turn: rng() * TAU });
   }
   const R = WORKINGS.ring;
   const lean = range(rng, -R.tilt, R.tilt);

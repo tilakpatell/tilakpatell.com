@@ -37,10 +37,35 @@ describe('a mined-out moon’s workings', () => {
         const near = Math.acos(Math.min(1, c.up[0] * r.up[0] + c.up[1] * r.up[1] + c.up[2] * r.up[2]));
         expect(near).toBeLessThanOrEqual(WORKINGS.spread + 1e-9);
         expect(near).toBeGreaterThan(WORKINGS.spread * 0.5);
-        // (and clear of every other rig of its camp: further apart than the widest pad)
-        for (const o of w.rigs) if (o !== r && o.camp === r.camp) expect(Math.acos(Math.min(1, o.up[0] * r.up[0] + o.up[1] * r.up[1] + o.up[2] * r.up[2]))).toBeGreaterThan(0.05);
+        expect(['tower', 'derrick']).toContain(r.kind);
+        // (and clear of every other rig of its camp: further apart than the widest pad, 0.45 of the tallest rig)
+        for (const o of w.rigs) if (o !== r && o.camp === r.camp) expect(Math.acos(Math.min(1, o.up[0] * r.up[0] + o.up[1] * r.up[1] + o.up[2] * r.up[2]))).toBeGreaterThan(0.45 * WORKINGS.tall[1]);
       }
     }
+  });
+  it('cut a pit at each camp’s middle, with its tanks between the pit and the rigs', () => {
+    const dot = (a, b) => Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
+    let towers = 0;
+    let derricks = 0;
+    for (const m of mined) {
+      const w = workingsOf(m);
+      for (const c of w.camps) {
+        expect(c.pit).toBeGreaterThanOrEqual(WORKINGS.pit[0]);
+        expect(c.pit).toBeLessThanOrEqual(WORKINGS.pit[1]);
+        expect(c.tanks.length).toBeGreaterThanOrEqual(WORKINGS.tanks[0]);
+        expect(c.tanks.length).toBeLessThanOrEqual(WORKINGS.tanks[1]);
+        for (const t of c.tanks) {
+          expect(len(t.up)).toBeCloseTo(1, 9);
+          // (clear of the pit's rim, and inside the nearest a rig stands)
+          expect(dot(t.up, c.up) - t.size).toBeGreaterThan(c.pit);
+          expect(dot(t.up, c.up)).toBeLessThan(0.7 * WORKINGS.spread);
+        }
+      }
+      towers += w.rigs.filter((r) => r.kind === 'tower').length;
+      derricks += w.rigs.filter((r) => r.kind === 'derrick').length;
+    }
+    expect(derricks / (towers + derricks)).toBeGreaterThan(0.4);
+    expect(derricks / (towers + derricks)).toBeLessThan(0.6);
   });
   it('keep the tailings and the hulks in a thin ring clear of the skin and inside the moon’s park', () => {
     let lamps = 0;

@@ -15,7 +15,10 @@ describe('a generated planet’s ring', () => {
     expect(a.depthWrite).toBe(false);
   });
   it('cuts no band with floor alone: each is smooth noise, the finer gone before a pixel holds one', () => {
-    expect(RING_FRAG).toContain('fwidth(u)');
+    expect(RING_FRAG).toContain('dFdx(u)');
+    // (the radius is taken at each pixel from where it is on the ring's plane: taken at the corners it kinks at every segment)
+    expect(RING_FRAG).toContain('length(vAt)');
+    expect(RING_VERT).not.toContain('length(position.xy)');
     for (const k of ['mid', 'fine']) expect(RING_FRAG, k).toContain(`smoothstep(0.04, 0.2, px * ${RING[k].toFixed(1)})`);
     expect(RING.fine).toBeGreaterThan(RING.mid);
     expect(RING.mid).toBeGreaterThan(RING.broad);

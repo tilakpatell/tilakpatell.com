@@ -19,12 +19,15 @@ import * as THREE from 'three';
 export const RING = Object.freeze({ broad: 7, mid: 31, fine: 113, gaps: 19, shadow: 0.08, unlit: 0.38, scatter: 0.9 });
 
 export const RING_VERT = /* glsl */ `
-  varying float vR;
+  varying vec2 vAt;
   varying vec3 vW;
   varying vec3 vMid;
   varying vec3 vUp;
   void main() {
-    vR = length(position.xy);
+    // (where on the ring's own plane, not how far out: a distance worked out at the corners and
+    // drawn across a flat face is short in the face's middle and kinks at each edge, which showed as
+    // a block a segment, each with its own grain)
+    vAt = position.xy;
     vec4 w = modelMatrix * vec4(position, 1.0);
     vW = w.xyz;
     vMid = modelMatrix[3].xyz;
@@ -42,7 +45,7 @@ export const RING_FRAG = /* glsl */ `
   uniform float uOuter;
   uniform float uRadius;
   uniform float uSeed;
-  varying float vR;
+  varying vec2 vAt;
   varying vec3 vW;
   varying vec3 vMid;
   varying vec3 vUp;
@@ -55,8 +58,8 @@ export const RING_FRAG = /* glsl */ `
     return mix(h(i), h(i + 1.0), k);
   }
   void main() {
-    float u = (vR - uInner) / (uOuter - uInner);
-    float px = fwidth(u); // (how much of the ring's width a pixel covers)
+    float u = (length(vAt) - uInner) / (uOuter - uInner);
+    float px = length(vec2(dFdx(u), dFdy(u))); // (how much of the ring's width a pixel covers)
     // broad zones, ringlets over them, and a grain of the finest: each gone before a pixel holds a whole one
     float broad = smoothstep(0.25, 0.75, vn(u * ${f(RING.broad)}));
     float mid = vn(u * ${f(RING.mid)} + 50.0) * (1.0 - smoothstep(0.04, 0.2, px * ${f(RING.mid)}));
