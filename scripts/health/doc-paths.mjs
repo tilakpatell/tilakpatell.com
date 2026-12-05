@@ -1,19 +1,22 @@
 // The files the living docs name that are not there. A living doc is one a
 // session reads to learn how the site is now: the entry files, the maps and
-// rule pages under docs/, the asset notes and the hand-offs. A path in one
-// that no longer exists sends the next session looking for it. The dated
-// records (decisions, specs, plans, research, evidence) are left out: they
-// say what was true on their day. The stack pages have a test of their own
-// (docs/stack/stack.test.js). The count may only fall: a path is fixed, or,
+// rule pages under docs/, the architecture map’s parts, the asset notes and
+// the hand-offs. A path in one that no longer exists sends the next session
+// looking for it. The records (decisions, specs, plans, research, evidence,
+// and what landed, docs/superpowers/landed/) are left out: they say what was
+// true on their day. The stack pages have a test of their own
+// (docs/stack/stack.test.js). Battlefront is left out, its pages and the
+// paths of its that a page names (../docs-scope.mjs). The count may only fall: a path is fixed, or,
 // where the doc is telling what went, written without its backticks.
 import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { isBattlefront } from '../docs-scope.mjs';
 import { metric } from './context.mjs';
 
 // a file by its path, or every .md straight under a folder (HANDOFF-* alone
 // under docs/superpowers, whose other files are dated)
-export const LIVING = ['README.md', 'AGENTS.md', 'CLAUDE.md', 'docs/', 'docs/health/', 'docs/autopilot/', 'docs/assets/', 'docs/decisions/README.md', 'docs/superpowers/HANDOFF-'];
+export const LIVING = ['README.md', 'AGENTS.md', 'CLAUDE.md', 'docs/', 'docs/architecture/', 'docs/health/', 'docs/autopilot/', 'docs/assets/', 'docs/decisions/README.md', 'docs/superpowers/HANDOFF-'];
 
 export async function living(root) {
   const out = [];
@@ -25,7 +28,7 @@ export async function living(root) {
       if (e.isFile() && e.name.endsWith('.md') && e.name.startsWith(prefix)) out.push(`${dir}/${e.name}`);
     }
   }
-  return out.sort();
+  return out.filter((f) => !isBattlefront(f)).sort();
 }
 
 // a backticked path from the repo’s root: a file with an extension the repo
@@ -45,7 +48,7 @@ export function namedIn(markdown, file) {
 export default async function docPaths(ctx) {
   const detail = [];
   for (const file of await living(ctx.root)) {
-    const gone = namedIn(await readFile(join(ctx.root, file), 'utf8'), file).filter((p) => !existsSync(join(ctx.root, p)));
+    const gone = namedIn(await readFile(join(ctx.root, file), 'utf8'), file).filter((p) => !isBattlefront(p) && !existsSync(join(ctx.root, p)));
     if (gone.length) detail.push({ file, n: gone.length, note: gone.slice(0, 4).join(', ') });
   }
   return metric({ id: 'doc-paths', label: 'files the living docs name that are not there', unit: 'paths', value: detail.reduce((s, d) => s + d.n, 0), detail });
