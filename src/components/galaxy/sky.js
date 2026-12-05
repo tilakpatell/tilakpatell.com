@@ -32,7 +32,7 @@
 // up at its sharpest level with the seam's wrap (no line where it joins). It
 // loads after the system's first bake, and the sky is baked again with it.
 //
-// createSky({ small, level, renderer, beacons, clouds, band, wilds }) → { group, setSystem(system), bake(renderer),
+// createSky({ small, level, renderer, beacons, clouds, band, stars, wilds }) → { group, setSystem(system), bake(renderer),
 //   prepare(renderer) → Promise, update(camera, t), focus(id), beacons, sunDirs, seed, noise,
 //   setRatio(r), setDeep(k) (0 … 1 the dark between taken down, 1 … 2 the whole dimmed too), dispose() };
 //   setSystem then bake (with the renderer it was made with, unless given
@@ -46,6 +46,8 @@
 //   and nothing baked (the universe map's again: it draws the band from where
 //   the ship is, universe/sky/, with this sky's `noise` (its GLSL) and the
 //   `seed` it was last set a system with)
+//   stars: false leaves its live stars out too, none made (the universe map's
+//   once more: its stars are the place's own, universe/sky/starField.js)
 
 import * as THREE from 'three';
 import { precompile } from '../../lib/three/renderer';
@@ -507,7 +509,7 @@ export const bakeSize = ({ small = false, level = null } = {}) => (small ? 512 :
 const STAR_COUNT = { ultra: 12000, high: 12000, mid: 7000, low: 3000 };
 export const starCount = ({ small = false, level = null } = {}) => (small ? 3000 : (STAR_COUNT[level] ?? TODAY));
 
-export function createSky({ small = false, level = null, renderer = null, beacons: showBeacons = true, clouds = true, band = true, wilds = null } = {}) {
+export function createSky({ small = false, level = null, renderer = null, beacons: showBeacons = true, clouds = true, band = true, stars: showStars = true, wilds = null } = {}) {
   const group = new THREE.Group();
   group.renderOrder = -20;
   const made = [];
@@ -554,7 +556,7 @@ export function createSky({ small = false, level = null, renderer = null, beacon
   const cubeCamera = new THREE.CubeCamera(1, 10000, cube);
 
   // the stars: positions made per system (setSystem), drawn in one go
-  const n = starCount({ small, level });
+  const n = showStars ? starCount({ small, level }) : 0;
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   starGeo.setAttribute('aSize', new THREE.BufferAttribute(new Float32Array(n), 1));
@@ -563,6 +565,7 @@ export function createSky({ small = false, level = null, renderer = null, beacon
   const stars = new THREE.Points(starGeo, starMat);
   stars.frustumCulled = false;
   stars.renderOrder = -19;
+  stars.visible = showStars;
   group.add(stars);
   made.push(starGeo, starMat);
 

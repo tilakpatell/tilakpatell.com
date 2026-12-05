@@ -4994,6 +4994,7 @@ export async function create(canvas, ctx) {
     places.setStep(at.step, at.floor);
     events.setStep(at.step, at.floor); // (the events at once: budget.js)
     deep.nebulae.setLevel(at.step); // (fewer steps near: nebula/budget.js's nebulaAtStep)
+    mapSky.setStep(at.step); // (its makings in the open in finer strips: mapSky.js)
     return at;
   };
   function render(ms, now) {
