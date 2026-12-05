@@ -99,17 +99,17 @@ describe('a generated planet’s places and growth', () => {
     expect(clutterKitOf({ ...spec, exotic: 'glowing' }).trunk.name).toBe('Tree_Light_1');
   });
 
-  it('draws a generated forest’s trees from six families, each stood at its family’s height', () => {
+  it('draws a generated forest’s trees from five families, each stood at its family’s height', () => {
     const models = manifest('naturemega').models;
     const families = new Set(FLORA_TRUNKS.map((t) => models[t.name].family));
-    expect(families.size).toBeGreaterThanOrEqual(6);
+    expect(families.size).toBeGreaterThanOrEqual(5);
     for (const t of FLORA_TRUNKS) {
       expect(TREE_HEIGHT[t.name], t.name).toBeCloseTo(models[t.name].height, 3);
       const tall = models[t.name].height * t.size;
       expect(tall, t.name).toBeGreaterThan(45);
       expect(tall, t.name).toBeLessThan(80);
-      // (no tree heavier at its middle distance than half again a giant pine's)
-      expect(models[t.name].tris1, t.name).toBeLessThanOrEqual(1.5 * models.GiantPine_2.tris1);
+      // (no tree much heavier at its middle distance than a giant pine)
+      expect(models[t.name].tris1, t.name).toBeLessThanOrEqual(1.15 * models.GiantPine_2.tris1);
     }
   });
 
@@ -124,11 +124,13 @@ describe('a generated planet’s places and growth', () => {
         expect(tall, c.name).toBeLessThan(4);
       }
     }
-    const spec = { id: 'e:3,-2:0:1', type: 'forest', round: { radius: 20000 }, flora: { family: 'forest', pick: 0.3 } };
+    const spec = { id: 'e:3,-2:0:1', type: 'forest', round: { radius: 20000 }, flora: { family: 'forest', pick: 0.3, density: 1 } };
     expect(COVER_KIT.forest).toContain(clutterKitOf(spec).debris);
     expect(clutterKitOf({ ...spec, round: undefined }).debris).toBeUndefined();
     expect(coverOf({ ...spec, flora: { family: 'ice', pick: 0.3 } })).toBeNull();
     expect(coverOf({ ...spec, type: 'gas' })).toBeNull();
+    // (too thin to be worth its pool: none)
+    expect(coverOf({ ...spec, flora: { family: 'desert', pick: 0.3, density: 0.2 } })).toBeNull();
   });
 
   it('reads a generated POI’s rows by its kind, a named one by its id', () => {

@@ -206,16 +206,16 @@ export const POI_KITS = {
   signal: [one(k('Roof_Radar'), [0, 0], 0, 5), one(k('Roof_Antenna'), [12, 4], 0.5, 5), one(k('SolarPanel_Ground'), [-14, 6], 0.4, 3), ...ring('lamp', 3, 20)],
 };
 
-// A generated forest's trees: six of the kit's families, each recoloured to the planet's own
+// A generated forest's trees: five of the kit's families, each recoloured to the planet's own
 // crown (./floraLook.js), so the kit's own leaf colours never show and any family may stand on
 // any world. Stood at a height its family keeps (a giant pine a wroshyr's 76 m, a birch 55 m),
-// so a wood's skyline differs as well as its crowns. The cherry blossoms and the shorter
-// twisted trees are left out: half again a giant pine's triangles at their middle distance.
-const TREE_TALL = { GiantPine: 76, TallThick: 70, TwistedTree: 62, CommonTree: 50, Pine: 56, Birch: 55 };
+// so a wood's skyline differs as well as its crowns. The cherry blossoms and the twisted trees
+// are left out: half again a giant pine's triangles at their middle distance (measured on the
+// ground, docs/superpowers/evidence/planets-unique/README.md).
+const TREE_TALL = { GiantPine: 76, TallThick: 70, CommonTree: 50, Pine: 56, Birch: 55 };
 const TREES = [
   ...[1, 2, 4, 5].map((i) => ['GiantPine', i]),
   ...[1, 2, 3, 4, 5].map((i) => ['TallThick', i]),
-  ...[2, 4].map((i) => ['TwistedTree', i]),
   ...[1, 2, 3, 4, 5].map((i) => ['CommonTree', i]),
   ...[1, 2, 3, 4, 5].map((i) => ['Pine', i]),
   ...[1, 2, 3, 5].map((i) => ['Birch', i]),
@@ -224,7 +224,6 @@ const TREES = [
 export const TREE_HEIGHT = {
   GiantPine_1: 16.87, GiantPine_2: 16.609, GiantPine_4: 16.387, GiantPine_5: 15.643,
   TallThick_1: 14.735, TallThick_2: 14.933, TallThick_3: 15.051, TallThick_4: 15.028, TallThick_5: 18.609,
-  TwistedTree_2: 18.748, TwistedTree_4: 18.537,
   CommonTree_1: 7.022, CommonTree_2: 7.4, CommonTree_3: 9.182, CommonTree_4: 9.196, CommonTree_5: 6.763,
   Pine_1: 7.082, Pine_2: 7.141, Pine_3: 7.157, Pine_4: 10.001, Pine_5: 8.489,
   Birch_1: 13.293, Birch_2: 13.102, Birch_3: 12.927, Birch_5: 13.29,
@@ -248,11 +247,15 @@ export const COVER_KIT = {
   desert: [cover('Bush_Long_1', 1), cover('Plant_6', 1.8), cover('Plant_7_Big', 4)],
 };
 // how thick it grows a square kilometre at a flora density of 1 (./generated.js scales it)
-export const COVER_PER_KM2 = { forest: 90, temperate: 70, ocean: 50, desert: 18 };
-// a planet's cover: the model its flora's second pick names, or null where nothing grows low
+export const COVER_PER_KM2 = { forest: 55, temperate: 45, ocean: 35, desert: 14 };
+// (thinner than this a square kilometre, a cover is a pool drawn for a handful of plants: none)
+export const COVER_LEAST = 15;
+// a planet's cover: the model its flora's second pick names, or null where nothing grows low or
+// too little of it grows
 export function coverOf(spec) {
   const list = COVER_KIT[spec?.flora?.family];
   if (!list || spec.type === 'gas' || spec.type === 'ringed') return null;
+  if (COVER_PER_KM2[spec.flora.family] * (spec.flora.density ?? 1) < COVER_LEAST) return null;
   // (a second draw from the flora's one pick, so the tree and the cover are not tied together)
   const t = (spec.flora.pick * 7919) % 1;
   return list[Math.min(list.length - 1, Math.floor(t * list.length))];
