@@ -41,7 +41,10 @@ import { PLANE_CLIMATE, SEEDED_EXPANSE, TYPE_BIOMES, TYPE_LOOK, WORLDS, expand, 
 // put back on the new one's. planetSpec.test.js hashes the ground and fails
 // when it moves without this.
 // (2: Naboo's land drawn after the game's Theed, lane E2)
-export const TERRAIN_VERSION = 2;
+// (3: the generated planets' land made again, ./characters.js: ranges cut by valleys, dunes,
+// craters, mesas, canyons and terraces of their own, a shore at the water. The fifty's ground
+// did not move, so their hash is version 2's.)
+export const TERRAIN_VERSION = 3;
 
 export { TYPE_BIOMES };
 

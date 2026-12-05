@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { CLUTTER_KINDS } from '../../../lib/land/flight/leafMesh';
 import { clutterKitOf } from '../../../lib/land/flight/landmarkTables';
+import { floraLookOf } from '../../../lib/land/flight/floraLook';
 import { createKitClutter } from './kitClutter';
 
 const ROCK = CLUTTER_KINDS.indexOf('rock');
@@ -139,4 +140,46 @@ describe('the ground with kit clutter', () => {
     ground.dispose();
     for (const p of f.made) expect(p.dispose).toHaveBeenCalled();
   });
+
+  describe('a generated planet’s growth in its own colours', () => {
+    const palette = { low: '#5a3f7a', high: '#9a7fc0', rock: '#40304c', accent: '#b060d0', deep: '#2a1840' };
+    const violet = { id: 'e:9,9:0:1', type: 'forest', round: { radius: 20000, at: [0, 1, 0] }, palette, ground: { palette }, flora: { family: 'forest', density: 1, pick: 0.1 } };
+
+    it('loads the kit with the look’s recolours, and stands a tree’s puff in the crown’s tones', async () => {
+      const f = fakes();
+      const info = vi.fn(() => ({ tones: [[0, 0.1, 0], [0, 0.2, 0]], radius: 9, height: 16, trunk: 1 }));
+      const load = vi.fn((pack, opts) => ({ pack, opts, info, manifest: Promise.resolve({}), dispose: vi.fn() }));
+      const puff = { geometry: { dispose: vi.fn() }, material: { dispose: vi.fn() } };
+      const makePuff = vi.fn(() => puff);
+      const kc = createKitClutter(new THREE.Group(), { spec: violet, tier: 'mid', load, makePool: f.makePool, makePuff });
+      await flush();
+      const look = floraLookOf(violet);
+      const nature = load.mock.calls.find(([pack]) => pack === 'naturemega');
+      expect(nature[1]).toEqual({ tint: look.tints.naturemega });
+      expect(nature[1].tint.Leaves_GiantPine).toEqual({ recolour: look.crown });
+      // one puff, the tree's, in the look's tones and the model's size; the rock's pool has none
+      expect(makePuff).toHaveBeenCalledTimes(1);
+      expect(makePuff.mock.calls[0][0]).toBe(look.tones);
+      expect(makePuff.mock.calls[0][1]).toMatchObject({ radius: 9, height: 16, trunk: 1 });
+      const tree = f.makePool.mock.calls.find(([, name]) => name === clutterKitOf(violet).trunk.name);
+      const rock = f.makePool.mock.calls.find(([, name]) => name === clutterKitOf(violet).rock.name);
+      expect(tree[2].puff).toBe(puff);
+      expect(rock[2].puff).toBeUndefined();
+      // and its own puff freed with it
+      kc.dispose();
+      expect(puff.geometry.dispose).toHaveBeenCalled();
+      expect(puff.material.dispose).toHaveBeenCalled();
+    });
+
+    it('leaves the fifty’s kits as they were: no recolour, the kit’s own puff', async () => {
+      const f = fakes();
+      const makePuff = vi.fn();
+      createKitClutter(new THREE.Group(), { spec: forest, tier: 'mid', load: f.load, makePool: f.makePool, makePuff });
+      await flush();
+      for (const [, opts] of f.load.mock.calls) expect(opts).toEqual({});
+      for (const [, , opts] of f.makePool.mock.calls) expect(opts.puff).toBeUndefined();
+      expect(makePuff).not.toHaveBeenCalled();
+    });
+  });
 });
+

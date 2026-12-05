@@ -468,8 +468,10 @@ export default {
     // Things to do’s “Go there” for the Patronus: the lesson until it’s learnt, then the water’s edge after dark
     const goTo = (id) => {
       if (id !== 'patronus') return;
+      // (the lesson is held in the Defence classroom, play/lessons.js: into it, and to its place there;
+      // lesson() held it on the lawn's stretch instead)
       if (!school.knows('patronus')) {
-        lesson('patronus');
+        enter('defence').then((inside) => inside && rooms.room?.doors?.find((d) => d.id === 'lesson:patronus')?.act());
         return;
       }
       waitFor(21.5);
@@ -505,12 +507,12 @@ export default {
     const known = (at) => Boolean(at) && (PARTS.includes(at) || BEATS.some((x) => x.id === at));
     if (known(props.at) || landsInArrival(arrival.save)) arrival.start(known(props.at) ? props.at : null);
     // you, from behind (play/you.js): kept up in a room, as the others are
-    const you = createYou({ rt, scene, camera });
+    const you = createYou({ rt, scene, camera, house: () => school.house ?? null });
     carried.add(you.group);
     let eyeNow = null; // what the step left the camera as, for the draw: you.frame's `on`
     let drawDt = 0;
     const turnView = () => tell('view', { seen: you.turn() });
-    const others = createOthers({ scene, floorAt, rooms, origin: ROOM_AT, walker: () => walker.state, rider: () => broom.rider, away: () => arrival.active || quidditch.playing, keep: carried }); // (the other students online: play/others.js)
+    const others = createOthers({ rt, scene, house: () => school.house ?? null, look: house, floorAt, rooms, origin: ROOM_AT, walker: () => walker.state, rider: () => broom.rider, away: () => arrival.active || quidditch.playing, keep: carried }); // (the other students online: play/others.js)
 
     built(0.92, 'shaders');
     const world = {

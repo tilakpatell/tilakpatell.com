@@ -139,6 +139,10 @@ export function gridBuild(height, { n = 256, grow = 1.08, centre = [0, 0] } = {}
   return build;
 }
 
+// A grid from heights sampled elsewhere (a worker's: groundJob.js), on the
+// same lines gridBuild samples: the grid gridBuild would have made of them
+export const gridFrom = (heights, { n = 256, grow = 1.08, centre = [0, 0] } = {}) => gridOf(gridLines(n, grow), heights, n, centre);
+
 function gridOf(lines, heights, n, centre) {
   const w = lines.length;
   const [cx, cz] = centre;

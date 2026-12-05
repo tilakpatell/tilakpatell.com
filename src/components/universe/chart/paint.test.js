@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HAND_MARKS } from './marks';
 import { bodyReach, closeness, paintStage } from './paint';
 import { placeMarks } from './place';
-import { horizonAt, lightAt, northOf, stageDust, stageFrame, stageGrid, stageView } from './stage';
+import { horizonAt, lightAt, northOf, shipRings, stageDust, stageFrame, stageGrid, stageView } from './stage';
 
 // a document of canvases whose 2D context takes every call and counts them (no browser here)
 function fakeDocument() {
@@ -116,5 +116,48 @@ describe('the nav map’s painter', () => {
     const hidden = painted([{ ...p, under: true }]);
     expect(hidden.drawImage ?? 0).toBe(none.drawImage ?? 0);
     expect(hidden.lineTo ?? 0).toBe(none.lineTo ?? 0);
+  });
+  // (the names by groups: docs/decisions/2026-12-05-the-nav-map-names-by-groups.md)
+  it('writes each of the ship’s rings’ distances once, and not over a name or off the clear part', () => {
+    const frame = stageFrame({ w: 900, h: 600 });
+    const view = stageView({ range: 1200 });
+    const rings = shipRings(view, frame, { x: 0, y: 0, z: 0 }).map((r, i) => ({ ...r, text: `${i + 1},000 ship-lengths` }));
+    const painted = (more) => {
+      const { doc, made } = fakeDocument();
+      paintStage(doc.createElement('canvas'), { frame, view, grid: stageGrid(view, frame), dust: [], level: 'system', placed: [], horizon: horizonAt(view, frame), north: northOf(view), lightOf: () => 1, ...more });
+      return made[0].calls;
+    };
+    const none = painted({});
+    const both = painted({ rings });
+    const onPage = rings.filter((r) => r.at[0] > 60 && r.at[0] < 840 && r.at[1] > 10 && r.at[1] < 590).length;
+    expect(onPage).toBeGreaterThan(0);
+    expect((both.fillText ?? 0) - (none.fillText ?? 0)).toBe(onPage);
+    expect(both.stroke).toBe(none.stroke + rings.length);
+    // (a name where the first ring's distance would be written: the ring is drawn, its distance isn't)
+    const [x, y] = rings[0].at;
+    const under = painted({ rings, clear: [{ x0: x - 20, y0: y - 6, x1: x + 20, y1: y + 6 }] });
+    expect(under.fillText).toBe(both.fillText - 1);
+    expect(under.stroke).toBe(both.stroke);
+    // (a ring with no words is a ring alone; one too dim to see isn't drawn)
+    expect(painted({ rings: rings.map((r) => ({ ...r, text: '' })) }).fillText ?? 0).toBe(none.fillText ?? 0);
+    expect(painted({ rings: rings.map((r) => ({ ...r, alpha: 0.01 })) }).stroke).toBe(none.stroke);
+  });
+  it('rings a part of space that’s one name, and ticks no caption', () => {
+    const frame = stageFrame({ w: 900, h: 600 });
+    const view = stageView({ range: 120000 });
+    const region = { id: 'chart:somewhere', kind: 'region', name: 'Somewhere', at: [20000, 0, 0], priority: 80, color: '#9fd8ff', levels: ['neighbourhood'], shape: 'dot', pickable: false };
+    const placed = placeMarks(view, [region], frame, {});
+    expect(placed[0].side).not.toBeNull();
+    const painted = (more) => {
+      const { doc, made } = fakeDocument();
+      paintStage(doc.createElement('canvas'), { frame, view, grid: stageGrid(view, frame), dust: [], level: 'neighbourhood', placed, horizon: horizonAt(view, frame), north: northOf(view), lightOf: () => 1, ...more });
+      return made[0].calls;
+    };
+    const plain = painted({});
+    const circle = Array.from({ length: 25 }, (_, i) => [450 + Math.cos((i / 24) * Math.PI * 2) * 60, 320 + Math.sin((i / 24) * Math.PI * 2) * 30]);
+    const ringed = painted({ regions: [{ id: 'group', points: circle }] });
+    expect(ringed.stroke).toBe(plain.stroke + 1);
+    expect(ringed.fill).toBe(plain.fill + 1);
+    expect(painted({ captions: new Set(['chart:somewhere']) }).stroke).toBeLessThan(plain.stroke);
   });
 });

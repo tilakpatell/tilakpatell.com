@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { SECTOR } from '../../../lib/space/address';
 import { CAMERA } from './camera';
 import { project, toFrame } from './projection';
-import { STAGE, gridSteps, horizonAt, lightAt, northOf, stageDust, stageFrame, stageGrid, stageView } from './stage';
+import { STAGE, gridSteps, horizonAt, lightAt, northOf, roundDown, scaleBar, shipRings, stageDust, stageFrame, stageGrid, stageView } from './stage';
+import { LENGTH } from '../scale';
 
 describe('the nav map’s stage', () => {
   it('opens through the camera, at the stage’s tilt', () => {
@@ -143,3 +144,63 @@ describe('the nav map’s stage', () => {
     }
   });
 });
+
+describe('the chart’s scale', () => {
+  const frame = stageFrame({ w: 1220, h: 880 }, { top: 110, right: 340 });
+  it('rounds a length down to 1, 2 or 5 times a power of ten', () => {
+    expect([1, 1.9, 2, 4.99, 5, 9.9, 10, 37, 640, 0.07, 0.25].map(roundDown)).toEqual([1, 1, 2, 2, 5, 5, 10, 20, 500, 0.05, 0.2].map((x) => expect.closeTo(x, 12)));
+    expect([0, -3, NaN, Infinity].map(roundDown)).toEqual([0, 0, 0, 0]);
+  });
+  it('rules a round length, in ship-lengths close in and in sectors further out, no longer than it’s given', () => {
+    for (const range of [300, 1200, 8000, 35000, 178000, 1200000, 23000000]) {
+      const rule = scaleBar(range, frame.r);
+      expect(rule.px, `${range}`).toBeLessThanOrEqual(150);
+      expect(rule.px, `${range}`).toBeGreaterThan(150 * 0.39); // (the next round length down is never under two fifths)
+      expect(rule.px).toBeCloseTo((rule.units / range) * frame.r, 9);
+      if (rule.units >= SECTOR / 10) expect(rule.units / SECTOR).toBeCloseTo(rule.sectors, 9);
+      else expect(rule.units / LENGTH).toBeCloseTo(rule.lengths, 6);
+    }
+    expect(scaleBar(1200, 400)).toMatchObject({ lengths: 1000 });
+    expect(scaleBar(1200, 400).sectors).toBeUndefined();
+    expect(scaleBar(1200000, 400)).toMatchObject({ sectors: 2, units: SECTOR * 2 });
+    expect(scaleBar(120000, 400)).toMatchObject({ sectors: 0.2 });
+    expect(scaleBar(1200, 400, 60).px).toBeLessThanOrEqual(60);
+    expect(scaleBar(0)).toEqual({ px: 0, units: 0, lengths: 0 });
+    expect(scaleBar(1200, 0)).toEqual({ px: 0, units: 0, lengths: 0 });
+  });
+  it('rings the ship at a round distance and at twice it, each said, on the plane', () => {
+    const ship = { x: 200, y: 40, z: -300 };
+    const view = stageView({ focus: [200, 40, -300], range: 1200 });
+    const rings = shipRings(view, frame, ship);
+    expect(rings).toHaveLength(2);
+    expect(rings[1].units).toBeCloseTo(rings[0].units * 2, 9);
+    expect(rings[0].units).toBeLessThanOrEqual(0.42 * 1200);
+    expect(rings[0].lengths).toBe(roundDown((0.42 * 1200) / LENGTH));
+    for (const ring of rings) {
+      expect(ring.points.length).toBe(73);
+      expect(ring.points.at(-1)[0]).toBeCloseTo(ring.points[0][0], 6); // (closed)
+      // (a circle on a tilted plane: wider on the page than it's tall, round the ship)
+      const xs = ring.points.map((p) => p[0]);
+      const ys = ring.points.map((p) => p[1]);
+      expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(Math.max(...ys) - Math.min(...ys));
+      const p = project(view, [ship.x, ship.y, ship.z]);
+      const at = toFrame(frame, [p.u, p.v]);
+      expect(Math.min(...xs)).toBeLessThan(at.x);
+      expect(Math.max(...xs)).toBeGreaterThan(at.x);
+      // (its distance is written on its near side, left of the ship)
+      expect(ring.at[0]).toBeLessThan(at.x);
+      expect(ring.at[1]).toBeGreaterThan(at.y);
+      expect(ring.alpha).toBeGreaterThan(0);
+      expect(ring.alpha).toBeLessThanOrEqual(1);
+    }
+    expect(rings[0].points[0][0]).toBeLessThan(rings[1].points[0][0]);
+  });
+  it('says a far ring in sectors, and draws none with no ship', () => {
+    const far = shipRings(stageView({ range: 1200000 }), frame, { x: 0, y: 0, z: 0 });
+    expect(far[0]).toMatchObject({ sectors: 2 });
+    expect(far[1]).toMatchObject({ sectors: 4, units: SECTOR * 4 }); // (twice it, said as what it is)
+    expect(shipRings(stageView({ range: 1200 }), frame, null)).toEqual([]);
+    expect(shipRings(stageView({ range: 1200 }), frame, { x: NaN, z: 0 })).toEqual([]);
+  });
+});
+
