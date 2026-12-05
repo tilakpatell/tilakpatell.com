@@ -905,7 +905,7 @@ export async function create(canvas, ctx) {
   // everyone else out here (none with reduced motion), and the pops when a shot hits one
   const fleet = createFleet(); // the ships that are models, shared
   // and their hit shapes, made from what the fleet draws: a shot meets the ship you see, not a ball round its middle (hitHulls.js)
-  const hitHulls = createHitHulls({ fleet, big: (kind) => Boolean(TRAFFIC_TYPES[kind]?.big) || kind in CAPITAL_LENGTH });
+  const hitHulls = createHitHulls({ fleet, big: (kind) => Boolean(TRAFFIC_TYPES[kind]?.big) || kind in CAPITAL_LENGTH, capital: (kind) => kind in CAPITAL_LENGTH });
   // every ship's engines alight with its throttle, yours, the traffic's and
   // the hunters', as one draw (engines.js)
   const engines = createEngines({ parent: map, steps: small ? 8 : 12 }); // (a flame's samples along each line of sight: fewer on a weak device)
@@ -1362,6 +1362,7 @@ export async function create(canvas, ctx) {
     skirmishAt: 50 + Math.random() * 40, // when the next skirmish may be (state.clock)
     npcAt: 70 + Math.random() * 50, // when the next character may come by (state.clock)
     npcLast: null, // who came by last (someone else next time)
+    capitalWarm: null, // the capital ship last made ready to jump in (pieces.warm)
     skirmishHelped: 0, // hunters you've hit in this one
     saw: new Set(), // the wonders out in deep space you've come up on, and the places you've been
     // the hunters you've helped another pilot with (owner:hunter), paid
@@ -3849,6 +3850,9 @@ export async function create(canvas, ctx) {
     if (wingmen) helpFrom(dt, t, live);
     farFights.update(dt, state.fights, camera); // (what the far play has burning: events/playFar.js, in events.update)
     if (npcs) meet(dt, t, live);
+    // (the capital ship that may jump in here, its model and hit shapes made ahead: setpieces.js)
+    const capitalKind = sideHere()?.capitalShip ?? null;
+    if (capitalKind !== state.capitalWarm) pieces.warm((state.capitalWarm = capitalKind));
     let busy = pieces.update(dt, t, camera, live);
     for (const e of pieces.drain()) capitalEvent(e, live);
     // the NX-5: charging, firing on its planet, going up, leaving; and the
