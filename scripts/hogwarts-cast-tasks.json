@@ -1485,5 +1485,115 @@
       "by": "meshy",
       "at": "2026-12-05"
     }
+  },
+  "student-b": {
+    "cut": {
+      "key": "meshy:01a24734-97b4-7675-ad5d-b73c1ac6d9ff",
+      "sizes": {
+        "hq": {
+          "triangles": 14000,
+          "bytes": 312084
+        },
+        "mid": {
+          "triangles": 8000,
+          "bytes": 190948
+        },
+        "lo": {
+          "triangles": 2500,
+          "bytes": 90400
+        }
+      },
+      "hipsY": 88.6,
+      "by": "meshy",
+      "at": "2026-12-05"
+    }
+  },
+  "student-c": {
+    "cut": {
+      "key": "meshy:01a24734-9776-75be-9e12-4f49a0bc6a33",
+      "sizes": {
+        "hq": {
+          "triangles": 14000,
+          "bytes": 305708
+        },
+        "mid": {
+          "triangles": 8000,
+          "bytes": 190080
+        },
+        "lo": {
+          "triangles": 2500,
+          "bytes": 91544
+        }
+      },
+      "hipsY": 66.8,
+      "by": "meshy",
+      "at": "2026-12-05"
+    }
+  },
+  "student-d": {
+    "cut": {
+      "key": "meshy:01a24734-9797-7766-ad35-f23a99eb3126",
+      "sizes": {
+        "hq": {
+          "triangles": 14000,
+          "bytes": 314680
+        },
+        "mid": {
+          "triangles": 8000,
+          "bytes": 203340
+        },
+        "lo": {
+          "triangles": 2500,
+          "bytes": 99804
+        }
+      },
+      "hipsY": 57.1,
+      "by": "meshy",
+      "at": "2026-12-05"
+    }
+  },
+  "student-e": {
+    "cut": {
+      "key": "meshy:01a24734-9790-77eb-974d-3cfabdca3abb",
+      "sizes": {
+        "hq": {
+          "triangles": 14000,
+          "bytes": 340688
+        },
+        "mid": {
+          "triangles": 8000,
+          "bytes": 207368
+        },
+        "lo": {
+          "triangles": 2500,
+          "bytes": 99760
+        }
+      },
+      "hipsY": 66.2,
+      "by": "meshy",
+      "at": "2026-12-05"
+    }
+  },
+  "student-f": {
+    "cut": {
+      "key": "meshy:01a24734-97ef-742e-a739-3024b06407b0",
+      "sizes": {
+        "hq": {
+          "triangles": 14000,
+          "bytes": 335768
+        },
+        "mid": {
+          "triangles": 8000,
+          "bytes": 208140
+        },
+        "lo": {
+          "triangles": 2500,
+          "bytes": 99592
+        }
+      },
+      "hipsY": 76.8,
+      "by": "meshy",
+      "at": "2026-12-05"
+    }
   }
 }

@@ -67,30 +67,103 @@
     "acc": "MESHY_API_KEY",
     "words": true,
     "preview": "01a24726-9ae8-71b9-9d6e-fd4781e3e77c",
-    "model": "01a24727-5815-77b2-ad88-18d41239b043"
+    "model": "01a24727-5815-77b2-ad88-18d41239b043",
+    "rig": "01a24734-97b4-7675-ad5d-b73c1ac6d9ff"
   },
   "student-c": {
     "acc": "MESHY_API_KEY",
     "words": true,
     "preview": "01a24725-2edb-72fa-8366-5ab5df807b8a",
-    "model": "01a24725-ff7a-7072-aa8d-5f4040c1c5af"
+    "model": "01a24725-ff7a-7072-aa8d-5f4040c1c5af",
+    "rig": "01a24734-9776-75be-9e12-4f49a0bc6a33"
   },
   "student-d": {
     "words": true,
     "acc": "MESHY_API_KEY",
     "preview": "01a24723-c72d-738f-8790-6203a5321a80",
-    "model": "01a24724-f2dd-74a5-be27-34f1debde21e"
+    "model": "01a24724-f2dd-74a5-be27-34f1debde21e",
+    "rig": "01a24734-9797-7766-ad35-f23a99eb3126"
   },
   "student-e": {
     "words": true,
     "acc": "MESHY_API_KEY",
     "preview": "01a24723-d313-7349-a839-e5f55e6a176f",
-    "model": "01a24725-12fc-7656-8641-a591d6c7d747"
+    "model": "01a24725-12fc-7656-8641-a591d6c7d747",
+    "rig": "01a24734-9790-77eb-974d-3cfabdca3abb"
   },
   "student-f": {
     "acc": "MESHY_API_KEY",
     "words": true,
     "preview": "01a24725-3a7f-75ff-8ab2-078c0bf22d15",
-    "model": "01a24726-0bd3-74b7-ac0c-548576f25560"
+    "model": "01a24726-0bd3-74b7-ac0c-548576f25560",
+    "rig": "01a24734-97ef-742e-a739-3024b06407b0"
+  },
+  "hagrid": {
+    "words": true,
+    "acc": "MESHY_API_KEY",
+    "preview": "01a24735-2bca-76f2-9c83-0027a89113f1",
+    "model": "01a24736-26c0-77d6-be76-5acf82a3aae9",
+    "rig": "01a24738-ad85-7338-a21e-92c39c961a47"
+  },
+  "lupin": {
+    "words": true,
+    "acc": "MESHY_API_KEY",
+    "preview": "01a24735-3421-75f3-9b76-a303d711e842",
+    "model": "01a24736-0689-73b5-8ebe-8feac6a5e04d",
+    "rig": "01a24738-ae08-77d3-8e03-d90fc7ac9589"
+  },
+  "sinistra": {
+    "words": true,
+    "acc": "MESHY_API_KEY",
+    "preview": "01a24735-3b5d-72af-bf17-bf3bfad63b0b",
+    "model": "01a24736-216e-77aa-bfe4-18cf1b99d3b8",
+    "rig": "01a24738-ae2c-7798-aa9f-db4a4ff29717"
+  },
+  "trelawney": {
+    "words": true,
+    "acc": "MESHY_API_KEY",
+    "preview": "01a24735-433c-742e-ae8a-8af9c2c21811",
+    "model": "01a24736-3bd8-7443-ab44-ae1aa448cbe7",
+    "rig": "01a24738-adf2-76db-aba7-10d2aaaa1d87"
+  },
+  "binns": {
+    "words": true,
+    "acc": "MESHY_API_KEY",
+    "preview": "01a24735-4aff-70fe-8e0e-c2cfee5c77f9",
+    "model": "01a24736-095a-777c-bfcf-a0e6849a1cb5",
+    "rig": "01a24738-ae35-763d-a6f9-b330ec6d2fbf"
+  },
+  "vector": {
+    "words": true,
+    "acc": "MESHY_API_KEY",
+    "preview": "01a24735-52c6-759c-8fce-400a34563573",
+    "model": "01a24736-123c-777b-89f5-8629b0aafd86",
+    "rig": "01a24738-adf8-77a6-89cf-aaf419d28830"
+  },
+  "burbage": {
+    "words": true,
+    "acc": "MESHY_API_KEY",
+    "preview": "01a24735-5aba-7609-9788-0a37af7cb5da",
+    "model": "01a24736-2d27-76be-9700-44029efbcb6d",
+    "rig": "01a24738-acdf-7254-ab5a-8ac962dbdcca"
+  },
+  "pomfrey": {
+    "words": true,
+    "acc": "MESHY_API_KEY",
+    "preview": "01a24735-6273-76e5-b71f-e7b38e0f88cc",
+    "model": "01a24736-21f0-7392-9c5e-0f20c8fa547a",
+    "rig": "01a24738-adc2-76dd-8f6b-062a1f63edc4"
+  },
+  "babbling": {
+    "words": true,
+    "acc": "MESHY_API_KEY",
+    "preview": "01a2473a-3696-77f4-b599-ffdf85e2cca6",
+    "model": "01a2473b-08e5-7186-afb7-5ff80204437b",
+    "rig": "01a2473b-a7ad-75b0-94e2-2851dc2d0504"
+  },
+  "buckbeak": {
+    "acc": "MESHY_API_KEY",
+    "preview": "01a2473b-108b-728c-9163-eab40be5e7db",
+    "model": "01a2473b-b956-712b-b7a6-7117e2fa7be0"
   }
 }

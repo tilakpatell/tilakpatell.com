@@ -342,7 +342,7 @@ export const TINTS = {
 };
 
 // the words that must never reach the picture step: who the figures are
-export const NAMES_NEVER = /\b(harry|potter|ron|weasley|hermione|granger|hagrid|rubeus|dumbledore|mcgonagall|snape|flitwick|sprout|hooch|filch|pince|rosmerta|malfoy|draco|crabbe|goyle|longbottom|neville|lovegood|luna|diggory|cedric|ginny|fred|george|peeves|nick|baron|friar|dobby|hogwarts|gryffindor|slytherin|ravenclaw|hufflepuff|radcliffe|grint|watson|coltrane|gambon|harris|smith|rickman|warwick|davis)\b/i;
+export const NAMES_NEVER = /\b(harry|potter|ron|weasley|hermione|granger|hagrid|rubeus|dumbledore|mcgonagall|snape|flitwick|sprout|hooch|filch|pince|rosmerta|malfoy|draco|crabbe|goyle|longbottom|neville|lovegood|luna|diggory|cedric|ginny|fred|george|peeves|nick|baron|friar|dobby|buckbeak|hogwarts|gryffindor|slytherin|ravenclaw|hufflepuff|radcliffe|grint|watson|coltrane|gambon|harris|smith|rickman|warwick|davis)\b/i;
 
 // The same, short enough for text-to-3D (800 characters at most), for a figure
 // made from words alone: the look, the toy's shape and the A-pose in brief
