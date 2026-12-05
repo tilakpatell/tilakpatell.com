@@ -8,6 +8,7 @@ import MusicCard from './MusicCard';
 import HeroReel from './HeroReel';
 import MusicFind from './MusicFind';
 import SpeechCard from './SpeechCard';
+import DosaShift from './dosa/DosaShift';
 import { SAI, SPEECH, embedSai, songOf } from './partymusic';
 import PartyHud from './PartyHud';
 
@@ -27,7 +28,9 @@ import './party.css';
 // Where the music is goes to the scene as the player says (party.music), so
 // the party keeps its beat (./beatclock.js).
 //
-// <HeroEntry ref view mode cue walking /> — ref.current.start(skip) starts
+// The live dosa stall's shift is ./dosa/DosaShift.jsx, opened from the rail.
+//
+// <HeroEntry ref view mode cue walking onEarn /> — ref.current.start(skip) starts
 // the entry from a click (the browser lets sound start only in one);
 // `walking`: on foot round the party (the scene's 'partywalk').
 
@@ -59,13 +62,14 @@ const SPECKS = Array.from({ length: 70 }, (_, i) => {
   return { x: Math.cos(a) * r, y: Math.sin(a) * r - 10, d: (i % 7) * 0.04, hue: (i * 47) % 360, s: 4 + (i % 4) * 2 };
 });
 
-export default function HeroEntry({ ref, view, mode, cue, walking = false }) {
+export default function HeroEntry({ ref, view, mode, cue, walking = false, onEarn }) {
   const beat = useRef(null);
   const reel = useRef(false); // the real entry is still to play, or playing (./HeroReel.jsx): the music waits for it
   const [music, setMusic] = useState(null);
   const [interval, setIntervalOn] = useState(false);
   const [glitter, setGlitter] = useState(0);
   const [watching, setWatching] = useState(false);
+  const [dosa, setDosa] = useState(false);
   const [finding, setFinding] = useState(false);
   const [pick, setPick] = useState(null); // what's played from a link: { kind: 'video' | 'list', id }
   const [tries, setTries] = useState({}); // which of PLAYERS each source is asked of (the next, once one says it can't)
@@ -209,6 +213,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false }) {
       }
       if (!partying) return;
       if (interval) setIntervalOn(false);
+      else if (dosa) setDosa(false);
       else if (watching) closeVideo();
       else if (mode === 'hero') view.current?.party.skip();
       else if (walking) view.current?.party.walk(false);
@@ -344,6 +349,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false }) {
             else if (what === 'glitter') setGlitter((g) => g + 1);
             else if (what === 'hype') hype();
             else if (what === 'interval') setIntervalOn(true);
+            else if (what === 'dosa') setDosa(true);
             else if (what === 'watch') openVideo();
             else if (what === 'play') chooseMusic('sai');
             else if (what === 'find') setFinding(true);
@@ -388,6 +394,8 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false }) {
           </div>
         </div>
       )}
+
+      {dosa && mode === 'party' && <DosaShift onClose={() => setDosa(false)} onEarn={onEarn} />}
 
       {watching && (
         <div className="px-watch" role="dialog" aria-modal="true" aria-labelledby="px-watch-title">

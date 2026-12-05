@@ -22,6 +22,7 @@
   inset: var(--nav-h, 68px) 0 0 0;
   z-index: 8; /* (over the party's HUD and its video, as ../party.css orders them inside .dk-world) */
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 12px;
   background: rgb(6 2 4 / 0.88);
@@ -29,11 +30,16 @@
   color-scheme: dark;
 }
 
+/* (the site's reset says so too; said here so the stall holds on its own) */
+.dosa,
+.dosa * { box-sizing: border-box; }
+
 .dosa-card {
   display: grid;
   align-content: start;
   gap: 0.75rem;
   width: min(1080px, 100%);
+  min-width: 0;
   max-height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -492,7 +498,9 @@
   .dosa-steps button { flex-direction: column; justify-content: center; gap: 0.15rem; font-size: 0.7rem; text-align: center; }
   .dosa-steps .dosa-name .dosa-te { display: none; }
   .dosa-tawa { width: min(100%, 300px); }
-  .dosa-folded-art { width: min(100%, 300px); }
+  .dosa-folded-art { width: min(100%, 300px); max-height: 30svh; }
+  .dosa-plate-art { max-height: 32svh; }
+  .dosa-art-box { padding: 0.5rem; }
   .dosa-folds { grid-template-columns: repeat(2, 1fr); }
   .dosa-controls > .px-cta { justify-self: stretch; }
   .dosa-ticket > div { grid-template-columns: 4.5rem 1fr; }
