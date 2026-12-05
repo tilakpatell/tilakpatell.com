@@ -84,7 +84,7 @@ const starId = (light) => light.id.replace(/-2$/, '');
 export const orbitYear = yearAt;
 
 export const WORLDS_ORBIT = true;
-export const STATIONS_ORBIT = false;
+export const STATIONS_ORBIT = true;
 
 // Held still, each with its why (a row's `held`). A ring that would not fit is one that crosses
 // its sector's face, sweeps something that stands still, or leaves its pocket: measured on
