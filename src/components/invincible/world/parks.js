@@ -13,7 +13,7 @@
 //   ptileOf(x, z) → key                  ptilesNear(x, z, r) → [key]
 //   parkBlocks() → [{ i, j, cx, cz, role }]
 //   planParks(world) → { tiles: Map(key → bundle), boxes, people, trees }
-//     a bundle: { trees, bushes, flowers, grass (the kit's: { x, z, yaw, s, v }),
+//     a bundle: { trees, bushes, flowers, grass, rocks, streets (the kit's: { x, z, yaw, s, v }; streets the pavements' trees),
 //       benches, lamps, fountains, ponds, bandstands, stalls, play, surfaces, beds,
 //       blankets, pavings, flags, goals, hoops, paths, sculptures, people }
 //   sportsLayout(ground) → { track, pitch, courts }   (the map's `sports` landmark)
@@ -21,6 +21,7 @@
 //   personAt(p, t) → { x, z, y, yaw, gait (0 still, 1 walk, 2 run), pose, s }
 
 import { BELT, CITY, GRID, LOT, RING, RING_W, beltClear, beltMeadow, beltPath, parkRole, rng } from './map';
+import { TILE, furnitureIn } from './streetPlan';
 
 export const PT = 200;
 export const ptileOf = (x, z) => `${Math.floor(x / PT)},${Math.floor(z / PT)}`;
@@ -127,7 +128,7 @@ export function planParks(world) {
   const people = [];
   const bundle = (x, z) => {
     const key = ptileOf(x, z);
-    if (!tiles.has(key)) tiles.set(key, { trees: [], bushes: [], flowers: [], grass: [], benches: [], lamps: [], fountains: [], ponds: [], bandstands: [], stalls: [], play: [], surfaces: [], beds: [], blankets: [], pavings: [], flags: [], goals: [], hoops: [], paths: [], sculptures: [], people: [] });
+    if (!tiles.has(key)) tiles.set(key, { trees: [], bushes: [], flowers: [], grass: [], rocks: [], streets: [], benches: [], lamps: [], fountains: [], ponds: [], bandstands: [], stalls: [], play: [], surfaces: [], beds: [], blankets: [], pavings: [], flags: [], goals: [], hoops: [], paths: [], sculptures: [], people: [] });
     return tiles.get(key);
   };
   const put = (list, item) => bundle(item.x, item.z)[list].push(item);
@@ -241,6 +242,12 @@ export function planParks(world) {
         const a = (k / 12) * TAU + 0.26;
         const [lx, lz] = [Math.cos(a) * 13.9, Math.sin(a) * 13.9];
         if (offCross(lx, lz, 1)) put('grass', { x: cx + lx, z: cz + lz, yaw: a, s: 1 + R() * 0.4, v: 0 });
+      }
+      // the kit's stones round the water's edge, the ways down to it left open
+      for (let k = 0; k < 18; k++) {
+        const a = (k / 18) * TAU + 0.09;
+        const [lx, lz] = [Math.cos(a) * 14, Math.sin(a) * 14];
+        if (offCross(lx, lz, 1.4)) put('rocks', { x: cx + lx, z: cz + lz, yaw: R() * TAU, s: 0.3 + R() * 0.16, v: k % 3 });
       }
       for (let k = 0; k < 4; k++) person(ring(cx, cz, 5 + R() * 6, (R() < 0.5 ? -1 : 1) * (0.25 + R() * 0.2), R() * TAU), { duck: true });
       ringThings(8, 0.7);
@@ -361,6 +368,16 @@ export function planParks(world) {
     ringThings(role === 'grove' ? 4 : 8);
     ringPeople(role === 'grove' ? 2 : 4, 1);
     bushes(role === 'grove' ? 12 : 4);
+    // a grove's boulders among its trees
+    for (let k = 0, n = role === 'grove' ? 4 : 0; k < 12 && n > 0; k++) {
+      const a = R() * TAU;
+      const r = RING + RING_W + 1.5 + R() * 5;
+      const [lx, lz] = [Math.cos(a) * r, Math.sin(a) * r];
+      const [x, z] = at(lx, lz);
+      if (Math.abs(lx) > LOT - 2.5 || Math.abs(lz) > LOT - 2.5 || !offCross(lx, lz, 1.5) || !clearOfTrees(i, j, x, z, 3)) continue;
+      put('rocks', { x, z, yaw: R() * TAU, s: 0.4 + R() * 0.3, v: Math.floor(R() * 3) });
+      n--;
+    }
   }
 
   // ── the Guardians' plaza: fountains either side of the ways north and south, flags either
@@ -435,6 +452,11 @@ export function planParks(world) {
       if (beltMeadow(z)) continue;
       const x = beltPath(z) + (R() < 0.5 ? -1 : 1) * (4 + R() * 9);
       if (beltClear(x, z, 1)) put('bushes', { x, z: z + R() * 5, yaw: R() * TAU, s: 0.8 + R() * 0.5, v: R() < 0.6 ? 0 : 1 });
+      // (and now and then a boulder by the path)
+      if (R() < 0.15) {
+        const bx = beltPath(z) + 4 + R() * 6;
+        if (beltClear(bx, z, 1.5)) put('rocks', { x: bx, z, yaw: R() * TAU, s: 0.4 + R() * 0.35, v: Math.floor(R() * 3) });
+      }
     }
     for (let z = z0 + 60; z < z1; z += 150) {
       const x = beltPath(z) + 2.9;
@@ -447,6 +469,10 @@ export function planParks(world) {
       person(loop(pts.concat(pts.slice(1, -1).reverse()), run ? 3 : 1.2, R() * 100), { gait: run ? 2 : 1 });
     }
   }
+  // ── the street trees along the pavements: ./streetPlan.js says where, the kit draws them as it does the parks' ──
+  for (let i = Math.floor(CITY.x0 / TILE) - 1; i <= Math.floor(CITY.x1 / TILE); i++)
+    for (let j = Math.floor(CITY.z0 / TILE) - 1; j <= Math.floor(CITY.z1 / TILE); j++)
+      for (const t of furnitureIn(world, `${i},${j}`).trees) put('streets', { x: t.x, z: t.z, yaw: (t.x * 0.53 + t.z * 0.29) % TAU, s: t.s * 0.45, v: Math.floor(((t.x * 3.1 + t.z * 1.7) % 7 + 7) % 7) % 2 });
   return { tiles, boxes, people, trees };
 }
 

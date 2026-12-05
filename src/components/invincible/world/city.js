@@ -273,8 +273,7 @@ export function buildCity(world, { small = false, tier = 'mid', fleet = null } =
   const fences = houses.filter((h) => h.yaw === 0).map((h) => [h.x, h.z - (h.d / 2 + 9), 25.4]);
   instances(group, new THREE.BoxGeometry(1, 1.6, 0.12).translate(0, 0.8, 0), new THREE.MeshStandardMaterial({ color: 0x8d7a62, roughness: 0.95 }), fences, ([x, z, w], m) => m.makeScale(w, 1, 1).setPosition(x, 0, z), { shadow: false, tiled: true });
 
-  // ── the trees: the parks' fuller, the suburbs' simpler (there are thousands) ──
-  const parks = world.trees.filter((t) => t[3] === 0);
+  // ── the yards' trees and the hills' pines (there are thousands; the parks' are ./parkKit.js's) ──
   const yards = world.trees.filter((t) => t[3] === 1 && (!small || r() < 0.6));
   const pines = world.trees.filter((t) => t[3] === 2);
   const bark = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 0.9 });
@@ -282,7 +281,6 @@ export function buildCity(world, { small = false, tier = 'mid', fleet = null } =
   const greens = [new THREE.Color(0x3d6a2a), new THREE.Color(0x4f7a2f), new THREE.Color(0x35602c), new THREE.Color(0x5b7d34), new THREE.Color(0x46702b)];
   const trunk = new THREE.CylinderGeometry(0.22, 0.32, 1, 4, 1, true).translate(0, 0.5, 0);
   for (const [rows, detail, tiled] of [
-    [parks, small ? 0 : 1, false],
     [yards, 0, true],
   ]) {
     instances(group, trunk, bark, rows, ([x, z, s], m) => m.makeScale(1, s * 0.9, 1).setPosition(x, 0, z), { shadow: !small, tiled });
