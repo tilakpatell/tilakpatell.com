@@ -22,7 +22,7 @@
 //   space's tumbling streams)
 // rock(seed, { craters }) → a lumpy rock's geometry, about a unit across;
 //   with `craters`, a boulder: rounder, smooth, eight craters pressed in
-// stone(seed, { detail, ice }) → a rock to be flown up to (a field's, a lone rock of the lattice, an ice
+// stone(seed, { detail, ice, smooth }) (stone.js's, re-exported here and by rockNodes.js) → a rock to be flown up to (a field's, a lone rock of the lattice, an ice
 //   shard): rock()'s lumps with finer ones on them, `detail` steps of the icosphere (3: 320 faces, 7:
 //   1,280), its facets small enough to read as broken stone; and its grain in a colour on its corners
 //   (lighter on the knuckles, darker in the hollows, bands and flecks through it), which a material
@@ -33,6 +33,8 @@
 
 import * as THREE from 'three';
 import { NOISE } from './noiseGlsl';
+
+export { grained, stone } from './stone';
 
 // a deterministic "random", so a rock is the same every visit
 export function rng(seed) {
@@ -80,58 +82,6 @@ export function rock(seed, { craters = false } = {}) {
   g.computeVertexNormals();
   return g;
 }
-
-// a value noise from sines, cheap and the same everywhere: −1 … 1
-const wave3 = (x, y, z) => (Math.sin(x * 1.7 + Math.sin(y * 2.3)) + Math.sin(y * 1.9 + Math.sin(z * 2.9)) + Math.sin(z * 2.1 + Math.sin(x * 1.3))) / 3;
-
-export function stone(seed, { detail = 3, ice = false, smooth = false } = {}) {
-  const rand = rng(seed);
-  // the same point on every face moves the same way: the shape is made on the shared points, then
-  // the faces split apart so each is flat-lit (a facet), the colour shared at each corner
-  const g = mergeByPosition(new THREE.IcosahedronGeometry(1, detail));
-  const pos = g.attributes.position;
-  const big = Array.from({ length: 5 }, () => [new THREE.Vector3(rand() - 0.5, rand() - 0.5, rand() - 0.5).normalize(), 1.5 + rand() * 3.5, rand() * 6, 0.06 + rand() * 0.1]);
-  const fine = Array.from({ length: 9 }, () => [new THREE.Vector3(rand() - 0.5, rand() - 0.5, rand() - 0.5).normalize(), 6 + rand() * 10, rand() * 6, (ice ? 0.03 : 0.018) + rand() * 0.025]);
-  const squash = ice ? new THREE.Vector3(0.8, 1.35, 0.8) : new THREE.Vector3(1, 0.65 + rand() * 0.3, 0.8 + rand() * 0.25);
-  const off = [rand() * 50, rand() * 50, rand() * 50];
-  const col = new Float32Array(pos.count * 3);
-  const v = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i).normalize();
-    let k = 1;
-    for (const [dir, f, ph, amp] of big) k += Math.sin(v.dot(dir) * f + ph) * amp;
-    k -= Math.max(0, v.dot(big[0][0]) - 0.6) * 0.5; // (a flat, broken side)
-    let rough = 0;
-    for (const [dir, f, ph, amp] of fine) rough += (ice ? Math.abs(Math.sin(v.dot(dir) * f + ph)) - 0.5 : Math.sin(v.dot(dir) * f + ph)) * amp;
-    k += rough;
-    // its grain: a knuckle lighter, a hollow darker, bands through it, flecks
-    const bands = wave3(v.x * 4 + off[0], v.y * 7 + off[1], v.z * 4 + off[2]);
-    const fleck = wave3(v.x * 23 + off[1], v.y * 23 + off[2], v.z * 23 + off[0]);
-    const lift = Math.max(-1, Math.min(1, rough * 18));
-    const c = ice
-      ? Math.min(1.25, 0.82 + 0.22 * lift + 0.06 * bands + 0.05 * fleck)
-      : Math.max(0.45, Math.min(1.2, 0.86 + 0.16 * lift + 0.09 * bands + 0.07 * fleck - 0.12 * Math.max(0, 1 - k)));
-    col.set([c, c * (ice ? 1.02 : 0.99 + 0.02 * bands), c * (ice ? 1.06 : 0.97 - 0.02 * bands)], i * 3);
-    v.multiplyScalar(k).multiply(squash);
-    pos.setXYZ(i, v.x, v.y, v.z);
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  // (smooth: its points shared, so it shades round and a shader's pits and cracks are its detail, rockHook's)
-  if (smooth) {
-    g.computeVertexNormals();
-    return g;
-  }
-  const flat = g.toNonIndexed();
-  g.dispose();
-  flat.computeVertexNormals();
-  return flat;
-}
-
-// a material that shows stone()'s grain (its colour on the corners): the same material, vertexColors on
-export const grained = (mat) => {
-  mat.vertexColors = true;
-  return mat;
-};
 
 // one copy of each point, the faces indexed into them
 function mergeByPosition(g) {
