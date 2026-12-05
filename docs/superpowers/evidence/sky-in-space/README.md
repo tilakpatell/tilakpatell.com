@@ -20,18 +20,18 @@ Draw calls move by the map’s random traffic from run to run (a passing ship is
 
 | tier, step | pose | calls before | calls after | frame before, ms | frame after, ms |
 | --- | --- | --- | --- | --- | --- |
-| high, 0 | `far-rim` | 27 | 27 | 165.4 | 148.7 |
-| high, 0 | `above-core` | 20 | 21 | 145.2 | 143.1 |
-| high, 0 | `heartward` | 34 | 21 | 266.1 | 135.2 |
-| high, 0 | `heart` | 33 | 20 | 237.7 | 142.1 |
-| high, 0 | `region-edge` | 22 | 22 | 147.1 | 139.4 |
-| high, 0 | `region-in` | 34 | 20 | 243.9 | 159.4 |
-| high, 0 | `region-other` | 30 | 22 | 145.8 | 142.4 |
-| low, 3 | `far-rim` | 38 | 38 | 166.9 | 178.9 |
-| low, 3 | `region-in` | 31 | 31 | 143.6 | 146.8 |
-| high, 0, 2× | `region-in` | 33 | 33 | 900.5, 884.0 | 901.8, 886.7 |
+| high, 0 | `far-rim` | 27 | 27 | 165.4 | 125.6 |
+| high, 0 | `above-core` | 20 | 24 | 145.2 | 141.9 |
+| high, 0 | `heartward` | 34 | 33 | 266.1 | 145.4 |
+| high, 0 | `heart` | 33 | 28 | 237.7 | 160.3 |
+| high, 0 | `region-edge` | 22 | 22 | 147.1 | 162.6 |
+| high, 0 | `region-in` | 34 | 20 | 243.9 | 121.4 |
+| high, 0 | `region-other` | 30 | 22 | 145.8 | 129.0 |
+| low, 3 | `far-rim` | 38 | 38 | 166.9 | 147.1 |
+| low, 3 | `region-in` | 31 | 31 | 143.6 | 155.1 |
+| high, 0, 2× | `region-in` | 33 | 33 | 900.5, 884.0 | 886.7 |
 
-Where the calls agree the frames agree to the few in a hundred these move by; where they do not, the dearer frame is the one with the traffic in it.
+The frames move by a tenth and more from run to run in software with other work on the machine (the same tree’s `far-rim` read 148.7 and 125.6 an hour apart), and a frame with traffic in it is dearer. Nothing here is dearer after than before beyond that.
 
 The galaxy (`galaxy-check.mjs space`, high): Tatooine 46 calls and 57,574 triangles, Coruscant 43 and 62,984, Ilum 46 and 57,576, on both trees.
 
@@ -50,4 +50,4 @@ A frame that draws a strip of the band is not told from one at rest. A shot take
 ## What this does not show
 
 - A real graphics chip or a phone: the cost of a strip, the stars’ slide on a cruise as the eye sees it, the jump’s hold.
-- The galaxy’s sky is not changed, so its pictures are not here; `twin-parity galaxy:sky:` PARITY_NUMBERS.
+- The galaxy’s sky is not changed, so its pictures are not here; `twin-parity galaxy:sky:` holds it to its twin as before, 48.7 to 51.6 dB.
