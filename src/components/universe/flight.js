@@ -186,7 +186,7 @@ export function landPlan({ reduced } = {}) {
 // colour (white when it gave none); a give-up thaws the page, but only while
 // the route hasn't been asked for. Once it has, the router is on its way to
 // the planet flight's page, and the page stays covered till that comes.
-// Anything else (a turn-back is the scene's own line) is nothing.
+// Anything else (a plunge's crash is the scene's own) is nothing.
 export function landAction(e, { asked = false } = {}) {
   if (e?.type !== 'land') return null;
   if (e.what === 'hand') return typeof e.to === 'string' ? { leave: { id: e.id, mode: 'dive', colour: e.colour ?? '#ffffff' }, to: e.to, state: e.state ?? null } : null;
@@ -194,12 +194,13 @@ export function landAction(e, { asked = false } = {}) {
   return null;
 }
 
-// The generated planet the scene is diving into, after its word e (was, the
-// one before): from the dive's beginning till its hand-off, where the page
-// is leaving, or a give-up. Meanwhile the page keeps its flight menu shut
-// and Escape to itself, as a hand-made dive is leaving from the start.
+// The planet the scene is diving into, after its word e (was, the one
+// before): from the dive's beginning till its hand-off, where the page is
+// leaving, a give-up, or the crash a plunge ends in. Meanwhile the page keeps
+// its flight menu shut and Escape to itself, as a hand-made dive is leaving
+// from the start.
 export function divingNow(was, e) {
   if (e?.type !== 'land') return was;
   if (e.what === 'begin') return e.id ?? was;
-  return e.what === 'hand' || e.what === 'cancel' ? null : was;
+  return e.what === 'hand' || e.what === 'cancel' || e.what === 'crash' ? null : was;
 }

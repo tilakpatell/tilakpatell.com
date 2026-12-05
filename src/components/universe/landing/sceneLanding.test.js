@@ -351,6 +351,36 @@ describe('the scene’s landings in the scene', () => {
     expect(scene).toMatch(/\n {4}window\.__universe = \(\) => \(\{\n {6}diving: landing\.diving\(\), t: state\.spaceT,/);
   });
 
+  // (a plunge ends in the scene's own crash, begun where the ship is; never one on top of another)
+  it('hands the landing the scene’s crash, and the way into a world with its cloud', () => {
+    const made = scene.split('\n').find((line) => line.includes('= createSceneLanding({'));
+    expect(made).toMatch(/[{,] crash: \(e\) => \{ if \(!state\.crash\) startCrash\(\{ type: 'crash', \.\.\.e \}\); \},/);
+    expect(made).toMatch(/[{,] flyInto: \(id, colour\) => flyInto\(id, colour\),/);
+    const flyInto = between('\n  const flyInto = (id, colour = null) => {', '\n  };\n');
+    expect(flyInto).toMatch(/props\.onOpen\(to, colour \? \{ colour \} : undefined\);/);
+  });
+
+  // (flown in, the page's way in follows the landing's dive: its camera's plunge never starts over it)
+  it('leaves the page’s dive alone while the landing’s is on its way down', () => {
+    const dive = between('\n    dive(id) {', '\n    },\n');
+    expect(dive).toMatch(/if \(reduced \|\| !planetOf\[id\] \|\| !state\.pose \|\| landing\.diving\(\)\) return 0;/);
+  });
+
+  // (a generated body's crash: down into a giant's clouds in its colour, the wave over them; a
+  // crater over anything else's own surface; and back out from where it is, past its air)
+  it('crashes into a generated body as into one of the site’s own', () => {
+    const start = between('\n  const startCrash = (e) => {', '\n  };\n');
+    expect(start).toMatch(/const gen = landing\.crashOf\(e\.id\);/);
+    expect(start).toMatch(/\?\? e\.ball\);/);
+    expect(start).toMatch(/\(gen\?\.giant \? 'giant' : null\)/);
+    expect(start).toMatch(/surface: planetOf\[e\.id\]\?\.surface \?\? gen\?\.surface \?\? null,/);
+    const crashing = between('\n  const crashing = (dt) => {', '\n  };\n');
+    expect(crashing).toMatch(/crashFx\.hit\(\{ point: c\.point, normal: c\.normal, body: c\.surface \?\? null, radius: c\.radius, sun: c\.sun, colour: c\.colour, gas: c\.kind === 'giant' \}\);/);
+    expect(crashing).toMatch(/SOLIDS\.find\(\(o\) => o\.id === c\.id\) \?\? \(c\.gen \? landing\.ball\(c\.id\) : null\) \?\? c\.solid \?\? \{ at: SUN\.at, r: SUN\.r \}/);
+    expect(crashing).toMatch(/const edge = c\.sun \? hotEdge\(solid\.r\) : solid\.r;/);
+    expect(crashing).toMatch(/const r = c\.gen \? Math\.max\(edge \+ 12, airTop\(solid\) \+ ENTRY\.clear\) : edge \+ 12;/);
+  });
+
   it('draws on while a map fades in', () => {
     const render = between('\n  function render(ms, now) {', '\n  }\n');
     const answer = render.slice(render.lastIndexOf('\n    return '));
