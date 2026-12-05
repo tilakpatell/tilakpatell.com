@@ -98,6 +98,10 @@ const SHOTS = {
   highnight: { p: [-900, 1400, 1500], mode: 'air', yaw: Math.PI * 0.85, pitch: -0.45, time: 'night' },
   high: { p: [-900, 1400, 1500], mode: 'air', yaw: Math.PI * 0.85, pitch: -0.45 },
   suburb: { p: [-2060, 30, 330], mode: 'air', yaw: Math.PI, pitch: -0.25 },
+  // the yards (./world/yardKit.js): down the Graysons' street at head height, by night, and over the back yards
+  yards: { p: [-2022, 2.6, 249], mode: 'air', yaw: -Math.PI / 2 - 0.25, pitch: -0.06 },
+  yardsnight: { p: [-2036, 3.2, 243], mode: 'air', yaw: -0.55, pitch: -0.1, time: 'night' },
+  yardsback: { p: [-2075, 22, 315], mode: 'air', yaw: Math.PI * 0.85, pitch: -0.55 },
   river: { p: [1150, 25, 600], mode: 'air', yaw: Math.PI, pitch: -0.05 },
   // the sky and the water alive (./skyLife.js, ./waterLife.js): the beach by the pier, the river south from the third bridge, the birds and the helicopter over downtown, the marina and the sea
   beach: { p: [-30, 4, 2180], mode: 'air', yaw: -Math.PI * 0.45, pitch: -0.08 },
