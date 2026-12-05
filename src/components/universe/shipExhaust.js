@@ -112,8 +112,12 @@ export function createShipExhaust({ parent, engines }) {
     fit(modules) {
       remove(boosters);
       boosters = null;
-      if (modules?.boosterColor) {
-        boosters = bankFor(modules.nozzles.map((at) => ({ at, r: 0.012, colour: modules.boosterColor, style: modules.boosterStyle ?? 'rocket' })), BOOSTER);
+      // (each exhaust its own colour and fire: a booster's and a racing pipe's burn apart)
+      if (modules?.nozzles?.length) {
+        boosters = bankFor(
+          modules.nozzles.map((at, i) => ({ at, r: 0.012, colour: modules.nozzleColors?.[i] ?? modules.boosterColor ?? '#ffb15c', style: modules.nozzleStyles?.[i] ?? modules.boosterStyle ?? 'rocket' })),
+          BOOSTER,
+        );
         if (boosters) engines.set(boosters.handle, { power: 0 });
       }
     },

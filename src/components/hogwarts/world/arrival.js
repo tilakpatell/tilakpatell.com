@@ -60,6 +60,11 @@ const HOLD = { platform: { s: 0.5, next: 'path' }, cliff: { s: 0.5, next: 'boath
 const PART_OF = Object.fromEntries(BEATS.map((b) => [b.id, b.part]));
 const AT_OF = Object.fromEntries(BEATS.map((b) => [b.id, b.at]));
 const NEXT_AT = Object.fromEntries(BEATS.map((b, i) => [b.id, BEATS[i + 1]?.at ?? END]));
+// (a cut that comes up out of the black held in it until what it shows has linked: s of the ride at most,
+// the hall's longer as it builds there, and frames of nothing new first)
+const COVER_CAP = { hall: 4 };
+const COVER_CAP_ANY = 2.5;
+const COVER_STILL = 6; // frames: on a slow machine a frame is a quarter of a second of the ride, on a fast one a sixtieth
 const SQUID_AT = 2.5; // s into its beat the arm breaks the water
 
 export function createArrival({ rt = null, scene, camera, house = null, tier = 'high', reduced = false, anchors = ANCHORS_A, heightAt = () => 0, sky = null, lake = [], lampCrest = null, hide = [], rooms = null, tell = () => {}, saves = null, night = () => {}, dim = () => {} }) {
@@ -200,6 +205,8 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
         since = 0;
         const p = partOf(e.id);
         shownAhead = null;
+        // (only where the renderer counts its programs: without that there is nothing to wait for)
+        if (FADES[e.id]?.in && !reduced && Number.isFinite(rt?.gfx?.renderer?.info?.memory?.programs)) cover = { held: 0, count: -1, still: 0, hall: e.id === 'hall', cap: COVER_CAP[e.id] ?? COVER_CAP_ANY };
         if (p !== part) {
           part = p;
           show(p);
@@ -207,7 +214,9 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
           if (p === 'boats' || p === 'steps') prebake(rt, CROWD, { idle: 'sit.idle', cheer: 'sit.cheer' }, { tier }).catch(() => {});
           // (the Hat’s model asked for as the steps begin, or on going straight into the hall)
           if (p === 'steps' || p === 'hall') hat.fetch();
-          if (p === 'hall') enterHall();
+          if (p === 'hall') {
+            enterHall();
+          }
           else if (hall) {
             rooms?.leave({ quiet: true });
             hall = null;
@@ -264,7 +273,32 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     tell('end', { house: sorted?.house ?? save.house });
   };
 
+  // A cut that comes up out of the black (the station, the path, the boathouse, the hall, the Hat) linked
+  // its shaders in its first seconds, after the black had lifted: the Great Hall worst, gone into at its cut
+  // with its meshes coming a few a frame (88 links in frames you saw, in this container). So the black is
+  // held, and the ride with it, drawn for real from where the shot starts so that what is in view links
+  // under it, until the programs drawn (and the hall's meshes) have stood still a moment, or a cap.
+  let cover = null; // { held, count, still, hall, cap } while a cut is held in the black
+  const meshesIn = (root) => {
+    let n = 0;
+    root?.traverse?.((o) => {
+      if (o.isMesh) n += 1;
+    });
+    return n;
+  };
+  const covering = (dt) => {
+    if (!cover) return false;
+    cover.held += dt;
+    // (its meshes and the renderer's programs both: a mesh in place can still link a program as its scan comes)
+    const programs = rt?.gfx?.renderer?.info?.memory?.programs ?? 0;
+    const n = cover.hall ? (hall ? meshesIn(hall.group) * 100000 + programs : -1) : programs;
+    cover.still = n >= 0 && n === cover.count ? cover.still + 1 : 0;
+    cover.count = n;
+    if ((cover.count >= 0 && cover.still >= COVER_STILL) || cover.held >= cover.cap) cover = null;
+    return Boolean(cover);
+  };
   const veilFor = () => {
+    if (cover) return 1;
     const f = FADES[beat];
     if (!f || !beat) return 0;
     const span = NEXT_AT[beat] - AT_OF[beat];
@@ -322,6 +356,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
       persist(withLanding(save, Date.now()));
       ride = newRide({ at, seed: (Date.now() >>> 0) ^ 0x5eed });
       beat = null;
+      cover = null;
       part = null;
       shot = null;
       lastPose = null;
@@ -353,6 +388,11 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
       if (!ride) return false;
       t += dt;
       if (pressed('skip')) api.skip();
+      if (covering(dt)) {
+        place(0);
+        if (hall) rooms.step(dt, null, null);
+        return true;
+      }
       since += dt;
       const s = stepRide(ride, dt);
       ride = s.ride;

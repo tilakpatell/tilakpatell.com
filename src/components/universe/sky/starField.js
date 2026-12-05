@@ -1,139 +1,70 @@
-// The live stars, drawn: ./stars.js's catalogue as one set of points, each
-// star's way and light worked out in the vertex shader from where the ship
-// is in the lattice (starFrame), so the stars are the place's own with
-// nothing made again as it flies: no buffer is written after the first, and
-// a cruise slides the near stars past the far ones.
+// The live stars, drawn: ./stars.js's book of the Expanse's own systems as
+// one set of points, each star's way and light worked out in the vertex
+// shader from where the ship is (its sector, and its place in it: whole
+// numbers and small ones, so a star keeps still however far out the ship
+// is), so a cruise slides the near stars past the far ones with no buffer
+// written. A buffer is written only when a sector's stars arrive: as the
+// ship crosses into a sector the ones left behind are asked for again
+// (`ask`, the Expanse's worker pool), a few hundred sectors an ask, and
+// each answer goes into its own blocks alone.
 //
-// A star is a small round light with a soft edge, never a lit square: it
-// is drawn at least three pixels across with its light's middle where the
-// star truly is, so it moves a part of a pixel at a time as the ship turns
-// (a one-pixel point hops from pixel to pixel and the sky crawls), and one
-// too small for the pixels is dimmed rather than widened, so a softer frame
-// keeps its stars as points. The biggest have the halo and the spikes the
-// sky's stars always had.
+// How a star looks is every sky's (lib/three/starLook.js): a small round
+// light with a soft edge, a halo and spikes on the biggest, a slow waver of
+// its own, and the one the nose is on brighter and beating.
 //
-// starCount({ small, level }) → how many (the galaxy's sky's own numbers a tier)
-// createStarField({ small, level }) → { points, count, setRatio(r), setVantage({ core, near, side, inside }),
-//   setPlace([x, y, z]), dispose() }
+// starCount({ small, level }) → how many stars the book holds a tier
+// createStarField({ small, level, universe, ask }) → { points, count, book,
+//   setRatio(r), setPlace([x, y, z], centre = the same) (where the ship is; `centre`, where its stars are asked
+//   for: a jump's far end, while its tunnel plays), setTime(t, live = true), focus(id | null),
+//   targets(point, opts) (the book's), settled(), version() (a number that changes when stars arrive), dispose() }
+//   ask(msg) → Promise<answer | null> | null (null: no pool yet, asked again next frame); ask.chunk, how many
+//   sectors an ask (fewer where there is no worker and the asking is done here)
 
 import * as THREE from 'three';
+import { STAR_FRAG, STAR_OUT, STAR_UNIFORMS, starDefines, starUniforms } from '../../../lib/three/starLook';
+import { SECTOR, sectorAt } from '../../../lib/space/address';
+import { LEAD, UNIVERSE } from '../../expanse/shared/gen';
 import { skyMaterial } from './shaders';
-import { STAR_LOOK, starCatalogue, starFrame } from './stars';
+import { STAR_SKY, createStarBook, starReach } from './stars';
 
 const SKY_R = 5200 * 0.98; // (just inside the band's sphere: galaxy/sky.js's stars' own)
-const COUNT = { ultra: 12000, high: 12000, mid: 7000, low: 3000 };
-export const starCount = ({ small = false, level = null } = {}) => (small ? COUNT.low : (COUNT[level] ?? COUNT.mid));
+const CHUNK = 512;
+
+export const starCount = ({ small = false, level = null } = {}) => (2 * starReach({ small, level }) + 1) ** 3 * LEAD;
 
 const glsl = (n) => (Number.isInteger(n) ? `${n}.0` : `${n}`);
 
 export const STAR_VERT = /* glsl */ `
-attribute vec4 aLook; // its colour, and its luminosity
-attribute vec2 aKind; // 1 in the disc, and a number of its own
-uniform vec3 uCam;    // the ship's place in its cell, 0 … 1
-uniform vec3 uCell;   // and which cell
-uniform vec3 uCore;
-uniform float uNear;
-uniform float uSide;
-uniform float uInside;
-uniform float uDpr;
-varying vec3 vColor;
-varying float vBig;
-varying float vPx;
-varying float vWant;
+attribute vec3 aCell; // its sector
+attribute vec4 aLook; // its tint, and its light
+uniform vec3 uCamCell; // the ship's sector
+uniform vec3 uCamOff;  // and its place in it, in sectors
+${STAR_UNIFORMS}
+${STAR_OUT}
 void main() {
-  // the nearest copy of the star: the lattice goes on for ever
-  vec3 w = position - uCam + 0.5;
-  vec3 cell = floor(w) + uCell;
-  vec3 rel = fract(w) - 0.5;
-  // (a disc star's height is its own: the disc is level with the ship, as the band is)
-  if (aKind.x > 0.5) {
-    rel.y = position.y - 0.5;
-    cell.y = 0.0;
-  }
+  // (whole sectors taken from whole sectors first: what is left is small, wherever in the universe this is)
+  vec3 rel = (aCell - uCamCell) + (position - uCamOff);
   float d = max(length(rel), 1e-5);
-  vec3 dir = rel / d;
-  float toward = clamp(mix(dot(dir, uCore) * 0.5 + 0.5, 1.0, uInside), 0.0, 1.0);
-  float gain = (1.0 + STAR_HEART * uNear * toward * toward * toward) * mix(1.0, STAR_EMPTY + (1.0 - STAR_EMPTY) * pow(toward, 1.6), uSide);
-  // (each cell's stars of their own brightness: the next cell's sky is not this one's again)
-  float roll = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719)) + aKind.y * 43.17) * 43758.5453);
-  float s = log2(max(aLook.w * exp2((roll - 0.5) * 1.6) * gain * STAR_LIGHT / (d * d), 1e-4));
-  float fade = (1.0 - smoothstep(STAR_FAR0, STAR_FAR1, d)) * smoothstep(STAR_NEAR0, STAR_NEAR1, d);
-  float bright = clamp(STAR_B0 + STAR_B1 * s, 0.0, STAR_B2) * fade;
-  float size = clamp(STAR_S0 + STAR_S1 * max(s, 0.0), STAR_S0, STAR_S2);
-  float big = smoothstep(STAR_BIG0, STAR_BIG1, size);
-  vec3 tint = mix(aLook.rgb, aLook.rgb * vec3(1.0, 0.84, 0.62), STAR_WARM * uNear * toward * toward);
-  // (their tints told apart: the blue ones bluer, the gold ones more gold)
-  float l = dot(tint, vec3(0.3333));
-  vColor = max(mix(vec3(l), tint, 1.7), 0.0) * bright * (1.0 + 1.6 * big);
-  vBig = big;
-  vWant = size * uDpr;
-  vPx = max(vWant, 3.0) * (1.0 + 2.2 * big);
-  gl_PointSize = vPx;
-  vec4 p = projectionMatrix * modelViewMatrix * vec4(dir * ${glsl(SKY_R)}, 1.0);
-  // (one with no light is not drawn at all)
-  gl_Position = bright > 0.0 ? vec4(p.xy, p.w * 0.99999, p.w) : vec4(2.0, 2.0, 2.0, 1.0);
+  float stops = log2(max(aLook.w * STAR_LIGHT / (d * d), 1e-4));
+  float fade = (1.0 - smoothstep(STAR_FAR0, STAR_FAR1, d)) * smoothstep(STAR_NEAR0, STAR_NEAR1, d) * step(1e-6, aLook.w);
+  float seed = fract(sin(dot(mod(aCell, 64.0) + position, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+  starOut(rel / d, stops, aLook.rgb, seed, fade);
 }`;
 
-export const STAR_FRAG = /* glsl */ `
-varying vec3 vColor;
-varying float vBig;
-varying float vPx;
-varying float vWant;
-void main() {
-  vec2 q = (gl_PointCoord - 0.5) * vPx; // pixels from where the star is
-  float r = length(q);
-  // its light: as wide as the star, never narrower than the pixels can carry,
-  // and dimmed by what the widening spread
-  float natural = 0.2 * vWant;
-  float sigma = max(natural, 0.55);
-  float unit = vPx / (1.0 + 2.2 * vBig); // (the core's width: the sprite is wider for a halo)
-  float core = exp(-r * r / (2.0 * sigma * sigma)) * min(1.0, natural / 0.55 + 0.3) * (1.0 - smoothstep(0.35, 0.5, r / unit));
-  float d = r / unit;
-  float halo = exp(-d * 3.2) * 0.22 * vBig;
-  float spikes = (exp(-abs(q.x / unit) * 26.0) + exp(-abs(q.y / unit) * 26.0)) * exp(-d * 2.4) * 0.5 * vBig;
-  gl_FragColor = vec4(vColor * (core + (halo + spikes) * smoothstep(1.6, 1.1, d)), 1.0);
-  #include <colorspace_fragment>
-}`;
-
-export function createStarField({ small = false, level = null } = {}) {
-  const count = starCount({ small, level });
-  const cat = starCatalogue(count);
+export function createStarField({ small = false, level = null, universe = UNIVERSE, ask = null } = {}) {
+  const book = createStarBook({ reach: starReach({ small, level }), most: LEAD });
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(cat.at, 3));
-  geometry.setAttribute('aLook', new THREE.BufferAttribute(cat.look, 4));
-  geometry.setAttribute('aKind', new THREE.BufferAttribute(cat.kind, 2));
-  const L = STAR_LOOK;
+  const attrs = { position: new THREE.BufferAttribute(book.at, 3), aCell: new THREE.BufferAttribute(book.cell, 3), aLook: new THREE.BufferAttribute(book.look, 4) };
+  for (const [name, a] of Object.entries(attrs)) {
+    a.setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute(name, a);
+  }
   const material = skyMaterial({
     name: 'sky.stars',
     vertexShader: STAR_VERT,
     fragmentShader: STAR_FRAG,
-    defines: {
-      STAR_FAR0: glsl(L.far[0]),
-      STAR_FAR1: glsl(L.far[1]),
-      STAR_NEAR0: glsl(L.near[0]),
-      STAR_NEAR1: glsl(L.near[1]),
-      STAR_LIGHT: glsl(L.light),
-      STAR_B0: glsl(L.bright[0]),
-      STAR_B1: glsl(L.bright[1]),
-      STAR_B2: glsl(L.bright[2]),
-      STAR_S0: glsl(L.size[0]),
-      STAR_S1: glsl(L.size[1]),
-      STAR_S2: glsl(L.size[2]),
-      STAR_BIG0: glsl(L.big[0]),
-      STAR_BIG1: glsl(L.big[1]),
-      STAR_HEART: glsl(L.heart),
-      STAR_WARM: glsl(L.warm),
-      STAR_EMPTY: glsl(L.empty),
-    },
-    uniforms: {
-      uCam: { value: new THREE.Vector3() },
-      uCell: { value: new THREE.Vector3() },
-      uCore: { value: new THREE.Vector3(1, 0, 0) },
-      uNear: { value: 0 },
-      uSide: { value: 0 },
-      uInside: { value: 0 },
-      uDpr: { value: 1 },
-    },
+    defines: { ...starDefines(SKY_R), STAR_LIGHT: glsl(STAR_SKY.light), STAR_NEAR0: glsl(STAR_SKY.near[0]), STAR_NEAR1: glsl(STAR_SKY.near[1]), STAR_FAR0: glsl(book.far * STAR_SKY.edge), STAR_FAR1: glsl(book.far) },
+    uniforms: { ...starUniforms(), uCamCell: { value: new THREE.Vector3() }, uCamOff: { value: new THREE.Vector3() } },
     blending: THREE.AdditiveBlending,
     transparent: true,
     depthTest: true,
@@ -143,25 +74,73 @@ export function createStarField({ small = false, level = null } = {}) {
   points.renderOrder = -19;
   const u = material.uniforms;
   let gone = false;
+  let flying = false; // an ask out
+  let serial = 0;
+  let focused = null;
+  let version = 0; // (each answer written in is another)
+
+  const refocus = () => {
+    u.uFocus.value = focused ? book.vertexOf(focused) : -1;
+  };
+  const wrote = (ranges) => {
+    for (const [first, n] of ranges) {
+      attrs.position.addUpdateRange(first * 3, n * 3);
+      attrs.aCell.addUpdateRange(first * 3, n * 3);
+      attrs.aLook.addUpdateRange(first * 4, n * 4);
+    }
+    if (!ranges.length) return;
+    for (const a of Object.values(attrs)) a.needsUpdate = true;
+    version++;
+    refocus();
+  };
+  // one ask at a time: the next goes when this one is in, for wherever the ship is by then
+  const pump = () => {
+    if (gone || flying || !ask) return;
+    const sectors = book.next(ask.chunk ?? CHUNK);
+    if (!sectors) return;
+    const answer = ask({ key: `lead:${++serial}`, universe, sectors, most: book.most });
+    if (!answer) {
+      book.lost(sectors);
+      return;
+    }
+    flying = true;
+    Promise.resolve(answer)
+      .catch(() => null)
+      .then((a) => {
+        flying = false;
+        if (gone) return;
+        if (a) wrote(book.take(a));
+        else book.lost(sectors);
+      });
+  };
+
   return {
     points,
-    count,
+    count: book.verts,
+    book,
     setRatio(r) {
       u.uDpr.value = r;
     },
-    setVantage({ core, near, side, inside }) {
-      if (gone) return;
-      u.uCore.value.set(core[0], core[1], core[2]);
-      u.uNear.value = near;
-      u.uSide.value = side;
-      u.uInside.value = inside;
+    setPlace(point, centre = point) {
+      if (gone || ![0, 1, 2].every((i) => Number.isFinite(point?.[i]))) return;
+      const c = sectorAt(point[0], point[1], point[2]);
+      u.uCamCell.value.set(c[0], c[1], c[2]);
+      u.uCamOff.value.set(point[0] / SECTOR - c[0], point[1] / SECTOR - c[1], point[2] / SECTOR - c[2]);
+      book.centre(centre);
+      pump();
     },
-    setPlace(point) {
-      if (gone) return;
-      const f = starFrame(point);
-      u.uCam.value.set(f.cam[0], f.cam[1], f.cam[2]);
-      u.uCell.value.set(f.cell[0], f.cell[1], f.cell[2]);
+    setTime(t, live = true) {
+      u.uTime.value = t;
+      u.uLive.value = live ? 1 : 0;
     },
+    focus(id) {
+      if (id === focused) return;
+      focused = id ?? null;
+      refocus();
+    },
+    targets: (point, opts) => (gone ? [] : book.targets(point, opts)),
+    settled: () => gone || (!flying && book.settled()),
+    version: () => version,
     dispose() {
       if (gone) return;
       gone = true;

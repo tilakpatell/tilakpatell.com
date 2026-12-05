@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { LIFT } from './galaxyPhone';
-import { PHONE } from '../universe/phone';
 
 // How far apart two faces must be, at `z` from the eye, for a 24-bit depth
 // buffer between `near` and `far` to tell them apart: one step of it.
 const depthStep = (z, near, far) => (z * z * (far - near)) / (far * near * 2 ** 24);
+// the phone's size on the universe's map (universe/phone.js's PHONE.scale:
+// said again here, since one world doesn't reach into another's files)
+const PHONE = { scale: 45 };
 // the universe's camera in flight (universe/scene.js)
 const NEAR = 0.08;
 const FAR = 45000;

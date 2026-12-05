@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAchievements, ACHIEVEMENTS } from '../components/Achievements';
+import Decode from '../components/Decode';
 import { useTheme } from '../theme/ThemeProvider';
 import { FAN_THEMES, THEMES } from '../theme/themes';
 import { useFun } from '../fun/FunProvider';
@@ -15,11 +16,12 @@ import { DESTINATIONS, findDestination } from '../components/universe/nav';
 import { resolvePlace } from '../components/universe/places/resolve';
 import { roles, fmtShortRange, fmtMonth } from '../data/roles';
 import { projects } from '../data/projects';
-import { local, useDocumentTitle } from '../lib/hooks';
+import { local, prefersReducedMotion, useDocumentTitle } from '../lib/hooks';
 import { restartSite } from '../lib/restart';
 import { TOUR_NAMES, openTour } from '../lib/tour';
 import { THINGS_TO_DO, isDone } from '../data/todo';
 import { VISITED_KEY, storedKey } from '../lib/visited';
+import '../styles/lazy/crt.css';
 
 // The Imperial terminal — the one place on the site that stays fully in character.
 // `hang` is how far a wrapped line indents (it defaults to the line's own
@@ -164,6 +166,8 @@ export default function Terminal() {
   const [history, setHistory] = useState([]);
   const [cursor, setCursor] = useState(-1);
   const [busy, setBusy] = useState(false);
+  // the screen tears for a moment when a command fails
+  const [tear, setTear] = useState(false);
   const inputRef = useRef(null);
   const scrollRef = useRef(null);
   const started = useRef(Date.now());
@@ -203,7 +207,10 @@ export default function Terminal() {
     if (!busy) inputRef.current?.focus({ preventScroll: true });
   }, [busy]);
 
-  const print = useCallback((more) => setLines((prev) => [...prev, ...more]), []);
+  const print = useCallback((more) => {
+    setLines((prev) => [...prev, ...more]);
+    if (more.some((l) => l.kind === 'err') && !prefersReducedMotion()) setTear(true);
+  }, []);
 
   const commands = useCallback(
     () => ({
@@ -672,9 +679,11 @@ export default function Terminal() {
             <span className="status-dot" aria-hidden="true" /> connected
           </span>
         </div>
+        <div className="crt overflow-hidden">
         <div
           ref={scrollRef}
-          className="mono h-[min(68svh,640px)] overflow-y-auto px-4 py-4 text-sm leading-relaxed sm:px-6"
+          onAnimationEnd={(e) => e.animationName === 'crt-tear' && setTear(false)}
+          className={`crt-glass ${tear ? 'crt-tear ' : ''}mono h-[min(68svh,640px)] overflow-y-auto px-4 py-4 text-sm leading-relaxed sm:px-6`}
           role="log"
           aria-live="polite"
           aria-label="Terminal output"
@@ -684,7 +693,7 @@ export default function Terminal() {
               <div key={i} className="h-3" />
             ) : (
               <p key={i} className={`${l.pre || l.kind === 'ascii' ? 'whitespace-pre' : 'whitespace-pre-wrap break-words'} ${tone[l.kind] || tone.out}`} style={hangStyle(l)}>
-                {l.text}
+                {l.pre || l.kind === 'ascii' || l.kind === 'cmd' ? l.text : <Decode text={l.text} />}
               </p>
             ),
           )}
@@ -707,6 +716,7 @@ export default function Terminal() {
               aria-label="Command"
             />
           </div>
+        </div>
         </div>
       </div>
       <p className="mono mt-3 text-sm text-muted">Tab completes · ↑ ↓ history · Ctrl+L clears · try “open gameboy” or “deathstar”</p>

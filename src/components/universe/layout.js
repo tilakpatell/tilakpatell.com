@@ -7,7 +7,9 @@
 // planets out in the Expanse, in neighbourhoods one to three and a half
 // sectors away (neighbourhoods.js), each at its neighbourhood's centre plus
 // its own offset: getting there is a jump (trips.js), and a fight
-// (hunters.js).
+// (hunters.js). That is where each is laid. A fandom's world whose ring fits
+// goes round its star from there on the shared clock (systems.js,
+// worldsNow.js), so POSITIONS is where each is now and LAID where it was put.
 //
 // The map has sectors: the main one (the Core and everything round it)
 // and the Rick and Morty sector, a region of space of its own far past the
@@ -118,6 +120,13 @@ export const POSITIONS = Object.fromEntries([
     return [m.id, inSector(m.sector, [r * Math.cos(a), SECTOR_HEIGHT * Math.sin(i * 2.4 + 1), r * Math.sin(a)])];
   }),
 ]);
+// Where each was laid: POSITIONS as it is written above, kept apart and frozen.
+// A world that goes round its star (systems.js) has its place in POSITIONS
+// moved, in its own array, by the shared clock (worldsNow.js), so whatever
+// holds that array holds where the world is now; LAID is where it is at the
+// clock's start, the point its ring goes through, for whatever must not move
+// with it (the ring itself, the generator's keep-outs, a fixture).
+export const LAID = Object.freeze(Object.fromEntries(Object.entries(POSITIONS).map(([id, at]) => [id, Object.freeze([...at])])));
 // everything the ship can set down on or dock at: the map's order, then the moons
 export const BODIES = [...ORDER, ...MOONS.map((m) => m.id)];
 

@@ -10,7 +10,7 @@
      rv       the lab: graph paper, element tiles, trays, the crystal's blue, a typewriter
      house    the HUD's glass and the site's gold (on foot, or with no ship) */
 @import '../../../lib/bf2017/fonts.css';
-@import '@fontsource/luckiest-guy/400.css';
+@import '../../../lib/faces/luckiest-guy.css';
 @import '@fontsource/courier-prime/400.css';
 @import '@fontsource/courier-prime/700.css';
 

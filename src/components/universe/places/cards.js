@@ -33,10 +33,11 @@
 // thingCardOf(kind) → THING_CARDS' row for a thing's kind, or the default's
 
 import { parseSpaceId } from '../../../lib/space/address.js';
-import { THING_KINDS, WONDER_DRAWN, companionsOf, gargantuanStand } from '../../expanse/shared/gen';
+import { THING_KINDS, WONDER_DRAWN, companionsOf, companionsReach, gargantuanStand } from '../../expanse/shared/gen';
 import { CATALOGUE_CARDS } from '../things/cards';
 import { PLACE } from '../words';
 import { goodById } from '../market/goods';
+import { STAR_HEAT } from '../starHeat';
 import { planetRowOf } from '../../../lib/space/planetLook.js';
 import { traitsOfPlanet } from '../../../lib/space/traits.js';
 import { REGION_KINDS } from '../../../lib/space/regions.js';
@@ -105,8 +106,13 @@ export const thingCardOf = (kind) => (Object.hasOwn(THING_CARDS, kind) ? THING_C
 const drawn = (kind, row) => (kind === 'wonder' && WONDER_DRAWN[row.kind] ? row.size * WONDER_DRAWN[row.kind] : row.size);
 const berth = (kind, row) => (kind === 'wonder' && WONDER_DRAWN[row.kind] ? 2 * drawn(kind, row) : row.size);
 
+// (a system reaches out past its companions' heat, wherever they are on their way round, so a ship parked at it
+// is never in a star's: starHeat.js. A bound from the planets' orbits, so no planet's moons are made for it; a row
+// with no planets or seed is a size alone)
+const companionHeat = (row) => (row.planets && row.seed !== undefined ? companionsReach(row, STAR_HEAT.edge) : 0);
+
 export function placeReach(kind, row) {
-  if (kind === 'system') return row.star.size * 2;
+  if (kind === 'system') return Math.max(row.star.size * 2, companionHeat(row));
   if (kind === 'planet') return Math.max(1.9 * row.radius, row.ringBand?.outer ?? 0);
   if (kind === 'moon') return 1.9 * row.radius;
   if (kind === 'station') return 1.5 * row.size;

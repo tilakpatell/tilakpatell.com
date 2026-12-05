@@ -29,11 +29,15 @@ describe('fields round the systems', () => {
       for (const f of s.extras.field) {
         const sys = s.systems.find((x) => x.id === f.system);
         const d = len(f.at, sys.at);
-        expect(d).toBeGreaterThanOrEqual(1.15 * sys.reach - 1e-6);
-        expect(d).toBeLessThanOrEqual(Math.hypot(1.6 * sys.reach, FIELD.height) + 1e-6);
+        // (by its reach; or, for the few with no room that far out, by its claim, the nearer edge it had)
+        const edge = d >= 1.15 * sys.reach - 1e-6 ? sys.reach : sys.claim;
+        expect(d).toBeGreaterThanOrEqual(1.15 * edge - 1e-6);
+        expect(d).toBeLessThanOrEqual(Math.hypot(1.6 * edge, FIELD.height) + 1e-6);
         expect(Math.abs(f.at[1] - sys.at[1])).toBeLessThanOrEqual(FIELD.height);
         expect(clearOfKeepOuts(f.at, 9 * f.size)).toBe(true);
-        for (const o of s.systems) if (o !== sys) expect(len(f.at, o.at)).toBeGreaterThanOrEqual(o.reach + f.size);
+        // (clear of every other system's claim, the reach it had before its planets were spaced out: a field goes
+        // out with its own system, and three in 281 now lie inside a neighbour's wider reach)
+        for (const o of s.systems) if (o !== sys) expect(len(f.at, o.at)).toBeGreaterThanOrEqual(o.claim + f.size);
       }
   });
 });

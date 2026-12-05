@@ -55,7 +55,7 @@
 :where(.hud-brand[data-chip] .hud-title):not(hud-none) { display: none; }
 
 /* buttons and chips (the Menu's button, the counters) */
-:where(.hud-btn):not(hud-none), :where(.hud-chip):not(hud-none) { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; padding: 0.42rem 0.75rem; border: var(--hud-border); border-radius: var(--hud-radius); background: var(--hud-glass); color: var(--hud-ink); font: 600 0.82rem/1.2 var(--hud-face); white-space: nowrap; }
+:where(.hud-btn):not(hud-none), :where(.hud-chip):not(hud-none) { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; margin: 0; padding: 0.42rem 0.75rem; border: var(--hud-border); border-radius: var(--hud-radius); background: var(--hud-glass); color: var(--hud-ink); font: 600 0.82rem/1.2 var(--hud-face); white-space: nowrap; }
 :where(.hud-btn):not(hud-none) { cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
 :where(.hud-btn:hover):not(hud-none), :where(.hud-btn:focus-visible):not(hud-none) { background: var(--hud-glass-hi); border-color: var(--hud-accent); }
 :where(.hud-chip b):not(hud-none) { color: var(--hud-accent); font-family: var(--hud-num-face); font-variant-numeric: tabular-nums; }
@@ -79,7 +79,7 @@
 :where(.hud-objective-glyph):not(hud-none) { color: var(--hud-accent); }
 
 /* the prompt: a pill, the key first (a world's own shape on its own class) */
-:where(.hud-prompt):not(hud-none) { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.55rem 1rem; border: var(--hud-border); border-radius: 999px; background: var(--hud-glass-hi); color: var(--hud-ink); font: 600 0.95rem/1.1 var(--hud-face); box-shadow: var(--hud-shadow); cursor: pointer; touch-action: manipulation; }
+:where(.hud-prompt):not(hud-none) { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.55rem 1rem; border: var(--hud-border); border-radius: 999px; background: var(--hud-glass-hi); color: var(--hud-ink); font: 600 0.95rem/1.1 var(--hud-face); box-shadow: var(--hud-shadow); cursor: pointer; touch-action: manipulation; }
 :where(.hud-prompt:disabled):not(hud-none) { cursor: default; color: var(--hud-muted); }
 :where(.hud-prompt-dot):not(hud-none) { color: var(--hud-muted); }
 :where(.hud-prompt-card):not(hud-none) { display: grid; justify-items: center; gap: 0.45rem; }

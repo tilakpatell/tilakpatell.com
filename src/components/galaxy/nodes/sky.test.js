@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import * as glsl from '../sky';
 import * as nodes from './sky';
+import { starSeen } from '../../../lib/space/starSky';
 import { SYSTEMS, systemById } from '../systems';
 import { wildsSeen } from '../skyBeacons';
 import { allWilds, wildsNear } from '../wilds';
@@ -39,6 +40,33 @@ const bakeOf = (sky) => {
   return r.scene.children[0].material;
 };
 
+// the stars. Both skies draw the atlas's systems (../skyStars.js), each where it lies from the system; ../sky.js
+// with every sky's star look (lib/three/starLook.js: a way and the light that arrives, a waver, the one the
+// nose is on), the twin with the look it had (a place, a size and a colour a star). So the twin is held to the
+// same stars in the same places, each as big and as bright as that light makes it (starSeen), and to nothing
+// drawn past them; it has none of the look's own uniforms, nor `stars`, the list the nose is put on
+const ATLAS = [...SYSTEMS, ...allWilds()];
+const atlas = () => ATLAS;
+const STARS = 1; // (the stars are the sky's second child)
+const LOOK_ONLY = ['uTime', 'uLive', 'uFocus'];
+// → { count: how many ../sky.js draws, off: the most any of the twin's numbers for them is out by (a place, by
+//   its share of the radius), dark: nothing of the twin's past them has a size or a colour }
+const starsBeside = (a, n) => {
+  const from = a.group.children[STARS];
+  const to = n.group.children[STARS].geometry.attributes;
+  const { position, aStops, aColor } = from.geometry.attributes;
+  const count = from.geometry.drawRange.count;
+  const radius = Number(from.material.defines.STAR_R);
+  let off = to.position.count === position.count ? 0 : Infinity;
+  for (let i = 0; i < count; i++) {
+    const seen = starSeen(aStops.getX(i));
+    off = Math.max(off, Math.abs(to.aSize.getX(i) - seen.size));
+    for (let j = i * 3; j < i * 3 + 3; j++) off = Math.max(off, Math.abs(to.position.array[j] / radius - position.array[j]), Math.abs(to.aColor.array[j] - aColor.array[j] * seen.bright));
+  }
+  const dark = to.aSize.array.subarray(count).every((v) => v === 0) && to.aColor.array.subarray(count * 3).every((v) => v === 0);
+  return { count, off, dark };
+};
+
 describe('galaxy/nodes/sky, the twin of galaxy/sky', () => {
   it('goes deep as the sky does: off unless asked, held to 0…2', () => {
     const a = glsl.createSky();
@@ -68,16 +96,21 @@ describe('galaxy/nodes/sky, the twin of galaxy/sky', () => {
   it('draws the same things in the same order, each a node material with the same flags and uniforms', () => {
     const a = glsl.createSky({ level: 'low' });
     const n = nodes.createSky({ level: 'low' });
-    expect(Object.keys(n).sort()).toEqual(Object.keys(a).sort());
+    // (all it has but `stars`: nothing aims by the twin)
+    expect(Object.keys(n).sort()).toEqual(Object.keys(a).filter((k) => k !== 'stars').sort());
     expect(n.group.renderOrder).toBe(a.group.renderOrder);
     expect(n.group.children).toHaveLength(a.group.children.length);
     a.group.children.forEach((o, i) => {
       const t = n.group.children[i];
       expect(t.material.isNodeMaterial, `child ${i}`).toBe(true);
       expect(flags(t.material), `child ${i}`).toEqual(flags(o.material));
-      expect(Object.keys(t.material.uniforms).sort(), `child ${i}`).toEqual(Object.keys(o.material.uniforms).sort());
+      // (the stars' material is the twin's own still: of the shared look's uniforms it has the ratio alone)
+      const names = Object.keys(o.material.uniforms).filter((k) => i !== STARS || !LOOK_ONLY.includes(k));
+      expect(Object.keys(t.material.uniforms).sort(), `child ${i}`).toEqual(names.sort());
       expect([t.renderOrder, t.frustumCulled, t.visible]).toEqual([o.renderOrder, o.frustumCulled, o.visible]);
     });
+    expect(Object.keys(n.group.children[STARS].material.uniforms)).toEqual(['uDpr']);
+    expect(Object.keys(a.group.children[STARS].material.uniforms).sort()).toEqual(['uDpr', ...LOOK_ONLY].sort());
     a.dispose();
     n.dispose();
   });
@@ -111,8 +144,8 @@ describe('galaxy/nodes/sky, the twin of galaxy/sky', () => {
   });
 
   it('places the same stars, suns and beacons for a system, and writes the frame’s uniforms by name', () => {
-    const a = glsl.createSky({ level: 'mid' });
-    const n = nodes.createSky({ level: 'mid' });
+    const a = glsl.createSky({ level: 'mid', atlas });
+    const n = nodes.createSky({ level: 'mid', atlas });
     for (const s of [a, n]) {
       s.setSystem(systemById('tatooine'));
       s.focus(s.beacons[3].id);
@@ -121,15 +154,50 @@ describe('galaxy/nodes/sky, the twin of galaxy/sky', () => {
     }
     a.group.children.forEach((o, i) => {
       const t = n.group.children[i];
-      for (const k of Object.keys(o.geometry.attributes)) if (t.geometry.attributes[k]) expect(t.geometry.attributes[k].array, `child ${i} ${k}`).toEqual(o.geometry.attributes[k].array);
-      for (const k of Object.keys(o.material.uniforms)) if (k !== 'uSky' && k !== 'uGrain') expect(plain(t.material.uniforms[k].value), `child ${i} ${k}`).toEqual(plain(o.material.uniforms[k].value));
+      // (the stars' buffers are each look's own: held beside each other below)
+      for (const k of Object.keys(o.geometry.attributes)) if (i !== STARS && t.geometry.attributes[k]) expect(t.geometry.attributes[k].array, `child ${i} ${k}`).toEqual(o.geometry.attributes[k].array);
+      for (const k of Object.keys(o.material.uniforms)) if (k !== 'uSky' && k !== 'uGrain' && !(i === STARS && LOOK_ONLY.includes(k))) expect(plain(t.material.uniforms[k].value), `child ${i} ${k}`).toEqual(plain(o.material.uniforms[k].value));
       expect(t.visible).toBe(o.visible);
     });
+    // (the same stars in the same places, as big and as bright as their light makes them; none past them)
+    const stars = starsBeside(a, n);
+    expect(stars.count).toBeGreaterThan(1000);
+    expect(stars.count).toBeLessThan(nodes.starCount({ level: 'mid' }));
+    expect(stars.off).toBeLessThan(1e-6);
+    expect(stars.dark).toBe(true);
+    expect(n.group.children[STARS].material.uniforms.uDpr.value).toBe(1.5);
     expect(n.sunDirs.map(plain)).toEqual(a.sunDirs.map(plain));
     expect(n.beacons.map((b) => [b.id, plain(b.dir)])).toEqual(a.beacons.map((b) => [b.id, plain(b.dir)]));
     // (the other systems' stars drawn: as many as there are)
     const beaconsIn = (s) => s.group.children.find((o) => o.renderOrder === -17);
     expect(beaconsIn(n).geometry.instanceCount).toBe(beaconsIn(a).geometry.drawRange.count);
+    // (and in another system, a sky of fewer: the last sky's stars past them are put out)
+    for (const s of [a, n]) s.setSystem(systemById('hoth'));
+    const next = starsBeside(a, n);
+    expect(next.count).toBeGreaterThan(1000);
+    expect(next.count).toBeLessThan(stars.count);
+    expect([next.off < 1e-6, next.dark]).toEqual([true, true]);
+    a.dispose();
+    n.dispose();
+  });
+
+  it('draws the atlas’s stars but the ones it draws as beacons, as the sky does, and none without an atlas', () => {
+    const wilds = (sys) => wildsSeen(sys, wildsNear);
+    for (const opts of [{ level: 'low', wilds }, { level: 'high', wilds }, { level: 'high', beacons: false }, { small: true }]) {
+      const a = glsl.createSky({ ...opts, atlas });
+      const n = nodes.createSky({ ...opts, atlas });
+      for (const s of [a, n]) s.setSystem(systemById('coruscant'));
+      const stars = starsBeside(a, n);
+      expect(stars.count, JSON.stringify(opts)).toBeGreaterThan(1000);
+      expect(stars.count).toBeLessThanOrEqual(nodes.starCount(opts));
+      expect([stars.off < 1e-6, stars.dark], JSON.stringify(opts)).toEqual([true, true]);
+      a.dispose();
+      n.dispose();
+    }
+    const a = glsl.createSky({ level: 'low' });
+    const n = nodes.createSky({ level: 'low' });
+    for (const s of [a, n]) s.setSystem(systemById('coruscant'));
+    expect(starsBeside(a, n)).toEqual({ count: 0, off: 0, dark: true });
     a.dispose();
     n.dispose();
   });
@@ -142,7 +210,7 @@ describe('galaxy/nodes/sky, the twin of galaxy/sky', () => {
     for (const s of [a, n]) s.setSystem(triple);
     a.group.children.forEach((o, i) => {
       const t = n.group.children[i];
-      for (const k of Object.keys(o.geometry.attributes)) if (t.geometry.attributes[k]) expect(t.geometry.attributes[k].array, `child ${i} ${k}`).toEqual(o.geometry.attributes[k].array);
+      for (const k of Object.keys(o.geometry.attributes)) if (i !== STARS && t.geometry.attributes[k]) expect(t.geometry.attributes[k].array, `child ${i} ${k}`).toEqual(o.geometry.attributes[k].array);
       expect([t.visible, t.scale.x]).toEqual([o.visible, o.scale.x]);
     });
     expect(n.sunDirs).toHaveLength(3);

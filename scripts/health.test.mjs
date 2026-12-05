@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +18,8 @@ import renderers, { EXEMPT as RENDERER_EXEMPT } from './health/renderers.mjs';
 import loops, { EXEMPT as LOOP_EXEMPT } from './health/loops.mjs';
 import clientJson, { FLOOR } from './health/client-json-kb.mjs';
 import docBinaries, { countBinaries, LIMIT } from './health/doc-binaries.mjs';
+import docMap, { named, parts } from './health/doc-map.mjs';
+import docPaths, { living, namedIn } from './health/doc-paths.mjs';
 import { check, describe as words, ratchet } from './health/ratchet.mjs';
 
 const TREE = fileURLToPath(new URL('./health/fixtures/tree/', import.meta.url));
@@ -71,6 +73,67 @@ describe('the stack pages, on a fixture tree', () => {
     const dir = await mkdtemp(join(tmpdir(), 'stack-pages-'));
     await writeFile(join(dir, 'package.json'), JSON.stringify({ dependencies: { a: '1' }, devDependencies: { b: '1' } }));
     expect((await stackPages(await makeContext(dir))).value).toBe(2);
+  });
+});
+
+describe('the docs’ two numbers, on a tree made for the test', () => {
+  const tree = async (files) => {
+    const dir = await mkdtemp(join(tmpdir(), 'doc-health-'));
+    for (const [file, text] of Object.entries(files)) {
+      await mkdir(join(dir, file, '..'), { recursive: true });
+      await writeFile(join(dir, file), text);
+    }
+    return dir;
+  };
+
+  it('doc-map counts the folders of src the architecture notes do not name by path', async () => {
+    const dir = await tree({
+      'src/App.jsx': '',
+      'src/components/moon/scene.js': '',
+      'src/components/sun/scene.js': '',
+      'src/components/Nav.jsx': '',
+      'src/lib/tides/rules.js': '',
+      'src/lib/hooks.js': '',
+      'src/runtime/index.js': '',
+      'src/pages/Home.jsx': '',
+      'docs/architecture.md': '- `src/components/moon/` — the moon.\n- `src/runtime/` — the runtime. The sun is in components/sun/ and `src/lib/tides.js`.\n',
+    });
+    expect(await parts(dir)).toEqual(['src/components/moon', 'src/components/sun', 'src/lib/tides', 'src/pages', 'src/runtime']);
+    const m = await docMap(await makeContext(dir));
+    expect(m.id).toBe('doc-map');
+    expect(m.value).toBe(3);
+    expect(m.detail.map((d) => d.note).sort()).toEqual(['src/components/sun/', 'src/lib/tides/', 'src/pages/']);
+  });
+
+  it('doc-map wants the whole path with its slash, and counts every folder when there are no notes', async () => {
+    expect(named('`src/lib/ai/`', 'src/lib/ai')).toBe(true);
+    expect(named('`src/lib/ai/utility.js`', 'src/lib/ai')).toBe(true);
+    expect(named('`src/lib/aim.js` and `lib/ai/`', 'src/lib/ai')).toBe(false);
+    const dir = await tree({ 'src/lib/a/x.js': '', 'src/b/x.js': '' });
+    expect((await docMap(await makeContext(dir))).value).toBe(2);
+  });
+
+  it('doc-paths reads backticked paths from the root and links beside the page, and leaves patterns, sites and anchors', () => {
+    const md = 'See `src/a.js`, `scripts/x/`, `src/<world>/pack.js`, `src/*.css`, `npm test`, [the design](specs/one.md), [the top](#top), [a site](https://example.com/a.md), [a shape](specs/….md) and [here](../README.md#where).';
+    expect(namedIn(md, 'docs/superpowers/HANDOFF-x.md')).toEqual(['src/a.js', 'scripts/x/', 'docs/superpowers/specs/one.md', 'docs/README.md']);
+  });
+
+  it('doc-paths counts what is gone from the living docs alone, a dated record left unread', async () => {
+    const dir = await tree({
+      'src/a.js': '',
+      'README.md': '`src/a.js` and `src/gone.js`',
+      'docs/architecture.md': '`src/a.js`, [the map](README.md) and [a spec](superpowers/specs/none.md)',
+      'docs/README.md': 'fine',
+      'docs/superpowers/HANDOFF-moon.md': '`scripts/gone.mjs`, `scripts/gone.mjs` again',
+      'docs/superpowers/specs/2026-01-01-old-design.md': '`src/long-gone.js`',
+      'docs/decisions/2026-01-01-old.md': '`src/long-gone.js`',
+      'docs/decisions/README.md': 'fine',
+    });
+    expect(await living(dir)).toEqual(['README.md', 'docs/README.md', 'docs/architecture.md', 'docs/decisions/README.md', 'docs/superpowers/HANDOFF-moon.md']);
+    const m = await docPaths(await makeContext(dir));
+    expect(m.id).toBe('doc-paths');
+    expect(m.value).toBe(3);
+    expect(m.detail.map((d) => [d.file, d.n]).sort()).toEqual([['README.md', 1], ['docs/architecture.md', 1], ['docs/superpowers/HANDOFF-moon.md', 1]]);
   });
 });
 

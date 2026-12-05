@@ -1,0 +1,39 @@
+name: Docs
+
+# A change leaves its page (docs/DOCUMENTING.md): a pull request that changes
+# code changes a doc with it, or its body says in one line why none was
+# needed (`Docs: none, <why>`). A workflow of its own, apart from ci.yml, so
+# an edit to the body (which is where that line goes) runs this check again
+# in seconds without building the site again.
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    name: Docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # two deep: the merge commit and main under it, which the check diffs
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      # no install: the check reads names and words with Node alone. The body
+      # goes in by the environment, never into the command line.
+      - run: node scripts/docs-check.mjs --base HEAD^1
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}

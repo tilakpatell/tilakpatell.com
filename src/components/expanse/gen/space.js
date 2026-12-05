@@ -27,6 +27,16 @@
 //   systems, stations and the lists that follow them are the core's without the giant. The shared
 //   core's lattice is main's as it was before the giant (live links name its slots), so there the
 //   lattice keeps off neither the arrival's rows nor the sight (ctx.latticeKeeps: [], what it keeps off).
+// leadSystems(universe, sx, sy, sz, most = LEAD) → [{ id, i, at, star: { class, color, size } }]: that
+//   sector's first `most` systems, each where fullSector puts it and with the star it gives it, and
+//   nothing else of the sector made: a fortieth of a millisecond where a whole sector is thirty. What
+//   the sky's far stars are read from (universe/sky/), so a star seen from ten sectors off is a system
+//   that is there on arrival. The middle layer gives its legacy systems only (eight to two dozen, so
+//   `most` of them while most ≤ 8; the Core's own sector, which has none, gives none); any other layer
+//   its first appended ones. LEAD, 6: how many a sector lends the sky
+// leadSystem(universe, id) → the system a far star's id names, made alone (systemAt's row: its name, its
+//   star, its planets), or null for an id that is not a system among its sector's first LEAD: what the
+//   sky says of a star the nose is on, before its sector has been made
 // wonderPlace(sector, n, extras = SECTOR_EXTRAS) → placeIn's answer for w<n>. The lists come
 //   first: a high list's numbers are past the stations' base too, and the station branch would
 //   read w20001 as station 10001. Then lane 3's stations, the lattice and the legacy wonders.
@@ -44,9 +54,9 @@ import { arrivalClearings } from './arrivalGiant';
 import { SECTOR_EXTRAS } from './extras';
 import { clearOfKeepOuts, keepOutsNear } from './keepOuts';
 import { UNIVERSE, hash64, int, range, rngOf, sectorSeedOf, systemSeed } from './seed';
-import { beaconsOf, makeSector } from './sector';
+import { beaconsOf, legacyLead, makeSector } from './sector';
 import { STATION_BASE, stationsOf } from './stations';
-import { addBodies, localFactions, systemAt } from './systems';
+import { addBodies, localFactions, starOf, systemAt } from './systems';
 import { factionBand } from './tables';
 import { THING_BASE, thingRow, thingsOf } from './things';
 import { regionFor } from './extras/region';
@@ -101,18 +111,21 @@ function gridOf() {
 // sector's middle gives it before the dart is thrown)
 const built = (sSeed, ctx, at) => addBodies({ systems: [systemAt(sSeed, { ...ctx, at })] }).systems[0];
 
-function appendSystems(sector, outs) {
+// (most: stop once the sector has that many, the same systems a whole run begins with, every draw
+// being in order; light: each as its place and its star alone, for the sky's far stars)
+function appendSystems(sector, outs, { most = Infinity, light = false } = {}) {
   const { id, seed, origin, sx, sy, sz } = sector;
   const rng = rngOf(hash64(seed, 'more'));
   const home = !sx && !sy && !sz;
   const attempts = home ? int(rng, 100, 150) : int(rng, 200, 300);
   const d = Math.max(Math.abs(sx), Math.abs(sy), Math.abs(sz));
-  const base = { id, d, band: factionBand(d), local: localFactions(rngOf(seed), id, d) };
+  // (the factions are a stream of their own, and a star needs none of them)
+  const base = light && !outs.length ? { id, d } : { id, d, band: factionBand(d), local: localFactions(rngOf(seed), id, d) };
   const grid = gridOf();
   for (const s of sector.systems) grid.add(s.at);
   const fixed = [...sector.wonders.map((w) => w.at), ...Object.values(sector.beacons).map((b) => b.at)];
 
-  for (let a = 0; a < attempts; a++) {
+  for (let a = 0; a < attempts && sector.systems.length < most; a++) {
     const i = sector.systems.length;
     const sSeed = systemSeed(seed, i);
     const ctx = { ...base, i };
@@ -126,15 +139,42 @@ function appendSystems(sector, outs) {
       ];
       if (!grid.clear(p) || fixed.some((f) => near(p, f, NEAR))) continue;
       if (outs.length) {
-        if (reach < 0) reach = built(sSeed, ctx, origin).reach;
+        if (reach < 0) reach = built(sSeed, ctx, origin).claim; // (its claim, the reach it had before its planets were spaced out: systems.js)
         if (!clearOfKeepOuts(p, reach, outs)) continue;
       }
       at = p;
     }
     if (!at) continue;
     grid.add(at);
-    sector.systems.push(built(sSeed, ctx, at));
+    sector.systems.push(light ? { id: `${id}:${i}`, i, at, star: starOf(sSeed, d) } : built(sSeed, ctx, at));
   }
+}
+
+export const LEAD = 6;
+
+export function leadSystems(universe, sx, sy, sz, most = LEAD, { whole = false } = {}) {
+  if (!(most > 0)) return [];
+  const id = sectorKey(sx, sy, sz);
+  if (sy === 0) {
+    if (whole) return legacyLead(universe, sx, sz, most, { whole });
+    const d = Math.max(Math.abs(sx), Math.abs(sz));
+    return legacyLead(universe, sx, sz, most).map(({ i, at, seed }) => ({ id: `${id}:${i}`, i, at, star: starOf(seed, d) }));
+  }
+  const seed = sectorSeedOf(universe, sx, sy, sz);
+  const sector = { id, sx, sy, sz, seed, origin: sectorCentre(sx, sy, sz), systems: [], wonders: [], beacons: beaconsOf(sx, sz, seed, sy) };
+  // (as fullSector: the gargantuan first, and what a system keeps off; no layer but the middle has
+  // legacy systems for it to keep off, an arrival's giant or its sight)
+  const outs = keepOutsNear(sx, sy, sz);
+  const g = gargantuanOf(universe, sx, sy, sz, sector);
+  const walls = g ? [{ id: 'gargantuan', at: g.at, r: g.size + GARGANTUAN.systems }] : [];
+  appendSystems(sector, walls.length ? [...outs, ...walls] : outs, { most, light: !whole });
+  return sector.systems;
+}
+
+export function leadSystem(universe, id) {
+  const p = parseSpaceId(id);
+  if (!p || p.system === undefined || p.planet !== undefined || p.system >= LEAD) return null;
+  return leadSystems(universe, p.sx, p.sy, p.sz, p.system + 1, { whole: true })[p.system] ?? null;
 }
 
 export function fullSector(universe, sx, sy, sz, { things = true, lattice = things, extras = SECTOR_EXTRAS, arrivals = null, clearings = null } = {}) {
