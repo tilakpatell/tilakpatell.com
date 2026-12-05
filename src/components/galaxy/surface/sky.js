@@ -1,6 +1,7 @@
 // A world's sky, from the ground: a dome round the camera drawn by one
 // shader. The blue (or the dust, or the murk) from the horizon up, a band of
-// haze along the horizon, the sun or suns (Tatooine's two) with their glow,
+// haze along the horizon, the sun or suns (Tatooine's two) with their glow
+// and, when low, their light along the horizon,
 // the clouds drifting over (lit from the sun's side, thick or thin), the
 // stars where it's dark enough, and whatever hangs in the sky: Yavin's gas
 // giant over its fourth moon, Endor's over the forest, Tatooine's moons.
@@ -60,11 +61,17 @@ void main() {
   c = mix(c, uHaze, exp(-abs(el) * 9.0) * uHazeK);
 
   // the stars, where the sky's dark enough to show them
+  // (a round soft point somewhere in some of the cells the view passes through, each its own
+  // brightness and colour, most of them faint: never a lit square, never under a pixel)
   if (uStars > 0.0) {
-    vec3 cell = floor(dir * 380.0);
+    vec3 sp = dir * 110.0;
+    vec3 cell = floor(sp);
     float s = sHash(cell.xy + cell.z * 7.13);
-    float star = step(0.9965, s) * (0.6 + 0.4 * sin(uTime * 2.0 + s * 80.0));
-    c += vec3(star) * uStars * smoothstep(0.0, 0.15, el) * 1.4;
+    vec3 at = vec3(sHash(cell.yz + cell.x * 3.31), sHash(cell.zx + cell.y * 5.17), sHash(cell.xy * 1.7 + cell.z * 2.9)) * 0.4 + 0.3;
+    float mag = min(s / 0.09, 1.0);
+    float star = (1.0 - step(0.09, s)) * (0.5 + 2.4 * mag * mag * mag) * smoothstep(0.3, 0.1, length(fract(sp) - at));
+    star *= 0.82 + 0.18 * sin(uTime * 2.0 + s * 2000.0);
+    c += mix(vec3(0.76, 0.85, 1.0), vec3(1.0, 0.86, 0.7), sHash(cell.xy * 2.3 + cell.z)) * star * uStars * smoothstep(0.0, 0.15, el) * 1.4;
   }
 
   // what hangs in the sky
@@ -108,6 +115,12 @@ void main() {
     float disc = smoothstep(cos(r), cos(r * 0.82), d);
     float glow = pow(max(d, 0.0), 12.0) * 0.32 + pow(max(d, 0.0), 220.0) * 0.9;
     c += uSunColor[i] * (glow * uSunSize[i].y + disc * 9.0);
+    // a low sun's light through the long air along the horizon: strongest toward it, a few
+    // degrees up, nothing at the horizon itself (where the fog's own sky takes over)
+    float lowSun = 1.0 - smoothstep(0.0, 0.5, uSunDir[i].y);
+    float toward = max(dot(normalize(dir.xz + vec2(1e-5)), normalize(uSunDir[i].xz + vec2(1e-5))), 0.0);
+    float up = max(el, 0.0) * 9.0;
+    c += uSunColor[i] * uSunSize[i].y * lowSun * 0.2 * toward * toward * toward * up * exp(1.0 - up);
   }
 
   // the clouds, on a ceiling overhead

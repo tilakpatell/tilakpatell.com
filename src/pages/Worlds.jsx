@@ -10,7 +10,7 @@ export default function Worlds() {
   useDocumentTitle('Worlds');
   return (
     <div className="relative">
-      <header className="shell relative z-10 pb-8 pt-[calc(var(--nav-h)+40px)] md:pt-[calc(var(--nav-h)+72px)]">
+      <header className="shell relative z-10 pb-8 pt-[var(--page-top)]">
         <p className="eyebrow">Saved on this device</p>
         <PageTitle className="display mt-6 text-[clamp(2.8rem,1.6rem+5vw,5.6rem)]">Worlds</PageTitle>
         <p className="lead mt-4 max-w-[60ch]">Every world you’ve made, kept in your browser: pick one up where you left it, give it a name, or take it with you as a file.</p>

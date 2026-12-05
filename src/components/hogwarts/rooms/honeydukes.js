@@ -59,12 +59,13 @@ function build(rt, ctx = {}) {
   group.add(stock.group);
 
   // the counter across the back, panelled, its top dark and worn; the till and the scales on it
+  // (its panels painted cream, the grain under the paint showing through it: plain, they read as plastic)
   const counter = { x0: -4.6, x1: 1.6, z: -2.3, top: 1.02, d: 0.75 };
   const cx = (counter.x0 + counter.x1) / 2;
   const cw = counter.x1 - counter.x0;
   kit.box(wood, cx, 0, counter.z, cw, counter.top - 0.06, counter.d);
   kit.box('darkoak', cx, counter.top - 0.06, counter.z, cw + 0.1, 0.06, counter.d + 0.1);
-  for (let x = counter.x0 + 0.4; x < counter.x1 - 0.2; x += 0.62) kit.box(kit.paint('#f2e2c0', { rough: 0.5 }), x, 0.12, counter.z + counter.d / 2 + 0.01, 0.46, counter.top - 0.32, 0.03);
+  for (let x = counter.x0 + 0.4; x < counter.x1 - 0.2; x += 0.62) kit.box(kit.paint('#f2e2c0', { rough: 0.5, scan: 'wood', metres: 0.9, strength: 0.3 }), x, 0.12, counter.z + counter.d / 2 + 0.01, 0.46, counter.top - 0.32, 0.03);
   kit.box('gold', cx, counter.top - 0.1, counter.z + counter.d / 2 + 0.02, cw, 0.03, 0.02);
   kit.wall(counter.x0, counter.z, counter.x1, counter.z, 0.5);
   const till = frame(kit, { at: [-3.9, counter.top, counter.z] });
