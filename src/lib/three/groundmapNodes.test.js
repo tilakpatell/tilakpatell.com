@@ -43,6 +43,19 @@ describe('groundmapNodes, the twin of groundmap', () => {
     expect(moves[1].step(0)).toBe(true);
   });
 
+  it('puts in an area painted elsewhere at once, as its twin does and as moving there comes to', () => {
+    const next = { x0: 98, z0: 210, w: 4, d: 8 };
+    const at = (map) => ({ data: Array.from(map.texture.image.data), heights: Array.from(map.heightTexture.image.data), rect: map.uniforms.uGroundRect.value.toArray(), h: map.heightAt(101, 212) });
+    const [a, n, moved] = [glsl, nodes, nodes].map((m) => m.createGroundMap({ area: { ...AREA }, size: 8, heightSize: 2, paint, height: (x, z) => x + z }));
+    const lifted = Float32Array.from([99 + 212, 101 + 212, 99 + 216, 101 + 216]);
+    for (const m of [a, n]) m.put(next, nodes.paintGround({ area: next, size: 8, paint }), lifted);
+    const mv = moved.moveTo(next);
+    while (!mv.step(0));
+    expect(at(n)).toEqual(at(a));
+    expect(at(n)).toEqual(at(moved));
+    expect(n.area).toEqual(next);
+  });
+
   it('the same uniforms, as nodes, and the shader’s reads as functions', () => {
     const a = glsl.createGroundMap({ area: AREA, size: 4, paint });
     const n = nodes.createGroundMap({ area: AREA, size: 4, paint });

@@ -39,6 +39,7 @@ import { createWar, warZones } from '../cybertron/war';
 import { ringGeometry } from '../middleearth/ringShape';
 import { bossMug, elementTile, glowingGems, shardCluster } from './props';
 import { keyHook } from '../../lib/three/keySun';
+import { spinAngle, spinQuat } from '../../lib/space/spin';
 import { mapSwapper, mapsOf, nearSet } from './planetMaps';
 import { LIGHT, RIM, airGlow, celShade, ditherShade, groundHooks, halo, styleFor } from './planetShading';
 import { potter } from './planetSkins';
@@ -1211,7 +1212,11 @@ const GROW = 0.7;
 // as it did
 export const growsIn = ({ shown, reduced }) => Boolean(shown && !reduced);
 
-export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null } = {}) {
+// `spin` (systems.js's, lib/space/spin.js): its day and how its axis leans, the same for every
+// pilot; with one it turns by the shared clock (update's `clock`) and its axis leans, without
+// one as it always did. `share` ({ value }): how much of the key light it takes, written by the
+// scene from how far it is from its own star (lighting.js's worldShare; keySun.js).
+export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, spin: turns = null, share = null } = {}) {
   const core = u.kind === 'core';
   // the way to the star that lights it, in the world's axes (lighting.js's
   // sunFor, turned with the map by the scene each frame): one vector its
@@ -1220,6 +1225,9 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null }
   const seg = T.small ? [44, 28] : [64, 40]; // a phone's screen needs fewer
   const group = new THREE.Group();
   const spinner = new THREE.Group(); // what turns about the planet's axis
+  // (leaned onto its own axis, once: the body turns about +y inside it, so what reads the
+  // body's turn, the clouds' and the landings', reads it as it did)
+  if (turns) spinner.quaternion.fromArray(spinQuat(turns, 0));
   group.add(spinner);
   const body = new THREE.Mesh(new THREE.SphereGeometry(u.size, seg[0], seg[1]), new THREE.MeshStandardMaterial({ color: u.palette.base, roughness: 1 }));
   spinner.add(body);
@@ -1275,7 +1283,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null }
   // before it swaps (none where the planet keeps its shape)
   const nearShapes = (level) => (nearGeometry ? [() => make(body, sphere, level), ...(cloudSphere ? [() => make(cloudMesh, cloudSphere, level)] : [])] : []);
   const ground = !core && p.body.material?.isMeshStandardMaterial ? groundHooks(p.body.material, { ...style, clouds: cloudMesh ? style.clouds : null }) : null;
-  if (key && !core && p.body.material?.isMeshStandardMaterial) keyHook(p.body.material, key, sunW);
+  if (key && !core && p.body.material?.isMeshStandardMaterial) keyHook(p.body.material, key, sunW, share);
   // (with real air round it, the air draws the limb: the rim in its ground goes)
   const rimGlow = () => p.body.material?.userData?.air;
   if (shell && rimGlow()) rimGlow().uRimStrength.value = 0;
@@ -1289,7 +1297,10 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null }
   // its near maps (nearMaps.js) in place of its own (planetMaps.js)
   const swapMaps = mapSwapper(group, T, mapsOf(u.id));
   const spin = core ? 0 : 0.05 + rng(`${u.id}-spin`)() * 0.05;
+  // how far it has turned by now: by its day on the shared clock, or as it did by the scene's
+  const turned = (t, clock) => (core ? 0 : turns ? spinAngle(turns, clock) : t * spin);
   let turn0 = body.rotation.y;
+  let c0 = 0;
   let held = null; // the turn it's held at, while someone stands on it
   let level = 0; // the pace's step
   let selected = false;
@@ -1349,7 +1360,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null }
     hold(on) {
       if (on && held === null) held = body.rotation.y;
       else if (!on && held !== null) {
-        turn0 = held - t0 * spin;
+        turn0 = held - turned(t0, c0);
         held = null;
       }
     },
@@ -1362,9 +1373,10 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null }
     // (`live`: it's in view and big enough to see, so its own motion, which
     // can be a lot, is worth working out; all of it goes by `t`, so it's
     // where it should be the moment it's back in view)
-    update(t, camera, live = true) {
+    update(t, camera, live = true, clock = t) {
       t0 = t;
-      body.rotation.y = held ?? turn0 + t * spin;
+      c0 = clock;
+      body.rotation.y = held ?? turn0 + turned(t, clock);
       // (the air's march is about the planet's middle, in the world: it moves with the map)
       if (shell?.mesh.visible) shell.update(group.getWorldPosition(centre));
       // (where the clouds have turned to over the ground: on the ground, or turning on their own)
