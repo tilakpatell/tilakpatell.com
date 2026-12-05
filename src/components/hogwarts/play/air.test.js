@@ -4,6 +4,7 @@ import { PLACED } from '../world/placed';
 import { DOORS } from '../world/castle/plan';
 import { bakeLand } from '../world/land';
 import MEGAKIT from '../../../../public/kit/naturemega/index.json';
+import OWN from '../../../../public/kit/hogwarts-trees/index.json';
 import { TREES, placementsFor, treesIn } from '../world/scatter';
 import { heightAt } from '../world/terrain';
 
@@ -50,8 +51,9 @@ describe('what a broom meets outside the castle', () => {
 
   it('stands the scatter’s trees up as the pools place them, as tall and as wide as the kit’s', () => {
     for (const [name, t] of Object.entries(TREES)) {
-      expect(MEGAKIT.models[name].height).toBeCloseTo(t.height, 1);
-      expect(MEGAKIT.models[name].radius).toBeCloseTo(t.crown, 1);
+      const row = MEGAKIT.models[name] ?? OWN.models[name];
+      expect(row.height).toBeCloseTo(t.height, 1);
+      expect(row.radius).toBeCloseTo(t.crown, 1);
     }
     const placed = placementsFor(land, 4, 3).filter((it) => TREES[it.model]);
     const trees = treesIn(land, 4, 3);
