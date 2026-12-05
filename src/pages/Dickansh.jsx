@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import '@fontsource/cinzel/600.css';
 import '@fontsource/cinzel/700.css';
+import '@fontsource/noto-sans-telugu/telugu-600.css';
+import '@fontsource/noto-sans-telugu/telugu-700.css';
 import SEALED from '../components/dickansh/sealed.json';
 import { KEPT, unseal } from '../components/dickansh/seal';
 import DickanshWorld from '../components/dickansh/DickanshWorld';

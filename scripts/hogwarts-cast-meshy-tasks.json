@@ -55,5 +55,42 @@
     "acc": "MESHY_API_KEY_ACC_3",
     "model": "01a16020-ef88-7702-965d-b278a9e1616d",
     "rig": "01a16022-3603-7033-89c8-0aae8e6fe2ad"
+  },
+  "student-a": {
+    "words": true,
+    "acc": "MESHY_API_KEY",
+    "preview": "01a24720-c11a-76ce-bd72-510247bac649",
+    "model": "01a24721-984e-740e-b032-fa71769e3d04",
+    "rig": "01a24722-6f12-7386-b2c9-fd4e8b666e51"
+  },
+  "student-b": {
+    "acc": "MESHY_API_KEY",
+    "words": true,
+    "preview": "01a24726-9ae8-71b9-9d6e-fd4781e3e77c",
+    "model": "01a24727-5815-77b2-ad88-18d41239b043"
+  },
+  "student-c": {
+    "acc": "MESHY_API_KEY",
+    "words": true,
+    "preview": "01a24725-2edb-72fa-8366-5ab5df807b8a",
+    "model": "01a24725-ff7a-7072-aa8d-5f4040c1c5af"
+  },
+  "student-d": {
+    "words": true,
+    "acc": "MESHY_API_KEY",
+    "preview": "01a24723-c72d-738f-8790-6203a5321a80",
+    "model": "01a24724-f2dd-74a5-be27-34f1debde21e"
+  },
+  "student-e": {
+    "words": true,
+    "acc": "MESHY_API_KEY",
+    "preview": "01a24723-d313-7349-a839-e5f55e6a176f",
+    "model": "01a24725-12fc-7656-8641-a591d6c7d747"
+  },
+  "student-f": {
+    "acc": "MESHY_API_KEY",
+    "words": true,
+    "preview": "01a24725-3a7f-75ff-8ab2-078c0bf22d15",
+    "model": "01a24726-0bd3-74b7-ac0c-548576f25560"
   }
 }

@@ -95,6 +95,8 @@ const SHOTS = {
   downtown: { p: [-300, 140, 600], mode: 'air', yaw: Math.PI * 0.9, pitch: -0.12 },
   // what stands on the roofs (./roofs.js, ./roofKit.js): downtown's from 60 m over them by day; the skyline from 1,400 m at night
   roofs: { p: [760, 80, 600], mode: 'air', yaw: Math.PI, pitch: -0.5 },
+  // the kit's ground floors (./groundFloors.js): a glass tower's shopfront and its door, from the road
+  shopfront: { p: [44, 2.4, 96], mode: 'air', yaw: -Math.PI / 2, pitch: 0.05 },
   highnight: { p: [-900, 1400, 1500], mode: 'air', yaw: Math.PI * 0.85, pitch: -0.45, time: 'night' },
   high: { p: [-900, 1400, 1500], mode: 'air', yaw: Math.PI * 0.85, pitch: -0.45 },
   suburb: { p: [-2060, 30, 330], mode: 'air', yaw: Math.PI, pitch: -0.25 },
