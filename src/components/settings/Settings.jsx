@@ -18,9 +18,10 @@ export default function Settings({ onClose, at = null }) {
   const sheet = useRef(null);
   const rail = useRef(null);
   const [here, setHere] = useState(() => (SECTIONS.some((s) => s.id === at) ? at : SECTIONS[0].id));
-  // a section picked from the list stays marked until the visitor scrolls
-  // away themselves: a short last section never reaches the top
-  const held = useRef(null);
+  // a section asked for (opened at it, or picked from the list) stays marked
+  // until the visitor scrolls away themselves: a late section may never
+  // reach the top before the body bottoms out
+  const held = useRef(SECTIONS.some((s) => s.id === at) ? at : null);
 
   // focus in, kept in, and given back on the way out; Escape closes
   useEffect(() => {
@@ -73,7 +74,9 @@ export default function Settings({ onClose, at = null }) {
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(read);
     };
-    const letGo = () => {
+    // (a key lets go only if it scrolls: Tab into the section's controls doesn't)
+    const letGo = (e) => {
+      if (e.type === 'keydown' && !['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) return;
       held.current = null;
     };
     body.addEventListener('scroll', onScroll, { passive: true });
@@ -99,6 +102,8 @@ export default function Settings({ onClose, at = null }) {
     held.current = id;
     setHere(id);
     head.scrollIntoView({ block: 'start' });
+    // (into the section, so the next Tab is its first control)
+    head.focus({ preventScroll: true });
   };
 
   return (
