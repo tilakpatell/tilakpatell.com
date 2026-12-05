@@ -138,6 +138,12 @@ const seatBody = (bodies, i) => {
   return bodies.includes(s) ? s : bodies[i % bodies.length];
 };
 
+// How a crowd loads a body: bare (the library's clips, fetched once for all the bodies, not three files of
+// its own each) and, for its far and distant places, from the small cut (they are cut to a few hundred
+// triangles and painted at their vertices anyway); the tier's own cut only once a place comes near.
+// (Six bodies loaded whole were 0.6 MB more of the arrival's first download than the three before them.)
+export const bodyFor = (lod) => (lod === 'near' ? { bare: true } : { bare: true, cut: 'lo' });
+
 const FRAMES = { low: 4, mid: 6, high: 8, ultra: 10 };
 // the triangles a figure in the crowd is cut to, by the tier: across the
 // hall (its seams let go), and within NEAR metres of the eye (its seams kept,
@@ -202,7 +208,7 @@ function bakeShared(tpl, clip, opts) {
 export async function prebake(rt, bodies, clips = { idle: 'sit.idle', cheer: 'sit.cheer' }, { tier = 'high', height = null } = {}) {
   const frames = FRAMES[tier] ?? FRAMES.high;
   for (const body of bodies) {
-    const tpl = await loadFigure(body, rt);
+    const tpl = await loadFigure(body, rt, bodyFor('far'));
     if (!tpl) continue;
     const h = height ?? heightOf(body);
     for (const name of Object.values(clips)) {
@@ -436,12 +442,13 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
     set.mesh.morphTexture.needsUpdate = true;
   };
 
-  const templates = new Map(); // body → template
+  const templates = new Map(); // `${body}|${near?}` → template
   // a body doing its clips at a cut, baked (or taken from the shared bakes) and drawn
   const want = async (body, lod) => {
-    const tpl = templates.get(body) ?? (await loadFigure(body, rt));
+    const tk = `${body}|${lod === 'near'}`;
+    const tpl = templates.get(tk) ?? (await loadFigure(body, rt, bodyFor(lod)));
     if (!tpl || gone) return;
-    templates.set(body, tpl);
+    templates.set(tk, tpl);
     const spec = lods.find((l) => l.lod === lod);
     if (!spec) return;
     const h = height ?? heightOf(body);

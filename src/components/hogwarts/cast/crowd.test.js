@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { gltfLoader } from '../../../lib/three/gltf';
 import { forgetFigures } from './figures';
-import { cut, createCrowd, forgetCrowds, lodFor, wantsNear } from './crowd';
+import { bodyFor, cut, createCrowd, forgetCrowds, lodFor, wantsNear } from './crowd';
 
 describe('the crowd’s cut-down figures', () => {
   it('cuts a dense mesh to about the triangles asked, inside its own bounds', async () => {
@@ -98,5 +98,13 @@ describe('which cut a place is drawn at', () => {
     expect(wantsNear(12)).toBe(true);
     expect(lodFor(12)).toBe('far');
     expect(wantsNear(30)).toBe(false);
+  });
+});
+
+describe('what a crowd loads', () => {
+  it('takes each body bare, from the small cut until a place is near', () => {
+    expect(bodyFor('far')).toEqual({ bare: true, cut: 'lo' });
+    expect(bodyFor('distant')).toEqual({ bare: true, cut: 'lo' });
+    expect(bodyFor('near')).toEqual({ bare: true });
   });
 });
