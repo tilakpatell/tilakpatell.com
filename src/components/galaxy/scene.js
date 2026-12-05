@@ -80,7 +80,7 @@ import { fromVideo } from '../../lib/videoLook';
 import { dropTransmission } from '../../lib/three/glass';
 import { gltfStats } from '../../lib/three/gltfCache';
 import { STEPS } from '../../lib/three/pace';
-import { FOV } from '../universe/flight';
+import { FOV, camFollowK } from '../universe/flight';
 import { aberrationFor, createPost } from '../universe/post';
 import { createHoloDriver } from './holo/drive';
 import { GLOW, glowAt } from '../universe/battleFx';
@@ -911,7 +911,7 @@ export async function create(canvas, ctx) {
   const follow = (dt) => {
     orientOf(state.ship, shipQ);
     if (!camQOn || reduced) camQ.copy(shipQ);
-    else camQ.slerp(shipQ, 1 - Math.exp(-dt * (state.cabWant ? 20 : 4.5 * controls().camera)));
+    else camQ.slerp(shipQ, 1 - Math.exp(-dt * camFollowK(controls().camera, Boolean(state.cabWant))));
     camQOn = true;
   };
   const applyView = (v) => {
@@ -1063,7 +1063,7 @@ export async function create(canvas, ctx) {
       roll += d.roll;
     }
     const m = powers.mods; // (a power's hand on the stick: the death ray's heavy, the corkscrew's quick)
-    return { throttle: clamp(throttle, -1, 1), turn: clamp(turn, -1, 1) * m.turn, climb: clamp(climb, -1, 1) * m.turn, roll: clamp(roll, -1, 1) * m.turn, boost: Boolean(state.keys.boost || state.boostBtn), turnRate: c.turn * m.agility, pitchRate: c.pitch * m.agility, rollRate: c.roll * m.agility, level: c.level, tune: flightStats() };
+    return { throttle: clamp(throttle, -1, 1), turn: clamp(turn, -1, 1) * m.turn, climb: clamp(climb, -1, 1) * m.turn, roll: clamp(roll, -1, 1) * m.turn, boost: Boolean(state.keys.boost || state.boostBtn), turnRate: c.turn * m.agility, pitchRate: c.pitch * m.agility, rollRate: c.roll * m.agility, level: c.level, assist: c.flightAssist, tune: flightStats() };
   };
 
   // ── The guns ──

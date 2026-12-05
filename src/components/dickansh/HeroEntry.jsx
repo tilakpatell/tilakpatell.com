@@ -7,6 +7,9 @@ import { PLAYER, PLAYERS, faultOf, onYouTube, quadCss } from './watch';
 import MusicCard from './MusicCard';
 import HeroReel from './HeroReel';
 import MusicFind from './MusicFind';
+import SpeechCard from './SpeechCard';
+import DosaShift from './dosa/DosaShift';
+import { SAI, SPEECH, embedSai, songOf } from './partymusic';
 import PartyHud from './PartyHud';
 import PartyWall from './PartyWall';
 
@@ -19,10 +22,16 @@ import './party.css';
 // 3:55, ./HeroReel.jsx), the black bars of the slow motion and its title
 // cards. The party: where to go, what to set off, the birthday video on the
 // stage’s wall (laid over it where the scene says it is, as the picture
-// hall’s is), Dickansh’s playlist, the interval, and going round it all on
+// hall’s is), Dickansh’s playlist (Sai’s for him, ./partymusic.js, first),
+// his speech coming in over it a while after it starts (the music ducked
+// under him, ./SpeechCard.jsx), the interval, and going round it all on
 // foot. The playlist carries on wherever you go in the world, the island too.
+// Where the music is goes to the scene as the player says (party.music), so
+// the party keeps its beat (./beatclock.js).
 //
-// <HeroEntry ref view mode cue walking /> — ref.current.start(skip) starts
+// The live dosa stall's shift is ./dosa/DosaShift.jsx, opened from the rail.
+//
+// <HeroEntry ref view mode cue walking onEarn /> — ref.current.start(skip) starts
 // the entry from a click (the browser lets sound start only in one);
 // `walking`: on foot round the party (the scene's 'partywalk').
 
@@ -32,7 +41,7 @@ const H = 720;
 const say = (frame, func) => frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), frame.src ? new URL(frame.src).origin : PLAYER);
 
 // what the music is called when it won't play, and what's said of why (./watch.js faultOf)
-const NAMES = { album: 'Dhurandhar', full: 'Dhurandhar’s first album', score: 'Dhurandhar’s score', pick: 'your pick', hype: 'the hype beat' };
+const NAMES = { sai: 'Sai’s playlist', album: 'Dhurandhar', full: 'Dhurandhar’s first album', score: 'Dhurandhar’s score', pick: 'your pick', hype: 'the hype beat' };
 const WHY = {
   gone: (name) => `${name} is gone from YouTube`,
   owner: (name) => `${name} only plays on YouTube itself`,
@@ -57,13 +66,14 @@ const SPECKS = Array.from({ length: 70 }, (_, i) => {
   return { x: Math.cos(a) * r, y: Math.sin(a) * r - 10, d: (i % 7) * 0.04, hue: (i * 47) % 360, s: 4 + (i % 4) * 2 };
 });
 
-export default function HeroEntry({ ref, view, mode, cue, walking = false }) {
+export default function HeroEntry({ ref, view, mode, cue, walking = false, onEarn }) {
   const beat = useRef(null);
   const reel = useRef(false); // the real entry is still to play, or playing (./HeroReel.jsx): the music waits for it
   const [music, setMusic] = useState(null);
   const [interval, setIntervalOn] = useState(false);
   const [glitter, setGlitter] = useState(0);
   const [watching, setWatching] = useState(false);
+  const [dosa, setDosa] = useState(false);
   const [finding, setFinding] = useState(false);
   const [pick, setPick] = useState(null); // what's played from a link: { kind: 'video' | 'list', id }
   const [tries, setTries] = useState({}); // which of PLAYERS each source is asked of (the next, once one says it can't)
@@ -87,7 +97,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false }) {
     beat.current = createBeat();
     reel.current = !skip;
     view.current?.hero(skip);
-    if (skip && soundOn()) setMusic((m) => m ?? 'album');
+    if (skip && soundOn()) setMusic((m) => m ?? 'sai');
   };
   useImperativeHandle(ref, () => ({ start }));
 
@@ -96,14 +106,14 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false }) {
     if (phase === 'count') beat.current?.count(n);
     if (phase === 'boom') {
       beat.current?.boom();
-      if (soundOn() && !reel.current) setMusic((m) => (m === 'hype' ? m : 'album'));
+      if (soundOn() && !reel.current) setMusic((m) => (m === 'hype' ? m : 'sai'));
     }
   }, [phase, n]);
   // the real entry over (played, skipped, or the party come by another way): the music
   const reelOver = () => {
     if (!reel.current) return;
     reel.current = false;
-    if (soundOn()) setMusic((m) => m ?? 'album');
+    if (soundOn()) setMusic((m) => m ?? 'sai');
   };
   useEffect(() => {
     if (mode === 'party') reelOver();
@@ -120,6 +130,65 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false }) {
     return () => beat.current?.loop(false);
   }, [music]);
   useEffect(() => () => beat.current?.stop(), []);
+
+  // where the music is, for the party's beat (./beatclock.js): the player's
+  // word as it comes for YouTube's, the synth's own clock for the hype beat
+  const song = useRef({ id: null, playing: false });
+  const skips = useRef(0);
+  const onNews = (news) => {
+    const s = song.current;
+    if (news.state != null) s.playing = news.state === 1;
+    if (news.state === 1) skips.current = 0;
+    s.id = music === 'sai' ? songOf(news, s.id) : music === 'pick' ? (pick?.kind === 'video' ? pick.id : (news.video ?? s.id)) : VIDEOS[music];
+    if (news.time != null && s.playing) view.current?.party?.music({ id: s.id, time: news.time, playing: true });
+    else if (news.state != null && !s.playing) view.current?.party?.music({ id: s.id, playing: false });
+    if (speaking.current) duck(true);
+  };
+  useEffect(() => {
+    song.current = { id: null, playing: false };
+    if (music !== 'hype') {
+      if (!music) view.current?.party?.music({ playing: false });
+      return undefined;
+    }
+    const id = setInterval(() => {
+      const time = beat.current?.time();
+      view.current?.party?.music({ synth: true, time, playing: time != null });
+    }, 200);
+    return () => clearInterval(id);
+  }, [music, view]);
+
+  // his speech: in over the music a while after it starts, the music ducked
+  // under him, back up when he's done, and again a good while later
+  const [speech, setSpeech] = useState(false);
+  const speaking = useRef(false);
+  const ducked = useRef(0);
+  const duck = (on) => {
+    const now = Date.now();
+    if (on && now - ducked.current < 3000) return;
+    ducked.current = on ? now : 0;
+    const frame = player.current;
+    frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func: 'setVolume', args: [on ? SPEECH.duck : 100] }), frame.src ? new URL(frame.src).origin : PLAYER);
+  };
+  const speak = (on) => {
+    speaking.current = on;
+    setSpeech(on);
+    duck(on);
+  };
+  const [spoken, setSpoken] = useState(0); // how many times he's spoken
+  const live = mode === 'party' && Boolean(music);
+  const begin = useRef(null);
+  useEffect(() => {
+    begin.current = () => speak(true);
+  });
+  useEffect(() => {
+    if (!live || speech) return undefined;
+    const id = setTimeout(() => begin.current?.(), (spoken ? SPEECH.again : SPEECH.after) * 1000);
+    return () => clearTimeout(id);
+  }, [live, speech, spoken]);
+  const speechDone = () => {
+    speak(false);
+    setSpoken((n) => n + 1);
+  };
 
   // the wall: the scene says where it is each frame, and the frame is laid on it
   const partying = mode === 'party' || mode === 'hero';
@@ -148,6 +217,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false }) {
       }
       if (!partying) return;
       if (interval) setIntervalOn(false);
+      else if (dosa) setDosa(false);
       else if (watching) closeVideo();
       else if (mode === 'hero') view.current?.party.skip();
       else if (walking) view.current?.party.walk(false);
@@ -180,10 +250,16 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false }) {
   };
   const wallSrc = useMemo(() => embedPick(onWall, { origin, wall: true }), [onWall, origin]);
   const asked = PLAYERS[tries[music] ?? 0];
-  const musicSrc = useMemo(() => (music === 'pick' ? embedPick(pick, { origin, player: asked }) : music && music !== 'hype' ? embedFor(VIDEOS[music], { origin, player: asked }) : null), [music, pick, origin, asked]);
+  const musicSrc = useMemo(() => (music === 'sai' ? embedSai({ origin, player: asked }) : music === 'pick' ? embedPick(pick, { origin, player: asked }) : music && music !== 'hype' ? embedFor(VIDEOS[music], { origin, player: asked }) : null), [music, pick, origin, asked]);
   // the player can't play it: YouTube's own player next, then the next source, then the beat
   const musicFailed = (code) => {
     if (!music || music === 'hype') return;
+    // (a song of Sai's that won't play here: on to the next, unless they all won't)
+    if (music === 'sai' && skips.current < 6) {
+      skips.current += 1;
+      say(player.current, 'nextVideo');
+      return;
+    }
     const n = tries[music] ?? 0;
     const what = faultOf(code, second.current ? n : PLAYERS.length - 1);
     if (what === 'again') {
@@ -193,7 +269,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false }) {
     if (n > 0) second.current = false;
     failed.current.add(music);
     const next = music === 'pick' ? 'hype' : musicAfter(failed.current);
-    const href = music === 'pick' ? (pick?.kind === 'list' ? `https://www.youtube.com/playlist?list=${pick.id}` : onYouTube(pick?.id)) : onYouTube(VIDEOS[next === 'hype' ? 'album' : music]);
+    const href = music === 'pick' ? (pick?.kind === 'list' ? `https://www.youtube.com/playlist?list=${pick.id}` : onYouTube(pick?.id)) : onYouTube(music === 'sai' ? SAI.tracks[0].id : VIDEOS[next === 'hype' ? 'album' : music]);
     // (none of Dhurandhar's would play: said of them all)
     const name = music !== 'pick' && next === 'hype' ? 'Dhurandhar' : NAMES[music];
     setNote({ text: sentence(`${WHY[what](name)}, so it’s ${NAMES[next]} for now.`), href });
@@ -275,14 +351,17 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false }) {
             else if (what === 'glitter') setGlitter((g) => g + 1);
             else if (what === 'hype') hype();
             else if (what === 'interval') setIntervalOn(true);
+            else if (what === 'dosa') setDosa(true);
             else if (what === 'watch') openVideo();
-            else if (what === 'play') chooseMusic('album');
+            else if (what === 'play') chooseMusic('sai');
             else if (what === 'find') setFinding(true);
           }}
         />
       )}
 
-      {music && <MusicCard music={music} setMusic={chooseMusic} src={musicSrc} player={player} picked={Boolean(pick)} onFind={() => setFinding(true)} onFail={musicFailed} note={note} compact={mode === 'hero'} at={mode === 'party' ? 'foot' : 'top'} />}
+      {music && <MusicCard music={music} setMusic={chooseMusic} src={musicSrc} player={player} picked={Boolean(pick)} onFind={() => setFinding(true)} onFail={musicFailed} onNews={onNews} onSpeech={mode === 'party' && !speech ? () => speak(true) : null} note={note} compact={mode === 'hero'} at={mode === 'party' ? 'foot' : 'top'} />}
+
+      {speech && mode === 'party' && <SpeechCard origin={origin} onEnd={speechDone} onClose={speechDone} />}
 
       {finding && (
         <MusicFind
@@ -317,6 +396,8 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false }) {
           </div>
         </div>
       )}
+
+      {dosa && mode === 'party' && <DosaShift onClose={() => setDosa(false)} onEarn={onEarn} />}
 
       {watching && (
         <div className="px-watch" role="dialog" aria-modal="true" aria-labelledby="px-watch-title">

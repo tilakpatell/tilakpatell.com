@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BODY, LEVEL, blocked, groundAt } from './granbyplan';
-import { PARTY_FLOORS, indoors, partyWalk, placeOf, strideOn } from './partywalk';
+import { DESI, PARTY_FLOORS, THRONE, elephantSolids, indoors, partyWalk, placeOf, scaffoldOf, strideOn } from './partywalk';
+import { herd } from './elephantplan';
 
 const DT = 1 / 60;
 const walk = partyWalk('high');
@@ -25,8 +26,28 @@ describe('walking the party at Granby Ct', () => {
 
   it('keeps the party’s things and the grounds’ trees in the way', () => {
     expect(blocked(-22, 8, 0, BODY, walk)).toBe(true); // the stage
-    expect(blocked(15, 39, 0, BODY, walk)).toBe(true); // the elephant
     expect(blocked(0, -12, 0, BODY, walk)).toBe(true); // the pool
+  });
+
+  it('keeps the temple elephants in the way where they stand, two of them on low', () => {
+    for (const e of herd('high')) expect(blocked(e.spot.x, e.spot.z, 0, BODY, walk)).toBe(true);
+    const [, , outer] = herd('high');
+    expect(blocked(outer.spot.x, outer.spot.z, 0, BODY, partyWalk('low'))).toBe(false);
+    expect(elephantSolids('low')).toHaveLength(elephantSolids('high').length / 2);
+    // (and round them: the carpet's head between them is still a way through)
+    expect(blocked(0, 22.4, 0, BODY, walk)).toBe(false);
+  });
+
+  it('keeps the King’s cutout, its scaffold, the bulls and the lantern poles in the way', () => {
+    const c = DESI.cutout;
+    expect(blocked(c.x, c.z, 0, BODY, walk)).toBe(true);
+    expect(blocked(c.x + Math.cos(c.face) * c.w * 0.45, c.z - Math.sin(c.face) * c.w * 0.45, 0, BODY, walk)).toBe(true); // (the board's end)
+    const s = scaffoldOf(c);
+    expect(blocked(s.x, s.z, 0, BODY, walk)).toBe(true);
+    for (const b of DESI.bulls) expect(blocked(b.x, b.z, 0, BODY, walk)).toBe(true);
+    for (const [x, z] of DESI.poles) expect(blocked(x, z, 0, BODY, walk)).toBe(true);
+    // (a walker gets round the cutout, in front of it)
+    expect(blocked(c.x + Math.sin(c.face) * 2.2, c.z + Math.cos(c.face) * 2.2, 0, BODY, walk)).toBe(false);
   });
 
   it('walks up the carpet toward the house', () => {
@@ -73,6 +94,21 @@ describe('walking the party at Granby Ct', () => {
   it('keeps the searchlights’ trailers in the way, outside the gate', () => {
     expect(blocked(-13, 49, 0, BODY, walk)).toBe(true);
     expect(blocked(13, 49, 0, BODY, walk)).toBe(true);
+  });
+
+  it('climbs his throne a stride at a time: the floor, the step, the dais', () => {
+    const dance = PARTY_FLOORS.find((f) => f.box);
+    expect(THRONE.step - dance.y).toBeLessThanOrEqual(0.5);
+    expect(THRONE.top - THRONE.step).toBeLessThanOrEqual(0.5);
+    let h = at(THRONE.x - 1.2, THRONE.z + THRONE.stepR + 0.8); // (in front of him, a pace to his side, facing him)
+    expect(h.y).toBeCloseTo(dance.y, 5);
+    h = go(h, { move: 1 }, 0.7);
+    expect(h.y).toBeGreaterThan(dance.y);
+  });
+
+  it('keeps the temple tower behind his dancers in the way', () => {
+    expect(blocked(THRONE.x + 2, THRONE.tower.z, 0.16, BODY, walk)).toBe(true);
+    expect(blocked(THRONE.x + THRONE.tower.w / 2 + 1, THRONE.tower.z, 0.16, BODY, walk)).toBe(false);
   });
 
   it('can’t walk through the birthday boy', () => {
