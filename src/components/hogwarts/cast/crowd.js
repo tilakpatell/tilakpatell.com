@@ -150,6 +150,12 @@ const NEAR = 6; // m
 // far from wherever you stand in it, so this is where its triangles were going.
 const CUT_DISTANT = { low: 0, mid: 0, high: 450, ultra: 1300 };
 const DISTANT = 15; // m
+// (the near cut asked for from this far: it is baked when first wanted, which takes seconds, and asked
+// for only at NEAR it came in after you had walked up to the table: a far body's smear at arm's length)
+const ASK_NEAR = 15; // m
+// which cut a place at d metres from the eye is drawn at, and whether its near cut is wanted ready by now
+export const lodFor = (d, distant = true) => (d < NEAR ? 'near' : d > DISTANT && distant ? 'distant' : 'far');
+export const wantsNear = (d) => d < ASK_NEAR;
 const RELOD = 0.4; // s between looks at who is near
 const cuts = new Map(); // `${body}|${triangles}` → Promise<[geometry]> (each skinned mesh’s, cut)
 
@@ -524,8 +530,9 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
         group.worldToLocal(eye.copy(ctx.camera.position));
         for (const p of places) {
           const d = Math.hypot(p.at[0] - eye.x, p.at[2] - eye.z);
-          const lod = d < NEAR ? 'near' : d > DISTANT && lods.some((l) => l.lod === 'distant') ? 'distant' : 'far';
-          if (lod !== 'far') ask(p.body, lod);
+          const lod = lodFor(d, lods.some((l) => l.lod === 'distant'));
+          if (lod === 'distant') ask(p.body, lod);
+          if (wantsNear(d)) ask(p.body, 'near');
           if (lod !== p.lod) {
             p.lod = lod;
             back = true;
