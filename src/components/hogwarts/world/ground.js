@@ -106,10 +106,11 @@ export function paintFor(land) {
     // (and a lawn is not one green: drier patches gone to straw on the rises, wetter ones darker and bluer in the
     // hollows, by a noise some sixty metres across; and the turf along a worn way trodden thin and paler)
     const wet = noise2(x / 63, z / 63, 17) + (12 - h) / 90;
-    if (wet > 0.08) mixTo(out, out, LAWN_WET, clamp01((wet - 0.08) * 3) * 0.85);
-    else if (wet < -0.05) mixTo(out, out, LAWN_DRY, clamp01((-0.05 - wet) * 3) * 0.8);
+    // (accents, not the lawn's tone: a kept lawn by a castle is green, the straw only in the driest patches)
+    if (wet > 0.12) mixTo(out, out, LAWN_WET, clamp01((wet - 0.12) * 3) * 0.6);
+    else if (wet < -0.22) mixTo(out, out, LAWN_DRY, clamp01((-0.22 - wet) * 4) * 0.55);
     const trodden = land.pathAt(x, z);
-    if (trodden < 6) mixTo(out, out, LAWN_DRY, clamp01((6 - trodden) / 4.5) * 0.6);
+    if (trodden < 5) mixTo(out, out, LAWN_DRY, clamp01((5 - trodden) / 4) * 0.35);
     let grass = 1;
     // the forest’s floor
     if (cv.forest > 0) {
