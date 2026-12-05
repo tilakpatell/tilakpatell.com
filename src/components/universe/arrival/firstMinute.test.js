@@ -340,10 +340,11 @@ describe('the first minute', () => {
   });
 
   it('resumes a returning pilot where they left off, says so once the canvas shows, and frames it straight in', () => {
+    // (parked where Avengers HQ was laid: where it is at 0 on the worlds' clock, which nothing steps here)
     const at = parkFor('marvel', [0, 0]);
-    const r = rig({ saved: saveAt(at, 'marvel'), view: ONE });
+    const r = rig({ saved: saveAt(at, 'marvel', 0), view: ONE });
     const ship = r.spawn();
-    const want = shipOfWhere(saveAt(at, 'marvel'));
+    const want = shipOfWhere(saveAt(at, 'marvel', 0));
     expect(xyz(ship)).toEqual(xyz(want));
     expect(r.first.debug.plan()).toMatchObject({ kind: 'resume', place: 'marvel', settle: false, settled: null });
     expect(r.first.straightIn()).toBe(true);

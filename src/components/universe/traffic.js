@@ -96,7 +96,7 @@ import { grazeRadius } from '../../lib/combat/contact';
 import { drawnPose } from '../../lib/three/drawnHull';
 import { MOVERS } from './systems';
 import { ride, unride } from './worldsNow';
-import { bezier, convoyLane, dockScale, dockable, flybyLane, laneDepart, laneDock, laneLength, laneLocal, laneNear, portLane, tangent } from './lanes';
+import { bezier, convoyLane, dockScale, dockable, flybyLane, laneDepart, laneDock, laneLength, laneLocal, laneNear, laneRiders, portLane, tangent } from './lanes';
 import { DEEP, PLACES, nearestPlace, openness } from './deep';
 import { HOME_RADIUS } from './layout';
 import { SOLIDS, pacedAll, PACE } from './ship';
@@ -439,7 +439,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       return { kind: k, size: TYPES[k].size, model, offset, peelTo, roll, phase: rand() * 10, alive: true };
     });
     const len = laneLength(pts);
-    if (by) for (const p of pts) ride(by, p); // (its lane goes with the world from here; end() lets it go)
+    for (const r of by ?? []) ride(r.id, r.at, { turn: r.turn }); // (its lane goes with the world from here; end() lets it go)
     const id = nextGroup++;
     // (its nature from its own number, not the shared rand: what flies is as it was)
     const temper = temperament(seeded(id * 7919 + 17));
@@ -530,7 +530,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
 
   function end(g) {
     for (const m of g.members) if (m.alive) give(m.kind, m.model);
-    if (g.by) g.pts.forEach(unride);
+    if (g.by?.length) g.pts.forEach(unride);
     live.splice(live.indexOf(g), 1);
   }
 
@@ -606,8 +606,9 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
             if (!pts) dock = null;
           }
           if (place && !pts) pts = TYPES[kind].big || rand() < 0.7 ? laneLocal(place, rand, { high: TYPES[kind].big }) : laneDepart(place, rand);
-          // (a lane laid round a world that goes round its star goes with it while it is flown: worldsNow.js)
-          if (pts && MOVERS.includes((port ?? place).id)) by = (port ?? place).id;
+          // (a lane laid round a world that goes round its star goes with it while it is flown: worldsNow.js;
+          // round the home system, with the stations: lanes.js's laneRiders)
+          if (pts) by = laneRiders(pts, port ?? place, MOVERS);
         }
         if (pts) spawn(kind, pts, false, { dock, by });
       }

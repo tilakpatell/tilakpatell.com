@@ -1,0 +1,32 @@
+{
+  "label": "before",
+  "tier": "high",
+  "first": {
+    "moves": false,
+    "year": null,
+    "calls": 55,
+    "triangles": 523489,
+    "off": 29.2
+  },
+  "yard": {
+    "opened": 0.34,
+    "panel": "hud-pause fm",
+    "moved": 0,
+    "drift": 0,
+    "shut": true,
+    "at": "projects",
+    "held": null
+  },
+  "trip": {
+    "secs": 63.369,
+    "ended": true,
+    "auto": null,
+    "at": "contact",
+    "off": 27.51,
+    "nearest": 27.51,
+    "speed": 0,
+    "calls": 54,
+    "triangles": 523147
+  },
+  "errors": []
+}
