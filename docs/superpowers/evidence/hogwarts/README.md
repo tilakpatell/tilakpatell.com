@@ -1337,4 +1337,10 @@ Every pair is before (main at `70aeb7cf`) on the left, after on the right, 16:00
 ![](rooms9-greathall-doors-low.webp)
 ![](rooms9-broomsticks-tables-low.webp)
 
-Not done here: portraits' eyes (next pull request), Professor Flitwick's and Professor Sprout's offices, sharper painted faces.
+**Staff rooms**, walked after the first pass: the staff limewash carries the wash at 0.4 (the hospital wing came out blotchy at full weight); Mr Filch's ceiling on beams (mid and up); Professor Snape's lamp toned like Slytherin's; the Room of Requirement's runner in cloth; the Owlery's openings show the hour's sky (they were night's at noon).
+![](rooms9-staff-hospital-ward.webp)
+![](rooms9-staff-filch-office-desk.webp)
+![](rooms9-staff-snape-office-desk.webp)
+![](rooms9-staff-requirement-corridor.webp)
+
+Not done here: portraits' eyes (#1523), Professor Flitwick's office (#1525), Professor Sprout's office, sharper painted faces.
