@@ -123,3 +123,31 @@ describe('a cut held in the black', () => {
     expect(run(100, () => ({ n: 5, settling: NaN })).i).toBe(7);
   });
 });
+
+describe('a held cut on slow frames', () => {
+  it('lifts on the wall’s time, not only the ride’s capped seconds', async () => {
+    // (frames of two seconds each, a ride step of at most a quarter: and a program linked every frame, so it
+    // never stands still; the cap, counted in ride seconds, was 20 frames and 40 s of black)
+    const memory = { programs: 0 };
+    let now = 0;
+    const rt = { gfx: { renderer: { info: { memory } } } };
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera();
+    const arrival = createArrival({ rt, scene, camera, tier: 'low', clock: () => now });
+    try {
+      arrival.start('path');
+      await new Promise((r) => setTimeout(r, 0));
+      let frames = 0;
+      while (arrival.info().since === 0 && frames < 100) {
+        memory.programs += 1;
+        now += 2000;
+        arrival.step(0.25);
+        frames += 1;
+      }
+      // (the path's cap: 2.5 s, or 4 while the boats' figures are out; at 2 s a frame, three frames at most)
+      expect(frames).toBeLessThanOrEqual(4);
+    } finally {
+      arrival.dispose();
+    }
+  });
+});

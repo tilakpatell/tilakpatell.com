@@ -60,11 +60,11 @@ const HOLD = { platform: { s: 0.5, next: 'path' }, cliff: { s: 0.5, next: 'boath
 const PART_OF = Object.fromEntries(BEATS.map((b) => [b.id, b.part]));
 const AT_OF = Object.fromEntries(BEATS.map((b) => [b.id, b.at]));
 const NEXT_AT = Object.fromEntries(BEATS.map((b, i) => [b.id, BEATS[i + 1]?.at ?? END]));
-// (a cut that comes up out of the black held in it until what it shows has linked: s of the ride at most,
+// (a cut that comes up out of the black held in it until what it shows has linked: s of the wall's time at most,
 // the hall's longer as it builds there, and frames of nothing new first)
 const COVER_CAP = { hall: 4 };
 const COVER_CAP_ANY = 2.5;
-// (and longer, only while the part's own figures are not in yet: s of the ride at most)
+// (and longer, only while the part's own figures are not in yet: s of the wall's time at most)
 const COVER_WAIT = { station: 5, path: 4, boathouse: 4 };
 const COVER_STILL = 6; // frames: on a slow machine a frame is a quarter of a second of the ride, on a fast one a sixtieth
 // One frame of a held cut: it lifts once the count (programs drawn, and the hall's meshes) has stood still
@@ -85,7 +85,7 @@ export function coverStep(cover, { dt, n, settling = 0, out = false }) {
 }
 const SQUID_AT = 2.5; // s into its beat the arm breaks the water
 
-export function createArrival({ rt = null, scene, camera, house = null, tier = 'high', reduced = false, anchors = ANCHORS_A, heightAt = () => 0, sky = null, lake = [], lampCrest = null, hide = [], rooms = null, tell = () => {}, saves = null, night = () => {}, dim = () => {} }) {
+export function createArrival({ rt = null, scene, camera, house = null, tier = 'high', reduced = false, anchors = ANCHORS_A, heightAt = () => 0, sky = null, lake = [], lampCrest = null, hide = [], rooms = null, tell = () => {}, saves = null, night = () => {}, dim = () => {}, clock = () => globalThis.performance?.now?.() ?? Date.now() }) {
   const route = routeOf(anchors.route);
   const kit = createRoomKit({ house, tier });
   const group = new THREE.Group();
@@ -316,7 +316,13 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     const programs = rt?.gfx?.renderer?.info?.memory?.programs ?? 0;
     const n = cover.hall ? (hall ? meshesIn(hall.group) * 100000 + programs : -1) : programs;
     const settling = rt?.gfx?.settling?.();
-    cover = coverStep(cover, { dt, n, settling, out: Boolean(cover.waits && !inYet[cover.waits]) });
+    // (its cap on the wall's time, not the ride's: a ride frame is at most RIDE_STEP, so on slow frames, a
+    // shader made in each, a cap counted in the ride's seconds was many more of the wall's, all of them black)
+    const now = clock();
+    const wall = Number.isFinite(cover.at) && Number.isFinite(now) ? Math.max(dt, (now - cover.at) / 1000) : dt;
+    const at = now;
+    cover = coverStep(cover, { dt: wall, n, settling, out: Boolean(cover.waits && !inYet[cover.waits]) });
+    if (cover) cover.at = at;
     return Boolean(cover);
   };
   const veilFor = () => {
