@@ -101,7 +101,7 @@
 // `events` is the table it picks from: EVENTS, unless a map brings only some
 // of them (the galaxy's roam.js opts in to what its scene can play)
 
-import { flavourOf } from './eventFlavour';
+import { flavourOf } from './eventFlavour.js';
 
 export const ZONES = ['place', 'void'];
 const PLACE = ['place'];
