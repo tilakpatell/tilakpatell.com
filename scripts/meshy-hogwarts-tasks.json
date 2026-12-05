@@ -36,5 +36,32 @@
     "account": "MESHY_API_KEY_ACC_3",
     "words": true,
     "@12000": "01a16137-f849-717a-8685-55cda7a0b396"
+  },
+  "scots-pine:preview": {
+    "task": "01a24793-d6b3-736f-a07f-b8a73fcd10cf",
+    "account": "MESHY_API_KEY"
+  },
+  "scots-pine": {
+    "task": "01a24795-22e7-7773-ae2e-f1ef89e96b30",
+    "account": "MESHY_API_KEY",
+    "words": true
+  },
+  "old-oak:preview": {
+    "task": "01a24796-4779-77b6-8784-608e028f11b2",
+    "account": "MESHY_API_KEY"
+  },
+  "old-oak": {
+    "task": "01a24797-b35a-7626-9830-b2a76fcf9cd1",
+    "account": "MESHY_API_KEY",
+    "words": true
+  },
+  "standing-stone:preview": {
+    "task": "01a24797-b420-7321-bcf4-327c5d802c08",
+    "account": "MESHY_API_KEY"
+  },
+  "standing-stone": {
+    "task": "01a24798-347a-76ac-8f93-7d30a1bac888",
+    "account": "MESHY_API_KEY",
+    "words": true
   }
 }

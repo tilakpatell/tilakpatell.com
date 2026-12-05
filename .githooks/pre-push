@@ -1,0 +1,12 @@
+#!/bin/sh
+# The docs gate before a push leaves this machine (docs/SESSION.md, step 5):
+# code changed with no page changed and no "Docs: none, <why>" line in a
+# commit is refused here, as CI's Docs check and the deploy would refuse it.
+# Put in place by `npm ci` (scripts/hooks/install.mjs); git hands the refs
+# being pushed on stdin. Every tool that pushes with git meets it: Claude
+# Code, Codex, any other agent, a person.
+if ! command -v node >/dev/null 2>&1; then
+  echo "pre-push: node not found, so the docs gate was skipped here (CI runs it)" >&2
+  exit 0
+fi
+exec node scripts/docs-check.mjs --pre-push
