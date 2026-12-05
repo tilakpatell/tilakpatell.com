@@ -93,3 +93,41 @@ Done looks like: there is always something to do and a way to find it (what you 
 ## What is not in this
 
 No new dependency. No model made (the cloud has no GPU for `gen3d` and no key for Meshy): a lane that wants one writes the ask in its hand-off. No level pack’s world as a lane’s proof (the bucket is outside the cloud’s network). The roster’s fifty planets, Hoth’s recorded picture, the ship-customisation files and the owner’s content are as they were.
+
+## How it landed
+
+2026-12-05, the same day. Eleven pull requests from eight lanes, each merged on its own with a merge commit on a green `CI`, each looked at by the coordinator in its pictures before it went in. Three were sent back first: W1 for a forest world whose ground read as scorched, W2 for a ring whose face showed blocks and a mined moon whose workings were slabs, S2 for sand that went green at night and a hard line where the dark ground met the sky.
+
+| lane | pull request | what it is |
+| --- | --- | --- |
+| W1 | #1510 | Generated planets’ ground |
+| R2 | #1509 | Free roam’s play and its HUD |
+| S1 | #1519 | The sky in space |
+| R1 | #1518 | The endless ground of the Star Wars worlds |
+| W3 | #1521 | Every world turns, light falls by distance, a world with no star has no day side |
+| W2 | #1513 | Generated space: stars, rings, moons in lanes, mined moons |
+| W3 | #1533 | Three suns where three glows were (Vesper, Chorus, Schism), and a world’s card says its system |
+| S2 | #1528 | The sky from the ground |
+| W2 | #1536 | Belts a region leans, white dwarfs and neutron stars |
+| W4 | #1549 | Six hand-made worlds go round their stars on the shared clock |
+| W2 | #1547 | Planets stand a whole reach apart, so none goes round inside a neighbour’s moons; the generator’s fingerprint retaken on purpose, with the owner’s yes in that session |
+
+The whole of `main` with all of it in: `npm run lint`, `npm test`, `npm run build` and `node scripts/health.mjs --check --skip build` exit 0 (2,327 test files, 24,938 tests).
+
+Each lane’s Landed and Left are in its area’s hand-off (`HANDOFF-universe.md`, `HANDOFF-galaxy.md`) and its numbers and pictures under `docs/superpowers/evidence/` (`generated-ground`, `free-roam-play`, `sky-in-space`, `endless-ground`, `systems-and-light`, `generated-space`, `sky-from-the-ground`, `worlds-in-orbit`).
+
+## What is left, across the lanes
+
+For the owner’s yes or no:
+
+- **The fifty’s flights keep the dark band at the horizon.** One line in `expanse/flight/module.js` would give the roster’s fifty the generated planets’ horizon and move fifty recorded pictures.
+
+For a next session:
+
+- **The generated systems’ orbits, measured by the “Orbits and stellar physics” session** and being mended there, not here: every generated moon and companion star goes round the other way from the planets; the period law’s rounding gives many neighbouring planets one period and floors every orbit past about 1,900; the deep stars’ planets and the Twins run on the page’s clock and not the shared one. Its count of moons colliding with a neighbour was taken before #1547 and is to be taken again after it.
+- **Half the hand-made worlds are held still.** Six go round (Halcyon’s four, Ember’s two). Transformers, Music, Games, Middle-earth and the Wizarding World, Rick and Morty’s world and the Curve’s ten are held because their rings would cross a sector’s face, run through a nebula’s gas, or sweep a portal or the Citadel; `systems.js`’s `HELD` says why for each and `worldRings.test.js` measures it. Laying those neighbourhoods again is the work; the hand-off has the measure each needs. The stations stand still by a ruling made for the first landing; the owner’s later “stars and planets and everything have orbits”, said to another session (“Orbits and stellar physics”), lifts it, and that session takes the stations off `HELD` in a pull request of its own under W4’s guards. The gate has no star.
+- **Not flown in a browser:** an autopilot trip or a jump to one of the six worlds that go round, the Planet Remover carried beside one, and a traffic lane riding with one. They read the world’s live place and are covered by tests, not by eye.
+- **Nothing was seen on a real chip.** Every picture and number is software GL in a container, so frame times are relative. The one number that went up: looking straight up on a generated planet at the high tier, the median frame 33 to 50 ms there.
+- **Seen in the lanes’ pictures and not mended, since no lane owned them:** a laser bolt in planet flight is an unlit box and reads as a flat coral bar when it passes close to the camera (`expanse/flight/bolts.js`); a dark flat rectangle lies on the desert’s ground during “The dust rises”.
+- **The endless check’s `link` step** fails in software GL on `main` as it did before the lanes (“no card”), and is still listed among the checks red there.
+- A generated planet’s noon is its seeded spot, not where its star stood at the dive; no companion star, sibling planet or a moon’s own planet is in a generated planet’s sky.
