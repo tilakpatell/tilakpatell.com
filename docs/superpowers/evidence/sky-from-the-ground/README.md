@@ -29,6 +29,8 @@ Each strip is before by day, after by day, after at the spot opposite the planet
 | `e:-14,-20:4:0` Meefuh | ocean, heavy cloud, three moons, rain | ![ocean](flight-ocean.jpg) | ![ocean, up](flight-ocean-up.jpg) |
 | `e:-14,-19:9:0` Heefuhio | desert, amber air, two moons | ![desert](flight-desert.jpg) | ![desert, up](flight-desert-up.jpg) |
 
+Reading the strips: the first panel of each is `main`, so the flat brown disc over Meefuh is the old moon (the crescent beside it is the new one). The coral bars that cross some panels, by day and by night, are laser bolts in flight (`bolts.js`, the strip’s red, unlit on purpose), not rings: Meefuh has none. Where a card says “The dust rises” or “A blizzard closes in”, an occurrence is tinting the air.
+
 A low sun, after only (the ice planet toward its sun, the desert toward and away):
 
 ![dusk](flight-dusk.jpg)
