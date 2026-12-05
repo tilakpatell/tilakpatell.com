@@ -1,22 +1,38 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { RiCloseLine } from 'react-icons/ri';
 import Browser from './Browser';
+import Homework from './Homework.jsx';
+import { SEARCH, go, start } from './browse';
 import { FILMS, FORUM, SHELVES, find } from './films';
 import './computer.css';
 
-// The net centre's computer, used: its two programs, open over the world.
-// One is a list of Telugu films by shelf and by what you type, and for the
-// one picked, who made it and the three places its row leads (./films.js).
-// The other is a browser, to go anywhere else (./Browser.jsx). The machine
-// itself is on its terrace (./netcentre.js); this is its screen.
+// The net centre's computer, used: its programs, open over the world. One
+// is a list of Telugu films by shelf and by what you type, and for the one
+// picked, who made it and where its row leads (./films.js). One is a
+// browser, to go anywhere else (./Browser.jsx). One is its owner's
+// homework (./Homework.jsx). And it can be shut down, which goes the way
+// it always went. The machine itself is on its terrace (./netcentre.js);
+// this is its screen.
+//
+// `onHall(video)`: a video picked here goes on in the picture hall.
+// `onEarn(id)`: an achievement earned at the machine.
 
 const PROGRAMS = [
   { id: 'films', name: 'Telugu Movies' },
   { id: 'web', name: 'Internet' },
+  { id: 'homework', name: 'Homework' },
 ];
 
-export default function Computer({ onClose }) {
+export default function Computer({ onClose, onHall = () => {}, onEarn = () => {} }) {
   const [prog, setProg] = useState('films');
+  // (where the browser has been is kept here too, and a film or a piece of
+  // homework looked up from another program lands in it)
+  const [trail, setTrail] = useState(start);
+  const [down, setDown] = useState(false);
+  const look = (words) => {
+    setTrail((t) => go(t, SEARCH + encodeURIComponent(words)));
+    setProg('web');
+  };
   // (what was being looked for is kept here, so it is still there after a
   // while on the other program)
   const [shelf, setShelf] = useState('all');
@@ -34,7 +50,9 @@ export default function Computer({ onClose }) {
           <RiCloseLine aria-hidden="true" />
         </button>
       </header>
-      {prog === 'films' ? <Films films={films} shelf={shelf} setShelf={setShelf} words={words} setWords={setWords} /> : <Browser />}
+      {prog === 'films' && <Films films={films} shelf={shelf} setShelf={setShelf} words={words} setWords={setWords} onLook={look} />}
+      {prog === 'web' && <Browser key={trail.at === -1 ? 'first' : 'on'} trail={trail} onTrail={setTrail} onHall={onHall} />}
+      {prog === 'homework' && <Homework onLook={look} />}
       <footer className="dk-pc-task">
         <div className="dk-pc-progs" role="group" aria-label="Programs">
           {PROGRAMS.map((p) => (
@@ -52,12 +70,47 @@ export default function Computer({ onClose }) {
           </span>
         )}
         <span>₹20 an hour</span>
+        <button
+          type="button"
+          className="dk-pc-prog dk-pc-off"
+          onClick={() => {
+            setDown(true);
+            onEarn('crash');
+          }}
+        >
+          Shut down
+        </button>
       </footer>
+      {down && <Crash onUp={() => setDown(false)} />}
     </section>
   );
 }
 
-function Films({ films, shelf, setShelf, words, setWords }) {
+// Shutting it down: the blue screen it always ended on. Any key, or a
+// press, starts it again.
+function Crash({ onUp }) {
+  useEffect(() => {
+    const key = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      onUp();
+    };
+    window.addEventListener('keydown', key, true);
+    return () => window.removeEventListener('keydown', key, true);
+  }, [onUp]);
+  return (
+    <button type="button" className="dk-pc-crash" onClick={onUp} autoFocus>
+      <span className="dk-pc-crash-face">:(</span>
+      <span>A problem has been detected and this computer has been shut down to stop the trackpad clicking on things by itself.</span>
+      <span>TRACKPAD_CLICKED_ON_ITS_OWN</span>
+      <span>If this is the first time you have seen this screen, you have not used this computer before. A mouse has been plugged in. The trackpad has not been forgiven.</span>
+      <span>Collecting what was open: 100% complete. None of it was saved.</span>
+      <span className="dk-pc-crash-go">Press any key to start it again</span>
+    </button>
+  );
+}
+
+function Films({ films, shelf, setShelf, words, setWords, onLook }) {
   const [picked, setPicked] = useState(FILMS[0].title);
   const film = films.find((f) => f.title === picked) ?? films[0] ?? null;
 
@@ -103,6 +156,9 @@ function Films({ films, shelf, setShelf, words, setWords }) {
               <dt>With</dt>
               <dd>{film.cast}</dd>
             </dl>
+            <button type="button" className="dk-pc-shelf dk-pc-look" onClick={() => onLook(`${film.title} ${film.year} film`)}>
+              Look it up on this computer
+            </button>
             <ul className="dk-pc-links">
               {film.links.map((l) => (
                 <li key={l.label}>

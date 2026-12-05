@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { webcrypto } from 'node:crypto';
 import { FOOT, METRE, createJump } from '../universe/shared/foot';
-import { BODY, FADE, FLOOR, PERIOD, SOLID, START, forwardOf, reelAt, roomOf, stride } from './hall';
+import { BODY, FADE, FLOOR, PERIOD, REACH, SCREEN_AT, SEAT, SEATS, SIT_LOOK, SOLID, START, forwardOf, reelAt, roomOf, seatAt, seatBeside, seatNear, sitView, stride } from './hall';
 
 const still = (at) => ({ x: at.x, z: at.z, yaw: at.yaw ?? 0, y: 0, vy: 0, speed: 0, side: 0 });
 const walk = (from, input, seconds) => {
@@ -92,5 +92,82 @@ describe('the hall’s room', () => {
     expect(a.room).toMatch(/^h[0-9a-f]{14}$/);
     expect(a.key.type).toBe('secret');
     expect(await roomOf('', webcrypto.subtle)).toBe(null);
+  });
+});
+
+describe('the seats', () => {
+  const blocked = (x, z) => SOLID.some(([x0, x1, z0, z1]) => x > x0 - BODY && x < x1 + BODY && z > z0 - BODY && z < z1 + BODY);
+
+  it('are three rows of seven, each named as a ticket names it, the front row first', () => {
+    expect(SEATS).toHaveLength(21);
+    expect(SEATS[0].name).toBe('Row A, seat 1');
+    expect(SEATS[20].name).toBe('Row C, seat 7');
+    expect(SEATS[0].z).toBeLessThan(SEATS[7].z);
+    expect(new Set(SEATS.map((s) => `${s.x},${s.z}`)).size).toBe(21);
+  });
+
+  it('stand where no walker can: someone at a seat’s middle is sat in it', () => {
+    for (const s of SEATS) {
+      expect(blocked(s.x, s.z)).toBe(true);
+      expect(seatAt(s.x, s.z)).toBe(s);
+      expect(seatAt(s.x + 0.1, s.z - 0.1)).toBe(s);
+    }
+    expect(seatAt(START.x, START.z)).toBe(null);
+    expect(seatAt(SEATS[3].x + SEAT.dx / 2, SEATS[3].z)).toBe(null);
+  });
+
+  it('offer the nearest free one within reach, and none from across the hall', () => {
+    const back = SEATS[17];
+    expect(seatNear(back.x, back.z + 1)).toBe(back);
+    expect(seatNear(back.x, back.z + 1, [17]).i).not.toBe(17);
+    expect(seatNear(START.x, START.z + 1.5)).toBe(null);
+    expect(seatNear(0, back.z + REACH + 0.1)).toBe(null);
+    expect(seatNear(0, 0, SEATS.map((s) => s.i))).toBe(null);
+  });
+
+  it('can each be reached from somewhere a walker can stand', () => {
+    // (along the aisles and behind the back row, then seat to seat: seatBeside)
+    const ends = SEATS.filter((s) => s.col === 0 || s.col === SEAT.cols - 1 || s.row === SEAT.rows - 1);
+    for (const s of ends) {
+      const spots = [[s.x - 1.2, s.z], [s.x + 1.2, s.z], [s.x, s.z + 1.2]];
+      expect(spots.some(([x, z]) => !blocked(x, z) && seatNear(x, z) === s)).toBe(true);
+    }
+  });
+
+  it('lead to the next free seat along the row and a row over, and stop at the ends', () => {
+    expect(seatBeside(0, 1, 0).i).toBe(1);
+    expect(seatBeside(0, -1, 0)).toBe(null);
+    expect(seatBeside(6, 1, 0)).toBe(null);
+    expect(seatBeside(3, 0, 1).i).toBe(10);
+    expect(seatBeside(3, 0, -1)).toBe(null);
+    expect(seatBeside(17, 0, 1)).toBe(null);
+    // (past a friend, to the seat beyond them)
+    expect(seatBeside(0, 1, 0, [1, 2]).i).toBe(3);
+    expect(seatBeside(4, 1, 0, [5, 6])).toBe(null);
+    expect(seatBeside(99, 1, 0)).toBe(null);
+  });
+
+  it('look at the screen from every seat, out of your eyes or over the seat’s back', () => {
+    for (const s of SEATS)
+      for (const first of [true, false]) {
+        const v = sitView(s, { first });
+        const to = [v.look[0] - v.pos[0], v.look[1] - v.pos[1], v.look[2] - v.pos[2]];
+        expect(to[2]).toBeLessThan(0); // toward the screen
+        expect(to[1]).toBeGreaterThan(first ? 0 : -1.5); // and up at it
+        expect(v.pos[1]).toBeGreaterThan(1);
+        // (the camera never in front of the sitter's own face)
+        if (!first) expect(v.pos[2]).toBeGreaterThan(s.z);
+        // (the middle of the screen within a lens's width of where it looks)
+        const at = Math.atan2(SCREEN_AT.x - v.pos[0], -(SCREEN_AT.z - v.pos[2]));
+        expect(Math.abs(Math.atan2(to[0], -to[2]) - at)).toBeLessThan(0.3);
+      }
+  });
+
+  it('turn a sitter’s head only so far', () => {
+    const s = SEATS[10];
+    const far = sitView(s, { yaw: 9, pitch: -9, first: true });
+    const edge = sitView(s, { yaw: SIT_LOOK.yaw, pitch: SIT_LOOK.pitch[0], first: true });
+    expect(far).toEqual(edge);
+    expect(sitView(s, { yaw: 0.4, first: true }).look[0]).toBeLessThan(sitView(s, { yaw: 0, first: true }).look[0]);
   });
 });

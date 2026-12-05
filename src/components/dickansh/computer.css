@@ -4,12 +4,12 @@
   --pc-ink: #1b1b1b;
   --pc-blue: #0a246a;
   position: absolute;
-  top: calc(var(--nav-h, 68px) + 64px);
+  top: calc(var(--hud-under) + 0.5rem);
   left: 50%;
   display: flex;
   flex-direction: column;
-  width: min(780px, calc(100% - 24px));
-  height: min(500px, calc(100% - var(--nav-h, 68px) - 250px));
+  width: min(920px, calc(100% - 24px));
+  height: min(620px, calc(100% - var(--hud-under) - var(--hud-foot) - 1.5rem));
   min-height: 300px;
   border: 2px solid #0831d9;
   border-radius: 8px 8px 3px 3px;
@@ -425,3 +425,234 @@
 }
 
 /* what's been earned: a plaque's panel, a row to each */
+
+/* the browser's own pages: what a search found, a video, a site that refuses */
+.dk-web-video {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  background: #000;
+}
+.dk-web-send {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  background: #ece9d8;
+}
+.dk-web-found .dk-pc-title span {
+  color: #555;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+.dk-web-meant {
+  color: #a11;
+}
+.dk-web-rows {
+  display: grid;
+  gap: 6px;
+  max-width: 760px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.dk-web-row {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid #c9c5b3;
+  border-radius: 3px;
+  background: #fff;
+  color: var(--pc-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dk-web-row:hover {
+  border-color: #003c74;
+  background: #f3f1e6;
+}
+.dk-web-row strong {
+  color: var(--pc-blue);
+  text-decoration: underline;
+}
+.dk-web-row span {
+  color: #444;
+  font-size: 0.82rem;
+}
+.dk-web-wider {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+/* the first page: its owner's web project, in the three colours he chose */
+.dk-web-own {
+  background: #050505;
+  color: #f2f2f2;
+}
+.dk-web-own-name {
+  margin: 0 0 4px;
+  color: #ff2a2a;
+  font: 700 1.7rem/1.1 'Comic Sans MS', 'Comic Neue', cursive;
+  text-shadow: 2px 2px 0 #1640ff;
+}
+.dk-web-first.dk-web-own .dk-web-own-sub,
+.dk-web-first.dk-web-own .dk-web-small {
+  color: #9db4ff;
+}
+.dk-web-own-find {
+  display: flex;
+  gap: 6px;
+  max-width: 560px;
+  margin: 0 0 16px;
+}
+.dk-web-own-find .dk-pc-find {
+  flex: 1;
+  min-width: 0;
+  color: #f2f2f2;
+}
+.dk-web-own-find .dk-pc-find input {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+.dk-web-own-btn {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 2px solid #ff2a2a;
+  border-radius: 0;
+  background: #1640ff;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dk-web-own-btn[aria-pressed='true'] {
+  background: #ff2a2a;
+  border-color: #1640ff;
+}
+.dk-web-own .dk-web-place {
+  border: 2px solid #1640ff;
+  border-radius: 0;
+  background: #120000;
+  color: #f2f2f2;
+}
+.dk-web-own .dk-web-place strong {
+  color: #ff4a4a;
+}
+.dk-web-own .dk-web-place span {
+  color: #9db4ff;
+}
+.dk-web-poll {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 16px;
+}
+/* the homework */
+.dk-hw {
+  flex: 1;
+  min-height: 0;
+  padding: 14px 18px;
+  overflow-y: auto;
+  background: #fff;
+}
+.dk-hw-about {
+  max-width: 60ch;
+  margin: 0 0 12px;
+  color: #444;
+}
+.dk-hw-say {
+  margin-left: auto;
+  font-weight: 700;
+}
+.dk-hw-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 2px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dk-hw-list li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 36px;
+  border-bottom: 1px dotted #c9c5b3;
+}
+.dk-hw-item {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: center;
+  min-height: 36px;
+  cursor: pointer;
+}
+.dk-hw-item input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--pc-blue);
+}
+.dk-hw-item input:checked + span {
+  color: #555;
+  text-decoration: line-through;
+}
+.dk-hw-look {
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: var(--pc-blue);
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.dk-pc-look {
+  justify-self: start;
+  margin: 0 0 10px;
+}
+/* shutting down */
+.dk-pc-off {
+  margin-left: 6px;
+}
+.dk-pc-crash {
+  position: absolute;
+  inset: 0;
+  /* over the window's own parts, inside the window */
+  z-index: 3;
+  display: grid;
+  gap: 14px;
+  align-content: center;
+  padding: 8% 10%;
+  border: 0;
+  background: #0a3fb8;
+  color: #fff;
+  font: 1rem/1.5 'Lucida Console', 'Courier New', monospace;
+  text-align: left;
+  cursor: pointer;
+}
+.dk-pc-crash-face {
+  font-size: 4.5rem;
+  line-height: 1;
+}
+.dk-pc-crash-go {
+  animation: dk-pc-blink 1.1s steps(2, start) infinite;
+}
+@keyframes dk-pc-blink {
+  to {
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dk-pc-crash-go {
+    animation: none;
+  }
+}

@@ -7,10 +7,19 @@
 // their name over them and a light by it while they talk; until their figure
 // has loaded they're a plain person (./people.js).
 //
-// createHallWalk({ hall, camera, scene, reduced }) → { on, start(), stop(), look(dx, dy),
+// And sat: F by a free seat sits you in it (./hall.js's seats), sat as the
+// universe's figures sit, looking at the screen; a drag turns your head, the
+// keys you'd walk with move you a seat along or a row over, F or Esc gets you
+// up where you stood. Whoever else is sat is drawn sat: a seat's middle is
+// somewhere no walker stands, so where they are says so.
+//
+// createHallWalk({ hall, camera, scene, reduced, onSeat }) → { on, start(), stop(), look(dx, dy),
 //   stick(x, y), munch(), first() → bool, swap() → Promise, who() → { party,
 //   index, id, look } | null, state(), others(list), talking(names),
-//   update(dt, t), dispose }
+//   seat() → the seat on offer | null, sat → the seat you're in | null,
+//   sit() → bool, stand(), shift(dc, dr) → bool, update(dt, t), dispose }
+// onSeat({ offer, sat }) is told as either changes (each a seat of
+// ./hall.js's, or null).
 // `hall` is the picture hall's group (./talkies.js): the floor plan is in its
 // metres. state() is where you are, for the room ({ x, z, face, moving });
 // others(list) is who the room says is there, each row with `who` and `look`
@@ -21,11 +30,16 @@ import { local } from '../../lib/hooks';
 import { typing } from '../games/pad';
 import { CAM, FOOT, FOOT_FOV, METRE, chaseView, createJump, easeView, motionOf } from '../universe/shared/foot';
 import { WHO_KEY, createCrew } from './crew';
-import { START, forwardOf, stride } from './hall';
+import { SEAT, SIT_LOOK, START, forwardOf, seatAt, seatBeside, seatNear, sitView, stride } from './hall';
 import { createPeople, nameTag } from './people';
 import { makeBucket } from './popcorn';
 
 // the universe's keys on foot (its scene's FOOT_KEYS): A and D turn, Q and E step aside
+const SIT_CODE = 'KeyF';
+// sat, the keys you'd walk with take you a seat along, or a row over (up is toward the screen)
+const SHIFT = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0], stepL: [-1, 0], stepR: [1, 0] };
+// how far a sat figure is lifted onto the cushion: its sat clip is a chair's height, the hall's seats a little higher
+const LIFT = SEAT.top - 0.48;
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyQ: 'stepL', KeyE: 'stepR', ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump' };
 const MUNCH = 0.9; // seconds, the tub to your face and back
 const EASE = 12; // a second: the camera's follow, as the universe's borrowers have it
@@ -45,13 +59,18 @@ function stand(fig, spec) {
   fig.model.traverse((o) => {
     if (!hand && o.isBone && HAND.test(o.name)) hand = o;
   });
-  return { fig, spec, holder, body, hand, prevF: null };
+  return { fig, spec, holder, body, hand, prevF: null, sat: false };
 }
 
 // one frame of a stood figure: where, which way, how it's moving
 const forward = new THREE.Vector3();
 const up = new THREE.Vector3(0, 1, 0);
-function pose(s, dt, at, f, w) {
+// (and sat or stood: the figure's own sat pose, asked for once as it changes)
+function pose(s, dt, at, f, w, sat = false) {
+  if (sat !== s.sat) {
+    s.sat = sat;
+    s.fig.base?.(sat ? 'sit' : null)?.catch?.(() => {});
+  }
   s.holder.position.set(at.x, at.y ?? 0, at.z);
   // (a figure faces +z)
   s.holder.rotation.y = Math.atan2(f[0], f[2]);
@@ -65,7 +84,7 @@ function pose(s, dt, at, f, w) {
   s.body.position.y = drop > 1e-7 ? -drop / METRE : 0;
 }
 
-export function createHallWalk({ hall, camera, scene, reduced = false }) {
+export function createHallWalk({ hall, camera, scene, reduced = false, onSeat = () => {} }) {
   const disposables = [];
   const keep = (x) => (disposables.push(x), x);
   const crew = createCrew();
@@ -82,6 +101,18 @@ export function createHallWalk({ hall, camera, scene, reduced = false }) {
   let me = null; // your own figure, stood
   let mine = null; // { party, index, id, look }
   let asked = 0;
+  // sat: the seat you're in, where you stood before it, and how your head's turned
+  let sat = null;
+  let stood = null;
+  const head = { yaw: 0, pitch: 0 };
+  let offer = null;
+  const told = { offer: null, sat: null };
+  const tellSeat = () => {
+    if (told.offer === offer && told.sat === sat) return;
+    told.offer = offer;
+    told.sat = sat;
+    onSeat({ offer, sat });
+  };
 
   // the tub: in your figure's hand over the shoulder, in your own out of your eyes
   const tub = makeBucket({ keep });
@@ -147,6 +178,15 @@ export function createHallWalk({ hall, camera, scene, reduced = false }) {
     bucket.rotation.y = s.holder.rotation.y;
   };
 
+  // (the seats others are in: where the room says they are)
+  const taken = () => {
+    const out = [];
+    for (const o of others.values()) {
+      const s = seatAt(o.to.x, o.to.z);
+      if (s) out.push(s.i);
+    }
+    return out;
+  };
   const onKey = (down) => (e) => {
     if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
     if (down && e.code === 'KeyV' && !e.repeat) {
@@ -154,8 +194,20 @@ export function createHallWalk({ hall, camera, scene, reduced = false }) {
       e.preventDefault();
       return;
     }
+    if (down && e.code === SIT_CODE && !e.repeat) {
+      if (sat) api.stand();
+      else api.sit();
+      e.preventDefault();
+      return;
+    }
     const k = KEYS[e.code];
     if (!k) return;
+    if (sat) {
+      // (a press a seat: never a walk)
+      if (down && !e.repeat && SHIFT[k]) api.shift(...SHIFT[k]);
+      e.preventDefault();
+      return;
+    }
     held[k] = down ? 1 : 0;
     e.preventDefault();
   };
@@ -173,6 +225,7 @@ export function createHallWalk({ hall, camera, scene, reduced = false }) {
       // (a step to one side of the door or the other, so friends don't arrive inside each other)
       h = { x: START.x + (Math.random() - 0.5) * 2.6, z: START.z - Math.random() * 0.8, yaw: START.yaw, y: 0, vy: 0, speed: 0, side: 0 };
       cam.prev = null;
+      sat = stood = offer = null;
       jump.reset();
       scene.add(camera); // (so what the camera carries is drawn)
       people.group.visible = true;
@@ -186,6 +239,8 @@ export function createHallWalk({ hall, camera, scene, reduced = false }) {
     stop() {
       if (!on) return;
       on = false;
+      sat = stood = offer = null;
+      tellSeat();
       letGo();
       stickAt.x = stickAt.y = 0;
       hand.visible = false;
@@ -205,6 +260,12 @@ export function createHallWalk({ hall, camera, scene, reduced = false }) {
     },
     // a drag, as the universe's on foot: round with dx, up and down with dy
     look(dx, dy) {
+      if (sat) {
+        // (sat, it's your head that turns: ./hall.js's sitView keeps it to a neck's reach)
+        head.yaw = Math.max(-SIT_LOOK.yaw, Math.min(SIT_LOOK.yaw, head.yaw - dx * 0.005));
+        head.pitch = Math.max(SIT_LOOK.pitch[0], Math.min(SIT_LOOK.pitch[1], head.pitch + dy * 0.004));
+        return;
+      }
       h = { ...h, yaw: h.yaw - dx * 0.006 };
       cam.pitch = Math.min(CAM.pitch[1], Math.max(CAM.pitch[0], cam.pitch + dy * 0.004));
     },
@@ -230,6 +291,41 @@ export function createHallWalk({ hall, camera, scene, reduced = false }) {
       await wear();
     },
     who: () => mine,
+    // the seat you could sit in from where you stand, and the one you're in
+    seat: () => (on && !sat ? offer : null),
+    get sat() {
+      return sat;
+    },
+    sit() {
+      if (!on || sat || !offer) return false;
+      stood = { x: h.x, z: h.z, yaw: h.yaw };
+      sat = offer;
+      offer = null;
+      head.yaw = head.pitch = 0;
+      letGo();
+      stickAt.x = stickAt.y = 0;
+      h = { ...h, x: sat.x, z: sat.z, yaw: 0, y: 0, vy: 0, speed: 0, side: 0 };
+      tellSeat();
+      return true;
+    },
+    stand() {
+      if (!sat) return;
+      const to = stood ?? START;
+      sat = null;
+      h = { ...h, x: to.x, z: to.z, yaw: to.yaw ?? 0, y: 0, vy: 0, speed: 0, side: 0 };
+      cam.prev = null;
+      jump.reset();
+      tellSeat();
+    },
+    // a seat along (dc) or a row over (dr): to the next free one that way
+    shift(dc, dr) {
+      const next = sat && seatBeside(sat.i, dc, dr, taken());
+      if (!next) return false;
+      sat = next;
+      h = { ...h, x: sat.x, z: sat.z };
+      tellSeat();
+      return true;
+    },
     get fov() {
       return FOOT_FOV;
     },
@@ -282,27 +378,32 @@ export function createHallWalk({ hall, camera, scene, reduced = false }) {
     },
     update(dt, t) {
       if (!on) return;
-      jump.hold(held.jump === 1);
-      const input = {
+      jump.hold(!sat && held.jump === 1);
+      const input = sat ? { move: 0, turn: 0, strafe: 0, run: false, press: null } : {
         move: Math.max(-1, Math.min(1, held.up - held.down + stickAt.y)),
         turn: Math.max(-1, Math.min(1, held.right - held.left + stickAt.x)),
         strafe: held.stepR - held.stepL,
         run: held.run === 1 || Math.abs(stickAt.y) > 0.92,
         press: jump.press,
       };
-      h = stride(h, input, dt);
+      if (!sat) h = stride(h, input, dt);
       const f = forwardOf(h.yaw);
-      const w = { n: UP, f, speed: h.speed, side: h.side, h: h.y * METRE };
+      const w = { n: UP, f, speed: sat ? 0 : h.speed, side: sat ? 0 : h.side, h: h.y * METRE };
       hall.updateMatrixWorld();
       if (me) {
-        pose(me, dt, h, f, w);
+        // (lifted onto the cushion only where the figure has a sat pose to sit in)
+        pose(me, dt, sat ? { x: h.x, y: me.fig.base ? LIFT : 0, z: h.z + 0.08 } : h, f, w, Boolean(sat));
         me.holder.visible = !cam.first;
       }
-      // the camera: the universe's own on foot, in the hall's metres, eased
+      // the seat on offer: the nearest free one, from where you stand
+      offer = sat ? null : seatNear(h.x, h.z, taken());
+      tellSeat();
+      // the camera: the universe's own on foot, in the hall's metres, eased;
+      // sat, the seat's own (out of your eyes, or from over its back)
       const tall = me?.spec.tall ?? 1.8;
-      const want = chaseView({ head: [h.x, h.y + tall * 0.92, h.z], n: UP, f, pitch: cam.pitch, first: cam.first, metre: 1 });
+      const want = sat ? { ...sitView(sat, { ...head, first: cam.first }), up: UP } : chaseView({ head: [h.x, h.y + tall * 0.92, h.z], n: UP, f, pitch: cam.pitch, first: cam.first, metre: 1 });
       want.pos[1] = Math.max(0.3, want.pos[1]);
-      cam.prev = cam.first ? want : easeView(cam.prev, want, dt, EASE, reduced);
+      cam.prev = cam.first && !sat ? want : easeView(cam.prev, want, dt, sat ? EASE * 0.6 : EASE, reduced);
       camera.position.copy(hall.localToWorld(v.fromArray(cam.prev.pos)));
       camera.up.set(0, 1, 0);
       camera.lookAt(hall.localToWorld(v2.fromArray(cam.prev.look)));
@@ -334,8 +435,11 @@ export function createHallWalk({ hall, camera, scene, reduced = false }) {
         o.face += Math.atan2(Math.sin((to.face ?? 0) - o.face), Math.cos((to.face ?? 0) - o.face)) * k;
         const pace = dt > 0 && far <= 5 ? Math.min(FOOT.run, (Math.hypot(o.x - px, o.z - pz) / dt) * METRE) : 0;
         o.speed += (pace - o.speed) * Math.min(1, dt * 8);
-        const of = [Math.cos(o.face), 0, -Math.sin(o.face)];
-        pose(o.s, dt, { x: o.x, z: o.z, y: 0 }, of, { n: UP, f: of, speed: o.speed > 0.15 * METRE ? o.speed : 0, side: 0, h: 0 });
+        // (sat, where the room has them in a seat: facing the screen, on its cushion)
+        const theirs = seatAt(to.x, to.z);
+        const of = theirs ? [0, 0, -1] : [Math.cos(o.face), 0, -Math.sin(o.face)];
+        const where = theirs ? { x: theirs.x, y: o.s.fig.base ? LIFT : 0, z: theirs.z + 0.08 } : { x: o.x, z: o.z, y: 0 };
+        pose(o.s, dt, where, of, { n: UP, f: of, speed: !theirs && o.speed > 0.15 * METRE ? o.speed : 0, side: 0, h: 0 }, Boolean(theirs));
         // (no one walks through the inside of a friend)
         const near = Math.hypot(o.x - h.x, o.z - h.z) < 0.6 && cam.first;
         o.s.holder.visible = !near;

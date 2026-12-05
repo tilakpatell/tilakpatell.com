@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLACES, SEARCH, address, go, here, home, start, step } from './browse';
+import { PLACES, SEARCH, WIDER, address, found, go, here, home, lookUp, meant, page, shown, start, step } from './browse';
 
 describe('what was typed in the address bar', () => {
   it('goes to an address as it is', () => {
@@ -14,7 +14,7 @@ describe('what was typed in the address bar', () => {
 
   it('never comes out as anything but https', () => {
     expect(address('http://example.com/a')).toBe('https://example.com/a');
-    for (const t of ['javascript:alert(1)', 'data:text/html,<p>hi', 'file:///etc/passwd', 'ftp://example.com', 'about:blank']) expect(address(t), t).toMatch(/^https:\/\/www\.bing\.com\/search\?q=/);
+    for (const t of ['javascript:alert(1)', 'data:text/html,<p>hi', 'file:///etc/passwd', 'ftp://example.com', 'about:blank']) expect(address(t), t).toMatch(/^find:/);
   });
 
   it('searches for words, numbers and anything else that is no site', () => {
@@ -80,9 +80,62 @@ describe('where the window has been', () => {
   });
 });
 
+describe('what the window does with a place', () => {
+  it('draws what a search found itself', () => {
+    expect(page(address('pushpa 2 box office'))).toEqual({ kind: 'found', words: 'pushpa 2 box office' });
+    expect(shown(address('50% & more?'))).toBe('50% & more?');
+    expect(shown('https://archive.org/')).toBe('https://archive.org/');
+    expect(shown(null)).toBe('');
+  });
+
+  it('plays a video in the player that may be framed', () => {
+    expect(page('https://www.youtube.com/watch?v=aqz-KE-bpKQ')).toEqual({ kind: 'video', video: 'aqz-KE-bpKQ' });
+    expect(page('https://youtu.be/aqz-KE-bpKQ')).toEqual({ kind: 'video', video: 'aqz-KE-bpKQ' });
+  });
+
+  it('says so of a site that refuses a frame, and frames the rest', () => {
+    expect(page('https://www.youtube.com/results?search_query=pushpa')).toEqual({ kind: 'refused', host: 'youtube.com' });
+    expect(page('https://old.reddit.com/r/tollywood/')).toEqual({ kind: 'refused', host: 'old.reddit.com' });
+    expect(page('https://www.google.com/')).toEqual({ kind: 'refused', host: 'google.com' });
+    expect(page('https://notgoogle.com/')).toEqual({ kind: 'frame' });
+    expect(page('https://en.wikipedia.org/wiki/RRR')).toEqual({ kind: 'frame' });
+    expect(page(null)).toEqual({ kind: 'first' });
+  });
+});
+
+describe('looking words up', () => {
+  it('asks Wikipedia in a way any page may', () => {
+    const u = new URL(lookUp('pushpa & co'));
+    expect(u.hostname).toBe('en.wikipedia.org');
+    expect(u.searchParams.get('origin')).toBe('*');
+    expect(u.searchParams.get('srsearch')).toBe('pushpa & co');
+    for (const w of WIDER) expect(w.href('a b')).toMatch(/^https:\/\/.+a%20b$/);
+  });
+
+  it('reads the answer as rows, with the markup out of them', () => {
+    const rows = found({ query: { search: [{ title: 'Pushpa 2: The Rule', snippet: '<span class="searchmatch">Pushpa</span> 2 is a film &amp; a half' }, { title: '' }, null] } });
+    expect(rows).toEqual([{ title: 'Pushpa 2: The Rule', about: 'Pushpa 2 is a film & a half', href: 'https://en.wikipedia.org/wiki/Pushpa_2%3A_The_Rule' }]);
+    expect(page(rows[0].href).kind).toBe('frame');
+    expect(found(null)).toEqual([]);
+    expect(found({ error: {} })).toEqual([]);
+  });
+
+  it('offers a word back the way its owner says it', () => {
+    expect(meant('spinach quesadilla')).toBe('SpinNACH Quesadiya');
+    expect(meant('Thor Ragnarok deluxe')).toBe('Thor RagnorAk DelUX');
+    expect(meant('samsung galaxy')).toBe('samsung GaLAXy');
+    expect(meant('a comb')).toBe('a Koomb');
+    expect(meant('combine harvester')).toBeNull();
+    expect(meant('')).toBeNull();
+  });
+});
+
 describe('the first page', () => {
   it('leads only to https sites, each named once', () => {
-    for (const p of PLACES) expect(address(p.href), p.name).toBe(p.href);
+    for (const p of PLACES) {
+      expect(address(p.href), p.name).toBe(p.href);
+      expect(page(p.href).kind, p.name).toBe('frame');
+    }
     expect(new Set(PLACES.map((p) => p.href)).size).toBe(PLACES.length);
   });
 });

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PlayersChip, Stick } from '../../runtime/hud';
+import { createPortal } from 'react-dom';
+import { PlayersChip } from '../../runtime/hud';
 import { useTravellers } from '../middleearth/shared/travellers';
 import { useOnline } from '../universe/shared/online';
 import { roomOf } from './hall';
@@ -12,16 +13,27 @@ import './picturehall.css';
 // site's link, once you've gone online), your voice among theirs
 // (./party.js), and what's on the screen. A video put on plays for everyone
 // in the hall at the same second (./watch.js): each browser plays its own
-// copy, laid over the hall's screen where the scene says the screen is, or
-// over the whole page in full picture. The player is YouTube's, in a frame;
-// it's spoken to and listened to by messages, with no script of theirs here.
+// copy, laid where the scene says the hall's screen is, or over the whole
+// page in full picture. The player is YouTube's, in a frame; it's spoken to
+// and listened to by messages, with no script of theirs here.
+//
+// On the hall's screen the player is under the canvas, not over it (`under`,
+// the page's layer there): the scene cuts the screen out of its picture
+// while a video's on (./talkies.js), so the video shows through and whoever
+// stands or sits in front of the screen is in front of the film, as in a
+// hall. Laid over the canvas it hid them: a head in front of the screen went
+// behind the picture.
+//
+// `queued`: a video picked somewhere else (the net centre's computer) to be
+// put on here; `sat`: you're in a seat; onParty(): a video's on while you're
+// sat, which is the watch party.
 
 const W = 1280; // the frame, before it's laid on the screen
 const H = 720;
 const SETTLE = 2500; // ms a player is left alone after it's told something
 const say = (frame, body) => frame?.contentWindow?.postMessage(JSON.stringify(body), PLAYER);
 
-export default function HallHud({ view, exhibits, walking }) {
+export default function HallHud({ view, exhibits, walking, sat = false, under = null, queued = null, onQueued = () => {}, onParty = () => {} }) {
   const online = useOnline();
   const name = online?.name ?? null;
   const [room, setRoom] = useState(null);
@@ -124,6 +136,18 @@ export default function HallHud({ view, exhibits, walking }) {
     party.current?.put(next);
   }, []);
   const by = name ?? 'me';
+  // a video sent over from the computer: on, from its start
+  useEffect(() => {
+    if (!queued) return;
+    put(showOf(queued, 0, true, Date.now(), by));
+    onQueued();
+  }, [queued, put, by, onQueued]);
+  // (sat with a video on: that's a watch party)
+  useEffect(() => {
+    if (sat && vid) onParty();
+  }, [sat, vid, onParty]);
+  // what the museum itself has to show: its exhibits' own videos
+  const picks = useMemo(() => exhibits.map((ex) => ({ v: videoOf(ex.link?.href), title: ex.title })).filter((p) => p.v), [exhibits]);
   const tell = useCallback((func, args = []) => {
     if (player.current) player.current.settle = Date.now() + SETTLE;
     say(frame.current, { event: 'command', func, args });
@@ -343,8 +367,7 @@ export default function HallHud({ view, exhibits, walking }) {
     </button>
   );
 
-  return (
-    <>
+  const screen = (
       <div ref={stage} className="dk-stage" data-full={full ? '' : undefined}>
         {vid && (
           <div ref={reel} className="dk-reel">
@@ -361,6 +384,11 @@ export default function HallHud({ view, exhibits, walking }) {
           </div>
         )}
       </div>
+  );
+
+  return (
+    <>
+      {under ? createPortal(screen, under) : screen}
       <aside className="dk-hall hud" aria-label="The picture hall">
         <div className="dk-hall-row">
           <PlayersChip count={others} allies={trav.allies} on={trav.on} onJoin={trav.join} onOpen={null} available={trav.available} noun="friends" note={null} lore={{ off: 'Go online, and see who else is in the hall, hear them and watch with them', on: 'Everyone else in the hall' }} />
@@ -432,13 +460,17 @@ export default function HallHud({ view, exhibits, walking }) {
                 <button type="button" className="dk-chip" onClick={() => setAdding(true)}>
                   Put a video on
                 </button>
-                <span className="dk-hall-note">It plays on the hall’s screen, at the same second for everyone in it.</span>
+                {picks.map((p) => (
+                  <button key={p.v} type="button" className="dk-chip" onClick={() => put(showOf(p.v, 0, true, Date.now(), by))}>
+                    Show · {p.title}
+                  </button>
+                ))}
+                <span className="dk-hall-note">{sat ? 'It plays on the hall’s screen, at the same second for everyone in it.' : 'It plays on the hall’s screen, at the same second for everyone in it. Walk in and take a seat for the best of it.'}</span>
               </>
             )}
           </div>
         )}
       </aside>
-      {walking && <Stick className="dk-stick" label="Walk" onMove={(x, y) => view.current?.stick(x, -y)} />}
     </>
   );
 }

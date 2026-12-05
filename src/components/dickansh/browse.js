@@ -2,17 +2,88 @@
 // address bar, where it has been, and the few places on its first page.
 // The window itself is ./Browser.jsx.
 
-// (words that are no address are looked up here: of the big search pages,
-// this one lets itself be shown inside another page)
-export const SEARCH = 'https://www.bing.com/search?q=';
+import { videoOf } from './watch';
+
+// Words that are no address are looked up, and the window draws what was
+// found itself: every big search page refuses to be shown inside another
+// page, so the trail keeps the words under a name of its own.
+export const SEARCH = 'find:';
 
 // the first page's shortcuts: each one a site that shows inside the window
 export const PLACES = [
-  { name: 'Search', about: 'The whole web', href: 'https://www.bing.com/' },
-  { name: 'Wikipedia', about: 'Look anything up', href: 'https://en.wikipedia.org/wiki/Telugu_cinema' },
+  { name: 'Telugu cinema', about: 'Where to begin', href: 'https://en.wikipedia.org/wiki/Telugu_cinema' },
+  { name: 'Wikipedia', about: 'Look anything up', href: 'https://en.wikipedia.org/wiki/Main_Page' },
   { name: 'వికీపీడియా', about: 'Wikipedia in Telugu', href: 'https://te.wikipedia.org/', lang: 'te' },
   { name: 'Internet Archive', about: 'Old films, books and sites', href: 'https://archive.org/' },
 ];
+
+// Sites known to refuse a frame: the window says so and offers a tab,
+// where it would otherwise show a blank page and no reason.
+const REFUSE = ['google.com', 'bing.com', 'duckduckgo.com', 'youtube.com', 'youtu.be', 'reddit.com', 'justwatch.com', 'netflix.com', 'primevideo.com', 'hotstar.com', 'amazon.com', 'amazon.in', 'imdb.com', 'facebook.com', 'instagram.com', 'x.com', 'twitter.com', 'linkedin.com', 'github.com', 'whatsapp.com', 'spotify.com'];
+const under = (host, site) => host === site || host.endsWith(`.${site}`);
+
+// What the window does with a place on the trail: draws what a search
+// found, plays a video in the player that lets itself be framed, says a
+// site refuses, or frames the page.
+export function page(href) {
+  if (!href) return { kind: 'first' };
+  if (href.startsWith(SEARCH)) return { kind: 'found', words: decodeURIComponent(href.slice(SEARCH.length)) };
+  const video = videoOf(href);
+  if (video) return { kind: 'video', video };
+  let host = '';
+  try {
+    host = new URL(href).hostname.toLowerCase().replace(/^www\./, '');
+  } catch {
+    return { kind: 'first' };
+  }
+  return REFUSE.some((s) => under(host, s)) ? { kind: 'refused', host } : { kind: 'frame' };
+}
+
+// what the address bar reads on a place
+export const shown = (href) => (href?.startsWith(SEARCH) ? decodeURIComponent(href.slice(SEARCH.length)) : (href ?? ''));
+
+// Where the words are looked up: Wikipedia answers a page on any site.
+export const lookUp = (words) => `https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=8&srsearch=${encodeURIComponent(words)}`;
+// the same words on the whole web, for a tab of its own
+export const WIDER = [
+  { name: 'The whole web', href: (w) => `https://duckduckgo.com/?q=${encodeURIComponent(w)}` },
+  { name: 'YouTube', href: (w) => `https://www.youtube.com/results?search_query=${encodeURIComponent(w)}` },
+];
+
+const plain = (html) =>
+  String(html ?? '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, '’')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .trim();
+
+// what the lookup sent back, as rows to draw; nothing when it is not that
+export function found(json) {
+  const rows = json?.query?.search;
+  if (!Array.isArray(rows)) return [];
+  return rows
+    .filter((r) => r && typeof r.title === 'string' && r.title)
+    .map((r) => ({ title: r.title, about: plain(r.snippet), href: `https://en.wikipedia.org/wiki/${encodeURIComponent(r.title.replace(/ /g, '_'))}` }));
+}
+
+// How the machine's owner says a word, offered back under a search for it
+// the way a search page offers a spelling.
+const SAID = [
+  [/\bcomb\b/i, 'Koomb'],
+  [/\bquesadillas?\b/i, 'Quesadiya'],
+  [/\bspinach\b/i, 'SpinNACH'],
+  [/\bdeluxe\b/i, 'DelUX'],
+  [/\bgalaxy\b/i, 'GaLAXy'],
+  [/\bragnarok\b/i, 'RagnorAk'],
+];
+export function meant(words) {
+  const w = String(words ?? '');
+  const out = SAID.reduce((t, [re, as]) => t.replace(re, as), w);
+  return out === w ? null : out;
+}
 
 // a name ending as a site's does: letters last, so a bare number or a
 // machine on someone's own network is never taken for one

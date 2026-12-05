@@ -19,6 +19,14 @@
 // picture hall on foot: ./hallwalk.js). The page calls enter(), leave(),
 // focus(i), readList(), stop(name), walk(on); and while walking, stick(x, y)
 // for a thumb, walker() for where you are and others(list) for who else is.
+// And the hall's seats: 'seat' { offer, sat } (the seat you could sit in from
+// where you stand, and the one you're in: each a seat's name, or null), with
+// sit(), stand() and shift(dc, dr) for the page to call.
+//
+// The canvas is see-through in one place only: the hall's screen while a
+// video is on (./talkies.js cuts it out), so the page's player, laid under
+// the canvas, shows through it and whoever stands in front of the screen is
+// still in front of the picture.
 
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -51,8 +59,9 @@ class WorldBloomPass extends UnrealBloomPass {
 }
 
 export async function create(canvas, ctx) {
-  const gl = createRenderer(canvas, { alpha: false, ratio: 2, toneMapping: THREE.ACESFilmicToneMapping, exposure: 0.88, onLost: ctx.onLost, onSlow: ctx.onSlow, guard: { invalidate: ctx.invalidate } });
+  const gl = createRenderer(canvas, { alpha: true, ratio: 2, toneMapping: THREE.ACESFilmicToneMapping, exposure: 0.88, onLost: ctx.onLost, onSlow: ctx.onSlow, guard: { invalidate: ctx.invalidate } });
   const { renderer } = gl;
+  renderer.setClearColor(0x000000, 1); // (solid everywhere the screen's cut-out isn't)
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   let onEvent = ctx.onEvent ?? (() => {});
@@ -75,7 +84,7 @@ export async function create(canvas, ctx) {
   uni.scene.environmentIntensity = 0.7;
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 2000);
-  const walk = createHallWalk({ hall: uni.hall, camera, scene: uni.scene, reduced: Boolean(ctx.reduced) });
+  const walk = createHallWalk({ hall: uni.hall, camera, scene: uni.scene, reduced: Boolean(ctx.reduced), onSeat: ({ offer, sat }) => tell({ type: 'seat', offer: offer?.name ?? null, sat: sat?.name ?? null }) });
   const composer = new EffectComposer(renderer);
   const pass = new RenderPass(gate.scene, camera);
   const bloom = new WorldBloomPass(new THREE.Vector2(256, 256), BLOOM, 0.4, 1.4);
@@ -335,6 +344,13 @@ export async function create(canvas, ctx) {
     first: () => walk.first(),
     swap: () => walk.swap(),
     who: () => walk.who(),
+    // the seats: sit in the one on offer, get up, or move a seat along or a row over
+    sit: () => walk.sit(),
+    stand: () => walk.stand(),
+    shift: (dc, dr) => walk.shift(dc, dr),
+    get sat() {
+      return Boolean(walk.sat);
+    },
     // a video on the hall's screen: `fn` gets the screen's four corners on
     // the page each frame (top left, top right, bottom right, bottom left,
     // in CSS px from the canvas's corner), or null while it's out of sight
