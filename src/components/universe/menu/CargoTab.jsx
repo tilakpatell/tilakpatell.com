@@ -1,29 +1,35 @@
 import { useEconomy } from '../EconomyProvider';
 import { GOODS } from '../market/goods';
-import { MARKET } from '../words';
+import { WORKS } from '../market/works';
+import { MARKET, CARGO } from '../words';
 import { headOf } from '../../hangar/hangarHead';
+import GoodIcon from './GoodIcon';
+import './cargo.css';
 
 // The flight menu's Cargo tab: the money and the hold. The credits (one purse
 // on both maps and in every world: economy.js), the level and how far to the
-// next, what's been earned and spent and what for, and the hold, a slot a
-// good carried. The hold, the charts and the unsold data are the ships,
-// economy and exploration session's shipSheet's: `hold` is its
-// { used, room, goods } (the market's goods, { id, name, n }), `explored` its
-// { sectors, systems, surveyed, furthest } and `data` the scans not sold yet.
-// Under the hold, the deliveries taken on (the market's jobs(): { id, to,
-// toLabel, good, n, pay, until }), each as the Market tab says it, with a way
-// there (onFly(to): the page's travel) where the page can fly to it.
+// next, what's been earned and spent and what for, and the hold, a card a
+// good: its icon and colour, where the oldest of it came from, what it's
+// worth and the best a station you know pays, what a station's works make of
+// it (market/manifest.js's manifestOf, handed in as `manifest`), and a hull
+// patch's use (`onUse(id)`, with the hull's `wear`). With no manifest (no
+// market yet), the ships session's sheet's `hold` ({ used, room, goods })
+// is drawn plain. The charts and the unsold data are its `explored` and
+// `data`. Under the hold, the deliveries taken on (the market's jobs(): { id,
+// to, toLabel, good, n, pay, until }), each as the Market tab says it, with a
+// way there (onFly(to): the page's travel) where the page can fly to it.
 
-const HOLD = 12; // (the slots drawn while there's no sheet to say the room)
+const HOLD = 12; // (the room drawn while there's no sheet to say it)
 const n = (v) => (Number.isFinite(v) ? Math.round(v).toLocaleString('en-GB') : '0');
 
-export default function CargoTab({ hold = null, explored = null, data = 0, jobs = [], onFly = null, now = Date.now() }) {
+export default function CargoTab({ hold = null, manifest = null, wear = 0, onUse = null, explored = null, data = 0, jobs = [], onFly = null, now = Date.now() }) {
   const { economy } = useEconomy();
   const r = economy?.record?.() ?? null;
   const head = headOf(r);
-  const goods = hold?.goods ?? [];
-  const room = hold?.room ?? HOLD;
-  const empty = Math.max(0, Math.min(room, 48) - goods.length);
+  const rows = manifest?.rows ?? (hold?.goods ?? []).map((g) => ({ id: g.id, name: g.name, n: g.n, worth: (GOODS[g.id]?.base ?? 0) * g.n, story: null, best: null, makes: [], use: null }));
+  const room = manifest?.room || hold?.room || HOLD;
+  const used = manifest?.used ?? hold?.used ?? 0;
+  const worth = rows.reduce((k, g) => k + (g.worth ?? 0), 0);
   const stats = [
     ['Earned', `${n(r?.earned)} cr`],
     ['Spent', `${n(r?.spent)} cr`],
@@ -57,20 +63,44 @@ export default function CargoTab({ hold = null, explored = null, data = 0, jobs 
       <section className="fm-hold" aria-label="The hold">
         <div className="fm-hold-head">
           <h3 className="fm-h">The hold</h3>
-          <span className="fm-muted">{hold ? `${n(hold.used)} of ${n(room)} room` : 'Empty'}</span>
+          <span className="fm-muted">
+            {n(used)} of {n(room)} room{worth > 0 ? ` · ${CARGO.worth(worth)}` : ''}
+          </span>
         </div>
-        <div className="fm-hold-grid">
-          {goods.map((g) => (
-            <div key={g.id} className="fm-slot" title={Number.isFinite(g.value) ? `${g.name}: ${g.n}, worth ${n(g.value)} credits` : `${g.name}: ${g.n}`}>
-              <span className="fm-slot-key">×{g.n}</span>
-              <span className="fm-slot-name">{g.name}</span>
-            </div>
+        {/* (the hold's room, filled by family: each its colour) */}
+        <span className="fm-hold-fill" role="img" aria-label={CARGO.fill(used, room)}>
+          {(manifest?.families ?? []).map((f) => (
+            <span key={f.family} data-family={f.family} style={{ '--w': f.n / Math.max(1, room), '--c': f.colour }} />
           ))}
-          {Array.from({ length: empty }, (_, i) => (
-            <div key={`e${i}`} className="fm-slot" data-empty="" aria-hidden="true" />
-          ))}
-        </div>
-        {!goods.length && <p className="fm-text fm-muted">Nothing in the hold. What you pick up and buy to trade is kept here.</p>}
+        </span>
+        {rows.length > 0 && (
+          <ul className="fm-goods">
+            {rows.map((g) => (
+              <li key={g.id} className="fm-good" data-good={g.id} data-family={GOODS[g.id]?.family} style={g.look ? { '--c': g.look.colour } : undefined}>
+                <GoodIcon good={g.id} size={34} className="fm-good-icon" />
+                <div className="fm-good-body">
+                  <p className="fm-good-name">
+                    <span>{g.name}</span>
+                    <b>×{n(g.n)}</b>
+                    {g.look?.grade && <em data-grade={g.look.grade}>{g.look.grade}</em>}
+                  </p>
+                  {g.story && <p className="fm-good-story">{g.story}</p>}
+                  <p className="fm-good-worth">
+                    {CARGO.base(GOODS[g.id]?.base ?? 0)}
+                    {g.best && <span> · {CARGO.best(g.best)}</span>}
+                  </p>
+                  {g.makes?.length > 0 && <p className="fm-good-makes">{CARGO.makes(g.makes)}</p>}
+                  {g.use === 'patch' && (
+                    <button type="button" className="fm-chip fm-good-use" disabled={!onUse || !(wear > 0)} onClick={() => onUse?.(g.id)}>
+                      {wear > 0 ? CARGO.patch(Math.round(wear * 100), Math.round(Math.min(wear, WORKS.mends) * 100)) : CARGO.sound}
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {!rows.length && <p className="fm-text fm-muted">{CARGO.empty}</p>}
       </section>
       {jobs.length > 0 && (
         <section className="fm-jobs" aria-label="Deliveries">
@@ -80,6 +110,7 @@ export default function CargoTab({ hold = null, explored = null, data = 0, jobs 
               const left = Math.max(0, Math.ceil((j.until - now) / 60000));
               return (
                 <li key={j.id} className="fm-job" data-late={left === 0 || undefined}>
+                  <GoodIcon good={j.good} size={20} />
                   <span className="fm-job-what">{MARKET.onJob(j, GOODS[j.good]?.name ?? j.good, left)}</span>
                   {j.pay > 0 && <span className="fm-muted">pays {n(j.pay)} cr</span>}
                   {onFly && (
