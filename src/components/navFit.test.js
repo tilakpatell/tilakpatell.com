@@ -8,12 +8,12 @@ describe('the nav fitting its bar', () => {
 
   it('lets go of the shortcut hint first, and of the links only once all else but the view’s name is gone', () => {
     expect(DROPS[0]).toBe('kbd');
-    expect(DROPS.at(-2)).toBe('links');
-    expect(DROPS.at(-1)).toBe('viewActive');
+    expect(DROPS.at(-4)).toBe('links');
+    expect(DROPS.at(-3)).toBe('viewActive');
     expect(dropped(1, 'kbd')).toBe(true);
     expect(dropped(1, 'social')).toBe(false);
-    expect(dropped(DROPS.length - 2, 'links')).toBe(false);
-    expect(dropped(DROPS.length - 1, 'links')).toBe(true);
+    expect(dropped(DROPS.length - 4, 'links')).toBe(false);
+    expect(dropped(DROPS.length - 3, 'links')).toBe(true);
   });
 
   it('never lets go of the Résumé button, nor the view switch', () => {
@@ -29,6 +29,18 @@ describe('the nav fitting its bar', () => {
     expect(at('viewLabel')).toBeGreaterThan(at('colorName'));
     expect(at('viewActive')).toBeGreaterThan(at('viewLabel'));
     expect(at('viewActive')).toBeGreaterThan(at('links'));
+  });
+
+  it('lets go last of the back arrow a world’s switch leads with: its two ways back stay, as icons', () => {
+    expect(DROPS.at(-2)).toBe('viewBack');
+    expect(dropped(DROPS.length - 2, 'viewBack')).toBe(false);
+    expect(dropped(DROPS.length - 1, 'viewBack')).toBe(true);
+  });
+
+  it('and with nothing left to let go of, draws what stays snug: the last step, on a 360 px phone', () => {
+    expect(DROPS.at(-1)).toBe('snug');
+    expect(dropped(DROPS.length, 'snug')).toBe(true);
+    for (const item of DROPS.slice(0, -1)) expect(DROPS.indexOf('snug')).toBeGreaterThan(DROPS.indexOf(item));
   });
 
   it('steps on only while the bar overflows, and stops once everything is gone', () => {

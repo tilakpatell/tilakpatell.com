@@ -2,7 +2,9 @@
 // galaxy's stars and the gas between them, and the gate's mouth, a sheet of
 // hyperspace you look down into its tunnel through, with the glare it throws.
 // Each that reads noise wants an OCTAVES define (how many layers of it: the
-// material's `defines`, fewer on a small device).
+// material's `defines`, fewer on a small device), and the mouth's and its
+// light's want their colours as defines too (hues(): HYPERSPACE's blue on the
+// universe map, Home's gold on the gate home, homeGateDraw.js).
 
 const NOISE = /* glsl */ `
 float gw_hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -128,6 +130,28 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+// Hyperspace's colours, in linear light: the tunnel's dark, its cloud and
+// its pale light; the crests of the cloud and what's in its hollows; the
+// light at the far end and the glow round it; the fire on the mouth's edge;
+// and round it the rim and arcs, the corona, the starlight falling in and
+// the lens's streak. Blue is the way in (the universe map's gate).
+export const HYPERSPACE = Object.freeze({
+  DEEP: [0.003, 0.01, 0.06],
+  MID: [0.05, 0.25, 0.95],
+  HOT: [0.6, 0.84, 1.0],
+  CREST: [0.32, 0.6, 1.25],
+  HOLLOW: [0.1, 0.04, 0.3],
+  END: [0.95, 0.98, 1.0],
+  END_GLOW: [0.22, 0.5, 1.0],
+  FIRE: [0.3, 0.62, 1.5],
+  RIM: [0.7, 0.9, 1.5],
+  CORONA: [0.2, 0.46, 1.0],
+  FALL: [0.7, 0.86, 1.3],
+  STREAK: [0.42, 0.66, 1.0],
+});
+// a set of them as a material's defines (HUE_DEEP …), any left out as hyperspace's own
+export const hues = (set = HYPERSPACE) => Object.fromEntries(Object.keys(HYPERSPACE).map((k) => [`HUE_${k}`, `vec3(${(set[k] ?? HYPERSPACE[k]).map((v) => v.toFixed(4)).join(', ')})`]));
+
 // Hyperspace, down its tunnel. `r` runs 0 at the far end to 1 at the mouth's
 // edge; depth runs away to nothing at the middle, so a streak crossing the
 // wall at an even pace crowds in on it.
@@ -149,19 +173,19 @@ vec3 gw_tunnel(vec2 p, float r, float t, float pulse) {
   float s = fract(z * (0.5 + h * 0.9) - t * (0.3 + h * 0.55) + h * 9.0);
   float thin = smoothstep(0.42, 0.05, abs(fract(u) - 0.5));
   float streak = smoothstep(0.0, 0.03, s) * smoothstep(0.22 + h * 0.4, 0.03, s) * step(0.66, gw_hash1(lane + 7.3)) * thin * (0.35 + gw_hash1(lane + 2.1));
-  vec3 deep = vec3(0.003, 0.01, 0.06);
-  vec3 mid = vec3(0.05, 0.25, 0.95);
-  vec3 hot = vec3(0.6, 0.84, 1.0);
+  vec3 deep = HUE_DEEP;
+  vec3 mid = HUE_MID;
+  vec3 hot = HUE_HOT;
   vec3 col = mix(deep, mid, cloud * cloud) + hot * wisp * (0.06 + 0.6 * cloud);
-  // the cloud's crests lit pale, violet in its hollows, and rings of light running out along it
-  col += vec3(0.32, 0.6, 1.25) * smoothstep(0.58, 0.82, n) * 0.55;
-  col += vec3(0.1, 0.04, 0.3) * (1.0 - cloud) * smoothstep(0.25, 0.9, r) * 0.2;
+  // the cloud's crests lit pale, another colour in its hollows, and rings of light running out along it
+  col += HUE_CREST * smoothstep(0.58, 0.82, n) * 0.55;
+  col += HUE_HOLLOW * (1.0 - cloud) * smoothstep(0.25, 0.9, r) * 0.2;
   col += mid * pow(0.5 + 0.5 * sin(z * 7.0 + t * 2.6 + n * 5.0), 14.0) * 0.35;
   // down the tunnel the wall is further off and dimmer, till the light at the end
   col *= 0.3 + 0.7 * smoothstep(0.08, 1.0, r);
   col += hot * streak * (0.45 + 1.5 * r);
-  col += vec3(0.95, 0.98, 1.0) * exp(-r * r * 150.0) * (1.25 + pulse * 0.6);
-  col += vec3(0.22, 0.5, 1.0) * exp(-r * r * 12.0) * (0.3 + pulse * 0.1);
+  col += HUE_END * exp(-r * r * 150.0) * (1.25 + pulse * 0.6);
+  col += HUE_END_GLOW * exp(-r * r * 12.0) * (0.3 + pulse * 0.1);
   return col;
 }`;
 
@@ -211,7 +235,7 @@ void main() {
   float r = 1.0 / (1.0 + depth / (EDGE * max(length(uEye), 0.6)));
   vec3 col = gw_tunnel(hit / max(length(hit), 1e-5) * r, r, uT, uPulse);
   // its edge on fire
-  col += vec3(0.3, 0.62, 1.5) * pow(smoothstep(torn - 0.11, torn, rr), 2.5) * (1.0 + uPulse * 0.4);
+  col += HUE_FIRE * pow(smoothstep(torn - 0.11, torn, rr), 2.5) * (1.0 + uPulse * 0.4);
   gl_FragColor = vec4(col, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -250,10 +274,10 @@ void main() {
   float line = smoothstep(0.5, 0.0, abs(fract(u) - 0.5)) * smoothstep(0.0, 0.04, fall) * smoothstep(0.55, 0.04, fall) * step(0.8, gw_hash1(lane + 3.3)) * (0.4 + h);
   line *= smoothstep(0.03, 0.25, out_) * exp(-out_ * 1.2);
   float streak = exp(-abs(p.y) * 30.0) * exp(-abs(p.x) * 0.95) * 0.3 + exp(-abs(p.x) * 40.0) * exp(-abs(p.y) * 2.4) * 0.07;
-  vec3 col = vec3(0.7, 0.9, 1.5) * (rim + arc * 1.4) * (1.1 + uPulse * 0.5)
-    + vec3(0.2, 0.46, 1.0) * (corona + veil) * (0.85 + uPulse * 0.3)
-    + vec3(0.7, 0.86, 1.3) * line * 0.9
-    + vec3(0.42, 0.66, 1.0) * streak * (0.8 + uPulse * 0.3);
+  vec3 col = HUE_RIM * (rim + arc * 1.4) * (1.1 + uPulse * 0.5)
+    + HUE_CORONA * (corona + veil) * (0.85 + uPulse * 0.3)
+    + HUE_FALL * line * 0.9
+    + HUE_STREAK * streak * (0.8 + uPulse * 0.3);
   gl_FragColor = vec4(col * smoothstep(uReach / EDGE, uReach / EDGE * 0.72, r), 1.0);
   #include <colorspace_fragment>
 }`;

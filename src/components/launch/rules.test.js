@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARRIVE_GRACE, FIRST_DRAW_WAIT, after, arrival, covers, escapeWay, mapAhead, readyLine, introNote, readPath, visitOf, wayLabel, waysIn } from './rules';
+import { ARRIVE_GRACE, ARRIVE_WORDS, FIRST_DRAW_WAIT, after, arrival, covers, escapeWay, firstStage, mapAhead, readyLine, introNote, readPath, visitOf, wayLabel, waysIn } from './rules';
 import { FLY_BRIEF, cardsFor } from './cards';
 import { ASKED } from '../tour/brief';
 
@@ -7,8 +7,32 @@ describe('the launch', () => {
   it('reads index.html’s verdict on the visit', () => {
     expect(visitOf('1')).toBe('first');
     expect(visitOf('back')).toBe('back');
+    expect(visitOf('go')).toBe('back');
     expect(visitOf(undefined)).toBe(null);
     expect(visitOf('')).toBe(null);
+  });
+
+  it('opens on the welcome, or straight on the arrival for a return who picked the universe', () => {
+    expect(firstStage('1')).toBe('welcome');
+    expect(firstStage('back')).toBe('welcome');
+    expect(firstStage('go')).toBe('arrive');
+    expect(firstStage(undefined)).toBe(null);
+    expect(covers(firstStage('go'))).toBe(true);
+  });
+
+  it('greets a return on the arrival and gives two ways out, in the site’s words', () => {
+    expect(ARRIVE_WORDS).toEqual({ greeting: 'Welcome back', intro: 'Replay the intro', classic: 'Classic site' });
+    expect(ARRIVE_WORDS.intro).toBe(wayLabel('back', 'intro'));
+  });
+
+  it('plays the intro again with a way back, and no pick to make', () => {
+    const again = waysIn({ visit: 'replay', start: 'home' });
+    expect(again).toEqual({ main: 'intro', second: 'back', alt: null });
+    expect(waysIn({ visit: 'replay', start: 'universe' })).toEqual(again);
+    expect(wayLabel('replay', 'intro')).toBe('Start the intro');
+    expect(wayLabel('replay', 'back')).toBe('Back to the site');
+    expect(escapeWay('replay', again)).toBe('back');
+    expect(readPath('back')).toBeNull();
   });
 
   it('offers a first visit the intro, and a return the view it last picked', () => {
@@ -33,6 +57,9 @@ describe('the launch', () => {
     expect(mapAhead({ stage: null, ways: back, path: '/universe', onMap: true, start: null, three: false })).toBe(false);
     expect(mapAhead({ stage: null, ways: back, path: '/projects', onMap: false, start: null, three: true })).toBe(false);
     expect(mapAhead({ stage: null, ways: classic, path: '/', onMap: true, start: 'home', three: true })).toBe(false);
+    // a return sent straight into the arrival: there is no welcome to fetch it behind
+    expect(mapAhead({ stage: 'arrive', ways: back, path: '/', onMap: true, start: 'universe', three: false })).toBe(true);
+    expect(mapAhead({ stage: 'arrive', ways: back, path: '/home', onMap: false, start: 'universe', three: false })).toBe(false);
     // (the later stages have had it already)
     expect(mapAhead({ stage: 'cockpit', ways: back, path: '/', onMap: true, start: null, three: true })).toBe(false);
   });
