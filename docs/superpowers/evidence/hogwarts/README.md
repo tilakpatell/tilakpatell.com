@@ -1334,7 +1334,11 @@ Two metres off, two first-years (Gryffindor, Slytherin), Snape and McGonagall, l
 ![](figures9c-cloth-lamp-high.webp)
 ![](figures9c-cloth-low.webp)
 
-## Outside, ninth pass: the castle’s near surfaces (`claude/hogwarts-outside-9`, 2026-12-05)
+## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
+
+The outdoor lane’s pull requests this round, one part each.
+
+### the castle’s near surfaces (`claude/hogwarts-outside-9`)
 
 Shot with `W=960 H=600 node scripts/hogwarts-outside-shots.mjs <pose>` on `high`, main (`70aeb7cf`) on the left, this branch on the right.
 
@@ -1354,13 +1358,13 @@ Shot with `W=960 H=600 node scripts/hogwarts-outside-shots.mjs <pose>` on `high`
 
 Not done here: the far windows’ shimmer from the lake (`far.js`), the stair’s and the harbour’s look on low, the paddock’s rails; the grounds’ trees and the broom’s air are the next pull requests.
 
-## Outside, ninth pass: the grounds’ trees and bushes in their own colours (`claude/hogwarts-outside-9-b`, 2026-12-05)
+### the grounds’ trees and bushes in their own colours (`claude/hogwarts-outside-9-b`)
 
 `outside9-grounds-tints.webp`, main on the left: the lawn where you start, the forest’s edge, Hagrid’s hut, 15:00, `high`.
 
 The scatter’s tints named materials the kit’s files don’t have. The bushes wear the twisted tree’s leaves (an autumn red) and the giant pine’s, so a tint keyed `Leaves` missed them and every bush in the forest, by the lake and on the moor stood a cartoon red; the pines wear the common tree’s bark, so their trunks stood orange. Each tint now names what its model wears (a test reads each model’s materials out of its file); a lone pine out in the open is a lighter green than the forest’s, so its crown is not a black hole in the view from the lawn; the lawn’s flowers are a meadow’s, pale and smaller. No pool, draw or byte added: the same pools, recoloured.
 
-## Outside, ninth pass: what a broom meets on the grounds (`claude/hogwarts-outside-9-c`, 2026-12-05)
+### what a broom meets on the grounds (`claude/hogwarts-outside-9-c`)
 
 A broom flew straight through the lone trees on the lawns, the moor and the lakeside, the four boats at the jetty, the stone circle, the pitch’s towers and a shut gate’s leaves: `play/air.js` knew the castle, the landmarks and the forest’s roof only. Now:
 
@@ -1372,14 +1376,14 @@ A broom flew straight through the lone trees on the lawns, the moor and the lake
 
 Tested in `play/air.test.js` (pure: the trees against the scatter’s own placements and the kit’s heights, a boat’s top over the water, a gate shut and open, a rider mounting at a tree’s foot stepped by the flight’s own rule and staying under the crown). No picture: nothing drawn changes. Loaded on `high` with the broom up: no page error.
 
-## Outside, ninth pass: the viaduct’s far end (`claude/hogwarts-outside-9-d`, 2026-12-05)
+### the viaduct’s far end (`claude/hogwarts-outside-9-d`)
 
 `outside9-viaduct-end.webp`, main on the left, at dusk and by day, `high`. The viaduct ran out a metre over the grass at its far end, its parapets cut off square and its end open: a box set down on the lawn. It now lands: a newel pier closes each parapet, a ramp runs the way down to the grass between walls that step down with it, a stepped abutment under the end. The far castle (which is what is drawn there, 300 m from the castle’s middle, and on low everywhere) takes the newels and the ramp only, 38 triangles, and holds to its count (`far.test.js`: 12,258 of 12,268). Near: about 130 triangles more, no draw.
 
 Until the Patronus was learnt, “Go there” put you on the lawn’s stretch by where you start and held the lesson there, though it belongs to the Defence classroom (play/lessons.js). It now takes you into the classroom and to the lesson’s place there. Before (on the lawn) and after (in the classroom, the lesson running), low, 960 × 540:
 ![](intro9-patronus-go.webp)
 
-## Outside, ninth pass: the stone under the castle’s floor, and the forest’s lantern posts (`claude/hogwarts-outside-9-e`, 2026-12-05)
+### the stone under the castle’s floor, and the forest’s lantern posts (`claude/hogwarts-outside-9-e`)
 
 Main on the left, `high`, 15:00.
 
