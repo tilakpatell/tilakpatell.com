@@ -21,7 +21,7 @@
 //   CELL, FAR_STEP, NEAR_STEP
 //   paintFor(land) → (x, z, out) → grass: the ground map’s paint (pure)
 //   createGroundMaps(land, { tier, detail }) → { groundMap, coverMap, surfaceDetail, dispose }
-//   createGroundMaterial({ house, groundMap, coverMap, surfaceDetail, tier, sink }) → { material, uniforms: { uSnow, uWet, uRects }, near(rects), dispose }
+//   createGroundMaterial({ house, groundMap, coverMap, surfaceDetail, tier, sink, after }) → { material, uniforms: { uSnow, uWet, uRects }, near(rects), dispose }
 //   farGeometry(land, { tier }) → BufferGeometry
 //   cellJob(land, i, j, { tier }) → a generator returning the cell’s BufferGeometry
 
@@ -206,7 +206,7 @@ const HUE = 0.3;
 // sixteen stays on ultra.
 export const SCAN_ANISO = { mid: 2, high: 4, ultra: 16 };
 
-export function createGroundMaterial({ house = null, groundMap, coverMap, surfaceDetail, tier = 'high', sink = false }) {
+export function createGroundMaterial({ house = null, groundMap, coverMap, surfaceDetail, tier = 'high', sink = false, after = null }) {
   const raw = house ? house.material({ color: 0xffffff }) : new MeshLambertNodeMaterial({ color: 0xffffff });
   const m = raw;
   const uSnow = uniform(0);
@@ -245,7 +245,8 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, surfac
       u[key] = { map: texture(blank(146, 146, 146)), normal: texture(blank(128, 128, 255)), k: uniform(new THREE.Vector3(0.5, 0.573, 0)) };
       const row = scanOf(role);
       if (!row) continue;
-      loadScan(role).then((got) => {
+      // (`after`: a promise the scans wait on, when the visit opens somewhere else first: the arrival's station)
+      Promise.resolve(after).then(() => (gone ? null : loadScan(role))).then((got) => {
         if (!got || gone) return;
         // (the scans are the page’s, shared with every world: put back as they were on leaving)
         for (const t of [got.map, got.normalMap]) {

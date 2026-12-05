@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
 import { MAP_NAMES, mapFile } from './planets';
 
 describe('the planet maps by detail level', () => {
@@ -552,6 +553,80 @@ describe('a planet’s own model coming in', () => {
     const at = drawn(m);
     p.update(10, null);
     expect(drawn(m)).toBeCloseTo(at, 5);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe('a planet’s turn', () => {
+  const stub = () => {
+    const gradient = { addColorStop() {} };
+    const canvas = { width: 0, height: 0, getContext: () => new Proxy({}, { get: (_, k) => (k === 'canvas' ? canvas : () => gradient), set: () => true }) };
+    vi.stubGlobal('document', { createElement: () => canvas });
+  };
+  const TAU = 2 * Math.PI;
+  const wrap = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
+
+  it('leans its axis by its spin, and turns about it by the shared clock, not the page’s', async () => {
+    stub();
+    const { buildPlanet } = await import('./planets');
+    const { byId } = await import('./universes');
+    const { systemOf } = await import('./systems');
+    const { spinAngle, spinAxis } = await import('../../lib/space/spin');
+    const { spin } = systemOf('rickmorty');
+    const p = buildPlanet(byId('rickmorty'), {}, { sun: [0, 0, 1], tier: 'low', spin });
+    const spinner = p.body.parent;
+    // its pole leans onto its own axis, and stays there
+    const pole = new THREE.Vector3(0, 1, 0).applyQuaternion(spinner.quaternion).toArray();
+    spinAxis(spin).forEach((v, i) => expect(pole[i]).toBeCloseTo(v, 9));
+    expect(spin.tilt).toBeGreaterThan(0.2);
+    // two pilots whose pages have run 3 s and 300 s see the same face at the same moment
+    const clock = 1_800_000_000;
+    const at0 = p.body.rotation.y;
+    p.update(3, null, false, clock);
+    const a = p.body.rotation.y;
+    p.update(300, null, false, clock);
+    expect(p.body.rotation.y).toBe(a);
+    expect(wrap(a - at0 - spinAngle(spin, clock))).toBeCloseTo(0, 9);
+    // and it goes on by its own day
+    p.update(301, null, false, clock + 5);
+    expect(wrap(p.body.rotation.y - a)).toBeCloseTo(wrap((TAU * spin.turns * 5) / 65536), 6);
+    vi.unstubAllGlobals();
+  });
+
+  it('is held while the crew walk on it, and turns on from where it was held', async () => {
+    stub();
+    const { buildPlanet } = await import('./planets');
+    const { byId } = await import('./universes');
+    const { systemOf } = await import('./systems');
+    const { spin } = systemOf('middleearth');
+    const p = buildPlanet(byId('middleearth'), {}, { sun: [0, 0, 1], tier: 'low', spin });
+    const clock = 1_800_000_000;
+    p.update(0, null, false, clock);
+    const held = p.body.rotation.y;
+    p.hold(true);
+    p.update(60, null, false, clock + 60);
+    expect(p.body.rotation.y).toBe(held);
+    p.hold(false);
+    p.update(60, null, false, clock + 60);
+    expect(p.body.rotation.y).toBeCloseTo(held, 9);
+    p.update(61, null, false, clock + 61);
+    expect(p.body.rotation.y).not.toBeCloseTo(held, 4);
+    vi.unstubAllGlobals();
+  });
+
+  it('with no spin handed in, turns upright by the page’s clock as it always did, and a station not at all', async () => {
+    stub();
+    const { buildPlanet } = await import('./planets');
+    const { byId } = await import('./universes');
+    const p = buildPlanet(byId('middleearth'), {}, { sun: [0, 0, 1], tier: 'low' });
+    expect(p.body.parent.quaternion.toArray()).toEqual([0, 0, 0, 1]);
+    const at0 = p.body.rotation.y;
+    p.update(10, null, false);
+    expect(p.body.rotation.y - at0).toBeGreaterThan(0.4);
+    const home = buildPlanet(byId('home'), {}, { tier: 'low' });
+    const h0 = home.body.rotation.y;
+    home.update(10, null, false, 1_800_000_000);
+    expect(home.body.rotation.y).toBe(h0);
     vi.unstubAllGlobals();
   });
 });

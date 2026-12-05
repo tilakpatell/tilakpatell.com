@@ -4,7 +4,7 @@ import { LAYER_TYPES, makeRaw } from '../../components/galaxy/surface/terrain';
 
 describe('the layers, shared with the galaxy', () => {
   it('has the galaxy’s nine, the city’s blocks and the game’s image', () => {
-    expect(Object.keys(LAYERS)).toEqual(['swell', 'hills', 'dunes', 'mesas', 'ridges', 'mountains', 'channels', 'island', 'level', 'blocks', 'image']);
+    expect(Object.keys(LAYERS)).toEqual(['swell', 'hills', 'dunes', 'mesas', 'ridges', 'mountains', 'channels', 'island', 'level', 'blocks', 'image', 'beyond', 'valleys', 'mounds', 'basins']);
     expect(LAYER_TYPES).toEqual(Object.keys(LAYERS));
   });
 
@@ -155,5 +155,83 @@ describe('the image layer: the game’s heightmaps', () => {
     const farOnly = LAYERS.image(3.3, 2.1, { far: l.far });
     expect(Math.abs(inBoth - farOnly)).toBeLessThan(0.5);
     expect(inBoth).toBeCloseTo(100 + 3.3 * 0.5, 1);
+  });
+});
+
+describe('the far land’s layers', () => {
+  const spots = Array.from({ length: 900 }, (_, i) => [(i % 30) * 137.3 - 2000, Math.floor(i / 30) * 151.7 - 2200]);
+
+  it('beyond: nothing within `from`, all of its layer by `to`', () => {
+    const of = { type: 'hills', scale: 300, height: 20 };
+    const l = { type: 'beyond', from: 700, to: 1800, of };
+    expect(LAYERS.beyond(500, 300, l, 4)).toBe(0);
+    expect(LAYERS.beyond(700, 0, l, 4)).toBe(0);
+    expect(LAYERS.beyond(1500, 1500, l, 4)).toBe(LAYERS.hills(1500, 1500, of, 4));
+    const part = LAYERS.beyond(1200, 0, l, 4) / LAYERS.hills(1200, 0, of, 4);
+    expect(part).toBeGreaterThan(0);
+    expect(part).toBeLessThan(1);
+  });
+
+  it('mountains with `open` have a few passes through the ring, and most of it stands', () => {
+    const ring = { type: 'mountains', from: 600, to: 3000, height: 300, scale: 1100, ranges: 4000 };
+    const opened = { ...ring, open: 1300, lowland: 0 };
+    expect(LAYERS.mountains(1000, 700, opened, 3)).toBe(LAYERS.mountains(1000, 700, ring, 3));
+    // (round the ring at 2.6 km, over a few seeds: passes far under the ring's own height, most of it whole)
+    let low = 0;
+    let whole = 0;
+    for (let seed = 1; seed <= 8; seed++)
+      for (let i = 0; i < 90; i++) {
+        const [x, z] = [Math.cos(i / 14.32) * 2600, Math.sin(i / 14.32) * 2600];
+        const ratio = LAYERS.mountains(x, z, opened, seed) / LAYERS.mountains(x, z, ring, seed);
+        if (ratio < 0.3) low++;
+        if (ratio > 0.95) whole++;
+      }
+    expect(low / 720).toBeGreaterThan(0.04);
+    expect(low / 720).toBeLessThan(0.3);
+    expect(whole / 720).toBeGreaterThan(0.55);
+  });
+
+  it('valleys: never above the land, never under their depth, and floored along their lines', () => {
+    const l = { type: 'valleys', scale: 800, depth: 30, width: 0.1, floor: 0.03 };
+    const hs = spots.map(([x, z]) => LAYERS.valleys(x, z, l, 9));
+    expect(Math.max(...hs)).toBeLessThanOrEqual(0);
+    expect(Math.min(...hs)).toBeGreaterThanOrEqual(-30);
+    expect(hs.filter((h) => h === 0).length).toBeGreaterThan(hs.length / 2);
+    expect(hs.some((h) => h < -25)).toBe(true);
+  });
+
+  it('mounds: one to a square or none, inside its square, each shape within its height', () => {
+    for (const shape of ['dome', 'cone', 'butte', 'crater']) {
+      const l = { type: 'mounds', shape, cell: 400, cover: 0.6, r: [40, 150], height: [20, 60], bowl: 10 };
+      const hs = spots.map(([x, z]) => LAYERS.mounds(x, z, l, 5));
+      expect(Math.max(...hs)).toBeLessThanOrEqual(60);
+      expect(Math.min(...hs)).toBeGreaterThanOrEqual(shape === 'crater' ? -10 : 0);
+      expect(hs.some((h) => h > 5)).toBe(true);
+      // (nothing along a square’s edges: a mound never crosses into the next)
+      for (let i = 0; i < 200; i++) expect(LAYERS.mounds(800, i * 37.1, l, 5)).toBe(0);
+    }
+  });
+
+  it('mounds: a crater’s rim stands over a bowl sunk under the land', () => {
+    const l = { type: 'mounds', shape: 'crater', cell: 1000, cover: 1, r: [400, 400], height: [50, 50], bowl: 20, ragged: 0 };
+    // (r 400 in a 1,000 m square: its middle 400 to 600 m in, by the square’s hash)
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let x = 0; x < 1000; x += 10) for (let z = 0; z < 1000; z += 10) {
+      const h = LAYERS.mounds(x, z, l, 2);
+      lo = Math.min(lo, h);
+      hi = Math.max(hi, h);
+    }
+    expect(lo).toBeCloseTo(-20, 0);
+    expect(hi).toBeGreaterThan(45);
+  });
+
+  it('basins: the land sunk in hollows, level elsewhere', () => {
+    const l = { type: 'basins', scale: 300, depth: 3, cover: 0.05 };
+    const hs = spots.map(([x, z]) => LAYERS.basins(x, z, l, 7));
+    expect(Math.max(...hs)).toBeLessThanOrEqual(0);
+    expect(Math.min(...hs)).toBeGreaterThanOrEqual(-3);
+    expect(hs.some((h) => h === 0)).toBe(true);
+    expect(hs.some((h) => h < -2)).toBe(true);
   });
 });
