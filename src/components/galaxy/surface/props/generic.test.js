@@ -28,3 +28,21 @@ describe('a starfighter come down', () => {
       expect(made.solids[0].box[2]).toBeCloseTo(metres * 0.36, 6);
     });
 });
+
+describe('a campfire', () => {
+  const k = { own: (x) => x, build: () => new THREE.Group() };
+  const lights = (o) => o.children.filter((c) => c.isLight).length;
+
+  it('lights the ground round it, and flickers', () => {
+    const made = PROPS.fire(k);
+    expect(lights(made.object)).toBe(1);
+    expect(() => made.update(1.3)).not.toThrow();
+  });
+
+  it('is its flame alone where it is asked for no light (the far land’s, put in as you walk)', () => {
+    const made = PROPS.fire(k, { light: false });
+    expect(lights(made.object)).toBe(0);
+    expect(made.object.children.some((c) => c.isMesh)).toBe(true);
+    expect(() => made.update(1.3)).not.toThrow();
+  });
+});

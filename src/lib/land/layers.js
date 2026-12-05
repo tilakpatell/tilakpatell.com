@@ -1,6 +1,7 @@
 // The layers a land is summed from, in metres: broad swells, rolling
 // hills, dunes along the wind, mesas, ridges, mountains round the horizon,
-// channels, islands, a level. The galaxy's surfaces (galaxy/surface/terrain.js)
+// channels, islands, a level, and the far land's valleys, mounds and basins
+// (wilds.js). The galaxy's surfaces (galaxy/surface/terrain.js)
 // and the planets' land (this folder) both sum them, so they agree on what a
 // hill is. The flight's planets add a wind to the ridges, a range with no
 // `to` and the blocks of a city (the planet flight's).
@@ -57,15 +58,27 @@ export const LAYERS = {
   // mountains round the horizon, rising from `from` metres out to their full
   // height by `to`; with no `to`, a range at its full height everywhere.
   // With `ranges` (metres, the free roam's: galaxy/surface/roam.js), past
-  // `to` they break into ranges that wide lowlands run between, a low noise
-  // that scale across choosing which, eased in over half `to` again
+  // `to` (or `open`) they break into ranges that wide lowlands run between,
+  // a low noise that scale across choosing which, eased in over half `to` again
   mountains: (x, z, l, seed) => {
     const r = Math.hypot(x, z);
     if (r < l.from) return 0;
     let k = l.to === undefined ? 1 : smoothstep(l.from, l.to, r);
-    if (l.ranges && l.to !== undefined && r > l.to) {
-      const range = smoothstep(-0.2, 0.35, fbm(x / l.ranges, z / l.ranges, { octaves: 2, seed: seed + 5 }));
-      k *= 1 - smoothstep(l.to, l.to * 1.5, r) * (1 - range);
+    if (l.ranges && l.to !== undefined) {
+      // (`lowland`: more of the far land lowland above 0, more of it range below: lib/land/wilds.js)
+      let low = 0;
+      if (r > l.to) {
+        const lowland = l.lowland ?? 0;
+        low = smoothstep(l.to, l.to * 1.5, r) * (1 - smoothstep(-0.2 + lowland, 0.35 + lowland, fbm(x / l.ranges, z / l.ranges, { octaves: 2, seed: seed + 5 })));
+      }
+      // (`open`: passes through the ring itself from that far out, a few
+      // round it where a finer noise runs low, so the ring still stands
+      // round the landing and there are ways out of it on the level)
+      if (l.open !== undefined && r > l.open) {
+        const pass = 1 - smoothstep(-0.42, -0.12, fbm(x / (l.ranges * 0.3), z / (l.ranges * 0.3), { octaves: 2, seed: seed + 11 }));
+        low = Math.max(low, smoothstep(l.open, l.open + (l.to - l.open) * 0.4, r) * pass);
+      }
+      k *= 1 - low;
     }
     return k * (0.3 + 0.7 * ridged(x / l.scale, z / l.scale, { octaves: 6, seed })) * l.height;
   },
@@ -116,6 +129,56 @@ export const LAYERS = {
     const f = l.far ? sampleImage(l.far, x, z) : NaN;
     return Number.isNaN(f) ? 0 : f;
   },
+  // ── The far land's (lib/land/wilds.js: what lies past a world's ring) ──
+  // another layer (`of`) only past a ring: nothing within `from` metres of
+  // the middle, all of it by `to`, so the land a world was built on is to
+  // the last digit what it was
+  beyond: (x, z, l, seed) => {
+    const r = Math.hypot(x, z);
+    if (r <= l.from) return 0;
+    return smoothstep(l.from, l.to, r) * LAYERS[l.of.type](x, z, l.of, seed);
+  },
+  // broad valleys, `depth` deep, winding where a low noise crosses zero: a
+  // level floor (`floor`, in the noise's units) and walls easing up to
+  // `width`; a river's or a glacier's, a canyon's with a narrow width.
+  // (−depth…0; a second noise bends the first, so no valley runs straight)
+  valleys: (x, z, l, seed) => {
+    const bend = noise2(x / (l.scale * 0.45), z / (l.scale * 0.45), seed + 3) * 0.22;
+    const n = Math.abs(fbm(x / l.scale + bend, z / l.scale - bend, { octaves: 2, seed }));
+    return -(1 - smoothstep(l.floor ?? 0.02, l.width ?? 0.12, n)) * l.depth;
+  },
+  // landforms stood one to a square: each `cell`-metre square holds one or
+  // none (`cover` of them do), somewhere inside it, `r` metres across and
+  // `height` high (each [least, most], seeded by the square), its edge
+  // broken up. `shape`: a dome (a knoll, an islet), a cone (a spire), a
+  // butte (flat-topped, steep-sided) or a crater (a rim that high round a
+  // bowl `bowl` metres under the land). One square is read, never its
+  // neighbours: a mound keeps inside its own.
+  mounds: (x, z, l, seed) => {
+    const ix = Math.floor(x / l.cell);
+    const iz = Math.floor(z / l.cell);
+    if (hash2(ix, iz, seed) >= (l.cover ?? 0.5)) return 0;
+    const [r0, r1] = l.r;
+    const r = r0 + hash2(ix, iz, seed + 1) * (r1 - r0);
+    const room = Math.max(0, l.cell - 2 * r);
+    const d0 = Math.hypot(x - (ix * l.cell + r + hash2(ix, iz, seed + 2) * room), z - (iz * l.cell + r + hash2(ix, iz, seed + 3) * room));
+    if (d0 >= r) return 0;
+    // (the edge pulled in by a noise, never pushed out past its square)
+    const ragged = l.ragged ?? 0.25;
+    const t = Math.min(1, (d0 / r) * (1 + (noise2(x / (r * 0.45), z / (r * 0.45), seed + 4) * 0.5 + 0.5) * ragged));
+    const [h0, h1] = l.height;
+    const h = h0 + hash2(ix, iz, seed + 5) * (h1 - h0);
+    if (l.shape === 'cone') return (1 - t) ** (l.pow ?? 1.5) * h;
+    if (l.shape === 'butte') return smoothstep(1, l.top ?? 0.72, t) * h;
+    if (l.shape === 'crater') {
+      const rim = l.rim ?? 0.62;
+      return t > rim ? smoothstep(1, rim, t) * h : h - smoothstep(rim, rim * 0.45, t) * (h + (l.bowl ?? 0));
+    }
+    return smoothstep(1, 0, t) * h;
+  },
+  // broad hollows: the land sunk `depth` where a low noise is over `cover`
+  // (pools on a wet world, lagoons, a lava lake's bed); −depth…0
+  basins: (x, z, l, seed) => -smoothstep(l.cover, l.cover + (l.edge ?? 0.15), fbm(x / l.scale, z / l.scale, { octaves: 3, seed })) * l.depth,
 };
 
 // One map's height at (x, z), bilinear; NaN outside it or touching a hole
