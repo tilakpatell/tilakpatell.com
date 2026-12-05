@@ -110,6 +110,21 @@ describe('the bake', () => {
     whole.dispose();
   });
 
+  it('without its stars (the universe map’s again, whose stars are the place’s own) makes none and draws none', () => {
+    const sky = createSky({ small: true, band: false, stars: false });
+    sky.setSystem(systemById('kashyyyk'));
+    const points = sky.group.children[1];
+    expect(points.isPoints).toBe(true);
+    expect(points.visible).toBe(false);
+    expect(points.geometry.attributes.position.count).toBe(0);
+    // (its seed the system's all the same: the map's band is drawn with it)
+    const whole = createSky({ small: true });
+    whole.setSystem(systemById('kashyyyk'));
+    expect(sky.seed).toBe(whole.seed);
+    whole.dispose();
+    sky.dispose();
+  });
+
   it('has its shader made and linking before the first bake, against the cube it bakes into', async () => {
     const r = fakeRenderer();
     let into = null;
