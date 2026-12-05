@@ -56,7 +56,7 @@ const BOOSTER_COLOR = { srb: '#ffb15c', iondrive: '#7ccaff', repulsor: '#a8eeff'
 // A ship that burns something of its own burns it in whatever's strapped to
 // it: Rick's cruiser runs on portal fluid, so its rockets and pipes are green.
 const FUEL = { cruiser: '#7dff9a' };
-const BOOSTER_STYLE = { srb: 'rocket', iondrive: 'ion', repulsor: 'ion', portal: 'plasma' };
+const BOOSTER_STYLE = { srb: 'rocket', iondrive: 'ion', repulsor: 'pulse', portal: 'plasma' };
 const SECOND_COLOR = { ion: '#7ec8ff', flak: '#ffb347', darkmatter: '#9a6bff', energon: '#ff6fd8' };
 const EASE_IN = 0.45; // seconds a part takes to swing into place
 // the ink round a part on a ship the show draws: its hull's line, as wide

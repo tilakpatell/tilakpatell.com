@@ -186,12 +186,14 @@ export const FLAME_HEART = 2.6;
 //           corkscrew is −1: the shader's word for a sheet)
 //   rocket  a solid booster: wide, boiling, ragged, spreading as it goes
 //   ion     a thin, steady needle, half as long again
+//   pulse   a repulsor's push: a short, soft tongue off the back of its disc
 //   plasma  portal fluid: a green corkscrew that never sits still
 export const FLAME_STYLES = {
   jet: { shape: [0.34, 1, 1, 0], long: 1 },
   slot: { shape: [0.1, 1, 0, -1], long: 0.8 },
   rocket: { shape: [0.95, 0.62, 0.3, 0], long: 1.15 },
   ion: { shape: [0.07, 1.7, 0, 0], long: 1.5 },
+  pulse: { shape: [0.22, 1.2, 0, 0], long: 0.5 },
   plasma: { shape: [0.6, 0.9, 0, 1], long: 1.1 },
 };
 export const flameStyle = (name) => FLAME_STYLES[name] ?? FLAME_STYLES.jet;
