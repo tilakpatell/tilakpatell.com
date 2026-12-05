@@ -105,8 +105,13 @@ const wait = (page, ms) => page.waitForTimeout(ms);
 const dialogs = (page) => page.evaluate(() => [...document.querySelectorAll('[role=dialog]')].filter((d) => d.checkVisibility()).length);
 const modal = (page) => page.evaluate(() => [...document.querySelectorAll('[role=dialog][aria-modal=true]')].some((d) => d.checkVisibility()));
 // (a panel loads the first time it is asked for: it is given a few seconds to come up, then a moment to settle)
+// A map drawn in software takes a second a frame at 2560 wide, and a panel
+// takes its frames to come up (fifteen, measured, for ⌘K): where thirty of the
+// page's own frames are longer than the wait, it is given those, to 45 s.
+const frame = (page) => page.evaluate(() => new Promise((res) => window.requestAnimationFrame((a) => window.requestAnimationFrame((b) => res(b - a))))).catch(() => 0);
 const rises = async (page, before, ms = 8000) => {
-  for (const t0 = Date.now(); Date.now() - t0 < ms; await wait(page, 150)) {
+  const limit = Math.min(45000, Math.max(ms, 30 * (await frame(page))));
+  for (const t0 = Date.now(); Date.now() - t0 < limit; await wait(page, 150)) {
     if ((await dialogs(page)) > before) {
       await wait(page, 600);
       return true;
