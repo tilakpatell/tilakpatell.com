@@ -125,6 +125,53 @@ export function blockKind(i, j) {
   return 'built';
 }
 
+// What a park block is for (./parks.js lays each out, ./parkKit.js draws
+// it): the big park's fifteen and the waterfront's twelve by a table, north
+// row first and west to east; the market square three blocks from the
+// hall; every other park block a pocket park by its place. null off a park.
+const BIG_PARK = [
+  ['grove', 'lawn', 'grove'],
+  ['lawn', 'garden', 'playground'],
+  ['grove', 'pond', 'lawn'],
+  ['garden', 'bandstand', 'lawn'],
+  ['lawn', 'garden', 'playground'],
+];
+const WATERFRONT = [
+  ['lawn', 'square', 'lawn'],
+  ['garden', 'pond', 'garden'],
+  ['playground', 'lawn', 'grove'],
+  ['grove', 'square', 'lawn'],
+];
+export const MARKET = { i: -2, j: 1 };
+export function parkRole(i, j) {
+  if (blockKind(i, j) !== 'park') return null;
+  if (i === MARKET.i && j === MARKET.j) return 'market';
+  if (i >= -4 && i <= -2 && j >= -13 && j <= -9) return BIG_PARK[j + 13][i + 4];
+  if (i >= 4 && i <= 6 && j >= 18 && j <= 21) return WATERFRONT[j - 18][i - 4];
+  const r = hash2(i, j, 5);
+  return r < 0.3 ? 'garden' : r < 0.56 ? 'playground' : r < 0.76 ? 'square' : r < 0.9 ? 'grove' : 'lawn';
+}
+// how far from a park block's middle its own trees keep off, for what stands there
+// (the pond, the bandstand, the beds, the swings); and none on the ring of path 18 m out
+export const GLADE = { pond: 16, bandstand: 15.4, lawn: 14, garden: 15.4, playground: 15.4, grove: 0, square: 15.4, market: 99 };
+export const RING = 18; // the ring of path round a park block's middle (./ground.js paints it), and its half width with a margin
+export const RING_W = 2.6;
+
+// The green belt between the suburb's arterial and the city's first street:
+// a path down it, winding a little (x at z), between the arterial's pavement
+// and the ends of the city's streets, which stop 40 m short of the suburb.
+export const BELT = { x0: SUBURB.x1 + 6, x1: CITY.x0 - 12, stub: CITY.x0 - 40 };
+export const beltPath = (z) => SUBURB.x1 + 14 + 2.5 * Math.sin(z / 70);
+// the meadows along it, a third of its length; woods between
+export const beltMeadow = (z) => Math.sin(z / 160) > 0.35;
+// whether a thing may stand at a place in the belt: off its path, off the arterial's pavement,
+// the streets' ends and the city's pavement
+export function beltClear(x, z, margin = 0) {
+  if (Math.abs(x - beltPath(z)) < 3.5 + margin) return false;
+  if (x < BELT.x0 + 2 + margin || x > BELT.x1 - margin) return false;
+  return !(x > BELT.stub - 2 - margin && Math.abs(z - (Math.round((z - 40) / GRID.cell) * GRID.cell + 40)) < 12 + margin);
+}
+
 // how downtown a point is: 1 in the middle, to 0 far out
 const coreAt = (x, z) => Math.exp(-((Math.hypot(x - 60, z + 80) / 720) ** 2));
 
@@ -140,6 +187,7 @@ const SUB_M = [Math.ceil((HILLS + 80) / SUBURB.cz), Math.floor((COAST - BEACH - 
 const HOME = { a: 2, m: 4, lot: 2 };
 const SCHOOL = { a: 6, m: -6 };
 const FIELD = { a: 6, m: -5 };
+const SPORTS = { a: 6, m: -4 }; // the sports ground, across the street south of the field (./parks.js: a track, a pitch, courts)
 const BURGER = { a: 0, m: 10 };
 export const PLACES = [
   { id: 'home', name: 'The Graysons’', line: 'Home. Mom’s car is in the drive.' },
@@ -155,7 +203,7 @@ export function buildWorld(seed = 11) {
   const buildings = [];
   const houses = [];
   const shops = [];
-  const trees = [];
+  const trees = []; // [x, z, size, kind]: 1 a yard's, 2 the hills' woods, 3 a park's or the green belt's (./parkKit.js draws those, ./city.js the rest)
   const landmarks = [];
   const boxes = [];
   const places = [];
@@ -177,11 +225,16 @@ export function buildWorld(seed = 11) {
       const cx = i * GRID.cell;
       const cz = j * GRID.cell;
       if (kind === 'park') {
+        const glade = GLADE[parkRole(i, j)] ?? 0;
         for (let k = 0; k < 26; k++) {
           const x = cx + (r() - 0.5) * lot * 0.92;
           const z = cz + (r() - 0.5) * lot * 0.92;
           if (Math.abs(x - cx) < 4 || Math.abs(z - cz) < 4) continue; // the paths
-          trees.push([x, z, 3 + r() * 3, 0]);
+          const s = 3 + r() * 3;
+          // (none where the block's own thing stands, or on its ring of path; the size is drawn first all the same)
+          const d = Math.hypot(x - cx, z - cz);
+          if (d < glade || Math.abs(d - RING) < RING_W) continue;
+          trees.push([x, z, s, 3]);
         }
         continue;
       }
@@ -255,6 +308,7 @@ export function buildWorld(seed = 11) {
     for (let m = SUB_M[0]; m <= SUB_M[1]; m++) {
       const B = subBlock(a, m);
       const is = (o) => o.a === a && o.m === m;
+      const before = [houses.length, boxes.length, trees.length];
       if (is(SCHOOL)) {
         const s = { id: 'school', x: B.cx, z: B.cz + 2, w: 96, d: 38, h: 12 };
         landmarks.push(s);
@@ -310,6 +364,12 @@ export function buildWorld(seed = 11) {
           }
         }
       }
+      if (is(SPORTS)) {
+        // the sports ground: open ground (its block's houses drawn as any block's and taken
+        // back, so every house after it stands where it always has)
+        [houses.length, boxes.length, trees.length] = before;
+        landmarks.push({ id: 'sports', x: B.cx, z: B.cz, w: B.w - 8, d: B.d - 6 });
+      }
     }
 
   // the green belt and the hills: woods
@@ -321,10 +381,12 @@ export function buildWorld(seed = 11) {
     // (none in the river or on its embankments; the size is drawn first all the same, so the rest of the woods stay where they were)
     if (zoneAt(x, z) !== 'river') trees.push([x, z, s, 2]);
   }
-  for (let k = 0; k < 500; k++) {
+  // (the map's last numbers from the seed: the belt's woods can be as thick as they like without moving anything else)
+  for (let k = 0; k < 1300; k++) {
     const x = SUBURB.x1 + 8 + r() * (CITY.x0 - SUBURB.x1 - 16);
     const z = CITY.z0 + r() * (CITY.z1 - CITY.z0);
-    trees.push([x, z, 3 + r() * 3, 0]);
+    const s = 3 + r() * 3;
+    if (beltClear(x, z) && !beltMeadow(z)) trees.push([x, z, s, 3]);
   }
 
   // the index: a 100 m grid of which boxes touch each square
@@ -338,6 +400,24 @@ export function buildWorld(seed = 11) {
       }
   }
   return { seed, buildings, houses, shops, trees, landmarks, boxes, places, grid, stamp: new Uint32Array(boxes.length), visit: { n: 0 } };
+}
+
+// More solid things for a world already built (./parks.js's bandstands,
+// fountains and stalls): each a box as above, given its id and put in the
+// index, so the flying bumps into what the parks draw.
+export function addBoxes(world, list) {
+  for (const b of list) {
+    const out = { id: world.boxes.length, y0: 0, ...b };
+    world.boxes.push(out);
+    for (let gx = Math.floor(out.x0 / 100); gx <= Math.floor(out.x1 / 100); gx++)
+      for (let gz = Math.floor(out.z0 / 100); gz <= Math.floor(out.z1 / 100); gz++) {
+        const key = gx * 1000 + gz;
+        if (!world.grid.has(key)) world.grid.set(key, []);
+        world.grid.get(key).push(out);
+      }
+  }
+  world.stamp = new Uint32Array(world.boxes.length);
+  return world;
 }
 
 // The boxes that might be within r of (x, z) (some a little further). In

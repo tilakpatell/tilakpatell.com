@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PINS, bookPageFor, bookPageForStage, goFor, playTo, walkFor, walkTo } from './routes';
+import { PINS, bookPageFor, bookPageForStage, goFor, playForStage, playTo, walkFor, walkTo } from './routes';
 import { STAGES } from '../road/stages/index';
 import { PAGES } from './pages';
 
@@ -38,5 +38,14 @@ describe('where the book and the stone go', () => {
     expect(bookPageForStage('ithilien')).toBe('marshes');
     const ids = new Set(PAGES.map((p) => p.id));
     for (const st of STAGES) expect(ids.has(bookPageForStage(st.id))).toBe(true);
+  });
+  it('a stage of the Road names the chapter that plays it, where there is one', () => {
+    expect(playForStage('bree')).toBe('bree');
+    expect(playForStage('ford')).toBe('weathertop');
+    expect(playForStage('ithilien')).toBe('dead-marshes');
+    expect(playForStage('gorgoroth')).toBe('mordor');
+    expect(playForStage('caradhras')).toBeNull();
+    expect(playForStage('havens')).toBeNull();
+    expect(playForStage('nowhere')).toBeNull();
   });
 });

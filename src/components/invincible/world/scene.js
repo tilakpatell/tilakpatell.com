@@ -31,8 +31,10 @@ import { buildLife } from './life';
 import { createSkyLife } from './skyLifeKit';
 import { createWaterLife } from './waterLifeKit';
 import { createFleet } from './cars';
+import { createFigureCull } from './figureCull';
 import { LINES } from './lines';
 import { createNpcs } from './npcs';
+import { createParks } from './parkKit';
 import { buildHall } from './hall';
 import { createCavalryScene } from './cavalryScene';
 import { hallTalkers } from './inside';
@@ -78,12 +80,16 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
 
   const ground = buildGround(world, { small });
   const fleet = createFleet({ tier: engine.tier }); // the cars as models, the traffic's and the kerbs' (./cars.js)
+  // the cast drawn only where it can be seen (./figureCull.js)
+  const figureCull = createFigureCull(scene, { tier: engine.tier });
   const city = buildCity(world, { small, tier: engine.tier, fleet });
   const yards = createYardKit(world, { tier: engine.tier, small, fleet }); // (the suburb's yards, under the city's group so the mirror turns them)
   city.group.add(yards.group);
   const houses = createHouseKit(world, city, { tier: engine.tier }); // (the suburb's houses from the city kit's modules, near)
   city.group.add(houses.group);
   const landmarks = await buildLandmarks(world, city.uniforms);
+  const parks = createParks(world, { tier: engine.tier }); // (the parks and squares, ./parkKit.js: under the city's group, so the mirror city has them)
+  city.group.add(parks.group);
   scene.add(ground.group, city.group, landmarks.group);
   // the hall's inside (./hall.js), drawn in its own zone at the plaza's place
   const hall = buildHall();
@@ -295,6 +301,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     engine.exposure = L.exposure;
     ground.setNight(L.night);
     city.setNight(L.night);
+    parks.setNight(L.night);
     yards.setNight(L.night);
     houses.setNight(L.night);
     landmarks.setNight(L.night);
@@ -325,6 +332,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     dim = d;
     ground.setDimension({ water: d.water, tint: d.tint });
     city.setDimension({ ruins: d.ruins, tint: d.tint });
+    parks.setDimension(d);
     yards.setDimension(d);
     houses.setDimension(d);
     city.streetLife.group.visible = d.crowd !== 'none'; // (the burnt and the drowned city: no car at a kerb, no shop open)
@@ -824,6 +832,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
       }
       props.update(sim.getaway, frameDt);
       fleet.begin(camera);
+      figureCull.update(camera, frameDt);
       // (no traffic to speak of from up where the clouds are)
       life.group.visible = dim.crowd !== 'none'; // (the burnt and the drowned city: no traffic, nobody on the pavements)
       if ((h.p[1] < 2200 || scare.length) && life.group.visible) {
@@ -870,6 +879,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     course.update(sim.gates, sim.photo, t);
     ground.update(t);
     city.update(t, look?.night ?? 0, zone === 'city' ? camera : null);
+    if (zone === 'city') parks.update(t, camera, frameDt);
     yards.update(zone === 'city' ? camera : null, Math.min(0.1, frameDt));
     houses.update(zone === 'city' ? camera : null, Math.min(0.1, frameDt));
     fleet.end();
@@ -963,6 +973,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
       course.dispose();
       ghosts.dispose();
       city.streets.dispose();
+      parks.dispose();
       city.roofs.dispose();
       yards.dispose();
       houses.dispose();
