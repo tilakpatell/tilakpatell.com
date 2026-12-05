@@ -63,5 +63,23 @@
     "task": "01a24798-347a-76ac-8f93-7d30a1bac888",
     "account": "MESHY_API_KEY",
     "words": true
+  },
+  "owl:preview": {
+    "task": "01a24806-3990-73ce-bf00-52d3518bc168",
+    "account": "MESHY_API_KEY"
+  },
+  "owl": {
+    "task": "01a24806-e21a-71c3-b823-b3afccc42ba2",
+    "account": "MESHY_API_KEY",
+    "words": true
+  },
+  "bust:preview": {
+    "task": "01a24806-e316-73e8-a89f-86fa164da7b3",
+    "account": "MESHY_API_KEY"
+  },
+  "bust": {
+    "task": "01a24807-b2f2-7257-822e-6b9e18b8e805",
+    "account": "MESHY_API_KEY",
+    "words": true
   }
 }
