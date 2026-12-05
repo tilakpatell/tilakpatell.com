@@ -383,23 +383,24 @@
       "at": "2026-10-21"
     },
     "cut": {
-      "key": "98eed9d03534c89d2561924f850d445075150561",
+      "key": "meshy:01a24738-ad85-7338-a21e-92c39c961a47",
       "sizes": {
         "hq": {
-          "triangles": 13962,
-          "bytes": 606880
+          "triangles": 14000,
+          "bytes": 460304
         },
         "mid": {
-          "triangles": 7973,
-          "bytes": 334600
+          "triangles": 8000,
+          "bytes": 234976
         },
         "lo": {
-          "triangles": 2496,
-          "bytes": 107624
+          "triangles": 2482,
+          "bytes": 104268
         }
       },
-      "hipsY": 91.2,
-      "at": "2026-10-21"
+      "hipsY": 116.5,
+      "by": "meshy",
+      "at": "2026-12-05"
     },
     "model": {
       "key": "83358b62136f2c3a40f87b47a0f7e58c8f255ad0",
