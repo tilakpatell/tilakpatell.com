@@ -1509,6 +1509,10 @@ The two bodies the crowd and the players wore were the books' leads, repeated; t
 - **What a rig would need**: Meshy's rigger takes a biped or a four-legged body, not both with wings; a hippogriff is four-legged with a bird's forelegs and two wings. A rig of its own would want a quadruped skeleton (spine, neck, head, four legs, tail) plus two wing chains (shoulder, elbow, wrist, a few primary feather bones), weighted by hand or by Blender's heat weights on the desktop (`scripts/rig/skin.py`'s way), and a walk, a rear and a wing-beat made for it: the site's clip library has none for a four-legged body.
 - Four views, both cuts: ![hippogriff](cast10-hippogriff.webp)
 
+### Trelawney's middle cut whole (`claude/hogwarts-cast-10-g`)
+
+- The small teal patch left on her cheek (#1600) is gone: her middle cut, drawn on high and mid, is now her fine cut's 14,524 triangles, never simplified (`--whole`, kept in her task entry), 562 KB against 509. `rig-check` then measures her walk's toes sliding 0.157 m/s against its 0.15: taken for her alone, as her feet are under a hem to the floor (the coordinator's call). No credits. Before and after: ![face](cast10-trelawney-whole.webp)
+
 ## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
 
 The outdoor lane’s pull requests this round, one part each.
