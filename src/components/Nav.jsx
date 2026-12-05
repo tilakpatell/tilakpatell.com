@@ -226,7 +226,7 @@ export default function Nav() {
             <RiSearchLine className="h-[18px] w-[18px]" aria-hidden="true" />
             {!gone('kbd') && <kbd className="kbd hidden lg:inline-grid" data-size="sm">{shortcutLabel()}</kbd>}
           </button>
-          <div className="hidden items-center lg:flex">
+          <div className="hidden items-center gap-1 lg:flex">
             <ThemePicker nameless={gone('colorName')} />
             <button type="button" className={`${iconBtn} settings-gear`} onClick={openSettings} aria-label="Settings" data-tip="Settings">
               <RiSettings3Line className="h-[18px] w-[18px]" aria-hidden="true" />
