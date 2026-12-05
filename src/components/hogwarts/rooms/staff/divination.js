@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { armchair, commonRoom, roundWalls, lowTable } from '../common/shared';
-import { cushion } from '../common/dress';
+import { tuffet } from '../common/furnish';
 import { fireplace } from '../parts/furniture';
 import { instanced } from '../kit';
 import { teacher } from './shell';
@@ -58,7 +58,7 @@ export default commonRoom({
     roundWalls(kit, { r: R, h: H, mat: 'stonewarm', gaps: [], segs: 24 });
     kit.cyl('board', 0, -0.3, 0, R + 0.4, R + 0.4, 0.3, { seg: 32 });
     kit.cyl('darkoak', 0, H, 0, R + 0.4, R + 0.4, 0.3, { seg: 32 });
-    const drape = kit.paint('#7a3442', { rough: 0.95, side: THREE.DoubleSide, scan: 'adobe', metres: 0.3, strength: 0.55 });
+    const drape = kit.cloth('#7a3442', { side: THREE.DoubleSide, weave: 0.004, sheen: 0.5, nap: 0.25 });
     // (the cloth slung from the middle of the ceiling to the wall top in swags)
     // (gathered at the middle and hung in swags to the wall top: folds running out from the middle, deeper toward the
     // wall, and each swag sagging between the points it is caught up at)
@@ -88,11 +88,10 @@ export default commonRoom({
     const cups = [];
     for (const [i, [x, z]] of TABLES.entries()) {
       lowTable(kit, { at: [x, 0, z], r: 0.42 });
-      kit.add(kit.paint(cloths[i % 4], { rough: 0.95, side: THREE.DoubleSide, scan: 'adobe', metres: 0.25, strength: 0.5 }), new THREE.CylinderGeometry(0.45, 0.6, 0.3, 16, 1, true), { at: [x, 0.3, z] });
+      kit.add(kit.cloth(cloths[i % 4], { side: THREE.DoubleSide }), new THREE.CylinderGeometry(0.45, 0.6, 0.3, 16, 1, true), { at: [x, 0.3, z] });
       for (const a of [0.6, 2.6, 4.6]) {
         const [px, pz] = [x + Math.sin(a + i) * 0.95, z + Math.cos(a + i) * 0.95];
-        kit.add(kit.paint(cloths[(i + Math.round(a)) % 4], { rough: 0.95, scan: 'adobe', metres: 0.25, strength: 0.5 }), new THREE.CylinderGeometry(0.28, 0.3, 0.34, 14).translate(0, 0.17, 0), { at: [px, 0, pz] });
-        cushion(kit, { at: [px, 0.36, pz], colour: cloths[(i + 1) % 4], s: 0.36 });
+        tuffet(kit, { at: [px, 0, pz], cloth: cloths[(i + Math.round(a)) % 4], trim: cloths[(i + 1) % 4], ry: a + i });
       }
       cups.push({ at: [x + 0.1, 0.455, z], ry: i, s: 1 });
     }
@@ -119,11 +118,7 @@ export default commonRoom({
     const glass = new MeshStandardNodeMaterial({ color: '#c8d8ee', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.55, emissive: new THREE.Color('#3a4a6a') });
     group.add(instanced(ballGeo, glass, balls));
     // the lamps: red scarves over brass lamps on the tables by the wall
-    for (const a of [0.9, 2.2, 4.1, 5.4]) {
-      const [x, z] = [Math.sin(a) * (R - 1.1), Math.cos(a) * (R - 1.1)];
-      kit.cyl('brass', x, 0, z, 0.12, 0.08, 0.9, { seg: 10 });
-      kit.add(kit.glow('#ff9a72', 0.95), new THREE.ConeGeometry(0.28, 0.32, 10, 1, true), { at: [x, 1.05, z] });
-    }
+    for (const [k, a] of [0.9, 2.2, 4.1, 5.4].entries()) scarfLamp(kit, { at: [Math.sin(a) * (R - 1.1), 0, Math.cos(a) * (R - 1.1)], ry: a, scarf: cloths[k % 4] });
     const prof = teacher({ rt, who: 'trelawney', at: [-1.2, 0, -R + 2.5], yaw: 0.5, spot: 'divination', props: { ...props, room: 'divination' }, tell, toast, talk: [-0.6, -R + 3.6], group });
     let look = 0;
     return {
@@ -149,3 +144,41 @@ export default commonRoom({
     };
   },
 });
+
+const lathe = (pts, seg) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+
+// a brass oil lamp on its turned column, a pleated shade on it and a scarf thrown over the shade, its ends hanging,
+// the light coming out under the hem and through the cloth (the shade's inside lit, its outside the scarf's cloth)
+function scarfLamp(kit, { at, ry = 0, scarf }) {
+  const [x, , z] = at;
+  kit.add('brass', lathe([[0.001, 0], [0.16, 0], [0.16, 0.025], [0.1, 0.05], [0.05, 0.1], [0.035, 0.3], [0.05, 0.36], [0.03, 0.42], [0.03, 0.72], [0.07, 0.76], [0.09, 0.82], [0.06, 0.86], [0.001, 0.86]], 16), { at: [x, 0, z] });
+  // the shade: pleated, wider at the hem; its inside glows
+  const pleat = (r0, r1, h, n, deep) => {
+    const g = new THREE.CylinderGeometry(r0, r1, h, n * 2, 2, true);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const a = Math.atan2(p.getX(i), p.getZ(i));
+      const f = 1 + Math.cos(a * n) * deep;
+      p.setXYZ(i, p.getX(i) * f, p.getY(i), p.getZ(i) * f);
+    }
+    g.computeVertexNormals();
+    return g;
+  };
+  const inside = kit.glow('#ff9a72', 0.95);
+  inside.side = THREE.DoubleSide;
+  kit.add(inside, pleat(0.13, 0.25, 0.3, 14, 0.03).scale(0.97, 1, 0.97), { at: [x, 1.0, z] });
+  // the scarf over it: a looser, deeper fold, longer than the shade, its hem sagging between its corners
+  const cloth = kit.cloth(scarf, { side: THREE.DoubleSide, weave: 0.003, sheen: 0.55, nap: 0.22, glow: 0.6 });
+  const g = new THREE.CylinderGeometry(0.15, 0.3, 0.38, kit.tier === 'low' ? 20 : 48, kit.tier === 'low' ? 2 : 6, true);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const a = Math.atan2(p.getX(i), p.getZ(i));
+    const low = (0.19 - p.getY(i)) / 0.38; // 0 at the top, 1 at the hem
+    const f = 1 + Math.cos(a * 7 + 0.6) * 0.05 * low;
+    p.setXYZ(i, p.getX(i) * f, p.getY(i) - Math.abs(Math.sin(a * 2)) * 0.1 * low * low, p.getZ(i) * f);
+  }
+  g.computeVertexNormals();
+  kit.add(cloth, g, { at: [x, 1.02, z], ry });
+  // (its top gathered over the shade's crown)
+  if (kit.tier !== 'low') kit.add(cloth, new THREE.SphereGeometry(0.15, 14, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.35, 1), { at: [x, 1.21, z] });
+}

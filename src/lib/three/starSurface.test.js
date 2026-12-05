@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { NOISE } from './noiseGlsl';
-import { STAR_CORONA, STAR_CORONA_FRAG, STAR_CORONA_VERT, STAR_FRAG, STAR_SURFACE, STAR_VERT, createStarMaterial, starSeed, starShell, starTime } from './starSurface';
+import { STAR_CALM, STAR_CORONA, STAR_CORONA_FRAG, STAR_CORONA_VERT, STAR_FRAG, STAR_SURFACE, STAR_VERT, createStarMaterial, starSeed, starShell, starTime } from './starSurface';
 
 describe('a star’s surface', () => {
   it('is its own light in its own colour, over the bloom, tone mapped by no one', () => {
@@ -93,5 +93,18 @@ describe('a star’s surface', () => {
     // (a face's middle dips to the cosine of half its span, across both ways round)
     expect(STAR_CORONA.shell * Math.cos(Math.PI / 24) * Math.cos(Math.PI / 24)).toBeGreaterThan(STAR_CORONA.reach);
     expect(g.index.count / 3).toBeLessThan(32 * 20 * 2);
+  });
+
+  it('stills a dead star’s face by a uniform: a white dwarf and a neutron star on every other star’s program', () => {
+    const sun = createStarMaterial({ corona: true });
+    const dwarf = createStarMaterial({ corona: true, calm: STAR_CALM['white dwarf'] });
+    expect(sun.uniforms.uCalm.value).toBe(0);
+    expect(dwarf.uniforms.uCalm.value).toBeGreaterThan(0.5);
+    expect(STAR_CALM.neutron).toBe(1);
+    expect(dwarf.fragmentShader).toBe(sun.fragmentShader);
+    expect(STAR_FRAG).toContain('uCalm');
+    for (const c of ['O', 'B', 'A', 'F', 'G', 'K', 'M']) expect(STAR_CALM[c] ?? 0).toBe(0);
+    sun.dispose();
+    dwarf.dispose();
   });
 });

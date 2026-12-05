@@ -38,6 +38,20 @@
   text-underline-offset: 3px;
   transition: background-color 0.15s ease, color 0.15s ease;
 }
+/* The sheet is set as a page of print, so its links and skills are as small
+   as their lines. With a mouse a title or a link on a row takes a press on
+   more than it draws. By touch each is a row of its own, a thumb's 44px for
+   real (a pad on each reached into the row above), and the lines of skills
+   and of the contact row are opened up so a finger lands on one word. */
+.resume-title, .resume-link { position: relative; }
+:is(.resume-title, .resume-link)::after { content: ''; position: absolute; inset: -11px -1px; }
+@media (pointer: coarse) {
+  .resume-title, .resume-link { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
+  :is(.resume-title, .resume-link)::after { content: none; }
+  .resume-skills { line-height: 2.1; }
+  .resume-contact { line-height: 2.2; }
+}
+@media print { :is(.resume-title, .resume-link)::after { content: none; } }
 .resume-skill:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .resume-skill[aria-pressed='true'] { background: var(--btn-bg); color: var(--btn-ink); text-decoration: none; }
 .resume-entry { position: relative; margin-bottom: 0.7rem; transition: color 0.25s ease; }

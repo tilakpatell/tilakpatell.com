@@ -51,6 +51,7 @@ export const ISLAND = {
     'scripts/fixtures/planets.json',
     'scripts/flight-expanse-fixture.mjs',
     'scripts/planet-contact-sheet.mjs',
+    'scripts/flight-sky-shot.mjs',
     'scripts/flight-island.mjs',
     'scripts/flight-island.test.mjs',
     'scripts/lib/flight-island.mjs',

@@ -22,10 +22,10 @@ export const BEDS = [-8, -4, 0, 4, 8].flatMap((z) => [[-W + 1.3, z, -1], [W - 1.
 function ironBed(kit, { at, side }) {
   const [x, , z] = at;
   const head = x - side * 0.95;
-  const white = kit.paint('#f2efe8', { rough: 0.95, scan: 'adobe', metres: 0.35, strength: 0.4 });
+  const white = kit.cloth('#f2efe8', { weave: 0.004, sheen: 0.15, nap: 0.1 });
   kit.box('iron', x, 0.35, z, 1.9, 0.06, 0.95);
   kit.box(white, x, 0.41, z, 1.86, 0.16, 0.9);
-  kit.box(kit.paint('#dfe6ee', { rough: 0.9, scan: 'adobe', metres: 0.3, strength: 0.4 }), x + side * 0.25, 0.57, z, 1.3, 0.03, 0.92);
+  kit.box(kit.cloth('#dfe6ee', { rough: 0.9, weave: 0.005, sheen: 0.2, nap: 0.12 }), x + side * 0.25, 0.57, z, 1.3, 0.03, 0.92);
   kit.box(white, head + side * 0.18, 0.57, z, 0.3, 0.12, 0.6);
   for (const end of [head, x + side * 0.95]) {
     const tall = end === head ? 1.05 : 0.8;
@@ -40,7 +40,7 @@ function ironBed(kit, { at, side }) {
 
 // a folding screen of three white cloth leaves in a wooden frame, half drawn
 function screen(kit, { at, ry }) {
-  const cloth = kit.paint('#e8e4da', { rough: 0.95, side: THREE.DoubleSide, scan: 'adobe', metres: 0.3, strength: 0.45 });
+  const cloth = kit.cloth('#e8e4da', { side: THREE.DoubleSide, weave: 0.004, sheen: 0.2, nap: 0.12 });
   for (let i = 0; i < 3; i++) {
     const a = ry + (i - 1) * 0.5;
     const [x, z] = [at[0] + Math.cos(ry) * (i - 1) * 0.62, at[2] - Math.sin(ry) * (i - 1) * 0.62];

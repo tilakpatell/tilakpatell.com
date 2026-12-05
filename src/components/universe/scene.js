@@ -947,7 +947,11 @@ export async function create(canvas, ctx) {
   // fighter) a ring, pooled (lib/three/explosions); just the pop on a weak
   // device, once the quality's been lowered, or from the pace's step 2
   const blasts = createExplosions({ parent: map, small });
-  const burn = (at, size, tint = null) => blasts.burst(at, size, tint);
+  // (and every one is a shock the everyday traffic feels: traffic.js's population)
+  const burn = (at, size, tint = null) => {
+    traffic?.shock('blast', at, size);
+    return blasts.burst(at, size, tint);
+  };
   if (tier === 'low') blasts.setMode('pop');
 
   // heavy rounds (weapons.js): a glowing slug with a halo and a tail of
@@ -2552,6 +2556,7 @@ export async function create(canvas, ctx) {
     arm.fired(now);
     const w = arm.weapon;
     state.lastShot = now;
+    traffic?.shock('shots', s); // (the everyday ships near hear it, and the timid turn away)
     state.lastInput = now;
     const [fx, fz] = forward(s.heading);
     const dir = sight.aim(nose(s), s, powers.aim(controls()).assist); // (Force Focus's help onto the game's ships only)
@@ -5264,7 +5269,7 @@ export async function create(canvas, ctx) {
     const gunBusy = gunPortal.update(dt);
     const fxBusy = crashBusy || popBusy || gunBusy || Boolean(state.crash?.swallow);
     if (traffic) {
-      for (const e of traffic.update(dt, t, flying() && !state.crash && !state.dive ? state.ship : null, { fight: Boolean(hunters?.active), feared: standing.feared, wanted: wanted.bounty > 0 || wanted.stars > 0, here: events.life(), solids: solidsNow })) {
+      for (const e of traffic.update(dt, t, flying() && !state.crash && !state.dive ? state.ship : null, { fight: Boolean(hunters?.active), feared: standing.feared, wanted: wanted.bounty > 0 || wanted.stars > 0, here: events.life(), solids: solidsNow, camera, px: size.h })) {
         if (e.type === 'spotted') {
           law?.spotted(); // (the law's eyes on you: wanted.js)
           // a patrol of the law going past has known a pilot with a bounty

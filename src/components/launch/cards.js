@@ -39,7 +39,7 @@ export const cardsFor = ({ key = 'Ctrl K' } = {}) => [
       { keys: ['?'], text: 'the guide' },
     ],
     touch: 'The nav map, search and the guide are buttons on the screen.',
-    after: 'Rather read? The Classic switch is at the top of every page.',
+    after: 'Rather read? The switch to the classic site is at the top of every page.',
   },
 ];
 

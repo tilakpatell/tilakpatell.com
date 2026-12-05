@@ -10,7 +10,7 @@ import { even } from './skin';
 import { createDress, dressOf, fitOf } from './dress';
 import { ghostMaterial } from './ghostly';
 import { TRIM, houseOf, recolour } from './house';
-import { lifted } from './cloth';
+import { headOf, lifted } from './cloth';
 import CAST from '../../../../public/models/hogwarts/cast/cast.json';
 
 const OWN = '/models/hogwarts/cast';
@@ -115,9 +115,10 @@ async function made(name, g, files, entry = null) {
     sw.needsUpdate = true;
   });
   // (its black cloth lifted to a charcoal that shows its folds, once a picture: cloth.js)
-  const pictures = new Set();
-  scene.traverse((o) => o.isMesh && o.material?.map && pictures.add(o.material.map));
-  for (const map of pictures) liftCloth(map);
+  // (and its hair, the triangles bound to the head, lifted less and warmer: the rig is what tells hair from robe)
+  const pictures = new Map(); // map → the skinned meshes painted with it
+  scene.traverse((o) => o.isMesh && o.material?.map && pictures.set(o.material.map, [...(pictures.get(o.material.map) ?? []), o]));
+  for (const [map, meshes] of pictures) liftCloth(map, meshes);
   scene.updateMatrixWorld(true);
   const up = new THREE.Vector3(0, 1, 0).applyQuaternion(hips.parent.getWorldQuaternion(new THREE.Quaternion()).invert());
   // (Lane B gives the hips’ height that stands a clip’s soles on the floor: the bone’s own sinks them a little)
@@ -209,7 +210,36 @@ function clothed(m, tier) {
 
 // A body’s picture with its black cloth lifted (cloth.js), in place: the template’s own
 // texture takes the lifted copy, so every figure, every dye and the crowd’s paint start from it
-function liftCloth(map) {
+function hairOf(meshes, width, height) {
+  let mask = null;
+  for (const o of meshes) {
+    const geo = o.geometry;
+    const uv = geo?.attributes.uv;
+    const sj = geo?.attributes.skinIndex;
+    const sw = geo?.attributes.skinWeight;
+    const bones = o.skeleton?.bones;
+    if (!o.isSkinnedMesh || !uv || !sj || !sw || !bones) continue;
+    const head = new Set(bones.map((b, i) => (/head/i.test(b.name) ? i : -1)).filter((i) => i >= 0));
+    if (!head.size) continue;
+    const flat = new Float32Array(uv.count * 2);
+    const joints = new Uint16Array(sj.count * 4);
+    const weights = new Float32Array(sw.count * 4);
+    for (let i = 0; i < uv.count; i++) {
+      flat[i * 2] = uv.getX(i);
+      flat[i * 2 + 1] = uv.getY(i);
+      for (let k = 0; k < 4; k++) {
+        joints[i * 4 + k] = sj.getComponent(i, k);
+        weights[i * 4 + k] = sw.getComponent(i, k);
+      }
+    }
+    const m = headOf(width, height, flat, geo.index?.array ?? null, joints, weights, head);
+    if (!mask) mask = m;
+    else for (let i = 0; i < m.length; i++) mask[i] |= m[i];
+  }
+  return mask;
+}
+
+function liftCloth(map, meshes = []) {
   const img = map?.image;
   if (!img || map.userData.lifted || typeof document === 'undefined') return;
   try {
@@ -219,7 +249,7 @@ function liftCloth(map) {
     const g = c.getContext('2d', { willReadFrequently: true });
     g.drawImage(img, 0, 0);
     const data = g.getImageData(0, 0, c.width, c.height);
-    data.data.set(lifted(data.data));
+    data.data.set(lifted(data.data, { hair: hairOf(meshes, c.width, c.height) }));
     g.putImageData(data, 0, 0);
     map.image = c;
     map.userData.lifted = true;

@@ -24,7 +24,8 @@ export default commonRoom({
   colliders: [{ kind: 'box', at: [0, -1.4], w: 1.7, d: 0.8, turn: 0 }, { kind: 'box', at: [W - 0.4, 1.4], w: 0.7, d: 1.6, turn: 0 }],
   spawn: { at: [0, 0, L - 0.8], yaw: 0 },
   places: [{ id: 'snape-office', name: 'Professor Snape’s office', at: [0, 0], r: 3.5 }],
-  light: { hemi: [0x9ab8a0, 0x101a14, 0.55], points: [[0, 2.6, -1.0, 0x7ad890, 5], [0, 2.2, 2.0, 0xc8d0c0, 2]] },
+  // (the lamp's glass is green; the light through it a paler green, so the stone and the jars keep their colours)
+  light: { hemi: [0x9ab8a0, 0x101a14, 0.55], points: [[0, 2.6, -1.0, 0xa8dcb4, 5], [0, 2.2, 2.0, 0xc8d0c0, 2]] },
   shade: 0x101814,
   poses: { desk: { at: [-1.0, 1.5, 2.0], look: [0.2, 1.0, -1.6] } },
   make(kit, { renderer, group, rt, tell, toast, props }) {

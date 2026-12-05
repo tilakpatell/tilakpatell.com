@@ -50,4 +50,46 @@ describe('kitNodes, the twin of kit', () => {
     expect([...new Set(p.array)]).toEqual([1]);
     kit.dispose();
   });
+
+  it('lights a crown as a volume only when asked (`crowns`): its cards’ normals out from its middle, the file’s left alone', async () => {
+    const card = (name) => {
+      // (two cards facing +z, one high and one low in the crown)
+      const g = new THREE.PlaneGeometry(1, 1);
+      g.translate(0, 4, 0);
+      const low = new THREE.PlaneGeometry(1, 1).translate(0, 2, 0);
+      const merged = new THREE.BufferGeometry();
+      const pos = [...g.attributes.position.array, ...low.attributes.position.array];
+      merged.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      merged.setAttribute('normal', new THREE.Float32BufferAttribute(Array(pos.length / 3).fill([0, 0, 1]).flat(), 3));
+      const o = new THREE.Mesh(merged, new THREE.MeshStandardMaterial({ name: 'Leaves' }));
+      o.name = name;
+      return o;
+    };
+    const manifest = { models: { Tree: { file: 'a.glb', radius: 1, height: 5, kind: 'tree' } }, materials: { Leaves: { wind: 'tree', leaf: true }, Bark: { wind: 'tree' } } };
+    const sceneOf = () => {
+      const scene = new THREE.Group();
+      scene.add(card('Tree'));
+      return scene;
+    };
+    const plainScene = sceneOf();
+    const plain = nodes.loadKit('test', { manifest, load: () => ({ scene: plainScene }), puffs: false });
+    const before = (await plain.model('Tree')).parts[0];
+    expect([...before.geometry.attributes.normal.array.slice(0, 3)]).toEqual([0, 0, 1]);
+    expect(before.material.userData.wrap).toBeUndefined();
+    const roundScene = sceneOf();
+    const round = nodes.loadKit('test', { manifest, load: () => ({ scene: roundScene }), puffs: false, crowns: { keep: 0.2 } });
+    const part = (await round.model('Tree')).parts[0];
+    const n = part.geometry.attributes.normal;
+    // (the top card's normals lean up, the bottom card's down: out from the crown's middle)
+    const ys = Array.from({ length: n.count }, (_, i) => n.getY(i));
+    expect(Math.max(...ys)).toBeGreaterThan(0.3);
+    expect(Math.min(...ys)).toBeLessThan(-0.3);
+    expect(part.material.userData.wrap).toBeTruthy();
+    // (the file's own geometry, the page's cache's, unchanged)
+    expect([...roundScene.children[0].geometry.attributes.normal.array.slice(0, 3)]).toEqual([0, 0, 1]);
+    // (asked for again: rounded once, not twice)
+    expect((await round.model('Tree')).parts[0].geometry).toBe(part.geometry);
+    plain.dispose();
+    round.dispose();
+  });
 });
