@@ -25,6 +25,7 @@ import { buildGround } from './ground';
 import { buildJet } from './jet';
 import { buildLandmarks } from './landmarks';
 import { buildLife } from './life';
+import { createFleet } from './cars';
 import { LINES } from './lines';
 import { createNpcs } from './npcs';
 import { createParks } from './parkKit';
@@ -72,7 +73,8 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
   const world = buildWorld();
 
   const ground = buildGround(world, { small });
-  const city = buildCity(world, { small, tier: engine.tier });
+  const fleet = createFleet({ tier: engine.tier }); // the cars as models, the traffic's and the kerbs' (./cars.js)
+  const city = buildCity(world, { small, tier: engine.tier, fleet });
   const landmarks = await buildLandmarks(world, city.uniforms);
   const parks = createParks(world, { tier: engine.tier }); // (the parks and squares, ./parkKit.js: under the city's group, so the mirror city has them)
   city.group.add(parks.group);
@@ -93,7 +95,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
   scene.add(jet.group);
   // the traffic and the people on the pavements, always round the camera
   let traffic = createTraffic({ cars: small ? 260 : 420, walkers: small ? 160 : 260 });
-  const life = buildLife(traffic);
+  const life = buildLife(traffic, fleet);
   scene.add(life.group);
   // (a shadow box this big wants more bias than the HQ games' rooms)
   engine.sun.shadow.normalBias = 0.12;
@@ -313,6 +315,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     ground.setDimension({ water: d.water, tint: d.tint });
     city.setDimension({ ruins: d.ruins, tint: d.tint });
     parks.setDimension(d);
+    city.streetLife.group.visible = d.crowd !== 'none'; // (the burnt and the drowned city: no car at a kerb, no shop open)
     for (const g of mirrored()) if (g) g.scale.x = d.mirror ? -1 : 1;
     npcs.setHidden(d.crowd === 'none');
     look = null;
@@ -808,6 +811,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
         });
       }
       props.update(sim.getaway, frameDt);
+      fleet.begin(camera);
       // (no traffic to speak of from up where the clouds are)
       life.group.visible = dim.crowd !== 'none'; // (the burnt and the drowned city: no traffic, nobody on the pavements)
       if ((h.p[1] < 2200 || scare.length) && life.group.visible) {
@@ -853,6 +857,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     ground.update(t);
     city.update(t, look?.night ?? 0, zone === 'city' ? camera : null);
     if (zone === 'city') parks.update(t, camera, frameDt);
+    fleet.end();
     // coming down through the air from space, fast: the air in front of him burns
     const altNow = zone === 'space' ? altitudeOf(h) : h.p[1];
     const down = zone === 'space' ? -(h.v[0] * h.p[0] + h.v[1] * h.p[1] + h.v[2] * h.p[2]) / Math.hypot(...h.p) : -h.v[1];
@@ -942,6 +947,8 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
       ghosts.dispose();
       city.streets.dispose();
       parks.dispose();
+      city.streetLife.dispose();
+      fleet.dispose();
       marsSite?.dispose();
       for (const c of casts) c.dispose();
       for (const f of Object.values(heroFigs)) if (f !== mark) f.dispose();

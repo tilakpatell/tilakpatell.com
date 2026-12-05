@@ -27,6 +27,8 @@ import { MeshLambertNodeMaterial } from 'three/webgpu';
 import { abs, attribute, float, fract, mix, positionLocal, sin, smoothstep, uniform, vec3 } from 'three/tsl';
 import { createMesh } from '../castle/mesh';
 import { onColor } from '../../../../lib/three/hookNodes';
+import { wear } from '../../../../lib/three/coreNodes';
+import { loadScan } from '../../../../lib/three/scansNodes';
 import { TONES } from '../castle/materials';
 import { faced } from '../castle/relief';
 import { PITCH } from '../../rules/quidditch';
@@ -134,6 +136,24 @@ export function createPitch({ house = null, materials, ground, tier = 'high' } =
   // the turf: an oval of grass laid on the levelled lawn, a hair above it
   const turfGeo = new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2).scale(PITCH.length / 2 + 9, 1, PITCH.width / 2 + 7).translate(0, 0.04, 0);
   const turfMat = turfMaterial(house);
+  // (mid and up: the lawns' own grass scan over the mown stripes, so the pitch at your feet is turf and not one
+  // painted green; the scan the ground already fetched, so nothing more is downloaded)
+  if (tier !== 'low') {
+    const blank = (r, g, b) => {
+      const t = new THREE.DataTexture(Uint8Array.from([r, g, b, 255]), 1, 1);
+      t.needsUpdate = true;
+      return t;
+    };
+    wear(turfMat, { map: blank(150, 150, 150), normalMap: blank(128, 128, 255) }, { metres: 1.6, strength: 0.75, normal: 0.7, mean: 0.78, single: true });
+    loadScan('grass')
+      .then((got) => {
+        const u = turfMat.userData.core;
+        if (!got || !u) return;
+        u.uCoreMap.value = got.map;
+        if (got.normalMap) u.uCoreNormal.value = got.normalMap;
+      })
+      .catch(() => {});
+  }
   const turf = new THREE.Mesh(turfGeo, turfMat);
   turf.receiveShadow = true;
   turf.name = 'pitch:turf';

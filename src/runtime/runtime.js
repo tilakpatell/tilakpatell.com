@@ -49,6 +49,7 @@
 // where the decider returns { tier, why }. A classic world never asks.
 
 import { createLoop } from '../lib/three/loop';
+import { guardOf as pipelinesOf } from '../lib/three/pipelineGuard';
 import { createCadence } from './cadence';
 import { settle } from '../lib/settle';
 import { pickBackend } from './backend';
@@ -124,6 +125,11 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
   // frame was garbage on the runtime's path, the every-world hand-off's item 2)
   const told = { interval: 0, cpuMs: 0, gpuMs: null, floored: false, beatMs: undefined };
   const clockNow = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+  // (one function, given its frame's values: a closure a frame would be garbage too)
+  const stepAndDraw = (world, dt, snapshot, t) => {
+    world.step?.(dt, snapshot, t);
+    world.draw({ dt, now: t, renderer: gfx.renderer, quality });
+  };
   let tiering = null; // its one asking, shared by every mount meanwhile
   const listeners = new Set();
   const dev = typeof import.meta !== 'undefined' && import.meta.env?.DEV;
@@ -191,8 +197,12 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       }
       const snapshot = input.sample(t);
       const began = clockNow();
-      world.step?.(dt, snapshot, t);
-      world.draw({ dt, now: t, renderer: gfx.renderer, quality });
+      // (in the node renderer's frame guard's scope: on its WebGL 2 backend
+      // only a frame's draws are held back for their shaders, as the next
+      // frame draws them again; a world's one-time draw outside it is not)
+      const pipes = pipelinesOf(gfx.renderer);
+      if (pipes) pipes.holding(stepAndDraw, world, dt, snapshot, t);
+      else stepAndDraw(world, dt, snapshot, t);
       cpuMs = clockNow() - began;
     } catch (err) {
       if (dev) console.error(`[${current.module.id}] frame failed`, err);

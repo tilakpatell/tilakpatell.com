@@ -232,7 +232,7 @@ export default function GameBoyStage({ compact = false }) {
           ))}
         </div>
       </div>
-      <p className="mono max-w-sm text-center text-xs leading-relaxed text-muted">
+      <p className="mono max-w-sm text-center text-sm leading-relaxed text-muted">
         {touch ? (
           <>Hold the D-pad to move, A to jump and B to run (or throw fire). Start picks a game; Select opens the menu.</>
         ) : focused ? (

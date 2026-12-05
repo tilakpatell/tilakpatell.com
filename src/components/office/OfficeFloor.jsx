@@ -209,7 +209,9 @@ function Plan() {
 
 export default function OfficeFloor({ say = (t) => t }) {
   const { parkour } = useFun();
-  const phone = useMediaQuery('(max-width: 639px)');
+  // (a phone, and any screen worked by touch: the desks sit as little as 20px
+  // apart on the plan, closer than a finger, so the names below it pick)
+  const phone = useMediaQuery('(max-width: 639px), (pointer: coarse)');
   const [sel, setSel] = useState('michael');
   const [done, setDone] = useState(null);
   const panel = useRef(null);
@@ -258,7 +260,7 @@ export default function OfficeFloor({ say = (t) => t }) {
               aria-pressed={sel === s.id}
               // (named first with the initials it shows, for voice control)
               aria-label={`${s.name.split(' ').map((w) => w[0]).join('')}, ${s.name}, ${s.role}`}
-              // on a phone the desks are too close to tap: the names below do it
+              // by touch the desks are too close to tap: the names below do it
               aria-hidden={phone || undefined}
               tabIndex={phone ? -1 : undefined}
               onClick={() => visit(s.id)}

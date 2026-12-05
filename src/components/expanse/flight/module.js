@@ -153,8 +153,8 @@ export default {
     const was = { toneMapping: renderer.toneMapping, exposure: renderer.toneMappingExposure, shadows: renderer.shadowMap.enabled };
     renderer.shadowMap.enabled = false;
 
-    const view = createFlightScene({ spec, palette: STRIP });
     const tier = LEVELS.includes(rt.quality?.tier) ? rt.quality.tier : 'mid';
+    const view = createFlightScene({ spec, palette: STRIP, tier });
     const ground = createGround(view.scene, { rt, spec, tier, palette: STRIP });
     // the planet map's rasters, asked of the ground's worker behind its leaves (./map.js; the HUD draws it)
     const map = createMap({ spec, workers: rt.workers });
@@ -213,7 +213,8 @@ export default {
     house = houseOn({ renderer, scene: view.scene, sun: view.sun, hemi: view.hemi, look: { fog: true } });
     // (the ground's and the clutter's materials, on no leaf yet: in the look before their first draw)
     for (const m of [...ground.materials, ...(water ? [water.mesh.material] : [])]) house.adopt(new THREE.Mesh(undefined, m));
-    house.sky({ low: new THREE.Color(spec.palette.skyLow ?? spec.palette.low), high: new THREE.Color(spec.palette.skyHigh ?? STRIP[3]), sunDir: view.sunDir });
+    // (the fog's sky is the dome's: the planet's two colours, or a generated planet's hour, ./sky.js)
+    house.sky(view.air);
 
     let ship = props.landing ? arrivalShip(props.landing, groundAt) : spawnOf(spec, groundAt);
     // (as `create` made it, for the checks)
