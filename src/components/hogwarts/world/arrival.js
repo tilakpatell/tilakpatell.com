@@ -60,11 +60,11 @@ const HOLD = { platform: { s: 0.5, next: 'path' }, cliff: { s: 0.5, next: 'boath
 const PART_OF = Object.fromEntries(BEATS.map((b) => [b.id, b.part]));
 const AT_OF = Object.fromEntries(BEATS.map((b) => [b.id, b.at]));
 const NEXT_AT = Object.fromEntries(BEATS.map((b, i) => [b.id, BEATS[i + 1]?.at ?? END]));
-// (a cut that comes up out of the black held in it until what it shows has linked: s at most, the hall's
-// longer as it builds there, and s of nothing new first)
+// (a cut that comes up out of the black held in it until what it shows has linked: s of the ride at most,
+// the hall's longer as it builds there, and frames of nothing new first)
 const COVER_CAP = { hall: 4 };
-const COVER_CAP_ANY = 1.5;
-const COVER_STILL = 0.5;
+const COVER_CAP_ANY = 2.5;
+const COVER_STILL = 6; // frames: on a slow machine a frame is a quarter of a second of the ride, on a fast one a sixtieth
 const SQUID_AT = 2.5; // s into its beat the arm breaks the water
 
 export function createArrival({ rt = null, scene, camera, house = null, tier = 'high', reduced = false, anchors = ANCHORS_A, heightAt = () => 0, sky = null, lake = [], lampCrest = null, hide = [], rooms = null, tell = () => {}, saves = null, night = () => {}, dim = () => {} }) {
@@ -292,7 +292,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     // (its meshes and the renderer's programs both: a mesh in place can still link a program as its scan comes)
     const programs = rt?.gfx?.renderer?.info?.memory?.programs ?? 0;
     const n = cover.hall ? (hall ? meshesIn(hall.group) * 100000 + programs : -1) : programs;
-    cover.still = n >= 0 && n === cover.count ? cover.still + dt : 0;
+    cover.still = n >= 0 && n === cover.count ? cover.still + 1 : 0;
     cover.count = n;
     if ((cover.count >= 0 && cover.still >= COVER_STILL) || cover.held >= cover.cap) cover = null;
     return Boolean(cover);
