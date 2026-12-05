@@ -41,6 +41,13 @@ describe('the view switch', () => {
     expect(at('/home')).not.toContain('view-switch-back');
   });
 
+  it('gives up the arrow where the bar has no room for it, and stays two ways back', () => {
+    const html = at('/worlds', { labels: 'none', arrow: false });
+    expect(html).not.toContain('view-switch-back');
+    expect(html).toContain('data-away');
+    expect(html).not.toContain('aria-pressed');
+  });
+
   it('draws a way back’s picture only where its name has gone, so the two names have the room', () => {
     const svgs = (html) => (html.match(/<svg/g) ?? []).length;
     expect(svgs(at('/home'))).toBe(2);

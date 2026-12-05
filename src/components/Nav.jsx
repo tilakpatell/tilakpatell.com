@@ -12,7 +12,6 @@ import { ThemeOptions, ThemePicker } from './theme';
 import { DROPS, dropped, nextFit } from './navFit';
 import { isFeedMove } from './feed/feed';
 import ViewSwitch, { useView } from './ViewSwitch';
-import { frontOf } from '../lib/view';
 import { BIG_SCREEN_EVENT, handheld } from '../lib/handheld';
 
 // The universe isn't one of them: the view switch next to the name goes
@@ -42,10 +41,10 @@ export default function Nav() {
   const menuButton = useRef(null);
   const { mode, toggleMode, active, pinned } = useTheme();
   const { script } = useFun();
-  const { view, start } = useView();
+  const { view, start, front } = useView();
   // the name goes to the front of the view you're in; in a world, of the
-  // view its way out leads to (lib/view's frontOf)
-  const front = frontOf(view, start);
+  // view its way out leads to; on a phone, always home (lib/view's frontOf, read by useView)
+
 
   // The bar never lets its contents spill past its ends (the Résumé button
   // used to stick out of the right end): while they're wider than the bar it
@@ -196,7 +195,7 @@ export default function Nav() {
           <Link to={front} className="wordmark flex-none rounded-md" aria-label="Tilak Patel, home">
             <Wordmark />
           </Link>
-          <ViewSwitch labels={gone('viewActive') ? 'none' : gone('viewLabel') ? 'active' : 'all'} />
+          <ViewSwitch labels={gone('viewActive') ? 'none' : gone('viewLabel') ? 'active' : 'all'} arrow={!gone('viewBack')} />
         </div>
 
         {!collapsed && (
