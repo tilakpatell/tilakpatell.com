@@ -46,6 +46,8 @@
 .of-label { font: 700 9px/1 var(--font-mono); letter-spacing: 1.2px; fill: var(--muted); }
 .of-desk { fill: #c9a878; stroke: #8a6a3e; stroke-width: 1.5; }
 html[data-mode='dark'] .of-desk { fill: #6d5636; stroke: #a8865a; }
+.office-mark::after { content: ''; position: absolute; inset: -3px; border-radius: inherit; }
+@media (pointer: coarse) { .office-mark::after { inset: -7px; } }
 .office-mark { position: absolute; display: grid; place-items: center; width: 34px; height: 34px; translate: -50% -50%; border: 2px solid var(--surface); border-radius: 999px; background: var(--text); color: var(--bg); font: 700 0.72rem/1 var(--font-sans); box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--shadow-ink) 45%, transparent); transition: transform 0.15s ease, background-color 0.15s ease; }
 .office-mark:hover { transform: scale(1.12); }
 .office-mark[aria-pressed='true'] { background: var(--btn-bg); color: var(--btn-ink); transform: scale(1.18); }

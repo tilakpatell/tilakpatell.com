@@ -31,7 +31,7 @@ export default function ProjectDetail() {
     <div ref={page} className="relative" key={project.id}>
       <RouteLine containerRef={page} />
       <header className="shell relative z-10 pt-[calc(var(--nav-h)+28px)] md:pt-[calc(var(--nav-h)+48px)]">
-        <Link to="/projects" className="inline-flex items-center gap-2 text-sm text-muted hover:text-ink">
+        <Link to="/projects" className="hit inline-flex items-center gap-2 text-sm text-muted hover:text-ink">
           <RiArrowLeftLine className="h-4 w-4" aria-hidden="true" /> All projects
         </Link>
         <div className="relative mt-8">
@@ -67,7 +67,7 @@ export default function ProjectDetail() {
 
       {stages.map((s, k) => (
         <section key={s.key} className={`shell relative z-10 ${k === 0 ? 'mt-10 md:mt-12' : 'mt-14 md:mt-20'}`} aria-labelledby={`stage-${s.key}`}>
-          <div className="relative mb-5 max-w-2xl">
+          <div className="relative mb-5 max-w-[var(--measure)]">
             {k > 0 && <Waypoint top="0.45rem" />}
             <h2 id={`stage-${s.key}`} className="stretch-semi text-xl font-semibold text-ink">
               {s.title}

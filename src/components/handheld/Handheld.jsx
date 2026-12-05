@@ -1,7 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { BIG_SCREEN_EVENT, handheld } from '../../lib/handheld';
-import { local } from '../../lib/hooks';
 import { INTRO_EVENT } from '../../lib/visit';
 import { bigScreenOnly, placeName, routeOf, stayAt } from './rules';
 
@@ -14,15 +13,15 @@ import { bigScreenOnly, placeName, routeOf, stayAt } from './rules';
 //   - an address of one (shared, typed, or a jump from ⌘K) is swapped for
 //     the page the visitor was on, or that place's classic page, and says
 //     why too;
-//   - the front door (/) opens on the home page, and says so once on this
-//     device; the view switch's Universe (ViewSwitch.jsx), the tour's
-//     player's chapters and ⌘K's cockpit ask through lib/handheld's
-//     openBigScreen.
+//   - the front door (/) opens on the home page and says nothing: a phone's
+//     first sight of the site is the site. The home page's own line offers
+//     the universe (pages/Home.jsx), and that, the view switch's Universe
+//     (ViewSwitch.jsx), the tour's player's chapters and ⌘K's cockpit ask
+//     through the card when they are tapped.
 //
 // On anything bigger, it is its children and nothing more.
 
 const BigScreen = lazy(() => import('./BigScreen'));
-const TOLD = 'tp-big-screen'; // true: the front door has said it on this device
 
 export default function Handheld({ pathname, children }) {
   return handheld() ? <PhoneOnly pathname={pathname}>{children}</PhoneOnly> : children;
@@ -39,11 +38,8 @@ function PhoneOnly({ pathname, children }) {
   }, [pathname, blocked]);
 
   useEffect(() => {
-    if (!blocked) return;
-    if (pathname === '/') {
-      if (local.get(TOLD)) return;
-      local.set(TOLD, true);
-    }
+    // (the front door asked for nothing: it is where everyone comes in)
+    if (!blocked || pathname === '/') return;
     setAsked({ name: placeName(pathname), path: pathname });
   }, [pathname, blocked]);
 

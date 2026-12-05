@@ -674,7 +674,7 @@ export default function Terminal() {
         </div>
         <div
           ref={scrollRef}
-          className="mono h-[min(68vh,640px)] overflow-y-auto px-4 py-4 text-[0.8125rem] leading-relaxed sm:px-6 sm:text-sm"
+          className="mono h-[min(68svh,640px)] overflow-y-auto px-4 py-4 text-sm leading-relaxed sm:px-6"
           role="log"
           aria-live="polite"
           aria-label="Terminal output"
@@ -699,7 +699,7 @@ export default function Terminal() {
               disabled={busy}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={onKeyDown}
-              className="min-w-0 flex-1 border-0 bg-transparent p-0 text-ink caret-[color:var(--accent)] outline-none focus-visible:outline-none"
+              className="-my-3 min-w-0 flex-1 border-0 bg-transparent px-0 py-3 text-ink caret-[color:var(--accent)] outline-none focus-visible:outline-none"
               autoComplete="off"
               autoCapitalize="off"
               autoCorrect="off"
@@ -709,7 +709,7 @@ export default function Terminal() {
           </div>
         </div>
       </div>
-      <p className="mono mt-3 text-xs text-muted">Tab completes · ↑ ↓ history · Ctrl+L clears · try “open gameboy” or “deathstar”</p>
+      <p className="mono mt-3 text-sm text-muted">Tab completes · ↑ ↓ history · Ctrl+L clears · try “open gameboy” or “deathstar”</p>
     </div>
   );
 }
