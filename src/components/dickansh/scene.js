@@ -53,7 +53,7 @@ import { build as buildGateway } from './gateway';
 import { build as buildUniverse } from './universe';
 import { createHallWalk } from './hallwalk';
 import { createHeroStage } from './herostage';
-import { device } from '../../lib/device';
+import { budget, device } from '../../lib/device';
 import { exhibitNear } from './island';
 import { PLANS, crossing, worldPlan } from './routes';
 import { teluguReady } from './signs';
@@ -134,6 +134,8 @@ export async function create(canvas, ctx) {
   const output = new OutputPass();
   composer.addPass(pass);
   composer.addPass(bloom);
+  // (the low tier has no glow to spare: lib/device's budget gives it none, and the passes are a dozen draws over the screen)
+  bloom.enabled = budget().bloom > 0;
   composer.addPass(output);
   composer.setPixelRatio(1); // size the compositor from the actual drawing buffer
   const drawn = new THREE.Vector2();
