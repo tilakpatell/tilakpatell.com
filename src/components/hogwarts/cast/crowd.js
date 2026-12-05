@@ -22,7 +22,8 @@
 //     move(spots): the places moved where `spots` (by index) now are: a boat’s crew carried with it
 //   prebake(rt, bodies, clips, { tier, sit }): the far bakes begun ahead of the crowd that wants them
 //   forgetCrowds(): the shared bakes let go, as the world goes
-//     spots: [{ at: [x, y, z], yaw, body?, tag?, sit? }] (y: the seat’s top, or the floor’s)
+//     spots: [{ at: [x, y, z], yaw, body?, tag?, house?, sit? }] (y: the seat’s top, or the floor’s;
+//     house, else a tag that names one: the place's trim in its house's colour, the hall's tables)
 //     clips: { idle, cheer } library names (the seated ones: 'sit.idle', 'sit.cheer')
 //     cheer(match, seconds): the places whose tag `match` returns true cheer for a while
 
@@ -31,10 +32,12 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshoptSimplifier } from 'three/examples/jsm/libs/meshopt_simplifier.module.js';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
+import { Fn, float, instanceIndex, int, ivec2, select, texture, textureLoad, vec4, vertexColor } from 'three/tsl';
 import { forFigure } from '../../../lib/three/clipLibrary';
 import { heightOf, loadFigure } from './figures';
 import { creased } from './normals';
 import { colours } from './paint';
+import { CRIMSON_LINEAR, trimLinear } from './house';
 
 export async function cut(geometry, triangles, { permissive = true } = {}) {
   const index = geometry.index;
@@ -136,6 +139,8 @@ const FRAMES = { low: 4, mid: 6, high: 8, ultra: 10 };
 // needs triangles to hold an atlas together: at 1,500 the hall’s 218 places
 // were 327,000 triangles on high, two fifths of the room’s budget)
 const CUT = { low: 500, mid: 700, high: 900, ultra: 2600 };
+// (the far and distant cuts' crease: the least cosine between two faces that still share a normal, about 105°)
+export const SOFT_CREASE = -0.25;
 const CUT_NEAR = { low: 0, mid: 3200, high: 3800, ultra: 7000 };
 // (within the next table but one: at 7.5 m and 4,500 the hall's crowd alone
 // came to 415,000 triangles on high, half the room's budget)
@@ -145,6 +150,12 @@ const NEAR = 6; // m
 // far from wherever you stand in it, so this is where its triangles were going.
 const CUT_DISTANT = { low: 0, mid: 0, high: 450, ultra: 1300 };
 const DISTANT = 15; // m
+// (the near cut asked for from this far: it is baked when first wanted, which takes seconds, and asked
+// for only at NEAR it came in after you had walked up to the table: a far body's smear at arm's length)
+const ASK_NEAR = 15; // m
+// which cut a place at d metres from the eye is drawn at, and whether its near cut is wanted ready by now
+export const lodFor = (d, distant = true) => (d < NEAR ? 'near' : d > DISTANT && distant ? 'distant' : 'far');
+export const wantsNear = (d) => d < ASK_NEAR;
 const RELOD = 0.4; // s between looks at who is near
 const cuts = new Map(); // `${body}|${triangles}` → Promise<[geometry]> (each skinned mesh’s, cut)
 
@@ -273,8 +284,10 @@ async function bakeClip(tpl, name, { frames, height, triangles, permissive = tru
     if (!baked) break;
     const g = baked.geometry.scale(k, k, k).translate(0, -tpl.ground * k, 0);
     // (the same normals a figure has, smooth to a crease: three’s own are by vertex alone, and a cut
-    // body’s vertex can sit on a fold)
-    g.setAttribute('normal', new THREE.BufferAttribute(creased(g.attributes.position.array, g.index.array), 3));
+    // body’s vertex can sit on a fold. A body cut to a few hundred faces, seen from six metres on, is
+    // smoothed across far more: its hair and shoulders meet at sharper angles than a fold, and kept
+    // apart they drew as facets, blobs of flat-lit hair on the platform's nearest first-years)
+    g.setAttribute('normal', new THREE.BufferAttribute(creased(g.attributes.position.array, g.index.array, { crease: permissive ? SOFT_CREASE : undefined }), 3));
     g.computeBoundingSphere();
     // (where the hips sit in the baked figure: a sat one’s are well behind its feet)
     if (seat == null && hips) {
@@ -318,6 +331,31 @@ function morphOf(baked) {
   return g;
 }
 
+// A place's trim colour (linear, its fourth value 1 to dye), in its set's texture at its instance
+function trimAt(set, n, trim) {
+  if (!set.trims) return;
+  const d = set.trims.image.data;
+  d.set(trim ? [trim[0], trim[1], trim[2], 1] : [0, 0, 0, 0], n * 4);
+}
+
+// A crowd's material: the body's picture (near) or its vertices' colours (far), and where a
+// place has a house, the crimson of its trim laid over in that house's colour (house.js's
+// crimsonLinear, as a shader), read from the set's texture at the instance: one draw a set still
+function crowdMaterial(src, flat, trims) {
+  const map = flat ? null : (src?.map ?? null);
+  const m = new MeshStandardNodeMaterial({ map, vertexColors: flat && !trims, color: src?.color ?? new THREE.Color(0xffffff), roughness: 0.85, metalness: 0 });
+  if (!trims) return m;
+  m.colorNode = Fn(() => {
+    const base = flat ? vertexColor() : map ? texture(map) : vec4(1);
+    const trim = textureLoad(trims, ivec2(int(instanceIndex), int(0)));
+    const r = base.r;
+    const crimson = r.greaterThan(CRIMSON_LINEAR.least).and(base.g.lessThan(r.mul(CRIMSON_LINEAR.green))).and(base.b.lessThan(r.mul(CRIMSON_LINEAR.blue))).and(base.b.greaterThan(base.g.mul(CRIMSON_LINEAR.cool))).and(trim.a.greaterThan(0.5));
+    const dyed = trim.rgb.mul(r.div(CRIMSON_LINEAR.red).min(float(2.2)));
+    return vec4(select(crimson, dyed, base.rgb), base.a);
+  })();
+  return m;
+}
+
 export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips = { idle: 'sit.idle', cheer: 'sit.cheer' }, tier = 'high', height = null, sit = true }) {
   const group = new THREE.Group();
   group.name = 'hogwarts:crowd';
@@ -327,7 +365,7 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
   // through it (no two breathe together), what it is doing, how near the eye
   const places = spots.map((s, i) => {
     const h = Math.abs(Math.sin((i + 1) * 12.9898) * 43758.5453) % 1;
-    return { ...s, body: s.body ?? bodies[i % bodies.length], offset: h, pace: 0.88 + ((h * 7) % 1) * 0.24, doing: 'idle', until: 0, lod: 'far' };
+    return { ...s, body: s.body ?? bodies[i % bodies.length], trim: trimLinear(s.house ?? s.tag), offset: h, pace: 0.88 + ((h * 7) % 1) * 0.24, doing: 'idle', until: 0, lod: 'far' };
   });
   const sets = new Map(); // `${body}|${doing}|${lod}` → { mesh, hips, span, n, len, morph, slots: [place] }
   const materials = new Set();
@@ -356,6 +394,7 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
       } else _v.set(p.at[0], p.at[1], p.at[2]);
       m4.compose(_v, q, one);
       mesh.setMatrixAt(n, m4);
+      trimAt(set, n, p.trim);
       set.slots.push(p);
       n++;
     }
@@ -365,6 +404,7 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
       mesh.setMatrixAt(1, m4.makeScale(0, 0, 0));
       set.slots.push(set.slots[0]);
     }
+    if (set.trims) set.trims.needsUpdate = true;
     mesh.count = n === 1 && mesh.instanceMatrix.count > 1 ? 2 : n;
     mesh.visible = n > 0;
     mesh.instanceMatrix.needsUpdate = true;
@@ -390,7 +430,6 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
   };
 
   const templates = new Map(); // body → template
-  const mats = new Map(); // `${body}|${flat}` → the crowd’s material for it
   // a body doing its clips at a cut, baked (or taken from the shared bakes) and drawn
   const want = async (body, lod) => {
     const tpl = templates.get(body) ?? (await loadFigure(body, rt));
@@ -404,17 +443,13 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
       if (sets.has(key)) continue;
       const baked = await bakeShared(tpl, name, { frames, height: h, triangles: spec.triangles, permissive: spec.permissive }).catch(() => null);
       if (!baked?.frames?.length || gone || sets.has(key)) continue;
-      // (a far body draws its vertices’ colours, a near one its picture: two materials a body at most)
+      // (a far body draws its vertices’ colours, a near one its picture; and each place its trim in its house's)
       const flat = Boolean(baked.frames[0].geometry.attributes.color);
-      const mat = `${body}|${flat}`;
-      if (!mats.has(mat)) {
-        const src = baked.frames[0].material;
-        const m = new MeshStandardNodeMaterial({ map: flat ? null : (src?.map ?? null), vertexColors: flat, color: src?.color ?? new THREE.Color(0xffffff), roughness: 0.85, metalness: 0 });
-        materials.add(m);
-        mats.set(mat, m);
-      }
       const cap = Math.max(2, places.filter((p) => p.body === body).length + 1);
-      const mesh = new THREE.InstancedMesh(morphOf(baked), mats.get(mat), cap);
+      const trims = places.some((p) => p.body === body && p.trim) ? new THREE.DataTexture(new Float32Array(cap * 4), cap, 1, THREE.RGBAFormat, THREE.FloatType) : null;
+      const material = crowdMaterial(baked.frames[0].material, flat, trims);
+      materials.add(material);
+      const mesh = new THREE.InstancedMesh(morphOf(baked), material, cap);
       // (no influences of its own: the instances’ come from the texture, and the
       // targets are relative, so the base needs none either. An array here
       // the node renderer makes a uniform array of that the texture’s path
@@ -430,7 +465,7 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
       mesh.castShadow = false;
       mesh.receiveShadow = true;
       group.add(mesh);
-      sets.set(key, { mesh, hips: baked.hips, span: baked.span ?? 2, n, len, morph, slots: [] });
+      sets.set(key, { mesh, hips: baked.hips, span: baked.span ?? 2, n, len, morph, trims, slots: [] });
       relayout();
     }
   };
@@ -495,8 +530,9 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
         group.worldToLocal(eye.copy(ctx.camera.position));
         for (const p of places) {
           const d = Math.hypot(p.at[0] - eye.x, p.at[2] - eye.z);
-          const lod = d < NEAR ? 'near' : d > DISTANT && lods.some((l) => l.lod === 'distant') ? 'distant' : 'far';
-          if (lod !== 'far') ask(p.body, lod);
+          const lod = lodFor(d, lods.some((l) => l.lod === 'distant'));
+          if (lod === 'distant') ask(p.body, lod);
+          if (wantsNear(d)) ask(p.body, 'near');
           if (lod !== p.lod) {
             p.lod = lod;
             back = true;
@@ -523,6 +559,7 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
       for (const set of sets.values()) {
         set.mesh.morphTexture?.dispose();
         set.mesh.morphTexture = null;
+        set.trims?.dispose();
         set.mesh.dispose?.();
       }
       for (const m of materials) m.dispose();

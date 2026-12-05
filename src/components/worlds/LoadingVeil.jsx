@@ -13,7 +13,10 @@
 // default: `art`, a picture of what's coming, over the title (the map's: the
 // ship you fly); `kicker`, a line over the title; `stages`, the wait's parts
 // in a row under the bar, [{ id, label, at }], the one the bar is in lit
-// (loadingSteps.js's stageAt); `hint`, a word for after, under it all)
+// (loadingSteps.js's stageAt); `hint`, a word for after, under it all;
+// `pastime`, something to do while it waits, in the art's place and read
+// out as the rest is (Middle-earth's smoke rings): a control, never hidden
+// from a screen reader as the art is)
 
 import { useEffect, useState } from 'react';
 import { STEP_WORDS, stageAt } from './loadingSteps';
@@ -22,7 +25,7 @@ import './loadingVeil.css';
 
 const FADE = 450; // ms
 
-export default function LoadingVeil({ shown, progress = 0, step = 'load', title = '', line = '', waiting = '', onSkip = null, className = '', backdrop = null, art = null, kicker = '', stages = null, hint = null }) {
+export default function LoadingVeil({ shown, progress = 0, step = 'load', title = '', line = '', waiting = '', onSkip = null, className = '', backdrop = null, art = null, kicker = '', stages = null, hint = null, pastime = null }) {
   // (kept up for its fade once it's done)
   const [up, setUp] = useState(shown);
   useEffect(() => {
@@ -39,12 +42,13 @@ export default function LoadingVeil({ shown, progress = 0, step = 'load', title 
   return (
     <div className={`loading-veil ${shown ? '' : 'is-done'} ${backdrop ? 'has-backdrop' : ''} ${className}`.replace(/\s+/g, ' ').trim()} role="status" aria-live="polite">
       {backdrop && <div className="loading-veil-backdrop">{backdrop}</div>}
-      <div className={`loading-veil-card ${art || stages ? 'is-full' : ''}`.trim()}>
+      <div className={`loading-veil-card ${art || stages || pastime ? 'is-full' : ''}`.trim()}>
         {art && (
           <div className="loading-veil-art" aria-hidden="true">
             {art}
           </div>
         )}
+        {pastime && <div className="loading-veil-pastime">{pastime}</div>}
         {kicker && <p className="loading-veil-kicker">{kicker}</p>}
         {title && <p className="loading-veil-title">{title}</p>}
         <div className={`loading-veil-bar ${step === 'load' && k === 0 ? 'is-waiting' : ''}`.trim()} aria-hidden="true">

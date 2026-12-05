@@ -152,7 +152,6 @@ import { FAR, PULSE, aligned, atGoal, makeSpace, parkBy, steerToward } from './s
 import { createFinds } from './places';
 import { HOME_GATE, gateSolid, gateSpot, intoGate, throughGate } from './homeGate';
 import { createHomeGate } from './homeGateDraw';
-import { UNIVERSES } from '../universe/shared/space';
 import { asking } from './asking';
 import { jumpTime, routeBetween } from './routes';
 import { AIM_HOLD, SYSTEMS, arrival, courseTo, jumpSeconds, kindsIn, lightYears, starAhead, systemById, wantsDeathStar } from './systems';
@@ -303,8 +302,9 @@ export async function create(canvas, ctx) {
   let everySystem = null;
   const sky = createSky({ small, level: device().detail, renderer, wilds: (s) => wildsSeen(s, wildsNear), atlas: () => (everySystem ??= [...SYSTEMS, ...allWilds()]) });
   scene.add(sky.group);
-  // the gate home, the way back to the universe: one in every system (homeGate.js; placed as a system is entered)
-  const homeGate = createHomeGate({ universes: UNIVERSES, small });
+  // the gate home, the way back to the universe: one in every system (homeGate.js; hung as a system is entered, and
+  // again in view of where you come out of hyperspace; its shaders are made with the scene's, hidden as it is: `ready`)
+  const homeGate = createHomeGate({ small });
   scene.add(homeGate.group, homeGate.light);
   const jumpDoor = createJumpDoor(scene);
   const syncJumpPause = () => jumpDoor.setPaused(props.frozen || !state.shown || document.hidden);
@@ -546,13 +546,13 @@ export async function create(canvas, ctx) {
     world.setDetail(detail);
     scene.add(world.group);
     state.world = world;
-    // (the gate home: clear of what's solid in this system, and one of its goals)
-    const gate = gateSolid(gateSpot(sys, world.solids));
+    // (the gate home: one of this system's goals, hung in view of where a first visit comes out till you come out somewhere)
+    const gate = gateSolid([0, 0, 0]);
     world.solids.push(gate);
     world.goals.push(gate);
-    homeGate.place(gate.at);
     state.gate = gate;
     state.homeAt = -Infinity;
+    hangGate(arrival(sys, null, () => 0.5, camera.aspect));
     skyStreaks?.setSystem(laneLinks(sys.id), Math.max(world.solids.find((o) => o.id === 'planet').r, 20));
     war?.enter(sys, world);
     effectsNow(true);
@@ -577,6 +577,17 @@ export async function create(canvas, ctx) {
     models.want([...ARRIVAL, ...(wantsDeathStar(sys) ? ['deathstar'] : [])]);
     return warm(world.group);
   };
+  // The gate home hung in view of where you come out of hyperspace, `a`
+  // (homeGate.js's gateSpot), clear of the system's solids and a battle's
+  // hulls, its tunnel open toward you. Moved in place: the space, the
+  // autopilot and its name read the same solid
+  function hangGate(a) {
+    const gate = state.gate;
+    if (!gate || !state.world) return;
+    const at = gateSpot(state.sys, war?.solids?.length ? [...state.world.solids, ...war.solids] : state.world.solids, { at: [a.x, a.y, a.z], aspect: camera.aspect, fov: FOV });
+    gate.at.splice(0, 3, ...at);
+    homeGate.place(gate.at, [a.x - at[0], a.y - at[1], a.z - at[2]]);
+  }
   // what the ship flies through: the system's solids, and the war's capital ships' hulls while its battle's on
   function respace() {
     if (!state.world) return;
@@ -941,6 +952,7 @@ export async function create(canvas, ctx) {
   // ── Names over what's here (the page's buttons, moved as the scene draws) ──
   const labelAt = { x: 0, y: 0, z: 0 };
   const shownLabel = new Map();
+  let homeLabelHalf = 0; // (half the gate home's name, measured once it's laid out: its name never changes)
   const placeLabels = () => {
     const els = props.labels?.current;
     const world = state.world;
@@ -955,7 +967,13 @@ export async function create(canvas, ctx) {
       const ly = labelAt.y + Math.min(r * 0.55, size.h * 0.3) + 8;
       const off = inTunnel || labelAt.z <= 0.5 || labelAt.x < -60 || labelAt.x > size.w + 60 || ly < -40 || ly > size.h + 40 || state.view === 'cockpit';
       const near = state.at === g.id;
-      const tf = off ? '' : `translate3d(${labelAt.x.toFixed(1)}px, ${ly.toFixed(1)}px, 0)`;
+      // (the gate home's name kept whole on the screen: it hangs beside the planet as you come out, by the edge of a phone's)
+      let lx = labelAt.x;
+      if (g.id === HOME_GATE.id) {
+        homeLabelHalf ||= el.offsetWidth / 2;
+        if (homeLabelHalf) lx = Math.min(Math.max(lx, homeLabelHalf + 4), size.w - homeLabelHalf - 4);
+      }
+      const tf = off ? '' : `translate3d(${lx.toFixed(1)}px, ${ly.toFixed(1)}px, 0)`;
       const was = shownLabel.get(el);
       const flag = `${off}${near}`;
       if (was && was.tf === tf && was.flag === flag) continue;
@@ -1694,6 +1712,9 @@ export async function create(canvas, ctx) {
         // or, pulled out by the Interdictor's well, a long way short of it
         const stop = arrival(j.to, j.from, Math.random, camera.aspect);
         const a = bitten ? dropPoint(stop) : stop;
+        // (the gate home where you'll see it as you come out, lit as the way in is when a ship comes out of it)
+        hangGate(a);
+        homeGate.flash();
         // (no faster than the drive allows where it comes out: near a planet
         // that's under 46, and the ship was braked to a near stop in a
         // fraction of a second while the streaks still played)
@@ -2324,6 +2345,10 @@ export async function create(canvas, ctx) {
       // away from it out of its air
       const launched = takeOff(state.sys);
       const a = launched ?? arrival(state.sys, null, Math.random, camera.aspect);
+      if (!launched) {
+        hangGate(a);
+        homeGate.flash();
+      }
       state.ship = { ...spawn(null, a), speed: reduced ? 0 : launched ? 30 : 46, pitch: launched ? 0.25 : 0 };
       camQOn = false;
       if (launched) emit({ type: 'launch' });
