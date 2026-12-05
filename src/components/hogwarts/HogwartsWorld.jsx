@@ -134,6 +134,8 @@ export default function HogwartsWorld() {
   const [duelKeys, setDuelKeys] = useState(null); // (the spells carried into a duel running now, for their touch buttons) // (play/grimoire.js’s view: what’s found, carried, worn)
   const unlockRef = useRef(unlock);
   unlockRef.current = unlock;
+  // (an achievement won or a toast said while the house's card is up waits for it to go: both came down over it)
+  const afterCard = useRef(null);
   const [choices, setChoices] = useState(null);
   const [ride, setRide] = useState(false);
   const menu = useRef(null);
@@ -147,7 +149,11 @@ export default function HogwartsWorld() {
     if (e.type === 'near') setDoor(e.door);
     else if (e.type === 'board') setList(true);
     else if (e.type === 'menu') menu.current?.querySelector('.hud-btn')?.click();
-    else if (e.type === 'toast') setToast({ key: Date.now(), text: e.text });
+    else if (e.type === 'toast') {
+      const show = () => setToast({ key: Date.now(), text: e.text });
+      if (afterCard.current) afterCard.current.push(show);
+      else show();
+    }
     else if (e.type === 'heard') setHeard(true);
     else if (e.type === 'arrival') {
       setArrival(e.on ? e : null);
@@ -163,6 +169,7 @@ export default function HogwartsWorld() {
     } else if (e.type === 'ask') setAsk(e.q);
     else if (e.type === 'answered') setAsk(null);
     else if (e.type === 'sorted') {
+      afterCard.current = afterCard.current ?? [];
       setAsk(null);
       setSorted(e);
       setHouse(e.house);
@@ -201,7 +208,13 @@ export default function HogwartsWorld() {
     } else if (e.type === 'cup') {
       chip.current?.flash(e.delta);
       chip.current?.readout({ ...e, standings: null });
-    } else if (e.type === 'achievement') unlockRef.current?.(e.id);
+    } else if (e.type === 'achievement') {
+      // (the term hears the Sorting before the page does: its achievement comes just ahead of the card)
+      if (e.id === 'hp-sorted') afterCard.current = afterCard.current ?? [];
+      const win = () => unlockRef.current?.(e.id);
+      if (afterCard.current) afterCard.current.push(win);
+      else win();
+    }
     else if (e.type === 'choices') setChoices(e.title ? e : null);
     else if (e.type === 'ride') setRide(e.on);
     else if (e.type === 'said') setSaid({ key: Date.now(), name: e.who, line: e.text });
@@ -283,7 +296,11 @@ export default function HogwartsWorld() {
     return () => clearTimeout(t);
   }, [caption]);
   useEffect(() => {
-    if (!sorted) return undefined;
+    if (!sorted) {
+      for (const later of afterCard.current ?? []) later();
+      afterCard.current = null;
+      return undefined;
+    }
     const t = setTimeout(() => setSorted(null), SORTED_FOR);
     return () => clearTimeout(t);
   }, [sorted]);
@@ -465,10 +482,18 @@ export default function HogwartsWorld() {
           </Suspense>
         )}
         {!onRide && <MaraudersMap ref={map} source={night} touch={touch} narrow={narrow} reduced={reduced} onOpen={() => unlock('hp-map')} />}
-        {caption && <Bubble key={caption.key} name={caption.name} line={caption.text} className="hp-said" />}
-        {ask != null && <SortingCard q={ask} tall={portrait} onAnswer={(i) => api()?.answer(i)} />}
-        {sorted && ask == null && <SortingCard result={sorted} />}
-        {wandFull && wand && <WandCard wand={wand} size="full" />}
+        {/* (the Sorting's cards, what is said and the wand's card in one column, so none of them
+            lies over another however short the screen) */}
+        {ask != null || sorted || (wandFull && wand) ? (
+          <div className="hp-stack">
+            {ask != null && <SortingCard q={ask} tall={portrait} onAnswer={(i) => api()?.answer(i)} />}
+            {sorted && ask == null && <SortingCard result={sorted} />}
+            {caption && <Bubble key={caption.key} name={caption.name} line={caption.text} className="hp-said" />}
+            {wandFull && wand && <WandCard wand={wand} size="full" />}
+          </div>
+        ) : (
+          caption && <Bubble key={caption.key} name={caption.name} line={caption.text} className="hp-said" />
+        )}
         {word && <WordCard ask={word} onSay={(text) => api()?.word(text)} onClose={() => setWord(null)} />}
         {said && <Bubble key={said.key} ref={onBubble} className="hogwarts-bubble" name={said.name} line={said.line} />}
         {choices && (

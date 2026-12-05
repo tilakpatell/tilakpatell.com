@@ -201,3 +201,47 @@ describe('marks that give way to the rest', () => {
     expect(both.find((p) => p.id === 'pick').side).not.toBeNull();
   });
 });
+
+// (the names by groups: docs/decisions/2026-12-05-the-nav-map-names-by-groups.md)
+describe('placing names by their class', () => {
+  const frame = { w: 1000, h: 800, cx: 500, cy: 450, r: 400, shape: 'box', pad: 16, box: { x0: 0, y0: 0, x1: 1000, y1: 800 } };
+  const near = createView({ range: 4000 });
+  const measure = (t) => t.length * 7 + 10;
+  const one = [M('one', [0, 0, 0])];
+  const box = (p, w) => ({ x0: p.x + p.dx, x1: p.x + p.dx + w });
+  it('sets a name as wide as `width` says, not as its letters measure', () => {
+    const left = { sides: ['left'], measure, height: 18 };
+    const narrow = placeMarks(near, one, frame, left)[0];
+    const wide = placeMarks(near, one, frame, { ...left, width: () => 200 })[0];
+    expect(narrow.dx).toBeCloseTo(-(measure('ONE') + 9), 0);
+    expect(wide.dx).toBeLessThan(-200);
+    expect(box(wide, 200).x1).toBeLessThanOrEqual(wide.x);
+  });
+  it('tries the side a name had last first, so it stays where it was', () => {
+    expect(placeMarks(near, one, frame, { measure, height: 18 })[0].side).toBe('right');
+    expect(placeMarks(near, one, frame, { measure, height: 18, prefer: new Map([['one', 'down']]) })[0].side).toBe('down');
+    // (a side that isn't one of the chart's is no preference: a name that was on a leader finds its own way)
+    expect(placeMarks(near, one, frame, { measure, height: 18, prefer: new Map([['one', 'lead']]) })[0].side).toBe('right');
+  });
+  it('keeps a name to its own sides, where it has them: a caption over or under', () => {
+    const p = placeMarks(near, one, frame, { measure, height: 18, sidesFor: () => ['up', 'down'], prefer: new Map([['one', 'left']]) })[0];
+    expect(p.side).toBe('up');
+  });
+  it('stands a name off by its reach, and keeps the names inside it', () => {
+    const marks = [M('cap', [0, 0, 0], { priority: 90 }), M('in', [300, 0, 0])];
+    const placed = placeMarks(near, marks, frame, { measure, height: 18, sidesFor: (m) => (m.id === 'cap' ? ['up'] : null), radius: (p) => (p.id === 'cap' ? 0 : 6), reach: (p) => (p.id === 'cap' ? 120 : null) });
+    const cap = placed.find((p) => p.id === 'cap');
+    expect(cap.dy + 18).toBeLessThanOrEqual(-120);
+    expect(placed.find((p) => p.id === 'in').side).not.toBeNull();
+  });
+  it('sets a name with no side free off on a leader, where it may be, and says so', () => {
+    // (a chart whose names stand to the right, and a place with another's light there)
+    const marks = [M('mid', [0, 0, 0], { priority: 90, name: 'The Middle Of It' }), M('wall', [100, 0, 0], { priority: 10, name: '' })];
+    const off = placeMarks(near, marks, frame, { measure, height: 18, sides: ['right'] }).find((p) => p.id === 'mid');
+    expect(off).toMatchObject({ side: null, lead: null });
+    const led = placeMarks(near, marks, frame, { measure, height: 18, sides: ['right'], lead: (m) => m.id === 'mid' }).find((p) => p.id === 'mid');
+    expect(led.side).toBe('lead');
+    expect(Math.hypot(led.lead.x1, led.lead.y1)).toBeGreaterThan(Math.hypot(led.lead.x0, led.lead.y0));
+  });
+});
+
