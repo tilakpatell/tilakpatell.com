@@ -1,6 +1,6 @@
 name: CI
 
-# Every pull request to main: install, lint, test, build. The autopilot
+# Every pull request to main: install, the docs' shapes, lint, test, build. The autopilot
 # (.claude/skills/autopilot) waits for this check before it merges, and a
 # red check stops any merge from deploying something broken (deploy.yml runs
 # the same steps again on main before it publishes). Beside it, the AI's
@@ -32,6 +32,11 @@ jobs:
           cache: npm
 
       - run: npm ci
+      # the documentation's own step: every page in its shape and its order
+      # (scripts/docs-tree.mjs). Whether the change wrote its page is the
+      # Docs check's (docs.yml), which reads the pull request's body
+      - name: Docs, every page in its shape
+        run: node scripts/docs-check.mjs --tree
       - run: npm run lint
       - run: npm test
       - run: npm run coverage:bf2017

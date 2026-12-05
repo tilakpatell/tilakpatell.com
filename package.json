@@ -8,6 +8,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "test": "vitest run",
+    "docs": "node scripts/docs-check.mjs",
     "coverage:bf2017": "node scripts/bf2017-coverage.mjs --check",
     "maps:bf2017": "node scripts/bf2017-map-audit.mjs --check",
     "test:ai": "vitest run --config vitest.ai.config.js",
@@ -32,7 +33,8 @@
     "voices": "npm run voices:lines && python scripts/voices/generate.py",
     "clips:fetch": "node scripts/clips/fetch.mjs",
     "ktx2:hq": "node scripts/ktx2.mjs convert public/hq/models/barrel.glb public/hq/models/barrier.glb public/hq/models/crate.glb public/hq/models/lamp.glb public/hq/models/rocks.glb public/hq/models/shelves.glb public/hq/models/toolchest.glb public/hq/models/tyre.glb --slots normal",
-    "voices:tidy": "node scripts/voices/tidy.mjs"
+    "voices:tidy": "node scripts/voices/tidy.mjs",
+    "prepare": "node scripts/hooks/install.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d": "0.21.0",
