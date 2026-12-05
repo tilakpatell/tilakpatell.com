@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FAR, KINDS, NEAR, foesOf, jobBoard, jobsOn } from './jobs';
+import { FAR, FAR_KINDS, KINDS, NEAR, OUT, foesOf, jobBoard, jobsOn, whereOf } from './jobs';
 import { STEP_TYPES, feed, start } from './quests';
 import { LANDABLE, siteOf } from './sites/index';
 import { standable } from './sites/validity';
@@ -129,5 +129,76 @@ describe('free roam’s jobs', () => {
     const [pick, run] = job.steps;
     const d = Math.hypot(run.at[0] - pick.at[0], run.at[1] - pick.at[1]);
     expect(run.time).toBeGreaterThan(d / 7.4);
+  });
+  // ── the one more, from further out ──
+  const ways = [
+    { key: '1,0', kind: 'ruin', at: [1200, 300], found: true, far: 1237 },
+    { key: '0,1', kind: 'camp', at: [-200, 1500], found: false, far: 1513 },
+    { key: '-1,1', kind: 'wreck', at: [-900, 700], found: true, far: 1140 },
+  ];
+  const farOf = (seed, waysides = ways, o = {}) => jobBoard(siteOf('lothal'), { from: [0, 0], rand: seeded(seed), waysides, ...o }).filter((j) => FAR_KINDS.includes(j.job));
+
+  it('adds one job from further out where the ground holds a place, and leaves the three as they were', () => {
+    const site = siteOf('lothal');
+    const three = jobBoard(site, { from: site.land.at, rand: seeded(7) });
+    const four = jobBoard(site, { from: site.land.at, rand: seeded(7), waysides: ways });
+    expect(four.length).toBe(4);
+    expect(four.slice(0, 3)).toEqual(three);
+    expect(FAR_KINDS).toContain(four[3].job);
+    expect(four[3].id).toBe(`job:${site.id}:3`);
+    // (nothing out there, or nothing within OUT, or only what's as near as the board's own: the three alone)
+    expect(jobBoard(site, { from: site.land.at, rand: seeded(7), waysides: [] }).length).toBe(3);
+    expect(farOf(7, [{ key: '9,9', kind: 'camp', at: [OUT + 500, 0], found: false }])).toEqual([]);
+    expect(farOf(7, [{ key: '0,0', kind: 'camp', at: [FAR - 80, 0], found: false }])).toEqual([]);
+  });
+
+  it('makes each far job a quest the scene can run, to the place it names, and says how far and which way', () => {
+    const seen = new Set();
+    for (let seed = 1; seed < 40; seed++)
+      for (const j of farOf(seed)) {
+        seen.add(j.job);
+        for (const st of j.steps) expect(STEP_TYPES, j.job).toContain(st.type);
+        expect(j.pay, j.job).toBeGreaterThanOrEqual(2);
+        expect(j.about, j.job).toMatch(/\d(\.\d)? km to the (north|south|east|west)/);
+        const way = j.job === 'survey' ? ways[1] : j.job === 'raid' ? ways[1] : ways[2];
+        expect(j.to, j.job).toEqual(way.at);
+        expect(whereOf(j)).toEqual(way.at);
+      }
+    expect([...seen].sort()).toEqual([...FAR_KINDS].sort());
+  });
+
+  it('scouts only what you have not found, raids a camp or an outpost, strips a wreck', () => {
+    const found = ways.map((w) => ({ ...w, found: true }));
+    for (let seed = 1; seed < 30; seed++) expect(farOf(seed, found).some((j) => j.job === 'survey')).toBe(false);
+    for (let seed = 1; seed < 30; seed++) expect(farOf(seed, [ways[0]]).length).toBe(0); // (a ruin found: nothing to do there)
+    const ruin = farOf(3, [{ ...ways[0], found: false }]);
+    expect(ruin.map((j) => j.job)).toEqual(['survey']);
+  });
+
+  it('plays a raid through: out there, then the gang, each kill counted', () => {
+    let job = null;
+    for (let seed = 1; seed < 40 && !job; seed++) job = farOf(seed).find((j) => j.job === 'raid') ?? null;
+    let p = start(job);
+    expect(feed(p, job, { type: 'at', x: 0, z: 0 }).out).toEqual([]);
+    ({ progress: p } = feed(p, job, { type: 'at', x: ways[1].at[0] + 40, z: ways[1].at[1] }));
+    expect(p.step).toBe(1);
+    const shoot = job.steps[1];
+    expect(shoot.spawn.n).toBe(shoot.n);
+    expect(shoot.spawn.tag).toBe(job.id);
+    let out = [];
+    for (let i = 0; i < shoot.n; i++) ({ progress: p, out } = feed(p, job, { type: 'kill', tag: job.id }));
+    expect(out).toEqual([{ type: 'done' }]);
+  });
+
+  it('says where every job first sends you, and marks the war’s own', () => {
+    for (const id of ['tatooine', 'endor', 'lothal']) for (const j of boardOf(id, { n: 5 }).board) expect(j.to, `${id} ${j.job}`).toEqual(whereOf(j));
+    const hoth = siteOf('hoth');
+    const sworn = { side: 'rebel', war: 'gcw', owner: 'empire' };
+    const jobs = [];
+    for (let seed = 1; seed < 12; seed++) jobs.push(...jobBoard(hoth, { from: hoth.land.at, ok: okOn(hoth), rand: seeded(seed), effects: sworn, n: 5 }));
+    expect(jobs.some((j) => j.war)).toBe(true);
+    for (const j of jobs.filter((x) => x.war)) expect(['bounty', 'patrol', 'raid']).toContain(j.job);
+    // (unsworn: nobody's war)
+    expect(boardOf('hoth', { n: 5 }).board.some((j) => j.war)).toBe(false);
   });
 });

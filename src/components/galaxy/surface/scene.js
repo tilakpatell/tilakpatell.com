@@ -78,6 +78,8 @@ import { createRoam, roamGround, roamOn } from './roam';
 import { createJobs } from './jobPlay';
 import { jobsOn } from './jobs';
 import { laidOn, regionsAround, waysideAt } from './wayside';
+import { createFinds } from './finds';
+import { PIN, farOf, parts, say as sayMark, wayMark } from './compassBar';
 import { createMarks, groundBuild, groundGeometry, groundMaterial, groundMesh } from './ground';
 import { lavaFilm } from './lavaFilm';
 import { floatPose } from './floats';
@@ -590,6 +592,8 @@ export async function create(canvas, ctx) {
         }
       }
     : null;
+  // (what's out there found as you walk up to it, kept, and on the compass: finds.js)
+  const finds = roaming ? createFinds({ site, height, found: props.finds ?? [], emit }) : null;
   // (and its biome's birds, over its places: flocks.js)
   const flocks = createFlocks(site.air?.flocks, { heightAt: world.heightAt, reduced });
   if (flocks) scene.add(flocks.group);
@@ -888,7 +892,7 @@ export async function create(canvas, ctx) {
   const spawnAt = onFoot ? [...mission.start] : [landAt[0] + out.x * (shipBox.w + 2.5), landAt[1] + out.z * (shipBox.w + 2.5)];
   // free roam's work (jobs.js): anywhere dry, in reach, clear of what's built and not too steep
   const jobOk = (p) => standable(site, p) && Math.hypot(p[0] - landAt[0], p[1] - landAt[1]) < world.reach - 40 && world.normalAt(p[0], p[1])[1] > 0.85 && !world.solids.near(p[0], p[1], 6).some((o) => pushOut(o, p[0], p[1], 6));
-  jobs = createJobs({ site, on: jobsOn(site, mission), effects: ctx.effects, home: spawnAt, ok: jobOk, emit });
+  jobs = createJobs({ site, on: jobsOn(site, mission), effects: ctx.effects, home: spawnAt, ok: jobOk, emit, waysides: finds ? (from, reach) => finds.around(from[0], from[1], reach) : null });
   const you = walker(spawnAt[0], spawnAt[1], groundAt(world, ...spawnAt), onFoot ? mission.yaw : site.land.yaw + 0.5);
   const mateAt = [spawnAt[0] + out.x * 1.6, spawnAt[1] + out.z * 1.6];
   const mate = walker(mateAt[0], mateAt[1], groundAt(world, ...mateAt), you.yaw);
@@ -3352,6 +3356,7 @@ export async function create(canvas, ctx) {
     }
     const p = me().st;
     const span = Math.PI * 0.75; // the bar's half-width, in radians
+    let questFar = ''; // (how far what you're on is, for the page's line of it: props.far)
     for (const m of compassMarks) {
       const id = m.dataset.id;
       let at;
@@ -3381,16 +3386,29 @@ export async function create(canvas, ctx) {
       else if (id === 'e') at = [p.x - 1000, p.z];
       else if (id === 's') at = [p.x, p.z - 1000];
       else if (id === 'w') at = [p.x + 1000, p.z];
-      else at = site.places.find((q) => q.id === id)?.at;
+      else if (id.startsWith('way:')) {
+        // (the pool for what the far ground holds: finds.js's nearest few)
+        const way = finds?.marks[Number(id.slice(4))];
+        if (!way) {
+          setStyle(m, 'opacity', '0');
+          continue;
+        }
+        wayMark(m, way);
+        at = way.at;
+      } else at = site.places.find((q) => q.id === id)?.at;
       if (!at) continue;
       const a = wrap(Math.atan2(at[0] - p.x, at[1] - p.z) - state.cam.yaw);
-      const x = (-a / span) * 0.5 * compassW;
       const on = Math.abs(a) < span;
+      // (what you're on never leaves the bar: behind you, its mark waits at that side's end, short of where the bar fades)
+      const pinned = id === 'quest';
+      const x = (-(pinned ? Math.max(-span * PIN, Math.min(span * PIN, a)) : a) / span) * 0.5 * compassW;
       setStyle(m, 'transform', `translateX(${x.toFixed(1)}px)`);
-      setStyle(m, 'opacity', on ? (1 - (Math.abs(a) / span) ** 3).toFixed(2) : '0');
-      const d = m.querySelector('.d');
-      if (d && (state.t * 4) % 1 < 0.3) d.textContent = `${Math.round(Math.hypot(at[0] - p.x, at[1] - p.z))} m`;
+      setStyle(m, 'opacity', pinned ? '1' : on ? (1 - (Math.abs(a) / span) ** 3).toFixed(2) : '0');
+      const far = farOf(m, Math.hypot(at[0] - p.x, at[1] - p.z));
+      sayMark(parts(m).d, far);
+      if (pinned) questFar = far;
     }
+    sayMark(props.far?.current, questFar);
   }
 
   const size = { w: 1, h: 1 };
@@ -3663,6 +3681,7 @@ export async function create(canvas, ctx) {
     placer.update(t, dt, me().st);
     roam?.update(me().st.x, me().st.z);
     comeOn?.(me().st.x, me().st.z);
+    finds?.update(me().st.x, me().st.z);
     living?.update(me().st.x, me().st.z, camera, dt);
     flocks?.update(dt);
     gameLevel?.update([me().st.x, me().st.z]);

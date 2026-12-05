@@ -25,6 +25,18 @@ describe('the map’s sky', () => {
     b.dispose();
   });
 
+  it('makes a strip of a face on a cruise, by the tier’s parts, which lights nothing by itself', () => {
+    const r = fakeRenderer();
+    const b = band({ renderer: r });
+    expect(b.parts).toBe(1);
+    expect(band({ small: false, level: 'high' }).parts).toBe(4);
+    for (let i = 0; i < 12; i++) b.bakeFace(i, [0, 0, 0], undefined, [0, 2]);
+    expect(r.render).toHaveBeenCalledTimes(12);
+    expect(r.strips.every((s) => s && s[3] === fieldSize({ small: true }) / 2)).toBe(true);
+    expect(b.mesh.material.uniforms.uLit.value).toBe(0);
+    b.dispose();
+  });
+
   it('makes a face at a time, lit only once the twelfth is there', () => {
     const r = fakeRenderer();
     const b = band({ renderer: r });
