@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HANDLING, STEP, assistOf, catchUp, coastOf, easeRate, gripOf, slide, slideOff, stepsFor, stopOf } from './handling';
+import { HANDLING, STEP, assistOf, catchUp, coastOf, easeRate, gripOf, glance, GLANCE, slide, slideOff, stepsFor, stopOf } from './handling';
 
 const norm = (v) => Math.hypot(v[0], v[1], v[2]);
 // a nose turned `a` radians left of −z, level
@@ -153,5 +153,36 @@ describe('the brake on a turn', () => {
     expect(stopOf({ assist: 0.3 })).toBe(0.3);
     expect(stopOf({ assist: 1, stop: 0 })).toBe(0);
     expect(stopOf({ stop: 9 })).toBe(1);
+  });
+});
+
+describe('meeting a solid', () => {
+  const n = [0, 0, 1]; // (its face, the way out of it: +z)
+  const at = (deg) => [Math.cos((deg * Math.PI) / 180), 0, -Math.sin((deg * Math.PI) / 180)]; // (a nose `deg` into the face)
+
+  it('glances off slantwise: the nose turned along the face and a little out, at the speed along it', () => {
+    const g = glance(at(30), n, 3);
+    expect(g.to[0]).toBeGreaterThan(0.99);
+    expect(g.to[2]).toBeCloseTo(Math.sin(GLANCE.out), 9);
+    expect(g.speed).toBeCloseTo(3 * Math.cos(Math.PI / 6) * (1 - GLANCE.scrape), 9);
+  });
+
+  it('bounces back off it steeper, as it always did', () => {
+    const g = glance(at(80), n, 3);
+    expect(g.to).toBe(null);
+    expect(g.speed).toBeLessThan(0);
+    expect(glance(at(90), n, 3).speed).toBeCloseTo(3 * (1 - GLANCE.back), 9);
+  });
+
+  it('pressed against it, works the nose round along it at its rate, and dead on, not at all', () => {
+    const g = glance(at(75), n, 2, { pressed: true, dt: 0.1 });
+    expect(g.turn).toBeCloseTo(GLANCE.press * 0.1, 9);
+    expect(g.speed).toBe(2);
+    expect(g.to[0]).toBeGreaterThan(0.99);
+    expect(glance([0, 0, -1], n, 2, { pressed: true, dt: 0.1 }).to).toBe(null);
+  });
+
+  it('leaves alone a nose already going away from it', () => {
+    expect(glance(at(-20), n, 3)).toEqual({ to: null, turn: 0, speed: 3 });
   });
 });
