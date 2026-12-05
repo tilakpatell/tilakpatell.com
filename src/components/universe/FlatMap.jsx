@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { localSaves } from '../../runtime/local';
-import { readSaved, shipOfWhere } from './arrival/where';
+import { readSaved, shipNow } from './arrival/where';
+import { showWorldsAt, worldsTime } from './worldsNow';
+import { spaceTime } from '../expanse/shared/orbits';
 import MiniMap from './MiniMap';
 
 // The map when 3D is off, fails or is lost: the mini-map, interactive, with
@@ -18,8 +20,11 @@ import MiniMap from './MiniMap';
 
 export default function FlatMap({ selected = null, onSelect, saves = localSaves(), shared = true }) {
   const [ship] = useState(() => {
+    // (the worlds that go round their stars where the shared clock has them, before the saved ship is
+    // put beside the one it was left at: worldsNow.js; there is no scene here to have set it)
+    showWorldsAt(spaceTime(Date.now()));
     const where = shared ? readSaved(saves) : null;
-    return where ? shipOfWhere(where) : null;
+    return where ? shipNow(where, worldsTime()) : null;
   });
   return <MiniMap selected={selected} onSelect={onSelect} interactive ship={ship} />;
 }

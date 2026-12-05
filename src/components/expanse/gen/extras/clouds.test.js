@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { KEEP_OUTS, clearOfKeepOuts } from '../keepOuts';
+import { KEEP_OUTS, clearOfKeepOuts, keepGap } from '../keepOuts';
 import { pathSpeed, rowAt } from '../paths';
 import { UNIVERSE } from '../seed';
 import { fullSector } from '../space';
@@ -33,7 +33,7 @@ describe('clouds and life between the systems', () => {
       expect(sw.length).toBeLessThanOrEqual(Math.min(9, s.extras.pocket.length + nebulae.length));
       for (const p of s.extras.pocket) expect(sw.filter((w) => w.nebula === p.id)).toHaveLength(1);
       for (const n of nebulae.slice(0, 9 - s.extras.pocket.length))
-        if (!sw.some((w) => w.nebula === n.id)) expect(KEEP_OUTS.some((k) => len(n.at, k.at) < k.r + 9 * 200 + 0.35 * n.size)).toBe(true);
+        if (!sw.some((w) => w.nebula === n.id)) expect(KEEP_OUTS.some((k) => keepGap(k, n.at) < 9 * 200 + 0.35 * n.size)).toBe(true);
       for (const w of sw) {
         const home = [...s.extras.pocket, ...nebulae].find((n) => n.id === w.nebula);
         for (const t of [0, 3e4, 1e10]) expect(len(rowAt(w, t), home.at)).toBeLessThanOrEqual(0.35 * home.size + 1e-6);
