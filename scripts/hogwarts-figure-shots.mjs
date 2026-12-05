@@ -7,8 +7,9 @@
 //
 //   node scripts/hogwarts-figure-shots.mjs [subject …]   (all of them with none named)
 //   subjects: lineup links hall-houses cloth cloth-lamp spectate others rig you-idle you-walk you-run you-back you-side you-turn you-broom staff hall station boats
-//   links: LINKS=room:<id> | arrive:<beat> (default room:greatHall), SETTLE (ms, default 40000)
-//   lineup: LINEUP=a,b (the new bodies, each in the four houses' trim beside the old crowd's two), at arm's length and 5 m
+//   links: LINKS=room:<id> | arrive:<beat> (default room:greatHall), SETTLE (ms, default 40000);
+//     WHERE=1 lists where each in-frame link fell (call depth, target, MRT); DIFF=1 diffs one against the nearest linked ahead
+//   lineup: LINEUP=a,b (the new bodies beside the old crowd's two: one in each house's trim, or several, the houses in turn), at arm's length and 5 m
 //   TIER (default high), HOUSE (yours, default gryffindor), VIEW (default 960x600), FRAMES (default 6), STEP (default 350 ms), OUT (default lab/hogwarts/figures)
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
@@ -89,8 +90,13 @@ try {
     const link = WebGL2RenderingContext.prototype.linkProgram;
     WebGL2RenderingContext.prototype.linkProgram = function (p) {
       link.call(this, p);
-      const skinned = (this.getAttachedShaders(p) ?? []).some((sh) => /skinIndex/.test(this.getShaderSource(sh) ?? ''));
-      window.__links.push([performance.now(), skinned, Boolean(window.__inRender)]);
+      const text = (this.getAttachedShaders(p) ?? []).map((sh) => this.getShaderSource(sh) ?? '').join('\n');
+      const skinned = /skinIndex/.test(text);
+      // (the same program's text linked again: a compile made for another context, wasted)
+      let h = 0;
+      for (let i = 0; i < text.length; i++) h = (Math.imul(h, 31) + text.charCodeAt(i)) | 0;
+      window.__links.push([performance.now(), skinned, Boolean(window.__inRender), h, window.__where?.() ?? null]);
+      if (window.__keepText) window.__texts.push([Boolean(window.__inRender), text]);
     };
     // (and every frame's start, for the longest gap between two)
     window.__frames = [];
@@ -167,12 +173,15 @@ try {
     } else if (s === 'links') {
       // Shader programs linked while a set first comes into view: LINKS=room:<id> (a room entered by its id) or
       // LINKS=arrive:<beat> (the arrival from a beat), measured for SETTLE ms (default 40000). It prints the
-      // programs linked in all, those linked inside a frame's drawing (each a stall in that frame), those of
+      // programs linked in all, those linked inside a frame's drawing (each a stall in that frame), those
+      // wasted (a program's same text linked twice: compiled for a context the frame didn't use), those of
       // skinned figures, and the longest gap between two frames. Linked outside a frame is warmed ahead.
       const [kind, what] = (process.env.LINKS ?? 'room:greatHall').split(':');
       const t0 = await page.evaluate(() => {
         // (a link inside the renderer's drawing of the scene is one the frame waited for)
         const r = window.__HOGWARTS__.renderer;
+        // (where each link falls: the renderer's call depth and the target's samples and attachments)
+        window.__where = () => `d${r._callDepth} ${r.getRenderTarget() ? `rt:${r.getRenderTarget().textures?.length}x${r.getRenderTarget().samples}` : 'canvas'} mrt:${r.getMRT() ? 'yes' : 'no'}`;
         if (!r.__linksWrapped) {
           const draw = r._renderScene.bind(r);
           r._renderScene = (...a) => {
@@ -187,6 +196,7 @@ try {
         }
         return performance.now();
       });
+      if (process.env.DIFF) await page.evaluate(() => ((window.__texts = []), (window.__keepText = true)));
       if (kind === 'room') {
         await page.evaluate((id) => window.__HOGWARTS__.room(id), what);
         await page.waitForFunction((id) => window.__HOGWARTS__.state().room === id, what, { timeout: 240000 });
@@ -197,9 +207,35 @@ try {
         const f = window.__frames.filter((t) => t >= t0);
         let longest = 0;
         for (let i = 1; i < f.length; i++) longest = Math.max(longest, f[i] - f[i - 1]);
-        return { links: l.length, inFrame: l.filter((x) => x[2]).length, skinned: l.filter((x) => x[1]).length, skinnedInFrame: l.filter((x) => x[1] && x[2]).length, longestFrameMs: Math.round(longest) };
+        // (and the longest after a room's cover lifted: the frames a player sees)
+        const lifted = window.__HOGWARTS__.world.rooms?.lifted ?? t0;
+        const seen = f.filter((t) => t >= lifted);
+        let visible = 0;
+        for (let i = 1; i < seen.length; i++) visible = Math.max(visible, seen[i] - seen[i - 1]);
+        return { visibleMs: Math.round(visible), links: l.length, inFrame: l.filter((x) => x[2]).length, wasted: l.length - new Set(l.map((x) => x[3])).size, skinned: l.filter((x) => x[1]).length, skinnedInFrame: l.filter((x) => x[1] && x[2]).length, longestFrameMs: Math.round(longest) };
       }, t0);
       console.log(`links ${kind}:${what} ${tier} ${JSON.stringify(n)}`);
+      if (process.env.WHERE) console.log(await page.evaluate((t0) => JSON.stringify(window.__links.filter((x) => x[0] >= t0 && x[2]).map((x) => `${x[4]}${x[1] ? ' skinned' : ''}`)), t0));
+      // (DIFF=1: a program linked in a frame against the nearest linked outside one, the lines each has alone)
+      if (process.env.DIFF)
+        console.log(await page.evaluate(() => {
+          const out = window.__texts.filter((x) => !x[0]).map((x) => x[1].split('\n'));
+          const inn = window.__texts.filter((x) => x[0]).map((x) => x[1].split('\n'));
+          let best = null;
+          for (const a of inn.slice(0, 30))
+            for (const b of out) {
+              const bs = new Set(b);
+              const as = new Set(a);
+              const only = a.filter((l) => !bs.has(l));
+              const back = b.filter((l) => !as.has(l));
+              if (!best || only.length + back.length < best.n) best = { n: only.length + back.length, only, back, a, b };
+            }
+          if (!best) return 'none';
+          // (the first line where the two differ in order, and a few round it)
+          let i = 0;
+          while (i < best.a.length && best.a[i] === best.b[i]) i++;
+          return `frame-only:\n${best.only.slice(0, 20).join('\n')}\n---- ahead-only:\n${best.back.slice(0, 20).join('\n')}\n---- first difference at line ${i}:\nframe: ${best.a.slice(Math.max(0, i - 2), i + 4).join('\n       ')}\nahead: ${best.b.slice(Math.max(0, i - 2), i + 4).join('\n       ')}`;
+        }));
       if (kind === 'room') await page.evaluate(() => window.__HOGWARTS__.world.out?.());
       else await page.evaluate(() => window.__HOGWARTS__.world.arrival?.skip?.());
     } else if (s === 'cloth' || s === 'cloth-lamp') {
@@ -433,7 +469,8 @@ try {
         const grp = H.world.rooms.room.group;
         const rt = window.__RUNTIME__;
         const houses = ['gryffindor', 'slytherin', 'ravenclaw', 'hufflepuff'];
-        const row = [['harry', 'gryffindor'], ['hermione', 'gryffindor'], ...bodies.flatMap((b) => houses.map((h) => [b, h]))];
+        // (one body: it in each house; several: each once, the houses in turn, two of them twice)
+        const row = [['harry', 'gryffindor'], ['hermione', 'gryffindor'], ...(bodies.length === 1 ? houses.map((h) => [bodies[0], h]) : [...bodies, ...bodies.slice(0, 2)].map((b, i) => [b, houses[i % 4]]))];
         window.__row = row.map(([name, house], i) => {
           const f = figure(name, { rt, seed: i + 1, house });
           f.group.position.set((i - (row.length - 1) / 2) * 0.9, 0, -3.5);
@@ -458,7 +495,7 @@ try {
       await page.evaluate(() => {
         const H = window.__HOGWARTS__;
         const p = window.__row[2].group.getWorldPosition(new window.__row[2].group.position.constructor());
-        H.eye([p.x + 0.4, p.y + 1.25, p.z + 1.1], [p.x + 0.4, p.y + 0.9, p.z]);
+        H.eye([p.x + 0.45, p.y + 1.3, p.z + 1.6], [p.x + 0.45, p.y + 0.85, p.z]);
       });
       await page.waitForTimeout(3000);
       await strip(page, 'lineup-near');

@@ -239,7 +239,7 @@ export function placementsFor(land, i, j, { tier = 'high', rows = ROWS } = {}) {
 }
 
 // (a crown starts this share of the way up its tree: under it, only the trunk is in the way)
-const CROWN_FROM = 0.4;
+export const CROWN_FROM = 0.4;
 
 // A cell’s trees as solids for the broom: the top of each crown over the ground it stands on and its radius
 // (a little inside the kit’s, which takes in the branches’ tips), placed as the pools place them.

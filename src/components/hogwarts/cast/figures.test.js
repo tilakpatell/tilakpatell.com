@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HEIGHTS, STAND_IN, cutFor, cutOf, forgetFigures, heightOf, loadFigure, moveFor } from './figures';
+import { CROWD, HEIGHTS, STAND_IN, STUDENTS, cutFor, cutOf, forgetFigures, heightOf, loadFigure, moveFor, studentFor } from './figures';
 import CAST from '../../../../public/models/hogwarts/cast/cast.json';
 import { NAMES } from '../rules/lines';
 
@@ -29,12 +29,44 @@ describe('the cast’s figures', () => {
     const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
     await loadFigure('firstyear', { assets: { gltf }, quality: { tier: 'low' } });
-    expect(gltf.mock.calls.flat()).toEqual(['harry.lo.glb', 'harry-idle.glb', 'harry-walk.glb', 'harry-run.glb'].map((f) => `/models/hogwarts/cast/${f}`));
+    const b = STAND_IN.firstyear;
+    expect(gltf.mock.calls.flat()).toEqual([`${b}.lo.glb`, `${b}-idle.glb`, `${b}-walk.glb`, `${b}-run.glb`].map((f) => `/models/hogwarts/cast/${f}`));
     expect(fetch).not.toHaveBeenCalled();
     expect(cutFor({ quality: { tier: 'low' } })).toBe('lo');
     expect(cutFor({ quality: { tier: 'ultra' } })).toBe('hq');
     expect(cutFor({ quality: { tier: 'high' } })).toBe('mid');
     expect(cutFor(null)).toBe('mid');
+  });
+
+  it('draws the crowd, the players and the unnamed students from the school’s six, never the three leads', () => {
+    const made = STUDENTS.filter((n) => CAST.figures[n]);
+    expect(made.length).toBeGreaterThan(0);
+    expect(CROWD).toEqual(made);
+    for (const role of ['firstyear', 'student', 'student2', 'student3', 'student4', 'neville', 'malfoy', 'prefect']) expect(STUDENTS, role).toContain(STAND_IN[role]);
+    // (a seed is the same body every time; seeds side by side are not all one body)
+    const seen = new Set();
+    for (let i = 0; i < 64; i++) {
+      expect(studentFor(i)).toBe(studentFor(i));
+      expect(CROWD).toContain(studentFor(i));
+      seen.add(studentFor(i));
+    }
+    expect(seen.size).toBe(CROWD.length);
+    // (each as tall as made, between a small eleven-year-old and a tall twelve-year-old)
+    for (const n of made) {
+      expect(heightOf(n)).toBe(CAST.figures[n].height);
+      expect(heightOf(n)).toBeGreaterThanOrEqual(1.4);
+      expect(heightOf(n)).toBeLessThanOrEqual(1.55);
+    }
+  });
+
+  it('loads a crowd’s body bare, and from the small cut when asked: one file, none of its clips', async () => {
+    const gltf = vi.fn();
+    const b = CROWD[0];
+    await loadFigure(b, { assets: { gltf }, quality: { tier: 'high' } }, { bare: true, cut: 'lo' });
+    expect(gltf.mock.calls.flat()).toEqual([`/models/hogwarts/cast/${b}.lo.glb`]);
+    gltf.mockClear();
+    await loadFigure(b, { assets: { gltf }, quality: { tier: 'high' } }, { bare: true });
+    expect(gltf.mock.calls.flat()).toEqual([`/models/hogwarts/cast/${b}.glb`]);
   });
 
   it('paces the feet as locomotion reads them: still, walking, running', () => {

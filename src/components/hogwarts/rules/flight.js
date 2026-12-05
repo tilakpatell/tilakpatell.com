@@ -29,7 +29,7 @@
 //       y0, y1 (its foot and its top; open-ended if missing), cone (a taper
 //       over y1 to a point, metres: a spire, a pitched roof) and flat (its
 //       top is somewhere to land); a circle may give `at: [x, z]` for x, z
-//     steep(x, z) → the floor there is no place to land (water, a slope)
+//     steep(x, z, y) → the floor there is no place to land, for a rider at y (water, a slope, crowns)
 //     edge: { soft, hard } metres from the middle (the larger of |x| and |z|)
 //     glide: a dive gathers speed and a climb gives it back (free flight’s;
 //       the match’s Seekers were tuned without it, rules/quidditch.js)
@@ -171,7 +171,7 @@ function slice(h, input, dt, { floorAt, solids, steep, edge, glide }) {
   // something standing that you were over; slow onto it where it’s flat and
   // you land, fast down onto it and you tumble, along it and you skim it
   let floor = floorAt(p[0], p[2], p[1]);
-  let flat = !steep?.(p[0], p[2]);
+  let flat = !steep?.(p[0], p[2], p[1]);
   for (const s of solids) {
     const top = s.y1 ?? Infinity;
     if (top === Infinity || h.p[1] < top - 0.05 || !over(p, s)) continue;
