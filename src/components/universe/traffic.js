@@ -94,6 +94,8 @@ import { createFleet } from './glbFleet';
 import { grazeHit } from '../../lib/combat/hulls';
 import { grazeRadius } from '../../lib/combat/contact';
 import { drawnPose } from '../../lib/three/drawnHull';
+import { MOVERS } from './systems';
+import { ride, unride } from './worldsNow';
 import { bezier, convoyLane, dockScale, dockable, flybyLane, laneDepart, laneDock, laneLength, laneLocal, laneNear, portLane, tangent } from './lanes';
 import { DEEP, PLACES, nearestPlace, openness } from './deep';
 import { HOME_RADIUS } from './layout';
@@ -361,8 +363,9 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
   // kind (limping, in distress); `port`, one between two of a system's ports,
   // fading in where its lane starts and out at its end, with no run in or
   // out; its runs clear of `solids`. Null for an everyday civilian whose way
-  // passes near a shock (nobody new comes there while it lasts)
-  function spawn(kind, pts, flyby = false, { kinds, column = false, speed, event, dock = null, port = false, solids = SOLIDS } = {}) {
+  // passes near a shock (nobody new comes there while it lasts). `by`: the
+  // world its lane was laid round, when that goes round its star (worldsNow.js)
+  function spawn(kind, pts, flyby = false, { kinds, column = false, speed, event, dock = null, port = false, solids = SOLIDS, by = null } = {}) {
     const type = TYPES[kind];
     // the way it's heading where the lane starts and where it ends, and the
     // straight runs in and out, as far as they're clear (one coming in to
@@ -436,10 +439,11 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       return { kind: k, size: TYPES[k].size, model, offset, peelTo, roll, phase: rand() * 10, alive: true };
     });
     const len = laneLength(pts);
+    if (by) for (const p of pts) ride(by, p); // (its lane goes with the world from here; end() lets it go)
     const id = nextGroup++;
     // (its nature from its own number, not the shared rand: what flies is as it was)
     const temper = temperament(seeded(id * 7919 + 17));
-    const g = { id, kind, type, members, pts, len, runIn, runOut, total: len + runIn + runOut, t: 0, flyby, said: false, speed: speed ?? type.speed, event, dock, port, fadeIn, fadeOut, peel, flee: 0, weave: 0, k: 0, in: dirIn, out: dirOut, temper, solids, off: { x: 0, y: 0, z: 0 }, veerFrom: null, veerRun: 0, slow: 0, mode: 'hold', over: 0, gone: 1 };
+    const g = { id, kind, type, members, pts, len, runIn, runOut, total: len + runIn + runOut, t: 0, flyby, said: false, speed: speed ?? type.speed, event, dock, port, fadeIn, fadeOut, peel, flee: 0, weave: 0, k: 0, in: dirIn, out: dirOut, temper, solids, off: { x: 0, y: 0, z: 0 }, veerFrom: null, veerRun: 0, slow: 0, mode: 'hold', over: 0, gone: 1, by };
     live.push(g);
     return g;
   }
@@ -526,6 +530,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
 
   function end(g) {
     for (const m of g.members) if (m.alive) give(m.kind, m.model);
+    if (g.by) g.pts.forEach(unride);
     live.splice(live.indexOf(g), 1);
   }
 
@@ -589,6 +594,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
         // out in the open between places it crosses the space round you
         let pts = null;
         let dock = null;
+        let by = null;
         if (ship && openness(ship.x, ship.y, ship.z) > 0.5) pts = laneNear(ship, rand);
         else {
           const near = ship ? nearestPlace(ship.x, ship.y, ship.z) : { place: null, gap: 0 };
@@ -600,8 +606,10 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
             if (!pts) dock = null;
           }
           if (place && !pts) pts = TYPES[kind].big || rand() < 0.7 ? laneLocal(place, rand, { high: TYPES[kind].big }) : laneDepart(place, rand);
+          // (a lane laid round a world that goes round its star goes with it while it is flown: worldsNow.js)
+          if (pts && MOVERS.includes((port ?? place).id)) by = (port ?? place).id;
         }
-        if (pts) spawn(kind, pts, false, { dock });
+        if (pts) spawn(kind, pts, false, { dock, by });
       }
       // now and then, something comes to you (only while you're flying)
       if (ship && clock >= nextFlyby) {

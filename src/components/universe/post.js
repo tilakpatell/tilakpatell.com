@@ -505,7 +505,8 @@ const FINAL = {
         // so at speed they smear into one streak and not five copies of the
         // picture stepped apart (the stars' beads, a planet's ripples)
         vec2 d = uv - uCenter;
-        float k = uRush * smoothstep(0.1, 0.75, length(d * vec2(uAspect, 1.0)));
+        // (none of it near the ship: it and its exhaust stay sharp, the smear is out at the edges)
+        float k = uRush * smoothstep(0.24, 0.9, length(d * vec2(uAspect, 1.0)));
         float j = noise(uFrame + vec2(41.0, 7.0));
         vec3 acc = lin;
         for (int i = 1; i <= 6; i++) acc += scene(uv - d * (k * 0.0094 * (float(i) - j)));
