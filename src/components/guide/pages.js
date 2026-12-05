@@ -747,7 +747,7 @@ export const PAGES = {
   },
   '/terminal': {
     keys: [{ rows: [['Enter', 'Run a command'], ['Tab', 'Complete'], ['↑ ↓', 'Walk the history'], ['Ctrl+L', 'Clear']] }],
-    tips: [['Commands', 'Type help. Try worlds, order66, deathstar or language.']],
+    tips: [['Commands', 'Type help. Try worlds, order66, deathstar or language.'], ['The screen', 'Lines decode as they print, and a command that fails tears the picture. Motion: Reduced in the settings holds it still.']],
   },
   '/travel': {
     tips: [
