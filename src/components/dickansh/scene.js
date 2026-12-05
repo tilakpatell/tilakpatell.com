@@ -59,6 +59,7 @@ export async function create(canvas, ctx) {
   const { renderer } = gl;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.info.autoReset = false;
   let onEvent = ctx.onEvent ?? (() => {});
   const tell = (e) => onEvent(e);
 
@@ -399,6 +400,10 @@ export async function create(canvas, ctx) {
     get frames() {
       return frames;
     },
+    // what the last frame cost: { calls, triangles } (the QA scripts' too)
+    get drawn() {
+      return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
+    },
     resize(w, h) {
       gl.setSize(w, h);
       ratio = gl.ratio;
@@ -473,6 +478,7 @@ export async function create(canvas, ctx) {
         if (q || seen) onScreen(q);
         seen = Boolean(q);
       }
+      renderer.info.reset(); // (counted across the composer's passes: `drawn`)
       composer.render(dt);
       frames += 1;
       gl.watch(now);
