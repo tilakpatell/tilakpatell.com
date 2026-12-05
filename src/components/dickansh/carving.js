@@ -9,6 +9,7 @@
 //   lotus, a rearing yali, a creeper), each with its raised frame; a box's
 //   UVs pick one with ./craft-style offsets (panelUV)
 // granite() → the plain stone's colour, a tile GRANITE_M metres a side
+// flags() → { map, normalMap }: the forecourt's slabs, FLAGS_M metres a tile
 // frieze() → { map, normalMap }: a band of hamsas and creeper that repeats
 //   along its length, FRIEZE_M metres a repeat
 // panelUV(geo, cell) → the box geometry with every face showing panel `cell`
@@ -212,6 +213,55 @@ export function granite() {
     g.fill();
   }
   return stone(flat, 47);
+}
+
+// the forecourt's paving: granite slabs laid in courses of their own widths,
+// each a shade of its own, the joints sunk and their edges worn round; a
+// tile FLAGS_M metres a side
+export const FLAGS_M = 4;
+export function flags() {
+  const N = 1024;
+  const px = N / FLAGS_M;
+  const [h, g] = canvas(N);
+  const r = rng(53);
+  g.fillStyle = 'rgb(40,40,40)';
+  g.fillRect(0, 0, N, N);
+  // (courses across, each 0.6 to 1 m deep; slabs along, 0.8 to 1.6 m; the last of each made to fit, so it tiles)
+  const rows = [];
+  for (let y = 0; y < N - 0.55 * px; ) {
+    const d = (0.6 + r() * 0.4) * px;
+    rows.push([y, Math.min(d, N - y)]);
+    y += d;
+  }
+  rows[rows.length - 1][1] = N - rows[rows.length - 1][0];
+  const tone = [];
+  for (const [y, d] of rows) {
+    const shift = r() * px;
+    for (let x = -shift; x < N; ) {
+      const w = (0.8 + r() * 0.8) * px;
+      const v = 175 + r() * 60;
+      tone.push([x, y, w, d, v]);
+      g.fillStyle = `rgb(${v},${v},${v})`;
+      // (drawn twice where it runs off the right, so the tile wraps)
+      for (const off of [0, N]) {
+        g.beginPath();
+        g.roundRect(x + 4 - off, y + 4, w - 8, d - 8, 10);
+        g.fill();
+      }
+      x += w;
+    }
+  }
+  // the wear: a few chips and hollows
+  for (let k = 0; k < 260; k++) {
+    g.fillStyle = `rgba(${r() < 0.5 ? '60,60,60' : '230,230,230'},${0.15 + r() * 0.2})`;
+    g.beginPath();
+    g.arc(r() * N, r() * N, 2 + r() * 14, 0, Math.PI * 2);
+    g.fill();
+  }
+  const [soft, sg] = canvas(N);
+  sg.filter = 'blur(2.5px)';
+  sg.drawImage(h, 0, 0);
+  return { map: stone(soft, 57), normalMap: reliefOf(soft, 2.4) };
 }
 
 // a box's every face showing one of the sheet's four panels (0 to 3)

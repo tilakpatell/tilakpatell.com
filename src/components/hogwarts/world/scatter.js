@@ -11,7 +11,8 @@
 //     on: 'forest' | 'moor' | 'lawn' | 'lakeside' | 'steep' | 'strand' (the ground it grows on,
 //       its density weighted by how much of that ground a point is)
 //     per100: items a hundred square metres of it; kind 'grass': dropped on low, halved on mid
-//     reach: how far its pool draws it (its far stand-ins to there), by tier
+//     reach: how far its pool draws it (its far stand-ins to there), by tier; a 'grass' kind or a row marked
+//       `cover` is drawn to the cover's (REACH.cover, BANDS.cover)
 //   CLEAR: [{ at, r } | { at, rx, rz, turn } | { line, r }]: where nothing grows (the castle, the pitch, the
 //     buildings, the bridges’ lines), from the places
 //   placementsFor(land, i, j, { tier }) → [{ model, x, y, z, yaw, scale, tint }] (pure, seeded by the cell)
@@ -71,7 +72,7 @@ export const ROWS = [
   { model: 'Birch_3', on: 'lawn', per100: 0.012, clump: 3, spread: 7, scale: [0.9, 1.3], slope: 0.7, tint: BIRCH },
   { model: 'Pine_4', on: 'lawn', per100: 0.006, clump: 2, spread: 6, scale: [1.2, 1.7], slope: 0.9, tint: LONE_PINE },
   // the moor: heather in clumps, straw-coloured grass, boulders
-  { model: 'Bush_Common', on: 'moor', per100: 1.2, clump: 6, spread: 5, scale: [0.6, 1.1], slope: 1, tint: HEATHER },
+  { model: 'Bush_Common', on: 'moor', per100: 1.2, clump: 6, spread: 5, scale: [0.6, 1.1], slope: 1, tint: HEATHER, cover: true },
   { model: 'Grass_Wispy_Short', on: 'moor', per100: 0.8, clump: 5, spread: 4, scale: [0.8, 1.2], slope: 1, kind: 'grass', tint: STRAW },
   { model: 'Rock_Big_1', on: 'moor', per100: 0.012, clump: 2, spread: 6, scale: [0.7, 1.4], slope: 1.4, tint: STONE },
   { model: 'Pine_4', on: 'moor', per100: 0.008, clump: 3, spread: 9, scale: [1.1, 1.6], slope: 1, tint: LONE_PINE },
@@ -98,9 +99,14 @@ export const TREES = {
 
 // how far each pool draws its items (its far stand-ins out to here), by tier:
 // the forest’s pines out to where the canopy (canopy.js) takes over
-export const REACH = { forest: { low: 170, mid: 220, high: 260, ultra: 320 } };
+export const REACH = { forest: { low: 170, mid: 220, high: 260, ultra: 320 }, cover: { low: 70, mid: 110, high: 140, ultra: 200 } };
 // (and the near bands: a pine’s whole model only close, its LOD1 to here)
-export const BANDS = { forest: { low: [20, 70], mid: [28, 90], high: [34, 100], ultra: [45, 140] } };
+export const BANDS = { forest: { low: [20, 70], mid: [28, 90], high: [34, 100], ultra: [45, 140] }, cover: { low: [15, 45], mid: [25, 70], high: [30, 90], ultra: [45, 130] } };
+// The ground's cover (the grasses, the ferns, the pebbles, the moor's heather): knee-high at most, so past a
+// stone's throw it is the ground's own colour under it that shows, and the pools' own bands (their whole model
+// to 70 m on high, their LOD1 to 220, their far stand-ins to 440) drew it across every hill in view. Looking
+// over the moor to the forest that was 1.8 M triangles on high, the heather and the grass most of it. Each
+// shrinks away to its reach, so no edge is seen: REACH.cover and BANDS.cover, above.
 
 const at = (id) => placeById(id).at;
 export const CLEAR = [
@@ -240,7 +246,9 @@ export function treesIn(land, i, j, { tier = 'high' } = {}) {
 }
 
 export function createScatter({ kitFor, tier = 'high' } = {}) {
-  const reachOf = new Map(ROWS.filter((r) => r.reach).map((r) => [r.model, r.reach]));
+  // (a model's pool is one for all its rows: the heather's bush is the forest's undergrowth too, which the forest's
+  // dark under the canopy hides past the cover's reach)
+  const reachOf = new Map(ROWS.filter((r) => r.reach || r.kind === 'grass' || r.cover).map((r) => [r.model, r.reach ?? 'cover']));
   return createKitScatter({
     kitFor,
     tier,

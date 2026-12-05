@@ -18,6 +18,10 @@
 //   to the second and what to say when neither plays it)
 // quadCss(w, h, q) → the CSS transform that lays a w × h box on the four
 //   corners q = [x, y] × 4 (top left, top right, bottom right, bottom left)
+// wallAfter(shows, news) → what the party's wall shows once a player's news
+//   (newsOf) is in: 'still' (the still, till it plays), 'playing' (YouTube's
+//   player from then on, paused or not) or 'refused' (it won't play here)
+// stillOf(pick) → a still of a video ({ kind, id }) to show till it plays
 
 export const DRIFT = 1.5; // seconds a player may be out before it's put right
 const ID = /^[\w-]{11}$/;
@@ -62,6 +66,17 @@ export function newsOf(raw) {
   const time = typeof info?.currentTime === 'number' && Number.isFinite(info.currentTime) ? info.currentTime : null;
   return { state, time, error };
 }
+
+// (a still is shown only till the player plays: it's never over YouTube's
+// player while it plays)
+export function wallAfter(shows, news) {
+  if (news?.error != null) return 'refused';
+  if (news?.state === 1) return 'playing';
+  return shows;
+}
+// (YouTube's own still, 4:3 with the bars in it: laid 16:9 to cover, it's
+// the picture and nothing of the bars)
+export const stillOf = (pick) => (pick?.kind !== 'list' && ID.test(String(pick?.id)) ? `https://i.ytimg.com/vi/${pick.id}/hqdefault.jpg` : null);
 
 export function videoOf(text) {
   const s = String(text ?? '').trim();

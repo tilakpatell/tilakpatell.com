@@ -3,8 +3,10 @@
 // boxes is a dozen draws), neon signs and painted cutouts on canvases, and
 // strings of things (marigold garlands, fairy lights) as one draw a string.
 //
-// createKit() → { mat(name, opts), glow(name, hex, k), add(shape, mat, at),
+// createKit({ bead }) → { mat(name, opts), glow(name, hex, k), add(shape, mat, at),
 //   addGeo(geo, mat, at), beads(points, hexes, r, glow), build(parent), keep, dispose }
+//   (`bead`: how round a bead is, its icosahedron's detail: 1, eighty
+//   triangles; 0, twenty, for low detail, where a bead is a few pixels)
 // `at`: { p: [x, y, z], r: [x, y, z], s: [x, y, z] | number }; shapes are
 // a metre across: 'box', 'cyl', 'cone', 'sphere', 'half' (a dome), 'ring'
 // neonSign(kit, lines, opts) → a mesh: tubes of light on a dark board
@@ -29,7 +31,7 @@ const plain = (g) => {
   return out;
 };
 
-export function createKit() {
+export function createKit({ bead = 1 } = {}) {
   const own = [];
   const keep = (x) => (own.push(x), x);
   const mats = new Map();
@@ -71,7 +73,7 @@ export function createKit() {
     },
     // a string of beads along points: one draw however long
     beads(points, hexes, r = 0.08, glowK = 0) {
-      unit.bead ??= keep(new THREE.IcosahedronGeometry(1, 1));
+      unit.bead ??= keep(new THREE.IcosahedronGeometry(1, bead));
       const m = glowK ? keep(new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })) : keep(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }));
       const im = new THREE.InstancedMesh(unit.bead, m, points.length);
       const c = new THREE.Color();
