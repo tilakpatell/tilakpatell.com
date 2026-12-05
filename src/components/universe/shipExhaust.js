@@ -16,6 +16,10 @@ const WAKE = {
 const WAKE_WIDTH = 0.5;
 const BOOSTER = { core: '#fff6e2', life: 0.32 };
 const AFT = [0, 0, 1];
+// The cruiser's cans: a flame as wide as a can's mouth, from just inside it
+// (its glow sits on the can's back, and a flame from there shows a gap).
+const CAN_R = 0.03;
+const CAN_IN = new THREE.Vector3(0, 0, -0.008);
 
 export function createShipExhaust({ parent, engines }) {
   let model = null;
@@ -39,15 +43,17 @@ export function createShipExhaust({ parent, engines }) {
     if (!bank) return;
     engines.remove(bank.handle);
     for (const trail of bank.wakes) {
-      trail.mesh.removeFromParent();
-      trail.dispose();
+      trail?.mesh.removeFromParent();
+      trail?.dispose();
     }
   }
 
   function bankFor(list, look) {
     if (!model || !list.length) return null;
     const handle = engines.add(kind, model.pivot, { list, aft: AFT, size: { z: BUILT } });
+    // (a nozzle that's one section of a band, `wake: false`, leaves none: the band's few that do stand for it)
     const wakes = list.map((e) => {
+      if (e.wake === false) return null;
       const trail = createTrail(capPlume({ ...look, length: LENGTH, width: WAKE_WIDTH * e.r * (e.heightRatio ?? 1) * LENGTH / BUILT }));
       trail.setColors(e.colour, look.core);
       parent.add(trail.mesh);
@@ -60,7 +66,7 @@ export function createShipExhaust({ parent, engines }) {
     if (!main) return;
     const list = engineList(main.list, tier, glow);
     engines.set(main.handle, { list });
-    main.wakes.forEach((trail, i) => trail.setColors(list[i].colour, main.look.core));
+    main.wakes.forEach((trail, i) => trail?.setColors(list[i].colour, main.look.core));
   }
 
   function setNozzles(list) {
@@ -71,7 +77,7 @@ export function createShipExhaust({ parent, engines }) {
 
   function clear() {
     for (const bank of [main, boosters]) {
-      if (bank) for (const trail of bank.wakes) trail.clear();
+      if (bank) for (const trail of bank.wakes) trail?.clear();
     }
     cleared = true;
   }
@@ -80,6 +86,7 @@ export function createShipExhaust({ parent, engines }) {
     if (!bank) return;
     for (let i = 0; i < bank.wakes.length; i++) {
       const trail = bank.wakes[i];
+      if (!trail) continue;
       // Fitted boosters can move when their mounts settle against the loaded hull.
       nozzle.fromArray(bank.list[i].at).applyMatrix4(local);
       stern.fromArray(bank.list[i].aft ?? AFT).transformDirection(local);
@@ -105,17 +112,17 @@ export function createShipExhaust({ parent, engines }) {
     mounted(cans) {
       if (!model) return;
       const list = cans?.length
-        ? cans.map((can) => ({ at: model.pivot.worldToLocal(can.getWorldPosition(new THREE.Vector3())).toArray(), r: 0.018, colour: '#7dff9a' }))
+        ? cans.map((can) => ({ at: model.pivot.worldToLocal(can.getWorldPosition(new THREE.Vector3())).add(CAN_IN).toArray(), r: CAN_R, colour: '#7dff9a' }))
         : MOUNTED_ENGINES[kind];
       if (list) setNozzles(list);
     },
     fit(modules) {
       remove(boosters);
       boosters = null;
-      // (each exhaust its own colour and fire: a booster's and a racing pipe's burn apart)
+      // (each exhaust its own colour, fire and mouth: a booster's and a racing pipe's burn apart)
       if (modules?.nozzles?.length) {
         boosters = bankFor(
-          modules.nozzles.map((at, i) => ({ at, r: 0.012, colour: modules.nozzleColors?.[i] ?? modules.boosterColor ?? '#ffb15c', style: modules.nozzleStyles?.[i] ?? modules.boosterStyle ?? 'rocket' })),
+          modules.nozzles.map((at, i) => ({ at, r: modules.nozzleRadii?.[i] ?? 0.012, colour: modules.nozzleColors?.[i] ?? modules.boosterColor ?? '#ffb15c', style: modules.nozzleStyles?.[i] ?? modules.boosterStyle ?? 'rocket' })),
           BOOSTER,
         );
         if (boosters) engines.set(boosters.handle, { power: 0 });
@@ -135,7 +142,7 @@ export function createShipExhaust({ parent, engines }) {
       if (!model) return;
       const lit = model.group.visible ? power : 0;
       if (main) engines.set(main.handle, { throttle, boost, power: lit, reach: model.modules?.flame ?? 1 });
-      if (boosters) engines.set(boosters.handle, { throttle: 1, boost, power: boost * lit });
+      if (boosters) engines.set(boosters.handle, { throttle: 1, boost, power: (main?.handle?.now?.boost ?? boost) * lit });
       if (!lit) {
         if (!cleared) clear();
         return;
@@ -146,15 +153,18 @@ export function createShipExhaust({ parent, engines }) {
       toParent.copy(parent.matrixWorld).invert();
       local.multiplyMatrices(toParent, model.pivot.matrixWorld);
       eye.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(toParent);
-      updateWake(main, dt, t, throttle * (0.7 + 0.3 * boost) * lit, 1 + 1.3 * boost * (model.modules?.flame ?? 1));
-      updateWake(boosters, dt, t, boost * lit, 1 + boost);
+      // (the wake goes by where the flames have got to, not the throttle: it grows with them)
+      const drive = main?.handle?.now?.throttle ?? throttle;
+      const burn = main?.handle?.now?.boost ?? boost;
+      updateWake(main, dt, t, drive * (0.7 + 0.3 * burn) * lit, 1 + 1.3 * burn * (model.modules?.flame ?? 1));
+      updateWake(boosters, dt, t, burn * lit, 1 + burn);
     },
     clear,
     get colour() {
       return glow ?? main?.list[0].colour ?? '#8fd0ff';
     },
     get meshes() {
-      return [...(main?.wakes ?? []), ...(boosters?.wakes ?? [])].map((trail) => trail.mesh);
+      return [...(main?.wakes ?? []), ...(boosters?.wakes ?? [])].filter(Boolean).map((trail) => trail.mesh);
     },
     dispose() {
       remove(main);

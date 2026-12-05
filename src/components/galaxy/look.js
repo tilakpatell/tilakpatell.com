@@ -19,11 +19,14 @@
 // up to 960 across on a large screen, so a thin bolt’s glow holds still.
 // Measured at a forced Endor battle (scripts/galaxy-bloom-check.mjs): the
 // darkest half of a dogfight 0.022, of a panorama 0.0004 (from 0.033–0.044).
+// It was the house’s bright pass before there was one (lib/three/bloom), and
+// keeps its numbers as measured: its own knee and falloff, and no peak, so
+// the sun and a battle’s bolts glow as they did on the check.
 
 export const LOOK = {
   art: 'own',
   tone: 'none',
-  bloom: Object.freeze({ threshold: 1.4, knee: 0.5, strength: 0.5, radius: 0, falloff: Object.freeze([1, 0.6, 0.3, 0.12, 0.04]), flareMax: 1.6, cap: 960 }),
+  bloom: Object.freeze({ threshold: 1.4, knee: 0.5, strength: 0.5, radius: 0, falloff: Object.freeze([1, 0.6, 0.3, 0.12, 0.04]), peak: Infinity, flareMax: 1.6, cap: 960 }),
   why: {
     art: 'drawn in code: the planets, the stars, the lanes, most ships and the fleets; the few models take the house’s shade',
     tone: 'the universe map’s lens (universe/post.js) tone-maps and grades the picture in its last pass, so the renderer maps none',

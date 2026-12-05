@@ -467,12 +467,13 @@ export function createHallWalk({ hall, camera, scene, reduced = false, onSeat = 
       // the tub: up to your face for a handful
       munching = Math.max(0, munching - dt);
       const lift = munching > 0 ? Math.sin((1 - munching / MUNCH) * Math.PI) : 0;
-      hand.visible = cam.first;
-      tub.visible = Boolean(me) && !cam.first;
-      if (cam.first) {
+      // (popcorn is the picture hall's: nobody carries a tub round the island)
+      hand.visible = cam.first && at === home;
+      tub.visible = Boolean(me) && !cam.first && at === home;
+      if (hand.visible) {
         hand.position.set(0.3 - lift * 0.2, -0.4 + lift * 0.22 + Math.sin(t * 1.3) * 0.003, -0.62 + lift * 0.22);
         hand.rotation.set(0.12 + lift * 0.5, -0.25, 0.04 - lift * 0.2);
-      } else if (me) carry(tub, me, lift * 0.45);
+      } else if (tub.visible) carry(tub, me, lift * 0.45);
       // the others: eased to where the room says they are, moved as the pace they came at
       const k = 1 - Math.exp(-dt * 9);
       for (const o of others.values()) {

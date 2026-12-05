@@ -19,6 +19,8 @@ import { createChallenges } from './challenges';
 import { DAD, newDad, stepDad } from './companions';
 import { buildCity } from './city';
 import { addRoofs } from './roofs';
+import { createYardKit } from './yardKit';
+import { createHouseKit } from './houseKit';
 import { anyOf, standing } from './foes';
 import { createVillains } from './villains';
 import { createFlightFx } from './fx';
@@ -32,6 +34,7 @@ import { createFleet } from './cars';
 import { createFigureCull } from './figureCull';
 import { LINES } from './lines';
 import { createNpcs } from './npcs';
+import { createParks } from './parkKit';
 import { buildHall } from './hall';
 import { createCavalryScene } from './cavalryScene';
 import { hallTalkers } from './inside';
@@ -80,7 +83,13 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
   // the cast drawn only where it can be seen (./figureCull.js)
   const figureCull = createFigureCull(scene, { tier: engine.tier });
   const city = buildCity(world, { small, tier: engine.tier, fleet });
+  const yards = createYardKit(world, { tier: engine.tier, small, fleet }); // (the suburb's yards, under the city's group so the mirror turns them)
+  city.group.add(yards.group);
+  const houses = createHouseKit(world, city, { tier: engine.tier }); // (the suburb's houses from the city kit's modules, near)
+  city.group.add(houses.group);
   const landmarks = await buildLandmarks(world, city.uniforms);
+  const parks = createParks(world, { tier: engine.tier }); // (the parks and squares, ./parkKit.js: under the city's group, so the mirror city has them)
+  city.group.add(parks.group);
   scene.add(ground.group, city.group, landmarks.group);
   // the hall's inside (./hall.js), drawn in its own zone at the plaza's place
   const hall = buildHall();
@@ -292,6 +301,9 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     engine.exposure = L.exposure;
     ground.setNight(L.night);
     city.setNight(L.night);
+    parks.setNight(L.night);
+    yards.setNight(L.night);
+    houses.setNight(L.night);
     landmarks.setNight(L.night);
     hall.setNight(L.night);
     clouds.setLook(L.cloud);
@@ -320,6 +332,9 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     dim = d;
     ground.setDimension({ water: d.water, tint: d.tint });
     city.setDimension({ ruins: d.ruins, tint: d.tint });
+    parks.setDimension(d);
+    yards.setDimension(d);
+    houses.setDimension(d);
     city.streetLife.group.visible = d.crowd !== 'none'; // (the burnt and the drowned city: no car at a kerb, no shop open)
     for (const g of mirrored()) if (g) g.scale.x = d.mirror ? -1 : 1;
     npcs.setHidden(d.crowd === 'none');
@@ -864,6 +879,9 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     course.update(sim.gates, sim.photo, t);
     ground.update(t);
     city.update(t, look?.night ?? 0, zone === 'city' ? camera : null);
+    if (zone === 'city') parks.update(t, camera, frameDt);
+    yards.update(zone === 'city' ? camera : null, Math.min(0.1, frameDt));
+    houses.update(zone === 'city' ? camera : null, Math.min(0.1, frameDt));
     fleet.end();
     // coming down through the air from space, fast: the air in front of him burns
     const altNow = zone === 'space' ? altitudeOf(h) : h.p[1];
@@ -915,6 +933,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     // a tower's or a house's damage, drawn (./demolish.js; `mending`: Cecil's crews on it)
     setDamage(key, d, mending = false) {
       if (city.setDamage(key, d)) ruins.mark(key, d, city.boxOf(key), mending);
+      if (key.startsWith('h:')) houses.hurt(Number(key.slice(2)), d);
     },
     get zone() {
       return zone;
@@ -954,7 +973,10 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
       course.dispose();
       ghosts.dispose();
       city.streets.dispose();
+      parks.dispose();
       city.roofs.dispose();
+      yards.dispose();
+      houses.dispose();
       skyLife.dispose();
       waterLife.dispose();
       city.streetLife.dispose();

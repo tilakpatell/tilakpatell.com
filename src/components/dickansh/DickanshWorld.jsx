@@ -335,7 +335,8 @@ export default function DickanshWorld({ museum, photos = [] }) {
                 </>
               )}
             </p>
-            {!walking && (
+            {/* (the name in full only where nothing else is to be read: the gate, and the island from afar) */}
+            {!walking && focus === -1 && !sheet && (
               <h1 className="dk-hud-title">
                 Dickansh <span>&amp;</span> Deekbeggers Universe
               </h1>

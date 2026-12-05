@@ -1486,6 +1486,16 @@ Not done in code: the trees are still the kit’s low-poly models; the cards’ 
 - **A tree on mid that high did not have** (the arrival’s path, mid-frame before the lake): the scatter thinned mid’s grass by halving its count, which shifted every later row’s random numbers, trees included. Every tier now walks high’s numbers and keeps a share (`scatter.js`), so mid and low are subsets of high and mid’s trees are high’s (tested).
 - `scripts/hogwarts-outside-shots.mjs`: the extra wait for the ground’s scans is gone, as `at=` visits load them at once again since #1538.
 
+### Greenhouse three inside (`claude/hogwarts-outside-9-l`)
+
+`outside9-greenhouse.webp`: main on the left; from the door, and the bench at arm’s length, `high`, 15:00. Mid and up, no draw or byte added; low as it was:
+
+- **The pots**: terracotta each a shade of its own by where it stands, a paler rim, the body darker and greener toward its damp foot, a fine grain to the clay (they were one flat orange).
+- **The plants**: each blade a pale midrib and a darker edge, two greens down the bench, the light through them from behind.
+- **The benches**: the great doors’ weathered oak, so the castle timber’s grain and joints read (they were the house’s darkest, one brown).
+- **The glasshouse**: its iron a painted green that takes a highlight and rusts a hand up from the ground; its glass grimy toward the sills and in soft patches, glossy where clean (`placed.js`’s `glazed`, `fine`).
+- **The floor and the far doorway** (`outside9-greenhouse-floor.webp`, main on the left): the lawn’s grass blades grew up through the floor, a spiky turf between the benches; under the glass (`ground.js`’s `underGlass`, tested) the ground map now paints no grass and a packed gravel floor, darker and damp under the benches, so neither the blades nor the lawn’s scans stand there. The glasshouse model’s doorways were painted pure black, a flat hole at the gable’s middle: they are an oak door of boards now (`glazed`). Professor Sprout’s door stands beside it, and offers “Professor Sprout’s office” from inside since the rooms lane registered the room.
+
 ## Rooms, round nine (2026-12-05)
 
 ### Cloth, limewash, stone grain, worked timber (#1507)
@@ -1583,6 +1593,26 @@ Low is equal or cheaper in every room; high inside its budgets.
 Through the door the outside lane puts in greenhouse three's far gable (room `sprout-office`): a low warm room of earthen plaster and flags, a potting bench under a glazed opening into the glasshouse, pots and seed trays, a chest of seed drawers whose labels can be read, pressed specimens framed, herbs drying from the beams, an iron stove with a copper kettle, a patched hat on a peg, muddy boots and footprints from the door. Her evenings are spent there (`rules/people.js`); the Map has it (`rules/paths.js`). 38 draws on high, 35 on low, 9k triangles; no console errors.
 ![](rooms9e-sprout-office.webp)
 ![](rooms9e-sprout-details.webp)
+
+### Rooms 9f: the door's cover for shader links (`claude/hogwarts-rooms-9-f`)
+
+Going through a door linked a room's shader programs in the frames you then saw (the hitch at every door): three links a program the first time a mesh is drawn, and the runtime cannot link them ahead in this version. `rooms/host.js` now holds a black veil over the eye while the room is drawn for real and the eye turns through it a quarter at a time (and, for a room that brings things in late, the Great Hall, waits for them to a cap and turns again); the veil lifts when two frames running come in inside budget, or at a cap (1.5 s and ten frames), and fades. Measured with a copy of the figures lane's `links` probe that also counts the links inside a visible frame after the veil lifts (software GL in this container, so the frame times compare only with each other):
+
+| room | tier | links in all, main → this | linked in a visible frame after the room shows, main → this | longest frame after, ms, main → this |
+| --- | --- | --- | --- | --- |
+| Great Hall | high | 46 → 60 | 36 → 14 | 2,533 → 2,731 |
+| Gryffindor common room | high | 50 → 47 | 36 → 2 | 2,546 → 1,384 |
+| Professor McGonagall's office | high | 29 → 31 | 17 → 0 | 904 → 779 |
+| Great Hall | low | 53 → 54 | 50 → 14 | 698 → 418 |
+| Gryffindor common room | low | 24 → 25 | 21 → 0 | 676 → 95 |
+| Professor McGonagall's office | low | 16 → 19 | 13 → 0 | 312 → 68 |
+
+What is left in the Great Hall links over the six seconds after the veil, one or two at a time, mostly not the figures': small programs in pairs that recur, a material put on again (the look's once-a-second adoption of what arrives, likely) or a variant switching. Not chased here.
+
+### Rooms 9g: the Great Hall's plates on mid (`claude/hogwarts-rooms-9-g`)
+
+At a seat's height on mid every place's plate was a flat disc of mirror gold showing the night through the windows: a dark blue oval. Now a dish with a rim and a well, in a burnished gold lit by the candles (mid and up; low keeps its disc). The near benches and tables hold at this distance. +35k triangles on mid (the hall at about 700k of 800k), no draws. Before and after, mid, 19:00, from a seat:
+![](rooms9g-feast-plates-mid.webp)
 
 ### The forest path’s lanterns (`claude/hogwarts-outside-9-i`)
 

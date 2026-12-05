@@ -337,8 +337,9 @@ export default function Universe({ ask = false }) {
   };
 
   // into a place: the selected one (Enter, E), or a station whose sign was
-  // clicked (`to`: somewhere inside it to go on to, a star system through the gate)
-  const go = (u, to = u?.to) => {
+  // clicked (`to`: somewhere inside it to go on to, a star system through the gate);
+  // flown down into (the scene's dive), its fade in the `colour` of the cloud it came through
+  const go = (u, to = u?.to, { colour = null } = {}) => {
     if (!u || leaving || trip.current) return;
     setCharting(false);
     stopTour();
@@ -348,7 +349,7 @@ export default function Universe({ ask = false }) {
       return;
     }
     audioContext(); // inside the press, so the way out can sound
-    setLeaving({ id: u.id, mode: plan.mode });
+    setLeaving({ id: u.id, mode: plan.mode, ...(colour && plan.mode === 'dive' ? { colour } : {}) });
     if (plan.mode === 'jump') {
       // the page changes under the jump's dark. Into the galaxy, its page
       // and scene are fetched now, and the jump's tunnel is held from the
@@ -722,7 +723,7 @@ export default function Universe({ ask = false }) {
         pocket={pocket.pocket}
         selected={selected}
         onSelect={select}
-        onOpen={(id) => go(byId(id))}
+        onOpen={(id, o) => go(byId(id), undefined, o)}
         handle={map}
         frozen={Boolean(leaving) || (menu.open && !online.on)}
         quiet={quiet}

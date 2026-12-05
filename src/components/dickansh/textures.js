@@ -177,31 +177,86 @@ function fit(g, text, max, size, weight = 700, family = 'Cinzel, Georgia, serif'
   } while (g.measureText(text).width > max && s > 12);
 }
 
-// an exhibit's plaque: brass on black, the wing, the title, its number
-export async function plaqueTexture({ wing, title, number }) {
-  await fonts();
-  const [c, g] = canvas(1024, 512);
+// an exhibit's plaque: black enamel in a brass border, the letters brass:
+// its number, its title as large as the plate allows, its wing. Drawn in a
+// plate of 1024 × 512 units, whatever size it comes out at.
+function drawPlaque(g, { wing, title, number }) {
   g.fillStyle = INK;
+  g.fillRect(0, 0, 1024, 512);
+  const sheen = g.createLinearGradient(0, 0, 0, 512);
+  sheen.addColorStop(0, 'rgba(255,236,200,0.07)');
+  sheen.addColorStop(0.5, 'rgba(255,236,200,0)');
+  g.fillStyle = sheen;
   g.fillRect(0, 0, 1024, 512);
   const grd = g.createLinearGradient(0, 0, 1024, 512);
   grd.addColorStop(0, '#f6d27a');
-  grd.addColorStop(0.5, '#b8862e');
+  grd.addColorStop(0.5, '#c4923a');
   grd.addColorStop(1, '#f2c562');
   g.strokeStyle = grd;
-  g.lineWidth = 14;
-  g.strokeRect(18, 18, 988, 476);
+  g.lineWidth = 12;
+  g.strokeRect(16, 16, 992, 480);
   g.lineWidth = 3;
-  g.strokeRect(44, 44, 936, 424);
+  g.strokeRect(40, 40, 944, 432);
+  // a small lozenge either side of the number, as the floor has
   g.fillStyle = grd;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  fit(g, number.toUpperCase(), 820, 34, 600);
+  fit(g, number.toUpperCase(), 700, 42, 600);
+  const nw = g.measureText(number.toUpperCase()).width;
   g.fillText(number.toUpperCase(), 512, 112);
-  fit(g, title, 860, 92);
-  g.fillText(title, 512, 250);
-  g.fillStyle = '#e9d9b8';
-  fit(g, wing.toUpperCase(), 860, 36, 600);
-  g.fillText(wing.toUpperCase(), 512, 380);
+  for (const side of [-1, 1]) {
+    const x = 512 + side * (nw / 2 + 44);
+    g.beginPath();
+    g.moveTo(x - 16, 110);
+    g.lineTo(x, 102);
+    g.lineTo(x + 16, 110);
+    g.lineTo(x, 118);
+    g.fill();
+  }
+  fit(g, title, 880, 112);
+  g.fillText(title, 512, 262);
+  g.fillRect(392, 338, 240, 2);
+  g.fillStyle = '#eadbbb';
+  fit(g, wing.toUpperCase(), 860, 42, 600);
+  g.fillText(wing.toUpperCase(), 512, 398);
+}
+
+export async function plaqueTexture(plate) {
+  await fonts();
+  const [c, g] = canvas(1024, 512);
+  drawPlaque(g, plate);
+  return texture(c);
+}
+
+// every plaque on one sheet, `cols` across, each `cell` pixels: one texture
+// and one draw for all the lecterns (./museum.js cuts it up)
+export async function plaqueSheet(plates, { cell = [768, 384], cols = 4 } = {}) {
+  await fonts();
+  const [c, g] = canvas(cell[0] * cols, cell[1] * Math.ceil(plates.length / cols));
+  plates.forEach((plate, i) => {
+    g.save();
+    g.translate((i % cols) * cell[0], Math.floor(i / cols) * cell[1]);
+    g.scale(cell[0] / 1024, cell[1] / 512);
+    g.beginPath();
+    g.rect(0, 0, 1024, 512);
+    g.clip();
+    drawPlaque(g, plate);
+    g.restore();
+  });
+  return texture(c);
+}
+
+// a soft round patch, white fading to nothing: light pooled on a floor, or
+// (drawn black) the shadow under what stands on it
+export function discTexture() {
+  const [c, g] = canvas(128);
+  const grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grd.addColorStop(0, 'rgba(255,255,255,1)');
+  grd.addColorStop(0.35, 'rgba(255,255,255,0.72)');
+  grd.addColorStop(0.7, 'rgba(255,255,255,0.2)');
+  grd.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 128, 128);
   return texture(c);
 }
 

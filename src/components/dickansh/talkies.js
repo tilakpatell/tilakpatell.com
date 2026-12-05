@@ -12,11 +12,16 @@
 // ./universe.js; stills: the film's stills, already loaded for the ring)
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { budget } from '../../lib/device';
 import { sharpen } from '../../lib/three/textures';
+import { bamboo, bench, box, rod, stood } from './craft';
+import { buildFoyer } from './foyer';
+import { ROWS, RADIUS, RAIL, SEATS, reelAt } from './hall';
+import { buildSeats } from './seats';
 import { WORDS, catenary, paintSign, say } from './signs';
-import { buildTerrace, bulbFrame, edgeRail, tint, worldPose } from './terrace';
-import { RADIUS, RAIL, SEATS, reelAt } from './hall';
+import { buildStage } from './stage';
+import { carpet, surfaces, weaveNormal } from './surfaces';
+import { buildTerrace, bulbFrame, edgeRail, worldPose } from './terrace';
 import { rng } from './textures';
 
 const SCREEN = { w: 11, h: 11 * (9 / 16), y: 4.7, z: -6.4 };
@@ -46,23 +51,45 @@ function streaks() {
   return t;
 }
 
-const cyl = (r0, r1, h, x, y, z, seg = 10) => new THREE.CylinderGeometry(r0, r1, h, seg).translate(x, y + h / 2, z);
-const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
+// the fans' cut-out and the HOUSE FULL board (./hall.js's plan has a walker go round each)
+const CUT_AT = { x: -8.3, z: 0.9, turn: 0.5 };
+const FULL_AT = { x: 8.4, z: 3.4, turn: -0.5 };
+
+// the carpet's wear: paler where the feet go (in at the door, down both
+// aisles, behind the last row, along each row's knee room), a warm pool by
+// each row's light, and a few stains nobody got out
+function wornCarpet() {
+  const r = rng(301);
+  const stains = Array.from({ length: 9 }, () => [(r() - 0.5) * 18, (r() - 0.5) * 18, 0.5 + r() * 0.9]);
+  const lane = (d, wide) => Math.exp(-((d / wide) ** 2));
+  return (x, z) => {
+    let worn = Math.max(lane(Math.abs(x) - 5.75, 0.75) * (z > -4.6 ? 1 : 0), lane(z - 5.7, 0.9) * (Math.abs(x) < 6.4 ? 1 : 0), lane(z, 0.8) * (x < -5 ? 1 : 0));
+    for (const row of ROWS) worn = Math.max(worn, 0.6 * lane(z - row + 0.85, 0.3) * (Math.abs(x) < 5.2 ? 1 : 0));
+    let k = 0.86 + 0.26 * worn + 0.05 * Math.sin(x * 3.1 + z * 1.7) * Math.sin(z * 2.3 - x);
+    for (const [sx, sz, sr] of stains) k -= 0.22 * lane(Math.hypot(x - sx, z - sz), sr);
+    let warm = 0;
+    for (const row of ROWS) for (const s of [-1, 1]) warm = Math.max(warm, lane(Math.hypot(x - s * 5.25, z - row - 0.06), 0.55));
+    // (worn pile is greyer as well as paler)
+    return [k * (1 + 0.5 * warm), k * (1 + 0.1 * worn + 0.3 * warm), k * (1 + 0.16 * worn + 0.08 * warm)];
+  };
+}
 
 export function build({ kit, stills = [], poster, doors = [] }) {
   const disposables = [];
   const keep = (x) => (disposables.push(x), x);
   const r = rng(131);
-  // (a floor you walk on, the camera low over it: a little less polish than
-  // the island's, or each light above is a glare at your feet)
-  const boards = keep(kit.floor.clone());
-  boards.roughness = 0.46;
-  const group = buildTerrace({ radius: RADIUS, kit: { ...kit, floor: boards }, keep });
+  const mats = surfaces({ keep });
+  const b = bench(mats.sizes);
+  const weave = budget().tier === 'low' ? null : keep(weaveNormal());
+  // a cinema's carpet, wall to wall: the island's polished stone ends at the stair
+  const rug = carpet();
+  keep(rug.map);
+  if (rug.normalMap) keep(rug.normalMap);
+  const carpetMat = keep(new THREE.MeshStandardMaterial({ map: rug.map, normalMap: rug.normalMap, vertexColors: true, roughness: 0.96 }));
+  const group = buildTerrace({ radius: RADIUS, kit, keep, floor: { material: carpetMat, metres: rug.metres, shade: wornCarpet() } });
   let beamMat = null;
-  const matte = []; // painted wood, cloth and iron: one mesh, many colours
-  const gilt = [];
 
-  // the screen, on a low stage, in its frame
+  // the screen, on its stage, in its masking
   const order = ORDER.filter((i) => stills[i]);
   // (two plain sheets, the next still fading in over the one that's up)
   const first = stills[order[0]] ?? null;
@@ -81,20 +108,14 @@ export function build({ kit, stills = [], poster, doors = [] }) {
   // no see-through blend to write it with), and the page's player shows
   // through the canvas there, behind whoever stands in front of it
   const holeMat = keep(new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, blending: THREE.NoBlending, toneMapped: false, fog: false }));
-  matte.push(tint(box(SCREEN.w + 0.5, SCREEN.h + 0.5, 0.2, 0, SCREEN.y, SCREEN.z - 0.14), 0x120806), tint(box(15.6, 0.5, 2.4, 0, 0.25, SCREEN.z + 0.2), 0x3a1a10));
-  // the curtains, drawn back in pleats, and the pelmet over them
-  for (const s of [-1, 1]) {
-    const cur = new THREE.PlaneGeometry(2.1, 7.3, 28, 1);
-    const p = cur.attributes.position;
-    for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 13) * 0.13);
-    cur.computeVertexNormals();
-    matte.push(tint(cur.translate(s * 6.75, 4.15, SCREEN.z + 0.12), 0xa3101f));
-  }
-  matte.push(tint(box(15.8, 0.95, 0.55, 0, 8.25, SCREEN.z + 0.1), 0x7a0a14));
-  gilt.push(box(15.8, 0.09, 0.57, 0, 7.8, SCREEN.z + 0.1));
+  // the stage, the curtains drawn back, the pelmet over them (./stage.js)
+  const stage = buildStage({ b, screen: SCREEN, weave, keep });
+  group.add(stage.group);
 
   // the marquee, on the pelmet, and its bulbs
-  matte.push(tint(box(MARQUEE.w + 0.36, MARQUEE.h + 0.36, 0.16, 0, MARQUEE.y, MARQUEE.z - 0.1), 0x2a0608));
+  b.add('paint', 0x2a0608, box(MARQUEE.w + 0.36, MARQUEE.h + 0.36, 0.16, 0, MARQUEE.y, MARQUEE.z - 0.1));
+  // (and what it stands on: two struts down to the pelmet's head)
+  for (const s of [-1, 1]) b.add('wood', 0x3a1a10, box(0.16, 0.5, 0.16, s * 5.2, 8.9, MARQUEE.z - 0.14));
   const marqueeMat = keep(new THREE.MeshStandardMaterial({ color: 0x8f0f1a, roughness: 0.7, emissive: 0xffffff, emissiveIntensity: 0 }));
   const marquee = new THREE.Mesh(keep(new THREE.PlaneGeometry(MARQUEE.w, MARQUEE.h)), marqueeMat);
   marquee.position.set(0, MARQUEE.y, MARQUEE.z);
@@ -105,16 +126,14 @@ export function build({ kit, stills = [], poster, doors = [] }) {
   const q = new THREE.Quaternion();
   const col = new THREE.Color();
 
-  // three rows of red seats, their backs to you
+  // three rows of tip-up seats, their backs to you, numbered
   // (where ./hall.js says they are: a walker sits in what's drawn)
-  for (const { x, z } of SEATS) {
-    matte.push(tint(box(1.0, 0.16, 0.9, x, 0.52, z), 0xb3122e), tint(box(1.0, 0.8, 0.16, x, 0.92, z + 0.45), 0x9c0f26), tint(box(0.9, 0.44, 0.12, x, 0.22, z + 0.1), 0x1a0c0a));
-    for (const s of [-1, 1]) matte.push(tint(box(0.09, 0.3, 0.8, x + s * 0.55, 0.72, z), 0x2a1410));
-  }
+  group.add(buildSeats({ seats: SEATS, weave, keep }));
 
-  // the projector on its stand, two reels on its side, and its beam
-  matte.push(tint(cyl(0.07, 0.11, 2.0, 0, 0, LENS.z + 0.55, 10), 0x1c1c1e), tint(box(0.72, 0.56, 1.0, 0, 2.4, LENS.z + 0.6), 0x2b2b30), tint(new THREE.CylinderGeometry(0.13, 0.16, 0.3, 16).rotateX(Math.PI / 2).translate(0, LENS.y, LENS.z + 0.05), 0x0c0c0e));
-  for (const dz of [0.32, 0.92]) matte.push(tint(new THREE.CylinderGeometry(0.34, 0.34, 0.07, 22).rotateZ(Math.PI / 2).translate(0.42, 2.92, LENS.z + dz), 0x3a3a40));
+  // the booth and its projector, the ticket window, the shows' board, the
+  // streamers and the marigolds (./foyer.js), and the projector's beam
+  const foyer = buildFoyer({ b, lens: LENS, marquee: MARQUEE, keep });
+  group.add(foyer.group);
   {
     // four sides of the light, from the lens to the screen's corners
     const near = [[-0.1, -0.06], [0.1, -0.06], [0.1, 0.06], [-0.1, 0.06]].map(([x, y]) => [LENS.x + x, LENS.y + y, LENS.z]);
@@ -166,8 +185,6 @@ export function build({ kit, stills = [], poster, doors = [] }) {
   paper.frustumCulled = false;
   group.add(paper);
 
-  const woodMat = keep(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }));
-
   // the fans' cut-out, on bamboo, a marigold garland round it
   const cut = new THREE.Group();
   const CUT = { w: 3.6, h: 5.4, base: 1.0 };
@@ -177,12 +194,12 @@ export function build({ kit, stills = [], poster, doors = [] }) {
     const board = new THREE.Mesh(keep(new THREE.PlaneGeometry(CUT.w, CUT.h)), keep(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.75, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.22, side: THREE.DoubleSide })));
     board.position.y = CUT.base + CUT.h / 2;
     cut.add(board);
-    const poles = [];
-    for (const x of [-CUT.w / 2 + 0.3, 0, CUT.w / 2 - 0.3]) poles.push(tint(cyl(0.06, 0.07, CUT.base + CUT.h + 0.3, x, 0, -0.12, 8), 0xb08a4a));
-    for (let y = 1.2; y < CUT.base + CUT.h; y += 1.6) poles.push(tint(new THREE.CylinderGeometry(0.05, 0.05, CUT.w, 8).rotateZ(Math.PI / 2).translate(0, y, -0.2), 0xb08a4a));
-    const frame = new THREE.Mesh(keep(mergeGeometries(poles)), woodMat);
-    poles.forEach((g) => g.dispose());
-    cut.add(frame);
+    // (lashed bamboo behind it: three uprights, a cross-piece every few feet, a prop to the floor)
+    stood(b, { x: CUT_AT.x, z: CUT_AT.z, turn: CUT_AT.turn }, () => {
+      for (const x of [-CUT.w / 2 + 0.3, 0, CUT.w / 2 - 0.3]) b.add('wood', 0xb89a56, bamboo([x, 0, -0.12], [x, CUT.base + CUT.h + 0.3, -0.12], 0.065));
+      for (let y = 1.2; y < CUT.base + CUT.h; y += 1.6) b.add('wood', 0xa98a48, bamboo([-CUT.w / 2 - 0.1, y, -0.21], [CUT.w / 2 + 0.1, y + 0.04, -0.21], 0.05));
+      for (const x of [-1.1, 1.1]) b.add('wood', 0xa98a48, bamboo([x, 0, -1.7], [x, 4.3, -0.26], 0.05));
+    });
     const top = CUT.base + CUT.h;
     const pts = [
       ...catenary(new THREE.Vector3(-CUT.w / 2, top, 0.08), new THREE.Vector3(CUT.w / 2, top, 0.08), 0.75, 30),
@@ -196,8 +213,8 @@ export function build({ kit, stills = [], poster, doors = [] }) {
     });
     cut.add(garland);
   }
-  cut.position.set(-8.3, 0, 0.9);
-  cut.rotation.y = 0.5;
+  cut.position.set(CUT_AT.x, 0, CUT_AT.z);
+  cut.rotation.y = CUT_AT.turn;
   group.add(cut);
 
   // the board nobody minds reading: HOUSE FULL
@@ -206,13 +223,13 @@ export function build({ kit, stills = [], poster, doors = [] }) {
   const fullBoard = new THREE.Mesh(keep(new THREE.PlaneGeometry(2.1, 1.3)), fullMat);
   fullBoard.position.set(0, 1.55, 0.04);
   full.add(fullBoard);
-  const legs = [tint(box(2.2, 1.4, 0.05, 0, 1.55, 0), 0x4a2812)];
-  for (const s of [-1, 1]) legs.push(tint(cyl(0.04, 0.05, 2.2, s * 0.85, 0, 0.02, 8), 0x6a3a1c), tint(new THREE.CylinderGeometry(0.04, 0.05, 2.0, 8).rotateX(0.5).translate(s * 0.85, 0.9, -0.5), 0x6a3a1c));
-  const easel = new THREE.Mesh(keep(mergeGeometries(legs)), woodMat);
-  legs.forEach((g) => g.dispose());
-  full.add(easel);
-  full.position.set(8.4, 0, 3.4);
-  full.rotation.y = -0.5;
+  full.position.set(FULL_AT.x, 0, FULL_AT.z);
+  full.rotation.y = FULL_AT.turn;
+  stood(b, FULL_AT, () => {
+    b.add('wood', 0x4a2812, box(2.24, 1.44, 0.05, 0, 1.55, 0), box(2.3, 0.07, 0.09, 0, 0.84, 0.03));
+    for (const s of [-1, 1]) b.add('wood', 0x6a3a1c, rod([s * 0.85, 0, 0.06], [s * 0.78, 2.3, -0.02], 0.045, 8), rod([s * 0.85, 0, -0.95], [s * 0.78, 2.1, -0.04], 0.04, 8));
+    b.add('wood', 0x6a3a1c, rod([-0.85, 0.5, -0.6], [0.85, 0.5, -0.6], 0.03, 6));
+  });
   group.add(full);
 
   // and what paid for the tickets: red sandalwood, stacked
@@ -232,14 +249,10 @@ export function build({ kit, stills = [], poster, doors = [] }) {
   // the rail round the floor's edge: brass posts and a rope, where a walker
   // is turned back (./hall.js's RAIL), so the edge is a thing you can see
   // (not where the screen's wall stands; open at the door to the stair: ./routes.js)
-  gilt.push(...edgeRail({ radius: RAIL + 0.08, doors, clear: (x, z) => z < -6.2 }));
+  b.add('brass', 0xffffff, edgeRail({ radius: RAIL + 0.08, doors, clear: (x, z) => z < -6.2 }));
 
-  const wood = new THREE.Mesh(keep(mergeGeometries(matte)), woodMat);
-  matte.forEach((g) => g.dispose());
-  group.add(wood);
-  const brass = new THREE.Mesh(keep(mergeGeometries(gilt)), kit.gold);
-  gilt.forEach((g) => g.dispose());
-  group.add(brass);
+  // each surface's parts as one mesh: timber, iron, plaster, paint, brass
+  for (const surface of b.surfaces()) group.add(b.mesh(surface, surface === 'brass' ? kit.gold : mats[surface], keep));
 
   // the screen's own light on the seats
   // (near white: whoever walks under it keeps their own colours)
@@ -261,6 +274,8 @@ export function build({ kit, stills = [], poster, doors = [] }) {
   };
   const both = (a, b) => ({ te: `${a.te}  ·  ${b.te}`, en: `${a.en}  ·  ${b.en}` });
   const ready = Promise.all([
+    mats.ready,
+    foyer.ready,
     paintSign({
       w: 1280,
       h: 256,

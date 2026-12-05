@@ -84,6 +84,13 @@ const SHOTS = {
   // (a tenements block hit: its box again, cracked, till it's mended)
   brickruin: { drive: [['go', [768, 3, 772], -2.64, 'air'], ['ruin', [735, 735], 1, 0.7], ['wait', 900]], pitch: -0.04 },
   levystreet: { drive: [['dim', 'burnt'], ['go', [768, 3, 772], -2.64, 'air'], ['wait', 1500]], time: 'night', pitch: -0.04 },
+  // the parks and squares (./parks.js, ./parkKit.js): the big park from a path by its bandstand, from the air and at night, the market, the sports ground by the school, the green belt's path
+  park: { p: [-240, 3, -772], mode: 'air', yaw: Math.PI, pitch: -0.06 },
+  parkhigh: { p: [-240, 110, -690], mode: 'air', yaw: Math.PI, pitch: -0.62 },
+  parknight: { p: [-240, 3, -772], mode: 'air', yaw: Math.PI, pitch: -0.06, time: 'night' },
+  market: { p: [-160, 3.5, 116], mode: 'air', yaw: Math.PI, pitch: -0.1 },
+  sports: { p: [-2610, 14, -236], mode: 'air', yaw: Math.PI, pitch: -0.3 },
+  belt: { p: [-1684, 3, -150], mode: 'air', yaw: Math.PI, pitch: -0.05 },
   streetnight: { p: [40, 18, 200], mode: 'air', yaw: Math.PI, pitch: -0.22, time: 'night' },
   downtown: { p: [-300, 140, 600], mode: 'air', yaw: Math.PI * 0.9, pitch: -0.12 },
   // what stands on the roofs (./roofs.js, ./roofKit.js): downtown's from 60 m over them by day; the skyline from 1,400 m at night
@@ -91,6 +98,10 @@ const SHOTS = {
   highnight: { p: [-900, 1400, 1500], mode: 'air', yaw: Math.PI * 0.85, pitch: -0.45, time: 'night' },
   high: { p: [-900, 1400, 1500], mode: 'air', yaw: Math.PI * 0.85, pitch: -0.45 },
   suburb: { p: [-2060, 30, 330], mode: 'air', yaw: Math.PI, pitch: -0.25 },
+  // the yards (./world/yardKit.js): down the Graysons' street at head height, by night, and over the back yards
+  yards: { p: [-2022, 2.6, 249], mode: 'air', yaw: -Math.PI / 2 - 0.25, pitch: -0.06 },
+  yardsnight: { p: [-2036, 3.2, 243], mode: 'air', yaw: -0.55, pitch: -0.1, time: 'night' },
+  yardsback: { p: [-2075, 22, 315], mode: 'air', yaw: Math.PI * 0.85, pitch: -0.55 },
   river: { p: [1150, 25, 600], mode: 'air', yaw: Math.PI, pitch: -0.05 },
   // the sky and the water alive (./skyLife.js, ./waterLife.js): the beach by the pier, the river south from the third bridge, the birds and the helicopter over downtown, the marina and the sea
   beach: { p: [-30, 4, 2180], mode: 'air', yaw: -Math.PI * 0.45, pitch: -0.08 },

@@ -104,6 +104,15 @@ describe('the parts bolted on', () => {
     expect(srb.nozzles).toHaveLength(2);
     expect(srb.nozzles[0][0]).toBeCloseTo(-srb.nozzles[1][0], 6); // (a mirror pair)
     expect(srb.boosterColor).toBeTruthy();
+    // a ship with a fuel of its own burns it in whatever's strapped on: the cruiser's rockets and pipes are portal green
+    const green = buildModules('cruiser', { ...STOCK_LOADOUT, booster: 'srb' }, ENGINES.cruiser);
+    expect(green.boosterColor).toBe('#7dff9a');
+    expect(green.boosterColor).not.toBe(srb.boosterColor);
+    expect(buildModules('cruiser', { ...STOCK_LOADOUT, thrusters: 'racing' }, ENGINES.cruiser).boosterColor).toBe('#7dff9a');
+    expect(buildModules('cruiser', STOCK_LOADOUT, ENGINES.cruiser).boosterColor).toBeNull();
+    green.dispose();
+    // (a repulsor pushes, it doesn't burn: a short tongue, not an ion drive's needle)
+    expect(buildModules('xwing', { ...STOCK_LOADOUT, booster: 'repulsor' }, ENGINES.xwing).boosterStyle).toBe('pulse');
     expect(buildModules('falcon', { ...STOCK_LOADOUT, booster: 'afterburner' }, ENGINES.falcon).flame).toBeGreaterThan(1);
     expect(buildModules('rv', { ...STOCK_LOADOUT, guns: 'twin' }, ENGINES.rv).muzzles).toHaveLength(2);
     const fusion = buildModules('cruiser', { ...STOCK_LOADOUT, guns: 'fusion' }, ENGINES.cruiser);
