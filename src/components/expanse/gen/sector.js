@@ -21,6 +21,9 @@
 //   a beacon: { id: 'beacon:E:sx,sz:<side>', at (the point), side }
 // beaconsOf(sx, sz, seed, sy = 0) → { n, e, s, w }: makeSector's beacons on the middle layer, the
 //   same rule at the sector's height elsewhere
+// legacyLead(universe, sx, sz, most, { whole }) → [{ i, at, seed }]: where makeSector puts that sector's
+//   first `most` systems and the seed of each, with no system built (the sky's far stars: space.js's
+//   leadSystems, whose test holds it to the whole sector); whole: each as makeSector's own row instead
 // neighbours(sx, sz) → [[sx, sz]…] the four edge neighbours, n e s w
 // facing(a, b) → the side of a ([sx, sz]) that faces b, an edge neighbour
 
@@ -116,6 +119,32 @@ function dart(rng, cx, cz, clear) {
     if (clear.every((c) => level(at, c.at) >= c.r)) return at;
   }
   return null;
+}
+
+// makeSector's own darts for its systems, and no more of it: the same stream read the same way
+// (the factions' names first, as it draws them), stopped at `most`
+export function legacyLead(universe, sx, sz, most = Infinity, { whole = false } = {}) {
+  const out = [];
+  if ((!sx && !sz) || !(most > 0)) return out;
+  const id = sectorId(sx, sz);
+  const seed = sectorSeed(universe, sx, sz);
+  const rng = rngOf(seed);
+  const d = Math.max(Math.abs(sx), Math.abs(sz));
+  const [cx, cz] = [sx * SECTOR, sz * SECTOR];
+  const clear = [...keepOuts(sx, sz), ...Object.values(beaconsOf(sx, sz, seed)).map((b) => ({ at: b.at, r: BEACON_GAP }))];
+  const local = localFactions(rng, id, d);
+  const band = factionBand(d);
+  const count = int(rng, 8, 24);
+  for (let k = 0; k < count && out.length < most; k++) {
+    const at = dart(rng, cx, cz, clear);
+    if (!at) continue;
+    at[1] = range(rng, -500, 500);
+    clear.push({ at, r: GAP });
+    const i = out.length;
+    const sSeed = systemSeed(seed, i);
+    out.push(whole ? systemAt(sSeed, { id, i, at, d, band, local }) : { i, at, seed: sSeed });
+  }
+  return out;
 }
 
 export function makeSector(universe, sx, sz) {
