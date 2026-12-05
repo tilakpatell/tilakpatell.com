@@ -10,7 +10,9 @@
 //
 // buildVenue({ detail }) → { scene, screen, spots, portal,
 //   shot(cue, t) → { pos, look, fov } (the entry’s camera), update(dt, t,
-//   cue), fire(what), setPower(p), setView(px), ready, dispose }
+//   cue, beat), fire(what), setPower(p), setView(px), ready, dispose }
+// `beat`: the music's clock (./beatclock.js clockAt): the floor, the crowd,
+// the hero, the beams and the rave (./herorave.js) all move on it
 // `fire`: 'confetti', 'glitter', 'fireworks', 'boom', 'poppers', 'flashmob'
 
 import * as THREE from 'three';
@@ -29,6 +31,8 @@ import { partyLights } from './herolights';
 import { beamGeometry, beamMaterial, searchlight } from './herobeams';
 import { makeFx } from './herofx';
 import { THRONE, buildThrone } from './herothrone';
+import { buildRave } from './herorave';
+import { BPM } from './hero';
 
 export const FLOOR = { x: 0, z: 8, w: 18, d: 16 };
 export const DAIS = new THREE.Vector3(THRONE.x, THRONE.top, THRONE.z); // (his throne: ./herothrone.js)
@@ -53,23 +57,60 @@ void main() {
   gl_Position = projectionMatrix * v;
 }`;
 
+// the floor on the music's clock (./beatclock.js): `mode` 0 the groove (its
+// colours a new set each bar, every tile kicked on the beat), 1 a build (one
+// saffron, a muggulu's dots and lotus lines drawn out from his throne as it
+// goes), 2 the drop (rings out from the throne on every beat, the tiles
+// flipping, a new colour each beat), 3 a break (deep, breathing slow)
 const FLOOR_FS = /* glsl */ `
 varying vec2 vUv;
 varying float vDist;
 uniform float time;
+uniform float hit;
+uniform float phase;
+uniform float beatN;
+uniform float bar;
+uniform float mode;
+uniform float u;
 uniform vec2 tiles;
+uniform vec2 centre;
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+vec3 hue(float x) { return 0.5 + 0.5 * cos(6.2832 * (x + vec3(0.0, 0.33, 0.67))); }
 void main() {
   vec2 g = vUv * tiles;
   vec2 cell = floor(g);
   vec2 f = fract(g);
   float r = h(cell);
-  float beat = pow(abs(sin(time * 3.1416 * 2.133)), 6.0);
-  float wave = sin(length(cell - tiles * 0.5) * 0.9 - time * 4.0);
-  float on = step(0.45, 0.5 + 0.5 * sin(time * (1.0 + r * 2.0) + r * 30.0));
-  vec3 col = 0.5 + 0.5 * cos(6.2832 * (r * 0.25 + time * 0.08 + wave * 0.08 + vec3(0.0, 0.33, 0.67)));
+  vec2 c = cell + 0.5 - centre;
+  float dist = length(c);
+  float ang = atan(c.y, c.x);
   float border = smoothstep(0.0, 0.07, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
-  col *= (0.25 + 1.6 * max(on, 0.5 + 0.5 * wave) + beat * 0.8) * border;
+  vec3 col;
+  float k;
+  if (mode < 0.5) {
+    float wave = sin(dist * 0.9 - time * 4.0);
+    float on = step(0.45, 0.5 + 0.5 * sin(time * (1.0 + r * 2.0) + r * 30.0));
+    col = hue(fract(bar * 0.137) + r * 0.18 + wave * 0.06);
+    k = 0.25 + 1.6 * max(on, 0.5 + 0.5 * wave) + hit * 0.9;
+  } else if (mode < 1.5) {
+    // the muggulu: rice-flour dots on every tile, the lotus's lines drawn out from the throne
+    vec2 m = g - centre;
+    float md = length(m);
+    float petal = abs(fract(md * 0.42 + 0.22 * cos(atan(m.y, m.x) * 8.0)) - 0.5);
+    float line = smoothstep(0.06, 0.0, petal - 0.02) * step(md, u * 13.0);
+    float pip = smoothstep(0.16, 0.06, length(f - 0.5));
+    col = mix(vec3(1.0, 0.45, 0.06), vec3(1.0, 0.95, 0.8), line);
+    k = 0.18 + pip * 0.5 + line * 2.4 + hit * 0.35 * u;
+  } else if (mode < 2.5) {
+    float ring = smoothstep(1.1, 0.0, abs(dist - phase * 15.0));
+    float check = mod(cell.x + cell.y + beatN, 2.0);
+    col = hue(fract(bar * 0.137 + beatN * 0.31) + ring * 0.25);
+    k = 0.75 + 2.0 * max(ring, check * hit) + hit * 0.9;
+  } else {
+    col = mix(vec3(0.16, 0.08, 0.7), vec3(0.6, 0.15, 0.9), 0.5 + 0.5 * sin(dist * 0.6 - time));
+    k = 0.15 + 0.45 * (0.5 + 0.5 * sin(time * 1.5 + dist * 0.5));
+  }
+  col *= k * border;
   // the disco ball’s specks, going round
   vec2 p = (vUv - 0.5) * tiles;
   float a = atan(p.y, p.x) + time * 0.6;
@@ -92,7 +133,7 @@ const hash = (n) => {
 const ease = (u) => u * u * (3 - 2 * u);
 const lerp = (a, b, k) => a + (b - a) * k;
 
-export async function buildVenue({ detail = 'high' } = {}) {
+export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const low = detail === 'low';
   const fxScale = low ? 0.35 : detail === 'mid' ? 0.65 : 1;
   const kit = createKit();
@@ -187,7 +228,7 @@ export async function buildVenue({ detail = 'high' } = {}) {
   }
 
   // the dance floor: LED tiles, a gold rim, the hero’s dais in the middle
-  const floorMat = kit.keep(new THREE.ShaderMaterial({ vertexShader: FLOOR_VS, fragmentShader: FLOOR_FS, uniforms: { time: { value: 0 }, tiles: { value: new THREE.Vector2(FLOOR.w, FLOOR.d) } } }));
+  const floorMat = kit.keep(new THREE.ShaderMaterial({ vertexShader: FLOOR_VS, fragmentShader: FLOOR_FS, uniforms: { time: { value: 0 }, hit: { value: 0 }, phase: { value: 0 }, beatN: { value: 0 }, bar: { value: 0 }, mode: { value: 0 }, u: { value: 0 }, tiles: { value: new THREE.Vector2(FLOOR.w, FLOOR.d) }, centre: { value: new THREE.Vector2(FLOOR.w / 2 + THRONE.x - FLOOR.x, FLOOR.d / 2 - (THRONE.z - FLOOR.z)) } } }));
   const floor = new THREE.Mesh(kit.keep(new THREE.PlaneGeometry(FLOOR.w, FLOOR.d)), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(FLOOR.x, FLOOR_TOP, FLOOR.z);
@@ -364,6 +405,7 @@ export async function buildVenue({ detail = 'high' } = {}) {
   const fx = [];
   const fxOf = (o) => (fx.push(o), scene.add(o.points), o);
   move(buildThrone(kit, scene, { dais, fx: fxOf }));
+  const rave = buildRave(kit, scene, { detail, fx: fxOf, fire: (what) => fire(what), time: beamTime });
   const fountains = [];
   for (let z = CARPET_END + 0.5; z < GATE_Z - 1; z += 3) for (const s of [-1, 1]) fountains.push([s * 2.4, 0.1, z]);
   for (const [x, z] of [[-9.6, 0], [9.6, 0], [-9.6, 16.2], [9.6, 16.2], [-10.6, -6.5], [10.6, -6.5], [-10.6, -19.5], [10.6, -19.5]]) fountains.push([x, 0.1, z]);
@@ -418,6 +460,7 @@ export async function buildVenue({ detail = 'high' } = {}) {
   let now = 0;
   let revealed = false;
   let mob = 0; // seconds of the flash mob left
+  let crowdNow = null; // what the floor's doing together, if anything
   let blockbusterOn = 0;
   let djUp = 0;
   const heroAt = { x: 0, z: 28, y: 0, face: Math.PI, kind: 'walk', walk: 0 };
@@ -486,10 +529,20 @@ export async function buildVenue({ detail = 'high' } = {}) {
   };
 
   const heroLook = new THREE.Vector3();
-  const update = (dt, t, cue) => {
+  const update = (dt, t, cue, beat) => {
     now = t;
-    for (const m of movers) m.update(dt, t);
-    floorMat.uniforms.time.value = t;
+    for (const m of movers) m.update(dt, t, cue, beat);
+    const fu = floorMat.uniforms;
+    fu.time.value = t;
+    if (beat) {
+      fu.hit.value = beat.hit;
+      fu.phase.value = beat.phase;
+      fu.beatN.value = Math.floor(beat.beat);
+      fu.bar.value = beat.bar;
+      fu.mode.value = { groove: 0, build: 1, drop: 2, break: 3 }[beat.section];
+      fu.u.value = beat.u;
+      rave.update(dt, t, beat, reduced);
+    }
     for (const f of fx) f.uniforms.time.value = t;
     // the hero: in from the gate in slow motion, the hand under the chin, then up onto his dais
     if (cue && cue.phase !== 'party') {
@@ -511,8 +564,9 @@ export async function buildVenue({ detail = 'high' } = {}) {
       if (cue.phase !== 'reveal') revealed = false;
     } else if (cue?.phase === 'party' && heroAt.kind !== 'pushpa' && heroAt.kind !== 'disco') Object.assign(heroAt, { kind: 'disco' });
     if (cue?.phase === 'party' || cue?.phase === 'reveal') {
-      const beat = Math.floor(t / 7.5) % 2;
-      if (cue.phase === 'party') heroAt.kind = beat ? 'pushpa' : 'disco';
+      // (a new dance every eight bars, and the Pushpa swipe right on a drop)
+      const turn = beat ? (beat.section === 'drop' && beat.bar - Math.floor(beat.bar / 8) * 8 < 2) || Math.floor(beat.bar / 8) % 2 : Math.floor(t / 7.5) % 2;
+      if (cue.phase === 'party') heroAt.kind = turn ? 'pushpa' : 'disco';
       const party = cue.phase === 'party';
       folk.put(HERO, { x: heroAt.x, z: party ? DAIS.z : heroAt.z, y: party ? DAIS.y : heroAt.y, face: party ? 0 : heroAt.face, kind: heroAt.kind, walkT: heroAt.kind === 'walk' ? heroAt.walk : undefined });
     } else folk.put(HERO, { x: heroAt.x, z: heroAt.z, y: 0, face: heroAt.face, kind: heroAt.kind, walkT: heroAt.kind === 'walk' ? heroAt.walk : undefined });
@@ -534,13 +588,20 @@ export async function buildVenue({ detail = 'high' } = {}) {
       const z = FLOOR.z + Math.sin(a) * 12.5;
       folk.put(i, { x, z, face: Math.atan2(-Math.sin(a) * 13.5, Math.cos(a) * 12.5), walkT: folk.people[i].kind === 'dhol' ? t : undefined });
     });
-    // the flash mob: everyone on the floor in step, then back to their own
-    if (mob > 0) {
-      mob -= dt;
-      for (const i of crowd) folk.put(i, { kind: 'bolly', seed: 4 });
-      if (mob <= 0) crowd.forEach((i, k) => folk.put(i, { kind: crowdKinds[k], seed: k * 1.7 + 3 }));
+    // the flash mob: everyone on the floor in step, then back to their own;
+    // and the floor with the music: hands up through a build, everyone
+    // jumping through a drop's first four bars
+    const into = beat && beat.section === 'drop' ? Math.round(beat.u * 16) : 99;
+    const want = mob > 0 ? 'mob' : beat?.section === 'build' && beat.u > 0.4 ? 'handsup' : into < 4 ? 'jump' : null;
+    if (mob > 0) mob -= dt;
+    if (want !== crowdNow) {
+      crowdNow = want;
+      if (want === 'mob') for (const i of crowd) folk.put(i, { kind: 'bolly', seed: 4 });
+      else if (want) for (const i of crowd) folk.put(i, { kind: want });
+      else crowd.forEach((i, k) => folk.put(i, { kind: crowdKinds[k], seed: k * 1.7 + 3 }));
     }
-    folk.update(t);
+    // (the dancers' time is the music's: a dance's beat is the song's beat)
+    folk.update(beat ? (beat.beat * 60) / BPM : t);
     if (hero.group.visible) hero.update(folk.people[HERO], t);
     // what he looks at: down the lens as he comes in, while it's in front of him; at the party, round the crowd
     const me = folk.people[HERO];
@@ -551,11 +612,24 @@ export async function buildVenue({ detail = 'high' } = {}) {
     figure.update(me, t, dt);
     // the beams sweep, the searchlights cross
     beamTime.value = t;
-    beams.forEach((b, i) => b.rotation.set(Math.sin(t * 0.9 + i) * 0.5, 0, Math.PI * 0.75 + Math.sin(t * 0.7 + i * 1.3) * 0.35));
-    search.forEach((s, i) => s.aim((i ? -1 : 1) * (Math.PI / 2 + Math.sin(t * 0.21 + i * 2) * 0.75), 0.34 + Math.sin(t * 0.3 + i) * 0.14));
-    const hue = (t * 0.07) % 1;
+    // (the stage's beams snap to a new place on every beat, crossing on the off ones; the searchlights swing harder in a drop)
+    const step = beat ? Math.floor(beat.beat) : Math.floor(t * 2.1);
+    const snap = 1 - Math.exp(-dt * (beat?.section === 'drop' ? 22 : 12));
+    beams.forEach((b, i) => {
+      const r = Math.sin((step + 1) * 12.9898 + i * 78.233) * 43758.5453;
+      const k = r - Math.floor(r);
+      const x = step % 2 ? (i % 2 ? 0.55 : -0.55) : (k - 0.5) * 1.2;
+      const z = Math.PI * 0.75 + (step % 4 < 2 ? (i - 2.5) * 0.12 : (k - 0.5) * 0.8);
+      b.rotation.x += (x - b.rotation.x) * snap;
+      b.rotation.z += (z - b.rotation.z) * snap;
+    });
+    const swing = beat?.section === 'drop' ? 3 : 1;
+    search.forEach((s, i) => s.aim((i ? -1 : 1) * (Math.PI / 2 + Math.sin(t * 0.21 * swing + i * 2) * 0.75), 0.34 + Math.sin(t * 0.3 * swing + i) * 0.14));
+    // the floor's own lights: a new colour each bar (each beat in a drop), kicked on the beat
+    const hue = beat ? ((beat.bar * 0.137 + (beat.section === 'drop' ? Math.floor(beat.beat) * 0.31 : 0)) % 1 + 1) % 1 : (t * 0.07) % 1;
     floorLights[0].color.setHSL(hue, 1, 0.5);
     floorLights[1].color.setHSL((hue + 0.5) % 1, 1, 0.5);
+    if (beat) for (const l of floorLights) l.intensity = 40 + beat.hit * 70 * beat.level;
     for (const f of flashes) {
       f.next -= dt;
       if (f.next <= 0) {

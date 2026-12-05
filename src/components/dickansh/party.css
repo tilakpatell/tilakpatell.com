@@ -10,6 +10,7 @@
 
 .px-hud,
 .px-music,
+.px-speech,
 .px-watch,
 .px-find,
 .hx-reel,
@@ -376,6 +377,24 @@
 .px-music[data-at='top'] { top: calc(var(--nav-h, 68px) + 12px); }
 .px-music[data-at='foot'] { bottom: 14px; }
 .px-music[data-compact] { width: 252px; }
+/* his speech, beside the music at the foot, while he speaks over it */
+.px-speech {
+  position: absolute;
+  left: 324px;
+  bottom: 14px;
+  z-index: 4;
+  display: grid;
+  gap: 0.6rem;
+  width: 260px;
+  padding: 0.85rem;
+  border: 1px solid var(--px-line-hi);
+  border-radius: var(--r-card, 16px);
+  background: var(--px-glass);
+  box-shadow: 0 24px 50px -24px rgb(0 0 0 / 0.75);
+}
+@media (max-width: 720px) {
+  .px-speech { left: 12px; bottom: auto; top: calc(var(--nav-h, 68px) + 12px); width: min(260px, calc(100vw - 24px)); }
+}
 .px-music-top {
   display: flex;
   align-items: flex-start;
