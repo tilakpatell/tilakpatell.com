@@ -8,6 +8,7 @@ import { startAt } from '../ship';
 import { byId } from '../universes';
 import { ARRIVAL_FRAME, arrivalAt } from './parks';
 import { startPlan } from './start';
+import { MOVERS, worldAt } from '../systems';
 import { WHERE, clearToResume, shipOfWhere, whereOf } from './where';
 
 // a seeded stream, so two calls given the same seed draw the same numbers
@@ -177,5 +178,26 @@ describe('where a new ship starts', () => {
     }
     plans.push(startPlan({ shared: true }));
     for (const p of plans) expect(finite(p.ship), JSON.stringify(p)).toBe(true);
+  });
+
+  it('resumes beside a world that has gone on round its star: the same offset from where it is now', () => {
+    expect(MOVERS).toContain('marvel');
+    const T0 = 1_800_000_000;
+    const T1 = T0 + 12 * 3600;
+    const was = worldAt('marvel', T0);
+    const now = worldAt('marvel', T1);
+    expect(Math.hypot(now[0] - was[0], now[2] - was[2])).toBeGreaterThan(2000);
+    // (well off it, so where it comes back to is clear of the world as it was laid, too)
+    const off = [600, 20, -300];
+    const saved = whereOf({ x: was[0] + off[0], y: was[1] + off[1], z: was[2] + off[2], heading: 0.4 }, { place: 'marvel', t: T0 });
+    const plan = startPlan({ saved, shared: true, view: ARRIVAL_FRAME, t: T1 });
+    expect(plan.kind).toBe('resume');
+    expect(plan.place).toBe('marvel');
+    expect(plan.ship.x - now[0]).toBeCloseTo(off[0], 1);
+    expect(plan.ship.y - now[1]).toBeCloseTo(off[1], 1);
+    expect(plan.ship.z - now[2]).toBeCloseTo(off[2], 1);
+    // a world that stands still is resumed just where the ship was
+    const still = whereOf({ x: 300, y: 5, z: 300, heading: 0 }, { place: 'home', t: T0 });
+    expect(startPlan({ saved: still, shared: true, view: ARRIVAL_FRAME, t: T1 }).ship).toEqual(shipOfWhere(still));
   });
 });

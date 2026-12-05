@@ -161,6 +161,9 @@ export const DOORS = [
   door('boathouse', { at: [-25, 47.85], y: 1.2, faces: Math.PI, w: 2, h: 3, leaves: 1, room: 'boathouse' }),
   door('owlery', { at: [-30, -262.4], y: 50, faces: S, w: 1.6, h: 3, leaves: 1, room: 'owlery' }),
   door('greenhouse-door', { at: [150, 29], y: null, faces: Math.PI, w: 1.8, h: 2.6, shut: 'Go in', plain: true }),
+  // (Professor Sprout's office, through a plain door in greenhouse three's far gable, beside the Tentacula and out
+  // of its reach: you face it from inside the glasshouse. The room is the rooms' to register; until it is, Locked)
+  door('sprout-office', { at: [153.6, 52.85], y: null, faces: Math.PI, w: 1.2, h: 2.3, leaves: 1, room: 'sprout-office', plain: true }),
 ].map((d) => ({ ...d, name: placeById(d.place)?.door ?? d.id }));
 
 // The lanterns at the doors and gates, lit first of anything on the castle at dusk. A great door has an
