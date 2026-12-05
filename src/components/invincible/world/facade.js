@@ -11,6 +11,38 @@
 
 import * as THREE from 'three';
 import { ACCENTS } from './roofs';
+import { BAY, BAYS, CELL, SHEET } from './bays';
+
+// each bay's index on the sheet, by name, and a bay's share of the sheet across and up
+const BAYI = Object.fromEntries(BAYS.map((b, i) => [b.id, i]));
+const BAYW = (BAY.w * CELL) / SHEET.w;
+const BAYH = (BAY.h * CELL) / SHEET.h;
+
+// The bays' sheets (./bays.js), loaded once a page: the kit's walls' colour (the glass in its
+// alpha) and their normals; until they are in, a plain wall and no relief.
+let sheets = null;
+export function baySheets() {
+  if (sheets) return sheets;
+  const plain = (r, g, b, a) => {
+    const t = new THREE.DataTexture(new Uint8Array([r, g, b, a]), 1, 1);
+    t.needsUpdate = true;
+    return t;
+  };
+  sheets = { colour: { value: plain(200, 196, 188, 255) }, normal: { value: plain(128, 128, 255, 255) } };
+  const loader = new THREE.TextureLoader();
+  const load = (url, srgb, into) =>
+    loader.load(url, (t) => {
+      t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      t.anisotropy = 8;
+      t.generateMipmaps = true;
+      t.minFilter = THREE.LinearMipmapLinearFilter;
+      t.needsUpdate = true;
+      into.value = t;
+    });
+  load('/kit/city/bays.webp', true, sheets.colour);
+  load('/kit/city/bays-n.webp', false, sheets.normal);
+  return sheets;
+}
 
 // what a tower's walls are (its style's first number)
 export const SKIN = { glass: 0, stone: 1, brick: 2, concrete: 3 };
@@ -37,8 +69,11 @@ export function towerMaterial(uniforms) {
     shader.uniforms.uNight = uniforms.uNight;
     shader.uniforms.uBurn = uniforms.uBurn;
     shader.uniforms.uTint = uniforms.uTint;
+    const bays = baySheets();
+    shader.uniforms.uBays = bays.colour;
+    shader.uniforms.uBaysN = bays.normal;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aStyle;\nattribute float aHurt;\nvarying vec3 vCity;\nvarying vec3 vCityN;\nflat varying vec4 vStyle;\nflat varying float vHurt;')
+      .replace('#include <common>', '#include <common>\nattribute vec4 aStyle;\nattribute float aHurt;\nvarying vec3 vCity;\nvarying vec3 vCityN;\nvarying vec3 vLocal;\nflat varying vec3 vSize;\nflat varying vec4 vStyle;\nflat varying float vHurt;')
       .replace(
         '#include <project_vertex>',
         `#include <project_vertex>
@@ -51,6 +86,9 @@ export function towerMaterial(uniforms) {
           vCityN = normalize(mat3(im) * objectNormal);
           vStyle = aStyle;
           vHurt = aHurt;
+          // (where on its own box, and how big the box is: the bays are fitted to it)
+          vLocal = position;
+          vSize = vec3(length(im[0].xyz), length(im[1].xyz), length(im[2].xyz));
         }`,
       );
     shader.fragmentShader = shader.fragmentShader
@@ -60,8 +98,12 @@ export function towerMaterial(uniforms) {
         uniform float uNight;
         uniform float uBurn;
         uniform vec3 uTint;
+        uniform sampler2D uBays;
+        uniform sampler2D uBaysN;
         varying vec3 vCity;
         varying vec3 vCityN;
+        varying vec3 vLocal;
+        flat varying vec3 vSize;
         flat varying vec4 vStyle;
         flat varying float vHurt;
         float cityHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -78,50 +120,77 @@ export function towerMaterial(uniforms) {
         float seed = vStyle.z;
         float top = vStyle.w; // the roof's height
         float roof = step(0.6, cn.y);
-        float u = abs(cn.x) > 0.5 ? vCity.z : vCity.x;
         float lanternK = step(3.5, kind) * (1.0 - step(4.5, kind));
         float plantK = step(4.5, kind);
         float glassK = 1.0 - step(0.5, kind) + lanternK;
         float stoneK = step(0.5, kind) * (1.0 - step(1.5, kind));
         float brickK = step(1.5, kind) * (1.0 - step(2.5, kind));
         float concK = step(2.5, kind) * (1.0 - step(3.5, kind)) + plantK;
-        float fh = glassK * 3.9 + stoneK * 3.7 + brickK * 3.2 + concK * 3.5;
-        float cw = glassK * 1.6 + stoneK * 2.9 + brickK * 2.6 + concK * 4.2;
-        vec2 cell = vec2(u / cw, vCity.y / fh);
+        // the bays (./bays.js): metres across this face from its left corner, as one stands before
+        // it, and up from this piece's foot; whole 4 m bays and 3 m storeys, stretched to fit
+        float faceW = abs(cn.x) > 0.5 ? vSize.z : vSize.x;
+        float across = cn.z > 0.5 ? vLocal.x + 0.5 : cn.z < -0.5 ? 0.5 - vLocal.x : cn.x > 0.5 ? 0.5 - vLocal.z : vLocal.z + 0.5;
+        float u = across * faceW;
+        float yl = vLocal.y * vSize.y;
+        float bw = faceW / max(1.0, floor(faceW / ${num(BAY.w)} + 0.5));
+        float storeys = max(1.0, floor(vSize.y / ${num(BAY.h)} + 0.5));
+        float fh = vSize.y / storeys;
+        vec2 cell = vec2(u / bw, yl / fh);
         vec2 f = fract(cell);
         vec2 wid = floor(cell);
-        float win = glassK * box(f, vec4(0.04, 0.96, 0.1, 0.94))
-          + stoneK * box(f, vec4(0.22, 0.78, 0.25, 0.85))
-          + brickK * box(f, vec4(0.25, 0.75, 0.28, 0.86))
-          + concK * box(f, vec4(0.06, 0.94, 0.32, 0.82));
-        // windows smaller than a pixel: their average instead
-        vec2 fw = fwidth(cell);
-        float avgWin = glassK * 0.8 + stoneK * 0.31 + brickK * 0.28 + concK * 0.44;
-        win = mix(win, avgWin, smoothstep(0.22, 0.6, max(fw.x, fw.y)));
-        // the street floor: a tall lobby of glass; the top: a crown of plain wall
-        float lobby = 1.0 - step(5.2, vCity.y);
-        float crown = step(top - 3.2, vCity.y) * step(14.0, top);
-        float street = lobby * box(vec2(fract(u / 6.0), vCity.y), vec4(0.06, 0.94, 0.3, 4.6));
-        win = mix(win, street, lobby) * (1.0 - roof) * (1.0 - crown) * (1.0 - plantK);
-        // each tower's colours
+        vec2 room = vec2(floor(cell.x * 2.0), wid.y); // (a room a window: two to a bay)
+        float onGround = 1.0 - step(0.5, vCity.y - yl);
+        float isTop = step(storeys - 0.5, wid.y + 1.0) * step(2.5, storeys);
+        // which bay: brick for brick, the stone trim for stone and concrete, the metal for glass; a
+        // storey's bay by the tower's seed; the street's storey and the top their own; a pilaster
+        // of the set's plain wall at each corner of a wide face
+        float pick = cityHash(vec2(seed, 11.0));
+        float bay = brickK > 0.5 ? (wid.y < 0.5 && onGround > 0.5 ? ${BAYI['brick-ground']}.0 : isTop > 0.5 ? ${BAYI['brick-top']}.0 : ${BAYI['brick-trim']}.0 + floor(pick * 3.99))
+          : glassK > 0.5 ? (wid.y < 0.5 && onGround > 0.5 ? ${BAYI['metal-ground']}.0 : ${BAYI['metal-full']}.0 + floor(pick * 2.99))
+          : (wid.y < 0.5 && onGround > 0.5 ? ${BAYI['trim-ground']}.0 + step(0.5, pick)
+            // (stone: the brick set's tall windows, in the tower's stone below; concrete: the trim's)
+            : stoneK > 0.5 ? (isTop > 0.5 ? ${BAYI['brick-top']}.0 : ${BAYI['brick-trim']}.0 + floor(pick * 3.99)) : ${BAYI['trim-window']}.0 + step(0.6, pick));
+        bay = lanternK > 0.5 ? ${BAYI['metal-full']}.0 : plantK > 0.5 ? ${BAYI['metal-plain']}.0 : bay;
+        float corner = step(min(u, faceW - u), 0.45) * step(7.9, faceW) * (1.0 - plantK);
+        bay = mix(bay, brickK + stoneK * (1.0 - onGround * (1.0 - step(0.5, wid.y))) > 0.5 ? ${BAYI['brick-plain']}.0 : glassK > 0.5 ? ${BAYI['metal-plain']}.0 : ${BAYI['trim-plain']}.0, corner);
+        vec2 bayAt = vec2(mod(bay, ${SHEET.cols}.0), floor(bay / ${SHEET.cols}.0));
+        vec2 inBay = clamp(f, 0.004, 0.996);
+        // (a trim or metal tower's top metre: its set's cornice, stacked in the last bay)
+        float cornice = isTop * (1.0 - brickK) * (1.0 - plantK) * step(vSize.y - 1.0, yl);
+        if (cornice > 0.5) {
+          bayAt = vec2(mod(${BAYI.cornices}.0, ${SHEET.cols}.0), floor(${BAYI.cornices}.0 / ${SHEET.cols}.0));
+          inBay.y = clamp(((glassK > 0.5 ? 0.0 : 1.0) + (yl - (vSize.y - 1.0))) / ${num(BAY.h)}, 0.004, 0.996);
+        }
+        vec2 bayUv = vec2(bayAt.x * ${num(BAYW)}, 1.0 - (bayAt.y + 1.0) * ${num(BAYH)}) + inBay * vec2(${num(BAYW)}, ${num(BAYH)});
+        vec2 gx = dFdx(cell) * vec2(${num(BAYW)}, ${num(BAYH)});
+        vec2 gy = dFdy(cell) * vec2(${num(BAYW)}, ${num(BAYH)});
+        vec4 bayC = textureGrad(uBays, bayUv, gx, gy);
+        vec3 bayN = textureGrad(uBaysN, bayUv, gx, gy).xyz * 2.0 - 1.0;
+        float win = (1.0 - bayC.a) * (1.0 - roof);
+        vec2 fw = fwidth(cell * vec2(2.0, 1.0));
+        // the street's storey, and the top storey (floodlit at night on the tall ones)
+        float lobby = onGround * (1.0 - step(0.5, wid.y));
+        float crown = isTop * step(14.0, top);
+        float street = lobby * win;
+        // each tower its own: the kit's brick a shade one way or the other, its stone and concrete
+        // in the tower's palette, the metal's frames as the kit has them
         float k = fract(seed * 7.13 + tone * 0.37);
-        vec3 wall = glassK * srgb(pick4(k, vec3(0.55, 0.62, 0.7), vec3(0.42, 0.6, 0.62), vec3(0.62, 0.55, 0.45), vec3(0.36, 0.38, 0.42)))
-          + stoneK * srgb(pick4(k, vec3(0.78, 0.74, 0.66), vec3(0.72, 0.62, 0.48), vec3(0.58, 0.57, 0.56), vec3(0.85, 0.84, 0.8)))
-          + brickK * srgb(pick4(k, vec3(0.55, 0.27, 0.2), vec3(0.45, 0.3, 0.24), vec3(0.7, 0.55, 0.42), vec3(0.36, 0.22, 0.2)))
-          + concK * srgb(mix(vec3(0.78, 0.78, 0.76), vec3(0.9, 0.89, 0.86), tone));
+        vec3 kitC = bayC.rgb;
+        float lum = dot(kitC, vec3(0.2126, 0.7152, 0.0722));
+        vec3 stone = srgb(pick4(k, vec3(0.78, 0.74, 0.66), vec3(0.72, 0.62, 0.48), vec3(0.6, 0.6, 0.6), vec3(0.86, 0.85, 0.82)));
+        vec3 conc = srgb(mix(vec3(0.7, 0.71, 0.72), vec3(0.86, 0.86, 0.84), tone));
+        vec3 wall = brickK * kitC * mix(vec3(1.0), srgb(pick4(k, vec3(1.0), vec3(0.85, 0.9, 0.95), vec3(1.15, 1.05, 0.95), vec3(0.75, 0.7, 0.72))), 0.8)
+          + stoneK * mix(kitC, lum * stone / 0.3, 0.92)
+          + concK * mix(kitC, lum * conc / 0.32, 0.8)
+          + glassK * kitC;
         wall *= 0.9 + 0.2 * tone;
-        // a floor's band of spandrel, the crown a shade lighter, grime toward the street
-        wall *= 0.93 + 0.07 * step(0.5, fract(vCity.y / fh + 0.35));
-        wall *= mix(1.0, 1.18, crown);
-        // (the plant's louvres, a band of slats under its top)
-        wall *= 1.0 - plantK * step(top - 2.6, vCity.y) * step(vCity.y, top - 0.7) * (0.25 + 0.2 * step(0.5, fract(vCity.y * 2.5)));
         wall *= 0.78 + 0.22 * smoothstep(0.0, 22.0, vCity.y);
-        float pane = cityHash(wid + seed * 13.0);
+        float pane = cityHash(room + seed * 13.0);
         vec3 tint = glassK * srgb(pick4(k, vec3(0.2, 0.3, 0.42), vec3(0.12, 0.3, 0.32), vec3(0.32, 0.24, 0.14), vec3(0.1, 0.11, 0.13)))
           + (1.0 - glassK) * srgb(vec3(0.12, 0.15, 0.19));
         vec3 glass = tint * (0.75 + 0.5 * pane);
-        // (by day: 1 at noon, gone by dusk; never in the street's storeys)
-        float cityDay = (1.0 - smoothstep(0.0, 0.5, uNight)) * step(${num(WINDOWS.street)} * fh, vCity.y);
+        // (by day: 1 at noon, gone by dusk; never in the street's storey)
+        float cityDay = (1.0 - smoothstep(0.0, 0.5, uNight)) * (1.0 - lobby);
         vec3 paneTone = srgb(${glslVec(WINDOWS.tone)});
         vec3 dayPane = glassK * mix(tint, paneTone, ${num(WINDOWS.tint)}) + (1.0 - glassK) * paneTone;
         glass = mix(glass, dayPane * (0.85 + 0.3 * pane), cityDay);
@@ -150,6 +219,17 @@ export function towerMaterial(uniforms) {
           cityWin *= 1.0 - hurt * 0.8;
         }
         diffuseColor.rgb *= uTint;`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        if (roof < 0.5) {
+          // the bay's own relief: its sills, frames and brick (the sheet's normals are the wall's: x across, y up)
+          vec3 tW = cn.z > 0.5 ? vec3(1.0, 0.0, 0.0) : cn.z < -0.5 ? vec3(-1.0, 0.0, 0.0) : cn.x > 0.5 ? vec3(0.0, 0.0, -1.0) : vec3(0.0, 0.0, 1.0);
+          vec3 tV = normalize((viewMatrix * vec4(tW, 0.0)).xyz);
+          vec3 bV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+          normal = normalize(tV * bayN.x + bV * bayN.y + normal * max(bayN.z, 0.25));
+        }`,
       )
       .replace(
         '#include <roughnessmap_fragment>',
@@ -184,17 +264,17 @@ export function towerMaterial(uniforms) {
           float busy = 0.2 + 0.65 * cityHash(vec2(seed * 31.0, 7.0));
           float office = 1.0 - brickK;
           float run = 1.0 + floor(cityHash(vec2(seed, 3.0)) * 4.0);
-          float tenant = floor(wid.y / run);
+          float tenant = floor(room.y / run);
           float tenantOn = step(1.0 - busy, cityHash(vec2(tenant + face * 0.37, seed * 9.0)));
-          float officeLit = step(mix(0.95, 0.2, tenantOn), cityHash(wid * 1.7 + seed * 5.0 + face * 11.0));
-          float flatLit = step(1.0 - busy * 0.7, cityHash(wid * 2.3 + seed * 3.0 + face * 17.0));
-          float core = step(0.55, cityHash(vec2(seed, 41.0 + face))) * (1.0 - step(0.5, abs(mod(wid.x, 9.0) - floor(cityHash(vec2(seed, face + 40.0)) * 9.0))));
-          float high = step(top - 2.0 * fh, vCity.y) * step(0.35, cityHash(wid + seed * 7.0));
+          float officeLit = step(mix(0.95, 0.2, tenantOn), cityHash(room * 1.7 + seed * 5.0 + face * 11.0));
+          float flatLit = step(1.0 - busy * 0.7, cityHash(room * 2.3 + seed * 3.0 + face * 17.0));
+          float core = step(0.55, cityHash(vec2(seed, 41.0 + face))) * (1.0 - step(0.5, abs(mod(room.x, 9.0) - floor(cityHash(vec2(seed, face + 40.0)) * 9.0))));
+          float high = step(top - 2.0 * fh, vCity.y) * step(0.35, cityHash(room + seed * 7.0));
           float lit = max(max(mix(flatLit, officeLit, office), core * 0.85), high);
           float tc = cityHash(vec2(tenant, seed * 2.0 + face));
           vec3 warm = office > 0.5 ? mix(vec3(0.78, 0.88, 1.0), vec3(1.0, 0.72, 0.42), step(0.62, tc))
-            : mix(vec3(1.0, 0.66, 0.34), vec3(0.5, 0.62, 1.0), step(0.92, cityHash(wid + seed)));
-          vec3 glow = lit * warm * (0.22 + 0.4 * cityHash(wid * 3.1 + seed));
+            : mix(vec3(1.0, 0.66, 0.34), vec3(0.5, 0.62, 1.0), step(0.92, cityHash(room + seed)));
+          vec3 glow = lit * warm * (0.22 + 0.4 * cityHash(room * 3.1 + seed));
           // (where windows are under a pixel, what a wall of them comes to, as
           // by day: one window on or off a pixel at random is noise from the air;
           // a busy tower's wall is brighter than a quiet one's, so far off they differ)
@@ -203,7 +283,7 @@ export function towerMaterial(uniforms) {
           // a lantern crown: all its glass lit in the tower's accent
           int ai = int(floor(tone * 8.0));
           vec3 accent = ${ACCENTS.map((c, i) => `ai == ${i} ? ${glslVec(new THREE.Color(c).toArray())} :`).join(' ')} vec3(1.0);
-          glow = mix(glow, accent * (1.1 + 0.8 * cityHash(wid + seed)) * (1.0 - step(0.01, uBurn)), lanternK);
+          glow = mix(glow, accent * (1.1 + 0.8 * cityHash(room + seed)) * (1.0 - step(0.01, uBurn)), lanternK);
           float alive = 1.0 - step(0.01, uBurn);
           totalEmissiveRadiance += glow * cityWin * uNight * ${num(WINDOWS.light)};
           totalEmissiveRadiance += street * lobby * uNight * vec3(1.0, 0.85, 0.6) * ${num(0.3 * WINDOWS.light)};
