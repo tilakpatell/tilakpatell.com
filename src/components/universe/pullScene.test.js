@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { MAW, pullAt, wellOf } from './maw';
 import { createPulls } from './pullScene';
 import { PULLS } from './pull';
+import { heatAt, hotEdge } from './starHeat';
 
 // What pulls the ship each frame (pullScene.js), in Node: the Maw's gravity,
 // and beside it the tide an event hands it (a black hole's tidal pull,
@@ -116,5 +117,47 @@ describe('a generated black hole’s pull', () => {
     pulls.step(at(0.6 * MAW.reach), { dt: DT });
     expect(pulls.maw.well).toBe(MAW);
     expect(wells).not.toHaveBeenCalled();
+  });
+});
+
+describe('a star flown too near', () => {
+  const star = { id: 'E:2,0,1:s4', at: [300000, 500, -90000], r: 120, colour: '#ffd2a1', strength: 0.7 };
+  const by = (d) => ({ x: star.at[0], y: star.at[1], z: star.at[2] - d, heading: 0, pitch: 0, speed: 0 });
+
+  it('draws the ship in by its heatAt and says how hot, the black holes’ pull untouched', () => {
+    const pulls = createPulls(new THREE.Group(), { stars: () => [star] });
+    const ship = by(star.r * 1.1);
+    const h = heatAt(ship.x, ship.y, ship.z, star);
+    const s = pulls.step(ship, { dt: DT });
+    expect(s.z).toBeCloseTo(ship.z + h.v[2] * DT, 9);
+    expect(s.z).toBeGreaterThan(ship.z); // (toward it)
+    expect(pulls.heat.k).toBeCloseTo(h.k, 12);
+    expect(pulls.heat.star).toBe(star);
+    expect(pulls.k).toBe(0);
+    expect(pulls.maw).toBeNull();
+  });
+
+  it('burns from a companion marked hot, never from a planet', () => {
+    const companion = { id: 'E:2,0,1:s4:c0', at: star.at, r: star.r, reach: star.r * 1.2, hot: true };
+    const planet = { id: 'E:2,0,1:s4:p0', at: star.at, r: star.r, reach: star.r * 1.2 };
+    const hot = createPulls(new THREE.Group(), { companions: () => [planet, companion] });
+    hot.step(by(star.r * 1.1), { dt: DT });
+    expect(hot.heat.star).toBe(companion);
+    const cold = createPulls(new THREE.Group(), { companions: () => [planet] });
+    const ship = by(star.r * 1.1);
+    expect(cold.step(ship, { dt: DT })).toEqual(ship);
+    expect(cold.heat).toBeNull();
+  });
+
+  it('leaves the ship be outside its zone, and pulls nothing while off', () => {
+    const pulls = createPulls(new THREE.Group(), { stars: () => [star] });
+    const out = by(hotEdge(star.r) + 1);
+    expect(pulls.step(out, { dt: DT })).toEqual(out);
+    expect(pulls.heat).toBeNull();
+    const ship = by(star.r * 1.05);
+    pulls.step(ship, { dt: DT });
+    expect(pulls.heat).not.toBeNull();
+    expect(pulls.step(ship, { dt: DT, off: true })).toBe(ship);
+    expect(pulls.heat).toBeNull();
   });
 });

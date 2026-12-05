@@ -84,6 +84,13 @@ const SHOTS = {
   // (a tenements block hit: its box again, cracked, till it's mended)
   brickruin: { drive: [['go', [768, 3, 772], -2.64, 'air'], ['ruin', [735, 735], 1, 0.7], ['wait', 900]], pitch: -0.04 },
   levystreet: { drive: [['dim', 'burnt'], ['go', [768, 3, 772], -2.64, 'air'], ['wait', 1500]], time: 'night', pitch: -0.04 },
+  // the parks and squares (./parks.js, ./parkKit.js): the big park from a path by its bandstand, from the air and at night, the market, the sports ground by the school, the green belt's path
+  park: { p: [-240, 3, -772], mode: 'air', yaw: Math.PI, pitch: -0.06 },
+  parkhigh: { p: [-240, 110, -690], mode: 'air', yaw: Math.PI, pitch: -0.62 },
+  parknight: { p: [-240, 3, -772], mode: 'air', yaw: Math.PI, pitch: -0.06, time: 'night' },
+  market: { p: [-160, 3.5, 116], mode: 'air', yaw: Math.PI, pitch: -0.1 },
+  sports: { p: [-2610, 14, -236], mode: 'air', yaw: Math.PI, pitch: -0.3 },
+  belt: { p: [-1684, 3, -150], mode: 'air', yaw: Math.PI, pitch: -0.05 },
   streetnight: { p: [40, 18, 200], mode: 'air', yaw: Math.PI, pitch: -0.22, time: 'night' },
   downtown: { p: [-300, 140, 600], mode: 'air', yaw: Math.PI * 0.9, pitch: -0.12 },
   // what stands on the roofs (./roofs.js, ./roofKit.js): downtown's from 60 m over them by day; the skyline from 1,400 m at night
@@ -99,6 +106,7 @@ const SHOTS = {
   heli: { follow: 'heli', back: 34, up: 6, turn: 0.6, pitch: -0.1 },
   helinight: { follow: 'heli', back: 60, up: 20, turn: 1.2, pitch: -0.35, time: 'night' },
   harbour: { p: [1300, 35, 2440], mode: 'air', yaw: Math.PI * 0.8, pitch: -0.14 },
+  ski: { follow: 'skier', back: 30, up: 6, side: 12, turn: 1.1, pitch: -0.2 }, // the speedboat and its water-skier in the bay
   drowned: { drive: [['dim', 'drowned'], ['go', [-40, 30, 150], Math.PI * 0.75, 'air'], ['wait', 2500]], pitch: -0.25 }, // the drowned city's boats in its streets
   boost: { p: [0, 220, 900], mode: 'air', v: [0, 0, -250], yaw: Math.PI, pitch: -0.1 },
   porch: { place: 'home', back: 9, up: 1.5 },
@@ -447,6 +455,25 @@ for (const [name, s] of Object.entries(SHOTS)) {
   if (process.env.DUMP) console.log(name, await page.evaluate(() => JSON.stringify({ rings: window.__INVWORLD__.sim.foes.rings, foes: window.__INVWORLD__.sim.foes.foes.map((e) => [e.id, e.kind, e.state, e.p.map(Math.round)]), brawl: window.__INVWORLD__.sim.brawl, gates: window.__INVWORLD__.sim.gates, marker: window.__INVWORLD__.sim.marker, quests: { lesson: window.__INVWORLD__.sim.quests.lesson.on, rescue: Boolean(window.__INVWORLD__.sim.quests.rescue) }, ruins: [...window.__INVWORLD__.sim.ruins.damage].map(([k, d]) => [k, Math.round(d * 100) / 100, window.__INVWORLD__.sim.world.buildings.find((q) => `b:${q.id}` === k)?.x, window.__INVWORLD__.sim.world.buildings.find((q) => `b:${q.id}` === k)?.z]), towers: (() => { const m = window.__INVWORLD__.api.engine?.scene?.getObjectByName('towers'); if (!m) return 'no towers mesh'; const h = m.geometry.attributes.aHurt; if (!h) return 'no aHurt'; const out = []; for (let i = 0; i < h.count; i++) if (h.array[i] > 0) out.push([i, h.array[i], Math.round(m.instanceMatrix.array[i * 16 + 5] * 10) / 10, m.geometry.attributes.aStyle.array[i * 4 + 3]]); return out; })() })));
   // (COST=1: what one frame draws, its triangles by the scene's top-level group and the mesh,
   // through the camera only (the shadow passes left out): what to measure before a budget's lever is pulled)
+  if (process.env.CHARS) {
+    const rows = await page.evaluate(() => {
+      const { engine } = window.__INVWORLD__.api;
+      const out = [];
+      engine.scene.traverse((o) => {
+        if (o.name !== 'char1' || !o.isMesh) return;
+        let v = true;
+        const chain = [];
+        for (let q = o; q; q = q.parent) {
+          if (!q.visible) v = false;
+          chain.push(q.name || q.type);
+        }
+        const w = o.matrixWorld.elements;
+        out.push(`${(o.geometry.index?.count ?? 0) / 3} vis=${v} culled=${o.frustumCulled} shadow=${o.castShadow} at ${Math.round(w[12])},${Math.round(w[13])},${Math.round(w[14])} ${chain.slice(1, 6).join('<')}`);
+      });
+      return out;
+    });
+    console.log(rows.join('\n'));
+  }
   if (process.env.COST) {
     const rows = await page.evaluate(async () => {
       const { engine } = window.__INVWORLD__.api;
