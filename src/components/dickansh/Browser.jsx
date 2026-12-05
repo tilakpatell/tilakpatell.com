@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RiArrowLeftLine, RiArrowRightLine, RiExternalLinkLine, RiHome4Line, RiRefreshLine } from 'react-icons/ri';
-import { PLACES, RECENT, WIDER, address, archiveOf, found, go, here, home, lookUp, meant, page, readOf, readerOf, reading, shown, step } from './browse';
+import { PLACES, RECENT, WIDER, address, VIA, archiveOf, found, go, here, home, lookUp, meant, page, readOf, readerOf, reading, shown, step, viaOf } from './browse';
 import { PLAYER, onYouTube } from './watch';
 
 // The net centre's browser: an address bar and the page it leads to, shown
@@ -18,6 +18,16 @@ import { PLAYER, onYouTube } from './watch';
 // `onHall(video)`: put a video on in the hall.
 // `recent`: more of what the machine was asked, from its sealed part.
 
+// Whether the site's own fetcher is there (cloudflare/browse.js): asked once
+// a visit. It is on the deployed site, and not on a dev server.
+let there = null;
+const fetcher = () =>
+  (there ??= fetch(`${VIA}?ping=1`)
+    .then((r) => r.headers.get('x-dk-browse') === '1')
+    .catch(() => false));
+// a fetched page runs, with no origin of its own: nothing of this site's is its to read
+const SHUT = 'allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox';
+
 // The page may run, keep its own sign-in and open tabs of its own. It may
 // not take this tab somewhere else: the world stays under the window.
 const MAY = 'allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-presentation';
@@ -28,7 +38,16 @@ export default function Browser({ trail, onTrail, onHall, recent = [] }) {
   // (a fresh frame for each visit and each reload, so none of it is left
   // in the tab's own way back)
   const [turn, setTurn] = useState(0);
-  const at = page(href);
+  const [via, setVia] = useState(false);
+  useEffect(() => {
+    let live = true;
+    fetcher().then((yes) => live && setVia(yes));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const at = page(href, { via });
+  const fetched = useRef(null);
 
   const show = (next) => {
     onTrail(next);
@@ -39,6 +58,18 @@ export default function Browser({ trail, onTrail, onHall, recent = [] }) {
   const visit = (to) => to && show(go(trail, to));
   const back = step(trail, -1);
   const on = step(trail, 1);
+  // a link pressed in a fetched page: the page says so, and the window goes there
+  const latest = useRef(visit);
+  latest.current = visit;
+  useEffect(() => {
+    const onSay = (e) => {
+      if (!fetched.current || e.source !== fetched.current.contentWindow || e.data?.dk !== 'go') return;
+      const to = address(e.data.href);
+      if (to?.startsWith('https://')) latest.current(to);
+    };
+    window.addEventListener('message', onSay);
+    return () => window.removeEventListener('message', onSay);
+  }, []);
   const out = at.kind === 'found' ? WIDER[0].href(at.words) : at.kind === 'read' ? at.of : href;
   const ways = (to) => (
     <>
@@ -95,6 +126,15 @@ export default function Browser({ trail, onTrail, onHall, recent = [] }) {
           <div className="dk-web-note dk-web-send">
             <span>Blank, or says it refused? Some sites won’t show inside another page.</span>
             {!href.startsWith('https://web.archive.org/') && <span className="dk-web-ways">{ways(href)}</span>}
+          </div>
+        </>
+      )}
+      {at.kind === 'via' && (
+        <>
+          <iframe key={turn} ref={fetched} className="dk-web-page" src={viaOf(href)} title="The page in the net centre’s browser" sandbox={SHUT} referrerPolicy="same-origin" />
+          <div className="dk-web-note dk-web-send">
+            <span>Fetched for this window: nobody is signed in, and a page that needs to be may not work.</span>
+            <span className="dk-web-ways">{ways(href)}</span>
           </div>
         </>
       )}

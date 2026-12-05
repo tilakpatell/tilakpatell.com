@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLACES, RECENT, SEARCH, WIDER, address, archiveOf, found, go, here, home, lookUp, meant, page, readOf, readerOf, reading, shown, start, step } from './browse';
+import { PLACES, RECENT, SEARCH, WIDER, address, archiveOf, found, viaOf, go, here, home, lookUp, meant, page, readOf, readerOf, reading, shown, start, step } from './browse';
 
 describe('what was typed in the address bar', () => {
   it('goes to an address as it is', () => {
@@ -100,6 +100,19 @@ describe('what the window does with a place', () => {
     expect(page('https://notgoogle.com/')).toEqual({ kind: 'frame' });
     expect(page('https://en.wikipedia.org/wiki/RRR')).toEqual({ kind: 'frame' });
     expect(page(null)).toEqual({ kind: 'first' });
+  });
+});
+
+describe('with the site’s own fetcher there', () => {
+  it('asks it for every page but the few that frame as they are', () => {
+    expect(page('https://www.reddit.com/r/tollywood/', { via: true })).toEqual({ kind: 'via', host: 'reddit.com' });
+    expect(page('https://example.org/', { via: true })).toEqual({ kind: 'via', host: 'example.org' });
+    expect(page('https://en.wikipedia.org/wiki/RRR', { via: true })).toEqual({ kind: 'frame' });
+    expect(page('https://web.archive.org/web/2/https://example.org/', { via: true })).toEqual({ kind: 'frame' });
+    // (a video is still the player's, a search still the window's own)
+    expect(page('https://youtu.be/aqz-KE-bpKQ', { via: true }).kind).toBe('video');
+    expect(page(address('some words'), { via: true }).kind).toBe('found');
+    expect(viaOf('https://example.org/a?b=1&c=2')).toBe('/dk-browse?u=https%3A%2F%2Fexample.org%2Fa%3Fb%3D1%26c%3D2');
   });
 });
 
