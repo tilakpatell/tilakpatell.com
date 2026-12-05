@@ -132,6 +132,7 @@ try {
       await page.locator('canvas').first().click({ position: { x: 5, y: 5 }, force: true }).catch(() => {});
     }
     await page.waitForTimeout(600);
+    await page.locator('.fm-hold').scrollIntoViewIfNeeded().catch(() => {});
     await page.screenshot({ path: join(OUT, `cargo-${size.name}${BEFORE ? '-before' : ''}.png`) });
     const cards = await page.locator('.fm-good').count();
     check(cards >= 6, `${size.name}: the Cargo tab draws ${cards} cards`);
@@ -150,7 +151,11 @@ try {
     // docked at the Core's exchange: its Market tab, and its works
     await page.evaluate(() => window.__universeDebug.travel('home'));
     const market = page.locator('.universe-market');
-    const docked = await market.waitFor({ timeout: 120000 }).then(() => true, () => false);
+    // (on a phone the place's panel is tucked behind its chip: shown once the ship's there)
+    await until(page, () => window.__universeDebug.state.at === 'home', null, 120000);
+    const show = page.getByRole('button', { name: /Show the panel/ });
+    if (size.isMobile && (await show.waitFor({ timeout: 30000 }).then(() => true, () => false))) await show.click();
+    const docked = await market.waitFor({ state: 'attached', timeout: 120000 }).then(() => true, () => false);
     check(docked, `${size.name}: docked at the Core’s exchange, its Market tab open`);
     if (docked) {
       await market.scrollIntoViewIfNeeded();
