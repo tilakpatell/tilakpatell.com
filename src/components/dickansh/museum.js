@@ -19,7 +19,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { budget } from '../../lib/device';
-import { exhibitSpot } from './island';
+import { exhibitSpot, underFloor } from './island';
 import { discTexture, plaqueSheet } from './textures';
 import { lathe as turned } from './props/kit';
 
@@ -239,6 +239,20 @@ export function build({ exhibits, mats, renderer, beam }) {
     },
     setHover(i) {
       hover = i;
+    },
+    // from under the island's floor (a station, its stair, the rock) the
+    // floor hides the cases: each case and its prop isn't drawn, and with
+    // all of them hidden, the plinths, lecterns and lamps aren't either. The
+    // beams over them reach higher, and go when the last of them is hidden
+    cull(eye) {
+      let cases = false;
+      let tall = false;
+      spots.forEach((spot, i) => {
+        groups[i].visible = !underFloor(eye, { x: spot.x, z: spot.z, r: 1.06 * spot.s, h: (PH + CH) * spot.s });
+        cases ||= !underFloor(eye, { x: spot.x, z: spot.z, r: lecternOut(spot.s) + 1, h: (PH + CH) * spot.s });
+        tall ||= !underFloor(eye, { x: spot.x, z: spot.z, r: 1.3 * spot.s, h: (PH + CH + 5.3) * spot.s });
+      });
+      for (const part of group.children) if (part.isInstancedMesh || part === plaques) part.visible = part === beams ? tall : cases;
     },
     update(dt, t) {
       // the pool round each plinth breathes a little, and the one pointed at comes up
