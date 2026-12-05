@@ -7,7 +7,9 @@
 // planets out in the Expanse, in neighbourhoods one to three and a half
 // sectors away (neighbourhoods.js), each at its neighbourhood's centre plus
 // its own offset: getting there is a jump (trips.js), and a fight
-// (hunters.js).
+// (hunters.js). That is where each is laid. A fandom's world whose ring fits
+// goes round its star from there on the shared clock (systems.js,
+// worldsNow.js), so POSITIONS is where each is now and LAID where it was put.
 //
 // The map has sectors: the main one (the Core and everything round it)
 // and the Rick and Morty sector, a region of space of its own far past the

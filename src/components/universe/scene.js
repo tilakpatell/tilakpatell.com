@@ -201,6 +201,7 @@ import { createSupernovae } from './supernova';
 import { DEEP, WONDERS, moveBinaries, movePlanets, openness, reachOf, wonderById } from './deep';
 import { KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, dayYaw, lightAt, sunFor } from './lighting';
 import { MOVERS, systemOf } from './systems';
+import { rampOf } from './waypoints';
 import { claimWorlds, setWorldsTime } from './worldsNow';
 import { createWorldCarry } from './worldCarry';
 import { createCrash } from './crash';
@@ -5016,7 +5017,8 @@ export async function create(canvas, ctx) {
   // time (0: where they were laid, so a pose's picture is the same on any day) and the ship is
   // left where the pose put it; let go, it is carried from where the hold began.
   const worldCarry = createWorldCarry();
-  const worldClock = () => (state.held ? (state.held.t ?? 0) : reduced ? worldT0 : spaceTime(Date.now()));
+  let worldSkew = 0; // (a check's, in development: the worlds' clock moved on by so many seconds, __universe().worldsBy)
+  const worldClock = () => (state.held ? (state.held.t ?? 0) : (reduced ? worldT0 : spaceTime(Date.now())) + worldSkew);
   let sunsAt = -Infinity;
   const placeWorlds = (wt) => {
     state.worldT = setWorldsTime(wt);
@@ -6018,6 +6020,11 @@ export async function create(canvas, ctx) {
       last,
       held: state.held?.name ?? null,
       pose: holdPose,
+      // (the hand-made worlds that go round their stars: where each and its ramp are now, the worlds' clock, and a
+      // check's way to move that clock on, to see a quarter of a year go by: scripts/worlds-orbit-check.mjs)
+      worlds: () => ({ t: state.worldT, movers: MOVERS.map((id) => ({ id, at: [...POSITIONS[id]], ramp: rampOf(id) ? [...rampOf(id).at] : null, year: systemOf(id).year })) }),
+      worldsBy: (seconds) => ((worldSkew += seconds), worldClock()),
+      land: () => startFoot(),
       soon: (id) => events.debug.soon(id), // (a check's force: on the next step, events/sceneEvents.js)
       frames, // (resolves after n more frames, each one drawn)
       // the ship's box on screen, in CSS px (the chase camera's framing,

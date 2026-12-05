@@ -114,7 +114,10 @@ describe('the hand-made worlds’ systems', () => {
   });
 
   it('says a world’s system in a sentence for its card, and nothing for a world with no star or a station', () => {
-    expect(systemLine('marvel')).toBe('In Ember’s system, 4,100 out from its star.');
+    // (a world that goes round has its year too; one held still has none to say)
+    expect(systemLine('marvel')).toBe('In Ember’s system, 4,100 out from its star, a year of 1.6 days.');
+    expect(systemLine('travel')).toBe('In Halcyon’s system, 8,200 out from its star, a year of 4.4 days.');
+    expect(systemLine('transformers')).toBe('In Ember’s system, 7,500 out from its star.');
     expect(systemLine('middleearth')).toBe('In Vesper’s system, 8,200 out from its star.');
     expect(systemLine('music')).toBe('In Chorus’ system, 8,500 out from its star.');
     expect(systemLine('aurelia')).toBe('In the home sun’s system, 21,600 out from its star.');
