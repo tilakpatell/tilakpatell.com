@@ -36,6 +36,7 @@
 //   star: id | null, light: id | null, out: n | null, share: 0 … WORLD_LIGHT.most,
 //   year: seconds | null, spin: Spin | null } | null (spin: lib/space/spin.js's; a station holds its face)
 // SYSTEMS → [{ star, worlds: [id] }]: each star's worlds, nearest first
+// systemLine(id) → 'In Ember’s system, 4,100 out from its star.', for its card; '' with no star, or a station
 // orbitYear(out) → seconds a turn round its star at `out`, by the generated worlds' law
 // worldAt(id, t) → [x, y, z]: where it would be at t on the shared clock, going round its
 //   star level with the map; where it is, for a world with no star
@@ -91,6 +92,17 @@ export const SYSTEMS = Object.freeze(
     }),
   ),
 );
+
+// its system in a sentence, for its card: whose it is and how far out, to the nearest hundred
+// ('' for a world with no star, and for a station: its card is its page's)
+const starName = (id) => (id === 'sun' ? 'the home sun' : (WONDERS.find((w) => w.id === id)?.name ?? id));
+export function systemLine(id) {
+  const row = ROWS.get(id);
+  if (!row?.star || row.kind === 'station') return '';
+  const out = (Math.round(row.out / 100) * 100).toLocaleString('en-GB');
+  const name = starName(row.star);
+  return `In ${name}${name.endsWith('s') ? '’' : '’s'} system, ${out} out from its star.`;
+}
 
 const TAU = 2 * Math.PI;
 export function worldAt(id, t) {

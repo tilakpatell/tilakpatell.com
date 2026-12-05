@@ -46,6 +46,7 @@ import { pilotId } from './pilotGoal';
 import { SYSTEM_MARKS, SYSTEM_NAMES, WILD_ID } from '../galaxy/names';
 import { canonicalPlace, isPlaceId } from './places/ids';
 import { longTrip } from './places/trip';
+import { systemLine } from './systems';
 
 export const DRIVE_KEY = 'tp-universe-drive';
 
@@ -153,7 +154,7 @@ export const DESTINATIONS = [
       at: POSITIONS[id],
       reach: REACH[id],
       color: u.swatch,
-      about: station ? u.sign[1] : u.portal ? `The hyperspace gate into ${u.world.toLowerCase()}.` : `${u.world}, the ${u.label} world.`,
+      about: station ? u.sign[1] : u.portal ? `The hyperspace gate into ${u.world.toLowerCase()}.` : `${u.world}, the ${u.label} world. ${systemLine(id)}`.trim(),
       to: u.to,
     };
   }),
@@ -166,7 +167,7 @@ export const DESTINATIONS = [
     at: POSITIONS[m.id],
     reach: REACH[m.id],
     color: m.swatch,
-    about: `${m.label}, a planet from the show, out in the Rick and Morty sector. ${moonWay(m)}`,
+    about: `${m.label}, a planet from the show, out in the Rick and Morty sector. ${systemLine(m.id)} ${moonWay(m)}`.replace(/ {2,}/g, ' ').trim(),
     to: m.to,
   })),
   ...WONDERS.map((w) => ({
@@ -177,7 +178,7 @@ export const DESTINATIONS = [
     at: w.at,
     reach: reachOf(w),
     color: wonderColor(w),
-    about: WONDER_ABOUT[w.id] ?? '',
+    about: `${WONDER_ABOUT[w.id] ?? ''} ${systemLine(w.id)}`.trim(), // (a giant's system, with the home sun's; no other wonder is a world round a star)
     to: null,
   })),
   ...Object.entries(SYSTEM_NAMES).map(([id, name]) => systemDestination(id, name)),

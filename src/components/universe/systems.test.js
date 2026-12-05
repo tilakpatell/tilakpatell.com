@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SYSTEMS, WORLD_IDS, orbitYear, systemOf, worldAt } from './systems';
+import { SYSTEMS, WORLD_IDS, orbitYear, systemLine, systemOf, worldAt } from './systems';
+import { destinationById as destination } from './nav';
 import { BODIES, POSITIONS, RING } from './layout';
 import { LIGHTS, STARS, WORLD_LIGHT } from './lighting';
 import { NEIGHBOURHOODS } from './neighbourhoods';
@@ -109,6 +110,20 @@ describe('the hand-made worlds’ systems', () => {
       poles.add(`${spin.tilt.toFixed(4)},${spin.lean.toFixed(4)},${spin.turns}`);
     }
     expect(poles.size).toBe(WORLD_IDS.filter((id) => systemOf(id).spin).length);
+  });
+
+  it('says a world’s system in a sentence for its card, and nothing for a world with no star or a station', () => {
+    expect(systemLine('marvel')).toBe('In Ember’s system, 4,100 out from its star.');
+    expect(systemLine('middleearth')).toBe('In Vesper’s system, 8,200 out from its star.');
+    expect(systemLine('music')).toBe('In Chorus’ system, 8,500 out from its star.');
+    expect(systemLine('aurelia')).toBe('In the home sun’s system, 21,600 out from its star.');
+    expect(systemLine('gaming')).toMatch(/^In The Twins’ system, 5,[0-9]00 out from its star\.$/);
+    for (const id of ['home', 'starwars', 'wanderer', 'nowhere']) expect(systemLine(id)).toBe('');
+    // and the nav map's card for each world carries it
+    for (const id of WORLD_IDS) {
+      const line = systemLine(id);
+      if (line) expect(destination(id).about, id).toContain(line);
+    }
   });
 
   it('gives a year by the distance: a station’s minutes, a fandom’s hours', () => {
