@@ -193,6 +193,9 @@ export default {
     // showing, released by the step a couple of seconds in; the station needs none of them)
     let release = null;
     let releaseIn = 2; // s of the world's frames
+    // (the save read as the arrival reads it, registered first: unregistered, the store hands back its envelope,
+    // which read as no save at all, and a returning visitor on the lawn was held as a first one)
+    rt.saves?.register?.({ ...SAVE, migrate });
     const after = props.at || landsInArrival(migrate(rt.saves?.get?.(SAVE.key, null))) ? new Promise((r) => (release = r)) : null;
     const grounds = await createGrounds(rt, { scene, camera, tier, house, hour: start.hour, week: Number(props.week) || 1, skip: String(props.skip ?? '').split(',').filter(Boolean), onBuild: (k) => built(k * 0.9, 'load'), after });
     // (what the grounds stand in the scene: hidden under a room, shown on the arrival's lake)

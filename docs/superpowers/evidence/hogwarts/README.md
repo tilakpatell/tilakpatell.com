@@ -1315,6 +1315,20 @@ The list it made, and what was done here: the boathouse’s fallen stones were t
 
 The black frame at the stool (≈158.5 s on both tiers) is the scripted dip between the stool and the Hat lengthened by the Hat’s cut linking fifteen shaders (a stall of 2.9 s in this container): four of them are the seated school’s skinned bodies, each with its own bone buffer and so its own program. Warming the Hat’s view during the hall’s walk moved the stall into the walk, where it shows, so that was not kept; the per-body programs are the figures lane’s, passed on.
 
+
+### The first landing after #1516, timed (`claude/hogwarts-intro-9-i`)
+
+The production builds of `main` at 56a61bc2 (before #1516) and 7cdb5060 (after), served locally, cold, 1440 × 900, in this container’s software renderer (so the seconds compare one build with the other, never a real machine’s). From the navigation to the veil lifting; the HUD came up in the same tenth of a second each time, so the veil lifting is the first frame you can act in.
+
+| visit | tier | before (s) | after (s) |
+| --- | --- | --- | --- |
+| first | high | 12.4, 14.3, 11.4 | 12.2, 11.2, 11.6 |
+| first | low | 7.9, 9.2, 11.5 | 10.4, 9.9, 10.4 |
+| returning | high | 17.0, 17.5 | 18.9, 19.3, 17.3 (with the fix below) |
+| returning | low | 14.0, 13.5 | 14.3, 14.9 |
+
+A returning visit opens on the lawn, with no letterbox and the shore’s title, on both builds. But on 7cdb5060 it **was held** as a first visit: the module read the save before the arrival had registered it, the store handed back its envelope, which read as no save at all, and the ground’s scans waited for two seconds of frames on the lawn itself. The save is now registered before it is read (`module.js`, with a test that keeps the store’s envelope); a returning visit on high asks for the ground’s scans before the veil lifts again, a first one still after.
+
 ## Figures, round nine (`claude/hogwarts-figures-9`, `-b`, `-c`, 2026-12-05)
 
 ### The others in their houses, and the broom’s rider
