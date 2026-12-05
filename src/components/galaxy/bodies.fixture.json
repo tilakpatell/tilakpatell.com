@@ -30,6 +30,7 @@
   },
   "a forest planet": {
     "defines": {
+      "ISLANDS": "",
       "CLOUDS": "",
       "ATMO": ""
     },
