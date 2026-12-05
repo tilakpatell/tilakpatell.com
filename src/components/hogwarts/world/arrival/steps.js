@@ -285,7 +285,9 @@ export function createSteps({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
   // the four houses’ banners hung down the end wall either side of it: woven cloth in each one’s two colours
   // (rooms/parts/surfaces.js’s), hung in two soft folds from the rod, a stripe down the middle and a hem along
   // the foot that follow the folds, and the swallowtail point below (a flat card each, they read as paint)
-  const banners = [['#7f0909', '#d3a625'], ['#1a472a', '#aaaaaa'], ['#0e1a40', '#946b2d'], ['#ecb939', '#372e29']];
+  // (Ravenclaw's blue lifted from a near-black navy, and Hufflepuff's black stripe to a dark brown: in the hall's
+  // torchlight both read as black strips beside the gold and the green)
+  const banners = [['#7f0909', '#d3a625'], ['#1a472a', '#aaaaaa'], ['#24407e', '#a8783a'], ['#ecb939', '#4a3a2a']];
   const BW = 1.6;
   const folded = (w, h, segs, { lift = 0, depth = 0.07 } = {}) => {
     const g = new THREE.PlaneGeometry(w, h, segs, 1);

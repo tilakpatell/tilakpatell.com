@@ -31,6 +31,9 @@ export const KEYS = {
   sat: 'A D a seat along · W S a row over · drag to look round · V your own eyes',
   look: 'Drag to circle the island. Scroll to come closer.',
   gate: 'Drag to look round. Scroll to come closer.',
+  // (a finger can't scroll the view: it pinches)
+  lookTouch: 'Drag to circle the island. Pinch to come closer.',
+  gateTouch: 'Drag to look round. Pinch to come closer.',
 };
 
 const PC = { id: 'pc', k: 'C', verb: 'Use', thing: 'the computer' };
@@ -40,7 +43,7 @@ export function actsFor({ mode = 'gate', focus = -1, walking = false, afoot = wa
   if (mode === 'warp' || mode === 'hero' || mode === 'party' || sheet) return { sub: null, acts: [] };
   if (mode === 'gate')
     return {
-      sub: KEYS.gate,
+      sub: touch ? KEYS.gateTouch : KEYS.gate,
       acts: [
         { id: 'hero', k: 'H', verb: 'Hero entry', thing: 'Dickansh’s 16th' },
         { id: 'enter', k: 'Enter', verb: 'Step through', thing: 'the portal' },
@@ -62,7 +65,7 @@ export function actsFor({ mode = 'gate', focus = -1, walking = false, afoot = wa
   if (STATIONS[focus]) return { sub: null, acts: [...(focus === 'net' ? [PC] : []), { id: 'walk', k: 'E', verb: 'Walk in', thing: STATIONS[focus] }, ...tour] };
   if (focus === -1)
     return {
-      sub: KEYS.look,
+      sub: touch ? KEYS.lookTouch : KEYS.look,
       acts: [
         { id: 'walk', k: 'E', verb: 'Walk', thing: 'the island' },
         { id: 'next', k: '→', verb: 'Start the tour' },
@@ -74,7 +77,7 @@ export function actsFor({ mode = 'gate', focus = -1, walking = false, afoot = wa
 // the keys, a place at a time, for the menu's Keys tab
 export const KEY_ROWS = [
   { where: 'The gateway', rows: [['H', 'The hero’s entry, then Dickansh’s 16th at Granby Ct'], ['Enter', 'Through the portal to the island']] },
-  { where: 'Anywhere', rows: [['Esc', 'Back out of where you are, then the menu'], ['← →', 'The tour: the stop before, the stop after'], ['Drag', 'Look round'], ['Scroll', 'Closer, or further off']] },
+  { where: 'Anywhere', rows: [['Esc', 'Back out of where you are, then the menu'], ['← →', 'The tour: the stop before, the stop after'], ['Drag', 'Look round'], ['Scroll or pinch', 'Closer, or further off']] },
   { where: 'On foot', rows: [['E', 'Walk the island, or in at a station'], ['W S', 'Walk'], ['A D', 'Step aside'], ['← →', 'Turn (or Q and E)'], ['Shift', 'Run'], ['Space', 'Jump'], ['V', 'Your own eyes, or over the shoulder'], ['Click', 'Look round with the mouse; Esc gives it back']] },
   { where: 'The picture hall', rows: [['F', 'Sit down and get up; away from a seat, a handful of popcorn'], ['Tap', 'A handful of popcorn']] },
   { where: 'In a seat', rows: [['A D', 'A seat along'], ['W S', 'A row forward or back'], ['Drag', 'Turn your head'], ['F', 'Get up']] },

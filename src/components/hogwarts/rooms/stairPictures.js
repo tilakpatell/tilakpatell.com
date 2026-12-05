@@ -13,6 +13,7 @@
 //   stairPictures({ kit, renderer, tier, rt, pstate }) → { gallery, frameSpots, watchers, show(frameId, subjectId | null), look(camera, origin) }
 //     watchers: the frames whose sitter's eyes follow you (low: Violet's alone, as it was)
 //     frameSpots: the named frames (and the Fat Lady’s), as the room’s wanderer and lines read them
+//     ladyLight: where the light on the Fat Lady comes from (the room lights it, mid and up)
 
 import { SUBJECTS, FRAMES } from '../rules/portraits';
 import { CATALOGUE, hang, subjectOf } from '../rules/paintings';
@@ -110,7 +111,10 @@ export function stairPictures({ kit, renderer = null, tier = 'high', rt = null, 
   const low = tier === 'low';
   const frameSpots = namedGroups(FRAMES.map((id) => ({ id, ...frameAt(id), subject: pstate.at[id] ?? 'empty', fine: true, frame: 'gilt' })), tier);
   const lady = landingAt('7w');
-  frameSpots.push({ id: 'fatlady', at: [-H + OFF, lady.at[1] + 1.45, lady.at[2]], ry: Math.PI / 2, w: 1.5, h: 2.3, subject: 'fatlady', fine: true, group: 'lady', also: ['fatladyBack', ...(low ? [] : turned('fatlady'))], frame: 'gilt' });
+  // (on low, which lights no lamp, the canvas glows a little of its own: she is the tower's door)
+  frameSpots.push({ id: 'fatlady', at: [-H + OFF, lady.at[1] + 1.45, lady.at[2]], ry: Math.PI / 2, w: 1.5, h: 2.3, subject: 'fatlady', fine: true, group: 'lady', also: ['fatladyBack', ...(low ? [] : turned('fatlady'))], frame: 'gilt', glow: low ? 0.22 : 0 });
+  // (where the light that falls on her comes from, mid and up: high and out from the wall, the cressets' height)
+  const ladyLight = [-H + 1.7, lady.at[1] + 4.2, lady.at[2]];
   const fruit = { id: 'fruit', at: [H - OFF, 1.7, 3], ry: -Math.PI / 2, w: 1.0, h: 0.8, subject: 's0', fine: true, group: 'lady', frame: low ? 'gilt' : 'oak' };
   // (low’s pool is half the catalogue, so its one atlas holds them all)
   const pool = low ? CATALOGUE.filter((s) => KINDS.includes(s.kind) && !NAMED.includes(s.id) && !s.id.startsWith('fat')).filter((_, i) => i % 2 === 0).slice(0, 44) : CATALOGUE;
@@ -144,6 +148,7 @@ export function stairPictures({ kit, renderer = null, tier = 'high', rt = null, 
   return {
     gallery,
     frameSpots,
+    ladyLight,
     watchers,
     count: gallery.count,
     show,
