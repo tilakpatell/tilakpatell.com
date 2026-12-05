@@ -22,6 +22,8 @@ describe('the staff’s rooms', () => {
       const from = ENTERED[id];
       const landing = LANDINGS.find((l) => l.id === from);
       if (landing) expect(landing.doors, id).toContain(id);
+      // (a room gone into from the grounds has its spot on the Map there: rules/paths.js)
+      else if (from === 'grounds') expect(spotById(id)?.inside, id).toBe(id);
       else expect(known(from), `${id} from ${from}`).toBe(true);
     }
   });

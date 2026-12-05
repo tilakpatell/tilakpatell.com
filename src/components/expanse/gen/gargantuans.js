@@ -132,7 +132,7 @@ export function gargantuanOf(universe, sx, sy, sz, legacy = {}) {
   for (let t = 0; t < GARGANTUAN.tries; t++) {
     const at = origin.map((o) => o + range(rng, -half, half));
     if (!clearOfKeepOuts(at, GARGANTUAN.far + shape.size, KEEP_OUTS)) continue;
-    if (!systems.every((s) => far(at, s.at, (s.reach ?? 0) + shape.size + GARGANTUAN.systems))) continue;
+    if (!systems.every((s) => far(at, s.at, (s.claim ?? s.reach ?? 0) + shape.size + GARGANTUAN.systems))) continue;
     if (!wonders.every((w) => far(at, w.at, w.size + shape.size))) continue;
     if (!Object.values(beacons).every((b) => far(at, b.at, 3000 + shape.size))) continue;
     return { kind: form, gargantuan: true, name, at, ...shape, axis, light, colors, seed: hash64(sectorSeedOf(universe, sx, sy, sz), 'gargantuan', form) };

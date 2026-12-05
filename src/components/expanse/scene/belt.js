@@ -1,8 +1,9 @@
 // A system's belt, drawn (gen/belts.js says where, how wide and of what): a
 // thin band of dust in its own colour round the star, which is what reads
 // from across the system, and its rocks, which are what a ship flies among.
-// The dust is a ring's own material, thinner (ringLook.js's uDim), so it adds
-// no program; the rocks are one instanced draw on the site's one rock
+// The dust is a ring's own material, thinner and all but unbanded, soft at its
+// edges and clumped along the way round (ringLook.js's uDim and uBand), so it
+// adds no program; the rocks are one instanced draw on the site's one rock
 // material, in the belt's two tones. The rocks are a pixel or less from far
 // off, so they are drawn only when the camera is within ROCKS of the belt: a
 // system seen whole costs one draw for its belt, a belt flown into two.
@@ -51,7 +52,7 @@ export function createBelt(belt, { tier = 'mid' } = {}) {
   // the dust: a ring's bands, thin; its star is at its middle, so nothing shadows it (a radius of
   // next to nothing) and it has no way towards a star to brighten along
   const dustGeo = new THREE.RingGeometry(belt.inner, belt.outer, 128, 1);
-  const dustMat = createRingMaterial({ colours: belt.colours, inner: belt.inner, outer: belt.outer, radius: 0.001, seed: (belt.seed % 1048576) / 1048576, dim: 0.16 + 0.34 * belt.dust });
+  const dustMat = createRingMaterial({ colours: belt.colours, inner: belt.inner, outer: belt.outer, radius: 0.001, seed: (belt.seed % 1048576) / 1048576, dim: 0.2 + 0.4 * belt.dust, band: 0.15 });
   dustMat.uniforms.uSun.value.set(0, 0, 0);
   const dust = new THREE.Mesh(dustGeo, dustMat);
   dust.name = 'belt-dust';
