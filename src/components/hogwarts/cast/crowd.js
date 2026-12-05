@@ -139,10 +139,10 @@ const seatBody = (bodies, i) => {
 };
 
 // How a crowd loads a body: bare (the library's clips, fetched once for all the bodies, not three files of
-// its own each) and, for its far and distant places, from the small cut (they are cut to a few hundred
-// triangles and painted at their vertices anyway); the tier's own cut only once a place comes near.
-// (Six bodies loaded whole were 0.6 MB more of the arrival's first download than the three before them.)
-export const bodyFor = (lod) => (lod === 'near' ? { bare: true } : { bare: true, cut: 'lo' });
+// its own each) and from the small cut, near places too (a near place is cut to 3,800 triangles, the small
+// cut's 2,500 whole): six bodies loaded whole, the tier's cut and three clips each, were 0.6 MB more of the
+// arrival's first download than the three before them, and the near ones' full cuts as much again.
+export const bodyFor = () => ({ bare: true, cut: 'lo' });
 
 const FRAMES = { low: 4, mid: 6, high: 8, ultra: 10 };
 // the triangles a figure in the crowd is cut to, by the tier: across the
@@ -442,13 +442,12 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
     set.mesh.morphTexture.needsUpdate = true;
   };
 
-  const templates = new Map(); // `${body}|${near?}` → template
+  const templates = new Map(); // body → template
   // a body doing its clips at a cut, baked (or taken from the shared bakes) and drawn
   const want = async (body, lod) => {
-    const tk = `${body}|${lod === 'near'}`;
-    const tpl = templates.get(tk) ?? (await loadFigure(body, rt, bodyFor(lod)));
+    const tpl = templates.get(body) ?? (await loadFigure(body, rt, bodyFor(lod)));
     if (!tpl || gone) return;
-    templates.set(tk, tpl);
+    templates.set(body, tpl);
     const spec = lods.find((l) => l.lod === lod);
     if (!spec) return;
     const h = height ?? heightOf(body);

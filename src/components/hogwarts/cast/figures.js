@@ -162,7 +162,9 @@ async function made(name, g, files, entry = null, { bare = false } = {}) {
   const crown = scene.getObjectByName('head_end') ?? scene.getObjectByName('Head');
   const top = (crown ? crown.getWorldPosition(new THREE.Vector3()).y : box.max.y) - ground;
   if (!(top > 0.1)) return null;
-  return { name, scene, own, up, hipsY, rest, ahead: own.walk ? heading(own.walk, up) : null, top, ground, height: entry?.height ?? null };
+  // (a bare body faces where Meshy's own walks do, straight ahead: their hips' twist is 0.01 to 0.03, measured;
+  // without it the library would fetch a walk of its own only to read its heading)
+  return { name, scene, own, up, hipsY, rest, ahead: own.walk ? heading(own.walk, up) : bare ? 0 : null, top, ground, height: entry?.height ?? null };
 }
 
 // A skinned mesh’s reach: a sphere round it as it stands, grown to hold it

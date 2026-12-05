@@ -102,9 +102,7 @@ describe('which cut a place is drawn at', () => {
 });
 
 describe('what a crowd loads', () => {
-  it('takes each body bare, from the small cut until a place is near', () => {
-    expect(bodyFor('far')).toEqual({ bare: true, cut: 'lo' });
-    expect(bodyFor('distant')).toEqual({ bare: true, cut: 'lo' });
-    expect(bodyFor('near')).toEqual({ bare: true });
+  it('takes each body bare, from the small cut, near or far', () => {
+    for (const lod of ['near', 'far', 'distant']) expect(bodyFor(lod)).toEqual({ bare: true, cut: 'lo' });
   });
 });
