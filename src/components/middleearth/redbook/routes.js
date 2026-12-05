@@ -31,3 +31,7 @@ export const walkFor = (chapter) => pageOf(chapter)?.walk ?? null;
 // (Ithilien has none of its own: it is in the Marshes’ page), else the start
 const FOLDED = { ithilien: 'marshes' };
 export const bookPageForStage = (stage) => FOLDED[stage] ?? PAGES.find((p) => p.walk === stage)?.id ?? PAGES[0].id;
+
+// From a stage of the Road to the chapter that plays it (null where the
+// Road passes a place with no game of its own: Caradhras, the Havens)
+export const playForStage = (stage) => PAGES.find((p) => p.id === bookPageForStage(stage) && (p.walk === stage || FOLDED[stage]))?.play ?? null;

@@ -13,6 +13,8 @@ import { walkFor } from './redbook/routes';
 import { SAVE } from './road/entry';
 import { bestKey } from './rush/levels';
 import { useTravellers } from './towns/useTravellers';
+import Ways from './WaysGuide';
+import { RIDE_HERE, playLabel } from './ways';
 import '../../styles/lazy/middleearth.css';
 
 const clip = (id, o) => import('../../lib/clips').then((c) => c.playClip(id, o)).catch(() => null);
@@ -339,6 +341,9 @@ export default function MapHub({ api, hover, onHover, onGo, leaving, hidden, fra
   const step = firstStep(unlocked, ride);
   const aside = ghost(unlocked, ride);
   const passage = here ? walkFor(here.id) : null;
+  // the guide to Middle-earth’s three parts (./WaysGuide.jsx): this is where a chapter is picked
+  const [ways, setWays] = useState(false);
+  const closeWays = useCallback(() => setWays(false), []);
 
   return (
     <div className="me-hub" data-leaving={leaving || undefined} data-hidden={hidden || undefined} data-roam={roam || undefined}>
@@ -371,12 +376,12 @@ export default function MapHub({ api, hover, onHover, onGo, leaving, hidden, fra
         <div ref={prompt} className="me-prompt">
           <div className="me-prompt-row">
             <button type="button" className="btn btn-primary btn-sm" onClick={() => onGo(here.id)}>
-              Enter {here.name} {!touch && <kbd>⏎</kbd>}
+              {playLabel(here.id)} {!touch && <kbd>⏎</kbd>}
             </button>
             {/* (the Road from this place's stage: the films' moments on the way) */}
             {passage && (
               <Link to={`/middle-earth/road?at=${passage}`} className="btn btn-ghost btn-sm">
-                Watch the passage
+                {RIDE_HERE}
               </Link>
             )}
           </div>
@@ -414,11 +419,11 @@ export default function MapHub({ api, hover, onHover, onGo, leaving, hidden, fra
       </div>
 
       <div className="me-hub-head shell">
-        <p className="eyebrow">Middle-earth · The Third Age</p>
+        <p className="eyebrow">Middle-earth · The map</p>
         <h1 id="me-title" className="display me-hub-title">
           Where will you go?
         </h1>
-        <p className="me-hub-lead">{ride.ridden ? 'The map of the Ring’s road. Pick a place on it, and go there.' : 'The map of the Ring’s road. Ride the Road first, or pick a place on it and go there.'}</p>
+        <p className="me-hub-lead">{ride.ridden ? 'Every pin is a chapter: a place to walk about and play. Pick one, and go there.' : 'Every pin is a chapter: a place to walk about and play. Pick one, or ride the Road through them all first.'}</p>
         <div className="me-hub-steps">
           <Step step={step} onGo={onGo} primary />
           <Step step={aside} onGo={onGo} />
@@ -461,15 +466,16 @@ export default function MapHub({ api, hover, onHover, onGo, leaving, hidden, fra
           <button type="button" className="btn btn-ghost btn-sm me-record-btn" data-on={record || undefined} aria-expanded={record} aria-controls="me-record" onClick={toggleRecord}>
             The road so far
           </button>
-          <Link to="/middle-earth" className="btn btn-ghost btn-sm">
-            The Red Book
-          </Link>
+          <button type="button" className="btn btn-ghost btn-sm" aria-haspopup="dialog" onClick={() => setWays(true)}>
+            The ways through Middle-earth
+          </button>
           <Link to="/" className="btn btn-ghost btn-sm">
             Back to the site
           </Link>
         </div>
         {road && <RoadSoFar road={road} ride={ride} onGo={onGo} onClose={toggleRecord} />}
       </nav>
+      {ways && <Ways here="chapters" onClose={closeWays} />}
     </div>
   );
 }
