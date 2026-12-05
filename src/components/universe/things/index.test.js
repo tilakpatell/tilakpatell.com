@@ -160,3 +160,37 @@ describe('a trapped derelict', () => {
     expect(q.trap).not.toHaveBeenCalled();
   });
 });
+
+describe('mining at a rock', () => {
+  const field = () => (s.extras.field ?? s.extras.icefield ?? [])[0];
+  it('mines a field only near one of its rocks, and breaks the ore loose at that rock’s face', async () => {
+    const f = field();
+    expect(f).toBeTruthy();
+    const { fieldRocksAt } = await import('../cargo/rocks');
+    const rock = fieldRocksAt(f)[0];
+    const stow = vi.fn(() => 'stowed');
+    const { p } = play({ stow });
+    // (at the field's middle, a clear park, no rock in reach: nothing to mine)
+    const far = ship([f.at[0], f.at[1] + f.size, f.at[2]]);
+    p.update(far, 0.3, 0);
+    expect(p.near()?.verb === 'mine' && p.near()?.id === f.id).toBe(false);
+    const st = ship([rock.at[0] + rock.r + 5, rock.at[1], rock.at[2]]);
+    p.update(st, 0.3, 0);
+    expect(p.near()).toMatchObject({ id: f.id, verb: 'mine' });
+    expect(p.press(st)).toBe(true);
+    const o = stow.mock.calls[0][0];
+    expect(o).toMatchObject({ kind: f.kind, id: f.id, worked: true });
+    // (its face: on the near rock's skin, the way out toward the ship)
+    expect(Math.hypot(o.at[0] - st.ship.x, o.at[1] - st.ship.y, o.at[2] - st.ship.z)).toBeLessThan(10);
+    expect(o.toward[0]).toBeGreaterThan(0.5);
+  });
+  it('works a target the guns broke a piece off as a press, under the same cap', () => {
+    const f = field();
+    expect(f).toBeTruthy();
+    const stow = vi.fn(({ worked }) => (worked ? 'ore' : HOLD.minedOut));
+    const { p } = play({ stow });
+    const target = { kind: f.kind, id: f.id, row: f, sector: s, rock: { at: f.at, r: 10 } };
+    const said = Array.from({ length: 7 }, () => p.work(target, [f.at[0] + 20, f.at[1], f.at[2]]));
+    expect(said.filter((x) => x === 'ore')).toHaveLength(5);
+  });
+});

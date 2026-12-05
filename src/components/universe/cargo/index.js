@@ -1,0 +1,179 @@
+// Gathering cargo with the ship, put together for the scene: the loose
+// pieces (drift.js) and their drawing (draw.js), the hold's stow that breaks a
+// press's goods loose (work.js), the guns chipping ore off a rock (rocks.js),
+// what a ship shot down sheds, and the hold's gauge on the flight HUD
+// (gauge.js). Nothing is stepped or drawn while nothing is loose; the rocks
+// round the ship are looked at only while the guns are firing; the gauge is
+// read four times a second and written only when what it shows changes.
+//
+// createCargo({ group, prepare, market, crew, room, areaOf, sectors, work, gauge, burst }) → {
+//   stow: work.js's stow (things/index.js's `stow`),
+//   step(dt, { ship, pull, show, t, now }): the pieces moved and drawn, what reaches the ship taken
+//     into the hold, the gauge written; pull: whether the tractor works (flying by hand or the
+//     autopilot, slower than DRIFT.pullBelow); show: whether the gauge is up (flying, a hold)
+//   hit(from, to) → { at, normal, size } | null: a shot's way against the rocks round the ship; every
+//     ROCKS.hits a rock takes, a piece breaks off (things/index.js's work: the same press as E)
+//   wreck(at, key): a ship shot down sheds what dropOf(key) says, round where it went
+//   loose() → pieces loose; warm(prepare): its shaders made (the scene's warm, once it has one); debug: { drift, spill(goods, at), draws() }, dispose() }
+//   market(), crew(), room(): thunks; sectors() → the loaded sectors; work(target, from) → the line
+//   said for a press at a target (things/index.js's work); gauge() → the gauge's element or null;
+//   burst(at, out): the scene's puff where a press breaks something loose
+
+import { THING_KINDS, thingRow } from '../../expanse/shared/gen';
+import { GOODS } from '../market/goods';
+import { actionOf } from '../things/rules';
+import { createDriftDraw } from './draw';
+import { DRIFT, createDrift } from './drift';
+import { gaugeOf } from './gauge';
+import { ROCKS, fieldRocksAt, rayHit } from './rocks';
+import { createWork, dropOf } from './work';
+
+const LOOK = 0.5; // (seconds the rocks round the ship are kept for, while the guns fire)
+const GAUGE_EVERY = 0.25;
+const MINED = new Set(THING_KINDS.map((k, i) => (actionOf(k.kind)?.verb === 'mine' ? i : -1)).filter((i) => i >= 0));
+
+export function createCargo({ group, prepare = null, market, crew, room, areaOf, sectors, work, gauge = () => null, burst = null }) {
+  const drift = createDrift();
+  const draw = createDriftDraw(group, { prepare });
+  const kit = createWork({ market, crew, room, areaOf, spill: (o) => (burst?.(o.at, o.toward), drift.spill(o)) });
+  let drawn = false; // (something drawn last frame: one more update hides it)
+  let last = null;
+  let lastAt = -Infinity;
+  let gaugeT = 0;
+  let gaugeKey = null;
+  let gaugeEl = null; // (the element written last: a new one, as the HUD's made again, is written whole)
+  let clock = 0;
+
+  // ── the rocks round the ship, for the guns ──
+  let rocks = [];
+  let rocksAt = -Infinity;
+  let rocksFrom = null;
+  const look = (ship) => {
+    rocks = [];
+    for (const s of sectors()) {
+      const o = s.origin;
+      if (Math.max(Math.abs(ship[0] - o[0]), Math.abs(ship[1] - o[1]), Math.abs(ship[2] - o[2])) > 62000) continue;
+      for (const kind of ['field', 'icefield'])
+        for (const row of s.extras?.[kind] ?? []) {
+          if (Math.hypot(row.at[0] - ship[0], row.at[1] - ship[1], row.at[2] - ship[2]) > row.size * 1.1 + ROCKS.range) continue;
+          for (const r of fieldRocksAt(row)) rocks.push({ ...r, target: { kind, id: row.id, row, sector: s } });
+        }
+      const th = s.things;
+      for (let i = 0; i < (th?.count ?? 0); i++) {
+        if (!MINED.has(th.kind[i])) continue;
+        const at = [o[0] + th.at[i * 3], o[1] + th.at[i * 3 + 1], o[2] + th.at[i * 3 + 2]];
+        const r = th.size[i] * actionOf(THING_KINDS[th.kind[i]].kind).near;
+        if (Math.hypot(at[0] - ship[0], at[1] - ship[1], at[2] - ship[2]) - r > ROCKS.range) continue;
+        // (its row only when it's hit: made from the sector, as things/index.js's look does)
+        rocks.push({ k: 0, at, r, target: { kind: THING_KINDS[th.kind[i]].kind, sector: s, i, row: null, id: null } });
+      }
+    }
+  };
+  const cracks = new Map(); // (each rock's hits since its last piece, and when that piece broke)
+
+  const accept = (p) => {
+    const m = market();
+    const c = crew();
+    if (!m || !c) return false;
+    const got = m.hold(c, room()).add(p.good, 1, p.from ?? undefined);
+    if (!got) return false;
+    const name = GOODS[p.good]?.name ?? p.good;
+    if (last && last.name === name && clock - lastAt < 1.2) last = { name, n: last.n + 1 };
+    else last = { name, n: 1 };
+    lastAt = clock;
+    return true;
+  };
+
+  const writeGauge = (show, now) => {
+    const el = gauge();
+    if (!el) return;
+    const m = market();
+    const c = crew();
+    const hold = show && m && c ? m.hold(c, room()) : null;
+    const g = hold ? gaugeOf({ used: hold.used, room: hold.room, last, lastAt, now, loose: drift.pieces.filter((p) => p.held).length }) : { show: false, key: 'none' };
+    if (g.key === gaugeKey && el === gaugeEl) return;
+    gaugeKey = g.key;
+    gaugeEl = el;
+    el.hidden = !g.show;
+    if (!g.show) return;
+    el.dataset.level = g.level;
+    el.style.setProperty('--fill', g.fill.toFixed(3));
+    const count = el.querySelector('.universe-cargo-count');
+    const line = el.querySelector('.universe-cargo-line');
+    const bar = el.querySelector('[role="meter"]');
+    if (count) count.textContent = g.count;
+    if (line) line.textContent = g.line;
+    if (bar) {
+      bar.setAttribute('aria-valuenow', String(hold.used));
+      bar.setAttribute('aria-valuemax', String(hold.room));
+    }
+  };
+
+  return {
+    stow: kit.stow,
+    step(dt, { ship = null, pull = false, show = false, t = 0 } = {}) {
+      clock += dt;
+      if (drift.count) {
+        drift.step(dt, ship, { accept, pull });
+        draw.update(drift.pieces, t, ship);
+        drawn = true;
+      } else if (drawn) {
+        draw.update(drift.pieces, t);
+        drawn = false;
+      }
+      gaugeT -= dt;
+      if (gaugeT <= 0 || (last && lastAt === clock)) {
+        gaugeT = GAUGE_EVERY;
+        writeGauge(show, clock);
+      }
+    },
+    hit(from, to) {
+      const ship = [from.x ?? from[0], from.y ?? from[1], from.z ?? from[2]];
+      // (looked again every half second while shooting, or once the ship has moved far)
+      if (clock - rocksAt > LOOK || !rocksFrom || Math.hypot(ship[0] - rocksFrom[0], ship[1] - rocksFrom[1], ship[2] - rocksFrom[2]) > ROCKS.range / 4) {
+        look(ship);
+        rocksAt = clock;
+        rocksFrom = ship;
+      }
+      if (!rocks.length) return null;
+      const h = rayHit(rocks, ship, [to.x ?? to[0], to.y ?? to[1], to.z ?? to[2]]);
+      if (!h) return null;
+      const tg = h.target;
+      if (!tg.row) {
+        tg.row = thingRow(tg.sector, tg.i);
+        tg.id = tg.row.id;
+      }
+      const key = `${tg.id}:${h.k}`;
+      const c = cracks.get(key) ?? { n: 0, at: -Infinity };
+      c.n += 1;
+      cracks.set(key, c);
+      if (cracks.size > 256) cracks.delete(cracks.keys().next().value);
+      let broke = null;
+      if (c.n >= ROCKS.hits && clock - c.at > ROCKS.cool) {
+        c.n = 0;
+        c.at = clock;
+        // (broken loose at the rock's skin where the shot met it, thrown back toward the gun)
+        broke = work({ kind: tg.kind, id: tg.id, row: tg.row, sector: tg.sector, rock: { at: h.at, r: h.r } }, h.point.map((v, a) => v + h.normal[a] * 4));
+      }
+      return { at: h.point, normal: h.normal, size: Math.min(1.2, h.r * 0.05), broke };
+    },
+    wreck(at, key) {
+      const goods = dropOf(key);
+      if (!goods.length || !at) return;
+      const p = Array.isArray(at) ? at : [at.x, at.y, at.z];
+      drift.spill({ at: p, goods, seed: `wreck:${key}`, speed: DRIFT.spill * 1.4 });
+    },
+    loose: () => drift.count,
+    warm: (prepare) => draw.warm(prepare),
+    debug: {
+      drift,
+      spill: (goods, at, toward = null) => drift.spill({ at, goods, seed: `debug:${drift.count}:${at.join(',')}`, toward }),
+      draws: () => draw.draws(),
+      rocks: () => rocks.length,
+    },
+    dispose() {
+      drift.clear();
+      draw.dispose();
+    },
+  };
+}
