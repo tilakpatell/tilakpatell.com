@@ -7,7 +7,8 @@
 // an exhibit's index, 'doc', 'friends', a terrace's name, 'pc' for the
 // net centre's computer used), and what's done in the hall and at the
 // computer ('seat' for sitting down, 'party' for a video on while sat,
-// 'crash' for the computer falling over)
+// 'crash' for the computer falling over) and at the party ('dosa' for a
+// shift at the dosa stall graded S or A: ./dosa/DosaShift.jsx)
 
 export const EARNED = 'tp-dickansh-earned';
 
@@ -22,6 +23,7 @@ export const ACHIEVEMENTS = [
   { id: 'pc', name: '₹20 well spent', how: 'Use the net centre’s computer.' },
   { id: 'crash', name: 'Have you tried turning it off', how: 'Shut the net centre’s computer down.' },
   { id: 'friends', name: 'Why you’re here', how: 'Reach the wall over the island.' },
+  { id: 'dosa', name: 'Tawa master', how: 'Work a shift at the live dosa stall and earn an S or an A.' },
   { id: 'chopped', name: 'Not looking super chopped', how: 'His to earn.', his: true },
   { id: 'cruise', name: 'Finally coming on a double cruise with friends', how: 'His to earn.', his: true },
 ];

@@ -1368,6 +1368,11 @@ The whole ride again on `main` once the six text-to-3D students landed, high, on
 The owner, in Edge on a Mac: the arrival and the boats load in slowly, and the doors and the Sorting are a black screen. Reproduced on WebGPU here (Chromium’s SwiftShader adapter, its fallback flag hidden from the runtime, `?quality=high`, `arrive('doors')`): the device was lost seconds in and the runtime rebuilt the world on WebGL 2, after which the doors and the hall drew (black only in their fades). The loss is the figures lane’s (the far castle’s byte attribute, no WebGPU vertex format; a second loss, “Instance dropped”, with that patched here, may be SwiftShader’s). The arrival’s side: the cover over a cut (#1572) lifted once the programs’ count stood still six frames, and on WebGPU the pipeline guard builds a few at a time with a gap between, so the count stood still in a gap and the rest came in in the picture; and a part’s figures were never waited for. The cover now lifts on a pure rule (`world/arrival.js`’s `coverStep`, tested): the count still six frames *and* nothing settling, the renderer’s pipelines on their way (`gfx.settling()`, where the runtime gives it) and the part’s figures (the station’s at the station, the boats’ at the path, the steps’ at the boathouse); always at a cap of ride seconds (the hall 4, the rest 2.5, as before), held past it only while the part’s figures are not in (to 5 at the station, 4 at the path and the boathouse), so the black is no longer than it was where they are in, and can never stay. The cap is counted on the wall’s clock (`createArrival`’s `clock`): a ride frame is at most a quarter second (`RIDE_STEP`), so on slow frames, a shader made in each, a cap in the ride’s seconds was many times as long in the wall’s, all of it black. And the Hat’s shot, from under its brim for sixteen seconds, was a slot a sixth of the view’s height in near-black felt: on a dim screen, a black one. The gap is two fifths of the height now and the felt a brown that takes the hall’s light (`world/arrival/hat.js`). High, the Hat’s beat, before above: ![](intro10-hat-brim.webp)
 
 The whole ride on WebGL (software GL here, so only comparative), before and after, from the station to the feast: on `high` 414.5 s of the wall and 50.8 s of it under black before, 348.5 and 20.8 after (shaders linked in a frame you see: 74 before, 60 after, more of them now at the path’s cut); on `mid` 354.1 and 69.7 before, 355.9 and 69.6 after.
+
+### The hall’s cut waits for the hall (`claude/hogwarts-intro-10-e`)
+
+What else in the arrival waits on the ride’s clock where the eye sees black, after the cover’s cap went onto the wall’s: the fades and the platform’s and the cliff’s holds are the ride’s own time and slow with it (a frame of the ride is at most `RIDE_STEP`, so on frames slower than a quarter second the whole ride slows, not the black alone); the Hat’s brim fades on the ride’s seconds and is never black; the room host’s cover is two frames. One was not bounded by what it waited for: the Great Hall is fetched and built by the room host at its own cut, and until it is in the shot has nothing in it, but the hall’s cover lifted at its 4 s cap whether it was in or not, onto an empty, black room. It now holds while the hall is still coming, to 10 s of the wall at most (`COVER_WAIT.hall`, tested), and the hall’s code is fetched as the steps begin (`rooms/host.js`’s `LOCAL.greatHall.load()`), so at the cut it is built from what is already here.
+
 On a first visit the ride's first shot is the station, and the module's `ready` now waits on its figures as well as its compile (`world/arrival.js`'s `opening`, through `arrivalLater.js`), so the runtime's loading veil stays up for them (4 s at most, `READY_WAIT`) and the station's cover is the rest, not a black stage.
 
 ## Figures, round nine (`claude/hogwarts-figures-9`, `-b`, `-c`, 2026-12-05)
@@ -1754,6 +1759,21 @@ Measured with `LINKS=room:<id> node scripts/hogwarts-figure-shots.mjs links` (20
 | Professor McGonagall's office | low | 19 → 3 | 19 → 19 |
 
 None wasted on high (a link made twice); 2 → 4 on the Great Hall's low. Where the Great Hall's 17 fall (`WHERE=1`): most in a single-target pass that is not the scene's (`rt:1x4`, no MRT), a few in figures that arrive after the room is shown. The compile on the scene pass does not reach those; they are the figures lane's. Measured in this container's software renderer while other work ran, so the times (the room shown 0.1–0.3 s later on low, the longest frame) are rough; the owner's machine will say more.
+
+### Rooms 10d: the Great Hall's colours (`claude/hogwarts-rooms-10-d`)
+
+At the feast the hall was one warm amber: the stone, the flags, the tables and the faces all the same orange-brown, the banners the only other colour. The warm is meant to be the candles' light, not the stone's paint. Now, mid and up (`rooms/greatHall.js`):
+
+- The hall's stone its own grey: the ashlar, the dressed stone and the flags' beige cooled in this room's kit alone (`kit.tune(name, fn)`, new: a material and its square twin after the build).
+- The candles' fill from above paler and less orange, and the bounce off the flags a cool grey instead of brown.
+- The look's shade in the hall a cool dark instead of the rooms' warm brown.
+- By night a little cool moonlight from the east windows' side; the sun by day, as before.
+
+The cressets' wash, the fires and the candles stay as warm as they were, so the warmth is where the light is. Low keeps its own fill, the flags' bounce greyed a little. Before on the left, high above mid, 20:00 at the feast, from the doors and from a seat at Gryffindor's table:
+![](rooms10-hall-colour-doors.webp)
+![](rooms10-hall-colour-seat.webp)
+
+Draws and triangles unchanged (from the doors 106 high, 104 mid, 88 low). Console errors: none. The common rooms are next only if their pictures show the same monotone.
 
 ### The forest path’s lanterns (`claude/hogwarts-outside-9-i`)
 

@@ -15,6 +15,13 @@ describe('the signs’ Telugu', () => {
     expect(teluguReady()).toBe(teluguReady());
     expect(canTelugu()).toBe(false);
   });
+
+  it('keeps the words of a line that was said already (the gate’s welcome read “undefined”)', () => {
+    const once = say({ te: 'స్వాగతం', en: 'WELCOME' });
+    expect(once.text).toBe('WELCOME');
+    expect(say({ ...once, y: 128 }).text).toBe('WELCOME');
+    expect(say({ ...once, y: 128 }).family).toBe(once.family);
+  });
 });
 
 describe('a rope hung between two points', () => {
