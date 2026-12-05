@@ -1,7 +1,8 @@
 // A planet's map as seen from orbit: an equirectangular image of the very
 // ground the flight flies over, so what you see from space is what you walk
 // on. Each texel is the ground at the chart's middle there (its height, its
-// slope read over 32 m, its biome: exactly the flight's), coloured by the
+// biome, its slope read across the texel: the flight's own field, as a leaf
+// with a texel between its vertices would carry it), coloured by the
 // flight's ground rule (lib/three/groundLook.js) as seen from far off:
 // height between the palette's low and high, its accent, leaned toward the
 // biome's tint on a round planet (./biomeTint.js), rock where it is steep, wet by the
@@ -45,7 +46,7 @@
 //     rgba: Uint8ClampedArray, biome: Uint8Array, relief: Uint8Array (width × height × 4) }
 
 import { planetField } from './field.js';
-import { tintAt } from './biomeTint.js';
+import { paintOf } from './biomeTint.js';
 import { noise3For } from './fnl.js';
 import { dirOfUv } from './sphere.js';
 import { SLOPE_STEP, sphereField } from './sphereField.js';
@@ -154,11 +155,15 @@ function planeWindow(spec) {
   };
 }
 
-function sphereOf(spec) {
+// (a texel is `grain` metres of ground: its slope is read across it, never finer than the
+// flight's own 32 m, and a mark finer than it fades as it does on a far leaf, so a texel
+// that happens on a cliff isn't rock beside one that missed it)
+function sphereOf(spec, grain) {
   const f = sphereField(spec);
+  const step = Math.max(SLOPE_STEP, grain / 2);
   return (dir) => {
-    const s = f.sample(dir);
-    return { ...groundColour(spec, { h: s.h, slope: s.slope, tint: tintAt(spec, dir) }), biome: s.biome, h: s.h };
+    const s = f.sample(dir, step, grain);
+    return { ...groundColour(spec, { h: s.h, slope: s.slope, tint: paintOf(spec, s.w, s.rock, s.sed) }), biome: s.biome, h: s.h };
   };
 }
 
@@ -205,7 +210,7 @@ function reliefOf(spec, heights, width, height) {
 }
 
 export function bakeOrbitMap(spec, { width = 256, height = 128 } = {}) {
-  const at = spec.round ? sphereOf(spec) : spec.type === 'gas' || spec.type === 'ringed' ? bands(spec) : planeWindow(spec);
+  const at = spec.round ? sphereOf(spec, (Math.PI * spec.round.radius) / height) : spec.type === 'gas' || spec.type === 'ringed' ? bands(spec) : planeWindow(spec);
   const rgba = new Uint8ClampedArray(width * height * 4);
   const biome = new Uint8Array(width * height);
   const heights = new Float32Array(width * height);
