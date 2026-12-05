@@ -1342,6 +1342,17 @@ The quarter-of-white lift read cool and slate grey: the students looked grey-hai
 ![](figures9d-cloth-lamp-high.webp)
 ![](figures9d-cloth-low.webp)
 
+### The Great Hall’s tables in their own houses
+
+Every seat at all four tables wore Gryffindor’s crimson. The hall’s seats already carry their house (the `tag` its cheer matches on), so nothing outside the cast changes. Each instanced set of the crowd keeps a small texture of its places’ trim colours, read by instance in its material, where the crimson of the paint (picture near, vertex colours far) takes the seat’s house colour (`cast/crowd.js`’s `crowdMaterial`, `cast/house.js`’s `crimsonLinear`). It is one draw a set, as before. Crimson is told by its red standing far over its green and blue, and by having as much blue as green: Ron’s orange hair is as red in its darkest shade but far greener than blue, and an earlier cut of the test dyed it. A Ravenclaw seat and a Slytherin seat, `main` left, after right, on high; then the four tables’ seats on low.
+
+![](figures9e-hall-high.webp)
+![](figures9e-hall-low.webp)
+
+Ron’s body keeps a maroon tie: its paint is browner than the trim’s crimson, and widening the test to take it would take his hair’s shadows too.
+
+Found on the way: walking up to a table, the nearest bodies were still the far cut at arm’s length (a smear for a face, no eyes). The near cut is baked when first wanted, which takes seconds, and was asked for only at six metres. It is now asked for from fifteen and still shown from six (`crowd.js`’s `lodFor`, `wantsNear`, tested). And the far and distant cuts, a few hundred faces seen from six metres on, are smoothed across a softer crease (about 105°, the near cut keeps 72°), so a cut body’s hair and shoulders shade as one surface rather than facets. On the station’s platform (the intro lane’s finding) the depth of field blurs the nearest first-years, and the before and after there look the same; no picture is offered for it.
+
 ## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
 
 The outdoor lane’s pull requests this round, one part each.

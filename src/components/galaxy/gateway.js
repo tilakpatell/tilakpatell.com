@@ -29,10 +29,17 @@
 //
 // stand(group, face): turn a group so its +y is that front and its +z is up
 // (the fleet stands in the same frame).
+//
+// buildMouth(m, { small, colours, nearer }) → { face, uniforms: { uT, uPulse, uEye }, aim(camera, here, front), dispose() }:
+// the mouth alone, m its radius, in hyperspace's colours or others
+// (gatewayGlsl.js's HYPERSPACE: the gate home is this mouth in Home's gold,
+// homeGateDraw.js). face: the group to stand where it is, turned to the
+// camera by aim, which draws the tunnel from where the camera stands (here:
+// where the mouth is in the world; front: the way its tunnel opens).
 
 import * as THREE from 'three';
 import { SYSTEM_MARKS } from './names';
-import { CORONA_FRAG, DISC_FRAG, MOUTH_EDGE, MOUTH_FRAG, MOUTH_VERT, PLAIN_VERT, STAR_FRAG, STAR_VERT } from './gatewayGlsl';
+import { CORONA_FRAG, DISC_FRAG, HYPERSPACE, MOUTH_EDGE, MOUTH_FRAG, MOUTH_VERT, PLAIN_VERT, STAR_FRAG, STAR_VERT, hues } from './gatewayGlsl';
 
 export const MOUTH = 0.74; // the mouth's radius, in gate radii
 
@@ -142,16 +149,74 @@ export function stand(group, face) {
   return group;
 }
 
+// (every one of this file's shaders: added light, or the solid mouth)
+const shaderOf = (own, o) => own(new THREE.ShaderMaterial({ vertexShader: PLAIN_VERT, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending, ...o }));
+
+// The mouth: a round sheet turned to whoever's looking, solid (it hides
+// what's behind it, and a ship crossing in front of it crosses in front),
+// drawn in its own radii; and its light round it, added, a hair nearer
+// (`nearer`) so the two never fight for the same depth
+export function buildMouth(m, { small = false, colours = HYPERSPACE, nearer = m * 0.016 } = {}) {
+  const made = [];
+  const own = (x) => (made.push(x), x);
+  const shader = (o) => shaderOf(own, o);
+  const uT = { value: 0 };
+  const uPulse = { value: 0 };
+  const uEye = { value: new THREE.Vector3(0, 4, 0) };
+  const defines = { EDGE: MOUTH_EDGE.toFixed(3), ...hues(colours) };
+  const face = new THREE.Group();
+  face.name = 'gate-face';
+  const sheet = new THREE.Group();
+  sheet.rotation.x = Math.PI / 2; // (the sheet's own +y is the way it looks: the camera's way)
+  sheet.scale.setScalar(m);
+  face.add(sheet);
+  const mouth = new THREE.Mesh(
+    own(new THREE.CircleGeometry(MOUTH_EDGE, small ? 48 : 96).rotateX(-Math.PI / 2)),
+    shader({ vertexShader: MOUTH_VERT, fragmentShader: MOUTH_FRAG, uniforms: { uT, uPulse, uEye }, defines: { OCTAVES: small ? 3 : 4, ...defines }, transparent: false, blending: THREE.NormalBlending, depthWrite: true }),
+  );
+  mouth.name = 'gate-mouth';
+  sheet.add(mouth);
+  const corona = new THREE.Mesh(own(new THREE.PlaneGeometry(m * CORONA * 2, m * CORONA * 2)), shader({ fragmentShader: CORONA_FRAG, uniforms: { uT, uPulse, uReach: { value: CORONA } }, defines: { OCTAVES: 3, ...defines } }));
+  corona.name = 'gate-corona';
+  corona.position.z = nearer;
+  corona.renderOrder = 2; // (over the galaxy's stars and gas round it on the map: it is light in front of them)
+  face.add(corona);
+
+  const eye = new THREE.Vector3();
+  const aside = new THREE.Vector3();
+  const q = new THREE.Quaternion();
+  return {
+    face,
+    uniforms: { uT, uPulse, uEye },
+    aim(camera, here, front) {
+      camera.getWorldPosition(eye);
+      const d = eye.distanceTo(here);
+      if (d < 1e-3) return d;
+      // the mouth and its light face the camera
+      face.lookAt(eye);
+      // the tunnel runs away behind the gate's front, so its far end stands
+      // off the mouth's middle the way that looks from here: nowhere seen
+      // square on, FAR_END of the way to the edge from the side
+      eye.sub(here).divideScalar(d);
+      aside.copy(eye).multiplyScalar(front.dot(eye)).sub(front);
+      sheet.updateWorldMatrix(true, false);
+      aside.applyQuaternion(sheet.getWorldQuaternion(q).invert());
+      uEye.value.set(aside.x * FAR_END, d / m, aside.z * FAR_END);
+      return d;
+    },
+    dispose() {
+      for (const x of made) x.dispose();
+    },
+  };
+}
+
 export function buildGateway(r, { small = false, face = [0, 0, 1] } = {}) {
   const group = new THREE.Group();
   const made = [];
   const own = (x) => (made.push(x), x);
   const R = r * DISC;
-  const uT = { value: 0 };
-  const uPulse = { value: 0 };
   const OCTAVES = small ? 3 : 5;
-  // (every one of this file's shaders: added light, or the solid mouth)
-  const shader = (o) => own(new THREE.ShaderMaterial({ vertexShader: PLAIN_VERT, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending, ...o }));
+  const shader = (o) => shaderOf(own, o);
   const points = ({ pos, col, size }, material) => {
     const geo = own(new THREE.BufferGeometry());
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -196,35 +261,13 @@ export function buildGateway(r, { small = false, face = [0, 0, 1] } = {}) {
   lane.name = 'gate-lane';
   group.add(lane);
 
-  // the mouth: a round sheet turned to whoever's looking, solid (it hides
-  // what's behind it, and a ship crossing in front of it crosses in front),
-  // drawn in its own radii; and its light round it, added, a hair nearer so
-  // the two never fight for the same depth
-  const gate = new THREE.Group();
-  gate.name = 'gate-face';
-  group.add(gate);
-  const sheet = new THREE.Group();
-  sheet.rotation.x = Math.PI / 2; // (the sheet's own +y is the way it looks: the camera's way)
-  sheet.scale.setScalar(r * MOUTH);
-  gate.add(sheet);
-  const uEye = { value: new THREE.Vector3(0, 4, 0) };
-  const mouth = new THREE.Mesh(
-    own(new THREE.CircleGeometry(MOUTH_EDGE, small ? 48 : 96).rotateX(-Math.PI / 2)),
-    shader({ vertexShader: MOUTH_VERT, fragmentShader: MOUTH_FRAG, uniforms: { uT, uPulse, uEye }, defines: { OCTAVES: small ? 3 : 4, EDGE: MOUTH_EDGE.toFixed(3) }, transparent: false, blending: THREE.NormalBlending, depthWrite: true }),
-  );
-  mouth.name = 'gate-mouth';
-  sheet.add(mouth);
-  const coronaGeo = own(new THREE.PlaneGeometry(r * MOUTH * CORONA * 2, r * MOUTH * CORONA * 2));
-  const corona = new THREE.Mesh(coronaGeo, shader({ fragmentShader: CORONA_FRAG, uniforms: { uT, uPulse, uReach: { value: CORONA } }, defines: { OCTAVES: 3, EDGE: MOUTH_EDGE.toFixed(3) } }));
-  corona.position.z = r * 0.012;
-  corona.renderOrder = 2; // (over the galaxy's stars and gas: it is light in front of them)
-  gate.add(corona);
+  // the mouth, and its light round it (buildMouth)
+  const gate = buildMouth(r * MOUTH, { small, nearer: r * 0.012 });
+  group.add(gate.face);
+  const { uT, uPulse } = gate.uniforms;
 
-  const toCamera = new THREE.Vector3();
   const here = new THREE.Vector3();
   const front = new THREE.Vector3();
-  const aside = new THREE.Vector3();
-  const q = new THREE.Quaternion();
   return {
     group,
     update(t, camera, flash = 0) {
@@ -234,27 +277,16 @@ export function buildGateway(r, { small = false, face = [0, 0, 1] } = {}) {
       uPulse.value = 0.5 + 0.35 * Math.sin(t * 1.6) + 0.15 * Math.sin(t * 5.3) + flash * 1.6;
       if (!camera) return;
       group.getWorldPosition(here);
-      camera.getWorldPosition(toCamera);
-      const d = toCamera.distanceTo(here);
       // the lane out from the gate's front, as the camera sees it
       lane.updateWorldMatrix(true, false);
       front.set(0, 1, 0).transformDirection(lane.matrixWorld);
       uLane.value.copy(front).transformDirection(camera.matrixWorldInverse);
       uGate.value.copy(here).applyMatrix4(camera.matrixWorldInverse);
-      if (d < 1e-3) return;
-      // the mouth and its light face the camera
-      gate.lookAt(toCamera);
-      // the tunnel runs away behind the gate's front, so its far end stands
-      // off the mouth's middle the way that looks from here: nowhere seen
-      // square on, FAR_END of the way to the edge from the side
-      toCamera.sub(here).divideScalar(d);
-      aside.copy(toCamera).multiplyScalar(front.dot(toCamera)).sub(front);
-      sheet.updateWorldMatrix(true, false);
-      aside.applyQuaternion(sheet.getWorldQuaternion(q).invert());
-      uEye.value.set(aside.x * FAR_END, d / (r * MOUTH), aside.z * FAR_END);
+      gate.aim(camera, here, front);
     },
     dispose() {
       for (const x of made) x.dispose();
+      gate.dispose();
     },
   };
 }
