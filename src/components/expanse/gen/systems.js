@@ -8,7 +8,11 @@
 // localFactions(rng, id, d) → [{ id: '<sector id>:f<k>', name }]
 // systemAt(sSeed, { id, i, at, d, band, local }) → a system (sector.js's
 //   shape); id is the sector's, at is the system's place, height included
-// planetsOf(sysId, sysSeed, at, star, culture) → the planets
+// starOf(sSeed, d) → { class, color, size }: the star systemAt gives that seed, and nothing else
+//   made (the sky's far stars are systems read this way: space.js's leadSystems)
+// planetsOf(sysId, sysSeed, at, star, culture) → the planets, each a whole reach (its moons' and rings')
+//   and 40 to 400 clear of the one inside it; `slot`, where it differs from `orbit`, is the orbit the
+//   old, closer law gave it, which the system's claim is measured by
 // moonsOf(planet) → [{ id: '<planet id>:k', k, name, type: 'rocky' | 'icy',
 //   seed, radius, orbit, phase, revs, tilt, mined? }]: its `moons` moons within 4.4 r, and a
 //   giant's 0 to OUTER.most outer ones past them (out to 6.4 r); a moon one in ten (MINED) mined out;
@@ -16,11 +20,16 @@
 //   the roster's thirteen seeded planets (lib/space/worldTables.js) keep theirs as they were
 // ringBandOf(planet) → { inner, outer } | null
 // systemReach(system) → how far from its star anything in it reaches
-// addBodies(sector) → a copy whose systems have reach and whose planets have
+// systemClaim(system) → the system's claim on the space round its star: its reach by its planets'
+//   slots, which the generator places everything round a system by (its stations, fields and comets,
+//   the lattice's things, the sector's lists, its gargantuan, a system beside a hand-made place), so
+//   none of it moved when the planets were spaced out
+// addBodies(sector) → a copy whose systems have reach and claim and whose planets have
 //   centre, revs, moonList and ringBand; nothing it had changes
 
 import { SEEDED_EXPANSE } from "../../../lib/space/worldTables.js";
 import { inStep } from "./moonLanes";
+import { extentOf } from "./extent";
 import { designation, nameOf } from "./names";
 import { revsFor } from "./orbits";
 import {
@@ -41,6 +50,9 @@ import {
 } from "./tables";
 
 const ORBIT_MAX = 2600;
+// the widest a system's reach may be, its planets spaced out (expanse/scene/expanse.js's MOST_REACH is this
+// and near.js's AHEAD of the biggest body there is)
+export const WIDE_MAX = 6500;
 const ICY = { ice: 0.8, gas: 0.5, ringed: 0.6 };
 const NUMERALS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"];
 const GIANTS = new Set(["gas", "ringed"]);
@@ -52,7 +64,13 @@ const minedOf = (seed) => (rngOf(hash64(seed, "mined"))() < MINED ? { mined: tru
 // (the thirteen planets the flight's roster flies keep their moons as they were: none added, none mined)
 const ROSTER = new Set(SEEDED_EXPANSE.map(([id]) => id));
 const held = (planet) => ROSTER.has(String(planet.id).toLowerCase());
+// (and the systems those planets are in, whose planets go round where they always did)
+const ROSTER_SYSTEMS = new Set(SEEDED_EXPANSE.map(([id]) => id.slice(0, id.lastIndexOf(":"))));
 
+// planetsOf makes each planet's moons and ring to lay it by its whole reach, and keeps them here
+// for addBodies, which a sector's planets go to next (space.js's built, sector.js): it hands them on
+// once and forgets them, rather than making them again (twice over, a sector cost a fifth more)
+const MADE = new WeakMap();
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 export function cultureOf(rng, d) {
@@ -71,40 +89,72 @@ export function localFactions(rng, id, d) {
 export function planetsOf(sysId, sysSeed, at, star, culture) {
   const rng = rngOf(hash64(sysSeed, "planets"));
   const want = int(rng, 1, 7);
-  const planets = [];
+  const laid = [];
+  // Two orbits are kept for each planet. `orbit` is laid by the law the generator always had, two of
+  // the bigger neighbour's radii and 40 to 400 on: it says how many planets a system has (those inside
+  // ORBIT_MAX) and is the planet's `slot`, which the system's claim on the space round it is measured
+  // by (systemClaim), so nothing placed by that claim moves. `wide` is where the planet goes round:
+  // each a whole reach, its moons' and rings', and the same 40 to 400, clear of the one inside it, so
+  // no planet passes through a neighbour's moons. The systems the flight's roster flies keep the old law,
+  // and so does the Core's own sector, E:0,0, whose systems stand among the hand-made places and clear of
+  // the arrival's line of sight by the reach they had.
+  const keep = ROSTER_SYSTEMS.has(String(sysId).toLowerCase()) || /^e:0,0:/i.test(String(sysId));
   let orbit = star.size * 3,
     lastR = 0;
+  let wide = orbit,
+    lastOut = 0;
   for (let j = 0; j < want; j++) {
     const seed = planetSeed(sysSeed, j);
     const pr = rngOf(seed);
     const kind = weighted(pr, PLANET_TYPES);
     const radius = Math.round(range(pr, ...kind.radius));
-    if (j) orbit += 2 * Math.max(radius, lastR) + range(pr, 40, 400);
+    const gap = j ? range(pr, 40, 400) : 0;
+    if (j) orbit += 2 * Math.max(radius, lastR) + gap;
     if (orbit > ORBIT_MAX) break;
+    // (every draw in the order it always was, so a planet's name, colour, moons and rings are as they were)
     const a = pr() * Math.PI * 2;
-    planets.push({
-      id: `${sysId}:${j}`,
-      name: nameOf(pr, culture),
-      type: kind.type,
-      radius,
-      color: pick(pr, kind.colors),
-      at: [
-        at[0] + Math.cos(a) * orbit,
-        at[1] + range(pr, -40, 40),
-        at[2] + Math.sin(a) * orbit,
-      ],
-      orbit,
-      moons: int(pr, ...kind.moons),
-      rings: pr() < kind.rings,
-      seed,
-    });
+    const name = nameOf(pr, culture);
+    const color = pick(pr, kind.colors);
+    const y = range(pr, -40, 40);
+    const moons = int(pr, ...kind.moons);
+    const rings = pr() < kind.rings;
+    const body = { id: `${sysId}:${j}`, name, type: kind.type, radius, moons, rings, seed };
+    const moonList = moonsOf(body);
+    const ringBand = ringBandOf(body);
+    const out = extentOf({ radius, moonList, ringBand });
+    // (never closer than the old law set two bare planets: a small one beside a big one stood two of the big one's radii off)
+    if (j) wide += Math.max(lastOut + out, 2 * Math.max(radius, lastR)) + gap;
+    laid.push({ id: body.id, name, type: kind.type, radius, color, a, y, moons, rings, seed, slot: orbit, wide: keep ? orbit : wide, out, moonList, ringBand });
     lastR = radius;
+    lastOut = out;
   }
-  return planets;
+  // (no system wider than WIDE_MAX, which the scene builds by: one of many giants, each with its moons out
+  // to six of its radii, would be. Its planets are drawn in towards their slots by one share, just enough)
+  const end = laid.reduce((m, p) => Math.max(m, p.wide + p.out), 0);
+  const endSlot = laid.reduce((m, p) => Math.max(m, p.slot + p.out), 0);
+  const k = end > WIDE_MAX ? Math.max(0, (WIDE_MAX - endSlot) / (end - endSlot)) : 1;
+  return laid.map(({ a, y, slot, wide: w, moonList, ringBand, ...p }) => {
+    const round = slot + (w - slot) * k;
+    const planet = {
+      id: p.id,
+      name: p.name,
+      type: p.type,
+      radius: p.radius,
+      color: p.color,
+      at: [at[0] + Math.cos(a) * round, at[1] + y, at[2] + Math.sin(a) * round],
+      orbit: round,
+      moons: p.moons,
+      rings: p.rings,
+      seed: p.seed,
+      ...(round === slot ? {} : { slot }),
+    };
+    MADE.set(planet, { moonList, ringBand });
+    return planet;
+  });
 }
 
-export function systemAt(sSeed, { id, i, at, d, band, local }) {
-  const sr = rngOf(sSeed);
+// (a system's first draws: its culture, then its star; systemAt goes on from here)
+function headOf(sr, d) {
   const culture = cultureOf(sr, d);
   const cls = weighted(sr, STAR_CLASSES);
   const star = {
@@ -112,6 +162,14 @@ export function systemAt(sSeed, { id, i, at, d, band, local }) {
     color: cls.color,
     size: Math.round(range(sr, ...cls.size)),
   };
+  return { culture, star };
+}
+
+export const starOf = (sSeed, d) => headOf(rngOf(sSeed), d).star;
+
+export function systemAt(sSeed, { id, i, at, d, band, local }) {
+  const sr = rngOf(sSeed);
+  const { culture, star } = headOf(sr, d);
   const f = weighted(sr, band);
   const faction =
     f.id === "generated" ? pick(sr, local) : { id: f.id, name: f.name };
@@ -199,7 +257,8 @@ export function moonsOf(planet) {
   return held(planet) ? moons : inStep(moons);
 }
 
-export function systemReach(system) {
+// its outermost body's reach by a law of orbits: the planet's own (`orbit`), or the old law's (`slot`)
+function reachBy(system, orbitOf) {
   let reach = system.star.size * 3;
   for (const p of system.planets) {
     const last = p.moonList?.at(-1);
@@ -208,24 +267,32 @@ export function systemReach(system) {
       p.ringBand ? p.ringBand.outer : 0,
       last ? last.orbit + last.radius : 0,
     );
-    reach = Math.max(reach, p.orbit + out);
+    reach = Math.max(reach, orbitOf(p) + out);
   }
   return reach;
 }
+export const systemReach = (system) => reachBy(system, (p) => p.orbit);
+// (by each planet's slot, the old law's orbit: the claim is what the reach was before the planets were
+// spaced out, so nothing the generator places by it moved)
+export const systemClaim = (system) => reachBy(system, (p) => p.slot ?? p.orbit);
 
 export function addBodies(sector) {
   return {
     ...sector,
     systems: sector.systems.map((s) => {
-      const planets = s.planets.map((p) => ({
-        ...p,
-        centre: s.at,
-        revs: revsFor(p.orbit),
-        moonList: moonsOf(p),
-        ringBand: ringBandOf(p),
-      }));
+      const planets = s.planets.map((p) => {
+        const made = MADE.get(p);
+        MADE.delete(p);
+        return {
+          ...p,
+          centre: s.at,
+          revs: revsFor(p.orbit),
+          moonList: made ? made.moonList : moonsOf(p),
+          ringBand: made ? made.ringBand : ringBandOf(p),
+        };
+      });
       const withBodies = { ...s, planets };
-      return { ...withBodies, reach: systemReach(withBodies) };
+      return { ...withBodies, reach: systemReach(withBodies), claim: systemClaim(withBodies) };
     }),
   };
 }

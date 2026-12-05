@@ -11,7 +11,9 @@ import { chapter as findChapter, neighbours, stopOf } from '../components/middle
 import { hidden as hiddenPlace } from '../components/middleearth/hidden';
 import { shouldOpen } from '../components/middleearth/opening';
 import { STOPS } from '../components/middleearth/road';
-import { bookPageFor } from '../components/middleearth/redbook/routes';
+import { bookPageFor, walkFor } from '../components/middleearth/redbook/routes';
+import Ways from '../components/middleearth/WaysGuide';
+import { RIDE_HERE, whereLabel } from '../components/middleearth/ways';
 import WorldSwitcher from '../components/worlds/WorldSwitcher';
 import WorldPhotos from '../components/worlds/WorldPhotos';
 import Scenes from '../components/worlds/Scenes';
@@ -58,18 +60,44 @@ const SCENES = ['lotrPass', 'lotrPrecious', 'lotrRing'];
 const BOARD = [
   'worldIsChanged',
   'oneRing',
+  'adventure',
   'wizardLate',
+  'wantsToBeFound',
   'secondBreakfast',
+  'halflingsLeaf',
+  'chosenDeath',
+  'tooMuchAttention',
+  'gettingOne',
+  'notNearlyFrightened',
+  'claimHim',
+  'oneDoesNotSimply',
+  'nineCompanions',
+  'whereAreWeGoing',
+  'doorsOfDurin',
+  'mellon',
+  'noMemory',
+  'callItAMine',
+  'theyAreComing',
   'taskAppointed',
   'gandalfRun',
   'youShallNotPass',
   'flyYouFools',
+  'myBow',
   'andMyAxe',
   'findYouABox',
   'meatsBack',
+  'naturalSprinters',
+  'moreCheer',
+  'turnOfTheTide',
+  'noPowerHere',
+  'newPower',
   'myPrecious',
   'nobodyLikesYou',
+  'prepareForBattle',
+  'notFearDeath',
+  'forFrodo',
   'carryYou',
+  'endOfAllThings',
   'bowToNoOne',
   ['nazgul', 'A Nazgûl'],
   ['lotr', 'The theme'],
@@ -131,6 +159,7 @@ export default function MiddleEarth() {
   const [say, setSay] = useState('');
   const music = useRef(null);
   const [opening, setOpening] = useState(() => !place && shouldOpen());
+  const [ways, setWays] = useState(false); // the guide to Middle-earth’s three parts
   useEffect(() => () => music.current?.stop(), []);
 
   const moon = () => {
@@ -261,7 +290,7 @@ export default function MiddleEarth() {
             The map
           </button>
           <p className="me-bar-where">
-            <span className="eyebrow">Middle-earth</span> <b>{here.name}</b>
+            <span className="eyebrow">{whereLabel(here.id)}</span> <b>{here.name}</b>
           </p>
           {next && (
             <button type="button" className="btn btn-ghost btn-sm me-bar-next" onClick={() => go(next.id)}>
@@ -587,14 +616,23 @@ export default function MiddleEarth() {
                   The map
                 </button>
               )}
+              {walkFor(here.id) && (
+                <button type="button" className="btn btn-ghost" onClick={() => navigate(`/middle-earth/road?at=${walkFor(here.id)}`)}>
+                  {RIDE_HERE}
+                </button>
+              )}
               <button type="button" className="btn btn-ghost" onClick={() => navigate(`/middle-earth?page=${bookPageFor(here.id)}`)}>
-                The Red Book
+                Read it in the Red Book
+              </button>
+              <button type="button" className="btn btn-ghost" aria-haspopup="dialog" onClick={() => setWays(true)}>
+                The ways through Middle-earth
               </button>
             </div>
             <WorldSwitcher className="mt-8" />
           </div>
         </nav>
       )}
+      {ways && <Ways here="chapters" onClose={() => setWays(false)} />}
     </div>
   );
 }

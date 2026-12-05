@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { spaceId } from '../../../lib/space/address.js';
 import { PRINTED, digest, plainSector } from './fixtures/fingerprint';
 import fingerprint from './fixtures/fingerprint.json';
-import { KEEP_OUTS, keepOutsNear } from './keepOuts';
+import { KEEP_OUTS, keepGap, keepOutsNear } from './keepOuts';
 import { UNIVERSE, universeOf } from './seed';
 import { beaconsOf, makeSector } from './sector';
-import { fullSector, placeOf } from './space';
+import { hasGargantuan } from './gargantuans';
+import { LEAD, fullSector, leadSystem, leadSystems, placeOf } from './space';
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
@@ -125,7 +126,7 @@ describe('determinism', () => {
     );
     const core = fullSector(other, 0, 0, 0, { things: false });
     expect(keepOutsNear(0, 0, 0).map((o) => o.id)).toContain('home');
-    for (const s of core.systems) for (const o of KEEP_OUTS) expect(dist(s.at, o.at)).toBeGreaterThanOrEqual(o.r + s.reach);
+    for (const s of core.systems) for (const o of KEEP_OUTS) expect(keepGap(o, s.at)).toBeGreaterThanOrEqual(s.reach); // (a sphere's edge, or a ring's band's)
   });
 });
 
@@ -180,5 +181,47 @@ describe('speed', () => {
       best = Math.min(best, cpu() - t);
     }
     expect(best).toBeLessThan(600);
+  });
+});
+
+describe('a sector’s first systems, read alone (the sky’s far stars)', () => {
+  const lead = (s) => s.map(({ id, i, at, star }) => ({ id, i, at, star }));
+  const same = (sx, sy, sz, most = LEAD) => {
+    const whole = fullSector(UNIVERSE, sx, sy, sz, { things: false });
+    const want = sy === 0 ? whole.systems.slice(0, Math.min(most, whole.legacy.systems)) : whole.systems.slice(0, most);
+    expect(leadSystems(UNIVERSE, sx, sy, sz, most)).toEqual(lead(want));
+    return want.length;
+  };
+  it('are the ones the whole sector begins with, place and star, on every layer', () => {
+    for (const [sx, sy, sz] of [[5, 0, 5], [-3, 0, -6], [1, 0, 0], [2, -3, 1], [7, 1, 3], [-40, 12, 77], [0, 1, 0], [0, -1, 0], [1, 1, -1]]) expect(same(sx, sy, sz)).toBe(LEAD);
+  });
+  it('and in a sector that holds a gargantuan, which its systems keep off', () => {
+    const found = [];
+    for (let x = 2; x < 5; x++) for (let y = 1; y < 4; y++) for (let z = 2; z < 5; z++) if (hasGargantuan(UNIVERSE, x, y, z)) found.push([x, y, z]);
+    expect(found).toHaveLength(1);
+    expect(same(...found[0], 4)).toBe(4);
+  });
+  it('gives none in the Core’s own sector, and as many as asked elsewhere', () => {
+    expect(leadSystems(UNIVERSE, 0, 0, 0)).toEqual([]);
+    expect(leadSystems(UNIVERSE, 3, 2, 1, 0)).toEqual([]);
+    expect(same(3, 2, 1, 2)).toBe(2);
+    expect(same(9, 0, -4, 8)).toBe(8);
+  });
+  it('names the one a far star’s id names as the whole sector names it, and no other id', () => {
+    for (const [sx, sy, sz, i] of [[5, 0, 5, 3], [2, -3, 1, 0], [-40, 12, 77, 5]]) {
+      const whole = fullSector(UNIVERSE, sx, sy, sz, { things: false }).systems[i];
+      const one = leadSystem(UNIVERSE, whole.id);
+      expect(one.name).toBe(whole.name);
+      expect(one.at).toEqual(whole.at);
+      expect(one.star).toEqual(whole.star);
+    }
+    expect(leadSystem(UNIVERSE, 'E:5,5:6')).toBeNull();
+    expect(leadSystem(UNIVERSE, 'E:5,5:3:1')).toBeNull();
+    expect(leadSystem(UNIVERSE, 'E:0,0:0')).toBeNull();
+    expect(leadSystem(UNIVERSE, 'tatooine')).toBeNull();
+  });
+  it('for another universe, another sky', () => {
+    const other = universeOf('elsewhere');
+    expect(leadSystems(other, 3, 2, 1)).not.toEqual(leadSystems(UNIVERSE, 3, 2, 1));
   });
 });

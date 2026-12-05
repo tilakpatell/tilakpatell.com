@@ -2,14 +2,23 @@
 // hung in the void below its rim, for a place that isn't an exhibit (the
 // towel area, the picture hall). And the few shapes those places share.
 //
-// buildTerrace({ radius, kit, keep }) → a Group, its floor at y = 0
+// buildTerrace({ radius, kit, keep, floor? }) → a Group, its floor at y = 0
+//   (`floor`: { material, metres, shade?(x, z) }, a floor of the place's own
+//   in place of the island's stone: its picture a tile `metres` a side, and
+//   each corner lightened or darkened where feet have worn it)
+// floorDisc({ radius, metres, shade, step, around }) → that floor's geometry
 // tint(geometry, colour) → the geometry, every corner that colour (for one
 //   merged mesh of many colours)
 // bulbFrame({ w, h, y, z, count, keep }) → { mesh, chase(t, rate, lit) }: the
 //   bulbs round a signboard, and the run of light going round them
+// edgeRail({ radius, doors, posts, clear }) → geometries (for a merged brass
+//   mesh): posts and a rope round a floor's edge, where a walker is turned
+//   back, open at each door ({ angle, half }, radians about the middle)
 // place(group, { angle, out, y, flip, face }) → the group set on the circle
 //   round the island, its front (+z) along the circle (or turned to `face`)
 // worldPose(group, target, camera) → a camera stop, from the group's own space
+// nearOnly(far) → a Group for a place's small things: drawn while the camera
+//   is within `far` metres of the place's middle, left out beyond
 
 import * as THREE from 'three';
 
@@ -22,11 +31,44 @@ export function tint(geo, hex) {
   return geo;
 }
 
-export function buildTerrace({ radius, kit, keep }) {
+// a floor as rings of corners, so wear can be coloured into it corner by
+// corner; its UVs are its own metres over the tile's
+export function floorDisc({ radius, metres = 1, shade = null, step = 0.55, around = 96 }) {
+  const rings = Math.max(2, Math.round(radius / step));
+  const pos = [0, 0, 0];
+  const uv = [0, 0];
+  const first = shade ? shade(0, 0) : [1, 1, 1];
+  const col = [...first];
+  const idx = [];
+  for (let j = 1; j <= rings; j++)
+    for (let i = 0; i < around; i++) {
+      const a = (i / around) * Math.PI * 2;
+      const [x, z] = [Math.cos(a) * radius * (j / rings), Math.sin(a) * radius * (j / rings)];
+      pos.push(x, 0, z);
+      uv.push(x / metres, z / metres);
+      col.push(...(shade ? shade(x, z) : [1, 1, 1]));
+    }
+  const at = (j, i) => 1 + (j - 1) * around + (i % around);
+  for (let i = 0; i < around; i++) idx.push(0, at(1, i + 1), at(1, i));
+  for (let j = 1; j < rings; j++) for (let i = 0; i < around; i++) idx.push(at(j, i), at(j, i + 1), at(j + 1, i), at(j, i + 1), at(j + 1, i + 1), at(j + 1, i));
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export function buildTerrace({ radius, kit, keep, floor = null }) {
   const g = new THREE.Group();
-  const top = new THREE.Mesh(keep(new THREE.CylinderGeometry(radius, radius, 0.5, 72)), [kit.stone, kit.floor, kit.gold]);
+  const top = new THREE.Mesh(keep(new THREE.CylinderGeometry(radius, radius, 0.5, 72, 1, Boolean(floor))), floor ? kit.stone : [kit.stone, kit.floor, kit.gold]);
   top.position.y = -0.25;
   g.add(top);
+  if (floor) {
+    const laid = new THREE.Mesh(keep(floorDisc({ radius, ...floor })), floor.material);
+    g.add(laid);
+  }
   const lip = new THREE.Mesh(keep(new THREE.TorusGeometry(radius, 0.16, 10, 96)), kit.gold);
   lip.rotation.x = Math.PI / 2;
   g.add(lip);
@@ -80,6 +122,32 @@ export function bulbFrame({ w, h, y, z, count, radius = 0.09, keep }) {
   };
 }
 
+// a walker is stopped at a floor's edge (./walk.js): this is the edge, seen.
+// `clear(x, z)` says where a post would stand in something (left out there)
+export function edgeRail({ radius, doors = [], posts = 28, clear = null }) {
+  const out = [];
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const open = (a) => doors.some((d) => Math.abs(wrap(a - d.angle)) < d.half);
+  for (let i = 0; i < posts; i++) {
+    const a = ((i + 0.5) / posts) * Math.PI * 2;
+    const [px, pz] = [Math.cos(a) * radius, Math.sin(a) * radius];
+    if (open(a) || clear?.(px, pz)) continue;
+    out.push(new THREE.CylinderGeometry(0.035, 0.05, 0.95, 8).translate(px, 0.475, pz), new THREE.SphereGeometry(0.07, 10, 8).translate(px, 0.98, pz));
+  }
+  // the rope: one run from each door round to the next, a post at each end of it
+  const gaps = doors.length ? [...doors].sort((a, b) => wrap(a.angle) - wrap(b.angle)) : [{ angle: 0, half: 0 }];
+  gaps.forEach((d, i) => {
+    const next = gaps[(i + 1) % gaps.length];
+    const from = d.angle + d.half;
+    let arc = wrap(next.angle - next.half - from);
+    if (arc <= 0) arc += Math.PI * 2;
+    out.push(new THREE.TorusGeometry(radius, 0.022, 6, Math.max(8, Math.round(arc * 16)), arc).rotateX(Math.PI / 2).rotateY(-from).translate(0, 0.86, 0));
+    if (!doors.length) return;
+    for (const a of [from, from + arc]) out.push(new THREE.CylinderGeometry(0.05, 0.065, 1.1, 10).translate(Math.cos(a) * radius, 0.55, Math.sin(a) * radius), new THREE.SphereGeometry(0.09, 12, 8).translate(Math.cos(a) * radius, 1.14, Math.sin(a) * radius));
+  });
+  return out;
+}
+
 export function place(group, { angle, out, y, flip = false, face = null }) {
   group.position.set(Math.cos(angle) * out, y, Math.sin(angle) * out);
   group.rotation.y = face ?? (flip ? Math.PI - angle : -angle);
@@ -90,4 +158,15 @@ export function place(group, { angle, out, y, flip = false, face = null }) {
 export function worldPose(group, target, camera) {
   group.updateMatrixWorld(true);
   return { target: group.localToWorld(new THREE.Vector3(...target)), camera: group.localToWorld(new THREE.Vector3(...camera)) };
+}
+
+// keys on a keyboard and pegs on a line are nothing but corners from the
+// island or the next station: what's added to this is drawn only from near
+export function nearOnly(far = 42) {
+  const lod = new THREE.LOD();
+  const near = new THREE.Group();
+  lod.addLevel(near, 0);
+  lod.addLevel(new THREE.Object3D(), far);
+  near.holder = lod; // (add `holder` to the place, things to the group)
+  return near;
 }

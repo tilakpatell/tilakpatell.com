@@ -132,8 +132,10 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
 
   // the far ground, and the near cells’ material
   const soil = off.has('scans') ? 'low' : tier;
-  const farMat = createGroundMaterial({ house, ...maps, tier: soil, sink: true, after });
-  const nearMat = createGroundMaterial({ house, ...maps, tier: soil, after });
+  // (the night, 0…1: the windows' and, on low, the ground's moonlight)
+  const uNight = uniform(0);
+  const farMat = createGroundMaterial({ house, ...maps, tier: soil, sink: true, after, night: uNight });
+  const nearMat = createGroundMaterial({ house, ...maps, tier: soil, after, night: uNight });
   const farMesh = new THREE.Mesh(farGeometry(land, { tier }), farMat.material);
   farMesh.name = 'hogwarts:ground';
   farMesh.receiveShadow = T.shadows > 0;
@@ -198,7 +200,6 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   const lake = createLake({ camera, sky, groundMap: maps.groundMap, land, tier, reflection: T.reflection });
   scene.add(lake.mesh, lake.squid);
   if (lake.target) scene.add(lake.target);
-  const uNight = uniform(0);
   // (a room is lit by its own lamps: the moonlit drain the grade gives the grounds by the hour is not its)
   let inside = false;
   const passes = chainFor(tier, rt?.gfx?.backend, { scene, camera, grade: (tex) => gradeNode(tex, uNight) }).filter((p) => !off.has(p.kind));

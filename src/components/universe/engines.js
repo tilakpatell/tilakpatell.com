@@ -80,21 +80,25 @@ const at = (list, r, colour, box = false) => list.map((p) => ({ at: [...p], r, c
 const ring = (n, radius, z, r, colour, box = false) => Array.from({ length: n }, (_, i) => ({ at: [Math.cos(((i + 0.5) / n) * Math.PI - Math.PI) * radius, 0, z], r, colour, box }));
 
 // The Falcon’s band is one slot round the back of a saucer, so its light is
-// one light that follows the curve: BAND sections along the arc, each as wide
-// as the next is far (so their sheets of flame run together, engines.js’s
-// `slot`), `high` tall, each where the stern is at its own angle. Three
-// sections drew it as three flat pieces with steps between them. Only the
-// middle and the two ends leave a wake (`wake`: shipExhaust.js).
+// one light that follows the curve: BAND sections across it, evenly spaced
+// from side to side and each as wide as the next is far (so their sheets of
+// flame run together, engines.js’s `slot`), `high` tall, each where the stern
+// is there. A section’s root isn’t square to the ship but lies along the
+// stern (`slope`: how far aft it goes for each step across), so the roots
+// join into the curve and not a staircase of flat ends. Only the middle and
+// the two ends leave a wake (`wake`: shipExhaust.js).
 const FALCON_RIM = Math.hypot(FALCON_ENGINES[0][0], FALCON_ENGINES[0][2]);
 const BAND = 13;
 const BAND_ARC = 1.16; // radians of the stern it covers (hulls.js’s engineArc, short of its ends)
+// (how far apart two sheets sit, in nozzle radii: each is 0.95 wide to where it has half gone, and they cross just inside that)
+export const SHEET_PITCH = 2 * 0.9 * 0.95;
 function falconBand(place, high) {
-  const step = BAND_ARC / (BAND - 1);
-  // (a sheet is 0.95 of its nozzle wide to where it has half gone: two meet there)
-  const r = (step * FALCON_RIM) / (2 * 0.9 * 0.95);
+  const half = Math.sin(BAND_ARC / 2) * FALCON_RIM;
+  const r = (2 * half) / (BAND - 1) / SHEET_PITCH;
   return Array.from({ length: BAND }, (_, i) => {
-    const a = -BAND_ARC / 2 + i * step;
-    return { at: place(a), r, colour: '#8fd0ff', box: false, heightRatio: high / r, wake: i === 0 || i === BAND - 1 || i === (BAND - 1) / 2 };
+    const a = Math.asin((-half + (2 * half * i) / (BAND - 1)) / FALCON_RIM);
+    const [fore, aft] = [place(a - 1e-3), place(a + 1e-3)];
+    return { at: place(a), r, colour: '#8fd0ff', box: false, heightRatio: high / r, slope: (aft[2] - fore[2]) / (aft[0] - fore[0]), wake: i === 0 || i === BAND - 1 || i === (BAND - 1) / 2 };
   });
 }
 
@@ -245,6 +249,7 @@ varying vec2 vBurn;
 varying float vLong;
 varying float vHeight;
 varying float vSeed;
+varying float vBand;
 varying float vVisibility;
 void main() {
   vColour = instanceColor;
@@ -255,7 +260,9 @@ void main() {
   // (the eye in the flame's own room: one inverse a corner, eight corners a flame)
   vEye = inverse(mv)[3].xyz;
   // The dimensions of the jet in units of its nozzle's half-width.
-  float radius = max(length(mv[0].xyz), 1e-6);
+  // (across it, not along it: a band's section leans along its stern)
+  vec3 along = normalize(mv[2].xyz);
+  float radius = max(length(mv[0].xyz - along * dot(mv[0].xyz, along)), 1e-6);
   vLong = length(mv[2].xyz) / radius;
   vHeight = length(mv[1].xyz) / radius;
   // Fade as the camera approaches the room. Once the eye is inside, the
@@ -265,6 +272,8 @@ void main() {
   vec3 clearance = max(max(nearWall - vEye, vEye - farWall), 0.0);
   vVisibility = smoothstep(0.25, 1.25, length(clearance * vec3(1.0, vHeight, vLong)));
   vSeed = float(gl_InstanceID) * 1.618;
+  // (a sheet's place in its band, in nozzle radii: its streaks run on from its neighbour's)
+  vBand = float(gl_InstanceID) * ${SHEET_PITCH.toFixed(3)};
   gl_Position = projectionMatrix * mv * vec4(position, 1.0);
 }`;
 
@@ -278,6 +287,7 @@ varying vec2 vBurn; // how hard it burns, and how much of that is the boost
 varying float vLong;
 varying float vHeight;
 varying float vSeed;
+varying float vBand;
 varying float vVisibility;
 
 float hash(vec3 p) {
@@ -325,7 +335,7 @@ vec3 flame(vec3 p) {
   // band meet and are one light) and only thins; streaks run along it
   float across = abs(p.x) / 0.95;
   float thick = abs(p.y) / max(swell * pow(1.0 - z, 0.4), 1e-3);
-  float streaks = lumps(vec3(p.x * 4.5 + vSeed, 0.0, zr * 0.16 - flow * 0.1));
+  float streaks = lumps(vec3((p.x + vBand) * 2.6, 0.0, zr * 0.16 - flow * 0.1));
   if (sheet > 0.5) d = pow(pow(across, 4.0) + pow(thick, 4.0), 0.25);
   // A jet has an edge: where it meets the nothing round it, it burns (its
   // skin the brightest of its sheath), and inside that it's clear fire. Drawn
@@ -564,7 +574,10 @@ export function createEngines({ parent, max = 256, steps = 12 } = {}) {
             // still has room to grow between cruise and boost.
             const style = e.style ? flameStyle(e.style) : h.style;
             const length = Math.min(r * MAX_FLAME * h.reach, most) * stretch * style.long;
-            flames.setMatrixAt(nf, m4.compose(p, turn, sc.set(r, r * height, length)));
+            m4.compose(p, turn, sc.set(r, r * height, length));
+            // (a section of a band: its root along the stern, not square to the ship)
+            if (e.slope) for (let k = 0; k < 3; k++) m4.elements[k] += ((e.slope * r) / Math.max(length, 1e-9)) * m4.elements[8 + k];
+            flames.setMatrixAt(nf, m4);
             flames.setColorAt(nf, col);
             styles.setXYZW(nf, ...style.shape);
             burns.setXY(nf, heat * h.power, now.boost);

@@ -132,6 +132,7 @@ export default commonRoom({
     room: { at: [R - 1.5, 1.6, 0], look: [-R, 2.5, 0] },
     window: { at: [0, 1.6, 3], look: [0, 2.6, R + 2] },
     nearBooks: { at: [4.5, 1.5, 6.4], look: [5.6, 1.4, 7.9] },
+    hearth: { at: [0.4, 1.5, -3.4], look: [0, 1.0, -R] },
   },
   make(kit, { group, rt, props, toast }) {
     const open = { [DOOR]: { w: 1.6, sill: 0, head: 3.0, point: 0.6 }, [STAIR]: { w: 1.4, sill: 0, head: 2.8, point: 0.6 } };

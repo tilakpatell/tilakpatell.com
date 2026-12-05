@@ -35,6 +35,7 @@ import { PLACES } from '../data/places';
 import { FAN_THEMES, THEMES, THEME_ORDER } from '../theme/themes';
 import { useTheme } from '../theme/ThemeProvider';
 import { useAchievements } from './Achievements';
+import { KeyCap } from './guide/KeyCap';
 import { useFun } from '../fun/FunProvider';
 import { BACK, SCRIPTS } from '../fun/scripts';
 import { audioContext, setSound, setVoicesOn, soundOn, voicesOn } from '../lib/audio';
@@ -284,10 +285,10 @@ export default function CommandPalette({ onClose }) {
         </ul>
         <p className="palette-foot">
           <span>
-            <kbd className="kbd">↑</kbd> <kbd className="kbd">↓</kbd> to move
+            <KeyCap k="↑" /> <KeyCap k="↓" /> to move
           </span>
           <span>
-            <kbd className="kbd">↵</kbd> to open
+            <KeyCap k="↵" /> to open
           </span>
           <span className="ml-auto hidden sm:inline">Type a word anywhere on the site, too.</span>
         </p>

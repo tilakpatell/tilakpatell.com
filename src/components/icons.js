@@ -16,4 +16,12 @@ export {
   RiFileCopyLine as IconCopy,
   RiCheckLine as IconDone,
   RiCpuLine as IconChip,
+  // the arrow keys and Enter on a key cap: the site's faces carry ↑ and ↓
+  // but not ← → or ↵, which a browser fetches from a system font of
+  // another size, so four arrows in a row were two faces (guide/KeyCap.jsx)
+  RiArrowLeftLine as IconKeyLeft,
+  RiArrowUpLine as IconKeyUp,
+  RiArrowRightLine as IconKeyRight,
+  RiArrowDownLine as IconKeyDown,
+  RiCornerDownLeftLine as IconKeyEnter,
 } from 'react-icons/ri';

@@ -88,16 +88,18 @@ Lint, tests, build, bundle sizes, then every core page and your routes in headle
 
 ## 7. Ship
 
+Before the commit, write the change down (`docs/DOCUMENTING.md`): the part’s entry in `docs/architecture.md` when how it works, what it saves or how it is checked changed; a decision when a choice was made; the hand-off’s “Landed” and “Left”. A change no page describes says `Docs: none, <why>` in the pull request’s body. `node scripts/docs-check.mjs` must pass: the `Docs` check on the pull request runs the same.
+
 1. Commit: one plain sentence about what changed, the body saying why and the numbers; end with the attribution lines the harness gives you. No model names in the message.
 2. `git push -u origin autopilot/$ID-<slug>`.
-3. Open the pull request (`mcp__github__create_pull_request`, base `main`; or `gh pr create` if that's what you have). Title: the entry's title. Body: the summary, the measured numbers, the checks that ran, and the screenshots as images (`https://raw.githubusercontent.com/tilakpatell/new-portfolio-website/autopilot/$ID-<slug>/public/changes/$ID-a.webp`). End with the harness's PR footer.
+3. Open the pull request (`mcp__github__create_pull_request`, base `main`; or `gh pr create` if that's what you have). Title: the entry's title. Body: the summary, the measured numbers, the checks that ran, and the screenshots as images (`https://raw.githubusercontent.com/tilakpatell/tilakpatell.com/autopilot/$ID-<slug>/public/changes/$ID-a.webp`). End with the harness's PR footer.
 4. Write the entry, with the PR's number:
    ```bash
    node scripts/autopilot-log.mjs --title "…" --kind graphics --summary "…" --routes /a,/b --pr <n> --note "…" --session <this session's id>
    git add src/data/changes public/changes && git commit -m "Ship's log: change $ID" && git push
    ```
    Kinds: `feature`, `graphics`, `performance`, `fix`, `content`, `infra`. The summary is two or three sentences for a visitor, in the site's voice.
-5. Wait for CI: `mcp__github__pull_request_read` with `method: get_check_runs` every minute, up to fifteen minutes, until the `CI` check run is `completed` with `success`. A failure is yours to fix (push, wait again). If no check run appears in five minutes, look at `mcp__github__actions_list`; without any CI, local green stands.
+5. Wait for CI: `mcp__github__pull_request_read` with `method: get_check_runs` every minute, up to fifteen minutes, until the `CI` and `Docs` check runs are `completed` with `success`. A failure is yours to fix (push, wait again). If no check run appears in five minutes, look at `mcp__github__actions_list`; without any CI, local green stands.
 6. Merge: `mcp__github__merge_pull_request` with `merge_method: merge` (a merge commit, so a revert has one commit to undo). Then `git fetch origin main`.
 
 Never merge red. Never force-push. Never merge two PRs in one run.
@@ -132,5 +134,6 @@ Then the pull request ("Revert change 12: <title>"), CI, merge, as in step 7. Th
 - Two changes in one run; a half-done change on `main`; a merge with a red check; a skipped or quietened test.
 - A change to the owner's content or voice without the backlog saying so.
 - A new dependency without saying why in the entry.
+- A change to how a part works with its page left as it was (`docs/DOCUMENTING.md`).
 - Anything that calls out to a service at runtime.
 - An entry without a screenshot, unless the change has nothing to see (then say so in the summary).

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { ENGINES, ENGINE_CAP, FLAME_CAP, FLAME_HEART, FLAME_STYLES, HERO_ENGINES, MAX_STRETCH, MOUNTED_ENGINES, burn, capPlume, createEngines, enginePeak, enginesFor, flameLength, flameStyle, glowSize, guessEngines, plumeLength } from './engines';
+import { ENGINES, ENGINE_CAP, FLAME_CAP, FLAME_HEART, FLAME_STYLES, HERO_ENGINES, MAX_STRETCH, MOUNTED_ENGINES, SHEET_PITCH, burn, capPlume, createEngines, enginePeak, enginesFor, flameLength, flameStyle, glowSize, guessEngines, plumeLength } from './engines';
 import { LENGTH } from './scale';
 import { engineList } from './ships/looks';
 import { createTrail } from './trail';
@@ -123,18 +123,20 @@ describe('the exhausts', () => {
 
     expect(HERO_ENGINES.xwing[0].r).toBeCloseTo(0.012, 3);
     expect(HERO_ENGINES.rv[0].r).toBeCloseTo(0.0095, 4);
+    // (the band's middle section, square to the ship: the others lean along the stern)
+    const mid = (HERO_ENGINES.falcon.length - 1) / 2;
     for (const mesh of [engines.mesh, engines.flames]) {
       const matrix = new THREE.Matrix4();
-      mesh.getMatrixAt(1, matrix);
+      mesh.getMatrixAt(mid, matrix);
       const across = new THREE.Vector3().setFromMatrixColumn(matrix, 0);
       const high = new THREE.Vector3().setFromMatrixColumn(matrix, 1);
       expect(high.length()).toBeLessThan(across.length()); // (a section of a slot: flatter than it's wide)
       expect(across.normalize().y).toBeCloseTo(1);
       expect(high.normalize().x).toBeCloseTo(-1);
       expect(new THREE.Vector3().setFromMatrixColumn(matrix, 2).normalize().z).toBeCloseTo(1);
-      expect(new THREE.Vector3().setFromMatrixPosition(matrix).z).toBeCloseTo(HERO_ENGINES.falcon[1].at[2]);
+      expect(new THREE.Vector3().setFromMatrixPosition(matrix).z).toBeCloseTo(HERO_ENGINES.falcon[mid].at[2]);
     }
-    expect(flameOf(engines, 1).s.x).toBeCloseTo(HERO_ENGINES.falcon[1].r, 6);
+    expect(flameOf(engines, mid).s.x).toBeCloseTo(HERO_ENGINES.falcon[mid].r, 6);
     engines.dispose();
   });
 
@@ -144,16 +146,32 @@ describe('the exhausts', () => {
       const mid = (band.length - 1) / 2;
       for (let i = 1; i < band.length; i++) {
         const [a, b] = [band[i - 1], band[i]];
-        // each section meets the next: no further apart than a sheet is wide (0.95 of its nozzle each side)
-        expect(Math.hypot(b.at[0] - a.at[0], b.at[2] - a.at[2])).toBeLessThan(2 * 0.95 * a.r);
-        // and the band falls away from its middle either side, as the stern does, a little a section
+        // each section is as far across from the last as two sheets sit apart: they run together, none over another
+        expect((b.at[0] - a.at[0]) / a.r).toBeCloseTo(SHEET_PITCH, 6);
+        // the band falls away from its middle either side, as the stern does
         expect(i <= mid ? b.at[2] : a.at[2]).toBeGreaterThan(i <= mid ? a.at[2] : b.at[2]);
-        expect(Math.abs(b.at[2] - a.at[2])).toBeLessThan(a.r);
+        // and each root lies along the stern, so one ends where the next begins: no step between them
+        const meet = (e, side) => e.at[2] + e.slope * side * (b.at[0] - a.at[0]) / 2;
+        expect(Math.abs(meet(a, 1) - meet(b, -1))).toBeLessThan(a.r * 0.08);
       }
+      expect(band[mid].slope).toBeCloseTo(0, 6);
+      expect(band[0].slope).toBeGreaterThan(0.2);
+      expect(band[0].slope).toBeCloseTo(-band.at(-1).slope, 6);
       expect(band[0].at[0]).toBeCloseTo(-band.at(-1).at[0], 6);
       // the whole band's light, three wakes
       expect(band.filter((e) => e.wake).length).toBe(3);
     }
+    // and a section is drawn leaning as its root lies: a step across it is its slope aft
+    const scene = new THREE.Scene();
+    const engines = createEngines({ parent: scene });
+    const ship = new THREE.Group();
+    scene.add(ship);
+    engines.add('falcon', ship, { list: HERO_ENGINES.falcon, aft: [0, 0, 1], size: { z: 1 } });
+    engines.update(0, new THREE.PerspectiveCamera());
+    const m = new THREE.Matrix4();
+    engines.flames.getMatrixAt(0, m);
+    expect(m.elements[2] / m.elements[0]).toBeCloseTo(HERO_ENGINES.falcon[0].slope, 5);
+    engines.dispose();
   });
 
   it('moves all four X-wing jets to the smaller mouths at the stern of the mounted model', () => {

@@ -1,16 +1,5 @@
 /* the picture hall: its controls, the video on its screen, full picture */
-.dk-hud-tour {
-  display: contents;
-}
-.dk-hud[data-walking] .dk-hud-tour,
-.dk-hud[data-walking] .dk-hud-title {
-  display: none;
-}
-.dk-hud-top,
-.dk-hud-bottom {
-  position: relative; /* (over the video, where they meet) */
-}
-.dk-hud > .dk-stage {
+.dk-stage {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -33,16 +22,16 @@
   border: 0;
   pointer-events: none;
 }
-.dk-hud > .dk-stage[data-full] {
+.dk-stage[data-full] {
   position: fixed;
-  inset: var(--nav-h, 68px) 0 0 0;
-  z-index: 6; /* (over the world's own panels: the world is its own stack) */
+  inset: 0;
+  z-index: calc(var(--z-float) + 1); /* (over the world's HUD and its corner chip: the world is its own stack) */
   display: grid;
   place-items: center;
   background: #000;
   pointer-events: auto;
 }
-.dk-hud > .dk-stage[data-full]:fullscreen {
+.dk-stage[data-full]:fullscreen {
   inset: 0;
 }
 .dk-stage[data-full] .dk-reel {
@@ -81,29 +70,20 @@
   }
 }
 .dk-hud > .dk-hall {
-  --hud-ink: var(--dk-cream);
-  --hud-glass: rgb(20 8 6 / 0.78);
-  --hud-line: rgb(232 180 76 / 0.5);
-  --hud-accent: var(--dk-gold);
-  --hud-accent-ink: #2a1204;
   --hud-radius: 999px;
   position: absolute;
-  inset: calc(var(--nav-h, 68px) + 86px) auto auto 16px;
+  inset: calc(var(--hud-under) + 0.25rem) var(--hud-pad-r) auto auto;
   z-index: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: min(340px, calc(100vw - 32px));
+  width: min(340px, calc(100% - 2 * var(--hud-pad)));
   padding: 10px 12px;
   border: 1px solid rgb(232 180 76 / 0.35);
   border-radius: 14px;
-  background: rgb(14 5 4 / 0.72);
-  backdrop-filter: blur(8px);
+  background: rgb(18 6 5 / 0.86);
   pointer-events: auto;
   text-align: left;
-}
-.dk-hud[data-walking] > .dk-hall {
-  top: calc(var(--nav-h, 68px) + 44px);
 }
 .dk-hall-row,
 .dk-hall-form {
@@ -116,7 +96,7 @@
   flex: 1 1 100%;
   font-size: 0.74rem;
   line-height: 1.35;
-  color: rgb(244 231 207 / 0.68);
+  color: #cdbd9f;
 }
 .dk-chip {
   min-height: 36px;
@@ -157,27 +137,16 @@
 .dk-hall-input[aria-invalid='true'] {
   border-color: #ff7a5a;
 }
-.dk-hud > .dk-stick {
-  position: absolute;
-  left: 22px;
-  bottom: 26px;
+.dk-hud .dk-stick {
   --hud-line: rgb(232 180 76 / 0.6);
   --hud-glass: rgb(20 8 6 / 0.8);
   --hud-accent: var(--dk-gold);
 }
-@media (hover: hover) and (pointer: fine) {
-  .dk-hud > .dk-stick {
-    display: none;
-  }
-}
-@media (max-width: 640px) {
+@media (max-width: 760px) {
   .dk-hud > .dk-hall {
-    left: 8px;
-    width: min(300px, calc(100vw - 16px));
+    top: calc(var(--hud-under) + 2.6rem); /* (under the place's name) */
+    width: min(300px, calc(100% - 2 * var(--hud-pad)));
     padding: 8px 10px;
-  }
-  .dk-hud[data-walking] .dk-hud-bottom {
-    padding-left: 140px; /* (clear of the stick) */
   }
 }
 .dk-hall-fold {
@@ -188,4 +157,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.dk-hall-note a {
+  color: inherit;
+  text-decoration: underline;
 }

@@ -7,7 +7,7 @@
 //
 // UNIVERSE, universeOf, rngOf, hash64 (seed.js: a seeded generator, and the
 // hash it seeds from, which the market's rolls take too); fullSector,
-// placeOf, placeIn (space.js);
+// placeOf, placeIn, LEAD, leadSystem (space.js: a sector's first systems, the sky's far stars);
 // orbitAt, moonAt, bodiesAt, spaceTime (orbits.js); systemReach (systems.js);
 // MOON_PARK, moonParkOff, moonKeepOff (moonLanes.js: the park the generator keeps clear round a moon,
 // which universe/places/moonPark.test.js holds equal to the universe's own);
@@ -15,7 +15,7 @@
 // (things.js); SECTOR_EXTRAS, NEBULA_SHOW (extras/index.js); WONDER_KINDS, WONDER_DRAWN (tables.js); STATION_BASE, stationsOf
 // (stations.js); extentOf (extent.js); KINDS, lookOf, traitsOf (catalogue.js);
 // COMET_PERIOD, pathAt, pathSpeed, rowAt (paths.js); tailOf (extras/systems.js);
-// companionsOf, companionAt (companions.js); wormholeExit (extras/stars.js);
+// companionsOf, companionsReach, companionAt (companions.js); wormholeExit (extras/stars.js);
 // GARGANTUAN_FORMS, GARGANTUAN, gargantuanSectors, formOf, gargantuanKeeps, gargantuanStand, ARRIVAL_BASE,
 // ARRIVAL_MAX, ARRIVAL_GARGANTUANS, checkGargantuan (gargantuans.js); CATALOGUE, solidOf,
 // rowSolids, fleetLayout, discRadius, PLANET_SIZE (catalogue.js); EXTRA_HIGH (things.js);
@@ -26,7 +26,7 @@
 // (arrivalGiant.js: lane 4c's giant in the core, and its line of sight from home)
 
 export { UNIVERSE, hash64, rngOf, universeOf } from '../gen/seed';
-export { fullSector, placeIn, placeOf } from '../gen/space';
+export { LEAD, fullSector, leadSystem, placeIn, placeOf } from '../gen/space';
 export { bodiesAt, moonAt, orbitAt, spaceTime } from '../gen/orbits';
 export { systemReach } from '../gen/systems';
 export { MOON_PARK, moonKeepOff, moonParkOff } from '../gen/moonLanes';
@@ -38,7 +38,7 @@ export { CATALOGUE, KINDS, PLANET_SIZE, discRadius, fleetLayout, lookOf, rowSoli
 export { EXTRA_LISTS, NEBULA_SHOW, SECTOR_EXTRAS } from '../gen/extras';
 export { COMET_PERIOD, pathAt, pathSpeed, rowAt } from '../gen/paths';
 export { tailOf } from '../gen/extras/systems';
-export { companionAt, companionsOf } from '../gen/companions';
+export { companionAt, companionsOf, companionsReach } from '../gen/companions';
 export { wormholeExit } from '../gen/extras/stars';
 export { ARRIVAL_BASE, ARRIVAL_GARGANTUANS, ARRIVAL_MAX, GARGANTUAN, GARGANTUAN_FORMS, checkGargantuan, formOf, gargantuanKeeps, gargantuanSectors, gargantuanStand } from '../gen/gargantuans';
 export { kindsIn, nearestOfKind } from '../gen/finder';

@@ -78,6 +78,9 @@
 .redbook-line { margin: 0; min-height: 1.4em; max-width: 60ch; font-size: var(--fs-sm); line-height: 1.45; color: var(--rb-ink); }
 .redbook-line b { font-family: var(--hud-title-face); color: var(--rb-gold); }
 .redbook-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.35rem; }
+/* the page’s place by the other two ways: a row of its own under the turns, so reading and leaving aren’t one row of buttons */
+.redbook-ways { align-items: center; padding-top: 0.5rem; border-top: 1px solid rgb(217 178 90 / 0.22); }
+.redbook-ways-label { flex-basis: 100%; margin: 0; font: 600 0.7rem / 1.2 var(--hud-title-face); letter-spacing: 0.12em; text-transform: uppercase; color: var(--rb-muted); }
 .redbook-btn { color: var(--rb-ink); border-color: rgb(243 234 214 / 0.35); }
 .redbook-btn:disabled { color: var(--rb-muted); }
 .redbook-word { display: flex; gap: 0.5rem; max-width: 22rem; margin-top: 0.25rem; }
@@ -121,6 +124,8 @@
   .redbook-card { max-width: 100%; padding: 0.6rem 0.8rem 0.7rem; }
   .redbook-card:not([data-open]) .redbook-line { display: none; }
   .redbook-actions .btn { flex: 1 1 auto; min-height: 44px; }
+  .redbook-card:not([data-open]) .redbook-ways { padding-top: 0; border-top: 0; }
+  .redbook-card:not([data-open]) .redbook-ways-label { display: none; }
 }
 
 /* the card’s quieter buttons: ink on the glass, not the page’s pale pill */

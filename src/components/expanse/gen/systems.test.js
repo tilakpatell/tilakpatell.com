@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { SEEDED_EXPANSE } from "../../../lib/space/worldTables.js";
 import { PRINTED, plainSector } from "./fixtures/fingerprint";
 import { revsFor } from "./orbits";
 import { UNIVERSE, hash64, moonSeed, sectorSeed, sectorSeedOf } from "./seed";
 import { makeSector } from "./sector";
-import { MINED, OUTER, addBodies, moonsOf, ringBandOf, systemReach } from "./systems";
+import { MINED, OUTER, WIDE_MAX, addBodies, moonsOf, ringBandOf, systemClaim, systemReach } from "./systems";
+import { extentOf } from "./extent";
 
 const raw = PRINTED.map(([sx, sz]) => makeSector(UNIVERSE, sx, sz));
 const made = raw.map(addBodies);
@@ -125,6 +127,54 @@ describe("ringBandOf", () => {
   });
 });
 
+describe("planets, spaced by their whole reach", () => {
+  const ROSTER_SYSTEMS = new Set(SEEDED_EXPANSE.map(([id]) => id.slice(0, id.lastIndexOf(":"))));
+  const wide = systems.filter((s) => !ROSTER_SYSTEMS.has(s.id.toLowerCase()) && !s.id.startsWith("E:0,0:"));
+  it("has no planet inside a neighbour's moons or rings: each whole reach is 40 and more clear of the next", () => {
+    let pairs = 0;
+    for (const s of wide) {
+      expect(s.reach, s.id).toBeLessThanOrEqual(WIDE_MAX + 1e-6);
+      // (a system that would be wider than WIDE_MAX is drawn in to it, and its planets stand closer: a few in a thousand)
+      if (s.reach > WIDE_MAX - 1) continue;
+      for (let j = 1; j < s.planets.length; j++) {
+        const [a, b] = [s.planets[j - 1], s.planets[j]];
+        pairs++;
+        expect(b.orbit - a.orbit, b.id).toBeGreaterThanOrEqual(extentOf(a) + extentOf(b) + 40 - 1e-6);
+        expect(b.orbit - a.orbit, b.id).toBeLessThanOrEqual(Math.max(extentOf(a) + extentOf(b), 2 * Math.max(a.radius, b.radius)) + 400 + 1e-6);
+      }
+    }
+    expect(pairs).toBeGreaterThan(300);
+  });
+  it("keeps every planet its slot, the old law's orbit, and a system's claim is its reach by those", () => {
+    let moved = 0;
+    for (const s of wide) {
+      expect(s.claim).toBe(systemClaim(s));
+      expect(s.claim).toBeLessThanOrEqual(s.reach);
+      s.planets.forEach((p, j) => {
+        if (!j) expect(p.slot).toBeUndefined(); // (the first goes round where it did, three of its star's sizes out)
+        if (p.slot === undefined) return;
+        moved++;
+        expect(p.slot).toBeLessThan(p.orbit);
+        expect(p.slot).toBeLessThanOrEqual(2600);
+        // (out along the same line from its star, at the same height)
+        const k = p.orbit / p.slot;
+        expect(Math.hypot(p.at[0] - s.at[0], p.at[2] - s.at[2])).toBeCloseTo(p.orbit, 6);
+        expect(k).toBeGreaterThan(1);
+      });
+    }
+    expect(moved).toBeGreaterThan(200);
+  });
+  it("leaves the roster's systems and the Core's own sector on the old law: no slot, the claim the reach", () => {
+    const kept = systems.filter((s) => ROSTER_SYSTEMS.has(s.id.toLowerCase()));
+    expect(kept.length).toBe(ROSTER_SYSTEMS.size);
+    for (const s of kept) {
+      for (const p of s.planets) expect(p.slot, p.id).toBeUndefined();
+      expect(s.claim).toBe(s.reach);
+    }
+    for (const s of addBodies(makeSector(UNIVERSE, 0, 0)).systems) for (const p of s.planets) expect(p.slot, p.id).toBeUndefined();
+  });
+});
+
 describe("systemReach", () => {
   it("covers the star, every planet, its rings and its last moon", () => {
     for (const s of systems) {
@@ -151,5 +201,19 @@ describe("the roster's seeded planets", () => {
       expect(p.moonList).toHaveLength(p.moons);
       expect(p.moonList.some((m) => m.mined)).toBe(false);
     }
+  });
+});
+
+describe("addBodies, handed the moons planetsOf made", () => {
+  it("gives each planet the moons and ring moonsOf and ringBandOf would, and fresh ones a second time", () => {
+    for (const [, p] of planets) {
+      expect(p.moonList).toEqual(moonsOf(p));
+      expect(p.ringBand).toEqual(ringBandOf(p));
+    }
+    const sector = makeSector(UNIVERSE, 2, -1);
+    const once = addBodies(sector).systems.flatMap((s) => s.planets);
+    const again = addBodies(sector).systems.flatMap((s) => s.planets);
+    expect(again).toEqual(once);
+    once.forEach((p, k) => expect(again[k].moonList).not.toBe(p.moonList));
   });
 });

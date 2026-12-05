@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { lineId, spoken, voiceOf } from '../../src/lib/voiced';
-import { conversationLines, peopleLines, worldLines } from './export-lines.mjs';
+import { filmSrc } from '../../src/lib/clips';
+import { conversationLines, peopleLines, unfilmed, worldLines } from './export-lines.mjs';
 
 const convo = {
   start: 'a',
@@ -58,5 +59,16 @@ describe('the worlds’ own voicelines.js', () => {
   it('leave out the voiceless, the unsaid and the same line twice', () => {
     const got = worldLines([[{ who: 'narrator', text: 'He waits.' }, { who: 'r2', text: 'Beep.' }, { who: 'kid', text: '(Shrugs.)' }], [{ who: 'kid', text: 'Hi!' }, { who: 'kid', text: 'Hi!' }], undefined], v);
     expect(got.map((l) => l.text)).toEqual(['Hi!']);
+  });
+});
+
+describe('the lines the films recorded', () => {
+  it('are left out: the films’ own recording plays for them', () => {
+    const lines = [
+      { id: 'a', who: 'boromir', text: 'One does not simply walk into Mordor.' },
+      { id: 'b', who: 'boromir', text: 'Minas Tirith is the safer road. You know that.' },
+      { id: 'c', who: 'merry', text: 'It comes in pints?' },
+    ];
+    expect(unfilmed(lines, { filmSrc }).map((l) => l.id)).toEqual(['b', 'c']);
   });
 });

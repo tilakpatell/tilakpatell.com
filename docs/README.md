@@ -4,13 +4,15 @@ What each folder under `docs/` holds, and where to start for a question. Every s
 
 | where | what it holds | open it when |
 | --- | --- | --- |
+| `SESSION.md` | a session from its start to its merge: the branch, what to read, the checks, the pull request, the merge | you start a session, or are about to push |
+| `DOCUMENTING.md` | which page each kind of change writes, the shape each page keeps, and the checks that hold both | you changed how something works, or are adding a page |
 | `architecture.md` | the site’s pieces, a short paragraph each, shared by every session (edit only your area) | you need to know how a part of the site fits together |
 | `stack/` | one page per library, engine or framework, and an index of every package with the files that import it | you are about to use, upgrade or question a dependency |
 | `decisions/` | the record of choices made, one dated entry each, never rewritten | you wonder why the site is built the way it is |
 | `health/` | the rules of the architecture (`RULES.md`), the budgets the measure holds (`budgets.json`), the backlog of repairs | you split a file, add an import or wonder what may import what |
 | `superpowers/specs/` | designs, one per feature or lane, dated | you start on a feature and need the why and the shape |
 | `superpowers/plans/` | the task-by-task plans still being carried out; a plan goes once its work is merged | you are carrying one out |
-| `superpowers/HANDOFF-*.md` | the hand-offs, five for the areas (`battlefront`, `galaxy`, `universe`, `worlds`, `runtime`) and three for lanes (`engine-floor`, `invincible-world`, `the-road`): what landed, what is left, the owner’s rules | you continue work in an area |
+| `superpowers/HANDOFF-*.md` | the hand-offs (their shape is `superpowers/HANDOFF-_template.md`), five for the areas (`battlefront`, `galaxy`, `universe`, `worlds`, `runtime`) and three for lanes (`engine-floor`, `invincible-world`, `the-road`): what landed, what is left, the owner’s rules | you continue work in an area |
 | `superpowers/evidence/` | the numbers behind a lane’s claims, a folder a lane, each with a README; data and text only, the screenshots are remade by the scripts | you want the numbers behind a hand-off’s claims |
 | `research/` | dated notes on techniques, other sites and audits | a design cites one, or you are about to research the same thing |
 | `autopilot/` | the self-improvement loop’s readme, backlog and budget | you run or review the autopilot |
@@ -22,6 +24,8 @@ What each folder under `docs/` holds, and where to start for a question. Every s
 
 ## Where to start
 
+- **Starting a session?** `SESSION.md`, then the rows below for your part.
+- **Changed something?** `DOCUMENTING.md` says which page it writes; `node scripts/docs-check.mjs` says whether you did.
 - **A library?** `stack/`: its page says how the site holds it, and `stack/README.md` lists every package.
 - **Why is it like this?** `decisions/`, then the spec the entry links.
 - **A feature?** Its spec in `superpowers/specs/`, then the area’s hand-off.

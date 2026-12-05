@@ -56,4 +56,22 @@ describe('crashNodes, the twin of crash', () => {
     expect(portal(n).uniforms.uOpen.value).toBeCloseTo(portal(a).uniforms.uOpen.value, 9);
     expect(portal(n).uniforms.uT.value).toBeCloseTo(portal(a).uniforms.uT.value, 9);
   });
+
+  it('runs a giant’s wave over its cloud tops in its colour, with no crater, and a planet’s after it as ever', () => {
+    for (const C of [glsl, nodes]) {
+      const parent = new THREE.Group();
+      const body = new THREE.Group();
+      const crash = C.createCrash(parent);
+      const at = { point: new THREE.Vector3(0, 0, 1), normal: new THREE.Vector3(0, 0, 1), body, radius: 1 };
+      crash.hit({ ...at, colour: '#d8a060', gas: true });
+      const shell = body.children[0];
+      expect(shell.visible).toBe(true);
+      expect(shell.material.uniforms.uCrater.value).toBe(0);
+      expect(shell.material.uniforms.uWave.value.toArray()).toEqual(new THREE.Color('#d8a060').multiplyScalar(1.8).toArray());
+      crash.hit(at);
+      expect(shell.material.uniforms.uCrater.value).toBe(1);
+      expect(shell.material.uniforms.uWave.value.toArray()).toEqual(new THREE.Color(1.6, 1.2, 0.9).toArray());
+      crash.dispose();
+    }
+  });
 });

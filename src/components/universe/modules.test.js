@@ -4,6 +4,7 @@ import { CREWS } from './crews';
 import { PARTS, STOCK_LOADOUT } from './outfit';
 import { OWN_LOOKS, buildModules } from './modules';
 import { ENGINES } from './shipModels';
+import { MOUNTS } from './moduleMounts';
 
 const SHIPS = CREWS.map((c) => c.id);
 const meshes = (g) => {
@@ -117,6 +118,118 @@ describe('the parts bolted on', () => {
     const fusion = buildModules('cruiser', { ...STOCK_LOADOUT, guns: 'fusion' }, ENGINES.cruiser);
     expect(fusion.muzzles).toHaveLength(1);
     expect(fusion.muzzles[0][2]).toBeLessThan(0); // (out front: the nose is −z)
+  });
+});
+
+describe('parts fitted together', () => {
+  const holder = (m, name) => m.group.children.find((c) => c.name === name) ?? null;
+  const box = (o) => new THREE.Box3().setFromObject(o);
+
+  it('fire each weapon line from its own part, and the guns’ barrels when the line has none', () => {
+    for (const kind of SHIPS) {
+      const m = buildModules(kind, { ...STOCK_LOADOUT, guns: 'twin', secondary: 'flak', ordnance: 'missiles' }, ENGINES[kind]);
+      expect(m.muzzlesFor('primary')).toBe(m.muzzles);
+      expect(m.muzzlesFor('secondary'), kind).toHaveLength(2); // (a pod either side)
+      expect(m.muzzlesFor('ordnance'), kind).toHaveLength(6); // (the box's six tubes)
+      for (const p of m.muzzlesFor('secondary')) expect(p[2]).toBeLessThan(0.2);
+      const bare = buildModules(kind, { ...STOCK_LOADOUT, guns: 'twin' }, ENGINES[kind]);
+      expect(bare.muzzlesFor('secondary')).toBe(bare.muzzles);
+      expect(bare.muzzlesFor('ordnance')).toBe(bare.muzzles);
+      m.dispose();
+      bare.dispose();
+    }
+    for (const id of ['mk2', 'seismic', 'crystal']) {
+      const m = buildModules('falcon', { ...STOCK_LOADOUT, ordnance: id }, ENGINES.falcon);
+      expect(m.muzzlesFor('ordnance').length, id).toBeGreaterThan(0);
+      m.dispose();
+    }
+  });
+
+  it('flares only the lights of the part that fired', () => {
+    const m = buildModules('xwing', { ...STOCK_LOADOUT, guns: 'fusion', secondary: 'energon' }, ENGINES.xwing);
+    const lit = (slot) => {
+      const out = [];
+      holder(m, slot).traverse((o) => o.isMesh && o.material.color && out.push(o.material.color.r + o.material.color.g + o.material.color.b));
+      return out.reduce((a, b) => a + b, 0);
+    };
+    m.update(1, {});
+    const [gunsAt, secondAt] = [lit('guns'), lit('secondary')];
+    m.fire('secondary');
+    m.update(1 / 60, {});
+    expect(lit('secondary')).toBeGreaterThan(secondAt * 1.5);
+    expect(lit('guns')).toBeCloseTo(gunsAt, 3);
+    m.dispose();
+  });
+
+  it('burns each exhaust its own colour, the boosters’ and the racing pipes’', () => {
+    const m = buildModules('xwing', { ...STOCK_LOADOUT, booster: 'srb', thrusters: 'racing' }, ENGINES.xwing);
+    expect(m.nozzles).toHaveLength(4);
+    expect(m.nozzleColors).toHaveLength(4);
+    expect(new Set(m.nozzleColors).size).toBe(2);
+    m.dispose();
+    // (and its own kind of fire: an ion drive's needles beside the pipes' rockets)
+    const ion = buildModules('xwing', { ...STOCK_LOADOUT, booster: 'iondrive', thrusters: 'racing' }, ENGINES.xwing);
+    expect(ion.nozzleStyles).toEqual(['ion', 'ion', 'rocket', 'rocket']);
+    ion.dispose();
+  });
+
+  it('draws the racing pipes on both sides', () => {
+    for (const kind of SHIPS) {
+      const m = buildModules(kind, { ...STOCK_LOADOUT, thrusters: 'racing' }, ENGINES[kind]);
+      const pipes = holder(m, 'thrusters');
+      // (each mesh as wide to port as to starboard: the pipe's mirrored, not drawn twice on one side)
+      pipes.traverse((o) => {
+        if (!o.isMesh) return;
+        o.geometry.computeBoundingBox();
+        const { min, max } = o.geometry.boundingBox;
+        expect(min.x + pipes.position.x, kind).toBeCloseTo(-(max.x + pipes.position.x), 4);
+      });
+      m.dispose();
+    }
+  });
+
+  it('slings the ion drive as a pair where a booster goes, clear of the belly’s weapons', () => {
+    for (const kind of SHIPS) {
+      const m = buildModules(kind, { ...STOCK_LOADOUT, booster: 'iondrive', guns: 'fusion', ordnance: 'mk2' }, ENGINES[kind]);
+      m.group.updateMatrixWorld(true);
+      expect(m.nozzles, kind).toHaveLength(2);
+      expect(m.nozzles[0][0]).toBeCloseTo(-m.nozzles[1][0], 6);
+      expect(Math.abs(m.nozzles[0][0]), kind).toBeGreaterThan(0.04);
+      // (the cannon forward of the rack: seated up or down, a part keeps its place along the ship)
+      expect(box(holder(m, 'guns')).max.z, kind).toBeLessThan(box(holder(m, 'ordnance')).min.z);
+      m.dispose();
+    }
+  });
+
+  it('stops the RV’s plating above the tanks strapped to its sides', () => {
+    for (const booster of ['srb', 'iondrive', 'portal']) {
+      for (const shields of ['reinforced', 'ablative']) {
+        const m = buildModules('rv', { ...STOCK_LOADOUT, booster, shields }, ENGINES.rv);
+        m.group.updateMatrixWorld(true);
+        expect(box(holder(m, 'shields')).min.y, `${booster} ${shields}`).toBeGreaterThan(box(holder(m, 'booster')).max.y);
+        m.dispose();
+      }
+    }
+  });
+
+  it('hinges the vanes outside an afterburner’s collar', () => {
+    for (const kind of SHIPS) {
+      const m = buildModules(kind, { ...STOCK_LOADOUT, booster: 'afterburner', thrusters: 'vector' }, ENGINES[kind]);
+      m.group.updateMatrixWorld(true);
+      const ends = MOUNTS[kind].engines ?? ENGINES[kind];
+      // (how far the collar reaches aft of its engine's mouth: the same round each one)
+      const reach = box(holder(m, 'booster')).max.z - Math.max(...ends.map((e) => e[2]));
+      let vanes = 0;
+      holder(m, 'thrusters').traverse((o) => {
+        if (!o.isMesh || !o.userData.side) return;
+        vanes++;
+        const own = ends.reduce((a, e) => (Math.hypot(e[0] - o.position.x, e[1] - o.position.y) < Math.hypot(a[0] - o.position.x, a[1] - o.position.y) ? e : a));
+        // (a vane's leading edge behind its own collar's petals)
+        expect(box(o).min.z, kind).toBeGreaterThan(own[2] + reach - 1e-4);
+      });
+      expect(vanes, kind).toBe(ends.length * 2);
+      m.dispose();
+    }
   });
 });
 

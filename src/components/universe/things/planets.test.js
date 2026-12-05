@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fullSector, orbitAt, UNIVERSE } from '../../expanse/shared/gen';
+import { FINE, ORBIT_CYCLE } from '../../expanse/gen/orbits';
 import { planetTraits } from '../places/cards';
 import { SURVEY_KEY, addSurvey, hazardOf, loadSurveys, promptOf, saveSurveys, surveyPay, verbAt } from '../../../lib/space/planetPlay.js';
 import { THINGS } from '../words';
@@ -40,7 +41,8 @@ describe('playing a planet', () => {
   // stands at 0 for a visitor who asks for less motion: a planet is played where it's drawn, not where real
   // time would have it)
   it('plays a planet where it is drawn at the clock it’s handed, 0 for less motion', () => {
-    const real = 1.8e9; // (seconds: a Date.now() / 1000)
+    // (seconds, as a Date.now() / 1000 is: half its year past the start of the law's cycles, so half way round)
+    const real = ORBIT_CYCLE * FINE * 429 + ORBIT_CYCLE / p.revs / 2;
     const at = orbitAt(p, 0);
     expect(Math.hypot(...orbitAt(p, real).map((v, i) => v - at[i]))).toBeGreaterThan(p.radius * 7 + 400); // (out of reach there)
     const state = () => ({ ship: { x: at[0] + p.radius * 2, y: at[1], z: at[2] }, clock: 0, shield: 100 });

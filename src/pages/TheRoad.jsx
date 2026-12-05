@@ -22,7 +22,9 @@ import { nameOf, saidFor } from '../components/middleearth/road/talk';
 import { ROOM } from '../components/middleearth/road/riders.rules';
 import { useTravellers } from '../components/middleearth/shared/travellers';
 import { TALES } from '../components/middleearth/road/stages/tales';
-import { MAP, bookPageForStage } from '../components/middleearth/redbook/routes';
+import { MAP, bookPageForStage, playForStage } from '../components/middleearth/redbook/routes';
+import Ways from '../components/middleearth/WaysGuide';
+import { playLabel } from '../components/middleearth/ways';
 import '@fontsource/cinzel/600.css';
 import '@fontsource/cinzel/700.css';
 import '../styles/lazy/road.css';
@@ -50,6 +52,7 @@ export default function TheRoad() {
   // (the address is read once: the world keeps the ride after that)
   const [props] = useState(() => ({ at: params.get('at'), reduced }));
   const [title, setTitle] = useState(null);
+  const [ways, setWays] = useState(false); // the guide to Middle-earth’s three parts
   const [lore, setLore] = useState(null);
   const [offer, setOffer] = useState(null);
   const [clock, setClock] = useState({ auto: !reduced, mode: 'idle', holding: false });
@@ -75,7 +78,7 @@ export default function TheRoad() {
     } else if (e.type === 'lore') setLore(lastLore.current);
     else if (e.type === 'menu') menu.current?.querySelector('.hud-btn')?.click();
     else if (e.type === 'end') {
-      // (the end is the desk: Bag End's study, the book open, and walk it yourself)
+      // (the end is the desk: Bag End's study, the book open, and play it yourself)
       if (e.ridden) unlock('lotrRoad');
       navigate('/middle-earth?from=road');
     }
@@ -179,8 +182,10 @@ export default function TheRoad() {
                     Letterbox · {bars ? 'on' : 'off'}
                   </MenuItem>
                 )}
-                <MenuItem onClick={() => navigate(`/middle-earth?page=${bookPageForStage(stage.id)}`)}>The Red Book</MenuItem>
-                <MenuItem onClick={() => navigate(MAP)}>Middle-earth’s map</MenuItem>
+                {playForStage(stage.id) && <MenuItem onClick={() => navigate(`/middle-earth/${playForStage(stage.id)}`)}>{playLabel(playForStage(stage.id))} · this place’s chapter</MenuItem>}
+                <MenuItem onClick={() => navigate(`/middle-earth?page=${bookPageForStage(stage.id)}`)}>Read it in the Red Book</MenuItem>
+                <MenuItem onClick={() => navigate(MAP)}>The map · pick a chapter to play</MenuItem>
+                <MenuItem onClick={() => setWays(true)}>The ways through Middle-earth</MenuItem>
                 <MenuItem onClick={() => api()?.restart()}>Start again</MenuItem>
                 <MenuItem onClick={() => api()?.skipToEnd()}>Skip to the end</MenuItem>
               </Menu>
@@ -235,6 +240,7 @@ export default function TheRoad() {
           )}
         </Hud>
       </WorldHost>
+      {ways && <Ways here="road" onClose={() => setWays(false)} />}
     </div>
   );
 }

@@ -3,6 +3,8 @@ import { RiPlayFill } from 'react-icons/ri';
 import { useDocumentTitle } from '../lib/hooks';
 import { AurebeshLine } from '../components/Wordmark';
 import Egg from '../components/Egg';
+import Decode from '../components/Decode';
+import '../styles/lazy/crt.css';
 
 export default function NotFound() {
   useDocumentTitle('Page not found');
@@ -10,8 +12,10 @@ export default function NotFound() {
   return (
     <div className="shell relative z-10 flex min-h-[100svh] items-center pb-20 pt-[calc(var(--nav-top,0px)+var(--nav-h)+40px)]">
       <div className="max-w-3xl">
-        <p className="eyebrow">Error 404</p>
-        <h1 className="display mt-6 text-[clamp(2.6rem,1.5rem+4.6vw,5.2rem)]">This isn’t the page you’re looking for.</h1>
+        <p className="eyebrow">
+          <Decode text="Error 404" />
+        </p>
+        <h1 className="crt-tear display mt-6 text-[clamp(2.6rem,1.5rem+4.6vw,5.2rem)]">This isn’t the page you’re looking for.</h1>
         <p className="lead mt-6 max-w-xl">
           Nothing lives at <span className="mono break-all text-ink">{pathname}</span>. It may have moved when the site was rebuilt.
         </p>

@@ -393,7 +393,7 @@ export const BRIEFS = {
     {
       id: 'book',
       title: 'The Red Book',
-      text: 'Turn the pages from Bag End to the Havens. Touch what stands up on a page; Play it opens its chapter’s game, Walk it the Road.',
+      text: 'Turn the pages from Bag End to the Havens. Touch what stands up on a page; Play opens that place’s chapter to walk about in, Ride the Road from here the long ride from that page.',
       keys: [['← →', 'Turn the pages'], ['Click', 'Something on the page']],
       touch: [['Swipe', 'Turn the pages'], ['Tap', 'Something on the page']],
     },

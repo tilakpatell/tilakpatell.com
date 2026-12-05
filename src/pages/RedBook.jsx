@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { useDocumentTitle, useMediaQuery, useReducedMotion } from '../lib/hooks';
+import { local, useDocumentTitle, useMediaQuery, useReducedMotion } from '../lib/hooks';
 import { audioContext } from '../lib/audio';
 import { WorldHost, useWorld } from '../runtime';
 import { Hud, Menu, MenuItem, Toast, TouchButton } from '../runtime/hud';
@@ -9,6 +9,8 @@ import { useAchievements } from '../components/Achievements';
 import redbook from '../components/middleearth/redbook/module';
 import { BACK, PAGES } from '../components/middleearth/redbook/pages';
 import { MAP, playTo, walkTo } from '../components/middleearth/redbook/routes';
+import Ways from '../components/middleearth/WaysGuide';
+import { RIDE_HERE, firstSight, playLabel } from '../components/middleearth/ways';
 import { LAST } from '../components/middleearth/redbook/book';
 import { VALAR } from '../components/middleearth/redbook/valar';
 import { hush, sauronSays } from '../components/middleearth/redbook/sauronVoice';
@@ -32,7 +34,7 @@ const VIEW_LINE = {
   window: 'The night over Hobbiton, Gandalf at the gate, and the Valar in the stars over him. Point at them.',
 };
 // what the book says to one back from the Road's end, open at the Shire
-const HOME = { name: 'Back at Bag End', say: 'The Road goes ever on. Now walk it yourself: Play it opens the Shire.' };
+const HOME = { name: 'Back at Bag End', say: 'The Road goes ever on. Now play it yourself: Play The Shire opens the first chapter.' };
 const readMusic = () => {
   try {
     return window.localStorage.getItem(MUSIC_KEY) !== 'off';
@@ -45,7 +47,7 @@ const readMusic = () => {
 // book open on the desk, the Palantír and the Ring beside it
 // (docs/superpowers/specs/2026-10-19-the-red-book-design.md). The world is
 // the module’s; this page is its HUD from the kit: the caption on glass, the
-// turns, Play it and Walk it, the room and the window, the Ring and the
+// turns, Play (the page’s chapter) and Ride the Road from here, the room and the window, the Ring and the
 // stone, the back pages and the toasts. The map hub is a stone’s throw away
 // (/middle-earth/map).
 export default function RedBook() {
@@ -68,6 +70,9 @@ export default function RedBook() {
   const [word, setWord] = useState('');
   const [open, setOpen] = useState(!touch);
   const [keep, setKeep] = useState({ met: [], found: [], toys: [] });
+  const [ways, setWays] = useState(false); // the guide to Middle-earth’s three parts
+  const closeWays = useCallback(() => setWays(false), []);
+  const [cameBack] = useState(() => params.get('from') === 'road');
   const { unlock } = useAchievements();
   const tip = useRef(null);
   const press = useRef(null);
@@ -76,7 +81,7 @@ export default function RedBook() {
   const fell = useRef(false);
   const fellT = useRef(0);
   const alive = useRef(true);
-  // (come from the Road's end: the book's first words are walk it yourself)
+  // (come from the Road's end: the book's first words are play it yourself)
   const fromRoad = useRef(params.get('from') === 'road');
 
   const note = useCallback((text, bad = false) => setToast({ key: `${Date.now()}-${text}`, text, bad }), []);
@@ -161,6 +166,12 @@ export default function RedBook() {
   );
   const { host, status, rt } = useWorld(redbook, { props, onEvent });
   const api = useCallback(() => (rt?.current?.module === redbook ? rt.current.world : null), [rt]);
+
+  // a first visit is shown the three ways once the candles are lit (not one
+  // back from the Road’s end: the book has its own words for them)
+  useEffect(() => {
+    if (status === 'on' && !cameBack && firstSight(local)) setWays(true);
+  }, [status, cameBack]);
 
   const page = PAGES[at.index] ?? null;
   const back = at.index >= PAGES.length ? BACK[at.index - PAGES.length] : null;
@@ -388,17 +399,23 @@ export default function RedBook() {
           <button type="button" className="btn btn-ghost btn-sm redbook-btn" disabled={at.index >= LAST} onClick={() => api()?.turn(1)}>
             Turn the page <span aria-hidden="true">→</span>
           </button>
-          {playTo(page) && (
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate(playTo(page))}>
-              Play it
-            </button>
-          )}
-          {walkTo(page) && (
-            <button type="button" className="btn btn-ghost btn-sm redbook-btn" onClick={() => navigate(walkTo(page))}>
-              Walk it
-            </button>
-          )}
         </div>
+        {/* the same place the other two ways (../components/middleearth/ways.js) */}
+        {(playTo(page) || walkTo(page)) && (
+          <div className="redbook-actions redbook-ways" role="group" aria-label="This place, the other ways">
+            <p className="redbook-ways-label">This place, the other ways</p>
+            {playTo(page) && (
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate(playTo(page))}>
+                {playLabel(page.play)}
+              </button>
+            )}
+            {walkTo(page) && (
+              <button type="button" className="btn btn-ghost btn-sm redbook-btn" onClick={() => navigate(walkTo(page))}>
+                {RIDE_HERE}
+              </button>
+            )}
+          </div>
+        )}
       </div>
     );
 
@@ -436,8 +453,9 @@ export default function RedBook() {
               <MenuItem onClick={() => go('window')}>Look out of the window</MenuItem>
               <MenuItem onClick={() => api()?.goTo('met')}>Those you met</MenuItem>
               <MenuItem onClick={() => api()?.goTo('kept')}>Things kept</MenuItem>
-              <MenuItem onClick={() => navigate(MAP)}>Middle-earth’s map</MenuItem>
-              <MenuItem onClick={() => navigate('/middle-earth/road')}>The Road</MenuItem>
+              <MenuItem onClick={() => setWays(true)}>The ways through Middle-earth</MenuItem>
+              <MenuItem onClick={() => navigate(MAP)}>The map · pick a chapter to play</MenuItem>
+              <MenuItem onClick={() => navigate('/middle-earth/road')}>Ride the Road</MenuItem>
               <MenuItem onClick={() => api()?.goTo(0)}>Start the book again</MenuItem>
             </Menu>
           }
@@ -467,6 +485,7 @@ export default function RedBook() {
           <Toast toast={toast} className="redbook-toast" />
         </Hud>
       </WorldHost>
+      {ways && <Ways here="book" onClose={closeWays} />}
     </div>
   );
 }

@@ -115,7 +115,7 @@ import { SHIP_INFO, buildGalaxyShip } from './fleet';
 import { ARRIVAL, HUNTER_GLB, createModels } from './models';
 import { createSky } from './sky';
 import { wildsSeen } from './skyBeacons';
-import { wildsNear } from './wilds';
+import { allWilds, wildsNear } from './wilds';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
 import { createSpeedFx, rushFrom } from '../../lib/three/speedFx';
 import { T as JUMP_T } from '../hyperspace3d/timeline';
@@ -154,7 +154,8 @@ import { HOME_GATE, gateSolid, gateSpot, intoGate, throughGate } from './homeGat
 import { createHomeGate } from './homeGateDraw';
 import { asking } from './asking';
 import { jumpTime, routeBetween } from './routes';
-import { AIM_HOLD, arrival, courseTo, jumpSeconds, kindsIn, lightYears, starAhead, systemById, wantsDeathStar } from './systems';
+import { AIM_HOLD, SYSTEMS, arrival, courseTo, jumpSeconds, kindsIn, lightYears, starAhead, systemById, wantsDeathStar } from './systems';
+import { pickSeen } from '../../lib/space/starSky';
 import { starfighterAt } from './surface/missions/starfighterMaps';
 import { levelOf } from './surface/missions/starfighter';
 import { playerKit, tuneFor } from './surface/missions/starfighterKits';
@@ -297,7 +298,9 @@ export async function create(canvas, ctx) {
   house = houseOn({ renderer, scene, sun: keys[0], ambient, toneMap: false, look: { fog: false } });
   let houseFrames = 0;
 
-  const sky = createSky({ small, level: device().detail, renderer, wilds: (s) => wildsSeen(s, wildsNear) }); // (and the nearest uncharted systems' stars: wilds.js)
+  // (and the nearest uncharted systems' stars: wilds.js; and every other system of the atlas a star where it lies, skyStars.js)
+  let everySystem = null;
+  const sky = createSky({ small, level: device().detail, renderer, wilds: (s) => wildsSeen(s, wildsNear), atlas: () => (everySystem ??= [...SYSTEMS, ...allWilds()]) });
   scene.add(sky.group);
   // the gate home, the way back to the universe: one in every system (homeGate.js; hung as a system is entered, and
   // again in view of where you come out of hyperspace; its shaders are made with the scene's, hidden as it is: `ready`)
@@ -343,6 +346,7 @@ export async function create(canvas, ctx) {
     return state.effects;
   };
   const pieces = reduced ? null : createSetPieces(scene, { small, fleet, solids: () => state.space?.solids ?? [], hulls: models.hulls }); // (clear of this system's planet, not the universe map's)
+  let capitalWarmFor; // (the system whose side's capital ship was last made ready: pieces.warm)
   // the Empire's count of your jumps, and the Interdictor waiting on the one that's due
   // the places found out in the open (places.js), kept across visits
   const finds = createFinds({ store: { get: () => window.localStorage.getItem(FOUND_KEY), set: (v) => window.localStorage.setItem(FOUND_KEY, v) } });
@@ -1099,12 +1103,14 @@ export async function create(canvas, ctx) {
     }
     const [fx, fz] = forward(s.heading);
     const dir = sight.aim(nose(s), s, powers.aim(controls()).assist); // (Force Focus's help onto the game's ships only)
-    // from the guns fitted, their barrels in turn; or the ship's own
+    // from the part fitted for the line (the guns' barrels, the secondary's
+    // pods, the ordnance's launcher), each in turn; or the ship's own
     const mods = state.model?.modules;
-    if (mods?.muzzles.length) {
-      state.barrel = ((state.barrel ?? 0) + 1) % mods.muzzles.length;
-      state.model.pivot.localToWorld(shotAt.set(...mods.muzzles[state.barrel]));
-      mods.fire();
+    const mouths = mods?.muzzlesFor?.(arm.line) ?? mods?.muzzles;
+    if (mouths?.length) {
+      state.barrel = ((state.barrel ?? 0) + 1) % mouths.length;
+      state.model.pivot.localToWorld(shotAt.set(...mouths[state.barrel]));
+      mods.fire(arm.line);
     } else {
       const side = state.kind === 'xwing' ? (state.side = -state.side) * 0.12 : 0;
       shotAt.set(s.x + dir[0] * 0.16 - fz * side, s.y + dir[1] * 0.16, s.z + dir[2] * 0.16 + fx * side);
@@ -1524,6 +1530,7 @@ export async function create(canvas, ctx) {
   const eyeLine = new THREE.Vector3();
   const aimDir = [0, 0, 0];
   const aimOpts = { keep: null, dirs: null, hold: AIM_HOLD }; // (the sky's stars' bearings are the ones it looks along, not worked out again every frame)
+  const seenOpts = { keep: null, hold: AIM_HOLD };
   // (held steady, runtime/hud/steady.js: a star once the nose rests on it, not each one a turn sweeps past, so the
   // jump's mark and J agree on one name; let go a moment after the nose leaves it)
   const aimSteady = createSteady();
@@ -1544,7 +1551,10 @@ export async function create(canvas, ctx) {
     }
     aimOpts.keep = was;
     aimOpts.dirs = sky.beacons;
-    const under = dir ? starAhead(state.sys, dir, aimOpts) : null;
+    // (a system a pilot knows by name first, or one of the nearest uncharted; with none of those on the nose, any
+    // star of the sky bright enough to pick out: each is a system of the atlas, skyStars.js)
+    seenOpts.keep = was;
+    const under = dir ? (starAhead(state.sys, dir, aimOpts) ?? pickSeen(dir, sky.stars, seenOpts)) : null;
     if (!ship) aimSteady.reset();
     const shown = ship ? aimSteady.step(performance.now() / 1000, under?.id ?? null) : null;
     if (under && under.id === shown) aimHeld = under;
@@ -2017,6 +2027,11 @@ export async function create(canvas, ctx) {
         if (got?.down) pops.hit({ point: got.at, normal: new THREE.Vector3(0, 1, 0), radius: got.size * 1.8 });
       }
     }
+    // (the capital ship that may jump in on this system's side, its model and hit shapes made ahead: setpieces.js)
+    if (pieces && state.sys !== capitalWarmFor) {
+      capitalWarmFor = state.sys;
+      pieces.warm(roam.side(state.sys, state.effects)?.capitalShip ?? null);
+    }
     let busy = pieces ? pieces.update(dt, t, camera) : false;
     if (interdictor) busy = interdictor.update(dt, t) || busy;
     if (war) {
@@ -2465,7 +2480,7 @@ export async function create(canvas, ctx) {
     }
     if (state.aim && (!flying() || state.crash || state.jump || props.frozen)) aimAt(null);
     sky.focus(state.jump?.phase === 'align' ? state.jump.to.id : (state.aim?.id ?? null));
-    sky.update(camera, t);
+    sky.update(camera, t, { live: !reduced });
     if (skyStreaks) {
       skyStreaks.group.visible = !inTunnel && !state.enclosed;
       skyStreaks.update(dt);
