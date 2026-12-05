@@ -77,6 +77,13 @@ describe('the dances', () => {
     }
   });
 
+  it('jumps the floor up between beats and lands it on the beat', () => {
+    const beat = 60 / 128;
+    expect(poseOf('jump', beat * 0.5, 0).bob).toBeGreaterThan(0.3);
+    expect(poseOf('jump', beat * 3, 0).bob).toBeLessThan(0.02);
+    expect(poseOf('handsup', 1, 0).out[0]).toBeGreaterThan(2);
+  });
+
   it('is the same pose for the same moment and seed', () => {
     expect(poseOf('bolly', 2.5, 7)).toEqual(poseOf('bolly', 2.5, 7));
     expect(poseOf('bolly', 2.5, 7)).not.toEqual(poseOf('bolly', 2.5, 8));
