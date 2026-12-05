@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isCode, isDoc, verdict, waiver } from './docs-check.mjs';
+import { isCode, isDoc, pushedShas, verdict, waiver } from './docs-check.mjs';
+import { isBattlefront } from './docs-scope.mjs';
 
 describe('the docs check', () => {
   it('knows code from its tests, its fixtures and its records', () => {
@@ -9,6 +10,8 @@ describe('the docs check', () => {
     expect(isCode('.github/workflows/ci.yml')).toBe(true);
     expect(isCode('cloudflare/play.js')).toBe(true);
     expect(isCode('vite.config.js')).toBe(true);
+    expect(isCode('.githooks/pre-push')).toBe(true);
+    expect(isCode('.claude/settings.json')).toBe(true);
     expect(isCode('src/components/universe/ship.test.js')).toBe(false);
     expect(isCode('scripts/health/fixtures/tree/src/world/long.js')).toBe(false);
     expect(isCode('src/data/changes/0012.json')).toBe(false);
@@ -48,5 +51,25 @@ describe('the docs check', () => {
     const v = verdict({ files: ['src/a.js', 'src/a.test.js', 'docs/health/budgets.json'], text: 'Docs: none' });
     expect(v.ok).toBe(false);
     expect(v.code).toEqual(['src/a.js']);
+  });
+
+  it('leaves Battlefront out: its code needs no page, the rest still does', () => {
+    expect(verdict({ files: ['src/components/battlefront/engine.js', 'scripts/bf2017-import.mjs', 'cloudflare/play.js'] })).toMatchObject({ ok: true, code: [] });
+    expect(verdict({ files: ['src/components/battlefront/engine.js'] }).why).toContain('1 file of Battlefront’s left out');
+    const mixed = verdict({ files: ['src/lib/bf2web/levels.js', 'src/components/universe/ship.js'] });
+    expect(mixed.ok).toBe(false);
+    expect(mixed.code).toEqual(['src/components/universe/ship.js']);
+    expect(mixed.left).toEqual(['src/lib/bf2web/levels.js']);
+  });
+
+  it('knows what is Battlefront’s by its name, or as the Worker’s engine files', () => {
+    for (const p of ['src/components/battlefront/engine.js', 'src/lib/bf2017/ai/creature.js', 'src/data/bf2017/x.json', 'scripts/bf2web-warm.mjs', '.github/workflows/bf2web.yml', 'cloudflare/engineCache.js', 'docs/decisions/2026-10-29-bf2-edge-cache.md', 'docs/superpowers/HANDOFF-battlefront.md', 'src/pages/Battlefront.jsx']) expect(isBattlefront(p), p).toBe(true);
+    for (const p of ['src/components/galaxy/scene.js', 'src/lib/level/lod.js', 'cloudflare/worker.js', 'scripts/b1-import.mjs', 'docs/architecture.md']) expect(isBattlefront(p), p).toBe(false);
+  });
+
+  it('reads the refs git hands its pre-push hook, a delete sending nothing', () => {
+    const z = '0'.repeat(40);
+    expect(pushedShas(`refs/heads/a ${'a'.repeat(40)} refs/heads/a ${z}\nrefs/heads/gone ${z} refs/heads/gone ${'b'.repeat(40)}\n`)).toEqual(['a'.repeat(40)]);
+    expect(pushedShas('')).toEqual([]);
   });
 });

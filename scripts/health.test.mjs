@@ -20,6 +20,7 @@ import clientJson, { FLOOR } from './health/client-json-kb.mjs';
 import docBinaries, { countBinaries, LIMIT } from './health/doc-binaries.mjs';
 import docMap, { named, parts } from './health/doc-map.mjs';
 import docPaths, { living, namedIn } from './health/doc-paths.mjs';
+import docSize, { ONE_READ, pages } from './health/doc-size.mjs';
 import { check, describe as words, ratchet } from './health/ratchet.mjs';
 
 const TREE = fileURLToPath(new URL('./health/fixtures/tree/', import.meta.url));
@@ -105,12 +106,38 @@ describe('the docs’ two numbers, on a tree made for the test', () => {
     expect(m.detail.map((d) => d.note).sort()).toEqual(['src/components/sun/', 'src/lib/tides/', 'src/pages/']);
   });
 
+  it('doc-map reads the index and every part beside it', async () => {
+    const dir = await tree({
+      'src/components/moon/scene.js': '',
+      'src/lib/tides/rules.js': '',
+      'src/runtime/index.js': '',
+      'docs/architecture.md': '[Space](architecture/space.md) and `src/runtime/`.',
+      'docs/architecture/space.md': '- `src/components/moon/` — the moon.',
+      'docs/architecture/notes.txt': '`src/lib/tides/`',
+    });
+    const m = await docMap(await makeContext(dir));
+    expect(m.detail.map((d) => d.note)).toEqual(['src/lib/tides/']);
+  });
+
   it('doc-map wants the whole path with its slash, and counts every folder when there are no notes', async () => {
     expect(named('`src/lib/ai/`', 'src/lib/ai')).toBe(true);
     expect(named('`src/lib/ai/utility.js`', 'src/lib/ai')).toBe(true);
     expect(named('`src/lib/aim.js` and `lib/ai/`', 'src/lib/ai')).toBe(false);
     const dir = await tree({ 'src/lib/a/x.js': '', 'src/b/x.js': '' });
     expect((await docMap(await makeContext(dir))).value).toBe(2);
+  });
+
+  it('doc-map and doc-paths leave Battlefront out', async () => {
+    const dir = await tree({
+      'src/components/battlefront/engine.js': '',
+      'src/lib/bf2017/x.js': '',
+      'docs/architecture.md': '`src/components/bf2017/gone.js`',
+      'docs/superpowers/HANDOFF-battlefront.md': '`src/gone.js`',
+      'docs/assets/battlefront-2017.md': '`src/gone.js`',
+    });
+    expect(await parts(dir)).toEqual([]);
+    expect(await living(dir)).toEqual(['docs/architecture.md']);
+    expect((await docPaths(await makeContext(dir))).value).toBe(0);
   });
 
   it('doc-paths reads backticked paths from the root and links beside the page, and leaves patterns, sites and anchors', () => {
@@ -134,6 +161,32 @@ describe('the docs’ two numbers, on a tree made for the test', () => {
     expect(m.id).toBe('doc-paths');
     expect(m.value).toBe(3);
     expect(m.detail.map((d) => [d.file, d.n]).sort()).toEqual([['README.md', 1], ['docs/architecture.md', 1], ['docs/superpowers/HANDOFF-moon.md', 1]]);
+  });
+});
+
+describe('the docs’ size, on a tree made for the test', () => {
+  it('doc-size counts the living pages and the stack pages over one read, the records and Battlefront left out', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'doc-size-'));
+    const long = 'x'.repeat(ONE_READ + 1);
+    const files = {
+      'CLAUDE.md': 'short',
+      'docs/architecture/universe.md': long,
+      'docs/stack/three.md': long,
+      'docs/superpowers/HANDOFF-moon.md': 'short',
+      'docs/superpowers/HANDOFF-battlefront.md': long,
+      'docs/superpowers/landed/moon.md': long,
+      'docs/superpowers/specs/2026-01-01-moon-design.md': long,
+      'docs/decisions/2026-01-01-moon.md': long,
+    };
+    for (const [file, text] of Object.entries(files)) {
+      await mkdir(join(dir, file, '..'), { recursive: true });
+      await writeFile(join(dir, file), text);
+    }
+    expect(await pages(dir)).toEqual(['CLAUDE.md', 'docs/architecture/universe.md', 'docs/stack/three.md', 'docs/superpowers/HANDOFF-moon.md']);
+    const m = await docSize(await makeContext(dir));
+    expect(m.id).toBe('doc-size');
+    expect(m.value).toBe(2);
+    expect(m.detail.map((d) => d.file).sort()).toEqual(['docs/architecture/universe.md', 'docs/stack/three.md']);
   });
 });
 
