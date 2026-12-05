@@ -31,11 +31,14 @@ describe('the worlds', () => {
     expect(worldAt('/deathstar').to).toBe('/deathstar');
   });
 
-  it('lead out by the view the visitor is in', () => {
+  it('lead out to the view the visitor kept, the universe till they keep one', () => {
     expect(wayOut('/invincible', 'universe')).toEqual({ label: 'Universe map', to: '/universe/invincible' });
     expect(wayOut('/invincible', null)).toEqual({ label: 'Universe map', to: '/universe/invincible' });
     expect(wayOut('/invincible', 'home')).toEqual({ label: 'Classic site', to: '/home' });
     expect(wayOut('/hogwarts', 'universe')).toEqual({ label: 'Universe map', to: '/universe/potter' });
+    // (a phone's way out is the pages, whatever is kept: the map is not open there)
+    expect(wayOut('/hogwarts', 'universe', true)).toEqual({ label: 'Classic site', to: '/home' });
+    expect(wayOut('/hogwarts', null, true)).toEqual({ label: 'Classic site', to: '/home' });
   });
 
   // (the owner's word, 2026-10-13: the Star Wars worlds need a real GPU, their assets are so heavy)

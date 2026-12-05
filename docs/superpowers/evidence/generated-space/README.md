@@ -54,3 +54,17 @@ Two things read as stand-ins in the first sheets and were made again, 2026-12-05
 
 **The day side, once.** The systems-and-light lane’s #1521 turned the way to the star with the map as this lane had, and went further (spin, light by distance, rogues with no day side). Merged, its lines stand in `near.js` and `rogues.js` and the way is turned once in each. `node scripts/universe-check.mjs --quality mid --frames 2 --poses inner-world,outer-world,rogue-rim` on the merged tree: the inner world bright on its sun’s side with one terminator, the outer world dimmer and lit the same way, the rogue with no day side; and `rime-a`’s giant from its sunward side is lit from its star. A mined moon’s workings ride in its group, so they turn with it.
 
+## The second round
+
+After #1513 merged, what its “Left” held, 2026-12-05. `belts.jpg` is six views taken with `node scripts/generated-space-shots.mjs --set belts`: a belt in the Rime, a nursery, the Quiet and a reef, each from above and outside with its star at its middle; the Rime’s from among its rocks; and a neutron star.
+
+**Belts by region** (a full sector each, its systems with a belt and what the belts are of): the Rime `E:-4,6` 263 of 311, ice 206 and rock 57; a nursery `E:4,9,-2` 214 of 255, dust 174 and rock 40; the Quiet `E:3,1` 35 of 236, all rock; a reef `E:1,0` 137 of 276, all rock. A belt lies between planets in about one system in four of those that have one (74, 69, 9 and 34), and out past them all in the rest.
+
+**A planet inside its neighbour’s moons** (three sectors): 1,047 of 2,364 neighbouring pairs, in 546 of 823 systems; in 174 pairs more the two moons’ spans cross. Not mended: see the hand-off’s Left.
+
+**The ring at `low` and at two device pixels**, the Rime’s giant over its ring, enlarged: bands along its circles only, no blocks, no hatch.
+
+**The checked poses** (`universe-check.mjs --quality mid --frames 3 --poses expanse-system,expanse-station --draws`): neither system has a belt, so neither gains a draw. `expanse-system` 209,201 triangles (209,192 before this round), its system’s own ten draws as they were; `expanse-station` 29 calls and 84,354 triangles (29 and 84,356). The frame’s calls at `expanse-system` read 45 this run against 34: the eleven more are the traffic’s and the others’ unnamed meshes, with not a triangle between the two runs. A system that has a belt costs one draw while it is built and 256 triangles (its dust), and one more and 80 triangles a rock (90 rocks on `low`, 220 on `mid`, 360 on `high`) within 900 of the belt: `belt-rime`’s system is 12 draws seen whole and 13 from among its rocks.
+
+**The endless check** in plain Node, `--only system,travel`: `start`, `system` and `travel` ok, no pop, the planet’s park held for 30 s.
+

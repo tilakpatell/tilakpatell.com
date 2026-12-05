@@ -24,11 +24,12 @@
   line-height: 1;
   transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
+@media (pointer: coarse) { .globe-btn { height: 44px; min-width: 44px; } }
 .globe-btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
 .globe-btn:active { transform: scale(0.96); }
 
 .place-chip {
-  min-height: 34px;
+  min-height: 36px;
   padding: 0 0.85rem;
   border-radius: var(--r-btn);
   border: 1px solid var(--border);
@@ -38,6 +39,8 @@
   font-weight: 500;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
+/* (a thumb gets 44px over the 36 drawn) */
+@media (pointer: coarse) { .place-chip { position: relative; min-height: 44px; } }
 .place-chip:hover,
 .place-chip[data-hover='true'] { border-color: var(--border-strong); color: var(--text); }
 .place-chip:active { transform: scale(0.97); }
@@ -82,9 +85,9 @@ html[data-mode='dark'][data-theme='travel'] { --bg: #070b0b; --bg-deep: #0a1010;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
-  margin-left: calc(max(0px, (100% - 1280px) / 2) + var(--gutter-l) - var(--swipe-inset));
+  margin-left: calc(max(0px, (100% - var(--shell-w)) / 2) + var(--gutter-l) - var(--swipe-inset));
   /* the top padding leaves room for a card's focus ring (2px, 4px away) */
-  padding: 0.5rem calc(max(0px, (100% - 1280px) / 2) + var(--gutter-r)) 1.25rem var(--swipe-inset);
+  padding: 0.5rem calc(max(0px, (100% - var(--shell-w)) / 2) + var(--gutter-r)) 1.25rem var(--swipe-inset);
   scroll-padding-inline: var(--swipe-inset) var(--gutter-r);
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
@@ -322,10 +325,28 @@ html[data-script] .toast-host { bottom: calc(88px + env(safe-area-inset-bottom))
 .nav-search:hover { background: var(--surface-2); color: var(--text); }
 
 /* The view switch: the universe or the classic site, a pill of two beside the
-   name (ViewSwitch.jsx). The one you're in is filled; on a world page, the one
-   you picked. */
+   name (ViewSwitch.jsx). The one you're in is filled. A world is in neither,
+   so nothing there may look pressed, in a round theme or a square one: no
+   thumb and no box on either segment. Both lie flat on the track, a line
+   between them, behind a back arrow that says what the two are; the one the
+   site opens in leads by its weight and ink, never by a shape. */
 .view-switch > button:has(.sr-only) { padding: 0 0.45rem; }
+/* what takes the press: 36 px square at least by mouse, 44 by touch (the
+   house .switch pads a thumb's height; an icon alone is drawn that wide) */
+.view-switch.switch > button { min-width: 36px; } /* (.switch's own rule weighs two classes) */
+.view-switch:not([data-size='menu']) > button::after { content: ''; position: absolute; inset: -3px 0; }
+@media (pointer: coarse) {
+  .view-switch.switch > button { min-width: 44px; }
+  .view-switch:not([data-size='menu']) > button::after { inset: -8px 0; }
+}
 .view-switch > button[aria-pressed='true'] svg { color: var(--accent-text); }
+.view-switch[data-away] { gap: 0; }
+.view-switch-back { margin-inline: 0.45rem 0.1rem; color: var(--muted); }
+.view-switch[data-away] > button { border-radius: 0; font-weight: 500; }
+.view-switch[data-away] > button:has(.view-switch-label) { padding-inline: 0.7rem; }
+.view-switch[data-away] > button + button { box-shadow: -1px 0 0 var(--border-strong); }
+.view-switch[data-away] > button[data-lead] { color: var(--text); font-weight: 700; }
+.view-switch[data-away] > button:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Home's way into the universe, under the hero's buttons */
 .hero-universe { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; color: var(--muted); font-size: 0.9rem; transition: color 0.15s ease; }
@@ -341,7 +362,7 @@ html[data-script] .toast-host { bottom: calc(88px + env(safe-area-inset-bottom))
   z-index: calc(var(--z-nav) - 1); /* a sheet under the bar: the bar stays on top to close it */
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: calc(12px + var(--bar-h) + 12px) var(--gutter-r) calc(28px + env(safe-area-inset-bottom)) var(--gutter-l);
+  padding: calc(var(--nav-top) + 12px + var(--bar-h) + 12px) var(--gutter-r) calc(28px + env(safe-area-inset-bottom)) var(--gutter-l);
   background: var(--bg);
   animation: menu-in 0.2s ease both;
 }
@@ -352,6 +373,8 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 .theme-chip { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 40px; padding: 0 0.9rem 0 0.7rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 0.875rem; }
 .theme-chip[aria-pressed='true'] { border-color: var(--text); box-shadow: inset 0 0 0 1px var(--text); }
 .theme-chip:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+/* (a thumb's 44px: the chip itself grows, since its edge is its look) */
+@media (pointer: coarse) { .theme-chip { min-height: 44px; } }
 .theme-chip-dot { width: 12px; height: 12px; flex: none; border-radius: 999px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent); }
 
 /* ─── Résumé ─────────────────────────────────────────────────────────────── */
@@ -375,8 +398,8 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   /* starts at the page column, like the postcards (see .swipe-frame) */
-  margin-left: calc(max(0px, (100% - 1280px) / 2) + var(--gutter-l) - var(--swipe-inset));
-  padding: 0.25rem calc(max(0px, (100% - 1280px) / 2) + var(--gutter-r)) 1.25rem var(--swipe-inset);
+  margin-left: calc(max(0px, (100% - var(--shell-w)) / 2) + var(--gutter-l) - var(--swipe-inset));
+  padding: 0.25rem calc(max(0px, (100% - var(--shell-w)) / 2) + var(--gutter-r)) 1.25rem var(--swipe-inset);
   scroll-padding-inline: var(--swipe-inset) var(--gutter-r);
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
@@ -579,6 +602,7 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 /* segmented controls: a row of toggle buttons */
 .seg { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; }
 .seg > button { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 38px; padding: 0 0.85rem; border: 1px solid var(--border); border-radius: var(--r-chip, 999px); background: var(--surface); color: var(--text); font-size: 0.875rem; transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
+@media (pointer: coarse) { .seg > button { min-height: 44px; } }
 .seg > button:hover { border-color: var(--border-strong); }
 .seg > button[aria-pressed='true'] { background: var(--btn-bg); border-color: var(--btn-bg); color: var(--btn-ink); }
 .seg > button[aria-pressed='true'] .text-muted { color: inherit; opacity: 0.75; }
@@ -677,6 +701,10 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 /* ─── Hidden easter eggs, one on each page ───────────────────────────────── */
 .egg { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: none; border-radius: 999px; color: var(--muted); opacity: 0.42; transition: opacity 0.2s ease, color 0.2s ease, transform 0.25s var(--ease-spring); }
 .egg svg { width: 20px; height: 20px; }
+/* (drawn at 34px; it takes a press on 36, and a thumb on 44) */
+.egg:not(.egg-corner) { position: relative; }
+.egg::after { content: ''; position: absolute; inset: -1px; border-radius: inherit; }
+@media (pointer: coarse) { .egg::after { inset: -5px; } }
 .egg:hover,
 .egg:focus-visible { opacity: 1; color: var(--accent-text); transform: rotate(-8deg) scale(1.1); }
 .egg:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
@@ -700,6 +728,15 @@ html[data-mode='dark'][data-theme='custom'] { --btn-ink: #0b0b0b; }
 .color-dot[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--text); }
 .color-dot:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .color-input { position: relative; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; background: conic-gradient(#ef4444, #f59e0b, #eab308, #22c55e, #06b6d4, #3b82f6, #8b5cf6, #ec4899, #ef4444); box-shadow: 0 0 0 1px var(--border-strong); cursor: pointer; }
+/* A dot is drawn at 26px and pressed at 36 (44 by touch): an unseen pad
+   round each, and the gap between them opened so no two pads overlap. */
+.color-pick { gap: 14px; }
+.color-dot { position: relative; }
+:is(.color-dot, .color-input)::after { content: ''; position: absolute; inset: -7px; /* past the dot's 2px edge: 36 across */ }
+@media (pointer: coarse) {
+  .color-pick { gap: 22px; }
+  :is(.color-dot, .color-input)::after { inset: -11px; }
+}
 .color-input input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .color-input:focus-within { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
@@ -767,6 +804,9 @@ html.stand-ground main { animation: stand-ground 0.9s cubic-bezier(0.3, 0.7, 0.3
 
 /* ─── The worlds: a switcher between the fan pages ───────────────────────── */
 .world-link { display: inline-flex; align-items: center; min-height: 34px; padding: 0 0.8rem; border: 1px solid var(--border); border-radius: var(--r-chip, 999px); background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--text); font-size: 0.85rem; white-space: nowrap; transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease; }
+/* (36px with a mouse, a thumb's 44 by touch) */
+.world-link { min-height: 36px; }
+@media (pointer: coarse) { .world-link { min-height: 44px; } }
 .world-link:hover { border-color: var(--border-strong); }
 .world-link:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 .world-link.is-active { border-color: transparent; background: var(--btn-bg); color: var(--btn-ink); }
@@ -890,8 +930,9 @@ html[data-mode='dark'] .saber-progress[data-kind='pixels'] .blade { height: 6px;
 @media (prefers-reduced-motion: reduce) { .gus { transition-duration: 0.01s; } }
 
 /* The guide: a ? in the corner, and the panel it opens */
-.guide-btn { position: fixed; right: 16px; bottom: calc(22px + env(safe-area-inset-bottom)); z-index: calc(var(--z-float) - 4); display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); color: var(--text); box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--shadow-ink) 60%, transparent); transition: transform var(--t-fast) var(--ease-smooth), border-color var(--t-fast) var(--ease-smooth); }
-.guide-btn:hover { transform: translateY(-2px); border-color: var(--accent); }
+.guide-btn { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(22px + env(safe-area-inset-bottom)); z-index: calc(var(--z-float) - 4); display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--surface); color: var(--text); box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--shadow-ink) 60%, transparent); transition: transform var(--t-fast) var(--ease-smooth), border-color var(--t-fast) var(--ease-smooth); }
+@media (pointer: coarse) { .guide-btn { width: 44px; height: 44px; } }
+@media (hover: hover) { .guide-btn:hover { transform: translateY(-2px); border-color: var(--accent); } }
 @media (max-width: 639px) {
   .guide-btn { transition: transform 0.25s ease, opacity 0.25s ease; }
   .guide-btn[data-tucked] { transform: translateY(calc(100% + 32px)); opacity: 0; pointer-events: none; }
@@ -903,7 +944,7 @@ html[data-menu] .guide-btn, .crawl ~ .guide-btn { visibility: hidden; }
    name while it runs, and clears it when paused, over or gone): its touch
    buttons sit in the ?'s corner, so the ? steps aside until the game stops */
 :root[data-playing] .guide-btn { visibility: hidden; pointer-events: none; }
-.guide-panel { position: fixed; right: 16px; bottom: calc(74px + env(safe-area-inset-bottom)); z-index: var(--z-dialog); display: flex; flex-direction: column; width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - 140px); padding: 0; background: var(--surface); box-shadow: var(--shadow-dialog); outline: none; overflow: hidden; }
+.guide-panel { position: fixed; right: calc(16px + env(safe-area-inset-right)); bottom: calc(74px + env(safe-area-inset-bottom)); z-index: var(--z-dialog); display: flex; flex-direction: column; width: min(460px, calc(100vw - 32px)); max-height: calc(100dvh - var(--nav-top, 0px) - var(--nav-h) - 86px - env(safe-area-inset-bottom)); /* (from over the ? up to under the bar, on a short laptop too) */ padding: 0; background: var(--surface); box-shadow: var(--shadow-dialog); outline: none; overflow: hidden; }
 .guide-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.9rem 0.9rem 0.75rem 1.1rem; border-bottom: 1px solid var(--border); }
 .guide-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.1rem 1.25rem 1.25rem; }
 .guide-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0.65rem 1.25rem; border-top: 1px solid var(--border); font-size: 0.75rem; color: var(--muted); }
@@ -919,9 +960,27 @@ html[data-menu] .guide-btn, .crawl ~ .guide-btn { visibility: hidden; }
 .guide-list { display: grid; gap: 0.85rem; }
 .guide-list dt { font-weight: 600; color: var(--text); }
 .guide-list dd { margin: 0.15rem 0 0; font-size: 0.92rem; line-height: 1.5; color: var(--text-body); }
+/* the panel's two switches are drawn at 34 and 28px (the house .switch):
+   with a mouse each takes a press on 36 (by touch the switch's own pad
+   gives a thumb its 44) */
+@media (pointer: fine) {
+  :is(.guide-tabs, .guide-input, .resume-tabs).switch > :is(button, [role='tab'])::after { content: ''; position: absolute; inset: -1px 0; }
+  .guide-input.switch > :is(button, [role='tab'])::after { inset: -4px 0; }
+}
+/* a window too short for the panel over the button (a phone on its side):
+   beside the button instead, from the foot up to the bar */
+@media (min-width: 640px) and (max-height: 480px) {
+  .guide-panel { right: calc(68px + env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom)); max-height: calc(100dvh - var(--nav-top, 0px) - var(--nav-h) - 16px - env(safe-area-inset-bottom)); }
+}
+/* a world asking to download (worlds/WorldGate.jsx) steps aside while the
+   guide is open over it: one thing asking at a time */
+body:has(#guide-panel) .world-gate { visibility: hidden; }
+/* (and so does the tour's offer, tour/offer.css, where the window is too
+   narrow for the two side by side: a tablet upright, a phone on its side) */
+@media (max-width: 900px) { body:has(#guide-panel) .tour-offer { visibility: hidden; } }
 /* the first time on a page with controls: a note by the button */
 /* (its skin is the house .notice) */
-.guide-nudge { position: fixed; right: 68px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: calc(var(--z-float) - 4); display: flex; align-items: flex-start; gap: 0.25rem; max-width: min(300px, calc(100vw - 92px)); padding: 0.55rem 0.35rem 0.55rem 0.8rem; font-size: 0.82rem; line-height: 1.5; animation: guide-nudge-in 0.35s var(--ease-smooth) both; }
+.guide-nudge { position: fixed; right: calc(68px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); z-index: calc(var(--z-float) - 4); display: flex; align-items: flex-start; gap: 0.25rem; max-width: min(300px, calc(100vw - 92px)); padding: 0.55rem 0.35rem 0.55rem 0.8rem; font-size: 0.82rem; line-height: 1.5; animation: guide-nudge-in 0.35s var(--ease-smooth) both; }
 .guide-nudge-open { display: grid; gap: 0.1rem; text-align: left; }
 .guide-nudge-open:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; border-radius: 6px; }
 .guide-nudge-kicker { font-weight: 700; color: var(--accent-text); }
@@ -1050,3 +1109,14 @@ html.meeseeks-shake main { animation: meeseeks-shake 0.8s cubic-bezier(0.3, 0.7,
    ground, and on a dark photograph it disappears. (Unlayered and !important,
    as the !text-white it replaces was, so the theme rules above can't win.) */
 .on-photo .display { color: #ffffff !important; }
+
+/* The bar's right cluster by touch: each small button is a true 44px wide
+   (its pill is drawn that wide; the bar lets go of something sooner if it
+   must, navFit.js), with an unseen pad above and below only, so no button's
+   pad reaches into its neighbour. The colours' dot, with its name let go, is
+   a 36px button by mouse like the icons beside it. */
+.nav-search.theme-dot { min-width: 36px; justify-content: center; }
+@media (pointer: coarse) {
+  .nav-bar :is(.nav-icon, .nav-search) { min-width: 44px; justify-content: center; }
+  .nav-bar :is(.nav-icon, .nav-search)::after { inset: -4px 0; }
+}

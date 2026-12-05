@@ -173,7 +173,8 @@ export function stairShaft(kit, { top }) {
     if (l.floor === 0) continue;
     const y = p.at[1];
     kit.box('ashlar', cx, y - 0.4, cz, x1 - x0, 0.4, z1 - z0);
-    kit.box('freestone', cx + s * 0.04, y - 0.07, cz, x1 - x0 + 0.08, 0.07, z1 - z0 + 0.16);
+    // (its top paved, as the floors are: in torchlight a smooth slab read as one brown; low keeps the slab)
+    kit.box(kit.tier === 'low' ? 'freestone' : 'flags', cx + s * 0.04, y - 0.07, cz, x1 - x0 + 0.08, 0.07, z1 - z0 + 0.16);
     kit.box('freestone', cx + s * 0.02, y - 0.5, cz, x1 - x0 + 0.04, 0.1, z1 - z0 + 0.08);
     const ry = l.side === 'w' ? Math.PI / 2 : -Math.PI / 2;
     for (const zz of [z0 + 0.5, cz, z1 - 0.5]) {

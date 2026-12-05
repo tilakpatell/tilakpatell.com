@@ -63,7 +63,7 @@ export const TOURS = {
     {
       id: 'view',
       at: 'view',
-      title: 'Universe or Classic',
+      title: 'Universe or classic site',
       text: 'Rather read than fly? The classic site is the same site, as pages. The switch is at the top of every page.',
     },
     search,
@@ -85,7 +85,7 @@ export const TOURS = {
     {
       id: 'view',
       at: 'view',
-      title: 'Classic or Universe',
+      title: 'Classic site or universe',
       text: 'The same site, laid out as a universe you fly a ship through. The switch is at the top of every page.',
     },
     search,

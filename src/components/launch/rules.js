@@ -1,8 +1,10 @@
 // The launch: what a visit to the front door (/) goes through before the
-// universe is shown, as pure rules (Launch.jsx plays them). Every visit opens
-// on the welcome; a first one's main way in is the intro (a quick tour of
-// the site, the opening crawl, a cockpit), a return's the universe itself,
-// or the classic site for a visitor who last picked it. Behind all of it the
+// universe is shown, as pure rules (Launch.jsx plays them). A first visit
+// opens on the welcome, its main way in the intro (a quick tour of the
+// site, the opening crawl, a cockpit). A return lands where it chose with
+// nothing to press (lib/visit's doorFor): the classic site at once, with no
+// launch at all, or straight on the arrival and then the universe; only a
+// return with no pick kept meets the welcome again. Behind all of it the
 // universe map gets ready (its code, pictures and shaders: lib/mapReady), so
 // whoever comes out of the welcome, the tour or the cockpit finds it drawing.
 // If they come out before it is, the arrival keeps a full-page cover up, with
@@ -11,10 +13,18 @@
 //
 // Stages: 'welcome' → 'tour' → 'crawl' → 'cockpit' → 'arrive', any of them
 // skipped to the arrival; with reduced motion the tour goes straight to it.
+// The intro asked for again (lib/visit's replayIntro) plays the same stages
+// from the welcome, as a third kind of visit, 'replay': nothing is picked
+// in it and nothing kept is changed.
 
-// index.html's verdict, html[data-intro]: '1' a first visit, 'back' a return
-// (each only at the front door), anything else no launch
-export const visitOf = (intro) => (intro === '1' ? 'first' : intro === 'back' ? 'back' : null);
+// index.html's verdict, html[data-intro] (lib/visit's DOOR_INTRO): '1' a
+// first visit, 'back' a return with no pick kept, 'go' a return who picked
+// the universe (each only at the front door), anything else no launch
+export const visitOf = (intro) => (intro === '1' ? 'first' : intro === 'back' || intro === 'go' ? 'back' : null);
+
+// The stage a launch opens on: the welcome, or the arrival for a return
+// with nothing to be asked
+export const firstStage = (intro) => (intro === 'go' ? 'arrive' : visitOf(intro) ? 'welcome' : null);
 
 // Whether the map's code is fetched as the page starts, with the page's own.
 // Behind a welcome that leads to the map; and with no launch at all on a link
@@ -22,14 +32,21 @@ export const visitOf = (intro) => (intro === '1' ? 'first' : intro === 'back' ? 
 // where it was found only once the page's code had come, run and made a
 // renderer: three requests in a row, the map's megabyte the last of them.
 // There, only where the map will draw (`three`: lib/gpu's verdict), and not
-// at a front door about to send a classic visitor on to /home.
-export const mapAhead = ({ stage, ways, path, onMap, start, three }) =>
-  stage === 'welcome' ? ways.main !== 'classic' : !stage && Boolean(onMap && three) && !(path === '/' && start === 'home');
+// at a front door about to send a classic visitor on to /home. And under an
+// arrival on the map: a return sent straight into it has had no welcome to
+// fetch it behind.
+export const mapAhead = ({ stage, ways, path, onMap, start, three }) => {
+  if (stage === 'welcome') return ways.main !== 'classic';
+  if (stage === 'arrive') return Boolean(onMap);
+  return !stage && Boolean(onMap && three) && !(path === '/' && start === 'home');
+};
 
 // The welcome's ways in: the main button, the second beside it and the line
 // under them. A first visit is offered the intro; a return goes back to
-// whichever view it last picked, the intro beside it.
+// whichever view it last picked, the intro beside it. The intro asked for
+// again is offered it, and the way back to where it was asked from.
 export function waysIn({ visit, start }) {
+  if (visit === 'replay') return { main: 'intro', second: 'back', alt: null };
   if (visit !== 'back') return { main: 'intro', second: 'universe', alt: 'classic' };
   if (start === 'home') return { main: 'classic', second: 'universe', alt: 'intro' };
   return { main: 'universe', second: 'intro', alt: 'classic' };
@@ -39,6 +56,7 @@ export function waysIn({ visit, start }) {
 export const WAY_LABELS = {
   first: { intro: 'Start the intro', universe: 'Skip to the universe', classic: 'Go to the classic site' },
   back: { intro: 'Replay the intro', universe: 'Enter the universe', classic: 'Open the classic site' },
+  replay: { intro: 'Start the intro', back: 'Back to the site' },
 };
 export const wayLabel = (visit, way) => (WAY_LABELS[visit] ?? WAY_LABELS.first)[way];
 
@@ -49,8 +67,13 @@ const READ_PATHS = { classic: '/home', resume: '/resume' };
 export const readPath = (way) => READ_PATHS[way] ?? null;
 
 // Esc on the welcome: a first visit skips to the universe (as it always
-// has); a return takes its main way in
-export const escapeWay = (visit, ways) => (visit === 'back' ? ways.main : 'universe');
+// has); a return takes its main way in; the intro asked for again is put away
+export const escapeWay = (visit, ways) => (visit === 'replay' ? 'back' : visit === 'back' ? ways.main : 'universe');
+
+// What the arrival says to a return sent straight into it: a greeting over
+// the map's bar, and two quiet ways out under it (the second in the site's
+// word for the view, lib/words' classicSite)
+export const ARRIVE_WORDS = { greeting: 'Welcome back', intro: WAY_LABELS.back.intro, classic: 'Classic site' };
 
 // The stage after this one. With reduced motion the crawl and the cockpit
 // are left out: the tour ends in the universe.
