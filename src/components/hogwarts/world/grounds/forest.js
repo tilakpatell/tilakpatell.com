@@ -27,11 +27,11 @@ import { placeById } from '../../rules/places';
 import { seeded } from '../../../../lib/seeded';
 
 export const FAR = 120;
-const PANE = [0.16, 0.14, 0.11];
-// (linear: a lantern post's oak weathered silver-brown, its chamfers worn paler, its foot dark with the wet)
-const WEATHERED = [0.11, 0.086, 0.066];
-const WORN = [0.18, 0.15, 0.12];
-const WET = [0.045, 0.032, 0.022]; // (linear: the lantern glass's tone by day, smoky)
+const PANE = [0.16, 0.14, 0.11]; // (linear: the lantern glass's tone by day, smoky)
+// (linear: a lantern post's oak weathered a dull brown, its chamfers worn paler, its foot dark with the wet)
+const WEATHERED = [0.125, 0.078, 0.044];
+const WORN = [0.21, 0.14, 0.085];
+const WET = [0.05, 0.03, 0.017];
 // A pane's threshold nudged off the castle glass's stained ones (materials.js: fract(lit × 631.7) past 0.7 is
 // stained): the first a hair above `lit` that is plain. (pure)
 export function plainLit(lit) {
@@ -162,7 +162,7 @@ export function createForest({ house = null, materials, ground, tier = 'high' } 
       const x = ax + (bx - ax) * t + nx * side * 2;
       const z = az + (bz - az) * t + nz * side * 2;
       const y = ground(x, z);
-      // (a weathered oak post, gone the silver-brown of oak left out in the weather: the house’s oak, a red-brown
+      // (a weathered oak post, gone the dull brown of oak left out in the weather: the house’s oak, a red-brown
       // made for the doors indoors, stood a flat dark slab at arm’s length in the forest’s shade. Squared with its arrises taken off, the chamfers
       // worn paler and catching the light down its length, a pyramid cap to shed the rain: a post, not a slab)
       const turn = Math.atan2(nx, nz);
