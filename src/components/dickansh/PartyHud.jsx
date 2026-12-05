@@ -1,20 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
-import { RiArrowLeftLine, RiArrowUpDoubleLine, RiCloseLine, RiCupLine, RiDoorOpenLine, RiEyeLine, RiFireLine, RiFootprintLine, RiGroupLine, RiMagicLine, RiMapPin2Line, RiMegaphoneLine, RiMoreFill, RiMovie2Line, RiPlayList2Line, RiRestartLine, RiSearchLine, RiSparkling2Line, RiStarSmileLine } from 'react-icons/ri';
+import { RiArrowLeftLine, RiArrowUpDoubleLine, RiCloseLine, RiCupLine, RiDoorOpenLine, RiEyeLine, RiFireLine, RiFootprintLine, RiGroupLine, RiMagicLine, RiMapPin2Line, RiMegaphoneLine, RiMoreFill, RiMovie2Line, RiPlayList2Line, RiRestartLine, RiRestaurantLine, RiSearchLine, RiSparkling2Line, RiStarSmileLine } from 'react-icons/ri';
 import { Stick, TouchButton } from '../../runtime/hud';
 
 // The party’s controls, kept out of the party’s way: where you are, on a
 // small plate in the top corner; a rail of three buttons down the right
 // (on a phone, a bar along the foot), each opening one small card beside
 // it: the places to go, the things to set off, and the rest (the entry
-// again, the gazebo, the interval, the film, the music, the way out). One
-// card at a time; a click anywhere else, or Esc, puts it away. How to look
-// round is said once, at the foot, and then goes. ./HeroEntry.jsx holds it
-// and says what each button does. On foot (./granbywalk.js), the plate
-// names the room or the corner of the lawn you're in, the keys are said
-// once instead, and a thumb gets the universe's stick and a jump.
+// again, the gazebo, the interval, a shift at the dosa stall, the film,
+// the music, the way out). One card at a time; a click anywhere else, or
+// Esc, puts it away. How to look round is said once, at the foot, and then
+// goes. ./HeroEntry.jsx holds it and says what each button does. On foot
+// (./granbywalk.js), the plate names the room or the corner of the lawn
+// you're in, the keys are said once instead, and a thumb gets the
+// universe's stick and a jump.
 //
 // <PartyHud view onAct={(what) => …} music start walk walking /> — `onAct`:
-// 'glitter', 'hype', 'interval', 'watch', 'play', 'find', 'walk'; the rest
+// 'glitter', 'hype', 'interval', 'dosa', 'watch', 'play', 'find', 'walk'; the rest
 // go straight to the scene. `walk`: whether going on foot is offered;
 // `walking`: whether you are.
 
@@ -186,6 +187,11 @@ export default function PartyHud({ view, onAct, music, start, walk = false, walk
                 <li>
                   <button type="button" onClick={then(() => onAct('interval'))}>
                     <RiCupLine aria-hidden="true" /> Interval
+                  </button>
+                </li>
+                <li>
+                  <button type="button" onClick={then(() => onAct('dosa'))}>
+                    <RiRestaurantLine aria-hidden="true" /> Live dosa: work a shift
                   </button>
                 </li>
                 <li>

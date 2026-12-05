@@ -30,7 +30,9 @@
 // party.skip(), party.release() (on from the real entry), party.through()
 // (to the island by the gazebo), party.walk(on, at) (on foot round it, the
 // scene telling the page 'partywalk' { on }), party.stick(x, y),
-// party.jump(down), party.first() and party.where() while walking, and
+// party.jump(down), party.first() and party.where() while walking,
+// party.music({ id, synth, time, playing }) (where the music is, for the
+// party's beat clock) and party.beat() (that clock now), and
 // partyScreen(fn) for the video wall, as onScreen does for the hall’s.
 //
 // And the hall's seats: 'seat' { offer, sat } (the seat you could sit in from
@@ -451,6 +453,8 @@ export async function create(canvas, ctx) {
       jump: (down) => stage.walker?.jump(down),
       first: () => stage.walker?.first() ?? false,
       where: () => (stage.walking ? stage.walker.state() : null),
+      music: (at) => stage.music(at),
+      beat: () => stage.beat,
     },
     partyScreen(fn) {
       partyScreen = fn;
