@@ -69,7 +69,17 @@ for (const world of worlds) {
     await ctx.close();
     continue;
   }
-  await page.waitForTimeout(4000);
+  // (the note that a board is up comes for seven seconds as you get out: read and shot first)
+  await page.waitForTimeout(600);
+  const cue = await page.evaluate(() => document.querySelector('.surface-jobs-cue')?.textContent ?? null);
+  await page.screenshot({ path: `${out}/jobs-${world}${tag}-landed.png` });
+  // (on a touch screen the note is the button for the board, while it's up: tapped now)
+  if (phone) {
+    await page.locator('.surface-jobs-cue').tap({ timeout: 4000 }).catch(() => {});
+    await page.waitForTimeout(600);
+    check(await page.evaluate(() => Boolean(document.querySelector('.surface-list li[data-job]'))), `${world}: a tap on the note opens the board`);
+  }
+  await page.waitForTimeout(3400);
   const ground = () =>
     page.evaluate(() => {
       const d = window.__surfaceDo('debug');
@@ -106,11 +116,11 @@ for (const world of worlds) {
   check(Math.abs(atShip) <= ON, `${world}: on the ground at the ship (${atShip} m)`);
 
   // the note that a board is up, and the board: J opens the list at it (on a phone, the note's own tap)
-  const cue = await page.evaluate(() => document.querySelector('.surface-jobs-cue')?.textContent ?? null);
   check(/Jobs · \d on the board/.test(cue ?? ''), `${world}: the note of a new board (${cue})`);
-  await page.screenshot({ path: `${out}/jobs-${world}${tag}-landed.png` });
-  if (phone) await page.locator('.surface-jobs-cue').tap({ timeout: 4000 }).catch(() => page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j' }))));
-  else {
+  if (phone) {
+    // (open from the note's tap; else by J's own event, as the menu's Jobs does it)
+    if (!(await page.evaluate(() => Boolean(document.querySelector('.surface-list'))))) await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j' })));
+  } else {
     await page.locator('canvas').first().focus().catch(() => {});
     await page.keyboard.press('j');
   }
@@ -233,6 +243,7 @@ for (const world of worlds) {
       const found = await page.evaluate((w) => ({ kept: (JSON.parse(window.localStorage.getItem('tp-galaxy-finds') ?? '{}')[w] ?? []).length, toast: document.querySelector('.surface-toast')?.textContent ?? '' }), world);
       check(found.kept === was + 1, `${world}: what you walk up to is found and kept (${found.toast.trim()})`);
       await page.screenshot({ path: `${out}/jobs-${world}${tag}-found.png` });
+      if (process.env.MEASURE) await page.waitForTimeout(6000); // (the find's toast and the ground's move settled first)
       await measure('out by what was found');
       await page.waitForTimeout(2500);
       const named = (await waysOf()).filter((m) => m.name !== '?');
