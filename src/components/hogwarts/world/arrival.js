@@ -60,6 +60,12 @@ const HOLD = { platform: { s: 0.5, next: 'path' }, cliff: { s: 0.5, next: 'boath
 const PART_OF = Object.fromEntries(BEATS.map((b) => [b.id, b.part]));
 const AT_OF = Object.fromEntries(BEATS.map((b) => [b.id, b.at]));
 const NEXT_AT = Object.fromEntries(BEATS.map((b, i) => [b.id, BEATS[i + 1]?.at ?? END]));
+const NEXT_OF = Object.fromEntries(BEATS.map((b, i) => [b.id, BEATS[i + 1]?.id ?? null]));
+// (a hard cut, one with no black to come up out of, has the next shot's shaders made ahead: s before it, and
+// held at most s past it while they finish; the headings across its shot each made, k into it)
+const AHEAD_S = 1.2;
+const AHEAD_CAP = 1.5;
+const AHEAD_KS = [0, 0.5, 1];
 // (a cut that comes up out of the black held in it until what it shows has linked: s of the ride at most,
 // the hall's longer as it builds there, and frames of nothing new first)
 const COVER_CAP = { hall: 4 };
@@ -297,6 +303,49 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
     if ((cover.count >= 0 && cover.still >= COVER_STILL) || cover.held >= cover.cap) cover = null;
     return Boolean(cover);
   };
+  // A hard cut (the station to Hagrid, Hagrid to the platform, the boathouse to the stair …) linked the next
+  // shot's shaders in its first frames, in view, with no black to hide in. So a moment before it the world's
+  // own camera is put where the next shot stands, at each of its headings, and the runtime compiles the scene
+  // from there (`rt.gfx.compile`, which reads the camera as it is called and links where the frame draws); the
+  // camera is put back at once, so the frames meanwhile are drawn from the eye they were. The cut waits for
+  // the compile, AHEAD_CAP seconds at most.
+  let ahead = null; // { beat, done, held }
+  const makeAhead = (next) => {
+    ahead = { beat: next, done: false, held: 0 };
+    if (!rt?.gfx?.compile) {
+      ahead.done = true;
+      return;
+    }
+    const was = { at: camera.position.clone(), q: camera.quaternion.clone(), fov: camera.fov };
+    const jobs = [];
+    for (const k of AHEAD_KS) {
+      const p = shotFor(next, k, { anchors, route, heightAt, sets: SETS, reduced });
+      camera.position.set(...p.at);
+      camera.lookAt(...p.look);
+      camera.fov = p.fov;
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      jobs.push(Promise.resolve(rt.gfx.compile(scene, camera, scene)).catch(() => {}));
+    }
+    camera.position.copy(was.at);
+    camera.quaternion.copy(was.q);
+    camera.fov = was.fov;
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    const mine = ahead;
+    Promise.all(jobs).finally(() => (mine.done = true));
+  };
+  // (whether the ride, stepped dt on, would cross into a cut whose shaders are still being made)
+  const aheadHolds = (dt) => {
+    const next = NEXT_OF[beat];
+    if (!ride || !next || !CUTS.has(next) || FADES[next]?.in || reduced) return false;
+    const left = NEXT_AT[beat] - ride.t;
+    if (left <= AHEAD_S && ahead?.beat !== next) makeAhead(next);
+    // (on the water the boats keep going: a cut there is made ahead, but never waited for)
+    if (!ahead || ahead.beat !== next || ahead.done || left > dt || part === 'boats' || part === 'path') return false;
+    ahead.held += dt;
+    return ahead.held < AHEAD_CAP;
+  };
   const veilFor = () => {
     if (cover) return 1;
     const f = FADES[beat];
@@ -357,6 +406,7 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
       ride = newRide({ at, seed: (Date.now() >>> 0) ^ 0x5eed });
       beat = null;
       cover = null;
+      ahead = null;
       part = null;
       shot = null;
       lastPose = null;
@@ -391,6 +441,12 @@ export function createArrival({ rt = null, scene, camera, house = null, tier = '
       if (covering(dt)) {
         place(0);
         if (hall) rooms.step(dt, null, null);
+        return true;
+      }
+      if (aheadHolds(dt)) {
+        place(0);
+        if (part === 'station') station.step(dt, { camera, beat, since });
+        if (part === 'steps') steps.step(dt, { camera, beat, since });
         return true;
       }
       since += dt;
