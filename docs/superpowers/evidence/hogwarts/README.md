@@ -1519,6 +1519,11 @@ The two bodies the crowd and the players wore were the books' leads, repeated; t
 - Not whole: at the hall's warm lamps a scarf's gold in shade falls under a body's floors here and there (student-b's paler gold, student-e's, whose floor keeps her skin clear) and stays painted, and the crimson's darkest folds stay red. A Hufflepuff seat now reads yellow and black on most bodies, a Slytherin one green and silver.
 - Before (left) and after (right), a Hufflepuff and a Slytherin seat on high (`node scripts/hogwarts-figure-shots.mjs hall-houses`), and the four tables on mid after: ![dye](cast10-seat-dye-before-after.webp) ![mid](cast10-seat-dye-mid.webp)
 
+### The Express in scarlet (`claude/hogwarts-cast-10-i`, the owner's “the train is red”)
+
+- **The train read brown at night.** The engine's body was painted a dark maroon (its atlas averaged sRGB 73, 25, 25) and the coaches' livery bands a maroon too (an earlier `recolour`), on a coach exterior marked fully metal, which with nothing to mirror drew a grey-brown. Both are now a true scarlet (`world/heroes.js`'s `recolour`: the engine's whole body atlas, the coach's two panel bands), the wear and the gold lining kept, and the coach's exterior no metal (`matte`). The downloads are not in this container (the owner's token is the desktop's), so `node scripts/hogwarts-models.mjs --repaint express-engine express-coach` lays the livery on the cuts already shipped; a cut made afresh from the download takes the same. Bytes: the engine 1,490 → 1,596 KB and 931 → 981 KB (lo), the coach about the same (556 → 557, 363 → 357).
+- Four views of each, before and after (lit as the sheet lights it): ![train](cast10-train-before-after.webp)
+
 ## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
 
 The outdoor lane’s pull requests this round, one part each.
