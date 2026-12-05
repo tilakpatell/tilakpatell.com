@@ -1,0 +1,77 @@
+# Worlds, space, the sky and free roam, raised together. The design
+
+2026-12-05. The owner’s ask, in his words: “architect and work on the world generation and space generation and quality of the sky. I want everything to be high quality and work on free roam for gameplay performance UI UX and everything.” Six sessions take a lane each, at once, and a coordinator holds the lines between them. This page is those lines: who owns which files, what done looks like, and how the six merge without treading on one another.
+
+## What is there today
+
+Read from the hand-offs (`HANDOFF-galaxy.md`, `HANDOFF-universe.md`) and the code on `main` at `70aeb7cf`.
+
+- **Generated worlds.** Every Expanse planet and moon has its own ground: a field on its sphere (`src/lib/land/flight/sphereField.js`, eight characters in `characters.js`, climate and biomes), streamed as leaves under `/fly/e:…`, baked into its orbit map from the same field. The fifty roster planets are held byte for byte (`planetSpec.test.js`’s `ROSTER_LOCK`).
+- **Generated space.** `src/components/expanse/gen/` makes sectors, systems, orbits, things and gargantuans from `UNIVERSE_SEED`; `src/lib/space/regions.js` leans what a region holds. Ids are addresses (`src/lib/space/address.js`) that live links name.
+- **The sky in space.** The universe map’s sky is generated from where the ship is (`src/components/universe/sky/`, `mapSky.js`, `src/lib/space/gas.js`); the galaxy’s is a bake of a galaxy seen from inside (`src/components/galaxy/sky.js`, twin `nodes/sky.js`).
+- **The sky from the ground.** The Star Wars surfaces draw theirs through the light stack (`src/lib/three/light/sky.js`, `clouds.js`, `fog.js`; `galaxy/surface/sky.js`, `skyDome.js`, `nodes/sky.js`, `nodes/skyfog.js`); the planet flight draws a dome of its own with the planet’s weather, clouds, rings and moons.
+- **Free roam.** On a Star Wars world with no mission running the ground has no edge (`galaxy/surface/roam.js`, `terrain.js`, `wayside.js`, `living.js`), with jobs to take (`jobs.js`, `jobPlay.js`, J for the board).
+
+What the hand-offs say is left, and what this design takes up: the live stars are one world’s set wherever the ship is, and a long cruise keeps an old band; no lane draws flora colour on a generated planet, and its chart stretches past πR; moons are spaced closer than their radii; the endless ground has no small towns; jobs pay the wallet and nothing else; and none of it has been judged as one picture.
+
+## The bar
+
+One sentence a lane: a visitor who stops and looks should find nothing that reads as a stand-in.
+
+- **A picture is judged by eye, close and far.** Before shots on `main` first, the after beside them in the pull request. A lane looks at its own screenshots (the horizon, the ground at the feet, the sky at the zenith and at the rim, a phone’s width) and fixes what reads flat, banded, tiled, speckled, popped or empty.
+- **No frame is lost to it.** Draw calls and triangles no higher at any checked route, said as numbers; nothing new compiles or allocates mid-play; anything made as you move is made over frames, in a worker where it can be, and put in on one frame. Each lane names its worst frame before and after.
+- **Every tier.** Low and mid as well as high: a lane’s work starts from `lib/device`’s tier and lowers itself under `lib/three/pace`.
+- **Pure first.** A generator, a rule or a table is a tested module with no three.js and no React; the drawing reads it.
+- **The same on both renderers.** A look that has a node twin gets its twin’s half in the same pull request, held by `scripts/twin-parity.mjs` where a row exists.
+
+## The six lanes
+
+Each lane owns its files. Another lane’s files are read, never edited; a need in someone else’s file is a message to the coordinator, who decides which lane takes it. The big shared scene files (`galaxy/surface/scene.js`, `expanse/flight/scene.js`, `universe/scene.js`) take wiring only, a few lines a lane, with the work itself in a module beside them.
+
+### S1. The sky in space
+
+Owns `src/components/universe/sky/`, `src/components/universe/mapSky.js`, `src/lib/space/gas.js`, `src/components/galaxy/sky.js` and `src/components/galaxy/nodes/sky.js`.
+
+Done looks like: the live stars are the place’s own, not one world’s set, on the universe map; the band is made again on a long cruise without a hitch, not only behind a jump; stars hold as points at every sharpness with a believable spread of colour and brightness, no banding in the gas or the dark, no seam at a cube’s edge; the galaxy’s sky and its twin still agree (`twin-parity galaxy:sky:`). Shots at the design’s poses (`heartward`, `heart`, `region-edge`, `region-in`, `region-other`) and three galaxy systems.
+
+### S2. The sky from the ground
+
+Owns `src/lib/three/light/sky.js`, `clouds.js` and `fog.js`, `src/components/galaxy/surface/sky.js`, `skyDome.js`, `nodes/sky.js` and `nodes/skyfog.js`, and the planet flight’s dome (`src/components/expanse/flight/weather.js`, and the `SKY_*` shader in `expanse/flight/scene.js`, lifted into a module of its own beside it).
+
+Done looks like: the horizon meets the fog with no line; the sun has a disc, a glow and a believable scatter at noon and low; clouds have depth and light from the sun’s side; a night sky has stars, and the moons and rings a world’s row names; a generated planet’s sky agrees with its air (its colour, its weather, its star). No world’s recorded picture moves that has one (Hoth’s is its record’s). Shots on four Star Wars worlds without a level pack and four generated planets, each by day and by its darkest hour.
+
+### W1. Generated planets’ ground
+
+Owns `src/lib/land/flight/` (the field, the characters, the biomes, the tint, the leaves, the stream), `src/lib/space/variety.js` and `worldTables.js`, and `src/components/expanse/flight/ground.js`, `groundCore.js`, `terrain.worker.js`, `kitClutter.js` and `water.js`.
+
+Done looks like: each of the eight characters reads as land of its kind from the air and at the feet (ranges with valleys that drain, coasts, dunes, mesas, cliffs that are rock), biomes that blend without speckle, ground that keeps its grain under the camera and its shape at the horizon, flora in the planet’s own colours, no seam or pop between leaves, and the chart re-centred past πR if it can be done whole. The fifty roster planets stay byte for byte; the orbit map still bakes from the same field; whoever changes a planet’s ground bumps `TERRAIN_VERSION`. Judged on `scripts/planet-contact-sheet.mjs` and on foot at eight planets.
+
+### W2. Generated space
+
+Owns `src/components/expanse/gen/`, `src/lib/space/regions.js`, `traits.js` and `planetLook.js`, and the drawing of what the generator newly places.
+
+Done looks like: a generated system reads as a system (stars of believable kinds and companions, orbits spaced so no moon’s park is swept by a sibling, belts and rings where they belong), regions that differ at a glance, a mined-out moon that shows its workings, and nothing drawn bare. Every id a live link can name still resolves to the same place: what the generator makes today is held by its fingerprint tests, so new variety comes as layers added over it, never a reshuffle. Generation stays off the frame (`frameGuard` at a sector’s face). Judged on `scripts/universe-endless-check.mjs` and flown round six systems in three regions.
+
+### R1. The endless ground of the Star Wars worlds
+
+Owns `src/components/galaxy/surface/roam.js`, `terrain.js`, `wayside.js`, `living.js`, `flora.js`, `ground.js` and `groundPaint.js`, `src/lib/land/layers.js`, `cover.js`, `flats.js`, `rivers.js` and `paths.js`, and `surface/sites/city.js` for the towns.
+
+Done looks like: the land past a world’s ring is worth the walk (ranges, valleys, water where the world has it, each world in its own character), the small towns the living free roam design’s lane 2 left unbuilt stand out there, waysides vary by world, and the ground moves under you with no hitch (the swap’s own frame measured, before and after) and no ring seen. Draw calls and triangles no higher at the landing. Judged with `scripts/surface-shot.mjs` and `__surfaceDo('roamNow')` on four worlds without a level pack, at the landing and 2 km out.
+
+### R2. Free roam’s play and its HUD
+
+Owns `src/components/galaxy/surface/jobs.js`, `jobPlay.js`, `modes.js`, `ModeMenu.jsx`, `WorldTab.jsx` and `flow.css`, the surface’s HUD wiring in `SurfaceView.jsx`, and new kit parts under `src/runtime/hud/` if one is needed.
+
+Done looks like: there is always something to do and a way to find it (what you have found out there stays found and shows on the map or compass; a job says where to go and how far; more kinds of job from what R1’s ground holds, read through its exports), a job pays more than the wallet where the design allows, and the HUD is the house’s (one prompt, one toast, numbers through refs, readable over the ground, a phone’s thumbs measured). Nothing a visitor can do is lost. Judged with `scripts/jobs-check.mjs` and a phone’s width.
+
+## How the six merge
+
+- One pull request a lane, to `main`, merged on its own with a merge commit once `CI` is green. Never red, never forced, never another lane’s.
+- A lane merges `origin/main` in just before its last push, and again if another lane landed while its CI ran. A clash in a hand-off or the backlog keeps both sides’ lines.
+- Before the pull request: `npm run lint`, `npm test`, `npm run build`, `node scripts/health.mjs --check --skip build`, and the lane’s own browser check with its screenshots looked at.
+- Each lane writes its part of its area’s hand-off (Landed, Left) in its own pull request, and reports to the coordinator when it has merged or is stuck.
+- The coordinator runs the whole of `main` once the six are in and writes what is left.
+
+## What is not in this
+
+No new dependency. No model made (the cloud has no GPU for `gen3d` and no key for Meshy): a lane that wants one writes the ask in its hand-off. No level pack’s world as a lane’s proof (the bucket is outside the cloud’s network). The roster’s fifty planets, Hoth’s recorded picture, the ship-customisation files and the owner’s content are as they were.
