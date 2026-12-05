@@ -1245,3 +1245,14 @@ What this leaves in place is a check that a room enters with a clean console. `C
 | astronomy | 0 |
 
 Page errors: none. The warnings logged are the software renderer’s own, which every world says in this container: WebGL’s ReadPixels format and stalls, “WebGPU is not available”, a missing `uv` attribute and a `roughness` set on a Lambert material.
+
+## The arrival’s boathouse and the walk up the Great Hall (`claude/hogwarts-intro-9-b`, 2026-12-05)
+
+960 × 540, the ride from the boathouse’s beat; before on the left, after on the right.
+
+**The boathouse.** The cave’s vault was a half-cylinder stood on its side: it roofed the water and left the quay open, a black nothing over its wall. It is now the half over the top, from the water’s far side to behind the quay’s wall. The fill light was 1.6 of a saturated orange, which washed every surface one yellow; it is 0.95 of a paler warm, so the torches’ pools read. On low (no scans, no shadows) the walls are still flat colour and the grounds’ moon still reaches the stair: the arrival’s `dim()` has been a no-op in the module since it was wired, and hiding the grounds’ lights there would fight the rooms’ host, which hides them for the hall.
+![](intro9-boathouse-high.webp)
+![](intro9-boathouse-low.webp)
+
+**The walk up the hall.** The eye went up the aisle half a metre off its middle, a head’s width from the seated school’s faces; it keeps to the middle now.
+![](intro9-hall-aisle.webp)
