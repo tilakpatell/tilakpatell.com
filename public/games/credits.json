@@ -5214,5 +5214,29 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "hogwarts/standing-stone": {
+    "source": "https://www.meshy.ai",
+    "name": "a weathered standing stone, grey granite with lichen and moss on its shaded side, its foot rounded where it meets the turf; a ring of them, each turned and sized its own way, is the stone circle at the far end of the covered bridge, generated for this site with Meshy AI from a written description",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "hogwarts/scots-pine": {
+    "source": "https://www.meshy.ai",
+    "name": "a Scots pine, its trunk orange-red and flaking above and grey at its foot, its crown flat-topped on long branches, generated for this site with Meshy AI from a written description",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "hogwarts/old-oak": {
+    "source": "https://www.meshy.ai",
+    "name": "a broad old oak, a short gnarled trunk under low twisting limbs and a crown wider than it is tall, generated for this site with Meshy AI from a written description",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
   }
 }

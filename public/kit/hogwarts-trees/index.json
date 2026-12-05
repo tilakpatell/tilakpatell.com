@@ -1,0 +1,97 @@
+{
+ "pack": "hogwarts-trees",
+ "licence": "Meshy paid-plan output, owned by the site owner",
+ "source": "Meshy text to 3D (meshy.ai), from the prompts in scripts/meshy-hogwarts.mjs",
+ "models": {
+  "ScotsPine": {
+   "family": "scotspine",
+   "file": "scots-pine.glb",
+   "parts": [
+    "ScotsPine_Bark",
+    "ScotsPine_Leaves"
+   ],
+   "tris": 3911,
+   "tris1": 1093,
+   "radius": 4.27,
+   "height": 12,
+   "trunk": 0.713,
+   "kind": "tree",
+   "tones": [
+    [
+     0.035,
+     0.07,
+     0.035
+    ],
+    [
+     0.05,
+     0.095,
+     0.05
+    ]
+   ]
+  },
+  "OldOak": {
+   "family": "oldoak",
+   "file": "old-oak.glb",
+   "parts": [
+    "OldOak_Bark",
+    "OldOak_Leaves"
+   ],
+   "tris": 5000,
+   "tris1": 1397,
+   "radius": 6.509,
+   "height": 9,
+   "trunk": 2.76,
+   "kind": "tree",
+   "tones": [
+    [
+     0.06,
+     0.12,
+     0.03
+    ],
+    [
+     0.08,
+     0.155,
+     0.04
+    ]
+   ]
+  }
+ },
+ "materials": {
+  "ScotsPine_Bark": {
+   "alpha": "opaque",
+   "leaf": false,
+   "wind": "tree",
+   "maps": {
+    "colour": "1024x1024",
+    "normal": "512x512"
+   }
+  },
+  "ScotsPine_Leaves": {
+   "alpha": "mask",
+   "leaf": true,
+   "wind": "tree",
+   "maps": {
+    "colour": "1024x1024",
+    "normal": "512x512"
+   }
+  },
+  "OldOak_Bark": {
+   "alpha": "opaque",
+   "leaf": false,
+   "wind": "tree",
+   "maps": {
+    "colour": "1024x1024",
+    "normal": "512x512"
+   }
+  },
+  "OldOak_Leaves": {
+   "alpha": "mask",
+   "leaf": true,
+   "wind": "tree",
+   "maps": {
+    "colour": "1024x1024",
+    "normal": "512x512"
+   }
+  }
+ }
+}

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import MEGAKIT from '../../../../public/kit/naturemega/index.json';
 import KIT from '../../../../public/kit/hogwarts/index.json';
-import { CLEAR, ROWS, TREES, placementsFor, rngOf } from './scatter';
+import { CLEAR, MESHY_PACK, ROWS, TREES, placementsFor, rngOf } from './scatter';
 import { bakeLand } from './land';
 import { LAKE } from './terrain';
 
@@ -45,7 +45,7 @@ describe('what grows on the grounds', () => {
     for (const [i, j] of [[3, 3], [2, 3], [1, 2], [4, 3], [0, 1], [5, 1]]) {
       for (const it of placementsFor(land, i, j)) {
         expect(land.heightAt(it.x, it.z)).toBeGreaterThan(LAKE);
-        const row = ROWS.find((r) => r.model === it.model);
+        const row = ROWS.find((r) => r.model === it.model || r.meshy?.name === it.model);
         if (row.on === 'strand' || row.on === 'steep') continue;
         expect(land.pathAt(it.x, it.z)).toBeGreaterThan(0);
         for (const c of CLEAR.filter((c) => c.r)) if (c.at) expect(Math.hypot(it.x - c.at[0], it.z - c.at[1])).toBeGreaterThan(c.r - 1e-6);
@@ -61,7 +61,8 @@ describe('what grows on the grounds', () => {
   });
 
   it('thins mid and low as subsets of high, every tree on mid where high has it', () => {
-    const key = (it) => `${it.model}:${it.x.toFixed(3)}:${it.z.toFixed(3)}`;
+    // (by place: low plants the kit's tree where mid and up plant the grounds' own)
+    const key = (it) => `${it.x.toFixed(3)}:${it.z.toFixed(3)}`;
     for (const [i, j] of [[1, 1], [4, 3], [2, 3]]) {
       const high = new Set(placementsFor(land, i, j, { tier: 'high' }).map(key));
       const mid = placementsFor(land, i, j, { tier: 'mid' });
@@ -70,5 +71,27 @@ describe('what grows on the grounds', () => {
       const trees = (list) => list.filter((it) => TREES[it.model]).map(key).sort();
       expect(trees(mid)).toEqual(trees(placementsFor(land, i, j, { tier: 'high' })));
     }
+  });
+
+  it('plants the grounds’ own pine and oak in the lone trees’ places on mid and up, and the kit’s on low', () => {
+    const own = JSON.parse(readFileSync(new URL('../../../../public/kit/hogwarts-trees/index.json', import.meta.url)));
+    const ids = (tier) => [1, 2, 3, 4].flatMap((i) => [2, 3, 4].flatMap((j) => placementsFor(land, i, j, { tier })));
+    const high = ids('high').filter((it) => it.pack === MESHY_PACK);
+    expect(high.length).toBeGreaterThan(0);
+    for (const it of high) {
+      expect(own.models[it.model]).toBeDefined();
+      expect(TREES[it.model].height).toBeCloseTo(own.models[it.model].height, 1);
+      expect(it.tint).toBeNull();
+    }
+    expect(ids('low').some((it) => it.pack)).toBe(false);
+    // (the oak as tall as the kit’s tree it stands in for; the pine no taller, its crown where the kit pine’s was)
+    for (const row of ROWS.filter((r) => r.meshy)) {
+      const [s0] = row.scale;
+      const own = TREES[row.meshy.name].height * s0 * row.meshy.scale;
+      if (row.meshy.name === 'OldOak') expect(own).toBeCloseTo(TREES[row.model].height * s0, 1);
+      else expect(own).toBeLessThan(TREES[row.model].height * s0);
+    }
+    // (and none on a worn way or a place: there the kit’s smaller tree stands)
+    for (const it of high) expect(land.pathAt(it.x, it.z)).toBeGreaterThan(2.9);
   });
 });
