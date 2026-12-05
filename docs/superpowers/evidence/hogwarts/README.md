@@ -1524,6 +1524,16 @@ The two bodies the crowd and the players wore were the books' leads, repeated; t
 - **The train read brown at night.** The engine's body was painted a dark maroon (its atlas averaged sRGB 73, 25, 25) and the coaches' livery bands a maroon too (an earlier `recolour`), on a coach exterior marked fully metal, which with nothing to mirror drew a grey-brown. Both are now a true scarlet (`world/heroes.js`'s `recolour`: the engine's whole body atlas, the coach's two panel bands), the wear and the gold lining kept, and the coach's exterior no metal (`matte`). The downloads are not in this container (the owner's token is the desktop's), so `node scripts/hogwarts-models.mjs --repaint express-engine express-coach` lays the livery on the cuts already shipped; a cut made afresh from the download takes the same. Bytes: the engine 1,490 → 1,596 KB and 931 → 981 KB (lo), the coach about the same (556 → 557, 363 → 357).
 - Four views of each, before and after (lit as the sheet lights it): ![train](cast10-train-before-after.webp)
 
+## Station, round ten (`claude/hogwarts-station-10`, `-b` …, 2026-12-05; the owner: “improve the lighting and textures and angles for the train station”)
+
+The arrival's station is a set built in code (`world/arrival/station.js`, `train.js`, `platform.js`), its own train among it; the grounds' station after the arrival is `world/grounds/station.js`. The before pictures are `node scripts/hogwarts-figure-shots.mjs beats` (the new subject: each of the station's three beats begun on its own and shot 6 s in), on main a78a3615.
+
+### The paints
+
+- The Express a true scarlet enamel (`#b3141a` the engine, `#a3121a` the carriages, a twentieth of metal where a third had mirrored the night sky into pink and mauve); the platform's flags a warm grey stone (`#7d7367`, was `#aba6a1`, which read as frost under the moon); the fence stained timber (`#5c4a38` over the wood scan, was a near-white, the brightest thing in the night; on low it joins the wood, not the cream); the teal-grey trunks oxblood (`#5e2a22`).
+- What it shows: the fence reads as timber and the trunks as leather; the train and the flags move less than their paint does, because the light decides how they read (a blue fill from the sky and the moon over everything, and the lamps' pools laid on as glowing cards). The lighting is the next pull request.
+- The wide (high, the 5th frame) and the walk up the platform (the 3rd), before and after; the wide on mid; the fence at arm's length: ![high](station10-paints-high.webp) ![mid](station10-paints-mid.webp) ![near](station10-paints-near.webp)
+
 ## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
 
 The outdoor lane’s pull requests this round, one part each.
