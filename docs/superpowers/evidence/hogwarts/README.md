@@ -1245,3 +1245,19 @@ What this leaves in place is a check that a room enters with a clean console. `C
 | astronomy | 0 |
 
 Page errors: none. The warnings logged are the software renderer’s own, which every world says in this container: WebGL’s ReadPixels format and stalls, “WebGPU is not available”, a missing `uv` attribute and a `roughness` set on a Lambert material.
+
+## Outside, ninth pass: the castle’s near surfaces (`claude/hogwarts-outside-9`, 2026-12-05)
+
+Shot with `W=960 H=600 node scripts/hogwarts-outside-shots.mjs <pose>` on `high`, main (`70aeb7cf`) on the left, this branch on the right.
+
+- **The ashlar’s repeat** (`outside9-wall-close.webp`, `outside9-porch-night.webp`): the scan’s few black holes and chips came round every 2.5 m, so a curtain wall at arm’s length read as a grid of dark marks. `scripts/galaxy-textures.mjs` now heals a role’s outliers (`heal`: a pixel darker than 0.7 of the stone round it is drawn back to that stone, the normal map with it); the ashlar was re-made with it. Same size.
+- **Timber, iron and lead** (`outside9-door-close.webp`): relief worked out in the shader (`castle/bump.js`), none fetched: the oak furrowed along its grain, an upright face boarded (a door’s leaf its six boards, the joint dark and sunk), iron hammered and pitted, lead dished between its rolls; faded out with distance. Mid and up.
+- **The gates’ lanterns** (`outside9-gate-night.webp`): each face of a gate pools its two lanterns’ light on its arch (`materials.js`’s `POOLS`: four more terms, not eight).
+- **Pennants** (`outside9-pennants.webp`): one over each lesser tower’s cone, in the houses’ colours by turns, rippling down their length in the vertex shader (`castle/flags.js`). One draw, about 800 triangles; none on low.
+
+| tier | pose | draws before → after | triangles before → after |
+| --- | --- | --- | --- |
+| high | the lawn, 15:00 | 124 → 125 | 1,114,916 → 1,115,732 |
+| high | the east curtain wall at arm’s length, 13:00 | 92 → 93 | 992,277 → 993,093 |
+| high | the great doors’ porch, 16:30 | 114 → 115 | 1,020,880 → 1,021,696 |
+| high | the viaduct gate at night, 21:30 | 105 → 106 | 1,038,383 → 1,039,199 |
