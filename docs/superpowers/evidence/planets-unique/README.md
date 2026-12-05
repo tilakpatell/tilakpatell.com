@@ -34,6 +34,19 @@ What is this lane's own, the same branch with and without the ground cover, at t
 
 **Texture memory.** A vegetated world loads `plant.glb`’s one leaf map (512 × 512, about 1.3 MB with its mips) for its cover. Its tree is one model’s maps, as before: every family in the pool wears a 1,024 bark map and a 512 leaf map, as the giant pine did. From space nothing new is loaded or drawn. A rock world keeps the moon shader’s sphere (6k triangles), and the looks use only the shader families and flags they had.
 
+## The wonders on the new ground
+
+The flying lane's wonders (#1639, `lib/land/flight/wonders.js`, `expanse/flight/wonderScene.js`) stand on the ground's own height under their middle, so they follow this lane's land wherever it goes. Their tests (`wonders.test.js`, `wonderScene.test.js`) and `module.test.js` pass on it. Seen from the air on three planets (a forest, a dune sea and a mesa country, mid tier), nothing stands in the sea and nothing hangs over the ground.
+
+What a middle can't say is the ground under a wide wonder's edge. Measured on twelve generated planets, every standing wonder in the 7 × 7 cells round the flight's start: the ground eight ways round at 0.4 of its size, below its base (its foot sunk 4 % of its size):
+
+| | standing wonders | edge more than 2 % of its size under its base | mean gap, of its size | worst |
+| --- | --- | --- | --- | --- |
+| `main` | 1,226 | 405 (33 %) | 5.9 % | 155 % (on a cliff's lip) |
+| this lane | 1,171 | 430 (37 %) | 7.6 % | 227 % |
+
+The gap is the wonders' placement's, on either land; this lane's narrower shapes (`character.scale` under 1) make it a little more common. The flying lane's to mend: a base at the lowest of the footprint, or no wonder where its footprint falls more than a share of its size.
+
 ## The worker’s cost
 
 The ground’s climate reads one more noise a vertex on a generated planet, the patchwork (`sphereField.js`, three octaves). A leaf’s clutter reads the biome under each tree and cover placement only where its row has a `where`.
