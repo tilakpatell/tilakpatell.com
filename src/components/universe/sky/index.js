@@ -9,7 +9,7 @@
 // createBand({ renderer, small, level, seed, noise }) → { mesh,
 //   prepare() → Promise, bake(drift), bakeFace(i, drift, renderer, part) (i 0 … 11; part: a strip
 //   of it, ./cube.js's), parts (the strips a face is made in on a cruise),
-//   setVantage({ core, near, side, inside }), setGas(a, b, mix), setDeep(k), dispose() }
+//   setVantage({ core, near, side, inside, band, old, young, axis }), setGas(a, b, mix), setDeep(k), dispose() }
 //   seed and noise are the galaxy sky's own (its seed for the home system,
 //   its GLSL noise), handed in so this world reaches into no other; black
 //   until the first bake
@@ -22,6 +22,9 @@ import { SKY_VERT, lookFrag, skyMaterial } from './shaders';
 export { fieldSize } from './fields';
 
 const SKY_R = 5200; // (galaxy/sky.js's: inside the camera's far plane, outside everything else)
+const UP = new THREE.Vector3(0, 1, 0);
+const turn = new THREE.Vector3();
+const back = new THREE.Quaternion();
 
 // how much finer grain a stretched field takes before its threshold (the
 // dust's and the lanes'; the rest by their own, in the shader), how sharply
@@ -59,6 +62,9 @@ export function createBand({ renderer = null, small = false, level = null, seed 
       uTexel: { value: 2 / size },
       uLit: { value: 0 },
       uDeep: { value: 0 },
+      uOld: { value: new THREE.Vector3(1, 0.64, 0.37) },
+      uYoung: { value: new THREE.Vector3(0.46, 0.63, 1) },
+      uBand: { value: 1 },
     },
     side: THREE.BackSide,
     depthTest: true,
@@ -92,12 +98,23 @@ export function createBand({ renderer = null, small = false, level = null, seed 
     // one of them (behind a jump's dark, a face a frame), or a strip of one (on a cruise)
     bakeFace,
     parts: fieldParts(size),
-    setVantage({ core, near, side, inside }) {
+    setVantage({ core, near, side, inside, band = 1, old = null, young = null, axis = null }) {
       if (gone) return;
       u.uCore.value.set(core[0], core[1], core[2]);
+      // (the disc the band is lies as its galaxy does: home's on the map's level, another's as that one is turned,
+      // so the band round you inside a galaxy is the disc you saw from outside it. The sphere is turned, and the
+      // way to the heart given in the sphere's own frame)
+      if (axis) {
+        mesh.quaternion.setFromUnitVectors(UP, turn.set(axis[0], axis[1], axis[2]).normalize());
+        u.uCore.value.applyQuaternion(back.copy(mesh.quaternion).invert());
+      }
       u.uNear.value = near;
       u.uSide.value = side;
       u.uInside.value = inside;
+      // (which galaxy's band it is, and how much of one there is out here: ./place.js; none given, home's)
+      u.uBand.value = band;
+      if (old) u.uOld.value.set(old[0], old[1], old[2]);
+      if (young) u.uYoung.value.set(young[0], young[1], young[2]);
     },
     // the regions' gas (./gasPass.js's two cubes and how far between them); none: no gas
     setGas(a, b, mix = 0) {
