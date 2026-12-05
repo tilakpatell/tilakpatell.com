@@ -6,7 +6,6 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { RIVER } from './map';
 import { carAt, headingOf, walkerAt } from './traffic';
 
 // a part with its own vertex colour, ready to merge
@@ -158,7 +157,7 @@ export function buildLife(state, fleet = null) {
           let a = yaw.get(c.id) ?? want;
           a += Math.atan2(Math.sin(want - a), Math.cos(want - a)) * Math.min(1, dt * 7);
           yaw.set(c.id, a);
-          const y = x > RIVER.x0 - 20 && x < RIVER.x1 + 20 ? 0.42 : 0.02;
+          const y = 0.02; // (the bridges' road is the streets' height now: ./bridges.js)
           M4.compose(P.set(x, y, z), Q.setFromAxisAngle(UP, a), S);
           // (near by it is a model, ./cars.js's: this box of a car is for down the street)
           carMeshes[k].setMatrixAt(i, fleet?.take(k, c.id, x, y, z, a, c.colour) ? NONE : M4);

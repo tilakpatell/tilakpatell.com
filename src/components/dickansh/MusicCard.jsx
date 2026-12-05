@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { RiCloseLine, RiEqualizerLine, RiSearchLine } from 'react-icons/ri';
 import { PLAYLIST } from './hero';
+import { newsOf } from './watch';
 
 // Dickansh’s playlist, playing: what it’s playing from over the player (or
 // the hype beat’s meter), and, folded behind one button, the choices: what
@@ -9,10 +10,13 @@ import { PLAYLIST } from './hero';
 // the world. The player itself is always in sight: YouTube’s player isn’t
 // to be hidden while it plays.
 //
-// <MusicCard music setMusic src player picked onFind compact at /> — `music`:
-// 'album', 'full', 'score', 'hype' or 'pick' (a song from a pasted link,
-// `picked` once there is one); `src` the player’s address (none for the
-// beat); `onFind` opens the finder (./MusicFind.jsx).
+// <MusicCard music setMusic src player picked onFind onFail note compact at />
+// — `music`: 'album', 'full', 'score', 'hype' or 'pick' (a song from a
+// pasted link, `picked` once there is one); `src` the player’s address (none
+// for the beat); `onFind` opens the finder (./MusicFind.jsx); `onFail(code)`:
+// the player says it can’t play this (YouTube’s error code), and the page
+// puts something else on; `note` { text, href }: why it isn’t what was asked
+// for, and where to hear that on YouTube itself.
 
 const SOURCES = [
   ['album', 'Dhurandhar'],
@@ -21,9 +25,34 @@ const SOURCES = [
   ['hype', 'Hype beat'],
 ];
 
-export default function MusicCard({ music, setMusic, src, player, picked, onFind, compact, at }) {
+export default function MusicCard({ music, setMusic, src, player, picked, onFind, onFail, note, compact, at }) {
   const [more, setMore] = useState(false);
   const [songs, setSongs] = useState(false);
+  const fail = useRef(onFail);
+  useEffect(() => {
+    fail.current = onFail;
+  });
+  // (the player says it can't play something only once it's asked to tell)
+  const from = src ? new URL(src).origin : null;
+  useEffect(() => {
+    if (!from) return undefined;
+    const onMessage = (e) => {
+      if (e.origin !== from || e.source !== player.current?.contentWindow) return;
+      const news = newsOf(e.data);
+      if (news?.error != null) fail.current?.(news.error);
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [from, src, player]);
+  const listen = () => {
+    const ask = () => {
+      const w = player.current?.contentWindow;
+      w?.postMessage(JSON.stringify({ event: 'listening', id: 'px-music', channel: 'widget' }), from);
+      w?.postMessage(JSON.stringify({ event: 'command', func: 'addEventListener', args: ['onError'], id: 'px-music', channel: 'widget' }), from);
+    };
+    ask();
+    setTimeout(ask, 1500); // (once more, for a player slow to be ready)
+  };
   const sources = picked ? [...SOURCES, ['pick', 'Your pick']] : SOURCES;
   const name = sources.find(([id]) => id === music)?.[1] ?? '';
   return (
@@ -45,13 +74,21 @@ export default function MusicCard({ music, setMusic, src, player, picked, onFind
         </button>
       </header>
       {src ? (
-        <iframe key={src} ref={player} className="px-player" src={src} title="Dickansh’s playlist: Dhurandhar" allow="autoplay; encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" />
+        <iframe key={src} ref={player} className="px-player" src={src} title="Dickansh’s playlist: Dhurandhar" allow="autoplay; encrypted-media; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" onLoad={listen} />
       ) : (
         <div className="px-hype" role="img" aria-label="The hype beat, 128 to the minute">
           {Array.from({ length: 14 }, (_, i) => (
             <span key={i} style={{ animationDelay: `${(i % 4) * -0.117}s` }} />
           ))}
         </div>
+      )}
+      {note && (
+        <p className="px-music-note" role="status">
+          {note.text}{' '}
+          <a href={note.href} target="_blank" rel="noreferrer">
+            Play it on YouTube
+          </a>
+        </p>
       )}
       {more && !compact && (
         <div id="px-music-more" className="px-music-more">
