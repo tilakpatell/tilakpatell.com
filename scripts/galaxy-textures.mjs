@@ -95,7 +95,9 @@ export const ROLES = {
 // on a Star Wars world (lib/bf2017-roles.mjs, lib/three/scans.js), and no
 // Star Wars world wears a Scottish castle’s stone.
 export const CASTLE_ROLES = {
-  ashlar: { id: 'stone_brick_wall_001', keep: 0.15, mean: 0.78 },
+  // (the ashlar's few black holes and chips healed toward the stone round them: a dark speck every repeat is
+  // what lined up into a grid of marks on a curtain wall at arm's length)
+  ashlar: { id: 'stone_brick_wall_001', keep: 0.15, mean: 0.78, heal: 0.7 },
   rubble: { id: 'castle_wall_slates', keep: 0.2, mean: 0.76 },
   slate: { id: 'roof_slates_03', keep: 0.1, mean: 0.74 },
 };
@@ -106,9 +108,69 @@ const get = async (url, as = 'json') => {
   return as === 'json' ? r.json() : Buffer.from(await r.arrayBuffer());
 };
 
+// `heal` (0…1, off when absent): where a pixel is darker than `heal` of the
+// stone round it (a blur a block across), how far it is drawn back to that
+// stone, 0…1 a pixel; the colour and the normal map both take it, so a hole
+// is neither dark nor deep. A scan's outliers are what a repeat is seen by.
+async function healMask(buffer, size, heal) {
+  const at = (img) => img.resize(size, size, { fit: 'fill' }).removeAlpha().greyscale().raw().toBuffer();
+  const [y, round] = await Promise.all([at(sharp(buffer, { limitInputPixels: false })), at(sharp(buffer, { limitInputPixels: false }).blur(size / 64))]);
+  const mask = new Float32Array(y.length);
+  for (let i = 0; i < y.length; i++) {
+    const t = Math.min(1, Math.max(0, (heal - y[i] / Math.max(1, round[i])) / 0.15));
+    mask[i] = t * t * (3 - 2 * t);
+  }
+  return mask;
+}
+// a box blur of `ch` floats a pixel, three passes each way (near enough a gaussian), wrapping at the edges as
+// the tile does
+function boxBlur(src, w, h, ch, radius) {
+  let a = Float32Array.from(src);
+  let b = new Float32Array(a.length);
+  const pass = (along) => {
+    const [n, m] = along ? [w, h] : [h, w];
+    const at = (i, j) => (along ? j * w + i : i * w + j) * ch;
+    for (let j = 0; j < m; j++)
+      for (let c = 0; c < ch; c++) {
+        let sum = 0;
+        for (let k = -radius; k <= radius; k++) sum += a[at((k + n) % n, j) + c];
+        for (let i = 0; i < n; i++) {
+          b[at(i, j) + c] = sum / (2 * radius + 1);
+          sum += a[at((i + radius + 1) % n, j) + c] - a[at((i - radius + n) % n, j) + c];
+        }
+      }
+    [a, b] = [b, a];
+  };
+  for (let k = 0; k < 3; k++) {
+    pass(true);
+    pass(false);
+  }
+  return a;
+}
+
+async function healed(img, size, mask) {
+  if (!mask) return img;
+  const { data, info } = await img.clone().removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  // (the stone round a hole is the blur of what isn't hole: each pixel weighed by how much it's kept)
+  const kept = new Float32Array(mask.length * 4);
+  for (let i = 0; i < mask.length; i++) {
+    const w = 1 - mask[i];
+    for (let c = 0; c < 3; c++) kept[i * 4 + c] = data[i * 3 + c] * w;
+    kept[i * 4 + 3] = w * 255;
+  }
+  const r = boxBlur(kept, info.width, info.height, 4, Math.round(size / 96));
+  for (let i = 0; i < mask.length; i++) {
+    const w = Math.max(1e-3, r[i * 4 + 3] / 255);
+    for (let c = 0; c < 3; c++) data[i * 3 + c] = Math.round(data[i * 3 + c] + (r[i * 4 + c] / w - data[i * 3 + c]) * mask[i]);
+  }
+  return sharp(data, { raw: { width: info.width, height: info.height, channels: 3 }, limitInputPixels: false });
+}
+
 // the colour map as a detail map: mostly grey, its mean brightness `mean`
-async function detail(buffer, size, { keep, mean }) {
-  const { data, info } = await sharp(buffer, { limitInputPixels: false }).resize(size, size, { fit: 'fill' }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+async function detail(buffer, size, { keep, mean, heal = null }, given = undefined) {
+  const mask = given !== undefined ? given : heal ? await healMask(buffer, size, heal) : null;
+  const fitted = await healed(sharp(buffer, { limitInputPixels: false }).resize(size, size, { fit: 'fill' }), size, mask);
+  const { data, info } = await fitted.removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const n = info.width * info.height;
   let sum = 0;
   for (let i = 0; i < n; i++) sum += 0.2126 * data[i * 3] + 0.7152 * data[i * 3 + 1] + 0.0722 * data[i * 3 + 2];
@@ -161,8 +223,9 @@ async function role(name, spec, out = OUT) {
   if (!color || !normal) throw new Error(`${spec.id}: no 1K colour or normal map`);
   const dir = join(out, name);
   await mkdir(dir, { recursive: true });
-  await (await detail(color, 1024, spec)).webp({ quality: 82, effort: 6 }).toFile(join(dir, 'color.webp'));
-  await sharp(normal).resize(1024, 1024, { fit: 'fill' }).webp({ quality: 82, effort: 6 }).toFile(join(dir, 'normal.webp'));
+  const mask = spec.heal ? await healMask(color, 1024, spec.heal) : null;
+  await (await detail(color, 1024, spec, mask)).webp({ quality: 82, effort: 6 }).toFile(join(dir, 'color.webp'));
+  await (await healed(sharp(normal).resize(1024, 1024, { fit: 'fill' }), 1024, mask)).webp({ quality: 82, effort: 6 }).toFile(join(dir, 'normal.webp'));
   if (arm) await sharp(arm).resize(512, 512, { fit: 'fill' }).webp({ quality: 80, effort: 6 }).toFile(join(dir, 'arm.webp'));
   // (Poly Haven's dimensions are in millimetres, the scan's width first)
   const metres = (info.dimensions?.[0] ?? 2000) / 1000;
