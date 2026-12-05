@@ -12,7 +12,7 @@
 // shows its loading screen while `create` is awaited), each step handing
 // the browser back its turn, so the page never freezes.
 //
-//   createGrounds(rt, { scene, camera, tier, house, hour, week, day, rate, onBuild, skip }) → Promise<{
+//   createGrounds(rt, { scene, camera, tier, house, hour, week, day, rate, onBuild, skip, after }) → Promise<{
 //     step(dt, { at: [x, y, z], act, awake }) → { prompt, enter, toast, events, throw, turn }   (a door’s or a
 //       landmark’s prompt, a room to go into, a line to show; what the term counts, a Willow’s throw, the forest’s turn about)
 //     beforeDraw(renderer)   called by the module’s draw before its chain renders (the lake’s mirror)
@@ -21,6 +21,7 @@
 //     landmarks, pitch (for play/snitch.js), willow ({ knot, KNOT_R, book })
 //     places, hour, light, weather, clock,
 //     setHour(h), setWeek(w), setRate(k), indoors(on) (the night's grade held off while a room is up),
+//     dim(k) (the moon and the sky light at k of the day's: the arrival's sets under the rock),
 //     passes: the post chain for rt.gfx.post (hooks.js’s chainFor),
 //     stats(), dispose() }>
 
@@ -98,7 +99,12 @@ async function runSliced(job, ms = 30) {
   }
 }
 
-export async function createGrounds(rt, { scene, camera, tier = 'high', house = null, hour = ARRIVE, week = 1, day = 0, rate = 1, onBuild = () => {}, skip = [] } = {}) {
+export async function createGrounds(rt, { scene, camera, tier = 'high', house = null, hour = ARRIVE, week = 1, day = 0, rate = 1, onBuild = () => {}, skip = [], after = null } = {}) {
+  // (`after`: a promise. Until it settles the ground's scans are not fetched and no near cells or growing
+  // things are built: a first visit opens on the arrival's station, a set of its own with the grounds
+  // hidden, and these came down ahead of the station's own models before the veil lifted)
+  let waiting = Boolean(after);
+  Promise.resolve(after).finally(() => (waiting = false));
   // (`skip`: parts left out, for the checks that measure what each costs: 'reflection', 'blades', 'shadows', 'scans'
   // (the ground’s photo scans), a pass of the chain by its kind, or a thing not drawn: 'ground', 'scatter', 'canopy', 'castle', 'lake', 'sky')
   const off = new Set(skip);
@@ -126,8 +132,8 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
 
   // the far ground, and the near cells’ material
   const soil = off.has('scans') ? 'low' : tier;
-  const farMat = createGroundMaterial({ house, ...maps, tier: soil, sink: true });
-  const nearMat = createGroundMaterial({ house, ...maps, tier: soil });
+  const farMat = createGroundMaterial({ house, ...maps, tier: soil, sink: true, after });
+  const nearMat = createGroundMaterial({ house, ...maps, tier: soil, after });
   const farMesh = new THREE.Mesh(farGeometry(land, { tier }), farMat.material);
   farMesh.name = 'hogwarts:ground';
   farMesh.receiveShadow = T.shadows > 0;
@@ -280,7 +286,7 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   };
   relight();
   daylight.follow(camera);
-  cells.at(camera.position.x, camera.position.z);
+  if (!waiting) cells.at(camera.position.x, camera.position.z);
   onBuild(0.9, 'light');
   mark('total', t0);
 
@@ -319,6 +325,11 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
     indoors(on) {
       inside = Boolean(on);
       uNight.value = inside ? 0 : l.windows;
+    },
+    // (the arrival's dim(k): the moon and the sky at k of themselves while its sets under the rock are up)
+    dim(k) {
+      daylight.dim(k);
+      sinceLight = Infinity;
     },
     setHour(h, { forward = false } = {}) {
       clock = setHour(clock, h, { forward });
@@ -378,11 +389,13 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
       ambience.set({ height: p[1], water: Math.max(0, 1 - Math.max(0, land.shoreAt(p[0], p[2])) / 60) });
       ambience.update(dt);
       castle.update(dt, camera, { hour: hourOf(clock), night: l.windows, snow: w.lying, wet: w.rain });
-      cells.at(camera.position.x, camera.position.z);
-      cells.step();
+      if (!waiting) {
+        cells.at(camera.position.x, camera.position.z);
+        cells.step();
+      }
       windTime.value += dt;
       wind.update(dt);
-      scatter.update(camera, dt);
+      if (!waiting) scatter.update(camera, dt);
       blades?.update(camera.position.x, camera.position.z);
       lake.update(dt);
       weather.update(dt, camera, { wind: null });

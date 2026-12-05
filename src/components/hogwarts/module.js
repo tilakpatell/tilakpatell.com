@@ -106,7 +106,7 @@ import { ROOMS } from './rooms/index';
 import { ROOM_ORIGIN as ROOM_AT, LOCAL, createRoomHost } from './rooms/host';
 import { createArrival } from './world/arrival';
 import { arrivalLater } from './arrivalLater';
-import { landsInArrival } from './rules/save';
+import { SAVE, landsInArrival, migrate } from './rules/save';
 import { BEATS, PARTS, excused, rideStep } from './rules/arrival';
 import { createNight } from './play/night';
 import { createSchool } from './play/school';
@@ -189,7 +189,12 @@ export default {
     const before = new Set(scene.children);
     // (how far the grounds are built, for the page's loading veil: the runtime's 'prepare' events, useWorld's progress)
     const built = (value, step) => rt.events?.emit?.('prepare', { module: 'hogwarts', value, step });
-    const grounds = await createGrounds(rt, { scene, camera, tier, house, hour: start.hour, week: Number(props.week) || 1, skip: String(props.skip ?? '').split(',').filter(Boolean), onBuild: (k) => built(k * 0.9, 'load') });
+    // (a visit that opens on the arrival: the grounds' scans and growing things wait until its station is
+    // showing, released by the step a couple of seconds in; the station needs none of them)
+    let release = null;
+    let releaseIn = 2; // s of the world's frames
+    const after = props.at || landsInArrival(migrate(rt.saves?.get?.(SAVE.key, null))) ? new Promise((r) => (release = r)) : null;
+    const grounds = await createGrounds(rt, { scene, camera, tier, house, hour: start.hour, week: Number(props.week) || 1, skip: String(props.skip ?? '').split(',').filter(Boolean), onBuild: (k) => built(k * 0.9, 'load'), after });
     // (what the grounds stand in the scene: hidden under a room, shown on the arrival's lake)
     const outside = scene.children.filter((o) => !before.has(o) && !o.isLight);
     const lights = scene.children.filter((o) => !before.has(o) && o.isLight);
@@ -465,15 +470,16 @@ export default {
       grounds.setHour(hour, { forward: true });
       return true;
     };
-    // Things to do’s “Go there” for the Patronus: the lesson until it’s learnt, then the water’s edge after dark
+    // Things to do’s “Go there”: a classroom’s lesson in its room; the Patronus, once learnt, the water’s edge after dark
+    // (a lesson held in a classroom: into the room, and to the lesson's place there, its door acted as E at it
+    // would; lesson() held each on the lawn's stretch instead. The duelling club has no place in its room.)
+    const CLASSROOM = { charms: 'charms', potions: 'potions', boggart: 'defence', patronus: 'defence' };
     const goTo = (id) => {
-      if (id !== 'patronus') return;
-      // (the lesson is held in the Defence classroom, play/lessons.js: into it, and to its place there;
-      // lesson() held it on the lawn's stretch instead)
-      if (!school.knows('patronus')) {
-        enter('defence').then((inside) => inside && rooms.room?.doors?.find((d) => d.id === 'lesson:patronus')?.act());
+      if (CLASSROOM[id] && (id !== 'patronus' || !school.knows('patronus'))) {
+        enter(CLASSROOM[id]).then((inside) => inside && rooms.room?.doors?.find((d) => d.id === `lesson:${id}`)?.act());
         return;
       }
+      if (id !== 'patronus') return;
       waitFor(21.5);
       // (the strand below the greenhouses: walked down from the lawn until the water is at your feet)
       let edge = [150, 40];
@@ -500,7 +506,7 @@ export default {
     // every boot (arrivalLater.js: a visitor already sorted never sees them)
     const arrival = arrivalLater(() => {
       const beforeArrival = new Set(scene.children);
-      const made = createArrival({ rt, scene, camera, house, tier, reduced, anchors: ANCHORS_C, heightAt: (x, z) => grounds.groundAt(x, z), sky: grounds.sky, lake: outside, lampCrest: grounds.lake?.lampCrest, hide: [], rooms, tell, saves: rt.saves, night: () => grounds.setHour(ARRIVAL_NIGHT), dim: () => {} });
+      const made = createArrival({ rt, scene, camera, house, tier, reduced, anchors: ANCHORS_C, heightAt: (x, z) => grounds.groundAt(x, z), sky: grounds.sky, lake: outside, lampCrest: grounds.lake?.lampCrest, hide: [], rooms, tell, saves: rt.saves, night: () => grounds.setHour(ARRIVAL_NIGHT), dim: (k) => grounds.dim?.(k) });
       arrivalOwn = new Set(scene.children.filter((o) => !beforeArrival.has(o)));
       return made;
     }, rt.saves);
@@ -522,6 +528,10 @@ export default {
         camera.updateProjectionMatrix();
       },
       step(dt, input, now) {
+        if (release && (releaseIn -= dt) <= 0) {
+          release();
+          release = null;
+        }
         // (the ride's frame on the wall's time, rules/arrival.js's rideStep)
         const wall = rideStep(dt, now, lastNow);
         lastNow = now;
