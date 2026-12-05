@@ -28,7 +28,7 @@ export const lumOf = (cls, share = 1) => (STAR_LUM[cls] ?? 1) * share * share;
 
 export const SKY_STAR = Object.freeze({
   // brightness and size from the light that arrives: each a floor and a gain a doubling, and a most
-  bright: [0.17, 0.18, 1.15],
+  bright: [0.24, 0.18, 1.15],
   size: [0.8, 0.42, 3.6],
   // the size a star has a halo and spikes from, and has them whole by
   big: [2.3, 3.4],

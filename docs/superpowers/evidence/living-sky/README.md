@@ -1,6 +1,6 @@
 # The living sky: the numbers
 
-For `docs/decisions/2026-12-05-every-light-on-the-sky-is-a-place.md`. Taken on 2026-12-05 in the cloud container: Node 22 for the pure numbers, headless Chromium on SwiftShader (software GL) at 1280 × 720 for the pictures. Software frame times compare only with each other. No picture is kept here; the commands below remake them.
+For `docs/decisions/2026-12-05-every-light-on-the-sky-is-a-place.md`. Taken on 2026-12-05 in the cloud container: Node 22 for the pure numbers, headless Chromium on SwiftShader (software GL) at 1280 × 720 for the pictures. Software frame times compare only with each other. One sheet of pictures is kept (`sky.jpg`); the commands below remake them.
 
 ## Reading a sector’s first systems alone
 
@@ -15,13 +15,28 @@ For `docs/decisions/2026-12-05-every-light-on-the-sky-is-a-place.md`. Taken on 2
 
 ## The universe map’s stars, from the old-rim pose
 
-| reach (sectors) | points held | stars with light | drawn (brightness over nought) | bright enough to aim at (0.3) | with a halo |
-| --- | --- | --- | --- | --- | --- |
-| 8 (high, ultra) | 29,478 | 27,744 | 8,077 | 3,544 | 174 |
-| 6 | 13,182 | 12,168 | 3,516 | 1,803 | 174 |
-| 4 | 4,374 | 3,888 | 832 | 565 | 155 |
+| reach (sectors) | points held | stars with light | drawn (within the reach, brightness over nought) | bright enough to aim at (0.4) |
+| --- | --- | --- | --- | --- |
+| 8 (high, ultra) | 29,478 | 27,744 | 9,492 | the brightest 3,000 of 5,485 at 0.3 |
+| 7 (mid) | 20,250 | 18,900 | 6,112 | the brightest 3,000 of 3,853 at 0.3 |
+| 5 (low, phones) | 7,986 | 7,260 | 1,891 | 1,350 at 0.3 |
 
-The last two rows are why mid reads 7 sectors and low 5 and not 6 and 4: at 4 the sky had 832 stars where it had 3,000. The lattice sky drew 12,000, 7,000 and 3,000, every one of them, most of a brightness.
+The book holds a cube of sectors and the sky draws the ball inside it, a little over a third of them. At a reach of 4 the sky had 832 stars where it had 3,000, which is why low reads 5 and mid 7. The lattice sky drew 12,000, 7,000 and 3,000, every one of them, most of a brightness.
+
+## The frame, before and after
+
+`scripts/universe-check.mjs --quality high --poses far-rim,old-rim,heartward`, software GL, so the times compare only with each other.
+
+| pose | calls | triangles | frame |
+| --- | --- | --- | --- |
+| far-rim, before | 27 | 128,536 | 97.2 ms |
+| far-rim, after | 27 | 128,726 | 79.1 ms |
+| old-rim, before | 37 | 98,199 | 158.8 ms |
+| old-rim, after | 24 | 98,306 | 77.4 ms |
+| heartward, before | 22 | 59,588 | 87.9 ms |
+| heartward, after | 22 | 59,750 | 82.2 ms |
+
+The stars are one draw as they were and the galaxies one more in place of the painted ones’ one. The old-rim’s numbers do not compare: the first run’s frame had the finish pass up (four samples) and the second had not, which is the pace’s doing in a slow container and accounts for the calls and the time; the other two poses, with the finish down in both runs, are the like-for-like ones. The after run was taken before the exposure’s last lift (the stars’ light 60 to 110, the faintest star’s brightness 0.17 to 0.24), which draws more of the same points and changes no count of calls.
 
 ## The galaxies
 
@@ -43,6 +58,8 @@ The atlas has 45 named systems and 6,832 uncharted ones. `skyStarsOf` takes 20 t
 CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome node scripts/universe-check.mjs --quality high --poses far-rim,old-rim,heartward --frames 3
 BASE=http://127.0.0.1:5188 node scripts/galaxy-check.mjs space tatooine,coruscant
 ```
+
+`sky.jpg`, left to right and down: the old rim before and after; sixty sectors out, the stars with no band; the Ashoth Spiral from fifty sectors, aimed at by name; inside it, its own band, turned as it is; Tatooine toward the core.
 
 What they showed, before and after, in words:
 

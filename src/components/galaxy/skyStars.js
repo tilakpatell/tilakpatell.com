@@ -35,7 +35,7 @@ export const SKY_STARS = Object.freeze({
   // the square, the far ones would all be lost and the near ones all alike. Distance counts by this power
   // instead, twice it the fall of the light, which gives a disc of stars the mix a sky full has: many faint, few bright)
   fall: 2 / 3,
-  aim: 0.3,
+  aim: 0.37,
 });
 
 export function starLum(o) {

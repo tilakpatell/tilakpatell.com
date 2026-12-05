@@ -281,7 +281,13 @@ describe('a held star, from a place', () => {
       expect(t.at).toEqual(whereOf(book, want[k]));
     });
     expect(book.targets(P, { least: 0.9 }).length).toBeLessThan(want.length);
-    expect(book.targets(P, { least, max: 2 })).toHaveLength(2);
+    // (more than are wanted: the brightest of them, not the first held)
+    const top = [...want].sort((a, b) => book.seenAt(b, P).bright - book.seenAt(a, P).bright).slice(0, 2);
+    const two = book.targets(P, { least, max: 2 });
+    expect(two).toHaveLength(2);
+    expect(two.map((t) => t.seen)).toEqual(top.map((i) => book.seenAt(i, P).bright));
+    // (none said: bright enough is the sky's own number)
+    expect(book.targets(P).every((t) => t.seen >= STAR_SKY.aim)).toBe(true);
     // (the list is kept and written over: read it before asking again)
     expect(book.targets(P, { least })).toBe(got);
     expect(got).toHaveLength(want.length);

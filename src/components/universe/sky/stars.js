@@ -35,18 +35,20 @@
 //   seenAt(v, point) → { dir, bright, size, big, dist (sectors) } | null: star v from a point (the shader's sums),
 //   idOf(v) → the system's id, vertexOf(id) → v | -1,
 //   targets(point, { least, max }) → [{ id, at: [x, y, z], gen: true, sky: true, seen }]: the stars bright enough
-//   from there to put the nose on (kept and written over from call to call) }
+//   from there to put the nose on, the brightest `max` of them (kept and written over from call to call) }
 
 import { SECTOR, parseSpaceId, sectorAt, spaceId } from '../../../lib/space/address';
 import { starSeen, starStops } from '../../../lib/space/starSky';
 
 export const STAR_SKY = Object.freeze({
   // the sky's exposure: a sun like ours a sector off arrives as log2 of this many doublings
-  light: 60,
+  light: 110,
   // nearer than this a star is its system's own speck and disc (the far plane is 0.375 of a sector)
   near: [0.3, 0.45],
   // the share of the reach a star begins to fade from
   edge: 0.8,
+  // how bright a star is before the nose can be put on it
+  aim: 0.4,
 });
 
 const REACH = { ultra: 8, high: 8, mid: 7, low: 5 };
@@ -204,9 +206,9 @@ export function createStarBook({ reach = REACH.mid, most = 6 } = {}) {
 
   const pool = [];
   const list = [];
-  const targets = (point, { least = 0.3, max = 3000 } = {}) => {
+  const targets = (point, { least = STAR_SKY.aim, max = 3000 } = {}) => {
     let n = 0;
-    for (let v = 0; v < verts && n < max; v++) {
+    for (let v = 0; v < verts; v++) {
       const lum = look[v * 4 + 3];
       if (!(lum > 0)) continue;
       const d = Math.max(relOf(v, point), 1e-5);
@@ -219,6 +221,11 @@ export function createStarBook({ reach = REACH.mid, most = 6 } = {}) {
       list[n++] = t;
     }
     list.length = n;
+    // (more than `max`: the brightest of them, wherever on the sky they are)
+    if (n > max) {
+      list.sort((a, b) => b.seen - a.seen);
+      list.length = Math.max(0, max);
+    }
     return list;
   };
 
