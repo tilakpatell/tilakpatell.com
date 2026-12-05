@@ -468,8 +468,10 @@ export default {
     // Things to do’s “Go there” for the Patronus: the lesson until it’s learnt, then the water’s edge after dark
     const goTo = (id) => {
       if (id !== 'patronus') return;
+      // (the lesson is held in the Defence classroom, play/lessons.js: into it, and to its place there;
+      // lesson() held it on the lawn's stretch instead)
       if (!school.knows('patronus')) {
-        lesson('patronus');
+        enter('defence').then((inside) => inside && rooms.room?.doors?.find((d) => d.id === 'lesson:patronus')?.act());
         return;
       }
       waitFor(21.5);
