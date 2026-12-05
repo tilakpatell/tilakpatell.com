@@ -30,7 +30,7 @@
   .navmap[data-embedded] .navmap-head .navmap-kicker,
   .navmap[data-embedded] .navmap-tool span,
   .navmap[data-embedded] .navmap-drive-about,
-  .navmap[data-embedded] .navmap-squares { display: none; }
+  .navmap[data-embedded] .navmap-rule { display: none; }
   .navmap[data-embedded] .navmap-title { margin: 0; font-size: 1.05rem; white-space: nowrap; }
   .navmap[data-embedded] :is(.navmap-head-tools, .navmap-views) { flex-wrap: nowrap; }
   .navmap[data-embedded] .navmap-head-tools > .navmap-tool { width: 36px; padding: 0; justify-content: center; }
@@ -216,6 +216,9 @@
 .navmap-scale { flex: 0 1 auto; color: rgb(207 233 255 / 0.78); }
 .navmap-scale strong { color: #e8f2ff; font-weight: 600; }
 .navmap-focus-help { display: block; font-size: 0.7rem; white-space: normal; }
+/* the chart's rule: a round length, as long on the page as that is at the chart's middle */
+.navmap-rule { display: inline-flex; align-items: center; gap: 0.5rem; margin-left: 0.75rem; white-space: nowrap; vertical-align: middle; }
+.navmap-rule i { display: block; height: 6px; border: solid currentcolor; border-width: 0 1px 1px; }
 .navmap-tools { display: flex; flex: none; gap: 0.3rem; }
 .navmap-tools .navmap-tool { width: 36px; height: 36px; padding: 0; justify-content: center; font-size: 1rem; }
 .navmap-tools .navmap-tool[aria-disabled='true'] { color: var(--muted); cursor: default; }
@@ -343,6 +346,36 @@
 .navmap-region-btn:hover .navmap-name { color: #fff; }
 .navmap-area { color: #a8b6cc; font-weight: 400; }
 span.navmap-area { pointer-events: none; }
+/* Names in classes (chart/names.js's TYPE lays them out by these same numbers; names.test.js holds the two
+   together): a chart with every name on one black plate reads as a pile of words, so a name says what it is by
+   its type before it's read. Off a plate, a name has the shadow that keeps it from the stars behind it. */
+.navmap-places { --name-halo: 0 0 3px #01040c, 0 0 3px #01040c, 0 0 8px #01040c, 0 1px 2px #000; }
+/* a place of the portfolio's: on a plate, its own colour at its edge (and along its leader, when it has one) */
+.navmap-places > li[data-class='place'] .navmap-name {
+  padding: 0 7px;
+  border-radius: 2px 6px 6px 2px;
+  background: rgb(4 9 22 / 0.82);
+  box-shadow: inset 2px 0 0 var(--c), 0 0 0 1px rgb(150 190 255 / 0.13);
+  font-weight: 550;
+}
+/* a generated place: small and plain on the sky, the Expanse's texture under the portfolio's names */
+.navmap-places > li[data-class='gen'] .navmap-name { padding: 0 4px; background: none; color: #a9bcd9; font-size: 0.7rem; letter-spacing: 0.01em; text-shadow: var(--name-halo); }
+/* a part of space (the Core, the Home system, a neighbourhood, the Curve): spaced capitals, what's in it beside it */
+.navmap-places > li[data-class='group'] .navmap-name { padding: 0 6px; background: none; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; text-shadow: var(--name-halo); }
+/* (held at the stage's edge, far off: an arrow that says which way it lies; names.js's TOWARD is its room) */
+.navmap-toward { display: inline-block; width: 9px; height: 8px; margin-right: 6px; background: currentcolor; clip-path: polygon(0 0, 100% 50%, 0 100%, 25% 50%); }
+.navmap-sub { margin-left: 6px; color: #c3cfe3; font-size: 0.7rem; font-weight: 400; letter-spacing: 0; text-transform: none; }
+/* (open, its places are named and it's a caption over them: dimmed by colour, not faded) */
+.navmap-places > li[data-caption] .navmap-region-btn { color: #c2a67c; }
+/* an area of the Expanse: wide and faint, lying across it, in its kind's colour */
+.navmap-places > li[data-class='area'] .navmap-name { padding: 0 5px; background: none; color: color-mix(in srgb, var(--c) 50%, #c2cfe4); font-size: 0.7rem; font-weight: 500; letter-spacing: 0.26em; text-transform: uppercase; text-shadow: var(--name-halo); }
+/* what moves or passes: its own colour, a little smaller than a place */
+.navmap-places > li[data-class='live'] .navmap-name { padding: 0 5px; font-size: 0.72rem; font-weight: 500; }
+/* (any of them hovered, picked or lit from the list comes up on glass, over the rest) */
+.navmap-places > li:is(:hover, :focus-within, [data-hover], [data-pick]):not([data-class='place']) .navmap-name { background: rgb(3 6 16 / 0.85); text-shadow: none; }
+/* a name set off from a crowd on its leader (chartLabels.js), in its place's colour */
+.navmap-leader { fill: none; stroke-width: 1; stroke-opacity: 0.62; stroke-linecap: round; }
+.navmap-leader[data-dim] { stroke-opacity: 0.2; }
 .navmap-out {
   position: absolute;
   left: 50%; /* (NavChart.jsx puts it under the middle of what the panels leave clear) */
@@ -490,7 +523,7 @@ span.navmap-area { pointer-events: none; }
   .navmap-chart::after { content: none; }
   .navmap-bar { position: static; max-width: none; flex-wrap: wrap; justify-content: space-between; }
   .navmap-readout { flex: 1 1 12rem; padding: 0.3rem 0.6rem; white-space: normal; }
-  .navmap-squares,
+  .navmap-rule,
   .navmap-helm { display: none; } /* (a phone's bar has the room for where the ship is and the tools, no more) */
   .navmap-scale { order: -1; overflow: hidden; }
   .navmap-side { grid-column: auto; }
