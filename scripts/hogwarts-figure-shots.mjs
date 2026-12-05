@@ -103,8 +103,8 @@ try {
         H.time(15);
         const g = (x, z) => H.world.grounds.groundAt(x, z);
         const rows = [
-          { id: 'a', name: 'Ada', hero: 'gryffindor', x: 186.4, z: -20.5, face: Math.PI / 2, moving: false },
-          { id: 'b', name: 'Bram', hero: 'slytherin', x: 191.4, z: -20.5, face: -Math.PI / 2, moving: false },
+          { id: 'a', name: 'Ada', hero: 'gryffindor', x: 185.8, z: -20.3, face: Math.PI / 2, moving: false },
+          { id: 'b', name: 'Bram', hero: 'slytherin', x: 189.4, z: -20.3, face: -Math.PI / 2, moving: false },
         ];
         H.world.online(() => ({ pose() {}, list: () => rows }));
         const seen = [];
@@ -118,7 +118,7 @@ try {
         cast();
         window.setInterval(cast, 700);
         H.world.grimoire.duel(() => ({ view: { duel: null, seen }, act: () => false }));
-        H.view([188.9, g(188.9, -16.4) + 1.5, -16.4], [188.9, g(188.9, -20.5) + 1, -20.5]);
+        H.view([188.2, g(188.2, -16.2) + 1.4, -16.2], [187.4, g(187.4, -20.3) + 1, -20.3]);
       });
       await page.waitForTimeout(6000);
       await strip(page, 'spectate');
