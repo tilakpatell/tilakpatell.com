@@ -116,6 +116,8 @@ const SHOTS = {
   porch: { place: 'home', back: 9, up: 1.5 },
   gda: { place: 'gda', back: 12, up: 2 },
   burger: { place: 'burgermart', back: 12, up: 2 },
+  // the strip's shops from the arterial (./world/landmarkKit.js: the kit's modules near)
+  strip: { p: [-1742, 5, 236], mode: 'air', yaw: -Math.PI / 2 + 0.35, pitch: -0.06 },
   school: { place: 'school', back: 22, up: 4 },
   plaza: { place: 'guardians', back: 26, up: 8 },
   plazanight: { place: 'guardians', back: 26, up: 8, time: 'night' },

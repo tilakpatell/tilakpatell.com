@@ -191,7 +191,8 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
     }
     index.set(`b:${b.id}`, at);
   }
-  // the strip's shops: low brick and stone with their shopfronts
+  // the strip's shops: low brick and stone with their shopfronts (near, the kit's modules: ./landmarkKit.js, `showShop`)
+  const shopAt = list.length;
   for (const s of world.shops) list.push({ x: s.x, z: s.z, w: s.w, d: s.d, h: s.h, kind: s.tone < 0.5 ? SKIN.brick : SKIN.stone, tone: s.tone, seed: s.tone });
   const towers = towerField(list, facade);
   towers.castShadow = true;
@@ -267,6 +268,14 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
   const chimneyOf = new Map(chimneys.map((h, i) => [h, i]));
   const NONE = new THREE.Matrix4().makeScale(0, 0, 0);
   // a house's box, roof and chimney taken out (the kit's house stands there) or put back
+  // a shop's box taken out (the kit's shop stands there) or put back
+  function showShop(k, on) {
+    const b = list[shopAt + k];
+    if (!b) return;
+    towers.setMatrixAt(shopAt + k, on ? M4.compose(P.set(b.x, 0, b.z), Q.identity(), S.set(b.w, b.h, b.d)) : NONE);
+    towers.instanceMatrix.addUpdateRange((shopAt + k) * 16, 16);
+    towers.instanceMatrix.needsUpdate = true;
+  }
   function showHouse(i, on) {
     for (const s of [shown.box[i], shown.roof[i], shown.chimney[chimneyOf.get(houses[i])]]) {
       if (!s) continue;
@@ -448,6 +457,7 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
     setDamage,
     boxOf,
     showHouse,
+    showShop,
     // 0 by day, 1 at night: the windows, the houses' lights
     // a dimension's look (./dimensions.js): every tower hurt `ruins`, the city in a tint
     setDimension({ ruins = 0, tint = null } = {}) {
