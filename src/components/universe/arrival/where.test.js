@@ -121,18 +121,48 @@ describe('where you were', () => {
     expect(back.heading).toBeCloseTo(0.7, 9);
     // the same moment: just where it was
     expect(shipNow(w, T0, opts)).toEqual(shipOfWhere(w));
-    // a save from before the worlds went round: beside the laid place, whatever its t says
-    const old = whereOf({ x: LAID.marvel[0] + off[0], y: LAID.marvel[1] + off[1], z: LAID.marvel[2] + off[2], heading: 0 }, { place: 'marvel', t: T0 });
+    // a save from before the worlds went round (unmarked): beside the laid place, whatever its t says
+    const { round, ...old } = whereOf({ x: LAID.marvel[0] + off[0], y: LAID.marvel[1] + off[1], z: LAID.marvel[2] + off[2], heading: 0 }, { place: 'marvel', t: T0 });
+    expect(round).toBe(true);
     const oldBack = shipNow(old, T1, opts);
     expect(oldBack.x - now[0]).toBeCloseTo(off[0], 1);
     expect(oldBack.z - now[2]).toBeCloseTo(off[2], 1);
     // a place that stays put, a generated place (the scene settles it) and no place at all are never moved
-    for (const place of ['home', 'E:1,0:3:2', null]) {
+    for (const place of ['gaming', 'E:1,0:3:2', null]) {
       const still = whereOf({ x: 500, y: 1, z: 500, heading: 0 }, { place, t: T0 });
       expect(shipNow(still, T1, opts)).toEqual(shipOfWhere(still));
     }
     // and with no world going round, nothing is: the default is the worlds that do
     expect(shipNow(w, T1, { movers: [] })).toEqual(shipOfWhere(w));
+  });
+  it('trusts a save marked as made beside a place going round, though the ship was nearer where it was laid', () => {
+    // a station a little way round from where it was laid, the ship parked on its side toward the laid place
+    const T0 = 1_800_000_000 - (1_800_000_000 % 4194304) + 40; // (forty seconds into a cycle: about 41 round)
+    const then = ringAt('projects', T0);
+    const laid = LAID.projects;
+    const apart = Math.hypot(then[0] - laid[0], then[2] - laid[2]);
+    expect(apart).toBeGreaterThan(30);
+    expect(apart).toBeLessThan(55);
+    const k = 29.2 / apart;
+    const ship = { x: then[0] + (laid[0] - then[0]) * k, y: then[1], z: then[2] + (laid[2] - then[2]) * k, heading: 0 };
+    // (marked as whereOf marks a save beside a place that goes round: with the stations' switch on, this one)
+    const w = readWhere({ ...whereOf(ship, { place: 'projects', t: T0 }), round: true });
+    expect(whereOf(ship, { place: 'marvel', t: T0 }).round).toBe(true);
+    expect(whereOf(ship, { place: 'gaming', t: T0 }).round).toBeUndefined();
+    expect(readWhere(JSON.parse(JSON.stringify(w))).round).toBe(true);
+    const T1 = T0 + 200;
+    const now = ringAt('projects', T1);
+    const opts = { at: ringAt, movers: ['projects'] };
+    const back = shipNow(w, T1, opts);
+    expect(Math.hypot(back.x - now[0], back.z - now[2])).toBeCloseTo(29.2, 1);
+    // unmarked, the same save is taken for one made beside the laid place: the guess the mark is for
+    const { round, ...unmarked } = w;
+    expect(round).toBe(true);
+    const guessed = shipNow(unmarked, T1, opts);
+    expect(Math.hypot(guessed.x - now[0], guessed.z - now[2])).toBeLessThan(15); // (inside the station's reach)
+    // a mark on a save with no place, or anything but true, is dropped
+    expect(readWhere({ ...w, place: null }).round).toBeUndefined();
+    expect(readWhere({ ...w, round: 'yes' }).round).toBeUndefined();
   });
   it('puts a save beside a deep star’s planet back at the same offset from where it is now, by default', () => {
     const id = DEEP_MOVERS[0];

@@ -21,13 +21,15 @@
 // besideOf(ship, bodies, t, was = null) → the id of the found body the ship is beside at t: `was` while
 //   the ship is still in that one's carry zone, else the one whose zone has all of the ship's motion
 //   that it is least far past the park of; null when none
-// createWorldCarry(bodies = WORLD_BODIES) → { step(ship, { here, going, t, dt }) → ship, beside(), frames(), reset() }
+// createWorldCarry(bodies = WORLD_BODIES) → { step(ship, { here, going, t, dt }) → ship, beside(), frames(), since(t), reset() }
 //   step: the ship carried from the last step's time to t (the same object when that is nothing,
 //   and on the first step: there is no time to carry from); here: the world it is at, going: where
 //   a trip is taking it (ids; anything that is no mover is no frame). With no `here`, the frame
 //   is the found body it is beside (besideOf, where the bodies were at the last step's time: after
 //   an hour away the ship is where its planet was, not where it is now); beside() is that body's id
-//   (the save's place, arrival/firstMinute.js), or null
+//   (the save's place, arrival/firstMinute.js), or null; since(t): a ship just put down where the worlds
+//   were at t (a spawn, placed by the worlds' clock), carried on its next step from t, not from that step's
+//   own time: on a slow first frame the world has gone on since it was placed beside it
 //
 // Why a deep star's planet is found and a world is not: the scene's `at` (ship.js's orbiting) is
 // the hand-made worlds' alone, and a deep star's planet is no place of its own to be at (no card,
@@ -90,6 +92,11 @@ export function createWorldCarry(bodies = WORLD_BODIES) {
     },
     beside: () => beside,
     frames: () => frames,
+    since(t) {
+      frames = [];
+      last = t;
+      beside = null;
+    },
     reset() {
       frames = [];
       last = null;

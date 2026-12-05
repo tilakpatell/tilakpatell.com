@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { STATIONS_ORBIT } from '../../universe/systems';
 import { MOVERS, PLACES, SECTORS, SECTOR_RADIUS, mapSectorOf as sectorOf, ringAt, systemOf } from '../../universe/shared/space'; // (the Curve's or the main map's: a neighbourhood's places are out in the Expanse)
 import { sectorAt } from '../../../lib/space/address.js';
 import { HOME_KEEP, KEEP_OUTS, clearOfKeepOuts, keepGap, keepOutsNear } from './keepOuts';
@@ -6,6 +7,9 @@ import { UNIVERSE } from './seed';
 import { fullSector } from './space';
 
 const ids = (rows) => rows.map((r) => r.id);
+// the worlds that go round with a ring of their own: every mover but the stations, whose ring lies
+// inside the home sphere (a station has no row: see below)
+const RINGED = MOVERS.filter((id) => systemOf(id).kind !== 'station');
 
 describe('keep-outs', () => {
   it('puts home first', () => {
@@ -26,11 +30,11 @@ describe('keep-outs', () => {
       expect(row.at).not.toBe(p.at);
       expect(row.ring, p.id).toBe(sys?.round ? sys.ring.r : undefined);
     }
-    expect(KEEP_OUTS.filter((k) => k.ring).map((k) => k.id).sort()).toEqual([...MOVERS].sort());
+    expect(KEEP_OUTS.filter((k) => k.ring).map((k) => k.id).sort()).toEqual([...RINGED].sort());
   });
 
   it('keeps a ring clear wherever on it the world is, and is made from where the world was laid, not where it is now', () => {
-    for (const id of MOVERS) {
+    for (const id of RINGED) {
       const row = KEEP_OUTS.find((k) => k.id === id && k.ring);
       for (const t of [0, 40_000, 1_800_000_123, 1_800_090_000]) {
         const at = ringAt(id, t);
@@ -85,6 +89,18 @@ describe('keep-outs', () => {
     expect(rows).toEqual([{ id: 'rickmorty', at: SECTORS.rickmorty.origin, r: SECTOR_RADIUS.rickmorty + 4000 }]);
   });
 
+  it('needs no row for the stations, which go round the home sun: their whole ring, three reaches wide, lies inside the home sphere', () => {
+    const stations = MOVERS.filter((id) => systemOf(id).kind === 'station');
+    expect(stations).toHaveLength(STATIONS_ORBIT ? 6 : 0);
+    for (const id of stations) {
+      const p = PLACES.find((o) => o.id === id && o.kind === 'station');
+      const { ring } = systemOf(id);
+      // the farthest a point of its band comes from the home sphere's middle, well inside it
+      expect(Math.hypot(Math.hypot(...[0, 2].map((k) => ring.centre[k])) + ring.r + 3 * p.reach, ring.centre[1]), id).toBeLessThan(HOME_KEEP / 10);
+      for (const t of [0, 1_800_000_123, 1_800_000_500]) expect(clearOfKeepOuts(ringAt(id, t), 3 * p.reach, [KEEP_OUTS[0]]), id).toBe(false);
+    }
+  });
+
   it('has no row for a station or for a place inside the pocket', () => {
     const wanted = PLACES.filter((p) => p.kind !== 'station' && sectorOf(...p.at) === 'main');
     // home, one per wanted place, and the pocket: nothing else
@@ -107,7 +123,7 @@ describe('keep-outs', () => {
 
   it('has nothing generated in a ring’s band: no system of the old layer or the new, no wonder, no station, no thing', () => {
     const rings = KEEP_OUTS.filter((k) => k.ring);
-    expect(rings.length).toBe(MOVERS.length);
+    expect(rings.length).toBe(RINGED.length);
     // (a ring fits in its star's sector, universe/worldRings.test.js, and is level: its band is all in that one cube)
     const sectors = new Map(rings.map((k) => [sectorAt(...k.at).join(','), sectorAt(...k.at)]));
     for (const [sx, sy, sz] of sectors.values()) {
