@@ -1110,10 +1110,13 @@ html.meeseeks-shake main { animation: meeseeks-shake 0.8s cubic-bezier(0.3, 0.7,
    as the !text-white it replaces was, so the theme rules above can't win.) */
 .on-photo .display { color: #ffffff !important; }
 
-/* The bar's right cluster by touch: each small button's unseen pad reaches
-   44px wide as well as tall (index.css gives it 40). The colours' dot, with
-   its name let go, is a 36px button like the icons beside it. */
-@media (pointer: coarse) {
-  .nav-bar :is(.nav-icon, .nav-search)::after { inset: -4px; }
-}
+/* The bar's right cluster by touch: each small button is a true 44px wide
+   (its pill is drawn that wide; the bar lets go of something sooner if it
+   must, navFit.js), with an unseen pad above and below only, so no button's
+   pad reaches into its neighbour. The colours' dot, with its name let go, is
+   a 36px button by mouse like the icons beside it. */
 .nav-search.theme-dot { min-width: 36px; justify-content: center; }
+@media (pointer: coarse) {
+  .nav-bar :is(.nav-icon, .nav-search) { min-width: 44px; justify-content: center; }
+  .nav-bar :is(.nav-icon, .nav-search)::after { inset: -4px 0; }
+}

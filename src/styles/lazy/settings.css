@@ -110,7 +110,13 @@
 /* the section list: a row of chips over the body, until there is room for a column */
 .settings-rail { display: flex; flex: none; gap: 8px; overflow-x: auto; padding: 12px 20px; border-bottom: 1px solid var(--border); scrollbar-width: none; }
 .settings-rail::-webkit-scrollbar { display: none; }
+/* (a jump is its own height, 36 by mouse and 44 by touch, with no pad: the
+   list stacks them, and the house chip's pad would reach into the one below) */
 .settings-jump { flex: none; min-height: 36px; white-space: nowrap; }
+.settings-jump.settings-jump::after { content: none; }
+@media (pointer: coarse) {
+  .settings-rail .settings-jump.settings-jump { min-height: 44px; } /* (twice: over the column's 36 below) */
+}
 .settings-jump:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
 .settings-sheet .settings-body { flex: 1; min-height: 0; container-type: inline-size; }
