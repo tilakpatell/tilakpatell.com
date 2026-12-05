@@ -28,11 +28,12 @@ import { STAGE } from './stage';
 import { CHART_VIEWS, DESTINATIONS } from '../nav';
 import { BELT, HOME_RADIUS, SECTORS, SUN } from '../layout';
 import { byId } from '../universes';
-import { NEIGHBOURHOODS, neighbourhoodById } from '../neighbourhoods';
+import { neighbourhoodById } from '../neighbourhoods';
 import { canonicalPlace } from '../places/ids';
 import { CHART_WORDS } from '../words';
 import { CHART, createView, levelOf } from './projection';
 import { generatedMarks } from '../places/genMarks';
+import { GROUP, GROUPS, groupOf } from './groups';
 
 const ALL = ['system', 'neighbourhood', 'universe'];
 // (the Curve's moons are its own chart's: from outside it, its name stands for them)
@@ -57,17 +58,20 @@ const placeMark = (d) => {
     shape,
     reach: d.reach,
     pickable: true,
+    // (the part of space it belongs to: named when that's open on the chart, a light in it when it's closed, groups.js)
+    group: groupOf(d.id),
   });
 };
 
+const PRIORITY_OF = { 'chart:core': 92, 'chart:home': 90, 'chart:curve': 85 };
 export const HAND_MARKS = Object.freeze([
   ...DESTINATIONS.filter((d) => d.kind !== 'system').map(placeMark),
   // (prefixed: 'home' is already a station's id)
   Object.freeze({ id: 'chart:sun', kind: 'sun', name: '', at: SUN.at, priority: 95, color: '#ffbf5e', levels: ALL, shape: 'sun', reach: SUN.r, pickable: false }),
-  Object.freeze({ id: 'chart:home', kind: 'region', name: CHART_VIEWS.home.name, at: [0, 0, 0], priority: 90, color: '#9fd8ff', levels: ['neighbourhood', 'universe'], shape: 'dot', pickable: false }),
-  // (each neighbourhood's name over its middle, from far enough out to see it whole)
-  ...NEIGHBOURHOODS.map((n) => Object.freeze({ id: `chart:${n.id}`, kind: 'region', name: n.name, at: n.centre, priority: 80, color: '#9fd8ff', levels: ['neighbourhood', 'universe'], shape: 'dot', pickable: false })),
-  Object.freeze({ id: 'chart:curve', kind: 'region', name: CHART_VIEWS.rickmorty.name, at: SECTORS.rickmorty.origin, priority: 85, color: '#9fd8ff', levels: ['neighbourhood', 'universe'], shape: 'dot', pickable: false }),
+  // (each part of space's name over its middle, groups.js: the Core, the home system (prefixed: 'home' is a station's
+  // id), the neighbourhoods and the Curve. At every level: whether one is on the chart is its group's to say, by its
+  // size on the page. `sub` is what's in it, said beside its name while it's closed)
+  ...GROUPS.map((g) => Object.freeze({ id: g.id, kind: 'region', name: g.name, sub: g.sub, at: g.at, priority: PRIORITY_OF[g.id] ?? 80, color: '#9fd8ff', levels: ALL, shape: 'dot', reach: g.radius, pickable: false, group: g.parent })),
 ]);
 const BY_ID = new Map(HAND_MARKS.map((m) => [m.id, m]));
 export const markById = (id) => BY_ID.get(id) ?? null;
@@ -125,17 +129,22 @@ function wayBack(c) {
 
 // the chart's region names, each a button: the mark's id → the view it opens
 // (CHART_VIEWS' own, or a neighbourhood's, zoomed in on it)
-export const REGION_OF = Object.freeze({ 'chart:home': 'home', 'chart:curve': 'rickmorty', ...Object.fromEntries(NEIGHBOURHOODS.map((n) => [`chart:${n.id}`, n.id])) });
+export const REGION_OF = Object.freeze(Object.fromEntries(GROUPS.map((g) => [g.id, g.key])));
 // (every view the nav map is sent to is the stage's: through its camera, at its tilt)
 const LENS = { lens: STAGE.lens, pitch: STAGE.pitch };
-const NEIGHBOURHOOD_RANGE = 30000; // (a neighbourhood's places a few thousand apart, all on the chart, its names apart)
-
+// A neighbourhood opens GROUP.fit times as wide as it reaches (groups.js): its
+// places all on the chart, and wide enough on any stage, a phone's too, that
+// it's open and they're named. The Core opens on all of it, a little past its edge.
+const CORE_FIT = 1.4;
+const GROUP_BY_KEY = Object.fromEntries(GROUPS.map((g) => [g.key, g]));
 export function presetView(id, ship) {
-  const n = neighbourhoodById(id);
-  if (n) return createView({ ...LENS, focus: [...n.centre], range: NEIGHBOURHOOD_RANGE, follow: false });
-  const c = CHART_VIEWS[id] ?? CHART_VIEWS.all;
   const y = Number.isFinite(ship?.y) ? ship.y : 0;
-  return createView({ ...LENS, focus: [c.origin[0], y, c.origin[2]], range: c.r, follow: false });
+  const c = CHART_VIEWS[id];
+  if (c) return createView({ ...LENS, focus: [c.origin[0], y, c.origin[2]], range: c.r, follow: false });
+  const g = GROUP_BY_KEY[id];
+  if (!g) return presetView('all', ship);
+  const n = neighbourhoodById(id);
+  return createView({ ...LENS, focus: n ? [...n.centre] : [g.at[0], y, g.at[2]], range: g.radius * (g.plain ? CORE_FIT : GROUP.fit), follow: false });
 }
 
 const curveFrom = (f) => Math.hypot(f[0] - SECTORS.rickmorty.origin[0], f[2] - SECTORS.rickmorty.origin[2]);

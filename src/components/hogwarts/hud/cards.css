@@ -31,20 +31,24 @@
 }
 
 /* the Hat’s question: the kit’s Screen inside a card the size of a page */
+/* (sized by the column's height as well as its width, with room under it for
+   what the Hat says, so a short screen keeps all four answers in view; its
+   words sized by the card's own width, cqi, as the boxes are placed in it) */
 .hp-sorting {
   top: max(var(--hud-under, 72px), 12vh);
-  width: min(92vw, 820px);
+  width: min(100%, 820px, calc((100cqh - 5.5rem) * 1000 / 560));
   aspect-ratio: 1000 / 560;
   overflow: hidden;
+  container-type: inline-size;
 }
 .hp-sorting[data-tall] {
-  width: min(94vw, 460px);
+  width: min(100%, 460px, calc((100cqh - 6.5rem) * 600 / 900));
   aspect-ratio: 600 / 900;
   top: max(var(--hud-under, 64px), 8vh);
 }
 .hp-sorting .hud-screen { color: var(--hp-ink); }
-.hp-sorting [data-id='hp-sorting/eyebrow'] { font-size: clamp(0.72rem, 1.4vw, 0.85rem); letter-spacing: 0.14em; text-transform: uppercase; color: var(--hp-ink-soft); align-items: center; }
-.hp-sorting [data-id='hp-sorting/ask'] { font-size: clamp(1rem, 2.3vw, 1.45rem); line-height: 1.3; font-weight: 600; align-items: flex-start; }
+.hp-sorting [data-id='hp-sorting/eyebrow'] { font-size: clamp(0.72rem, 1.7cqi, 0.85rem); letter-spacing: 0.14em; text-transform: uppercase; color: var(--hp-ink-soft); align-items: center; }
+.hp-sorting [data-id='hp-sorting/ask'] { font-size: clamp(0.9rem, 2.7cqi, 1.45rem); line-height: 1.3; font-weight: 600; align-items: flex-start; }
 .hp-sorting [data-id='hp-sorting/ask'] .hud-screen-text { white-space: normal; line-height: 1.3; align-items: flex-start; }
 .hp-sorting .hud-screen-cell {
   border: 1px solid rgb(90 70 48 / 0.4);
@@ -58,7 +62,7 @@
   padding: 0 1rem;
   font-family: Georgia, 'Times New Roman', serif;
   font-weight: 500;
-  font-size: clamp(0.82rem, 1.6vw, 1rem);
+  font-size: clamp(0.78rem, 1.95cqi, 1rem);
   letter-spacing: 0;
   line-height: 1.3;
   text-align: left;
@@ -170,8 +174,6 @@
   text-align: center;
 }
 .hud-bubble.hp-said > div::after { display: none; }
-/* (while the wand is said on its card at the foot, what's said sits over it) */
-.hud:has(.hp-wand) .hud-bubble.hp-said { bottom: calc(var(--hud-foot, 88px) + 8.5rem); }
 .hud-bubble.hp-said b { display: block; font: 700 0.74rem/1.2 Cinzel, Georgia, serif; letter-spacing: 0.12em; text-transform: uppercase; color: var(--hp-house, #6b4a2a); margin-bottom: 0.2rem; }
 .hp-tools { display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; }
 
@@ -210,4 +212,55 @@
 .hp-word-close { padding: 0 0.7rem; color: var(--hp-ink); background: transparent; border: 1px solid rgb(90 70 48 / 0.4); }
 @media (pointer: coarse) {
   .hp-word-input, .hp-word-say, .hp-word-close { min-height: 44px; }
+}
+
+/* a phone held upright: the card's tall shape, its words a larger share of its width */
+.hp-sorting[data-tall] [data-id='hp-sorting/ask'] { font-size: clamp(0.95rem, 4.4cqi, 1.35rem); }
+.hp-sorting[data-tall] .hud-screen-label { font-size: clamp(0.8rem, 3.4cqi, 1rem); }
+
+/* The Sorting's column: the question or the house, what is said under it,
+   the wand's card at the foot. One column, so on a short screen none of them
+   lies over another (the Hat's lines sat on the answers and on the house). */
+.hp-stack {
+  position: absolute;
+  top: max(var(--hud-under, 72px), 8vh);
+  bottom: calc(var(--hud-foot, 16px) + 0.5rem);
+  left: var(--hud-pad-l, 1rem);
+  right: var(--hud-pad-r, 1rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  pointer-events: none;
+  container-type: size;
+}
+.hp-stack > .hp-card,
+.hp-stack > .hud-bubble.hp-said {
+  position: relative;
+  top: auto;
+  bottom: auto;
+  left: auto;
+  translate: none;
+  flex: 0 0 auto;
+}
+.hp-stack > .hp-card,
+.hp-stack > .hud-bubble.hp-said,
+.hp-stack > .hud-bubble.hp-said > div { max-width: 100%; }
+/* (a narrow screen: the column as wide as it, so it ends over the guide's corner, not beside it) */
+@media (max-width: 639px) {
+  .hp-stack { bottom: var(--guide-clear, 5rem); }
+}
+.hp-stack > .hp-wand { margin-top: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .hp-stack > .hp-sorted { animation-name: hp-stacked-in; }
+}
+@keyframes hp-stacked-in { from { opacity: 0; translate: 0 8px; } }
+/* (a short screen: the house said smaller, so it, the Hat's line and the wand's card all fit) */
+@container (max-height: 26rem) {
+  .hp-stack > .hp-sorted { padding: 0.8rem 1.2rem 0.8rem; }
+  .hp-stack .hp-sorted-house { font-size: 1.8rem; margin-bottom: 0.3rem; }
+  .hp-stack .hp-sorted-line,
+  .hp-stack .hp-sorted-entry { font-size: 0.85rem; line-height: 1.35; margin-top: 0.25rem; }
+  .hp-stack > .hp-wand { padding: 0.55rem 1rem 0.6rem; }
+  .hp-stack .hp-wand-said { font-size: 0.92rem; }
 }

@@ -11,6 +11,12 @@
 // (0) towards the side, turned `yaw` about the vertical.
 //
 // CAMERA
+// liftOf(h) → how far over the plane a height is drawn, in ranges: its own
+//   height while that's small, never more than CAMERA.lift. The chart is a
+//   board: a place is where its foot stands on it, and its stem says up or
+//   down and roughly how far, not the true height, which from a ship a
+//   thousand lengths over the disc hung the whole home system off the stage
+//   on stems that crossed one another (docs/decisions/2026-12-05-the-nav-map-names-by-groups.md)
 // cameraProject(view, at) → { u, v, foot, depth, inside, scale, seen }
 //   (chart units: a point one range to the side of the focus is at u = 1;
 //   foot is the point under or over it on the focus's level; depth is how
@@ -32,7 +38,9 @@ export const CAMERA = {
   far: 7, // (the plane's reach from the focus, in ranges, that a hand can be over)
   close: 40, // (the nearest the chart closes in: a station a couple of hundred pixels across, a world many more, the ship beside them the smaller)
   reach: 48000000, // (the furthest the chart pulls out: four hundred sectors to a range, the Core a knot of lights in the middle of it)
+  lift: 0.1, // (the longest a stem is drawn, in ranges: about forty pixels at the focus, a height to read and no more)
 };
+export const liftOf = (h) => (Number.isFinite(h) ? CAMERA.lift * Math.tanh(h / CAMERA.lift) + 0 : 0);
 
 const turned = (view, at) => {
   const f = view.focus;
@@ -41,7 +49,7 @@ const turned = (view, at) => {
   const dz = (at[2] - f[2]) / view.range;
   const c = Math.cos(view.yaw);
   const s = Math.sin(view.yaw);
-  return { a: dx * c - dz * s, b: dx * s + dz * c, y: dy, flat: Math.hypot(dx, dz) };
+  return { a: dx * c - dz * s, b: dx * s + dz * c, y: liftOf(dy), flat: Math.hypot(dx, dz) };
 };
 
 export function cameraProject(view, at) {

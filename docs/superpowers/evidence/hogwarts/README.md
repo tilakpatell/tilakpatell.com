@@ -1245,3 +1245,15 @@ What this leaves in place is a check that a room enters with a clean console. `C
 | astronomy | 0 |
 
 Page errors: none. The warnings logged are the software renderer’s own, which every world says in this container: WebGL’s ReadPixels format and stalls, “WebGPU is not available”, a missing `uv` attribute and a `roughness` set on a Lambert material.
+
+## The arrival’s Sorting and the ride’s frame on a short screen (`claude/hogwarts-intro-9`, 2026-12-05)
+
+The whole arrival watched as a first visitor at 960 × 540 on low and on high (high forced with `?quality=high`: in this container the runtime floors to low otherwise), a replay from the Menu with Enter at the platform, and the Sorting at 960 × 540, 1440 × 900 and a 390 × 844 window. Before on the left, after on the right.
+
+**The Sorting’s text.** The Hat’s lines lay over the question’s answers and over the house’s card, the card ran off the foot of a 540-high screen with two answers out of sight, and the “Sorted” achievement and the house’s toast came down over the card. The cards, what is said and the wand’s card now stand in one column, the question’s card sized to the height left; the achievement and the toast wait for the house’s card to go.
+![](intro9-sorting-ask.webp)
+![](intro9-sorting-house.webp)
+![](intro9-sorting-phone.webp)
+
+**The ride’s frame.** The letterbox’s bars hung over half the Menu and half the “Enter Straight to the castle” prompt; the house scarf hung over the Menu once sorted. The top row and the foot now stand inside the bars, and the right edge keeps the scarf’s width clear.
+![](intro9-letterbox.webp)
