@@ -95,7 +95,41 @@ try {
   await page.mouse.click(vw / 2, vh / 2);
   await page.waitForTimeout(4000);
   for (const s of subjects) {
-    if (s === 'houses') {
+    if (s === 'broom-side') {
+      // you on your broom as play/you.js sits you (the broom's group the seat, the figure SEAT_DROP under it), side on
+      await page.evaluate(async () => {
+        const H = window.__HOGWARTS__;
+        H.time(11);
+        const { figure } = await import('/src/components/hogwarts/cast/figures.js');
+        const { makeProp } = await import('/src/components/hogwarts/play/props.js');
+        const g = (x, z) => H.world.grounds.groundAt(x, z);
+        const y = g(190, -20) + 1.2;
+        const broom = makeProp('broom', { rt: window.__RUNTIME__ });
+        // (a group as the broom's own is, so the script needs no three of its own)
+        const rideGroup = new broom.constructor();
+        broom.position.z = 0.3;
+        rideGroup.add(broom);
+        rideGroup.position.set(190, y, -20);
+        rideGroup.rotation.y = Math.PI / 2;
+        H.world.scene.add(rideGroup);
+        const f = figure('firstyear', { rt: window.__RUNTIME__, seed: 3, house: 'slytherin' });
+        await f.ready;
+        f.group.position.set(0, -(window.__SEAT_DROP ?? 0.5), 0);
+        rideGroup.add(f.group);
+        f.set({ base: 'sit.idle', speed: 0, side: 0 });
+        let last = performance.now();
+        const tick = () => {
+          const now = performance.now();
+          f.tick(Math.min(0.1, (now - last) / 1000));
+          last = now;
+          window.requestAnimationFrame(tick);
+        };
+        tick();
+        H.view([190, y + 0.2, -17.6], [190, y - 0.1, -20]);
+      });
+      await page.waitForTimeout(6000);
+      await strip(page, 'broom-side');
+    } else if (s === 'houses') {
       // the player's own figure in each house's trim, side by side, facing the eye from two and a half metres
       await page.evaluate(async () => {
         const H = window.__HOGWARTS__;
