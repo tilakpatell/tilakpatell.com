@@ -7,8 +7,9 @@
 // (./frames.js). What hangs where is the rules’ (rules/paintings.js).
 //
 //   createGallery({ frames, kit, renderer, tier, rt }) → { group, show(frameId, subjectId), ready, count, dispose() }
-//     frames: [{ id, at, ry, w, h, subject, frame?, flip?, fine?, group?, also? }] (rules/paintings.js’s hang()
-//       gives subject, w, h and flip; frame defaults to frameFor’s)
+//     frames: [{ id, at, ry, w, h, subject, frame?, flip?, fine?, group?, also?, glow? }] (rules/paintings.js’s hang()
+//       gives subject, w, h and flip; frame defaults to frameFor’s; glow: the picture lit from within by so much,
+//       for one that must read where a room lights no lamp near it)
 //     show: a frame shows another subject in its atlas (the wanderer gone, a sitter asleep, eyes turned)
 //     ready: a promise, settled when every atlas is on the walls
 
@@ -48,6 +49,9 @@ export function createGallery({ frames, kit, renderer = null, tier = 'high', rt 
     // (varnished: a highlight that moves over the paint as you pass, the varnish laid on unevenly so it breaks up;
     // the canvas's weave and cracks are in the painting itself, brush.js's age())
     mat.roughnessNode = mix(float(0.24), float(0.44), mx_noise_float(positionWorld.mul(3.1)).mul(0.5).add(0.5));
+    // (a picture that glows: its own paint again, as light, by its glow; only an atlas holding one carries it)
+    const glows = hung.some((f) => where[f.id] === k && f.glow);
+    if (glows) mat.emissiveNode = node.mul(attribute('aGlow', 'float'));
     const part = { job, mat, node, meshes: [], tex: null };
     for (const oval of [false, true]) {
       const list = hung.filter((f) => where[f.id] === k && (f.frame === 'oval') === oval);
@@ -56,6 +60,7 @@ export function createGallery({ frames, kit, renderer = null, tier = 'high', rt 
       const rects = new Float32Array(list.length * 4);
       const attr = new THREE.InstancedBufferAttribute(rects, 4);
       geo.setAttribute('aRect', attr);
+      if (glows) geo.setAttribute('aGlow', new THREE.InstancedBufferAttribute(Float32Array.from(list, (f) => f.glow ?? 0), 1));
       const mesh = new THREE.InstancedMesh(geo, mat, list.length);
       mesh.name = `pictures:${k}${oval ? ':oval' : ''}`;
       list.forEach((f, i) => {
