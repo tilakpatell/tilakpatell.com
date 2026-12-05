@@ -66,7 +66,8 @@ const BLOOM = 0.32; // the glow's strength, only over what's brighter than white
 const BLOOM_MAX_SIDE = 640; // pixels in the largest blur target
 const FOV = 50;
 const VIEWS = {
-  gate: { target: new THREE.Vector3(0, 3.6, 0), yaw: 0, pitch: 0.1, dist: 22, yawMax: 1.05, pitchMin: 0.0, pitchMax: 0.55, distMin: 8, distMax: 36 },
+  // (from the same eye, 5.8 m up, aimed a little higher: the whole gopuram stands under the title with dusk between)
+  gate: { target: new THREE.Vector3(0, 4.6, 0), yaw: 0, pitch: 0.055, dist: 22, yawMax: 1.05, pitchMin: 0.0, pitchMax: 0.55, distMin: 8, distMax: 36 },
   universe: { target: new THREE.Vector3(0, 2.2, 0), yaw: 0.6, pitch: 0.34, dist: 50, yawMax: Infinity, pitchMin: 0.04, pitchMax: 1.25, distMin: 6, distMax: 95 },
 };
 const angleTo = (from, to) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from));

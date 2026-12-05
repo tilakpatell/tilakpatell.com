@@ -1,0 +1,116 @@
+/* global window */
+// A contact sheet of generated planets as the universe draws them from space:
+// each one's look (lib/space/planetLook.js) on the galaxy's body shader
+// (components/galaxy/bodies.js's buildBody), lit from the upper left, with
+// its clouds and air. The first rows are the same draw as
+// scripts/planet-contact-sheet.mjs (its seed and count), so the two sheets
+// line up; the last rows are whole systems, each planet beside its moons,
+// for judging siblings and moons apart.
+//
+//   node scripts/planet-look-sheet.mjs [--count 24] [--seed 1] [--systems 4] [--out lab/planets/looks]
+//
+// Through a dev server it starts itself (Vite, port 5197) and Chromium's
+// software GL; writes <out>/discs.png and <out>/index.json. lab/* is
+// git-ignored, so nothing it writes is committed.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
+import { chromium } from 'playwright-core';
+
+const ROOT = fileURLToPath(new URL('..', import.meta.url));
+const arg = (name, fallback) => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i > 0 ? process.argv[i + 1] : fallback;
+};
+const COUNT = Number(arg('count', 24));
+const SEED = Number(arg('seed', 1));
+const SYSTEMS = Number(arg('systems', 4));
+const OUT = arg('out', 'lab/planets/looks');
+const PORT = 5197;
+const LANDABLE = new Set(['rock', 'ice', 'desert', 'forest', 'lava', 'ocean']);
+const COLS = 8;
+const DISC = 200;
+const CAPTION = 34;
+
+const { createServer } = await import('vite');
+const vite = await createServer({ root: ROOT, server: { port: PORT, strictPort: true, host: '127.0.0.1' }, logLevel: 'error' });
+await vite.listen();
+let browser;
+try {
+  const { PLANETS } = await vite.ssrLoadModule('/src/components/expanse/flight/planets.js');
+  const { makeSector } = await vite.ssrLoadModule('/src/components/expanse/gen/sector.js');
+  const { UNIVERSE } = await vite.ssrLoadModule('/src/components/expanse/gen/seed.js');
+  const { seeded } = await vite.ssrLoadModule('/src/lib/seeded.js');
+  const { planetRowOf, moonRowOf } = await vite.ssrLoadModule('/src/lib/space/planetLook.js');
+  const { moonsOf } = await vite.ssrLoadModule('/src/components/expanse/gen/systems.js');
+
+  // ── choosing: the contact sheet's draw, then whole systems ──
+  const rnd = seeded(SEED);
+  const roster = new Set(PLANETS.map((p) => p.id));
+  const rows = [];
+  const seen = new Set();
+  for (let tries = 0; rows.length < COUNT && tries < COUNT * 200; tries++) {
+    const sx = Math.floor(rnd() * 61) - 30;
+    const sz = Math.floor(rnd() * 61) - 30;
+    if ((sx === 0 || sx === 1) && sz === 0) continue;
+    const systems = makeSector(UNIVERSE, sx, sz).systems;
+    if (!systems.length) continue;
+    const s = systems[Math.floor(rnd() * systems.length)];
+    const p = s.planets[Math.floor(rnd() * s.planets.length)];
+    const id = p.id.toLowerCase();
+    if (!LANDABLE.has(p.type) || roster.has(id) || seen.has(id)) continue;
+    seen.add(id);
+    rows.push({ row: planetRowOf(p), label: `${p.name} · ${p.type}` });
+  }
+  const groups = [];
+  const srnd = seeded(SEED + 7);
+  for (let tries = 0; groups.length < SYSTEMS && tries < 400; tries++) {
+    const sx = Math.floor(srnd() * 61) - 30;
+    const sz = Math.floor(srnd() * 61) - 30;
+    const systems = makeSector(UNIVERSE, sx, sz).systems.filter((s) => s.planets.length >= 4 && s.planets.some((p) => p.moons > 0));
+    if (!systems.length) continue;
+    const s = systems[Math.floor(srnd() * systems.length)];
+    const group = [];
+    for (const p of s.planets) {
+      group.push({ row: planetRowOf(p), label: `${p.name} · ${p.type}` });
+      for (const m of p.moons > 0 ? moonsOf(p) : []) if (group.length < COLS * 2) group.push({ row: moonRowOf(m, p), label: `↳ ${m.name ?? 'moon'} · ${m.type}`, moon: true });
+    }
+    groups.push({ name: s.name, items: group.slice(0, COLS * 2) });
+  }
+
+  // ── drawing, in the page ──
+  browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const page = await browser.newPage({ viewport: { width: DISC, height: DISC } });
+  page.on('pageerror', (e) => console.error('page:', e.message));
+  await page.goto(`http://127.0.0.1:${PORT}/scripts/fixtures/planet-look-sheet.html`);
+  await page.waitForFunction(() => window.__LOOKS__?.ready === true, null, { timeout: 120000 });
+  const shot = async (item) => {
+    await page.evaluate(({ row, moon }) => window.__LOOKS__.show(row, moon), item);
+    return page.screenshot({ type: 'png' });
+  };
+
+  const out = `${ROOT}${OUT}`;
+  mkdirSync(out, { recursive: true });
+  const esc = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+  const cap = (text, colour = '#ddd') =>
+    Buffer.from(`<svg width="${DISC}" height="${CAPTION}" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#111"/><text x="6" y="21" font-family="sans-serif" font-size="13" fill="${colour}">${esc(text.slice(0, 30))}</text></svg>`);
+  const tiles = [];
+  let row = 0;
+  const place = async (items) => {
+    for (const [i, it] of items.entries()) {
+      const left = (i % COLS) * DISC;
+      const top = (row + Math.floor(i / COLS)) * (DISC + CAPTION);
+      tiles.push({ input: await shot(it), left, top }, { input: cap(it.label, it.moon ? '#9ab' : '#ddd'), left, top: top + DISC });
+    }
+    row += Math.ceil(items.length / COLS);
+  };
+  await place(rows);
+  for (const g of groups) await place(g.items);
+  const sheet = sharp({ create: { width: COLS * DISC, height: row * (DISC + CAPTION), channels: 3, background: '#000' } });
+  await sheet.composite(tiles).png().toFile(`${out}/discs.png`);
+  writeFileSync(`${out}/index.json`, `${JSON.stringify({ planets: rows.map((r) => r.label), systems: groups.map((g) => ({ name: g.name, items: g.items.map((x) => x.label) })) }, null, 2)}\n`);
+  console.log(`${OUT}: ${rows.length} planets, ${groups.length} systems`);
+} finally {
+  await browser?.close();
+  await vite.close();
+}

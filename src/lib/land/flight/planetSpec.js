@@ -44,7 +44,9 @@ import { PLANE_CLIMATE, SEEDED_EXPANSE, TYPE_BIOMES, TYPE_LOOK, WORLDS, expand, 
 // (3: the generated planets' land made again, ./characters.js: ranges cut by valleys, dunes,
 // craters, mesas, canyons and terraces of their own, a shore at the water. The fifty's ground
 // did not move, so their hash is version 2's.)
-export const TERRAIN_VERSION = 3;
+// (4: each generated planet's own biomes, climate patchwork and size of land, ./biomeSets.js and
+// ./characters.js's scale. The fifty's ground did not move.)
+export const TERRAIN_VERSION = 4;
 
 export { TYPE_BIOMES };
 

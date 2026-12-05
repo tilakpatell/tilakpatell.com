@@ -1,0 +1,4819 @@
+{
+ "when": "2026-12-05",
+ "phone": false,
+ "view": "1280x800",
+ "runs": [
+  {
+   "tier": "low",
+   "places": [
+    {
+     "id": "gate",
+     "what": "the temple gate, as the world opens",
+     "calls": 69,
+     "callsMax": 69,
+     "triangles": 372074,
+     "points": 140,
+     "textures": 61,
+     "geometries": 81,
+     "programs": 80,
+     "heapMB": 111,
+     "lights": {
+      "point": 3,
+      "spot": 0,
+      "directional": 2,
+      "other": 0,
+      "shadows": 0
+     },
+     "eye": [
+      0,
+      5.8,
+      21.9
+     ],
+     "newKB": 8672,
+     "assetKB": 8672,
+     "codeKB": 33517,
+     "otherKB": 0,
+     "mode": "gate",
+     "parts": [
+      {
+       "part": "Sketchfab_Scene",
+       "calls": 23,
+       "triangles": 83311
+      },
+      {
+       "part": "9:Group[11]",
+       "calls": 11,
+       "triangles": 87084
+      },
+      {
+       "part": "13:Group[7]",
+       "calls": 7,
+       "triangles": 47992
+      },
+      {
+       "part": "22:Group[5]",
+       "calls": 5,
+       "triangles": 53040
+      },
+      {
+       "part": "21:Group[4]",
+       "calls": 4,
+       "triangles": 48064
+      },
+      {
+       "part": "14:Group[3]",
+       "calls": 3,
+       "triangles": 29020
+      },
+      {
+       "part": "12:Group[3]",
+       "calls": 3,
+       "triangles": 14392
+      },
+      {
+       "part": "15:Group[3]",
+       "calls": 3,
+       "triangles": 4054
+      },
+      {
+       "part": "4:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2552
+      },
+      {
+       "part": "0:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 2208
+      },
+      {
+       "part": "18:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 224
+      },
+      {
+       "part": "5:Mesh(CircleGeometry)",
+       "calls": 1,
+       "triangles": 64
+      },
+      {
+       "part": "17:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 32
+      },
+      {
+       "part": "16:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 32
+      },
+      {
+       "part": "6:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "7:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "19:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 1,
+       "triangles": 1
+      }
+     ],
+     "fetched": [
+      "/models/dickansh/palm.glb 1346 KB",
+      "/models/dickansh/ganesha.glb 1245 KB",
+      "/models/dickansh/kit.glb 856 KB",
+      "/models/dickansh/nandi.glb 521 KB",
+      "/cc0/galaxy/redsoil/normal.webp 475 KB",
+      "/cc0/galaxy/bark/color.webp 380 KB"
+     ]
+    },
+    {
+     "id": "island",
+     "what": "the island from its circle",
+     "calls": 130,
+     "callsMax": 139,
+     "triangles": 254209,
+     "points": 840,
+     "textures": 127,
+     "geometries": 303,
+     "programs": 119,
+     "heapMB": 113,
+     "lights": {
+      "point": 5,
+      "spot": 0,
+      "directional": 3,
+      "other": 0,
+      "shadows": 0
+     },
+     "eye": [
+      31,
+      18.9,
+      35.5
+     ],
+     "newKB": 0,
+     "assetKB": 8672,
+     "codeKB": 34204,
+     "otherKB": 0,
+     "mode": "universe",
+     "parts": [
+      {
+       "part": "9:Group[127]",
+       "calls": 51,
+       "triangles": 81110
+      },
+      {
+       "part": "18:Group[21]",
+       "calls": 18,
+       "triangles": 27844
+      },
+      {
+       "part": "16:Group[8]",
+       "calls": 14,
+       "triangles": 6468
+      },
+      {
+       "part": "14:Group[9]",
+       "calls": 13,
+       "triangles": 76
+      },
+      {
+       "part": "10:Group[16]",
+       "calls": 8,
+       "triangles": 18402
+      },
+      {
+       "part": "11:Group[14]",
+       "calls": 7,
+       "triangles": 15948
+      },
+      {
+       "part": "5:Group[6]",
+       "calls": 6,
+       "triangles": 14104
+      },
+      {
+       "part": "17:Group[7]",
+       "calls": 4,
+       "triangles": 45066
+      },
+      {
+       "part": "19:Group[31]",
+       "calls": 4,
+       "triangles": 10868
+      },
+      {
+       "part": "20:Group[17]",
+       "calls": 4,
+       "triangles": 7252
+      },
+      {
+       "part": "12:Instanced(BufferGeometry)",
+       "calls": 3,
+       "triangles": 26496
+      },
+      {
+       "part": "7:Mesh(ConeGeometry)",
+       "calls": 1,
+       "triangles": 4512
+      },
+      {
+       "part": "6:Mesh(TorusGeometry)",
+       "calls": 1,
+       "triangles": 3200
+      },
+      {
+       "part": "0:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 2208
+      },
+      {
+       "part": "8:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 320
+      },
+      {
+       "part": "21:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "13:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 1,
+       "triangles": 1
+      }
+     ],
+     "fetched": []
+    },
+    {
+     "id": "exhibit",
+     "what": "the first exhibit, close",
+     "calls": 110,
+     "callsMax": 110,
+     "triangles": 226347,
+     "points": 4200,
+     "textures": 149,
+     "geometries": 303,
+     "programs": 136,
+     "heapMB": 137,
+     "lights": {
+      "point": 5,
+      "spot": 0,
+      "directional": 3,
+      "other": 0,
+      "shadows": 0
+     },
+     "eye": [
+      0,
+      4.8,
+      8.5
+     ],
+     "newKB": 0,
+     "assetKB": 8672,
+     "codeKB": 34204,
+     "otherKB": 0,
+     "mode": "universe",
+     "parts": [
+      {
+       "part": "9:Group[127]",
+       "calls": 40,
+       "triangles": 78028
+      },
+      {
+       "part": "22:Group[34]",
+       "calls": 24,
+       "triangles": 15432
+      },
+      {
+       "part": "14:Group[9]",
+       "calls": 13,
+       "triangles": 76
+      },
+      {
+       "part": "10:Group[16]",
+       "calls": 6,
+       "triangles": 18398
+      },
+      {
+       "part": "5:Group[6]",
+       "calls": 6,
+       "triangles": 14104
+      },
+      {
+       "part": "11:Group[14]",
+       "calls": 5,
+       "triangles": 15944
+      },
+      {
+       "part": "17:Group[7]",
+       "calls": 4,
+       "triangles": 45066
+      },
+      {
+       "part": "12:Instanced(BufferGeometry)",
+       "calls": 3,
+       "triangles": 26496
+      },
+      {
+       "part": "7:Mesh(ConeGeometry)",
+       "calls": 1,
+       "triangles": 4512
+      },
+      {
+       "part": "6:Mesh(TorusGeometry)",
+       "calls": 1,
+       "triangles": 3200
+      },
+      {
+       "part": "16:Group[8]",
+       "calls": 1,
+       "triangles": 2560
+      },
+      {
+       "part": "0:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 2208
+      },
+      {
+       "part": "8:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 320
+      },
+      {
+       "part": "21:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "19:Group[31]",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "13:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 1,
+       "triangles": 1
+      }
+     ],
+     "fetched": []
+    },
+    {
+     "id": "list",
+     "what": "the list, open in Word",
+     "calls": 63,
+     "callsMax": 63,
+     "triangles": 124729,
+     "points": 4200,
+     "textures": 149,
+     "geometries": 303,
+     "programs": 136,
+     "heapMB": 108,
+     "lights": {
+      "point": 5,
+      "spot": 0,
+      "directional": 3,
+      "other": 0,
+      "shadows": 0
+     },
+     "eye": [
+      0,
+      10.7,
+      -24.9
+     ],
+     "newKB": 0,
+     "assetKB": 8672,
+     "codeKB": 34204,
+     "otherKB": 0,
+     "mode": "universe",
+     "parts": [
+      {
+       "part": "22:Group[34]",
+       "calls": 24,
+       "triangles": 15432
+      },
+      {
+       "part": "14:Group[9]",
+       "calls": 13,
+       "triangles": 76
+      },
+      {
+       "part": "5:Group[6]",
+       "calls": 6,
+       "triangles": 14104
+      },
+      {
+       "part": "17:Group[7]",
+       "calls": 4,
+       "triangles": 45066
+      },
+      {
+       "part": "10:Group[16]",
+       "calls": 4,
+       "triangles": 18394
+      },
+      {
+       "part": "11:Group[14]",
+       "calls": 4,
+       "triangles": 15942
+      },
+      {
+       "part": "9:Group[127]",
+       "calls": 1,
+       "triangles": 9984
+      },
+      {
+       "part": "6:Mesh(TorusGeometry)",
+       "calls": 1,
+       "triangles": 3200
+      },
+      {
+       "part": "0:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 2208
+      },
+      {
+       "part": "8:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 320
+      },
+      {
+       "part": "21:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "19:Group[31]",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "13:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 1,
+       "triangles": 1
+      }
+     ],
+     "fetched": []
+    },
+    {
+     "id": "friends",
+     "what": "the friendship wall",
+     "calls": 136,
+     "callsMax": 136,
+     "triangles": 207237,
+     "points": 4200,
+     "textures": 149,
+     "geometries": 303,
+     "programs": 136,
+     "heapMB": 117,
+     "lights": {
+      "point": 5,
+      "spot": 0,
+      "directional": 3,
+      "other": 0,
+      "shadows": 0
+     },
+     "eye": [
+      4.2,
+      13.8,
+      18.2
+     ],
+     "newKB": 0,
+     "assetKB": 8672,
+     "codeKB": 34204,
+     "otherKB": 0,
+     "mode": "universe",
+     "parts": [
+      {
+       "part": "9:Group[127]",
+       "calls": 54,
+       "triangles": 81502
+      },
+      {
+       "part": "22:Group[34]",
+       "calls": 24,
+       "triangles": 15432
+      },
+      {
+       "part": "16:Group[8]",
+       "calls": 14,
+       "triangles": 6468
+      },
+      {
+       "part": "14:Group[9]",
+       "calls": 13,
+       "triangles": 76
+      },
+      {
+       "part": "10:Group[16]",
+       "calls": 7,
+       "triangles": 18400
+      },
+      {
+       "part": "11:Group[14]",
+       "calls": 6,
+       "triangles": 15946
+      },
+      {
+       "part": "5:Group[6]",
+       "calls": 6,
+       "triangles": 14104
+      },
+      {
+       "part": "17:Group[7]",
+       "calls": 4,
+       "triangles": 45066
+      },
+      {
+       "part": "7:Mesh(ConeGeometry)",
+       "calls": 1,
+       "triangles": 4512
+      },
+      {
+       "part": "6:Mesh(TorusGeometry)",
+       "calls": 1,
+       "triangles": 3200
+      },
+      {
+       "part": "0:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 2208
+      },
+      {
+       "part": "8:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 320
+      },
+      {
+       "part": "21:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "19:Group[31]",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "13:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 1,
+       "triangles": 1
+      }
+     ],
+     "fetched": []
+    },
+    {
+     "id": "towels",
+     "what": "the towels station from the tour",
+     "calls": 87,
+     "callsMax": 87,
+     "triangles": 217649,
+     "points": 4200,
+     "textures": 149,
+     "geometries": 303,
+     "programs": 136,
+     "heapMB": 125,
+     "lights": {
+      "point": 5,
+      "spot": 0,
+      "directional": 3,
+      "other": 0,
+      "shadows": 0
+     },
+     "eye": [
+      -28.5,
+      -1.4,
+      26.6
+     ],
+     "newKB": 0,
+     "assetKB": 8672,
+     "codeKB": 34204,
+     "otherKB": 0,
+     "mode": "universe",
+     "parts": [
+      {
+       "part": "22:Group[34]",
+       "calls": 24,
+       "triangles": 15432
+      },
+      {
+       "part": "18:Group[21]",
+       "calls": 21,
+       "triangles": 37228
+      },
+      {
+       "part": "9:Group[127]",
+       "calls": 11,
+       "triangles": 61230
+      },
+      {
+       "part": "10:Group[16]",
+       "calls": 6,
+       "triangles": 18398
+      },
+      {
+       "part": "11:Group[14]",
+       "calls": 6,
+       "triangles": 15946
+      },
+      {
+       "part": "5:Group[6]",
+       "calls": 6,
+       "triangles": 14104
+      },
+      {
+       "part": "17:Group[7]",
+       "calls": 5,
+       "triangles": 45068
+      },
+      {
+       "part": "7:Mesh(ConeGeometry)",
+       "calls": 1,
+       "triangles": 4512
+      },
+      {
+       "part": "6:Mesh(TorusGeometry)",
+       "calls": 1,
+       "triangles": 3200
+      },
+      {
+       "part": "0:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 2208
+      },
+      {
+       "part": "8:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 320
+      },
+      {
+       "part": "21:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "19:Group[31]",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "13:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 1,
+       "triangles": 1
+      }
+     ],
+     "fetched": []
+    },
+    {
+     "id": "talkies",
+     "what": "the talkies station from the tour",
+     "calls": 83,
+     "callsMax": 83,
+     "triangles": 201141,
+     "points": 4200,
+     "textures": 153,
+     "geometries": 307,
+     "programs": 136,
+     "heapMB": 132,
+     "lights": {
+      "point": 5,
+      "spot": 0,
+      "directional": 3,
+      "other": 0,
+      "shadows": 0
+     },
+     "eye": [
+      29.7,
+      -2.4,
+      28
+     ],
+     "newKB": 0,
+     "assetKB": 8672,
+     "codeKB": 34204,
+     "otherKB": 0,
+     "mode": "universe",
+     "parts": [
+      {
+       "part": "19:Group[31]",
+       "calls": 31,
+       "triangles": 81954
+      },
+      {
+       "part": "22:Group[34]",
+       "calls": 24,
+       "triangles": 15432
+      },
+      {
+       "part": "10:Group[16]",
+       "calls": 6,
+       "triangles": 18398
+      },
+      {
+       "part": "5:Group[6]",
+       "calls": 6,
+       "triangles": 14104
+      },
+      {
+       "part": "11:Group[14]",
+       "calls": 5,
+       "triangles": 15944
+      },
+      {
+       "part": "17:Group[7]",
+       "calls": 4,
+       "triangles": 45066
+      },
+      {
+       "part": "7:Mesh(ConeGeometry)",
+       "calls": 1,
+       "triangles": 4512
+      },
+      {
+       "part": "6:Mesh(TorusGeometry)",
+       "calls": 1,
+       "triangles": 3200
+      },
+      {
+       "part": "0:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 2208
+      },
+      {
+       "part": "8:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 320
+      },
+      {
+       "part": "21:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "13:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 1,
+       "triangles": 1
+      }
+     ],
+     "fetched": []
+    },
+    {
+     "id": "net",
+     "what": "the net station from the tour",
+     "calls": 186,
+     "callsMax": 186,
+     "triangles": 306959,
+     "points": 4200,
+     "textures": 153,
+     "geometries": 307,
+     "programs": 136,
+     "heapMB": 113,
+     "lights": {
+      "point": 5,
+      "spot": 0,
+      "directional": 3,
+      "other": 0,
+      "shadows": 0
+     },
+     "eye": [
+      2.6,
+      -2.3,
+      47.9
+     ],
+     "newKB": 0,
+     "assetKB": 8672,
+     "codeKB": 34289,
+     "otherKB": 0,
+     "mode": "universe",
+     "parts": [
+      {
+       "part": "9:Group[127]",
+       "calls": 66,
+       "triangles": 92580
+      },
+      {
+       "part": "22:Group[34]",
+       "calls": 24,
+       "triangles": 15432
+      },
+      {
+       "part": "18:Group[21]",
+       "calls": 18,
+       "triangles": 33764
+      },
+      {
+       "part": "20:Group[17]",
+       "calls": 17,
+       "triangles": 28388
+      },
+      {
+       "part": "14:Group[9]",
+       "calls": 13,
+       "triangles": 76
+      },
+      {
+       "part": "16:Group[8]",
+       "calls": 10,
+       "triangles": 6444
+      },
+      {
+       "part": "10:Group[16]",
+       "calls": 8,
+       "triangles": 18402
+      },
+      {
+       "part": "17:Group[7]",
+       "calls": 7,
+       "triangles": 45072
+      },
+      {
+       "part": "11:Group[14]",
+       "calls": 6,
+       "triangles": 15946
+      },
+      {
+       "part": "5:Group[6]",
+       "calls": 6,
+       "triangles": 14104
+      },
+      {
+       "part": "12:Instanced(BufferGeometry)",
+       "calls": 3,
+       "triangles": 26496
+      },
+      {
+       "part": "7:Mesh(ConeGeometry)",
+       "calls": 1,
+       "triangles": 4512
+      },
+      {
+       "part": "6:Mesh(TorusGeometry)",
+       "calls": 1,
+       "triangles": 3200
+      },
+      {
+       "part": "0:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 2208
+      },
+      {
+       "part": "8:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 320
+      },
+      {
+       "part": "21:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "19:Group[31]",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "13:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 1,
+       "triangles": 13
+      }
+     ],
+     "fetched": []
+    },
+    {
+     "id": "island-foot",
+     "what": "on foot among the exhibits",
+     "calls": 194,
+     "callsMax": 194,
+     "triangles": 261257,
+     "points": 4200,
+     "textures": 153,
+     "geometries": 329,
+     "programs": 136,
+     "heapMB": 114,
+     "lights": {
+      "point": 5,
+      "spot": 0,
+      "directional": 3,
+      "other": 0,
+      "shadows": 0
+     },
+     "eye": [
+      -6.1,
+      3.3,
+      25.4
+     ],
+     "newKB": 1027,
+     "assetKB": 9699,
+     "codeKB": 35483,
+     "otherKB": 0,
+     "mode": "universe",
+     "parts": [
+      {
+       "part": "9:Group[127]",
+       "calls": 97,
+       "triangles": 103900
+      },
+      {
+       "part": "17:Spine",
+       "calls": 27,
+       "triangles": 49008
+      },
+      {
+       "part": "22:Group[34]",
+       "calls": 24,
+       "triangles": 15432
+      },
+      {
+       "part": "14:Group[9]",
+       "calls": 13,
+       "triangles": 76
+      },
+      {
+       "part": "10:Group[16]",
+       "calls": 7,
+       "triangles": 18400
+      },
+      {
+       "part": "11:Group[14]",
+       "calls": 6,
+       "triangles": 15946
+      },
+      {
+       "part": "5:Group[6]",
+       "calls": 6,
+       "triangles": 14104
+      },
+      {
+       "part": "12:Instanced(BufferGeometry)",
+       "calls": 3,
+       "triangles": 26496
+      },
+      {
+       "part": "19:Group[29]",
+       "calls": 3,
+       "triangles": 5080
+      },
+      {
+       "part": "7:Mesh(ConeGeometry)",
+       "calls": 1,
+       "triangles": 4512
+      },
+      {
+       "part": "6:Mesh(TorusGeometry)",
+       "calls": 1,
+       "triangles": 3200
+      },
+      {
+       "part": "16:Group[8]",
+       "calls": 1,
+       "triangles": 2560
+      },
+      {
+       "part": "0:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 2208
+      },
+      {
+       "part": "8:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 320
+      },
+      {
+       "part": "21:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "13:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 1,
+       "triangles": 13
+      }
+     ],
+     "fetched": [
+      "/models/galaxy/bf2017/clips-humanoid.glb 1002 KB",
+      "/models/galaxy/bf2017/clips-chewie.glb 8 KB",
+      "/models/galaxy/bf2017/crew/chewie.lod1.glb 8 KB",
+      "/models/galaxy/bf2017/crew/chewie.glb 8 KB"
+     ]
+    },
+    {
+     "id": "towels-foot",
+     "what": "on foot in the towels station",
+     "calls": 100,
+     "callsMax": 100,
+     "triangles": 220739,
+     "points": 4200,
+     "textures": 153,
+     "geometries": 329,
+     "programs": 136,
+     "heapMB": 115,
+     "lights": {
+      "point": 5,
+      "spot": 0,
+      "directional": 3,
+      "other": 0,
+      "shadows": 0
+     },
+     "eye": [
+      -34,
+      -3.7,
+      17.9
+     ],
+     "newKB": 0,
+     "assetKB": 9699,
+     "codeKB": 35483,
+     "otherKB": 0,
+     "mode": "universe",
+     "parts": [
+      {
+       "part": "18:Spine",
+       "calls": 39,
+       "triangles": 40638
+      },
+      {
+       "part": "22:Group[34]",
+       "calls": 24,
+       "triangles": 15432
+      },
+      {
+       "part": "9:Group[127]",
+       "calls": 10,
+       "triangles": 60918
+      },
+      {
+       "part": "11:Group[14]",
+       "calls": 6,
+       "triangles": 15946
+      },
+      {
+       "part": "5:Group[6]",
+       "calls": 6,
+       "triangles": 14104
+      },
+      {
+       "part": "17:Group[7]",
+       "calls": 5,
+       "triangles": 45068
+      },
+      {
+       "part": "10:Group[16]",
+       "calls": 2,
+       "triangles": 18390
+      },
+      {
+       "part": "7:Mesh(ConeGeometry)",
+       "calls": 1,
+       "triangles": 4512
+      },
+      {
+       "part": "6:Mesh(TorusGeometry)",
+       "calls": 1,
+       "triangles": 3200
+      },
+      {
+       "part": "0:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 2208
+      },
+      {
+       "part": "8:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 320
+      },
+      {
+       "part": "21:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "19:Group[29]",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "13:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 1,
+       "triangles": 1
+      }
+     ],
+     "fetched": []
+    },
+    {
+     "id": "talkies-foot",
+     "what": "on foot in the talkies station",
+     "calls": 120,
+     "callsMax": 120,
+     "triangles": 216535,
+     "points": 4200,
+     "textures": 154,
+     "geometries": 331,
+     "programs": 136,
+     "heapMB": 114,
+     "lights": {
+      "point": 5,
+      "spot": 0,
+      "directional": 3,
+      "other": 0,
+      "shadows": 0
+     },
+     "eye": [
+      40.9,
+      -6.3,
+      19.7
+     ],
+     "newKB": 0,
+     "assetKB": 9699,
+     "codeKB": 35483,
+     "otherKB": 0,
+     "mode": "universe",
+     "parts": [
+      {
+       "part": "19:Spine",
+       "calls": 54,
+       "triangles": 87250
+      },
+      {
+       "part": "22:Group[34]",
+       "calls": 24,
+       "triangles": 15432
+      },
+      {
+       "part": "14:Group[9]",
+       "calls": 12,
+       "triangles": 64
+      },
+      {
+       "part": "11:Group[14]",
+       "calls": 6,
+       "triangles": 15946
+      },
+      {
+       "part": "5:Group[6]",
+       "calls": 6,
+       "triangles": 14104
+      },
+      {
+       "part": "17:Group[7]",
+       "calls": 4,
+       "triangles": 45066
+      },
+      {
+       "part": "10:Group[16]",
+       "calls": 4,
+       "triangles": 18394
+      },
+      {
+       "part": "9:Group[127]",
+       "calls": 3,
+       "triangles": 10036
+      },
+      {
+       "part": "7:Mesh(ConeGeometry)",
+       "calls": 1,
+       "triangles": 4512
+      },
+      {
+       "part": "6:Mesh(TorusGeometry)",
+       "calls": 1,
+       "triangles": 3200
+      },
+      {
+       "part": "0:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 2208
+      },
+      {
+       "part": "8:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 320
+      },
+      {
+       "part": "21:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "13:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 1,
+       "triangles": 1
+      }
+     ],
+     "fetched": []
+    },
+    {
+     "id": "net-foot",
+     "what": "on foot in the net station",
+     "calls": 183,
+     "callsMax": 183,
+     "triangles": 336423,
+     "points": 4200,
+     "textures": 154,
+     "geometries": 331,
+     "programs": 136,
+     "heapMB": 115,
+     "lights": {
+      "point": 5,
+      "spot": 0,
+      "directional": 3,
+      "other": 0,
+      "shadows": 0
+     },
+     "eye": [
+      0.6,
+      -3.3,
+      43.8
+     ],
+     "newKB": 0,
+     "assetKB": 9699,
+     "codeKB": 35483,
+     "otherKB": 0,
+     "mode": "universe",
+     "parts": [
+      {
+       "part": "20:Spine",
+       "calls": 39,
+       "triangles": 32328
+      },
+      {
+       "part": "9:Group[127]",
+       "calls": 38,
+       "triangles": 79936
+      },
+      {
+       "part": "22:Group[34]",
+       "calls": 24,
+       "triangles": 15432
+      },
+      {
+       "part": "18:Group[21]",
+       "calls": 16,
+       "triangles": 33714
+      },
+      {
+       "part": "19:Group[29]",
+       "calls": 14,
+       "triangles": 42112
+      },
+      {
+       "part": "14:Group[9]",
+       "calls": 13,
+       "triangles": 76
+      },
+      {
+       "part": "10:Group[16]",
+       "calls": 8,
+       "triangles": 18402
+      },
+      {
+       "part": "17:Group[7]",
+       "calls": 7,
+       "triangles": 45072
+      },
+      {
+       "part": "11:Group[14]",
+       "calls": 7,
+       "triangles": 15948
+      },
+      {
+       "part": "5:Group[6]",
+       "calls": 6,
+       "triangles": 14104
+      },
+      {
+       "part": "12:Instanced(BufferGeometry)",
+       "calls": 3,
+       "triangles": 26496
+      },
+      {
+       "part": "7:Mesh(ConeGeometry)",
+       "calls": 1,
+       "triangles": 4512
+      },
+      {
+       "part": "6:Mesh(TorusGeometry)",
+       "calls": 1,
+       "triangles": 3200
+      },
+      {
+       "part": "16:Group[8]",
+       "calls": 1,
+       "triangles": 2560
+      },
+      {
+       "part": "0:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 2208
+      },
+      {
+       "part": "8:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 320
+      },
+      {
+       "part": "21:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "13:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 1,
+       "triangles": 1
+      }
+     ],
+     "fetched": []
+    },
+    {
+     "id": "hero",
+     "what": "the hero’s entry, counting down",
+     "calls": 69,
+     "callsMax": 69,
+     "triangles": 372074,
+     "points": 140,
+     "textures": 154,
+     "geometries": 331,
+     "programs": 175,
+     "heapMB": 251,
+     "lights": {
+      "point": 3,
+      "spot": 0,
+      "directional": 2,
+      "other": 0,
+      "shadows": 0
+     },
+     "eye": [
+      0,
+      5.9,
+      21.8
+     ],
+     "newKB": 2410,
+     "assetKB": 12109,
+     "codeKB": 36642,
+     "otherKB": 65,
+     "mode": "hero",
+     "parts": [
+      {
+       "part": "Sketchfab_Scene",
+       "calls": 23,
+       "triangles": 83311
+      },
+      {
+       "part": "9:Group[11]",
+       "calls": 11,
+       "triangles": 87084
+      },
+      {
+       "part": "13:Group[7]",
+       "calls": 7,
+       "triangles": 47992
+      },
+      {
+       "part": "22:Group[5]",
+       "calls": 5,
+       "triangles": 53040
+      },
+      {
+       "part": "21:Group[4]",
+       "calls": 4,
+       "triangles": 48064
+      },
+      {
+       "part": "14:Group[3]",
+       "calls": 3,
+       "triangles": 29020
+      },
+      {
+       "part": "12:Group[3]",
+       "calls": 3,
+       "triangles": 14392
+      },
+      {
+       "part": "15:Group[3]",
+       "calls": 3,
+       "triangles": 4054
+      },
+      {
+       "part": "4:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2552
+      },
+      {
+       "part": "0:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 2208
+      },
+      {
+       "part": "18:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 224
+      },
+      {
+       "part": "5:Mesh(CircleGeometry)",
+       "calls": 1,
+       "triangles": 64
+      },
+      {
+       "part": "16:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 32
+      },
+      {
+       "part": "17:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 32
+      },
+      {
+       "part": "6:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "7:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "19:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 1,
+       "triangles": 1
+      }
+     ],
+     "fetched": [
+      "/kit/naturemega/commontree.glb 771 KB",
+      "/models/dickansh/hero.glb 616 KB",
+      "/kit/naturemega/bush.glb 444 KB",
+      "/kit/naturemega/flower.glb 297 KB",
+      "/kit/naturemega/grass.glb 83 KB",
+      "/games/meshy/act-walk.proud.glb 69 KB"
+     ]
+    },
+    {
+     "id": "party",
+     "what": "the party at Granby Ct, overview",
+     "calls": 372,
+     "callsMax": 440,
+     "triangles": 818929,
+     "points": 16410,
+     "textures": 214,
+     "geometries": 701,
+     "programs": 218,
+     "heapMB": 186,
+     "lights": {
+      "point": 10,
+      "spot": 1,
+      "directional": 1,
+      "other": 0,
+      "shadows": 0
+     },
+     "eye": [
+      0,
+      24.8,
+      60
+     ],
+     "newKB": 46,
+     "assetKB": 12155,
+     "codeKB": 36642,
+     "otherKB": 65,
+     "mode": "party",
+     "parts": [
+      {
+       "part": "elephants",
+       "calls": 36,
+       "triangles": 109784
+      },
+      {
+       "part": "grounds",
+       "calls": 23,
+       "triangles": 53946
+      },
+      {
+       "part": "hero-figure",
+       "calls": 20,
+       "triangles": 31944
+      },
+      {
+       "part": "102:Group[20]",
+       "calls": 19,
+       "triangles": 158766
+      },
+      {
+       "part": "77:Group[10]",
+       "calls": 10,
+       "triangles": 1020
+      },
+      {
+       "part": "76:Group[7]",
+       "calls": 7,
+       "triangles": 1284
+      },
+      {
+       "part": "100:Group[5]",
+       "calls": 5,
+       "triangles": 688
+      },
+      {
+       "part": "12:Group[4]",
+       "calls": 4,
+       "triangles": 480
+      },
+      {
+       "part": "65:Group[4]",
+       "calls": 4,
+       "triangles": 206
+      },
+      {
+       "part": "horizon trees",
+       "calls": 2,
+       "triangles": 26832
+      },
+      {
+       "part": "79:Group[2]",
+       "calls": 2,
+       "triangles": 3780
+      },
+      {
+       "part": "183:Mesh(RingGeometry)",
+       "calls": 2,
+       "triangles": 192
+      },
+      {
+       "part": "203:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 46596
+      },
+      {
+       "part": "301:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 22176
+      },
+      {
+       "part": "283:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 19488
+      },
+      {
+       "part": "271:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 19008
+      },
+      {
+       "part": "193:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 14652
+      },
+      {
+       "part": "348:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 13860
+      },
+      {
+       "part": "159:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 13620
+      },
+      {
+       "part": "376:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12808
+      },
+      {
+       "part": "306:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12740
+      },
+      {
+       "part": "207:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12240
+      },
+      {
+       "part": "226:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12148
+      },
+      {
+       "part": "194:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 11444
+      },
+      {
+       "part": "237:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 10692
+      },
+      {
+       "part": "14:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 10340
+      },
+      {
+       "part": "373:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 9248
+      },
+      {
+       "part": "13:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 8280
+      },
+      {
+       "part": "218:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 7876
+      },
+      {
+       "part": "269:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 7776
+      },
+      {
+       "part": "196:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 6660
+      },
+      {
+       "part": "307:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 6552
+      },
+      {
+       "part": "358:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 6336
+      },
+      {
+       "part": "359:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 6336
+      },
+      {
+       "part": "360:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 6336
+      },
+      {
+       "part": "361:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 6336
+      },
+      {
+       "part": "362:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 6336
+      },
+      {
+       "part": "206:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 6208
+      },
+      {
+       "part": "199:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 6128
+      },
+      {
+       "part": "146:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 5280
+      },
+      {
+       "part": "160:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 4540
+      },
+      {
+       "part": "200:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 4332
+      },
+      {
+       "part": "75:Instanced(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 4080
+      },
+      {
+       "part": "242:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 4032
+      },
+      {
+       "part": "238:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 3888
+      },
+      {
+       "part": "220:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 3816
+      },
+      {
+       "part": "356:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 3744
+      },
+      {
+       "part": "198:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 3540
+      },
+      {
+       "part": "279:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 3060
+      },
+      {
+       "part": "300:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 3040
+      },
+      {
+       "part": "380:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2576
+      },
+      {
+       "part": "60:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 2520
+      },
+      {
+       "part": "381:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2420
+      },
+      {
+       "part": "316:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2376
+      },
+      {
+       "part": "386:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2376
+      },
+      {
+       "part": "215:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1996
+      },
+      {
+       "part": "197:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1968
+      },
+      {
+       "part": "281:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1920
+      },
+      {
+       "part": "280:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1872
+      },
+      {
+       "part": "319:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1872
+      },
+      {
+       "part": "105:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 1820
+      },
+      {
+       "part": "285:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1728
+      },
+      {
+       "part": "9:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 1400
+      },
+      {
+       "part": "147:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1320
+      },
+      {
+       "part": "270:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1296
+      },
+      {
+       "part": "25:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 1280
+      },
+      {
+       "part": "5:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 1200
+      },
+      {
+       "part": "274:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1200
+      },
+      {
+       "part": "150:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1168
+      },
+      {
+       "part": "111:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1152
+      },
+      {
+       "part": "349:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1140
+      },
+      {
+       "part": "323:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1120
+      },
+      {
+       "part": "288:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1080
+      },
+      {
+       "part": "375:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1024
+      },
+      {
+       "part": "217:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1008
+      },
+      {
+       "part": "37:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 960
+      },
+      {
+       "part": "377:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 960
+      },
+      {
+       "part": "205:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 888
+      },
+      {
+       "part": "110:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 864
+      },
+      {
+       "part": "366:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 852
+      },
+      {
+       "part": "90:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 840
+      },
+      {
+       "part": "91:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 840
+      },
+      {
+       "part": "92:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 840
+      },
+      {
+       "part": "93:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 840
+      },
+      {
+       "part": "318:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 824
+      },
+      {
+       "part": "44:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 820
+      },
+      {
+       "part": "47:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 820
+      },
+      {
+       "part": "50:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 820
+      },
+      {
+       "part": "53:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 820
+      },
+      {
+       "part": "10:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 800
+      },
+      {
+       "part": "11:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 800
+      },
+      {
+       "part": "275:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 792
+      },
+      {
+       "part": "294:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 792
+      },
+      {
+       "part": "81:Mesh(ExtrudeGeometry)",
+       "calls": 1,
+       "triangles": 764
+      },
+      {
+       "part": "82:Mesh(ExtrudeGeometry)",
+       "calls": 1,
+       "triangles": 764
+      },
+      {
+       "part": "80:Mesh(ExtrudeGeometry)",
+       "calls": 1,
+       "triangles": 764
+      },
+      {
+       "part": "83:Mesh(ExtrudeGeometry)",
+       "calls": 1,
+       "triangles": 764
+      },
+      {
+       "part": "84:Mesh(ExtrudeGeometry)",
+       "calls": 1,
+       "triangles": 764
+      },
+      {
+       "part": "56:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 760
+      },
+      {
+       "part": "57:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 760
+      },
+      {
+       "part": "239:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 696
+      },
+      {
+       "part": "22:Mesh(TorusGeometry)",
+       "calls": 1,
+       "triangles": 672
+      },
+      {
+       "part": "23:Mesh(TorusGeometry)",
+       "calls": 1,
+       "triangles": 672
+      },
+      {
+       "part": "24:Mesh(TorusGeometry)",
+       "calls": 1,
+       "triangles": 672
+      },
+      {
+       "part": "216:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 648
+      },
+      {
+       "part": "355:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 648
+      },
+      {
+       "part": "278:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 624
+      },
+      {
+       "part": "276:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 576
+      },
+      {
+       "part": "297:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 576
+      },
+      {
+       "part": "299:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 576
+      },
+      {
+       "part": "112:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 576
+      },
+      {
+       "part": "372:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 576
+      },
+      {
+       "part": "259:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 564
+      },
+      {
+       "part": "28:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 560
+      },
+      {
+       "part": "209:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 548
+      },
+      {
+       "part": "6:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 540
+      },
+      {
+       "part": "272:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 540
+      },
+      {
+       "part": "98:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 540
+      },
+      {
+       "part": "86:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 520
+      },
+      {
+       "part": "87:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 520
+      },
+      {
+       "part": "88:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 520
+      },
+      {
+       "part": "236:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 504
+      },
+      {
+       "part": "254:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 504
+      },
+      {
+       "part": "265:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 504
+      },
+      {
+       "part": "43:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 500
+      },
+      {
+       "part": "45:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 500
+      },
+      {
+       "part": "46:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 500
+      },
+      {
+       "part": "48:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 500
+      },
+      {
+       "part": "49:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 500
+      },
+      {
+       "part": "51:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 500
+      },
+      {
+       "part": "52:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 500
+      },
+      {
+       "part": "59:Mesh(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 500
+      },
+      {
+       "part": "289:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 492
+      },
+      {
+       "part": "374:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 488
+      },
+      {
+       "part": "268:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 480
+      },
+      {
+       "part": "256:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 468
+      },
+      {
+       "part": "15:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 460
+      },
+      {
+       "part": "7:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 440
+      },
+      {
+       "part": "8:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 440
+      },
+      {
+       "part": "293:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 432
+      },
+      {
+       "part": "295:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 432
+      },
+      {
+       "part": "371:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 432
+      },
+      {
+       "part": "385:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 432
+      },
+      {
+       "part": "201:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 426
+      },
+      {
+       "part": "152:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 420
+      },
+      {
+       "part": "231:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 396
+      },
+      {
+       "part": "232:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 396
+      },
+      {
+       "part": "312:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 396
+      },
+      {
+       "part": "335:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 396
+      },
+      {
+       "part": "149:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 384
+      },
+      {
+       "part": "151:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 384
+      },
+      {
+       "part": "313:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 360
+      },
+      {
+       "part": "148:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 320
+      },
+      {
+       "part": "113:Instanced(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 320
+      },
+      {
+       "part": "195:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 300
+      },
+      {
+       "part": "222:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 300
+      },
+      {
+       "part": "219:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 288
+      },
+      {
+       "part": "267:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 288
+      },
+      {
+       "part": "298:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 288
+      },
+      {
+       "part": "325:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 276
+      },
+      {
+       "part": "266:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 252
+      },
+      {
+       "part": "225:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 234
+      },
+      {
+       "part": "326:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 216
+      },
+      {
+       "part": "327:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 216
+      },
+      {
+       "part": "328:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 216
+      },
+      {
+       "part": "329:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 216
+      },
+      {
+       "part": "387:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 216
+      },
+      {
+       "part": "213:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 204
+      },
+      {
+       "part": "190:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 192
+      },
+      {
+       "part": "384:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 192
+      },
+      {
+       "part": "223:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 168
+      },
+      {
+       "part": "291:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 168
+      },
+      {
+       "part": "364:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 144
+      },
+      {
+       "part": "365:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 144
+      },
+      {
+       "part": "292:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 144
+      },
+      {
+       "part": "330:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 144
+      },
+      {
+       "part": "331:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 144
+      },
+      {
+       "part": "233:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 140
+      },
+      {
+       "part": "21:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 140
+      },
+      {
+       "part": "153:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 140
+      },
+      {
+       "part": "230:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 136
+      },
+      {
+       "part": "210:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 132
+      },
+      {
+       "part": "273:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 128
+      },
+      {
+       "part": "214:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 96
+      },
+      {
+       "part": "277:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 96
+      },
+      {
+       "part": "74:Instanced(BoxGeometry)",
+       "calls": 1,
+       "triangles": 96
+      },
+      {
+       "part": "368:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 96
+      },
+      {
+       "part": "109:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 96
+      },
+      {
+       "part": "224:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 84
+      },
+      {
+       "part": "310:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 84
+      },
+      {
+       "part": "363:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 84
+      },
+      {
+       "part": "229:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 76
+      },
+      {
+       "part": "208:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "227:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "296:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "302:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "303:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "305:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "308:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "309:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "311:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "317:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "334:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "350:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "351:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "352:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "290:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 60
+      },
+      {
+       "part": "314:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 60
+      },
+      {
+       "part": "340:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 60
+      },
+      {
+       "part": "357:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 60
+      },
+      {
+       "part": "367:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 60
+      },
+      {
+       "part": "383:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 56
+      },
+      {
+       "part": "382:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 56
+      },
+      {
+       "part": "263:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 48
+      },
+      {
+       "part": "264:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 48
+      },
+      {
+       "part": "26:Mesh(CircleGeometry)",
+       "calls": 1,
+       "triangles": 48
+      },
+      {
+       "part": "369:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 48
+      },
+      {
+       "part": "42:Instanced(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 42
+      },
+      {
+       "part": "66:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "125:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "124:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "68:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "67:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "70:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "123:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "71:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "122:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "69:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "129:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "128:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "127:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "192:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 36
+      },
+      {
+       "part": "202:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 36
+      },
+      {
+       "part": "315:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 36
+      },
+      {
+       "part": "321:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 36
+      },
+      {
+       "part": "353:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 36
+      },
+      {
+       "part": "370:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 36
+      },
+      {
+       "part": "204:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 36
+      },
+      {
+       "part": "260:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 24
+      },
+      {
+       "part": "284:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 24
+      },
+      {
+       "part": "286:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 24
+      },
+      {
+       "part": "322:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 24
+      },
+      {
+       "part": "346:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 24
+      },
+      {
+       "part": "41:Instanced(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 22
+      },
+      {
+       "part": "16:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 20
+      },
+      {
+       "part": "154:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 20
+      },
+      {
+       "part": "228:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 18
+      },
+      {
+       "part": "191:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12
+      },
+      {
+       "part": "282:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12
+      },
+      {
+       "part": "287:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12
+      },
+      {
+       "part": "304:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12
+      },
+      {
+       "part": "320:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12
+      },
+      {
+       "part": "332:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12
+      },
+      {
+       "part": "378:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12
+      },
+      {
+       "part": "379:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12
+      },
+      {
+       "part": "212:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "221:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "19:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "54:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "55:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "58:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "61:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "62:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "63:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "64:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "78:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "324:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "333:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "95:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "347:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "97:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "354:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "106:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "130:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "155:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "156:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "389:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "390:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "40:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "107:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "131:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "132:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "133:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "134:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "135:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "136:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "137:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "139:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "142:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "144:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "161:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "162:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "163:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "164:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "165:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "166:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "167:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "168:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "169:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "170:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "171:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "172:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "173:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "174:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "175:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "176:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "177:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "178:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "179:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "180:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "181:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "184:Sprite[1]",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "185:Sprite[1]",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "186:Sprite[1]",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "187:Sprite[1]",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "188:Sprite[1]",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "189:Sprite[1]",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 1,
+       "triangles": 13
+      }
+     ],
+     "fetched": [
+      "/games/meshy/act-dance.hiphop.glb 46 KB"
+     ]
+    },
+    {
+     "id": "party-foot",
+     "what": "on foot on the lawn, at the gate",
+     "calls": 417,
+     "callsMax": 417,
+     "triangles": 793365,
+     "points": 17252,
+     "textures": 214,
+     "geometries": 723,
+     "programs": 218,
+     "heapMB": 179,
+     "lights": {
+      "point": 10,
+      "spot": 1,
+      "directional": 1,
+      "other": 0,
+      "shadows": 0
+     },
+     "eye": [
+      0.5,
+      3.3,
+      46.3
+     ],
+     "newKB": 0,
+     "assetKB": 12156,
+     "codeKB": 36665,
+     "otherKB": 65,
+     "mode": "party",
+     "parts": [
+      {
+       "part": "elephants",
+       "calls": 36,
+       "triangles": 109784
+      },
+      {
+       "part": "grounds",
+       "calls": 23,
+       "triangles": 53946
+      },
+      {
+       "part": "391:Spine",
+       "calls": 22,
+       "triangles": 3940
+      },
+      {
+       "part": "hero-figure",
+       "calls": 21,
+       "triangles": 31944
+      },
+      {
+       "part": "102:Group[20]",
+       "calls": 19,
+       "triangles": 158766
+      },
+      {
+       "part": "76:Group[7]",
+       "calls": 7,
+       "triangles": 1284
+      },
+      {
+       "part": "77:Group[10]",
+       "calls": 5,
+       "triangles": 788
+      },
+      {
+       "part": "100:Group[5]",
+       "calls": 5,
+       "triangles": 688
+      },
+      {
+       "part": "12:Group[4]",
+       "calls": 4,
+       "triangles": 480
+      },
+      {
+       "part": "65:Group[4]",
+       "calls": 4,
+       "triangles": 206
+      },
+      {
+       "part": "horizon trees",
+       "calls": 2,
+       "triangles": 26832
+      },
+      {
+       "part": "183:Mesh(RingGeometry)",
+       "calls": 2,
+       "triangles": 192
+      },
+      {
+       "part": "203:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 46596
+      },
+      {
+       "part": "301:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 22176
+      },
+      {
+       "part": "283:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 19488
+      },
+      {
+       "part": "271:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 19008
+      },
+      {
+       "part": "193:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 14652
+      },
+      {
+       "part": "348:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 13860
+      },
+      {
+       "part": "159:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 13620
+      },
+      {
+       "part": "376:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12808
+      },
+      {
+       "part": "306:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12740
+      },
+      {
+       "part": "207:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12240
+      },
+      {
+       "part": "226:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12148
+      },
+      {
+       "part": "194:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 11444
+      },
+      {
+       "part": "14:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 10340
+      },
+      {
+       "part": "373:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 9248
+      },
+      {
+       "part": "13:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 8280
+      },
+      {
+       "part": "218:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 7876
+      },
+      {
+       "part": "269:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 7776
+      },
+      {
+       "part": "196:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 6660
+      },
+      {
+       "part": "307:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 6552
+      },
+      {
+       "part": "206:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 6208
+      },
+      {
+       "part": "199:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 6128
+      },
+      {
+       "part": "146:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 5280
+      },
+      {
+       "part": "160:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 4540
+      },
+      {
+       "part": "200:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 4332
+      },
+      {
+       "part": "75:Instanced(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 4080
+      },
+      {
+       "part": "242:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 4032
+      },
+      {
+       "part": "238:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 3888
+      },
+      {
+       "part": "220:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 3816
+      },
+      {
+       "part": "356:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 3744
+      },
+      {
+       "part": "198:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 3540
+      },
+      {
+       "part": "279:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 3060
+      },
+      {
+       "part": "300:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 3040
+      },
+      {
+       "part": "380:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2576
+      },
+      {
+       "part": "60:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 2520
+      },
+      {
+       "part": "381:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2420
+      },
+      {
+       "part": "316:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2376
+      },
+      {
+       "part": "386:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2376
+      },
+      {
+       "part": "215:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1996
+      },
+      {
+       "part": "197:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1968
+      },
+      {
+       "part": "281:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1920
+      },
+      {
+       "part": "280:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1872
+      },
+      {
+       "part": "105:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 1820
+      },
+      {
+       "part": "285:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1728
+      },
+      {
+       "part": "9:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 1400
+      },
+      {
+       "part": "147:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1320
+      },
+      {
+       "part": "270:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1296
+      },
+      {
+       "part": "25:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 1280
+      },
+      {
+       "part": "5:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 1200
+      },
+      {
+       "part": "274:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1200
+      },
+      {
+       "part": "150:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1168
+      },
+      {
+       "part": "111:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1152
+      },
+      {
+       "part": "349:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1140
+      },
+      {
+       "part": "323:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1120
+      },
+      {
+       "part": "288:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1080
+      },
+      {
+       "part": "375:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1024
+      },
+      {
+       "part": "217:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 1008
+      },
+      {
+       "part": "37:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 960
+      },
+      {
+       "part": "377:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 960
+      },
+      {
+       "part": "205:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 888
+      },
+      {
+       "part": "110:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 864
+      },
+      {
+       "part": "366:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 852
+      },
+      {
+       "part": "318:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 824
+      },
+      {
+       "part": "44:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 820
+      },
+      {
+       "part": "47:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 820
+      },
+      {
+       "part": "50:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 820
+      },
+      {
+       "part": "53:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 820
+      },
+      {
+       "part": "10:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 800
+      },
+      {
+       "part": "11:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 800
+      },
+      {
+       "part": "275:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 792
+      },
+      {
+       "part": "294:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 792
+      },
+      {
+       "part": "239:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 696
+      },
+      {
+       "part": "22:Mesh(TorusGeometry)",
+       "calls": 1,
+       "triangles": 672
+      },
+      {
+       "part": "23:Mesh(TorusGeometry)",
+       "calls": 1,
+       "triangles": 672
+      },
+      {
+       "part": "24:Mesh(TorusGeometry)",
+       "calls": 1,
+       "triangles": 672
+      },
+      {
+       "part": "216:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 648
+      },
+      {
+       "part": "355:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 648
+      },
+      {
+       "part": "278:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 624
+      },
+      {
+       "part": "276:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 576
+      },
+      {
+       "part": "297:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 576
+      },
+      {
+       "part": "299:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 576
+      },
+      {
+       "part": "112:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 576
+      },
+      {
+       "part": "372:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 576
+      },
+      {
+       "part": "28:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 560
+      },
+      {
+       "part": "209:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 548
+      },
+      {
+       "part": "6:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 540
+      },
+      {
+       "part": "272:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 540
+      },
+      {
+       "part": "265:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 504
+      },
+      {
+       "part": "43:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 500
+      },
+      {
+       "part": "45:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 500
+      },
+      {
+       "part": "46:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 500
+      },
+      {
+       "part": "48:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 500
+      },
+      {
+       "part": "49:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 500
+      },
+      {
+       "part": "51:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 500
+      },
+      {
+       "part": "52:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 500
+      },
+      {
+       "part": "59:Mesh(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 500
+      },
+      {
+       "part": "289:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 492
+      },
+      {
+       "part": "374:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 488
+      },
+      {
+       "part": "268:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 480
+      },
+      {
+       "part": "256:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 468
+      },
+      {
+       "part": "15:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 460
+      },
+      {
+       "part": "7:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 440
+      },
+      {
+       "part": "8:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 440
+      },
+      {
+       "part": "293:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 432
+      },
+      {
+       "part": "295:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 432
+      },
+      {
+       "part": "371:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 432
+      },
+      {
+       "part": "385:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 432
+      },
+      {
+       "part": "201:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 426
+      },
+      {
+       "part": "152:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 420
+      },
+      {
+       "part": "231:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 396
+      },
+      {
+       "part": "232:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 396
+      },
+      {
+       "part": "335:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 396
+      },
+      {
+       "part": "149:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 384
+      },
+      {
+       "part": "151:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 384
+      },
+      {
+       "part": "148:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 320
+      },
+      {
+       "part": "113:Instanced(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 320
+      },
+      {
+       "part": "195:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 300
+      },
+      {
+       "part": "222:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 300
+      },
+      {
+       "part": "219:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 288
+      },
+      {
+       "part": "267:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 288
+      },
+      {
+       "part": "298:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 288
+      },
+      {
+       "part": "325:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 276
+      },
+      {
+       "part": "266:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 252
+      },
+      {
+       "part": "225:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 234
+      },
+      {
+       "part": "387:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 216
+      },
+      {
+       "part": "213:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 204
+      },
+      {
+       "part": "190:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 192
+      },
+      {
+       "part": "223:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 168
+      },
+      {
+       "part": "291:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 168
+      },
+      {
+       "part": "364:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 144
+      },
+      {
+       "part": "365:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 144
+      },
+      {
+       "part": "292:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 144
+      },
+      {
+       "part": "233:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 140
+      },
+      {
+       "part": "21:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 140
+      },
+      {
+       "part": "153:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 140
+      },
+      {
+       "part": "230:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 136
+      },
+      {
+       "part": "210:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 132
+      },
+      {
+       "part": "273:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 128
+      },
+      {
+       "part": "214:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 96
+      },
+      {
+       "part": "277:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 96
+      },
+      {
+       "part": "74:Instanced(BoxGeometry)",
+       "calls": 1,
+       "triangles": 96
+      },
+      {
+       "part": "368:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 96
+      },
+      {
+       "part": "109:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 96
+      },
+      {
+       "part": "224:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 84
+      },
+      {
+       "part": "310:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 84
+      },
+      {
+       "part": "363:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 84
+      },
+      {
+       "part": "229:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 76
+      },
+      {
+       "part": "208:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "227:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "296:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "302:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "303:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "305:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "308:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "309:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "317:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "351:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "352:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 72
+      },
+      {
+       "part": "290:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 60
+      },
+      {
+       "part": "314:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 60
+      },
+      {
+       "part": "367:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 60
+      },
+      {
+       "part": "263:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 48
+      },
+      {
+       "part": "264:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 48
+      },
+      {
+       "part": "26:Mesh(CircleGeometry)",
+       "calls": 1,
+       "triangles": 48
+      },
+      {
+       "part": "369:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 48
+      },
+      {
+       "part": "42:Instanced(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 42
+      },
+      {
+       "part": "66:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "68:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "70:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "67:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "69:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "129:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "125:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "124:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "128:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "123:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "127:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "118:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "122:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "126:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "101:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "119:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "120:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "114:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "121:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "115:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "116:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "117:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "72:Group[6]",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "73:Group[6]",
+       "calls": 1,
+       "triangles": 40
+      },
+      {
+       "part": "192:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 36
+      },
+      {
+       "part": "202:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 36
+      },
+      {
+       "part": "315:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 36
+      },
+      {
+       "part": "353:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 36
+      },
+      {
+       "part": "370:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 36
+      },
+      {
+       "part": "204:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 36
+      },
+      {
+       "part": "284:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 24
+      },
+      {
+       "part": "286:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 24
+      },
+      {
+       "part": "346:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 24
+      },
+      {
+       "part": "41:Instanced(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 22
+      },
+      {
+       "part": "16:Instanced(IcosahedronGeometry)",
+       "calls": 1,
+       "triangles": 20
+      },
+      {
+       "part": "154:Instanced(BufferGeometry)",
+       "calls": 1,
+       "triangles": 20
+      },
+      {
+       "part": "228:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 18
+      },
+      {
+       "part": "211:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 16
+      },
+      {
+       "part": "191:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12
+      },
+      {
+       "part": "282:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12
+      },
+      {
+       "part": "287:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12
+      },
+      {
+       "part": "304:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12
+      },
+      {
+       "part": "378:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12
+      },
+      {
+       "part": "379:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 12
+      },
+      {
+       "part": "212:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "221:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "19:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "54:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "55:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "58:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "61:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "62:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "63:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "64:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "78:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "347:Mesh(BufferGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "106:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "130:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "155:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "156:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "390:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "40:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "107:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "131:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "132:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "133:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "134:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "135:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "136:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "137:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "139:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "142:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "144:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "161:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "162:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "163:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "164:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "165:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "166:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "167:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "168:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "169:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "170:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "171:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "172:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "173:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "174:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "175:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "179:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "180:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "181:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "178:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "177:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "176:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "184:Sprite[1]",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "185:Sprite[1]",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "186:Sprite[1]",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "187:Sprite[1]",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "188:Sprite[1]",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "189:Sprite[1]",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "38:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 1,
+       "triangles": 15
+      }
+     ],
+     "fetched": []
+    },
+    {
+     "id": "island-after",
+     "what": "the island again, come from the party",
+     "calls": 243,
+     "callsMax": 244,
+     "triangles": 367413,
+     "points": 4200,
+     "textures": 216,
+     "geometries": 726,
+     "programs": 220,
+     "heapMB": 181,
+     "lights": {
+      "point": 5,
+      "spot": 0,
+      "directional": 3,
+      "other": 0,
+      "shadows": 0
+     },
+     "eye": [
+      30.7,
+      18.9,
+      35.8
+     ],
+     "newKB": 127,
+     "assetKB": 12283,
+     "codeKB": 36665,
+     "otherKB": 65,
+     "mode": "universe",
+     "parts": [
+      {
+       "part": "9:Group[127]",
+       "calls": 103,
+       "triangles": 108422
+      },
+      {
+       "part": "22:Group[34]",
+       "calls": 24,
+       "triangles": 15432
+      },
+      {
+       "part": "18:Group[21]",
+       "calls": 21,
+       "triangles": 37228
+      },
+      {
+       "part": "19:Group[29]",
+       "calls": 16,
+       "triangles": 42128
+      },
+      {
+       "part": "20:Spine",
+       "calls": 15,
+       "triangles": 27982
+      },
+      {
+       "part": "16:Group[8]",
+       "calls": 14,
+       "triangles": 6468
+      },
+      {
+       "part": "14:Group[9]",
+       "calls": 13,
+       "triangles": 76
+      },
+      {
+       "part": "10:Group[16]",
+       "calls": 9,
+       "triangles": 18404
+      },
+      {
+       "part": "17:Group[7]",
+       "calls": 7,
+       "triangles": 45072
+      },
+      {
+       "part": "11:Group[14]",
+       "calls": 6,
+       "triangles": 15946
+      },
+      {
+       "part": "5:Group[6]",
+       "calls": 6,
+       "triangles": 14104
+      },
+      {
+       "part": "12:Instanced(BufferGeometry)",
+       "calls": 3,
+       "triangles": 26496
+      },
+      {
+       "part": "7:Mesh(ConeGeometry)",
+       "calls": 1,
+       "triangles": 4512
+      },
+      {
+       "part": "6:Mesh(TorusGeometry)",
+       "calls": 1,
+       "triangles": 3200
+      },
+      {
+       "part": "0:Mesh(SphereGeometry)",
+       "calls": 1,
+       "triangles": 2208
+      },
+      {
+       "part": "8:Mesh(CylinderGeometry)",
+       "calls": 1,
+       "triangles": 320
+      },
+      {
+       "part": "21:Mesh(PlaneGeometry)",
+       "calls": 1,
+       "triangles": 2
+      },
+      {
+       "part": "13:Points",
+       "calls": 1,
+       "triangles": 0
+      },
+      {
+       "part": "passes",
+       "calls": 1,
+       "triangles": 13
+      }
+     ],
+     "fetched": [
+      "/games/meshy/act-dance.gangnam.glb 127 KB"
+     ]
+    }
+   ],
+   "errors": [
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)",
+    "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+   ],
+   "files": {
+    "/models/dickansh/palm.glb": 1378659,
+    "/models/dickansh/ganesha.glb": 1275163,
+    "/models/galaxy/bf2017/clips-humanoid.glb": 1026239,
+    "/models/dickansh/kit.glb": 876349,
+    "/kit/naturemega/commontree.glb": 789165,
+    "/models/dickansh/hero.glb": 630501,
+    "/models/dickansh/nandi.glb": 533021,
+    "/cc0/galaxy/redsoil/normal.webp": 486400,
+    "/kit/naturemega/bush.glb": 454925,
+    "/cc0/galaxy/bark/color.webp": 388978,
+    "/cc0/galaxy/redsoil/color.webp": 361484,
+    "/kit/naturemega/flower.glb": 303933,
+    "/cc0/galaxy/bark/normal.webp": 284458,
+    "/cc0/galaxy/stone/color.webp": 283134,
+    "/cc0/galaxy/stone/normal.webp": 247524,
+    "/cc0/galaxy/metal/color.webp": 236714,
+    "/cc0/galaxy/wood/color.webp": 197102,
+    "/dickansh/stills/pushpa-01.webp": 161412,
+    "/cc0/galaxy/concrete/color.webp": 154624,
+    "/cc0/galaxy/adobe/color.webp": 134466,
+    "/games/meshy/act-dance.gangnam.glb": 130361,
+    "/dickansh/stills/dhurandhar-11.webp": 106974,
+    "/dickansh/stills/pushpa-06.webp": 88528,
+    "/dickansh/stills/dhurandhar-05.webp": 87818,
+    "/cc0/galaxy/adobe/normal.webp": 86422,
+    "/kit/naturemega/grass.glb": 85315,
+    "/games/meshy/act-walk.proud.glb": 70787,
+    "/dickansh/stills/pushpa-14.webp": 70010,
+    "/dickansh/stills/pushpa-03.webp": 66606,
+    "/dickansh/posters/pushpa-03.webp": 66566,
+    "/dickansh/posters/pushpa-01.webp": 63936,
+    "/dickansh/stills/pushpa-12.webp": 59240,
+    "/cc0/galaxy/metal/arm.webp": 58668,
+    "/dickansh/stills/pushpa-05.webp": 56462,
+    "/dickansh/stills/pushpa-08.webp": 54184,
+    "/cc0/galaxy/wood/normal.webp": 53910,
+    "/cc0/galaxy/redsoil/arm.webp": 49284,
+    "/games/meshy/act-dance.hiphop.glb": 47583,
+    "/dickansh/stills/pushpa-10.webp": 47274,
+    "/dickansh/stills/pushpa-04.webp": 46808,
+    "/cc0/galaxy/bark/arm.webp": 44350,
+    "/dickansh/posters/pushpa-06.webp": 43946,
+    "/dickansh/stills/dhurandhar-08.webp": 42614,
+    "/dickansh/stills/dhurandhar-12.webp": 41606,
+    "/kit/naturemega/index.json": 40742,
+    "/dickansh/stills/dhurandhar-04.webp": 38270,
+    "/dickansh/posters/pushpa-04.webp": 37094,
+    "/dickansh/stills/dhurandhar-02.webp": 36920,
+    "/dickansh/stills/dhurandhar-01.webp": 35356,
+    "/dickansh/stills/pushpa-11.webp": 33890,
+    "/dickansh/stills/pushpa-07.webp": 33012,
+    "/dickansh/stills/pushpa-15.webp": 32968,
+    "/dickansh/stills/dhurandhar-07.webp": 32244,
+    "/cc0/galaxy/stone/arm.webp": 30830,
+    "/dickansh/stills/dhurandhar-09.webp": 30004,
+    "/games/meshy/rick-walk.glb": 29591,
+    "/models/dickansh/diya.glb": 27851,
+    "/public/cc0/galaxy/index.json": 27158,
+    "/games/meshy/rick-run.glb": 26359,
+    "/dickansh/stills/pushpa-02.webp": 26124,
+    "/dickansh/stills/dhurandhar-10.webp": 25196,
+    "/dickansh/stills/pushpa-13.webp": 24960,
+    "/games/meshy/ual-idle.calm.glb": 24575,
+    "/dickansh/stills/dhurandhar-06.webp": 22532,
+    "/dickansh/stills/pushpa-09.webp": 21160,
+    "/cc0/galaxy/concrete/normal.webp": 19164,
+    "/dickansh/stills/dhurandhar-13.webp": 16830,
+    "/fonts/basic-script/BasicScript.woff": 15575,
+    "/dickansh/stills/dhurandhar-03.webp": 14808,
+    "/hq/tex/m64-plaster/color-512.webp": 11830,
+    "/cc0/galaxy/metal/normal.webp": 11668,
+    "/dickansh/tex/slab/color-sm.webp": 10134,
+    "/dickansh/tex/velvet/arm-sm.webp": 9390,
+    "/models/galaxy/bf2017/clips-chewie.glb": 8873,
+    "/cc0/galaxy/wood/arm.webp": 8680,
+    "/models/galaxy/bf2017/crew/chewie.lod1.glb": 8619,
+    "/models/galaxy/bf2017/crew/chewie.glb": 8619,
+    "/cc0/galaxy/concrete/arm.webp": 8360,
+    "/cc0/galaxy/adobe/arm.webp": 6488,
+    "/dickansh/tex/slab/arm-sm.webp": 4710,
+    "/dickansh/tex/velvet/normal-sm.webp": 1734,
+    "/dickansh/tex/slab/normal-sm.webp": 1452,
+    "/icon.svg": 754
+   }
+  }
+ ]
+}
