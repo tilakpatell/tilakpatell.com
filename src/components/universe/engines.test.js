@@ -108,6 +108,36 @@ describe('the exhausts', () => {
     engines.dispose();
   });
 
+  it('stays seated in its nozzle far out on the map, where a jump leaves the ship', () => {
+    // (a jump's way out: hundreds of thousands of units from the map's middle, where a
+    // float32 is a thirtieth of a unit apart, wider than a nozzle; the batch is drawn round the camera)
+    const scene = new THREE.Scene();
+    const map = new THREE.Group();
+    map.rotation.y = 0.7;
+    scene.add(map);
+    const engines = createEngines({ parent: map });
+    const ship = new THREE.Group();
+    ship.position.set(400782.37, 12.81, 53956.59);
+    ship.rotation.set(0.1, 2.3, -0.2, 'YXZ');
+    map.add(ship);
+    const list = [{ at: [0.011, -0.004, -0.13], r: 0.009, colour: '#8fd0ff' }];
+    engines.add('falcon', ship, { list, aft: [0, 0, -1], size: { z: 0.26 } });
+    const camera = new THREE.PerspectiveCamera();
+    map.updateWorldMatrix(true, true);
+    camera.position.copy(ship.localToWorld(new THREE.Vector3(0, 0.12, -0.9)));
+    engines.update(0, camera);
+    const want = ship.localToWorld(new THREE.Vector3(...list[0].at));
+    for (const batch of [engines.mesh, engines.flames]) {
+      const m = new THREE.Matrix4();
+      batch.getMatrixAt(0, m);
+      // (the instance as the GPU has it, in float32: near the camera, so it keeps its place)
+      expect(new THREE.Vector3().setFromMatrixPosition(m).length()).toBeLessThan(2);
+      const got = new THREE.Vector3().setFromMatrixPosition(m.premultiply(batch.matrixWorld));
+      expect(got.distanceTo(want)).toBeLessThan(list[0].r * 0.01);
+    }
+    engines.dispose();
+  });
+
   it('fits the hero flames to their apertures and banks the Falcon’s flat exhaust with its hull', () => {
     const scene = new THREE.Scene();
     const map = new THREE.Group();
