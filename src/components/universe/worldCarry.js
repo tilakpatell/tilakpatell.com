@@ -21,9 +21,14 @@
 // besideOf(ship, bodies, t, was = null) → the id of the found body the ship is beside at t: `was` while
 //   the ship is still in that one's carry zone, else the one whose zone has all of the ship's motion
 //   that it is least far past the park of; null when none
-// createWorldCarry(bodies = WORLD_BODIES) → { step(ship, { here, going, t, dt }) → ship, beside(), frames(), reset() }
+// createWorldCarry(bodies = WORLD_BODIES) → { step(ship, { here, going, t, dt }) → ship, since(t, here), beside(), frames(), reset() }
 //   step: the ship carried from the last step's time to t (the same object when that is nothing,
-//   and on the first step: there is no time to carry from); here: the world it is at, going: where
+//   and on the first step, unless since() said when the ship was placed: there is no time to carry from);
+//   since(t, here = null): the ship has just been put where it is, beside the worlds as they were at t
+//   (a spawn at a park, a save resumed), at the world `here` if any: the next step carries it from then.
+//   A scene places its ship as it is made and draws its first frame when its models are in, a second
+//   later or a minute; a station goes a unit a second, so without this the first frame finds the
+//   station gone on and the ship left where it was, inside the station's reach; here: the world it is at, going: where
 //   a trip is taking it (ids; anything that is no mover is no frame). With no `here`, the frame
 //   is the found body it is beside (besideOf, where the bodies were at the last step's time: after
 //   an hour away the ship is where its planet was, not where it is now); beside() is that body's id
@@ -79,9 +84,18 @@ export function createWorldCarry(bodies = WORLD_BODIES) {
   let frames = [];
   let last = null;
   let beside = null;
+  let placed = null;
   return {
+    since(t, here = null) {
+      last = t;
+      placed = here;
+      frames = [];
+    },
     step(ship, { here = null, going = null, t, dt = 0 }) {
       if (!ship) return ship;
+      // (the first step after it was placed: at the world it was placed at, whatever the scene has made of it since)
+      here ??= placed;
+      placed = null;
       beside = here === null ? besideOf(ship, bodies, last ?? t, beside) : null;
       frames = carryFrames(frames, frameOf(bodies, { here: here ?? beside, going }), dt);
       const out = last === null ? ship : carry(ship, frames, last, t);
@@ -94,6 +108,7 @@ export function createWorldCarry(bodies = WORLD_BODIES) {
       frames = [];
       last = null;
       beside = null;
+      placed = null;
     },
   };
 }

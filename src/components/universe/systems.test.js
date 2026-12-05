@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HELD, MOVERS, STATIONS_ORBIT, SYSTEMS, WORLDS_ORBIT, WORLD_IDS, orbitYear, ringAt, roundWith, systemLine, systemOf, worldAt, yearWords } from './systems';
+import { HELD, MOVERS, STATIONS_ORBIT, SYSTEMS, WORLDS_ORBIT, WORLD_IDS, orbitYear, ringAt, systemLine, systemOf, worldAt, yearWords } from './systems';
 import { destinationById as destination } from './nav';
 import { BODIES, LAID, RING } from './layout';
 import { STARS, WORLD_LIGHT } from './lighting';
@@ -203,31 +203,6 @@ describe('the hand-made worlds’ systems', () => {
     // and worldAt writes into the array it is handed, for a caller every frame
     const out = [0, 0, 0];
     expect(worldAt('marvel', 5, out)).toBe(out);
-  });
-
-  it('takes a spot beside a world round with it: turned about its star as far as the world went', () => {
-    const t0 = 1_800_000_000;
-    for (const [id, dt] of [['home', 215], ['projects', 61], ['marvel', 3600]]) {
-      const a = worldAt(id, t0);
-      const b = worldAt(id, t0 + dt);
-      const { centre } = systemOf(id).ring;
-      // a park 30 off the world, out from its star, its nose on the world
-      const out = Math.hypot(a[0] - centre[0], a[2] - centre[2]);
-      const u = [(a[0] - centre[0]) / out, (a[2] - centre[2]) / out];
-      const park = { x: a[0] + u[0] * 30, y: a[1] + 0.3, z: a[2] + u[1] * 30, heading: Math.atan2(u[0], u[1]), speed: 0 };
-      const now = roundWith(id, park, t0, t0 + dt);
-      expect(Math.hypot(now.x - b[0], now.z - b[2]), id).toBeCloseTo(30, 6);
-      expect(Math.hypot(now.x - centre[0], now.z - centre[2]), id).toBeCloseTo(out + 30, 6);
-      expect(now.y).toBe(park.y);
-      expect(now.speed).toBe(0);
-      // (ship.js's forward: [−sin h, −cos h], still pointing at the world)
-      expect(-Math.sin(now.heading) * (b[0] - now.x) - Math.cos(now.heading) * (b[2] - now.z), id).toBeCloseTo(30, 6);
-      expect(roundWith(id, park, t0, t0)).toBe(park);
-    }
-    // a world held still, and one there is not, take nothing anywhere
-    const p = { x: 1, y: 2, z: 3, heading: 0.5 };
-    expect(roundWith('transformers', p, 0, 9000)).toBe(p);
-    expect(roundWith('nowhere', p, 0, 9000)).toBe(p);
   });
 
   it('says a year in words', () => {

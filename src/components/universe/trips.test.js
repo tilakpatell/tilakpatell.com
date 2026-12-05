@@ -38,25 +38,29 @@ describe('trips (the scene’s travel, moved out)', () => {
     still.trips.travel('transformers', 'super');
     expect(still.state.auto).not.toHaveProperty('world');
   });
-  it('keeps a trip’s park beside a station as the station goes round: the same side of it, its nose still on it', () => {
+  it('keeps a trip’s park beside a station as the station goes round: the same offset on the map, its nose still on it', () => {
     const { state, trips } = make({ state: { ship: { ...spawn(null) } } });
     expect(trips.travel('projects', 'super')).toBe(true);
     const planned = { ...state.auto.park };
     const was = [...POSITIONS.projects];
-    const off = Math.hypot(planned.x - was[0], planned.z - was[2]);
-    const sunOff = Math.hypot(planned.x, planned.z);
+    const off = [planned.x - was[0], planned.y - was[1], planned.z - was[2]];
     // a minute on: the station is sixty on round the sun, and the park has gone with it
     setWorldsTime(60);
     trips.followPlace();
     const now = POSITIONS.projects;
     expect(Math.hypot(now[0] - was[0], now[2] - was[2])).toBeGreaterThan(55);
+    // (the offset it was planned with, kept as it lies on the map: just how a carried ship is moved, worldCarry.js,
+    // so a ship at its park stays at it and the autopilot can settle)
     const park = state.auto.park;
-    expect(Math.hypot(park.x - now[0], park.z - now[2])).toBeCloseTo(off, 6);
-    expect(Math.hypot(park.x, park.z)).toBeCloseTo(sunOff, 6);
-    expect(park.y).toBe(planned.y);
+    expect(park.x - now[0]).toBeCloseTo(off[0], 9);
+    expect(park.y - now[1]).toBeCloseTo(off[1], 9);
+    expect(park.z - now[2]).toBeCloseTo(off[2], 9);
     // its nose is on the station still
+    expect(park.heading).toBe(planned.heading);
     const [fx, fz] = forward(park.heading);
-    expect(fx * (now[0] - park.x) + fz * (now[2] - park.z)).toBeCloseTo(off, 6);
+    expect(fx * (now[0] - park.x) + fz * (now[2] - park.z)).toBeCloseTo(Math.hypot(off[0], off[2]), 6);
+    // and the plan itself is kept as it was made
+    expect(state.auto.world.park).toEqual(planned);
     // and a jump comes out beside where the station is at the flash
     const j = make({ state: { ship: { ...spawn(null) } } });
     j.trips.travel('projects', 'hyper');

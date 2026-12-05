@@ -568,6 +568,8 @@ export async function create(canvas, ctx) {
   const worldT0 = spaceTime(Date.now());
   const releaseWorlds = claimWorlds(); // (the clock is this scene's while it lives: a mini-map drawn beside it leaves it be)
   setWorldsTime(worldT0);
+  // (what carries the ship with the world it is at: made here, before the ship is placed, which tells it when: worldCarry.js's since)
+  const worldCarry = createWorldCarry();
   const sunInMap = Object.fromEntries(BODIES.map((id) => [id, sunFor(id)]));
   // (and by how far it is from that star: its share of the key, systems.js; lights() keeps each)
   const worldLit = Object.fromEntries(BODIES.map((id) => [id, { value: 1 }]));
@@ -2416,6 +2418,8 @@ export async function create(canvas, ctx) {
       state.ship = spawn(state.sel, first.start({ sel: state.sel, link: props.startAt })); // (a pick, a link, where you left off, the arrival: arrival/start.js)
       camQOn = false;
       state.at = state.sel && orbiting(state.ship, null) === state.sel ? state.sel : null;
+      // (placed beside the worlds as they are at this moment on their clock: carried from here, however long the first frame takes)
+      worldCarry.since(state.worldT, orbiting(state.ship, null));
       state.yaw = -state.ship.heading;
       first.started(state.ship);
     }
@@ -5142,7 +5146,6 @@ export async function create(canvas, ctx) {
   // flying, landing or on foot (worldCarry.js). Held at a pose, the worlds are at the pose's own
   // time (0: where they were laid, so a pose's picture is the same on any day) and the ship is
   // left where the pose put it; let go, it is carried from where the hold began.
-  const worldCarry = createWorldCarry();
   let worldSkew = 0; // (a check's, in development: the worlds' clock moved on by so many seconds, __universe().worldsBy)
   const worldClock = () => (state.held ? (state.held.t ?? 0) : (reduced ? worldT0 : spaceTime(Date.now())) + worldSkew);
   let sunsAt = -Infinity;
@@ -6667,5 +6670,9 @@ export async function create(canvas, ctx) {
   if (import.meta.env.DEV && window.__universeDebug) window.__universeDebug.lowerQuality = (level) => handle.lowerQuality(level);
   // (and the nav map's helm, for a check to put the ship somewhere as the chart does and read why it wouldn't go)
   if (import.meta.env.DEV && window.__universeDebug) window.__universeDebug.moveTo = (pose) => handle.moveTo(pose);
+  // (and the page's own way of sending the ship somewhere, for a check to fly a trip as the nav map does: scripts/stations-orbit-check.mjs)
+  if (import.meta.env.DEV && window.__universeDebug) window.__universeDebug.travel = (id, drive) => handle.travel(id, drive);
+  // (and where each station is drawn: its group's own place, to hold against where layout.js says it is)
+  if (import.meta.env.DEV && window.__universeDebug) window.__universeDebug.stations = () => Object.fromEntries(BODIES.filter((id) => byId(id).kind === 'core').map((id) => [id, planetOf[id].group.position.toArray()]));
   return handle;
 }

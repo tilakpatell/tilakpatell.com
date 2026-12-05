@@ -20,10 +20,14 @@
 // (state.pending), which a later trip, a drop, the stick or a crash calls off.
 // A hand-made world that goes round its star (systems.js) is gone to as it is
 // now too: the trip keeps the park it was planned with and the worlds' time
-// then (`world`), and each frame its park is that one gone round with the
-// world (roundWith), so the autopilot stops beside the world where it has got
-// to, and a jump comes out there. A station goes a unit a second: a minute's
-// trip to a park left where it was planned would end sixty off its station.
+// then (`world`), and each frame its park is that one moved as far as the
+// world has gone since (worldsNow.js's worldMoved), so the autopilot stops
+// beside the world where it has got to, and a jump comes out there. A station
+// goes a unit a second: a minute's trip to a park left where it was planned
+// would end sixty off its station. The park keeps its side of the world on
+// the map, as a carried ship does (worldCarry.js moves the ship just so): a
+// park turned about the star instead would slide a fifth of a unit a second
+// past the ship it is carried with, and the autopilot would never settle.
 // A trip's end is state.arrived, a new object each time.
 
 import { HYPER, driveById, hyperState, legOf, parkFor } from './nav';
@@ -36,8 +40,8 @@ import { REAIM_MS, parkBehind, pilotId, pilotSpace, reached } from './pilotGoal'
 import { HOPS, JAMMED, jumpState } from './words';
 import { hopCount, hopPoint } from './explore/route';
 import { sectorAt } from '../../lib/space/address.js';
-import { roundWith, systemOf } from './systems';
-import { worldsTime } from './worldsNow';
+import { systemOf } from './systems';
+import { worldMoved, worldsTime } from './worldsNow';
 
 export function createTrips(deps) {
   const { state, emit, pilots, reduced, onFoot, wall } = deps;
@@ -273,8 +277,12 @@ export function createTrips(deps) {
 
   // each frame of a trip to a generated place: its park where the place is
   // now, and its goal in the autopilot's space with it; and of a trip to a
-  // hand-made world that goes round, its park gone round with the world
-  const worldPark = (id, world) => roundWith(id, world.park, world.t, worldsTime());
+  // hand-made world that goes round, its park gone as far as the world
+  const gone = [0, 0, 0];
+  const worldPark = (id, world) => {
+    worldMoved(id, world.t, worldsTime(), gone);
+    return gone[0] || gone[1] || gone[2] ? { ...world.park, x: world.park.x + gone[0], y: world.park.y + gone[1], z: world.park.z + gone[2] } : world.park;
+  };
   const followPlace = () => {
     const a = state.auto;
     if (a?.world) a.park = worldPark(a.id, a.world);

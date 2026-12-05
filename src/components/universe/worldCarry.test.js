@@ -150,6 +150,43 @@ describe('a ship carried by a hand-made world', () => {
     expect(still.step(null, { t: T })).toBeNull();
   });
 
+  it('carries a ship from the moment it was placed, so a first frame a minute late finds it beside its station still', () => {
+    const id = 'projects';
+    expect(MOVERS).toContain(id);
+    const body = worldBody(id, ringAt);
+    const T0 = 1_800_000_000;
+    const a = ringAt(id, T0);
+    const off = [0, SHIP.height, REACH[id] + PARK_GAP.near];
+    const ship = { x: a[0] + off[0], y: a[1] + off[1], z: a[2] + off[2], heading: 0 };
+    // placed at T0, its first frame 47 seconds on: the station has gone 48 round its ring
+    const b = ringAt(id, T0 + 47);
+    expect(Math.hypot(b[0] - a[0], b[2] - a[2])).toBeGreaterThan(45);
+    const told = createWorldCarry([body]);
+    told.since(T0, id);
+    // (the scene knows it is at the station by then, or does not yet: a save resumed is at nothing until its first frame)
+    for (const here of [id, null]) {
+      const c = createWorldCarry([body]);
+      c.since(T0, id);
+      const s = c.step(ship, { here, t: T0 + 47, dt: 1 / 60 });
+      expect([s.x - b[0], s.y - b[1], s.z - b[2]].map((v, i) => v - off[i]).every((v) => Math.abs(v) < 1e-6), String(here)).toBe(true);
+    }
+    // not told, the first step has no time to carry from, and the ship is left where the station was:
+    // 48 from its park, inside the station's reach or far outside it by which side it was parked on
+    const untold = createWorldCarry([body]).step(ship, { here: id, t: T0 + 47, dt: 1 / 60 });
+    expect(untold).toBe(ship);
+    expect(Math.abs(Math.hypot(ship.x - b[0], ship.y - b[1], ship.z - b[2]) - (REACH[id] + PARK_GAP.near))).toBeGreaterThan(10);
+    // placed beside nothing, it is carried by nothing
+    const free = createWorldCarry([body]);
+    free.since(T0, null);
+    const far = { x: 900, y: 0, z: 900, heading: 0 };
+    expect(free.step(far, { t: T0 + 47, dt: 1 / 60 })).toBe(far);
+    // and the world it was placed at is for the first step only
+    told.step(ship, { t: T0 + 1, dt: 1 / 60 });
+    expect(told.frames()[0].body.id).toBe(id);
+    told.step(ship, { t: T0 + 20, dt: 9 });
+    expect(told.frames()).toEqual([]);
+  });
+
   it('starts over after a reset: no time to carry from', () => {
     const c = createWorldCarry([body()]);
     const ship = parked(T);
