@@ -1459,6 +1459,20 @@ The two bodies the crowd and the players wore were the books' leads, repeated; t
 - The lineup, the six beside the two old bodies (Harry, Hermione, then a to f), each house in turn, from five metres on high, walking, and at arm’s length: ![5 m](cast10-six-lineup-5m.webp) ![walking](cast10-six-lineup-walk.webp) ![near](cast10-six-near.webp)
 - Their rig sheets (idle, walk, cast; four views): ![b](cast10-student-b-rig.webp) ![c](cast10-student-c-rig.webp) ![d](cast10-student-d-rig.webp) ![e](cast10-student-e-rig.webp) ![f](cast10-student-f-rig.webp); the dye on `student-d` and `student-e` with the floors: ![d](cast10-student-d-dye.webp) ![e](cast10-student-e-dye.webp)
 
+### The gamekeeper (`claude/hogwarts-cast-10-c`)
+
+- **The coat was wedges**: the old figure (made on the desktop from a picture) had its long coat cut into shards that stood off the back and tore as he walked. He is made again from words with Meshy, as tall (2.6 m) and the same id: a wild black beard, shaggy hair, a moleskin coat with deep pockets, open and to the knees so the rig can tell the legs apart under it, skinned with the body and swinging with the legs. 35 credits.
+- Cuts 14,000 / 8,000 / 2,482 triangles, 450 / 229 / 102 KB. `rig-check`: ok; soles within 3.5 cm walking (a heavy step sinks the heel that far at its lowest), 0.1 cm standing; toes slide 0.065 m/s; his walk 1.68 m/s against the old 0.82, a giant's stride.
+- Before (left) and after (right), idle, walk and a cast, four views: ![gamekeeper](cast10-hagrid-before-after.webp)
+
+### The newer staff, each their own figure (`claude/hogwarts-cast-10-d`)
+
+- **Eight teachers stood in other people's bodies** with a dress built in code over them (`cast/dress.js`: Sinistra in McGonagall's, Trelawney and Pomfrey in Sprout's, Binns in Flitwick's, Lupin in Filch's …). Each now has a figure of their own, made from words written for their subject, never from a film: Lupin, defence (a green duelling coat with brass buckles, leather bracers); Sinistra, astronomy (a midnight-blue starred robe and hat); Trelawney, divination (a teal robe of suns and moons, a plum wrap, beads); Binns, history, the ghost (a long grey robe and skullcap; drawn see-through as before); Vector, arithmancy (a charcoal robe with numbers at the hem, a square cap); Burbage, ordinary life (a mustard cardigan over a checked dress); Pomfrey, the matron (navy dress, white apron with a green leaf); Babbling, runes (a rust robe with rune bands, a braid). 35 credits each, 280 in all.
+- `cast.json` lists them, so `figures.js` loads their own body and no longer puts the stand-in's dress over it (#1598); their heights are those the castle already gave them.
+- Cuts at the finest 289 to 716 KB (Trelawney's beads the heaviest), 14,000 to 14,524 triangles. `rig-check`: all ok. Trelawney and Binns, in robes to the floor, slid on Meshy's own walk (0.124 and 0.308 m/s) and take the library's walk and run, as Sprout does (`--library walk,run`, kept in the tasks file): soles within 0.1 cm.
+- **Trelawney's face was scratchy**: streaks and wedges of her robe's teal across her brow and cheeks. Not Meshy's paint (the untouched 14,524-triangle cut is clean): her middle cut could not reach 8,000 triangles with the atlas's seams kept (it stops at 10,279), so the fetch crossed them, and the crossing smeared the robe's islands into her face's. She now keeps her seams (`--seams`, kept in her task entry): the middle cut is 10,279 triangles and 509 KB (was 7,975 and 436 KB), most of the smear gone, one small teal patch left on a cheek on high and mid; ultra's cut is whole. Unsimplified, her face was clean on high too, but her walk's toes slid 0.157 m/s, past rig-check's 0.15, on the robe's hem: not taken. `rig-check`: ok, 0.123 m/s. No credits. Before, after (high) and ultra's cut: ![face](cast10-trelawney-face.webp)
+- Each standing and mid-walk: ![staff](cast10-staff.webp)
+
 ## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
 
 The outdoor lane’s pull requests this round, one part each.

@@ -5032,12 +5032,12 @@
     "license": "Generated for this site; TRELLIS.2 is MIT, FLUX.1-schnell Apache 2.0"
   },
   "hogwarts/cast/hagrid": {
-    "source": "https://github.com/microsoft/TRELLIS.2",
-    "name": "Hagrid, a big-headed toy figure for the Hogwarts world, made on the site owner's machine from a concept picture drawn there (FLUX.1-schnell, scripts/gen3d/picture.mjs) with TRELLIS.2 (trellis.cpp), baked in Blender and skinned on Meshy's skeleton by scripts/rig/skin.mjs (scripts/hogwarts-cast.mjs)",
+    "source": "https://www.meshy.ai",
+    "name": "Hagrid, a big-headed toy figure for the Hogwarts world, made with Meshy AI's text-to-3D from a description written for the site (scripts/hogwarts-cast-figures.mjs), rigged with its walk, run and idle (scripts/hogwarts-cast-meshy.mjs)",
     "authors": [
-      "Tilak Patel, with Microsoft TRELLIS.2"
+      "Tilak Patel, with Meshy AI"
     ],
-    "license": "Generated for this site; TRELLIS.2 is MIT, FLUX.1-schnell Apache 2.0"
+    "license": "Meshy paid-plan output, owned by the site owner"
   },
   "hogwarts/cast/dumbledore": {
     "source": "https://www.meshy.ai",
@@ -5210,6 +5210,70 @@
   "hogwarts/cast/student-f": {
     "source": "https://www.meshy.ai",
     "name": "Student-f, a big-headed toy figure for the Hogwarts world, made with Meshy AI's text-to-3D from a description written for the site (scripts/hogwarts-cast-figures.mjs), rigged with its walk, run and idle (scripts/hogwarts-cast-meshy.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "hogwarts/cast/lupin": {
+    "source": "https://www.meshy.ai",
+    "name": "Lupin, a big-headed toy figure for the Hogwarts world, made with Meshy AI's text-to-3D from a description written for the site (scripts/hogwarts-cast-figures.mjs), rigged with its walk, run and idle (scripts/hogwarts-cast-meshy.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "hogwarts/cast/sinistra": {
+    "source": "https://www.meshy.ai",
+    "name": "Sinistra, a big-headed toy figure for the Hogwarts world, made with Meshy AI's text-to-3D from a description written for the site (scripts/hogwarts-cast-figures.mjs), rigged with its walk, run and idle (scripts/hogwarts-cast-meshy.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "hogwarts/cast/trelawney": {
+    "source": "https://www.meshy.ai",
+    "name": "Trelawney, a big-headed toy figure for the Hogwarts world, made with Meshy AI's text-to-3D from a description written for the site (scripts/hogwarts-cast-figures.mjs), rigged with its walk, run and idle (scripts/hogwarts-cast-meshy.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "hogwarts/cast/binns": {
+    "source": "https://www.meshy.ai",
+    "name": "Binns, a big-headed toy figure for the Hogwarts world, made with Meshy AI's text-to-3D from a description written for the site (scripts/hogwarts-cast-figures.mjs), rigged with its walk, run and idle (scripts/hogwarts-cast-meshy.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "hogwarts/cast/vector": {
+    "source": "https://www.meshy.ai",
+    "name": "Vector, a big-headed toy figure for the Hogwarts world, made with Meshy AI's text-to-3D from a description written for the site (scripts/hogwarts-cast-figures.mjs), rigged with its walk, run and idle (scripts/hogwarts-cast-meshy.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "hogwarts/cast/burbage": {
+    "source": "https://www.meshy.ai",
+    "name": "Burbage, a big-headed toy figure for the Hogwarts world, made with Meshy AI's text-to-3D from a description written for the site (scripts/hogwarts-cast-figures.mjs), rigged with its walk, run and idle (scripts/hogwarts-cast-meshy.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "hogwarts/cast/pomfrey": {
+    "source": "https://www.meshy.ai",
+    "name": "Pomfrey, a big-headed toy figure for the Hogwarts world, made with Meshy AI's text-to-3D from a description written for the site (scripts/hogwarts-cast-figures.mjs), rigged with its walk, run and idle (scripts/hogwarts-cast-meshy.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "hogwarts/cast/babbling": {
+    "source": "https://www.meshy.ai",
+    "name": "Babbling, a big-headed toy figure for the Hogwarts world, made with Meshy AI's text-to-3D from a description written for the site (scripts/hogwarts-cast-figures.mjs), rigged with its walk, run and idle (scripts/hogwarts-cast-meshy.mjs)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],

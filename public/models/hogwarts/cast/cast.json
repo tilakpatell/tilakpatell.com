@@ -63,7 +63,7 @@
         "walk": "hagrid-walk.glb",
         "run": "hagrid-run.glb"
       },
-      "hipsY": 91.2
+      "hipsY": 116.5
     },
     "dumbledore": {
       "height": 1.85,
@@ -199,6 +199,126 @@
         "run": "rosmerta-run.glb"
       },
       "hipsY": 69.5
+    },
+    "lupin": {
+      "height": 1.82,
+      "kind": "staff",
+      "cuts": {
+        "hq": "lupin.hq.glb",
+        "mid": "lupin.glb",
+        "lo": "lupin.lo.glb"
+      },
+      "clips": {
+        "idle": "lupin-idle.glb",
+        "walk": "lupin-walk.glb",
+        "run": "lupin-run.glb"
+      },
+      "hipsY": 97.4
+    },
+    "sinistra": {
+      "height": 1.8,
+      "kind": "staff",
+      "cuts": {
+        "hq": "sinistra.hq.glb",
+        "mid": "sinistra.glb",
+        "lo": "sinistra.lo.glb"
+      },
+      "clips": {
+        "idle": "sinistra-idle.glb",
+        "walk": "sinistra-walk.glb",
+        "run": "sinistra-run.glb"
+      },
+      "hipsY": 85.8
+    },
+    "trelawney": {
+      "height": 1.64,
+      "kind": "staff",
+      "cuts": {
+        "hq": "trelawney.hq.glb",
+        "mid": "trelawney.glb",
+        "lo": "trelawney.lo.glb"
+      },
+      "clips": {
+        "idle": "trelawney-idle.glb",
+        "walk": "trelawney-walk.glb",
+        "run": "trelawney-run.glb"
+      },
+      "hipsY": 65.5
+    },
+    "binns": {
+      "height": 1.6,
+      "kind": "staff",
+      "cuts": {
+        "hq": "binns.hq.glb",
+        "mid": "binns.glb",
+        "lo": "binns.lo.glb"
+      },
+      "clips": {
+        "idle": "binns-idle.glb",
+        "walk": "binns-walk.glb",
+        "run": "binns-run.glb"
+      },
+      "hipsY": 71.9
+    },
+    "vector": {
+      "height": 1.77,
+      "kind": "staff",
+      "cuts": {
+        "hq": "vector.hq.glb",
+        "mid": "vector.glb",
+        "lo": "vector.lo.glb"
+      },
+      "clips": {
+        "idle": "vector-idle.glb",
+        "walk": "vector-walk.glb",
+        "run": "vector-run.glb"
+      },
+      "hipsY": 93.9
+    },
+    "burbage": {
+      "height": 1.68,
+      "kind": "staff",
+      "cuts": {
+        "hq": "burbage.hq.glb",
+        "mid": "burbage.glb",
+        "lo": "burbage.lo.glb"
+      },
+      "clips": {
+        "idle": "burbage-idle.glb",
+        "walk": "burbage-walk.glb",
+        "run": "burbage-run.glb"
+      },
+      "hipsY": 71.4
+    },
+    "pomfrey": {
+      "height": 1.62,
+      "kind": "staff",
+      "cuts": {
+        "hq": "pomfrey.hq.glb",
+        "mid": "pomfrey.glb",
+        "lo": "pomfrey.lo.glb"
+      },
+      "clips": {
+        "idle": "pomfrey-idle.glb",
+        "walk": "pomfrey-walk.glb",
+        "run": "pomfrey-run.glb"
+      },
+      "hipsY": 69.8
+    },
+    "babbling": {
+      "height": 1.55,
+      "kind": "staff",
+      "cuts": {
+        "hq": "babbling.hq.glb",
+        "mid": "babbling.glb",
+        "lo": "babbling.lo.glb"
+      },
+      "clips": {
+        "idle": "babbling-idle.glb",
+        "walk": "babbling-walk.glb",
+        "run": "babbling-run.glb"
+      },
+      "hipsY": 67.9
     },
     "student-a": {
       "height": 1.42,
