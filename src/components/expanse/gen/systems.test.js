@@ -33,6 +33,17 @@ describe("addBodies", () => {
     expect(raw[0].systems[0].reach).toBeUndefined();
     expect(raw[0].systems[0].planets[0].moonList).toBeUndefined();
   });
+  it("hands on the moons and the ring band the planets were spaced by, the same as made afresh", () => {
+    for (const [, p] of planets) {
+      // (a copy is a planet that came another way, a worker's: nothing is kept beside it)
+      const bare = { ...p };
+      expect(p.moonList).toEqual(moonsOf(bare));
+      expect(p.ringBand).toEqual(ringBandOf(bare));
+    }
+    const copy = structuredClone(raw[0]);
+    expect(plainSector(addBodies(copy))).toEqual(plainSector(made[0]));
+    expect(addBodies(copy).systems.map((s) => s.planets.map((q) => q.moonList))).toEqual(made[0].systems.map((s) => s.planets.map((q) => q.moonList)));
+  });
   it("gives every planet its centre and revs", () => {
     for (const [s, p] of planets) {
       expect(p.centre).toEqual(s.at);
