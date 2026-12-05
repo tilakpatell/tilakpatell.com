@@ -10,7 +10,7 @@ import { useSkills } from '../../hangar/skills/useSkills';
 import { headOf } from '../../hangar/hangarHead';
 import { shipSheet } from '../ships/sheet';
 import { coreOf } from '../ships/tiers';
-import { useView } from '../../ViewSwitch';
+import ViewSwitch, { useView } from '../../ViewSwitch';
 import { WORDS } from '../../../lib/words';
 import Face from '../Faces';
 import { MENU_KEYS, MENU_OPEN_KEYS, MENU_TABS, dressFor } from './dress';
@@ -154,7 +154,13 @@ export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled 
     site: <SiteTab where={where} onLeave={away} />,
   };
   const names = crew ? Object.keys(crew.speakers).slice(0, 2) : [];
-  return (
+  // The map's top row (universe/hud.css): the chip, and beside it the site's
+  // view switch, which the nav (put away here) has everywhere else, so the
+  // classic site is one press from the map as the map is from it. Not in the
+  // galaxy (a world: its Menu has the way out), and not while something is
+  // over the map (a dive, the nav map, the front door's choice).
+  const row = where === 'universe';
+  const menuNode = (
     <PauseMenu
       open={open}
       tab={tab}
@@ -214,5 +220,12 @@ export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled 
     >
       {body[tab] ?? body.ship}
     </PauseMenu>
+  );
+  if (!row) return menuNode;
+  return (
+    <div className="universe-toprow">
+      {menuNode}
+      {!open && enabled && <ViewSwitch size="hud" dress={dressFor(ship)} />}
+    </div>
   );
 }

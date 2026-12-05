@@ -9,8 +9,10 @@ import './handheld.css';
 // What a phone is told when it asks for the universe or one of its worlds
 // (Handheld.jsx): the place needs a bigger screen, which ones will do, and
 // the link to open there. The classic site stays underneath; Keep reading
-// goes back to it. A sheet from the foot of the screen, the house dialog's
-// surface in the colour that's on, over a sky drawn in CSS (no 3D here).
+// goes back to it. A sheet from the foot of the screen, short enough that
+// the page it came from still shows above it, on the house dialog's surface
+// in the colour that's on, under a strip of sky drawn in CSS (no 3D here).
+// It answers a tap; the front door never opens it (Handheld.jsx).
 
 const DEVICES = [
   { label: 'Laptop', Icon: RiMacbookLine },
@@ -84,8 +86,9 @@ export default function BigScreen({ name = null, path = null, onClose }) {
           </h2>
           <p id={`${ids}-text`} className="big-screen-text">
             {name
-              ? `${name} is one of the site’s 3D worlds, and like the rest of the universe it’s built for more room and more power than a phone has.`
-              : 'Past these pages, the site is a universe of 3D worlds to fly to and play in: a galaxy far, far away, Middle-earth, Hogwarts and more. It’s built for more room and more power than a phone has.'}
+              ? `${name} is one of the site’s 3D worlds. Like the rest of the universe, it’s built for more room and more power than a phone has.`
+              : 'The site is also a universe of 3D worlds to fly to and play in, built for more room and more power than a phone has.'}{' '}
+            Everything about Tilak is here, in the classic site.
           </p>
           <ul className="big-screen-devices" aria-label="Where it opens">
             {DEVICES.map(({ label, Icon }) => (
@@ -95,7 +98,6 @@ export default function BigScreen({ name = null, path = null, onClose }) {
               </li>
             ))}
           </ul>
-          <p className="big-screen-text">Open it on one of these to take it for a spin. Everything about Tilak is right here, in the classic site.</p>
           <div className="big-screen-actions">
             <button ref={main} type="button" className="btn btn-primary" onClick={onClose}>
               Keep reading

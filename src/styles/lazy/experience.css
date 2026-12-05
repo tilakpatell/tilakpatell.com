@@ -53,7 +53,9 @@
 .eq i:nth-child(3) { animation-delay: -0.6s; }
 @media (prefers-reduced-motion: reduce) { .role-banner-img { transform: none; } }
 
-.role-banner-play { display: inline-flex; align-items: center; gap: 0.55rem; color: inherit; font: inherit; }
+.role-banner-play { position: relative; display: inline-flex; align-items: center; gap: 0.55rem; color: inherit; font: inherit; }
+/* (the whole chip is the button's to press) */
+.role-banner-play::after { content: ''; position: absolute; inset: -12px -14px; }
 .role-banner-play:focus-visible { outline: 2px solid #ffffff; outline-offset: 4px; border-radius: 999px; }
 .role-banner-chip:has(.role-banner-play) { cursor: pointer; }
 

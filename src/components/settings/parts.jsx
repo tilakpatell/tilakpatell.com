@@ -1,9 +1,11 @@
 import { useId } from 'react';
 
-// The settings panel's parts (Settings.jsx and Video.jsx draw with these and
-// nothing else: one drawing per concept, docs/health/RULES.md UI 3): a
-// segmented control (a radiogroup of pills), a slider with its readout, and
-// a row with a title and a one-sentence hint.
+// The settings panel's parts (SettingsContent.jsx, General.jsx and Video.jsx
+// draw with these and nothing else: one drawing per concept,
+// docs/health/RULES.md UI 3): a segmented control (a radiogroup of pills), a
+// slider with its readout, and a row with a title, a one-sentence hint and
+// its control (beside the words where the sheet has the width, under them
+// elsewhere: styles/lazy/settings.css).
 
 export function Segmented({ label, value, options, onChange, describedBy, disabled = false }) {
   return (
@@ -43,7 +45,7 @@ export function Row({ title, hint, children, id, badge = null }) {
           </p>
         )}
       </div>
-      {children}
+      <div className="settings-row-control">{children}</div>
     </div>
   );
 }

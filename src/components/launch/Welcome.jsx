@@ -5,17 +5,20 @@ import { audioContext } from '../../lib/audio';
 import { introNote, wayLabel } from './rules';
 import { ReadyLine } from './parts';
 
-// The front door's first screen, on every visit: a title card over the stars
+// The front door's first screen, for a visit that is asked something (a
+// first one, a return with no pick kept, the intro again): a title card over the stars
 // and the ways in (rules.js's waysIn), and as little else as will do. Whose
 // site it is, the title, a line saying what I do, two buttons, and one quiet
 // line under them: what the intro asks (a minute, sound) and the two ways in
 // for reading, the classic site and the résumé, one click from the door for
 // whoever came to hire, and said to them (“Here to hire?”). A first visit's main button is the intro, with Skip
-// to the universe beside it; a return goes back to whichever view it last
-// picked, with the intro beside it. While it's up the universe gets ready
+// to the universe beside it; a return with no pick kept is offered the
+// universe, with the intro beside it (a return who picked a view never
+// meets the welcome: lib/visit's doorFor); and the intro asked for again
+// ('replay') is offered it with the way back beside it. While it's up the universe gets ready
 // behind it, and the line under the buttons says how it's getting on.
-// Whichever is picked is the front door's choice too (lib/view's saveStart,
-// in Launch.jsx). It's drawn in the launch's frame (Opening.jsx), which
+// Whichever is picked at the front door is its choice too (lib/view's
+// saveStart, in Launch.jsx). It's drawn in the launch's frame (Opening.jsx), which
 // holds the sky, the modal and Esc.
 //
 // It fits the window whatever its size or zoom: the title and the gaps
@@ -58,7 +61,7 @@ export default function Welcome({ visit, ways, reduced = false, map, onPick }) {
           <button type="button" className="btn btn-ghost btn-lg" onClick={() => pick(ways.second)}>
             {ways.second === 'intro' && <Second className="h-4 w-4" aria-hidden="true" />}
             {wayLabel(visit, ways.second)}
-            {ways.second !== 'intro' && <Second className="h-4 w-4" aria-hidden="true" />}
+            {ways.second !== 'intro' && Second && <Second className="h-4 w-4" aria-hidden="true" />}
           </button>
         </div>
         {ways.alt === 'classic' ? (
@@ -78,6 +81,8 @@ export default function Welcome({ visit, ways, reduced = false, map, onPick }) {
               .
             </span>
           </p>
+        ) : !ways.alt ? (
+          <p className="welcome-alt">{introNote({ reduced })}.</p>
         ) : (
           <p className="welcome-alt">
             <button type="button" className="link" onClick={() => pick(ways.alt)}>

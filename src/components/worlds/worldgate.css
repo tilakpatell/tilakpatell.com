@@ -59,6 +59,17 @@
 .world-gate-pill-x:hover { color: #fff; }
 .world-gate-pill-busy { cursor: default; }
 .world-gate-pill-x:focus-visible { outline: 2px solid var(--accent-text, #ffd28c); outline-offset: 2px; }
+/* by touch (a tablet in a world, the gate's own phone ask): every button
+   of the card and the pill is a thumb's 44px; the pill's X keeps its 32px
+   drawing and takes the press on more */
+.world-gate-pill-x { position: relative; }
+.world-gate-pill-x::after { content: ''; position: absolute; inset: -2px; }
+@media (pointer: coarse) {
+  .world-gate-x { width: 44px; height: 44px; top: 4px; right: 4px; }
+  .world-gate-always, .world-gate-pill { min-height: 44px; }
+  .world-gate-pill-x::after { inset: -6px; }
+  .world-gate-pill, .world-gate-pill-row { bottom: calc(22px + env(safe-area-inset-bottom)); }
+}
 @media (prefers-reduced-motion: reduce) { .install-bar > span { transition: none; } }
 @keyframes world-gate-in { from { opacity: 0; transform: translateY(16px); } }
 @media (prefers-reduced-motion: reduce) { .world-gate { animation: none; } }
