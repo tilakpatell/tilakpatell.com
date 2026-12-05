@@ -53,7 +53,7 @@ const NEAR_SLOTS = 54; // (the far layer's first 54 slots: the 27 shown and the 
 const BEYOND_SLOTS = 5; // (and two sets of 5 for the beyond, the one shown and the one staged)
 const FADE_IN = 0.5;
 const HALF = SECTOR / 2;
-const MOST_REACH = 8000; // (no generated system is built further from its star: systems.js's ORBIT_MAX, a ring or moon past it, and near.js's AHEAD)
+const MOST_REACH = 9500; // (no generated system is built further from its star: the widest system's reach now its planets stand a whole reach apart, systems.js's WIDE_MAX of 6,500, and near.js's AHEAD of its biggest body, seven times a star of 420)
 const FAR = 45000; // (the far plane: levels.js's)
 // how far the camera is from a sector's cube (nought inside it)
 const boxDist = (o, c) => {

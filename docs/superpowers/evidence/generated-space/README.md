@@ -56,11 +56,11 @@ Two things read as stand-ins in the first sheets and were made again, 2026-12-05
 
 ## The second round
 
-After #1513 merged, what its “Left” held, 2026-12-05. `belts.jpg` is six views taken with `node scripts/generated-space-shots.mjs --set belts`: a belt in the Rime, a nursery, the Quiet and a reef, each from above and outside with its star at its middle; the Rime’s from among its rocks; and a neutron star.
+After #1513 merged, what its “Left” held, 2026-12-05. `belts.jpg` is five views taken with `node scripts/generated-space-shots.mjs --set belts` after the planets were spaced out: a belt in the Rime, a nursery and the Quiet, each from above and outside with its star at its middle; the Rime’s from among its rocks; and a whole system from above, its ringed giant a whole reach clear of the planets inside it.
 
-**Belts by region** (a full sector each, its systems with a belt and what the belts are of): the Rime `E:-4,6` 263 of 311, ice 206 and rock 57; a nursery `E:4,9,-2` 214 of 255, dust 174 and rock 40; the Quiet `E:3,1` 35 of 236, all rock; a reef `E:1,0` 137 of 276, all rock. A belt lies between planets in about one system in four of those that have one (74, 69, 9 and 34), and out past them all in the rest.
+**Belts by region** (a full sector each, its systems with a belt and what the belts are of): the Rime `E:-4,6` 263 of 311, ice 206 and rock 57; a nursery `E:4,9,-2` 214 of 255, dust 174 and rock 40; the Quiet `E:3,1` 35 of 236, all rock; a reef `E:1,0` 137 of 276, all rock. Before the planets were spaced out a belt lay between two of them in about one system in four of those that had one (74, 69, 9 and 34), their moons leaving no room; after, in most (192, 163, 28 and 107).
 
-**A planet inside its neighbour’s moons** (three sectors): 1,047 of 2,364 neighbouring pairs, in 546 of 823 systems; in 174 pairs more the two moons’ spans cross. Not mended: see the hand-off’s Left.
+**A planet inside its neighbour’s moons** (three sectors): 1,047 of 2,364 neighbouring pairs, in 546 of 823 systems; in 174 pairs more the two moons’ spans crossed. Mended with the owner’s yes (`docs/decisions/2026-12-05-planets-a-whole-reach-apart.md`): over eight sectors after, 7 of 6,228 pairs, all in the roster’s kept systems or the 2 of 2,213 systems drawn in to `WIDE_MAX`. What moved, by the links’ digests in ten sectors and a row-by-row comparison in four: planets past a system’s first, their moons and rings with them, and fields with their rigs; no system, station, lattice thing, wonder, comet or other list row, and no count. A system’s reach at the median 1,750 to 2,430; the widest 3,400 to 6,500; a sector with its moons is made in 45 ms in Node. The endless check’s `system` and `travel` pass on it.
 
 **The ring at `low` and at two device pixels**, the Rime’s giant over its ring, enlarged: bands along its circles only, no blocks, no hatch.
 
