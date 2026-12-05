@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createJump } from '../universe/shared/foot';
-import { BODY, PACE, STEP, box, clearView, forwardOf, groundAt, round, stride } from './walk';
+import { BODY, PACE, STEP, box, clearView, forwardOf, groundAt, pathAt, round, stride } from './walk';
 
 const still = (at) => ({ x: at.x, z: at.z, yaw: at.yaw ?? 0, y: at.y ?? 0, vy: 0, speed: 0, side: 0 });
 const walk = (plan, from, input, seconds) => {
@@ -176,5 +176,56 @@ describe('the camera behind a walker', () => {
 
   it('looks over what’s lower than it', () => {
     expect(clearView(wall, [5, 1.7, 0], [8, 2.6, 0])).toEqual([8, 2.6, 0]);
+  });
+});
+
+describe('a stairway round a floor’s edge', () => {
+  // from the +x side round toward +z, eight metres down
+  const stair = { a0: 0, a1: 0.8, rIn: 11, rOut: 13, head: 0.1, foot: 0.1, y1: -8 };
+  const plan = { floor: 10, solids: [], paths: [stair] };
+  const at = (u, r) => ({ x: Math.cos(u * 0.8) * r, z: Math.sin(u * 0.8) * r });
+
+  it('is stepped onto from the floor at its head, and nowhere else along it', () => {
+    const on = walk(plan, { x: 8, z: 0.3, yaw: -Math.PI / 2 }, { move: 1 }, 2);
+    expect(Math.hypot(on.x, on.z)).toBeGreaterThan(11);
+    expect(on.y).toBe(0);
+    const off = walk(plan, { ...at(0.5, 8), yaw: -Math.PI / 2 - 0.4 }, { move: 1, run: true }, 3);
+    expect(Math.hypot(off.x, off.z)).toBeLessThanOrEqual(10 + 1e-9);
+  });
+
+  it('is walked down to its foot without a fall, and back up again', () => {
+    // (round the arc: turning as it goes)
+    let h = { ...at(0.05, 12), yaw: Math.PI, y: 0, vy: 0, speed: 0, side: 0 };
+    let fell = 0;
+    for (let i = 0; i < 60 * 14; i++) {
+      const a = Math.atan2(h.z, h.x);
+      h = stride({ ...h, yaw: -a - Math.PI }, { move: 1 }, 1 / 60, plan);
+      fell = Math.min(fell, h.vy);
+    }
+    expect(h.y).toBeCloseTo(-8, 5);
+    expect(fell).toBeGreaterThan(-0.5);
+    expect(pathAt(plan, h.x, h.z)).toBe(stair);
+    for (let i = 0; i < 60 * 14; i++) {
+      const a = Math.atan2(h.z, h.x);
+      h = stride({ ...h, yaw: -a }, { move: 1 }, 1 / 60, plan);
+    }
+    expect(h.y).toBe(0);
+  });
+
+  it('keeps a walker on its treads: no stepping off either side, or past its foot', () => {
+    for (const yaw of [0, 1, 2, 3, 4, 5]) {
+      // (a second and a half: not long enough to reach the floor at its head)
+      const h = walk(plan, { ...at(0.6, 12), yaw, y: -5 }, { move: 1 }, 1.5);
+      expect(pathAt(plan, h.x, h.z)).toBe(stair);
+      const r = Math.hypot(h.x, h.z);
+      expect(r).toBeGreaterThanOrEqual(11 - 1e-6);
+      expect(r).toBeLessThanOrEqual(13 + 1e-6);
+    }
+  });
+
+  it('says the height of each tread: level at the head and the foot, falling between', () => {
+    expect(groundAt(plan, ...Object.values(at(0.05, 12)), 0)).toBe(0);
+    expect(groundAt(plan, ...Object.values(at(0.5, 12)), -4)).toBeCloseTo(-4, 5);
+    expect(groundAt(plan, ...Object.values(at(0.97, 12)), -8)).toBeCloseTo(-8, 5);
   });
 });

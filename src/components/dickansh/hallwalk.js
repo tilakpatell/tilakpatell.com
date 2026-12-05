@@ -10,13 +10,16 @@
 // their name over them and a light by it while they talk; until their figure
 // has loaded they're a plain person (./people.js).
 //
-// createHallWalk({ hall, camera, scene, reduced }) → { on, place, start(place?),
-//   stop(), look(dx, dy, gain?), stick(x, y), munch(), first() → bool, swap() →
+// createHallWalk({ hall, camera, scene, reduced }) → { on, place, start(place?,
+//   from?), go(place, from), feet(), stop(), look(dx, dy, gain?), stick(x, y), munch(), first() → bool, swap() →
 //   Promise, who() → { party, index, id, look } | null, state(), others(list),
 //   talking(names), update(dt, t), dispose }
 // `hall` is the picture hall's group (./talkies.js): its floor plan is in its
 // metres. A `place` is { name, group, plan, fill? }: another floor, its group
-// and its plan in that group's metres (the hall, left out). state() is where
+// and its plan in that group's metres (the hall, left out).
+// go() is a step from one floor onto another (a stair's foot onto a terrace:
+// ./routes.js), at `from` = { x, z, yaw, y } on the new one; feet() is where
+// you stand on the floor you're on, in its metres. state() is where
 // you are, for the room ({ x, z, face, moving }); others(list) is who the
 // room says is there, each row with `who` and `look` where they've said.
 
@@ -178,6 +181,20 @@ export function createHallWalk({ hall, camera, scene, reduced = false }) {
   const keyUp = onKey(false);
   const letGo = () => Object.keys(held).forEach((k) => (held[k] = 0));
 
+  // you, your tub and your light are on the floor you walk; the others are the hall's
+  const onto = () => {
+    at.group.add(tub);
+    at.group.add(lamp);
+    if (me) at.group.add(me.holder);
+    const inHall = at === home;
+    people.group.visible = inHall;
+    for (const o of others.values()) {
+      if (o.s) o.s.holder.visible = inHall;
+      if (o.tub && !inHall) o.tub.visible = false;
+    }
+    if (me) me.holder.visible = !cam.first;
+  };
+
   const api = {
     get on() {
       return on;
@@ -186,7 +203,7 @@ export function createHallWalk({ hall, camera, scene, reduced = false }) {
     get place() {
       return at.name;
     },
-    start(place = null) {
+    start(place = null, from = null) {
       if (on) return;
       on = true;
       at = place ?? home;
@@ -195,24 +212,26 @@ export function createHallWalk({ hall, camera, scene, reduced = false }) {
       const [fx, , fz] = forwardOf(start.yaw);
       const aside = (Math.random() - 0.5) * 2.6;
       const on0 = Math.random() * 0.8;
-      h = { x: start.x - fz * aside + fx * on0, z: start.z + fx * aside + fz * on0, yaw: start.yaw, y: 0, vy: 0, speed: 0, side: 0 };
+      h = from ? { ...from, vy: 0, speed: 0, side: 0 } : { x: start.x - fz * aside + fx * on0, z: start.z + fx * aside + fz * on0, yaw: start.yaw, y: 0, vy: 0, speed: 0, side: 0 };
       cam.prev = null;
       cam.pitch = 0.18;
       jump.reset();
       scene.add(camera); // (so what the camera carries is drawn)
-      // (you, your tub and your light are on the floor you walk; the others are the hall's)
-      at.group.add(tub);
-      at.group.add(lamp);
-      if (me) at.group.add(me.holder);
-      const inHall = at === home;
-      people.group.visible = inHall;
-      for (const o of others.values()) if (o.s) o.s.holder.visible = inHall;
-      if (me) me.holder.visible = !cam.first;
-      else wear();
+      onto();
+      if (!me) wear();
       window.addEventListener('keydown', keyDown);
       window.addEventListener('keyup', keyUp);
       window.addEventListener('blur', letGo);
     },
+    go(place, from) {
+      if (!on) return;
+      at = place ?? home;
+      // (the pace kept: a step from one floor to the next is still a step)
+      h = { ...h, ...from, vy: 0 };
+      cam.prev = null;
+      onto();
+    },
+    feet: () => ({ x: h.x, z: h.z, yaw: h.yaw, y: h.y }),
     stop() {
       if (!on) return;
       on = false;
@@ -337,7 +356,7 @@ export function createHallWalk({ hall, camera, scene, reduced = false }) {
       const head = [h.x, h.y + tall * 0.92, h.z];
       const want = chaseView({ head, n: UP, f, pitch: cam.pitch, first: cam.first, metre: 1 });
       if (!cam.first) want.pos = clearView(at.plan, head, want.pos);
-      want.pos[1] = Math.max(0.3, want.pos[1]);
+      want.pos[1] = Math.max(Math.min(0, h.y) + 0.3, want.pos[1]); // (never under the floor, or the stair's tread)
       cam.prev = cam.first ? want : easeView(cam.prev, want, dt, EASE, reduced);
       camera.position.copy(floor.localToWorld(v.fromArray(cam.prev.pos)));
       camera.up.set(0, 1, 0);

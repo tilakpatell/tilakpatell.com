@@ -27,6 +27,8 @@ import { build as buildNet } from './netcentre';
 import { WORDS, tickerTexture } from './signs';
 import { place } from './terrace';
 import { ISLAND, exhibitSpot } from './island';
+import { TERRACES, doorsOf } from './routes';
+import { build as buildStairs } from './stairs';
 import { barkTexture, glowTexture, heartwoodTexture, islandFloorTexture, plaqueTexture, rng } from './textures';
 import { sharpen } from '../../lib/three/textures';
 
@@ -107,15 +109,6 @@ void main() {
 const RIM = 1.2; // the red light from behind the island
 const SHADOW_INTERVAL = 1 / 15; // cap shadow refreshes outside exhibit close-ups
 const DOC_AT = new THREE.Vector3(0, 9.5, -40);
-// the terraces: on the circle between the island and the near ring of
-// stills, under both, their fronts toward the side you arrive from. (Under:
-// level with the island, the camera's circle round it went through them)
-const TERRACES = {
-  towels: { angle: 2.9, out: 37.2, y: -7, flip: true },
-  talkies: { angle: 0.2, out: 39.2, y: -9.6 },
-  // (the net centre on the near side, facing out: the island's rock behind it)
-  net: { angle: Math.PI / 2, out: 36.4, y: -6.6, face: 0 },
-};
 const CUTOUT = '/dickansh/posters/pushpa-04.webp';
 
 export function build({ renderer, exhibits, doc, tribute }) {
@@ -390,10 +383,16 @@ export function build({ renderer, exhibits, doc, tribute }) {
     logs: logs.material,
     beam: lightBeam,
   };
-  const areas = { towels: buildTowels({ kit }), talkies: buildTalkies({ kit, stills: ringP.userData.stills, poster: CUTOUT }), net: buildNet({ kit }) };
+  // the island's floor, for walking it: the scene's own space, metres from the middle
+  const ground = new THREE.Group();
+  scene.add(ground);
+  const areas = { towels: buildTowels({ kit, doors: doorsOf('towels') }), talkies: buildTalkies({ kit, stills: ringP.userData.stills, poster: CUTOUT, doors: doorsOf('talkies') }), net: buildNet({ kit, doors: doorsOf('net') }) };
   for (const [name, area] of Object.entries(areas)) scene.add(place(area.group, TERRACES[name]));
+  // and the ways down to them from the island (./routes.js)
+  const stairs = buildStairs({ kit });
+  ground.add(stairs.group);
 
-  const ready = Promise.all([sheet.ready, banded, ...Object.values(areas).map((a) => a.ready), ...exhibits.map((ex, i) => makeExhibit(ex, i))]).then(() => {
+  const ready = Promise.all([sheet.ready, banded, stairs.ready, ...Object.values(areas).map((a) => a.ready), ...exhibits.map((ex, i) => makeExhibit(ex, i))]).then(() => {
     for (const st of steams)
       for (let k = 0; k < 6; k++) {
         const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, transparent: true, opacity: 0.25, depthWrite: false }));
@@ -405,9 +404,6 @@ export function build({ renderer, exhibits, doc, tribute }) {
       }
   });
 
-  // the island's floor, for walking it: the scene's own space, metres from the middle
-  const ground = new THREE.Group();
-  scene.add(ground);
 
   let hover = -1;
   let afoot = false;
@@ -428,6 +424,8 @@ export function build({ renderer, exhibits, doc, tribute }) {
     stops: () => Object.values(areas).map((a) => a.group),
     stopPose: (name) => areas[name]?.pose() ?? null,
     // the picture hall's own group, for walking it (./hallwalk.js), and the island's floor
+    // a terrace's group, by name: its floor is walked in its own metres
+    area: (name) => areas[name]?.group ?? null,
     hall: areas.talkies.group,
     ground,
     screen: areas.talkies.screen,
@@ -490,6 +488,7 @@ export function build({ renderer, exhibits, doc, tribute }) {
       sheet.dispose();
       friends.dispose();
       for (const a of Object.values(areas)) a.dispose();
+      stairs.dispose();
       scene.traverse((o) => {
         if (o.isMesh && spinners.some((p) => p === o || p.getObjectById(o.id))) {
           o.geometry.dispose();

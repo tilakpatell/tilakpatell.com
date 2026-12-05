@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sharpen } from '../../lib/three/textures';
 import { WORDS, catenary, paintSign, say } from './signs';
-import { buildTerrace, bulbFrame, tint, worldPose } from './terrace';
+import { buildTerrace, bulbFrame, edgeRail, tint, worldPose } from './terrace';
 import { RADIUS, RAIL, reelAt } from './hall';
 import { rng } from './textures';
 
@@ -49,7 +49,7 @@ function streaks() {
 const cyl = (r0, r1, h, x, y, z, seg = 10) => new THREE.CylinderGeometry(r0, r1, h, seg).translate(x, y + h / 2, z);
 const box = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 
-export function build({ kit, stills = [], poster }) {
+export function build({ kit, stills = [], poster, doors = [] }) {
   const disposables = [];
   const keep = (x) => (disposables.push(x), x);
   const r = rng(131);
@@ -226,14 +226,8 @@ export function build({ kit, stills = [], poster }) {
 
   // the rail round the floor's edge: brass posts and a rope, where a walker
   // is turned back (./hall.js's RAIL), so the edge is a thing you can see
-  const POSTS = 28;
-  for (let i = 0; i < POSTS; i++) {
-    const a = ((i + 0.5) / POSTS) * Math.PI * 2;
-    const [px, pz] = [Math.cos(a) * (RAIL + 0.08), Math.sin(a) * (RAIL + 0.08)];
-    if (pz < -6.2) continue; // (the screen's wall stands there)
-    gilt.push(new THREE.CylinderGeometry(0.035, 0.05, 0.95, 8).translate(px, 0.475, pz), new THREE.SphereGeometry(0.07, 10, 8).translate(px, 0.98, pz));
-  }
-  gilt.push(new THREE.TorusGeometry(RAIL + 0.08, 0.022, 6, 96).rotateX(Math.PI / 2).translate(0, 0.86, 0));
+  // (not where the screen's wall stands; open at the door to the stair: ./routes.js)
+  gilt.push(...edgeRail({ radius: RAIL + 0.08, doors, clear: (x, z) => z < -6.2 }));
 
   const wood = new THREE.Mesh(keep(mergeGeometries(matte)), woodMat);
   matte.forEach((g) => g.dispose());

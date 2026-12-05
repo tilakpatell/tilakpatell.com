@@ -40,7 +40,7 @@ const PLACES = {
 };
 // where the tour is: an exhibit's index, then the places after them, -1 elsewhere
 const stopOf = (f, n, after) => (typeof f === 'number' ? f : after.includes(f) ? n + after.indexOf(f) : -1);
-const WALK_HINT = 'W and S walk, A and D step aside, ← → turn. Shift runs, Space jumps, V is your own eyes. Click to look round with the mouse (Esc gives it back), or drag. Esc to step out.';
+const WALK_HINT = 'W and S walk, A and D step aside, ← → turn. Shift runs, Space jumps, V is your own eyes. Click to look round with the mouse (Esc gives it back), or drag. The red carpet leads to the stairs down to each station. Esc to step out.';
 const label = (i) => (i === 0 ? 'Exhibit Zero' : `Exhibit ${String(i).padStart(2, '0')}`);
 
 export default function DickanshWorld({ museum, photos = [] }) {
@@ -201,7 +201,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
       )}
       {meant && !loading && (
         <div className="dk-hud" data-walking={walking ? '' : undefined}>
-          {mode === 'universe' && focus === 'talkies' && <HallHud view={view} exhibits={exhibits} walking={walking} />}
+          {mode === 'universe' && focus === 'talkies' && <HallHud view={view} exhibits={exhibits} walking={afoot === 'talkies'} />}
           <header className="dk-hud-top">
             <p className="dk-eyebrow">
               {mode === 'gate' ? (
@@ -242,8 +242,8 @@ export default function DickanshWorld({ museum, photos = [] }) {
                     Use the computer
                   </button>
                 )}
-                {focus === 'talkies' && (
-                  <button type="button" className={walking ? 'dk-btn dk-btn-ghost' : 'dk-btn'} onClick={() => view.current?.walk(walking ? false : 'talkies')}>
+                {place && (
+                  <button type="button" className={walking ? 'dk-btn dk-btn-ghost' : 'dk-btn'} onClick={() => view.current?.walk(walking ? false : focus)}>
                     {walking ? 'Step out' : 'Walk in'}
                   </button>
                 )}
@@ -252,7 +252,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
                     {walking ? 'Step off' : 'Walk the island'}
                   </button>
                 )}
-                {afoot === 'island' && (
+                {walking && afoot !== 'talkies' && (
                   <button type="button" className="dk-chip" aria-pressed={eyes} onClick={() => setEyes(Boolean(view.current?.first()))}>
                     {eyes ? 'Over the shoulder' : 'Your own eyes'}
                   </button>
@@ -297,7 +297,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
                   </div>
                 </div>
               </div>
-              {afoot === 'island' && <Stick className="dk-stick" label="Walk" onMove={(x, y) => view.current?.stick(x, -y)} />}
+              {walking && <Stick className="dk-stick" label="Walk" onMove={(x, y) => view.current?.stick(x, -y)} />}
               {sheet === 'pc' && <Computer onClose={() => setSheet(null)} />}
               {sheet === 'earned' && (
                 <aside className="dk-panel dk-panel-earned" aria-labelledby="dk-earned-title">

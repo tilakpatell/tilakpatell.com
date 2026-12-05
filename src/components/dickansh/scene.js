@@ -33,7 +33,8 @@ import { clamp01, createRenderer, easeInOut } from '../../lib/three/renderer';
 import { build as buildGateway } from './gateway';
 import { build as buildUniverse } from './universe';
 import { createHallWalk } from './hallwalk';
-import { exhibitNear, islandPlan } from './island';
+import { exhibitNear } from './island';
+import { PLANS, crossing, worldPlan } from './routes';
 
 const WARP = 2.3; // seconds, into the portal
 const BLOOM = 0.32; // the glow's strength, only over what's brighter than white
@@ -84,7 +85,10 @@ export async function create(canvas, ctx) {
   const count = (ctx.exhibits ?? []).length;
   // the island's own floor, walked among the exhibits (the hall's is the walk's own)
   // (less of the walk's plain light out here: the island has a sky's worth of its own)
-  const island = { name: 'island', group: uni.ground, plan: islandPlan(count), fill: 0.1 };
+  const island = { name: 'island', group: uni.ground, plan: worldPlan(count), fill: 0.1 };
+  // the stations under the rim, each walked in its own metres (the hall, the
+  // walk's own, is null) and reached by its stair from the island (./routes.js)
+  const floors = { island, talkies: null, towels: { name: 'towels', group: uni.area('towels'), plan: PLANS.towels, fill: 0.5 }, net: { name: 'net', group: uni.area('net'), plan: PLANS.net, fill: 0.5 } };
   let near = -1; // the exhibit walked up to
   const composer = new EffectComposer(renderer);
   const pass = new RenderPass(gate.scene, camera);
@@ -155,7 +159,7 @@ export async function create(canvas, ctx) {
   // on foot (`where`: in the picture hall, or on the island among the
   // exhibits), or back to the camera's circle
   const setWalk = (where) => {
-    const to = where === true ? 'talkies' : where === 'talkies' || where === 'island' ? where : null;
+    const to = where === true ? 'talkies' : where in floors ? where : null;
     if (to === (walk.on ? walk.place : null) || (to && mode !== 'universe')) return;
     if (walk.on) {
       walk.stop();
@@ -165,7 +169,7 @@ export async function create(canvas, ctx) {
     if (to) {
       // (the camera's own stop for that floor: where it is again when you step off)
       focus(to === 'island' ? -1 : to);
-      walk.start(to === 'island' ? island : null);
+      walk.start(floors[to]);
       arrive = 0;
     }
     uni.afoot(Boolean(to));
@@ -176,7 +180,8 @@ export async function create(canvas, ctx) {
   };
   const focus = (i) => {
     if (mode !== 'universe') return;
-    if (walk.on && !(walk.place === 'talkies' && i === 'talkies')) setWalk(false);
+    // (on foot, the floor you're on is where you are: stepping onto one doesn't end the walk)
+    if (walk.on && walk.place !== (i === -1 ? 'island' : i)) setWalk(false);
     focused = i;
     // its lines picked out on the list, Word's highlighter yellow
     uni.markExhibit(typeof i === 'number' ? i : -1);
@@ -193,6 +198,14 @@ export async function create(canvas, ctx) {
       goal.yaw = angleTo(cam.yaw, Math.atan2(off.x, off.z));
     }
     tell({ type: 'focus', index: i });
+  };
+
+  // on foot, off a stair onto a terrace or off a terrace onto its stair
+  const cross = ({ to, at }) => {
+    walk.go(floors[to], at);
+    setNear(-1);
+    focus(to === 'island' ? -1 : to);
+    tell({ type: 'walk', on: true, where: to });
   };
 
   const enter = () => {
@@ -365,6 +378,8 @@ export async function create(canvas, ctx) {
     get walkingAt() {
       return walk.on ? walk.place : null;
     },
+    // on foot: stood at { x, z, yaw, y } on the floor you're on (for the QA scripts)
+    put: (at) => walk.on && walk.go(floors[walk.place], at),
     stick: (x, y) => walk.stick(x, y),
     walker: () => walk.state(),
     others: (list) => walk.others(list),
@@ -458,9 +473,11 @@ export async function create(canvas, ctx) {
         if (u >= 1) arriveInUniverse();
       } else if (walk.on) {
         walk.update(dt, t);
-        if (walk.place === 'island') {
-          const at = walk.state();
-          setNear(exhibitNear(count, at.x, at.z));
+        const over = crossing(walk.place, walk.feet(), island.plan);
+        if (over) cross(over);
+        else if (walk.place === 'island') {
+          const at = walk.feet();
+          setNear(at.y > -0.5 ? exhibitNear(count, at.x, at.z) : -1);
         }
         bloom.strength = BLOOM;
       } else {

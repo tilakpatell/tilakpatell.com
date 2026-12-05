@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { PlayersChip, Stick } from '../../runtime/hud';
+import { PlayersChip } from '../../runtime/hud';
 import { useTravellers } from '../middleearth/shared/travellers';
 import { useOnline } from '../universe/shared/online';
 import { roomOf } from './hall';
@@ -438,7 +438,6 @@ export default function HallHud({ view, exhibits, walking }) {
           </div>
         )}
       </aside>
-      {walking && <Stick className="dk-stick" label="Walk" onMove={(x, y) => view.current?.stick(x, -y)} />}
     </>
   );
 }

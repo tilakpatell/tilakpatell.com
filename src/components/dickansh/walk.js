@@ -5,6 +5,13 @@
 // feet is in your way, and you slide along it; what your feet have reached
 // the top of (a jump onto the stage, a kerb stepped up) is ground to stand on.
 //
+// A plan may have `paths` out past its floor: stairways round its edge, each
+// { a0, a1, rIn, rOut, head, foot, y1 }: an arc about the plan's middle from
+// the angle a0 (its head, level with the floor, and open to it) to a1 (its
+// foot, y1 metres up, so a negative number for a way down), between the
+// radii rIn and rOut; `head` and `foot` are the parts of the way along (0…1)
+// that are level landings. Off the sides of one there's no stepping.
+//
 // box(x, z, hw, hd, top, rot = 0) → a solid: a rectangle hw by hd either side
 //   of (x, z), turned `rot` about the upright as three.js turns a thing
 //   (rotation.y), `top` metres tall
@@ -43,8 +50,47 @@ function over(s, x, z, pad = 0) {
   return Math.abs(lx) < s.hw + pad && Math.abs(lz) < s.hd + pad;
 }
 
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+// how far along a path (x, z) is: 0 at its head, 1 at its foot (and past either)
+const along = (p, x, z) => wrap(Math.atan2(z, x) - p.a0) / (p.a1 - p.a0);
+const EDGE = 0.5; // a path is looked for from this far inside the floor's edge
+
+// pathAt(plan, x, z) → the path (x, z) is on, or null
+export function pathAt(plan, x, z) {
+  if (!plan.paths) return null;
+  const r = Math.hypot(x, z);
+  if (r <= plan.floor - EDGE) return null;
+  for (const p of plan.paths) {
+    const u = along(p, x, z);
+    if (u >= 0 && u <= 1 && r <= p.rOut && (u <= p.head || r >= p.rIn)) return p;
+  }
+  return null;
+}
+
+// pathHeight(p, x, z) → the height of a path's tread at (x, z)
+export function pathHeight(p, x, z) {
+  const u = clamp((along(p, x, z) - p.head) / (1 - p.head - p.foot), 0, 1);
+  return p.y1 * u || 0;
+}
+
+// the floor itself under (x, z): nought on the plan's own, a path's tread off it
+function base(plan, x, z) {
+  if (!plan.paths || Math.hypot(x, z) <= plan.floor) return 0;
+  const p = pathAt(plan, x, z);
+  return p ? pathHeight(p, x, z) : 0;
+}
+
+// (x, z) brought back onto a path it has stepped off the side or the end of
+function keepOn(p, x, z) {
+  // (a hair inside its edges, so the sums' last place can't put it off them)
+  const u = clamp(along(p, x, z), 1e-6, 1 - 1e-6);
+  const r = clamp(Math.hypot(x, z), u <= p.head ? 0 : p.rIn + 1e-6, p.rOut - 1e-6);
+  const a = p.a0 + u * (p.a1 - p.a0);
+  return [Math.cos(a) * r, Math.sin(a) * r];
+}
+
 export function groundAt(plan, x, z, y) {
-  let g = 0;
+  let g = base(plan, x, z);
   for (const s of plan.solids) if (s.top > g && s.top <= y + STEP && over(s, x, z)) g = s.top;
   return g;
 }
@@ -112,16 +158,22 @@ export function stride(h, input, dt, plan) {
   const dz = (fz * speed + fx * side) * dt;
   let [x, z] = settle(plan, h.x + dx, h.z + dz, y);
   const out = Math.hypot(x, z);
-  if (out > plan.floor) {
-    x *= plan.floor / out;
-    z *= plan.floor / out;
+  if (out > plan.floor && !pathAt(plan, x, z)) {
+    // (off the floor: back onto the stair you were on, or inside the edge)
+    const was = pathAt(plan, h.x, h.z);
+    if (was && Math.hypot(h.x, h.z) > plan.floor) [x, z] = keepOn(was, x, z);
+    else {
+      x *= plan.floor / out;
+      z *= plan.floor / out;
+    }
   }
   // (stopped dead by something: no pace to walk on the spot with)
   const meant = Math.hypot(dx, dz);
   if (meant > 1e-9 && Math.hypot(x - h.x, z - h.z) < meant * 0.15) speed = side = 0;
   // the feet: on what's under them (a kerb is stepped up), or falling to it
   let ground = groundAt(plan, x, z, y);
-  const on = vy <= 0 && y <= ground + 1e-6;
+  // (a step down is stepped, not fallen: a stair's treads, a kerb)
+  const on = vy <= 0 && (y <= ground + 1e-6 || (standing && y - ground <= STEP));
   if (on) {
     y = ground;
     vy = 0;
