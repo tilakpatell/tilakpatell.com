@@ -6,7 +6,8 @@
 // GAUGE: { near: the share of the room past which it warns, fresh: seconds
 //   the last thing taken is named for }
 // gaugeOf({ used, room, last, lastAt, now, loose }) → { show, fill (0…1), level: 'ok' | 'near' |
-//   'full', count ('7/12'), line (the last taken, while fresh, else the warning, else ''), key (a
+//   'full', count ('7/12'), line (full, said over all; else the last taken, while fresh; else the
+//   tractor's pieces or the near warning; else ''), key (a
 //   string that changes when anything shown does) }
 //   last: { name, n } (the good's name and how many of it came aboard together); loose: pieces
 //   drifting near enough to be drawn in (said while there are some and room for them)
@@ -23,8 +24,9 @@ export function gaugeOf({ used = 0, room = 0, last = null, lastAt = -Infinity, n
   const level = n >= cap ? 'full' : fill >= GAUGE.near ? 'near' : 'ok';
   const fresh = last && now - lastAt < GAUGE.fresh;
   let line = '';
-  if (fresh) line = CARGO.took(last.name, last.n);
-  else if (level === 'full') line = loose > 0 ? CARGO.fullLeft : CARGO.full;
+  // (full says so over anything else: what came aboard last is in the count)
+  if (level === 'full') line = loose > 0 ? CARGO.fullLeft : CARGO.full;
+  else if (fresh) line = CARGO.took(last.name, last.n);
   else if (loose > 0) line = CARGO.drawing(loose);
   else if (level === 'near') line = CARGO.near(cap - n);
   const count = `${n}/${cap}`;

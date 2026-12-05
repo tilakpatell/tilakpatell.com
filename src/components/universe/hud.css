@@ -199,8 +199,8 @@
 /* The hold's gauge (cargo/gauge.js, written by the scene): the kit's glass
    block, label and bar, bottom left while you fly, so the cluster's row
    keeps its width; its bar in the ship's engine colour, amber near full,
-   the shot's red when full. A touch screen's goes up under the top row,
-   clear of the stick. */
+   the shot's red when full. A touch screen's stands over the shields'
+   block in its corner (the top left is the speakers' cards'). */
 .universe-cargo {
   position: absolute;
   left: var(--hud-edge);
@@ -221,5 +221,5 @@
 .universe-cargo-line { min-height: 1.1em; overflow: hidden; color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); font-size: 0.72rem; white-space: nowrap; text-overflow: ellipsis; }
 .universe-cargo-line:empty { display: none; }
 @media (pointer: coarse) {
-  .universe-cargo { top: calc(env(safe-area-inset-top, 0px) + 64px); bottom: auto; min-width: 132px; }
+  .universe-cargo { bottom: calc(var(--hud-pad-b, 12px) + 168px); min-width: 132px; }
 }

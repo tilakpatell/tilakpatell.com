@@ -1,4 +1,4 @@
-/* global window, document */
+/* global window, document, requestAnimationFrame */
 // Gathering cargo with the ship, in a browser (src/components/universe/cargo/):
 // out in the Expanse in the RV, it parks by a rock of the nearest asteroid
 // field and takes the draw calls and frame time with nothing loose; presses E
@@ -11,7 +11,7 @@
 // taken beside the ones with none. Pictures and a JSON of the numbers in
 // --out (lab/cargo). Exit 1 on any miss.
 //
-//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--before]
+//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--before] [--only touch]
 //
 // --before: on a checkout without the cargo (main's), only the park, its
 // numbers, E's press and its picture: the pictures before.
@@ -33,6 +33,7 @@ for (let i = 0; i < argv.length; i++) {
 }
 const OUT = resolve(ROOT, typeof args.out === 'string' ? args.out : 'lab/cargo');
 const BEFORE = Boolean(args.before);
+const ONLY = typeof args.only === 'string' ? args.only : null; // (--only touch: the touch screen's step alone)
 
 // ── the server: the dev server, as market-check.mjs starts it ──
 const freePort = () =>
@@ -135,7 +136,8 @@ const debug = (page, fn, arg) => page.evaluate(fn, arg);
 const hold = (page) => debug(page, () => window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).used);
 
 try {
-  const { ctx, page } = await open({ width: 1280, height: 800 });
+  const { ctx, page } = ONLY === 'touch' ? { ctx: null, page: null } : await open({ width: 1280, height: 800 });
+  if (page) {
   const park = await parkByRock(page, 14);
   await page.waitForTimeout(5000);
   numbers.still = await frames(page);
@@ -274,11 +276,15 @@ try {
     numbers.after = await frames(page);
   }
   await ctx.close();
+  }
 
   // a touch screen (a tablet's: a phone is sent to the classic site): the prompt tapped mines, and the gauge sits clear of the stick
   if (!BEFORE) {
     const phone = await open({ width: 1024, height: 768 }, true);
     await parkByRock(phone.page, 14);
+    await until(phone.page, () => document.querySelector('.universe-prompt')?.dataset.key === 'E', null, 60000);
+    // (the prompt settled: still E's a moment on, nothing said over it)
+    await phone.page.waitForTimeout(3000);
     await until(phone.page, () => document.querySelector('.universe-prompt')?.dataset.key === 'E', null, 60000);
     const was = await debug(phone.page, () => window.__universeDebug.cargo.loose());
     await phone.page.locator('.universe-prompt').tap({ force: true });
@@ -292,7 +298,7 @@ try {
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {
-  await writeFile(join(OUT, BEFORE ? 'numbers-before.json' : 'numbers.json'), JSON.stringify(numbers, null, 2));
+  if (!ONLY) await writeFile(join(OUT, BEFORE ? 'numbers-before.json' : 'numbers.json'), JSON.stringify(numbers, null, 2));
   await browser.close();
   server?.kill();
 }

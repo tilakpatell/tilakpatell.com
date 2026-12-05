@@ -13,10 +13,11 @@ describe('the hold’s gauge', () => {
     expect(gaugeOf({ used: 12, room: 12, loose: 3 }).line).toBe('Hold full: the rest will drift');
   });
 
-  it('names the last thing taken while it’s fresh, then goes back to the warning', () => {
+  it('names the last thing taken while it’s fresh, then goes back to the warning; full says so over it', () => {
     const last = { name: 'Iron ore', n: 2 };
-    expect(gaugeOf({ used: 12, room: 12, last, lastAt: 10, now: 11 }).line).toBe('+2 iron ore');
-    expect(gaugeOf({ used: 12, room: 12, last, lastAt: 10, now: 10 + GAUGE.fresh + 0.1 }).line).toBe('Hold full');
+    expect(gaugeOf({ used: 10, room: 12, last, lastAt: 10, now: 11 }).line).toBe('+2 iron ore');
+    expect(gaugeOf({ used: 10, room: 12, last, lastAt: 10, now: 10 + GAUGE.fresh + 0.1 }).line).toBe('Room for 2 more');
+    expect(gaugeOf({ used: 12, room: 12, last, lastAt: 10, now: 11 }).line).toBe('Hold full');
   });
 
   it('says what the tractor is drawing in while there’s room', () => {
