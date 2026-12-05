@@ -138,7 +138,7 @@ export function createForest({ house = null, materials, ground, tier = 'high' } 
       m.tone(TONES.oak.map((v, c) => v * [2.4, 2.3, 2.2][c]));
       m.box('timber', { at: [x, y - 0.4, z], size: [0.18, 2.9, 0.18], turn: Math.atan2(nx, nz) });
       // (its foot dark with the wet it stands in, a hand proud where the earth was banked round it)
-      m.tone(TONES.oak.map((v) => v * 0.9));
+      m.tone(TONES.oak.map((v, c) => v * [1.5, 1.45, 1.4][c]));
       m.box('timber', { at: [x, y - 0.4, z], size: [0.2, 0.75, 0.2], turn: Math.atan2(nx, nz) });
       const hx = x - nx * side * 0.6;
       const hz = z - nz * side * 0.6;
