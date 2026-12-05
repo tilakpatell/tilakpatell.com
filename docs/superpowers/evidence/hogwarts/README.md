@@ -1306,6 +1306,50 @@ Low’s walls there are still flat colour: low wears no scans, and giving it som
 - **Charms, Potions and the boggart’s “Go there”** (`-g`): like the Patronus’s, each now takes you into its classroom and starts the lesson at its place there; they were held on the lawn’s stretch by where you start. The duelling club keeps the lawn: its room has no place for it. Low, 960 × 540, each twelve seconds after “Go there”: ![](intro9-goto-classrooms.webp)
 - **A lesson’s choices, its toast and the HUD round them** (`-h`): in the boggart’s lesson at 960 × 540 the three jokes’ card lay across the foot’s Leave and Practise prompts and over the Map disc’s edge, and the lesson’s toast across the room’s name and the objective. The card now stands on the prompts, narrow enough to clear the disc; the toast hangs under the brand column (measured) and clears the disc too; on a short screen with a mouse the card is a little tighter so both fit. Before on the left: ![](intro9-lesson-choices.webp)
 
+
+### The second audit, and the boathouse’s stones (`claude/hogwarts-intro-9-i`)
+
+The whole arrival again on `main` at 7cdb5060, a frame a beat at 1280 × 720, on high and on mid, the hall and the lawn after it at the end: ![](intro9-audit2-high.webp) ![](intro9-audit2-mid.webp)
+
+The list it made, and what was done here: the boathouse’s fallen stones were twenty flat faces each, a cut gem in a cave of rock; they are divided once, their points pushed a little in and out, their normals smoothed. The quay’s bollards, rings, the stage’s rails and the barrels’ hoops wore the kit’s bare iron, which with no sky to mirror down there is a black cut-out; they are painted iron now, a worn dull black that takes the torches. The coiled ropes take the wood scan’s grain, fine, for their twist. Before on the left, high, the stones at the quay’s far end: ![](intro9-boathouse-rubble.webp)
+
+The black frame at the stool (≈158.5 s on both tiers) is the scripted dip between the stool and the Hat lengthened by the Hat’s cut linking fifteen shaders (a stall of 2.9 s in this container): four of them are the seated school’s skinned bodies, each with its own bone buffer and so its own program. Warming the Hat’s view during the hall’s walk moved the stall into the walk, where it shows, so that was not kept; the per-body programs are the figures lane’s, passed on.
+
+
+### The first landing after #1516, timed (`claude/hogwarts-intro-9-i`)
+
+The production builds of `main` at 56a61bc2 (before #1516) and 7cdb5060 (after), served locally, cold, 1440 × 900, in this container’s software renderer (so the seconds compare one build with the other, never a real machine’s). From the navigation to the veil lifting; the HUD came up in the same tenth of a second each time, so the veil lifting is the first frame you can act in.
+
+| visit | tier | before (s) | after (s) |
+| --- | --- | --- | --- |
+| first | high | 12.4, 14.3, 11.4 | 12.2, 11.2, 11.6 |
+| first | low | 7.9, 9.2, 11.5 | 10.4, 9.9, 10.4 |
+| returning | high | 17.0, 17.5 | 18.9, 19.3, 17.3 (with the fix below) |
+| returning | low | 14.0, 13.5 | 14.3, 14.9 |
+
+A returning visit opens on the lawn, with no letterbox and the shore’s title, on both builds. But on 7cdb5060 it **was held** as a first visit: the module read the save before the arrival had registered it, the store handed back its envelope, which read as no save at all, and the ground’s scans waited for two seconds of frames on the lawn itself. The save is now registered before it is read (`module.js`, with a test that keeps the store’s envelope); a returning visit on high asks for the ground’s scans before the veil lifts again, a first one still after.
+
+
+### The Entrance Hall’s banners, and `at=` held only for the arrival (`claude/hogwarts-intro-9-i`)
+
+The four house banners over the marble stair were flat cards of one colour each. They are the rooms’ woven cloth now (`rooms/parts/surfaces.js`’s `clothMaterial`, in each house’s colours), hung in two soft folds from the rod, the stripe down the middle and the hem along the foot following the folds. High, the doors’ shot, before above: ![](intro9-banners.webp)
+
+The ground’s hold (#1516) was keyed on any `at=`, so a link or a shot script opening at a pose on the grounds stood on bare ground for two seconds of the world’s frames (twenty to forty of the wall’s in this container). It now holds only when `at=` is an arrival’s beat or part, the same test the module plays the arrival by; tested for a first visit, a returning one, `at=` a beat and `at=` a pose.
+
+For the outside lane: on mid the lawn at 23:56 is bright green under a purple castle whether a visitor came back to it without the arrival (left) or after the whole ride (middle); on high it is dark (right). So it is mid’s own night, not state the arrival leaves behind: ![](intro9-mid-night-lawn.webp)
+
+
+### The cuts out of the black hold until what they show has linked (`claude/hogwarts-intro-9-j`)
+
+A cut that comes up out of the black (the station, the path, the boathouse, the Great Hall, the Hat) linked its shaders in the frames after the black had lifted, the hall worst: it is gone into at its cut and its meshes come a few a frame. The black, and the ride with it, now hold at such a cut, drawn for real from where its shot starts, until the renderer’s programs (and the hall’s meshes) have stood still six frames, or 2.5 s of the ride (4 s for the hall). Measured over a whole first ride in this container (software GL; a frame here is up to a quarter of a second of the ride, so on a real machine the hold is far shorter in frames’ worth of links): shader links in frames you see, and the longest frame you see.
+
+| tier | links seen, before → after | under the black, before → after | longest frame seen, before → after |
+| --- | --- | --- | --- |
+| high | 173 → 27 | 178 → 92 | 3.9 s (under the cliff) → 1.4 s (the platform) |
+| mid | 64 → 50 | 238 → 258 | 1.2 s → 1.1 s |
+
+By beat on high, links seen: the hall 88 → 0, the path 14 → 1, the station 11 → 10, the Hat 0 → 0 (its cut was already in the black: the stall there is the dip, now over sooner). What is left in sight is the platform’s and the station’s, hard cuts with no black to hide in, a dozen links each. (The longest frames before were under the cliff with no links in them, the scene’s own cost; main changed the crag between the two runs, so that column is not this change’s alone.)
+
 ## Figures, round nine (`claude/hogwarts-figures-9`, `-b`, `-c`, 2026-12-05)
 
 ### The others in their houses, and the broom’s rider
@@ -1342,7 +1386,22 @@ The quarter-of-white lift read cool and slate grey: the students looked grey-hai
 ![](figures9d-cloth-lamp-high.webp)
 ![](figures9d-cloth-low.webp)
 
-## Outside, ninth pass: the castle’s near surfaces (`claude/hogwarts-outside-9`, 2026-12-05)
+### The Great Hall’s tables in their own houses
+
+Every seat at all four tables wore Gryffindor’s crimson. The hall’s seats already carry their house (the `tag` its cheer matches on), so nothing outside the cast changes. Each instanced set of the crowd keeps a small texture of its places’ trim colours, read by instance in its material, where the crimson of the paint (picture near, vertex colours far) takes the seat’s house colour (`cast/crowd.js`’s `crowdMaterial`, `cast/house.js`’s `crimsonLinear`). It is one draw a set, as before. Crimson is told by its red standing far over its green and blue, and by having as much blue as green: Ron’s orange hair is as red in its darkest shade but far greener than blue, and an earlier cut of the test dyed it. A Ravenclaw seat and a Slytherin seat, `main` left, after right, on high; then the four tables’ seats on low.
+
+![](figures9e-hall-high.webp)
+![](figures9e-hall-low.webp)
+
+Ron’s body keeps a maroon tie: its paint is browner than the trim’s crimson, and widening the test to take it would take his hair’s shadows too.
+
+Found on the way: walking up to a table, the nearest bodies were still the far cut at arm’s length (a smear for a face, no eyes). The near cut is baked when first wanted, which takes seconds, and was asked for only at six metres. It is now asked for from fifteen and still shown from six (`crowd.js`’s `lodFor`, `wantsNear`, tested). And the far and distant cuts, a few hundred faces seen from six metres on, are smoothed across a softer crease (about 105°, the near cut keeps 72°), so a cut body’s hair and shoulders shade as one surface rather than facets. On the station’s platform (the intro lane’s finding) the depth of field blurs the nearest first-years, and the before and after there look the same; no picture is offered for it.
+
+## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
+
+The outdoor lane’s pull requests this round, one part each.
+
+### The castle’s near surfaces (`claude/hogwarts-outside-9`)
 
 Shot with `W=960 H=600 node scripts/hogwarts-outside-shots.mjs <pose>` on `high`, main (`70aeb7cf`) on the left, this branch on the right.
 
@@ -1362,13 +1421,13 @@ Shot with `W=960 H=600 node scripts/hogwarts-outside-shots.mjs <pose>` on `high`
 
 Not done here: the far windows’ shimmer from the lake (`far.js`), the stair’s and the harbour’s look on low, the paddock’s rails; the grounds’ trees and the broom’s air are the next pull requests.
 
-## Outside, ninth pass: the grounds’ trees and bushes in their own colours (`claude/hogwarts-outside-9-b`, 2026-12-05)
+### The grounds’ trees and bushes in their own colours (`claude/hogwarts-outside-9-b`)
 
 `outside9-grounds-tints.webp`, main on the left: the lawn where you start, the forest’s edge, Hagrid’s hut, 15:00, `high`.
 
 The scatter’s tints named materials the kit’s files don’t have. The bushes wear the twisted tree’s leaves (an autumn red) and the giant pine’s, so a tint keyed `Leaves` missed them and every bush in the forest, by the lake and on the moor stood a cartoon red; the pines wear the common tree’s bark, so their trunks stood orange. Each tint now names what its model wears (a test reads each model’s materials out of its file); a lone pine out in the open is a lighter green than the forest’s, so its crown is not a black hole in the view from the lawn; the lawn’s flowers are a meadow’s, pale and smaller. No pool, draw or byte added: the same pools, recoloured.
 
-## Outside, ninth pass: what a broom meets on the grounds (`claude/hogwarts-outside-9-c`, 2026-12-05)
+### What a broom meets on the grounds (`claude/hogwarts-outside-9-c`)
 
 A broom flew straight through the lone trees on the lawns, the moor and the lakeside, the four boats at the jetty, the stone circle, the pitch’s towers and a shut gate’s leaves: `play/air.js` knew the castle, the landmarks and the forest’s roof only. Now:
 
@@ -1380,9 +1439,53 @@ A broom flew straight through the lone trees on the lawns, the moor and the lake
 
 Tested in `play/air.test.js` (pure: the trees against the scatter’s own placements and the kit’s heights, a boat’s top over the water, a gate shut and open, a rider mounting at a tree’s foot stepped by the flight’s own rule and staying under the crown). No picture: nothing drawn changes. Loaded on `high` with the broom up: no page error.
 
-## Outside, ninth pass: the viaduct’s far end (`claude/hogwarts-outside-9-d`, 2026-12-05)
+### The viaduct’s far end (`claude/hogwarts-outside-9-d`)
 
 `outside9-viaduct-end.webp`, main on the left, at dusk and by day, `high`. The viaduct ran out a metre over the grass at its far end, its parapets cut off square and its end open: a box set down on the lawn. It now lands: a newel pier closes each parapet, a ramp runs the way down to the grass between walls that step down with it, a stepped abutment under the end. The far castle (which is what is drawn there, 300 m from the castle’s middle, and on low everywhere) takes the newels and the ramp only, 38 triangles, and holds to its count (`far.test.js`: 12,258 of 12,268). Near: about 130 triangles more, no draw.
+
+### The stone under the castle’s floor, and the forest’s lantern posts (`claude/hogwarts-outside-9-e`)
+
+Main on the left, `high`, 15:00.
+
+- **The boathouse stair, the bastions and the boathouse** (`outside9-stair.webp`) were one damp moss green top to bottom: the stone’s damp foot and its moss were measured from the castle’s floor, so every wall standing below the floor was its foot all the way up. The floor now counts only within a few metres under it (and the lake’s edge as before), so the stair’s rubble reads as stone with moss where moss would be.
+- **The forest path’s lantern posts** (`outside9-lantern-post.webp`) were the house’s darkest oak, a flat black in the trees’ shade at arm’s length; they are the great doors’ weathered oak now, so the timber’s grain and joints show.
+
+- **The crag under the castle** (`outside9-crag.webp`: under the boathouse stair, and from the lake) wore the ground map’s paint drawn down its faces in green and brown streaks: the map is painted from above. Where the ground is steep the paint now gives way to the rock’s own tone (`ground.js`), and the rock’s scan, read from three sides, carries the face; from the lake the crag is one rock. Close under the stair some streaking stays, where the slope is not quite steep enough to be all rock and the grass’s and the ways’ scans, read from above, still show.
+
+No draw, triangle or byte added.
+
+### The kit’s crowns lit as volumes, the pitch’s turf (`claude/hogwarts-outside-9-f`)
+
+Main on the left. `outside9-crowns-lawn.webp`: under the lone pine where you start, 15:00 and 19:12, `high`. `outside9-crowns-far.webp`: an oak across the lawn by the east wall, and Hagrid’s hut with the forest’s edge and the lakeside trees at 20 m and more, `high`. `outside9-crowns-mid.webp`: the lawn and the hut on `mid`. `outside9-pitch.webp`: the pitch’s turf, `high`.
+
+The kit’s trees and bushes are shaded as volumes, in the shader and at load, with no new model or byte (`lib/three/kitNodes`’ `crowns` option, off by default; Hogwarts passes it on mid and up, so low is as it was):
+
+- **The crown as one volume**: each leaf part’s cards have their normals pointed out from its crown’s middle (the library’s own `spherifyNormals`, a third of the card’s own kept), so a crown has a lit side and a shaded side, not each card flashing on its own; the light wraps round it and comes through from behind.
+- **Seen from under a tree**, the cards’ undersides sat in the crown’s own shadow, where the house look’s shade multiplies the albedo down and no lighter albedo lifts it: the whole crown was one near-black roof. A share of the day’s full light (`houseNodes`’ `uLookRef`) now comes through the undersides, gone at night with the day. The first try darkened the undersides as ambient occlusion and made it worse; it was dropped.
+- **Top and drift**: a crown’s top a little lighter and warmer; a slow wave of hue and value over the ground, so a stand is not one green and no crown is split by it (not per instance: the pools re-sort their instances, and a colour keyed to the instance would jump).
+- **Bark**: a darker foot, from the trunk’s own metres.
+- **The far crowns** (the pools’ puffs past their models) took the manifest’s colours and ignored the tint, so a bush the tint made green stood the kit’s red on the hills at a distance (the orange blob right of the hut on `mid`). With `crowns` a puff takes its leaves’ recolour.
+- **The pitch’s turf** wears the lawns’ own grass scan over its mown stripes (mid and up; the scan the ground already fetched).
+
+Not done in code: the trees are still the kit’s low-poly models; the cards’ silhouettes and the trunks’ shapes are the GPU desktop’s (the pine and oak `gen3d` commands are in #1517’s body). At dusk the crowns stay dark against the sky, as they should. Draws and triangles: nothing drawn is added (no mesh, no texture); the counts in this run’s rows move by the walking crowd and the streaming between runs (high lawn 151 → 122, hut 96 → 92; mid hut 71 → 81, lawn 106 → 106).
+
+### A door to Professor Sprout’s office (`claude/hogwarts-outside-9-j`)
+
+`outside9-sprout-door.webp`, `high`, 15:00, from inside greenhouse three. A plain single door (no stone portal) in the glasshouse’s far gable, beside the Venomous Tentacula and out of its reach, faced from inside: “E Go in · Professor Sprout’s office” once the rooms lane registers the room `sprout-office`, “Locked” until then (`doors.js`’s own rule). The door is `castle/plan.js`’s `sprout-office`, its place in `rules/places.js`; tested in `doors.test.js` (in the gable, out of reach, its prompt from inside only, locked until the room is in).
+
+### The crag’s faces, read by their own facing (`claude/hogwarts-outside-9-k`)
+
+`outside9-crag-faces.webp`: main (`70aeb7cf`) on the left; the cliff under the boathouse stair from above, and the crag from the lake, `high`, 15:00. The streaks down the crag came from the normals, not from any one scan: the ground cells’ normals are their vertices’, averaged over a two-metre grid, so down a near-vertical face they still leaned up toward the flat above and below it, the read laid from above won there, and the triplanar rock and the paint were drawn out down the face. (Switching the top-down reads to triplanar on slopes, tried first, changed nothing for +3 % frame time, and was dropped.) On high and ultra the face’s own normal, from the position’s change across the pixel, now steers which side each scan is read from and how steep the ground counts as; the light still takes the smooth normal. The face reads as broken rock in facets. No texture read added (two derivatives the reads already take and a cross product); mid and low unchanged.
+
+### Night on mid and low; mid’s trees where high’s are (`claude/hogwarts-outside-9-m`)
+
+`outside9-night-mid-low.webp`, main on the left, `mid` unless said: the lawn at 23:54, 19:00 and noon; the forest’s edge at 23:54; the arrival’s path beat; and the last row `low` at 23:54 (this branch’s first try on the left, the shipped one on the right).
+
+- **Mid at night was a daylight green lawn under a dark castle**: mid’s chain had no grade, and the grade is what turns night’s lifted exposure into moonlight. Mid now runs it (`hooks.js`’s chain: render, bloom, grade, SMAA, output), one full-screen pass. Dusk and noon do not jump.
+- **Low** had the same green midnight lawn and no grade either; a pass would make low dearer, so on low the ground’s own material takes a softer moonlight by the night (`ground.js`’s `night`, an ALU mix).
+- **A tree on mid that high did not have** (the arrival’s path, mid-frame before the lake): the scatter thinned mid’s grass by halving its count, which shifted every later row’s random numbers, trees included. Every tier now walks high’s numbers and keeps a share (`scatter.js`), so mid and low are subsets of high and mid’s trees are high’s (tested).
+- `scripts/hogwarts-outside-shots.mjs`: the extra wait for the ground’s scans is gone, as `at=` visits load them at once again since #1538.
+
 ## Rooms, round nine (2026-12-05)
 
 ### Cloth, limewash, stone grain, worked timber (#1507)
@@ -1448,3 +1551,40 @@ Every professor was to have a room; Professor Flitwick had none. A little door a
 ![](rooms9c-flitwick-office-tiers.webp)
 
 The office draws 38 on high, 33 on low, 11k triangles; the Charms classroom keeps its draws (27 high, 16 low) and gains the door's few dozen triangles. Console errors on entry: none.
+
+### Rooms 9d: the follow-up (`claude/hogwarts-rooms-9-d`)
+
+Before is main as it stood after #1507 and #1523 (Muggle Studies: before #1507), after is this branch; high unless marked.
+
+- **Limewash** with half the broad patches (they read as damp stains beside the Three Broomsticks' chimney and Hufflepuff's round window); sweeps, cracks and smoke kept.
+![](rooms9d-limewash-broomsticks.webp)
+![](rooms9d-limewash-hufflepuff.webp)
+![](rooms9d-muggles.webp)
+- **Ceilings:** Divination's lamp under the drape lowered (it blew a hole of light in it); the Ravenclaw dormitory's dome a canopy of midnight-blue cloth; the Gryffindor dormitory's cone boarded.
+![](rooms9d-ceiling-divination.webp)
+![](rooms9d-gryffindor-dorm.webp)
+- **The round dormitories' pictures** hung on the wall's very face, so the stone hid their canvases and only frames showed; they hang 7 cm off it now, as every room's do.
+![](rooms9d-ravenclaw-dorm.webp)
+- **Ravenclaw's marble** darker and veined (it was a white block in the firelight), and a view of the hearth to shoot it from.
+![](rooms9d-ravenclaw-hearth.webp)
+- **Low:** a room on low, which lights no lamps, has at least 1.1 of fill (the Gryffindor common room was all but black); no lights, no draws.
+![](rooms9d-low-gryffindor.webp)
+![](rooms9d-low-hufflepuff.webp)
+![](rooms9d-flitwick-low.webp)
+- **Charms:** the office door in boards of two oaks with iron straps and a ring; the wainscot's broken caps were the panelling's second row of panels given a negative height in a wainscot under 2.2 m (most of the staff rooms): a low wainscot has one row now.
+![](rooms9d-charms-door.webp)
+- **Professor Flitwick's cabinet:** a teapot with its blue band, a furled umbrella, a mantel clock and a feather on its stand, each legible through the glass.
+![](rooms9d-flitwick-cabinet.webp)
+
+Low is equal or cheaper in every room; high inside its budgets.
+
+### Rooms 9e: Professor Sprout's office (`claude/hogwarts-rooms-9-e`)
+
+Through the door the outside lane puts in greenhouse three's far gable (room `sprout-office`): a low warm room of earthen plaster and flags, a potting bench under a glazed opening into the glasshouse, pots and seed trays, a chest of seed drawers whose labels can be read, pressed specimens framed, herbs drying from the beams, an iron stove with a copper kettle, a patched hat on a peg, muddy boots and footprints from the door. Her evenings are spent there (`rules/people.js`); the Map has it (`rules/paths.js`). 38 draws on high, 35 on low, 9k triangles; no console errors.
+![](rooms9e-sprout-office.webp)
+![](rooms9e-sprout-details.webp)
+
+### The forest path’s lanterns (`claude/hogwarts-outside-9-i`)
+
+`outside9-lantern-head.webp`: main on the left, a lantern at arm’s length at noon and at 19:36, and the path from 10 m, `high`. The lanterns’ panes took the castle windows’ glass, whose quarries one window in three stain jewel-coloured by its threshold, so lanterns stood in pastel pink and blue; and the head was two plates with glass between, a box. Now an iron post at each corner makes the head a cage, the panes sit on thresholds the glass never stains (`plainLit`, tested) in a smoky tone (amber and dull by day, the candle’s warmth at dusk unchanged), and the post’s foot is a shade darker where it stands in the wet. Eight boxes a lantern more (a few hundred triangles over the path), no draw.
+

@@ -2,7 +2,7 @@
 // Six generated systems in three regions, flown round and shot: the picture
 // the generator's work is judged by, before and after.
 //
-//   node scripts/generated-space-shots.mjs [--out lab/universe/generated-space/after] [--quality mid|low|high] [--only reef-a,ice-b] [--url http://127.0.0.1:5173]
+//   node scripts/generated-space-shots.mjs [--out lab/universe/generated-space/after] [--quality mid|low|high] [--set belts] [--dpr 2] [--only reef-a,belt-rime] [--url http://127.0.0.1:5173]
 //
 // At each system the ship is put off its giant (the planet and its moons in
 // one frame), then off the giant's mined-out moon, then off its star, each
@@ -26,6 +26,7 @@ const arg = (name, fallback) => {
 const QUALITY = arg('quality', 'mid');
 const OUT = join(ROOT, arg('out', 'lab/universe/generated-space/after'));
 const ONLY = arg('only', null)?.split(',') ?? null;
+const DPR = Number(arg('dpr', 1));
 
 // two systems a region: a reef (E:1,0), the Rime (E:-4,6) and the Quiet (E:3,1); each has a
 // giant with rings, six moons or more, one of them mined out, and a companion star or none
@@ -37,6 +38,19 @@ export const SYSTEMS = [
   { name: 'quiet-a', system: 'E:3,1:14', planet: 'E:3,1:14:3', mined: 'E:3,1:14:3:2' },
   { name: 'quiet-b', system: 'E:3,1:54', planet: 'E:3,1:54:1', mined: 'E:3,1:54:1:0' },
 ];
+// and for the belts and the dead stars (--set belts): a belt in each of four regions, seen from above and
+// outside it with the star at its middle (the Rime's ice, a nursery's dust, the Quiet's rare rock, a reef's), and a
+// white dwarf and a neutron star
+export const BELTS = [
+  { name: 'belt-rime', system: 'E:-4,6:1', planet: 'E:-4,6:1:0', views: [{ view: 'belt', of: 'system', dist: 1500, round: 0, up: 0.45 }, { view: 'rocks', of: 'system', dist: 880, round: 0.5, up: 0.012 }] },
+  { name: 'belt-nursery', system: 'E:4,9,-2:0', planet: 'E:4,9,-2:0:0', views: [{ view: 'belt', of: 'system', dist: 1200, round: 0, up: 0.45 }] },
+  { name: 'belt-quiet', system: 'E:3,1:37', planet: 'E:3,1:37:0', views: [{ view: 'belt', of: 'system', dist: 3000, round: 0, up: 0.45 }] },
+  { name: 'belt-reef', system: 'E:1,0:2', planet: 'E:1,0:2:0', views: [{ view: 'belt', of: 'system', dist: 3600, round: 0, up: 0.45 }] },
+  { name: 'white-dwarf', system: 'E:-4,6:25', planet: 'E:-4,6:25:0', views: [{ view: 'star', of: 'system', off: 7, round: 0, up: 0.1 }] },
+  { name: 'neutron', system: 'E:-4,6:16', planet: 'E:-4,6:16:0', views: [{ view: 'star', of: 'system', off: 7, round: 0, up: 0.1 }] },
+  // and a whole system from above, its planets a whole reach apart
+  { name: 'spaced', system: 'E:-4,6:119', planet: 'E:-4,6:119:1', views: [{ view: 'above', of: 'system', dist: 3300, round: 0, up: 1.0 }] },
+];
 // how far off its body each view sits, in the body's radii, and how far round from the star's side
 const VIEWS = [
   { view: 'giant', of: 'planet', off: 9, round: 0.7, up: 0.18 },
@@ -44,6 +58,7 @@ const VIEWS = [
   { view: 'mined', of: 'mined', off: 3.4, round: 0.6, up: 0.2 },
   { view: 'star', of: 'system', off: 7, round: 0, up: 0.1 },
 ];
+const SET = arg('set', 'systems') === 'belts' ? BELTS : SYSTEMS;
 
 // (its own dev server, deaf to the files: a save made while it flies would reload the page under it)
 let server = null;
@@ -58,7 +73,7 @@ if (!base) {
 const exe = findChromium() ?? ['/opt/pw-browsers/chromium'].find(existsSync);
 if (!exe) throw new Error('no Chromium (set CHROMIUM=/path/to/chrome)');
 const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--js-flags=--max-old-space-size=4096'] });
-const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: DPR });
 await ctx.addInitScript((q) => {
   window.localStorage.setItem('tp-intro', '1');
   window.localStorage.setItem('tp-start', '"universe"');
@@ -79,8 +94,8 @@ const until = (fn, a, timeout = 600000) =>
 // the ship put off a body, on its lit side, facing it; returns false while the body isn't loaded
 const put = ([ids, v]) => {
   const d = window.__universeDebug;
-  const body = d.places.resolve(ids[v.of]);
   const sys = d.places.resolve(ids.system);
+  const body = v.of === 'system' ? sys : d.places.resolve(ids[v.of]);
   if (!body || !sys) return false;
   const r = v.of === 'system' ? sys.src.row.star.size : body.src.row.radius;
   // (towards the star, turned round the body by `round`, lifted by `up`; a star is looked at from its first planet's side)
@@ -88,7 +103,7 @@ const put = ([ids, v]) => {
   let sz = sys.at[2] - body.at[2];
   if (v.of === 'system') [sx, sz] = [1, 0.4];
   const a = Math.atan2(sz, sx) + v.round;
-  const dist = v.off * r;
+  const dist = v.dist ?? v.off * r;
   let x = body.at[0] + Math.cos(a) * dist * Math.cos(v.up);
   let z = body.at[2] + Math.sin(a) * dist * Math.cos(v.up);
   let y = body.at[1] + dist * Math.sin(v.up);
@@ -122,9 +137,9 @@ mkdirSync(OUT, { recursive: true });
 await page.goto(`${base}/#/universe`);
 if (!(await until(() => Boolean(window.__universeDebug?.state?.ship && window.__universe), null))) throw new Error('the map never came up');
 const rows = [];
-for (const s of SYSTEMS) {
+for (const s of SET) {
   if (ONLY && !ONLY.includes(s.name)) continue;
-  for (const v of VIEWS) {
+  for (const v of s.views ?? VIEWS) {
     // (near the system first, so its sector loads; then at the view till the system is built whole)
     await page.evaluate((id) => {
       const d = window.__universeDebug;

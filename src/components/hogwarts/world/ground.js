@@ -206,7 +206,10 @@ const HUE = 0.3;
 // sixteen stays on ultra.
 export const SCAN_ANISO = { mid: 2, high: 4, ultra: 16 };
 
-export function createGroundMaterial({ house = null, groundMap, coverMap, surfaceDetail, tier = 'high', sink = false, after = null }) {
+// `night` (a uniform node, 0…1, the grounds' windows' night): on low, which has no grade at the end of its chain,
+// the ground takes the grade's moonlight itself (drained toward a cold blue-grey by the night), so a low lawn at
+// midnight is not the green of noon under a dark sky. (Mid and up: the chain's grade does it, for everything.)
+export function createGroundMaterial({ house = null, groundMap, coverMap, surfaceDetail, tier = 'high', sink = false, after = null, night = null }) {
   const raw = house ? house.material({ color: 0xffffff }) : new MeshLambertNodeMaterial({ color: 0xffffff });
   const m = raw;
   const uSnow = uniform(0);
@@ -236,6 +239,7 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, surfac
     );
 
   const scans = tier !== 'low';
+  const trueFace = tier === 'high' || tier === 'ultra';
   const u = {};
   const aniso = SCAN_ANISO[tier] ?? 4;
   const softened = []; // [texture, the anisotropy it had]
@@ -262,7 +266,13 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, surfac
       Object.assign(nodes, { [`${key}Map`]: u[key].map, [`${key}N`]: u[key].normal, [`${key}K`]: u[key].k });
     }
   const near = () => smoothstep(NEAR, FAR, length(positionWorld.sub(cameraPosition))).oneMinus();
-  const steepOf = () => smoothstep(0.3, 0.55, normalize(normalWorldGeometry).y.oneMinus());
+  // (which way the ground faces, for which scan is read from which side and how steep it is. The cells' normals
+  // are their vertices', averaged over a two-metre grid, so down a crag's face they still lean up toward the flat
+  // above and below it, and the scan laid from above won there, drawn out down the face in streaks. On high and up
+  // the face's own normal, from the position's change across the pixel (the slopes are taken anyway), steers the
+  // reads; the light still takes the smooth one)
+  const faceNormal = () => (trueFace ? normalize(dFdx(positionWorld).cross(dFdy(positionWorld))).abs() : normalize(normalWorldGeometry).abs());
+  const steepOf = () => smoothstep(0.3, 0.55, faceNormal().y.oneMinus());
   // A point reads only the scans it wears. Every scan at every size on every
   // pixel was thirty reads a pixel and three fifths of the frame (measured:
   // docs/superpowers/evidence/hogwarts/README.md): a lawn a hundred metres
@@ -276,7 +286,7 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, surfac
   const CUT = 0.004;
   const slopes = () => ({ dx: dFdx(positionWorld.xz).toVar(), dy: dFdy(positionWorld.xz).toVar(), px: dFdx(positionWorld).toVar(), py: dFdy(positionWorld).toVar() });
   const weights = () => {
-    const w = pow(abs(normalize(normalWorldGeometry)), vec3(4)).toVar();
+    const w = pow(faceNormal(), vec3(4)).toVar();
     w.divAssign(w.x.add(w.y).add(w.z));
     return w;
   };
@@ -313,6 +323,11 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, surfac
       const past = smoothstep(-30, 90, abs(xz.x).max(abs(xz.y)).sub(HALF));
       const band = sin(positionWorld.y.mul(0.045).add(xz.x.mul(0.011)).add(xz.y.mul(0.007))).mul(0.5).add(0.5);
       c.assign(mix(c, d.rgb.mul(mix(vec3(...HILL[0]), vec3(...HILL[1]), band)), past));
+      // (the map is painted from above: down a cliff its paint, a metre of it across, was drawn out over the whole
+      // face in streaks, green and brown. Where the ground is steep the paint gives way to the rock's own tone,
+      // and the rock's scan, read from three sides, carries the face)
+      const cliff = smoothstep(0.42, 0.7, faceNormal().y.oneMinus());
+      c.assign(mix(c, d.rgb.mul(mix(vec3(...ROCK[0]), vec3(...ROCK[1]), 0.45)), cliff.mul(0.85)));
       if (scans) {
         const cv = coverAt(xz).toVar();
         const g = slopes();
@@ -367,7 +382,10 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, surfac
       const level = smoothstep(0.72, 0.9, normalize(normalWorldGeometry).y);
       const dry = smoothstep(0.2, 0.9, positionWorld.y);
       const drift = smoothstep(-0.4, 0.5, groundMap.groundGrass(xz).add(level).sub(0.6));
-      return mix(c, vec3(0.82, 0.85, 0.9), uSnow.mul(level).mul(dry).mul(drift.mul(0.5).add(0.5)));
+      const snowed = mix(c, vec3(0.82, 0.85, 0.9), uSnow.mul(level).mul(dry).mul(drift.mul(0.5).add(0.5)));
+      if (scans || !night) return snowed;
+      // (softer than the grade's: in the material's linear colour the same drain reads a teal, not a grey-blue)
+      return mix(snowed, vec3(0.74, 0.8, 0.95).mul(dot(snowed, vec3(0.2126, 0.7152, 0.0722))), night.mul(0.6));
     },
     'grounds:soil',
     nodes,

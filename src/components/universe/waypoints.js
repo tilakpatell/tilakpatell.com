@@ -9,12 +9,19 @@
 // from it, on the side facing its region's beacon (and the home system's,
 // for the places an express ran to), turned round it a step at a time until
 // it's clear of everything (KEEP_OUT).
+//
+// A world that goes round its star (systems.js) takes its ramp with it: the
+// ramp keeps its id, its name and the offset from its world it is laid with
+// here, and its place is the world's on the shared clock plus that (the same
+// array, moved by worldsNow.js). Nothing is sent: a pilot works out a ramp's
+// place from its id and the clock, as every other pilot does.
 
 import { REGIONS } from './regions';
 import { PLACES, WONDERS, reachOf } from './deep';
 import { MAW } from './maw';
 import { SOLIDS } from './ship';
 import { byId } from './universes';
+import { ride } from './worldsNow';
 
 export const RAMP_OUT = 1.6; // a ramp sits this many of its place's reaches from the place's middle
 const RING = 12; // the room kept round a ramp
@@ -79,7 +86,8 @@ function rampFor(id, region) {
     const c = Math.cos(a);
     const s = Math.sin(a);
     const at = along(p.at, [u[0] * c - u[2] * s, 0, u[0] * s + u[2] * c], out);
-    if (KEEP_OUT.every((o) => dist(at, o.at) > o.r + RING + CLEAR)) return { id: `ramp:${id}`, kind: 'ramp', at, place: id, region, name: placeName(id) };
+    // (a world that goes round its star takes its ramp with it, at the offset it is laid with here: worldsNow.js)
+    if (KEEP_OUT.every((o) => dist(at, o.at) > o.r + RING + CLEAR)) return { id: `ramp:${id}`, kind: 'ramp', at: ride(id, at), place: id, region, name: placeName(id) };
   }
   return null;
 }

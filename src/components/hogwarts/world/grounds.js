@@ -132,8 +132,10 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
 
   // the far ground, and the near cells’ material
   const soil = off.has('scans') ? 'low' : tier;
-  const farMat = createGroundMaterial({ house, ...maps, tier: soil, sink: true, after });
-  const nearMat = createGroundMaterial({ house, ...maps, tier: soil, after });
+  // (the night, 0…1: the windows' and, on low, the ground's moonlight)
+  const uNight = uniform(0);
+  const farMat = createGroundMaterial({ house, ...maps, tier: soil, sink: true, after, night: uNight });
+  const nearMat = createGroundMaterial({ house, ...maps, tier: soil, after, night: uNight });
   const farMesh = new THREE.Mesh(farGeometry(land, { tier }), farMat.material);
   farMesh.name = 'hogwarts:ground';
   farMesh.receiveShadow = T.shadows > 0;
@@ -149,7 +151,8 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
     // The kit’s own files are a family each, and a first visit fetched 4.9 MB of them for these)
     const kit = pack ?? 'hogwarts';
     const key = `${kit}|${tint ? JSON.stringify(tint) : ''}`;
-    if (!kits.has(key)) kits.set(key, loadKit(kit, { house, wind: { time: windTime }, tint, ...(rt?.gfx?.backend === 'webgpu' ? { load: loadWide } : {}) }));
+    // (mid and up: the trees' and bushes' crowns lit as volumes, their bark darker at its foot; lib/three/kitNodes' `crowns`)
+    if (!kits.has(key)) kits.set(key, loadKit(kit, { house, wind: { time: windTime }, tint, ...(tier === 'low' ? {} : { crowns: {} }), ...(rt?.gfx?.backend === 'webgpu' ? { load: loadWide } : {}) }));
     return kits.get(key);
   };
   const scatter = createScatter({ kitFor, tier });
@@ -197,7 +200,6 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   const lake = createLake({ camera, sky, groundMap: maps.groundMap, land, tier, reflection: T.reflection });
   scene.add(lake.mesh, lake.squid);
   if (lake.target) scene.add(lake.target);
-  const uNight = uniform(0);
   // (a room is lit by its own lamps: the moonlit drain the grade gives the grounds by the hour is not its)
   let inside = false;
   const passes = chainFor(tier, rt?.gfx?.backend, { scene, camera, grade: (tex) => gradeNode(tex, uNight) }).filter((p) => !off.has(p.kind));

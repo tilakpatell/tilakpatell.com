@@ -58,7 +58,8 @@
 // anywhere it's eased down onto it (SHIP.settle), never braked at a flat
 // rate into a wall.
 
-import { DEEP, DEEP_SOLIDS, WONDERS, driveOpen, easeOpen, gapAlong, openness, trenchBand } from './deep';
+import { DEEP, DEEP_SOLIDS, WONDERS, driveOpen, easeOpen, gapAlong, openness, pairReach, trenchBand } from './deep';
+import { STAR_HEAT } from './starHeat';
 import { BODIES, HOME_RADIUS, POSITIONS, REACH, SECTORS, SECTOR_RADIUS, SUN, sectorById, sectorOf, sectorOut } from './layout';
 import { MAW } from './maw';
 import { NOSE, UP, axisAngle, conj, forward, fromAngles, mul, normalize, rotate, toAngles, turnToward } from './orient';
@@ -185,6 +186,9 @@ export const isPlace = (id) => Boolean(PLANET[id]);
 export const GOALS = {
   ...Object.fromEntries(DEEP_SOLIDS.filter((o) => !o.part).map((o) => [o.id, o])),
   ...Object.fromEntries(WONDERS.filter((w) => w.solid === false).map((w) => [w.id, { id: w.id, at: w.at, r: w.r, reach: 0, deep: true }])),
+  // (a binary is gone to as a pair: its middle, the point the two go round, and parked at out past either
+  // sun's heat wherever it swings, starHeat.js; its suns' own solids still move and are steered round)
+  ...Object.fromEntries(WONDERS.filter((w) => w.kind === 'binary').map((w) => [w.id, { id: w.id, at: w.at, r: w.r, reach: pairReach(w, STAR_HEAT.edge), deep: true }])),
   ...PLANET,
 };
 // (by GOALS' own keys: it's a plain object, and a word a visitor types,

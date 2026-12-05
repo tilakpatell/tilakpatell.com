@@ -14,6 +14,7 @@
 // save past the first stage is there to carry on from (the ride waits for
 // the answer), 'menu' {} and 'lore' {} on their keys, 'end' { ridden } at the Havens,
 // 'line' { who, text, at } as one of the cast says something (ambience.js).
+// prepare(onProgress, { alive }): the boot behind the page's veil (./boot.js).
 // The world adds: goTo(stageId), setAuto(on), next() (reduced motion's Next, by touch or click), press(name, down) (the touch
 // buttons), carryOn() (from a few metres before a moment the ride was left
 // inside: ./carry.js), restart(), skipToEnd(); and set(s), `s`, `scene` for the checks.
@@ -51,6 +52,9 @@ import { stepOf } from './riders.rules';
 import { LINES } from './voicelines';
 import { ease as easePose } from './director';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
+import { nextFrame, revealAll } from '../../../lib/three/gpuWork';
+import { guardOf as pipelinesOf } from '../../../lib/three/pipelineGuard';
+import { BOOT_WAIT, QUIET, loadShare, settled, shaderShare } from './boot';
 
 const TOTAL = total(STAGES);
 // the marks the clock stops at or steps to: every written beat (with its
@@ -480,6 +484,59 @@ export default {
     relight();
     frame();
 
+    // everything in the scene drawn once out of sight, hidden things and
+    // things off screen too, through the chain (one pixel of it on the
+    // canvas, which in a handover is still the old world's): what the
+    // pipeline guard held back to build, with what it is still linking
+    const pipes = pipelinesOf(renderer);
+    const warm = () => {
+      const was = pipes?.held() ?? 0;
+      const undo = revealAll(scene);
+      try {
+        renderer?.setScissor?.(0, 0, 1, 1);
+        renderer?.setScissorTest?.(true);
+        // (held back as a frame's draw is, on WebGL 2 too: the next warm draws it again)
+        if (pipes) pipes.holding(() => world.draw());
+        else world.draw();
+      } catch (err) {
+        if (import.meta.env?.DEV) console.warn('[road] warm draw failed', err);
+      } finally {
+        undo();
+        renderer?.setScissorTest?.(false);
+      }
+      return pipes ? Math.max(0, pipes.held() - was) + pipes.pending() : 0;
+    };
+
+    // the boot's two parts, for prepare below
+    const boot = async (onProgress, alive) => {
+      const here = lineAt(STAGES, clock.s).index;
+      const parts = [() => scenes.built(here), ...[...cast.values()].map((w) => settled(w.ready))];
+      let t0 = Date.now();
+      for (;;) {
+        const got = parts.filter((f) => f()).length;
+        onProgress(loadShare(got, parts.length), 'load');
+        if (got === parts.length || !alive() || Date.now() - t0 > BOOT_WAIT) break;
+        // (its neighbours' land a slice at a time meanwhile)
+        lands.step();
+        await nextFrame();
+      }
+      if (!alive()) return;
+      // (the scene put where a frame puts it, its figures posed)
+      frame();
+      let most = 0;
+      let quiet = 0;
+      t0 = Date.now();
+      while (alive() && quiet < QUIET && Date.now() - t0 < BOOT_WAIT) {
+        const left = warm();
+        most = Math.max(most, left);
+        onProgress(shaderShare(left, most), 'shaders');
+        quiet = left ? 0 : quiet + 1;
+        if (!pipes) break;
+        lands.step();
+        await nextFrame();
+      }
+    };
+
     const world = {
       ready: rt.gfx.compile?.(scene, camera),
       resize(w, h) {
@@ -569,6 +626,21 @@ export default {
         else (f?.renderer ?? rt.gfx.renderer).render(scene, camera);
       },
       wants: () => true,
+      // the boot behind the page's veil (./boot.js): the stage it opens on
+      // built and its company in, then its shaders built and linked off the
+      // frame, so the ride's first seconds don't stutter through them (on the
+      // WebGL 2 fallback each was built in the frame it was first drawn in)
+      async prepare(onProgress, { alive: live = () => true } = {}) {
+        // ("Go in anyway" on the veil, after a long wait: the ride starts with what it has)
+        let skipped = false;
+        const off = rt.events?.on?.('prepare-skip', (e) => e?.module === 'road' && (skipped = true));
+        const alive = () => live() && !skipped;
+        try {
+          await boot(onProgress, alive);
+        } finally {
+          off?.();
+        }
+      },
       scene,
       anchor: () => camera.position.toArray(),
       lowerQuality() {},

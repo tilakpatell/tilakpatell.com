@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HOME_GATE, gateSolid, gateSpot, homeNoteDue, intoGate, throughGate } from './homeGate';
-import { SYSTEMS, reachOf } from './systems';
+import { SYSTEMS, arrival, reachOf } from './systems';
 import { placesOf, spaceGoals } from './places';
 import { EDGE, atGoal, makeSpace } from './space';
 
@@ -36,6 +36,69 @@ describe('gateSpot', () => {
     const solids = solidsOf(sys);
     const at = gateSpot(sys, solids);
     expect(gateSpot(sys, [...solids, gateSolid(at)])).toEqual(at);
+  });
+});
+
+describe('gateSpot, in view of where you come out', () => {
+  const DEG = Math.PI / 180;
+  // where the gate is from `seen`, as the pilot sees it: across from the nose (on the planet), and up from the level
+  const seenAs = (a, at) => {
+    const [dx, dy, dz] = [at[0] - a.x, at[1] - a.y, at[2] - a.z];
+    const l = Math.hypot(a.x, a.z);
+    const [fx, fz] = [-a.x / l, -a.z / l];
+    return { yaw: Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz), pitch: Math.atan2(dy, Math.hypot(dx, dz)), off: Math.hypot(dx, dy, dz) };
+  };
+  const hang = (sys, aspect, extra = []) => {
+    const a = arrival(sys, null, () => 0.5, aspect);
+    const solids = [...solidsOf(sys), ...extra];
+    return { a, solids, at: gateSpot(sys, solids, { at: [a.x, a.y, a.z], aspect, fov: 34 }) };
+  };
+  // (the chase camera looks 12° under the level, its lens 34° high: planetArrival.js)
+  const onScreen = ({ yaw, pitch }, aspect, edge = 0) => {
+    const h = Math.atan(Math.tan(17 * DEG) * aspect);
+    return Math.abs(yaw) < h - edge && pitch > -12 * DEG - 17 * DEG + edge && pitch < -12 * DEG + 17 * DEG - edge;
+  };
+
+  it('hangs it on a wide screen beside the planet as you come out, right of it, out past its moment and clear of everything', () => {
+    for (const sys of SYSTEMS) {
+      const { a, solids, at } = hang(sys, 16 / 9);
+      const seen = seenAs(a, at);
+      const planet = Math.asin(Math.min(1, (sys.body?.r ?? 0) / Math.hypot(a.x, a.y, a.z)));
+      expect(onScreen(seen, 16 / 9, 2 * DEG), sys.id).toBe(true);
+      expect(seen.yaw, sys.id).toBeGreaterThan(planet + 3 * DEG); // (off its limb, to the right)
+      expect(Math.hypot(...at), sys.id).toBeGreaterThan(519.99);
+      expect(Math.hypot(...at), sys.id).toBeLessThan(EDGE - 400);
+      for (const o of solids) expect(Math.hypot(at[0] - o.at[0], at[1] - o.at[1], at[2] - o.at[2]) - (o.reach ?? o.r) - HOME_GATE.reach, `${sys.id} ${o.id}`).toBeGreaterThanOrEqual(70);
+    }
+  });
+  it('hangs it on a phone’s screen too, where there’s much less room beside the planet', () => {
+    for (const sys of SYSTEMS) {
+      const { a, at } = hang(sys, 0.46);
+      expect(onScreen(seenAs(a, at), 0.46, 0.5 * DEG), sys.id).toBe(true);
+    }
+  });
+  it('is the same from the same place, and comes nearer than a big planet’s far side when you come out far off it', () => {
+    const endor = SYSTEMS.find((s) => s.id === 'endor');
+    expect(hang(endor, 16 / 9).at).toEqual(hang(endor, 16 / 9).at);
+    const { a, at } = hang(endor, 16 / 9);
+    expect(seenAs(a, at).off).toBeLessThan(Math.hypot(a.x, a.y, a.z));
+  });
+  it('keeps out from in front of or behind something big, a Death Star say, and goes to the other side', () => {
+    const sys = SYSTEMS[0];
+    const open = hang(sys, 16 / 9);
+    // (a Death Star half-way along the line of sight, a long way clear of the spot itself)
+    const mid = [(open.a.x + open.at[0]) / 2, (open.a.y + open.at[1]) / 2, (open.a.z + open.at[2]) / 2];
+    const blocked = hang(sys, 16 / 9, [{ id: 'deathstar', at: mid, r: 30, reach: 40 }]);
+    expect(seenAs(blocked.a, blocked.at).yaw).toBeLessThan(0);
+    expect(onScreen(seenAs(blocked.a, blocked.at), 16 / 9)).toBe(true);
+    // (and a pebble in the way is no matter)
+    expect(hang(sys, 16 / 9, [{ id: 'rock', at: mid, r: 4, reach: 4 }]).at).toEqual(open.at);
+  });
+  it('goes back to the system’s own bearing when there’s no room in view', () => {
+    const sys = SYSTEMS[0];
+    const a = arrival(sys, null, () => 0.5, 16 / 9);
+    const wall = [...solidsOf(sys), { id: 'shell', at: [a.x, a.y, a.z], r: 4, reach: 1600 }];
+    expect(gateSpot(sys, wall, { at: [a.x, a.y, a.z], aspect: 16 / 9 })).toEqual(gateSpot(sys, wall));
   });
 });
 

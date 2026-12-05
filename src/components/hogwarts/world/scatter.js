@@ -176,11 +176,21 @@ export function placementsFor(land, i, j, { tier = 'high', rows = ROWS } = {}) {
   const out = [];
   const cv = {};
   for (const row of rows) {
-    const count = Math.round(((row.per100 * CELL * CELL) / 100) * share(row, tier));
+    // (every tier walks the full count, drawing the same numbers in the same order, and a lower tier keeps only the
+    // first share of it: so mid and low are thinned subsets of high, and every row after one thinned stands where
+    // it does on high. When the count itself was thinned, every later row's numbers shifted, and a tree stood on mid
+    // where high had none, in the middle of the arrival's view down the path)
+    const count = Math.round((row.per100 * CELL * CELL) / 100);
+    const kept = Math.round(count * share(row, tier));
     const clump = Math.max(1, row.clump ?? 1);
     const spread = row.spread ?? 4;
     const [s0, s1] = row.scale ?? [1, 1];
     for (let n = 0; n < count; n += clump) {
+      if (n >= kept) {
+        // (past the share: its numbers drawn and let go, nothing read off the land)
+        for (let k = 0; k < 3 + 4 * Math.min(clump, count - n); k++) rng();
+        continue;
+      }
       const cx = x0 + rng() * (x1 - x0);
       const cz = z0 + rng() * (z1 - z0);
       // (a clump is kept or not by the ground under its middle, so a wood’s edge is ragged, not thinned)
@@ -193,7 +203,7 @@ export function placementsFor(land, i, j, { tier = 'high', rows = ROWS } = {}) {
         const r = Math.sqrt(rng()) * spread;
         const yaw = rng() * Math.PI * 2;
         const scale = s0 + rng() * (s1 - s0);
-        if (!keep) continue;
+        if (!keep || n + k >= kept) continue;
         const x = cx + Math.cos(a) * r;
         const z = cz + Math.sin(a) * r;
         if (x < x0 || x >= x1 || z < z0 || z >= z1) continue;

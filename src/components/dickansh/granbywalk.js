@@ -1,6 +1,7 @@
 // Walking Granby Ct as your own crew from the universe, as the picture hall
 // walks it (./hallwalk.js): the one who steps out of the ship you fly there
-// (./crew.js), on the universe's keys and paces, seen over the right
+// (./crew.js), on the hall's keys (W and S go, A and D step aside, the
+// arrows or Q and E turn) and the universe's paces, seen over the right
 // shoulder or, with V, out of your own eyes. The ground is ./partywalk.js's:
 // the lawn and the party, the house through its front doors and up its
 // stairs, the court outside the gate. The camera keeps on your side of a
@@ -16,11 +17,9 @@ import { CAM, METRE, chaseView, createJump, easeView } from '../universe/shared/
 import { createCrew } from './crew';
 import { blocked, groundAt } from './granbyplan';
 import { forwardOf } from './hall';
-import { pose, stand } from './hallwalk';
+import { KEYS, pose, stand } from './hallwalk';
 import { placeOf, strideOn } from './partywalk';
 
-// the universe's keys on foot (its scene's FOOT_KEYS): A and D turn, Q and E step aside
-const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyQ: 'stepL', KeyE: 'stepR', ShiftLeft: 'run', ShiftRight: 'run', Space: 'jump' };
 const EASE = 12; // a second: the camera's follow
 const UP = [0, 1, 0];
 const NEAR = 0.6; // metres: the closest the camera comes in behind you

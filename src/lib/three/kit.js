@@ -320,7 +320,7 @@ export function loadKit(pack, { load = loadGltf, base = '/kit', house = null, wi
 // its turn about up and its size (column-major, as three's), times the
 // part's own matrix `b`; `c`, `s` (the turn's cosine and sine times the
 // size) another turn than the item's own, the puff's to the camera.
-function place(out, o, it, b, c = it.c, s = it.s, k = it.k) {
+function place(out, o, it, b, c = it.c, s = it.s, k = it.v) {
   const { x, y, z } = it;
   for (let j = 0; j < 16; j += 4) {
     const b0 = b[j];
@@ -334,7 +334,8 @@ function place(out, o, it, b, c = it.c, s = it.s, k = it.k) {
   }
 }
 
-const itemOf = ({ x = 0, y = 0, z = 0, yaw = 0, scale = 1 }) => ({ x, y, z, c: Math.cos(yaw) * scale, s: Math.sin(yaw) * scale, k: scale, band: -1, slot: -1 });
+// (`rise` an item's height alone, over its size: a kerb laid lower than it was modelled)
+const itemOf = ({ x = 0, y = 0, z = 0, yaw = 0, scale = 1, rise = 1 }) => ({ x, y, z, c: Math.cos(yaw) * scale, s: Math.sin(yaw) * scale, k: scale, v: scale * rise, band: -1, slot: -1 });
 
 // A pool of one model: an InstancedMesh a part a level (0 the full parts,
 // 1 the LOD1's, 2 the `puff` ({ geometry, material }, in the model's own
@@ -453,7 +454,7 @@ export function createPool(kit, name, { bands = null, reach = null, dissolve = D
           c = (dz / d) * it.k * f;
           s = (dx / d) * it.k * f;
         }
-        for (let i = 0; i < ps.length; i++) place(meshes[l][i].instanceMatrix.array, at, it, ps[i].local.elements, c, s, it.k * f);
+        for (let i = 0; i < ps.length; i++) place(meshes[l][i].instanceMatrix.array, at, it, ps[i].local.elements, c, s, it.v * f);
       }
     }
     counted();

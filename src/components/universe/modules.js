@@ -10,17 +10,27 @@
 // Cap's. A part just fitted swings into place, and its lights come up and
 // die down smoothly.
 //
+// Each slot has a station of its own on each ship (moduleMounts.js), so
+// any parts go on together; where two belong together one makes room for
+// the other (moduleMounts.js's chain): vanes on an afterburner's collar,
+// tanks over the plating. Each weapon fires from its own part: the guns
+// from their barrels, the secondary from its pods, the ordnance from its
+// launcher.
+//
 // buildModules(kind, loadout, engines, { fresh, mounts, tiers, ink }) → { group,
-//   nozzles (where the boosters' exhaust leaves from, for scene.js's
-//   plumes), boosterColor, flame (how much longer the main exhaust burns,
-//   boosting), muzzles (where the shots leave from, in turn), fit (the skin's
-//   paint fit, for livery.js), seat(hull), fire(), update(dt, { throttle,
-//   boost, turn, climb }), dispose() }
+//   nozzles (where the boosters' and the exhausts' fire leaves from, for
+//   shipExhaust.js's plumes), nozzleColors and nozzleStyles (each one's
+//   colour and kind of fire, engines.js's FLAME_STYLES), boosterColor, boosterStyle,
+//   flame (how much longer the main exhaust burns, boosting), muzzles (where
+//   the guns' shots leave from, in turn), muzzlesFor(line) (a weapon line's:
+//   weapons.js's primary, secondary or ordnance, its own part's mouths, else
+//   the guns'), fit (the skin's paint fit, for livery.js), seat(hull),
+//   fire(line), update(dt, { throttle, boost, turn, climb }), dispose() }
 // fresh: the slots just fitted, which ease in. mounts: a garage build's
 // hardpoints (shipyard/parts.js), in place of the ship's own. tiers: the
-// ship's core systems (ships/), the ones that show: cargo pods under its
-// flanks from the hold's Mk III and a turning scanner dish on its starboard
-// side from the scanner's (ships/looks.js's SHOWS_FROM), bigger at Mk V;
+// ship's core systems (ships/), the ones that show: cargo pods at their
+// station from the hold's Mk III and a turning scanner dish at its own from
+// the scanner's (ships/looks.js's SHOWS_FROM), bigger at Mk V;
 // nothing at Mk I, so a ship as it comes draws as it always did. ink: the
 // renderer's line (lib/three/ink.js's inkHull, or inkNodes.js's: shipModels
 // gives the one its world draws with), round each part on a ship the show draws.
@@ -31,12 +41,12 @@
 // one, unless it has a model of its own here (OWN_LOOKS).
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { paintMaterial, panelMaps, turned } from './hulls';
-import { SKINS, mountsFor } from './moduleMounts';
+import { SKINS, chain, mountsFor } from './moduleMounts';
+import { buildArms } from './moduleArms';
 import { createSeat } from './moduleSeat';
-import { STOCK, partById } from './outfit';
+import { LAY, at3, both, boxUV, frame, merge, moved, pairOf, rounded, tube } from './moduleShapes';
+import { partById } from './outfit';
 import { SHOWS_FROM, partScale } from './ships/looks';
 
 // the parts with a model of their own here, though outfit.js gives them another's look
@@ -49,10 +59,13 @@ export const OWN_LOOKS = {
   secondary: ['ion', 'flak', 'darkmatter', 'energon'],
   ordnance: ['missiles', 'mk2', 'seismic', 'crystal'],
 };
-// the colours the boosters' exhaust burns
+// the colours the boosters' exhaust burns, and the racing pipes'
 const BOOSTER_COLOR = { srb: '#ffb15c', iondrive: '#7ccaff', repulsor: '#a8eeff', portal: '#7dff5c' };
-// each secondary's light, at its emitter's mouth
-const SECOND_COLOR = { ion: '#7ec8ff', flak: '#ffb347', darkmatter: '#9a6bff', energon: '#ff6fd8' };
+const PIPE_COLOR = '#ff8a3c';
+// and the kind of fire each is (engines.js's FLAME_STYLES): a solid rocket boils, an ion drive is a needle (a racing pipe's a rocket's)
+const BOOSTER_STYLE = { srb: 'rocket', iondrive: 'ion', repulsor: 'ion', portal: 'plasma' };
+// the part each weapon line (weapons.js's LINES) fires from, whose lights flare as it does
+const LINE_SLOT = { primary: 'guns', secondary: 'secondary', ordnance: 'ordnance' };
 const EASE_IN = 0.45; // seconds a part takes to swing into place
 // the ink round a part on a ship the show draws: its hull's line, as wide
 // (cruiser3dCore's 0.036 of the ink shipModels builds it with, LENGTH / 2.7)
@@ -60,102 +73,11 @@ const INK_WIDTH = (0.036 * 0.26) / 2.7;
 const INK_COLOR = 0x1b1424;
 const UVS = 9; // (the skin repeats every 1/9 of a unit: plates the size the hull's are)
 
-// a skin's texture coordinates, projected from whichever way each face looks,
-// so the panels land at one size on any shape, as they do on the hull
-function boxUV(g) {
-  const p = g.attributes.position;
-  const uv = new Float32Array(p.count * 2);
-  const n = new THREE.Vector3();
-  const a = new THREE.Vector3();
-  const b = new THREE.Vector3();
-  const c = new THREE.Vector3();
-  const put = (i) => {
-    const x = Math.abs(n.x);
-    const y = Math.abs(n.y);
-    const z = Math.abs(n.z);
-    const [u, v] = x >= y && x >= z ? [p.getZ(i), p.getY(i)] : y >= z ? [p.getX(i), p.getZ(i)] : [p.getX(i), p.getY(i)];
-    uv[i * 2] = u * UVS;
-    uv[i * 2 + 1] = v * UVS;
-  };
-  if (g.index) {
-    if (!g.attributes.normal) g.computeVertexNormals();
-    for (let i = 0; i < p.count; i++) {
-      n.fromBufferAttribute(g.attributes.normal, i);
-      put(i);
-    }
-  } else {
-    for (let i = 0; i + 2 < p.count; i += 3) {
-      a.fromBufferAttribute(p, i);
-      b.fromBufferAttribute(p, i + 1);
-      c.fromBufferAttribute(p, i + 2);
-      n.subVectors(c, b).cross(a.sub(b));
-      for (let k = 0; k < 3; k++) put(i + k);
-    }
-  }
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  return g;
-}
-
-// geometries placed by [geometry, position, rotation, scale], merged into one
-function merge(list) {
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const geos = list.map(([geo, pos = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1]]) => {
-    m.compose(new THREE.Vector3(...pos), q.setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(...scale));
-    const g = geo.index ? geo.toNonIndexed() : geo.clone();
-    geo.dispose();
-    for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
-    if (!g.attributes.normal) g.computeVertexNormals();
-    if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
-    return g.applyMatrix4(m);
-  });
-  const merged = mergeGeometries(geos);
-  for (const g of geos) g.dispose();
-  return merged;
-}
-// both sides of a part given for +x (each side's own geometry, so the
-// mirrored side isn't wound inside out)
-const both = (list) => [...list, ...list.map(([g, [x, y, z] = [0, 0, 0], [rx, ry, rz] = [0, 0, 0], s]) => [g.clone(), [-x, y, z], [rx, -ry, -rz], s])];
-const rounded = (w, h, d, r = Math.min(w, h, d) * 0.3) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, Math.min(w, h, d) / 2 - 1e-6));
-const tube = (r, len, seg = 32) => new THREE.CylinderGeometry(r, r, len, seg); // (stood on y)
-const LAY = [Math.PI / 2, 0, 0]; // (a CylinderGeometry laid along z, its top toward +z)
-// a geometry's mirror across the ship's middle (x → −x), wound the right way out
-function mirrorX(geo) {
-  const g = geo.index ? geo.toNonIndexed() : geo.clone();
-  const p = g.attributes.position;
-  const n = g.attributes.normal;
-  const uv = g.attributes.uv;
-  for (let i = 0; i < p.count; i++) {
-    p.setX(i, -p.getX(i));
-    if (n) n.setX(i, -n.getX(i));
-  }
-  // (flipped, each triangle's turn reverses: swap its second and third corners)
-  for (const a of [p, n, uv].filter(Boolean)) {
-    for (let i = 0; i + 2 < a.count; i += 3) {
-      for (let k = 0; k < a.itemSize; k++) {
-        const t = a.getComponent(i + 1, k);
-        a.setComponent(i + 1, k, a.getComponent(i + 2, k));
-        a.setComponent(i + 2, k, t);
-      }
-    }
-  }
-  return g;
-}
-// a geometry already placed, and its mirror, as one
-const pairOf = (geo) => {
-  const g = mergeGeometries([geo, mirrorX(geo)]);
-  geo.dispose();
-  return g;
-};
-// a geometry moved by a matrix (a pod's, a fin's), for a group of pieces built in its own frame
-const moved = (geo, matrix) => geo.applyMatrix4(matrix);
-const frame = (pos, rot = [0, 0, 0]) => new THREE.Matrix4().compose(new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(1, 1, 1));
-const at3 = (matrix, p) => new THREE.Vector3(...p).applyMatrix4(matrix).toArray();
-
 export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mounts = null, tiers = null, ink = null } = {}) {
   // a part with a model of its own here is drawn as it; one with none as the one it borrows the look of (outfit.js's `look`)
   const looks = (slot) => (OWN_LOOKS[slot]?.includes(loadout[slot]) ? loadout[slot] : (partById(slot, loadout[slot])?.look ?? loadout[slot]));
-  const at = mountsFor(kind, mounts); // (a garage build brings its hull's own)
+  const fittedLooks = Object.fromEntries(['booster', 'thrusters', 'shields'].map((k) => [k, looks(k)]));
+  const at = chain(mountsFor(kind, mounts), fittedLooks); // (a garage build brings its hull's own; made room in for what else is fitted)
   const skinKey = mounts ? 'build' : SKINS[kind] ? kind : 'build';
   const skin = SKINS[skinKey];
   const u = at.u;
@@ -165,7 +87,10 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
   const glows = []; // { mat, color, idle, hot, by, now }: brighter as it boosts (or fires)
   const vanes = [];
   const nozzles = [];
+  const nozzleColors = [];
+  const nozzleStyles = [];
   const muzzles = [];
+  const launch = { secondary: [], ordnance: [] }; // (the secondary's and the ordnance's own mouths)
   const easing = []; // { holder, age }: the parts just fitted, swinging into place
   const spinners = []; // (the scanner's dish and the gyros' rings, turning)
   const seats = {}; // slot → { dir, embed, key }: which way its hull is
@@ -185,13 +110,16 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
       : paintMaterial(maps ? { color, map: maps.map, normalMap: maps.normalMap, normalScale: new THREE.Vector2(0.45, 0.45), roughnessMap: maps.roughnessMap, roughness, metalness } : { color, roughness, metalness });
   const worn = skin.grime > 0.3; // (the Falcon's and the RV's chrome isn't new)
   const metal = mat(skinned(maps ? '#ffffff' : skin.base, 0.62, 0.18)); // (the hull's panels: takes the paint)
+  // (chrome that reads as chrome under a dock's lamps as well as in space's
+  // reflections: a little of its own colour, so it isn't black where
+  // there's nothing round it to mirror)
   const band = mat(skinned(skin.trim, 0.55, 0.15)); // (its markings: takes the trim)
   const dark = mat(new THREE.MeshStandardMaterial({ color: toon ? '#41454c' : '#2b2d32', roughness: toon ? 0.85 : 0.55, metalness: toon ? 0.05 : 0.55, ...(maps ? { roughnessMap: maps.roughnessMap, normalMap: maps.normalMap, normalScale: new THREE.Vector2(0.3, 0.3) } : {}) }));
-  const chrome = mat(toon ? new THREE.MeshStandardMaterial({ color: '#eef1f4', roughness: 0.35, metalness: 0.4 }) : new THREE.MeshStandardMaterial({ color: worn ? '#d8d6d0' : '#f4f4f4', roughness: worn ? 0.24 : 0.12, metalness: 1 }));
+  const chrome = mat(toon ? new THREE.MeshStandardMaterial({ color: '#eef1f4', roughness: 0.35, metalness: 0.4 }) : new THREE.MeshStandardMaterial({ color: worn ? '#d6d4ce' : '#eceef0', roughness: worn ? 0.3 : 0.2, metalness: 0.72 }));
   const glass = mat(new THREE.MeshStandardMaterial({ color: '#bfffd0', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.32, depthWrite: false }));
   const ceramic = mat(new THREE.MeshStandardMaterial({ color: '#3d3935', roughness: 0.86, metalness: 0.05, ...(maps ? { roughnessMap: maps.roughnessMap } : {}) }));
   const add = (geo, material, { noPaint = false } = {}) => {
-    if (material === metal || material === band || material === dark) boxUV(geo);
+    if (material === metal || material === band || material === dark) boxUV(geo, UVS);
     const mesh = new THREE.Mesh(geo, material);
     if (noPaint) mesh.userData.noPaint = true;
     made.push(geo);
@@ -200,7 +128,7 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
   };
   const glow = (geo, color, { idle = 0.4, hot = 3, by = 'boost', additive = true } = {}) => {
     const m = mat(new THREE.MeshBasicMaterial({ color, toneMapped: false, transparent: additive, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, depthWrite: !additive, side: THREE.DoubleSide }));
-    glows.push({ mat: m, color: new THREE.Color(color), idle, hot, by, now: idle });
+    glows.push({ mat: m, color: new THREE.Color(color), idle, hot, by, now: idle, slot });
     return add(geo, m);
   };
   const begin = (s) => {
@@ -212,6 +140,12 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
   const port = (list, p) => {
     list.push(p);
     (ports[slot] ??= []).push(p);
+  };
+  // an exhaust's mouth, the colour it burns and the kind of fire it is
+  const exhaust = (p, color, style = 'rocket') => {
+    port(nozzles, p);
+    nozzleColors.push(color);
+    nozzleStyles.push(style);
   };
 
   const [px, py, pz, plen, pr, yaw = 0] = at.pod;
@@ -228,6 +162,7 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
   };
   const straps = (L, r) => [-0.24, 0.2].map((f) => [new THREE.TorusGeometry(r * 1.04, r * 0.09, 8, 36), [0, 0, L * f]]);
   const podSeatDir = at.podSeat === 'in' ? 'in' : at.podSeat === 'down' ? 'down' : 'up';
+  const podSeat = () => seatAs(podSeatDir, at.podSink ?? 0.0012);
   // a list of pieces in the pod's frame, merged onto the ship (both sides)
   const onPods = (list, material, o) => add(pairOf(moved(merge(list), podM)), material, o);
   const podGlow = (geo, color, o) => glow(pairOf(moved(merge([[geo]]), podM)), color, o);
@@ -275,16 +210,15 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
     onPods([[bell, [0, 0, L / 2 - L * 0.01]]], dark);
     podGlow(new THREE.CircleGeometry(r * 0.58, 24).translate(0, 0, L / 2 + L * 0.085), BOOSTER_COLOR.srb, { idle: 0, hot: 3 });
     const end = at3(podM, [0, 0, L / 2 + L * 0.1]);
-    port(nozzles, end);
-    port(nozzles, [-end[0], end[1], end[2]]);
-    seatAs(podSeatDir, at.podSink ?? 0.0012);
+    exhaust(end, BOOSTER_COLOR.srb, BOOSTER_STYLE.srb);
+    exhaust([-end[0], end[1], end[2]], BOOSTER_COLOR.srb, BOOSTER_STYLE.srb);
+    podSeat();
   } else if (booster === 'iondrive') {
-    // one long ion engine slung under the belly: an intake, the housing, a
-    // ribbed cooling section, and the grid at its end glowing blue
-    const L = plen * 1.2;
-    const R = pr * 1.2;
-    const [bx, by, bz] = at.belly;
-    const z0 = bz + L * 0.12;
+    // an ion engine either side where a booster goes (the belly's the
+    // weapons'): an intake, the housing, a ribbed cooling section, held on as
+    // a pod is, and the grid at its end glowing blue
+    const L = plen * 0.92;
+    const R = pr * 0.98;
     const housing = turned(
       [
         [R * 0.62, -L / 2],
@@ -297,13 +231,16 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
       ],
       36,
     );
-    add(merge([[housing, [bx, by - R * 0.4, z0]], [rounded(R * 0.55, R * 1.7, L * 0.5, R * 0.16), [bx, by + R * 0.75, z0 - L * 0.05]], [rounded(R * 1.4, R * 0.25, L * 0.62, R * 0.1), [bx, by + R * 1.5, z0 - L * 0.05]]]), metal);
-    add(merge([[turned([[0, -L * 0.02], [R * 0.55, 0], [R * 0.62, L * 0.02]], 32), [bx, by - R * 0.4, z0 - L / 2 + L * 0.01]], ...[0.05, 0.11, 0.17, 0.23, 0.29].map((f) => [tube(R * 1.03, L * 0.012, 32), [bx, by - R * 0.4, z0 + L * f], LAY])]), dark);
-    add(merge([[tube(R * 1.01, L * 0.05, 36), [bx, by - R * 0.4, z0 - L * 0.24], LAY]]), band);
-    glow(new THREE.CircleGeometry(R * 0.86, 32).translate(bx, by - R * 0.4, z0 + L / 2 + 0.0004), BOOSTER_COLOR.iondrive, { idle: 0.9, hot: 3.2 });
-    add(merge([-1, 0, 1].flatMap((k) => [[rounded(R * 1.7, R * 0.07, R * 0.06, R * 0.02), [bx, by - R * 0.4 + k * R * 0.45, z0 + L / 2 + 0.0008]], [rounded(R * 0.07, R * 1.7, R * 0.06, R * 0.02), [bx + k * R * 0.45, by - R * 0.4, z0 + L / 2 + 0.0008]]])), dark);
-    port(nozzles, [bx, by - R * 0.4, z0 + L / 2 + L * 0.06]);
-    seatAs('up');
+    onPods([[housing], ...holdOn(L, R)], metal);
+    onPods([[turned([[0, -L * 0.02], [R * 0.55, 0], [R * 0.62, L * 0.02]], 32), [0, 0, -L / 2 + L * 0.01]], ...[0.05, 0.11, 0.17, 0.23, 0.29].map((f) => [tube(R * 1.03, L * 0.012, 32), [0, 0, L * f], LAY])], dark);
+    onPods([[tube(R * 1.01, L * 0.05, 36), [0, 0, -L * 0.24], LAY]], band);
+    if (at.podSeat === 'in') onPods(straps(L, R), dark);
+    podGlow(new THREE.CircleGeometry(R * 0.86, 32).translate(0, 0, L / 2 + 0.0004), BOOSTER_COLOR.iondrive, { idle: 0.9, hot: 3.2 });
+    onPods([-1, 0, 1].flatMap((k) => [[rounded(R * 1.7, R * 0.07, R * 0.06, R * 0.02), [0, k * R * 0.45, L / 2 + 0.0008]], [rounded(R * 0.07, R * 1.7, R * 0.06, R * 0.02), [k * R * 0.45, 0, L / 2 + 0.0008]]]), dark);
+    const end = at3(podM, [0, 0, L / 2 + L * 0.06]);
+    exhaust(end, BOOSTER_COLOR.iondrive, BOOSTER_STYLE.iondrive);
+    exhaust([-end[0], end[1], end[2]], BOOSTER_COLOR.iondrive, BOOSTER_STYLE.iondrive);
+    podSeat();
   } else if (booster === 'repulsor') {
     // a domed disc under either flank, its face lit down in rings, vanes across it
     const r = pr * 1.7;
@@ -324,8 +261,8 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
     add(merge(both([[new THREE.TorusGeometry(r * 0.8, pr * 0.1, 10, 48), [cx, cy - pr * 0.44, cz], [Math.PI / 2, 0, 0]], ...[0, 1, 2].map((i) => [rounded(r * 1.5, pr * 0.08, pr * 0.16, pr * 0.03), [cx, cy - pr * 0.47, cz], [0, (i * Math.PI) / 3, 0]])])), dark);
     glow(merge(both([[new THREE.RingGeometry(r * 0.25, r * 0.72, 40), [cx, cy - pr * 0.44, cz], [Math.PI / 2, 0, 0]]])), BOOSTER_COLOR.repulsor, { idle: 0.6, hot: 3.4 });
     glow(merge(both([[new THREE.CircleGeometry(r * 0.16, 24), [cx, cy - pr * 0.43, cz], [Math.PI / 2, 0, 0]]])), '#ffffff', { idle: 0.8, hot: 2.4 });
-    port(nozzles, [cx, cy - pr * 0.1, cz + r * 0.95]);
-    port(nozzles, [-cx, cy - pr * 0.1, cz + r * 0.95]);
+    exhaust([cx, cy - pr * 0.1, cz + r * 0.95], BOOSTER_COLOR.repulsor, BOOSTER_STYLE.repulsor);
+    exhaust([-cx, cy - pr * 0.1, cz + r * 0.95], BOOSTER_COLOR.repulsor, BOOSTER_STYLE.repulsor);
     seatAs('up');
   } else if (booster === 'portal') {
     // a glass tank of the green stuff either side, its core glowing, chrome
@@ -357,9 +294,9 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
     onPods([...straps(L, r * 1.0), ...holdOn(L, r)], dark);
     podGlow(new THREE.CircleGeometry(r * 0.5, 24).translate(0, 0, L / 2 + r * 0.96), BOOSTER_COLOR.portal, { idle: 0.2, hot: 3.2 });
     const end = at3(podM, [0, 0, L / 2 + r]);
-    port(nozzles, end);
-    port(nozzles, [-end[0], end[1], end[2]]);
-    seatAs(podSeatDir, at.podSink ?? 0.0012);
+    exhaust(end, BOOSTER_COLOR.portal, BOOSTER_STYLE.portal);
+    exhaust([-end[0], end[1], end[2]], BOOSTER_COLOR.portal, BOOSTER_STYLE.portal);
+    podSeat();
   } else if (booster === 'afterburner') {
     // a turned collar round each engine, its petals out round the rim, lit inside, and the exhaust burning long out of it
     flame = 1.7;
@@ -390,21 +327,21 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
   begin('thrusters');
   const thrusters = looks('thrusters');
   if (thrusters === 'rcs') {
-    // a housing on a flange at each corner, a little bell out of each open face
+    // a small housing on a flange at each corner, a little bell out of each open face
     const blocks = [];
     const bells = [];
     const bell = () =>
       turned(
         [
-          [u * 0.22, 0],
-          [u * 0.34, u * 0.45],
-          [u * 0.42, u * 0.6],
+          [u * 0.15, 0],
+          [u * 0.24, u * 0.32],
+          [u * 0.3, u * 0.42],
         ],
         16,
       );
     for (const [x, y, z] of at.corner) {
-      blocks.push([rounded(u * 1.7, u * 1.1, u * 1.7, u * 0.3), [x, y + u * 0.75, z]], [rounded(u * 2.2, u * 0.3, u * 2.2, u * 0.1), [x, y + u * 0.15, z]]);
-      bells.push([bell(), [x + u * 0.85, y + u * 0.75, z], [0, Math.PI / 2, 0]], [bell(), [x, y + u * 1.3, z], [-Math.PI / 2, 0, 0]], [bell(), [x, y + u * 0.75, z + (z < 0 ? -u * 0.85 : u * 0.85)], [0, z < 0 ? Math.PI : 0, 0]]);
+      blocks.push([rounded(u * 1.2, u * 0.8, u * 1.2, u * 0.22), [x, y + u * 0.55, z]], [rounded(u * 1.6, u * 0.22, u * 1.6, u * 0.08), [x, y + u * 0.11, z]]);
+      bells.push([bell(), [x + u * 0.6, y + u * 0.55, z], [0, Math.PI / 2, 0]], [bell(), [x, y + u * 0.95, z], [-Math.PI / 2, 0, 0]], [bell(), [x, y + u * 0.55, z + (z < 0 ? -u * 0.6 : u * 0.6)], [0, z < 0 ? Math.PI : 0, 0]]);
     }
     add(merge(both(blocks)), metal);
     add(merge(both(bells)), dark);
@@ -458,156 +395,40 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
     const tangent = curve.getTangent(1);
     const turn = new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), tangent));
     const rot = [turn.x, turn.y, turn.z];
-    add(merge(both([[pipe], [flare, [x1, y1, z1], rot], [tube(R * 1.25, R * 1.2, 20), [x0, y0, z0], [Math.PI / 2, 0, 0]]])), chrome, { noPaint: true });
+    // (the pipe's built along its curve, so it's mirrored as a geometry: both() only mirrors a placing)
+    add(pairOf(merge([[pipe]])), chrome, { noPaint: true });
+    add(merge(both([[flare, [x1, y1, z1], rot], [tube(R * 1.25, R * 1.2, 20), [x0, y0, z0], [Math.PI / 2, 0, 0]]])), chrome, { noPaint: true });
     const mouth = new THREE.Vector3(x1, y1, z1).addScaledVector(tangent, R * 0.5);
-    glow(merge(both([[new THREE.CircleGeometry(R * 0.92, 20), mouth.toArray(), rot]])), '#ff8a3c', { idle: 0.5, hot: 3 });
+    glow(merge(both([[new THREE.CircleGeometry(R * 0.92, 20), mouth.toArray(), rot]])), PIPE_COLOR, { idle: 0.5, hot: 3 });
     const out = new THREE.Vector3(x1, y1, z1).addScaledVector(tangent, R * 1.1).toArray();
-    port(nozzles, out);
-    port(nozzles, [-out[0], out[1], out[2]]);
+    exhaust(out, PIPE_COLOR);
+    exhaust([-out[0], out[1], out[2]], PIPE_COLOR);
   } else if (thrusters === 'vector') {
-    // a pair of rounded vanes at each engine's mouth, steering the blast (they swing with the stick), each on a hinge bracket off the nozzle's rim
+    // a pair of vanes at each engine's mouth, steering the blast (they swing
+    // with the stick about their hinges), each held out on two arms from the
+    // nozzle's cowling, a pin through the hinge; out on an afterburner's
+    // collar when there's one (moduleMounts.js's chain)
     const R = at.ring;
     const ends = at.engines ?? engines;
-    if (ends.length) add(merge(ends.flatMap(([x, y, z]) => [-1, 1].map((side) => [rounded(R * 0.5, R * 0.3, R * 0.7, R * 0.08), [x, y + side * R * 1.02, z + R * 0.12]]))), metal);
+    const { lift, back } = at.vanes;
+    if (ends.length) {
+      const arm = R * (back + 0.45);
+      add(merge(ends.flatMap(([x, y, z]) => [-1, 1].flatMap((side) => [-1, 1].map((sx) => [rounded(R * 0.16, R * 0.18, arm, R * 0.05), [x + sx * R * 0.6, y + side * R * lift, z + R * back - arm / 2 + R * 0.06]])))), metal);
+      add(merge(ends.flatMap(([x, y, z]) => [-1, 1].map((side) => [tube(R * 0.08, R * 1.42, 12), [x, y + side * R * lift, z + R * back], [0, 0, Math.PI / 2]]))), dark);
+    }
     for (const [x, y, z] of ends) {
       for (const side of [-1, 1]) {
-        const vane = add(rounded(R * 1.7, R * 0.16, R * 1.05, R * 0.06), dark);
-        vane.position.set(x, y + side * R * 0.95, z + R * 0.3); // (its front edge over the nozzle's rim)
+        // (the vane built aft of its hinge, so it swings about it)
+        const vane = add(rounded(R * 1.5, R * 0.13, R * 0.95, R * 0.05).translate(0, 0, R * 0.47), dark);
+        vane.position.set(x, y + side * R * lift, z + R * back);
         vane.userData.side = side;
         vanes.push(vane);
       }
     }
   }
 
-  // Guns: a pair of barrels under the nose on a mount (cooled for the burst
-  // lasers, a sensor on it for the Incom computer), or a slung cannon
-  const twinAt = ([x, y, z], { cooled = false, sensor = false, len = at.gunLen } = {}) => {
-    const r = u * 0.42;
-    const barrel = turned(
-      [
-        [0.0, -len],
-        [r, -len + len * 0.01],
-        [r, -len + len * 0.13],
-        [r * 0.8, -len + len * 0.15],
-        [r * 0.8, -len * 0.2],
-        [r * 1.1, -len * 0.16],
-        [r * 1.1, 0.0],
-        [0.0, len * 0.01],
-      ],
-      20,
-    );
-    add(merge(both([[barrel, [x, y, z]], [tube(r * 1.25, len * 0.06, 20), [x, y, z - len * 0.9], LAY]])), dark);
-    add(merge(both([[rounded(u * 1.6, u * 1.3, len * 0.32, u * 0.3), [x, y + u * 0.2, z + len * 0.1]], [rounded(u * 0.7, u * 1.2, len * 0.24, u * 0.2), [x, y + u * 1.2, z + len * 0.1]]])), metal);
-    if (cooled) add(merge(both([0.28, 0.36, 0.44, 0.52, 0.6].map((f) => [tube(r * 1.7, len * 0.012, 20), [x, y, z - len * f], LAY]))), dark);
-    if (sensor) {
-      add(merge(both([[tube(u * 0.5, u * 0.35, 20), [x, y + u * 1.0, z - len * 0.02]]])), dark);
-      glow(merge(both([[new THREE.CircleGeometry(u * 0.32, 18), [x, y + u * 1.0, z - len * 0.02 - u * 0.36], [0, Math.PI, 0]]])), '#ff5a4d', { idle: 1.4, hot: 1.4, additive: false });
-    }
-    return [
-      [x, y, z - len - 0.003],
-      [-x, y, z - len - 0.003],
-    ];
-  };
-  const fusionAt = ([x, y, z]) => {
-    // Megatron's: a fat barrel slung under the belly, tapering to its muzzle, its coils lit purple
-    const k = u / 0.0118; // (its sizes are the X-wing's: other ships' by their part size)
-    const body = turned(
-      [
-        [0.0, -0.082 * k],
-        [0.0105 * k, -0.081 * k],
-        [0.0125 * k, -0.074 * k],
-        [0.0145 * k, -0.05 * k],
-        [0.017 * k, 0.02 * k],
-        [0.0165 * k, 0.06 * k],
-        [0.012 * k, 0.072 * k],
-        [0.0, 0.074 * k],
-      ],
-      36,
-    );
-    add(merge([[body, [x, y - 0.017 * k, z]], [rounded(0.022 * k, 0.02 * k, 0.06 * k, 0.004 * k), [x, y, z + 0.02 * k]]]), metal);
-    add(merge([[tube(0.0098 * k, 0.006 * k, 32), [x, y - 0.017 * k, z - 0.081 * k], LAY]]), dark);
-    glow(merge([-0.045, -0.025, -0.005].map((dz, i) => [new THREE.TorusGeometry((0.0152 + i * 0.0006) * k, 0.0024 * k, 12, 48), [x, y - 0.017 * k, z + dz * k]])), '#b07cff', { idle: 1.2, hot: 1.2, by: 'fire' });
-    glow(new THREE.CircleGeometry(0.0085 * k, 28).rotateX(Math.PI).translate(x, y - 0.017 * k, z - 0.0845 * k), '#c9a6ff', { idle: 1.5, hot: 1.5, by: 'fire' });
-    return [[x, y - 0.017 * k, z - 0.088 * k]];
-  };
-  begin('guns');
-  const guns = looks('guns');
-  const shots = guns === 'fusion' ? fusionAt(at.belly) : guns === 'twin' || guns === 'burst' || guns === 'incom' ? twinAt(at.gun, { cooled: guns === 'burst', sensor: guns === 'incom' }) : [];
-  for (const p of shots) port(muzzles, p);
-  if (shots.length) seatAs('up');
-
-  // the secondary: a pod either side under the wing roots, its emitter lit the weapon's colour
-  begin('secondary');
-  const second = loadout.secondary && loadout.secondary !== STOCK ? looks('secondary') : null;
-  if (second) {
-    const lit = SECOND_COLOR[second] ?? '#cfe2ff';
-    const [x, y, z] = at.second;
-    const r = u * 0.78;
-    const L = u * 5.4;
-    const pod = turned(
-      [
-        [r * 0.55, -L / 2],
-        [r * 0.92, -L / 2 + L * 0.1],
-        [r, -L / 2 + L * 0.2],
-        [r, L / 2 - L * 0.2],
-        [r * 0.7, L / 2 - L * 0.04],
-        [0, L / 2],
-      ],
-      24,
-    );
-    add(merge(both([[pod, [x, y, z]], [rounded(r * 0.5, r * 1.3, L * 0.45, r * 0.15), [x, y + r * 1.1, z + L * 0.05]]])), metal);
-    add(merge(both([[tube(r * 1.04, L * 0.06, 24), [x, y, z - L * 0.36], LAY], [tube(r * 0.62, L * 0.08, 20), [x, y, z - L / 2 - L * 0.03], LAY]])), dark);
-    if (second === 'flak') add(merge(both([0, 1, 2].map((i) => [tube(r * 0.16, L * 0.22, 10), [x + Math.cos((i * 2 * Math.PI) / 3) * r * 0.32, y + Math.sin((i * 2 * Math.PI) / 3) * r * 0.32, z - L / 2 - L * 0.12], LAY]))), dark);
-    if (second === 'energon') glow(merge(both([0.1, 0.22].map((f) => [new THREE.TorusGeometry(r * 1.08, r * 0.07, 8, 28), [x, y, z - L * f]]))), SECOND_COLOR.energon, { idle: 1.1, hot: 1.6, by: 'fire', additive: false });
-    if (second === 'darkmatter') add(merge(both([[new THREE.SphereGeometry(r * 0.58, 20, 12), [x, y, z - L / 2 - L * 0.04]]])), glass, { noPaint: true });
-    glow(merge(both([[new THREE.CircleGeometry(r * 0.5, 20), [x, y, z - L / 2 - L * 0.071], [0, Math.PI, 0]]])), lit, { idle: 1.2, hot: 2, by: 'fire', additive: false });
-    seatAs('up');
-  }
-
-  // ordnance: slung on the belly behind the guns, each its own kind of launcher
-  begin('ordnance');
-  const ordnance = loadout.ordnance && loadout.ordnance !== STOCK ? looks('ordnance') : null;
-  if (ordnance) {
-    const [x, y, z] = at.rack;
-    if (ordnance === 'missiles') {
-      // a box launcher: six tubes in its face, their warheads showing
-      const [w, h, d] = [u * 4.2, u * 2.2, u * 6];
-      add(merge([[rounded(w, h, d, u * 0.4), [x, y - h / 2, z]], [rounded(w * 0.5, u * 0.8, d * 0.5, u * 0.2), [x, y + u * 0.3, z]]]), metal);
-      const holes = [];
-      const tips = [];
-      for (let i = 0; i < 3; i++)
-        for (let j = 0; j < 2; j++) {
-          const hx = x + (i - 1) * w * 0.3;
-          const hy = y - h / 2 + (j - 0.5) * h * 0.46;
-          holes.push([tube(u * 0.5, u * 0.5, 16), [hx, hy, z - d / 2 - u * 0.05], LAY]);
-          tips.push([new THREE.ConeGeometry(u * 0.36, u * 0.7, 14), [hx, hy, z - d / 2 - u * 0.12], [-Math.PI / 2, 0, 0]]);
-        }
-      add(merge([...holes, [rounded(w * 1.04, u * 0.22, d * 0.94, u * 0.08), [x, y - h - u * 0.05, z]]]), dark);
-      add(merge(tips), band);
-    } else if (ordnance === 'mk2' || ordnance === 'heavy') {
-      // a pair of fat torpedo tubes in a fairing, the torpedoes' noses at their mouths
-      const r = u * 1.0;
-      const L = u * 8;
-      add(merge([[rounded(u * 2.6, u * 1.8, L * 0.8, u * 0.4), [x, y - u * 0.7, z]]]), metal);
-      add(merge([-1, 1].map((s) => [tube(r, L, 24), [x + s * r * 1.1, y - r * 1.2, z], LAY])), dark);
-      add(merge([-1, 1].map((s) => [turned([[0, -r * 1.6], [r * 0.6, -r * 1.1], [r * 0.86, -r * 0.4], [r * 0.86, 0]], 20), [x + s * r * 1.1, y - r * 1.2, z - L / 2 + r * 0.3]])), band);
-    } else if (ordnance === 'seismic') {
-      // a dropper at the tail: a flat housing, its charges in a row in the cradle under it, each with its light
-      const zz = z + u * 3;
-      add(merge([[rounded(u * 5, u * 1.3, u * 5.2, u * 0.4), [x, y - u * 0.65, zz]]]), metal);
-      add(merge([-1.5, -0.5, 0.5, 1.5].map((k) => [new THREE.SphereGeometry(u * 0.78, 18, 12), [x + k * u * 1.15, y - u * 1.7, zz + u * 0.6]])), dark);
-      glow(merge([-1.5, -0.5, 0.5, 1.5].map((k) => [new THREE.SphereGeometry(u * 0.16, 8, 6), [x + k * u * 1.15, y - u * 1.7, zz + u * 1.35]])), '#7fd0ff', { idle: 1.2, hot: 1.2, by: 'fire', additive: false });
-    } else if (ordnance === 'crystal') {
-      // a six-sided housing, three blue shards out of its face
-      add(merge([[new THREE.CylinderGeometry(u * 1.6, u * 1.6, u * 5, 6), [x, y - u * 1.4, z], [Math.PI / 2, 0, Math.PI / 6]], [rounded(u * 1.8, u * 0.8, u * 3, u * 0.2), [x, y + u * 0.2, z]]]), metal);
-      add(merge([[tube(u * 1.68, u * 0.4, 6), [x, y - u * 1.4, z - u * 2.4], [Math.PI / 2, 0, Math.PI / 6]]]), dark);
-      glow(merge([0, 1, 2].map((i) => [new THREE.OctahedronGeometry(u * 0.62, 0), [x + Math.cos((i * 2 * Math.PI) / 3) * u * 0.7, y - u * 1.4 + Math.sin((i * 2 * Math.PI) / 3) * u * 0.7, z - u * 2.9], [0, 0, 0], [1, 1, 2.2]])), '#7fd8ff', { idle: 1.3, hot: 2, by: 'fire', additive: false });
-    } else {
-      // (a rack drawn as a gun: the slung cannon, below where a fusion primary hangs)
-      fusionAt([x, y - u * 2, z]);
-    }
-    seatAs('up');
-  }
+  // the weapons: the guns, the secondary's pods, the ordnance's launcher (moduleArms.js)
+  buildArms({ u, at, looks, loadout, begin, seatAs, add, glow, port, muzzles, launch, metal, band, dark, glass });
 
   // Shields
   begin('shields');
@@ -630,9 +451,13 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
       }
     } else {
       // a flat side's: plates bolted along it in sections (or a grid of the ablative's tiles), a band down the middle
-      const [x, y, z, len] = at.plate;
+      const [x, y0, z, len] = at.plate;
       const t = u * 0.5;
-      const hgt = u * 3.2;
+      // (stopping above the tanks strapped to that side, if there are any: moduleMounts.js's chain)
+      const top = y0 + u * 1.6;
+      const floor = Math.max(y0 - u * 1.6, at.plateFloor ?? -Infinity);
+      const hgt = top - floor;
+      const y = (top + floor) / 2;
       const pieces = [];
       if (tiles) {
         for (let i = 0; i < 5; i++) for (const dy of [-0.26, 0.26]) pieces.push([rounded(t, hgt * 0.46, len / 5 - u * 0.12, u * 0.12), [x + t / 2, y + dy * hgt, z - len / 2 + (i + 0.5) * (len / 5)]]);
@@ -643,24 +468,39 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
         add(merge(both([[rounded(t * 0.4, hgt * 0.16, len * 0.96, u * 0.06), [x + t + t * 0.15, y - hgt * 0.18, z]]])), band);
       }
       seatAs('in');
+      if (at.plateFloor != null) seats[slot].key += '|raised'; // (shorter plates settle on their own)
     }
   } else if (shields === 'fastcharge') {
-    // a pair of emitter nodes on turned masts, glowing
+    // a pair of emitter nodes on turned masts: a cup on each, the node in it
+    // lit blue with a faint halo round it, a chrome ring about it
     const [x, y, z] = at.emitter;
     const mast = turned(
       [
         [0.0, 0.0],
-        [u * 0.9, 0.0],
-        [u * 0.9, u * 0.24],
-        [u * 0.38, u * 0.48],
-        [u * 0.26, u * 2.1],
-        [0.0, u * 2.2],
+        [u * 0.85, 0.0],
+        [u * 0.85, u * 0.22],
+        [u * 0.36, u * 0.44],
+        [u * 0.22, u * 1.7],
+        [0.0, u * 1.75],
       ],
       20,
     );
-    add(merge(both([[mast, [x, y, z], [-Math.PI / 2, 0, 0]]])), dark);
-    glow(merge(both([[new THREE.SphereGeometry(u * 0.85, 24, 16), [x, y + u * 2.7, z]]])), '#6fd3ff', { idle: 1.2, hot: 1.2 });
-    add(merge(both([[new THREE.TorusGeometry(u * 1.12, u * 0.1, 8, 32), [x, y + u * 2.7, z], [Math.PI / 2, 0, 0]]])), chrome, { noPaint: true });
+    const cup = turned(
+      [
+        [0.0, u * 1.6],
+        [u * 0.42, u * 1.66],
+        [u * 0.74, u * 2.02],
+        [u * 0.7, u * 2.1],
+        [u * 0.4, u * 1.84],
+        [0.0, u * 1.78],
+      ],
+      24,
+    );
+    const node = y + u * 2.18;
+    add(merge(both([[mast, [x, y, z], [-Math.PI / 2, 0, 0]], [cup, [x, y, z], [-Math.PI / 2, 0, 0]]])), dark);
+    glow(merge(both([[new THREE.SphereGeometry(u * 0.42, 24, 16), [x, node, z]]])), '#6fd3ff', { idle: 0.95, hot: 0.95, additive: false });
+    glow(merge(both([[new THREE.SphereGeometry(u * 0.7, 24, 16), [x, node, z]]])), '#3a9bff', { idle: 0.22, hot: 0.22 });
+    add(merge(both([[new THREE.TorusGeometry(u * 0.86, u * 0.07, 8, 32), [x, node, z], [Math.PI / 2, 0, 0]]])), chrome, { noPaint: true });
     seatAs('down');
   } else if (shields === 'vibranium') {
     // Cap's shield, lying on its back: dished, red, white, red, a blue middle and the star
@@ -761,28 +601,31 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
     seatAs('in');
   }
 
-  // the tiers that show: cargo pods slung under the boosters' line, banded in the trim
+  // the tiers that show: cargo pods at a station of their own (under a
+  // wing's middle, under the belly, on a camper's wings), banded in the trim
   begin('cargo');
-  if ((tiers?.hold ?? 1) >= SHOWS_FROM.hold && at.pod) {
+  if ((tiers?.hold ?? 1) >= SHOWS_FROM.hold && at.cargo) {
     const k = partScale(tiers.hold);
-    const [x0, y, z, len, r] = at.pod;
-    const x = at.podSeat === 'in' ? x0 - r * 1.6 : x0;
-    const [w, h, l] = [r * 1.6 * k, r * 1.3 * k, len * 0.55 * k];
-    const cy = y - r * 2.4;
+    const [x, y, z, len, r] = at.cargo;
+    const [w, h, l] = [r * 1.6 * k, r * 1.3 * k, len * k];
+    const on = at.cargoSeat === 'down';
+    const cy = on ? y + h / 2 : y - h / 2;
     add(merge(both([[rounded(w, h, l), [x, cy, z]]])), metal);
     add(merge(both([[rounded(w * 1.05, h * 1.05, l * 0.1), [x, cy, z - l * 0.32]], [rounded(w * 1.05, h * 1.05, l * 0.1), [x, cy, z + l * 0.32]]])), band);
-    seatAs('up');
+    seatAs(on ? 'down' : 'up');
   }
-  // and a scanner dish on a short mast, starboard, turning as it flies
+  // and a scanner dish on a short mast at a place of its own, turning as it flies
   begin('scanner');
-  if ((tiers?.scanner ?? 1) >= SHOWS_FROM.scanner && at.emitter) {
+  if ((tiers?.scanner ?? 1) >= SHOWS_FROM.scanner && at.scan) {
     const k = partScale(tiers.scanner);
-    const [x, y, z] = at.emitter;
+    const [x, y, z] = at.scan;
     const R = 0.011 * k * (u / 0.0085);
     const mast = 0.008 * k * (u / 0.0085);
     add(merge([[tube(R * 0.12, mast), [x, y + mast / 2, z]]]), dark);
-    const bowl = turned([[0, 0], [R * 0.5, R * 0.08], [R, R * 0.32], [R * 0.96, R * 0.36]], 32);
-    const dish = add(merge([[bowl, [0, 0, 0], [-0.9, 0, 0]]]), metal);
+    // (a shell with a back to it, out round the lip and in under the bowl, so it's a dish from behind too; a feed on a stalk at its focus)
+    const bowl = turned([[0, 0], [R * 0.5, R * 0.08], [R, R * 0.32], [R * 1.04, R * 0.36], [R * 1.06, R * 0.3], [R * 0.52, R * 0.02], [R * 0.14, -R * 0.05], [0, -R * 0.05]], 32);
+    const feed = merge([[bowl], [tube(R * 0.035, R * 0.5, 8), [0, 0, R * 0.25], LAY], [new THREE.SphereGeometry(R * 0.08, 12, 8), [0, 0, R * 0.52]]]);
+    const dish = add(merge([[feed, [0, 0, 0], [-0.9, 0, 0]]]), metal);
     dish.position.set(x, y + mast, z);
     dish.userData.spin = 0.9;
     spinners.push(dish);
@@ -820,7 +663,7 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
   }
   const seat = createSeat({ group, holders, seats, ports });
 
-  let fired = 0;
+  const fired = {}; // slot → how hot its lights are from a shot (1 just fired)
   const back = (t) => {
     const c = 1.7;
     return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2; // (eases out, a touch past, and settles)
@@ -828,26 +671,36 @@ export function buildModules(kind, loadout = {}, engines = [], { fresh = [], mou
   return {
     group,
     nozzles,
+    nozzleColors,
+    nozzleStyles,
     muzzles,
+    // where a weapon line's shots leave: its own part's mouths, else the guns' barrels (none: the ship's own)
+    muzzlesFor(line) {
+      const own = launch[line];
+      return own?.length ? own : muzzles;
+    },
     flame,
     // how livery.js reads the skin: a plain panel's luminance (its base's), the markings' saturation
     fit: { mid: skin.mid ?? 0.5, marks: [0.45, 0.65], keep: 0.03 },
-    boosterColor: BOOSTER_COLOR[booster] ?? (thrusters === 'racing' ? '#ff8a3c' : null),
+    boosterColor: BOOSTER_COLOR[booster] ?? (thrusters === 'racing' ? PIPE_COLOR : null),
+    boosterStyle: BOOSTER_STYLE[booster] ?? 'rocket',
     seat,
-    // a shot's gone: the cannon's coils flare
-    fire() {
-      fired = 1;
+    // a shot's gone (weapons.js's line, the guns' by default): the lights of the part it left from flare
+    fire(line = 'primary') {
+      const s = LINE_SLOT[line] ?? 'guns';
+      fired[s] = (launch[line]?.length || s === 'guns') ? 1 : 0;
+      if (!fired[s] && muzzles.length) fired.guns = 1; // (a line with no part of its own fires from the guns)
     },
     // whether a part's still swinging in (so the page keeps drawing)
     get easing() {
       return easing.length > 0;
     },
     update(dt, { throttle = 0, boost = false, turn = 0, climb = 0 } = {}) {
-      fired = Math.max(0, fired - dt * 4);
+      for (const s of Object.keys(fired)) fired[s] = Math.max(0, fired[s] - dt * 4);
       const k = boost ? 1 : throttle * 0.35;
       const settle = 1 - Math.exp(-dt * 8); // (lights come up and die down, rather than snap)
       for (const g of glows) {
-        const want = g.by === 'fire' ? g.idle * (1 + 2.2 * fired) : g.idle + (g.hot - g.idle) * k;
+        const want = g.by === 'fire' ? g.idle * (1 + 2.2 * (fired[g.slot] ?? 0)) : g.idle + (g.hot - g.idle) * k;
         g.now += (want - g.now) * (g.by === 'fire' ? 1 : settle);
         g.mat.color.copy(g.color).multiplyScalar(g.now);
         g.mat.visible = g.now > 0.01;

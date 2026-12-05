@@ -35,8 +35,20 @@
 // for the sparks. Without a hull, or for a part the hull has nothing under,
 // the old rule: a ball for each part and a row of them for the hull.
 //
+// Where it comes in (`arrivalSpot`, `arrivalHeading`): well ahead of you
+// and below, turned across your way with its bow swung toward you, so the
+// chase camera looks down on its deck and has the whole dagger in view.
+// (Dropped in level with you, close in and broadside on, it was a slab seen
+// edge on, its bridge tower off the edge of the screen.)
+//
+// Its parts are seated on the hull it is drawn as. A hull that changes
+// under it (the model takes over from the stand-in built in code, which has
+// another shape) seats them again from their marks; so does `refit`, when
+// the model drawn changes and its top with it.
+//
 // createCapital({ rand, hulls }) → {
 //   arrive(kind, at: [x, y, z], heading, { len, top }) → { hangar: [x, y, z], heading },
+//   refit({ top }) (the model drawn changed: its top, and its parts seated again),
 //   leave(reason), cleared(), update(dt, you) → busy, hit(from, to, punch) → hit | null,
 //   events (what happened, to be drained), targets, parts, bolts,
 //   state ('in' | 'here' | 'out' | 'dying' | null), here, at, heading, len, roll, pitch, age,
@@ -80,6 +92,37 @@ export const CAPITAL = {
 };
 // how long each capital ship is, in map units (a Star Destroyer's the biggest)
 export const LENGTH = { destroyer: 16, fedcruiser: 12, madrigal: 8 };
+
+// where it drops in by your ship: `ahead` in front of you, `aside` off to
+// one side and `below` under you (map units), its nose turned `turn` radians
+// toward you from straight across your way. The chase camera (flight.js's
+// CHASE, 34° tall, looking along your nose) then has the whole of it in
+// the frame, over your ship and clear of the HUD, its bridge tower just
+// under your eye: the deck seen from a little above, the domes on the tower
+// open to a shot from you (seen in a browser: 2026-12-05)
+export const ARRIVAL = { ahead: 34, aside: 2, below: 3, turn: 0.55 };
+
+// Where a capital ship `len` long drops in by a ship ({ x, y, z, heading }),
+// on `side` (1 or −1); never inside anything solid (`solids`, ship.js's
+// shape: { at, r }): the other side, then further aside, until it's clear of
+// every solid by more than its own half-length. [x, y, z] in the map's space.
+export function arrivalSpot(ship, side, solids, len = LENGTH.destroyer) {
+  const fx = -Math.sin(ship.heading);
+  const fz = -Math.cos(ship.heading);
+  const at = (aside, s) => [ship.x + fx * ARRIVAL.ahead - fz * s * aside, ship.y - ARRIVAL.below, ship.z + fz * ARRIVAL.ahead + fx * s * aside];
+  const clear = (p) => solids.every((o) => Math.hypot(p[0] - o.at[0], p[1] - o.at[1], p[2] - o.at[2]) > o.r + len * 0.6);
+  for (const aside of [ARRIVAL.aside, 30, 60]) {
+    for (const s of [side, -side]) {
+      const p = at(aside, s);
+      if (clear(p)) return p;
+    }
+  }
+  return at(ARRIVAL.aside, side);
+}
+
+// which way it points, coming in on `side` of a ship heading `heading`:
+// across its way, the bow swung toward it
+export const arrivalHeading = (heading, side) => heading + side * (Math.PI / 2 + ARRIVAL.turn);
 
 // each ship's parts, in its own frame: x and z as fractions of its length
 // (nose +z, stern −z), y as a fraction of its length below its top; r as a
@@ -252,18 +295,20 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
     }
     return null;
   };
-  // its parts and batteries seated on its hull, once, when its shapes are here
-  const seat = () => {
-    const shapes = hulls?.get(c.kind) ?? null;
-    if (!shapes) return;
-    c.seated = true;
+  // its parts and batteries seated on its hull, from where they were marked,
+  // when its shapes are here; and again on a hull that has changed since
+  // (the stand-in's, then the model's), or a top that has
+  const seat = (shapes = hulls?.get(c.kind) ?? null) => {
+    c.seatedOn = shapes;
     for (const p of c.parts) {
-      const on = seatOn(shapes, p.local, p.face, p.peak);
+      p.local = p.mark;
+      p.seated = false;
+      const on = shapes ? seatOn(shapes, p.mark, p.face, p.peak) : null;
       if (!on) continue;
       p.local = on;
       p.seated = true;
     }
-    for (const b of c.batteries) b.local = seatOn(shapes, b.local, null) ?? b.local;
+    for (const b of c.batteries) b.local = (shapes ? seatOn(shapes, b.mark, null) : null) ?? b.mark;
     placeAll();
   };
   const shieldsUp = () => c.parts.some((p) => p.kind === 'shield' && p.alive);
@@ -369,21 +414,27 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
       c.relaunchAt = null;
       c.openAt = null;
       c.reason = null;
-      c.seated = false;
+      c.seatedOn = null;
       c.cool = between(rand, CAPITAL.volley) + 1.5;
       c.nextBlast = 0;
       bolts.length = 0;
       events.length = 0;
       c.parts = [
-        ...def.shields.map((p) => ({ id: p.id, name: p.name, kind: 'shield', local: p.at, face: p.face, peak: p.peak, r: p.r, hp: CAPITAL.shieldHp, hpMax: CAPITAL.shieldHp, at: [0, 0, 0], alive: true })),
-        { id: def.bridge.id, name: def.bridge.name, kind: 'bridge', local: def.bridge.at, face: def.bridge.face, r: def.bridge.r, hp: CAPITAL.bridgeHp, hpMax: CAPITAL.bridgeHp, at: [0, 0, 0], alive: true },
+        ...def.shields.map((p) => ({ id: p.id, name: p.name, kind: 'shield', mark: p.at, local: p.at, face: p.face, peak: p.peak, r: p.r, hp: CAPITAL.shieldHp, hpMax: CAPITAL.shieldHp, at: [0, 0, 0], alive: true })),
+        { id: def.bridge.id, name: def.bridge.name, kind: 'bridge', mark: def.bridge.at, local: def.bridge.at, face: def.bridge.face, r: def.bridge.r, hp: CAPITAL.bridgeHp, hpMax: CAPITAL.bridgeHp, at: [0, 0, 0], alive: true },
       ];
       c.hull = def.hull.map(([x, y, z, r]) => ({ local: [x, y, z], r, at: [0, 0, 0] }));
       solids = c.hull.map((h, i) => ({ id: `cap:hull:${i}`, at: h.at, r: h.r * len, reach: h.r * len, ship: true }));
-      c.batteries = def.batteries.map((b) => ({ local: b, at: [0, 0, 0] }));
-      placeAll();
+      c.batteries = def.batteries.map((b) => ({ mark: b, local: b, at: [0, 0, 0] }));
       seat();
       return { hangar: this.hangar, heading };
+    },
+    // the model drawn for it changed while it's here (the loaded one took
+    // over from the stand-in): its top, and its parts seated on it again
+    refit({ top = c.top } = {}) {
+      if (!c.state) return;
+      c.top = top;
+      seat();
     },
     // where its fighters come out: its belly
     get hangar() {
@@ -404,7 +455,11 @@ export function createCapital({ rand = Math.random, hulls = null } = {}) {
     update(dt, you) {
       if (!c.state) return false;
       c.age += dt;
-      if (!c.seated && (c.state === 'in' || c.state === 'here')) seat(); // (its shapes came since it arrived)
+      // (its shapes came since it arrived, or changed: the model's in place of the stand-in's)
+      if (hulls && (c.state === 'in' || c.state === 'here')) {
+        const shapes = hulls.get(c.kind) ?? null;
+        if (shapes && shapes !== c.seatedOn) seat(shapes);
+      }
       if (c.state === 'in') {
         if (c.age >= JUMP) {
           c.state = 'here';

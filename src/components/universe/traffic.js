@@ -69,18 +69,42 @@
 // flies on. The flyby comes as ever, the system's side's and clear of `solids`.
 // Points are in `parent`'s space (the map's). `engines` (engines.js), when
 // given, lights each ship's engines, brighter as it runs from a fight.
+//
+// The everyday traffic is a population, after GTA V's (lib/ai/population.js;
+// the research: docs/research/2026-12-05-ambient-population-and-spawning.md).
+// Given the frame's `camera` (and `px`, the view's height in pixels), nothing
+// everyday comes into being or goes where you can see it: a group whose way
+// in starts in sight starts further back along it, out of sight, where
+// there's room (else fades in), and one at the end of its way still in sight
+// flies on until it isn't (a while at most, then shrinks away). What happens
+// out here is a shock (`shock(kind, at, size)`: shots, a blast, the wreck it
+// leaves), felt round it for a while: each everyday group has a temperament
+// (nerve, curiosity, skill: seeded by its number), and its civilians run from
+// a shock past what their nerve takes, veering away from it (off their way,
+// never into anything solid, and back on once it's over), or slow to look at
+// a wreck if they're curious; while it lasts, no new civilian comes near it.
+// A ship shot down is a blast by itself; the scene adds every other (its
+// burn) and your shots. A convoy, one in distress, one you see to, one in a
+// black hole's tide and the arrival's column are someone's script, not the
+// population's: none of that touches them. And what comes up is thinned by
+// what's already about, so one kind seldom comes twice running.
 
 import * as THREE from 'three';
 import { createFleet } from './glbFleet';
 import { grazeHit } from '../../lib/combat/hulls';
 import { grazeRadius } from '../../lib/combat/contact';
 import { drawnPose } from '../../lib/three/drawnHull';
+import { MOVERS } from './systems';
+import { ride, unride } from './worldsNow';
 import { bezier, convoyLane, dockScale, dockable, flybyLane, laneDepart, laneDock, laneLength, laneLocal, laneNear, portLane, tangent } from './lanes';
 import { DEEP, PLACES, nearestPlace, openness } from './deep';
 import { HOME_RADIUS } from './layout';
 import { SOLIDS, pacedAll, PACE } from './ship';
 import { SIDES, factionsOf, sideFor } from './sides';
 import { LIFE } from './events/life';
+import { createShocks, dodge, hideAlong, react, temperament, unseen, varied } from '../../lib/ai/population';
+import { seeded } from '../../lib/seeded';
+import { viewOf } from '../../lib/three/viewOf';
 
 // size: its length in map units, nose to tail (a traveller who isn't a ship
 // is his biggest side: Birdperson's wingspan, Meeseeks' height; shipFit.js);
@@ -172,6 +196,14 @@ function clearRun(p, u, run, solids = SOLIDS, wide = 0) {
   return most;
 }
 const HIDDEN = 0.3; // a ship drawn smaller than this (landing, launching, fading) can't be hit
+// The population's numbers (lib/ai/population.js). px: how few pixels across
+// a ship may be when it comes or goes in view; farther: how much further back
+// along its way in a group may start, of its run, to start out of sight;
+// linger: the seconds one at its end flies on while it's in sight; gone: the
+// seconds it shrinks away over after that; veer: how far off its way a
+// civilian veers from a shock (map units), sidestepping at most `aside` of
+// its own speed; slow: how quickly a gawker slows and picks up again
+export const CROWD = Object.freeze({ px: 2, farther: 2, linger: 12, gone: 1.2, veer: 18, aside: 0.5, slow: 0.8 });
 const smoothstep = (a, b, x) => {
   const k = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return k * k * (3 - 2 * k);
@@ -245,6 +277,12 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
   let forced = null; // a kind asked for by soon()
   let forcedCross; // and how it should come
   let wantedFor; // (out there: whose models were last asked for)
+  // the population's: what's happened out here, and this frame's view (in
+  // the parent's space, from the camera the scene gives; null without one)
+  const shocks = createShocks();
+  const FELT = { fear: 0, gawk: 0, from: null, kind: null };
+  const VIEW = { at: { x: 0, y: 0, z: 0 }, dir: { x: 0, y: 0, z: 1 }, tan: 1, aspect: 1, px: 1 };
+  let view = null;
 
   const ready = (kind) => fleet.has(kind);
   const kinds = () => kindsFor(sideFor(crew)).filter(ready);
@@ -260,6 +298,35 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     let r = rand() * total;
     for (const k of list) if ((r -= TYPES[k].weight) <= 0) return k;
     return list[list.length - 1];
+  };
+  // out among the generated systems, by weight, each kind thinned for every
+  // group of it already flying, so one kind seldom comes twice running (GTA
+  // V's model variety); among the hand-made places they come as they always
+  // have (traffic.test.js holds them to it)
+  const about = {};
+  const pickHere = (list) => {
+    for (const k in about) delete about[k];
+    for (const g of live) about[g.kind] = (about[g.kind] ?? 0) + 1;
+    return varied(list, (k) => TYPES[k].weight, about, rand);
+  };
+  const at3 = (a) => ({ x: a[0], y: a[1], z: a[2] });
+  // whether an everyday civilian's whole way (its run in, its lane, its run
+  // out) keeps clear of everywhere a shock blocks while it lasts: nobody new
+  // comes near one (sampled every tenth of the lane and at the runs' ends and
+  // middles: a gap of at most half a run, under a blast's block)
+  const SAMPLE = { x: 0, y: 0, z: 0 };
+  const ON = [0, 0, 0];
+  const clearOfShocks = (pts, dirIn, runIn, dirOut, runOut) => {
+    if (!shocks.list.length) return true;
+    const near = (p, u = null, d = 0) => {
+      SAMPLE.x = p[0] + (u ? u[0] * d : 0);
+      SAMPLE.y = p[1] + (u ? u[1] * d : 0);
+      SAMPLE.z = p[2] + (u ? u[2] * d : 0);
+      return shocks.blocked(SAMPLE, clock);
+    };
+    if (near(pts[0], dirIn, -runIn) || near(pts[0], dirIn, -runIn / 2) || near(pts[2], dirOut, runOut / 2) || near(pts[2], dirOut, runOut)) return false;
+    for (let i = 0; i <= 10; i++) if (near(bezier(pts, i / 10, ON))) return false;
+    return true;
   };
   const take = (kind) => {
     // a built stand-in waiting in the pool gives way once the model is here
@@ -282,6 +349,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
   // one shot down (or rammed): gone, its model back in the pool
   const down = (m) => {
     m.alive = false;
+    shocks.add('blast', m.model.group.position, { t: clock, size: m.size });
     give(m.kind, m.model);
   };
   // the kinds of the law and the police of the side you fly with
@@ -294,8 +362,10 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
   // a column, each one its own kind; `speed` for one that's slower than its
   // kind (limping, in distress); `port`, one between two of a system's ports,
   // fading in where its lane starts and out at its end, with no run in or
-  // out; its runs clear of `solids`
-  function spawn(kind, pts, flyby = false, { kinds, column = false, speed, event, dock = null, port = false, solids = SOLIDS } = {}) {
+  // out; its runs clear of `solids`. Null for an everyday civilian whose way
+  // passes near a shock (nobody new comes there while it lasts). `by`: the
+  // world its lane was laid round, when that goes round its star (worldsNow.js)
+  function spawn(kind, pts, flyby = false, { kinds, column = false, speed, event, dock = null, port = false, solids = SOLIDS, by = null } = {}) {
     const type = TYPES[kind];
     // the way it's heading where the lane starts and where it ends, and the
     // straight runs in and out, as far as they're clear (one coming in to
@@ -311,9 +381,25 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     }
     const run = runOf(speed ?? type.speed);
     const wide = column ? COLUMN_WIDE : 0;
-    const runIn = port || dock === 'out' ? 0 : clearRun(pts[0], [-dirIn[0], -dirIn[1], -dirIn[2]], run, solids, wide);
+    const wayBack = [-dirIn[0], -dirIn[1], -dirIn[2]];
+    let runIn = port || dock === 'out' ? 0 : clearRun(pts[0], wayBack, run, solids, wide);
     const runOut = port || dock === 'in' ? 0 : clearRun(pts[2], dirOut, run, solids, wide);
-    const fadeIn = port || (dock !== 'out' && runIn < run);
+    // everyday traffic doesn't come into being where you can see it: a way
+    // in that starts in sight starts further back along it where that's
+    // clear and out of sight, or fades in (someone's script keeps its time)
+    let sighted = false;
+    if (view && !event && !port && dock !== 'out' && runIn >= run) {
+      const from = at3(pts[0]);
+      const way = at3(wayBack);
+      const most = clearRun(pts[0], wayBack, run * CROWD.farther, solids, wide);
+      const r = type.size * 0.5;
+      const hid = most > run ? hideAlong(from, way, [run, most], r, view, { px: CROWD.px }) : unseen({ x: from.x + way.x * run, y: from.y + way.y * run, z: from.z + way.z * run }, r, view, { px: CROWD.px }) ? run : null;
+      if (hid === null) sighted = true;
+      else runIn = hid;
+    }
+    // (an everyday civilian whose way passes near a shock doesn't come at all)
+    if (!event && type.civil && !clearOfShocks(pts, dirIn, runIn, dirOut, runOut)) return null;
+    const fadeIn = port || sighted || (dock !== 'out' && runIn < run);
     const fadeOut = port || (dock !== 'in' && runOut < run);
     // (one landing, launching or fading in by a planet comes alone: a wedge
     // behind it would be inside the planet; a port lane's ends are beside its
@@ -353,7 +439,11 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       return { kind: k, size: TYPES[k].size, model, offset, peelTo, roll, phase: rand() * 10, alive: true };
     });
     const len = laneLength(pts);
-    const g = { id: nextGroup++, kind, type, members, pts, len, runIn, runOut, total: len + runIn + runOut, t: 0, flyby, said: false, speed: speed ?? type.speed, event, dock, port, fadeIn, fadeOut, peel, flee: 0, weave: 0, k: 0, in: dirIn, out: dirOut };
+    if (by) for (const p of pts) ride(by, p); // (its lane goes with the world from here; end() lets it go)
+    const id = nextGroup++;
+    // (its nature from its own number, not the shared rand: what flies is as it was)
+    const temper = temperament(seeded(id * 7919 + 17));
+    const g = { id, kind, type, members, pts, len, runIn, runOut, total: len + runIn + runOut, t: 0, flyby, said: false, speed: speed ?? type.speed, event, dock, port, fadeIn, fadeOut, peel, flee: 0, weave: 0, k: 0, in: dirIn, out: dirOut, temper, solids, off: { x: 0, y: 0, z: 0 }, veerFrom: null, veerRun: 0, slow: 0, mode: 'hold', over: 0, gone: 1, by };
     live.push(g);
     return g;
   }
@@ -370,7 +460,8 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
   const bank = new THREE.Quaternion();
   const Z = new THREE.Vector3(0, 0, 1);
 
-  function place(g, t) {
+  const LANE = { x: 0, y: 0, z: 0 };
+  function place(g, t, dt = 0) {
     // in straight, along the lane, and on out straight
     const along = g.t * g.total;
     if (along < g.runIn) {
@@ -390,13 +481,25 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       bezier(g.pts, g.k, P);
       tangent(g.pts, g.k, T);
     }
+    // veered off its way, away from a shock (and back on once it's over)
+    const off = g.off;
+    if (g.veerRun > 0 || off.x || off.y || off.z) {
+      LANE.x = P[0];
+      LANE.y = P[1];
+      LANE.z = P[2];
+      dodge(off, LANE, g.veerFrom, g.veerRun, dt, { reach: CROWD.veer, solids: g.solids, most: g.speed * CROWD.aside * (0.6 + 0.4 * g.temper.skill) });
+      if (!g.veerRun && Math.abs(off.x) + Math.abs(off.y) + Math.abs(off.z) < 1e-3) off.x = off.y = off.z = 0;
+      P[0] += off.x;
+      P[1] += off.y;
+      P[2] += off.z;
+    }
     fwd.set(T[0], T[1], T[2]).normalize();
     right.crossVectors(fwd, up).normalize();
     lift.crossVectors(right, fwd);
     // nose (+z) along the lane, top (+y) up: in the parent's own space
     turn.setFromRotationMatrix(basis.makeBasis(side.crossVectors(lift, fwd), lift, fwd));
     // landing or launching: into the body, or out of it
-    const grow = dockScale(g.dock, g.k) * (g.fadeIn ? smoothstep(0, FADE_OVER, along) : 1) * (g.fadeOut ? smoothstep(0, FADE_OVER, g.total - along) : 1);
+    const grow = dockScale(g.dock, g.k) * (g.fadeIn ? smoothstep(0, FADE_OVER, along) : 1) * (g.fadeOut ? smoothstep(0, FADE_OVER, g.total - along) : 1) * g.gone;
     g.grow = grow;
     // a wing past you peels apart; ships running from a fight weave harder
     const apart = g.peel ? smoothstep(PEEL.from, PEEL.to, g.k) : 0;
@@ -420,8 +523,14 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     }
   }
 
+  // whether a group at the end of its way may fly on while it's in sight:
+  // everyday traffic at full size (not fading out, not landing), with a view
+  const lingers = (g) => Boolean(view) && !g.event && !g.fadeOut && g.dock !== 'in';
+  const inSight = (g) => g.members.some((m) => m.alive && !unseen(m.model.group.position, m.size * 0.5, view, { px: CROWD.px }));
+
   function end(g) {
     for (const m of g.members) if (m.alive) give(m.kind, m.model);
+    if (g.by) g.pts.forEach(unride);
     live.splice(live.indexOf(g), 1);
   }
 
@@ -430,8 +539,8 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     nextAt = clock + between(rand, here.gap[0], here.gap[1]);
     const list = kindsHere(here);
     if (!list.length || !ship) return;
-    let kind = pick(list);
-    if (TYPES[kind].big && bigs > 0) kind = pick(list.filter((k) => !TYPES[k].big));
+    let kind = pickHere(list);
+    if (TYPES[kind].big && bigs > 0) kind = pickHere(list.filter((k) => !TYPES[k].big));
     const ports = live.filter((g) => g.port).length;
     const pts = rand() < LIFE.portShare && ports < here.cap ? portRun(here.ports, ship, rand, solids) : null;
     if (pts) spawn(kind, pts, false, { port: true, solids });
@@ -459,9 +568,14 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     // ship: the player's ship ({ x, y, z, heading, speed }) or null. Returns
     // what happened: [{ type: 'traffic', kind }] as a group goes past you.
     // here: the system round you (out there), else null; solids: the frame's
-    update(dt, t, ship, { fight = false, feared = false, wanted = false, here = null, solids = SOLIDS } = {}) {
+    // camera, px: the frame's camera and the view's height in pixels (the
+    // population's: nothing everyday comes or goes in sight)
+    update(dt, t, ship, { fight = false, feared = false, wanted = false, here = null, solids = SOLIDS, camera = null, px = 0 } = {}) {
       clock += dt;
       const events = [];
+      view = viewOf(camera, parent, px, VIEW);
+      shocks.step(clock);
+      const shaken = shocks.list.length > 0;
       if (here) wantHere(here.side);
       // the law's own ships, in passing (the side's `law` faction's kinds;
       // out there, the law in force's, or nobody's)
@@ -480,6 +594,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
         // out in the open between places it crosses the space round you
         let pts = null;
         let dock = null;
+        let by = null;
         if (ship && openness(ship.x, ship.y, ship.z) > 0.5) pts = laneNear(ship, rand);
         else {
           const near = ship ? nearestPlace(ship.x, ship.y, ship.z) : { place: null, gap: 0 };
@@ -491,13 +606,15 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
             if (!pts) dock = null;
           }
           if (place && !pts) pts = TYPES[kind].big || rand() < 0.7 ? laneLocal(place, rand, { high: TYPES[kind].big }) : laneDepart(place, rand);
+          // (a lane laid round a world that goes round its star goes with it while it is flown: worldsNow.js)
+          if (pts && MOVERS.includes((port ?? place).id)) by = (port ?? place).id;
         }
-        if (pts) spawn(kind, pts, false, { dock });
+        if (pts) spawn(kind, pts, false, { dock, by });
       }
       // now and then, something comes to you (only while you're flying)
       if (ship && clock >= nextFlyby) {
         nextFlyby = clock + between(rand, 10, 20);
-        const kind = forced ?? pick((here ? kindsHere(here) : kinds()).filter((k) => TYPES[k].flyby));
+        const kind = forced ?? (here ? pickHere : pick)((here ? kindsHere(here) : kinds()).filter((k) => TYPES[k].flyby));
         const pts = flybyLane(ship, rand, forcedCross === undefined ? undefined : { cross: forcedCross }, here ? solids : SOLIDS);
         forced = null;
         forcedCross = undefined;
@@ -519,14 +636,49 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
             events.push({ type: 'spotted', kind: g.kind, faction: lawId });
           }
         }
-        g.flee += (run - g.flee) * Math.min(1, dt * FLEE.ease);
+        // what the everyday traffic feels of what's happened near it, and
+        // what each does about it by its nature: runs (veering away from it),
+        // slows to look, or flies on (someone's script feels nothing)
+        let shy = 0;
+        let slow = 0;
+        g.mode = 'hold';
+        if (shaken && !g.event && !g.dock && !g.type.big) {
+          const p = g.members.find((m) => m.alive)?.model.group.position;
+          if (p) {
+            const r = react(g.temper, shocks.fear(p, clock, FELT), { civil: g.type.civil });
+            g.mode = r.mode;
+            shy = r.run;
+            slow = r.slow;
+          }
+        }
+        const fright = Math.max(run, shy);
+        if (run) g.mode = 'flee';
+        g.flee += (fright - g.flee) * Math.min(1, dt * FLEE.ease);
+        g.slow += (slow - g.slow) * Math.min(1, dt * CROWD.slow);
+        // (away from the shock it fled, or from you when it's you it runs from)
+        g.veerFrom = g.event || g.dock || g.type.big || !fright ? null : shy >= run ? FELT.from : ship;
+        g.veerRun = g.veerFrom ? fright : 0;
         g.weave += dt * (1.3 + g.flee * 2); // (its own phase, run on at its own rate: a rate times the clock would jump)
-        g.t += (g.speed * (1 + FLEE.faster * g.flee) * dt) / g.total;
-        if (g.t >= 1 || g.members.every((m) => !m.alive)) {
+        g.t += (g.speed * (1 + FLEE.faster * g.flee) * (1 - g.slow) * dt) / g.total;
+        if (g.members.every((m) => !m.alive)) {
           end(g);
           continue;
         }
-        place(g, t);
+        // at the end of its way: gone, unless it's everyday traffic still in
+        // sight, which flies on until it isn't (or a while, then shrinks away)
+        if (g.t >= 1) {
+          g.over += dt;
+          if (g.gone < 1 || (lingers(g) && g.over >= CROWD.linger && inSight(g))) g.gone -= dt / CROWD.gone;
+          else if (!lingers(g) || !inSight(g)) {
+            end(g);
+            continue;
+          }
+          if (g.gone <= 0) {
+            end(g);
+            continue;
+          }
+        }
+        place(g, t, dt);
         if (g.flyby && !g.said && ship) {
           const lead = g.members.find((m) => m.alive)?.model.group.position;
           if (lead && (lead.x - ship.x) ** 2 + (lead.y - ship.y) ** 2 + (lead.z - ship.z) ** 2 < 64) {
@@ -753,6 +905,18 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
       while (live.length) end(live[0]);
     },
 
+    // something happened out here (lib/ai/population.js's SHOCK: 'shots',
+    // 'blast'; a blast leaves a 'wreck'), at `at` (the parent's space: a
+    // Vector3 or [x, y, z]), `size` the size of what went up
+    shock(kind, at, size) {
+      shocks.add(kind, at, { t: clock, size });
+    },
+
+    // what's been happening, for checking from a browser
+    get shocks() {
+      return shocks.list.map((s) => ({ kind: s.kind, at: [s.at.x, s.at.y, s.at.z].map((v) => +v.toFixed(2)), age: +(clock - s.t).toFixed(2) }));
+    },
+
     // bring the next flyby (and the next everyday traffic) forward: for
     // checking from a browser
     soon(kind, cross) {
@@ -764,7 +928,7 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
 
     // what's flying, for checking from a browser
     get groups() {
-      return live.map((g) => ({ id: g.id, kind: g.kind, event: g.event, flyby: g.flyby, dock: g.dock, port: g.port, fade: g.fadeIn || g.fadeOut, peel: g.peel, flee: +g.flee.toFixed(2), t: +g.t.toFixed(3), alive: g.members.filter((m) => m.alive).length, offsets: g.members.map((m) => m.offset), peels: g.members.map((m) => m.peelTo), ships: g.members.filter((m) => m.alive).map((m) => m.model.group.position.toArray()), lead: g.members.find((m) => m.alive)?.model.group.position.toArray().map((v) => +v.toFixed(2)) }));
+      return live.map((g) => ({ id: g.id, kind: g.kind, event: g.event, flyby: g.flyby, dock: g.dock, port: g.port, fade: g.fadeIn || g.fadeOut, peel: g.peel, flee: +g.flee.toFixed(2), mode: g.mode, veer: +Math.hypot(g.off.x, g.off.y, g.off.z).toFixed(2), slow: +g.slow.toFixed(2), over: +g.over.toFixed(2), runIn: +g.runIn.toFixed(1), t: +g.t.toFixed(3), alive: g.members.filter((m) => m.alive).length, offsets: g.members.map((m) => m.offset), peels: g.members.map((m) => m.peelTo), ships: g.members.filter((m) => m.alive).map((m) => m.model.group.position.toArray()), lead: g.members.find((m) => m.alive)?.model.group.position.toArray().map((v) => +v.toFixed(2)) }));
     },
 
     // how far the group with this id is along its flight (0 to 1: its run in,

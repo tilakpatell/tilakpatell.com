@@ -220,17 +220,25 @@ export default function PartyHud({ view, onAct, music, start, walk = false, walk
         <p key="walk" className="px-hint">
           <span>
             <kbd className="hud-cap">W</kbd>
+            <kbd className="hud-cap">S</kbd> walk
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
             <kbd className="hud-cap">A</kbd>
-            <kbd className="hud-cap">S</kbd>
-            <kbd className="hud-cap">D</kbd> to walk
+            <kbd className="hud-cap">D</kbd> step aside
           </span>
           <span aria-hidden="true">·</span>
           <span>
-            <kbd className="hud-cap">Shift</kbd> to run
+            <kbd className="hud-cap">←</kbd>
+            <kbd className="hud-cap">→</kbd> turn
           </span>
           <span aria-hidden="true">·</span>
           <span>
-            <kbd className="hud-cap">Space</kbd> to jump
+            <kbd className="hud-cap">Shift</kbd> run
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            <kbd className="hud-cap">Space</kbd> jump
           </span>
           <span aria-hidden="true">·</span>
           <span>
@@ -238,7 +246,7 @@ export default function PartyHud({ view, onAct, music, start, walk = false, walk
           </span>
           <span aria-hidden="true">·</span>
           <span>
-            <kbd className="hud-cap">Esc</kbd> to stop
+            <kbd className="hud-cap">Esc</kbd> stop
           </span>
         </p>
       ) : (

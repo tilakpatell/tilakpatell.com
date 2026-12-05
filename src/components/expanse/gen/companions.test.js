@@ -3,7 +3,7 @@ import { extentOf } from './extent';
 import { orbitAt } from './orbits';
 import { UNIVERSE, universeOf } from './seed';
 import { fullSector } from './space';
-import { COMPANIONS, companionAt, companionsOf } from './companions';
+import { COMPANIONS, companionAt, companionsOf, companionsReach } from './companions';
 
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const sectors = [[1, 0, 0], [2, 0, 0], [-3, 0, 1], [1, 1, 0], [5, 0, 5]].map(([x, y, z]) => fullSector(UNIVERSE, x, y, z, { things: false }));
@@ -38,6 +38,20 @@ describe('binary and trinary systems', () => {
         if (cs.length === 2) expect(len(at[0], at[1]) - cs[0].size - cs[1].size).toBeGreaterThan(0);
       }
     }
+  });
+  it('bounds how far any companion reaches from the planets’ orbits and radii alone, never their moons', () => {
+    for (const s of systems) {
+      const cs = companionsOf(s);
+      for (const k of [1, 1.3]) {
+        const most = companionsReach(s, k);
+        for (const c of cs) expect(c.orbit + k * c.size, s.id).toBeLessThanOrEqual(most + 1e-9);
+      }
+      if (!cs.length) continue;
+      // (a planet whose moons were never made, as a sector off the worker is: reading them throws)
+      const bare = { ...s, planets: s.planets.map((p) => Object.defineProperty({ ...p }, 'moonList', { get: () => { throw new Error('moons made'); } })) };
+      expect(companionsReach(bare, 1.3)).toBe(companionsReach(s, 1.3));
+    }
+    expect(systems.filter((s) => companionsReach(s) === 0).every((s) => companionsOf(s).length === 0)).toBe(true);
   });
   it('keys each system by its seed, never its id: a pocket universe’s systems are their own', () => {
     const marble = fullSector(universeOf('marble'), 1, 0, 0, { things: false });
