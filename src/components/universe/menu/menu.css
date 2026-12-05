@@ -410,7 +410,7 @@ body:has(.hud-pause) .fm-look { display: none; }
   .fm-set-flight { grid-template-columns: minmax(0, 1fr); }
 }
 @media (pointer: coarse) {
-  .fm-btn, .fm-chip { min-height: 44px; }
+  .fm-btn, .fm-chip, .fm-look .hud-prompt { min-height: 44px; } /* (the camera's line with no ship, LookPrompt.jsx: “Nav map” was 36 on an iPad) */
   /* every control in the menu a finger's size (measured on a touch phone, 390 × 844: the difficulty's and the
      stick's choices were 34 px, a slider 22, a question's line 20, the Map tab's buttons 36, Reset all 25) */
   .fm :is(.universe-seg, .universe-hangar-slots) button { min-height: 44px; }
