@@ -1,9 +1,21 @@
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CAPITAL_LIGHT, createCapitalLight } from './capitalLight';
 import { LENGTH } from './capitalRules';
-import { createFleet } from './glbFleet';
+import { GLB, createFleet } from './glbFleet';
+import { buildTraffic } from './trafficModels';
 import { SHIP_PROFILE } from '../../lib/three/gltf';
+
+// a canvas that takes any drawing and keeps none of it (a built ship paints
+// its plating on one; nothing here looks at the paint: trafficKit.test.js's)
+const anything = () => new Proxy(function () {}, { get: (_, k) => (k === Symbol.toPrimitive ? () => 0 : anything()), apply: () => anything(), set: () => true });
+const had = globalThis.document;
+beforeAll(() => {
+  globalThis.document = { createElement: () => ({ width: 0, height: 0, getContext: () => anything() }) };
+});
+afterAll(() => {
+  globalThis.document = had;
+});
 
 // what three hands a MeshStandardMaterial's onBeforeCompile
 const compiled = (m) => {
@@ -53,6 +65,41 @@ describe('a capital ship’s hull, lit to read in the dark', () => {
     light.rim({ colour: [0.2, 0.3, 0.9], dir: [0, 1, 0] });
     expect(shader.uniforms.uRimColour.value.toArray()).toEqual([0.2, 0.3, 0.9]);
     expect(shader.uniforms.uRimDir.value.toArray()).toEqual([0, 1, 0]);
+    light.dispose();
+  });
+
+  it('teaches a capital ship’s built stand-in as it’s built, in place, and no other built ship', () => {
+    const light = createCapitalLight();
+    const materials = (model) => {
+      const out = new Set();
+      model.group.traverse((o) => o.isMesh && out.add(o.material));
+      return [...out];
+    };
+    const sd = buildTraffic('destroyer');
+    const own = materials(sd);
+    expect(light.standIn('destroyer', sd)).toBe(sd);
+    expect(materials(sd)).toEqual(own); // (its own, from its kit: taught in place, nothing copied)
+    const lit = own.filter((m) => m.isMeshStandardMaterial);
+    expect(lit.length).toBeGreaterThan(0);
+    for (const m of lit) {
+      expect(m.userData.painted).toBe(true);
+      const shader = compiled(m);
+      expect(shader.uniforms.uFillScale.value).toBeCloseTo(CAPITAL_LIGHT.fill / CAPITAL_LIGHT.key, 12);
+      expect(shader.fragmentShader).toContain('uRimColour * uRimStrength * edge');
+    }
+    for (const m of own.filter((x) => !x.isMeshStandardMaterial)) expect(m.userData.painted, m.type).toBeUndefined(); // (its glows as they were)
+    // a capital ship that's only ever built, and a fighter: as they're built
+    for (const kind of ['fedcruiser', 'madrigal', 'xwing', 'tie']) {
+      expect(GLB[kind]?.built && kind in LENGTH, kind).toBeFalsy();
+      const m = buildTraffic(kind);
+      light.standIn(kind, m);
+      for (const x of materials(m)) expect(x.userData.painted, kind).toBeUndefined();
+    }
+    // and the fleet flies it, so, while the model hasn't come
+    const fleet = createFleet({ build: (kind) => light.standIn(kind, buildTraffic(kind)), load: () => new Promise(() => {}) });
+    fleet.want(['destroyer']);
+    expect(materials(fleet.make('destroyer')).some((m) => m.userData.painted)).toBe(true);
+    fleet.dispose();
     light.dispose();
   });
 

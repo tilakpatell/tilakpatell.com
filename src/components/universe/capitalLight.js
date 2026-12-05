@@ -10,15 +10,21 @@
 // Its model's materials are taught once, as the model comes (glbFleet.js's
 // `dress`, before its shaders are made): every copy of it shares them, so a
 // capital ship dropping in doesn't stall a frame. The built stand-in, flown
-// only while the model hasn't come, is lit as it always was.
+// while the model hasn't come, is taught the same as it's built (the scene
+// builds every ship through `standIn`), so the one that drops in before its
+// model has is no dark slab either: in place, its materials being its own
+// (trafficKit.js's, one kit a ship), so nothing's copied however many are.
 //
 // CAPITAL_LIGHT = { key, fill, rim }: how a capital ship's hull takes the light
-// createCapitalLight({ make }) → { dress(kind, holder), rim({ colour, dir, key }), dispose() }
+// createCapitalLight({ make }) → { dress(kind, holder), standIn(kind, model), rim({ colour, dir, key }), dispose() }
 //   make: the livery to teach with (livery.js's createLivery, the default)
 //   dress: the fleet's hook, a capital ship's model (capitalRules.js's LENGTH) only
+//   standIn: a built one (trafficModels.js's), handed back; taught if it's a capital ship's stand-in
+//     (one with a model it flies till that's come, glbFleet.js's GLB), else as it was built
 //   rim: the scene's light each frame, as your ship's livery has it
 
 import { LENGTH } from './capitalRules';
+import { GLB } from './glbFleet';
 import { createLivery } from './livery';
 
 export const CAPITAL_LIGHT = Object.freeze({ key: 1, fill: 1.8, rim: 0.9 });
@@ -30,6 +36,10 @@ export function createCapitalLight({ make = createLivery } = {}) {
   return {
     dress(kind, holder) {
       if (kind in LENGTH) livery.apply(holder, FIT, { clone: true });
+    },
+    standIn(kind, model) {
+      if (kind in LENGTH && GLB[kind]?.built) livery.apply(model.group, FIT);
+      return model;
     },
     rim: (light) => livery.rim(light),
     dispose: () => livery.dispose(),

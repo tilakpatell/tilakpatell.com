@@ -293,7 +293,8 @@ export function createThingDrawers({ budget = () => null, tier = 'mid' } = {}) {
       const b = made.get('quasar')?.lens?.() ?? null;
       return a && b ? (a.d <= b.d ? a : b) : (a ?? b);
     },
-    // every one drawn near, [{ id, at, r, axis }]: what pulls a ship (the scene's wells) reads them
+    // every one drawn near, [{ id, at, r, disk, axis, k }]: what pulls a ship (the scene's wells) reads them,
+    // and what lights what's near them (the scene's lights)
     holes() {
       holes.length = 0;
       for (const kind of HOLEY) for (const h of made.get(kind)?.holes?.() ?? NONE) holes.push(h);

@@ -199,7 +199,7 @@ import { createTrench } from './trench';
 import { PHONE, createPhone } from './phone';
 import { createSupernovae } from './supernova';
 import { DEEP, WONDERS, moveBinaries, movePlanets, openness, reachOf, wonderById } from './deep';
-import { KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, dayYaw, lightAt, sunFor } from './lighting';
+import { HOLE_LIGHT, KEY as KEY_FULL, LIGHTS, STARS as LIT_STARS, dayYaw, holeLight, lightAt, sunFor } from './lighting';
 import { MOVERS, systemOf } from './systems';
 import { rampOf } from './waypoints';
 import { claimWorlds, setWorldsTime } from './worldsNow';
@@ -597,6 +597,24 @@ export async function create(canvas, ctx) {
     }
     return wellsNow;
   };
+  // and they light what's near them, as the Maw does (lighting.js's holeLight), as faded in as they're drawn:
+  // what lights you is the endless space's stars and theirs (a light made once a hole, the list one kept)
+  const holeLightsBy = new Map();
+  const lightsNow = [];
+  const lightsHere = () => {
+    lightsNow.length = 0;
+    for (const s of expanse.stars()) lightsNow.push(s);
+    for (const h of thingDrawers.holes()) {
+      let l = holeLightsBy.get(h.id);
+      if (!l) {
+        if (holeLightsBy.size > 32) holeLightsBy.clear();
+        holeLightsBy.set(h.id, (l = holeLight(h)));
+      }
+      l.strength = HOLE_LIGHT.strength * h.k;
+      lightsNow.push(l);
+    }
+    return lightsNow;
+  };
   const spacePools = sectorPools(ctx.rt?.workers, spaceBudget);
   skyLead = leadAsk(spacePools);
   leadThunk.chunk = skyLead.chunk;
@@ -935,7 +953,10 @@ export async function create(canvas, ctx) {
   };
   // everyone else out here (none with reduced motion), and the pops when a shot hits one
   const capitalLight = createCapitalLight(); // (a capital ship's hull lit to read in the dark: capitalLight.js)
-  const fleet = createFleet({ dress: capitalLight.dress }); // the ships that are models, shared
+  // (a built one: and a capital ship's stand-in, flown till its model comes, lit as the model will be; the
+  // fleet's, and the ones made ahead for it)
+  const buildTrafficShip = (kind) => capitalLight.standIn(kind, buildTraffic(kind));
+  const fleet = createFleet({ build: buildTrafficShip, dress: capitalLight.dress }); // the ships that are models, shared
   // and their hit shapes, made from what the fleet draws: a shot meets the ship you see, not a ball round its middle (hitHulls.js)
   const hitHulls = createHitHulls({ fleet, big: (kind) => Boolean(TRAFFIC_TYPES[kind]?.big) || kind in CAPITAL_LENGTH, capital: (kind) => kind in CAPITAL_LENGTH });
   // every ship's engines alight with its throttle, yours, the traffic's and
@@ -2409,7 +2430,7 @@ export async function create(canvas, ctx) {
       if (disposed) return;
       const job = want.find(([k, n]) => fleet.stocked(k) < n && !fleet.loaded(k));
       if (!job) return;
-      const model = buildTraffic(job[0]);
+      const model = buildTrafficShip(job[0]);
       singlePass(model.group); // (as the ones made with the map were: the same shaders)
       fleet.stock(job[0], model);
       idle(next);
@@ -4981,7 +5002,7 @@ export async function create(canvas, ctx) {
     for (let i = 0; i < nearest.length; i++) nearest[i].p.near(i < 2 ? nearest[i].d : 1e9);
     const nv = novae.nova();
     const nova = nv && nv.k > 0.05 ? { at: nv.at.toArray ? nv.at.toArray() : nv.at, colour: '#ffffff', strength: 3 * nv.k } : null;
-    const l = lightAt(camLocal.toArray(camAt), { nova, stars: expanse.stars(), space: spaceLightAt(camAt) }); // (and the shade leans to the colour of the space you're in)
+    const l = lightAt(camLocal.toArray(camAt), { nova, stars: lightsHere(), space: spaceLightAt(camAt) }); // (and the shade leans to the colour of the space you're in)
     litBy = l;
     // what metal reflects made again round the new key when the star that
     // lights you changes (a few ms, and only crossing from one star's
@@ -5911,7 +5932,7 @@ export async function create(canvas, ctx) {
   if (!reduced) {
     const kinds = new Set([...Object.values(FACTIONS).flatMap((f) => [...f.kinds.map(([k]) => k), f.ace].filter(Boolean)), ...BUILT_KINDS, ...Object.keys(GLB).filter((k) => GLB[k].built)]);
     for (const k of kinds) {
-      const made = buildTraffic(k);
+      const made = buildTrafficShip(k);
       spares.add(made.group);
       stock.push([k, made]);
       await breathe();

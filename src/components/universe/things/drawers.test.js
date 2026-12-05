@@ -181,13 +181,14 @@ describe('lane 4a’s drawers', () => {
     expect(Math.abs(n.dot(new THREE.Vector3(...axis)))).toBeCloseTo(1, 5);
     expect(holeOf(row)).toMatchObject({ r: 80, disk: 600, axis });
     expect(lens()).toMatchObject({ at: row.at, r: 80, axis, k: 1, d: 1500 });
-    expect(holes()).toEqual([{ id: row.id, at: row.at, r: 80, axis }]);
+    expect(holes()).toEqual([{ id: row.id, at: row.at, r: 80, disk: 600, axis, k: 1 }]); // (its disk and its fade: what it lights, lighting.js's holeLight)
     // (a gargantuan's and a quasar's together: the lens is the nearer's, and both pull)
     const big = { id: 'E:2,0,1:w3', kind: 'hole', gargantuan: true, at: [9000, 0, 0], size: 5000, body: 450, axis: [0, 0, 1], light: [1, 0, 0], colors: ['#ffb070', '#ffffff'], seed: 7n };
     const h = drawers.hole(g, {});
     h.update([{ id: big.id, at: big.at, size: big.size, d: 9000, row: big }], cam, 3);
     expect(lens().r).toBe(80);
     expect(holes().map((x) => x.id)).toEqual([big.id, row.id]);
+    expect(holes()[0]).toMatchObject({ r: 450, disk: 5000, k: 1 });
     d.update([], cam, 4);
     expect(lens().r).toBe(450);
     expect(holes().map((x) => x.id)).toEqual([big.id]);
