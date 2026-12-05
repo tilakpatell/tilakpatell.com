@@ -22,6 +22,8 @@
 //   CLUTTER_KIT[type], CLUTTER_KIT_OF[planetId] → { [kind]: { kit, name, size } }
 //     (size: the model's scale for a row of scale 1, so it stands as tall
 //     as the code-built shape it replaces)
+//   FLORA_TRUNKS, TREE_HEIGHT → a generated forest's trees; COVER_KIT[floraFamily], COVER_PER_KM2,
+//     coverOf(spec) → a generated planet's ground cover (in the debris' place) | null
 //   clutterKitOf(spec) → that planet's, its own over its type's
 
 export const LANDMARK_NEAR = 6000; // m: a landmark is drawn within this of its POI
@@ -204,13 +206,57 @@ export const POI_KITS = {
   signal: [one(k('Roof_Radar'), [0, 0], 0, 5), one(k('Roof_Antenna'), [12, 4], 0.5, 5), one(k('SolarPanel_Ground'), [-14, 6], 0.4, 3), ...ring('lamp', 3, 20)],
 };
 
-// a generated forest's trees: the four green ones the tables already carry
-export const FLORA_TRUNKS = [
-  { ...k('GiantPine_2', 'naturemega'), size: 4.6 },
-  { ...k('GiantPine_4', 'naturemega'), size: 4.8 },
-  { ...k('GiantPine_5', 'naturemega'), size: 5 },
-  { ...k('CommonTree_3', 'naturemega'), size: 5 },
+// A generated forest's trees: six of the kit's families, each recoloured to the planet's own
+// crown (./floraLook.js), so the kit's own leaf colours never show and any family may stand on
+// any world. Stood at a height its family keeps (a giant pine a wroshyr's 76 m, a birch 55 m),
+// so a wood's skyline differs as well as its crowns. The cherry blossoms and the shorter
+// twisted trees are left out: half again a giant pine's triangles at their middle distance.
+const TREE_TALL = { GiantPine: 76, TallThick: 70, TwistedTree: 62, CommonTree: 50, Pine: 56, Birch: 55 };
+const TREES = [
+  ...[1, 2, 4, 5].map((i) => ['GiantPine', i]),
+  ...[1, 2, 3, 4, 5].map((i) => ['TallThick', i]),
+  ...[2, 4].map((i) => ['TwistedTree', i]),
+  ...[1, 2, 3, 4, 5].map((i) => ['CommonTree', i]),
+  ...[1, 2, 3, 4, 5].map((i) => ['Pine', i]),
+  ...[1, 2, 3, 5].map((i) => ['Birch', i]),
 ];
+// (each model's height in the kit's manifest, public/kit/naturemega/index.json; the test holds them to it)
+export const TREE_HEIGHT = {
+  GiantPine_1: 16.87, GiantPine_2: 16.609, GiantPine_4: 16.387, GiantPine_5: 15.643,
+  TallThick_1: 14.735, TallThick_2: 14.933, TallThick_3: 15.051, TallThick_4: 15.028, TallThick_5: 18.609,
+  TwistedTree_2: 18.748, TwistedTree_4: 18.537,
+  CommonTree_1: 7.022, CommonTree_2: 7.4, CommonTree_3: 9.182, CommonTree_4: 9.196, CommonTree_5: 6.763,
+  Pine_1: 7.082, Pine_2: 7.141, Pine_3: 7.157, Pine_4: 10.001, Pine_5: 8.489,
+  Birch_1: 13.293, Birch_2: 13.102, Birch_3: 12.927, Birch_5: 13.29,
+};
+export const FLORA_TRUNKS = TREES.map(([family, i]) => {
+  const name = `${family}_${i}`;
+  return { ...k(name, 'naturemega'), size: Math.round((TREE_TALL[family] / TREE_HEIGHT[name]) * 10) / 10 };
+});
+
+// A generated planet's ground cover, in place of the code-built debris: low growth under and
+// between its trees, recoloured to its own (./floraLook.js's cover). By its flora's family: broad
+// plants and bushes where it grows thick, scrub where it is dry. One
+// model a planet; sized to stand 1.2 to 3 m.
+// (from the two files the flight's install pack already holds, bush.glb and plant.glb:
+// expanse/flight/pack.js)
+const cover = (name, size) => ({ ...k(name, 'naturemega'), size });
+export const COVER_KIT = {
+  forest: [cover('Plant_1_Big', 1.1), cover('Plant_2_Big', 0.9), cover('Bush_Common', 1.6), cover('Bush_Large', 0.9), cover('Plant_4', 1.5), cover('Plant_5', 1.6)],
+  temperate: [cover('Bush_Common', 1.4), cover('Bush_Long_1', 1.2), cover('Plant_4', 1.4), cover('Plant_2', 1.5)],
+  ocean: [cover('Plant_2_Big', 0.9), cover('Plant_1_Big', 1.1), cover('Bush_Long_1', 1.2)],
+  desert: [cover('Bush_Long_1', 1), cover('Plant_6', 1.8), cover('Plant_7_Big', 4)],
+};
+// how thick it grows a square kilometre at a flora density of 1 (./generated.js scales it)
+export const COVER_PER_KM2 = { forest: 90, temperate: 70, ocean: 50, desert: 18 };
+// a planet's cover: the model its flora's second pick names, or null where nothing grows low
+export function coverOf(spec) {
+  const list = COVER_KIT[spec?.flora?.family];
+  if (!list || spec.type === 'gas' || spec.type === 'ringed') return null;
+  // (a second draw from the flora's one pick, so the tree and the cover are not tied together)
+  const t = (spec.flora.pick * 7919) % 1;
+  return list[Math.min(list.length - 1, Math.floor(t * list.length))];
+}
 
 // an exotic world's own growth, from the space kit (not green, on purpose); crystal is code-built.
 // Sized to the code shape it stands in for (a trunk and crown 79 m, a spire 26 m) by the
@@ -252,6 +298,8 @@ export const CLUTTER_KIT_OF = {
 
 export function clutterKitOf(spec) {
   if (spec?.type === 'gas' || spec?.type === 'ringed') return { ...(CLUTTER_KIT[spec.type] ?? {}), ...(CLUTTER_KIT_OF[spec.id] ?? {}) };
-  const tree = spec?.flora && (spec.flora.family === 'forest' || spec.flora.family === 'temperate') ? { trunk: FLORA_TRUNKS[Math.min(3, Math.floor(spec.flora.pick * 4))] } : {};
-  return { ...(CLUTTER_KIT[spec?.type] ?? {}), ...(CLUTTER_KIT_OF[spec?.id] ?? {}), ...tree, ...(EXOTIC_KIT[spec?.exotic] ?? {}) };
+  const tree = spec?.flora && (spec.flora.family === 'forest' || spec.flora.family === 'temperate') ? { trunk: FLORA_TRUNKS[Math.min(FLORA_TRUNKS.length - 1, Math.floor(spec.flora.pick * FLORA_TRUNKS.length))] } : {};
+  // (a generated planet's ground cover takes the debris' place: only a round one has a flora)
+  const low = spec?.round ? coverOf(spec) : null;
+  return { ...(CLUTTER_KIT[spec?.type] ?? {}), ...(CLUTTER_KIT_OF[spec?.id] ?? {}), ...tree, ...(low ? { debris: low } : {}), ...(EXOTIC_KIT[spec?.exotic] ?? {}) };
 }
