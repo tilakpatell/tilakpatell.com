@@ -1,6 +1,6 @@
 // Writes an entry in the ship's log (src/data/changes/<id>.json, read by the
-// /changes page) for a change the autopilot (.claude/skills/autopilot) has
-// made. Run it after the pull request exists, so its number goes in:
+// /changes page) for a change a visitor will notice, when the owner asks for
+// one. (The name is the retired autopilot's, which wrote it.) Run it after the pull request exists, so its number goes in:
 //
 //   node scripts/autopilot-log.mjs --title "…" --kind graphics --summary "…" \
 //     --routes /galaxy/hoth/surface,/galaxy --pr 151 [--note "…"] [--session session_…] [--id 12]

@@ -11,7 +11,8 @@
 // gopuram(b, { at, scale }) → adds the tower and the wall to the bench's
 //   'granite', 'stucco' and 'brass' surfaces, its foot's middle at `at`
 //   ([x, z]), `scale` times its plan's size
-// crowd({ at, scale }, keep) → [InstancedMesh]: the figures, painted
+// crowd({ at, scale }, keep, low) → [InstancedMesh]: the figures, painted
+//   (`low`: at about half the segments, for the lowest tier)
 
 import * as THREE from 'three';
 import { box, cyl, lathe, rbox, weld } from './craft';
@@ -156,32 +157,34 @@ const placing = ({ at, scale }) => new THREE.Matrix4().compose(new THREE.Vector3
 // instance's paint), its crown, jewels and cloth their own colours
 const GOLD = 0xf2c14e;
 const CLOTH = [0xc0303a, 0xe8a33a, 0x7a2a8a];
-function figure(kind) {
+function figure(kind, low = false) {
+  // (the lowest tier draws them at about half the segments: from across the courtyard no one counts)
+  const n = (k) => (low ? Math.max(3, Math.round(k * 0.55)) : k);
   const parts = [];
   const add = (hex, g) => parts.push(tintAll(g, hex));
   const body = 0xffffff;
   if (kind === 1) {
     // seated, legs crossed, hands on the knees
-    add(CLOTH[1], new THREE.SphereGeometry(0.22, 10, 6).scale(1.2, 0.35, 0.8).translate(0, 0.1, 0));
-    add(body, cyl(0.1, 0.13, 0.32, 0, 0.16, 0, 10));
-    add(body, new THREE.SphereGeometry(0.085, 8, 6).translate(0, 0.58, 0));
-    add(GOLD, new THREE.ConeGeometry(0.07, 0.2, 8).translate(0, 0.74, 0));
-    for (const s of [-1, 1]) add(body, cyl(0.03, 0.035, 0.3, 0, 0, 0, 6).rotateZ(s * 0.5).translate(s * 0.16, 0.2, 0.04));
-    add(GOLD, new THREE.TorusGeometry(0.2, 0.025, 3, 12).translate(0, 0.6, -0.06));
+    add(CLOTH[1], new THREE.SphereGeometry(0.22, n(10), n(6)).scale(1.2, 0.35, 0.8).translate(0, 0.1, 0));
+    add(body, cyl(0.1, 0.13, 0.32, 0, 0.16, 0, n(10)));
+    add(body, new THREE.SphereGeometry(0.085, n(8), n(6)).translate(0, 0.58, 0));
+    add(GOLD, new THREE.ConeGeometry(0.07, 0.2, n(8)).translate(0, 0.74, 0));
+    for (const s of [-1, 1]) add(body, cyl(0.03, 0.035, 0.3, 0, 0, 0, n(6)).rotateZ(s * 0.5).translate(s * 0.16, 0.2, 0.04));
+    add(GOLD, new THREE.TorusGeometry(0.2, 0.025, 3, n(12)).translate(0, 0.6, -0.06));
   } else {
     // standing: legs, a dhoti, a body, four arms (a guardian has a club)
     for (const s of [-1, 1]) add(body, cyl(0.035, 0.045, 0.42, s * (kind === 2 ? 0.09 : 0.05), 0, 0, 6).rotateZ(kind === 2 ? s * -0.15 : 0));
-    add(CLOTH[kind === 2 ? 0 : 2], lathe([[0.1, 0.25], [0.15, 0.32], [0.13, 0.5], [0.1, 0.55]], 0, 0, 0, 10));
-    add(body, cyl(0.12, 0.09, 0.25, 0, 0.55, 0, 10));
-    add(body, new THREE.SphereGeometry(0.075, 8, 6).translate(0, 0.88, 0));
-    add(GOLD, new THREE.ConeGeometry(0.065, 0.2, 8).translate(0, 1.04, 0));
-    add(GOLD, new THREE.TorusGeometry(0.07, 0.02, 4, 10).rotateX(Math.PI / 2).translate(0, 0.78, 0));
+    add(CLOTH[kind === 2 ? 0 : 2], lathe([[0.1, 0.25], [0.15, 0.32], [0.13, 0.5], [0.1, 0.55]], 0, 0, 0, n(10)));
+    add(body, cyl(0.12, 0.09, 0.25, 0, 0.55, 0, n(10)));
+    add(body, new THREE.SphereGeometry(0.075, n(8), n(6)).translate(0, 0.88, 0));
+    add(GOLD, new THREE.ConeGeometry(0.065, 0.2, n(8)).translate(0, 1.04, 0));
+    add(GOLD, new THREE.TorusGeometry(0.07, 0.02, 4, n(10)).rotateX(Math.PI / 2).translate(0, 0.78, 0));
     for (const s of [-1, 1]) {
-      add(body, cyl(0.025, 0.03, 0.3, 0, 0, 0, 6).rotateZ(s * 2.4).translate(s * 0.13, 0.78, 0));
-      add(body, cyl(0.025, 0.03, 0.28, 0, 0, 0, 6).rotateZ(s * (kind === 2 ? 0.3 : 0.9)).translate(s * 0.13, 0.5, 0.03));
+      add(body, cyl(0.025, 0.03, 0.3, 0, 0, 0, n(6)).rotateZ(s * 2.4).translate(s * 0.13, 0.78, 0));
+      add(body, cyl(0.025, 0.03, 0.28, 0, 0, 0, n(6)).rotateZ(s * (kind === 2 ? 0.3 : 0.9)).translate(s * 0.13, 0.5, 0.03));
     }
-    if (kind === 2) add(0x8a5a2a, cyl(0.04, 0.05, 0.7, 0.24, 0.1, 0.08, 6));
-    else add(GOLD, new THREE.TorusGeometry(0.2, 0.02, 3, 12).translate(0, 0.86, -0.06));
+    if (kind === 2) add(0x8a5a2a, cyl(0.04, 0.05, 0.7, 0.24, 0.1, 0.08, n(6)));
+    else add(GOLD, new THREE.TorusGeometry(0.2, 0.02, 3, n(12)).translate(0, 0.86, -0.06));
   }
   return weld(parts);
 }
@@ -205,7 +208,7 @@ function painted(keep) {
 }
 
 const SKIN = [0x4f7fd0, 0x5fae6a, 0xf0b4a8, 0xf3d36b, 0xf4efe6, 0xd8584e, 0x8fc6e8];
-export function crowd(where, keep) {
+export function crowd(where, keep, low = false) {
   const stand = placing(where);
   const r = rng(77);
   const all = figures(TIERS);
@@ -215,7 +218,7 @@ export function crowd(where, keep) {
   const col = new THREE.Color();
   return [0, 1, 2].map((kind) => {
     const list = all.filter((f) => f.kind === kind);
-    const mesh = new THREE.InstancedMesh(keep(figure(kind)), mat, list.length);
+    const mesh = new THREE.InstancedMesh(keep(figure(kind, low)), mat, list.length);
     list.forEach((f, i) => {
       q.setFromAxisAngle(THREE.Object3D.DEFAULT_UP, f.turn);
       const s = f.size * (kind === 1 ? 1.25 : 1);

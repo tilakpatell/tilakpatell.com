@@ -7,7 +7,7 @@
 // pull request number, reverts it (`git revert -m 1`), puts the entry back
 // in the log marked reverted (the revert took it out) with its screenshots,
 // and commits. Push, open the pull request and merge it as for any change
-// (.claude/skills/autopilot, "Undoing a change"). If the revert conflicts,
+// (docs/SESSION.md, "Taking a change out"). If the revert conflicts,
 // it lists the later entries that touched the same files and leaves the
 // conflict for you to resolve.
 import { spawnSync } from 'node:child_process';

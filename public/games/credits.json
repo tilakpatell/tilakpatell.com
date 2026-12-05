@@ -5286,5 +5286,21 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "hogwarts/owl": {
+    "source": "https://www.meshy.ai",
+    "name": "an owl perched upright on a stub of branch, its wings folded, a pale brown and cream plumage the owlery recolours per owl (tawny, barn, snowy), generated for this site with Meshy AI from a written description",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "hogwarts/bust": {
+    "source": "https://www.meshy.ai",
+    "name": "a white marble bust of an invented elderly scholar, long-bearded, in a high-collared robe, on a round fluted marble pedestal, generated for this site with Meshy AI from a written description",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
   }
 }

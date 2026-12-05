@@ -37,7 +37,7 @@ Measured in headless Chromium, software GL, at about 3.4 frames a second (`evide
 - A station cannot be landed at on foot; nothing changed there.
 - A ship parked on the sun’s side of a station stays out of its heat all year, about 13 clear of its hot edge (`worldCarry.test.js`, `worldRings.test.js`).
 
-Not looked at in a browser: the mini-map on the home page (the flat map’s own component). The guide’s universe tour passes and flies to no station; the player tour’s stop 8 fails on `main` from before the stations.
+The mini-map on the home page shows the fandoms alone and no station, so the stations’ going round is not seen there. The guide’s universe tour passes and flies to no station; the player tour’s stop 8 fails on `main` from before the stations.
 
 ## Revisit when
 

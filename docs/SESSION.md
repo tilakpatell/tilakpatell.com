@@ -2,8 +2,6 @@
 
 What every session does, whoever runs it: Claude Code on the web, in the desktop app, in a terminal or an IDE; Codex; any other agent; a person too. **These steps are mandatory.** Work reaches `main` one way, as a pull request that is green and then merged, with the change written down in it. The steps are in order; a step that does not apply is skipped, never reordered. What holds each step, on the machine, in CI and before the deploy, is the last section of this page.
 
-A scheduled run of the autopilot follows its own skill (`.claude/skills/autopilot/SKILL.md`), which is this page made specific to one improvement a run. Where the two differ, the skill wins for that run.
-
 ## 1. Start
 
 ```bash
@@ -12,7 +10,7 @@ git checkout -b <branch> origin/main      # or the branch your harness named: us
 npm ci                                     # also puts the git hook in place (the docs gate before a push)
 ```
 
-- **The branch.** If the harness names a branch (Claude Code on the web does), work on it. Otherwise `claude/<slug>`, `codex/<slug>` or `<tool>/<slug>`, cut from `origin/main` today, not from a checkout of last week. Nothing is committed on `main` itself; the two exceptions are the autopilot’s, and its skill names them.
+- **The branch.** If the harness names a branch (Claude Code on the web does), work on it. Otherwise `claude/<slug>`, `codex/<slug>` or `<tool>/<slug>`, cut from `origin/main` today, not from a checkout of last week. Nothing is committed on `main` itself.
 - **Your own checkout.** A worktree or a clone of your own, never the folder another session is working in.
 - **Continuing a branch or a pull request?** Check it out and `git merge origin/main`. Merge, never rebase: the repository keeps merge commits and nobody force-pushes.
 
@@ -27,8 +25,8 @@ When a doc and the code disagree, the code is right and the doc is fixed in this
 
 ## 3. Work
 
-- One piece of work a pull request. A second idea is a line in the hand-off’s “Left” or the backlog (`docs/autopilot/backlog.md`), not a second change in the same branch.
-- The standing rules: `docs/health/RULES.md`, and step 5 of the autopilot’s skill (the owner’s rules for anything drawn, loaded or said).
+- One piece of work a pull request. A second idea is a line in the hand-off’s “Left”, not a second change in the same branch.
+- The standing rules: `docs/health/RULES.md`, with “The owner’s standing rules” (for anything drawn, loaded or said).
 - A rule or any pure logic gets its test first, beside the file.
 - A new dependency gets its page under `docs/stack/` before its first import.
 
@@ -82,6 +80,17 @@ A check that stays red and cannot be fixed in the session is not merged round. T
 
 The report at the end is a few lines: what changed, the pull request’s link, the numbers, what is left and where that is written down. If the session ends before the merge, the pull request’s description carries the same, so the next session can pick it up without this one’s memory.
 
+## Taking a change out
+
+“Revert change 12” (the number on the `/changes` page, which shows the words beside every entry) is a change like any other, on a branch from `main`:
+
+```
+node scripts/autopilot-revert.mjs 12 --why "<the owner’s reason, in a sentence>"
+node scripts/autopilot-check.mjs --routes <the entry’s routes>
+```
+
+The script reverts the entry’s merge commit, puts the entry back marked reverted (with its screenshots) and commits. Then the pull request (“Revert change 12: <title>”), the checks and the merge, as above. If it stops on a conflict, it names the later entries that touched the same files: resolve it by hand when the fix is clear (keep the later work, take this one’s out), or else tell the owner which later changes are in the way, and stop.
+
 ## What holds this
 
 Each gate runs the same script, `scripts/docs-check.mjs`, so a session meets the same answer wherever it is.
@@ -96,7 +105,7 @@ Each gate runs the same script, `scripts/docs-check.mjs`, so a session meets the
 | the `CI` job (`.github/workflows/ci.yml`) | every pull request | every page in its shape (`--tree`), the docs’ tests in `npm test`, `doc-map` and `doc-paths` in the measure |
 | the deploy (`.github/workflows/deploy.yml`) | every push to `main`, before anything is built | the change the push brought and its pages, and every page in its shape; on a failure that deploy stops before the build, and the site stays as it was until a push that passes |
 
-The repository sets no required check on GitHub (the desktop runner’s pull requests get no checks, and the autopilot pushes its backlog to `main`), so a red `Docs` check does not lock the merge button: the rule above (“every check is green”) is what keeps it shut, and the deploy is what refuses what got past.
+The repository sets no required check on GitHub (the desktop runner’s pull requests get no checks), so a red `Docs` check does not lock the merge button: the rule above (“every check is green”) is what keeps it shut, and the deploy is what refuses what got past.
 
 ## Never
 
