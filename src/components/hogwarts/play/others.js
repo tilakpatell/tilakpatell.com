@@ -1,10 +1,11 @@
-// The other students online, drawn and told where you are: each a pale
-// figure in robes and a pointed hat, lit from the edges, with their name
-// over them and what they say (middleearth's ghostsOf.js draws them, its
-// ghostNodes.js is their material in nodes: Hogwarts is on the node
-// renderer, which runs no GLSL). A figure is one lathe, so a student is
-// three draws with the card and the ring of light; rules/online.js keeps
-// them to the nearest few. First person, so there is no figure of you.
+// The other students online, drawn and told where you are: each one of the
+// cast's students (cast/figures.js), walking at the pace they say, sat on a
+// broom when they fly, in their own house's trim (cast/house.js: each says
+// their house with their step, as `hero`), with their name on a card over
+// them and what they say over that. They were a pale lathe each until the
+// player was given a figure of their own, so you saw yourself in robes and
+// everyone else as a ghost; now each is seen as they see themselves.
+// rules/online.js keeps them to the nearest few.
 //
 // The grounds are one area and each room another (rules/online.js). On the
 // grounds they stand on the ground where they are, a flyer as high over it
@@ -12,85 +13,192 @@
 // (rooms/host.js: far below the grounds, or in the world) and each at the
 // height they said, the floor's under them in the room's frame.
 //
-//   makeStudent() → { group, top, body, dispose() }
-//   sway(student, t, p, dt): the walk's rise, a flyer leant into the wind
-//   createOthers({ scene, floorAt, rooms, origin, walker, rider, away, keep })
-//     → { group, online(get), step(dt), dispose() }
+//   makeStudent({ rt, house, look, id }) → { group, top, fig, broom, house, dispose() }
+//     house: their house's id (the trim); look: the world's art (the broom's paint)
+//   sway(student, p, dt): the figure told how they move: on foot at their pace, sat on the broom (its hips on the shaft)
+//   createOthers({ rt, scene, floorAt, rooms, origin, walker, rider, away, keep, house, look })
+//     → { group, online(get), step(dt), where(id), dispose() }
 //     walker(), rider(), away(): the grounds' walker's state, the broom's
 //     rider or null, whether the world has you on its own rails; origin: the
 //     rooms' usual place (ROOM_ORIGIN); keep: the set of what the host leaves
-//     up in a room (module.js's `carried`), which the group joins;
+//     up in a room (module.js's `carried`), which the group joins; house():
+//     your house's id, said with your step;
 //     online(get): the page's room of the others, as a getter (it comes and
 //     goes with going online); step(dt): once a frame, wherever you are;
 //     where(id): where a student in your area stands, in the world, or null
 //     (a duel's line runs to them: play/duelists.js)
 
 import * as THREE from 'three';
-import { createGhostsOf } from '../../middleearth/shared/ghostsOf';
-import { ghostNodeMaterial } from '../../middleearth/shared/ghostNodes';
+import { createQuipSprite } from '../../../lib/three/quipSprite';
+import { figure } from '../cast/figures';
+import { houseOf } from '../cast/house';
+import { makeProp } from './props';
+import { seatDrop } from './you';
 import { stepOf, studentsOf } from '../rules/online';
 
-const TALL = 1.85; // (a first-year, and the hat)
-// robes from the hem up, the shoulders, the head, the brim and the hat's point: [radius, height]
-const ROBES = [
-  [0.27, 0],
-  [0.23, 0.45],
-  [0.17, 1.0],
-  [0.2, 1.22],
-  [0.09, 1.3],
-  [0.12, 1.4],
-  [0.11, 1.5],
-  [0.24, 1.53],
-  [0.1, 1.57],
-  [0.04, 1.74],
-  [0, TALL],
-];
+const TALL = 1.5; // (a student: cast/figures.js's heightOf)
+const SNAP = 8; // m: a jump this far (a new place, a long gap) goes straight there
+const TAG = 0.3;
+const ALLY_INK = '#8dffad';
 
-export function makeStudent() {
+function idHash(id) {
+  let h = 0x811c9dc5;
+  for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 0x01000193);
+  return h >>> 0;
+}
+
+export function makeStudent({ rt = null, house = null, look = null, id = '' } = {}) {
   const group = new THREE.Group();
-  const robes = new THREE.LatheGeometry(
-    ROBES.map(([r, y]) => new THREE.Vector2(r, y)),
-    10,
-  );
-  const mat = new THREE.MeshBasicMaterial(); // (ghostsOf.js puts its own on it)
-  const body = new THREE.Mesh(robes, mat);
-  group.add(body);
-  // (under one who’s flying, the broom: a shaft along the way they face, shown only then)
-  const shaft = new THREE.CylinderGeometry(0.03, 0.045, 1.9, 5).rotateX(Math.PI / 2).translate(0, 0.02, 0.25);
-  const broom = new THREE.Mesh(shaft, mat);
+  group.name = 'hogwarts:other';
+  const fig = figure('student', { rt, seed: idHash(id) % 997, house });
+  group.add(fig.group);
+  // (under one who's flying, a broom as yours is: play/props.js's, its seat at the group's origin)
+  const broom = makeProp('broom', { house: look, rt });
+  broom.position.z = 0.3;
   broom.visible = false;
   group.add(broom);
   return {
     group,
     top: TALL,
-    body,
+    fig,
     broom,
-    gait: 0,
-    lean: 0,
+    house,
     dispose() {
-      robes.dispose();
-      shaft.dispose();
-      mat.dispose();
+      fig.dispose();
+      broom.removeFromParent();
+      broom.traverse((o) => {
+        if (!o.isMesh) return;
+        o.geometry?.dispose();
+        for (const m of [].concat(o.material)) m?.dispose?.();
+      });
     },
   };
 }
 
-export function sway(f, t, p, dt = 1 / 60) {
-  const k = Math.min(1, dt * 6);
-  f.gait += ((p.moving && !p.ride ? 1 : 0) - f.gait) * k;
-  f.lean += ((p.ride ? 0.5 : 0) - f.lean) * k;
-  f.body.position.y = Math.abs(Math.sin(t * 5.4)) * 0.035 * f.gait;
-  f.body.rotation.z = Math.sin(t * 5.4) * 0.03 * f.gait;
-  f.body.rotation.x = f.lean;
-  if (f.broom) f.broom.visible = Boolean(p.ride);
+// how they move, told to the figure: the walk at the pace they said, sat on the broom in the air
+export function sway(f, p, dt = 1 / 60) {
+  const ride = Boolean(p.ride);
+  f.broom.visible = ride;
+  // (sat on it as you are: play/you.js's seatDrop, the hips on the shaft)
+  f.drop = ride ? seatDrop(f.drop ?? null, f.fig.hipsHeight?.() ?? null, dt) : null;
+  f.fig.group.position.y = ride ? -f.drop : 0;
+  const speed = p.moving ? Math.max(p.speed ?? 0, ride ? 0 : 1.2) : 0;
+  f.fig.set(ride ? { base: 'sit.idle', speed: 0, side: 0 } : { base: null, speed, side: 0 });
 }
 
-export function createOthers({ scene, floorAt, rooms, origin, walker, rider = () => null, away = () => false, keep = null }) {
+// a name, on a little card that faces the camera (an ally's in the ally green)
+function nameTag(name, ally = false) {
+  const c = document.createElement('canvas');
+  const g = c.getContext('2d');
+  const font = '600 30px system-ui, sans-serif';
+  g.font = font;
+  const w = Math.ceil(g.measureText(name).width) + 28;
+  c.width = w;
+  c.height = 44;
+  g.font = font;
+  g.fillStyle = ally ? 'rgba(14, 44, 28, 0.66)' : 'rgba(20, 28, 52, 0.62)';
+  g.beginPath();
+  g.roundRect(0, 0, w, 44, 12);
+  g.fill();
+  g.fillStyle = ally ? ALLY_INK : '#e6eeff';
+  g.textBaseline = 'middle';
+  g.fillText(name, 14, 23);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+  sp.scale.set((w / 44) * TAG, TAG, 1);
+  sp.renderOrder = 5;
+  return sp;
+}
+const dropTag = (sp) => {
+  sp.removeFromParent();
+  sp.material.map.dispose();
+  sp.material.dispose();
+};
+
+// the students drawn: each placed, eased to where they said, turned, walked, carded
+function createStudents({ rt, look, height }) {
+  const group = new THREE.Group();
+  group.name = 'travellers';
+  const drawn = new Map();
+  const make = (p) => {
+    const root = new THREE.Group();
+    const f = makeStudent({ rt, house: houseOf(p.hero), look, id: p.id });
+    const tag = nameTag(p.name, Boolean(p.ally));
+    root.add(f.group, tag);
+    group.add(root);
+    return { f, root, tag, quip: null, name: p.name, ally: Boolean(p.ally), x: p.x, z: p.z, y: p.y ?? 0, face: p.face };
+  };
+  const drop = (id, d) => {
+    d.root.removeFromParent();
+    d.f.dispose();
+    dropTag(d.tag);
+    d.quip?.dispose();
+    drawn.delete(id);
+  };
+  return {
+    group,
+    update(list, dt) {
+      const here = new Set();
+      const k = 1 - Math.exp(-dt * 9);
+      for (const p of list) {
+        here.add(p.id);
+        let d = drawn.get(p.id);
+        // (sorted since they came, or a house said late: dressed again)
+        if (d && d.f.house !== houseOf(p.hero)) {
+          drop(p.id, d);
+          d = null;
+        }
+        if (!d) drawn.set(p.id, (d = make(p)));
+        const ally = Boolean(p.ally);
+        if (d.name !== p.name || d.ally !== ally) {
+          dropTag(d.tag);
+          d.tag = nameTag(p.name, ally);
+          d.root.add(d.tag);
+          d.name = p.name;
+          d.ally = ally;
+        }
+        if (Math.hypot(p.x - d.x, p.z - d.z) > SNAP) {
+          d.x = p.x;
+          d.z = p.z;
+          d.y = p.y ?? 0;
+        }
+        d.x += (p.x - d.x) * k;
+        d.z += (p.z - d.z) * k;
+        let df = p.face - d.face;
+        df = Math.atan2(Math.sin(df), Math.cos(df));
+        d.face += df * k;
+        d.y += ((p.y ?? 0) - d.y) * k;
+        d.root.position.set(d.x, height(d.x, d.z), d.z);
+        d.f.group.position.y = d.y;
+        d.f.group.rotation.y = d.face;
+        d.tag.position.y = d.y + d.f.top + TAG * 0.85 + (p.ride ? 0.3 : 0);
+        sway(d.f, p, dt);
+        d.f.fig.tick(dt);
+        if (p.quip && !d.quip) {
+          d.quip = createQuipSprite({ height: TAG });
+          d.root.add(d.quip.sprite);
+        }
+        if (d.quip) {
+          d.quip.set(p.quip ?? null);
+          d.quip.sprite.position.y = d.tag.position.y + TAG * 0.6;
+        }
+        // (seen here only out of doors: one the world has on its rails is gone)
+        d.root.visible = !p.inside;
+      }
+      for (const [id, d] of drawn) if (!here.has(id)) drop(id, d);
+    },
+    dispose() {
+      for (const [id, d] of drawn) drop(id, d);
+    },
+  };
+}
+
+export function createOthers({ rt = null, scene, floorAt, rooms, origin, walker, rider = () => null, away = () => false, keep = null, house = () => null, look = null }) {
   let get = null;
   let indoors = false;
-  let clock = 0;
   let at = null; // (the area's frame as last stepped: its origin, the ground under it)
-  const ghosts = createGhostsOf({ paint: ghostNodeMaterial, height: (x, z) => (indoors ? 0 : floorAt(x, z)), make: makeStudent, animate: sway, tag: 0.3, halo: 0.9 });
+  const ghosts = createStudents({ rt, look, height: (x, z) => (indoors ? 0 : floorAt(x, z)) });
   scene.add(ghosts.group);
   keep?.add(ghosts.group);
   return {
@@ -102,13 +210,13 @@ export function createOthers({ scene, floorAt, rooms, origin, walker, rider = ()
       const room = rooms.room ?? null;
       const walk = (room ? rooms.walker?.state : null) ?? walker();
       const o = room ? (Array.isArray(room.origin) ? room.origin : origin) : null;
-      const [h, flags] = stepOf({ walk, rider: room ? null : rider(), floor: room ? 0 : floorAt(walk.x, walk.z), room: room ? rooms.id : null, origin: o, roomFloor: room ? (room.floorAt?.(walk.x - o[0], walk.z - o[2]) ?? 0) : 0, away: away() });
+      const [h, flags] = stepOf({ walk, rider: room ? null : rider(), floor: room ? 0 : floorAt(walk.x, walk.z), room: room ? rooms.id : null, origin: o, roomFloor: room ? (room.floorAt?.(walk.x - o[0], walk.z - o[2]) ?? 0) : 0, away: away(), house: house?.() ?? null });
       const link = get?.() ?? null;
       link?.pose(h, flags);
       indoors = Boolean(room);
       at = o;
       ghosts.group.position.set(o?.[0] ?? 0, o?.[1] ?? 0, o?.[2] ?? 0);
-      ghosts.update(studentsOf(link?.list() ?? [], h), (clock += dt), dt);
+      ghosts.update(studentsOf(link?.list() ?? [], h), dt);
     },
     where(id) {
       const p = (get?.()?.list() ?? []).find((r) => r.id === id);
