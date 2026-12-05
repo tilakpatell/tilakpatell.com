@@ -1498,6 +1498,10 @@ The two bodies the crowd and the players wore were the books' leads, repeated; t
 - The bench's end at the Great Hall, at the camera's own pixels, the small cut (main) and made sharp (after 150 s in the hall: `HALL_WAIT=150000 CROP=0.45,0.3,0.55,0.7 node scripts/hogwarts-figure-shots.mjs hall`): ![bench](cast10-bench-near-before-after.webp). At this distance the two are close; the full cut's 1,024 px picture shows in the scarves' stripes and the hair, and more as a seat fills the screen.
 - The boat on the ride: in software GL the near bakes outlast the strip, so the strip is the same as #1598's; not shown again.
 
+### The crowd's page error at the station and the boats (`claude/hogwarts-cast-10-m`)
+
+- `node scripts/hogwarts-figure-shots.mjs hall boats` logged a page error on main ("Cannot read properties of null (reading 'element')", in three's morph build), and the station's beats did too. A crowd's set was made with no instances (count 0, hidden until laid out) and an empty set went back to none; built so (a warm-up compiles the hidden ones), three reads a single instance's moment from the influences the crowd's sets have none of. A set is now never drawn with fewer than two (`cast/crowd.js`'s `spareTo`), the spare ones at no size, and the same run logs none.
+
 ## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
 
 The outdoor lane’s pull requests this round, one part each.

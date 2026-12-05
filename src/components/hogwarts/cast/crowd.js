@@ -91,6 +91,8 @@ export async function cut(geometry, triangles, { permissive = true } = {}) {
 }
 
 const _v = new THREE.Vector3();
+// how many instances a set of n places is drawn with: two at the least (crowd's matrices says why) (pure)
+export const spareTo = (n) => Math.max(2, n);
 
 export function bakePose(root) {
   root.updateMatrixWorld(true);
@@ -432,14 +434,14 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
       set.slots.push(p);
       n++;
     }
-    // (never a lone instance: the node renderer reads each instance’s moment
-    // only when there are two or more, so a lone place has a spare, unseen)
-    if (n === 1 && mesh.instanceMatrix.count > 1) {
-      mesh.setMatrixAt(1, m4.makeScale(0, 0, 0));
-      set.slots.push(set.slots[0]);
-    }
+    // (never a lone instance, nor none: the node renderer reads each instance’s moment only when there are
+    // two or more, and a set built with one or none (a warm-up compiles the hidden ones too) read the
+    // influences this mesh has none of, and failed: a page error at the station and the boats. So a lone
+    // place has a spare and an empty set two, unseen, at no size)
+    for (let i = n; i < spareTo(n); i++) mesh.setMatrixAt(i, m4.makeScale(0, 0, 0));
+    if (n === 1) set.slots.push(set.slots[0]);
     if (set.trims) set.trims.needsUpdate = true;
-    mesh.count = n === 1 && mesh.instanceMatrix.count > 1 ? 2 : n;
+    mesh.count = Math.max(n, spareTo(n));
     mesh.visible = n > 0;
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
@@ -495,7 +497,8 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
       const len = n;
       const morph = new Float32Array(len * cap);
       mesh.morphTexture = new THREE.DataTexture(morph, len, cap, THREE.RedFormat, THREE.FloatType);
-      mesh.count = 0;
+      for (let i = 0; i < 2; i++) mesh.setMatrixAt(i, m4.makeScale(0, 0, 0));
+      mesh.count = 2; // (two, unseen, until it is laid out: see matrices)
       mesh.visible = false;
       mesh.castShadow = false;
       mesh.receiveShadow = true;
