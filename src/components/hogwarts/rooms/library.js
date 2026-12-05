@@ -19,7 +19,7 @@ import { createWindows } from './parts/glass';
 import { figure } from '../cast/figures';
 import { chandelier, dressBox } from './common/dress';
 import { hangWall } from './paintings/hung';
-import { bust } from './dressing/bust';
+import { busts } from './dressing/bust';
 
 const W = 9; // m from the aisle’s middle to the side walls
 const L = 20; // m from the middle to the end walls
@@ -65,7 +65,7 @@ export default commonRoom({
     desk: { at: [2.2, 1.5, 12.4], look: [5.6, 1.4, 15.4] },
     restricted: { at: [0, 1.5, -10.6], look: [0, 1.4, -18] },
   },
-  make(kit, { renderer, group, rt, props, tell, toast, place }) {
+  make(kit, { renderer, group, rt, props, tell, toast, place, load }) {
     // the hall: dressed stone, a ribbed ceiling of dark timber, flags underfoot
     kit.box('ashlar', -W - 0.5, 0, 0, 1, H, L * 2 + 2);
     kit.box('ashlar', W + 0.5, 0, 0, 1, H, L * 2 + 2);
@@ -161,14 +161,16 @@ export default commonRoom({
     // over the stacks, both long walls: the maps and the skies the books are about, the librarians who kept them
     for (const sd of [-1, 1])
       hangWall(kit, { id: `library:${sd}`, at: [sd * (W - 0.07), 0, 0], ry: -sd * (Math.PI / 2), u0: -L + 2.5, u1: L - 1.5, v0: 4.6, v1: H - 1.1, seed: 23 + sd, min: 0.8, max: 2.2, gap: 0.4, kinds: ['map', 'stars', 'portrait', 'portrait', 'botany'], fine: false });
-    bust(kit, { at: [-2.6, 0, L - 1.2], ry: Math.PI });
-    bust(kit, { at: [2.6, 0, L - 1.2], ry: Math.PI });
+    // (the two scholars in marble either side of the way in, looking down the stacks)
+    const scholars = busts(kit, [{ at: [-2.6, 0, L - 1.2], ry: Math.PI }, { at: [2.6, 0, L - 1.2], ry: Math.PI }], { load });
+    group.add(scholars.group);
     let warned = false;
     let shrieks = 0;
     let night = Boolean(props.night);
     const house = props.house ?? 'none';
     const page = PAGES[house] ?? PAGES.none;
     return {
+      ready: scholars.ready,
       tapers,
       live: [
         {
@@ -185,6 +187,7 @@ export default commonRoom({
           },
           dispose() {
             pince.dispose();
+            scholars.dispose();
             books.dispose();
             old.dispose();
             windows.dispose();

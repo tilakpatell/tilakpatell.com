@@ -434,6 +434,7 @@ export async function create(canvas, ctx) {
 
   let lowered = false;
   let frames = 0;
+  let lastNow = 0; // (the last frame's `now`, for the party's walk)
   // the universe's shaders and textures go up to the chip while you're still at the gate
   let disposed = false;
   uni.ready.then(() => !disposed && renderer.compileAsync?.(uni.scene, camera)).catch(() => {});
@@ -552,12 +553,16 @@ export async function create(canvas, ctx) {
       const dt = Math.min(0.05, ms / 1000);
       const wall = Math.min(0.25, ms / 1000); // the crossing keeps to the clock, however slow the frames
       const t = now / 1000;
+      // the party's walk keeps to the clock: useScene hands a frame 50 ms at
+      // most, so a slow device's frame is read off `now` instead (to 0.25 s)
+      const pace = lastNow && now > lastNow ? Math.min(0.25, (now - lastNow) / 1000) : dt;
+      lastNow = now;
       if (gl.ratio !== ratio) {
         ratio = gl.ratio;
         sizePost();
       }
       idle += dt;
-      const party = stage.frame(dt, wall);
+      const party = stage.frame(dt, wall, pace);
       if (party.island) arriveInUniverse();
       if (partyScreen) {
         const q = party.own ? stage.quad(el.clientWidth, el.clientHeight) : null;

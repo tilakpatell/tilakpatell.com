@@ -4,9 +4,12 @@
 // strings of things (marigold garlands, fairy lights) as one draw a string.
 //
 // createKit({ bead }) → { mat(name, opts), glow(name, hex, k), add(shape, mat, at),
-//   addGeo(geo, mat, at), beads(points, hexes, r, glow), build(parent), keep, dispose }
+//   addGeo(geo, mat, at), beads(points, hexes, r, glow), near(eye, reach),
+//   build(parent), keep, dispose }
 //   (`bead`: how round a bead is, its icosahedron's detail: 1, eighty
-//   triangles; 0, twenty, for low detail, where a bead is a few pixels)
+//   triangles; 0, twenty, for low detail, where a bead is a few pixels;
+//   near() gives a string within `reach` metres of the eye the eighty, so a
+//   garland walked up to is flowers and not polyhedra)
 // `at`: { p: [x, y, z], r: [x, y, z], s: [x, y, z] | number }; shapes are
 // a metre across: 'box', 'cyl', 'cone', 'sphere', 'half' (a dome), 'ring'
 // neonSign(kit, lines, opts) → a mesh: tubes of light on a dark board
@@ -31,6 +34,8 @@ const plain = (g) => {
   return out;
 };
 
+const NEAR = 3; // metres from a low string's bounds to the eye where its beads round out
+
 export function createKit({ bead = 1 } = {}) {
   const own = [];
   const keep = (x) => (own.push(x), x);
@@ -42,6 +47,8 @@ export function createKit({ bead = 1 } = {}) {
   const e = new THREE.Euler();
   const pos = new THREE.Vector3();
   const scl = new THREE.Vector3();
+  const strings = []; // (the low strings, for near())
+  const sphere = new THREE.Sphere();
   const matrixOf = (at = {}) => {
     const s = at.s ?? 1;
     const r = at.r ?? [0, 0, 0];
@@ -83,7 +90,20 @@ export function createKit({ bead = 1 } = {}) {
         if (glowK) c.multiplyScalar(glowK);
         im.setColorAt(i, c);
       });
+      if (bead < 1) {
+        im.computeBoundingSphere();
+        strings.push(im);
+      }
       return im;
+    },
+    // the low strings near the eye, rounder; the rest as they were
+    near(eye, reach = NEAR) {
+      if (!strings.length) return;
+      unit.fine ??= keep(new THREE.IcosahedronGeometry(1, 1));
+      for (const im of strings) {
+        sphere.copy(im.boundingSphere).applyMatrix4(im.matrixWorld);
+        im.geometry = sphere.distanceToPoint(eye) < reach ? unit.fine : unit.bead;
+      }
     },
     // every still piece, one mesh for each material
     build(parent) {
