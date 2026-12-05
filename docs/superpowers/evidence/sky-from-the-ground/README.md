@@ -78,4 +78,12 @@ The dome itself, as `scripts/twin-parity.mjs` draws it on the node renderer (lef
 
 Both renderers agree after as before: `surface:sky:bespin` 52.7 dB and `surface:sky:desert` 52.6 dB, none off.
 
-SURFACES
+In the world, Coruscant’s dusk (stars 0.25), the upper sky cropped at full size, before and after:
+
+![Coruscant’s stars, before and after](surface-coruscant.jpg)
+
+Coruscant’s frames are the same before and after, to the triangle (the shot holds the clock and seeds the random numbers): 1,089 draw calls and 2,617,303 triangles at the landing, 843 and 2,637,375 to the side, 941 and 2,699,801 looking up.
+
+The low tier and a phone’s width, the planet flight after:
+
+![low tier, dusk](flight-low.jpg) ![a phone, dusk](flight-phone.jpg)
