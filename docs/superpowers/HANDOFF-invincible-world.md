@@ -205,3 +205,8 @@ The owner's word: the world is to be rebuilt from his own packs, not painted and
 - The suburb's streets are laid the same way (`paving.js`'s `suburb`): a 6 m road and 3 m pavements inside its 12 m streets, 7 m asphalt squares, the kit's broken white line, a rounded corner on every block. Low tier there: `suburb` 1.445 M / 177.
 
 Not done: stop lines and lane arrows; the bridges' decks (the sky and water lane); the shopfronts are still `streetLifeKit.js`'s code shapes, to be the kit's ground floors next.
+
+## The cast drawn only where it can be seen (2026-12-05)
+
+A rigged figure is never culled by three, so every one of the cast in the scene (Mark, Dad, Eve, the plaza's six civilians: about 165 k triangles) was drawn each frame and again into the shadow map, wherever it stood. `world/figureCull.js` shows each figure's mesh only within its tier's reach (260 m on low) and inside the view, with 8 m of room for a cape or a shadow; the holders' own `visible` stays the game's. Low tier after: `street` 1.356 M (was 1.479 M), `brick` 1.364 M, `high` 1.296 M, `suburb` 1.324 M. `CHARS=1` on `scripts/inv-world-check.mjs` lists every figure and whether it draws.
+

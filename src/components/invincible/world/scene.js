@@ -28,6 +28,7 @@ import { buildLife } from './life';
 import { createSkyLife } from './skyLifeKit';
 import { createWaterLife } from './waterLifeKit';
 import { createFleet } from './cars';
+import { createFigureCull } from './figureCull';
 import { LINES } from './lines';
 import { createNpcs } from './npcs';
 import { buildHall } from './hall';
@@ -75,6 +76,8 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
 
   const ground = buildGround(world, { small });
   const fleet = createFleet({ tier: engine.tier }); // the cars as models, the traffic's and the kerbs' (./cars.js)
+  // the cast drawn only where it can be seen (./figureCull.js)
+  const figureCull = createFigureCull(scene, { tier: engine.tier });
   const city = buildCity(world, { small, tier: engine.tier, fleet });
   const landmarks = await buildLandmarks(world, city.uniforms);
   scene.add(ground.group, city.group, landmarks.group);
@@ -813,6 +816,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
       }
       props.update(sim.getaway, frameDt);
       fleet.begin(camera);
+      figureCull.update(camera, frameDt);
       // (no traffic to speak of from up where the clouds are)
       life.group.visible = dim.crowd !== 'none'; // (the burnt and the drowned city: no traffic, nobody on the pavements)
       if ((h.p[1] < 2200 || scare.length) && life.group.visible) {
