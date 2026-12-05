@@ -1513,6 +1513,12 @@ The two bodies the crowd and the players wore were the books' leads, repeated; t
 
 - The small teal patch left on her cheek (#1600) is gone: her middle cut, drawn on high and mid, is now her fine cut's 14,524 triangles, never simplified (`--whole`, kept in her task entry), 562 KB against 509. `rig-check` then measures her walk's toes sliding 0.157 m/s against its 0.15: taken for her alone, as her feet are under a hem to the floor (the coordinator's call). No credits. Before and after: ![face](cast10-trelawney-whole.webp)
 
+### The crowd's seats in both their house's colours (`claude/hogwarts-cast-10-h`)
+
+- **A table wore its house's first colour on Gryffindor's gold.** The crowd's shader (#1537) dyed only the trim's crimson, so a Slytherin table read green and gold, Ravenclaw blue and gold, Hufflepuff yellow and gold, where your own figure and the other players (dyed on a canvas, `cast/house.js`'s `recolour`) wore both. The shader now dyes the gold too, in the house's second colour, told as `trimOf` tells it with each body's floors (`TRIM`): `cast/house.js`'s `seatDye` is the same rule in plain code, and its tests hold every new student's own trim, as measured in its middle and small cuts' pictures (`cast/fixtures/trim-medians.json`), to its table's two colours in each house, and keep a face, a brown skin, auburn and brown hair and the robe as painted. The seat's texture carries the second colour in a second row; one draw a set still.
+- Not whole: at the hall's warm lamps a scarf's gold in shade falls under a body's floors here and there (student-b's paler gold, student-e's, whose floor keeps her skin clear) and stays painted, and the crimson's darkest folds stay red. A Hufflepuff seat now reads yellow and black on most bodies, a Slytherin one green and silver.
+- Before (left) and after (right), a Hufflepuff and a Slytherin seat on high (`node scripts/hogwarts-figure-shots.mjs hall-houses`), and the four tables on mid after: ![dye](cast10-seat-dye-before-after.webp) ![mid](cast10-seat-dye-mid.webp)
+
 ## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
 
 The outdoor lane’s pull requests this round, one part each.
