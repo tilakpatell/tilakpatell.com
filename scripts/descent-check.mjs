@@ -113,15 +113,18 @@ if (gas) {
 const rock = (await findBody('rock')).found;
 ok(Boolean(rock), `a rocky body found (${rock})`);
 if (rock) {
-  ok(await page.evaluate((id) => window.__universeDebug.landing.diveAt(id, 20), rock), `${rock}: put just off its air at the boost`);
+  // (the boost held first: put in at 20, over what the drive allows, the ship is pulled down
+  // hard till it's boosting, and one slow frame before the keys land can take it under
+  // ENTRY.fast short of the air, which is then a landing)
   await page.keyboard.down('w');
   await page.keyboard.down('Shift');
+  ok(await page.evaluate((id) => window.__universeDebug.landing.diveAt(id, 20), rock), `${rock}: put just off its air at the boost`);
   const hit = await until(() => Boolean(window.__universeDebug.state.crash) || Boolean(window.__universe().diving));
   await page.keyboard.up('Shift');
   await page.keyboard.up('w');
   const c = await page.evaluate(() => {
     const k = window.__universeDebug.state.crash;
-    return k && { id: k.id, kind: k.kind, gen: k.gen, surface: Boolean(k.surface) };
+    return k ? { id: k.id, kind: k.kind, gen: k.gen, surface: Boolean(k.surface) } : { diving: window.__universe().diving };
   });
   ok(hit && c?.id === rock && c.gen && c.surface && c.kind !== 'giant', `${rock}: at the boost, a crash with its surface to lay its crater on (${JSON.stringify(c)})`);
   if (await until(() => (window.__universeDebug.state.crash?.age ?? 9) >= 0.8)) await shot('rock-crater');

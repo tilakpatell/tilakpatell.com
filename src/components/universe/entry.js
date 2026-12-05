@@ -265,28 +265,41 @@ export function divePath({ nE, hE, nS, R, track = null }) {
 // Down into a body nothing comes down on (a giant: there's no ground under its
 // clouds; a pocket universe's planet, which nothing lands on): its air takes
 // the ship as a landing's does, but there's no spot to slow to. On round
-// toward a spot a little ahead at an even pace, and down, slowly at first and
-// then steeper and steeper, into the cloud tops or the ground T seconds on,
-// where the crash takes it (scene.js's startCrash). The show plays the burn
-// and the cloud deck coming up at it, never the white-out: the crash is to be
-// seen. `arc` (radians round the planet, least and most) is as far as a ship
-// at `speed` would go over `reach` of the T.
+// the way it was heading, as fast as it came, and down as fast as it was
+// sinking, then steeper and steeper, into the cloud tops or the ground T
+// seconds on, where the crash takes it (scene.js's startCrash). The show plays
+// the burn and the cloud deck coming up at it, never the white-out: the crash
+// is to be seen. `arc` (radians round the planet, least and most) is as far
+// as a ship going `along` the ground would go over `reach` of the T.
 export const CRUSH = { T: 1.8, arc: [0.02, 0.3], reach: 0.5 };
 
 // The way down into it, in the planet's frame, as divePath's: from where it
 // went in (nE, hE above the ground) round the great circle the way it was
-// going (`track`) and down to the ground at T, held there after. Its height
-// falls as hE × (1 − g²), g the share of T: level at first, plunging at the
-// end, and never under the ground. { T, at(t) → { n, h, p, done } }
+// going (`track`) and down to the ground at T, held there after. It sets off
+// as the ship was flying, so nothing jumps the frame the air takes it: round
+// at the pace it was going along the ground, slowing as it turns down (the
+// share of the way round covered goes c·g + (1 − c)·g², g the share of T,
+// c ≤ 2 matching its pace there), and down at the pace it was sinking at, no
+// faster than an even fall to the ground, then steeper (the height falls as
+// hE × (1 − b·g − (1 − b)·g²), b ≤ 1 matching its sink): steepening to the end,
+// and never under the ground. `speed` is the ship's, `track` its way.
+// { T, at(t) → { n, h, p, done } }
 export function crushPath({ nE, hE, R, track = null, speed = 0 }) {
   const from = unit(nE);
   const ahead = facingAlong(from, track ?? [0, 1, 0]);
-  const theta = clamp((speed * CRUSH.T * CRUSH.reach) / R, CRUSH.arc[0], CRUSH.arc[1]);
+  const way = track && len(track) > 1e-9 ? unit(track) : null;
+  // its pace in, and along the ground
+  const sink = way ? Math.max(0, -dot(way, from)) * speed : 0;
+  const along = way ? len(add(way, scale(from, -dot(way, from)))) * speed : 0;
+  const h0 = Math.max(0, hE);
+  const theta = clamp((along * CRUSH.T * CRUSH.reach) / (R + h0), CRUSH.arc[0], CRUSH.arc[1]);
+  const c = clamp((along * CRUSH.T) / ((R + h0) * theta), 0, 2);
+  const b = h0 > 1e-9 ? clamp((sink * CRUSH.T) / h0, 0, 1) : 0;
   const axis = unit(cross(from, ahead));
   const at = (t) => {
     const g = clamp(t / CRUSH.T, 0, 1);
-    const n = unit(about(from, axis, theta * g));
-    const h = Math.max(0, hE) * (1 - g * g);
+    const n = unit(about(from, axis, theta * (c * g + (1 - c) * g * g)));
+    const h = h0 * Math.max(0, 1 - b * g - (1 - b) * g * g);
     return { n, h, p: scale(n, R + h), done: g >= 1 };
   };
   return { T: CRUSH.T, at };
