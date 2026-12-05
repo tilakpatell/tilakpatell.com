@@ -2,7 +2,7 @@
 
 5 December 2026. The owner’s ask: “The overall site cohesiveness and switching and GUI and settings need work and an overhaul to make it very good: how we integrate first against repeated visitors coming back, then classic against universe.”
 
-This is the shape of the answer and who builds which part. Three lanes run at once, each in its own session, each into the branch `claude/tender-ptolemy-efs9o8`; that branch is one pull request to `main`.
+This is the shape of the answer and who builds which part. Four lanes run at once, each in its own session, each into the branch `claude/tender-ptolemy-efs9o8`; that branch is one pull request to `main`.
 
 ## What a visitor meets today (shot on `main`, 5 December)
 
@@ -73,6 +73,22 @@ The nav keeps the colour dot and the sun and moon as shortcuts (they are one cli
 
 `settings.js` stays pure and tested; a new field (the mode, say) follows the file’s pattern (kept in `tp-settings`, the older key written too, the older key winning on read).
 
+## 4. Every device (lane D, and a bar for every lane)
+
+The owner, the same day: “See how to make it look amazing and work amazing for devices.”
+
+The site is held to device classes, not breakpoints:
+
+| device | what it gets | what good means |
+| --- | --- | --- |
+| a phone in one hand (360×640, 390×844, and on its side) | the classic site; the universe offered, never in the way | thumb reach, actions near the bottom, 44 px hit areas, no hover-only meaning, safe areas, a welcome that is a welcome |
+| a tablet by touch (820×1180, 1180×820) | both views; the universe by touch | room used, 44 px hit areas, the map’s chrome clear of the sticks and thumbs |
+| a short laptop (1280×720) | both views | nothing that matters under the fold of a sheet or a welcome; sheets fit the height |
+| a desktop (1440×900, 1920×1080) and an ultrawide (2560×1080) | both views | the room used with intent; prose held to `--measure`; chrome neither stranded in a corner nor stretched thin |
+
+- `scripts/devices-check.mjs` (lane D) opens that matrix against the classic pages, the shell’s overlays (the menu, the guide, ⌘K, the settings sheet), the map and a world’s light page, in light and dark, and fails on: the document overflowing sideways, a control under its hit size, fixed things overlapping, text clipped or under a notch, body text under 14 px on a phone, a console error. It is run on each lane and again on the merged branch.
+- Lane D fixes the classic pages, the footer, the guide, the corner furniture, the phone’s welcome (`components/handheld`) and the worlds’ cards. Lanes A, B and C hold their own surfaces to the same table.
+
 ## What every lane keeps
 
 - `docs/health/RULES.md` (layers, size, tests beside the file, the UI rules: tokens, the 4 px grid, one drawing per concept, one word per thing, text over 3D on glass, British spelling, curly quotes, sentence case) and `.claude/skills/autopilot/SKILL.md`’s standing rules. Use `design-taste-frontend` for anything laid out and `test-driven-development` for any rule.
@@ -95,3 +111,5 @@ The contract between lanes is small and already on the branch: `lib/view.js`’s
 ## Done means
 
 A first visit meets the welcome once. A return lands where it chose with nothing to press. The switch is in the same corner of the classic site and the map, tells the truth in a world, and one click each way keeps your place. Every setting the site keeps is in one panel, in the same order in the gear’s sheet and the universe’s menu, and that panel says which view the site opens in and lets a visitor replay the intro or start over.
+
+On every device in section 4’s table the same holds, and `scripts/devices-check.mjs` says so on the merged branch.
