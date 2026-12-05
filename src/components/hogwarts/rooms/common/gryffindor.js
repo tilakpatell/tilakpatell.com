@@ -83,13 +83,13 @@ function inglenook(kit, { at, ry, w = 3.4, h = 2.2, d = 1.4 }) {
   for (const x of [-1, 1]) {
     f.box('oak', x * (w / 2 - 0.3), 0.18, -d / 2 + 0.05, 0.5, 0.3, d - 0.3);
     f.box('darkoak', x * (w / 2 - 0.05), 0.48, -d / 2 + 0.05, 0.06, 1.1, d - 0.3);
-    f.add(kit.paint(RED, { rough: 0.95, scan: 'adobe', metres: 0.5, strength: 0.3 }), new THREE.BoxGeometry(0.44, 0.08, d - 0.36), { x: x * (w / 2 - 0.3), y: 0.52, z: -d / 2 + 0.05 });
+    f.add(kit.cloth(RED), new THREE.BoxGeometry(0.44, 0.08, d - 0.36), { x: x * (w / 2 - 0.3), y: 0.52, z: -d / 2 + 0.05 });
   }
   // the fender: a brass rail on short posts round the front, a padded top to sit on
   const fender = kit.paint('#c08a3a', { rough: 0.3, metal: 0.95 });
   for (const x of [-w / 2 + 0.1, -w / 4, 0, w / 4, w / 2 - 0.1]) f.cyl(fender, x, 0, 0.95, 0.025, 0.025, 0.42, { seg: 6 });
   for (const x of [-w / 2 + 0.1, w / 2 - 0.1]) f.cyl(fender, x, 0, 0.45, 0.025, 0.025, 0.42, { seg: 6 });
-  f.box(kit.paint('#5a1418', { rough: 0.9, scan: 'adobe', metres: 0.5, strength: 0.3 }), 0, 0.42, 0.95, w, 0.1, 0.2);
+  f.box(kit.cloth('#5a1418', { rough: 0.9 }), 0, 0.42, 0.95, w, 0.1, 0.2);
   for (const x of [-1, 1]) f.box(fender, x * (w / 2 - 0.1), 0.42, 0.7, 0.2, 0.06, 0.5);
   const [x, z] = f.to(0, -0.5);
   return { fireAt: [x, at[1] + 0.3, z], brick };

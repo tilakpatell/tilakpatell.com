@@ -121,7 +121,7 @@ export function teacher({ rt, who, cast = who, at, yaw = 0, base = null, spot, p
 // A limewashed wall, the stone under it showing through the wash in patches (the plaster scan read strongly,
 // at a small repeat), for a room that is plastered rather than bare stone; and a stone plinth round its foot,
 // the coursed blocks the castle is built of, so a plastered wall has stone to it at the height the eye passes
-export const limewash = (kit, hex = '#cfc4ad') => kit.paint(hex, { rough: 0.95, scan: 'adobe', metres: 1.6, strength: 1.0 });
+export const limewash = (kit, hex = '#cfc4ad') => kit.paint(hex, { rough: 0.95, scan: 'adobe', metres: 1.6, strength: 1.0, wash: { top: 4 } });
 export function plinth(kit, { W, L, h = 0.9, walls = 'nsew', skip = {} }) {
   const run = (k, from, to) => {
     const mid = (from + to) / 2;

@@ -54,7 +54,8 @@ function round(house, { r, h, wall, roof }) {
     spawn: { at: [0, 0, r - 1.3], yaw: 0 },
     bed: myFoot,
     bedName: 'Your four-poster',
-    light: house === 'gryffindor' ? { tone: 0.4, hemi: [0xffc890, 0x2a1810, 0.7], points: [[0, 1.2, 0, 0xff8a40, 9], [0, 2.6, -r + 1, 0xffb070, 4]] } : { tone: 0.3, hemi: [0xffe6b0, 0x3a2a14, 1.0], points: [[0, 2, 0, 0xffc070, 6], [-2, 1.6, -2, 0xffd090, 4]] },
+    // (Gryffindor's: the stove's amber and a candle's, not one orange over the red hangings; and the night at its window, cool)
+    light: house === 'gryffindor' ? { tone: 0.4, hemi: [0xffd4a8, 0x2a1810, 0.7], points: [[0, 1.2, 0, 0xffa860, 8], [0, 2.6, -r + 1, 0xffc890, 4], [Math.sin(mine) * (r - 0.8), 2.0, Math.cos(mine) * (r - 0.8), 0x9fb4e0, 2]] } : { tone: 0.3, hemi: [0xffe6b0, 0x3a2a14, 1.0], points: [[0, 2, 0, 0xffc070, 6], [-2, 1.6, -2, 0xffd090, 4]] },
     full: house === 'gryffindor' ? 0.9 : 1.1,
     poses: { beds: { at: [0, 1.5, r - 1.3], look: [0, 1.2, -r] } },
     make(kit, { group, props, toast, renderer }) {
@@ -238,7 +239,7 @@ function ravenclaw() {
       dome.scale(1, 1.6 / (r + 0.3), 1);
       inward(dome);
       dome.translate(0, H, 0);
-      kit.add(kit.paint('#141c3a', { rough: 0.9 }), dome);
+      kit.add(kit.paint('#141c3a', { rough: 0.9, wash: { top: 99, amp: 0.8 } }), dome);
       const tapers = [];
       beds.forEach((a, i) => {
         fourPoster(kit, { at: [Math.sin(a) * (r - 1.2), 0, Math.cos(a) * (r - 1.2)], ry: a + Math.PI, hangings: BLUE, quilt: BRONZE });
@@ -262,7 +263,9 @@ function ravenclaw() {
           { id: 'trunk', at: [Math.sin(beds[1]) * (r - 3.1), Math.cos(beds[1]) * (r - 3.1)], r: 0.9, verb: 'Open', name: 'Your trunk', act: () => toast(trunkSays(props)) },
           { id: 'down', at: [0, r - 0.7], r: 1.2, verb: 'Go', name: DORMS.ravenclaw.from, to: 'ravenclaw' },
         ],
-        hangs: [],
+        // (a picture over each bed’s head, clear of its tester: the walls between the windows were bare; not on low,
+        // which draws no more than it did)
+        hangs: kit.tier === 'low' ? [] : [2, 4, 6].map((i) => ({ at: [sides[i].at[0], 3.05, sides[i].at[1]], ry: sides[i].ry, w: 0.8, h: 0.75 })),
       };
     },
   });

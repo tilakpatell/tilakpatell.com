@@ -112,12 +112,12 @@ export function curtain(kit, { at, ry = 0, w = 0.7, h = 3, colour = '#7a1c22', s
   }
   g.translate(0, -h / 2, 0.06);
   g.computeVertexNormals();
-  kit.add(kit.paint(colour, { rough: 0.95, side: THREE.DoubleSide }), g, { at, ry });
+  kit.add(kit.cloth(colour, { side: THREE.DoubleSide, sheen: 0.45 }), g, { at, ry });
   kit.cyl('brass', at[0], at[1] + 0.03, at[2], 0.015, 0.015, w + 0.2, { seg: 6, rz: Math.PI / 2, ry });
 }
 
 export function cushion(kit, { at, ry = 0, colour = '#c9a24a', s = 0.42 }) {
-  kit.add(kit.paint(colour, { rough: 0.95 }), new RoundedBoxGeometry(s, s * 0.34, s, 3, s * 0.16), { at, ry, rx: 0.25 });
+  kit.add(kit.cloth(colour, { sheen: 0.45 }), new RoundedBoxGeometry(s, s * 0.34, s, 3, s * 0.16), { at, ry, rx: 0.25 });
 }
 
 export function bookpile(kit, { at, n = 3, ry = 0, seed = 1 }) {
