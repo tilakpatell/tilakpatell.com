@@ -71,6 +71,9 @@ const SHOTS = {
   levy: { drive: [['dim', 'burnt'], ['go', [40, 60, 200], Math.PI, 'air'], ['wait', 1500]], time: 'night', pitch: -0.2 },
   cavalry: { drive: [['go', [22, 9, 46], Math.PI, 'air'], ['spawn', 'mauler', 4, [22, 0, 24]], ['wait', 4500]], pitch: -0.22 },
   curb: { p: [44, 3, 120], mode: 'air', yaw: Math.PI, pitch: -0.12 },
+  // the streets lived in (./streetLifeKit.js): the kerb's parked cars and the shops' awnings from the pavement, and the shops lit at night
+  shops: { p: [47.5, 2.2, 148], mode: 'air', yaw: Math.PI * 0.86, pitch: -0.06 },
+  shopsnight: { p: [47.5, 2.2, 148], mode: 'air', yaw: Math.PI * 0.86, pitch: -0.06, time: 'night' },
   // the outer city's brick blocks as the Downtown City MegaKit's tenements (./streetKit.js): from the street, from over them, at night
   brick: { p: [768, 3, 772], mode: 'air', yaw: -2.64, pitch: -0.04 },
   brickhigh: { p: [810, 95, 830], mode: 'air', yaw: -2.4, pitch: -0.55 },
@@ -86,7 +89,7 @@ const SHOTS = {
   // the sky and the water alive (./skyLife.js, ./waterLife.js): the beach by the pier, the river south from the third bridge, the birds and the helicopter over downtown, the marina and the sea
   beach: { p: [-30, 4, 2180], mode: 'air', yaw: -Math.PI * 0.45, pitch: -0.08 },
   riverbridge: { p: [1150, 9, 372], mode: 'air', yaw: 0, pitch: -0.06 },
-  birds: { follow: 'birds', back: 30, up: -7, turn: 0.4, pitch: 0.2 },
+  birds: { follow: 'gulls', back: 26, up: 3, side: 8, turn: 0.35, pitch: 0.04 }, // (the river's gulls: their ring keeps the frame over the open water, whatever the clock)
   heli: { follow: 'heli', back: 34, up: 6, turn: 0.6, pitch: -0.1 },
   helinight: { follow: 'heli', back: 60, up: 20, turn: 1.2, pitch: -0.35, time: 'night' },
   harbour: { p: [1300, 35, 2440], mode: 'air', yaw: Math.PI * 0.8, pitch: -0.14 },

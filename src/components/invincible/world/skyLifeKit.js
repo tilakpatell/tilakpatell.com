@@ -362,8 +362,9 @@ export function createSkyLife(world, { tier = 'medium' } = {}) {
         const h = heliAt(sky);
         return { p: new THREE.Vector3(...h.p), v: new THREE.Vector3(Math.sin(h.yaw), 0, Math.cos(h.yaw)) };
       }
-      if (what === 'birds') {
-        const f = sky.flocks[0];
+      if (what === 'birds' || what === 'gulls') {
+        // (the first flock, the pigeons; or the river's gulls, whose ring stays over the open water)
+        const f = what === 'gulls' ? sky.flocks.find((q) => q.kind === 'gull') : sky.flocks[0];
         return { p: new THREE.Vector3(...f.mid), v: new THREE.Vector3(f.v[0], 0, f.v[2]) };
       }
       if (what === 'skier') {

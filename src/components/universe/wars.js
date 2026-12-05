@@ -24,7 +24,8 @@
 // the galaxy's set pieces fly round the same ones).
 
 import { paced } from './ship';
-import { POSITIONS } from './layout';
+import { LAID } from './layout';
+import { ride } from './worldsNow';
 import { SPREAD } from './scale';
 
 const rebels = {
@@ -149,14 +150,15 @@ const cartel = {
 // were then (the places the spread to six had them at, BEFORE, less the
 // spread: x and z by SPREAD, the height by half); the line moves as far as
 // its planet has moved since (out to its neighbourhood: neighbourhoods.js),
-// so a war is still fought round its own world and keeps its length
+// so a war is still fought round its own world and keeps its length. A world
+// that goes round its star (systems.js) takes its line round with it
 const BEFORE = {
   starwars: [11390.82501698929, 942.447502984844, 3774.798727393413],
   rickmorty: [-4094.8708028094215, -971.266441023851, -25533.73519695657],
   breakingbad: [21237.72445493696, 470.58708124583785, -5345.003271857984],
 };
 const moved = (id, p) => {
-  const [x, y, z] = POSITIONS[id];
+  const [x, y, z] = LAID[id];
   const [bx, by, bz] = BEFORE[id];
   return [p[0] + x - bx / SPREAD, p[1] + y - by / 2, p[2] + z - bz / SPREAD];
 };
@@ -164,7 +166,8 @@ const line = (a, b, names, by) => {
   const [from, to] = [moved(by, a), moved(by, b)];
   return names.map(([id, name], i) => {
     const k = i / (names.length - 1);
-    return { id, name, at: from.map((v, j) => Math.round(v + (to[j] - v) * k)) };
+    // (and goes round with its world from here on, the same way out from its star: worldsNow.js)
+    return { id, name, at: ride(by, from.map((v, j) => Math.round(v + (to[j] - v) * k)), { turn: true }) };
   });
 };
 

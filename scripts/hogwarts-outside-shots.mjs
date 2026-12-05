@@ -28,6 +28,7 @@ export const POSES = [
   P('gateNight', 21.5, [101.5, 43, -144], [64, 48, -114]),
   P('porchNight', 21.5, [58, 45.7, 12], [53, 46.5, 10]),
   P('flagsClose', 15, [106, 84, -48], [90, 82, -64]),
+  P('sproutDoor', 15, [151.6, null, 48.6], [153.6, null, 52.85]),
   P('stair', 15, [-4, 35.7, 40.2], [-42, 48, 34]),
   P('roofBroom', 15, [40, 110, 60], [-20, 80, -20]),
   P('towersBroom', 15, [150, 140, 40], [-40, 120, -60]),
@@ -124,6 +125,8 @@ try {
         [pose, village],
       );
       const calls = await still(page);
+      // (and the ground's scans, which wait on the world's first frames since the deferred load: EXTRA seconds more)
+      await page.waitForTimeout(Number(process.env.EXTRA ?? 20) * 1000);
       const s = await page.evaluate(() => window.__HOGWARTS__.state());
       const style = await page.addStyleTag({ content: 'header, nav, .hud, .hw-hud, [class*="hud"], .guide-fab, .tier-chip { visibility: hidden !important; }' });
       await page.waitForTimeout(400);

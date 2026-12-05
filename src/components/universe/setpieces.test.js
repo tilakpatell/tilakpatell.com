@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { STAR_DESTROYER, createSetPieces, destroyerSpot } from './setpieces';
+import { CAPITAL_WAIT, STAR_DESTROYER, createSetPieces, destroyerSpot } from './setpieces';
+import { ARRIVAL, arrivalHeading } from './capitalRules';
+import { FOV, chaseDist } from './flight';
 import { GOALS, SOLIDS, parkAt } from './ship';
 import { ORDER } from './layout';
 import { RIFT_R } from './nav';
@@ -8,11 +10,38 @@ import { RIFT_R } from './nav';
 const clear = (spot) => SOLIDS.every((o) => Math.hypot(spot[0] - o.at[0], spot[1] - o.at[1], spot[2] - o.at[2]) > o.r + STAR_DESTROYER * 0.6);
 
 describe('where the Star Destroyer drops in', () => {
-  it('ahead of the ship and off to the side asked, in open space', () => {
+  it('ahead of the ship, below it and off to the side asked, in open space', () => {
     const ship = { x: 0, y: 0, z: 1000, heading: 0 }; // facing −z, nothing near
-    const [x, , z] = destroyerSpot(ship, 1, []);
-    expect(z).toBeCloseTo(1000 - 28, 6);
-    expect(x).toBeCloseTo(10, 6);
+    const [x, y, z] = destroyerSpot(ship, 1, []);
+    expect(z).toBeCloseTo(1000 - ARRIVAL.ahead, 6);
+    expect(x).toBeCloseTo(ARRIVAL.aside, 6);
+    expect(y).toBeCloseTo(-ARRIVAL.below, 6);
+  });
+
+  it('comes in whole in the chase camera’s frame, its tower under your eye: its deck seen from above, not a slab edge on', () => {
+    // (the camera: chaseDist behind the ship and a little above, 34° tall, on a 16:9 screen)
+    const back = chaseDist();
+    const tan = Math.tan((FOV * Math.PI) / 360);
+    const aspect = 16 / 9;
+    for (const side of [-1, 1]) {
+      const ship = { x: 0, y: 0, z: 1000, heading: 0 };
+      const at = destroyerSpot(ship, side, []);
+      const h = arrivalHeading(ship.heading, side);
+      // its nose and stern, and its middle, as the camera sees them
+      const nose = [-Math.sin(h), -Math.cos(h)];
+      for (const k of [-0.5, 0, 0.5]) {
+        const px = at[0] + nose[0] * STAR_DESTROYER * k;
+        const depth = ship.z + back - (at[2] + nose[1] * STAR_DESTROYER * k);
+        expect(depth).toBeGreaterThan(0);
+        expect(Math.abs(px / depth), `${side} ${k}`).toBeLessThan(tan * aspect * 0.9); // (inside the frame's width, with a margin)
+      }
+      // looked down on: its bridge tower (its top about a seventh of its length over its middle) under your eye
+      expect(ship.y - at[1]).toBeGreaterThan(STAR_DESTROYER * 0.15);
+      // its bow turned toward you from straight across your way
+      const across = Math.abs(nose[0]);
+      expect(across).toBeLessThan(0.95);
+      expect(nose[1]).toBeGreaterThan(0); // (+z: back toward the ship, which faces −z)
+    }
   });
 
   it('never inside a station, planet or the sun, parked at any of them, either side', () => {
@@ -175,5 +204,106 @@ describe('a comet’s close pass', () => {
     const d = p.cometAt.distanceTo(new THREE.Vector3(ship.x, ship.y, ship.z));
     expect(d).toBeGreaterThan(120);
     expect(d).toBeLessThan(200);
+  });
+});
+
+describe('the capital ship comes as itself', () => {
+  const canvas = () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {}, strokeRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, clearRect() {} }) });
+  afterEach(() => vi.unstubAllGlobals());
+  const camera = new THREE.PerspectiveCamera();
+  const ship = { x: 1e6, y: 0, z: 0, heading: 0, speed: 0 };
+  // a fleet whose Star Destroyer is a model, here once `here` is set; till then
+  // make() hands out its stand-in built in code, a box taller than the model
+  const fleetOf = () => {
+    const f = { here: false, wanted: [], made: [] };
+    return Object.assign(f, {
+      isModel: (kind) => kind === 'destroyer',
+      loaded: (kind) => kind === 'destroyer' && f.here,
+      want(kinds) {
+        f.wanted.push(...kinds);
+      },
+      make() {
+        const group = new THREE.Group();
+        group.add(new THREE.Mesh(new THREE.BoxGeometry(0.3, f.here ? 0.2 : 0.4, 1), new THREE.MeshBasicMaterial()));
+        const m = { group, model: f.here, update() {}, dispose() {} };
+        f.made.push(m);
+        return m;
+      },
+    });
+  };
+  const made = (fleet, hulls = null) => {
+    vi.stubGlobal('document', { createElement: canvas });
+    const group = new THREE.Group();
+    const p = createSetPieces(group, { fleet, solids: () => [], hulls });
+    p.group = group;
+    p.run = (seconds) => {
+      for (let k = 0; k < Math.round(seconds / 0.25); k++) p.update(0.25, k * 0.25, camera, ship);
+    };
+    return p;
+  };
+  const drawn = (p) => p.group.children.filter((o) => o.isGroup && o.visible && o.children[0]?.isMesh && o.children[0].geometry.type === 'BoxGeometry');
+
+  it('waits for its model, and comes as it once it’s here', () => {
+    const fleet = fleetOf();
+    const p = made(fleet);
+    expect(p.destroyer(ship)).toBeNull();
+    expect(fleet.wanted).toContain('destroyer');
+    p.run(3);
+    expect(p.destroyer(ship)).toBeNull();
+    expect(fleet.made).toHaveLength(0);
+    fleet.here = true;
+    expect(p.destroyer(ship)).not.toBeNull();
+    expect(fleet.made.at(-1).model).toBe(true);
+    expect(drawn(p)).toEqual([fleet.made.at(-1).group]);
+  });
+
+  it('waits for its hit shapes too, when it’s hit on them', () => {
+    const fleet = fleetOf();
+    fleet.here = true;
+    let shapes = null;
+    const asked = [];
+    const p = made(fleet, { want: (kinds) => asked.push(...kinds), get: () => shapes });
+    expect(p.destroyer(ship)).toBeNull();
+    expect(asked).toContain('destroyer');
+    shapes = { rays: { count: 0 } }; // (any hull: the rules seat nothing on an empty one)
+    expect(p.destroyer(ship)).not.toBeNull();
+  });
+
+  it('a ship that’s only ever built comes at once', () => {
+    const fleet = fleetOf();
+    const p = made(fleet);
+    expect(p.destroyer(ship, 'fedcruiser')).not.toBeNull();
+  });
+
+  it('comes as its stand-in once it has waited CAPITAL_WAIT for a model that never lands', () => {
+    const fleet = fleetOf();
+    const p = made(fleet);
+    p.warm('destroyer');
+    p.run(CAPITAL_WAIT - 1);
+    expect(p.destroyer(ship)).toBeNull();
+    p.run(1.25);
+    expect(p.destroyer(ship)).not.toBeNull();
+    expect(fleet.made.at(-1).model).toBe(false);
+  });
+
+  it('takes the model in place of its stand-in when it lands mid-fight, its parts on the model’s top', () => {
+    const fleet = fleetOf();
+    const p = made(fleet);
+    p.warm('destroyer');
+    p.run(CAPITAL_WAIT + 0.25);
+    expect(p.destroyer(ship)).not.toBeNull();
+    p.run(1); // (out of the jump: here)
+    expect(p.capital.state).toBe('here');
+    const standIn = fleet.made.at(-1);
+    const dome = p.capital.parts[0].at[1] - p.capital.at[1];
+    fleet.here = true;
+    p.run(0.25);
+    const model = fleet.made.at(-1);
+    expect(model.model).toBe(true);
+    expect(standIn.group.parent).toBeNull();
+    expect(drawn(p)).toEqual([model.group]);
+    // (the stand-in's top was 0.2 of its length over its middle, the model's 0.1: the domes come down with it)
+    expect(p.capital.parts[0].at[1] - p.capital.at[1]).toBeCloseTo(dome - 0.1 * STAR_DESTROYER, 5);
+    expect(p.destroyerHere).toBe(true);
   });
 });

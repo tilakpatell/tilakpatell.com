@@ -78,14 +78,41 @@ export default commonRoom({
     for (const z of [cz - 0.64, cz + 0.64]) kit.box('darkoak', cx + 0.23, 0.8, z, 0.05, 1.0, 0.05);
     const glass = kit.glow('#cfe0ea', 0.12, { transparent: true, opacity: 0.18 });
     kit.box(glass, cx + 0.25, 0.83, cz, 0.005, 0.95, 1.24);
-    // (the teapot, the umbrella, the clock, the feather)
-    kit.add(kit.paint('#e8e0d0', { rough: 0.3 }), new THREE.SphereGeometry(0.09, 14, 10).scale(1, 0.8, 1), { at: [cx, 0.9, cz - 0.4] });
-    kit.cyl(kit.paint('#e8e0d0', { rough: 0.3 }), cx + 0.08, 0.9, cz - 0.4, 0.012, 0.02, 0.12, { seg: 6, rz: -0.8 });
-    kit.cyl(kit.paint('#1e2a4a', { rough: 0.8 }), cx, 0.83, cz + 0.1, 0.07, 0.015, 0.42, { seg: 10 });
-    kit.cyl('darkoak', cx, 1.25, cz + 0.1, 0.008, 0.008, 0.12, { seg: 5 });
-    kit.box('darkoak', cx, 1.33, cz - 0.3, 0.12, 0.2, 0.22);
-    kit.cyl(kit.paint('#f2ead8', { rough: 0.5 }), cx + 0.061, 1.45, cz - 0.3, 0.07, 0.07, 0.005, { seg: 18, rz: Math.PI / 2 });
-    kit.box(kit.paint('#f2f2f0', { rough: 0.8 }), cx, 1.34, cz + 0.35, 0.02, 0.004, 0.2, { ry: 0.5 });
+    // (the teapot, the umbrella, the clock, the feather: each big enough to tell from arm's length through the glass)
+    const china = kit.paint('#ece6da', { rough: 0.25 });
+    const lathe = (pts, seg) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+    // the teapot: a round body with a blue band, its lid and knob, a spout and a handle (bottom shelf)
+    const tp = [cx + 0.02, 0.83, cz - 0.38];
+    kit.add(china, lathe([[0.001, 0], [0.07, 0.0], [0.11, 0.05], [0.12, 0.1], [0.1, 0.16], [0.06, 0.18], [0.001, 0.18]], 16), { at: tp });
+    kit.cyl(kit.paint('#2a4a8a', { rough: 0.3 }), tp[0], tp[1] + 0.085, tp[2], 0.122, 0.122, 0.025, { seg: 16 });
+    kit.add(china, new THREE.SphereGeometry(0.02, 8, 6), { at: [tp[0], tp[1] + 0.2, tp[2]] });
+    kit.cyl(china, tp[0], tp[1] + 0.06, tp[2] - 0.11, 0.012, 0.022, 0.13, { seg: 8, rx: -0.9 });
+    kit.add(china, new THREE.TorusGeometry(0.045, 0.012, 6, 12, Math.PI * 1.3).rotateZ(-0.65), { at: [tp[0], tp[1] + 0.1, tp[2] + 0.11], ry: Math.PI / 2 });
+    // the umbrella, furled, leaning in its corner, its crook handle up
+    const um = [cx - 0.02, 0.83, cz + 0.42];
+    kit.cyl(kit.cloth('#1e2a4a', { sheen: 0.4 }), um[0], um[1] + 0.04, um[2], 0.045, 0.008, 0.32, { seg: 10, rx: 0.18 });
+    kit.cyl('darkoak', um[0], um[1], um[2], 0.006, 0.006, 0.42, { seg: 5, rx: 0.18 });
+    kit.add('darkoak', new THREE.TorusGeometry(0.03, 0.007, 5, 10, Math.PI), { at: [um[0], um[1] + 0.43, um[2] - 0.05], ry: Math.PI / 2 });
+    // the mantel clock: an oak case with a white face looking out, its hands at a time that isn't now (top shelf)
+    const ck = [cx + 0.02, 1.33, cz - 0.32];
+    kit.box('darkoak', ck[0], ck[1], ck[2], 0.12, 0.24, 0.2);
+    kit.add('darkoak', new THREE.CylinderGeometry(0.1, 0.1, 0.12, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(Math.PI / 2), { at: [ck[0], ck[1] + 0.24, ck[2]] });
+    kit.cyl(kit.paint('#f2ead8', { rough: 0.5 }), ck[0] + 0.061, ck[1] + 0.16, ck[2], 0.075, 0.075, 0.005, { seg: 18, rz: Math.PI / 2 });
+    kit.box('iron', ck[0] + 0.066, ck[1] + 0.16, ck[2] + 0.02, 0.004, 0.012, 0.05, { rx: 0.6 });
+    kit.box('iron', ck[0] + 0.067, ck[1] + 0.17, ck[2], 0.004, 0.06, 0.008, { rx: -0.3 });
+    kit.box('brass', ck[0], ck[1] - 0.005, ck[2], 0.14, 0.02, 0.22);
+    // the feather, long and white, on a little brass stand
+    const ft = [cx + 0.02, 1.33, cz + 0.32];
+    kit.cyl('brass', ft[0], ft[1], ft[2], 0.035, 0.04, 0.02, { seg: 10 });
+    kit.cyl('brass', ft[0], ft[1] + 0.02, ft[2], 0.004, 0.004, 0.08, { seg: 5 });
+    const vane = new THREE.Shape();
+    vane.moveTo(0, 0);
+    vane.quadraticCurveTo(0.035, 0.1, 0.022, 0.26);
+    vane.quadraticCurveTo(0.008, 0.33, 0, 0.34);
+    vane.quadraticCurveTo(-0.022, 0.24, -0.026, 0.12);
+    vane.quadraticCurveTo(-0.02, 0.04, 0, 0);
+    const plume = kit.paint('#f6f4ee', { rough: 0.8, side: THREE.DoubleSide });
+    kit.add(plume, new THREE.ShapeGeometry(vane, 6), { at: [ft[0], ft[1] + 0.08, ft[2]], ry: Math.PI / 2, rz: 0.25 });
     // the duelling cups on a shelf over the door, polished
     kit.box('darkoak', 0.6, 2.6, L - 0.18, 1.6, 0.04, 0.3);
     for (let i = 0; i < 5; i++) kit.add(i % 2 ? 'gold' : 'pewter', new THREE.LatheGeometry([[0.001, 0], [0.05, 0], [0.05, 0.01], [0.012, 0.03], [0.012, 0.08], [0.06, 0.12], [0.07, 0.2], [0.065, 0.2], [0.001, 0.13]].map(([r, y]) => new THREE.Vector2(r * (1 - (i % 3) * 0.12), y * (1 - (i % 3) * 0.12))), 14), { at: [-0.1 + i * 0.34, 2.64, L - 0.18] });

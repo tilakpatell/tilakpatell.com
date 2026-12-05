@@ -27,6 +27,7 @@ import { buildLandmarks } from './landmarks';
 import { buildLife } from './life';
 import { createSkyLife } from './skyLifeKit';
 import { createWaterLife } from './waterLifeKit';
+import { createFleet } from './cars';
 import { LINES } from './lines';
 import { createNpcs } from './npcs';
 import { buildHall } from './hall';
@@ -73,7 +74,8 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
   const world = buildWorld();
 
   const ground = buildGround(world, { small });
-  const city = buildCity(world, { small, tier: engine.tier });
+  const fleet = createFleet({ tier: engine.tier }); // the cars as models, the traffic's and the kerbs' (./cars.js)
+  const city = buildCity(world, { small, tier: engine.tier, fleet });
   const landmarks = await buildLandmarks(world, city.uniforms);
   scene.add(ground.group, city.group, landmarks.group);
   // the hall's inside (./hall.js), drawn in its own zone at the plaza's place
@@ -92,7 +94,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
   scene.add(jet.group);
   // the traffic and the people on the pavements, always round the camera
   let traffic = createTraffic({ cars: small ? 260 : 420, walkers: small ? 160 : 260 });
-  const life = buildLife(traffic);
+  const life = buildLife(traffic, fleet);
   scene.add(life.group);
   // the air and the water alive (./skyLife.js, ./waterLife.js), in the city's group so the mirror reflects them
   const skyLife = createSkyLife(world, { tier: engine.tier });
@@ -314,6 +316,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     dim = d;
     ground.setDimension({ water: d.water, tint: d.tint });
     city.setDimension({ ruins: d.ruins, tint: d.tint });
+    city.streetLife.group.visible = d.crowd !== 'none'; // (the burnt and the drowned city: no car at a kerb, no shop open)
     for (const g of mirrored()) if (g) g.scale.x = d.mirror ? -1 : 1;
     npcs.setHidden(d.crowd === 'none');
     look = null;
@@ -809,6 +812,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
         });
       }
       props.update(sim.getaway, frameDt);
+      fleet.begin(camera);
       // (no traffic to speak of from up where the clouds are)
       life.group.visible = dim.crowd !== 'none'; // (the burnt and the drowned city: no traffic, nobody on the pavements)
       if ((h.p[1] < 2200 || scare.length) && life.group.visible) {
@@ -855,6 +859,7 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
     course.update(sim.gates, sim.photo, t);
     ground.update(t);
     city.update(t, look?.night ?? 0, zone === 'city' ? camera : null);
+    fleet.end();
     // coming down through the air from space, fast: the air in front of him burns
     const altNow = zone === 'space' ? altitudeOf(h) : h.p[1];
     const down = zone === 'space' ? -(h.v[0] * h.p[0] + h.v[1] * h.p[1] + h.v[2] * h.p[2]) / Math.hypot(...h.p) : -h.v[1];
@@ -946,6 +951,8 @@ export async function createInvWorld(rt, { onSlow, calm = false } = {}) {
       city.streets.dispose();
       skyLife.dispose();
       waterLife.dispose();
+      city.streetLife.dispose();
+      fleet.dispose();
       marsSite?.dispose();
       for (const c of casts) c.dispose();
       for (const f of Object.values(heroFigs)) if (f !== mark) f.dispose();
