@@ -25,17 +25,21 @@
 //   tintAt(spec, dir) → [r, g, b, k] at a direction on the unit sphere ([0, 0, 0, 0] on a plane planet)
 //   tintOf(spec, w) → [r, g, b, k] for the biomes' weights w there (sphereField's groundAt hands them
 //     with the height, so a leaf's vertex reads the climate once)
+//   MARK_PULL, paintOf(spec, w, rock, sed) → [r, g, b, k]: the tint with the character's marks over it,
+//     what a leaf's vertex and an orbit texel wear; paintAt(spec, dir, grain = 0) → the same, at a direction, as a sampler `grain` metres coarse sees it
 
 import { weightsAt } from './biomes.js';
 import { sphereField } from './sphereField.js';
 
-// (a forest's range leans 0.9 toward its rock: its redwoods lean toward the deep, both dark, and
-// at 0.3 the two commonest biomes of a forest world met on the ground a byte or three apart; a
-// range of bare rock above the trees reads apart, by 13 or more)
+// (a forest's range leans toward the palette's high, the open ground above the trees, as its
+// redwoods lean toward the deep: the two commonest biomes of a forest world read apart by 12
+// bytes or more that way. It leaned 0.9 toward the rock until the land marked its own rock
+// (./characters.js, paintOf below): with the crests painted over it, a whole range was scorched
+// earth, on foot and from the air. A range is its world's own ground now, rock where the marks put it.)
 export const BIOME_TINT = {
   ice: { plains: ['high', 0], shelf: ['deep', 0.35], range: ['rock', 0.25], glacier: ['accent', 0.3], valley: ['low', 0.3] },
   desert: { jundland: ['rock', 0.3], dunesea: ['high', 0.3], plateau: ['accent', 0.3], chott: ['deep', 0.35], wastes: ['low', 0.2] },
-  forest: { redwoods: ['deep', 0.4], savannah: ['accent', 0.35], range: ['rock', 0.9], lakes: ['low', 0.3], desert: ['high', 0.4] },
+  forest: { redwoods: ['deep', 0.4], savannah: ['accent', 0.35], range: ['high', 0.3], lakes: ['low', 0.3], desert: ['high', 0.4] },
   lava: { fields: ['low', 0], volcanoes: ['rock', 0.3], ash: ['deep', 0.4], glass: ['accent', 0.35] },
   ocean: { islands: ['high', 0.2], volcano: ['rock', 0.35], reef: ['accent', 0.4], deep: ['deep', 0.3] },
   rock: { plains: ['low', 0], mesas: ['accent', 0.3], badlands: ['rock', 0.35], craters: ['deep', 0.3] },
@@ -87,6 +91,42 @@ export const biomeTints = (spec) => (spec?.round ? tableOf(spec).tints : null);
 export function tintAt(spec, dir) {
   if (!spec?.round || !spec.biomes?.length) return [...NONE];
   return tintOf(spec, weightsAt(spec.biomes, ...sphereField(spec).climateAt(dir)));
+}
+
+// How far a mark pulls: bare rock nearly all the way to the palette's rock, a silted floor
+// part of the way to its deep (its low where it has none: no pull then, the low is the land's own)
+export const MARK_PULL = { rock: 0.85, sed: 0.3 };
+
+// The ground's paint at a point: the biomes' tint, and over it the character's marks
+// (./characters.js: `rock` where the land is a cliff, a wall or a bare crest, `sed` where a
+// floor silts). One colour and one pull, as the tint is, so the leaf's four bytes and the
+// orbit map's texel carry it as they carried the tint. A cliff is rock from orbit and at the
+// horizon, where the mesh is too coarse for its slope to say so.
+export function paintOf(spec, w, rock = 0, sed = 0) {
+  const base = tintOf(spec, w);
+  if (!spec?.round || (!(rock > 0) && !(sed > 0))) return base;
+  const palette = (spec.ground ?? { palette: spec.palette }).palette ?? {};
+  const rockC = hexBytes(SLOT.rock(palette));
+  const sedC = palette.deep ? hexBytes(palette.deep) : null;
+  let k = base[3];
+  const c = [LINEAR[base[0]] * k, LINEAR[base[1]] * k, LINEAR[base[2]] * k];
+  // (each layer laid over what is under it: the colour premultiplied by its pull)
+  const over = (rgb, a) => {
+    if (!rgb || !(a > 0)) return;
+    for (let i = 0; i < 3; i++) c[i] = c[i] * (1 - a) + LINEAR[rgb[i]] * a;
+    k = 1 - (1 - k) * (1 - a);
+  };
+  over(sedC, Math.min(1, sed) * MARK_PULL.sed);
+  over(rockC, Math.min(1, rock) * MARK_PULL.rock);
+  if (!(k > 0)) return [...NONE];
+  return [byteOf(c[0] / k), byteOf(c[1] / k), byteOf(c[2] / k), Math.round(Math.min(1, k) * 255) / 255];
+}
+
+// (the paint at a direction, read alone: the field's groundAt hands a leaf its height with it)
+export function paintAt(spec, dir, grain = 0) {
+  if (!spec?.round || !spec.biomes?.length) return [...NONE];
+  const g = sphereField(spec).groundAt(dir, grain);
+  return paintOf(spec, g.w, g.rock, g.sed);
 }
 
 export function tintOf(spec, w) {
