@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FAULTS, PLAYER, PLAYERS, embedOf, faultOf, fresher, jumped, quadCss, showOf, valid, videoOf, whereAt } from './watch';
+import { FAULTS, PLAYER, PLAYERS, embedOf, faultOf, fresher, jumped, newsOf, quadCss, showOf, valid, videoOf, whereAt } from './watch';
 
 const ID = 'dQw4w9WgXcQ';
 
@@ -91,5 +91,15 @@ describe('watching together', () => {
     });
     // (a quad squashed to a line has no such transform)
     expect(quadCss(640, 360, [0, 0, 10, 0, 20, 0, 30, 0])).toBe(null);
+  });
+
+  it('reads what a player’s message says, however it’s put', () => {
+    expect(newsOf(JSON.stringify({ event: 'onError', info: 150 }))).toEqual({ state: null, time: null, error: 150 });
+    expect(newsOf({ event: 'onStateChange', info: 1 })).toEqual({ state: 1, time: null, error: null });
+    expect(newsOf(JSON.stringify({ event: 'infoDelivery', info: { playerState: 3, currentTime: 150.4 } }))).toEqual({ state: 3, time: 150.4, error: null });
+    expect(newsOf(JSON.stringify({ event: 'initialDelivery', info: { currentTime: 0 } }))).toEqual({ state: null, time: 0, error: null });
+    expect(newsOf('not json')).toBe(null);
+    expect(newsOf(null)).toBe(null);
+    expect(newsOf(7)).toBe(null);
   });
 });

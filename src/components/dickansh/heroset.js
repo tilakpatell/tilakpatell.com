@@ -123,9 +123,20 @@ export async function buildVenue({ detail = 'high' } = {}) {
   const stageLight = new THREE.PointLight(0xffb060, 50, 30, 1.4);
   stageLight.position.set(-16, 8, STAGE.z);
   scene.add(stageLight);
-  const heroLight = new THREE.SpotLight(0xfff0d0, 140, 22, 0.32, 0.5, 1.2);
-  heroLight.position.set(DAIS.x, 14, DAIS.z + 2);
+  // (his spotlight, from a truss up in front and to his left, the one light at
+  // the party that casts a shadow: his, across the dais. Only his figure is in
+  // its map, only the dais takes it, and the map is small; none on low)
+  const heroLight = new THREE.SpotLight(0xfff0d0, 140, 24, 0.32, 0.5, 1.2);
+  heroLight.position.set(DAIS.x + 3.5, 13, DAIS.z + 4.5);
   heroLight.target.position.copy(DAIS);
+  if (!low) {
+    heroLight.castShadow = true;
+    const size = detail === 'high' ? 1024 : 512;
+    heroLight.shadow.mapSize.set(size, size);
+    Object.assign(heroLight.shadow.camera, { near: 8, far: 20 });
+    heroLight.shadow.bias = -0.0004;
+    heroLight.shadow.normalBias = 0.03;
+  }
   scene.add(heroLight, heroLight.target);
 
   // the ground: the lawn, the drive under the carpet
@@ -190,8 +201,10 @@ export async function buildVenue({ detail = 'high' } = {}) {
   floor.position.set(FLOOR.x, FLOOR_TOP, FLOOR.z);
   scene.add(floor);
   kit.add('box', kit.mat('floorEdge', { color: 0x111111, roughness: 0.4 }), { p: [FLOOR.x, 0.07, FLOOR.z], s: [FLOOR.w + 0.6, 0.14, FLOOR.d + 0.6] });
-  kit.add('cyl', gold, { p: [DAIS.x, 0.25, DAIS.z], s: [3.6, 0.2, 3.6] });
-  kit.add('cyl', kit.mat('daisTop', { color: 0x1a0a0e, roughness: 0.2, metalness: 0.4 }), { p: [DAIS.x, 0.3, DAIS.z], s: [3.3, 0.12, 3.3] });
+  // (the dais, ivory marble in a gold rim, in materials of its own: they're what takes his shadow)
+  const dais = [kit.mat('daisRim', { color: 0xe6b04a, metalness: 1, roughness: 0.22 }), kit.mat('daisTop', { color: 0xe4d6bf, roughness: 0.38, metalness: 0 })];
+  kit.add('cyl', dais[0], { p: [DAIS.x, 0.25, DAIS.z], s: [3.6, 0.2, 3.6] });
+  kit.add('cyl', dais[1], { p: [DAIS.x, 0.3, DAIS.z], s: [3.3, 0.12, 3.3] });
   move(P.discoBall(kit, scene, [FLOOR.x, 12.5, FLOOR.z], 1.7));
   move(P.mirrorCeiling(kit, scene, [FLOOR.x, 11, FLOOR.z], 10.5, low ? 14 : 28));
 
@@ -398,6 +411,7 @@ export async function buildVenue({ detail = 'high' } = {}) {
     });
 
   kit.build(scene);
+  scene.traverse((o) => o.isMesh && dais.includes(o.material) && (o.receiveShadow = !low));
   const ready = mansion.ready.catch(() => {});
 
   // ---- what happens, and when ----

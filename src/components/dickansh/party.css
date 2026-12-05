@@ -395,6 +395,13 @@
 }
 .px-music-more { display: grid; gap: 0.6rem; }
 .px-music-name span { color: var(--px-muted); font: 500 0.78rem var(--font-sans, sans-serif); letter-spacing: 0; }
+/* (why the music isn't what was asked for, and where to hear it instead) */
+.px-music-note {
+  margin: 0;
+  color: var(--px-muted);
+  font: 500 0.78rem / 1.4 var(--font-sans, sans-serif);
+}
+.px-music-note a { color: var(--px-gold); text-underline-offset: 2px; }
 .px-player,
 .px-hype {
   display: block;

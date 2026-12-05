@@ -43,6 +43,26 @@ export const FAULTS = {
 };
 export const onYouTube = (v) => `https://www.youtube.com/watch?v=${v}`;
 
+// What a player's message says, however it's put: { state, time, error },
+// each null where it says nothing of it (`info` is onStateChange's number,
+// onError's code, or infoDelivery's object). Null for what isn't a message.
+export function newsOf(raw) {
+  let d = raw;
+  if (typeof d === 'string') {
+    try {
+      d = JSON.parse(d);
+    } catch {
+      return null;
+    }
+  }
+  if (!d || typeof d !== 'object') return null;
+  const info = d.info;
+  const error = d.event === 'onError' && Number.isFinite(Number(info)) ? Number(info) : null;
+  const state = d.event === 'onStateChange' && typeof info === 'number' ? info : typeof info?.playerState === 'number' ? info.playerState : null;
+  const time = typeof info?.currentTime === 'number' && Number.isFinite(info.currentTime) ? info.currentTime : null;
+  return { state, time, error };
+}
+
 export function videoOf(text) {
   const s = String(text ?? '').trim();
   if (ID.test(s)) return s;
