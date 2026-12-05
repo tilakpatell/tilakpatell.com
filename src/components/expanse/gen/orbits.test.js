@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { FINE, ORBIT_CYCLE, REV_K, bodiesAt, moonAt, orbitAt, revsFor, spaceTime, turnAt } from './orbits';
 import { yearAt } from '../../../lib/space/year';
+import { WIDE_MAX } from './systems';
 
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const planet = { id: 'E:1,0:0:0', at: [241000, 30, 5000], centre: [240000, 0, 5000], orbit: 1000, revs: revsFor(1000), radius: 40 };
@@ -21,9 +22,17 @@ describe('orbitAt', () => {
       for (const k of [1, 7, 26855]) expect(len(orbitAt(p, k * ORBIT_CYCLE - 1e-3), orbitAt(p, k * ORBIT_CYCLE + 1e-3))).toBeLessThan(1e-3);
     }
   });
-  it('keeps Kepler’s law to a part in a hundred out to the edge, so no two neighbours share a year', () => {
-    // (the generator puts a planet's neighbour at least 76 further out, and nothing past 2,600)
-    for (let out = 60; out <= 2600; out += 19) expect(Math.abs(ORBIT_CYCLE / revsFor(out) / yearAt(out) - 1), `out ${out}`).toBeLessThan(0.01);
+  it('keeps Kepler’s law to a part in a hundred out to 2,600, and to four out to the widest system', () => {
+    const off = (out) => Math.abs(ORBIT_CYCLE / revsFor(out) / yearAt(out) - 1);
+    for (let out = 60; out <= 2600; out += 19) expect(off(out), `out ${out}`).toBeLessThan(0.01);
+    // (planets stand a whole reach apart, so one goes round as far out as WIDE_MAX: there a year is fifteen
+    // sixty-fourths of a cycle, and a sixty-fourth is a bigger share of it)
+    for (let out = 2600; out <= WIDE_MAX; out += 19) expect(off(out), `out ${out}`).toBeLessThan(0.04);
+  });
+  it('gives a planet a shorter year than its neighbour outside it, nearer in than 2,600', () => {
+    // (the generator puts a planet's neighbour at least 76 further out. Further out two could share a year,
+    // where a sixty-fourth is more than 76's worth, though none of 10,109 neighbours in 225 sectors do: two
+    // that did would only keep their distance, never passing)
     for (let out = 240; out + 76 <= 2600; out += 19) expect(revsFor(out + 76), `out ${out}`).toBeLessThan(revsFor(out));
   });
   it('leaves a planet on whole turns a cycle where it was', () => {
