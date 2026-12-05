@@ -502,10 +502,11 @@ export async function create(canvas, ctx) {
       return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles };
     },
     // what the chip holds and what the last frame drew it with (scripts/dickansh-cost.mjs):
-    // { calls, triangles, points, lines, textures, geometries, programs }, and the scene it drew
+    // { calls, triangles, points, lines, textures, geometries, programs, eye }, and the scene it drew
     get cost() {
       const { render, memory, programs } = renderer.info;
-      return { calls: render.calls, triangles: render.triangles, points: render.points, lines: render.lines, textures: memory.textures, geometries: memory.geometries, programs: programs?.length ?? 0 };
+      const { x, y, z } = camera.position;
+      return { calls: render.calls, triangles: render.triangles, points: render.points, lines: render.lines, textures: memory.textures, geometries: memory.geometries, programs: programs?.length ?? 0, eye: [x, y, z].map((v) => Math.round(v * 10) / 10) };
     },
     get scene() {
       return pass.scene;

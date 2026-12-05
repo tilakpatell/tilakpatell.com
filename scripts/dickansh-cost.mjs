@@ -16,6 +16,10 @@
 // it after. Software GL (SwiftShader): frame times here say little, so it
 // keeps to counts and bytes.
 //
+// The scene's watchdog (`lowerQuality`, shadows and glow off when frames run
+// long) is held off: software GL would trip it part way, at a different
+// place each run, and the counts would wander with it.
+//
 // --phone measures a phone instead: 390×844, touch, a phone's user agent and
 // 3D turned on (lib/gpu's 'tp-3d'), at the low tier unless --tiers says.
 // --out (default docs/superpowers/evidence/dickansh) gets cost[-phone].json and
@@ -149,8 +153,15 @@ const SAMPLE = async (frames) => {
   for (const [f, was] of wrapped) gl[f] = was;
   scene.onBeforeRender = prevBefore;
   scene.onAfterRender = prevAfter;
+  // the lights every lit pixel adds up (and how many cast a shadow)
+  const lights = { point: 0, spot: 0, directional: 0, other: 0, shadows: 0 };
+  scene.traverseVisible((o) => {
+    if (!o.isLight || o.isAmbientLight || o.isHemisphereLight) return;
+    lights[o.isPointLight ? 'point' : o.isSpotLight ? 'spot' : o.isDirectionalLight ? 'directional' : 'other'] += 1;
+    if (o.castShadow) lights.shadows += 1;
+  });
   const heap = performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
-  return { readings, heap, mode: d.mode, focused: d.focused, walking: d.walkingAt };
+  return { readings, heap, lights, mode: d.mode, focused: d.focused, walking: d.walkingAt };
 };
 
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
@@ -164,6 +175,18 @@ async function measureTier(browser, tier) {
   await ctx.addInitScript(([pass, onPhone]) => {
     sessionStorage.setItem('tp-dickansh', JSON.stringify(pass));
     if (onPhone) localStorage.setItem('tp-3d', 'on');
+    // (software GL is slow enough that the scene's watchdog would take its
+    // shadows and glow away part way, at a different place each run: held
+    // off, so what's counted is what a device that keeps up draws)
+    let view = null;
+    Object.defineProperty(window, '__dickansh', {
+      configurable: true,
+      get: () => view,
+      set(v) {
+        if (v) v.lowerQuality = () => {};
+        view = v;
+      },
+    });
   }, [PASS, phone]);
   const page = await ctx.newPage();
   const errors = [];
@@ -201,10 +224,30 @@ async function measureTier(browser, tier) {
     while (v.frames < f && performance.now() - t0 < 60000) await new Promise((r) => setTimeout(r, 30));
   }, n);
 
+  const want = (id) => !only || only.includes(id);
   const places = [];
   let seen = { ...bytes };
+  let had = new Set();
   const record = async (id, what) => {
+    if (!want(id)) return;
     await quiet();
+    // (and what's built after its files arrive, the props, the signs and the walkers: until the scene holds still)
+    await d(async () => {
+      const v = window.__dickansh;
+      const count = () => {
+        let n = 0;
+        v.scene.traverse(() => (n += 1));
+        return n;
+      };
+      let was = -1;
+      let since = performance.now();
+      const t0 = performance.now();
+      while (performance.now() - since < 2500 && performance.now() - t0 < 60000) {
+        const n = count();
+        if (n !== was) [was, since] = [n, performance.now()];
+        await new Promise((r) => setTimeout(r, 250));
+      }
+    });
     await frames(6);
     const s = await d(SAMPLE, 5);
     const r = s.readings;
@@ -223,6 +266,8 @@ async function measureTier(browser, tier) {
       geometries: last.geometries,
       programs: last.programs,
       heapMB: s.heap,
+      lights: s.lights,
+      eye: last.eye,
       newKB: Math.round((bytes.asset - seen.asset) / 1024),
       assetKB: Math.round(bytes.asset / 1024),
       codeKB: Math.round(bytes.code / 1024),
@@ -231,12 +276,14 @@ async function measureTier(browser, tier) {
       // (and what's left of the frame's draws: the shadow map, the bloom, the output)
       parts: [...worst.parts.sort((a, b) => b.calls - a.calls || b.triangles - a.triangles), { part: 'passes', calls: worst.calls - worst.parts.reduce((n, p) => n + p.calls, 0), triangles: worst.triangles - worst.parts.reduce((n, p) => n + p.triangles, 0) }],
     };
+    // (the biggest of the files this place fetched)
+    row.fetched = [...files].filter(([f]) => !had.has(f)).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([f, n]) => `${f} ${Math.round(n / 1024)} KB`);
+    had = new Set(files.keys());
     seen = { ...bytes };
     places.push(row);
-    if (shots) await page.screenshot({ path: join(shots, `${phone ? 'phone-' : ''}${tier}-${id}.png`) });
+    if (shots) await page.screenshot({ path: join(shots, `${phone ? 'phone-' : ''}${tier}-${id}.png`), timeout: 90000 }).catch((e) => console.log(`  (no picture of ${id}: ${e.message.split('\n')[0]})`));
     console.log(`  ${tier} ${id.padEnd(14)} ${String(row.calls).padStart(4)} draws ${String(Math.round(row.triangles / 1000)).padStart(5)}k tris ${String(row.textures).padStart(4)} tex ${String(row.geometries).padStart(4)} geo  +${row.newKB} KB`);
   };
-  const want = (id) => !only || only.includes(id);
 
   await page.goto(`${base}/?quality=${tier}#/dickansh`, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => window.__dickansh && window.__dickansh.frames > 3, null, { timeout: 240000 });
@@ -259,6 +306,14 @@ async function measureTier(browser, tier) {
   await tour('list', 'the list, open in Word', () => window.__dickansh.readList());
   await tour('friends', 'the friendship wall', () => window.__dickansh.friends());
   for (const st of ['towels', 'talkies', 'net']) await tour(st, `the ${st} station from the tour`, (s) => window.__dickansh.stop(s), st);
+  // on a phone, the computer too, by its button (for the eye: --shots)
+  if (phone && shots && want('net')) {
+    await page.getByRole('button', { name: /use.*computer/i }).first().tap({ timeout: 5000 }).catch(() => {});
+    await page.waitForTimeout(2500);
+    await page.screenshot({ path: join(shots, `phone-${tier}-computer.png`), timeout: 90000 }).catch(() => {});
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(800);
+  }
   const afoot = async (id, what, where) => {
     if (!want(id)) return;
     await d((w) => {
@@ -274,6 +329,10 @@ async function measureTier(browser, tier) {
   for (const st of ['towels', 'talkies', 'net']) await afoot(`${st}-foot`, `on foot in the ${st} station`, st);
   await d(() => window.__dickansh.walk(false));
 
+  if (only && !['hero', 'party', 'party-foot', 'island-after'].some(want)) {
+    await ctx.close();
+    return { tier, places, errors, files: Object.fromEntries([...files].sort((a, b) => b[1] - a[1])) };
+  }
   // back to the gate, and the hero's entry from it (H), then the party (Esc skips the entry)
   await d(() => window.__dickansh.leave());
   await waitMode('gate');
@@ -308,6 +367,22 @@ async function measureTier(browser, tier) {
   return { tier, places, errors, files: Object.fromEntries([...files].sort((a, b) => b[1] - a[1])) };
 }
 
+// ── the report, written again after each tier ──
+function report() {
+  mkdirSync(out, { recursive: true });
+  const name = phone ? 'cost-phone' : 'cost';
+  const when = new Date().toISOString().slice(0, 10);
+  writeFileSync(join(out, `${name}.json`), `${JSON.stringify({ when, phone, view: phone ? '390x844 touch' : '1280x800', runs }, null, 1)}\n`);
+  const lines = [`# Dickansh’s world: what it costs${phone ? ' on a phone' : ''}`, '', `Measured ${when} by \`node scripts/dickansh-cost.mjs${phone ? ' --phone' : ''}\`, in software GL at ${phone ? '390×844, touch, 3D turned on' : '1280×800'}. Draws are the median of five frames (with the most in brackets), across the frame’s passes (the shadow map and the bloom too). KB new is the world’s assets downloaded since the place before; the code is the page’s own modules, served unbundled by Vite here.`, ''];
+  for (const run of runs) {
+    lines.push(`## ${run.tier}`, '', '| place | draws | triangles | points | textures | geometries | programs | lights (shadows) | heap MB | KB new |', '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
+    for (const p of run.places) lines.push(`| ${p.id} | ${p.calls} (${p.callsMax}) | ${p.triangles.toLocaleString('en-GB')} | ${p.points} | ${p.textures} | ${p.geometries} | ${p.programs} | ${p.lights.point + p.lights.spot + p.lights.directional + p.lights.other} (${p.lights.shadows}) | ${p.heapMB ?? '–'} | ${p.newKB} |`);
+    const last = run.places[run.places.length - 1];
+    lines.push('', `Assets downloaded in all: ${(last.assetKB / 1024).toFixed(1)} MB (other sites ${(last.otherKB / 1024).toFixed(1)} MB).${run.errors.length ? ` Errors: ${run.errors.length}, the first “${run.errors[0]}”.` : ''}`, '');
+  }
+  writeFileSync(join(out, `${name}.md`), `${lines.join('\n')}\n`);
+}
+
 const browser = await chromium.launch({ executablePath: findChromium(), args: launchArgs({ uncapped: true }) });
 if (shots) mkdirSync(shots, { recursive: true });
 const runs = [];
@@ -315,24 +390,12 @@ try {
   for (const tier of tiers) {
     console.log(`${phone ? 'phone' : 'desktop'} at ${tier}`);
     runs.push(await measureTier(browser, tier));
+    report();
   }
 } finally {
   await browser.close();
   restore();
 }
 
-// ── the report ──
-mkdirSync(out, { recursive: true });
-const name = phone ? 'cost-phone' : 'cost';
-const when = new Date().toISOString().slice(0, 10);
-writeFileSync(join(out, `${name}.json`), `${JSON.stringify({ when, phone, view: phone ? '390x844 touch' : '1280x800', runs }, null, 1)}\n`);
-const lines = [`# Dickansh’s world: what it costs${phone ? ' on a phone' : ''}`, '', `Measured ${when} by \`node scripts/dickansh-cost.mjs${phone ? ' --phone' : ''}\`, in software GL at ${phone ? '390×844, touch, 3D turned on' : '1280×800'}. Draws are the median of five frames (with the most in brackets), across the frame’s passes (the shadow map and the bloom too). KB new is the world’s assets downloaded since the place before; the code is the page’s own modules, served unbundled by Vite here.`, ''];
-for (const run of runs) {
-  lines.push(`## ${run.tier}`, '', '| place | draws | triangles | points | textures | geometries | programs | heap MB | KB new |', '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
-  for (const p of run.places) lines.push(`| ${p.id} | ${p.calls} (${p.callsMax}) | ${p.triangles.toLocaleString('en-GB')} | ${p.points} | ${p.textures} | ${p.geometries} | ${p.programs} | ${p.heapMB ?? '–'} | ${p.newKB} |`);
-  const last = run.places[run.places.length - 1];
-  lines.push('', `Assets downloaded in all: ${(last.assetKB / 1024).toFixed(1)} MB (other sites ${(last.otherKB / 1024).toFixed(1)} MB).${run.errors.length ? ` Errors: ${run.errors.length}, the first “${run.errors[0]}”.` : ''}`, '');
-}
-writeFileSync(join(out, `${name}.md`), `${lines.join('\n')}\n`);
-console.log(`wrote ${join(out, name)}.json and .md`);
+console.log(`wrote ${join(out, phone ? 'cost-phone' : 'cost')}.json and .md`);
 process.exit(0);
