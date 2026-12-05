@@ -40,7 +40,7 @@
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 /* (a thumb gets 44px over the 36 drawn) */
-@media (pointer: coarse) { .place-chip { position: relative; } .place-chip::after { content: ''; position: absolute; inset: -6px 0; } }
+@media (pointer: coarse) { .place-chip { position: relative; min-height: 44px; } }
 .place-chip:hover,
 .place-chip[data-hover='true'] { border-color: var(--border-strong); color: var(--text); }
 .place-chip:active { transform: scale(0.97); }
