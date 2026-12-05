@@ -1479,6 +1479,10 @@ The two bodies the crowd and the players wore were the books' leads, repeated; t
 - **Trelawney's face was scratchy**: streaks and wedges of her robe's teal across her brow and cheeks. Not Meshy's paint (the untouched 14,524-triangle cut is clean): her middle cut could not reach 8,000 triangles with the atlas's seams kept (it stops at 10,279), so the fetch crossed them, and the crossing smeared the robe's islands into her face's. She now keeps her seams (`--seams`, kept in her task entry): the middle cut is 10,279 triangles and 509 KB (was 7,975 and 436 KB), most of the smear gone, one small teal patch left on a cheek on high and mid; ultra's cut is whole. Unsimplified, her face was clean on high too, but her walk's toes slid 0.157 m/s, past rig-check's 0.15, on the robe's hem: not taken. `rig-check`: ok, 0.123 m/s. No credits. Before, after (high) and ultra's cut: ![face](cast10-trelawney-face.webp)
 - Each standing and mid-walk: ![staff](cast10-staff.webp)
 
+### The crowd's page error at the station and the boats (`claude/hogwarts-cast-10-m`)
+
+- `node scripts/hogwarts-figure-shots.mjs hall boats` logged a page error on main ("Cannot read properties of null (reading 'element')", in three's morph build), and the station's beats did too. A crowd's set was made with no instances (count 0, hidden until laid out) and an empty set went back to none; built so (a warm-up compiles the hidden ones), three reads a single instance's moment from the influences the crowd's sets have none of. A set is now never drawn with fewer than two (`cast/crowd.js`'s `spareTo`), the spare ones at no size, and the same run logs none.
+
 ## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
 
 The outdoor lane’s pull requests this round, one part each.
