@@ -1,11 +1,15 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useContext, useEffect, useId, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { BUDGETS, LEVELS, quality, setQuality, setSharpness, sharpness } from '../../lib/device';
 import { setMode3D } from '../../lib/gpu';
 import { handheld } from '../../lib/handheld';
 import { onSoundChange, onVoicesChange, setSound, setVoicesOn, setVolumes } from '../../lib/audio';
 import { applyMotion, read, renderResolutionLabel, write } from './settings.js';
 import DeviceReadout from './DeviceReadout';
+import General from './General.jsx';
+import { useTheme } from '../../theme/ThemeProvider';
+import { labelOf, pictureShown } from './sections.js';
+import { InSheet } from './sheet.js';
 import Video from './Video.jsx';
 import { useVideo } from './useVideo.js';
 import { Row, Segmented, Slider } from './parts.jsx';
@@ -14,9 +18,17 @@ import '../../styles/lazy/settings.css';
 
 const LABEL = { auto: 'Auto', low: 'Low', mid: 'Medium', high: 'High', ultra: 'Ultra' };
 
-// Both the site's sheet and the world's pause menu draw these sections.
+// Both the site's sheet and the world's pause menu draw these sections, in
+// this order (sections.js): General, Graphics, the universe's picture, Sound,
+// Controls, Data, About this device. The menu's own controls (`children`)
+// come first there. In the sheet the picture is one section, folded under a
+// disclosure on a page that draws no universe; in the menu its groups are
+// columns of their own, as before.
 export default function SettingsContent({ onNavigate, at, onFocused, className = '', children, inFlight = false }) {
   const body = useRef(null);
+  const sheet = useContext(InSheet);
+  const theme = useTheme();
+  const { pathname } = useLocation();
   const [s, setS] = useState(() => ({ ...read(), sharpness: sharpness() }));
   const [q, setQ] = useState(quality);
   const [reload, setReload] = useState(null); // { level, world } when the world that's up can't retune
@@ -29,7 +41,7 @@ export default function SettingsContent({ onNavigate, at, onFocused, className =
     const into = requestAnimationFrame(() => {
       const head = at && body.current?.querySelector(`#settings-${CSS.escape(at)}`);
       if (head) {
-        head.scrollIntoView({ block: 'start' });
+        head.scrollIntoView({ block: 'start', behavior: 'instant' }); // (opened there, not travelled to)
         head.focus({ preventScroll: true });
       } else {
         const dialog = body.current?.closest('[role="dialog"]');
@@ -81,6 +93,7 @@ export default function SettingsContent({ onNavigate, at, onFocused, className =
     if ('voicesOn' in patch) setVoicesOn(next.voicesOn);
     if ('volume' in patch || 'music' in patch || 'voices' in patch) setVolumes({ master: next.volume, music: next.music, voices: next.voices });
     if ('motion' in patch) applyMotion(next.motion);
+    if ('mode' in patch) theme?.setMode(next.mode);
   };
 
   const video = useVideo();
@@ -89,8 +102,11 @@ export default function SettingsContent({ onNavigate, at, onFocused, className =
 
   return (
     <div ref={body} className={`settings-body ${className}`.trim()}>
+      {children}
+      <General motion={s.motion} onChange={change} onNavigate={onNavigate} />
+
       <section aria-labelledby="settings-graphics">
-        <h3 id="settings-graphics" tabIndex={-1}>Graphics</h3>
+        <h3 id="settings-graphics" tabIndex={-1}>{labelOf('graphics')}</h3>
         <Row
           title="Quality"
           badge={video.custom ? 'Custom' : null}
@@ -122,25 +138,40 @@ export default function SettingsContent({ onNavigate, at, onFocused, className =
         <Row title="Render resolution" hint={`Percentages scale your display’s pixels, up to ${LABEL[q.level]}’s ${ceiling}× limit. Preset default can use extra pixels to smooth edges.`}>
           <Slider label="Render resolution" value={s.sharpness} min={0.5} max={2} step={0.25} onChange={(v) => change({ sharpness: v })} show={renderResolutionLabel} />
         </Row>
-        <Row title="Motion" hint="Auto follows your system’s setting. Reduced calms the page’s animations.">
-          <Segmented label="Motion" value={s.motion === 'reduced' ? 'reduced' : 'auto'} options={[['auto', 'Auto'], ['reduced', 'Reduced']]} onChange={(v) => change({ motion: v })} />
-        </Row>
       </section>
 
-      {children}
-      <Video onNeedsReload={needsReload} />
+      {!sheet ? (
+        <Video onNeedsReload={needsReload} />
+      ) : pictureShown(pathname) === 'open' ? (
+        <section aria-labelledby="settings-picture">
+          <h3 id="settings-picture" tabIndex={-1}>{labelOf('picture')}</h3>
+          <Video onNeedsReload={needsReload} nested />
+        </section>
+      ) : (
+        <section className="settings-fold-section">
+          <details className="settings-fold">
+            <summary id="settings-picture">Advanced: the universe’s picture</summary>
+            <p className="settings-note">How the universe map and the worlds are drawn, one control at a time. Quality, above, sets them all at once.</p>
+            <Video onNeedsReload={needsReload} nested />
+          </details>
+        </section>
+      )}
 
       <section aria-labelledby="settings-sound">
         <h3 id="settings-sound" tabIndex={-1}>Sound</h3>
         <Row title="Sound">
           <Segmented label="Sound" value={s.sound ? 'on' : 'off'} options={[['on', 'On'], ['off', 'Off']]} onChange={(v) => change({ sound: v === 'on' })} />
         </Row>
-        <Slider label="Everything" value={s.volume} disabled={!s.sound} onChange={(v) => change({ volume: v })} />
-        <Slider label="Music" value={s.music} disabled={!s.sound} onChange={(v) => change({ music: v })} />
+        <Row title="Everything">
+          <Slider label="Everything" value={s.volume} disabled={!s.sound} onChange={(v) => change({ volume: v })} />
+        </Row>
+        <Row title="Music">
+          <Slider label="Music" value={s.music} disabled={!s.sound} onChange={(v) => change({ music: v })} />
+        </Row>
         <Row title="Voices" hint="Off, nobody speaks aloud: what they say still shows.">
           <Segmented label="Voices" value={s.voicesOn ? 'on' : 'off'} options={[['on', 'On'], ['off', 'Off']]} onChange={(v) => change({ voicesOn: v === 'on' })} disabled={!s.sound} />
+          <Slider label="Voices" value={s.voices} disabled={!s.sound || !s.voicesOn} onChange={(v) => change({ voices: v })} />
         </Row>
-        <Slider label="Voices" value={s.voices} disabled={!s.sound || !s.voicesOn} onChange={(v) => change({ voices: v })} />
       </section>
 
       <section aria-labelledby="settings-controls">
@@ -151,14 +182,14 @@ export default function SettingsContent({ onNavigate, at, onFocused, className =
               <Link to="/universe" onClick={onNavigate}>
                 Flight settings
               </Link>
-              <span>on the universe map, press <kbd>O</kbd></span>
+              <span>on the universe map, press <kbd className="kbd" data-size="sm">O</kbd></span>
             </li>
           )}
           <li>
             <Link to="/avengers" onClick={onNavigate}>
               The compound’s settings
             </Link>
-            <span>in the Avengers compound, press <kbd>O</kbd></span>
+            <span>in the Avengers compound, press <kbd className="kbd" data-size="sm">O</kbd></span>
           </li>
         </ul>
       </section>
@@ -168,6 +199,14 @@ export default function SettingsContent({ onNavigate, at, onFocused, className =
         <Row title="Ask before a big download" hint="On a phone, with Data Saver on or on a weak device, a heavy world waits for you to say. It always asks when storage is short.">
           <Segmented label="Ask before a big download" value={s.askBigDownload ? 'ask' : 'load'} options={[['ask', 'Ask'], ['load', 'Just load']]} onChange={(v) => change({ askBigDownload: v === 'ask' })} />
         </Row>
+        <ul className="settings-links">
+          <li>
+            <Link to="/worlds" onClick={onNavigate}>
+              Installed worlds
+            </Link>
+            <span>what this device keeps, and how big it is</span>
+          </li>
+        </ul>
       </section>
 
       <section aria-labelledby="settings-device">

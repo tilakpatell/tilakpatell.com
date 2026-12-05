@@ -25,13 +25,13 @@ function Entry({ c }) {
       <h2 id={`change-${c.id}`} className={`title mt-3 ${gone ? 'line-through decoration-[color:var(--muted)] decoration-2' : ''}`}>
         {c.title}
       </h2>
-      <p className="mt-3 max-w-3xl leading-relaxed text-body">{c.summary}</p>
+      <p className="mt-3 max-w-[var(--measure)] leading-relaxed text-body">{c.summary}</p>
       {gone && (
-        <p className="mt-3 max-w-3xl text-sm text-muted">
+        <p className="mt-3 max-w-[var(--measure)] text-sm text-muted">
           <span className="font-semibold text-ink">Taken out again:</span> {c.reverted.why}
         </p>
       )}
-      {c.measured?.note && <p className="mt-3 text-sm text-muted">{c.measured.note}</p>}
+      {c.measured?.note && <p className="mt-3 max-w-[var(--measure)] text-sm text-muted">{c.measured.note}</p>}
       {c.shots.length > 0 && (
         <div className={`mt-5 grid gap-4 ${c.shots.length > 1 ? 'sm:grid-cols-2' : 'max-w-2xl'}`}>
           {[...c.shots].sort((a, b) => Number(isBefore(b)) - Number(isBefore(a))).map((s) => (
@@ -42,15 +42,15 @@ function Entry({ c }) {
           ))}
         </div>
       )}
-      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
+      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm">
         {c.routes.map((r) => (
-          <Link key={r} to={r} className="link-hover inline-flex items-center gap-1 text-ink">
+          <Link key={r} to={r} className="link-hover tap-row gap-1 text-ink">
             See it: <span className="mono">{r}</span>
             <RiArrowRightUpLine className="h-4 w-4 text-muted" aria-hidden="true" />
           </Link>
         ))}
         {c.pr && (
-          <a href={prUrl(c.pr)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-body hover:text-ink">
+          <a href={prUrl(c.pr)} target="_blank" rel="noopener noreferrer" className="tap-row gap-1.5 text-body hover:text-ink">
             <RiGitPullRequestLine className="h-4 w-4" aria-hidden="true" /> Pull request #{c.pr}
           </a>
         )}
@@ -87,7 +87,7 @@ export default function Changes() {
             <AurebeshLine>What’s changed.</AurebeshLine>
           </p>
           <p className="lead mt-6 max-w-2xl">This site improves itself: on a schedule, a Claude session makes one thing better, checks nothing broke, and logs it here with a picture.</p>
-          <p className="mt-4 max-w-2xl leading-relaxed text-body">
+          <p className="mt-4 max-w-[var(--measure)] leading-relaxed text-body">
             Every change is one pull request, so any can come out again: tell a Claude session <span className="mono text-ink">Revert change 12</span> and it does.
           </p>
           <dl className="mt-8 flex flex-wrap gap-x-10 gap-y-4 text-sm">
@@ -143,7 +143,7 @@ export default function Changes() {
         ) : (
           <p className="card p-6 text-muted">Nothing here yet. The autopilot’s next run is the first entry.</p>
         )}
-        <p className="mt-10 max-w-2xl text-sm leading-relaxed text-muted">
+        <p className="mt-10 max-w-[var(--measure)] text-sm leading-relaxed text-muted">
           How it works: the protocol is <span className="mono">.claude/skills/autopilot</span> in the site’s repository. The checks: lint, tests, the build and every page opened in a browser. Nothing merges
           red. It stops on its own when its Claude plan is most of the way used.
         </p>

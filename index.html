@@ -38,10 +38,15 @@
         if (calm) document.documentElement.dataset.motion = 'reduced';
         var p = sessionStorage.getItem('tp-theme-pin');
         if (p && p !== 'custom' && /^[a-z0-9]+$/.test(p)) document.documentElement.dataset.theme = p;
-        // The front door: every visit opens on the welcome (components/launch),
-        // '1' a first visit, 'back' a return, the page covered until it shows.
-        // (A return driven by a script, which says so by setting tp-intro,
-        // goes straight in, as the shot and check scripts always have.)
+        // The front door (src/lib/visit.js, whose rule this copies: its test
+        // runs the two against each other). A first visit meets the welcome
+        // ('1'), a return with no pick kept its return face ('back'), a
+        // return who picked the universe the arrival and then the map
+        // ('go'): the page is covered until each shows (components/launch).
+        // A return who picked the classic site is sent to it here, before
+        // anything loads, with nothing over it. A return driven by a script
+        // (which says so by setting tp-intro) goes straight in, as the shot
+        // and check scripts always have.
         // A phone gets no intro: the universe is for bigger screens, and the
         // front door sends a phone to the classic site (src/lib/handheld.js,
         // whose rule this copies: its test keeps the two the same).
@@ -49,8 +54,27 @@
         var side = Math.min(screen.width || 0, screen.height || 0);
         var letIn = /[?&]universe=on\b/.test(location.search + h) || (!/[?&]universe=off\b/.test(location.search + h) && sessionStorage.getItem('tp-universe-phone') === 'on');
         var phone = !letIn && side > 0 && side < 600 && (/Android|iPhone|iPod|Mobile|Silk|Kindle|Opera Mini|IEMobile/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0);
-        var seen = localStorage.getItem('tp-intro');
-        if (!phone && (h === '' || h === '#' || h === '#/') && !(seen && navigator.webdriver)) document.documentElement.dataset.intro = seen ? 'back' : '1';
+        var pick = localStorage.getItem('tp-start');
+        // door: begin
+        var doorFor = function (v) {
+          if (!(v.hash === '' || v.hash === '#' || v.hash === '#/')) return null;
+          if (v.phone) return 'classic';
+          if (!v.seen) return 'welcome';
+          if (v.scripted) return null;
+          if (v.start === 'home') return 'classic';
+          if (v.start === 'universe') return 'arrive';
+          return 'welcome-back';
+        };
+        var INTRO = { welcome: '1', 'welcome-back': 'back', arrive: 'go' };
+        // door: end
+        var door = doorFor({ seen: localStorage.getItem('tp-intro'), start: pick === '"home"' ? 'home' : pick === '"universe"' ? 'universe' : null, phone: phone, hash: h, scripted: navigator.webdriver });
+        if (INTRO[door]) document.documentElement.dataset.intro = INTRO[door];
+        // (a phone's own front door is components/handheld's)
+        else if (door === 'classic' && !phone) history.replaceState(null, '', location.pathname + location.search + '#/home');
+        // The pages that are pages (src/lib/pages.js, whose list this copies:
+        // its test holds the two the same): marked before anything paints, so
+        // a wide screen's larger type is there from the first frame.
+        if (/^#\/(home|experience|projects|resume|contact|travel|terminal|worlds|changes)(\/|\?|$)/.test(location.hash)) document.documentElement.dataset.pages = '';
       } catch (e) {}
     </script>
     <style>

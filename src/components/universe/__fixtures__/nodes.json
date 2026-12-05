@@ -180,6 +180,18 @@
   "place": "rmportal"
  },
  {
+  "id": "ramp:schism",
+  "kind": "ramp",
+  "at": [
+   -397826.343259,
+   1140,
+   -51114.487276
+  ],
+  "region": "rickmorty",
+  "name": "Schism",
+  "place": "schism"
+ },
+ {
   "id": "ramp:graveyard",
   "kind": "ramp",
   "at": [
@@ -420,6 +432,18 @@
   "place": "cradle"
  },
  {
+  "id": "ramp:chorus",
+  "kind": "ramp",
+  "at": [
+   -52914.461658,
+   475,
+   288690.217057
+  ],
+  "region": "cradle",
+  "name": "Chorus",
+  "place": "chorus"
+ },
+ {
   "id": "ramp:middleearth",
   "kind": "ramp",
   "at": [
@@ -454,5 +478,17 @@
   "region": "veil",
   "name": "The Veil",
   "place": "veil"
+ },
+ {
+  "id": "ramp:vesper",
+  "kind": "ramp",
+  "at": [
+   -275458.488055,
+   0,
+   133667.679621
+  ],
+  "region": "veil",
+  "name": "Vesper",
+  "place": "vesper"
  }
 ]

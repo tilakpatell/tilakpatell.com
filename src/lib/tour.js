@@ -110,10 +110,12 @@ export const tourFor = (pathname) => (isMapPath(pathname) ? 'universe' : 'classi
 
 // The pages a first arrival lands on: the map, and the feed's pages. Not a
 // world (it has its own first hint and the guide's note), a project, or the
-// terminal.
+// terminal. And a first arrival only: a visitor who has been before (`seen`,
+// lib/visit's seenBefore) is never called new, however little was kept of
+// the last visit; the guide and ⌘K have the tours.
 const FEED = /^\/(home|experience(\/[^/]+)?|projects|resume|contact|travel)$/;
 
-export const offerHere = (pathname, progress) => progress == null && (isMapPath(pathname) || FEED.test(pathname));
+export const offerHere = (pathname, progress, { seen = false } = {}) => !seen && progress == null && (isMapPath(pathname) || FEED.test(pathname));
 
 // The shell's stops an audience tour opens with (the view's tour, cut down
 // to the two that reach everything else): the switch between the views, and

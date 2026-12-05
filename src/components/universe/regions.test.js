@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HUB_LIFT, LINK, REGIONS, REGION_COUNT, regionAt, regionById } from './regions';
-import { PLACES } from './deep';
+import { PLACES, WONDERS } from './deep';
 import { HOME_RADIUS, ORDER, POSITIONS, mapSectorOf as sectorOf } from './layout'; // (the Curve's or the main map's)
 import { SOLIDS } from './ship';
 import { byId } from './universes';
@@ -29,11 +29,18 @@ describe('the regions (regions.js)', () => {
   });
 
   it('names a region for its biggest member', () => {
+    // (but for a sun given to a neighbourhood after its region was made, deep.js's `sun`: the region keeps the id,
+    // the name and the hub it had, since the far fights are shared online by its beacon's id)
+    const later = new Set(WONDERS.filter((w) => w.sun).map((w) => w.id));
     for (const r of REGIONS.slice(1)) {
-      const reaches = r.members.map((id) => PLACES.find((p) => p.id === id).reach);
+      const reaches = r.members.filter((id) => !later.has(id)).map((id) => PLACES.find((p) => p.id === id).reach);
       expect(PLACES.find((p) => p.id === r.id).reach).toBe(Math.max(...reaches));
       expect(r.members).toContain(r.id);
+      expect(later.has(r.id), r.id).toBe(false);
     }
+    expect([...later].sort()).toEqual(['chorus', 'schism', 'vesper']);
+    for (const id of later) expect(REGIONS.some((r) => r.members.includes(id)), id).toBe(true);
+    expect(REGIONS.map((r) => r.id)).toContain('rickmorty');
   });
 
   it('orders the neighbourhoods by the angle of their hubs round the home sun', () => {

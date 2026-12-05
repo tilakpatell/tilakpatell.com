@@ -725,6 +725,9 @@ export const CREWS = [
         ['rick', 'There are billions of ’em, Morty. Don’t get attached.'],
       ],
       halcyon: [['rick', 'A blue star, Morty. Burns hot, dies young. Like my first marriage.']],
+      vesper: [['morty', 'It’s purple, Rick.'], ['rick', 'It’s young, Morty. Give it a billion years, it’ll be boring like the rest.']],
+      chorus: [['rick', 'A baby star, Morty. Loud, bright and nobody asked for it.']],
+      schism: [['morty', 'Is that sun green?'], ['rick', 'It’s been sitting next to a rift, Morty. You’d be green too.']],
       veil: [
         ['morty', 'It’s beautiful, Rick.'],
         ['rick', 'It’s a gas cloud, Morty. Stars get born in there. Gross.'],
@@ -1439,6 +1442,9 @@ export const CREWS = [
       glacia: [['luke', 'Reminds me of Hoth. Let’s not stop.']],
       ember: [['luke', 'Another sun. Almost feels like home.']],
       halcyon: [['luke', 'A blue sun. I’ve never seen one this close.']],
+      vesper: [['luke', 'A violet sun, in all that cloud. Quiet out here.']],
+      chorus: [['luke', 'A new star. The cloud’s still falling into it.']],
+      schism: [['luke', 'A green sun. I’ve got a strange feeling about this one.']],
       veil: [
         ['luke', 'A nebula. It’s beautiful, Artoo.'],
         ['r2', '[a soft whistle]'],
@@ -2114,6 +2120,9 @@ export const CREWS = [
       glacia: [['han', 'I’ve had enough ice planets for one lifetime.']],
       ember: [['han', 'Another sun. Same old galaxy.']],
       halcyon: [['han', 'Blue star. Pretty. Don’t fly into it, Chewie.']],
+      vesper: [['han', 'Purple sun. Seen stranger. Not many.']],
+      chorus: [['han', 'Newborn star. Keep clear of the gas, Chewie.']],
+      schism: [['han', 'Green. Suns aren’t supposed to be green.']],
       veil: [
         ['han', 'A nebula. Good place to lose the Empire.'],
         ['chewie', '[an agreeing growl]'],
@@ -2892,6 +2901,9 @@ export const CREWS = [
         ['walt', 'Fusion, Jesse. The purest product there is.'],
       ],
       halcyon: [['walt', 'A blue star. Ninety-nine point one percent pure.']],
+      vesper: [['walt', 'Violet. Ionised hydrogen, Jesse. That colour is chemistry.']],
+      chorus: [['jesse', 'Yo, is that thing new?'], ['walt', 'A few million years. For a star, yesterday.']],
+      schism: [['jesse', 'Green sun, Mr. White.'], ['walt', 'That is not a colour a star can be. And yet.']],
       veil: [
         ['jesse', 'Whoa. It’s like, pretty, yo.'],
         ['walt', 'A stellar nursery, Jesse. Show some respect.'],
