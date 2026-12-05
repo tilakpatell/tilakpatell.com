@@ -119,7 +119,7 @@ export const CONVOS = {
     start: 'last',
     nodes: {
       last: { who: 'galadriel', say: 'She comes to you last, holding a little crystal phial that shines with its own light. “And you, Ring-bearer.”', next: 'light' },
-      light: { who: 'galadriel', say: '“I give you the light of Eärendil, our most beloved star. May it be a light to you in dark places, when all other lights go out.”', end: 'won' },
+      light: { who: 'galadriel', say: '“I give you the light of Eärendil, our most beloved star. May it be a light for you in dark places, when all other lights go out.”', end: 'won' },
     },
   },
   // the Argonath
