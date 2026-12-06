@@ -182,21 +182,20 @@ function Lightspeed() {
       window.removeEventListener('tp:hyperspace', jump);
     };
   }, [unlock, peak]);
+  const end = useCallback(() => {
+    peak();
+    setOn(0);
+  }, [peak]);
   if (!on) return null;
   const Jump = warmJump(style) ?? JUMPS[style] ?? Hyperspace; // (a crew's overlay fetched ahead draws without suspending)
+  // (a jump whose file won't come, or that fails as it draws, just ends: the page waiting on its
+  // peak, the universe's way out under its dark, goes on, and the site isn't blanked)
   return (
-    <Suspense fallback={null}>
-      <Jump
-        key={on}
-        sound={!quiet}
-        from={from}
-        onPeak={peak}
-        onDone={() => {
-          peak();
-          setOn(0);
-        }}
-      />
-    </Suspense>
+    <ErrorBoundary key={on} fallback={<Shut onClose={end} />}>
+      <Suspense fallback={null}>
+        <Jump sound={!quiet} from={from} onPeak={peak} onDone={end} />
+      </Suspense>
+    </ErrorBoundary>
   );
 }
 

@@ -256,6 +256,12 @@ function Run() {
   useEffect(() => {
     if (arriving) setArriveUp(true);
   }, [arriving]);
+  // (made after the flash, the cockpit's white still up: uncovered under it then, as it is at the
+  // flash when it's made by then. The arrival, which had it till now, steps down, and the cover
+  // stayed up under the white with nothing on it till the cockpit had gone)
+  useEffect(() => {
+    if (stage === 'cockpit' && peaked && mapMade(map.state)) cover(false);
+  }, [stage, peaked, map.state]);
   // (the map told it's waited on now, html[data-arriving]: its shaders as
   // fast as they go, where behind the welcome and the tour they go gently,
   // universe/prepFrame.js's readingIn)
@@ -309,7 +315,8 @@ function Run() {
             setPeaked(true);
             if (made()) cover(false);
           }}
-          onDone={() => (made() ? finish() : setStage('arrive'))}
+          // (out once the map's drawing; made but not yet drawn, the arrival's card holds over its first frame)
+          onDone={() => (mapState().state === 'drawing' ? finish() : setStage('arrive'))}
         />
       )}
       {/* (mounted with the launch, drawing nothing till it's wanted, so it's there the moment it is) */}
