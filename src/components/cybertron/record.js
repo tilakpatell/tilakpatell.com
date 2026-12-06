@@ -115,7 +115,10 @@ export function createRecord({ storage = browser(), target = typeof window !== '
   // (over a copy: a listener that stops listening as it's told doesn't skip the next)
   const tell = () => [...fns].forEach((fn) => fn());
   // the next snapshot, if it is one
-  const set = (next, keep) => {
+  const set = (made, keep) => {
+    // (the achievements are the shell's to keep: looked at again with every
+    // change, so one earned as a mission ends is in the same telling)
+    const next = { ...made, achievements: ids(read(KEYS.achievements)) };
     const s = JSON.stringify(next);
     if (s === shape) return false;
     now = freeze(next);
