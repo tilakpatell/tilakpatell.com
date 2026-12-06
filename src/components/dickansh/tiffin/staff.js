@@ -1,9 +1,9 @@
-// The Tiffin House's people, on the party's crowd (../herofolk.js, one draw
-// a body part for all of them): the manager behind the cash counter, the
+// The Tiffin House's people, Meshy's (../herocrowd.js: a draw a body for
+// all of them; ../herofolk.js keeps their rows and their shadows): the manager behind the cash counter, the
 // server in his white shirt, the two cooks in their vests with a towel on
 // the shoulder, and the guests, a dozen places for whoever's in. Each walks
 // ./plan.js's routes at a walking pace, turns to where it's going, and
-// stands, sits, eats, stirs or cooks once there (../hero.js poseOf); a plate
+// stands, sits, eats, stirs or cooks once there (../herocrowd.js CLIP); a plate
 // can be put in someone's hands and goes where they go.
 //
 // createStaff(scene, { detail }) → { group, who: { manager, server, cookA,
@@ -16,6 +16,7 @@
 
 import * as THREE from 'three';
 import { createFolk } from '../herofolk';
+import { createHeroCrowd, handOver } from '../herocrowd';
 import { FLOOR, NODES, STATIONS } from './plan';
 
 const PACE = 1.25; // metres a second, a walk
@@ -35,13 +36,13 @@ export function createStaff(scene, { detail = 'high' } = {}) {
     { id: 'cookB', x: STATIONS.stove.stand[0], z: STATIONS.stove.stand[1], face: faceOf(yawAt('stove')), kind: 'stir', shirt: 0xf6f1e6, legs: 0x2b3a2e, towel: true, seed: 9 },
     ...Array.from({ length: GUESTS }, (_, i) => ({ id: `guest${i}`, x: 0, z: 0, y: AWAY, face: 0, kind: 'stand', shirt: SHIRTS[i % SHIRTS.length], legs: LEGS[(i * 5) % LEGS.length], seed: 11 + i * 1.7, belly: i % 5 === 3 })),
   ];
-  const folk = createFolk(
-    rows.map((r) => ({ ...r, y: r.y ?? FLOOR })),
-    { coarse: detail === 'low' },
-  );
+  const placed = rows.map((r) => ({ ...r, y: r.y ?? FLOOR }));
+  const handed = handOver(placed);
+  const folk = createFolk(placed, { coarse: detail === 'low' });
+  const crowd = createHeroCrowd({ folk, rows: handed, near: detail === 'low' ? 0 : 12, switches: [] });
   const group = new THREE.Group();
   group.name = 'tiffin-staff';
-  group.add(folk.group);
+  group.add(folk.group, crowd.group);
   scene.add(group);
   const index = new Map(rows.map((r, i) => [r.id, i]));
   const moving = new Map(); // id → { way, i, kind, then, resolve }
@@ -122,6 +123,7 @@ export function createStaff(scene, { detail = 'high' } = {}) {
         }
       }
       folk.update(t);
+      crowd.update(t);
       // what's held: before them at the height of their hands
       for (const [id, obj] of holding) {
         const p = person(id);
@@ -135,6 +137,7 @@ export function createStaff(scene, { detail = 'high' } = {}) {
       moving.clear();
       for (const obj of holding.values()) obj.removeFromParent();
       folk.dispose();
+      crowd.dispose();
       group.removeFromParent();
     },
   };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { GOLD_HYPERSPACE, createHomeGate, paintGlint } from './homeGateDraw';
+import { ARRIVE, GOLD_HYPERSPACE, createHomeGate, paintGlint } from './homeGateDraw';
 import { HOME_GATE } from './homeGate';
 import { buildGateway } from './gateway';
 import { HYPERSPACE, MOUTH_EDGE } from './gatewayGlsl';
@@ -152,4 +152,47 @@ describe('createHomeGate', () => {
     expect(gone).toBe(made.size);
     expect(g.group.children).toHaveLength(0);
   });
+
+  it('opens and flares as you come out by it, from when you can see it, not under the cover', () => {
+    const g = make();
+    const cam = cameraAt(0, 0, 400);
+    g.place([0, 0, 0]);
+    g.arrive();
+    const face = g.group.children[0];
+    const pulse = () => g.uniforms.uPulse.value;
+    // under the loading veil or the jump's overlay: it waits, shut down small
+    for (let i = 0; i < 240; i++) g.update(i / 60, 1 / 60, cam, true, false);
+    expect(face.scale.x).toBeCloseTo(ARRIVE.from, 6);
+    // seen: past the overlay's last moment, it opens
+    let t = 4;
+    const at = (s) => {
+      for (const end = t + s; t < end; t += 1 / 60) g.update(t, 1 / 60, cam, true, true);
+    };
+    at(ARRIVE.lead - 0.05);
+    expect(face.scale.x).toBeCloseTo(ARRIVE.from, 6);
+    at(0.05 + ARRIVE.open / 2);
+    expect(face.scale.x).toBeGreaterThan(0.5);
+    const flared = pulse();
+    expect(flared).toBeGreaterThan(1.5); // (a flare well over its breath, 0.5 at most 1)
+    at(ARRIVE.open);
+    expect(face.scale.x).toBeCloseTo(1, 2);
+    at(ARRIVE.glow);
+    expect(face.scale.x).toBe(1);
+    expect(pulse()).toBeLessThanOrEqual(1);
+    g.dispose();
+  });
+  it('is open at once when it isn’t arriving, or placed again', () => {
+    const g = make();
+    const cam = cameraAt(0, 0, 400);
+    g.place([0, 0, 0]);
+    g.update(0, 1 / 60, cam, true, false);
+    expect(g.group.children[0].scale.x).toBe(1);
+    g.arrive();
+    g.update(0.1, 1 / 60, cam, true, true);
+    g.place([5, 0, 0]);
+    g.update(0.2, 1 / 60, cam, true, true);
+    expect(g.group.children[0].scale.x).toBe(1);
+    g.dispose();
+  });
 });
+
