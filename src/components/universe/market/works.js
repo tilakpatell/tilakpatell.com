@@ -1,7 +1,7 @@
 // What a docked station's works make from the hold: its refinery (raw goods
 // into refined ones, two units into one, so a full hold makes room) and its
 // workshop (refined goods into a made one that's used, not only sold: the
-// hull patch). Each kind of station runs its own recipes, for a small fee a
+// hull patch, and a ship's tier parts, ships/tiers.js's PART_OF). Each kind of station runs its own recipes, for a small fee a
 // batch. Refining at a station pays a little at most at base prices (the
 // RV's lab, signatures/index.js's LAB, refines for nothing as it flies: its
 // signature stays its own), so its worth is the room and what it feeds. A
@@ -13,8 +13,11 @@
 //   ins: { [good]: n }, out, at: [station types] }]
 // feeOf(recipe) → credits a batch
 // worksAt(type) → the recipes a station of that type runs
+// makerOf(good) → the recipe that makes it, or null
 // usesOf(good) → the recipes that take it (what it can make)
 // batchesOf(recipe, count) → whole batches the hold's goods make (count(good) → n)
+// shortOf(recipe, count) → [{ good, n }]: what one batch still wants aboard
+// freesOf(recipe) → units of room a batch gives back (units in, less the one out)
 // runWork({ market, economy, station, crew, room, recipe, n }) → { ok, why, n, paid }
 //   (n batches, or as many as the goods and the credits run to)
 // applyPatch({ market, crew, room }) → { ok, why, wear } (the wear after)
@@ -33,12 +36,20 @@ export const RECIPES = Object.freeze([
   recipe('scrap-components', 'refine', { scrap: 2 }, 'components', ['frontier', 'industry']),
   recipe('organics-medicine', 'refine', { organics: 2, ice: 1 }, 'medicine', ['farming', 'research']),
   recipe('patches', 'make', { alloys: 1, components: 1 }, 'patches', ['industry', 'military', 'frontier']),
+  // (a tier's parts, ships/tiers.js's PART_OF: worth at base what goes into them)
+  recipe('plating', 'make', { alloys: 2, components: 1 }, 'plating', ['industry', 'military', 'frontier']),
+  recipe('coils', 'make', { fuelcells: 2, components: 1 }, 'coils', ['industry', 'military', 'research']),
+  recipe('boards', 'make', { components: 2, alloys: 1 }, 'boards', ['industry', 'research']),
 ]);
 
 export const feeOf = (r) => (r?.kind === 'make' ? WORKS.madeFee : Math.round(WORKS.fee * (GOODS[r?.out]?.base ?? 0)));
 export const worksAt = (type) => RECIPES.filter((r) => r.at.includes(type));
+export const makerOf = (good) => RECIPES.find((r) => r.out === good) ?? null;
 export const usesOf = (good) => RECIPES.filter((r) => Object.hasOwn(r.ins, good));
 export const batchesOf = (r, count) => (r ? Math.min(...Object.entries(r.ins).map(([g, k]) => Math.floor((Number(count(g)) || 0) / k))) : 0);
+
+export const shortOf = (r, count) => (r ? Object.entries(r.ins).map(([good, k]) => ({ good, n: Math.max(0, k - (Number(count(good)) || 0)) })).filter((x) => x.n > 0) : []);
+export const freesOf = (r) => (r ? Object.values(r.ins).reduce((n, k) => n + k, 0) - 1 : 0);
 
 export function runWork({ market, economy, station, crew, room, recipe: r, n = Infinity }) {
   if (!market || !economy || !station || !r) return { ok: false, why: 'shop', n: 0, paid: 0 };

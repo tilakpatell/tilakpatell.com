@@ -3,7 +3,7 @@ import { useEconomy } from '../EconomyProvider';
 import { STATION_TYPES } from '../market/stations';
 import { PLACE_MARKETS, boardOf, buyGood, jettison, placeMarket, sellGood, stationFor } from '../market/trade';
 import { accept, deliverAt, lapse, offersAt } from '../market/contracts';
-import { GOODS } from '../market/goods';
+import { GOODS, goodName } from '../market/goods';
 import { tipsFor } from '../market/tips';
 import { coreOf, tiersOf } from '../ships/tiers';
 import { WEAR, repairCost } from '../ships/repairs';
@@ -68,15 +68,15 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   const args = { market, economy, station, crew, room, t: Date.now() };
   const buy = (r) => {
     const b = buyGood({ ...args, good: r.id, n: 1 });
-    setSaid(b.ok ? MARKET.bought(r.name, b.paid) : MARKET.why[b.why]);
+    setSaid(b.ok ? MARKET.bought(goodName(r.id, 1), b.paid) : MARKET.why[b.why]);
   };
   const sell = (r, n) => {
     const s = sellGood({ ...args, good: r.id, n });
-    setSaid(s.ok ? MARKET.sold(s.n, r.name, s.got) : MARKET.why[s.why]);
+    setSaid(s.ok ? MARKET.sold(s.n, goodName(r.id, s.n), s.got) : MARKET.why[s.why]);
   };
   const take = (o) => {
     const r = accept({ ...args, offer: o, station });
-    setSaid(r.ok ? MARKET.took(o, GOODS[o.good].name) : MARKET.jobWhy[r.why]);
+    setSaid(r.ok ? MARKET.took(o, goodName(o.good, o.n)) : MARKET.jobWhy[r.why]);
   };
   const deliver = () => {
     const done = deliverAt({ ...args, station });
@@ -103,7 +103,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   const offers = offersAt({ market, station, places, t: args.t });
   const dump = (r) => {
     const n = jettison({ ...args, good: r.id, n: 1 });
-    setSaid(n ? MARKET.dumped(r.name) : null);
+    setSaid(n ? MARKET.dumped(goodName(r.id, 1)) : null);
   };
   return (
     <section className="universe-market mt-5" aria-label={MARKET.title}>
@@ -179,7 +179,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
           <ul>
             {jobs.map((j) => (
               <li key={j.id} data-job={j.id}>
-                <span>{MARKET.onJob(j, GOODS[j.good]?.name ?? j.good, Math.max(0, Math.ceil((j.until - args.t) / 60000)))}</span>
+                <span>{MARKET.onJob(j, goodName(j.good, j.n), Math.max(0, Math.ceil((j.until - args.t) / 60000)))}</span>
                 {j.to === station.stationId ? (
                   <button type="button" className="chip" disabled={hold.count(j.good) < j.n} onClick={deliver}>
                     {MARKET.deliver(j.deposit + j.pay)}
@@ -192,7 +192,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
             {offers.map((o) => (
               <li key={o.id} data-offer={o.id}>
                 <span>
-                  {MARKET.offer(o, GOODS[o.good].name)}
+                  {MARKET.offer(o, goodName(o.good, o.n))}
                   <small>{MARKET.offerTerms(o)}</small>
                 </span>
                 <button type="button" className="chip" onClick={() => take(o)}>
