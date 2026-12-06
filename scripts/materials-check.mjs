@@ -127,11 +127,19 @@ const clear = (page, sel) =>
     const r = el?.getBoundingClientRect();
     if (!r || !r.height) return { ok: false, why: 'unseen' };
     const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    // (another meets it where it's drawn over it: on top at the middle of where their boxes cross)
     const meets = (o) => {
       const q = o?.getBoundingClientRect();
-      return Boolean(q && q.height && o.checkVisibility?.() !== false && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top);
+      if (!q || !q.height) return false;
+      const [l, rr, t, b] = [Math.max(q.left, r.left), Math.min(q.right, r.right), Math.max(q.top, r.top), Math.min(q.bottom, r.bottom)];
+      if (!(l < rr && t < b)) return false;
+      const hit = document.elementFromPoint((l + rr) / 2, (t + b) / 2);
+      return Boolean(hit && o.contains(hit));
     };
-    return { ok: r.top >= 0 && r.bottom <= window.innerHeight && Boolean(top && el.contains(top)) && !meets(document.querySelector('.universe-cargo')) && !meets(document.querySelector('.universe-exits')), why: top?.className ?? '' };
+    const gauge = meets(document.querySelector('.universe-cargo'));
+    const exits = meets(document.querySelector('.universe-exits'));
+    const inView = r.top >= 0 && r.bottom <= window.innerHeight;
+    return { ok: inView && Boolean(top && el.contains(top)) && !gauge && !exits, why: `on top: ${top?.className || 'nothing'}${inView ? '' : ', out of view'}${gauge ? ', the gauge over it' : ''}${exits ? ', the exits over it' : ''}` };
   }, sel);
 
 const SIZES = [
