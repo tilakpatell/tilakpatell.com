@@ -12,13 +12,16 @@ import { AREAS } from './areas';
 import { GOODS } from './goods';
 
 const type = (name, makes, needs) => Object.freeze({ name, makes, needs });
+// (what a station needs it pays PRICE.need for: the works' made goods too, works.js's, so what they make has
+// somewhere to go: a military post's hulls want plating and a frontier post's patches, an industry hub its
+// drives' coils and its boards)
 export const STATION_TYPES = Object.freeze({
   mining: type('Mining', ['iron', 'titanium', 'ice'], ['food', 'machinery']),
-  industry: type('Industry', ['machinery', 'alloys', 'electronics'], ['iron', 'titanium', 'gas']),
+  industry: type('Industry', ['machinery', 'alloys', 'electronics'], ['iron', 'titanium', 'gas', 'coils', 'boards']),
   farming: type('Farming', ['food'], ['machinery', 'medicine']),
   research: type('Research', ['medicine', 'electronics'], ['datacores', 'exotic', 'voidcrystal', 'relics', 'silk']),
-  military: type('Military', ['fuelcells', 'munitions'], ['munitions', 'alloys']),
-  frontier: type('Frontier', ['scrap', 'components'], []),
+  military: type('Military', ['fuelcells', 'munitions'], ['munitions', 'alloys', 'plating']),
+  frontier: type('Frontier', ['scrap', 'components'], ['patches']),
 });
 const TYPES = Object.keys(STATION_TYPES);
 // which types an area's kind leans to (weights, in TYPES' order)
