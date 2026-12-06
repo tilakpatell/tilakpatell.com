@@ -7,10 +7,13 @@ import { ORBIT_SKIN, SKIN_FINE, SKIN_FRAG, skinBytes, skinFile, skinMixAt, skinR
 
 // each family's surface shader as main drew it before the skins (sha-256,
 // first 16 hex): a planet without a skin compiles exactly what it did
-const BEFORE = { desert: '0185611de40f9079', ice: '820851ee61b9da98', lush: 'db982e0a1fdda539', city: '80db41e89002c055', lava: '875b46ff53ac017f', gas: '018f8e3653c2342d', moon: '42c5e8c2fd7e0592' };
+// (2026-12-06, lane P1's second round: lush gained its #ifdef LIGHTS, which no canon look sets, and
+// moon its generated face, every term 0 on a canon moon: their text moved, what a canon world draws did
+// not, docs/superpowers/evidence/planets-unique/round-2/)
+const BEFORE = { desert: '0185611de40f9079', ice: '820851ee61b9da98', lush: 'af422d906d925c0b', city: '80db41e89002c055', lava: '875b46ff53ac017f', gas: '018f8e3653c2342d', moon: 'e8b9db0196abc22e' };
 // and with a skin, as it was before an orbit map's lava could glow: a painted
 // look compiles exactly what it did
-const SKINNED_BEFORE = { desert: '01ba5d1123d64a7f', ice: '7bb29f535d7be44f', lush: '4c58e3d3762b8f0e', city: '101e8c6f4e6af27e', lava: 'cc74c92224aa8f81', gas: '85feb79ab6b8feb6', moon: 'a89664e05c762a97' };
+const SKINNED_BEFORE = { desert: '01ba5d1123d64a7f', ice: '7bb29f535d7be44f', lush: 'a548654e02d67a50', city: '101e8c6f4e6af27e', lava: 'cc74c92224aa8f81', gas: '85feb79ab6b8feb6', moon: 'e81e79ec45320696' };
 const hash = (s) => createHash('sha256').update(s).digest('hex').slice(0, 16);
 
 // a skin as the import writes one, and a loader that hands back a texture a call
