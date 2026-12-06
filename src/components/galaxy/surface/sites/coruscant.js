@@ -5,6 +5,17 @@
 
 import { span, tower } from './core';
 
+// a walk along a skybridge from platform a to platform b, out on one side
+// and back on the other (`side` metres off its middle), from `s0` to `s1`
+// metres out from a: the people keep to the deck, with nothing under them
+// either side of it
+export const lane = (a, b, s0, s1, side = 1.2) => {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+  const at = (s, k) => [a[0] + u[0] * s + u[1] * k, a[1] + u[1] * s - u[0] * k];
+  return [at(s0, side), at(s1, side), at(s1, -side), at(s0, -side)];
+};
+
 export const SITE = {
   // the look (look.js): violet shade, the sunset's amber at the horizon and
   // the blue overhead, towers melting into the haze by distance
@@ -33,6 +44,9 @@ export const SITE = {
     palette: { low: '#4a3a3e', high: '#4a3a3e', rock: '#3a2e30', hLow: -340, hHigh: -320, grain: 0.2 },
   },
   fall: -40,
+  // (no free roam: the ground is the city's floor, 330 m under the platforms,
+  // and a camp or a wreck laid on it is one nobody can walk to)
+  roam: false,
   dust: '#b8a8a0',
   edge: 'More city. All the way round the planet, and all the way down. Better turn back before you get lost on level 1313.',
   lines: {
@@ -89,12 +103,14 @@ export const SITE = {
       },
       things: [
         { kind: 'deck', at: [-60, 0], abs: true, y: 0, opts: { hw: 50, hd: 40 } },
-        { kind: 'senate', at: [70, 0], abs: true, y: 0, solid: { r: 56 } },
-        { kind: 'plinth', at: [70, 0], abs: true, y: 0, solid: false, opts: { w: 112, round: true } },
-        // repulsorpods parked by the plaza, as senators leave them
-        { kind: 'senatepod', at: [-20, -30], abs: true, y: 0.6, yaw: 0.4 },
-        { kind: 'senatepod', at: [-8, -34], abs: true, y: 0.6, yaw: -0.3 },
-        { kind: 'senatepod', at: [4, -29], abs: true, y: 0.6, yaw: 0.9 },
+        // (the Rotunda's drum, 56 m from its middle, against the plaza's far
+        // edge: it stood 24 m off across open air, on a column of its own)
+        { kind: 'senate', at: [46, 0], abs: true, y: 0, solid: { r: 56 } },
+        { kind: 'plinth', at: [46, 0], abs: true, y: 0, solid: false, opts: { w: 112, round: true } },
+        // repulsorpods parked on the plaza, as senators leave them
+        { kind: 'senatepod', at: [-34, -20], abs: true, y: 0.6, yaw: 0.4 },
+        { kind: 'senatepod', at: [-24, -25], abs: true, y: 0.6, yaw: -0.3 },
+        { kind: 'senatepod', at: [-15, -17], abs: true, y: 0.6, yaw: 0.9 },
         { kind: 'statue', at: [-96, 34], abs: true, y: 0, yaw: Math.PI },
         { kind: 'statue', at: [-66, 34], abs: true, y: 0, yaw: Math.PI },
         { kind: 'statue', at: [-36, 34], abs: true, y: 0, yaw: Math.PI },
@@ -114,7 +130,16 @@ export const SITE = {
         falcon: [['han', 'Senator’s penthouse. Swanky. I’d steal the furniture, but it’d never fit in the Falcon.']],
         cruiser: [['morty', 'Rick, Anakin jumped out of this window. Onto a flying droid.'], ['rick', 'And then he married her, Morty. Real “guy who jumps out of windows” energy.']],
       },
-      things: [{ kind: 'republica', at: [-22, 4.6], yaw: 1.78, abs: true, y: 0 }],
+      // (the tower's model stands on the platforms' level, 48 to 53 m from
+      // its middle to its wall there and nothing in the file below it or out
+      // from it: a column of the city under it, as the Temple and the Senate
+      // have, and the Senator's veranda a deck of its own against its wall,
+      // where the bridge comes in)
+      things: [
+        { kind: 'republica', at: [-61.1, 13], yaw: 1.78, abs: true, y: 0, solid: { r: 49 } },
+        { kind: 'plinth', at: [-61.1, 13], abs: true, y: 0, solid: false, opts: { w: 98, round: true } },
+        { kind: 'cplatform', at: [-0.5, 0], abs: true, y: 0, opts: { r: 15.6, depth: 12, light: '#9ad8ff', color: '#bdb6a8' } },
+      ],
     },
     {
       id: 'dex',
@@ -149,7 +174,9 @@ export const SITE = {
       },
       things: [
         { kind: 'cplatform', at: [0, 0], abs: true, y: 0, opts: { r: 24, light: '#ff6ad0' } },
-        { kind: 'club', at: [0, 8], yaw: Math.PI + 0.6, abs: true, y: 0 },
+        // (solid over the model's own walls, 24 m by 9: the built club's
+        // 16 m depth left a wall of air 3.5 m out from its front)
+        { kind: 'club', at: [0, 8], yaw: Math.PI + 0.6, abs: true, y: 0, solid: { box: [12, 4.4] } },
         { kind: 'airspeeder', at: [10, -10], yaw: -0.5, abs: true, y: 0.3, opts: { color: '#c8c8cc' } },
       ],
     },
@@ -179,7 +206,9 @@ export const SITE = {
   things: [
     // where you land, and the bridges out
     { kind: 'cplatform', at: [0, 0], abs: true, y: 0, opts: { r: 30 } },
-    { kind: 'deck', at: [0, 290], abs: true, y: 0, opts: { hw: 60, hd: 40 } },
+    // (the Temple's plaza, in under the ziggurat's foot at z 332: it stopped
+    // 2 m short of it, a slot the width of the plaza to fall down)
+    { kind: 'deck', at: [0, 292], abs: true, y: 0, opts: { hw: 60, hd: 42 } },
     span([0, 0], [0, 290], 30, 40, 16),
     span([0, 0], [340, 40], 30, 50.4, 7),
     span([0, 0], [-308.5, 65.4], 30, 15.6, 6),
@@ -242,25 +271,30 @@ export const SITE = {
   // where the people go (needs.js): the commuters between the diner (a drink
   // out front), the landing and the lanes
   wants: [
-    { id: 'dexfront', kind: 'food', at: [-150, -262], slots: 3, clip: 'drink', pause: 10 },
-    { id: 'landing', kind: 'transit', at: [26, -34], pause: 5 },
+    { id: 'dexfront', kind: 'food', at: [-148, -257.7], slots: 3, clip: 'drink', pause: 10 },
+    { id: 'cocoview', kind: 'view', at: [-160, -254], pause: 8 },
+    // (on the platform, by the airspeeder: it was out on the bridge, and
+    // the straight way to it left the platform's rim for open air)
+    { id: 'landing', kind: 'transit', at: [12, -20], pause: 5 },
     { id: 'lane', kind: 'view', at: [0, 150], pause: 6 },
     { id: 'senatesteps', kind: 'view', at: [300, 40], pause: 8 },
   ],
   life: [
-    { kind: 'jedi', n: 5, at: [0, 290], spread: 30, roam: 14, speed: 1.0, name: 'Jedi Knight', says: ['May the Force be with you.', 'The Council is in session. Even the Masters are worried.', 'Clouded, the future is. Even here.', 'The Archives are open to all Jedi. If an item does not appear in our records, it does not exist.'] },
+    { kind: 'jedi', n: 5, at: [0, 290], spread: 24, roam: 10, speed: 1.0, name: 'Jedi Knight', says: ['May the Force be with you.', 'The Council is in session. Even the Masters are worried.', 'Clouded, the future is. Even here.', 'The Archives are open to all Jedi. If an item does not appear in our records, it does not exist.'] },
     { kind: 'yoda', n: 1, at: [8, 300], roam: 6, speed: 0.6, r: 0.3, name: 'Yoda', says: { when: { done: ['order66'] }, lines: ['Into exile, I must go. Failed, I have.', 'Not if anything to say about it, I have.'], else: ['Begun, the Clone War has.', 'Clouded, this boy’s future is.', 'Do, or do not. There is no try.', 'Lost a planet, Master Obi-Wan has. How embarrassing.'] } },
     { kind: 'clone', n: 4, path: [[-5, 40], [-5, 245], [5, 245], [5, 40]], speed: 1.5, name: 'Clone trooper', says: ['Sir.', 'Yes, sir.', 'Move along. The Temple is closed.', 'Execute Order Sixty-Six.'] },
     { kind: 'senateguard', n: 4, at: [320, 40], spread: 24, roam: 5, speed: 0.6, r: 0.5, name: 'Senate Guard', says: ['(The guard says nothing. The helmet tilts, very slightly, toward the way out.)', 'The Senate is in session. State your business.'] },
     { kind: 'villager', n: 1, at: [330, 30], roam: 8, speed: 0.8, name: 'Padmé Amidala', says: { when: { side: 'separatists' }, lines: ['A Separatist, here? The Senate is in session. Mind what you say.', 'I truly believe that the Republic is worth fighting for.'], else: ['So this is how liberty dies. With thunderous applause.', 'I truly believe that the Republic is worth fighting for.', 'Aggressive negotiations? What’s that?'] } },
-    { kind: 'villager', n: 5, path: [[34, 5], [288, 40]], speed: 1.2, name: 'Senate aide', says: ['The Chancellor has emergency powers now. Just until the crisis is over, they say.', 'The Military Creation Act vote is today. Everyone’s nervous.', 'I’m late, I’m late: the Senator from Alderaan is waiting.'] },
-    { kind: 'villager', n: 3, path: [[-20, -22], [-138, -250]], speed: 1.1, name: 'Coruscanti', says: ['Don’t look down. Seriously, don’t.', 'Dex does the best nuna legs this side of the Federal District.', 'Mind the skylanes. Some of those drivers are maniacs.'] },
+    { kind: 'villager', n: 5, path: lane([0, 0], [340, 40], 26, 300), speed: 1.2, name: 'Senate aide', says: ['The Chancellor has emergency powers now. Just until the crisis is over, they say.', 'The Military Creation Act vote is today. Everyone’s nervous.', 'I’m late, I’m late: the Senator from Alderaan is waiting.'] },
+    { kind: 'villager', n: 3, path: lane([0, 0], [-150, -270], 26, 290), speed: 1.1, name: 'Coruscanti', says: ['Don’t look down. Seriously, don’t.', 'Dex does the best nuna legs this side of the Federal District.', 'Mind the skylanes. Some of those drivers are maniacs.'] },
     { kind: 'c3po', n: 1, at: [-306, 70], still: true, r: 0.4, name: 'C-3PO', says: { when: { era: 'clone' }, lines: ['Oh, Master Anakin! I’m so glad you’re back. Mistress Padmé has been terribly worried.', 'I do believe the Senator’s apartment is the finest view on Coruscant. Not that I would know what to do with a view.', 'Don’t go too near the edge! It’s a long way down.'], else: ['Oh, my. I don’t believe I’ve been here since the Republic. It has not improved.', 'Don’t go too near the edge! It’s a long way down.'] } },
     { kind: 'kenobi', id: 'kenobi', at: [20, -6], still: true, face: -2.2, name: 'Obi-Wan Kenobi', named: true, quest: 'speederchase', says: ['Anakin, how many times have I told you to stay away from power couplings?', 'I hate flying.', 'Why do I get the feeling you’re going to be the death of me?'] },
     { kind: 'droid', n: 2, at: [6, 10], spread: 8, roam: 8, speed: 0.8, name: 'Astromech', says: ['(A busy, beeping hurry: it has somewhere to be.)'] },
-    { kind: 'mousedroid', n: 2, at: [-8, 6], spread: 10, roam: 12, speed: 1.6, r: 0.2, solid: false },
+    { kind: 'mousedroid', n: 2, at: [-8, 6], spread: 8, roam: 8, speed: 1.6, r: 0.2, solid: false },
     { kind: 'clone', n: 2, at: [-12, -4], spread: 4, still: true, face: 0.6, name: 'Coruscant Guard', says: ['Platform’s clear, sir.', 'The Temple is that way. Mind the drop.'] },
-    { kind: 'villager', n: 3, at: [10, 18], spread: 10, roam: 10, speed: 1.0, needs: ['food', 'transit', 'view'], fears: ['clone'], name: 'Commuter', says: ['Skylane’s backed up to the 500 block again.', 'Don’t look down. I never look down.', 'Dex’s is that way, if you’re hungry.'] },
+    // (CoCo Town's own, between the diner's front and the platform's rail)
+    { kind: 'villager', n: 2, at: [-154, -255], spread: 3, roam: 4, speed: 0.9, needs: ['food', 'view'], name: 'CoCo Town local', says: ['Dex’s nuna legs. Worth the walk across.', 'You can see the Temple from here, when the lanes are clear.', 'No droids inside. Dex’s rule, not mine.'] },
+    { kind: 'villager', n: 3, at: [8, 14], spread: 6, roam: 6, speed: 1.0, needs: ['food', 'transit', 'view'], fears: ['clone'], name: 'Commuter', says: ['Skylane’s backed up to the 500 block again.', 'Don’t look down. I never look down.', 'Dex’s is that way, if you’re hungry.'] },
   ],
   // what you can ride: Anakin's airspeeder, by the ship
   rides: [{ kind: 'airspeeder', at: [16, -14], yaw: 0.9 }],
@@ -270,8 +304,10 @@ export const SITE = {
     {
       id: 'dex',
       name: 'Dex’s Diner',
-      door: { at: [-150, -262], r: 2.6, prompt: 'Go into Dex’s' },
-      back: [-150, -258],
+      // (at the diner's own door, the arch at the west end of its front:
+      // the old spot was 3 m inside its wall, reached only pressed against it)
+      door: { at: [-151.8, -256.4], r: 2.6, prompt: 'Go into Dex’s' },
+      back: [-150.5, -254.6],
       inside: {
         build: 'dexinside',
         spawn: [0, 3.6],
@@ -294,8 +330,9 @@ export const SITE = {
       id: 'club',
       name: 'the Outlander Club',
       music: 'cantina',
-      door: { at: [196.5, -290.7], r: 2.8, prompt: 'Go into the Outlander Club' },
-      back: [194.6, -293.4],
+      // (at the round portal in the club's front)
+      door: { at: [200.7, -289.6], r: 2.8, prompt: 'Go into the Outlander Club' },
+      back: [199.5, -291.4],
       inside: {
         build: 'clubinside',
         spawn: [0, 5.2],
@@ -323,8 +360,9 @@ export const SITE = {
     {
       id: 'temple',
       name: 'the Jedi Temple',
-      door: { at: [0, 262], r: 3.4, prompt: 'Go into the Jedi Temple' },
-      back: [0, 256],
+      // (at the Temple's own doors, across the plaza)
+      door: { at: [0, 327.5], r: 3.4, prompt: 'Go into the Jedi Temple' },
+      back: [0, 321],
       inside: {
         build: 'templeinside',
         spawn: [0, 8],
@@ -378,7 +416,7 @@ export const SITE = {
           text: 'Hold the steps against the 501st',
           lines: [['Clone commander', 'Execute Order Sixty-Six.']],
           spawn: [
-            { kind: 'clone', n: 8, at: [0, 150], spread: 10, roam: 4, leash: 96, hp: 2, tag: 'clones66', hostile: { range: 40, every: 2, damage: 8, chase: 1.6, burst: { n: 3, gap: 0.1 } } },
+            { kind: 'clone', n: 8, at: [0, 150], spread: 5, roam: 2, leash: 96, hp: 2, tag: 'clones66', hostile: { range: 40, every: 2, damage: 8, chase: 1.6, burst: { n: 3, gap: 0.1 } } },
             { kind: 'clone', at: [0, 140], hp: 5, roam: 3, leash: 106, tag: 'clones66', hostile: { range: 16, chase: 2, melee: true, reach: 2.6, every: 1.6, damage: 14, delay: 1, parry: 0.5, guard: 3, blade: { color: '#4aa8ff' } } },
           ],
         },
