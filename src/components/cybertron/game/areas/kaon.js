@@ -170,7 +170,7 @@ export const KAON = {
       achievement: 'cyKaonPits',
       steps: [
         { type: 'talk', target: 'soundwave', text: 'Talk to Soundwave at the fortress' },
-        { type: 'reach', at: { x: ARENA.x, z: ARENA.z - 30, r: 40 }, text: 'Go down into the pits' },
+        { type: 'reach', at: { x: ARENA.x, z: ARENA.z - 30, r: 40, label: 'The pits' }, text: 'Go down into the pits' },
         { type: 'clear', count: 4, spawn: ring(4, 55), text: 'The first Autobots into the pit' },
         { type: 'clear', count: 5, spawn: ring(5, 60), text: 'The second' },
         { type: 'clear', count: 6, spawn: ring(6, 62), text: 'The last of them' },
@@ -195,8 +195,8 @@ export const KAON = {
       achievement: 'cyRunThemDown',
       steps: [
         { type: 'talk', target: 'barricade', text: 'Talk to Barricade on the avenue' },
-        { type: 'transform', to: 'vehicle', text: 'Transform into your tank (Q)' },
-        { type: 'drive', gates: RUN_GATES, within: 80, text: 'Run the checkpoints after the Autobots' },
+        { type: 'transform', to: 'vehicle', text: 'Transform into your tank' },
+        { type: 'drive', gates: RUN_GATES, gate: 'Checkpoint', within: 80, text: 'Run the checkpoints after the Autobots' },
         { type: 'clear', count: 4, spawn: ring(4, 50, REFINERY), text: 'Catch the runners at the refinery' },
         { type: 'talk', target: 'barricade', text: 'Back to Barricade' },
       ],
@@ -210,7 +210,7 @@ export const KAON = {
       say: 'Zeta Prime has come to Kaon himself, Lord Megatron. He means to take the fortress. I would, of course, hold the skies.',
       steps: [
         { type: 'talk', target: 'starscream', text: 'Talk to Starscream on the avenue' },
-        { type: 'reach', at: { x: 0, z: -40, r: 40 }, text: 'Meet the Autobots on the avenue' },
+        { type: 'reach', at: { x: 0, z: -40, r: 40, label: 'The pits’ north gate' }, text: 'Meet the Autobots at the pits’ north gate' },
         { type: 'clear', count: 6, spawn: ring(6, 40, { x: 0, z: 40 }), text: "Break Zeta Prime's guard" },
         { type: 'defeat', target: 'zeta', spawn: [{ kind: 'zeta', id: 'zeta', x: 0, z: 70 }], text: 'Defeat Zeta Prime' },
         { type: 'talk', target: 'starscream', text: 'Kaon is yours: back to Starscream' },
