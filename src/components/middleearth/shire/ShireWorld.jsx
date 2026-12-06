@@ -10,6 +10,7 @@ import { useVoiced } from '../../../lib/useVoiced';
 import { readPad, typing } from '../../games/pad';
 import { keyDown, keyUp, moveOf, ownButton } from '../towns/keys';
 import { Bubble, QuestList, Stick, TownMenu, Travellers } from '../towns/TownHud';
+import { useTownEscape } from '../towns/townMenu';
 import { useTravellers } from '../towns/useTravellers';
 import {
   CAST,
@@ -256,6 +257,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
   }, [onFailure, complete]);
 
   const live = shown && inView;
+  const toMenu = useTownEscape(); // (Esc walking: the menu every world has)
 
   // the air: birds by day, crickets by night, while the world's on screen
   useEffect(() => {
@@ -416,6 +418,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
           enter(s.near);
         } else if (k === 'r' || k === 'R') putRing(!s.wearing);
         else if (k === 'm' || k === 'M') setList((v) => !v);
+        else if (k === 'Escape') toMenu(e); // (nothing to back out of: the menu every world has, townMenu.js)
         return;
       }
       if (k === 'Escape' && s.mode !== 'inside') {
@@ -439,7 +442,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
     };
     window.addEventListener('keydown', down);
     return () => window.removeEventListener('keydown', down);
-  }, [box, live, near, enter, leave, act, putRing]);
+  }, [box, live, near, enter, leave, act, putRing, toMenu]);
 
   // ── every frame ──
   useTick((ms) => {

@@ -1,4 +1,4 @@
-import { POWERS, POWER_ICONS, POWER_KEYS, picksFor, powersOf } from '../universe/shared/hangar';
+import { POWERS, POWER_ICONS, POWER_KEYS, picksFor, powersOf } from '../universe/shared/powers';
 import { useSkills } from './skills/useSkills';
 import { choicesOf, lengthsOf } from './powersTabRules';
 

@@ -4,7 +4,7 @@
 // sinkAt), short of the chase camera: frozen on the mouth, it sat whole in
 // front of the swirl until the page's jump covered it.
 import { gunSpot } from './gunPortal';
-import { SINK, runAt, runIn, sinkAt } from './gunPull';
+import { runAt, runIn, sinkAt, sinkSpeed } from './gunPull';
 import { segmentSphere } from './siege';
 
 export const JUMP_FLIGHT = 1.15; // seconds from firing to the mouth of the portal
@@ -32,12 +32,13 @@ export function jumpShipAt({ ship, from, spot, run }, age) {
   const over = age - JUMP_FLIGHT;
   const d = s + sinkAt(over, end);
   const [nx, ny, nz] = spot.normal;
+  const speed = over > 0 ? sinkSpeed(over, end) : v;
   return {
     ...ship,
     x: from[0] + nx * d,
     y: from[1] + ny * d,
     z: from[2] + nz * d,
-    speed: over > 0 ? end * Math.exp((-over * Math.max(end, 1)) / SINK) : v,
-    vy: 0, lift: 0, rate: 0, tipRate: 0, rollRate: 0,
+    speed,
+    vy: ny * speed, slip: [0, 0, 0], lift: 0, rate: 0, tipRate: 0, rollRate: 0,
   };
 }

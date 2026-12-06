@@ -14,10 +14,13 @@ import './dresses.css';
 // The flight menu on the ground of a galaxy world (pages/GalaxySurface.jsx
 // owns its state): the same chip in the same corner, the same frame (the
 // HUD kit's PauseMenu) in the same dress, the crew's who flew you down
-// (dresses.css), and the same Online, Settings, Help and Site tabs (Online is
-// multiplayer: OnlineTab.jsx, loaded when it's first opened). In place of the
-// Ship, the Cargo and the Map there is one tab, the World: where you are,
-// what there is to do and the ways on, the page's own (`world`). The page's
+// (dresses.css), and the same Cargo, Online, Settings, Help and Site tabs
+// (Online is multiplayer: OnlineTab.jsx, loaded when it's first opened). In
+// place of the Ship and the Map there are two: the World, where you are, what
+// there is to do and the ways on, the page's own (`world`), and the Crew,
+// your crew's looks, powers and skills (CrewBody.jsx, the Hangar's pages);
+// the Cargo is the purse and the hold (CargoBody.jsx), the same in every
+// world. Both are loaded when first opened. The page's
 // own Esc opens it, once it has nothing else to back out of. With it, the
 // site's nav is put away over the world as it is over a flight
 // (useFlightMode), and the corner's buttons are the World tab's.
@@ -25,23 +28,41 @@ import './dresses.css';
 //
 //   <GroundMenu open tab onTab onOpen onClose enabled ship route where only title sub stats world look online keys />
 //   title, sub: the head's two lines (the world, the place); stats: [[value, words]] beside them;
-//   world: the World tab's body; look: the Settings tab's first column (how you look round), or null;
+//   world: the World tab's body (null: where you are, from title and sub); look: the Settings tab's first column (how you look round), or null;
 //   where, only: whose models to credit (ModelCredits); online: as FlightMenu's;
 //   keys: the foot's line of keys, the world's own (the galaxy's by default)
 // A world outside the galaxy that draws its ground wears it too (the Rick and
-// Morty planets, through universe/shared/menu.js).
+// Morty planets, through universe/shared/menu.js), and so does every other
+// world on foot, through WorldMenu.jsx (the same face).
 
 const SettingsTab = lazy(() => import('./SettingsTab'));
 const OnlineTab = lazy(() => import('./OnlineTab'));
+const CrewBody = lazy(() => import('./CrewBody'));
+const CargoBody = lazy(() => import('./CargoBody'));
 const TABS = withIcons(GROUND_TABS);
 
-export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled = true, ship = null, route, where = 'galaxy-surface', only = null, title = '', sub = '', stats = [], world = null, look = null, online = null, keys = '1–5 change tab · Q things to do · J jobs · H the controls' }) {
+export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled = true, ship = null, route, where = 'galaxy-surface', only = null, title = '', sub = '', stats = [], world = null, look = null, online = null, keys = '1–7 change tab · Q things to do · J jobs · H the controls' }) {
   const settings = useMenuSettings(enabled, onOpen);
   const crew = crewById(ship);
   const names = crew ? Object.keys(crew.speakers).slice(0, 2) : [];
   const away = () => onClose?.();
   const body = {
-    world,
+    world: world ?? (
+      <section className="fm-set" aria-label="Where you are">
+        <h3 className="fm-h">{title}</h3>
+        {sub && <p className="fm-text fm-muted">{sub}</p>}
+      </section>
+    ),
+    crew: (
+      <Suspense fallback={null}>
+        <CrewBody ship={crew ? ship : null} />
+      </Suspense>
+    ),
+    cargo: (
+      <Suspense fallback={null}>
+        <CargoBody ship={crew ? ship : null} />
+      </Suspense>
+    ),
     online: (
       <Suspense fallback={null}>
         <OnlineTab online={online} onLeave={away} afoot />

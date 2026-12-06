@@ -29,6 +29,35 @@ describe('how fast feels, drawn', () => {
     fx.update(0.1, look, { shown: false });
     expect(fx.busy).toBe(false);
   });
+  it('uses the map and the banked camera to put travel in view space', () => {
+    const fx = createSpeedFx();
+    const map = new THREE.Group();
+    map.rotation.y = Math.PI / 2;
+    const camera = new THREE.PerspectiveCamera();
+    camera.rotation.z = Math.PI / 2;
+    const look = { streaks: { speed: 8, amount: 0.4 }, lines: { speed: 30, stretch: 0.2 } };
+    fx.update(0.1, look, { velocity: [0, 0, -2], space: map, camera });
+    for (const field of [fx.streaks.lines, fx.lines.group.children[0]]) {
+      expect(field.material.uniforms.uFlight.value.distanceTo(new THREE.Vector3(0, 1, 0))).toBeLessThan(1e-6);
+    }
+    fx.update(0.1, look, { velocity: [0, 0, 3], space: new THREE.Group(), camera });
+    expect(fx.streaks.lines.material.uniforms.uFlight.value.z).toBeCloseTo(1);
+    fx.update(0.1, look);
+    expect(fx.streaks.lines.material.uniforms.uFlight.value.z).toBe(-1);
+    fx.dispose();
+  });
+  it('submits only the streaks bright enough to show, sharing one quad for the field', () => {
+    const fx = createSpeedFx();
+    fx.update(0.1, { streaks: { speed: 8, amount: 0.25 }, lines: { speed: 90, stretch: 0.28 } });
+    const boost = fx.streaks.lines.geometry;
+    const warp = fx.lines.group.children[0].geometry;
+    expect(boost.getAttribute('position').count).toBe(4);
+    expect(boost.index.count).toBe(6);
+    expect(boost.instanceCount).toBe(70);
+    expect(warp.instanceCount).toBe(272);
+    expect(boost.getAttribute('aStreak').getW(boost.instanceCount)).toBeGreaterThanOrEqual(0.25 / 0.75);
+    fx.dispose();
+  });
   it('is one group for the camera, the streaks tinted by the ship', () => {
     const fx = createSpeedFx();
     const camera = new THREE.PerspectiveCamera();
