@@ -126,17 +126,21 @@ The aids pay from Mk IV, as the patch does: a better ship's fights are worth kee
 
 ## Round five: all of a kind sold at once
 
-2026-12-06, the same script (66 of 66 at both sizes, desktop and a small tablet upright). Docked at the Core’s exchange with titanium and ice put aboard beside the iron, the hold full.
+2026-12-06, the same script (72 of 72 at both sizes, desktop and a small tablet upright; retaken after review, see below). Docked at the Core’s exchange with titanium and ice put aboard beside the iron, the hold full.
 
 | picture | what it shows |
 | --- | --- |
-| `kinds-desktop.jpg`, `kinds-tablet.jpg` | the Market tab’s chips under the station’s wants, a family held each, in its colour: “Sell all raw · 6”, “Sell all salvage · 3”, “Sell all refined · 1” |
-| `kinds-desktop-sold.jpg`, `kinds-tablet-sold.jpg` | after one press of the raw chip: “Sold 6 units for 122 ¢.”, the raw chip gone, the alloys still aboard |
+| `kinds-desktop.jpg`, `kinds-tablet.jpg` | the Market tab’s chips under the station’s wants, a family held each, in its colour: “Sell all raw · 6”, “Sell all salvage · 3”, “Sell all refined · 1”; the Market’s “Hold 16 / 16” and, on the desktop, the HUD’s gauge 16/16 |
+| `kinds-desktop-sold.jpg`, `kinds-tablet-sold.jpg` | after one press of the raw chip: “Sold 6 units for 122 ¢.” pinned at the foot of the panel’s view, over the goods, above its exits; the raw chip gone, the alloys still aboard; the Market’s “Hold 10 / 16” and, on the desktop, the gauge 10/16 (on the tablet the panel’s sheet covers the gauge; the check reads it there) |
 
 | check | desktop | tablet |
 | --- | --- | --- |
 | the raw chip counts the raw units aboard | 6 | 6 |
 | one press sells them all and leaves the other families | yes | yes |
 | the wallet rises by what it says | 122 ¢ | 122 ¢ |
+| the gauge and the Market agree, before and after | 16/16, then 10/16 | 16/16, then 10/16 |
+| the line it says is in view, on top | yes | yes |
 
 The total is the same as selling each unit by itself: `sellKind` calls `sellGood` a good after another, each sale taking a little off the next one there, and `trade.test.js` checks it against a twin market sold a unit at a time. A delivery taken on keeps its goods aboard (its units are left out of the chip’s count, and the line says how many were kept). The chip doesn’t say what it will pay before it’s pressed: see the hand-off.
+
+**Retaken after review.** The first pictures had the HUD’s gauge at 11/16 beside the Market’s 16/16, and still 11/16 after a real sale took the Market to 10/16: the gauge is written on a quarter-second timer in a live frame, and the hold had changed under the panel. The scene now follows the market’s own change listener (`scene.js`’s `followHold`), so any change to the hold, a sale, a dump, the works or an aid, writes the gauge at once. And the “Sold …” line was in neither picture: it was the last thing in the Market tab, under the contracts, below the fold. It’s now pinned at the foot of the panel’s view while it says something, just above the panel’s own pinned exits.
