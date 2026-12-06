@@ -14,7 +14,8 @@
 //
 //   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--quality low|mid] [--before] [--only touch|grade]
 //
-// --only grade: the ore grades' step alone (the scan's readout, a rich and a lean field's prompt and haul)
+// --only grade: the ore grades' step alone (the scan's readout and its course to a rich field, the
+// autopilot there, a rich and a lean field's prompt, haul and tag, the course's size on a tablet)
 // --before: on a checkout without the cargo (main's), only the park, its
 // numbers, E's press and its picture: the pictures before.
 import { spawn } from 'node:child_process';
@@ -180,6 +181,23 @@ async function grades() {
   if (read && line.includes(`${pick.rich.name} · rich`) && line.includes(`${pick.lean.name} · lean`)) pass(`the scan's readout: “${line}”`);
   else fail(`the scan's readout “${line}”, wanted ${pick.rich.name} · rich and ${pick.lean.name} · lean`);
   numbers.grades = { scan: line };
+  // the lead: the rich field's course in the readout (a lean one has none), pressed, the autopilot there
+  const lean = await page.locator(`[aria-label="Set course to ${pick.lean.name}, rich ore"]`).count();
+  const course = page.locator(`[aria-label="Set course to ${pick.rich.name}, rich ore"]`);
+  const offered = (await course.count()) === 1 && lean === 0;
+  const from = await debug(page, (f) => { const s = window.__universeDebug.state.ship; return Math.hypot(s.x - f.at[0], s.y - f.at[1], s.z - f.at[2]); }, pick.rich);
+  const t0 = Date.now();
+  if (offered) await course.click();
+  // (under way: the autopilot, a jump or a hop, whichever the trip takes)
+  const went = offered && (await until(page, () => { const st = window.__universeDebug.state; return Boolean(st.auto || st.jump); }, null, 15000));
+  const by = went ? await debug(page, () => (window.__universeDebug.state.jump ? 'a jump' : 'the autopilot')) : 'neither the autopilot nor a jump seen';
+  const came = offered && (await until(page, (f) => { const d = window.__universeDebug; const s = d.state.ship; return !d.state.auto && !d.state.jump && Math.hypot(s.x - f.at[0], s.y - f.at[1], s.z - f.at[2]) < f.size * 1.5; }, pick.rich, 240000));
+  const trip = { from: Math.round(from), seconds: +((Date.now() - t0) / 1000).toFixed(1) };
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: join(OUT, 'lead-arrived.png') });
+  numbers.grades.lead = { offered, by, came, ...trip };
+  if (offered && came) pass(`the readout's course to ${pick.rich.name} (rich; none for ${pick.lean.name}) took the ship there (${by}): ${trip.from} units in ${trip.seconds} s`);
+  else fail(`the lead to ${pick.rich.id}: ${JSON.stringify(numbers.grades.lead)}`);
   await page.locator('[aria-label="Dismiss survey"]').click().catch(() => {});
   for (const f of [pick.rich, pick.lean]) {
     await debug(page, async (f) => {
@@ -215,7 +233,46 @@ async function grades() {
     if (there && near?.grade === f.grade && prompt.includes(`${f.name} · ${f.grade}`) && Object.values(haul).reduce((a, n) => a + n, 0) >= 5) pass(`parked at a ${f.grade} field: “${prompt}”, five presses broke loose ${JSON.stringify(haul)}`);
     else fail(`the ${f.grade} field ${f.id}: near ${JSON.stringify(near)}, prompt “${prompt}”, haul ${JSON.stringify(haul)}`);
   }
+  // from a distance, nose on each: the scanned rich field's tag says so, the lean one's is its name alone
+  for (const f of [pick.rich, pick.lean]) {
+    await debug(page, (f) => {
+      const d = window.__universeDebug;
+      d.teleport(f.at[0], f.at[1] + f.size * 0.6, f.at[2] + f.size * 6, 0, -0.1);
+    }, f);
+    const shown = await until(page, (name) => [...document.querySelectorAll('.universe-place-tag b')].some((b) => b.textContent.startsWith(name)), f.name, 60000);
+    const tag = await debug(page, (name) => [...document.querySelectorAll('.universe-place-tag b')].map((b) => b.textContent).find((t) => t.startsWith(name)) ?? null, f.name);
+    if (f.grade === 'rich') await page.screenshot({ path: join(OUT, 'tag-rich.png') });
+    numbers.grades[`tag-${f.grade}`] = tag;
+    const want = f.grade === 'rich' ? `${f.name} · rich` : f.name;
+    if (shown && tag === want) pass(`its tag from ${Math.round(f.size * 6)} off: “${tag}”`);
+    else fail(`the ${f.grade} field's tag: “${tag}”, wanted “${want}”`);
+  }
   await ctx.close();
+  // on a tablet, both ways up: the course to a rich field is a 44 px target, and the readout stands
+  // clear of the hold gauge (the gauge given goods, so it's at its tallest)
+  for (const [w, h] of [[1024, 768], [744, 1133]]) {
+    const tab = await open({ width: w, height: h }, true);
+    await debug(tab.page, (p) => {
+      const d = window.__universeDebug;
+      d.market().hold('rv', d.state.core.hold).add('iron', 3);
+      d.teleport(p.at[0], p.at[1] + p.size * 1.5, p.at[2] + p.size * 1.5, 0, 0);
+    }, pick);
+    await until(tab.page, () => document.querySelector('.universe-cargo')?.hasAttribute('data-goods'), null, 30000);
+    await tab.page.waitForTimeout(2500);
+    await tab.page.locator('.survey-scan').tap({ force: true });
+    await until(tab.page, () => document.querySelector('.survey-ore-course'), null, 30000);
+    const box = await tab.page.locator('.survey-ore-course').first().boundingBox().catch(() => null);
+    const [readout, gauge] = await Promise.all([tab.page.locator('.survey-readout').boundingBox().catch(() => null), tab.page.locator('.universe-cargo').boundingBox().catch(() => null)]);
+    const meets = (a, b) => a && b && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+    const at = (r) => r && `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}×${Math.round(r.height)}`;
+    await tab.page.screenshot({ path: join(OUT, `lead-tablet-${w}x${h}.png`) });
+    numbers.grades[`tablet-${w}x${h}`] = { course: box && { w: Math.round(box.width), h: Math.round(box.height) }, readout: at(readout), gauge: at(gauge) };
+    if (box && box.height >= 44) pass(`on a ${w}×${h} tablet, the course to a rich field is ${Math.round(box.width)}×${Math.round(box.height)}`);
+    else fail(`the ${w}×${h} tablet's course button: ${JSON.stringify(box)}`);
+    if (readout && gauge && !meets(readout, gauge)) pass(`on a ${w}×${h} tablet, the readout (${at(readout)}) is clear of the hold gauge (${at(gauge)})`);
+    else fail(`on a ${w}×${h} tablet, the readout ${at(readout)} meets the hold gauge ${at(gauge)}`);
+    await tab.ctx.close();
+  }
 }
 
 try {
