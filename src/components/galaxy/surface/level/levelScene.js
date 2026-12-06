@@ -7,7 +7,7 @@
 // wanted, so the detail comes in round you as you go.
 //
 //   createLevelScene({ scene, pack, loadGltf, tier, ground?, batch?, Bundle?, bundled?, occlude?, gpuScene?, renderer? }) → {
-//     setTable(bin), setHorizon(bin | coarse cell), update([x, z]), stats() → { tris, calls, instances },
+//     setTable(bin), setHorizon(bin | coarse cell), update([x, z]), stats() → { tris, calls, instances }, reach(),
 //     afterRender(camera), rebuilds(), dispose() }
 //
 // A mirrored instance (an odd number of negative scales) turns its triangles
@@ -48,6 +48,8 @@
 import * as THREE from 'three';
 import { readInstances } from '../../../../lib/level/instances.js';
 import { MIN_RADIUS, lodAt, seenAt } from '../../../../lib/level/lod.js';
+import { reachAt } from '../../../../lib/level/fit.js';
+import { budget } from '../../../../lib/budgets.js';
 import { attachLayeredGround } from '../../../../lib/three/ground/layeredGround.js';
 import { backendOf } from '../../../../lib/three/light/three.js';
 import { batchable, createBatches } from './levelBatch.js';
@@ -71,6 +73,14 @@ const BANDS = ['arena', 'horizon'];
 // every cascade (Hoth at high: 4.12M triangles a frame, 1.5M of them the
 // cascades, over the 3M row)
 export const SHADOW_REACH = 260;
+// The level's share of the row on the small tiers, where you stand (lib/
+// level/fit.js's reachAt over the pack's own reach): a pack is fitted with
+// the level taking 90% of the row, which left the people, the things, the
+// ground and the ground war a tenth, and they measure 0.4 to 0.8M triangles
+// at mid with a pack in (Geonosis's landing: 1.83M against mid's 1.5M, the
+// level 1M of it). High and ultra draw the pack's own reach, as the owner
+// has seen them.
+export const LEVEL_SHARE = { low: 0.5, mid: 0.5 };
 
 function flipped(geometry) {
   const g = geometry.clone();
@@ -147,6 +157,24 @@ export function createLevelScene({ scene, pack, loadGltf, tier, ground = null, b
   // (a pack built without --ultra has no ultra row: ultra draws as high)
   const cull = pack.cull?.[tier] ?? pack.cull?.high ?? { K: Infinity, dropped: [] };
   const dropped = new Set(cull.dropped);
+  const share = LEVEL_SHARE[tier] ?? null;
+  const row = budget(tier);
+  let table = null; // (the rows as fit.js reads them, made again when the rows change)
+  const reachHere = (x, z) => {
+    if (!share || !rows.length) return cull.K;
+    if (!table) {
+      table = { x: new Float32Array(rows.length), z: new Float32Array(rows.length), r: new Float32Array(rows.length), mesh: new Int32Array(rows.length), mirrored: new Uint8Array(rows.length) };
+      rows.forEach((w, i) => {
+        table.x[i] = w.x;
+        table.z[i] = w.z;
+        table.r[i] = w.r;
+        table.mesh[i] = w.mesh;
+        table.mirrored[i] = w.mirrored ? 1 : 0;
+      });
+    }
+    return reachAt(table, pack.meshes, [x, z], tier, { K: cull.K, max: { tris: row.tris * share, calls: row.calls * share }, skip: dropped });
+  };
+  let reach = cull.K;
   const pools = new Map(); // `${glb}|${mirrored}` → { glb, mirrored, rows, parts, loading }
   let rows = [];
   let last = null;
@@ -240,10 +268,11 @@ export function createLevelScene({ scene, pack, loadGltf, tier, ground = null, b
     sorts++;
     const next = new Map();
     const casting = new Set(); // the pools with something within SHADOW_REACH
+    reach = reachHere(x, z);
     for (const row of rows) {
       if (dropped.has(row.mesh)) continue;
       const d = Math.hypot(row.x - x, row.z - z);
-      if (!seenAt(d, row.r, cull.K)) continue;
+      if (!seenAt(d, row.r, reach)) continue;
       const mesh = pack.meshes[row.mesh];
       const glb = fileOf(mesh, lodAt(mesh.lods, d, row.r, tier));
       if (!glb) continue;
@@ -273,6 +302,7 @@ export function createLevelScene({ scene, pack, loadGltf, tier, ground = null, b
     root,
     setTable(bin) {
       rows = [...rowsOf(pack, pack.far.draws, bin), ...rows.filter((r) => r.horizon)];
+      table = null;
       proxies();
       if (last) sort(last);
     },
@@ -287,6 +317,7 @@ export function createLevelScene({ scene, pack, loadGltf, tier, ground = null, b
       }
       if (!pack.horizon?.draws?.length) return;
       rows = [...rows.filter((r) => !r.horizon), ...rowsOf(pack, pack.horizon.draws, bin).map((r) => ({ ...r, horizon: true }))];
+      table = null;
       if (last) sort(last);
     },
     update(at) {
@@ -295,6 +326,8 @@ export function createLevelScene({ scene, pack, loadGltf, tier, ground = null, b
       sort(last);
     },
     rebuilds: () => sorts,
+    // (the reach the last sort drew to, in radii: the pack's own, or less on a small tier)
+    reach: () => reach,
     // (lane U) the occlusion queries read after a frame; the hidden cells' instances set invisible
     afterRender(camera) {
       if (!occlusion?.update(camera)) return;
