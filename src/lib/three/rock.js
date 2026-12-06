@@ -22,9 +22,19 @@
 //   space's tumbling streams)
 // rock(seed, { craters }) → a lumpy rock's geometry, about a unit across;
 //   with `craters`, a boulder: rounder, smooth, eight craters pressed in
+// stone(seed, { detail, ice, smooth }) (stone.js's, re-exported here and by rockNodes.js) → a rock to be flown up to (a field's, a lone rock of the lattice, an ice
+//   shard): rock()'s lumps with finer ones on them, `detail` steps of the icosphere (3: 320 faces, 7:
+//   1,280), its facets small enough to read as broken stone; and its grain in a colour on its corners
+//   (lighter on the knuckles, darker in the hollows, bands and flecks through it), which a material
+//   with vertexColors shows at no cost in its shader, the low tier's flat one too. `ice` is sharper and
+//   its colour runs to white on the ridges. Its colour multiplies the instance's. `smooth`: shaded round, its
+//   points shared, for a material whose shader carries the detail (rockHook's, from the mid tier up)
+// grained(material) → the material, showing stone()'s grain (vertexColors)
 
 import * as THREE from 'three';
 import { NOISE } from './noiseGlsl';
+
+export { grained, stone } from './stone';
 
 // a deterministic "random", so a rock is the same every visit
 export function rng(seed) {
