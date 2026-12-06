@@ -11,6 +11,7 @@ import { useTravellers } from '../middleearth/towns/useTravellers';
 import { HOME_CITY } from '../../data/places';
 import { WorldHost, useWorld } from '../../runtime';
 import { GAP, Menu, Stick, TouchButton } from '../../runtime/hud';
+import { WorldMenu, WorldMenuItem, useWorldMenu } from '../universe/shared/menu';
 import { wayOut } from '../worlds/worlds';
 import { CLOUD_ALT, HOME_V, KM, STAMPS, aroundWorld, kmBetween } from './rules';
 import { stampDate, useFlown, useStamps } from './stamps';
@@ -99,6 +100,10 @@ function World({ attempt, onStatus }) {
   const { host, status, rt } = useWorld(earthModule, { props, attempt, onEvent });
   const api = () => (rt?.current?.module === earthModule ? rt.current.world : null);
   const on = status === 'on';
+  // the menu every world has on foot (universe/menu/WorldMenu.jsx): your crew, your cargo, the ways on; Esc's last stop
+  const menu = useWorldMenu({ enabled: on });
+  const targetNow = useRef(null); // (the autopilot's target, for Esc's listener: dropped before the menu opens)
+  targetNow.current = hud.target;
 
   // the status the page shows (the cards take over when the 3D can't)
   useEffect(() => {
@@ -125,11 +130,11 @@ function World({ attempt, onStatus }) {
     return () => clearInterval(id);
   }, [props, trav.ref]);
 
-  // a dialog up: the flight waits
+  // a dialog up: the flight waits (the menu too)
   useEffect(() => {
-    api()?.setPaused(Boolean(postcard) || passport);
+    api()?.setPaused(Boolean(postcard) || passport || menu.open);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [postcard, passport, status]);
+  }, [postcard, passport, menu.open, status]);
 
   const dive = useCallback(() => api()?.dive(), []); // eslint-disable-line react-hooks/exhaustive-deps
   const rise = useCallback(() => api()?.rise(), []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -150,7 +155,8 @@ function World({ attempt, onStatus }) {
       if (e.key === 'Escape') {
         if (postcard) closePostcard();
         else if (passport) setPassport(false);
-        else api()?.clearTarget();
+        else if (targetNow.current) api()?.clearTarget();
+        else menu.escape(e); // (the menu every world has: only while the 3D is up, menu.enabled)
         return;
       }
       if (postcard) {
@@ -249,7 +255,9 @@ function World({ attempt, onStatus }) {
               players={{ available: trav.available, on: trav.on, count: trav.count, allies: trav.allies, onJoin: trav.join }}
               lore={LORE}
               way={wayOut(pathname)}
-            />
+            >
+              <WorldMenuItem menu={menu} />
+            </Menu>
           </div>
         </div>
 
@@ -407,6 +415,7 @@ function World({ attempt, onStatus }) {
           </div>
         )}
       </WorldHost>
+      {on && <WorldMenu menu={menu} title="Earth" sub={hud.over || (mode === 'orbit' ? 'From orbit' : 'In the air')} chip={false} />}
     </div>
   );
 }
