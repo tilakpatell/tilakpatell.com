@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { gltfLoader } from '../../../lib/three/gltf';
 import { forgetFigures } from './figures';
-import { FINE, bodyFor, cut, sharpen, spareTo, createCrowd, forgetCrowds, lodFor, wantsNear } from './crowd';
+import { FINE, TEMPER, bodyFor, cut, sharpen, spareTo, createCrowd, forgetCrowds, lodFor, wantsNear } from './crowd';
 
 describe('the crowd’s cut-down figures', () => {
   it('cuts a dense mesh to about the triangles asked, inside its own bounds', async () => {
@@ -130,5 +130,16 @@ describe('a crowd’s set never drawn with fewer than two', () => {
     expect(spareTo(0)).toBe(2);
     expect(spareTo(1)).toBe(2);
     expect(spareTo(7)).toBe(7);
+  });
+});
+
+describe('the seats’ warm skin and hair tempered', () => {
+  it('draws back only the warm hues, a share of them, short of the gold dye’s top and clear of the trims’ crimson', () => {
+    // (hue in degrees from red toward yellow: a skin or a ginger, never the crimson at 0 nor a yellow past 50)
+    expect(TEMPER.from[0]).toBeGreaterThan(0);
+    expect(TEMPER.to[1]).toBeLessThanOrEqual(52);
+    expect(TEMPER.sat[0]).toBeGreaterThan(0.2);
+    expect(TEMPER.k).toBeGreaterThan(0);
+    expect(TEMPER.k).toBeLessThan(0.4);
   });
 });
