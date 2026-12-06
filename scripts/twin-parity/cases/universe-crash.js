@@ -1,7 +1,8 @@
 // universe/crash.js against its twin, universe/crashNodes.js: a crash on a
 // planet (the flash, the sparks, the bits of hull and the shockwave over
 // its surface) early and late, a crash into the sun, the cruiser’s portal
-// open, and the others’ ring of light coming back.
+// open, and the others’ ring of light coming back, each at a bigger
+// hyperdrive’s size too.
 import * as THREE from 'three';
 import * as CO from '../../../src/components/universe/crash.js';
 import * as CN from '../../../src/components/universe/crashNodes.js';
@@ -35,13 +36,13 @@ const hit = (C, { age, sun = false }) => ({ scene, camera }) =>
     for (let a = 0; a < age; a += 0.05) crash.update(0.05, camera);
   });
 
-const arrive = (C, kind, age) => ({ scene, camera }) =>
+const arrive = (C, kind, age, size = 1) => ({ scene, camera }) =>
   seededRandom(() => {
     camera.position.set(0, 0.4, 1.6);
     camera.lookAt(0, 0, 0);
     camera.updateMatrixWorld();
     const crash = C.createCrash(scene);
-    crash.arrive({ point: v(0, 0, 0), kind, heading: 0.4 });
+    crash.arrive({ point: v(0, 0, 0), kind, heading: 0.4, size });
     for (let a = 0; a < age; a += 0.05) crash.update(0.05, camera);
   });
 
@@ -53,4 +54,7 @@ export default {
   'universe-crash:sun': pair(hit, { age: 0.3, sun: true }),
   'universe-crash:portal': pair(arrive, 'cruiser', 0.6),
   'universe-crash:ring': pair(arrive, 'xwing', 0.2),
+  // (a better hyperdrive’s jump comes out wider: ships/looks.js’s jumpSize)
+  'universe-crash:portal:wide': pair(arrive, 'cruiser', 0.6, 1.6),
+  'universe-crash:ring:wide': pair(arrive, 'xwing', 0.2, 1.6),
 };
