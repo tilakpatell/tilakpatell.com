@@ -214,9 +214,10 @@ export function makeStrips(segments, color, intensity = 3, extra = []) {
 // drawn from the world position: `windows` (0…1, how many are lit on walls),
 // colours for the metal and the light. Per-object variation from the
 // vertex colour's red channel (a seed baked into the geometry).
-// `lights`: 'windows' (a human town's, in a grid) or 'slits' (Cybertron's:
-// long thin bands along the floors, broken here and there, and a seam lit
-// top to bottom now and then).
+// `lights`: 'windows' (a human town's, in a grid), 'panes' (the same
+// windows by day: dark glass, nothing lit) or 'slits' (Cybertron's: long
+// thin bands along the floors, broken here and there, and a seam lit top
+// to bottom now and then).
 //
 // Two things keep it still. The seed reaches the fragment flat, never
 // interpolated: three equal numbers interpolated across a triangle come
@@ -304,6 +305,17 @@ export const PLATED_COLOR = /* glsl */ `
     metal = mix(metal, uYardBase * mix(1.0, 0.75 + 0.5 * id, drawn), 1.0 - smoothstep(-aa, aa, yd));
   }
   #endif
+  #ifdef CY_PANES
+  {
+    // a town's windows by day: dark glass in rows along the walls
+    vec2 pws = vec2(2.6, 4.5);
+    vec2 pwf = fract(fuv / pws);
+    vec2 pww = ffw / pws;
+    float pane = step(1.0 - uWindows, pH(floor(fuv / pws) + vCySeed * 13.0)) * cyPulse(pwf.x, 0.25, 0.75, pww.x) * cyPulse(pwf.y, 0.3, 0.62, pww.y);
+    pane = mix(uWindows * 0.16, pane, cyDrawn(max(pww.x, pww.y))) * (1.0 - smoothstep(0.4, 0.6, abs(vNW.y)));
+    metal = mix(metal, uCool * 0.2, pane);
+  }
+  #endif
   // the seams: as wide as a pixel at least, and shallower as they widen
   vec2 edge = min(f, 1.0 - f);
   vec2 sw = max(vec2(0.03), pw);
@@ -338,7 +350,7 @@ export const PLATED_GLOW = /* glsl */ `
     float seamLit = step(0.93, pH(vec2(cell.x, vCySeed * 5.0 + 2.0))) * (1.0 - smoothstep(0.0, sl, min(f.x, 1.0 - f.x))) * (0.02 / sl) * cyDrawn(pw.x);
     vec3 lamp = mix(uCool, uWarm, mix(0.14, step(0.86, pH(wc + 7.0)), seen));
     totalEmissiveRadiance += lamp * (lit + seamLit * 0.6) * wall * uGlow * step(5.0, vPW.y);
-    #else
+    #elif !defined(CY_PANES)
     // lit windows on the walls, in bands, some warm, most cool
     vec2 ws = vec2(2.6, 4.5);
     vec2 w = fuv / ws;
@@ -377,6 +389,7 @@ export function platedMaterial({ base = '#2a2f38', alt = '#3b4352', trim = '#7a8
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness, metalness, vertexColors: true });
   mat.defines = {};
   if (lights === 'slits') mat.defines.CY_SLITS = '';
+  if (lights === 'panes') mat.defines.CY_PANES = '';
   if (roads) mat.defines.CY_ROADS = '';
   const u = {
     uBase: { value: new THREE.Color(base) },
