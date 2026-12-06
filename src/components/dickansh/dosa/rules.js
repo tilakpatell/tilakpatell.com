@@ -1,8 +1,10 @@
-// Live dosa: the stall at the party at Granby Ct, as a game. One shift at
+// Live dosa: the stall at the party at Granby Ct, as a game, as it was before
+// the Tiffin House (./tiffin/) took its place. Nothing plays a shift now; its
+// BATTERS feed ./tiffin/food.js. One shift at
 // the tawa: six to eight guests come to the counter one at a time, each
 // with an order, and the last of them is the King himself, Bussycharit,
 // wanting a family-size dosa and everything on it. The rules only, with no
-// drawing in them: ./DosaShift.jsx draws them, the tests play them.
+// drawing in them: the tests play them.
 //
 // A dosa goes through four stations:
 //   1. the ticket: the order, read off the guest. Scored by how long they
