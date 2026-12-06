@@ -11,8 +11,10 @@ const rows = randomSystems(20, 3).flat();
 const lookup = lookupOf(rows);
 const spec = rows.map((r) => planetSpecOf(r.id, { expanse: lookup })).find((s) => !s.soft);
 const FLAT = 50;
-// (a rocky world's isle, body and top, as main drew it before a giant's turned to cloud: vertices, position hash)
-const ROCKY_ISLE = [[222, '6c2c6b79'], [84, '539ffc07']];
+// (a rocky world's isle, body and top: vertices, position hash. The pin's job is that a giant's cloud
+// leaves a rocky isle alone; renewed 2026-12-06 to the isle the house style re-made on purpose, #1731,
+// whose own head 5683949 draws these same hashes)
+const ROCKY_ISLE = [[714, 'd7eccf4f'], [144, '711f79f5']];
 const make = (s = spec) => {
   const root = new THREE.Group();
   return { root, w: createWonders(root, { spec: s, heightAt: () => FLAT, tier: 'mid', load: null }) };
@@ -120,15 +122,30 @@ describe('a giant’s isles, cloud', () => {
     return [g.attributes.position.count, h.toString(16)];
   };
 
-  it('draws a giant’s isles as one heap of cloud, smooth, in 100 triangles', () => {
+  it('draws a giant’s isles as one heap of cloud, smooth, in 160 triangles', () => {
     expect(soft).toBeTruthy();
     const { w, meshes } = isleMeshes(soft);
     expect(meshes.map((m) => m.name)).toEqual(['wonder-isle-cloud']);
     const g = meshes[0].geometry;
-    expect(g.attributes.position.count / 3).toBe(100);
+    expect(g.attributes.position.count / 3).toBe(160);
     expect(g.attributes.color.count).toBe(g.attributes.position.count);
     expect(meshes[0].material.vertexColors).toBe(true);
     expect(meshes[0].material.flatShading).toBe(false);
+    w.dispose();
+  });
+
+  it('keeps a giant’s isles cloud when the models load: the isle’s model is rock', async () => {
+    const asked = [];
+    const root = new THREE.Group();
+    const scene = new THREE.Group();
+    scene.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial()));
+    const w = createWonders(root, { spec: soft, heightAt: () => FLAT, tier: 'mid', load: (url) => (asked.push(url), Promise.resolve({ scene })) });
+    w.update({ x: 0, y: 300, z: 0 }, 0.016);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(asked).not.toContain('/models/flight/wonders/isle.glb');
+    const meshes = [];
+    root.traverse((o) => o.isInstancedMesh && o.name.startsWith('wonder-isle') && meshes.push(o));
+    expect(meshes.map((m) => m.name)).toEqual(['wonder-isle-cloud']);
     w.dispose();
   });
 

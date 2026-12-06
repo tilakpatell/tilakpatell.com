@@ -13,7 +13,7 @@ Lane P1’s sixth round, 2026-12-06, after the coordinator’s note that a giant
 
 Only `wonderScene.js` changed. Its `SHAPES.isle` takes `soft`:
 
-- **On a giant:** one part, `cloud`. It is a broad flat puff (`IcosahedronGeometry(0.5, 1)`) with a smaller one on its shoulder (`IcosahedronGeometry(0.3, 0)`). Their normals are kept round rather than faceted, and their vertex colours are greyer toward the belly. The material is a `MeshStandardMaterial` with `vertexColors`, lit a little from within, so its shade side isn’t a hole in the sky.
+- **On a giant:** one part, `cloud`. It is a broad flat puff (`IcosahedronGeometry(0.5, 1)`) with a smaller one on its shoulder (both `lumpy()` since the house style: see “The house style” below). Their normals are kept round rather than faceted, and their vertex colours are greyer toward the belly. The material is a `MeshStandardMaterial` with `vertexColors`, lit a little from within, so its shade side isn’t a hole in the sky.
 - **Flown through:** `hit` passes over a giant’s isles.
 - **Named:** `spotted` names one “A cloud heap”.
 - **Unchanged:** `wonders.js` (where they stand, their sizes, lift and solids) and a rocky world’s isle.
@@ -40,3 +40,21 @@ Only `wonderScene.js` changed. Its `SHAPES.isle` takes `soft`:
 
 - A real graphics chip.
 - Flying into a heap by hand, beyond `hit`.
+
+## The house style
+
+On 2026-12-06 #1731, the site’s house style ([the decision](../../../../decisions/2026-12-06-the-house-style.md)), landed after this round and crossed it in `wonderScene.js` three ways. Two of them turned `main` red, and the third undid the cloud.
+
+1. **The pin.** The house style re-made the rocky isle on purpose, creased and rounded, so the test’s pin of it no longer matched. The pin’s job is that a giant’s cloud leaves a rocky isle alone. It is renewed to #1731’s isle (714 and 144 vertices, `d7eccf4f` and `711f79f5`), the same hashes #1731’s own head `5683949` draws.
+2. **The heap’s small puff** was an icosahedron of no detail, which the house style’s `faceted` ratchet (held at 0) counts. Both puffs are now the house style’s lump, `grain.js`’s `lumpy()`, at one step of detail: 80 triangles each, so 160 a heap, one draw.
+3. **The models.** The house style puts Meshy’s isle model in place of the isle’s shape once it loads (mid tier and up). On a giant that model, which is rock, took the cloud’s place again. A giant’s isles now keep their cloud and never ask for the model.
+
+[house-style-mid.jpg](house-style-mid.jpg): `main` after #1731 (left) and with this fix (right), shot as above.
+
+| | draw calls / triangles, `main` → fixed |
+| --- | --- |
+| Kreru’s frame | 79 / 1,456,313 → 79 / 484,153 |
+| Bubrind’s frame | 75 / 1,883,317 → 78 / 486,869 |
+| Vizta’s frame (rock) | 93 / 2,177,527 → 93 / 2,177,527 |
+
+On a giant, the isle model’s triangles (about a million a frame) go with it. `wonderScene.test.js` gains one test: a giant’s isles stay cloud when the models load. It fails on `main` and passes with the fix.
