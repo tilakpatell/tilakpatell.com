@@ -66,6 +66,7 @@
 // run draws at the sharpest step, as the baselines were made, instead of a
 // software GL's walk down to the softest.
 import { chromium } from 'playwright-core';
+import { findChromium } from './lib/chromium.mjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { budget } from '../src/lib/budgets.js';
 import { summarise } from './cpu-profile.mjs';
@@ -85,7 +86,7 @@ const seat = process.env.SEAT ?? null; // ('cockpit': the view from the pilot's 
 const oath = process.env.OATH ?? null; // (allegiance.js's saved oath, as JSON: the side you land as)
 const base = process.env.BASE ?? 'http://127.0.0.1:5188';
 const settle = Number(process.env.WAIT ?? 9000);
-const chrome = process.env.CHROME ?? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+const chrome = findChromium() ?? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome'; // (CHROME, else the one Playwright keeps here: scripts/lib/chromium.mjs)
 const angle = process.env.ANGLE ?? 'swiftshader'; // (d3d11, metal or vulkan: the machine's own graphics chip, for frame times that mean something)
 const realGpu = angle !== 'swiftshader';
 // (ultra's frame-time test is at 1440p, on a real graphics chip)
@@ -154,6 +155,9 @@ for (const id of list.split(',')) {
       window.sessionStorage.setItem('tp-galaxy-intro', '1');
       window.localStorage.setItem('tp-worlds', JSON.stringify('load')); // (the 3D, without the gate's asking: a software GL is slow, and that's the point)
       window.localStorage.setItem('tp-software', JSON.stringify('on')); // (past the Star Wars worlds' GPU gate, lib/fit: a software GL is the point here)
+      // (free roam, without the battle menu: it opens once the landing is done, and a world slow
+      // to come up, a level pack in software GL, was counted and shot as the menu, 22 calls)
+      window.localStorage.setItem('tp-galaxy-mode-ask', JSON.stringify('never'));
       if (oath) window.localStorage.setItem('tp-gcw-side', oath);
     }, { ship, oath, seat });
     if (!process.env.LIVE) {
@@ -423,17 +427,24 @@ for (const id of list.split(',')) {
       const parts = await page.evaluate(async () => {
         const { scene, renderer } = window.__surfaceScene;
         const info = renderer.info;
+        // (one frame's draws, as the count above takes them: reset on a tick
+        // and read on the next. Reset and then read two ticks on, the node
+        // renderer's counts were two frames', "all 621" beside "calls 312")
         const frame = () =>
           new Promise((r) => {
             window.__RUNTIME__?.invalidate();
             info.autoReset = false;
-            info.reset();
-            requestAnimationFrame(() => requestAnimationFrame(() => r({ calls: info.render.drawCalls ?? info.render.calls, tris: info.render.triangles })));
+            requestAnimationFrame(() => {
+              info.reset();
+              window.__RUNTIME__?.invalidate();
+              requestAnimationFrame(() => r({ calls: info.render.drawCalls ?? info.render.calls, tris: info.render.triangles }));
+            });
           });
         const all = await frame();
         const out = [];
         for (const [i, c] of scene.children.entries()) {
-          if (!c.visible) continue;
+          // (a light hidden is every lit shader made again, not a share of the draws)
+          if (!c.visible || c.isLight) continue;
           c.visible = false;
           const f = await frame();
           c.visible = true;
