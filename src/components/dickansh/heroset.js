@@ -35,6 +35,7 @@ import { beamGeometry, beamMaterial, searchlight } from './herobeams';
 import { makeFx } from './herofx';
 import { THRONE, buildThrone } from './herothrone';
 import { buildRave } from './herorave';
+import { createWants } from './fxlight';
 import { buildElephants } from './heroelephants';
 import { buildDesi } from './herodesi';
 import { buildMela } from './granbymela';
@@ -142,7 +143,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const low = detail === 'low';
   const fxScale = low ? 0.35 : detail === 'mid' ? 0.65 : 1;
-  const kit = createKit({ bead: low ? 0 : 1, few: low, coarse: low });
+  const kit = createKit({ bead: low ? -1 : 1, few: low, coarse: low });
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x07030c, 0.0065);
   const movers = [];
@@ -326,10 +327,10 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   scene.add(awards);
   const proposal = P.heartArch(kit, scene, [24, 22]);
   move(P.heartsBalloons(kit, scene, [[20, 4.5, 26], [21, 5.2, 27], [27, 4.8, 26], [28, 5.5, 25], [19.5, 5.8, 22]]));
-  const bench = P.breakupBench(kit, scene, [-40, -12], Math.PI / 2);
+  const bench = P.breakupBench(kit, scene, [-40, -12], Math.PI / 2, { lit: !low });
   for (let i = 0; i < 6; i++) kit.add('sphere', kit.mat('cloud', { color: 0x3a3a48, roughness: 1 }), { p: [bench.rainAt[0] + (i - 2.5) * 0.7, 6.4 + (i % 2) * 0.3, bench.rainAt[2] + (i % 3) * 0.3], s: 1.6 });
   P.rainDance(kit, scene, [-34, -28]);
-  move(P.mandap(kit, scene, [38, 10]));
+  move(P.mandap(kit, scene, [38, 10], 0, { lit: !low }));
   const food = foodStalls(kit, scene);
   P.bananaLeafTable(kit, [-22, 38], 0, 8);
   move(P.windMachine(kit, scene, WIND, -Math.PI / 2)); // (to the carpet's side, blowing across it: not in front of the floor)
@@ -417,7 +418,13 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const fx = [];
   const fxOf = (o) => (fx.push(o), scene.add(o.points), o);
   move(buildThrone(kit, scene, { dais, fx: fxOf, detail }));
-  const rave = buildRave(kit, scene, { detail, fx: fxOf, fire: (what) => fire(what), time: beamTime });
+  // (the one light for the party's moments: the boom's, the flames', the
+  // strobe's, whichever wants it most this frame, ./fxlight.js; none on low,
+  // where they glow and light nothing)
+  const wants = createWants();
+  const fxLight = new THREE.PointLight(0xffffff, 0, 40, 1.4);
+  if (!low) scene.add(fxLight);
+  const rave = buildRave(kit, scene, { detail, fx: fxOf, fire: (what) => fire(what), light: wants.want, time: beamTime });
   // the decorated elephants that walk in beside him, and the festival's dressing (his cut-out, the bulls, the torans, the lanterns)
   const elephants = move(buildElephants(scene, { detail, fx: fxOf }));
   const desi = move(buildDesi(kit, scene, { detail, fx: fxOf }));
@@ -449,8 +456,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const blast = fxOf(makeFx({ count: n(1000), kind: 'burst', shape: 'glow', size: 1.1, from: () => [0, 0, 0], color: (i) => (i % 3 ? 0xff7a1e : 0xffd23a), dir: [0, 1, 0], additive: true, rate: 12, life: 1.8, glow: 3, seed: 16 }));
   fxOf(makeFx({ count: n(80), kind: 'rise', shape: 'glow', size: 0.5, from: () => [food.tawa.x, food.tawa.y, food.tawa.z], color: () => 0x8a8a8a, box: [0.4, 2.2, 0.4], rate: 0.8, glow: 0.4, seed: 17 }));
   fxOf(makeFx({ count: n(30), kind: 'rise', shape: 'glow', size: 0.32, from: () => [food.urn.x, food.urn.y, food.urn.z], color: () => 0x9a9a9a, box: [0.15, 1.2, 0.15], rate: 0.6, glow: 0.3, seed: 18 }));
-  const flash = new THREE.PointLight(0xffa040, 0, 40, 1.4);
-  scene.add(flash);
+  const flash = { intensity: 0, hex: 0xffa040, at: [0, 3, 0], distance: 40, decay: 1.4 };
   const shock = new THREE.Mesh(kit.keep(new THREE.RingGeometry(0.8, 1, 48).rotateX(-Math.PI / 2)), kit.keep(new THREE.MeshBasicMaterial({ color: 0xffc070, toneMapped: false, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })));
   scene.add(shock);
   // the photographers’ flashes
@@ -499,7 +505,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       const z = 18 + Math.random() * 20 * (Math.random() < 0.5 ? -1 : 1);
       blast.points.position.set(x, 0.5, z);
       blast.fire(at);
-      flash.position.set(x, 3, z);
+      flash.at = [x, 3, z];
       shock.position.set(x, 0.3, z);
       shock.userData.at = at;
     } else if (what === 'flashmob') mob = 12;
@@ -670,6 +676,15 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     // the boom’s fireball, its light and the ring along the ground
     const since = t - (shock.userData.at ?? -99);
     flash.intensity = since < 1.2 ? (calm ? 70 : 260) * Math.max(0, 1 - since / 1.2) : 0;
+    wants.want('boom', flash);
+    const loud = wants.loudest();
+    fxLight.intensity = loud ? loud.intensity : 0;
+    if (loud) {
+      fxLight.color.setHex(loud.hex);
+      fxLight.position.set(...loud.at);
+      fxLight.distance = loud.distance;
+      fxLight.decay = loud.decay;
+    }
     shock.material.opacity = since < 1 ? 1 - since : 0;
     shock.scale.setScalar(1 + since * 14);
   };
