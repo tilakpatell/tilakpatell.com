@@ -561,6 +561,8 @@ export default {
         if (arrival.active) {
           riding = true;
           eyeNow = false;
+          // (Esc on the ride is the page's menu too: the boats go on under it)
+          if (pressed('menu')) tell('menu');
           arrival.step(wall, (name) => (name === 'skip' ? input?.pressed?.has?.('Enter') : pressed(name)));
           if (!rooms.room) grounds.step(wall, { at: null, act: false, awake });
           return;

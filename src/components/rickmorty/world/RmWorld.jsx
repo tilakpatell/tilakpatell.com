@@ -335,8 +335,10 @@ const newSim = (at = START, portal = false) => ({
 // opens its Hangar, which then has the C key and the chip that was the
 // Wardrobe's; `cruiser`: the ship's numbers as fitted and skilled, the
 // universe's statsOf, for the street's cruiser to fly on: rules.js's cruiserOf;
-// `loadout`, `skillFx` and `powerPicks`: its guns and its powers, for the street's fight)
-export default function RmWorld({ start = null, onLeave = null, frozen = false, onHangar = null, cruiser = null, loadout = null, skillFx = null, powerPicks = null }) {
+// `loadout`, `skillFx` and `powerPicks`: its guns and its powers, for the street's fight;
+// `menu`: the page's useWorldMenu(), the menu every world has (universe/shared/menu.js), opened by an Esc
+// nothing else here took, and from the HUD's Menu chip)
+export default function RmWorld({ start = null, onLeave = null, frozen = false, onHangar = null, menu = null, cruiser = null, loadout = null, skillFx = null, powerPicks = null }) {
   const planet = useMemo(() => planetOf(start), [start]);
   const three = use3D();
   const { unlock } = useAchievements();
@@ -468,7 +470,7 @@ export default function RmWorld({ start = null, onLeave = null, frozen = false, 
   return (
     <section className="rm-world" aria-labelledby="rm-world-title" data-mode={world ? '3d' : 'cards'}>
       {world ? (
-        <World api={api} done={done} open={open} openPlace={openPlace} complete={complete} unlock={unlock} gl={gl} setGl={setGl} toast={toast} say={say} due={due} waiting={waiting} dropWaiting={dropWaiting} reading={reading} planet={planet} onLeave={onLeave} earn={earn} earned={earned} frozen={frozen} onHangar={onHangar} cruiser={cruiser} loadout={loadout} skillFx={skillFx} powerPicks={powerPicks} tell={tell} card={card} closeCard={closeCard} onLive={onLive} />
+        <World api={api} done={done} open={open} openPlace={openPlace} complete={complete} unlock={unlock} gl={gl} setGl={setGl} toast={toast} say={say} due={due} waiting={waiting} dropWaiting={dropWaiting} reading={reading} planet={planet} onLeave={onLeave} earn={earn} earned={earned} frozen={frozen} onHangar={onHangar} menu={menu} cruiser={cruiser} loadout={loadout} skillFx={skillFx} powerPicks={powerPicks} tell={tell} card={card} closeCard={closeCard} onLive={onLive} />
       ) : (
         <Cards done={done} openPlace={openPlace} three={three} gl={gl} toast={toast} retry={() => setGl('loading')} planet={planet} />
       )}
@@ -483,7 +485,7 @@ export default function RmWorld({ start = null, onLeave = null, frozen = false, 
 // hence the reach)
 const ROOM = { bound: boundOf(AREAS), motion: true };
 
-function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast, say, due, waiting, dropWaiting, reading, planet, onLeave, earn, earned, frozen, onHangar, cruiser, loadout, skillFx, powerPicks, tell, card, closeCard, onLive }) {
+function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast, say, due, waiting, dropWaiting, reading, planet, onLeave, earn, earned, frozen, onHangar, menu, cruiser, loadout, skillFx, powerPicks, tell, card, closeCard, onLive }) {
   // (the cruiser's numbers, read by the frame loop)
   const fitted = useMemo(() => cruiserOf(cruiser), [cruiser]);
   const fittedRef = useRef(fitted);
@@ -583,6 +585,8 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
   listRef.current = list;
   const cardRef = useRef(card);
   cardRef.current = card;
+  const menuRef = useRef(null); // (the page's menu, every world's: Esc with nothing else up; the keys' listener isn't made again for it)
+  menuRef.current = menu?.escape ?? null;
   // the wardrobe: how Morty looks here (and Rick, wherever he turns up)
   const [looks, setLook] = useLooks();
   const looksRef = useRef(looks);
@@ -1505,7 +1509,10 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       } else if (e.key === 'm' || e.key === 'M') {
         if (listRef.current) closeList();
         else setList(true);
-      } else if (e.key === 'Escape' && listRef.current) closeList();
+      } else if (e.key === 'Escape') {
+        if (listRef.current) closeList();
+        else if (cardRef.current == null && !wardrobeRef.current) menuRef.current?.(e);
+      }
     };
     const up = (e) => {
       if (e.code === 'KeyB') strike(wheel.current.up(s.t));
@@ -2081,6 +2088,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
         onView={turnView}
         onWardrobe={() => setWardrobe(true)}
         onHangar={onHangar ? () => onHangar() : null}
+        onMenu={menu ? () => menu.openMenu() : null}
         clusterRef={clusterRef}
         chargeRef={chargeRef}
         chargeLine={chargeLine}

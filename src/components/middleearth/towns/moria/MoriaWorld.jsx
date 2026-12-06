@@ -8,6 +8,7 @@ import { engine } from '../../module';
 import { sayVoiced, stopVoiced } from '../../../../lib/voiced';
 import { readPad, typing } from '../../../games/pad';
 import { Bubble, Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
+import { useTownEscape } from '../townMenu';
 import { useTravellers } from '../useTravellers';
 import { keyDown, keyUp, moveOf, ownButton } from '../keys';
 import { nearest } from '../story';
@@ -211,6 +212,7 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
   }, [setGl, complete]);
 
   const live = gl === 'on' && inView;
+  const toMenu = useTownEscape(); // (Esc walking: the menu every world has, ../townMenu.js)
   // the air of the place: the lake and the wind outside, the deep's hum inside
   useEffect(() => {
     if (!live) return undefined;
@@ -452,10 +454,12 @@ function World({ prog, done, complete, side, winSide, gl, setGl, onLeave }) {
           doAct();
         }
       } else if ((k === 'm' || k === 'M') && s.mode === 'walk') setList((v) => !v);
+      // (walking, with nothing to back out of: the menu every world has, ../townMenu.js)
+      else if (k === 'Escape' && s.mode === 'walk') toMenu(e);
     };
     window.addEventListener('keydown', down);
     return () => window.removeEventListener('keydown', down);
-  }, [box, live, talkOnward, doAct, leavePlank, enter]);
+  }, [box, live, talkOnward, doAct, leavePlank, enter, toMenu]);
 
   // ── every frame ──
   useTick((ms) => {
