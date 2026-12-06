@@ -66,12 +66,19 @@ describe('a scan pulse’s ore', () => {
   // fields in reach, some of each grade: the lean and rich ones read back, nearest first
   const ids = Array.from({ length: 40 }, (_, i) => `E:2,1:f${i}`);
   const fields = ids.map((id, i) => ({ id, name: `Belt ${i}`, kind: 'field', at: [o[0] + 100 + i * 10, 0, o[2]] }));
-  const graded = fields.filter((f) => gradeOf('field', f.id) !== 'common');
 
-  it('names the nearest fields that aren’t common, with their grade, and never a common one', () => {
-    const r = sweep({ sectors: [{ ...sector, extras: { field: fields } }], at: o, reach: 10000, record: createRecord(), areaOf: area });
-    expect(r.ore).toEqual(graded.slice(0, ORE_SHOWN).map((f) => ({ id: f.id, name: f.name, grade: gradeOf('field', f.id) })));
-    expect(r.ore.every((f) => f.grade === 'lean' || f.grade === 'rich')).toBe(true);
+  it('names the fields in reach with ore left, each with its grade, the rich first, then the nearest', () => {
+    const empty = new Set(fields.slice(0, 5).map((f) => f.id));
+    const r = sweep({ sectors: [{ ...sector, extras: { field: fields } }], at: o, reach: 10000, record: createRecord(), areaOf: area, left: (id) => !empty.has(id) });
+    const open = fields.filter((f) => !empty.has(f.id));
+    const rich = open.filter((f) => gradeOf('field', f.id) === 'rich');
+    const want = [...rich, ...open.filter((f) => !rich.includes(f))].slice(0, ORE_SHOWN);
+    expect(r.ore).toEqual(want.map((f) => ({ id: f.id, name: f.name, grade: gradeOf('field', f.id) })));
+    expect(r.ore.some((f) => empty.has(f.id))).toBe(false);
+    expect(rich.length).toBeGreaterThan(0);
+    // (an ice field: no grade, named all the same)
+    const ice = { id: 'E:2,1:w9', name: 'Kava Ice', kind: 'icefield', at: [o[0] + 50, 0, o[2]] };
+    expect(sweep({ sectors: [{ ...sector, extras: { field: [ice] } }], at: o, reach: 10000, record: createRecord(), areaOf: area }).ore).toEqual([{ id: ice.id, name: 'Kava Ice', grade: null }]);
   });
 
   it('reads none out of its reach, and reads them again on a second pulse (the grade isn’t paid for)', () => {

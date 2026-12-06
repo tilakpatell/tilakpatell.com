@@ -663,7 +663,7 @@ export async function create(canvas, ctx) {
   const landing = createSceneLanding({ map, workers: ctx.rt?.workers ?? null, tier, small, reduced, things: () => expanse.things(), ship: () => state.ship, setShip: (s) => (state.ship = s), busy: () => onFoot() || Boolean(state.crash), dropAuto: () => dropAuto(), invalidate: () => ctx.invalidate(), camera, emit: (e) => emit(e), note: (text, s = 3) => { state.note = { text, until: wall() + s }; }, pocket: universe !== UNIVERSE, flyInto: (id, colour) => flyInto(id, colour), crash: (e) => { if (!state.crash) startCrash({ type: 'crash', ...e }); }, open: (id) => landingOpen(removed, id, state.clock), placeName: (id) => placeName(id), roar: (k) => { roar ??= entrySound(); roar.set(k); }, hush: () => quietRoar(), rumble: (k) => { if (!reduced) state.shake = Math.max(state.shake, k); }, prepare: (o) => sendAndWarm(o), model: () => state.model, begin: (id) => { powers.cancel(); unique.clear(); hunters?.clear(); events.clear(); dropAuto(); state.dive = { id, start: performance.now(), generated: true }; }, end: () => { state.dive = null; } }); // (each thunk reads a name declared further down)
   const charted = createSceneChart({ places: () => places, sectors: () => expanse.sectors(), workers: ctx.rt?.workers ?? null, universe, shared: universe === UNIVERSE, store: universeStore(), t: () => state.spaceT }); // (the nav map's chart of them, and the places you know: charted/sceneChart.js; places and state are declared further down)
   const oreLabel = createOreLabel({ record: () => props.record ?? null }); // (a scanned rich field's “· rich”: cargo/oreLabel.js)
-  const places = createScenePlaces({ group: map, universe, expanse, workers: ctx.rt?.workers ?? null, startAt: props.startAt, toScreen: (...a) => toScreen(...a), prepare: (o) => warm(o), emit: (e) => { charted.heard(e); emit(e); }, note: (text) => (state.note = { text, until: wall() + 3 }), device: device(), tags: () => props.tags?.current ?? null, onPick: (id) => navTo(id), frame: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect, obstacles: labelBoxes }), named: (ids) => charted.named(ids), label: (r) => oreLabel.label(r) });
+  const places = createScenePlaces({ group: map, universe, expanse, workers: ctx.rt?.workers ?? null, startAt: props.startAt, toScreen: (...a) => toScreen(...a), prepare: (o) => warm(o), emit: (e) => { charted.heard(e); emit(e); }, note: (text) => (state.note = { text, until: wall() + 3 }), device: device(), tags: () => props.tags?.current ?? null, onPick: (id) => navTo(id), frame: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect, obstacles: labelBoxes }), named: (ids) => charted.named(ids), label: (r) => oreLabel.label(r), fieldAim: () => state.jumpToFields === true }); // (J aiming at a field: off till the owner says, mining's pace with a jump at Mk I being near 3× combat's; the check sets it to look)
   // lane 4a's things in space played: E at one, a storm's drain, a pulsar's beam, a wormhole's throw (things/index.js)
   // the signatures and the pod (signatures/): the RV's lab, a military station's check, the cargo pod
   const crewHold = () => (props.market && state.kind ? props.market.hold(state.kind, state.core.hold) : null);
@@ -768,7 +768,7 @@ export async function create(canvas, ctx) {
   } });
   const scan = () => {
     if (!flying() || onFoot() || props.frozen || props.charting || state.view === 'map' || state.crash || state.jump || state.dive) return false;
-    const pulsed = scanner.pulse({ ship: state.ship, core: state.core, record: props.record, loaded: expanse.sectors, t: state.spaceT, rowAt, areaOf });
+    const pulsed = scanner.pulse({ ship: state.ship, core: state.core, record: props.record, loaded: expanse.sectors, t: state.spaceT, rowAt, areaOf, left: (id) => !props.market?.isEmpty?.(id) });
     if (pulsed) oreLabel.clear(); // (a field it scanned may say rich now)
     return pulsed;
   };
@@ -856,7 +856,7 @@ export async function create(canvas, ctx) {
       return null;
     }
   };
-  const thingPlay = createThingPlay({ sectors: () => expanse.sectors().values(), pay: (what, n) => pay(what, n), say: (text) => (state.note = { text, until: wall() + 3.5 }), travelling: () => Boolean(state.auto || state.jump), universe, reduced, stow, store: localStore(), reap, follow: (row, lead) => events.follow(row, lead), thrown: (row) => events.setCameFrom(row), trap: (row) => events.happen('derelict', state.ship, { force: true, at: row.at }), noteHeld: () => first.lineUp(), shown: () => spaceBudget.thingKinds?.rocks });
+  const thingPlay = createThingPlay({ sectors: () => expanse.sectors().values(), pay: (what, n) => pay(what, n), say: (text) => (state.note = { text, until: wall() + 3.5 }), travelling: () => Boolean(state.auto || state.jump), universe, reduced, stow, store: localStore(), reap, follow: (row, lead) => events.follow(row, lead), thrown: (row) => events.setCameFrom(row), trap: (row) => events.happen('derelict', state.ship, { force: true, at: row.at }), noteHeld: () => first.lineUp(), shown: () => spaceBudget.thingKinds?.rocks, cap: () => keyCap() });
   // and the big things, the Maw and the big stars, as landmarks on the sky, upright in the world (landmarks.js)
   const landmarks = createLandmarks(map, { skyFar: SKY_FAR });
   await breathe();
@@ -2557,7 +2557,7 @@ export async function create(canvas, ctx) {
     const raw = padRead ?? readPad(); // (the frame's reading, fly()'s)
     const pad = (state.pad = padActive(raw) ? padAxes(raw, c) : null);
     // (X does what E does, on the press: cargo/padAct.js; a pad in use, the prompt says X)
-    if (pad) (state.padSeen = true), setPadInUse(true);
+    if (pad) (state.padSeen = true), (state.touchSeen = false), setPadInUse(true);
     if (padAct.pressed(raw) && !onFoot() && !state.at) thingPlay.press(state);
     if (pad) {
       throttle += pad.throttle;
@@ -5050,6 +5050,9 @@ export async function create(canvas, ctx) {
     if (text) text.textContent = label;
   };
   // the line over the map: what G does here
+  // the key the player holds, the last used: a pad's X, the keys' E; on a touch screen none (null), the prompt
+  // being the button there (universe.css hides its cap on a coarse pointer) and the line said once a note
+  const keyCap = () => (state.padSeen ? PAD_ACT.cap : state.touchSeen ? null : 'E');
   let promptWas = null;
   let figureSaid = null; // the line of whoever's near, said or waiting its turn (lib/speech.js)
   const placePrompt = () => {
@@ -5059,6 +5062,7 @@ export async function create(canvas, ctx) {
     let say = null; // (a line someone says to you, { name, line }: nothing for G to do)
     let plain = false; // (a word on the HUD: nothing for G to do either; 'note', one up a moment, which main's first-flight hint gives way to: hud.css)
     let cap = 'G'; // (the key the prompt's for)
+    let shown = null; // (the key it says, where that isn't cap: keyCap's)
     const info = onFoot() ? foot.info() : null;
     if (props.frozen) text = '';
     else if (state.note && wall() < state.note.until && !onFoot()) {
@@ -5093,14 +5097,16 @@ export async function create(canvas, ctx) {
       // press; nearer to hand than a star on the nose, so before J's line)
       const near = thingPlay.near();
       text = `${THINGS.verb[near.verb] ?? near.verb}${near.name ? ` · ${near.name}` : ''}${THINGS.graded(near.grade)}`;
-      cap = state.padSeen ? PAD_ACT.cap : 'E';
+      cap = 'E';
+      shown = keyCap() ?? 'E'; // (the key it says: X on a pad; data-key stays E, the touch screen's tap)
     } else if (!onFoot() && state.aim && !state.jump && flying()) {
-      // (the star the nose is on: J jumps to it)
-      text = `Jump · ${destinationById(state.aim, places.look)?.name ?? skyName(state.aim) ?? state.aim}`;
+      // (the star the nose is on, or a field: J jumps to it; a scanned rich field says so, cargo/oreLabel.js)
+      const aimed = destinationById(state.aim, places.look);
+      text = `Jump · ${(aimed && oreLabel.label(aimed)) ?? skyName(state.aim) ?? state.aim}`;
       cap = state.padSeen ? PAD_CAPS.jump : 'J';
     }
-    if (`${cap}|${text}` === promptWas) return;
-    promptWas = `${cap}|${text}`;
+    if (`${cap}|${shown}|${text}` === promptWas) return;
+    promptWas = `${cap}|${shown}|${text}`;
     // what they say, in their own voice where it's been made (landings/voicelines.js); walking off stops it, and only it
     figureSaid?.stop();
     figureSaid = say ? sayVoiced(figureVoice(say), say.line) : null;
@@ -5109,7 +5115,7 @@ export async function create(canvas, ctx) {
     if (text && !plain && !say) {
       const key = document.createElement('kbd');
       key.className = 'hud-kbd universe-prompt-key';
-      key.textContent = cap;
+      key.textContent = shown ?? cap;
       el.replaceChildren(key, document.createTextNode(text));
     } else el.textContent = text;
     for (const [k, on] of Object.entries({ on: text, say, plain, note: plain === 'note' })) el.toggleAttribute(`data-${k}`, Boolean(on));
@@ -5730,6 +5736,7 @@ export async function create(canvas, ctx) {
   const onKeyDown = (e) => {
     state.padSeen = false; // (the keys again: the prompt says E)
     setPadInUse(false);
+    if (e.isTrusted) state.touchSeen = false; // (a real key: the prompt's own tap sends E's keydown too)
     if (!flying() || props.frozen || e.metaKey || e.ctrlKey || e.altKey) return;
     const el = e.target;
     const key = e.key.toLowerCase();
@@ -6185,6 +6192,13 @@ export async function create(canvas, ctx) {
     setSignHover(null);
   };
   canvas.addEventListener('pointerdown', onDown);
+  // (a finger anywhere, the thumbs or the prompt: the line said as a thing comes in reach names no key till a key or a pad)
+  const onTouchSeen = (e) => {
+    if (e.pointerType !== 'touch') return;
+    state.touchSeen = true;
+    state.padSeen = false;
+  };
+  window.addEventListener('pointerdown', onTouchSeen, true);
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerup', onUp);
   canvas.addEventListener('pointercancel', onCancel);
@@ -6824,6 +6838,7 @@ export async function create(canvas, ctx) {
       stopPadPoll();
       document.removeEventListener('visibilitychange', onHidden);
       canvas.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointerdown', onTouchSeen, true);
       looker.detach();
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);

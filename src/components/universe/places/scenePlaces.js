@@ -13,6 +13,8 @@
 //
 // createScenePlaces({ group, universe, expanse, workers, startAt, toScreen,
 //   prepare, emit, note, device, clock, tags, onPick, frame, makeTags,
+//   (aimTargets(sector, at) also holds the fields round the ship, fieldTargets, where fieldAim() says;
+//   off by default: mining's pace with a jump to a field is the owner's call)
 //   named, label }) → {   (label(row) → the name a tag shows: its own, unless the
 //   scene says more, cargo/oreLabel.js's “· rich”; made once, not each frame)
 //   setStep(step, floor), update({ ship, camera, t, flying, nose, going,
@@ -50,7 +52,7 @@ import { AROUND, aimStars, hereZone, orbitingPlace, placesAround } from './aroun
 import { carry, carryFrames, frameOf } from './carry';
 import { dockState } from './dock';
 import { atTime, canonicalPlace } from './ids';
-import { followPark, parkPlace } from './park';
+import { FIELD_KINDS, followPark, parkPlace } from './park';
 import { PICK, pickPlace, tagsFor } from './pick';
 import { LENGTH } from '../scale';
 import { createPlaceTags } from './placeTags';
@@ -67,7 +69,12 @@ const smoothstep = (e0, e1, x) => {
 };
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers = null, startAt = null, toScreen = null, prepare = () => {}, emit = () => {}, note = () => {}, device = {}, clock = () => performance.now() / 1000, tags = () => null, onPick = () => {}, frame = () => ({ w: 0, h: 0 }), makeTags = createPlaceTags, named = null, label = (r) => r.name }) {
+// the asteroid and ice fields among the rows round the ship, as J's targets: generated ones weighed exactly as
+// aim.js weighs a system round the ship (no `seen`: as bright as it is near), no more, so beside a system as
+// near it takes the aim only where the nose is truer on it (a jump to one comes out at park.js's field edge)
+export const fieldTargets = (rows) => rows.filter((r) => FIELD_KINDS.has(r.src?.row?.kind) && r.at).map((r) => ({ id: r.id, at: r.at, reach: r.reach ?? null, gen: true }));
+
+export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers = null, startAt = null, toScreen = null, prepare = () => {}, emit = () => {}, note = () => {}, device = {}, clock = () => performance.now() / 1000, tags = () => null, onPick = () => {}, frame = () => ({ w: 0, h: 0 }), makeTags = createPlaceTags, named = null, label = (r) => r.name, fieldAim = () => false }) {
   // (the list's cap is the far layer's own room, made at step 0, so it holds
   // whatever the disc layer draws at any step; the names come down with it)
   const room = universeBudget(device, 0).discs;
@@ -92,6 +99,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
   const fetched = new Map();
   const asking = new Map();
   let starList = [];
+  let fieldAims = []; // (the asteroid and ice fields round the ship, J's to aim at: fieldTargets)
   let starsWhen = -Infinity;
   let aimList = null;
   let aimKey = null;
@@ -265,6 +273,8 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
         listedAt[0] = cam[0];
         listedAt[1] = cam[1];
         listedAt[2] = cam[2];
+        fieldAims = fieldTargets(rows);
+        aimList = null;
       }
       if (wall - starsWhen >= STARS_EVERY) {
         starList = aimStars(sectors(), cam, { max: 2000 });
@@ -353,10 +363,11 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
     // the hand-made places, then (in the main map, not the Curve) the
     // generated stars, as one array kept until the stars refresh
     aimTargets(sector, at) {
-      const key = `${sector}|${at}`;
+      const fields = fieldAim(); // (off unless the scene says: scene.js's JUMP_TO_FIELDS, pacing's call)
+      const key = `${sector}|${at}|${fields}`;
       if (aimList && aimKey === key) return aimList;
       const base = handMadeTargets(sector, at);
-      aimList = sector === 'main' ? [...base, ...starList] : base;
+      aimList = sector === 'main' ? [...base, ...starList, ...(fields ? fieldAims : [])] : base;
       aimKey = key;
       return aimList;
     },
