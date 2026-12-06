@@ -21,7 +21,7 @@
 //   burst(at, out): the scene's puff where a press breaks something loose
 
 import { THING_KINDS, thingRow } from '../../expanse/shared/gen';
-import { GOODS } from '../market/goods';
+import { goodName } from '../market/goods';
 import { actionOf } from '../things/rules';
 import { createDriftDraw } from './draw';
 import { DRIFT, createDrift } from './drift';
@@ -80,9 +80,8 @@ export function createCargo({ group, prepare = null, tier = 'mid', market, crew,
     if (!m || !c) return false;
     const got = m.hold(c, room()).add(p.good, 1, p.from ?? undefined);
     if (!got) return false;
-    const name = GOODS[p.good]?.name ?? p.good;
-    if (last && last.name === name && clock - lastAt < 1.2) last = { name, n: last.n + 1 };
-    else last = { name, n: 1 };
+    if (last && last.good === p.good && clock - lastAt < 1.2) last = { good: p.good, n: last.n + 1 };
+    else last = { good: p.good, n: 1 };
     lastAt = clock;
     return true;
   };
@@ -93,7 +92,7 @@ export function createCargo({ group, prepare = null, tier = 'mid', market, crew,
     const el = gauge();
     if (!el) return;
     const hold = show && m && c ? m.hold(c, room()) : null;
-    const g = hold ? gaugeOf({ used: hold.used, room: hold.room, last, lastAt, now, loose: drift.pieces.filter((p) => p.held).length }) : { show: false, key: 'none' };
+    const g = hold ? gaugeOf({ used: hold.used, room: hold.room, last: last && { name: goodName(last.good, last.n), n: last.n }, lastAt, now, loose: drift.pieces.filter((p) => p.held).length }) : { show: false, key: 'none' };
     if (g.key === gaugeKey && el === gaugeEl) return;
     gaugeKey = g.key;
     gaugeEl = el;
