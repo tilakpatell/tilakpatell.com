@@ -123,8 +123,8 @@ const SHAPES = {
     glow: merge([put(new THREE.IcosahedronGeometry(0.5, 2))]),
     steam: merge([put(new THREE.IcosahedronGeometry(0.85, 2))]),
   }),
-  // (on a giant's deck, spec.soft: a heap of cloud instead, two puffs in one part, smooth, its
-  // belly greyer than its top; 100 triangles to the rocky isle's 102 in two draws)
+  // (on a giant's deck, spec.soft: a heap of cloud instead, two lumps in one part, smooth, its
+  // belly greyer than its top: 160 triangles in one draw)
   isle: (soft) => (soft ? { cloud: heap() } : {
     body: merge([
       put(new THREE.ConeGeometry(0.5, 0.65, 12, 2), { at: [0, -0.32, 0], rot: [Math.PI, 0, 0] }),
@@ -135,24 +135,13 @@ const SHAPES = {
   }),
 };
 
-// a puff: a sphere's normals (its position's direction), so it shades round, then moved into place
-function puff(geo, o) {
-  const g = geo.index ? geo.toNonIndexed() : geo;
-  const pos = g.attributes.position;
-  const n = new Float32Array(pos.count * 3);
-  for (let i = 0; i < pos.count; i++) {
-    const v = new THREE.Vector3().fromBufferAttribute(pos, i).normalize();
-    n.set([v.x, v.y, v.z], i * 3);
-  }
-  g.setAttribute('normal', new THREE.BufferAttribute(n, 3));
-  return put(g, o);
-}
-// a cloud heap: a broad flat puff and a smaller one on its shoulder, lit from their own shape
-// (normals kept, not faceted), each vertex greyer toward the belly
+// a cloud heap: a broad lump and a smaller one on its shoulder (lib/three/grain.js's `lumpy`, the house
+// style's lump: an icosphere of one step pushed in and out by noise, shaded round), each corner greyer
+// toward the belly than on top
 function heap() {
   const parts = [
-    puff(new THREE.IcosahedronGeometry(0.5, 1), { scale: [1, 0.42, 0.8] }),
-    puff(new THREE.IcosahedronGeometry(0.3, 0), { at: [0.3, 0.08, 0.1], scale: [1, 0.62, 0.9] }),
+    put(lumpy(0.5, { detail: 1, seed: 3, amount: 0.14, squash: [1, 0.42, 0.8] })),
+    put(lumpy(0.3, { detail: 1, seed: 5, amount: 0.1, squash: [1, 0.62, 0.9] }), { at: [0.3, 0.08, 0.1] }),
   ];
   const out = mergeGeometries(parts, false);
   for (const p of parts) p.dispose();
@@ -253,7 +242,8 @@ export function createWonders(root, { spec, heightAt, tier = 'mid', load = loadG
   };
   if (plan && load && tier !== 'low')
     for (const kind of MODELLED)
-      if (kinds.has(kind))
+      // (a giant's isles stay cloud: the isle's model is rock)
+      if (kinds.has(kind) && !cloudy(kind))
         Promise.resolve()
           .then(() => load(wonderUrl(kind)))
           .then((gltf) => swapIn(kind, gltf))
