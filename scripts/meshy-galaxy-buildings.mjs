@@ -69,6 +69,7 @@ import { BUILDINGS as ULTRA_LANE } from './meshy-galaxy-ultra.mjs';
 import { BUILDINGS as WORLDS_LANE } from './meshy-galaxy-worlds.mjs';
 import { BUILDINGS as CITIES_LANE } from './meshy-galaxy-cities.mjs';
 import { BUILDINGS as UNIVERSE_LANE } from './meshy-universe.mjs';
+import { BUILDINGS as WONDERS_LANE } from './meshy-wonders.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'public', 'models', 'galaxy', 'surface');
@@ -144,7 +145,7 @@ Object.assign(BUILDINGS, AUDIT_LANE);
 // and the new worlds' landmarks (scripts/meshy-galaxy-worlds.mjs)
 Object.assign(BUILDINGS, WORLDS_LANE, CITIES_LANE);
 // and the universe map's props (scripts/meshy-universe.mjs)
-Object.assign(BUILDINGS, UNIVERSE_LANE);
+Object.assign(BUILDINGS, UNIVERSE_LANE, WONDERS_LANE);
 // and the ultra level's remakes (scripts/meshy-galaxy-ultra.mjs), last of all
 Object.assign(BUILDINGS, ULTRA_LANE);
 

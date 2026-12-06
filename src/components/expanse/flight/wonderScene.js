@@ -1,7 +1,9 @@
 // A generated planet's wonders drawn (lib/land/flight/wonders.js's plan):
 // each kind a code-built shape, a few parts each (stone, what glows, an
 // isle's grassy top, a vent's steam), every part one instanced draw for all
-// of that kind round the ship. They stand in cells round the ship, out to a
+// of that kind round the ship; an arch, the bones, the standing stones, the
+// columns and an isle become the models Meshy made once they load
+// (./wonderModels.js), one draw a kind. They stand in cells round the ship, out to a
 // reach the tier sets, on the planet's own field (the ground's numbers, so
 // a wonder stands where the ground drawn will be), each on the lowest ground
 // its footprint covers (wonders.js's seatOf) so no edge hangs over a slope,
@@ -12,12 +14,14 @@
 // `hit` says which, for the module's crash; through an arch's gap is clear.
 // The first time the ship comes near a kind, `spotted` names it once.
 //
-//   createWonders(root, { spec, heightAt, tier }) → { materials, update(ship, dt),
+//   createWonders(root, { spec, heightAt, tier, load, adopt(material) }) → { materials, update(ship, dt),
 //     hit(ship) → name | null, spotted(ship) → name | null, stats() → { kinds, placed }, dispose() }
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creased, lumpy } from '../../../lib/three/grain';
+import { loadGLTF } from '../../../lib/three/gltfCache';
+import { MODELLED, fitTo, modelGeometry, tintOf, wonderUrl } from './wonderModels';
 import { CELL, WONDER_KINDS, seatOf, solidsOf, wondersIn, wondersOf } from '../../../lib/land/flight/wonders';
 
 // cells out from the ship's, by tier
@@ -149,7 +153,7 @@ function lookOf(part, k) {
   }
 }
 
-export function createWonders(root, { spec, heightAt, tier = 'mid' } = {}) {
+export function createWonders(root, { spec, heightAt, tier = 'mid', load = loadGLTF, adopt = null } = {}) {
   const plan = wondersOf(spec);
   const group = new THREE.Group();
   group.name = 'flight-wonders';
@@ -178,6 +182,41 @@ export function createWonders(root, { spec, heightAt, tier = 'mid' } = {}) {
       kinds.set(k.kind, { meshes, cap, float: WONDER_KINDS[k.kind].float, list: [] });
     }
   }
+  // the models Meshy made, each in place of its kind's shape once it comes
+  // (./wonderModels.js), on the shape's footprint so its solids still hold;
+  // the low tier keeps the shapes
+  let gone = false;
+  const swapIn = (kind, gltf) => {
+    const k = kinds.get(kind);
+    const made = modelGeometry(gltf?.scene);
+    if (gone || !k || !made) return;
+    const box = new THREE.Box3();
+    for (const mesh of k.meshes) {
+      mesh.geometry.computeBoundingBox();
+      box.union(mesh.geometry.boundingBox);
+    }
+    const first = k.meshes[0];
+    const mat = made.material.clone();
+    mat.color = tintOf(plan.kinds.find((p) => p.kind === kind).colour);
+    materials.push(mat);
+    adopt?.(mat);
+    for (const mesh of k.meshes) {
+      mesh.geometry.dispose();
+      if (mesh !== first) mesh.removeFromParent();
+    }
+    first.geometry = fitTo(made.geometry, box);
+    first.material = mat;
+    first.name = `wonder-${kind}-model`;
+    k.meshes = [first];
+    fill(kind, clock);
+  };
+  if (plan && load && tier !== 'low')
+    for (const kind of MODELLED)
+      if (kinds.has(kind))
+        Promise.resolve()
+          .then(() => load(wonderUrl(kind)))
+          .then((gltf) => swapIn(kind, gltf))
+          .catch(() => {}); // (the shape stays)
   const cells = new Map(); // "i,j" → its wonders, each with its base height and solids, once
   let centre = null;
   let clock = 0;
@@ -273,6 +312,7 @@ export function createWonders(root, { spec, heightAt, tier = 'mid' } = {}) {
     },
     stats: () => ({ kinds: [...kinds.keys()], placed: [...kinds.values()].reduce((n, k) => n + k.list.length, 0) }),
     dispose() {
+      gone = true;
       group.removeFromParent();
       for (const k of kinds.values())
         for (const mesh of k.meshes) {

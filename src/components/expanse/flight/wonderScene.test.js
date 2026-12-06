@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createWonders } from './wonderScene';
+import { MODELLED } from './wonderModels';
 import { CELL, WONDER_KINDS, solidsOf, wondersIn, wondersOf } from '../../../lib/land/flight/wonders';
 import { planetSpecOf } from '../../../lib/land/flight/planetSpec';
 import { lookupOf, randomSystems } from '../../../lib/land/flight/fixtures/generated';
@@ -12,7 +13,7 @@ const spec = rows.map((r) => planetSpecOf(r.id, { expanse: lookup })).find((s) =
 const FLAT = 50;
 const make = (s = spec) => {
   const root = new THREE.Group();
-  return { root, w: createWonders(root, { spec: s, heightAt: () => FLAT, tier: 'mid' }) };
+  return { root, w: createWonders(root, { spec: s, heightAt: () => FLAT, tier: 'mid', load: null }) };
 };
 
 describe('the wonders drawn', () => {
@@ -66,5 +67,37 @@ describe('the wonders drawn', () => {
     expect(w.stats().placed).toBeGreaterThan(0);
     expect(typeof a).toBe('number');
     w.dispose();
+  });
+
+  it('puts a kind’s model in place of its shape once it loads, one draw on the shape’s footprint, tinted', async () => {
+    const plan = wondersOf(spec);
+    const kind = plan.kinds.map((k) => k.kind).find((k) => MODELLED.includes(k));
+    if (!kind) return;
+    const scene = new THREE.Group();
+    const map = new THREE.Texture();
+    scene.add(new THREE.Mesh(new THREE.BoxGeometry(4, 2, 1).translate(10, 5, 0), new THREE.MeshStandardMaterial({ map })));
+    const asked = [];
+    const adopted = [];
+    const root = new THREE.Group();
+    const w = createWonders(root, { spec, heightAt: () => FLAT, tier: 'mid', load: (url) => (asked.push(url), Promise.resolve({ scene })), adopt: (m) => adopted.push(m) });
+    w.update({ x: 0, y: 300, z: 0 }, 0.016);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(asked).toContain(`/models/flight/wonders/${kind}.glb`);
+    const meshes = [];
+    root.traverse((o) => o.isInstancedMesh && o.name.startsWith(`wonder-${kind}-`) && meshes.push(o));
+    expect(meshes.map((m) => m.name)).toEqual([`wonder-${kind}-model`]);
+    const [m] = meshes;
+    expect(m.material.map).toBe(map);
+    expect(adopted).toContain(m.material);
+    m.geometry.computeBoundingBox();
+    expect(m.geometry.boundingBox.min.y).toBeCloseTo(0, 3);
+    expect(m.count).toBeGreaterThan(0);
+    // (the low tier, and a load that fails, keep the shapes)
+    const low = createWonders(new THREE.Group(), { spec, heightAt: () => FLAT, tier: 'low', load: () => { throw new Error('asked'); } });
+    const failed = createWonders(new THREE.Group(), { spec, heightAt: () => FLAT, tier: 'mid', load: () => Promise.reject(new Error('404')) });
+    await new Promise((r) => setTimeout(r, 0));
+    w.dispose();
+    low.dispose();
+    failed.dispose();
   });
 });
