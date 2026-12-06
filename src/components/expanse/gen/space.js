@@ -124,12 +124,17 @@ function appendSystems(sector, outs, { most = Infinity, light = false } = {}) {
   const grid = gridOf();
   for (const s of sector.systems) grid.add(s.at);
   const fixed = [...sector.wonders.map((w) => w.at), ...Object.values(sector.beacons).map((b) => b.at)];
+  // (a place's sphere is kept by a system's claim; the band a hand-made world sweeps going round its star by
+  // the system's whole reach, so no planet of it goes round in that band: keepOuts.test.js)
+  const spheres = outs.filter((k) => !k.ring);
+  const rings = outs.filter((k) => k.ring);
 
   for (let a = 0; a < attempts && sector.systems.length < most; a++) {
     const i = sector.systems.length;
     const sSeed = systemSeed(seed, i);
     const ctx = { ...base, i };
-    let reach = -1; // (only a sector with keep-outs near it needs the system's reach before the dart)
+    let claim = -1; // (only a sector with keep-outs near it needs the system's claim and reach before the dart)
+    let reach = -1;
     let at = null;
     for (let t = 0; t < TRIES && !at; t++) {
       const p = [
@@ -139,8 +144,8 @@ function appendSystems(sector, outs, { most = Infinity, light = false } = {}) {
       ];
       if (!grid.clear(p) || fixed.some((f) => near(p, f, NEAR))) continue;
       if (outs.length) {
-        if (reach < 0) reach = built(sSeed, ctx, origin).claim; // (its claim, the reach it had before its planets were spaced out: systems.js)
-        if (!clearOfKeepOuts(p, reach, outs)) continue;
+        if (claim < 0) ({ claim, reach } = built(sSeed, ctx, origin)); // (its claim, the reach it had before its planets were spaced out: systems.js)
+        if (!clearOfKeepOuts(p, claim, spheres) || (rings.length && !clearOfKeepOuts(p, reach, rings))) continue;
       }
       at = p;
     }

@@ -101,6 +101,8 @@ export function createPortalSpill(parent, { small = false, at, r, make }) {
     group,
     update(t, camera) {
       now = t;
+      // (the portal rides round with Rick and Morty's world: `at` is its own array, moved in place)
+      group.position.set(at[0], at[1], at[2]);
       if (!camera) return 0;
       // (out of sight from far off: nothing drawn, nothing worked out)
       parent.worldToLocal(camera.getWorldPosition(eye));

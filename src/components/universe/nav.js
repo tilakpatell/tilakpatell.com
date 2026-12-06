@@ -102,19 +102,20 @@ const WONDER_ABOUT = {
   glacia: 'An ice giant: cold, blue and very quiet.',
   ember: 'An orange sun with two planets of its own, a rock and an ocean world.',
   halcyon: 'A blue sun, hot and young, with a rock and a gas giant round it.',
-  vesper: 'A young violet sun at the Veil’s edge. Middle-earth and the Wizarding World go round it.',
+  vesper: 'A young violet sun out of the Veil. Middle-earth and the Wizarding World go round it.',
   chorus: 'A newborn sun out of the Cradle, pale gold. Music goes round it.',
-  schism: 'A green sun by the rift. Rick and Morty’s world goes round it.',
+  schism: 'A green sun by the rift. Rick and Morty’s world goes round it, the portal into the Curve beside it.',
+  lodestar: 'A white sun, the Maelstrom’s glare. The hyperspace gate goes round it.',
   maw: 'A black hole. The autopilot stops you at the edge of its pull: past that it has you, and on its far side is a friend’s universe.',
   veil: 'A nebula, purple and rose. Not solid: fly right through it on the pulse drive.',
   cradle: 'A green and gold nebula. Not solid: fly right through it on the pulse drive.',
   citadel: 'The Citadel of Ricks, at the middle of its own sector of space. Fly into it too fast and you’re inside its world.',
-  curvesun: 'The Rick and Morty sector’s own sun, a little green: everything in the Curve is a little off.',
+  curvesun: 'The Rick and Morty sector’s own sun, a little green, over the Citadel: every world in the Curve goes round it, and everything in the Curve is a little off.',
   rmportal: 'A green portal beside the Rick and Morty planet. Fly into it and you come out by the Citadel, in a sector of space of its own.',
   'rmportal-back': 'The portal home, beside the Citadel. Fly into it and you come out by the Rick and Morty planet.',
   lantern: 'A pulsar: a dead star the size of a city, spinning, two beams of light sweeping round it. Nobody goes near.',
   twins: 'Two suns, one gold and one white, close enough to share a bridge of burning gas.',
-  wanderer: 'A rogue planet with no sun of its own: dark, ice-crusted, lit only by its auroras and a thin ring of ice. Far out, below the disc.',
+  wanderer: 'A rogue planet the home sun caught: its farthest world, dark and ice-crusted, lit by its auroras and a thin ring of ice more than by the sun. Far out, below the disc.',
   graveyard: 'A white dwarf with a field of dead ships drifting round it, from every fleet and none. Quiet.',
 };
 const wonderColor = (w) => w.color ?? w.colors?.[0] ?? (w.kind === 'black-hole' ? '#ffb070' : '#7fd6ff');
@@ -154,7 +155,7 @@ export const DESTINATIONS = [
       at: POSITIONS[id],
       reach: REACH[id],
       color: u.swatch,
-      about: station ? [u.sign[1], systemLine(id)].filter(Boolean).join('. ') : u.portal ? `The hyperspace gate into ${u.world.toLowerCase()}.` : `${u.world}, the ${u.label} world. ${systemLine(id)}`.trim(),
+      about: station ? [u.sign[1], systemLine(id)].filter(Boolean).join('. ') : u.portal ? `The hyperspace gate into ${u.world.toLowerCase()}. ${systemLine(id)}`.trim() : `${u.world}, the ${u.label} world. ${systemLine(id)}`.trim(),
       to: u.to,
     };
   }),
@@ -178,7 +179,7 @@ export const DESTINATIONS = [
     at: w.at,
     reach: reachOf(w),
     color: wonderColor(w),
-    about: `${WONDER_ABOUT[w.id] ?? ''} ${systemLine(w.id)}`.trim(), // (a giant's system, with the home sun's; no other wonder is a world round a star)
+    about: `${WONDER_ABOUT[w.id] ?? ''} ${systemLine(w.id)}`.trim(), // (a giant's system, and the Wanderer's, with the home sun's; no other wonder is a world round a star)
     to: null,
   })),
   ...Object.entries(SYSTEM_NAMES).map(([id, name]) => systemDestination(id, name)),
