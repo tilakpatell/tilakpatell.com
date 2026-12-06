@@ -220,7 +220,7 @@ export const SITES = {
         // (off the lip of a bluff of its own, the island layer above, 40 m down to the place: the prop hangs from its lip,
         // and on the open meadow all of it hung under the ground)
         things: [{ kind: 'waterfall', at: [-21.4, -18.7], yaw: 0.852, opts: { h: 40, w: 16, out: 26 } }] },
-      { id: 'garrison', name: 'The garrison', at: [-120, 240], r: 46, flat: { r: 38 }, about: 'The Empire’s barracks on Vardos, proud of a world that never rebelled: until Operation Cinder came for it anyway.', things: [{ kind: 'bunker', at: [0, 0], yaw: 4.6, opts: { w: 20, d: 12 } }, { kind: 'turret', at: [18, 14], yaw: 4 }, { kind: 'pad', at: [-20, -14], opts: { r: 12 } }] },
+      { id: 'garrison', name: 'The garrison', at: [-120, 240], r: 46, flat: { r: 38 }, about: 'The Empire’s barracks on Vardos, proud of a world that never rebelled: until Operation Cinder came for it anyway.', things: [{ kind: 'bunker', at: [0, 0], yaw: 4.6, opts: { w: 20, d: 12 } }, { kind: 'turret', at: [18, 14], yaw: 4 }, { kind: 'pad', at: [-20, -14], opts: { r: 12 } }, { kind: 'atst', at: [16, -16], yaw: 2.2 }, { kind: 'impcrate', at: [-6, 14], yaw: 0.4 }, { kind: 'impcrate', at: [-10, 16], yaw: 1.3 }] },
     ],
     flora: { biome: 'plains', trees: true },
     things: [{ kind: 'crates', at: [10, -8] }],
