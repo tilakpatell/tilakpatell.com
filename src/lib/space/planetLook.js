@@ -34,7 +34,7 @@ import { seeded } from '../seeded.js';
 import { hexOf, varietyOf } from './variety.js';
 
 export const FLAG_SETS = {
-  lush: [[], ['ISLANDS'], ['RIVERS']],
+  lush: [[], ['ISLANDS'], ['RIVERS'], ['LIGHTS'], ['ISLANDS', 'LIGHTS'], ['RIVERS', 'LIGHTS']],
   desert: [[], ['CRATERS']],
   ice: [[]],
   lava: [[]],
@@ -162,7 +162,8 @@ function lushLook(v, rnd, base, cloud, atmo, ch) {
     ...base,
     family: 'lush',
     bump: 0.02,
-    flags: islands ? ['ISLANDS'] : rain ? ['RIVERS'] : [],
+    // (a settled world's towns lit on its night side: the galaxy's lush shader's LIGHTS)
+    flags: [...(islands ? ['ISLANDS'] : rain ? ['RIVERS'] : []), ...(v.settled ? ['LIGHTS'] : [])],
     pal: {
       deep: scale(water, 0.55),
       shallow: turn(water, -6, 0, 0.08),
@@ -225,7 +226,7 @@ function iceLook(v, rnd, base, cloud, atmo, ch) {
 // sphere: kept, so its triangles hold): craters, seas and cracks by its land's character. Its seas
 // are a colour of their own (the palette's deep, or its rock turned round the wheel, or its low
 // darkened), its highlands its accent's, so two rock worlds of one colour wear different maps
-function moonLook(v, rnd, base, ch = null) {
+function moonLook(v, rnd, base, ch = null, row = null) {
   const P = v.palette;
   const k = ch?.kind;
   const seas = [() => scale(P.deep, between(rnd, 0.7, 0.95)), () => turn(P.rock, between(rnd, -60, 60), between(rnd, 0, 0.12), between(rnd, -0.08, 0)), () => scale(P.low, between(rnd, 0.5, 0.7))];
@@ -236,12 +237,27 @@ function moonLook(v, rnd, base, ch = null) {
     bump: 0.03,
     pal: { base: mix(P.low, P.high, between(rnd, 0.3, 0.7)), dark: sea, bright: turn(mix(P.high, P.accent, between(rnd, 0, 0.6)), 0, -0.05, 0.08), crack: v.exotic === 'glowing' ? P.accent : scale(P.rock, between(rnd, 0.5, 0.8)) },
     p: {
+      ...faceOf(v, row),
       craters: k === 'craters' ? between(rnd, 0.8, 1.2) : between(rnd, 0.2, 0.9),
       // (a rock world's seas always show from space; a moon's may be faint)
       maria: k === 'mesas' || k === 'plateaus' ? between(rnd, 0.7, 1.15) : between(rnd, ch ? 0.5 : 0.1, ch ? 1 : 0.8),
       cracks: v.family === 'ice' || k === 'canyons' || k === 'ridges' ? between(rnd, 0.4, 1) : between(rnd, 0, 0.3),
     },
   };
+}
+
+// A rock world's or moon's own face from orbit, on the moon shader's spare params (galaxy's
+// bodyFamilyShaders.js's MOON): its craters bigger or smaller (log2), a few young craters with bright
+// rays, bands or terraces across it (a rock world's, not an icy moon's), its tint and its albedo
+// spread over regions. From a stream of its own, so the rest of its look stands as it was.
+const FACE_SALT = 0x3c5e7f91;
+function faceOf(v, row) {
+  if (!row) return {};
+  const rnd = seeded(fold(BigInt(row.seed)) ^ FACE_SALT);
+  const size = between(rnd, -0.6, 0.9);
+  const rays = rnd() < 0.45 ? between(rnd, 0.5, 1) : 0;
+  const bands = v.family !== 'ice' && rnd() < 0.35 ? between(rnd, 0.3, 0.8) : 0;
+  return { size: Math.abs(size) < 0.05 ? 0.05 : size, rays, bands, tint: between(rnd, 0.2, 1), albedo: between(rnd, 0.2, 1) };
 }
 
 // a moon mined out by someone long gone: its ground stripped darker, its cracks the cuts of the
@@ -269,8 +285,8 @@ export function planetLook(row) {
   const atmo = air(mix(v.sky.high, v.sky.low, 0.35), 1.6 + 1.4 * v.sky.haze, 1.045 + 0.03 * v.sky.haze, mix('#ff9a60', v.sky.low, 0.3));
   const ch = v.character ?? { kind: 'craters', sea: 0, peaks: 300, rough: 1 };
   let look;
-  if (row.parent) look = row.mined ? minedLook(moonLook(v, rnd, base), rnd) : moonLook(v, rnd, base);
-  else if (row.type === 'rock') look = moonLook(v, rnd, base, ch);
+  if (row.parent) look = row.mined ? minedLook(moonLook(v, rnd, base, null, row), rnd) : moonLook(v, rnd, base, null, row);
+  else if (row.type === 'rock') look = moonLook(v, rnd, base, ch, row);
   else {
     const family = SHADER[row.type] ?? 'desert';
     if (family === 'gas') look = gasLook(v, rnd, base);

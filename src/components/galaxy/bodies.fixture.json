@@ -17,7 +17,7 @@
   },
   "moon-grey, small": {
     "defines": {},
-    "fragment": "ccaaff1a099f15a8c3014dd1110535832b9ebf00",
+    "fragment": "2315e82c3310a3aa66bd3e9e1c737b4b81960b7f",
     "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
   },
   "bespin": {
@@ -31,10 +31,11 @@
   "a forest planet": {
     "defines": {
       "ISLANDS": "",
+      "LIGHTS": "",
       "CLOUDS": "",
       "ATMO": ""
     },
-    "fragment": "840a7d7907a14fde85cd9f4fbdaaba83ea590f68",
+    "fragment": "9ac40884b9de8981d7cbe8017721383cbd3c4060",
     "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
   },
   "a lava planet": {
@@ -47,12 +48,12 @@
   },
   "a rock planet": {
     "defines": {},
-    "fragment": "ccaaff1a099f15a8c3014dd1110535832b9ebf00",
+    "fragment": "2315e82c3310a3aa66bd3e9e1c737b4b81960b7f",
     "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
   },
   "a rocky moon": {
     "defines": {},
-    "fragment": "ccaaff1a099f15a8c3014dd1110535832b9ebf00",
+    "fragment": "2315e82c3310a3aa66bd3e9e1c737b4b81960b7f",
     "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSunCol uSunDir uSunset uTime"
   }
 }

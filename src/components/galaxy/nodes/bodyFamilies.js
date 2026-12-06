@@ -18,7 +18,7 @@
 //   dss(a, b, x), spinY(p, a), whirl(p, c, w, k): the head’s helpers
 //   cratersWith(noise) → craters(p, density, depth) → vec4 (height, gradient)
 
-import { Fn, If, abs, clamp, cos, cross, dot, exp, float, floor, fract, length, max, min, mix, normalize, select, sign, sin, smoothstep, step, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, abs, acos, atan, clamp, cos, cross, dot, exp, exp2, float, floor, fract, length, max, min, mix, normalize, select, sign, sin, smoothstep, step, vec2, vec3, vec4 } from 'three/tsl';
 import { rev } from '../surface/nodes/common';
 
 // the slope of smoothstep(a, b, x) at x
@@ -335,6 +335,15 @@ function lush(P, s, g) {
   const cap = smoothstep(float(1.0).sub(u.uP0.w).sub(0.02), float(1.0).sub(u.uP0.w).add(0.02), abs(P.y).add(moist.mul(0.06)).add(detail.mul(0.02))).mul(step(0.001, u.uP0.w)).toVar();
   alb.assign(mix(alb, C.SNOW, cap));
   wet.mulAssign(float(1.0).sub(cap));
+  if (flags.LIGHTS) {
+    // a settled world's towns by night: clustered in the low ground near its coasts and rivers,
+    // how many its own, a sparkle of lit streets up close; under the caps and the sea, none
+    const lit = float(0.14).add(float(0.26).mul(n.hash13(vec3(3.0, 9.0, 1.0)))).toVar();
+    const town = smoothstep(lit, lit.add(0.35), n.noise(P.mul(7.0).add(warp.mul(2.0)).add(51.0)).mul(0.6).add(n.noise(P.mul(23.0).add(13.0)).mul(0.4)));
+    const village = smoothstep(0.55, 0.75, n.noise(P.mul(45.0).add(9.0)).mul(0.5).add(0.5)).mul(0.45);
+    const spark = mix(0.7, step(0.55, n.noise(P.mul(160.0).add(5.0)).mul(0.5).add(0.5)), fade(160.0));
+    s.emit.assign(vec3(1.0, 0.66, 0.32).mul(max(town, village)).mul(float(1.0).sub(smoothstep(0.05, 0.4, alt))).mul(land).mul(float(1.0).sub(cap)).mul(spark).mul(g.gNight).mul(2.4));
+  }
   s.alb.assign(alb);
   s.grad.assign(G);
   s.wet.assign(wet);
@@ -494,19 +503,24 @@ function gas(P, s, g) {
 }
 
 // Moons: grey, ice, dust, rust; craters on craters, darker seas, cracks in the ice.
+// A generated rock world or moon wears a face of its own on top, each term 0
+// on a look that doesn't ask (../bodyFamilyShaders.js's MOON, line for line).
 // pal: base, dark, bright, crack
-// uP0 = (craters, maria, cracks, -)
+// uP0 = (craters, maria, cracks, crater size: log2 of how much bigger)
+// uP1 = (rays, bands, tint spread, albedo spread)
 function moon(P, s, g) {
   const { u, n, pal: C, octs, fade, gFoot } = g;
   const o = octs(2.0).toVar();
   const b = n.fbmd(P.mul(2.0), o, 0.5).toVar();
   const G = b.yzw.mul(2.0).mul(u.uBump).toVar();
   const d = u.uP0.x;
-  const c1 = g.craters(P.mul(3.0), float(0.7).mul(d), 0.06 / 3.0).toVar();
-  const c2 = g.craters(P.mul(9.0).add(1.0), float(0.6).mul(d), 0.05 / 9.0).mul(fade(9.0 * 2.5)).toVar();
-  const c3 = g.craters(P.mul(27.0).add(2.0), float(0.5).mul(d), 0.05 / 27.0).mul(fade(27.0 * 2.5)).toVar();
-  const c4 = g.craters(P.mul(80.0).add(3.0), float(0.5).mul(d), 0.05 / 80.0).mul(fade(80.0 * 2.5)).toVar();
-  G.addAssign(c1.yzw.mul(3.0).add(c2.yzw.mul(9.0)).add(c3.yzw.mul(27.0)).add(c4.yzw.mul(80.0)));
+  // (exactly 1 when the look gives no size: the same craters as ever)
+  const cf = select(u.uP0.w.equal(0.0), float(1.0), exp2(u.uP0.w.negate())).toVar();
+  const c1 = g.craters(P.mul(cf.mul(3.0)), float(0.7).mul(d), 0.06 / 3.0).toVar();
+  const c2 = g.craters(P.mul(cf.mul(9.0)).add(1.0), float(0.6).mul(d), 0.05 / 9.0).mul(fade(cf.mul(9.0).mul(2.5))).toVar();
+  const c3 = g.craters(P.mul(cf.mul(27.0)).add(2.0), float(0.5).mul(d), 0.05 / 27.0).mul(fade(cf.mul(27.0).mul(2.5))).toVar();
+  const c4 = g.craters(P.mul(cf.mul(80.0)).add(3.0), float(0.5).mul(d), 0.05 / 80.0).mul(fade(cf.mul(80.0).mul(2.5))).toVar();
+  G.addAssign(c1.yzw.mul(cf.mul(3.0)).add(c2.yzw.mul(cf.mul(9.0))).add(c3.yzw.mul(cf.mul(27.0))).add(c4.yzw.mul(cf.mul(80.0))));
   const cr = c1.x.div(0.02).add(c2.x.div(0.05 / 9.0).mul(0.6)).add(c3.x.div(0.05 / 27.0).mul(0.4)).toVar();
   const mar = rev(0.05, -0.25, n.fbm(P.mul(1.6).add(3.0), min(o, 4.0))).mul(u.uP0.y);
   const mott = n.fbm(P.mul(12.0), min(octs(12.0), 4.0));
@@ -520,6 +534,41 @@ function moon(P, s, g) {
   const kk2 = max(0.02, gFoot.mul(17.0).mul(2.5)).toVar();
   crack.assign(max(crack, thin(kk2, float(1.0).sub(abs(ck2.x))).mul(min(1.0, float(0.02).div(kk2))).mul(0.8)));
   alb.assign(mix(alb, C.CRACK, crack.mul(u.uP0.z)));
+  // five young craters, bright, their rays thrown out across the older ground
+  If(u.uP1.x.greaterThan(0.0), () => {
+    for (let i = 0; i < 5; i++) {
+      const h = n.hash33(vec3(i * 13.0 + 5.0, 7.0, 3.0)).toVar();
+      const Cc = normalize(h.mul(2.0).sub(0.999)).toVar();
+      const cd = dot(P, Cc).toVar();
+      If(cd.greaterThanEqual(0.3), () => {
+        const r = float(0.03).add(float(0.05).mul(h.z)).toVar();
+        const a = acos(min(cd, 1.0)).toVar();
+        const t1 = normalize(cross(Cc, select(abs(Cc.y).lessThan(0.9), vec3(0.0, 1.0, 0.0), vec3(1.0, 0.0, 0.0)))).toVar();
+        const Q = P.sub(Cc.mul(cd)).toVar();
+        // (the noise read round a circle, so its streaks have no seam where the angle wraps)
+        const ang = atan(dot(Q, cross(Cc, t1)), dot(Q, t1)).toVar();
+        const streak = smoothstep(0.3, 0.75, n.noise(vec3(cos(ang).mul(6.0), sin(ang).mul(6.0), i * 3.1)).mul(0.5).add(0.5));
+        const ray = streak.mul(float(1.0).sub(smoothstep(r, r.mul(float(5.0).add(float(5.0).mul(h.x))), a))).mul(step(r.mul(0.8), a));
+        const halo = float(1.0).sub(smoothstep(r.mul(0.6), r.mul(1.5), a));
+        alb.assign(mix(alb, mix(C.BRIGHT, vec3(1.0), 0.35).mul(1.3), clamp(ray.mul(0.8).add(halo.mul(0.9)), 0.0, 1.0).mul(u.uP1.x)));
+      });
+    }
+  });
+  // bands or terraces across it, about an axis of its own, wavering
+  If(u.uP1.y.greaterThan(0.0), () => {
+    const ax = normalize(n.hash33(vec3(31.0, 2.0, 9.0)).mul(2.0).sub(0.999));
+    const band = float(0.5).add(float(0.5).mul(sin(dot(P, ax).mul(9.0).add(n.noise(P.mul(2.5).add(4.0)).mul(1.2)).mul(3.14159))));
+    alb.mulAssign(mix(1.0, float(0.6).add(float(0.8).mul(band)), u.uP1.y));
+  });
+  // its tint spread over regions, each a little warmer or cooler, greener or redder
+  If(u.uP1.z.greaterThan(0.0), () => {
+    const tn = vec3(n.noise(P.mul(1.3).add(17.0)), n.noise(P.mul(1.3).add(29.0)), n.noise(P.mul(1.3).add(41.0))).toVar();
+    alb.mulAssign(float(1.0).add(u.uP1.z.mul(0.7).mul(tn.sub(tn.x.add(tn.y).add(tn.z).div(3.0)))));
+  });
+  // and its albedo: whole regions brighter and darker
+  If(u.uP1.w.greaterThan(0.0), () => {
+    alb.mulAssign(float(1.0).add(u.uP1.w.mul(0.8).mul(n.fbm(P.mul(1.1).add(23.0), min(o, 3.0)))));
+  });
   s.alb.assign(alb);
   s.grad.assign(G);
 }

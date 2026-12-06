@@ -180,7 +180,8 @@ void surface(vec3 P, inout Surf s) {
 // Living worlds (Endor, Yavin 4, Kashyyyk, Dagobah, Naboo, Scarif, Kamino,
 // Lothal, Sorgan): oceans deep and shallow, coasts bent by a warp, forest and
 // grassland by how wet it is, mountains, snow, polar caps; Scarif's island
-// chains, Dagobah's pools and Sorgan's ponds, Yavin's and Lothal's rivers.
+// chains, Dagobah's pools and Sorgan's ponds, Yavin's and Lothal's rivers; a
+// settled generated world's towns by night (LIGHTS).
 // pal: deep, shallow, forest, grass, rock, snow, beach, murk
 // uP0 = (sea level, forest, mountains, polar caps), uP1 = (island chains, swamp, rivers, scale)
 const LUSH = /* glsl */ `
@@ -257,6 +258,16 @@ void surface(vec3 P, inout Surf s) {
   float cap = smoothstep(1.0 - uP0.w - 0.02, 1.0 - uP0.w + 0.02, abs(P.y) + moist * 0.06 + detail * 0.02) * step(0.001, uP0.w);
   alb = mix(alb, SNOW, cap);
   wet *= 1.0 - cap;
+  #ifdef LIGHTS
+  // a settled world's towns by night (a generated one, lib/space/planetLook.js): clustered in
+  // the low ground near its coasts and rivers, how many its own, each a sparkle of lit streets
+  // up close; under the caps and the sea, none
+  float lit = 0.14 + 0.26 * hash13(vec3(3.0, 9.0, 1.0));
+  float town = smoothstep(lit, lit + 0.35, noise(P * 7.0 + warp * 2.0 + 51.0) * 0.6 + noise(P * 23.0 + 13.0) * 0.4);
+  float village = smoothstep(0.55, 0.75, noise(P * 45.0 + 9.0) * 0.5 + 0.5) * 0.45;
+  float spark = mix(0.7, step(0.55, noise(P * 160.0 + 5.0) * 0.5 + 0.5), fade(160.0));
+  s.emit = vec3(1.0, 0.66, 0.32) * max(town, village) * (1.0 - smoothstep(0.05, 0.4, alt)) * land * (1.0 - cap) * spark * gNight * 2.4;
+  #endif
   s.alb = alb;
   s.grad = G;
   s.wet = wet;
@@ -419,19 +430,27 @@ void surface(vec3 P, inout Surf s) {
 }`;
 
 // Moons: grey, ice, dust, rust; craters on craters, darker seas, cracks in the ice.
+// A generated rock world or moon wears a face of its own on top
+// (lib/space/planetLook.js): its craters bigger or smaller, a few young
+// craters with bright rays, bands or terraces across it, its tint and its
+// albedo spread over regions. Each of those is 0 on a look that doesn't
+// ask (every canon moon), and at 0 the shader works out what it did.
 // pal: base, dark, bright, crack
-// uP0 = (craters, maria, cracks, -)
+// uP0 = (craters, maria, cracks, crater size: log2 of how much bigger)
+// uP1 = (rays, bands, tint spread, albedo spread)
 const MOON = /* glsl */ `
 void surface(vec3 P, inout Surf s) {
   float o = octs(2.0);
   vec4 b = fbmd(P * 2.0, o, 0.5);
   vec3 G = b.yzw * 2.0 * uBump;
   float d = uP0.x;
-  vec4 c1 = craters(P * 3.0, 0.7 * d, 0.06 / 3.0);
-  vec4 c2 = craters(P * 9.0 + 1.0, 0.6 * d, 0.05 / 9.0) * fade(9.0 * 2.5);
-  vec4 c3 = craters(P * 27.0 + 2.0, 0.5 * d, 0.05 / 27.0) * fade(27.0 * 2.5);
-  vec4 c4 = craters(P * 80.0 + 3.0, 0.5 * d, 0.05 / 80.0) * fade(80.0 * 2.5);
-  G += c1.yzw * 3.0 + c2.yzw * 9.0 + c3.yzw * 27.0 + c4.yzw * 80.0;
+  // (exactly 1 when the look gives no size: the same craters as ever)
+  float cf = uP0.w == 0.0 ? 1.0 : exp2(-uP0.w);
+  vec4 c1 = craters(P * (3.0 * cf), 0.7 * d, 0.06 / 3.0);
+  vec4 c2 = craters(P * (9.0 * cf) + 1.0, 0.6 * d, 0.05 / 9.0) * fade(9.0 * cf * 2.5);
+  vec4 c3 = craters(P * (27.0 * cf) + 2.0, 0.5 * d, 0.05 / 27.0) * fade(27.0 * cf * 2.5);
+  vec4 c4 = craters(P * (80.0 * cf) + 3.0, 0.5 * d, 0.05 / 80.0) * fade(80.0 * cf * 2.5);
+  G += c1.yzw * (3.0 * cf) + c2.yzw * (9.0 * cf) + c3.yzw * (27.0 * cf) + c4.yzw * (80.0 * cf);
   float cr = c1.x / 0.02 + c2.x / (0.05 / 9.0) * 0.6 + c3.x / (0.05 / 27.0) * 0.4;
   float mar = smoothstep(0.05, -0.25, fbm(P * 1.6 + 3.0, min(o, 4.0))) * uP0.y;
   float mott = fbm(P * 12.0, min(octs(12.0), 4.0));
@@ -445,6 +464,38 @@ void surface(vec3 P, inout Surf s) {
   float kk2 = max(0.02, gFoot * 17.0 * 2.5);
   crack = max(crack, smoothstep(1.0 - kk2, 1.0 - kk2 * 0.3, 1.0 - abs(ck2.x)) * min(1.0, 0.02 / kk2) * 0.8);
   alb = mix(alb, CRACK, crack * uP0.z);
+  // five young craters, bright, their rays thrown out across the older ground
+  if (uP1.x > 0.0) {
+    for (int i = 0; i < 5; i++) {
+      vec3 h = hash33(vec3(float(i) * 13.0 + 5.0, 7.0, 3.0));
+      vec3 C = normalize(h * 2.0 - 0.999);
+      float cd = dot(P, C);
+      if (cd < 0.3) continue;
+      float r = 0.03 + 0.05 * h.z;
+      float a = acos(min(cd, 1.0));
+      vec3 t1 = normalize(cross(C, abs(C.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+      vec3 Q = P - C * cd;
+      // (the noise read round a circle, so its streaks have no seam where the angle wraps)
+      float ang = atan(dot(Q, cross(C, t1)), dot(Q, t1));
+      float streak = smoothstep(0.3, 0.75, noise(vec3(cos(ang) * 6.0, sin(ang) * 6.0, float(i) * 3.1)) * 0.5 + 0.5);
+      float ray = streak * (1.0 - smoothstep(r, r * (5.0 + 5.0 * h.x), a)) * step(r * 0.8, a);
+      float halo = 1.0 - smoothstep(r * 0.6, r * 1.5, a);
+      alb = mix(alb, mix(BRIGHT, vec3(1.0), 0.35) * 1.3, clamp(ray * 0.8 + halo * 0.9, 0.0, 1.0) * uP1.x);
+    }
+  }
+  // bands or terraces across it, about an axis of its own, wavering
+  if (uP1.y > 0.0) {
+    vec3 ax = normalize(hash33(vec3(31.0, 2.0, 9.0)) * 2.0 - 0.999);
+    float band = 0.5 + 0.5 * sin((dot(P, ax) * 9.0 + noise(P * 2.5 + 4.0) * 1.2) * 3.14159);
+    alb *= mix(1.0, 0.6 + 0.8 * band, uP1.y);
+  }
+  // its tint spread over regions, each a little warmer or cooler, greener or redder
+  if (uP1.z > 0.0) {
+    vec3 tn = vec3(noise(P * 1.3 + 17.0), noise(P * 1.3 + 29.0), noise(P * 1.3 + 41.0));
+    alb *= 1.0 + uP1.z * 0.7 * (tn - (tn.x + tn.y + tn.z) / 3.0);
+  }
+  // and its albedo: whole regions brighter and darker
+  if (uP1.w > 0.0) alb *= 1.0 + uP1.w * 0.8 * fbm(P * 1.1 + 23.0, min(o, 3.0));
   s.alb = alb;
   s.grad = G;
 }`;
