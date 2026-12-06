@@ -107,6 +107,10 @@ describe('createSun', () => {
     // the cascades' maps freed with the sun
     const freed = [];
     for (const n of csm._shadowNodes) n.dispose = () => freed.push(n);
+    // (and not when three disposes the node for a material built while the
+    // light casts no shadow: shaders built before still list the cascades)
+    csm.dispose();
+    expect(freed).toHaveLength(0);
     sun.dispose();
     expect(freed).toHaveLength(4);
   });
