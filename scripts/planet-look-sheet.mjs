@@ -8,13 +8,13 @@
 // for judging siblings and moons apart.
 //
 //   node scripts/planet-look-sheet.mjs [--count 24] [--seed 1] [--systems 4] [--out lab/planets/looks]
-//     [--tier high|mid|low] [--mode all|rocks|night|canon|giants|canon-gas] [--near radii]
+//     [--tier high|mid|low] [--mode all|rocks|night|canon|giants|canon-gas|oceans] [--near radii]
 //     [--disc px] [--names A,B] [--aim pole,chain] (each tile that many pixels; only the planets of
 //     those names, in that order; each aimed at its pole or its chain of ovals)
 //   rocks: `count` rock worlds and rocky moons, half each; night: `count` settled living
 //   worlds from their night side; canon: the galaxy's own Endor, Kashyyyk, Dagobah, Tatooine and
 //   grey moon, as their looks are, to show them unchanged; giants: `count` gas giants and ringed
-//   worlds, each ring drawn; canon-gas: Endor's giant, Yavin and Bespin, and a belt's dust disc. --near: the camera that many radii from
+//   worlds, each ring drawn; oceans: `count` ocean worlds, each its own sea; canon-gas: Endor's giant, Yavin and Bespin, and a belt's dust disc. --near: the camera that many radii from
 //   each one's middle (2: its ground close, for a night side's grain). Each tile is also kept as <out>/<n>.png.
 //
 // Through a dev server it starts itself (Vite, port 5197) and Chromium's
@@ -64,7 +64,7 @@ try {
   const rnd = seeded(SEED);
   const roster = new Set(PLANETS.map((p) => p.id));
   const { varietyOf } = await vite.ssrLoadModule('/src/lib/space/variety.js');
-  const want = MODE === 'giants' ? (p) => p.type === 'gas' || p.type === 'ringed' : MODE === 'rocks' ? (p) => p.type === 'rock' : MODE === 'night' ? (p) => (p.type === 'forest' || p.type === 'ocean') && varietyOf(planetRowOf(p)).settled : (p) => LANDABLE.has(p.type);
+  const want = MODE === 'oceans' ? (p) => p.type === 'ocean' : MODE === 'giants' ? (p) => p.type === 'gas' || p.type === 'ringed' : MODE === 'rocks' ? (p) => p.type === 'rock' : MODE === 'night' ? (p) => (p.type === 'forest' || p.type === 'ocean') && varietyOf(planetRowOf(p)).settled : (p) => LANDABLE.has(p.type);
   const rows = [];
   const seen = new Set();
   for (let tries = 0; MODE !== 'canon' && MODE !== 'canon-gas' && rows.length < COUNT && tries < COUNT * 400; tries++) {

@@ -23,7 +23,7 @@
 //   colourDistance([h, l], [h, l]) → hypot(Δh/15, Δl/0.08), Δh round the circle
 //   dominantOf(palette, water = null) → [h, l] of the mix of low and high (or the water's colour)
 //   varietyOf(row) → { family, dominant, palette, water, character, sky, weather, flora,
-//     fauna, exotic, poiKinds, settled } (character: { kind, sea, peaks, rough: its hills' scale, scale: its shapes' size };
+//     fauna, exotic, poiKinds, settled, sea } (character: { kind, sea, peaks, rough: its hills' scale, scale: its shapes' size };
 //     settled: a forest or ocean world with people on it, SETTLED of them)
 
 import { fold, hash64 } from './hash64.js';
@@ -93,7 +93,7 @@ export const SLOT_JITTER = { hue: 2, light: 0.01 };
 const JITTER = Math.hypot(SLOT_JITTER.hue / 15, SLOT_JITTER.light / 0.08);
 
 // one stream an aspect
-const SALT = { palette: 0x1f3a5b7d, character: 0x2c4e6a80, sky: 0x3d5f7b91, weather: 0x4e608ca2, flora: 0x5f719db3, fauna: 0x6082aec4, exotic: 0x7193bfd5, poi: 0x82a4c0e6, water: 0x93b5d1f7, settled: 0xb5d7e319 };
+const SALT = { palette: 0x1f3a5b7d, character: 0x2c4e6a80, sky: 0x3d5f7b91, weather: 0x4e608ca2, flora: 0x5f719db3, fauna: 0x6082aec4, exotic: 0x7193bfd5, poi: 0x82a4c0e6, water: 0x93b5d1f7, settled: 0xb5d7e319, sea: 0xc6e8f42b };
 const streamOf = (row, aspect) => seeded(fold(BigInt(row.seed)) ^ SALT[aspect]);
 const between = (rnd, [a, b]) => a + rnd() * (b - a);
 function weighted(rnd, table) {
@@ -310,6 +310,42 @@ function poiKindsOf(family, row) {
   return out;
 }
 
+// A world's own sea (an ocean's or a forest's), from a stream of its own so nothing else moves: its
+// kind leans on its other traits (an archipelago tropical, an exotic world murky), its colours turned
+// from its water by the kind, each a little its own; its chop from its weather. Read from space for
+// its shallows, deep and caps (./planetLook.js) and on the ground for its colour, glint and clarity.
+//   kind: tropical | open | cold | glassy | murky; shallow, deep: '#rrggbb'; chop 0..1;
+//   rough: the ground sea's roughness; clear: its opacity; caps: the least polar cap from space
+export const SEA_KINDS = { tropical: 3, open: 3, cold: 2, glassy: 1.5, murky: 1 };
+const MURK_HUES = [80, 40, 285];
+function seaOf(family, water, character, weather, exotic, rnd) {
+  if (!water?.colour || (family !== 'ocean' && family !== 'forest')) return null;
+  const weights = { ...SEA_KINDS };
+  if (character?.kind === 'archipelago') weights.tropical += 2;
+  if (exotic) weights.murky += 6;
+  const kind = weighted(rnd, weights);
+  const [h0, s0, l0] = hslOf(rgbOf(water.colour));
+  // (each sea a little its own within its kind: its hue, light and colour's strength, and how far
+  // its shallows stand from its deep)
+  const dh = between(rnd, [-20, 20]);
+  const dl = between(rnd, [-0.06, 0.06]);
+  const ds = between(rnd, [-0.12, 0.12]);
+  const gap = between(rnd, [-0.05, 0.05]);
+  const murk = MURK_HUES[Math.floor(rnd() * MURK_HUES.length)];
+  const [shallow, deep] = {
+    tropical: () => [hexOf(176 + dh, 0.6 + ds, 0.5 + dl + gap), hexOf(h0 + dh, Math.max(s0, 0.55) + ds, 0.22 + dl)],
+    open: () => [hexOf(h0 + dh, s0 + ds, l0 + 0.04 + dl + gap), hexOf(h0 + 8 + dh, 0.62 + ds, 0.13 + dl / 2)],
+    cold: () => [hexOf(198 + dh, 0.26 + ds / 2, 0.44 + dl + gap), hexOf(205 + dh, 0.3 + ds / 2, 0.2 + dl)],
+    glassy: () => [hexOf(h0 + dh, s0 * 0.85 + ds, l0 + 0.16 + dl + gap), hexOf(h0 + dh, s0 + ds, 0.26 + dl)],
+    murky: () => [hexOf(murk + dh, 0.34 + ds / 2, 0.36 + dl + gap), hexOf(murk + dh, 0.38 + ds / 2, 0.17 + dl)],
+  }[kind]();
+  const wind = weather?.kind === 'rain' || weather?.kind === 'storm' ? 0.35 * (weather.amount ?? 0.5) : 0;
+  const chop = Math.round(Math.min(1, (between(rnd, [0, 0.55]) + wind) * (kind === 'glassy' ? 0.3 : 1)) * 100) / 100;
+  const clear = { glassy: 0.78, tropical: 0.8, open: 0.86, cold: 0.88, murky: 0.95 }[kind];
+  const caps = kind === 'cold' ? Math.round(between(rnd, [0.12, 0.24]) * 100) / 100 : 0;
+  return { kind, shallow, deep, chop, rough: Math.round((0.04 + 0.26 * chop) * 100) / 100, clear, caps };
+}
+
 export function varietyOf(row) {
   const id = canonicalId(row.id) ?? String(row.id).toLowerCase();
   const family = row.type === 'ringed' ? 'ringed' : familyOf(row.type);
@@ -349,5 +385,7 @@ export function varietyOf(row) {
   // (a living world with people on it: its towns lit by night from space, ./planetLook.js. Its own
   // stream, so nothing above moves)
   const settled = (family === 'forest' || family === 'ocean') && streamOf(row, 'settled')() < SETTLED;
-  return { family, dominant, palette, water, character, sky, weather, flora, fauna: faunaOf(family, row, palette), exotic, poiKinds: poiKindsOf(family, row), settled };
+  // (its sea: its own stream, so nothing above moves)
+  const sea = seaOf(family, water, character, weather, exotic, streamOf(row, 'sea'));
+  return { family, dominant, palette, water, character, sky, weather, flora, fauna: faunaOf(family, row, palette), exotic, poiKinds: poiKindsOf(family, row), settled, sea };
 }
