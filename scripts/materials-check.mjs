@@ -298,6 +298,8 @@ try {
     const docked = await market.waitFor({ state: 'attached', timeout: 180000 }).then(() => true, () => false);
     if (!docked) console.log(`--   ${size.name}: at home ${home}, its chip ${await show.isVisible().catch(() => false)}, the panel ${await page.locator('.universe-panel').count()}`);
     check(docked, `${size.name}: docked at the Core’s exchange, its Market tab open`);
+    // (the arrival ring run out before any shot: 1.3 s of the scene's clock, longer in software GL)
+    await until(page, () => !window.__universeDebug.scene.getObjectByName('arrival-pulse')?.visible, null, 60000);
     if (docked) {
       await market.scrollIntoViewIfNeeded();
       await page.waitForTimeout(800);
