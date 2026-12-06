@@ -11,7 +11,7 @@
 // stream past while you fly (and you can feel how fast you're going), fading
 // in from the box's edges so it never shows. One draw, moved on the GPU.
 //
-// createBelt({ small, band, seed, tones, scale, spin, count, tier }) → { group, rocks, hide(i), show(i), update(t, viewProjection?) }
+// createBelt({ small, band, seed, tones, scale, spin, count, tier }) → { group, rocks, hide(i), show(i), update(t, viewProjection?, focalPixels?), dispose() }
 // beltRocks({ small, band, seed, scale, count }) → where each of its rocks is (pure)
 // rock(seed, { craters }) → a lumpy rock's geometry, about a unit across
 //   (lib/three/rock; meteors.js uses it too)

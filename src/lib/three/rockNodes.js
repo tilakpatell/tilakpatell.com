@@ -24,6 +24,8 @@ import { abs, cross, dFdx, dFdy, dot, float, fwidth, length, materialRoughness, 
 import { asNode, instanceMatrixOf, keyed, onColor, onNormal } from './hookNodes';
 import { noiseWith } from './noiseNodes';
 
+import { fineRockSphere } from './stone';
+
 export { grained, stone } from './stone';
 
 // a deterministic "random", so a rock is the same every visit
@@ -43,8 +45,8 @@ export function rng(seed) {
 // shared so it's smooth, with eight craters pressed in, each with a rim
 export function rock(seed, { craters = false, detail = craters ? 2 : 1 } = {}) {
   const rand = rng(seed);
-  let g = new THREE.IcosahedronGeometry(1, detail);
-  if (craters) {
+  let g = detail === 5 ? fineRockSphere() : new THREE.IcosahedronGeometry(1, detail);
+  if (craters && !g.index) {
     // (the faces' copies of a point made one, so it shades smooth)
     g.deleteAttribute('normal');
     g.deleteAttribute('uv');

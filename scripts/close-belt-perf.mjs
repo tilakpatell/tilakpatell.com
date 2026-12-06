@@ -17,12 +17,14 @@ try {
   const { BELT } = await server.ssrLoadModule('/src/components/universe/layout.js');
   const { disposeTree } = await server.ssrLoadModule('/src/lib/three/renderer.js');
   const options = { tier: 'low', count: Math.round(3200 * HOME_SPREAD) };
+  // Earlier checkouts release their belt with the rest of the scene.
+  const release = (belt) => belt.dispose ? belt.dispose() : disposeTree(belt.group);
   const setup = [];
   for (let i = 0; i < 12; i++) {
     const start = performance.now();
     const trial = createBelt(options);
     if (i >= 2) setup.push(performance.now() - start);
-    disposeTree(trial.group);
+    release(trial);
   }
   console.log(JSON.stringify({ sample: 'construction', ...times(setup) }));
 
@@ -45,7 +47,7 @@ try {
     }
     console.log(JSON.stringify({ sample: pose, ...times(samples) }));
   }
-  disposeTree(belt.group);
+  release(belt);
 } finally {
   await server.close();
 }

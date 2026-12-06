@@ -130,6 +130,16 @@ export function drawBelt(rocks, shapes, fineShapes, material, tones, spin, limit
   const projection = new THREE.Matrix4();
   return {
     group, rocks,
+    dispose() {
+      group.removeFromParent();
+      for (const { mesh, close } of batches) {
+        for (const batch of [mesh, close]) {
+          batch.dispose();
+          batch.geometry.dispose();
+        }
+      }
+      material.dispose();
+    },
     hide: (i) => setHidden(i, true),
     show: (i) => setHidden(i, false),
     update(t, viewProjection, focal = 0) {

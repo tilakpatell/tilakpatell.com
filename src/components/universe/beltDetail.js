@@ -31,10 +31,17 @@ export function beltSurfaces(rock, seed) {
 
 // Split the stationary centres once. Bounds include every rock's full reach;
 // the maximum radius allows whole branches to keep their original geometry.
-function branch(rocks, radii, ids) {
+function branch(rocks, radii, order, start, end) {
+  if (end - start > 20) {
+    const middle = (start + end) >> 1;
+    const left = branch(rocks, radii, order, start, middle);
+    const right = branch(rocks, radii, order, middle, end);
+    return { box: left.box.clone().union(right.box), largest: Math.max(left.largest, right.largest), left, right };
+  }
   const box = new THREE.Box3();
   let largest = 0;
-  for (const i of ids) {
+  for (let k = start; k < end; k++) {
+    const i = order[k];
     const r = rocks[i];
     const radius = radii[i];
     box.min.x = Math.min(box.min.x, r.x - radius);
@@ -45,16 +52,15 @@ function branch(rocks, radii, ids) {
     box.max.z = Math.max(box.max.z, r.z + radius);
     largest = Math.max(largest, radius);
   }
-  if (ids.length <= 20) return { box, largest, ids };
-  const size = box.getSize(new THREE.Vector3());
-  const axis = size.x >= size.y && size.x >= size.z ? 'x' : size.y >= size.z ? 'y' : 'z';
-  ids.sort((a, b) => rocks[a][axis] - rocks[b][axis]);
-  const middle = ids.length >> 1;
-  return { box, largest, children: [branch(rocks, radii, ids.slice(0, middle)), branch(rocks, radii, ids.slice(middle))] };
+  return { box, largest, start, end };
 }
 
 export function detailSelection(rocks, radii, limit) {
-  const root = branch(rocks, radii, rocks.map((_, i) => i));
+  // The belt is a ring. A single angular sort gives each leaf a short arc;
+  // parent bounds are unions, so every rock expands a box just once at load.
+  const angles = rocks.map((r) => Math.atan2(r.z, r.x));
+  const order = rocks.map((_, i) => i).sort((a, b) => angles[a] - angles[b]);
+  const root = branch(rocks, radii, order, 0, order.length);
   const scores = new Float64Array(rocks.length);
   const candidates = [];
   const stack = [];
@@ -72,11 +78,12 @@ export function detailSelection(rocks, radii, limit) {
       const { min, max } = node.box;
       const near = m[15] + m[3] * (m[3] < 0 ? max.x : min.x) + m[7] * (m[7] < 0 ? max.y : min.y) + m[11] * (m[11] < 0 ? max.z : min.z);
       if (node.largest * focal < LEAVE * near || !frustum.intersectsBox(node.box)) continue;
-      if (node.children) {
-        stack.push(node.children[0], node.children[1]);
+      if (node.left) {
+        stack.push(node.left, node.right);
         continue;
       }
-      for (const i of node.ids) {
+      for (let k = node.start; k < node.end; k++) {
+        const i = order[k];
         if (mined.has(i)) continue;
         const r = rocks[i];
         const depth = m[15] + m[3] * r.x + m[7] * r.y + m[11] * r.z;

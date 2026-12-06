@@ -14,7 +14,7 @@
 // speck whose middle is off the picture was dropped whole on WebGL; a
 // sprite’s quad is clipped instead, so one at the edge shows its half.
 //
-// createBelt({ small, band, seed, tones, scale, spin, count, tier }) → { group, rocks, hide(i), show(i), update(t, viewProjection?) }
+// createBelt({ small, band, seed, tones, scale, spin, count, tier }) → { group, rocks, hide(i), show(i), update(t, viewProjection?, focalPixels?), dispose() }
 // beltRocks({ small, band, seed, scale, count }) → where each of its rocks is (pure)
 // rock(seed, { craters }) → a lumpy rock’s geometry, about a unit across
 // createDust({ small }) → { points, update(cameraInParent, amount, dpr) }

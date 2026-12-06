@@ -6835,6 +6835,8 @@ export async function create(canvas, ctx) {
       phone.dispose();
       // (its cube's target: on the runtime's renderer, which outlives the map)
       mapSky.dispose();
+      belt.dispose();
+      rim.dispose();
       novae.dispose();
       speedFx.dispose();
       traffic?.dispose();
