@@ -7,13 +7,14 @@ import { typing } from '../../games/pad';
 import { toggleGuide } from '../../../lib/palette';
 import { VIEW_CODE } from '../../../lib/viewMode';
 import { onWater } from './flight';
+import { inHall } from './inside';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // the keys, by where they are on the keyboard
 export const CODES = { KeyW: 'fwd', KeyS: 'back', KeyA: 'left', KeyD: 'right', Space: 'up', KeyC: 'down', KeyZ: 'down', ShiftLeft: 'boost', ShiftRight: 'boost', ArrowLeft: 'lookL', ArrowRight: 'lookR', ArrowUp: 'lookU', ArrowDown: 'lookD' };
 
-// the keys; returns the unbinding
-export function bindKeys(s, { act, cycleTime, startSound, release, abandon, openCard, closeCard, take, cardRef, leave = null, turnView = null }) {
+// the keys; returns the unbinding (`menu(e)`: the world menu's escape, for an Esc with nothing else to back out of)
+export function bindKeys(s, { act, cycleTime, startSound, release, abandon, openCard, closeCard, take, cardRef, leave = null, turnView = null, menu = null }) {
   const down = (e) => {
     if (typing(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = CODES[e.code];
@@ -51,9 +52,11 @@ export function bindKeys(s, { act, cycleTime, startSound, release, abandon, open
       if (cardRef.current?.kind === 'abandon') abandon();
       else if (s.mission && !cardRef.current) openCard({ kind: 'abandon', id: s.mission.id });
     } else if (e.key === 'Escape') {
-      // (a card first; then the hall, if he's in it: the kit's Exit says Esc)
+      // (a card first; then the hall, if he's in it: the kit's Exit says Esc; out in the city, the menu every
+      // world has: universe/menu/WorldMenu.jsx)
       if (cardRef.current) closeCard();
-      else leave?.();
+      else if (inHall(s) || !menu) leave?.();
+      else menu(e);
     }
   };
   const up = (e) => {
