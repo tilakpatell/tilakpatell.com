@@ -193,8 +193,11 @@ void main() {
     vec3 disk = hot * ring * swirl * doppler * mix(1.0 - shadow, 1.0, near);
     // the far side bent up over the top, hugging the shadow; the photon ring
     float up = dot(r > 1e-3 ? uv / r : vec2(0.0), ax);
-    float arc = exp(-pow((r - 0.24) / 0.05, 2.0)) * smoothstep(-0.3, 0.6, up) * 0.9;
-    float photon = exp(-pow((r - 0.16) / 0.008, 2.0)) * 0.9;
+    // (squared by a product: GLSL's pow of a negative is undefined, and inside each ring it is negative)
+    float ra = (r - 0.24) / 0.05;
+    float rp = (r - 0.16) / 0.008;
+    float arc = exp(-ra * ra) * smoothstep(-0.3, 0.6, up) * 0.9;
+    float photon = exp(-rp * rp) * 0.9;
     vec3 light = disk + hot * arc + vCol0 * photon * 1.6;
     float edge = smoothstep(1.0, 0.85, r);
     c = vec4(light * edge, shadow * (1.0 - near * ring));
