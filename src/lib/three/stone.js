@@ -43,6 +43,14 @@ function mergeByPosition(g) {
   return m;
 }
 
+// The close belts share the 362 unit directions of a six-segment icosphere.
+// Each rock deforms its own copy. The template stays on the CPU.
+let fineSphere = null;
+export function fineRockSphere() {
+  fineSphere ??= mergeByPosition(new THREE.IcosahedronGeometry(1, 5));
+  return fineSphere.clone();
+}
+
 // Belt rocks only carry a surface position: welding their corners lets the light cross each seam
 // without changing the outline, draw count or triangle budget. Cratered boulders are already welded.
 export function smoothRock(geometry) {
