@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAITS, HABITS, TALK, createManner, createMotion, habitAt, moveFor, seedOf } from './motion';
+import { GAITS, HABITS, STEP_ROUND, TALK, createManner, createMotion, habitAt, moveFor, seedOf, stepRound } from './motion';
 import { GESTURES } from './people';
 
 describe('a pace as locomotion’s move', () => {
@@ -163,5 +163,27 @@ describe('habits at the desk', () => {
     expect(habitAt(null, 3)).toBeNull();
     expect(habitAt('juggling', 3)).toBeNull();
     expect(habitAt('mug', NaN)).toBeNull();
+  });
+});
+
+describe('a turn on the spot, as the clips can step it', () => {
+  it('is handed to the walk as the ground the feet go round, so the legs step it, not slide it', () => {
+    const turning = stepRound({ move: 0, speed: 0, side: 0, turn: 3.2 });
+    expect(turning.speed).toBeCloseTo((3.2 - 0.5) * STEP_ROUND);
+    expect(turning.side).toBe(0);
+    expect(turning.move).toBeCloseTo(moveFor(turning.speed));
+    expect(turning.move).toBeGreaterThan(0.04); // (past where the idle gives way to the walk)
+    expect(turning.turn).toBe(3.2);
+    // (either way round)
+    expect(stepRound({ move: 0, speed: 0, side: 0, turn: -3.2 }).speed).toBeCloseTo(turning.speed);
+  });
+
+  it('leaves a walk, and a slow turn, as they are', () => {
+    const walking = { move: 0.24, speed: 0.95, side: 0.1, turn: 1.2 };
+    expect(stepRound(walking)).toEqual(walking);
+    expect(stepRound({ move: 0, speed: 0, side: 0, turn: 0.4 })).toEqual({ move: 0, speed: 0, side: 0, turn: 0.4 });
+    // (filling the object it's given)
+    const out = {};
+    expect(stepRound(walking, out)).toBe(out);
   });
 });

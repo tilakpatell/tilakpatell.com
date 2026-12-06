@@ -251,7 +251,8 @@ async function play(run, n) {
   out.errors = errors;
   try {
     if (run.side === 'decepticon') {
-      await page.getByRole('button', { name: 'Join the Decepticons' }).click();
+      // (the world's start card and the page both offer the side: either sets the one record)
+      await page.getByRole('button', { name: 'Join the Decepticons' }).first().click();
       await page.waitForSelector('.ro-screen[data-side="decepticon"]', { timeout: 30000 }).catch(() => {});
       await page.evaluate(() => document.querySelector('#roll-out .ro')?.scrollIntoView({ block: 'center' }));
     }
