@@ -44,7 +44,7 @@ What has landed here is recorded in [`landed/worlds.md`](landed/worlds.md), an e
 - Frame cost, measured on a software renderer only: the environment map is the dearest thing a pixel pays for (about a sixth), then the six pool lamps. The fire drill borrows the pool’s lamps and the sun’s shadow map is drawn every other frame; neither has been timed on a real GPU.
 - Signs could share one atlas (each is a draw); more amblers, or ones who talk to each other; a real get-up and sit-down instead of the swap.
 - Nothing to do outside yet: a job in the lot (Michael’s car, a fun run, the truck). Warehouse people (Roy, Lonny, Madge) need models. Pretzel Day, the Diversity Day cards, Prison Mike, Creed’s mung beans.
-- Pick `WORLD_MB['/scranton']` from a measured load.
+- Measure frame times during the bullpen walk on a physical phone. The [desktop and touch checks](evidence/scranton/README.md) cover the route’s cold load and renderer counts.
 
 ### Cybertron
 
