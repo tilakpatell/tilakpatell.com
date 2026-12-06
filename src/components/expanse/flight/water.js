@@ -17,12 +17,16 @@ export function createWater(scene, spec) {
   const w = spec.water;
   const look = w && LOOKS[w.kind];
   if (!look) return null;
+  // (a generated sea of its own, lib/space/variety.js's `sea`: its shallows' colour, its glint by its
+  // chop, its clarity; only a sea or lake's, never lava's or a swamp's)
+  const own = w.kind === 'sea' || w.kind === 'lake';
+  const opacity = (own && w.clear) || look.opacity;
   const material = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(w.colour ?? look.color).lerp(new THREE.Color(spec.palette.accent), 0.15),
-    roughness: look.roughness,
+    color: new THREE.Color((own && w.shallow) || w.colour || look.color).lerp(new THREE.Color(spec.palette.accent), 0.15),
+    roughness: (own && w.rough) || look.roughness,
     metalness: 0,
-    transparent: look.opacity < 1,
-    opacity: look.opacity,
+    transparent: opacity < 1,
+    opacity,
     ...(look.glow ? { emissive: new THREE.Color(look.glow), emissiveIntensity: 0.9 } : {}),
   });
   material.name = `flight-water-${w.kind}`;
