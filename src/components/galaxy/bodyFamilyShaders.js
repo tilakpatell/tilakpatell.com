@@ -452,11 +452,15 @@ void surface(vec3 P, inout Surf s) {
       vec3 Cc = vec3(cos(cl) * cos(lon), sin(cl), cos(cl) * sin(lon));
       vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), Cc));
       vec3 dv = pq - Cc;
-      float de = dot(dv, east) / 0.12;
-      float dn = dot(dv, cross(Cc, east)) / 0.06;
+      // (each oval its own: its size and its core's whiteness a seeded ±20 %, from its place in the chain)
+      float hs = fract(float(i + 1) * 0.618034 + uP1.z * 0.1591549);
+      float hb = fract(float(i + 1) * 0.7548777 + uP1.z * 0.2449);
+      float k = 0.8 + 0.4 * hs;
+      float de = dot(dv, east) / (0.12 * k);
+      float dn = dot(dv, cross(Cc, east)) / (0.06 * k);
       float oval = exp(-(de * de + dn * dn));
       alb = mix(alb, alb * 0.8, smoothstep(0.08, 0.45, oval) * (1.0 - smoothstep(0.45, 0.75, oval)));
-      alb = mix(alb, mix(BAND2, vec3(1.0), 0.45), smoothstep(0.5, 0.9, oval));
+      alb = mix(alb, mix(BAND2, vec3(1.0), 0.36 + 0.18 * hb), smoothstep(0.5, 0.9, oval));
     }
   }
   // a hexagon round the north pole: a jet a few degrees wide, a tone darker than the cap, its
@@ -470,8 +474,15 @@ void surface(vec3 P, inout Surf s) {
     float aa = gFoot * 1.5;
     float pole = smoothstep(0.7, 0.8, pq.y) * fade(18.0);
     float jet = 1.0 - smoothstep(0.028 - aa, 0.028 + aa, abs(rr - rh));
-    float cap = 1.0 - smoothstep(rh - 0.028 - aa, rh - 0.028 + aa, rr);
-    alb = mix(alb, mix(alb, BAND1, 0.4), cap * 0.5 * pole);
+    // inside it a round, calm vortex over the bands (their turbulence at the pole read as a stain):
+    // its tone soft from the middle out, never the hexagon's edge; three slow arms winding in,
+    // gone where they get finer than the pixel; a small dark eye
+    float vort = 1.0 - smoothstep(0.18, 0.3, rr);
+    float arms = (0.5 + 0.5 * sin(3.0 * th - 50.0 * rr)) * smoothstep(0.02, 0.07, rr) * (1.0 - smoothstep(0.3, 0.7, 50.0 * gFoot));
+    float eye = 1.0 - smoothstep(0.012, 0.03 + aa, rr);
+    alb = mix(alb, mix(BAND1, BAND3, 0.5) * (0.94 + 0.08 * fine.x), vort * 0.85 * pole);
+    alb *= 1.0 + (arms - 0.5) * 0.22 * vort * pole;
+    alb = mix(alb, alb * 0.6, eye * pole);
     alb = mix(alb, mix(alb, BAND4, 0.5), jet * 0.75 * pole);
   }
   s.alb = alb;

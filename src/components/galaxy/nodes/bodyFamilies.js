@@ -524,11 +524,15 @@ function gas(P, s, g) {
         const Cc = vec3(cos(cl).mul(cos(lon)), sin(cl), cos(cl).mul(sin(lon))).toVar();
         const east = normalize(cross(vec3(0.0, 1.0, 0.0), Cc)).toVar();
         const dv = pq.sub(Cc).toVar();
-        const de = dot(dv, east).div(0.12);
-        const dn = dot(dv, cross(Cc, east)).div(0.06);
+        // (each oval its own: its size and its core's whiteness a seeded ±20 %, from its place in the chain)
+        const hs = fract(float((i + 1) * 0.618034).add(u.uP1.z.mul(0.1591549)));
+        const hb = fract(float((i + 1) * 0.7548777).add(u.uP1.z.mul(0.2449)));
+        const k = float(0.8).add(hs.mul(0.4)).toVar();
+        const de = dot(dv, east).div(k.mul(0.12));
+        const dn = dot(dv, cross(Cc, east)).div(k.mul(0.06));
         const oval = exp(de.mul(de).add(dn.mul(dn)).negate()).toVar();
         alb.assign(mix(alb, alb.mul(0.8), smoothstep(0.08, 0.45, oval).mul(float(1.0).sub(smoothstep(0.45, 0.75, oval)))));
-        alb.assign(mix(alb, mix(C.BAND2, vec3(1.0), 0.45), smoothstep(0.5, 0.9, oval)));
+        alb.assign(mix(alb, mix(C.BAND2, vec3(1.0), float(0.36).add(hb.mul(0.18))), smoothstep(0.5, 0.9, oval)));
       });
     }
   });
@@ -542,8 +546,15 @@ function gas(P, s, g) {
     const aa = g.gFoot.mul(1.5).toVar();
     const pole = smoothstep(0.7, 0.8, pq.y).mul(fade(18.0)).toVar();
     const jet = float(1.0).sub(smoothstep(float(0.028).sub(aa), float(0.028).add(aa), abs(rr.sub(rh))));
-    const cap = float(1.0).sub(smoothstep(rh.sub(0.028).sub(aa), rh.sub(0.028).add(aa), rr));
-    alb.assign(mix(alb, mix(alb, C.BAND1, 0.4), cap.mul(0.5).mul(pole)));
+    // inside it a round, calm vortex over the bands (their turbulence at the pole read as a stain):
+    // its tone soft from the middle out, never the hexagon's edge; three slow arms winding in,
+    // gone where they get finer than the pixel; a small dark eye
+    const vort = float(1.0).sub(smoothstep(0.18, 0.3, rr)).toVar();
+    const arms = float(0.5).add(sin(th.mul(3.0).sub(rr.mul(50.0))).mul(0.5)).mul(smoothstep(0.02, 0.07, rr)).mul(float(1.0).sub(smoothstep(0.3, 0.7, g.gFoot.mul(50.0))));
+    const eye = float(1.0).sub(smoothstep(0.012, aa.add(0.03), rr));
+    alb.assign(mix(alb, mix(C.BAND1, C.BAND3, 0.5).mul(float(0.94).add(fine.x.mul(0.08))), vort.mul(0.85).mul(pole)));
+    alb.mulAssign(float(1.0).add(arms.sub(0.5).mul(0.22).mul(vort).mul(pole)));
+    alb.assign(mix(alb, alb.mul(0.6), eye.mul(pole)));
     alb.assign(mix(alb, mix(alb, C.BAND4, 0.5), jet.mul(0.75).mul(pole)));
   });
   s.alb.assign(alb);
