@@ -127,7 +127,7 @@ import { createPowers } from './powers';
 import { SABER } from './saberRules';
 import { feed, isOffered, nextQuest, questsOf, start as startQuest, stepTarget, stepText } from './quests';
 import { buildFigure } from './figures';
-import { WALK, createSolids, groundAt, lineClear, pushOut, ride, rider, turnToward, walk, walker } from './walker';
+import { WALK, createSolids, groundAt, leftAt, lineClear, pushOut, putDown, resettle, ride, rider, turnToward, walk, walker, zoneTop } from './walker';
 import { aimDir, lookFriction } from './aimShot';
 import { camRoom } from './camRoom';
 import { createSurfaceLockOn } from './surfaceLockOn';
@@ -153,7 +153,7 @@ import { ONE_EXPOSURE, gameSite } from '../../../lib/three/gameLight';
 import { gameLightOf } from '../../../data/bf2017/light/index';
 import { createGameLit } from './gameLit';
 import { createPlayerBody } from './playerBody';
-import { createSitePhysics } from './sitePhysics';
+import { createFloorSlabs, createSitePhysics } from './sitePhysics';
 import { PICTURES, pictureFor } from './nodes/picture';
 import { segmentRay } from '../../../lib/physics/blast';
 import CAMERAS from '../../../data/bf2017/cameras.json';
@@ -487,6 +487,8 @@ export async function create(canvas, ctx) {
     normalAt: site.noGround ? () => [0, 1, 0] : (x, z) => grid.normalAt(x, z),
     solids: createSolids(),
     floors: [...(site.floors ?? [])],
+    fall: site.fall, // (nothing under its floors: walker.js's overVoid)
+    levelGround: Boolean(site.level) && !site.noGround, // (a game level over real ground: walker.js's firstFrom)
     reach: roaming ? Infinity : site.reach,
     water: wade,
     // (how deep the water can be before you're turned back: the lagoon on Kashyyyk)
@@ -1111,8 +1113,11 @@ export async function create(canvas, ctx) {
     if (gameCam) Promise.resolve(physics).then((p) => bodyPhysics === physics && p && (gameCam.rays = createQueries(p)), () => {});
   }
   // the level's engine, when it has come (now, or once it does)
+  // (a level's engine has its own shapes, not the site's and its props' floors: sitePhysics.js's createFloorSlabs)
+  let floorSlabs = null;
   takeEngine = (physics) => {
     if (disposed) return;
+    if (site.level && !floorSlabs) floorSlabs = createFloorSlabs({ physics, world });
     const ray = segmentRay(physics);
     world.physicsRay = (a, b, exclude) => ray(a, b, exclude ?? (body?.character ? { body: body.character.body.body } : null));
     attachPhysics(physics);
@@ -1769,7 +1774,7 @@ export async function create(canvas, ctx) {
       if ('carry' in e) carry(e.carry);
       if (e.to) {
         const p = me().st;
-        putAt(p, e.to[0], e.to[1], e.yaw);
+        putAt(p, e.to[0], e.to[1], e.yaw, e.to[2] ?? null); // (`to`: [x, z], or [x, z, y] under a roof)
         camInit = false;
       }
       // (somewhere else on the site: the page goes there)
@@ -1914,17 +1919,19 @@ export async function create(canvas, ctx) {
       }
     });
   }
-  const putAt = (st, x, z, yaw) => {
-    st.x = x;
-    st.z = z;
-    st.y = groundAt(world, x, z);
-    st.vx = st.vz = st.vy = 0;
-    st.grounded = true;
+  // (by a height where there is one to go by: `y`, or in a zone its room's
+  // own ceiling; with none, the highest floor there: walker.js's putDown,
+  // whose record `puts` keeps, so one put where the level's floors are away
+  // is set down again as they come, each frame's resettle)
+  const puts = new Map();
+  const putAt = (st, x, z, yaw, y = null) => {
+    const top = y == null ? zoneTop(state.zone, x, z) : null;
+    puts.set(st, top == null ? putDown(world, st, x, z, y) : putDown(world, st, x, z, top, 0));
     if (yaw != null) st.yaw = yaw;
   };
   function enterZone(z) {
     const p = me().st;
-    state.outside = [p.x, p.z, p.yaw];
+    state.outside = [p.x, p.z, p.yaw, p.y];
     state.zone = z;
     world.reach = Infinity;
     const [sx, sz] = z.inside.spawn ?? [0, 0];
@@ -1943,10 +1950,13 @@ export async function create(canvas, ctx) {
     if (!z) return;
     state.zone = null;
     world.reach = roaming ? Infinity : site.reach;
-    const [bx, bz] = z.back ?? z.door.at;
+    const [bx, bz, by] = z.back ?? z.door.at;
     const yaw = state.outside?.[2] ?? 0;
-    putAt(me().st, bx, bz, yaw + Math.PI);
-    putAt(other().st, bx + 1.2, bz + 1, yaw + Math.PI);
+    // (onto the ground you left, not the roof over the door; a way out
+    // somewhere else may say its height, `back: [x, z, y]`)
+    const y = by ?? leftAt(state.outside, [bx, bz]);
+    putAt(me().st, bx, bz, yaw + Math.PI, y);
+    putAt(other().st, bx + 1.2, bz + 1, yaw + Math.PI, y);
     state.cam.yaw = yaw + Math.PI;
     state.cam.dist = CAM.dist;
     camInit = false;
@@ -3497,6 +3507,7 @@ export async function create(canvas, ctx) {
     stack?.update(dt, camera);
     gameLevel?.step(dt);
     if (sitePhys) sitePhys.cells.update([me().st.x, me().st.z]);
+    floorSlabs?.update();
     warmStreamed(dt);
     // the jump's clock: whether you stood (or your ride did) as this step began
     state.jumpPress.ground(state.phase === 'ride' ? Boolean(state.riding?.state.grounded) : state.phase === 'walk' && me().st.grounded, dt);
@@ -3727,6 +3738,7 @@ export async function create(canvas, ctx) {
     if (!wildFrom || living?.stats.tiles || Math.hypot(me().st.x, me().st.z) > wildFrom - 300) living?.update(me().st.x, me().st.z, camera, dt);
     flocks?.update(dt);
     gameLevel?.update([me().st.x, me().st.z]);
+    for (const [st, put] of puts) if (!resettle(world, st, put)) puts.delete(st); // (floors come where you were put: walker.js)
     // (lane N4: the level's stream paused by its data budget, told the HUD as it begins and ends)
     if ((gameLevel?.paused?.() ?? false) !== detailPaused) emit({ type: 'detail', paused: (detailPaused = !detailPaused) });
     gameScatter?.update([me().st.x, me().st.z], dt);
@@ -4358,9 +4370,11 @@ export async function create(canvas, ctx) {
       const p = me().st;
       p.x = x;
       p.z = z;
-      // (the highest floor there, or the one nearest a height given: the
-      // hangar's floor under the temple's roof)
-      p.y = y == null ? groundAt(world, x, z, 1e4, 1e4) : groundAt(world, x, z, y, 2);
+      // (the highest floor there, in a zone the highest under its ceiling,
+      // or the one nearest a height given: the hangar's floor under the
+      // temple's roof)
+      const top = y == null ? zoneTop(state.zone, x, z) : null;
+      puts.set(p, top == null ? putDown(world, p, x, z, y) : putDown(world, p, x, z, top, 0));
       // (set down still, on your feet: a run or a fall kept through it
       // carried you on through the air, tens of metres on Cloud City)
       p.vx = p.vz = p.vy = 0;
@@ -4400,6 +4414,7 @@ export async function create(canvas, ctx) {
       gameLit?.dispose();
       stack?.dispose();
       // (the site's engine after the body that stood in it)
+      floorSlabs?.dispose();
       sitePhys?.cells.dispose();
       sitePhys?.physics.dispose();
       sitePhys = null;

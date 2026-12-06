@@ -9,6 +9,7 @@
 //
 //   yawOf([x, y, z, w]) → the turn about y
 //   colliderOf(mesh, position, yaw, scale) → { floor } | { box } | null
+//   lid(name) → is this mesh a ceiling (never a floor)
 //   solidsOf(pack, draws, bin) → { floors, boxes }
 
 import { readInstances } from './instances.js';
@@ -20,6 +21,14 @@ const TINY = 0.3;
 // a box this big would be a wall of air round a rock or a glacier: those
 // wait for their real shapes (the Havok sets, through lib/physics)
 const BIG = 15;
+
+// A ceiling is flat, thin and wide, as a floor is, and nobody stands on it:
+// read as one it was the highest floor over its room, where whoever is set
+// down from above was stood (Bespin's ul_ceiling_01_384, 8.4 and 10.9 m over
+// its corridors; a Venator's ceiling lights). The game says which in the
+// mesh's name. A storey's slab (`floorceiling`: floor over, ceiling under)
+// is walked on, and a roof can be landed on: both stay floors.
+export const lid = (name = '') => /ceiling/i.test(name) && !/floorceiling/i.test(name);
 
 export const yawOf = ([x, y, z, w]) => {
   const a = Math.atan2(2 * (w * y + x * z), 1 - 2 * (x * x + y * y));
@@ -41,7 +50,7 @@ export function colliderOf(mesh, [px, py, pz], yaw, [sx, sy, sz]) {
   const x = px + cx * c + cz * s;
   const z = pz - cx * s + cz * c;
   const round = (v) => Math.round(v * 1000) / 1000;
-  if (hi - lo <= FLOOR.thick && Math.min(hw, hd) * 2 >= FLOOR.wide) return { floor: { x: round(x), z: round(z), hw: round(hw), hd: round(hd), yaw, y: round(hi) } };
+  if (hi - lo <= FLOOR.thick && Math.min(hw, hd) * 2 >= FLOOR.wide && !lid(mesh.name)) return { floor: { x: round(x), z: round(z), hw: round(hw), hd: round(hd), yaw, y: round(hi) } };
   if (Math.max(hw, hd) > BIG) return null;
   return { box: { x: round(x), z: round(z), hw: round(hw), hd: round(hd), yaw, top: round(hi), base: round(lo) } };
 }

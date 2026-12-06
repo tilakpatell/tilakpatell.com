@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPress } from '../../../lib/press';
-import { CRUST, WALK, blocked, createSolids, drops, groundAt, pushOut, ride, rider, shoreStep, tooDeep, walk, walker } from './walker';
+import { CRUST, WALK, blocked, createSolids, drops, floorCame, footing, groundAt, firstFrom, leftAt, nearestFloor, overVoid, pushOut, putDown, resettle, setDown, zoneTop, ride, rider, shoreStep, tooDeep, walk, walker } from './walker';
 
 const flat = (h = 0, extra = {}) => ({ heightAt: () => h, normalAt: () => [0, 1, 0], reach: 500, ...extra });
 const run = (s, input, secs, world, fn = walk) => {
@@ -353,6 +353,207 @@ describe("a step that isn't yours (a person's, a creature's)", () => {
     // (a world with no floors, or none there, has land to walk down: never)
     expect(drops(flat(0), { x: 0, z: 0 }, 1, 0)).toBe(false);
     expect(drops({ heightAt: (x) => -x * 3, floors: [] }, { x: 0, z: 0 }, 1, 0)).toBe(false);
+  });
+});
+
+describe('where one who isn’t you stands', () => {
+  // (Utapau: a bridge deck 20 m over the sinkhole's floor, 10 m wide, along x)
+  const bridge = () => ({ x: 0, z: 0, hw: 30, hd: 5, y: 20 });
+  it('is set down at first on the highest floor there, a level it is kept to aside', () => {
+    const world = flat(0, { floors: [bridge(), { x: 0, z: 0, hw: 4, hd: 4, y: 8 }] });
+    expect(footing(world, 0, 0, {})).toBe(20);
+    expect(footing(world, 0, 0, {}, 8)).toBe(8);
+    expect(footing(world, 0, 40, {})).toBe(0);
+  });
+  it('then stands as you would, by the height it is at: under a deck it stays under it', () => {
+    const world = flat(0, { floors: [bridge()] });
+    const foot = {};
+    expect(footing(world, 0, 40, foot)).toBe(0);
+    for (let z = 40; z >= -40; z -= 0.5) expect(footing(world, 0, z, foot), `z ${z}`).toBe(0);
+    // (and one on the deck walks it, and off its end comes down)
+    const up = {};
+    expect(footing(world, 0, 0, up)).toBe(20);
+    expect(footing(world, 29, 0, up)).toBe(20);
+    expect(footing(world, 31, 0, up)).toBe(0);
+    expect(footing(world, 29, 0, up)).toBe(0);
+  });
+  it('climbs what it may step down from (a stair, a low platform’s edge), and no more', () => {
+    const world = flat(0, { floors: [{ x: 5, z: 0, hw: 1, hd: 4, y: 0.4 }, { x: 7, z: 0, hw: 1, hd: 4, y: 2.2 }, { x: 12, z: 0, hw: 1, hd: 4, y: 4.6 }] });
+    const foot = {};
+    expect([0, 5, 7, 12, 0].map((x) => footing(world, x, 0, foot))).toEqual([0, 0.4, 2.2, 0, 0]);
+    // (one kept to a level goes no higher than it, as before)
+    const kept = {};
+    expect([0, 7].map((x) => footing(world, x, 0, kept, 0.4))).toEqual([0, 0]);
+  });
+  it('is placed afresh when a floor comes where it stands: its deck streamed in after it, or back', () => {
+    const world = flat(-300, { floors: [] });
+    const foot = {};
+    expect(footing(world, 0, 0, foot)).toBe(-300);
+    const deck = floorCame(bridge());
+    world.floors.push(deck);
+    expect(footing(world, 0, 0, foot)).toBe(20);
+    // (a floor come somewhere else moves no one: the one under the bridge stays under it)
+    const under = {};
+    const land = flat(0, { floors: [bridge()] });
+    for (let z = 40; z >= 0; z -= 1) expect(footing(land, 0, z, under)).toBe(0);
+    land.floors.push(floorCame({ x: 200, z: 0, hw: 5, hd: 5, y: 9 }));
+    expect(footing(land, 0, 0, under)).toBe(0);
+    // (the cell gone, and back)
+    deck.off = true;
+    expect(footing(world, 0, 0, foot)).toBe(-300);
+    deck.off = false;
+    floorCame(deck);
+    expect(footing(world, 0, 0, foot)).toBe(20);
+  });
+  it('crosses a seam between two plates without falling through it', () => {
+    // (a level's deck is plates laid edge to edge, a hair apart over the void: one frame's
+    // step landing in the gap read the land far below, and from there no climb back)
+    const world = flat(-340, { fall: -45, floors: [{ x: 0, z: 0, hw: 5, hd: 5, y: -23 }, { x: 10.03, z: 0, hw: 5, hd: 5, y: -23 }] });
+    const foot = {};
+    for (let x = 0; x <= 12; x += 0.01) expect(footing(world, x, 0, foot), `x ${x}`).toBe(-23);
+    // (off the deck's end it does come down, a step past the edge)
+    for (let x = 12; x <= 15.03 + 0.3; x += 0.01) expect(footing(world, x, 0, foot), `x ${x}`).toBe(-23);
+    for (let x = 15.7; x <= 17; x += 0.01) expect(footing(world, x, 0, foot), `x ${x}`).toBe(-340);
+  });
+  it('is placed afresh when it is moved somewhere else at once (a respawn, a quest’s move)', () => {
+    const world = flat(0, { floors: [bridge()] });
+    const foot = {};
+    expect(footing(world, 0, 40, foot)).toBe(0);
+    expect(footing(world, 0, 0, foot)).toBe(20);
+    expect(footing(world, 0, 3, foot)).toBe(20);
+  });
+  it('takes no step over the void: on a world with nothing under its floors, one whose floor has not come yet waits for it', () => {
+    // (Kamino: the sea bed 340 m down, the fall line at -45, a pad at -31 that streams in with its cell)
+    const world = flat(-340, { fall: -45, floors: [] });
+    expect(overVoid(world, 160, 300)).toBe(true);
+    world.floors.push({ x: 160, z: 300, r: 6, y: -31.2 });
+    expect(overVoid(world, 160, 300)).toBe(false);
+    expect(overVoid(world, 170, 300)).toBe(true);
+    // (kept to a level under the pad, it is over the void all the same)
+    expect(overVoid(world, 160, 300, -40)).toBe(true);
+    // (Bespin: no ground at all, its land at the fall line itself)
+    expect(overVoid(flat(-40, { fall: -40, floors: [{ x: 0, z: 0, r: 5, y: 0.7 }] }), 9, 0)).toBe(true);
+    // (a world with ground has none)
+    expect(overVoid(flat(-340), 0, 0)).toBe(false);
+  });
+  it('on a game level over real ground, is first set down from just over the ground, not from the sky', () => {
+    // (Naboo: Theed's roofs 14 to 60 m up, a terrace 4 m up; the land at 0)
+    const world = flat(0, { levelGround: true, floors: [{ x: 0, z: 0, hw: 8, hd: 8, y: 52.8 }, { x: 20, z: 0, hw: 4, hd: 4, y: 4 }] });
+    expect(firstFrom(world, 0, 0)).toBe(6);
+    expect(footing(world, 0, 0, {}, Infinity, firstFrom(world, 0, 0))).toBe(0);
+    expect(footing(world, 20, 0, {}, Infinity, firstFrom(world, 20, 0))).toBe(4);
+    // (a site's own level is its word; a world of decks, or no pack, from the sky as before)
+    expect(firstFrom(world, 0, 0, 60)).toBe(60);
+    expect(firstFrom(flat(0, { floors: [] }), 0, 0)).toBe(Infinity);
+    expect(firstFrom(flat(-340, { fall: -45, floors: [] }), 0, 0)).toBe(Infinity);
+  });
+  it('stood over the void a little off its pad, is brought onto the nearest floor in reach', () => {
+    // (Boba Fett on Kamino: the site's spot 2 m off the pad's footprint, the sea bed 340 m under it)
+    const world = flat(-340, { fall: -45, floors: [{ x: 152, z: 300, r: 6, y: -31.2 }, { x: 170, z: 300, hw: 2, hd: 3, yaw: 0, y: -60 }, { x: 160, z: 320, hw: 4, hd: 4, yaw: 0.5, y: -23 }] });
+    const p = nearestFloor(world, 160, 300);
+    expect(p.y).toBe(-31.2);
+    expect(Math.hypot(p.x - 152, p.z - 300)).toBeCloseTo(5.5, 5); // (half a metre in from its edge)
+    expect(overVoid(world, p.x, p.z)).toBe(false);
+    // (a box's nearest point, turned as the box is; one under the fall line is no floor to stand on)
+    const q = nearestFloor(world, 160, 313);
+    expect(q.y).toBe(-23);
+    expect(overVoid(world, q.x, q.z)).toBe(false);
+    // (none in reach, or none under its level: left where it is)
+    expect(nearestFloor(world, 200, 200)).toBe(null);
+    expect(nearestFloor(world, 160, 300, { level: -40 })).toBe(null);
+    expect(nearestFloor(world, 160, 300, { reach: 1 })).toBe(null);
+  });
+  it('keeps one to its deck by the height it is at: the bridge overhead is no edge', () => {
+    const world = flat(0, { floors: [bridge()] });
+    // (by the highest floor, a step out from under the bridge read as a 20 m drop)
+    expect(drops(world, { x: 0, z: 4.8 }, 0, 5.4)).toBe(true);
+    expect(drops(world, { x: 0, z: 4.8 }, 0, 5.4, { level: 0 })).toBe(false);
+  });
+});
+
+describe('set down somewhere, with no height to go by', () => {
+  it('is the highest floor there; with a height, the nearest floor at or under it', () => {
+    const world = flat(0, { floors: [{ x: 0, z: 0, hw: 5, hd: 5, y: 4 }, { x: 0, z: 0, hw: 5, hd: 5, y: 19 }] });
+    expect(setDown(world, 0, 0)).toBe(19);
+    expect(setDown(world, 0, 0, 4)).toBe(4);
+    expect(setDown(world, 0, 0, 5.5)).toBe(4);
+    expect(setDown(world, 0, 0, 1)).toBe(0);
+    expect(setDown(world, 9, 0)).toBe(0);
+  });
+});
+
+describe('the height to be set down by', () => {
+  it('on the way back out of a zone is the one you went in at, if you went in by its door', () => {
+    // (Bespin's corridor: its door under a roof 19 m up, where the highest floor stood you)
+    const world = flat(-380, { floors: [{ x: 0, z: 0, hw: 20, hd: 20, y: 0 }, { x: 0, z: 0, hw: 8, hd: 8, y: 19 }] });
+    const y = leftAt([1, 2, 0, 0], [0, 0]);
+    expect(y).toBe(0);
+    expect(setDown(world, 0, 0, y)).toBe(0);
+    // (taken in from somewhere else, a QA hook's doing: nothing to go by)
+    expect(leftAt([300, 2, 0, 0], [0, 0])).toBe(null);
+    expect(leftAt(null, [0, 0])).toBe(null);
+    expect(leftAt([1, 2, 0], [0, 0])).toBe(null);
+  });
+  it('in a zone is its own ceiling’s, over its room and nowhere else', () => {
+    const zone = { origin: [100, -40, 100], inside: { bounds: [10, 12, 6] } };
+    expect(zoneTop(zone, 104, 95)).toBe(-34);
+    expect(zoneTop(zone, 140, 95)).toBe(null);
+    expect(zoneTop({ origin: [0, 5, 0], inside: {} }, 3, 3)).toBe(35);
+    expect(zoneTop(null, 0, 0)).toBe(null);
+  });
+});
+
+describe('put somewhere on a game level over real ground, with no height to go by', () => {
+  it('is set down from just over the ground: a terrace, not the roof', () => {
+    const world = flat(0, { levelGround: true, floors: [{ x: 0, z: 0, hw: 8, hd: 8, y: 52.8 }, { x: 0, z: 0, hw: 8, hd: 8, y: 4 }] });
+    const st = walker(0, 0, 0);
+    putDown(world, st, 0, 0);
+    expect(st.y).toBe(4);
+    putDown(world, st, 0, 0, 60);
+    expect(st.y).toBe(52.8);
+  });
+});
+
+describe('set down while the level’s floors there are away', () => {
+  // (Bespin: in a zone the level's cells go; on the way out the door's floor is not back yet)
+  const deck = () => ({ x: -20, z: -106, hw: 8, hd: 8, y: 1.5 });
+  const roof = () => ({ x: -20, z: -106, hw: 8, hd: 8, y: 19 });
+  it('you stand at the fall line, and are set down again by the same height as its floors come', () => {
+    const world = flat(-40, { fall: -40, floors: [] });
+    const st = walker(0, 0, 0);
+    const put = putDown(world, st, -20, -106, 1.48);
+    expect([st.x, st.z, st.y, st.grounded]).toEqual([-20, -106, -40, true]);
+    expect(resettle(world, st, put)).toBe(put);
+    expect(st.y).toBe(-40);
+    world.floors.push(floorCame(roof()));
+    expect(resettle(world, st, put)).toBe(put);
+    expect(st.y).toBe(-40); // (the roof alone: still nothing at or under the height you left by)
+    world.floors.push(floorCame(deck()));
+    resettle(world, st, put);
+    expect(st.y).toBe(1.5);
+    expect(st.vy).toBe(0);
+  });
+  it('with no height it is the highest that has come; and once you have walked off, nothing moves you', () => {
+    const world = flat(-40, { fall: -40, floors: [] });
+    const st = walker(0, 0, 0);
+    let put = putDown(world, st, -20, -106);
+    world.floors.push(floorCame(deck()));
+    put = resettle(world, st, put);
+    expect(st.y).toBe(1.5);
+    st.x += 5;
+    world.floors.push(floorCame(roof()));
+    expect(resettle(world, st, put)).toBe(null);
+    expect(st.y).toBe(1.5);
+    expect(resettle(world, st, null)).toBe(null);
+  });
+  it('a floor come somewhere else changes nothing', () => {
+    const world = flat(0, { floors: [deck()] });
+    const st = walker(0, 0, 0);
+    const put = putDown(world, st, -20, -106, 1.5);
+    st.y = 1.9; // (a hop)
+    world.floors.push(floorCame({ x: 300, z: 0, hw: 4, hd: 4, y: 9 }));
+    resettle(world, st, put);
+    expect(st.y).toBe(1.9);
   });
 });
 
