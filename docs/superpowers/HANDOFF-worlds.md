@@ -54,7 +54,7 @@ Audited on 2026-12-06 (`docs/research/2026-12-06-cybertron-audit.md`: what was f
 - **The cast** (`claude/cybertron-cast`): Megatron’s arm held up in Kaon; Prime’s Optimus with his upper arms out (a per-model `stand` pose in `catalog.js`); every model’s stand, walk, fire, fall and change looked at.
 - **The game** (`claude/cybertron-play`): every mission played on both sides and mended; the HUD from the kit (a map, health and energon named and counted, numbers through refs, nothing allocated in the frame).
 - **Performance** (`claude/cybertron-perf`): 93 materials and 154 textures (about 495 MB decoded) in Iacon at High; 15 shaders compiled in a frame after the world shows; `WORLD_MB` from a measured load.
-- **The page and the world as one** (`claude/cybertron-page`): one side for the page and the world; a tested store over what the world keeps, read live by the page; the page’s scenes drawn only in sight.
+- **The page and the world as one** (`claude/cybertron-page`): the store and one side are in (`cybertron/record.js`). Left: the page reading it (a campaign strip, the planet, the roster and the relics showing what was done, changing as a mission ends); then the page’s cost (its scenes drawn only in sight, their contexts not made and thrown away, `optimus-transform.glb` and the planet’s maps fetched when wanted) and its own bugs (Cybertronian headings, a phone, dark mode).
 - **Roll out** (`claude/cybertron-rollout`): played on both sides and every level, and mended.
 - **Onto the runtime**, after the six: the engine floor’s FL2 for Cybertron (`docs/superpowers/HANDOFF-engine-floor.md`), which rewrites `scene.js` and the loop.
 
