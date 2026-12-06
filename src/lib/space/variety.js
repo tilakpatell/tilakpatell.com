@@ -23,7 +23,7 @@
 //   colourDistance([h, l], [h, l]) → hypot(Δh/15, Δl/0.08), Δh round the circle
 //   dominantOf(palette, water = null) → [h, l] of the mix of low and high (or the water's colour)
 //   varietyOf(row) → { family, dominant, palette, water, character, sky, weather, flora,
-//     fauna, exotic, poiKinds } (character: { kind, sea, peaks, rough: its hills' scale })
+//     fauna, exotic, poiKinds } (character: { kind, sea, peaks, rough: its hills' scale, scale: its shapes' size })
 
 import { fold, hash64 } from './hash64.js';
 import { seeded } from '../seeded.js';
@@ -136,14 +136,22 @@ function slotOf(id, family, alone = false) {
 }
 
 // ── the tables ──
+// (every family wears most of the eight, its own the likeliest: an ice world may be a snow erg,
+// a forest world a canyonland, an ocean's islands a range's crests)
 const CHARACTER_WEIGHTS = {
-  rock: { craters: 3, mesas: 2, canyons: 2, ridges: 1, plateaus: 1 },
-  ice: { ridges: 2, plateaus: 2, continents: 2, craters: 1 },
-  desert: { dunes: 3, mesas: 2, canyons: 2, plateaus: 1 },
-  forest: { continents: 3, ridges: 1, plateaus: 1, archipelago: 1 },
-  lava: { ridges: 2, craters: 2, canyons: 1, continents: 1 },
-  ocean: { archipelago: 3, continents: 2 },
+  rock: { craters: 3, mesas: 2, canyons: 2, ridges: 1.5, plateaus: 1.5, dunes: 0.6, continents: 0.6 },
+  ice: { ridges: 2, plateaus: 2, continents: 2, craters: 1.5, canyons: 1, mesas: 0.7, dunes: 0.7 },
+  desert: { dunes: 3, mesas: 2, canyons: 2, plateaus: 1, craters: 1, ridges: 1 },
+  forest: { continents: 3, ridges: 1.5, archipelago: 1.5, plateaus: 1, canyons: 1, mesas: 0.6 },
+  lava: { ridges: 2, craters: 2, canyons: 1.5, continents: 1, plateaus: 1, mesas: 0.6 },
+  ocean: { archipelago: 3, continents: 2, ridges: 0.8, plateaus: 0.6 },
 };
+// how much of an ocean world is sea, whatever its land's kind: an ocean's ridges are island arcs
+const OCEAN_SEA = [0.6, 0.82];
+// a land's own size: the character's shapes (a mesa's width, a crater's, a dune's wavelength)
+// drawn this much larger or smaller, so two worlds of one kind differ in shape, not only colour
+const FEATURE_SCALE = [0.65, 1.5];
+
 // hue, [skyLow L, S], [skyHigh L, S], haze, clouds
 const SKIES = {
   ice: { hue: [195, 215], low: [0.88, 0.3], high: [0.62, 0.45], haze: [0.1, 0.4], clouds: [0.2, 0.5], cloud: '#f2f4f6' },
@@ -236,7 +244,8 @@ function waterOf(family, palette, row) {
   if (family === 'ocean') return { kind: 'sea', colour: palette.accent };
   if (family === 'forest') {
     const rnd = streamOf(row, 'water');
-    return { kind: 'sea', colour: hexOf(between(rnd, [195, 215]), 0.45, 0.3) };
+    // (a forest world's sea its own: teal to deep blue, clear to dark)
+    return { kind: 'sea', colour: hexOf(between(rnd, [168, 236]), between(rnd, [0.35, 0.6]), between(rnd, [0.22, 0.36])) };
   }
   if (family === 'lava') return { kind: 'lava' };
   return null;
@@ -309,6 +318,11 @@ export function varietyOf(row) {
   const charRnd = streamOf(row, 'character');
   const kind = CHARACTER_WEIGHTS[family] ? weighted(charRnd, CHARACTER_WEIGHTS[family]) : null;
   const character = kind && { kind, sea: between(charRnd, TERRAIN[kind].sea), peaks: between(charRnd, TERRAIN[kind].peaks), rough: Math.round(between(charRnd, [0.5, 1.8]) * 100) / 100 };
+  if (character) {
+    // (drawn after the first four, so they stand as they were for a planet whose kind did)
+    character.scale = Math.round(between(charRnd, FEATURE_SCALE) * 100) / 100;
+    if (family === 'ocean') character.sea = Math.max(character.sea, between(charRnd, OCEAN_SEA));
+  }
   const sky = skyOf(family, row, palette, dominant);
   palette.skyLow = sky.low;
   palette.skyHigh = sky.high;

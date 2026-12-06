@@ -47,7 +47,8 @@
 //   have got to ({ throttle, boost }: they follow what's set); `object` is what the engines ride
 //   on (their places are in its space), `parent` where the one mesh is drawn;
 //   `aft` which way its exhaust goes in that space ([0, 0, −1]: a model's nose
-//   is +z), `flame: false` for none; `flames` is the exhausts' mesh
+//   is +z), `flame: false` for none; `flames` is the exhausts' mesh. Both
+//   meshes sit at the camera each update, their instances written round it
 
 import * as THREE from 'three';
 import { FALCON_ENGINES, XWING_ENGINES } from './hulls';
@@ -486,6 +487,7 @@ export function createEngines({ parent, max = 256, steps = 12 } = {}) {
   const relative = new THREE.Matrix4();
   const rotation = new THREE.Matrix4();
   const turn = new THREE.Quaternion();
+  const eye = new THREE.Vector3(); // (the camera, in the parent's space: where the batch is drawn from)
   return {
     mesh,
     flames,
@@ -518,7 +520,20 @@ export function createEngines({ parent, max = 256, steps = 12 } = {}) {
     update(t, camera, viewport = 720) {
       mat.uniforms.uTime.value = t;
       mat.uniforms.uHalfH.value = viewport / 2;
+      // The batch is drawn round the camera, not the map's middle. A jump leaves
+      // the ship hundreds of thousands of units out, where a float32 is a thirtieth
+      // of a unit apart, wider than a nozzle: there each flame and glow written in
+      // the map's own numbers came off its nozzle and the Falcon's band broke into
+      // steps. Near the camera they stay small (the mesh's own place, in doubles,
+      // goes to the GPU camera-relative in its modelViewMatrix).
+      if (camera) {
+        camera.getWorldPosition(eye);
+        if (mesh.parent) mesh.parent.worldToLocal(eye);
+        mesh.position.copy(eye);
+        flames.position.copy(eye);
+      }
       mesh.updateWorldMatrix(true, false);
+      flames.updateWorldMatrix(false, false);
       inv.copy(mesh.matrixWorld).invert();
       // A flame follows its throttle, it doesn't jump to it: it grows as the
       // engines come up and dies back as they're let go. (A frame long after

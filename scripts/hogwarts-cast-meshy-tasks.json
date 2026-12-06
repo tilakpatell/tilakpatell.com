@@ -129,7 +129,8 @@
       "walk",
       "run"
     ],
-    "seams": true
+    "seams": true,
+    "whole": true
   },
   "binns": {
     "words": true,

@@ -1,6 +1,6 @@
 // hogwarts-cast-meshy.mjs: which account a figure goes on, and its credit.
 import { describe, expect, it } from 'vitest';
-import { ACCOUNTS, COST, POLY, account, credit, previewBody, refineBody } from './hogwarts-cast-meshy.mjs';
+import { ACCOUNTS, COST, POLY, account, credit, deepen, previewBody, refineBody } from './hogwarts-cast-meshy.mjs';
 import { FIGURES, NAMES_NEVER, WORDS_MAX, words } from './hogwarts-cast-figures.mjs';
 
 describe('a figure made with Meshy', () => {
@@ -58,5 +58,25 @@ describe('a figure made from words', () => {
     const c = credit('student-a', { words: true });
     expect(c.name).toMatch(/text-to-3D from a description written for the site/);
     expect(c.license).not.toMatch(/FLUX/);
+  });
+});
+
+describe('a figure’s paint deepened where the light washed it out', () => {
+  const tone = FIGURES.hagrid.tone;
+  const px = (...rgb) => new Uint8ClampedArray(rgb.flatMap((c) => [...c, 255]));
+  const hsv = (r, g, b) => {
+    const mx = Math.max(r, g, b);
+    return [(mx - Math.min(r, g, b)) / mx, mx / 255];
+  };
+
+  it('makes the gamekeeper’s mid-brown coat a deeper, richer brown, and leaves his skin and the black as painted', () => {
+    const out = deepen(px([110, 78, 56], [236, 190, 160], [10, 9, 8]), tone);
+    const [s0, v0] = hsv(110, 78, 56);
+    const [s1, v1] = hsv(out[0], out[1], out[2]);
+    expect(s1).toBeGreaterThan(s0 * 1.3);
+    expect(v1).toBeLessThan(v0);
+    expect(out[0]).toBeGreaterThan(out[1]); // (still a brown: red over green over blue)
+    expect(out[1]).toBeGreaterThan(out[2]);
+    expect([...out.slice(4, 12)]).toEqual([236, 190, 160, 255, 10, 9, 8, 255]);
   });
 });

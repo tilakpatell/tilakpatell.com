@@ -10,7 +10,8 @@
 //
 // buildVenue({ detail }) → { scene, screen, spots, portal,
 //   shot(cue, t) → { pos, look, fov } (the entry’s camera), update(dt, t,
-//   cue, beat), fire(what), setPower(p), setView(px), ready, dispose }
+//   cue, beat), fire(what), setPower(p), setView(px), setCalm(on) (no
+//   strobe, the flashes dimmed), ready, dispose }
 // `beat`: the music's clock (./beatclock.js clockAt): the floor, the crowd,
 // the hero, the beams and the rave (./herorave.js) all move on it
 // `fire`: 'confetti', 'glitter', 'fireworks', 'boom', 'poppers', 'flashmob'
@@ -349,7 +350,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   for (let i = 0; i < 8; i++) backup.push(add({ x: DAIS.x + (i % 4) * 2.2 - 3.3, z: DAIS.z - 2.6 - Math.floor(i / 4) * 2, face: 0, kind: 'bolly', seed: 4, shirt: 0xe8b23a, legs: 0xf2ede2 }));
   // the floor, packed: as many as fit a stride apart (so a walker still gets through), clear of
   // his throne's step, his dancers, the tower and the lane he walks in by
-  const KINDS = ['disco', 'bolly', 'thumka', 'bhangra', 'disco', 'uncle', 'bhangra', 'pushpa'];
+  const KINDS = ['disco', 'bolly', 'thumka', 'theenmaar', 'disco', 'uncle', 'bhangra', 'pushpa'];
   const crowd = [];
   const kept = [];
   const want = low ? 24 : detail === 'mid' ? 60 : 96;
@@ -380,9 +381,15 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     const s = i % 2 ? 1 : -1;
     add({ x: s * 3, z: 19.5 + Math.floor(i / 2) * 2.6, face: -s * Math.PI / 2, kind: 'paparazzi', seed: i, hold: 'camera', shirt: 0x1c2233 });
   }
-  // the baraat going round the floor: drums in front
+  // the procession going round the floor, as a Telugu street has it: the dappu
+  // drummers in front, the puli vesham tigers prowling behind them, painted
+  // head to foot, then the theenmaar dancers, towels over their shoulders
   const baraat = [];
-  for (let i = 0; i < 9; i++) baraat.push(add({ x: 0, z: 0, y: 0, kind: i < 2 ? 'dhol' : i === 2 ? 'wave' : 'bhangra', seed: 5 + i, hold: i < 2 ? 'dhol' : null, shirt: i < 2 ? 0xffd23a : 0xc81e2c, legs: 0xf2ede2 }));
+  const tigers = low ? 2 : 4;
+  const theen = low ? 3 : 6;
+  for (let i = 0; i < 2; i++) baraat.push(add({ x: 0, z: 0, y: 0, kind: 'dhol', seed: 5 + i, hold: 'dhol', shirt: 0xf2ede2, legs: 0xf2ede2 }));
+  for (let i = 0; i < tigers; i++) baraat.push(add({ x: 0, z: 0, y: 0, kind: 'tiger', seed: 11 + i * 2.3, tiger: true }));
+  for (let i = 0; i < theen; i++) baraat.push(add({ x: 0, z: 0, y: 0, kind: 'theenmaar', seed: 23 + i * 1.9, towel: true, shirt: pick([0xc81e2c, 0x1f6f5c, 0xe8b23a, 0x2a4fa8], i), legs: 0xf2ede2 }));
   food.people.forEach((p, i) => add({ seed: 40 + i, ...p }));
   for (const s of [-1, 1]) add({ x: coupleAt[0] + s * 0.32, z: coupleAt[1], face: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'slow', seed: 2, shirt: s > 0 ? 0xc81e2c : 0x101010 });
   for (const s of [-1, 1]) add({ x: s * 0.32, z: MANSION.front + 3, y: 5.75, face: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'slow', seed: 3, shirt: s > 0 ? 0xff3fa4 : 0xf2ede2 });
@@ -469,6 +476,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   let now = 0;
   let revealed = false;
   let mob = 0; // seconds of the flash mob left
+  let calm = reduced; // no flashing: reduced motion, or the party's own switch (setCalm)
   let crowdNow = null; // what the floor's doing together, if anything
   let blockbusterOn = 0;
   let djUp = 0;
@@ -550,7 +558,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       fu.bar.value = beat.bar;
       fu.mode.value = { groove: 0, build: 1, drop: 2, break: 3 }[beat.section];
       fu.u.value = beat.u;
-      rave.update(dt, t, beat, reduced);
+      rave.update(dt, t, beat, calm);
     }
     for (const f of fx) f.uniforms.time.value = t;
     // the hero: in from the gate in slow motion, the hand under the chin, then up onto his dais
@@ -590,7 +598,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     folk.put(DJ, { y: dj.lift.position.y + 1.1 });
     co2.uniforms.glow.value = djUp > 0 && djUp < 1 ? 1.2 : 0;
     pyro.uniforms.glow.value = cue?.phase === 'reveal' ? 3 : 0;
-    // the baraat goes round
+    // the procession goes round
     baraat.forEach((i, k) => {
       const a = t * 0.07 - k * 0.075;
       const x = FLOOR.x + Math.cos(a) * 13.5;
@@ -646,17 +654,18 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
         f.next = 0.4 + Math.random() * 2.2;
       }
       f.on = Math.max(0, f.on - dt * 9);
-      f.sp.material.opacity = f.on;
+      f.sp.material.opacity = calm ? f.on * 0.25 : f.on;
     }
     // the boom’s fireball, its light and the ring along the ground
     const since = t - (shock.userData.at ?? -99);
-    flash.intensity = since < 1.2 ? 260 * Math.max(0, 1 - since / 1.2) : 0;
+    flash.intensity = since < 1.2 ? (calm ? 70 : 260) * Math.max(0, 1 - since / 1.2) : 0;
     shock.material.opacity = since < 1 ? 1 - since : 0;
     shock.scale.setScalar(1 + since * 14);
   };
 
   return {
     scene,
+    setCalm: (on) => (calm = Boolean(on) || reduced),
     screen: { mesh: wall, w: WALL.w, h: WALL.h },
     spots: {
       ...mansion.spots,

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 const made = [];
 vi.mock('./heroset', () => ({
   buildVenue: async () => {
-    const v = { scene: new THREE.Scene(), spots: {}, setPower: () => {}, dispose: vi.fn() };
+    const v = { scene: new THREE.Scene(), spots: {}, setPower: () => {}, setCalm: vi.fn(), dispose: vi.fn() };
     made.push(v);
     return v;
   },
@@ -59,5 +59,33 @@ describe('the party, kept or let go', () => {
     await vi.advanceTimersByTimeAsync(AWAY * 2);
     expect(made[1].dispose).not.toHaveBeenCalled();
     high.dispose();
+  });
+});
+
+describe('no flashing', () => {
+  beforeEach(() => {
+    made.length = 0;
+    vi.useFakeTimers();
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('tells the party when the switch is turned, and a party made later as it’s made', async () => {
+    const stage = stageAt('high');
+    stage.calm(true);
+    stage.start({ skip: true });
+    await settle();
+    expect(made[0].setCalm).toHaveBeenLastCalledWith(true);
+    stage.calm(false);
+    expect(made[0].setCalm).toHaveBeenLastCalledWith(false);
+    stage.dispose();
+  });
+
+  it('never flashes under reduced motion, whatever the switch says', async () => {
+    const stage = createHeroStage({ renderer: {}, camera: new THREE.PerspectiveCamera(), env: null, detail: 'high', reduced: true });
+    stage.start({ skip: true });
+    await settle();
+    stage.calm(false);
+    expect(made[0].setCalm).toHaveBeenLastCalledWith(true);
+    stage.dispose();
   });
 });

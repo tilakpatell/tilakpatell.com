@@ -130,6 +130,8 @@ const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k]
 
 // The shot of a beat, k of the way through it. `sets` places the station,
 // the steps and the hall: { station: [x, y, z], steps: [x, y, z], hall: [x, y, z] }
+// a standing person's eye over the station's platform (its top at y 0 in the set's frame)
+export const STATION_EYE = 1.62;
 const STAIR_S = 12; // s: the stair’s beat (rules/arrival.js’s BEATS, 116 to 128)
 
 export function shotFor(beat, k, { anchors = ANCHORS_A, route = routeOf(anchors.route), heightAt = () => 0, sets = {}, reduced = false } = {}) {
@@ -152,7 +154,9 @@ export function shotFor(beat, k, { anchors = ANCHORS_A, route = routeOf(anchors.
     // the station (world/arrival/station.js: the platform runs along +x, the train on its −z side,
     // Hagrid at its far end by the engine)
     case 'station':
-      return { at: add(S, [lerp(-18, -10, smooth(t)), lerp(4.6, 3.1, smooth(t)), lerp(10.5, 8.8, t)]), look: add(S, [lerp(9, 6, t), lerp(2.6, 2.1, t), -1.6]), fov: 46 };
+      // (a person's eye on the platform, between the trunks and the students, a long lens down it to the
+      // engine and its steam: it was 4.6 m up over the fence, the students small and the train cut at the frame)
+      return { at: add(S, [lerp(-17, -10, smooth(t)), STATION_EYE, lerp(4.6, 4.2, t)]), look: add(S, [lerp(10, 7, t), lerp(2.2, 1.9, t), lerp(-0.8, -1.2, t)]), fov: lerp(36, 40, smooth(t)) };
     case 'hagrid':
       return { at: add(S, [lerp(11.6, 12.3, smooth(t)), 1.42, 4.7]), look: add(S, [17.2, 2.2, 2.2]), fov: 40 };
     case 'platform':

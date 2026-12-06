@@ -11,9 +11,10 @@
 // WORK_AS: the yields' kind a thing works as (a lone rock as a field, a lone ice shard as an
 //   ice field, a mined-out moon's workings as a derelict)
 // createWork({ market, crew, room, areaOf, spill }) → {
-//   stow({ kind, id, sector, worked, name, at, toward }) → the line to say, or null for a kind
+//   stow({ kind, id, sector, worked, name, at, toward, size }) → the line to say, or null for a kind
 //     that gives no goods (or no market, no crew); `worked`: whether the visit's ledger paid
-//     this press (things/rules.js's act); `at` and `toward`: where it breaks loose, and which way
+//     this press (things/rules.js's act); `at` and `toward`: where it breaks loose, and which way;
+//     `size`: the rock's or the wreck's radius (spill's, with `rocky`: a rock's chip is drawn there)
 //   presses(id) → this visit's presses of a field so far }
 //   market(), crew(), room(): thunks (the scene's props.market, state.kind, state.core.hold);
 //   areaOf(cube) → the area (market/areas.js); spill({ at, goods, from, seed, toward }) → pieces
@@ -51,7 +52,7 @@ export function createWork({ market, crew, room, areaOf, spill }) {
   const worked = new Map(); // (each field's presses, this visit)
   let told = false; // (the first spill says how to gather it; the rest, what broke loose)
 
-  const stow = ({ kind, id, sector, worked: paid, name = null, at, toward = null }) => {
+  const stow = ({ kind, id, sector, worked: paid, name = null, at, toward = null, size = null }) => {
     const m = market();
     const as = WORK_AS[kind] ?? kind;
     if (!m || !crew() || !WORKS.includes(as)) return null;
@@ -72,7 +73,7 @@ export function createWork({ market, crew, room, areaOf, spill }) {
     worked.set(id, press + 1);
     if (!field) m.salvage(id);
     else if (press + 1 >= MINED_OUT) m.empty(id);
-    spill({ at, goods: got, from: { sector: cube, pocket: null }, seed: `${id}:${press}`, toward });
+    spill({ at, goods: got, from: { sector: cube, pocket: null }, seed: `${id}:${press}`, toward, size, rocky: field });
     const what = field ? (as === 'icefield' ? CARGO.ice : CARGO.ore) : CARGO.salvage;
     if (told) return `${what}: ${listOf(got)}.`;
     told = true;

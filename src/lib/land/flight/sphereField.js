@@ -8,7 +8,8 @@
 // ./field.js); the orbit map bakes it (./orbitMap.js). One field, both.
 //
 // A round spec: { id, seed: int32, type: family, biomes (roundBiomes),
-//   character: { kind, sea, peaks, rough? (the hills' scale, 1 when left out) }, round: { radius: metres, at: dir },
+//   character: { kind, sea, peaks, rough? (the hills' scale, 1 when left out), scale? (its shapes' size, 1) }, round: { radius: metres, at: dir },
+//   climate?: { frequency, octaves, stretch, patch?: { size: metres, amount } } (CLIMATE_SPHERE when it has no stretch),
 //   water: { kind, level, colour? } | null, pois: [{ id, name, kind, dir, at, r, edge }] }
 //
 // Pure: runs in Node and in a worker.
@@ -72,7 +73,18 @@ function build(spec) {
   const nt = noise3For(seed, { frequency: climate.frequency, octaves: climate.octaves });
   const nm = noise3For(seed + 1, { frequency: climate.frequency, octaves: climate.octaves });
   const stretch = (n) => clamp01(0.5 + n * 0.5 * climate.stretch);
-  const climateAt = ([x, y, z]) => [clamp01(0.55 * (1 - Math.abs(y)) + 0.45 * stretch(nt(x, y, z))), stretch(nm(x, y, z))];
+  // (a planet's own patchwork, where its spec asks for one: the climate stirred at `patch.size`
+  // metres by `patch.amount`, so its biomes break up within a few kilometres, not only across
+  // hundreds; ./biomeSets.js gives a generated planet its own)
+  const patch = climate.patch?.amount > 0 ? climate.patch : null;
+  const pt = patch && noise3For(seed + 11, { frequency: 1 / patch.size, octaves: 3 });
+  const pm = patch && noise3For(seed + 12, { frequency: 1 / patch.size, octaves: 3 });
+  const climateAt = patch
+    ? ([x, y, z]) => {
+        const [X, Y, Z] = [x * R, y * R, z * R];
+        return [clamp01(0.55 * (1 - Math.abs(y)) + 0.45 * stretch(nt(x, y, z)) + patch.amount * pt(X, Y, Z)), clamp01(stretch(nm(x, y, z)) + patch.amount * pm(X, Y, Z))];
+      }
+    : ([x, y, z]) => [clamp01(0.55 * (1 - Math.abs(y)) + 0.45 * stretch(nt(x, y, z))), stretch(nm(x, y, z))];
 
   const ground = groundOf({ ...character, wet: Boolean(spec.water) }, seed + 3, R);
   // (rounder than they were, four octaves at 850 m: the character's own layer carries the
@@ -127,7 +139,8 @@ function build(spec) {
     const g = { h: 0, w: weightsOf(dir), rock: 0, sed: 0 };
     g.h = levelled(dir, rawWith(dir, g.w, g), g);
     if (grain > 0) {
-      const keep = markFade(character.kind, grain);
+      // (a planet whose shapes stand wider has its marks wider too: ./characters.js's scale)
+      const keep = markFade(character.kind, grain / (character.scale ?? 1));
       g.rock *= keep;
       g.sed *= keep;
     }
