@@ -49,7 +49,7 @@ describe('the weather as nodes', () => {
       }
       w.dispose();
     }
-    // (the page's height times the cap: a speck is five pixels at 720p, where a mote at the lens was fifty)
-    expect(Math.round(720 * 0.9 * glsl.SHY.cap)).toBe(5);
+    // (the page's height times the cap: a speck is four pixels at 720p, where a mote at the lens was fifty)
+    expect(Math.round(720 * 0.9 * glsl.SHY.cap)).toBe(4);
   });
 });

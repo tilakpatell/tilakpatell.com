@@ -94,7 +94,7 @@ import { downAt } from './respawn';
 import { createSquash } from './squash';
 import { createKnocks, loosePlaces } from './knocks';
 import { wireImpacts } from '../../../lib/three/impacts';
-import { amountsFor } from './amounts';
+import { amountsFor, grassFaces, grassRoot } from './amounts';
 import { groundPainter, mapAreaOf } from './groundPaint';
 import { PROPS as GALAXY_PROPS, SCATTER as GALAXY_SCATTER } from './props';
 import { createPlacer } from './placer';
@@ -615,7 +615,7 @@ export async function create(canvas, ctx) {
   // draw, the patch going with you), standing on the ground map and its
   // colour, where the site grows it
   const grass = pieces.grass
-    ? createGrass({ ground: groundMap, wind, side: amounts.grass.side, size: amounts.grass.size, height: site.grass.h?.[1] ?? 0.5, width: site.grass.w ?? 0.05, root: 0.35 })
+    ? createGrass({ ground: groundMap, wind, side: amounts.grass.side, size: amounts.grass.size, height: site.grass.h?.[1] ?? 0.5, width: site.grass.w ?? 0.05, root: grassRoot(amounts.grass), faceCamera: grassFaces(amounts.grass) })
     : null;
   if (grass) scene.add(grass.mesh);
   const grassAt = new THREE.Vector3();

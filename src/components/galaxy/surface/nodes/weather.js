@@ -33,7 +33,7 @@ export const KINDS = {
   // sea spray, blown
   spray: { lines: false, count: 1400, box: [60, 12, 60], drop: [7, -0.4, 2], size: 0.06, color: '#e6f2ff', alpha: 0.5, wobble: 0.4, low: true },
   // pollen and seed fluff over a meadow, slow and sunlit (flora.js's air)
-  pollen: { lines: false, count: 650, box: [44, 10, 44], drop: [0.3, 0.06, 0.15], size: 0.04, color: '#fff1c4', alpha: 0.7, glow: 1.4, wobble: 1.5, shy: 1 },
+  pollen: { lines: false, count: 650, box: [44, 10, 44], drop: [0.3, 0.06, 0.15], size: 0.04, color: '#fff1c4', alpha: 0.5, glow: 1.4, wobble: 1.5, shy: 1 },
 };
 
 // What glints in the air (motes, pollen) is lit specks near the ground, and
@@ -43,7 +43,8 @@ export const KINDS = {
 // SHY.up[0] to SHY.up[1], the sine of how high over your eye it is), fades
 // out within SHY.near metres of the lens, and is never drawn wider than
 // SHY.cap of the page's height. A kind without is drawn as it was.
-export const SHY = { up: [0.08, 0.5], near: 2.5, cap: 0.008 };
+// (Pollen is fainter with it, 0.5 for 0.7: by day it is seen against haze.)
+export const SHY = { up: [0.02, 0.32], near: 2.5, cap: 0.006 };
 const shyOf = (k) => (k.shy ? { shy: k.shy, near: SHY.near, cap: SHY.cap } : { shy: 0, near: 0, cap: 1e3 });
 
 function layer(spec, { small, seed }) {
