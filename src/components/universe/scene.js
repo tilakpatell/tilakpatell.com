@@ -5698,9 +5698,10 @@ export async function create(canvas, ctx) {
     const dustWant = !reduced && flying() && !onFoot() && state.view !== 'map' ? 0.35 + 0.65 * clamp01(Math.abs(state.ship.speed) / SHIP.cruise) : 0;
     dustAmount += (dustWant - dustAmount) * clamp01(dt * 3);
     dust.update(camLocal, dustAmount, drawnAt);
-    belt.update(t, viewProj);
+    const beltFocal = size.h * drawnAt / (2 * tanHalf);
+    belt.update(t, viewProj, beltFocal);
     rim.group.visible = Math.hypot(camLocal.x, camLocal.z) > RIM.inner * 0.6; // (from deep inside the map its rocks are under a pixel: not drawn)
-    rim.update(t, viewProj);
+    rim.update(t, viewProj, beltFocal);
     // the cockpit over the world, once the camera's in the seat
     const showCab = Boolean(cab && cab.kind === state.kind && flying() && !onFoot() && seat.inside && !state.crash && blinkLook(state.cabB).shown);
     if (showCab) cabFrame(dt, t);
@@ -6850,6 +6851,8 @@ export async function create(canvas, ctx) {
       phone.dispose();
       // (its cube's target: on the runtime's renderer, which outlives the map)
       mapSky.dispose();
+      belt.dispose();
+      rim.dispose();
       novae.dispose();
       speedFx.dispose();
       traffic?.dispose();

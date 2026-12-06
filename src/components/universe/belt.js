@@ -11,7 +11,7 @@
 // stream past while you fly (and you can feel how fast you're going), fading
 // in from the box's edges so it never shows. One draw, moved on the GPU.
 //
-// createBelt({ small, band, seed, tones, scale, spin, count, tier }) → { group, rocks, hide(i), show(i), update(t, viewProjection?) }
+// createBelt({ small, band, seed, tones, scale, spin, count, tier }) → { group, rocks, hide(i), show(i), update(t, viewProjection?, focalPixels?), dispose() }
 // beltRocks({ small, band, seed, scale, count }) → where each of its rocks is (pure)
 // rock(seed, { craters }) → a lumpy rock's geometry, about a unit across
 //   (lib/three/rock; meteors.js uses it too)
@@ -19,6 +19,7 @@
 
 import * as THREE from 'three';
 import { drawBelt } from './beltCells';
+import { beltSurfaces } from './beltDetail';
 import { DUST_BOX, flightDust } from './flightDust';
 import { BELT } from './layout';
 import { rng, rock as shape, rockMaterial } from '../../lib/three/rock';
@@ -87,8 +88,9 @@ export function createBelt({ small = false, band = BELT, seed = 1977, tones = TO
   const rocks = beltRocks({ small, band, seed, scale, count, tones: tones.length });
   const mat = rockMaterial({ tier });
   mat.flatShading = false;
-  const shapes = [...[11, 23, 37].map((k) => rock(k + seed - 1977)), rock(53 + seed - 1977, { craters: true })];
-  return drawBelt(rocks, shapes, mat, tones, spin);
+  mat.vertexColors = true;
+  const { coarse, fine } = beltSurfaces(rock, seed);
+  return drawBelt(rocks, coarse, fine, mat, tones, spin, small || tier === 'low' ? 16 : 24);
 }
 
 const DUST_VERT = `
