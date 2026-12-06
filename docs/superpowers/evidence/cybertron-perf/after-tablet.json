@@ -1,0 +1,31 @@
+{
+ "rows": [
+  {
+   "tier": "mid",
+   "area": "iacon",
+   "calls": 75,
+   "triangles": 152642,
+   "meshes": 108,
+   "materials": 102,
+   "lights": 8,
+   "pictures": 155,
+   "over": 0,
+   "mb": 473.5,
+   "programs": 77,
+   "textures": 215,
+   "geometries": 115,
+   "slips": 0,
+   "seconds": 48.4,
+   "firstSeconds": 24.7,
+   "heldAtShow": 0,
+   "firstMB": 21.08,
+   "firstWorldMB": 12.65,
+   "loadedMB": 21.08,
+   "worldMB": 12.65,
+   "files": 16,
+   "changeHeld": 2,
+   "changeSlips": 0
+  }
+ ],
+ "leak": []
+}
