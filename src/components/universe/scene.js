@@ -3772,7 +3772,7 @@ export async function create(canvas, ctx) {
     // (in a ship: the speed against the boost's top, and the kills; on foot, neither)
     const s = c.flying && !c.onFoot ? state.ship : null;
     if (s) {
-      speedPart.v = s.speed;
+      speedPart.v = Number.isFinite(s.speed) ? s.speed : 0; // (never a NaN on the HUD)
       speedPart.boosting = Boolean(state.keys.boost || state.boostBtn) && s.speed > SHIP.cruise;
     }
     frame.speed = s ? speedPart : null;
