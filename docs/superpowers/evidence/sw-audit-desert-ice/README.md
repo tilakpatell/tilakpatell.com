@@ -52,11 +52,38 @@ Not touched: the site’s own battle on Hoth (`missions/assaults.js`), whose pos
 
 `lab/` scripts of the session (not committed) drove the page’s own hooks; a step is passed only when the quest moved on.
 
-(The table comes with the play-through on the merged code.)
+Played on the merged code (main with the shared engine’s fixes), at mid. “ok” is the quest moving on at that step; a `shoot` step’s enemies were read where they spawned, then the step skipped through the dev hook; a race’s gates were fed by the skip, not driven.
+
+| World | Quest | Result |
+|---|---|---|
+| Hoth | Find Commander Skywalker | done: mount the tauntaun, the first marker, the ice cave, the lightsaber, the shelter |
+| Hoth | Something out there | done: the probe droid, talked to where it roams |
+| Hoth | The first transport | done: the crates at the new pad, the run to ion control (190 m in 150 s), the cannon fired |
+| Tatooine | Shoot first | done: Greedo stood in his booth |
+| Tatooine | A fast ship | done: down into the game’s Docking Bay 94; the five troopers in at its north gate |
+| Tatooine | Womp rats | done twice: eight rats on the new canyon’s floor |
+| Tatooine | The canyon run | done: the landspeeder mounts and rides to the canyon’s mouth (the race skipped) |
+| Tatooine | Power converters | done: three converters at Tosche Station, fitted at the homestead’s vaporator |
+| Tatooine | The krayt dragon’s call | done: up on the new ridge (6.5 m), the howl, the droid, back to the farmhand |
+| Tatooine | An audience with Jabba | taken from Bib Fortuna and the first step done (before Jabba); the talk to Jabba did not register in three runs, and in the last run no prompt showed beside Bib or Boba at all |
+| Tatooine | Jabba pays | taken from Boba Fett, the Tuskens’ camp found and its five raiders spawned in it; the talk back to Boba in the palace did not register |
+
+The two that did not finish both end on a talk inside the palace zone, entered through the dev hook. Whether that is the harness (the palace’s people placed after a hook’s jump) or the game is not settled: a visitor walking in was not tried. It is written in the hand-off.
+
+The play-through also showed: the prompt read “Talk to the A farmhand” (people named by role now, without an article) and the rescued droid lay inside a tent’s solid (moved clear). Inside, the cantina and the palace draw whole: the palace’s corridor, guards and the throne at its end at 145 calls and 256k triangles.
 
 ## The counts
 
-(The counts come with galaxy-check on the merged code.)
+Draw calls and triangles at mid (the budget row is 500 calls and 1.5M triangles), software GL, the level pack loaded from the bucket:
+
+| World, view | Calls | Triangles | How |
+|---|---:|---:|---|
+| Tatooine, the landing | 715 | 1.70M | `galaxy-check.mjs` before main’s merge; the orchestrator measured 734 and 1.71M on today’s main |
+| Tatooine, round its places | 187 to 514 | 0.88M to 1.27M | `surface-shot.mjs`’s frame at each of nineteen views |
+| Hoth, round the landing | 963 to 1,297 | 1.10M to 1.72M | `surface-shot.mjs`’s frame at four views |
+| Tatooine, the palace inside | 145 | 0.26M | the zone, through the dev hook |
+
+Both are over the mid row with their packs, Hoth on calls at every view near the landing; the game’s level is most of it (`DIAG=1` on Tatooine gave the things, the placed lights’ group and the people as the biggest shares, but the run’s level never came in, so its split is not the pack world’s). The site’s own placed things after the audit: Tatooine 65 (432k triangles), Hoth 67 (526k, from 85 and 642k before: the second cannon, generator, trenches and turrets the game already draws are gone from the surface). A `galaxy-check.mjs` row on the merged code was taken twice and failed both times under four browsers’ load (Tatooine’s level never streamed in; Hoth’s warm-up frames did not come in 40 minutes): the session measuring the pack worlds’ draws (`claude/sw-engine-budgets`) holds the rows.
 
 ## What the engine does that a site cannot mend
 
