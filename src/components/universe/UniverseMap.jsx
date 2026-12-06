@@ -18,6 +18,7 @@ import { forgetMap, mapDrawing, mapLoading, mapProgress, mapReady } from '../../
 import { settle } from '../../lib/settle';
 import { RiShieldLine } from 'react-icons/ri';
 import PowerBar from './PowerBar';
+import SurveyRadar from './explore/SurveyRadar';
 // (the kit's parts by their files, not its index: the index brings the
 // Battlefront screens and their records, 260 KB of JSON parsed before the
 // map's first frame and never used on it; the kit's two sheets the index
@@ -97,6 +98,8 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [aim, setAim] = useState(null); // (the star the nose is on: the scene's word, aim.js; { id, name })
   const [hopping, setHopping] = useState(false);
+  const [scanPulse, setScanPulse] = useState(null);
+  const [scannerCooling, setScannerCooling] = useState(false);
   const [homeBy, setHomeBy] = useState(null); // (in a pocket of space, the Curve: there's a way home, the HUD's mark and U; the scene's wayHome)
   // (the settings and the hangar sit in the same place: one at a time)
   const openSettings = useCallback(
@@ -161,6 +164,12 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
     rebuild: `${universe ?? 'shared'}|${reduced ? 'still' : 'moving'}`,
     // (what the scene says comes out through the runtime's events: useWorld's, not a prop)
     onEvent: (e) => {
+      if (e.type === 'scan') {
+        setScanPulse(e);
+        setScannerCooling(true);
+      }
+      if (e.type === 'scannerReady') setScannerCooling(false);
+      if (e.type === 'surveyClear' || e.type === 'sector' || e.type === 'respawn' || (e.type === 'foot' && e.id === 'out')) setScanPulse(null);
       if (e.type === 'aim') setAim(e.id ? { id: e.id, name: e.name } : null);
       if (e.type === 'hopRoute') setHopping(e.active);
       if (e.type === 'landable') setLandable(e.id);
@@ -230,6 +239,9 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
   useEffect(() => {
     setOnFoot(false);
   }, [ship]);
+  useEffect(() => {
+    setScanPulse(null);
+  }, [on, reduced, ship]);
   // the ship's own model on its way as soon as the ship's known, beside the
   // map's code rather than after it, so the first frame has it (./shipLoad.js;
   // the scene takes it; a garage build has none)
@@ -396,16 +408,22 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
               {/* the flight HUD, the galaxy's own (the HUD kit's FlightHud): the stick's ring, the altitude, the cluster bottom
                   centre (the radar, the shields, the speed and the kills, the line picked, the target; health on foot), the law's
                   strip and the overlay, with the Citadel's siege, the prompt and the way in after it; the jump button; and the
-                  thumbs' grid (the world's own buttons first: the powers or abilities, the portal gun, the way out, the phone) */}
+                  thumbs' grid (the world's own buttons first: the powers or abilities, the way out, the phone) */}
               <FlightHud
                 hudRef={hud}
-                crosshair={<Reticle className="universe-foot-reticle" state={onFoot ? reticle : null} />}
+                crosshair={<>
+                  <Reticle className="universe-foot-reticle" state={onFoot ? reticle : null} />
+                  <span className="universe-flight-path"><i /><b>Brake</b></span>
+                </>}
                 stickRef={stick}
                 className="universe-cluster"
                 quiet={quiet}
                 foot={onFoot}
                 vitalsIcon={<RiShieldLine aria-hidden="true" />}
                 armsKeys
+                radarTools={record && !charting && !frozen && !hangar && (
+                  <SurveyRadar pulse={scanPulse} cooling={scannerCooling} onScan={() => view.current?.scan?.()} onCourse={(id) => view.current?.travel?.(id)} onDismiss={() => setScanPulse(null)} />
+                )}
                 // (a touch screen's powers and abilities are round buttons in the thumbs' grid)
                 powers={!onFoot && !touch && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={(slot) => view.current?.power?.(slot)} placement="cluster" picks={powerPicks} carry={skillFx?.carry} />}
                 // (on foot: your crew member's two abilities, G and V; the scene writes their names and cooldowns)
@@ -441,20 +459,12 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 jump={jump}
                 // (in the Curve: the way back to the universe, its portal home; U, or this mark)
                 home={homeBy ? { name: WAY_HOME.name, label: WAY_HOME.label, accent: '#ffd27a', onPress: () => view.current?.travel?.(view.current.wayHome?.()) } : null}
-                controls={buttons}
+                controls={touch ? buttons : null}
                 onThumbsFit={refit}
                 thumbs={
                   <>
                     {!onFoot && touch && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={(slot) => view.current?.power?.(slot)} picks={powerPicks} carry={skillFx?.carry} />}
                     {onFoot && touch && <Abilities slots={FOOT_ABILITIES} rootRef={abilitiesEl} onPress={(slot, down) => view.current?.ability?.(slot, down)} />}
-                    {/* Rick's portal gun, in any ship: a portal ahead, to his dimension or home (gunPortal.js) */}
-                    {!onFoot && (
-                      <button type="button" className="universe-portalgun" onPointerDown={(e) => (e.preventDefault(), view.current?.portalGun?.())} onContextMenu={(e) => e.preventDefault()} title="Rick’s portal gun: a portal ahead, to his dimension (or home)">
-                        <i className="universe-portalgun-swirl" aria-hidden="true" />
-                        <span className="universe-portalgun-label">Portal</span>
-                        <kbd aria-hidden="true">P</kbd>
-                      </button>
-                    )}
                     {onFoot && (
                       <button type="button" className="universe-out" onPointerDown={(e) => (e.preventDefault(), view.current?.out?.())} onContextMenu={(e) => e.preventDefault()}>
                         Board

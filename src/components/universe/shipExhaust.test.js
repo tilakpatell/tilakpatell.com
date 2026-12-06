@@ -115,21 +115,24 @@ describe('the player ship’s exhaust on the flight maps', () => {
     const { pivot, group, exhaust, engines, model, frame } = fixture();
     exhaust.mount('cruiser', model);
     const stand = exhaust.meshes[0];
-    const can = new THREE.Group();
-    const canParent = new THREE.Group();
-    pivot.add(canParent);
-    canParent.rotation.y = 0.4;
-    can.position.set(0.08, 0.02, 0.15);
-    canParent.add(can);
-    // (from just inside the can, not off its back: a flame from its back shows a gap)
-    const mouth = pivot.worldToLocal(can.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(0, 0, -0.008));
-    exhaust.mounted([can]);
+    // (the mounted model's glows, a can's radius behind each can's back rim and off its axis, inboard and up)
+    const cans = [-1, 1].map((side) => {
+      const can = new THREE.Group();
+      can.position.set(side * 0.1143, 0.0174, 0.1708);
+      pivot.add(can);
+      return can;
+    });
+    exhaust.mounted(cans);
     exhaust.fit({ nozzles: [[-0.05, 0, 0.13]], boosterColor: '#ffff00' });
     exhaust.set(1, 1);
     frame();
     expect(stand.parent).toBeNull();
-    expect(engines.flames.count).toBe(2);
-    expect(new THREE.Vector3().setFromMatrixPosition(instance(engines.flames, 0)).distanceTo(mouth)).toBeLessThan(1e-5);
+    expect(engines.flames.count).toBe(3);
+    // each flame from just inside its can's back rim, on the can's axis (the rim's middle, measured on the model)
+    for (const [i, side] of [[0, -1], [1, 1]]) {
+      const mouth = pivot.localToWorld(new THREE.Vector3(side * 0.1219, 0.0094, 0.1459 - 0.004));
+      expect(new THREE.Vector3().setFromMatrixPosition(instance(engines.flames, i)).distanceTo(mouth)).toBeLessThan(1e-4);
+    }
 
     const old = exhaust.meshes;
     const disposed = old.map((holder) => {

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { HashRouter, Route, Routes, useLocation, useNavigationType } from 'react-router-dom';
 import { ThemeProvider } from './theme/ThemeProvider';
 import { markPages } from './lib/pages';
@@ -14,8 +14,6 @@ import Footer from './components/Footer';
 import ScrollSaber from './components/ScrollSaber';
 import Guide from './components/Guide';
 import TourHost from './components/tour/TourHost';
-// the front door's welcome, quick tour, crawl and cockpit, the universe made behind them
-import Launch from './components/launch/Launch';
 // fetches the 3D jump ahead of time (the intro's, and three.js once a page has it)
 import './components/hyperspace3d/load';
 import { audioContext } from './lib/audio';
@@ -24,7 +22,6 @@ import { VISITED_KEY, addVisited } from './lib/visited';
 import { isPaletteKey } from './lib/palette';
 import { guideKeyFor } from './components/guide/routes';
 import { jumpFrom, jumpStyle, warmJump } from './components/jumps/styles';
-import WorldGate from './components/worlds/WorldGate';
 import Ambience from './components/ambience/Ambience';
 import { categoryAt, isFeedMove } from './components/feed/feed';
 import SettingsHost from './components/settings/SettingsHost';
@@ -35,6 +32,8 @@ import { handheld } from './lib/handheld';
 
 // Feed.jsx, named in full: feed.js sits beside it, and a case-blind disk
 // (Windows, macOS) would pick that
+const Launch = lazy(() => import('./components/launch/Launch'));
+const WorldGate = lazy(() => import('./components/worlds/WorldGate'));
 const Feed = lazy(() => import('./components/feed/Feed.jsx'));
 const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
 const Caribbean = lazy(() => import('./pages/Caribbean'));
@@ -279,7 +278,18 @@ const fetchPages = () => {
 // (at the front door, after this long if nothing's asked for them sooner)
 const PAGES_LATER_MS = 20000;
 
+// A foldable can cross the phone threshold while the site is open.
+function watchScreen(changed) {
+  window.addEventListener('resize', changed);
+  return () => window.removeEventListener('resize', changed);
+}
+
+function Gate({ pathname, children }) {
+  return bigScreenOnly(pathname) ? <WorldGate pathname={pathname}>{children}</WorldGate> : children;
+}
+
 function Shell() {
+  const phone = useSyncExternalStore(watchScreen, handheld, handheld);
   const { pathname } = useLocation();
   const page = pageKey(pathname);
   const firstPage = useRef(page);
@@ -337,8 +347,7 @@ function Shell() {
           <Suspense fallback={<div className="min-h-[100svh]" data-fallback />}>
             <Handheld pathname={pathname}>
             <div key={page} className="page-enter">
-              {/* a world on a phone (or with Data Saver, or short of space) asks before it downloads its 3D */}
-              <WorldGate pathname={pathname}>
+              <Gate pathname={pathname}>
               <Routes>
                 <Route path="/" element={<Front />} />
                 {/* the portfolio: six pages, one feed */}
@@ -383,7 +392,7 @@ function Shell() {
                 <Route path="/stream" element={<StreamView />} />
                 <Route path="*" element={<NotFound />} />
               </Routes>
-              </WorldGate>
+              </Gate>
             </div>
             </Handheld>
           </Suspense>
@@ -396,7 +405,7 @@ function Shell() {
       <Lightspeed />
       <PaletteHost />
       <SettingsHost />
-      {!handheld() && <Launch />}
+      {!phone && <Suspense fallback={null}><Launch /></Suspense>}
     </OnlineProvider>
     </SkillsProvider>
     </EconomyProvider>

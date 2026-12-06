@@ -402,6 +402,20 @@ export default function Galaxy() {
         leave(to, { land: true });
         return;
       }
+      // (a surface drawn on another renderer than the galaxy's can't be made behind it: the galaxy draws classic
+      // and the surfaces on the node renderer, and the canvas changing under the dive failed the runtime, the
+      // landing stuck at its loading screen. The dive is flown here, and the route mounts the surface after it)
+      if (!runtime().canHandOver(surfaceModule)) {
+        setLeaving({ to, land: true, dive: true });
+        new Promise((r) => {
+          dove.current = r;
+          if (!view.current.dive()) r(); // (a dive it can't make: straight down)
+          timer.current = setTimeout(r, DIVE_MAX); // (a dive that never ends still lands)
+        }).then(() => {
+          if (alive.current) navigate(to);
+        });
+        return;
+      }
       // the surface made and sent to the graphics chip first, behind the
       // landing's loading screen, with the ship holding where it is; then the
       // dive, which has nothing left to load (built behind it, the dive

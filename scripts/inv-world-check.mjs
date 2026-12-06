@@ -21,11 +21,11 @@ const H = Number(process.env.H ?? 540);
 const Q = process.env.Q ?? 'low';
 // (BASE: another dev server than the default one, e.g. a worktree's own port)
 const BASE = process.env.BASE ?? 'http://localhost:5173';
-const URL = `${BASE}/?universe=on&quality=${Q}#/invincible`;
+const URL = `${BASE}/?quality=${Q}#/invincible`;
 const chrome = process.env.CHROME ?? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
 const browser = await chromium.launch({ executablePath: chrome, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = [];
-const ctx = await browser.newContext({ viewport: { width: W, height: H }, hasTouch: W < 600, isMobile: W < 600 });
+const ctx = await browser.newContext({ viewport: { width: W, height: H } });
 await ctx.addInitScript(([q, intro]) => {
   window.localStorage.setItem('tp-intro', '1');
   // (the bare word, as lib/gpu.js keeps it: quoted, it reads as auto, and a

@@ -465,6 +465,29 @@ describe('createRuntime', () => {
     expect(rt.status).toBe('on');
   });
 
+  it('a handover to a world on another kind of backend is refused, and the old world draws on (the galaxy landing on a nodes surface)', async () => {
+    const { rt, loop, makeBackend } = make();
+    const galaxy = fakeWorld({ wants: () => true });
+    await rt.mount({ id: 'galaxy', create: () => galaxy }, {}, fakeHost());
+    loop.tick(0);
+    const surface = { id: 'surface', shading: 'nodes', create: vi.fn(() => fakeWorld()) };
+    expect(rt.canHandOver(surface)).toBe(false);
+    expect(rt.canHandOver({ id: 'classic', create: () => fakeWorld() })).toBe(true);
+    expect(await rt.handover(surface, {}, fakeHost())).toBe(false);
+    // (nothing touched: the same backend, no new one asked for, nothing made)
+    expect(makeBackend).toHaveBeenCalledTimes(1);
+    expect(rt.gfx.dispose).not.toHaveBeenCalled();
+    expect(surface.create).not.toHaveBeenCalled();
+    loop.tick(16);
+    loop.tick(32);
+    expect(rt.status).toBe('on');
+    expect(rt.current.module.id).toBe('galaxy');
+    expect(galaxy.draw).toHaveBeenCalledTimes(3);
+    // (a mount of it is how it comes up)
+    expect(await rt.mount(surface, {}, fakeHost())).toBe(true);
+    expect(makeBackend.mock.calls.map((c) => c[0])).toEqual(['webgl', 'nodes-webgl']);
+  });
+
   it('a handover says whether its world is the one drawing now', async () => {
     const { rt, loop } = make();
     await rt.mount({ id: 'old', create: () => fakeWorld() }, {}, fakeHost());
