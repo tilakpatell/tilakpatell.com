@@ -322,6 +322,17 @@ describe('what a player trips over', () => {
     expect(sim.hud().target.label).toBe('Grimlock');
   });
 
+  it('calls Megatron’s foes Autobots, and Optimus’s Decepticons', () => {
+    const kaon = createSim({ area: 'kaon' });
+    take(kaon, 'soundwave');
+    goTo(kaon, 0, 20);
+    expect(kaon.hud().target).toMatchObject({ label: 'Autobot', foe: true });
+    const iacon = createSim();
+    take(iacon, 'grimlock');
+    goTo(iacon, 0, 300);
+    expect(iacon.hud().target).toMatchObject({ label: 'Decepticon', foe: true });
+  });
+
   it('points at the bridge when everything here is done and there is more through it', () => {
     const sim = createSim({ done: MISSIONS.filter((m) => m.from === 'iacon').map((m) => m.id) });
     expect(sim.hud().offers).toHaveLength(0);
@@ -372,5 +383,15 @@ describe('what a player trips over', () => {
     expect(sim.player.dead).toBe(false);
     expect(Math.hypot(sim.player.x - 0, sim.player.z - 300)).toBeLessThan(50);
     expect(sim.missions).toMatchObject({ active: 'hold-gates', step: 2 });
+    // (and a moment to find his feet: got up among the same guns, he went
+    // straight down again, and again)
+    sim.shots.push({ from: 'enemy', by: e.id, x: sim.player.x, y: sim.player.y + 5, z: sim.player.z - 3, vx: 0, vy: 0, vz: 60, ttl: 1, damage: 20 });
+    tick(sim, {}, 0.2);
+    expect(sim.player.hp).toBe(sim.player.maxHp);
+    sim.enemies.length = 0;
+    tick(sim, {}, 3);
+    sim.shots.push({ from: 'enemy', by: e.id, x: sim.player.x, y: sim.player.y + 5, z: sim.player.z - 3, vx: 0, vy: 0, vz: 60, ttl: 1, damage: 20 });
+    tick(sim, {}, 0.2);
+    expect(sim.player.hp).toBeLessThan(sim.player.maxHp);
   });
 });

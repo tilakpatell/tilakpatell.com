@@ -236,8 +236,11 @@ function World({ gl, setGl, side }) {
       c.view.pitch = Math.max(-0.7, Math.min(0.55, c.view.pitch - e.movementY * LOOK));
       c.lastLook = performance.now();
     };
+    // (Esc with the mouse held is the browser's: it lets the pointer go and
+    // no key is heard. Let go as Esc does, keys and all: one held then stayed
+    // held, its keyup unheard, and he walked on by himself at the next click)
     const lockChange = () => {
-      if (!document.pointerLockElement && !touch) setPlaying(false);
+      if (!document.pointerLockElement && !touch) stopPlaying();
     };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
@@ -274,11 +277,20 @@ function World({ gl, setGl, side }) {
     if (e.pointerType === 'mouse' && e.button === 0) ctl.current.mouseFire = false;
     if (ctl.current.drag?.id === e.pointerId) ctl.current.drag = null;
   };
-  const onWheel = (e) => {
-    if (!playing) return;
-    const v = ctl.current.view;
-    v.zoom = Math.max(0.55, Math.min(1.8, v.zoom * (1 + Math.sign(e.deltaY) * 0.08)));
-  };
+  // (heard on the canvas itself, not through React, whose wheel is passive:
+  // playing, the wheel is the camera's, and the page under the world stays
+  // where it is; it scrolled the world out of sight and stopped it)
+  useEffect(() => {
+    const el = canvas.current;
+    if (!playing || !el) return undefined;
+    const onWheel = (e) => {
+      e.preventDefault();
+      const v = ctl.current.view;
+      v.zoom = Math.max(0.55, Math.min(1.8, v.zoom * (1 + Math.sign(e.deltaY) * 0.08)));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [playing]);
 
   // ── a bridge crossed ──
   const cross = useCallback(
@@ -292,12 +304,19 @@ function World({ gl, setGl, side }) {
       s.enter(to, at);
       ctl.current.view.yaw = s.player.yaw;
       save();
-      await api.current?.setArea(s.area);
-      setToast({ title: s.area.name, text: { iacon: 'Iacon, in the last days of the war', kaon: 'Kaon, the Decepticons’ capital', base: 'Omega One, outside Jasper, Nevada' }[to] ?? 'The desert outside Jasper' });
-      setFade(null);
-      crossing.current = false;
+      // (whatever the far side's load does, the world is let go again: it holds while this is set)
+      try {
+        await api.current?.setArea(s.area);
+        setToast({ title: s.area.name, text: { iacon: 'Iacon, in the last days of the war', kaon: 'Kaon, the Decepticons’ capital', base: 'Omega One, outside Jasper, Nevada' }[to] ?? 'The desert outside Jasper' });
+      } catch (e) {
+        if (import.meta.env.DEV) console.error(e);
+        setGl('failed');
+      } finally {
+        setFade(null);
+        crossing.current = false;
+      }
     },
-    [save],
+    [save, setGl],
   );
 
   // (in development: window.__CY__.go('base') crosses to a place)
@@ -495,7 +514,7 @@ function World({ gl, setGl, side }) {
 
   return (
     <section ref={box} className="cyw" data-travellers data-playing={playing ? '' : undefined} aria-label={`Cybertron: walk and drive as ${SIDES[playingSide].name}`}>
-      <canvas ref={canvas} className="cyw-canvas" tabIndex={-1} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onWheel={onWheel} onContextMenu={(e) => e.preventDefault()} />
+      <canvas ref={canvas} className="cyw-canvas" tabIndex={-1} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onContextMenu={(e) => e.preventDefault()} />
       {gl !== 'on' && (
         <div className="cyw-loading" role="status">
           <span className="cyw-spinner" aria-hidden="true" />
@@ -646,6 +665,7 @@ function World({ gl, setGl, side }) {
               t.y = e.clientY;
             }}
             onPointerUp={() => (ctl.current.touchLook = null)}
+            onPointerCancel={() => (ctl.current.touchLook = null)}
           />
           <div className="cyw-buttons">
             <TouchButton className="cyw-fire" {...hold('touchFire')}>

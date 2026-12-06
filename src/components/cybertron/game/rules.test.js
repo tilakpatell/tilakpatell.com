@@ -283,6 +283,33 @@ describe('shots', () => {
     expect(hits[0].target).toBe(t);
   });
 
+  // (found by playing: a foe strafing at its range, 45 m off, was hit by 2
+  // shots in 95; the guns aimed themselves at where it was)
+  it('lead a target that is moving across, so held fire lands', () => {
+    const world = buildWorld({ ...AREA, solids: [] });
+    const p = newPlayer(AREA);
+    settle(p, world);
+    const t = target(-8, 45, { vx: 4.5, vz: 0 });
+    const shots = [];
+    let hits = 0;
+    for (let f = 0; f < 120; f++) {
+      p.cooldown = Math.max(0, p.cooldown - 1 / 60);
+      t.x += t.vx / 60;
+      shots.push(...fire(p, [t], { yaw: Math.atan2(t.x - p.x, t.z - p.z), pitch: 0 }));
+      hits += stepShots(shots, 1 / 60, world, [t]).length;
+    }
+    expect(hits).toBeGreaterThanOrEqual(6);
+  });
+
+  it('says how fast each Decepticon is going, for the guns to lead it', () => {
+    const world = buildWorld({ ...AREA, solids: [] });
+    const p = { ...newPlayer(AREA), grounded: true };
+    const e = newEnemy('trooper', 0, 40);
+    for (let f = 0; f < 30; f++) stepEnemies([e], p, 1 / 60, world, () => 0.5);
+    expect(e.state).toBe('strafe');
+    expect(Math.hypot(e.vx, e.vz)).toBeCloseTo(ENEMY_KINDS.trooper.speed * 0.6, 0);
+  });
+
   it('are stopped by a wall', () => {
     const world = buildWorld(AREA);
     const p = newPlayer(AREA);

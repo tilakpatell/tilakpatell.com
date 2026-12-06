@@ -517,10 +517,18 @@ export function fire(p, targets, aim) {
     let uy = dy;
     let uz = dz;
     if (best) {
-      const tx = best.x - x;
+      // (at where it will be when the shot gets there, going as it is: one
+      // strafing at its range was past the shot's line before it arrived)
+      let tx = best.x - x;
       const ty = chest(best) - y;
-      const tz = best.z - z;
-      const d = Math.hypot(tx, ty, tz);
+      let tz = best.z - z;
+      let d = Math.hypot(tx, ty, tz);
+      for (let pass = 0; pass < 2; pass++) {
+        const t = d / SHOT.speed;
+        tx = best.x + (best.vx ?? 0) * t - x;
+        tz = best.z + (best.vz ?? 0) * t - z;
+        d = Math.hypot(tx, ty, tz);
+      }
       [ux, uy, uz] = [tx / d, ty / d, tz / d];
     }
     return { from: 'player', x, y, z, vx: ux * SHOT.speed, vy: uy * SHOT.speed, vz: uz * SHOT.speed, ttl: SHOT.ttl, damage: vehicle ? SHOT.vehicleDamage : SHOT.robotDamage };
@@ -612,6 +620,20 @@ export function stepEnemies(enemies, player, dt, world, rand = Math.random, toke
   const events = [];
   dt = Math.min(Math.max(dt, 0), MAX_DT);
   tokens?.audit(dt, (id) => enemies.some((o) => o.id === id && !o.dead));
+  // (where each was, to say after how fast it went: the guns lead by it)
+  for (const e of enemies) {
+    e.px = e.x;
+    e.pz = e.z;
+  }
+  stepEach(enemies, player, dt, world, rand, tokens, shots, events);
+  for (const e of enemies) {
+    e.vx = dt > 0 && !e.dead ? (e.x - e.px) / dt : 0;
+    e.vz = dt > 0 && !e.dead ? (e.z - e.pz) / dt : 0;
+  }
+  return { shots, events };
+}
+
+function stepEach(enemies, player, dt, world, rand, tokens, shots, events) {
   for (const e of enemies) {
     if (e.dead) continue;
     const k = ENEMY_KINDS[e.kind];
@@ -724,7 +746,6 @@ export function stepEnemies(enemies, player, dt, world, rand = Math.random, toke
       e.cooldown = k.cooldown * (0.8 + 0.4 * rand());
     }
   }
-  return { shots, events };
 }
 
 // A Decepticon in his other form: straight at Optimus and on past him (he

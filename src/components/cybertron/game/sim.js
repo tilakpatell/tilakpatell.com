@@ -25,6 +25,7 @@ const MODEL = {
 };
 
 const RESPAWN = 3; // seconds down before Optimus is back on his feet
+const SAFE = 2.5; // …and seconds nothing hurts him once he is: he gets up where he fell, among the same guns
 
 export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], active = null, step: at = 0, energon = 0, rand = Math.random } = {}) {
   const missions = newMissions();
@@ -50,6 +51,7 @@ export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], 
     near: null, // what E would do here
     exit: null, // a bridge stepped into: { to, at } until the page takes you through
     down: 0, // seconds left lying there after being shot down
+    safe: 0, // seconds left of that
     rally: null, // where he gets back up: where the step being played here began
     clock: 0,
     kills: 0,
@@ -159,6 +161,7 @@ export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], 
         const at = (here(currentStep()) && sim.rally) || sim.area.spawn;
         Object.assign(p, newPlayer(sim.area, at), { energon: p.energon });
         p.y = sim.world.floorAt(at.x, at.z, 50, 60);
+        sim.safe = SAFE;
         out.push({ type: 'respawn' });
       }
     }
@@ -192,7 +195,9 @@ export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], 
       }
     }
     const me = playerTarget();
+    sim.safe = Math.max(0, sim.safe - dt);
     for (const h of stepShots(theirs, dt, sim.world, [me])) {
+      if (sim.safe > 0) continue;
       out.push({ type: 'hitMe', x: h.shot.x, y: h.shot.y, z: h.shot.z });
       for (const e of damage(p, h.shot.damage)) {
         out.push(e);
@@ -312,7 +317,8 @@ export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], 
         target = best ? { x: best.x, z: best.z, label: best.kind === 'matrix' ? 'The Matrix' : best.kind === 'relic' ? 'The relic' : 'Energon' } : null;
       } else if (step.type === 'clear' || step.type === 'defeat') {
         const best = sim.enemies.filter((e) => !e.dead).sort((a, b) => far(a) - far(b))[0];
-        target = best ? { x: best.x, z: best.z, label: ENEMY_KINDS[best.kind]?.name ?? 'Decepticon', foe: true } : null;
+        // (by name if it has one; else by its side: Megatron's foes are Autobots)
+        target = best ? { x: best.x, z: best.z, label: ENEMY_KINDS[best.kind]?.name ?? (sim.area.side === 'decepticon' ? 'Autobot' : 'Decepticon'), foe: true } : null;
       }
     }
     const count = step && (step.type === 'collect' || step.type === 'clear') ? `${missions.count}/${step.count}` : step?.type === 'drive' ? `${missions.count}/${step.gates.length}` : null;

@@ -187,9 +187,11 @@ export const IACON = {
     [80, 150],
     [-60, -260],
     [60, -350],
-    [-300, -150],
+    // (on the pad, well clear of the bridge on it: a truck after this one
+    // was driven to Earth in the middle of the run)
+    [-266, -172],
   ]
-    .map(([x, z], i) => ({ id: `iacon-energon-${i}`, kind: 'energon', x, y: x === -300 ? 1 : 0, z }))
+    .map(([x, z], i) => ({ id: `iacon-energon-${i}`, kind: 'energon', x, y: Math.hypot(x - PAD.x, z - PAD.z) < PAD.r ? 1 : 0, z }))
     // the Matrix of Leadership, on the Hall's steps while its mission's on
     .concat([{ id: 'iacon-matrix', kind: 'matrix', x: 0, y: 0, z: -336, mission: 'matrix' }]),
   exits: [{ id: 'space-bridge', x: PAD.x, z: PAD.z, r: 10, to: 'base', at: 'bridge', label: 'Space bridge to Earth' }],
