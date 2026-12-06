@@ -14,9 +14,10 @@
 // person: ./herofolk.js's row ({ x, y, z, face, kind, seed, walkT, scale })
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { poseOf } from './hero';
 import { paint } from './herokit';
+import { indexedPiece } from './heroshapes';
 
 export const LOOK = {
   skin: 0x8f5a38,
@@ -77,12 +78,18 @@ function paisley() {
 const lathe = (pts, segs = 20) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), segs);
 // a blob of curls: a ball pushed out and in by a few waves
 function curls(r, detail, seed) {
-  const g = new THREE.IcosahedronGeometry(r, detail);
+  // Hair is solid colour, so there is no texture seam to keep between faces.
+  const source = new THREE.IcosahedronGeometry(r, detail);
+  source.deleteAttribute('normal');
+  source.deleteAttribute('uv');
+  const g = mergeVertices(source);
+  source.dispose();
   const p = g.attributes.position;
   const v = new THREE.Vector3();
+  const n = new THREE.Vector3();
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
-    const n = v.clone().normalize();
+    n.copy(v).normalize();
     const k = 1 + 0.09 * Math.sin(n.x * 17 + seed) * Math.sin(n.y * 13 + seed * 2) + 0.06 * Math.sin(n.z * 23 + n.x * 9 + seed * 3);
     p.setXYZ(i, v.x * k, v.y * k, v.z * k);
   }
@@ -93,11 +100,6 @@ const tube = (pts, r) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.m
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const sphere = (r, w = 12, h = 10) => new THREE.SphereGeometry(r, w, h);
 const at = (g, x, y, z, rx = 0, ry = 0, rz = 0) => g.rotateX(rx).rotateY(ry).rotateZ(rz).translate(x, y, z);
-const plainOf = (g) => {
-  const out = g.index ? g.toNonIndexed() : g;
-  for (const name of Object.keys(out.attributes)) if (!['position', 'normal', 'uv'].includes(name)) out.deleteAttribute(name);
-  return out;
-};
 
 export function createHeroBody() {
   const own = [];
@@ -131,7 +133,7 @@ export function createHeroBody() {
     const byMat = new Map();
     for (const [geo, mat] of parts) {
       if (!byMat.has(mat)) byMat.set(mat, []);
-      byMat.get(mat).push(plainOf(geo));
+      byMat.get(mat).push(indexedPiece(geo));
     }
     for (const [mat, list] of byMat) {
       const mesh = new THREE.Mesh(keep(mergeGeometries(list, false)), mat);
@@ -201,7 +203,7 @@ export function createHeroBody() {
     [at(new THREE.CylinderGeometry(0.043, 0.048, 0.12, 12), 0, -0.08, -0.01), M.skin],
     ...[-1, 1].map((s) => [at(sphere(0.038).scale(1, 0.85, 0.7), s * 0.052, -0.005, 0.064), M.skin]),
     ...[-1, 1].map((s) => [at(sphere(0.028).scale(0.42, 1, 0.72), s * 0.093, 0.045, 0), M.skin]),
-    [at(new THREE.ConeGeometry(0.017, 0.05, 8).rotateX(Math.PI / 2 + 0.35), 0, 0.045, 0.102), M.skin],
+    [at(sphere(0.017, 16, 10).scale(0.8, 1.55, 1.4), 0, 0.045, 0.107, -0.22), M.skin],
     [at(sphere(0.019).scale(1.35, 0.72, 0.85), 0, 0.022, 0.1), M.skin],
     // the eyes, the brows, the moustache, the half-smile
     ...[-1, 1].flatMap((s) => [
