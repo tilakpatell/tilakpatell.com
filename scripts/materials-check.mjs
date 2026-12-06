@@ -511,7 +511,7 @@ try {
               const btn = [...document.querySelectorAll('.universe-market-rows li[data-good="food"] button')].find((b) => /^Sell ·/.test(b.textContent));
               const t0 = performance.now();
               btn.click();
-              const tick = () => (document.querySelector('.universe-market-answer') && performance.now() - t0 < 10000 ? requestAnimationFrame(tick) : done(performance.now() - t0));
+              const tick = () => (document.querySelector('.universe-market-answer') && performance.now() - t0 < 10000 ? window.requestAnimationFrame(tick) : done(performance.now() - t0));
               setTimeout(tick, 100);
             }),
         );
