@@ -23,6 +23,7 @@ import { TILE_X, buildFixtures } from './fixtures';
 import { makeFurnish } from './furnish';
 import { buildRestrooms } from './restrooms';
 import * as art from './art';
+import { EXITS, FACE, OFF, PICTURES, PLATES, hang } from './signs';
 import { sharpen } from '../../../lib/three/textures';
 
 const canvas = (w, h) => {
@@ -85,7 +86,9 @@ function logoTex(dark = false) {
   x.fillText('Paper Company, Inc.', 512, 236);
   return texOf(c);
 }
-function plateTex(lines, { bg = '#2a2c30', fg = '#e9e6dc', w = 512, h = 160, size = 52, font = 'Arial, sans-serif' } = {}) {
+// (the lettering as big as fits: its lines stacked in the plate's height,
+// the widest of them in its width, a margin all round)
+function plateTex(lines, { bg = '#2a2c30', fg = '#e9e6dc', w = 512, h = 160, font = 'Arial, sans-serif' } = {}) {
   const c = canvas(w, h);
   const x = c.getContext('2d');
   x.fillStyle = bg;
@@ -93,9 +96,19 @@ function plateTex(lines, { bg = '#2a2c30', fg = '#e9e6dc', w = 512, h = 160, siz
   x.fillStyle = fg;
   x.textAlign = 'center';
   x.textBaseline = 'middle';
+  const scale = (i) => (i ? 0.55 : 1);
+  const tall = lines.reduce((a, _, i) => a + scale(i) * 1.05, 0);
+  let size = (h * 0.74) / tall;
+  for (const [i, l] of lines.entries()) {
+    x.font = `${i ? '' : 'bold '}${size * scale(i)}px ${font}`;
+    size = Math.min(size, (size * (w * 0.86)) / Math.max(1, x.measureText(l).width));
+  }
+  let y = h / 2 - (tall * size) / 2;
   lines.forEach((l, i) => {
-    x.font = `${i ? '' : 'bold '}${i ? size * 0.55 : size}px ${font}`;
-    x.fillText(l, w / 2, h / 2 + (i - (lines.length - 1) / 2) * size * 0.95);
+    x.font = `${i ? '' : 'bold '}${size * scale(i)}px ${font}`;
+    y += (scale(i) * size * 1.05) / 2;
+    x.fillText(l, w / 2, y);
+    y += (scale(i) * size * 1.05) / 2;
   });
   return texOf(c);
 }
@@ -405,11 +418,21 @@ export async function buildSet(kit, props, { tier = 'high' } = {}) {
   const T = 0.12;
   const wallGeos = [];
   const skirts = [];
+  // (a run is carried half its thickness past each end, to close the corner
+  // it meets, but not into a doorway: there it ended a hand into the
+  // opening, past the frame)
+  const doorEnds = DOORS.flatMap((d) => (d.along === 'x' ? [[d.x - d.w / 2, d.z], [d.x + d.w / 2, d.z]] : [[d.x, d.z - d.w / 2], [d.x, d.z + d.w / 2]]));
+  const past = (x, z, thick) => (doorEnds.some(([a, b]) => Math.abs(a - x) < 1e-4 && Math.abs(b - z) < 1e-4) ? 0 : thick / 2);
   const run = ([x0, z0, x1, z1], y0 = 0, y1 = CEILING, list = wallGeos, thick = T) => {
-    const len = Math.hypot(x1 - x0, z1 - z0) + thick;
-    const g = new THREE.BoxGeometry(len, y1 - y0, thick);
-    if (Math.abs(x1 - x0) < 1e-6) g.rotateY(Math.PI / 2);
-    g.translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    const l = Math.hypot(x1 - x0, z1 - z0);
+    const e0 = past(x0, z0, thick);
+    const e1 = past(x1, z1, thick);
+    const g = new THREE.BoxGeometry(l + e0 + e1, y1 - y0, thick);
+    const vertical = Math.abs(x1 - x0) < 1e-6;
+    if (vertical) g.rotateY(Math.PI / 2);
+    // (its middle moved toward the end carried further)
+    const k = (e1 - e0) / 2 / Math.max(l, 1e-6);
+    g.translate((x0 + x1) / 2 + (x1 - x0) * k, (y0 + y1) / 2, (z0 + z1) / 2 + (z1 - z0) * k);
     list.push(g);
   };
   for (const r of SOLID) {
@@ -433,26 +456,33 @@ export async function buildSet(kit, props, { tier = 'high' } = {}) {
   const wallMesh = mesh(keep(merge(wallGeos)), wallMat);
   wallMesh.castShadow = true;
   mesh(keep(merge(skirts)), mat({ color: 0x3b3a38, roughness: 0.7 }));
-  // door frames: brushed steel round each doorway
+  // door frames: a painted steel frame through each doorway and a casing
+  // round it on both faces of the wall, in the set's warm taupe (bare steel
+  // caught the lights and read as a glowing outline)
   {
     const parts = [];
+    const piece = (d, w, h, depth, along, y, out = 0) => {
+      // a box w (along the wall) × h × depth (through it), `along` from the
+      // doorway's middle, `out` off the wall's middle
+      const g = new THREE.BoxGeometry(w, h, depth);
+      if (d.along === 'x') g.translate(d.x + along, y, d.z + out);
+      else {
+        g.rotateY(Math.PI / 2);
+        g.translate(d.x + out, y, d.z + along);
+      }
+      parts.push(g);
+    };
     for (const d of DOORS) {
       const half = d.w / 2;
       for (const s of [-1, 1]) {
-        const g = new THREE.BoxGeometry(0.05, 2.12, T + 0.04);
-        if (d.along === 'x') g.translate(d.x + s * half, 1.06, d.z);
-        else {
-          g.rotateY(Math.PI / 2);
-          g.translate(d.x, 1.06, d.z + s * half);
-        }
-        parts.push(g);
+        piece(d, 0.05, 2.12, T + 0.01, s * (half - 0.005), 1.06); // the jamb, in the opening
+        for (const o of [-1, 1]) piece(d, 0.07, 2.17, 0.016, s * (half + 0.03), 1.085, o * (T / 2 + 0.008)); // the casing, each face
       }
-      const top = new THREE.BoxGeometry(d.w + 0.1, 0.05, T + 0.04);
-      if (d.along === 'z') top.rotateY(Math.PI / 2);
-      top.translate(d.x, 2.12, d.z);
-      parts.push(top);
+      piece(d, d.w + 0.04, 0.05, T + 0.01, 0, 2.12); // the head
+      for (const o of [-1, 1]) piece(d, d.w + 0.2, 0.07, 0.016, 0, 2.17, o * (T / 2 + 0.008)); // and its casing
     }
-    mesh(keep(merge(parts)), kit.M.metal).castShadow = false;
+    const frameMat = mat({ color: 0x8c8274, roughness: 0.55, metalness: 0.25 });
+    mesh(keep(merge(parts)), frameMat).castShadow = false;
   }
 
   // ── the doors, standing open (layout's LEAVES): oak veneer with a lever
@@ -471,6 +501,11 @@ export async function buildSet(kit, props, { tier = 'high' } = {}) {
       const out = l.flat ? [0, l.swing] : [1, 0];
       const hingeEnd = l.flat ? { x: l.hinge.x, z: l.z } : { x: l.x, z: l.hinge.z + l.swing * 0.06 };
       const p = (a, o, y) => [hingeEnd.x + along[0] * a + out[0] * o, y, hingeEnd.z + along[1] * a + out[1] * o];
+      // its three hinges, on the jamb where it swings from
+      for (const y of [0.22, 1.04, 1.86]) {
+        const k = mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.1, 10), kit.M.chrome, l.hinge.x + (l.flat ? 0 : l.away * 0.008), y, l.hinge.z + l.swing * 0.066);
+        k.castShadow = false;
+      }
       const sides = l.flat ? [-1] : [-1, 1]; // (flat against the wall, only one face shows)
       for (const sd of sides) {
         const o = sd * (0.024 + 0.022);
@@ -514,31 +549,98 @@ export async function buildSet(kit, props, { tier = 'high' } = {}) {
   const windows = buildWindows({ windows: WINDOWS.map(([ax, ay, bx, by, room]) => ({ a: W(ax, ay), b: W(bx, by), room })), panes: PANES, T });
   add(windows.group);
 
-  // ── a wall-mounted picture or sign: a plane on a wall face ──
-  // (px, py on the wall line; `face`: the way it looks, in radians, 0 = +z)
-  const onWall = (tex, w, h, px, py, y, face, extra = {}) => {
-    const a = W(px, py);
-    const m = mesh(new THREE.PlaneGeometry(w, h), mat({ map: tex, roughness: 0.6, ...extra }), a.x + Math.sin(face) * (T / 2 + 0.012), y, a.z + Math.cos(face) * (T / 2 + 0.012));
-    m.rotation.y = face;
+  // ── the signs, plates and pictures on the walls, where ./signs.js hangs
+  // them (and its test holds each to a wall) ──
+  const hung = (t, extra = 0) => {
+    const h = hang(t);
+    const d = T / 2 + OFF + extra;
+    return [h.x + h.out.x * d, t.y, h.z + h.out.z * d];
+  };
+  const onWall = (t, tex, extra = {}) => {
+    const m = mesh(new THREE.PlaneGeometry(t.w, t.h), mat({ map: tex, roughness: 0.6, ...extra }), ...hung(t));
+    m.rotation.y = FACE[t.face];
     m.castShadow = false;
     return m;
   };
-  const E = Math.PI / 2;
-  const Wst = -Math.PI / 2;
-  const N = Math.PI;
-  // the company's name: in the lobby by the suite's door, and behind reception
-  onWall(keep(logoTex(true)), 2.0, 0.58, 142, 22, 1.85, Wst);
-  onWall(keep(logoTex()), 1.9, 0.55, 142, 175, 1.75, E);
-  // Vance Refrigeration, across the hall
+  // framed: a frame standing off the wall, the picture in it
+  const framed = (t, tex) => {
+    const f = mesh(new THREE.BoxGeometry(t.w + 0.05, t.h + 0.05, 0.022), mat({ color: t.frame, roughness: 0.4, metalness: t.frame === 0xb8933f ? 0.8 : 0.1 }), ...hung(t, 0.011 - OFF));
+    f.rotation.y = FACE[t.face];
+    f.castShadow = false;
+    const pic = mesh(new THREE.PlaneGeometry(t.w, t.h), mat({ map: tex, roughness: 0.25 }), ...hung(t, 0.0235 - OFF));
+    pic.rotation.y = FACE[t.face];
+    pic.castShadow = false;
+  };
+  // a plate: a thin brushed-metal back, the lettering on its face (its
+  // texture as wide as the plate is, so the letters keep their shape)
+  const plateBack = mat({ color: 0x9a9ea3, roughness: 0.35, metalness: 0.8 });
+  const plate = (t, tex, extra = {}) => {
+    const b = mesh(new THREE.BoxGeometry(t.w + 0.016, t.h + 0.016, 0.008), plateBack, ...hung(t, 0.004 - OFF));
+    b.rotation.y = FACE[t.face];
+    b.castShadow = false;
+    const m = onWall(t, tex, extra);
+    m.position.set(...hung(t, 0.0085));
+    return m;
+  };
+  for (const t of PLATES) {
+    const tex = keep(plateTex(t.lines, { w: 512, h: Math.max(64, Math.round((512 * t.h) / t.w)), ...(t.bg ? { bg: t.bg, fg: t.fg } : {}), ...(t.font ? { font: t.font } : {}) }));
+    const glow = t.glow ? { emissive: t.glow, emissiveMap: tex, emissiveIntensity: 0.3 } : {};
+    if (t.painted) onWall(t, tex, glow);
+    else plate(t, tex, glow);
+  }
+  for (const t of EXITS) {
+    const tex = keep(plateTex(['EXIT'], { bg: '#0e3d1c', fg: '#6dff8f', w: 256, h: Math.round((256 * t.h) / t.w), size: 70 }));
+    const box = mesh(new THREE.BoxGeometry(t.w + 0.03, t.h + 0.03, 0.05), kit.M.plasticLight ?? plateBack, ...hung(t, 0.025 - OFF));
+    box.rotation.y = FACE[t.face];
+    box.castShadow = false;
+    const m = onWall(t, tex, { emissive: 0x3dff6a, emissiveMap: tex, emissiveIntensity: 0.9 });
+    m.position.set(...hung(t, 0.052));
+  }
+  const PICTURE = {
+    teamwork: () => texOf(art.teamwork()),
+    success: () => texOf(art.success()),
+    persistence: () => texOf(art.persistence()),
+    directory: () => texOf(art.directory()),
+    kitchenSign: () => texOf(art.kitchenSign()),
+  };
+  const CERTIFICATES = {
+    'cert-achievement': ['Certificate of Achievement', ['Michael Gary Scott', 'Regional Manager of the Year', 'Northeastern Pennsylvania']],
+    'cert-boss': ['World’s Best Boss', ['Awarded to Michael Scott', 'by Michael Scott', '(it counts)']],
+  };
+  for (const t of PICTURES) {
+    if (t.kind === 'logo') onWall(t, keep(logoTex(t.id === 'logo-lobby')));
+    else if (t.kind === 'painting') framed({ ...t, frame: 0x6b5a44 }, keep(paintingTex()));
+    else if (t.kind === 'board') onWall(t, keep(boardTex()));
+    else if (t.kind === 'whiteboard') onWall(t, keep(whiteboardTex()));
+    else if (t.kind === 'certificate') framed(t, keep(texOf(art.certificate(...CERTIFICATES[t.id]))));
+    else if (PICTURE[t.kind]) framed(t, keep(PICTURE[t.kind]()));
+    else if (t.kind === 'tv') {
+      // the conference room's TV, on the wall
+      const tv = mesh(new THREE.BoxGeometry(t.w, t.h, t.depth), kit.M.plasticDark, ...hung(t, t.depth / 2 - OFF));
+      tv.rotation.y = FACE[t.face];
+      tv.castShadow = false;
+      const scr = mesh(new THREE.PlaneGeometry(t.w - 0.07, t.h - 0.06), mat({ color: 0x0b0e14, roughness: 0.15, metalness: 0.2 }), ...hung(t, t.depth + 0.002 - OFF));
+      scr.rotation.y = FACE[t.face];
+    } else if (t.kind === 'clock') {
+      const c = kit.model('clock');
+      const holder = new THREE.Group();
+      holder.rotation.y = FACE[t.face];
+      holder.position.set(...hung(t, 0.08 - T / 2 - OFF));
+      c.rotation.x = -Math.PI / 2;
+      holder.add(c);
+      add(holder);
+    }
+  }
+
+  // Vance Refrigeration's door, across the hall from the suite (its sign's a plate)
   {
     const a = W(14, 50);
     const door = mesh(new THREE.BoxGeometry(0.06, 2.1, 0.95), mat({ color: 0x8a6b4a, roughness: 0.6 }), a.x + 0.07, 1.05, a.z);
     door.castShadow = false;
-    onWall(keep(plateTex(['VANCE', 'Refrigeration'], { bg: '#1c3f74', fg: '#ffffff', w: 512, h: 200, size: 70 })), 0.9, 0.35, 14, 50, 2.3, E);
     const knob = mesh(new THREE.SphereGeometry(0.03, 10, 8), kit.M.chrome, a.x + 0.12, 1.0, a.z + 0.36);
     knob.castShadow = false;
   }
-  // the lift: brushed doors, its call buttons and the floor above them
+  // the lift: brushed doors, its call buttons (the floor's over them, a plate)
   {
     const a = W(70, 89);
     const b = W(118, 89);
@@ -548,88 +650,26 @@ export async function buildSet(kit, props, { tier = 'high' } = {}) {
     const btn = mesh(new THREE.BoxGeometry(0.1, 0.22, 0.02), kit.M.metal, b.x + 0.25, 1.15, a.z - 0.075);
     btn.castShadow = false;
     for (const dy of [-0.05, 0.05]) mesh(new THREE.CircleGeometry(0.022, 14), mat({ color: 0xfff2c4, emissive: 0xffd27a, emissiveIntensity: 0.8 }), b.x + 0.25, 1.15 + dy, a.z - 0.088).rotation.y = Math.PI;
-    onWall(keep(plateTex(['2'], { bg: '#1a1a1a', fg: '#ff6a3a', w: 128, h: 128, size: 90 })), 0.16, 0.16, 94, 89, 2.35, N, { emissive: 0xff6a3a, emissiveIntensity: 0.3 });
   }
-  // the suite's door: glass, held open, the name on it
+  // the suite's door: glass in a brushed frame, held open into the lobby, a
+  // pull handle on it
   {
     const a = W(142, 40);
-    const glass = mesh(new THREE.BoxGeometry(0.9, 2.1, 0.03), glassMat, a.x - 0.44, 1.05, a.z - 0.02);
-    glass.rotation.y = 0;
+    const leaf = new THREE.Group();
+    leaf.position.set(a.x - T / 2 - 0.02, 0, a.z + 0.03);
+    leaf.rotation.y = Math.PI / 2 + 0.12; // (swung out against its stop, not quite flat to the wall)
+    const glass = mesh(new THREE.BoxGeometry(0.86, 2.02, 0.012), glassMat, 0.45, 1.05, 0, leaf);
     glass.castShadow = false;
-    const handle = mesh(new THREE.BoxGeometry(0.03, 0.4, 0.05), kit.M.chrome, a.x - 0.82, 1.05, a.z - 0.02);
+    glass.renderOrder = 3;
+    const rail = (w, h, x, y) => mesh(new THREE.BoxGeometry(w, h, 0.04), kit.M.metal, x, y, 0, leaf);
+    rail(0.92, 0.06, 0.45, 2.07);
+    rail(0.92, 0.12, 0.45, 0.06);
+    rail(0.04, 2.12, 0.02, 1.06);
+    rail(0.04, 2.12, 0.88, 1.06);
+    const handle = mesh(new THREE.BoxGeometry(0.025, 0.42, 0.025), kit.M.chrome, 0.8, 1.05, 0.06, leaf);
     handle.castShadow = false;
-  }
-
-  // framed pictures: a frame standing off the wall, the picture in it
-  const framed = (c, w, h, px, py, y, face, frame = 0x111111) => {
-    const a = W(px, py);
-    const out = (d) => [a.x + Math.sin(face) * (T / 2 + d), y, a.z + Math.cos(face) * (T / 2 + d)];
-    const f = mesh(new THREE.BoxGeometry(w + 0.05, h + 0.05, 0.022), mat({ color: frame, roughness: 0.4, metalness: frame === 0xb8933f ? 0.8 : 0.1 }), ...out(0.011));
-    f.rotation.y = face;
-    f.castShadow = false;
-    const t = keep(texOf(c));
-    const pic = mesh(new THREE.PlaneGeometry(w, h), mat({ map: t, roughness: 0.25 }), ...out(0.0235));
-    pic.rotation.y = face;
-    pic.castShadow = false;
-  };
-  // the motivational posters: the annex, by the break room, and accounting's back wall
-  framed(art.teamwork(), 0.56, 0.7, 739, 262, 1.55, E);
-  framed(art.success(), 0.56, 0.7, 838, 141, 1.55, 0);
-  framed(art.persistence(), 0.56, 0.7, 205, 376, 1.6, N);
-  // Michael's certificates, over his credenza
-  framed(art.certificate('Certificate of Achievement', ['Michael Gary Scott', 'Regional Manager of the Year', 'Northeastern Pennsylvania']), 0.5, 0.39, 206, 70, 1.62, E, 0xb8933f);
-  framed(art.certificate('World’s Best Boss', ['Awarded to Michael Scott', 'by Michael Scott', '(it counts)']), 0.44, 0.34, 206, 104, 1.66, E, 0x3a2416);
-  // the building's directory, by the lift, and the kitchen's sign
-  framed(art.directory(), 0.5, 0.65, 40, 12, 1.5, 0, 0x8a8d90);
-  framed(art.kitchenSign(), 0.34, 0.25, 640, 175, 1.5, 0, 0xf4f2ea);
-
-  // Pam's watercolour, behind reception
-  onWall(keep(paintingTex()), 0.86, 0.6, 142, 212, 1.55, E);
-  // the bulletin board by the kitchen hallway
-  onWall(keep(boardTex()), 1.3, 0.82, 514, 262, 1.45, Wst);
-  // the conference room's whiteboard and its TV
-  onWall(keep(whiteboardTex()), 1.9, 0.95, 324, 70, 1.4, E);
-  {
-    const a = W(514, 70);
-    const tv = mesh(new THREE.BoxGeometry(0.08, 0.62, 1.05), kit.M.plasticDark, a.x - 0.11, 1.55, a.z);
-    tv.castShadow = false;
-    const scr = mesh(new THREE.PlaneGeometry(0.98, 0.56), mat({ color: 0x0b0e14, roughness: 0.15, metalness: 0.2 }), a.x - 0.155, 1.55, a.z);
-    scr.rotation.y = Wst;
-  }
-  // restroom signs, Ryan's nameplate, the stairwell's exit sign
-  const SIGNS = [
-    [['MEN'], 542, 252, 1.62, N],
-    [['WOMEN'], 712, 252, 1.62, N],
-    [['Ryan Howard', 'Business Development'], 601, 252, 1.62, N],
-    [['STAIRS'], 723, 175, 1.62, 0],
-    [['CONFERENCE ROOM'], 360, 127, 2.0, 0],
-    [['Michael Scott', 'Regional Manager'], 290, 127, 2.0, 0],
-    [['ANNEX'], 739, 190, 2.32, Wst],
-    [['Darryl Philbin', 'Warehouse Foreman'], 470, 288, 2.0, N],
-    [['SUPPLIES'], 240, 384, 1.62, N],
-    [['KITCHEN'], 514, 190, 2.32, Wst],
-  ];
-  for (const [lines, px, py, y, face] of SIGNS) onWall(keep(plateTex(lines, { w: 512, h: lines.length > 1 ? 160 : 110, size: 50 })), lines.length > 1 ? 0.5 : 0.42, lines.length > 1 ? 0.16 : 0.11, px, py, y, face);
-  const exitTex = keep(plateTex(['EXIT'], { bg: '#0e3d1c', fg: '#6dff8f', w: 256, h: 96, size: 70 }));
-  for (const [px, py, face] of [
-    [703, 175, 0],
-    [514, 214, Wst],
-    [142, 55, E],
-  ])
-    onWall(exitTex, 0.34, 0.13, px, py, 2.3, face, { emissive: 0x3dff6a, emissiveMap: exitTex, emissiveIntensity: 0.9 });
-  // a clock in Michael's office and one in the bullpen
-  for (const [px, py, face] of [
-    [250, 12, 0],
-    [514, 150, Wst],
-  ]) {
-    const c = kit.model('clock');
-    const a = W(px, py);
-    const holder = new THREE.Group();
-    holder.rotation.y = face;
-    holder.position.set(a.x + Math.sin(face) * 0.08, 2.15, a.z + Math.cos(face) * 0.08);
-    c.rotation.x = -Math.PI / 2;
-    holder.add(c);
-    add(holder);
+    for (const y of [0.88, 1.22]) mesh(new THREE.BoxGeometry(0.025, 0.025, 0.06), kit.M.chrome, 0.8, y, 0.03, leaf).castShadow = false;
+    add(leaf);
   }
 
   // ── desks, as the page's 3D office dresses them ──
@@ -931,7 +971,7 @@ export async function buildSet(kit, props, { tier = 'high' } = {}) {
       const body = mesh(new THREE.BoxGeometry(v.w, 1.85, v.d), mat({ color: k ? 0x15398a : 0x16181c, roughness: 0.45 }), v.x, 0.925, v.z);
       body.castShadow = true;
       const front = mesh(new THREE.PlaneGeometry(v.d * 0.96, 1.8), mat({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.35, roughness: 0.3 }), v.x + v.w / 2 + 0.005, 0.925, v.z);
-      front.rotation.y = E;
+      front.rotation.y = Math.PI / 2;
       front.castShadow = false;
     });
     // white laminate rounds on black pedestals, and grey stacking chairs on
@@ -1067,8 +1107,6 @@ export async function buildSet(kit, props, { tier = 'high' } = {}) {
     const light = mesh(new THREE.BoxGeometry(1.2, 0.08, 0.3), mat({ color: 0xffffff, emissive: 0xf2f6ff, emissiveIntensity: 2.4, roughness: 1 }), f.x + 1.4, CEILING - 0.04, oz1 + 1.4);
     light.castShadow = false;
     lights.push([f.x + 1.4, CEILING - 0.2, oz1 + 1.4]);
-    const num = keep(plateTex(['2'], { bg: '#e4d9c2', fg: '#1f4e8c', w: 256, h: 256, size: 200, font: 'Arial Black, Arial, sans-serif' }));
-    onWall(num, 0.55, 0.55, 600, 175, 1.95, N);
     // the emergency light over the door: a box and two lamp heads
     const em = mesh(new THREE.BoxGeometry(0.34, 0.12, 0.08), mat({ color: 0xeeede6, roughness: 0.5 }), P(703, 175).x, 2.55, P(703, 175).z - T / 2 - 0.04);
     em.castShadow = false;
