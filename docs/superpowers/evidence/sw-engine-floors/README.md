@@ -30,3 +30,16 @@ Counted in a browser (software GL, `?quality=mid`, 640 × 360, the packs from th
 Kamino’s five: two aiwha fly (their height is the hour’s); two Kaminoans (`level: -22`, with no floor within 18 m of it) stood at −50.7 and −40.4 m on small pieces they had walked under and now stay on the −65.5 m floor they were set down on; Boba Fett’s pad streams in after he is stood, and he had walked off its footprint by then, on the sea bed 340 m down (what `overVoid` now stops). Coruscant’s three at −330 m (two Senate aides at 241, 34 and C-3PO at −306, 70) have no floor over them in either run. All three went to their lane.
 
 Bespin’s eight: the four who stood on the shadow plane (11.8 m, inside the central tower) stand on a floor (10.1 m, or 0.8 m); a ceiling at 8.4 m under Vader is gone from his stack. Vader, Luke and a guard still stand at 11.77 m, on a roof over a floor at 0.67 m: a real piece with a hull, which no name tells from a deck (the lane has since moved them, its pull request #1697). Three who had been lifted onto a deck by walking under it now stay at the fall line they were stood at, their own spots having no floor: the lane’s data again.
+
+## Put somewhere, and walked under
+
+The same browser, on Bespin with `main`’s data; each line is the height in metres you or a figure stood at.
+
+| what was done | before | after |
+| --- | --- | --- |
+| the dev `teleport` to −3.7, −15.7, inside the central tower | 11.8 (the shadow plane) | 10.1 (the floor) |
+| the dev `teleport` to 0, 20 (`surface-shot.mjs bespin 0,-10,30,0`’s stand) | 11.8 | 5.8 |
+| stand at the corridor’s door (−20, −100, the floor at 1.48), go in, wait six seconds, come out | −40: the level’s cells went while you were in, the door’s floor was not back, and you stayed at the fall line | 0.84: the floor at the way out (−20, −106), set down as its cell came back |
+| one of the site’s people walked a metre a step along 13 m of the tower’s floor, through a 1 m hole in it | 5.8, 5.8, −40, then 10.9, 10.9, 10.9, 10.9, 10.8, 10.8, 10.9, 10.9, 10.9, 11.8: lifted from the hole onto ceilings and the shadow plane 50 m over it | 0.8, 0.8, −40 and there it stays: nothing lifts it (and of its own accord it does not step into the hole: `drops`, `overVoid`) |
+
+On Utapau the same walk across Pau City’s bridge found the deck 0.3 m over the pit’s floor at its middle (−41.3 over −41.6), the same before and after: the 20 m the audit saw is not at that spot in `main`’s data, and the rule is held by `walker.test.js`’s bridge (20 m over the land: under it for 80 m, never lifted; on it, walked to its end and down).
