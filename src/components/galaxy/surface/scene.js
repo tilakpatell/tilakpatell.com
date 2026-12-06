@@ -153,7 +153,7 @@ import { ONE_EXPOSURE, gameSite } from '../../../lib/three/gameLight';
 import { gameLightOf } from '../../../data/bf2017/light/index';
 import { createGameLit } from './gameLit';
 import { createPlayerBody } from './playerBody';
-import { createSitePhysics } from './sitePhysics';
+import { createFloorSlabs, createSitePhysics } from './sitePhysics';
 import { PICTURES, pictureFor } from './nodes/picture';
 import { segmentRay } from '../../../lib/physics/blast';
 import CAMERAS from '../../../data/bf2017/cameras.json';
@@ -1113,8 +1113,11 @@ export async function create(canvas, ctx) {
     if (gameCam) Promise.resolve(physics).then((p) => bodyPhysics === physics && p && (gameCam.rays = createQueries(p)), () => {});
   }
   // the level's engine, when it has come (now, or once it does)
+  // (a level's engine has its own shapes, not the site's and its props' floors: sitePhysics.js's createFloorSlabs)
+  let floorSlabs = null;
   takeEngine = (physics) => {
     if (disposed) return;
+    if (site.level && !floorSlabs) floorSlabs = createFloorSlabs({ physics, world });
     const ray = segmentRay(physics);
     world.physicsRay = (a, b, exclude) => ray(a, b, exclude ?? (body?.character ? { body: body.character.body.body } : null));
     attachPhysics(physics);
@@ -3504,6 +3507,7 @@ export async function create(canvas, ctx) {
     stack?.update(dt, camera);
     gameLevel?.step(dt);
     if (sitePhys) sitePhys.cells.update([me().st.x, me().st.z]);
+    floorSlabs?.update();
     warmStreamed(dt);
     // the jump's clock: whether you stood (or your ride did) as this step began
     state.jumpPress.ground(state.phase === 'ride' ? Boolean(state.riding?.state.grounded) : state.phase === 'walk' && me().st.grounded, dt);
@@ -4410,6 +4414,7 @@ export async function create(canvas, ctx) {
       gameLit?.dispose();
       stack?.dispose();
       // (the site's engine after the body that stood in it)
+      floorSlabs?.dispose();
       sitePhys?.cells.dispose();
       sitePhys?.physics.dispose();
       sitePhys = null;
