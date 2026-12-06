@@ -10,6 +10,7 @@ import Bubble from '../../../runtime/hud/Bubble';
 import Stick from '../../../runtime/hud/Stick';
 import TouchButton from '../../../runtime/hud/TouchButton';
 import { wayOut } from '../../worlds/worlds';
+import { WorldMenuItem } from '../../universe/shared/menu';
 import { PACKS, PHOTO, SETTINGS, SETTINGS_DEFAULTS } from './rules';
 import { STONES } from '../../interests/stones';
 import GuideCue from '../../guide/GuideCue';
@@ -30,7 +31,7 @@ const LORE = {
   on: 'Everyone else online here shows as a hologram: they can’t touch your games, nor you theirs',
 };
 
-export default function CompoundHud({ touch, gl, prog, hud, sim, enter, portal, trav, list, setList, tuning, setTuning, photo, photoMode, changePhoto, onSavePhoto, settings, changeSettings, first, turnView, tourMsg, welcome, pack, trick, styleRef, tourRef, map, bubble, bubbleRef, tourBest, styleBest, found, toTour, travel, onStick }) {
+export default function CompoundHud({ touch, gl, prog, hud, sim, enter, portal, trav, list, setList, tuning, setTuning, photo, photoMode, changePhoto, onSavePhoto, settings, changeSettings, first, turnView, tourMsg, welcome, pack, trick, styleRef, tourRef, map, bubble, bubbleRef, tourBest, styleBest, found, toTour, travel, onStick, menu = null }) {
   const { pathname } = useLocation();
   const here = hud.near ? prog.places.find((p) => p.id === hud.near) : null;
   const herePortal = hud.portal && !here;
@@ -92,6 +93,7 @@ export default function CompoundHud({ touch, gl, prog, hud, sim, enter, portal, 
               <MenuItem className="cw-tour" onClick={toTour} title="Rings round the compound, against the clock: through the first red ring to start">
                 Swing tour {tourBest != null && <b>{clock(tourBest)}</b>}
               </MenuItem>
+              {menu && <WorldMenuItem menu={menu} />}
               {styleBest > 0 && (
                 <span data-on title="The most style banked in one flight: flips, twists and perfect releases, one after another, and a landing">
                   Best style <b>{styleBest.toLocaleString()}</b>

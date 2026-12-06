@@ -13,3 +13,22 @@ export const areaOf = (id) => AREAS[id] ?? IACON;
 export const MISSIONS = Object.values(AREAS).flatMap((a) => (a.missions ?? []).map((m) => ({ ...m, area: m.area ?? a.id, from: a.id })));
 
 export const missionById = (id) => MISSIONS.find((m) => m.id === id) ?? null;
+
+// The bridge to take in `from` on the way to `to`, by the fewest bridges, or
+// null where none goes (the other side's capital: it is picked, not walked to)
+export function wayTo(from, to) {
+  if (from === to || !AREAS[from] || !AREAS[to]) return null;
+  const seen = new Set([from]);
+  let edge = (AREAS[from].exits ?? []).map((x) => [x, x.to]);
+  while (edge.length) {
+    const next = [];
+    for (const [first, at] of edge) {
+      if (at === to) return first;
+      if (seen.has(at)) continue;
+      seen.add(at);
+      for (const x of AREAS[at]?.exits ?? []) next.push([first, x.to]);
+    }
+    edge = next;
+  }
+  return null;
+}

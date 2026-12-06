@@ -14,6 +14,7 @@ import { SAVE } from './road/entry';
 import { bestKey } from './rush/levels';
 import { useTravellers } from './towns/useTravellers';
 import Ways from './WaysGuide';
+import { useTownEscape, useTownMenu } from './towns/townMenu';
 import { RIDE_HERE, playLabel } from './ways';
 import '../../styles/lazy/middleearth.css';
 
@@ -51,6 +52,10 @@ export default function MapHub({ api, hover, onHover, onGo, leaving, hidden, fra
   const bubble = useRef(null);
   const prompt = useRef(null);
   const [talk, setTalk] = useState(null); // { id, name, line, n }
+  const talkNow = useRef(null); // (for the keys' listener, which isn't made again for it)
+  talkNow.current = talk;
+  const toMenu = useTownEscape();
+  const menu = useTownMenu();
   // what they say, in their own voice: the films' recording where the site has
   // it (SPOKEN, or lib/clips.js through lib/voiced.js), else the made one,
   // where it's been made (./voicelines.js)
@@ -299,7 +304,11 @@ export default function MapHub({ api, hover, onHover, onGo, leaving, hidden, fra
       } else if (e.key === 'Enter' && nearRef.current && e.target === document.body) {
         e.preventDefault();
         onGo(nearRef.current);
-      } else if (e.key === 'Escape') setTalk(null);
+      } else if (e.key === 'Escape') {
+        // (a line someone's saying first; then the menu every world has: towns/townMenu.js)
+        if (talkNow.current) setTalk(null);
+        else toMenu(e);
+      }
     };
     const up = (e) => {
       const k = KEYS[e.key];
@@ -320,7 +329,7 @@ export default function MapHub({ api, hover, onHover, onGo, leaving, hidden, fra
       window.removeEventListener('blur', blur);
       map.current?.drive?.(0, 0);
     };
-  }, [api, onGo, hidden, leaving]);
+  }, [api, onGo, hidden, leaving, toMenu]);
 
   const won = (c) => c.seals.length > 0 && c.seals.every((s) => unlocked.includes(s));
   const here = CHAPTERS.find((c) => c.id === near);
@@ -431,6 +440,11 @@ export default function MapHub({ api, hover, onHover, onGo, leaving, hidden, fra
           <Link to="/middle-earth" className="btn btn-ghost btn-sm me-hub-book">
             <span aria-hidden="true">←</span> The Red Book
           </Link>
+          {menu && (
+            <button type="button" className="btn btn-ghost btn-sm me-hub-book" onClick={() => menu.openMenu()} aria-keyshortcuts="Escape">
+              Crew, cargo and more
+            </button>
+          )}
         </div>
       </div>
 

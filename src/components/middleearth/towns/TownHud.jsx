@@ -6,6 +6,8 @@ import { Bubble as KitBubble, Exit, Menu, MenuItem, QuestList as KitQuestList, S
 import { wayOut } from '../../worlds/worlds';
 import { MAP, bookPageFor, walkFor } from '../redbook/routes';
 import { nodeVoice, personVoice } from './talk';
+import { useTownMenu } from './townMenu';
+import { WorldMenuItem } from '../../universe/shared/menu';
 import '../../../styles/lazy/middleearth.css';
 
 // The HUD parts a walkable town shares, the HUD kit's (src/runtime/hud) in
@@ -23,11 +25,13 @@ export function TownMenu({ chapter }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const stage = walkFor(chapter);
+  const menu = useTownMenu(); // (the menu every world has, where the page hands it down: ./townMenu.js)
   return (
     <Menu className="town-menu" way={wayOut(pathname)}>
       <MenuItem onClick={() => navigate(`/middle-earth?page=${bookPageFor(chapter)}`)}>The Red Book</MenuItem>
       <MenuItem onClick={() => navigate(MAP)}>Middle-earth’s map</MenuItem>
       {stage && <MenuItem onClick={() => navigate(`/middle-earth/road?at=${stage}`)}>The Road</MenuItem>}
+      {menu && <WorldMenuItem menu={menu} />}
     </Menu>
   );
 }
