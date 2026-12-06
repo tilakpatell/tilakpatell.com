@@ -64,7 +64,7 @@ import { poolFor } from './pools';
 import { PROPS } from './props';
 import { cloneModel, loadGlb, squared } from './placer';
 import { rng } from './noise';
-import { blocked, drops, footing, lineClear, overVoid, tooDeep, turnToward } from './walker';
+import { blocked, drops, footing, lineClear, nearestFloor, overVoid, tooDeep, turnToward } from './walker';
 import { hear, mannerOf, pickWant, placesOf, relate } from './needs';
 import { talkFor } from './talk';
 import { zoneVisibility } from './near';
@@ -857,7 +857,17 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
         }
         a.near = Boolean(near);
         // (stood as you would be, by the height it is at: walker.js's footing)
-        const g = footing(world, b.x, b.z, a.foot, spec.level ?? Infinity);
+        let g = footing(world, b.x, b.z, a.foot, spec.level ?? Infinity);
+        // (over the void, its spot a little off its pad: onto the nearest floor in reach)
+        if (world.fall != null && g <= world.fall && !spec.zone && spec.y == null && !spec.dive) {
+          const p = nearestFloor(world, b.x, b.z, { level: spec.level ?? Infinity });
+          if (p) {
+            b.x = p.x;
+            b.z = p.z;
+            g = p.y;
+            Object.assign(a.foot, p, { edge: null });
+          }
+        }
         let y = spec.y != null ? g + spec.y + Math.sin(performance.now() / 700 + a.i) * 0.15 : g;
         let pitch = 0;
         if (spec.dive && water?.height) {

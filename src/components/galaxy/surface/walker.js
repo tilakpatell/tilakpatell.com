@@ -337,6 +337,36 @@ export function overVoid(world, x, z, level = Infinity) {
   return world.fall != null && groundAt(world, x, z, level) <= world.fall;
 }
 
+// The nearest floor to one stood over the void (overVoid), within `reach`:
+// the point on it nearest (x, z), `in` metres inside its edge. A site's spot
+// a metre or two off its pad's footprint has no floor that will ever come
+// there, and whoever waits on it waits on the sea bed (Boba Fett's, 2 m off
+// his pad): actors.js moves it here instead. Null when none is in reach.
+export function nearestFloor(world, x, z, { level = Infinity, reach = 6, inside = 0.5 } = {}) {
+  let best = null;
+  for (const f of world.floors ?? []) {
+    if (f.off || f.y > level + WALK.step || (world.fall != null && f.y <= world.fall)) continue;
+    let px;
+    let pz;
+    if (f.r != null) {
+      const d = Math.hypot(x - f.x, z - f.z) || 1;
+      const k = Math.min(1, Math.max(0, f.r - inside) / d);
+      px = f.x + (x - f.x) * k;
+      pz = f.z + (z - f.z) * k;
+    } else {
+      const c = Math.cos(f.yaw ?? 0);
+      const s = Math.sin(f.yaw ?? 0);
+      const lx = clamp((x - f.x) * c - (z - f.z) * s, -Math.max(0, f.hw - inside), Math.max(0, f.hw - inside));
+      const lz = clamp((x - f.x) * s + (z - f.z) * c, -Math.max(0, f.hd - inside), Math.max(0, f.hd - inside));
+      px = f.x + lx * c + lz * s;
+      pz = f.z - lx * s + lz * c;
+    }
+    const d = Math.hypot(px - x, pz - z);
+    if (d <= reach && (!best || d < best.d || (d === best.d && f.y > best.y))) best = { x: px, z: pz, y: f.y, d };
+  }
+  return best && { x: best.x, z: best.z, y: best.y };
+}
+
 // ── On foot ──
 
 // a jump asked for: `true` (pressed this step, on the ground), or a press

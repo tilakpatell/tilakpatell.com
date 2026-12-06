@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPress } from '../../../lib/press';
-import { CRUST, WALK, blocked, createSolids, drops, floorCame, footing, groundAt, leftAt, overVoid, pushOut, putDown, resettle, setDown, zoneTop, ride, rider, shoreStep, tooDeep, walk, walker } from './walker';
+import { CRUST, WALK, blocked, createSolids, drops, floorCame, footing, groundAt, leftAt, nearestFloor, overVoid, pushOut, putDown, resettle, setDown, zoneTop, ride, rider, shoreStep, tooDeep, walk, walker } from './walker';
 
 const flat = (h = 0, extra = {}) => ({ heightAt: () => h, normalAt: () => [0, 1, 0], reach: 500, ...extra });
 const run = (s, input, secs, world, fn = walk) => {
@@ -435,6 +435,22 @@ describe('where one who isn’t you stands', () => {
     expect(overVoid(flat(-40, { fall: -40, floors: [{ x: 0, z: 0, r: 5, y: 0.7 }] }), 9, 0)).toBe(true);
     // (a world with ground has none)
     expect(overVoid(flat(-340), 0, 0)).toBe(false);
+  });
+  it('stood over the void a little off its pad, is brought onto the nearest floor in reach', () => {
+    // (Boba Fett on Kamino: the site's spot 2 m off the pad's footprint, the sea bed 340 m under it)
+    const world = flat(-340, { fall: -45, floors: [{ x: 152, z: 300, r: 6, y: -31.2 }, { x: 170, z: 300, hw: 2, hd: 3, yaw: 0, y: -60 }, { x: 160, z: 320, hw: 4, hd: 4, yaw: 0.5, y: -23 }] });
+    const p = nearestFloor(world, 160, 300);
+    expect(p.y).toBe(-31.2);
+    expect(Math.hypot(p.x - 152, p.z - 300)).toBeCloseTo(5.5, 5); // (half a metre in from its edge)
+    expect(overVoid(world, p.x, p.z)).toBe(false);
+    // (a box's nearest point, turned as the box is; one under the fall line is no floor to stand on)
+    const q = nearestFloor(world, 160, 313);
+    expect(q.y).toBe(-23);
+    expect(overVoid(world, q.x, q.z)).toBe(false);
+    // (none in reach, or none under its level: left where it is)
+    expect(nearestFloor(world, 200, 200)).toBe(null);
+    expect(nearestFloor(world, 160, 300, { level: -40 })).toBe(null);
+    expect(nearestFloor(world, 160, 300, { reach: 1 })).toBe(null);
   });
   it('keeps one to its deck by the height it is at: the bridge overhead is no edge', () => {
     const world = flat(0, { floors: [bridge()] });
