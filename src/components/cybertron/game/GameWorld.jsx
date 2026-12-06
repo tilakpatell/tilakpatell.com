@@ -21,6 +21,7 @@ import GuideCue from '../../guide/GuideCue';
 import { CYBERTRON_KEYS } from '../../guide/cybertron';
 import './game.css';
 import { debugOn, debugPanel } from '../../../lib/debugPanel';
+import { WorldMenuItem, useWorldMenu } from '../../universe/shared/afoot';
 
 // Cybertron, the world: Iacon at war, and Team Prime's base and Jasper on
 // Earth, joined by bridges, walked and driven as Optimus Prime. This keeps
@@ -53,11 +54,13 @@ const KEYS = {
   [VIEW_CODE]: 'view',
 };
 
-export default function GameWorld({ fallback = null, side = 'autobot' }) {
+// (`menuFrame(menu, area)`: the page's menu every world has, drawn from the page's own import,
+// universe/shared/menu.js, so the world's folder keeps one art: universe/shared/afoot.js)
+export default function GameWorld({ fallback = null, side = 'autobot', menuFrame = null }) {
   const three = use3D();
   const [gl, setGl] = useState('loading'); // loading | on | failed | lost
   const world = three.on && gl !== 'failed' && gl !== 'lost';
-  return world ? <World gl={gl} setGl={setGl} side={side} /> : fallback;
+  return world ? <World gl={gl} setGl={setGl} side={side} menuFrame={menuFrame} /> : fallback;
 }
 
 // where each side's campaign is played, and who you are there
@@ -74,7 +77,7 @@ const sideOf = (areaId) => (AREAS[areaId]?.side === 'decepticon' ? 'decepticon' 
 const ROOM = { bound: Math.max(...Object.values(AREAS).map((a) => Math.max(a.bounds.maxX, a.bounds.maxZ))) + 20, motion: true, pointers: true };
 const LORE = { off: 'Go online, and see everyone else in the area you’re in as a pale Optimus or Megatron, with their name over him', on: 'Everyone else online in the area you’re in, as pale heroes: nothing passes between you but where each of you is' };
 
-function World({ gl, setGl, side }) {
+function World({ gl, setGl, side, menuFrame }) {
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)');
   const { pathname } = useLocation();
   const [box, inView] = useInView({ rootMargin: '0px', threshold: 0.2 });
@@ -111,6 +114,17 @@ function World({ gl, setGl, side }) {
   const [fade, setFade] = useState(null); // a bridge crossed: its colour while the next place loads
   const [list, setList] = useState(false);
   const crossing = useRef(false);
+  // the menu every world has (universe/menu/WorldMenu.jsx: your crew, your cargo, the ways on): Esc's last stop.
+  // Playing, Esc (or the browser's, letting the pointer go) stops play first, as it did; then, with no missions
+  // list up, the next Esc opens it
+  const menu = useWorldMenu({ enabled: gl === 'on' && inView });
+  const toMenu = menu.escape;
+  useEffect(() => {
+    if (gl !== 'on' || !inView || playing || list) return undefined;
+    const esc = (e) => e.key === 'Escape' && toMenu(e);
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [gl, inView, playing, list, toMenu]);
 
   // the missions close on Esc too, as every panel does (playing, Esc also
   // lets go: the list is a glance, not a place)
@@ -541,6 +555,7 @@ function World({ gl, setGl, side }) {
           <div className="cyw-tools">
             <Menu className="cyw-menu" todo={{ label: 'Missions', done: hud.done, total: hud.total, onOpen: () => setList(true) }} players={{ available: trav.available, on: trav.on, count: trav.count, allies: trav.allies, onJoin: trav.join }} lore={LORE} way={wayOut(pathname)}>
               <ViewItem view={first ? 'first' : 'third'} onToggle={turnView} />
+              <WorldMenuItem menu={menu} />
             </Menu>
             {playing && touch && <Exit className="cyw-leave" onLeave={stopPlaying} touch />}
             <div className="cyw-stats">
@@ -636,6 +651,7 @@ function World({ gl, setGl, side }) {
           </div>
         </div>
       )}
+      {menuFrame?.(menu, hud.area)}
     </section>
   );
 }

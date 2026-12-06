@@ -9,6 +9,7 @@ import { sayVoiced, stopVoiced } from '../../../../lib/voiced';
 import { readPad, typing } from '../../../games/pad';
 import { stepGaze } from '../../shire/rules';
 import { Bubble, Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
+import { useTownEscape } from '../townMenu';
 import { useTravellers } from '../useTravellers';
 import { keyDown, keyUp, moveOf, ownButton } from '../keys';
 import { drawMap } from '../map';
@@ -202,6 +203,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
   }, [onFailure, complete]);
 
   const live = shown && inView;
+  const toMenu = useTownEscape(); // (Esc walking: the menu every world has)
 
   // the weather, while the town's on screen
   useEffect(() => {
@@ -472,6 +474,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
           enter(s.near);
         } else if (k === 'r' || k === 'R') putRing(!s.wearing);
         else if (k === 'm' || k === 'M') setList((v) => !v);
+        else if (k === 'Escape') toMenu(e); // (nothing to back out of: the menu every world has, townMenu.js)
         return;
       }
       if (s.mode === 'talk' || (s.mode === 'inside' && s.talk)) {
@@ -523,7 +526,7 @@ function World({ prog, done, complete, side, winSide, onFailure, onLeave }) {
       window.removeEventListener('keyup', up);
       window.removeEventListener('blur', blur);
     };
-  }, [box, live, near, enter, putRing, talkOnward, pour, leaveInn, sing, toBeat]);
+  }, [box, live, near, enter, putRing, talkOnward, pour, leaveInn, sing, toBeat, toMenu]);
 
   // ── every frame ──
   useTick((ms) => {

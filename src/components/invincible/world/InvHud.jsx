@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Hud, Menu, MenuItem, Prompt, Stick, Toast, TouchButton, ViewItem } from '../../../runtime/hud';
 import { wayOut } from '../../worlds/worlds';
+import { WorldMenuItem } from '../../universe/shared/menu';
 
 // The world's HUD over the city, on the runtime's HUD kit (src/runtime/hud):
 // the title (a chip once he's flying), the time of day and one Menu, the
@@ -18,7 +19,7 @@ const LORE = {
   on: 'Everyone else online here shows as a pale Mark: nothing passes between you but where each of you is',
 };
 
-export default function InvHud({ hud, mapRef, time, cycleTime, chip, trav, found, cards, near, act, toast, radio = null, take = null, touch, onStick, startSound, hold, heroId = 'mark', heroes = [], pickHero = null, power = false, first = false, turnView = null }) {
+export default function InvHud({ hud, mapRef, time, cycleTime, chip, trav, found, cards, near, act, toast, radio = null, take = null, touch, onStick, startSound, hold, heroId = 'mark', heroes = [], pickHero = null, power = false, first = false, turnView = null, menu = null }) {
   const heroName = heroes.find((h) => h.id === heroId)?.name ?? 'Mark';
   const set = (key) => (el) => (hud.current[key] = el);
   const { pathname } = useLocation();
@@ -83,6 +84,7 @@ export default function InvHud({ hud, mapRef, time, cycleTime, chip, trav, found
                 </span>
               ),
             )}
+            {menu && <WorldMenuItem menu={menu} />}
           </Menu>
         </div>
       }
