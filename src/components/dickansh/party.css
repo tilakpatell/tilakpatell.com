@@ -248,6 +248,15 @@
 }
 .px-more button svg { flex: none; color: var(--px-gold); font-size: 1.1rem; }
 .px-more button:hover { background: var(--px-wash); }
+/* (who you walk as, at the top of the menu while you're on foot: ./WalkAs.jsx's chips and swatches, not the menu's rows) */
+.px-more-who { padding: 0.35rem 0.4rem 0.6rem; margin-bottom: 4px; border-bottom: 1px solid var(--px-line); }
+.px-more .px-more-who button { display: inline-flex; justify-content: center; width: auto; min-height: 36px; padding: 0 0.8rem; }
+.px-more .px-more-who .dk-swatch { width: 36px; min-height: 36px; padding: 0; }
+.px-more .px-more-who .dk-look { padding: 0.2rem 0 0; border: 0; background: none; }
+@media (pointer: coarse) {
+  .px-more .px-more-who button { min-height: 44px; }
+  .px-more .px-more-who .dk-swatch { width: 44px; min-height: 44px; }
+}
 .px-more-out {
   margin-top: 0.3rem;
   padding-top: 0.3rem;

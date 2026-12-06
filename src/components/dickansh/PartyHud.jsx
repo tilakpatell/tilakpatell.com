@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RiArrowLeftLine, RiArrowUpDoubleLine, RiCloseLine, RiCupLine, RiDoorOpenLine, RiEyeLine, RiEyeOffLine, RiFireLine, RiFootprintLine, RiGroupLine, RiMagicLine, RiMapPin2Line, RiMegaphoneLine, RiMoreFill, RiMovie2Line, RiPlayList2Line, RiRestartLine, RiRestaurantLine, RiSearchLine, RiSparkling2Line, RiStarSmileLine } from 'react-icons/ri';
 import { PlayersChip, Stick, TouchButton } from '../../runtime/hud';
+import WalkAs from './WalkAs';
 
 // The party’s controls, kept out of the party’s way: where you are, on a
 // small plate in the top corner; a rail of three buttons down the right
@@ -16,6 +17,8 @@ import { PlayersChip, Stick, TouchButton } from '../../runtime/hud';
 //
 // On foot, the plate also says who else is walking the party (online: the
 // site's switch; ./useWalkOnline.js), or offers to show them.
+// And on foot the menu (More) starts with who you walk as: the next of your
+// ship's two or yourself, and your look as yourself (./WalkAs.jsx).
 //
 // <PartyHud view onAct={(what) => …} music start walk walking calm players /> — `onAct`:
 // 'glitter', 'hype', 'interval', 'dosa', 'watch', 'play', 'find', 'walk', 'calm'
@@ -48,6 +51,8 @@ const FIRE = [
 const OWN = new Set(['glitter', 'hype']);
 
 export default function PartyHud({ view, onAct, music, start, walk = false, walking = false, calm = false, players = null }) {
+  // (who you walk as, for the menu's Walk as: ./WalkAs.jsx)
+  const whoNow = useCallback(() => view.current?.party.who() ?? null, [view]);
   const [open, setOpen] = useState(null); // 'places' | 'fire' | 'more'
   const [here, setHere] = useState('party');
   const [afoot, setAfoot] = useState(null); // where you've walked to, by name
@@ -193,6 +198,11 @@ export default function PartyHud({ view, onAct, music, start, walk = false, walk
 
             {open === 'more' && (
               <ul className="px-more">
+                {walking && (
+                  <li className="px-more-who">
+                    <WalkAs get={whoNow} swap={() => view.current?.party.swap()} rewear={() => view.current?.party.rewear()} />
+                  </li>
+                )}
                 <li>
                   <button type="button" onClick={then(() => start(false))}>
                     <RiRestartLine aria-hidden="true" /> Hero entry again

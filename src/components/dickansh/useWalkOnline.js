@@ -66,7 +66,8 @@ export function useWalkOnline({ exhibits, at, up, where, draw, who }) {
       const figs = party.current?.people();
       f.draw((link.current?.list() ?? []).map((row) => ({ ...row, ...(figs?.get(row.name) ?? null) })), at);
       const mine = f.who();
-      if (mine && mine.id !== whoRef.current?.id) {
+      // (a new figure, or a new look: each wear is a new `mine`)
+      if (mine && mine !== whoRef.current) {
         whoRef.current = mine;
         party.current?.hail();
       }

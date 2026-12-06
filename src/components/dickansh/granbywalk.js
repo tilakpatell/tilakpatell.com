@@ -16,14 +16,16 @@
 // createGranbyWalk({ scene, camera, walk, reduced }) → { on, start(at),
 //   stop(), look(dx, dy), stick(x, y), jump(down), first() → bool,
 //   update(dt, t), state() → { x, z, y, face, moving, speed, place, inside },
-//   who() → { party, index, id, look } | null, others(list), dispose }
+//   who() → { party, index, id, look } | null, swap() → Promise, rewear() →
+//   Promise, others(list), dispose }
 // `scene` is the party's (its metres are the plan's); `walk` is partyWalk's.
 // others(list): the room's rows ({ id, name, x, z, y, face, moving, speed,
 // who, look }), face nought along +x as the site's rooms say it.
 
 import { typing } from '../games/pad';
 import { CAM, FOOT, METRE, chaseView, createJump, easeView } from '../universe/shared/foot';
-import { createCrew } from './crew';
+import { WHO_KEY, createCrew, nextWho } from './crew';
+import { local } from '../../lib/hooks';
 import { createPeople, nameTag } from './people';
 import { blocked, groundAt } from './granbyplan';
 import { forwardOf } from './hall';
@@ -94,6 +96,10 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
     if (!next || gone || n !== asked) return;
     const made = await crew.make(next.id, next.look).catch(() => null);
     if (!made || gone || n !== asked) return made?.fig.dispose?.();
+    if (me) {
+      me.holder.removeFromParent();
+      me.fig.dispose?.();
+    }
     mine = next;
     me = stand(made.fig, made.spec);
     me.holder.visible = on && !cam.first;
@@ -189,6 +195,14 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
       inside: indoors(h.x, h.z),
     }),
     who: () => mine,
+    // the next of your ship's two and yourself (./crew.js), and yourself again in a new look
+    async swap() {
+      const now = await crew.mine().catch(() => null);
+      if (!now || now.party.length < 2) return;
+      local.set(WHO_KEY, nextWho(now));
+      await wear();
+    },
+    rewear: () => wear(),
     others(list) {
       const seen = new Set();
       rows = [];

@@ -24,6 +24,7 @@ import { dressFacade } from './mansionfacade';
 import * as P from './heroprops';
 import { DRUMMER, TROUPE, guestOf } from './herodress';
 import { createFolk } from './herofolk';
+import { createPartyMeshy, meshyPlan } from './heromeshy';
 import { createHeroBody } from './herobody';
 import { createHeroFigure } from './herofigure';
 import { crownHero } from './herolabel';
@@ -346,7 +347,11 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const HERO = add({ x: 0, z: 28, face: Math.PI, kind: 'walk', seed: 0.5, scale: 0, blob: 1.1 });
   // the flag dancers either side of the carpet, as on the night: white lehengas worked in gold, a red
   // band at the hem, red blouses and sheer white veils, a big white flag each (./herodress.js TROUPE)
-  for (let z = CARPET_END + 2; z < GATE_Z - 2; z += 3.4) for (const side of [-1, 1]) add({ x: side * 3.3, z: z + (side > 0 ? 1.7 : 0), face: side > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'wave', seed: z * 0.7 + side, hold: 'flag', ...TROUPE });
+  // (on every tier but low, the pairs nearest the gate, the drummers at the gate and a few more are Meshy's people: ./heromeshy.js)
+  const flagZs = [];
+  for (let z = CARPET_END + 2; z < GATE_Z - 2; z += 3.4) flagZs.push(z);
+  const meshy = meshyPlan({ detail, dais: DAIS, flagZs, gate: GATE_Z });
+  for (const z of flagZs.filter((z) => !meshy.flags.includes(z))) for (const side of [-1, 1]) add({ x: side * 3.3, z: z + (side > 0 ? 1.7 : 0), face: side > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'wave', seed: z * 0.7 + side, hold: 'flag', ...TROUPE });
   // his backup dancers, in two rows behind him, all on the same beat: the same troupe, as on the night's stage
   const backup = [];
   for (let i = 0; i < 8; i++) backup.push(add({ x: DAIS.x + (i % 4) * 2.2 - 3.3, z: DAIS.z - 2.6 - Math.floor(i / 4) * 2, face: 0, kind: 'bolly', seed: 4, ...TROUPE }));
@@ -361,6 +366,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     !(Math.abs(x - DAIS.x) < 4.6 && z > DAIS.z - 5.4 && z < DAIS.z - 1.6) && // his dancers
     !(Math.abs(x - DAIS.x) < THRONE.tower.w / 2 + 0.5 && Math.abs(z - THRONE.tower.z) < 1) && // the tower
     !(Math.abs(x) < 1.7 && z > DAIS.z) && // his lane in
+    meshy.spots.every((m) => Math.hypot(x - m.x, z - m.z) > 1.1) && // Meshy's people
     kept.every(([a, b]) => Math.hypot(x - a, z - b) > 1.2);
   for (let i = 0; i < 4000 && crowd.length < want; i++) {
     const x = FLOOR.x + (hash(i * 2 + 1) - 0.5) * (FLOOR.w - 1.2);
@@ -391,7 +397,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const theen = low ? 3 : 6;
   for (let i = 0; i < 2; i++) baraat.push(add({ x: 0, z: 0, y: 0, kind: 'dhol', seed: 5 + i, hold: 'dhol', ...DRUMMER }));
   // and a pair at the gate, drumming everyone in, as the night opened
-  for (const side of [-1, 1]) add({ x: side * 4.8, z: GATE_Z - 2.2, face: side > 0 ? -Math.PI / 2 - 0.5 : Math.PI / 2 + 0.5, kind: 'dhol', seed: 8 + side, hold: 'dhol', ...DRUMMER });
+  if (!meshy.drums) for (const side of [-1, 1]) add({ x: side * 4.8, z: GATE_Z - 2.2, face: side > 0 ? -Math.PI / 2 - 0.5 : Math.PI / 2 + 0.5, kind: 'dhol', seed: 8 + side, hold: 'dhol', ...DRUMMER });
   for (let i = 0; i < tigers; i++) baraat.push(add({ x: 0, z: 0, y: 0, kind: 'tiger', seed: 11 + i * 2.3, tiger: true }));
   for (let i = 0; i < theen; i++) baraat.push(add({ x: 0, z: 0, y: 0, kind: 'theenmaar', seed: 23 + i * 1.9, towel: true, shirt: pick([0xc81e2c, 0x1f6f5c, 0xe8b23a, 0x2a4fa8], i), legs: 0xf2ede2 }));
   food.people.forEach((p, i) => add({ seed: 40 + i, ...p }));
@@ -405,6 +411,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   }
   const folk = createFolk(rows, { coarse: low });
   scene.add(folk.group);
+  const meshyPeople = createPartyMeshy({ scene, spots: meshy.spots, ground: (x, z) => (onFloor(x, z) ? FLOOR_TOP : 0) });
   // the hero: Meshy's model of him (./herofigure.js), the hand-made one until it's in
   const hero = createHeroBody();
   scene.add(hero.group);
@@ -631,6 +638,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     const ahead = (heroLook.x - me.x) * Math.sin(me.face ?? 0) + (heroLook.z - me.z) * Math.cos(me.face ?? 0);
     me.look = ahead > 0.5 ? heroLook : null;
     figure.update(me, t, dt);
+    meshyPeople.update(dt, beat);
     // the beams sweep, the searchlights cross
     beamTime.value = t;
     // (the stage's beams snap to a new place on every beat, crossing on the off ones; the searchlights swing harder in a drop)
@@ -697,6 +705,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     },
     dispose() {
       folk.dispose();
+      meshyPeople.dispose();
       hero.dispose();
       figure.dispose();
       king.dispose();

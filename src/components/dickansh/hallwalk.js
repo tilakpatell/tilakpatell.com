@@ -21,7 +21,7 @@
 //
 // createHallWalk({ hall, camera, scene, reduced, onSeat }) → { on, place, start(place?,
 //   from?), go(place, from), feet(), stop(), look(dx, dy, gain?), stick(x, y), munch(), first() → bool, swap() →
-//   Promise, who() → { party, index, id, look } | null, state(), others(list),
+//   Promise (the next of the ship's two and yourself), rewear() → Promise (your look anew), who() → { party, index, id, look } | null, state(), others(list),
 //   talking(names), seat() → the seat on offer | null, sat → the seat you're
 //   in | null, sit() → bool, stand(), shift(dc, dr) → bool, update(dt, t),
 //   dispose }
@@ -41,7 +41,7 @@ import * as THREE from 'three';
 import { local } from '../../lib/hooks';
 import { typing } from '../games/pad';
 import { CAM, FOOT, FOOT_FOV, METRE, chaseView, createJump, easeView, motionOf } from '../universe/shared/foot';
-import { WHO_KEY, createCrew } from './crew';
+import { WHO_KEY, createCrew, nextWho } from './crew';
 import { HALL, SEAT, SIT_LOOK, seatAt, seatBeside, seatNear, sitView } from './hall';
 import { clearView, forwardOf, groundAt, stride } from './walk';
 import { createPeople, nameTag } from './people';
@@ -375,13 +375,15 @@ export function createHallWalk({ hall, camera, scene, reduced = false, onSeat = 
       if (me) me.holder.visible = on && !cam.first;
       return cam.first;
     },
-    // the other of your ship's two
+    // the next of your ship's two and yourself
     async swap() {
       const now = await crew.mine().catch(() => null);
       if (!now || now.party.length < 2) return;
-      local.set(WHO_KEY, now.index === 1 ? 0 : 1);
+      local.set(WHO_KEY, nextWho(now));
       await wear();
     },
+    // yourself again, in the look just chosen (crew.js LOOK_KEY)
+    rewear: () => wear(),
     who: () => mine,
     get fov() {
       return FOOT_FOV;

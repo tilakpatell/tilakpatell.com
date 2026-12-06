@@ -33,7 +33,8 @@
 // scene telling the page 'partywalk' { on }), party.stick(x, y),
 // party.jump(down), party.first() and party.where() while walking,
 // party.who() and party.others(list) (online: who you walk as, and the rest
-// on foot, ./useWalkOnline.js),
+// on foot, ./useWalkOnline.js), party.swap() and party.rewear() (the next of
+// your ship's two and yourself, and yourself in a new look: ./crew.js),
 // party.music({ id, synth, time, playing }) (where the music is, for the
 // party's beat clock), party.beat() (that clock now) and party.calm(on)
 // (no flashing), and
@@ -463,6 +464,8 @@ export async function create(canvas, ctx) {
       where: () => (stage.walking ? stage.walker.state() : null),
       // (online: who you walk as, and everyone else on foot at the party, ./useWalkOnline.js)
       who: () => (stage.walking ? (stage.walker.who?.() ?? null) : null),
+      swap: () => (stage.walking ? stage.walker.swap?.() : null),
+      rewear: () => (stage.walking ? stage.walker.rewear?.() : null),
       others: (list) => stage.walker?.others?.(list),
       music: (at) => stage.music(at),
       beat: () => stage.beat,
@@ -493,6 +496,7 @@ export async function create(canvas, ctx) {
     // your ship's two, and who you are ({ party, index, id, look }, once loaded)
     first: () => walk.first(),
     swap: () => walk.swap(),
+    rewear: () => walk.rewear(),
     who: () => walk.who(),
     // the seats: sit in the one on offer, get up, or move a seat along or a row over
     sit: () => walk.sit(),
