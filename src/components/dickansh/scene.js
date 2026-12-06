@@ -21,7 +21,8 @@
 // none) and 'look' { taken } (the mouse taken for looking round, or given
 // back). The page calls enter(), leave(), focus(i), readList(), stop(name),
 // walk(where: 'talkies' | 'island' | false); and while walking, stick(x, y)
-// for a thumb, walker() for where you are and others(list) for who else is.
+// for a thumb, walker() for where you are and others(list, place) for who else is
+// (on the floor named, the hall's if none).
 //
 // The hero’s entry and the party at Granby Ct are ./herostage.js’s: hero(skip)
 // starts the entry (or, skipped, goes straight to the party), and the scene
@@ -31,6 +32,9 @@
 // (to the island by the gazebo), party.walk(on, at) (on foot round it, the
 // scene telling the page 'partywalk' { on }), party.stick(x, y),
 // party.jump(down), party.first() and party.where() while walking,
+// party.who() and party.others(list) (online: who you walk as, and the rest
+// on foot, ./useWalkOnline.js), party.swap() and party.rewear() (the next of
+// your ship's two and yourself, and yourself in a new look: ./crew.js),
 // party.music({ id, synth, time, playing }) (where the music is, for the
 // party's beat clock), party.beat() (that clock now), party.tiffin's peek(),
 // act(id, value) and back() (the Tiffin House, ./tiffin/run.js) and party.calm(on)
@@ -459,6 +463,11 @@ export async function create(canvas, ctx) {
       jump: (down) => stage.walker?.jump(down),
       first: () => stage.walker?.first() ?? false,
       where: () => (stage.walking ? stage.walker.state() : null),
+      // (online: who you walk as, and everyone else on foot at the party, ./useWalkOnline.js)
+      who: () => (stage.walking ? (stage.walker.who?.() ?? null) : null),
+      swap: () => (stage.walking ? stage.walker.swap?.() : null),
+      rewear: () => (stage.walking ? stage.walker.rewear?.() : null),
+      others: (list) => stage.walker?.others?.(list),
       music: (at) => stage.music(at),
       beat: () => stage.beat,
       calm: (on) => stage.calm(on),
@@ -488,12 +497,13 @@ export async function create(canvas, ctx) {
     put: (at) => walk.on && walk.go(floors[walk.place], at),
     stick: (x, y) => walk.stick(x, y),
     walker: () => walk.state(),
-    others: (list) => walk.others(list),
+    others: (list, place) => walk.others(list, place),
     talking: (names) => walk.talking(names),
     // on foot: V's turn (your own eyes, or over the shoulder), the other of
     // your ship's two, and who you are ({ party, index, id, look }, once loaded)
     first: () => walk.first(),
     swap: () => walk.swap(),
+    rewear: () => walk.rewear(),
     who: () => walk.who(),
     // the seats: sit in the one on offer, get up, or move a seat along or a row over
     sit: () => walk.sit(),

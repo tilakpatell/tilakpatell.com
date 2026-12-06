@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { renderToStaticMarkup as html } from 'react-dom/server';
+import FlightHud from '../../../runtime/hud/flight/FlightHud.jsx';
+import SurveyRadar from './SurveyRadar';
+
+const result = { paid: 12, survey: { sector: '0,0,0', scanned: 2, total: 3, bank: 25, next: { id: 'star', name: 'Aldara' } } };
+const radar = (props = {}) => html(<FlightHud radarTools={<SurveyRadar {...props} />} />);
+
+describe('the flight scanner', () => {
+  it('keeps the radar canvas and offers a native scan button without opening a result at rest', () => {
+    const out = radar();
+    expect(out).toContain('<canvas class="fc-radar"');
+    expect(out).toMatch(/<button[^>]*aria-label="Scan sector"[^>]*aria-keyshortcuts="Z"/);
+    expect(out).not.toContain('class="survey-readout');
+  });
+
+  it('shows the current sector count and exposes the suggested destination to a keyboard or touch', () => {
+    const out = radar({ pulse: result, cooling: true });
+    expect(out).toContain('aria-disabled="true"');
+    expect(out).toContain('2 of 3 systems scanned');
+    expect(out).toContain('aria-label="Set course to Aldara"');
+    expect(out).toContain('aria-label="Dismiss survey"');
+  });
+
+  it('shows where to sell the data once the sector is complete', () => {
+    const out = radar({ pulse: { ...result, survey: { ...result.survey, scanned: 3, next: null } } });
+    expect(out).toContain('Sector surveyed');
+    expect(out).toContain('Sell 25 data at a station');
+    expect(out).not.toContain('Set course');
+  });
+
+  it('still reports a pulse while the current sector is loading', () => {
+    expect(radar({ pulse: { paid: 0, survey: null } })).toContain('No new returns');
+    expect(radar({ pulse: { paid: 8, survey: null } })).toContain('+8 data');
+  });
+
+  it('leaves the ordinary radar on other maps and puts the flight scanner away on foot', () => {
+    expect(html(<FlightHud />)).not.toContain('Scan sector');
+    expect(html(<FlightHud foot radarTools={<SurveyRadar />} />)).not.toContain('Scan sector');
+  });
+});
