@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { HOME_KEEP, KEEP_OUTS, clearOfKeepOuts } from '../keepOuts';
+import { HOME_KEEP, KEEP_OUTS, clearOfKeepOuts, keepGap } from '../keepOuts';
 import { pathSpeed, rowAt } from '../paths';
 import { UNIVERSE } from '../seed';
 import { fullSector, placeOf } from '../space';
@@ -115,7 +115,18 @@ describe('the core and its neighbours', () => {
     expect(core.extras.field.length).toBeGreaterThan(0);
     expect(core.extras.comet.length).toBeGreaterThan(0);
     for (const f of core.extras.field) expect(clearOfKeepOuts(f.at, 9 * f.size)).toBe(true);
-    for (const c of core.extras.comet) expect(clearOfKeepOuts(c.star, c.extent + c.tail + 9 * c.size)).toBe(true);
+    // (a comet keeps off a place's sphere by the sphere its whole path fits in, and off the band a world sweeps
+    // going round its star by its path itself, its size and tail on: systems.js)
+    const spheres = KEEP_OUTS.filter((k) => !k.ring);
+    const bands = KEEP_OUTS.filter((k) => k.ring);
+    expect(bands.length).toBeGreaterThan(0);
+    for (const c of core.extras.comet) {
+      expect(clearOfKeepOuts(c.star, c.extent + c.tail + 9 * c.size, spheres)).toBe(true);
+      for (let i = 0; i < 512; i++) {
+        const at = rowAt(c, (i / 512) * c.path.period);
+        for (const k of bands) expect(keepGap(k, at), `${c.id} by ${k.id}`).toBeGreaterThan(9 * c.size + c.tail);
+      }
+    }
     for (const r of core.extras.rig) expect(len(r.at, [0, 0, 0])).toBeGreaterThanOrEqual(HOME_KEEP + 9 * r.size);
   });
   it('keeps the neighbours’ fields and comets clear of every hand-made place, all of them', () => {

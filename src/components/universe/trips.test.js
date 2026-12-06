@@ -61,14 +61,15 @@ describe('trips (the scene’s travel, moved out)', () => {
       const [now, then] = [flash(0), flash(60)];
       expect([then.x - now.x, then.z - now.z].map((v, k) => v - d[2 * k]).every((v) => Math.abs(v) < 1e-6), id).toBe(true);
     }
-    // a world that stands still: its park is the one worked out, the same object
+    // a place that stands still (the Maw: every world goes round a star since 2026-12-06): its park is the one
+    // worked out, the same object
     const { state, trips } = make({ state: { worldT: 1_800_000_000 } });
-    trips.travel('starwars', 'super');
+    trips.travel('maw', 'super');
     const park = state.auto.park;
     state.worldT += 600;
     trips.followPlace();
     expect(state.auto.park).toBe(park);
-    expect(worldPark('starwars', { park, t: 0 }, 600)).toBe(park);
+    expect(worldPark('maw', { park, t: 0 }, 600)).toBe(park);
   });
   it('jumps with the jump charged, and goes on super speed saying why when it isn’t', () => {
     const a = make();
