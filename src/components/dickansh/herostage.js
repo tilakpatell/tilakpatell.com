@@ -17,7 +17,7 @@
 //   none), walking, walker (its stick, jump, first and state), music({ id,
 //   synth, time, playing }) (where the music is: the page says, from
 //   YouTube's player or the synth beat), beat (./beatclock.js's clock now),
-//   dispose }
+//   calm(on) (no flashing: reduced motion's, or the party menu's switch), dispose }
 // `pace` is the frame's own seconds (to 0.25), which the walk keeps to.
 // The party keeps one clock (./beatclock.js): the song playing's beats from
 // ./beats.json, the synth loop's where there are none, or with nothing
@@ -74,6 +74,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
   // the music, as the page last said, kept going between its words
   const song = { map: null, t: 0, playing: false };
   let beat = clockAt(SYNTH, 0);
+  let calm = reduced;
 
   let away = null;
   const build = () => {
@@ -89,6 +90,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
         v.scene.environment = env;
         v.scene.environmentIntensity = 0.18; // (deep night: the party's own lights show it off, the house its washes)
         venue = v;
+        v.setCalm?.(calm);
         renderer.compileAsync?.(v.scene, camera)?.catch?.(() => {});
         return v;
       });
@@ -203,7 +205,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       venue.setView(renderer.getDrawingBufferSize(drawn).y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
       let bloom = BLOOM + 0.18;
       // (the glow kicks with the beat, hardest through a drop)
-      if (!reduced) bloom += beat.hit * (beat.section === 'drop' ? 0.45 : beat.section === 'build' ? 0.12 + beat.u * 0.2 : 0.08);
+      if (!calm) bloom += beat.hit * (beat.section === 'drop' ? 0.45 : beat.section === 'build' ? 0.12 + beat.u * 0.2 : 0.08);
       if (warp) {
         // into the gazebo’s swirl, and out over the island
         warp.t += wall;
@@ -411,6 +413,11 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     },
     get beat() {
       return beat;
+    },
+    // no flashing (the party's switch): no strobe, no beat in the bloom, the flashes dimmed
+    calm(on) {
+      calm = Boolean(on) || reduced;
+      venue?.setCalm(calm);
     },
     get walker() {
       return walker;
