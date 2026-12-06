@@ -32,14 +32,10 @@ const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 // ── small helpers ──
 
-// Faceted: each triangle its own flat face, so polished stone catches the
-// light facet by facet.
-function flat(geo) {
-  const g = geo.index ? geo.toNonIndexed() : geo;
-  g.deleteAttribute('normal');
-  g.computeVertexNormals();
-  return g;
-}
+// The black stone's planes: sharp at its edges and ridges, smooth across
+// a gentle turn (the house style's crease, lib/three/grain.js), so polished
+// stone catches the light along its edges, not triangle by triangle.
+const flat = (geo) => creased(geo);
 // A geometry from quads, each four [x, y, z] corners in turn round it.
 function quads(list) {
   const pos = [];
