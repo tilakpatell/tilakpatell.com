@@ -17,6 +17,10 @@
 //   and bumpHull, the same against a belt's rock and a big ship's hull;
 //   belt, 300 crossings of the home belt at cruise
 // strafe: how quickly the sideways speed comes and goes, and how much
+// set: the throttle set (Set it, controls.js's setThrottle): a tap of W
+//   from still (to 90% of ¼ the cruise), S held from all of it at cruise
+//   (stopped), the speed held hands off at ½ over 30 s (its most off, as a
+//   share), and the approach to a world's lift at a set ¼ and a set full
 // wall: the room flown in three seconds of the wall clock at the boost, at
 //   this frame rate against sixty (under twenty, the frame cap slows it)
 
@@ -352,6 +356,42 @@ try {
       return { most: +most.toFixed(3), to90S: +reach.toFixed(3), stillS: still === null ? null : +still.toFixed(3) };
     };
     out.strafe = { fromStill: run({ ...spawn(null), speed: 0 }, {}), atCruise: run(cruiseShip(), { throttle: 1 }), atBoost: run(fly(60, spawn(null), { throttle: 1, boost: true }, 8), { throttle: 1, boost: true }) };
+  }
+  // the throttle set (Set it): every number flown on what setThrottle gives the step
+  if (controls.setThrottle) {
+    const dt = shipDt(FPS);
+    const { setThrottle, throttleMem } = controls;
+    const cruise = SHIP.cruise;
+    const tapUp = throttleMem();
+    let s = { ...spawn(null), speed: 0 };
+    let to90 = null;
+    for (let t = 0; t < 4; t += 1 / FPS) {
+      s = step(s, { throttle: setThrottle(tapUp, t < 0.1 ? 1 : 0, null, false, dt) }, dt, []).ship;
+      if (to90 === null && s.speed >= 0.9 * 0.25 * cruise) to90 = t + 1 / FPS;
+    }
+    const tapSpeed = +s.speed.toFixed(3);
+    const down = Object.assign(throttleMem(), { set: 1 });
+    s = cruiseShip();
+    let stop = null;
+    let far = 0;
+    for (let t = 0; t < 10 && stop === null; t += 1 / FPS) {
+      const b = s;
+      s = step(s, { throttle: Math.max(0, setThrottle(down, -1, null, false, dt)) }, dt, []).ship;
+      far += Math.hypot(s.x - b.x, s.y - b.y, s.z - b.z);
+      if (s.speed < 1e-3) stop = t + 1 / FPS;
+    }
+    const half = Object.assign(throttleMem(), { set: 0.5 });
+    s = fly(FPS, spawn(null), () => ({ throttle: setThrottle(half, 0, null, false, dt) }), 10);
+    let off = 0;
+    fly(FPS, s, () => ({ throttle: setThrottle(half, 0, null, false, dt) }), 30, (t, x) => void (off = Math.max(off, Math.abs(x.speed / (0.5 * cruise) - 1))));
+    // (the approach's lift: a space where every spot is at a world, all of it)
+    const near = (share) => {
+      const m = Object.assign(throttleMem(), { set: share });
+      let x = { ...spawn(null), speed: 0 };
+      for (let t = 0; t < 20; t += 1 / FPS) x = step(x, { throttle: setThrottle(m, 0, null, false, dt) }, dt, [], { ...ship.SPACE, approachAt: () => 1 }).ship;
+      return +x.speed.toFixed(3);
+    };
+    out.set = { tapTo90S: +(to90 ?? NaN).toFixed(3), tapSpeed, stopS: stop === null ? null : +stop.toFixed(3), stopFar: +far.toFixed(3), heldOffShare: +off.toFixed(4), approachQuarter: near(0.25), approachFull: near(1) };
   }
   if (JSON_OUT) console.log(JSON.stringify(out, null, 2));
   else for (const [k, v] of Object.entries(out)) console.log(k.padEnd(10), typeof v === 'object' ? Object.entries(v).map(([a, b]) => `${a} ${typeof b === 'number' ? +b.toFixed(3) : b}`).join('  ') : v);

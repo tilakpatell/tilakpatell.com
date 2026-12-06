@@ -136,7 +136,7 @@ import { createFeel, feelGroups } from '../../lib/three/feel';
 import { bloomGroups } from '../../lib/three/bloom';
 import { createImpacts, impactGroups } from '../../lib/impact';
 import { debugOn, debugPanel } from '../../lib/debugPanel';
-import { LEAN, OPEN_SPACE, OVERDRIVE, PLANETS, SHIP, SOLIDS, autopilot, clearPark, crashLoud, forward, headingTo, holdReach, isPlace, noseOf, orbiting, parkAt, pulsedSpace, spawn, step } from './ship';
+import { LEAN, OPEN_SPACE, OVERDRIVE, PLANETS, SHIP, SOLIDS, autopilot, clearPark, crashLoud, cruiseOf, forward, headingTo, holdReach, isPlace, noseOf, orbiting, parkAt, pulsedSpace, spawn, step } from './ship';
 import { coreStats } from './ships/profiles';
 import { SHOWS_FROM, jumpSize } from './ships/looks';
 import { areaOf, regionNote } from './regionOf'; // (the market's areaOf, with the Expanse's regions handed in)
@@ -239,7 +239,7 @@ import { entrySound, lockSound, shipEngine, wellSound } from './sounds';
 import { AIM, nose } from './targeting';
 import { createFlightPath, flightVelocity } from './flightPath';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
-import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointInput, pointStep, stickInput } from './controls';
+import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointInput, pointStep, setThrottle, stickInput, throttleMem, throttleOff } from './controls';
 import { readPad } from '../games/pad';
 import { setPadInUse } from '../../lib/padInUse';
 import { byId } from './universes';
@@ -2535,9 +2535,12 @@ export async function create(canvas, ctx) {
   // (the fine aim, controls.js: the arrows eased in, so a tap nudges the nose; and what a mouse drag has left to turn)
   const keyEase = { turn: 0, climb: 0 };
   const pointOut = { turn: 0, climb: 0 };
+  // (the throttle set, the flight settings' Set it: controls.js's setThrottle; let go of with the stick)
+  const throttleSet = throttleMem();
   const handsOff = () => {
     keyEase.turn = keyEase.climb = 0;
     state.point = null;
+    throttleOff(throttleSet);
   };
   const steering = (dt) => {
     const c = controls();
@@ -2559,8 +2562,12 @@ export async function create(canvas, ctx) {
     // (X does what E does, on the press: cargo/padAct.js; a pad in use, the prompt says X)
     if (pad) (state.padSeen = true), setPadInUse(true);
     if (padAct.pressed(raw) && !onFoot() && !state.at) thingPlay.press(state);
+    const boost = Boolean(state.keys.boost || state.boostBtn || pad?.boost);
+    // (W and S, and the left stick's up and back, set a speed it holds, if the settings say: controls.js's setThrottle)
+    if (c.throttle === 'set') throttle = setThrottle(throttleSet, throttle, pad && raw, boost, dt);
+    else if (throttleSet.set) throttleOff(throttleSet);
     if (pad) {
-      throttle += pad.throttle;
+      if (c.throttle !== 'set') throttle += pad.throttle;
       turn += pad.turn;
       climb += pad.climb;
       roll += pad.roll;
@@ -2580,7 +2587,7 @@ export async function create(canvas, ctx) {
       climb: clamp(climb, -1, 1) * m.turn,
       roll: clamp(roll, -1, 1) * m.turn,
       strafe: clamp(strafe, -1, 1), // (A and D, or the left stick, set to Strafe: handling.js)
-      boost: Boolean(state.keys.boost || state.boostBtn || pad?.boost),
+      boost,
       turnRate: c.turn * m.agility,
       pitchRate: c.pitch * m.agility,
       rollRate: c.roll * m.agility,
@@ -3859,7 +3866,7 @@ export async function create(canvas, ctx) {
     wantedPart.stars = wanted.stars;
     wantedPart.bounty = wanted.bounty;
   };
-  const speedPart = { v: 0, top: SHIP.boost, boosting: false };
+  const speedPart = { v: 0, top: SHIP.boost, boosting: false, set: null };
   const fillCluster = () => {
     // (on foot, it's your health: while there's trouble about or you're hurt)
     const c = clusterNow;
@@ -3878,6 +3885,8 @@ export async function create(canvas, ctx) {
     if (s) {
       speedPart.v = Number.isFinite(s.speed) ? s.speed : 0; // (never a NaN on the HUD)
       speedPart.boosting = Boolean(state.keys.boost || state.boostBtn) && s.speed > SHIP.cruise;
+      // (the speed the throttle's set to, its mark on the bar: only with the flight settings' Set it)
+      speedPart.set = controls().throttle === 'set' ? throttleSet.set * cruiseOf(state.stats) : null;
     }
     frame.speed = s ? speedPart : null;
     frame.kills = s ? state.kills : null;
@@ -6302,7 +6311,7 @@ export async function create(canvas, ctx) {
 
   // in development, renderer counts and the ship, for checking from a browser
   if (import.meta.env.DEV) {
-    window.__universeDebug = { burn, blasts, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), market: () => props.market, cargo, thingPlay, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], events.spot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, startFoot: async (o) => (await footCode.want(), startFoot(o)), travel: (id, drive) => travel(id, drive), places: places.debug, charted: charted.debug, first: first.debug, diveAt: landing.debug.diveAt, landing: landing.debug, net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, sectorFleet, hulls: hitHulls, struckOn: (from) => struckOn(from), happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
+    window.__universeDebug = { burn, blasts, throttleSet, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), market: () => props.market, cargo, thingPlay, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], events.spot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, startFoot: async (o) => (await footCode.want(), startFoot(o)), travel: (id, drive) => travel(id, drive), places: places.debug, charted: charted.debug, first: first.debug, diveAt: landing.debug.diveAt, landing: landing.debug, net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, sectorFleet, hulls: hitHulls, struckOn: (from) => struckOn(from), happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
       // a TIE (or `kind`) put `gap` dead ahead at your height, coming at you, for checking a ram from a browser
       const s = state.ship;
       if (!s || !hunters) return null;
