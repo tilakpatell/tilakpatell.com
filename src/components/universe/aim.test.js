@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AIM_HOLD, JUMP, aimFrom, aimTargets, crowded, jumpPhase, nameShows } from './aim';
+import { AIM_HOLD, JUMP, aimFrom, aimTargets, crowded, jumpCoversFlight, jumpPhase, nameShows } from './aim';
 import { NEIGHBOURHOODS } from './neighbourhoods';
 import { HYPER, hyperState } from './nav';
 import { POSITIONS, SUN } from './layout';
@@ -114,6 +114,12 @@ describe('the aim', () => {
 });
 
 describe('the jump', () => {
+  it('keeps the flight view through alignment and gives it to the jump at spool', () => {
+    expect(jumpCoversFlight(null)).toBe(false);
+    expect(jumpCoversFlight({ phase: 'align' })).toBe(false);
+    expect(jumpCoversFlight({ phase: 'spool' })).toBe(true);
+  });
+
   it('aligns, then spools, and the stick cancels it', () => {
     expect(JUMP).toEqual({ align: 4.5, aligned: 0.996 });
     expect(jumpPhase({ phase: 'align' }, { aligned: 0.9, age: 1, input: false })).toBe('align');
