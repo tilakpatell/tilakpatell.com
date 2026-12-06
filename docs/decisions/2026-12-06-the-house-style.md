@@ -17,7 +17,7 @@ Whatever a world’s `look.js` says it is drawn as, everything in it is finished
 
 ## Consequences
 
-`scripts/health/faceted.mjs` counts what is left (flat shading and polyhedra of no detail, the noted and the tributes aside) and the ratchet holds it down from the day the sweep landed; the rule is in `docs/health/RULES.md`, “One art a world”. The grain’s maps are made in the page (256 square, two a kind, about half a megabyte of texture memory each kind used) and cost one more texture fetch a fragment; the low tier is left as it was. Smooth shading needs geometry whose corners are shared: a polyhedron is replaced, not just unflagged. `painted` worlds keep their palette: the style is the finish, not the colours.
+`scripts/health/faceted.mjs` counts what is left (flat shading and polyhedra of no detail, the noted and the tributes aside) and the ratchet holds it down from the day the sweep landed; the rule is in `docs/health/RULES.md`, “One art a world”. The grain’s maps are made in the page as a world builds (128 square, two a kind, about a tenth of a megabyte of texture memory and 20 to 60 ms each kind used, once) and cost one more texture fetch a fragment; the low tier is left as it was. Smooth shading needs geometry whose corners are shared: a polyhedron is replaced, not just unflagged. `painted` worlds keep their palette: the style is the finish, not the colours.
 
 ## Revisit when
 

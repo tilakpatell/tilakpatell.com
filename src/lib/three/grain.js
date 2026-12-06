@@ -22,7 +22,7 @@
 //     bush’s crown, a pebble, a cloud of leaves) where an icosahedron of
 //     twenty faces stood, with UVs for a grain
 //
-// The maps are small (256 square, mipmapped, about 0.5 MB of texture memory
+// The maps are small (128 square, mipmapped, about 0.1 MB of texture memory
 // for both) and made on the first ask for their kind.
 
 import * as THREE from 'three';
@@ -32,7 +32,7 @@ import { heightToNormal, rng, tileCells, tileFbm } from '../texture';
 // where a face turns harder than this from its neighbour, the edge stays sharp
 export const CREASE = Math.PI / 5;
 
-const SIZE = 256;
+const SIZE = 128;
 const TAU = Math.PI * 2;
 
 // Each kind: its height (0…1, tiling over 0…1 in u and v), how hard its
@@ -67,12 +67,12 @@ export const GRAINS = {
   metal: () => {
     const f = tileFbm(51, { base: 3, octaves: 4 });
     const w = tileFbm(52, { base: 16, octaves: 2 });
-    return { strength: 0.6, at: (u, v) => { const s = 0.5 + 0.5 * Math.sin(TAU * (48 * v + 2 * w(u, v))); const h = s * 0.3 + f(u, v) * 0.7; return { h, rough: 0.72 + f(u, v) * 0.5 }; } };
+    return { strength: 0.6, at: (u, v) => { const s = 0.5 + 0.5 * Math.sin(TAU * (32 * v + 2 * w(u, v))); const h = s * 0.3 + f(u, v) * 0.7; return { h, rough: 0.72 + f(u, v) * 0.5 }; } };
   },
   // a weave
   cloth: () => {
     const f = tileFbm(61, { base: 4, octaves: 3 });
-    return { strength: 1.4, at: (u, v) => { const a = Math.sin(TAU * 48 * u); const b = Math.sin(TAU * 48 * v); const h = 0.5 + 0.22 * (a * (b > 0 ? 1 : -1)) + f(u, v) * 0.28; return { h, rough: 0.92 + f(u, v) * 0.1 }; } };
+    return { strength: 1.4, at: (u, v) => { const a = Math.sin(TAU * 24 * u); const b = Math.sin(TAU * 24 * v); const h = 0.5 + 0.22 * (a * (b > 0 ? 1 : -1)) + f(u, v) * 0.28; return { h, rough: 0.92 + f(u, v) * 0.1 }; } };
   },
   // earth and sand: grit and pebbles
   ground: () => {

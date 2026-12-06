@@ -7,7 +7,7 @@ describe('grain', () => {
     for (const kind of Object.keys(GRAINS)) {
       const m = grainMaps(kind);
       expect(grainMaps(kind)).toBe(m);
-      expect(m.normal.image.width).toBe(256);
+      expect(m.normal.image.width).toBe(128);
       expect(m.normal.wrapS).toBe(THREE.RepeatWrapping);
       expect(m.rough.generateMipmaps).toBe(true);
       // (a normal map leans about straight out; roughness keeps near 1×)
