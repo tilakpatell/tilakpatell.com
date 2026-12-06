@@ -14,9 +14,9 @@
 // all come down again after, and whether anything's shader was made in a
 // frame once the landing was shown (lib/three/frameGuard's slips). With the
 // dev server up (npx vite --port 5173, or PORT=5188):
-//   OUT=/tmp/shots node scripts/leaves-check.mjs [planet ...] [--spot lat,lon] [--phone] [--reduced] [--quality high]
+//   OUT=/tmp/shots node scripts/leaves-check.mjs [planet ...] [--spot lat,lon] [--tablet] [--reduced] [--quality high]
 // --spot forces where it comes down (footScene.js's DEV ?spot=: 36.9,3.4 is
-// Lothlórien); --phone is a phone's screen at the low level; --reduced asks
+// Lothlórien); --tablet is a tablet's screen at the low level; --reduced asks
 // for reduced motion. It takes screenshots of the ground before the blast
 // and after it. Exit code 1 on any failure.
 import { chromium } from 'playwright-core';
@@ -28,9 +28,9 @@ const flag = (name, dflt) => {
 };
 const bool = (name) => (args.includes(name) ? (args.splice(args.indexOf(name), 1), true) : false);
 const spot = flag('--spot', null);
-const phone = bool('--phone');
+const tablet = bool('--tablet');
 const reduced = bool('--reduced');
-const quality = flag('--quality', phone ? 'low' : 'mid');
+const quality = flag('--quality', tablet ? 'low' : 'mid');
 const out = process.env.OUT ?? '.';
 const WALK_MS = Number(process.env.WALK_MS ?? 480000); // (software GL: the crew take minutes to walk out)
 const PREPARE_MS = Number(process.env.PREPARE_MS ?? 1200000); // (software GL: the page's warm-up compiles every shader, many minutes)
@@ -38,7 +38,7 @@ const PREPARE_MS = Number(process.env.PREPARE_MS ?? 1200000); // (software GL: t
 // pixels differ between the frame with them hidden and with them shown)
 const DRAWN_MIN = 40;
 const planets = args.length ? args : ['middleearth'];
-const tagOf = (id) => [id, spot?.replace(',', '_'), phone && 'phone', reduced && 'reduced', quality !== 'mid' && !phone && quality].filter(Boolean).join('-');
+const tagOf = (id) => [id, spot?.replace(',', '_'), tablet && 'tablet', reduced && 'reduced', quality !== 'mid' && !tablet && quality].filter(Boolean).join('-');
 // how many leaves each place lays round you, at each level (litter.js's
 // leafCount of its density: landings.js's LEAVES), by its biome's title
 // (or the planet, with none)
@@ -50,14 +50,14 @@ const COUNTS = {
   music: { high: 160, mid: 128, low: 96 },
 };
 // (the level the page picks: litter.js's leafLevel, a 1280 × 800 window not small at high)
-const level = quality === 'low' ? 'low' : quality === 'mid' || phone ? 'mid' : 'high'; // (a phone's screen is small: no higher than mid)
-const URL = `http://localhost:${process.env.PORT ?? 5173}/?universe=on&quality=${quality}${spot ? `&spot=${spot}` : ''}#/universe`;
+const level = quality === 'low' ? 'low' : quality === 'mid' ? 'mid' : 'high';
+const URL = `http://localhost:${process.env.PORT ?? 5173}/?quality=${quality}${spot ? `&spot=${spot}` : ''}#/universe`;
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
 const errors = [];
 const notes = [];
 const slips = [];
-const viewport = phone ? { width: 390, height: 844 } : { width: 1280, height: 800 };
-const ctx = await browser.newContext({ viewport, hasTouch: phone, reducedMotion: reduced ? 'reduce' : 'no-preference' });
+const viewport = tablet ? { width: 744, height: 1133 } : { width: 1280, height: 800 };
+const ctx = await browser.newContext({ viewport, hasTouch: tablet, reducedMotion: reduced ? 'reduce' : 'no-preference' });
 await ctx.addInitScript(() => {
   window.localStorage.setItem('tp-intro', '1');
   window.localStorage.setItem('tp-start', '"universe"');

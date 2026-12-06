@@ -43,6 +43,23 @@ describe('the castle’s mesh', () => {
     expect(g.ashlar.attributes.aLit.array.every((v) => v === 0)).toBe(true);
   });
 
+  it('measures the far glass across one pane while keeping masonry in metres', () => {
+    const m = createMesh({ unitUV: 'glass' });
+    m.shape('glass', { at: [0, 0, 0], outline: archOutline(4, 6) });
+    m.box('ashlar', { at: [0, 0, 0], size: [4, 6, 2] });
+    const { glass, ashlar } = m.geometries();
+    const uv = glass.getAttribute('uv');
+    const u = Array.from({ length: uv.count }, (_, i) => uv.getX(i));
+    const v = Array.from({ length: uv.count }, (_, i) => uv.getY(i));
+    expect(Math.max(...u) - Math.min(...u)).toBeCloseTo(1);
+    expect(Math.max(...v) - Math.min(...v)).toBeCloseTo(1);
+    expect(Math.max(...ashlar.getAttribute('uv').array)).toBe(6);
+
+    const lamp = createMesh({ unitUV: 'glass' });
+    lamp.box('glass', { at: [0, 0, 0], size: [0.6, 0.8, 0.6] });
+    expect(new Set(lamp.geometries().glass.getAttribute('uv').array)).toEqual(new Set([0, 1]));
+  });
+
   it('draws a pointed arch: level sill, upright sides, its point on the middle at the top', () => {
     const o = archOutline(2, 5);
     expect(o[0]).toEqual([0, 0]);

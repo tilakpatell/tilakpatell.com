@@ -163,3 +163,62 @@
   color: inherit;
   text-decoration: underline;
 }
+
+/* who you walk as, and your look as yourself (WalkAs.jsx) */
+.dk-walkas {
+  display: grid;
+  gap: 0.4rem;
+  justify-items: start;
+  pointer-events: auto;
+}
+.dk-walkas-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.dk-chip[aria-pressed='true'] {
+  background: rgb(120 60 14 / 0.92);
+  border-color: var(--dk-gold-hi);
+}
+.dk-look {
+  max-width: 19rem;
+  padding: 0.6rem 0.7rem 0.7rem;
+  border: 1px solid rgb(232 180 76 / 0.45);
+  border-radius: 14px;
+  background: rgb(20 8 6 / 0.86);
+}
+.dk-look-label {
+  margin: 0.55rem 0 0.3rem;
+  font: 600 0.74rem/1 var(--font-sans, system-ui, sans-serif);
+  color: #cdbd9f;
+}
+.dk-look-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.dk-swatch {
+  width: 36px;
+  height: 36px;
+  border: 2px solid rgb(255 255 255 / 0.25);
+  border-radius: 999px;
+  background: var(--swatch);
+  cursor: pointer;
+}
+.dk-swatch[aria-pressed='true'] {
+  border-color: var(--dk-gold-hi);
+  box-shadow: 0 0 0 2px rgb(20 8 6 / 0.9) inset;
+}
+.dk-swatch:focus-visible {
+  outline: 2px solid var(--dk-gold-hi);
+  outline-offset: 2px;
+}
+@media (pointer: coarse) {
+  .dk-swatch {
+    width: 44px;
+    height: 44px;
+  }
+  .dk-walkas .dk-chip {
+    min-height: 44px;
+  }
+}

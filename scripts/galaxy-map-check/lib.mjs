@@ -1,5 +1,5 @@
 /* global window, document, getComputedStyle, innerHeight, createImageBitmap, OffscreenCanvas, SVGElement, KeyboardEvent, requestAnimationFrame */
-// The galaxy map check's shared parts (scripts/galaxy-map-check.mjs runs it; suite.mjs and phone.mjs are its checks): the
+// The galaxy map check's shared parts (scripts/galaxy-map-check.mjs runs it; suite.mjs and narrow.mjs are its checks): the
 // browser, the page and how it's opened, what's measured on the map (names, small text, overlays, the header row), and the
 // check's ok/FAIL line.
 import { chromium } from 'playwright-core';
@@ -169,13 +169,13 @@ export const namesProblems = (page) =>
     return { n: rows.length, meets, outside, under, dots };
   });
 
-// a name over another system's dot: none at all on a desktop window. On a phone Hoth's, Bespin's, Mustafar's and Nevarro's dots are
+// a name over another system's dot: none at all on a desktop window. In a narrow window Hoth's, Bespin's, Mustafar's and Nevarro's dots are
 // a few px apart, and at 360 px no place round Bespin's is clear of them all (an exhaustive search of every place of every name,
 // with the controls, finds no better than a 4 px graze when Hoth's name is wide with its star and swords), so a graze no deeper
-// than PHONE_GRAZE px is allowed there (and listed with the rest, with how deep each is)
-export const PHONE_GRAZE = 5;
+// than NARROW_GRAZE px is allowed there (and listed with the rest, with how deep each is)
+export const NARROW_GRAZE = 5;
 export const dotsCheck = (dots, width) => ({
-  ok: dots.every((d) => d.depth <= (width <= 560 ? PHONE_GRAZE : 0)),
+  ok: dots.every((d) => d.depth <= (width <= 560 ? NARROW_GRAZE : 0)),
   text: dots.length ? ` (${dots.slice(0, 6).map((d) => `${d.pair} ${d.depth} px`).join(', ')})` : '',
 });
 
@@ -242,26 +242,6 @@ export const edgeEnergy = (page, png) =>
     },
     png.toString('base64'),
   );
-
-// what a touch screen gets from the zoom buttons' (pointer: coarse) rules (44, 40 or 36 px by the map's width): the same
-// rules with their media query off, as Chromium won't emulate the pointer
-export const asTouch = (page) =>
-  J(page, () => {
-    const css = [];
-    for (const sheet of document.styleSheets) {
-      let rules = [];
-      try {
-        rules = [...sheet.cssRules];
-      } catch {
-        continue; // (a sheet from another origin)
-      }
-      for (const r of rules) if (r.cssText.includes('pointer: coarse') && r.cssText.includes('.holomap-zoom')) css.push(r.cssText.replaceAll('(pointer: coarse)', '(min-width: 0px)'));
-    }
-    const el = document.createElement('style');
-    el.textContent = css.join('\n');
-    document.head.append(el);
-    return css.length;
-  });
 
 // the header row (the title, the era chips, the Films summary, the find field, the close button), measured: any two meeting,
 // any outside the frame; the text by its words' box, not its column's

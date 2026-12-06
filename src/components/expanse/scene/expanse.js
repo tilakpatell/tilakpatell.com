@@ -244,6 +244,7 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
 
   const api = {
     root,
+    warmLattice: things.warmLattice,
     update({ camera, ship = null, t = 0, dt = 1 / 60, now = Date.now(), hidden = false }) {
       const t0 = performance.now();
       parent.updateWorldMatrix(true, false);

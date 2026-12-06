@@ -5,6 +5,8 @@ describe('the Claude Code hooks', () => {
   it('the brief names the two rule pages, says it is mandatory, and the way to main', () => {
     const text = brief({ branch: 'claude/a-lane' });
     expect(text).toContain('mandatory');
+    expect(text).toContain('Phones use Classic only');
+    expect(text).toContain('supported tablet');
     expect(text).toContain('docs/SESSION.md');
     expect(text).toContain('docs/DOCUMENTING.md');
     expect(text).toContain('Open a pull request to main');

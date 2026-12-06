@@ -2,15 +2,16 @@
 // (the same sky the office's windows look out on), a ring of trees and the
 // business park's low buildings on every horizon so the lot isn't an island,
 // and the lot's own trees, each grown from a seed: a trunk that leans a
-// little, three or four boughs and a crown of lumpy clumps, darker under
+// little, three or four boughs and cutout leaf sprays, darker under
 // than on top.
 //
-// buildScenery({ centre }) → { group, step(t), dispose() }
+// buildScenery({ centre, park }) → { group, step(t), dispose() }
 // makeTree(seed) → { bark, leaves } geometries (a tree at the origin, ~6 m tall)
 
 import * as THREE from 'three';
 import { rng } from '../../../lib/texture';
-import { parkStrip } from './windows';
+import { leafCrown } from './foliage';
+import { merge } from '../kit';
 
 const SKY_FRAG = /* glsl */ `
   uniform float uTime;
@@ -34,7 +35,7 @@ const SKY_FRAG = /* glsl */ `
     c = mix(c, vec3(0.93, 0.93, 0.92), smoothstep(0.42, 0.78, fbm(q * 1.4)) * 0.7 * smoothstep(0.0, 0.08, v.y));
     c = mix(c, vec3(0.62, 0.65, 0.7), smoothstep(0.55, 0.9, fbm(q * 2.6 + 3.1)) * 0.45 * smoothstep(0.0, 0.08, v.y));
     // below the horizon: the haze over the land
-    c = mix(c, vec3(0.62, 0.66, 0.62), smoothstep(0.0, -0.06, v.y));
+    c = mix(c, vec3(0.62, 0.66, 0.62), (1.0 - smoothstep(-0.06, 0.0, v.y)));
     gl_FragColor = vec4(c * 1.18, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -46,14 +47,16 @@ const SKY_VERT = /* glsl */ `
     vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
     gl_Position = p.xyww; // on the far plane, behind everything
   }`;
-// the horizon's ring: the painted tree line, cut out by its mask, hazed
+// A single photographic panorama with the sky removed. Its fine leaves
+// blend into the moving cloud layer drawn behind it.
 const RING_FRAG = /* glsl */ `
-  uniform sampler2D uMap, uMask;
+  uniform sampler2D uMap;
   varying vec2 vUv;
   void main() {
-    if (texture2D(uMask, vUv).r < 0.5) discard;
-    vec3 c = mix(texture2D(uMap, vUv).rgb, vec3(0.74, 0.78, 0.8), 0.28);
-    gl_FragColor = vec4(c, 1.0);
+    vec4 park = texture2D(uMap, vUv);
+    if (park.a < 0.01) discard;
+    vec3 c = mix(park.rgb, vec3(0.74, 0.78, 0.8), 0.045);
+    gl_FragColor = vec4(c, park.a);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -64,7 +67,7 @@ const RING_VERT = /* glsl */ `
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }`;
 
-export function buildScenery({ centre }) {
+export function buildScenery({ centre, park }) {
   const group = new THREE.Group();
   group.name = 'scenery';
   const own = [];
@@ -74,12 +77,13 @@ export function buildScenery({ centre }) {
   sky.renderOrder = -1;
   sky.frustumCulled = false;
   group.add(sky);
-  // the tree line, 70 m out all round, 18 m tall, the strip repeated eight times
-  const [map, mask] = parkStrip().map(keep);
+  // The photographed treeline wraps once around the lot.
   const ringGeo = keep(new THREE.CylinderGeometry(70, 70, 18, 96, 1, true));
-  const uv = ringGeo.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * 8);
-  const ring = new THREE.Mesh(ringGeo, keep(new THREE.ShaderMaterial({ uniforms: { uMap: { value: map }, uMask: { value: mask } }, vertexShader: RING_VERT, fragmentShader: RING_FRAG, side: THREE.BackSide })));
+  const ring = new THREE.Mesh(ringGeo, keep(new THREE.ShaderMaterial({
+    uniforms: { uMap: { value: park } },
+    vertexShader: RING_VERT, fragmentShader: RING_FRAG,
+    side: THREE.BackSide, transparent: true, depthWrite: false,
+  })));
   ring.position.set(centre.x, 9 - 0.6, centre.z);
   group.add(ring);
   return {
@@ -93,29 +97,9 @@ export function buildScenery({ centre }) {
   };
 }
 
-// a few shapes as one geometry, keeping position, normal and colour
-function mergeColoured(list) {
-  const flat = list.map((g) => (g.index ? g.toNonIndexed() : g));
-  const geo = new THREE.BufferGeometry();
-  for (const key of ['position', 'normal', 'color']) {
-    if (!flat.every((g) => g.attributes[key])) continue;
-    const total = flat.reduce((n, g) => n + g.attributes[key].array.length, 0);
-    const a = new Float32Array(total);
-    let o = 0;
-    for (const g of flat) {
-      a.set(g.attributes[key].array, o);
-      o += g.attributes[key].array.length;
-    }
-    geo.setAttribute(key, new THREE.BufferAttribute(a, 3));
-  }
-  for (const g of [...list, ...flat]) g.dispose();
-  return geo;
-}
-
 export function makeTree(seed) {
   const r = rng(1000 + seed * 17);
   const bark = [];
-  const leaves = [];
   const h = 2.4 + r() * 0.8; // where the crown starts
   const lean = new THREE.Vector3((r() - 0.5) * 0.3, 0, (r() - 0.5) * 0.3);
   const trunk = new THREE.CylinderGeometry(0.12, 0.2, h, 9, 3);
@@ -144,33 +128,7 @@ export function makeTree(seed) {
     ends.push(top.clone().add(dir.multiplyScalar(len)).add(new THREE.Vector3(0, -0.25, 0)));
   }
   ends.push(top.clone().add(new THREE.Vector3(0, 1.4, 0)));
-  // the crown: a lumpy clump at each bough's end and round the middle
-  const dark = new THREE.Color(0x2f4424);
-  const light = new THREE.Color(0x6f8a45);
-  const c = new THREE.Color();
-  const clump = (at, size) => {
-    const g = new THREE.IcosahedronGeometry(size, 2);
-    const p = g.attributes.position;
-    const col = new Float32Array(p.count * 3);
-    for (let i = 0; i < p.count; i++) {
-      const v = new THREE.Vector3(p.getX(i), p.getY(i), p.getZ(i));
-      const k = 0.78 + 0.32 * Math.abs(Math.sin(v.x * 7.1 + seed) * Math.cos(v.z * 6.3 + v.y * 5.1));
-      v.multiplyScalar(k);
-      v.y *= 0.82;
-      p.setXYZ(i, v.x + at.x, v.y + at.y, v.z + at.z);
-      // darker underneath and inside, lighter on top
-      c.copy(dark).lerp(light, Math.max(0, Math.min(1, 0.45 + (v.y / size) * 0.5 + (k - 0.9))));
-      col[i * 3] = c.r;
-      col[i * 3 + 1] = c.g;
-      col[i * 3 + 2] = c.b;
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    g.deleteAttribute('uv');
-    g.computeVertexNormals();
-    leaves.push(g);
-  };
-  for (const e of ends) clump(e, 0.95 + r() * 0.45);
-  for (let i = 0; i < 3; i++) clump(top.clone().add(new THREE.Vector3((r() - 0.5) * 1.2, 1.0 + r() * 0.8, (r() - 0.5) * 1.2)), 1.0 + r() * 0.3);
-  for (const g of bark) g.deleteAttribute('uv');
-  return { bark: mergeColoured(bark), leaves: mergeColoured(leaves) };
+  const wood = merge(bark);
+  for (const g of bark) g.dispose();
+  return { bark: wood, leaves: leafCrown(ends, r) };
 }

@@ -13,7 +13,7 @@ import { merge } from '../kit';
 import { BALES, FORKLIFT, HOOP, RACKS, WAREHOUSE, WH_PROPS, WH_STAIRS } from './layout';
 import { sharpen } from '../../../lib/three/textures';
 
-const H = 6.2; // to the roof's trusses
+const H = WAREHOUSE.roof; // to the roof's trusses
 
 function floorTex() {
   const c = document.createElement('canvas');

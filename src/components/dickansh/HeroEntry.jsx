@@ -12,6 +12,7 @@ import SpeechCard from './SpeechCard';
 import DosaShift from './dosa/DosaShift';
 import { SAI, SPEECH, embedSai, songOf } from './partymusic';
 import PartyHud from './PartyHud';
+import { useWalkOnline } from './useWalkOnline';
 import PartyWall from './PartyWall';
 import { FINALE, massAfter, massFire } from './mass';
 import { MELA } from './melaplan';
@@ -40,12 +41,13 @@ import './party.css';
 // earned here: the entry watched through, on foot, every place been to, the
 // meter filled, the mela found.
 //
-// <HeroEntry ref view mode cue walking onEarn onMenu menu /> — ref.current.start(skip) starts
+// <HeroEntry ref view mode cue walking exhibits onEarn onMenu menu /> — ref.current.start(skip) starts
 // the entry from a click (the browser lets sound start only in one);
 // ref.current.open(what, arg) opens something of the party's from the
 // world's menu: 'dosa', 'walk' (on foot) or 'go' (arg: one of ./ways.js's
 // PARTY_PLACES); `walking`: on foot round the party (the scene's
-// 'partywalk'); `onMenu()` opens the world's menu, `menu`: it's open.
+// 'partywalk'); `exhibits`: the museum as opened, which names the party's
+// room (./useWalkOnline.js); `onMenu()` opens the world's menu, `menu`: it's open.
 
 const W = 1280;
 const H = 720;
@@ -79,7 +81,16 @@ const SPECKS = Array.from({ length: 70 }, (_, i) => {
   return { x: Math.cos(a) * r, y: Math.sin(a) * r - 10, d: (i % 7) * 0.04, hue: (i * 47) % 360, s: 4 + (i % 4) * 2 };
 });
 
-export default function HeroEntry({ ref, view, mode, cue, walking = false, onEarn, onMenu, menu = false }) {
+export default function HeroEntry({ ref, view, mode, cue, walking = false, exhibits = null, onEarn, onMenu, menu = false }) {
+  // (everyone else on foot at the party, while you are and you're online)
+  const players = useWalkOnline({
+    exhibits,
+    at: 'granby',
+    up: mode === 'party' && walking,
+    where: () => view.current?.party.where() ?? null,
+    draw: (rows) => view.current?.party.others(rows),
+    who: () => view.current?.party.who() ?? null,
+  });
   const beat = useRef(null);
   const reel = useRef(false); // the real entry is still to play, or playing (./HeroReel.jsx): the music waits for it
   const [music, setMusic] = useState(null);
@@ -443,6 +454,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, onEar
           walk
           walking={walking}
           calm={calm}
+          players={players}
           here={here}
           onGo={go}
           onAt={(name) => visit(placeIdOf(name))}

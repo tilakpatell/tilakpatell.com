@@ -4,9 +4,9 @@
 //
 // The player (public/eagler-player/index.html) is the page the game runs in,
 // on an origin of its own, so the game's code and saves are walled off from
-// tilakpatell.com. This copies it, with the two modules it uses
-// (src/components/eagler/crypt.js and load.js, its imports pointed at the
-// copies), into the tilakpatell/minecraft-player repository, which GitHub
+// tilakpatell.com. This copies it and its device check and game-loading
+// modules, with imports pointed at the copies, into the
+// tilakpatell/minecraft-player repository, which GitHub
 // Pages serves at https://tilakpatell.github.io/minecraft-player/. It holds
 // no game file and no secret: the sealed files stay on tilakpatell.com, and
 // the player only opens what the site sends it the key for. --create makes
@@ -29,10 +29,11 @@ const dir = await mkdtemp(join(tmpdir(), 'mc-player-'));
 try {
   run('git', ['clone', '--quiet', `https://github.com/${REPO}.git`, dir]);
   const html = (await readFile(join(ROOT, 'public/eagler-player/index.html'), 'utf8'))
-    .replace("from '/src/components/eagler/crypt.js'", "from './crypt.js'")
-    .replace("from '/src/components/eagler/load.js'", "from './load.js'");
+    .replace("'/phone.js'", "'./phone.js'")
+    .replaceAll("'/src/components/eagler/", "'./");
   if (html.includes('/src/')) throw new Error('the player still imports from /src/');
   await writeFile(join(dir, 'index.html'), html);
+  await copyFile(join(ROOT, 'public/phone.js'), join(dir, 'phone.js'));
   await copyFile(join(ROOT, 'src/components/eagler/crypt.js'), join(dir, 'crypt.js'));
   await copyFile(join(ROOT, 'src/components/eagler/load.js'), join(dir, 'load.js'));
   await writeFile(join(dir, '.nojekyll'), '');
