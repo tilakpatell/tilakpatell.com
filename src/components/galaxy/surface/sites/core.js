@@ -127,8 +127,6 @@ export const SITES = {
         ripple: { strength: 0.03, scale: 1.6, wind: 0.3 },
         grain: 0.7,
         wet: { level: -1.6, band: 2.5, color: '#6a6248' },
-        // (Theed's paving: its warm stone)
-        road: '#b3a385',
       },
     },
     // the palace's plaza, paved where you set down: at mid and high the
