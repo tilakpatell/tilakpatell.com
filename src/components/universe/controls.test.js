@@ -6,7 +6,7 @@ describe('the flying settings', () => {
   it('start as they come, and come back that way from anything unreadable', () => {
     expect(readControls(null)).toEqual(DEFAULTS);
     expect(readControls('nonsense')).toEqual(DEFAULTS);
-    expect(readControls({ turn: 'fast', invert: 'yes', dragUp: 'sideways', ad: 'strafe' })).toEqual(DEFAULTS);
+    expect(readControls({ turn: 'fast', invert: 'yes', dragUp: 'sideways', ad: 'hover' })).toEqual(DEFAULTS); // (strafe is a real choice now: below)
   });
 
   it('defaults long jumps to direct for old saves and remembers the choice to fly in hops', () => {
@@ -87,20 +87,32 @@ describe('dragging to fly', () => {
 
 describe('the keys', () => {
   it('are Battlefront’s as they come: W and S the throttle, A and D the roll, the arrows the nose', () => {
-    expect(keyAxes({ up: true }, DEFAULTS)).toEqual({ throttle: 1, turn: 0, climb: 0, roll: 0 });
+    expect(keyAxes({ up: true }, DEFAULTS)).toEqual({ throttle: 1, turn: 0, climb: 0, roll: 0, strafe: 0 });
     expect(keyAxes({ down: true }, DEFAULTS).throttle).toBe(-1);
-    expect(keyAxes({ d: true }, DEFAULTS)).toEqual({ throttle: 0, turn: 0, climb: 0, roll: 1 });
+    expect(keyAxes({ d: true }, DEFAULTS)).toEqual({ throttle: 0, turn: 0, climb: 0, roll: 1, strafe: 0 });
     expect(keyAxes({ a: true }, DEFAULTS).roll).toBe(-1);
     expect(keyAxes({ right: true }, DEFAULTS).turn).toBe(1);
     expect(keyAxes({ left: true }, DEFAULTS).turn).toBe(-1);
     expect(keyAxes({ pitchUp: true }, DEFAULTS).climb).toBe(1);
     expect(keyAxes({ pitchDown: true }, DEFAULTS).climb).toBe(-1);
-    expect(keyAxes({}, DEFAULTS)).toEqual({ throttle: 0, turn: 0, climb: 0, roll: 0 });
+    expect(keyAxes({}, DEFAULTS)).toEqual({ throttle: 0, turn: 0, climb: 0, roll: 0, strafe: 0 });
+  });
+
+  it('strafe with A and D, and the controller’s left stick side to side, if the settings say', () => {
+    const c = { ...DEFAULTS, ad: 'strafe' };
+    expect(readControls({ ad: 'strafe' }).ad).toBe('strafe');
+    expect(keyAxes({ d: true }, c)).toEqual({ throttle: 0, turn: 0, climb: 0, roll: 0, strafe: 1 });
+    expect(keyAxes({ a: true }, c).strafe).toBe(-1);
+    const p = padAxes({ lx: -0.6, ly: 0, rx: 0, ry: 0 }, c);
+    expect(p.strafe).toBe(-0.6);
+    expect(p.roll).toBe(0);
+    // (as it comes, never: A and D roll)
+    expect(keyAxes({ d: true }, DEFAULTS).strafe).toBe(0);
   });
 
   it('turn with A and D instead, if the settings say', () => {
     const c = { ...DEFAULTS, ad: 'turn' };
-    expect(keyAxes({ d: true }, c)).toEqual({ throttle: 0, turn: 1, climb: 0, roll: 0 });
+    expect(keyAxes({ d: true }, c)).toEqual({ throttle: 0, turn: 1, climb: 0, roll: 0, strafe: 0 });
     expect(keyAxes({ a: true, left: true }, c).turn).toBe(-1);
   });
 
@@ -320,7 +332,7 @@ describe('a controller', () => {
 
   it('is nothing with none plugged in, and all zeros at rest', () => {
     expect(padAxes(null, DEFAULTS)).toBe(null);
-    expect(padAxes(pad(), DEFAULTS)).toEqual({ throttle: 0, turn: 0, climb: 0, roll: 0, boost: false, fire: false });
+    expect(padAxes(pad(), DEFAULTS)).toEqual({ throttle: 0, turn: 0, climb: 0, roll: 0, strafe: 0, boost: false, fire: false });
   });
 
   it('flies the keys’ way: the left stick the throttle and the roll, the right stick the nose', () => {

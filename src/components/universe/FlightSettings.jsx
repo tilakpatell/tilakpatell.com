@@ -15,8 +15,8 @@ import { DIFFICULTY } from './difficulty';
 const ORDER = ['flightAssist', 'turn', 'pitch', 'roll', 'ease', 'level', 'drag', 'assist', 'track', 'camera'];
 const DRAG_LABEL = { auto: 'Auto', pitch: 'Nose', speed: 'Throttle' };
 const DRAG_HINT = { auto: 'Mouse tips the nose, touch works the throttle', pitch: 'Up and down tips the nose', speed: 'Up and down works the throttle' };
-const AD_LABEL = { roll: 'Roll', turn: 'Turn' };
-const AD_HINT = { roll: 'As in Battlefront: roll over, then pull the nose round', turn: 'Swing the nose left and right, like the arrows' };
+const AD_LABEL = { roll: 'Roll', turn: 'Turn', strafe: 'Strafe' };
+const AD_HINT = { roll: 'As in Battlefront: roll over, then pull the nose round', turn: 'Swing the nose left and right, like the arrows', strafe: 'Slide sideways, the nose held where it is' };
 const pct = (k, v) => ((k === 'flightAssist' || k === 'assist' || k === 'track' || k === 'level' || k === 'ease') && v === 0 ? 'Off' : `${Math.round(v * 100)}%`);
 
 export default function FlightSettings({ controls, onChange, open, onOpen, longJumps = false }) {

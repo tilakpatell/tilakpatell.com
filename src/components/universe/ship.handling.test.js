@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { noseOf, spawn, step } from './ship';
+import { SHIP, noseOf, spawn, step } from './ship';
+const SHIP_CRUISE = SHIP.cruise;
 
 // flown on a fixed clock with nothing to bump into
 const fly = (s, input, secs, dt = 1 / 60) => {
@@ -257,5 +258,74 @@ describe('the home belt at cruise', () => {
       expect(s.speed, `crossing ${n}`).toBeGreaterThan(SHIP.cruise * 0.9);
     }
     expect(Math.max(...most)).toBeLessThanOrEqual(3);
+  });
+});
+
+describe('strafing', () => {
+  const finite = (s) => {
+    for (const [k, v] of Object.entries(s)) {
+      if (typeof v === 'number') expect(Number.isFinite(v), k).toBe(true);
+      if (Array.isArray(v)) for (const x of v) expect(Number.isFinite(x), k).toBe(true);
+    }
+  };
+  const right = (s) => {
+    const f = noseOf(s);
+    // (the ship's right: across its nose, level with its wings; level here)
+    return [-f[2], 0, f[0]];
+  };
+
+  it('slides the ship sideways, its nose held, up to its share of the cruise, and stops when let go', async () => {
+    const { STRAFE } = await import('./handling');
+    let s = { ...spawn(null), x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0, speed: 0 };
+    const h = s.heading;
+    let reach = null;
+    for (let t = 0; t < 3; t += 1 / 60) {
+      s = step(s, { strafe: 1 }, 1 / 60, []).ship;
+      if (reach === null && s.side >= 0.9 * SHIP_CRUISE * STRAFE.share) reach = t;
+    }
+    expect(reach).toBeGreaterThan(0.2);
+    expect(reach).toBeLessThan(1);
+    expect(Math.abs(wrap(s.heading - h))).toBeLessThan(1e-6);
+    // (gone to its right, and its way, which the marker reads, says so: the slide holds the strafe)
+    const r = right(s);
+    expect(s.x * r[0] + s.z * r[2]).toBeGreaterThan(1);
+    expect(s.slip[0] * r[0] + s.slip[2] * r[2]).toBeCloseTo(s.side, 6);
+    // let go: braked to still
+    let stopped = null;
+    for (let t = 0; t < 3; t += 1 / 60) {
+      s = step(s, {}, 1 / 60, []).ship;
+      if (stopped === null && Math.abs(s.side) < 0.01) stopped = t;
+    }
+    expect(stopped).toBeLessThan(0.6);
+    expect(s.side).toBe(0);
+  });
+
+  it('is never the autopilot’s, nor anything’s that asks for none', () => {
+    const s = fly(cruising(), (t) => ({ throttle: 1, turn: t < 0.5 ? 1 : 0 }), 2);
+    expect(s.side).toBe(0);
+  });
+
+  it('stays a number through a frame of no time and a long one, held', () => {
+    let s = cruising();
+    for (const dt of [0, 1 / 60, 0.25, 0, 0.25, 1 / 60]) {
+      s = step(s, { throttle: 1, strafe: 1, turn: 0.5 }, dt, []).ship;
+      finite(s);
+      s = step(s, { throttle: 1, strafe: -1, assist: 0.3 }, dt, []).ship;
+      finite(s);
+    }
+  });
+
+  it('strafed into a world, stops there, bumps once and never crashes', () => {
+    const world = { id: 'w', at: [3.4, 0, 0], r: 3, reach: 4 };
+    let s = { ...spawn(null), x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0, speed: 0 };
+    const told = [];
+    for (let t = 0; t < 4; t += 1 / 60) {
+      const r = step(s, { strafe: 1 }, 1 / 60, [world]);
+      told.push(...r.events);
+      s = r.ship;
+      expect(Math.hypot(s.x - 3.4, s.y, s.z)).toBeGreaterThanOrEqual(3 + 0.15 - 1e-6);
+    }
+    expect(told.filter((e) => e.type === 'crash')).toEqual([]);
+    expect(told.filter((e) => e.type === 'bump').length).toBeLessThanOrEqual(1);
   });
 });
