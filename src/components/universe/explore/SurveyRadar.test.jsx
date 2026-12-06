@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup as html } from 'react-dom/server';
-import FlightHud from '../../../runtime/hud/flight/FlightHud';
+import FlightHud from '../../../runtime/hud/flight/FlightHud.jsx';
 import SurveyRadar from './SurveyRadar';
 
 const result = { paid: 12, survey: { sector: '0,0,0', scanned: 2, total: 3, bank: 25, next: { id: 'star', name: 'Aldara' } } };
