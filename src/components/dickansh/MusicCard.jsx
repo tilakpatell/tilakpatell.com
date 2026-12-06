@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { RiCloseLine, RiEqualizerLine, RiSearchLine } from 'react-icons/ri';
 import { PLAYLIST } from './hero';
-import { SAI } from './partymusic';
+import { OURS } from './partymusic';
 import { newsOf } from './watch';
 
 // Dickansh’s playlist, playing: what it’s playing from over the player (or
@@ -12,7 +12,7 @@ import { newsOf } from './watch';
 // to be hidden while it plays.
 //
 // <MusicCard music setMusic src player picked onFind onFail note compact at />
-// — `music`: 'sai' (Sai's playlist for him, ./partymusic.js), 'album',
+// — `music`: 'ours' (a friend's playlist for him, ./partymusic.js), 'album',
 // 'full', 'score', 'hype' or 'pick' (a song from a
 // pasted link, `picked` once there is one); `src` the player’s address (none
 // for the beat); `onFind` opens the finder (./MusicFind.jsx); `onNews(news)`
@@ -23,7 +23,7 @@ import { newsOf } from './watch';
 // for, and where to hear that on YouTube itself.
 
 const SOURCES = [
-  ['sai', 'Sai’s playlist'],
+  ['ours', null], // (./names.js's `playlist`, read as it's drawn)
   ['album', 'Dhurandhar'],
   ['full', 'First album'],
   ['score', 'The score'],
@@ -62,8 +62,8 @@ export default function MusicCard({ music, setMusic, src, player, picked, onFind
     setTimeout(ask, 1500); // (once more, for a player slow to be ready)
   };
   const sources = picked ? [...SOURCES, ['pick', 'Your pick']] : SOURCES;
-  const name = sources.find(([id]) => id === music)?.[1] ?? '';
-  const songs = music === 'sai' ? SAI.tracks.map((t) => ({ title: t.title, who: t.who, length: `${Math.floor(t.secs / 60)}:${String(t.secs % 60).padStart(2, '0')}` })) : PLAYLIST.tracks;
+  const name = music === 'ours' ? OURS.name : (sources.find(([id]) => id === music)?.[1] ?? '');
+  const songs = music === 'ours' ? OURS.tracks.map((t) => ({ title: t.title, who: t.who, length: `${Math.floor(t.secs / 60)}:${String(t.secs % 60).padStart(2, '0')}` })) : PLAYLIST.tracks;
   return (
     <aside className="px-music" aria-label={PLAYLIST.name} data-compact={compact || undefined} data-at={at}>
       <header className="px-music-top">
@@ -104,7 +104,7 @@ export default function MusicCard({ music, setMusic, src, player, picked, onFind
           <div className="px-seg" role="group" aria-label="What’s playing" data-n={sources.length}>
             {sources.map(([id, label]) => (
               <button key={id} type="button" aria-pressed={music === id} onClick={() => setMusic(id)}>
-                {label}
+                {label ?? OURS.name}
               </button>
             ))}
           </div>
