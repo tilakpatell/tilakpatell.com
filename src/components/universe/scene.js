@@ -2467,6 +2467,7 @@ export async function create(canvas, ctx) {
   };
   // a controller's press (controls.js's PAD_PRESSES), as its key
   let padBefore = null;
+  let padRead = null; // (the frame's reading: fly() reads it, steering() flies on it)
   const padOut = [];
   const padDo = (does) => {
     heard();
@@ -2534,14 +2535,11 @@ export async function create(canvas, ctx) {
     }
     climb += state.climbBtn;
     // (a controller, as the keys are: controls.js's padAxes; only while it's in use, so one left untouched lets the map rest)
-    const raw = readPad();
+    const raw = padRead ?? readPad(); // (the frame's reading, fly()'s)
     const pad = (state.pad = padActive(raw) ? padAxes(raw, c) : null);
     // (X does what E does, on the press: cargo/padAct.js; a pad in use, the prompt says X)
     if (pad) (state.padSeen = true), setPadInUse(true);
     if (padAct.pressed(raw) && !onFoot() && !state.at) thingPlay.press(state);
-    // (the rest of its buttons, on their press, as their keys: Start is the poll's, below)
-    for (const does of padPresses(raw, padBefore, padOut)) if (does !== 'menu') padDo(does);
-    padBefore = raw;
     if (pad) {
       throttle += pad.throttle;
       turn += pad.turn;
@@ -4540,7 +4538,13 @@ export async function create(canvas, ctx) {
     // the big ships moving through (the capital, the sector fleet, the big traffic): solids for the step, and for the autopilot to steer round
     if (!state.held) state.ship = places.carry(state.ship, state.carryT ?? state.spaceT, state.spaceT), (state.carryT = state.spaceT);
     const moving = solidsWith(NO_SHIPS, pieces.solids, sectorFleet.solids, traffic?.solids(state.ship, 12), expanse.solids(), places.solids());
-    if ((state.auto || state.jump?.phase === 'align') && padSticks(readPad())) takeover(); // (a controller's sticks take the trip off the autopilot, as the keys do)
+    // a controller, read once a flying frame: the rest of its buttons on their press, as their keys (Start
+    // is the poll's, below), on a trip or a jump too (↑ stops a route's hops, → the nav map), and its sticks
+    // taking a trip, or a jump still coming round, off the autopilot, as the keys do
+    padRead = readPad();
+    for (const does of padPresses(padRead, padBefore, padOut)) if (does !== 'menu') padDo(does);
+    padBefore = padRead;
+    if ((state.auto || state.jump?.phase === 'align') && padSticks(padRead)) takeover();
     if (state.jump || state.auto || gunTake) handsOff(); // (not the hand's flying: the keys start again after it, and no drag is left over)
     if (state.jump?.phase === 'align') input = { throttle: state.ship.speed > SHIP.cruise ? 0 : 0.35, ...steerToward(state.ship, state.jump.dir) }; // (coming round onto it, easing off to cruise)
     else if (state.jump) input = { throttle: 1, boost: true }; // (spooling up: straight on, flat out)

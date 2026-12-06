@@ -8,7 +8,8 @@
 //   the Flight assist turned off: a turn leaves it sliding across its nose
 //   the Flight assist as it comes: no slide
 //   its other buttons: Y the next weapon, the HUD naming LB and RB, Start
-//     the menu opened and shut, a stick taking a trip off the autopilot
+//     the menu opened and shut, → the nav map on an autopilot trip, a stick
+//     taking a trip off the autopilot, the menu's chip saying Start
 //   into a station slantwise, the throttle held: it meets it, and glances
 //     off it rather than sticking to it
 // With the dev server up (npx vite --port 5173):
@@ -124,10 +125,20 @@ try {
   });
   console.log('the trip:', JSON.stringify(trip));
   await page.waitForTimeout(1500);
+  // (on the trip, the pad's presses are heard too: → the nav map, over the trip)
+  await press(page, 15);
+  const chart = await page.waitForSelector('.hud-pause.fm[role="dialog"]', { timeout: 15000 }).then(() => true, () => false);
+  ok(chart, '→ opens the nav map on an autopilot trip');
+  await press(page, 9);
+  await page.waitForSelector('.hud-pause.fm[role="dialog"]', { state: 'detached', timeout: 15000 }).catch(() => {});
+  const still = await page.evaluate(() => window.__universeDebug.state.auto?.id ?? null);
+  console.log('the trip after the map:', still);
   await axes(page, [0, 0, 0.8, 0]);
   const off = await flown(page, () => !window.__universeDebug.state.auto, 30000).then(() => true, () => false);
   await axes(page, [0, 0, 0, 0]);
   ok(Boolean(trip.auto) && off, 'a stick takes a trip off the autopilot');
+  const chipKey = await page.evaluate(() => document.querySelector('.hud-pause-chip-key')?.textContent.trim());
+  ok(chipKey === 'Start', `the menu's chip says Start with the pad flying (${chipKey})`);
   await page.context().close();
 
   // the assist off: a turn slides

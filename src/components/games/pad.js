@@ -45,8 +45,8 @@ export function readPad() {
     // how far each trigger is pulled, 0…1 (1 or 0 on a pad whose triggers only click)
     ltv: p.buttons[6]?.value ?? 0,
     rtv: p.buttons[7]?.value ?? 0,
-    back: b(8),
     start: b(9),
+    back: b(8),
     left: b(14),
     right: b(15),
     up: b(12),
