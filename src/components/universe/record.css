@@ -4,7 +4,8 @@
 .universe-record { display: grid; gap: 0.6rem; }
 .universe-record-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .universe-record-head h3 { margin: 0; color: var(--muted); font-family: var(--font-mono); font-size: 0.7rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; }
-.universe-record-back { min-height: 32px; padding: 0 0.75rem; border: 1px solid color-mix(in srgb, var(--text) 24%, transparent); border-radius: 999px; color: var(--text); font-size: 0.76rem; }
+.universe-record-back { min-height: 36px; padding: 0 0.75rem; border: 1px solid color-mix(in srgb, var(--text) 24%, transparent); border-radius: 999px; color: var(--text); font-size: 0.76rem; }
+@media (pointer: coarse) { .universe-record-back { min-height: 44px; } }
 .universe-record-back:hover { border-color: color-mix(in srgb, var(--text) 45%, transparent); }
 .universe-record-back:focus-visible { outline: 2px solid var(--engine, #e8eefc); outline-offset: 1px; }
 .universe-record-level { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
