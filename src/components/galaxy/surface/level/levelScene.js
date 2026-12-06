@@ -78,9 +78,11 @@ export const SHADOW_REACH = 260;
 // the level taking 90% of the row, which left the people, the things, the
 // ground and the ground war a tenth, and they measure 0.4 to 0.8M triangles
 // at mid with a pack in (Geonosis's landing: 1.83M against mid's 1.5M, the
-// level 1M of it). High and ultra draw the pack's own reach, as the owner
-// has seen them.
-export const LEVEL_SHARE = { low: 0.5, mid: 0.5 };
+// level 1M of it). Mid's is the smaller: its two cascades draw the level's
+// near half again, which the fit's count of one pass leaves out (at 0.5,
+// Geonosis's landing measured 1.58M). High and ultra draw the pack's own
+// reach, as the owner has seen them.
+export const LEVEL_SHARE = { low: 0.5, mid: 0.4 };
 
 function flipped(geometry) {
   const g = geometry.clone();
