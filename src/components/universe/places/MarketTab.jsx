@@ -252,7 +252,8 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
           </ul>
         </div>
       )}
-      <p className="mt-2 text-sm text-muted" role="status" aria-live="polite">
+      {/* (what a press did, pinned to the foot of the panel's view while the market's in it: seen wherever the press was) */}
+      <p className="universe-market-said mt-2 text-sm text-muted" role="status" aria-live="polite" data-said={said ? '' : undefined}>
         {said ?? ''}
       </p>
     </section>

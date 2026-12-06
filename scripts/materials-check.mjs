@@ -364,6 +364,10 @@ try {
           return { iron: h.count('iron'), titanium: h.count('titanium'), ice: h.count('ice'), alloys: h.count('alloys'), credits: d.economy.credits };
         });
         const units = was.iron + was.titanium + was.ice;
+        // (the HUD's hold gauge and the Market's head say the same count: the gauge follows the hold, scene.js's followHold)
+        const counts = () => page.evaluate(() => ({ gauge: document.querySelector('.universe-cargo-count')?.textContent?.trim() ?? '', market: document.querySelector('.universe-market-head')?.textContent?.match(/Hold (\d+) \/ (\d+)/)?.slice(1).join('/') ?? '' }));
+        const agreeBefore = await counts();
+        check(agreeBefore.gauge !== '' && agreeBefore.gauge === agreeBefore.market, `${size.name}: the gauge and the Market agree, ${agreeBefore.gauge} and ${agreeBefore.market}`);
         check(label === `Sell all raw · ${units}`, `${size.name}: a chip sells all the raw goods aboard: “${label}”`);
         await kinds.scrollIntoViewIfNeeded().catch(() => {});
         await page.waitForTimeout(300);
@@ -379,6 +383,17 @@ try {
         check(new RegExp(`^Sold ${units} units for [\\d,]+`).test(sold.said), `${size.name}: it says how many and for what`);
         const paid = Number((sold.said.match(/for ([\d,]+)/)?.[1] ?? '').replace(/,/g, ''));
         check(paid > 0 && sold.credits - was.credits === paid, `${size.name}: the wallet rose by what it said, ${sold.credits - was.credits} credits`);
+        const agreeAfter = await counts();
+        check(agreeAfter.gauge === agreeAfter.market && agreeAfter.gauge !== agreeBefore.gauge, `${size.name}: after the press the gauge followed the sale at once, ${agreeAfter.gauge} and the Market ${agreeAfter.market}`);
+        // (what the press did, said where it's seen: pinned at the foot of the panel's view, on top there)
+        const seen = await page.evaluate(() => {
+          const el = document.querySelector('.universe-market [role="status"]');
+          const r = el?.getBoundingClientRect();
+          if (!r || !r.height) return false;
+          const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return r.top >= 0 && r.bottom <= window.innerHeight && Boolean(top && el.contains(top));
+        });
+        check(seen, `${size.name}: the line it says is in view, not under the fold`);
         check((await kinds.locator('button[data-kind="raw"]').count()) === 0, `${size.name}: the raw chip gone with the raw goods`);
         await page.screenshot({ path: join(OUT, `kinds-${size.name}-sold.png`) });
       }
