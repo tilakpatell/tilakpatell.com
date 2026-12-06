@@ -37,7 +37,9 @@ const SNAP = 16; // cells of the fine grid: a new middle on its lattice, so the 
 const SPEND = 3; // ms a frame on the new ground, at most
 const RANGES = 4200; // metres across a range and the lowland beside it
 
-export const roamOn = (site, mission) => !mission && !site.level && !site.noGround;
+// (a site says `roam: false` where its ground is not one to walk: Coruscant's,
+// the city's floor far under its platforms)
+export const roamOn = (site, mission) => !mission && !site.level && !site.noGround && site.roam !== false;
 
 // the worlds whose far land is not what their ground alone would come to
 // (lib/land/wilds.js's wildsOf): Lothal's stone spires, the two airless

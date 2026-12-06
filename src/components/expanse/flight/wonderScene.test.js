@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createWonders } from './wonderScene';
-import { MODELLED } from './wonderModels';
-import { CELL, WONDER_KINDS, solidsOf, wondersIn, wondersOf } from '../../../lib/land/flight/wonders';
+import { WHOLE, createWonders } from './wonderScene';
+import { MODELLED, lightUrl } from './wonderModels';
+import { CELL, WONDER_KINDS, seatOf, solidsOf, wondersIn, wondersOf } from '../../../lib/land/flight/wonders';
 import { planetSpecOf } from '../../../lib/land/flight/planetSpec';
 import { lookupOf, randomSystems } from '../../../lib/land/flight/fixtures/generated';
 import { planetSpecOf as rosterSpecOf } from '../../../lib/land/flight/fixtures/expanse.js';
@@ -87,15 +87,18 @@ describe('the wonders drawn', () => {
     w.update({ x: 0, y: 300, z: 0 }, 0.016);
     await new Promise((r) => setTimeout(r, 0));
     expect(asked).toContain(`/models/flight/wonders/${kind}.glb`);
+    expect(asked).toContain(lightUrl(kind));
     const meshes = [];
     root.traverse((o) => o.isInstancedMesh && o.name.startsWith(`wonder-${kind}-`) && meshes.push(o));
-    expect(meshes.map((m) => m.name)).toEqual([`wonder-${kind}-model`]);
+    expect(meshes.map((m) => m.name)).toEqual([`wonder-${kind}-model`, `wonder-${kind}-light`]);
     const [m] = meshes;
     expect(m.material.map).toBe(map);
     expect(adopted).toContain(m.material);
     m.geometry.computeBoundingBox();
     expect(m.geometry.boundingBox.min.y).toBeCloseTo(0, 3);
-    expect(m.count).toBeGreaterThan(0);
+    expect(m.count + meshes[1].count).toBeGreaterThan(0);
+    expect(adopted).toContain(meshes[1].material);
+    expect(meshes[1].material.vertexColors).toBe(true);
     // (the low tier, and a load that fails, keep the shapes)
     const low = createWonders(new THREE.Group(), { spec, heightAt: () => FLAT, tier: 'low', load: () => { throw new Error('asked'); } });
     const failed = createWonders(new THREE.Group(), { spec, heightAt: () => FLAT, tier: 'mid', load: () => Promise.reject(new Error('404')) });
@@ -103,6 +106,79 @@ describe('the wonders drawn', () => {
     w.dispose();
     low.dispose();
     failed.dispose();
+  });
+});
+
+describe('a model whole near the ship, its light copy past', () => {
+  const model = () => {
+    const scene = new THREE.Group();
+    scene.add(new THREE.Mesh(new THREE.BoxGeometry(4, 2, 1), new THREE.MeshStandardMaterial()));
+    return { scene };
+  };
+  const setUp = (load) => {
+    const plan = wondersOf(spec);
+    const kind = plan.kinds.map((k) => k.kind).find((k) => MODELLED.includes(k) && !WONDER_KINDS[k].float) ?? plan.kinds.map((k) => k.kind).find((k) => MODELLED.includes(k));
+    const root = new THREE.Group();
+    const w = createWonders(root, { spec, heightAt: () => FLAT, tier: 'mid', load });
+    const byName = () => {
+      const out = {};
+      root.traverse((o) => o.isInstancedMesh && o.name.startsWith(`wonder-${kind}-`) && (out[o.name.slice(`wonder-${kind}-`.length)] = o));
+      return out;
+    };
+    return { kind, w, byName };
+  };
+  const sea = spec.water ? spec.water.level : -Infinity;
+  // (a kind's wonders in the cells within `r` of the ship's, and how many of them stand within WHOLE of it)
+  const counts = (kind, ship, r) => {
+    const [ci, cj] = [Math.floor(ship.x / CELL), Math.floor(ship.z / CELL)];
+    let [all, near] = [0, 0];
+    for (let i = ci - r; i <= ci + r; i++)
+      for (let j = cj - r; j <= cj + r; j++)
+        for (const x of wondersIn(wondersOf(spec), i, j))
+          if (x.kind === kind && seatOf(x, () => FLAT, sea) != null) {
+            all++;
+            if (Math.hypot(x.x - ship.x, x.z - ship.z) < WHOLE + x.size) near++;
+          }
+    return { all, near };
+  };
+
+  it('splits a kind between its two draws by how near the ship each is, and moves the line with it', async () => {
+    const { kind, w, byName } = setUp(() => Promise.resolve(model()));
+    expect(kind).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 0));
+    let nears = 0;
+    for (const ship of [{ x: 0, y: 300, z: 0 }, { x: CELL * 7.5, y: 300, z: -CELL * 3.2 }, { x: CELL * 7.5 + 600, y: 300, z: -CELL * 3.2 + 300 }]) {
+      w.update(ship, 0.016);
+      const m = byName();
+      const want = counts(kind, ship, 4);
+      expect(Object.keys(m).sort()).toEqual(['light', 'model']);
+      expect(m.model.count).toBe(want.near);
+      expect(m.model.count + m.light.count).toBe(want.all);
+      expect(m.light.count).toBeGreaterThan(m.model.count);
+      nears += want.near;
+    }
+    expect(nears).toBeGreaterThan(0);
+    // (a step shorter than the refill leaves the line where it was)
+    const before = byName().model.count;
+    w.update({ x: CELL * 7.5 + 650, y: 300, z: -CELL * 3.2 + 300 }, 0.016);
+    expect(byName().model.count).toBe(before);
+    w.dispose();
+  });
+
+  it('keeps the shape past the near ones when the light copy doesn’t come', async () => {
+    const { kind, w, byName } = setUp((url) => (url.endsWith('.lod1.glb') ? Promise.reject(new Error('404')) : Promise.resolve(model())));
+    expect(kind).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 0));
+    const ship = { x: 0, y: 300, z: 0 };
+    w.update(ship, 0.016);
+    const m = byName();
+    const want = counts(kind, ship, 4);
+    expect(m.light).toBeUndefined();
+    expect(m.model.count).toBe(want.near);
+    const shapes = Object.entries(m).filter(([k]) => k !== 'model');
+    expect(shapes.length).toBeGreaterThan(0);
+    for (const [, mesh] of shapes) expect(mesh.count).toBe(want.all - want.near);
+    w.dispose();
   });
 });
 

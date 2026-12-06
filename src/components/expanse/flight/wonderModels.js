@@ -10,12 +10,15 @@
 //
 //   MODELLED → the kinds with a model
 //   wonderUrl(kind) → its file
+//   lightUrl(kind) → its light copy's (scripts/wonder-lod.mjs: about 600 triangles, its
+//     colours baked to its corners), drawn past the cells next to the ship
 //   modelGeometry(scene) → { geometry, material } | null: the model's first
 //     mesh, its geometry in the scene's own space with float positions and
 //     normals (a meshopt file's are quantized, and baked here)
-//   fitTo(geometry, box, turn) → a copy of the geometry, turned about its
-//     upright by `turn` (TURN, by kind), the box's width at its widest (x or
-//     z) and its height, its lowest point on the box's floor, centred over it
+//   fitTo(geometry, box, turn, like = geometry) → a copy of the geometry, turned
+//     about its upright by `turn` (TURN, by kind), the box's width at its widest
+//     (x or z) and its height, its lowest point on the box's floor, centred over
+//     it; measured by `like` (a light copy by its model's, so the two stand alike)
 //   tintOf(colour) → the colour a model's maps are multiplied by: the planet's,
 //     halfway to white, so the stone keeps its own light and dark
 
@@ -23,6 +26,7 @@ import * as THREE from 'three';
 
 export const MODELLED = ['arch', 'bones', 'henge', 'colonnade', 'isle'];
 export const wonderUrl = (kind) => `/models/flight/wonders/${kind}.glb`;
+export const lightUrl = (kind) => `/models/flight/wonders/${kind}.lod1.glb`;
 // (a model made lying the other way from its shape: the columns were made
 // along x, and the shape's platform runs along z)
 export const TURN = { colonnade: Math.PI / 2 };
@@ -54,19 +58,23 @@ const size = new THREE.Vector3();
 const want = new THREE.Vector3();
 const at = new THREE.Vector3();
 
-export function fitTo(geometry, box, turn = 0) {
+export function fitTo(geometry, box, turn = 0, like = geometry) {
   const g = geometry.clone();
   if (turn) g.rotateY(turn);
-  g.computeBoundingBox();
-  g.boundingBox.getCenter(mid);
-  g.boundingBox.getSize(size);
+  const ruler = like === geometry ? g : like.clone();
+  if (ruler !== g && turn) ruler.rotateY(turn);
+  ruler.computeBoundingBox();
+  ruler.boundingBox.getCenter(mid);
+  ruler.boundingBox.getSize(size);
+  const floor = ruler.boundingBox.min.y;
+  if (ruler !== g) ruler.dispose();
   box.getSize(want);
   box.getCenter(at);
   const k = Math.max(want.x, want.z) / Math.max(size.x, size.z, 1e-6);
   // (as tall as the shape too, so what's flown into is where the crash says:
   // an arch's crown where solidsOf puts it, an isle's top where it stops)
   const ky = want.y / Math.max(size.y, 1e-6);
-  g.translate(-mid.x, -g.boundingBox.min.y, -mid.z);
+  g.translate(-mid.x, -floor, -mid.z);
   g.scale(k, ky, k);
   g.translate(at.x, box.min.y, at.z);
   g.computeBoundingBox();

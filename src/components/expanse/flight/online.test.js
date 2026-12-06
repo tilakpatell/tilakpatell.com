@@ -97,6 +97,31 @@ describe('the flight’s room, heard by cell', () => {
     expect(poses()).toBe(5);
   });
 
+  it('sends a pose at once on a change of cell, whatever the last one’s time, and says when', async () => {
+    const { link, room, t } = await online();
+    const poses = () => room.sent.filter(([ns]) => ns === 'pose').length;
+    link.update(ship(2040, 0));
+    expect(link.stats().crossed).toBe(0);
+    t.now += POSE_MS / 4;
+    link.update(ship(2044, 0));
+    expect(poses()).toBe(1); // (the same cell: a pose's wait)
+    t.now += POSE_MS / 4;
+    link.update(ship(2050, 0)); // (into 1,0)
+    expect(room.cell).toBe('hoth/1,0');
+    expect(poses()).toBe(2);
+    expect(link.stats().crossed).toBe(POSE_MS / 2);
+  });
+
+  it('says when a ship new to it was heard, not each pose after', async () => {
+    const { link, room, t } = await online();
+    expect(link.stats().met).toBeNull();
+    t.now = 1234;
+    room.hear('pose', [100, 300, 100, 0, 1, 0, 200, 0], 'b', 'hoth/0,0');
+    t.now += 100;
+    room.hear('pose', [120, 300, 100, 0, 1, 0, 200, 0], 'b', 'hoth/0,0');
+    expect(link.stats()).toMatchObject({ poses: 2, met: 1234 });
+  });
+
   it('gives a peer’s pose back, eased, and drops a peer gone quiet', async () => {
     const { link, room, t } = await online();
     room.hear('hi', { n: 'Bravo', k: 'wedge' }, 'b', 'hoth/0,0');
