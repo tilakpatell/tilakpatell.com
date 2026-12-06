@@ -233,20 +233,20 @@ const ROOM = 2.2; // half the room's width, in nozzle radii (a rocket's fire spr
 const ROOM_BACK = -0.03;
 function flameGeometry(max) {
   const geo = new THREE.BoxGeometry(ROOM * 2, ROOM * 2, 1 - ROOM_BACK).translate(0, 0, (1 + ROOM_BACK) / 2);
-  // each flame's kind of fire (FLAME_STYLES' shape) and how hard it burns: [heat, boost]
+  // each flame's kind of fire (FLAME_STYLES' shape) and how hard it burns: [heat, boost, surge]
   geo.setAttribute('aStyle', new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(THREE.DynamicDrawUsage));
-  geo.setAttribute('aBurn', new THREE.InstancedBufferAttribute(new Float32Array(max * 2), 2).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('aBurn', new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3).setUsage(THREE.DynamicDrawUsage));
   return geo;
 }
 
 const FLAME_VERT = /* glsl */ `
 attribute vec4 aStyle;
-attribute vec2 aBurn;
+attribute vec3 aBurn;
 varying vec3 vColour;
 varying vec3 vAt;
 varying vec3 vEye;
 varying vec4 vStyle;
-varying vec2 vBurn;
+varying vec3 vBurn;
 varying float vLong;
 varying float vHeight;
 varying float vSeed;
@@ -284,7 +284,7 @@ varying vec3 vColour;
 varying vec3 vAt;
 varying vec3 vEye;
 varying vec4 vStyle; // how ragged, how tight, its diamonds, its corkscrew
-varying vec2 vBurn; // how hard it burns, and how much of that is the boost
+varying vec3 vBurn; // how hard it burns, how much of that is the boost, and how fast it's growing (-1 dying back to 1)
 varying float vLong;
 varying float vHeight;
 varying float vSeed;
@@ -300,62 +300,103 @@ float hash(vec3 p) {
 float lumps(vec3 x) {
   vec3 i = floor(x);
   vec3 f = fract(x);
-  f = f * f * (3.0 - 2.0 * f);
+  f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   return mix(mix(mix(hash(i), hash(i + vec3(1.0, 0.0, 0.0)), f.x), mix(hash(i + vec3(0.0, 1.0, 0.0)), hash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
              mix(mix(hash(i + vec3(0.0, 0.0, 1.0)), hash(i + vec3(1.0, 0.0, 1.0)), f.x), mix(hash(i + vec3(0.0, 1.0, 1.0)), hash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y), f.z);
 }
 
 // the light at a point of the room: (its sheath, its heart, the sheath's new fire)
+// A jet is a plume, not a cone: out of the nozzle a white-hot core (the gas
+// not yet mixed with the nothing round it) narrows to a point a few nozzles
+// down, its shock diamonds standing in it; round it the plume widens a little
+// as it goes (more for a loose fire, hardly at all for an ion needle), cools
+// and thins, and frays out at its end in rags of gas rather than drawing to a
+// point. The gas is carried aft (the lumps move down it, quicker the harder it
+// burns), smooth leaving the nozzle and rougher as it mixes further down.
 vec3 flame(vec3 p) {
   float z = p.z;
   // (it starts inside the nozzle, not at its lip: a flame cut off square at the mouth hangs behind its engine)
   if (z < ${ROOM_BACK.toFixed(2)} || z > 1.0) return vec3(0.0);
   z = max(z, 0.0);
-  float zr = z * vLong; // nozzle radii from the nozzle
+  float s = z * vLong; // nozzle radii from the nozzle
   float ragged = vStyle.x;
-  // the gas boils as it's carried aft, quicker the harder it burns: coarse
-  // lumps that pull its edge about, and fine ones that mottle it
-  float flow = uTime * (9.0 + 14.0 * vBurn.x);
-  vec3 q = vec3(p.x * 1.5, p.y * 1.5 * vHeight, zr * 0.5 - flow) + vSeed;
-  float coarse = lumps(q);
-  ${steps > 8 ? 'float fine = lumps(q * 2.7 + 11.0);' : 'float fine = coarse;'}
-  // portal fluid corkscrews: its middle line winds round the axis as it goes
-  float wind = zr * 1.15 - uTime * 13.0 + vSeed;
+  float tight = vStyle.y;
+  float heat = vBurn.x;
   float sheet = step(vStyle.w, -0.5);
-  vec2 mid = max(vStyle.w, 0.0) * 0.3 * z * (1.0 - z) * 4.0 * vec2(cos(wind), sin(wind));
-  // its edge: swelling just out of the nozzle (a jet is harder than the
-  // nothing it's let out into), then drawn out to a point; a loose fire
-  // spreads as it goes instead, and every edge is pulled about by the lumps
-  // (and it leaves as wide as the mouth it leaves)
-  float swell = mix(1.0, 0.82 + 0.2 * sin(min(1.0, z * 3.2) * 3.14159), smoothstep(0.0, 0.1, z));
-  float taper = pow(1.0 - z, 0.6);
-  float spread = mix(1.0 + 1.5 * z, 1.0, clamp(vStyle.y, 0.0, 1.0)) / max(vStyle.y, 1.0);
-  float edge = swell * taper * spread * (1.0 + ragged * 1.5 * (coarse - 0.5) * smoothstep(0.0, 0.3, z));
-  float d = length(p.xy - mid) / max(edge, 1e-3);
-  // a sheet keeps its width down its whole length (so the sections of one
-  // band meet and are one light) and only thins; streaks run along it
-  float across = abs(p.x) / 0.95;
-  float thick = abs(p.y) / max(swell * pow(1.0 - z, 0.4), 1e-3);
-  float streaks = lumps(vec3((p.x + vBand) * 2.6, 0.0, zr * 0.16 - flow * 0.1));
-  if (sheet > 0.5) d = pow(pow(across, 4.0) + pow(thick, 4.0), 0.25);
-  // A jet has an edge: where it meets the nothing round it, it burns (its
-  // skin the brightest of its sheath), and inside that it's clear fire. Drawn
-  // as a haze with no edge it read as a smear of light, not an exhaust (the
-  // owner's word); so its body stops at its edge, mottled, thinning down its length.
-  float inside = smoothstep(1.06, 0.74, d);
+  // the gas, carried down the jet: big slow lumps, and a finer churn warped by them
+  float flow = uTime * (5.0 + 9.0 * heat);
+  vec3 q = vec3(p.x * 0.9, p.y * 0.9 * vHeight, s * 0.32 - flow * 0.32) + vSeed;
+  float coarse = lumps(q);
+  ${steps > 8 ? 'float fine = lumps(vec3(p.x * 2.1, p.y * 2.1 * vHeight, s * 0.75 - flow * 0.75) + coarse * 1.6 + 11.0 + vSeed);' : 'float fine = coarse;'}
+  float mixing = smoothstep(0.0, 0.4, z); // (smooth out of the nozzle, rougher as it mixes)
+  // a flame growing pushes a churning front ahead of it, wider and rougher;
+  // one dying back lifts off its nozzle, its core going first
+  float grow = max(vBurn.z, 0.0);
+  float die = max(-vBurn.z, 0.0);
+  if (sheet > 0.5) {
+    // a sheet keeps its width down its whole length (so the sections of one
+    // band meet and are one light) and only thins; streaks run along it
+    float swellS = mix(1.0, 0.82 + 0.2 * sin(min(1.0, z * 3.2) * 3.14159), smoothstep(0.0, 0.1, z));
+    float across = abs(p.x) / 0.95;
+    float thick = abs(p.y) / max(swellS * pow(1.0 - z, 0.4), 1e-3);
+    float streaks = lumps(vec3((p.x + vBand) * 2.6, 0.0, s * 0.16 - flow * 0.1));
+    float dS = pow(pow(across, 4.0) + pow(thick, 4.0), 0.25);
+    float insideS = smoothstep(1.06, 0.74, dS);
+    float sheathS = 0.55 * insideS * pow(1.0 - z, 1.5) * (0.5 + 0.9 * streaks);
+    float heartS = exp(-thick * thick * 5.0) * smoothstep(1.02, 0.8, across) * pow(max(0.0, 1.0 - z * 1.7), 1.8) * (0.7 + 0.5 * streaks);
+    return vec3(sheathS, heartS, sheathS * (1.0 - z) * (1.0 - z));
+  }
+  // portal fluid winds round its axis: a little sway of its middle, and the
+  // light in bands twisting down it
+  float twist = max(vStyle.w, 0.0);
+  float wind = s * 0.9 - uTime * 11.0 + vSeed;
+  vec2 mid = twist * 0.18 * smoothstep(0.0, 0.3, z) * vec2(cos(wind), sin(wind));
+  vec2 xy = p.xy - mid;
+  float r = length(xy);
+  // the plume's edge: as wide as the mouth leaving it, a little proud of it
+  // just out (a jet is harder than the nothing it's let into), widening down
+  // it as it mixes, a loose fire faster; pulled about by the lumps
+  float spreadRate = mix(0.11, 0.012, clamp((tight - 0.6) / 1.1, 0.0, 1.0));
+  float bulge = 0.12 * smoothstep(0.0, 1.2, s) * (1.0 - smoothstep(1.2, 4.0, s));
+  float rp = min(1.0 + bulge + spreadRate * s, 2.0);
+  // (and as the gas runs out at its end it draws in: a soft rag, not a square end)
+  float spent = smoothstep(0.5, 1.0, z);
+  float front = grow * smoothstep(0.45, 0.85, z);
+  float edgeR = rp * mix(1.0, 0.45, spent * (1.0 - 0.7 * front)) * (1.0 + mixing * (ragged * 0.55 + 0.08 + 0.5 * front) * (coarse - 0.5)) * (1.0 + 0.35 * front);
+  float d = r / edgeR;
+  // its body: clear fire up to an edge that burns (its skin the brightest of
+  // its sheath), mottled as it mixes
+  float inside = smoothstep(1.05, 0.62, d);
   float skin = smoothstep(0.35, 0.9, d) * inside;
-  float sheath = (0.5 * inside + 0.3 * skin) * pow(1.0 - z, 0.75) * (1.0 - ragged * 0.6 * (1.0 - fine));
-  if (sheet > 0.5) sheath = 0.55 * inside * pow(1.0 - z, 1.5) * (0.5 + 0.9 * streaks);
-  // the heart: a third as wide, burnt out before the flame is
-  float heart = exp(-d * d * 13.0) * pow(max(0.0, 1.0 - z * 1.22), 1.35) * (0.86 + 0.28 * fine);
-  // (a sheet's heart is the line of the band itself, bright where it leaves the hull)
-  if (sheet > 0.5) heart = exp(-thick * thick * 5.0) * smoothstep(1.02, 0.8, across) * pow(max(0.0, 1.0 - z * 1.7), 1.8) * (0.7 + 0.5 * streaks);
-  // the diamonds a hard-driven jet stands in itself: one every 2.6 nozzle
-  // radii, each fainter than the last, none in a pilot light, hard and
-  // many when it boosts
-  float beat = pow(0.5 + 0.5 * cos(6.2832 * (zr - 1.3) / 2.6), 5.0) * exp(-zr / (5.0 + 5.0 * vBurn.y)) * smoothstep(3.0, 7.0, vLong) * vStyle.z;
-  // (and none past the flame's own end: the last of them isn't a spark left behind it)
-  heart += exp(-d * d * 4.2) * beat * (0.9 + 0.7 * vBurn.y) * (1.0 - smoothstep(0.55, 0.95, z));
+  float mottle = mix(1.0, 0.45 + 1.1 * fine, mixing * (0.35 + 0.65 * ragged));
+  // it cools and thins as it goes, and its end frays: the gas runs out at a
+  // ragged line, not a point
+  // (spread wider, the same light is thinner: as much of it across a wider plume)
+  float cooling = exp(-z * (2.5 - 0.9 * heat)) / (rp * rp);
+  float end = 1.0 - smoothstep(0.45 + 0.3 * (coarse - 0.5) * (0.6 + ragged + grow), 1.0, z + (0.14 + 0.2 * grow) * (fine - 0.5));
+  float lift = mix(1.0, smoothstep(0.0, 0.3, z + 0.1 * (coarse - 0.5)), 0.75 * die);
+  float sheath = (0.5 * inside + 0.22 * skin) * cooling * end * mottle * lift * (1.0 + 0.4 * front);
+  // the light in portal fluid's bands, twisting down it
+  float ang = atan(xy.y, xy.x);
+  float bands = 0.5 + 0.5 * cos(2.0 * ang - s * 0.75 + uTime * 9.0 + coarse * 2.5);
+  sheath *= mix(1.0, 0.3 + 1.25 * bands, twist * mixing);
+  // the core: white-hot, as wide as the mouth leaving it, narrowing to a
+  // point a few nozzles down (longer the harder it burns), gone in a pilot light
+  float coreLen = min(vLong * 0.26, 1.6 + 4.2 * heat + 2.5 * vBurn.y) * (tight > 1.4 ? 1.4 : 1.0) * (1.0 - 0.6 * die);
+  // (an ion drive's a needle: its core a thread down the middle)
+  float rc = (tight > 1.4 ? 0.22 : 0.6) * max(0.0, 1.0 - s / max(coreLen, 1e-3));
+  float heart = smoothstep(rc + 0.22, max(rc - 0.12, 0.0), r) * step(s, coreLen) * (0.8 + 0.3 * fine);
+  // and a faint hot line down the plume past it
+  heart += exp(-d * d * 14.0) * cooling * end * 0.22 * smoothstep(coreLen * 0.6, coreLen, s);
+  // the diamonds a hard-driven jet stands in itself: bright discs across its
+  // core, one every couple of nozzle radii (further apart boosting), each
+  // fainter than the last; none in a pilot light, none past the core's few
+  float spacing = 1.7 + 1.1 * vBurn.y;
+  float k = s / spacing - 0.55;
+  float node = exp(-pow((fract(k) - 0.5) * spacing / 0.32, 2.0)) * step(0.0, k);
+  float fade = exp(-s / (spacing * (1.1 + 0.8 * vBurn.y))) * (1.0 - smoothstep(coreLen * 1.4, coreLen * 2.2, s));
+  float discR = 0.62 * max(0.0, 1.0 - s / (coreLen * 2.4 + 1e-3));
+  heart += node * fade * smoothstep(discR + 0.2, max(discR - 0.15, 0.0), r) * vStyle.z * smoothstep(0.35, 0.75, heat) * (1.6 + 1.4 * vBurn.y);
   // (and how much of the sheath is fresh out of the nozzle, for its colour)
   return vec3(sheath, heart, sheath * (1.0 - z) * (1.0 - z));
 }
@@ -394,8 +435,10 @@ void main() {
   vec3 flameColour = level * mix(cool, mix(tint, vec3(1.0), 0.18) * 1.35, fresh);
   // the heart goes with how hard it burns (none to speak of idling), and a
   // little of the fire's colour stays in it at its rim
-  vec3 heart = mix(tint, vec3(1.0), 0.55 + 0.3 * hot) * hot * ${FLAME_HEART.toFixed(2)} * smoothstep(0.08, 0.6, level) * (1.0 + 0.35 * vBurn.y);
-  gl_FragColor = vec4((flameColour * body + heart) * vVisibility, 1.0);
+  vec3 heart = mix(tint, vec3(1.0), 0.35 + 0.4 * hot) * hot * ${FLAME_HEART.toFixed(2)} * smoothstep(0.08, 0.6, level) * (1.0 + 0.35 * vBurn.y);
+  // a burning thing never holds quite still: a shimmer of its own, quicker the harder it burns
+  float flick = 1.0 + (0.035 + 0.03 * vBurn.x) * sin(uTime * (27.0 + 9.0 * vBurn.x) + vSeed * 3.1) * sin(uTime * 13.7 + vSeed);
+  gl_FragColor = vec4((flameColour * body + heart) * flick * vVisibility, 1.0);
 }`;
 
 // (three declares instanceMatrix and instanceColor for an instanced mesh's shader)
@@ -555,6 +598,8 @@ export function createEngines({ parent, max = 256, steps = 12 } = {}) {
           now.rate.throttle = now.rate.boost = 0;
         }
         h.kick = Math.max(0, Math.min(1, now.rate.boost / KICK_AT));
+        // (how fast the flame is growing, or dying back: its front churns while it grows, and it lifts off its nozzle as it dies)
+        h.surge = Math.max(-1, Math.min(1, (now.rate.throttle + now.rate.boost) / KICK_AT));
         if (!o.parent || !o.visible || !h.list.length || h.power < 0.01) continue;
         // (anywhere up the tree hidden: none of it)
         let shown = true;
@@ -595,7 +640,7 @@ export function createEngines({ parent, max = 256, steps = 12 } = {}) {
             flames.setMatrixAt(nf, m4);
             flames.setColorAt(nf, col);
             styles.setXYZW(nf, ...style.shape);
-            burns.setXY(nf, heat * h.power, now.boost);
+            burns.setXYZ(nf, heat * h.power, now.boost, h.surge);
             nf++;
           }
         }

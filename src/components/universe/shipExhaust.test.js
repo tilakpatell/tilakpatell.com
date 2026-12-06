@@ -121,8 +121,8 @@ describe('the player ship’s exhaust on the flight maps', () => {
     canParent.rotation.y = 0.4;
     can.position.set(0.08, 0.02, 0.15);
     canParent.add(can);
-    // (from just inside the can, not off its back: a flame from its back shows a gap)
-    const mouth = pivot.worldToLocal(can.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(0, 0, -0.008));
+    // (from just inside the can's back rim, which is a can's radius ahead of its glow: a flame from the glow shows a gap)
+    const mouth = pivot.worldToLocal(can.getWorldPosition(new THREE.Vector3())).add(new THREE.Vector3(0, 0, -0.029));
     exhaust.mounted([can]);
     exhaust.fit({ nozzles: [[-0.05, 0, 0.13]], boosterColor: '#ffff00' });
     exhaust.set(1, 1);

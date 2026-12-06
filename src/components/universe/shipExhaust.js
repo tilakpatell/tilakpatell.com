@@ -16,10 +16,11 @@ const WAKE = {
 const WAKE_WIDTH = 0.5;
 const BOOSTER = { core: '#fff6e2', life: 0.32 };
 const AFT = [0, 0, 1];
-// The cruiser's cans: a flame as wide as a can's mouth, from just inside it
-// (its glow sits on the can's back, and a flame from there shows a gap).
+// The cruiser's cans: a flame as wide as a can's mouth, from just inside it.
+// Its glow sits a can's radius behind the can's back rim (0.025 in the pivot,
+// measured on the mounted model), and a flame from there shows a gap.
 const CAN_R = 0.03;
-const CAN_IN = new THREE.Vector3(0, 0, -0.008);
+const CAN_IN = new THREE.Vector3(0, 0, -0.029);
 
 export function createShipExhaust({ parent, engines }) {
   let model = null;

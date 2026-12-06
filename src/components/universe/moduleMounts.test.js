@@ -56,6 +56,18 @@ describe('the chains: one part making room for another', () => {
     expect(chain(MOUNTS.falcon, { booster: 'srb', shields: 'reinforced' }).plateFloor).toBeNull();
   });
 
+  it('puts the cruiser’s collars and vanes round its cans’ mouths, as its model has them', () => {
+    // (the cans' back rims on the mounted model, in the pivot: ±0.1175 across, 0.0157 up, 0.1459 aft, 0.029 round)
+    const mouth = [0.1175, 0.0157, 0.1459];
+    const [left, right] = [...MOUNTS.cruiser.engines].sort((a, b) => a[0] - b[0]);
+    for (const [end, side] of [[left, -1], [right, 1]]) {
+      expect(Math.hypot(end[0] - side * mouth[0], end[1] - mouth[1], end[2] - mouth[2])).toBeLessThan(0.003);
+    }
+    // (a collar round the can, not inside its rim)
+    expect(MOUNTS.cruiser.ring).toBeGreaterThanOrEqual(0.028);
+    expect(MOUNTS.cruiser.ring).toBeLessThan(0.033);
+  });
+
   it('leaves the stations as measured', () => {
     const at = chain(MOUNTS.cruiser, { booster: 'afterburner', thrusters: 'vector', shields: 'reinforced' });
     for (const key of Object.keys(MOUNTS.cruiser)) expect(at[key]).toEqual(MOUNTS.cruiser[key]);
