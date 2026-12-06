@@ -40,7 +40,7 @@ function chair() {
   const shell = rbox(1.02, 0.9, 0.07, 0, 0.42, 0.085, 0.035, 1);
   tint(shell, SHELL);
   const buttons = [];
-  for (const by of [0.3, 0.58]) for (const bx of [-0.26, 0, 0.26]) buttons.push(tint(new THREE.IcosahedronGeometry(0.028, 0).translate(bx, by, -0.072), 0x5e0a16));
+  for (const by of [0.3, 0.58]) for (const bx of [-0.26, 0, 0.26]) buttons.push(tint(new THREE.SphereGeometry(0.028, 8, 6).translate(bx, by, -0.072), 0x5e0a16));
   for (const g of [back, shell, ...buttons]) parts.push(turned(g, { rx: LEAN, at: [0, 0.5, 0.45] }));
   // the standards: an iron leg each side, a foot bolted down, the armrest on top
   for (const s of [-1, 1]) {

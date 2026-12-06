@@ -4,6 +4,7 @@
 
 import * as THREE from 'three';
 import { hot } from '../../../lib/three/stage3dNodes';
+import { lumpy, rounded } from '../../../lib/three/grain';
 import { B, ball, cyl, lathe } from '../shire/props';
 
 // ── the things in hand and on the counters ──
@@ -104,8 +105,8 @@ export function itemMaker(K) {
     stem: cyl(0.022, 0.028, 0.08, 8),
     sprig: cyl(0.006, 0.006, 0.2, 4),
     leaf: new THREE.SphereGeometry(0.03, 6, 4),
-    rock: new THREE.IcosahedronGeometry(0.075, 0),
-    pebble: new THREE.IcosahedronGeometry(0.03, 0),
+    rock: lumpy(0.075, { detail: 2, seed: 5, amount: 0.28, squash: [1.1, 0.85, 1] }),
+    pebble: rounded(new THREE.IcosahedronGeometry(0.03, 1)),
     tray: B(0.26, 0.05, 0.16),
     bar: B(0.2, 0.05, 0.08),
     blade: new THREE.CylinderGeometry(0.11, 0.11, 0.025, 12, 1, false, 0, Math.PI),

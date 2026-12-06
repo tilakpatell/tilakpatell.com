@@ -86,6 +86,7 @@ export function createHourglasses({ spots, kit, max = 600, tier = 'high' }) {
   const lowerGeo = lathe(lowerPts.map(([r, y]) => [r * 0.97, y]), 24);
   const upperGeo = lathe(upperPts.map(([r, y]) => [r * 0.97, y]), 24);
   const capGeo = new THREE.CircleGeometry(1, 24).rotateX(-Math.PI / 2);
+  // faceted: the house points are cut gems
   const stoneGeo = new THREE.OctahedronGeometry(0.035, 0);
   const n = STONES[tier] ?? STONES.high;
 

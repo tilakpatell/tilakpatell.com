@@ -4,7 +4,8 @@ export const PACK = {
   pages: ['src/pages/Fly.jsx'], // page modules: the build adds their JS/CSS chunks
   src: ['src/components/expanse/flight', 'src/pages/Fly.jsx'], // where its source is: pack-check scans these
   // (the planets' landmarks and Coruscant's tower: lib/land/flight/planetTables.js's parts and hero;
-  // the POIs' buildings and the kit clutter, ./landmarkFiles.js's at every level, held to it by its test)
+  // the POIs' buildings and the kit clutter, ./landmarkFiles.js's at every level, held to it by its test;
+  // the wonders' models, ./wonderModels.js's, in `globs`)
   urls: [
     '/kit/naturemega/birch.glb',
     '/kit/naturemega/bush.glb',
@@ -156,6 +157,6 @@ export const PACK = {
     '/models/galaxy/surface/ywing.glb',
     '/models/galaxy/surface/ywing.lod1.glb',
   ],
-  globs: ['/cc0/galaxy/**'],
+  globs: ['/cc0/galaxy/**', '/models/flight/wonders/*.glb'],
   computed: ['/models/galaxy/surface', '/kit'], // folders the source only builds paths in (the galaxy's catalog, the kits' manifests): the files it takes are listed above
 };

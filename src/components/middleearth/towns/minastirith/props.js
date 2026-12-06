@@ -25,6 +25,7 @@ import { PMREMGenerator } from 'three/webgpu';
 import { canvasTexture, hot } from '../../../../lib/three/stage3dNodes';
 import { clamp01, fbm, makeCanvas, makeCells, makeNoise, mix, normalFromField, paintPixels, ridge, smooth } from '../../../../lib/paint';
 import { blob, lathe, parts, rng, tube } from '../../shire/props';
+import { creased, rounded } from '../../../../lib/three/grain';
 import { houseShader, roofShader, swayBanner } from '../../nodes/towns/minastirith/propsShaders';
 import {
   BEACONS,
@@ -2235,7 +2236,7 @@ function whiteTree(K) {
       fg.deleteAttribute('uv');
       flowers.push(fg.toNonIndexed());
     }
-    const heart = new THREE.IcosahedronGeometry(0.07, 0);
+    const heart = rounded(new THREE.OctahedronGeometry(0.07, 1));
     heart.deleteAttribute('uv');
     flowers.push(heart.index ? heart.toNonIndexed() : heart);
   }
@@ -2776,9 +2777,8 @@ function beaconPeaks(K) {
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     geo.setIndex(idx);
-    const fl = geo.toNonIndexed();
-    fl.computeVertexNormals();
-    geos.push(fl);
+    // (smooth down a slope, sharp along a ridge or the lip of a gully)
+    geos.push(creased(geo));
     // the pile on top, bigger than the city's so it shows at this distance
     for (let l = 0; l < 6; l++) {
       const span = 4.6 - l * 0.4;
@@ -2833,8 +2833,7 @@ function shadowRidge(K) {
       }
     }
   }
-  const geo = bufferGeo({ pos, idx }).toNonIndexed();
-  geo.computeVertexNormals();
+  const geo = creased(bufferGeo({ pos, idx }));
   const mesh = new THREE.Mesh(geo, mats.shadow);
   mesh.name = 'ephel-duath';
   const group = new THREE.Group();
@@ -2940,9 +2939,9 @@ export function createMinasKit(renderer, { tier = 'high' } = {}) {
     // the beacon
     logs: M({ map: tex.bark, normalMap: tex.barkN, color: 0x6e5440, roughness: 0.92 }),
     logEnd: M({ color: 0xc09a68, roughness: 0.9 }),
-    embers: M({ color: 0x4a3c2a, emissive: hot(0xff7a30, 1), emissiveMap: tex.embers, emissiveIntensity: 0, roughness: 1, flatShading: true }),
-    peak: M({ vertexColors: true, roughness: 1, flatShading: true }),
-    shadow: M({ color: 0x24212a, roughness: 1, flatShading: true, side: THREE.DoubleSide }),
+    embers: M({ color: 0x4a3c2a, emissive: hot(0xff7a30, 1), emissiveMap: tex.embers, emissiveIntensity: 0, roughness: 1 }),
+    peak: M({ vertexColors: true, roughness: 1 }),
+    shadow: M({ color: 0x24212a, roughness: 1, side: THREE.DoubleSide }),
   };
   mats.house = houseShader(mats.house);
   mats.houseRoof = roofShader(mats.houseRoof, { EAVE, RIDGE });

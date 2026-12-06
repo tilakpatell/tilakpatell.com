@@ -18,6 +18,7 @@ import { createHouse } from '../../../../lib/three/houseNodes';
 import { dress, rolesFor } from '../../../../lib/three/coreNodes';
 import { device } from '../../../../lib/device';
 import { fbm, makeNoise, smooth } from '../../../../lib/paint';
+import { lumpy } from '../../../../lib/three/grain';
 import { pose } from '../../mapFigures';
 import { EMBER, FIRE as FLAME, createParticles } from '../../nodes/kit';
 import { instances } from '../../nodes/shire/ground';
@@ -253,7 +254,7 @@ export function createWeathertopWorld(canvas, { onLost } = {}) {
   // grey, weathered: the same stone as the ruin's, worn smoother
   const stairMat = new THREE.MeshStandardMaterial({ map: kit.K.tex.stone, normalMap: kit.K.tex.stoneN, color: 0x8e8a82, roughness: 0.92 });
   const slabGeo = new THREE.BoxGeometry(1, 0.22, 1).translate(0, 0.08, 0);
-  const kerbGeo = new THREE.DodecahedronGeometry(0.4, 0).translate(0, 0.15, 0);
+  const kerbGeo = lumpy(0.38, { detail: 2, seed: 9, amount: 0.28, squash: [1, 0.75, 1] }).translate(0, 0.15, 0);
   hill.add(instances(slabGeo, stairMat, slabs, { shadow: false }), instances(kerbGeo, stairMat, kerbs, { shadow: false }));
   // dead trees on the heath, and the stone trolls
   for (const [x, z, s] of TREES) {
@@ -379,6 +380,7 @@ export function createWeathertopWorld(canvas, { onLost } = {}) {
   const beamMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 0.9, 0.4), transparent: true, opacity: 0.09, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const markers = Array.from({ length: 3 }, () => {
     const g = new THREE.Group();
+    // faceted: a marker’s gem, cut, and drawn unlit in a glow
     const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.34, 0), markerMat);
     gem.scale.y = 1.5;
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.35, 9, 12, 1, true), beamMat);

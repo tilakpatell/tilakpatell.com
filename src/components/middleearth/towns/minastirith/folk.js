@@ -253,6 +253,7 @@ function treeEmblem({ king = false } = {}) {
     // the seven stars, in an arch over it, and the crown between
     for (let i = 0; i < 7; i++) {
       const a = mix(0.35, Math.PI - 0.35, i / 6);
+      // faceted: a star, its points in planes
       geos.push(tf(new THREE.OctahedronGeometry(0.06, 0), { p: [0, 0.98 + Math.sin(a) * 0.48, Math.cos(a) * 0.62], r: [Math.PI / 4, 0, 0] }));
     }
     geos.push(tf(B(0.04, 0.06, 0.26), { p: [0, 1.28, 0] }));

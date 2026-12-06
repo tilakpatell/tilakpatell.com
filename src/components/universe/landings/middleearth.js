@@ -15,6 +15,7 @@ import { faceStep } from './face';
 import { cyl, part, rockGeometry, upright } from '../../galaxy/surface/kit';
 import { SCATTER as GENERIC } from '../../galaxy/surface/props/generic';
 import { rng } from '../../galaxy/surface/noise';
+import { lumpy } from '../../../lib/three/grain';
 
 const { PI, cos, sin } = Math;
 
@@ -229,7 +230,7 @@ export const SCATTER = {
   rock: GENERIC.rock,
   // Mordor's embers, glowing in the ash
   embers(k) {
-    const g = new THREE.IcosahedronGeometry(0.07, 0).scale(1, 0.5, 1).translate(0, 0.02, 0);
+    const g = lumpy(0.07, { detail: 1, amount: 0.3, seed: 7 }).scale(1, 0.5, 1).translate(0, 0.02, 0);
     return { parts: [{ geometry: k.geometry([part(g, { color: '#ff7a24', to: 'glow' })]), material: k.mats.glow }], radius: null, tints: ['#ff7a24', '#ff5014', '#ffb048'] };
   },
 };

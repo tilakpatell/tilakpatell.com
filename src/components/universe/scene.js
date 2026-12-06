@@ -798,6 +798,17 @@ export async function create(canvas, ctx) {
   const padDump = createPadAct(PAD_DUMP.button); // (and its View for a jettison)
   const cargo = createCargo({ group: map, tier, shown: () => spaceBudget.thingKinds?.rocks, market: () => props.market, crew: () => state.kind, room: () => state.core?.hold ?? 0, areaOf, sectors: () => expanse.sectors().values(), work: (target, from) => thingPlay.work(target, from), gauge: () => props.cargo?.current ?? null, burst: (at, out) => pops.hit({ point: new THREE.Vector3(...at), normal: new THREE.Vector3(...(out ?? [0, 1, 0])), radius: 0.9 }) });
   const stow = cargo.stow;
+  // (the hold's gauge follows the hold at once, whatever changed it: a sale or a dump at a dock, the works, an aid;
+  // the market's own listener, as the menus' is, EconomyProvider.jsx; taken again when the page's market changes)
+  let holdMarket = null;
+  let holdOff = null;
+  const followHold = () => {
+    if ((props.market ?? null) === holdMarket) return;
+    holdOff?.();
+    holdMarket = props.market ?? null;
+    holdOff = holdMarket?.on?.(() => cargo.gauge(flying() && !onFoot() && !state.crash && !state.jump && Boolean(props.market && state.kind))) ?? null;
+  };
+  followHold();
   const worked = new Map(); // (each planet's harvests, this visit)
   // a generated planet's harvest from its orbit into the hold (market/harvest.js: one economy, the
   // market's), counted a visit by its id as a field's presses are
@@ -6513,9 +6524,8 @@ export async function create(canvas, ctx) {
       // (the shields' most is 100 at every tier, as the recharge caps them in the frame: a tier's shields armour and recharge)
       const r = applyAid(good, { shield: state.shield, shieldMax: 100, ammo: arm?.ammo ?? 0, ammoMax: arm?.ammoMax ?? 0, heavy: Boolean(arm?.ammoMax), onFoot: onFoot(), crashed: Boolean(state.crash), diving: Boolean(state.dive), spooling: Boolean(state.jump), docked: Boolean(state.at && byId(state.at)?.kind === 'core') });
       if (!r.ok) return r;
-      // (taken from the hold first, so an aid that isn't aboard does nothing; then the hold's gauge said at once: cargo/)
+      // (taken from the hold first, so an aid that isn't aboard does nothing; the hold's gauge follows it at once, followHold)
       if (!props.market?.hold(state.kind, state.core?.hold ?? 0).remove(good, 1).length) return { ok: false, why: 'unknown' };
-      cargo.gauge(flying() && !onFoot() && !state.crash && !state.jump && Boolean(props.market && state.kind));
       if (Number.isFinite(r.shield)) state.shield = r.shield;
       if (Number.isFinite(r.ammo)) arm.reload();
       emit({ type: 'aid', good });
@@ -6552,6 +6562,7 @@ export async function create(canvas, ctx) {
     update(next) {
       const picked = props.selected ?? null; // (the page's pick, as it last said)
       props = next;
+      followHold();
       syncJumpPause();
       if (next.controls?.longJump !== 'hops') stopHops();
       if ((next.ship ?? null) !== state.kind) {
@@ -6792,6 +6803,7 @@ export async function create(canvas, ctx) {
       first.dispose(); // (it saves first)
       powers.keep(); // (the big one's charge, kept in the session for the next take-off)
       powers.dispose();
+      holdOff?.();
       cargo.dispose();
       unique.dispose();
       powerBolts.dispose();

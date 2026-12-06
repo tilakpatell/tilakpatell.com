@@ -16,6 +16,7 @@ import { HAND, SANS, cards, fit, write } from './cards';
 import { BOOTH, ROWS, SHOWS, TICKETS } from './hall';
 import { WORDS, catenary } from './signs';
 import { rng } from './textures';
+import { grain, lumpy } from '../../lib/three/grain';
 
 const ENAMEL = 0x4f6258; // a projector's hammered green
 const TIMES = [
@@ -280,7 +281,7 @@ export function buildFoyer({ b, lens, marquee, keep }) {
     runs.push(catenary(at(-0.8, 2.52), at(0.8, 2.52), 0.3, 14));
   }
   const pts = runs.flat();
-  const flowers = new THREE.InstancedMesh(keep(new THREE.IcosahedronGeometry(0.085, 0)), keep(new THREE.MeshStandardMaterial({ roughness: 0.7, emissive: 0x401000, flatShading: true })), pts.length);
+  const flowers = new THREE.InstancedMesh(keep(lumpy(0.085, { detail: 2, amount: 0.3, seed: 5 })), keep(grain(new THREE.MeshStandardMaterial({ roughness: 0.7, emissive: 0x401000 }), 'leaf', { repeat: 2 })), pts.length);
   const m4 = new THREE.Matrix4();
   const col = new THREE.Color();
   pts.forEach((p, i) => {

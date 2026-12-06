@@ -70,6 +70,7 @@
 
 import * as THREE from 'three';
 import { sharpen } from '../../lib/three/textures';
+import { grain, lumpy } from '../../lib/three/grain';
 import { createQuipSprite } from '../../lib/three/quipSprite';
 import { preload } from '../../lib/three/clipLibrary';
 import { createBolts } from '../../lib/combat/bolt';
@@ -651,7 +652,7 @@ function createRocks(n0, R, u, small) {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   };
-  const geo = new THREE.IcosahedronGeometry(1, 1);
+  const geo = lumpy(1, { detail: 2, amount: 0 }); // (a round ball with UVs: the lumps are this one's own, below)
   const p = geo.attributes.position;
   const v = new V();
   for (let i = 0; i < p.count; i++) {
@@ -661,7 +662,7 @@ function createRocks(n0, R, u, small) {
     p.setXYZ(i, v.x, v.y, v.z);
   }
   geo.computeVertexNormals();
-  const mat = new THREE.MeshStandardMaterial({ roughness: 0.93, metalness: 0.02, flatShading: true, envMapIntensity: 0.3 });
+  const mat = grain(new THREE.MeshStandardMaterial({ roughness: 0.93, metalness: 0.02, envMapIntensity: 0.3 }), 'stone', { repeat: 3, tier: device().tier });
   const mesh = new THREE.InstancedMesh(geo, mat, N);
   const tones = [u.palette?.base, u.palette?.dark ?? u.palette?.base, u.palette?.light ?? u.palette?.base, '#6b625a', '#4f4a46'].filter(Boolean);
   const m = new THREE.Matrix4();
@@ -823,7 +824,7 @@ function createHullBits(n0, R, u, small, band, clear) {
     return seed / 2147483647;
   };
   const geo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-  const mat = platedMaterial('#ffffff', { boxes: true, flatShading: true });
+  const mat = platedMaterial('#ffffff', { boxes: true });
   const mesh = new THREE.InstancedMesh(geo, mat, N);
   const tones = [u.palette?.base, u.palette?.light, u.palette?.base, '#9aa0a8', '#7a8089'].filter(Boolean);
   const m = new THREE.Matrix4();

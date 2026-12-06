@@ -26,6 +26,7 @@ const put = (obj, scene, p, ry = 0) => {
 const hsl = new THREE.Color();
 
 export function discoBall(kit, scene, [x, y, z], r = 1.6) {
+  // faceted: a mirror ball is its little flat mirrors
   const mirror = kit.mat('mirror', { color: 0xffffff, metalness: 1, roughness: 0.12, flatShading: true, envMapIntensity: 2.2 });
   const ball = put(new THREE.Mesh(kit.keep(new THREE.IcosahedronGeometry(r, 4)), mirror), scene, [x, y, z]);
   kit.add('cyl', kit.mat('chain', { color: 0x888888, metalness: 1, roughness: 0.4 }), { p: [x, y + 8, z], s: [0.05, 16 - r * 2, 0.05] });

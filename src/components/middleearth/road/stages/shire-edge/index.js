@@ -36,7 +36,7 @@ const smooth = (x) => {
 export function build({ road, heightAt, land, rt, weather, ambience, tier = 'high' }) {
   const group = new THREE.Group();
   group.name = 'stage:shire-edge';
-  const material = wearParts(road.material({ vertexColors: true, flatShading: true }), { tier });
+  const material = wearParts(road.material({ vertexColors: true }), { tier });
   const town = createTownKit(road, rt?.gfx?.renderer ?? null);
   const river = land?.rivers?.[0] ?? null;
   const along = river ? riverLevel(heightAt, river) : null;
