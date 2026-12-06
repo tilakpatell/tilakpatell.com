@@ -96,6 +96,13 @@ describe('the prequels’ worlds', () => {
     for (const st of steps.filter((s) => s.type === 'reach' && inPit(s.at))) expect(far(st.at, bridge.at)).toBeLessThan(bridge.opts.w / 2);
   });
 
+  it.each(IDS)('%s: a quest’s foes are put out clear of every solid building', (id) => {
+    const site = siteOf(id);
+    const boxes = site.things_all.filter((t) => t.solid !== false && !(t.y < 0)).map(boxOf).filter(Boolean);
+    const spawns = site.quests.flatMap((q) => q.steps.filter((s) => !s.zone).flatMap((s) => [].concat(s.spawn ?? [])));
+    for (const sp of spawns) for (const b of boxes) expect(within(b, sp.at, sp.spread ?? 0), `${sp.tag} in a building`).toBe(false);
+  });
+
   it.each(IDS)('%s has three things to do or more, and its rides are ones you can ride', (id) => {
     const site = siteOf(id);
     for (const r of site.rides) expect(RIDES[r.kind], r.kind).toBeTruthy();
