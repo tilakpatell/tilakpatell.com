@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { createKit } from './herokit';
 import { createFolk } from './herofolk';
+import { createHeroCrowd, handOver } from './herocrowd';
 import { makeFx } from './herofx';
 import { discoBall, ledCubes } from './heroprops';
 import { movingHeads } from './herobeams';
@@ -50,8 +51,12 @@ export function buildIslandParty({ detail = 'high' } = {}) {
     const r = RIM - 2.2;
     return { x: Math.cos(a) * r, z: Math.sin(a) * r, face: Math.atan2(-Math.cos(a), -Math.sin(a)), kind: KINDS[i % KINDS.length], seed: i * 2.3, belly: KINDS[i % KINDS.length] === 'uncle' };
   });
+  // (Meshy's people, ./herocrowd.js; the hand-made figures keep their rows and shadows)
+  const handed = handOver(rows);
   const folk = createFolk(rows, { coarse: low });
   group.add(folk.group);
+  const crowd = createHeroCrowd({ folk, rows: handed, near: low ? 0 : 16, switches: [] });
+  group.add(crowd.group);
   kit.build(group);
   let now = 0;
 
@@ -64,6 +69,7 @@ export function buildIslandParty({ detail = 'high' } = {}) {
       beamTime.value = t;
       lamps.forEach((_, i) => heads.aim(i, i * 1.05 + t * 0.35, 0.32 + Math.sin(t * 0.5 + i * 1.3) * 0.2));
       folk.update(t);
+      crowd.update(t);
     },
     setView(px) {
       for (const f of fx) f.uniforms.px.value = px;
@@ -73,6 +79,7 @@ export function buildIslandParty({ detail = 'high' } = {}) {
     },
     dispose() {
       folk.dispose();
+      crowd.dispose();
       heads.dispose();
       for (const f of fx) f.dispose();
       kit.dispose();
