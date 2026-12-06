@@ -18,8 +18,9 @@
 // kindOf(good) → 'ore' | 'ice' | 'can' | 'rare': how a piece of it is drawn
 // createDrift({ max }) → {
 //   pieces: the live pieces [{ id, good, kind, at, v, size, age, life, spin, axis, from, held }],
-//   spill({ at, goods: [{ good, n }], from, seed, toward, speed }) → pieces made: each unit a piece,
-//     thrown out from `at` round `toward` (a unit vector, or none for every way) at about `speed`,
+//   spill({ at, goods: [{ good, n }], from, seed, toward, speed, cast }) → pieces made: each unit a piece,
+//     thrown out from `at` round `toward` (a unit vector, or none for every way) at about `speed`;
+//     `cast`: jettisoned, so neither drawn in nor taken till the ship has been out of reach of it once,
 //   step(dt, ship, { accept, pull }) → { taken: [piece], lost: n, refused: n }: the pieces
 //     moved; within DRIFT.take of the ship (x, y, z) a piece is offered to accept(piece) → boolean
 //     (the hold: false when it's full, and the piece stays); with pull (the ship slow enough)
@@ -74,7 +75,7 @@ export function createDrift({ max = DRIFT.max } = {}) {
   let lastShip = null; // (the ship's place last step, for its speed: a drawn piece keeps up with it)
   const shipV = [0, 0, 0];
 
-  const spill = ({ at, goods, from = null, seed = made, toward = null, speed = DRIFT.spill }) => {
+  const spill = ({ at, goods, from = null, seed = made, toward = null, speed = DRIFT.spill, cast = false }) => {
     if (!Array.isArray(at) || !Array.isArray(goods)) return [];
     const r = rngOf(seed);
     const out = [];
@@ -98,6 +99,7 @@ export function createDrift({ max = DRIFT.max } = {}) {
           axis: norm([r() - 0.5, r() - 0.5, r() - 0.5]),
           from,
           held: false,
+          cast, // (jettisoned: left alone till the ship's been out of its reach once)
         };
         if (pieces.length >= max) pieces.shift();
         pieces.push(p);
@@ -136,7 +138,8 @@ export function createDrift({ max = DRIFT.max } = {}) {
         d = Math.hypot(to[0], to[1], to[2]);
       }
       // (drawn in: toward the ship at up to `most` over its own speed, slower the closer, so it meets it)
-      p.held = Boolean(pull && !p.full && d < DRIFT.reach);
+      if (p.cast && d > DRIFT.reach * 1.5) p.cast = false; // (flown off and back: it's cargo again)
+      p.held = Boolean(pull && !p.full && !p.cast && d < DRIFT.reach);
       if (p.held) {
         const u = d > 1e-6 ? [to[0] / d, to[1] / d, to[2] / d] : [0, 0, 0];
         const s = Math.min(DRIFT.most, 1 + d * 3);
@@ -145,7 +148,7 @@ export function createDrift({ max = DRIFT.max } = {}) {
       // the way it goes this step, and whether it meets the ship on it (a fast ship flies through a piece in a frame)
       const was = [p.at[0], p.at[1], p.at[2]];
       for (let a = 0; a < 3; a++) p.at[a] += p.v[a] * dt;
-      if (ship && near(was, p.at, ship, dt, shipV)) {
+      if (ship && !p.cast && near(was, p.at, ship, dt, shipV)) {
         if (accept(p)) {
           pieces.splice(i, 1);
           taken.push(p);

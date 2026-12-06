@@ -223,7 +223,9 @@ describe('Bespin, inside', () => {
     expect(uses[1].end).toEqual(expect.arrayContaining([{ signal: 'lobot2' }, { solid: 'door2', off: true }, { leave: true }]));
     const race = q.steps.at(-1);
     expect(race.type).toBe('race');
-    expect(Math.hypot(race.gates.at(-1)[0], race.gates.at(-1)[1] + 255)).toBeLessThan(28);
+    // (Platform 327 where the game's level has it, the site's `platform327`: the built south platform at [0, -255] is the flight's)
+    const p327 = site.places.find((p) => p.id === 'platform327').at;
+    expect(Math.hypot(race.gates.at(-1)[0] - p327[0], race.gates.at(-1)[1] - p327[1])).toBeLessThan(28);
   });
 });
 

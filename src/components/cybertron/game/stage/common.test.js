@@ -41,4 +41,27 @@ describe('the plating', () => {
     expect(sh.uniforms.uPanel).toBe(slits.userData.plating.uPanel);
     expect(sh.fragmentShader).toContain('cyPulse');
   });
+
+  it('a deck knows its roads: six rectangles and three discs, the ones not given far away', () => {
+    const deck = platedMaterial({ roads: { rects: [[-30, -190, 30, 1200]], discs: [[0, -300, 110]], yard: [0, 50, 77] } });
+    const u = deck.userData.plating;
+    expect(deck.defines).toHaveProperty('CY_ROADS');
+    expect(u.uRoadRect.value.length).toBe(6);
+    expect(u.uRoadDisc.value.length).toBe(3);
+    expect(u.uRoadRect.value[0].toArray()).toEqual([-30, -190, 30, 1200]);
+    expect(u.uRoadRect.value[5].x).toBeGreaterThan(1e5);
+    expect(u.uRoadDisc.value[2].z).toBeLessThan(-1e5);
+    expect(u.uYard.value.toArray()).toEqual([0, 50, 77]);
+    expect(deck.customProgramCacheKey()).not.toBe(platedMaterial().customProgramCacheKey());
+    const sh = standard();
+    deck.onBeforeCompile(sh);
+    expect(sh.fragmentShader).toContain('cyRoad(vPW.xz)');
+  });
+
+  it('gives back no light of its own unless asked', () => {
+    expect(platedMaterial().userData.plating.uLift.value.toArray()).toEqual([0, 0, 0]);
+    const lit = platedMaterial({ lift: ['#ffffff', 0.5] }).userData.plating.uLift.value;
+    expect(lit.r).toBeCloseTo(0.5);
+    expect(PLATED_GLOW).toContain('diffuseColor.rgb * uLift');
+  });
 });
