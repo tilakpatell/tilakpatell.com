@@ -91,7 +91,7 @@ const ROGUE_LIFT = 2.3;
 const SUBTITLE = {
   lantern: 'pulsar',
   twins: 'binary star',
-  wanderer: 'rogue planet',
+  wanderer: 'caught rogue planet',
   graveyard: 'white dwarf · wreck field',
   aurelia: 'ringed gas giant',
   glacia: 'ice giant',
@@ -636,7 +636,16 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
   // ── the nebulae: one renderer for the map (./nebula/), every one a place ──
   const nebulae = createNebulae({ renderer, tier });
   group.add(nebulae.group);
-  for (const s of SPIRALS) nebulae.add(s); // (the spirals round the two great portals: pull.js)
+  // (the spirals round the two great portals, pull.js: each goes round its sun with its portal)
+  const spirals = SPIRALS.map((s) => ({ handle: nebulae.add(s), follows: s.at, sent: [...s.at] }));
+  const followSpirals = () => {
+    for (const s of spirals) {
+      const { follows: f, sent } = s;
+      if (Math.abs(f[0] - sent[0]) + Math.abs(f[1] - sent[1]) + Math.abs(f[2] - sent[2]) < 1) continue;
+      nebulae.move(s.handle, f);
+      s.sent = [f[0], f[1], f[2]];
+    }
+  };
   const nebula = (w) => {
     place(w); // (its group: the place its name, aim and far star read)
     const d = NEBULAE.find((x) => x.id === w.id);
@@ -948,9 +957,12 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
     const tilt = new THREE.Group();
     tilt.rotation.set(0.42, 0, 0.3);
     g.add(tilt);
-    // (no star, so no day side: the light of space alone, lib/space/starlight.js, from the way
-    // the home sun lies as good as any; it was lit as a sun's world before, at the giants' strength)
-    const mat = world('ROCK', { light: homeW, lightColor: new THREE.Color(...spaceSuns().key).multiplyScalar(ROGUE_LIFT), radius: w.r, base: w.colors[0], accent: w.colors[1], tex: rockTex, rim: w.colors[2], rimStrength: 1.2, dusk: '#2a3a60', seed: 5.5 });
+    // (a rogue the home sun caught, the Wanderer since 2026-12-06: its day side toward the home sun, in the home
+    // sun's light by the square of its distance, as the giants are. One of no star's would have no day side: the
+    // light of space alone, lib/space/starlight.js, from the way the home sun lies as good as any)
+    const caught = Boolean(systemOf(w.id)?.star);
+    const lightColor = caught ? HOME_LIGHT.clone().multiplyScalar(giantShare(w.id)) : new THREE.Color(...spaceSuns().key).multiplyScalar(ROGUE_LIFT);
+    const mat = world('ROCK', { light: homeW, lightColor, radius: w.r, base: w.colors[0], accent: w.colors[1], tex: rockTex, rim: w.colors[2], rimStrength: 1.2, dusk: '#2a3a60', seed: 5.5 });
     const body = mesh(new THREE.SphereGeometry(w.r, seg(96, 56), seg(64, 36)), mat, tilt);
     halo(tilt, w.r, w.colors[2], homeW, { reach: 1.06, strength: 0.5 });
     // (an auroral oval over each pole, hanging just off the cap, as one reads from orbit)
@@ -1051,6 +1063,25 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
   alphaAttr.setUsage(THREE.DynamicDrawUsage);
   labelGeo.setAttribute('aAlpha', alphaAttr);
   labelGeo.instanceCount = named.length;
+  // (the wonders that are worlds going round the home sun, Aurelia, Glacia and the Wanderer: worldsNow.js moves
+  // each one's own `at`; its group and its name follow it here, a draw at a time. They go a tenth of a unit a
+  // second or less, so the names' buffer is sent again only once one has gone a unit)
+  const movingWonders = named.map(({ w }, i) => ({ w, i, sent: [w.at[0], w.at[1], w.at[2]] })).filter(({ w }) => systemOf(w.id)?.round && wonderGroups[w.id]);
+  const followWonders = () => {
+    let resend = false;
+    for (const m of movingWonders) {
+      const { w, i, sent } = m;
+      wonderGroups[w.id].position.set(w.at[0], w.at[1], w.at[2]);
+      if (Math.abs(w.at[0] - sent[0]) + Math.abs(w.at[1] - sent[1]) + Math.abs(w.at[2] - sent[2]) < 1) continue;
+      const a = labelGeo.attributes.aAt;
+      a.setXYZ(i, w.at[0], w.at[1] + lift(w), w.at[2]);
+      sent[0] = w.at[0];
+      sent[1] = w.at[1];
+      sent[2] = w.at[2];
+      resend = true;
+    }
+    if (resend) labelGeo.attributes.aAt.needsUpdate = true;
+  };
   const labelMesh = mesh(labelGeo, shader(LABEL_VERT, LABEL_FRAG, { uMap: { value: labelTex }, uSize: { value: LABEL_H }, uRatio: { value: LABEL_W / LABEL_RH }, uRows: { value: named.length } }, { transparent: true, depthWrite: false }), group, 10);
   labelMesh.name = 'deep-labels';
   labelMesh.frustumCulled = false;
@@ -1149,6 +1180,8 @@ mat3 tumble(float id) {
       lastT = t;
       uTime.value = t;
       uPlasmaTime.value = plasmaTime;
+      followWonders();
+      followSpirals();
       group.updateWorldMatrix(true, false);
       homeW.value.setFromMatrixPosition(group.matrixWorld);
       for (const [id, light] of lightOf) light.value.copy(wonderGroups[id].position).applyMatrix4(group.matrixWorld);

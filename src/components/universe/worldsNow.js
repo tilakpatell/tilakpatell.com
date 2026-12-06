@@ -29,7 +29,10 @@
 //   from its star as it was laid (a war's line, laid between a world and its star, stays between them:
 //   what is far enough from a world that keeping its direction would swing it through the star)
 // unride(at) → for a rider that ends (a traffic lane's points): it is carried no more
-// worldNow(id) → layout.js's POSITIONS[id]: the live array (never a copy)
+// worldNow(id) → layout.js's POSITIONS[id], or a wonder world's own `at` (Aurelia, Glacia, the Wanderer: deep.js's
+//   WONDERS): the live array (never a copy)
+// RIDES_WITH → { placeId: worldId }: a place that is no world but stands by one, and goes with it: the portal into the
+//   Curve, beside Rick and Morty's world (its own `at` rides, and whatever rides with it rides with the world)
 // worldMoved(id, t0, t1, out?) → [dx, dy, dz]: how far the world goes between two times
 // worldsLaid() → every world back where it was laid, the clock at 0, nothing claimed (a test's tidy-up)
 // claimWorlds() → release(): a scene's, while it steps the worlds itself each frame
@@ -38,7 +41,14 @@
 
 import { LAID, POSITIONS } from './layout';
 import { MOVERS, systemOf, worldAt } from './systems';
-import { moveDeep } from './deep';
+import { WONDERS, moveDeep } from './deep';
+
+// (a world's live place: a body's in POSITIONS, a wonder world's its own `at`, which PLACES, the solids and the
+// goals hold; and where it was laid: a wonder's row keeps a frozen copy)
+const WONDER_AT = Object.fromEntries(WONDERS.filter((w) => systemOf(w.id)).map((w) => [w.id, w.at]));
+const placeOf = (id) => POSITIONS[id] ?? WONDER_AT[id] ?? null;
+const laidOf = (id) => LAID[id] ?? systemOf(id)?.at ?? null;
+export const RIDES_WITH = Object.freeze({ rmportal: 'rickmorty' });
 
 const riders = new Map();
 const moved = new Set();
@@ -54,8 +64,9 @@ function turned(id, to) {
   C[0] = 1;
   C[1] = 0;
   if (!ring) return C;
-  const lx = LAID[id][0] - ring.centre[0];
-  const lz = LAID[id][2] - ring.centre[2];
+  const laid = laidOf(id);
+  const lx = laid[0] - ring.centre[0];
+  const lz = laid[2] - ring.centre[2];
   const nx = to[0] - ring.centre[0];
   const nz = to[2] - ring.centre[2];
   const k = Math.hypot(lx, lz) * Math.hypot(nx, nz);
@@ -66,7 +77,7 @@ function turned(id, to) {
 }
 
 function put(id, to) {
-  const at = POSITIONS[id];
+  const at = placeOf(id);
   if (to[0] === at[0] && to[1] === at[1] && to[2] === at[2]) return;
   at[0] = to[0];
   at[1] = to[1];
@@ -86,7 +97,7 @@ function put(id, to) {
 export function setWorldsTime(t, { at = worldAt, ids = MOVERS } = {}) {
   now = t;
   for (const id of ids) {
-    if (!POSITIONS[id]) continue;
+    if (!placeOf(id)) continue;
     const to = at(id, t, P);
     if (!to) continue;
     put(id, to);
@@ -97,10 +108,11 @@ export function setWorldsTime(t, { at = worldAt, ids = MOVERS } = {}) {
 }
 
 export const worldsTime = () => now;
-export const worldNow = (id) => POSITIONS[id] ?? null;
+export const worldNow = (id) => placeOf(id);
 
-export function ride(id, at, { turn = false } = {}) {
-  const world = POSITIONS[id];
+export function ride(by, at, { turn = false } = {}) {
+  const id = RIDES_WITH[by] ?? by;
+  const world = placeOf(id);
   if (!world) return at;
   if (!riders.has(id)) riders.set(id, []);
   const off = [at[0] - world[0], at[1] - world[1], at[2] - world[2]];
@@ -130,7 +142,7 @@ export function worldMoved(id, t0, t1, out = [0, 0, 0]) {
 }
 
 export function worldsLaid() {
-  for (const id of moved) put(id, LAID[id]);
+  for (const id of moved) put(id, laidOf(id));
   moved.clear();
   now = 0;
   claims = 0;
@@ -150,4 +162,11 @@ export function showWorldsAt(t) {
   if (claims > 0) return false;
   setWorldsTime(t);
   return true;
+}
+
+// (the portal into the Curve stands 2.5 of the world's reaches off Rick and Morty's world, as deep.js laid it: it
+// goes round Schism with the world, keeping its side, and its ramp, its grab and its crossing go with it)
+for (const [place, world] of Object.entries(RIDES_WITH)) {
+  const w = WONDERS.find((x) => x.id === place);
+  if (w) ride(world, w.at);
 }

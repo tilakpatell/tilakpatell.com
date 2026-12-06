@@ -17,7 +17,10 @@
 // deepBody(id) → the same for a deep star's planet (deep.js's DEEP_MOVERS: ember-1 …), parked where the
 //   autopilot's deep stop is (its solid's reach + PARK_GAP.deep), moving by deep.js's deepAt; `found`, and
 //   its carry zone worked out once (`zone`, places/carry.js's carryZone)
-// WORLD_BODIES → a body for each of systems.js's MOVERS, then each deep star's planet
+// wonderBody(id) → the same for a wonder that is a world going round (Aurelia, Glacia, the Wanderer: systems.js's
+//   MOVERS that are deep.js's WONDERS), parked at as the autopilot parks at a wonder (its solid's reach +
+//   PARK_GAP.deep), moving by systems.js's worldAt; `found`, as a deep star's planet is, with its zone
+// WORLD_BODIES → a body for each of systems.js's MOVERS (a wonder's its wonderBody), then each deep star's planet
 // besideOf(ship, bodies, t, was = null) → the id of the found body the ship is beside at t: `was` while
 //   the ship is still in that one's carry zone, else the one whose zone has all of the ship's motion
 //   that it is least far past the park of; null when none
@@ -34,7 +37,8 @@
 // Why a deep star's planet is found and a world is not: the scene's `at` (ship.js's orbiting) is
 // the hand-made worlds' alone, and a deep star's planet is no place of its own to be at (no card,
 // no market, no arrival). Unfound, a ship parked at one was left where the planet had been, and
-// the planet came back round through it.
+// the planet came back round through it. A wonder going round is found for the same reason: no
+// `at` is a wonder.
 
 import { POSITIONS, REACH } from './layout';
 import { PARK_GAP } from './ship';
@@ -56,7 +60,16 @@ export function deepBody(id) {
   return { ...body, zone: carryZone(body) };
 }
 
-export const WORLD_BODIES = [...MOVERS.map((id) => worldBody(id)), ...DEEP_MOVERS.map(deepBody)];
+// (they go round slowly, a tenth of a unit a second, 21,600 to 40,000 out: still a ship's length off its park in a few
+// seconds, and a page left an hour finds it 300 behind)
+export function wonderBody(id, at = worldAt) {
+  const solid = DEEP_SOLIDS.find((o) => o.id === id);
+  const scratch = [0, 0, 0];
+  const body = { id, at: solid.at, reach: solid.reach, park: solid.reach + PARK_GAP.deep, move: (row, t) => at(id, t, scratch), found: true };
+  return { ...body, zone: carryZone(body) };
+}
+
+export const WORLD_BODIES = [...MOVERS.map((id) => (POSITIONS[id] ? worldBody(id) : wonderBody(id))), ...DEEP_MOVERS.map(deepBody)];
 
 // (it runs every frame: a deep star has two planets, and Ember's outer one passes the inner one's park
 // 122 off once in twenty minutes, inside its own zone, so the one the ship is beside is kept while the

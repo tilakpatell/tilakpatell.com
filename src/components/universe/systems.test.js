@@ -32,12 +32,11 @@ describe('the hand-made worlds’ systems', () => {
     expect(systemOf('nowhere')).toBeNull();
   });
 
-  it('puts the stations and the outer giants round the home sun, the stations nearest', () => {
+  it('puts the stations, the outer giants and the Wanderer round the home sun, the stations nearest, the Wanderer farthest', () => {
     const home = SYSTEMS.find((s) => s.star === 'sun');
     const stations = BODIES.filter((id) => byId(id).kind === 'core');
     expect(home.worlds.slice(0, stations.length).sort()).toEqual([...stations].sort());
-    expect(home.worlds).toContain('aurelia');
-    expect(home.worlds).toContain('glacia');
+    expect(home.worlds.slice(stations.length)).toEqual(['aurelia', 'glacia', 'wanderer']);
     for (const id of stations) expect(systemOf(id).out).toBeCloseTo(RING, -1);
   });
 
@@ -50,6 +49,8 @@ describe('the hand-made worlds’ systems', () => {
     expect(by.vesper).toEqual(['potter', 'middleearth']);
     expect(by.chorus).toEqual(['music']);
     expect(by.schism).toEqual(['rickmorty']);
+    // and the gate, lit by a glare with nothing at its source till 2026-12-06, goes round the sun it came from
+    expect(by.lodestar).toEqual(['starwars']);
     // the Curve's worlds round the Curve's own sun
     for (const id of BODIES.filter((b) => byId(b).kind === 'moon')) expect(systemOf(id).star, id).toBe('curvesun');
   });
@@ -79,24 +80,20 @@ describe('the hand-made worlds’ systems', () => {
     expect(systemOf('aurelia').share).toBe(WORLD_LIGHT.least);
   });
 
-  it('says plainly which have no star: the gate, a place and no world, in the Maelstrom’s glare; and the Wanderer, in nothing’s', () => {
-    expect(NEIGHBOURHOODS.filter((n) => n.light).map((n) => n.id)).toEqual(['maelstrom']);
-    expect(Object.keys(NEIGHBOURHOODS.find((n) => n.id === 'maelstrom').members)).toEqual(['starwars']);
-    // every other world, hand-made, has a star
-    for (const id of WORLD_IDS) if (id !== 'starwars' && id !== 'wanderer') expect(systemOf(id).star, id).toBeTruthy();
-    const glows = NEIGHBOURHOODS.filter((n) => n.light);
-    for (const n of glows) {
-      for (const id of Object.keys(n.members)) {
-        const s = systemOf(id);
-        expect(s.star, id).toBeNull();
-        expect(s.light, id).toBe(`glow:${n.id}`);
-        // never more than the map's old light: a glow is no sun
-        expect(s.share, id).toBeLessThanOrEqual(1);
-        expect(s.share, id).toBeGreaterThan(0.9);
-      }
+  it('gives every hand-made world a star, the owner’s “all worlds have a sun”: no neighbourhood is lit by a glow alone, and the Wanderer is the home sun’s', () => {
+    expect(NEIGHBOURHOODS.filter((n) => n.light).map((n) => n.id)).toEqual([]);
+    for (const id of WORLD_IDS) {
+      const s = systemOf(id);
+      expect(s.star, id).toBeTruthy();
+      expect(starOf(s.star).glow, id).toBeFalsy();
+      expect(s.share, id).toBeGreaterThan(0);
     }
-    const rogue = systemOf('wanderer');
-    expect(rogue).toMatchObject({ kind: 'rogue', star: null, light: null, out: null, share: 0, year: null });
+    // (the gate is lit as the Maelstrom's glare lit it: a share of about 1)
+    expect(systemOf('starwars')).toMatchObject({ star: 'lodestar', light: 'lodestar' });
+    expect(systemOf('starwars').share).toBeCloseTo(1, 1);
+    // (the Wanderer: a rogue caught by the home sun, its farthest world, in the least of its light)
+    expect(systemOf('wanderer')).toMatchObject({ kind: 'planet', star: 'sun', light: 'sun', share: WORLD_LIGHT.least });
+    expect(WONDERS.find((w) => w.id === 'wanderer').kind).toBe('rogue');
   });
 
   it('turns every planet, moon, giant and rogue on an axis of its own, and holds a station and the gate still', () => {
@@ -117,12 +114,15 @@ describe('the hand-made worlds’ systems', () => {
     // (a world that goes round has its year too; one held still has none to say)
     expect(systemLine('marvel')).toBe('In Ember’s system, 4,100 out from its star, a year of 1.6 days.');
     expect(systemLine('travel')).toBe('In Halcyon’s system, 8,200 out from its star, a year of 4.4 days.');
-    expect(systemLine('transformers')).toBe('In Ember’s system, 7,500 out from its star.');
-    expect(systemLine('middleearth')).toBe('In Vesper’s system, 8,200 out from its star.');
-    expect(systemLine('music')).toBe('In Chorus’ system, 8,500 out from its star.');
-    expect(systemLine('aurelia')).toBe('In the home sun’s system, 21,600 out from its star.');
-    expect(systemLine('gaming')).toMatch(/^In The Twins’ system, 5,[0-9]00 out from its star\.$/);
-    for (const id of ['starwars', 'wanderer', 'nowhere']) expect(systemLine(id)).toBe('');
+    expect(systemLine('transformers')).toBe('In Ember’s system, 7,500 out from its star, a year of 3.7 days.');
+    expect(systemLine('middleearth')).toBe('In Vesper’s system, 8,200 out from its star, a year of 4.4 days.');
+    expect(systemLine('music')).toBe('In Chorus’ system, 4,000 out from its star, a year of 1.5 days.');
+    expect(systemLine('aurelia')).toBe('In the home sun’s system, 21,600 out from its star, a year of 16 days.');
+    expect(systemLine('wanderer')).toBe('In the home sun’s system, 40,000 out from its star, a year of 49 days.');
+    expect(systemLine('starwars')).toBe('In Lodestar’s system, 7,300 out from its star, a year of 3.7 days.');
+    expect(systemLine('gazorpazorp')).toBe('In The Curve’s Sun’s system, 1,200 out from its star, a year of 3.9 hours.');
+    expect(systemLine('gaming')).toMatch(/^In The Twins’ system, 5,[0-9]00 out from its star, a year of 2\.6 days\.$/);
+    expect(systemLine('nowhere')).toBe('');
     // a station's, under a thousand out, to the nearest ten, with its year in minutes; and its card says it
     // after its own line
     if (STATIONS_ORBIT) {
@@ -190,7 +190,7 @@ describe('the hand-made worlds’ systems', () => {
       const s = systemOf(id);
       expect(s.round, id).toBe(WORLDS_ORBIT && Boolean(s.star) && !s.held);
       if (!s.star) expect(s.held, id).toBeNull();
-      if ((s.kind === 'station' && !STATIONS_ORBIT) || s.kind === 'moon' || HELD[id]) expect(s.held, id).toMatch(/\.$/);
+      if ((s.kind === 'station' && !STATIONS_ORBIT) || HELD[id]) expect(s.held, id).toMatch(/\.$/);
       const t = 1_800_000_123;
       if (s.round) {
         expect(worldAt(id, t), id).toEqual(ringAt(id, t));
@@ -199,13 +199,13 @@ describe('the hand-made worlds’ systems', () => {
       } else expect(worldAt(id, t), id).toEqual([...s.at]);
     }
     expect(MOVERS).toEqual(WORLD_IDS.filter((id) => systemOf(id).round));
-    expect(MOVERS).toHaveLength(STATIONS_ORBIT ? 12 : 6);
-    // the owner's yes: the stations go round the home sun, as one, with their switch on; the gate stands
-    // still, and has no star
+    expect(MOVERS).toHaveLength(STATIONS_ORBIT ? WORLD_IDS.length : WORLD_IDS.length - 6);
+    // the owner's yes: the stations go round the home sun, as one, with their switch on; and his word of
+    // 2026-12-06, every world round a sun: the gate goes round Lodestar, holding its face as a station does
     const stations = BODIES.filter((b) => byId(b).kind === 'core');
     for (const id of stations) expect(MOVERS.includes(id), id).toBe(STATIONS_ORBIT);
-    expect(MOVERS).not.toContain('starwars');
-    expect(systemOf('starwars').star).toBeNull();
+    expect(MOVERS).toContain('starwars');
+    expect(systemOf('starwars').spin).toBeNull();
     // every held world is one there is (a why for a world that is gone is a lie)
     for (const id of Object.keys(HELD)) expect(WORLD_IDS, id).toContain(id);
     expect(worldAt('nowhere', 0)).toBeNull();

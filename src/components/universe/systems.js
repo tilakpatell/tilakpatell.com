@@ -10,20 +10,21 @@
 // sun to illuminate him and different distances give different light amounts
 // and speeds of orbit etc". So every hand-made world is in one of three
 // states, said plainly here and nowhere else:
-// - round a star: the stations, Aurelia and Glacia round the home sun; the
-//   Heroes' worlds round Ember, Earthside's round Halcyon, Games by the
-//   Twins; Middle-earth and the Wizarding World round Vesper, Music round
-//   Chorus, Rick and Morty's world round Schism (the three suns drawn on
-//   2026-12-05 where a glow with nothing at its source lit them before);
-//   the Curve's worlds round the Curve's Sun. `star` is that star, `out`
-//   how far from it, `share` its light there by the square of that. Lit by
-//   a star is not the same as going round it: see HELD below.
-// - in a glow, no star: the Star Wars gate alone, in the Maelstrom's glare.
-//   It is a gate and no world: it does not turn, and a sun beside the
-//   vortex it sits in would read as a second thing to fly to. `star` is
-//   null and `light` the glow: lit as it was, never more than the old light.
-// - none at all: the Wanderer, a rogue. `star` and `light` are null and its
-//   share is 0: no day side, the light of space alone.
+// - round a star: every one. The stations, Aurelia, Glacia and the Wanderer
+//   round the home sun; the Heroes' worlds round Ember, Earthside's round
+//   Halcyon, Games round the Twins; Middle-earth and the Wizarding World round
+//   Vesper, Music round Chorus, Rick and Morty's world round Schism (the
+//   three suns drawn on 2026-12-05 where a glow with nothing at its source lit
+//   them before); the Star Wars gate round Lodestar, the sun the Maelstrom's
+//   glare came from; the Curve's worlds round the Curve's Sun, over the
+//   Citadel. `star` is that star, `out` how far from it, `share` its light
+//   there by the square of that.
+// - none at all: nothing, since the owner's word of 2026-12-06 ("Make sure all
+//   worlds have a sun (including custom ones) and they orbit"). The Wanderer,
+//   a rogue till then, is the home sun's farthest world (deep.js's `star`
+//   names it); a rogue of the generated Expanse (expanse/gen) keeps the light
+//   of space, as a rogue has no star by what it is. A world with no star
+//   would have `star` and `light` null and a share of 0: no day side.
 //
 // A world's year: orbitYear(out) is what its distance makes it by the
 // generated worlds' own law (lib/space/year.js: Kepler's 3/2, orbits.js's
@@ -31,31 +32,33 @@
 // (year.js's WORLD_CYCLE) and go round a whole number of times in that: a
 // world that goes round has `year`, the seconds one turn takes as it is flown.
 //
-// Which go round (WORLDS_ORBIT on): a fandom's world round its neighbourhood's
-// star, level with the map, on the ring its laid place is on (layout.js's
-// LAID), where worldAt(id, t) says. The scene steps them by the shared clock
-// (worldsNow.js moves each world's place in layout.js's POSITIONS, in its own
-// array), so what holds a world's place holds where it is now. Which are held
-// still, and why, is HELD, said here and nowhere else: the gate by the
-// owner's ruling; the rest because a ring there would not fit (each row's
-// `held` is its why, null for a world that goes round or has no star to go
-// round).
+// Which go round (WORLDS_ORBIT on): every world with a star, level with the
+// map, on the ring its laid place is on (layout.js's LAID, a wonder's own
+// `at` as laid), where worldAt(id, t) says. The scene steps them by the shared
+// clock (worldsNow.js moves each world's place in layout.js's POSITIONS, a
+// wonder's in its own `at`, in its own array), so what holds a world's place
+// holds where it is now. Till 2026-12-06 the worlds whose ring did not fit
+// were held still (HELD, a why each); each was laid again so it fits (a star
+// moved, a nebula, a neighbourhood, Glacia: decisions/2026-12-06-every-world-
+// goes-round-a-sun.md), and HELD is empty. A world is held again only with a
+// measured why, said there.
 //
 // The stations (the portfolio's six pages) go round the home sun too, by the
 // owner's yes of 2026-12-05: all six on the one ring, 140 out, so the same
 // law gives each the same whole turns a cycle and they turn as one, a rigid
 // hexagon, a year of about 14.3 minutes (about a unit a second). A station
-// holds its face (no spin of its own).
+// holds its face (no spin of its own), and so does the gate.
 //
 // WORLDS_ORBIT: the one switch. Off, every world stands where it was laid.
 // STATIONS_ORBIT: the stations' own. Off, each keeps its place on the home
 // ring (its `held` says so), and every other world is as it was.
 // WORLD_IDS → every hand-made world's id: layout.js's BODIES, and the wonders that are worlds
-// systemOf(id) → { id, at, kind: 'station' | 'planet' | 'moon' | 'giant' | 'rogue',
+// systemOf(id) → { id, at, kind: 'station' | 'planet' | 'moon' | 'giant' | 'rogue' (a world gone round by none),
 //   star: id | null, light: id | null, out: n | null, share: 0 … WORLD_LIGHT.most,
 //   year: seconds | null, spin: Spin | null, round: boolean, held: string | null,
 //   ring: { centre: [x, y, z], r, revs } | null } | null
-//   (at: where it was laid, a copy; spin: lib/space/spin.js's, a station holds its face;
+//   (at: where it was laid, a frozen copy, a wonder's too, whose own `at` moves; spin: lib/space/spin.js's, a station
+//   and the gate hold their face;
 //   ring: a world with a star's, level at its own height, whether it goes round it or not)
 // SYSTEMS → [{ star, worlds: [id] }]: each star's worlds, nearest first
 // MOVERS → the ids that go round, [] with WORLDS_ORBIT off
@@ -86,22 +89,11 @@ export const orbitYear = yearAt;
 export const WORLDS_ORBIT = true;
 export const STATIONS_ORBIT = true;
 
-// Held still, each with its why (a row's `held`). A ring that would not fit is one that crosses
-// its sector's face, sweeps something that stands still, or leaves its pocket: measured on
-// 2026-12-05 from each world's laid place (systems.test.js holds every ring that is flown clear).
+// Held still, each with its why (a row's `held`): none now. A ring that would not fit is one that crosses its
+// neighbourhood's own sectors, sweeps something that stands still, or leaves its pocket (worldRings.test.js
+// holds every ring that is flown clear). The stations' row is their switch's.
 const STATION = 'A station keeps its place on the home ring: the owner’s ruling.';
-const POCKET = 'The pocket’s worlds keep their spiral round the Citadel: the Curve’s Sun is off to one side of it, so seven of the ten rings would leave the pocket and one would sweep the Citadel.';
-const GIANT = 'A giant of the home system is a wonder: nothing carries a wonder yet, and its year would be nineteen days.';
-export const HELD = Object.freeze({
-  aurelia: GIANT,
-  glacia: GIANT,
-  rickmorty: 'The portal into the Curve stands beside it: going round, it would leave the portal behind and come back through it.',
-  transformers: 'Its ring crosses its sector’s face: Ember is 6,000 from it and Cybertron 7,400 out.',
-  middleearth: 'Its ring runs through the Veil’s gas.',
-  potter: 'Its ring skims the Veil’s gas, 800 from its middle.',
-  music: 'Its ring runs through the Cradle’s gas and crosses its sector’s face.',
-  gaming: 'Its ring crosses its sector’s face: the Twins are 1,200 from it.',
-});
+export const HELD = Object.freeze({});
 
 // the point a star's worlds go round: a wonder's own place (a binary's is the point its two suns
 // go round, not the sun that is the light), the home sun's the middle
@@ -111,26 +103,31 @@ function rowOf(id) {
   const wonder = WORLD_WONDERS.find((w) => w.id === id) ?? null;
   const u = wonder ? null : byId(id);
   if (!wonder && !u) return null;
-  const at = wonder ? wonder.at : LAID[id];
-  const kind = wonder ? (wonder.kind === 'rogue' ? 'rogue' : 'giant') : u.kind === 'core' ? 'station' : u.kind === 'moon' ? 'moon' : 'planet';
-  // a rogue has no star, whoever's reach it drifts through
-  const light = kind === 'rogue' ? null : litBy(at, { stars: LIGHTS });
+  // (a wonder's own `at` moves as it goes round: its row keeps where it was laid)
+  const at = wonder ? Object.freeze([...wonder.at]) : LAID[id];
+  // (a wonder that names its star is that star's world: the Wanderer, a rogue caught by the home sun; one that
+  // named none and was a rogue would be lit by nothing)
+  const named = wonder?.star ? LIGHTS.find((l) => l.id === wonder.star) : null;
+  const rogue = wonder?.kind === 'rogue' && !named;
+  const kind = wonder ? (rogue ? 'rogue' : wonder.kind === 'rogue' ? 'planet' : 'giant') : u.kind === 'core' ? 'station' : u.kind === 'moon' ? 'moon' : 'planet';
+  const light = rogue ? null : (named ?? litBy(at, { stars: LIGHTS }));
   const star = light && !light.glow ? starId(light) : null;
   const out = light ? Math.hypot(at[0] - light.at[0], at[1] - light.at[1], at[2] - light.at[2]) : null;
   // (a station holds its face to the system; the gate is no world; a world with a trench
   // round its middle keeps it level, as its run is flown; the Curve's worlds are planets,
   // `moon` only in how universes.js files them)
+  // (a caught rogue keeps the turn it had)
   const spin =
     kind === 'station' || u?.portal
       ? null
-      : spinOf(id, { kind: kind === 'giant' ? 'gas' : kind === 'rogue' ? 'rogue' : 'planet', ...(u?.trench ? { tilt: 0 } : {}) });
+      : spinOf(id, { kind: kind === 'giant' ? 'gas' : wonder?.kind === 'rogue' ? 'rogue' : 'planet', ...(u?.trench ? { tilt: 0 } : {}) });
   let ring = null;
   if (star) {
     const c = centreOf(star);
     const r = Math.hypot(at[0] - c[0], at[2] - c[2]);
     ring = Object.freeze({ centre: Object.freeze([c[0], at[1], c[2]]), r, revs: worldRevs(r) });
   }
-  const held = !star ? null : kind === 'station' ? (STATIONS_ORBIT ? null : STATION) : kind === 'moon' ? POCKET : (HELD[id] ?? null);
+  const held = !star ? null : kind === 'station' ? (STATIONS_ORBIT ? null : STATION) : (HELD[id] ?? null);
   const round = WORLDS_ORBIT && Boolean(star) && !held;
   return Object.freeze({ id, at, kind, star, light: light?.id ?? null, out, share: worldShare(at, light), year: star ? (round ? worldYear(ring.r) : orbitYear(out)) : null, spin, round, held, ring });
 }

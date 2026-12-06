@@ -5323,13 +5323,16 @@ export async function create(canvas, ctx) {
   let worldSkew = 0; // (a check's, in development: the worlds' clock moved on by so many seconds, __universe().worldsBy)
   const worldClock = () => (state.held ? (state.held.t ?? 0) : (reduced ? worldT0 : spaceTime(Date.now())) + worldSkew);
   let sunsAt = -Infinity;
+  // (a wonder that is a world, Aurelia, Glacia or the Wanderer, has its own `at` moved by setWorldsTime and is
+  // drawn by deepspace.js, which follows it; the bodies are the scene's own planets)
+  const bodyMovers = MOVERS.filter((id) => planetOf[id]);
   const placeWorlds = (wt) => {
     state.worldT = setWorldsTime(wt);
-    for (const id of MOVERS) planetOf[id].group.position.set(...POSITIONS[id]);
+    for (const id of bodyMovers) planetOf[id].group.position.set(...POSITIONS[id]);
     // (a world's star swings round it once a year: looked up again a second or so apart)
     if (Math.abs(wt - sunsAt) < 1) return;
     sunsAt = wt;
-    for (const id of MOVERS) {
+    for (const id of bodyMovers) {
       const to = sunFor(id);
       const s = sunInMap[id];
       s[0] = to[0];
