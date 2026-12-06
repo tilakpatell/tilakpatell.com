@@ -21,7 +21,7 @@
 | The Mustafarian camp was two crates and a fire on a 28 m flat. | the `camp` place | Three hide tents turned to the fire, a smelting bucket and a slag container (the facility’s own two game kinds, already loaded) and two barrels. |
 | The council room is round (R 11) and its camera was kept to the square round it, so in a corner it stood outside the wall. | the `council` zone | `rooms: [[0, 0, 11, 11, 0, 7.4, true]]`. |
 
-Nothing else was found wrong: every place’s thing stands on its flat (the lowest point of each against the ground under it, 0.00 m for all but the things hung by design: the collector and the panning droids adrift on the lava, the smoke), the quest’s door, the Viceroy and the console are where its text says, and no person stands in the lava but Anakin, on purpose.
+The facility’s and the camp’s game objects (Sullust’s `containersullustan_xl_01` and `bucketsmelting_xl_bucket_01`) read as hanging over the ground in a small blurred shot; close up at 1280 wide they stand on it, and their rows take no offset. Nothing else was found wrong: every place’s thing stands on its flat (the lowest point of each against the ground under it, 0.00 m for all but the things hung by design: the collector and the panning droids adrift on the lava, the smoke), the quest’s door, the Viceroy and the console are where its text says, and no person stands in the lava but Anakin, on purpose.
 
 ### Scarif
 
@@ -33,7 +33,7 @@ The site was laid out for the islands it drew before the level (`ground.flight`)
 | The master switch, its crates, Chirrut and its three shoretroopers stood in the lagoon. | `switch` `[140, 150]`: −0.2 m | A sandbar, `h: -0.3` (0.6 m over the sea). |
 | The beach’s bunker, crates, Sefla and the Pathfinders stood in the lagoon; the place had no flat at all. | `beach` `[-290, -180]`: −0.2 m | A spit of sand, `flat: { r: 46, h: -0.35, edge: 30 }`. |
 | The rebel landing’s fire burned under the sea, its crates and six Pathfinders in the water. | `uwing` `[-320, 200]`: −0.2 m | A bar, `h: -0.3`. |
-| The U-wing parked on the rebel landing hung in the air: a parked ship’s height is its middle’s, and at 8.5 a ship 3.3 m tall was 7 m over the ground. (The shuttle on Pad Nine, wings up and 8 m to its middle, stands on its feet at 7.5 and was left.) | `skyships` | 1.7, its belly on the bar. Not seen after: by the U-wing’s size alone. |
+| The U-wing parked on the rebel landing hung in the air: a parked ship’s height is its middle’s, and at 8.5 a ship 3.3 m tall was 7 m over the ground. (The shuttle on Pad Nine, wings up and 8 m to its middle, stands on its feet at 7.5 and was left.) | `skyships` | 1.7, its belly on the bar (`surface-shot.mjs scarif -320,200,24,200`, before and after). |
 
 After, the only spots under the sea are the corners of the two walkers’ path, which wade the lagoon as they should. Pad Nine (0.4 m over the sea) and the last beach (1.3 m) were right as they stood.
 
