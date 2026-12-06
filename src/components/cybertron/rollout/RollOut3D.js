@@ -158,6 +158,9 @@ class Assign {
 export async function createRollOut3D(canvas, { soft = false, bot = 'optimus', alive = () => true, onLost, onSlow, onProgress } = {}) {
   const stage = createStage(canvas, { soft, shadows: true, bloom: LOOK.bloom, fov: 62, near: 0.1, far: 900, onLost, onSlow });
   const { renderer, scene, camera } = stage;
+  // info() counts a whole frame: the shadows, the scene and every pass after
+  // it (left to reset itself, it holds only the last full-screen pass)
+  renderer.info.autoReset = false;
   const big = !soft && renderer.capabilities.maxTextureSize >= 4096 && !(window.matchMedia?.('(pointer: coarse)').matches ?? false);
   const lib = createLibrary(renderer);
   const models = createModels();
@@ -999,6 +1002,7 @@ export async function createRollOut3D(canvas, { soft = false, bot = 'optimus', a
 
     lightsOf(world);
     house.follow({ adopt: houseFrames++ % 60 === 0 });
+    renderer.info.reset();
     stage.render(ms);
   }
 

@@ -450,7 +450,7 @@ async function controls() {
     await page.screenshot({ path: join(OUT, 'controls-paused.png') });
     const f2 = await G(() => window.__RO3D__.stage.renderer.info.render.frame);
     ok('back in sight and still paused, the picture stands', f2 - f1 <= 2, [f1, f2]);
-    await page.getByRole('button', { name: 'Resume' }).click();
+    await page.locator('.g3-overlay').getByRole('button', { name: 'Resume' }).click();
     await sleep(1500);
     const f3 = await G(() => window.__RO3D__.stage.renderer.info.render.frame);
     ok('resumed, it draws again', f3 > f2, [f2, f3]);
