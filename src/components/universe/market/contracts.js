@@ -16,11 +16,17 @@
 // deliverAt({ market, economy, crew, room, station, t }) → [{ job, paid }]
 //   (every job due here whose goods are in the hold, delivered);
 // lapse(market, t) → the jobs dropped as late
+// ORDER (the numbers); orderAt({ market, station, t }) → an order or null: now
+//   and then a station asks for a few of a refined or made good it needs
+//   (stations.js's needs) brought to it, made at a works or bought: no deposit
+//   and nothing loaded, paid on delivery here at its price here and a premium
+//   (offer: { id, kind: 'order', from, to, toLabel, good, n, deposit: 0, pay,
+//   minutes }); accept takes one on as a job, deliverAt pays it
 
 import { hash64 } from '../../expanse/shared/gen'; // (the Expanse's hash, by its face)
 import { distanceOf } from './areas';
 import { GOODS } from './goods';
-import { tradesOf } from './stations';
+import { STATION_TYPES, tradesOf } from './stations';
 import { priceAt } from './trade';
 
 export const JOBS = Object.freeze({
@@ -35,6 +41,11 @@ export const JOBS = Object.freeze({
   minutesPocket: 6,
   hour: 3600 * 1000,
 });
+
+// (an order: one an hour at most, a station's, at half its hours; paid its price here and a fifth again; an hour and more
+// to make or buy it and come back)
+export const ORDER = Object.freeze({ chance: 0.5, n: [2, 4], premium: 1.2, minutes: 60 });
+const ORDERED = new Set(['refined', 'made']);
 
 const roll = (...k) => Number(hash64('job', ...k) % 1000003n) / 1000003;
 const apart = (a, b) => distanceOf([0, 1, 2].map((i) => (a?.[i] ?? 0) - (b?.[i] ?? 0)));
@@ -65,11 +76,29 @@ export function offersAt({ market, station, places = [], t }) {
   return out;
 }
 
+export function orderAt({ market, station, t }) {
+  if (!market || !station) return null;
+  const hour = Math.floor(t / JOBS.hour);
+  const id = `${station.stationId}:${hour}:order`;
+  if (market.jobs().some((j) => j.id === id)) return null;
+  const wants = (STATION_TYPES[station.type]?.needs ?? []).filter((g) => ORDERED.has(GOODS[g]?.family));
+  if (!wants.length || roll(station.stationId, hour, 'order') >= ORDER.chance) return null;
+  const good = wants[Math.floor(roll(station.stationId, hour, 'order', 'good') * wants.length)];
+  const n = ORDER.n[0] + Math.floor(roll(station.stationId, hour, 'order', 'n') * (ORDER.n[1] - ORDER.n[0] + 1));
+  const sell = priceAt(market, station, good, { sector: station.sector, pocket: station.pocket ?? null }, t).sell;
+  return { id, kind: 'order', from: station.stationId, to: station.stationId, toLabel: station.label ?? null, toSector: [...station.sector], toPocket: null, good, n, deposit: 0, pay: Math.round(n * sell * ORDER.premium), minutes: ORDER.minutes, d: 0 };
+}
+
 export function accept({ market, economy, crew, room, offer, station, t }) {
   if (!market || !economy || !offer) return { ok: false, why: 'shop' };
   const jobs = market.jobs();
   if (jobs.some((j) => j.id === offer.id)) return { ok: false, why: 'taken' };
   if (jobs.length >= JOBS.most) return { ok: false, why: 'most' };
+  // (an order: nothing to pay or load, only the promise)
+  if (offer.kind === 'order') {
+    market.addJob({ id: offer.id, kind: 'order', from: offer.from, to: offer.to, toLabel: offer.toLabel, good: offer.good, n: offer.n, deposit: 0, pay: offer.pay, until: t + offer.minutes * 60 * 1000 });
+    return { ok: true };
+  }
   const hold = market.hold(crew, room);
   if (hold.free < offer.n) return { ok: false, why: 'room' };
   if (!economy.spend(offer.deposit)) return { ok: false, why: 'credits' };
