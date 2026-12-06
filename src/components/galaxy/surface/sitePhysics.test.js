@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BURY, CELL, SLAB, TALL, cellsAround, createSitePhysics, floorBody, solidBody } from './sitePhysics';
+import { BURY, CELL, SLAB, TALL, cellsAround, createFloorSlabs, createSitePhysics, floorBody, slabbed, solidBody } from './sitePhysics';
 import { createSolids } from './walker';
 
 const flat = () => 2;
@@ -82,6 +82,47 @@ describe('the site’s physics', () => {
     gate.off = false;
     site.update([0, 0]);
     expect(body.on).toBe(true);
+  });
+});
+
+describe('a level’s engine and the walk world’s floors', () => {
+  // (Kamino: the parade pad's site floor, a skybridge's, a deck; the level's own come with its shapes)
+  it('slabs the site’s and the props’ floors, not the level’s own', () => {
+    expect(slabbed({ x: 231, z: 167, hw: 20, hd: 20, y: -22.77 })).toBe(true);
+    expect(slabbed({ x: 0, z: 0, r: 9, y: 0.3, tag: 'skybridge' })).toBe(true);
+    expect(slabbed({ x: 0, z: 0, hw: 4, hd: 4, y: 1, tag: 'level:0,0' })).toBe(false);
+  });
+  it('follows the floors as they are added, and as they go off and on', () => {
+    const p = fakePhysics();
+    const floors = [{ x: 231, z: 167, hw: 20, hd: 20, y: -22.77 }, { x: 0, z: 0, hw: 4, hd: 4, y: 1, tag: 'level:0,0' }];
+    const slabs = createFloorSlabs({ physics: p, world: { floors } });
+    slabs.update();
+    expect(p.live.size).toBe(1);
+    const [pad] = [...p.live];
+    expect(pad.desc.position[1]).toBeCloseTo(-22.77 - SLAB / 2, 6);
+    floors.push({ x: 110, z: 88, hw: 3, hd: 12, y: -24.7, tag: 'kwalk' });
+    slabs.update();
+    expect(p.live.size).toBe(2);
+    floors[0].off = true;
+    slabs.update();
+    expect(pad.on).toBe(false);
+    floors[0].off = false;
+    slabs.update();
+    expect(pad.on).toBe(true);
+    expect(slabs.stats()).toEqual({ floors: 2 });
+    slabs.dispose();
+    expect(p.live.size).toBe(0);
+  });
+  it('holds a body on the deck in the engine itself', async () => {
+    const { createPhysics } = await import('../../../lib/physics/world');
+    const physics = await createPhysics();
+    const slabs = createFloorSlabs({ physics, world: { floors: [{ x: 231, z: 167, hw: 20, hd: 20, y: -22.77 }] } });
+    slabs.update();
+    physics.world.step();
+    const { Ray } = physics.RAPIER;
+    expect(100 - physics.world.castRay(new Ray({ x: 231, y: 100, z: 167 }, { x: 0, y: -1, z: 0 }), 1000, true).timeOfImpact).toBeCloseTo(-22.77, 2);
+    slabs.dispose();
+    physics.dispose();
   });
 });
 
