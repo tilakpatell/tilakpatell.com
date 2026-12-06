@@ -27,3 +27,25 @@ Lane C2, 2026-12-05, `claude/materials`. Taken by `node scripts/materials-check.
 On `main` the phone pass didn’t open the dock’s panel in time, so there’s no phone “before” of the Market tab.
 
 The economy’s bounds (`src/components/universe/market/works.test.js`): refining at base prices pays at most a fifth over the raw, after the fee. A hull patch takes 88 ¢ of goods and fee at base. It mends 30 % of the wear, worth 30 ¢ of a dock’s repair at Mk I and 138 ¢ at Mk V.
+
+## Round two: a tier’s parts, the works’ flow, a galaxy port
+
+2026-12-06, the same script and setup (30 of 30 at both sizes), with the engines granted at Mk II and one drive coil put aboard for the Hangar’s picture. The round-one pictures above were retaken in the same run; they show the same as before, the Market tab with 13 goods now that the parts are on the board.
+
+| picture | what it shows |
+| --- | --- |
+| `hangar-desktop.jpg`, `hangar-phone.jpg` | the Hangar’s Systems tab: the engines’ Mk III takes 2 drive coils, 1 aboard and 1 short (in amber), made at industry, military or research stations’ works; its button names what to bring |
+| `works-desktop.jpg`, `works-phone.jpg` | a dock’s works: each recipe’s sale price here and the room a batch frees; the scrap’s with − 1 + and an all; the plating’s dimmed, saying “Needs 1 more alloys” |
+| `works-*-made.jpg` | after the scrap’s “All 2 · 20 ¢” |
+| `port-desktop.jpg`, `port-phone.jpg` | Tatooine’s port in the Star Wars galaxy (a frontier post, `galaxyPort`): its works run scrap into components, hull patches and hull plating. The galaxy’s scene had not drawn in software GL when the picture was taken, and its HUD reads “SPD NaN” while the autopilot parks: neither is this lane’s, and both are the same without it |
+
+| check | desktop | phone |
+| --- | --- | --- |
+| the Hangar names the engines’ Mk III parts, aboard and short, and their works | yes | yes |
+| the scrap’s recipe has a count | yes | yes |
+| the plating’s recipe says what’s missing | “Needs 1 more alloys” | the same |
+| the works’ all: 4 scrap → components aboard | 1 → 3 | 1 → 3 |
+| Tatooine’s port: recipes run | 3 | 3 |
+| page errors | 0 | 0 |
+
+The hours to Mk V do not move: a tier’s parts count at their base off its credits, so its whole price is still `TIER_PRICE`, the figure `ships/pacing.js` works from, and `ships/pacing.test.js` passes unchanged.
