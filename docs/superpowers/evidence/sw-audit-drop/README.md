@@ -40,15 +40,15 @@ The sloppy cut now reads each of the model’s own triangles’ colour before it
 
 ## Counts
 
-One frame at the landing, `QUALITY=mid VIEW=640x360` (`scripts/galaxy-check.mjs`), against the mid row of `src/lib/budgets.js`: 500 calls, 1.5 M triangles, 70 MB from the bucket. The frame is the one the check counts on the way down, so what the camera faces moves a little between runs; the row is the rule.
+One frame at the landing, `QUALITY=mid VIEW=640x360` (`scripts/galaxy-check.mjs`), against the mid row of `src/lib/budgets.js`: 500 calls, 1.5 M triangles, 70 MB from the bucket. The frame is the one the check counts on the way down, so what the camera faces moves a little between runs; the row is the rule. The “before” columns are main’s on the morning of 2026-12-06 with the check as it then was; the “after” columns were taken again with main’s engine fixes of that day merged in (pull request #1685, whose check lands in free roam).
 
 | world | calls before | triangles before | MB before | calls after | triangles after | MB after | row |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Felucia | 156 | 580,864 | 22.6 | 191 | 797,335 | 26.6 | pass |
-| Sullust | 172 | 772,680 | 26.5 | 176 | 609,922 | 29.7 | pass |
+| Felucia | 156 | 580,864 | 22.6 | 191 | 795,246 | 26.6 | pass |
+| Sullust | 172 | 772,680 | 26.5 | 184 | 641,483 | 29.7 | pass |
 | Pillio | 126 | 381,386 | 23.2 | 162 | 424,597 | 26.8 | pass |
-| Vardos | 167 | 896,870 | 25.9 | 201 | 973,933 | 26.1 | pass |
-| Fondor | 145 | 538,473 | 29.1 | 152 | 649,664 | 30.6 | pass |
+| Vardos | 167 | 896,870 | 25.9 | 206 | 988,669 | 27.2 | pass |
+| Fondor | 145 | 538,473 | 29.1 | 168 | 658,217 | 30.5 | pass |
 
 At `QUALITY=high VIEW=1280x720` after the changes, against 700 calls, 3 M triangles and 160 MB: Vardos 164 calls and 2,093,364 triangles (37.3 MB), Fondor 128 and 640,029 (56.9 MB), Sullust 158 and 972,059 (81.3 MB), Felucia 62 and 136,068 (61.5 MB), Pillio 41 and 61,818 (79.5 MB); the last two were counted with the camera still on the sky. No page error on any row; one run of Felucia’s lost its screenshot to a 120 s timeout with three browsers drawing at once, and came through alone.
 
