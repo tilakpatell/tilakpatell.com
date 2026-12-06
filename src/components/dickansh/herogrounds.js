@@ -5,7 +5,9 @@
 // clumps of grass and little flowers. All of it is Quaternius's Stylized
 // Nature MegaKit (public/kit/naturemega/, CC0) through the site's kit loader
 // (lib/three/kit): each part of each model is one instanced draw, and all of
-// it sways in one wind. Nothing is planted where the party stands (CLEAR:
+// it sways in one wind. The camera submits only visible plants and uses
+// the kit's lighter meshes for plants that occupy little of the screen.
+// Nothing is planted where the party stands (CLEAR:
 // where ./heroset.js puts things), and the scatter is seeded, so it's the
 // same garden every visit.
 //
@@ -13,7 +15,7 @@
 // planGrounds(detail) → { [model]: [{ x, z, yaw, scale }] } (pure)
 // light(detail, model) → whether it's drawn at its LOD1, a third of the
 //   triangles from the same file: all of it on low; the trees round the edge
-//   and the lawn's grass and flowers on mid; none of it above
+//   and the lawn's grass and flowers on mid. Other plants switch by view size.
 // clear(x, z, pad) → whether nothing of the party's is within `pad` of there
 // plantGrounds(scene, { detail }) → { group, ready: Promise<boolean>,
 //   update(dt), dispose }
@@ -193,33 +195,131 @@ export function planGrounds(detail = 'high') {
   return plan;
 }
 
+// Below this diameter the kit's lighter shape is enough. Keep the current
+// shape between the two cut-offs so movement near the threshold is stable.
+export function plantLod(diameter, wasLight) {
+  return diameter < (wasLight ? 54 : 42);
+}
+
+function plantBatch(group, name, items, full, distant) {
+  const box = new THREE.Box3();
+  const bounds = new THREE.Box3();
+  // Leave room for the kit's wind at the crown, in the plant's own metres.
+  for (const { geometry, local } of [...full, ...(distant ?? [])]) {
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    box.union(bounds.copy(geometry.boundingBox).applyMatrix4(local));
+  }
+  const sphere = box.getBoundingSphere(new THREE.Sphere());
+  sphere.radius += 0.25;
+
+  const turn = new THREE.Quaternion();
+  const scale = new THREE.Vector3();
+  const start = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+  const plants = items.map(({ x, z, yaw, scale: size }) => {
+    const matrix = new THREE.Matrix4().compose(start.set(x, 0, z), turn.setFromAxisAngle(up, yaw), scale.setScalar(size));
+    return { matrix, bound: sphere.clone().applyMatrix4(matrix), light: false };
+  });
+
+  const batches = (distant ? [full, distant] : [full]).map((parts) => ({
+    visible: [],
+    meshes: parts.map(({ geometry, material, local }) => {
+      const mesh = new THREE.InstancedMesh(geometry, material, plants.length);
+      mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      mesh.count = 0;
+      mesh.visible = false;
+      // The compacted list has already passed a per-plant frustum test.
+      mesh.frustumCulled = false;
+      mesh.name = name;
+      group.add(mesh);
+      return { mesh, local };
+    }),
+  }));
+  const transform = new THREE.Matrix4();
+  const centre = new THREE.Vector3();
+  const counts = batches.map(() => 0);
+  const changed = batches.map(() => false);
+
+  return {
+    cull(frustum, camera, focal) {
+      counts.fill(0);
+      changed.fill(false);
+      for (const plant of plants) {
+        if (!frustum.intersectsSphere(plant.bound)) continue;
+        if (distant) {
+          const depth = -centre.copy(plant.bound.center).applyMatrix4(camera.matrixWorldInverse).z;
+          const diameter = (2 * focal * plant.bound.radius) / Math.max(camera.near, depth - plant.bound.radius);
+          plant.light = plantLod(diameter, plant.light);
+        }
+        const level = Number(plant.light);
+        const { visible, meshes } = batches[level];
+        const slot = counts[level]++;
+        if (visible[slot] === plant) continue;
+        visible[slot] = plant;
+        changed[level] = true;
+        for (const { mesh, local } of meshes) mesh.setMatrixAt(slot, transform.multiplyMatrices(plant.matrix, local));
+      }
+      batches.forEach(({ visible, meshes }, level) => {
+        const count = counts[level];
+        visible.length = count;
+        for (const { mesh } of meshes) {
+          mesh.count = count;
+          mesh.visible = count > 0;
+          if (changed[level]) mesh.instanceMatrix.needsUpdate = true;
+        }
+      });
+    },
+    dispose() {
+      for (const { meshes } of batches)
+        for (const { mesh } of meshes) mesh.dispose();
+    },
+  };
+}
+
 export function plantGrounds(scene, { detail = 'high' } = {}) {
   const group = new THREE.Group();
   group.name = 'grounds';
   scene.add(group);
   const time = { value: 0 };
   const kit = loadKit('naturemega', { wind: { time } });
-  const meshes = [];
+  const plants = [];
   let gone = false;
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const p = new THREE.Vector3();
-  const s = new THREE.Vector3();
-  const UP = new THREE.Vector3(0, 1, 0);
+  let dirty = true;
+  const projection = new THREE.Matrix4();
+  const last = new THREE.Matrix4();
+  const size = new THREE.Vector2();
+  const frustum = new THREE.Frustum();
+  let lastHeight = 0;
+  const before = scene.onBeforeRender;
+
+  // The renderer has updated the camera's matrices here, even for the
+  // party's opening shot, a camera move from the menu or a buffer resize.
+  function prepare(renderer, rendered, camera, target) {
+    before.call(this, renderer, rendered, camera, target);
+    const height = target?.height ?? renderer.getDrawingBufferSize(size).y;
+    projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    if (!dirty && height === lastHeight && projection.equals(last)) return;
+    dirty = false;
+    lastHeight = height;
+    last.copy(projection);
+    frustum.setFromProjectionMatrix(projection);
+    const focal = height * camera.projectionMatrix.elements[5] * 0.5;
+    for (const batch of plants) batch.cull(frustum, camera, focal);
+  }
+  scene.onBeforeRender = prepare;
 
   const full = (name) => kit.model(name).then((it) => it.parts);
   const plant = async (name, items) => {
-    // (a model without a LOD1 is drawn whole)
-    const parts = await (light(detail, name) ? kit.lod1(name).catch(() => full(name)) : full(name));
+    // LOD1 is in the same GLB as the full mesh. Stay with the full mesh if
+    // that model has no lower level, and build only one batch on low.
+    const lod = kit.lod1(name).catch(() => null);
+    const lightOnly = light(detail, name);
+    const [near, far] = lightOnly
+      ? [await lod ?? await full(name), null]
+      : await Promise.all([full(name), lod]);
     if (gone) return;
-    for (const part of parts) {
-      const mesh = new THREE.InstancedMesh(part.geometry, part.material, items.length);
-      items.forEach((it, i) => mesh.setMatrixAt(i, m.compose(p.set(it.x, 0, it.z), q.setFromAxisAngle(UP, it.yaw), s.setScalar(it.scale)).multiply(part.local)));
-      mesh.computeBoundingSphere();
-      mesh.name = name;
-      meshes.push(mesh);
-      group.add(mesh);
-    }
+    plants.push(plantBatch(group, name, items, near, far));
+    dirty = true;
   };
   const ready = kit.manifest
     .then(() => Promise.all(Object.entries(planGrounds(detail)).map(([name, items]) => plant(name, items))))
@@ -234,7 +334,8 @@ export function plantGrounds(scene, { detail = 'high' } = {}) {
     },
     dispose() {
       gone = true;
-      for (const mesh of meshes) mesh.dispose();
+      if (scene.onBeforeRender === prepare) scene.onBeforeRender = before;
+      for (const batch of plants) batch.dispose();
       group.removeFromParent();
       kit.dispose();
     },
