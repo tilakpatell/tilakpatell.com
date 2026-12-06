@@ -16,7 +16,8 @@
 
 import * as THREE from 'three';
 import { createRenderer, precompile } from '../../lib/three/renderer';
-import { T, atPeak, clamp, clampStart, darkAt, ease, exposureAt, flashAt, holdStart, jumpStarted, speedAt, swirlOn } from './timeline';
+import { setScreenCover } from '../../lib/screenCover';
+import { T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, flashAt, holdStart, jumpStarted, speedAt, swirlOn } from './timeline';
 
 const SEG = 10; // segments along a streak, so the swirl can bend it
 const DEPTH = 80; // how deep the field is (world units)
@@ -360,6 +361,7 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
   let peaked = false;
   let done = false;
   let covered = entry;
+  const cover = {}; // (this jump's say in lib/screenCover.js)
   const peak = () => {
     if (peaked) return;
     peaked = true;
@@ -414,6 +416,7 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
     tunnelU.uHole.value = out > 0 ? 0.02 + 2.9 * out ** 1.6 * Math.max(1, camera.aspect / 1.78) : 0;
     renderer.setClearAlpha(out > 0 ? 0 : dark);
     renderer.render(scene, camera);
+    setScreenCover(cover, coveredAt(t)); // (the world under it drawn unjudged: lib/screenCover.js)
     if (covered) {
       covered = false;
       uncover?.();
@@ -436,6 +439,7 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
   function stop() {
     cancelAnimationFrame(raf);
     raf = 0;
+    setScreenCover(cover, false);
     window.removeEventListener('resize', fit);
     events.forEach((e) => window.removeEventListener(e, skip));
     scene.traverse((o) => {

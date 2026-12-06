@@ -1257,6 +1257,27 @@ describe('the picture’s source and cadence (lane N2)', () => {
     expect(q.tune).toHaveBeenLastCalledWith(null);
   });
 
+  it('lets the frames drawn under a cover over the page go by unjudged (a jump’s dark)', async () => {
+    const { setScreenCover } = await import('../lib/screenCover');
+    const q = { ...fakeQuality(), hold: vi.fn(), reset: vi.fn() };
+    const { rt, loop } = make({ quality: q });
+    await rt.mount({ id: 'u', create: () => fakeWorld() }, {}, fakeHost());
+    q.hold.mockClear();
+    loop.tick(100);
+    expect(q.hold).not.toHaveBeenCalled();
+    const jump = {};
+    setScreenCover(jump, true);
+    try {
+      loop.tick(120);
+      expect(q.hold).toHaveBeenCalledWith(300);
+    } finally {
+      setScreenCover(jump, false);
+    }
+    q.hold.mockClear();
+    loop.tick(140);
+    expect(q.hold).not.toHaveBeenCalled();
+  });
+
   it('never tunes the pace to a frame time for a visitor who pins 30', async () => {
     const q = { ...fakeQuality(), tune: vi.fn() };
     const { rt } = make({ quality: q, fps: 30 });
