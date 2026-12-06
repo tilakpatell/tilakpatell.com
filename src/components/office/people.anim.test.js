@@ -146,4 +146,69 @@ describe('people on clips', () => {
     expect(p.anim.playing('upper')).toBeNull();
     cast.dispose();
   });
+
+  it('keeps a hand out of the head, whatever brings it there', async () => {
+    // a figure with a head: a ball of skin on the Head bone, as big as the cast's
+    let headLocal = null;
+    let R = 0;
+    const headed = () => {
+      const model = figure();
+      const bones = [];
+      model.traverse((o) => o.isBone && bones.push(o));
+      const head = bones.find((b) => b.name === 'Head');
+      model.updateMatrixWorld(true);
+      const mid = head.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.1, 0.02));
+      R = 0.12;
+      const geo = new THREE.SphereGeometry(R, 12, 8).translate(mid.x, mid.y, mid.z);
+      const n = geo.attributes.position.count;
+      const at = bones.indexOf(head);
+      geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Array(n * 4).fill(0).map((_, i) => (i % 4 ? 0 : at)), 4));
+      geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(new Array(n * 4).fill(0).map((_, i) => (i % 4 ? 0 : 1)), 4));
+      // (one skinned mesh, as a figure has: a body up to the neck on the
+      // hips, and the head on its bone)
+      const neckY = bones.find((b) => b.name === 'neck').getWorldPosition(new THREE.Vector3()).y;
+      const trunk = new THREE.BoxGeometry(0.4, neckY, 0.3).translate(0, neckY / 2, 0).toNonIndexed();
+      const m = trunk.attributes.position.count;
+      const hips = bones.findIndex((b) => b.name === 'Hips');
+      trunk.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(new Array(m * 4).fill(0).map((_, i) => (i % 4 ? 0 : hips)), 4));
+      trunk.setAttribute('skinWeight', new THREE.Float32BufferAttribute(new Array(m * 4).fill(0).map((_, i) => (i % 4 ? 0 : 1)), 4));
+      const body = model.getObjectByProperty('isSkinnedMesh', true);
+      const merged = new THREE.BufferGeometry();
+      for (const k of ['position', 'skinIndex', 'skinWeight']) {
+        const a = trunk.attributes[k];
+        const b = geo.toNonIndexed().attributes[k];
+        const arr = new a.array.constructor(a.array.length + b.array.length);
+        arr.set(a.array);
+        arr.set(b.array, a.array.length);
+        merged.setAttribute(k, new THREE.BufferAttribute(arr, a.itemSize));
+      }
+      body.geometry = merged;
+      body.bind(body.skeleton);
+      headLocal = head.worldToLocal(mid.clone());
+      return model;
+    };
+    const withHead = { loadAsync: (url) => (url.includes('/models/') ? Promise.resolve({ scene: headed(), animations: [] }) : loader.loadAsync(url)) };
+    const cast = await loadPeople([SPEC], null, { clips: true, loader: withHead });
+    for (const [pose, anim] of [
+      ['stand', true],
+      ['stand', false],
+      ['sit', false],
+    ]) {
+      const p = cast.person(SPEC, { pose, anim });
+      p.group.updateMatrixWorld(true);
+      const head = p.group.getObjectByName('Head');
+      const hand = p.group.getObjectByName('RightHand');
+      const fore = p.group.getObjectByName('RightForeArm');
+      // a reach straight for the middle of the face
+      p.reach('right', head.localToWorld(headLocal.clone()));
+      for (let i = 0; i < 60; i++) p.update(i / 60, 1 / 60);
+      p.group.updateMatrixWorld(true);
+      const mid = head.localToWorld(headLocal.clone());
+      const scale = p.group.children[0].scale.x; // (the figure made the actor's height)
+      const w = hand.getWorldPosition(new THREE.Vector3());
+      const palm = w.clone().add(w.clone().sub(fore.getWorldPosition(new THREE.Vector3())).normalize().multiplyScalar(0.03));
+      expect(palm.distanceTo(mid), `${pose}${anim ? ' on clips' : ''}`).toBeGreaterThan(R * scale * 0.9);
+    }
+    cast.dispose();
+  });
 });
