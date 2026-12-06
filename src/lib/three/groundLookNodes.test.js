@@ -40,4 +40,20 @@ describe('groundLookNodes, the twin of groundLook', () => {
     const map = createGroundMap({ area: { x0: 0, z0: 0, w: 1, d: 1 }, size: 2, paint: () => 1 });
     expect(nodes.groundMaterial(site, { map }).material.customProgramCacheKey()).toContain('galaxy-ground:map');
   });
+
+  it('the scan’s coarser repeat: the GLSL’s numbers, and a program of its own, only when asked', () => {
+    const scanned = { ground: { ...site.ground, detail: 'sand' } };
+    const a = glsl.groundMaterial(scanned, { carry: true });
+    const n = nodes.groundMaterial(scanned, { carry: true });
+    expect(nodes.CARRY).toEqual(glsl.CARRY);
+    expect(plain(n.uniforms.uScanFar.value)).toEqual(plain(a.uniforms.uScanFar.value));
+    expect(n.uniforms.uScanFar.value.y).toBeGreaterThan(0);
+    expect(n.material.customProgramCacheKey()).toContain('galaxy-ground:carry');
+    for (const o of [{}, { carry: true, splat: true }, { carry: true, small: true }]) {
+      const m = nodes.groundMaterial(scanned, o);
+      expect(m.material.customProgramCacheKey()).not.toContain('carry');
+      expect(m.uniforms.uScanFar.value.y).toBe(0);
+    }
+    expect(nodes.groundMaterial(site, { carry: true }).material.customProgramCacheKey()).not.toContain('carry');
+  });
 });
