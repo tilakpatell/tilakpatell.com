@@ -84,6 +84,24 @@ describe('the hunters, drawn', () => {
   });
 });
 
+describe('the hunters, stepped and not drawn (a slow frame’s steps but its last)', () => {
+  it('moves them on and leaves their models where they were drawn, till a step that draws', () => {
+    const fleet = fakeFleet();
+    const hunters = createHunters(new THREE.Group(), { fleet });
+    hunters.pack('empire', ship, { size: 3, ace: false });
+    hunters.update(1 / 60, 0, ship);
+    const drawn = fleet.made.map((m) => m.group.position.clone());
+    const at = hunters.bodies.map((b) => ({ ...b.at }));
+    const events = hunters.update(0.05, 0, ship, false);
+    expect(Array.isArray(events)).toBe(true);
+    expect(hunters.bodies.some((b, i) => b.at.x !== at[i].x || b.at.y !== at[i].y || b.at.z !== at[i].z)).toBe(true);
+    expect(fleet.made.map((m) => m.group.position)).toEqual(drawn);
+    hunters.update(0, 0, ship);
+    expect(fleet.made.some((m, i) => !m.group.position.equals(drawn[i]))).toBe(true);
+    hunters.dispose();
+  });
+});
+
 describe('the hunters, as bodies for ship contact', () => {
   it('answers each one in the fight as a foe, where it is and where it was', () => {
     const hunters = createHunters(new THREE.Group(), { fleet: fakeFleet() });

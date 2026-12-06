@@ -212,6 +212,31 @@ describe('far fights out, among the generated systems', () => {
     expect(r.skirmishes.start).toHaveBeenCalledTimes(2);
   });
 
+  it('steps the skirmish on the ship’s clock: one step of the frame’s time at full speed, a slow frame’s wall-clock time in short steps, drawn on the last', () => {
+    const f = fightsAround(systemsOf(three.zones), three.at, three.t, { far: FAR })[0];
+    const sys = systemsOf(three.zones).find((z) => z.id === f.system);
+    let t0 = three.t;
+    while (fightOf(sys, t0 - 1)) t0 -= 1;
+    const ship = { x: f.at[0] + 1500, y: f.at[1], z: f.at[2], heading: 0, pitch: 0 };
+    const zones = zonesAround([s], [ship.x, ship.y, ship.z]);
+    const r = rig({ at: [ship.x, ship.y, ship.z], t: t0 + 1, side: SIDES.rickmorty });
+    const ctx = r.ctx({ side: SIDES.starwars, zones });
+    r.frame(ship, ctx, 0.02);
+    expect(r.skirmishes.active).toBe(true);
+    const calls = () => r.skirmishes.update.mock.calls.map(([dt, , , draw]) => [+dt.toFixed(6), draw]);
+    r.skirmishes.update.mockClear();
+    r.frame(ship, ctx, 0.02);
+    expect(calls()).toEqual([[0.02, true]]);
+    // (15 a second: the runtime's 50 ms frame, given 66.7 ms of the wall clock)
+    r.st.catchUp = 1000 / 15 / 50;
+    r.skirmishes.update.mockClear();
+    r.frame(ship, ctx, 0.05);
+    expect(calls()).toEqual([
+      [+(1 / 30).toFixed(6), false],
+      [+(1 / 30).toFixed(6), true],
+    ]);
+  });
+
   it('never starts one at a fight in the core, nor while a pose is held', () => {
     const f = fightsAround(systemsOf(three.zones), three.at, three.t, { far: FAR })[0];
     const ship = { x: f.at[0] + 1500, y: f.at[1], z: f.at[2], heading: 0, pitch: 0 };

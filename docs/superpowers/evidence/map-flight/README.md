@@ -86,3 +86,15 @@ On `main` after #1644 the galaxy drew black: from its first frame the ship’s s
 ## Strafe (2026-12-06)
 
 The baseline first, on `main` at `e395c53e` (after #1719 made the chase camera integrate its follow over the frame’s arc, which moved the probe’s camera row from 18.6° to 17.6° behind a full swing): every other row as in `after-bumps.json`. With strafe (`after-strafe.json`, `strafe`): from still and at cruise it reaches 1.32 a second (0.4 of the cruise), 90% of it in 0.57 s, and is still 0.08 s after it’s let go (the turn’s brake); at the boost it reaches 0.79. No other row moved. In a browser, with A and D on Strafe and a pad’s left stick pushed right, the ship slid sideways at 1.20 a second, its nose held to 0.00°, on the universe map (`map-flight-check.mjs`), and at 1.00 a second in the galaxy (`galaxy-pad-check.mjs`, the shared step). In Node: `ship.handling.test.js` (“strafing”: its reach and its stop, the marker’s way holding it, never the autopilot’s, frames of 0 and 0.25 s held, strafed into a world: stopped there, at most one bump, no crash), `handling.test.js` (`strafeStep`), `controls.test.js` (A and D and the left stick on Strafe).
+
+## The fight on the ship’s clock (2026-12-06)
+
+`scripts/fight-clock.mjs` flies a pack of four (createHunt) and a wing of two at a ship going straight on at cruise, twelve seeded fights of 60 s each, its frames as the map’s runtime gives them: per wall second, as a share of 60 a second’s ([`fight-clock.json`](fight-clock.json)).
+
+| frames a second | hunters’ way, before → after | their shots | the wing’s shots |
+| --- | --- | --- | --- |
+| 20 | 0.994 → 0.994 | 0.986 → 0.986 | 0.972 → 0.972 |
+| 15 | 0.788 → 0.998 | 0.674 → 0.973 | 0.717 → 1.020 |
+| 10 | 0.608 → 0.996 | 0.499 → 0.971 | 0.418 → 0.995 |
+
+`--cost`: one step of the fight’s rules (six hunters and an ace, a wing of three, a skirmish) is 0.043 ms at the middle, 0.092 ms at the 95th in a hundred, on this container’s 2.1 GHz processor. In a browser in software GL at mid (6 to 10 frames a second, so three steps), with a pack of six and an ace, a wing of three and a skirmish on, `main` against this branch: a hunters’ call 0.2 ms (0.4 at the 95th) drawn every time, against 0.1 ms (0.2) undrawn on all but the last step; the skirmish’s the same; the frames, 100 to 183 ms at the middle on both, too spread from run to run to show a difference that small. `map-flight-feel.mjs`’s rows are byte for byte as in `after-strafe.json`. In Node: `handling.test.js` (`fightSteps`: one step at full speed, the wall clock’s in steps no longer than the ship’s, at most three, frames of no time and no number; a pack at 15 a second flying and firing as at 60), `hunters.test.js` (stepped and not drawn), `playFar.test.js` (the skirmish’s steps, drawn on the last).

@@ -22,7 +22,7 @@
 // it, or turns on you if you shoot at it.
 //
 // createHunters(parent, { small, fleet, factions, kinds, solids, engines }) → { pack(faction, ship, { prey, size, ace, from, ahead, interdict, heat, first }) → points,
-//   update(dt, t, ship) → events,
+//   update(dt, t, ship, draw) → events,
 //   hit(from, to, damage) → hit or null, damage(id, n) → hit or null (a hit
 //   another pilot's shot made, told to you), pull(at, r, speed, secs, daze),
 //   breakOff() and swallow(at, r) (the crews' ship powers: hunterRules.js's,
@@ -169,8 +169,11 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
 
     // ship: yours ({ x, y, z, heading, pitch, speed, vy }) or null (not
     // flying: they all leave)
-    update(dt, t, ship) {
+    // (`draw` false: the rules stepped and the models left as they are, a
+    // slow frame's steps but its last: the scene's fightSteps)
+    update(dt, t, ship, draw = true) {
       const events = hunt.update(dt, ship);
+      if (!draw) return events;
       // (lookAt takes a point in the world, and the map turns under the
       // camera: each point is the map's, carried into the world first)
       parent.updateWorldMatrix(true, false);

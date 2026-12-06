@@ -110,7 +110,7 @@ import { stepAt } from './qualityStep';
 import { borrow } from './borrow';
 import { CHASE, DIVE_MS, FOV, camFollowK, chaseDist, cover, cameraFrom, focusPose, overviewPose, poseAt, startFlight, worldPos } from './flight';
 import { createChaseFollow } from './chaseFollow';
-import { GLANCE, catchUp, glanceShip } from './handling';
+import { GLANCE, catchUp, fightSteps, glanceShip } from './handling';
 import { scrapeK, scrapeSound } from './scrapeSound';
 import { easeOpen, sameOpen } from './openPart';
 import { layoutSceneLabels } from './sceneLabels';
@@ -2825,8 +2825,12 @@ export async function create(canvas, ctx) {
     emit({ type: 'siege', what: 'down', mine: mine || siegeMine, near });
   };
   const popDir = new THREE.Vector3();
+  // (your shots on the ship's clock too, as the fight they're fired into: the frame's steps, fightSteps)
+  const shotStep = { n: 1, each: 0 };
   const moveBolts = (dt) => {
-    const any = guns.step(dt, BOLT_HITS);
+    fightSteps(dt, state.catchUp, shotStep);
+    let any = false;
+    for (let i = 0; i < shotStep.n; i++) any = guns.step(shotStep.each, BOLT_HITS);
     showBolts();
     return any;
   };
@@ -3052,7 +3056,12 @@ export async function create(canvas, ctx) {
     return Boolean(hit);
   };
   const missileGone = (m) => boom(m, m.position.clone());
-  const moveMissiles = (dt) => rounds.fly(dt, missileHit, missileGone, sight.find);
+  const moveMissiles = (dt) => {
+    fightSteps(dt, state.catchUp, shotStep);
+    let any = false;
+    for (let i = 0; i < shotStep.n; i++) any = rounds.fly(shotStep.each, missileHit, missileGone, sight.find);
+    return any;
+  };
 
   // the Citadel's state while you're near it; written only when something
   // in it changes, which is told by its numbers (each frame's string to
@@ -3916,7 +3925,7 @@ export async function create(canvas, ctx) {
   // Rick, either for Walt and Jesse), and what it hits is put on the hunters
   const WING_CALL = { after: 14, low: 55, lowAfter: 5, chance: 0.7 };
   const wingTargets = []; // (the hunters after you, not pirates on someone else: reused)
-  const helpFrom = (dt, t, live) => {
+  const helpFrom = (dt, t, live, draw = true) => {
     wingTargets.length = 0;
     if (live) for (const o of hunters.targets) if (!o.prey) wingTargets.push(o);
     const fighting = Boolean(live && hunters.active);
@@ -3930,7 +3939,7 @@ export async function create(canvas, ctx) {
         if (kind) wingmen.join(kind, live, many >= 4 ? 3 : 2);
       }
     }
-    const r = wingmen.update(dt, t, live, wingTargets, { grudge: state.hitBy ?? null });
+    const r = wingmen.update(dt, t, live, wingTargets, { grudge: state.hitBy ?? null }, draw);
     for (const h of r.hits) {
       // (only a kill goes off: there's one burst for the whole map, and
       // the wing's hits mustn't cut short your own)
@@ -4076,6 +4085,7 @@ export async function create(canvas, ctx) {
 
   // everything that goes on round you while you fly: the hunters, the
   // director and its set pieces, your shields, the wonders you come up on
+  const fightStep = { n: 1, each: 0 }; // (the frame's fight, as steps: fightSteps)
   const adventure = (dt, t) => {
     state.clock += dt;
     standing.side(lawAt(state.kind, holderNow)?.id ?? sideOf(state.kind));
@@ -4083,12 +4093,14 @@ export async function create(canvas, ctx) {
     const live = flying() && !onFoot() && !state.crash && !state.dive && !props.frozen ? state.ship : null;
     // (held where they are while the menu's up, frozen: given no ship, a pack takes it as the prey gone and breaks off,
     // so a fight would end, and its lock with it, at every look at the menu)
-    if (hunters && !props.frozen) for (const e of hunters.update(dt * powers.mods.slow, t, powers.shipFor(live))) onHunters(e);
+    // (the fight round the ship on the ship's clock: a slow device's frame the wall clock's, in short steps, handling.js's fightSteps)
+    fightSteps(dt, state.catchUp, fightStep);
+    if (hunters && !props.frozen) for (let i = 0; i < fightStep.n; i++) for (const e of hunters.update(fightStep.each * powers.mods.slow, t, powers.shipFor(live), i === fightStep.n - 1)) onHunters(e); // (drawn on the last)
     powers.frame(dt, live);
     unique.frame(dt);
     if (law) law.step(dt, live, { heat: state.heat });
     else (wanted.side(lawHere()?.id ?? null), wanted.sector(placeNow()));
-    if (wingmen) helpFrom(dt, t, live);
+    if (wingmen) for (let i = 0; i < fightStep.n; i++) helpFrom(fightStep.each, t, live, i === fightStep.n - 1);
     farFights.update(dt, state.fights, camera); // (what the far play has burning: events/playFar.js, in events.update)
     if (npcs) meet(dt, t, live);
     // (the capital ship that may jump in here, its model and hit shapes made ahead: setpieces.js)
@@ -5561,7 +5573,8 @@ export async function create(canvas, ctx) {
     const crashBusy = crashFx.update(dt, camera);
     const popBusy = pops.update(dt, camera);
     hullScars?.update(dt);
-    powerBolts.update(dt);
+    fightSteps(dt, state.catchUp, shotStep);
+    for (let i = 0; i < shotStep.n; i++) powerBolts.update(shotStep.each); // (a power's bolts on the fight's clock: moveBolts)
     powerFlashes.update(dt, camera);
     blasts.update(dt);
     const gunBusy = gunPortal.update(dt);
