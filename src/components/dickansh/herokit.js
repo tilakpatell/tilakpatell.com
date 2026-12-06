@@ -195,6 +195,7 @@ export function createKit({ bead = 1, few = false, coarse = false } = {}) {
     },
     // a string of beads along points: one draw however long
     beads(points, hexes, r = 0.08, glowK = 0) {
+      // faceted: the cheapest tier's bead, a few pixels and thousands of them; those near the eye take `fine`
       unit.bead ??= keep(bead < 0 ? new THREE.OctahedronGeometry(1, 0) : new THREE.IcosahedronGeometry(1, bead));
       const m = glowK ? keep(new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })) : keep(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }));
       const im = new THREE.InstancedMesh(unit.bead, m, points.length);
