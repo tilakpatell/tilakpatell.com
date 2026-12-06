@@ -353,7 +353,7 @@ export function buildMansion(kit, scene, { detail = 'high' } = {}) {
   scene.add(portal);
   const gazeboLight = new THREE.PointLight(0xffa040, 18, 16, 1.6);
   gazeboLight.position.set(g.x - 2, 3, g.z);
-  scene.add(gazeboLight);
+  if (!low) scene.add(gazeboLight); // (on low its fairy lights and the swirl glow, and light nothing)
   banana(kit, g.x - 6.2, g.z - 2.2, 0.9);
   banana(kit, g.x - 6.2, g.z + 2.2, 0.9);
   lamp(kit, g.x - 6.5, g.z - 3.6, 0.9);
