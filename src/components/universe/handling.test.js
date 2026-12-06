@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HANDLING, STEP, assistOf, catchUp, coastOf, easeRate, gripOf, glance, GLANCE, glanceShip, slide, slideOff, stepsFor, stopOf } from './handling';
+import { HANDLING, STEP, assistOf, catchUp, coastOf, easeRate, gripOf, glance, GLANCE, glanceShip, slide, slideOff, stepsFor, stopOf, STRAFE, strafeStep } from './handling';
 
 const norm = (v) => Math.hypot(v[0], v[1], v[2]);
 // a nose turned `a` radians left of −z, level
@@ -228,5 +228,19 @@ describe('a frame of no time', () => {
       expect(v).toBe(2);
       expect(out.every(Number.isFinite)).toBe(true);
     }
+  });
+});
+
+describe('the strafe', () => {
+  it('eases toward what’s asked, braked back to still when let go, and is a number whatever it’s given', () => {
+    let v = 0;
+    for (let i = 0; i < 120; i++) v = strafeStep(v, 1, 1.3, 1, 1 / 60);
+    expect(v).toBeGreaterThan(1.25);
+    for (let i = 0; i < 60; i++) v = strafeStep(v, 0, 1.3, 1, 1 / 60);
+    expect(v).toBe(0);
+    expect(strafeStep(0.5, NaN, 1.3, 1, 1 / 60)).toBeLessThan(0.5);
+    expect(strafeStep(NaN, 1, 1.3, 1, 0)).toBe(0);
+    expect(strafeStep(0.5, 1, 1.3, 1, 0)).toBe(0.5);
+    expect(STRAFE.share).toBeGreaterThan(0);
   });
 });

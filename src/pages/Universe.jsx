@@ -827,6 +827,7 @@ export default function Universe({ ask = false }) {
           onShip={pickShip}
           onFly={fromMenu((id) => travel(id, drive))}
           onAid={(good) => map.current.useAid?.(good) ?? null}
+          here={() => map.current.where?.()?.ship ?? null}
           mapKey
           paused={!online.on}
           online={online}

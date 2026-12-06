@@ -9,6 +9,7 @@
 .universe-market-name em { margin-left: 0.4rem; padding: 0.05rem 0.35rem; border: 1px solid currentcolor; border-radius: 999px; color: var(--c, var(--accent)); font-size: 0.66rem; font-style: normal; letter-spacing: 0.04em; text-transform: uppercase; }
 .universe-market-name em[data-grade='Contraband'] { color: var(--hud-warn, #ffb35c); }
 .universe-market-makes { flex-basis: 100%; order: 3; color: color-mix(in srgb, var(--c, var(--accent)) 65%, var(--text)); font-size: 0.72rem; }
+.universe-market-wanted { flex-basis: 100%; order: 3; color: var(--muted); font-size: 0.72rem; }
 .universe-market-works { margin-top: 0.9rem; }
 .universe-market-works h4 { margin: 0 0 0.4rem; color: var(--muted); font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
 .universe-market-works ul { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }

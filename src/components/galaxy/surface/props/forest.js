@@ -1602,14 +1602,19 @@ const DAGOBAH = {
     const m = buildGalaxyShip('xwing');
     k.own({ dispose: () => m.dispose() });
     m.group.scale.setScalar(12.5);
-    m.group.rotation.set(pitch, 0, roll, 'YXZ');
-    m.group.position.y = -sink;
+    // (the hull: the ship and what hangs from it, sunk, pitched and raised as one)
+    const hull = new THREE.Group();
+    hull.rotation.set(pitch, 0, roll, 'YXZ');
+    hull.position.y = -sink;
+    hull.add(m.group);
     const object = new THREE.Group();
-    object.add(m.group);
-    // weed and slime hanging off its wings
+    object.add(hull);
+    // weed and slime hanging off its wings: under them, in the hull's own
+    // frame (stood in the bog's instead, they hung in the air over the water
+    // in a row while the wings they were meant for lay under it)
     const weed = [];
-    for (let i = 0; i < 5; i++) weed.push(part(new THREE.ConeGeometry(0.15, 0.9, 4), { at: [-4 + i * 2, 0.6 + (i % 2) * 0.5, -1 + i * 0.4], rot: [PI, 0, 0], color: '#4a5a30', to: 'leaf' }));
-    object.add(k.build(weed, { name: 'weed' }));
+    for (let i = 0; i < 5; i++) weed.push(part(new THREE.ConeGeometry(0.15, 0.9, 4), { at: [-4 + i * 2, -0.5 - (i % 2) * 0.15, -1 + i * 0.4], rot: [PI, 0, 0], color: '#4a5a30', to: 'leaf' }));
+    hull.add(k.build(weed, { name: 'weed' }));
     // raised (a quest's `raise` signal; off puts it back): up out of the
     // bog over four seconds, levelling as it comes, then hanging there just
     // over the water, rocking a little
@@ -1626,8 +1631,8 @@ const DAGOBAH = {
         rise = to ? Math.min(1, rise + dt / 4) : 0;
         const e = rise * rise * (3 - 2 * rise);
         const sway = e * Math.sin(t * 1.3) * 0.03;
-        m.group.rotation.set(pitch * (1 - e) + sway, 0, roll * (1 - e) - sway, 'YXZ');
-        m.group.position.y = -sink + e * (sink + 1.6) + Math.sin(rise * Math.PI) * 1.5;
+        hull.rotation.set(pitch * (1 - e) + sway, 0, roll * (1 - e) - sway, 'YXZ');
+        hull.position.y = -sink + e * (sink + 1.6) + Math.sin(rise * Math.PI) * 1.5;
       },
     };
   },
