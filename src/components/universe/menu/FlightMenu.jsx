@@ -12,6 +12,7 @@ import { shipSheet } from '../ships/sheet';
 import { coreOf } from '../ships/tiers';
 import { manifestOf } from '../market/manifest';
 import { applyPatch } from '../market/works';
+import { aidOf } from '../market/aids';
 import ViewSwitch, { useView } from '../../ViewSwitch';
 import { WORDS } from '../../../lib/words';
 import Face from '../Faces';
@@ -48,7 +49,8 @@ import './dresses.css';
 //     onShip online hold />
 //   page, onPage(p): the Ship tab's page ('overview' or a Hangar tab); hangarTab, onHangarTab(t): the Hangar's tab last used (kept by the page);
 //   live … onSell: the shipyard's (useShipyardPage's), as HangarPanel takes them; onShip(id) | null: change ship;
-//   online: useOnline()'s, for the head's count and the Online tab; hold: the ships session's sheet's hold, or null
+//   online: useOnline()'s, for the head's count and the Online tab; hold: the ships session's sheet's hold, or null;
+//   onAid(good) → market/aids.js's { ok, why, … }: a fight's aid applied by the map's scene (the universe page's; none elsewhere)
 //   onFly(id): the page's way to a place (the universe's travel), for a delivery's Fly there in Cargo; none on a page that can't
 //   acts: [{ label, note, run }], what a touch screen's thumbs gave up to the Settings tab (the view, the portal gun), or null
 //   mapKey: the page's Map tab is its nav map, and M is its key (open, M goes to it, and M again shuts the menu)
@@ -61,7 +63,7 @@ const PAGES = ['overview', ...HANGAR_TABS];
 const PAGE_LABEL = { overview: 'Overview', ...TAB_LABEL };
 const typingIn = (el) => el instanceof HTMLElement && (el.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'range' && el.type !== 'checkbox'));
 
-export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled = true, ship, shipName = '', loadout = null, build = null, picks = null, carry = null, fx = null, route, where = 'universe', map = null, controls = null, onControls = null, page = 'overview', onPage, hangarTab = 'shipyard', onHangarTab, live = null, lastBuild = null, saves = null, dropped = null, onApply, onSell, onShip = null, online = null, hold = null, acts = null, onFly = null, mapKey = false, paused = true }) {
+export default function FlightMenu({ onAid = null, open, tab, onTab, onOpen, onClose, enabled = true, ship, shipName = '', loadout = null, build = null, picks = null, carry = null, fx = null, route, where = 'universe', map = null, controls = null, onControls = null, page = 'overview', onPage, hangarTab = 'shipyard', onHangarTab, live = null, lastBuild = null, saves = null, dropped = null, onApply, onSell, onShip = null, online = null, hold = null, acts = null, onFly = null, mapKey = false, paused = true }) {
   const settings = useMenuSettings(enabled, onOpen);
   const crew = crewById(ship);
   const { economy, market, record, version } = useEconomy({ ask: open });
@@ -77,7 +79,15 @@ export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled 
   const goods = open && crew && market && economy ? market.hold(ship, room).goods() : null;
   // (the Cargo tab's cards: each good's look, story, worth and uses, market/manifest.js; a hull patch used from there, market/works.js)
   const manifest = open && crew && market && economy && version >= 0 ? manifestOf({ market, crew: ship, room }) : null;
-  const onUse = (id) => id === 'patches' && applyPatch({ market, crew: ship, room });
+  // (a patch mends the hull from the hold; a shield cell or an ammo pack goes to the scene, market/aids.js's rules, and is spent
+  // from the hold only once it's worked; off the universe map, nothing takes one: AIDS.why.map)
+  const onUse = (id) => {
+    if (id === 'patches') return applyPatch({ market, crew: ship, room });
+    if (!aidOf(id)) return null;
+    const r = onAid?.(id) ?? { ok: false, why: 'map' };
+    if (r.ok) market.hold(ship, room).remove(id, 1);
+    return r;
+  };
   const jobs = open && market?.jobs ? market.jobs() : []; // (the deliveries taken on: the market's, version-led as the hold is)
   const sheet = open && crew ? shipSheet({ crew: ship, build, economy, hold: goods ? { goods } : hold, record }) : null;
   const coming = useShipComing(crew ? ship : null); // (after a change of ship: its own model still on its way in)

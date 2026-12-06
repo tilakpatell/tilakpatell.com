@@ -1,6 +1,7 @@
 /* global window, document */
 // The materials in a browser: the Cargo tab's hold, a hull patch used from
-// it, the Hangar's Systems tab asking for a tier's parts, a dock's Market tab
+// it, a fight's shield cell and ammo pack used from it (the HUD mid-fight
+// before and after), the Hangar's Systems tab asking for a tier's parts, a dock's Market tab
 // with its works (a count to make, what's missing), and a galaxy port's works
 // (src/components/universe/market/looks.js, manifest.js and works.js;
 // ships/tiers.js's parts), and the exchange's wants and order (stations.js's
@@ -201,6 +202,64 @@ try {
       await page.screenshot({ path: join(OUT, `cargo-${size.name}-patched.png`) });
     }
     await page.keyboard.press('Escape');
+    // a fight's aids (market/aids.js): a hunter ahead and locked, the shields knocked low and the heavy rack emptied, a
+    // shield cell and an ammo pack used from the Cargo tab, the HUD before and after
+    if (!BEFORE) {
+      await page.evaluate(() => {
+        const d = window.__universeDebug;
+        const hold = d.market().hold('rv', d.state.core.hold);
+        hold.remove('iron', 2);
+        hold.add('cells', 1, { sector: [0, 0, 0], pocket: null });
+        hold.add('ammo', 1, { sector: [0, 0, 0], pocket: null });
+        d.ram(60);
+        const b = d.hunters.bodies.at(-1);
+        if (b) Object.assign(b.vel, { x: 0, y: 0, z: 0 });
+        const a = d.arms();
+        a.select(2);
+        for (let i = 0; i < 20; i++) a.fired(1e12 + i);
+        a.select(0);
+      });
+      const locked = await until(page, () => Boolean(window.__universe?.().lock) || (() => {
+        const b = window.__universeDebug.hunters.bodies.at(-1);
+        if (b) window.__universeDebug.state.lock = { id: b.key, out: 0, manual: true };
+        return false;
+      })(), null, 20000);
+      await page.evaluate(() => window.__universeDebug.hurt(60));
+      await page.waitForTimeout(400);
+      const low = await page.evaluate(() => ({ shield: window.__universeDebug.state.shield, ammo: window.__universeDebug.arms().ammo, max: window.__universeDebug.arms().ammoMax, lock: window.__universe?.().lock ?? null }));
+      check(low.shield < 70 && low.ammo < low.max, `${size.name}: mid-fight, ${locked ? 'a target locked' : 'no lock'}, the shields at ${Math.round(low.shield)}%, the heavy rack ${low.ammo} of ${low.max}`);
+      await page.screenshot({ path: join(OUT, `fight-${size.name}-low.png`) });
+      const tab = page.locator('.fm-cargo');
+      for (let i = 0; i < 3 && !(await tab.isVisible().catch(() => false)); i++) {
+        await page.keyboard.press('i');
+        if (await tab.waitFor({ timeout: 15000 }).then(() => true, () => false)) break;
+      }
+      const before = await page.evaluate(() => window.__universeDebug.state.shield);
+      await page.locator('[data-aid="cells"]').click();
+      const after = await page.evaluate(() => window.__universeDebug.state.shield);
+      const cellSaid = await page.locator('.fm-aid-said').innerText().catch(() => '');
+      check(after - before >= 39.5 || after >= 100, `${size.name}: a shield cell put the shields from ${Math.round(before)}% to ${Math.round(after)}%: ${cellSaid}`);
+      await page.locator('[data-aid="ammo"]').click();
+      const rack = await page.evaluate(() => ({ ammo: window.__universeDebug.arms().ammo, max: window.__universeDebug.arms().ammoMax }));
+      const packSaid = await page.locator('.fm-aid-said').innerText().catch(() => '');
+      check(rack.ammo === rack.max, `${size.name}: an ammo pack filled the heavy rack, ${rack.ammo} of ${rack.max}: ${packSaid}`);
+      const spent = await page.evaluate(() => {
+        const d = window.__universeDebug;
+        const h = d.market().hold('rv', d.state.core.hold);
+        return { cells: h.count('cells'), ammo: h.count('ammo') };
+      });
+      check(spent.cells === 0 && spent.ammo === 0, `${size.name}: each spent from the hold (${spent.cells} cells, ${spent.ammo} packs left)`);
+      await page.screenshot({ path: join(OUT, `fight-${size.name}-cargo.png`) });
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: join(OUT, `fight-${size.name}-cell.png`) });
+      // (the hunter put away, so the rest of the check flies in peace)
+      await page.evaluate(() => {
+        const d = window.__universeDebug;
+        d.state.lock = null;
+        for (const b of d.hunters.bodies) b.hit?.(9999);
+      });
+    }
     // the Hangar's Systems tab: the engines at Mk II, one drive coil aboard, so Mk III asks for two and is one short
     if (!BEFORE) {
       await page.evaluate(() => {

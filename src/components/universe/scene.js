@@ -143,6 +143,7 @@ import { distanceOf } from './market/areas';
 import { harvest } from './market/harvest';
 import { DEAL, cacheYield, dealAt } from './market/events';
 import { regenOf, wearAfter } from './ships/repairs';
+import { applyAid } from './market/aids';
 import { dockFee, holdWorth, payout } from './market/sinks';
 import { EXPLORE, FOOT_WORDS, HOLD, MARKET, SHIP_NAMES, SIGNS, THINGS } from './words';
 import { GOODS, goodName } from './market/goods';
@@ -6490,6 +6491,18 @@ export async function create(canvas, ctx) {
   const handle = {
     // every shader made (the page waits for it before the first frame)
     ready,
+    // a fight's aid from the hold, the Cargo tab's (market/aids.js's applyAid says whether and what; only that's applied here)
+    useAid(good) {
+      const arm = state.ship ? arms() : null;
+      // (the shields' most is 100 at every tier, as the recharge caps them in the frame: a tier's shields armour and recharge)
+      const r = applyAid(good, { shield: state.shield, shieldMax: 100, ammo: arm?.ammo ?? 0, ammoMax: arm?.ammoMax ?? 0, heavy: Boolean(arm?.ammoMax), onFoot: onFoot(), crashed: Boolean(state.crash), diving: Boolean(state.dive), spooling: Boolean(state.jump), docked: Boolean(state.at && byId(state.at)?.kind === 'core') });
+      if (!r.ok) return r;
+      if (Number.isFinite(r.shield)) state.shield = r.shield;
+      if (Number.isFinite(r.ammo)) arm.reload();
+      emit({ type: 'aid', good });
+      ctx.invalidate();
+      return r;
+    },
     // (the canvas is sized already: the runtime's, before it tells the map)
     resize(w, h) {
       size.w = Math.max(1, w);
