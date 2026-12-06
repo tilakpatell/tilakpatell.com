@@ -248,18 +248,31 @@ async function grades() {
     else fail(`the ${f.grade} field's tag: “${tag}”, wanted “${want}”`);
   }
   await ctx.close();
-  // on a tablet: the course to a rich field is a 44 px target
-  const tab = await open({ width: 1024, height: 768 }, true);
-  await debug(tab.page, (p) => window.__universeDebug.teleport(p.at[0], p.at[1] + p.size * 1.5, p.at[2] + p.size * 1.5, 0, 0), pick);
-  await tab.page.waitForTimeout(2500);
-  await tab.page.locator('.survey-scan').tap({ force: true });
-  await until(tab.page, () => document.querySelector('.survey-ore-course'), null, 30000);
-  const box = await tab.page.locator('.survey-ore-course').first().boundingBox().catch(() => null);
-  await tab.page.screenshot({ path: join(OUT, 'lead-tablet.png') });
-  numbers.grades.tablet = box && { w: Math.round(box.width), h: Math.round(box.height) };
-  if (box && box.height >= 44) pass(`on a tablet, the course to a rich field is ${Math.round(box.width)}×${Math.round(box.height)}`);
-  else fail(`the tablet's course button: ${JSON.stringify(box)}`);
-  await tab.ctx.close();
+  // on a tablet, both ways up: the course to a rich field is a 44 px target, and the readout stands
+  // clear of the hold gauge (the gauge given goods, so it's at its tallest)
+  for (const [w, h] of [[1024, 768], [744, 1133]]) {
+    const tab = await open({ width: w, height: h }, true);
+    await debug(tab.page, (p) => {
+      const d = window.__universeDebug;
+      d.market().hold('rv', d.state.core.hold).add('iron', 3);
+      d.teleport(p.at[0], p.at[1] + p.size * 1.5, p.at[2] + p.size * 1.5, 0, 0);
+    }, pick);
+    await until(tab.page, () => document.querySelector('.universe-cargo')?.hasAttribute('data-goods'), null, 30000);
+    await tab.page.waitForTimeout(2500);
+    await tab.page.locator('.survey-scan').tap({ force: true });
+    await until(tab.page, () => document.querySelector('.survey-ore-course'), null, 30000);
+    const box = await tab.page.locator('.survey-ore-course').first().boundingBox().catch(() => null);
+    const [readout, gauge] = await Promise.all([tab.page.locator('.survey-readout').boundingBox().catch(() => null), tab.page.locator('.universe-cargo').boundingBox().catch(() => null)]);
+    const meets = (a, b) => a && b && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+    const at = (r) => r && `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}×${Math.round(r.height)}`;
+    await tab.page.screenshot({ path: join(OUT, `lead-tablet-${w}x${h}.png`) });
+    numbers.grades[`tablet-${w}x${h}`] = { course: box && { w: Math.round(box.width), h: Math.round(box.height) }, readout: at(readout), gauge: at(gauge) };
+    if (box && box.height >= 44) pass(`on a ${w}×${h} tablet, the course to a rich field is ${Math.round(box.width)}×${Math.round(box.height)}`);
+    else fail(`the ${w}×${h} tablet's course button: ${JSON.stringify(box)}`);
+    if (readout && gauge && !meets(readout, gauge)) pass(`on a ${w}×${h} tablet, the readout (${at(readout)}) is clear of the hold gauge (${at(gauge)})`);
+    else fail(`on a ${w}×${h} tablet, the readout ${at(readout)} meets the hold gauge ${at(gauge)}`);
+    await tab.ctx.close();
+  }
 }
 
 try {

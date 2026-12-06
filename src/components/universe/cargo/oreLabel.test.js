@@ -44,4 +44,17 @@ describe('a rich field’s name in flight', () => {
     for (let i = 0; i < 100; i++) expect(ore.label(row(rich))).toBe(a);
     expect(asked).toBe(1);
   });
+
+  it('makes its labels again when the page’s record is a new one (Start over, or a load)', () => {
+    const rich = of('rich');
+    const old = createRecord();
+    old.scanThing([1, 0, 0], rich, 5);
+    let record = old;
+    const ore = createOreLabel({ record: () => record });
+    expect(ore.label(row(rich))).toBe('Aleba Belt · rich');
+    record = createRecord();
+    expect(ore.label(row(rich))).toBe('Aleba Belt');
+    record = old;
+    expect(ore.label(row(rich))).toBe('Aleba Belt · rich');
+  });
 });

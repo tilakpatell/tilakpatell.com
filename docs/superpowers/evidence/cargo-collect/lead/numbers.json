@@ -6,7 +6,7 @@
       "by": "a jump",
       "came": true,
       "from": 7836,
-      "seconds": 7.2
+      "seconds": 6.5
     },
     "rich": {
       "id": "E:1,-1:w20075",
@@ -27,9 +27,21 @@
     },
     "tag-rich": "Aleba Belt · rich",
     "tag-lean": "Caala Belt",
-    "tablet": {
-      "w": 202,
-      "h": 44
+    "tablet-1024x768": {
+      "course": {
+        "w": 202,
+        "h": 44
+      },
+      "readout": "154,496 220×206",
+      "gauge": "16,480 132×100"
+    },
+    "tablet-744x1133": {
+      "course": {
+        "w": 202,
+        "h": 44
+      },
+      "readout": "150,805 220×206",
+      "gauge": "12,851 132×100"
     }
   }
 }
