@@ -70,7 +70,7 @@ export const PLAN = [
   { kind: 'tower', id: 'ravenclaw', at: [-94, -32], r: 6, h: 72, roof: 'both', cone: { h: 26 }, windows: { rows: [14, 26, 38, 50, 62], per: 5 }, tone: 'pale' },
   // the north: the library’s range, the Astronomy Tower at the corner, the Defence tower, the north range, the Headmaster’s tower
   { kind: 'square', id: 'library', at: [-40, -60], w: 48, d: 18, h: 24, roof: 'gable', ridge: 9, windows: { rows: [7, 15], per: 6, side: 2, w: 1.5, h: 4.2 } },
-  { kind: 'tower', id: 'astronomy', at: [-82, -86], r: 8.5, h: 102, roof: 'both', cone: { h: 56, flare: 1.6 }, windows: { rows: [14, 28, 42, 56, 70, 84, 95], per: 4 } },
+  { kind: 'tower', id: 'astronomy', at: [-82, -86], r: 8.5, h: 102, gallery: { height: 8, bays: 10, doorAngle: Math.PI * 0.75 }, roof: 'both', cone: { h: 56, flare: 1.6 }, windows: { rows: [14, 28, 42, 56, 70, 84, 90], per: 4 } },
   { kind: 'square', id: 'defence', at: [-38, -96], w: 13, h: 54, roof: 'pyramid', spire: 20, windows: { rows: [10, 22, 34], per: 2 }, tone: 'old' },
   { kind: 'square', id: 'north-range', at: [-4, -100], w: 30, d: 16, h: 22, roof: 'gable', ridge: 8, windows: { rows: [6, 13], per: 5, side: 2 } },
   { kind: 'tower', id: 'headmaster', at: [26, -80], r: 6.5, h: 76, cone: { h: 26 }, stage: { from: 56, out: 1.2 }, windows: { rows: [12, 24, 36, 48, 60, 68], per: 5 }, tone: 'pale' },

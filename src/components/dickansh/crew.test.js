@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { WHO_KEY, createCrew, lookOffWire } from './crew';
+import { FIRST_LOOK, LOOK_KEY, WHO_KEY, YOU, createCrew, lookOffWire, nextWho } from './crew';
 
 // the universe's face, as far as the crew asks of it
 const PARTY = {
@@ -44,7 +44,7 @@ describe('who walks the hall', () => {
     store({ ship: 'rv' });
     const f = face();
     const mine = await createCrew({ load: async () => f }).mine();
-    expect(mine).toEqual({ party: [{ id: 'walt', name: 'Walt' }, { id: 'jesse', name: 'Jesse' }], index: 0, id: 'walt', look: { body: 'walt-kept' } });
+    expect(mine).toEqual({ party: [{ id: 'walt', name: 'Walt' }, { id: 'jesse', name: 'Jesse' }, YOU], index: 0, id: 'walt', look: { body: 'walt-kept' } });
   });
 
   it('is the other of the two once you have changed', async () => {
@@ -59,6 +59,28 @@ describe('who walks the hall', () => {
     const mine = await createCrew({ load: async () => face() }).mine();
     expect(mine.id).toBe('chewie');
     expect(mine.look).toBeNull();
+  });
+});
+
+describe('walking as yourself', () => {
+  it('is the third choice, in the look you kept', async () => {
+    store({ ship: 'cruiser', [WHO_KEY]: 2, [LOOK_KEY]: { body: 'woman', shirt: 'teal', legs: 'denim' } });
+    const f = face();
+    const mine = await createCrew({ load: async () => f }).mine();
+    expect(mine).toMatchObject({ index: 2, id: 'you', look: { body: 'woman', shirt: 'teal', legs: 'denim' } });
+    expect(f.lookFor).not.toHaveBeenCalled();
+  });
+
+  it('is in the first look where none was kept, or the one kept is no look', async () => {
+    store({ [WHO_KEY]: 2, [LOOK_KEY]: { body: 'dragon', shirt: 'gold' } });
+    expect((await createCrew({ load: async () => face() }).mine()).look).toEqual(FIRST_LOOK);
+  });
+
+  it('goes round the ship’s two and yourself', () => {
+    const party = [{ id: 'rick' }, { id: 'morty' }, YOU];
+    expect(nextWho({ party, index: 0 })).toBe(1);
+    expect(nextWho({ party, index: 1 })).toBe(2);
+    expect(nextWho({ party, index: 2 })).toBe(0);
   });
 });
 

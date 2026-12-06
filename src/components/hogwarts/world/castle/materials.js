@@ -39,7 +39,7 @@
 
 import * as THREE from 'three';
 import { MeshLambertNodeMaterial, MeshPhongNodeMaterial } from 'three/webgpu';
-import { abs, attribute, normalGeometry, positionGeometry, cameraPosition, diffuseColor, cameraViewMatrix, cross, dot, float, floor, fract, max, mix, normalView, normalViewGeometry, normalWorld, normalize, positionLocal, positionViewDirection, positionWorld, pow, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { abs, attribute, normalGeometry, positionGeometry, cameraPosition, diffuseColor, cameraViewMatrix, cross, dot, float, floor, fract, fwidth, mix, normalView, normalViewGeometry, normalWorld, normalize, positionLocal, positionViewDirection, positionWorld, pow, sin, smoothstep, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { loadCore, wear } from '../../../../lib/three/coreNodes';
 import { onColor, onNormal } from '../../../../lib/three/hookNodes';
 import { bent } from './bump';
@@ -98,6 +98,22 @@ const blank = (r, g, b) => {
   return t;
 };
 
+// The projected width of a pixel, in cells of a procedural pattern. A random
+// shade per cell settles to its mean as fewer than two pixels cover a cell.
+const cellDetail = (footprint) => smoothstep(0.25, 0.75, footprint.length()).oneMinus();
+
+// The lead occupies 9% of each run of glass. Integrate the repeating strip
+// across a pixel on each diagonal, including when it crosses a cell boundary.
+function leadCoverage(diagonal, footprint) {
+  const width = 0.09;
+  const span = footprint.clamp(0.035, 1);
+  const centre = fract(diagonal.add(width / 2));
+  const integral = (p) => floor(p).mul(width).add(fract(p).min(width));
+  const halfSpan = span.mul(0.5);
+  const lines = integral(centre.add(halfSpan)).sub(integral(centre.sub(halfSpan))).div(span);
+  return lines.x.oneMinus().mul(lines.y.oneMinus()).oneMinus();
+}
+
 export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   const uniforms = { uNight: uniform(0), uSnow: uniform(0), uWet: uniform(0), uTime: uniform(0), uSeed: uniform(new THREE.Vector3(2.7, 8.1, 4.4)) };
   const { noise, hash13 } = noiseWith(uniforms.uSeed, { octaves: 2 });
@@ -136,7 +152,8 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
         const streak = noise(p.mul(vec3(0.9, 0.035, 0.9)), uniforms.uSeed).mul(0.5).add(0.5);
         // (each block a shade of its own, a block the size the ashlar’s are: from across the lake,
         // where the scan’s courses are a pixel, the wall still reads as built of stones)
-        const block = hash13(floor(p.mul(vec3(0.8, 1.6, 0.8))), uniforms.uSeed).sub(0.5).mul(0.16 * blocks);
+        const courses = p.mul(vec3(0.8, 1.6, 0.8));
+        const block = blocks ? hash13(floor(courses), uniforms.uSeed).sub(0.5).mul(0.16 * blocks).mul(cellDetail(fwidth(courses))) : float(0);
         // (and a mottle a few metres across, between the block and the grime: on a long curtain wall from the
         // lawn it is what keeps the scan’s rows from lining up into a repeat every two and a half metres)
         const mottle = noise(p.mul(vec3(0.31, 0.47, 0.31)).add(vec3(17.3, 0, 5.1)), uniforms.uSeed).mul(0.1 * blocks);
@@ -217,7 +234,8 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
         const joints = slateArm.sample(coords).r;
 
         // (a slate here and there a little lighter or darker, by its course and its place in it)
-        const one = hash13(vec3(floor(uv().mul(vec2(3.2, 5.5))), 1), uniforms.uSeed).sub(0.5).mul(0.22).add(1);
+        const tiles = uv().mul(vec2(3.2, 5.5));
+        const one = hash13(vec3(floor(tiles), 1), uniforms.uSeed).sub(0.5).mul(0.22).mul(cellDetail(fwidth(tiles))).add(1);
         return d.rgb.mul(mix(vec3(1), s, 0.95)).mul(one).mul(joints.mul(0.55).add(0.45));
       },
       'castle:slate',
@@ -346,16 +364,20 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   // by a hash of its threshold, which is the window’s own. The pane’s uv is its outline’s metres: mesh.js)
   const g = uv().mul(1 / 0.26);
   const diag = vec2(g.x.add(g.y), g.y.sub(g.x)).mul(0.7071);
-  const cell = fract(diag).sub(0.5).abs();
-  const came = smoothstep(0.43, 0.48, max(cell.x, cell.y));
+  const footprint = fwidth(diag);
+  const detail = cellDetail(footprint);
+  const came = leadCoverage(diag, footprint);
   const quarry = hash13(vec3(floor(diag), aLit.mul(173)), uniforms.uSeed);
   const stained = smoothstep(0.7, 0.72, fract(aLit.mul(631.7)));
   const jewel = mix(mix(vec3(0.9, 0.18, 0.12), vec3(0.2, 0.35, 1.0), smoothstep(0.3, 0.36, quarry)), mix(vec3(0.25, 0.8, 0.3), vec3(1.0, 0.75, 0.2), smoothstep(0.8, 0.86, quarry)), smoothstep(0.55, 0.6, quarry));
-  const tint = mix(vec3(1, 1, 1).mul(quarry.sub(0.5).mul(0.25).add(1)), jewel.mul(1.25), stained.mul(0.85));
+  // The mean of the four jewel colours, weighted by the widths of their bands above.
+  const coloured = mix(vec3(0.58, 0.477, 0.395), jewel, detail);
+  const clear = quarry.sub(0.5).mul(0.25).mul(detail).add(1);
+  const tint = mix(vec3(clear), coloured.mul(1.25), stained.mul(0.85));
   const leaded = scans ? float(1).sub(came.mul(0.85)) : float(1);
   // (old glass is never flat: each quarry set a hair askew, so the sun glints in a few and never fills a pane)
-  const askew = vec2(hash13(vec3(floor(diag), 5.3), uniforms.uSeed), hash13(vec3(floor(diag), 9.1), uniforms.uSeed)).sub(0.5).mul(0.16);
-  const glitter = smoothstep(0.55, 0.8, hash13(vec3(floor(diag), aLit.mul(57).add(2.2)), uniforms.uSeed));
+  const askew = vec2(hash13(vec3(floor(diag), 5.3), uniforms.uSeed), hash13(vec3(floor(diag), 9.1), uniforms.uSeed)).sub(0.5).mul(0.16).mul(detail);
+  const glitter = mix(float(0.325), smoothstep(0.55, 0.8, hash13(vec3(floor(diag), aLit.mul(57).add(2.2)), uniforms.uSeed)), detail);
   const glass = lambert({ color: 0xffffff }, { specular: vec3(0.9, 0.9, 0.9).mul(glitter).mul(leaded), shininess: float(160) });
   if (scans)
     onNormal(glass, (n) => normalize(n.add(vec3(askew, 0))), 'castle:glass:n', uniforms);
@@ -379,7 +401,7 @@ export function createCastleMaterials({ house = null, tier = 'high' } = {}) {
   const skyIn = house ? mix(house.uniforms.uLookFogLow, house.uniforms.uLookFogHigh, 0.6) : vec3(0.55, 0.65, 0.8);
   // (each quarry gives back a little more or less of the sky than the next, which is what shows a leaded
   // window as leaded from thirty metres; the cames give back nothing)
-  const ripple = hash13(vec3(floor(diag), 1.9), uniforms.uSeed).mul(0.7).add(0.65);
+  const ripple = hash13(vec3(floor(diag), 1.9), uniforms.uSeed).sub(0.5).mul(0.7).mul(detail).add(1);
   const reflect = scans ? skyIn.mul(glance).mul(ripple).mul(float(1).sub(on)).mul(0.5).mul(leaded) : vec3(0, 0, 0);
   glass.emissiveNode = (scans ? candle.mul(tint).mul(leaded.mul(0.85).add(0.15)) : candle).add(reflect);
   // (and what a lit window throws on its own stone: the reveal and the sill that carry its threshold

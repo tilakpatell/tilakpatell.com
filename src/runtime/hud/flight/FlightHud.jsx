@@ -47,7 +47,7 @@ import './quiet.css'; // (the quiet HUD's: `quiet`)
 
 // the keys that start a fight's worth of HUD (presence.js): fire, the guns, the powers, the targets
 const FIGHT_KEYS = new Set(['f', 'r', '1', '2', '3', 'g', 'x', 't', 'q']);
-// (a touch screen's quiet: the view and the portal gun's buttons go this long after the last touch, and a touch brings them back)
+// (a touch screen's quiet: on foot the Switch button stays visible this long after a touch)
 const AWAKE_MS = 4000;
 const typingIn = (el) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 
@@ -147,7 +147,7 @@ const climbIcon = (way) => (
 const pressed = (fn) => (e) => (e.preventDefault(), fn());
 const noMenu = (e) => e.preventDefault();
 
-export default function FlightHud({ hudRef = null, crosshair = null, flying = true, foot = false, quiet = false, className = '', vitalsIcon = null, speedIcon = null, armsKeys = false, powers = null, row = null, over = null, overlay = null, after = null, stickRef = null, jump = null, home = null, controls = null, thumbs = null, onThumbsFit = null }) {
+export default function FlightHud({ hudRef = null, crosshair = null, flying = true, foot = false, quiet = false, className = '', vitalsIcon = null, speedIcon = null, radarTools = null, armsKeys = false, powers = null, row = null, over = null, overlay = null, after = null, stickRef = null, jump = null, home = null, controls = null, thumbs = null, onThumbsFit = null }) {
   const clusterEl = useRef(null);
   const thumbsEl = useRef(null);
   const fitted = useRef(onThumbsFit);
@@ -166,7 +166,7 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
   // a touch screen's quiet: the thumbs awake (data-awake) for a while after each touch, quiet.css's
   useEffect(() => {
     const deck = thumbsEl.current;
-    if (!quiet || !flying || !deck) return undefined;
+    if (!quiet || !flying || !foot || !deck) return undefined;
     let t = 0;
     const wake = () => {
       clearTimeout(t);
@@ -179,7 +179,7 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
       clearTimeout(t);
       window.removeEventListener('pointerdown', wake);
     };
-  }, [quiet, flying, touchy]);
+  }, [quiet, flying, foot, touchy]);
   // (and the touch buttons' Fire and Weapon, the same)
   const poked = (fn) => (quiet && fn ? (x) => (pokeHud(hudRef?.current ?? null), fn(x)) : fn);
   const fire = poked(controls?.fire);
@@ -242,7 +242,12 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
             <span className="universe-alt-mark" />
           </div>
           <Cluster rootRef={clusterEl} className={`fc ${quiet ? 'fc-quiet' : ''} ${foot ? 'fc-foot' : ''} ${className}`.replace(/\s+/g, ' ').trim()} label={foot ? 'On foot' : 'Flight'} over={over}>
-            {!foot && <canvas className="fc-radar" width="264" height="264" aria-hidden="true" />}
+            {!foot && (radarTools ? (
+              <div className="fc-radar-place">
+                <canvas className="fc-radar" width="264" height="264" aria-hidden="true" />
+                {radarTools}
+              </div>
+            ) : <canvas className="fc-radar fc-radar-place" width="264" height="264" aria-hidden="true" />)}
             <Vitals className="fc-ship" label={foot ? 'Health' : 'Shields'} icon={vitalsIcon}>
               {!foot && (
                 <>
@@ -337,9 +342,11 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
                   </HeldButton>
                 )}
               </div>
-              <button type="button" className="universe-view" onPointerDown={pressed(controls.view)} onContextMenu={noMenu}>
-                {foot ? 'Switch' : 'View'}
-              </button>
+              {(foot || !quiet) && (
+                <button type="button" className="universe-view" onPointerDown={pressed(controls.view)} onContextMenu={noMenu}>
+                  {foot ? 'Switch' : 'View'}
+                </button>
+              )}
               {weapon && (
                 <button type="button" className="universe-weapon" onPointerDown={pressed(weapon)} onContextMenu={noMenu}>
                   Weapon

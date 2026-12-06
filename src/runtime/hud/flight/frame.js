@@ -10,6 +10,7 @@
 //       reticle: { on, x, y, hot, hit, kill, crit (the hit was on a weak spot: lib/combat/zones.js) },
 //       lock:    { on, x, y, z, r, hot, name, dist, text, tough, hp },
 //       lead:    { on, x, y, hot },
+//       path:    { on, x, y, danger },
 //       threats: { n, at: [{ x, y, z } × 3] } | null (on foot: left as it was),
 //       mates:   { n, at: [{ x, y, z, name } × 4] } | null (likewise),
 //       nav:     { on, x, y, z, r, way, name, dist, text },
@@ -21,6 +22,7 @@
 //         from the lock it brackets while the cluster shows, one record kept }
 //   fillFlight(frame, v, project) → frame
 //     v: { on, gun (the gun line shows), foot, ship ({ x, y, z, heading, pitch } | null on foot),
+//          course (optional: { direction, danger } for flight-path guidance),
 //          hot, hit, kill, static, rect, tanHalf, h (the view's height in px),
 //          lock ({ id, at, size, hp?, hpMax?, dist? } | null), lockName, lockText (null: the
 //          distance in the map's unit), bracket ({ k, min, max }: BRACKET by default),
@@ -49,6 +51,7 @@ export function createFrame() {
     static: false,
     rect: null,
     reticle: { on: false, x: 0, y: 0, hot: false, hit: false, kill: false, crit: false },
+    path: { on: false, x: 0, y: 0, danger: false },
     lock: { on: false, x: 0, y: 0, z: 0, r: 0, hot: false, name: '', dist: 0, text: null, tough: null, hp: 0 },
     lead: { on: false, x: 0, y: 0, hot: false },
     threats: { n: 0, at: Array.from({ length: THREATS }, () => ({ x: 0, y: 0, z: 0 })) },
@@ -134,6 +137,20 @@ export function fillFlight(frame, v, project) {
     ret.hit = v.hit;
     ret.kill = v.kill;
     ret.crit = Boolean(v.crit);
+  }
+  // The velocity marker and nose both project six units ahead. They
+  // coincide in straight flight, where only a collision cue adds anything.
+  const path = frame.path;
+  path.on = false;
+  if (ret.on && !v.foot && v.course) {
+    const d = v.course.direction;
+    project(s.x + d[0] * 6, s.y + d[1] * 6, s.z + d[2] * 6, pt);
+    const visible = onScreen(pt, v.rect, 28);
+    path.danger = v.course.danger;
+    path.on = path.danger || (visible && Math.hypot(pt.x - ret.x, pt.y - ret.y) >= 26);
+    // A collision behind the pilot still needs its brake cue in view.
+    path.x = visible ? pt.x : v.rect.x + v.rect.w / 2;
+    path.y = visible ? pt.y : v.rect.y + v.rect.h / 2;
   }
   // the lock: brackets round it, its name and range
   const t = v.on ? v.lock : null;
