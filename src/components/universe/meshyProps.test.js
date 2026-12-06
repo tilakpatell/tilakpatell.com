@@ -1,0 +1,131 @@
+import * as THREE from 'three';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { clearGLTFCache } from '../../lib/three/gltfCache';
+import { PROPS, clearProps, fitted, fromScene, propUrl, upgrade, upgradePart } from './meshyProps';
+
+// a model as the loader gives one: its mesh under a node that scales it, its positions quantized
+// (16-bit, normalised, as a meshopt file's are), 4 long along x
+function model() {
+  const pos = new THREE.BufferAttribute(new Int16Array([-32767, -8000, -8000, 32767, 8000, 8000, 0, 8000, -8000]), 3, true);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', pos);
+  g.setIndex([0, 1, 2]);
+  const map = new THREE.Texture();
+  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: 0.8 }));
+  const node = new THREE.Group();
+  node.scale.setScalar(2);
+  node.position.set(5, 0, 0);
+  node.add(mesh);
+  const scene = new THREE.Group();
+  scene.add(node);
+  return { scene, map };
+}
+const loaderOf = (m) => ({ loadAsync: vi.fn(async () => m) });
+
+afterEach(() => {
+  clearGLTFCache();
+  clearProps();
+});
+
+describe('the universe’s props', () => {
+  it('takes a model’s mesh into the scene’s frame, centred, a unit across, its positions unclamped', () => {
+    const p = fromScene(model().scene);
+    p.geometry.computeBoundingBox();
+    const size = p.geometry.boundingBox.getSize(new THREE.Vector3());
+    const mid = p.geometry.boundingBox.getCenter(new THREE.Vector3());
+    expect(size.x).toBeCloseTo(1, 5); // (4 long along x: past the integers' ±1 before it was scaled)
+    expect(size.y).toBeCloseTo(16000 / 32767 / 2, 4);
+    expect(mid.length()).toBeLessThan(1e-6);
+    expect(p.geometry.attributes.position.array).toBeInstanceOf(Float32Array);
+  });
+
+  it('fits a prop to the shape it stands in for: its longest side, where it was, turned first', () => {
+    const p = fromScene(model().scene);
+    const built = new THREE.BoxGeometry(0.5, 3, 0.5).translate(0, 1, 0);
+    const g = fitted(p.geometry, built, { turn: [0, 0, Math.PI / 2] });
+    const size = g.boundingBox.getSize(new THREE.Vector3());
+    expect(size.y).toBeCloseTo(3, 4); // (along x, turned up y, 3 long as the box is)
+    expect(g.boundingBox.getCenter(new THREE.Vector3()).y).toBeCloseTo(1, 4);
+    expect(p.geometry.boundingBox.getSize(new THREE.Vector3()).x).toBeCloseTo(1, 5); // (the made one untouched)
+  });
+
+  it('keeps the built shape on the low tier, and fetches nothing', async () => {
+    const loader = loaderOf(model());
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    const was = mesh.geometry;
+    expect(await upgrade(mesh, 'ore', { tier: 'low', loader })).toBe(false);
+    expect(mesh.geometry).toBe(was);
+    expect(loader.loadAsync).not.toHaveBeenCalled();
+  });
+
+  it('puts the model in from mid up, fetched once for every mesh that wants it, with its look', async () => {
+    const { scene, map } = model();
+    const loader = loaderOf({ scene });
+    const a = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 2, 2), new THREE.MeshStandardMaterial({ vertexColors: true }), 4);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    const [okA, okB] = await Promise.all([upgrade(a, 'crystal', { loader }), upgrade(b, 'crystal', { loader })]);
+    expect(okA && okB).toBe(true);
+    expect(loader.loadAsync).toHaveBeenCalledTimes(1);
+    expect(loader.loadAsync).toHaveBeenCalledWith(propUrl('crystal'));
+    expect(a.geometry.boundingBox.getSize(new THREE.Vector3()).x).toBeCloseTo(2, 4);
+    expect(a.material.map).toBe(map);
+    expect(a.material.vertexColors).toBe(false);
+    // (the crystals glow their own colours)
+    expect(a.material.emissiveMap).toBe(map);
+    expect(a.material.emissiveIntensity).toBe(PROPS.crystal.look.emissive);
+    expect(a.material).not.toBe(b.material); // (each mesh's own, to dispose)
+    expect(a.userData.prop).toBe('crystal');
+  });
+
+  it('lays the maps on a material the map still drives, the same one, where told to adopt', async () => {
+    const { scene, map } = model();
+    const own = new THREE.MeshStandardMaterial({ color: '#888888', emissive: '#ff7a2a', emissiveIntensity: 3 });
+    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), own, 2);
+    await upgrade(mesh, 'plate', { adopt: true, loader: loaderOf({ scene }) });
+    expect(mesh.material).toBe(own);
+    expect(own.map).toBe(map);
+    expect(own.emissiveIntensity).toBe(3);
+    expect(own.color.getHex()).toBe(0xffffff);
+  });
+
+  it('frees the built shape where it was the mesh’s alone, and leaves one gone since as it was', async () => {
+    const m = model();
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    const geo = mesh.geometry;
+    const gone = vi.fn();
+    geo.addEventListener('dispose', gone);
+    await upgrade(mesh, 'canister', { free: true, loader: loaderOf(m) });
+    expect(gone).toHaveBeenCalled();
+    const later = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    const was = later.geometry;
+    later.userData.propGone = true;
+    expect(await upgrade(later, 'canister', { loader: loaderOf(m) })).toBe(false);
+    expect(later.geometry).toBe(was);
+  });
+
+  it('keeps the built shape when the file fails', async () => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    const was = mesh.geometry;
+    expect(await upgrade(mesh, 'mine', { loader: { loadAsync: async () => Promise.reject(new Error('404')) } })).toBe(false);
+    expect(mesh.geometry).toBe(was);
+  });
+
+  it('hands a thing’s part its model, the meshes made from it swapped, its tint paled', async () => {
+    const part = { name: 'rocks', prop: 'asteroidlo', geometry: new THREE.BoxGeometry(), material: new THREE.MeshStandardMaterial(), tint: '#6b5f55' };
+    const old = part.geometry;
+    const freed = vi.fn();
+    old.addEventListener('dispose', freed);
+    const swapped = vi.fn((p) => expect(p.geometry).not.toBe(old));
+    expect(await upgradePart(part, { swapped, loader: loaderOf(model()) })).toBe(true);
+    expect(swapped).toHaveBeenCalledWith(part);
+    expect(freed).toHaveBeenCalled();
+    expect(part.tint).toBe('#f2f2f2');
+  });
+
+  it('has a model on disk for every prop it names, and every part of lane 4a’s that names one names a prop it has', async () => {
+    const { existsSync } = await import('node:fs');
+    for (const name of Object.keys(PROPS)) expect(existsSync(`public${propUrl(name)}`), name).toBe(true);
+    const { DRAWN, partsOf } = await import('./things/shapes');
+    for (const kind of DRAWN) for (const p of partsOf(kind)) if (p.prop) expect(PROPS[p.prop], `${kind}:${p.name}`).toBeTruthy();
+  });
+});

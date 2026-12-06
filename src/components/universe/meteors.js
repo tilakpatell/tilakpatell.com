@@ -2,8 +2,8 @@
 // ahead of you, at your height, on a straight run from far out on one side
 // to far out on the other (lanes.js's meteorLane). Each is a target the
 // guns can lock on to and a bolt can pop; one that reaches the ship hits
-// it (the scene takes it off the shields). The rocks are the belt's
-// (belt.js's rock shapes), one instanced draw, tumbling as they go.
+// it (the scene takes it off the shields). The rocks are stones
+// (stone.js's stone, shaded round), one instanced draw, tumbling as they go.
 //
 // stormPlan(lane, rand, n) → [{ at, vel, size }] is pure (tested): where
 // each rock starts and how it goes.
@@ -21,8 +21,8 @@
 import * as THREE from 'three';
 import { meteorLane } from './lanes';
 import { SOLIDS } from './ship';
-import { rock } from './belt';
-import { rockHook } from '../../lib/three/rock';
+import { rockHook, stone } from '../../lib/three/rock';
+import { upgrade } from './meshyProps';
 
 const METEOR = { count: 24, speed: [12, 16], size: [0.25, 0.7], spread: 40, across: 4, up: 3, damage: 8, life: 30 };
 const ICE = { count: 36, small: 24, color: '#d6ecf7', roughness: 0.35, metalness: 0.05 }; // (a comet's shower: more and smaller to the eye, pale)
@@ -69,22 +69,26 @@ const segmentDistance = (a, b, c) => {
 export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
   const MAX = small ? 16 : METEOR.count;
   const ICE_MAX = small ? ICE.small : ICE.count;
-  const geo = rock(4242);
-  // (stone, pitted on high and mid: lib/three/rock)
-  const mat = rockHook(new THREE.MeshStandardMaterial({ color: '#8a7f72', roughness: 0.95, metalness: 0.04 }), { tier });
+  // (a stone shaded round, its grain on its corners, pitted on high and mid, the pits held on it as it
+  // flies: lib/three/rock. The belt's eighty-faced rock read as a lump of facets this close)
+  const geo = stone(4242, { detail: small ? 2 : 3, smooth: true });
+  const mat = rockHook(new THREE.MeshStandardMaterial({ color: '#8a7f72', roughness: 0.92, metalness: 0.04, vertexColors: true }), { tier, still: true });
   const mesh = new THREE.InstancedMesh(geo, mat, MAX);
   mesh.count = 0;
   mesh.frustumCulled = false;
   mesh.name = 'meteors';
   parent.add(mesh);
   // (ice: the same shapes, pale and glossier, no pitting: its own draw while there's any)
-  const iceMat = new THREE.MeshStandardMaterial({ color: ICE.color, roughness: ICE.roughness, metalness: ICE.metalness });
+  const iceMat = new THREE.MeshStandardMaterial({ color: ICE.color, roughness: ICE.roughness, metalness: ICE.metalness, vertexColors: true });
   const ice = new THREE.InstancedMesh(geo, iceMat, ICE_MAX);
   ice.count = 0;
   ice.visible = false; // (an instanced mesh of none is still a draw: shown only while it has shards)
   ice.frustumCulled = false;
   ice.name = 'meteors ice';
   parent.add(ice);
+  // (from mid up, Meshy's asteroid and ice in their places, when they come: meshyProps.js)
+  upgrade(mesh, 'asteroid', { tier });
+  upgrade(ice, 'ice', { tier });
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
@@ -191,6 +195,12 @@ export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
     dispose() {
       mesh.removeFromParent();
       ice.removeFromParent();
+      for (const m of [mesh, ice]) m.userData.propGone = true;
+      for (const m of [mesh, ice])
+        if (m.userData.prop) {
+          m.geometry.dispose();
+          m.material.dispose();
+        }
       mesh.dispose();
       ice.dispose();
       geo.dispose();

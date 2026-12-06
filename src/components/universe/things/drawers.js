@@ -23,6 +23,7 @@ import { fleetLayout, traitsOf } from '../../expanse/shared/gen';
 import { levelWeights } from '../../expanse/shared/levels';
 import { anchorOf, beamDirs, blink, cometParts, fieldRocks, herdBodies, rigHaulers, seededRng } from './layout';
 import { DRAWN, partsOf } from './shapes';
+import { upgradePart } from '../meshyProps';
 import { GIANT_KINDS, createGiantDrawer } from './gargantuans';
 
 const ENTRIES = 24; // (a kind's entries near at once, at most: lane 2's cap is thingsNear, 32 on mid)
@@ -181,6 +182,18 @@ function createKindDrawer(kind, group, { prepare, tier, budget }) {
   const parts = partsOf(kind, tier);
   const names = parts.map((p) => p.name);
   const meshes = new Map(); // part name → { mesh, part, cap, n }
+  // (from mid up, each part Meshy made in its place, when it comes: ../meshyProps.js)
+  for (const part of parts)
+    if (part.prop)
+      upgradePart(part, {
+        tier,
+        swapped: (p) => {
+          const m = meshes.get(p.name);
+          if (!m) return;
+          m.mesh.geometry = p.geometry;
+          m.mesh.material = p.material;
+        },
+      });
   const colour = new THREE.Color();
   const m4 = new THREE.Matrix4();
   const pos = new THREE.Vector3();
@@ -257,6 +270,7 @@ function createKindDrawer(kind, group, { prepare, tier, budget }) {
       }
       meshes.clear();
       for (const p of parts) {
+        p.gone = true;
         p.geometry.dispose();
         p.material.dispose();
       }
