@@ -23,6 +23,7 @@ import * as THREE from 'three';
 import { PointsNodeMaterial } from 'three/webgpu';
 import { clamp, floor, instancedBufferAttribute, length, positionView, screenDPR, smoothstep, uniform, uv, vec3 } from 'three/tsl';
 import { drawBelt } from './beltCells';
+import { beltSurfaces } from './beltDetail';
 import { BELT } from './layout';
 import { rng, rock as shape, rockMaterial } from '../../lib/three/rockNodes';
 import { smoothRock } from '../../lib/three/stone';
@@ -90,8 +91,9 @@ export function createBelt({ small = false, band = BELT, seed = 1977, tones = TO
   const rocks = beltRocks({ small, band, seed, scale, count, tones: tones.length });
   const mat = rockMaterial({ tier });
   mat.flatShading = false;
-  const shapes = [...[11, 23, 37].map((k) => rock(k + seed - 1977)), rock(53 + seed - 1977, { craters: true })];
-  return drawBelt(rocks, shapes, mat, tones, spin);
+  mat.vertexColors = true;
+  const { coarse, fine } = beltSurfaces(rock, seed);
+  return drawBelt(rocks, coarse, fine, mat, tones, spin, small || tier === 'low' ? 16 : 24);
 }
 
 // GLSL’s mod (floored, for the negatives too)

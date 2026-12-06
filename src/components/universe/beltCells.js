@@ -1,22 +1,25 @@
 // Each shape still draws once. Its instance matrices and colours are stored in angular order,
 // so when the camera turns we can submit just the visible arcs in a handful of contiguous copies.
 import * as THREE from 'three';
+import { detailSelection } from './beltDetail';
 
 const CELLS = 12;
 const ALL = (1 << CELLS) - 1;
 
-export function drawBelt(rocks, shapes, material, tones, spin) {
+export function drawBelt(rocks, shapes, fineShapes, material, tones, spin, limit) {
   const group = new THREE.Group();
   const cells = Array.from({ length: CELLS }, () => ({ bounds: new THREE.Box3(), rocks: [] }));
-  const reach = shapes.map((geometry) => {
+  const shapeReach = (geometry) => {
     geometry.computeBoundingSphere();
     return geometry.boundingSphere.radius + geometry.boundingSphere.center.length();
-  });
+  };
+  const reach = shapes.map((geometry, i) => Math.max(shapeReach(geometry), shapeReach(fineShapes[i])));
+  const radii = rocks.map((r) => reach[r.shape] * Math.max(r.sx, r.sy, r.sz));
   const point = new THREE.Vector3();
   rocks.forEach((r, i) => {
     const angle = Math.atan2(r.z, r.x) / (2 * Math.PI) + 0.5;
     const cell = cells[Math.min(CELLS - 1, Math.floor(angle * CELLS))];
-    const radius = reach[r.shape] * Math.max(r.sx, r.sy, r.sz);
+    const radius = radii[i];
     cell.bounds.expandByPoint(point.set(r.x - radius, r.y - radius, r.z - radius));
     cell.bounds.expandByPoint(point.set(r.x + radius, r.y + radius, r.z + radius));
     cell.rocks.push(i);
@@ -60,11 +63,19 @@ export function drawBelt(rocks, shapes, material, tones, spin) {
     mesh.instanceMatrix.array.set(matrices);
     mesh.instanceColor.array.set(colors);
     mesh.computeBoundingSphere();
+    const close = new THREE.InstancedMesh(fineShapes[shape], material, limit);
+    close.name = `close belt rock ${shape}`;
+    close.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    close.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(limit * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    close.count = 0;
+    close.visible = false;
+    close.frustumCulled = false; // the selected instances have already passed a sphere test
+    mesh.add(close);
     group.add(mesh);
-    return { mesh, ranges };
+    return { mesh, ranges, close };
   });
 
-  const setHidden = (i, gone) => {
+  const writeCoarse = (i, gone) => {
     if (!slot[i]) return;
     const { mesh, range, local } = slot[i];
     transform(rocks[i], gone).toArray(range.matrices, local * 16);
@@ -75,6 +86,44 @@ export function drawBelt(rocks, shapes, material, tones, spin) {
     mesh.instanceMatrix.needsUpdate = true;
   };
 
+  const select = detailSelection(rocks, radii, limit);
+  const mined = new Set();
+  const detailed = new Set();
+  function writeClose() {
+    for (const { close } of batches) close.count = 0;
+    for (const i of detailed) {
+      if (mined.has(i)) continue;
+      const r = rocks[i];
+      const close = batches[r.shape].close;
+      close.setMatrixAt(close.count, transform(r, false));
+      close.setColorAt(close.count, color.set(tones[r.tone]).multiplyScalar(r.tint));
+      close.count++;
+    }
+    for (const { close } of batches) {
+      close.visible = close.count > 0;
+      if (close.visible) {
+        close.instanceMatrix.needsUpdate = true;
+        close.instanceColor.needsUpdate = true;
+      }
+    }
+  }
+  function setHidden(i, gone) {
+    if (!slot[i] || gone === mined.has(i)) return;
+    if (gone) mined.add(i);
+    else mined.delete(i);
+    writeCoarse(i, gone || detailed.has(i));
+    if (detailed.has(i)) writeClose();
+  }
+  function updateDetail(focal) {
+    const next = select(projection, frustum, focal, detailed, mined);
+    if (next.length === detailed.size && next.every((i) => detailed.has(i))) return;
+    for (const i of detailed) if (!next.includes(i)) writeCoarse(i, mined.has(i));
+    for (const i of next) if (!detailed.has(i)) writeCoarse(i, true);
+    detailed.clear();
+    for (const i of next) detailed.add(i);
+    writeClose();
+  }
+
   const bounds = cells.map((cell) => cell.bounds);
   let current = ALL;
   const frustum = new THREE.Frustum();
@@ -83,7 +132,7 @@ export function drawBelt(rocks, shapes, material, tones, spin) {
     group, rocks,
     hide: (i) => setHidden(i, true),
     show: (i) => setHidden(i, false),
-    update(t, viewProjection) {
+    update(t, viewProjection, focal = 0) {
       group.rotation.y = t * spin;
       if (!group.visible) return;
       let visible = ALL;
@@ -95,6 +144,7 @@ export function drawBelt(rocks, shapes, material, tones, spin) {
           if (!bounds[i].isEmpty() && frustum.intersectsBox(bounds[i])) visible |= 1 << i;
         }
       }
+      updateDetail(viewProjection ? focal : 0);
       if (visible === current) return;
       current = visible;
       for (const { mesh, ranges } of batches) {
