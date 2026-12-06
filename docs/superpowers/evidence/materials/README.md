@@ -87,13 +87,15 @@ The works never beat the best other trade (`pacing.test.js` holds it), so the tr
 
 ## Round four: a fight's aids, the shield cell and the ammo pack
 
-2026-12-06, the same script (52 of 52 at both sizes; the second size a small tablet upright, 744 × 1133, since #1696 keeps phones on the Classic site, and retaken there on `main` with #1686's flight in), with a TIE fighter put 60 ahead (`__universeDebug.ram`) and locked, the shields knocked to 48 % (`hurt(60)`) and the heavy rack emptied. Every picture above was retaken in the same run.
+2026-12-06, the same script (52 of 52 at both sizes then, 56 now; the second size a small tablet upright, 744 × 1133, since #1696 keeps phones on the Classic site, and retaken there on `main` with #1686's flight in), with a TIE fighter put 60 ahead (`__universeDebug.ram`) and locked, the shields knocked to 48 % (`hurt(60)`) and the heavy rack emptied. Every picture above was retaken in the same run.
+
+**Retaken after review** (the same day, 56 of 56 at both sizes; the six `fight-*` pictures only). The first pictures showed two faults. The hold's gauge read 15/16 after both aids: they had left the hold, but the gauge is written only on its quarter-second timer in a live frame, so the scene now takes the aid from the hold itself and writes the gauge at once (`cargo/index.js`'s `gauge`). And the lock was gone in the after picture: the hunt had ended as the menu opened, as a frozen frame gave the hunters no ship, which a pack takes as its prey gone. The hunters are now held while the menu's up, so the fight is there when it shuts. The check asks for both.
 
 | picture | what it shows |
 | --- | --- |
-| `fight-desktop-low.jpg`, `fight-tablet-low.jpg` | the HUD mid-fight: the TIE locked (its bracket and name), the shields at 48 %, the heavy rack's pips empty |
+| `fight-desktop-low.jpg`, `fight-tablet-low.jpg` | the HUD mid-fight: the TIE locked (its bracket and name, 60 off), the shields at 48 %, the heavy rack's pips empty, the hold 15/16 |
 | `fight-desktop-cargo.jpg`, `fight-tablet-cargo.jpg` | the Cargo tab after both were used: “Shield cell spent: the shields at 88 %.”, then “Ammo pack spent: the heavy rack’s full again, 4 rounds.” |
-| `fight-desktop-cell.jpg`, `fight-tablet-cell.jpg` | the HUD after: the shields at 88 %, the rack's pips full (the lock had dropped by the time the menu shut) |
+| `fight-desktop-cell.jpg`, `fight-tablet-cell.jpg` | the HUD after, the moment the menu shuts: the same TIE still locked (59 off on the desktop, 58 on the tablet), the shields at 88 %, the rack's pips full, the hold 13/16 |
 
 | check | desktop | phone |
 | --- | --- | --- |
@@ -101,6 +103,8 @@ The works never beat the best other trade (`pacing.test.js` holds it), so the tr
 | a shield cell | 48 % → 88 % | the same |
 | an ammo pack | 0 → 4 of 4 | the same |
 | each spent from the hold | yes | yes |
+| the fight carried on through the menu: the hunter there, still locked | yes | yes |
+| the hold's gauge says the new count at once | 13/16 | 13/16 |
 
 A fight with its aids in `ships/pacing.js`'s model (`combatWithAids`: a fifth more kills for 0.15 of an aid spent a fighting minute, each a shield cell's 136 at base and the works' 10 ¢ fee), credits a minute, against the two it's held under (`pacing.test.js`):
 

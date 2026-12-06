@@ -16,7 +16,8 @@
 // hull, and checks: the Cargo tab draws a card a good with its icon and its
 // story; its patch takes the wear down; docked at the Core's exchange, the
 // Market tab's goods have their icons and its works turn the scrap into
-// components. --before only takes the pictures (main, before the change).
+// components. --before only takes the pictures (main, before the change);
+// --only desktop (or tablet) checks the one size.
 // Shots in lab/materials. Exit 1 on any miss.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -126,7 +127,7 @@ const SIZES = [
 ];
 
 try {
-  for (const size of SIZES) {
+  for (const size of SIZES.filter((z) => !args.only || z.name === args.only)) {
     const ctx = await browser.newContext({ viewport: size.viewport, deviceScaleFactor: size.deviceScaleFactor, isMobile: size.isMobile, hasTouch: size.hasTouch });
     await ctx.addInitScript(() => {
       localStorage.setItem('tp-intro', '1');
@@ -226,7 +227,7 @@ try {
       })(), null, 20000);
       await page.evaluate(() => window.__universeDebug.hurt(60));
       await page.waitForTimeout(400);
-      const low = await page.evaluate(() => ({ shield: window.__universeDebug.state.shield, ammo: window.__universeDebug.arms().ammo, max: window.__universeDebug.arms().ammoMax, lock: window.__universe?.().lock ?? null }));
+      const low = await page.evaluate(() => ({ shield: window.__universeDebug.state.shield, ammo: window.__universeDebug.arms().ammo, max: window.__universeDebug.arms().ammoMax, lock: window.__universeDebug.state.lock?.id ?? null }));
       check(low.shield < 70 && low.ammo < low.max, `${size.name}: mid-fight, ${locked ? 'a target locked' : 'no lock'}, the shields at ${Math.round(low.shield)}%, the heavy rack ${low.ammo} of ${low.max}`);
       await page.screenshot({ path: join(OUT, `fight-${size.name}-low.png`) });
       const tab = page.locator('.fm-cargo');
@@ -252,13 +253,13 @@ try {
       await page.screenshot({ path: join(OUT, `fight-${size.name}-cargo.png`) });
       await page.keyboard.press('Escape');
       await page.waitForTimeout(500);
+      // (the fight carried on through the menu: the hunter still there and still locked, and the gauge's count new at once)
       const back = await page.evaluate(() => {
         const d = window.__universeDebug;
-        const b = d.hunters.bodies.at(-1);
-        const s = d.state.ship;
-        return { lock: window.__universe?.().lock ?? null, raw: d.state.lock, gauge: document.querySelector('.universe-cargo-count')?.textContent ?? '', used: d.market().hold('rv', d.state.core.hold).used, room: d.state.core.hold, n: d.hunters.bodies.length, gap: b && s ? Math.round(Math.hypot(b.at.x - s.x, b.at.y - s.y, b.at.z - s.z)) : null };
+        const h = d.market().hold('rv', d.state.core.hold);
+        return { lock: d.state.lock?.id ?? null, hunters: d.hunters.bodies.map((b) => b.id), gauge: document.querySelector('.universe-cargo-count')?.textContent ?? '', used: h.used, room: d.state.core.hold };
       });
-      console.log('DIAG', size.name, JSON.stringify(low.lock), JSON.stringify(back));
+      check(low.lock != null && back.lock === low.lock && back.hunters.includes(back.lock), `${size.name}: the fight carried on through the menu, the hunter ${back.hunters.length ? 'still there' : 'gone'} and ${back.lock === low.lock ? 'still locked' : 'the lock lost'}`);
       check(back.gauge === `${back.used}/${back.room}`, `${size.name}: the hold's gauge says ${back.gauge} at once after the aids (${back.used} of ${back.room} aboard)`);
       await page.screenshot({ path: join(OUT, `fight-${size.name}-cell.png`) });
       // (the hunter put away, so the rest of the check flies in peace)
