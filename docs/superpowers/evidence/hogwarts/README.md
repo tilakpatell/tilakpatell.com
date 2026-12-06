@@ -1846,6 +1846,15 @@ Before on the left, the white owl at arm's length and the ledges from the floor 
 
 Cost: the Owlery draws 26 on high instead of 27, and 237k triangles instead of 55k (47 owls of 4,000); on low 25 draws instead of 26, and 53k triangles instead of 32k (the light cut, 1,400 an owl). The library draws 29 instead of 32 on high, 243k triangles instead of 235k; low as it was. Within a room's 300 draws and 800k triangles. Console errors: none.
 
+### Rooms 10f: two common rooms' warm as light (`claude/hogwarts-rooms-10-f`)
+
+The four common rooms at 20:00 on high: Ravenclaw (blue chairs, a starry dome) and Slytherin (green lamps and lake light) have colours of their own; Hufflepuff read as one amber, plaster and stone and floor, and Gryffindor's stone leaned orange behind its reds. In those two the lights are now toned toward white (Hufflepuff half way, from none; Gryffindor 0.45, from 0.35: `warmToward`, the room's `light.tone`), Hufflepuff's hearth lamp a little lower, and the bounce and the look's shade an earthen grey instead of brown. Hufflepuff stays warm and earthy where its lamps and hearth are. Before on the left, high above mid:
+![](rooms10-colour-gryffindor.webp)
+![](rooms10-colour-hufflepuff-room.webp)
+![](rooms10-colour-hufflepuff-hearth.webp)
+
+Draws and triangles unchanged (Gryffindor 62 and 62k, Hufflepuff 52 and 56k, high and mid). Console errors: none.
+
 ### The forest path’s lanterns (`claude/hogwarts-outside-9-i`)
 
 `outside9-lantern-head.webp`: main on the left, a lantern at arm’s length at noon and at 19:36, and the path from 10 m, `high`. The lanterns’ panes took the castle windows’ glass, whose quarries one window in three stain jewel-coloured by its threshold, so lanterns stood in pastel pink and blue; and the head was two plates with glass between, a box. Now an iron post at each corner makes the head a cage, the panes sit on thresholds the glass never stains (`plainLit`, tested) in a smoky tone (amber and dull by day, the candle’s warmth at dusk unchanged), and the post’s foot is a shade darker where it stands in the wet. Eight boxes a lantern more (a few hundred triangles over the path), no draw.
