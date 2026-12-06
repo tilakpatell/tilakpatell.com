@@ -12,7 +12,7 @@ html[data-mode='dark'] .cy-world[data-on] { opacity: 1; }
 /* the scrim, and a little of the page's colour under the nav */
 .cy-world::before,
 .cy-world::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
-.cy-world::before { background: var(--bg); opacity: calc(var(--cy-quiet) * 0.66); }
+.cy-world::before { background: var(--bg); opacity: calc(var(--cy-quiet) * 0.76); }
 .cy-world::after { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 60%, transparent), transparent calc(var(--nav-h, 64px) + 48px)); }
 html[data-mode='dark'] .cy-world::before { opacity: calc(0.45 + var(--cy-quiet) * 0.33); }
 

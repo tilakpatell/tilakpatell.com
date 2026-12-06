@@ -154,7 +154,7 @@ export function spawnOf(spec, groundAt) {
 export default {
   id: 'flight',
   shading: 'glsl',
-  mb: 22, // (WORLD_MB['/fly']: the scans a planet wears, Coruscant's models, the heaviest planet's landmarks)
+  mb: 24, // (WORLD_MB['/fly']: the scans a planet wears, Coruscant's models, the heaviest planet's landmarks, the wonders' models)
   label: 'A ship flying low over an endless planet',
   async create(rt, props = {}) {
     const spec = props.spec;
@@ -226,7 +226,7 @@ export default {
     // (the fog's sky is the dome's: the planet's two colours, or a generated planet's hour, ./sky.js)
     house.sky(view.air);
     // a generated planet's wonders, its own few kinds of strange thing round the ship (./wonderScene.js)
-    const wonders = createWonders(ground.root, { spec, heightAt: field.heightAt, tier });
+    const wonders = createWonders(ground.root, { spec, heightAt: field.heightAt, tier, adopt: (m) => house.adopt(new THREE.Mesh(undefined, m)) });
     for (const m of wonders.materials) house.adopt(new THREE.Mesh(undefined, m));
 
     let ship = props.landing ? arrivalShip(props.landing, groundAt) : spawnOf(spec, groundAt);

@@ -1,6 +1,6 @@
 // The party dressed as a Telugu festival, the way a mass hero's fans dress a
-// town for his film's first day: on the east lawn a cutout of King
-// Bussycharit eleven and a half metres high, in a gold frame on a plinth that
+// town for his film's first day: on the east lawn a cutout of the King
+// (his title ./names.js's, read as the boards are painted) eleven and a half metres high, in a gold frame on a plinth that
 // says whose fans' association put it up (in Telugu and English), garlanded
 // in marigolds the size of fists, with a scaffold beside it and a pot on a
 // boom over his head: on each drop the fans pour milk over him (the
@@ -27,6 +27,7 @@ import { catenary } from './signs';
 import { GATE_AT } from './granbyplan';
 import { DESI, scaffoldOf } from './partywalk';
 import { along, drapeGeometry, drapeProfile, onCloth, painted, pieces, rod, taperTube } from './heroshapes';
+import { nameOf, upper } from './names';
 
 const TAU = Math.PI * 2;
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -83,10 +84,10 @@ const flex = () =>
     g.textBaseline = 'middle';
     g.fillStyle = '#ffd23a';
     g.font = "800 50px 'Noto Sans Telugu', sans-serif";
-    g.fillText('కింగ్ బస్సీచరిత్ అభిమాన సంఘం', w / 2, h * 0.34);
+    g.fillText(`${nameOf('kingTe')} అభిమాన సంఘం`, w / 2, h * 0.34);
     g.fillStyle = '#ffffff';
     g.font = "900 38px 'Arial Black', Impact, sans-serif";
-    g.fillText('KING BUSSYCHARIT FANS ASSOCIATION · GRANBY CT', w / 2, h * 0.76);
+    g.fillText(`${upper('king')} FANS ASSOCIATION · GRANBY CT`, w / 2, h * 0.76);
   });
 
 // a gangireddu, still parts, its own space (forward +z, on the ground)
@@ -211,7 +212,7 @@ export function buildDesi(kit, scene, { detail = 'high', fx } = {}) {
   const mid = c.base + c.h / 2;
   const headY = mid + 0.312 * c.h; // (where his head is on the board: ./herokit.js drawHero's)
   const shoulder = { x: 0.293 * c.w, y: mid + 0.21 * c.h };
-  const opts = { top: 'JAI BUSSYCHARIT · MASS JATHARA', name: 'KING BUSSYCHARIT', sub: 'కింగ్ బస్సీచరిత్ · 1ST DAY 1ST SHOW', w: c.w, h: c.h, sword: true, gesture: true, ray: '#7a1fd8' };
+  const opts = { top: `JAI ${upper('nick')} · MASS JATHARA`, name: upper('king'), sub: `${nameOf('kingTe')} · 1ST DAY 1ST SHOW`, w: c.w, h: c.h, sword: true, gesture: true, ray: '#7a1fd8' };
   let board;
   try {
     board = cutout(kit, opts);

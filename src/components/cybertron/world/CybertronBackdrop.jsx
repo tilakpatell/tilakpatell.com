@@ -13,6 +13,11 @@ import './backdrop.css';
 //
 // It is strongest behind the hero and quieter behind the sections below it,
 // so the text stays easy to read: the --cy-quiet scrim in ./backdrop.css.
+//
+// The page opens on the world (game/GameWorld.jsx), which covers the screen:
+// the city is not made until some of it can be seen past the world, and is
+// not drawn while the world covers it again, so the two never draw at once
+// for nobody.
 
 // in development, tp-gl-force=hard draws the city even on software WebGL
 // (for checking the picture in a headless browser)
@@ -32,6 +37,16 @@ const progress = () => {
 
 const isDark = () => document.documentElement.dataset.mode === 'dark';
 
+// whether what stands over the city (the world, the page's first thing)
+// leaves less than a sliver of the screen for it
+const SLIVER = 0.15; // of the screen's height
+const coveredBy = (over) => {
+  if (!over) return false;
+  const r = over.getBoundingClientRect();
+  const h = window.innerHeight || 1;
+  return r.height > 0 && (Math.min(h, r.bottom) - Math.max(0, r.top)) / h > 1 - SLIVER;
+};
+
 export default function CybertronBackdrop({ side = 'autobot' }) {
   const three = use3D();
   const gl = three.on && (!three.info.software || forced());
@@ -44,6 +59,8 @@ export default function CybertronBackdrop({ side = 'autobot' }) {
   const [on, setOn] = useState(false);
   const [failed, setFailed] = useState(false);
   const flat = !gl || failed;
+  const covered = useRef(true);
+  const [seen, setSeen] = useState(false); // some of it has been in sight: make it
 
   // the scrim: none behind the hero, most of the way once past it
   useEffect(() => {
@@ -56,7 +73,17 @@ export default function CybertronBackdrop({ side = 'autobot' }) {
       const h = hero ? hero.getBoundingClientRect().height : window.innerHeight;
       const k = Math.max(0, Math.min(1, (window.scrollY - h * 0.25) / (h * 0.6)));
       el.style.setProperty('--cy-quiet', k.toFixed(3));
+      // (the world over it: nothing of the city to see, so nothing to make or draw)
+      const was = covered.current;
+      covered.current = coveredBy(hero);
+      if (!covered.current) {
+        setSeen(true);
+        if (was) kick.current();
+      }
     };
+    // (the world's box grows as it loads, without a scroll or a resize)
+    const ro = typeof ResizeObserver !== 'undefined' && el.nextElementSibling ? new ResizeObserver(() => onScroll()) : null;
+    ro?.observe(el.nextElementSibling);
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(set);
     };
@@ -65,13 +92,14 @@ export default function CybertronBackdrop({ side = 'autobot' }) {
     window.addEventListener('resize', onScroll);
     return () => {
       cancelAnimationFrame(raf);
+      ro?.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
     };
   }, []);
 
   useEffect(() => {
-    if (flat) return undefined;
+    if (flat || !seen) return undefined;
     let dead = false;
     let raf = 0;
     let last = 0;
@@ -90,7 +118,7 @@ export default function CybertronBackdrop({ side = 'autobot' }) {
     const loop = (now) => {
       raf = 0;
       const a = api.current;
-      if (!a || dead || document.hidden) {
+      if (!a || dead || document.hidden || covered.current) {
         last = 0;
         return;
       }
@@ -126,7 +154,7 @@ export default function CybertronBackdrop({ side = 'autobot' }) {
       a.setDark(isDark());
       a.setSide(sideRef.current === 'decepticon' ? 1 : 0);
       dirty = true;
-      if (!raf && !document.hidden) raf = requestAnimationFrame(loop);
+      if (!raf && !document.hidden && !covered.current) raf = requestAnimationFrame(loop);
     };
     const fit = () => {
       size();
@@ -151,7 +179,7 @@ export default function CybertronBackdrop({ side = 'autobot' }) {
         }
         api.current = a;
         a.setProgress(progress());
-        if (import.meta.env.DEV) window.__CY__ = a; // for the browser tests
+        if (import.meta.env.DEV) window.__CY_CITY__ = a; // for the browser tests (the world's own hook is __CY__)
         fit();
         setOn(true);
       })
@@ -180,9 +208,9 @@ export default function CybertronBackdrop({ side = 'autobot' }) {
       kick.current = () => {};
       api.current?.dispose();
       api.current = null;
-      if (import.meta.env.DEV && window.__CY__) delete window.__CY__;
+      if (import.meta.env.DEV && window.__CY_CITY__) delete window.__CY_CITY__;
     };
-  }, [flat]);
+  }, [flat, seen]);
 
   // changing sides: the city re-lights over a second
   useEffect(() => {

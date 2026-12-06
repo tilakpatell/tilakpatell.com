@@ -5,13 +5,19 @@
 // wall with a gate at each quarter and the seats climbing behind; the
 // refinery's vats glowing with dark energon; towers built as Iacon's are
 // (stage/common.js's tower()) and the same megastructures on the skyline;
-// fires, searchlights, Trypticon far off. Drawn from areas/kaon.js's numbers.
+// fires, searchlights, Trypticon far off. Its ground reads: the avenue and
+// the cross streets in a paler metal than the blocks, a kerb along them, the
+// pit's floor rust red, a trench of dark energon down each side of the
+// avenue, lamps along it and light under each, and at a robot's height the
+// same doors, pipes and wreckage Iacon has (stage/dress.js), under bladed
+// arches. Drawn from areas/kaon.js's numbers.
 //
 // buildStage(area, { tier }) → Promise<{ group, update(t), dispose }>
 
 import * as THREE from 'three';
 import { makeThing } from '../bots';
 import { buildSkyline, drum, hash, makeFires, makeSky, makeStrips, merged, platedMaterial, prism, slab, tower, wedge } from './common';
+import { crest, crossings, deck, hoop, makePools, trenchLights, wreck } from './dress';
 import { sharpen } from '../../../../lib/three/textures';
 
 const DARK = '#b06bff'; // dark energon
@@ -57,7 +63,7 @@ export async function buildStage(area, { tier = 'high' } = {}) {
   // the sky, burning; a cold moon, and the fires' light from below
   const sky = makeSky('iacon', { fire: FIRE });
   group.add(sky);
-  group.add(new THREE.HemisphereLight('#4a2a46', '#1a0808', 0.6));
+  group.add(new THREE.HemisphereLight('#5a3a5c', '#241010', 0.85));
   const moon = new THREE.DirectionalLight('#c8b0ff', 1.05);
   moon.position.set(-300, 420, -500);
   group.add(moon, moon.target);
@@ -73,9 +79,36 @@ export async function buildStage(area, { tier = 'high' } = {}) {
     moon.shadow.normalBias = 0.6;
   }
 
-  // the ground: plated deck, scorched darker than Iacon's
-  const groundMat = keep(platedMaterial({ base: '#1c181e', alt: '#241e26', trim: '#3a2c38', windows: 0, panel: [7, 7], roughness: 0.8, metalness: 0.35 }));
-  const ground = new THREE.Mesh(keep(slab(0, 0, B.maxX + 600, B.maxZ + 600, -1, 0, 0, 0.5)), groundMat);
+  // the ground: plated deck, scorched darker than Iacon's but not black:
+  // the avenue and the cross streets paler than the blocks, a kerb along
+  // them, the pit's floor rust red, and a trench down each side of the
+  // avenue, north and south of the pits
+  const W = S.avenue;
+  const A = S.arena;
+  const trench = { road: W, runs: [[-300, A.z - A.seats - 6], [A.z + A.seats + 6, B.maxZ + 30]], step: small ? 5 : 2.5 };
+  const far = 1200;
+  const groundMat = keep(
+    platedMaterial({
+      base: '#2a232d',
+      alt: '#352c38',
+      trim: '#4a3a4a',
+      windows: 0,
+      panel: [7, 7],
+      roughness: 0.72,
+      metalness: 0.4,
+      lift: ['#c08ad0', 1.0],
+      roads: {
+        rects: [[-W - 1.5, -300, W + 1.5, far], ...S.cross.map((z) => [-far, z - 15, far, z + 15])],
+        discs: [[A.x, A.z, A.seats + 8]],
+        base: '#3d3442',
+        alt: '#4c4152',
+        kerb: '#7c6880',
+        yard: [A.x, A.z, A.r - 2.5],
+        yardBase: '#5a3028',
+      },
+    }),
+  );
+  const ground = new THREE.Mesh(keep(merged(deck(B, trench))), groundMat);
   ground.receiveShadow = true;
   group.add(ground);
 
@@ -84,11 +117,14 @@ export async function buildStage(area, { tier = 'high' } = {}) {
   const strips = []; // violet: the towers' edges, the vats' rims
   const reds = []; // red: the fortress, the arena's wall
   const fire = [];
+  const doors = []; // where each tower's doors are, for the light at them
+  const rims = []; // the arches' inner rims, red
+  const scorch = [];
   let ti = 0;
   for (const s of area.solids) {
     switch (s.tag) {
       case 'tower':
-        tower(s, ti++, parts, strips);
+        tower(s, ti++, parts, strips, { low: small, doors });
         break;
       case 'fortress': {
         // stepped up from the avenue, buttressed, a spire from the middle
@@ -118,6 +154,12 @@ export async function buildStage(area, { tier = 'high' } = {}) {
           const a = Math.atan2(s.z - S.arena.z, s.x - S.arena.x);
           const off = (k - 1) * s.hd * 0.66;
           parts.push(slab(s.x + Math.cos(a) * off, s.z + Math.sin(a) * off, s.hw * (1 + (k - 1) * 0.12), s.hd / 3, 0, s.top * (0.45 + k * 0.28), s.yaw, 0.62));
+          // (each tier's lip lit, so the seats read as seats)
+          const lip = off - s.hd / 3;
+          const w = s.hw * (1 + (k - 1) * 0.12);
+          const cx = s.x + Math.cos(a) * lip;
+          const cz = s.z + Math.sin(a) * lip;
+          reds.push([cx - Math.cos(s.yaw) * w, cz + Math.sin(s.yaw) * w, cx + Math.cos(s.yaw) * w, cz - Math.sin(s.yaw) * w, s.top * (0.45 + k * 0.28) - 0.3, 0.3, 0.3]);
         }
         break;
       case 'vat':
@@ -138,7 +180,6 @@ export async function buildStage(area, { tier = 'high' } = {}) {
     }
   }
   // the pits' gates: two pillars each, fires on top
-  const A = S.arena;
   for (let q = 0; q < 4; q++) {
     const a = (q / 4) * Math.PI * 2;
     for (const side of [-1, 1]) {
@@ -149,7 +190,34 @@ export async function buildStage(area, { tier = 'high' } = {}) {
       fire.push([x, 26, z, 6]);
     }
   }
-  const cityMat = keep(platedMaterial({ lights: 'slits', windows: 0.2, base: '#26222c', alt: '#332c38', trim: '#5e4c62', warm: RED, cool: DARK, panel: [6, 3.6], metalness: 0.75, roughness: 0.45 }));
+  // pipes over the alleys; bladed arches over the avenue, a crest of
+  // blades on each crown, red along the inner edge
+  const towers = area.solids.filter((s) => s.tag === 'tower');
+  crossings(towers, parts, strips, { low: small });
+  for (const z of [-190, -104, 196, 330]) {
+    parts.push(hoop(0, z, 46, 3, { sides: 4, segs: small ? 14 : 24, seed: 0.52 }));
+    rims.push(hoop(0, z, 42.8, 0.26, { sides: 4, segs: small ? 14 : 24 }));
+    parts.push(...crest(0, z, 48.5, small ? 5 : 9, 13));
+  }
+  // lamp posts down the avenue, clear of the pits; what the war left
+  const posts = [];
+  for (let z = -276; z < B.maxZ - 10; z += 42) {
+    if (Math.abs(z - A.z) < A.seats + 10) continue;
+    for (const x of [-W + 4, W - 4]) {
+      parts.push(drum(x, z, 0.9, 0.5, 0, 14, 6, 0.45));
+      parts.push(prism(x, z, 1.5, 1.5, 0, 1.4, { cut: 0.5, seed: 0.46 }));
+      posts.push([x, z]);
+    }
+  }
+  for (let k = 0; k < (small ? 24 : 60); k++) {
+    const onAvenue = hash(k * 9.1) < 0.55;
+    const x = onAvenue ? (hash(k * 2.3) - 0.5) * (W - 3) * 1.8 : (hash(k * 2.3) - 0.5) * 740;
+    let z = onAvenue ? -280 + hash(k * 4.7) * 660 : S.cross[k % 2] + (hash(k * 5.9) - 0.5) * 24;
+    if (Math.hypot(x - A.x, z - A.z) < A.seats + 12) z = A.z + A.seats + 20 + hash(k) * 60; // (not through the seats)
+    parts.push(...wreck(k, x, z));
+    if (k % 3 === 0) scorch.push([x, z, 5 + hash(k * 3.3) * 6, '#050305', 0.75]);
+  }
+  const cityMat = keep(platedMaterial({ lights: 'slits', windows: 0.2, base: '#2b2631', alt: '#39313f', trim: '#66546a', warm: RED, cool: DARK, panel: [6, 3.6], metalness: 0.75, roughness: 0.45 }));
   const city = new THREE.Mesh(keep(merged(parts)), cityMat);
   city.castShadow = tier === 'high';
   city.receiveShadow = true;
@@ -172,34 +240,38 @@ export async function buildStage(area, { tier = 'high' } = {}) {
     });
 
   // the lights: violet edges, red on the fortress and the arena's wall, and
-  // dark energon in the avenue's gutters
-  const W = S.avenue;
+  // dark energon in the avenue's trenches and the cross streets' gutters
   const gutters = [
-    [-W, -300, -W, B.maxZ],
-    [W, -300, W, B.maxZ],
-    ...S.cross.flatMap((z) => [
-      [B.minX, z - 15, -W, z - 15],
-      [W, z - 15, B.maxX, z - 15],
-      [B.minX, z + 15, -W, z + 15],
-      [W, z + 15, B.maxX, z + 15],
-    ]),
-  ].map(([x0, z0, x1, z1]) => [x0, z0, x1, z1, 0.02, 0.5, 0.06]);
+    ...trenchLights(trench),
+    ...S.cross
+      .flatMap((z) => [
+        [B.minX, z - 15, -W - 1.5, z - 15],
+        [W + 1.5, z - 15, B.maxX, z - 15],
+        [B.minX, z + 15, -W - 1.5, z + 15],
+        [W + 1.5, z + 15, B.maxX, z + 15],
+      ])
+      .map(([x0, z0, x1, z1]) => [x0, z0, x1, z1, 0.02, 0.5, 0.06]),
+  ];
   const pit = Array.from({ length: 48 }, (_, k) => {
     const a0 = (k / 48) * Math.PI * 2;
     const a1 = ((k + 1) / 48) * Math.PI * 2;
     const r = A.r - 8;
     return [A.x + Math.cos(a0) * r, A.z + Math.sin(a0) * r, A.x + Math.cos(a1) * r, A.z + Math.sin(a1) * r, 0.02, 0.6, 0.08];
   });
-  for (const [list, color, k] of [
+  for (const [list, color, k, extra] of [
     [strips, DARK, 1.7],
     [[...gutters, ...pit], DARK, 1.8],
-    [reds, RED, 2.2],
+    [reds, RED, 2.2, rims],
   ]) {
-    const m = makeStrips(list, color, k);
+    const m = makeStrips(list, color, k, extra);
     if (!m) continue;
     keep(m.material);
     group.add(m);
   }
+  // the lamps' heads, red
+  const tops = new THREE.InstancedMesh(keep(new THREE.IcosahedronGeometry(1.1, 2)), keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(RED).multiplyScalar(3), toneMapped: false })), posts.length);
+  posts.forEach(([x, z], k) => tops.setMatrixAt(k, new THREE.Matrix4().makeTranslation(x, 15, z)));
+  group.add(tops);
 
   // the mark on the fortress's face
   const F = S.fortress;
@@ -211,6 +283,16 @@ export async function buildStage(area, { tier = 'high' } = {}) {
   for (const [x, z] of S.fires) fire.push([x, 0, z, 10 + hash(x + z) * 12]);
   const fires = makeFires(fire, { smoke: !small });
   group.add(fires.mesh);
+  // light lying on the deck: red under each lamp, violet at each door and
+  // over the pit, the fires' round each fire; and the scorch
+  const light = makePools([
+    ...posts.map(([x, z]) => [x, z, 16, RED, 0.22]),
+    ...doors.map(([x, z]) => [x, z, 7, DARK, 0.16]),
+    ...fire.map(([x, , z, size]) => [x, z, size * 2.8, FIRE, 0.32]),
+    [A.x, A.z, A.r * 0.9, RED, 0.12],
+  ]);
+  const burnt = small ? null : makePools(scorch, { dark: true });
+  for (const p of [burnt, light]) if (p) group.add(p.mesh);
   const fireLights = fire.slice(0, small ? 1 : 4).map(([x, y, z]) => {
     const l = new THREE.PointLight(FIRE, 900, 120, 1.6);
     l.position.set(x, y + 8, z);
@@ -260,6 +342,8 @@ export async function buildStage(area, { tier = 'high' } = {}) {
       group.traverse((o) => o.isMesh && o.geometry?.dispose?.());
       for (const d of disposables) d.dispose?.();
       fires.dispose();
+      light?.dispose();
+      burnt?.dispose();
     },
   };
 }

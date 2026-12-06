@@ -35,6 +35,7 @@ import { buildGateway, stand } from '../galaxy/gateway';
 import { buildGateFleet } from './gateFleet';
 import { SIDES, cybertronSkin } from '../cybertron/skin';
 import { createAtmosphere, stepsFor } from '../../lib/three/atmosphere';
+import { grained, stone } from '../../lib/three/rock';
 import { createWar, warZones } from '../cybertron/war';
 import { ringGeometry } from '../middleearth/ringShape';
 import { bossMug, elementTile, glowingGems, shardCluster } from './props';
@@ -43,6 +44,7 @@ import { spinAngle, spinQuat } from '../../lib/space/spin';
 import { mapSwapper, mapsOf, nearSet } from './planetMaps';
 import { LIGHT, RIM, airGlow, celShade, ditherShade, groundHooks, halo, styleFor } from './planetShading';
 import { potter } from './planetSkins';
+import { upgrade } from './meshyProps';
 
 // (the planets' shading, moved out to keep this file under the size the
 // health check allows: planetShading.js; its exports are this file's as before)
@@ -521,7 +523,7 @@ const BUILDERS = {
     // Blue Sky, in clusters of glassy shards, going round
     const crystals = new THREE.InstancedMesh(
       shardCluster('blue-sky').scale(r * 0.16, r * 0.16, r * 0.16),
-      new THREE.MeshStandardMaterial({ color: '#8fdcff', emissive: '#1d79b0', emissiveIntensity: 0.75, metalness: 0.05, roughness: 0.08, flatShading: true }),
+      new THREE.MeshStandardMaterial({ color: '#8fdcff', emissive: '#1d79b0', emissiveIntensity: 0.75, metalness: 0.05, roughness: 0.08, flatShading: true }), // faceted: glassy shards, their planes catching the light
       5,
     );
     const belt = new THREE.Group();
@@ -883,7 +885,7 @@ const BUILDERS = {
     p.slot = { holder: o.holder, size: r * 0.9, turn: [0.1, -Math.PI / 2, 0] }; // her bow is −x: along the orbit
   },
 
-  invincible(p, { u, T }) {
+  invincible(p, { u, T, tier }) {
     const r = u.size;
     const P = u.palette;
     const rand = rng('invincible');
@@ -974,12 +976,13 @@ const BUILDERS = {
 
     // ── a debris belt: what's left of something that was hit very hard ──
     {
-      const rock = new THREE.DodecahedronGeometry(1, 0);
+      // (stones shaded round, their grain on their corners: twelve-faced dice read as a game from long ago)
+      const rock = stone(61, { detail: 2, smooth: true });
       const pos = rock.attributes.position;
       for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) * (0.75 + 0.5 * Math.abs(Math.sin(i * 1.7))), pos.getY(i) * (0.6 + 0.3 * Math.abs(Math.cos(i * 2.3))), pos.getZ(i) * (0.8 + 0.4 * Math.abs(Math.sin(i * 0.9))));
       rock.computeVertexNormals();
       const N = T.small ? 60 : 110;
-      const rocks = new THREE.InstancedMesh(rock, new THREE.MeshStandardMaterial({ color: '#8a5a44', roughness: 0.95, flatShading: true }), N);
+      const rocks = new THREE.InstancedMesh(rock, grained(new THREE.MeshStandardMaterial({ color: '#8a5a44', roughness: 0.9 })), N);
       const belt = new THREE.Group();
       belt.rotation.set(0.42, 0, -0.16);
       belt.add(rocks);
@@ -991,6 +994,11 @@ const BUILDERS = {
       });
       const c = new THREE.Color();
       bits.forEach((b, i) => rocks.setColorAt(i, c.set(rand() < 0.2 ? '#5a3a30' : rand() < 0.5 ? '#9a6a50' : '#7a4a38')));
+      // (from mid up, Meshy's asteroid in the stone's place, its own colours only warmed by the belt's: meshyProps.js)
+      upgrade(rocks, 'asteroidlo', { tier, free: true }).then((ok) => {
+        for (let i = 0; ok && i < N; i++) rocks.setColorAt(i, rocks.getColorAt(i, c).lerp(new THREE.Color(1, 1, 1), 0.55));
+        if (ok) rocks.instanceColor.needsUpdate = true;
+      });
       const m = new THREE.Matrix4();
       const q = new THREE.Quaternion();
       const e = new THREE.Euler();
@@ -1077,10 +1085,11 @@ const BUILDERS = {
       const moon = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#8f7f74', roughness: 1, emissive: '#ffffff', emissiveMap: cracks, emissiveIntensity: 1.6 }));
       o.holder.add(moon);
       const chunks = [];
-      const shard = new THREE.DodecahedronGeometry(1, 0);
-      const chunkMat = new THREE.MeshStandardMaterial({ color: '#7f6f64', roughness: 1, flatShading: true });
+      const shard = stone(67, { detail: 2, smooth: true });
+      const chunkMat = grained(new THREE.MeshStandardMaterial({ color: '#7f6f64', roughness: 0.95 }));
       for (let i = 0; i < 6; i++) {
         const c = new THREE.Mesh(shard, chunkMat);
+        upgrade(c, 'asteroid', { tier }); // (Meshy's, from mid up: meshyProps.js)
         const s = mr * (0.12 + rand() * 0.22);
         c.scale.set(s, s * (0.6 + rand() * 0.5), s * (0.8 + rand() * 0.4));
         o.holder.add(c);
@@ -1251,7 +1260,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   }
   const p = { group, body, orbits: [], tick: [], focus: [], slot: null, onSelect: null, sun: sunW };
   const sphere = body.geometry;
-  BUILDERS[u.id]?.(p, { u, T });
+  BUILDERS[u.id]?.(p, { u, T, tier });
 
   if (!core && p.body.material?.isMeshStandardMaterial) airGlow(p.body.material, u.rim ?? u.swatch, { night: p.night, sun: sunW });
   // the clouds' shadows, the ground's detail and a sea's glint (groundHooks),

@@ -1,5 +1,6 @@
 // The rave at the party at Granby Ct, on the music's clock (./beatclock.js):
-// BUSSY CHARIT IN THE HOUSE in neon over his throne, slammed on at each drop;
+// His name IN THE HOUSE in neon over his throne (./names.js's `neon`, else
+// his title), slammed on at each drop;
 // moving heads round the dance floor that never drift, they snap to a new
 // look on every beat, a new pattern every bar and a new colour with it,
 // pulling into one cone over the throne through a build and going wild on the
@@ -9,10 +10,11 @@
 // a strobe through the last bar of a build (none under reduced motion).
 // The patterns themselves are ./raveplan.js's (pure, tested).
 //
-// buildRave(kit, scene, { detail, fx, fire, time }) → { sign, update(dt, t, beat, calm), dispose }
-//   (on low detail the flames' light and the strobe aren't put up: two point lights fewer)
+// buildRave(kit, scene, { detail, fx, fire, light, time }) → { sign, update(dt, t, beat, calm), dispose }
 //   `fx(o)` adds a spark draw (heroset's), `fire(what)` sets off heroset's
-//   own (confetti, glitter, boom), `time` the beams' shared clock
+//   own (confetti, glitter, boom), `light(id, want)` asks for heroset's one
+//   light for the party's moments (./fxlight.js) for the flames and the
+//   strobe, which have no light of their own, `time` the beams' shared clock
 
 import * as THREE from 'three';
 import { neonSign } from './herokit';
@@ -20,6 +22,7 @@ import { beamGeometry, beamMaterial, movingHeads } from './herobeams';
 import { makeFx } from './herofx';
 import { THRONE } from './partywalk';
 import { HEADS, LASERS, aimFor, colourFor, lasersFor, patternFor } from './raveplan';
+import { nameOf, upper } from './names';
 
 const GULAL = [
   [0xff2f9a, 0xff6ac0],
@@ -30,7 +33,7 @@ const GULAL = [
   [0xff2a3a, 0xff7a6a],
 ];
 
-export function buildRave(kit, scene, { detail = 'high', fx, fire, time }) {
+export function buildRave(kit, scene, { detail = 'high', fx, fire, light = () => {}, time }) {
   const low = detail === 'low';
   const n = (k) => Math.round(2 * k * (low ? 0.35 : detail === 'mid' ? 0.65 : 1));
 
@@ -63,13 +66,13 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, time }) {
     return { ...L, from: new THREE.Vector3(...L.at) };
   });
 
-  // BUSSY CHARIT IN THE HOUSE, on a truss over the tower
+  // his name IN THE HOUSE, on a truss over the tower
   const { tower } = THRONE;
   const top = tower.h + 7; // (over the mirror balls' ring, clear of it from the lawn)
   const sign = neonSign(
     kit,
     [
-      { text: 'BUSSY CHARIT', color: '#ffd23a', size: 170 },
+      { text: upper('neon', nameOf('king')), color: '#ffd23a', size: 170 },
       { text: 'IN THE HOUSE', color: '#ff2fa0', size: 150 },
     ],
     { w: 13, h: 4.2, frame: '#2fd0ff', k: 2.8 },
@@ -107,9 +110,7 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, time }) {
   ];
   for (const [x, , z] of flameAt) kit.add('cyl', kit.mat('flameJet', { color: 0x30302e, metalness: 0.8, roughness: 0.3 }), { p: [x, 0.25, z], s: [0.36, 0.5, 0.36] });
   const flames = fx(makeFx({ count: n(flameAt.length * 70), kind: 'fountain', shape: 'glow', size: 1.1, from: (i) => flameAt[i % flameAt.length], color: (i) => (i % 3 ? 0xff5a12 : 0xffc23a), additive: true, life: 0.75, rate: 9, glow: 0, seed: 70 }));
-  const flameLight = new THREE.PointLight(0xff7a20, 0, 30, 1.5);
-  flameLight.position.set(0, 2.5, 17);
-  if (!low) scene.add(flameLight); // (on low detail the flames glow and light nothing: a light less for every surface)
+  const flameLight = { intensity: 0, hex: 0xff7a20, at: [0, 2.5, 17], distance: 30, decay: 1.5 };
 
   // chakri: spinning wheels of sparks at the floor's corners, through a drop
   const chakriAt = [
@@ -121,9 +122,7 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, time }) {
   const chakri = fx(makeFx({ count: n(4 * 90), kind: 'fountain', shape: 'sparkle', size: 0.22, from: (i) => chakriAt[i % 4], color: (i) => (i % 2 ? 0xffe27a : 0xff9a2a), additive: true, life: 0.5, rate: 4, glow: 0, seed: 71 }));
 
   // the strobe, and the light of the drop
-  const strobe = new THREE.PointLight(0xffffff, 0, 45, 1.2);
-  strobe.position.set(0, 9, 8);
-  if (!low) scene.add(strobe); // (and on low the drop's white is the beams' and the sign's, not a light)
+  const strobe = { intensity: 0, hex: 0xffffff, at: [0, 9, 8], distance: 45, decay: 1.2 };
 
   let lastBeat = -1;
   let lastBar = -1;
@@ -201,6 +200,7 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, time }) {
       const onFlame = section === 'drop' && (beatN % 2 === 0) && beat.phase < 0.35;
       flames.uniforms.glow.value = onFlame ? 2.6 : 0;
       flameLight.intensity = onFlame ? 160 * (1 - beat.phase / 0.35) : 0;
+      light('flame', flameLight);
       chakri.uniforms.glow.value = section === 'drop' ? 2.2 : 0;
 
       // the strobe: sixteenths through the build's last bar, a white hit on the drop
@@ -209,8 +209,9 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, time }) {
       else if (lastBarOfBuild) strobe.intensity = Math.floor(beat.beat * 4) % 2 ? 900 : 0;
       else if (beat.drop && beat.phase < 0.15 && beatN % 4 === 0) strobe.intensity = 1400;
       else strobe.intensity = Math.max(0, strobe.intensity - dt * 9000);
-      if (newBeat && section === 'drop') strobe.color.setHex(colourFor(beat, beatN));
-      else if (lastBarOfBuild) strobe.color.setHex(0xffffff);
+      if (newBeat && section === 'drop') strobe.hex = colourFor(beat, beatN);
+      else if (lastBarOfBuild) strobe.hex = 0xffffff;
+      light('strobe', strobe);
     },
   };
 }

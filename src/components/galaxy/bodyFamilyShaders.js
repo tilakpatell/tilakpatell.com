@@ -398,9 +398,13 @@ void surface(vec3 P, inout Surf s) {
 }`;
 
 // Gas giants (Yavin, Endor's giant, Bespin): bands at their own speeds,
-// turbulent where they meet, a great storm.
+// turbulent where they meet, a great storm. A generated giant wears more of
+// its own (lib/space/planetLook.js), packed into its one spare param: a chain
+// of white ovals along a band, a hexagonal jet round its north pole, and its
+// bands' widths wandering. 0 on every canon giant, and at 0 nothing here moves.
 // pal: a, b, c, d, e (the bands), storm
-// uP0 = (bands, turbulence, flow, fine), uP1 = (storm size, storm latitude, storm longitude, -)
+// uP0 = (bands, turbulence, flow, fine), uP1 = (storm size, storm latitude, storm longitude,
+//   pack: ovals in the chain (0–5) + 10 × the pole's hexagon (0, 1) + 100 × the bands' wander (0–9))
 const GAS = /* glsl */ `
 vec3 bandCol(float x) {
   float v = clamp(0.5 + 0.26 * sin(x) + 0.16 * sin(x * 2.31 + 1.7) + 0.08 * sin(x * 5.13 + 0.3), 0.0, 0.999) * 4.0;
@@ -409,6 +413,9 @@ vec3 bandCol(float x) {
   return mix(uPal[i], uPal[i + 1], t);
 }
 void surface(vec3 P, inout Surf s) {
+  float chains = mod(uP1.w, 10.0);
+  float hexed = mod(floor(uP1.w / 10.0), 10.0);
+  float wander = floor(uP1.w / 100.0) / 9.0;
   float lat = P.y;
   vec3 q = spinY(P, uTime * uP0.z * (0.6 + 0.4 * sin(lat * 9.0)));
   float sl = uP1.y;
@@ -423,6 +430,8 @@ void surface(vec3 P, inout Surf s) {
   vec3 w = vec3(noise(sq + 4.0), noise(sq + 8.0), noise(sq * 1.3 + 2.0));
   float turb = fbm(q * vec3(3.0, 12.0, 3.0) + w * 0.9, min(o, 6.0));
   float x = q.y * uP0.x + turb * uP0.y;
+  // (the bands' widths wandering: the latitude bent before they are laid, some broad, some narrow)
+  if (wander > 0.0) x = (q.y + wander * (0.12 * sin(q.y * 7.3 + 1.1) + 0.06 * sin(q.y * 17.0 + 2.3))) * uP0.x + turb * uP0.y;
   vec3 alb = bandCol(x);
   vec4 fine = fbmd(q * vec3(9.0, 30.0, 9.0) + w * 1.5, max(o - 1.5, 1.0), 0.5);
   alb *= 1.0 + fine.x * 0.18 * uP0.w;
@@ -432,6 +441,50 @@ void surface(vec3 P, inout Surf s) {
   alb *= 1.0 + puff.x * 0.3 * fp;
   alb = mix(alb, STORM, smoothstep(0.35, 0.9, storm) * (0.75 + 0.25 * fine.x));
   alb = mix(alb, alb * 0.75, smoothstep(0.2, 0.4, storm) * (1.0 - smoothstep(0.4, 0.6, storm)));
+  vec3 pq = normalize(q);
+  // a chain of white ovals one after another along a band of its own: each a bright core in a
+  // soft halo a little darker than the band, stretched along the flow (twice as long as tall)
+  if (chains > 0.0) {
+    float cl = sl + (sl > 0.0 ? -0.35 : 0.35);
+    for (int i = 0; i < 5; i++) {
+      if (float(i) >= chains) break;
+      float lon = uP1.z + 1.4 + float(i) * 0.55;
+      vec3 Cc = vec3(cos(cl) * cos(lon), sin(cl), cos(cl) * sin(lon));
+      vec3 east = normalize(cross(vec3(0.0, 1.0, 0.0), Cc));
+      vec3 dv = pq - Cc;
+      // (each oval its own: its size and its core's whiteness a seeded ±20 %, from its place in the chain)
+      float hs = fract(float(i + 1) * 0.618034 + uP1.z * 0.1591549);
+      float hb = fract(float(i + 1) * 0.7548777 + uP1.z * 0.2449);
+      float k = 0.8 + 0.4 * hs;
+      float de = dot(dv, east) / (0.12 * k);
+      float dn = dot(dv, cross(Cc, east)) / (0.06 * k);
+      float oval = exp(-(de * de + dn * dn));
+      alb = mix(alb, alb * 0.8, smoothstep(0.08, 0.45, oval) * (1.0 - smoothstep(0.45, 0.75, oval)));
+      alb = mix(alb, mix(BAND2, vec3(1.0), 0.36 + 0.18 * hb), smoothstep(0.5, 0.9, oval));
+    }
+  }
+  // a hexagon round the north pole: a jet a few degrees wide, a tone darker than the cap, its
+  // edges a pixel or so soft and its course six-sided; the cap inside it its own tone. Gone as
+  // the jet gets finer than the pixel
+  if (hexed > 0.0 && pq.y > 0.7) {
+    float th = atan(pq.z, pq.x);
+    float rr = length(pq.xz);
+    float seg = mod(th + 0.5235988, 1.0471976) - 0.5235988;
+    float rh = 0.31 / cos(seg);
+    float aa = gFoot * 1.5;
+    float pole = smoothstep(0.7, 0.8, pq.y) * fade(18.0);
+    float jet = 1.0 - smoothstep(0.028 - aa, 0.028 + aa, abs(rr - rh));
+    // inside it a round, calm vortex over the bands (their turbulence at the pole read as a stain):
+    // its tone soft from the middle out, never the hexagon's edge; three slow arms winding in,
+    // gone where they get finer than the pixel; a small dark eye
+    float vort = 1.0 - smoothstep(0.18, 0.3, rr);
+    float arms = (0.5 + 0.5 * sin(3.0 * th - 50.0 * rr)) * smoothstep(0.02, 0.07, rr) * (1.0 - smoothstep(0.3, 0.7, 50.0 * gFoot));
+    float eye = 1.0 - smoothstep(0.012, 0.03 + aa, rr);
+    alb = mix(alb, mix(BAND1, BAND3, 0.5) * (0.94 + 0.08 * fine.x), vort * 0.85 * pole);
+    alb *= 1.0 + (arms - 0.5) * 0.22 * vort * pole;
+    alb = mix(alb, alb * 0.6, eye * pole);
+    alb = mix(alb, mix(alb, BAND4, 0.5), jet * 0.75 * pole);
+  }
   s.alb = alb;
   s.grad = fine.yzw * vec3(9.0, 30.0, 9.0) * uBump + puff.yzw * 45.0 * 0.004 * fp;
 }`;

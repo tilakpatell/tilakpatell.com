@@ -18,7 +18,18 @@ export const SITE = {
   // Tydirium's pad, the reactor shaft's door in Leia's tower, the east
   // platform where the game parks Slave I, the vane off the X-wing's pad.
   // The built deck, towers, bridges and lamps are the flight's (`game`);
-  // the carbon-freezing chamber stays built, the map has none
+  // the carbon-freezing chamber stays built, the map has none.
+  // Where things stand (the audit of 2026-12-06, docs/superpowers/evidence/
+  // sw-audit-edge-bespin/): the map is platforms and gangways with nothing
+  // between them, and a flat piece of it anywhere is a floor (a roof, a
+  // ceiling), so whoever is put down under one stands on top of it. Every
+  // person, door, way out and loose thing here is on a floor open to the
+  // sky, clear of the game's own cargo: the landing platform (round, 30.7 m
+  // about [−81.5, 151.3], floor 0.7) and its walkway (x −96…−66, z 90…120),
+  // the pedestrian plaza's two squares and gangways (x 22…79, z −96…−18,
+  // floor 2.05), the east platform (round, 15.3 m about [−19.4, −140.8],
+  // Slave I across its middle) and its walkway, and the walkway of the
+  // X-wing's pad (x −120…−110, z 56…67)
   level: 'bespin',
   // the record's picture on the node renderer (src/data/bf2017/light/bespin.picture.json, applyGameLight)
   picture: 'bespin.picture.json',
@@ -53,7 +64,8 @@ export const SITE = {
   },
   water: { level: -380, color: '#f6c4a6', deep: '#c27c78', kind: 'clouds' },
   weather: [{ kind: 'motes', count: 400, color: '#ffe2c8' }],
-  land: { at: [-81, 151], yaw: Math.PI },
+  // (the band across the platform the game leaves clear of cargo, z 152…161)
+  land: { at: [-81, 156], yaw: Math.PI },
   lines: {
     out: {
       xwing: [['luke', 'Cloud City. Han and Leia are here somewhere, Artoo. I can feel it.'], ['r2', '(A nervous warble.)']],
@@ -79,8 +91,9 @@ export const SITE = {
     {
       id: 'plaza',
       name: 'The Administrator’s plaza',
-      at: [0, -10],
-      r: 40,
+      // (the game's pedestrian plaza, on the gangway between its two squares)
+      at: [50, -48.5],
+      r: 30,
       about: 'The heart of the city, under the Baron Administrator’s tower: Ugnaughts, gas miners, merchants and Wing Guards, and cloud cars parked on the pads.',
       lines: {
         xwing: [['luke', 'A whole city floating on gas. Nobody here knows the Empire’s already here.']],
@@ -107,8 +120,11 @@ export const SITE = {
     {
       id: 'carbon',
       name: 'The carbon-freezing chamber',
-      at: [68, -99],
-      r: 22,
+      // (the gangway to the door of the game's Tibanna works; the built
+      // chamber is inside them, let down under their roof, which its wall
+      // came up through)
+      at: [68, -66],
+      r: 16,
       about: 'Built for freezing Tibanna gas, borrowed by Vader to freeze Han Solo, to see if a man could survive it. “I love you.” “I know.”',
       lines: {
         xwing: [['luke', 'They froze Han in here. To test it. For me.'], ['r2', '(A distressed squeal.)']],
@@ -117,16 +133,17 @@ export const SITE = {
         rv: [['walt', 'Liquid carbon, flash-frozen. Remarkable. And completely insane.'], ['jesse', 'He’s alive in there? Like, aware? Yo, that’s messed up.']],
       },
       things: [
-        { kind: 'carbonchamber', at: [0, 0], yaw: -0.84, abs: true, y: 0 },
-        { kind: 'carbonite', at: [3, 5], yaw: 2.6, abs: true, y: 0 },
-        { kind: 'crates', at: [-8, 12], abs: true, y: 0, opts: { color: '#6a625a' } },
+        { kind: 'carbonchamber', at: [0, -33], yaw: -0.84, abs: true, y: -1.7 },
+        { kind: 'carbonite', at: [3, -28], yaw: 2.6, abs: true, y: -1.7 },
+        { kind: 'crates', at: [3.5, 5], abs: true, y: 2.05, opts: { color: '#6a625a' } },
       ],
     },
     {
       id: 'reactor',
       name: 'The reactor shaft',
-      at: [68, 8],
-      r: 16,
+      // (the gangway to the south door of Leia's tower)
+      at: [68, -34],
+      r: 12,
       about: 'A gantry out over the city’s core, nothing below but the wind. Where Vader took Luke’s hand, and told him the truth.',
       lines: {
         xwing: [['luke', 'No. No. That’s not true.'], ['r2', '(A soft, sad whistle.)']],
@@ -147,8 +164,9 @@ export const SITE = {
         cruiser: [['morty', 'That’s Boba Fett, Rick! The cool one!'], ['rick', 'Cool guy, Morty, famously cool, falls in a hole.']],
       },
       things: [
-        { kind: 'cargosled', at: [-6, 4], yaw: 1.2, abs: true, y: 0 },
-        { kind: 'crates', at: [8, -10], abs: true, y: 0, opts: { color: '#7a6a5a' } },
+        // (on the walkway and the platform's east rim: the game parks Slave I across the platform's middle)
+        { kind: 'cargosled', at: [-5.5, 19], yaw: 1.2, abs: true, y: 0.7 },
+        { kind: 'crates', at: [11, -4], abs: true, y: 0.7, opts: { color: '#7a6a5a' } },
       ],
     },
     {
@@ -191,7 +209,7 @@ export const SITE = {
   // control room) and the corridor out to the platforms
   zones: [
     // (from the great landing platform's far edge, a cloud car out to the palace: the m2bes district)
-    { id: 'palace', name: 'The Administrator’s palace', door: { at: [-81, 168], r: 4, prompt: 'Take a cloud car to the palace' }, to: { district: 'm2bes' } },
+    { id: 'palace', name: 'The Administrator’s palace', door: { at: [-81, 176], r: 4, prompt: 'Take a cloud car to the palace' }, to: { district: 'm2bes' } },
     {
       id: 'dining',
       name: 'the dining room',
@@ -199,11 +217,14 @@ export const SITE = {
       back: [-81, 99],
       inside: {
         build: 'dininginside',
-        spawn: [0, 12.5],
+        // (3 m in from the door behind you: the camera has the room to stand there)
+        spawn: [0, 10.5],
         yaw: Math.PI,
         exit: { at: [0, 13.6], r: 1.6 },
         bounds: [14, 14, 7],
-        rooms: [[0, 9.5, 2.6, 4.5, 0, 4.5], [0, -3, 11, 11, 0, 7, true]],
+        // (the corridor's room a little inside its walls' faces at ±2.6: the
+        // camera, kept 0.4 m in from a room's side, stood a hand from the wall)
+        rooms: [[0, 9.5, 2.25, 4.5, 0, 4.5], [0, -3, 11, 11, 0, 7, true]],
         light: { sky: '#ffd8b0', ground: '#6a5a58', ambient: 0.55, fog: '#5a4a48', density: 0.008 },
         lamps: [[0, 5.5, -3, '#ffd0a0', 30, 26], [0, 3, 9, '#ffe0c0', 14, 12], [-6, 4, -8, '#ffc090', 16, 16], [6, 4, -8, '#ffc090', 16, 16]],
       },
@@ -218,15 +239,17 @@ export const SITE = {
     {
       id: 'carbon',
       name: 'the carbon-freezing chamber',
-      door: { at: [68, -99], r: 5, prompt: 'Go down into the chamber' },
-      back: [68, -94],
+      door: { at: [68, -71], r: 4, prompt: 'Go down into the chamber' },
+      back: [68, -66],
       inside: {
         build: 'carboninside',
-        spawn: [0, 13],
+        spawn: [0, 11.5],
         yaw: Math.PI,
         exit: { at: [0, 15], r: 1.8 },
         bounds: [17, 17, 12],
-        rooms: [[0, 0, 17, 17, -3, 12, true]],
+        // (the wall is 16 m out and the ceiling 11 up, props/insideBespin.js: the
+        // camera keeps inside both, and before the way in's bright plane)
+        rooms: [[0, 0, 16, 16, -3, 11, true]],
         light: { sky: '#ff6a3a', ground: '#1a0e0c', ambient: 0.5, fog: '#1a0c0a', density: 0.02 },
         lamps: [[0, 7, 0, '#ff5a2a', 70, 30], [-10, 6, -8, '#ff8a4a', 30, 18], [10, 6, -8, '#ff8a4a', 30, 18], [0, 5, 12, '#ffb080', 24, 14]],
       },
@@ -242,11 +265,12 @@ export const SITE = {
     {
       id: 'reactor',
       name: 'the reactor shaft',
-      door: { at: [68, 8], r: 5, prompt: 'Go into the control room' },
-      back: [-130, 59],
+      door: { at: [68, -32.5], r: 3.5, prompt: 'Go into the control room' },
+      // (you come to on the X-wing's pad, over the vane; beside the X-wing, not in it)
+      back: [-115, 61.5],
       inside: {
         build: 'reactorinside',
-        spawn: [0, 19.5],
+        spawn: [0, 18],
         yaw: Math.PI,
         exit: { at: [0, 21.6], r: 1.6 },
         bounds: [20, 24, 30],
@@ -264,15 +288,18 @@ export const SITE = {
     {
       id: 'corridor',
       name: 'the corridor to the platforms',
-      door: { at: [-20, -100], r: 4, prompt: 'Take the corridor to Platform 327' },
-      back: [-20, -106],
+      // (on the walkway off the east platform, under the sky: its old spot was
+      // inside the game's waiting hall, and the way out set you on its roof)
+      door: { at: [-17, -116], r: 3.5, prompt: 'Take the corridor to Platform 327' },
+      back: [-20, -128],
       inside: {
         build: 'corridorinside',
-        spawn: [0, 27],
+        spawn: [0, 25],
         yaw: Math.PI,
         exit: { at: [0, -27.5], r: 1.8 },
         bounds: [6, 30, 4.5],
-        rooms: [[0, 0, 3.2, 30, 0, 4.5]],
+        // (its end walls stand at ±29: the camera keeps this side of them)
+        rooms: [[0, 0, 3.2, 28.9, 0, 4.5]],
         light: { sky: '#ffe0c0', ground: '#6a5a58', ambient: 0.75, fog: '#4a3c3a', density: 0.012 },
         lamps: [[0, 3.8, 22, '#ffe0a0', 26, 16], [0, 3.8, 3, '#ffe0a0', 26, 16], [0, 3.8, -16, '#ffe0a0', 26, 16], [0, 3.8, -27, '#ffd0b0', 20, 10]],
       },
@@ -290,9 +317,12 @@ export const SITE = {
       about: 'Vader has Han, and Boba Fett means to take him to Jabba. Find out where they’ve taken him, and get to the east platform before Slave I lifts off.',
       intro: [['Lando Calrissian', 'I had no choice. They arrived right before you did. They’ve taken Han to the carbon-freezing chamber. Hurry!']],
       steps: [
-        { type: 'reach', at: [68, -99], r: 12, text: 'Get to the carbon-freezing chamber' },
+        { type: 'reach', at: [68, -66], r: 10, text: 'Get to the carbon-freezing chamber' },
         { type: 'talk', actor: 'chewie', text: 'Find Chewbacca', lines: [['Lando Calrissian', 'Chewie’s in there somewhere. If anyone knows where Fett took him…']] },
-        { type: 'race', gates: [[150, -55], [200, 0], [245, 0]], r: 9, time: 45, text: 'Run for the east platform before Slave I lifts off', lines: [['Chewbacca', '(A roar: the east platform! Fett’s ship!)']] },
+        // (across the plaza and down the south gangway to the bridge into the
+        // hall the east platform is off: the game's map has no platform out
+        // east, and the gates that ran to the built one hung over the clouds)
+        { type: 'race', gates: [[50, -48.5], [32.5, -66], [32.5, -88]], r: 6, time: 30, text: 'Run for the east platform before Slave I lifts off', lines: [['Chewbacca', '(A roar: the east platform! Fett’s ship!)']] },
       ],
       done: [['Lando Calrissian', 'He’s gone. Fett’s gone, and Han with him.'], ['Leia', 'We’ll find him. We’ll get him back.']],
       reward: 'Slave I is away, with Han aboard. Next stop: Tatooine.',
@@ -373,7 +403,10 @@ export const SITE = {
           ],
         },
         { type: 'use', zone: 'corridor', id: 'lobot2', at: [0, -10], r: 3, prompt: 'Use Lobot’s codes', text: 'Open the far door', end: [{ signal: 'lobot2' }, { solid: 'door2', off: true }, { sound: 'crash' }, { leave: true }] },
-        { type: 'race', gates: [[14, -185], [8, -215], [0, -240]], r: 9, time: 40, text: 'Run for Platform 327', lines: [['Lando Calrissian', 'This way! The Falcon’s on 327!']] },
+        // (the corridor comes out by the hotel tower, at the head of the
+        // walkway to Platform 327: the game's map has no south platform, and
+        // the gates that ran out to the built one hung over the clouds)
+        { type: 'race', start: [{ to: [-81, 99], yaw: 0 }], gates: [[-78, 114], [-77, 132], [-81, 152]], r: 9, time: 30, text: 'Run for Platform 327', lines: [['Lando Calrissian', 'This way! The Falcon’s on 327!']] },
       ],
       done: [['Lando Calrissian', 'Leia! Go! Go! Go!'], [null, '(Every stormtrooper on Cloud City is behind you. The Falcon’s ramp is down.)']],
       reward: 'The corridor is yours, and the Falcon is waiting.',
@@ -398,16 +431,18 @@ export const SITE = {
     { kind: 'weathervane', at: [-130, 59], abs: true, y: -40, solid: false },
     // the platform where you land: a cloud car down for a refit, its
     // crew's cargo, and the lamps round the rim
-    { kind: 'cloudcar', at: [-97, 138], yaw: 2.4, abs: true, y: 1.2 },
-    { kind: 'barrel', at: [-65, 140], yaw: 0.3, abs: true, y: 0 },
-    { kind: 'barrel', at: [-63.9, 140.8], yaw: 1.2, abs: true, y: 0 },
-    { kind: 'cooler', at: [-62.5, 138.5], yaw: 0.8, abs: true, y: 0 },
-    { kind: 'bevelcrate', at: [-66, 137.5], yaw: 0.4, abs: true, y: 0 },
+    // (the game's platform floor is 0.7 m up: at 0 they stood inside it)
+    { kind: 'cloudcar', at: [-100, 141], yaw: 2.4, abs: true, y: 1.9 },
+    { kind: 'barrel', at: [-65, 140], yaw: 0.3, abs: true, y: 0.7 },
+    { kind: 'barrel', at: [-63.9, 140.8], yaw: 1.2, abs: true, y: 0.7 },
+    { kind: 'cooler', at: [-62.5, 138.5], yaw: 0.8, abs: true, y: 0.7 },
+    { kind: 'bevelcrate', at: [-66, 137.5], yaw: 0.4, abs: true, y: 0.7 },
     { kind: 'lamp', at: [-20, -248], abs: true, y: 0, opts: { h: 4.5, light: '#ffe0b0', color: '#d8d0c4' }, game: true },
     { kind: 'lamp', at: [20, -248], abs: true, y: 0, opts: { h: 4.5, light: '#ffe0b0', color: '#d8d0c4' }, game: true },
-    // cloud cars parked by the plaza, lamps along the way in
-    { kind: 'cloudcar', at: [-26, 0], yaw: 0.5, abs: true, y: 1.2 },
-    { kind: 'cloudcar', at: [-34, -12], yaw: 0.8, abs: true, y: 1.2 },
+    // cloud cars parked along the platform's far edge (they stood inside the
+    // game's central tower), lamps along the way in
+    { kind: 'cloudcar', at: [-101, 170], yaw: 2.0, abs: true, y: 1.9 },
+    { kind: 'cloudcar', at: [-59, 156], yaw: -2.2, abs: true, y: 1.9 },
     { kind: 'lamp', at: [-8, -150], abs: true, y: 0, opts: { h: 4.5, light: '#ffe0b0', color: '#d8d0c4' }, game: true },
     { kind: 'lamp', at: [8, -150], abs: true, y: 0, opts: { h: 4.5, light: '#ffe0b0', color: '#d8d0c4' }, game: true },
     { kind: 'lamp', at: [-8, -110], abs: true, y: 0, opts: { h: 4.5, light: '#ffe0b0', color: '#d8d0c4' }, game: true },
@@ -425,16 +460,17 @@ export const SITE = {
     { kind: 'cloudblock', n: 40, within: [36, 150], scale: [0.6, 1.3], sink: -40, clear: 12, game: true },
     { kind: 'lamp', n: 50, within: [24, 160], scale: [1, 1], sink: -40, clear: 6, opts: { h: 4.5, light: '#ffe0b0', color: '#d8d0c4', radius: 0.2 }, game: true },
   ],
-  // where the people go (needs.js): the Ugnaughts between the plaza, the
-  // chamber's door (kneeling at its works, fixing them) and the landing
-  // platform (at its controls), the Wing Guard after them
+  // where the people go (needs.js): the Ugnaughts between the plaza's
+  // gangway and the works by its east shelter (kneeling at them, fixing
+  // them), the Wing Guard after them. All on one line across the plaza's
+  // floor: a walk between two spots is straight, and anywhere else here it
+  // would cross open sky (the landing platform's spot went for that)
   wants: [
-    { id: 'plaza', kind: 'rest', at: [0, -10], pause: 6 },
-    { id: 'carbondoor', kind: 'work', at: [68, -92], slots: 2, clip: 'kneel.fix', pause: 9 },
-    { id: 'platform', kind: 'work', at: [-81, 135], slots: 2, clip: 'interact', pause: 8 },
+    { id: 'plaza', kind: 'rest', at: [50, -48.5], pause: 6 },
+    { id: 'carbondoor', kind: 'work', at: [61, -50], slots: 2, clip: 'kneel.fix', pause: 9 },
   ],
   life: [
-    { kind: 'lando', id: 'lando', quest: 'han', at: [-79, 134], face: 3.1, still: true, name: 'Lando Calrissian', named: true, says: {
+    { kind: 'lando', id: 'lando', quest: 'han', at: [-79, 141], face: 0, still: true, name: 'Lando Calrissian', named: true, says: {
       when: { owner: 'empire' },
       lines: {
         when: { done: ['han'] },
@@ -447,21 +483,22 @@ export const SITE = {
         else: ['Hello, what have we here? Welcome. I’m Lando Calrissian. I’m the administrator of this facility.', 'We’re a small operation. We don’t fall into the jurisdiction of the Empire.', 'You look absolutely beautiful. You truly belong here with us among the clouds.'],
       },
     } },
-    { kind: 'lobot', id: 'lobot', quest: 'lobot', at: [-76, 132], face: 3.1, still: true, name: 'Lobot', named: true, says: { when: { done: ['lobot'] }, lines: ['(He says nothing. The lights on his headband blink, slow and steady. The doors are open.)'], else: ['(He says nothing. He never does. The lights on his headband blink.)'] } },
-    { kind: 'wingguard', n: 3, path: [[-83, 133], [-83, 100], [-79, 100], [-79, 133]], speed: 1.3, name: 'Wing Guard', says: ['Welcome to Cloud City.', 'Keep to the walkways, please. It’s a long way down.', 'The Baron Administrator will see you now.'] },
-    { kind: 'wingguard', id: 'guardreactor', quest: 'duel', at: [64, 12], face: 2.2, still: true, name: 'Wing Guard', says: ['He went into the reactor control room. He said he was waiting for you.', 'Nobody goes out on that gantry. Nobody who comes back.'] },
-    { kind: 'wingguard', n: 2, at: [0, -10], spread: 20, roam: 20, speed: 1.1, chases: ['ugnaught'], name: 'Wing Guard', says: ['Move along, citizen.', 'Imperial business. Don’t ask.'] },
-    { kind: 'villager', n: 6, at: [0, -10], spread: 30, roam: 20, speed: 1.0, name: 'Cloud City citizen', says: ['Tibanna gas prices are up again. Good for us.', 'Have you seen the sunsets from the east platform?', 'Imperials? Here? The Baron says it’s just business.', 'Mind the edges. They never did put rails on the platforms.'] },
-    { kind: 'ugnaught', n: 2, at: [-95, 140], spread: 4, roam: 5, speed: 0.8, name: 'Ugnaught mechanic', says: ['(It squeals at the cloud car’s open engine, and then at you.)', '(It hands you a part, takes it back, and grunts.)'] },
+    { kind: 'lobot', id: 'lobot', quest: 'lobot', at: [-76, 140], face: 0, still: true, name: 'Lobot', named: true, says: { when: { done: ['lobot'] }, lines: ['(He says nothing. The lights on his headband blink, slow and steady. The doors are open.)'], else: ['(He says nothing. He never does. The lights on his headband blink.)'] } },
+    { kind: 'wingguard', n: 3, path: [[-70.5, 136], [-70.5, 100], [-69, 100], [-69, 136]], speed: 1.3, name: 'Wing Guard', says: ['Welcome to Cloud City.', 'Keep to the walkways, please. It’s a long way down.', 'The Baron Administrator will see you now.'] },
+    { kind: 'wingguard', id: 'guardreactor', quest: 'duel', at: [61.5, -40.5], face: 0.9, still: true, name: 'Wing Guard', says: ['He went into the reactor control room. He said he was waiting for you.', 'Nobody goes out on that gantry. Nobody who comes back.'] },
+    { kind: 'wingguard', n: 2, at: [61, -47], spread: 1.5, roam: 1.5, speed: 1.1, chases: ['ugnaught'], name: 'Wing Guard', says: ['Move along, citizen.', 'Imperial business. Don’t ask.'] },
+    { kind: 'villager', n: 3, at: [50, -48.5], spread: 2.5, roam: 2.5, speed: 1.0, name: 'Cloud City citizen', says: ['Tibanna gas prices are up again. Good for us.', 'Have you seen the sunsets from the east platform?', 'Imperials? Here? The Baron says it’s just business.', 'Mind the edges. They never did put rails on the platforms.'] },
+    { kind: 'villager', n: 3, at: [68, -41.5], spread: 2.5, roam: 0.5, speed: 1.0, name: 'Cloud City citizen', says: ['Tibanna gas prices are up again. Good for us.', 'Have you seen the sunsets from the east platform?', 'Imperials? Here? The Baron says it’s just business.', 'Mind the edges. They never did put rails on the platforms.'] },
+    { kind: 'ugnaught', n: 2, at: [-97, 144.5], spread: 2.5, roam: 3, speed: 0.8, name: 'Ugnaught mechanic', says: ['(It squeals at the cloud car’s open engine, and then at you.)', '(It hands you a part, takes it back, and grunts.)'] },
     { kind: 'astromech', n: 1, at: [-67, 142], roam: 5, speed: 0.6, name: 'Astromech', says: ['(A tidy beep. The platform is its responsibility.)'] },
-    { kind: 'ugnaught', n: 4, at: [68, -99], spread: 10, roam: 9, speed: 0.8, name: 'Ugnaught', says: ['(It squeals at you and waves you away from the pit.)', '(Grumbling, it shovels carbonite flakes off the platform.)', '(It snorts, and points at the slab, and laughs.)'] },
-    { kind: 'ugnaught', n: 3, at: [4, -30], spread: 20, roam: 14, speed: 0.8, needs: ['work', 'rest'], fears: ['stormtrooper', 'wingguard'], name: 'Ugnaught', says: ['(It is very busy, and would like you to know it.)', '(It offers to sell you a slightly used protocol droid head.)'] },
-    { kind: 'wookiee', id: 'chewie', quest: 'freezing', at: [73, -86], roam: 6, speed: 1, name: 'Chewbacca', named: true, says: ['(A furious, heartbroken roar at the Ugnaughts and the stormtroopers.)', '(He has C-3PO strapped to his back, in pieces. Threepio is complaining.)'] },
-    { kind: 'stormtrooper', n: 4, path: [[-75, 89], [-87, 89], [-87, 105], [-75, 105]], speed: 1.3, name: 'Stormtrooper', says: ['Move along.', 'This area is off limits.', 'Lord Vader has ordered this section sealed.'] },
-    { kind: 'bobafett', at: [-11, -138], face: -1.6, still: true, name: 'Boba Fett', named: true, says: { when: { done: ['freezing'] }, lines: ['He’s alive. And in perfect hibernation. He’s mine now.', '(The helmet turns, slowly, to follow you. He says nothing.)'], else: ['He’s no good to me dead.', 'What if he doesn’t survive? He’s worth a lot to me.', '(The helmet turns, slowly, to follow you. He says nothing.)'] } },
-    { kind: 'stormtrooper', n: 2, at: [-23, -146], spread: 6, roam: 5, speed: 1, name: 'Stormtrooper', says: ['Put Captain Solo in the cargo hold.', 'Stand clear of the sled.'] },
-    { kind: 'vader', at: [69.5, 8], face: -1.5708, still: true, name: 'Darth Vader', named: true, says: { when: { hero: 'luke' }, lines: ['Luke, you do not yet realise your importance.', 'Obi-Wan never told you what happened to your father.', 'No. I am your father.', 'Search your feelings. You know it to be true.', 'Join me, and together we can rule the galaxy as father and son.'], else: ['The Force is strong with this one.', 'You are not a Jedi. You are nothing to me.', 'Bring me Skywalker.'] } },
-    { kind: 'luke', at: [62, 10], face: 1.5708, still: true, name: 'Luke Skywalker', named: true, says: ['He told me enough! He told me you killed him.', 'No. No. That’s not true. That’s impossible!', 'I’ll never join you!'] },
+    { kind: 'ugnaught', n: 4, at: [68.3, -62.5], spread: 2.5, roam: 2.5, speed: 0.8, name: 'Ugnaught', says: ['(It squeals at you and waves you away from the pit.)', '(Grumbling, it shovels carbonite flakes off the platform.)', '(It snorts, and points at the slab, and laughs.)'] },
+    { kind: 'ugnaught', n: 3, at: [40, -47], spread: 1.5, roam: 2, speed: 0.8, needs: ['work', 'rest'], fears: ['stormtrooper', 'wingguard'], name: 'Ugnaught', says: ['(It is very busy, and would like you to know it.)', '(It offers to sell you a slightly used protocol droid head.)'] },
+    { kind: 'wookiee', id: 'chewie', quest: 'freezing', at: [71, -65], roam: 2, speed: 1, name: 'Chewbacca', named: true, says: ['(A furious, heartbroken roar at the Ugnaughts and the stormtroopers.)', '(He has C-3PO strapped to his back, in pieces. Threepio is complaining.)'] },
+    { kind: 'stormtrooper', n: 4, path: [[-72, 94.5], [-92, 94.5], [-92, 96.5], [-72, 96.5]], speed: 1.3, name: 'Stormtrooper', says: ['Move along.', 'This area is off limits.', 'Lord Vader has ordered this section sealed.'] },
+    { kind: 'bobafett', at: [-9.5, -134], face: -2.1, still: true, name: 'Boba Fett', named: true, says: { when: { done: ['freezing'] }, lines: ['He’s alive. And in perfect hibernation. He’s mine now.', '(The helmet turns, slowly, to follow you. He says nothing.)'], else: ['He’s no good to me dead.', 'What if he doesn’t survive? He’s worth a lot to me.', '(The helmet turns, slowly, to follow you. He says nothing.)'] } },
+    { kind: 'stormtrooper', n: 2, at: [-25, -129.5], spread: 1.2, roam: 0.8, speed: 1, name: 'Stormtrooper', says: ['Put Captain Solo in the cargo hold.', 'Stand clear of the sled.'] },
+    { kind: 'vader', at: [70.5, -36], face: -1.5708, still: true, name: 'Darth Vader', named: true, says: { when: { hero: 'luke' }, lines: ['Luke, you do not yet realise your importance.', 'Obi-Wan never told you what happened to your father.', 'No. I am your father.', 'Search your feelings. You know it to be true.', 'Join me, and together we can rule the galaxy as father and son.'], else: ['The Force is strong with this one.', 'You are not a Jedi. You are nothing to me.', 'Bring me Skywalker.'] } },
+    { kind: 'luke', at: [65.5, -36], face: 1.5708, still: true, name: 'Luke Skywalker', named: true, says: ['He told me enough! He told me you killed him.', 'No. No. That’s not true. That’s impossible!', 'I’ll never join you!'] },
     { kind: 'c3po', at: [-81, 115], roam: 5, speed: 0.6, name: 'C-3PO', named: true, says: { when: { done: ['han'] }, lines: ['Oh! They’ve taken Captain Solo! What are we going to do?', 'If only you’d attached my legs, I wouldn’t be in this ridiculous position.'], else: ['Oh! Stormtroopers? Here? We’re in danger. I must tell the others.', 'Oh, no! I’ve been shot!', 'If only you’d attached my legs, I wouldn’t be in this ridiculous position.'] } },
     { kind: 'cloudcar', n: 2, path: [[300, 0], [212, 212], [0, 300], [-212, 212], [-300, 0], [-212, -212], [0, -300], [212, -212]], pause: 0, speed: 16, y: 72, solid: false },
     { kind: 'cloudcar', n: 1, path: [[0, -360], [-255, -255], [-360, 0], [-255, 255], [0, 360], [255, 255], [360, 0], [255, -255]], pause: 0, speed: 18, y: 55, solid: false },

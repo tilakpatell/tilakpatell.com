@@ -41,3 +41,6 @@
 .universe-market-story { flex-basis: 100%; order: 2; color: var(--muted); font-size: 0.7rem; font-style: italic; }
 .universe-market-jobs li[data-order] > span { color: var(--text); }
 .universe-market-jobs li[data-order] .good-icon { display: inline-block; vertical-align: -3px; }
+.universe-market-kinds { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.6rem 0 0; }
+.universe-market-kinds .chip { border-color: color-mix(in srgb, var(--c, var(--accent)) 60%, transparent); }
+.universe-market-said[data-said] { position: sticky; bottom: 3.25rem; /* (above the panel’s exits, universe.css’s .universe-exits, pinned at its foot) */ z-index: 1; margin-inline: -0.25rem; padding: 0.45rem 0.6rem; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius: 0.5rem; background: linear-gradient(var(--glass), var(--glass)), #04060c; color: var(--text); }

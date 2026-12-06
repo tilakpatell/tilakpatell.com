@@ -21,11 +21,17 @@
 // `mode` is 'alt' or 'robot'; `matrix` opens the Matrix of Leadership in
 // Optimus's chest; `firing` fires Megatron's fusion cannon.
 //
+// One renderer for both of them: `create` makes it, and its light to shine
+// by, once; `build` puts a side's figure on it, and a change of `side` builds
+// the other's while the first is still shown, then swaps them. A change of
+// sides used to throw the WebGL context away and make another.
+//
 // A lib/three/useScene scene: create(canvas, ctx) → { resize, render, update, dispose }.
 
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { createRenderer, disposeTree, easeInOut, precompile } from '../../lib/three/renderer';
+import { settle } from '../../lib/settle';
 import { gltfLoader } from '../../lib/three/gltf';
 import { sharpen, sharpenMaterial } from '../../lib/three/textures';
 import { castCopy, castModel } from './meshy';
@@ -120,16 +126,82 @@ function jet() {
   return { group, parts, length: 4.2, hover: true };
 }
 
+const READY_WAIT = 4000; // ms at most the other side's shaders hold back its swap
+
 export async function create(canvas, ctx) {
   const stage = createRenderer(canvas, { alpha: true, toneMapping: THREE.ACESFilmicToneMapping, exposure: 1.1, onLost: ctx.onLost, onSlow: ctx.onSlow });
+  stage.renderer.localClippingEnabled = true;
+  const pmrem = new THREE.PMREMGenerator(stage.renderer);
+  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+
+  let props = { side: ctx.side, mode: ctx.mode, matrix: ctx.matrix, firing: ctx.firing };
+  let size = null;
+  let visible = true;
+  let dead = false;
+  let shown = props.side; // the side on the stage
+  let making = null; // the side being built to take its place
+  let show = await build(stage, env, { ...ctx, ...props });
+
+  const swap = async (side) => {
+    making = side;
+    const next = await build(stage, env, { ...ctx, ...props, side }).catch(() => null);
+    if (next) await settle(next.ready, READY_WAIT);
+    // (gone meanwhile, or the side changed again and another is on its way)
+    if (dead || !next || making !== side) {
+      next?.dispose();
+      if (!dead && making === side) making = null;
+      return;
+    }
+    show.dispose();
+    // (the first figure's leaving took its hand off the box: the new one's grip again)
+    ctx.el.style.touchAction = 'pan-y';
+    ctx.el.style.cursor = 'grab';
+    show = next;
+    shown = side;
+    making = null;
+    if (size) show.resize(...size);
+    show.setVisible(visible);
+    show.update(props);
+    ctx.invalidate();
+    // (the side asked for while this one was being built)
+    if (props.side !== shown) swap(props.side);
+  };
+
+  return {
+    ready: show.ready,
+    resize(w, h) {
+      size = [w, h];
+      show.resize(w, h);
+    },
+    setVisible(on) {
+      visible = on;
+      show.setVisible(on);
+    },
+    update(p) {
+      props = { side: p.side, mode: p.mode, matrix: p.matrix, firing: p.firing };
+      if (p.side !== shown && !making) swap(p.side);
+      if (p.side === shown) show.update(p);
+    },
+    render(ms, now) {
+      return show.render(ms, now);
+    },
+    dispose() {
+      dead = true;
+      show.dispose();
+      env.dispose();
+      stage.dispose();
+    },
+  };
+}
+
+// A side's figure, on the page's one stage: everything but the renderer and
+// the environment, which outlive it.
+async function build(stage, env, ctx) {
   const { renderer } = stage;
-  renderer.localClippingEnabled = true;
   const side = SIDES[ctx.side] ?? SIDES.autobot;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 60);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  pmrem.dispose();
   scene.environment = env;
   scene.environmentIntensity = 0.55;
   scene.add(new THREE.HemisphereLight(0x9fb6d8, 0x0b0f18, 0.7));
@@ -800,9 +872,8 @@ export async function create(canvas, ctx) {
       glowTex.dispose();
       rayTex.dispose();
       chamberTex.dispose();
+      scene.environment = null; // (the stage's, which outlives this figure)
       disposeTree(scene);
-      env.dispose();
-      stage.dispose();
     },
   };
 }

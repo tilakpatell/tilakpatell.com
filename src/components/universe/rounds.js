@@ -34,6 +34,7 @@ export function createRounds(parent, count) {
   const mat = new THREE.MeshBasicMaterial({ color: '#ffb347', toneMapped: false });
   const glowMat = new THREE.SpriteMaterial({ map: glowTex, color: '#ffb347', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
   const tailMat = new THREE.MeshBasicMaterial({ color: '#ffb347', transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  // faceted: a tracer, a streak drawn unlit
   const geo = new THREE.OctahedronGeometry(0.035, 0).scale(1, 1, 2.6);
   const tailGeo = new THREE.ConeGeometry(0.03, 0.5, 8, 1, true).rotateX(-Math.PI / 2).translate(0, 0, 0.3); // (out behind it, along +z)
   const list = Array.from({ length: count }, () => {

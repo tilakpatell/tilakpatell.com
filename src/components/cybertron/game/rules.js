@@ -179,9 +179,13 @@ export function buildWorld(area) {
 // direction if there was one.
 function resolve(world, body, r, h, step) {
   let hit = null;
+  const B = world.bounds;
   // (six passes: in the crack between two of Kaon’s seat blocks, three
   // left it pushed from one into the other)
-  for (let pass = 0; pass < 6; pass++) {
+  // (and up to twenty-four where two things keep handing it back to each
+  // other: a slanted face and the edge leave three quarters of the overlap
+  // each time, and the loop stops as soon as nothing moves it)
+  for (let pass = 0; pass < 24; pass++) {
     let moved = false;
     for (const s of world.near(body.x, body.z, r)) {
       if (s.base >= body.y + h || s.top <= body.y + step) continue;
@@ -192,13 +196,15 @@ function resolve(world, body, r, h, step) {
       hit = o;
       moved = true;
     }
+    // (the edge of the world in the same passes, not once after them: a
+    // truck in a gap narrower than itself, a crate one side and the edge the
+    // other, was pushed out of the crate and put back into it by the edge)
+    if (body.x < B.minX + r) [body.x, hit, moved] = [B.minX + r, { nx: 1, nz: 0 }, true];
+    if (body.x > B.maxX - r) [body.x, hit, moved] = [B.maxX - r, { nx: -1, nz: 0 }, true];
+    if (body.z < B.minZ + r) [body.z, hit, moved] = [B.minZ + r, { nx: 0, nz: 1 }, true];
+    if (body.z > B.maxZ - r) [body.z, hit, moved] = [B.maxZ - r, { nx: 0, nz: -1 }, true];
     if (!moved) break;
   }
-  const B = world.bounds;
-  if (body.x < B.minX + r) [body.x, hit] = [B.minX + r, { nx: 1, nz: 0 }];
-  if (body.x > B.maxX - r) [body.x, hit] = [B.maxX - r, { nx: -1, nz: 0 }];
-  if (body.z < B.minZ + r) [body.z, hit] = [B.minZ + r, { nx: 0, nz: 1 }];
-  if (body.z > B.maxZ - r) [body.z, hit] = [B.maxZ - r, { nx: 0, nz: -1 }];
   return hit;
 }
 
@@ -476,8 +482,10 @@ export function segmentClear(world, ax, ay, az, bx, by, bz) {
 const chest = (t) => t.y + t.h * 0.6;
 
 // Fire the guns, if they're cool: the robot's blaster from his shoulder, the
-// truck's twin guns from its nose. Aimed where `aim` points, or at whatever
-// live target is nearly in line with it.
+// truck's twin guns from its nose. Aimed where `aim` points (`yaw` and
+// `pitch`; or, where the page knows it, `at`: the point the crosshair is on,
+// which the shot goes to from wherever the gun is), or at whatever live
+// target is nearly in line with it.
 export function fire(p, targets, aim) {
   if (p.cooldown > 0 || p.shifting || p.dead) return [];
   const vehicle = p.mode === 'vehicle';
@@ -498,6 +506,10 @@ export function fire(p, targets, aim) {
   let best = null;
   let bestAngle = cone;
   const [ox, oy, oz] = origins[0];
+  // (the line from the gun to the point the crosshair is on, not the
+  // camera's own: beside and above him, its line passes over what is close)
+  const to = !vehicle && aim.at ? Math.hypot(aim.at[0] - ox, aim.at[1] - oy, aim.at[2] - oz) : 0;
+  if (to > 1) [dx, dy, dz] = [(aim.at[0] - ox) / to, (aim.at[1] - oy) / to, (aim.at[2] - oz) / to];
   for (const t of targets) {
     if (t.dead) continue;
     const tx = t.x - ox;
@@ -517,14 +529,52 @@ export function fire(p, targets, aim) {
     let uy = dy;
     let uz = dz;
     if (best) {
-      const tx = best.x - x;
+      // (at where it will be when the shot gets there, going as it is: one
+      // strafing at its range was past the shot's line before it arrived)
+      let tx = best.x - x;
       const ty = chest(best) - y;
-      const tz = best.z - z;
-      const d = Math.hypot(tx, ty, tz);
+      let tz = best.z - z;
+      let d = Math.hypot(tx, ty, tz);
+      for (let pass = 0; pass < 2; pass++) {
+        const t = d / SHOT.speed;
+        tx = best.x + (best.vx ?? 0) * t - x;
+        tz = best.z + (best.vz ?? 0) * t - z;
+        d = Math.hypot(tx, ty, tz);
+      }
       [ux, uy, uz] = [tx / d, ty / d, tz / d];
     }
     return { from: 'player', x, y, z, vx: ux * SHOT.speed, vy: uy * SHOT.speed, vz: uz * SHOT.speed, ttl: SHOT.ttl, damage: vehicle ? SHOT.vehicleDamage : SHOT.robotDamage };
   });
+}
+
+// The point the crosshair is on, written into `out`: along the camera's line
+// through it (`m`: the camera's world matrix, sixteen numbers, column-major
+// as three.js keeps it; `tan`: the tangent of half its field of view), as far
+// as whoever stands on that line, or `far` where nobody does. The crosshair
+// sits a little above the middle of the screen (game.css's .cyw-cross, at
+// 46%): CROSS, as a share of the half-height.
+export const CROSS = 0.08;
+export function crossPoint(out, m, tan, targets, far = 110) {
+  let dx = -m[8] + m[4] * CROSS * tan;
+  let dy = -m[9] + m[5] * CROSS * tan;
+  let dz = -m[10] + m[6] * CROSS * tan;
+  const len = Math.hypot(dx, dy, dz) || 1;
+  dx /= len;
+  dy /= len;
+  dz /= len;
+  let best = far;
+  for (const t of targets) {
+    if (t.dead) continue;
+    const along = (t.x - m[12]) * dx + (chest(t) - m[13]) * dy + (t.z - m[14]) * dz;
+    if (along < 3 || along > best) continue;
+    const y = m[13] + dy * along;
+    if (y < t.y - 1 || y > t.y + t.h + 1) continue;
+    if (Math.hypot(m[12] + dx * along - t.x, m[14] + dz * along - t.z) <= t.r + 1.5) best = along;
+  }
+  out[0] = m[12] + dx * best;
+  out[1] = m[13] + dy * best;
+  out[2] = m[14] + dz * best;
+  return out;
 }
 
 // Whether a segment passes through a standing cylinder; the t it enters at
@@ -605,6 +655,8 @@ export function hurtEnemy(e, amount) {
 // him again. It knows he's there when it comes (spawned on him).
 export const ENEMY_SENSES = createSenses({ sight: { range: 400, cone: -1, far: 0.3 }, hearing: { range: 200 }, memory: 7, intuition: 2.5 });
 
+const NO_STIMS = [];
+
 // `tokens` (lib/ai/squad's createTokens, the sim's): so many fire at once
 // (a `shot` each, held a moment); the rest advance and strafe
 export function stepEnemies(enemies, player, dt, world, rand = Math.random, tokens = null) {
@@ -612,6 +664,26 @@ export function stepEnemies(enemies, player, dt, world, rand = Math.random, toke
   const events = [];
   dt = Math.min(Math.max(dt, 0), MAX_DT);
   tokens?.audit(dt, (id) => enemies.some((o) => o.id === id && !o.dead));
+  // (where each was, to say after how fast it went: the guns lead by it)
+  for (const e of enemies) {
+    e.px = e.x;
+    e.pz = e.z;
+  }
+  stepEach(enemies, player, dt, world, rand, tokens, shots, events);
+  for (const e of enemies) {
+    e.vx = dt > 0 && !e.dead ? (e.x - e.px) / dt : 0;
+    e.vz = dt > 0 && !e.dead ? (e.z - e.pz) / dt : 0;
+  }
+  return { shots, events };
+}
+
+function stepEach(enemies, player, dt, world, rand, tokens, shots, events) {
+  // what there is to see and hear of him, the same for each of them: where
+  // he is, and his guns while they fire (their cooldown says so), which one
+  // that has lost him hears and comes to: the last of a wave stood behind a
+  // wall for good while he fired at the wall
+  const at = { x: player.x, y: player.y, z: player.z };
+  const about = { targets: [{ id: 'you', at, vel: { x: player.vx ?? 0, y: 0, z: player.vz ?? 0 }, hostile: true }], stims: player.cooldown > 0 && !player.dead ? [{ type: 'shot', at, radius: ENEMY_SENSES.hearing.range, from: 'you', loudness: 1 }] : NO_STIMS };
   for (const e of enemies) {
     if (e.dead) continue;
     const k = ENEMY_KINDS[e.kind];
@@ -622,7 +694,7 @@ export function stepEnemies(enemies, player, dt, world, rand = Math.random, toke
     e.me.pos.z = e.z;
     const eyeH = (e.h ?? k.h) * 0.75;
     const hisH = player.mode === 'vehicle' ? 1.5 : ROBOT.height * 0.6;
-    sense(ENEMY_SENSES, e.me, { targets: [{ id: 'you', at: { x: player.x, y: player.y, z: player.z }, vel: { x: player.vx ?? 0, y: 0, z: player.vz ?? 0 }, hostile: true }] }, dt, { seesThrough: (a, b) => segmentClear(world, a.x, a.y + eyeH, a.z, b.x, b.y + hisH, b.z) });
+    sense(ENEMY_SENSES, e.me, about, dt, { seesThrough: (a, b) => segmentClear(world, a.x, a.y + eyeH, a.z, b.x, b.y + hisH, b.z) });
     const b = belief(e.me, 'you');
     e.sees = Boolean(b?.visible);
     const sure = Boolean(b && (b.visible || e.me.now - b.seenAt <= ENEMY_SENSES.intuition));
@@ -685,7 +757,22 @@ export function stepEnemies(enemies, player, dt, world, rand = Math.random, toke
     }
     e.x += vx * dt;
     e.z += vz * dt;
-    resolve(world, e, e.r, e.h, ROBOT.step);
+    const wall = resolve(world, e, e.r, e.h, ROBOT.step);
+    // a wall square in the way of one closing in: along it, and the same
+    // way round its corners until it has been clear of it a while (pressed
+    // on, it stood at the wall's nearest point to him for good)
+    if (e.state === 'advance') {
+      if (wall) {
+        e.clear = 0;
+        if (-((dx / d) * wall.nx + (dz / d) * wall.nz) > 0.2) {
+          const side = (dx / d) * -wall.nz + (dz / d) * wall.nx;
+          if (!e.round) e.round = Math.abs(side) > 0.05 ? Math.sign(side) : e.dir;
+          e.x += -wall.nz * e.round * k.speed * dt;
+          e.z += wall.nx * e.round * k.speed * dt;
+          resolve(world, e, e.r, e.h, ROBOT.step);
+        }
+      } else if (e.round && (e.clear = (e.clear ?? 0) + dt) > 1.5) e.round = 0;
+    }
     e.y = world.floorAt(e.x, e.z, e.y + 1, ROBOT.step);
     e.cooldown -= dt;
     // (at what it believes: a guess goes where he isn't; and only with a
@@ -709,7 +796,6 @@ export function stepEnemies(enemies, player, dt, world, rand = Math.random, toke
       e.cooldown = k.cooldown * (0.8 + 0.4 * rand());
     }
   }
-  return { shots, events };
 }
 
 // A Decepticon in his other form: straight at Optimus and on past him (he
@@ -756,13 +842,18 @@ function drive(e, F, player, dt, world, d, shots, events, rand) {
 
 // ── Energon, people, bridges ──
 
-export function stepPickups(pickups, p) {
+// (`live`: which of them are there for the taking now, where not all are;
+// what comes back is not the caller's to change: with nothing taken, it is
+// the same empty list every time)
+const NOTHING = Object.freeze([]);
+export function stepPickups(pickups, p, live = null) {
   const reach = p.mode === 'vehicle' ? 5 : 4;
-  const got = [];
+  let got = NOTHING;
   for (const k of pickups) {
-    if (k.taken) continue;
+    if (k.taken || (live && !live(k))) continue;
     if (Math.hypot(k.x - p.x, k.z - p.z) <= reach && Math.abs((k.y ?? 0) - p.y) < 10) {
       k.taken = true;
+      if (got === NOTHING) got = [];
       got.push(k.id);
     }
   }

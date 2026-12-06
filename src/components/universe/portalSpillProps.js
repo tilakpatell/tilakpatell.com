@@ -128,7 +128,7 @@ export const PROPS = {
         [0.14, -0.2, 0.15],
         [-0.02, -0.42, 0.14],
         [-0.26, 0.36, 0.1],
-      ].map((at) => piece(new THREE.IcosahedronGeometry(0.05, 0), '#447a26', { at, line: 0 })),
+      ].map((at) => piece(new THREE.IcosahedronGeometry(0.05, 1), '#447a26', { at, line: 0 })),
     ]),
   // a blue box with a red button on it. Nobody should press it
   box: () =>
