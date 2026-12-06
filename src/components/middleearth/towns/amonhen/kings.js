@@ -165,6 +165,7 @@ export function helmGeos(seed = 1) {
     rim.push([Math.sin(a) * 0.41, 0.15 - dropAt(Math.abs(((a + Math.PI) % TAU) - Math.PI)), Math.cos(a) * 0.41 * 1.2]);
   }
   out.push(tube(rim, 0.032, 0.032, { seg: 72, radial: 5 }));
+  // faceted: the jewel on the helm’s brow, cut
   out.push(tf(new THREE.OctahedronGeometry(0.06, 0), { p: [0, 0.2, 0.5], s: [0.9, 1.25, 0.6] }));
   // the wings, each a feathered blade lying along the side of the cap
   const wing = [[0.0, 0.0], [0.03, 0.14], [0.02, 0.3], [-0.04, 0.44], [-0.14, 0.58], [-0.28, 0.68], [-0.25, 0.56], [-0.34, 0.58], [-0.29, 0.46], [-0.37, 0.46], [-0.3, 0.34], [-0.36, 0.32], [-0.27, 0.22], [-0.3, 0.17], [-0.2, 0.1], [-0.18, 0.0]];
@@ -427,6 +428,7 @@ export function king(K, { kind = 'standing', seed = 1 } = {}) {
     // the robe to his feet, the belt, his chest
     add(robeGeo([[1.02, 0.12], [1.0, 0.35], [0.92, 1.3], [0.84, 2.3], [0.78, 3.3], [0.74, 3.95], [0.72, 4.15], [0.001, 4.16]], { depth: 0.74, folds: 9, amp: 0.07, seed: 5, hem: 0.05, top: 4.0 }).scale(U, U, U).translate(...P(0, 0, 0)));
     add(lathe([[0.745, 3.98], [0.775, 4.02], [0.78, 4.22], [0.745, 4.26]], 28).scale(0.74 * U, U, U).translate(...P(0, 0, 0)));
+    // faceted: the jewel at his belt, cut
     add(tf(new THREE.OctahedronGeometry(0.14, 0), { p: P(0.6, 4.12, 0), s: [0.5 * U, U, U] }));
     add(robeGeo([[0.73, 4.1], [0.76, 4.5], [0.86, 5.0], [0.93, 5.45], [0.9, 5.78], [0.68, 6.0], [0.32, 6.12], [0.001, 6.14]], { depth: 0.64, folds: 5, amp: 0.02, seed: 6 }).scale(U, U, U).translate(...P(0, 0, 0)));
     // the cloak from his shoulders to the ground behind him

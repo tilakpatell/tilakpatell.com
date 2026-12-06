@@ -54,7 +54,7 @@ const smooth = (x) => {
 export function build({ road, heightAt, rt, weather, tier = 'high' }) {
   const group = new THREE.Group();
   group.name = 'stage:bree';
-  const material = wearParts(road.material({ vertexColors: true, flatShading: true }), { tier });
+  const material = wearParts(road.material({ vertexColors: true }), { tier });
   // the town kit on a wet night, as the Bree chapter has it (towns/bree/props.js’s createBreeKit)
   const town = createTownKit(road, rt?.gfx?.renderer ?? null);
   const { mats } = town;

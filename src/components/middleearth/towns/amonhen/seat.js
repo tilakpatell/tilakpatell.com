@@ -25,6 +25,7 @@ export function whiteTree(bk, mat, x0, y0, s, paint) {
   for (const sd of [-1, 0, 1]) add(tube([at(0, 0), at(-0.03, sd * 0.08), at(-0.06, sd * 0.16)], 0.025 * s, 0.01 * s, { seg: 2, radial: 4 }).translate(-0.02 * s, 0, 0));
   for (let i = 0; i < 7; i++) {
     const a = mix(-0.95, 0.95, i / 6);
+    // faceted: a star cut in the stone, its points in planes
     const st = new THREE.OctahedronGeometry(0.045 * s, 0);
     tf(st, { p: [x0 - d * 0.3, y0 + (0.86 + Math.cos(a) * 0.12) * s, Math.sin(a) * 0.36 * s], s: [0.45, 1, 1] });
     add(st);

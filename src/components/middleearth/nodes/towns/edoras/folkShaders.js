@@ -80,6 +80,7 @@ const rigPaint = (u, seed) => {
 const lambert = () =>
   new MeshLambertNodeMaterial({
     vertexColors: true,
+    // faceted: the host gallops in the vertex shader (rigMove, and the banners' wave), so each face's normal is taken from where it has moved; a stored one would not turn with a leg or ripple with the cloth
     flatShading: true,
     side: THREE.DoubleSide,
   });

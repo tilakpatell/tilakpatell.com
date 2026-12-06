@@ -21,6 +21,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { canvasTexture, hot } from '../../../../lib/three/stage3dNodes';
 import { fbm, makeCanvas, makeNoise, normalFromField, paintPixels, smooth } from '../../../../lib/paint';
 import { lathe, parts, rng, tube } from '../../shire/props';
+import { creased } from '../../../../lib/three/grain';
 import { createDoomKit } from '../doom/props';
 import { ease } from '../../creatures';
 import { ARCH, BRAZIERS, CASES, CORNERS, DAIS, DOORS, HALL_H, HORNS, LEAF, LECTERN, LIB, PILLARS, PIN, STAIR, STAIR_BASE, STAIR_DOOR, STAIR_LEN, THRONE, TOWER_H, WINDOWS, stairAngle, stairAt } from './layout';
@@ -1068,7 +1069,7 @@ function moth(K) {
 function pitGeos() {
   const rim = lathe([[1.25, -0.2], [1.2, 0.5], [1.0, 0.7], [0.92, 0.2], [0.9, -1.6]], 12);
   const glow = new THREE.CircleGeometry(0.92, 16).rotateX(-Math.PI / 2).translate(0, -1.4, 0);
-  return { rim: flat(rim), glow };
+  return { rim: creased(rim), glow };
 }
 // A felled tree, lying: a trunk and the stumps of its branches.
 function logGeo() {
@@ -1166,7 +1167,7 @@ export function createOrthancKit(renderer) {
     towerStone: M({ map: tex.stone, normalMap: tex.stoneN, color: 0x9a9ca8, roughness: 0.3, metalness: 0.35, envMap: stormEnv, envMapIntensity: 1.5 }),
     pinFloor: M({ map: tex.stone, color: 0x7a7c86, roughness: 0.25, metalness: 0.3, envMap: stormEnv, envMapIntensity: 1.4 }),
     stepStone: M({ map: tex.stone, color: 0x8a8c96, roughness: 0.4, metalness: 0.25, envMap: hallEnv, envMapIntensity: 1 }),
-    pitRim: M({ color: 0x1a1412, roughness: 0.95, flatShading: true }),
+    pitRim: M({ color: 0x1a1412, roughness: 0.95 }),
     pitGlow: new THREE.MeshBasicMaterial({ color: hot(0xff5a14, 2.6), fog: true }),
     log: M({ color: 0x3a2a1c, roughness: 0.95 }),
     banner: M({ map: tex.hand, roughness: 0.9, side: THREE.DoubleSide }),
