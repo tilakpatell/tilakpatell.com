@@ -73,15 +73,29 @@ export async function flyCheck({ a, b, relays, durable, base, check, waitFor }) 
   check(sa.cell === 'hoth/0,0' && sb.cell === 'hoth/5,5', `cells: Alpha ${sa.cell}, Bravo ${sb.cell}`);
   check(took[0] === 0 && took[1] === 0 && sa.peers === 0, `five cells apart for 6 s, no pose crosses (Alpha took ${took[0]}, Bravo ${took[1]})`);
 
-  // Bravo comes within a cell
+  // Bravo comes within a cell. Timed in a loop of its own, a tenth of a second a step:
+  // waitFor's steps are a second, so the time read was the steps taken, and two of
+  // them slowed by a busy runner's evaluations read 2.6 s for a crossing of 1.3. And
+  // each stage noted as it's seen: Bravo's own frame saying its new cell, the room
+  // carrying its pose to Alpha, Alpha's frame drawing its ship
+  const heard0 = (await stats(a)).room.poses;
   const t1 = Date.now();
-  await waitFor(async () => {
+  const at = { cell: null, heard: null, seen: null };
+  while (at.seen == null) {
+    if (Date.now() - t1 > 60000) throw new Error('timed out: Alpha sees Bravo a cell away');
     await hold(a, ...A);
     await hold(b, ...NEAR);
-    return (await stats(a)).peers > 0;
-  }, 60000, 'Alpha sees Bravo a cell away');
-  numbers.crossed = (Date.now() - t1) / 1000;
-  check(numbers.crossed <= 2.5, `Bravo at 1,1: Alpha sees their ship in ${numbers.crossed.toFixed(1)} s`);
+    const [sa1, sb1] = await Promise.all([stats(a), stats(b)]);
+    const t = (Date.now() - t1) / 1000;
+    if (at.cell == null && sb1.cell === 'hoth/1,1') at.cell = t;
+    if (at.heard == null && sa1.room.poses > heard0) at.heard = t;
+    if (sa1.peers > 0) at.seen = t;
+    else await sleep(100);
+  }
+  numbers.crossed = at.seen;
+  numbers.stages = at;
+  const stage = (v) => (v == null ? '–' : `${v.toFixed(1)} s`);
+  check(numbers.crossed <= 2.5, `Bravo at 1,1: Alpha sees their ship in ${numbers.crossed.toFixed(1)} s (Bravo says its cell at ${stage(at.cell)}, Alpha hears its pose at ${stage(at.heard)})`);
 
   numbers.two = await rate(a, b, { a: A, b: NEAR }, 5000);
   console.log(`ok   poses a second Alpha takes, two pilots: ${numbers.two.toFixed(1)}`);
