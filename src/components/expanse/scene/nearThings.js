@@ -29,7 +29,7 @@
 //   nearest `max` by the share of their reach, and every gargantuan within its mesh reach
 // latticeRow(sector, i) → a lattice thing's generator row (things.js's thingRow), kept with its sector
 // createNearThings(group, { drawers = {}, prepare = null, tier }) → { update(rows, camera, t, surfaceTime),
-//   solids() → [{ id, at, r, reach }], dispose() }
+//   warmLattice() for the launch pass, solids() → [{ id, at, r, reach }], dispose() }
 
 import * as THREE from 'three';
 import { SECTOR } from '../../../lib/space/address.js';
@@ -177,22 +177,28 @@ export function createNearThings(group, { drawers = {}, prepare = null, tier = '
   const s = new THREE.Vector3();
   const colour = new THREE.Color();
 
-  const meshFor = (kind, look) => {
+  const meshFor = (kind, look, warm = prepare) => {
     let m = meshes.get(kind);
     if (!m) {
       m = new THREE.InstancedMesh(shapeOf(kind), materialOf(kind, look, tier), max);
+      // Instance colour changes the shader; the launch must see the same variant that draws in flight.
+      if (kind === 'rock') m.setColorAt(0, colour.set(0xffffff));
       m.name = `things:${kind}`;
       m.count = 0;
       m.visible = false;
       m.frustumCulled = false;
       group.add(m);
       meshes.set(kind, m);
-      prepare?.(m);
+      warm?.(m);
     }
     return m;
   };
 
   return {
+    warmLattice() {
+      // The launch compiles even hidden meshes; empty pools add no draws in space.
+      for (const kind of ['rock', 'ice']) if (!drawers[kind]) meshFor(kind, look(kind), null);
+    },
     update(rows, camera, t, surfaceTime = t) {
       byKind.clear();
       for (const r of rows) {
