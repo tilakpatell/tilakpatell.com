@@ -83,6 +83,8 @@ What has landed here is recorded in [`landed/universe.md`](landed/universe.md), 
 
 ## Checks
 
+- For flight motion, `node scripts/map-flight-feel.mjs --fps 10 --json` checks chase lag at a chosen rate. `node scripts/flight-lattice-perf.mjs` times the two spatial queries at cruise and a sector corner. [Flight motion measurements](evidence/universe-flight-motion/README.md)
+
 Run `node scripts/phone-entry-check.mjs` against the running site to check phone entry and tablet access.
 
 ## The owner’s rules

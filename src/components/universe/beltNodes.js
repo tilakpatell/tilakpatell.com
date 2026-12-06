@@ -21,9 +21,10 @@
 
 import * as THREE from 'three';
 import { PointsNodeMaterial } from 'three/webgpu';
-import { clamp, floor, instancedBufferAttribute, length, positionView, screenDPR, smoothstep, uniform, uv, vec3 } from 'three/tsl';
+import { clamp, context, floor, highpModelViewMatrix, instancedBufferAttribute, length, positionView, screenDPR, smoothstep, uniform, uv, vec3 } from 'three/tsl';
 import { drawBelt } from './beltCells';
 import { beltSurfaces } from './beltDetail';
+import { DUST_BOX, flightDust } from './flightDust';
 import { BELT } from './layout';
 import { rng, rock as shape, rockMaterial } from '../../lib/three/rockNodes';
 import { smoothRock } from '../../lib/three/stone';
@@ -108,7 +109,9 @@ function dustMaterial(u, position, aSize) {
   const half = vec3(u.uBox.mul(0.5));
   const p = mod(position.sub(u.uCam).add(half), vec3(u.uBox)).sub(half);
   const vFade = smoothstep(u.uBox.mul(0.28), u.uBox.mul(0.5), length(p)).oneMinus().toVarying('vFade');
-  material.positionNode = p.add(u.uCam);
+  material.positionNode = p;
+  // Form the camera-relative matrix on the CPU before the translation is rounded.
+  material.contextNode = context({ modelViewMatrix: highpModelViewMatrix });
   // gl_PointSize, in the drawing buffer’s pixels (three’s sprite multiplies by the DPR again)
   material.sizeNode = clamp(aSize.mul(u.uDpr).mul(positionView.z.negate().reciprocal().mul(6)), 1, u.uDpr.mul(3)).div(screenDPR);
   const d = length(uv().sub(0.5));
@@ -121,27 +124,15 @@ function dustMaterial(u, position, aSize) {
 export function createDust({ small = false } = {}) {
   const rand = rng(42);
   const N = small ? 320 : 800;
-  const BOX = 14;
   const pos = new Float32Array(N * 3);
   const size = new Float32Array(N);
   for (let i = 0; i < N; i++) {
-    pos.set([(rand() - 0.5) * BOX, (rand() - 0.5) * BOX * 0.6, (rand() - 0.5) * BOX], i * 3);
+    pos.set([(rand() - 0.5) * DUST_BOX, (rand() - 0.5) * DUST_BOX * 0.6, (rand() - 0.5) * DUST_BOX], i * 3);
     size[i] = 0.6 + rand() * 1.4;
   }
-  const u = { uCam: uniform(new THREE.Vector3()), uBox: uniform(BOX), uDpr: uniform(1), uAmount: uniform(0) };
+  const u = { uCam: uniform(new THREE.Vector3()), uBox: uniform(DUST_BOX), uDpr: uniform(1), uAmount: uniform(0) };
   const mat = dustMaterial(u, instancedBufferAttribute(new THREE.InstancedBufferAttribute(pos, 3)), instancedBufferAttribute(new THREE.InstancedBufferAttribute(size, 1)));
   const points = new THREE.Sprite(mat);
   points.count = N;
-  points.frustumCulled = false;
-  points.visible = false;
-  return {
-    points,
-    // cam: the camera’s position in the dust’s parent; amount 0…1
-    update(cam, amount, dpr = 1) {
-      points.visible = amount > 0.01;
-      mat.uniforms.uAmount.value = amount;
-      mat.uniforms.uCam.value.copy(cam);
-      mat.uniforms.uDpr.value = dpr;
-    },
-  };
+  return flightDust(points);
 }

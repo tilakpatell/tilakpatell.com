@@ -8,6 +8,16 @@ import { inTrench, SHIP } from './ship';
 const LOOK_AHEAD = 2; // seconds for the pilot to act
 const SAMPLE = 1 / 8;
 
+// ship.js includes lift and vertical slip in vy once the ship has stepped.
+export function flightVelocity(ship, out) {
+  nose(ship, out);
+  const speed = ship.speed || 0;
+  out[0] = out[0] * speed + (ship.slip?.[0] ?? 0);
+  out[1] = ship.vy ?? out[1] * speed + (ship.slip?.[1] ?? 0) + (ship.lift ?? 0);
+  out[2] = out[2] * speed + (ship.slip?.[2] ?? 0);
+  return Math.hypot(out[0], out[1], out[2]);
+}
+
 export function createFlightPath() {
   const direction = [0, 0, 0];
   const course = { direction, danger: false };
@@ -16,12 +26,8 @@ export function createFlightPath() {
   let next = -Infinity;
 
   function read(ship, solids, time, collidable) {
-    nose(ship, direction);
-    const speed = ship.speed || 0;
-    const vx = direction[0] * speed + (ship.slip?.[0] ?? 0);
-    const vy = ship.vy ?? direction[1] * speed + (ship.slip?.[1] ?? 0) + (ship.lift ?? 0);
-    const vz = direction[2] * speed + (ship.slip?.[2] ?? 0);
-    const total = Math.hypot(vx, vy, vz);
+    const total = flightVelocity(ship, direction);
+    const [vx, vy, vz] = direction;
     if (total <= SHIP.crash) {
       course.danger = false;
       next = -Infinity;
