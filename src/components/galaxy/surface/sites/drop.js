@@ -197,13 +197,16 @@ export const SITES = {
     sky: sky('#6a9ad0', '#dce6ea', '#fff8e8', { clouds: { cover: 0.4, color: '#ffffff', shade: '#a8b4bc', scale: 0.6, speed: 0.005 } }),
     fog: { color: '#c8d4d8', density: 0.0012 },
     light: { sun: 2.6, sky: '#bcd0e4', ground: '#5a7040', ambient: 0.85 },
-    ground: { detail: 'grass', detailLook: { color: 0.7, normal: 0.6 }, seed: 104, layers: [{ type: 'swell', scale: 380, height: 8 }, { type: 'hills', scale: 150, height: 12 }, { type: 'ridges', scale: 280, height: 20 }, { type: 'mountains', from: 550, to: 2200, height: 620, scale: 900 }], palette: palette('#4e6a38', '#6a8446', '#8a8a82', '#7a8a52', { rockAt: 0.34, mark: '#3a4e28' }) },
+    ground: { detail: 'grass', detailLook: { color: 0.7, normal: 0.6 }, seed: 104, layers: [{ type: 'swell', scale: 380, height: 8 }, { type: 'hills', scale: 150, height: 12 }, { type: 'ridges', scale: 280, height: 20 }, { type: 'island', at: [-256, -199], r: 70, height: 40, core: 0.7, ragged: 0.08 }, { type: 'mountains', from: 550, to: 2200, height: 620, scale: 900 }], palette: palette('#4e6a38', '#6a8446', '#8a8a82', '#7a8a52', { rockAt: 0.34, mark: '#3a4e28' }) },
     grass: { h: [0.3, 0.6], w: 0.05, root: '#3a4e28', mid: '#5a7440', tip: '#90a866', dry: '#9a9a62', cover: 0.75, scale: 90, wind: 0.5 },
     weather: [],
     land: { at: [0, 0], yaw: 2 },
     places: [
       { id: 'capital', name: 'The capital', at: [240, -80], r: 80, flat: { r: 66 }, city: { plan: 'grid', r: 150, street: 10, block: 38, plaza: 48, kit: ['kestrohouse'], clutter: { kinds: ['crates'], n: 1 }, crowd: { kinds: ['villager'], n: 16, name: 'Kestro citizen', says: ['Kestro City’s been peaceful since the Empire came. Peaceful.', 'Papers, if the patrol asks. They always ask.'] }, traffic: { kind: 'airspeeder', n: 3, y: 20 } }, about: 'White towers stepped up the valley side, gardens on every terrace, and a garrison that never had to fire a shot. Iden Versio grew up here.', things: [{ kind: 'kestrotower', at: [0, -14] }, { kind: 'plaza', at: [0, 40], opts: { w: 50, d: 26, fountain: true } }] },
-      { id: 'falls', name: 'The falls', at: [-200, -150], r: 50, about: 'Where the river comes off the mountains in one long drop, and the mist off it waters the whole valley.', things: [{ kind: 'waterfall', at: [0, 0], yaw: 0.8, opts: { h: 40, w: 16, out: 8 } }] },
+      { id: 'falls', name: 'The falls', at: [-200, -150], r: 50, about: 'Where the river comes off the mountains in one long drop, and the mist off it waters the whole valley.', 
+        // (off the lip of a bluff of its own, the island layer above, 40 m down to the place: the prop hangs from its lip,
+        // and on the open meadow all of it hung under the ground)
+        things: [{ kind: 'waterfall', at: [-21.4, -18.7], yaw: 0.852, opts: { h: 40, w: 16, out: 26 } }] },
       { id: 'garrison', name: 'The garrison', at: [-120, 240], r: 46, flat: { r: 38 }, about: 'The Empire’s barracks on Vardos, proud of a world that never rebelled: until Operation Cinder came for it anyway.', things: [{ kind: 'bunker', at: [0, 0], yaw: 4.6, opts: { w: 20, d: 12 } }, { kind: 'turret', at: [18, 14], yaw: 4 }, { kind: 'pad', at: [-20, -14], opts: { r: 12 } }] },
     ],
     flora: { biome: 'plains', trees: true },
@@ -244,7 +247,8 @@ export const SITES = {
         things: [...ring(4, 22, 0.4).map(([x, z, yaw]) => ({ kind: 'game', model: EMPIRE.container, at: [x, z], yaw })), { kind: 'crates', at: [0, 0] }, { kind: 'fondorgantry', at: [-6, -30], yaw: 0.3, scale: 0.4 }, { kind: 'fondorgantry', at: [30, 12], yaw: 2.2, scale: 0.34 }] },
     ],
     scatter: [{ kind: 'rock', model: NATURE.stone, n: 50, within: [30, 560], scale: [0.6, 1.8], opts: { color: '#3e3c38' } }],
-    flora: { biome: 'tundra' },
+    // (a fifth of the biome's outcrops: 776 mossy forest boulders stood over a shipyard's grey gravel)
+    flora: { biome: 'tundra', density: 0.2 },
     skyships: [{ kind: 'destroyer', metres: 1600, at: [700, 520, 300], yaw: 1.6 }],
     things: [{ kind: 'game', model: EMPIRE.box, at: [12, -8], yaw: 0.8 }],
     life: [
