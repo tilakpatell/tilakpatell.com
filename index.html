@@ -52,8 +52,7 @@
         // whose rule this copies: its test keeps the two the same).
         var h = location.hash;
         var side = Math.min(screen.width || 0, screen.height || 0);
-        var letIn = /[?&]universe=on\b/.test(location.search + h) || (!/[?&]universe=off\b/.test(location.search + h) && sessionStorage.getItem('tp-universe-phone') === 'on');
-        var phone = !letIn && side > 0 && side < 600 && (/Android|iPhone|iPod|Mobile|Silk|Kindle|Opera Mini|IEMobile/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0);
+        var phone = side > 0 && side < 600 && (/Android|iPhone|iPod|Mobile|Silk|Kindle|Opera Mini|IEMobile/i.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0);
         var pick = localStorage.getItem('tp-start');
         // door: begin
         var doorFor = function (v) {
@@ -69,8 +68,7 @@
         // door: end
         var door = doorFor({ seen: localStorage.getItem('tp-intro'), start: pick === '"home"' ? 'home' : pick === '"universe"' ? 'universe' : null, phone: phone, hash: h, scripted: navigator.webdriver });
         if (INTRO[door]) document.documentElement.dataset.intro = INTRO[door];
-        // (a phone's own front door is components/handheld's)
-        else if (door === 'classic' && !phone) history.replaceState(null, '', location.pathname + location.search + '#/home');
+        else if (door === 'classic') history.replaceState(null, '', location.pathname + location.search + '#/home');
         // The pages that are pages (src/lib/pages.js, whose list this copies:
         // its test holds the two the same): marked before anything paints, so
         // a wide screen's larger type is there from the first frame.

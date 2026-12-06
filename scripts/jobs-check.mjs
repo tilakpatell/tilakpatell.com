@@ -3,18 +3,17 @@
 // jobPlay.js) and of your feet on the ground there. With the dev server up
 // (npx vite --port 5173):
 //   OUT=/tmp/shots node scripts/jobs-check.mjs [world ...]   (JOB=race: the job to take, else a bounty;
-//   BASE=http://127.0.0.1:5173 for a server on that address; PHONE=1: a touch phone, 390 × 844, let into
-//   the worlds with ?universe=on, as lib/handheld has it; TABLET=1: a touch tablet, 744 × 1133, which the site lets in;
+//   BASE=http://127.0.0.1:5173 for another server; TABLET=1 for a 744 × 1133 touch tablet.
 //   MEASURE=1: the random numbers seeded, and at the landing and by what's found out there the draw calls, the
 //   triangles, six seconds' median and worst frame and the HUD's writes to the page a frame)
 // For each world it lands in free roam, waits till you're walking, and
 // checks you stand on the ground at the ship and that the note of a new
-// board is up; opens the board with J (the note's own tap on a phone: it
+// board is up; opens the board with J (the note's own tap on a tablet: it
 // opens at the jobs, under the world's quests) and reads it: three jobs and
 // one more from further out where the ground has no edge, each saying how
 // far and which way, Close in view, the keys on its first row; takes a job
-// by its number (a tap on a phone) and checks the line for it says how far
-// and its mark is on the compass, and on a phone that nothing of the HUD
+// by its number (a tap on a tablet) and checks the line for it says how far
+// and its mark is on the compass, and on a tablet that nothing of the HUD
 // lies under the stick or the thumbs; finishes it a step at a time through
 // the scene's dev hook, and checks it's paid, counted to your standing and
 // a new board comes up; puts you 200 m out and checks you stand on the
@@ -29,8 +28,7 @@ const worlds = process.argv.slice(2).length ? process.argv.slice(2) : ['lothal']
 const want = process.env.JOB ?? 'bounty';
 const base = process.env.BASE ?? 'http://localhost:5173';
 const tablet = Boolean(process.env.TABLET);
-const phone = Boolean(process.env.PHONE) || tablet; // (a touch screen: taps, and the thumbs measured)
-const tag = tablet ? '-tablet' : phone ? '-phone' : '';
+const tag = tablet ? '-tablet' : '';
 const ON = 0.15; // m: as near the ground as standing on it is
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const problems = [];
@@ -40,7 +38,7 @@ const check = (ok, what) => {
 };
 
 for (const world of worlds) {
-  const ctx = await browser.newContext(tablet ? { viewport: { width: 744, height: 1133 }, hasTouch: true, isMobile: true } : phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 720 } });
+  const ctx = await browser.newContext(tablet ? { viewport: { width: 744, height: 1133 }, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 720 } });
   await ctx.addInitScript(() => {
     window.localStorage.setItem('tp-intro', '1');
     window.localStorage.setItem('tp-start', '"universe"');
@@ -49,7 +47,6 @@ for (const world of worlds) {
     // (the 3D without the gate's asking, and in software: scripts/galaxy-check.mjs's)
     window.localStorage.setItem('tp-worlds', JSON.stringify('load'));
     window.localStorage.setItem('tp-software', JSON.stringify('on'));
-    window.localStorage.setItem('tp-galaxy-mode-ask', JSON.stringify('never')); // (free roam, without the battle menu over the view)
   });
   if (process.env.MEASURE)
     await ctx.addInitScript(() => {
@@ -59,7 +56,7 @@ for (const world of worlds) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
-  await page.goto(`${base}/?quality=low&calibrate=off&software=on${phone ? '&universe=on' : ''}#/galaxy/${world}/surface?mode=free`, { waitUntil: 'domcontentloaded' });
+  await page.goto(`${base}/?quality=low&calibrate=off&software=on#/galaxy/${world}/surface?mode=free`, { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /Play anyway/ }).click({ timeout: 60000 }).catch(() => {});
   const walking = await page
     .waitForFunction(() => document.querySelector('.surface-page')?.dataset.phase === 'walk', null, { timeout: 1500000, polling: 1000 })
@@ -74,7 +71,7 @@ for (const world of worlds) {
   const cue = await page.evaluate(() => document.querySelector('.surface-jobs-cue')?.textContent ?? null);
   await page.screenshot({ path: `${out}/jobs-${world}${tag}-landed.png` });
   // (on a touch screen the note is the button for the board, while it's up: tapped now)
-  if (phone) {
+  if (tablet) {
     await page.locator('.surface-jobs-cue').tap({ timeout: 4000 }).catch(() => {});
     await page.waitForTimeout(600);
     check(await page.evaluate(() => Boolean(document.querySelector('.surface-list li[data-job]'))), `${world}: a tap on the note opens the board`);
@@ -115,9 +112,9 @@ for (const world of worlds) {
   const atShip = await ground();
   check(Math.abs(atShip) <= ON, `${world}: on the ground at the ship (${atShip} m)`);
 
-  // the note that a board is up, and the board: J opens the list at it (on a phone, the note's own tap)
+  // the note that a board is up, and the board: J opens the list at it (on a tablet, the note's own tap)
   check(/Jobs · \d on the board/.test(cue ?? ''), `${world}: the note of a new board (${cue})`);
-  if (phone) {
+  if (tablet) {
     // (open from the note's tap; else by J's own event, as the menu's Jobs does it)
     if (!(await page.evaluate(() => Boolean(document.querySelector('.surface-list'))))) await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j' })));
   } else {
@@ -145,7 +142,7 @@ for (const world of worlds) {
   check(board.jobs.every((j) => /\d (m|km) [a-z-]+$/.test(j.far)), `${world}: each says how far and which way (${board.jobs.map((j) => j.far).join(', ')})`);
   check(board.inView, `${world}: J opens the list at the jobs`);
   check(board.close, `${world}: Close is in view`);
-  if (!phone) check(board.keys, `${world}: the keys are on the board`);
+  if (!tablet) check(board.keys, `${world}: the keys are on the board`);
   check(/^Stranger on|on .+/.test(board.standing), `${world}: the board says where you stand (${board.standing})`);
   await page.screenshot({ path: `${out}/jobs-${world}${tag}-board.png` });
 
@@ -153,7 +150,7 @@ for (const world of worlds) {
   const pick = board.jobs.find((j) => j.job === want) ?? board.jobs.find((j) => j.job === 'bounty') ?? board.jobs[0];
   if (pick) {
     const doneWas = await page.evaluate((w) => JSON.parse(window.localStorage.getItem('tp-galaxy-jobs') ?? '{}')[w] ?? 0, world);
-    if (phone) await page.locator(`.surface-list li[data-job="${pick.job}"] button`).tap();
+    if (tablet) await page.locator(`.surface-list li[data-job="${pick.job}"] button`).tap();
     else await page.keyboard.press(String(board.jobs.indexOf(pick) + 1));
     await page.waitForTimeout(3000);
     const taken = await page.evaluate(() => window.__surfaceDo('debug').quest?.id ?? null);
@@ -167,7 +164,7 @@ for (const world of worlds) {
       return Boolean(a && b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom);
     });
     check(!over, `${world}: the line for it is clear of the compass`);
-    if (phone) {
+    if (tablet) {
       // (nothing of the HUD under the stick or the thumbs)
       const under = await page.evaluate(() => {
         const rect = (el) => el.getBoundingClientRect();
@@ -198,12 +195,12 @@ for (const world of worlds) {
     await page.screenshot({ path: `${out}/jobs-${world}${tag}-paid.png` });
     const doneNow = await page.evaluate((w) => JSON.parse(window.localStorage.getItem('tp-galaxy-jobs') ?? '{}')[w] ?? 0, world);
     check(doneNow === doneWas + 1, `${world}: counted to your standing (${doneWas} → ${doneNow})`);
-    if (phone) await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j' })));
+    if (tablet) await page.evaluate(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j' })));
     else await page.keyboard.press('j');
     await page.waitForTimeout(800);
     const next = await page.evaluate(() => [...document.querySelectorAll('.surface-list li[data-job]')].map((li) => li.querySelector('b')?.lastChild?.textContent));
     check(next.length >= 3, `${world}: a new board (${next.join(', ')})`);
-    if (phone) await page.locator('.surface-list-close').tap();
+    if (tablet) await page.locator('.surface-list-close').tap();
     else await page.keyboard.press('Escape');
   }
 

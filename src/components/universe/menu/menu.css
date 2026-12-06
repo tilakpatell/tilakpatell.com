@@ -41,12 +41,6 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
 .fm-look .hud-prompt:hover, .fm-look .hud-prompt:focus-visible { border-color: var(--hud-accent); }
 /* (put away while the menu's open: it has all of it) */
 body:has(.hud-pause) .fm-look { display: none; }
-/* with a mouse, Rick's portal gun is its key (P, on the Help tab) and the
-   guide's corner its key (?, and Help's button); a touch screen keeps both */
-@media (pointer: fine) {
-  .universe-page[data-quiet] .universe-portalgun { display: none; }
-}
-
 /* Below the flight menu and the standalone chart, above the live HUD. */
 .flight-backdrop { position: fixed; inset: 0; z-index: var(--z-sheet); pointer-events: none; }
 .flight-backdrop > .world-snapshot { background: #030509; }

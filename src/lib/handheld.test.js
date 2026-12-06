@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { BIG_SCREEN_EVENT, LET_IN_KEY, PHONE_UA, SHORT_SIDE, handheld, isHandheld, openBigScreen, readLetIn, resetHandheld } from './handheld';
+import { BIG_SCREEN_EVENT, SHORT_SIDE, handheld, isHandheld, openBigScreen } from './handheld';
 
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const PIXEL = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
@@ -37,51 +38,23 @@ describe('telling a phone from everything bigger', () => {
   });
 });
 
-describe('letting a phone into the universe for a visit', () => {
-  it('reads the address first, then what was kept', () => {
-    expect(readLetIn('?universe=on')).toBe(true);
-    expect(readLetIn('', '#/galaxy?universe=on')).toBe(true);
-    expect(readLetIn('?universe=off', '', 'on')).toBe(false);
-    expect(readLetIn('', '', 'on')).toBe(true);
-    expect(readLetIn('', '', null)).toBe(false);
-  });
-});
+const phone = {
+  navigator: { userAgent: IPHONE, maxTouchPoints: 5 },
+  matchMedia: () => ({ matches: true }),
+  screen: { width: 390, height: 844 },
+};
+const oldSession = { getItem: (key) => key === 'tp-universe-phone' ? 'on' : null };
 
 describe('this device', () => {
-  const store = new Map();
-  const phone = (search = '', hash = '') => ({
-    location: { search, hash },
-    navigator: { userAgent: IPHONE, maxTouchPoints: 5 },
-    matchMedia: () => ({ matches: true }),
-    screen: { width: 390, height: 844 },
-    sessionStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) },
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    store.clear();
-    resetHandheld();
-  });
+  afterEach(() => vi.unstubAllGlobals());
 
-  it('is a phone, looked at once', () => {
-    vi.stubGlobal('window', phone());
+  it('keeps a phone on Classic in either orientation, including old links and sessions', () => {
+    for (const [search, hash] of [['?universe=on', '#/'], ['', '#/galaxy?universe=on'], ['', '#/universe']]) {
+      vi.stubGlobal('window', { ...phone, location: { search, hash }, sessionStorage: oldSession });
+      expect(handheld()).toBe(true);
+    }
+    vi.stubGlobal('window', { ...phone, screen: { width: 844, height: 390 } });
     expect(handheld()).toBe(true);
-    // (landscape: the short side is the same)
-    resetHandheld();
-    vi.stubGlobal('window', { ...phone(), screen: { width: 844, height: 390 } });
-    expect(handheld()).toBe(true);
-  });
-
-  it('keeps ?universe=on for the rest of the visit', () => {
-    vi.stubGlobal('window', phone('?universe=on'));
-    expect(handheld()).toBe(false);
-    expect(store.get(LET_IN_KEY)).toBe('on');
-    resetHandheld();
-    vi.stubGlobal('window', phone());
-    expect(handheld()).toBe(false);
-    resetHandheld();
-    vi.stubGlobal('window', phone('?universe=off'));
-    expect(handheld()).toBe(true);
-    expect(store.has(LET_IN_KEY)).toBe(false);
   });
 
   it('is never a phone where there is no window', () => {
@@ -101,14 +74,28 @@ describe('this device', () => {
   });
 });
 
-// index.html's first script decides before anything loads (no intro on a
-// phone), with its own copy of the rule: the same numbers, the same names.
-describe('index.html’s copy of the rule', () => {
+// The first paint runs before modules load. Exercise its decision, including
+// a returning visitor's old override, against the actual browser classifier.
+describe('index.html’s first paint', () => {
   const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
-  it('has the same short side, phone names and key', () => {
-    expect(html).toContain(`< ${SHORT_SIDE}`);
-    expect(html).toContain(`/${PHONE_UA.source}/i`);
-    expect(html).toContain(`'${LET_IN_KEY}'`);
-    expect(html).toContain('universe=on');
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  it('opens Classic on phones and leaves the welcome for larger screens', () => {
+    for (const device of [phone, { ...phone, screen: { width: 844, height: 390 } }, { ...phone, screen: { width: 600, height: 800 } },
+      { ...phone, screen: { width: 480, height: 720 }, navigator: { userAgent: WINDOWS }, matchMedia: () => ({ matches: false }) }]) {
+      const dataset = {};
+      const history = { replaceState: vi.fn() };
+      const location = { search: '?universe=on', hash: '#/', pathname: '/' };
+      runInNewContext(script, {
+        ...device, window: device, location, history,
+        document: { documentElement: { dataset } }, localStorage: { getItem: () => null }, sessionStorage: oldSession,
+      });
+      if (handheld(device)) {
+        expect(history.replaceState).toHaveBeenCalledWith(null, '', '/?universe=on#/home');
+        expect(dataset.intro).toBeUndefined();
+      } else {
+        expect(history.replaceState).not.toHaveBeenCalled();
+        expect(dataset.intro).toBe('1');
+      }
+    }
   });
 });
