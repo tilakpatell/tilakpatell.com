@@ -842,13 +842,18 @@ function drive(e, F, player, dt, world, d, shots, events, rand) {
 
 // ── Energon, people, bridges ──
 
-export function stepPickups(pickups, p) {
+// (`live`: which of them are there for the taking now, where not all are;
+// what comes back is not the caller's to change: with nothing taken, it is
+// the same empty list every time)
+const NOTHING = Object.freeze([]);
+export function stepPickups(pickups, p, live = null) {
   const reach = p.mode === 'vehicle' ? 5 : 4;
-  const got = [];
+  let got = NOTHING;
   for (const k of pickups) {
-    if (k.taken) continue;
+    if (k.taken || (live && !live(k))) continue;
     if (Math.hypot(k.x - p.x, k.z - p.z) <= reach && Math.abs((k.y ?? 0) - p.y) < 10) {
       k.taken = true;
+      if (got === NOTHING) got = [];
       got.push(k.id);
     }
   }
