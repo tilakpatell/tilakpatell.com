@@ -39,6 +39,7 @@ import { blocksOf } from './cityBlocks.js';
 
 const GAP = 1.5; // metres between a building and its lot's edge
 const KERB = 1; // metres a lamp stands in from the street's edge
+export const APART = 3; // metres between two pieces of a pavement's clutter
 
 const pick = (rand, list) => {
   const total = list.reduce((s, k) => s + (k.weight ?? 1), 0);
@@ -216,14 +217,23 @@ export function cityOf(spec, { seed = 1 } = {}) {
     lots = g.things.length;
     for (const s of g.streets) paving.push({ a: s.from, b: s.to, w: street });
     if (lampKind) for (const s of g.streets) lampsAlong(s.from, s.to, { kind: lampKind, every, side: street / 2 - KERB }, [...keep, { at: [0, 0], r: plaza }], out);
-    // clutter at the blocks' corners, on the pavement
+    // clutter at the blocks' corners, on the pavement; a piece that would
+    // stand through one laid already is left out (each picks one of four
+    // corners and a few metres along it, and two of a block's would land
+    // within a metre: stalls through stalls on Jedha). The dice are thrown
+    // as they always were, so nothing else in the city moves.
+    const laid = [];
     for (const [bx, bz] of g.blocks)
       for (let i = 0; i < (spec.clutter?.n ?? 2); i++) {
         const kinds = spec.clutter?.kinds ?? ['crates', 'barrels'];
         const c = [rand() < 0.5 ? -1 : 1, rand() < 0.5 ? -1 : 1];
         const x = bx + c[0] * (g.half + 0.8);
         const z = bz + c[1] * (g.half - 2 - rand() * 6);
-        if (clearOf(keep, x, z, 1.5)) out.push({ kind: kinds[Math.floor(rand() * kinds.length)], at: [x, z], yaw: rand() * Math.PI * 2, city: true });
+        if (!clearOf(keep, x, z, 1.5)) continue;
+        const piece = { kind: kinds[Math.floor(rand() * kinds.length)], at: [x, z], yaw: rand() * Math.PI * 2, city: true };
+        if (!clearOf(laid, x, z, 0)) continue;
+        laid.push({ at: piece.at, r: APART });
+        out.push(piece);
       }
     // walkers round blocks, on the pavement; craft over a loop of streets
     const loop = (bx, bz, h) => [

@@ -194,10 +194,20 @@ const onFloor = (f, x, z) => {
   return Math.abs(dx * c - dz * s) <= f.hw && Math.abs(dx * s + dz * c) <= f.hd;
 };
 
+// Lava is not waded: a world's `crust` is its lava's level, and what stands
+// where the land dips under it stands on its skin, CRUST metres in (the
+// glow round the ankles). The lake's bed was walked like any ground, under
+// the glowing plane with the camera beneath it (Sullust's lake, Mustafar's
+// rivers); turning lava into a wall instead would cut Mustafar's fortress
+// and its camp off from the landing, which only its channels join.
+export const CRUST = 0.12;
+
 // The height of what you'd stand on at (x, z), coming down from `y`: the
 // land, or the highest floor there that isn't over your head
 export function groundAt(world, x, z, y = Infinity, step = WALK.step) {
   let g = world.heightAt(x, z);
+  // (lava has a skin: nobody goes under it, CRUST)
+  if (world.crust != null && g < world.crust - CRUST) g = world.crust - CRUST;
   if (world.floors)
     for (const f of world.floors) if (!f.off && f.y <= y + step && f.y > g && onFloor(f, x, z)) g = f.y;
   return g;

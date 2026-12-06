@@ -80,7 +80,7 @@ import { createJobs } from './jobPlay';
 import { jobsOn } from './jobs';
 import { laidOn, regionsAround, waysideAt } from './wayside';
 import { createFinds } from './finds';
-import { PIN, farOf, parts, say as sayMark, wayMark } from './compassBar';
+import { PIN, RANK, crowded, farOf, parts, say as sayMark, wayMark, widthOf } from './compassBar';
 import { createMarks, groundBuild, groundGeometry, groundMaterial, groundMesh } from './ground';
 import { lavaFilm } from './lavaFilm';
 import { floatPose } from './floats';
@@ -491,6 +491,8 @@ export async function create(canvas, ctx) {
     water: wade,
     // (how deep the water can be before you're turned back: the lagoon on Kashyyyk)
     wadeMax: wade != null ? site.water.wadeMax : undefined,
+    // (lava is stood on, not walked under: walker.js's CRUST)
+    crust: site.water?.kind === 'lava' && !site.noGround ? site.water.level : undefined,
   };
   const weather = reduced ? null : createWeather(site, { small });
   if (weather) scene.add(weather.group);
@@ -3359,6 +3361,10 @@ export async function create(canvas, ctx) {
     m.style[key] = v;
   };
   let compassMarks = [];
+  // (the marks on the bar this frame, for which give way where two would be
+  // written over each other: compassBar.js's crowded; a pool, so a frame makes none)
+  const onBar = [];
+  const gave = new WeakMap();
   function compass() {
     const el = props.compass?.current;
     if (!el) return;
@@ -3370,6 +3376,7 @@ export async function create(canvas, ctx) {
     const p = me().st;
     const span = Math.PI * 0.75; // the bar's half-width, in radians
     let questFar = ''; // (how far what you're on is, for the page's line of it: props.far)
+    let marked = 0;
     for (const m of compassMarks) {
       const id = m.dataset.id;
       let at;
@@ -3417,9 +3424,30 @@ export async function create(canvas, ctx) {
       const x = (-(pinned ? Math.max(-span * PIN, Math.min(span * PIN, a)) : a) / span) * 0.5 * compassW;
       setStyle(m, 'transform', `translateX(${x.toFixed(1)}px)`);
       setStyle(m, 'opacity', pinned ? '1' : on ? (1 - (Math.abs(a) / span) ** 3).toFixed(2) : '0');
-      const far = farOf(m, Math.hypot(at[0] - p.x, at[1] - p.z));
+      const metresOff = Math.hypot(at[0] - p.x, at[1] - p.z);
+      const far = farOf(m, metresOff);
       sayMark(parts(m).d, far);
       if (pinned) questFar = far;
+      if (pinned || on) {
+        const e = (onBar[marked] ??= { m: null, x: 0, w: 0, rank: 0, far: 0, gives: false });
+        e.m = m;
+        e.x = x;
+        e.w = widthOf(parts(m).b?.textContent ?? id, far);
+        e.rank = pinned ? RANK.quest : id === 'ship' ? RANK.ship : id.length === 1 ? RANK.point : RANK.place;
+        e.far = metresOff;
+        marked++;
+      } else if (gave.get(m)) {
+        gave.set(m, false);
+        m.removeAttribute('data-crowded');
+      }
+    }
+    crowded(onBar, marked);
+    for (let i = 0; i < marked; i++) {
+      const e = onBar[i];
+      if (Boolean(gave.get(e.m)) === e.gives) continue;
+      gave.set(e.m, e.gives);
+      if (e.gives) e.m.setAttribute('data-crowded', '');
+      else e.m.removeAttribute('data-crowded');
     }
     sayMark(props.far?.current, questFar);
   }

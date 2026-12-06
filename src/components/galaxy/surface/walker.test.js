@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPress } from '../../../lib/press';
-import { WALK, blocked, createSolids, drops, groundAt, pushOut, ride, rider, shoreStep, tooDeep, walk, walker } from './walker';
+import { CRUST, WALK, blocked, createSolids, drops, groundAt, pushOut, ride, rider, shoreStep, tooDeep, walk, walker } from './walker';
 
 const flat = (h = 0, extra = {}) => ({ heightAt: () => h, normalAt: () => [0, 1, 0], reach: 500, ...extra });
 const run = (s, input, secs, world, fn = walk) => {
@@ -353,6 +353,25 @@ describe("a step that isn't yours (a person's, a creature's)", () => {
     // (a world with no floors, or none there, has land to walk down: never)
     expect(drops(flat(0), { x: 0, z: 0 }, 1, 0)).toBe(false);
     expect(drops({ heightAt: (x) => -x * 3, floors: [] }, { x: 0, z: 0 }, 1, 0)).toBe(false);
+  });
+});
+
+describe('lava', () => {
+  // (a lake's bed 6 m under the lava, the shore at x ≥ 0)
+  const world = flat(0, { heightAt: (x) => (x < 0 ? -6 : 1), crust: 0 });
+
+  it('has a skin: the ground under it is its surface, the glow round the ankles', () => {
+    expect(groundAt(world, -10, 0)).toBeCloseTo(-CRUST);
+    expect(groundAt(world, 10, 0)).toBe(1);
+    expect(groundAt(flat(-6), -10, 0)).toBe(-6); // (a world without lava: the land as it is)
+  });
+
+  it('is walked on, not under: out over the lake you stay at its surface', () => {
+    const s = walker(2, 0, 1, 0);
+    run(s, { x: 0, y: 1, heading: -Math.PI / 2 }, 4, world);
+    expect(s.x).toBeLessThan(-4);
+    expect(s.y).toBeGreaterThanOrEqual(-CRUST - 1e-6);
+    expect(s.y).toBeLessThan(0.2);
   });
 });
 
