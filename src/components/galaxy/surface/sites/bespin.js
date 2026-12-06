@@ -199,7 +199,8 @@ export const SITE = {
       back: [-81, 99],
       inside: {
         build: 'dininginside',
-        spawn: [0, 12.5],
+        // (3 m in from the door behind you: the camera has the room to stand there)
+        spawn: [0, 10.5],
         yaw: Math.PI,
         exit: { at: [0, 13.6], r: 1.6 },
         bounds: [14, 14, 7],
@@ -222,11 +223,13 @@ export const SITE = {
       back: [68, -94],
       inside: {
         build: 'carboninside',
-        spawn: [0, 13],
+        spawn: [0, 11.5],
         yaw: Math.PI,
         exit: { at: [0, 15], r: 1.8 },
         bounds: [17, 17, 12],
-        rooms: [[0, 0, 17, 17, -3, 12, true]],
+        // (the wall is 16 m out and the ceiling 11 up, props/insideBespin.js: the
+        // camera keeps inside both, and before the way in's bright plane)
+        rooms: [[0, 0, 16, 16, -3, 11, true]],
         light: { sky: '#ff6a3a', ground: '#1a0e0c', ambient: 0.5, fog: '#1a0c0a', density: 0.02 },
         lamps: [[0, 7, 0, '#ff5a2a', 70, 30], [-10, 6, -8, '#ff8a4a', 30, 18], [10, 6, -8, '#ff8a4a', 30, 18], [0, 5, 12, '#ffb080', 24, 14]],
       },
@@ -246,7 +249,7 @@ export const SITE = {
       back: [-130, 59],
       inside: {
         build: 'reactorinside',
-        spawn: [0, 19.5],
+        spawn: [0, 18],
         yaw: Math.PI,
         exit: { at: [0, 21.6], r: 1.6 },
         bounds: [20, 24, 30],
@@ -268,11 +271,12 @@ export const SITE = {
       back: [-20, -106],
       inside: {
         build: 'corridorinside',
-        spawn: [0, 27],
+        spawn: [0, 25],
         yaw: Math.PI,
         exit: { at: [0, -27.5], r: 1.8 },
         bounds: [6, 30, 4.5],
-        rooms: [[0, 0, 3.2, 30, 0, 4.5]],
+        // (its end walls stand at ±29: the camera keeps this side of them)
+        rooms: [[0, 0, 3.2, 28.9, 0, 4.5]],
         light: { sky: '#ffe0c0', ground: '#6a5a58', ambient: 0.75, fog: '#4a3c3a', density: 0.012 },
         lamps: [[0, 3.8, 22, '#ffe0a0', 26, 16], [0, 3.8, 3, '#ffe0a0', 26, 16], [0, 3.8, -16, '#ffe0a0', 26, 16], [0, 3.8, -27, '#ffd0b0', 20, 10]],
       },

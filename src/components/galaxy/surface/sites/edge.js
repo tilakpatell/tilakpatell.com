@@ -176,11 +176,16 @@ export const SITES = {
           rv: [['walt', 'Look at that colour. That’s iron, Jesse. And sulphur.'], ['jesse', 'It’s so beautiful it’s kind of messed up, yo.']],
         },
         things: [
-          { kind: 'lavafall', at: [-79, 6], yaw: Math.PI / 2, abs: true, y: 32.6, opts: { w: 24, h: 31, bend: 1.4 } },
-          { kind: 'lavafall', at: [-94, -30], yaw: 2.2, abs: true, y: 34, opts: { w: 18, h: 32, bend: 1.2 } },
-          { kind: 'lavafall', at: [-90, 44], yaw: 0.9, abs: true, y: 34.5, opts: { w: 16, h: 32, bend: 1.2 } },
+          // (each on a stretch of the rim that is level across its width,
+          // turned down the slope there and leaning out its run to the lake
+          // at the foot: sheer, they fell inside the butte's sides)
+          { kind: 'lavafall', at: [-79, 6], yaw: Math.PI / 2, abs: true, y: 33.6, opts: { w: 24, h: 32, bend: 1.4, lean: 9 } },
+          { kind: 'lavafall', at: [-104, -37], yaw: 2.47, abs: true, y: 33.8, opts: { w: 18, h: 32, bend: 1.2, lean: 13 } },
+          { kind: 'lavafall', at: [-90, 39], yaw: 0.97, abs: true, y: 33.6, opts: { w: 16, h: 33, bend: 1.2, lean: 14 } },
           { kind: 'smoke', at: [-70, 0], abs: true, y: 4, solid: false, opts: { h: 90, n: 10, color: '#4a3a34', spread: 1.4 } },
         ],
+        // (the south fall's pool: the shore there stood at the lava's own level)
+        pits: [{ at: [-90, -54], r: 9, depth: 4 }],
       },
       {
         id: 'camp',
@@ -199,6 +204,16 @@ export const SITES = {
           { kind: 'crates', at: [8, -6], opts: { color: '#5a4636' } },
           { kind: 'crates', at: [-10, 8], opts: { color: '#5a4636' } },
           { kind: 'fire', at: [0, 2] },
+          // (a camp, not two crates by a fire: hide tents round it, turned to
+          // the fire, the day's take in a smelting bucket and a slag
+          // container, the facility's own kinds)
+          { kind: 'tent', at: [-9, -9], yaw: 0.75, opts: { r: 2.8, h: 3.4, color: '#3a2e28' } },
+          { kind: 'tent', at: [10, -10], yaw: -0.7, opts: { r: 2.4, h: 3, color: '#42322a' } },
+          { kind: 'tent', at: [13, 9], yaw: -2.1, opts: { r: 2.6, h: 3.2, color: '#352a26' } },
+          { kind: 'smeltbucket', model: 'game:objects/props/objectsets/sullust/bucketsmelting_xl_01/bucketsmelting_xl_bucket_01_mesh', at: [-18, -2], yaw: 0.9 },
+          { kind: 'minecontainer', model: 'game:objects/props/objectsets/sullust/containersullustan_xl_01/containersullustan_xl_01_mesh', at: [2, 18], yaw: 1.9 },
+          { kind: 'barrel', at: [4, -7], yaw: 0.4 },
+          { kind: 'barrel', at: [5.1, -6.4], yaw: 1.3 },
         ],
       },
     ],
@@ -214,6 +229,8 @@ export const SITES = {
           yaw: Math.PI,
           exit: { at: [0, 9.9], r: 2.2 },
           bounds: [11, 11, 7.4],
+          // (a round room: the camera keeps inside its wall, not the square round it)
+          rooms: [[0, 0, 11, 11, 0, 7.4, true]],
           light: { sky: '#7a3a2a', ground: '#ff6a2a', ambient: 0.95, fog: '#1e0e0a', density: 0.02 },
           lamps: [[0, 6.5, 0, '#ffb070', 40, 28], [0, 2.4, 0, '#6ab8ff', 8, 9], [0, 3, -9, '#ff7a3a', 16, 14]],
         },
