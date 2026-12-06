@@ -9,9 +9,9 @@ const loop = ([cx, cz], [rx, rz], n = 10) =>
     return [Math.round(cx + Math.cos(a) * rx), Math.round(cz + Math.sin(a) * rz)];
   });
 
-// Echo Base as the site built it (the flight's planet still builds it here;
-// on the surface the game's hangar is the base)
-const ECHO = { at: [-150, 200], yaw: 2.5 };
+// Echo Base as the site built it (the flight's planet still builds it; on
+// the surface the game's hangar is the base, so the place is its west mouth)
+const ECHO = { at: [-24, -14], yaw: 2.5 };
 
 // the way in on the surface: the game's own hangar, its west mouth 30 m
 // south of the landing, opening north (lane L's level pack); and a spot in
@@ -20,13 +20,52 @@ const ECHO = { at: [-150, 200], yaw: 2.5 };
 const MOUTH = { at: [-20, -30], yaw: 0, door: [-20, -32], back: [-20, -26] };
 const mouth = ([x, z]) => [Math.round((MOUTH.at[0] + x * Math.cos(MOUTH.yaw) + z * Math.sin(MOUTH.yaw)) * 10) / 10, Math.round((MOUTH.at[1] - x * Math.sin(MOUTH.yaw) + z * Math.cos(MOUTH.yaw)) * 10) / 10];
 
-// the trench line, the same
-const TRENCH = [100, 370];
+// the trench line: the game's own, where its trenches knot together 150 m
+// south of the mouth; and five of its floorboards, a trooper stood on each
+const TRENCH = [-10, 140];
+const TRENCH_POSTS = [[-34.9, 111.9], [-10.9, 148.1], [-2.7, 134.5], [8.8, 127.2], [22.7, 135.6]];
+
+// On the game's level the things the site adds stand where the game's
+// ground is open and near level (read off its heightmap and its 5,814
+// pieces: docs/superpowers/evidence/sw-audit-desert-ice/README.md): the
+// plain east of the base, 290 m out, for the transport's pad; further east
+// for the walker Rogue Group brought down; the foot of the ion cannon's
+// hill for its control. The game's own ion cannon and what is left of its
+// shield generator are the places, where the site stood second ones in the
+// middle of the game's trenches.
+const PAD = [290, 30];
+const pad = ([x, z]) => [PAD[0] + x, PAD[1] + z];
+const CANNON = [63, -122];
+const CONTROL = [128, -104];
+const RUIN = [235, -104];
+const FALLEN = [470, -110];
+const fallen = ([x, z]) => [FALLEN[0] + x, FALLEN[1] + z];
+// What another planet of Hoth still builds from these rows (it reads a
+// place's things, and the loose ones nearest it, by where they stand from
+// the first place's middle, and drops what its own ground cannot carry):
+// its Echo Base keeps the generator, the transport and its cargo where they
+// stood from the base, each marked `game` (the surface leaves a `game` row
+// to the level), on ground levelled as it was. `old` puts a spot of the old
+// layout, the base at [-150, 200], where it now stands from the mouth.
+const old = ([x, z]) => [ECHO.at[0] + x + 150, ECHO.at[1] + z - 200];
+const kept = (kind, at, more = {}) => ({ game: true, kind, at: old(at), ...more });
+
+// the patrol markers: out west from the mouth and round the glacier's foot
+// to the wampa's cave, then up over the glacier to where Han found Luke
+// (each on ground a tauntaun can take: no rise over 35° along the way)
+const MARKERS_OUT = [[-114, -12], [-232, -20], [-334, -68], [-436, -120], [-428, -224]];
+const MARKERS_BACK = [[-374, -166], [-268, -174], [-200, -268], [-112, -356], [-8, -398]];
 
 // the wampa's cave, and a spot in its own frame put in the world's (as
 // siteFrom turns a place's things)
 const CAVE = { at: [-380, -280], yaw: 0.9 };
 const cave = ([x, z]) => [Math.round((CAVE.at[0] + x * Math.cos(CAVE.yaw) + z * Math.sin(CAVE.yaw)) * 10) / 10, Math.round((CAVE.at[1] - x * Math.sin(CAVE.yaw) + z * Math.cos(CAVE.yaw)) * 10) / 10];
+
+// a district is another of the game's maps, in its own frame: none of the
+// main map's places, things, people, rides or quests are its (withDistrict
+// lays a district's `site` over the whole site, so what it doesn't name it
+// would inherit: the transport, the walkers and Vader stood in the halls)
+const OWN = { places: [], things: [], things_all: [], scatter: [], rides: [], wants: [], quests: [], life: [] };
 
 export const SITES = {
   hoth: {
@@ -86,8 +125,12 @@ export const SITES = {
         { type: 'island', at: [-470, -350], r: 170, height: 34, core: 0.3 },
         { type: 'mountains', from: 680, to: 3200, height: 700, scale: 1500 },
       ],
-      // (where the transport's set down)
-      flats: [{ at: [-280, 70], r: 50, edge: 30 }],
+      // (the ground the other planet's transport and generator stood on,
+      // levelled as it was: `game`, so the surface's own ground is left alone)
+      flats: [
+        { game: true, at: old([-280, 70]), r: 50, edge: 30 },
+        { game: true, at: old([90, 240]), r: 32 },
+      ],
       palette: {
         low: '#dfe7f1',
         high: '#f4f8fc',
@@ -108,7 +151,10 @@ export const SITES = {
       { kind: 'snow', count: 2200, speed: 1.2 },
       { kind: 'spray', count: 1100, color: '#ffffff' },
     ],
-    land: { at: [0, 0], yaw: -0.75 },
+    // (a pad only as wide as the knoll it stands on: the default one, 48 m
+    // across its skirt, laid ten metres of snow over the trench that leaves
+    // the mouth and three over the mouth's own floor)
+    land: { at: [0, 0], yaw: -0.75, r: 9, edge: 6 },
     lines: {
       out: {
         xwing: [['luke', 'Hoth. Keep your sensors on the ridges, Artoo. There are wampas out here.'], ['r2', '(A shivering, chattering warble.)']],
@@ -132,7 +178,17 @@ export const SITES = {
         line: 'The hangars, the halls and the command centre, cut into the glacier.',
         // (a flat floor just under the hangar's, the game's floors over it; no weather in here)
         ground: { layers: [], base: -3.1 },
-        site: { weather: [], fog: { color: '#9fb4ca', density: 0.012 } },
+        site: {
+          ...OWN,
+          weather: [],
+          flyovers: [],
+          fog: { color: '#9fb4ca', density: 0.012 },
+          // (in the corridor you come down into, inside its walls)
+          life: [
+            { kind: 'hothtrooper', at: [4.2, -38.5], still: true, face: 0, name: 'Rebel trooper', says: ['Hangar’s straight on. Mind the ice on the floorboards.', 'The command centre’s sealed off. The Empire’s in the south passage.'] },
+            { kind: 'droid', at: [5, -42], roam: 1.5, speed: 0.5, name: 'Astromech', says: ['(A low whistle, echoing off the ice.)'] },
+          ],
+        },
         door: { at: [5, -28], r: 2.4, prompt: 'Back out onto the ice' },
       },
       // the game's Hoth_02 (lane E4: /models/galaxy/bf2017/levels/hoth/outpost/level.json,
@@ -146,6 +202,17 @@ export const SITES = {
         level: 'hoth/outpost',
         land: { at: [0, 0], yaw: 0 },
         line: 'A forward post on the ice: floorboards, crates and gas flasks, wrecked DF.9 turrets, and the snow walls round it.',
+        // (its own ground: the main map's pads and levelled places are not
+        // this map's; a pad on its own knoll, as wide as its deck)
+        ground: { layers: [{ type: 'image', pack: 'hoth/outpost' }], flats: [{ at: [0, 0], r: 5, edge: 5 }], pits: [] },
+        site: {
+          ...OWN,
+          // (the post's watch, on its deck)
+          life: [
+            { kind: 'hothtrooper', n: 3, at: [-3, -4], spread: 3, roam: 4, speed: 1.0, name: 'Rebel trooper', says: ['Outpost Delta. Nothing between us and the walkers but this ridge.', 'The turrets are gone. We hold it with rifles now.', 'If the generator goes, fall back to Echo Base.'] },
+            { kind: 'droid', at: [4, -5], roam: 2, speed: 0.5, name: 'Astromech', says: ['(A shivering beep, and a worried look at the wrecked turret.)'] },
+          ],
+        },
         door: { at: [0, -12], r: 3, prompt: 'Back out to the ice fields' },
       },
     ],
@@ -153,7 +220,9 @@ export const SITES = {
     // stands 30 m into the place, its back wall 59 m into the hangar)
     zones: [
       // (and beside it, the way down into the game's own halls: the base district)
-      { id: 'echohalls', name: 'Echo Base, the halls', door: { at: [-12, -32], r: 2.4, prompt: 'Walk down into the halls' }, to: { district: 'base' } },
+      // (at the game's own side door, east of the mouth, where its ramp goes
+      // down: the spot beside the mouth was 4.5 m inside the rock)
+      { id: 'echohalls', name: 'Echo Base, the halls', door: { at: [-3, -21.5], r: 2.6, prompt: 'Walk down into the halls' }, to: { district: 'base' } },
       // (and out on the ice, the game's outpost: the outpost district, where Hoth_02 puts it)
       { id: 'outposttrail', name: 'The outpost', door: { at: [-115, 290], r: 4, prompt: 'Walk on into the outpost' }, to: { district: 'outpost' } },
       {
@@ -188,8 +257,8 @@ export const SITES = {
           { kind: 'tauntaun', n: 2, at: [-3, -26], spread: 2, roam: 3, speed: 0.6, name: 'Tauntaun', says: ['(It snorts, and steams.)'] },
           { kind: 'hothtrooper', at: [3, -20], roam: 4, speed: 0.8, name: 'Tauntaun handler', says: ['They don’t like the cold any more than we do. Worse at night.'] },
           // (the game's own droids about the base: a treadwell at the repairs, a gonk at the power)
-          { kind: 'treadwell', at: [24, -6], roam: 3, speed: 0.4, name: 'A treadwell droid', says: ['(Its arms whirr. It is fixing something, or taking it apart.)'] },
-          { kind: 'gonk', at: [-24, 6], roam: 2, speed: 0.2, name: 'A power droid', says: ['Gonk.', 'Gonk. Gonk.'] },
+          { kind: 'treadwell', at: [24, -6], roam: 3, speed: 0.4, name: 'Treadwell droid', says: ['(Its arms whirr. It is fixing something, or taking it apart.)'] },
+          { kind: 'gonk', at: [-24, 6], roam: 2, speed: 0.2, name: 'Power droid', says: ['Gonk.', 'Gonk. Gonk.'] },
         ],
       },
     ],
@@ -199,7 +268,7 @@ export const SITES = {
         name: 'Echo Base',
         at: ECHO.at,
         yaw: ECHO.yaw,
-        r: 60,
+        r: 40,
         flat: { r: 64, edge: 30, game: true },
         about: 'The Rebellion’s hidden base, cut into the glacier: hangars for the X-wings and snowspeeders, pens for the tauntauns, and a shield to keep the Empire’s guns out. Until a probe droid found it.',
         lines: {
@@ -233,8 +302,8 @@ export const SITES = {
       {
         id: 'ioncannon',
         name: 'The ion cannon',
-        at: [-30, 340],
-        r: 40,
+        at: CANNON,
+        r: 75,
         flat: { r: 34, game: true },
         about: 'The v-150 Planet Defender. One shot knocks out a Star Destroyer’s systems long enough for a transport to slip past the blockade, and it fired until the last of them was away.',
         lines: {
@@ -247,18 +316,23 @@ export const SITES = {
           // the sphere (Meshy, from a still of it firing), tipped half a
           // radian toward its aim and sunk to a third of it in the snow, set
           // back so its middle stands over the place's; the shot from it
-          { kind: 'v150', at: [-2.43, -5.74], yaw: 0.4, pitch: 0.5, sink: 6.4, solid: false },
-          { kind: 'ioncannon', at: [0, 0], yaw: 0.4, opts: { shell: false, tilt: 1.07, centre: 5, muzzle: 18 } },
-          { kind: 'hothconsole', at: [0, -21], yaw: Math.PI },
+          // (the flight's: on the surface the game's own cannon stands here)
+          { game: true, kind: 'v150', at: [-2.43, -5.74], yaw: 0.4, pitch: 0.5, sink: 6.4, solid: false },
+          // (its shot alone, from the middle of the game's sphere, 22 m up it)
+          { kind: 'ioncannon', at: [0, 0], yaw: 0.4, solid: false, opts: { shell: false, tilt: 1.07, centre: 22, muzzle: 24 } },
+          // (ion control, at the foot of the hill, the cannon over it to the west)
+          { kind: 'hothconsole', at: [CONTROL[0] - CANNON[0], CONTROL[1] - CANNON[1]], yaw: Math.PI / 2 },
+          // (and the other planet's, at its sphere's foot)
+          { game: true, kind: 'hothconsole', at: [0, -21], yaw: Math.PI },
         ],
       },
       {
         id: 'shieldgen',
         name: 'The shield generator',
-        at: [90, 240],
-        r: 40,
+        at: RUIN,
+        r: 60,
         flat: { r: 32, game: true },
-        about: 'The power generator for Echo Base’s energy shield, strong enough to turn any bombardment. So the Empire came on foot, and General Veers’ walkers made it their target.',
+        about: 'The power generator for Echo Base’s energy shield, strong enough to turn any bombardment. So the Empire came on foot, and General Veers’ walkers made it their target. This is what they left of it.',
         lines: {
           xwing: [['luke', 'If the walkers reach the generator, the shield’s down and the base is open.'], ['r2', '(A worried warble.)']],
           falcon: [['han', 'They put the shield generator right out here in the open. Nice going.'], ['chewie', '(A doubtful grunt.)']],
@@ -266,11 +340,14 @@ export const SITES = {
           rv: [['walt', 'A single point of failure.'], ['jesse', 'So, like… if that goes, everything goes?']],
         },
         things: [
-          { kind: 'hothgenerator', at: [0, 0] },
-          { kind: 'hothcrate', at: [-16, -12], yaw: 0.3 },
-          { kind: 'hothcrate', at: [-14.6, -11.2], yaw: 1.2 },
-          { kind: 'turret', at: [-22, 16], yaw: -0.2 },
-          { kind: 'turret', at: [22, 18], yaw: 0.3 },
+          // (the flight's: on the surface the game's ruin stands here)
+          ...[
+            { kind: 'hothgenerator', at: [0, 0] },
+            { kind: 'hothcrate', at: [-16, -12], yaw: 0.3 },
+            { kind: 'hothcrate', at: [-14.6, -11.2], yaw: 1.2 },
+            { kind: 'turret', at: [-22, 16], yaw: -0.2 },
+            { kind: 'turret', at: [22, 18], yaw: 0.3 },
+          ].map((t) => ({ game: true, ...t, at: [old([90, 240])[0] - RUIN[0] + t.at[0], old([90, 240])[1] - RUIN[1] + t.at[1]] })),
         ],
       },
       {
@@ -287,22 +364,40 @@ export const SITES = {
           rv: [['jesse', 'Yo, those things are like, fifty feet tall.'], ['walt', 'And these people are holding them off with a ditch.']],
         },
         things: [
-          { kind: 'snowtrench', at: [-40, 0], opts: { len: 26 } },
-          { kind: 'snowtrench', at: [-13, 2], opts: { len: 26 } },
-          { kind: 'snowtrench', at: [14, -1], opts: { len: 26 } },
-          { kind: 'snowtrench', at: [41, 1], opts: { len: 26 } },
-          { kind: 'turret', at: [-27, -4.5] },
-          { kind: 'turret', at: [0, -4], yaw: 0.1 },
-          { kind: 'turret', at: [28, -4.5], yaw: -0.1 },
-          { kind: 'crates', at: [-44, -8], opts: { color: '#7a8088' } },
-          { kind: 'crates', at: [40, -9], opts: { color: '#7a8088' } },
+          // (the flight's: on the surface the game's trenches, floorboards,
+          // crates and gas flasks are the line)
+          { game: true, kind: 'snowtrench', at: [-40, 0], opts: { len: 26 } },
+          { game: true, kind: 'snowtrench', at: [-13, 2], opts: { len: 26 } },
+          { game: true, kind: 'snowtrench', at: [14, -1], opts: { len: 26 } },
+          { game: true, kind: 'snowtrench', at: [41, 1], opts: { len: 26 } },
+          { game: true, kind: 'turret', at: [-27, -4.5] },
+          { game: true, kind: 'turret', at: [0, -4], yaw: 0.1 },
+          { game: true, kind: 'turret', at: [28, -4.5], yaw: -0.1 },
+          { game: true, kind: 'crates', at: [-44, -8], opts: { color: '#7a8088' } },
+          { game: true, kind: 'crates', at: [40, -9], opts: { color: '#7a8088' } },
         ],
+      },
+      {
+        id: 'transport',
+        name: 'The first transport',
+        at: PAD,
+        r: 50,
+        flat: { r: 46, edge: 24 },
+        about: 'A GR-75 medium transport, loading on the open ice east of the base. Thirty of them got away from Hoth, two or three at a time, each behind a shot from the ion cannon.',
+        lines: {
+          xwing: [['luke', 'The first transport. Everything we can’t carry stays for the Empire.'], ['r2', '(A hurried, counting whistle.)']],
+          falcon: [['han', 'They’d better hurry. That’s a big target sitting out in the open.'], ['chewie', '(An anxious bark.)']],
+          cruiser: [['morty', 'They’re just… leaving, Rick?'], ['rick', 'Strategic retreat, Morty. The only kind of winning the little guy gets.']],
+          rv: [['jesse', 'They’re packing up the whole base, yo.'], ['walt', 'When the location’s burned, you move.']],
+        },
+        things: [],
       },
       {
         id: 'walker',
         name: 'The fallen walker',
-        at: [300, 300],
+        at: FALLEN,
         r: 44,
+        flat: { r: 30, edge: 20 },
         about: 'An AT-AT brought down by a snowspeeder’s tow cable, wrapped round and round its legs till it tripped, and fell, and didn’t get up again.',
         lines: {
           xwing: [['luke', 'That armour’s too strong for blasters. So you trip them.'], ['r2', '(A triumphant toot.)']],
@@ -375,33 +470,40 @@ export const SITES = {
       },
     ],
     things: [
-      // where you set down: the perimeter post, a snowspeeder on the snow,
-      // its crew's crates and an E-Web
-      { kind: 'snowspeeder', at: [22, -12], yaw: 1.2 },
-      { kind: 'hothcrate', at: [14, 10], yaw: 0.2 },
-      { kind: 'hothcrate', at: [15.6, 10.8], yaw: 0.9 },
-      { kind: 'hothcrate', at: [14.4, 12.2], yaw: 0.4 },
-      { kind: 'hothcrate', at: [-19, 7], yaw: 2.1 },
-      { kind: 'eweb', at: [-15, -17], yaw: 3.2 },
-      { kind: 'lamp', at: [-10, 16], opts: { h: 4, light: '#ffe2b0' } },
-      { kind: 'lamp', at: [18, 4], opts: { h: 4, light: '#ffe2b0' } },
+      // where you set down: the perimeter post on the knoll before the
+      // mouth, a snowspeeder on the snow east of it, its crew's crates and an
+      // E-Web (each on the game's own ground, clear of its trench, which
+      // leaves the mouth 8 m south of here and ten metres down)
+      { kind: 'snowspeeder', at: [34, -12], yaw: 1.2 },
+      { kind: 'hothcrate', at: [8, -12], yaw: 0.2 },
+      { kind: 'hothcrate', at: [9.6, -11.2], yaw: 0.9 },
+      { kind: 'hothcrate', at: [8.4, -9.8], yaw: 0.4 },
+      { kind: 'hothcrate', at: [-5, -12], yaw: 2.1 },
+      { kind: 'eweb', at: [-6, -14], yaw: 3.2 },
+      { kind: 'lamp', at: [-8, -8], opts: { h: 4, light: '#ffe2b0' } },
+      { kind: 'lamp', at: [10, -6], opts: { h: 4, light: '#ffe2b0' } },
       // a GR-75 transport, loading for the run past the blockade
-      { kind: 'gr75', at: [-280, 70], yaw: 0.35 },
-      { kind: 'hothcrate', at: [-250, 48], yaw: 0.4 },
-      { kind: 'hothcrate', at: [-248.4, 49.2], yaw: 1.1 },
-      { kind: 'hothcrate', at: [-258, 94], yaw: 2.3 },
-      { kind: 'crates', at: [-252, 52], opts: { color: '#8a929a' } },
-      { kind: 'crates', at: [-256, 92], opts: { color: '#6a6458' } },
+      { kind: 'gr75', at: PAD, yaw: 0.35 },
+      { kind: 'hothcrate', at: pad([30, -22]), yaw: 0.4 },
+      { kind: 'hothcrate', at: pad([31.6, -20.8]), yaw: 1.1 },
+      { kind: 'hothcrate', at: pad([22, 24]), yaw: 2.3 },
+      { kind: 'crates', at: pad([28, -18]), opts: { color: '#8a929a' } },
+      { kind: 'crates', at: pad([24, 22]), opts: { color: '#6a6458' } },
+      // (and the other planet's, where they stood from its base)
+      kept('gr75', [-280, 70], { yaw: 0.35 }),
+      kept('hothcrate', [-250, 48], { yaw: 0.4 }),
+      kept('hothcrate', [-248.4, 49.2], { yaw: 1.1 }),
+      kept('hothcrate', [-258, 94], { yaw: 2.3 }),
+      kept('crates', [-252, 52], { opts: { color: '#8a929a' } }),
+      kept('crates', [-256, 92], { opts: { color: '#6a6458' } }),
       // Rogue Group, flying round over the battlefield
-      { kind: 'speederflight', at: [100, 440], solid: false, opts: { r: 170, h: 36, squash: 0.55, built: false } },
-      { kind: 'speederflight', at: [-40, 120], solid: false, opts: { r: 120, h: 48, n: 2, speed: 0.08, squash: 0.8, built: false } },
+      // (one over the trenches and the valley, 70 m off the line as it was;
+      // one over the mouth)
+      { kind: 'speederflight', at: [TRENCH[0], TRENCH[1] + 70], solid: false, opts: { r: 170, h: 36, squash: 0.55, built: false } },
+      { kind: 'speederflight', at: [-10, 60], solid: false, opts: { r: 120, h: 48, n: 2, speed: 0.08, squash: 0.8, built: false } },
       // the patrol markers: out from the base to the wampas' hills, and on
       // round to where Han found Luke
-      { kind: 'lamp', at: [-170, 50], opts: { h: 3, light: '#ff8a5a' } },
-      { kind: 'lamp', at: [-245, -50], opts: { h: 3, light: '#ff8a5a' } },
-      { kind: 'lamp', at: [-315, -165], opts: { h: 3, light: '#ff8a5a' } },
-      { kind: 'lamp', at: [-220, -350], opts: { h: 3, light: '#ff8a5a' } },
-      { kind: 'lamp', at: [-40, -390], opts: { h: 3, light: '#ff8a5a' } },
+      ...[...MARKERS_OUT, ...MARKERS_BACK].map((at) => ({ kind: 'lamp', at, opts: { h: 3, light: '#ff8a5a' } })),
     ],
     // (the game's rocks, snow piles and ice stand where it put them: the
     // scatter is the flight's planet's)
@@ -412,28 +514,33 @@ export const SITES = {
     ],
     life: [
       // the perimeter post at the landing
-      { kind: 'hothtrooper', n: 3, at: [6, 4], spread: 8, roam: 8, speed: 1.1, name: 'Rebel trooper', says: ['Perimeter post three. Nothing but wind out here. So far.', 'Keep your eyes on the north ridge.', 'Echo Base is that way. Follow the markers.'] },
-      { kind: 'rebelpilot', n: 1, at: [18, -6], still: true, face: 2.2, name: 'Rogue Group pilot', says: ['Harpoon’s armed. Tow cable’s good. Now we wait.', 'Can’t see a thing in this.'] },
-      { kind: 'tauntaun', n: 2, at: [-22, 14], spread: 4, roam: 5, speed: 0.8, r: 0.8 },
-      { kind: 'droid', n: 1, at: [12, 14], roam: 6, speed: 0.6, name: 'Astromech', says: ['(A shivering beep. It would like to go inside now.)'] },
+      { kind: 'hothtrooper', n: 3, at: [2, -6], spread: 4, roam: 5, speed: 1.1, name: 'Rebel trooper', says: ['Perimeter post three. Nothing but wind out here. So far.', 'Keep your eyes on the north ridge.', 'Echo Base is that way. Follow the markers.'] },
+      { kind: 'rebelpilot', n: 1, at: [30, -10], still: true, face: 2.2, name: 'Rogue Group pilot', says: ['Harpoon’s armed. Tow cable’s good. Now we wait.', 'Can’t see a thing in this.'] },
+      { kind: 'tauntaun', n: 2, at: [-4, -14], spread: 3, roam: 4, speed: 0.8, r: 0.8 },
+      { kind: 'droid', n: 1, at: [10, -10], roam: 4, speed: 0.6, name: 'Astromech', says: ['(A shivering beep. It would like to go inside now.)'] },
       // the walkers, on their way in
-      { kind: 'atat', n: 4, path: loop([110, 480], [200, 60], 12), speed: 2.2, r: 2.2, name: 'AT-AT', says: ['(Twenty metres up, its head swivels round toward you. Somewhere inside, General Veers is not impressed.)', '(The ground shakes with every step.)'] },
-      { kind: 'snowtrooper', n: 3, path: loop([250, 360], [50, 30], 8), speed: 1.3, name: 'Snowtrooper', says: ['Imperial troops have entered the base!', 'Keep moving. The walkers are almost at the generator.', 'Halt! Identify yourself.'] },
-      { kind: 'snowtrooper', n: 2, at: [290, 322], spread: 3, still: true, face: 3.6, name: 'Snowtrooper', says: ['Get that E-Web set up!', 'Watch the trenches. Rebels everywhere.'] },
-      { kind: 'vader', n: 1, at: [276, 296], still: true, face: 3.4, name: 'Darth Vader', named: true, says: ['(The breathing. Just the breathing.)', 'Admiral Ozzel came out of lightspeed too close to the system. He will not do so again.', 'There is no escape. Don’t make me destroy you.', 'Asteroids do not concern me. I want that ship.'] },
+      // (on the valley floor south of the trenches, the game's own two wrecks
+      // west of them: the old beat climbed the rock ridges either side of it)
+      { kind: 'atat', n: 4, path: loop([20, 510], [90, 28], 12), speed: 2.2, r: 2.2, name: 'AT-AT', says: ['(Twenty metres up, its head swivels round toward you. Somewhere inside, General Veers is not impressed.)', '(The ground shakes with every step.)'] },
+      { kind: 'snowtrooper', n: 3, path: loop(fallen([-50, 60]), [50, 30], 8), speed: 1.3, name: 'Snowtrooper', says: ['Imperial troops have entered the base!', 'Keep moving. The walkers are almost at the generator.', 'Halt! Identify yourself.'] },
+      { kind: 'snowtrooper', n: 2, at: fallen([-10, 22]), spread: 3, still: true, face: 3.6, name: 'Snowtrooper', says: ['Get that E-Web set up!', 'Watch the trenches. Rebels everywhere.'] },
+      { kind: 'vader', n: 1, at: fallen([-24, -4]), still: true, face: 3.4, name: 'Darth Vader', named: true, says: ['(The breathing. Just the breathing.)', 'Admiral Ozzel came out of lightspeed too close to the system. He will not do so again.', 'There is no escape. Don’t make me destroy you.', 'Asteroids do not concern me. I want that ship.'] },
       // the trench line, holding
-      { kind: 'hothtrooper', n: 1, at: [TRENCH[0] - 46, TRENCH[1] - 0.2], still: true, face: 0.1, name: 'Rebel trooper', says: ['Here they come! Hold your positions!', 'Imperial walkers on the north ridge!'] },
-      { kind: 'hothtrooper', n: 1, at: [TRENCH[0] - 20, TRENCH[1] + 1.8], still: true, face: -0.1, name: 'Rebel trooper', says: ['The shield’s still up. Hold them off till the transports are clear.', 'Those things are too tough for blasters.'] },
-      { kind: 'hothtrooper', n: 1, at: [TRENCH[0] + 6, TRENCH[1] - 1.2], still: true, face: 0.2, name: 'Rebel trooper', says: ['Don’t let them get to the generator.'] },
-      { kind: 'hothtrooper', n: 1, at: [TRENCH[0] + 22, TRENCH[1] - 1.2], still: true, face: 0, name: 'Rebel trooper', says: ['Where are those snowspeeders?', 'Rogue Group’s coming in!'] },
-      { kind: 'hothtrooper', n: 1, at: [TRENCH[0] + 48, TRENCH[1] + 0.8], still: true, face: -0.2, name: 'Rebel trooper', says: ['Fall back to the base when the shield goes. Not before.'] },
+      // (each on a floorboard of the game's trench, facing the walkers' valley)
+      { kind: 'hothtrooper', n: 1, at: TRENCH_POSTS[0], still: true, face: 0.1, name: 'Rebel trooper', says: ['Here they come! Hold your positions!', 'Imperial walkers on the north ridge!'] },
+      { kind: 'hothtrooper', n: 1, at: TRENCH_POSTS[1], still: true, face: -0.1, name: 'Rebel trooper', says: ['The shield’s still up. Hold them off till the transports are clear.', 'Those things are too tough for blasters.'] },
+      { kind: 'hothtrooper', n: 1, at: TRENCH_POSTS[2], still: true, face: 0.2, name: 'Rebel trooper', says: ['Don’t let them get to the generator.'] },
+      { kind: 'hothtrooper', n: 1, at: TRENCH_POSTS[3], still: true, face: 0, name: 'Rebel trooper', says: ['Where are those snowspeeders?', 'Rogue Group’s coming in!'] },
+      { kind: 'hothtrooper', n: 1, at: TRENCH_POSTS[4], still: true, face: -0.2, name: 'Rebel trooper', says: ['Fall back to the base when the shield goes. Not before.'] },
       // Echo Base, getting ready to go
       { kind: 'hothtrooper', id: 'officer', quest: 'luke', at: mouth([5, 24]), still: true, face: MOUTH.yaw + 0.4, name: 'Deck officer', says: ['Sir, all the patrols are in. Except one.', 'The shield doors close at nightfall. I’m sorry.'] },
-      { kind: 'hothtrooper', id: 'loadmaster', quest: 'transport', at: [-258, 44], still: true, face: 2.4, name: 'Loadmaster', says: ['First transport’s loaded and away. The rest go when the cannon’s ready.', 'Everything else stays. Leave it for the Empire.'] },
-      { kind: 'hothtrooper', n: 4, at: mouth([0, 6]), spread: 8, roam: 9, speed: 1.2, name: 'Echo Base crew', says: ['The first transport is away!', 'Your tauntaun will freeze before you reach the first marker.', 'We’ve got to get the speeders adapted to the cold.', 'Sir, all patrols are in. Except one.', 'All troops to the north slope!'] },
-      { kind: 'rebelpilot', n: 2, at: mouth([0, 38]), spread: 8, roam: 8, speed: 1.1, name: 'Rogue Group pilot', says: ['Rogue Group, use your harpoons and tow cables!', 'That armour’s too strong for blasters. Go for the legs.', 'Echo Base, this is Rogue Two. Ready for takeoff.'] },
-      { kind: 'droid', n: 2, at: mouth([2, 0]), spread: 6, roam: 8, speed: 0.6, name: 'Astromech', says: ['(A worried beep: the shield’s on its last legs.)', '(A busy whistle. It has a speeder to fix.)'] },
-      { kind: 'tauntaun', n: 3, at: mouth([-44, 55]), spread: 3, roam: 4, speed: 0.9, r: 0.8 },
+      { kind: 'hothtrooper', id: 'loadmaster', quest: 'transport', at: pad([22, -26]), still: true, face: 2.4, name: 'Loadmaster', says: ['First transport’s loaded and away. The rest go when the cannon’s ready.', 'Everything else stays. Leave it for the Empire.'] },
+      // (on the mouth's own floor, 20 m by 16 under the rock: a wider spread
+      // stood them on the cliff over it)
+      { kind: 'hothtrooper', n: 4, at: [-26, -22], spread: 4, roam: 4, speed: 1.2, name: 'Echo Base crew', says: ['The first transport is away!', 'Your tauntaun will freeze before you reach the first marker.', 'We’ve got to get the speeders adapted to the cold.', 'Sir, all patrols are in. Except one.', 'All troops to the north slope!'] },
+      { kind: 'rebelpilot', n: 2, at: [36, -6], spread: 3, roam: 4, speed: 1.1, name: 'Rogue Group pilot', says: ['Rogue Group, use your harpoons and tow cables!', 'That armour’s too strong for blasters. Go for the legs.', 'Echo Base, this is Rogue Two. Ready for takeoff.'] },
+      { kind: 'droid', n: 2, at: [-24, -18], spread: 3, roam: 4, speed: 0.6, name: 'Astromech', says: ['(A worried beep: the shield’s on its last legs.)', '(A busy whistle. It has a speeder to fix.)'] },
+      { kind: 'tauntaun', n: 3, at: [-60, 18], spread: 3, roam: 4, speed: 0.9, r: 0.8 },
       // the wampa, at home
       { kind: 'wampa', n: 1, at: [-390.6, -288.4], still: true, face: 0.9, r: 1, name: 'Wampa', says: ['(A roar that shakes the snow off the roof of the cave.)', '(It looks at you the way it looked at the tauntaun.)'] },
       // Luke, hung by his ankles from the roof of the cave, his feet at the
@@ -441,9 +548,9 @@ export const SITES = {
       { kind: 'luke', id: 'hungluke', at: cave([0, -10]), still: true, hang: 4.6, face: CAVE.yaw, name: 'Luke Skywalker', named: true, says: ['(Upside down, eyes shut, reaching for the saber in the snow.)'] },
       // more walkers, out at the edge of the plain, coming in (their own
       // model, walking; inside the world's edge, as an actor can't step past it)
-      { kind: 'atat', n: 1, path: [[20, 580], [20, 470]], speed: 2.2, r: 2.2, name: 'AT-AT' },
-      { kind: 'atat', n: 1, path: [[260, 520], [260, 420]], speed: 2.2, r: 2.2, name: 'AT-AT' },
-      { kind: 'atat', n: 1, path: [[430, 380], [430, 260]], speed: 2.2, r: 2.2, name: 'AT-AT' },
+      { kind: 'atat', n: 1, path: [[150, 560], [150, 470]], speed: 2.2, r: 2.2, name: 'AT-AT' },
+      { kind: 'atat', n: 1, path: [[220, 520], [220, 420]], speed: 2.2, r: 2.2, name: 'AT-AT' },
+      { kind: 'atat', n: 1, path: [[-80, 560], [-60, 470]], speed: 2.2, r: 2.2, name: 'AT-AT' },
       // another probe droid, still looking
       { kind: 'probe', id: 'probe', n: 1, at: [350, -110], y: 2.2, roam: 40, speed: 1.6, r: 0.6, name: 'Probe droid', says: ['(A burst of Imperial code, crackling and urgent.)', '(It stops, turns its lenses on you, and transmits.)'] },
     ],
@@ -462,7 +569,7 @@ export const SITES = {
         },
         steps: [
           { type: 'ride', kind: 'tauntaun', text: 'Saddle up a tauntaun', lines: { all: [['Deck officer', 'Your tauntaun will freeze before you reach the first marker!']], falcon: [['han', 'Then I’ll see you in hell!']] } },
-          { type: 'reach', at: [-170, 50], r: 12, text: 'Ride out past the first marker' },
+          { type: 'reach', at: MARKERS_OUT[0], r: 12, text: 'Ride out past the first marker' },
           { type: 'reach', at: [-377, -277], r: 10, text: 'Follow the tracks to the ice cave', lines: { all: [['Echo Base', 'Echo Base to patrol: no word. Keep looking.']], xwing: [['r2', '(A frantic beeping: that way! That way!)']] } },
           { type: 'use', id: 'saber', at: [-383, -285], r: 2.8, prompt: 'Pick up the lightsaber', text: 'Find what he left behind', lines: [['Wampa', '(A roar, from somewhere at the back of the cave.)']], end: [{ signal: 'saber', on: false }, { hide: 'hungluke' }, { shake: 0.4 }] },
           { type: 'reach', at: [160, -400], r: 12, time: 240, text: 'Get him to shelter before the storm', lines: { all: [['Luke', 'Ben… Ben Kenobi… the Dagobah system…']], falcon: [['han', 'Hang on, kid. Hang on.']] } },
@@ -503,9 +610,9 @@ export const SITES = {
         giver: 'loadmaster',
         intro: { all: [['Loadmaster', 'The Empire’s here. This one goes now, cargo or no cargo. Help me get the last of it aboard.']] },
         steps: [
-          { type: 'use', id: 'cargo', at: [-252, 52], r: 3.2, prompt: 'Load the last crates', text: 'Get the last of the cargo aboard' },
-          { type: 'reach', at: [-30, 316], r: 7, time: 150, text: 'Run for the ion cannon', lines: [['Loadmaster', 'She’s lifting! Get to the ion cannon, quick!']] },
-          { type: 'use', id: 'fire', at: [-30, 317], r: 4, prompt: 'Fire the ion cannon', text: 'Fire on the Star Destroyer', end: [{ signal: 'fire' }, { shake: 0.6 }] },
+          { type: 'use', id: 'cargo', at: pad([28, -18]), r: 3.2, prompt: 'Load the last crates', text: 'Get the last of the cargo aboard' },
+          { type: 'reach', at: [CONTROL[0] + 3, CONTROL[1]], r: 7, time: 150, text: 'Run for ion control, under the cannon', lines: [['Loadmaster', 'She’s lifting! Get to ion control, quick!']] },
+          { type: 'use', id: 'fire', at: [CONTROL[0] + 2, CONTROL[1]], r: 4, prompt: 'Fire the ion cannon', text: 'Fire on the Star Destroyer', end: [{ signal: 'fire' }, { shake: 0.6 }] },
         ],
         done: {
           all: [['Echo Base', 'The first transport is away!']],
@@ -518,8 +625,8 @@ export const SITES = {
       },
     ],
     rides: [
-      { kind: 'tauntaun', at: [14, 12], yaw: -0.8 },
-      { kind: 'tauntaun', at: mouth([-30, 64]), yaw: 2.2 },
+      { kind: 'tauntaun', at: [3, -17], yaw: -0.8 },
+      { kind: 'tauntaun', at: [-58, 22], yaw: 2.2 },
     ],
     flyovers: [
       { kind: 'transport', n: 1, metres: 90, alt: 170, speed: 55, every: 70 },

@@ -10,7 +10,8 @@
 //   node scripts/planet-look-sheet.mjs [--count 24] [--seed 1] [--systems 4] [--out lab/planets/looks]
 //     [--tier high|mid|low] [--mode all|rocks|night|canon|giants|canon-gas|oceans] [--near radii]
 //     [--disc px] [--names A,B] [--aim pole,chain] (each tile that many pixels; only the planets of
-//     those names, in that order; each aimed at its pole or its chain of ovals)
+//     those names, in that order; each aimed at its pole or its chain of ovals) [--moons E:…;E:…] (each
+//     planet's moons in a row of their own, in order: siblings past eight)
 //   rocks: `count` rock worlds and rocky moons, half each; night: `count` settled living
 //   worlds from their night side; canon: the galaxy's own Endor, Kashyyyk, Dagobah, Tatooine and
 //   grey moon, as their looks are, to show them unchanged; giants: `count` gas giants and ringed
@@ -41,10 +42,11 @@ const CANON = ['endor', 'kashyyyk', 'dagobah', 'tatooine', 'moon-grey'];
 const CANON_GAS = ['endor-giant', 'yavin', 'bespin'];
 const PORT = 5197;
 const LANDABLE = new Set(['rock', 'ice', 'desert', 'forest', 'lava', 'ocean']);
-const COLS = 8;
+const COLS = arg('moons', '') ? 9 : 8;
 const DISC = Number(arg('disc', 200));
 // (only these planets, by name, from the draw: a close-up's pick)
 const AIM = arg('aim', '');
+const MOONS = arg('moons', '');
 const NAMES = arg('names', '') ? new Set(arg('names', '').split(',')) : null;
 const CAPTION = 34;
 
@@ -67,7 +69,7 @@ try {
   const want = MODE === 'oceans' ? (p) => p.type === 'ocean' : MODE === 'giants' ? (p) => p.type === 'gas' || p.type === 'ringed' : MODE === 'rocks' ? (p) => p.type === 'rock' : MODE === 'night' ? (p) => (p.type === 'forest' || p.type === 'ocean') && varietyOf(planetRowOf(p)).settled : (p) => LANDABLE.has(p.type);
   const rows = [];
   const seen = new Set();
-  for (let tries = 0; MODE !== 'canon' && MODE !== 'canon-gas' && rows.length < COUNT && tries < COUNT * 400; tries++) {
+  for (let tries = 0; !MOONS && MODE !== 'canon' && MODE !== 'canon-gas' && rows.length < COUNT && tries < COUNT * 400; tries++) {
     const sx = Math.floor(rnd() * 61) - 30;
     const sz = Math.floor(rnd() * 61) - 30;
     if ((sx === 0 || sx === 1) && sz === 0) continue;
@@ -91,6 +93,14 @@ try {
     rows.sort((a, b) => order.indexOf(a.label.split(' · ')[0]) - order.indexOf(b.label.split(' · ')[0]));
     rows.forEach((r, i) => (r.at = i));
   }
+  // (--moons E:sx,sz:s:p,…: each planet's moons in a row of their own, in order, for siblings past eight)
+  if (MOONS)
+    for (const pid of MOONS.split(';')) {
+      const [, sx, sz] = /^E:(-?\d+),(-?\d+):/i.exec(pid);
+      const p = makeSector(UNIVERSE, Number(sx), Number(sz)).systems.flatMap((s) => s.planets).find((x) => x.id === pid);
+      const ms = moonsOf(p);
+      ms.forEach((m, k) => rows.push({ row: moonRowOf(m, p), label: `${p.name} ${k} · ${m.type}`, moon: true }));
+    }
   if (MODE === 'canon') for (const name of CANON) rows.push({ row: null, canon: name, label: `${name} · canon`, moon: name === 'moon-grey' });
   if (MODE === 'canon-gas') {
     for (const name of CANON_GAS) rows.push({ row: null, canon: name, label: `${name} · canon`, moon: false });
