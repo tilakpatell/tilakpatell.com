@@ -34,7 +34,7 @@ Each tier: Iacon at rest (40 frames), the change to the truck half way (24 frame
 | tablet: Iacon at rest | 905,280 | 0 |
 | tablet: Iacon, playing, the thumbs up | 967,600 | 0 |
 
-No console error on either side. `before/` and `after/` hold them as WebP, 640 wide (360 the tablet’s), with each run’s `report.json` (the state at each shot: the area, the form, where he stands, the frame’s calls and triangles, the same on both). Before `main` moved, `main` at `77a7e282` against the branch’s first commit gave 0 on the first four shots at Low too.
+No console error on either side. `before/` and `after/` hold them as WebP, 640 wide (360 the tablet’s), with each run’s `report.json` (the state at each shot: the area, the form, where he stands, the frame’s calls and triangles, the same on both). `main` moved again before the merge, in nothing the world reaches; shot again at Low and on the tablet, `main` at `d0c645d4` against the branch with it merged (`91961bf4`), the eight shots are 0 pixels off too. Before that, `main` at `77a7e282` against the branch’s first commit gave 0 on the first four shots at Low too.
 
 What the method met on the way: `go(area)` returns the crossing’s promise, which waits on the page’s clock, so it is called and not awaited; and the world’s gate (`tp-worlds`) and `tp-3d` are set, or the page shows its classic half only.
 
@@ -71,3 +71,20 @@ No slower: at Low the main thread is 9.5 ms a frame on main and 9.7 on the branc
 | high | jasper | 41 | 129,368 | 120 | 55 | 71.0 | 0 | 19.1 → 16.7 |
 
 Where one number is given it is the same on both. Jasper’s two programs more at Low and Mid, and its one picture, are the run’s, not the branch’s: the Low pass again, one main and one branch after a first of each, gave 98 programs at Jasper on both and 52 textures on both (the branch’s first, 98 and 51); the seconds move by as much between two runs of one side. The change to a vehicle held 2 frames at Low and Mid and 3 at High on both (`changeHeld`), with no shader made mid-frame (`changeSlips` 0); the guard held nothing back at the first frame seen (`heldAtShow` 0); the downloads are the same to the hundredth of a megabyte. Ten crossings of Iacon and Kaon at High hold their counts on both, crossing after crossing (programs 132 and 127, textures 219 or 220 and 147, geometries 118 and 81; the heap 217 to 226 MB on main, 220 to 229 on the branch).
+
+## The checks
+
+- `npm run lint`: clean. `npm test`: 2,478 files and 26,460 tests pass (8 skipped); one test failed on a first run made while the cost script and a dev server shared the machine, and the whole suite passed run again alone. `npm run build`: green. `node scripts/health.mjs --check --skip build`: within budget. `node scripts/docs-check.mjs`: ok.
+- The measure: `renderers` 13 → 12 (the world’s `WebGLRenderer` gone; left: `world/CybertronBackdrop3D.js`, Metherria’s, the Death Star’s two and the rest), `loops` 58 → 57 (`GameWorld.jsx`’s); `docs/health/budgets.json` lowered to them (14 → 12 and 58 → 57).
+- `node scripts/autopilot-check.mjs --skip lint,test --routes /cybertron`: everything green, `/cybertron` in 13 s.
+- `scripts/cybertron-cost.mjs`: above. `scripts/cybertron-cast.mjs`: the nine contact sheets, every robot in every state (it draws on a harness page of its own, which this change does not reach).
+- `scripts/rollout-check.mjs`: three of the four bots play their campaigns; the fourth, Breakdown as a recruit by touch, misses on a button click timing out after 30 s, on main too (main’s run of that bot alone threw the same timeout). Roll out’s files are not touched here.
+- `src/runtime/shading.test.js`: green (`'glsl'`).
+- GitHub: `CI`, `AI`, `Docs`, the three `Worlds` and `Multiplayer` green on the branch.
+
+## Left
+
+- The city behind the page, the planet, the transformation stage and Roll out: each a view of the world’s canvas (`runtime/views.js`) or, for the page scenes, lane FL4’s `useScene` replacement; shot with this tool extended to the page, pixel for pixel.
+- The keys through `rt.input`, the sounds through `rt.audio.bus()`, the saves through `rt.saves` (the record’s keys keep their names).
+- FL3: the post (`universe/post.js`) as the runtime’s chain on the node renderer, then `shading: 'nodes'`, by this world’s port.
+- The WebGPU rows: the owner’s machines.
