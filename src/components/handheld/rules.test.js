@@ -1,10 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { bigScreenOnly, linkFor, placeName, routeOf, stayAt } from './rules';
 import { WORLDS } from '../worlds/worlds';
 
 describe('what a phone is shown', () => {
   it('keeps the universe and every world for bigger screens', () => {
-    for (const path of ['/', '/universe', '/universe/marvel', '/battlefront', '/battlefront/hoth/assault', '/galaxy/hoth/surface', '/middle-earth/moria', '/c-137/squanch']) {
+    for (const path of ['/', '/universe', '/universe/marvel', '/battlefront', '/battlefront/hoth/assault', '/galaxy/hoth/surface', '/middle-earth/moria', '/c-137/squanch', '/%67aLaXY/HOTH', '/UNIVERSE/', '/dickansh', '/str%65am', '//']) {
       expect(bigScreenOnly(path), path).toBe(true);
     }
     for (const w of WORLDS) expect(bigScreenOnly(w.to), w.to).toBe(true);
@@ -16,8 +17,17 @@ describe('what a phone is shown', () => {
     }
   });
 
+  it('covers each playable route in the shell, including newly added worlds', () => {
+    const app = readFileSync(new URL('../../App.jsx', import.meta.url), 'utf8');
+    const pages = new Set(['home', 'experience', 'projects', 'resume', 'contact', 'travel', 'terminal', 'changes', 'worlds']);
+    for (const [, path] of app.matchAll(/<Route path="(\/[^"]*)"/g)) {
+      const sample = path.replace(/:\w+\??/g, 'place');
+      expect(bigScreenOnly(sample), path).toBe(!pages.has(sample.split('/')[1]));
+    }
+  });
+
   it('names the place asked for', () => {
-    expect(placeName('/hogwarts')).toBe('Hogwarts');
+    expect(placeName('/HOG%57ARTS/')).toBe('Hogwarts');
     expect(placeName('/middle-earth/moria')).toBe('Middle-earth');
     expect(placeName('/dot-matrix/64')).toBe('Super Mario 64');
     expect(placeName('/c-137/gazorpazorp')).toBe('Gazorpazorp');
@@ -29,7 +39,7 @@ describe('what a phone is shown', () => {
 
   it('stays on the page the visitor was on, or goes to the classic one', () => {
     expect(stayAt('/hogwarts', '/experience/aws')).toBe('/experience/aws');
-    expect(stayAt('/universe/experience', null)).toBe('/experience');
+    expect(stayAt('/%75NIVERSE/Experience/', null)).toBe('/experience');
     expect(stayAt('/galaxy/hoth', null)).toBe('/home');
     expect(stayAt('/galaxy/hoth', '/universe')).toBe('/home');
   });

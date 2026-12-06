@@ -1,7 +1,7 @@
 /* global window, document, requestAnimationFrame */
 // A browser check of flying in (universe/entry.js, scene.js's flyInto). With
 // the dev server up (npx vite --port 5173):
-//   OUT=/tmp/shots node scripts/entry-check.mjs [--planet middleearth] [--moon birdworld] [--crash breakingbad] [--ship falcon] [--phone]
+//   OUT=/tmp/shots node scripts/entry-check.mjs [--planet middleearth] [--moon birdworld] [--crash breakingbad] [--ship falcon] [--tablet]
 // It parks off a planet and checks G doesn't take it in and the prompt says
 // to fly down into the air; flies the ship level into the planet's air at
 // cruise speed and checks it dives down through the air (the burn, the cloud
@@ -25,10 +25,10 @@ const ship = flag('--ship', 'falcon');
 const planet = flag('--planet', 'middleearth');
 const moon = flag('--moon', 'birdworld');
 const crashInto = flag('--crash', 'breakingbad');
-const phone = args.includes('--phone');
+const tablet = args.includes('--tablet');
 const out = process.env.OUT ?? '.';
 const base = process.env.BASE ?? 'http://localhost:5173';
-const URL = `${base}/?universe=on&quality=${phone ? 'low' : 'mid'}#/universe`;
+const URL = `${base}/?quality=${tablet ? 'low' : 'mid'}#/universe`;
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = [];
 let failed = 0;
@@ -36,7 +36,7 @@ const ok = (good, what) => {
   if (!good) failed++;
   console.log(good ? 'ok  ' : 'FAIL', what);
 };
-const ctx = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 800 }, hasTouch: phone });
+const ctx = await browser.newContext({ viewport: tablet ? { width: 744, height: 1133 } : { width: 1280, height: 800 }, hasTouch: tablet });
 await ctx.addInitScript((s) => {
   window.localStorage.setItem('tp-intro', '1');
   window.localStorage.setItem('tp-start', '"universe"');

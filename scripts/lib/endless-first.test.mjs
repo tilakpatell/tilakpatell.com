@@ -2,52 +2,11 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FAR_SAVE, LINK_SAVE, NEAR_SAVE, capped, homeStep, inUpperHalf, lineProblems, linkProblems, linkWithSave, menuCard, miniStep, nebulaRow, nebulaStep, outOfOpen, promptSaid, seedOf, shownLine, startOverShown, whichOpen } from './endless-first.mjs';
+import { FAR_SAVE, LINK_SAVE, NEAR_SAVE, capped, homeStep, inUpperHalf, lineProblems, linkProblems, linkWithSave, menuCard, miniStep, nebulaRow, nebulaStep, promptSaid, seedOf, shownLine, startOverShown } from './endless-first.mjs';
 
 afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
-});
-
-// a phone's two open parts, as parks.test.js makes them (flight.js's cover at 390 × 844 under a 68 px bar)
-const PHONE = { x: 0, y: 68, w: 390, h: 455, sx: 0, sy: -126.5 }; // (the sheet resting, 321 px)
-const THUMBS = { x: 0, y: 68, w: 390, h: 440, sx: 0, sy: -134 }; // (put away, the thumbs' grid over the foot: 336)
-
-describe('the open part a phone is measured to', () => {
-  it('is the sheet’s or the thumbs’ within 8 px on each of y, h and sy, else neither', () => {
-    const wants = { phone: PHONE, thumbs: THUMBS };
-    expect(whichOpen(PHONE, wants)).toBe('phone');
-    expect(whichOpen({ ...PHONE, y: 75, h: 449, sy: -120 }, wants)).toBe('phone');
-    expect(whichOpen(THUMBS, wants)).toBe('thumbs');
-    expect(whichOpen({ ...THUMBS, h: 434 }, wants)).toBe('thumbs');
-    expect(whichOpen({ ...PHONE, h: 470 }, wants)).toBe(null); // (15 px past the sheet's)
-    expect(whichOpen({ ...PHONE, y: 0, sy: -160 }, wants)).toBe(null); // (no bar)
-    expect(whichOpen({ ...PHONE, sy: NaN }, wants)).toBe(null);
-    expect(whichOpen(null, wants)).toBe(null);
-  });
-});
-
-// arrivalShot's shape: in CSS px on the whole canvas, y down
-const shot = (over = {}) => ({
-  world: { x: 195, y: 370, r: 60 },
-  giant: { x: 200, y: 110, r: 150 },
-  stations: ['about', 'resume', 'projects', 'skills', 'contact', 'experience'].map((id, i) => ({ id, x: 60 + 50 * i, y: 380, r: 8 })),
-  open: PHONE,
-  ...over,
-});
-
-describe('the arrival framed in the open part', () => {
-  it('holds the sun’s whole disc, the six stations and the giant’s middle inside it', () => {
-    expect(outOfOpen(shot())).toEqual([]);
-  });
-  it('names what’s out: the sun’s disc crossing the sheet, a station off the side, the giant’s middle under the bar', () => {
-    expect(outOfOpen(shot({ world: { x: 195, y: 480, r: 60 } }))).toEqual(['the sun’s disc']); // (its foot at 540, the open part's at 523)
-    expect(outOfOpen(shot({ world: { x: 20, y: 370, r: 60 } }))).toEqual(['the sun’s disc']);
-    const off = shot().stations.map((s) => (s.id === 'contact' ? { ...s, x: 400 } : s));
-    expect(outOfOpen(shot({ stations: off }))).toEqual(['contact']);
-    expect(outOfOpen(shot({ giant: { x: 200, y: 50, r: 150 } }))).toEqual(['the giant’s middle']);
-    expect(outOfOpen(shot({ stations: shot().stations.slice(1) }))).toEqual(['5 stations, not six']);
-  });
 });
 
 describe('the giant’s place on screen', () => {

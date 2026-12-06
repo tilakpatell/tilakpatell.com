@@ -19,6 +19,7 @@ import { rng } from '../../lib/texture';
 import { SCREENS, mugBand, nameplate, paper, paperBox, screens, sign, speckle } from './paint';
 import { gltfLoader } from '../../lib/three/gltf';
 import { loadTexture, sharpen } from '../../lib/three/textures';
+import { counterSection, faceGeometry, upholstery, workstationFaces } from './workstations';
 
 // The scanned models and how big they are in the office (metres, the larger
 // of width and depth unless `h` gives the height instead).
@@ -54,7 +55,7 @@ export function plainFaces(geo, faces, u, v) {
   return geo;
 }
 
-export async function loadKit(renderer) {
+export async function loadKit(renderer, options) {
   // (decoded off the main thread, as sharp at a slant as the device's tier
   // allows, and shared between the office from above and the one you walk)
   const tex = (url, srgb) => loadTexture(url, { renderer, color: srgb, wrap: true }).catch(() => null);
@@ -94,7 +95,7 @@ export async function loadKit(renderer) {
     env = null;
   }
 
-  return makeKit(sets, models, env);
+  return makeKit(sets, models, env, options);
 }
 
 // Centre a model on its footprint, sit it on the floor and scale it to size.
@@ -125,7 +126,7 @@ function fit(root, spec) {
   return holder;
 }
 
-export function makeKit(sets, models, env) {
+export function makeKit(sets, models, env, { walkthrough = false } = {}) {
   const disposables = [];
   const keep = (x) => {
     disposables.push(x);
@@ -180,10 +181,10 @@ export function makeKit(sets, models, env) {
   const chairGeo = (() => {
     const fabric = [];
     const dark = [];
-    const seat = new RoundedBoxGeometry(0.5, 0.09, 0.48, 3, 0.03);
+    const seat = walkthrough ? upholstery('seat').rotateX(-Math.PI / 2) : new RoundedBoxGeometry(0.5, 0.09, 0.48, 3, 0.03);
     seat.translate(0, 0.415, 0);
     fabric.push(seat);
-    const back = new RoundedBoxGeometry(0.46, 0.56, 0.07, 3, 0.03);
+    const back = walkthrough ? upholstery('back') : new RoundedBoxGeometry(0.46, 0.56, 0.07, 3, 0.03);
     back.rotateX(-0.12);
     back.translate(0, 0.805, -0.25);
     fabric.push(back);
@@ -193,6 +194,7 @@ export function makeKit(sets, models, env) {
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * Math.PI * 2;
       const leg = new THREE.BoxGeometry(0.05, 0.035, 0.3);
+      if (walkthrough) leg.rotateX(0.17);
       leg.translate(0, 0.08, 0.15);
       leg.rotateY(a);
       dark.push(leg);
@@ -256,7 +258,9 @@ export function makeKit(sets, models, env) {
     return g;
   };
   const keyboardGeo = keep(new RoundedBoxGeometry(0.44, 0.022, 0.15, 2, 0.006));
-  const mouseGeo = keep(new THREE.SphereGeometry(0.03, 12, 8));
+  const faceMat = walkthrough && keep(new THREE.MeshStandardMaterial({ map: keep(workstationFaces()), roughness: 0.5 }));
+  const keyFaces = walkthrough && keep(faceGeometry(0.425, 0.138, 0, 256, 1024, 256).rotateX(-Math.PI / 2));
+  const mouseGeo = keep(new THREE.SphereGeometry(0.03, walkthrough ? 20 : 12, 8));
   mouseGeo.scale(0.8, 0.45, 1.2);
   const keyboard = () => {
     const g = new THREE.Group();
@@ -265,6 +269,12 @@ export function makeKit(sets, models, env) {
     const m = new THREE.Mesh(mouseGeo, M.plasticDark);
     m.position.set(0.3, 0.014, 0.02);
     g.add(k, m);
+    if (walkthrough) {
+      const keys = new THREE.Mesh(keyFaces, faceMat);
+      keys.position.y = 0.0224;
+      keys.receiveShadow = true;
+      g.add(keys);
+    }
     return g;
   };
 
@@ -527,14 +537,20 @@ export function makeKit(sets, models, env) {
       const pedW = 0.42;
       const sides = pedestals === 'both' ? [-1, 1] : pedestals === 'left' ? [-1] : [1];
       for (const sd of sides) {
+        const cx = sd * (w / 2 - pedW / 2 - 0.02);
         const ped = new THREE.BoxGeometry(pedW, 0.72, d - 0.06);
-        ped.translate(sd * (w / 2 - pedW / 2 - 0.02), 0.36, 0.01);
+        ped.translate(cx, 0.36, 0.01);
         wood.push(ped);
         // three drawers with their pulls, facing the chair (+z)
         for (let k = 0; k < 3; k++) {
           const y = 0.62 - k * 0.22;
-          const pull = new THREE.BoxGeometry(0.12, 0.012, 0.02);
-          pull.translate(sd * (w / 2 - pedW / 2 - 0.02), y, d / 2 - 0.02 + 0.012);
+          if (walkthrough) {
+            const drawer = new RoundedBoxGeometry(pedW - 0.014, 0.22 - 0.008, 0.016, 1, 0.004);
+            wood.push(drawer.translate(cx, y - 0.018, d / 2 - 0.014));
+            for (const dx of [-0.052, 0.052]) pulls.push(new THREE.BoxGeometry(0.012, 0.012, 0.024).translate(cx + dx, y, d / 2 + 0.005));
+          }
+          const pull = new THREE.BoxGeometry(0.12, 0.012, walkthrough ? 0.011 : 0.02);
+          pull.translate(cx, y, d / 2 + (walkthrough ? 0.017 : -0.008));
           pulls.push(pull);
         }
       }
@@ -583,14 +599,19 @@ export function makeKit(sets, models, env) {
   })();
   const phoneBodyMat = keep(new THREE.MeshStandardMaterial({ color: 0x9a9fa5, roughness: 0.38, metalness: 0.45 }));
   const phoneScreenMat = keep(new THREE.MeshStandardMaterial({ color: 0x9fb0a6, emissive: 0x6f8478, emissiveIntensity: 0.25, roughness: 0.3 }));
-  const phoneScreenGeo = keep(new THREE.PlaneGeometry(0.1, 0.06));
+  const phoneScreenGeo = keep(walkthrough ? faceGeometry(0.16, 0.174, 0, 0, 300, 248) : new THREE.PlaneGeometry(0.1, 0.06));
   const phone = () => {
     const g = new THREE.Group();
     const b = new THREE.Mesh(phoneGeo.body, phoneBodyMat);
     const h = new THREE.Mesh(phoneGeo.handset, M.plasticDark);
-    const scr = new THREE.Mesh(phoneScreenGeo, phoneScreenMat);
-    scr.position.set(0.02, 0.078, -0.035);
-    scr.rotation.x = -1.1;
+    const scr = new THREE.Mesh(phoneScreenGeo, walkthrough ? faceMat : phoneScreenMat);
+    if (walkthrough) {
+      scr.position.set(0.012, 0.0708, 0);
+      scr.rotation.x = -Math.PI / 2 + Math.atan2(0.04, 0.19);
+    } else {
+      scr.position.set(0.02, 0.078, -0.035);
+      scr.rotation.x = -1.1;
+    }
     g.add(b, h, scr);
     return g;
   };
@@ -651,6 +672,21 @@ export function makeKit(sets, models, env) {
     const g = new THREE.Group();
     const R = 1.2;
     const arc = Math.PI * 0.62;
+    if (walkthrough) {
+      const section = (inner, outer, height, start, end, edge, y, material) => {
+        const part = new THREE.Mesh(keep(counterSection(inner, outer, height, start, end, edge)), material);
+        part.position.y = y;
+        part.receiveShadow = part.castShadow = true;
+        g.add(part);
+      };
+      section(R - 0.2, R - 0.05, 0.09, -arc / 2, arc / 2, 0.002, 0, M.rubber);
+      for (let i = 0; i < 4; i++) {
+        const start = -arc / 2 + i * arc / 4;
+        section(R - 0.19, R, 0.94, start + 0.0025, start + arc / 4 - 0.0025, 0.001, 0.09, maple);
+      }
+      section(R - 0.317, R + 0.037, 0.04, -arc / 2, arc / 2, 0.003, 1.03, keep(new THREE.MeshStandardMaterial({ map: speckleTex, roughness: 0.4 })));
+      return g;
+    }
     const front = new THREE.Mesh(keep(new THREE.CylinderGeometry(R, R, 1.06, 40, 1, true, -arc / 2, arc)), maple);
     front.position.y = 0.53;
     const topGeo = new THREE.RingGeometry(R - 0.32, R + 0.04, 40, 1, -arc / 2 + Math.PI / 2, arc);
