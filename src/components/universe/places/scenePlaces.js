@@ -65,7 +65,14 @@ const smoothstep = (e0, e1, x) => {
   const u = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
   return u * u * (3 - 2 * u);
 };
-const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+// (a square root, not Math.hypot: asked of every station and row near the ship each frame, where hypot's guard
+// against overflow costs several times as much and no distance on the map comes near it)
+const len = (a, b) => {
+  const dx = a[0] - b[0];
+  const dy = a[1] - b[1];
+  const dz = a[2] - b[2];
+  return Math.sqrt(dx * dx + dy * dy + dz * dz);
+};
 
 export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers = null, startAt = null, toScreen = null, prepare = () => {}, emit = () => {}, note = () => {}, device = {}, clock = () => performance.now() / 1000, tags = () => null, onPick = () => {}, frame = () => ({ w: 0, h: 0 }), makeTags = createPlaceTags, named = null, label = (r) => r.name }) {
   // (the list's cap is the far layer's own room, made at step 0, so it holds
@@ -214,8 +221,13 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
       for (const st of s.stations ?? []) {
         const sys = s.systems?.[st.i];
         if (!sys) continue;
-        const d = len(cam, sys.at);
-        if (d >= sys.reach) continue;
+        // (most stations are of systems far off: told by the squares, before any root)
+        const dx = cam[0] - sys.at[0];
+        const dy = cam[1] - sys.at[1];
+        const dz = cam[2] - sys.at[2];
+        const d2 = dx * dx + dy * dy + dz * dz;
+        if (!(d2 < sys.reach * sys.reach)) continue;
+        const d = Math.sqrt(d2);
         drawn.push({ id: st.id, at: st.at, size: st.size, grow: smoothstep(sys.reach, 0.85 * sys.reach, d), d });
       }
     }

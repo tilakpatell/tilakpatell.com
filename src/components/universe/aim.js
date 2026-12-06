@@ -69,7 +69,8 @@ export const aimTargets = (sector, at) => {
 const dirs = [];
 const pool = [];
 const realArg = { reach: 0 }; // (realAt's question, kept)
-const nl = (v) => Math.hypot(v[0], v[1], v[2]) || 1;
+// (square roots, not Math.hypot: the aim runs over every target round the ship each frame, a couple of thousand)
+const nl = (v) => Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) || 1;
 const clamp1 = (v) => (v < -1 ? -1 : v > 1 ? 1 : v);
 export function aimFrom(from, nose, targets, keep = null) {
   return handMade(from, nose, targets, keep) ?? generated(from, nose, targets, keep) ?? held(from, nose, targets, keep);
@@ -83,7 +84,7 @@ function held(from, nose, targets, keep) {
     const dx = t.at[0] - from[0];
     const dy = t.at[1] - from[1];
     const dz = t.at[2] - from[2];
-    const l = Math.hypot(dx, dy, dz) || 1;
+    const l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
     if (t.reach != null) {
       realArg.reach = t.reach;
       if (l < realAt(realArg)) return null;
@@ -108,7 +109,7 @@ function generated(from, nose, targets, keep) {
     const dx = t.at[0] - from[0];
     const dy = t.at[1] - from[1];
     const dz = t.at[2] - from[2];
-    const l = Math.hypot(dx, dy, dz) || 1;
+    const l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
     const c = (dx * nose[0] + dy * nose[1] + dz * nose[2]) / (l * len);
     if (c < cos) continue;
     if (t.reach != null) {
@@ -132,7 +133,7 @@ function handMade(from, nose, targets, keep) {
     const dx = t.at[0] - from[0];
     const dy = t.at[1] - from[1];
     const dz = t.at[2] - from[2];
-    const l = Math.hypot(dx, dy, dz) || 1;
+    const l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
     // (only a star: a place near enough to be itself is somewhere to fly to)
     if (t.reach != null) {
       realArg.reach = t.reach;

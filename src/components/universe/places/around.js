@@ -359,7 +359,7 @@ export function orbitingPlace(ship, current, rows, prefer = null) {
     if (row.park == null) continue;
     const zone = hereZone(row);
     const c = row.zoneAt ?? row.at;
-    const d = Math.hypot(ship.x - c[0], ship.y - c[1], ship.z - c[2]);
+    const d = Math.sqrt((ship.x - c[0]) ** 2 + (ship.y - c[1]) ** 2 + (ship.z - c[2]) ** 2);
     if (prefer != null && row.id === prefer && d < zone.in) return prefer;
     if (current != null && row.id === current && d < zone.out) stay = zone;
     if (d < zone.in && zone.in < bestIn) {
@@ -385,7 +385,7 @@ export function aimStars(sectors, cam, { max = 2000 } = {}) {
   }
   for (let i = 0; i < stars.length; i++) {
     const at = stars[i].at;
-    starD[i] = Math.hypot(at[0] - cam[0], at[1] - cam[1], at[2] - cam[2]);
+    starD[i] = Math.sqrt((at[0] - cam[0]) ** 2 + (at[1] - cam[1]) ** 2 + (at[2] - cam[2]) ** 2);
     starOrder[i] = i;
   }
   const k = Math.min(stars.length, Math.max(0, Math.floor(max)));
