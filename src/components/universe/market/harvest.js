@@ -14,7 +14,7 @@ import { parseSpaceId } from '../../../lib/space/address.js';
 import { traitsOfPlanet } from '../../../lib/space/traits.js';
 import { distanceOf } from './areas';
 import { HOLD } from '../words';
-import { GOODS } from './goods';
+import { goodName } from './goods';
 import { PLANET_CAP, yieldOfPlanet } from './yields';
 
 const key = (id) => `planet:${id}`;
@@ -29,7 +29,7 @@ export function harvest({ market, crew, room, traits, id, press = 0, sector = [0
     .filter((g) => g.n > 0);
   if (!got.length) return { got, said: HOLD.full };
   if (press + 1 >= PLANET_CAP) market.empty(key(id));
-  return { got, said: HOLD.stowed(got.map((g) => `${g.n} ${GOODS[g.good].name.toLowerCase()}`).join(', ')) };
+  return { got, said: HOLD.stowed(got.map((g) => `${g.n} ${goodName(g.good, g.n).toLowerCase()}`).join(', ')) };
 }
 
 export function harvestRow({ market, crew, room, row, press = 0 }) {

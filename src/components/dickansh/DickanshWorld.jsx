@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RiCloseLine } from 'react-icons/ri';
-import { Exit, Hud, Prompt, Stick, Toast } from '../../runtime/hud';
+import { Exit, Hud, PlayersChip, Prompt, Stick, Toast } from '../../runtime/hud';
 import { useScene } from '../../lib/three/useScene';
 import { use3D } from '../../lib/gpu';
 import { local, useInView, useMediaQuery } from '../../lib/hooks';
@@ -9,6 +9,8 @@ import Tribute from './Tribute';
 import Computer from './Computer';
 import HallHud from './HallHud';
 import HeroEntry from './HeroEntry';
+import { useWalkOnline } from './useWalkOnline';
+import WalkAs from './WalkAs';
 import WorldMenu from './WorldMenu';
 import { ACHIEVEMENTS, EARNED, count, earn } from './achievements';
 import { MENU_TABS, actsFor, backOut, wayTo } from './ways';
@@ -122,6 +124,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
         if (e.sat) mark('seat');
       } else if (e.type === 'cue') setCue({ phase: e.phase, n: e.n, title: e.title, clip: e.clip });
       else if (e.type === 'partywalk') setPartyWalk(e.on);
+      else if (e.type === 'earn') mark(e.id);
       else if (e.type === 'hover')
         setHover({
           index: e.index,
@@ -148,6 +151,19 @@ export default function DickanshWorld({ museum, photos = [] }) {
     id: 'dickansh',
     props,
     near: '0px',
+  });
+  // everyone else on foot on the island or a terrace, a room a place (the hall
+  // has its own, with its screen and voices: ./HallHud.jsx)
+  const outside = afoot && afoot !== 'talkies' ? afoot : null;
+  // (who you walk as on foot there, for Walk as: ./WalkAs.jsx)
+  const whoNow = useCallback(() => view.current?.who() ?? null, [view]);
+  const walkers = useWalkOnline({
+    exhibits: museum.exhibits,
+    at: outside,
+    up: Boolean(outside),
+    where: () => view.current?.walker() ?? null,
+    draw: (rows, at) => view.current?.others(rows, at),
+    who: () => view.current?.who() ?? null,
   });
   const panel = useRef(null);
   const [under, setUnder] = useState(null); // (under the canvas: the hall's player shows through its screen)
@@ -265,7 +281,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
     else if (to === 'hero') hero.current?.start(false);
     else if (to === 'party') v.party.go('party');
     else if (to === 'party:walk') hero.current?.open('walk');
-    else if (to === 'dosa') hero.current?.open('dosa');
+    else if (to === 'tiffin') hero.current?.open('tiffin');
     else if (typeof to === 'string' && to.startsWith('party:')) hero.current?.open('go', to.slice(6));
     else if (to === 'island') v.focus(-1);
     else if (to === 'doc') v.readList();
@@ -344,7 +360,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
           Lighting the lamps…
         </div>
       )}
-      {live && <HeroEntry ref={hero} view={view} mode={mode} cue={cue} walking={partyWalk} onEarn={mark} onMenu={(t) => setMenu(t ?? MENU_TABS[0].id)} menu={Boolean(menu)} />}
+      {live && <HeroEntry ref={hero} view={view} mode={mode} cue={cue} walking={partyWalk} exhibits={exhibits} onEarn={mark} onMenu={(t) => setMenu(t ?? MENU_TABS[0].id)} menu={Boolean(menu)} />}
       {/* (at the party only its toast: what's earned there is said as it's earned) */}
       {live && partying && (
         <Hud className="dk-hud dk-hud-party" touch={touch}>
@@ -399,6 +415,21 @@ export default function DickanshWorld({ museum, photos = [] }) {
                 Dickansh <span>&amp;</span> Deekbeggers Universe
               </h1>
             )}
+            {outside && (
+              <PlayersChip
+                className="dk-players"
+                count={walkers.count}
+                allies={walkers.allies}
+                on={walkers.on}
+                onJoin={walkers.join}
+                onOpen={null}
+                available={walkers.available}
+                noun="friends"
+                note={null}
+                lore={{ off: 'Go online, and walk the island with everyone else who’s here', on: 'Everyone else on foot here' }}
+              />
+            )}
+            {outside && <WalkAs className="dk-walkas-top" get={whoNow} swap={() => view.current?.swap()} rewear={() => view.current?.rewear()} />}
           </header>
           <Toast toast={toast} />
           {mode === 'universe' && focus === 'talkies' && <HallHud view={view} exhibits={exhibits} walking={afoot === 'talkies'} sat={Boolean(seat.sat)} under={under} queued={queued} onQueued={onQueued} onParty={onParty} />}

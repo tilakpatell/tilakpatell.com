@@ -5,15 +5,15 @@
 // it measures, and the decision is written from its numbers
 // (docs/decisions/2026-10-11-the-stream-from-the-desktop.md).
 //
-//   node scripts/desktop/bf2017-stream.mjs                      # on the desktop: serve, draw, wait for a phone
+//   node scripts/desktop/bf2017-stream.mjs                      # on the desktop: serve, draw, wait for the receiver
 //   node scripts/desktop/bf2017-stream.mjs --world endor --minutes 20
 //   node scripts/desktop/bf2017-stream.mjs --dry --seconds 60   # the cloud: a receiver on this machine too, software GL
 //   node scripts/desktop/bf2017-stream.mjs --source game        # the real game’s window, the owner’s copy, running here
 //
 // It starts the dev server itself (on the LAN, --host) with the stream’s
 // environment, opens the world through it, imports the sender half
-// (src/components/stream/send.js) into the page, and prints the address a
-// phone opens. Signalling is Supabase Realtime broadcast: SUPABASE_URL and
+// (src/components/stream/send.js) into the page, and prints the address to
+// open on a tablet or computer. Signalling is Supabase Realtime broadcast: SUPABASE_URL and
 // SUPABASE_ANON_KEY (or their VITE_ names) from the environment only, never
 // printed. The receiver sends its numbers back every five seconds; with the
 // sender’s own (encoder, frame interval), they go to
@@ -95,7 +95,7 @@ export function streamEnv(env = process.env) {
   return { url, key };
 }
 
-// the addresses a phone on this network can open
+// addresses for a receiver on this network
 export function lanAddresses(nets = networkInterfaces()) {
   return Object.values(nets)
     .flat()
@@ -174,7 +174,7 @@ async function main() {
         headless: !o.headed,
         args: [...(proxy ?? []), '--use-gl=angle', `--use-angle=${o.angle}`, '--enable-unsafe-webgpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', ...(o.angle === 'swiftshader' ? ['--enable-unsafe-swiftshader'] : []), ...args],
       });
-    // the LAN’s own addresses as candidates: a phone can’t resolve the .local names Chromium hides them behind
+    // use LAN addresses for receivers that cannot resolve Chromium's .local candidates
     // the game’s window picked without a dialog, and the page kept drawing
     // while the game has the front (an occluded page is otherwise throttled)
     const gameFlags = o.source === 'game' ? [o.dry ? `--auto-select-tab-capture-source-by-title=${o.window}` : `--auto-select-desktop-capture-source=${o.window}`, '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', '--disable-background-timer-throttling'] : [];

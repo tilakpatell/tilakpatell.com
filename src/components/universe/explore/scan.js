@@ -8,31 +8,52 @@
 //
 // GARGANTUAN_KINDS: the extras kinds a scan reads as a gargantuan
 // sweep({ sectors, at, reach, t, record, rowAt, areaOf }) → { systems,
-//   things, surveyed, paid }: how many of each the pulse scanned for the first
-//   time, and the data it paid into the bank
+//   things, surveyed, paid, survey }: how many of each the pulse scanned for the first
+//   time, the data it paid and the local sector’s progress and next contact
 
-import { parseSectorKey, sectorAt } from '../../../lib/space/address.js';
+import { parseSectorKey, sectorAt, spaceId } from '../../../lib/space/address.js';
 import { SURVEYED, worthOf } from './values';
 
 export const GARGANTUAN_KINDS = new Set(['hole', 'arc', 'hulk', 'giant', 'dyson']);
 const same = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
-const far = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+function distanceSquared(p, q) {
+  if (!p) return Infinity;
+  return (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2;
+}
 
-export function sweep({ sectors, at, reach, t = 0, record, rowAt = (r) => r.at, areaOf }) {
+export function sweep(options) {
+  const { record, at } = options;
   const out = { systems: 0, things: 0, surveyed: 0, paid: 0 };
   if (!record || !Array.isArray(at)) return out;
+  const run = () => scanLoaded(options, out);
+  return record.batch ? record.batch(run) : run();
+}
+
+function scanLoaded({ sectors, at, reach, t = 0, record, rowAt = (r) => r.at, areaOf }, out) {
   const here = sectorAt(...at);
+  let local = null;
   const whole = !Number.isFinite(reach);
-  const near = (p, cube) => (whole ? same(cube, here) : Array.isArray(p) && far(p, at) <= reach);
+  const limit = reach < 0 ? -1 : reach * reach;
   for (const s of sectors ?? []) {
     const cube = parseSectorKey(s?.id ?? '');
     if (!cube) continue;
-    if (whole && !same(cube, here)) continue;
+    const present = same(cube, here);
+    if (whole && !present) continue;
+    const report = present && record.isScanned && record.scannedIn;
+    let nearest = null;
+    let nearestDistance = Infinity;
     const area = areaOf ? areaOf(cube) : { richness: 0, d: Math.max(...cube.map(Math.abs)) };
     const d = area.d ?? Math.max(...cube.map(Math.abs));
     const rich = area.richness ?? 0;
     for (const sys of s.systems ?? []) {
-      if (!near(sys.at, cube)) continue;
+      const distance = whole ? 0 : distanceSquared(sys.at, at);
+      if (!whole && distance > limit) {
+        if (report && distance < nearestDistance && !record.isScanned(cube, sys.i)) {
+          nearest = sys;
+          nearestDistance = distance;
+        }
+        continue;
+      }
       const station = (s.stations ?? []).some((st) => st.i === sys.i);
       const worth = worthOf('system', d, rich) + (sys.planets?.length ?? 0) * worthOf('planet', d, rich) + (station ? worthOf('station', d, rich) : 0);
       const n = record.scanSystem(cube, sys.i, worth);
@@ -40,12 +61,16 @@ export function sweep({ sectors, at, reach, t = 0, record, rowAt = (r) => r.at, 
     }
     for (const rows of Object.values(s.extras ?? {}))
       for (const r of rows ?? []) {
-        if (!r?.id || !near(rowAt(r, t), cube)) continue;
+        if (!r?.id || (!whole && distanceSquared(rowAt(r, t), at) > limit)) continue;
         const n = record.scanThing(cube, r.id, worthOf(GARGANTUAN_KINDS.has(r.kind) ? 'gargantuan' : r.kind, d, rich));
         if (n) (out.things++, (out.paid += n));
       }
     const bonus = record.survey(cube, s.systems?.length ?? 0, SURVEYED * worthOf('system', d, rich));
     if (bonus) (out.surveyed++, (out.paid += bonus));
+    if (report) {
+      const next = nearest && { id: nearest.id ?? spaceId(cube, nearest.i), name: nearest.name ?? nearest.id };
+      local = { sector: s.id, scanned: record.scannedIn(cube), total: s.systems?.length ?? 0, next };
+    }
   }
-  return out;
+  return { ...out, survey: local && { ...local, bank: record.data } };
 }

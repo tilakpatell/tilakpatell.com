@@ -84,3 +84,19 @@ describe('what a ship shot down sheds', () => {
     expect(DROP_WORTH).toBeLessThan(10);
   });
 });
+
+describe('what broke loose, said', () => {
+  it('names each good for its count: one component, not one components', async () => {
+    const { goodName } = await import('../market/goods');
+    const { work } = setup(40);
+    // (a wreck that gives one component: found by its id)
+    let said = null;
+    for (let i = 0; i < 200 && !said; i++) {
+      const id = `w${i}`;
+      const got = yieldOf({ kind: 'derelict', id, press: 0, area: AREA, d: 0 });
+      if (got.some((g) => g.good === 'components' && g.n === 1)) said = work.stow({ kind: 'derelict', id, worked: true, at });
+    }
+    expect(said).toContain(`1 ${goodName('components', 1).toLowerCase()}`);
+    expect(said).not.toMatch(/\b1 components\b/);
+  });
+});

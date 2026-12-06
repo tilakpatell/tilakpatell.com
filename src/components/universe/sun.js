@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { PLASMA_FLOW } from '../../lib/three/plasmaFlow';
 import { SUN } from './layout';
-import { faceUpright } from '../../lib/three/upright';
+import { fitCorona, solarSurface } from './solarLimb';
 
 // 3D simplex noise (Ashima Arts / Stefan Gustavson, MIT)
 export const NOISE_GLSL = `
@@ -99,7 +99,15 @@ void main() {
   vec3 w = vec3(snoise(p + vec3(t, 0.0, 0.0)), snoise(p + vec3(5.2, -t, 1.3)), snoise(p + vec3(9.1, 2.8, t)));
   vec3 q = p + w * 0.45;
   float cells = snoise(q * 1.6 + t * 1.5);
-  float gran = snoise(q * 7.0 - t * 4.0) * 0.6 + snoise(q * 16.0 + t * 6.0) * 0.4;
+  // Fade each scale to its mean when a pixel covers a granule. Far away
+  // the mapped active regions remain, and all three fine noise reads go.
+  float px = length(fwidth(q));
+  float low = 1.0 - smoothstep(0.18, 0.65, px * 7.0);
+  float high = 1.0 - smoothstep(0.18, 0.65, px * 16.0);
+  float lane = 1.0 - smoothstep(0.18, 0.65, px * 12.0);
+  float gran = 0.0;
+  if (low > 0.0) gran += snoise(q * 7.0 - t * 4.0) * 0.6 * low;
+  if (high > 0.0) gran += snoise(q * 16.0 + t * 6.0) * 0.4 * high;
   // The photographed active regions ride the same current as the granules.
   vec2 uv = vUv + vec2(turn / 6.2831853, 0.0) + w.xy * 0.012;
   vec3 base = uHasMap > 0.5 ? texture2D(uMap, uv).rgb : vec3(1.0, 0.55, 0.15);
@@ -108,8 +116,9 @@ void main() {
   col += vec3(1.0, 0.72, 0.35) * smoothstep(0.55, 0.95, cells + gran * 0.3) * 0.5;
   // the granules' net: thin dark lanes where the noise crosses nought,
   // fine enough that it shows only close in
-  float net = smoothstep(0.0, 0.3, abs(snoise(q * 12.0 - t * 5.0)));
-  col *= 0.8 + 0.2 * net;
+  float net = 0.0;
+  if (lane > 0.0) net = (smoothstep(0.0, 0.3, abs(snoise(q * 12.0 - t * 5.0))) - 0.6) * lane;
+  col *= 0.92 + 0.2 * net;
   // and the hotter a patch, the whiter (a 5,800 K photosphere's hottest)
   float l = lum(col);
   col = mix(col, vec3(l) * vec3(1.0, 0.9, 0.7), smoothstep(0.45, 1.2, l) * 0.6);
@@ -131,9 +140,9 @@ ${NOISE_GLSL}
 void main() {
   vec2 c = (vUv * 2.0 - 1.0) * uReach; // in the sun's radii
   float r = length(c);
-  if (r < 0.97) discard;
-  float a = atan(c.y, c.x);
-  vec2 ring = vec2(cos(a), sin(a));
+  float edge = max(fwidth(r), 0.003);
+  if (r < 0.97 || r >= uReach) discard;
+  vec2 ring = c / r;
   float t = uTime;
   // streamers: where the noise round the edge is high, the light reaches further
   float rays = snoise(vec3(ring * 1.8, t * 0.05)) * 0.6 + snoise(vec3(ring * 5.0, t * 0.09 + 3.0)) * 0.4;
@@ -148,7 +157,10 @@ void main() {
   glow *= 1.0 - smoothstep(uReach * 0.55, uReach, r);
   // hotter and whiter close in, redder out along the streamers
   vec3 col = mix(uColor * vec3(1.0, 0.55, 0.3), uColor, inner);
-  gl_FragColor = vec4(col * glow, 1.0);
+  // Low jets of the chromosphere. The existing streamer noise shapes their tips.
+  float height = 0.012 + 0.075 * fine * fine;
+  float jet = (1.0 - smoothstep(height - edge, height + edge, d)) * fine * fine;
+  gl_FragColor = vec4(col * glow + vec3(0.84, 0.14, 0.045) * jet, 1.0);
 }`;
 
 const REACH = 4; // the corona's reach, in the sun's radii
@@ -161,7 +173,7 @@ export function buildSun(T = {}) {
     fragmentShader: SURFACE_FRAG,
     uniforms: { uMap: { value: T.sun ?? null }, uHasMap: { value: T.sun ? 1 : 0 }, uTime: { value: 0 }, uHeat: { value: 2.6 } },
   });
-  const surface = new THREE.Mesh(new THREE.SphereGeometry(SUN.r, T.small ? 64 : 96, T.small ? 40 : 64), surfaceMat);
+  const surface = solarSurface(SUN.r, T.small, surfaceMat);
   const coronaMat = new THREE.ShaderMaterial({
     vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: CORONA_FRAG,
@@ -173,20 +185,13 @@ export function buildSun(T = {}) {
   const corona = new THREE.Mesh(new THREE.PlaneGeometry(SUN.r * REACH * 2, SUN.r * REACH * 2), coronaMat);
   corona.renderOrder = 1;
   group.add(surface, corona);
-  const q = new THREE.Quaternion();
-  const eye = new THREE.Vector3();
   return {
     group,
     update(t, camera) {
       surface.rotation.y = t * 0.03;
       surfaceMat.uniforms.uTime.value = t;
       coronaMat.uniforms.uTime.value = t;
-      if (camera) {
-        // the corona faces you, upright to the map: toward the camera's
-        // place, never its roll, so the streamers hold still as the ship
-        // banks (lib/three/upright.js)
-        faceUpright(corona, camera.getWorldPosition(eye), q);
-      }
+      if (camera) fitCorona(corona, camera, SUN.r);
     },
   };
 }

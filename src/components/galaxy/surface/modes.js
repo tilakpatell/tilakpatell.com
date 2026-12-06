@@ -17,7 +17,6 @@
 //                                  (a `where` card, lane 6's Strike, Extraction, Ewok Hunt and Supremacy, only where the game fights it)
 //   missionForMode(system, mode, missions) → the mission id the surface runs for it (null: free roam)
 //   liveLine(system, ctx)        the names of what's live there, in a line (the Land button's)
-//   MODE_ASK_KEY, readAsk(raw)   whether the menu asks on landing ('ask' | 'never')
 
 import BOOK from '../../../data/bf2017/modes.json';
 import { info } from '../../../lib/bf2017/ui/info';
@@ -100,6 +99,3 @@ export const liveLine = (system, ctx) =>
     .filter((c) => c.state === 'live' && c.id !== 'free')
     .map((c) => c.name)
     .join(' · ');
-
-export const MODE_ASK_KEY = 'tp-galaxy-mode-ask';
-export const readAsk = (raw) => (raw === 'never' ? 'never' : 'ask');

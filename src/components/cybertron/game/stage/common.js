@@ -209,6 +209,121 @@ export function makeStrips(segments, color, intensity = 3) {
 // `lights`: 'windows' (a human town's, in a grid) or 'slits' (Cybertron's:
 // long thin bands along the floors, broken here and there, and a seam lit
 // top to bottom now and then).
+//
+// Two things keep it still. The seed reaches the fragment flat, never
+// interpolated: three equal numbers interpolated across a triangle come
+// back a bit or two out on some pixels, and a hash turns that into static
+// over whole panels. And every pattern is filtered by the pixel's footprint
+// (how many metres of wall it covers): a seam, a slit or a panel smaller
+// than a pixel fades to what it averages to instead of sparkling.
+export const PLATED_VERT = /* glsl */ `
+  vPW = (modelMatrix * vec4(transformed, 1.0)).xyz;
+  vNW = normalize(mat3(modelMatrix) * objectNormal);
+  #ifdef USE_COLOR
+  vCySeed = color.r;
+  #else
+  vCySeed = 0.0;
+  #endif`;
+export const PLATED_COMMON = /* glsl */ `
+  varying vec3 vPW;
+  varying vec3 vNW;
+  flat varying float vCySeed;
+  uniform vec3 uBase, uAlt, uTrim, uWarm, uCool;
+  uniform float uWindows, uGlow;
+  uniform vec2 uPanel;
+  float pH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  // the face's own two axes in the world (metres), and how many metres of
+  // each one pixel covers. (A wall at 45 degrees has n.x and n.z equal:
+  // the margin keeps it on one side of the choice, pixel to pixel.)
+  void cyFace(out vec2 uv, out vec2 fw) {
+    vec3 n = abs(vNW);
+    vec3 w3 = abs(dFdx(vPW)) + abs(dFdy(vPW));
+    if (n.y > 0.6) { uv = vPW.xz; fw = w3.xz; }
+    else if (n.x > n.z + 0.002) { uv = vec2(vPW.z, vPW.y); fw = w3.zy; }
+    else { uv = vPW.xy; fw = w3.xy; }
+  }
+  // how much of a pixel w wide at x lies in the band a…b (a box filter, its
+  // edge never harder than 0.03)
+  float cyPulse(float x, float a, float b, float w) {
+    float h = 0.5 * max(w, 0.03);
+    return clamp((min(x + h, b) - max(x - h, a)) / (2.0 * h), 0.0, 1.0);
+  }
+  // 1 while a pattern w pixels-per-cell wide is still drawn, 0 once a cell
+  // is under a pixel and only its average is left
+  float cyDrawn(float w) { return 1.0 - smoothstep(0.35, 1.0, w); }`;
+export const PLATED_COLOR = /* glsl */ `
+  vec2 fuv;
+  vec2 ffw;
+  cyFace(fuv, ffw);
+  vec2 pw = ffw / uPanel;
+  vec2 cell = floor(fuv / uPanel);
+  vec2 f = fract(fuv / uPanel);
+  float id = pH(cell + vCySeed * 97.0);
+  float drawn = cyDrawn(max(pw.x, pw.y));
+  // (a far wall is the plates' average: 30% of them the other metal, 7% trim)
+  vec3 metal = mix(uBase, uAlt, mix(0.34, step(0.7, id) * 0.8 + id * 0.2, drawn));
+  metal = mix(metal, uTrim, mix(0.07, step(0.93, id), drawn));
+  // the seams: as wide as a pixel at least, and shallower as they widen
+  vec2 edge = min(f, 1.0 - f);
+  vec2 sw = max(vec2(0.03), pw);
+  vec2 cut = (1.0 - smoothstep(vec2(0.0), sw, edge)) * (0.03 / sw);
+  float seam = 1.0 - max(cut.x, cut.y) * drawn;
+  // grime gathering low down, streaks running down the walls
+  float sc = floor(fuv.x * 0.7);
+  float streak = pH(vec2(sc, vCySeed)) * smoothstep(1.0, 0.0, fract(fuv.y * 0.02 + pH(vec2(sc, 3.0))));
+  streak = mix(0.25, streak, cyDrawn(ffw.x * 0.7));
+  metal *= (0.75 + 0.25 * seam) * (1.0 - 0.25 * streak * (1.0 - abs(vNW.y)));
+  diffuseColor.rgb = metal;`;
+export const PLATED_GLOW = /* glsl */ `
+  {
+    float wall = 1.0 - smoothstep(0.4, 0.6, abs(vNW.y));
+    #ifdef CY_SLITS
+    // Cybertron's lights: a thin band along a floor, running a few
+    // panels and breaking off, most energon blue, now and then amber
+    vec2 ws = vec2(uPanel.x * 3.0, 3.6);
+    vec2 w = fuv / ws;
+    vec2 ww = ffw / ws;
+    vec2 wc = floor(w);
+    vec2 wf = fract(w);
+    float run = step(1.0 - uWindows, pH(wc + vCySeed * 13.0));
+    float lit = run * cyPulse(wf.y, 0.455, 0.545, ww.y) * cyPulse(wf.x, 0.07, 0.93, ww.x) * (0.55 + 0.45 * pH(wc + 1.0));
+    float seen = cyDrawn(max(ww.x, ww.y));
+    lit = mix(uWindows * 0.06, lit, seen);
+    // (and a seam lit floor to floor, here and there)
+    float sl = max(0.02, pw.x);
+    float seamLit = step(0.93, pH(vec2(cell.x, vCySeed * 5.0 + 2.0))) * (1.0 - smoothstep(0.0, sl, min(f.x, 1.0 - f.x))) * (0.02 / sl) * cyDrawn(pw.x);
+    vec3 lamp = mix(uCool, uWarm, mix(0.14, step(0.86, pH(wc + 7.0)), seen));
+    totalEmissiveRadiance += lamp * (lit + seamLit * 0.6) * wall * uGlow * step(5.0, vPW.y);
+    #else
+    // lit windows on the walls, in bands, some warm, most cool
+    vec2 ws = vec2(2.6, 4.5);
+    vec2 w = fuv / ws;
+    vec2 ww = ffw / ws;
+    vec2 wc = floor(w);
+    vec2 wf = fract(w);
+    float lit = step(1.0 - uWindows, pH(wc + vCySeed * 13.0)) * cyPulse(wf.x, 0.25, 0.75, ww.x) * cyPulse(wf.y, 0.3, 0.62, ww.y) * (0.6 + 0.4 * pH(wc + 1.0));
+    float seen = cyDrawn(max(ww.x, ww.y));
+    lit = mix(uWindows * 0.13, lit, seen);
+    vec3 lamp = mix(uCool, uWarm, mix(0.2, step(0.8, pH(wc + 7.0)), seen));
+    totalEmissiveRadiance += lamp * lit * wall * uGlow * step(4.0, vPW.y);
+    #endif
+  }`;
+
+// the plating written into a standard material's shaders (pure: tested on
+// three's own source, so a chunk renamed upstream fails a test, not a wall)
+export function platedShader(shader) {
+  const put = (src, at, text) => {
+    if (!src.includes(at)) throw new Error(`platedMaterial: three's shader has no ${at}`);
+    return src.replace(at, text);
+  };
+  let vs = put(shader.vertexShader, '#include <common>', '#include <common>\nvarying vec3 vPW;\nvarying vec3 vNW;\nflat varying float vCySeed;');
+  vs = put(vs, '#include <worldpos_vertex>', `#include <worldpos_vertex>${PLATED_VERT}`);
+  let fs = put(shader.fragmentShader, '#include <common>', `#include <common>${PLATED_COMMON}`);
+  fs = put(fs, '#include <color_fragment>', `#include <color_fragment>${PLATED_COLOR}`);
+  fs = put(fs, '#include <emissivemap_fragment>', `#include <emissivemap_fragment>${PLATED_GLOW}`);
+  return { vertexShader: vs, fragmentShader: fs };
+}
+
 export function platedMaterial({ base = '#2a2f38', alt = '#3b4352', trim = '#7a8494', windows = 0.4, warm = '#ffb060', cool = '#7fd8ff', glow = 2.4, panel = [5, 4], roughness = 0.5, metalness = 0.7, lights = 'windows' } = {}) {
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness, metalness, vertexColors: true });
   if (lights === 'slits') mat.defines = { CY_SLITS: '' };
@@ -224,69 +339,7 @@ export function platedMaterial({ base = '#2a2f38', alt = '#3b4352', trim = '#7a8
   };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vPW;\nvarying vec3 vNW;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvPW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvNW = normalize(mat3(modelMatrix) * objectNormal);');
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-        varying vec3 vPW;
-        varying vec3 vNW;
-        uniform vec3 uBase, uAlt, uTrim, uWarm, uCool;
-        uniform float uWindows, uGlow;
-        uniform vec2 uPanel;
-        float pH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-        vec2 faceUv() {
-          vec3 n = abs(vNW);
-          if (n.y > 0.6) return vPW.xz;
-          return n.x > n.z ? vec2(vPW.z, vPW.y) : vec2(vPW.x, vPW.y);
-        }`,
-      )
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-        vec2 fuv = faceUv();
-        vec2 cell = floor(fuv / uPanel);
-        vec2 f = fract(fuv / uPanel);
-        float id = pH(cell + vColor.r * 97.0);
-        float seam = smoothstep(0.0, 0.03, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
-        vec3 metal = mix(uBase, uAlt, step(0.7, id) * 0.8 + id * 0.2);
-        metal = mix(metal, uTrim, step(0.93, id));
-        // grime gathering low down, streaks running down the walls
-        float streak = pH(vec2(floor(fuv.x * 0.7), vColor.r)) * smoothstep(1.0, 0.0, fract(fuv.y * 0.02 + pH(vec2(floor(fuv.x * 0.7), 3.0))));
-        metal *= (0.75 + 0.25 * seam) * (1.0 - 0.25 * streak * (1.0 - abs(vNW.y)));
-        diffuseColor.rgb = metal;`,
-      )
-      .replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>
-        {
-          float wall = 1.0 - smoothstep(0.4, 0.6, abs(vNW.y));
-          #ifdef CY_SLITS
-          // Cybertron's lights: a thin band along a floor, running a few
-          // panels and breaking off, most energon blue, now and then amber
-          vec2 w = vec2(fuv.x / (uPanel.x * 3.0), fuv.y / 3.6);
-          vec2 wc = floor(w);
-          vec2 wf = fract(w);
-          float run = step(1.0 - uWindows, pH(wc + vColor.r * 13.0));
-          float band = smoothstep(0.44, 0.47, wf.y) * (1.0 - smoothstep(0.53, 0.56, wf.y));
-          float ends = smoothstep(0.04, 0.1, wf.x) * (1.0 - smoothstep(0.9, 0.96, wf.x));
-          // (and a seam lit floor to floor, here and there)
-          float seamLit = step(0.93, pH(vec2(cell.x, vColor.r * 5.0 + 2.0))) * (1.0 - smoothstep(0.0, 0.02, min(f.x, 1.0 - f.x)));
-          vec3 lamp = mix(uCool, uWarm, step(0.86, pH(wc + 7.0)));
-          totalEmissiveRadiance += lamp * (run * band * ends + seamLit * 0.6) * wall * uGlow * step(5.0, vPW.y) * (0.55 + 0.45 * pH(wc + 1.0));
-          #else
-          // lit windows on the walls, in bands, some warm, most cool
-          vec2 w = fuv / vec2(2.6, 4.5);
-          vec2 wc = floor(w);
-          vec2 wf = fract(w);
-          float lit = step(1.0 - uWindows, pH(wc + vColor.r * 13.0)) * step(0.25, wf.x) * step(wf.x, 0.75) * step(0.3, wf.y) * step(wf.y, 0.62);
-          vec3 lamp = mix(uCool, uWarm, step(0.8, pH(wc + 7.0)));
-          totalEmissiveRadiance += lamp * lit * wall * uGlow * step(4.0, vPW.y) * (0.6 + 0.4 * pH(wc + 1.0));
-          #endif
-        }`,
-      );
+    Object.assign(shader, platedShader(shader));
   };
   mat.customProgramCacheKey = () => `cy-plated-${lights}`;
   mat.userData.plating = u;

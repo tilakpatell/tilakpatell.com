@@ -207,3 +207,284 @@ describe('the world, played', () => {
     expect(finished).toHaveLength(MISSIONS.length);
   });
 });
+
+// What a visitor trips over, each found by playing it (the audit of
+// 2026-12-06): a step that could not be finished, a pointer at nothing, a
+// death or a bridge that cost the mission its place.
+describe('what a player trips over', () => {
+  const take = (sim, id) => {
+    const g = sim.area.people.find((q) => q.id === id);
+    goTo(sim, g.x - 4, g.z);
+    return sim.use();
+  };
+  // the nearest of them, stood in front of him and shot down
+  const shoot = (sim, e) => {
+    const p = sim.player;
+    Object.assign(e, { hp: 1, x: p.x, z: p.z + 24, y: p.y });
+    for (let k = 0; k < 90 && !e.dead; k++) tick(sim, { fire: true, aimYaw: 0, aimPitch: -0.05 }, 1 / 30);
+    expect(e.dead).toBe(true);
+  };
+  const alive = (sim) => sim.enemies.filter((e) => !e.dead);
+  const clearAll = (sim) => {
+    for (let k = 0; k < 40 && alive(sim).length; k++) {
+      sim.player.hp = sim.player.maxHp;
+      shoot(sim, alive(sim)[0]);
+    }
+  };
+
+  it('leaves the Matrix where it lies until it is the step to take it', () => {
+    const sim = createSim({ done: ['hold-gates', 'energon-run', 'wake-metroplex', 'defend-pad'] });
+    take(sim, 'zeta');
+    expect(sim.missions.active).toBe('matrix');
+    const matrix = sim.pickups.find((k) => k.kind === 'matrix');
+    // (over it on the way to Shockwave, and again in the fight)
+    goTo(sim, matrix.x, matrix.z);
+    expect(missionById('matrix').steps[sim.missions.step].type).toBe('defeat');
+    tick(sim, {}, 0.5);
+    expect(matrix.taken).toBe(false);
+    goTo(sim, 0, -300);
+    shoot(sim, sim.enemies.find((e) => e.id === 'shockwave'));
+    expect(missionById('matrix').steps[sim.missions.step].type).toBe('collect');
+    expect(sim.hud().target.label).toBe('The Matrix');
+    goTo(sim, matrix.x, matrix.z);
+    expect(missionById('matrix').steps[sim.missions.step].type).toBe('talk');
+  });
+
+  it('puts the mine’s crystals back for the step that takes them', () => {
+    const sim = createSim({ area: 'base', done: ['report'] });
+    take(sim, 'ratchet');
+    expect(sim.missions.active).toBe('mine');
+    // (there, however he came: the step that was to get there is done)
+    sim.enter('jasper', 'bridge');
+    expect(missionById('mine').steps[sim.missions.step].type).toBe('reach');
+    // (through the mine in the fight, over every crystal there is)
+    for (const k of sim.area.pickups.filter((q) => q.kind === 'crystal')) goTo(sim, k.x, k.z);
+    clearAll(sim);
+    clearAll(sim);
+    const step = missionById('mine').steps[sim.missions.step];
+    expect(step.type).toBe('collect');
+    for (let k = 0; k < step.count; k++) {
+      const t = sim.hud().target;
+      expect(t, `crystal ${k + 1} of ${step.count}`).toBeTruthy();
+      goTo(sim, t.x, t.z);
+    }
+    expect(missionById('mine').steps[sim.missions.step].type).toBe('exit');
+  });
+
+  it('puts the energon back when the run is out of time', () => {
+    const sim = createSim();
+    take(sim, 'bumblebee');
+    for (const k of sim.pickups.filter((q) => q.kind === 'energon').slice(0, 7)) goTo(sim, k.x, k.z);
+    expect(sim.missions.count).toBe(7);
+    goTo(sim, 0, -200); // (off the last of them)
+    const out = tick(sim, {}, 151);
+    expect(out.some((e) => e.type === 'failed')).toBe(true);
+    expect(sim.missions.count).toBe(0);
+    expect(sim.pickups.filter((k) => k.kind === 'energon' && !k.taken).length).toBe(12);
+  });
+
+  it('brings back only the Decepticons still to fight after a trip through a bridge', () => {
+    const sim = createSim();
+    take(sim, 'grimlock');
+    goTo(sim, 0, 300);
+    expect(alive(sim)).toHaveLength(4);
+    for (let k = 0; k < 3; k++) shoot(sim, alive(sim)[0]);
+    expect(sim.missions.count).toBe(3);
+    sim.enter('base', 'bridge');
+    sim.enter('iacon', 'bridge');
+    expect(alive(sim)).toHaveLength(1);
+  });
+
+  it('is not driven through a bridge in the middle of a fight on it', () => {
+    const sim = createSim({ done: ['hold-gates', 'energon-run', 'wake-metroplex'] });
+    take(sim, 'zeta');
+    const pad = sim.area.exits[0];
+    goTo(sim, pad.x + 40, pad.z);
+    expect(missionById('defend-pad').steps[sim.missions.step].type).toBe('clear');
+    tick(sim, { transform: true }, 0.05);
+    tick(sim, {}, 1.2);
+    expect(sim.player.mode).toBe('vehicle');
+    sim.player.hp = sim.player.maxHp;
+    goTo(sim, pad.x, pad.z);
+    expect(sim.exit).toBe(null);
+    // (the fight over, the bridge takes the truck again)
+    sim.missions.active = null;
+    goTo(sim, pad.x, pad.z + 2);
+    expect(sim.exit).toEqual({ to: 'base', at: 'bridge' });
+  });
+
+  it('points at whoever has a mission while none is on, the nearest first', () => {
+    const sim = createSim();
+    const h = sim.hud();
+    expect(h.target).toMatchObject({ label: 'Bumblebee', offer: true });
+    expect(h.offers[0].giver).toBe('Bumblebee');
+    goTo(sim, 20, 290);
+    expect(sim.hud().target.label).toBe('Grimlock');
+  });
+
+  it('calls Megatron’s foes Autobots, and Optimus’s Decepticons', () => {
+    const kaon = createSim({ area: 'kaon' });
+    take(kaon, 'soundwave');
+    goTo(kaon, 0, 20);
+    expect(kaon.hud().target).toMatchObject({ label: 'Autobot', foe: true });
+    const iacon = createSim();
+    take(iacon, 'grimlock');
+    goTo(iacon, 0, 300);
+    expect(iacon.hud().target).toMatchObject({ label: 'Decepticon', foe: true });
+  });
+
+  it('points at the bridge when everything here is done and there is more through it', () => {
+    const sim = createSim({ done: MISSIONS.filter((m) => m.from === 'iacon').map((m) => m.id) });
+    expect(sim.hud().offers).toHaveLength(0);
+    expect(sim.hud().target.label).toMatch(/Earth/);
+  });
+
+  it('finds the way to a mission two bridges off, and says where it is when no bridge goes', () => {
+    const sim = createSim({ area: 'jasper', active: 'hold-gates', step: 1 });
+    expect(sim.hud().target.label).toMatch(/base/);
+    expect(sim.hud().mission.place).toBe('Iacon');
+    sim.enter('base', 'tunnel');
+    expect(sim.hud().target.label).toMatch(/Iacon/);
+    sim.enter('kaon');
+    expect(sim.hud().target).toBe(null);
+    expect(sim.hud().mission.place).toBe('Iacon');
+    sim.enter('iacon');
+    expect(sim.hud().mission.place).toBe(null);
+  });
+
+  it('keeps the mission, its step and the energon between visits', () => {
+    const sim = createSim();
+    goTo(sim, sim.pickups[0].x, sim.pickups[0].z);
+    take(sim, 'grimlock');
+    goTo(sim, 0, 300);
+    const kept = JSON.parse(JSON.stringify(sim.keep()));
+    expect(kept).toMatchObject({ area: 'iacon', done: [], active: 'hold-gates', step: 2, energon: 1 });
+    const back = createSim(kept);
+    expect(back.missions).toMatchObject({ active: 'hold-gates', step: 2, count: 0 });
+    expect(back.player.energon).toBe(1);
+    expect(alive(back)).toHaveLength(4);
+    // (what was kept by a visit before this, or made up: taken as nothing)
+    for (const bad of [{ active: 'nope', step: 2 }, { active: 'hold-gates', step: 99 }, { active: 'hold-gates', step: -1 }, { active: 'hold-gates', step: 'x' }, { energon: -4 }, { energon: 'lots' }]) {
+      const s = createSim({ area: 'iacon', done: ['hold-gates'], ...bad });
+      expect(s.missions.active).toBe(null);
+      expect(s.player.energon).toBe(0);
+    }
+  });
+
+  it('gets him up where the step began, not back at the start of the place', () => {
+    const sim = createSim();
+    take(sim, 'grimlock');
+    goTo(sim, 0, 300);
+    const e = alive(sim)[0];
+    sim.player.hp = 1;
+    sim.shots.push({ from: 'enemy', by: e.id, x: sim.player.x, y: sim.player.y + 5, z: sim.player.z - 3, vx: 0, vy: 0, vz: 60, ttl: 1, damage: 20 });
+    expect(tick(sim, {}, 0.2).some((x) => x.type === 'dead')).toBe(true);
+    tick(sim, {}, 3.2);
+    expect(sim.player.dead).toBe(false);
+    expect(Math.hypot(sim.player.x - 0, sim.player.z - 300)).toBeLessThan(50);
+    expect(sim.missions).toMatchObject({ active: 'hold-gates', step: 2 });
+    // (and a moment to find his feet: got up among the same guns, he went
+    // straight down again, and again)
+    sim.shots.push({ from: 'enemy', by: e.id, x: sim.player.x, y: sim.player.y + 5, z: sim.player.z - 3, vx: 0, vy: 0, vz: 60, ttl: 1, damage: 20 });
+    tick(sim, {}, 0.2);
+    expect(sim.player.hp).toBe(sim.player.maxHp);
+    sim.enemies.length = 0;
+    tick(sim, {}, 3);
+    sim.shots.push({ from: 'enemy', by: e.id, x: sim.player.x, y: sim.player.y + 5, z: sim.player.z - 3, vx: 0, vy: 0, vz: 60, ttl: 1, damage: 20 });
+    tick(sim, {}, 0.2);
+    expect(sim.player.hp).toBeLessThan(sim.player.maxHp);
+  });
+});
+
+describe('the HUD’s gauge, read every frame', () => {
+  const take = (sim, id) => {
+    const g = sim.area.people.find((q) => q.id === id);
+    goTo(sim, g.x - 4, g.z);
+    return sim.use();
+  };
+
+  it('hands back the same object, and the same pointer on it, every time', () => {
+    const sim = createSim();
+    const g = sim.gauge();
+    const t = g.target;
+    tick(sim, { moveZ: 1 }, 1);
+    expect(sim.gauge()).toBe(g);
+    expect(sim.gauge().target).toBe(t);
+  });
+
+  it('keeps its lists from frame to frame: the shots in the air and who is about are the same two lists', () => {
+    const sim = createSim();
+    const { shots, enemies } = sim;
+    tick(sim, { fire: true, moveZ: 1 }, 1);
+    expect(sim.shots).toBe(shots);
+    expect(sim.shots.length).toBeGreaterThan(0);
+    expect(sim.enemies).toBe(enemies);
+  });
+
+  it('says what the whole HUD says', () => {
+    const sim = createSim();
+    take(sim, 'grimlock');
+    goTo(sim, 0, 300);
+    sim.player.hp = 40;
+    const g = sim.gauge();
+    const h = sim.hud();
+    expect(g).toMatchObject({ hp: h.hp, boost: h.boost, energon: h.energon, count: 0, of: 4, timer: -1, boss: -1 });
+    expect(g.target).toMatchObject({ on: true, x: h.target.x, z: h.target.z, label: h.target.label, foe: true });
+    expect(g.dist).toBeCloseTo(Math.hypot(h.target.x - sim.player.x, h.target.z - sim.player.z));
+  });
+
+  it('counts a step against the clock down, and a boss’s health', () => {
+    const sim = createSim();
+    take(sim, 'bumblebee');
+    tick(sim, {}, 2);
+    expect(sim.gauge().timer).toBeCloseTo(148, 0);
+    expect(sim.gauge()).toMatchObject({ count: 0, of: 8 });
+    const boss = createSim({ done: ['hold-gates', 'energon-run', 'wake-metroplex', 'defend-pad'], active: 'matrix', step: 2 });
+    expect(boss.gauge().boss).toBe(1);
+    boss.enemies[0].hp /= 2;
+    expect(boss.gauge().boss).toBe(0.5);
+    expect(boss.hud().boss).toMatchObject({ name: 'Shockwave', hp: 0.5 });
+  });
+
+  it('moves its rev only when the HUD’s words would change', () => {
+    const sim = createSim();
+    let rev = sim.gauge().rev;
+    const moved = () => {
+      const now = sim.gauge().rev;
+      const yes = now !== rev;
+      rev = now;
+      return yes;
+    };
+    // (walking about, being hurt, the numbers moving: the same words)
+    tick(sim, { moveZ: 1, run: true }, 2);
+    sim.player.hp = 60;
+    expect(moved()).toBe(false);
+    // someone near to talk to; a mission taken; its step on; a form changed
+    const g = sim.area.people.find((q) => q.id === 'grimlock');
+    goTo(sim, g.x - 4, g.z);
+    expect(moved()).toBe(true);
+    sim.use();
+    expect(moved()).toBe(true);
+    goTo(sim, 0, 300);
+    expect(moved()).toBe(true);
+    tick(sim, {}, 0.5);
+    expect(moved()).toBe(false);
+    tick(sim, { transform: true }, 0.05);
+    expect(moved()).toBe(true);
+  });
+});
+
+describe('the missions, as a list', () => {
+  it('puts the side being played first, and says where each is given, its step, or what it waits for', () => {
+    const sim = createSim({ done: ['energon-run'], active: 'hold-gates', step: 2 });
+    const rows = sim.list();
+    expect(rows).toHaveLength(MISSIONS.length);
+    expect(rows.map((r) => r.side).join(' ')).toMatch(/^(autobot )+(decepticon ?)+$/);
+    expect(rows.find((r) => r.id === 'energon-run')).toMatchObject({ done: true, open: true, blurb: 'Done', where: 'Iacon, from Bumblebee' });
+    expect(rows.find((r) => r.id === 'hold-gates')).toMatchObject({ on: true, open: true, blurb: 'Step 3 of 6: Hold the gate: the first wave' });
+    expect(rows.find((r) => r.id === 'defend-pad')).toMatchObject({ open: false, locked: 'After Hold the gates, Wake Metroplex' });
+    expect(rows.find((r) => r.id === 'mine')).toMatchObject({ open: false, locked: 'After Report to Ratchet', where: 'Autobot base, Jasper, from Ratchet' });
+    // Megatron's, from Kaon: his own first
+    expect(createSim({ area: 'kaon' }).list()[0].side).toBe('decepticon');
+  });
+});

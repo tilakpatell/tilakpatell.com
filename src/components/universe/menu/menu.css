@@ -41,12 +41,6 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
 .fm-look .hud-prompt:hover, .fm-look .hud-prompt:focus-visible { border-color: var(--hud-accent); }
 /* (put away while the menu's open: it has all of it) */
 body:has(.hud-pause) .fm-look { display: none; }
-/* with a mouse, Rick's portal gun is its key (P, on the Help tab) and the
-   guide's corner its key (?, and Help's button); a touch screen keeps both */
-@media (pointer: fine) {
-  .universe-page[data-quiet] .universe-portalgun { display: none; }
-}
-
 /* Below the flight menu and the standalone chart, above the live HUD. */
 .flight-backdrop { position: fixed; inset: 0; z-index: var(--z-sheet); pointer-events: none; }
 .flight-backdrop > .world-snapshot { background: #030509; }
@@ -336,6 +330,12 @@ body:has(.hud-pause) .fm-look { display: none; }
 .fm-world .fm-stats { margin-top: 0.4rem; }
 .fm-world-acts { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .fm-world-sub { margin-top: 0.6rem; }
+/* the ways on from a world's menu on foot (WorldMenu.jsx): one button a way, its note under its name */
+.fm-ways { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.fm-way { flex-direction: column; align-items: flex-start; gap: 0.15rem; }
+.fm-way small { font-weight: 500; font-size: 0.8rem; }
+/* the Crew tab's crews (CrewBody.jsx): the one being dressed, as the Ship tab's page picked */
+.fm-crewtab .fm-page-tab[aria-pressed='true'] { border-color: var(--pause-accent); background: var(--pause-accent); color: var(--pause-accent-ink); }
 
 /* Ship: its pages, the overview and the Hangar's, along its top */
 .fm-shiptab { display: flex; flex-direction: column; gap: 1rem; min-height: 100%; }

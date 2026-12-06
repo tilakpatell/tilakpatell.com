@@ -20,16 +20,7 @@
 //   - Tempest known by name on the nav map's chart
 //   - Tempest's place on screen, once the chase camera has stopped easing in
 //     (two frames within a pixel): inside the open part, in its upper half
-//   - shot as `arrival.jpg`; then on a phone held upright (390 × 844 with
-//     touch) on a page of its own beside the route's: the line, in the HUD's
-//     prompt and not cut short there (its start isn't judged against the
-//     canvas: no init script keeps the time on that page); the open part is a
-//     flying phone's (main's quiet HUD: under the flight's bar, the sheet
-//     put away, the thumbs' grid over the foot, within 8 px), the park made
-//     again for it (not a desktop's, nor the one for the canvas loading), and
-//     the sun's whole disc, the six stations and the giant's middle inside
-//     it (parks.js's arrivalShot); shot as `arrival-phone.jpg`, its row
-//     recorded there
+//   - shot as `arrival.jpg`
 // `resume` (resumeStep, a page of its own, the route's parked): three rounds,
 // each a save (the scene's own: the page seeds none) and a reload, its row
 // recorded on the page it reloaded to:
@@ -57,7 +48,7 @@
 // flight menu's Map tab (a ship flying, the side panel is put away: lane 3's
 // `link` reads it there too); none resumes
 //
-// startArrival({ page, freshPage, record, waitOn, fail, base, quality, evidence })
+// startArrival({ page, waitOn, fail, evidence })
 // resumeStep({ quiet, freshPage, record, waitOn, menuCard, fail, base, quality, evidence }) → string | null
 // homeStep({ page, step, until, fail, evidence })
 // miniStep({ freshPage, quiet, waitOn, base, quality, fail, evidence })
@@ -72,8 +63,6 @@
 //   a ship flying, the side panel is put away and the menu's Map tab has it; lane 3's `link` reads its card there)
 // capped(p, fn, arg, { clock, wall }) → whether fn held in the page before `clock` s of the scene's
 //   clock or `wall` ms of the wall's
-// whichOpen(rect, wants, tol = 8) → the name of the want the rect is within tol of on y, h and sy, or null
-// outOfOpen(arrivalShot) → what of the arrival is outside the open part ([] when none)
 // inUpperHalf({ x, y }, rect) → inside the open part's upper half
 // lineProblems(line, { text, secs, tOff }) → what's wrong with the first minute's line ([] when none);
 //   tOff left out isn't judged
@@ -132,36 +121,13 @@ const GIANT = 'E:0,0:w4'; // (Tempest: arrival/parks.js's ARRIVAL_ID)
 const START_OVER = '.universe-back[title^="The welcome"]'; // (UniversePanel.jsx's "Start over")
 const FAR_OUT = 3 * 120000; // (home's step: three sectors out)
 export const EVIDENCE = fileURLToPath(new URL('../../docs/superpowers/evidence/endless-universe-lane-4c/', import.meta.url));
-// a phone held upright, and its open part flying: main's quiet HUD puts the sheet and the site's nav away, so it's
-// under the flight's 56 px bar with the thumbs' three rows over the foot (parks.test.js's quietThumbs; the lane's
-// own, before main's HUD, were the sheet's 321 and the thumbs' 336 under a 68 px bar)
-const PHONE = { viewport: { width: 390, height: 844 }, hasTouch: true };
-const OPENS = { thumbs: { top: 56, sheet: 276 } };
-
 export const seedOf = (where) => JSON.stringify({ v: 1, data: where });
 export const FAR_SAVE = seedOf({ sector: [80, 0, 0], at: [10, 0, 0], heading: 0, place: null, t: 1 });
 export const NEAR_SAVE = seedOf({ sector: [0, 0, 0], at: [100, 0, 100], heading: 0, place: null, t: 1 });
 export const LINK_SAVE = seedOf({ sector: [1, 0, 0], at: [100, 0, 0], heading: 0, place: null, t: 1 });
 
-const near = (a, b, tol) => Math.abs(a - b) <= tol;
 const within = (n, tol) => typeof n === 'number' && n <= tol; // (null isn't: null <= 1 holds in JS)
-export function whichOpen(rect, wants, tol = 8) {
-  if (!rect) return null;
-  for (const [name, w] of Object.entries(wants)) if (near(rect.y, w.y, tol) && near(rect.h, w.h, tol) && near(rect.sy, w.sy, tol)) return name;
-  return null;
-}
-
 const inOpen = ({ x, y }, r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
-export function outOfOpen({ world, giant, stations, open }) {
-  const out = [];
-  const { x, y, r } = world;
-  if (!(inOpen({ x: x - r, y: y - r }, open) && inOpen({ x: x + r, y: y + r }, open))) out.push('the sun’s disc');
-  if (stations.length !== 6) out.push(`${stations.length} stations, not six`);
-  else for (const s of stations) if (!inOpen(s, open)) out.push(s.id);
-  if (!inOpen(giant, open)) out.push('the giant’s middle');
-  return out;
-}
-
 export const inUpperHalf = (p, rect) => Boolean(p) && inOpen(p, { ...rect, h: rect.h / 2 });
 
 export function lineProblems(line, { text, secs, tOff } = {}) {
@@ -298,66 +264,7 @@ const giantStill = (id) => {
   return false;
 };
 
-// The arrival on a phone held upright, on a page of its own beside the route's: the line looked for in the HUD's
-// prompt from when the canvas could be seen (no init script keeps `__glOff` on such a page, so its start isn't judged
-// against the canvas, as the route's page's is), then up, the canvas shown, and its open part where the scene's ease
-// left it
-const phoneUp = () => {
-  const d = window.__universeDebug;
-  return typeof window.__universe === 'function' && Boolean(window.__universe().ship) && Boolean(d?.state?.model) && Boolean(d.first?.plan?.()) && d.renderer.domElement.parentElement?.dataset.gl === 'on' && d.state.rect === d.state.rectTo;
-};
-async function phoneArrival({ freshPage, record, waitOn, fail, base, quality, evidence, words }) {
-  const p = await freshPage({}, PHONE);
-  try {
-    await p.goto(`${base}/?universe=on&quality=${quality}#/universe`, LOAD);
-    const said = (await waitOn(p, shown, null, UP)) ? await lineSeen(p, { ...words, waitOn }) : { line: null, problems: ['the canvas was never shown'] };
-    for (const why of said.problems) fail(`start: on a phone, the line: ${why}`);
-    if (!(await waitOn(p, phoneUp, null, UP))) return fail('start: on a phone, the map never came up');
-    await p.evaluate(() => window.__universeDebug.farStars.pops()); // (its row's pops counted from here)
-    const r = await p.evaluate(
-      async ([opens, phone]) => {
-        const { cover } = await import('/src/components/universe/flight.js');
-        const { ARRIVAL_FRAME, arrivalPark, arrivalShot } = await import('/src/components/universe/arrival/parks.js');
-        const d = window.__universeDebug;
-        const a = d.first.arrival();
-        const s = d.state.ship;
-        const c = d.renderer.domElement;
-        const view = { w: c.clientWidth, h: c.clientHeight, rect: { ...d.state.rect } };
-        const gap = (u, v) => Math.hypot(u.x - v.x, u.y - v.y, u.z - v.z);
-        const parkFor = (v) => arrivalPark({ turn: a.turn, near: a.near, view: v }).ship;
-        return {
-          kind: d.first.plan()?.kind ?? null,
-          view,
-          inner: [window.innerWidth, window.innerHeight],
-          wants: Object.fromEntries(Object.entries(opens).map(([k, o]) => [k, cover({ w: phone.width, h: phone.height, ...o })])),
-          off: a ? gap(s, a.ship) : null,
-          remade: a ? gap(a.ship, parkFor(view)) : null,
-          desk: a ? gap(a.ship, parkFor(ARRIVAL_FRAME)) : null,
-          dist: a ? a.dist : null,
-          shot: a ? arrivalShot(a, view) : null,
-        };
-      },
-      [OPENS, PHONE.viewport],
-    );
-    const open = whichOpen(r.view.rect, r.wants);
-    const fix = (n) => (n === null ? 'none' : n.toFixed(2));
-    if (r.kind !== 'arrival') fail(`start: on a phone, a first visit started as ${r.kind}, not the arrival`);
-    if (!open) fail(`start: on a phone, the open part ${JSON.stringify(r.view.rect)} isn’t the thumbs’ under the flight’s bar ${JSON.stringify(r.wants.thumbs)}`);
-    if (!within(r.off, 1)) fail(`start: on a phone, the ship is ${fix(r.off)} off its park`);
-    if (!within(r.remade, 1) || within(r.desk, 1)) fail(`start: on a phone, the park isn’t the one made again for the measured canvas (${fix(r.remade)} off it, ${fix(r.desk)} off a desktop’s)`);
-    const out = r.shot ? outOfOpen(r.shot) : ['the whole arrival: no park'];
-    if (out.length) fail(`start: on a phone, outside the open part: ${out.join(', ')}`);
-    await shoot(p, evidence, 'arrival-phone.jpg');
-    await waitOn(p, () => window.__universeDebug.expanse.loaded().length >= 27, null, SLOW); // (its row once the 3 × 3 × 3 is in)
-    console.log(`start     on a phone held upright (${r.view.w} × ${r.view.h}, inner ${r.inner.join(' × ')}): the line ${said.line ? `from ${said.line.from.toFixed(2)} to ${said.line.until.toFixed(2)} s, ${said.dom}` : 'never'}; the open part ${JSON.stringify(r.view.rect)}, ${open ? 'the thumbs’' : 'not the thumbs’'}; the park ${Math.round(r.dist)} off the sun, made again for it (${fix(r.remade)} off, ${fix(r.desk)} off a desktop’s); outside it: ${out.join(', ') || 'nothing'}`);
-    await record('start', p);
-    return r.view.rect;
-  } finally {
-    await p.context().close();
-  }
-}
-
-export async function startArrival({ page, freshPage, record, waitOn, fail, base, quality, evidence = EVIDENCE }) {
+export async function startArrival({ page, waitOn, fail, evidence = EVIDENCE }) {
   const a = await page.evaluate(async () => {
     const { mapSectorOf } = await import('/src/components/universe/layout.js');
     const d = window.__universeDebug;
@@ -390,7 +297,6 @@ export async function startArrival({ page, freshPage, record, waitOn, fail, base
   await shoot(page, evidence, 'arrival.jpg');
   const at = g ? `${Math.round(g.x)}, ${Math.round(g.y)} by ${g.by}, ${((g.y - g.rect.y) / g.rect.h).toFixed(2)} down the open part` : 'not found';
   console.log(`start     the arrival ${a.sun} from the sun; the line “${said.line?.text}” ${said.line ? `from ${said.line.from.toFixed(2)} to ${said.line.until.toFixed(2)} s (the canvas last seen hidden at ${said.tOff?.toFixed(2)} s), ${said.dom}` : 'never'}; the crossing ${lane ? `group ${lane.id}, ${lane.alive} flying at t ${lane.t}` : 'never'}; Tempest named: ${named}, on screen at ${at}`);
-  await phoneArrival({ freshPage, record, waitOn, fail, base, quality, evidence, words });
 }
 
 // A save, a reload of /universe and the page back up: the save as stored, and the plan, the ship and the save the new

@@ -45,7 +45,8 @@ describe('the portals between the sectors', () => {
     const [x, y, z] = p.at;
     expect(portalHit({ x: x - 50, y, z }, { x: x + 50, y, z })).toBe('rmportal'); // (straight through in one step)
     expect(portalHit({ x, y, z }, { x, y, z })).toBe('rmportal'); // (sat in it)
-    expect(portalHit({ x: x - 50, y: y + p.r * 1.2, z }, { x: x + 50, y: y + p.r * 1.2, z })).toBeNull(); // (over the top of it)
+    expect(portalHit({ x: x - 50, y: y + p.take * 1.2, z }, { x: x + 50, y: y + p.take * 1.2, z })).toBeNull(); // (over the top of it: its goo, not its glow)
+    expect(p.take).toBeLessThan(p.show * 0.92); // (inside the lip drawn round it: sectorPortals.js's LIP)
     expect(portalHit({ x: x - 50, y, z }, { x: x - 30, y, z })).toBeNull(); // (short of it)
     expect(portalHit(null, { x, y, z })).toBeNull();
   });

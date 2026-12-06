@@ -32,7 +32,7 @@ import { borrowClips, faceForward, heading, loadClip, restOf, retarget } from '.
 import { breathe } from '../../lib/three/gait';
 import { REACTIONS, createReactions } from '../../lib/ai/react';
 import { seeded } from '../../lib/seeded';
-import { createMotion, habitAt, seedOf } from './motion';
+import { BEHIND, LOOK_MAX, createMotion, habitAt, seedOf, stepRound, twistOf } from './motion';
 
 // Who is in, and how tall (metres, the actor's).
 export const CAST = {
@@ -70,6 +70,7 @@ const DOWN = LEAN[0] + LEAN[1] + LEAN[2];
 const LASTS = { nod: 0.9, shake: 1, shrug: 1.2, fold: 1.6, cheer: 1.6, wave: 1.6 };
 export const GESTURES = Object.keys(LASTS);
 const PALM = 1.4; // how far the wrists turn, for the palms to lie on the keys
+const HAND_CLEAR = 0.035; // how far a hand's middle is kept off the head's surface
 const AX = new THREE.Vector3(1, 0, 0);
 const AY = new THREE.Vector3(0, 1, 0);
 const AZ = new THREE.Vector3(0, 0, 1);
@@ -146,7 +147,7 @@ function reach(upper, lower, end, target, pole) {
 // needn't wait for everyone. `clips`: the walk, run and idle those who
 // stand on clips borrow are fetched with the models (each person is handed
 // on once both are in); without it no one stands on clips.
-export async function loadPeople(ids = Object.keys(CAST), each, { clips = false, loader: given = null } = {}) {
+export async function loadPeople(ids = Object.keys(CAST), each, { clips = false, loader: given = null, receiveShadows = false } = {}) {
   const loader = given ?? gltfLoader();
   const models = new Map(); // id -> their model
   const skeletons = []; // each figure's own, to dispose
@@ -228,6 +229,9 @@ export async function loadPeople(ids = Object.keys(CAST), each, { clips = false,
     });
     if (!body) return null;
     body.castShadow = shadows;
+    // Scranton’s overhead key shades the face under the brow and the shirt
+    // under the chin. A visitor’s translucent Jim stays lit as a ghost.
+    if (receiveShadows) body.receiveShadow = shadows;
     body.frustumCulled = false; // its bounds move with its bones
     skeletons.push(body.skeleton);
     const bone = (n) => rig.getObjectByName(n);
@@ -236,6 +240,7 @@ export async function loadPeople(ids = Object.keys(CAST), each, { clips = false,
     const B = { abdomen: bone('Spine02'), torso: bone('Spine01'), chest: bone('Spine'), neck: bone('neck'), head: bone('Head'), thigh: pair('UpLeg'), shin: pair('Leg'), foot: pair('Foot'), shoulder: pair('Shoulder'), arm: pair('Arm'), fore: pair('ForeArm'), wrist: pair('Hand') };
     const root = new THREE.Group();
     root.add(rig);
+    const hips = rig.getObjectByName('Hips');
     const settle = () => {
       rig.updateMatrixWorld(true);
       body.skeleton.update();
@@ -269,6 +274,19 @@ export async function loadPeople(ids = Object.keys(CAST), each, { clips = false,
       body.getVertexPosition(i, v).applyMatrix4(body.matrixWorld);
       if (v.y > waist.y && v.y < chestY) belly = Math.max(belly, v.z - waist.z);
     }
+
+    // the head's size, as modelled: its middle (kept in the head's own
+    // frame) and the radius of its narrowest way across, from the skin above
+    // the neck (the hair that hangs below it left out), so the hands can be
+    // kept out of it
+    const neckY = pos(B.neck ?? B.head).y;
+    const skull = new THREE.Box3();
+    for (let i = 0; i < count; i += 3) {
+      body.getVertexPosition(i, v).applyMatrix4(body.matrixWorld);
+      if (v.y > neckY) skull.expandByPoint(v);
+    }
+    const headR = skull.isEmpty() ? 0 : Math.min(...skull.getSize(new THREE.Vector3()).toArray()) / 2;
+    const headMid = skull.isEmpty() ? null : B.head.worldToLocal(skull.getCenter(new THREE.Vector3()));
 
     // ── the pose ──
     // Posed at the origin facing +z, so the world is the figure's own frame.
@@ -361,6 +379,9 @@ export async function loadPeople(ids = Object.keys(CAST), each, { clips = false,
     const bones = body.skeleton.bones;
     const rest = bones.map((b) => b.quaternion.clone());
     const reset = () => bones.forEach((b, i) => b.quaternion.copy(rest[i]));
+    // where the body sits in the figure's frame, posed: nudge() moves it from
+    // here (forward, up) without moving the figure, so its pace isn't touched
+    const home = rig.position.clone();
 
     // ── on clips: an animator of its own, its stride measured where it
     // stands now (the figure's size set, its soles on the floor) ──
@@ -399,6 +420,26 @@ export async function loadPeople(ids = Object.keys(CAST), each, { clips = false,
       B.arm[s].getWorldPosition(to).add(offset.applyQuaternion(frame));
       reach(B.arm[s], B.fore[s], B.wrist[s], from.lerp(to, p), va.set(sides[s] * pole[0], pole[1], pole[2]).applyQuaternion(frame));
     };
+    // A hand kept out of the head: a borrowed clip's hand to the chin, a
+    // reach or a habit, made for a smaller head than the cast are drawn
+    // with, put the fingers through the face. The wrist is held far enough
+    // off the head's middle (the way it already was from it, or else out to
+    // its own side) that the hand past it stays outside the head, however
+    // it's turned; the elbow out and down. True if it moved.
+    const handLen = reachOf.map((r) => r * 0.13);
+    const hc = new THREE.Vector3();
+    const hw = new THREE.Vector3();
+    const clearHead = (s, frame) => {
+      if (!headMid) return false;
+      B.head.localToWorld(hc.copy(headMid));
+      B.wrist[s].getWorldPosition(hw);
+      const need = headR + HAND_CLEAR + handLen[s] / 2;
+      const d = hw.distanceTo(hc);
+      if (d >= need) return false;
+      const out = d > 1e-3 ? from.copy(hw).sub(hc).divideScalar(d) : from.set(sides[s], 0, 0.5).normalize().applyQuaternion(frame);
+      reach(B.arm[s], B.fore[s], B.wrist[s], hw.copy(hc).addScaledVector(out, need), va.set(sides[s] * 0.7, -1, -0.3).applyQuaternion(frame));
+      return true;
+    };
     const ELBOWS_OUT = [1, -0.25, 0.1];
     const ELBOWS_IN = [0.35, -1, -0.3];
     const ease = (x) => x * x * (3 - 2 * x);
@@ -409,6 +450,7 @@ export async function loadPeople(ids = Object.keys(CAST), each, { clips = false,
       lookAt: new THREE.Vector3(),
       amt: 0,
       yaw: 0,
+      side: 0, // the way the look last turned (-1, 1): kept while what it's at is behind
       pitch: 0,
       gesture: null, // { name, t }
       hands: [0, 1].map(() => ({ to: null, at: new THREE.Vector3(), amt: 0 })), // reaching for
@@ -417,6 +459,12 @@ export async function loadPeople(ids = Object.keys(CAST), each, { clips = false,
       glance: { at: new THREE.Vector3(), left: 0 }, // a look for a while, over the one asked for
       habit: [0, 1].map(() => 0), // how far each hand's gone to its habit (eased)
     };
+    const planted = [new THREE.Vector3(), new THREE.Vector3()];
+    const loco = { move: 0, speed: 0, side: 0, turn: 0 };
+    const ax = new THREE.Vector3();
+    const az = new THREE.Vector3();
+    // a hand at a habit by the head (the ear, the mouth, the chin): it goes with the head
+    const byHead = (s, hab) => hab && state.habit[s] > 0 && hab.where !== 'desk' && hab.where !== 'lap';
     const tmp = new THREE.Vector3();
     const frame = new THREE.Quaternion();
     const inv = new THREE.Quaternion();
@@ -478,6 +526,16 @@ export async function loadPeople(ids = Object.keys(CAST), each, { clips = false,
         stop('full', 0);
         stop('upper', 0);
         motion.reset();
+        rig.position.copy(home);
+      },
+      // the body moved `forward` and `up` (metres, its own frame) off where
+      // the figure stands, the feet with it; (0, 0) puts it back
+      nudge(forward = 0, up = 0) {
+        rig.position.set(home.x, home.y + up, home.z + forward);
+      },
+      // where the hips are (world)
+      hipsAt(out = new THREE.Vector3()) {
+        return hips ? hips.getWorldPosition(out) : root.getWorldPosition(out);
       },
       glance,
       // a hand ('left' or 'right') reaching for a world position, or (null)
@@ -517,7 +575,10 @@ export async function loadPeople(ids = Object.keys(CAST), each, { clips = false,
             holds[layer] -= dt;
             if (holds[layer] <= 0) stop(layer);
           }
-          anim.locomote({ move: m.move, speed: m.speed, side: m.side, turn: m.turn });
+          // turning on the spot: stepped round, not slid round on the idle.
+          // The clips only walk ahead, so a turn is handed them as the ground
+          // the feet go round (STEP_ROUND off the middle), if that's more
+          anim.locomote(stepRound(m, loco));
           anim.update(dt);
           anim.after(dt, null, { forward: fwd, up: upw });
           moving = true;
@@ -593,8 +654,16 @@ export async function loadPeople(ids = Object.keys(CAST), each, { clips = false,
             const pump = Math.sin(g.t * 14) * 0.05;
             for (let s = 0; s < 2; s++) raise(s, offset.set(sides[s] * 0.12, 0.5 + pump, 0.06), p, frame);
           } else if (g.name === 'wave') {
-            // the right hand up by the head, side to side
-            raise(right, offset.set(-0.26 + Math.sin(g.t * 13) * 0.06, 0.2, 0.14), p, frame);
+            // the hand on the side of whoever they're looking to (the right,
+            // if it's ahead), up by the head, side to side, a little round toward them
+            if (g.hand == null) {
+              const at = state.look ?? state.glance.at;
+              B.head.getWorldPosition(headAt);
+              tmp.copy(at).sub(headAt).applyQuaternion(inv.copy(frame).invert());
+              g.hand = (state.look || state.glance.left > 0) && Math.atan2(tmp.x, tmp.z) > 0.15 ? 1 - right : right;
+            }
+            const sway = Math.sin(g.t * 13) * 0.06;
+            raise(g.hand, offset.set(sides[g.hand] * 0.26 + sway, 0.2, 0.14).applyAxisAngle(AY, THREE.MathUtils.clamp(state.yaw * 0.3, -0.4, 0.4)), p, frame);
           } else if (g.name === 'fold') {
             // the arms across the chest, one over the other
             for (let s = 0; s < 2; s++) {
@@ -635,18 +704,47 @@ export async function loadPeople(ids = Object.keys(CAST), each, { clips = false,
           B.head.getWorldPosition(headAt);
           tmp.copy(at).sub(headAt).applyQuaternion(inv.copy(frame).invert());
           state.amt = Math.min(1, state.amt + dt * 3);
-          yaw = THREE.MathUtils.lerp(yaw, THREE.MathUtils.clamp(Math.atan2(tmp.x, tmp.z), -1.25, 1.25), state.amt);
+          // nearly behind them: over the shoulder it's been turning to, not
+          // whipped round to the other one as the bearing crosses the back
+          let b = Math.atan2(tmp.x, tmp.z);
+          if (Math.abs(b) > BEHIND && state.side && Math.sign(b) !== state.side) b = state.side * Math.PI;
+          else state.side = Math.sign(b) || state.side;
+          yaw = THREE.MathUtils.lerp(yaw, THREE.MathUtils.clamp(b, -LOOK_MAX, LOOK_MAX), state.amt);
           // less what the pose already looks down
           pitch = THREE.MathUtils.lerp(pitch, THREE.MathUtils.clamp(-Math.atan2(tmp.y, Math.hypot(tmp.x, tmp.z)) - down, -0.8, 0.4), state.amt);
         } else state.amt = Math.max(0, state.amt - dt * 2);
         const follow = Math.min(1, dt * 6);
         state.yaw += (yaw - state.yaw) * follow;
         state.pitch += (pitch - state.pitch) * follow;
-        turn(B.neck, AY, state.yaw * 0.4, frame);
-        turn(B.head, AY, state.yaw * 0.6 + shake, frame);
-        turn(B.head, AX, state.pitch + nod, frame);
-        turn(B.head, AZ, tilt, frame);
+        // past what the neck turns, the belly and chest turn too (the hands
+        // on the desk, sat, staying there)
+        const twist = twistOf(state.yaw);
+        if (twist) {
+          // (those a gesture has up go round with the chest: a nod's and a shake's, none; a wave's, the one)
+          const plant = [0, 1].map((s) => !anim && !byHead(s, hab) && (!g || g.name === 'nod' || g.name === 'shake' || (g.name === 'wave' && s !== g.hand)));
+          for (let s = 0; s < 2; s++) if (plant[s]) B.wrist[s].getWorldPosition(planted[s]);
+          turn(B.abdomen, AY, twist * 0.4, frame);
+          turn(B.chest, AY, twist * 0.6, frame);
+          for (let s = 0; s < 2; s++) {
+            if (!plant[s]) continue;
+            // (drawn back along the desk, not the arm locked straight, if the
+            // shoulder's turned away from where the hand was)
+            B.arm[s].getWorldPosition(tmp);
+            const d = planted[s].distanceTo(tmp);
+            if (d > reachOf[s] * 0.92) planted[s].sub(tmp).multiplyScalar((reachOf[s] * 0.92) / d).add(tmp);
+            reach(B.arm[s], B.fore[s], B.wrist[s], planted[s], va.set(sides[s] * 0.6, -1, -0.6).applyQuaternion(frame));
+          }
+        }
+        turn(B.neck, AY, (state.yaw - twist) * 0.4, frame);
+        turn(B.head, AY, (state.yaw - twist) * 0.6 + shake, frame);
+        // up and down, and the tilt, about the head's own way round now (the
+        // body's would roll a head turned to the side over onto its ear)
+        const heading = state.yaw + shake;
+        turn(B.head, ax.copy(AX).applyAxisAngle(AY, heading), state.pitch + nod, frame);
+        turn(B.head, az.copy(AZ).applyAxisAngle(AY, heading), tilt, frame);
         if (Math.abs(yaw - state.yaw) > 0.003 || Math.abs(pitch - state.pitch) > 0.003) moving = true;
+        // last, with the head where it's ended up: the hands out of it
+        for (let s = 0; s < 2; s++) if (clearHead(s, frame)) moving = true;
         return moving;
       },
     };

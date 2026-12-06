@@ -18,6 +18,7 @@ import './dotmatrix.css';
 import { Exit } from '../../runtime/hud';
 import { VIEW_CODE, VIEW_WORDS } from '../../lib/viewMode';
 import DotMatrixHud from './DotMatrixHud';
+import { WorldMenu, useWorldMenu } from '../universe/shared/menu';
 
 // Dot Matrix, the world: walk and jump about a Game Boy island in its four
 // greens, find the eight cartridges (each one a project of mine), and play
@@ -227,6 +228,11 @@ function World({ gl, setGl }) {
 
   // (the island stops drawing while a console is being played)
   const live = gl === 'on' && inView && !playing && !n64;
+  // the menu every world has (universe/shared/menu.js): your crew, your cargo, the ways on; Esc with nothing else up
+  const menu = useWorldMenu({ enabled: live });
+  const toMenu = menu.escape;
+  const listNow = useRef(false); // (for the keys' listener, which isn't made again for it)
+  listNow.current = list;
 
   // the tune: once you've pressed something, while the world's on screen
   const startMusic = useCallback(() => {
@@ -256,7 +262,10 @@ function World({ gl, setGl }) {
       const k = CODES[e.code];
       if (!k) {
         if (e.key === 'Escape' && dialogRef.current) closeDialog();
-        else if (e.key === 'Escape') setList(false);
+        else if (e.key === 'Escape') {
+          if (listNow.current) setList(false);
+          else toMenu(e);
+        }
         return;
       }
       // a focused button takes its own Enter and Space
@@ -290,7 +299,7 @@ function World({ gl, setGl }) {
       window.removeEventListener('blur', blur);
       s.keys.clear();
     };
-  }, [live, closeDialog, startMusic, turnView]);
+  }, [live, closeDialog, startMusic, turnView, toMenu]);
 
   // Escape puts the Game Boy down (and the way back has the focus, as the
   // console's dialog opens)
@@ -609,7 +618,8 @@ function World({ gl, setGl }) {
         </div>
         {gl !== 'on' && <p className="dm-loading">Loading the island…</p>}
 
-        <DotMatrixHud touch={touch} gl={gl} hud={hud} sim={sim} palette={palette} setPalette={setPalette} musicOn={musicOn} setMusicOn={setMusicOn} trav={trav} list={list} setList={setList} banner={banner} first={first} turnView={turnView} moved={moved} prompt={prompt} act={act} dialog={dialog} shown={shown} setShown={setShown} closeDialog={closeDialog} padRef={padRef} onPad={onPad} padUp={padUp} button={button} />
+        <DotMatrixHud touch={touch} gl={gl} hud={hud} sim={sim} palette={palette} setPalette={setPalette} musicOn={musicOn} setMusicOn={setMusicOn} trav={trav} list={list} setList={setList} banner={banner} first={first} turnView={turnView} moved={moved} prompt={prompt} act={act} dialog={dialog} shown={shown} setShown={setShown} closeDialog={closeDialog} padRef={padRef} onPad={onPad} padUp={padUp} button={button} menu={menu} />
+        <WorldMenu menu={menu} title="Dot Matrix" sub="The island" chip={false} />
 
         {playing && (
           <div className="dm-play" role="dialog" aria-modal="true" aria-label="The Game Boy">
