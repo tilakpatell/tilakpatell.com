@@ -1,0 +1,28 @@
+{
+  "still": {
+    "ms": 316.7,
+    "calls": 32,
+    "triangles": 71228
+  },
+  "loose": {
+    "ms": 333.3,
+    "calls": 35,
+    "triangles": 71788
+  },
+  "looseDraws": 3,
+  "cues": {
+    "loose": 1,
+    "tractor": 1,
+    "aboard": 1
+  },
+  "close": {
+    "ms": 316.6,
+    "calls": 37,
+    "triangles": 94518
+  },
+  "after": {
+    "ms": 483.3,
+    "calls": 37,
+    "triangles": 45556
+  }
+}
