@@ -25,3 +25,39 @@ describe('the Cargo tab’s deliveries', () => {
     expect(renderToStaticMarkup(<CargoTab now={NOW} />)).not.toContain('Deliveries');
   });
 });
+
+describe('the Cargo tab’s hold', () => {
+  const manifest = {
+    used: 4,
+    room: 20,
+    families: [
+      { family: 'raw', colour: '#b48a5a', n: 3 },
+      { family: 'made', colour: '#5ec79a', n: 1 },
+    ],
+    rows: [
+      { id: 'iron', name: 'Iron ore', n: 3, look: { shape: 'ore', colour: '#a0705a', grade: null }, story: 'Mined 2 sectors out, in The Rime', worth: 36, best: { stationId: 'home', label: 'The Core’s exchange', sell: 14 }, makes: ['Alloys'], use: null },
+      { id: 'patches', name: 'Hull patches', n: 1, look: { shape: 'patch', colour: '#5ec79a', grade: null }, story: null, worth: 70, best: null, makes: [], use: 'patch' },
+    ],
+  };
+
+  it('draws a card a good: its icon, where it came from, its worth, the best known price and what it makes', () => {
+    const html = renderToStaticMarkup(<CargoTab manifest={manifest} now={NOW} />);
+    expect(html).toContain('data-shape="ore"');
+    expect(html).toContain('Mined 2 sectors out, in The Rime');
+    expect(html).toContain('14 ¢ at The Core’s exchange');
+    expect(html).toContain('Makes alloys at a station’s works');
+    expect(html).toContain('4 of 20 room · worth 106 ¢');
+    expect(html).toContain('data-family="raw"');
+  });
+
+  it('offers a patch to a worn hull, and keeps it on a sound one', () => {
+    expect(renderToStaticMarkup(<CargoTab manifest={manifest} wear={0.45} onUse={() => {}} now={NOW} />)).toContain('Patch the hull · 45% worn, −30%');
+    const sound = renderToStaticMarkup(<CargoTab manifest={manifest} wear={0} onUse={() => {}} now={NOW} />);
+    expect(sound).toContain('Hull sound');
+    expect(sound).toMatch(/disabled=""[^>]*>Hull sound/);
+  });
+
+  it('says the hold is empty, with a word on the works', () => {
+    expect(renderToStaticMarkup(<CargoTab now={NOW} />)).toContain('a station’s works make it into more');
+  });
+});
