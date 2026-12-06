@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { RiVipCrownFill } from 'react-icons/ri';
 import { useFrameLoop } from '../../../lib/hooks';
 import { typing } from '../../games/pad';
 import { DayBar, Dock, Rail } from './hud/Job';
@@ -6,6 +7,7 @@ import Seat from './hud/Seat';
 import Station, { Over } from './hud/Station';
 import Summary from './hud/Summary';
 import { StationIcon } from './hud/icons';
+import { LAST_RANK } from './menu';
 import './tiffin.css';
 
 // What goes over the 3D at the Tiffin House (./run.js runs it; this reads
@@ -19,7 +21,7 @@ import './tiffin.css';
 //   of stations along the foot (a click opens one); at a station
 //   (./hud/Station.jsx) its steps, its gauge and its one control; the
 //   day's end (./hud/Summary.jsx).
-// Keys: F (what's in reach, or a bite), Space (hold, or stir), Enter (the
+// Keys: F (what's in reach, or a bite), Space (hold, stir or cut), Enter (the
 // step's end), 1–9 (an option). Esc is the party's (../HeroEntry.jsx): up
 // from the table, out of the station.
 //
@@ -99,6 +101,7 @@ export default function TiffinHud({ party, onBusy }) {
       } else if (e.code === 'Space' && c) {
         if (!e.repeat) {
           if (c.type === 'hold') act('hold-start');
+          if (c.type === 'cut') act('cut');
           space.current = true;
         }
       } else if (e.code === 'Enter' && c?.next) act('next');
@@ -151,12 +154,21 @@ export default function TiffinHud({ party, onBusy }) {
       {/* (the foot, one column: what's in reach over the dock, or the seat's or the station's panel) */}
       <div className="tf-foot">
         {r && (
-          <button type="button" className="tf-prompt" onClick={() => act('near')}>
-            <kbd>F</kbd>
-            {r.icon && <StationIcon kind={r.icon} />}
-            <span>{r.verb}</span>
-            {r.thing && <span className="tf-prompt-thing">{r.thing}</span>}
-          </button>
+          <div className="tf-reach">
+            <button type="button" className="tf-prompt" onClick={() => act('near')}>
+              <kbd>F</kbd>
+              {r.icon && <StationIcon kind={r.icon} />}
+              <span>{r.verb}</span>
+              {r.thing && <span className="tf-prompt-thing">{r.thing}</span>}
+            </button>
+            {/* (at the manager: or straight in as the Owner, everything open) */}
+            {p.near.id === 'manager' && !j && p.save.rank < LAST_RANK && (
+              <button type="button" className="tf-prompt tf-owner" onClick={() => act('owner')} title="Work a day as the Owner: every dish and every piece of decor open">
+                <RiVipCrownFill aria-hidden="true" />
+                <span>Start as Owner</span>
+              </button>
+            )}
+          </div>
         )}
         {j && !j.summary && p.mode === 'walk' && <Dock j={j} act={act} near={nearKind} />}
         {p.mode === 'seat' && p.guest && !modal && <Seat g={p.guest} act={act} pic={pic} />}

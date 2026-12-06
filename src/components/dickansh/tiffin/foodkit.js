@@ -469,6 +469,8 @@ const BIT_GEO = {
   sliver: () => new THREE.TorusGeometry(1, 0.18, 4, 12, Math.PI * 0.7).rotateX(-Math.PI / 2).scale(1, 0.35, 1),
   petal: () => new THREE.SphereGeometry(1, 6, 4, 0, 0.9, 1.1, 0.7).translate(0, -0.5, 0).scale(1, 1, 1),
   ring: () => new THREE.TorusGeometry(1, 0.32, 6, 14),
+  // a ring lying flat, a slice of okra seen from above
+  disc: () => new THREE.TorusGeometry(1, 0.42, 6, 14).rotateX(Math.PI / 2),
   grain: () => new THREE.CapsuleGeometry(0.5, 1, 3, 6).rotateZ(Math.PI / 2),
   flake: () => new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2),
 };
@@ -501,6 +503,10 @@ export const BITS = {
   pomegranate: { shape: 'seed', size: [0.0045, 0.005, 0.0045], c: [0xb0101e, 0xc8182a], gloss: true },
   birista: { shape: 'sliver', size: [0.006, 0.006, 0.006], c: [0x6a3410, 0x8a4a18, 0x4a2410], sink: 0 },
   sesame: { shape: 'seed', size: [0.0028, 0.0011, 0.0016], c: [0xf2e2c0, 0xe8d0a0] },
+  peanut: { shape: 'ball', size: [0.0075, 0.0052, 0.0058], c: [0xc08a50, 0xa8703a, 0xd09a5a], gloss: true, sink: 0.2 },
+  okra: { shape: 'disc', size: [0.0075, 0.009, 0.0075], c: [0x4f7a22, 0x5a6a1e, 0x6a5a1a, 0x3f6a1a], sink: 0.2 },
+  gongura: { shape: 'leaf', size: [0.014, 0.008, 0.014], c: [0x2a3a14, 0x34401a, 0x22300f], sink: 0.4 },
+  tamarindOil: { shape: 'flake', size: [0.006, 0.001, 0.006], c: [0xb8301a, 0xa82814], gloss: true, sink: 0 },
   rice: { shape: 'grain', size: [0.0056, 0.0019, 0.0019], c: [0xfbf8ef, 0xf5f1e4], sink: 0.35 },
   sona: { shape: 'grain', size: [0.0042, 0.0021, 0.0021], c: [0xfcfaf2, 0xf4f0e2], sink: 0.35 },
   semolina: { shape: 'seed', size: [0.003, 0.002, 0.003], c: [0xf0d898, 0xe6cc84, 0xf6e4b0, 0xead290], sink: 0.4 },

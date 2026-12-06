@@ -8,12 +8,14 @@
 //   controls(), act(type, value), tick(dt), view(), score(), ideal(),
 //   holding }. step: the current step's id ('done' once finished); steps:
 //   the ids in order; holding: whether a hold is down. controls() → { type:
-//   'hold' | 'circle' | 'choose' | 'wait' | 'tap', label, hint?, value
+//   'hold' | 'circle' | 'choose' | 'wait' | 'tap' | 'cut', label, hint?, value
 //   (0–1), target? ([lo, hi] on the meter), options? ([{ id, label }]),
 //   picked? (the option ids chosen so far), want? and got? (a count step's
 //   asked number and how many so far), next? (the label of the button
-//   that finishes the step), done }. act takes 'hold-start', 'hold-end',
-//   'circle' (radians, sign ignored), 'tap' (an option id) and 'next'
+//   that finishes the step), marks? and cuts? (a cut step's marks and where
+//   the knife has cut, 0–1 along the board), done }. act takes
+//   'hold-start', 'hold-end', 'circle' (radians, sign ignored), 'tap' (an
+//   option id), 'cut' (where the knife is now) and 'next'
 //   (finish the step now), and says whether it was taken. tick(dt) lets dt
 //   seconds pass. score() → { total (0–100), parts ({ stepId: 0–100 }),
 //   notes }. ideal() → what a perfect cook does now: { taps?: [option ids],
@@ -172,6 +174,20 @@ export function autoplay(st, { skill = 1, seed = 1, turnRate = 1.25, tapGap = 0 
       } else if (c.type === 'circle') {
         st.act('circle', TURN * turnRate * dt);
         if (want.at !== undefined && st.step === step && st.controls().value >= aim(want.at)) st.act('next');
+      } else if (c.type === 'cut') {
+        // (cut as the knife passes the mark: the time taken in slices fine
+        // enough that it's there to within a few millimetres)
+        const n = Math.max(1, Math.ceil(dt * 240));
+        for (let k = 0; k < n && st.step === step; k++) {
+          const was = st.controls().value;
+          st.tick(dt / n);
+          const now = st.controls().value;
+          const at = st.ideal().at;
+          if (at === undefined) continue;
+          const a = aim(at);
+          if (a >= Math.min(was, now) && a <= Math.max(was, now)) st.act('cut');
+        }
+        return;
       } else if (c.type === 'wait') {
         st.tick(dt);
         if (st.step === step && st.controls().value >= aim(want.at)) st.act('next');

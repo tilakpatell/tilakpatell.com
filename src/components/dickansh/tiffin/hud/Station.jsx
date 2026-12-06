@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { RiCheckLine, RiCloseLine, RiLoopRightLine, RiStarFill, RiStarLine } from 'react-icons/ri';
+import { RiCheckLine, RiCloseLine, RiKnifeLine, RiLoopRightLine, RiStarFill, RiStarLine } from 'react-icons/ri';
 import { TOPPINGS } from '../menu';
 import { INGREDIENTS } from '../stations/stove';
 import { gauge, pictured, stepWord, tier } from '../cues';
@@ -8,7 +8,7 @@ import { BaseIcon, FoldIcon } from './icons';
 // A station as Papa's games run one: no sentences. Along the foot, the
 // dish's steps in a word each (done, now, to come) and the one control the
 // step wants: a big Hold, the pad to circle, the shelf to tap, or the
-// button that ends it. Beside the work, a tall gauge drawn as what it
+// button that ends it, or the board to cut on. Beside the work, a tall gauge drawn as what it
 // measures (a level filling, a browning from pale to burnt, a time running
 // on) with the band to stop in and its star, lit when you're in it. When
 // the dish is done, a stamp over the work: its tier, its stars and each
@@ -166,6 +166,33 @@ function Stamp({ st }) {
   );
 }
 
+// the board as a strip: where to cut (dashed), where you have, and the
+// knife going to and fro; cut with the button, Space or a tap on the strip
+function CutBar({ c, act }) {
+  const cut = (e) => {
+    e.preventDefault();
+    act('cut');
+  };
+  return (
+    <div className="tf-cut">
+      <div className="tf-cut-board" role="img" aria-label={`Cut ${c.got} of ${c.want}`} onPointerDown={cut}>
+        {c.marks.map((m) => (
+          <i key={`m${m}`} className="tf-cut-mark" data-hit={c.cuts.some((x) => Math.abs(x - m) < 0.09) || undefined} style={{ left: `${m * 100}%` }} />
+        ))}
+        {c.cuts.map((x, i) => (
+          <b key={`c${i}`} className="tf-cut-at" style={{ left: `${x * 100}%` }} />
+        ))}
+        <span className="tf-cut-knife" style={{ left: `${c.value * 100}%` }}>
+          <RiKnifeLine aria-hidden="true" />
+        </span>
+      </div>
+      <button type="button" className="tf-btn tf-big" onPointerDown={cut}>
+        Cut <kbd>Space</kbd>
+      </button>
+    </div>
+  );
+}
+
 // over the work: the gauge while a step wants one, the stamp when the dish is done
 export function Over({ st }) {
   if (st.result) return <Stamp st={st} />;
@@ -207,6 +234,7 @@ export default function Station({ st, act }) {
           </button>
         )}
         {c.type === 'circle' && <CirclePad onTurn={(d) => act('circle', d)} />}
+        {c.type === 'cut' && <CutBar c={c} act={act} />}
         {(c.type === 'tap' || c.type === 'choose') && c.options?.length > 0 && <Options c={c} step={st.step} act={act} />}
         {c.next && (
           <button type="button" className="tf-btn tf-next" onClick={() => act('next')}>

@@ -6,7 +6,7 @@
 // stepWord(stepId) → 'Pour', 'Brown', 'Chutney', …
 // tier(score 0–100) → { word, tone: 'top' | 'good' | 'fair' | 'bad', stars 0–5 }
 // mood(wait 0–1) → 'happy' | 'fine' | 'cross' | 'leaving'
-// gauge(controls, stepId) → null, or { kind: 'level' | 'brown' | 'time',
+// gauge(controls, stepId) → null (a tap, a choice, a cut), or { kind: 'level' | 'brown' | 'time',
 //   value, target, inBand }: a level fills (a pour, a ladle, a pull), a
 //   browning runs pale to burnt, a time runs on (the idlis steaming)
 // work(ticketItem) → { at: the station it waits at, or null, done }
@@ -34,6 +34,9 @@ const WORDS = {
   decoction: 'Brew',
   milk: 'Milk',
   sugar: 'Sugar',
+  cut: 'Cut',
+  stuff: 'Stuff',
+  clean: 'Clean',
 };
 // (a side's word: the last of its name that says what it is)
 const SIDE_WORDS = {
@@ -89,7 +92,7 @@ export const mood = (wait = 0) => (wait < 0.35 ? 'happy' : wait < 0.65 ? 'fine' 
 const inBand = (v, t) => Boolean(t) && v >= t[0] && v <= t[1];
 const BROWNING = new Set(['cook', 'side1', 'side2']);
 export function gauge(c, step = '') {
-  if (!c || c.type === 'tap' || c.type === 'choose') return null;
+  if (!c || c.type === 'tap' || c.type === 'choose' || c.type === 'cut') return null;
   const value = Math.max(0, Math.min(1, c.value ?? 0));
   const target = c.target ?? null;
   const kind = c.type === 'wait' ? (BROWNING.has(step) ? 'brown' : 'time') : 'level';

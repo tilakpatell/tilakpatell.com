@@ -16,10 +16,13 @@
 
 import * as THREE from 'three';
 import { BATTERS } from '../dosa/rules';
+import { createBoard } from './board';
+import { STUFF } from './potstuff';
 import { bubbles, ironDisc, ladleMesh, latheOf, puffs, spoonMesh, trackOf } from './closefx';
 import { makeDosa, makeUttapam } from './dosasheet';
 import { clamp01, discGeo, foodMat, lumpy, metal, smooth, sprinkle, VESSELS, vesselGeo } from './foodkit';
 import { piece } from './pieces';
+import { STATIONS } from './plan';
 import { drinkGeo, sideTex } from './sides';
 
 export const BURNER = 0.07; // (the top of the house's burner stand over the worktop: the flames stay under it)
@@ -355,48 +358,8 @@ export function createCloseups(food) {
   }
 
   // ── the stove: a kadai, or the biryani's handi ──
-  // what each of the recipe's things looks like in the pot: its colour, its
-  // weight in the colour, and the bits it brings
-  const STUFF = {
-    oil: { c: 0xd8a83a, w: 0.3, wet: 1 },
-    ghee: { c: 0xf2c84a, w: 0.3, wet: 1 },
-    mustard: { bits: [['mustard', 70]] },
-    curry_leaves: { bits: [['curry', 10]] },
-    onion: { c: 0xd8b0a8, w: 0.4, bits: [['onion', 60]] },
-    rava: { c: 0xead48c, w: 2, bits: [['semolina', 700]] },
-    water: { c: 0xe8e0c8, w: 0.6, wet: 2 },
-    pepper: { bits: [['pepper', 40]] },
-    cumin: { bits: [['cumin', 60]] },
-    rice_dal: {
-      c: 0xeee0b8,
-      w: 2,
-      bits: [
-        ['sona', 500],
-        ['dal', 120],
-      ],
-    },
-    toor_dal: { c: 0xe8b434, w: 3, bits: [['dal', 160]] },
-    tomato: { c: 0xd04a22, w: 0.6, bits: [['tomato', 40]] },
-    tamarind: { c: 0x7a3a14, w: 0.5, wet: 1 },
-    tempering: {
-      bits: [
-        ['mustard', 50],
-        ['curry', 6],
-        ['chilliRed', 3],
-        ['urad', 20],
-      ],
-    },
-    rice: { c: 0xf6f0e0, w: 2, bits: [['rice', 900]] },
-    curd: { c: 0xf6f3e8, w: 2.5 },
-    chicken: { c: 0xa8401c, w: 1.2, chicken: true },
-    fried_onion: { bits: [['birista', 160]] },
-    saffron_milk: { saffron: true },
-    sugar: { c: 0xffffff, w: 0.1 },
-    jaggery: { c: 0x9a5a1a, w: 0.6 },
-    coconut: { c: 0xf7f3e6, w: 0.5, bits: [['grated', 80]] },
-    chilli_powder: { c: 0xb81e12, w: 0.4 },
-    milk: { c: 0xfdfbf4, w: 1.5, wet: 2 },
-  };
+  // (what each thing looks like in the pot: ./potstuff.js)
+
   function stove(dishId) {
     const { track, dispose } = trackOf(kit);
     const group = new THREE.Group();
@@ -483,9 +446,20 @@ export function createCloseups(food) {
     const col = new THREE.Color();
     const tmp = new THREE.Color();
     const s = { lid: 0, level: 0, key: null };
+    // the chopping board, at the worktop's front between the cook and the pot (./board.js)
+    const board = createBoard(kit);
+    {
+      const S = STATIONS.stove;
+      const [ux, uz] = [S.stand[0] - (S.box[0] + S.box[1]) / 2, S.stand[1] - (S.box[2] + S.box[3]) / 2];
+      const d = Math.hypot(ux, uz) || 1;
+      board.group.position.set((ux / d) * 0.32, 0, (uz / d) * 0.32);
+      board.group.rotation.y = Math.atan2(ux / d, uz / d);
+    }
+    group.add(board.group);
     return {
       group,
       update(v, dt, t) {
+        board.update(v.board, dt);
         const added = v.added ?? [];
         const key = added.join();
         if (key !== s.key) {
@@ -501,15 +475,18 @@ export function createCloseups(food) {
               w += it.w;
             }
             wet += it.wet ?? 0;
-            if (!bitsOf.has(id) && (it.bits || it.chicken || it.saffron)) {
+            if (!bitsOf.has(id) && (it.bits || it.chicken || it.chunks || it.saffron)) {
               let g;
-              if (it.chicken) {
+              if (it.chicken || it.chunks) {
+                // (pieces in the pot: the biryani's chicken, a curry's meat, fish, brinjals or prawns)
                 g = new THREE.Group();
-                for (let i = 0; i < 7; i++) {
-                  const m = new THREE.Mesh(chickGeo, foodMat(kit, 'chicken:masala', { color: 0x8a3414, rough: 0.45, gloss: 0.5 }));
+                const n = it.n ?? 7;
+                for (let i = 0; i < n; i++) {
+                  const m = new THREE.Mesh(chickGeo, foodMat(kit, `chunk:${it.chunks ?? 0x8a3414}`, { color: it.chunks ?? 0x8a3414, rough: 0.45, gloss: 0.5 }));
                   const a = i * 2.4;
-                  m.position.set(Math.cos(a) * rMid * 0.6 * Math.sqrt(i / 7 + 0.1), 0.004, Math.sin(a) * rMid * 0.6 * Math.sqrt(i / 7 + 0.1));
+                  m.position.set(Math.cos(a) * rMid * 0.6 * Math.sqrt(i / n + 0.1), 0.004, Math.sin(a) * rMid * 0.6 * Math.sqrt(i / n + 0.1));
                   m.rotation.y = a;
+                  if (it.k) m.scale.set(...it.k);
                   g.add(m);
                 }
               } else if (it.saffron) {
@@ -571,6 +548,7 @@ export function createCloseups(food) {
         steam.update(dt, t);
       },
       dispose() {
+        board.dispose();
         dough.geometry?.dispose();
         for (const g of bitsOf.values()) g.traverse((m) => m.isInstancedMesh && kit.release(m));
         steam.dispose();

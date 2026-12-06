@@ -3,7 +3,7 @@ import { DISHES } from '../menu';
 import { STATION_KINDS, autoplay, createStation, stationOf } from './index';
 
 const DT = 1 / 60;
-const TYPES = ['hold', 'circle', 'choose', 'wait', 'tap'];
+const TYPES = ['hold', 'circle', 'choose', 'wait', 'tap', 'cut'];
 
 // what the HUD can always draw
 function expectValid(c) {
@@ -17,6 +17,10 @@ function expectValid(c) {
     expect(c.target[0]).toBeGreaterThanOrEqual(0);
     expect(c.target[1]).toBeLessThanOrEqual(1);
     expect(c.target[0]).toBeLessThan(c.target[1]);
+  }
+  if (c.type === 'cut') {
+    expect(c.marks.length).toBeGreaterThan(0);
+    for (const m of [...c.marks, ...c.cuts]) expect(m >= 0 && m <= 1).toBe(true);
   }
   if (c.type === 'tap' || c.type === 'choose') {
     expect(c.options.length).toBeGreaterThan(0);

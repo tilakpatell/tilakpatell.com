@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DISHES } from '../menu';
-import { INGREDIENTS, RECIPES, create } from './stove';
+import { autoplay } from './kit';
+import { INGREDIENTS, PREP, RECIPES, create } from './stove';
 
 const DT = 1 / 60;
 const make = (id, seed = 1) => create(DISHES[id], { seed });
@@ -14,6 +15,12 @@ function waitTo(st, v) {
   if (st.step === at) st.act('next');
 }
 const add = (st, ids) => ids.forEach((id) => st.act('tap', id));
+// (the board's work done for you, to the shelf)
+function toShelf(st) {
+  const cook = autoplay(st, { tapGap: 0 });
+  for (let t = 0; st.step !== 'add' && t < 30; t += DT) cook.tick(DT);
+  return st;
+}
 
 describe('the stove', () => {
   it('has a recipe for every dish it cooks, from what is on the shelf', () => {
@@ -35,10 +42,57 @@ describe('the stove', () => {
     expect(make('biryani').steps).toEqual(['add', 'seal', 'dum']);
   });
 
+  it('does the board’s work first: cut, stuffed, cleaned; the fish and the brinjals never stirred', () => {
+    expect(make('gutti_vankaya').steps).toEqual(['cut', 'stuff', 'add', 'simmer']);
+    expect(make('chepala_pulusu').steps).toEqual(['cut', 'add', 'simmer']);
+    expect(make('gongura_mutton').steps).toEqual(['cut', 'add', 'stir', 'simmer']);
+    expect(make('royyala_iguru').steps).toEqual(['clean', 'add', 'stir', 'simmer']);
+    expect(make('pulihora').steps).toEqual(['cut', 'add', 'stir', 'temper']);
+    for (const id of Object.keys(PREP)) expect(DISHES[id].station).toBe('stove');
+  });
+
+  it('cuts where the knife is: on the marks for full marks, off them for less', () => {
+    const st = make('kodi_kura');
+    const c = st.controls();
+    expect(c).toMatchObject({ type: 'cut', want: 5, got: 0, value: 0 });
+    expect(st.view().board).toMatchObject({ what: 'chicken', knife: 0, cuts: [] });
+    // the knife sweeps on its own, there and back
+    st.tick(1);
+    expect(st.controls().value).toBeCloseTo(0.55);
+    st.tick(1);
+    expect(st.controls().value).toBeCloseTo(0.9);
+    // a careful cook: each cut on its mark
+    const good = toShelf(make('kodi_kura'));
+    expect(good.score().parts.cut).toBeGreaterThanOrEqual(95);
+    // a careless one: five cuts in a heap at the start
+    const bad = make('kodi_kura');
+    for (let i = 0; i < 5; i++) bad.act('cut');
+    expect(bad.step).toBe('cut');
+    for (let i = 0; i < 3; i++) bad.act('cut');
+    expect(bad.step).toBe('add');
+    expect(bad.score().parts.cut).toBeLessThan(40);
+    expect(bad.score().notes).toContain('Cut it twice');
+  });
+
+  it('stuffs each slit brinjal, and puts the board away for the pot', () => {
+    const st = make('gutti_vankaya');
+    const cook = autoplay(st, { tapGap: 0 });
+    for (let t = 0; st.step === 'cut' && t < 10; t += DT) cook.tick(DT);
+    expect(st.step).toBe('stuff');
+    expect(st.controls()).toMatchObject({ type: 'tap', want: 4, got: 0 });
+    expect(st.view().board).toMatchObject({ what: 'brinjal', done: 0, of: 4 });
+    expect(st.view().board.cuts).toHaveLength(4);
+    for (let i = 0; i < 4; i++) st.act('tap', 'stuff');
+    expect(st.view().board.done).toBe(4);
+    st.act('next');
+    expect(st.step).toBe('add');
+    expect(st.view().board).toBe(null);
+  });
+
   it('sets out a shelf of six to eight, the recipe and a few it doesn’t want, the same for a seed', () => {
     for (const id of Object.keys(RECIPES)) {
       for (const seed of [1, 2, 3]) {
-        const shelf = make(id, seed)
+        const shelf = toShelf(make(id, seed))
           .controls()
           .options.map((o) => o.id);
         expect(shelf.length).toBeGreaterThanOrEqual(6);
@@ -46,7 +100,7 @@ describe('the stove', () => {
         expect(new Set(shelf).size).toBe(shelf.length);
         expect(shelf).toEqual(expect.arrayContaining(RECIPES[id]));
         expect(shelf.filter((x) => !RECIPES[id].includes(x)).length).toBeGreaterThanOrEqual(2);
-        expect(make(id, seed).controls().options).toEqual(make(id, seed).controls().options);
+        expect(toShelf(make(id, seed)).controls().options).toEqual(toShelf(make(id, seed)).controls().options);
       }
     }
   });
@@ -88,7 +142,7 @@ describe('the stove', () => {
 
   it('draws what went in, the pot filling, the stirring, the lid and the cooking', () => {
     const st = make('upma');
-    expect(st.view()).toEqual({ pot: 'kadai', added: [], level: 0, stir: 0, cooked: 0, lid: false, seal: 0 });
+    expect(st.view()).toEqual({ pot: 'kadai', added: [], level: 0, stir: 0, cooked: 0, lid: false, seal: 0, board: null });
     add(st, ['oil', 'mustard']);
     expect(st.view().added).toEqual(['oil', 'mustard']);
     const low = st.view().level;

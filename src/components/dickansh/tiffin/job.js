@@ -165,7 +165,8 @@ export function createJob(ctx) {
     ctx.decor(end.rank);
     ctx.earn('cook');
     if (end.grade === 'S' || end.grade === 'A') ctx.earn('dosa');
-    if (end.rank >= LAST_RANK) ctx.earn('owner');
+    // (climbed to, not started as)
+    if (end.rankUp && end.rank >= LAST_RANK) ctx.earn('owner');
     summary = {
       day: day.plan.day,
       grade: end.grade,
@@ -266,7 +267,7 @@ export function createJob(ctx) {
         return true;
       }
       const ok = active.st.act(id, value);
-      if (ok && id === 'tap') ctx.sfx.play('chop', { gain: 0.25 });
+      if (ok && (id === 'tap' || id === 'cut')) ctx.sfx.play('chop', { gain: id === 'cut' ? 0.45 : 0.25 });
       return ok;
     },
     dismiss() {
