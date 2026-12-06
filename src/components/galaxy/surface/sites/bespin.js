@@ -222,7 +222,9 @@ export const SITE = {
         yaw: Math.PI,
         exit: { at: [0, 13.6], r: 1.6 },
         bounds: [14, 14, 7],
-        rooms: [[0, 9.5, 2.6, 4.5, 0, 4.5], [0, -3, 11, 11, 0, 7, true]],
+        // (the corridor's room a little inside its walls' faces at ±2.6: the
+        // camera, kept 0.4 m in from a room's side, stood a hand from the wall)
+        rooms: [[0, 9.5, 2.25, 4.5, 0, 4.5], [0, -3, 11, 11, 0, 7, true]],
         light: { sky: '#ffd8b0', ground: '#6a5a58', ambient: 0.55, fog: '#5a4a48', density: 0.008 },
         lamps: [[0, 5.5, -3, '#ffd0a0', 30, 26], [0, 3, 9, '#ffe0c0', 14, 12], [-6, 4, -8, '#ffc090', 16, 16], [6, 4, -8, '#ffc090', 16, 16]],
       },
