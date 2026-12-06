@@ -87,13 +87,23 @@ export function createEffects(scene, { tier = 'high' } = {}) {
   flashes.frustumCulled = false;
   flashes.renderOrder = 4;
   group.add(flashes);
-  const live = Array.from({ length: MAX_FLASH }, () => ({ t: 1, life: 1, kind: 0 }));
+  // (each slot's own record, written over when the slot is used again:
+  // a firefight makes nothing new)
+  const live = Array.from({ length: MAX_FLASH }, () => ({ t: 1, life: 1, kind: 0, seed: 0, mine: 0 }));
   let next = 0;
   const add = (x, y, z, size, k, life, mineFlag = 0) => {
     const i = next;
     next = (next + 1) % MAX_FLASH;
-    at.set([x, y, z, size], i * 4);
-    live[i] = { t: 0, life, kind: k, seed: Math.random(), mine: mineFlag };
+    at[i * 4] = x;
+    at[i * 4 + 1] = y;
+    at[i * 4 + 2] = z;
+    at[i * 4 + 3] = size;
+    const f = live[i];
+    f.t = 0;
+    f.life = life;
+    f.kind = k;
+    f.seed = Math.random();
+    f.mine = mineFlag;
   };
 
   // energon: crystals (or the relic) turning where they lie, with a glow under them
@@ -114,23 +124,25 @@ export function createEffects(scene, { tier = 'high' } = {}) {
   const p = new THREE.Vector3();
   const dir = new THREE.Vector3();
   const Z = new THREE.Vector3(0, 0, 1);
+  const UP = new THREE.Vector3(0, 1, 0);
 
   return {
     // every shot in flight, a bolt each
     bolts(shots) {
-      // (a ram's hit is a shot nobody sees)
-      const seen = shots.filter((sh) => !sh.ram);
-      const n = Math.min(MAX_BOLTS, seen.length);
-      for (let i = 0; i < n; i++) {
-        const sh = seen[i];
+      let n = 0;
+      for (let k = 0; k < shots.length && n < MAX_BOLTS; k++) {
+        const sh = shots[k];
+        // (a ram's hit is a shot nobody sees)
+        if (sh.ram) continue;
         dir.set(sh.vx, sh.vy, sh.vz);
         const speed = dir.length() || 1;
         dir.divideScalar(speed);
         q.setFromUnitVectors(Z, dir);
         p.set(sh.x, sh.y, sh.z).addScaledVector(dir, -2);
         s.set(1, 1, 5.5);
-        bolts.setMatrixAt(i, m.compose(p, q, s));
-        bolts.setColorAt(i, sh.from === 'player' ? mine : theirs);
+        bolts.setMatrixAt(n, m.compose(p, q, s));
+        bolts.setColorAt(n, sh.from === 'player' ? mine : theirs);
+        n++;
       }
       bolts.count = n;
       bolts.instanceMatrix.needsUpdate = true;
@@ -160,7 +172,7 @@ export function createEffects(scene, { tier = 'high' } = {}) {
       for (const k of list) {
         if (k.taken || n >= 64) continue;
         const relic = k.kind === 'relic';
-        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), t * 1.6 + n);
+        q.setFromAxisAngle(UP, t * 1.6 + n);
         p.set(k.x, (k.y ?? 0) + 2.2 + Math.sin(t * 2 + n) * 0.35, k.z);
         s.setScalar(relic ? 1.2 : 1);
         crystals.setMatrixAt(n++, m.compose(p, q, s));
@@ -168,16 +180,18 @@ export function createEffects(scene, { tier = 'high' } = {}) {
       }
       crystals.count = n;
       crystals.instanceMatrix.needsUpdate = true;
-      if (crystalLight && near) {
-        crystalLight.position.set(near.x, (near.y ?? 0) + 3, near.z);
-        crystalLight.intensity = 60;
-      }
+      // (lit by the first still lying; dark once the last is taken)
+      if (crystalLight) crystalLight.intensity = near ? 60 : 0;
+      if (crystalLight && near) crystalLight.position.set(near.x, (near.y ?? 0) + 3, near.z);
     },
     update(dt) {
       for (let i = 0; i < MAX_FLASH; i++) {
         const f = live[i];
         f.t = Math.min(f.life, f.t + dt);
-        kind.set([f.t / f.life, f.kind, f.seed ?? 0, f.mine ?? 0], i * 4);
+        kind[i * 4] = f.t / f.life;
+        kind[i * 4 + 1] = f.kind;
+        kind[i * 4 + 2] = f.seed;
+        kind[i * 4 + 3] = f.mine;
         if (f.t >= f.life) at[i * 4 + 3] = 0;
       }
       atAttr.needsUpdate = true;

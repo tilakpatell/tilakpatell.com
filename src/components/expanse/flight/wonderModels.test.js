@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { MODELLED, TURN, fitTo, modelGeometry, tintOf, wonderUrl } from './wonderModels';
+import { existsSync } from 'node:fs';
+import { MODELLED, TURN, fitTo, lightUrl, modelGeometry, tintOf, wonderUrl } from './wonderModels';
 import { WONDER_KINDS } from '../../../lib/land/flight/wonders';
 
 describe('the wonders’ models', () => {
@@ -8,6 +9,9 @@ describe('the wonders’ models', () => {
     for (const k of MODELLED) {
       expect(WONDER_KINDS[k]).toBeTruthy();
       expect(wonderUrl(k)).toBe(`/models/flight/wonders/${k}.glb`);
+      // (and its light copy beside it, scripts/wonder-lod.mjs's)
+      expect(lightUrl(k)).toBe(`/models/flight/wonders/${k}.lod1.glb`);
+      expect(existsSync(`public${lightUrl(k)}`), k).toBe(true);
     }
   });
 
@@ -36,6 +40,19 @@ describe('the wonders’ models', () => {
     expect(b.max.y).toBeCloseTo(0.55, 5);
     expect((b.min.x + b.max.x) / 2).toBeCloseTo(0, 5);
     expect((b.min.z + b.max.z) / 2).toBeCloseTo(0, 5);
+  });
+
+  it('fits a light copy by its model’s measure, so the two stand alike', () => {
+    const box = new THREE.Box3(new THREE.Vector3(-0.5, 0, -0.5), new THREE.Vector3(0.5, 1, 0.5));
+    const model = new THREE.BoxGeometry(10, 4, 10).translate(3, 7, -1);
+    // (a copy cut a little smaller than its model, as a simplifier leaves it)
+    const light = new THREE.BoxGeometry(9, 3.6, 9).translate(3, 7, -1);
+    const a = fitTo(model, box);
+    const b = fitTo(light, box, 0, model);
+    for (const g of [a, b]) g.computeBoundingBox();
+    expect(b.boundingBox.max.x - b.boundingBox.min.x).toBeCloseTo(0.9, 5);
+    expect(b.boundingBox.min.y).toBeCloseTo(0.05, 5);
+    expect((b.boundingBox.min.x + b.boundingBox.max.x) / 2).toBeCloseTo((a.boundingBox.min.x + a.boundingBox.max.x) / 2, 5);
   });
 
   it('turns a model made lying the other way before it is fitted', () => {

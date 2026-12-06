@@ -62,11 +62,11 @@ import { DEEP, DEEP_SOLIDS, WONDERS, driveOpen, easeOpen, gapAlong, openness, pa
 import { STAR_HEAT } from './starHeat';
 import { BODIES, HOME_RADIUS, POSITIONS, REACH, SECTORS, SECTOR_RADIUS, SUN, sectorById, sectorOf, sectorOut } from './layout';
 import { MAW } from './maw';
-import { NOSE, UP, axisAngle, conj, forward, fromAngles, mul, normalize, rotate, toAngles, turnToward } from './orient';
+import { NOSE, RIGHT, UP, axisAngle, conj, forward, fromAngles, mul, normalize, rotate, toAngles, turnToward } from './orient';
 import { byId } from './universes';
 import { sunFor } from './lighting';
 import { springStep } from '../../lib/spring';
-import { GLANCE, STEP, assistOf, coastOf, easeRate, glance, slide, slideOff, stepsFor, stopOf } from './handling';
+import { GLANCE, STEP, STRAFE, assistOf, coastOf, easeRate, glance, slide, strafeStep, slideOff, stepsFor, stopOf } from './handling';
 
 // (the speeds as they were till October 2026, cruise 5.5, boost 20 and the
 // pulse drive 420, got there in under a second and felt far too fast for a
@@ -633,9 +633,18 @@ function stepOnce(s, input, dt, solids, space) {
   const push = SHIP.lift * (room < 0 ? 1 + 3 * open : 1) * dt; // (quicker easing back in from past the ceiling where the drive's open; a parking nudge is a nudge)
   let lift = lift0 + clamp(back - lift0, -push, push);
 
-  // (the way it's going: along the nose, and with less of the assist a slide across it, handling.js)
+  // (the way it's going: along the nose, and with less of the assist a slide across it, handling.js; and
+  // the strafe asked for, along its own right, kept apart from the slide and reported inside it)
+  const right0 = rotate(fromAngles(s.heading, s.pitch || 0, s.bank || 0), RIGHT);
+  const side0 = s.side || 0;
+  const drift = side0 ? [(s.slip?.[0] || 0) - right0[0] * side0, (s.slip?.[1] || 0) - right0[1] * side0, (s.slip?.[2] || 0) - right0[2] * side0] : s.slip;
   const slip = [0, 0, 0];
-  const along = slide(s.slip, f0, f, speed, assist, dt, slip);
+  const along = slide(drift, f0, f, speed, assist, dt, slip);
+  let strafeV = strafeStep(side0, input.strafe, SHIP.cruise * STRAFE.share * agile, stop, dt);
+  if (strafeV) {
+    const right = rotate(q, RIGHT);
+    for (let i = 0; i < 3; i++) slip[i] += right[i] * strafeV;
+  }
   let x = s.x + (f[0] * along + slip[0]) * dt;
   let y = s.y + (f[1] * along + lift + slip[1]) * dt;
   let z = s.z + (f[2] * along + slip[2]) * dt;
@@ -713,6 +722,11 @@ function stepOnce(s, input, dt, solids, space) {
       }
       if (lift * ny < 0) lift = 0;
       slideOff(slip, [nx, ny, nz]);
+      // (strafing into it: the strafe stops there, what's left of the slide bounced as the slide is)
+      if (strafeV) {
+        const r1 = rotate(q, RIGHT);
+        if ((r1[0] * nx + r1[1] * ny + r1[2] * nz) * strafeV < 0) strafeV = 0;
+      }
     }
   }
 
@@ -724,7 +738,7 @@ function stepOnce(s, input, dt, solids, space) {
   // LEAN's k and c give the old ease's pace, 1/6 s, with ζ about 0.6)
   const [lean, leanV] = springStep(s.lean || 0, s.leanV || 0, steer * (0.25 + 0.45 * clamp(Math.abs(v) / SHIP.cruise, 0, 1)), LEAN.k, LEAN.c, dt);
   const vy = f[1] * v + lift + slip[1];
-  return { ship: { x, y, z, heading, pitch, bank, speed: v, vy, lift, rate, tipRate, rollRate, lean, leanV, edge, slip, touch }, events };
+  return { ship: { x, y, z, heading, pitch, bank, speed: v, vy, lift, rate, tipRate, rollRate, lean, leanV, edge, slip, side: strafeV, touch }, events };
 }
 
 // The universe the ship is at, if any. Once at one, it stays at it until
