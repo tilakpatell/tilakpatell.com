@@ -14,7 +14,7 @@ import { AREAS, MISSIONS, areaOf, wayTo } from './areas';
 import { createTokens } from '../../../lib/ai/squad';
 import { ENEMY_KINDS, MEND, ROBOT, available, buildWorld, damage, feedMission, fire, hurtEnemy, newEnemy, newMissions, newPlayer, startMission, stepEnemies, stepPickups, stepPlayer, stepShots, nearby } from './rules';
 
-const SHOTS_AT_ONCE = 3; // Decepticons firing at Optimus at once, at most (the rest close in and strafe)
+const SHOTS_AT_ONCE = 2; // Decepticons firing at Optimus at once, at most (the rest close in and strafe; at three, one who stood to fight a first wave was down in a quarter of a minute)
 
 const ALL = { missions: MISSIONS }; // (feedMission looks a mission up here, wherever it's played)
 
@@ -171,7 +171,7 @@ export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], 
     }
     // the guns
     if (input.fire && !p.dead) {
-      const shots = fire(p, targets(), { yaw: input.aimYaw, pitch: input.aimPitch, from: input.muzzle });
+      const shots = fire(p, targets(), { yaw: input.aimYaw, pitch: input.aimPitch, at: input.aimAt, from: input.muzzle });
       if (shots.length) {
         sim.shots.push(...shots);
         out.push({ type: 'fire', mode: p.mode, shots });

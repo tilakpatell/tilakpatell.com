@@ -8,7 +8,7 @@ import { readPad, typing } from '../../games/pad';
 import { useAchievements } from '../../Achievements';
 import { AREAS } from './areas';
 import { createSim } from './sim';
-import { JUMP, setJump } from './rules';
+import { JUMP, crossPoint, setJump } from './rules';
 import { createSounds } from './sounds';
 import { stepOf } from './ghosts';
 import { useTravellers } from '../../middleearth/shared/travellers';
@@ -91,7 +91,7 @@ function World({ gl, setGl, side }) {
     // (and the mission that was on, at the step it had reached, and his energon: sim.js checks them)
     sim.current = createSim({ area, done: Array.isArray(kept.current.done) ? kept.current.done.filter((d) => typeof d === 'string') : [], active: kept.current.active, step: kept.current.step, energon: kept.current.energon });
   }
-  const ctl = useRef({ held: new Set(), edges: new Set(), view: { yaw: 0, pitch: -0.12, zoom: 1, firing: false }, lastLook: -1e9, mouseFire: false, stick: { x: 0, y: 0 }, look: null, pad: null });
+  const ctl = useRef({ held: new Set(), edges: new Set(), view: { yaw: 0, pitch: -0.12, zoom: 1, firing: false }, lastLook: -1e9, mouseFire: false, stick: { x: 0, y: 0 }, look: null, pad: null, aimAt: [0, 0, 0] });
   // (in development, #…?autoplay starts it playing, for screenshots)
   const [playing, setPlaying] = useState(() => import.meta.env.DEV && typeof location !== 'undefined' && location.hash.includes('autoplay'));
   const [hud, setHud] = useState(() => sim.current.hud());
@@ -405,6 +405,8 @@ function World({ gl, setGl, side }) {
         use: false,
         aimYaw: c.view.yaw,
         aimPitch: c.view.pitch + 0.08,
+        // (the point the crosshair is on, by the camera as the last frame left it)
+        aimAt: firing && p.mode === 'robot' && a.camera ? crossPoint(c.aimAt, a.camera.matrixWorld.elements, Math.tan((a.camera.fov * Math.PI) / 360), s.enemies) : null,
         muzzle: api.current?.muzzle?.() ?? null,
       };
       c.touchJump = false;
