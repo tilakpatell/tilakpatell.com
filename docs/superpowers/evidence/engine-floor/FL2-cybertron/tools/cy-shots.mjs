@@ -210,7 +210,8 @@ try {
     };
     const cross = async (to) => {
       await page.evaluate(() => (window.__hold = true));
-      await page.evaluate((a) => window.__CY__.go(a), to);
+      // (not awaited: the crossing waits on the page's clock, stepped below)
+      await page.evaluate((a) => void window.__CY__.go(a), to);
       const c0 = Date.now();
       for (;;) {
         const done = await page.evaluate((a) => window.__CY__.sim.area.id === a && !document.querySelector('.cyw-fade'), to);

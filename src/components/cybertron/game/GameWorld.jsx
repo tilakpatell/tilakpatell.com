@@ -205,7 +205,10 @@ function World({ gl, setGl, side, menuFrame }) {
     if (!asked.current) return;
     if (run.status === 'lost') setGl('lost');
     else if (run.status === 'failed') setGl('failed');
-  }, [run.status, setGl]);
+    // (a world this page adopted made already, whose prepare it never saw: set up now)
+    const made = run.world.current?.api;
+    if (run.status === 'on' && made && !api.current) setup.current?.(made);
+  }, [run.status, run.world, setGl]);
 
   // keeping what's been done, where you are, who you've met and the energon
   // you carry: the record tells the page, and writes only what changed
