@@ -118,7 +118,9 @@ const SHAPES = {
     glow: merge([put(new THREE.IcosahedronGeometry(0.5, 2))]),
     steam: merge([put(new THREE.IcosahedronGeometry(0.85, 2))]),
   }),
-  isle: () => ({
+  // (on a giant's deck, spec.soft: a heap of cloud instead, two puffs in one part, smooth, its
+  // belly greyer than its top; 100 triangles to the rocky isle's 102 in two draws)
+  isle: (soft) => (soft ? { cloud: heap() } : {
     body: merge([
       put(new THREE.ConeGeometry(0.5, 0.65, 7, 2), { at: [0, -0.32, 0], rot: [Math.PI, 0, 0] }),
       put(new THREE.DodecahedronGeometry(0.1, 0), { at: [0.2, 0.08, -0.1] }),
@@ -127,6 +129,37 @@ const SHAPES = {
     top: merge([put(new THREE.CylinderGeometry(0.5, 0.48, 0.06, 7), { at: [0, 0.02, 0] })]),
   }),
 };
+
+// a puff: a sphere's normals (its position's direction), so it shades round, then moved into place
+function puff(geo, o) {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  const pos = g.attributes.position;
+  const n = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const v = new THREE.Vector3().fromBufferAttribute(pos, i).normalize();
+    n.set([v.x, v.y, v.z], i * 3);
+  }
+  g.setAttribute('normal', new THREE.BufferAttribute(n, 3));
+  return put(g, o);
+}
+// a cloud heap: a broad flat puff and a smaller one on its shoulder, lit from their own shape
+// (normals kept, not faceted), each vertex greyer toward the belly
+function heap() {
+  const parts = [
+    puff(new THREE.IcosahedronGeometry(0.5, 1), { scale: [1, 0.42, 0.8] }),
+    puff(new THREE.IcosahedronGeometry(0.3, 0), { at: [0.3, 0.08, 0.1], scale: [1, 0.62, 0.9] }),
+  ];
+  const out = mergeGeometries(parts, false);
+  for (const p of parts) p.dispose();
+  const nrm = out.attributes.normal;
+  const col = new Float32Array(nrm.count * 3);
+  for (let i = 0; i < nrm.count; i++) {
+    const t = THREE.MathUtils.smoothstep(nrm.getY(i), -0.6, 0.7);
+    col.fill(0.72 + 0.28 * t, i * 3, i * 3 + 3);
+  }
+  out.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  return out;
+}
 
 // the parts' materials, from the kind's colours (the planet's: wonders.js's colourOf)
 function lookOf(part, k) {
@@ -137,6 +170,9 @@ function lookOf(part, k) {
       return new THREE.MeshStandardMaterial({ color: k.glow ?? k.colour, emissive: k.glow ?? k.colour, emissiveIntensity: 1.4, roughness: 0.5, flatShading: true });
     case 'steam':
       return new THREE.MeshBasicMaterial({ color: k.kind === 'orb' ? (k.glow ?? '#ffffff') : '#eef2f5', transparent: true, opacity: k.kind === 'orb' ? 0.16 : 0.22, depthWrite: false, side: THREE.DoubleSide });
+    case 'cloud':
+      // (cloud: pale toward white, lit a little from within so its shade side isn't a hole in the sky)
+      return new THREE.MeshStandardMaterial({ color: new THREE.Color(k.colour).lerp(new THREE.Color('#ffffff'), 0.45), emissive: new THREE.Color(k.colour).lerp(new THREE.Color('#ffffff'), 0.3), emissiveIntensity: 0.28, vertexColors: true, roughness: 1 });
     case 'top':
       return new THREE.MeshStandardMaterial({ color: k.top ?? k.colour, roughness: 0.95, flatShading: true });
     case 'pale':
@@ -155,6 +191,10 @@ export function createWonders(root, { spec, heightAt, tier = 'mid' } = {}) {
   root.add(group);
   const reach = REACH[tier] ?? REACH.mid;
   const sea = spec?.water ? spec.water.level : -Infinity;
+  // (a giant's deck: its isles are cloud, flown through and named so)
+  const soft = Boolean(spec?.soft);
+  const cloudy = (kind) => soft && kind === 'isle';
+  const nameOf = (kind) => (cloudy(kind) ? 'A cloud heap' : WONDER_KINDS[kind].name);
   const kinds = new Map(); // kind → { meshes, cap, float }
   const materials = [];
   const glows = []; // (the parts that breathe)
@@ -162,8 +202,9 @@ export function createWonders(root, { spec, heightAt, tier = 'mid' } = {}) {
     const side = 2 * reach + 1;
     for (const k of plan.kinds) {
       const cap = side * side * (Math.ceil(k.perCell) + 1);
-      const meshes = Object.entries(SHAPES[k.kind]()).map(([part, geo]) => {
-        const mat = lookOf(part, k);
+      const meshes = Object.entries(SHAPES[k.kind](soft)).map(([part, geo]) => {
+        // (a cloud wears the deck's pale band, not the isle's rock)
+        const mat = lookOf(part, part === 'cloud' ? { ...k, colour: spec?.palette?.high ?? k.colour } : k);
         materials.push(mat);
         if (part === 'glow') glows.push(mat);
         const mesh = new THREE.InstancedMesh(geo, mat, cap);
@@ -253,7 +294,7 @@ export function createWonders(root, { spec, heightAt, tier = 'mid' } = {}) {
     hit(ship) {
       if (!plan || !ship) return null;
       for (const w of near(ship))
-        for (const c of w.solids) {
+        for (const c of cloudy(w.kind) ? [] : w.solids) {
           const y = ship.y - (WONDER_KINDS[w.kind].float ? Math.sin(clock * 0.35 + (w.seed % 97)) * w.size * 0.05 : 0);
           if (y >= c.y0 && y <= c.y1 && Math.hypot(ship.x - c.x, ship.z - c.z) < c.r) return WONDER_KINDS[w.kind].name;
         }
@@ -265,7 +306,7 @@ export function createWonders(root, { spec, heightAt, tier = 'mid' } = {}) {
         if (seen.has(w.kind)) continue;
         if (Math.hypot(ship.x - w.x, ship.z - w.z, ship.y - (w.base + w.lift)) < SPOT + w.size) {
           seen.add(w.kind);
-          return WONDER_KINDS[w.kind].name;
+          return nameOf(w.kind);
         }
       }
       return null;
