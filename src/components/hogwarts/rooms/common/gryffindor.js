@@ -143,10 +143,10 @@ export default commonRoom({
   dorm: { at: polar(STAIRS[0].from, R - 1.6), to: 'gryffindorDorm', name: 'The boys’ stair, to the dormitory' },
   boardAt: [R - 1.6, -2.0],
   ghostPath: [[-3, 1], [2, 3], [3, -1], [-2, -1.5]],
-  light: { tone: 0.35, hemi: [0xffb878, 0x1a0c06, 0.5], points: [[0, 1.0, -4.0, 0xff8a40, 10], [0, H + 1.2, 0, 0xffb060, 7], [-3.5, 2.2, 2.5, 0xffa860, 3], [3.6, 2.0, 2.6, 0xffa860, 3]] },
+  light: { tone: 0.45, hemi: [0xffb878, 0x1c1410, 0.5], points: [[0, 1.0, -4.0, 0xff8a40, 10], [0, H + 1.2, 0, 0xffb060, 7], [-3.5, 2.2, 2.5, 0xffa860, 3], [3.6, 2.0, 2.6, 0xffa860, 3]] },
   full: 0.95,
   exposure: 1.4,
-  shade: 0x2a140c,
+  shade: 0x241812,
   // (for the paintings lane: two on the chimney breast either side of its flue, one between the bays and the hole)
   hangs: [{ at: [-1.4, 4.1, -R + 1.12], ry: 0, w: 0.9, h: 0.8 }, { at: [1.4, 4.1, -R + 1.12], ry: 0, w: 0.9, h: 0.8 }, { at: at3(1.05, R - 0.02, 2.6), ry: 1.05 + Math.PI, w: 1.0, h: 0.8 }],
   poses: {

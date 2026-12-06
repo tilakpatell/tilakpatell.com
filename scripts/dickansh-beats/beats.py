@@ -5,7 +5,11 @@ player and keeps its lights, crowd and bursts on each song's beat. It can't
 hear the player, so it reads each song's timings from
 src/components/dickansh/beats.json, which this script writes. Run it on your
 own computer: YouTube refuses downloads from cloud machines. Only the timings
-go into the repo; the audio stays in your Downloads folder.
+go into the repo; the audio stays in your Downloads folder (or, with
+--no-keep, each song is deleted as soon as it's read: a few MB at a time).
+
+It needs no copy of the repo: this file, analyse.py and tracks.json in one
+folder will do, with --tracks tracks.json --out beats.json.
 
   pip install pytubefix numpy        (and ffmpeg: brew install ffmpeg)
   python scripts/dickansh-beats/beats.py
@@ -13,6 +17,7 @@ go into the repo; the audio stays in your Downloads folder.
     --only ID ...  just these songs (YouTube ids from tracks.json)
     --again        analyse songs that already have timings
     --no-speech    skip downloading his graduation speech
+    --no-keep      delete each song once its timings are saved (and skip the speech)
     --tracks, --out  another track list and timings file (the tests')
 
 A song already in the folder isn't downloaded again; a song with timings isn't
@@ -102,6 +107,7 @@ def main():
     ap.add_argument("--only", nargs="*", default=None)
     ap.add_argument("--again", action="store_true")
     ap.add_argument("--no-speech", action="store_true")
+    ap.add_argument("--no-keep", action="store_true")
     ap.add_argument("--tracks", default=str(TRACKS))
     ap.add_argument("--out", default=str(BEATS))
     args = ap.parse_args()
@@ -115,7 +121,7 @@ def main():
     beats = json.loads(out.read_text(encoding="utf-8")) if out.exists() else {"v": 1, "tracks": {}}
     have = {p.stem.split(" - ", 1)[0]: p for p in folder.glob("*.m4a")}
 
-    if not args.no_speech and "00" not in have:
+    if not args.no_speech and not args.no_keep and "00" not in have:
         print("his speech ...", flush=True)
         try:
             download(SPEECH[0], folder / f"00 - {safe(SPEECH[1])}.m4a")
@@ -130,6 +136,9 @@ def main():
         tag = f"{n:02d}"
         path = have.get(tag) or folder / f"{tag} - {safe(t['title'])}.m4a"
         print(f"{tag} {t['title']}", flush=True)
+        done = vid in beats["tracks"] and not args.again
+        if done and args.no_keep:
+            continue  # (its timings are in; nothing to fetch for a song not kept)
         if not path.exists():
             try:
                 download(vid, path)
@@ -137,7 +146,7 @@ def main():
                 print(f"  couldn't download it: {err}")
                 failed.append(t["title"])
                 continue
-        if vid in beats["tracks"] and not args.again:
+        if done:
             continue
         try:
             timing = analyse.timings(decode(path), RATE)
@@ -145,6 +154,9 @@ def main():
             print(f"  couldn't analyse it: {err}")
             failed.append(t["title"])
             continue
+        finally:
+            if args.no_keep:
+                path.unlink(missing_ok=True)
         beats["tracks"][vid] = compact(timing)
         drops = sum(1 for _, k in timing["sections"] if k == "d")
         print(f"  {timing['bpm']} bpm, {len(timing['bars'])} bars, {drops} drops", flush=True)
@@ -152,7 +164,7 @@ def main():
 
     save(beats, out)
     print(f"\n{len(beats['tracks'])} of {len(tracks)} songs have timings, in {out}")
-    print(f"the audio is in {folder}")
+    print("the audio wasn't kept" if args.no_keep else f"the audio is in {folder}")
     if failed:
         print("these didn't work (run it again to retry):\n  " + "\n  ".join(failed))
 

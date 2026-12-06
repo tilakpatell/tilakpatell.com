@@ -9,6 +9,11 @@ import { coreOf, tiersOf } from '../ships/tiers';
 import { WEAR, repairCost } from '../ships/repairs';
 import { holdWorth, insureFee } from '../market/sinks';
 import { MARKET } from '../words';
+import { lookOf } from '../market/looks';
+import { usesOf } from '../market/works';
+import GoodIcon from '../menu/GoodIcon';
+import WorksPanel from './WorksPanel';
+import './market.css';
 
 // A docked station's market: what it sells and buys, at what, and what's in
 // the crew's hold. A unit at a time, or all of a good at once; each sale
@@ -20,6 +25,9 @@ import { MARKET } from '../words';
 // to another station for a deposit and pay; one due here is delivered as you
 // dock, or with its button once the goods are aboard. Given `onFly` (the
 // card's: the page's travel), a tip and a job elsewhere each have a way there.
+// Each good shows its icon and colour (market/looks.js), its grade, and what
+// a station's works make of it; the station's own works, its refinery and
+// workshop, are under the goods (WorksPanel.jsx, market/works.js).
 export default function MarketTab({ dest = null, station: given = null, crew, onFly = null }) {
   const { economy, market, version } = useEconomy();
   const [said, setSaid] = useState(null);
@@ -124,11 +132,16 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
       )}
       <ul className="universe-market-rows">
         {rows.map((r) => (
-          <li key={r.id} data-good={r.id}>
+          <li key={r.id} data-good={r.id} data-family={GOODS[r.id].family} style={{ '--c': lookOf(r.id).colour }}>
             <span className="universe-market-name">
-              {r.name}
-              {r.have > 0 && <b> × {r.have}</b>}
+              <GoodIcon good={r.id} size={20} />
+              <span>
+                {r.name}
+                {r.have > 0 && <b> × {r.have}</b>}
+                {lookOf(r.id).grade && <em data-grade={lookOf(r.id).grade}>{lookOf(r.id).grade}</em>}
+              </span>
             </span>
+            {usesOf(r.id).length > 0 && <span className="universe-market-makes">{MARKET.makes([...new Set(usesOf(r.id).map((u) => GOODS[u.out].name))])}</span>}
             {tips[r.id] && (
               <span className="universe-market-tip">
                 {MARKET.tip(tips[r.id])}
@@ -159,6 +172,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
           </li>
         ))}
       </ul>
+      <WorksPanel args={args} onSaid={setSaid} />
       {(jobs.length > 0 || offers.length > 0) && (
         <div className="universe-market-jobs">
           <h4>{MARKET.jobs}</h4>
