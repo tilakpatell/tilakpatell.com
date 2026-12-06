@@ -217,5 +217,14 @@ describe('a ship met on a face (rocks, hulls)', () => {
   it('leaves a ship going away from it as it is', () => {
     const away = ship(180);
     expect(glanceShip(away, n)).toEqual({ ship: away, into: -3 });
+
+describe('a frame of no time', () => {
+  it('leaves the slide and the speed numbers, with all of the assist or less', () => {
+    for (const assist of [1, 0.5, 0]) {
+      const out = [0, 0, 0];
+      const v = slide([0, 0, 0], nose(0), nose(0), 2, assist, 0, out);
+      expect(v).toBe(2);
+      expect(out.every(Number.isFinite)).toBe(true);
+    }
   });
 });
