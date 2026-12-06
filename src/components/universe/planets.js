@@ -523,7 +523,7 @@ const BUILDERS = {
     // Blue Sky, in clusters of glassy shards, going round
     const crystals = new THREE.InstancedMesh(
       shardCluster('blue-sky').scale(r * 0.16, r * 0.16, r * 0.16),
-      new THREE.MeshStandardMaterial({ color: '#8fdcff', emissive: '#1d79b0', emissiveIntensity: 0.75, metalness: 0.05, roughness: 0.08, flatShading: true }),
+      new THREE.MeshStandardMaterial({ color: '#8fdcff', emissive: '#1d79b0', emissiveIntensity: 0.75, metalness: 0.05, roughness: 0.08, flatShading: true }), // faceted: glassy shards, their planes catching the light
       5,
     );
     const belt = new THREE.Group();

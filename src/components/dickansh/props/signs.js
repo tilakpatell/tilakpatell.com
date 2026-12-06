@@ -58,6 +58,7 @@ export function heart() {
     b.add(new THREE.CylinderGeometry(0.009, 0.011, 0.42, 8), gold, { at: [side * 0.13, 0.29, 0], rot: [0, 0, side * -0.2] });
   }
   // two chips fallen out of the break, and a plaster that didn't hold
+  // faceted: chips broken off, all sharp faces
   for (const [x, y, z, a] of [[0.03, 0.115, 0.07, 0.4], [-0.06, 0.112, -0.05, 1.3]]) b.add(new THREE.TetrahedronGeometry(0.03), red, { at: [x, y, z], rot: [a, a * 2, 0] });
   const plaster = std(0xe6c29a, { roughness: 0.8 });
   b.add(rbox(0.2, 0.05, 0.006, 0.003), plaster, { at: [-0.165, Y + 0.1, 0.087], rot: [0, 0.1, 0.5] });

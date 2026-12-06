@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { hot } from '../../../../lib/three/stage3dNodes';
 import { B, cyl } from '../../shire/props';
+import { lumpy } from '../../../../lib/three/grain';
 import { V, motes, stream } from './common';
 
 export const MORIA = {
@@ -55,7 +56,7 @@ export const MORIA = {
       // chimney over it, and the bellows at its side
       bk.add(deep, B(0.84, 0.22, 0.72), { p: [0, 0.11, -0.04], uv: 1 });
       bk.add(coals, B(0.62, 0.03, 0.5), { p: [0, 0.235, -0.04] });
-      for (let k = 0; k < 9; k++) bk.add(mats.iron, new THREE.IcosahedronGeometry(0.045, 0), { p: [Math.cos(k * 2.4) * 0.22, 0.25, -0.04 + Math.sin(k * 2.4) * 0.17], r: [k, k * 2, 0] });
+      for (let k = 0; k < 9; k++) bk.add(mats.iron, lumpy(0.045, { detail: 2, seed: k + 1, amount: 0.25 }), { p: [Math.cos(k * 2.4) * 0.22, 0.25, -0.04 + Math.sin(k * 2.4) * 0.17], r: [k, k * 2, 0] });
       bk.add(mats.iron, new THREE.CylinderGeometry(0.1, 0.46, 0.42, 4, 1, true), { p: [0, 0.78, -0.1], r: [0, Math.PI / 4, 0] });
       bk.add(deep, B(0.18, 0.9, 0.18), { p: [0, 1.4, -0.1], uv: 1 });
       bk.add(leather, B(0.1, 0.18, 0.34), { p: [0.47, 0.16, -0.06], r: [0, 0, 0.15] });

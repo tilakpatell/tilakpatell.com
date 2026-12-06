@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clamp01, fbm, makeCanvas, makeNoise, mix, paintPixels, smooth } from '../../lib/paint';
+import { grain } from '../../lib/three/grain';
 import { FIRE } from './nodes/kit';
 import { paintEdge } from './mapPaint';
 import { REGIONS, SHEET } from './mapData';
@@ -30,7 +31,7 @@ const SHEET_Y = 0.15;
 // its colour into its vertices and merged with the others of its finish, so
 // all of them are three draws, and two more for the shadows of the two that
 // throw one, however many shapes there are.
-const mat = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, flatShading: true, ...o });
+const mat = (o = {}) => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, ...o });
 
 const o3 = new THREE.Object3D();
 const tint = new THREE.Color();
@@ -241,7 +242,8 @@ export function buildRoom(scene, { W, H, tier = 'high' }) {
   // lit by nothing but the dim room: it glows warm at night instead, as wax
   // does round a flame. Too thin to throw a shadow worth a draw.
   const glow = mat({ roughness: 0.6, emissive: 0xffa860, emissiveIntensity: 0 });
-  const finish = [mat({ roughness: 0.45, metalness: 0.25 }), mat(), glow];
+  // (a grain in each: the brass’s scratches, the leather’s and the wax’s soft tooth)
+  const finish = [grain(mat({ roughness: 0.45, metalness: 0.25 }), 'metal', { tier }), grain(mat(), 'plaster', { tier }), grain(glow, 'plaster', { tier })];
   const props = [polished, matte, wax].map((parts, i) => {
     const m = add(new THREE.Mesh(mergeGeometries(parts), finish[i]));
     for (const g of parts) g.dispose();

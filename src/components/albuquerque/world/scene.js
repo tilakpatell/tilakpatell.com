@@ -47,6 +47,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { HouseBloomPass } from '../../../lib/three/bloomPass';
+import { creased, grain, lumpy } from '../../../lib/three/grain';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { loadPeople } from '../../office/people';
@@ -442,16 +443,16 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
     return inst;
   };
   {
-    // creosote: a cluster of blobs
+    // creosote: a cluster of soft lumps (by the hundred, so a light one each, lighter on a tablet)
     const parts = [];
     for (let i = 0; i < 5; i++) {
-      const b = new THREE.IcosahedronGeometry(0.55 + (i % 3) * 0.12, 0);
+      const b = lumpy(0.55 + (i % 3) * 0.12, { detail: mobile ? 1 : 2, seed: 40 + i, amount: 0.2 });
       b.translate(Math.sin(i * 2.4) * 0.5, 0.45 + (i % 2) * 0.25, Math.cos(i * 2.4) * 0.5);
       parts.push(b);
     }
     const shrub = own(mergeGeometries(parts));
     for (const p of parts) p.dispose();
-    const shrubMat = own(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true }));
+    const shrubMat = own(grain(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), 'leaf', { repeat: 2, tier: dev.tier }));
     scatter(shrub, shrubMat, mobile ? 260 : 520, { pad: 1.5, tint: [new THREE.Color(0x6a7440), new THREE.Color(0x8f8a52)] });
     // yucca: a spray of blades
     const blades = [];
@@ -462,29 +463,24 @@ export async function createAbqWorld(canvas, { onLost, onSlow } = {}) {
       b.rotateY((i / 9) * Math.PI * 2);
       blades.push(b);
     }
-    const yucca = own(mergeGeometries(blades));
+    const yucca = own(creased(mergeGeometries(blades)));
     for (const b of blades) b.dispose();
-    scatter(yucca, own(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, flatShading: true })), mobile ? 70 : 140, { pad: 2, tint: [new THREE.Color(0x5f7a4a), new THREE.Color(0x8aa060)] });
+    scatter(yucca, own(grain(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), 'leaf', { repeat: 1, tier: dev.tier })), mobile ? 70 : 140, { pad: 2, tint: [new THREE.Color(0x5f7a4a), new THREE.Color(0x8aa060)] });
     // cholla: a trunk and crooked arms
-    const arms = [new THREE.CylinderGeometry(0.16, 0.2, 1.8, 6).translate(0, 0.9, 0)];
+    const arms = [new THREE.CylinderGeometry(0.16, 0.2, 1.8, 12).translate(0, 0.9, 0)];
     for (let i = 0; i < 4; i++) {
-      const a = new THREE.CylinderGeometry(0.11, 0.13, 0.8, 5);
+      const a = new THREE.CylinderGeometry(0.11, 0.13, 0.8, 10);
       a.rotateZ(0.9);
       a.translate(0.3, 0.9 + i * 0.25, 0);
       a.rotateY(i * 1.7);
       arms.push(a);
     }
-    const cholla = own(mergeGeometries(arms));
+    const cholla = own(creased(mergeGeometries(arms)));
     for (const a of arms) a.dispose();
-    scatter(cholla, own(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, flatShading: true })), mobile ? 40 : 90, { pad: 2, scale: [0.8, 1.5], tint: [new THREE.Color(0x7d8f55), new THREE.Color(0x9aa46a)] });
-    // rocks
-    const rock = own(new THREE.DodecahedronGeometry(0.8, 0));
-    {
-      const p = rock.attributes.position;
-      for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (1 + Math.sin(i * 1.7) * 0.25), p.getY(i) * 0.6, p.getZ(i) * (1 + Math.cos(i * 2.3) * 0.2));
-      rock.computeVertexNormals();
-    }
-    scatter(rock, own(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true })), mobile ? 120 : 240, { pad: 1, scale: [0.5, 2.2], tint: [new THREE.Color(0x9a7a5a), new THREE.Color(0xc0a07a)] });
+    scatter(cholla, own(grain(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), 'leaf', { repeat: [2, 1], tier: dev.tier })), mobile ? 40 : 90, { pad: 2, scale: [0.8, 1.5], tint: [new THREE.Color(0x7d8f55), new THREE.Color(0x9aa46a)] });
+    // rocks: a weathered lump, low and broad
+    const rock = own(lumpy(0.8, { detail: 2, seed: 48, amount: 0.28, squash: [1.15, 0.6, 1.1] }));
+    scatter(rock, own(grain(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95 }), 'stone', { repeat: 2, tier: dev.tier })), mobile ? 120 : 240, { pad: 1, scale: [0.5, 2.2], tint: [new THREE.Color(0x9a7a5a), new THREE.Color(0xc0a07a)] });
   }
 
   // (the street lamps are the city's)

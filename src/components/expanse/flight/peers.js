@@ -25,7 +25,7 @@ const QUIP_UP = 3; // m over the wedge's middle, its tail's tip (the hull's back
 
 export function createPeers(parent, palette) {
   // (white, so each slot's tint is its colour)
-  const pool = createPool(parent, wedgeGeometry(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0.2, flatShading: true, side: THREE.DoubleSide }), MAX_PEERS);
+  const pool = createPool(parent, wedgeGeometry(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0.2, side: THREE.DoubleSide }), MAX_PEERS);
   const stranger = new THREE.Color(palette[3]);
   const friend = new THREE.Color(ALLY);
   const tinted = new Map(); // id → whether its slot wears the ally green

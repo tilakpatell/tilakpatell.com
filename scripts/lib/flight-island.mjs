@@ -22,6 +22,8 @@ export const ISLAND = {
     'src/components/expanse/flight',
     'src/lib/land/flight',
     'src/lib/durable',
+    // the wonders' Meshy models (expanse/flight/wonderModels.js)
+    'public/models/flight',
     // the remover's own fixture tree goes with it
     'scripts/fixtures/flight-island',
   ],
@@ -55,6 +57,9 @@ export const ISLAND = {
     'scripts/fixtures/planet-look-sheet.html',
     'scripts/fixtures/planet-look-sheet.js',
     'scripts/flight-sky-shot.mjs',
+    // (the wonders' Meshy lane, and its tasks)
+    'scripts/meshy-wonders.mjs',
+    'scripts/meshy-wonders-tasks.json',
     'scripts/flight-island.mjs',
     'scripts/flight-island.test.mjs',
     'scripts/lib/flight-island.mjs',
@@ -81,6 +86,7 @@ export const ISLAND = {
     'scripts/perf-probe.mjs',
     'scripts/lib/perf-routes.mjs',
     'scripts/lib/perf-routes.test.mjs',
+    'scripts/meshy-galaxy-buildings.mjs',
     'scripts/stack-census.mjs',
     'scripts/supabase-check.mjs',
     'scripts/universe-endless-check.mjs',
@@ -155,6 +161,8 @@ export const NAMES = [
   /world_entities/,
   /__FLIGHT__/,
   /flight-island/,
+  // the wonders' Meshy lane, and the shared Meshy script's rows that take it in
+  /\bmeshy-wonders\b|\bWONDERS_LANE\b/,
   /\b(?:fly-check|fly-steps|fly-weigh|storm-check|fake-durable|durable-check|supabase-seed|flight-expanse-fixture)\b/,
 ];
 

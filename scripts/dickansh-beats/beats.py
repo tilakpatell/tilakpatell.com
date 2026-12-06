@@ -1,6 +1,6 @@
 """Download the party's songs to this computer and write down when their beats fall.
 
-The party at Granby Ct plays Sai's playlist for Dickansh in YouTube's own
+The party at Granby Ct plays a friend's playlist for Dickansh in YouTube's own
 player and keeps its lights, crowd and bursts on each song's beat. It can't
 hear the player, so it reads each song's timings from
 src/components/dickansh/beats.json, which this script writes. Run it on your
@@ -45,7 +45,7 @@ import analyse
 ROOT = Path(__file__).resolve().parents[2]
 TRACKS = ROOT / "src/components/dickansh/tracks.json"
 BEATS = ROOT / "src/components/dickansh/beats.json"
-SPEECH = ("saQ8tPK61o8", "Eekansh's speech at Graduation - GMHS class of 2023")
+SPEECH = ("saQ8tPK61o8", "His graduation speech")
 RATE = 22050
 CLIENTS = ("WEB", "MWEB", "ANDROID_VR", "IOS", "TV")
 

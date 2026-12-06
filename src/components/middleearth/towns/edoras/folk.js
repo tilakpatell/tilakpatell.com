@@ -1352,6 +1352,7 @@ export function createEdorasFolk(renderer, { tier = 'high' } = {}) {
         swordAtHip(add, T, d, { hilt: 0x3a2414, guard: GOLD });
         // the circlet of the kings of the Mark
         add(f.head, new THREE.TorusGeometry(0.31, 0.02, 6, 32), GOLD, 'metal', { r: [Math.PI / 2, 0, 0], p: [0, 0.14, 0] });
+        // faceted: the circlet’s jewel, cut
         add(f.head, new THREE.OctahedronGeometry(0.035, 0), 0xe8f0d8, 'metal', { p: [0.31, 0.15, 0], s: [0.5, 1.2, 1] });
       });
     }

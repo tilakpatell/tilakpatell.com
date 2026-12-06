@@ -28,6 +28,19 @@ describe('the explorer’s record', () => {
     expect(r.data).toBe(55);
   });
 
+  it('says whether a thing was scanned, without scanning it', () => {
+    const r = open(memory());
+    expect(r.isThingScanned([1, 0, 1], 'E:1,1:w20075')).toBe(false);
+    expect(r.isThingScanned([1, 0, 1], 'E:1,1:w20075')).toBe(false);
+    expect(r.data).toBe(0);
+    r.scanThing([1, 0, 1], 'E:1,1:w20075', 30);
+    r.scanThing([1, 0, 1], 'E:1,1:t9', 5);
+    expect(r.isThingScanned([1, 0, 1], 'E:1,1:w20075')).toBe(true);
+    expect(r.isThingScanned([1, 0, 1], 'E:1,1:t9')).toBe(true);
+    expect(r.isThingScanned([1, 0, 1], 'E:1,1:w20076')).toBe(false);
+    expect(r.isThingScanned([9, 0, 9], 'E:9,9:w20075')).toBe(false);
+  });
+
   it('pays a survey once, when every system is scanned', () => {
     const r = open(memory());
     r.chart([2, 0, 2]);

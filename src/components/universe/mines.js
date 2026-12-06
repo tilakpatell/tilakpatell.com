@@ -27,6 +27,7 @@ const BLINK = { far: 1.1, near: 6, close: 14 }; // blinks a second, out of range
 // a mine, a unit across: a ball with twelve spikes (an icosahedron's corners)
 function mineGeometry() {
   const parts = [new THREE.IcosahedronGeometry(0.5, 2)];
+  // faceted: only its corners are read, where the spikes stand; it isn’t drawn
   const corners = new THREE.IcosahedronGeometry(1, 0).getAttribute('position');
   const seen = [];
   const up = new THREE.Vector3(0, 1, 0);

@@ -1,0 +1,22 @@
+{
+  "grades": {
+    "scan": "Caala Belt · lean, Aleba Belt · rich",
+    "rich": {
+      "id": "E:1,-1:w20075",
+      "name": "Aleba Belt",
+      "prompt": "E: Mine · Aleba Belt · rich",
+      "haul": {
+        "iron": 4,
+        "titanium": 6
+      }
+    },
+    "lean": {
+      "id": "E:1,-1:w20024",
+      "name": "Caala Belt",
+      "prompt": "E: Mine · Caala Belt · lean",
+      "haul": {
+        "iron": 5
+      }
+    }
+  }
+}

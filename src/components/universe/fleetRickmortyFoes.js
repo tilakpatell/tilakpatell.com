@@ -593,6 +593,7 @@ function zigerion(k) {
   L.push(part(loft([brow(0.02), brow(0.1), brow(0.2)]), { to: 'glass' }));
   // the projector on its back: a six-sided plinth, the gem on it
   L.push(part(new THREE.CylinderGeometry(0.035, 0.06, 0.035, 6), { at: [0, 0.085, -0.14], color: PALE }));
+  // faceted: a cut gem, drawn in the glow
   L.push(part(new THREE.OctahedronGeometry(0.026), { at: [0, 0.128, -0.14], scale: [1, 1.5, 1], to: 'glow', color: CYAN, mark: 'gem' }));
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * PI * 2 + PI / 6;

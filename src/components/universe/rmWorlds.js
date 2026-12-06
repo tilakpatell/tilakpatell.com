@@ -448,6 +448,7 @@ function bands(p, r) {
   b.rotation.set(Math.PI / 2 + 0.55, 0.3, 0);
   pair.add(a, b);
   // the stone, set on the gold one, catching the light
+  // faceted: a cut stone, its facets catching the light
   const stone = new THREE.Mesh(new THREE.OctahedronGeometry(r * 0.12), new THREE.MeshStandardMaterial({ color: '#e8f8ff', emissive: '#bfe8ff', emissiveIntensity: 0.5, roughness: 0.1, metalness: 0.2, flatShading: true }));
   stone.position.set(r * 1.5, 0, 0);
   stone.scale.y = 1.4;
