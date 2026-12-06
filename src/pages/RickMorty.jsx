@@ -12,6 +12,7 @@ import RmEarnNote from '../components/rickmorty/RmEarnNote';
 import HangarAboard from '../components/hangar/HangarAboard';
 import { useHangarAboard } from '../components/hangar/useHangarAboard';
 import { crewById } from '../components/universe/crews';
+import { WorldMenu, useWorldMenu } from '../components/universe/shared/menu';
 import { DIMENSIONS } from '../components/rickmorty/dimensions';
 import { DIAL, isPlanet } from '../components/rickmorty/world/dimensions/destinations';
 import PortalPanic from '../components/rickmorty/portal/PortalPanic';
@@ -91,6 +92,8 @@ export default function RickMorty() {
   // the Hangar (the crew's looks, the cruiser's arms, powers, skills and
   // shipyard), its door the street's chip: H, or C on the crew
   const aboard = useHangarAboard('cruiser');
+  // the menu every world has (universe/shared/menu.js): your crew, your cargo, the ways on; not over the Hangar
+  const menu = useWorldMenu({ enabled: !aboard.yard.yard });
   const [dim, setDim] = useState(0);
   const [fired, setFired] = useState(0);
   const d = DIMENSIONS[dim];
@@ -116,9 +119,10 @@ export default function RickMorty() {
   return (
     <div className="relative rm-page">
       <GalaxyBackdrop />
-      <RmWorld frozen={aboard.yard.yard} onHangar={aboard.open} cruiser={aboard.stats} loadout={aboard.yard.loadout} skillFx={aboard.fx} powerPicks={aboard.picks} />
+      <RmWorld frozen={aboard.yard.yard} onHangar={aboard.open} menu={menu} cruiser={aboard.stats} loadout={aboard.yard.loadout} skillFx={aboard.fx} powerPicks={aboard.picks} />
       <HangarAboard yard={aboard.yard} tab={aboard.tab} onTab={aboard.setTab} shipName={CRUISER} doorAt=".rm-hangar-btn" />
       <RmEarnNote note={aboard.yard.yardNote} />
+      <WorldMenu menu={menu} title="Dimension C-137" sub="The Smiths’ street" where="rickmorty" chip={false} />
       <CruiserFlight />
       <section className="shell relative z-10 grid items-center gap-10 pb-16 pt-[calc(var(--nav-h)+36px)] md:pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16" aria-labelledby="rm-title">
         <figure className="rm-hero m-0">
