@@ -255,6 +255,11 @@ export const floorCame = (f) => {
 // (WALKED metres; then it gives null and the record is dropped).
 const WALKED = 3;
 export function putDown(world, st, x, z, y = null, near = 2) {
+  // (no height to go by, on a game level over real ground: from just over it, firstFrom)
+  if (y == null && Number.isFinite(firstFrom(world, x, z))) {
+    y = firstFrom(world, x, z);
+    near = 0;
+  }
   st.x = x;
   st.z = z;
   st.y = setDown(world, x, z, y, near);
@@ -293,12 +298,21 @@ export function resettle(world, st, put) {
 export const CLIMB = 2;
 const LEAP = 12;
 const SEAM = 0.6;
-export function footing(world, x, z, foot, level = Infinity) {
+// Where one is first set down from, with no `level` of its own: on a game
+// level over real ground (`levelGround`: a pack's terrain, no `fall`), just
+// FIRST metres over the land, so a porch or a terrace carries it and a roof
+// does not (Naboo's palace guards stood 53 to 60 m up on its roof, Theed's
+// people on theirs, Geonosis's clones on the canyon's rim); elsewhere (decks
+// over the void, a world of the site's own floors) from the sky as before.
+export const FIRST = 6;
+export const firstFrom = (world, x, z, level = null) => level ?? (world.levelGround && world.fall == null ? world.heightAt(x, z) + FIRST : Infinity);
+
+export function footing(world, x, z, foot, level = Infinity, first = level) {
   const seen = foot.seen ?? 0;
   foot.seen = comings;
   let fresh = foot.y == null || Math.abs(x - foot.x) > LEAP || Math.abs(z - foot.z) > LEAP;
   if (!fresh && comings > seen && world.floors) for (const f of world.floors) if (f.came > seen && !f.off && onFloor(f, x, z)) fresh = true;
-  const g = fresh ? groundAt(world, x, z, level) : groundAt(world, x, z, Math.min(level + WALK.step, foot.y + CLIMB), 0);
+  const g = fresh ? groundAt(world, x, z, Math.min(level, first)) : groundAt(world, x, z, Math.min(level + WALK.step, foot.y + CLIMB), 0);
   if (!fresh && g < foot.y - CLIMB) {
     // (the edge: where it last had the floor under it)
     foot.edge ??= [foot.x, foot.z];

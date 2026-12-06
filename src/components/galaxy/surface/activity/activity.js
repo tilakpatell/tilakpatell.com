@@ -6,7 +6,7 @@ import { buildFigure } from '../figures';
 import { anyFigure, modelFigure } from '../actors';
 import { crewFigure } from '../crew';
 import { PROPS } from '../props';
-import { footing, groundAt, shoreStep, turnToward } from '../walker';
+import { firstFrom, footing, groundAt, shoreStep, turnToward } from '../walker';
 import { stepTarget } from '../quests';
 import { rng } from '../noise';
 import { absorb, ALERT_CLIP, bodyClip, createPosture, fallOf, hostileBody, hostileStep, startBurst, stepBurst, whereHit } from '../hostiles';
@@ -605,7 +605,7 @@ export function createActivity({ parent, world, warm = (o) => Promise.resolve(o)
         const pose = hostileBody(t.posture, { x: b.x, z: b.z, yaw: b.yaw, mode: t.mind?.mode ?? 'wander', aim: t.aim ?? null, guessed: Boolean(t.guessed), belief: t.belief ?? null, sees: Boolean(t.sees) }, dt, { t: time, firing: Boolean(t.hostile) && upToFire(t, time) });
         t.pose = pose;
         const hover = t.fig?.hover ?? s.y ?? 0;
-        t.holder.position.set(b.x, footing(world, b.x, b.z, (t.foot ??= {}), s.level ?? Infinity) + hover + (hover ? Math.sin(time * 3 + t.home[0]) * 0.2 : 0) + (t.knock?.y ?? 0), b.z);
+        t.holder.position.set(b.x, footing(world, b.x, b.z, (t.foot ??= {}), s.level ?? Infinity, firstFrom(world, b.x, b.z, s.level)) + hover + (hover ? Math.sin(time * 3 + t.home[0]) * 0.2 : 0) + (t.knock?.y ?? 0), b.z);
         t.holder.rotation.y = b.yaw;
         // (knocked: tipped back off its feet; staggered: bent back, straightening;
         // a shot from one with no arms to raise: a little kick back)

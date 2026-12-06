@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPress } from '../../../lib/press';
-import { CRUST, WALK, blocked, createSolids, drops, floorCame, footing, groundAt, leftAt, nearestFloor, overVoid, pushOut, putDown, resettle, setDown, zoneTop, ride, rider, shoreStep, tooDeep, walk, walker } from './walker';
+import { CRUST, WALK, blocked, createSolids, drops, floorCame, footing, groundAt, firstFrom, leftAt, nearestFloor, overVoid, pushOut, putDown, resettle, setDown, zoneTop, ride, rider, shoreStep, tooDeep, walk, walker } from './walker';
 
 const flat = (h = 0, extra = {}) => ({ heightAt: () => h, normalAt: () => [0, 1, 0], reach: 500, ...extra });
 const run = (s, input, secs, world, fn = walk) => {
@@ -436,6 +436,17 @@ describe('where one who isn’t you stands', () => {
     // (a world with ground has none)
     expect(overVoid(flat(-340), 0, 0)).toBe(false);
   });
+  it('on a game level over real ground, is first set down from just over the ground, not from the sky', () => {
+    // (Naboo: Theed's roofs 14 to 60 m up, a terrace 4 m up; the land at 0)
+    const world = flat(0, { levelGround: true, floors: [{ x: 0, z: 0, hw: 8, hd: 8, y: 52.8 }, { x: 20, z: 0, hw: 4, hd: 4, y: 4 }] });
+    expect(firstFrom(world, 0, 0)).toBe(6);
+    expect(footing(world, 0, 0, {}, Infinity, firstFrom(world, 0, 0))).toBe(0);
+    expect(footing(world, 20, 0, {}, Infinity, firstFrom(world, 20, 0))).toBe(4);
+    // (a site's own level is its word; a world of decks, or no pack, from the sky as before)
+    expect(firstFrom(world, 0, 0, 60)).toBe(60);
+    expect(firstFrom(flat(0, { floors: [] }), 0, 0)).toBe(Infinity);
+    expect(firstFrom(flat(-340, { fall: -45, floors: [] }), 0, 0)).toBe(Infinity);
+  });
   it('stood over the void a little off its pad, is brought onto the nearest floor in reach', () => {
     // (Boba Fett on Kamino: the site's spot 2 m off the pad's footprint, the sea bed 340 m under it)
     const world = flat(-340, { fall: -45, floors: [{ x: 152, z: 300, r: 6, y: -31.2 }, { x: 170, z: 300, hw: 2, hd: 3, yaw: 0, y: -60 }, { x: 160, z: 320, hw: 4, hd: 4, yaw: 0.5, y: -23 }] });
@@ -489,6 +500,17 @@ describe('the height to be set down by', () => {
     expect(zoneTop(zone, 140, 95)).toBe(null);
     expect(zoneTop({ origin: [0, 5, 0], inside: {} }, 3, 3)).toBe(35);
     expect(zoneTop(null, 0, 0)).toBe(null);
+  });
+});
+
+describe('put somewhere on a game level over real ground, with no height to go by', () => {
+  it('is set down from just over the ground: a terrace, not the roof', () => {
+    const world = flat(0, { levelGround: true, floors: [{ x: 0, z: 0, hw: 8, hd: 8, y: 52.8 }, { x: 0, z: 0, hw: 8, hd: 8, y: 4 }] });
+    const st = walker(0, 0, 0);
+    putDown(world, st, 0, 0);
+    expect(st.y).toBe(4);
+    putDown(world, st, 0, 0, 60);
+    expect(st.y).toBe(52.8);
   });
 });
 

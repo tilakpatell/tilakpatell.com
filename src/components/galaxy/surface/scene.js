@@ -488,6 +488,7 @@ export async function create(canvas, ctx) {
     solids: createSolids(),
     floors: [...(site.floors ?? [])],
     fall: site.fall, // (nothing under its floors: walker.js's overVoid)
+    levelGround: Boolean(site.level) && !site.noGround, // (a game level over real ground: walker.js's firstFrom)
     reach: roaming ? Infinity : site.reach,
     water: wade,
     // (how deep the water can be before you're turned back: the lagoon on Kashyyyk)
