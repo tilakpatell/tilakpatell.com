@@ -39,6 +39,7 @@ async function visitor(controls) {
     window.localStorage.setItem('tp-universe-online', JSON.stringify('off'));
     window.localStorage.setItem('tp-universe-ship', JSON.stringify('xwing'));
     window.localStorage.setItem('tp-universe-controls', JSON.stringify(c));
+    window.localStorage.setItem('tp-flight-menu-tab', JSON.stringify('help')); // (the menu opens on its Help tab)
     window.localStorage.setItem('tp-worlds', JSON.stringify('load'));
     window.localStorage.setItem('tp-software', JSON.stringify('on'));
     window.sessionStorage.setItem('tp-gl-anyway', 'true');
@@ -104,9 +105,15 @@ try {
   ok(gun1 !== gun0, `Y picks the next weapon (${gun0} → ${gun1})`);
   const caps = await page.evaluate(() => [...document.querySelectorAll('.fc-target kbd')].map((k) => k.textContent.trim()).join(' '));
   ok(/RB/.test(caps) && /LB/.test(caps), `the HUD names the controller's buttons for the targets (${caps})`);
+  if (out) await page.screenshot({ path: `${out}/pad-hints.png` });
   await press(page, 9);
   const opened = await page.waitForSelector('.hud-pause.fm[role="dialog"]', { timeout: 15000 }).then(() => true, () => false);
   ok(opened, 'Start opens the menu');
+  const help = opened && (await page.evaluate(() => [...document.querySelectorAll('.hud-pause.fm .fm-help-side .fm-h')].map((h) => h.textContent).join('|')));
+  console.log('help headings:', help);
+  ok(/The controller/.test(help || ''), 'its Help tab names the controller’s buttons');
+  await page.evaluate(() => document.querySelector('.hud-pause.fm .fm-help-side')?.scrollIntoView());
+  if (out) await page.screenshot({ path: `${out}/pad-help.png` });
   await press(page, 9);
   const shut = await page.waitForSelector('.hud-pause.fm[role="dialog"]', { state: 'detached', timeout: 15000 }).then(() => true, () => false);
   ok(shut, 'and Start again shuts it');

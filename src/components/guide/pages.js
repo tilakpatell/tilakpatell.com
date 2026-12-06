@@ -114,10 +114,9 @@ export const PAGES = {
     // (a controller's, shown while one's flying the ship: lib/padInUse.js; universe/controls.js says what each does)
     pad: [
       {
-        label: 'A controller',
         rows: [
-          [PAD_CAPS.throttle, 'Throttle (up and down), and roll (side to side; or turn: flight settings)'],
-          [PAD_CAPS.nose, 'The nose'],
+          [PAD_CAPS.throttle, 'Left stick: throttle (up and down), and roll (side to side; or turn: flight settings)'],
+          [PAD_CAPS.nose, 'Right stick: the nose'],
           [PAD_CAPS.boost, 'Boost'],
           [PAD_CAPS.fire, 'Fire'],
           [PAD_CAPS.brake, 'Brake'],
