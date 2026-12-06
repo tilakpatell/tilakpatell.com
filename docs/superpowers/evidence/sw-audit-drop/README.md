@@ -36,7 +36,7 @@ The sloppy cut now reads each of the model’s own triangles’ colour before it
 | sullustfactory | 37,660 → 9,046 | 638 KB | 390 KB |
 | pilliovault | 29,999 → 7,334 | 639 KB | 312 KB |
 
-`kestrotower`’s copy took the careful path and was right as it stood. The other worlds’ generated landmarks were not remade here (another lane’s files): the same command remakes any of them.
+`kestrotower`’s copy took the careful path and was right as it stood. The other worlds’ generated landmarks were not remade here (another lane’s files): the same command remakes any of them. Which kinds took the sloppy path: the script’s line for one ends “sloppy: colours baked” as it remakes it (`node scripts/galaxy-surface-lod.mjs` with no kind remakes every model over 20,000 triangles and says so for each; a careful copy comes out as it was), and a copy already remade carries no image and a `COLOR_0` on its primitives.
 
 ## Counts
 

@@ -181,6 +181,7 @@ export async function makeLod(from, to, { ratio = 0.25, error = 0.05, over = LOD
   if (size > 128) await doc.transform(textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [size / 2, size / 2], quality: 80 }));
   await doc.transform(meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
   let low = triangles(doc);
+  let baked = false;
   // (a model the careful simplifier can't take far, all UV seams as the
   // generated ones are, is cut down sloppily: topology ignored, seams and
   // all, and its colours baked to its vertices, its maps left behind)
@@ -189,6 +190,7 @@ export async function makeLod(from, to, { ratio = 0.25, error = 0.05, over = LOD
     const colours = await coloursOf(doc);
     sloppy(doc, (ratio * tris) / low);
     bakeColours(doc, colours);
+    baked = true;
     // (its new corners packed as the rest were)
     await doc.transform(prune(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
     low = triangles(doc);
@@ -196,7 +198,7 @@ export async function makeLod(from, to, { ratio = 0.25, error = 0.05, over = LOD
   // (one that still won't come down isn't worth a second download)
   if (low > WORTH * tris) return { tris, low, bytes: 0, skipped: true };
   await node.write(to, doc);
-  return { tris, low, bytes: statSync(to).size };
+  return { tris, low, bytes: statSync(to).size, baked };
 }
 
 // the kinds kept rigged (people and beasts the actors move: never placed as
@@ -230,7 +232,7 @@ async function main() {
       continue;
     }
     const full = statSync(join(DIR, f)).size;
-    console.log(`${kind.padEnd(16)} ${made.tris} → ${made.low} triangles, ${(full / 1e6).toFixed(2)} → ${(made.bytes / 1e6).toFixed(2)} MB  (lod: true)`);
+    console.log(`${kind.padEnd(16)} ${made.tris} → ${made.low} triangles, ${(full / 1e6).toFixed(2)} → ${(made.bytes / 1e6).toFixed(2)} MB  (lod: true)${made.baked ? '  sloppy: colours baked' : ''}`);
   }
 }
 
