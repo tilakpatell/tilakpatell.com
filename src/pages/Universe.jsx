@@ -19,6 +19,7 @@ import { portalSound } from '../components/universe/sounds';
 import { holdJump } from '../components/hyperspace3d/timeline';
 import { jumpEvent, warmCrewJump } from '../components/jumps/styles';
 import { jumpOut } from '../components/jumps/jumpOut';
+import { coverWay } from '../components/jumps/wayCover';
 import UniverseMap from '../components/universe/UniverseMap';
 import UniversePanel from '../components/universe/UniversePanel';
 import Comms from '../components/universe/Comms';
@@ -54,6 +55,11 @@ const PhoneOverlay = lazy(() => import('../components/dickansh/PhoneOverlay'));
 const NavMap = lazy(() => import('../components/universe/NavMap'));
 const SAFFRON = '#ff9a2a';
 const PHONE_MS = 700;
+// The colour the page washes out in as it leaves (`leaving`, as it's set): the cloud a dive came
+// down through, the phone's saffron, the portal's green, the black on the way beyond, a dive's or a
+// crash's place's own. The next page comes up under the same colour (components/jumps/wayCover.js)
+const fadeOf = (leaving) =>
+  leaving?.colour ?? (leaving?.mode === 'phone' ? SAFFRON : leaving?.mode === 'portal' ? PORTAL : leaving?.mode === 'beyond' ? '#000' : leaving?.mode === 'dive' || leaving?.mode === 'crash' ? byId(leaving.id).palette.base : undefined);
 const PANEL_KEY = 'tp-universe-panel'; // 'tucked' once the panel's been put away
 // In a narrow touch viewport the open panel covers the flight controls.
 // Tuck it on launch only where thumbs.css hides the grid.
@@ -220,7 +226,8 @@ export default function Universe({ ask = false }) {
       afterMenu.current = () => fn(...a);
       closeMenu();
     };
-  useFlightMode(quiet && !leaving);
+  // (kept through a way out too: the nav dropping back in over a dive's wash, gone again with the world, was a flicker)
+  useFlightMode(quiet);
   const timer = useRef(0);
   const asked = useRef(false); // (a dive's route asked of the router: past that, a give-up leaves the page covered)
   const trip = useRef(null); // a jump out (jumps/jumpOut.js): this page gone first, its dark coming late changes nothing
@@ -352,13 +359,17 @@ export default function Universe({ ask = false }) {
     if (!u || leaving || trip.current) return;
     setCharting(false);
     stopTour();
-    const plan = enterPlan(u, { reduced, three: map.current.live, ship });
+    let plan = enterPlan(u, { reduced, three: map.current.live, ship });
+    // (flown down through its cloud already, the cruiser too washes out in the cloud's colour: a portal opened inside it,
+    // in its own green, came after the dive it had)
+    if (colour && plan.mode === 'portal') plan = { ...plan, mode: 'dive' };
     if (plan.mode === 'now') {
       navigate(to, FROM_MAP);
       return;
     }
     audioContext(); // inside the press, so the way out can sound
-    setLeaving({ id: u.id, mode: plan.mode, ...(colour && plan.mode === 'dive' ? { colour } : {}) });
+    const leave = { id: u.id, mode: plan.mode, ...(colour && plan.mode === 'dive' ? { colour } : {}) };
+    setLeaving(leave);
     if (plan.mode === 'jump') {
       // the page changes under the jump's dark. Into the galaxy, its page
       // and scene are fetched now, and the jump's tunnel is held from the
@@ -371,7 +382,11 @@ export default function Universe({ ask = false }) {
     }
     if (plan.mode === 'portal') portalSound();
     map.current.dive(u.id);
-    timer.current = setTimeout(() => navigate(to, FROM_MAP), plan.delay);
+    timer.current = setTimeout(() => {
+      asked.current = true; // (the page is on its way: a landing's give-up from here on leaves it covered)
+      coverWay(fadeOf(leave)); // (and the next page comes up under its colour till its world has drawn)
+      navigate(to, FROM_MAP);
+    }, plan.delay);
   };
   const enter = () => go(universe);
   // the phone unlocked: the Dickansh and Deekbeggers Universe (its page keeps
@@ -388,7 +403,10 @@ export default function Universe({ ask = false }) {
     audioContext();
     portalSound();
     setLeaving({ id: 'phone', mode: 'phone' });
-    timer.current = setTimeout(() => navigate('/dickansh'), PHONE_MS);
+    timer.current = setTimeout(() => {
+      coverWay(SAFFRON);
+      navigate('/dickansh');
+    }, PHONE_MS);
   };
   // the nav map's "straight in" for a system: the gate's jump, then the system
   const enterDest = (id) => {
@@ -415,9 +433,14 @@ export default function Universe({ ask = false }) {
     const u = byId(id);
     const plan = crashPlan(u, { reduced });
     if (!plan) return false;
-    setLeaving({ id: u.id, mode: plan.mode });
+    const leave = { id: u.id, mode: plan.mode };
+    setLeaving(leave);
     // (a wonder with a page of its own, the Citadel, goes there)
-    timer.current = setTimeout(() => navigate(page ?? u.crashTo ?? u.to, FROM_MAP), plan.delay);
+    timer.current = setTimeout(() => {
+      asked.current = true;
+      coverWay(fadeOf(leave));
+      navigate(page ?? u.crashTo ?? u.to, FROM_MAP);
+    }, plan.delay);
     return true;
   };
 
@@ -435,6 +458,7 @@ export default function Universe({ ask = false }) {
       setLeaving(a.leave);
       timer.current = setTimeout(() => {
         asked.current = true;
+        coverWay(fadeOf(a.leave)); // (the flight's page has its own cover in the same cloud: wayCover's goes once it's up)
         navigate(a.to, { state: a.state });
       }, landPlan({ reduced }).delay);
     } else if (a?.thaw && leaving?.mode === 'dive' && leaving.id === e.id) {
@@ -717,7 +741,7 @@ export default function Universe({ ask = false }) {
   const far = universe ? null : (wonderDest ?? (place ? cardRow(place, found, mapState) : null));
   const looking = universe ? { name: universe.label, goIn: true } : far ? { name: far.name ?? 'This place', goIn: false } : null;
   const accent = universe ? { '--accent': universe.accent, '--accent-text': universe.accent, '--btn-bg': universe.accent } : undefined;
-  const fade = leaving?.colour ?? (leaving?.mode === 'phone' ? SAFFRON : leaving?.mode === 'portal' ? PORTAL : leaving?.mode === 'beyond' ? '#000' : leaving?.mode === 'dive' || leaving?.mode === 'crash' ? byId(leaving.id).palette.base : undefined);
+  const fade = fadeOf(leaving);
 
   return (
     <div className="dark-scope universe-page" style={accent} data-leaving={leaving?.mode} data-card={universe ? '' : undefined} data-tucked={tuckedNow ? '' : undefined} data-quiet={quiet ? '' : undefined}>
@@ -827,6 +851,7 @@ export default function Universe({ ask = false }) {
           onShip={pickShip}
           onFly={fromMenu((id) => travel(id, drive))}
           onAid={(good) => map.current.useAid?.(good) ?? null}
+          here={() => map.current.where?.()?.ship ?? null}
           mapKey
           paused={!online.on}
           online={online}

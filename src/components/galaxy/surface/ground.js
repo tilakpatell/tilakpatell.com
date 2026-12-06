@@ -23,6 +23,9 @@
 // colour map laid over the palette's colour and its normal map tilting the
 // light, at the scan's real size, fading out between `near` and `far`
 // metres so the far ground stays the shader's own. Not on the low tier.
+// Past the fade the grain is carried on by the same scan a few times the
+// size (groundLook's `carry`, out to four times `far`), so the ground 100 m
+// off is not a flat wash beside the ground at your feet.
 //
 // At ultra (`splat`, amounts.js's), the ground is layered (splat.js's
 // scans): the site's scan at two sizes turned against each other (so no
@@ -38,7 +41,9 @@ import { groundArrays } from './groundArrays';
 import { sharpen } from '../../../lib/three/textures';
 import { looks } from './looks';
 
-export const groundMaterial = (site, opts = {}) => looks().groundMaterial(site, { half: HALF, ...opts });
+// (`carry`: the scan's coarser repeat past its fade, groundLook's CARRY: the
+// surfaces', not the flight's ground, which wears the same look)
+export const groundMaterial = (site, opts = {}) => looks().groundMaterial(site, { half: HALF, carry: true, ...opts });
 
 // The mesh, from the height grid: lines × lines vertices, each cell two
 // triangles split from (i, j + 1) to (i + 1, j) (as heightGrid reads them),

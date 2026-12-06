@@ -6,6 +6,13 @@ import { engineList } from './ships/looks';
 import { createTrail } from './trail';
 import { TYPES } from './traffic';
 
+// (a clock a second on each frame: every flame drawn where its throttle has it, settled, for
+// the tests of a flame’s shape; how it follows its throttle is tested on clocks of its own)
+const settled = () => {
+  let s = 0;
+  return () => (s += 1);
+};
+
 describe('the ships’ engines', () => {
   it('every ship kind has engines, guessed from its stern where none are listed', () => {
     const box = { x: 0.6, y: 0.4, z: 1 };
@@ -39,7 +46,7 @@ describe('the ships’ engines', () => {
 
   it('is one draw for every ship, placed where each one’s engines are', () => {
     const scene = new THREE.Scene();
-    const engines = createEngines({ parent: scene });
+    const engines = createEngines({ clock: settled(), parent: scene });
     const a = new THREE.Group();
     a.position.set(10, 0, 0);
     const b = new THREE.Group();
@@ -92,7 +99,7 @@ describe('the exhausts', () => {
 
   it('burns out of each nozzle along the ship’s own stern, whichever way it’s turned', () => {
     const scene = new THREE.Scene();
-    const engines = createEngines({ parent: scene });
+    const engines = createEngines({ clock: settled(), parent: scene });
     const a = new THREE.Group();
     a.position.set(4, 0, 0);
     a.rotation.y = Math.PI / 2; // (its nose, +z, turned to +x: its stern is −x)
@@ -115,7 +122,7 @@ describe('the exhausts', () => {
     const map = new THREE.Group();
     map.rotation.y = 0.7;
     scene.add(map);
-    const engines = createEngines({ parent: map });
+    const engines = createEngines({ clock: settled(), parent: map });
     const ship = new THREE.Group();
     ship.position.set(400782.37, 12.81, 53956.59);
     ship.rotation.set(0.1, 2.3, -0.2, 'YXZ');
@@ -144,7 +151,7 @@ describe('the exhausts', () => {
     scene.add(map);
     map.rotation.y = 0.8;
     map.scale.setScalar(2);
-    const engines = createEngines({ parent: map });
+    const engines = createEngines({ clock: settled(), parent: map });
     const ship = new THREE.Group();
     ship.rotation.z = Math.PI / 2;
     map.add(ship);
@@ -193,7 +200,7 @@ describe('the exhausts', () => {
     }
     // and a section is drawn leaning as its root lies: a step across it is its slope aft
     const scene = new THREE.Scene();
-    const engines = createEngines({ parent: scene });
+    const engines = createEngines({ clock: settled(), parent: scene });
     const ship = new THREE.Group();
     scene.add(ship);
     engines.add('falcon', ship, { list: HERO_ENGINES.falcon, aft: [0, 0, 1], size: { z: 1 } });
@@ -208,7 +215,7 @@ describe('the exhausts', () => {
     const parent = new THREE.Scene();
     const pivot = new THREE.Group();
     parent.add(pivot);
-    const engines = createEngines({ parent });
+    const engines = createEngines({ clock: settled(), parent });
     const handle = engines.add('xwing', pivot, { list: HERO_ENGINES.xwing, aft: [0, 0, 1] });
     engines.set(handle, { list: MOUNTED_ENGINES.xwing });
     engines.update(0, new THREE.PerspectiveCamera());
@@ -224,7 +231,7 @@ describe('the exhausts', () => {
 
   it('is never longer than the cap’s share of its ship, and a ship that asks for none has none', () => {
     const scene = new THREE.Scene();
-    const engines = createEngines({ parent: scene });
+    const engines = createEngines({ clock: settled(), parent: scene });
     const a = new THREE.Group();
     a.scale.setScalar(3);
     const hero = new THREE.Group();
@@ -249,7 +256,7 @@ describe('the exhausts', () => {
     const scene = new THREE.Scene();
     const pivot = new THREE.Group();
     scene.add(pivot);
-    const engines = createEngines({ parent: scene });
+    const engines = createEngines({ clock: settled(), parent: scene });
     const nozzles = [
       { at: [-0.3, 0, 0.5], r: 0.04, colour: '#224400' },
       { at: [0.3, 0, 0.5], r: 0.04, colour: '#440022' },
@@ -279,7 +286,7 @@ describe('the exhausts', () => {
 
   it('recolours the exhaust and glow while keeping the current thrust', () => {
     const scene = new THREE.Scene();
-    const engines = createEngines({ parent: scene });
+    const engines = createEngines({ clock: settled(), parent: scene });
     const pivot = new THREE.Group();
     scene.add(pivot);
     const h = engines.add('tie', pivot, { list: [{ at: [0, 0, -0.5], r: 0.05, colour: '#ff0000' }] });
@@ -307,7 +314,7 @@ describe('the exhausts', () => {
   });
   it('a ship built nose to −z burns the other way, and a booster is out till it’s lit', () => {
     const scene = new THREE.Scene();
-    const engines = createEngines({ parent: scene, steps: 8 });
+    const engines = createEngines({ clock: settled(), parent: scene, steps: 8 });
     const pivot = new THREE.Group();
     scene.add(pivot);
     engines.add('xwing', pivot, { list: [{ at: [0, 0, 0.1], r: 0.03, colour: '#ffb0c8' }], aft: [0, 0, 1], size: { z: 0.36 } });
@@ -337,7 +344,7 @@ describe('the exhausts', () => {
     // (post.js blooms what's over 1.7: only the small heart in the nozzle's mouth does)
     expect(FLAME_HEART).toBeGreaterThan(1.7);
     expect(ENGINE_CAP.luminance).toBeLessThan(1);
-    const engines = createEngines({ parent: new THREE.Scene(), steps: 2 });
+    const engines = createEngines({ clock: settled(), parent: new THREE.Scene(), steps: 2 });
     // (never fewer samples than draw a flame at all)
     expect(engines.flames.material.fragmentShader).toContain('i < 4');
     expect(engines.flames.material.side).toBe(THREE.FrontSide);
@@ -346,7 +353,7 @@ describe('the exhausts', () => {
 
   it('a strapped-on booster burns as its own kind of fire, and an afterburner’s burns longer', () => {
     const scene = new THREE.Scene();
-    const engines = createEngines({ parent: scene });
+    const engines = createEngines({ clock: settled(), parent: scene });
     const ship = new THREE.Group();
     scene.add(ship);
     const nozzle = (style) => [{ at: [0, 0, 0], r: 0.01, colour: '#7ccaff', style }];
@@ -376,29 +383,30 @@ describe('the exhausts', () => {
 
   it('a flame follows its throttle frame to frame, and a long gap takes it there at once', () => {
     const scene = new THREE.Scene();
-    const engines = createEngines({ parent: scene });
+    let now = 0; // (the flames' clock, kept with the frame's time)
+    const engines = createEngines({ parent: scene, clock: () => now });
     const ship = new THREE.Group();
     scene.add(ship);
     const h = engines.add('xwing', ship, { list: [{ at: [0, 0, 0], r: 0.01, colour: '#ffb0c8' }], size: { z: 1 } });
     const camera = new THREE.PerspectiveCamera();
     engines.set(h, { throttle: 0, boost: 0 });
-    engines.update(0, camera);
+    engines.update((now = 0), camera);
     const idle = flameOf(engines, 0).s.z;
     engines.set(h, { throttle: 1, boost: 1 });
-    engines.update(1 / 60, camera);
+    engines.update((now = 1 / 60), camera);
     const lighting = flameOf(engines, 0).s.z;
     expect(lighting).toBeGreaterThan(idle);
     expect(lighting).toBeLessThan(0.01 * flameLength(1, 1));
     // it grows, it doesn't step: from rest a frame is a small part of the way, the next a
     // little more than it, and no frame more than a tenth of all there is to grow
-    engines.update(2 / 60, camera);
+    engines.update((now = 2 / 60), camera);
     const next = flameOf(engines, 0).s.z;
     const all = 0.01 * flameLength(1, 1) - idle;
     expect(lighting - idle).toBeLessThan(all * 0.03);
     expect(next - lighting).toBeGreaterThan(lighting - idle);
     let was = next;
     for (let i = 3; i < 60; i++) {
-      engines.update(i / 60, camera);
+      engines.update((now = i / 60), camera);
       const z = flameOf(engines, 0).s.z;
       expect(z).toBeGreaterThan(was);
       expect(z - was).toBeLessThan(all * 0.1);
@@ -408,12 +416,39 @@ describe('the exhausts', () => {
     expect(h.now.throttle).toBeGreaterThan(0.9);
     expect(h.now.throttle).toBeLessThanOrEqual(1);
     // (settled, and the lighting's kick spent)
-    for (let i = 60; i < 300; i++) engines.update(i / 60, camera);
+    for (let i = 60; i < 300; i++) engines.update((now = i / 60), camera);
     expect(flameOf(engines, 0).s.z).toBeCloseTo(0.01 * flameLength(1, 1), 4);
     // let go, then not drawn for a while: there at once
     engines.set(h, { throttle: 0, boost: 0 });
-    engines.update(30, camera);
+    engines.update((now = 30), camera);
     expect(flameOf(engines, 0).s.z).toBeCloseTo(idle, 6);
+    engines.dispose();
+  });
+
+  it('a flame follows its throttle on its own clock where the scene’s stands still', () => {
+    // (the quality floor and less motion hold the scene’s `t`; the ship still flies)
+    const scene = new THREE.Scene();
+    let now = 100;
+    const engines = createEngines({ parent: scene, clock: () => now });
+    const ship = new THREE.Group();
+    scene.add(ship);
+    const h = engines.add('xwing', ship, { list: [{ at: [0, 0, 0], r: 0.01, colour: '#ffb0c8' }], size: { z: 1 } });
+    const camera = new THREE.PerspectiveCamera();
+    engines.set(h, { throttle: 0, boost: 0 });
+    engines.update(5, camera);
+    engines.set(h, { throttle: 1, boost: 1 });
+    now += 1 / 60;
+    engines.update(5, camera);
+    // a frame is a small part of the way, not all of it
+    expect(h.now.throttle).toBeGreaterThan(0);
+    expect(h.now.throttle).toBeLessThan(0.05);
+    for (let i = 0; i < 20; i++) {
+      now += 1 / 60;
+      engines.update(5, camera);
+    }
+    // and the boost lighting kicks while it grows
+    expect(h.kick).toBeGreaterThan(0);
+    expect(h.now.throttle).toBeLessThan(1);
     engines.dispose();
   });
 });
@@ -468,7 +503,7 @@ describe('the engines under the ship', () => {
 
   it('an engine’s glow at its hottest is no brighter than 0.8, whatever its colour or boost', () => {
     const scene = new THREE.Scene();
-    const engines = createEngines({ parent: scene });
+    const engines = createEngines({ clock: settled(), parent: scene });
     const ship = new THREE.Group();
     scene.add(ship);
     const h = engines.add('falcon', ship, { list: [{ at: [0, 0, 0], r: 0.035, colour: '#ffffff' }] });

@@ -81,8 +81,8 @@ const blobs = (L) => ({ scene }) => {
   b.set(1, { x: 2, z: 1 }, 0, 0.2, [1, 3], 0.9);
   scene.add(b.mesh);
 };
-const terrain = () => {
-  const g = new THREE.PlaneGeometry(40, 40, 80, 80).rotateX(-Math.PI / 2);
+const terrain = (side = 40) => {
+  const g = new THREE.PlaneGeometry(side, side, 80, 80).rotateX(-Math.PI / 2);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) p.setY(i, Math.sin(p.getX(i) * 0.4) * 1.5 + Math.max(0, 8 - Math.hypot(p.getX(i) - 8, p.getZ(i) + 4)) * 1.2);
   g.computeVertexNormals();
@@ -92,8 +92,12 @@ const ground = (opts) => ([L, M]) => async ({ scene, camera }) => {
   camera.position.set(0, 6, 14);
   camera.lookAt(0, 0, 0);
   const map = opts.map ? M.createGroundMap({ area: { x0: -20, z0: -20, w: 40, d: 40 }, size: 64, paint: (x, z, out) => ((out[0] = 0.5 + 0.5 * Math.sin(x * 0.3)), (out[1] = 0.4), (out[2] = 0.2), 1) }) : null;
-  const { material } = L.groundMaterial(first(DESERT), { half: 30, map, splat: opts.splat });
-  scene.add(new THREE.Mesh(terrain(), material));
+  const { material } = L.groundMaterial(first(DESERT), { half: 30, map, splat: opts.splat, carry: opts.carry });
+  // (the coarser repeat is out past the fade: land eight times as wide, seen from 30 to 190 m)
+  const land = new THREE.Mesh(terrain(opts.carry ? 320 : 40), material);
+  if (opts.carry) camera.position.set(0, 12, 190);
+  if (opts.carry) camera.lookAt(0, 0, 60);
+  scene.add(land);
   await wait(2500); // (the scans load)
 };
 const foliage = (F) => ({ scene }) => {
@@ -245,6 +249,7 @@ const cases = {
   'groundLook': pair(ground({}), [LO, MO], [LN, MN]),
   'groundLook:map': pair(ground({ map: true }), [LO, MO], [LN, MN]),
   'groundLook:splat': pair(ground({ splat: true }), [LO, MO], [LN, MN]),
+  'groundLook:carry': pair(ground({ carry: true }), [LO, MO], [LN, MN]),
   'foliage': pair(foliage, FO, FN),
   'core': pair(core, CO, CN),
   'puffs': pair(puffs, [PO, WO, HO], [PN, WN, HN]),

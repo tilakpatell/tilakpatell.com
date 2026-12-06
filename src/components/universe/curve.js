@@ -38,7 +38,8 @@ void main() {
   // the glow: faint, at the disc's height, gone well before floor and ceiling
   float glow = exp(-h * h * 9.0) * 0.06;
   // the band round its middle: a thin bright line in a soft halo
-  float band = exp(-pow(h * 40.0, 2.0)) * 0.3 + exp(-pow(h * 10.0, 2.0)) * 0.05;
+  // (squared by a product: GLSL's pow of a negative is undefined, and h is below the disc)
+  float band = exp(-h * h * 1600.0) * 0.3 + exp(-h * h * 100.0) * 0.05;
   // the threads: short strands across the band, each its own height, a few
   // lit at a time and drifting along at their own pace; their edges a pixel
   // wide whatever the distance, and gone where they'd be only a few pixels
@@ -52,7 +53,8 @@ void main() {
     float line = 1.0 - smoothstep(0.0, max(w * 1.2, 0.02), abs(fract(s) - 0.5));
     float on = step(0.8, hash(id + f * 31.0)) * (0.5 + 0.5 * sin(uTime * (0.4 + hash(id) * 0.8) + id));
     float tall = 0.12 + 0.22 * hash(id + 7.0);
-    threads += line * on * exp(-pow(h / tall, 2.0)) * (1.0 - smoothstep(0.08, 0.3, w)) * 0.16;
+    float ht = h / tall;
+    threads += line * on * exp(-ht * ht) * (1.0 - smoothstep(0.08, 0.3, w)) * 0.16;
   }
   float a = glow + band + threads;
   vec3 col = mix(vec3(0.35, 1.0, 0.55), vec3(0.85, 1.0, 0.9), clamp(band * 2.0 + threads * 3.0, 0.0, 1.0));

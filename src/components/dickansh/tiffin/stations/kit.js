@@ -10,7 +10,8 @@
 //   the ids in order; holding: whether a hold is down. controls() → { type:
 //   'hold' | 'circle' | 'choose' | 'wait' | 'tap', label, hint?, value
 //   (0–1), target? ([lo, hi] on the meter), options? ([{ id, label }]),
-//   picked? (the option ids chosen so far), next? (the label of the button
+//   picked? (the option ids chosen so far), want? and got? (a count step's
+//   asked number and how many so far), next? (the label of the button
 //   that finishes the step), done }. act takes 'hold-start', 'hold-end',
 //   'circle' (radians, sign ignored), 'tap' (an option id) and 'next'
 //   (finish the step now), and says whether it was taken. tick(dt) lets dt

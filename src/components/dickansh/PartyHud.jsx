@@ -24,14 +24,14 @@ import WalkAs from './WalkAs';
 // (More) starts with who you walk as: the next of your ship's two or
 // yourself, and your look as yourself (./WalkAs.jsx).
 //
-// <PartyHud view onAct={(what, arg) => …} here onGo onAt meter music start walk walking calm players /> —
+// <PartyHud view onAct={(what, arg) => …} here onGo onAt meter music start walk walking calm quiet players /> —
 // `onAct`: 'glitter', 'hype', 'interval', 'tiffin', 'watch', 'play', 'find',
 // 'walk', 'calm' (the No flashing switch; `calm`, whether it's on), 'menu',
 // 'fired' (arg: what was set off, for the meter); the rest go straight to
 // the scene. `here`: the place the camera's at (an id of PARTY_PLACES, or
 // 'party'), `onGo(id)` to go to one, `onAt(name)` where your feet are, named
 // as the walk names it; `meter`: a ref for the meter's bar, which the page
-// fills. `walk`: whether going on foot is offered; `walking`: whether you are. `players`: useWalkOnline's { on,
+// fills. `walk`: whether going on foot is offered; `walking`: whether you are. `quiet`: the Tiffin House has you (its own bar takes the plate's place). `players`: useWalkOnline's { on,
 // count, allies, join, available }, shown while walking.
 
 const FIRE = [
@@ -45,7 +45,7 @@ const FIRE = [
 ];
 const OWN = new Set(['glitter', 'hype']);
 
-export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, meter, music, start, walk = false, walking = false, calm = false, players = null }) {
+export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, meter, music, start, walk = false, walking = false, calm = false, quiet = false, players = null }) {
   // (who you walk as, for the menu's Walk as: ./WalkAs.jsx)
   const whoNow = useCallback(() => view.current?.party.who() ?? null, [view]);
   const [open, setOpen] = useState(null); // 'places' | 'fire' | 'more'
@@ -114,7 +114,7 @@ export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, mete
   const TITLES = { places: 'Go to', fire: 'Set off', more: 'The party' };
 
   return (
-    <div className="px-hud" data-walking={walking || undefined}>
+    <div className="px-hud" data-walking={walking || undefined} data-quiet={quiet || undefined}>
       <p className="px-where">
         <span className="px-kicker">Granby Ct</span>
         <span className="px-where-name">

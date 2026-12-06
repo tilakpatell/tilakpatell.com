@@ -51,9 +51,9 @@
   "id": "beacon:rickmorty",
   "kind": "beacon",
   "at": [
-   -391990.953303,
-   -51.185584,
-   -54961.604841
+   -397226.326016,
+   1230,
+   -50900.860871
   ],
   "region": "rickmorty",
   "name": "The Curve Rift",
@@ -87,7 +87,7 @@
   "id": "beacon:ember",
   "kind": "beacon",
   "at": [
-   186580.52441,
+   189080.52441,
    238.968669,
    -152671.838214
   ],
@@ -99,9 +99,9 @@
   "id": "beacon:maw",
   "kind": "beacon",
   "at": [
-   25249.655172,
+   25874.482759,
    230,
-   -17373.103448
+   -17205.103448
   ],
   "region": "maw",
   "name": "Near the Maw",
@@ -147,9 +147,9 @@
   "id": "beacon:veil",
   "kind": "beacon",
   "at": [
-   -274275.063252,
+   -273349.423018,
    -143.819809,
-   127044.677569
+   121799.382907
   ],
   "region": "veil",
   "name": "The Old Roads",
@@ -159,9 +159,9 @@
   "id": "ramp:rickmorty",
   "kind": "ramp",
   "at": [
-   -391964.861352,
+   -392120.557862,
    -210,
-   -54850.867783
+   -54905.443432
   ],
   "region": "rickmorty",
   "name": "Dimension C-137",
@@ -171,9 +171,9 @@
   "id": "ramp:rmportal",
   "kind": "ramp",
   "at": [
-   -391882.686662,
+   -391923.365767,
    -198,
-   -54817.031801
+   -54689.988685
   ],
   "region": "rickmorty",
   "name": "The Portal",
@@ -183,9 +183,9 @@
   "id": "ramp:schism",
   "kind": "ramp",
   "at": [
-   -397826.343259,
+   -397793.686938,
    1140,
-   -51114.487276
+   -50973.562899
   ],
   "region": "rickmorty",
   "name": "Schism",
@@ -267,7 +267,7 @@
   "id": "ramp:transformers",
   "kind": "ramp",
   "at": [
-   187533.791339,
+   190033.791339,
    885,
    -159103.179799
   ],
@@ -279,7 +279,7 @@
   "id": "ramp:marvel",
   "kind": "ramp",
   "at": [
-   182392.920002,
+   184892.920002,
    515,
    -150349.267703
   ],
@@ -291,7 +291,7 @@
   "id": "ramp:invincible",
   "kind": "ramp",
   "at": [
-   189709.896457,
+   192209.896457,
    50,
    -147936.348257
   ],
@@ -303,7 +303,7 @@
   "id": "ramp:ember",
   "kind": "ramp",
   "at": [
-   186606.739112,
+   189106.739112,
    300,
    -152702.176367
   ],
@@ -315,9 +315,9 @@
   "id": "ramp:glacia",
   "kind": "ramp",
   "at": [
-   21087.190587,
+   25591.794637,
    -235,
-   5520.451774
+   6736.010595
   ],
   "region": "maw",
   "name": "Glacia",
@@ -327,9 +327,9 @@
   "id": "ramp:maw",
   "kind": "ramp",
   "at": [
-   25516.471555,
+   25575.867499,
    200,
-   -20369.228841
+   -20337.800013
   ],
   "region": "maw",
   "name": "The Maw",
@@ -346,6 +346,18 @@
   "region": "starwars",
   "name": "A galaxy far, far away",
   "place": "starwars"
+ },
+ {
+  "id": "ramp:lodestar",
+  "kind": "ramp",
+  "at": [
+   406806.329976,
+   1160,
+   50108.516919
+  ],
+  "region": "starwars",
+  "name": "Lodestar",
+  "place": "lodestar"
  },
  {
   "id": "ramp:breakingbad",
@@ -435,9 +447,9 @@
   "id": "ramp:chorus",
   "kind": "ramp",
   "at": [
-   -52914.461658,
+   -46551.49173,
    475,
-   288690.217057
+   294515.013773
   ],
   "region": "cradle",
   "name": "Chorus",
@@ -447,9 +459,9 @@
   "id": "ramp:middleearth",
   "kind": "ramp",
   "at": [
-   -281634.951009,
+   -281668.699144,
    -450,
-   128565.886172
+   128494.335399
   ],
   "region": "veil",
   "name": "Middle-earth",
@@ -459,9 +471,9 @@
   "id": "ramp:potter",
   "kind": "ramp",
   "at": [
-   -268518.748917,
+   -268468.084271,
    100,
-   132487.713801
+   132451.426693
   ],
   "region": "veil",
   "name": "Hogwarts",
@@ -471,9 +483,9 @@
   "id": "ramp:veil",
   "kind": "ramp",
   "at": [
-   -274285.176095,
+   -273031.613478,
    -250,
-   127083.085682
+   120295.789759
   ],
   "region": "veil",
   "name": "The Veil",
@@ -483,9 +495,9 @@
   "id": "ramp:vesper",
   "kind": "ramp",
   "at": [
-   -275458.488055,
+   -275458.704117,
    0,
-   133667.679621
+   133667.641118
   ],
   "region": "veil",
   "name": "Vesper",

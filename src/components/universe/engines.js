@@ -41,14 +41,17 @@
 // enginePeak([r, g, b]) → an engine's luminance at its centre, glow and core
 // flameLength(throttle, boost) → an uncapped flame's length in nozzle radii
 // FLAME_HEART: how hot a flame's heart is
-// createEngines({ parent, max, steps }) → { add(kind, object, { size, list, aft, flame }) →
+// createEngines({ parent, max, steps, clock }) → { add(kind, object, { size, list, aft, flame }) →
 //   handle, set(handle, { throttle, boost, power, colour, list }), remove(handle), update(t,
 //   camera, viewport), count, dispose }: a handle's `now` is where its flames
 //   have got to ({ throttle, boost }: they follow what's set); `object` is what the engines ride
 //   on (their places are in its space), `parent` where the one mesh is drawn;
 //   `aft` which way its exhaust goes in that space ([0, 0, −1]: a model's nose
 //   is +z), `flame: false` for none; `flames` is the exhausts' mesh. Both
-//   meshes sit at the camera each update, their instances written round it
+//   meshes sit at the camera each update, their instances written round it.
+//   `t` is the scene's clock for the flicker (still when the scene is);
+//   how far a flame follows its throttle is timed on `clock` (seconds, the
+//   page's own by default), which never stands still
 
 import * as THREE from 'three';
 import { FALCON_ENGINES, XWING_ENGINES } from './hulls';
@@ -393,7 +396,8 @@ vec3 flame(vec3 p) {
   // fainter than the last; none in a pilot light, none past the core's few
   float spacing = 1.7 + 1.1 * vBurn.y;
   float k = s / spacing - 0.55;
-  float node = exp(-pow((fract(k) - 0.5) * spacing / 0.32, 2.0)) * step(0.0, k);
+  float kn = (fract(k) - 0.5) * spacing / 0.32; // (squared by a product: GLSL's pow of a negative is undefined)
+  float node = exp(-kn * kn) * step(0.0, k);
   float fade = exp(-s / (spacing * (1.1 + 0.8 * vBurn.y))) * (1.0 - smoothstep(coreLen * 1.4, coreLen * 2.2, s));
   float discR = 0.62 * max(0.0, 1.0 - s / (coreLen * 2.4 + 1e-3));
   heart += node * fade * smoothstep(discR + 0.2, max(discR - 0.15, 0.0), r) * vStyle.z * smoothstep(0.35, 0.75, heat) * (1.6 + 1.4 * vBurn.y);
@@ -488,7 +492,11 @@ const AFT = [0, 0, -1]; // (a model's nose is +z: glbFleet.js)
 const AHEAD = new THREE.Vector3(0, 0, 1); // the flame's own axis
 
 // (`steps`: how many samples the look through a flame takes; fewer on a phone)
-export function createEngines({ parent, max = 256, steps = 12 } = {}) {
+// (the flames' own clock, in seconds: a scene's `t` stands still under less
+// motion and at the quality floor, while the ship still flies and its throttle moves)
+const wallClock = () => performance.now() / 1000;
+
+export function createEngines({ parent, max = 256, steps = 12, clock = wallClock } = {}) {
   const geo = new THREE.PlaneGeometry(2, 2);
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
@@ -510,7 +518,7 @@ export function createEngines({ parent, max = 256, steps = 12 } = {}) {
   const flameGeo = flameGeometry(max);
   const styles = flameGeo.attributes.aStyle;
   const burns = flameGeo.attributes.aBurn;
-  let last = null; // the last frame's time, for how far each flame has followed its throttle
+  let last = null; // the last frame's time on `clock`, for how far each flame has followed its throttle
   // (the room's near walls are what's drawn, so a hull in front of a flame hides it and the
   // engine a flame comes out of doesn't: its far wall is inside the nozzle, behind the engine's own face)
   const flameMat = new THREE.ShaderMaterial({ vertexShader: FLAME_VERT, fragmentShader: flameFrag(Math.max(4, Math.round(steps))), uniforms: { uTime: mat.uniforms.uTime }, side: THREE.FrontSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
@@ -580,9 +588,13 @@ export function createEngines({ parent, max = 256, steps = 12 } = {}) {
       inv.copy(mesh.matrixWorld).invert();
       // A flame follows its throttle, it doesn't jump to it: it grows as the
       // engines come up and dies back as they're let go. (A frame long after
-      // the last, a hitch or a ship just shown, takes it there at once.)
-      const dt = last === null ? Infinity : t - last;
-      last = t;
+      // the last, a hitch or a ship just shown, takes it there at once.) Timed
+      // on its own clock, not `t`: where the scene's clock stood still, every
+      // frame was no time at all, so a flame stepped to its throttle and a
+      // boost's kick never showed.
+      const at = clock();
+      const dt = last === null ? Infinity : at - last;
+      last = at;
       const follows = dt > 0 && dt < 0.25;
       let n = 0;
       let nf = 0;

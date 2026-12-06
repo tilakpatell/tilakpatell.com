@@ -42,7 +42,16 @@
 // planet's orbit map leans its texels. Its lines are spliced in only then
 // (BIOME, its own program): without it the shaders are as before.
 //
-//   groundMaterial(site, { small, map, splat, half, biome }) → { material, uniforms }
+// With `carry` (the galaxy's surfaces, short of the layered ground), the scan
+// does not end where it fades: the same scan a few times the size, turned,
+// comes in as the fine one goes out and carries the grain on (CARRY: its
+// size against the fine one's, its strength as a share of the scan's
+// `color`, how many times the fade's `far` it reaches; a site's
+// `detailLook.carry` says its own, or false for none). Its lines are
+// spliced in only then (CARRY, its own program), as the tint's are.
+//
+//   groundMaterial(site, { small, map, splat, half, biome, carry }) → { material, uniforms }
+//   CARRY: { scale, color, far }
 
 import * as THREE from 'three';
 import { noiseTexture } from './noiseTex';
@@ -51,6 +60,11 @@ import { splatOf } from './splat';
 import { detailLevel } from '../detail';
 import { GROUND_GLSL } from './groundmap';
 
+// the scan's coarser repeat: 0.23 of the fine one's repeats a metre (a 2 m
+// scan every 8.7 m), four fifths as strong, out to four times the fade's far
+// (360 m for the 90 m the scans fade at)
+export const CARRY = { scale: 0.23, color: 0.8, far: 4 };
+
 // (noise read from noiseTex.js's tile, at a few scales, rather than worked out)
 const NOISE = `
 uniform sampler2D uNoise;
@@ -58,7 +72,7 @@ float gHash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32
 vec4 gTex(vec2 p) { return texture2D(uNoise, p); }
 `;
 
-export function groundMaterial(site, { small = false, map = null, splat: layered = false, half = 640, biome = false } = {}) {
+export function groundMaterial(site, { small = false, map = null, splat: layered = false, half = 640, biome = false, carry = false } = {}) {
   const g = site.ground;
   const p = g.palette;
   const col = (c, fallback) => new THREE.Color(c ?? fallback);
@@ -86,6 +100,9 @@ export function groundMaterial(site, { small = false, map = null, splat: layered
     uScanN: { value: null },
     uScanK: { value: new THREE.Vector4(0.5, 0, 0, 0.5) },
     uScanFade: { value: new THREE.Vector2(28, 90) },
+    // the scan's coarser repeat (CARRY): its size against the fine one's,
+    // how strongly it shows, and where it ends (0 strong: none)
+    uScanFar: { value: new THREE.Vector3(CARRY.scale, 0, 360) },
     // the layered ground's (ultra): each layer's 1 / metres and its mean
     // (linear), and how strong the patches, the blotches and the wet
     // hollows are, w: all of them loaded
@@ -110,6 +127,9 @@ export function groundMaterial(site, { small = false, map = null, splat: layered
   }
   // (the layers: on once every one of them is in; a missing one is the base again)
   const layers = scan && layered ? splatOf(site) : null;
+  // (the coarser repeat: where it's asked for and the ground isn't layered, which reaches further by itself)
+  const carried = Boolean(carry && scan && !layers && look.carry !== false);
+  if (carried) uniforms.uScanFar.value.set(look.carry?.scale ?? CARRY.scale, (look.carry?.color ?? CARRY.color) * (look.color ?? 0.75), (look.carry?.far ?? CARRY.far) * (look.far ?? 90));
   if (layers) {
     uniforms.uScanFade.value.set((look.near ?? 28) * 1.5, (look.far ?? 90) * 1.8);
     const s = site.ground.splatLook ?? {};
@@ -138,6 +158,7 @@ export function groundMaterial(site, { small = false, map = null, splat: layered
     : '';
   // (a biome's tint: its lines only with `biome`, so the ground without it compiles as it did)
   const tint = (line) => (biome ? line : '');
+  const far = (line) => (carried ? line : '');
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms, map?.uniforms ?? {});
     shader.vertexShader = shader.vertexShader
@@ -151,7 +172,7 @@ varying vec3 vGround;
 varying vec3 vGroundN;${tint('\nvarying vec4 vTint;')}
 uniform vec3 uLow, uHigh, uRock, uAccent, uDeep, uGrain, uWetColor, uMarkColor;
 uniform vec4 uHeights, uRipple, uWet, uScanK;
-uniform vec2 uScanFade;
+uniform vec2 uScanFade;${far('\nuniform vec3 uScanFar;')}
 uniform sampler2D uMarks, uScan, uScanN;
 uniform float uHalf;
 uniform vec2 uCentre;
@@ -221,7 +242,11 @@ ${NOISE}`,
   if (uScanK.y > 0.0) {
     float scanNear = 1.0 - smoothstep(uScanFade.x, uScanFade.y, dist);
     vec3 sc = texture2D(uScan, xz * uScanK.x).rgb / max(uScanK.w, 0.05);
-    c *= mix(vec3(1.0), sc, uScanK.y * scanNear);
+    c *= mix(vec3(1.0), sc, uScanK.y * scanNear);${far(`
+    // the same scan a few times the size, turned, coming in as the fine one goes: the grain carried on past it
+    float scanFar = (1.0 - scanNear) * (1.0 - smoothstep(uScanFar.z * 0.5, uScanFar.z, dist));
+    vec3 sf = texture2D(uScan, mat2(0.8, -0.6, 0.6, 0.8) * xz * uScanK.x * uScanFar.x).rgb / max(uScanK.w, 0.05);
+    c *= mix(vec3(1.0), sf, uScanFar.y * scanFar);`)}
   }
 #endif
   // where things have been
@@ -296,6 +321,7 @@ ${NOISE}`,
     })(mat.onBeforeCompile);
   }
   if (biome) mat.defines = { ...(mat.defines ?? {}), BIOME: '' };
-  mat.customProgramCacheKey = () => `galaxy-ground${map ? ':map' : ''}${layers ? ':splat' : ''}${biome ? ':biome' : ''}`;
+  if (carried) mat.defines = { ...(mat.defines ?? {}), CARRY: '' };
+  mat.customProgramCacheKey = () => `galaxy-ground${map ? ':map' : ''}${layers ? ':splat' : ''}${biome ? ':biome' : ''}${carried ? ':carry' : ''}`;
   return { material: mat, uniforms };
 }

@@ -16,7 +16,12 @@ const from = ({ at, yaw }, [x, z]) => [r1(at[0] + x * cos(yaw) + z * sin(yaw)), 
 // east door, in the alley outside its wall (lane E1: the level's spot puts
 // the game's cantina where the site's stood, at 300, −230)
 const CANTINA_DOOR = [315, -221.3];
-const BAY = { at: [266, -208], yaw: 2.2 }; // Docking Bay 94
+// Docking Bay 94: the game's own bay, sunk 8.6 m into the town 250 m west of
+// the cantina, a ship on its pad; you come down its south stairs and stand
+// on its floor inside the south gate, and the troopers come in at the north
+// one. (The site's spot for it was a market stall in the street beside the
+// cantina, its troopers inside the cantina's wall.)
+const BAY = { at: [72, -152], north: [65, -110] };
 const PALACE = { at: [-430, -40], yaw: PI / 2 };
 const TOSCHE = [-20, 330];
 // Beggar's Canyon: down from the north through the eastern mesa, a run of
@@ -24,15 +29,33 @@ const TOSCHE = [-20, 330];
 // (200 m north of where the site first drew it: on the game's level, Mos
 // Eisley's east houses stand where its southern half ran)
 const CANYON = [[470, 312], [488, 262], [482, 218], [500, 174], [492, 130], [472, 88], [482, 48], [462, 2]];
+// The game's level is level sand out here (its heightmap reads 0 from the
+// town's edge to the arena's), so the mesa the canyon cuts is the site's:
+// four rises run together along the canyon's northern half, each a flat
+// lifted to its top with a cliff for an edge; the pits then cut the gorge
+// back down to the sand, so its mouths are on the level. (South of the mesa
+// the run comes out onto the open ground before the town's east houses.)
+const MESA = [
+  { at: [478, 292], r: 30, edge: 13, h: 21 },
+  { at: [486, 246], r: 34, edge: 13, h: 25 },
+  { at: [490, 200], r: 34, edge: 13, h: 22 },
+  { at: [496, 152], r: 30, edge: 13, h: 19 },
+];
+const CANYON_FLOOR = 0.3;
 const canyonPits = () => {
   const pits = [];
-  for (let i = 0; i < CANYON.length - 1; i++) {
-    const [a, b] = [CANYON[i], CANYON[i + 1]];
+  // (from a mouth 30 m north of the first gate, clear of the mesa's foot)
+  const run = [[466, 342], ...CANYON];
+  for (let i = 0; i < run.length - 1; i++) {
+    const [a, b] = [run[i], run[i + 1]];
     const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 8);
-    for (let j = 0; j < n; j++) pits.push({ at: [r1(a[0] + ((b[0] - a[0]) * j) / n), r1(a[1] + ((b[1] - a[1]) * j) / n)], r: 13, floor: 6 });
+    for (let j = 0; j < n; j++) pits.push({ at: [r1(a[0] + ((b[0] - a[0]) * j) / n), r1(a[1] + ((b[1] - a[1]) * j) / n)], r: 13, floor: CANYON_FLOOR });
   }
   return pits;
 };
+// the ridge over the Tusken camp, where the krayt's call is howled from: a
+// rise of the site's own, 60 m east of the tents (the level has none)
+const RIDGE = { at: [-368, 212], r: 7, edge: 20, h: 6.5 };
 // a booth in the cantina, round its wall: where someone sits, facing in
 const booth = (a) => ({ at: [r1(sin(a) * 9.9), r1(cos(a) * 9.9)], face: r1(Math.atan2(-sin(a), -cos(a))) });
 
@@ -99,6 +122,7 @@ export const SITES = {
         grain: 0.6,
         mark: '#b98a5a',
       },
+      flats: [...MESA, RIDGE],
       pits: canyonPits(),
     },
     weather: [{ kind: 'sand', count: 1300 }],
@@ -201,7 +225,10 @@ export const SITES = {
           xwing: [['luke', 'A krayt dragon. Ben scared off a whole band of Tuskens with that howl once.']],
           falcon: [['chewie', '(An impressed whoop.)'], ['han', 'Yeah, I wouldn’t want to meet the live one either.']],
         },
-        things: [{ kind: 'krayt', at: [0, 0], yaw: 0.7, sink: 0.6 }],
+        // (the model is a skeleton hung diving, its tail 13 m up: tipped back
+        // till the spine lies along the sand, and sunk till the skull and the
+        // ribs' feet are in it)
+        things: [{ kind: 'krayt', at: [0, 0], yaw: 0.7, pitch: 0.38, sink: 4.4, solid: { box: [4, 13] } }],
       },
       {
         id: 'escapepod',
@@ -214,7 +241,9 @@ export const SITES = {
         lines: {
           xwing: [['luke', 'This is the pod you and Threepio came down in, isn’t it, Artoo?'], ['r2', '(A proud trill.)']],
         },
-        things: [{ kind: 'escapepod', at: [0, 0], yaw: 1.2, sink: 0.4 }],
+        // (on its side where it ploughed in, its nose under the sand: the
+        // model stands on its end)
+        things: [{ kind: 'escapepod', at: [0, 0], yaw: 1.2, pitch: 1.25, sink: 0.25, solid: { r: 1.3 } }],
       },
       {
         id: 'tuskens',
@@ -296,7 +325,11 @@ export const SITES = {
         things: [
           { kind: 'adobe', at: [-10, 4] },
           { kind: 'adobe', at: [12, -6] },
-          { kind: 'dockingbay', at: [2, 18], yaw: PI, scale: 0.55, wear: 'adobe' },
+          // (the station itself: a block of the town's kind, its domed roof
+          // and vaporators, and a hut for the workshop; the bare drum of a
+          // docking bay stood here before)
+          { kind: 'mosblock', at: [2, 18], yaw: PI },
+          { kind: 'moshut', at: [16, 10], yaw: -2.2 },
           { kind: 'vaporator', at: [-18, -10] },
           { kind: 'crates', at: [6, 6] },
           { kind: 'crates', at: [-4, -12] },
@@ -356,7 +389,7 @@ export const SITES = {
       // stalls, in the street north of the cantina and east of it)
       { id: 'stall1', kind: 'food', at: [284.6, -198.8], slots: 2, spots: [[286.3, -197.7], [285.8, -196.3]], clip: 'interact', pause: 7 },
       { id: 'stall2', kind: 'food', at: [272.2, -184.9], slots: 2, spots: [[274.2, -184.9], [274.5, -183.6]], clip: 'interact', pause: 7 },
-      { id: 'stall3', kind: 'food', at: [371.1, -229.9], slots: 2, spots: [[370, -231.6], [372.7, -227.9]], clip: 'interact', pause: 7 },
+      { id: 'stall3', kind: 'food', at: [371.1, -229.9], slots: 2, spots: [[369.3, -232.6], [373.6, -227.4]], clip: 'interact', pause: 7 },
       { id: 'tuskenfire', kind: 'rest', at: [-419, 247], slots: 3, spots: [[-417.5, 247], [-420.5, 247], [-419, 245.5]], base: 'crouch', pause: 14 },
     ],
     life: [
@@ -371,19 +404,19 @@ export const SITES = {
       { kind: 'stormtrooper', n: 4, path: [[236, -257], [279, -256], [364, -257], [279, -255.5]], speed: 1.4, name: 'Stormtrooper', says: ['Move along.', 'Let me see your identification.', 'How long have you had these droids?', 'These aren’t the droids we’re looking for.'] },
       { kind: 'sandtrooper', n: 2, at: [-150, -320], spread: 8, roam: 12, speed: 1.1, name: 'Sandtrooper', says: ['Look, sir: droids. Someone was in the pod.', 'The tracks go off in this direction.'] },
       { kind: 'dewback', n: 2, at: [-170, -300], spread: 10, roam: 14, speed: 0.7, r: 1.2 },
-      { kind: 'sullustan', n: 1, at: [284, -244], roam: 8, speed: 1.0, name: 'A Sullustan pilot', says: ['(A string of chattering Sullustese, and a grin.)', 'Freighter’s in Bay 86. Cargo? Don’t ask.'] },
-      { kind: 'ronto', n: 1, at: [328, -249.6], roam: 10, speed: 0.4, r: 1.3 },
+      { kind: 'sullustan', n: 1, at: [284, -244], roam: 8, speed: 1.0, name: 'Sullustan pilot', says: ['(A string of chattering Sullustese, and a grin.)', 'Freighter’s in Bay 86. Cargo? Don’t ask.'] },
+      { kind: 'ronto', n: 1, at: [330, -252], roam: 10, speed: 0.4, r: 1.3 },
       // (the game's own: Mos Eisley's chickens and scurriers under the stalls)
       { kind: 'chicken', n: 5, at: [296, -196], spread: 12, roam: 8, speed: 0.5, r: 0.2, solid: false },
       { kind: 'scurrier', n: 4, at: [278, -252], spread: 18, roam: 12, speed: 0.9, r: 0.2, solid: false },
       { kind: 'villager', n: 5, at: [300, -258], spread: 40, roam: 25, speed: 1.1, needs: ['food'], name: 'Mos Eisley local', says: ['Watch yourself. This place can be a little rough.', 'Chalmun’s got a band in tonight. No droids, though.', 'If you’re looking for a pilot, try the cantina.', 'Hutt business. Don’t ask.'] },
-      { kind: 'droid', n: 1, at: [-160, 140], roam: 10, speed: 0.6, name: 'An R5 unit', says: ['(A cheerful whistle. Its motivator sounds fine… for now.)'] },
+      { kind: 'droid', n: 1, at: [-160, 140], roam: 10, speed: 0.6, name: 'R5 unit', says: ['(A cheerful whistle. Its motivator sounds fine… for now.)'] },
       // who has something for you to do
       { kind: 'farmer', id: 'owen', at: [-158, 160], roam: 6, speed: 0.7, needs: ['work'], name: 'Owen Lars', named: true, quest: 'converters', says: ['Those vaporators won’t fix themselves.', 'You can waste time with your friends when your chores are done.'] },
       { kind: 'rebelpilot', id: 'biggs', at: [-14, 336], still: true, face: 2.6, name: 'Biggs Darklighter', named: true, quest: 'womprats', says: ['I’m going to the Academy. Then I’m jumping ship and joining the Rebellion. Don’t tell anyone.', 'Still the best bush pilot in the Outer Rim.'] },
       { kind: 'villager', id: 'camie', at: [-26, 324], still: true, face: 1.2, name: 'Camie', named: true, quest: 'canyonrun', says: ['Biggs did the canyon in under thirty seconds. Bet you can’t.', 'Wormie’s always talking about Beggar’s Canyon.'] },
       { kind: 'villager', n: 2, at: TOSCHE, spread: 10, roam: 8, speed: 0.9, name: 'Anchorhead local', says: ['Did you hear? There was a big battle up there. Rebels, they say.', 'Power converters? Fixer’s got a crate of them somewhere.'] },
-      { kind: 'farmer', id: 'hand', at: [-330, 196], roam: 4, speed: 0.6, name: 'A farmhand', quest: 'kraytcall', says: ['Those Sand People. They took my droid right off the crawler track.', 'Old Ben says they’re scared of krayt dragons. Who isn’t?'] },
+      { kind: 'farmer', id: 'hand', at: [-330, 196], roam: 4, speed: 0.6, name: 'Farmhand', quest: 'kraytcall', says: ['Those Sand People. They took my droid right off the crawler track.', 'Old Ben says they’re scared of krayt dragons. Who isn’t?'] },
       // at Jabba's gate
       { kind: 'gamorrean', n: 1, at: from(PALACE, [-4.5, 55]), still: true, face: PALACE.yaw, name: 'Gamorrean guard', says: ['(It grunts. It points at the gate. It grunts again.)'] },
       { kind: 'gamorrean', n: 1, at: from(PALACE, [4.5, 55]), still: true, face: PALACE.yaw, name: 'Gamorrean guard', says: ['(Snort.)'] },
@@ -440,7 +473,7 @@ export const SITES = {
         line: 'The cells, and the rancor’s pit, under the Hutt’s floor.',
         // (a flat floor just under the corridor's, the game's floors over it; no weather in here)
         ground: { layers: [], base: -10.45, flats: [], pits: [] },
-        site: { places: [], things: [], things_all: [], scatter: [], rides: [], wants: [], quests: [], life: [], weather: [], fog: { color: '#2a1e14', density: 0.02 } },
+        site: { places: [], things: [], things_all: [], scatter: [], rides: [], wants: [], quests: [], life: [], weather: [], flyovers: [], skyships: [], fog: { color: '#2a1e14', density: 0.02 } },
         door: { at: [45.7, 101.2], r: 2.4, prompt: 'Back up into the palace', to: 'jabba' },
       },
     ],
@@ -454,7 +487,8 @@ export const SITES = {
         name: 'the cantina',
         music: 'cantina',
         door: { at: CANTINA_DOOR, r: 2.6, prompt: 'Go into the cantina' },
-        back: [CANTINA_DOOR[0] + 1.5, CANTINA_DOOR[1] + 0.9],
+        // (out in the alley, clear of the game's rubbish heap north of the door)
+        back: [CANTINA_DOOR[0] + 1.6, CANTINA_DOOR[1] - 0.9],
         inside: {
           build: 'cantinainside',
           spawn: [0, 14.6],
@@ -480,8 +514,8 @@ export const SITES = {
           { kind: 'aqualish', at: [-3.4, 2.8], still: true, face: 2.4, name: 'Ponda Baba', named: true, says: ['(Huttese, snarling) He doesn’t like you.', 'I don’t like you either.'] },
           { kind: 'villager', at: [-2.4, 3.6], still: true, face: 2.8, name: 'Dr. Evazan', named: true, says: ['You just watch yourself. We’re wanted men. I have the death sentence on twelve systems.'] },
           { kind: 'twilek', n: 2, at: [4.5, 4], spread: 2, roam: 2.5, speed: 0.5, needs: ['food'], name: 'Twi’lek spacer', says: ['Looking for a ship? Try Docking Bay 94.', 'Keep your hand off your blaster in here.'] },
-          { kind: 'villager', ...booth(2.25), still: true, name: 'A smuggler', says: ['(He doesn’t look up from his cards.)'] },
-          { kind: 'aqualish', ...booth(-2.25), still: true, sit: true, name: 'A bounty hunter', says: ['(It looks you up and down, and decides you aren’t worth it. Yet.)'] },
+          { kind: 'villager', ...booth(2.25), still: true, name: 'Smuggler', says: ['(He doesn’t look up from his cards.)'] },
+          { kind: 'aqualish', ...booth(-2.25), still: true, sit: true, name: 'Bounty hunter', says: ['(It looks you up and down, and decides you aren’t worth it. Yet.)'] },
           { kind: 'jawa', n: 2, at: [-4, 7], spread: 1.5, roam: 2, speed: 0.6, name: 'Jawa', says: ['Utinni!'] },
         ],
       },
@@ -515,7 +549,7 @@ export const SITES = {
           { kind: 'bith', at: [8, 3.1], still: true, face: 0, name: 'The organist', says: ['(A slow, greasy riff. Jabba likes it slow.)'] },
           { kind: 'twilek', n: 2, at: [6, 8.5], spread: 1.5, roam: 2, speed: 0.6, name: 'Twi’lek dancer', says: ['(She glances at the trapdoor, and keeps well clear of it.)'] },
           { kind: 'jawa', n: 2, at: [-5, 10], spread: 2, roam: 3, speed: 0.8, name: 'Jawa', says: ['Utinni!'] },
-          { kind: 'aqualish', at: [-4, 6], still: true, face: 2.2, name: 'A courtier', says: ['If he laughs, you’re fine. Mostly.'] },
+          { kind: 'aqualish', at: [-4, 6], still: true, face: 2.2, name: 'Courtier', says: ['If he laughs, you’re fine. Mostly.'] },
           { kind: 'farmer', id: 'malakili', at: [2.5, 3.6], level: -6, hidden: true, still: true, face: PI, name: 'Malakili', named: true, says: ['(He’s weeping. That rancor was the closest thing he had to family.)'] },
         ],
       },
@@ -558,14 +592,14 @@ export const SITES = {
           falcon: [['han', 'No questions? What is it, some kind of local trouble?'], ['Ben Kenobi', 'Let’s just say we’d like to avoid any Imperial entanglements.']],
         },
         steps: [
-          { type: 'reach', at: BAY.at, r: 10, text: 'Get to Docking Bay 94' },
+          { type: 'reach', at: BAY.at, r: 9, text: 'Get to Docking Bay 94, west across town and down its stairs' },
           {
             type: 'shoot',
             tag: 'bay',
             n: 5,
             text: 'Hold off the stormtroopers',
             lines: [['Stormtrooper', 'Stop that ship! Blast ’em!']],
-            spawn: { kind: 'stormtrooper', n: 5, at: from(BAY, [0, 19]), spread: 4, roam: 3, hp: 2, tag: 'bay', hostile: { range: 40, every: 2.6, spread: 0.05, damage: 6, burst: { n: 2, gap: 0.14 } } },
+            spawn: { kind: 'stormtrooper', n: 5, at: BAY.north, spread: 4, roam: 3, hp: 2, tag: 'bay', hostile: { range: 40, every: 2.6, spread: 0.05, damage: 6, burst: { n: 2, gap: 0.14 } } },
           },
         ],
         done: { all: [['Ben Kenobi', 'You’ve done well. Now: Alderaan. Quickly.']], falcon: [['han', 'Chewie, get us outta here!']] },
@@ -694,14 +728,14 @@ export const SITES = {
         name: 'The krayt dragon’s call',
         giver: 'hand',
         about: 'Tuskens took a farmhand’s droid. Sand People are easily startled, and there’s one thing they’re afraid of.',
-        intro: [['A farmhand', 'They took my droid to their camp. Old Ben scared a whole band off once: he howled like a krayt dragon.']],
+        intro: [['Farmhand', 'They took my droid to their camp. Old Ben scared a whole band off once: he howled like a krayt dragon.']],
         steps: [
-          { type: 'reach', at: [-372, 214], r: 8, text: 'Get up on the ridge over the Tusken camp' },
-          { type: 'use', id: 'howl', at: [-372, 214], r: 6, prompt: 'Howl like a krayt dragon', text: 'Scare them off', end: [{ sound: 'roar' }, { hide: 'tuskencamp' }, { say: [[null, '(Your howl rolls off the rocks like a krayt dragon’s. Down in the camp, the Tuskens scatter into the dunes.)']] }] },
-          { type: 'collect', item: 'droid', n: 1, spots: [[-414, 246]], text: 'Get the droid back' },
+          { type: 'reach', at: RIDGE.at, r: 8, text: 'Get up on the ridge over the Tusken camp' },
+          { type: 'use', id: 'howl', at: RIDGE.at, r: 6, prompt: 'Howl like a krayt dragon', text: 'Scare them off', end: [{ sound: 'roar' }, { hide: 'tuskencamp' }, { say: [[null, '(Your howl rolls off the rocks like a krayt dragon’s. Down in the camp, the Tuskens scatter into the dunes.)']] }] },
+          { type: 'collect', item: 'droid', n: 1, spots: [[-406, 252]], text: 'Get the droid back' },
           { type: 'talk', actor: 'hand', text: 'Take it back to the farmhand' },
         ],
-        done: [['A farmhand', 'You did it! It’s a bit sandy, but it beeps. Thank you!']],
+        done: [['Farmhand', 'You did it! It’s a bit sandy, but it beeps. Thank you!']],
       },
     ],
     flyovers: [

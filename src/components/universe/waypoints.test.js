@@ -14,7 +14,11 @@ afterEach(() => worldsLaid());
 // out to their neighbourhoods on 2026-11-18, neighbourhoods.js, the regions
 // with them, and with the five worlds laid at their own distances from
 // their stars on 2026-12-05, systems.js; three ramps added that day for
-// the suns Vesper, Chorus and Schism, every older node as it was), ids and all, since online the far fights are shared by these ids
+// the suns Vesper, Chorus and Schism, every older node as it was; and with
+// what moved so every world goes round a sun on 2026-12-06, Hero Reach,
+// Glacia, the Veil, Chorus and the Rift's beacon, the ramps that face a
+// moved beacon turned with it, and a ramp added for Lodestar, the gate's
+// sun), ids and all, since online the far fights are shared by these ids
 describe('the waypoints', () => {
   it('are the lane nodes as they were', () => {
     expect(NODES.map((n) => n.id)).toEqual(FIXTURE.map((n) => n.id));

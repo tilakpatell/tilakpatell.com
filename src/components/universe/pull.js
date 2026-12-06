@@ -23,6 +23,7 @@
 // round had it take you straight back in (2026-12-06). Nor one on a trip
 // somewhere else (`trip`: the autopilot's), going past it.
 //
+// SPIRALS: [{ id, at, r, colors, seed, form }]: the nebula renderer's own (nebula/); `at` is its portal's place, live
 // PULLS: [{ id, kind: 'beam' | 'rift', at, reach, ... }]
 // freshPull() → the state: { phase: 'free', id: null, held: 0, restUntil: 0, k: 0, t: 0, spared: [], seen: null }
 //   (spared: the pulls the ship came to be inside without flying in; seen: where and when it was last stepped)
@@ -58,10 +59,13 @@ export const RIFT = Object.freeze({
 // deepspace.js adds them), each its eye clear round its portal: the
 // Maelstrom a galaxy far, far away seen face on round the Star Wars gate,
 // blue arms about a warm core; the Curve Rift the Central Finite Curve's
-// green whorl round the portal into the Curve
+// green whorl round the portal into the Curve. Both portals go round a sun
+// (systems.js, worldsNow.js), so each spiral's `at` is its portal's own
+// array, moved in place, and deepspace.js moves the spiral with it (the
+// nebula renderer keeps a copy).
 export const SPIRALS = Object.freeze([
-  Object.freeze({ id: 'maelstrom', at: [...POSITIONS.starwars], r: 9000, colors: ['#1d3fae', '#7fa8ff', '#ffd9a8'], seed: 'maelstrom', form: 'vortex' }),
-  Object.freeze({ id: 'curve-rift', at: [...portalById('rmportal').at], r: 7000, colors: ['#0f6b3a', '#5dff8f', '#e9ffc2'], seed: 'curve-rift', form: 'rift' }),
+  Object.freeze({ id: 'maelstrom', at: POSITIONS.starwars, r: 9000, colors: ['#1d3fae', '#7fa8ff', '#ffd9a8'], seed: 'maelstrom', form: 'vortex' }),
+  Object.freeze({ id: 'curve-rift', at: portalById('rmportal').at, r: 7000, colors: ['#0f6b3a', '#5dff8f', '#e9ffc2'], seed: 'curve-rift', form: 'rift' }),
 ]);
 
 const rift = portalById('rmportal');

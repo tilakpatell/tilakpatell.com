@@ -100,7 +100,8 @@ void main() {
     float disc = exp(-r * 3.6);
     if (kind > 2.5) {
       // a ring: its young stars in one bright round, a gap inside it
-      float ring = exp(-pow((r - 0.58) / 0.1, 2.0)) * (0.5 + 0.9 * n2);
+      float rr = (r - 0.58) / 0.1; // (squared by a product: GLSL's pow of a negative is undefined)
+      float ring = exp(-rr * rr) * (0.5 + 0.9 * n2);
       col = vOld * disc * 0.2 + vYoung * ring * 0.55 + vec3(1.0, 0.45, 0.55) * ring * smoothstep(0.6, 0.8, n) * 0.3;
     } else if (kind > 1.5) {
       // a cloud of old stars: no arms, no dust

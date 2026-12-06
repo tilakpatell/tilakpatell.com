@@ -175,3 +175,19 @@ export function glanceShip(s, n, { pressed = false, dt = 0 } = {}) {
   if (g.to) Object.assign(out, toAngles(turnToward(q, g.to, g.turn)));
   return { ship: out, into };
 }
+
+// Strafe (the flight settings' A and D set to Strafe, and so a controller's
+// left stick side to side): a sideways speed the pilot asks for, along the
+// ship's own right, apart from the slide (so the assist never swings it onto
+// the nose). It eases toward `STRAFE.share` of the cruise (less at the boost,
+// as the turns are: ship.js's turnAt) at `STRAFE.ease` a second, and let go
+// it's braked back to still as a turn is (easeRate's brake, the assist's
+// share). The ship reports it inside its `slip`, so whatever reads its way
+// (the velocity marker, the boost's streaks) sees it. The autopilot never
+// asks for it. `input.strafe`, −1 … 1 (left −, right +).
+export const STRAFE = { share: 0.4, ease: 4 };
+export function strafeStep(side, strafe, most, stop, dt) {
+  const want = (typeof strafe === 'number' && Number.isFinite(strafe) ? Math.max(-1, Math.min(1, strafe)) : 0) * most;
+  const out = easeRate(Number.isFinite(side) ? side : 0, want, STRAFE.ease, stop, dt);
+  return Math.abs(out) < 1e-6 && !want ? 0 : out;
+}

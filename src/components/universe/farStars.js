@@ -7,7 +7,8 @@
 // thin spikes on only the very brightest, as a lens sees a star; no pulsing,
 // no twinkle (there's no air out there). Nearer is brighter and bigger
 // (brightness: 7 to 20 px sprites), and the one you're aimed at or going to
-// (`focus`) steadily brighter. Its real mesh is hidden
+// (`focus`) steadily brighter, sky/twinkle.js twinkling over it as the
+// galaxy's picked beacon does. Its real mesh is hidden
 // out there (its lights ride in its group); over the last fifth before it's
 // real the star fades and the real thing takes over.
 //
@@ -174,7 +175,7 @@ const VERT = /* glsl */ `
     // (never cut by the far plane: on foot it's at the landing's sky,
     // footScene's far(), which the stars are well past)
     gl_Position.z = min(gl_Position.z, gl_Position.w * 0.999999);
-    float pulse = 1.0 + aFocus * 0.25; // (the one you're aimed at a touch bigger, steady: stars don't pulse)
+    float pulse = 1.0 + aFocus * 0.25; // (the one you're aimed at a touch bigger, steady: sky/twinkle.js throbs over it)
     gl_PointSize = k > 0.0 ? size * uDpr * pulse : 0.0;
     if (k <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0); // (nothing to draw: off the frame)
     vPx = gl_PointSize;

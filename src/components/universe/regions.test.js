@@ -38,7 +38,7 @@ describe('the regions (regions.js)', () => {
       expect(r.members).toContain(r.id);
       expect(later.has(r.id), r.id).toBe(false);
     }
-    expect([...later].sort()).toEqual(['chorus', 'schism', 'vesper']);
+    expect([...later].sort()).toEqual(['chorus', 'lodestar', 'schism', 'vesper']);
     for (const id of later) expect(REGIONS.some((r) => r.members.includes(id)), id).toBe(true);
     expect(REGIONS.map((r) => r.id)).toContain('rickmorty');
   });

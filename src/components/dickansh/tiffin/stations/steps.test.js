@@ -58,6 +58,8 @@ describe('the steps', () => {
   it('a count stops at its most and marks each one off', () => {
     const s = { n: 0 };
     const c = countStep({ id: 'c', label: 'Count', option: { id: 'x', label: 'X' }, want: 2, max: 4, per: 0.3, get: (x) => x.n, set: (x, n) => (x.n = n) });
+    c.act(s, 'tap', 'x');
+    expect(c.controls(s)).toMatchObject({ want: 2, got: 1, value: 0.5 });
     for (let i = 0; i < 9; i++) c.act(s, 'tap', 'x');
     expect(s.n).toBe(4);
     expect(c.score(s)).toEqual({ v: expect.closeTo(0.4, 5), note: 'Too many' });

@@ -553,6 +553,12 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 
 /* ─── Hyperspace ─────────────────────────────────────────────────────────── */
 .hyperspace-canvas { position: fixed; inset: 0; z-index: calc(var(--z-cover) + 5); width: 100vw; height: 100vh; pointer-events: none; }
+/* the colour a page left in, held over the next page till its world has drawn (components/jumps/WayCover.jsx):
+   over the bar, the corner things and the next page's dialogs, under the jumps; it comes at once (the page
+   leaving has faded to it) and goes as a fade */
+.way-cover { position: fixed; inset: 0; z-index: var(--z-cover); pointer-events: none; opacity: 0; transition: opacity var(--t-slow) var(--ease-out); }
+.way-cover[data-on] { opacity: 1; transition: none; }
+@media (prefers-reduced-motion: reduce) { .way-cover { transition: none; } }
 
 /* ─── Music: the tanpura strings and the listen button ───────────────────── */
 .listen-btn { position: relative; overflow: hidden; }
@@ -654,7 +660,11 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 .tt-face .tt-eyes { stroke: var(--c); stroke-width: 2.4; filter: drop-shadow(0 0 3px var(--c)); }
 @keyframes tt-face { 0%, 18% { opacity: 0; transform: scale(0.8); } 32%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @keyframes tt-wipe { 0% { transform: translateX(-100%); } 30%, 70% { transform: none; } 100% { transform: translateX(100%); } }
-@media (prefers-reduced-motion: reduce) { .tt { animation-duration: 1.1s; } }
+/* Reduced motion, the system's or the site's (ThemeTransition.jsx marks it
+   data-reduced): the house cuts every animation short, which left the scene
+   on its faded-out last frame, unseen while it still took the next click; so
+   the plain dark and the words just show, for as long as they're up (1.1 s) */
+.tt[data-reduced] { animation: none; }
 
 /* ─── Transformers themes ────────────────────────────────────────────────── */
 [data-theme='optimus'] {

@@ -37,7 +37,7 @@
 // your ship's two and yourself, and yourself in a new look: ./crew.js),
 // party.music({ id, synth, time, playing }) (where the music is, for the
 // party's beat clock), party.beat() (that clock now), party.tiffin's peek(),
-// act(id, value) and back() (the Tiffin House, ./tiffin/run.js) and party.calm(on)
+// act(id, value), back() and thumb(dishId) (the Tiffin House, ./tiffin/run.js) and party.calm(on)
 // (no flashing), and
 // partyScreen(fn) for the video wall, as onScreen does for the hall’s.
 //
@@ -476,6 +476,7 @@ export async function create(canvas, ctx) {
         peek: () => stage.tiffin?.peek() ?? null,
         act: (id, value) => stage.tiffin?.act(id, value) ?? false,
         back: () => stage.tiffin?.back() ?? false,
+        thumb: (id) => stage.tiffin?.thumb(id) ?? '',
       },
     },
     partyScreen(fn) {

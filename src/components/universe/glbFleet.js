@@ -153,8 +153,10 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
       const inner = made.group.children[0];
       if (prepare && inner && !t) {
         inner.visible = false;
+        inner.userData.preparing = true; // (hidden for now, not for good: hitHulls.js measures it as it will be drawn)
         prepare(made.group).then(() => {
           inner.visible = true;
+          delete inner.userData.preparing;
         });
       }
       return fitted(kind, made);

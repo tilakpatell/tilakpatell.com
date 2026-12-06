@@ -142,7 +142,7 @@ export function countStep({ id, label, hint, option, want, max = want + 3, per =
   return {
     id,
     weight,
-    controls: (s) => ({ type: 'tap', label, hint, value: clamp01(get(s) / Math.max(1, want)), options: [option], picked: [], next }),
+    controls: (s) => ({ type: 'tap', label, hint, value: clamp01(get(s) / Math.max(1, want)), options: [option], picked: [], next, want, got: get(s) }),
     act(s, type, choice) {
       if (type === 'next') return true;
       if (type !== 'tap' || choice !== option.id) return null;

@@ -242,11 +242,25 @@ export const DIVE = {
   quick: 1.4, // times as fast as a fandom planet's show
   hover: 0.06, // of the radius: the lowest it goes
   giveUp: 4, // seconds after the hand-off before it flies on
+  thicken: 0.3, // seconds past the hand-off the white-out takes to thicken from where it was to whole, under the page's fade
 };
 
 // The show's numbers t seconds into a dive: fxAt's, played `quick` times as
 // fast, so the white-out is at its thickest just before the hand-off
 export const diveFx = (t) => fxAt(t * DIVE.quick);
+
+// The numbers the show plays t seconds into a dive: diveFx's to the hand-off,
+// then held there (the route has gone, or goes this very frame, however late
+// a slow frame reads it), the white-out thickening on to whole over
+// DIVE.thicken under the page's fade. Held at its hand-off reading alone, a
+// fifth of the scene showed through the fade's first frames, the ship
+// stopped dead over the ground; read past it on a slow hand-off frame, the
+// cloud cleared onto that ground for a frame.
+export function diveHeldFx(t) {
+  const fx = diveFx(Math.min(t, DIVE.hand));
+  if (!(t > DIVE.hand)) return fx;
+  return { ...fx, white: fx.white + (1 - fx.white) * smooth(DIVE.hand, DIVE.hand + DIVE.thicken, t) };
+}
 
 // Where a dive comes down to: on ahead along the track, as an entry's
 // spot, with no lean to the day (the flight's sun is always up)
@@ -271,7 +285,7 @@ export function divePath({ nE, hE, nS, R, track = null }) {
 // the burn and the cloud deck coming up at it, never the white-out: the crash
 // is to be seen. `arc` (radians round the planet, least and most) is as far
 // as a ship going `along` the ground would go over `reach` of the T.
-export const CRUSH = { T: 1.8, arc: [0.02, 0.3], reach: 0.5 };
+export const CRUSH = { T: 1.8, arc: [0.02, 0.3], reach: 0.5, clear: 0.15 }; // (clear: the share of T, at its end, the burn and the deck thin over)
 
 // The way down into it, in the planet's frame, as divePath's: from where it
 // went in (nE, hE above the ground) round the great circle the way it was
@@ -308,13 +322,18 @@ export function crushPath({ nE, hE, R, track = null, speed = 0 }) {
 // The show's numbers t seconds into it: the burn lit as it hits the air and
 // held (it's not slowing), the cloud deck coming up at it over the second
 // half, no white-out, the sky coming up from black, and the shake building
-// to the end. All 0 … 1, as fxAt's.
+// to the end. The burn and the deck thin over the last of it (CRUSH.clear),
+// the ship through them onto what it meets: the show goes as the crash takes
+// over, and held whole to the end they went from the whole view in a frame,
+// the crash's flash not come yet. All 0 … 1, as fxAt's.
 export function crushFx(t) {
   const T = CRUSH.T;
-  const burn = smooth(0, 0.35, t);
-  const cloud = smooth(0.4 * T, 0.9 * T, t);
+  const through = 1 - smooth((1 - CRUSH.clear) * T, T, t);
+  const lit = smooth(0, 0.35, t);
+  const deck = smooth(0.4 * T, 0.85 * T, t);
   const sky = smooth(0.1 * T, 0.8 * T, t);
-  return { burn, cloud, white: 0, sky, shake: Math.min(1, burn * 0.5 + cloud * 0.3 + 0.3 * smooth(0, T, t)), title: false };
+  // (the shake from the air as it was, building on to the crash's own: through the deck is not out of the air)
+  return { burn: lit * through, cloud: deck * through, white: 0, sky, shake: Math.min(1, lit * 0.5 + deck * 0.3 + 0.3 * smooth(0, T, t)), title: false };
 }
 
 // The cloud deck a fandom planet's way down comes through, and the page's

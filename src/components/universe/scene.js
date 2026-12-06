@@ -181,6 +181,7 @@ import { universeBudget } from './budget';
 import { createLandmarks } from './landmarks';
 import { createMapSky } from './mapSky';
 import { spaceLightAt } from './sky/place';
+import { lightOf } from './sky/twinkle';
 import { expanseNebulae } from './nebula/expanse';
 import { aimFrom, jumpCoversFlight, jumpPhase, nameShows } from './aim';
 import { aligned, steerToward } from '../galaxy/space';
@@ -302,6 +303,7 @@ import { createKeepOut } from '../../lib/combat/keepOut';
 import { LENGTH as CAPITAL_LENGTH } from './capitalRules';
 import { createCapitalLight } from './capitalLight';
 import { createShipHits, ramNote, solidsWith } from './shipHits';
+import { createArrivalPulse } from './arrivalPulse';
 
 const BOLTS = 40; // shots in flight at once (a spread throws five)
 const MISSILES = 8; // heavy rounds in flight at once (weapons.js)
@@ -413,11 +415,8 @@ export async function create(canvas, ctx) {
   map.add(dust.points);
   const camLocal = new THREE.Vector3();
   let dustAmount = 0;
-  const pulse = new THREE.Mesh(new THREE.RingGeometry(0.97, 1, 128), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-  pulse.rotation.x = -Math.PI / 2;
-  pulse.visible = false;
-  map.add(pulse);
-  let pulseAt = null; // { id, age }
+  const pulse = createArrivalPulse(); // (the arrival ring: arrivalPulse.js)
+  map.add(pulse.mesh);
   // how fast feels (lib/flight/speedFeel.js, the galaxy's too): the boost,
   // super speed and the drop out of it read off the speed into one look, and
   // what rides with the camera drawn from it (lib/three/speedFx.js)
@@ -902,6 +901,17 @@ export async function create(canvas, ctx) {
     } else aimSteady.reset();
     state.aim = id;
     if (id !== was) emit({ type: 'aim', id, name: id ? (destinationById(id, places.look)?.name ?? skyName(id)) : null });
+  };
+  // the light the nose is on, or a jump's coming round to, twinkles as a planet picked in the Star Wars galaxy
+  // does (sky/twinkle.js, drawn by mapSky): found by its id when that changes and its place kept, so a sky made
+  // again or a sector let go doesn't move it; looked for again each second while nothing knows it yet
+  let lit = { id: null, light: null, at: 0 };
+  const twinkleLight = () => {
+    const shown = flying() && !onFoot() && !state.crash && !state.dive && state.view !== 'map' && !props.frozen;
+    const id = !shown ? null : state.jump ? (state.jump.phase === 'align' ? state.jump.id : null) : (state.aim ?? null);
+    const now = performance.now() / 1000;
+    if (id !== lit.id || (id && !lit.light && now - lit.at > 1)) lit = { id, light: id ? lightOf(id, { lists: [aimAll], mark: places.mark, tint: mapSky.tintOf }) : null, at: now };
+    return lit.light;
   };
   // whose name shows (aim.js's nameShows): while flying, a place's only
   // where you look (within NAME_CONE of the nose), where it's real, picked
@@ -2544,7 +2554,7 @@ export async function create(canvas, ctx) {
   const steering = (dt) => {
     const c = controls();
     const m = powers.mods; // (a power's hand on the stick: the death ray's heavy, the corkscrew's quick)
-    let { throttle, turn, climb, roll } = easeKeys(keyEase, keyAxes(state.keys, c), dt, c);
+    let { throttle, turn, climb, roll, strafe } = easeKeys(keyEase, keyAxes(state.keys, c), dt, c);
     const pt = state.point;
     if (pt) {
       // (an arrow key has its way back at once)
@@ -2566,6 +2576,7 @@ export async function create(canvas, ctx) {
       turn += pad.turn;
       climb += pad.climb;
       roll += pad.roll;
+      strafe += pad.strafe;
     }
     const st = state.stick;
     if (st?.on) {
@@ -2580,6 +2591,7 @@ export async function create(canvas, ctx) {
       turn: clamp(turn, -1, 1) * m.turn,
       climb: clamp(climb, -1, 1) * m.turn,
       roll: clamp(roll, -1, 1) * m.turn,
+      strafe: clamp(strafe, -1, 1), // (A and D, or the left stick, set to Strafe: handling.js)
       boost: Boolean(state.keys.boost || state.boostBtn || pad?.boost),
       turnRate: c.turn * m.agility,
       pitchRate: c.pitch * m.agility,
@@ -4736,7 +4748,7 @@ export async function create(canvas, ctx) {
         if (now === 'projects' && !onFoot()) state.note = { text: 'Dock at the shipyard (H)', until: wall() + 3 };
         law?.arrive(props.wallet ?? null); // (a bounty on your head paid off here, out of the wallet)
         state.saw.add(now); // (been here: a rift takes you somewhere else)
-        pulseAt = { id: now, age: 0 };
+        pulse.start(POSITIONS[now], byId(now), camLocal.toArray());
         cabLook.glanceAt = state.clock; // the crew have their say: a look over at them
       } else if (left && state.sel === left && !target) {
         state.sel = null;
@@ -5323,13 +5335,16 @@ export async function create(canvas, ctx) {
   let worldSkew = 0; // (a check's, in development: the worlds' clock moved on by so many seconds, __universe().worldsBy)
   const worldClock = () => (state.held ? (state.held.t ?? 0) : (reduced ? worldT0 : spaceTime(Date.now())) + worldSkew);
   let sunsAt = -Infinity;
+  // (a wonder that is a world, Aurelia, Glacia or the Wanderer, has its own `at` moved by setWorldsTime and is
+  // drawn by deepspace.js, which follows it; the bodies are the scene's own planets)
+  const bodyMovers = MOVERS.filter((id) => planetOf[id]);
   const placeWorlds = (wt) => {
     state.worldT = setWorldsTime(wt);
-    for (const id of MOVERS) planetOf[id].group.position.set(...POSITIONS[id]);
+    for (const id of bodyMovers) planetOf[id].group.position.set(...POSITIONS[id]);
     // (a world's star swings round it once a year: looked up again a second or so apart)
     if (Math.abs(wt - sunsAt) < 1) return;
     sunsAt = wt;
-    for (const id of MOVERS) {
+    for (const id of bodyMovers) {
       const to = sunFor(id);
       const s = sunInMap[id];
       s[0] = to[0];
@@ -5557,18 +5572,7 @@ export async function create(canvas, ctx) {
       if (state.flare < 1.01) state.flare = 1;
       post.flare(state.flare);
     }
-    if (pulseAt) {
-      // the arrival ring: from the planet's edge out past its moons, fading
-      pulseAt.age += dt;
-      const k = clamp01(pulseAt.age / 1.3);
-      const u = byId(pulseAt.id);
-      const [px, py, pz] = POSITIONS[pulseAt.id];
-      pulse.visible = k < 1;
-      pulse.position.set(px, py, pz);
-      pulse.scale.setScalar(u.size * (1.05 + k * 1.6));
-      pulse.material.color.set(u.swatch).multiplyScalar(2.6 * (1 - k) ** 2);
-      if (k >= 1) pulseAt = null;
-    }
+    pulse.update(dt, camLocal.toArray()); // the arrival ring: from the planet's edge out past its moons, fading
     const crashBusy = crashFx.update(dt, camera);
     const popBusy = pops.update(dt, camera);
     hullScars?.update(dt);
@@ -5712,7 +5716,7 @@ export async function create(canvas, ctx) {
     }
     bend();
     sky.group.position.copy(camLocal);
-    mapSky.update(camLocal, dt, { reduced }); // (the band, the heart and the regions' gas as they lie from here)
+    mapSky.update(camLocal, dt, { reduced, still: state.low, twinkle: twinkleLight() }); // (the band, the heart and the regions' gas as they lie from here, and the light highlighted twinkling)
     const dustWant = !reduced && flying() && !onFoot() && state.view !== 'map' ? 0.35 + 0.65 * clamp01(Math.abs(state.ship.speed) / SHIP.cruise) : 0;
     dustAmount += (dustWant - dustAmount) * clamp01(dt * 3);
     dust.update(camLocal, dustAmount, drawnAt);
@@ -5735,7 +5739,7 @@ export async function create(canvas, ctx) {
     if (state.dive) return state.dive.generated || now - state.dive.start < DIVE_MS; // then the page takes over
     if (state.crash?.through) return true; // the crater glows on while the page washes out
     if (props.frozen) return false;
-    return !still() || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || speedFx.busy || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || state.critMark > 0 || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || Math.abs(state.fovBase - baseWant) > 0.01 || pulseAt || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.point || state.yawTo !== null || state.blend || state.pad) || landing.fading();
+    return !still() || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || speedFx.busy || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || state.critMark > 0 || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || Math.abs(state.fovBase - baseWant) > 0.01 || pulse.busy || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.point || state.yawTo !== null || state.blend || state.pad) || landing.fading();
   }
 
   // ── Keys, while flying ──

@@ -38,7 +38,7 @@ export const CONTROLS = {
   camera: { min: 0.5, max: 2, step: 0.05, label: 'Camera follow', hint: 'How tightly it swings round behind' },
 };
 export const DRAG_UP = ['auto', 'pitch', 'speed'];
-export const AD = ['roll', 'turn'];
+export const AD = ['roll', 'turn', 'strafe'];
 export const LONG_JUMPS = ['direct', 'hops'];
 // how hard the fight is (difficulty.js): the hunters' skill, how hard they hit, and the law's search
 export const DIFFICULTIES = LEVELS;
@@ -82,17 +82,17 @@ export function stickInput(dx, dy, c, pointer) {
 }
 
 // The keys as a stick, Battlefront's way: W and S the throttle, A and D the
-// roll (or the turn, if the settings say), and the arrows the nose: left
+// roll (or the turn, or the strafe, if the settings say), and the arrows the nose: left
 // and right, and up and down (turned over when inverted).
 export function keyAxes(keys, c) {
   const on = (k) => (keys[k] ? 1 : 0);
   const ad = on('d') - on('a');
-  const roll = c.ad === 'turn' ? 0 : ad;
   return {
     throttle: on('up') - on('down'),
     turn: clamp(on('right') - on('left') + (c.ad === 'turn' ? ad : 0), -1, 1),
     climb: (on('pitchUp') - on('pitchDown')) * (c.invert ? -1 : 1),
-    roll,
+    roll: c.ad === 'roll' || !c.ad ? ad : 0,
+    strafe: c.ad === 'strafe' ? ad : 0, // (A and D set to Strafe: sideways, handling.js's strafeStep)
   };
 }
 
@@ -216,7 +216,8 @@ export function padAxes(pad, c) {
     throttle: clamp(0 - (pad.ly || 0) - (brake ? 1 : 0), -1, 1),
     turn: clamp((pad.rx || 0) + (c.ad === 'turn' ? side : 0), -1, 1),
     climb: clamp(0 - (pad.ry || 0), -1, 1) * (c.invert ? -1 : 1) || 0,
-    roll: c.ad === 'turn' ? 0 : side,
+    roll: c.ad === 'turn' || c.ad === 'strafe' ? 0 : side,
+    strafe: c.ad === 'strafe' ? side : 0,
     boost: Boolean(pad.a),
     fire: Boolean(pad.rt || pad.rtv > 0.5),
   };

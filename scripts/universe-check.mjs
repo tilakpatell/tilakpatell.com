@@ -76,7 +76,8 @@ const FRAMES = Math.max(3, Number(args.frames) || 20);
 const DPR = Number(args.dpr) > 0 ? Number(args.dpr) : 1;
 const LEVEL = args.level === undefined ? null : Math.max(0, Math.floor(Number(args.level)));
 // (the hand-made worlds' clock a pose is held at, seconds on the shared clock: none, where each world was laid)
-const AT = args.at === undefined ? null : Number(args.at);
+const AT = args.at === undefined || args.at === 'none' ? null : Number(args.at);
+if (AT !== null && !Number.isFinite(AT)) throw new Error(`--at ${args.at}: seconds on the shared clock, or none`);
 for (const t of tiers) if (!TIERS.includes(t)) throw new Error(`no tier ${t} (high, mid, low or all)`);
 for (const p of poses) if (!POSES.includes(p) && !ENDLESS.includes(p) && !NEBULA_POSES.includes(p) && !FIRST.includes(p) && !SKY.includes(p) && !LIGHT.includes(p)) throw new Error(`no pose ${p} (${[...POSES, ...ENDLESS, ...NEBULA_POSES, ...FIRST, ...SKY, ...LIGHT].join(', ')})`);
 const outFor = (tier) => (args.baseline ? join(ROOT, 'lab/universe/baseline', tier) : args.out && tiers.length === 1 ? resolve(ROOT, args.out) : join(ROOT, 'lab/universe', tier));

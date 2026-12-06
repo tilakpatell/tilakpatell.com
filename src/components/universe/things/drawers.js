@@ -25,11 +25,10 @@ import { anchorOf, beamDirs, blink, cometParts, fieldRocks, herdBodies, rigHaule
 import { DRAWN, partsOf } from './shapes';
 import { upgradePart } from '../meshyProps';
 import { GIANT_KINDS, createGiantDrawer } from './gargantuans';
+import { prefersReducedMotion } from '../../../lib/hooks';
 
 const ENTRIES = 24; // (a kind's entries near at once, at most: lane 2's cap is thingsNear, 32 on mid)
 const PER = { rocks: null, pieces: null, bodies: null, haulers: 5, ships: 7, sparks: 4, motes: 24, beams: 2, arcs: 3 };
-// (the visitor asked for less motion: no lightning flickers)
-const REDUCED = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TAU = 2 * Math.PI;
 const frac = (x) => x - Math.floor(x);
 const Y = new THREE.Vector3(0, 1, 0);
@@ -114,7 +113,7 @@ function place(kind, e, t, w, budget, put, names) {
   if (kind === 'storm') {
     // (lightning inside its cloud: a spark here for a moment, then somewhere else; none when the
     // visitor asks for less motion)
-    if (REDUCED) return;
+    if (prefersReducedMotion()) return; // (the system's setting or the site's, asked now: either can change mid-flight)
     const r = seededRng(seed);
     for (let i = 0; i < PER.sparks; i++) {
       const f = frac(t / (0.9 + r()) + r());

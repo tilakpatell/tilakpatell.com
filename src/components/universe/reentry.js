@@ -51,6 +51,14 @@ const nearGone = (size) => NEAR.gone[0] + NEAR.gone[1] * size;
 const WHITE_AT = 0.02;
 const WHITE_SIZE = 2 * WHITE_AT * Math.tan((80 * Math.PI) / 180);
 
+// A streak's head, as many times its glow colour: hot enough to glare. The
+// universe's bloom (look.js's CHAIN) glares from a luminance of 1.2, its
+// threshold less its knee. The default glow (#ff8a3c) is 0.40 in linear
+// light, and a head's brightest point (STREAK_FRAG's just behind its tip) is
+// 0.78 of it: at 3.2 that peaked at 0.98 and never glared, at 5.5 it's 1.70,
+// in the knee, still under a spark's 1.94, the tails under the line.
+const HEAD_HOT = 5.5;
+
 // a little value noise, for the plasma's flicker
 const NOISE_GLSL = `
 float hash3(vec3 p) {
@@ -486,8 +494,7 @@ export function createReentry({ small = false, reduced = false } = {}) {
       cloudMat.uniforms.uColor.value.set(cloud);
       whiteMat.color.set(cloud);
       sheathMat.uniforms.uGlow.value.set(glow);
-      // a streak's head: the glow colour, hot enough to bloom
-      streakMat.uniforms.uHot.value.set(glow).multiplyScalar(3.2);
+      streakMat.uniforms.uHot.value.set(glow).multiplyScalar(HEAD_HOT);
       group.visible = true;
     },
 

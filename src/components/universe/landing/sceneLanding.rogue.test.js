@@ -34,6 +34,7 @@ const fakeShow = () => ({ group: new THREE.Group(), start: vi.fn(), stop: vi.fn(
 const world = ({ link, things = () => LENT } = {}) => {
   const clock = { now: 0 };
   const events = [];
+  const shows = [];
   const state = { ship: { ...spawn(null), x: 0, y: 0, z: 0 } };
   const scene = new THREE.Scene();
   const map = new THREE.Group();
@@ -43,9 +44,9 @@ const world = ({ link, things = () => LENT } = {}) => {
   camera.position.set(1500, 60, 300);
   scene.add(camera);
   scene.updateMatrixWorld(true);
-  const d = { state, map, camera, workers: null, tier: 'mid', link, things, ship: () => state.ship, setShip: (s) => (state.ship = s), clock: () => clock.now, makeShow: fakeShow, emit: vi.fn((e) => events.push(e)), note: vi.fn(), begin: vi.fn(), end: vi.fn(), crash: vi.fn(), dropAuto: vi.fn() };
+  const d = { state, map, camera, workers: null, tier: 'mid', link, things, ship: () => state.ship, setShip: (s) => (state.ship = s), clock: () => clock.now, makeShow: () => shows[shows.push(fakeShow()) - 1], emit: vi.fn((e) => events.push(e)), note: vi.fn(), begin: vi.fn(), end: vi.fn(), crash: vi.fn(), dropAuto: vi.fn() };
   const landing = createSceneLanding(d);
-  return { d, landing, clock, said: () => d.note.mock.calls.map((c) => c[0]), of: (what) => events.filter((e) => e.type === 'land' && e.what === what) };
+  return { d, landing, clock, shows, said: () => d.note.mock.calls.map((c) => c[0]), of: (what) => events.filter((e) => e.type === 'land' && e.what === what) };
 };
 // a cruising ship just inside a ball's air on its −x side, flying at its middle (so sinking)
 const inAir = (at, r) => ({ ...spawn(null), x: at[0] - 0.99 * airTop({ r }), y: at[1], z: at[2], heading: headingTo(1, 0), speed: SHIP.cruise });
@@ -114,8 +115,12 @@ describe('the scene’s landings: rogue worlds', () => {
     expect(g.d.crash.mock.calls[0][0]).toMatchObject({ id: GAS.id, ball: { at: AT.gas, r: GAS.size } });
     expect(apart(g.d.state.ship, AT.gas)).toBeCloseTo(GAS.size, 6);
     expect(g.landing.debug.state()).toMatchObject({ diving: false, crushed: GAS.id });
-    // (a rogue the expanse only lends: a giant by its type, with no colour or surface of its own to give)
-    expect(g.landing.crashOf(GAS.id)).toEqual({ giant: true, colour: null, surface: null });
+    // (a rogue the expanse only lends: a giant by its type, with no surface of its own to give, and no look:
+    // it goes down into the clouds it wears from orbit, the deck its plunge came down through; with no
+    // flight to say what those are, the crash's own colours, as the deck is the plunge's own)
+    const deck = g.shows[0].start.mock.calls[0][0].cloud;
+    const clouds = link === null || (link === undefined && !FLOWN) ? null : deck;
+    expect(g.landing.crashOf(GAS.id)).toEqual({ giant: true, colour: clouds, surface: null });
     expect(g.landing.crashOf(ROCK.id)).toEqual({ giant: false, colour: null, surface: null });
   });
 

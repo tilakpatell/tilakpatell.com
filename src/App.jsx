@@ -22,6 +22,8 @@ import { VISITED_KEY, addVisited } from './lib/visited';
 import { isPaletteKey } from './lib/palette';
 import { guideKeyFor } from './components/guide/routes';
 import { jumpFrom, jumpStyle, warmJump } from './components/jumps/styles';
+// (the colour a page left in, held over the next till its world has drawn: small, and with the shell from the start)
+import WayCover from './components/jumps/WayCover.jsx'; // wayCover.js sits beside it
 import Ambience from './components/ambience/Ambience';
 import { categoryAt, isFeedMove } from './components/feed/feed';
 import SettingsHost from './components/settings/SettingsHost';
@@ -106,7 +108,8 @@ function ScrollToTop() {
   // the top of the feed (the page it started on) and stopped the page's music.
   const now = useRef({ top, feed, hq, away });
   now.current = { top, feed, hq, away };
-  useEffect(() => {
+  // (before the new page is painted: after it, its first frame showed at the old page's scroll)
+  useLayoutEffect(() => {
     if (now.current.top) window.scrollTo(0, 0);
   }, [pathname]);
   // a page's music and lines stop when you leave it
@@ -182,21 +185,20 @@ function Lightspeed() {
       window.removeEventListener('tp:hyperspace', jump);
     };
   }, [unlock, peak]);
+  const end = useCallback(() => {
+    peak();
+    setOn(0);
+  }, [peak]);
   if (!on) return null;
   const Jump = warmJump(style) ?? JUMPS[style] ?? Hyperspace; // (a crew's overlay fetched ahead draws without suspending)
+  // (a jump whose file won't come, or that fails as it draws, just ends: the page waiting on its
+  // peak, the universe's way out under its dark, goes on, and the site isn't blanked)
   return (
-    <Suspense fallback={null}>
-      <Jump
-        key={on}
-        sound={!quiet}
-        from={from}
-        onPeak={peak}
-        onDone={() => {
-          peak();
-          setOn(0);
-        }}
-      />
-    </Suspense>
+    <ErrorBoundary key={on} fallback={<Shut onClose={end} />}>
+      <Suspense fallback={null}>
+        <Jump sound={!quiet} from={from} onPeak={peak} onDone={end} />
+      </Suspense>
+    </ErrorBoundary>
   );
 }
 
@@ -271,6 +273,7 @@ const fetchPages = () => {
   ahead(import('./pages/Resume'));
   ahead(import('./pages/Contact'));
   ahead(import('./pages/Travel'));
+  ahead(import('./pages/ProjectDetail')); // (a project's own page: a card's click opened onto a blank while it came)
   ahead(import('./components/Hyperspace'));
   // so the first ⌘K opens at once, instead of showing nothing while it loads
   ahead(import('./components/CommandPalette'));
@@ -403,6 +406,7 @@ function Shell() {
       <Guide />
       <TourHost />
       <Lightspeed />
+      <WayCover />
       <PaletteHost />
       <SettingsHost />
       {!phone && <Suspense fallback={null}><Launch /></Suspense>}
