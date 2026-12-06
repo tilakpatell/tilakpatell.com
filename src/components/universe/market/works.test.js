@@ -5,7 +5,7 @@ import { WEAR, repairCost } from '../ships/repairs';
 import { GOODS } from './goods';
 import { createMarket } from './store';
 import { STATION_TYPES } from './stations';
-import { RECIPES, WORKS, batchesOf, feeOf, runWork, applyPatch, usesOf, worksAt } from './works';
+import { RECIPES, WORKS, applyPatch, batchesOf, feeOf, freesOf, makerOf, runWork, shortOf, usesOf, worksAt } from './works';
 
 const setup = (credits = 1000) => {
   const economy = createEconomy();
@@ -56,10 +56,35 @@ describe('a station’s works', () => {
     expect(WEAR.price[5] * WORKS.mends).toBeGreaterThan(cost);
   });
 
+  it('makes a ship’s tier parts worth at base just what goes into them, so making them to sell never pays', () => {
+    for (const id of ['plating', 'coils', 'boards']) {
+      const r = makerOf(id);
+      expect(r, id).toMatchObject({ kind: 'make', out: id });
+      expect(GOODS[id].base, id).toBe(baseIn(r));
+      expect(GOODS[id].base, id).toBeLessThan(baseIn(r) + feeOf(r));
+      expect(Object.keys(r.ins).every((g) => ['alloys', 'fuelcells', 'components'].includes(g)), id).toBe(true);
+    }
+    expect(makerOf('iron')).toBe(null);
+  });
+
   it('says what a good can make', () => {
     expect(usesOf('iron').map((r) => r.out)).toEqual(['alloys']);
-    expect(usesOf('alloys').map((r) => r.out)).toEqual(['patches']);
+    expect(usesOf('alloys').map((r) => r.out)).toEqual(['patches', 'plating', 'boards']);
+    expect(usesOf('fuelcells').map((r) => r.out)).toEqual(['coils']);
     expect(usesOf('kyber')).toEqual([]);
+  });
+
+  it('says what one batch still wants aboard, and the room a batch frees', () => {
+    const r = makerOf('plating');
+    expect(shortOf(r, (g) => ({ alloys: 1 })[g] ?? 0)).toEqual([
+      { good: 'alloys', n: 1 },
+      { good: 'components', n: 1 },
+    ]);
+    expect(shortOf(r, () => 9)).toEqual([]);
+    expect(shortOf(null, () => 0)).toEqual([]);
+    expect(freesOf(r)).toBe(2);
+    expect(freesOf(RECIPES.find((x) => x.id === 'titanium-alloys'))).toBe(0);
+    expect(freesOf(RECIPES.find((x) => x.id === 'ice-fuelcells'))).toBe(2);
   });
 
   it('counts the batches the hold makes', () => {

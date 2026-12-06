@@ -1,7 +1,9 @@
 /* global window, document */
 // The materials in a browser: the Cargo tab's hold, a hull patch used from
-// it, and a dock's Market tab with its works (src/components/universe/market/
-// looks.js, manifest.js and works.js).
+// it, the Hangar's Systems tab asking for a tier's parts, a dock's Market tab
+// with its works (a count to make, what's missing), and a galaxy port's works
+// (src/components/universe/market/looks.js, manifest.js and works.js;
+// ships/tiers.js's parts).
 //
 //   node scripts/materials-check.mjs [--url http://127.0.0.1:5173] [--out lab/materials] [--chromium /path] [--before]
 //
@@ -79,6 +81,19 @@ const pass = (what) => console.log(`ok   ${what}`);
 
 
 const BEFORE = Boolean(args.before);
+// H opens the flight menu on the Hangar's page; its Systems tab clicked if it opened on another (as signatures-check.mjs has it)
+const openSystems = async (page) => {
+  const menu = page.locator('[role="dialog"]').filter({ has: page.getByRole('tab', { name: 'Systems' }) }).first();
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('h');
+    if (await menu.waitFor({ timeout: 20000 }).then(() => true, () => false)) break;
+    await page.locator('canvas').first().click({ position: { x: 5, y: 5 }, force: true }).catch(() => {});
+  }
+  const box = menu.locator('.hangar-systems');
+  if (!(await box.isVisible().catch(() => false))) await menu.getByRole('tab', { name: 'Systems' }).click();
+  await box.waitFor({ timeout: 30000 });
+  return menu;
+};
 const until = (page, fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms, polling: 500 }).then(() => true, () => false);
 const check = (ok, what) => (ok ? pass(what) : BEFORE ? console.log(`--   ${what} (before)`) : fail(what));
 
@@ -97,6 +112,7 @@ try {
       localStorage.setItem('tp-universe-ship', '"rv"');
       localStorage.setItem('tp-worlds', '"load"'); // (a phone's 3D on, as home-check.mjs has it)
       localStorage.setItem('tp-software', '"on"'); // (past the GPU gate: a software GL is the point here)
+      sessionStorage.setItem('tp-galaxy-intro', '1'); // (the galaxy's opening crawl seen)
       window.__tpKeepFrames = true;
     });
     const page = await ctx.newPage();
@@ -162,6 +178,24 @@ try {
       await page.screenshot({ path: join(OUT, `cargo-${size.name}-patched.png`) });
     }
     await page.keyboard.press('Escape');
+    // the Hangar's Systems tab: the engines at Mk II, one drive coil aboard, so Mk III asks for two and is one short
+    if (!BEFORE) {
+      await page.evaluate(() => {
+        const d = window.__universeDebug;
+        d.economy.grant(['tier:rv:engines:2']);
+        d.market().hold('rv', d.state.core.hold).remove('iron', 1);
+        d.market().hold('rv', d.state.core.hold).add('coils', 1, { sector: [0, 0, 0], pocket: null });
+      });
+      const systems = await openSystems(page);
+      const wants = systems.locator('.hangar-lines > li[data-system="engines"] .hangar-wants li[data-good="coils"]');
+      const said = await wants.innerText().catch(() => '');
+      check(/2 drive coils/.test(said) && /1 aboard, 1 short/.test(said) && /made at industry, military or research stations’ works/.test(said), `${size.name}: the Hangar says what Mk III engines take: ${said.replace(/\s+/g, ' ')}`);
+      await wants.scrollIntoViewIfNeeded().catch(() => {});
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: join(OUT, `hangar-${size.name}.png`) });
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(400);
+    }
     // docked at the Core's exchange: its Market tab, and its works
     await page.evaluate(() => window.__universeDebug.travel('home'));
     const market = page.locator('.universe-market');
@@ -180,12 +214,68 @@ try {
       if (!BEFORE) {
         const works = market.locator('.universe-market-works');
         await works.scrollIntoViewIfNeeded();
+        // (a count for what the hold feeds, and what's missing for what it can't)
+        const count = await works.locator('li[data-recipe="scrap-components"] .universe-market-count').count();
+        check(count === 1, `${size.name}: the scrap's recipe has a count to choose`);
+        const short = await works.locator('li[data-recipe="plating"] .universe-market-recipe-short').innerText().catch(() => '');
+        check(/^Needs 1 more alloy$/.test(short.trim()), `${size.name}: the plating's recipe says what's missing: ${short}`);
+        await works.locator('li[data-recipe="plating"]').scrollIntoViewIfNeeded().catch(() => {});
         await page.screenshot({ path: join(OUT, `works-${size.name}.png`) });
-        await works.locator('li[data-recipe="scrap-components"] button').click();
+        await works.locator('li[data-recipe="scrap-components"] button[data-all]').click();
         const comps = await page.evaluate(() => window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).count('components'));
         check(comps === 3, `${size.name}: the works made 4 scrap into 2 components (${comps} aboard)`);
         await page.waitForTimeout(300);
         await page.screenshot({ path: join(OUT, `works-${size.name}-made.png`) });
+        // (the panel's ground opaque: nothing behind it reads through)
+        const alpha = await page.evaluate(() => {
+          const el = document.querySelector('.universe-panel:has(.universe-market)');
+          const bg = window.getComputedStyle(el).backgroundColor;
+          const m = bg.match(/rgba?\(([^)]+)\)/);
+          const parts = m ? m[1].split(/[ ,/]+/).filter(Boolean) : [];
+          return parts.length > 3 ? Number(parts[3]) : 1;
+        });
+        check(alpha === 1, `${size.name}: the market's panel has an opaque ground (alpha ${alpha})`);
+      }
+    }
+    // a galaxy port's works: Tatooine's, a frontier post (trade.js's galaxyPort), the hold carried in from the map
+    if (!BEFORE) {
+      await page.keyboard.press('Escape');
+      // (the hold saved, then the galaxy loaded afresh: the map's scene let go of, as a visitor's jump there does)
+      await page.evaluate(() => window.__universeDebug.market().flush());
+      await page.waitForTimeout(1500);
+      await page.goto(`${base}/?quality=low&universe=on#/galaxy/tatooine`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+      const ready = await until(page, () => window.__galaxyDebug?.state?.ship && window.__galaxyDebug.state.space?.goals, null, 600000);
+      check(ready, `${size.name}: the galaxy's Tatooine is up`);
+      if (ready) {
+        const goal = await page.evaluate(() => {
+          const d = window.__galaxyDebug;
+          const id = Object.keys(d.state.space.goals).find((k) => !d.state.space.goals[k].into);
+          d.goTo(id);
+          return id;
+        });
+        await until(page, (id) => window.__galaxyDebug.state.at === id, goal, 180000);
+        const chip = page.locator('.galaxy-panel').getByRole('button', { name: /Show the panel/ });
+        if (await chip.waitFor({ timeout: 15000 }).then(() => true, () => false)) await chip.click();
+        const port = page.locator('.galaxy-panel .universe-market-works');
+        const there = await port.waitFor({ state: 'attached', timeout: 120000 }).then(() => true, () => false);
+        const recipes = there ? await port.locator('li[data-recipe]').count() : 0;
+        check(there && recipes > 0, `${size.name}: at ${goal}, Tatooine’s port runs ${recipes} recipes`);
+        if (there) {
+          // (the galaxy's scene drawn first: its camera somewhere, and frames past it. On 2026-12-06 its
+          // flight's camera and speed were NaN on main from the page's load, whatever the ship: not this
+          // lane's, so said, not counted: the picture's port is what's checked)
+          const drawn = await until(page, () => {
+            const d = window.__galaxyDebug;
+            const c = d?.camera?.position;
+            const f = d?.renderer?.info?.render?.frame ?? 0;
+            window.__materialsFrame ??= f;
+            return Boolean(c) && [c.x, c.y, c.z].every(Number.isFinite) && f - window.__materialsFrame > 20;
+          }, null, 60000);
+          console.log(drawn ? `ok   ${size.name}: the galaxy's scene drawn before the picture` : `--   ${size.name}: the galaxy's camera is NaN (main's galaxy flight, not this lane's): the picture's scene is black`);
+          await port.scrollIntoViewIfNeeded();
+          await page.waitForTimeout(800);
+          await page.screenshot({ path: join(OUT, `port-${size.name}.png`) });
+        }
       }
     }
     check(!errors.length, `${size.name}: no page errors${errors.length ? `: ${errors.join(' | ')}` : ''}`);

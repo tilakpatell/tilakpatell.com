@@ -1,5 +1,5 @@
 import { useEconomy } from '../EconomyProvider';
-import { GOODS } from '../market/goods';
+import { GOODS, goodName } from '../market/goods';
 import { WORKS } from '../market/works';
 import { MARKET, CARGO_TAB as CARGO } from '../words';
 import { headOf } from '../../hangar/hangarHead';
@@ -114,7 +114,7 @@ export default function CargoTab({ hold = null, manifest = null, wear = 0, onUse
               return (
                 <li key={j.id} className="fm-job" data-late={left === 0 || undefined}>
                   <GoodIcon good={j.good} size={20} />
-                  <span className="fm-job-what">{MARKET.onJob(j, GOODS[j.good]?.name ?? j.good, left)}</span>
+                  <span className="fm-job-what">{MARKET.onJob(j, goodName(j.good, j.n), left)}</span>
                   {j.pay > 0 && <span className="fm-muted">pays {n(j.pay)} cr</span>}
                   {onFly && (
                     <button type="button" className="fm-chip fm-job-go" onClick={() => onFly(j.to)}>

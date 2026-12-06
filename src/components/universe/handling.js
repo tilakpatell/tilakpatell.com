@@ -85,7 +85,9 @@ export function slide(slip, f0, f, speed, assist, dt, out = [0, 0, 0]) {
   const l2 = v2 - f[2] * along;
   const across2 = l0 * l0 + l1 * l1 + l2 * l2;
   // (how much of the slide is left after the step: none with all of the assist)
-  const keep = Math.exp(-gripOf(assist) * dt);
+  // (at once is none left, whatever the frame: Infinity × a frame of 0 is no number)
+  const grip = gripOf(assist);
+  const keep = grip === Infinity ? 0 : Math.exp(-grip * dt);
   out[0] = l0 * keep;
   out[1] = l1 * keep;
   out[2] = l2 * keep;

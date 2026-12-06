@@ -670,29 +670,37 @@ describe('the ships’ tiers in the wallet', () => {
   const rich = (credits, opts) => fresh({ [PILOT_KEY]: { v: 2, data: { credits } } }, opts);
 
   it('needs the tier before it', () => {
-    const { econ } = rich(5000);
+    const cargo = hold({ coils: 2 });
+    const { econ } = rich(5000, { cargo });
     expect(econ.canBuy(tierItem('falcon', 'engines', 3))).toEqual({ ok: false, why: 'locked:previous' });
     expect(econ.checkout([tierItem('falcon', 'engines', 2), tierItem('falcon', 'engines', 3)]).ok).toBe(true);
     expect(econ.owns('tier:falcon:engines:3')).toBe(true);
-    expect(econ.credits).toBe(2800);
+    // (Mk II's 600, and Mk III's 1,600 less its two drive coils at 136 each, taken from the hold)
+    expect(econ.credits).toBe(5000 - 600 - (1600 - 2 * 136));
+    expect(cargo.took).toEqual([{ coils: 2 }]);
   });
 
-  it('locks Mk IV without its rares, and with no hold at all', () => {
+  it('locks Mk III without its parts, Mk IV without its rares, and with no hold at all', () => {
     const { econ } = rich(20000);
-    econ.checkout([tierItem('rv', 'pulse', 2), tierItem('rv', 'pulse', 3)]);
+    expect(econ.checkout([tierItem('rv', 'pulse', 2), tierItem('rv', 'pulse', 3)])).toMatchObject({ ok: false, why: 'locked:goods' });
+    econ.setCargo(hold({ boards: 2 }));
+    expect(econ.checkout([tierItem('rv', 'pulse', 2), tierItem('rv', 'pulse', 3)]).ok).toBe(true);
     expect(econ.canBuy(tierItem('rv', 'pulse', 4))).toEqual({ ok: false, why: 'locked:goods' });
-    econ.setCargo(hold({ exotic: 1 }));
+    econ.setCargo(hold({ exotic: 1, boards: 3 }));
+    expect(econ.canBuy(tierItem('rv', 'pulse', 4))).toEqual({ ok: false, why: 'locked:goods' });
+    econ.setCargo(hold({ exotic: 2, boards: 2 }));
     expect(econ.canBuy(tierItem('rv', 'pulse', 4))).toEqual({ ok: false, why: 'locked:goods' });
   });
 
-  it('takes the rares from the hold as it buys, once, and only if it all goes through', () => {
-    const cargo = hold({ exotic: 2 });
+  it('takes the rares and the parts from the hold as it buys, once, and only if it all goes through', () => {
+    const cargo = hold({ exotic: 2, boards: 5 });
     const { econ } = rich(20000, { cargo });
     econ.checkout([tierItem('rv', 'pulse', 2), tierItem('rv', 'pulse', 3)]);
+    expect(cargo.took).toEqual([{ boards: 2 }]);
     expect(econ.checkout([tierItem('rv', 'pulse', 4), tierItem('rv', 'pulse', 5)]).ok).toBe(false);
-    expect(cargo.took).toEqual([]);
+    expect(cargo.took).toEqual([{ boards: 2 }]);
     expect(econ.checkout([tierItem('rv', 'pulse', 4)]).ok).toBe(true);
-    expect(cargo.took).toEqual([{ exotic: 2 }]);
+    expect(cargo.took).toEqual([{ boards: 2 }, { exotic: 2, boards: 3 }]);
     expect(econ.owns('tier:rv:pulse:4')).toBe(true);
   });
 
