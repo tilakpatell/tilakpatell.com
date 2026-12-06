@@ -109,7 +109,8 @@ import { device, pixelRatio, quality as qualityNow } from '../../lib/device';
 import { stepAt } from './qualityStep';
 import { borrow } from './borrow';
 import { CHASE, DIVE_MS, FOV, camFollowK, chaseDist, cover, cameraFrom, focusPose, overviewPose, poseAt, startFlight, worldPos } from './flight';
-import { catchUp } from './handling';
+import { GLANCE, catchUp, glanceShip } from './handling';
+import { scrapeK, scrapeSound } from './scrapeSound';
 import { easeOpen, sameOpen } from './openPart';
 import { layoutSceneLabels } from './sceneLabels';
 import { BELT, BODIES, ORDER, POSITIONS, REACH, RIM, RING, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
@@ -1017,7 +1018,7 @@ export async function create(canvas, ctx) {
   // stopped it in open space and let it through the plating.
   const NO_HULLS = [];
   const heldNow = [];
-  const keepOut = createKeepOut({ radius: SHIP.radius, crash: SHIP.crash, mass: SHIP.mass, velocity: shipVelocity });
+  const keepOut = createKeepOut({ radius: SHIP.radius, crash: SHIP.crash, mass: SHIP.mass, velocity: shipVelocity, meet: glanceShip, quiet: GLANCE.quiet }); // (a glance off a hull, as off a world: handling.js)
   const bigHulls = () => {
     heldNow.length = 0;
     const piece = pieces.shapes;
@@ -1454,6 +1455,7 @@ export async function create(canvas, ctx) {
   let t0 = performance.now();
   let engine = null;
   let well = null; // the Maw's hum, while it has you
+  let scraper = null; // the rasp of scraping along something (scrapeSound.js), from the first scrape
   let roar = null; // the air roaring past, on the way in (sounds.js's entrySound)
   const quietRoar = () => {
     roar?.stop();
@@ -2336,6 +2338,8 @@ export async function create(canvas, ctx) {
       engine = null;
       well?.stop();
       well = null;
+      scraper?.stop();
+      scraper = null;
       quietRoar();
     }
     if (state.model) {
@@ -3393,7 +3397,7 @@ export async function create(canvas, ctx) {
   let rockSaidAt = -1e9;
   const rockMap = new THREE.Vector3();
   const rockShip = new THREE.Vector3();
-  const rocksHit = (from, to, t) => {
+  const rocksHit = (from, to, t, dt) => {
     for (const f of rockFields) {
       const gone = smashed.get(f.id);
       for (const [i, back] of gone) {
@@ -3402,7 +3406,6 @@ export async function create(canvas, ctx) {
         f.field.show(i);
       }
     }
-    if (state.clock < rockCool || Math.abs(to.speed) < 2) return;
     let hit = null;
     for (const f of rockFields) {
       let a;
@@ -3423,6 +3426,16 @@ export async function create(canvas, ctx) {
     if (!hit) return;
     const { f } = hit;
     const o = f.grid.rocks[hit.i];
+    const speed = Math.abs(to.speed);
+    // at the boost or under, a rock bigger than the ship is a solid it glances off, as off a
+    // world (handling.js's glanceShip): told once as it meets it, and pressed
+    // against it (mining at its face, say) it's neither a bump nor a cost
+    if (speed <= ROCK_HIT.fast && o.r >= ROCK_HIT.breaks) {
+      rockMeet(f, o, `${f.id}:${hit.i}`, from, t, dt);
+      return;
+    }
+    // (a small rock at the boost or under breaks with a bump, as every rock once did; not at a crawl)
+    if (state.clock < rockCool || speed < 2) return;
     f.field.hide(hit.i);
     smashed.get(f.id).set(hit.i, state.clock + ROCK_HIT.gone);
     rockCool = state.clock + ROCK_HIT.cool;
@@ -3436,7 +3449,6 @@ export async function create(canvas, ctx) {
     }
     rockShip.set(from.x + (to.x - from.x) * hit.t, from.y + (to.y - from.y) * hit.t, from.z + (to.z - from.z) * hit.t);
     pops.hit({ point: rockMap.clone(), normal: popDir.copy(rockShip).sub(rockMap).normalize(), radius: o.r * 1.6 });
-    const speed = Math.abs(to.speed);
     const damage = rockDamage(speed, o.r);
     if (damage <= 0) {
       // (as hard as the law's full at the speed a rock starts to hurt)
@@ -3455,6 +3467,34 @@ export async function create(canvas, ctx) {
       rockSaidAt = state.clock;
       emit({ type: 'event', id: 'rock' });
     }
+  };
+
+  // A rock met at the boost or under: the ship put against its face, out
+  // along the line from its middle (in the field's own frame, the belt's
+  // turning or the debris's drift, and back to the map's), and glanced off it
+  const rockAt = new THREE.Vector3();
+  const rockOut = new THREE.Vector3();
+  const rockMeet = (f, o, key, from, t, dt) => {
+    const s = state.ship;
+    const local = (p) => (f.ring ? toBelt(p, t * f.spin) : ((d) => ({ x: p.x - d.x, y: p.y - d.y, z: p.z - d.z }))(DEBRIS_DRIFT(t)));
+    const back = (p) => (f.ring ? toBelt(p, -t * f.spin) : ((d) => ({ x: p.x + d.x, y: p.y + d.y, z: p.z + d.z }))(DEBRIS_DRIFT(t)));
+    const me = local(s);
+    const dx = me.x - o.x;
+    const dy = me.y - o.y;
+    const dz = me.z - o.z;
+    const d = Math.hypot(dx, dy, dz) || 1;
+    const reach = o.r + SHIP.radius;
+    const mid = back(o);
+    const on = back({ x: o.x + (dx / d) * reach, y: o.y + (dy / d) * reach, z: o.z + (dz / d) * reach });
+    rockAt.set(on.x, on.y, on.z);
+    rockOut.set(on.x - mid.x, on.y - mid.y, on.z - mid.z).normalize();
+    const pressed = from.touch === key;
+    const m = glanceShip({ ...s, x: on.x, y: on.y, z: on.z }, rockOut.toArray(), { pressed, dt });
+    state.ship = { ...m.ship, touch: key };
+    if (pressed || m.into <= GLANCE.quiet) return;
+    const force = m.into * SHIP.mass;
+    bumped(force, rockAt.clone(), rockOut.clone());
+    emit({ type: 'bump', id: 'rock', hard: m.into > SHIP.crash * 0.55, speed: m.into, force });
   };
 
   // The ship's way this frame swept against every other small ship
@@ -4507,19 +4547,24 @@ export async function create(canvas, ctx) {
       : gunTake
       ? { ship: gunPullAt(gunTake.path, (gunTake.t += dt)), events: [] }
       : step(state.ship, input, dt * state.catchUp, held.length ? solidsNow.filter(notHeld) : solidsNow, state.flySpace); // (the wall clock's time on a slow device: handling.js)
-    const steppedRaw = held.length ? keepOut(state.ship, steppedFree, held, stepEvents) : steppedFree;
+    const steppedRaw = held.length ? keepOut(state.ship, steppedFree, held, stepEvents, dt * state.catchUp) : steppedFree;
     if (state.point) state.point = pointStep(state.point, steppedRaw, dt * state.catchUp); // (a drag's aim, less what it turned)
     const stepped = powers.afterStep(steppedRaw, dt); // (Han's corkscrew: its sidestep)
     // what pulls it (pullScene.js: the Maw, the Maelstrom's beam, the Rift's grab); held at a pose, nothing: every frame measured the same
     const ship = pulls.step(stepped, { boost: Boolean(input.boost), dt, now: state.clock, off: state.held || Boolean(state.jump || crossing || gunTake) });
     if (!state.held) state.ship = ship;
-    // (scraping along something it's up against: a little shake, its first touch the bump's own jolt; handling.js's glance)
-    if (ship.touch && !reduced && Math.abs(ship.speed) > 0.3) state.shake = Math.max(state.shake, SCRAPE_SHAKE);
     state.pull = pulls.k;
     burning(pulls.heat, dt);
     // into a rock (rockHits.js): a bump at the boost or under, the shields
     // past it
-    if (!state.jump && !state.held && !gunTake) rocksHit(before, ship, t);
+    if (!state.jump && !state.held && !gunTake) rocksHit(before, ship, t, dt * state.catchUp);
+    // scraping along something it's up against (a world, a station, a hull,
+    // a rock: the ship's `touch`): its rasp, louder the faster it slides, and
+    // a little shake; its first touch is the bump's own jolt (handling.js's glance)
+    const scrape = scrapeK(state.ship, SHIP.cruise);
+    if (scrape && !scraper && engine) scraper = scrapeSound();
+    scraper?.set(scrape);
+    if (scrape && !reduced && Math.abs(state.ship.speed) > 0.3) state.shake = Math.max(state.shake, SCRAPE_SHAKE);
     for (const e of stepEvents) {
       // into a gate (the way into a galaxy far, far away): not a crash nor a
       // bump, but through (the page jumps you to lightspeed)
@@ -5259,6 +5304,7 @@ export async function create(canvas, ctx) {
     if (state.dive?.generated) moving = landing.ride(dt, t);
     else if (flying() && !state.dive && !props.frozen) moving = onFoot() ? footFrame(dt, t) : fly(feel.step(dt), t); // (slowed a moment by a hitstop)
     else if (onFoot()) footFrame(0, t); // (frozen: held where it is)
+    if (onFoot() || !flying() || state.dive || props.frozen || state.crash) scraper?.set(0); // (no rasp but while it flies and scrapes)
     if (flying() && (!state.dive || state.dive.generated) && !onFoot()) follow(dt);
     // somewhere to land and step out: a planet you're at (not a station)
     const landable = flying() && !onFoot() && !state.crash && !state.dive && state.at && byId(state.at)?.kind !== 'core' && !byId(state.at)?.portal ? state.at : null; // (not a station, nor the gate into the galaxy)
@@ -6624,6 +6670,7 @@ export async function create(canvas, ctx) {
       window.removeEventListener('tp:looks', onLooks);
       engine?.stop();
       well?.stop();
+      scraper?.stop();
       quietRoar();
       infall?.dispose();
       foot.dispose();
