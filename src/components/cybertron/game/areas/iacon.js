@@ -86,7 +86,9 @@ const METRO_GATES = [
   { x: 200, z: 150, r: 14 },
 ];
 
-const wave = (n, z, spread = 70) => Array.from({ length: n }, (_, i) => ({ kind: 'trooper', x: (i - (n - 1) / 2) * (spread / n) * 2, z: z + (i % 2) * 14 }));
+// a wave through the gate: abreast between its pylons (32 m either side of
+// the middle), in two ranks
+const wave = (n, z, spread = 34) => Array.from({ length: n }, (_, i) => ({ kind: 'trooper', x: (i - (n - 1) / 2) * (spread / n) * 2, z: z + (i % 2) * 14 }));
 
 export const IACON = {
   id: 'iacon',
@@ -199,10 +201,10 @@ export const IACON = {
       achievement: 'cyHoldGates',
       steps: [
         { type: 'talk', target: 'grimlock', text: 'Talk to Grimlock at the gate' },
-        { type: 'reach', at: { x: 0, z: 300, r: 45 }, text: 'Get to the barricades' },
+        { type: 'reach', at: { x: 0, z: 300, r: 45, label: 'The barricades' }, text: 'Get to the barricades' },
         { type: 'clear', count: 4, spawn: wave(4, 395), text: 'Hold the gate: the first wave' },
-        { type: 'clear', count: 4, spawn: wave(4, 400, 90), text: 'Hold the gate: the second wave' },
-        { type: 'clear', count: 5, spawn: [...wave(4, 400, 110), { kind: 'barricade', x: 0, z: 425 }], text: 'Hold the gate: the last wave, and Barricade' },
+        { type: 'clear', count: 4, spawn: wave(4, 402, 30), text: 'Hold the gate: the second wave' },
+        { type: 'clear', count: 5, spawn: [...wave(4, 392, 34), { kind: 'barricade', x: 0, z: 415 }], text: 'Hold the gate: the last wave, and Barricade' },
         { type: 'talk', target: 'grimlock', text: 'Tell Grimlock the gate is held' },
       ],
     },
@@ -224,7 +226,7 @@ export const IACON = {
       achievement: 'cyMetroplex',
       steps: [
         { type: 'talk', target: 'jetfire', text: 'Talk to Jetfire at the pad' },
-        { type: 'transform', to: 'vehicle', text: 'Transform (Q)' },
+        { type: 'transform', to: 'vehicle', text: 'Transform into the truck' },
         { type: 'drive', gates: METRO_GATES, within: 70, text: "Drive through Metroplex's beacons in order" },
         { type: 'talk', target: 'jetfire', text: 'Metroplex is awake: back to Jetfire' },
       ],
@@ -237,9 +239,9 @@ export const IACON = {
       achievement: 'cyMegatron',
       steps: [
         { type: 'talk', target: 'zeta', text: 'Talk to Zeta Prime in the plaza' },
-        { type: 'reach', at: { x: PAD.x, z: PAD.z, r: 55 }, text: 'Get to the space bridge' },
+        { type: 'reach', at: { x: PAD.x, z: PAD.z, r: 55, label: 'The space bridge' }, text: 'Get to the space bridge' },
         { type: 'clear', count: 6, spawn: wave(6, -60, 60).map((e) => ({ ...e, x: e.x - 300 })), text: 'Clear the troopers off the pad' },
-        { type: 'defeat', target: 'megatron', spawn: [{ kind: 'megatron', id: 'megatron', x: -300, z: -40 }], text: 'Drive off Megatron' },
+        { type: 'defeat', target: 'megatron', spawn: [{ kind: 'megatron', id: 'megatron', x: -300, z: -62 }], text: 'Drive off Megatron' },
         { type: 'talk', target: 'zeta', text: 'Tell Zeta Prime the bridge is safe' },
       ],
     },
@@ -252,7 +254,7 @@ export const IACON = {
       say: 'Megatron is gone, but Shockwave slipped into the Hall while we fought. He is after the Matrix of Leadership. Optimus, it must not leave Iacon.',
       steps: [
         { type: 'talk', target: 'zeta', text: 'Talk to Zeta Prime' },
-        { type: 'reach', at: { x: 0, z: -330, r: 34 }, text: 'Get to the Hall of Records' },
+        { type: 'reach', at: { x: 0, z: -330, r: 34, label: 'The Hall of Records' }, text: 'Get to the Hall of Records' },
         { type: 'defeat', target: 'shockwave', spawn: [{ kind: 'shockwave', id: 'shockwave', x: 30, z: -340 }], text: 'Stop Shockwave' },
         { type: 'collect', kind: 'matrix', count: 1, text: 'Take up the Matrix' },
         { type: 'talk', target: 'zeta', text: 'Bring the Matrix to Zeta Prime' },

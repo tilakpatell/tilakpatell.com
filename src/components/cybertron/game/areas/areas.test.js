@@ -73,6 +73,19 @@ describe.each(Object.values(AREAS))('$name', (area) => {
     }
   });
 
+  it('brings every Decepticon in on open ground, not on a roof or in a wall', () => {
+    const B = area.bounds;
+    for (const m of MISSIONS)
+      for (const st of m.steps) {
+        if ((st.area ?? m.area) !== area.id) continue;
+        for (const e of st.spawn ?? []) {
+          const r = ENEMY_KINDS[e.kind].r;
+          expect(e.x > B.minX + r && e.x < B.maxX - r && e.z > B.minZ + r && e.z < B.maxZ - r, `${m.id}: ${e.kind} at ${e.x},${e.z}`).toBe(true);
+          expect(clearAt(world, e.x, e.z, r + 0.5), `${m.id}: ${e.kind} at ${e.x},${e.z}`).toBe(true);
+        }
+      }
+  });
+
   it('keeps people and pickups out of the walls', () => {
     for (const p of area.people) expect(clearAt(world, p.x, p.z, ROBOT.radius), `${p.id}`).toBe(true);
     for (const k of area.pickups) expect(clearAt(world, k.x, k.z, 0.5), `${k.id}`).toBe(true);
@@ -88,4 +101,20 @@ it('names every mission once, each with an achievement', () => {
   const ids = MISSIONS.map((m) => m.id);
   expect(new Set(ids).size).toBe(ids.length);
   for (const m of MISSIONS) expect(m.achievement, m.id).toBeTruthy();
+});
+
+// (the keys are the guide's to say, and a phone or a pad has none)
+it('names no key in a step', () => {
+  for (const m of MISSIONS) for (const st of m.steps) expect(st.text, m.id).not.toMatch(/\((?:[A-Z]|Space|Shift)\)/);
+});
+
+it('has enough lying about for every step that collects', () => {
+  for (const m of MISSIONS)
+    for (const st of m.steps) {
+      if (st.type !== 'collect') continue;
+      const there = AREAS[st.area ?? m.area].pickups.filter((k) => (!st.kind || k.kind === st.kind) && (!k.mission || k.mission === m.id));
+      expect(there.length, `${m.id}: ${st.text}`).toBeGreaterThanOrEqual(st.count);
+      // (what may be taken before the step is put back as it starts)
+      if (there.some((k) => !k.mission)) expect(st.reset, `${m.id}: ${st.text}`).toBe(st.kind);
+    }
 });

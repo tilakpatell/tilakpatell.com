@@ -554,3 +554,19 @@ describe('missions', () => {
     expect(available(area, ms).map((m) => m.id)).toEqual(['later']);
   });
 });
+
+describe('a Decepticon with a wall in the way', () => {
+  it('goes round it rather than pressing on it', () => {
+    // (dead ahead of the middle of a wall's face: nothing to slide it off)
+    const world = buildWorld({ id: 't', solids: [{ kind: 'box', x: 0, z: 0, hw: 14, hd: 5, top: 40 }], bounds: { minX: -200, maxX: 200, minZ: -200, maxZ: 200 } });
+    const p = { ...newPlayer({ spawn: { x: 0, z: -90 } }), grounded: true };
+    const e = newEnemy('trooper', 0, 12);
+    let seen = false;
+    // (within what it remembers of him: its guess gone, it holds and scans)
+    for (let f = 0; f < 60 * 6 && !seen; f++) {
+      stepEnemies([e], p, 1 / 60, world, () => 0.5);
+      seen = segmentClear(world, e.x, e.y + 5, e.z, p.x, p.y + 5, p.z);
+    }
+    expect(seen).toBe(true);
+  });
+});

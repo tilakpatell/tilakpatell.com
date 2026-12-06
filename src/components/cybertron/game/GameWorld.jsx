@@ -31,7 +31,7 @@ import { debugOn, debugPanel } from '../../../lib/debugPanel';
 // Without 3D it isn't drawn at all, and the page shows what it showed
 // before (`fallback`).
 
-const KEPT = 'tp-cybertron-world'; // { done: [mission ids], area }
+const KEPT = 'tp-cybertron-world'; // sim.keep(): { done: [mission ids], area, active, step, energon }
 const LOOK = 0.0024; // radians a pixel of mouse
 
 const KEYS = {
@@ -88,7 +88,8 @@ function World({ gl, setGl, side }) {
   if (!sim.current) {
     // (where you were, or your side's capital the first time)
     const area = AREAS[kept.current.area] ? kept.current.area : SIDES[side]?.area ?? 'iacon';
-    sim.current = createSim({ area, done: Array.isArray(kept.current.done) ? kept.current.done.filter((d) => typeof d === 'string') : [] });
+    // (and the mission that was on, at the step it had reached, and his energon: sim.js checks them)
+    sim.current = createSim({ area, done: Array.isArray(kept.current.done) ? kept.current.done.filter((d) => typeof d === 'string') : [], active: kept.current.active, step: kept.current.step, energon: kept.current.energon });
   }
   const ctl = useRef({ held: new Set(), edges: new Set(), view: { yaw: 0, pitch: -0.12, zoom: 1, firing: false }, lastLook: -1e9, mouseFire: false, stick: { x: 0, y: 0 }, look: null, pad: null });
   // (in development, #…?autoplay starts it playing, for screenshots)
@@ -170,7 +171,7 @@ function World({ gl, setGl, side }) {
   // keeping what's been done
   const save = useCallback(() => {
     const s = sim.current;
-    local.set(KEPT, { done: s.missions.done, area: s.area.id });
+    local.set(KEPT, s.keep());
   }, []);
 
   // ── input ──
@@ -369,6 +370,9 @@ function World({ gl, setGl, side }) {
       const moveZ = fz * mz - fy * mx;
       const edge = (k) => c.edges.has(k);
       const firing = playing && (held.has('fire') || c.mouseFire || c.touchFire || !!pad?.rt);
+      // (a bridge being crossed: the world holds until the far side is drawn,
+      // so nothing there fires on him through the light)
+      const held2 = crossing.current;
       const input = {
         moveX,
         moveZ,
@@ -386,15 +390,15 @@ function World({ gl, setGl, side }) {
       };
       c.touchJump = false;
       c.touchShift = false;
-      if (edge('missions')) setList((v) => !v);
-      if (edge('view')) turnView();
+      if (edge('missions') || (pad?.start && !c.pad?.start)) setList((v) => !v);
+      if (edge('view') || (pad?.up && !c.pad?.up)) turnView();
       const wantUse = edge('use') || (pad?.x && !c.pad?.x) || c.touchUse;
       c.touchUse = false;
       c.pad = pad;
       c.edges.clear();
       // (a ram or a kill holds the game a moment: the feel's hitstop, by its dt)
-      const events = s.step(input, a.feel ? a.feel.step(dt) : dt);
-      if (wantUse) events.push(...s.use());
+      const events = held2 ? [] : s.step(input, a.feel ? a.feel.step(dt) : dt);
+      if (wantUse && !held2) events.push(...s.use());
       // what it sounds like
       const snd = sounds.current;
       for (const e of events) {
@@ -409,23 +413,48 @@ function World({ gl, setGl, side }) {
         }
         else if (e.type === 'kill') snd?.boom(e.boss);
         else if (e.type === 'transform') snd?.transform();
-        else if (e.type === 'pickup') snd?.pickup();
+        else if (e.type === 'pickup') {
+          snd?.pickup();
+          save(); // (his energon, kept)
+        } else if (e.type === 'step') {
+          snd?.step();
+          save(); // (the mission's place, kept)
+        }
         else if (e.type === 'jump') snd?.jump();
         // a wall, or the ground from a height: a thud by how hard, a puff, a jolt
         else if (e.type === 'bump') a.knock?.(e.force, [e.x, e.y, e.z]);
         else if (e.type === 'land') a.knock?.(e.force, [p.x, p.y + 0.3, p.z]);
-        else if (e.type === 'start') setToast({ title: e.title, text: 'Mission started' });
-        else if (e.type === 'failed') setToast({ title: 'Out of time', text: 'The step starts over' });
+        else if (e.type === 'start') {
+          snd?.start();
+          setToast({ title: e.title, text: 'Mission started' });
+          save();
+        } else if (e.type === 'gate') snd?.gate();
+        else if (e.type === 'talk') snd?.talk();
+        else if (e.type === 'respawn') snd?.up();
+        else if (e.type === 'failed') {
+          snd?.failed();
+          setToast({ title: 'Out of time', text: 'The step starts over' });
+        }
         else if (e.type === 'complete') {
           snd?.done();
           if (e.id === 'wake-metroplex') snd?.boss(); // (Metroplex, waking on the skyline)
           if (e.achievement) unlock(e.achievement);
           setToast({ title: e.title, text: 'Mission complete', long: true });
           save();
-        } else if (e.type === 'dead') setToast({ title: 'Down', text: 'Back on your feet in a moment' });
+        } else if (e.type === 'dead') {
+          snd?.down();
+          setToast({ title: 'Down', text: 'Back on your feet in a moment' });
+        }
         else if (e.type === 'exit' && s.exit) cross(s.exit.to, s.exit.at);
       }
       if (s.exit && !crossing.current) cross(s.exit.to, s.exit.at);
+      // (the last ten seconds of a step against the clock, counted aloud; the boost as it comes in)
+      const left = s.missions.active && s.missions.timer > 0 && s.missions.timer <= 10 ? Math.ceil(s.missions.timer) : 0;
+      if (left && left !== c.left) snd?.tick();
+      c.left = left;
+      const boosting = input.boost && p.mode === 'vehicle' && p.boost > 0 && input.throttle > 0;
+      if (boosting && !c.boosting) snd?.boost();
+      c.boosting = boosting;
       snd?.engine({ speed: p.mode === 'vehicle' ? Math.abs(p.speed) / 40 : Math.hypot(p.vx, p.vz) / 30, robot: p.mode === 'robot', boost: input.boost && p.mode === 'vehicle' && p.boost > 0, on: playing });
       a.events(events);
       const h = s.hud();
@@ -516,6 +545,7 @@ function World({ gl, setGl, side }) {
               <>
                 <p className="cyw-mission-title">{hud.mission.title}</p>
                 <p className="cyw-mission-text">
+                  {hud.mission.place && <span className="cyw-place">In {hud.mission.place} · </span>}
                   {hud.mission.text}
                   {hud.mission.count && <span className="cyw-count"> {hud.mission.count}</span>}
                   {hud.mission.timer !== null && <span className="cyw-timer"> {Math.ceil(hud.mission.timer)}s</span>}

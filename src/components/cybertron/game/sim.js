@@ -4,14 +4,15 @@
 // steps it every frame with the controls' input and scene.js draws it; it
 // knows nothing of either.
 //
-//   createSim({ area, spawn, done }) → sim
+//   createSim({ area, spawn, done, active, step, energon }) → sim
+//   sim.keep() → what a visit keeps  (the same names, for the next createSim)
 //   sim.step(input, dt) → events     (move, fight, pick up, count)
 //   sim.use() → what happened        (talk, or go through a bridge)
 //   sim.enter(areaId, spawnId)       (a bridge's other side)
 
-import { AREAS, MISSIONS, areaOf } from './areas';
+import { AREAS, MISSIONS, areaOf, wayTo } from './areas';
 import { createTokens } from '../../../lib/ai/squad';
-import { ENEMY_KINDS, MEND, available, buildWorld, damage, feedMission, fire, hurtEnemy, newEnemy, newMissions, newPlayer, startMission, stepEnemies, stepPickups, stepPlayer, stepShots, nearby } from './rules';
+import { ENEMY_KINDS, MEND, ROBOT, available, buildWorld, damage, feedMission, fire, hurtEnemy, newEnemy, newMissions, newPlayer, startMission, stepEnemies, stepPickups, stepPlayer, stepShots, nearby } from './rules';
 
 const SHOTS_AT_ONCE = 3; // Decepticons firing at Optimus at once, at most (the rest close in and strafe)
 
@@ -25,9 +26,17 @@ const MODEL = {
 
 const RESPAWN = 3; // seconds down before Optimus is back on his feet
 
-export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], rand = Math.random } = {}) {
+export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], active = null, step: at = 0, energon = 0, rand = Math.random } = {}) {
   const missions = newMissions();
   missions.done.push(...done);
+  // (a mission that was on when the last visit ended: back at the start of
+  // its step; one that is gone, done or past its end is taken as none)
+  const was = MISSIONS.find((m) => m.id === active && !done.includes(m.id));
+  if (was && Number.isInteger(at) && at >= 0 && at < was.steps.length) {
+    missions.active = was.id;
+    missions.step = at;
+    missions.timer = was.steps[at].within ?? 0;
+  }
   const sim = {
     area: null,
     world: null,
@@ -41,6 +50,7 @@ export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], 
     near: null, // what E would do here
     exit: null, // a bridge stepped into: { to, at } until the page takes you through
     down: 0, // seconds left lying there after being shot down
+    rally: null, // where he gets back up: where the step being played here began
     clock: 0,
     kills: 0,
     lines: {}, // which of each person's lines is next
@@ -52,24 +62,43 @@ export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], 
     return m ? m.steps[missions.step] ?? null : null;
   };
 
-  // A step's Decepticons, and its energon put back, as it starts (if it's
-  // played here)
-  const begin = (step) => {
+  const here = (step) => {
     const m = missionOf(missions.active);
-    if (!step || !m || (step.area ?? m.area) !== sim.area.id) return;
-    if (step.reset) for (const k of sim.pickups) if (k.kind === step.reset) k.taken = false;
+    return Boolean(step && m && (step.area ?? m.area) === sim.area.id);
+  };
+  // what a step collects, put back (as it starts, and when its time runs out)
+  const putBack = (step) => {
+    if (here(step) && step.reset) for (const k of sim.pickups) if (k.kind === step.reset) k.taken = false;
+  };
+  // A step's Decepticons, and its energon put back, as it starts (if it's
+  // played here). `from`: how many of them are down already (a step come
+  // back to through a bridge brings back only the ones still to fight)
+  const begin = (step, from = 0) => {
+    if (!here(step)) return;
+    putBack(step);
+    const p = sim.player;
+    sim.rally = { x: p.x, z: p.z, yaw: p.yaw };
     for (const [i, e] of (step.spawn ?? []).entries()) {
+      if (i < from) continue;
       const models = sim.area.foes?.[e.kind] ?? MODEL[sim.area.era]?.[e.kind] ?? [e.kind];
       const enemy = newEnemy(e.kind, e.x, e.z, { id: e.id ?? `${missions.active}-${missions.step}-${i}`, model: models[i % models.length] });
-      enemy.y = sim.world.floorAt(e.x, e.z, 50, 60);
+      enemy.y = sim.world.floorAt(e.x, e.z, ROBOT.step, ROBOT.step);
       sim.enemies.push(enemy);
     }
+  };
+  // a fight being had here: its bridge is not driven into by the way
+  const fighting = () => {
+    const step = currentStep();
+    return here(step) && (step.type === 'clear' || step.type === 'defeat') && sim.enemies.some((e) => !e.dead);
   };
 
   const feed = (event, out) => {
     const r = feedMission(missions, ALL, { ...event, area: sim.area.id });
     if (r.gate !== undefined) out.push({ type: 'gate', i: r.gate });
-    if (r.failed) out.push({ type: 'failed' });
+    if (r.failed) {
+      out.push({ type: 'failed' });
+      putBack(currentStep());
+    }
     if (r.completed) {
       const m = missionOf(r.completed);
       out.push({ type: 'complete', id: r.completed, title: m?.title, achievement: m?.achievement });
@@ -97,11 +126,23 @@ export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], 
     sim.pickups = area.pickups.map((k) => ({ ...k, taken: false }));
     sim.talk = null;
     sim.exit = null;
-    // a step already under way here: its Decepticons come back
-    begin(currentStep());
+    sim.rally = null;
+    // a step that was to come here is done by being here, however he came
+    // (the bridge says so as it is stepped into; a visit that starts here,
+    // or a side picked on the card, has no bridge to say it)
+    const due = currentStep();
+    if (due?.type === 'exit' && due.to === id) {
+      const r = feedMission(missions, ALL, { type: 'exit', to: id });
+      if (r.advanced && !r.completed) return begin(r.step);
+    }
+    // a step already under way here: its Decepticons come back, the ones
+    // not yet down
+    const step = currentStep();
+    begin(step, step?.type === 'clear' ? missions.count : 0);
   };
 
   sim.enter(areaId, spawn);
+  if (Number.isInteger(energon) && energon > 0) sim.player.energon = energon;
 
   const targets = () => sim.enemies.filter((e) => !e.dead);
   const playerTarget = () => ({ id: 'player', x: sim.player.x, y: sim.player.y, z: sim.player.z, r: sim.player.mode === 'vehicle' ? 2.6 : 1.4, h: sim.player.mode === 'vehicle' ? 4 : 9.5, dead: sim.player.dead });
@@ -113,8 +154,9 @@ export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], 
     if (p.dead) {
       sim.down -= dt;
       if (sim.down <= 0) {
-        // back up where the area starts, mended
-        const at = sim.area.spawn;
+        // back up, mended: where the step he was on began if it is played
+        // here (the fight is not walked back to), else where the area starts
+        const at = (here(currentStep()) && sim.rally) || sim.area.spawn;
         Object.assign(p, newPlayer(sim.area, at), { energon: p.energon });
         p.y = sim.world.floorAt(at.x, at.z, 50, 60);
         out.push({ type: 'respawn' });
@@ -161,8 +203,10 @@ export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], 
     // the dead fall and go after a while
     for (const e of sim.enemies) if (e.dead) e.gone = (e.gone ?? 0) + dt;
     sim.enemies = sim.enemies.filter((e) => !e.dead || e.gone < 6);
-    // energon (and a relic, while its mission is on)
-    const live = sim.pickups.filter((k) => !k.mission || k.mission === missions.active);
+    // energon (and a mission's own thing, the Matrix or a relic, once it is
+    // the step to take it: walked over in the fight before, it stays put)
+    const now = currentStep();
+    const live = sim.pickups.filter((k) => !k.mission || (k.mission === missions.active && now?.type === 'collect' && (!now.kind || now.kind === k.kind)));
     for (const id of stepPickups(live, p)) {
       const k = sim.pickups.find((x) => x.id === id);
       if (k.kind === 'energon' || k.kind === 'crystal') {
@@ -177,7 +221,7 @@ export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], 
     feed({ type: 'tick', dt }, out);
     // what E does here; a bridge driven into goes at once
     sim.near = nearby(p, sim.area);
-    if (sim.near?.type === 'exit' && p.mode === 'vehicle' && !sim.exit) {
+    if (sim.near?.type === 'exit' && p.mode === 'vehicle' && !sim.exit && !fighting()) {
       const x = sim.area.exits.find((e) => e.id === sim.near.id);
       sim.exit = { to: x.to, at: x.at };
       out.push({ type: 'exit', to: x.to });
@@ -230,33 +274,48 @@ export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], 
     const m = missionOf(missions.active);
     const step = m ? m.steps[missions.step] : null;
     let target = null;
-    if (step) {
-      const here = (step.area ?? m.area) === sim.area.id;
-      if (!here) {
-        // the way back to where it's played: the nearest bridge there
-        const x = sim.area.exits.find((e) => e.to === (step.area ?? m.area)) ?? sim.area.exits[0];
+    const p = sim.player;
+    const far = (a) => Math.hypot(a.x - p.x, a.z - p.z);
+    const offers = missions.active
+      ? []
+      : available({ missions: MISSIONS.filter((x) => x.from === sim.area.id) }, missions)
+          .map((o) => ({ o, who: sim.area.people.find((q) => q.id === o.giver) }))
+          .filter((x) => x.who)
+          .sort((a, b) => far(a.who) - far(b.who));
+    const place = step && !here(step) ? AREAS[step.area ?? m.area].name : null;
+    if (!step) {
+      // nothing on: whoever is nearest with a mission to give; none here,
+      // the bridge toward the nearest place that has one
+      if (offers.length) target = { x: offers[0].who.x, z: offers[0].who.z, label: offers[0].who.name, offer: true };
+      else {
+        const open = available({ missions: MISSIONS }, missions);
+        const x = open.map((o) => wayTo(sim.area.id, o.from)).find(Boolean);
+        target = x ? { x: x.x, z: x.z, label: x.label } : null;
+      }
+    } else {
+      if (place) {
+        // the way back to where it's played: the bridge to take, however
+        // many there are between (none goes to the other side's capital)
+        const x = wayTo(sim.area.id, step.area ?? m.area);
         target = x ? { x: x.x, z: x.z, label: x.label } : null;
       } else if (step.type === 'talk') {
         const who = sim.area.people.find((q) => q.id === step.target);
         target = who ? { x: who.x, z: who.z, label: who.name } : null;
-      } else if (step.type === 'reach') target = { ...step.at, label: step.text };
-      else if (step.type === 'drive') target = step.gates[missions.count] ? { ...step.gates[missions.count], label: `Beacon ${missions.count + 1} of ${step.gates.length}` } : null;
+      } else if (step.type === 'reach') target = { ...step.at, label: step.at.label ?? step.text };
+      else if (step.type === 'drive') target = step.gates[missions.count] ? { ...step.gates[missions.count], label: `${step.gate ?? 'Beacon'} ${missions.count + 1} of ${step.gates.length}` } : null;
       else if (step.type === 'exit') {
         const x = sim.area.exits.find((e) => e.to === step.to);
         target = x ? { x: x.x, z: x.z, label: x.label } : null;
       } else if (step.type === 'collect') {
-        const p = sim.player;
         const left = sim.pickups.filter((k) => !k.taken && (!step.kind || k.kind === step.kind) && (!k.mission || k.mission === m.id));
-        const best = left.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+        const best = left.sort((a, b) => far(a) - far(b))[0];
         target = best ? { x: best.x, z: best.z, label: best.kind === 'matrix' ? 'The Matrix' : best.kind === 'relic' ? 'The relic' : 'Energon' } : null;
       } else if (step.type === 'clear' || step.type === 'defeat') {
-        const p = sim.player;
-        const best = sim.enemies.filter((e) => !e.dead).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0];
+        const best = sim.enemies.filter((e) => !e.dead).sort((a, b) => far(a) - far(b))[0];
         target = best ? { x: best.x, z: best.z, label: ENEMY_KINDS[best.kind]?.name ?? 'Decepticon', foe: true } : null;
       }
     }
     const count = step && (step.type === 'collect' || step.type === 'clear') ? `${missions.count}/${step.count}` : step?.type === 'drive' ? `${missions.count}/${step.gates.length}` : null;
-    const offers = available({ missions: MISSIONS.filter((x) => x.from === sim.area.id) }, missions);
     const boss = sim.enemies.find((e) => e.boss && !e.dead);
     return {
       area: sim.area.name,
@@ -266,16 +325,21 @@ export function createSim({ area: areaId = 'iacon', spawn = 'start', done = [], 
       boost: sim.player.boost,
       energon: sim.player.energon,
       down: sim.player.dead,
-      mission: m ? { title: m.title, text: step?.text, count, timer: step?.within ? Math.max(0, missions.timer) : null } : null,
+      mission: m ? { title: m.title, text: step?.text, count, timer: step?.within ? Math.max(0, missions.timer) : null, place } : null,
       target,
       near: sim.near,
       talk: sim.talk,
-      offers: missions.active ? [] : offers.map((o) => ({ title: o.title, giver: sim.area.people.find((q) => q.id === o.giver)?.name })),
+      offers: offers.map(({ o, who }) => ({ title: o.title, giver: who.name })),
       done: missions.done.length,
       total: MISSIONS.length,
       boss: boss ? { name: ENEMY_KINDS[boss.kind].name, hp: boss.hp / ENEMY_KINDS[boss.kind].hp, form: boss.form } : null,
     };
   };
+
+  // What a visit keeps, as createSim takes it back: what is done, where he
+  // is, the mission that is on and its step (not how far into the step: it
+  // starts over), and his energon
+  sim.keep = () => ({ done: [...missions.done], area: sim.area.id, active: missions.active, step: missions.active ? missions.step : 0, energon: sim.player.energon });
 
   return sim;
 }

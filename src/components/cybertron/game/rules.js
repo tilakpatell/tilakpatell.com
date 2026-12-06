@@ -685,7 +685,22 @@ export function stepEnemies(enemies, player, dt, world, rand = Math.random, toke
     }
     e.x += vx * dt;
     e.z += vz * dt;
-    resolve(world, e, e.r, e.h, ROBOT.step);
+    const wall = resolve(world, e, e.r, e.h, ROBOT.step);
+    // a wall square in the way of one closing in: along it, and the same
+    // way round its corners until it has been clear of it a while (pressed
+    // on, it stood at the wall's nearest point to him for good)
+    if (e.state === 'advance') {
+      if (wall) {
+        e.clear = 0;
+        if (-((dx / d) * wall.nx + (dz / d) * wall.nz) > 0.2) {
+          const side = (dx / d) * -wall.nz + (dz / d) * wall.nx;
+          if (!e.round) e.round = Math.abs(side) > 0.05 ? Math.sign(side) : e.dir;
+          e.x += -wall.nz * e.round * k.speed * dt;
+          e.z += wall.nx * e.round * k.speed * dt;
+          resolve(world, e, e.r, e.h, ROBOT.step);
+        }
+      } else if (e.round && (e.clear = (e.clear ?? 0) + dt) > 1.5) e.round = 0;
+    }
     e.y = world.floorAt(e.x, e.z, e.y + 1, ROBOT.step);
     e.cooldown -= dt;
     // (at what it believes: a guess goes where he isn't; and only with a
