@@ -41,7 +41,7 @@
 //     graphics chip (ANGLE=d3d11 or metal), to a frame p95 of 16.7 ms at
 //     1440p (the viewport grows to 2560×1440 for it). In software GL the
 //     ultra frame times are only reported. A world already over its row as
-//     main stands (galaxy-budget.mjs KNOWN_OVER: Endor) is held to its own
+//     main stands (galaxy-budget.mjs KNOWN_OVER: none since 2026-12-06) is held to its own
 //     baseline +10% instead, and the line says so, until it's trimmed.
 //   A baseline is this script's own JSON (JSON=1) for the level, kept as
 //     lab/baseline/surface-<level>.json:
