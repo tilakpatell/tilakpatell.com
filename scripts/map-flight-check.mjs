@@ -10,6 +10,7 @@
 //   its other buttons: Y the next weapon, the HUD naming LB and RB, Start
 //     the menu opened and shut, → the nav map on an autopilot trip, a stick
 //     taking a trip off the autopilot, the menu's chip saying Start
+//   A and D set to Strafe: the left stick slides it sideways, its nose held
 //   into a station slantwise, the throttle held: it meets it, and glances
 //     off it rather than sticking to it
 // With the dev server up (npx vite --port 5173):
@@ -151,6 +152,16 @@ try {
   ok(Math.hypot(...d.slip) > 1, `with the assist off a turn slides across the nose (${Math.hypot(...d.slip).toFixed(2)} a second)`);
   if (out) await drift.screenshot({ path: `${out}/drift.png` });
   await drift.context().close();
+  // A and D set to Strafe: the left stick side to side slides the ship, its nose held
+  const strafe = await visitor({ ad: 'strafe' });
+  const h0 = (await ship(strafe)).heading;
+  await axes(strafe, [1, 0, 0, 0]);
+  const slid = await flown(strafe, () => (window.__universeDebug.state.ship.side ?? 0) > 1, 60000).then(() => true, () => false);
+  const st = await ship(strafe);
+  await axes(strafe, [0, 0, 0, 0]);
+  ok(slid && Math.abs(wrap(st.heading - h0)) < 0.01, `with A and D on Strafe, the left stick slides it sideways, nose held (${(st.side ?? 0).toFixed(2)} a second, nose ${deg(Math.abs(wrap(st.heading - h0))).toFixed(2)}°)`);
+  await strafe.context().close();
+
   // into a station slantwise, the throttle held: it glances off it, not sticks
   const bump = await visitor({});
   const meet = await bump.evaluate(() => {

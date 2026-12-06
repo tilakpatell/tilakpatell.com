@@ -424,7 +424,9 @@ export function createSceneLanding(deps = {}) {
       map.worldToLocal(cam.look.copy(lookV)).sub(atV);
       cam.up.set(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(bodyQ)).applyQuaternion(map.getWorldQuaternion(mapQ).invert());
     }
-    const fx = d.fx(tau);
+    // (past the hand-off the show holds at its white-out: the page's fade comes up over it, and the
+    // cloud mustn't clear onto the ground under the fade meanwhile)
+    const fx = d.fx(d.handed ? Math.min(tau, DIVE.hand) : tau);
     show.update(dt, { ship: shipV.set(...a.p), dir: way, up: upV.set(...a.n), size: LENGTH * (m?.group.scale.x ?? 1), cam, fx, t: tau });
     roar(fx.burn + 0.45 * fx.cloud);
     rumble(fx.shake * RUMBLE); // (the air shaking the camera a little as it's heard)

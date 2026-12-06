@@ -58,3 +58,17 @@ On 2026-12-06 #1731, the site’s house style ([the decision](../../../../decisi
 | Vizta’s frame (rock) | 93 / 2,177,527 → 93 / 2,177,527 |
 
 On a giant, the isle model’s triangles (about a million a frame) go with it. `wonderScene.test.js` gains one test: a giant’s isles stay cloud when the models load. It fails on `main` and passes with the fix.
+
+## Follow-up: a heap shaded, not a plate
+
+After the coordinator’s review, a heap read flat up close: Bubrind’s near one, lower left, was a pale plate with almost no shading. [heaps-shaded-mid.jpg](heaps-shaded-mid.jpg) shows Kreru and Bubrind as `main` draws them since the house style (left) and shaded (right), shot as above.
+
+- **Shape.** The broad lump stands taller (0.55 of its width, from 0.42) and lumpier (`lumpy()`’s amount 0.2, from 0.14). A third puff was tried in the first heaps; on `lumpy()`’s uneven outline it isn’t needed, and it would cost 80 triangles a heap.
+- **Shading.** Each corner runs from half-bright at the belly to whole on top (it was 0.72 to whole). It is a little lighter or darker by a hash of its place, the same for every face that shares it. The glow from within is 0.18, down from 0.28, so the light’s own shading shows.
+
+| frame at mid | draw calls / triangles, before → after |
+| --- | --- |
+| Kreru | 79 / 484,153 → 79 / 484,153 |
+| Bubrind | 78 / 486,869 → 78 / 486,869 |
+
+The geometry is the same 160 triangles a heap in one draw; only its shape and its colours move.

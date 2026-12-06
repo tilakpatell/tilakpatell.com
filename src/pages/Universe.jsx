@@ -220,7 +220,8 @@ export default function Universe({ ask = false }) {
       afterMenu.current = () => fn(...a);
       closeMenu();
     };
-  useFlightMode(quiet && !leaving);
+  // (kept through a way out too: the nav dropping back in over a dive's wash, gone again with the world, was a flicker)
+  useFlightMode(quiet);
   const timer = useRef(0);
   const asked = useRef(false); // (a dive's route asked of the router: past that, a give-up leaves the page covered)
   const trip = useRef(null); // a jump out (jumps/jumpOut.js): this page gone first, its dark coming late changes nothing
@@ -352,7 +353,10 @@ export default function Universe({ ask = false }) {
     if (!u || leaving || trip.current) return;
     setCharting(false);
     stopTour();
-    const plan = enterPlan(u, { reduced, three: map.current.live, ship });
+    let plan = enterPlan(u, { reduced, three: map.current.live, ship });
+    // (flown down through its cloud already, the cruiser too washes out in the cloud's colour: a portal opened inside it,
+    // in its own green, came after the dive it had)
+    if (colour && plan.mode === 'portal') plan = { ...plan, mode: 'dive' };
     if (plan.mode === 'now') {
       navigate(to, FROM_MAP);
       return;
@@ -371,7 +375,10 @@ export default function Universe({ ask = false }) {
     }
     if (plan.mode === 'portal') portalSound();
     map.current.dive(u.id);
-    timer.current = setTimeout(() => navigate(to, FROM_MAP), plan.delay);
+    timer.current = setTimeout(() => {
+      asked.current = true; // (the page is on its way: a landing's give-up from here on leaves it covered)
+      navigate(to, FROM_MAP);
+    }, plan.delay);
   };
   const enter = () => go(universe);
   // the phone unlocked: the Dickansh and Deekbeggers Universe (its page keeps
@@ -417,7 +424,10 @@ export default function Universe({ ask = false }) {
     if (!plan) return false;
     setLeaving({ id: u.id, mode: plan.mode });
     // (a wonder with a page of its own, the Citadel, goes there)
-    timer.current = setTimeout(() => navigate(page ?? u.crashTo ?? u.to, FROM_MAP), plan.delay);
+    timer.current = setTimeout(() => {
+      asked.current = true;
+      navigate(page ?? u.crashTo ?? u.to, FROM_MAP);
+    }, plan.delay);
     return true;
   };
 
@@ -827,6 +837,7 @@ export default function Universe({ ask = false }) {
           onShip={pickShip}
           onFly={fromMenu((id) => travel(id, drive))}
           onAid={(good) => map.current.useAid?.(good) ?? null}
+          here={() => map.current.where?.()?.ship ?? null}
           mapKey
           paused={!online.on}
           online={online}

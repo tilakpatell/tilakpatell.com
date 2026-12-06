@@ -6,6 +6,8 @@ import { AIDS, MARKET, CARGO_TAB as CARGO } from '../words';
 import { AIDS as AID } from '../market/aids';
 import { headOf } from '../../hangar/hangarHead';
 import GoodIcon from './GoodIcon';
+import { useWantsNear } from './useWantsNear';
+import OrdersPanel from './OrdersPanel';
 import './cargo.css';
 
 // The flight menu's Cargo tab: the money and the hold. The credits (one purse
@@ -13,7 +15,10 @@ import './cargo.css';
 // next, what's been earned and spent and what for, and the hold, a card a
 // good: its icon and colour, where the oldest of it came from, what it's
 // worth and the best a station you know pays, what a station's works make of
-// it (market/manifest.js's manifestOf, handed in as `manifest`), and a hull
+// it (market/manifest.js's manifestOf, handed in as `manifest`), where it's
+// paid more (its `wanted`, with the nearest such area from `from`, the ship's
+// { sector, pocket }: market/wanted.js through useWantsNear, said once it's
+// worked out at idle), and a hull
 // patch's use (`onUse(id)`, with the hull's `wear`), and a shield cell's or an
 // ammo pack's (the same `onUse`, which answers market/aids.js's { ok, why }:
 // said under the cards). With no manifest (no
@@ -21,13 +26,17 @@ import './cargo.css';
 // is drawn plain. The charts and the unsold data are its `explored` and
 // `data`. Under the hold, the deliveries taken on (the market's jobs(): { id,
 // to, toLabel, good, n, pay, until }), each as the Market tab says it, with a
-// way there (onFly(to): the page's travel) where the page can fly to it.
+// way there (onFly(to): the page's travel) where the page can fly to it. Over
+// them, this hour's orders at the stations you know (OrdersPanel.jsx, for the
+// `crew` and its hold's `room`), each taken from here.
 
 const HOLD = 12; // (the room drawn while there's no sheet to say it)
 const n = (v) => (Number.isFinite(v) ? Math.round(v).toLocaleString('en-GB') : '0');
 
-export default function CargoTab({ hold = null, manifest = null, wear = 0, onUse = null, explored = null, data = 0, jobs = [], onFly = null, now = Date.now() }) {
+export default function CargoTab({ crew = null, room: roomOf = 0, from = null, hold = null, manifest = null, wear = 0, onUse = null, explored = null, data = 0, jobs = [], onFly = null, now = Date.now() }) {
   const { economy } = useEconomy();
+  // (the nearest area wanting each good, from the ship's sector: worked out at idle, said when ready)
+  const near = useWantsNear(from);
   // (a fight's aid used: what it did, or why it couldn't be: market/aids.js's answer, through onUse)
   const [said, setSaid] = useState(null);
   const aid = (id) => {
@@ -104,6 +113,7 @@ export default function CargoTab({ hold = null, manifest = null, wear = 0, onUse
                     {g.best && <span> · {CARGO.best(g.best)}</span>}
                   </p>
                   {g.makes?.length > 0 && <p className="fm-good-makes">{CARGO.makes(g.makes)}</p>}
+                  {g.wanted && CARGO.wanted(g.wanted, near?.[g.id] ?? null) && <p className="fm-good-wanted">{CARGO.wanted(g.wanted, near?.[g.id] ?? null)}</p>}
                   {g.use === 'patch' && (
                     <button type="button" className="fm-chip fm-good-use" disabled={!onUse || !(wear > 0)} onClick={() => onUse?.(g.id)}>
                       {wear > 0 ? CARGO.patch(Math.round(wear * 100), Math.round(Math.min(wear, WORKS.mends) * 100)) : CARGO.sound}
@@ -124,6 +134,8 @@ export default function CargoTab({ hold = null, manifest = null, wear = 0, onUse
           {said ?? ''}
         </p>
       </section>
+      {/* (this hour's orders at the stations you know, taken from here: OrdersPanel.jsx) */}
+      <OrdersPanel crew={crew} room={roomOf} from={from} onFly={onFly} onSaid={setSaid} />
       {jobs.length > 0 && (
         <section className="fm-jobs" aria-label="Deliveries">
           <h3 className="fm-h">Deliveries</h3>

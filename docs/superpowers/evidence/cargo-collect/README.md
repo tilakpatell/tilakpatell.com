@@ -175,6 +175,28 @@ Nothing is priced: `yields.js`, the grades and the pacing are untouched.
 Taken by `scripts/cargo-check.mjs` at the low tier, its `grades` step (alone with `--only grade`), all ok: `lead/check.txt`, `lead/numbers.json`.
 
 - `lead/scan-grades.jpg`: the readout, “Caala Belt · lean, Aleba Belt · rich”, with the rich field’s course.
-- `lead/lead-arrived.jpg`: the course pressed, the trip took the ship there by a jump, 7,836 units in 7.2 s. The jump comes out at the field’s middle, by its rig (“Aleba Rig 0”), with a rock filling the view. Where a trip parks is `places/park.js`’s, not this change’s: a park off a field’s rocks is left for whoever owns it.
+- `lead/lead-arrived.jpg`: the course pressed, the trip took the ship there by a jump, 7,836 units in 7.2 s. The jump comes out at the field’s middle, by its rig (“Aleba Rig 0”), with a rock filling the view. Where a trip parks is `places/park.js`’s, not this change’s; the next change parks a field at its edge (“Parked at a field’s edge”, below).
 - `lead/tag-rich.jpg`: from 3,586 off, nose on it, the tag “Aleba Belt · rich 14k”. The lean field’s tag from 2,426 off was “Caala Belt”, as before.
 - `lead/lead-tablet-1024x768.jpg` and `lead/lead-tablet-744x1133.jpg`: on a tablet either way up, the course is 202×44, and the readout opens beside the radar instead of above it, clear of the hold gauge (with goods in it) and the shield chip (`surveyRadar.css`, on a coarse pointer). The check says so for both sizes. Before this, on a tablet the readout stood over the gauge. “Set course” stays on one line, and the field’s name wraps beside it.
+
+## Parked at a field’s edge (after the lead)
+
+A trip to a field stopped at its middle, among its rocks. That’s where the autopilot parks any thing or wonder (reach + `PARK_GAP.deep`), and a field has no reach of its own to speak of. So the rich field’s course came out with a rock filling the view (`lead/lead-arrived.jpg`).
+
+Now `places/park.js` parks an asteroid or ice field outside its rocks:
+
+- **Where:** `FIELD_EDGE` (1.1) × its size + `PARK_GAP.deep` (16) from its middle. `things/layout.js`’s `fieldRocks` lays every rock within its size of the middle, each at most a twentieth of it across.
+- **How:** level with its middle and facing in, on the best way in as before, the side the ship comes from first.
+- **Both trips:** the autopilot’s stop and a jump’s are this same park (`trips.js`’s `outOfJump` comes out at it), so the jump itself is untouched.
+
+`park.test.js` holds it:
+
+- Over 500 seeded fields of every size, each tried 8 ways round, against all 240 rocks a field can draw, no rock’s skin comes within `PARK_GAP.deep` of the park.
+- At the real fields of a sector, the park is at the edge, level, facing in, on the ship’s side, and clear of every rock.
+- The other parks’ tests are unchanged.
+
+“Within a ship-length” (`scale.js`’s `LENGTH`, 0.26) would let the chase camera sit in a rock, so the test holds the park to `PARK_GAP.deep` instead.
+
+Taken by `scripts/cargo-check.mjs` at the low tier, its `grades` step, all ok: `park/check.txt`, `park/numbers.json`.
+
+- `park/arrived.jpg`: the readout’s course to Aleba Belt (size 598), a jump of 7,836 units in 7.0 s, comes out 673 off its middle. The nearest rock’s skin is 129.7 from the ship and 130.5 from the camera, the field is in view, and its tag reads “Aleba Belt · rich”. Before, it came out by the rig with a rock filling the view.

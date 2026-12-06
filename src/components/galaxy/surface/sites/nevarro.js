@@ -1,4 +1,5 @@
-// Nevarro, from the ground (docs/superpowers/HANDOFF-nevarro-rebuild.md).
+// Nevarro, from the ground (rebuilt from canon: docs/superpowers/landed/galaxy.md,
+// "The worlds filled").
 //
 // Nevarro City as the show's artists built it: a town sunk into a shelf of
 // black lava rock, its floor under the rock's top, the rock round it a
@@ -16,6 +17,7 @@
 
 import { grove } from './stand';
 import { sky, palette, hostile, troops } from './outerKit';
+import { standRows } from './outerRows';
 
 const { PI, cos, sin, hypot, atan2 } = Math;
 const r1 = (v) => Math.round(v * 10) / 10;
@@ -149,11 +151,11 @@ const RIMDOMES = Array.from({ length: 24 }, (_, i) => -PI + (i + 0.5) * ((2 * PI
 // the cantina where Greef's zone door is (its world spot kept: [140, -90],
 // turned 0.3), the square in front of it, a big dome house on its east side
 export const CANTINA = { at: [2, -26.05], yaw: -0.12 };
-const CORE = [
-  { kind: 'nevarrocantina', at: CANTINA.at, yaw: CANTINA.yaw },
+// the big dome house on the square's east side, and the market: stalls
+// round the square's west and south sides and down Gate Street (the bazaar
+// by the way in)
+const SQUARE = [
   { kind: 'nevarrodomehouse', at: [34, 3], yaw: -PI / 2, scale: 1.3 },
-  // the market: stalls round the square's west and south sides and down
-  // Gate Street (the bazaar by the way in), cargo
   { kind: 'stall', at: [-17, -8], yaw: PI / 2 },
   { kind: 'stall', at: [-17, 9], yaw: PI / 2 },
   { kind: 'stall', at: [-13, 15], yaw: PI },
@@ -162,6 +164,10 @@ const CORE = [
   { kind: 'stall', at: [-27, -6.8], yaw: 0 },
   { kind: 'stall', at: [-34, -6.8], yaw: 0 },
   { kind: 'stall', at: [-29, 6.8], yaw: PI },
+];
+const CORE = [
+  { kind: 'nevarrocantina', at: CANTINA.at, yaw: CANTINA.yaw },
+  // the market's cargo
   { kind: 'crates', at: [-12, -14] },
   { kind: 'crates', at: [16, -12], yaw: 0.8 },
   { kind: 'cratecube', at: [-14, 12], yaw: 0.4 },
@@ -190,7 +196,7 @@ const LAMPS = [
   ...[90, 116].map((d) => polar(d, Wg.ang + 0.08)),
   ...[90, 112].map((d) => polar(d, Sg.ang + 0.08)),
   polar(96, Ng.ang - 0.07),
-].map((at) => ({ kind: 'lamp', at, opts: LAMP }));
+].map((at) => ({ kind: 'lamp', at }));
 // the gates, across their cuts at the rock's outer face: the second
 // season's gate where the ships set down and again to the river, the first
 // season's round arch by the Razor Crest (you walk through them: no solids)
@@ -204,7 +210,14 @@ const GATES = [
 const ROOF = { nevarrorow: 7.9, nevarrohouse: 6.8, nevarrodomehouse: 5.1, nevarrotower: 15.5 };
 const ROOFS = OUTER.filter((_, i) => i % 3 === 0).map((b, i) => ({ kind: 'vaporator', at: [r1(b.at[0] * 1.04), r1(b.at[1] * 1.04)], y: ROOF[b.kind], solid: false, yaw: i }));
 
-export const TOWN_THINGS = [...CORE, ...OUTER, ...INNER, ...RIMDOMES, ...GATES, ...LAMPS, ...ROOFS, ...COVERT_THINGS];
+// what's put one by one: the cantina, the houses, the domes on the rock and
+// the stalls (10,000 to 14,000 triangles each, drawn only when in view; as
+// rows the whole town drew wherever you looked, a fifth more triangles at
+// the landing and a third more in the square for a tenth fewer draws:
+// evidence/sw-audit-outer), the gates, the cargo, the covert. The lamps are
+// light and many: a row, two draws for the town's twenty (outerRows.js)
+export const TOWN_THINGS = [...CORE, ...SQUARE, ...OUTER, ...INNER, ...RIMDOMES, ...GATES, ...ROOFS, ...COVERT_THINGS];
+export const TOWN_ROWS = standRows(LAMPS, { at: TOWN.at, yaw: TOWN.yaw, solid: 0.2, opts: { lamp: LAMP } });
 
 // the steps down to the covert: pits down the passage, each a little lower,
 // and the sunken floor at its end
@@ -265,6 +278,15 @@ export const BASEWAY = [
 const bt = (s, t) => [r1(n[0] * s + a[0] * t), r1(n[1] * s + a[1] * t)];
 const OUT = facing(...n); // the yaw that faces out over the canyon
 const IMP = { h: 5, light: '#dfe8ff', color: '#2a2c30' };
+
+// the rows out of town: the yard's lamps and the watch hill's, the Imperial
+// posts along the way to the base and in its yard, the rocks standing in
+// the lava flats
+const OUT_ROWS = [
+  ...standRows([[18, 6], [38, -20], [HILL.at[0] - 7, HILL.at[1] + 7]].map((at) => ({ kind: 'lamp', at })), { solid: 0.2, opts: { lamp: LAMP } }),
+  ...standRows([[-150, -25], [-236, -29], [-306, 10], [-302, 70], ...[bt(14, -12), bt(14, 14), bt(-20, 0)].map(([x, z]) => [r1(BASE.at[0] + x), r1(BASE.at[1] + z)])].map((at) => ({ kind: 'lamp', at })), { solid: 0.2, opts: { lamp: IMP } }),
+  ...standRows(grove(41, 12, 18, 60, ['lavarock'], [1.5, 4.5]), { at: FLATS }),
+];
 
 export const nevarro = {
   place: 'The lava fields outside Nevarro City',
@@ -367,9 +389,6 @@ export const nevarro = {
         { kind: 'crates', at: bt(-18, 14), yaw: 0.7 },
         { kind: 'empirecrate', at: bt(4, 22), yaw: 0.3 },
         { kind: 'cratecube', at: bt(6, -8), yaw: 1.2 },
-        { kind: 'lamp', at: bt(14, -12), opts: IMP },
-        { kind: 'lamp', at: bt(14, 14), opts: IMP },
-        { kind: 'lamp', at: bt(-20, 0), opts: IMP },
       ],
     },
     {
@@ -393,7 +412,6 @@ export const nevarro = {
         // Moff Gideon's TIE, where it came down (the first season's end), still smoking
         { kind: 'parked', at: [-58, 4], yaw: 2.1, pitch: 0.45, roll: 1.1, sink: 1.2, solid: false, opts: { kind: 'tie', metres: 7 } },
         { kind: 'smoke', at: [-58, 4], solid: false, opts: { h: 14, n: 10, color: '#3a3a3e', spread: 0.25 } },
-        ...grove(41, 12, 18, 60, ['lavarock'], [1.5, 4.5]),
       ],
     },
     {
@@ -406,7 +424,6 @@ export const nevarro = {
       things: [
         { kind: 'nevarrotower', at: [0, 0], yaw: 2.3 },
         { kind: 'kmast', at: [9, -5] },
-        { kind: 'lamp', at: [-7, 7], opts: LAMP },
       ],
     },
   ],
@@ -431,17 +448,10 @@ export const nevarro = {
     { kind: 'bevelcrate', at: [52, -10], yaw: 0.3 },
     { kind: 'bevelcrate', at: [38, 30], yaw: 1.3 },
     { kind: 'bevelcrate', at: [-30, 36], yaw: 2.1 },
-    { kind: 'lamp', at: [18, 6], opts: LAMP },
-    { kind: 'lamp', at: [38, -20], opts: LAMP },
-    // the way to the base: Imperial posts along it
-    ...[
-      [-150, -25],
-      [-236, -29],
-      [-306, 10],
-      [-302, 70],
-    ].map((at) => ({ kind: 'lamp', at, opts: IMP })),
   ],
   scatter: [
+    ...TOWN_ROWS,
+    ...OUT_ROWS,
     { kind: 'lavarock', n: 120, within: [36, 470], scale: [0.35, 1.6], sink: 0.25, solid: 0.6, flat: 0.8 },
     { kind: 'lavarock', n: 40, within: [140, 820], scale: [2, 6], sink: 0.6 },
     { kind: 'lavacrack', n: 420, within: [40, 600], scale: [1.4, 3.2], solid: false },

@@ -302,6 +302,7 @@ import { createKeepOut } from '../../lib/combat/keepOut';
 import { LENGTH as CAPITAL_LENGTH } from './capitalRules';
 import { createCapitalLight } from './capitalLight';
 import { createShipHits, ramNote, solidsWith } from './shipHits';
+import { createArrivalPulse } from './arrivalPulse';
 
 const BOLTS = 40; // shots in flight at once (a spread throws five)
 const MISSILES = 8; // heavy rounds in flight at once (weapons.js)
@@ -413,11 +414,8 @@ export async function create(canvas, ctx) {
   map.add(dust.points);
   const camLocal = new THREE.Vector3();
   let dustAmount = 0;
-  const pulse = new THREE.Mesh(new THREE.RingGeometry(0.97, 1, 128), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
-  pulse.rotation.x = -Math.PI / 2;
-  pulse.visible = false;
-  map.add(pulse);
-  let pulseAt = null; // { id, age }
+  const pulse = createArrivalPulse(); // (the arrival ring: arrivalPulse.js)
+  map.add(pulse.mesh);
   // how fast feels (lib/flight/speedFeel.js, the galaxy's too): the boost,
   // super speed and the drop out of it read off the speed into one look, and
   // what rides with the camera drawn from it (lib/three/speedFx.js)
@@ -2544,7 +2542,7 @@ export async function create(canvas, ctx) {
   const steering = (dt) => {
     const c = controls();
     const m = powers.mods; // (a power's hand on the stick: the death ray's heavy, the corkscrew's quick)
-    let { throttle, turn, climb, roll } = easeKeys(keyEase, keyAxes(state.keys, c), dt, c);
+    let { throttle, turn, climb, roll, strafe } = easeKeys(keyEase, keyAxes(state.keys, c), dt, c);
     const pt = state.point;
     if (pt) {
       // (an arrow key has its way back at once)
@@ -2566,6 +2564,7 @@ export async function create(canvas, ctx) {
       turn += pad.turn;
       climb += pad.climb;
       roll += pad.roll;
+      strafe += pad.strafe;
     }
     const st = state.stick;
     if (st?.on) {
@@ -2580,6 +2579,7 @@ export async function create(canvas, ctx) {
       turn: clamp(turn, -1, 1) * m.turn,
       climb: clamp(climb, -1, 1) * m.turn,
       roll: clamp(roll, -1, 1) * m.turn,
+      strafe: clamp(strafe, -1, 1), // (A and D, or the left stick, set to Strafe: handling.js)
       boost: Boolean(state.keys.boost || state.boostBtn || pad?.boost),
       turnRate: c.turn * m.agility,
       pitchRate: c.pitch * m.agility,
@@ -4736,7 +4736,7 @@ export async function create(canvas, ctx) {
         if (now === 'projects' && !onFoot()) state.note = { text: 'Dock at the shipyard (H)', until: wall() + 3 };
         law?.arrive(props.wallet ?? null); // (a bounty on your head paid off here, out of the wallet)
         state.saw.add(now); // (been here: a rift takes you somewhere else)
-        pulseAt = { id: now, age: 0 };
+        pulse.start(POSITIONS[now], byId(now), camLocal.toArray());
         cabLook.glanceAt = state.clock; // the crew have their say: a look over at them
       } else if (left && state.sel === left && !target) {
         state.sel = null;
@@ -5560,18 +5560,7 @@ export async function create(canvas, ctx) {
       if (state.flare < 1.01) state.flare = 1;
       post.flare(state.flare);
     }
-    if (pulseAt) {
-      // the arrival ring: from the planet's edge out past its moons, fading
-      pulseAt.age += dt;
-      const k = clamp01(pulseAt.age / 1.3);
-      const u = byId(pulseAt.id);
-      const [px, py, pz] = POSITIONS[pulseAt.id];
-      pulse.visible = k < 1;
-      pulse.position.set(px, py, pz);
-      pulse.scale.setScalar(u.size * (1.05 + k * 1.6));
-      pulse.material.color.set(u.swatch).multiplyScalar(2.6 * (1 - k) ** 2);
-      if (k >= 1) pulseAt = null;
-    }
+    pulse.update(dt, camLocal.toArray()); // the arrival ring: from the planet's edge out past its moons, fading
     const crashBusy = crashFx.update(dt, camera);
     const popBusy = pops.update(dt, camera);
     hullScars?.update(dt);
@@ -5738,7 +5727,7 @@ export async function create(canvas, ctx) {
     if (state.dive) return state.dive.generated || now - state.dive.start < DIVE_MS; // then the page takes over
     if (state.crash?.through) return true; // the crater glows on while the page washes out
     if (props.frozen) return false;
-    return !still() || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || speedFx.busy || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || state.critMark > 0 || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || Math.abs(state.fovBase - baseWant) > 0.01 || pulseAt || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.point || state.yawTo !== null || state.blend || state.pad) || landing.fading();
+    return !still() || moving || shooting || launching || sieging || fxBusy || powers.busy || powerBolts.busy || powerFlashes.busy || speedFx.busy || novaBusy || adventuring || piloting || net?.peers.size > 0 || state.kick > 0 || state.hitMark > 0 || state.killMark > 0 || state.critMark > 0 || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || Math.abs(state.fovBase - baseWant) > 0.01 || pulse.busy || traffic?.count > 0 || state.flare > 1 || Boolean(state.jump) || Boolean(state.flight || state.drag || state.vel || state.stick?.on || state.point || state.yawTo !== null || state.blend || state.pad) || landing.fading();
   }
 
   // ── Keys, while flying ──

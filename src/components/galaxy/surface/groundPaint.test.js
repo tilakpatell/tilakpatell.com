@@ -109,8 +109,25 @@ describe('the ground painted as one function', () => {
     const { out, grass } = paintAt(p, 300, 300);
     expect(grass).toBeGreaterThan(0.9);
     expect(near(out, lin('#c6ad72'), 0.03)).toBe(true);
-    // (bare on the landing flat: the floor's own colour)
-    expect(near(paintAt(p, 0, 0).out, paintAt(groundPainter(site({ grass: undefined }), flat(5)), 0, 0).out, 1e-6)).toBe(true);
+    // (the floor's own colour where no grass would grow: under the water's edge here)
+    const wet = site({ grass: { cover: 1, mid: '#c6ad72', dry: '#c6ad72' }, water: { level: 6 } });
+    expect(paintAt(groundPainter(wet, flat(6.2)), 300, 300).grass).toBe(0);
+    expect(near(paintAt(groundPainter(wet, flat(6.2)), 300, 300).out, paintAt(groundPainter({ ...wet, grass: undefined }, flat(6.2)), 300, 300).out, 1e-6)).toBe(true);
+  });
+
+  it('paints a place’s flat and the landing the colour of the meadow round them, with no blade on either (a flat read from above as a disc of the bare floor’s colour: Malastare’s works and village, 2026-12-06)', () => {
+    const grassy = site({ grass: { cover: 1, mid: '#c6ad72', dry: '#c6ad72' }, places: [{ at: [200, -200], flat: { r: 40 } }] });
+    const p = groundPainter(grassy, flat(5));
+    for (const [x, z] of [[0, 0], [200, -200], [200, -165]]) {
+      const { out, grass } = paintAt(p, x, z);
+      expect(grass).toBe(0);
+      expect(near(out, lin('#c6ad72'), 0.03)).toBe(true);
+    }
+    // (and across a flat's edge the colour does not step: the same either side)
+    const inside = paintAt(p, 200, -200 + 38).out;
+    const outside = paintAt(p, 200, -200 + 48).out;
+    expect(near(inside, outside, 0.03)).toBe(true);
+    expect(paintAt(p, 200, -200 + 48).grass).toBeGreaterThan(0.9);
   });
 
   it('reads the height from the grid', () => {

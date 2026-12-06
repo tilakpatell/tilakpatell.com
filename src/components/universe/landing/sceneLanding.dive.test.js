@@ -317,6 +317,27 @@ describe('the scene’s landings: down into a generated planet', () => {
     expect(w.model.update).toHaveBeenCalledTimes(20);
   });
 
+  it('holds the show at its white-out past the hand-off, while the page’s fade comes up', () => {
+    const w = world();
+    const at = [1000, 0, 0];
+    w.put(ROCK, at);
+    w.landing.air(inAir(at));
+    let i = 0;
+    while (w.of('hand').length === 0) {
+      i++;
+      w.clock.now = i * 0.1;
+      w.landing.ride(0.05, i);
+    }
+    for (const c of [0.3, 0.6, 1]) {
+      w.clock.now = i * 0.1 + c;
+      w.landing.ride(0.05, i);
+      const u = w.shows[0].updates.at(-1);
+      expect(u.fx).toEqual(diveFx(DIVE.hand));
+      expect(u.fx.white).toBeGreaterThan(0.75); // (and the cloud all but whole)
+      expect(u.fx.cloud).toBeGreaterThan(0.9);
+    }
+  });
+
   it('gives up and flies on if the page never goes', () => {
     const w = world();
     const at = [1000, 0, 0];

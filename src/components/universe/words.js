@@ -241,8 +241,9 @@ export const MARKET = {
   buy: (p) => `Buy · ${credits(p)}`,
   sell: (p) => `Sell · ${credits(p)}`,
   sellAll: 'Sell all',
+  yoursDown: (pct, minutes) => `Down ${pct}% from your selling here · back to full in ~${minutes} min`,
   // (all of a family at once, market/trade.js's sellKind: a delivery's goods kept aboard)
-  sellKind: (family, n) => `Sell all ${family.toLowerCase()} · ${n}`,
+  sellKind: (family, n, got) => `Sell all ${family.toLowerCase()} · ${n} · ${credits(got)}`,
   soldKind: (n, got, kept) => `Sold ${n} ${n === 1 ? 'unit' : 'units'} for ${credits(got)}.${kept ? ` Kept ${kept} aboard for a delivery.` : ''}`,
   kinds: 'All at once',
   dump: 'Dump one',
@@ -261,6 +262,15 @@ export const MARKET = {
   wanted: 'Wanted here',
   order: (o, name) => `Wanted here: ${o.n} ${name.toLowerCase()}, brought in ${o.minutes} min`,
   orderTerms: (o) => `Pays ${credits(o.pay)} on delivery · no deposit, nothing loaded: make or buy them`,
+  // the orders at the stations you know, seen from afar (contracts.js's ordersKnown): the Cargo tab's panel
+  orders: 'Orders at stations you know',
+  ordersMore: (n) => `Show all ${n}`,
+  ordersLess: 'Show fewer',
+  orderFar: (label, o, name) => `${label ?? 'A station you know'} wants ${o.n} ${name.toLowerCase()} within ${o.minutes} min`,
+  orderPays: (o, d) => `Pays ${credits(o.pay)} on delivery${Number.isFinite(d) ? (d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`) : ''}`,
+  orderHave: (have, n, where) => (have >= n ? `All ${n} aboard` : `${have} of ${n} aboard${where ? ` · ${where}` : ''}`),
+  orderGone: 'That order’s gone: the station’s posted another, or it’s taken.',
+  tookOrderFar: (o, name, label) => `Taken on: bring ${o.n} ${name.toLowerCase()} to ${label ?? 'the station'} within ${o.minutes} minutes.`,
   tookOrder: (o, name) => `Taken on: bring ${o.n} ${name.toLowerCase()} here in ${o.minutes} minutes.`,
   flyThere: 'Fly there',
   // the hull's wear and its repair at a dock (ships/repairs.js)
@@ -322,6 +332,15 @@ export const CARGO_TAB = {
   base: (n) => `${credits(n)} a unit`,
   best: ({ sell, label }) => `${credits(sell)} at ${label ?? 'a station you know'}`,
   makes: (names) => `Makes ${names.map((x) => x.toLowerCase()).join(', ')} at a station’s works`,
+  // (where it's paid more, market/wanted.js: the nearest area that wants it and how far, said as the tips say it,
+  // else the areas by name; and the kinds of station that need it), or null where nowhere does
+  wanted: ({ areas = [], types = [] } = {}, near = null) => {
+    const parts = [];
+    if (near && areas.length) parts.push(`${areas[0].mul}× in ${near.name}${near.d === 0 ? ', this sector' : `, ${near.d} sector${near.d === 1 ? '' : 's'} off`}`);
+    else if (areas.length) parts.push(`${areas[0].mul}× in ${areas.map((a) => a.name).join(' or ')}`);
+    if (types.length) parts.push(`${types[0].mul}× at ${types.map((t) => t.name.toLowerCase()).join(' and ')} stations`);
+    return parts.length ? `Paid ${parts.join(' · ')}` : null;
+  },
   patch: (pct, mends) => `Patch the hull · ${pct}% worn, −${mends}%`,
   sound: 'Hull sound: kept for when it’s worn',
   patched: (pct) => (pct > 0 ? `Patched: the hull’s ${pct}% worn now.` : 'Patched: the hull’s sound again.'),
