@@ -1,6 +1,7 @@
 /* Cybertron, the world: the canvas filling the first screen, and the HUD over it */
 .cyw { position: relative; height: calc(100svh - var(--nav-h, 0px)); min-height: min(520px, 100svh); margin-top: var(--nav-h, 0px); overflow: hidden; background: #05070c; color: #e9f1ff; font-family: 'Orbitron', ui-sans-serif, system-ui, sans-serif; }
-.cyw-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
+/* (the runtime's box, runtime/WorldHost: its canvas fills it) */
+.cyw > .cyw-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
 .cyw[data-playing] .cyw-canvas { cursor: crosshair; }
 .cyw-loading { position: absolute; inset: 0; display: grid; place-content: center; gap: 14px; justify-items: center; font-size: 0.85rem; letter-spacing: 0.14em; text-transform: uppercase; color: #9fd8ff; background: radial-gradient(60% 50% at 50% 50%, rgba(63, 210, 255, 0.12), transparent 70%), #05070c; }
 .cyw-spinner { width: 42px; height: 42px; border-radius: 50%; border: 3px solid rgba(63, 210, 255, 0.2); border-top-color: #3fd2ff; animation: cyw-spin 0.9s linear infinite; }

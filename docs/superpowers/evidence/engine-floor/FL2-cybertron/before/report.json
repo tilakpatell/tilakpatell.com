@@ -1,0 +1,194 @@
+{
+  "sha": "aae0d89f",
+  "ref": "aae0d89f",
+  "clock": "2026-12-06T12:00:00.000Z",
+  "frames": 40,
+  "runs": {
+    "low": {
+      "tookMs": 15936,
+      "shots": {
+        "iacon": {
+          "area": "iacon",
+          "mode": "robot",
+          "x": 0,
+          "z": -200,
+          "enemies": 0,
+          "info": {
+            "calls": 75,
+            "triangles": 165544,
+            "area": "iacon"
+          }
+        },
+        "iacon-change": {
+          "area": "iacon",
+          "mode": "robot",
+          "x": 0,
+          "z": -200,
+          "enemies": 0,
+          "info": {
+            "calls": 79,
+            "triangles": 174072,
+            "area": "iacon"
+          }
+        },
+        "iacon-truck": {
+          "area": "iacon",
+          "mode": "vehicle",
+          "x": 0,
+          "z": -200,
+          "enemies": 0,
+          "info": {
+            "calls": 76,
+            "triangles": 159657,
+            "area": "iacon"
+          }
+        },
+        "kaon": {
+          "area": "kaon",
+          "mode": "robot",
+          "x": 0,
+          "z": -230,
+          "enemies": 0,
+          "info": {
+            "calls": 83,
+            "triangles": 149543,
+            "area": "kaon"
+          }
+        },
+        "base": {
+          "area": "base",
+          "mode": "robot",
+          "x": 0,
+          "z": 18,
+          "enemies": 0,
+          "info": {
+            "calls": 52,
+            "triangles": 54077,
+            "area": "base"
+          }
+        },
+        "jasper": {
+          "area": "jasper",
+          "mode": "robot",
+          "x": -420,
+          "z": 0,
+          "enemies": 0,
+          "info": {
+            "calls": 41,
+            "triangles": 74661,
+            "area": "jasper"
+          }
+        }
+      },
+      "errors": []
+    },
+    "high": {
+      "tookMs": 18627,
+      "shots": {
+        "iacon": {
+          "area": "iacon",
+          "mode": "robot",
+          "x": 0,
+          "z": -200,
+          "enemies": 0,
+          "info": {
+            "calls": 80,
+            "triangles": 178600,
+            "area": "iacon"
+          }
+        },
+        "iacon-change": {
+          "area": "iacon",
+          "mode": "robot",
+          "x": 0,
+          "z": -200,
+          "enemies": 0,
+          "info": {
+            "calls": 84,
+            "triangles": 187128,
+            "area": "iacon"
+          }
+        },
+        "iacon-truck": {
+          "area": "iacon",
+          "mode": "vehicle",
+          "x": 0,
+          "z": -200,
+          "enemies": 0,
+          "info": {
+            "calls": 81,
+            "triangles": 172713,
+            "area": "iacon"
+          }
+        },
+        "kaon": {
+          "area": "kaon",
+          "mode": "robot",
+          "x": 0,
+          "z": -230,
+          "enemies": 0,
+          "info": {
+            "calls": 86,
+            "triangles": 174122,
+            "area": "kaon"
+          }
+        },
+        "base": {
+          "area": "base",
+          "mode": "robot",
+          "x": 0,
+          "z": 18,
+          "enemies": 0,
+          "info": {
+            "calls": 52,
+            "triangles": 79548,
+            "area": "base"
+          }
+        },
+        "jasper": {
+          "area": "jasper",
+          "mode": "robot",
+          "x": -420,
+          "z": 0,
+          "enemies": 0,
+          "info": {
+            "calls": 41,
+            "triangles": 129368,
+            "area": "jasper"
+          }
+        }
+      },
+      "errors": []
+    },
+    "tablet": {
+      "tookMs": 18566,
+      "shots": {
+        "iacon": {
+          "area": "iacon",
+          "mode": "robot",
+          "x": 0,
+          "z": -200,
+          "enemies": 0,
+          "info": {
+            "calls": 79,
+            "triangles": 178598,
+            "area": "iacon"
+          }
+        },
+        "iacon-playing": {
+          "area": "iacon",
+          "mode": "robot",
+          "x": 0,
+          "z": -200,
+          "enemies": 0,
+          "info": {
+            "calls": 79,
+            "triangles": 178598,
+            "area": "iacon"
+          }
+        }
+      },
+      "errors": []
+    }
+  }
+}

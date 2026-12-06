@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createEconomy } from '../economy';
-import { JOBS, ORDER, accept, deliverAt, lapse, offersAt, orderAt, payOf } from './contracts';
+import { JOBS, ORDER, accept, deliverAt, lapse, offersAt, orderAt, ordersKnown, payOf, takeOrder } from './contracts';
 import { GOODS } from './goods';
 import { STATION_TYPES } from './stations';
 import { createMarket } from './store';
@@ -159,3 +159,57 @@ describe('a station’s order for what it needs', () => {
     expect(createMarket({ saves }).jobs()[0]).toMatchObject({ id: o.id, kind: 'order' });
   });
 });
+
+describe('the orders at the stations you know, seen and taken from afar', () => {
+  const at = (type, id, sector) => ({ stationId: id, label: `${id} post`, sector, pocket: null, area: { id: 'core', kind: 'core', danger: 0, richness: 0, d: 2 }, type });
+  // (an hour in which every one of these stations posts an order)
+  const stations = [at('military', 'm1', [8, 0, 0]), at('industry', 'i1', [2, 0, 1]), at('military', 'm2', [4, 0, -3])];
+  const hourAll = (market) => {
+    for (let h = 0; h < 400; h++) if (stations.every((s) => orderAt({ market, station: s, t: T + h * JOBS.hour }))) return T + h * JOBS.hour;
+    return null;
+  };
+
+  it('lists this hour’s orders at the known stations and the hand-made markets, nearest first, none twice', () => {
+    const market = createMarket();
+    for (const s of stations) market.know(s, T);
+    const t = hourAll(market);
+    expect(t).not.toBe(null);
+    const list = ordersKnown({ market, places: [stations[1]], from: { sector: [0, 0, 0], pocket: null }, t });
+    expect(list.map((x) => x.station.stationId)).toEqual(['i1', 'm2', 'm1']);
+    expect(list.map((x) => x.d)).toEqual([2, 4, 8]);
+    for (const x of list) expect(x.order).toEqual(orderAt({ market, station: x.station, t }));
+    // (from nowhere in particular: the best paid first)
+    const pays = ordersKnown({ market, t }).map((x) => x.order.pay);
+    expect(pays).toEqual([...pays].sort((a, b) => b - a));
+  });
+
+  it('takes an order as it was shown, from afar, and pays it on docking', () => {
+    const market = createMarket();
+    const economy = rich();
+    for (const s of stations) market.know(s, T);
+    const t = hourAll(market);
+    const { station, order } = ordersKnown({ market, t })[0];
+    expect(takeOrder({ market, economy, crew: 'rv', room: 20, station, offer: order, t: t + 60000 })).toEqual({ ok: true });
+    expect(market.jobs()).toEqual([expect.objectContaining({ id: order.id, good: order.good, n: order.n, pay: order.pay })]);
+    expect(ordersKnown({ market, t }).some((x) => x.order.id === order.id)).toBe(false);
+    market.hold('rv', 20).add(order.good, order.n);
+    expect(deliverAt({ market, economy, crew: 'rv', room: 20, station, t: t + 120000 })).toEqual([{ job: expect.objectContaining({ id: order.id }), paid: order.pay }]);
+  });
+
+  it('never takes a different order than the one shown: the hour turned, or it’s taken, it’s gone', () => {
+    const market = createMarket();
+    const economy = rich();
+    for (const s of stations) market.know(s, T);
+    const t = hourAll(market);
+    const { station, order } = ordersKnown({ market, t })[0];
+    // (seen at the hour's last second, taken at the next hour's first)
+    const last = t - (t % JOBS.hour) + JOBS.hour - 1000;
+    const seen = orderAt({ market, station, t: last });
+    expect(takeOrder({ market, economy, crew: 'rv', room: 20, station, offer: seen, t: last + 2000 })).toEqual({ ok: false, why: 'gone' });
+    expect(market.jobs()).toEqual([]);
+    expect(takeOrder({ market, economy, crew: 'rv', room: 20, station, offer: order, t })).toEqual({ ok: true });
+    expect(takeOrder({ market, economy, crew: 'rv', room: 20, station, offer: order, t })).toEqual({ ok: false, why: 'gone' });
+    expect(takeOrder({ market, economy, crew: 'rv', room: 20, station, offer: { ...order, n: order.n + 1 }, t })).toEqual({ ok: false, why: 'gone' });
+  });
+});
+

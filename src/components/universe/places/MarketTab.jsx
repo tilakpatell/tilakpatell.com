@@ -10,7 +10,7 @@ import { WEAR, repairCost } from '../ships/repairs';
 import { holdWorth, insureFee } from '../market/sinks';
 import { MARKET } from '../words';
 import { FAMILY_LOOK, lookOf, storyOf } from '../market/looks';
-import { PRICE } from '../market/prices';
+import { PRICE, yoursDown } from '../market/prices';
 import { usesOf } from '../market/works';
 import GoodIcon from '../menu/GoodIcon';
 import WorksPanel from './WorksPanel';
@@ -43,6 +43,8 @@ import './market.css';
 // (quoteKind, at the same moment the press sells at). A held good this station
 // doesn't pay more for says where it's paid more (market/wanted.js: the nearest
 // area that wants it, worked out at idle, and the kinds of station that need it).
+// Where your own selling has a good's price here down a twentieth or more, its
+// row says by how much and when it's back to full (prices.js's yoursDown).
 export default function MarketTab({ dest = null, station: given = null, crew, onFly = null }) {
   const { economy, market, version } = useEconomy();
   const [said, setSaid] = useState(null);
@@ -128,6 +130,8 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
     const s = sellKind({ ...args, family: k.family, t: k.t });
     setSaid(s.ok ? MARKET.soldKind(s.n, s.got, s.kept) : MARKET.why[s.why]);
   };
+  // (where your own selling has a good's price here down a twentieth or more: by how much, and when it's back, prices.js)
+  const downs = Object.fromEntries(rows.map((r) => [r.id, yoursDown(market.yours(station.stationId, r.id, args.t))]).filter(([, d]) => d && d.down >= 0.05));
   // (a held good this station already pays more for, by its kind or its area: no word of elsewhere on its row)
   const paysMore = (good) => wants.includes(good) || (AREAS[station.area?.id]?.wants ?? []).includes(good);
   const dump = (r) => {
@@ -192,6 +196,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
               </span>
             </span>
             {r.have > 0 && storyOf(hold.lots.find((l) => l.good === r.id)) && <span className="universe-market-story">{storyOf(hold.lots.find((l) => l.good === r.id))}</span>}
+            {downs[r.id] && <span className="universe-market-yours">{MARKET.yoursDown(Math.round(downs[r.id].down * 100), downs[r.id].back)}</span>}
             {r.have > 0 && !paysMore(r.id) && CARGO_TAB.wanted(wantedOf(r.id), near?.[r.id] ?? null) && <span className="universe-market-wanted">{CARGO_TAB.wanted(wantedOf(r.id), near?.[r.id] ?? null)}</span>}
             {usesOf(r.id).length > 0 && <span className="universe-market-makes">{MARKET.makes([...new Set(usesOf(r.id).map((u) => GOODS[u.out].name))])}</span>}
             {tips[r.id] && (
