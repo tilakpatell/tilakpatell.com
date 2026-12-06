@@ -241,6 +241,7 @@ export const MARKET = {
   buy: (p) => `Buy · ${credits(p)}`,
   sell: (p) => `Sell · ${credits(p)}`,
   sellAll: 'Sell all',
+  yoursDown: (pct, minutes) => `Down ${pct}% from your selling here · back to full in ~${minutes} min`,
   // (all of a family at once, market/trade.js's sellKind: a delivery's goods kept aboard)
   sellKind: (family, n, got) => `Sell all ${family.toLowerCase()} · ${n} · ${credits(got)}`,
   soldKind: (n, got, kept) => `Sold ${n} ${n === 1 ? 'unit' : 'units'} for ${credits(got)}.${kept ? ` Kept ${kept} aboard for a delivery.` : ''}`,
