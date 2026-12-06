@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { NEEDS_GPU, flownAt, needsGpu, WORLD_MB, WORLDS, wayOut, worldAt } from './worlds';
 
 describe('the worlds', () => {
-  it('each say how much they download, so a phone can be asked first', () => {
+  it('each say how much they download, so the world gate can ask before loading', () => {
     for (const w of WORLDS) expect(WORLD_MB[w.to], w.to).toBeGreaterThan(0);
   });
 
@@ -36,9 +36,6 @@ describe('the worlds', () => {
     expect(wayOut('/invincible', null)).toEqual({ label: 'Universe map', to: '/universe/invincible' });
     expect(wayOut('/invincible', 'home')).toEqual({ label: 'Classic site', to: '/home' });
     expect(wayOut('/hogwarts', 'universe')).toEqual({ label: 'Universe map', to: '/universe/potter' });
-    // (a phone's way out is the pages, whatever is kept: the map is not open there)
-    expect(wayOut('/hogwarts', 'universe', true)).toEqual({ label: 'Classic site', to: '/home' });
-    expect(wayOut('/hogwarts', null, true)).toEqual({ label: 'Classic site', to: '/home' });
   });
 
   // (the owner's word, 2026-10-13: the Star Wars worlds need a real GPU, their assets are so heavy)

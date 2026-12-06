@@ -9,8 +9,7 @@
 // reads its Mk I pulse drive off __universeDebug.core() (285: its own 0.95 of
 // the old 300), earns credits, presses H and opens the Systems tab: seven
 // rows, Pulse drive Mk II for 600 credits, bought, and the scene's pulse
-// drive is then 399 and tp-pilot owns tier:xwing:pulse:2. At 390 × 844 the
-// tab's rows fit the phone's width. Shots in lab/tiers. Exit 1 on any miss.
+// drive is then 399 and tp-pilot owns tier:xwing:pulse:2. Shots in lab/tiers. Exit 1 on any miss.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, readdir } from 'node:fs/promises';
@@ -75,8 +74,8 @@ const fail = (what) => {
 const pass = (what) => console.log(`ok   ${what}`);
 const report = {};
 
-async function open(viewport, { mobile = false } = {}) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
+async function open(viewport) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 });
   await ctx.addInitScript(() => {
     localStorage.setItem('tp-intro', '1');
     localStorage.setItem('tp-start', '"universe"');
@@ -88,7 +87,7 @@ async function open(viewport, { mobile = false } = {}) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
-  await page.goto(`${base}/?universe=on&quality=low#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+  await page.goto(`${base}/?quality=low#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
   await page.waitForFunction(() => window.__universeDebug?.state?.model, null, { timeout: 300000, polling: 250 });
   await page.waitForTimeout(1500);
   await page.locator('canvas').first().click({ position: { x: 5, y: 5 }, force: true }).catch(() => {});
@@ -147,16 +146,6 @@ try {
     report.engines = mk4;
     if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
     else pass('no page errors');
-    await ctx.close();
-  }
-  {
-    const { ctx, page, errors } = await open({ width: 390, height: 844 }, { mobile: true });
-    const dialog = await hangar(page);
-    await page.screenshot({ path: join(OUT, 'phone.png') });
-    const box = await dialog.locator('li[data-system="reactor"]').boundingBox();
-    if (box && box.x >= 0 && box.x + box.width <= 390 + 1) pass('a row fits a phone’s width');
-    else fail(`the reactor's row is at ${JSON.stringify(box)}`);
-    if (errors.length) fail(`page errors on a phone: ${errors.join(' | ')}`);
     await ctx.close();
   }
 } finally {

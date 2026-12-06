@@ -19,12 +19,14 @@ import { rng } from '../../../lib/texture';
 import { CEILING, COPIER, COOLER, DOORS, FILES, FIRE_BIN, FRIDGE, LEAVES, P, PANES, roomAt, PLANTS, RECEPTION, ROOMS, SEATS, SHELVES, SOLID, STAIRWELL, U, VENDING, rect } from './layout';
 import { BREAK_TABLES, CONFERENCE_TABLE, KITCHEN_COUNTER, KITCHEN_TABLE, STAFF } from '../layout';
 import { buildWindows } from './windows';
+import { bakeDaylight, daylightUV } from './daylight';
 import { TILE_X, buildFixtures } from './fixtures';
 import { makeFurnish } from './furnish';
 import { buildRestrooms } from './restrooms';
 import * as art from './art';
 import { EXITS, FACE, OFF, PICTURES, PLATES, hang } from './signs';
 import { sharpen } from '../../../lib/three/textures';
+import { loadParkSkyline } from './backdrop';
 
 const canvas = (w, h) => {
   const c = document.createElement('canvas');
@@ -40,24 +42,29 @@ const texOf = (c, srgb = true) => {
 };
 
 // ── painted textures ──────────────────────────────────────────────────────
-// the drop ceiling: 2×4 ft tiles in a white grid, a little speckled
-function ceilingTex() {
-  const c = canvas(256, 256);
+// A recessed three-lamp troffer. The silver cross blades stay dark against
+// the tubes' reflections, even where the white of a bare panel would clip.
+function trofferLens() {
+  const c = canvas(256, 128);
   const x = c.getContext('2d');
-  x.fillStyle = '#eceae3';
-  x.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 2600; i++) {
-    x.fillStyle = `rgba(120,118,110,${Math.random() * 0.18})`;
-    x.fillRect(Math.random() * 256, Math.random() * 256, 1.4, 1.4);
+  const across = x.createLinearGradient(0, 0, 0, c.height);
+  for (let i = 0; i < 3; i++) {
+    for (const [position, colour] of [[0, '#565d60'], [0.09, '#a6afae'], [0.33, '#d0d8d5'], [0.45, '#f3f4ec'], [0.53, '#fffff7'], [0.64, '#d4dcd8'], [0.91, '#aab1ad'], [1, '#565d60']]) {
+      across.addColorStop((i + position) / 3, colour);
+    }
   }
-  x.fillStyle = '#d9d7d0';
-  x.fillRect(0, 0, 256, 5);
-  x.fillRect(0, 128, 256, 5);
-  x.fillRect(0, 0, 5, 256);
-  const t = texOf(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return t;
+  x.fillStyle = across;
+  x.fillRect(0, 0, c.width, c.height);
+  for (let i = 0; i < 8; i++) {
+    const at = Math.round((i + 0.5) * c.width / 8);
+    x.fillStyle = '#717a7c';
+    x.fillRect(at, 0, 2, c.height);
+    x.fillStyle = '#b6bfbb';
+    x.fillRect(at + 2, 0, 1, c.height);
+  }
+  return texOf(c);
 }
+
 // the company's name, on the wall in the lobby and behind reception
 function logoTex(dark = false) {
   const c = canvas(1024, 300);
@@ -317,6 +324,23 @@ export async function buildSet(kit, props, { tier = 'high' } = {}) {
   const W = (px, py) => P(px, py);
   const big = tier !== 'low';
 
+  // The opening, viewed from inside, and the amount of blind over it.
+  // Both the sill geometry and the daylight bake read the same openings.
+  const openings = [
+    [215, 12, 314, 12, 1, 'open'],
+    [334, 12, 420, 12, 1, 'half'],
+    [430, 12, 505, 12, 1, 'open'],
+    [748, 12, 798, 12, 1, 'shut'],
+    [815, 12, 915, 12, 1, 'open'],
+    [926, 160, 926, 250, -1, 'half'],
+    [926, 270, 926, 360, -1, 'open'],
+    [161, 252, 161, 300, 1, 'shut'],
+    [161, 312, 161, 372, 1, 'half'],
+    [302, 376, 400, 376, -1, 'open'],
+  ].map(([ax, az, bx, bz, room, blind]) => ({ a: W(ax, az), b: W(bx, bz), room, blind }));
+  const daylight = keep(bakeDaylight(openings, { low: !big }));
+  const bounce = keep(bakeDaylight(openings, { low: !big, bounce: true }));
+
   // ── floors ──
   const floorRect = (r, material, y = 0) => {
     const m = rect(r);
@@ -324,15 +348,12 @@ export async function buildSet(kit, props, { tier = 'high' } = {}) {
     const uv = geo.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * m.w, uv.getY(i) * m.d);
     geo.rotateX(-Math.PI / 2);
+    daylightUV(geo, m.cx, m.cz);
     const o = mesh(geo, material, m.cx, y, m.cz);
     o.castShadow = false;
     return o;
   };
-  const surf = (name, extra) => {
-    const m = kit.surface(name, 1, 1, 1, extra);
-    for (const k of ['map', 'normalMap', 'roughnessMap']) if (m[k]) m[k].repeat.set(1 / 1.1, 1 / 1.1);
-    return m;
-  };
+  const surf = (name, extra) => kit.surface(name, 1, 1, 1.1, { lightMap: daylight, lightMapIntensity: 4, ...extra });
   const carpet = surf('carpet', { color: 0xaeb8c8 });
   const tiles = surf('tiles', { color: 0xe6e1d4 });
   const lobbyTiles = surf('tiles', { color: 0xcfc8b8 });
@@ -367,7 +388,12 @@ export async function buildSet(kit, props, { tier = 'high' } = {}) {
   // (one texture, one grid: the tiles are laid by the UVs in metres from
   // the building's origin, so the grid runs on unbroken from room to room,
   // and where a room's ceiling lies over the bullpen's the two are the same)
-  const ceilMat = mat({ map: keep(ceilingTex()), roughness: 0.95 });
+  // The scan has six tiles on each axis. Its seams follow the grid on
+  // which the fixtures sit. Keep its low-relief stipple at grazing angles.
+  const ceilMat = kit.surface('ceiling', 1, 1, 1, {
+    color: 0xe5e1d7, normalScale: new THREE.Vector2(0.3, 0.3),
+    lightMap: bounce, lightMapIntensity: 0.7,
+  });
   for (const id of ['bullpen', 'michael', 'conference', 'hallway', 'men', 'women', 'annex', 'darryl', 'supplies', 'lobby', 'stairs']) {
     const m = rect(ROOMS[id]);
     const y = CEILING;
@@ -376,7 +402,8 @@ export async function buildSet(kit, props, { tier = 'high' } = {}) {
     geo.translate(m.cx, y, m.cz);
     const pos = geo.attributes.position;
     const uv = geo.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / TILE_X, pos.getZ(i) / TILE_X);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / (6 * TILE_X), pos.getZ(i) / (3 * TILE_X));
+    daylightUV(geo);
     const o = mesh(geo, ceilMat);
     o.castShadow = false;
   }
@@ -393,7 +420,9 @@ export async function buildSet(kit, props, { tier = 'high' } = {}) {
     const frameGeo = keep(new THREE.BoxGeometry(1.2, 0.04, 0.6));
     const glowGeo = keep(new THREE.PlaneGeometry(1.12, 0.52).rotateX(Math.PI / 2));
     const frames = new THREE.InstancedMesh(frameGeo, kit.M.metal, troffers.length);
-    const glows = new THREE.InstancedMesh(glowGeo, mat({ color: 0xffffff, emissive: 0xf2f6ff, emissiveIntensity: 2.4, roughness: 1 }), troffers.length);
+    const lens = keep(trofferLens());
+    const diffuser = mat({ map: lens, emissive: 0xf6f8f0, emissiveMap: lens, emissiveIntensity: 2.4, roughness: 0.46 });
+    const glows = new THREE.InstancedMesh(glowGeo, diffuser, troffers.length);
     const m4 = new THREE.Matrix4();
     troffers.forEach(([x, z], i) => {
       m4.makeTranslation(x, CEILING - 0.02, z);
@@ -408,7 +437,7 @@ export async function buildSet(kit, props, { tier = 'high' } = {}) {
     for (const [x, z] of troffers) lights.push([x, CEILING - 0.2, z]);
     if (flickerAt >= 0) {
       const [x, z] = troffers[flickerAt];
-      flicker = { index: flickerAt, material: mat({ color: 0xffffff, emissive: 0xf2f6ff, emissiveIntensity: 2.4, roughness: 1 }) };
+      flicker = { index: flickerAt, material: keep(diffuser.clone()) };
       flicker.mesh = mesh(glowGeo, flicker.material, x, CEILING - 0.045, z);
       flicker.mesh.castShadow = flicker.mesh.receiveShadow = false;
     }
@@ -433,6 +462,14 @@ export async function buildSet(kit, props, { tier = 'high' } = {}) {
     // (its middle moved toward the end carried further)
     const k = (e1 - e0) / 2 / Math.max(l, 1e-6);
     g.translate((x0 + x1) / 2 + (x1 - x0) * k, (y0 + y1) / 2, (z0 + z1) / 2 + (z1 - z0) * k);
+    if (list === wallGeos) {
+      const pos = g.attributes.position;
+      const normal = g.attributes.normal;
+      for (let i = 0; i < pos.count; i++) {
+        const along = Math.abs(normal.getX(i)) > 0.5 ? pos.getZ(i) : pos.getX(i);
+        g.attributes.uv.setXY(i, along, Math.abs(normal.getY(i)) > 0.5 ? pos.getZ(i) : pos.getY(i));
+      }
+    }
     list.push(g);
   };
   for (const r of SOLID) {
@@ -451,9 +488,13 @@ export async function buildSet(kit, props, { tier = 'high' } = {}) {
     const r = d.along === 'x' ? [d.x - half, d.z, d.x + half, d.z] : [d.x, d.z - half, d.x, d.z + half];
     run(r, 2.12, CEILING);
   }
-  const wallMat = kit.surface('wall', 1, 1, 1.5, { color: 0xe4d9c2 });
-  wallMat.map = null;
-  const wallMesh = mesh(keep(merge(wallGeos)), wallMat);
+  const wallMat = kit.surface('wall', 1, 1, 1.5, {
+    map: null, color: 0xe4d9c2, normalScale: new THREE.Vector2(0.45, 0.45),
+    lightMap: bounce, lightMapIntensity: 1,
+  });
+  const walls = merge(wallGeos);
+  daylightUV(walls);
+  const wallMesh = mesh(walls, wallMat);
   wallMesh.castShadow = true;
   mesh(keep(merge(skirts)), mat({ color: 0x3b3a38, roughness: 0.7 }));
   // door frames: a painted steel frame through each doorway and a casing
@@ -533,20 +574,8 @@ export async function buildSet(kit, props, { tier = 'high' } = {}) {
 
   // ── windows in the outside walls, a view of the lot through each, and
   // the blinds in them and in the glass fronts (./windows.js) ──
-  // [px0, py0, px1, py1, which way the room is: +1 (south/east of the wall) or -1]
-  const WINDOWS = [
-    [215, 12, 314, 12, 1],
-    [334, 12, 420, 12, 1],
-    [430, 12, 505, 12, 1],
-    [748, 12, 798, 12, 1],
-    [815, 12, 915, 12, 1],
-    [926, 160, 926, 250, -1],
-    [926, 270, 926, 360, -1],
-    [161, 252, 161, 300, 1],
-    [161, 312, 161, 372, 1],
-    [302, 376, 400, 376, -1],
-  ];
-  const windows = buildWindows({ windows: WINDOWS.map(([ax, ay, bx, by, room]) => ({ a: W(ax, ay), b: W(bx, by), room })), panes: PANES, T });
+  const park = keep(await loadParkSkyline(tier));
+  const windows = buildWindows({ tier, park, windows: openings, panes: PANES, T });
   add(windows.group);
 
   // ── the signs, plates and pictures on the walls, where ./signs.js hangs
@@ -1156,6 +1185,7 @@ export async function buildSet(kit, props, { tier = 'high' } = {}) {
       spills.length = 0;
     },
     windows,
+    park,
     flicker,
     dispose() {
       windows.dispose();

@@ -1,15 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
-import { resetHandheld } from '../../lib/handheld';
 import { SECTIONS } from './sections.js';
 import Settings from './Settings.jsx';
 
 describe('the settings sheet', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    resetHandheld();
-  });
+  afterEach(() => vi.unstubAllGlobals());
 
   it('is a dialog with a list of its sections, each a button that goes to its heading', () => {
     vi.stubGlobal('window', {

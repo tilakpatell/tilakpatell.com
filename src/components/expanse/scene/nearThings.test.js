@@ -4,6 +4,7 @@ import { fullSector } from '../gen/space';
 import { UNIVERSE } from '../gen/seed';
 import { MESH_NEAR, createNearThings, pickNear, thingsAround } from './nearThings';
 import { THING_CLEAR } from '../gen/things';
+import { drawables } from '../../../lib/three/gpuWork';
 
 const sector = fullSector(UNIVERSE, 3, 0, 0);
 const sectorAt = (sx, sy, sz) => (sx === 3 && sy === 0 && sz === 0 ? sector : null);
@@ -43,6 +44,48 @@ describe('the things drawn', () => {
     { id: 'b', kind: 'rock', at: [10, 0, -900], size: 70, look: { color: '#8a8178', lit: true } },
     { id: 'c', kind: 'derelict', at: [50, 0, -400], size: 90, look: { color: '#6d727c', lit: true } },
   ];
+
+  it.each(['low', 'high'])('lights close ore and ice continuously on %s', (tier) => {
+    const group = new THREE.Group();
+    const near = createNearThings(group, { tier });
+    near.update([rows[0], { ...rows[1], kind: 'ice' }], [0, 0, 0], 0);
+    for (const kind of ['rock', 'ice']) {
+      const { geometry, material } = group.getObjectByName(`things:${kind}`);
+      expect(geometry.index.count / 3).toBe(1280);
+      expect(geometry.attributes.position.count).toBeLessThan(geometry.index.count / 4);
+      expect(material.flatShading).toBe(false);
+      expect(material.vertexColors).toBe(true);
+    }
+    near.dispose();
+  });
+
+  it('warms the first-contact shader variants in the existing launch pass', () => {
+    const group = new THREE.Group();
+    const prepare = vi.fn();
+    const near = createNearThings(group, { tier: 'low', prepare });
+    near.warmLattice();
+    const [rock, ice] = drawables([group]);
+    expect([rock.name, ice.name]).toEqual(['things:rock', 'things:ice']);
+    expect(rock.instanceColor).not.toBeNull();
+    expect(ice.instanceColor).toBeNull();
+    expect(group.children.every((m) => !m.visible && m.count === 0)).toBe(true);
+    const colours = rock.instanceColor;
+    near.update([rows[0], { ...rows[1], kind: 'ice' }], null, 0);
+    expect(rock.count).toBe(1);
+    expect(ice.count).toBe(1);
+    expect(rock.instanceColor).toBe(colours);
+    expect(prepare).not.toHaveBeenCalled();
+    near.dispose();
+  });
+
+  it('prepares the coloured rock on first contact if the launch warm-up was skipped', () => {
+    const seen = [];
+    const near = createNearThings(new THREE.Group(), { prepare: (m) => seen.push(m.instanceColor) });
+    near.update([rows[0]], null, 0);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]).not.toBeNull();
+    near.dispose();
+  });
 
   it('draws a kind in one instanced mesh, nothing when there are none', () => {
     const group = new THREE.Group();

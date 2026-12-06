@@ -8,7 +8,7 @@ import './installed.css';
 // rows: [{ to, label, bytes, installed, current, busy, progress, error }]
 export default function InstalledList({ rows, onInstall, onRemove }) {
   const on = rows.filter((r) => r.installed);
-  const off = rows.filter((r) => !r.installed);
+  const off = onInstall ? rows.filter((r) => !r.installed) : [];
   return (
     <div className="installed">
       <section aria-labelledby="installed-on">
@@ -22,15 +22,15 @@ export default function InstalledList({ rows, onInstall, onRemove }) {
                 <div className="installed-name">
                   <Link to={r.to}>{r.label}</Link>
                   <span className="installed-size">{sizeText(r.bytes)}</span>
-                  {!r.current && <span className="installed-note">an older build: Install brings it up to date</span>}
+                  {onInstall && !r.current && <span className="installed-note">an older build: Install brings it up to date</span>}
                 </div>
                 <div className="installed-actions">
-                  {!r.current && !r.busy && (
+                  {onInstall && !r.current && !r.busy && (
                     <button type="button" className="btn btn-ghost btn-sm" onClick={() => onInstall(r.to)}>
                       Install
                     </button>
                   )}
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => onRemove(r.to)} aria-label={`Remove ${r.label}`}>
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => onRemove(r.to, r.slug)} aria-label={`Remove ${r.label}`}>
                     Remove
                   </button>
                 </div>

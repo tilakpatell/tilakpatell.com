@@ -1,11 +1,11 @@
 /* global window */
-// What the planet flight downloads on a phone, flown and then walked: the
+// What the planet flight downloads on a tablet, flown and then walked: the
 // endless check's `weigh` step (scripts/universe-endless-check.mjs, run only
 // when `--only` names it). Walking downloads a crew figure, which the flight
 // never did, and WORLD_MB['/fly'] (worlds.js, and the flight module's `mb`)
 // was never measured with a walk.
 //
-// A fresh context at 390 × 844, a phone's (mobile, touch), with the cache
+// A fresh context at 744 × 1133, a tablet's (mobile, touch), with the cache
 // off, the gate's question answered "always load" (as a visitor who said
 // Load) and the ship the universe last flew set, so the walker's figure is
 // that ship's lead. Every response's bytes over the wire (CDP's
@@ -101,7 +101,7 @@ const settle = async (meter) => {
 };
 
 export async function weighFlight({ browser, base, id, quality = 'low', ship = 'rv', shot = null }) {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
+  const ctx = await browser.newContext({ viewport: { width: 744, height: 1133 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 });
   try {
     await ctx.addInitScript(
       ([q, ship]) => {
@@ -127,7 +127,7 @@ export async function weighFlight({ browser, base, id, quality = 'low', ship = '
     await cdp.send('Network.enable');
     await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
     const waited = {};
-    await page.goto(`${base}/?universe=on&quality=${quality}#/fly/${id}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+    await page.goto(`${base}/?quality=${quality}#/fly/${id}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
     if (!(await waitOn(page, () => Boolean(window.__FLIGHT__?.landing) && Number.isFinite(window.__FLIGHT__.groundUnder()), null, 600000))) return { failed: `the flight never came up over ${id}`, errors };
     waited.fly = await settle(meter);
     const fly = { ...meter.bytes(), open: meter.open() };
@@ -163,7 +163,7 @@ export async function weighFlight({ browser, base, id, quality = 'low', ship = '
     if (!walked) return { failed: 'W never walked 5 m', fly, errors };
     waited.walk = await settle(meter);
     const walk = { ...meter.bytes(), open: meter.open() };
-    if (shot) await page.screenshot({ path: shot, type: 'jpeg', quality: 80 }); // (the walk on a phone, its figure in)
+    if (shot) await page.screenshot({ path: shot, type: 'jpeg', quality: 80 }); // (the walk on a tablet, its figure in)
     // (what the walk brought, biggest first: the crew face's code, and the lead's figure where it can be had)
     const brought = meter
       .came()

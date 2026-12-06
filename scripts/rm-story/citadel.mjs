@@ -182,11 +182,11 @@ export const AT_THE_CITADEL = {
     },
     { seed: { 'tp-rm-story': { ...AT_DOOR, data: { ...AT_DOOR.data, step: 1 } }, 'tp-citadel-done': ['daycare', 'wafers', 'council', 'votemorty', 'locos'] } },
   ),
-  // on a phone (390 × 664: a browser's own bars taken), a toast hangs under
+  // in a narrow desktop window (390 × 664), a toast hangs under
   // the top row, never over the line with the story's step on it; and the
   // herd's meter, joining the chips' column, leaves the title and its line
   // their room
-  'citadel-phone': Object.assign(
+  'citadel-narrow': Object.assign(
     async (page) => {
       await page.setViewportSize({ width: 390, height: 664 });
       await page.goto(`${BASE}/#/c-137/citadel`, { waitUntil: 'domcontentloaded' });
@@ -212,13 +212,13 @@ export const AT_THE_CITADEL = {
         }, null, { timeout: 5000, polling: 100 })
         .catch(async () => {
           const at = await under();
-          throw new Error(`on a phone the toast (top ${at.toast}) is over the top row (to ${at.row})`);
+          throw new Error(`in a narrow window the toast (top ${at.toast}) is over the top row (to ${at.row})`);
         });
       const wide = await page.evaluate(() => ({
         brand: Math.round(document.querySelector('.citadel-stage .shire-brand').getBoundingClientRect().width),
         side: Math.round(document.querySelector('.citadel-stage .shire-side').getBoundingClientRect().width),
       }));
-      check(wide.brand >= 200, `on a phone, herding, the title and its line are squeezed to ${wide.brand} px (the side column’s ${wide.side} px)`);
+      check(wide.brand >= 200, `in a narrow window, herding, the title and its line are squeezed to ${wide.brand} px (the side column’s ${wide.side} px)`);
     },
     { seed: { 'tp-rm-story': { ...AT_DOOR, data: { ...AT_DOOR.data, step: 1 } } } },
   ),
