@@ -26,7 +26,7 @@ const ARMS = [
 ];
 const fly = () => [
   ['W S', 'Throttle'],
-  ['A D', 'Roll (or turn: flight settings)'],
+  ['A D', 'Roll (or turn, or strafe: flight settings)'],
   ['← →', 'Swing the nose (a tap nudges it)'],
   ['↑ ↓', 'Nose up and down (all the way over, if you hold it)'],
   ['Space / Shift', 'Boost (the pulse drive, out in the open)'],
@@ -116,7 +116,7 @@ export const PAGES = {
     pad: [
       {
         rows: [
-          [PAD_CAPS.throttle, 'Left stick: throttle (up and down), and roll (side to side; or turn: flight settings)'],
+          [PAD_CAPS.throttle, 'Left stick: throttle (up and down), and roll (side to side; or turn, or strafe: flight settings)'],
           [PAD_CAPS.nose, 'Right stick: the nose'],
           [PAD_CAPS.boost, 'Boost'],
           [PAD_CAPS.fire, 'Fire'],
@@ -169,7 +169,7 @@ export const PAGES = {
     pad: [
       {
         rows: [
-          [PAD_CAPS.throttle, 'Left stick: throttle (up and down), and roll (side to side; or turn: flight settings)'],
+          [PAD_CAPS.throttle, 'Left stick: throttle (up and down), and roll (side to side; or turn, or strafe: flight settings)'],
           [PAD_CAPS.nose, 'Right stick: the nose'],
           [PAD_CAPS.boost, 'Boost'],
           [PAD_CAPS.fire, 'Fire'],

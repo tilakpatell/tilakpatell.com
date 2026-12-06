@@ -1076,7 +1076,7 @@ export async function create(canvas, ctx) {
   };
   const steering = (dt) => {
     const c = controls();
-    let { throttle, turn, climb, roll } = easeKeys(keyEase, keyAxes(state.keys, c), dt, c);
+    let { throttle, turn, climb, roll, strafe } = easeKeys(keyEase, keyAxes(state.keys, c), dt, c);
     const pt = state.point;
     if (pt) {
       // (an arrow key has its way back at once)
@@ -1095,6 +1095,7 @@ export async function create(canvas, ctx) {
       turn += pad.turn;
       climb += pad.climb;
       roll += pad.roll;
+      strafe += pad.strafe;
     }
     const st = state.stick;
     if (st?.on) {
@@ -1107,7 +1108,7 @@ export async function create(canvas, ctx) {
       roll += d.roll;
     }
     const m = powers.mods; // (a power's hand on the stick: the death ray's heavy, the corkscrew's quick)
-    return { throttle: clamp(throttle, -1, 1), turn: clamp(turn, -1, 1) * m.turn, climb: clamp(climb, -1, 1) * m.turn, roll: clamp(roll, -1, 1) * m.turn, boost: Boolean(state.keys.boost || state.boostBtn || pad?.boost), turnRate: c.turn * m.agility, pitchRate: c.pitch * m.agility, rollRate: c.roll * m.agility, level: c.level, assist: c.flightAssist, tune: flightStats() };
+    return { throttle: clamp(throttle, -1, 1), turn: clamp(turn, -1, 1) * m.turn, climb: clamp(climb, -1, 1) * m.turn, roll: clamp(roll, -1, 1) * m.turn, strafe: clamp(strafe, -1, 1), boost: Boolean(state.keys.boost || state.boostBtn || pad?.boost), turnRate: c.turn * m.agility, pitchRate: c.pitch * m.agility, rollRate: c.roll * m.agility, level: c.level, assist: c.flightAssist, tune: flightStats() };
   };
 
   // ── The guns ──

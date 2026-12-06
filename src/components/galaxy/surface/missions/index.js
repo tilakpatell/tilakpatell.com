@@ -47,10 +47,10 @@ export const MISSIONS = {
       kind: 'chase',
       name: 'The speeder bike chase',
       ride: 'speederbike',
-      start: [50, 262],
-      yaw: -0.92, // (toward the first bend)
+      start: [104, 280],
+      yaw: -1.19, // (toward the first bend)
       // the scouts' camp, out west through the redwoods and round to the bunker's door
-      waypoints: [[60, 250], [-40, 330], [-210, 250], [-300, 70], [-220, -120], [-40, -230], [120, -170], [236, -28]],
+      waypoints: [[114, 268], [-40, 330], [-210, 250], [-300, 70], [-220, -120], [-40, -230], [120, -170], [236, -28]],
       scouts: 4,
       gaps: [70, 95, 120, 150],
       lanes: [-1.3, 1.1, -0.4, 0.8],
