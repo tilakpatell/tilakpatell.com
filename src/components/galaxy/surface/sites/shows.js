@@ -24,8 +24,8 @@ const COMPOUND = [[-2, -26.5, 14, 5.5], [-13, -18, 3, 3], [9, -18, 3, 3], [-24.5
 // The run from Kuiil's farm across the flats to the Jawas' crawler
 const SPEEDER_RUN = [[110, 140], [40, 170], [-30, 200], [-100, 222]];
 
-// Morak's convoy road, from the jungle to the refinery's gate
-const CONVOY_ROAD = [[-150, 262], [-60, 236], [30, 160], [110, 50], [170, -50], [198, -96]];
+// Morak's convoy road, from the jungle to the refinery's gate (the juggernaut stands on its second point, along it)
+const CONVOY_ROAD = [[-140, 273], [-60, 220], [30, 160], [110, 50], [170, -50], [198, -96]];
 
 // Plazir-15's ring road, metres out from the palace (sites/city.js's rings: the plaza, then a street every block)
 const RING_ROAD = 111;
@@ -82,7 +82,7 @@ export const SITES = {
       // (on the hilltop: the island in the ground's layers lifts it)
       { id: 'stone', name: 'The seeing stone', at: [220, -160], r: 40, flat: { r: 30 }, about: 'A ring of standing stones round a flat rock on the hilltop, where a Jedi can call out to any other who will hear.', things: [{ kind: 'seeingstone', at: [0, 0], yaw: 0.2, sink: 5, solid: STONES.map((c) => ({ circle: c })) }] },
       { id: 'temple', name: 'The temple ruins', at: [-210, 120], r: 50, flat: { r: 40 }, about: 'Older than the Jedi Order, from when the first of them came here to learn the Force: walls fallen into the grass, and steps up to nothing.', things: [{ kind: 'ruins', at: [0, 0], yaw: 0.8, opts: { seed: 11 } }, { kind: 'rock', model: NATURE.rock, at: [20, -12], yaw: 1.4, scale: 3.2 }, { kind: 'rock', model: NATURE.rock, at: [27, 2], yaw: 0.3, scale: 2.4 }, { kind: 'rock', model: NATURE.rock, at: [-22, -14], yaw: 2.2, scale: 3.6 }, { kind: 'statue', at: [-14, 12], opts: { h: 16 } }] },
-      { id: 'landing', name: 'Where the Razor Crest stood', at: [60, 200], r: 36, flat: { r: 28 }, about: 'Where the Mandalorian set down his ship, before an Imperial cruiser turned it into a crater.', things: [{ kind: 'razorcrest', at: [0, 0], yaw: 2.1, pitch: 0.2 }] },
+      { id: 'landing', name: 'Where the Razor Crest stood', at: [60, 200], r: 36, flat: { r: 28 }, about: 'Where the Mandalorian set down his ship, before an Imperial cruiser turned it into a crater.', things: [{ kind: 'razorcrest', at: [0, 0], yaw: 2.1, pitch: -0.1 }] },
     ],
     scatter: [{ kind: 'rock', model: NATURE.rock, n: 90, within: [20, 560], scale: [0.6, 2.8], opts: { color: '#6a6a60' } }],
     flora: { biome: 'temperate', tint: { Rocks: { recolour: '#7a7a70' } } },
@@ -116,7 +116,7 @@ export const SITES = {
       { id: 'cave', name: 'The Mudhorn’s cave', at: [300, -230], r: 40, about: 'A hollow in the cliff, a nest of hide and bone, and the Mudhorn that lives in it, who doesn’t want visitors.', things: grove(93, 10, 8, 32, ['needle'], [0.5, 0.9]) },
     ],
     flora: { biome: 'dry', game: 'badlands', tint: { Rocks: { recolour: '#9a7a5a' } } },
-    things: [{ kind: 'razorcrest', at: [-20, -14], yaw: 0.8, pitch: -0.2 }],
+    things: [{ kind: 'razorcrest', at: [-20, -14], yaw: 0.8, pitch: -0.1 }],
     // (the speeder Kuiil rebuilt by hand, by his shed)
     rides: [{ kind: 'landspeeder', at: [158, 104], yaw: 2.4 }],
     life: [
@@ -154,7 +154,7 @@ export const SITES = {
     things: [{ kind: 'crates', at: [10, 8] }, { kind: 'barrel', at: [-8, 10] }],
     life: [
       { kind: 'bokatan', id: 'bokatan', at: [-170, 166], still: true, face: 3.4, name: 'Bo-Katan Kryze', named: true, quest: 'freighter', says: ['You’re a Child of the Watch, aren’t you?', 'We take the weapons. We take back Mandalore.'] },
-      { kind: 'mando', id: 'mando', at: [-140, -140], still: true, face: 3, name: 'The Mandalorian', says: ['I’m looking for other Mandalorians.'] },
+      { kind: 'mando', id: 'mando', at: [-140, -140], still: true, face: 3, name: 'The Mandalorian', named: true, says: ['I’m looking for other Mandalorians.'] },
       { kind: 'ackbar', id: 'master', at: [294, -30], still: true, face: 1.6, name: 'The harbour master', named: true, quest: 'catch', says: ['Every boat that ties up here pays the harbour. Every one.', 'The inn wants its chowder, and my hands are all at sea.'] },
       { kind: 'ackbar', n: 2, at: [296, -44], spread: 10, roam: 8, speed: 0.7, name: 'Mon Calamari fisherman', says: ['Good catch today. Better than the Quarren’s.'] },
       { kind: 'villager', n: 3, at: [288, -24], spread: 10, roam: 8, speed: 0.7, name: 'Quarren fisherman', says: ['(A wet, unfriendly look.)', 'You want passage? Pay first.'] },
@@ -176,12 +176,12 @@ export const SITES = {
     weather: [{ kind: 'ash', count: 700 }],
     land: { at: [0, 0], yaw: 0.9 },
     places: [
-      { id: 'calodan', name: 'Calodan', at: [250, 80], r: 80, flat: { r: 66 }, city: { plan: 'grid', r: 140, street: 9, block: 36, plaza: 36, kit: ['calodanhouse', { kind: 'calodanpagoda', weight: 0.12 }], clutter: { kinds: ['crates', 'barrels'], n: 2 }, crowd: { kinds: ['villager'], n: 14, name: 'Calodan villager', says: ['(They won’t meet your eyes. The guards are watching.)', 'The magistrate takes the trees, and then she takes the people.'] } }, about: 'The city behind its walls, the forest burnt to the stumps round it to feed the magistrate’s works, and her guards on every gate.', things: [{ kind: 'calodangate', at: [0, -40], yaw: Math.PI }, ...[[-36, 8, 1.57], [-36, 30, 1.57], [36, 8, -1.57], [36, 30, -1.57], [-30, 58, 2.4], [30, 58, -2.4]].map(([x, z, yaw], i) => ({ kind: 'calodanhouse', at: [x, z], yaw, scale: [1, 0.9, 1, 0.85, 0.95, 1][i] })), { kind: 'lookout', at: [-50, -44], opts: { h: 20 } }, { kind: 'lookout', at: [50, -44], opts: { h: 20 } }, { kind: 'plaza', at: [0, 20], opts: { w: 40, d: 30, fountain: true } }, { kind: 'calodanpagoda', at: [0, 46], yaw: Math.PI }] },
-      { id: 'garden', name: 'The magistrate’s garden', at: [300, 170], r: 40, flat: { r: 30 }, about: 'The only green on Corvus: a garden walled in the city’s heart, where Morgan Elsbeth met Ahsoka with a staff of beskar.', things: [{ kind: 'jungletree', at: [0, 0] }, { kind: 'jungletree', at: [12, 10], scale: 0.8 }, { kind: 'plaza', at: [-14, 6], yaw: 1, opts: { w: 16, d: 12, fountain: true } }] },
+      { id: 'calodan', name: 'Calodan', at: [250, 80], r: 80, flat: { r: 66 }, city: { plan: 'grid', r: 140, street: 9, block: 36, plaza: 36, kit: ['calodanhouse', { kind: 'calodanpagoda', weight: 0.12 }], clutter: { kinds: ['crates', 'barrels'], n: 2 }, crowd: { kinds: ['villager'], n: 14, name: 'Calodan villager', says: ['(They won’t meet your eyes. The guards are watching.)', 'The magistrate takes the trees, and then she takes the people.'] } }, about: 'The city behind its walls, the forest burnt to the stumps round it to feed the magistrate’s works, and her guards on every gate.', things: [{ kind: 'calodangate', at: [0, -40], yaw: Math.PI }, { kind: 'lookout', at: [-50, -44], opts: { h: 20 } }, { kind: 'lookout', at: [50, -44], opts: { h: 20 } }, { kind: 'plaza', at: [0, 20], opts: { w: 40, d: 30, fountain: true } }, { kind: 'calodanpagoda', at: [0, 46], yaw: Math.PI }] },
+      { id: 'garden', name: 'The magistrate’s garden', at: [300, 170], r: 40, flat: { r: 30 }, about: 'The only green on Corvus: a garden walled in the city’s heart, where Morgan Elsbeth met Ahsoka with a staff of beskar.', things: [{ kind: 'jungletree', at: [0, 0] }, { kind: 'jungletree', at: [12, 10], scale: 0.8 }, { kind: 'plaza', at: [-14, 6], yaw: 1, opts: { w: 16, d: 12, fountain: true } }, ...grove(96, 22, 4, 27, ['fern'], [1.8, 3.2]).map((t) => ({ ...t, model: NATURE.bush, solid: false }))] },
       { id: 'forest', name: 'The burnt forest', at: [-200, -150], r: 60, about: 'Where Ahsoka Tano waited in the ash, and the magistrate’s men went out to find her and didn’t come back.', things: [...grove(95, 22, 6, 58, ['gnarltree', 'log'], [0.8, 1.6]), { kind: 'smoke', at: [10, 6], opts: { h: 40, n: 6, color: '#4a4846' } }] },
     ],
-    scatter: [{ kind: 'gnarltree', n: 160, within: [40, 620], scale: [0.8, 1.6], opts: { color: '#3a3836' } }, { kind: 'log', n: 60, within: [20, 500], scale: [0.7, 1.5], opts: { bark: '#2e2a28', moss: '#3a3836' } }, { kind: 'bush', n: 30, at: [300, 170], within: [3, 27], scale: [0.5, 1.1], solid: false, opts: { color: '#3e6a30' } }, { kind: 'deadtree', model: 'kit:naturemega/DeadTree_2', n: 50, within: [60, 600], scale: [0.9, 1.3], clear: 25 }, { kind: 'deadtree', model: 'kit:naturemega/DeadTree_4', n: 40, within: [60, 600], scale: [0.9, 1.3], clear: 25 }],
-    flora: { biome: 'ash', tint: { Bark_DeadTree: { recolour: '#2e2a28' } } },
+    scatter: [{ kind: 'gnarltree', n: 110, within: [40, 620], scale: [0.8, 1.6], opts: { color: '#3a3836' } }, { kind: 'log', n: 60, within: [20, 500], scale: [0.7, 1.5], opts: { bark: '#2e2a28', moss: '#3a3836' } }, { kind: 'deadtree', model: 'kit:naturemega/DeadTree_2', n: 50, within: [60, 600], scale: [0.9, 1.3], clear: 25 }, { kind: 'deadtree', model: 'kit:naturemega/DeadTree_4', n: 40, within: [60, 600], scale: [0.9, 1.3], clear: 25 }],
+    flora: { biome: 'ash', density: 0.25, tint: { Bark_DeadTree: { recolour: '#2e2a28' } } },
     things: [{ kind: 'crates', at: [10, -8] }],
     life: [
       { kind: 'ahsoka', id: 'ahsoka', at: [-190, -140], still: true, face: 2.8, name: 'Ahsoka Tano', named: true, quest: 'magistrate', says: ['The Magistrate has been burning this world for her war.', 'Grogu? I can feel him. He’s been hidden a long time.'] },
@@ -203,12 +203,12 @@ export const SITES = {
     sky: sky('#7ea2b8', '#d0d8c0', '#fff4da', { hazeColor: '#c4ccb4', clouds: { cover: 0.55, color: '#f2f4ea', shade: '#9aa48e', scale: 0.6, speed: 0.006 } }),
     fog: { color: '#a8b49a', density: 0.0028 },
     light: { sun: 2.4, sky: '#b4c4c8', ground: '#4a5a32', ambient: 0.85 },
-    ground: { detail: 'leaves', detailLook: { color: 0.8, normal: 0.7 }, seed: 96, layers: [{ type: 'swell', scale: 320, height: 10 }, { type: 'hills', scale: 120, height: 14 }, { type: 'ridges', scale: 260, height: 18 }, { type: 'mountains', from: 600, to: 2600, height: 360, scale: 1000 }], palette: palette('#4a4a2e', '#3e5030', '#5a5a4a', '#5a4a34', { mark: '#2e2a1c', road: '#5c5444' }) },
+    ground: { detail: 'leaves', detailLook: { color: 0.8, normal: 0.7 }, seed: 96, layers: [{ type: 'swell', scale: 320, height: 10 }, { type: 'hills', scale: 120, height: 14 }, { type: 'ridges', scale: 260, height: 18 }, { type: 'mountains', from: 600, to: 2600, height: 360, scale: 1000 }], palette: palette('#4a4a2e', '#3e5030', '#5a5a4a', '#5a4a34', { mark: '#2e2a1c', road: '#8a7a5c' }) },
     weather: [{ kind: 'motes', count: 260 }],
     land: { at: [0, 0], yaw: 4.2 },
     places: [
       { id: 'refinery', name: 'The refinery', at: [240, -140], r: 80, flat: { r: 66 }, about: 'Where the Empire, or what’s left of it, turns rhydonium into fuel: towers, tanks and a terminal in the officers’ mess with the Remnant’s records on it.', things: [{ kind: 'morakrefinery', at: [24, -22], yaw: 0.4, scale: 0.7 }, { kind: 'bunker', at: [-36, 26], yaw: 2, opts: { w: 18, d: 12 } }, { kind: 'turret', at: [-40, -30], yaw: 3, opts: { color: '#5e605c' } }, { kind: 'smoke', at: [0, 0], opts: { h: 70, n: 8, color: '#4a4844' } }] },
-      { id: 'road', name: 'The convoy road', at: [-60, 220], r: 50, flat: { r: 30 }, about: 'The road the juggernauts take out of the jungle, slow and careful: one wrong bump and a load of rhydonium goes up.', things: [{ kind: 'juggernaut', at: [0, 0], yaw: 1.2 }, { kind: 'crates', at: [14, -10] }] },
+      { id: 'road', name: 'The convoy road', at: [-60, 220], r: 50, flat: { r: 30 }, about: 'The road the juggernauts take out of the jungle, slow and careful: one wrong bump and a load of rhydonium goes up.', things: [{ kind: 'juggernaut', at: [0, 0], yaw: 2.16 }, { kind: 'crates', at: [-6, 16] }] },
       { id: 'ridge', name: 'The pirates’ ridge', at: [-240, -60], r: 40, about: 'Where the pirates wait for the convoys, and where Mayfeld nearly lost the ride to the refinery.', things: grove(96, 10, 6, 34, ['jungletree'], [0.8, 1.4]) },
     ],
     scatter: [{ kind: 'jungletree', n: 200, within: [40, 620], scale: [0.8, 1.6] }, { kind: 'fern', model: NATURE.bush, n: 120, within: [10, 400], scale: [0.8, 1.5], solid: false }, { kind: 'plant', model: NATURE.shrub, n: 120, within: [10, 300], scale: [1, 1.8], solid: false }],
@@ -216,15 +216,15 @@ export const SITES = {
     things: [{ kind: 'crates', at: [-10, 8] }],
     // (the one road out, from the jungle to the refinery's gate, worn into the ground)
     paving: CONVOY_ROAD.slice(1).map((b, i) => ({ a: CONVOY_ROAD[i], b, w: 9 })),
-    rides: [{ kind: 'speederbike', at: [-46, 228], yaw: 2.2 }],
+    rides: [{ kind: 'speederbike', at: [-30, 210], yaw: 2.16 }],
     life: [
-      { kind: 'mercenary', id: 'mayfeld', at: [-48, 206], still: true, face: 3.4, name: 'Migs Mayfeld', named: true, quest: 'terminal', says: ['Everybody’s got a little Imperial in them.', 'We drive the juggernaut in, we walk out with the coordinates. Easy.'] },
-      { kind: 'mando', id: 'mando', at: [-36, 212], still: true, face: 3, name: 'The Mandalorian', named: true, quest: 'outrider', says: ['I can’t take my helmet off. Not in front of people.'] },
+      { kind: 'mercenary', id: 'mayfeld', at: [-44, 226], still: true, face: 3.4, name: 'Migs Mayfeld', named: true, quest: 'terminal', says: ['Everybody’s got a little Imperial in them.', 'We drive the juggernaut in, we walk out with the coordinates. Easy.'] },
+      { kind: 'mando', id: 'mando', at: [-39, 223], still: true, face: 3, name: 'The Mandalorian', named: true, quest: 'outrider', says: ['I can’t take my helmet off. Not in front of people.'] },
       { kind: 'stormtrooper', n: 4, at: [216, -118], spread: 22, roam: 16, speed: 1, name: 'Stormtrooper', says: ['Convoy’s late. Again.'] },
       { kind: 'officer', at: [216, -112], still: true, face: 2, name: 'Valin Hess', says: ['Some say it’s freedom. Others say it’s chaos.'] },
     ],
     quests: [
-      { id: 'outrider', name: 'Outrider', giver: 'mando', intro: [['The Mandalorian', 'One bump and the rhydonium goes up. Take the bike down the road ahead of us and find the bumps first.']], steps: [{ type: 'ride', kind: 'speederbike', text: 'Get on the speeder bike' }, { type: 'race', ride: 'speederbike', gates: CONVOY_ROAD.slice(1), r: 14, time: 45, text: 'Scout the convoy road to the refinery' }], done: [['The Mandalorian', 'Road’s clear. Now we do it again, slowly, in the juggernaut.']] },
+      { id: 'outrider', name: 'Outrider', giver: 'mando', intro: [['The Mandalorian', 'One bump and the rhydonium goes up. Take the bike down the road ahead of us and find the bumps first.']], steps: [{ type: 'ride', kind: 'speederbike', text: 'Get on the speeder bike' }, { type: 'race', ride: 'speederbike', gates: [[-10, 187], ...CONVOY_ROAD.slice(2)], r: 14, time: 45, text: 'Scout the convoy road to the refinery' }], done: [['The Mandalorian', 'Road’s clear. Now we do it again, slowly, in the juggernaut.']] },
       { id: 'terminal', name: 'The Believer', giver: 'mayfeld', intro: [['Migs Mayfeld', 'The terminal’s in the officers’ mess. Get us past the pirates on the ridge first, or there’s no refinery to get to.']], steps: [{ type: 'shoot', tag: 'pirates', at: [-240, -60], n: 6, text: 'Drive off the pirates on the ridge', spawn: { kind: 'aqualish', n: 6, at: [-232, -70], spread: 14, roam: 6, hp: 2, tag: 'pirates', hostile: hostile(42, 2.2, 7) } }, { type: 'reach', at: [210, -116], r: 20, text: 'Get into the refinery' }, { type: 'use', id: 'terminal', at: [211, -117], r: 5, prompt: 'Use the terminal', text: 'Get Moff Gideon’s coordinates from the terminal' }], done: [['Migs Mayfeld', 'You didn’t see a thing. Right?']] },
     ],
     flyovers: [{ kind: 'tie', n: 1, metres: 7, alt: 110, speed: 110, every: 90 }],

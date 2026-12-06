@@ -168,6 +168,23 @@ describe('the shows’ worlds', () => {
     expect(z - bunker.opts.d / 2).toBeLessThan(use.r);
   });
 
+  it('stands nobody and no ride inside Morak’s juggernaut, and runs the road under it', () => {
+    const s = site.morak;
+    const tank = s.things_all.find((t) => t.kind === 'juggernaut');
+    // (49 m long, the catalogue's; 8 m to either side of its middle line covers its wheels)
+    const clear = (at) => {
+      const [x, z] = local(tank, at);
+      return Math.abs(z) > 24.5 + 1 || Math.abs(x) > 8 + 1;
+    };
+    for (const a of s.life.filter((l) => l.at)) expect(clear(a.at), a.name).toBe(true);
+    for (const r of s.rides) expect(clear(r.at), r.kind).toBe(true);
+    for (const g of s.quests.find((q) => q.id === 'outrider').steps[1].gates) expect(clear(g), `[${g}]`).toBe(true);
+    // (the road's own line through its middle, the tank along it)
+    const leg = s.paving.find((v) => v.a && far(v.a, tank.at) < 1);
+    expect(leg).toBeTruthy();
+    expect(Math.abs(local(tank, leg.b)[0])).toBeLessThan(3);
+  });
+
   it('paves Morak’s convoy road from the jungle to the refinery’s gate', () => {
     const s = site.morak;
     const road = s.paving.filter((v) => v.a);
