@@ -34,13 +34,28 @@ A dev server pointed at the public bucket (`VITE_ASSET_BASE=https://assets.tilak
 | Ord Mantell | the scrapyards were three of the probe droid’s scorches at up to 1.6 times: white mounds on brown ground | a turbo tank’s shell, a gunship, a tank, a Y-wing and two TIE fighters tipped over and sunk, crates and barrels |
 | Ord Mantell | the landing field two empty pads; Bossk on a street; two quests | a freighter and a Y-wing on the pads; a cantina to go into (Bossk in a booth); two bikes; two more quests |
 
-Sent to the engine’s lane, which fixed all three in #1685 while this lane was open: a city’s clutter standing through itself (`sites/city.js`), the compass’s labels over each other (`compassBar.js`), the grass’s wide dark blades at mid (`grass.js`). The pictures and counts here were taken before that merge.
+Sent to the engine’s lane, which fixed all three in #1685 while this lane was open: a city’s clutter standing through itself (`sites/city.js`), the compass’s labels over each other (`compassBar.js`), the grass’s wide dark blades at mid (`grass.js`). The first two rounds of pictures and the low and high counts were taken before that merge, the last round and the mid counts after it.
 
 ## The counts
 
 At the landing, as `galaxy-check.mjs` reads them. No page error and no console error on any world, before or after.
 
-COUNTS
+Draw calls / triangles in one frame. “Before” is `origin/main`’s site file (41c1479b) and “after” this branch’s, each through its own dev server on the same machine; low and mid at 640 × 360, high at 1280 × 720. The rows they are held to (`src/lib/budgets.js`): 350 calls and 800,000 triangles at low, 500 and 1,500,000 at mid, 700 and 3,000,000 at high.
+
+| world | low, before | low, after | mid, before | mid, after | high, before | high, after |
+| --- | --- | --- | --- | --- | --- | --- |
+| Jedha | 61 / 834 527 | 66 / 705 254 | 141 / 998 291 | 126 / 789 009 | 100 / 1 291 948 | 112 / 1 172 710 |
+| Eadu | 137 / 361 587 | 142 / 362 923 | 177 / 415 997 | 154 / 318 531 | 124 / 513 070 | 112 / 412 573 |
+| Lah’mu | 37 / 57 541 | 57 / 196 986 | 85 / 396 505 | 111 / 376 667 | 76 / 1 042 270 | 94 / 1 051 091 |
+| Wobani | 186 / 267 358 | 193 / 299 004 | 191 / 280 989 | 192 / 232 598 | 180 / 393 131 | 170 / 411 108 |
+| Kafrene | 79 / 717 330 | 90 / 779 912 | 106 / 754 769 | 109 / 765 325 | 72 / 819 611 | 85 / 887 537 |
+| Dantooine | 180 / 481 850 | 221 / 568 887 | 221 / 803 507 | 215 / 773 469 | 196 / 1 928 191 | 209 / 1 927 625 |
+| Ord Mantell | 117 / 280 316 | 140 / 305 818 | 134 / 383 223 | 125 / 317 561 | 113 / 779 338 | 147 / 848 879 |
+
+- **Every row passes but one that failed before.** Jedha was over the low row on main (834,527 triangles) and is under it: the 34 clutter stalls. Kafrene went over it with the lane’s first additions (823,094) and was trimmed back under: the alley three blocks, not five, and a stall, a block, a freighter and two crate clusters taken out again.
+- **Ord Mantell’s models at low are over the row’s 45 MB as main stood**: 51.7 MB before, 55.0 after. Over 90 seconds at mid, file by file, 53.4 MB before and 56.7 after; of the 53.4, Luke’s full cut is 13.2 MB and Bossk’s 11.8, fetched at every level. The megabytes `galaxy-check.mjs` prints are what has arrived when it reads them, so a run on a busy machine reads low (the first mid run read 28.8 MB for this world); the triangles and calls do not move so.
+- **A frame’s count is what the landing’s camera sees in it**, so worlds whose landing sees none of the change still move a little between runs (Eadu’s and Wobani’s mid rows). Lah’mu’s rise at low is its sea, which was not there.
+- Standing in the Holy City’s streets at mid the frame is 413 to 419 calls and 2.86 to 2.92 million triangles, before and after: 81 houses at 20,000 triangles, their light copies only far off. That is the cities’ lane’s design and over no row the check holds (it counts at the landing); it is the number to bring down if Jedha is slow on a real chip.
 
 ## The walk
 
