@@ -8,10 +8,13 @@
 // for judging siblings and moons apart.
 //
 //   node scripts/planet-look-sheet.mjs [--count 24] [--seed 1] [--systems 4] [--out lab/planets/looks]
-//     [--tier high|mid|low] [--mode all|rocks|night|canon] [--near radii]
+//     [--tier high|mid|low] [--mode all|rocks|night|canon|giants|canon-gas] [--near radii]
+//     [--disc px] [--names A,B] [--aim pole,chain] (each tile that many pixels; only the planets of
+//     those names, in that order; each aimed at its pole or its chain of ovals)
 //   rocks: `count` rock worlds and rocky moons, half each; night: `count` settled living
 //   worlds from their night side; canon: the galaxy's own Endor, Kashyyyk, Dagobah, Tatooine and
-//   grey moon, as their looks are, to show them unchanged. --near: the camera that many radii from
+//   grey moon, as their looks are, to show them unchanged; giants: `count` gas giants and ringed
+//   worlds, each ring drawn; canon-gas: Endor's giant, Yavin and Bespin, and a belt's dust disc. --near: the camera that many radii from
 //   each one's middle (2: its ground close, for a night side's grain). Each tile is also kept as <out>/<n>.png.
 //
 // Through a dev server it starts itself (Vite, port 5197) and Chromium's
@@ -35,10 +38,14 @@ const TIER = arg('tier', 'high');
 const MODE = arg('mode', 'all');
 const NEAR = Number(arg('near', 0));
 const CANON = ['endor', 'kashyyyk', 'dagobah', 'tatooine', 'moon-grey'];
+const CANON_GAS = ['endor-giant', 'yavin', 'bespin'];
 const PORT = 5197;
 const LANDABLE = new Set(['rock', 'ice', 'desert', 'forest', 'lava', 'ocean']);
 const COLS = 8;
-const DISC = 200;
+const DISC = Number(arg('disc', 200));
+// (only these planets, by name, from the draw: a close-up's pick)
+const AIM = arg('aim', '');
+const NAMES = arg('names', '') ? new Set(arg('names', '').split(',')) : null;
 const CAPTION = 34;
 
 const { createServer } = await import('vite');
@@ -51,16 +58,16 @@ try {
   const { UNIVERSE } = await vite.ssrLoadModule('/src/components/expanse/gen/seed.js');
   const { seeded } = await vite.ssrLoadModule('/src/lib/seeded.js');
   const { planetRowOf, moonRowOf } = await vite.ssrLoadModule('/src/lib/space/planetLook.js');
-  const { moonsOf } = await vite.ssrLoadModule('/src/components/expanse/gen/systems.js');
+  const { moonsOf, ringBandOf } = await vite.ssrLoadModule('/src/components/expanse/gen/systems.js');
 
   // ── choosing: the contact sheet's draw, then whole systems ──
   const rnd = seeded(SEED);
   const roster = new Set(PLANETS.map((p) => p.id));
   const { varietyOf } = await vite.ssrLoadModule('/src/lib/space/variety.js');
-  const want = MODE === 'rocks' ? (p) => p.type === 'rock' : MODE === 'night' ? (p) => (p.type === 'forest' || p.type === 'ocean') && varietyOf(planetRowOf(p)).settled : (p) => LANDABLE.has(p.type);
+  const want = MODE === 'giants' ? (p) => p.type === 'gas' || p.type === 'ringed' : MODE === 'rocks' ? (p) => p.type === 'rock' : MODE === 'night' ? (p) => (p.type === 'forest' || p.type === 'ocean') && varietyOf(planetRowOf(p)).settled : (p) => LANDABLE.has(p.type);
   const rows = [];
   const seen = new Set();
-  for (let tries = 0; MODE !== 'canon' && rows.length < COUNT && tries < COUNT * 400; tries++) {
+  for (let tries = 0; MODE !== 'canon' && MODE !== 'canon-gas' && rows.length < COUNT && tries < COUNT * 400; tries++) {
     const sx = Math.floor(rnd() * 61) - 30;
     const sz = Math.floor(rnd() * 61) - 30;
     if ((sx === 0 || sx === 1) && sz === 0) continue;
@@ -69,14 +76,27 @@ try {
     const s = systems[Math.floor(rnd() * systems.length)];
     const p = s.planets[Math.floor(rnd() * s.planets.length)];
     const id = p.id.toLowerCase();
-    if (!want(p) || roster.has(id) || seen.has(id)) continue;
+    if (!want(p) || roster.has(id) || seen.has(id) || (NAMES && !NAMES.has(p.name))) continue;
     seen.add(id);
     // (rocks: every other one a rocky moon of a planet the draw found)
     const m = MODE === 'rocks' && rows.length % 2 && p.moons > 0 ? moonsOf(p).find((x) => x.type === 'rocky') : null;
     if (MODE === 'rocks' && rows.length % 2 && !m) continue;
-    rows.push(m ? { row: moonRowOf(m, p), label: `↳ ${m.name ?? 'moon'} · rocky`, moon: true } : { row: planetRowOf(p), label: `${p.name} · ${p.type}`, night: MODE === 'night' });
+    // (a giant's ring as the generator bands it, in its radii; its seed as near.js hands it over)
+    const band = MODE === 'giants' && p.rings ? ringBandOf(p) : null;
+    const ring = band ? { inner: band.inner / p.radius, outer: band.outer / p.radius, seed: Number(BigInt.asUintN(20, BigInt(p.seed ?? 0))) / 1048576 } : null;
+    rows.push(m ? { row: moonRowOf(m, p), label: `↳ ${m.name ?? 'moon'} · rocky`, moon: true } : { row: planetRowOf(p), label: `${p.name} · ${p.type}`, night: MODE === 'night', ring });
+  }
+  if (NAMES) {
+    const order = [...NAMES];
+    rows.sort((a, b) => order.indexOf(a.label.split(' · ')[0]) - order.indexOf(b.label.split(' · ')[0]));
+    rows.forEach((r, i) => (r.at = i));
   }
   if (MODE === 'canon') for (const name of CANON) rows.push({ row: null, canon: name, label: `${name} · canon`, moon: name === 'moon-grey' });
+  if (MODE === 'canon-gas') {
+    for (const name of CANON_GAS) rows.push({ row: null, canon: name, label: `${name} · canon`, moon: false });
+    // (a belt's dust: the ring shader at uBand 0, which a ring's own variety must leave as it was)
+    rows.push({ row: null, canon: 'bespin', label: 'a belt’s dust', moon: false, ring: { inner: 1.4, outer: 2.6, band: 0, seed: 0.37 } });
+  }
   const groups = [];
   const srnd = seeded(SEED + 7);
   for (let tries = 0; MODE === 'all' && groups.length < SYSTEMS && tries < 400; tries++) {
@@ -100,7 +120,11 @@ try {
   await page.goto(`http://127.0.0.1:${PORT}/scripts/fixtures/planet-look-sheet.html`);
   await page.waitForFunction(() => window.__LOOKS__?.ready === true, null, { timeout: 120000 });
   const shot = async (item) => {
-    await page.evaluate(({ row, moon, night, canon, tier, near }) => window.__LOOKS__.show(row, moon, { tier, night, canon, near }), { ...item, tier: TIER, near: NEAR });
+    // (giants tilted toward the camera, so their poles show)
+    const tilt = MODE === 'giants' || MODE === 'canon-gas' ? 0.45 : 0;
+    // (--aim pole,chain: each named planet aimed in turn, the first at its pole, the second at its chain)
+    const aim = AIM ? (AIM.split(',')[item.at ?? 0] ?? null) : null;
+    await page.evaluate(({ row, moon, night, canon, tier, near, ring, tilt, aim }) => window.__LOOKS__.show(row, moon, { tier, night, canon, near, ring, tilt, aim }), { ...item, tier: TIER, near: NEAR, ring: item.ring ?? null, tilt, aim });
     return page.screenshot({ type: 'png' });
   };
 
