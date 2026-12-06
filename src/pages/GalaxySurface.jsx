@@ -232,8 +232,8 @@ export default function GalaxySurface() {
   const [jobsDone, setJobsDone] = useState(() => readJobs(local.get(JOBS_KEY), id));
   const jobsDoneRef = useRef(jobsDone);
   const [phase, setPhase] = useState('landing');
-  // what to play, asked once you're down (modes.js, ModeMenu.jsx)
-  const modes = useModeMenu({ system: id, phase, named: Boolean(params.get('mode') || params.get('mission')) });
+  // what to play, from the Menu's Change mode: you land in free roam (modes.js, ModeMenu.jsx)
+  const modes = useModeMenu({ system: id });
   const playMode = (card, option = null) => {
     modes.setOpen(false);
     // (free roam from a mission is a way out of it: the world as it is)
@@ -970,7 +970,7 @@ export default function GalaxySurface() {
           }
         />
       )}
-      {modes.open && !picking && <ModeMenu place={sys.name} cards={modes.cards} onPick={playMode} onDeploy={() => setPicking(true)} onClose={() => modes.setOpen(false)} ask={modes.ask} onAsk={modes.setAsk} />}
+      {modes.open && !picking && <ModeMenu place={sys.name} cards={modes.cards} onPick={playMode} onDeploy={() => setPicking(true)} onClose={() => modes.setOpen(false)} />}
       {picking && <DeployPanel hero={hero} onChange={pickHero} onClose={() => setPicking(false)} system={id} era={eraOf(sys)} stoodIn={stood} arms={skills.arms} />}
       {crew && talkCrew && <Comms control={comms} crew={talkCrew} reduced={reduced} />}
       {!leaving && <Online online={online} ship={ship} />}

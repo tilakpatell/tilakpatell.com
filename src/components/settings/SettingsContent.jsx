@@ -27,6 +27,7 @@ const LABEL = { auto: 'Auto', low: 'Low', mid: 'Medium', high: 'High', ultra: 'U
 export default function SettingsContent({ onNavigate, at, onFocused, className = '', children, inFlight = false }) {
   const body = useRef(null);
   const sheet = useContext(InSheet);
+  const phone = handheld();
   const theme = useTheme();
   const { pathname } = useLocation();
   const [s, setS] = useState(() => ({ ...read(), sharpness: sharpness() }));
@@ -132,7 +133,7 @@ export default function SettingsContent({ onNavigate, at, onFocused, className =
             </p>
           )}
         </Row>
-        <Row title="3D" hint={handheld() ? 'Auto keeps a phone’s pages flat, quick and light; On draws them in 3D. Off keeps every page flat.' : 'Auto draws in 3D wherever the browser can. Off keeps every page flat.'}>
+        <Row title="3D" hint={phone ? 'Auto keeps a phone’s pages flat, quick and light; On draws them in 3D. Off keeps every page flat.' : 'Auto draws in 3D wherever the browser can. Off keeps every page flat.'}>
           <Segmented label="3D" value={s.three} options={[['auto', 'Auto'], ['on', 'On'], ['off', 'Off']]} onChange={(v) => change({ three: v })} />
         </Row>
         <Row title="Render resolution" hint={`Percentages scale your display’s pixels, up to ${LABEL[q.level]}’s ${ceiling}× limit. Preset default can use extra pixels to smooth edges.`}>
@@ -196,9 +197,11 @@ export default function SettingsContent({ onNavigate, at, onFocused, className =
 
       <section aria-labelledby="settings-data">
         <h3 id="settings-data" tabIndex={-1}>Data</h3>
-        <Row title="Ask before a big download" hint="On a phone, with Data Saver on or on a weak device, a heavy world waits for you to say. It always asks when storage is short.">
-          <Segmented label="Ask before a big download" value={s.askBigDownload ? 'ask' : 'load'} options={[['ask', 'Ask'], ['load', 'Just load']]} onChange={(v) => change({ askBigDownload: v === 'ask' })} />
-        </Row>
+        {!phone && (
+          <Row title="Ask before a big download" hint="On a tablet, with Data Saver on or on a weak device, a heavy world waits for you to say. It always asks when storage is short.">
+            <Segmented label="Ask before a big download" value={s.askBigDownload ? 'ask' : 'load'} options={[['ask', 'Ask'], ['load', 'Just load']]} onChange={(v) => change({ askBigDownload: v === 'ask' })} />
+          </Row>
+        )}
         <ul className="settings-links">
           <li>
             <Link to="/worlds" onClick={onNavigate}>

@@ -2,7 +2,7 @@
 // A browser check of the ways home: the galaxy's gate home (galaxy/homeGate.js) and the Curve's portal home (universe/nav.js's
 // wayHome), each by its key or its button. With the dev server up (npx vite --port 5188 --strictPort --host 127.0.0.1),
 //   OUT=/tmp/shots node scripts/home-check.mjs [system]          a keyboard's: U
-//   PHONE=1 OUT=/tmp/shots node scripts/home-check.mjs [system]  a touch phone's: the Home button
+//   TABLET=1 OUT=/tmp/shots node scripts/home-check.mjs [system]  a touch tablet's: the Home button
 //   WIDTH=820 …                                                  a narrow window's strip
 // In the galaxy it arrives, says where the gate hangs and how far it is from everything, looks at it from far, near and in its
 // mouth (the prompt), then takes the way home from 260 out and waits for the universe map's route. On the universe map it puts
@@ -14,10 +14,10 @@ import { chromium } from 'playwright-core';
 const sysId = process.argv[2] ?? 'tatooine';
 const out = process.env.OUT ?? '.';
 const base = process.env.BASE ?? 'http://127.0.0.1:5188';
-const phone = process.env.PHONE === '1';
+const tablet = process.env.TABLET === '1';
 const width = Number(process.env.WIDTH) || 1280;
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
-const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true } : { viewport: { width, height: 760 } });
+const ctx = await browser.newContext(tablet ? { viewport: { width: 744, height: 1133 }, hasTouch: true, isMobile: true } : { viewport: { width, height: 760 } });
 await ctx.addInitScript(() => {
   window.localStorage.setItem('tp-intro', '1');
   window.localStorage.setItem('tp-quality', 'low');
@@ -31,14 +31,14 @@ const errors = [];
 const failed = [];
 page.on('pageerror', (e) => errors.push(String(e)));
 page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-const tag = phone ? 'phone-' : width !== 1280 ? `w${width}-` : '';
+const tag = tablet ? 'tablet-' : width !== 1280 ? `w${width}-` : '';
 const shot = (name) => page.screenshot({ path: `${out}/home-${tag}${name}.png`, timeout: 120000 }).catch(() => {});
 const say = (label, what) => console.log(JSON.stringify({ label, ...what }));
-const mark = phone ? '.fc-home-touch' : '.fc-home';
-const takeHome = () => (phone ? page.tap(mark) : page.keyboard.press('u'));
+const mark = tablet ? '.fc-home-touch' : '.fc-home';
+const takeHome = () => (tablet ? page.tap(mark) : page.keyboard.press('u'));
 
 // ── the galaxy: the gate home ──
-await page.goto(`${base}/?universe=on#/galaxy/${sysId}`, { waitUntil: 'domcontentloaded' });
+await page.goto(`${base}/#/galaxy/${sysId}`, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => window.__galaxyDebug?.state?.ship && window.__galaxyDebug.state.gate && window.__RUNTIME__?.status === 'on', null, { timeout: 240000 });
 await page.waitForTimeout(4000);
 const hung = await page.evaluate(() => {
