@@ -1,5 +1,6 @@
 // The rave at the party at Granby Ct, on the music's clock (./beatclock.js):
-// BUSSY CHARIT IN THE HOUSE in neon over his throne, slammed on at each drop;
+// His name IN THE HOUSE in neon over his throne (./names.js's `neon`, else
+// his title), slammed on at each drop;
 // moving heads round the dance floor that never drift, they snap to a new
 // look on every beat, a new pattern every bar and a new colour with it,
 // pulling into one cone over the throne through a build and going wild on the
@@ -20,6 +21,7 @@ import { beamGeometry, beamMaterial, movingHeads } from './herobeams';
 import { makeFx } from './herofx';
 import { THRONE } from './partywalk';
 import { HEADS, LASERS, aimFor, colourFor, lasersFor, patternFor } from './raveplan';
+import { nameOf, upper } from './names';
 
 const GULAL = [
   [0xff2f9a, 0xff6ac0],
@@ -63,13 +65,13 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, time }) {
     return { ...L, from: new THREE.Vector3(...L.at) };
   });
 
-  // BUSSY CHARIT IN THE HOUSE, on a truss over the tower
+  // his name IN THE HOUSE, on a truss over the tower
   const { tower } = THRONE;
   const top = tower.h + 7; // (over the mirror balls' ring, clear of it from the lawn)
   const sign = neonSign(
     kit,
     [
-      { text: 'BUSSY CHARIT', color: '#ffd23a', size: 170 },
+      { text: upper('neon', nameOf('king')), color: '#ffd23a', size: 170 },
       { text: 'IN THE HOUSE', color: '#ff2fa0', size: 150 },
     ],
     { w: 13, h: 4.2, frame: '#2fd0ff', k: 2.8 },

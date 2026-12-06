@@ -339,7 +339,7 @@ export function poseOf(kind, t, seed = 0) {
 // ---- the playlist and the wall ----
 
 export const VIDEOS = {
-  birthday: '7GrxUtMTMcg', // Eepsitha & Eekansh’s 16th, by Ossum Events & Entertainments
+  birthday: '7GrxUtMTMcg', // the birthday video (./names.js's `birthday`), by Ossum Events & Entertainments
   album: '7kJ6kQznl20', // Dhurandhar, the extended album (Saregama Music)
   full: 'I6ps_05Wsf0', // Dhurandhar, the first album (Saregama Music)
   score: 'sF0UG1mP3Es', // Dhurandhar, the background score (Jio Studios)

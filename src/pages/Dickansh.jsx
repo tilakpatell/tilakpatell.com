@@ -6,6 +6,7 @@ import '@fontsource/noto-sans-telugu/telugu-600.css';
 import '@fontsource/noto-sans-telugu/telugu-700.css';
 import SEALED from '../components/dickansh/sealed.json';
 import { KEPT, unseal } from '../components/dickansh/seal';
+import { setNames } from '../components/dickansh/names';
 import DickanshWorld from '../components/dickansh/DickanshWorld';
 import PhoneLock from '../components/dickansh/PhoneLock';
 import { usePhotos } from '../components/dickansh/photos';
@@ -22,6 +23,13 @@ import '../components/dickansh/dickansh.css';
 // temple gateway whose portal leads to the Dhurandhar universe, where the
 // exhibits stand on a floating island. The password is kept for the visit
 // (KEPT), so a reload, or the trip from the universe's phone, doesn't ask again.
+// The sealed names (components/dickansh/names.js) are set as it opens, before
+// the world is drawn.
+
+const opened = (m) => {
+  setNames(m?.names);
+  return m;
+};
 
 export default function Dickansh() {
   const [museum, setMuseum] = useState(null);
@@ -35,7 +43,7 @@ export default function Dickansh() {
     let live = true;
     unseal(SEALED, kept).then((m) => {
       if (!live) return;
-      if (m) setMuseum(m);
+      if (m) setMuseum(opened(m));
       setChecking(false);
     });
     return () => {
@@ -50,7 +58,7 @@ export default function Dickansh() {
       <Gate
         onOpen={(m, password) => {
           storage.set(KEPT, password);
-          setMuseum(m);
+          setMuseum(opened(m));
         }}
       />
     );

@@ -4,6 +4,7 @@ import { local } from '../../../lib/hooks';
 import { EARNED, earn } from '../achievements';
 import { canTelugu, teluguReady } from '../signs';
 import { Dosa, FoldIcon, Plate, Stars, Tawa } from './art';
+import { nameOf } from '../names';
 import { BATTERS, DONENESS, DOSAS, FILLINGS, FOLDS, GHEE, MAX_GHEE, PORTIONS, SIDES, SPREAD, band, cookStep, grade, keepBest, line, score, shift, spreadStep } from './rules';
 import '../party.css';
 import './dosa.css';
@@ -409,7 +410,7 @@ export default function DosaShift({ onClose, seed: given, onEarn }) {
             <li>Plate the sides, each in its portion, and serve before their patience runs out.</li>
           </ol>
           <p className="dosa-vip">
-            <RiVipCrownLine aria-hidden="true" /> The last guest is King Bussycharit himself.
+            <RiVipCrownLine aria-hidden="true" /> The last guest is {nameOf('king')} himself.
           </p>
           {best && (
             <p className="dosa-record">
