@@ -8,7 +8,8 @@
 // (roughnessmap_fragment). The same arguments, and the same uniforms under
 // the same names (uniform and texture nodes: uniforms.uMarks.value = …).
 //
-//   groundMaterial(site, { small, map, splat, half }) → { material, uniforms }
+//   groundMaterial(site, { small, map, splat, half, carry }) → { material, uniforms }
+//   (`carry`: the scan's coarser repeat past its fade, groundLook.js's CARRY)
 //
 // `map` is groundmapNodes' createGroundMap (its groundColour). A texture
 // the GLSL left null until it loaded (uMarks, uScan…) starts as a blank
@@ -23,6 +24,9 @@ import { loadScan, scanOf } from './scansNodes';
 import { splatOf } from './splatNodes';
 import { detailLevel } from '../detail';
 import { onColor, onLight, onNormal, wrap } from './hookNodes';
+
+// (groundLook.js's, copied: importing it would bring its GLSL into a 'nodes' world's closure)
+export const CARRY = { scale: 0.23, color: 0.8, far: 4 };
 
 const blank = (r, g, b) => {
   const t = new THREE.DataTexture(Uint8Array.from([r, g, b, 255]), 1, 1);
@@ -43,7 +47,7 @@ const gHash = (q) => {
 // the GLSL's 1.0 - smoothstep(a, b, x), written as it was
 const fall = (a, b, x) => smoothstep(a, b, x).oneMinus();
 
-export function groundMaterial(site, { small = false, map = null, splat: layered = false, half = 640 } = {}) {
+export function groundMaterial(site, { small = false, map = null, splat: layered = false, half = 640, carry = false } = {}) {
   const g = site.ground;
   const p = g.palette;
   const col = (c, fallback) => new THREE.Color(c ?? fallback);
@@ -68,6 +72,7 @@ export function groundMaterial(site, { small = false, map = null, splat: layered
     uScanN: texture(FLAT),
     uScanK: uniform(new THREE.Vector4(0.5, 0, 0, 0.5)),
     uScanFade: uniform(new THREE.Vector2(28, 90)),
+    uScanFar: uniform(new THREE.Vector3(CARRY.scale, 0, 360)),
     uMacro: texture(WHITE),
     uSteep: texture(WHITE),
     uSteepN: texture(FLAT),
@@ -90,6 +95,9 @@ export function groundMaterial(site, { small = false, map = null, splat: layered
     });
   }
   const layers = scan && layered ? splatOf(site) : null;
+  // (the scan's coarser repeat, groundLook.js's CARRY: asked for, and not under the layered ground)
+  const carried = Boolean(carry && scan && !layers && look.carry !== false);
+  if (carried) uniforms.uScanFar.value.set(look.carry?.scale ?? CARRY.scale, (look.carry?.color ?? CARRY.color) * (look.color ?? 0.75), (look.carry?.far ?? CARRY.far) * (look.far ?? 90));
   if (layers) {
     uniforms.uScanFade.value.set((look.near ?? 28) * 1.5, (look.far ?? 90) * 1.8);
     const s = site.ground.splatLook ?? {};
@@ -174,6 +182,12 @@ export function groundMaterial(site, { small = false, map = null, splat: layered
         const scanNear = fall(u.uScanFade.x, u.uScanFade.y, dist);
         const sc = u.uScan.sample(xz.mul(u.uScanK.x)).rgb.div(u.uScanK.w.max(0.05));
         c.mulAssign(mix(vec3(1, 1, 1), sc, u.uScanK.y.mul(scanNear)));
+        if (carried) {
+          // the same scan a few times the size, turned, coming in as the fine one goes
+          const scanFar = scanNear.oneMinus().mul(fall(u.uScanFar.z.mul(0.5), u.uScanFar.z, dist));
+          const sf = u.uScan.sample(mat2(0.8, -0.6, 0.6, 0.8).mul(xz).mul(u.uScanK.x).mul(u.uScanFar.x)).rgb.div(u.uScanK.w.max(0.05));
+          c.mulAssign(mix(vec3(1, 1, 1), sf, u.uScanFar.y.mul(scanFar)));
+        }
       });
     }
     // where things have been (sampled always, used inside the square)
@@ -194,7 +208,7 @@ export function groundMaterial(site, { small = false, map = null, splat: layered
       wets.set(builder, wet);
       return d.rgb.mul(colour(wet));
     },
-    `galaxy-ground${map ? ':map' : ''}${layers ? ':splat' : ''}`,
+    `galaxy-ground${map ? ':map' : ''}${layers ? ':splat' : ''}${carried ? ':carry' : ''}`,
     nodes,
   );
 
