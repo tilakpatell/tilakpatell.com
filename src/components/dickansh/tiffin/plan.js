@@ -1,4 +1,4 @@
-// The Shivahari Sai Eekansh Muppasani Tiffin House, on Granby Ct, as plain
+// The Tiffin House, on Granby Ct, as plain
 // data: the lot east of the turning circle that was a neighbour's
 // (./../granbyplan.js COURT), its building, the dining hall and the kitchen,
 // where everything stands, where the staff and the guests walk, and where

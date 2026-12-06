@@ -20,6 +20,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hot } from '../../../lib/three/canvasTexture';
+import { rounded } from '../../../lib/three/grain';
 import { workingsOf } from '../gen/workings';
 
 export const WORKINGS_SHOW = 24;
@@ -41,7 +42,7 @@ const shared = () => {
   map.minFilter = THREE.NearestFilter;
   map.needsUpdate = true;
   // (the lamps well over the bloom's threshold: each is a point of a few pixels, and it is the bloom that makes it a light)
-  material = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.8, metalness: 0.2, emissive: hot(LAMP, 6), emissiveMap: map });
+  material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.8, metalness: 0.2, emissive: hot(LAMP, 6), emissiveMap: map });
   material.name = 'workings';
   return material;
 };
@@ -56,7 +57,7 @@ const s3 = new THREE.Vector3();
 const e3 = new THREE.Euler();
 const tint = new THREE.Color();
 
-// a part: its geometry made flat-faced, coloured and marked a lamp or not, then put where it goes
+// a part: its geometry, its own normals kept (a box's sharp, a tank's round), coloured and marked a lamp or not, then put where it goes
 function part(list, geo, matrix, colour, lamp = false) {
   const g = geo.index ? geo.toNonIndexed() : geo;
   if (g !== geo) geo.dispose();
@@ -124,6 +125,7 @@ export function createWorkings(moon, { tier = 'mid' } = {}) {
     const at = (geo, colour, lamp) => part(parts, geo, stand(r.up, r.turn, r.tall), colour, lamp);
     (r.kind === 'derrick' ? derrick : tower)(at);
     at(box(0.45, 0.04, 0.45, 0, 0.005, 0), DARK); // (its pad)
+    // faceted: a lamp a few pixels across, its light the bloom's
     if (r.lamp) at(new THREE.OctahedronGeometry(0.05, 0).translate(0, 1.08, 0), '#ffffff', true);
     // its pipe back to the pit: a thin run laid along the skin, lifted clear of the ball's curve between its ends
     const c = w.camps[r.camp].up;
@@ -140,7 +142,7 @@ export function createWorkings(moon, { tier = 'mid' } = {}) {
     q.setFromEuler(e3.set(p.turn[0], p.turn[1], p.turn[2]));
     part(parts, geo, m4.compose(v3.set(p.at[0], p.at[1], p.at[2]), q, s3.set(p.size, p.size * squash, p.size)), colour);
   };
-  w.tailings.slice(0, most).forEach((p, i) => loose(p, new THREE.OctahedronGeometry(1, 0), rock[i % 2], 0.6 + (0.4 * ((i * 7) % 5)) / 4));
+  w.tailings.slice(0, most).forEach((p, i) => loose(p, rounded(new THREE.TetrahedronGeometry(1, 1)), rock[i % 2], 0.6 + (0.4 * ((i * 7) % 5)) / 4));
   for (const h of w.hulks) {
     loose(h, box(0.34, 0.24, 1.5), DARK, 1);
     loose(h, box(0.8, 0.07, 0.4, 0, 0, -0.3), METAL, 1);
@@ -148,7 +150,6 @@ export function createWorkings(moon, { tier = 'mid' } = {}) {
   }
   const geo = mergeGeometries(parts);
   for (const p of parts) p.dispose();
-  geo.computeVertexNormals();
   geo.computeBoundingSphere();
   const mesh = new THREE.Mesh(geo, shared());
   mesh.name = `workings:${moon.id}`;

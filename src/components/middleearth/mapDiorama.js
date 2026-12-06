@@ -1,5 +1,5 @@
 // Middle-earth as a toy world on the map, the way a game's overworld is: the
-// ranges stand up off the parchment in low-poly peaks, the forests are woods
+// ranges stand up off the parchment in peaks, the forests are woods
 // of little trees, and every place on the road has something to see. Hobbiton's
 // hills with round doors and the Party Tree, the Prancing Pony at Bree, the
 // ruin on Weathertop, Rivendell's towers by a waterfall, the West-gate of
@@ -27,6 +27,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hot } from '../../lib/three/stage3dNodes';
 import { makeNoise } from '../../lib/paint';
+import { creased } from '../../lib/three/grain';
 import { FORESTS, RANGES, SHEET, peaks, trees } from './mapData';
 import { placeAt } from './sheet';
 import { STOPS } from './road';
@@ -49,7 +50,7 @@ const beside = (id, dx, dy) => {
 // (./geography.js), 18 and 24 sheet units: its toy cone, 33 units across its
 // foot, would bury both, so it stands at a little over half its size
 const DOOM_SIZE = 0.55;
-const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.82, flatShading: true, ...o });
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.82, ...o });
 const glow = (color, k) => new THREE.MeshBasicMaterial({ color: hot(color, k), toneMapped: true });
 
 function put(parent, geo, material, x, y, z, { shadow = true } = {}) {
@@ -162,8 +163,8 @@ export function buildDiorama(scene, { soft = false, reduced = false, models = tr
         (black ? dark : rock).push([x, 0, z, s, Math.random() * 6]);
       }
     }
-    const peak = new THREE.ConeGeometry(0.95, 2, 5).translate(0, 1, 0);
-    const cap = new THREE.ConeGeometry(0.45, 0.62, 5).translate(0, 1.7, 0);
+    const peak = new THREE.ConeGeometry(0.95, 2, 9).translate(0, 1, 0);
+    const cap = new THREE.ConeGeometry(0.45, 0.62, 9).translate(0, 1.7, 0);
     instanced(world, peak, mat(0x9a8f80), rock);
     instanced(world, cap, mat(0xf6f3ea, { roughness: 0.5 }), rock, { shadow: false });
     instanced(world, peak, mat(0x3a2c27), dark);
@@ -182,8 +183,8 @@ export function buildDiorama(scene, { soft = false, reduced = false, models = tr
         (kind === 'gold' ? gold : kind === 'dark' ? darkw : leafy).push([x, 0, z, s, Math.random() * 6]);
       }
     }
-    const trunk = new THREE.CylinderGeometry(0.12, 0.16, 1, 6).translate(0, 0.5, 0);
-    const pine = new THREE.ConeGeometry(0.75, 1.9, 7).translate(0, 1.6, 0);
+    const trunk = new THREE.CylinderGeometry(0.12, 0.16, 1, 8).translate(0, 0.5, 0);
+    const pine = new THREE.ConeGeometry(0.75, 1.9, 12).translate(0, 1.6, 0);
     const round = new THREE.IcosahedronGeometry(0.9, 1).translate(0, 1.6, 0);
     const bark = mat(0x6b4a2b);
     for (const [list, geo, color] of [
@@ -227,7 +228,7 @@ export function buildDiorama(scene, { soft = false, reduced = false, models = tr
   {
     const g = at(world, ...placeAt('bree'));
     put(g, new THREE.BoxGeometry(1.5, 0.8, 1), mat(0xe9dcc0), 0, 0.4, 0);
-    const r = put(g, new THREE.ConeGeometry(1.15, 0.7, 4), roof, 0, 1.15, 0);
+    const r = put(g, creased(new THREE.ConeGeometry(1.15, 0.7, 4)), roof, 0, 1.15, 0);
     r.rotation.y = Math.PI / 4;
     r.scale.set(1, 1, 0.75);
     put(g, new THREE.BoxGeometry(0.3, 0.4, 0.04), mat(0xd9a33a), 0.95, 0.75, 0.4, { shadow: false });
@@ -300,10 +301,10 @@ export function buildDiorama(scene, { soft = false, reduced = false, models = tr
     const ring = put(g, new THREE.TorusGeometry(1.3, 0.14, 6, 24), mat(0x4a4642), 0, 0.12, 0);
     ring.rotation.x = Math.PI / 2;
     g.add(orthanc);
-    const built = [put(orthanc, new THREE.CylinderGeometry(0.28, 0.42, 3, 6), black, 0, 1.5, 0)];
+    const built = [put(orthanc, creased(new THREE.CylinderGeometry(0.28, 0.42, 3, 6)), black, 0, 1.5, 0)];
     for (let i = 0; i < 4; i++) {
       const a = (i / 4) * Math.PI * 2;
-      const h = put(orthanc, new THREE.ConeGeometry(0.1, 0.7, 4), black, Math.cos(a) * 0.2, 3.25, Math.sin(a) * 0.2);
+      const h = put(orthanc, creased(new THREE.ConeGeometry(0.1, 0.7, 4)), black, Math.cos(a) * 0.2, 3.25, Math.sin(a) * 0.2);
       h.rotation.set(Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3);
       built.push(h);
     }
@@ -329,7 +330,7 @@ export function buildDiorama(scene, { soft = false, reduced = false, models = tr
     const hill = put(g, new THREE.ConeGeometry(1.5, 1.1, 10), mat(0x9ab05a), 0, 0.55, 0);
     hill.scale.y = 1;
     put(g, new THREE.BoxGeometry(0.9, 0.38, 0.5), mat(0x9a6a3a), 0, 1.25, 0);
-    const r = put(g, new THREE.ConeGeometry(0.62, 0.42, 4), mat(0xe8b53a, { metalness: 0.5, roughness: 0.4 }), 0, 1.64, 0);
+    const r = put(g, creased(new THREE.ConeGeometry(0.62, 0.42, 4)), mat(0xe8b53a, { metalness: 0.5, roughness: 0.4 }), 0, 1.64, 0);
     r.rotation.y = Math.PI / 4;
     r.scale.set(1.2, 1, 0.65);
   }
@@ -376,7 +377,7 @@ export function buildDiorama(scene, { soft = false, reduced = false, models = tr
     const g = at(world, ...placeAt('black-gate'));
     for (const x of [-0.9, 0.9]) {
       put(g, new THREE.BoxGeometry(0.6, 2.2, 0.6), black, x, 1.1, 0);
-      put(g, new THREE.ConeGeometry(0.42, 0.6, 4), black, x, 2.5, 0).rotation.y = Math.PI / 4;
+      put(g, creased(new THREE.ConeGeometry(0.42, 0.6, 4)), black, x, 2.5, 0).rotation.y = Math.PI / 4;
     }
     put(g, new THREE.BoxGeometry(1.3, 1.5, 0.25), mat(0x2a2422, { metalness: 0.5, roughness: 0.5 }), 0, 0.75, 0);
   }
@@ -385,11 +386,11 @@ export function buildDiorama(scene, { soft = false, reduced = false, models = tr
   let beam;
   {
     const g = at(world, ...placeAt('barad-dur'));
-    put(g, new THREE.CylinderGeometry(0.75, 1.3, 1.2, 6), black, 0, 0.6, 0);
-    put(g, new THREE.CylinderGeometry(0.45, 0.75, 2.6, 6), black, 0, 2.5, 0);
-    put(g, new THREE.CylinderGeometry(0.3, 0.45, 1.6, 6), black, 0, 4.6, 0);
+    put(g, creased(new THREE.CylinderGeometry(0.75, 1.3, 1.2, 6)), black, 0, 0.6, 0);
+    put(g, creased(new THREE.CylinderGeometry(0.45, 0.75, 2.6, 6)), black, 0, 2.5, 0);
+    put(g, creased(new THREE.CylinderGeometry(0.3, 0.45, 1.6, 6)), black, 0, 4.6, 0);
     for (const s of [-1, 1]) {
-      const prong = put(g, new THREE.ConeGeometry(0.12, 1.3, 4), black, s * 0.32, 5.9, 0);
+      const prong = put(g, creased(new THREE.ConeGeometry(0.12, 1.3, 4)), black, s * 0.32, 5.9, 0);
       prong.rotation.z = -s * 0.22;
     }
     eye = new THREE.Group();

@@ -28,10 +28,10 @@ describe('meshyPlan', () => {
     for (const s of spots.filter((x) => x.who !== 'showman')) expect(s.y).toBeUndefined();
   });
 
-  it('takes the two flag pairs nearest the gate, and the gate’s drummers', () => {
+  it('leaves every flag dancer to the crowd, and takes the gate’s drummers', () => {
     const plan = meshyPlan({ detail: 'high', dais, flagZs, gate: 38 });
-    expect(plan.flags.sort()).toEqual([29.7, 33.1]);
-    expect(plan.spots.filter((s) => s.who === 'dancer')).toHaveLength(4);
+    expect(plan.flags).toEqual([]);
+    expect(plan.spots.filter((s) => s.who === 'dancer')).toHaveLength(0);
     expect(plan.drums).toBe(true);
     expect(plan.spots.filter((s) => s.who === 'drummer' && s.dhol)).toHaveLength(2);
   });

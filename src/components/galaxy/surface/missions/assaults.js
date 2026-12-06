@@ -241,11 +241,11 @@ export const ASSAULTS = {
     sides: { attack: STRIKE_TEAM, defend: ENDOR_EMPIRE },
     posts: [
       { id: 'village', name: 'Bright Tree Village', at: [-210, 150], r: 24, fixed: 'attack' },
-      { id: 'scoutcamp', name: 'The scouts’ camp', at: [60, 250], r: 18 },
-      { id: 'logtrap', name: 'The log trap', at: [140, 110], r: 18 },
+      { id: 'scoutcamp', name: 'The scouts’ camp', at: [114, 268], r: 18 },
+      { id: 'logtrap', name: 'The log trap', at: [78, 90], r: 18 },
       { id: 'bunker', name: 'The bunker', at: [250, -40], r: 22 },
-      { id: 'generator', name: 'The shield generator', at: [400, -230], r: 24 },
-      { id: 'platform', name: 'The landing platform', at: [390, -188], r: 14, fixed: 'defend' },
+      { id: 'generator', name: 'The shield generator', at: [214, -272], r: 24 },
+      { id: 'platform', name: 'The landing platform', at: [206, -246], r: 14, fixed: 'defend' },
     ],
     phases: [
       { name: 'The forest', posts: ['scoutcamp', 'logtrap'], tickets: 100 },

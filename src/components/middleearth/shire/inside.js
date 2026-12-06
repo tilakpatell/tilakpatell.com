@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { canvasTexture, hot } from '../../../lib/three/stage3dNodes';
 import { fbm, makeCanvas, makeNoise, paintPixels } from '../../../lib/paint';
 import { rng } from '../../../lib/texture';
+import { grain } from '../../../lib/three/grain';
 import { makePerson } from './people';
 import { castDo } from '../cast3d';
 
@@ -127,7 +128,7 @@ export function buildInside(renderer, { fx }) {
   put(g, new THREE.RingGeometry(1.15, 1.3, 40).rotateX(-Math.PI / 2), std({ color: 0xc8963a, roughness: 1 }), 0, 0.014, 0.2).castShadow = false;
 
   // the fireplace, on the north wall (-z): a stone arch, a hearth, logs
-  const stone = std({ color: 0x8a7e70, roughness: 0.95, flatShading: true });
+  const stone = grain(std({ color: 0x8a7e70, roughness: 0.95 }), 'stone');
   const fp = new THREE.Group();
   fp.position.set(0, 0, -R + 0.45);
   g.add(fp);
@@ -136,7 +137,7 @@ export function buildInside(renderer, { fx }) {
   // burns on the hearth in front of it
   const mouth = put(fp, new THREE.PlaneGeometry(1.2, 0.95), new THREE.MeshBasicMaterial({ color: 0x0c0604 }), 0, 0.5, 0.205);
   mouth.castShadow = false;
-  put(fp, new THREE.TorusGeometry(0.62, 0.11, 6, 16, Math.PI), stone, 0, 0.95, 0.24);
+  put(fp, new THREE.TorusGeometry(0.62, 0.11, 10, 16, Math.PI), stone, 0, 0.95, 0.24);
   put(fp, new THREE.BoxGeometry(2.6, 0.16, 1.0), stone, 0, 0.08, 0.35);
   // the mantelpiece, with the envelope, a clock and candlesticks
   const oak = std({ color: 0x6a4224 });

@@ -21,3 +21,14 @@ describe('the Help tab’s controls', () => {
     expect(html).not.toContain('>Keys<');
   });
 });
+
+describe('the Help tab in the galaxy', () => {
+  afterEach(() => setPadInUse(false));
+
+  it('names the galaxy’s own controller buttons while one is flying', () => {
+    setPadInUse(true);
+    const html = renderToStaticMarkup(<HelpTab route="/galaxy" />);
+    expect(html).toContain('The controller');
+    expect(html).toContain('the gate home');
+  });
+});

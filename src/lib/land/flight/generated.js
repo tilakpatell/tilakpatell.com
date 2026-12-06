@@ -13,6 +13,7 @@
 //   POI_NAMES[kind] → what a place is called
 //   generatedSpecOf(row, family) → spec (planetSpec.js's shape, buildable false)
 //   chartedAt(spec, dir) → the same spec charted round dir (its POIs' `at` again)
+//   deckOf(row, variety) → a giant's variety with its deck's colours its look's bands (and its clouds)
 
 import { fold } from './fnl.js';
 import { seeded } from '../../seeded.js';
@@ -22,6 +23,7 @@ import { angleBetween, chartOf, unit } from './sphere.js';
 import { biomeSetOf, settleLeans } from './biomeSets.js';
 import { COVER_PER_KM2, coverOf } from './landmarkTables.js';
 import { varietyOf } from './variety.js';
+import { planetLook } from '../../space/planetLook.js';
 import { PLANE_CLIMATE, TYPE_BIOMES, TYPE_LOOK, expand, roundBiomes } from './planetTables.js';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -138,6 +140,24 @@ function groundLookOf(family, v, water, field = null, seed = 0) {
   return { ...g, palette };
 }
 
+// A giant's deck in the colours its look wears from space (lib/space/planetLook.js's bands, its
+// colour family: GIANT_FAMILIES), so the methane-blue giant seen from orbit is methane blue under
+// the ship: its low and high the bands' first and its pale, its rock and deep its dark, its accent
+// its fifth, and the clouds over the deck its pale. The variety it was made from, those colours
+// put in, for the deck's look (groundLookOf) and its sky; a giant's variety, its id and the rest
+// stand as they were.
+const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const mixHex = (a, b, t) => `#${hexRgb(a).map((v, i) => Math.round(v + (hexRgb(b)[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
+export function deckOf(row, v) {
+  // (the row as the universe draws it: every field it has, a rogue's `rogue` among them)
+  const { pal } = planetLook({ ...row, id: String(row.id).toLowerCase(), seed: String(row.seed), moons: row.moons ?? 0, rings: Boolean(row.rings) });
+  // (its sky the family's too: near the horizon its pale band in the haze, overhead its third darkened)
+  const skyLow = mixHex(pal.band2, '#ffffff', 0.45);
+  const skyHigh = mixHex(pal.band3, '#000000', 0.25);
+  const palette = { ...v.palette, low: pal.band1, high: pal.band2, rock: pal.band4, accent: pal.band5, deep: pal.band4, skyLow, skyHigh };
+  return { ...v, palette, sky: { ...v.sky, low: skyLow, high: skyHigh, cloudColour: pal.band2 } };
+}
+
 export function generatedSpecOf(row, family) {
   const v = varietyOf(row);
   const seed = fold(BigInt(row.seed));
@@ -147,18 +167,19 @@ export function generatedSpecOf(row, family) {
   const varied = { character: v.character, sky: v.sky, weather: v.weather, flora: v.flora, fauna: v.fauna, exotic: v.exotic, settled: v.settled };
   const common = { id: row.id, name: row.name, seed, type: family };
   if (!v.character) {
-    // a gas giant: a plane cloud deck as it always was, in its own colours
+    // a gas giant: a plane cloud deck as it always was, in the colours its look wears from space
+    const d = deckOf(row, v);
     return {
       ...common,
       climate: PLANE_CLIMATE,
       biomes: expand(TYPE_BIOMES[family], seed),
       pois: [],
       pits: [],
-      palette: v.palette,
-      clutter: clutterOf(family, v),
+      palette: d.palette,
+      clutter: clutterOf(family, d),
       step: 0,
       soft: true,
-      ground: groundLookOf(family, v, null),
+      ground: groundLookOf(family, d, null),
       water: null,
       fog,
       landmarks: [],
@@ -167,6 +188,7 @@ export function generatedSpecOf(row, family) {
       ...extra,
       round: null,
       ...varied,
+      sky: d.sky,
     };
   }
   const water = v.water && { kind: v.water.kind, level: 0, ...(v.water.colour ? { colour: v.water.colour } : {}) };

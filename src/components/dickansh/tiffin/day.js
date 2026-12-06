@@ -23,6 +23,7 @@
 
 import { DISHES, RANKS, SIDES, billOf, dishesFor, rankOf } from './menu';
 import { rng, shuffle } from './stations/kit';
+import { nameOf } from '../names';
 
 export const SAVE_KEY = 'tp-dickansh-tiffin';
 
@@ -80,7 +81,7 @@ export const NAMES = [
   'Sirisha',
   'Chaitanya',
   'Madhavi',
-  'Sai',
+  'Naveen',
   'Lalitha',
   'Gopi',
   'Usha',
@@ -101,7 +102,12 @@ export const REGULARS = [
   { name: 'Lakshmi aunty', temper: 1.1 },
   { name: 'Chintu, aged nine', temper: 0.75 },
 ];
-export const KING = { name: 'King Bussycharit', temper: 1.6 };
+export const KING = {
+  get name() {
+    return nameOf('king'); // (../names.js's, read when he comes in)
+  },
+  temper: 1.6,
+};
 export const KING_FROM = 5; // the first day the King may come in
 
 // the sides a guest may ask for more of (an extra katori)

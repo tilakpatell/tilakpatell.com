@@ -18,7 +18,7 @@ const HURT = new THREE.Color('#5a1a12');
 const FULL_HP = 100;
 
 export function createStructures(parent, palette) {
-  const mat = (hex, extra = {}) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.75, metalness: 0.15, flatShading: true, ...extra });
+  const mat = (hex, extra = {}) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.75, metalness: 0.15, ...extra });
   const pools = {
     turret: createPool(parent, turretFoot(), mat(palette[2]), MAX),
     head: createPool(parent, turretHead(), mat(palette[4]), MAX),

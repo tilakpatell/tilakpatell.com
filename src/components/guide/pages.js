@@ -34,6 +34,7 @@ const fly = () => [
   ...ARMS,
   ['T / Q', 'Next / previous target'],
   ['Z', 'Scan: what’s in your scanner’s reach, charted and paid for at the next station (the universe map)'],
+  ['K', 'Jettison the cheapest cargo aboard, never a contract’s: it drifts behind you to be flown back through (the universe map)'],
   ['V', 'Cockpit or chase camera'],
   ['Drag', 'With a mouse, point the nose: it comes round as far as you drag, onto a star to jump to'],
 ];
@@ -129,6 +130,7 @@ export const PAGES = {
           [PAD_CAPS.seat, 'Cockpit or chase camera'],
           [PAD_CAPS.map, 'The nav map'],
           [PAD_CAPS.menu, 'The menu, open and shut'],
+          [PAD_CAPS.jettison, 'Jettison the cheapest lot (not contract cargo)'],
           ['Either stick', 'Takes a trip off the autopilot'],
         ],
       },
@@ -163,6 +165,28 @@ export const PAGES = {
   },
   '/galaxy': {
     about: ABOUT['/galaxy'],
+    // (a controller's, while one's flying the ship: lib/padInUse.js; galaxy/pad.js says what each does here)
+    pad: [
+      {
+        rows: [
+          [PAD_CAPS.throttle, 'Left stick: throttle (up and down), and roll (side to side; or turn: flight settings)'],
+          [PAD_CAPS.nose, 'Right stick: the nose'],
+          [PAD_CAPS.boost, 'Boost'],
+          [PAD_CAPS.fire, 'Fire'],
+          [PAD_CAPS.brake, 'Brake'],
+          [PAD_CAPS.act, 'Land on the planet (or board the Death Star, or go through the gate home)'],
+          [`${PAD_CAPS.prevTarget} / ${PAD_CAPS.nextTarget}`, 'Previous / next target'],
+          [PAD_CAPS.weapon, 'Next weapon'],
+          [PAD_CAPS.power, 'Your crew’s power (in the menu, back out of it)'],
+          [PAD_CAPS.jump, 'Jump to lightspeed, to the star on your nose, or else to the course you plotted'],
+          [PAD_CAPS.home, 'Home: fly into the gate home, back to the universe'],
+          [PAD_CAPS.seat, 'Cockpit or chase camera'],
+          [PAD_CAPS.map, 'The galaxy map'],
+          [PAD_CAPS.menu, 'The menu, open and shut'],
+          ['Either stick', 'Takes a trip off the autopilot'],
+        ],
+      },
+    ],
     keys: [{ label: 'Flying', rows: [...fly(), ['M', 'The galaxy map: plot a course'], ['J', 'Jump to lightspeed, to the star on your nose, or else to the course you plotted'], ['U', 'Home: fly into the gate home, back to the universe'], ['E / Enter', 'Land on the planet (or board the Death Star, or go through the gate home)'], ['H', 'The Hangar: crew, arms, powers and the shipyard'], ['C', 'The Hangar, on your crew'], ['O', 'Flight settings']] }, { label: 'On the galaxy map', rows: [['M / Esc', 'Close the galaxy map'], ['/', 'Find a system'], ['J', 'Jump to the course you plotted'], ['+ − 0', 'Zoom in, out, the whole galaxy; drag to pan']] }],
     touch: [{ rows: [['Drag', 'Fly'], ['Tap', 'A star’s name to plot a course'], ['Jump', 'Lightspeed, to the star on your nose'], ['Weapon', 'The next of your three guns'], ['Power', 'Your crew’s power'], ['Big one', 'Once your kills have charged it'], ['Home', 'Flies you into the gate home, back to the universe'], ['Shipyard', 'Open the shipyard in the panel: build, paint and parts']] }],
     tips: [

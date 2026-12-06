@@ -2,8 +2,8 @@
 // this folder: the station over the page’s hero (./DeathStar3D.js) and the
 // trench run (./Trench3D.js). (Aboard it has its own, in ./inside.)
 //
-// Its own art: the plating, the trench’s walls, catwalks and turrets, the
-// TIEs and the beam are drawn in code, with one model (the X-wing).
+// Its own art: the plating, the trench’s walls, catwalks and turrets and the
+// beam are drawn in code, with the X-wing’s model and the game’s TIEs.
 //
 // The house’s tone: houseOn maps both Neutral at their exposure of 1.05
 // times the house’s 1.4 (what ACES lifted mid-grey by), so they are as
@@ -24,7 +24,7 @@ export const LOOK = {
   tone: 'house',
   bloom: BLOOM,
   why: {
-    art: 'drawn in code: the plating, the trench and its catwalks and turrets, the TIEs, the beam; one model, the X-wing',
+    art: 'drawn in code: the plating, the trench and its catwalks and turrets, the beam; models for the X-wing and the TIEs',
     bloom: 'the station and the trench draw with their own bloom (BLOOMS), thresholds 0.85 and 0.9, until their glows are lifted over white with hot()',
   },
 };

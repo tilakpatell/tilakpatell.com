@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DANGER_PAY } from '../economy';
 import { areaOf } from '../market/areas';
-import { PLAY, perMinute, targets, worksRun } from './pacing';
+import { PLAY, combatWithAids, perMinute, targets, worksRun } from './pacing';
 import { SYSTEMS, coreStats } from './profiles';
 
 // the spec's targets, and a fifth either way (a change that moves one more fails here)
@@ -48,6 +48,16 @@ describe('the pace of the ships’ tiers', () => {
       const works = worksRun(hold, t);
       expect(works, `Mk ${t}`).toBeGreaterThan(0);
       expect(works, `Mk ${t}`).toBeLessThan(perMinute(t).trade);
+    }
+  });
+
+  it('never lets a fight with its aids beat the best of trade and exploring, nor break the three times', () => {
+    for (let t = 1; t <= 5; t++) {
+      const { explore, trade } = perMinute(t);
+      const fight = combatWithAids(t);
+      expect(fight, `Mk ${t}`).toBeLessThan(Math.max(trade, explore));
+      const all = [fight, explore, trade];
+      expect(Math.max(...all) / Math.min(...all), `Mk ${t}`).toBeLessThanOrEqual(3);
     }
   });
 });

@@ -27,6 +27,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { grain, lumpy, rounded } from '../../../lib/three/grain';
 import { WATER_Y, groundAt } from './map';
 import { FERRY, RIVER_KINDS, SAILS, SHIP, SPEEDBOAT, addSolid, buoys, coastPlan, ferryAt, ferryBox, moveSolid, riverBoatAt, riverBoats, riverside, sailAt, skierAt, solids, speedboatAt, strollerAt, strollers, streetBoatAt, streetBoats } from './waterLife';
 
@@ -73,7 +74,7 @@ const SKIN = 0xc68a66;
 const DARK = 0x1c2228;
 const WOOD = 0x8a6a48;
 // a seated figure in a boat, its middle at (x, z)
-const sat = (x, y, z, shirt = 0xd8d4cc) => [part(box(0.42, 0.5, 0.26), shirt, { p: [x, y + 0.25, z] }), part(new THREE.IcosahedronGeometry(0.12, 0), SKIN, { p: [x, y + 0.62, z] })];
+const sat = (x, y, z, shirt = 0xd8d4cc) => [part(box(0.42, 0.5, 0.26), shirt, { p: [x, y + 0.25, z] }), part(rounded(new THREE.IcosahedronGeometry(0.12, 2)), SKIN, { p: [x, y + 0.62, z] })];
 
 // ── the boats: each kind's geometry, keel at y 0, bow to +z, the water at 0.55 of its freeboard ──
 function boatGeometry(kind) {
@@ -201,7 +202,7 @@ function coastGeometry(plan, small) {
       const u = (i + 0.5) / n;
       const x = along ? b.x0 + u * (b.x1 - b.x0) : (b.x0 + b.x1) / 2 + (i % 2 ? 3 : -3);
       const z = along ? (b.z0 + b.z1) / 2 + (i % 2 ? 3 : -3) : b.z0 + u * (b.z1 - b.z0);
-      P.push(part(new THREE.DodecahedronGeometry(2.6 + (i % 3) * 0.6, 0), [0x77736b, 0x6a665f, 0x827d74][i % 3], { p: [x, 1.2, z], r: [i, i * 2, 0] }));
+      P.push(part(lumpy(2.6 + (i % 3) * 0.6, { detail: 2, seed: 70 + i, amount: 0.28, squash: [1, 0.8, 1] }), [0x77736b, 0x6a665f, 0x827d74][i % 3], { p: [x, 1.2, z], r: [i, i * 2, 0] }));
     }
   }
   // the lighthouse at the end of the breakwater, a small one
@@ -231,7 +232,7 @@ function personGeometries() {
     part(box(0.14, 0.84, 0.16), PAINT, { p: [0.1, 0.42, 0] }),
     part(box(0.1, 0.62, 0.11), PAINT, { p: [-0.27, 1.22, 0] }),
     part(box(0.1, 0.62, 0.11), PAINT, { p: [0.27, 1.22, 0] }),
-    part(new THREE.IcosahedronGeometry(0.13, 0), PAINT, { p: [0, 1.68, 0] }),
+    part(rounded(new THREE.IcosahedronGeometry(0.13, 2)), PAINT, { p: [0, 1.68, 0] }),
   ]);
   return { suit, skin };
 }
@@ -447,7 +448,7 @@ export function createWaterLife(world, { tier = 'medium' } = {}) {
   const line = buoys();
   const buoyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 });
   owned.push(buoyMat);
-  const buoyMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.4, 0), buoyMat, line.length);
+  const buoyMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.4, 16, 12), buoyMat, line.length);
   buoyMesh.name = 'buoys';
   line.forEach((_, i) => buoyMesh.setColorAt(i, C.set(i % 2 ? 0xf2c018 : 0xf06a1c)));
   buoyMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -463,12 +464,12 @@ export function createWaterLife(world, { tier = 'medium' } = {}) {
   const posts = new THREE.InstancedMesh(postGeometry(), mat, Math.ceil(reach.posts / 1.4) * 2 + 8);
   posts.name = 'river-posts';
   const bark = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 0.9 });
-  const leaf = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, flatShading: true });
+  const leaf = grain(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }), 'leaf', { repeat: 2, tier });
   owned.push(bark, leaf);
   const T = side.trees;
   const cap = Math.min(T.length, Math.ceil(reach.trees / 6) * 2 + 8);
   const trunks = new THREE.InstancedMesh(cyl(0.16, 0.24, 1, 5).translate(0, 0.5, 0), bark, cap);
-  const crowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, tier === 'high' || tier === 'ultra' ? 1 : 0), leaf, cap);
+  const crowns = new THREE.InstancedMesh(lumpy(1, { detail: tier === 'high' || tier === 'ultra' ? 2 : 1, seed: 11, amount: 0.18 }), leaf, cap);
   trunks.name = crowns.name = 'river-trees';
   const greens = [0x3f6b34, 0x4c7a3a, 0x5a8640, 0x37612f];
   for (const m of [posts, trunks, crowns]) {
@@ -508,7 +509,7 @@ export function createWaterLife(world, { tier = 'medium' } = {}) {
   const nLights = pierLamps.length + river.length + SAILS.length + 4 + plan.marina.moored.length + 3;
   const lightMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
   owned.push(lightMat);
-  const lights = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.3, 0), lightMat, nLights);
+  const lights = new THREE.InstancedMesh(new THREE.SphereGeometry(0.3, 12, 8), lightMat, nLights);
   lights.name = 'water-lights';
   lights.frustumCulled = false;
   lights.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

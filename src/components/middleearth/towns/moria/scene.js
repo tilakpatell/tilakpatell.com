@@ -20,6 +20,7 @@ import { createHouse } from '../../../../lib/three/houseNodes';
 import { dress, rolesFor } from '../../../../lib/three/coreNodes';
 import { device } from '../../../../lib/device';
 import { fbm, makeNoise, smooth } from '../../../../lib/paint';
+import { grain, lumpy } from '../../../../lib/three/grain';
 import { pose } from '../../mapFigures';
 import { EMBER, FIRE as FLAME, createParticles } from '../../nodes/kit';
 import { instances } from '../../nodes/shire/ground';
@@ -150,17 +151,8 @@ export function createMoriaWorld(canvas, { onLost } = {}) {
   // of the shore, and mist lying on the lake
   {
     const rnd = makeNoise(71);
-    const stone = (() => {
-      const g = new THREE.IcosahedronGeometry(1, 1);
-      const p = g.attributes.position;
-      for (let i = 0; i < p.count; i++) {
-        const k = 0.72 + rnd(p.getX(i) * 3.1, p.getY(i) * 2.7 + p.getZ(i) * 1.9) * 0.5;
-        p.setXYZ(i, p.getX(i) * k, p.getY(i) * k * 0.62, p.getZ(i) * k);
-      }
-      return g.index ? g.toNonIndexed() : g; // (an icosahedron is already)
-    })();
-    stone.computeVertexNormals();
-    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x6a706a, roughness: 0.92, flatShading: true });
+    const stone = lumpy(1, { detail: 2, seed: 71, amount: 0.3, squash: [1, 0.62, 1] });
+    const stoneMat = grain(new THREE.MeshStandardMaterial({ color: 0x6a706a, roughness: 0.92 }), 'stone', { tier });
     const list = [];
     for (let i = 0; list.length < Math.round(230 * Math.max(0.4, many)) && i < 4000; i++) {
       const x = GATE.west + 1 + ((i * 7.13 + rnd(i, 1) * 9) % (GATE.east - GATE.west - 2));

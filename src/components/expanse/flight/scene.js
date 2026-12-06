@@ -27,6 +27,7 @@
 //     its shape changes, off() the wedge and its chase back
 
 import * as THREE from 'three';
+import { creased, grain } from '../../../lib/three/grain';
 import { forwardOf } from './flightRules';
 import { lensKick, shakeOf } from './flightFxRules';
 import { createLandmarks } from './landmarkScene';
@@ -53,10 +54,10 @@ export const FOG = { near: 1500, far: 21000 }; // m: the far ground melts into t
 
 // the ship: a wedge of a hull, swept wings, a canopy and two engines, about
 // 12 m nose to tail, its nose down −z (forwardOf's yaw 0)
-function shipModel(c) {
+function shipModel(c, tier) {
   const g = new THREE.Group();
-  const mat = (hex, extra = {}) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.7, metalness: 0.1, flatShading: true, ...extra });
-  const hull = new THREE.Mesh(new THREE.ConeGeometry(1.4, 12, 4), mat(c.hull));
+  const mat = (hex, extra = {}) => grain(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.7, metalness: 0.1, ...extra }), 'metal', { tier });
+  const hull = new THREE.Mesh(creased(new THREE.ConeGeometry(1.4, 12, 4)), mat(c.hull));
   hull.rotation.x = -Math.PI / 2;
   hull.rotation.y = Math.PI / 4;
   hull.scale.set(1, 1, 0.55);
@@ -64,16 +65,17 @@ function shipModel(c) {
   const wing = new THREE.BufferGeometry();
   // a swept triangle, flat, from the hull's middle back
   wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -1.5, 7, 0, 4.5, 0, 0, 5, 0, 0, -1.5, 0, 0, 5, -7, 0, 4.5], 3));
+  wing.setAttribute('uv', new THREE.Float32BufferAttribute([0.5, 0, 1, 0.9, 0.5, 1, 0.5, 0, 0.5, 1, 0, 0.9], 2));
   wing.computeVertexNormals();
   const wings = new THREE.Mesh(wing, mat(c.wing, { side: THREE.DoubleSide }));
   wings.position.y = -0.2;
   g.add(wings);
-  const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.8, 8, 6), mat(c.canopy, { roughness: 0.2 }));
+  const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.8, 16, 12), mat(c.canopy, { roughness: 0.2 }));
   canopy.scale.set(0.9, 0.6, 1.8);
   canopy.position.set(0, 0.6, -0.5);
   g.add(canopy);
   for (const x of [-1.3, 1.3]) {
-    const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 2.4, 8), mat(c.wing));
+    const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.55, 2.4, 16), mat(c.wing));
     engine.rotation.x = Math.PI / 2;
     engine.position.set(x, 0, 4.6);
     g.add(engine);
@@ -128,7 +130,7 @@ export function createFlightScene({ spec, palette, tier = 'mid' }) {
   // (the ship's place, which `place` moves: the wedge in it, or the ship it wears)
   const ship = new THREE.Group();
   ship.name = 'flight-ship';
-  const wedge = shipModel({ hull: palette[1], wing: palette[2], canopy: palette[4], glow: palette[6] });
+  const wedge = shipModel({ hull: palette[1], wing: palette[2], canopy: palette[4], glow: palette[6] }, tier);
   ship.add(wedge);
   scene.add(ship);
   const box = new THREE.Box3();

@@ -31,7 +31,7 @@
 
 import { fold } from './hash64.js';
 import { seeded } from '../seeded.js';
-import { hexOf, varietyOf } from './variety.js';
+import { FAMILIES, colourDistance, hexOf, varietyOf } from './variety.js';
 
 export const FLAG_SETS = {
   lush: [[], ['ISLANDS'], ['RIVERS'], ['LIGHTS'], ['ISLANDS', 'LIGHTS'], ['RIVERS', 'LIGHTS']],
@@ -104,7 +104,36 @@ const air = (color, density, top, sunset, falloff = 3.5, glow = 0.8) => ({ color
 // the shader family a planet type is drawn by
 const SHADER = { forest: 'lush', ocean: 'lush', ice: 'ice', desert: 'desert', rock: 'moon', lava: 'lava', gas: 'gas', ringed: 'gas' };
 
-function gasLook(v, rnd, base) {
+// A giant's colour family: the generator gives giants eight slots (variety.js's FAMILIES.gas:
+// three violets in two lightnesses, two pales), a planet's own slot shuffled per system so that
+// siblings never share one; each slot is a family here, so sibling giants never share one either.
+// Violet keeps its bands round the planet's own colours as before; the rest are their own: ammonia
+// cream, a Jovian tan, sulphur ochre, methane blue, a deep azure, a pale teal ice giant and a hot
+// Jupiter's dark. [band1, band2 (the pale), band3, band4 (the dark), band5, storm]
+export const GIANT_FAMILIES = [
+  null,
+  ['#4f7fb8', '#a9c8e6', '#6f9ccf', '#2c4f86', '#88b0dc', '#e9f2fb'],
+  ['#2a4f9a', '#7fa3dc', '#3d68b8', '#162f66', '#5a86cc', '#d8e6ff'],
+  ['#3a2622', '#6b4033', '#4c2f28', '#1f1513', '#8a4a30', '#e0703a'],
+  ['#7fc2c4', '#cdebea', '#9fd4d2', '#4a8f95', '#b2e0dc', '#f0fbfa'],
+  ['#c9a23a', '#efd98a', '#d8b552', '#8a6a1e', '#e2c060', '#b5541c'],
+  ['#cdb894', '#f1e6cc', '#dcc7a0', '#8c6c48', '#b98d60', '#c4693a'],
+  ['#b07a52', '#ecd2b0', '#c9966c', '#6e4630', '#d6a67c', '#a8432a'],
+];
+export const GIANT_NAMES = ['violet', 'methane', 'azure', 'hot', 'teal', 'sulphur', 'ammonia', 'jovian'];
+const GIANT_SALT = 0x5a7c9eb1;
+// (the slot nearest the planet's dominant colour: it is that slot, jittered a little)
+export function giantFamilyOf(v) {
+  let best = 0;
+  let d = Infinity;
+  FAMILIES.gas.slots.forEach((slot, i) => {
+    const di = colourDistance(slot, v.dominant);
+    if (di < d) [best, d] = [i, di];
+  });
+  return best;
+}
+
+function gasLook(v, rnd, base, row) {
   const P = v.palette;
   // (the bands round the planet's own colours, warmed or cooled together, with a pale one and a
   // dark one for contrast; the generator's slots for giants are pale or violet, so the bands spread
@@ -113,28 +142,42 @@ function gasLook(v, rnd, base) {
   const pale = mix('#efe4d2', P.high, 0.55);
   const stormy = rnd() < 0.85;
   const glow = v.exotic === 'glowing';
+  const own = {
+    band1: turn(P.low, warm * 0.5, -0.08, -0.06),
+    band2: turn(pale, warm),
+    band3: turn(P.high, warm, -0.1, 0.02),
+    band4: turn(P.deep, warm * 0.3, 0, -0.14),
+    band5: turn(P.accent, -warm, -0.1, 0.06),
+    storm: glow ? turn(P.accent, 0, 0.3, 0.2) : turn(P.accent, 30, -0.2, 0.1),
+  };
+  // its family's colours, turned and lit a little its own way; and its storms, chains of ovals,
+  // a pole's hexagon and its bands' wander, from a stream of its own so the draws above stand
+  const g = seeded(fold(BigInt(row.seed)) ^ GIANT_SALT);
+  const fam = GIANT_FAMILIES[giantFamilyOf(v)];
+  const dh = between(g, -8, 8);
+  const dl = between(g, -0.04, 0.04);
+  const pal = fam ? Object.fromEntries(['band1', 'band2', 'band3', 'band4', 'band5', 'storm'].map((k, i) => [k, turn(fam[i], dh, 0, dl)])) : own;
+  if (fam && glow) pal.storm = turn(fam[4], 0, 0.3, 0.2);
+  const chains = g() < 0.4 ? 2 + Math.floor(g() * 4) : 0;
+  const hexed = g() < 0.25 ? 1 : 0;
+  const wander = Math.floor(g() * 10);
   return {
     ...base,
     family: 'gas',
     bump: 0.002,
-    pal: {
-      band1: turn(P.low, warm * 0.5, -0.08, -0.06),
-      band2: turn(pale, warm),
-      band3: turn(P.high, warm, -0.1, 0.02),
-      band4: turn(P.deep, warm * 0.3, 0, -0.14),
-      band5: turn(P.accent, -warm, -0.1, 0.06),
-      storm: glow ? turn(P.accent, 0, 0.3, 0.2) : turn(P.accent, 30, -0.2, 0.1),
-    },
+    pal,
     p: {
       bands: Math.round(between(rnd, 5, 18)),
       turb: between(rnd, 0.6, 1.3),
       flow: between(rnd, 0.002, 0.007),
       fine: between(rnd, 0.7, 1.6),
-      stormSize: stormy ? between(rnd, 0.03, 0.08) : 0,
-      stormLat: between(rnd, -0.6, 0.6),
+      stormSize: stormy ? between(rnd, 0.02, 0.12) : 0,
+      stormLat: between(rnd, -0.75, 0.75),
       stormLon: between(rnd, 0, Math.PI * 2),
+      // (packed for the shader's one spare param, galaxy's bodyFamilyShaders.js's GAS)
+      pack: chains + 10 * hexed + 100 * wander,
     },
-    atmo: air(mix(P.high, '#ffffff', 0.2), 2 + v.sky.haze, 1.03, '#ff8a6a'),
+    atmo: air(mix(fam ? pal.band2 : P.high, '#ffffff', 0.2), 2 + v.sky.haze, 1.03, '#ff8a6a'),
   };
 }
 
@@ -307,7 +350,7 @@ export function planetLook(row) {
   else if (row.type === 'rock') look = moonLook(v, rnd, base, ch, row);
   else {
     const family = SHADER[row.type] ?? 'desert';
-    if (family === 'gas') look = gasLook(v, rnd, base);
+    if (family === 'gas') look = gasLook(v, rnd, base, row);
     else if (family === 'lava') look = lavaLook(v, rnd, base, cloud);
     else if (family === 'lush') look = lushLook(v, rnd, base, cloud, atmo, ch);
     else if (family === 'ice') look = iceLook(v, rnd, base, cloud, atmo, ch);

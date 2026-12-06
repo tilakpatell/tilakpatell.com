@@ -112,3 +112,91 @@ The belt's, the rim's, the streams' and the meteors' rocks (`rock.js`'s `rockHoo
 ### A count and its good's name, and each layer its own thickness (the follow-up)
 
 A good is named for its count where it breaks loose or comes aboard: “1 component”, not “1 components” (`market/goods.js`'s `goodName`, lane C2's, in `cargo/work.js`, `cargo/index.js`'s gauge and `market/harvest.js`). And the stone's layers each have their own thickness: the axis they're laid along warped by a slow noise along itself, its slope under the layers' own so they only climb, so the ledges no longer read as a map's even contours (the coordinator's note on #1663). `round-3/layers-after-mid-28.jpg` beside round three's `after-mid-28.jpg`: the same park at mid, the field turned a little between them.
+
+## Round four: the sounds of gathering, and jettison in flight
+
+Taken by `scripts/cargo-check.mjs` at the low tier (all ok: `round-4/check.txt`, `round-4/numbers.json`).
+
+After merging `main` (lane F1’s #1676, #1686’s belt and stone), the pad’s View is read with F1’s presses in `fly()`, and the check presses it too: “a pad’s View jettisoned once” (all ok again: `round-4/check-merged.txt`). Parked, the low tier now draws 45,970 triangles in 34 draws, where it drew 71,228 in 32: #1686’s belt, not the cargo.
+
+**The sounds** (`cargo/sound.js`, `cargo/cues.js`). Ore or salvage breaking loose (a crunch), the beam taking a piece (a soft rising note), a piece aboard (a clink), the hold refusing one (two low notes) and a jettison (a puff). They are made as they're needed, with no recordings, through the site's master volume. Each cue keeps its own gap, so twenty pieces aboard in a moment tick a few times, not twenty. With the sound off none is made at all. The check reads the gate's counts:
+- one press gathered gave `{"loose":1,"tractor":1,"aboard":1}`;
+- with the site's sound off (`tp-sound`), a break played nothing.
+
+The check hears none of it (headless, muted); its counts are what's played.
+
+**Jettison** (`cargo/jettison.js`).
+- **What goes:** the cheapest lot that no delivery contract is waiting on.
+- **How:** K, the hold gauge's chip, or a pad's View (Back, button 8, lane F1's assignment).
+- **Where it goes:** out behind the ship as loose pieces. It comes out through the hold's own `remove()`, so each lot keeps where it came from and is worth what it was when flown back through. The tractor leaves the pieces alone until the ship has been out of their reach once (`drift.js`'s `cast`).
+- **What the check saw:** with a full hold of 16, K dumped 15 scrap ("Jettisoned 15 scrap: it drifts behind you…") and the 15 weren't taken straight back. Flown 40 units off and back through them, all 15 came aboard again.
+- **On a tablet:** the gauge's chip, 71 × 44, dumped a lot by a tap.
+
+A phone is sent to the classic site, so a tablet's is the touch picture.
+
+Pictures:
+- `round-4/gauge-desktop.jpg`: the gauge full, its chip with K.
+- `round-4/gauge-tablet.jpg`: the tablet's chip, 44 tall, with no key.
+- `round-4/jettison.jpg`: after K, the ship turned round: the 15 jettisoned canisters drifting off behind it, the hold down to 1/16.
+- `round-4/full.jpg` and `touch-gauge.jpg`: the whole frames.
+
+The economy tests are untouched: what's dumped is the player's own, and lost after 150 s if not flown back through.
+
+## Every rock the tier draws, hit-tested (a small PR after round four)
+
+A field's rocks for a shot and for E's nearest rock were the low tier's first 48 (`cargo/rocks.js`'s `ROCKS.shown`), so on mid (96 drawn), high (160) and ultra (240) a shot at one of the others passed through it. Now both take the tier's own count, `universe/budget.js`'s `thingKinds.rocks`, the count `things/drawers.js` draws (`cargo/index.js`'s and `things/index.js`'s `shown`). The cargo check at mid shoots a rock past the 48 (number 51 of the field's): hit three times, it broke a piece loose (`rock-count/check-mid.txt`, all ok, taken again on `main` after #1720’s close belt rocks). The rocks are looked at only while the guns fire, as before, so a field of 96 costs the hit test twice the spheres it did, only then.
+
+## Ore grades by field (after the rock count)
+
+An asteroid field now has an ore grade, seeded by its id (`market/yields.js`’s `gradeOf`): four in ten lean, four in ten common, two in ten rich. Only the field’s titanium share moves: 0.15 lean, 0.30 common, 0.60 rich, so over every field it is 0.4 × 0.15 + 0.4 × 0.30 + 0.2 × 0.60 = 0.30, as before grades. Each press still gives 1–2 units, five presses a visit, two hours’ rest, and the same rare chances. An ice field has no grade: its finer ore, comet water, is the ice area’s alone, so a grade elsewhere would change nothing.
+
+What a press is worth, from the goods’ base prices (iron 12, titanium 24) and 1.5 units a press: 20.7 on a lean field, 23.4 on a common one, 28.8 on a rich one (−11.5% and +23.1%). The mean over every field is 23.4, as before, so `ships/pacing.js` and its tests are unchanged. `yields.test.js` holds it (over 10,000 field ids): the grades come out 40/40/20 within 1%, the titanium share 0.30 within 0.01, the units a press 1.5 within 0.01, and a field’s grade is the same every time.
+
+The grade is said where you choose where to fly. The scan’s readout names the nearest rich and lean fields in reach, nothing for a common one (`scan.js`’s `ore`, `SurveyRadar.jsx`’s `survey-ore` line). E’s prompt names it at the rock (`things/index.js`’s `near().grade`, `words.js`’s `THINGS.graded`).
+
+Taken by `scripts/cargo-check.mjs` at the low tier, its new `grades` step (alone with `--only grade`), all ok: `ore-grades/check.txt`, `ore-grades/numbers.json`.
+
+- `ore-grades/scan.jpg`: the readout, “Caala Belt · lean, Aleba Belt · rich”.
+- `ore-grades/prompt-rich.jpg`: parked at Aleba Belt, “E: Mine · Aleba Belt · rich”. Five presses broke loose 4 iron and 6 titanium (192 at base prices).
+- `ore-grades/prompt-lean.jpg`: parked at Caala Belt, “E: Mine · Caala Belt · lean”. Five presses broke loose 5 iron (60).
+
+Five presses are a small sample. The tests above hold the shares; the two hauls only show each grade at work in the browser.
+
+## Led to a rich field (after the ore grades)
+
+The scan names a rich field. Now a rich field also leads you there:
+
+- **A course.** In the readout, each rich field gets a course of its own (“Set course · Aleba Belt · rich”), on the same trip as the next system’s. `travel` takes the field’s id; a lean field gets none. On a coarse pointer the course is 44 px tall, like the system’s.
+- **A tag.** Once the field has been scanned, its tag in flight says “· rich” after its name (`cargo/oreLabel.js`). The label is made once a field and made again only on a scan, so the frame’s tags reuse the same string. An unscanned rich field, a lean or common one, an ice field and every other place read exactly as before.
+- **No aim line.** J’s aim takes stars and hand-made places, never a field, so the tag by the nose is what names a field from afar.
+
+Nothing is priced: `yields.js`, the grades and the pacing are untouched.
+
+Taken by `scripts/cargo-check.mjs` at the low tier, its `grades` step (alone with `--only grade`), all ok: `lead/check.txt`, `lead/numbers.json`.
+
+- `lead/scan-grades.jpg`: the readout, “Caala Belt · lean, Aleba Belt · rich”, with the rich field’s course.
+- `lead/lead-arrived.jpg`: the course pressed, the trip took the ship there by a jump, 7,836 units in 7.2 s. The jump comes out at the field’s middle, by its rig (“Aleba Rig 0”), with a rock filling the view. Where a trip parks is `places/park.js`’s, not this change’s; the next change parks a field at its edge (“Parked at a field’s edge”, below).
+- `lead/tag-rich.jpg`: from 3,586 off, nose on it, the tag “Aleba Belt · rich 14k”. The lean field’s tag from 2,426 off was “Caala Belt”, as before.
+- `lead/lead-tablet-1024x768.jpg` and `lead/lead-tablet-744x1133.jpg`: on a tablet either way up, the course is 202×44, and the readout opens beside the radar instead of above it, clear of the hold gauge (with goods in it) and the shield chip (`surveyRadar.css`, on a coarse pointer). The check says so for both sizes. Before this, on a tablet the readout stood over the gauge. “Set course” stays on one line, and the field’s name wraps beside it.
+
+## Parked at a field’s edge (after the lead)
+
+A trip to a field stopped at its middle, among its rocks. That’s where the autopilot parks any thing or wonder (reach + `PARK_GAP.deep`), and a field has no reach of its own to speak of. So the rich field’s course came out with a rock filling the view (`lead/lead-arrived.jpg`).
+
+Now `places/park.js` parks an asteroid or ice field outside its rocks:
+
+- **Where:** `FIELD_EDGE` (1.1) × its size + `PARK_GAP.deep` (16) from its middle. `things/layout.js`’s `fieldRocks` lays every rock within its size of the middle, each at most a twentieth of it across.
+- **How:** level with its middle and facing in, on the best way in as before, the side the ship comes from first.
+- **Both trips:** the autopilot’s stop and a jump’s are this same park (`trips.js`’s `outOfJump` comes out at it), so the jump itself is untouched.
+
+`park.test.js` holds it:
+
+- Over 500 seeded fields of every size, each tried 8 ways round, against all 240 rocks a field can draw, no rock’s skin comes within `PARK_GAP.deep` of the park.
+- At the real fields of a sector, the park is at the edge, level, facing in, on the ship’s side, and clear of every rock.
+- The other parks’ tests are unchanged.
+
+“Within a ship-length” (`scale.js`’s `LENGTH`, 0.26) would let the chase camera sit in a rock, so the test holds the park to `PARK_GAP.deep` instead.
+
+Taken by `scripts/cargo-check.mjs` at the low tier, its `grades` step, all ok: `park/check.txt`, `park/numbers.json`.
+
+- `park/arrived.jpg`: the readout’s course to Aleba Belt (size 598), a jump of 7,836 units in 7.0 s, comes out 673 off its middle. The nearest rock’s skin is 129.7 from the ship and 130.5 from the camera, the field is in view, and its tag reads “Aleba Belt · rich”. Before, it came out by the rig with a rock filling the view.

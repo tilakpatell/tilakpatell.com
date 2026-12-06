@@ -356,7 +356,8 @@ export function createMountains() {
     },
   });
 
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0, flatShading: true });
+  // shaded smooth: each ring's rows share their corners, so the slopes roll and the cliffs still turn where they turn
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
   const group = new THREE.Group();
   group.add(new THREE.Mesh(far, material), new THREE.Mesh(near, material));
   return {

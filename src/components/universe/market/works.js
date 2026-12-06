@@ -40,6 +40,9 @@ export const RECIPES = Object.freeze([
   recipe('plating', 'make', { alloys: 2, components: 1 }, 'plating', ['industry', 'military', 'frontier']),
   recipe('coils', 'make', { fuelcells: 2, components: 1 }, 'coils', ['industry', 'military', 'research']),
   recipe('boards', 'make', { components: 2, alloys: 1 }, 'boards', ['industry', 'research']),
+  // (a fight's aids, aids.js: a shield cell and an ammo pack, worth at base what goes into them)
+  recipe('cells', 'make', { fuelcells: 2, components: 1 }, 'cells', ['military', 'research']),
+  recipe('ammo', 'make', { munitions: 2, alloys: 1 }, 'ammo', ['military', 'frontier']),
 ]);
 
 export const feeOf = (r) => (r?.kind === 'make' ? WORKS.madeFee : Math.round(WORKS.fee * (GOODS[r?.out]?.base ?? 0)));

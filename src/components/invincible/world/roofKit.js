@@ -20,6 +20,7 @@
 
 import * as THREE from 'three';
 import { createPool, loadKit } from '../../../lib/three/kit';
+import { lumpy } from '../../../lib/three/grain';
 import { STAGES } from './demolish';
 import { ACCENTS, ATLAS, BOARDS, PAD_CELL, PAD_RECT, ROOFS, SIGNS, boardCell, boardRect, roofOf, signCell, signRect, skylineOf } from './roofs';
 
@@ -292,7 +293,7 @@ export function createRoofKit(world, { tier = 'mid' } = {}) {
     cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 7, 1, false).translate(0, 0.5, 0),
     cone: new THREE.ConeGeometry(0.5, 1, 8, 1, true).translate(0, 0.5, 0),
     pyr: new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1, true).rotateY(Math.PI / 4).translate(0, 0.5, 0),
-    ball: new THREE.IcosahedronGeometry(0.5, 0).translate(0, 0.5, 0),
+    ball: lumpy(0.5, { detail: 2, seed: 9, amount: 0.18 }).translate(0, 0.5, 0), // (a roof garden's shrub)
   };
   const meshes = {};
   function meshFor(shape, n) {

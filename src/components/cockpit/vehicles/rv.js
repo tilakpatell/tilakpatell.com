@@ -24,6 +24,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { gltfLoader } from '../../../lib/three/gltf';
 import { loadTexture } from '../../../lib/three/textures';
+import * as finish from '../../../lib/three/grain';
 import { glassMat, glowSprite, glowTexture, painted, planarUV, rng, roundedBox, tubeAlong } from '../kit';
 import { sky as starField } from '../space';
 import { loadCrew, nudge, prefetchCrew } from '../crew';
@@ -1661,6 +1662,7 @@ function chaserOf(model) {
 // while the RV pulls away (all worked out from the moment, so a jump or a
 // skip shows them where they'd be). One instanced mesh.
 function crystals(n) {
+  // faceted: a crystal, cut planes and all
   const geo = new THREE.OctahedronGeometry(0.11, 0).scale(0.7, 1.5, 0.7);
   const mat = new THREE.MeshStandardMaterial({ color: 0x8fdcff, emissive: 0x2a9cff, emissiveIntensity: 1.4, roughness: 0.15, metalness: 0.1, toneMapped: false });
   const mesh = new THREE.InstancedMesh(geo, mat, n);
@@ -2652,8 +2654,8 @@ export async function build({ rich, coarse, renderer, pmrem, say, added }) {
     [-1600, 1700, 520, 170],
     [500, 2700, 720, 190],
   ].map(([x, z, radius, height]) => mesaGeometry(r, { radius, height }).translate(x, ROAD_Y - 2, z));
-  const mesaM = hazy(std({ map: rock.color, vertexColors: true, roughness: 1, flatShading: true }), haze, 'mesa');
-  const mesas = new THREE.Mesh(mergeGeometries(mesaParts), mesaM);
+  const mesaM = hazy(finish.grain(std({ map: rock.color, vertexColors: true, roughness: 1 }), 'stone', { repeat: 4, tier: small ? 'low' : 'high' }), haze, 'mesa');
+  const mesas = new THREE.Mesh(finish.creased(mergeGeometries(mesaParts)), mesaM);
   mesaParts.forEach((g) => g.dispose());
   world.add(mesas);
 
