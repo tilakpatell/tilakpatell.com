@@ -2,9 +2,9 @@
 // The owner's rule (docs/health/RULES.md, "Nothing private in the public
 // repo"): the world's private names and in-jokes are carried in the sealed
 // value's `names` (./names.js), never written in the public repo. This test
-// reads every text file in this world, the docs and the scripts, splits them
-// into words and fails on any word whose hash is one of the known private
-// words. Only the hashes are kept here, so the words themselves are not.
+// reads every text file in this world, the pages, the credits, the docs and
+// the scripts, splits them into words and fails on any word whose hash is one
+// of the known private words. Only the hashes are kept here, so the words themselves are not.
 // To add one: the first 16 hex digits of SHA-256 of the word, lower-cased
 // and NFC-normalised.
 import { describe, expect, it } from 'vitest';
@@ -27,7 +27,8 @@ const PRIVATE = new Set([
 ]);
 
 const ROOT = process.cwd();
-const PLACES = ['src/components/dickansh', 'docs', 'scripts'];
+// public/games holds the credits (credits.json names what each model is for)
+const PLACES = ['src/components/dickansh', 'src/pages', 'public/games', 'docs', 'scripts'];
 // docs/research holds other people's words (a wiki's list of planets among them)
 const SKIP = new Set(['node_modules', '.git', 'research']);
 const TEXT = /\.(m?js|jsx|cjs|ts|tsx|json|md|py|css|html|txt|ya?ml|sh)$/i;
@@ -52,7 +53,7 @@ describe('nothing private in the public repo', () => {
     expect(wordsOf('King Testname’s cousin · కింగ్')).toEqual(['King', 'Testname', 's', 'cousin', 'కింగ్']);
   });
 
-  it('finds none of the private words in the world, the docs or the scripts', () => {
+  it('finds none of the private words in the world, the pages, the credits, the docs or the scripts', () => {
     const found = [];
     for (const place of PLACES)
       for (const path of files(join(ROOT, place))) {
