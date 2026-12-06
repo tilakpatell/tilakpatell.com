@@ -7,6 +7,8 @@ import * as flying from './flying';
 import * as jump from './jump';
 import * as room from './room';
 import * as hangar from './hangar';
+import * as powers from './powers';
+import * as afoot from './afoot';
 import * as wallet from './wallet';
 import * as powerBar from './powerBar';
 import * as fit from './fit';
@@ -26,11 +28,13 @@ const FACE = [
   [flying, ['BUILT_KINDS', 'POWERS', 'armsView', 'arsenalOf', 'blastPunch', 'chargeFor', 'createArmory', 'createEngines', 'createShipExhaust', 'difficultyOf', 'createGalaxyPowers', 'createPowerTiles', 'createPowers', 'createRounds', 'createUniqueArms', 'fan', 'gainPower', 'picksFor', 'powerOn', 'powersView', 'pressPower', 'retunePowers', 'steer', 'stepPowers', 'turnToward']],
   [room, ['joinAsVisitor']],
   [hangar, ['GoodIcon', 'LINES', 'POWERS', 'POWER_ICONS', 'POWER_KEYS', 'SHIP_WEAPONS', 'SKILL_NODES', 'STOCK_LOADOUT', 'ShipyardBody', 'armsView', 'arsenalOf', 'createArmory', 'crewById', 'partsSheet', 'picksFor', 'powersOf', 'shipSheet', 'signatureLine', 'systemRows', 'useYard']],
+  [powers, ['POWERS', 'POWER_ICONS', 'POWER_KEYS', 'picksFor', 'powersOf']],
+  [afoot, ['WorldMenuItem', 'useWorldMenu']],
   [wallet, ['EARN', 'LEVELS', 'TITLES', 'createPayLedger', 'tellSkills', 'useEarn', 'useEconomy', 'useWallet', 'useWalletValue']],
   [powerBar, ['PowerBar']],
   [fit, ['statsOf', 'useShipyardPage']],
   [space, ['MOVERS', 'PALETTE', 'PLACES', 'SECTORS', 'SECTOR_RADIUS', 'mapSectorOf', 'ringAt', 'sectorOf', 'systemOf', 'tint']],
-  [menu, ['GroundMenu', 'readGroundTab', 'useFlightMode']],
+  [menu, ['GroundMenu', 'WorldMenu', 'WorldMenuItem', 'readGroundTab', 'useFlightMode', 'useWorldMenu']],
   [paints, ['paintsFor']],
   [market, ['MarketTab', 'galaxyPort']],
 ];

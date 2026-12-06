@@ -30,6 +30,7 @@ import { jumpTo } from '../../../lib/anchors';
 import { openSettings } from '../../../lib/palette';
 import { VIEW_CODE, VIEW_WORDS } from '../../../lib/viewMode';
 import { tilt } from './view';
+import { WorldMenu, useWorldMenu } from '../../universe/shared/menu';
 
 // The Avengers compound, the world: walk about the compound as Spider-Man,
 // and go into the buildings to play their games. Anyone else online here
@@ -373,6 +374,12 @@ function World({ api, travelTo, prog, inside, enter, portal, gl, setGl, welcome,
   }, [inside]);
 
   const live = stage.status === 'on' && inView && !inside;
+  // the menu every world has (universe/menu/WorldMenu.jsx: your crew, your cargo, the ways on): the compound's Esc,
+  // once there's no list, no settings and no photo to put away; never over a building's page, which has its own
+  const menu = useWorldMenu({ enabled: live });
+  const toMenu = menu.escape; // (stable: the keys' listener isn't made again for it)
+  const panels = useRef({ list, tuning }); // (for the keys' listener, which isn't made again for them)
+  panels.current = { list, tuning };
 
   const go = useCallback(() => {
     const s = sim.current;
@@ -414,9 +421,11 @@ function World({ api, travelTo, prog, inside, enter, portal, gl, setGl, welcome,
       else if ((k === 't' || k === 'T') && !e.repeat) s.trick = true;
       else if (e.code === VIEW_CODE && !e.repeat && !s.photo) turnView();
       else if (k === 'Escape') {
+        const up = panels.current.list || panels.current.tuning || s.photo;
         setList(false);
         setTuning(false);
         if (s.photo) photoMode(false);
+        if (!up) toMenu(e);
       }
     };
     const up = (e) => keyUp(s.keys, e);
@@ -441,7 +450,7 @@ function World({ api, travelTo, prog, inside, enter, portal, gl, setGl, welcome,
       window.removeEventListener('pointerup', mouseUp);
       s.keys.clear();
     };
-  }, [live, go, photoMode, changePhoto, turnView]);
+  }, [live, go, photoMode, changePhoto, turnView, toMenu]);
 
   // ── every frame ── (the runtime's loop, through the world's draw)
   const tick = (ms) => {
@@ -743,7 +752,8 @@ function World({ api, travelTo, prog, inside, enter, portal, gl, setGl, welcome,
       <div ref={stage.host} className="cw-canvas" data-on={stage.status === 'on' || undefined} aria-label="The Avengers compound in 3D: the hangar, the main building and its glass wing, the training center, the lab and the range, and Spider-Man on the lawn" role="img" onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={onPointer} onPointerCancel={onPointer} onContextMenu={(e) => e.preventDefault()} onWheel={(e) => sim.current.photo && changePhoto({ dist: sim.current.photo.dist * (e.deltaY > 0 ? 1.1 : 1 / 1.1) })} />
       <div ref={speedRef} className="cw-speed" aria-hidden="true" />
       <LoadingVeil shown={veil.shown} progress={veil.progress} step={veil.step} title={veil.title} />
-      <CompoundHud touch={touch} gl={gl} prog={prog} hud={hud} sim={sim} enter={enter} portal={portal} trav={trav} list={list} setList={setList} tuning={tuning} setTuning={setTuning} photo={photo} photoMode={photoMode} changePhoto={changePhoto} onSavePhoto={() => savePhoto(api.current, stage.rt?.gfx?.canvas, sim.current, progRef.current)} settings={settings} changeSettings={changeSettings} first={first} turnView={turnView} tourMsg={tourMsg} welcome={veil.shown ? null : welcome} pack={pack} trick={trick} styleRef={styleRef} tourRef={tourRef} map={map} bubble={bubble} bubbleRef={bubbleRef} tourBest={tourBest} styleBest={styleBest} found={found} toTour={toTour} travel={travel} onStick={onStick} />
+      <CompoundHud touch={touch} gl={gl} prog={prog} hud={hud} sim={sim} enter={enter} portal={portal} trav={trav} list={list} setList={setList} tuning={tuning} setTuning={setTuning} photo={photo} photoMode={photoMode} changePhoto={changePhoto} onSavePhoto={() => savePhoto(api.current, stage.rt?.gfx?.canvas, sim.current, progRef.current)} settings={settings} changeSettings={changeSettings} first={first} turnView={turnView} tourMsg={tourMsg} welcome={veil.shown ? null : welcome} pack={pack} trick={trick} styleRef={styleRef} tourRef={tourRef} map={map} bubble={bubble} bubbleRef={bubbleRef} tourBest={tourBest} styleBest={styleBest} found={found} toTour={toTour} travel={travel} onStick={onStick} menu={menu} />
+      <WorldMenu menu={menu} title="Avengers HQ" sub={hud.near ? `Near ${placeById(hud.near)?.name ?? 'a door'}` : 'On the lawn'} where="avengers" chip={false} />
     </div>
   );
 }

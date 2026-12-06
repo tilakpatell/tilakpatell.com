@@ -6,7 +6,10 @@
 // party on the island itself (./heroisland.js). And the party on foot:
 // your own crew walking the lawn, the house and the court (./granbywalk.js,
 // fetched the first time you set off), the gazebo's swirl underfoot taking
-// you to the island as a click on it does.
+// you to the island as a click on it does. And the Tiffin House on the
+// court at work (./tiffin/run.js, fetched the first time you walk near it):
+// sat at a table or at a kitchen station it has the camera, the drag and
+// the click; it tells the page 'earn' { id } as you earn its achievements.
 //
 // createHeroStage({ renderer, camera, env, detail, reduced, tell, onMode })
 //   → { on, start({ skip, clip }), release() (on from the real entry, its
@@ -17,7 +20,8 @@
 //   none), walking, walker (its stick, jump, first and state), music({ id,
 //   synth, time, playing }) (where the music is: the page says, from
 //   YouTube's player or the synth beat), beat (./beatclock.js's clock now),
-//   calm(on) (no flashing: reduced motion's, or the party menu's switch), dispose }
+//   calm(on) (no flashing: reduced motion's, or the party menu's switch),
+//   tiffin (the Tiffin House at work, or null), dispose }
 // `pace` is the frame's own seconds (to 0.25), which the walk keeps to.
 // The party keeps one clock (./beatclock.js): the song playing's beats from
 // ./beats.json, the synth loop's where there are none, or with nothing
@@ -38,6 +42,8 @@ import BEATS from './beats.json';
 export const AWAY = 30000;
 const BLOOM = 0.32;
 const WARP = 2.2;
+const TIFFIN_AT = [31.5, 78]; // the Tiffin House's middle (./tiffin/plan.js)
+const TIFFIN_NEAR = 45; // metres
 const angleTo = (from, to) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from));
 const ease = (u) => u * u * (3 - 2 * u);
 const SYNTH = synthMap(128);
@@ -70,6 +76,8 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
   let idle = 0;
   let walker = null;
   let walkerLoading = null;
+  let tiffin = null; // the Tiffin House at work (./tiffin/run.js), fetched as you walk near it
+  let tiffinLoading = null;
   const SWIRL = 1.4; // metres from the gazebo's middle: stepped into its swirl
   // the music, as the page last said, kept going between its words
   const song = { map: null, t: 0, playing: false };
@@ -101,12 +109,31 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
   const forget = () => {
     away = null;
     if (on) return;
+    tiffin?.dispose();
+    tiffin = null;
+    tiffinLoading = null;
     walker?.dispose();
     walker = null;
     walkerLoading = null;
     venue?.dispose();
     venue = null;
     building = null;
+  };
+
+  // the Tiffin House's life fetched the first time you're on foot within TIFFIN_NEAR of it
+  const tiffinNear = () => {
+    if (tiffin || tiffinLoading || !walker?.on || !venue?.tiffin) return;
+    const at = walker.state();
+    if (Math.hypot(at.x - TIFFIN_AT[0], at.z - TIFFIN_AT[1]) > TIFFIN_NEAR) return;
+    const v = venue;
+    tiffinLoading = import('./tiffin/run')
+      .then((m) => {
+        if (gone || venue !== v) return;
+        tiffin = m.createTiffin({ house: v.tiffin, scene: v.scene, camera, detail, renderer, reduced, earn: (id) => tell({ type: 'earn', id }) });
+      })
+      .catch(() => {
+        tiffinLoading = null;
+      });
   };
 
   const setGoal = (s) => {
@@ -121,8 +148,8 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     goal.target.copy(s.target);
   };
   // (a place, or a walk, asked for while the venue was still being built: gone to once it's up)
+  // (a spot's name, or { walk: at } for on foot, from `at` if it was given)
   let wanted = null;
-  const WALK_WANTED = ' walk';
   const toParty = () => {
     entering = false;
     clock = ENTRY;
@@ -133,7 +160,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       setGoal(s);
       const want = wanted;
       wanted = null;
-      if (want === WALK_WANTED) queueMicrotask(() => stage.walk(true));
+      if (want?.walk) queueMicrotask(() => stage.walk(true, want.at));
       else if (want) setGoal(venue.spots[want]);
     }
     onMode('party');
@@ -211,6 +238,8 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       beat = clockAt(song.playing ? (song.map ?? SYNTH) : SYNTH, song.playing ? song.t : partyT);
       venue.update(dt * cue.speed, partyT, entering ? cue : { phase: 'party' }, beat);
       venue.setView(renderer.getDrawingBufferSize(drawn).y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
+      tiffinNear();
+      tiffin?.update(dt, partyT, walker);
       let bloom = BLOOM + 0.18;
       // (the glow kicks with the beat, hardest through a drop)
       if (!calm) bloom += beat.hit * (beat.section === 'drop' ? 0.45 : beat.section === 'build' ? 0.12 + beat.u * 0.2 : 0.08);
@@ -238,6 +267,9 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
         camera.fov = s.fov;
         camera.updateProjectionMatrix();
         if (cue.phase === 'boom') bloom += (1 - cue.u) * 3;
+      } else if (tiffin?.holds) {
+        // sat at a table or at a station in the Tiffin House: it has the camera
+        tiffin.view(camera, dt);
       } else if (walker?.on) {
         // on foot: the walker has the camera, through the person's own lens
         // (on the clock's own pace: a slow frame is walked whole, in partywalk's slices, not dropped)
@@ -280,6 +312,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     },
     drag(dx, dy) {
       if (entering || warp) return;
+      if (tiffin?.holds) return tiffin.look(dx, dy);
       if (walker?.on) return walker.look(dx, dy);
       goal.yaw -= dx * 0.0055;
       goal.pitch += dy * 0.004;
@@ -298,6 +331,14 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       return ray.intersectObject(venue.portal, false).length ? 'portal' : null;
     },
     click(e, el) {
+      if (tiffin?.holds && venue) {
+        // (a bite of what's clicked on, at the table)
+        const box = el.getBoundingClientRect();
+        ndc.set(((e.clientX - box.left) / box.width) * 2 - 1, -((e.clientY - box.top) / box.height) * 2 + 1);
+        ray.setFromCamera(ndc, camera);
+        tiffin.click(ray);
+        return;
+      }
       if (stage.pick(e, el) === 'portal') stage.through();
     },
     // through the gazebo to the island
@@ -366,6 +407,8 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     // on foot round the party (from inside the gate, or `at`), or back to looking on
     walk(want = true, at = undefined) {
       if (!want) {
+        // (sat or at a station: up first, then off your feet)
+        if (tiffin?.holds) tiffin.back();
         if (walker?.on) {
           walker.stop();
           const at = walker.state();
@@ -390,7 +433,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
         }
         return Promise.resolve(false);
       }
-      if (on && !venue && !entering && !warp) wanted = WALK_WANTED;
+      if (on && !venue && !entering && !warp) wanted = { walk: true, at };
       if (!venue || entering || warp) return Promise.resolve(false);
       walkerLoading ??= Promise.all([import('./granbywalk'), import('./partywalk')]).then(([g, p]) => {
         if (gone || !venue) return null;
@@ -432,9 +475,15 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     get walker() {
       return walker;
     },
+    // the Tiffin House at work, once it's been walked near (./tiffin/run.js), or null
+    get tiffin() {
+      return tiffin;
+    },
     dispose() {
       gone = true;
       clearTimeout(away);
+      tiffin?.dispose();
+      tiffin = null;
       walker?.dispose();
       walker = null;
       venue?.dispose();
