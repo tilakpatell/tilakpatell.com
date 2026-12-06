@@ -27,7 +27,7 @@ A dev server pointed at the public bucket (`VITE_ASSET_BASE=https://assets.tilak
 | Wobani | the prisoners’ and the troopers’ middle was the bunker; the bunker was Endor’s, under its moss, in a mud camp; one quest | three barracks of the moss-free bunker, a troop transport, a fence north and south, the crowds in the yard; two more quests |
 | Wobani | the quarry’s rocks orange, and no pit | the world’s stone; a pit 6 m deep beside the works |
 | Kafrene | Tivik’s alley was a lamp and two crates on an open plain, Cassian 14 m from it | three habitation blocks: a lane 6 m wide, shut at its end; Cassian and Tivik in it |
-| Kafrene | the hangar a black block: Theed’s hangar (a 34 m doorway) at 30 m wide | a second docking bay with a freighter in it |
+| Kafrene | the hangar a black block: Theed’s hangar (a 34 m doorway) at 30 m wide | a second docking bay |
 | Kafrene | everything out of the sun black (ambient 0.6); the landing pad tilted 0.16 m by the trading post’s flat; one quest | ambient 0.95 and a lighter sky and bounce; the flat’s `edge` 50 m; two more quests |
 | Dantooine | the base’s wreck was Hoth’s probe droid: a scorch ringed with snow drifts on grass; the scouts’ middle and their quest’s spot inside the bunker | a Y-wing nobody came back for, a transport speeder, Rebel crates, an anti-air gun; scouts and spot in the open |
 | Dantooine | the enclave’s pillars orange with chains (Geonosis’s arena’s) beside grey mossy ruins; no building of its own; one quest | three stands of the ruins; a homestead by the landing (the domed farmhouse); a bantha and a scout’s bike to ride; two more quests |
