@@ -127,7 +127,7 @@ import { createPowers } from './powers';
 import { SABER } from './saberRules';
 import { feed, isOffered, nextQuest, questsOf, start as startQuest, stepTarget, stepText } from './quests';
 import { buildFigure } from './figures';
-import { WALK, createSolids, groundAt, leftAt, lineClear, pushOut, ride, rider, setDown, turnToward, walk, walker, zoneTop } from './walker';
+import { WALK, createSolids, groundAt, leftAt, lineClear, pushOut, putDown, resettle, ride, rider, turnToward, walk, walker, zoneTop } from './walker';
 import { aimDir, lookFriction } from './aimShot';
 import { camRoom } from './camRoom';
 import { createSurfaceLockOn } from './surfaceLockOn';
@@ -1916,14 +1916,13 @@ export async function create(canvas, ctx) {
     });
   }
   // (by a height where there is one to go by: `y`, or in a zone its room's
-  // own ceiling; with none, the highest floor there: walker.js's setDown)
+  // own ceiling; with none, the highest floor there: walker.js's putDown,
+  // whose record `puts` keeps, so one put where the level's floors are away
+  // is set down again as they come, each frame's resettle)
+  const puts = new Map();
   const putAt = (st, x, z, yaw, y = null) => {
-    st.x = x;
-    st.z = z;
     const top = y == null ? zoneTop(state.zone, x, z) : null;
-    st.y = top == null ? setDown(world, x, z, y) : setDown(world, x, z, top, 0);
-    st.vx = st.vz = st.vy = 0;
-    st.grounded = true;
+    puts.set(st, top == null ? putDown(world, st, x, z, y) : putDown(world, st, x, z, top, 0));
     if (yaw != null) st.yaw = yaw;
   };
   function enterZone(z) {
@@ -3734,6 +3733,7 @@ export async function create(canvas, ctx) {
     if (!wildFrom || living?.stats.tiles || Math.hypot(me().st.x, me().st.z) > wildFrom - 300) living?.update(me().st.x, me().st.z, camera, dt);
     flocks?.update(dt);
     gameLevel?.update([me().st.x, me().st.z]);
+    for (const [st, put] of puts) if (!resettle(world, st, put)) puts.delete(st); // (floors come where you were put: walker.js)
     // (lane N4: the level's stream paused by its data budget, told the HUD as it begins and ends)
     if ((gameLevel?.paused?.() ?? false) !== detailPaused) emit({ type: 'detail', paused: (detailPaused = !detailPaused) });
     gameScatter?.update([me().st.x, me().st.z], dt);
@@ -4369,7 +4369,7 @@ export async function create(canvas, ctx) {
       // or the one nearest a height given: the hangar's floor under the
       // temple's roof)
       const top = y == null ? zoneTop(state.zone, x, z) : null;
-      p.y = top == null ? setDown(world, x, z, y) : setDown(world, x, z, top, 0);
+      puts.set(p, top == null ? putDown(world, p, x, z, y) : putDown(world, p, x, z, top, 0));
       // (set down still, on your feet: a run or a fall kept through it
       // carried you on through the air, tens of metres on Cloud City)
       p.vx = p.vz = p.vy = 0;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPress } from '../../../lib/press';
-import { CRUST, WALK, blocked, createSolids, drops, floorCame, footing, groundAt, leftAt, overVoid, pushOut, setDown, zoneTop, ride, rider, shoreStep, tooDeep, walk, walker } from './walker';
+import { CRUST, WALK, blocked, createSolids, drops, floorCame, footing, groundAt, leftAt, overVoid, pushOut, putDown, resettle, setDown, zoneTop, ride, rider, shoreStep, tooDeep, walk, walker } from './walker';
 
 const flat = (h = 0, extra = {}) => ({ heightAt: () => h, normalAt: () => [0, 1, 0], reach: 500, ...extra });
 const run = (s, input, secs, world, fn = walk) => {
@@ -473,6 +473,49 @@ describe('the height to be set down by', () => {
     expect(zoneTop(zone, 140, 95)).toBe(null);
     expect(zoneTop({ origin: [0, 5, 0], inside: {} }, 3, 3)).toBe(35);
     expect(zoneTop(null, 0, 0)).toBe(null);
+  });
+});
+
+describe('set down while the level’s floors there are away', () => {
+  // (Bespin: in a zone the level's cells go; on the way out the door's floor is not back yet)
+  const deck = () => ({ x: -20, z: -106, hw: 8, hd: 8, y: 1.5 });
+  const roof = () => ({ x: -20, z: -106, hw: 8, hd: 8, y: 19 });
+  it('you stand at the fall line, and are set down again by the same height as its floors come', () => {
+    const world = flat(-40, { fall: -40, floors: [] });
+    const st = walker(0, 0, 0);
+    const put = putDown(world, st, -20, -106, 1.48);
+    expect([st.x, st.z, st.y, st.grounded]).toEqual([-20, -106, -40, true]);
+    expect(resettle(world, st, put)).toBe(put);
+    expect(st.y).toBe(-40);
+    world.floors.push(floorCame(roof()));
+    expect(resettle(world, st, put)).toBe(put);
+    expect(st.y).toBe(-40); // (the roof alone: still nothing at or under the height you left by)
+    world.floors.push(floorCame(deck()));
+    resettle(world, st, put);
+    expect(st.y).toBe(1.5);
+    expect(st.vy).toBe(0);
+  });
+  it('with no height it is the highest that has come; and once you have walked off, nothing moves you', () => {
+    const world = flat(-40, { fall: -40, floors: [] });
+    const st = walker(0, 0, 0);
+    let put = putDown(world, st, -20, -106);
+    world.floors.push(floorCame(deck()));
+    put = resettle(world, st, put);
+    expect(st.y).toBe(1.5);
+    st.x += 5;
+    world.floors.push(floorCame(roof()));
+    expect(resettle(world, st, put)).toBe(null);
+    expect(st.y).toBe(1.5);
+    expect(resettle(world, st, null)).toBe(null);
+  });
+  it('a floor come somewhere else changes nothing', () => {
+    const world = flat(0, { floors: [deck()] });
+    const st = walker(0, 0, 0);
+    const put = putDown(world, st, -20, -106, 1.5);
+    st.y = 1.9; // (a hop)
+    world.floors.push(floorCame({ x: 300, z: 0, hw: 4, hd: 4, y: 9 }));
+    resettle(world, st, put);
+    expect(st.y).toBe(1.9);
   });
 });
 

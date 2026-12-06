@@ -246,6 +246,35 @@ export const floorCame = (f) => {
   return f;
 };
 
+// You, put somewhere at a stroke (scene.js's putAt and teleport): set down
+// (setDown) and still. While you are in a zone the level's cells are away,
+// so on the way out the door's floor is often not back yet and you were
+// stood at the land under it, on Bespin the fall line, and left there. The
+// record this gives back is kept, and resettle sets you down again by the
+// same height as floors come there (floorCame), till you have walked off
+// (WALKED metres; then it gives null and the record is dropped).
+const WALKED = 3;
+export function putDown(world, st, x, z, y = null, near = 2) {
+  st.x = x;
+  st.z = z;
+  st.y = setDown(world, x, z, y, near);
+  st.vx = st.vz = st.vy = 0;
+  st.grounded = true;
+  return { x, z, y, near, seen: comings };
+}
+export function resettle(world, st, put) {
+  if (!put || Math.hypot(st.x - put.x, st.z - put.z) > WALKED) return null;
+  if (comings === put.seen) return put;
+  const came = world.floors?.some((f) => f.came > put.seen && !f.off && onFloor(f, st.x, st.z));
+  put.seen = comings;
+  if (came) {
+    st.y = setDown(world, st.x, st.z, put.y, put.near);
+    st.vy = 0;
+    st.grounded = true;
+  }
+  return put;
+}
+
 // Where one who isn't you stands at (x, z): as you would, by the height it is
 // at. Placed by the highest floor every frame, whoever walked under a bridge
 // deck was stood on it (Utapau's, 20 m over the sinkhole's floor; Mygeeto's
