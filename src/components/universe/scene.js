@@ -2529,7 +2529,7 @@ export async function create(canvas, ctx) {
   const steering = (dt) => {
     const c = controls();
     const m = powers.mods; // (a power's hand on the stick: the death ray's heavy, the corkscrew's quick)
-    let { throttle, turn, climb, roll } = easeKeys(keyEase, keyAxes(state.keys, c), dt, c);
+    let { throttle, turn, climb, roll, strafe } = easeKeys(keyEase, keyAxes(state.keys, c), dt, c);
     const pt = state.point;
     if (pt) {
       // (an arrow key has its way back at once)
@@ -2551,6 +2551,7 @@ export async function create(canvas, ctx) {
       turn += pad.turn;
       climb += pad.climb;
       roll += pad.roll;
+      strafe += pad.strafe;
     }
     const st = state.stick;
     if (st?.on) {
@@ -2565,6 +2566,7 @@ export async function create(canvas, ctx) {
       turn: clamp(turn, -1, 1) * m.turn,
       climb: clamp(climb, -1, 1) * m.turn,
       roll: clamp(roll, -1, 1) * m.turn,
+      strafe: clamp(strafe, -1, 1), // (A and D, or the left stick, set to Strafe: handling.js)
       boost: Boolean(state.keys.boost || state.boostBtn || pad?.boost),
       turnRate: c.turn * m.agility,
       pitchRate: c.pitch * m.agility,
