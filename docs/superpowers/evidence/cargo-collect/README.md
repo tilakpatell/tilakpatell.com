@@ -161,3 +161,20 @@ Taken by `scripts/cargo-check.mjs` at the low tier, its new `grades` step (alone
 - `ore-grades/prompt-lean.jpg`: parked at Caala Belt, “E: Mine · Caala Belt · lean”. Five presses broke loose 5 iron (60).
 
 Five presses are a small sample. The tests above hold the shares; the two hauls only show each grade at work in the browser.
+
+## Led to a rich field (after the ore grades)
+
+The scan names a rich field. Now a rich field also leads you there:
+
+- **A course.** In the readout, each rich field gets a course of its own (“Set course · Aleba Belt · rich”), on the same trip as the next system’s. `travel` takes the field’s id; a lean field gets none. On a coarse pointer the course is 44 px tall, like the system’s.
+- **A tag.** Once the field has been scanned, its tag in flight says “· rich” after its name (`cargo/oreLabel.js`). The label is made once a field and made again only on a scan, so the frame’s tags reuse the same string. An unscanned rich field, a lean or common one, an ice field and every other place read exactly as before.
+- **No aim line.** J’s aim takes stars and hand-made places, never a field, so the tag by the nose is what names a field from afar.
+
+Nothing is priced: `yields.js`, the grades and the pacing are untouched.
+
+Taken by `scripts/cargo-check.mjs` at the low tier, its `grades` step (alone with `--only grade`), all ok: `lead/check.txt`, `lead/numbers.json`.
+
+- `lead/scan-grades.jpg`: the readout, “Caala Belt · lean, Aleba Belt · rich”, with the rich field’s course.
+- `lead/lead-arrived.jpg`: the course pressed, the trip took the ship there by a jump, 7,836 units in 7.2 s. The jump comes out at the field’s middle, by its rig (“Aleba Rig 0”), with a rock filling the view. Where a trip parks is `places/park.js`’s, not this change’s: a park off a field’s rocks is left for whoever owns it.
+- `lead/tag-rich.jpg`: from 3,586 off, nose on it, the tag “Aleba Belt · rich 14k”. The lean field’s tag from 2,426 off was “Caala Belt”, as before.
+- `lead/lead-tablet.jpg`: on a 1024×768 tablet, the course is 202×44. There the readout sits over the hold gauge, as the scan’s readout already did; the extra row makes it taller.
