@@ -16,12 +16,13 @@
 // `swap` and `frames`, and a move's longest frame beside the idle ones.
 
 import { chromium } from 'playwright-core';
+import { findChromium } from './lib/chromium.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const [world = 'lothal', hops = '8'] = process.argv.slice(2);
 const quality = process.env.QUALITY ?? 'high';
 const base = process.env.BASE ?? 'http://127.0.0.1:5188';
-const chrome = process.env.CHROME ?? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+const chrome = findChromium() ?? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome'; // (CHROME, else the one Playwright keeps here: scripts/lib/chromium.mjs)
 const [vw, vh] = (process.env.VIEW ?? '480x270').split('x').map(Number);
 const HOP = 260;
 

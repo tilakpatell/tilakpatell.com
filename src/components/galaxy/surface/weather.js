@@ -11,7 +11,7 @@
 
 import * as THREE from 'three';
 
-const KINDS = {
+export const KINDS = {
   // streaks along the wind, low over the ground
   sand: { lines: false, count: 2200, box: [60, 5, 60], drop: [11, -0.3, 2.5], size: 0.045, color: '#f0dcb0', alpha: 0.55, wobble: 0.3, low: true },
   // flakes falling, drifting
@@ -23,17 +23,28 @@ const KINDS = {
   // embers rising off the lava
   embers: { lines: false, count: 900, box: [70, 30, 70], drop: [0.6, 1.6, 0.2], size: 0.07, color: '#ff8a3a', alpha: 1, glow: 3.2, wobble: 0.8 },
   // motes, drifting and glinting (swamp, forest light)
-  motes: { lines: false, count: 900, box: [40, 14, 40], drop: [0.15, 0.05, 0.1], size: 0.05, color: '#e8f5b0', alpha: 0.9, glow: 2.2, wobble: 1.2 },
+  // (shy: SHY's, below)
+  motes: { lines: false, count: 900, box: [40, 14, 40], drop: [0.15, 0.05, 0.1], size: 0.05, color: '#e8f5b0', alpha: 0.9, glow: 2.2, wobble: 1.2, shy: 0.6 },
   // sea spray, blown
   spray: { lines: false, count: 1400, box: [60, 12, 60], drop: [7, -0.4, 2], size: 0.06, color: '#e6f2ff', alpha: 0.5, wobble: 0.4, low: true },
   // pollen and seed fluff over a meadow, slow and sunlit (flora.js's air)
-  pollen: { lines: false, count: 650, box: [44, 10, 44], drop: [0.3, 0.06, 0.15], size: 0.04, color: '#fff1c4', alpha: 0.7, glow: 1.4, wobble: 1.5 },
+  pollen: { lines: false, count: 650, box: [44, 10, 44], drop: [0.3, 0.06, 0.15], size: 0.04, color: '#fff1c4', alpha: 0.7, glow: 1.4, wobble: 1.5, shy: 1 },
 };
+
+// What glints in the air (motes, pollen) is lit specks near the ground, and
+// it's added to what's behind it: over a clear sky by day each read as a
+// white disc, the size of a coin where it drifted past the lens. A kind
+// with `shy` (0…1) loses that much of itself as you look up at it (from
+// SHY.up[0] to SHY.up[1], the sine of how high over your eye it is), fades
+// out within SHY.near metres of the lens, and is never drawn wider than
+// SHY.cap of the page's height. A kind without is drawn as it was.
+export const SHY = { up: [0.08, 0.5], near: 2.5, cap: 0.008 };
+const shyOf = (k) => (k.shy ? { shy: k.shy, near: SHY.near, cap: SHY.cap } : { shy: 0, near: 0, cap: 1e3 });
 
 const VERT = `
 attribute vec3 aSeed;
 attribute float aEnd;
-uniform float uTime, uSize, uLen, uWobble, uScale;
+uniform float uTime, uSize, uLen, uWobble, uScale, uShy, uNear, uCap;
 uniform vec3 uBox, uDrop, uCam;
 varying float vAlpha;
 void main() {
@@ -45,10 +56,15 @@ void main() {
   p -= uDrop * aEnd * uLen; // a streak's tail, behind its head
   vec4 mv = viewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = uSize * uScale / max(0.5, -mv.z);
+  gl_PointSize = min(uSize * uScale / max(0.5, -mv.z), uCap * uScale);
   // fading out toward the box's edges, so nothing pops
   vec3 e = abs(p - uCam) / (uBox * 0.5);
   vAlpha = 1.0 - smoothstep(0.7, 1.0, max(max(e.x, e.y), e.z));
+  // (a shy kind: less of it overhead, none of it against the lens; SHY)
+  vec3 off = p - cameraPosition;
+  float far = length(off);
+  vAlpha *= 1.0 - uShy * smoothstep(${SHY.up[0].toFixed(2)}, ${SHY.up[1].toFixed(2)}, off.y / max(far, 1e-3));
+  vAlpha *= smoothstep(uNear * 0.3, uNear + 1e-4, far);
 }`;
 
 const FRAG_POINTS = `
@@ -106,6 +122,9 @@ function layer(spec, { small, seed }) {
     uColor: { value: new THREE.Color(k.color) },
     uAlpha: { value: k.alpha ?? 1 },
     uGlow: { value: k.glow ?? 1 },
+    uShy: { value: shyOf(k).shy },
+    uNear: { value: shyOf(k).near },
+    uCap: { value: shyOf(k).cap },
   };
   const material = new THREE.ShaderMaterial({
     vertexShader: VERT,

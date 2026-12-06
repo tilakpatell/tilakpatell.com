@@ -165,6 +165,24 @@ export function lineClear(solids, a, b, { step = 1, r = 0.2 } = {}) {
   return true;
 }
 
+// Is a step to (x, z) into something solid, for one who isn't you (a person,
+// a creature: actors.js's avoider)? A body of radius r against the solids
+// there, a wall as much as a tree. `y`: its feet, so what it stands on or
+// walks under isn't in its way (as walk() reads `top` and `base`). `from`:
+// where it stands now; a solid it's already in (a keeper under a stall's
+// roof, a guard in a doorway whose building is one box) lets it out.
+export function blocked(solids, x, z, { r = 0.4, y = null, from = null } = {}) {
+  if (!solids?.near) return false;
+  for (const sol of solids.near(x, z, r + 0.5)) {
+    if (y != null && sol.top != null && y >= sol.top - 0.05) continue;
+    if (y != null && sol.base != null && y + 1.7 < sol.base) continue;
+    if (!pushOut(sol, x, z, r)) continue;
+    if (from && pushOut(sol, from.x, from.z, r)) continue;
+    return true;
+  }
+  return false;
+}
+
 // ── What's underfoot ──
 
 const onFloor = (f, x, z) => {

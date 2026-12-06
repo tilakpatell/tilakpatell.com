@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPress } from '../../../lib/press';
-import { WALK, createSolids, groundAt, pushOut, ride, rider, shoreStep, tooDeep, walk, walker } from './walker';
+import { WALK, blocked, createSolids, groundAt, pushOut, ride, rider, shoreStep, tooDeep, walk, walker } from './walker';
 
 const flat = (h = 0, extra = {}) => ({ heightAt: () => h, normalAt: () => [0, 1, 0], reach: 500, ...extra });
 const run = (s, input, secs, world, fn = walk) => {
@@ -306,5 +306,39 @@ describe('a line of sight', () => {
     expect(lineClear(solids, { x: 0, z: 12 }, { x: 20, z: 12 })).toBe(true);
     expect(lineClear(solids, { x: 0, z: 0 }, { x: 5, z: 0 })).toBe(true);
     expect(lineClear(null, { x: 0, z: 0 }, { x: 20, z: 0 })).toBe(true);
+  });
+});
+
+describe("a step that isn't yours (a person's, a creature's)", () => {
+  it('is blocked by a wall as by a tree, a gate that is up aside', () => {
+    const solids = createSolids();
+    solids.circle(0, 10, 1);
+    const wall = solids.box(10, 0, 0.5, 8);
+    expect(blocked(solids, 0, 9.2)).toBe(true);
+    expect(blocked(solids, 9.3, 3)).toBe(true); // (the wall's face: the avoider let this through)
+    expect(blocked(solids, 8, 3)).toBe(false);
+    expect(blocked(solids, 10, 9)).toBe(false); // (round its end)
+    wall.off = true;
+    expect(blocked(solids, 9.3, 3)).toBe(false);
+    expect(blocked(null, 9.3, 3)).toBe(false);
+  });
+
+  it('lets one who stands in a building walk out of it, and not back in', () => {
+    const solids = createSolids();
+    solids.box(0, 0, 4, 4);
+    // (stood under its roof: a stall's keeper, a guard in a doorway)
+    expect(blocked(solids, 1, 0, { from: { x: 0, z: 0 } })).toBe(false);
+    expect(blocked(solids, 4.2, 0, { from: { x: 3.8, z: 0 } })).toBe(false);
+    expect(blocked(solids, 4.2, 0, { from: { x: 4.6, z: 0 } })).toBe(true);
+  });
+
+  it('passes what it stands on and what is over its head', () => {
+    const solids = createSolids();
+    solids.box(0, 0, 4, 4, 0, { top: 2 }); // (a deck)
+    solids.box(20, 0, 4, 4, 0, { base: 6 }); // (a walkway overhead)
+    expect(blocked(solids, 0, 0, { y: 0 })).toBe(true);
+    expect(blocked(solids, 0, 0, { y: 2 })).toBe(false);
+    expect(blocked(solids, 20, 0, { y: 0 })).toBe(false);
+    expect(blocked(solids, 20, 0, { y: 5 })).toBe(true);
   });
 });
