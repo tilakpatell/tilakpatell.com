@@ -197,3 +197,21 @@ describe('a world’s own sea', () => {
     expect(share((v) => v.character?.kind === 'archipelago', 'tropical')).toBeGreaterThan(share((v) => v.character?.kind !== 'archipelago', 'tropical'));
   });
 });
+describe('sibling moons past a family’s slots', () => {
+  // (a planet's moons are rock or ice only: sixteen of each round one parent, their seeds made up)
+  const moons = (type, n = 16) => Array.from({ length: n }, (_, k) => varietyOf({ id: `e:9,9:3:2:${k}`, type, seed: String(1000003n * BigInt(k + 1) + 77n), radius: 3, parent: 'e:9,9:3:2' }));
+
+  it('keeps sixteen rock moons, sixteen ice moons and the two together pairwise at least 1 apart', () => {
+    const all = [...moons('rocky'), ...moons('icy')];
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) expect(colourDistance(all[i].dominant, all[j].dominant), `${i} ${j}`).toBeGreaterThanOrEqual(1);
+  });
+
+  it('leaves the first eight of a family as they were (their colours pinned before the ninth had its own)', () => {
+    const first = [...moons('rocky', 8), ...moons('icy', 8)].map((v) => v.dominant.map((x) => Math.round(x * 1e6)).join(',')).join(';');
+    let h = 0x811c9dc5;
+    for (let i = 0; i < first.length; i++) h = Math.imul(h ^ first.charCodeAt(i), 0x01000193);
+    expect((h >>> 0).toString(16)).toBe(FIRST_EIGHT);
+  });
+});
+// (the digest main gave, before a ninth moon had a slot of its own)
+const FIRST_EIGHT = 'ca4f0792';

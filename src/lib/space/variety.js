@@ -133,8 +133,15 @@ function slotOf(id, family, alone = false) {
     at = index - seededHere.length;
   }
   const perm = shuffled(slots.length, hash64('slots', key));
-  return slots[perm[((at % slots.length) + slots.length) % slots.length]];
+  const slot = slots[perm[((at % slots.length) + slots.length) % slots.length]];
+  // (past its family's slots, a sibling takes the same slot with the family's whole band of light moved
+  // clear of itself, so a ninth moon never wears the first's colour: rock and ice, a planet's only
+  // moons, hold sixteen apart; a system's planets stop at seven)
+  const past = OVERFLOW_LIGHT[family];
+  return at >= slots.length && past != null ? [slot[0], slot[1] + past] : slot;
 }
+// (rock's 0.33 and 0.45 up to 0.57 and 0.69; ice's 0.72 and 0.86 down to 0.48 and 0.62)
+const OVERFLOW_LIGHT = { rock: 0.24, ice: -0.24 };
 
 // ── the tables ──
 // (every family wears most of the eight, its own the likeliest: an ice world may be a snow erg,
