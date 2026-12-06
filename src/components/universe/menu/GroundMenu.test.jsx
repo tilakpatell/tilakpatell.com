@@ -26,10 +26,10 @@ describe('the ground menu', () => {
     expect(await menu({ open: false, enabled: false })).toBe('');
   });
 
-  it('opens on the World, with the four tabs every menu has after it', async () => {
+  it('opens on the World, with your crew and the cargo, then the four tabs every menu has after it', async () => {
     const html = await menu();
     expect(html).toContain('role="dialog"');
-    expect([...html.matchAll(/data-tab="(\w+)"[^>]*role="tab"|role="tab"[^>]*data-tab="(\w+)"/g)].map((m) => m[1] ?? m[2])).toEqual(['world', 'online', 'settings', 'help', 'site']);
+    expect([...html.matchAll(/data-tab="(\w+)"[^>]*role="tab"|role="tab"[^>]*data-tab="(\w+)"/g)].map((m) => m[1] ?? m[2])).toEqual(['world', 'crew', 'cargo', 'online', 'settings', 'help', 'site']);
     expect(html).toContain('the world’s own');
     expect(html).toContain('Tatooine');
     expect(html).toContain('The Jundland Wastes');
@@ -52,5 +52,11 @@ describe('the ground menu', () => {
     expect(html).not.toContain('Multiplayer');
     expect(html).not.toContain('Go online');
     expect(html).toMatch(/data-tab="online"[^>]*>.*Online/s);
+  });
+
+  it('says where you are on the World tab when the page gives it no body of its own', async () => {
+    const html = await menu({ world: null, title: 'Hogwarts', sub: 'The Great Hall' });
+    expect(html).toContain('Where you are');
+    expect(html).toContain('The Great Hall');
   });
 });

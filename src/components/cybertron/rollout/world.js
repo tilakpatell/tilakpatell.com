@@ -958,6 +958,8 @@ export async function buildWorld(id, renderer, { big = true, M, shared, lib, mod
   let envTex = null;
   const fog = new THREE.FogExp2(fogCol, look.fogDensity);
 
+  const near = [];
+  let surfaces = null; // every surface a broken bridge cuts a hole in, listed at the first frame
   const update = (g, cam, t) => {
     const z = g.z;
     sky.position.copy(cam.position);
@@ -972,8 +974,13 @@ export async function buildWorld(id, renderer, { big = true, M, shared, lib, mod
     }
     // the holes, and the canyons under them
     gapsNow = g.gaps;
-    const near = g.gaps.filter((p) => p.z + p.len > z - 60 && p.z < z + 420).slice(0, 3);
-    const surfaces = [[roadMat, 0], [laneMat, 0], ...(land ? [[land.material, 0]] : [[groundMat, CUT_PAD]]), ...cut];
+    // (the three nearest, into a list kept between frames: nothing made here)
+    near.length = 0;
+    for (const p of g.gaps) {
+      if (near.length === 3 || p.z >= z + 420) break;
+      if (p.z + p.len > z - 60) near.push(p);
+    }
+    surfaces ??= [[roadMat, 0], [laneMat, 0], ...(land ? [[land.material, 0]] : [[groundMat, CUT_PAD]]), ...cut];
     for (let i = 0; i < 3; i++) {
       const p = near[i];
       for (const [m, pad] of surfaces) m.userData.gaps[i].set(p ? p.z - pad : 1e9, p ? p.z + p.len + pad : 1e9);

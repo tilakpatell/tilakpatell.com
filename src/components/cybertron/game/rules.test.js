@@ -11,6 +11,7 @@ import {
   available,
   buildWorld,
   canTransform,
+  crossPoint,
   damage,
   feedMission,
   fire,
@@ -25,6 +26,7 @@ import {
   stepPlayer,
   stepShots,
   nearby,
+  overlap,
 } from './rules';
 
 // a little test yard: a tall wall at x = 10, a low platform at x = -10
@@ -241,6 +243,21 @@ describe('the truck', () => {
     expect(Number.isFinite(hard.y) && Number.isFinite(hard.z)).toBe(true);
   });
 
+  // (found by the fuzz in the base: a crate 4.9 m from the wall, a truck 5.2 m wide)
+  it('is turned back from a gap narrower than itself, not left inside what makes it', () => {
+    const world = buildWorld({ id: 't', solids: [{ kind: 'box', x: 26, z: 36, hw: 3, hd: 3, top: 6, yaw: 0.5 }], bounds: { minX: -70, maxX: 70, minZ: -45, maxZ: 45 } });
+    const p = newPlayer({ spawn: { x: 8, z: 42.2, yaw: Math.PI / 2 } });
+    p.mode = 'vehicle';
+    settle(p, world);
+    let worst = 0;
+    for (let f = 0; f < 240; f++) {
+      stepPlayer(p, { ...still, throttle: 1, steer: f % 40 < 20 ? 0.3 : -0.3 }, 1 / 60, world);
+      const o = overlap(world.solids[0], p.x, p.z, VEHICLE.radius);
+      worst = Math.max(worst, o?.depth ?? 0);
+    }
+    expect(worst).toBeLessThan(0.05);
+  });
+
   it('steers', () => {
     const { p, world } = truck({ x: -60, z: -60, yaw: 0 });
     run(p, { throttle: 1 }, 1.5, world);
@@ -281,6 +298,73 @@ describe('shots', () => {
     for (let s = 0; s < 0.5; s += 1 / 60) hits.push(...stepShots(shots, 1 / 60, world, [t]));
     expect(hits.length).toBeGreaterThan(0);
     expect(hits[0].target).toBe(t);
+  });
+
+  // (found by playing: a foe strafing at its range, 45 m off, was hit by 2
+  // shots in 95; the guns aimed themselves at where it was)
+  it('lead a target that is moving across, so held fire lands', () => {
+    const world = buildWorld({ ...AREA, solids: [] });
+    const p = newPlayer(AREA);
+    settle(p, world);
+    const t = target(-8, 45, { vx: 4.5, vz: 0 });
+    const shots = [];
+    let hits = 0;
+    for (let f = 0; f < 120; f++) {
+      p.cooldown = Math.max(0, p.cooldown - 1 / 60);
+      t.x += t.vx / 60;
+      shots.push(...fire(p, [t], { yaw: Math.atan2(t.x - p.x, t.z - p.z), pitch: 0 }));
+      hits += stepShots(shots, 1 / 60, world, [t]).length;
+    }
+    expect(hits).toBeGreaterThanOrEqual(6);
+  });
+
+  // (found by playing: the shot left the shoulder along the camera's line,
+  // beside and over whatever the crosshair was on; close to, nothing landed)
+  it('go to the point the crosshair is on, from wherever the gun is', () => {
+    const world = buildWorld({ ...AREA, solids: [] });
+    const p = newPlayer(AREA);
+    settle(p, world);
+    // a point on the ground, close, down and to one side: nothing there to aim at for him
+    const at = [p.x + 6, 0, p.z + 14];
+    const [shot] = fire(p, [], { yaw: 0, pitch: 0, at });
+    const t = (at[1] - shot.y) / shot.vy;
+    expect(shot.x + shot.vx * t).toBeCloseTo(at[0], 1);
+    expect(shot.z + shot.vz * t).toBeCloseTo(at[2], 1);
+    // and someone stood on that point, 16 m off and well under the gun, is hit
+    p.cooldown = 0;
+    const foe = target(at[0], at[2]);
+    const shots = fire(p, [foe], { yaw: 0, pitch: 0, at: [at[0], 4, at[2]] });
+    const hits = [];
+    for (let s = 0; s < 0.5; s += 1 / 60) hits.push(...stepShots(shots, 1 / 60, world, [foe]));
+    expect(hits).toHaveLength(1);
+  });
+
+  it('find the point the crosshair is on: on whoever is under it, or well out', () => {
+    // a camera 20 m behind and 9 up, level, looking along +z: its matrix's
+    // columns are right, up, back, and where it is
+    const m = [-1, 0, 0, 0, 0, 1, 0, 0, 0, 0, -1, 0, 2, 9, -20, 1];
+    const tan = Math.tan((58 * Math.PI) / 360);
+    const out = [0, 0, 0];
+    crossPoint(out, m, tan, []);
+    expect(out[2]).toBeGreaterThan(80);
+    expect(out[0]).toBeCloseTo(2, 5);
+    expect(out[1]).toBeGreaterThan(9); // (the crosshair is above the middle)
+    // someone tall on that line, 40 m out: the point is on him
+    const foe = target(2, 20, { h: 11 });
+    crossPoint(out, m, tan, [foe]);
+    expect(out[2]).toBeCloseTo(20, 0);
+    // off the line, or down: as if he were not there
+    crossPoint(out, m, tan, [target(12, 20, { h: 11 }), target(2, 20, { h: 11, dead: true })]);
+    expect(out[2]).toBeGreaterThan(80);
+  });
+
+  it('says how fast each Decepticon is going, for the guns to lead it', () => {
+    const world = buildWorld({ ...AREA, solids: [] });
+    const p = { ...newPlayer(AREA), grounded: true };
+    const e = newEnemy('trooper', 0, 40);
+    for (let f = 0; f < 30; f++) stepEnemies([e], p, 1 / 60, world, () => 0.5);
+    expect(e.state).toBe('strafe');
+    expect(Math.hypot(e.vx, e.vz)).toBeCloseTo(ENEMY_KINDS.trooper.speed * 0.6, 0);
   });
 
   it('are stopped by a wall', () => {
@@ -552,5 +636,42 @@ describe('missions', () => {
     expect(available(area, ms).map((m) => m.id)).toEqual(['run']);
     ms.done.push('run');
     expect(available(area, ms).map((m) => m.id)).toEqual(['later']);
+  });
+});
+
+describe('a Decepticon with a wall in the way', () => {
+  // (found by playing: the last of Zeta Prime's guard stood behind the pit's
+  // wall, its guess of him gone, while he fired at the wall from the gate)
+  it('comes to the sound of his guns once it has lost him', () => {
+    // (a wall too long to be round before what it knew of him has faded)
+    const world = buildWorld({ id: 't', solids: [{ kind: 'box', x: 0, z: 0, hw: 70, hd: 5, top: 40 }], bounds: { minX: -200, maxX: 200, minZ: -200, maxZ: 200 } });
+    const p = { ...newPlayer({ spawn: { x: 0, z: -60 } }), grounded: true };
+    const e = newEnemy('trooper', 0, 30);
+    // never seen him, and what it knew as it came has faded: it holds
+    for (let f = 0; f < 60 * 12; f++) stepEnemies([e], p, 1 / 60, world, () => 0.5);
+    expect(e.state).toBe('hold');
+    // he fires (the guns' cooldown is what says so): it comes round the wall
+    let seen = false;
+    for (let f = 0; f < 60 * 40 && !seen; f++) {
+      p.cooldown = 0.1;
+      stepEnemies([e], p, 1 / 60, world, () => 0.5);
+      seen = e.sees;
+    }
+    expect(seen).toBe(true);
+    expect(Math.abs(e.x)).toBeGreaterThan(70); // (round the wall's end)
+  });
+
+  it('goes round it rather than pressing on it', () => {
+    // (dead ahead of the middle of a wall's face: nothing to slide it off)
+    const world = buildWorld({ id: 't', solids: [{ kind: 'box', x: 0, z: 0, hw: 14, hd: 5, top: 40 }], bounds: { minX: -200, maxX: 200, minZ: -200, maxZ: 200 } });
+    const p = { ...newPlayer({ spawn: { x: 0, z: -90 } }), grounded: true };
+    const e = newEnemy('trooper', 0, 12);
+    let seen = false;
+    // (within what it remembers of him: its guess gone, it holds and scans)
+    for (let f = 0; f < 60 * 6 && !seen; f++) {
+      stepEnemies([e], p, 1 / 60, world, () => 0.5);
+      seen = segmentClear(world, e.x, e.y + 5, e.z, p.x, p.y + 5, p.z);
+    }
+    expect(seen).toBe(true);
   });
 });

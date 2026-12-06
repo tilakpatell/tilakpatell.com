@@ -26,10 +26,16 @@ export const CYBERTRON_TOUCH = [
   ['Drag', 'Look round (right of the screen)'],
   ['Fire', 'Hold to fire'],
   ['Transform', 'Transform'],
-  ['Boost', 'Hold to boost'],
+  ['Jump', 'Jump'],
+  ['Use', 'Talk, use bridges'],
+  ['Boost', 'Hold to run or boost'],
   ['Menu', 'View: over the shoulder, or through his eyes'],
   ['Leave', 'Let go, and give the page back'],
 ];
+
+// …and a controller's, as a line of the guide's tips (games/pad.js reads the
+// standard layout)
+export const CYBERTRON_PAD = 'In the world: the left stick walks or drives and the right looks; RT fires, Y transforms, LB runs or boosts, A jumps, X talks and takes a bridge. D-pad up changes the view and Start opens the missions.';
 
 // the rows for these keys, in this order (a brief's few, from the one list)
 export const cybertronRows = (keys, rows = CYBERTRON_KEYS) => keys.map((k) => rows.find(([key]) => key === k)).filter(Boolean);
