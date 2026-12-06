@@ -7,15 +7,22 @@
 // crates where the Autobots hold the line; the pad to the west with the
 // space bridge standing on it, its portal turning; Metroplex on the skyline
 // and Trypticon far off; fires, smoke, searchlights, Jetfire going over, and
-// Soundwave watching from a roof. Everything here comes from the area's own
-// data (areas/iacon.js), so the walls you walk into are the walls you see.
+// Soundwave watching from a roof. At eye height (stage/dress.js): a trench
+// down each side of the boulevard, grated over, energon in the bottom; a
+// door and pipes at every tower's foot, pipes over the alleys; three arches
+// over the boulevard and a halo round the Hall's spire; lamps down the
+// cross streets, light on the deck under each; girders and torn plate where
+// the fighting was, the deck scorched under them. Everything here comes
+// from the area's own data (areas/iacon.js), so the walls you walk into
+// are the walls you see.
 //
 // buildStage(area, { renderer, tier }) → Promise<{ group, update(t, dt, camera), dispose }>
 
 import * as THREE from 'three';
 import { makeFigure, makeThing } from '../bots';
 import { watcher } from './living';
-import { buildSkyline, drum, hash, makeFires, makeSky, makeStrips, merged, platedMaterial, slab, tower } from './common';
+import { buildSkyline, drum, hash, makeFires, makeSky, makeStrips, merged, platedMaterial, slab, tower, tube } from './common';
+import { crossings, deck, hoop, makePools, trenchLights, wreck } from './dress';
 import { sharpen } from '../../../../lib/three/textures';
 
 const ENERGON = '#3fd2ff';
@@ -110,10 +117,33 @@ export async function buildStage(area, { tier = 'high' } = {}) {
     moon.shadow.normalBias = 0.6;
   }
 
-  // the ground: plated deck, finer than the walls
+  // the ground: plated deck, finer than the walls; the boulevard, the cross
+  // streets and the plaza in a paler metal with a kerb along them, and a
+  // trench down each side of the boulevard
   const B = area.bounds;
-  const groundMat = keep(platedMaterial({ base: '#20242b', alt: '#2a3039', trim: '#3a4250', windows: 0, panel: [7, 7], roughness: 0.78, metalness: 0.35 }));
-  const groundGeo = slab(0, 0, B.maxX + 600, B.maxZ + 600, -1, 0, 0, 0.5);
+  const W = S.boulevard;
+  const trench = { road: W, runs: [[-190, B.maxZ + 30]], step: small ? 5 : 2.5 };
+  const far = 1200;
+  const groundMat = keep(
+    platedMaterial({
+      base: '#20242b',
+      alt: '#2a3039',
+      trim: '#3a4250',
+      windows: 0,
+      panel: [7, 7],
+      roughness: 0.78,
+      metalness: 0.35,
+      lift: ['#7fa6d8', 0.7],
+      roads: {
+        rects: [[-W - 1.5, -190, W + 1.5, far], ...S.streets.map((z) => [-far, z - 15, far, z + 15])],
+        discs: [[S.plaza.x, S.plaza.z, S.plaza.r]],
+        base: '#2c323c',
+        alt: '#39414d',
+        kerb: '#5d6878',
+      },
+    }),
+  );
+  const groundGeo = merged(deck(B, trench));
   const ground = new THREE.Mesh(keep(groundGeo), groundMat);
   ground.receiveShadow = true;
   group.add(ground);
@@ -123,12 +153,16 @@ export async function buildStage(area, { tier = 'high' } = {}) {
   const strips = [];
   const warn = []; // the barricades' warning lights, amber
   const fire = [];
+  const doors = []; // where each tower's doors are, for the light at them
+  const rims = []; // what else glows energon: the arches' inner rims, the halo's
+  const scorch = [];
+  const embers = [];
   let ti = 0;
   for (const s of area.solids) {
     const seed = hash(ti + 0.5);
     switch (s.tag) {
       case 'tower':
-        tower(s, ti++, parts, strips);
+        tower(s, ti++, parts, strips, { low: small, doors });
         break;
       case 'hall': {
         // stepped base, the long block with its columns, a dome and spire
@@ -139,6 +173,24 @@ export async function buildStage(area, { tier = 'high' } = {}) {
         parts.push(drum(s.x, s.z - 4, 3, 0.4, s.top, s.top + 40, 8, 0.93));
         for (let k = -4; k <= 4; k++) parts.push(drum(s.x + k * 15, s.z + s.hd + 4, 2.6, 2.2, 3.6, s.top * 0.62, 10, 0.94));
         strips.push([s.x - s.hw, s.z + s.hd + 0.3, s.x + s.hw, s.z + s.hd + 0.3, s.top * 0.62, 0.5, 0.8]);
+        // a halo round the spire, tipped, held by four spokes, its rim lit;
+        // and a smaller one above it, tipped the other way
+        for (const [R, y, tilt, yaw] of [
+          [46, s.top + 12, 0.2, 0.6],
+          [27, s.top + 25, -0.28, 2.2],
+        ]) {
+          parts.push(hoop(s.x, s.z - 4, R, 2.2, { y, arc: Math.PI * 2, tilt: Math.PI / 2 + tilt, yaw, sides: 6, segs: small ? 32 : 56, seed: 0.95 }));
+          rims.push(hoop(s.x, s.z - 4, R + 2.3, 0.3, { y, arc: Math.PI * 2, tilt: Math.PI / 2 + tilt, yaw, sides: 4, segs: small ? 32 : 56 }));
+          for (let q = 0; q < 4; q++) {
+            // (a spoke's end rides the tipped ring: turned as the ring is)
+            const a = (q / 4) * Math.PI * 2 + 0.4;
+            const lx = Math.cos(a) * R;
+            const lz = Math.sin(a) * R * Math.cos(tilt);
+            const ly = -Math.sin(a) * R * Math.sin(tilt);
+            const end = [s.x + lx * Math.cos(yaw) + lz * Math.sin(yaw), y + ly, s.z - 4 - lx * Math.sin(yaw) + lz * Math.cos(yaw)];
+            parts.push(tube([s.x, y - 3, s.z - 4], end, 0.6, 5, 0.94));
+          }
+        }
         break;
       }
       case 'hq':
@@ -202,25 +254,34 @@ export async function buildStage(area, { tier = 'high' } = {}) {
     parts.push(slab(mx, mz, 3.6, len / 2, y + 2.4, y + 3.2, yaw, 0.56));
     strips.push([a.x + Math.sin(yaw) * 0, a.z, best.x, best.z, y - 0.2, 0.6, 0.15]);
   }
+  // pipes over the alleys, from wall to wall
+  crossings(towers, parts, strips, { low: small });
+  // arches over the boulevard, lit along their inner edge, a keystone on
+  // each crown with a lamp under it (their feet stand at the towers' line)
+  for (const z of [-128, 46, 246]) {
+    parts.push(hoop(0, z, 46, 2.6, { sides: 6, segs: small ? 16 : 28, seed: 0.52 }));
+    rims.push(hoop(0, z, 43.3, 0.24, { sides: 4, segs: small ? 16 : 28 }));
+    parts.push(slab(0, z, 5, 3.4, 43, 50.5, 0, 0.53));
+    for (const sx of [-1, 1]) parts.push(slab(sx * 33, z, 3, 3.1, 30, 36, 0, 0.54));
+    strips.push([-3, z, 3, z, 42.4, 0.8, 0.3]);
+  }
+  // lamp posts down the boulevard and along the cross streets
   const posts = [];
-  for (let z = -170; z < 390; z += 42)
-    for (const x of [-S.boulevard + 4, S.boulevard - 4]) {
-      parts.push(drum(x, z, 0.9, 0.5, 0, 14, 6, 0.45));
-      posts.push([x, z]);
-    }
-  // wreckage in the streets: plates torn off, girders, a burnt-out car or two
+  const post = (x, z) => {
+    parts.push(drum(x, z, 0.9, 0.5, 0, 14, 6, 0.45));
+    posts.push([x, z]);
+  };
+  for (let z = -170; z < 390; z += 42) for (const x of [-W + 4, W - 4]) post(x, z);
+  for (const z of S.streets) for (let x = W + 44; x < B.maxX - 10; x += 62) for (const sx of [-1, 1]) for (const sz of [-1, 1]) post(sx * x, z + sz * 18.5);
+  // wreckage in the streets: girders, plates torn off, broken panel, the
+  // deck scorched under some of it and a few of them still burning
   for (let k = 0; k < (small ? 40 : 110); k++) {
     const onBoulevard = hash(k * 9.1) < 0.6;
-    const x = onBoulevard ? (hash(k * 2.3) - 0.5) * S.boulevard * 1.8 : (hash(k * 2.3) - 0.5) * 760;
+    const x = onBoulevard ? (hash(k * 2.3) - 0.5) * (W - 3) * 1.8 : (hash(k * 2.3) - 0.5) * 760;
     const z = onBoulevard ? 60 + hash(k * 4.7) * 340 : S.streets[k % 2] + (hash(k * 5.9) - 0.5) * 24;
-    const big = hash(k * 7.7);
-    const h = 0.4 + big * 2.2;
-    // (tipped over where it lies: turned about its own middle, then put there)
-    const g = slab(0, 0, 0.6 + big * 2.6, 0.4 + hash(k) * 1.6, -0.3, h, 0, 0.6);
-    g.rotateX((hash(k * 8.8) - 0.5) * 0.5);
-    g.rotateY(hash(k * 1.3) * 6);
-    g.translate(x, 0, z);
-    parts.push(g);
+    parts.push(...wreck(k, x, z));
+    if (k % 3 === 0) scorch.push([x, z, 5 + hash(k * 3.3) * 6, '#06070a', 0.75]);
+    if (k % 13 === 0) embers.push([x, 0, z, 2.6 + hash(k) * 1.6]);
   }
   const cityMat = keep(platedMaterial({ lights: 'slits', windows: 0.22, base: '#2a303a', alt: '#3a4250', trim: '#6a7484', panel: [6, 3.6], metalness: 0.75, roughness: 0.45 }));
   const city = new THREE.Mesh(keep(merged(parts)), cityMat);
@@ -232,23 +293,23 @@ export async function buildStage(area, { tier = 'high' } = {}) {
   for (const m of buildSkyline(S.skyline, { cool: ENERGON, hot: '#ff8a2a', keep })) group.add(m);
 
   // light along the towers' edges, the setbacks, the barricades' tops
-  const edges = makeStrips(strips, ENERGON, 1.6);
+  const edges = makeStrips(strips, ENERGON, 1.6, rims);
   if (edges) group.add(edges) && keep(edges.material);
   const amber = makeStrips(warn, '#ffa23a', 2);
   if (amber) group.add(amber) && keep(amber.material);
 
-  // energon in the gutters: along the boulevard and both cross streets
-  const W = S.boulevard;
+  // energon in the gutters: in the boulevard's trenches, along both cross streets
   const gutters = [
-    [-W, -190, -W, B.maxZ],
-    [W, -190, W, B.maxZ],
-    ...S.streets.flatMap((z) => [
-      [B.minX, z - 15, -W, z - 15],
-      [W, z - 15, B.maxX, z - 15],
-      [B.minX, z + 15, -W, z + 15],
-      [W, z + 15, B.maxX, z + 15],
-    ]),
-  ].map(([x0, z0, x1, z1]) => [x0, z0, x1, z1, 0.02, 0.5, 0.06]);
+    ...trenchLights(trench),
+    ...S.streets
+      .flatMap((z) => [
+        [B.minX, z - 15, -W - 1.5, z - 15],
+        [W + 1.5, z - 15, B.maxX, z - 15],
+        [B.minX, z + 15, -W - 1.5, z + 15],
+        [W + 1.5, z + 15, B.maxX, z + 15],
+      ])
+      .map(([x0, z0, x1, z1]) => [x0, z0, x1, z1, 0.02, 0.5, 0.06]),
+  ];
   // the plaza's ring and the pad's
   const ring = (cx, cz, r, n) => Array.from({ length: n }, (_, k) => {
     const a0 = (k / n) * Math.PI * 2;
@@ -379,8 +440,19 @@ export async function buildStage(area, { tier = 'high' } = {}) {
 
   // the fires: the gate, and wherever the fighting has been
   for (const [x, z] of S.fires) fire.push([x, 0, z, 10 + hash(x + z) * 12]);
+  fire.push(...embers);
   const fires = makeFires(fire, { smoke: !small });
   group.add(fires.mesh);
+  // light lying on the deck: under each lamp, at each door, round each
+  // fire; and the scorch under the wreckage
+  const light = makePools([
+    ...posts.map(([x, z]) => [x, z, 15, ENERGON, 0.2]),
+    ...doors.map(([x, z]) => [x, z, 7, ENERGON, 0.16]),
+    ...fire.map(([x, , z, size]) => [x, z, size * 2.6, FIRE, 0.3]),
+    [S.plaza.x, S.plaza.z, 30, ENERGON, 0.3],
+  ]);
+  const burnt = small ? null : makePools(scorch, { dark: true });
+  for (const p of [burnt, light]) if (p) group.add(p.mesh);
   const fireLights = fire.slice(0, small ? 1 : 3).map(([x, y, z]) => {
     const l = new THREE.PointLight(FIRE, 900, 120, 1.6);
     l.position.set(x, y + 8, z);
@@ -449,6 +521,8 @@ export async function buildStage(area, { tier = 'high' } = {}) {
       });
       for (const d of disposables) d.dispose?.();
       fires.dispose();
+      light?.dispose();
+      burnt?.dispose();
       soundwave?.dispose();
     },
   };

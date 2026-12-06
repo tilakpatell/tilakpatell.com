@@ -199,3 +199,17 @@ html[data-mode='dark'] .cy-hero-copy { background: color-mix(in srgb, var(--bg) 
 .iacon-relic-world { grid-column: 1 / -1; align-items: flex-start; }
 .iacon-relic-note { display: block; margin-top: 0.15rem; font-size: var(--fs-xs); line-height: 1.4; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .cy-war-meter i, .cy-war-item { transition: none; } }
+
+/* The page's headings, in plain letters. The Transformers themes write every
+   .display and .title in Cybertronian (styles/extras.css), which on the page
+   that explains Cybertron left every section's heading unreadable. Here they
+   are in the themes' own label face, Orbitron; the script is still a press
+   away (Read the site in Cybertronian puts it on everything, with
+   !important), and the translator, the database and the people not yet met
+   keep theirs. */
+:is([data-theme='optimus'], [data-theme='megatron'], [data-theme='bumblebee'], [data-theme='shockwave'], [data-theme='soundwave']) .cy-page :is(.display, .title) { font-family: 'Orbitron', var(--font-sans); font-weight: 800; letter-spacing: 0.01em; line-height: 1.12; }
+:is([data-theme='optimus'], [data-theme='megatron'], [data-theme='bumblebee'], [data-theme='shockwave'], [data-theme='soundwave']) .cy-page .title { font-weight: 600; font-size: clamp(1.45rem, 1.1rem + 1.2vw, 2rem); /* Orbitron runs wide: a step under --fs-title, so a heading keeps to a line */ }
+/* the stage's drawn figure gives way to the 3D one in one frame: no fade through an empty stage */
+.cy-stage-3d > .scene-canvas { transition: none; }
+/* the planet, beside a column twice its height: it keeps to the top and stays in sight as the column scrolls by */
+@media (min-width: 1024px) { .cy-planet { position: sticky; top: calc(var(--nav-h, 64px) + 2.5rem); } }

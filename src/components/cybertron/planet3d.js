@@ -36,6 +36,7 @@ import { SIDES, cybertronSkin } from './skin';
 import { createWar, warZones } from './war';
 
 const MAPS = '/textures/universe/';
+const SHARP = 700; // device pixels across the planet's box, past which the 2K maps are fetched
 const SUN = new THREE.Vector3(-0.82, 0.34, 0.3).normalize();
 const HAZE = new THREE.Color(0x5cc8f0); // the air's own colour, before the energon tints it
 
@@ -189,10 +190,16 @@ export async function create(canvas, ctx) {
   camera.position.set(0, 0, 5.4);
 
   const small = tier === 'low';
+  // the maps, by the pixels they will cover: half a map is in sight at once,
+  // so the 2K set (2.2 MB) earns its bytes only on a box past SHARP device
+  // pixels across; under that the 1K set (0.7 MB) has a texel a pixel, and
+  // the plating carries on in the shader either way (./skin.js)
+  const across = (ctx.el?.clientWidth || 0) * Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+  const sm = small || across <= SHARP ? '-sm' : '';
   const [albedo, normalMap, glow] = await Promise.all([
-    fetchMap(`${MAPS}transformers${small ? '-sm' : ''}.webp`, true, renderer),
-    fetchMap(`${MAPS}transformers-normal.webp`, false, renderer),
-    fetchMap(`${MAPS}transformers-glow.webp`, false, renderer),
+    fetchMap(`${MAPS}transformers${sm}.webp`, true, renderer),
+    fetchMap(`${MAPS}transformers-normal${sm}.webp`, false, renderer),
+    fetchMap(`${MAPS}transformers-glow${sm}.webp`, false, renderer),
   ]);
 
   const noise = new THREE.DataTexture(noiseAtlas(256, 1984), 256, 256, THREE.RGBAFormat);
