@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { CloseButton } from '../../ui';
+import { THINGS } from '../words';
 import './surveyRadar.css';
 
 // The native button sits over the existing radar canvas. Keyboard flight still
@@ -47,6 +48,7 @@ export default function SurveyRadar({ pulse = null, cooling = false, onScan, onC
             <>
               <strong>{complete ? 'Sector surveyed' : survey?.total ? `${survey.scanned} of ${survey.total} systems scanned` : 'Sector scan'}</strong>
               <small>{reading}</small>
+              {pulse.ore?.length > 0 && <small className="survey-ore">{pulse.ore.map((f) => `${f.name}${THINGS.graded(f.grade)}`).join(', ')}</small>}
             </>
           )}
         </span>
@@ -66,6 +68,23 @@ export default function SurveyRadar({ pulse = null, cooling = false, onScan, onC
             <span>Set course</span> <strong>{next.name}</strong>
           </button>
         )}
+        {pulse?.ore?.filter((f) => f.grade === 'rich').map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            className="survey-course survey-ore-course"
+            aria-label={`Set course to ${f.name}, rich ore`}
+            onClick={(event) => {
+              if (onCourse(f.id)) dismiss(event);
+              else {
+                setDeclined(pulse);
+                if (event.detail > 0) event.currentTarget.blur();
+              }
+            }}
+          >
+            <span>Set course</span> <strong>{`${f.name}${THINGS.graded(f.grade)}`}</strong>
+          </button>
+        ))}
         {pulse && <CloseButton label="Dismiss survey" onClick={dismiss} />}
       </div>
     </>

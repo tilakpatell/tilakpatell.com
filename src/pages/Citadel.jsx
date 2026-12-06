@@ -7,6 +7,7 @@ import RmEarnNote from '../components/rickmorty/RmEarnNote';
 import HangarAboard from '../components/hangar/HangarAboard';
 import { useHangarAboard } from '../components/hangar/useHangarAboard';
 import { crewById } from '../components/universe/crews';
+import { WorldMenu, useWorldMenu } from '../components/universe/shared/menu';
 import '@fontsource/orbitron/600.css';
 import '@fontsource/orbitron/800.css';
 
@@ -26,15 +27,19 @@ export default function Citadel() {
   const out = citadelOut(state);
   // the Hangar, its door the concourse's chip: H, or C on the crew
   const aboard = useHangarAboard('cruiser');
+  // the menu every world has (universe/shared/menu.js): your crew, your cargo, the ways on; not over the Hangar
+  const menu = useWorldMenu({ enabled: !aboard.yard.yard });
+  const leave = () => navigate(out.to, { state: out.state });
   return (
     <div className="relative">
       <div className="pt-[var(--nav-h)]">
         <Suspense fallback={<div className="shire-stage" aria-hidden="true" />}>
-          <CitadelWorld onLeave={() => navigate(out.to, { state: out.state })} leaveLabel={out.label} frozen={aboard.yard.yard} onHangar={aboard.open} />
+          <CitadelWorld onLeave={leave} leaveLabel={out.label} frozen={aboard.yard.yard} onHangar={aboard.open} menu={menu} />
         </Suspense>
       </div>
       <HangarAboard yard={aboard.yard} tab={aboard.tab} onTab={aboard.setTab} shipName={crewById('cruiser')?.ship ?? ''} doorAt=".rm-hangar-btn" />
       <RmEarnNote note={aboard.yard.yardNote} />
+      <WorldMenu menu={menu} title="The Citadel of Ricks" sub={fromMap ? 'The Rick and Morty sector' : 'Dimension C-137'} where="rickmorty" chip={false} ways={[{ label: out.label, run: leave }]} />
       <section className="shell relative z-10 py-10 md:py-14" aria-label="About the Citadel">
         <p className="eyebrow">{fromMap ? 'The Rick and Morty sector' : 'Dimension C-137'}</p>
         <p className="lead mt-3 max-w-[62ch]">A city of Ricks, hidden where no Rick can find it, except all of them. Round up the day care’s Mortys, stack wafers at Simple Rick’s, face the Council, vote in the election, and get out before Candidate Morty’s Cop Ricks find you.</p>

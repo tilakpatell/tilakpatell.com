@@ -268,7 +268,7 @@ function headPart(kind, spec, rnd) {
       for (let i = 0; i < 14; i++) {
         const a = -Math.PI * 0.75 + (i / 13) * Math.PI * 1.5;
         const r = 0.1 + s * 0.02;
-        things.push(coloured(new THREE.IcosahedronGeometry(0.011, 0).translate(Math.sin(a) * r * 0.9, -0.05 - Math.cos(a) * r * 0.9 - s * 0.03 - 0.05, Math.cos(a) * r * 0.5 + 0.06), ['#d6a64a', '#5aa0a0', '#a04a5a'][s], rnd));
+        things.push(coloured(new THREE.SphereGeometry(0.011, 6, 4).translate(Math.sin(a) * r * 0.9, -0.05 - Math.cos(a) * r * 0.9 - s * 0.03 - 0.05, Math.cos(a) * r * 0.5 + 0.06), ['#d6a64a', '#5aa0a0', '#a04a5a'][s], rnd));
       }
   } else if (kind === 'veil') {
     // a starched white veil: a band over the brow, the cloth falling behind to the shoulders

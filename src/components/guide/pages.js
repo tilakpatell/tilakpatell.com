@@ -1,10 +1,11 @@
 import { ABOUT } from './abouts';
 import { GUIDES, guideKeyFor } from './routes';
-import { CYBERTRON_KEYS, CYBERTRON_TOUCH } from './cybertron';
+import { CYBERTRON_KEYS, CYBERTRON_PAD, CYBERTRON_TOUCH } from './cybertron';
 import { TRIBUTE_KEYS, TRIBUTE_PAD, TRIBUTE_TOUCH } from './mario64';
 import { C137 } from './c137';
 import { HOGWARTS_KEYS, HOGWARTS_TOUCH } from './hogwarts';
 import { SEAT_ROW, VIEW_ROW } from '../../lib/viewMode';
+import { PAD_CAPS } from '../../lib/padInUse';
 
 // What the guide says about each page: a line on what it is, its controls
 // (`keys` for a keyboard, `touch` for a phone; each a list of groups, a group
@@ -33,6 +34,7 @@ const fly = () => [
   ...ARMS,
   ['T / Q', 'Next / previous target'],
   ['Z', 'Scan: what’s in your scanner’s reach, charted and paid for at the next station (the universe map)'],
+  ['K', 'Jettison the cheapest cargo aboard, never a contract’s: it drifts behind you to be flown back through (the universe map)'],
   ['V', 'Cockpit or chase camera'],
   ['Drag', 'With a mouse, point the nose: it comes round as far as you drag, onto a star to jump to'],
 ];
@@ -110,6 +112,29 @@ export const PAGES = {
       { label: 'On foot', rows: [['W A S D', 'Walk'], ['Q E', 'Step sideways'], ['Shift', 'Run'], ['Space', 'Jump'], ['Click, then the mouse', 'Look round (Esc lets go)'], ['F / Click', 'Fire (held, the gun keeps firing at its own pace: bursts and pellets as it has them, the gun picked in the Hangar’s Arms)'], ['R', 'Vent the gun’s heat (overheated, hit the sweet spot)'], ['G', 'Through a door, or back into the ship; anywhere else, your crew member’s ability: Rick’s portal hop, Morty’s and Jesse’s sprint, Walt’s fulminate, Han’s detonite charge, Chewie’s leap, Luke’s Force push, Artoo’s booster rockets (held)'], ['V', 'Their second: an overcharge (no heat and a harder shot), a medpack, Luke’s repulse or Artoo’s patch-up'], ['X', 'Play the other one of your crew'], ['B', 'Rick’s next gadget: the portal gun, the freeze ray, the shrink ray'], ['P', 'Out of their eyes, and back'], ['Enter', 'Into the planet’s page']] },
       { label: 'On the nav map', rows: [['W A S D / ← ↑ ↓ →', 'Drive the ship across the chart; it’s put where it stops, parked at a place it stops beside'], ['Click the chart', 'The ship flies itself there'], ['+ − 0', 'Zoom in, out, back to the ship'], ['Drag', 'Move the chart'], ['Shift and drag', 'Tilt and turn it (a right drag too); Look straight down puts it back']] },
     ],
+    // (a controller's, shown while one's flying the ship: lib/padInUse.js; universe/controls.js says what each does)
+    pad: [
+      {
+        rows: [
+          [PAD_CAPS.throttle, 'Left stick: throttle (up and down), and roll (side to side; or turn: flight settings)'],
+          [PAD_CAPS.nose, 'Right stick: the nose'],
+          [PAD_CAPS.boost, 'Boost'],
+          [PAD_CAPS.fire, 'Fire'],
+          [PAD_CAPS.brake, 'Brake'],
+          [PAD_CAPS.act, 'Do what the prompt says: mine, salvage, survey'],
+          [`${PAD_CAPS.prevTarget} / ${PAD_CAPS.nextTarget}`, 'Previous / next target'],
+          [PAD_CAPS.weapon, 'Next weapon'],
+          [PAD_CAPS.power, 'Your crew’s power (in the menu, back out of it)'],
+          [PAD_CAPS.jump, 'Jump to the star on your nose, or the nav map to pick one'],
+          [PAD_CAPS.scan, 'Scan'],
+          [PAD_CAPS.seat, 'Cockpit or chase camera'],
+          [PAD_CAPS.map, 'The nav map'],
+          [PAD_CAPS.menu, 'The menu, open and shut'],
+          [PAD_CAPS.jettison, 'Jettison the cheapest lot (not contract cargo)'],
+          ['Either stick', 'Takes a trip off the autopilot'],
+        ],
+      },
+    ],
     touch: [
       {
         rows: [
@@ -140,6 +165,28 @@ export const PAGES = {
   },
   '/galaxy': {
     about: ABOUT['/galaxy'],
+    // (a controller's, while one's flying the ship: lib/padInUse.js; galaxy/pad.js says what each does here)
+    pad: [
+      {
+        rows: [
+          [PAD_CAPS.throttle, 'Left stick: throttle (up and down), and roll (side to side; or turn: flight settings)'],
+          [PAD_CAPS.nose, 'Right stick: the nose'],
+          [PAD_CAPS.boost, 'Boost'],
+          [PAD_CAPS.fire, 'Fire'],
+          [PAD_CAPS.brake, 'Brake'],
+          [PAD_CAPS.act, 'Land on the planet (or board the Death Star, or go through the gate home)'],
+          [`${PAD_CAPS.prevTarget} / ${PAD_CAPS.nextTarget}`, 'Previous / next target'],
+          [PAD_CAPS.weapon, 'Next weapon'],
+          [PAD_CAPS.power, 'Your crew’s power (in the menu, back out of it)'],
+          [PAD_CAPS.jump, 'Jump to lightspeed, to the star on your nose, or else to the course you plotted'],
+          [PAD_CAPS.home, 'Home: fly into the gate home, back to the universe'],
+          [PAD_CAPS.seat, 'Cockpit or chase camera'],
+          [PAD_CAPS.map, 'The galaxy map'],
+          [PAD_CAPS.menu, 'The menu, open and shut'],
+          ['Either stick', 'Takes a trip off the autopilot'],
+        ],
+      },
+    ],
     keys: [{ label: 'Flying', rows: [...fly(), ['M', 'The galaxy map: plot a course'], ['J', 'Jump to lightspeed, to the star on your nose, or else to the course you plotted'], ['U', 'Home: fly into the gate home, back to the universe'], ['E / Enter', 'Land on the planet (or board the Death Star, or go through the gate home)'], ['H', 'The Hangar: crew, arms, powers and the shipyard'], ['C', 'The Hangar, on your crew'], ['O', 'Flight settings']] }, { label: 'On the galaxy map', rows: [['M / Esc', 'Close the galaxy map'], ['/', 'Find a system'], ['J', 'Jump to the course you plotted'], ['+ − 0', 'Zoom in, out, the whole galaxy; drag to pan']] }],
     touch: [{ rows: [['Drag', 'Fly'], ['Tap', 'A star’s name to plot a course'], ['Jump', 'Lightspeed, to the star on your nose'], ['Weapon', 'The next of your three guns'], ['Power', 'Your crew’s power'], ['Big one', 'Once your kills have charged it'], ['Home', 'Flies you into the gate home, back to the universe'], ['Shipyard', 'Open the shipyard in the panel: build, paint and parts']] }],
     tips: [
@@ -542,6 +589,7 @@ export const PAGES = {
     ],
     tips: [
       ['Sides', 'Join the Autobots or the Decepticons: the site changes colour with you, and so does who you can transform.'],
+      ['A controller', CYBERTRON_PAD],
       ['Roll out', 'As a vehicle you’re fast and smash debris; as a robot you fight and jump the barricades, but standing up burns energon. Transforming takes half a second: read the road. Clearing an obstacle pays double if you changed at the last moment.'],
       ['Ground bridge', 'Hold the button, Space, or the scene to open the bridge as an Autobot reaches it. Let go before a Vehicon does.'],
       ['The Iacon database', 'Pick what each Cybertronian entry says before the decryption bar fills. Show the key to read it letter by letter.'],

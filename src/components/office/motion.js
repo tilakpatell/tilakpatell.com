@@ -20,6 +20,10 @@
 //     doesn't reach its feet. A jump further than `jump` metres is someone
 //     put somewhere, not a step. yaw: a figure's rotation.y (0 along +z,
 //     toward +x).
+//   HEAD_TURN, TWIST, LOOK_MAX, BEHIND; twistOf(yaw) → how much of a look's
+//     yaw (radians, + left) the belly and chest take, the head the rest
+//   STEP_ROUND; stepRound(m, out) → the motion handed to the clips: a turn
+//     on the spot as the ground its feet go round, so it's stepped
 //   seedOf(id, n) → an integer from a name and which copy of it this is
 //   TALK: { [who]: [gesture…] } the hands each talks with (people.js's
 //     gestures), in the order they come round
@@ -42,6 +46,38 @@ export function moveFor(speed, { walk = GAITS.walk, jog = GAITS.jog, run = GAITS
   if (s <= walk) return (0.3 * s) / walk;
   if (s <= jog) return 0.3 + (0.25 * (s - walk)) / (jog - walk);
   return Math.min(1, 0.55 + (0.35 * (s - jog)) / (run - jog));
+}
+
+// A look round: the head and neck turn up to HEAD_TURN (radians) from the
+// chest; past that the belly and chest turn too, up to TWIST more, so a
+// look reaches LOOK_MAX each way. Something further round than BEHIND is
+// behind them, and kept over the shoulder they were already turning to.
+export const HEAD_TURN = 1.25;
+export const TWIST = 0.55;
+export const LOOK_MAX = HEAD_TURN + TWIST;
+export const BEHIND = 2.5;
+// how much of a look's yaw the belly and chest take: none of a glance, then
+// more the further round, so the head's share never passes HEAD_TURN
+export function twistOf(yaw) {
+  const a = Math.abs(yaw);
+  return Math.sign(yaw) * Math.min(TWIST, Math.max(0, (a - 0.7) * 0.7, a - HEAD_TURN));
+}
+
+// A turn on the spot, as the clips can step it: the ground the feet go
+// round, STEP_ROUND (metres) off the middle, past a slow turn of its own
+// (TURN_STILL, rad/s), handed to the walk as if ahead, when it's more than
+// the ground the figure's covering; else the motion as it is. (`out`: an
+// object to fill, so there's none made a frame.)
+export const STEP_ROUND = 0.25;
+const TURN_STILL = 0.5;
+export function stepRound(m, out = {}) {
+  const spin = Math.max(0, Math.abs(m.turn) - TURN_STILL) * STEP_ROUND;
+  const on = spin > Math.hypot(m.speed, m.side);
+  out.move = on ? Math.max(m.move, moveFor(spin)) : m.move;
+  out.speed = on ? spin : m.speed;
+  out.side = on ? 0 : m.side;
+  out.turn = m.turn;
+  return out;
 }
 
 export function createMotion({ ease = 0.12, jump = 1.5 } = {}) {

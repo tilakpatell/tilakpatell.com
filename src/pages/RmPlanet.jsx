@@ -9,6 +9,7 @@ import RmEarnNote from '../components/rickmorty/RmEarnNote';
 import HangarAboard from '../components/hangar/HangarAboard';
 import { useHangarAboard } from '../components/hangar/useHangarAboard';
 import { crewById } from '../components/universe/crews';
+import { WorldMenu, useWorldMenu } from '../components/universe/shared/menu';
 import { useDocumentTitle } from '../lib/hooks';
 
 // (a big planet is the galaxy's surface engine: its code comes only for one)
@@ -30,6 +31,8 @@ export default function RmPlanet() {
   // the Hangar, its door the world's own (the chip on a small planet, the
   // button on a big one); on a big one C is the foot's block, so only H opens it
   const aboard = useHangarAboard('cruiser');
+  // a small planet's menu, every world's (universe/shared/menu.js); a big one wears the ground's own (RmSurface)
+  const menu = useWorldMenu({ enabled: !aboard.yard.yard && Boolean(page) && !isBigPlanet(page.id) });
   const space = page?.space;
   // (out to space in the planet's place in the history, so Back from the map doesn't land him on it again)
   const leave = useCallback(() => navigate(space, { replace: true }), [navigate, space]);
@@ -45,8 +48,9 @@ export default function RmPlanet() {
           <RmSurface id={page.id} onLeave={leave} frozen={aboard.yard.yard} onHangar={aboard.open} skillFx={aboard.fx} />
         </Suspense>
       ) : (
-        <RmWorld start={page.id} onLeave={leave} frozen={aboard.yard.yard} onHangar={aboard.open} cruiser={aboard.stats} />
+        <RmWorld start={page.id} onLeave={leave} frozen={aboard.yard.yard} onHangar={aboard.open} menu={menu} cruiser={aboard.stats} />
       )}
+      {!big && <WorldMenu menu={menu} title={page.name} sub="The Rick and Morty sector" where="rickmorty" chip={false} ways={[{ label: 'Back to space', note: 'the cruiser, parked by the planet', run: leave }]} />}
       <HangarAboard yard={aboard.yard} tab={aboard.tab} onTab={aboard.setTab} shipName={crewById('cruiser')?.ship ?? ''} doorAt=".rm-hangar-btn" crewKey={!big} />
       <RmEarnNote note={aboard.yard.yardNote} />
       <section className="shell relative z-10 py-10 md:py-14" aria-label={`About ${page.name}`}>

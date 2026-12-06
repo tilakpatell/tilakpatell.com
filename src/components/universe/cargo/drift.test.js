@@ -95,3 +95,16 @@ describe('loose cargo', () => {
     expect(d.pieces.map((p) => p.good)).toEqual(['iron', 'scrap', 'scrap', 'scrap']);
   });
 });
+
+describe('cargo jettisoned', () => {
+  it('is neither drawn in nor taken till the ship has been out of its reach, then is cargo again', () => {
+    const d = createDrift();
+    d.spill({ at: [0.2, 0, 0], goods: [{ good: 'ice', n: 2 }], seed: 3, speed: 0.3, cast: true });
+    // (sitting right by it, slow: nothing comes aboard)
+    expect(run(d, 3, ship()).taken).toHaveLength(0);
+    // (flown well off, then back through it)
+    run(d, 0.2, ship(DRIFT.reach * 2, 0, 0));
+    const back = run(d, 4, ship(0, 0, 0));
+    expect(back.taken).toHaveLength(2);
+  });
+});

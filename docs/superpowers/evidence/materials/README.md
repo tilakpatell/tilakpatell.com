@@ -84,3 +84,63 @@ The works' trade in `ships/pacing.js`'s model (`worksRun`: drive coils' inputs b
 | Mk V | 50 | 45 | 201 | 175 | 426 |
 
 The works never beat the best other trade (`pacing.test.js` holds it), so the trade the pacing takes, and the hours to Mk V, don't move.
+
+## Round four: a fight's aids, the shield cell and the ammo pack
+
+2026-12-06, the same script (52 of 52 at both sizes then, 56 now; the second size a small tablet upright, 744 × 1133, since #1696 keeps phones on the Classic site, and retaken there on `main` with #1686's flight in), with a TIE fighter put 60 ahead (`__universeDebug.ram`) and locked, the shields knocked to 48 % (`hurt(60)`) and the heavy rack emptied. Every picture above was retaken in the same run.
+
+**Retaken after review** (the same day, 56 of 56 at both sizes; the six `fight-*` pictures only). The first pictures showed two faults. The hold's gauge read 15/16 after both aids: they had left the hold, but the gauge is written only on its quarter-second timer in a live frame, so the scene now takes the aid from the hold itself and writes the gauge at once (`cargo/index.js`'s `gauge`). And the lock was gone in the after picture: the hunt had ended as the menu opened, as a frozen frame gave the hunters no ship, which a pack takes as its prey gone. The hunters are now held while the menu's up, so the fight is there when it shuts. The check asks for both.
+
+| picture | what it shows |
+| --- | --- |
+| `fight-desktop-low.jpg`, `fight-tablet-low.jpg` | the HUD mid-fight: the TIE locked (its bracket and name, 60 off), the shields at 48 %, the heavy rack's pips empty, the hold 15/16 |
+| `fight-desktop-cargo.jpg`, `fight-tablet-cargo.jpg` | the Cargo tab after both were used: “Shield cell spent: the shields at 88 %.”, then “Ammo pack spent: the heavy rack’s full again, 4 rounds.” |
+| `fight-desktop-cell.jpg`, `fight-tablet-cell.jpg` | the HUD after, the moment the menu shuts: the same TIE still locked (59 off on the desktop, 58 on the tablet), the shields at 88 %, the rack's pips full, the hold 13/16 |
+
+| check | desktop | phone |
+| --- | --- | --- |
+| mid-fight: locked, shields, the rack (desktop, tablet) | locked, 48 %, 0 of 4 | the same |
+| a shield cell | 48 % → 88 % | the same |
+| an ammo pack | 0 → 4 of 4 | the same |
+| each spent from the hold | yes | yes |
+| the fight carried on through the menu: the hunter there, still locked | yes | yes |
+| the hold's gauge says the new count at once | 13/16 | 13/16 |
+
+A fight with its aids in `ships/pacing.js`'s model (`combatWithAids`: a fifth more kills for 0.15 of an aid spent a fighting minute, each a shield cell's 136 at base and the works' 10 ¢ fee), credits a minute, against the two it's held under (`pacing.test.js`):
+
+| tier | combat | combat with aids | trade | explore |
+| --- | --- | --- | --- | --- |
+| Mk I | 41 | 27 | 64 | 67 |
+| Mk II | 69 | 61 | 125 | 158 |
+| Mk III | 85 | 80 | 192 | 240 |
+| Mk IV | 122 | 124 | 227 | 312 |
+| Mk V | 175 | 188 | 201 | 426 |
+
+The aids pay from Mk IV, as the patch does: a better ship's fights are worth keeping going. A fight with them never beats the best of trade and exploring, and the three-times rule holds with it. The pacing's own combat, and so its hours, don't move.
+
+**The use rate is an assumption, not a knob.** `PLAY.aidsUsed` says how often a pilot reaches for an aid in a fighting minute; it is not there to tune the result. The first try assumed 0.3, an aid every three or four minutes, as if every fight ran the shields low. That isn't how a fight goes: the shields come back by themselves between hits (`scene.js`'s recharge, faster with the tier), so a pilot needs a cell only when a fight runs long or a pack when the heavy rack runs dry in one, about one fight in two, a fight being some three minutes. That's 0.15 a fighting minute, a cell every six or seven, which the model now assumes.
+
+**At Mk I an aid costs more than the fight it buys.** A cell's 146 credits (its inputs at base and the works' fee) buy a fifth more of a fight worth 41 a minute, about 8: there a sensible pilot keeps the cell and breaks off, and the model's 27 a minute is what a pilot who used them anyway would earn. From Mk IV a fight is worth enough that the fifth more pays for the cell.
+
+**The margin to watch is Mk V.** With aids a fight there makes 188 a minute against trade's 201: 13 credits, about 6 %, from a fight being the best earner at the top tier. A change that makes the aids cheaper or stronger, or a fight's pay higher, should be measured against it first (`pacing.test.js` fails if it's crossed).
+
+## Round five: all of a kind sold at once
+
+2026-12-06, the same script (72 of 72 at both sizes, desktop and a small tablet upright; retaken after review, see below). Docked at the Core’s exchange with titanium and ice put aboard beside the iron, the hold full.
+
+| picture | what it shows |
+| --- | --- |
+| `kinds-desktop.jpg`, `kinds-tablet.jpg` | the Market tab’s chips under the station’s wants, a family held each, in its colour: “Sell all raw · 6”, “Sell all salvage · 3”, “Sell all refined · 1”; the Market’s “Hold 16 / 16” and, on the desktop, the HUD’s gauge 16/16 |
+| `kinds-desktop-sold.jpg`, `kinds-tablet-sold.jpg` | after one press of the raw chip: “Sold 6 units for 122 ¢.” pinned at the foot of the panel’s view, over the goods, above its exits; the raw chip gone, the alloys still aboard; the Market’s “Hold 10 / 16” and, on the desktop, the gauge 10/16 (on the tablet the panel’s sheet covers the gauge; the check reads it there) |
+
+| check | desktop | tablet |
+| --- | --- | --- |
+| the raw chip counts the raw units aboard | 6 | 6 |
+| one press sells them all and leaves the other families | yes | yes |
+| the wallet rises by what it says | 122 ¢ | 122 ¢ |
+| the gauge and the Market agree, before and after | 16/16, then 10/16 | 16/16, then 10/16 |
+| the line it says is in view, on top | yes | yes |
+
+The total is the same as selling each unit by itself: `sellKind` calls `sellGood` a good after another, each sale taking a little off the next one there, and `trade.test.js` checks it against a twin market sold a unit at a time. A delivery taken on keeps its goods aboard (its units are left out of the chip’s count, and the line says how many were kept). The chip doesn’t say what it will pay before it’s pressed: see the hand-off.
+
+**Retaken after review.** The first pictures had the HUD’s gauge at 11/16 beside the Market’s 16/16, and still 11/16 after a real sale took the Market to 10/16: the gauge is written on a quarter-second timer in a live frame, and the hold had changed under the panel. The scene now follows the market’s own change listener (`scene.js`’s `followHold`), so any change to the hold, a sale, a dump, the works or an aid, writes the gauge at once. And the “Sold …” line was in neither picture: it was the last thing in the Market tab, under the contracts, below the fold. It’s now pinned at the foot of the panel’s view while it says something, just above the panel’s own pinned exits.

@@ -25,6 +25,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { canvasTexture, hot } from '../../../../lib/three/stage3dNodes';
 import { clamp01, fbm, makeCanvas, makeCells, makeNoise, mix, normalFromField, paintPixels, ridge, smooth } from '../../../../lib/paint';
 import { boxUV, fillColor, lathe, rng, tf, tube } from '../../shire/props';
+import { creased } from '../../../../lib/three/grain';
 import { BARROWS, DAIS, FLOWERS, HALL, HEARTH, HILL, HOUSES, MEDUSELD, PEAKS, PILLARS, ROAD, STAIR, STOCKADE, TABLES, TERRACE, THRONE, WATCH, groundAt, hillHeight, stretchOf } from './layout';
 import { windBanner, windGrass } from '../../nodes/towns/edoras/propsShaders';
 
@@ -2897,7 +2898,8 @@ function peaksOf(K) {
     rg.deleteAttribute('uv');
     geos.push(rg.toNonIndexed());
   }
-  const mesh = new THREE.Mesh(mergeGeometries(geos), mats.peak);
+  // (smooth down a slope, sharp along a ridge)
+  const mesh = new THREE.Mesh(creased(mergeGeometries(geos)), mats.peak);
   mesh.name = 'white-mountains';
   g.add(mesh);
   return { group: g, fires };
@@ -2983,7 +2985,7 @@ export function createEdorasKit(renderer, { tier = 'high' } = {}) {
     flower: M({ vertexColors: true, emissive: 0x262624, roughness: 0.7, side: THREE.DoubleSide }),
     flowerGlow: M({ vertexColors: true, emissive: hot(0xeef4ff, 0.42), roughness: 0.6, side: THREE.DoubleSide }),
     // far off
-    peak: M({ vertexColors: true, roughness: 1, flatShading: true }),
+    peak: M({ vertexColors: true, roughness: 1 }),
     // the hall
     hallWood: M({ map: tex.planks, normalMap: tex.planksN, normalScale: V2(0.8), vertexColors: true, roughness: 0.72, envMap: tex.hallEnv, envMapIntensity: 0.6 }),
     hallBeam: M({ map: tex.planks, normalMap: tex.planksN, normalScale: V2(0.6), color: 0x6a5444, roughness: 0.66, envMap: tex.hallEnv, envMapIntensity: 0.6 }),

@@ -165,6 +165,7 @@ export function createVfx(scene, { calm = false, maxSparks = 900, maxPuffs = 260
   scene.add(smoke.points, fire.points, sparks.points);
 
   // debris: tumbling chunks
+  // faceted: broken pieces thrown by a blast, gone in a second, sharp as they broke
   const chunk = new THREE.DodecahedronGeometry(0.5, 0);
   const debrisMat = debrisMaterial ?? new THREE.MeshStandardMaterial({ color: 0x8a9099, metalness: 0.8, roughness: 0.45 });
   const debris = new THREE.InstancedMesh(chunk, debrisMat, maxDebris);

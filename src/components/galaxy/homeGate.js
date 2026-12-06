@@ -24,6 +24,7 @@ export const HOME_GATE = {
   name: 'The gate home',
   short: 'Home', // (the HUD's mark, beside the jump's)
   wide: 'Home · back to the universe', // (a touch screen's button, for the first moments of a visit)
+  away: 'The gate home can’t be reached from here', // (the page's note, when a controller's ↓ asks for it in a jump or a crash: galaxy/pad.js)
   line: 'The gate home · back to the universe',
   to: '/universe/starwars', // (the gate you came in by, on the universe map)
   r: 18, // the mouth's radius (a Star Destroyer is 16 long: a fighter flies in with room, a freighter too, and it's found from where you come out)

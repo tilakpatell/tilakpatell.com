@@ -128,7 +128,10 @@ export const THINGS = {
   searched: (name, kind) => `${name}: ${{ cache: 'a cache, sealed and still full', wreck: 'a wreck under the dust, its logs intact', signal: 'the signal’s source, a beacon older than anyone’s maps', machine: 'a machine, still running, that stops when you land' }[kind]}.`,
   hazard: (name, h) => `Low over ${name}: ${PLACE.danger(h.id, h.level).toLowerCase()}. The shields are taking it.`,
   braved: (name) => `You rode out ${name}’s worst. The readings are worth something.`,
-  prompt: (verb, name) => `E: ${THINGS.verb[verb]} · ${name}`,
+  prompt: (verb, name, grade = null) => `E: ${THINGS.verb[verb]} · ${name}${THINGS.graded(grade)}`,
+  // a field's ore grade (market/yields.js's gradeOf), after its name in the prompt and the scan's readout; nothing for common
+  grade: { lean: 'lean', rich: 'rich' },
+  graded: (grade) => (THINGS.grade[grade] ? ` · ${THINGS.grade[grade]}` : ''),
   did: ({ verb, pay, lore, leads, trap, name }) => {
     if (verb === 'mine') return pay ? 'Ore aboard. Worth something at any station.' : 'You’ve taken all this field will give for now.';
     if (verb === 'salvage') return !pay ? `Nothing left worth taking from ${name}.` : trap ? `Salvaged ${name}. Something on it has woken up.` : `Salvaged ${name}.`;
@@ -238,6 +241,10 @@ export const MARKET = {
   buy: (p) => `Buy · ${credits(p)}`,
   sell: (p) => `Sell · ${credits(p)}`,
   sellAll: 'Sell all',
+  // (all of a family at once, market/trade.js's sellKind: a delivery's goods kept aboard)
+  sellKind: (family, n) => `Sell all ${family.toLowerCase()} · ${n}`,
+  soldKind: (n, got, kept) => `Sold ${n} ${n === 1 ? 'unit' : 'units'} for ${credits(got)}.${kept ? ` Kept ${kept} aboard for a delivery.` : ''}`,
+  kinds: 'All at once',
   dump: 'Dump one',
   bought: (name, p) => `Bought one ${name.toLowerCase()} for ${credits(p)}.`,
   sold: (n, name, got) => `Sold ${n} ${name.toLowerCase()} for ${credits(got)}.`,
@@ -273,7 +280,7 @@ export const MARKET = {
   jobWhy: { shop: 'The market’s opening…', taken: 'You’ve taken that one already.', most: 'Three jobs at a time: deliver one first.', room: 'Not enough room in the hold.', credits: 'Not enough credits for the deposit.', short: 'The goods for it aren’t all aboard.' },
   // the trade log's tip under a good: the best a station you've docked at pays now (market/tips.js)
   tip: ({ sell, label, d, pocket }) => `${credits(sell)} at ${label ?? 'a station you know'}${pocket ? `, in ${POCKET_NAME[pocket] ?? 'another universe'}` : d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`}`,
-  why: { shop: 'The market’s opening…', unsold: 'They don’t sell that here.', room: 'The hold’s full.', credits: 'Not enough credits.', none: 'Nothing of that to sell.' },
+  why: { shop: 'The market’s opening…', unsold: 'They don’t sell that here.', room: 'The hold’s full.', credits: 'Not enough credits.', none: 'Nothing of that to sell.', kept: 'All of that is kept aboard for a delivery.' },
   // the station's works (market/works.js): its refinery and its workshop
   works: 'Refinery and workshop',
   worksNone: 'Nothing aboard they can work here.',
@@ -288,6 +295,23 @@ export const MARKET = {
   ran: (k, out, paid) => `Made ${k} ${out.toLowerCase()}${paid ? ` for ${credits(paid)}` : ''}.`,
   worksWhy: { shop: 'The works are opening…', unrun: 'They don’t run that here.', goods: 'Not enough aboard for a batch.', credits: 'Not enough credits for the fee.' },
   makes: (names) => `Makes ${names.map((x) => x.toLowerCase()).join(', ')}`,
+};
+
+// a fight's aids, used from the Cargo tab (market/aids.js): what each does, and why it can't be used now
+export const AIDS = {
+  use: { cells: (n) => `Use one · +${n} shield`, ammo: 'Use one · refill the heavy rack' },
+  done: { cells: (pct) => `Shield cell spent: the shields at ${pct}%.`, ammo: (n) => `Ammo pack spent: the heavy rack’s full again, ${n} rounds.` },
+  why: {
+    unknown: 'That isn’t a thing to use.',
+    foot: 'Back in the ship first: it’s the ship’s.',
+    crashed: 'Not while the ship’s wrecked.',
+    diving: 'Not going down into a world.',
+    spooling: 'Not while the jump spools up.',
+    docked: 'Docked, the shields come back by themselves: keep the cell for a fight.',
+    full: 'Already full.',
+    noheavy: 'No heavy weapon fitted to load.',
+    map: 'Only out in space on the universe map.',
+  },
 };
 
 // the Cargo tab's hold (menu/CargoTab.jsx; market/manifest.js's rows)
@@ -330,6 +354,11 @@ export const CARGO = {
   ore: 'Ore',
   ice: 'Ice',
   salvage: 'Salvage',
+  // jettison in flight (cargo/jettison.js): the gauge's button, its key, what went
+  dump: 'Jettison',
+  dumped: (n, name) => `Jettisoned ${n} ${name}: it drifts behind you. Fly back through it to take it again.`,
+  dumpNone: 'Nothing aboard to jettison.',
+  dumpContract: 'Only contract cargo aboard: it stays.',
   // a shot rock that's given all it will for now, said once a rock
   spent: 'That rock’s given all it will for now.',
 };

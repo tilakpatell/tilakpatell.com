@@ -11,6 +11,13 @@
 // buyGood({ market, economy, station, crew, room, good, n, t }) → { ok, why, n, paid }
 // sellGood({ market, economy, station, crew, room, good, n, t }) → { ok, why, n, got }
 // jettison({ market, crew, room, good, n }) → the units dumped
+// KIND_SALE: the families sold all at once (the bulk ones: a rare, a made good and a hauled
+//   specialty are sold a good at a time, on purpose)
+// kindSale({ market, crew, room, family }) → [{ good, n, kept }]: what selling all of a family
+//   would sell, a good at a time in the hold's order, less what a delivery taken on needs (kept)
+// sellKind({ market, economy, station, crew, room, family, t }) → { ok, why, n, got, sold: [{ good,
+//   n, got }], kept }: kindSale's goods sold by sellGood, one after another, so it pays just what
+//   pressing Sell on each unit would (each sale taking a little off the next one there)
 // priceAt(market, station, good, from, t) → { sell, buy }: a station's prices
 //   for a good, from where it was got (prices.js's priceOf, with the station's
 //   shock and your trade there): the same anywhere, so a known station's are
@@ -94,6 +101,39 @@ export function sellGood({ market, economy, station, crew, room, good, n = 1, t 
     }
   economy.credit(got, good);
   return { ok: true, why: null, n: count, got };
+}
+
+export const KIND_SALE = Object.freeze(['raw', 'salvage', 'refined', 'trade']);
+
+export function kindSale({ market, crew, room, family }) {
+  if (!market || !KIND_SALE.includes(family)) return [];
+  const hold = market.hold(crew, room);
+  // (a delivery's goods kept aboard: as many as the jobs taken on want)
+  const owed = {};
+  for (const j of market.jobs?.() ?? []) if (j?.good) owed[j.good] = (owed[j.good] ?? 0) + (j.n > 0 ? j.n : 0);
+  return hold
+    .goods()
+    .filter((g) => GOODS[g.id]?.family === family)
+    .map((g) => {
+      const kept = Math.min(g.n, owed[g.id] ?? 0);
+      return { good: g.id, n: g.n - kept, kept };
+    })
+    .filter((g) => g.n > 0 || g.kept > 0);
+}
+
+export function sellKind({ market, economy, station, crew, room, family, t }) {
+  if (!market || !economy || !station) return { ok: false, why: 'shop', n: 0, got: 0, sold: [], kept: 0 };
+  const plan = kindSale({ market, crew, room, family });
+  const kept = plan.reduce((k, g) => k + g.kept, 0);
+  const sold = [];
+  for (const g of plan) {
+    if (!(g.n > 0)) continue;
+    const r = sellGood({ market, economy, station, crew, room, good: g.good, n: g.n, t });
+    if (r.ok) sold.push({ good: g.good, n: r.n, got: r.got });
+  }
+  const n = sold.reduce((k, g) => k + g.n, 0);
+  if (!n) return { ok: false, why: kept ? 'kept' : 'none', n: 0, got: 0, sold, kept };
+  return { ok: true, why: null, n, got: sold.reduce((k, g) => k + g.got, 0), sold, kept };
 }
 
 export const jettison = ({ market, crew, room, good, n = 1 }) => market?.hold(crew, room).remove(good, Math.floor(n)).reduce((k, l) => k + l.n, 0) ?? 0;

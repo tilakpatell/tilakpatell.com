@@ -7,6 +7,7 @@ import { MOONS, lookupOf, randomSystems } from './fixtures/generated';
 import { PLANETS, planetSpecOf } from './fixtures/expanse.js';
 import { TYPE_LOOK } from './planetTables';
 import { generatedSpecOf } from './generated';
+import { planetLook } from '../../space/planetLook.js';
 
 // every key a roster spec has (its 17 and ROSTER_EXTRA's)
 const KEYS = Object.keys(planetSpecOf('hoth'));
@@ -72,6 +73,22 @@ describe('generatedSpecOf', () => {
     const g = rows.find((r) => r.type === 'gas');
     const s = specWith(g.id, { expanse: lookup });
     expect(s).toMatchObject({ round: null, soft: true, pois: [], water: null, buildable: false });
+  });
+
+  it('lays a giant’s deck and its sky in the colours its look wears from space, its clouds its pale band', () => {
+    const giants = randomSystems(200, 9).flat().filter((r) => r.type === 'gas' || r.type === 'ringed').slice(0, 30);
+    const giantLookup = lookupOf(randomSystems(200, 9).flat());
+    expect(giants.length).toBe(30);
+    for (const g of giants) {
+      const s = specWith(g.id, { expanse: giantLookup });
+      const { pal } = planetLook({ ...g, id: String(g.id).toLowerCase(), seed: String(g.seed), moons: g.moons ?? 0, rings: Boolean(g.rings) });
+      expect(s.palette).toMatchObject({ low: pal.band1, high: pal.band2, rock: pal.band4, accent: pal.band5, deep: pal.band4 });
+      expect(s.ground.palette).toMatchObject({ low: pal.band1, high: pal.band2 });
+      expect(s.sky.cloudColour).toBe(pal.band2);
+      expect([s.sky.low, s.sky.high]).toEqual([s.palette.skyLow, s.palette.skyHigh]);
+    }
+    // (the seeded giant the roster flies keeps its template's deck: ROSTER_LOCK holds it)
+    expect(planetSpecOf('e:1,0:0:0').palette).toEqual(TYPE_LOOK.gas.palette);
   });
 
   // (both found on claude/trusting-sagan-tda0fm: an ocean's sea painted as puddles on its beaches,

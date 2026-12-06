@@ -91,7 +91,7 @@ export function titleAt(t) {
 
 // ---- the dances ----
 
-export const DANCES = ['disco', 'bolly', 'thumka', 'bhangra', 'pushpa', 'uncle', 'statue', 'slow', 'paparazzi', 'dj', 'walk', 'dhol', 'cook', 'wave', 'jump', 'handsup', 'tiger', 'theenmaar'];
+export const DANCES = ['disco', 'bolly', 'thumka', 'bhangra', 'pushpa', 'uncle', 'statue', 'slow', 'paparazzi', 'dj', 'walk', 'dhol', 'cook', 'wave', 'jump', 'handsup', 'tiger', 'theenmaar', 'stand', 'sit', 'eat', 'carry', 'stir'];
 export const BPM = 128;
 const TAU = Math.PI * 2;
 
@@ -259,6 +259,54 @@ export function poseOf(kind, t, seed = 0) {
       }
       break;
     }
+    case 'stand':
+      // waiting about: a breath, the weight shifting
+      p.sway = Math.sin(t * 0.7 + off) * 0.025;
+      p.nod = Math.sin(t * 0.4 + off * 2) * 0.05;
+      p.out = [0.1, 0.1];
+      p.elbow = [0.25, 0.25];
+      break;
+    case 'sit':
+    case 'eat': {
+      // on a chair (the pelvis down to its seat: ./tiffin/staff.js stands the chair under it), forearms on the table
+      p.bob = -0.47;
+      p.hip = [1.5, 1.5];
+      p.knee = [1.45, 1.45];
+      p.lean = 0.12;
+      p.fwd = [0.75, 0.75];
+      p.out = [0.12, 0.12];
+      p.elbow = [0.85, 0.85];
+      p.nod = 0.12 + Math.sin(t * 0.5 + off) * 0.05;
+      if (kind === 'eat') {
+        // the right hand from the plate to the mouth and back, the head down to meet it
+        const bite = Math.max(0, Math.sin(t * 1.9 + off * 3));
+        p.fwd = [0.75, 0.6 + bite * 0.45];
+        p.elbow = [0.85, 0.9 + bite * 1.35];
+        p.nod = 0.2 + bite * 0.12;
+      }
+      break;
+    }
+    case 'carry': {
+      // walking with a plate held out in both hands (./tiffin/staff.js puts the plate in them)
+      const w = t * 4.4 + off;
+      p.hip = [Math.sin(w) * 0.36, -Math.sin(w) * 0.36];
+      p.knee = [Math.max(0, -Math.cos(w)) * 0.6, Math.max(0, Math.cos(w)) * 0.6];
+      p.bob = Math.abs(Math.cos(w)) * 0.03 - 0.03;
+      p.fwd = [0.85, 0.85];
+      p.out = [0.18, 0.18];
+      p.elbow = [0.75, 0.75];
+      break;
+    }
+    case 'stir': {
+      // a ladle round the pot: the right hand round and round, the left on the pot's handle
+      const w = t * 2.6 + off;
+      p.fwd = [0.7, 0.85 + Math.sin(w) * 0.2];
+      p.out = [0.25, 0.15 + Math.cos(w) * 0.2];
+      p.elbow = [1.0, 0.9 + Math.sin(w) * 0.15];
+      p.lean = 0.15;
+      p.nod = 0.3;
+      break;
+    }
     case 'cook': {
       // spreading the batter round the tawa, the other hand steadying the pan
       const w = t * 3 + off;
@@ -339,7 +387,7 @@ export function poseOf(kind, t, seed = 0) {
 // ---- the playlist and the wall ----
 
 export const VIDEOS = {
-  birthday: '7GrxUtMTMcg', // Eepsitha & Eekansh’s 16th, by Ossum Events & Entertainments
+  birthday: '7GrxUtMTMcg', // the birthday video (./names.js's `birthday`), by Ossum Events & Entertainments
   album: '7kJ6kQznl20', // Dhurandhar, the extended album (Saregama Music)
   full: 'I6ps_05Wsf0', // Dhurandhar, the first album (Saregama Music)
   score: 'sF0UG1mP3Es', // Dhurandhar, the background score (Jio Studios)

@@ -7,7 +7,9 @@
 // falls across it on the side away from its star, and it brightens towards
 // the star as dust does. (Its star is edge-on to it, so neither face is the
 // lit one.) Its grain is along its circles only: how far out a pixel is, is
-// worked out at the pixel. Every ring's text is the same, so they share a program.
+// worked out at the pixel. Every ring's text is the same, so they share a program. Each ring
+// is its own from its seed (uSeed): where in its band it starts and ends, its gaps, its density
+// and its tint, ice or dust; all of it times uBand, so a belt's dust (0) is as it was.
 //
 // RING: its numbers (the bands' counts across it, how dark the planet's shadow is, how much it brightens towards its star)
 // RING_VERT, RING_FRAG: the two stages
@@ -68,6 +70,11 @@ export const RING_FRAG = /* glsl */ `
   }
   void main() {
     float u = (length(vAt) - uInner) / (uOuter - uInner);
+    // a ring's own (uBand 1): where within its band it starts and ends, so one is a thin bright
+    // band and the next a broad veil; a belt's dust (uBand 0) exactly as it was
+    float t0 = h(17.0) * 0.3 * uBand;
+    float t1 = h(23.0) * 0.25 * uBand;
+    u = (u - t0) / (1.0 - t0 - t1);
     float px = length(vec2(dFdx(u), dFdy(u))); // (how much of the ring's width a pixel covers)
     // broad zones, ringlets over them, and a grain of the finest: each gone before a pixel holds a whole one
     float broad = smoothstep(0.25, 0.75, vn(u * ${f(RING.broad)}));
@@ -77,8 +84,10 @@ export const RING_FRAG = /* glsl */ `
     // (a belt is rubble, not a ring: its bands all but even, no swept gaps, and clumps along the way round)
     b = mix(0.5, b, uBand);
     // gaps swept clear, their edges a pixel soft
-    float g = vn(u * ${f(RING.gaps)} + 9.0);
-    float gap = smoothstep(0.16 - px * ${f(RING.gaps)}, 0.24 + px * ${f(RING.gaps)}, g);
+    // (its gaps its own: fewer and broader, or many and fine)
+    float gf = ${f(RING.gaps)} * (1.0 + uBand * (h(29.0) * 1.4 - 0.5));
+    float g = vn(u * gf + 9.0);
+    float gap = smoothstep(0.16 - px * gf, 0.24 + px * gf, g);
     float edge = smoothstep(0.0, 0.05 + px, u) * (1.0 - smoothstep(0.93 - px, 1.0, u));
     gap = mix(1.0, gap, uBand);
     float way = atan(vAt.y, vAt.x) / 6.2831853 + 0.5;
@@ -96,6 +105,10 @@ export const RING_FRAG = /* glsl */ `
     vec3 v = normalize(cameraPosition - vW);
     float toward = pow(max(dot(-v, uSun), 0.0), 6.0) * ${f(RING.scatter)} * (1.0 - 0.6 * b);
     vec3 col = mix(uColor2, uColor, b) * (0.7 + 0.6 * b) * (1.0 + toward);
+    // (and its density and its tint: ice bright and a little blue, or dust thin and a little red)
+    float ice = h(41.0) - 0.5;
+    col *= 1.0 + uBand * ice * vec3(-0.16, 0.0, 0.18);
+    a *= 1.0 - uBand * 0.45 * h(37.0) * (0.5 - ice);
     gl_FragColor = vec4(col * mix(${f(RING.shadow)}, 1.0, lit), a * uDim);
     #include <colorspace_fragment>
   }

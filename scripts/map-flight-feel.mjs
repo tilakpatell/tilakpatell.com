@@ -155,23 +155,31 @@ try {
       boostSpeed: b.speed,
     };
   }
-  // the chase camera's lag: the way it looks slerps after the nose (scene.js's
-  // follow, at flight.js's camFollowK; 4.5 a second before it was there). In
-  // a steady turn it trails by the turn's rate over that
+  // Measure the scene's chase orientation against the ship it follows, including
+  // the real ship's turn, braking and slow-frame catch-up.
   {
-    const k = flight.camFollowK ? flight.camFollowK(1, false) : 4.5;
-    const dt = shipDt(FPS); // (the camera's frame: the ship's, on a slow device the wall clock's)
-    let lag = 0;
-    let s = fly(FPS, cruiseShip(), { throttle: 1, turn: 1 }, 1.5, (t, x) => {
-      lag += Math.abs(x.rate) * shipDt(FPS) - lag * (1 - Math.exp(-k * dt));
-    });
-    const steady = lag;
+    const { Euler, Quaternion } = await import('three');
+    const { existsSync } = await import('node:fs');
+    const rate = flight.camFollowK?.(1, false) ?? 4.5;
+    const dt = shipDt(FPS);
+    const angles = new Euler(0, 0, 0, 'YXZ');
+    const target = new Quaternion();
+    const heading = (x) => target.setFromEuler(angles.set(x.pitch, x.heading, -x.bank));
+    const initial = cruiseShip();
+    const camera = heading(initial).clone();
+    // This script also runs when copied onto an earlier checkout for a comparison.
+    const follow = existsSync('src/components/universe/chaseFollow.js')
+      ? (await load('/src/components/universe/chaseFollow.js')).createChaseFollow(camera)
+      : (ship, k, seconds) => camera.slerp(ship, 1 - Math.exp(-k * seconds));
+    const track = (x) => follow(heading(x), rate, dt);
+    const s = fly(FPS, initial, { throttle: 1, turn: 1 }, 1.5, (t, x) => track(x));
+    const steady = camera.angleTo(target);
     let back = null;
     fly(FPS, s, { throttle: 1 }, 3, (t, x) => {
-      lag += Math.abs(x.rate) * shipDt(FPS) - lag * (1 - Math.exp(-k * dt));
-      if (back === null && Math.abs(lag) < Math.PI / 180) back = t;
+      track(x);
+      if (back === null && camera.angleTo(target) < Math.PI / 180) back = t;
     });
-    out.camera = { follow: k, steadyLagDeg: deg(steady), inLineS: back };
+    out.camera = { follow: rate, steadyLagDeg: deg(steady), inLineS: back };
   }
   // the wall clock: three seconds flat out, at this rate against sixty
   {

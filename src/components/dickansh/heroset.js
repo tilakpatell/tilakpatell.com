@@ -8,7 +8,7 @@
 // over that; the food is in front of the stage, the romance to the east, the
 // rain behind the stage, the pool between the floor and the house.
 //
-// buildVenue({ detail }) → { scene, screen, spots, portal,
+// buildVenue({ detail }) → { scene, screen, spots, portal, tiffin (./tiffin/house.js),
 //   shot(cue, t) → { pos, look, fov } (the entry’s camera), update(dt, t,
 //   cue, beat), fire(what), setPower(p), setView(px), setCalm(on) (no
 //   strobe, the flashes dimmed), ready, dispose }
@@ -21,11 +21,13 @@ import * as THREE from 'three';
 import { ARCH_SWAG, PARTY_VIEW } from './hero';
 import { createKit, cutout, neonSign, paint } from './herokit';
 import { GATE_Z, MANSION, buildMansion, garland, lamp } from './mansion';
+import { buildTiffin } from './tiffin/house';
 import { dressFacade } from './mansionfacade';
 import * as P from './heroprops';
 import { DRUMMER, TROUPE, guestOf } from './herodress';
 import { createFolk } from './herofolk';
 import { createPartyMeshy, meshyPlan } from './heromeshy';
+import { createHeroCrowd, handOver } from './herocrowd';
 import { createHeroBody } from './herobody';
 import { createHeroFigure } from './herofigure';
 import { crownHero } from './herolabel';
@@ -37,6 +39,7 @@ import { beamGeometry, beamMaterial, searchlight } from './herobeams';
 import { makeFx } from './herofx';
 import { THRONE, buildThrone } from './herothrone';
 import { buildRave } from './herorave';
+import { createWants } from './fxlight';
 import { buildElephants } from './heroelephants';
 import { buildDesi } from './herodesi';
 import { buildMela } from './granbymela';
@@ -144,7 +147,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const low = detail === 'low';
   const fxScale = low ? 0.35 : detail === 'mid' ? 0.65 : 1;
-  const kit = createKit({ bead: low ? 0 : 1, few: low, coarse: low });
+  const kit = createKit({ bead: low ? -1 : 1, few: low, coarse: low });
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x07030c, 0.0065);
   const movers = [];
@@ -189,6 +192,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const grounds = move(plantGrounds(scene, { detail }));
   const horizon = move(buildHorizon(kit, scene, { detail })); // (the sky, and the neighbourhood past the bounds)
   const lights = move(partyLights(scene, { detail })); // (the house's serial sets, the washes, the pools of light)
+  const tiffin = buildTiffin(scene, { detail }); // (the Tiffin House across the court: ./tiffin/house.js; its life is ./tiffin/run.js's)
 
   // the red carpet, its gold edges, the posts and ropes, and the tunnel of lights over it
   const red = kit.mat('carpet', { color: 0xa80c1c, roughness: 0.95 });
@@ -328,10 +332,10 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   scene.add(awards);
   const proposal = P.heartArch(kit, scene, [24, 22]);
   move(P.heartsBalloons(kit, scene, [[20, 4.5, 26], [21, 5.2, 27], [27, 4.8, 26], [28, 5.5, 25], [19.5, 5.8, 22]]));
-  const bench = P.breakupBench(kit, scene, [-40, -12], Math.PI / 2);
+  const bench = P.breakupBench(kit, scene, [-40, -12], Math.PI / 2, { lit: !low });
   for (let i = 0; i < 6; i++) kit.add('sphere', kit.mat('cloud', { color: 0x3a3a48, roughness: 1 }), { p: [bench.rainAt[0] + (i - 2.5) * 0.7, 6.4 + (i % 2) * 0.3, bench.rainAt[2] + (i % 3) * 0.3], s: 1.6 });
   P.rainDance(kit, scene, [-34, -28]);
-  move(P.mandap(kit, scene, [38, 10]));
+  move(P.mandap(kit, scene, [38, 10], 0, { lit: !low }));
   const food = foodStalls(kit, scene);
   P.bananaLeafTable(kit, [-22, 38], 0, 8);
   move(P.windMachine(kit, scene, WIND, -Math.PI / 2)); // (to the carpet's side, blowing across it: not in front of the floor)
@@ -349,11 +353,9 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const HERO = add({ x: 0, z: 28, face: Math.PI, kind: 'walk', seed: 0.5, scale: 0, blob: 1.1 });
   // the flag dancers either side of the carpet, as on the night: white lehengas worked in gold, a red
   // band at the hem, red blouses and sheer white veils, a big white flag each (./herodress.js TROUPE)
-  // (on every tier but low, the pairs nearest the gate, the drummers at the gate and a few more are Meshy's people: ./heromeshy.js)
-  const flagZs = [];
-  for (let z = CARPET_END + 2; z < GATE_Z - 2; z += 3.4) flagZs.push(z);
-  const meshy = meshyPlan({ detail, dais: DAIS, flagZs, gate: GATE_Z });
-  for (const z of flagZs.filter((z) => !meshy.flags.includes(z))) for (const side of [-1, 1]) add({ x: side * 3.3, z: z + (side > 0 ? 1.7 : 0), face: side > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'wave', seed: z * 0.7 + side, hold: 'flag', ...TROUPE });
+  // (on every tier but low, the drummers at the gate and a few round him are Meshy's people with a skeleton each: ./heromeshy.js)
+  const meshy = meshyPlan({ detail, dais: DAIS, gate: GATE_Z });
+  for (let z = CARPET_END + 2; z < GATE_Z - 2; z += 3.4) for (const side of [-1, 1]) add({ x: side * 3.3, z: z + (side > 0 ? 1.7 : 0), face: side > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'wave', seed: z * 0.7 + side, hold: 'flag', ...TROUPE });
   // his backup dancers, in two rows behind him, all on the same beat: the same troupe, as on the night's stage
   const backup = [];
   for (let i = 0; i < 8; i++) backup.push(add({ x: DAIS.x + (i % 4) * 2.2 - 3.3, z: DAIS.z - 2.6 - Math.floor(i / 4) * 2, face: 0, kind: 'bolly', seed: 4, ...TROUPE }));
@@ -411,15 +413,19 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     const s = i % 2 ? 1 : -1;
     add({ x: s * (11.5 + (i % 3)), z: -14 + Math.floor(i / 2) * 2.5, face: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: pick(['wave', 'slow', 'disco'], i), seed: 30 + i, ...guestOf(300 + i) });
   }
+  // (everyone a Meshy body can be is one, ./herocrowd.js: the hand-made figures keep their rows and shadows)
+  const handed = handOver(rows);
   const folk = createFolk(rows, { coarse: low });
   scene.add(folk.group);
+  const crowdOf = createHeroCrowd({ folk, rows: handed, near: low ? 0 : 16 });
+  scene.add(crowdOf.group);
   const meshyPeople = createPartyMeshy({ scene, spots: meshy.spots, ground: (x, z) => (onFloor(x, z) ? FLOOR_TOP : 0) });
   // the hero: Meshy's model of him (./herofigure.js), the hand-made one until it's in
   const hero = createHeroBody();
   scene.add(hero.group);
   const figure = createHeroFigure();
   scene.add(figure.group);
-  const king = crownHero(figure); // (King Bussycharit: his plate and his crown)
+  const king = crownHero(figure); // (the King: his plate and his crown)
   figure.ready.then((ok) => ok && (hero.group.visible = false));
   const crowdKinds = crowd.map((i) => folk.people[i].kind);
 
@@ -428,7 +434,13 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const fx = [];
   const fxOf = (o) => (fx.push(o), scene.add(o.points), o);
   move(buildThrone(kit, scene, { dais, fx: fxOf, detail }));
-  const rave = buildRave(kit, scene, { detail, fx: fxOf, fire: (what) => fire(what), time: beamTime });
+  // (the one light for the party's moments: the boom's, the flames', the
+  // strobe's, whichever wants it most this frame, ./fxlight.js; none on low,
+  // where they glow and light nothing)
+  const wants = createWants();
+  const fxLight = new THREE.PointLight(0xffffff, 0, 40, 1.4);
+  if (!low) scene.add(fxLight);
+  const rave = buildRave(kit, scene, { detail, fx: fxOf, fire: (what) => fire(what), light: wants.want, time: beamTime });
   // the decorated elephants that walk in beside him, and the festival's dressing (his cut-out, the bulls, the torans, the lanterns)
   const elephants = move(buildElephants(scene, { detail, fx: fxOf }));
   const desi = move(buildDesi(kit, scene, { detail, fx: fxOf }));
@@ -460,8 +472,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const blast = fxOf(makeFx({ count: n(1000), kind: 'burst', shape: 'glow', size: 1.1, from: () => [0, 0, 0], color: (i) => (i % 3 ? 0xff7a1e : 0xffd23a), dir: [0, 1, 0], additive: true, rate: 12, life: 1.8, glow: 3, seed: 16 }));
   fxOf(makeFx({ count: n(80), kind: 'rise', shape: 'glow', size: 0.5, from: () => [food.tawa.x, food.tawa.y, food.tawa.z], color: () => 0x8a8a8a, box: [0.4, 2.2, 0.4], rate: 0.8, glow: 0.4, seed: 17 }));
   fxOf(makeFx({ count: n(30), kind: 'rise', shape: 'glow', size: 0.32, from: () => [food.urn.x, food.urn.y, food.urn.z], color: () => 0x9a9a9a, box: [0.15, 1.2, 0.15], rate: 0.6, glow: 0.3, seed: 18 }));
-  const flash = new THREE.PointLight(0xffa040, 0, 40, 1.4);
-  scene.add(flash);
+  const flash = { intensity: 0, hex: 0xffa040, at: [0, 3, 0], distance: 40, decay: 1.4 };
   const shock = new THREE.Mesh(kit.keep(new THREE.RingGeometry(0.8, 1, 48).rotateX(-Math.PI / 2)), kit.keep(new THREE.MeshBasicMaterial({ color: 0xffc070, toneMapped: false, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })));
   scene.add(shock);
   // the photographers’ flashes
@@ -486,7 +497,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
 
   kit.build(scene);
   scene.traverse((o) => o.isMesh && dais.includes(o.material) && (o.receiveShadow = !low));
-  const ready = mansion.ready.catch(() => {});
+  const ready = Promise.all([mansion.ready, crowdOf.ready]).catch(() => {});
 
   // ---- what happens, and when ----
   let now = 0;
@@ -510,7 +521,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       const z = 18 + Math.random() * 20 * (Math.random() < 0.5 ? -1 : 1);
       blast.points.position.set(x, 0.5, z);
       blast.fire(at);
-      flash.position.set(x, 3, z);
+      flash.at = [x, 3, z];
       shock.position.set(x, 0.3, z);
       shock.userData.at = at;
     } else if (what === 'flashmob') mob = 12;
@@ -640,7 +651,9 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       else crowd.forEach((i, k) => folk.put(i, { kind: crowdKinds[k], seed: k * 1.7 + 3 }));
     }
     // (the dancers' time is the music's: a dance's beat is the song's beat)
-    folk.update(beat ? (beat.beat * 60) / BPM : t);
+    const danceT = beat ? (beat.beat * 60) / BPM : t;
+    folk.update(danceT);
+    crowdOf.update(danceT);
     if (hero.group.visible) hero.update(folk.people[HERO], t);
     // what he looks at: down the lens as he comes in, while it's in front of him; at the party, round the crowd
     const me = folk.people[HERO];
@@ -682,6 +695,15 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     // the boom’s fireball, its light and the ring along the ground
     const since = t - (shock.userData.at ?? -99);
     flash.intensity = since < 1.2 ? (calm ? 70 : 260) * Math.max(0, 1 - since / 1.2) : 0;
+    wants.want('boom', flash);
+    const loud = wants.loudest();
+    fxLight.intensity = loud ? loud.intensity : 0;
+    if (loud) {
+      fxLight.color.setHex(loud.hex);
+      fxLight.position.set(...loud.at);
+      fxLight.distance = loud.distance;
+      fxLight.decay = loud.decay;
+    }
     shock.material.opacity = since < 1 ? 1 - since : 0;
     shock.scale.setScalar(1 + since * 14);
   };
@@ -700,6 +722,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       rain: { target: new THREE.Vector3(-36, 2.4, -22), dist: 20, yaw: 1.0, pitch: 0.22 },
       mela: mela.spot,
     },
+    tiffin,
     portal: mansion.portal,
     portalAt: mansion.portalAt,
     // the guests who stay where they stand, for the walk to go round ([x, z])
@@ -717,6 +740,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     },
     dispose() {
       folk.dispose();
+      crowdOf.dispose();
       meshyPeople.dispose();
       hero.dispose();
       figure.dispose();
@@ -725,6 +749,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       horizon.dispose();
       facade.dispose();
       lights.dispose();
+      tiffin.dispose();
       for (const s of search) s.dispose();
       for (const f of fx) f.dispose();
       rave.dispose();

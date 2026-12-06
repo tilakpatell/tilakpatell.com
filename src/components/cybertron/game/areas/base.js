@@ -108,10 +108,21 @@ export const BASE = {
       steps: [
         { type: 'talk', target: 'ratchet', area: 'base', text: 'Talk to Ratchet' },
         { type: 'exit', to: 'jasper', area: 'base', text: 'Through the ground bridge to the desert' },
-        { type: 'reach', at: { x: 300, z: -250, r: 60 }, text: 'Find the Decepticon mine in the canyons' },
-        { type: 'clear', count: 4, spawn: [0, 1, 2, 3].map((i) => ({ kind: 'vehicon', x: 290 + i * 14, z: -310 - (i % 2) * 12 })), text: 'Clear the Vehicons out' },
+        { type: 'reach', at: { x: 300, z: -250, r: 60, label: 'The mine' }, text: 'Find the Decepticon mine in the canyons' },
+        // (in the pit, inside its horseshoe of rock: the first four were laid on the rock itself)
+        {
+          type: 'clear',
+          count: 4,
+          spawn: [
+            [338, -268],
+            [344, -250],
+            [338, -232],
+            [326, -284],
+          ].map(([x, z]) => ({ kind: 'vehicon', x, z })),
+          text: 'Clear the Vehicons out',
+        },
         { type: 'clear', count: 4, spawn: [0, 1, 2, 3].map((i) => ({ kind: 'vehicon', x: 360 - i * 10, z: -260 + i * 10 })), text: 'More Vehicons, from the mine' },
-        { type: 'collect', kind: 'crystal', count: 5, text: 'Take the energon: five crystals' },
+        { type: 'collect', kind: 'crystal', count: 5, reset: 'crystal', text: 'Take the energon: five crystals' },
         { type: 'exit', to: 'base', text: 'Back through the ground bridge' },
         { type: 'talk', target: 'ratchet', area: 'base', text: 'Bring Ratchet the energon' },
       ],
@@ -126,7 +137,7 @@ export const BASE = {
       steps: [
         { type: 'talk', target: 'arcee', area: 'base', text: 'Talk to Arcee' },
         { type: 'exit', to: 'jasper', area: 'base', text: 'Through the ground bridge' },
-        { type: 'reach', at: { x: -180, z: 330, r: 30 }, text: 'Find where the pod came down, north of the road' },
+        { type: 'reach', at: { x: -180, z: 330, r: 30, label: 'The pod' }, text: 'Find where the pod came down, north of the road' },
         { type: 'collect', kind: 'relic', count: 1, text: 'Dig out the relic' },
         { type: 'exit', to: 'base', text: 'Back to base' },
         { type: 'talk', target: 'arcee', area: 'base', text: 'Give Arcee the relic' },

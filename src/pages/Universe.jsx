@@ -112,7 +112,7 @@ export default function Universe({ ask = false }) {
   const [docked, setDocked] = useState(null); // (the station the ship's docked at)
   const [at, setAt] = useState(null); // (and the hand-made place it's at)
   const reduced = useReducedMotion();
-  const map = useRef({ live: false, dive: () => 0, escape: () => false, whole: () => false, travel: () => false, where: () => null, place: () => null, fetchPlace: async () => null, nearby: () => [], chart: () => null, look: null }); // the 3D map, while it's drawing
+  const map = useRef({ live: false, dive: () => 0, escape: () => false, whole: () => false, travel: () => false, useAid: () => null, where: () => null, place: () => null, fetchPlace: async () => null, nearby: () => [], chart: () => null, look: null }); // the 3D map, while it's drawing
   const comms = useRef(null);
   const [ship, setShip] = useState(() => parseShip(local.get(SHIP_KEY)));
   const crew = crewById(ship);
@@ -195,6 +195,13 @@ export default function Universe({ ask = false }) {
     else openMenu('map');
   };
   const toMapNow = useRef(toMap); // (for the scene's events, which keep their first render's closure)
+  // a controller's Start (and B while it's up): the menu opened and shut, as Esc's is (universe/controls.js's PAD_PRESSES)
+  const padMenu = (what) => {
+    if (what === 'close' || menu.open) closeMenu();
+    else if (menuOn.current) openMenu();
+  };
+  const padMenuNow = useRef(padMenu);
+  padMenuNow.current = padMenu;
   toMapNow.current = toMap;
   // a trip asked for in the menu (its map's go, a delivery's Fly there): the map is frozen under the menu, and a
   // frozen scene takes no trip (trips.js). So the menu shuts, and the trip is made once the scene has heard (its
@@ -519,6 +526,7 @@ export default function Universe({ ask = false }) {
       stopTour();
     }
     if (e.type === 'map') toMapNow.current();
+    else if (e.type === 'menu') padMenuNow.current(e.what);
     else if (e.type === 'crossing') {
       // into a Rick portal (the gun's, or a sector's): his portal jump over
       // the map from the goo filling the view, and the ship out the far side
@@ -818,6 +826,7 @@ export default function Universe({ ask = false }) {
           onSell={sellPart}
           onShip={pickShip}
           onFly={fromMenu((id) => travel(id, drive))}
+          onAid={(good) => map.current.useAid?.(good) ?? null}
           mapKey
           paused={!online.on}
           online={online}

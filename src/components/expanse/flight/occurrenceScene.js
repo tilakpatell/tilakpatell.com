@@ -171,7 +171,7 @@ export function createOccurrenceDraw(view, { spec, field }) {
   const root = new THREE.Group();
   root.name = 'flight-occurrences';
   view.scene.add(root);
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
   material.name = 'flight-occurrences';
   const meshes = new Map(); // kind → InstancedMesh
   const meshOf = (kind) => {

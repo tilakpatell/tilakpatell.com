@@ -24,6 +24,8 @@ import { abs, cross, dFdx, dFdy, dot, float, fwidth, length, materialRoughness, 
 import { asNode, instanceMatrixOf, keyed, onColor, onNormal } from './hookNodes';
 import { noiseWith } from './noiseNodes';
 
+import { fineRockSphere } from './stone';
+
 export { grained, stone } from './stone';
 
 // a deterministic "random", so a rock is the same every visit
@@ -41,10 +43,10 @@ export function rng(seed) {
 // a lumpy rock: an icosphere with its points pushed in and out by a few
 // waves, squashed a little; a boulder (`craters`) is finer, its points
 // shared so it's smooth, with eight craters pressed in, each with a rim
-export function rock(seed, { craters = false } = {}) {
+export function rock(seed, { craters = false, detail = craters ? 2 : 1 } = {}) {
   const rand = rng(seed);
-  let g = new THREE.IcosahedronGeometry(1, craters ? 2 : 1);
-  if (craters) {
+  let g = detail === 5 ? fineRockSphere() : new THREE.IcosahedronGeometry(1, detail);
+  if (craters && !g.index) {
     // (the faces' copies of a point made one, so it shades smooth)
     g.deleteAttribute('normal');
     g.deleteAttribute('uv');
@@ -106,6 +108,7 @@ export function rockMaterial({ tier = 'high', scale = 1 } = {}) {
     new MeshStandardNodeMaterial({
       roughness: 0.92,
       metalness: 0.05,
+      // faceted: the low tier’s cheaper rock keeps its flat faces; rockHook rounds it from the mid tier up
       flatShading: true,
       envMapIntensity: 0.4,
     }),

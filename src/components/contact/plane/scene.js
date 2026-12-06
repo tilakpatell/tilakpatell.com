@@ -76,6 +76,7 @@ export function create(canvas, ctx) {
   sun.position.set(2, 4, 3);
   scene.add(sun);
 
+  // faceted: a folded paper plane, flat sheets meeting at sharp folds
   const plane = new THREE.Mesh(dartGeometry(), new THREE.MeshStandardMaterial({ map: paperTexture(), side: THREE.DoubleSide, roughness: 0.85, flatShading: true }));
   plane.scale.setScalar(0.72);
   scene.add(plane);

@@ -1,6 +1,7 @@
 // What Cybertron's world sounds like: the truck's engine following its
 // speed (and the servos' whine as a robot), the transformation's own sound,
-// blasters, hits, booms, energon picked up, and the Decepticons' fire. All
+// blasters, hits, booms, energon picked up, the Decepticons' fire, and a
+// mission's beats (taken, a step on, a beacon, the clock, down and up). All
 // of it the site's own synthesised sounds (lib/sfx, games/gameAudio) and
 // clips (lib/clips), nothing new to download.
 
@@ -64,6 +65,36 @@ export function createSounds() {
     },
     boss() {
       if (ready()) ga?.bossSting();
+    },
+    // a mission's own beats: taken, a step on, a beacon through, the last
+    // seconds of a step against the clock, out of time; and him going down,
+    // getting up, and someone speaking
+    start() {
+      if (ready()) ga?.gadget();
+    },
+    step() {
+      if (ready()) sfx?.ding();
+    },
+    gate() {
+      if (ready()) ga?.seed();
+    },
+    tick() {
+      if (ready()) ga?.tick();
+    },
+    failed() {
+      if (ready()) ga?.timeUp();
+    },
+    down() {
+      if (ready()) ga?.powerDown();
+    },
+    up() {
+      if (ready()) ga?.servoJump();
+    },
+    talk() {
+      if (ready()) sfx?.beeps();
+    },
+    boost() {
+      if (ready()) ga?.boost();
     },
     dispose() {
       engine?.stop();

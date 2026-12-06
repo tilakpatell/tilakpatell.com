@@ -1025,6 +1025,7 @@ export const PROPS = {
 export const SCATTER = {
   // a chunk of blue ice, broken off and lying in the snow
   iceblock(k, { seed = 3, color = '#c4daf0' } = {}) {
+    // faceted: broken ice, its fracture planes are its shape
     const g = new THREE.IcosahedronGeometry(0.5, 0);
     const p = g.attributes.position;
     const r = (i) => noise2(i * 1.7, seed, seed);

@@ -593,7 +593,7 @@ export async function buildArcade(kit) {
       }
   }
   const bulbMat = own(bulbMaterial());
-  const bulbMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.09, 0), bulbMat, bulbs.length);
+  const bulbMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 8, 6), bulbMat, bulbs.length);
   const phase = new Float32Array(bulbs.length);
   bulbs.forEach(([x, y, z, p], i) => {
     bulbMesh.setMatrixAt(i, tmp.makeTranslation(x, y, z));

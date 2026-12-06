@@ -37,7 +37,7 @@ function dragonAt(u, heightAt, out) {
 export function build({ road, heightAt, rt, weather, tier = 'high' }) {
   const group = new THREE.Group();
   group.name = 'stage:hobbiton';
-  const material = wearParts(road.material({ vertexColors: true, flatShading: true }), { tier });
+  const material = wearParts(road.material({ vertexColors: true }), { tier });
   // the town kit in the Shire chapter’s materials, its windows and lanterns lit as the evening comes
   const town = createTownKit(road, rt?.gfx?.renderer ?? null);
   const props = buildProps({ K: town.K, material, heightAt, tier });

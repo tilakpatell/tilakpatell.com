@@ -7,7 +7,7 @@
 //   choicesOf(ship, slot, carry) → [{ id, crew, own, locked, opens (the lending node's name, or null) }]
 //   lengthsOf(id, fx) → { dur, cool (null for the big one) } in seconds
 
-import { POWERS, powersOf } from '../universe/shared/hangar';
+import { POWERS, powersOf } from '../universe/shared/powers';
 import { NODES } from './skills/tree';
 
 const CREWS = ['xwing', 'falcon', 'cruiser', 'rv'];

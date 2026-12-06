@@ -368,6 +368,7 @@ export function createRivendellWorld(canvas, { onLost } = {}) {
   const beamMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 0.9, 0.4), transparent: true, opacity: 0.09, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const markers = Array.from({ length: 8 }, () => {
     const g = new THREE.Group();
+    // faceted: a marker’s gem, cut, and drawn unlit in a glow
     const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.34, 0), markerMat);
     gem.scale.y = 1.5;
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.35, 9, 12, 1, true), beamMat);

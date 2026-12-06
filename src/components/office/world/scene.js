@@ -29,7 +29,7 @@ import { buildContactShade } from './ao';
 import { bakeStatic } from './batch';
 import { clearance } from './camera';
 import { collidersFor, findPath, seatWay } from './paths';
-import { createOfficeDay, panicAt } from './day';
+import { DAY, createOfficeDay, panicAt } from './day';
 import { AMBLERS, TALK_CLIP, officePlaces } from './places';
 import { preload } from '../../../lib/three/clipLibrary';
 import { turn as easeTurn } from '../../../lib/three/gait';
@@ -306,6 +306,27 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
       }
   })();
   const was = new Map(); // who → the day's state for them last frame, and their talk
+  // The chair's hand-over. The one at the desk sits forward, over the keys,
+  // and up on the seat; the clips' sat hips are further back and lower, so
+  // the swap jumped the body 8 to 21 cm. The gap is measured as the standing
+  // copy is first shown, and eased out as it gets up (the feet come back
+  // under it as it stands), then eased in again as it sits, so neither way
+  // jumps. (Half the height: all of it would lift the feet off the floor.)
+  const gaps = new Map(); // who → { forward, up }: the one at the desk's hips over the standing copy's
+  const handOver = (p, e, shown) => {
+    if (e.state !== 'rising' && e.state !== 'sitting') return;
+    if (e.state === 'rising' && !shown) {
+      const sat = seated.get(e.who);
+      if (!sat) return;
+      p.group.updateMatrixWorld(true);
+      const d = sat.hipsAt(tmp2).sub(p.hipsAt(tmp));
+      gaps.set(e.who, { forward: d.x * Math.sin(e.yaw) + d.z * Math.cos(e.yaw), up: d.y });
+    }
+    const g = gaps.get(e.who);
+    if (!g) return;
+    const k = e.state === 'rising' ? 1 - smooth(0, DAY.rise, e.age) : smooth(0, DAY.sit, e.age);
+    p.nudge(g.forward * k, g.up * 0.5 * k);
+  };
   const HOLD_DWIGHT = new Set(['dwight']);
   const CLOSED_MICHAEL = new Set(['michael']); // (Jim's in with him)
   const lookPoint = V(0, 0, 0);
@@ -320,6 +341,7 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
   // ── where to go next: a marker over each, bobbing, and a ring on the floor ──
   const markers = Array.from({ length: 4 }, () => {
     const g = new THREE.Group();
+    // faceted: a glowing marker gem, cut as one
     const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), new THREE.MeshStandardMaterial({ color: 0x9cc8ff, emissive: 0x4a9bff, emissiveIntensity: 2.6, roughness: 0.3, metalness: 0.1 }));
     gem.scale.y = 1.55;
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.42, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x7fb4ff, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }));
@@ -433,6 +455,8 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
     const away = new Set();
     head.set(h.x, 1.55, h.z);
     const near = (x, z, r) => Math.hypot(x - h.x, z - h.z) < r;
+    // how far ahead of one of the day's figures Jim is: the cosine of his bearing off their facing
+    const ahead = (e) => ((h.x - e.x) * Math.sin(e.yaw) + (h.z - e.z) * Math.cos(e.yaw)) / Math.max(1e-6, Math.hypot(h.x - e.x, h.z - e.z));
     // Erin on her break: at the vending machines
     if (s.erinBreak) {
       away.add('erin');
@@ -531,6 +555,7 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
         continue;
       }
       away.add(e.who);
+      const shown = p.group.visible;
       p.group.visible = true;
       p.group.position.set(e.x, 0, e.z);
       p.group.rotation.y = e.yaw;
@@ -543,12 +568,18 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
       if (e.look === 'jim') at = head;
       else if (typeof e.look === 'string') at = headOf(e.look, lookPoint);
       else if (e.look) at = lookPoint.set(e.look.x, 1.1, e.look.z);
-      if (!at && near(e.x, e.z, 2.6)) at = head;
+      // (walking, only if he's not behind them: no one walks on looking back over their shoulder)
+      if (!at && near(e.x, e.z, 2.6) && (e.state !== 'walking' || ahead(e) > -0.4)) at = head;
       p.look(at);
       if (e.with && e.state === 'using') visitors.set(e.with, e.who);
+      // Jim come up to them the first time: a wave, up and about as at a
+      // desk; a nod, if they're talking or on their way up or down
+      if (s.wave === e.who) p.gesture(e.talk || e.state === 'rising' || e.state === 'sitting' ? 'nod' : 'wave');
+      p.nudge(0, 0);
       p.update(t, dt);
+      handOver(p, e, shown);
       s.runners?.push({ x: e.x, z: e.z });
-      s.ambling?.push({ id: e.who, x: e.x, z: e.z });
+      s.ambling?.push({ id: e.who, x: e.x, z: e.z, state: e.state, yaw: e.yaw });
     }
     // the seated: in their chairs unless they're up; heads turning to Jim
     // when he's close, to whoever's come to their desk; their hands going
@@ -810,6 +841,8 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
   return {
     scene: import.meta.env.DEV ? scene : null,
     renderer: import.meta.env.DEV ? renderer : null,
+    // (the dev hook's: who's sat and who's up, and Jim, to measure their poses)
+    people: import.meta.env.DEV ? { seated, standing, jim: () => jim } : null,
     render,
     prepare,
     fx: fxEvent,
