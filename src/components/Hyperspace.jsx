@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { prefersReducedMotion } from '../lib/hooks';
 import { use3D } from '../lib/gpu';
-import { T, atPeak, clampStart, holdStart, jumpHeld, jumpStarted, swirlOn } from './hyperspace3d/timeline';
+import { T, atPeak, clampStart, darkAt, holdStart, jumpHeld, jumpStarted, swirlOn } from './hyperspace3d/timeline';
 import { jumpFailed, jumpScene, preloadJump } from './hyperspace3d/load';
 import Hyperspace3D from './hyperspace3d/Hyperspace3D';
 
@@ -201,7 +201,7 @@ function Hyperspace2D({ onPeak, onDone, entry }) {
 
       // Background: darken the page, then the deep blue of the tunnel, then clear.
       ctx.clearRect(0, 0, W, H);
-      const bgAlpha = t < T.drift ? ease(t / T.drift) * 0.92 : t < T.tunnel ? 1 : 1 - ease(clamp((t - T.tunnel) / (T.end - T.tunnel)));
+      const bgAlpha = darkAt(t);
       if (entry) uncover();
       ctx.fillStyle = `rgba(3,7,18,${bgAlpha})`;
       ctx.fillRect(0, 0, W, H);

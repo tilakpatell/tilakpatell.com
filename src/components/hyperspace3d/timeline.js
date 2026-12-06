@@ -25,8 +25,12 @@ export function exposureAt(t) {
   return s * 0.016;
 }
 
-// How dark the view is: the page darkens, the tunnel is fully dark, then it clears.
-export const darkAt = (t) => (t < T.drift ? ease(t / T.drift) * 0.92 : t < T.tunnel ? 1 : 1 - ease(clamp((t - T.tunnel) / (T.end - T.tunnel))));
+// How dark the view is: the page darkens, the tunnel is fully dark, then it
+// clears. The last of the dark comes on over the acceleration: from 0.92 to 1
+// at the drift's end in a frame, the page under it went out in a step. The 2D
+// jump (../Hyperspace.jsx) darkens by it too.
+export const darkAt = (t) =>
+  t < T.drift ? ease(t / T.drift) * 0.92 : t < T.jump ? 0.92 + 0.08 * ease((t - T.drift) / (T.jump - T.drift)) : t < T.tunnel ? 1 : 1 - ease(clamp((t - T.tunnel) / (T.end - T.tunnel)));
 
 // The white flash on entry: up fast, then away by the end of the flash.
 export function flashAt(t) {

@@ -91,6 +91,8 @@ export default function Nav() {
     };
   }, [refit]);
 
+  // (and shut by its links as they're pressed: the page they name may be the one you're on, its
+  // address unchanged, or one still on its way, which kept the menu up over the page till it came)
   useEffect(() => setOpen(false), [pathname]);
   // (a phone's Universe in the menu opens the card that says it needs a
   // bigger screen: the menu makes way for it, components/handheld)
@@ -273,7 +275,7 @@ export default function Nav() {
             {/* (the music room is a world: not on a phone, components/handheld) */}
             {[{ to: '/home', label: 'Home' }, ...LINKS, ...(handheld() ? [] : [{ to: '/music', label: 'Music' }]), { to: '/terminal', label: 'Terminal' }].map((l) => (
               <li key={l.to}>
-                <NavLink to={l.to} end className={({ isActive }) => `stretch-semi flex items-center justify-between py-4 text-lg font-semibold ${isActive ? 'text-ink' : 'text-body'}`}>
+                <NavLink to={l.to} end onClick={() => setOpen(false)} className={({ isActive }) => `stretch-semi flex items-center justify-between py-4 text-lg font-semibold ${isActive ? 'text-ink' : 'text-body'}`}>
                   {l.label}
                   <span aria-hidden="true" className="text-accent">
                     →
@@ -290,7 +292,7 @@ export default function Nav() {
             </div>
           </div>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Link to="/resume" className="btn btn-primary">
+            <Link to="/resume" className="btn btn-primary" onClick={() => setOpen(false)}>
               Résumé
             </Link>
             <button
