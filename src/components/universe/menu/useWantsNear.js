@@ -17,11 +17,11 @@ export function useWantsNear(from) {
   const [, ready] = useState(null);
   const now = key ? keptWants(from) : null;
   useEffect(() => {
-    if (!key || keptWants(from)) return undefined;
-    const h = idle(() => ready(wantsNear(from)));
+    // (the sector again from its key, which says all of `from` that matters)
+    const at = key ? { sector: key.split(',').map(Number), pocket: null } : null;
+    if (!at || keptWants(at)) return undefined;
+    const h = idle(() => ready(wantsNear(at)));
     return () => cancel(h);
-    // (the sector's key says all of `from` that matters)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
   return now;
 }
