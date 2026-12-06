@@ -27,6 +27,7 @@ import * as P from './heroprops';
 import { DRUMMER, TROUPE, guestOf } from './herodress';
 import { createFolk } from './herofolk';
 import { createPartyMeshy, meshyPlan } from './heromeshy';
+import { createHeroCrowd, handOver } from './herocrowd';
 import { createHeroBody } from './herobody';
 import { createHeroFigure } from './herofigure';
 import { crownHero } from './herolabel';
@@ -351,11 +352,9 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const HERO = add({ x: 0, z: 28, face: Math.PI, kind: 'walk', seed: 0.5, scale: 0, blob: 1.1 });
   // the flag dancers either side of the carpet, as on the night: white lehengas worked in gold, a red
   // band at the hem, red blouses and sheer white veils, a big white flag each (./herodress.js TROUPE)
-  // (on every tier but low, the pairs nearest the gate, the drummers at the gate and a few more are Meshy's people: ./heromeshy.js)
-  const flagZs = [];
-  for (let z = CARPET_END + 2; z < GATE_Z - 2; z += 3.4) flagZs.push(z);
-  const meshy = meshyPlan({ detail, dais: DAIS, flagZs, gate: GATE_Z });
-  for (const z of flagZs.filter((z) => !meshy.flags.includes(z))) for (const side of [-1, 1]) add({ x: side * 3.3, z: z + (side > 0 ? 1.7 : 0), face: side > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'wave', seed: z * 0.7 + side, hold: 'flag', ...TROUPE });
+  // (on every tier but low, the drummers at the gate and a few round him are Meshy's people with a skeleton each: ./heromeshy.js)
+  const meshy = meshyPlan({ detail, dais: DAIS, gate: GATE_Z });
+  for (let z = CARPET_END + 2; z < GATE_Z - 2; z += 3.4) for (const side of [-1, 1]) add({ x: side * 3.3, z: z + (side > 0 ? 1.7 : 0), face: side > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'wave', seed: z * 0.7 + side, hold: 'flag', ...TROUPE });
   // his backup dancers, in two rows behind him, all on the same beat: the same troupe, as on the night's stage
   const backup = [];
   for (let i = 0; i < 8; i++) backup.push(add({ x: DAIS.x + (i % 4) * 2.2 - 3.3, z: DAIS.z - 2.6 - Math.floor(i / 4) * 2, face: 0, kind: 'bolly', seed: 4, ...TROUPE }));
@@ -413,8 +412,12 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     const s = i % 2 ? 1 : -1;
     add({ x: s * (11.5 + (i % 3)), z: -14 + Math.floor(i / 2) * 2.5, face: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: pick(['wave', 'slow', 'disco'], i), seed: 30 + i, ...guestOf(300 + i) });
   }
+  // (everyone a Meshy body can be is one, ./herocrowd.js: the hand-made figures keep their rows and shadows)
+  const handed = handOver(rows);
   const folk = createFolk(rows, { coarse: low });
   scene.add(folk.group);
+  const crowdOf = createHeroCrowd({ folk, rows: handed, near: low ? 0 : 16 });
+  scene.add(crowdOf.group);
   const meshyPeople = createPartyMeshy({ scene, spots: meshy.spots, ground: (x, z) => (onFloor(x, z) ? FLOOR_TOP : 0) });
   // the hero: Meshy's model of him (./herofigure.js), the hand-made one until it's in
   const hero = createHeroBody();
@@ -488,7 +491,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
 
   kit.build(scene);
   scene.traverse((o) => o.isMesh && dais.includes(o.material) && (o.receiveShadow = !low));
-  const ready = mansion.ready.catch(() => {});
+  const ready = Promise.all([mansion.ready, crowdOf.ready]).catch(() => {});
 
   // ---- what happens, and when ----
   let now = 0;
@@ -642,7 +645,9 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       else crowd.forEach((i, k) => folk.put(i, { kind: crowdKinds[k], seed: k * 1.7 + 3 }));
     }
     // (the dancers' time is the music's: a dance's beat is the song's beat)
-    folk.update(beat ? (beat.beat * 60) / BPM : t);
+    const danceT = beat ? (beat.beat * 60) / BPM : t;
+    folk.update(danceT);
+    crowdOf.update(danceT);
     if (hero.group.visible) hero.update(folk.people[HERO], t);
     // what he looks at: down the lens as he comes in, while it's in front of him; at the party, round the crowd
     const me = folk.people[HERO];
@@ -720,6 +725,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     },
     dispose() {
       folk.dispose();
+      crowdOf.dispose();
       meshyPeople.dispose();
       hero.dispose();
       figure.dispose();
