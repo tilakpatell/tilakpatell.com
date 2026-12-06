@@ -200,10 +200,12 @@ try {
     await page.evaluate(() => window.__universeDebug.travel('home'));
     const market = page.locator('.universe-market');
     // (on a phone the place's panel is tucked behind its chip: shown once the ship's there)
-    await until(page, () => window.__universeDebug.state.at === 'home', null, 120000);
+    // (a phone's software GL flies slower: the waits are long, and what's waited for says when it's there)
+    const home = await until(page, () => window.__universeDebug.state.at === 'home', null, 300000);
     const show = page.getByRole('button', { name: /Show the panel/ });
-    if (size.isMobile && (await show.waitFor({ timeout: 30000 }).then(() => true, () => false))) await show.click();
-    const docked = await market.waitFor({ state: 'attached', timeout: 120000 }).then(() => true, () => false);
+    if (size.isMobile && (await show.waitFor({ timeout: 60000 }).then(() => true, () => false))) await show.click();
+    const docked = await market.waitFor({ state: 'attached', timeout: 180000 }).then(() => true, () => false);
+    if (!docked) console.log(`--   ${size.name}: at home ${home}, its chip ${await show.isVisible().catch(() => false)}, the panel ${await page.locator('.universe-panel').count()}`);
     check(docked, `${size.name}: docked at the Core’s exchange, its Market tab open`);
     if (docked) {
       await market.scrollIntoViewIfNeeded();
@@ -249,11 +251,12 @@ try {
       if (ready) {
         const goal = await page.evaluate(() => {
           const d = window.__galaxyDebug;
-          const id = Object.keys(d.state.space.goals).find((k) => !d.state.space.goals[k].into);
-          d.goTo(id);
-          return id;
+          return Object.keys(d.state.space.goals).find((k) => !d.state.space.goals[k].into);
         });
-        await until(page, (id) => window.__galaxyDebug.state.at === id, goal, 180000);
+        // (the autopilot takes it once the arrival's jump is done: asked again till it's taken, or the ship's there)
+        const taken = await until(page, (id) => window.__galaxyDebug.state.at === id || window.__galaxyDebug.goTo(id), goal, 240000);
+        check(taken, `${size.name}: the autopilot took the ship towards ${goal}`);
+        await until(page, (id) => window.__galaxyDebug.state.at === id, goal, 300000);
         const chip = page.locator('.galaxy-panel').getByRole('button', { name: /Show the panel/ });
         if (await chip.waitFor({ timeout: 15000 }).then(() => true, () => false)) await chip.click();
         const port = page.locator('.galaxy-panel .universe-market-works');
@@ -261,9 +264,9 @@ try {
         const recipes = there ? await port.locator('li[data-recipe]').count() : 0;
         check(there && recipes > 0, `${size.name}: at ${goal}, Tatooine’s port runs ${recipes} recipes`);
         if (there) {
-          // (the galaxy's scene drawn first: its camera somewhere, and frames past it. On 2026-12-06 its
-          // flight's camera and speed were NaN on main from the page's load, whatever the ship: not this
-          // lane's, so said, not counted: the picture's port is what's checked)
+          // (the galaxy's scene drawn first: its camera somewhere, and frames past it. A guard as well as a
+          // wait: on 2026-12-06 the galaxy flight's camera and speed were NaN from the page's load, every
+          // ship, its labels all at (0, 0), and the picture black: fixed by #1670)
           const drawn = await until(page, () => {
             const d = window.__galaxyDebug;
             const c = d?.camera?.position;
@@ -271,7 +274,11 @@ try {
             window.__materialsFrame ??= f;
             return Boolean(c) && [c.x, c.y, c.z].every(Number.isFinite) && f - window.__materialsFrame > 20;
           }, null, 60000);
-          console.log(drawn ? `ok   ${size.name}: the galaxy's scene drawn before the picture` : `--   ${size.name}: the galaxy's camera is NaN (main's galaxy flight, not this lane's): the picture's scene is black`);
+          check(drawn, `${size.name}: the galaxy's camera is finite and its scene drawn before the picture`);
+          // (and its place labels where they belong, not piled in the corner a NaN projection puts them;
+          // a label off screen or behind the camera is parked there hidden: only a seen one counts)
+          const piled = await page.evaluate(() => [...document.querySelectorAll('.galaxy-label')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.left < 2 && b.top < 2 && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }); }).length);
+          check(piled === 0, `${size.name}: no galaxy label piled at the top-left corner (${piled})`);
           await port.scrollIntoViewIfNeeded();
           await page.waitForTimeout(800);
           await page.screenshot({ path: join(OUT, `port-${size.name}.png`) });

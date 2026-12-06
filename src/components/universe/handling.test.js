@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HANDLING, STEP, assistOf, catchUp, coastOf, easeRate, gripOf, glance, GLANCE, slide, slideOff, stepsFor, stopOf } from './handling';
+import { HANDLING, STEP, assistOf, catchUp, coastOf, easeRate, gripOf, glance, GLANCE, glanceShip, slide, slideOff, stepsFor, stopOf } from './handling';
 
 const norm = (v) => Math.hypot(v[0], v[1], v[2]);
 // a nose turned `a` radians left of −z, level
@@ -182,8 +182,41 @@ describe('meeting a solid', () => {
     expect(glance([0, 0, -1], n, 2, { pressed: true, dt: 0.1 }).to).toBe(null);
   });
 
+  it('steeper but too soft to bounce, is pressed against it from the first', () => {
+    const g = glance(at(75), n, 1, { dt: 0.1 }); // (closing at under GLANCE.soft)
+    expect(g.speed).toBe(1);
+    expect(g.turn).toBeCloseTo(GLANCE.press * 0.1, 9);
+  });
+
   it('leaves alone a nose already going away from it', () => {
     expect(glance(at(-20), n, 3)).toEqual({ to: null, turn: 0, speed: 3 });
+  });
+});
+
+describe('a ship met on a face (rocks, hulls)', () => {
+  // flying down −z at 3, met on a face out toward +z, rolled `deg` off it about y
+  const ship = (deg, o = {}) => ({ x: 0, y: 0, z: 0, heading: (deg * Math.PI) / 180, pitch: 0, bank: 0, speed: 3, slip: [0, 0, 0], ...o });
+  const n = [0, 0, 1];
+
+  it('glances off slantwise: the nose along the face, the speed along it, and how fast it closed', () => {
+    const { ship: s, into } = glanceShip(ship(60), n); // (60° round from −z: 30° into the face)
+    expect(into).toBeCloseTo(3 * Math.sin(Math.PI / 6), 9);
+    expect(s.speed).toBeCloseTo(3 * Math.cos(Math.PI / 6) * (1 - GLANCE.scrape), 9);
+    // (its nose now along the face and a breath out from it)
+    const f = [-Math.sin(s.heading) * Math.cos(s.pitch), Math.sin(s.pitch), -Math.cos(s.heading) * Math.cos(s.pitch)];
+    expect(f[2]).toBeCloseTo(Math.sin(GLANCE.out), 6);
+  });
+
+  it('pressed, turns the nose round along it at the press’s rate, and costs it nothing', () => {
+    const before = ship(10);
+    const { ship: s } = glanceShip(before, n, { pressed: true, dt: 0.1 });
+    expect(s.speed).toBe(3);
+    expect(Math.abs(s.heading - before.heading)).toBeCloseTo(GLANCE.press * 0.1, 6);
+  });
+
+  it('leaves a ship going away from it as it is', () => {
+    const away = ship(180);
+    expect(glanceShip(away, n)).toEqual({ ship: away, into: -3 });
   });
 });
 
