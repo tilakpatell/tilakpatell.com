@@ -16,7 +16,7 @@
 
 import * as THREE from 'three';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
-import { attribute, mix, sin, smoothstep, step, texture, uniform, uv, vec3 } from 'three/tsl';
+import { attribute, float, fwidth, max, min, mix, sin, smoothstep, step, texture, uniform, uv, vec3 } from 'three/tsl';
 import { onColor } from '../../../../lib/three/hookNodes';
 import { loadTexture } from '../../../../lib/three/textures';
 import { createMesh } from './mesh';
@@ -28,7 +28,7 @@ import { seeded } from '../../../../lib/seeded';
 export const FAR = { low: 0, mid: 150, high: 300, ultra: 420 };
 
 export function buildFarGeometry({ ground = heightAt } = {}) {
-  const mesh = createMesh();
+  const mesh = createMesh({ unitUV: 'glass' });
   const ctx = { mesh, ground, far: true, rng: seeded(11) };
   for (const p of PLAN) PARTS[p.kind](ctx, p);
   return mesh.merged({ glass: ['glass'], surfaces: { ashlar: 1, dressed: 1, rubble: 2, slate: 3 } });
@@ -62,8 +62,16 @@ export function createFarCastle({ house = null, ground = heightAt, night = null 
   const glass = step(aLit, 1.5);
   const on = smoothstep(aLit.sub(0.05), aLit.add(0.05), uNight).mul(glass);
   const hue = mix(vec3(1.0, 0.42, 0.12), vec3(1.0, 0.62, 0.3), sin(aLit.mul(97.3)).mul(0.5).add(0.5));
-  // (a little brighter than the near windows: a far window is a pixel or two, and must still read)
-  material.emissiveNode = hue.mul(on).mul(3.2);
+  // A single sample of a subpixel window used to flash at full HDR intensity
+  // as the camera bobbed. Taper the light by the pane's narrowest projected
+  // dimension, including on edge-on towers and the lake's smaller mirror.
+  const footprint = fwidth(uv());
+  const panesPerPixel = max(footprint.x, footprint.y);
+  const glow = float(3.2).div(panesPerPixel.mul(panesPerPixel).mul(4).add(1));
+  // At the jambs and sill a pixel centred on the boundary is half lit.
+  // The arch silhouette itself is still covered by the geometric samples.
+  const edge = min(uv(), uv().oneMinus()).div(footprint.max(0.0001)).add(0.5).clamp(0, 1);
+  material.emissiveNode = hue.mul(on).mul(glow).mul(edge.x).mul(edge.y);
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'hogwarts:castle:far';
   return {

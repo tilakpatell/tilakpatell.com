@@ -6,13 +6,20 @@
 // createFolk(rows, { coarse }) → { group, put(i, { x, z, face, kind }), update(t), dispose }
 //   (`coarse`, for low detail: every body part in about half the triangles)
 // rows: [{ x, z, face, kind, seed, shirt, legs, skin, hair, marble, belly,
-//   shades, towel, tiger, hold: 'camera' | 'dhol' | 'mic' | 'flag' | null, y, scale, blob }]
+//   shades, towel, tiger, hold: 'camera' | 'dhol' | 'mic' | 'flag' | null, y, scale, blob,
+//   dress }]
+// (a dress, ./herodress.js: what they wear as the birthday video has the
+// people round him: a lehenga's flared skirt, a saree's and its pallu, a
+// kurta's or a sherwani's tail, in silk with a border at the hem and gold
+// butas; a veil, a bun or a braid with jasmine, gold at the neck and the
+// waist, a drummer's strap. Each a draw for everyone who wears one.)
 // (a tiger: puli vesham, painted orange head to foot in black stripes, bare-armed)
 // (a flag: a tall pole in the right hand and a big white flag waving from it,
 // as the dancers either side of the carpet had them the night he came in)
 // (face nought looks down +z; y lifts someone onto a stage)
 
 import * as THREE from 'three';
+import { dressRow } from './herodress';
 import { poseOf } from './hero';
 
 const SKIN = [0x8d5a3b, 0xa46a45, 0xb97c54, 0x7a4a2e, 0xc68d62, 0x6b3f26];
@@ -58,11 +65,124 @@ function shapes(coarse = false) {
     towel: new THREE.BoxGeometry(0.12, 0.5, 0.36).translate(0, -0.18, 0),
     camera: new THREE.BoxGeometry(0.16, 0.11, 0.1),
     lens: new THREE.CylinderGeometry(0.035, 0.04, 0.08, k(10)).rotateX(Math.PI / 2),
-    dhol: new THREE.CylinderGeometry(0.2, 0.2, 0.5, k(14)).rotateZ(Math.PI / 2),
+    dhol: new THREE.CylinderGeometry(0.21, 0.21, 0.56, k(16)).rotateZ(Math.PI / 2),
     mic: new THREE.CylinderGeometry(0.025, 0.015, 0.2, 8),
     pole: new THREE.CylinderGeometry(0.014, 0.014, 2.4, 6).translate(0, 1.1, 0),
     flag: new THREE.PlaneGeometry(1.1, 1.5, 6, 1).translate(0.56, 1.45, 0),
+    // the skirts, a metre long from the waist (each scaled to its own length and reach)
+    // (a lehenga sits at the hip, then falls in flared panels, a ripple at each seam;
+    // a saree's and a kurta's hang nearly straight)
+    bell: skirt((t) => 0.165 + 0.045 * Math.min(1, t / 0.18) + 0.36 * t ** 1.7, k(28), k(12), 14, 0.035),
+    tube: skirt((t) => 0.165 + 0.09 * t, k(18), k(6)),
+    pallu: new THREE.BoxGeometry(0.24, 0.7, 0.012),
+    veil: new THREE.CylinderGeometry(0.15, 0.3, 0.8, k(14), 1, true, Math.PI / 2, Math.PI).translate(0, -0.22, -0.02),
+    bun: new THREE.SphereGeometry(0.062, k(10), k(8)).translate(0, 0.07, -0.12),
+    braid: new THREE.CylinderGeometry(0.032, 0.016, 0.56, k(8)).translate(0, -0.28, 0),
+    jasmine: new THREE.CylinderGeometry(0.024, 0.024, 0.3, k(8)).translate(0.022, -0.15, 0.006),
+    necklace: new THREE.TorusGeometry(0.1, 0.013, k(6), k(18)).rotateX(Math.PI / 2),
+    belt: new THREE.TorusGeometry(0.178, 0.02, k(6), k(22)).rotateX(Math.PI / 2),
+    strap: new THREE.BoxGeometry(0.055, 0.66, 0.02),
   };
+}
+
+// a skirt: its profile turned round, `r(t)` its radius t of the way from the waist to the hem
+// (`ripple`: how many folds round it, and how deep at the hem, in metres)
+function skirt(r, around, down, folds = 0, depth = 0) {
+  const pts = [];
+  for (let i = 0; i <= down; i++) pts.push(new THREE.Vector2(r(i / down), -i / down));
+  const g = new THREE.LatheGeometry(pts, around);
+  if (folds) {
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      const t = -pos.getY(i);
+      const a = Math.atan2(x, z);
+      const k = 1 + (depth * t * t * Math.sin(a * folds)) / Math.max(0.1, Math.hypot(x, z));
+      pos.setXYZ(i, x * k, pos.getY(i), z * k);
+    }
+    g.computeVertexNormals();
+  }
+  return g;
+}
+
+// silk: each instance's own colour, a border of another at the hem (a skirt,
+// down its length: v) or along both long edges (a pallu: u), thin gold lines
+// either side of it, and gold butas over the body where its instance says
+function silk(mode) {
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0.05, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec3 aBorder;\nattribute float aButa;\nvarying vec3 vBorder;\nvarying float vButa;\nvarying vec2 vSilk;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBorder = aBorder;\nvButa = aButa;\nvSilk = uv;');
+    const edge = mode === 'hem' ? '1.0 - vSilk.y' : 'min(vSilk.x, 1.0 - vSilk.x)';
+    const band = mode === 'hem' ? '0.16' : '0.2';
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vBorder;\nvarying float vButa;\nvarying vec2 vSilk;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+{
+  float e = ${edge};
+  vec3 gold = vec3(0.89, 0.66, 0.2);
+  // (the pleats, a soft fall of light and dark round the skirt)
+  diffuseColor.rgb *= 0.9 + 0.1 * sin(vSilk.x * 6.2832 * 18.0);
+  if (vButa > 0.5 && e > ${band} + 0.03) {
+    vec2 c = vec2(vSilk.x * 34.0, vSilk.y * 11.0);
+    c.x += step(1.0, mod(floor(c.y), 2.0)) * 0.5;
+    vec2 f = fract(c) - 0.5;
+    float d = length(f * vec2(1.0, 1.5) + vec2(0.0, f.x * 0.6));
+    diffuseColor.rgb = mix(diffuseColor.rgb, gold, smoothstep(0.24, 0.18, d));
+  }
+  if (e < ${band}) diffuseColor.rgb = vBorder;
+  float line = abs(e - ${band});
+  diffuseColor.rgb = mix(diffuseColor.rgb, gold, smoothstep(0.018, 0.008, line) + step(e, 0.02));
+}`,
+      );
+  };
+  mat.customProgramCacheKey = () => `folk-silk-${mode}`;
+  return mat;
+}
+
+// the dhol's barrel: dark wood laced end to end with pale rope in a zigzag
+function ropeMap() {
+  const W = 128;
+  const H = 64;
+  const data = new Uint8Array(W * H * 4);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const u = x / W;
+      const v = y / H;
+      const tri = Math.abs(((u * 10) % 2) - 1);
+      const rope = Math.abs(v - (0.1 + 0.8 * tri)) < 0.045 || v < 0.07 || v > 0.93;
+      const grain = 0.85 + 0.15 * Math.sin(u * 90 + Math.sin(v * 7) * 3);
+      const c = rope ? [222, 205, 168] : [Math.round(122 * grain), Math.round(70 * grain), Math.round(34 * grain)];
+      data.set([...c, 255], (y * W + x) * 4);
+    }
+  const t = new THREE.DataTexture(data, W, H);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
+// the flags: white, a gold border and a gold fringe along the fly
+function flagMap() {
+  const S = 64;
+  const data = new Uint8Array(S * S * 4);
+  for (let y = 0; y < S; y++)
+    for (let x = 0; x < S; x++) {
+      const edge = Math.min(x, y, S - 1 - y);
+      const fringe = x > S - 6 && (y >> 1) % 2 === 0;
+      const gold = (edge >= 2 && edge < 5) || fringe;
+      data.set(gold ? [226, 177, 60, 255] : [251, 248, 242, 255], (y * S + x) * 4);
+    }
+  const t = new THREE.DataTexture(data, S, S);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
 }
 
 // the soft dark on the ground under someone, as the light at a party falls
@@ -93,8 +213,16 @@ export function createFolk(rows, { coarse = false } = {}) {
   const shiny = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.08, metalness: 0.6 });
   const towelMat = new THREE.MeshStandardMaterial({ color: 0xf6f1e6, roughness: 0.95 });
   const camMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.4, metalness: 0.4 });
-  const dholMat = new THREE.MeshStandardMaterial({ color: 0xb3122e, roughness: 0.5 });
-  const flagMat = new THREE.MeshStandardMaterial({ color: 0xfbf8f2, roughness: 0.85, side: THREE.DoubleSide });
+  const rope = ropeMap();
+  const flagTex = flagMap();
+  const dholMat = new THREE.MeshStandardMaterial({ map: rope, roughness: 0.6 });
+  const dholHead = new THREE.MeshStandardMaterial({ color: 0xe9dcc0, roughness: 0.8 });
+  const flagMat = new THREE.MeshStandardMaterial({ map: flagTex, roughness: 0.85, side: THREE.DoubleSide });
+  const hemSilk = silk('hem');
+  const edgeSilk = silk('edge');
+  const gold = new THREE.MeshStandardMaterial({ color: 0xe2b13c, roughness: 0.3, metalness: 0.85 });
+  const veilMat = new THREE.MeshStandardMaterial({ color: 0xfff6e2, roughness: 0.9, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide });
+  const jasmineMat = new THREE.MeshStandardMaterial({ color: 0xfffdf0, roughness: 0.8, emissive: 0x2a2a22 });
   const group = new THREE.Group();
   const parts = [];
   // one draw for a part of everyone (or of everyone who has one)
@@ -108,7 +236,7 @@ export function createFolk(rows, { coarse = false } = {}) {
     return im;
   };
   const people = rows.map((r, i) => ({
-    ...r,
+    ...dressRow(r),
     i,
     kind: r.kind ?? 'disco',
     seed: r.seed ?? i * 1.37,
@@ -123,6 +251,14 @@ export function createFolk(rows, { coarse = false } = {}) {
   const dhols = with_('hold', 'dhol');
   const mics = with_('hold', 'mic');
   const flags = with_('hold', 'flag');
+  const bells = with_('skirt', 'bell');
+  const tubes = with_('skirt', 'tube');
+  const pallus = with_('pallu');
+  const veils = with_('veil');
+  const buns = with_('bun');
+  const braids = with_('braid');
+  const golds = with_('gold');
+  const straps = with_('strap');
   const P = {
     torso: part(geo.torso, mat, n),
     pelvis: part(geo.pelvis, mat, n),
@@ -139,10 +275,20 @@ export function createFolk(rows, { coarse = false } = {}) {
     towel: part(geo.towel, towelMat, toweled.length),
     camera: part(geo.camera, camMat, cams.length),
     lens: part(geo.lens, camMat, cams.length),
-    dhol: part(geo.dhol, dholMat, dhols.length),
+    dhol: part(geo.dhol, [dholMat, dholHead, dholHead], dhols.length),
     mic: part(geo.mic, shiny, mics.length),
     pole: part(geo.pole, camMat, flags.length),
     flag: part(geo.flag, flagMat, flags.length),
+    bell: part(geo.bell, hemSilk, bells.length),
+    tube: part(geo.tube, hemSilk, tubes.length),
+    pallu: part(geo.pallu, edgeSilk, pallus.length * 2),
+    veil: part(geo.veil, veilMat, veils.length),
+    bun: part(geo.bun, mat, buns.length),
+    braid: part(geo.braid, mat, braids.length),
+    jasmine: part(geo.jasmine, jasmineMat, braids.length),
+    necklace: part(geo.necklace, gold, golds.length),
+    belt: part(geo.belt, gold, golds.length),
+    strap: part(geo.strap, mat, straps.length),
   };
   const c = new THREE.Color();
   const tint = (im, i, hex) => im.setColorAt(i, c.set(hex));
@@ -173,6 +319,27 @@ export function createFolk(rows, { coarse = false } = {}) {
       tint(P.shin, p.i * 2 + s, legs);
     }
   }
+  // the silks: each one's colour, its border's and whether it's worked in gold
+  const silkOf = (im, list, per = 1) => {
+    const border = new Float32Array(Math.max(1, list.length * per) * 3);
+    const buta = new Float32Array(Math.max(1, list.length * per));
+    list.forEach((p, i) => {
+      for (let s = 0; s < per; s++) {
+        tint(im, i * per + s, p.cloth);
+        c.set(p.border).toArray(border, (i * per + s) * 3);
+        buta[i * per + s] = p.buta ? 1 : 0;
+      }
+    });
+    im.geometry.setAttribute('aBorder', new THREE.InstancedBufferAttribute(border, 3));
+    im.geometry.setAttribute('aButa', new THREE.InstancedBufferAttribute(buta, 1));
+  };
+  silkOf(P.bell, bells);
+  silkOf(P.tube, tubes);
+  silkOf(P.pallu, pallus, 2);
+  const hairOf = (p) => p.hair ?? 0x17100c;
+  buns.forEach((p, i) => tint(P.bun, i, hairOf(p)));
+  braids.forEach((p, i) => tint(P.braid, i, hairOf(p)));
+  straps.forEach((p, i) => tint(P.strap, i, p.strap));
   for (const im of parts) if (im.instanceColor) im.instanceColor.needsUpdate = true;
 
   // everyone's shadow underfoot, one draw (a row's `blob` sizes it when the row itself isn't drawn)
@@ -209,7 +376,8 @@ export function createFolk(rows, { coarse = false } = {}) {
   const rot = (x, y, z, order = 'XYZ') => tmp.makeRotationFromEuler(e.set(x, y, z, order));
   // where each person's extras sit in their parts' lists
   const indexIn = new Map();
-  for (const [tag, list] of [['s', shaded], ['t', toweled], ['c', cams], ['d', dhols], ['m', mics], ['f', flags]]) list.forEach((p, i) => indexIn.set(`${tag}${p.i}`, i));
+  for (const [tag, list] of [['s', shaded], ['t', toweled], ['c', cams], ['d', dhols], ['m', mics], ['f', flags], ['b', bells], ['u', tubes], ['p', pallus], ['v', veils], ['n', buns], ['r', braids], ['g', golds], ['x', straps]]) list.forEach((p, i) => indexIn.set(`${tag}${p.i}`, i));
+  const skirtScale = new THREE.Vector3();
 
   const pose1 = (p, t) => {
     const o = poseOf(p.kind, p.walkT ?? t, p.seed);
@@ -217,6 +385,14 @@ export function createFolk(rows, { coarse = false } = {}) {
     // the hips and legs
     m.copy(root).multiply(at(0, WAIST, 0)).multiply(rot(0, o.twist * 0.3, o.sway * 0.5));
     P.pelvis.setMatrixAt(p.i, m);
+    if (p.skirt) {
+      // (a turn throws a lehenga's hem out, as the dancers' did on the carpet)
+      const twirl = p.skirt === 'bell' ? Math.min(0.22, Math.abs(o.twist) * 0.4 + Math.abs(o.sway) * 0.2) : 0;
+      const reach = (p.flare ?? 1) * (1 + twirl);
+      const at0 = p.skirt === 'bell' ? indexIn.get(`b${p.i}`) : indexIn.get(`u${p.i}`);
+      (p.skirt === 'bell' ? P.bell : P.tube).setMatrixAt(at0, tmp.copy(m).multiply(j.makeScale(...skirtScale.set(reach, p.len ?? 0.93, reach).toArray())));
+    }
+    if (p.gold) P.belt.setMatrixAt(indexIn.get(`g${p.i}`), tmp.copy(m).multiply(at(0, -0.02, 0)));
     for (const s of [0, 1]) {
       const side = s === 0 ? 1 : -1;
       j.copy(root).multiply(at(side * 0.09, WAIST - 0.03, 0)).multiply(rot(-o.hip[s], 0, side * 0.04));
@@ -234,6 +410,8 @@ export function createFolk(rows, { coarse = false } = {}) {
     P.head.setMatrixAt(p.i, m);
     P.neck.setMatrixAt(p.i, m);
     P.hair.setMatrixAt(p.i, m);
+    if (p.veil) P.veil.setMatrixAt(indexIn.get(`v${p.i}`), m);
+    if (p.bun) P.bun.setMatrixAt(indexIn.get(`n${p.i}`), m);
     if (p.shades) P.shades.setMatrixAt(indexIn.get(`s${p.i}`), m);
     for (const s of [0, 1]) {
       const side = s === 0 ? 1 : -1;
@@ -260,6 +438,20 @@ export function createFolk(rows, { coarse = false } = {}) {
         }
       }
     }
+    if (p.braid) {
+      const r0 = indexIn.get(`r${p.i}`);
+      j.copy(torso).multiply(at(0, 0.66, -0.12)).multiply(rot(0.12 - o.lean * 0.6, 0, 0));
+      P.braid.setMatrixAt(r0, j);
+      P.jasmine.setMatrixAt(r0, j);
+    }
+    if (p.gold) P.necklace.setMatrixAt(indexIn.get(`g${p.i}`), tmp.copy(torso).multiply(at(0, 0.52, 0.03)).multiply(rot(-0.45, 0, 0)));
+    if (p.strap) P.strap.setMatrixAt(indexIn.get(`x${p.i}`), tmp.copy(torso).multiply(at(0, 0.3, 0.125)).multiply(rot(0, 0, 0.72)));
+    if (p.pallu) {
+      // (across the chest from the right hip to the left shoulder, and down the back from there)
+      const p0 = indexIn.get(`p${p.i}`) * 2;
+      P.pallu.setMatrixAt(p0, tmp.copy(torso).multiply(at(-0.01, 0.28, 0.13)).multiply(rot(0, 0, -0.62)));
+      P.pallu.setMatrixAt(p0 + 1, tmp.copy(torso).multiply(at(-0.1, 0.24, -0.13)).multiply(rot(0.08 - o.lean * 0.5, 0, 0.12)));
+    }
     if (p.towel) P.towel.setMatrixAt(indexIn.get(`t${p.i}`), tmp.copy(torso).multiply(at(-0.17, 0.5, 0)));
     if (p.hold === 'dhol') P.dhol.setMatrixAt(indexIn.get(`d${p.i}`), tmp.copy(torso).multiply(at(0, 0.12, 0.3)));
   };
@@ -281,7 +473,7 @@ export function createFolk(rows, { coarse = false } = {}) {
     },
     dispose() {
       for (const g of Object.values(geo)) g.dispose();
-      for (const x of [mat, dark, shiny, towelMat, camMat, dholMat, flagMat, blobGeo, blobMat, blobTex]) x.dispose();
+      for (const x of [mat, dark, shiny, towelMat, camMat, dholMat, dholHead, flagMat, rope, flagTex, hemSilk, edgeSilk, gold, veilMat, jasmineMat, blobGeo, blobMat, blobTex]) x.dispose();
       for (const im of parts) im.dispose();
       blobs.dispose();
     },

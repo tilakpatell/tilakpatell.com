@@ -8,7 +8,9 @@
 // hall's (./hall.js) and the island's, among the exhibits (./island.js). In
 // the hall whoever else is in is drawn the same way, as who they chose, with
 // their name over them and a light by it while they talk; until their figure
-// has loaded they're a plain person (./people.js).
+// has loaded they're a plain person (./people.js). So on the island and the
+// terraces: others(list, place) says which floor the room's rows are on, and
+// they're drawn there, and seen while you're on it too (./useWalkOnline.js).
 //
 // And sat, in the hall: F by a free seat sits you in it (./hall.js's seats),
 // sat as the universe's figures sit, looking at the screen; a drag turns your
@@ -19,7 +21,7 @@
 //
 // createHallWalk({ hall, camera, scene, reduced, onSeat }) → { on, place, start(place?,
 //   from?), go(place, from), feet(), stop(), look(dx, dy, gain?), stick(x, y), munch(), first() → bool, swap() →
-//   Promise, who() → { party, index, id, look } | null, state(), others(list),
+//   Promise (the next of the ship's two and yourself), rewear() → Promise (your look anew), who() → { party, index, id, look } | null, state(), others(list),
 //   talking(names), seat() → the seat on offer | null, sat → the seat you're
 //   in | null, sit() → bool, stand(), shift(dc, dr) → bool, update(dt, t),
 //   dispose }
@@ -31,14 +33,15 @@
 // go() is a step from one floor onto another (a stair's foot onto a terrace:
 // ./routes.js), at `from` = { x, z, yaw, y } on the new one; feet() is where
 // you stand on the floor you're on, in its metres. state() is where
-// you are, for the room ({ x, z, face, moving }); others(list) is who the
-// room says is there, each row with `who` and `look` where they've said.
+// you are, for the room ({ x, z, y, face, moving }); others(list, place) is who the
+// room says is there, each row with `who` and `look` where they've said, on
+// the floor named `place` ('talkies', the default, or the one you're on).
 
 import * as THREE from 'three';
 import { local } from '../../lib/hooks';
 import { typing } from '../games/pad';
 import { CAM, FOOT, FOOT_FOV, METRE, chaseView, createJump, easeView, motionOf } from '../universe/shared/foot';
-import { WHO_KEY, createCrew } from './crew';
+import { WHO_KEY, createCrew, nextWho } from './crew';
 import { HALL, SEAT, SIT_LOOK, seatAt, seatBeside, seatNear, sitView } from './hall';
 import { clearView, forwardOf, groundAt, stride } from './walk';
 import { createPeople, nameTag } from './people';
@@ -150,18 +153,20 @@ export function createHallWalk({ hall, camera, scene, reduced = false, onSeat = 
   const people = createPeople();
   people.group.visible = false;
   hall.add(people.group);
-  // the others, as the universe's figures: id → { key, s (stood, once loaded), to, tub }
+  // the others, as the universe's figures: id → { key, s (stood, once loaded), to, tub },
+  // on the floor their room is for (the hall's, or the one you're on)
   const others = new Map();
+  let theirs = home;
   const drop = (id) => {
     const o = others.get(id);
     if (!o) return;
     others.delete(id);
     o.gone = true;
     if (o.s) {
-      hall.remove(o.s.holder);
+      o.s.holder.removeFromParent();
       o.s.fig.dispose?.();
     }
-    if (o.tub) hall.remove(o.tub);
+    o.tub?.removeFromParent();
     o.tag?.dispose();
   };
   let loud = new Set();
@@ -196,6 +201,7 @@ export function createHallWalk({ hall, camera, scene, reduced = false, onSeat = 
   // (the seats others are in: where the room says they are)
   const taken = () => {
     const out = [];
+    if (theirs !== home) return out;
     for (const o of others.values()) {
       const s = seatAt(o.to.x, o.to.z);
       if (s) out.push(s.i);
@@ -237,11 +243,11 @@ export function createHallWalk({ hall, camera, scene, reduced = false, onSeat = 
     at.group.add(tub);
     at.group.add(lamp);
     if (me) at.group.add(me.holder);
-    const inHall = at === home;
-    people.group.visible = inHall;
+    const here = at === theirs;
+    people.group.visible = here;
     for (const o of others.values()) {
-      if (o.s) o.s.holder.visible = inHall;
-      if (o.tub && !inHall) o.tub.visible = false;
+      if (o.s) o.s.holder.visible = here;
+      if (o.tub && !here) o.tub.visible = false;
     }
     if (me) me.holder.visible = !cam.first;
   };
@@ -369,20 +375,36 @@ export function createHallWalk({ hall, camera, scene, reduced = false, onSeat = 
       if (me) me.holder.visible = on && !cam.first;
       return cam.first;
     },
-    // the other of your ship's two
+    // the next of your ship's two and yourself
     async swap() {
       const now = await crew.mine().catch(() => null);
       if (!now || now.party.length < 2) return;
-      local.set(WHO_KEY, now.index === 1 ? 0 : 1);
+      local.set(WHO_KEY, nextWho(now));
       await wear();
     },
+    // yourself again, in the look just chosen (crew.js LOOK_KEY)
+    rewear: () => wear(),
     who: () => mine,
     get fov() {
       return FOOT_FOV;
     },
     // (the way you face, as the room says it: nought along +x, turning toward −z)
-    state: () => ({ x: h.x, z: h.z, y: h.y, face: Math.atan2(Math.cos(h.yaw), -Math.sin(h.yaw)), moving: Math.abs(h.speed) + Math.abs(h.side) > 0.2 * METRE }),
-    others(list) {
+    state: () => ({ x: h.x, z: h.z, y: h.y, face: Math.atan2(Math.cos(h.yaw), -Math.sin(h.yaw)), moving: Math.abs(h.speed) + Math.abs(h.side) > 0.2 * METRE, speed: Math.abs(h.speed) / METRE }),
+    others(list, place = home.name) {
+      // (the rows of a floor you aren't on, nor the hall's, have nowhere to stand)
+      const where = place === home.name ? home : place === at.name ? at : null;
+      if (!where) {
+        // (a floor you've left: its people go, and the others' rooms are left alone)
+        if (theirs.name === place) for (const id of [...others.keys()]) drop(id);
+        if (theirs.name === place) people.set([]);
+        return;
+      }
+      if (where !== theirs) {
+        for (const id of [...others.keys()]) drop(id);
+        theirs = where;
+        theirs.group.add(people.group);
+        people.group.visible = on && at === theirs;
+      }
       const seen = new Set();
       rows = [];
       for (const row of list ?? []) {
@@ -395,7 +417,7 @@ export function createHallWalk({ hall, camera, scene, reduced = false, onSeat = 
           o = null;
         }
         if (!o) {
-          o = { key, s: null, to: row, tub: null, gone: false, x: row.x, z: row.z, face: row.face ?? 0, speed: 0 };
+          o = { key, s: null, to: row, tub: null, gone: false, x: row.x, z: row.z, y: row.y ?? 0, face: row.face ?? 0, speed: 0 };
           others.set(row.id, o);
           // (who they are, once they've said: until then, and until it's loaded, a plain person)
           if (row.who) {
@@ -405,13 +427,16 @@ export function createHallWalk({ hall, camera, scene, reduced = false, onSeat = 
               .then(({ fig, spec }) => {
                 if (mineO.gone || gone) return fig.dispose?.();
                 mineO.s = stand(fig, spec);
-                mineO.s.holder.visible = on && at === home;
+                mineO.s.holder.visible = on && at === theirs;
                 mineO.tag = nameTag(mineO.to.name, spec.tall ?? 1.8);
                 mineO.s.holder.add(mineO.tag.group);
-                hall.add(mineO.s.holder);
-                mineO.tub = makeBucket({ keep });
-                mineO.tub.scale.setScalar(0.85);
-                hall.add(mineO.tub);
+                theirs.group.add(mineO.s.holder);
+                // (popcorn is the picture hall's)
+                if (theirs === home) {
+                  mineO.tub = makeBucket({ keep });
+                  mineO.tub.scale.setScalar(0.85);
+                  hall.add(mineO.tub);
+                }
                 plainly();
               })
               .catch(() => {});
@@ -477,26 +502,28 @@ export function createHallWalk({ hall, camera, scene, reduced = false, onSeat = 
       // the others: eased to where the room says they are, moved as the pace they came at
       const k = 1 - Math.exp(-dt * 9);
       for (const o of others.values()) {
-        if (!o.s || at !== home) continue;
+        if (!o.s || at !== theirs) continue;
         const { to } = o;
         const far = Math.hypot(to.x - o.x, to.z - o.z);
         const px = o.x;
         const pz = o.z;
         if (far > 5) {
           o.x = to.x;
+          o.y = to.y ?? 0;
           o.z = to.z;
         } else {
           o.x += (to.x - o.x) * k;
+          o.y += ((to.y ?? 0) - o.y) * k;
           o.z += (to.z - o.z) * k;
         }
         o.face += Math.atan2(Math.sin((to.face ?? 0) - o.face), Math.cos((to.face ?? 0) - o.face)) * k;
         const pace = dt > 0 && far <= 5 ? Math.min(FOOT.run, (Math.hypot(o.x - px, o.z - pz) / dt) * METRE) : 0;
         o.speed += (pace - o.speed) * Math.min(1, dt * 8);
         // (sat, where the room has them in a seat: facing the screen, on its cushion)
-        const theirs = seatAt(to.x, to.z);
-        const of = theirs ? [0, 0, -1] : [Math.cos(o.face), 0, -Math.sin(o.face)];
-        const where = theirs ? { x: theirs.x, y: o.s.fig.base ? LIFT : 0, z: theirs.z + 0.08 } : { x: o.x, z: o.z, y: 0 };
-        pose(o.s, dt, where, of, { n: UP, f: of, speed: !theirs && o.speed > 0.15 * METRE ? o.speed : 0, side: 0, h: 0 }, Boolean(theirs));
+        const seated = theirs === home ? seatAt(to.x, to.z) : null;
+        const of = seated ? [0, 0, -1] : [Math.cos(o.face), 0, -Math.sin(o.face)];
+        const where = seated ? { x: seated.x, y: o.s.fig.base ? LIFT : 0, z: seated.z + 0.08 } : { x: o.x, z: o.z, y: theirs === home ? 0 : o.y };
+        pose(o.s, dt, where, of, { n: UP, f: of, speed: !seated && o.speed > 0.15 * METRE ? o.speed : 0, side: 0, h: 0 }, Boolean(seated));
         // (no one walks through the inside of a friend)
         const near = Math.hypot(o.x - h.x, o.z - h.z) < 0.6 && cam.first;
         o.s.holder.visible = !near;
@@ -506,7 +533,7 @@ export function createHallWalk({ hall, camera, scene, reduced = false, onSeat = 
           carry(o.tub, o.s);
         }
       }
-      if (at === home) people.update(dt, t, cam.first ? h : null);
+      if (at === theirs) people.update(dt, t, cam.first ? h : null);
     },
     dispose() {
       gone = true;

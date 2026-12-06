@@ -212,8 +212,7 @@ export const HOPS = {
 // the scan, charting and the data bank (explore/): the HUD's notes
 export const EXPLORE = {
   charted: (id, n) => `Sector charted · ${id} · +${n} data`,
-  scanned: ({ systems, things, surveyed, paid }) =>
-    paid ? `Scanned ${systems} system${systems === 1 ? '' : 's'} and ${things} thing${things === 1 ? '' : 's'}${surveyed ? ' · sector surveyed' : ''} · +${paid} data` : 'Scanned: nothing new in reach.',
+  loading: 'Scanner waiting for local charts',
   charging: (s) => `Scanner charging · ${Math.ceil(s)} s`,
   paid: (n) => `Exploration data sold · +${n.toLocaleString('en-GB')} ¢`,
 };

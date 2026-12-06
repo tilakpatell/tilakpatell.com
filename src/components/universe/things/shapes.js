@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hot } from '../../../lib/three/canvasTexture';
-import { grained, rock, rockMaterial, stone } from '../../../lib/three/rock';
+import { grained, rockMaterial, stone } from '../../../lib/three/rock';
 import { KINDS } from '../../expanse/shared/gen';
 
 const merged = (list) => {
@@ -103,16 +103,16 @@ const SHAPES = {
     { name: 'lamp', geometry: PLANE(), material: puff(KINDS.beacon.color, 3, 0.9), additive: true, billboard: true },
   ],
   comet: () => [
-    { name: 'nucleus', geometry: rock(31), material: lit('comet', { color: '#5a5650', flatShading: true }) },
+    { name: 'nucleus', geometry: stone(31, { detail: 1 }), material: grained(lit('comet', { color: '#5a5650' })) },
     { name: 'coma', geometry: PLANE(), material: puff(KINDS.comet.color, 1.8, 0.7), additive: true, billboard: true },
     // (a cone, its base at the head and its tip a tail's length away along +y)
     { name: 'tail', geometry: new THREE.ConeGeometry(1, 1, 16, 1, true).translate(0, -0.5, 0).rotateX(Math.PI), material: glow('#9fd8ff', 1.4, 0.28), additive: true },
   ],
-  // (a field's rocks and shards are flown up to and mined: stone(), its finer facets and its grain on its corners)
-  field: (tier) => [{ name: 'rocks', geometry: stone(7, { smooth: tier !== 'low' }), material: grained(rockMaterial({ tier, stone: true })), many: 'rocks', tint: KINDS.rock.color }],
-  icefield: () => [{ name: 'shards', geometry: stone(19, { ice: true }), material: grained(new THREE.MeshStandardMaterial({ color: KINDS.icefield.color, roughness: 0.3, metalness: 0.05, flatShading: true })), many: 'rocks' }],
+  // (a field's rocks and shards are flown up to and mined: stone(), its finer silhouette and grain)
+  field: (tier) => [{ name: 'rocks', geometry: stone(7), material: grained(rockMaterial({ tier, stone: true })), many: 'rocks', tint: KINDS.rock.color }],
+  icefield: () => [{ name: 'shards', geometry: stone(19, { ice: true }), material: grained(new THREE.MeshStandardMaterial({ color: KINDS.icefield.color, roughness: 0.3, metalness: 0.05 })), many: 'rocks' }],
   rig: (tier) => [
-    { name: 'rock', geometry: rock(11), material: rockMaterial({ tier }), tint: KINDS.rock.color },
+    { name: 'rock', geometry: stone(11, { detail: 1 }), material: grained(rockMaterial({ tier })), tint: KINDS.rock.color },
     { name: 'tower', geometry: merged([new THREE.CylinderGeometry(0.06, 0.1, 1.2, 6).translate(0, 0.9, 0), box(0.9, 0.06, 0.06, 0, 1.3, 0), box(0.06, 0.06, 0.9, 0, 1.1, 0)]), material: lit('rig', { color: '#7d7466' }) },
     { name: 'lights', geometry: new THREE.SphereGeometry(0.05, 6, 4).translate(0, 1.5, 0), material: glow(KINDS.rig.color, 3), additive: true },
     { name: 'haulers', geometry: hullGeometry(), material: lit('fleet'), many: 'haulers' },
