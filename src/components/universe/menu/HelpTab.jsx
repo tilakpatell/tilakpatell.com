@@ -2,11 +2,14 @@ import { guideFor } from '../../guide/pages';
 import { KeyTable } from '../../guide/KeyTable';
 import { openGuide } from '../../../lib/palette';
 import { TOUR_MINUTES, openTour } from '../../../lib/tour';
+import { useSyncExternalStore } from 'react';
 import { useMediaQuery } from '../../../lib/hooks';
+import { onPadInUse, padInUse } from '../../../lib/padInUse';
 
 // The flight menu's Help tab: the questions (the guide's tips for this page,
 // guide/pages.js, so the help is written once), the keys (the guide's, a
-// touch screen's own on a touch screen), the site's tour from its three
+// touch screen's own on a touch screen, a controller's while one's flying the
+// ship: lib/padInUse.js), the site's tour from its three
 // starts, and the guide itself, with everything in it.
 
 const STARTS = [
@@ -19,7 +22,8 @@ export default function HelpTab({ route, onLeave }) {
   const g = guideFor(route);
   const touch = useMediaQuery('(pointer: coarse)');
   const tips = g?.tips ?? [];
-  const groups = (touch ? g?.touch : g?.keys) ?? [];
+  const pad = useSyncExternalStore(onPadInUse, padInUse, padInUse) && Boolean(g?.pad);
+  const groups = (pad ? g.pad : touch ? g?.touch : g?.keys) ?? [];
   const leave = (fn) => () => {
     onLeave?.();
     fn();
@@ -37,7 +41,7 @@ export default function HelpTab({ route, onLeave }) {
       </section>
       <div className="fm-help-side">
         <section aria-label="Keys">
-          <h3 className="fm-h">{touch ? 'On the screen' : 'Keys'}</h3>
+          <h3 className="fm-h">{pad ? 'The controller' : touch ? 'On the screen' : 'Keys'}</h3>
           {groups.map((grp, i) => (
             <div key={grp.label ?? i} className="fm-keys">
               {grp.label && <p className="fm-sub">{grp.label}</p>}

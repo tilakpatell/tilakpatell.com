@@ -193,6 +193,13 @@ export default function Universe({ ask = false }) {
     else openMenu('map');
   };
   const toMapNow = useRef(toMap); // (for the scene's events, which keep their first render's closure)
+  // a controller's Start (and B while it's up): the menu opened and shut, as Esc's is (universe/controls.js's PAD_PRESSES)
+  const padMenu = (what) => {
+    if (what === 'close' || menu.open) closeMenu();
+    else if (menuOn.current) openMenu();
+  };
+  const padMenuNow = useRef(padMenu);
+  padMenuNow.current = padMenu;
   toMapNow.current = toMap;
   // a trip asked for in the menu (its map's go, a delivery's Fly there): the map is frozen under the menu, and a
   // frozen scene takes no trip (trips.js). So the menu shuts, and the trip is made once the scene has heard (its
@@ -519,6 +526,7 @@ export default function Universe({ ask = false }) {
       stopTour();
     }
     if (e.type === 'map') toMapNow.current();
+    else if (e.type === 'menu') padMenuNow.current(e.what);
     else if (e.type === 'crossing') {
       // into a Rick portal (the gun's, or a sector's): his portal jump over
       // the map from the goo filling the view, and the ship out the far side
