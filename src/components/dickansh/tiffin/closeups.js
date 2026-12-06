@@ -22,7 +22,7 @@ import { clamp01, discGeo, foodMat, lumpy, metal, smooth, sprinkle, VESSELS, ves
 import { piece } from './pieces';
 import { drinkGeo, sideTex } from './sides';
 
-export const BURNER = 0.045; // (the top of the house's burner ring over the worktop)
+export const BURNER = 0.07; // (the top of the house's burner stand over the worktop: the flames stay under it)
 
 const TAU = Math.PI * 2;
 const ease = (from, to, dt, k = 6) => from + (to - from) * (1 - Math.exp(-k * dt));

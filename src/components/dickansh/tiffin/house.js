@@ -503,11 +503,13 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     const [x0, x1, z0, z1] = STATIONS[kind].box;
     const cx = (x0 + x1) / 2;
     const cz = (z0 + z1) / 2;
+    // (the ring, its short flames, and the iron stand over them that the pan sits on: all under BURNER, ./closeups.js)
     k.add('cyl', iron, { p: [cx, F + 0.94, cz], s: [0.36, 0.04, 0.36] });
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2;
-      k.add('cone', flame, { p: [cx + Math.cos(a) * 0.09, F + 0.98, cz + Math.sin(a) * 0.09], s: [0.025, 0.05, 0.025] });
+      k.add('cone', flame, { p: [cx + Math.cos(a) * 0.09, F + 0.9725, cz + Math.sin(a) * 0.09], s: [0.02, 0.025, 0.02] });
     }
+    for (let i = 0; i < 4; i++) k.add('box', iron, { p: [cx, F + 0.975, cz], r: [0, (i * Math.PI) / 4, 0], s: [0.4, 0.03, 0.02] });
   }
   // the sink: steel, its tap, the plates in the rack beside it
   {
