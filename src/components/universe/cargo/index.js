@@ -6,7 +6,7 @@
 // round the ship are looked at only while the guns are firing; the gauge is
 // read four times a second and written only when what it shows changes.
 //
-// createCargo({ group, prepare, tier, market, crew, room, areaOf, sectors, work, gauge, burst }) → {
+// createCargo({ group, prepare, tier, shown, market, crew, room, areaOf, sectors, work, gauge, burst }) → {
 //   stow: work.js's stow (things/index.js's `stow`),
 //   step(dt, { ship, pull, show, t, band }): the pieces moved and drawn, what reaches the ship taken
 //     into the hold, the gauge written; pull: whether the tractor works (flying by hand or the
@@ -19,6 +19,7 @@
 //   loose() → pieces loose; warm(prepare): its shaders made (the scene's warm, once it has one); debug: { drift, spill(goods, at), draws() }, dispose() }
 //   market(), crew(), room(): thunks; sectors() → the loaded sectors; work(target, from) → the line
 //   said for a press at a target (things/index.js's work); gauge() → the gauge's element or null;
+//   shown() → how many of a field's rocks the tier draws (universe/budget.js's thingKinds.rocks), all hit-tested;
 //   burst(at, out): the scene's puff where a press breaks something loose
 
 import { THING_KINDS, thingRow } from '../../expanse/shared/gen';
@@ -39,7 +40,7 @@ const GAUGE_EVERY = 0.25;
 const LONE = 2; // (a lone rock's sphere for a shot, in its sizes: nearThings.js draws it twice its size)
 const MINED = new Set(THING_KINDS.map((k, i) => (actionOf(k.kind)?.verb === 'mine' ? i : -1)).filter((i) => i >= 0));
 
-export function createCargo({ group, prepare = null, tier = 'mid', market, crew, room, areaOf, sectors, work, gauge = () => null, burst = null }) {
+export function createCargo({ group, prepare = null, tier = 'mid', shown = () => ROCKS.shown, market, crew, room, areaOf, sectors, work, gauge = () => null, burst = null }) {
   const drift = createDrift();
   const draw = createDriftDraw(group, { prepare, tier });
   const sound = createCargoSound({ on: soundOn });
@@ -65,7 +66,7 @@ export function createCargo({ group, prepare = null, tier = 'mid', market, crew,
       for (const kind of ['field', 'icefield'])
         for (const row of s.extras?.[kind] ?? []) {
           if (Math.hypot(row.at[0] - ship[0], row.at[1] - ship[1], row.at[2] - ship[2]) > row.size * 1.1 + ROCKS.range) continue;
-          for (const r of fieldRocksAt(row)) rocks.push({ ...r, target: { kind, id: row.id, row, sector: s } });
+          for (const r of fieldRocksAt(row, shown())) rocks.push({ ...r, target: { kind, id: row.id, row, sector: s } });
         }
       const th = s.things;
       for (let i = 0; i < (th?.count ?? 0); i++) {
