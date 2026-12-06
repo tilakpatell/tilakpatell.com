@@ -181,6 +181,7 @@ import { universeBudget } from './budget';
 import { createLandmarks } from './landmarks';
 import { createMapSky } from './mapSky';
 import { spaceLightAt } from './sky/place';
+import { lightOf } from './sky/twinkle';
 import { expanseNebulae } from './nebula/expanse';
 import { aimFrom, jumpCoversFlight, jumpPhase, nameShows } from './aim';
 import { aligned, steerToward } from '../galaxy/space';
@@ -900,6 +901,17 @@ export async function create(canvas, ctx) {
     } else aimSteady.reset();
     state.aim = id;
     if (id !== was) emit({ type: 'aim', id, name: id ? (destinationById(id, places.look)?.name ?? skyName(id)) : null });
+  };
+  // the light the nose is on, or a jump's coming round to, twinkles as a planet picked in the Star Wars galaxy
+  // does (sky/twinkle.js, drawn by mapSky): found by its id when that changes and its place kept, so a sky made
+  // again or a sector let go doesn't move it; looked for again each second while nothing knows it yet
+  let lit = { id: null, light: null, at: 0 };
+  const twinkleLight = () => {
+    const shown = flying() && !onFoot() && !state.crash && !state.dive && state.view !== 'map' && !props.frozen;
+    const id = !shown ? null : state.jump ? (state.jump.phase === 'align' ? state.jump.id : null) : (state.aim ?? null);
+    const now = performance.now() / 1000;
+    if (id !== lit.id || (id && !lit.light && now - lit.at > 1)) lit = { id, light: id ? lightOf(id, { lists: [aimAll], mark: places.mark, tint: mapSky.tintOf }) : null, at: now };
+    return lit.light;
   };
   // whose name shows (aim.js's nameShows): while flying, a place's only
   // where you look (within NAME_CONE of the nose), where it's real, picked
@@ -5701,7 +5713,7 @@ export async function create(canvas, ctx) {
     }
     bend();
     sky.group.position.copy(camLocal);
-    mapSky.update(camLocal, dt, { reduced }); // (the band, the heart and the regions' gas as they lie from here)
+    mapSky.update(camLocal, dt, { reduced, still: state.low, twinkle: twinkleLight() }); // (the band, the heart and the regions' gas as they lie from here, and the light highlighted twinkling)
     const dustWant = !reduced && flying() && !onFoot() && state.view !== 'map' ? 0.35 + 0.65 * clamp01(Math.abs(state.ship.speed) / SHIP.cruise) : 0;
     dustAmount += (dustWant - dustAmount) * clamp01(dt * 3);
     dust.update(camLocal, dustAmount, drawnAt);

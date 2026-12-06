@@ -139,7 +139,8 @@ describe('what’s round the ship', () => {
     const stars = aimStars(sectors, cam, { max: 50 });
     expect(stars).toHaveLength(50);
     for (let i = 1; i < 50; i++) expect(len(stars[i].at, cam)).toBeGreaterThanOrEqual(len(stars[i - 1].at, cam));
-    expect(stars[0]).toEqual({ id: s.systems[0].id, at: s.systems[0].at, reach: placeReach('system', s.systems[0]), gen: true });
+    expect(stars[0]).toEqual({ id: s.systems[0].id, at: s.systems[0].at, reach: placeReach('system', s.systems[0]), gen: true, color: s.systems[0].star.color });
+    expect(stars[0].color).toMatch(/^#[0-9a-f]{6}$/i);
   });
 });
 
