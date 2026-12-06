@@ -21,6 +21,10 @@ The castle camera bobs and rolls at the boats’ position while the windows rema
 
 From the boats at 720 × 450, the original 100-metre spacing along the far mountains left long straight segments against the sky. The outermost 200 metres now use 25-metre spacing on low and 20 metres on higher tiers. Compared with a 10-metre reference mesh at the same viewpoint, mean vertical skyline error falls from 3.79 to 0.97 pixels on low and from 3.82 to 0.89 pixels on high. The terrain remains one draw. The extra geometry costs 4,060 triangles on low and 10,240 on high. Across nine alternating Node runs, median terrain construction on entry rose from 24.1 to 50.9 ms on low and from 14.0 to 17.9 ms on high. These timings were measured on the build host during QA.
 
+On the playable route, a fixed dusk view from the shore used 41 draw calls across three frames on both versions. The triangle count rose from 43,943 to 48,003 on low. The station remained at 61 draws and 118,195 triangles. Chromium also rendered the crossing, squid and cave on low and the near gallery, Great Hall windows and castle doors on medium. No page errors, shader errors or failed HTTP responses were recorded. The upper image is the starting revision and the lower one is the revised landscape at the same camera position and hour.
+
+![The Hogwarts castle and Highland ridges from the Black Lake shore](lake-route-comparison.webp)
+
 ## Geometry
 
 The near castle uses 158,772 triangles, up from 145,144. Its 14 top-level groups are unchanged. The distant castle and the low-tier castle each use 12,260 triangles in a single draw.
