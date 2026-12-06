@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { canvasTexture, createStage, hot } from '../../../lib/stage3d';
 import { createLibrary } from '../../../lib/cc0';
+import { budget } from '../../../lib/device';
 import { createModels } from '../../../lib/models';
 import { houseOn } from '../../../lib/three/house';
 import { createFeel, feelGroups } from '../../../lib/three/feel';
@@ -427,7 +428,10 @@ export async function createRollOut3D(canvas, { soft = false, bot = 'optimus', a
   // ── the world for each stage, built when needed ──
   let world = null;
   let pending = null;
-  const worldFor = (id) => buildWorld(id, renderer, { big, M, shared, lib, models });
+  // the roadside's plants by the device's tier (lib/device): all of them at high, fewer below
+  const tier = soft ? 'low' : budget().tier;
+  const detail = tier === 'low' ? 0.6 : tier === 'mid' ? 0.8 : 1;
+  const worldFor = (id) => buildWorld(id, renderer, { big, detail, M, shared, lib, models });
   progress(0.55, 'Laying the road');
   world = await worldFor(stageIds(ROLL.bots[bot]?.side)[0]);
   world.attach(scene, stage);
