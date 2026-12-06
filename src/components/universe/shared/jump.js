@@ -1,7 +1,7 @@
 // Both flight scenes have the same ships and portals, but different things
 // to do under cover (move to an orbit, or build an entire star system).
 import { createGunPortal } from '../gunPortalFx';
-import { CROSS } from '../gunPortal';
+import { CROSS, GUN } from '../gunPortal';
 import { JUMP_FLIGHT, jumpFlight, jumpShipAt } from '../jumpFlight';
 import { fireSound } from '../sounds';
 
@@ -12,6 +12,9 @@ export const CREW_JUMP = {
   from: (age) => age * 1000 >= CROSS.from ? Math.min(JUMP_FLIGHT, age) * 1000 : null,
   wait: 8,
 };
+
+// the oldest the door's drawn at: open still, short of its shutting (gunPortal.js's GUN)
+const OPEN = GUN.life - GUN.close - 0.01;
 
 export function createJumpDoor(parent, now = () => performance.now()) {
   let door = null;
@@ -43,9 +46,12 @@ export function createJumpDoor(parent, now = () => performance.now()) {
     get age() {
       return ((pausedAt ?? now()) - firedAt) / 1000;
     },
-    // (on past the mouth the ship sinks into the goo: jumpFlight.js)
+    // (on past the mouth the ship sinks into the goo: jumpFlight.js; the
+    // door swirls on, open, until the page's jump covers it, however late:
+    // held at the mouth it stood still, a picture of a portal, while the
+    // overlay was still loading)
     pose(age) {
-      const at = Math.min(JUMP_FLIGHT, age);
+      const at = Math.min(OPEN, age);
       door.update(at - door.age);
       return jumpShipAt(path, age);
     },

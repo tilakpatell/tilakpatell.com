@@ -7,7 +7,9 @@
 // one of them by more than a fifth fails the test (pacing.test.js). Pure.
 //
 // PLAY: the assumed rates; perMinute(tier, ship) → { combat, explore, trade,
-//   mean }; minutesTo(credits, fromTier, toTier, ship) → minutes;
+//   mean } (trade the best of a specialty's haul, a made good along the chain
+//   and the works' parts); worksRun(hold, tier) → credits a minute the works'
+//   parts trade makes; minutesTo(credits, fromTier, toTier, ship) → minutes;
 //   targets(ship) → { mk2, allMk3, firstMk5 } in minutes
 
 import { EARN } from '../economy';
@@ -16,6 +18,8 @@ import { PRICE } from '../market/prices';
 import { worthOf } from '../explore/values';
 import { coreStats, SYSTEMS } from './profiles';
 import { TIER_PRICE } from './tiers';
+import { GOODS } from '../market/goods';
+import { feeOf, makerOf } from '../market/works';
 
 // (assumed: what a steady player manages in a minute of each kind of play at
 // each tier, Mk I to Mk V, and how far out they work)
@@ -36,6 +40,11 @@ export const PLAY = Object.freeze({
   runMinutes: [6, 6, 8, 10, 12], // a buy, a haul and a sale: longer hauls further out
   chain: 55, // a made good's base (machinery's), bought where it's made and sold where it's needed
   chainMinutes: [4, 4, 5, 5, 6], // the two stations near each other: the same sector, or the next
+  // the works' trade (market/works.js): a tier's part, the dearest (drive coils), its inputs bought where
+  // they're made, made at a works for the fee and sold where it's needed (stations.js's needs); three
+  // stops, and three units of the hold in for every part out
+  works: 'coils',
+  worksMinutes: [6, 6, 7, 8, 9],
 });
 
 // a tier's play, or between two (a pilot part way through buying the next)
@@ -62,8 +71,19 @@ export function perMinute(tier, ship = 'neutral') {
   const margin = PLAY.specialty * (haul * sold - PRICE.home * PRICE.spread);
   // (or along the chain, a maker to its buyer close by, no haul: the playtest's find; the better of the two)
   const chain = PLAY.chain * (PRICE.need * sold - PRICE.make * PRICE.spread);
-  const trade = Math.max(hold * margin / at(PLAY.runMinutes, tier), hold * chain / at(PLAY.chainMinutes, tier));
+  const trade = Math.max(hold * margin / at(PLAY.runMinutes, tier), hold * chain / at(PLAY.chainMinutes, tier), worksRun(hold, tier));
   return { combat, explore, trade, mean: (combat + explore + trade) / 3 };
+}
+
+// the works' trade a minute: a hold's worth of inputs made into parts and sold, each part's base what went into it
+export function worksRun(hold, tier) {
+  const r = makerOf(PLAY.works);
+  const units = Object.values(r.ins).reduce((a, b) => a + b, 0);
+  const parts = Math.floor(hold / units);
+  const sold = Math.max(PRICE.floor, 1 - (PRICE.step * parts) / 2);
+  const base = GOODS[PLAY.works].base;
+  const each = base * (PRICE.need * sold - PRICE.make * PRICE.spread) - feeOf(r);
+  return Math.max(0, (parts * each) / at(PLAY.worksMinutes, tier));
 }
 
 // minutes to earn a sum, playing at a tier (a fraction: part way to the next)

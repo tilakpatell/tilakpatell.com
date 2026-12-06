@@ -12,7 +12,7 @@
 //           it, so the castle comes on one window at a time; on stone, the
 //           threshold of the window whose light falls on it (0: none does)
 //
-//   createMesh() → {
+//   createMesh({ unitUV }) → {   unitUV: a material whose shapes and quads span 0…1 instead of metres
 //     tone(rgb) / lit(k)    the tone and threshold the next faces take
 //     frame({ origin, yaw, pitch }) / frame(null)   a frame the next faces are laid in
 //                           (a bridge built along +x, placed): Euler 'YZX', as a group turned so
@@ -35,7 +35,7 @@
 
 import * as THREE from 'three';
 
-export function createMesh() {
+export function createMesh({ unitUV = null } = {}) {
   const buckets = new Map();
   let tone = [1, 1, 1];
   let lit = 0;
@@ -98,6 +98,10 @@ export function createMesh() {
     quad(mat, a, b, c, d, { u = len(sub(b, a)), v = len(sub(d, a)), u0 = 0, v0 = 0 } = {}) {
       const n = norm(cross(sub(b, a), sub(d, a)));
       const k = bucket(mat);
+      if (mat === unitUV) {
+        u = v = 1;
+        u0 = v0 = 0;
+      }
       const A = [u0, v0];
       const B = [u0 + u, v0];
       const C = [u0 + u, v0 + v];
@@ -199,9 +203,17 @@ export function createMesh() {
       const n = back ? [-s, 0, -c] : [s, 0, c];
       const P = ([u, v]) => [x + u * c + s * out, y + v, z - u * s + c * out];
       const k = bucket(mat);
+      // A distant pane needs its own extent on screen. Other surfaces keep
+      // the metre-scaled UVs used by their scans and the close castle.
+      let coords = outline;
+      if (mat === unitUV) {
+        const bounds = new THREE.Box2().setFromPoints(outline.map(([u, v]) => new THREE.Vector2(u, v)));
+        const size = bounds.getSize(new THREE.Vector2());
+        coords = outline.map(([u, v]) => [(u - bounds.min.x) / (size.x || 1), (v - bounds.min.y) / (size.y || 1)]);
+      }
       for (let i = 1; i < outline.length - 1; i++) {
-        const tri = back ? [outline[0], outline[i + 1], outline[i]] : [outline[0], outline[i], outline[i + 1]];
-        for (const p of tri) push(k, P(p), n, p);
+        const tri = back ? [0, i + 1, i] : [0, i, i + 1];
+        for (const j of tri) push(k, P(outline[j]), n, coords[j]);
       }
     },
     // a beam of square section from a to b (a brace, a rafter, a rod), its ends capped
@@ -235,7 +247,10 @@ export function createMesh() {
       const lt = new Float32Array(n);
       const surface = new Uint8Array(n);
       let k = 0;
-      for (const [mat, b] of buckets) {
+      // Glass is laid on the walls. Where the far depth buffer resolves both
+      // to the same value, let the pane win the tie within this single draw.
+      const ordered = [...buckets].sort(([a], [b]) => Number(glass.includes(a)) - Number(glass.includes(b)));
+      for (const [mat, b] of ordered) {
         p.set(b.p, k * 3);
         nn.set(b.n, k * 3);
         uv.set(b.uv, k * 2);

@@ -45,7 +45,7 @@ export function createInstaller({ fetch, caches, storage = null, remember = null
     return promise;
   };
   // the caches of one pack, by version
-  const versions = async (slug) => (await caches.keys()).filter((n) => n.startsWith(`${PREFIX}${slug}-`)).map((n) => ({ name: n, v: n.slice(PREFIX.length + slug.length + 1) }));
+  const versions = async (slug) => (await caches.keys()).filter((n) => n.slice(0, n.lastIndexOf('-')) === PREFIX + slug).map((n) => ({ name: n, v: n.slice(PREFIX.length + slug.length + 1) }));
   const stored = async (slug, v) => {
     const cache = await caches.open(cacheName(slug, v));
     const res = await cache.match(markerOf(slug, v));
@@ -214,23 +214,25 @@ export function createInstaller({ fetch, caches, storage = null, remember = null
       running.set(to, p);
       return p;
     },
-    async uninstall(to) {
+    async uninstall(to, { slug } = {}) {
       if (!supported) return;
-      const entry = await pack(to);
-      const slug = entry?.slug ?? to.replace(/\//g, '-').replace(/^-/, '');
+      slug ??= (await pack(to))?.slug ?? to.replace(/\//g, '-').replace(/^-/, '');
       for (const o of await versions(slug)) await caches.delete(o.name);
       notify('uninstall');
     },
-    // what is installed, from the caches, against the index's versions (current: false is an older build's)
-    async list() {
+    // Phones can remove old installs without fetching even the pack index.
+    async list({ localOnly = false } = {}) {
       if (!supported) return [];
-      const idx = (await getIndex()) ?? {};
+      const idx = localOnly ? null : await getIndex();
       const out = [];
-      for (const [to, e] of Object.entries(idx)) {
-        for (const o of await versions(e.slug)) {
-          const m = await stored(e.slug, o.v).catch(() => null);
-          if (m) out.push({ to, slug: e.slug, v: o.v, bytes: m.bytes, current: o.v === e.v });
-        }
+      for (const name of await caches.keys()) {
+        if (!name.startsWith(PREFIX)) continue;
+        // The final component is the manifest's version hash (scripts/packs.mjs).
+        const split = name.lastIndexOf('-');
+        const slug = name.slice(PREFIX.length, split);
+        const v = name.slice(split + 1);
+        const m = await stored(slug, v).catch(() => null);
+        if (m) out.push({ to: m.id, slug, v, bytes: m.bytes, current: v === idx?.[m.id]?.v });
       }
       return out;
     },

@@ -34,7 +34,7 @@ A dev server pointed at the public bucket (`VITE_ASSET_BASE=https://assets.tilak
 | Ord Mantell | the scrapyards were three of the probe droid’s scorches at up to 1.6 times: white mounds on brown ground | a turbo tank’s shell, a gunship, a tank, three fighters tipped over and sunk, crates and barrels |
 | Ord Mantell | the landing field two empty pads; Bossk on a street; two quests | a freighter and a Y-wing on the pads; a cantina to go into (Bossk in a booth); two bikes; two more quests |
 
-Sent to the engine’s lane, not fixed here: a city’s clutter standing through itself (`sites/city.js`), the compass’s labels over each other (`compassBar.js`), the grass’s wide dark blades at mid (`grass.js`).
+Sent to the engine’s lane, which fixed all three in #1685 while this lane was open: a city’s clutter standing through itself (`sites/city.js`), the compass’s labels over each other (`compassBar.js`), the grass’s wide dark blades at mid (`grass.js`). The pictures and counts here were taken before that merge.
 
 ## The counts
 
@@ -52,11 +52,11 @@ At low, 640 × 360, each world loaded fresh. “Walked” is a step the going-th
 | Eadu | 3 | `sniper`: reach walked, the fight skipped. `father`: reach walked, “Go to him” used. `shuttle`: reach walked, three cylinders picked up, loaded into the shuttle (E). |
 | Lah’mu | 3 | the landspeeder mounted. `harvest`: four crops picked up, Galen talked to. `hide`: reach walked, the fight skipped. `cache`: three cases picked up at the shore, stowed at the hideout (E). |
 | Wobani | 3 | `transport`: reach walked, the fight skipped, the cells opened (E). `lights`: three cables cut (E at each tower’s foot), the guards skipped. `face`: three charges picked up in the pit, set (E). |
-| Kafrene | 3 | `informant`: the fight skipped, the docks reached. `cargo`: three cases picked up, the trading post reached; its last step, the fence, was answered by a trader walking by, so the traders and troopers now keep to the plaza’s west side and the fence stands east of it, by his stall. `thief` (a foot race) is held by the test’s pace rule, not walked. |
+| Kafrene | 3 | `informant`: the fight skipped, the docks reached. `cargo`: three cases picked up, the trading post reached, the fence talked to. `thief`: the foot race through its seven gates. (The first walk’s `cargo` stopped at the fence: a trader walking by answered the E. The traders and troopers keep to the plaza’s west side now and the fence stands east of it by his stall; the walk above is the second.) |
 | Dantooine | 3 | the bantha and the scouts’ bike mounted. `search`: three charts picked up, the fight skipped. `riders`: the bike mounted, the race and the fight skipped. `drive`: the bantha mounted, the race skipped. |
 | Ord Mantell | 4 | both bikes mounted; the cantina’s door goes in. `parts`: three motivators picked up. `hunters`: the fight skipped. `run`: the bike mounted, the race skipped. `trackers`: three trackers picked up, the cantina gone into, the keeper talked to inside. |
 
-Every race is held to its pace by the test (its gates’ length at three quarters of the ride’s top speed inside three quarters of its time); none was ridden against the clock under software GL.
+Every race is held to its pace by the test (its gates’ length at three quarters of the ride’s top speed inside three quarters of its time); only Kafrene’s, on foot, was gone through gate by gate, and none against the clock under software GL.
 
 ## To see it again
 

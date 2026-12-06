@@ -4,18 +4,11 @@
    one it replaces there (each starts from :root or the map), whatever the
    order the two land in.
 
-   The right thumb has one grid (.universe-thumbs: the powers, the portal
-   gun, the climbs, View, the way out, Weapon, Fire and Boost), in the corner
-   of the open map. The left thumb has the rest of the bottom: a drag
-   anywhere steers, so nothing sits there. What the right thumb may press next (the jump, the way in) and
-   the line about it sit over the grid, at its measured height (--thumbs-h,
-   --thumbs-w: UniverseMap.jsx writes them on the page). On a phone, flying,
-   the status and the tools make one row along the top: the shields and
-   multiplayer at the left, the nav map, the Hangar's door and the flight
-   settings at the right. On its side a phone gets the whole screen while
-   the panel's put away: the site's bar steps aside (as Cybertron's does)
-   and the panel is the slim bar in the corner (the page folds it away at
-   the first launch on a phone: Universe.jsx).
+   The grid sits in the open map's corner. The left side stays free for
+   dragging to steer. Prompts and actions sit above the grid, whose size
+   FlightHud.jsx reports in --thumbs-h and --thumbs-w. The compact rules
+   also serve tablet split views. The screen's short side determines
+   admission to the map; the viewport determines the HUD layout.
 
    The galaxy is a universe page too (and its map a .universe-map with a
    ship), and flies with the same grid (the HUD kit's FlightHud draws it on
@@ -48,7 +41,7 @@
     grid-template-columns: var(--touch-secondary) var(--touch-secondary) var(--touch-action) var(--touch-primary);
     grid-template-rows: var(--touch-secondary) var(--touch-secondary) var(--touch-primary);
     grid-template-areas:
-      'p2  p1   portal climb'
+      'p2  p1   .      climb'
       'out view weapon climb'
       '.   .    fire   boost';
     gap: 8px;
@@ -72,10 +65,6 @@
     gap: 8px;
   }
   :root .universe-map .universe-thumbs .universe-climb { width: var(--touch-action); height: var(--touch-secondary); }
-  /* the portal gun: the swirl alone, round (its name is read, not shown) */
-  :root .universe-map .universe-thumbs > .universe-portalgun { grid-area: portal; width: var(--touch-secondary); height: var(--touch-secondary); padding: 0; justify-content: center; border-radius: 50%; }
-  :root .universe-map .universe-thumbs .universe-portalgun-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  :root .universe-map .universe-thumbs .universe-portalgun-swirl { width: 28px; height: 28px; }
   /* the powers (the kit's Powers): a round button each in the grid, the
      seconds or the charge a badge on its shoulder; shown only while the
      scene says so (their row has no box here, so each button fades itself) */
@@ -166,7 +155,7 @@
   }
   /* the hint (the keys on foot): over the grid, a row over
      what the right thumb may press next (a tablet's corner column leaves too
-     little room beside it; on a phone it goes low in the open part, where
+     little room beside it; in a narrow window it goes low in the open part, where
      the drag it asks for goes: below) */
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-hint {
     left: auto;
@@ -186,9 +175,8 @@
   :root .universe-map[data-ship]:not(.galaxy-map):has(.universe-jump, .universe-wayin:not([hidden])) .universe-hint { bottom: calc(var(--thumbs-over) + 104px); }
 }
 
-/* ── A phone, flying: held upright, or on its side ── */
-/* (a phone upright: the grid taller than it's wide, clear of the sheet; a
-   small phone on its side is as narrow, but keeps the wide grid, below) */
+/* Compact touch viewports */
+/* The tall grid clears the sheet in a narrow view. */
 @media (pointer: coarse) and (max-width: 767px) and (min-height: 501px) {
   :root .universe-page:not(.galaxy-page) {
     --thumbs-r: var(--hud-edge);
@@ -198,7 +186,7 @@
     grid-template-columns: var(--touch-secondary) var(--touch-action) var(--touch-primary);
     grid-template-rows: var(--touch-secondary) var(--touch-secondary) var(--touch-secondary) var(--touch-primary);
     grid-template-areas:
-      'p2  p1     portal'
+      'p2  p1     .'
       'out view   climb'
       '.   weapon climb'
       '.   fire   boost';
@@ -209,8 +197,7 @@
   :root .universe-page:not(.galaxy-page):not([data-tucked]) .universe-map .universe-thumbs { display: none; }
   :root .universe-page:not(.galaxy-page):not([data-tucked]) .universe-map[data-ship]:not(.galaxy-map) .universe-hint { right: 50%; }
 }
-/* (a phone on its side: the panel at the side, never a sheet, and the
-   narrower of it; the grid at the very corner while it's put away) */
+/* A short viewport uses a side panel. Tucking it frees the corner for the grid. */
 @media (pointer: coarse) and (max-height: 500px) {
   :root .universe-page:not(.galaxy-page) {
     --panel-w: min(340px, 42vw);
@@ -229,7 +216,7 @@
     width: var(--panel-width);
     height: auto;
     max-height: calc(100% - var(--nav-h) - 16px);
-    border-bottom: 1px solid color-mix(in srgb, var(--saber) 22%, var(--border)); /* (the panel's own edge, universe.css's: the phone's sheet had none at its foot) */
+    border-bottom: 1px solid color-mix(in srgb, var(--saber) 22%, var(--border)); /* (the panel's own edge, universe.css's: the bottom sheet has none at its foot) */
     border-radius: var(--r-card);
   }
   :root .universe-page:not(.galaxy-page) .universe-panel[data-tucked] { top: calc(var(--nav-h) + 8px); width: var(--tab-w); height: 44px; padding-bottom: 0; }
@@ -243,7 +230,7 @@
   :root:not([data-touring]):has(.universe-page:not(.galaxy-page) .universe-map[data-ship]:not(.galaxy-map)) .site-nav { visibility: hidden; }
   :root .universe-page:not(.galaxy-page) .universe-untuck .eyebrow { display: none; }
 }
-/* the row along the top, flying on a phone (either way up): the shields
+/* the row along the top, in a compact viewport: the shields
    and multiplayer at the left, the tools at the right (on its side, left
    of the panel or its bar); the crew's line, the law and the siege under it */
 @media (pointer: coarse) and (max-width: 767px), (pointer: coarse) and (max-height: 500px) {
@@ -281,7 +268,7 @@
     align-content: center;
   }
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-cluster .hud-vitals-block > .hud-line { flex-direction: row; justify-content: center; gap: 5px; }
-  /* (quiet, on a phone on its side: the nav's height is nothing there, so this row starts at the screen's top, where the
+  /* (quiet, in a short viewport: the nav's height is nothing there, so this row starts at the screen's top, where the
      flight menu's chip is, 112 px wide at 14 px in: the shields go beside the chip, on its line, not under it) */
   @media (max-height: 500px) {
     :root .universe-page[data-quiet]:not(.galaxy-page) .universe-map[data-ship]:not(.galaxy-map) .universe-cluster .hud-vitals-block {
@@ -325,14 +312,14 @@
     max-width: 30rem;
   }
 }
-/* a phone on its side: the tools left of the panel (or its bar); the
+/* In a short viewport: the tools left of the panel (or its bar); the
    crew's line shorter (two lines at most: the comms box keeps the rest of
    the screen for the flying), the law over the open part, and the height's
    scale clear of a notch */
 @media (pointer: coarse) and (max-height: 500px) {
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-tools { right: calc(var(--panel-w) + var(--hud-edge) + 12px); }
   :root .universe-page:not(.galaxy-page)[data-tucked] .universe-map[data-ship]:not(.galaxy-map) .universe-tools { right: calc(var(--tab-w) + var(--hud-edge) + 12px); }
-  /* (multiplayer's pill its short word, as a phone's: the row's tight) */
+  /* (use the short multiplayer label in this row) */
   :root .universe-page:not(.galaxy-page):has(.universe-map[data-ship]:not(.galaxy-map)) .universe-online:not([data-floating]) .universe-online-full { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   :root .universe-page:not(.galaxy-page):has(.universe-map[data-ship]:not(.galaxy-map)) .universe-online:not([data-floating]) .universe-online-short { display: inline; }
   /* (the tour's pill over the open part left of the grid; the place's name
@@ -346,19 +333,18 @@
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-wanted { translate: calc(-50% - (var(--panel-w) + var(--hud-edge)) / 2) 0; }
   :root .universe-map[data-ship]:not(.galaxy-map) .universe-alt { left: var(--hud-edge); }
 }
-/* (a small phone on its side has no room for the grid beside the panel:
+/* (a short, narrow viewport has no room for the grid beside the panel:
    while it's open the grid waits, as it does upright, till the first drag
    puts the panel away) */
 @media (pointer: coarse) and (max-height: 500px) and (max-width: 739px) {
   :root .universe-page:not(.galaxy-page):not([data-tucked]) .universe-map .universe-thumbs { display: none; }
 }
-/* (the narrowest rows along the top, a 320 phone upright or a small one on
-   its side beside the panel's bar: multiplayer's pill its dot and icon,
+/* (the narrowest rows along the top, beside the panel's bar: multiplayer's pill its dot and icon,
    its name still read) */
 @media (pointer: coarse) and (max-width: 359px), (pointer: coarse) and (max-height: 500px) and (max-width: 639px) {
   :root .universe-page:not(.galaxy-page):has(.universe-map[data-ship]:not(.galaxy-map)) .universe-online:not([data-floating]) .universe-online-short { display: none; }
 }
-/* (a phone on its side as short as 320: over the grid is the crew's line,
+/* (at the smallest viewport heights: over the grid is the crew's line,
    so what the right thumb may press next goes beside the grid's top row,
    and the line about it under that) */
 @media (pointer: coarse) and (max-height: 360px) {

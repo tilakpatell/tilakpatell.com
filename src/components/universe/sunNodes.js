@@ -18,8 +18,9 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { Fn, abs, atan, clamp, cos, dot, exp, float, floor, max, min, mix, normalView, normalize, pow, positionLocal, positionView, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, abs, clamp, cos, dot, exp, float, floor, fwidth, max, min, mix, normalView, normalize, positionLocal, positionView, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { SUN } from './layout';
+import { fitCorona, solarSurface } from './solarLimb';
 
 // ── the noise ──
 
@@ -95,15 +96,29 @@ function surfaceMaterial(u) {
   const w = vec3(snoise(p.add(vec3(t, 0.0, 0.0))), snoise(p.add(vec3(5.2, t.negate(), 1.3))), snoise(p.add(vec3(9.1, 2.8, t))));
   const q = p.add(w.mul(0.45));
   const cells = snoise(q.mul(1.6).add(t.mul(1.5)));
-  const gran = snoise(q.mul(7.0).sub(t.mul(4.0))).mul(0.6).add(snoise(q.mul(16.0).add(t.mul(6.0))).mul(0.4));
+  const px = fwidth(q).length();
+  const resolved = (frequency) => smoothstep(0.18, 0.65, px.mul(frequency)).oneMinus();
+  const fineDetail = Fn(() => {
+    const low = resolved(7.0), high = resolved(16.0), lane = resolved(12.0);
+    const gran = float(0).toVar(), net = float(0).toVar();
+    If(low.greaterThan(0), () => { gran.addAssign(snoise(q.mul(7.0).sub(t.mul(4.0))).mul(0.6).mul(low)); });
+    If(high.greaterThan(0), () => { gran.addAssign(snoise(q.mul(16.0).add(t.mul(6.0))).mul(0.4).mul(high)); });
+    If(lane.greaterThan(0), () => { net.assign(smoothstep(0.0, 0.3, abs(snoise(q.mul(12.0).sub(t.mul(5.0))))).sub(0.6).mul(lane)); });
+    return vec2(gran, net);
+  })();
+  const gran = fineDetail.x;
   const st = uv().add(vec2(turn.div(6.2831853), 0.0)).add(w.xy.mul(0.012));
   const base = select(u.uHasMap.greaterThan(0.5), u.uMap.sample(st).rgb, vec3(1.0, 0.55, 0.15));
   let col = base.mul(cells.mul(0.32).add(0.78).add(gran.mul(0.22)));
   // hot spots where the cells peak
   col = col.add(vec3(1.0, 0.72, 0.35).mul(smoothstep(0.55, 0.95, cells.add(gran.mul(0.3)))).mul(0.5));
+  col = col.mul(fineDetail.y.mul(0.2).add(0.92));
+  const luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  col = mix(col, vec3(1.0, 0.9, 0.7).mul(luma), smoothstep(0.45, 1.2, luma).mul(0.6));
   // darker and redder toward the edge
   const mu = clamp(dot(normalize(normalView), normalize(positionView.negate())), 0.0, 1.0);
-  col = col.mul(pow(mu, 0.55).mul(0.58).add(0.42));
+  const limb = mu.oneMinus();
+  col = col.mul(float(1.0).sub(limb.mul(0.47)).sub(limb.mul(limb).mul(0.23)));
   col = col.mul(mix(vec3(1.0, 0.6, 0.32), vec3(1.0), smoothstep(0.0, 0.7, mu)));
   material.colorNode = col.mul(u.uHeat);
   material.uniforms = u;
@@ -116,8 +131,7 @@ function coronaMaterial(u) {
   const material = shaderLike({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   const c = uv().mul(2.0).sub(1.0).mul(u.uReach); // in the sun's radii
   const r = c.length();
-  const a = atan(c.y, c.x);
-  const ring = vec2(cos(a), sin(a));
+  const ring = c.div(max(r, 1e-6));
   const t = u.uTime;
   // streamers: where the noise round the edge is high, the light reaches further
   const rays = snoise(vec3(ring.mul(1.8), t.mul(0.05))).mul(0.6).add(snoise(vec3(ring.mul(5.0), t.mul(0.09).add(3.0))).mul(0.4));
@@ -132,8 +146,11 @@ function coronaMaterial(u) {
     .mul(smoothstep(u.uReach.mul(0.55), u.uReach, r).oneMinus());
   // hotter and whiter close in, redder out along the streamers
   const col = mix(u.uColor.mul(vec3(1.0, 0.55, 0.3)), u.uColor, inner);
-  material.colorNode = col.mul(glow);
-  material.maskNode = r.greaterThanEqual(0.97);
+  const edge = max(fwidth(r), 0.003);
+  const height = fine.mul(fine).mul(0.075).add(0.012);
+  const jet = smoothstep(height.sub(edge), height.add(edge), d).oneMinus().mul(fine).mul(fine);
+  material.colorNode = col.mul(glow).add(vec3(0.84, 0.14, 0.045).mul(jet));
+  material.maskNode = r.greaterThanEqual(0.97).and(r.lessThan(u.uReach));
   material.uniforms = u;
   return material;
 }
@@ -148,23 +165,18 @@ export function buildSun(T = {}) {
   group.position.set(...SUN.at);
   const map = texture(T.sun ?? blank());
   const surfaceMat = surfaceMaterial({ uMap: map, uHasMap: uniform(T.sun ? 1 : 0), uTime: uniform(0), uHeat: uniform(2.6) });
-  const surface = new THREE.Mesh(new THREE.SphereGeometry(SUN.r, T.small ? 64 : 96, T.small ? 40 : 64), surfaceMat);
+  const surface = solarSurface(SUN.r, T.small, surfaceMat);
   const coronaMat = coronaMaterial({ uTime: uniform(0), uReach: uniform(REACH), uColor: uniform(new THREE.Color(2.4, 1.5, 0.75)) });
   const corona = new THREE.Mesh(new THREE.PlaneGeometry(SUN.r * REACH * 2, SUN.r * REACH * 2), coronaMat);
   corona.renderOrder = 1;
   group.add(surface, corona);
-  const q = new THREE.Quaternion();
   return {
     group,
     update(t, camera) {
       surface.rotation.y = t * 0.03;
       surfaceMat.uniforms.uTime.value = t;
       coronaMat.uniforms.uTime.value = t;
-      if (camera) {
-        // the corona faces you: undo the map's turn, then take the camera's
-        group.getWorldQuaternion(q);
-        corona.quaternion.copy(q.invert()).multiply(camera.quaternion);
-      }
+      if (camera) fitCorona(corona, camera, SUN.r);
     },
   };
 }

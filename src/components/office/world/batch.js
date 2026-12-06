@@ -24,7 +24,7 @@ const signature = (g) =>
   Object.keys(g.attributes)
     .sort()
     .map((k) => `${k}${g.attributes[k].itemSize}${g.attributes[k].normalized ? 'n' : ''}`)
-    .join(',') + (g.index ? '|i' : '|n');
+    .join(',');
 
 // a mesh's geometry, moved to where it is in the world (winding kept right
 // when a mirror flips it)
@@ -148,7 +148,19 @@ export function bakeStatic(root, { keep = [], cell = 10, shadowMin = 0 } = {}) {
   const moved = !home.equals(new THREE.Matrix4());
   for (const g of groups.values()) {
     if (g.list.length < 2) continue;
-    const merged = mergeGeometries(g.list.map((o) => (g.tint ? tinted(baked(o), o.material.color) : baked(o))), false);
+    const parts = g.list.map((o) => (g.tint ? tinted(baked(o), o.material.color) : baked(o)));
+    // A bevel often has a triangle soup while its frame shares vertices.
+    // In a mixed batch, index just the soup so the frame keeps those savings.
+    if (parts.some((part) => part.index)) {
+      for (const part of parts) {
+        if (part.index) continue;
+        const n = part.attributes.position.count;
+        const indices = n > 65535 ? new Uint32Array(n) : new Uint16Array(n);
+        for (let i = 0; i < n; i++) indices[i] = i;
+        part.setIndex(new THREE.BufferAttribute(indices, 1));
+      }
+    }
+    const merged = mergeGeometries(parts, false);
     if (!merged) continue;
     if (moved) merged.applyMatrix4(home);
     const m = new THREE.Mesh(merged, g.tint ?? g.material);

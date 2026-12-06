@@ -11,13 +11,14 @@
 // Exits 1 if the snow is not snow or the wall not metal.
 
 import { chromium } from 'playwright-core';
+import { findChromium } from './lib/chromium.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const [id = 'hoth'] = process.argv.slice(2);
 const out = process.env.OUT ?? 'docs/superpowers/evidence/bf2017-physics/p4';
 const base = process.env.BASE ?? 'http://127.0.0.1:5194';
-const chrome = process.env.CHROME ?? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+const chrome = findChromium() ?? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome'; // (CHROME, else the one Playwright keeps here: scripts/lib/chromium.mjs)
 const angle = process.env.ANGLE ?? 'swiftshader'; // (d3d11 on a Windows desktop: its graphics chip)
 const want = { snow: 'snow', wall: 'metal' };
 mkdirSync(out, { recursive: true });
