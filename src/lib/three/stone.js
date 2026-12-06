@@ -67,11 +67,13 @@ export function stone(seed, { detail = 3, ice = false, smooth = false } = {}) {
     k += rough;
     // its grain: a knuckle lighter, a hollow darker, bands through it, flecks
     const bands = wave3(v.x * 4 + off[0], v.y * 7 + off[1], v.z * 4 + off[2]);
+    // (its layers, along a tilted axis, a tone each: the same lean rock.js's stone layers take)
+    const layer = Math.sin((v.x * 0.24 + v.y * 0.96 + v.z * 0.14) * 9 * (ice ? 0.5 : 1) + wave3(v.x * 2 + off[2], v.y * 2, v.z * 2) * 1.2);
     const fleck = wave3(v.x * 23 + off[1], v.y * 23 + off[2], v.z * 23 + off[0]);
     const lift = Math.max(-1, Math.min(1, rough * 18));
     const c = ice
       ? Math.min(1.25, 0.82 + 0.22 * lift + 0.06 * bands + 0.05 * fleck)
-      : Math.max(0.45, Math.min(1.2, 0.86 + 0.16 * lift + 0.09 * bands + 0.07 * fleck - 0.12 * Math.max(0, 1 - k)));
+      : Math.max(0.28, Math.min(1.3, 0.86 + 0.3 * lift + 0.12 * bands + 0.2 * layer + 0.14 * fleck - 0.4 * Math.max(0, 1 - k)));
     col.set([c, c * (ice ? 1.02 : 0.99 + 0.02 * bands), c * (ice ? 1.06 : 0.97 - 0.02 * bands)], i * 3);
     v.multiplyScalar(k).multiply(squash);
     pos.setXYZ(i, v.x, v.y, v.z);

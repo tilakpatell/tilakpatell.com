@@ -159,7 +159,7 @@ const shapeOf = (kind, tier) => {
   return new THREE.SphereGeometry(0.5, 24, 16);
 };
 const materialOf = (kind, look, tier) => {
-  if (kind === 'rock') return grained(rockMaterial({ tier }));
+  if (kind === 'rock') return grained(rockMaterial({ tier, stone: true }));
   if (kind === 'ice') return grained(new THREE.MeshStandardMaterial({ color: look.color, roughness: 0.3, metalness: 0.05, flatShading: true }));
   if (!look.lit) return new THREE.MeshBasicMaterial({ color: new THREE.Color(look.color).multiplyScalar(3), toneMapped: false });
   return new THREE.MeshStandardMaterial({ color: look.color, roughness: kind === 'ice' ? 0.35 : kind === 'derelict' ? 0.55 : 0.9, metalness: kind === 'derelict' ? 0.6 : 0, flatShading: kind !== 'rogue' });

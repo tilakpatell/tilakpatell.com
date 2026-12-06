@@ -12,7 +12,8 @@
 // its GLSL beside them, so importing them would bring it into a 'nodes'
 // world's closure (FL4 deletes the original, and this copy is the one left).
 //
-// rockMaterial({ tier, scale }) → a MeshStandardNodeMaterial in two tones
+// rockMaterial({ tier, scale }) → a MeshStandardNodeMaterial in two tones (rock.js's `stone` layers,
+//   like its cracks and grit, are not yet twinned: FL4's port takes them with the rest)
 // ROCK_RELIEF: a uniform node, 1; every rock's relief at once
 // rockHook(material, { tier, scale }) → the node material, pitted after any hook on it
 // rock(seed, { craters }) → a lumpy rock's geometry, about a unit across; rng(seed)
