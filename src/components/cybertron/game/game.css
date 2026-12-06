@@ -26,84 +26,101 @@
 .cyw-side:focus-visible { outline: 2px solid #7fd8ff; outline-offset: 2px; }
 .cyw-progress { margin-top: 12px; font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; color: #8aa0bd; }
 
-.cyw-hud { position: absolute; inset: 0; pointer-events: none; }
-.cyw-hud .cyw-list, .cyw-hud .cyw-list button, .cyw-tools > * { pointer-events: auto; }
-/* the kit's parts (runtime/hud: the Menu, the prompt, the toast, the way
-   out, the thumbs) in Cybertron's look: its night glass, cyan edge, amber
-   and Orbitron */
-.cyw-hud, .cyw-touch { --hud-ink: #e9f1ff; --hud-muted: #8aa0bd; --hud-glass: rgba(5, 9, 18, 0.82); --hud-glass-hi: rgba(5, 9, 18, 0.92); --hud-line: rgba(127, 216, 255, 0.35); --hud-accent: #ffb03a; --hud-accent-ink: #05070c; --hud-bad: #ff6b6b; --hud-radius: 12px; --hud-border: 1px solid var(--hud-line); --hud-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); --hud-face: 'Orbitron', ui-sans-serif, system-ui, sans-serif; --hud-title-face: var(--hud-face); --hud-num-face: var(--hud-face); }
-.cyw-mission { position: absolute; left: 20px; top: 18px; max-width: min(46ch, 60%); padding: 10px 14px; border-left: 3px solid #ffb03a; background: linear-gradient(90deg, rgba(5, 9, 18, 0.82) 0 70%, rgba(5, 9, 18, 0)); } /* (near-opaque under the words, fading only past them) */
-.cyw-mission-title { font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: #ffb03a; }
-.cyw-mission-text { margin-top: 3px; font-family: var(--font-sans); font-size: 0.95rem; color: #eef4ff; text-shadow: 0 1px 2px #000; }
+/* The HUD: the kit's frame and parts (runtime/hud) in Cybertron's look: its
+   night glass, its cyan edge (violet as Megatron), amber and Orbitron. The
+   frame lays the rows out and measures them (--hud-under, --hud-foot); what
+   is placed here is placed by those, the kit's pads, or a measurement of
+   its own (--cyw-under: under the plate, and under the map where the map is
+   in the way: GameHud.jsx). Numbers are in the sans face: Orbitron's zero is
+   a box with a stroke through it, which read as a missing glyph. */
+.cyw-hud { --hud-ink: #e9f1ff; --hud-muted: #a9bad3; --hud-glass: rgba(5, 9, 18, 0.82); --hud-glass-hi: rgba(5, 9, 18, 0.93); --hud-line: rgba(127, 216, 255, 0.35); --hud-accent: #ffb03a; --hud-accent-ink: #05070c; --hud-bad: #ff6b6b; --hud-radius: 12px; --hud-border: 1px solid var(--hud-line); --hud-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); --hud-face: 'Orbitron', ui-sans-serif, system-ui, sans-serif; --hud-title-face: var(--hud-face); --hud-num-face: var(--font-sans); --hud-cluster-glass: var(--hud-glass); --hud-cluster-line: var(--hud-line); --hud-cluster-label: #a9bad3; --hud-vitals-fill: linear-gradient(90deg, #ff4b4b, #ff9a4b); --hud-vitals-glow: rgba(255, 110, 70, 0.5); --cyw-edge: #7fd8ff; }
+.cyw-hud[data-side='decepticon'] { --hud-line: rgba(210, 123, 255, 0.42); --cyw-edge: #d27bff; }
+/* (the start card is under the frame: only the Menu, the way out and the map take a press) */
+.cyw-hud .hud-brand, .cyw-hud .hud-foot > * { pointer-events: none; }
+/* the plate: the mission, its step (the kit's objective line, on the plate's
+   own glass), which way and how far, and a boss's bar while there is one.
+   It leaves the map its column */
+.cyw-hud .hud-brand { max-width: min(30rem, calc(100% - var(--cyw-map, 240px) - 2rem)); }
+.cyw-plate { display: grid; gap: 5px; padding: 10px 14px; border-left: 3px solid var(--hud-accent); border-radius: 0 var(--hud-radius) var(--hud-radius) 0; background: var(--hud-glass); }
+.cyw-plate-title { margin: 0; font: 700 0.72rem/1.2 var(--hud-face); letter-spacing: 0.2em; text-transform: uppercase; color: var(--hud-accent); }
+.cyw-plate-text { padding: 0; border: 0; border-radius: 0; background: none; font: 400 0.95rem/1.4 var(--font-sans); color: #eef4ff; }
 .cyw-place { color: #ffd9a0; }
-.cyw-count, .cyw-timer { font-family: 'Orbitron', ui-sans-serif; color: #7fd8ff; margin-left: 6px; }
+.cyw-count, .cyw-timer { margin-left: 8px; font: 700 0.9rem/1 var(--hud-num-face); font-variant-numeric: tabular-nums; color: var(--cyw-edge); white-space: nowrap; }
+.cyw-count:empty, .cyw-timer:empty { display: none; }
 .cyw-timer { color: #ff9a7a; }
-.cyw-compass { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.cyw-arrow { width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; border-bottom: 18px solid #ffb03a; filter: drop-shadow(0 0 6px rgba(255, 176, 58, 0.8)); transform: rotate(var(--rel)); transition: transform 0.12s linear; }
-.cyw-compass-label { padding: 2px 9px; border-radius: 999px; background: rgba(5, 9, 18, 0.82); font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: #ffd9a0; text-shadow: 0 1px 3px #000; white-space: nowrap; }
-/* top right: the way out (on a phone), the Menu, and the energon on the
-   mission's plate, mirrored, with a cyan rule */
-.cyw-tools { position: absolute; right: 20px; top: 18px; z-index: 2; /* (its Menu over the phone's look pad) */ display: flex; align-items: center; gap: 10px; }
-.cyw-stats { padding: 8px 14px; border-right: 3px solid #7fd8ff; background: linear-gradient(270deg, rgba(5, 9, 18, 0.82) 0 70%, rgba(5, 9, 18, 0)); font-size: 0.95rem; color: #7fd8ff; text-shadow: 0 0 10px rgba(63, 210, 255, 0.6); }
-.cyw-menu .hud-btn, .cyw-leave { padding: 8px 14px; border: 1px solid rgba(127, 216, 255, 0.35); border-radius: 999px; background: var(--hud-glass); color: #c8d6ea; font: 600 0.78rem/1.2 var(--hud-face); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
-.cyw-menu .hud-btn:hover, .cyw-menu .hud-btn:focus-visible, .cyw-leave:focus-visible { border-color: #7fd8ff; color: #fff; }
-.cyw-menu .hud-btn:focus-visible, .cyw-leave:focus-visible { outline: 2px solid #7fd8ff; outline-offset: 2px; }
+.cyw-timer[data-low] { color: #ff5a4a; }
+.cyw-pointer { display: flex; align-items: center; gap: 8px; margin: 0; font: 600 0.82rem/1.2 var(--hud-num-face); font-variant-numeric: tabular-nums; color: #ffd9a0; }
+.cyw-pointer[data-foe] { color: #ffb4aa; }
+.cyw-arrow { flex: none; width: 0; height: 0; border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 13px solid currentColor; transform: rotate(var(--rel, 0deg)); transition: transform 0.12s linear; }
+.cyw-boss { display: grid; gap: 4px; margin-top: 2px; }
+.cyw-boss p { margin: 0; font: 700 0.72rem/1.2 var(--hud-face); letter-spacing: 0.18em; text-transform: uppercase; color: #d9b2ff; }
+.cyw-boss .hud-bar { height: 8px; }
+.cyw-boss .hud-bar > span { background: linear-gradient(90deg, #8a3fd8, #d27bff); }
+/* top right: the way out (on touch) and the one Menu; the map under them */
+.cyw-menu .hud-btn, .cyw-leave { padding: 8px 14px; border: 1px solid var(--hud-line); border-radius: 999px; background: var(--hud-glass); color: #c8d6ea; font: 600 0.78rem/1.2 var(--hud-face); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.cyw-menu .hud-btn:hover, .cyw-menu .hud-btn:focus-visible, .cyw-leave:focus-visible { border-color: var(--cyw-edge); color: #fff; }
+.cyw-menu .hud-btn:focus-visible, .cyw-leave:focus-visible { outline: 2px solid var(--cyw-edge); outline-offset: 2px; }
 .cyw-menu .hud-menu-list { border-radius: 14px; }
 .cyw-menu .hud-menu-list > * { font: 600 0.78rem/1.2 var(--hud-face); letter-spacing: 0.06em; text-transform: uppercase; color: #c8d6ea; }
 .cyw-menu .hud-menu-list > :is(button, a):hover, .cyw-menu .hud-menu-list > :is(button, a):focus-visible { background: rgba(127, 216, 255, 0.14); color: #fff; }
 /* Leave: a thumb's whole 64 px to hit, round a chip that stays small */
 .cyw-leave { position: relative; border-color: rgba(255, 90, 74, 0.55); color: #ffd2cc; }
-.cyw-leave::after { content: ''; position: absolute; z-index: -1; /* (under its neighbours: where it reaches past the gap, the Menu and the energon keep their own edge, so a tap on the Menu's top never leaves) */ left: 50%; top: 50%; width: max(100%, var(--touch-action)); height: var(--touch-action); transform: translate(-50%, -50%); }
-.cyw-bars { position: absolute; left: 20px; bottom: 22px; display: grid; gap: 6px; width: min(260px, 40vw); }
-.cyw-bar { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.12); overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
-.cyw-bar span { display: block; height: 100%; background: linear-gradient(90deg, #ff4b4b, #ff9a4b); transition: width 0.2s; }
-.cyw-boost span { background: linear-gradient(90deg, #3fd2ff, #9ff0ff); }
-.cyw-boss { position: absolute; left: 50%; top: 74px; transform: translateX(-50%); width: min(420px, 70vw); text-align: center; font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: #d9b2ff; }
-.cyw-boss .cyw-bar span { background: linear-gradient(90deg, #8a3fd8, #d27bff); }
-.cyw-cross { position: absolute; left: 50%; top: 46%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 2px solid rgba(159, 216, 255, 0.8); box-shadow: 0 0 8px rgba(63, 210, 255, 0.7); }
+.cyw-leave::after { content: ''; position: absolute; z-index: -1; /* (under its neighbour: where it reaches past the gap, the Menu keeps its own edge, so a tap on the Menu never leaves) */ left: 50%; top: 50%; width: max(100%, var(--touch-action)); height: var(--touch-action); transform: translate(-50%, -50%); }
+.cyw-map .hud-minimap-disc { border-color: var(--hud-line); }
+.cyw-map .hud-minimap-caption { font: 600 0.7rem/1.3 var(--hud-face); letter-spacing: 0.12em; text-transform: uppercase; color: #c8d6ea; }
+/* the foot: his health, boost and energon on the left (the kit's vitals),
+   whoever is speaking and the prompt in the middle */
+.cyw-hud .hud-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 12px; }
+/* (the kit's flight cluster turns its vitals into a narrow block against the map on touch: a world places its own, so here it stays the same named block at the foot) */
+.cyw-vitals { position: static; justify-self: start; width: min(240px, 100%); padding: 8px 10px; gap: 4px; }
+.cyw-vitals > .hud-line { flex-direction: row; justify-content: space-between; align-items: baseline; }
+.cyw-vitals .hud-label { display: inline; }
+.cyw-vitals .hud-label { font: 600 0.7rem/1.2 var(--hud-face); }
+.cyw-vitals b { font: 700 0.9rem/1 var(--hud-num-face); font-variant-numeric: tabular-nums; color: #eef4ff; }
+.cyw-vitals .hud-bar { height: 8px; }
+.cyw-boost > span { background: linear-gradient(90deg, #3fd2ff, #9ff0ff); }
+.cyw-energon b { color: var(--cyw-edge); }
+.cyw-say { display: grid; justify-items: center; gap: 8px; max-width: min(560px, 100%); }
+.cyw-say:empty { display: none; }
+.cyw-talk { padding: 12px 16px; border-radius: 12px; background: var(--hud-glass); border: 1px solid var(--hud-line); font: 400 0.95rem/1.5 var(--font-sans); }
+.cyw-talk p { margin: 0; }
+.cyw-talk-name { font: 700 0.72rem/1.2 var(--hud-face); letter-spacing: 0.18em; text-transform: uppercase; color: var(--cyw-edge); margin-bottom: 3px; }
+.cyw-prompt { gap: 8px; padding: 7px 14px; border-radius: 8px; background: var(--hud-glass); font: 400 0.82rem/1.3 var(--font-sans); color: #ffd9a0; border: 1px solid rgba(255, 176, 58, 0.35); box-shadow: none; white-space: nowrap; } /* (not pressed: the frame lets touches through, and on touch the Use button does it) */
+.cyw-prompt .hud-prompt-key { color: #ffb03a; } /* (the house HUD cap, src/index.css, in amber) */
+/* over the middle */
+.cyw-cross { position: absolute; left: 50%; top: 46%; /* (rules.js's CROSS says where this is to the guns) */ width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 2px solid rgba(159, 216, 255, 0.8); box-shadow: 0 0 8px rgba(63, 210, 255, 0.7); }
 .cyw-cross.cyw-hitmark { animation: cyw-hitmark 0.18s ease-out; }
 @keyframes cyw-hitmark { 0% { transform: scale(1.6) rotate(45deg); border-color: #fff; box-shadow: 0 0 14px #fff; } 100% { transform: none; } }
 .cyw-hurt { position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 120px 30px rgba(255, 40, 30, 0.75); }
 .cyw-hurt.cyw-hurt-on { animation: cyw-hurt 0.45s ease-out; }
 @keyframes cyw-hurt { 0% { opacity: 1; } 100% { opacity: 0; } }
-.cyw-prompt { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); gap: 8px; padding: 7px 14px; border-radius: 8px; background: rgba(5, 9, 18, 0.82); font: 400 0.78rem/1.3 var(--hud-face); letter-spacing: 0.08em; color: #ffd9a0; border: 1px solid rgba(255, 176, 58, 0.35); box-shadow: none; white-space: nowrap; } /* (not pressed: the HUD lets touches through, and on a phone the Use button does it) */
-.cyw-prompt .hud-prompt-key { color: #ffb03a; } /* (the house HUD cap, src/index.css, in amber) */
-.cyw-talk { position: absolute; left: 50%; bottom: 168px; transform: translateX(-50%); width: min(560px, 88%); padding: 12px 16px; border-radius: 12px; background: rgba(5, 9, 18, 0.82); border: 1px solid rgba(127, 216, 255, 0.25); font-family: var(--font-sans); font-size: 0.95rem; line-height: 1.5; }
-.cyw-talk-name { font-family: 'Orbitron', ui-sans-serif; font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: #7fd8ff; margin-bottom: 3px; }
-.cyw-toast { top: 112px; /* (the kit's top centre, under the compass and the boss's bar) */ padding: 12px 16px; border: 1px solid rgba(255, 176, 58, 0.35); border-radius: 12px; background: rgba(5, 9, 18, 0.88); font: 400 0.85rem/1.45 var(--font-sans); animation-duration: 3.2s; }
+.cyw-toast { top: var(--cyw-under, var(--hud-under)); padding: 12px 16px; border: 1px solid rgba(255, 176, 58, 0.35); border-radius: 12px; background: var(--hud-glass-hi); font: 400 0.85rem/1.45 var(--font-sans); animation-duration: 3.2s; }
 .cyw-toast-long { animation-duration: 5.2s; } /* (a mission done stays up longer) */
 .cyw-toast > span { display: block; }
-.cyw-toast-title { font-family: 'Orbitron', ui-sans-serif; font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: #ffb03a; }
+.cyw-toast-title { font: 700 0.8rem/1.3 var(--hud-face); letter-spacing: 0.12em; text-transform: uppercase; color: #ffb03a; }
 .cyw-down { position: absolute; inset: 0; display: grid; place-content: center; font-size: 2.4rem; letter-spacing: 0.3em; text-transform: uppercase; color: #ff6b6b; background: radial-gradient(60% 50% at 50% 50%, rgba(120, 0, 0, 0.25), rgba(40, 0, 0, 0.55)); }
-.cyw-list { position: absolute; right: 20px; top: 110px; z-index: 2; /* (over the phone's look pad) */ width: min(360px, 86vw); padding: 14px 16px; border-radius: 14px; background: rgba(5, 9, 18, 0.9); border: 1px solid rgba(127, 216, 255, 0.25); }
-.cyw-list-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -10px -12px 4px 0; }
-.cyw-list-title { font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; color: #7fd8ff; }
-/* its close: the ×, 44 px to hit, with the key that also shuts it */
-.cyw-list-close { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px; padding: 0 8px; border: 0; border-radius: 10px; background: none; color: #c8d6ea; font-size: 1.4rem; line-height: 1; cursor: pointer; }
-.cyw-list-close:hover, .cyw-list-close:focus-visible { background: rgba(127, 216, 255, 0.12); color: #fff; outline: none; }
-.cyw-list-close span { font-family: var(--font-sans); font-weight: 300; } /* (Orbitron draws × as an x) */
-.cyw-list-close .hud-cap { color: #7fd8ff; } /* (the house HUD cap, src/index.css, in cyan) */
-.cyw-list ul { display: grid; gap: 6px; margin-bottom: 4px; font-family: var(--font-sans); font-size: 0.88rem; }
-.cyw-list li { display: flex; justify-content: space-between; gap: 10px; }
-.cyw-list li[data-state='done'] span:first-child { color: #7dffa8; text-decoration: line-through; }
-.cyw-list li[data-state='active'] span:first-child { color: #ffb03a; }
-.cyw-list-place { color: #8aa0bd; font-size: 0.78rem; }
+/* the missions (the kit's list): the one being played in amber */
+.cyw-list .hud-list-head { font-size: 0.85rem; letter-spacing: 0.2em; text-transform: uppercase; color: var(--cyw-edge); }
+.cyw-list .hud-list-name, .cyw-list .hud-list-sub, .cyw-list .hud-list-flavour { font-family: var(--font-sans); }
+.cyw-list li[data-next] .hud-list-name { color: var(--hud-accent); }
 .cyw-fade { position: absolute; inset: 0; animation: cyw-fade 0.65s ease-in forwards; pointer-events: none; }
 .cyw-fade-space { background: radial-gradient(circle at 50% 50%, #e8fbff 0%, #3fd2ff 25%, #0a2a4a 60%, #02050a 100%); }
 .cyw-fade-ground { background: radial-gradient(circle at 50% 50%, #f2fff4 0%, #5dff9a 25%, #0a3a1e 60%, #020a05 100%); }
 @keyframes cyw-fade { from { opacity: 0; } to { opacity: 1; } }
 
-.cyw-touch { position: absolute; inset: 0; pointer-events: none; }
-.cyw-stick { position: absolute; left: calc(18px + env(safe-area-inset-left)); bottom: calc(60px + env(safe-area-inset-bottom)); width: 140px; height: 140px; border-radius: 50%; border: 2px solid rgba(127, 216, 255, 0.35); background: rgba(5, 9, 18, 0.25); pointer-events: auto; touch-action: none; }
+/* a phone's or a tablet's thumbs: the look pad is the right of the screen,
+   under the frame (whose buttons take their own touches first); the stick
+   and the buttons are the frame's thumbs row, the foot over them */
+.cyw-lookpad { position: absolute; inset: 0 0 0 50%; z-index: 1; touch-action: none; }
+.cyw-hud .hud-thumbs { padding-right: var(--hud-pad-r); } /* (the guide's ? is hidden while playing, below: its corner is the buttons') */
+.cyw-stick { width: 132px; height: 132px; border: 2px solid var(--hud-line); background: rgba(5, 9, 18, 0.25); }
 .cyw-stick span { display: none; } /* (Optimus's ring has no knob) */
-.cyw-lookpad { position: absolute; right: 0; top: 18%; bottom: 210px; width: 50%; pointer-events: auto; touch-action: none; }
 /* the buttons, the kit's sizes in Cybertron's cut: Fire the big one where
    the thumb rests, the rest round it, each as wide as its word needs (no
-   label under 0.7 rem). The guide's ? is hidden while playing (below), so
-   the corner is theirs */
-.cyw-buttons { position: absolute; right: var(--hud-pad-r); bottom: var(--hud-pad-b); display: grid; grid-template-areas: 'tr us ju' '. bo fi'; align-items: end; justify-items: end; gap: 8px; pointer-events: auto; }
-.cyw-buttons .hud-touch-btn { width: auto; min-width: var(--touch-secondary); height: var(--touch-secondary); padding: 0 12px; border-radius: 14px; border: 1px solid rgba(127, 216, 255, 0.35); background: rgba(5, 9, 18, 0.78); color: #e9f1ff; font: 700 0.7rem/1 var(--hud-face); letter-spacing: 0.04em; white-space: nowrap; }
-.cyw-buttons .hud-touch-btn:active { border-color: #7fd8ff; background: rgba(63, 210, 255, 0.3); color: #fff; }
+   label under 0.7 rem) */
+.cyw-buttons { display: grid; grid-template-areas: 'tr us ju' '. bo fi'; align-items: end; justify-items: end; gap: 8px; }
+.cyw-buttons .hud-touch-btn { width: auto; min-width: var(--touch-secondary); height: var(--touch-secondary); padding: 0 12px; border-radius: 14px; border: 1px solid var(--hud-line); background: rgba(5, 9, 18, 0.78); color: #e9f1ff; font: 700 0.7rem/1 var(--hud-face); letter-spacing: 0.04em; white-space: nowrap; }
+.cyw-buttons .hud-touch-btn:active { border-color: var(--cyw-edge); background: rgba(63, 210, 255, 0.3); color: #fff; }
 .cyw-buttons .cyw-fire { grid-area: fi; min-width: var(--touch-action); height: var(--touch-action); border-color: rgba(255, 90, 74, 0.6); font-size: 0.78rem; }
 .cyw-transform { grid-area: tr; }
 .cyw-use { grid-area: us; }
@@ -118,32 +135,29 @@
   :root[data-playing='cybertron'] .site-nav { visibility: hidden; }
   :root[data-playing='cybertron'] .cyw-host { z-index: 60; } /* (the page's wrapper, over what comes after it) */
   .cyw[data-playing] { position: fixed; inset: 0; z-index: 60; height: 100svh; min-height: 0; margin: 0; }
-  .cyw[data-playing] .cyw-mission { top: calc(10px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); }
-  .cyw[data-playing] .cyw-tools { top: calc(10px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); }
-  .cyw[data-playing] .cyw-bars { bottom: calc(14px + env(safe-area-inset-bottom)); left: calc(18px + env(safe-area-inset-left)); }
+}
+/* a narrow screen: the foot in one column, whoever is speaking over his health */
+@media (max-width: 639px) {
+  .cyw-keys { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cyw-hud .hud-foot { grid-template-columns: minmax(0, 1fr); }
+  .cyw-say { order: -1; justify-self: center; }
+  .cyw-vitals { width: min(190px, 100%); }
+  .cyw-plate { padding: 8px 10px; }
+  .cyw-plate-text { font-size: 0.86rem; }
 }
 /* a phone held upright: the buttons in two columns, clear of the stick */
 @media (pointer: coarse) and (max-width: 440px) {
   .cyw-buttons { grid-template-areas: 'tr tr' 'us ju' 'bo fi'; }
 }
-/* a phone on its side: everything a little nearer the edges */
-@media (pointer: coarse) and (max-height: 500px) {
-  .cyw-stick { bottom: calc(34px + env(safe-area-inset-bottom)); width: 120px; height: 120px; }
+/* a phone on its side: a smaller ring, and his health beside the stick, not over it */
+@media (pointer: coarse) and (max-height: 520px) {
+  .cyw-stick { width: 112px; height: 112px; }
   .cyw-buttons { gap: 6px; }
-  .cyw-prompt { bottom: 96px; }
-  .cyw-talk { bottom: 140px; }
-  .cyw-boss { top: 52px; }
-  .cyw-toast { top: 88px; }
-}
-@media (max-width: 640px) {
-  .cyw-keys { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .cyw-mission { left: 10px; top: 10px; max-width: 70%; }
-  .cyw-tools { right: 10px; top: 10px; flex-direction: column-reverse; align-items: flex-end; } /* (stacked: the mission's plate has the width) */
-  .cyw-list { top: calc(152px + env(safe-area-inset-top)); } /* (under that stack: the energon, the way out and the Menu) */
-  /* the boss's bar and the toast, under that stack too (centred, they'd run across the way out and the Menu) */
-  .cyw-boss { top: calc(146px + env(safe-area-inset-top)); }
-  .cyw-toast { top: calc(186px + env(safe-area-inset-top)); }
+  .cyw-hud[data-touch] .hud-foot { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .cyw-hud[data-touch] .cyw-vitals { justify-self: center; width: 180px; }
+  .cyw-hud[data-touch] .cyw-say { order: -1; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cyw-spinner, .cyw-toast, .cyw-fade, .cyw-cross.cyw-hitmark, .cyw-hurt.cyw-hurt-on { animation: none; }
+  .cyw-arrow { transition: none; }
 }
