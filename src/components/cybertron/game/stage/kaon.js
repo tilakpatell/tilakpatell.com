@@ -269,7 +269,7 @@ export async function buildStage(area, { tier = 'high' } = {}) {
     group.add(m);
   }
   // the lamps' heads, red
-  const tops = new THREE.InstancedMesh(keep(new THREE.OctahedronGeometry(1.1, 0)), keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(RED).multiplyScalar(3), toneMapped: false })), posts.length);
+  const tops = new THREE.InstancedMesh(keep(new THREE.IcosahedronGeometry(1.1, 2)), keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(RED).multiplyScalar(3), toneMapped: false })), posts.length);
   posts.forEach(([x, z], k) => tops.setMatrixAt(k, new THREE.Matrix4().makeTranslation(x, 15, z)));
   group.add(tops);
 
