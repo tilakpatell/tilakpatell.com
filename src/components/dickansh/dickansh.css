@@ -735,3 +735,79 @@
   font-size: 0.78rem;
   opacity: 0.8;
 }
+
+/* the menu's To do: an achievement a row, where it's earned, and its way there */
+.dk-todo {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dk-todo-row {
+  display: grid;
+  grid-template-columns: 1.6rem minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 6px 6px 10px;
+  border: 1px solid rgb(232 180 76 / 0.22);
+  border-radius: 6px;
+  background: var(--pause-slot);
+  color: var(--dk-cream);
+}
+.dk-todo-row[data-got] {
+  border-color: rgb(232 180 76 / 0.7);
+  background: rgb(232 180 76 / 0.1);
+}
+.dk-todo-words strong {
+  display: block;
+  font-weight: 600;
+  font-size: 0.92rem;
+  line-height: 1.3;
+}
+.dk-todo-words small {
+  display: block;
+  margin-top: 2px;
+  color: var(--pause-muted);
+  font-size: 0.78rem;
+}
+.dk-todo-go {
+  min-width: 44px;
+  min-height: 36px;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--dk-gold-hi);
+  border-radius: 999px;
+  background: rgb(232 180 76 / 0.16);
+  color: var(--dk-cream);
+  font: 600 0.82rem/1 var(--font-sans, system-ui, sans-serif);
+  cursor: pointer;
+}
+.dk-todo-go:hover:not(:disabled) {
+  background: linear-gradient(180deg, #f6cf72, #c48a2a);
+  color: #2a1204;
+}
+.dk-todo-go:disabled {
+  border-color: rgb(232 180 76 / 0.3);
+  color: var(--pause-muted);
+  cursor: default;
+}
+.dk-todo-go:focus-visible {
+  outline: 2px solid var(--dk-gold-hi);
+  outline-offset: 3px;
+}
+@media (pointer: coarse) {
+  .dk-todo-go {
+    min-height: 44px;
+  }
+}
+/* the party's places in the menu: each its colour's dot, as on the party's rail */
+.dk-menu-dot {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-right: 0.5rem;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 8px var(--c);
+  vertical-align: 0.05em;
+}
