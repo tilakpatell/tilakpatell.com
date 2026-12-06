@@ -269,6 +269,27 @@ export const MARKET = {
   // the trade log's tip under a good: the best a station you've docked at pays now (market/tips.js)
   tip: ({ sell, label, d, pocket }) => `${credits(sell)} at ${label ?? 'a station you know'}${pocket ? `, in ${POCKET_NAME[pocket] ?? 'another universe'}` : d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`}`,
   why: { shop: 'The market’s opening…', unsold: 'They don’t sell that here.', room: 'The hold’s full.', credits: 'Not enough credits.', none: 'Nothing of that to sell.' },
+  // the station's works (market/works.js): its refinery and its workshop
+  works: 'Refinery and workshop',
+  worksNone: 'Nothing aboard they can work here.',
+  recipe: (ins, out) => `${ins} → ${out.toLowerCase()}`,
+  run: (k, fee) => `${k > 1 ? `Make ${k}` : 'Make one'} · ${credits(fee)}`,
+  ran: (k, out, paid) => `Made ${k} ${out.toLowerCase()}${paid ? ` for ${credits(paid)}` : ''}.`,
+  worksWhy: { shop: 'The works are opening…', unrun: 'They don’t run that here.', goods: 'Not enough aboard for a batch.', credits: 'Not enough credits for the fee.' },
+  makes: (names) => `Makes ${names.map((x) => x.toLowerCase()).join(', ')}`,
+};
+
+// the Cargo tab's hold (menu/CargoTab.jsx; market/manifest.js's rows)
+export const CARGO_TAB = {
+  empty: 'Nothing in the hold. What you mine, salvage and buy to trade is kept here, and a station’s works make it into more.',
+  worth: (n) => `worth ${credits(n)}`,
+  fill: (used, room) => `${used} of ${room} units of room used`,
+  base: (n) => `${credits(n)} a unit`,
+  best: ({ sell, label }) => `${credits(sell)} at ${label ?? 'a station you know'}`,
+  makes: (names) => `Makes ${names.map((x) => x.toLowerCase()).join(', ')} at a station’s works`,
+  patch: (pct, mends) => `Patch the hull · ${pct}% worn, −${mends}%`,
+  sound: 'Hull sound: kept for when it’s worn',
+  patched: (pct) => (pct > 0 ? `Patched: the hull’s ${pct}% worn now.` : 'Patched: the hull’s sound again.'),
 };
 
 // the hold (market/): what mining and salvage put in it, and when there's no room

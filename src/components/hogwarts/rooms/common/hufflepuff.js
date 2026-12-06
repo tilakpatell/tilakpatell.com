@@ -149,10 +149,12 @@ export default commonRoom({
   dorm: { at: [-OUT - 0.9, 0], to: 'hufflepuffDorm', name: 'A round door, to the dormitory' },
   boardAt: [2.4, R - 1.3],
   ghostPath: [[-3, 0], [0, 3], [3, 0], [0, -3]],
-  light: { hemi: [0xffe6b0, 0x3a2a14, 0.8], points: [[0, 1.0, -OUT + 1.2, 0xff9a4a, 4], [0, 2.6, 0, 0xffd090, 6], [OUT, 2.2, 0, 0xffc070, 4], [-OUT, 2.2, 0, 0xffc070, 4], [0, 2.4, 3.5, 0xfff0c8, 4]] },
+  // (warm and earthy, but the warm the lamps' and the hearth's, not the plaster's: their light toned half way toward
+  // white, the bounce off the flags and the shade an earthen grey, not brown)
+  light: { tone: 0.55, hemi: [0xffe6b0, 0x34302a, 0.8], points: [[0, 1.0, -OUT + 1.2, 0xff9a4a, 3], [0, 2.6, 0, 0xffd090, 6], [OUT, 2.2, 0, 0xffc070, 4], [-OUT, 2.2, 0, 0xffc070, 4], [0, 2.4, 3.5, 0xfff0c8, 4]] },
   full: 1.1,
   exposure: 1.6,
-  shade: 0x3a2814,
+  shade: 0x2e2a22,
   poses: {
     room: { at: [0, 1.5, R - 1.4], look: [0, 1.4, -OUT] },
     helga: { at: [0, 1.6, -3.2], look: [0, 2.2, -OUT - 2] },
