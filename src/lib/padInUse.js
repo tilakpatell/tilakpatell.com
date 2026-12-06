@@ -7,7 +7,7 @@
 //   PAD_CAPS: what each of the ship's controls is called on a standard pad
 //   (universe/controls.js's padAxes and PAD_PRESSES say what each does)
 
-export const PAD_CAPS = Object.freeze({ throttle: 'LS', nose: 'RS', boost: 'A', fire: 'RT', brake: 'LT', act: 'X', prevTarget: 'LB', nextTarget: 'RB', weapon: 'Y', power: 'B', jump: '↑', scan: '↓', seat: '←', map: '→', menu: 'Start', jettison: 'View' });
+export const PAD_CAPS = Object.freeze({ throttle: 'LS', nose: 'RS', boost: 'A', fire: 'RT', brake: 'LT', act: 'X', prevTarget: 'LB', nextTarget: 'RB', weapon: 'Y', power: 'B', jump: '↑', scan: '↓', seat: '←', map: '→', menu: 'Start', jettison: 'View', home: '↓' });
 
 let on = false;
 const listeners = new Set();
