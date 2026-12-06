@@ -500,11 +500,22 @@ try {
         const said1 = await answer(page);
         check(said1.ok && /^Sold 1 food for/.test(said1.text), `${size.name}: a Sell's answer is on its own row, on top, on no button (${said1.why}): “${said1.text}”`);
         await page.screenshot({ path: join(OUT, `answer-${size.name}.png`) });
-        await page.waitForTimeout(4500);
+        await until(page, () => !document.querySelector('.universe-market-answer'), null, 10000);
         const y2 = await nextY();
-        const gone = await page.locator('.universe-market-answer').count();
         check(y0 !== null && y0 === y1 && y1 === y2, `${size.name}: the next row’s buttons don’t move as the answer comes and goes (${y0}, ${y1}, ${y2})`);
-        check(gone === 0, `${size.name}: the answer goes after its seconds`);
+        // (its four seconds, timed in the page: a press, and the frames till the answer's gone; the check's own round trips,
+        // slow on a software renderer, kept out of it)
+        const lasted = await page.evaluate(
+          () =>
+            new Promise((done) => {
+              const btn = [...document.querySelectorAll('.universe-market-rows li[data-good="food"] button')].find((b) => /^Sell ·/.test(b.textContent));
+              const t0 = performance.now();
+              btn.click();
+              const tick = () => (document.querySelector('.universe-market-answer') && performance.now() - t0 < 10000 ? requestAnimationFrame(tick) : done(performance.now() - t0));
+              setTimeout(tick, 100);
+            }),
+        );
+        check(lasted >= 3900 && lasted <= 5500, `${size.name}: the answer goes after its four seconds (${(lasted / 1000).toFixed(2)} s, timed in the page)`);
         // (a newer answer in an older one's stead: two presses, one answer, the second's words)
         await foodRow.locator('button', { hasText: /^Sell ·/ }).click();
         await page.waitForTimeout(150);
@@ -513,9 +524,11 @@ try {
         const ones = await page.locator('.universe-market-answer').count();
         check(ones === 1, `${size.name}: a newer answer stands in the older one's stead (${ones} said)`);
         // (the last of a good sold, its row gone: the answer's said at the row now where it was, still in view)
-        await page.evaluate(() => {
+        const spiceN = await page.evaluate(() => {
           const d = window.__universeDebug;
-          d.market().hold('rv', d.state.core.hold).add('spice', 3, { sector: [0, 0, 0], pocket: 'starwars' });
+          const h = d.market().hold('rv', d.state.core.hold);
+          h.add('spice', 3, { sector: [0, 0, 0], pocket: 'starwars' });
+          return h.count('spice');
         });
         const spiceRow = market.locator('.universe-market-rows li[data-good="spice"]');
         await spiceRow.waitFor({ timeout: 5000 }).catch(() => {});
@@ -525,7 +538,7 @@ try {
         await page.waitForTimeout(300);
         const lastGone = await spiceRow.count();
         const said2 = await answer(page);
-        check(lastGone === 0 && said2.ok && /^Sold 3 spice for/.test(said2.text), `${size.name}: the last spice sold, its row gone, the answer still in view (${said2.why}): “${said2.text}”`);
+        check(lastGone === 0 && said2.ok && new RegExp(`^Sold ${spiceN} spice for`).test(said2.text), `${size.name}: the last spice sold, its row gone, the answer still in view (${said2.why}): “${said2.text}”`);
         await page.screenshot({ path: join(OUT, `answer-${size.name}-last.png`) });
         await page.waitForTimeout(4200);
         // (this hour's order at the exchange, from the Cargo tab's panel of orders at the stations you know: taken there,
