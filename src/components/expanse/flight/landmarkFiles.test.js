@@ -8,6 +8,7 @@ import { WORLD_MB } from '../../worlds/worlds';
 import { PACK } from './pack';
 import { landmarkFiles } from './landmarkFiles';
 import { MODELLED, wonderUrl } from './wonderModels';
+import { globRe } from '../../../../scripts/pack-check.mjs';
 
 const pub = (u) => new URL(`../../../../public${u}`, import.meta.url);
 const kits = Object.fromEntries(['naturemega', 'space'].map((p) => [p, JSON.parse(readFileSync(pub(`/kit/${p}/index.json`), 'utf8'))]));
@@ -32,8 +33,7 @@ describe('landmarkFiles', () => {
   });
 
   it('lists the wonders’ models in the install’s pack', () => {
-    const listed = new Set(PACK.urls);
-    for (const kind of MODELLED) expect(listed.has(wonderUrl(kind)), kind).toBe(true);
+    for (const kind of MODELLED) expect(PACK.globs.some((g) => globRe(g).test(wonderUrl(kind))), kind).toBe(true);
     expect(mb(MODELLED.map(wonderUrl))).toBeLessThan(BASE_MB - 4.5);
   });
 

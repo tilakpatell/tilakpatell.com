@@ -610,7 +610,7 @@ export function createTrench3D(canvas, { onLost, onSlow } = {}) {
   // galaxy/models.js), each in place of its built hull once it comes: its
   // shaders made first, a copy a ship, sharing its geometry; the low tier
   // takes the far copies
-  const far = device().tier === 'low' ? 'lod/' : '';
+  const far = device().tier === 'low';
   const swapTies = (url, ships) =>
     loadGltfFile(url)
       .then(async ({ scene: model }) => {
@@ -621,8 +621,8 @@ export function createTrench3D(canvas, { onLost, onSlow } = {}) {
         for (const t of ships) mountTie(t, model.clone());
       })
       .catch(() => {}); // the built ones stay
-  swapTies(`/models/galaxy/${far}tie.glb`, [...ties, ...wingmen]);
-  swapTies(`/models/galaxy/${far}tieadvanced.glb`, [vaderShip]);
+  swapTies(far ? '/models/galaxy/lod/tie.glb' : '/models/galaxy/tie.glb', [...ties, ...wingmen]);
+  swapTies(far ? '/models/galaxy/lod/tieadvanced.glb' : '/models/galaxy/tieadvanced.glb', [vaderShip]);
   let tieLife = createTieLife();
   let run = null; // the run drawn last, and its time then
   let runT = 0;
