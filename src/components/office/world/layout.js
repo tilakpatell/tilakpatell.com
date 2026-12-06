@@ -377,7 +377,7 @@ export const spot = (id) => SPOTS.find((s) => s.id === id);
 // Things to look at (E): a line each.
 export const THINGS = [
   { id: 'mug', ...P(258, 62), r: 1.4, name: 'Michael’s mug', line: 'WORLD’S BEST BOSS. He bought it himself, at Spencer Gifts. He’s very proud of it.' },
-  { id: 'painting', ...P(146, 210), r: 1.2, name: 'Pam’s watercolour', line: 'Pam’s painting of the building. Michael bought it for the office, and hung it where the clients can see.' },
+  { id: 'painting', ...P(146, 222), r: 1.2, name: 'Pam’s watercolour', line: 'Pam’s painting of the building. Michael bought it for the office, and hung it where the clients can see.' },
   { id: 'copier', ...P(489, 152), r: 1.1, name: 'The copier', line: 'Jammed. There’s a note on it in Dwight’s hand: “Do NOT touch. — Assistant Regional Manager.”' },
   { id: 'vending', ...P(838, 46), r: 1.2, name: 'The vending machine', line: 'You put a dollar in. The granola bar hangs on its coil, as it always does. Kevin has a technique for this.' },
   { id: 'cooler', ...P(160, 128), r: 1.1, name: 'The water cooler', line: 'Where the office talks about everyone who isn’t at the water cooler.' },
