@@ -10,8 +10,10 @@
 // the rocks in them. At super speed a frame's way is a thousand units long,
 // so the rocks it passes between frames are still found.
 //
-// What a hit does depends on how fast it was going: at the boost or under,
-// a bump; above it (the pulse drive, super speed), the shields take it, more
+// What a hit does depends on how fast it was going and how big the rock is:
+// at the boost or under, a rock about the ship's size or smaller breaks with
+// a bump and a bigger one is glanced off (the scene's rockMeet, so a belt is
+// threaded, not walled); above it (the pulse drive, super speed), the shields take it, more
 // the faster and the bigger the rock (rockDamage), and the ship's knocked
 // back under the pulse drive.
 //
@@ -29,6 +31,7 @@ export const ROCK_HIT = {
   cool: 0.35, // seconds after a hit before another counts
   gone: 60, // seconds a smashed rock is gone for
   slow: 0.3, // the share of its speed the ship keeps after a hit
+  breaks: 0.3, // a rock smaller than this (its radius; the ship's about as long) breaks as the ship meets it at the boost or under, as every rock once did; bigger, the ship glances off it (handling.js's glanceShip)
 };
 
 // how far past a rock's own radius a grid looks for it (a quarter cell, the

@@ -1,9 +1,11 @@
 /* global window, document */
 // The page scripts/planet-look-sheet.mjs drives: one body at a time, built
 // from a planet's look as the universe builds it (galaxy/bodies.js), lit from
-// the upper left and drawn once. window.__LOOKS__.show(row, moon) draws it.
+// the upper left and drawn once. window.__LOOKS__.show(row, moon, { tier, night, canon }) draws
+// it: at a tier, lit from behind for its night side, `near` radii out, or a galaxy world's own
+// look by name (canon).
 import * as THREE from 'three';
-import { buildBody } from '../../src/components/galaxy/bodies.js';
+import { LOOKS, buildBody } from '../../src/components/galaxy/bodies.js';
 import { planetLook } from '../../src/lib/space/planetLook.js';
 
 const W = window.innerWidth;
@@ -19,18 +21,20 @@ let body = null;
 
 window.__LOOKS__ = {
   ready: true,
-  show(row, moon = false) {
+  show(row, moon = false, { tier = 'high', night = false, canon = null, near = 0 } = {}) {
     if (body) {
       scene.remove(body.group);
       body.dispose?.();
     }
     const r = moon ? 6 : 40;
-    body = buildBody(planetLook(row), { r, tier: 'high', small: moon });
+    body = buildBody(canon ? LOOKS[canon] : planetLook(row), { r, tier, small: moon });
     scene.add(body.group);
     // (the disc and its air filling the frame: the air's shell reaches past the radius)
-    camera.position.set(0, 0, (r * 1.18) / Math.tan((15 * Math.PI) / 180));
+    // (or `near` radii from its middle, looking at the ground under the camera's line of sight)
+    camera.position.set(0, 0, near > 0 ? r * near : (r * 1.18) / Math.tan((15 * Math.PI) / 180));
     camera.lookAt(0, 0, 0);
-    body.setSuns?.([sun]);
+    // (from behind and a little aside: most of the disc its night side, the terminator in view)
+    body.setSuns?.([night ? { dir: new THREE.Vector3(0.85, 0.2, -0.5).normalize(), color: sun.color } : sun]);
     body.setDetail?.(1);
     body.update(12.3, camera, 0);
     renderer.render(scene, camera);
