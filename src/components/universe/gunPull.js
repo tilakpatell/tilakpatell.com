@@ -7,16 +7,24 @@
 // before the mouth), not after the ship is already through. Past the mouth it
 // sinks into the goo (SINK) and stops there, the camera still on this side,
 // so nothing of the far side of the plane shows before the jump's flash.
+// However far off the mouth is (a portal opened ahead of a ship on the pulse
+// drive is hundreds of units out), the run in (runIn) has the ship at the
+// DOORSTEP, the mouth as tall as the view, as the page's jump starts: it took
+// the screen with goo while the 3D portal was still a speck (2026-12-06).
 //
 // gunCatch(ship, spot, age) → whether the open portal takes the ship now
 // gunPull(ship, spot) → a path: { from, c1, c2, to, normal, distance, time, initial, ship }
 // gunPullAt(path, t) → the ship t seconds along it (on into the goo past `time`)
 // pullHand(path) → the seconds along it the page's jump starts at
 // sinkAt(over, speed) → how far past a mouth a ship going in at `speed` is `over` seconds on
+// runIn(distance, time, initial, hand?) → a run in to a mouth `distance` off in `time` seconds from
+//   `initial` speed, at the DOORSTEP `hand` seconds short of it (HAND: the page's jump starting)
+// runAt(run, t) → { s, v }: how far along it and how fast, t seconds on (at the mouth past `time`)
 
 import { T } from '../hyperspace3d/timeline';
 import { CROSS, GUN, gunOpen } from './gunPortal';
 import { headingTo, noseOf } from './ship';
+import { CHASE, FOV, chaseDepth } from './flight';
 
 export const PULL = {
   reach: 1.3, // how far out it takes a ship, in ships' flying time to where the gun would open one (so the shot's own portal does)
@@ -35,6 +43,45 @@ export const SINK = 0.55;
 // the page's jump starts this many seconds before the mouth (its goo
 // filling the view at CROSS.from, its flash at T.jump)
 export const HAND = (T.jump - CROSS.from) / 1000;
+
+// Where the ship is as the page's jump starts: the page's portal is as tall
+// as the view then (jumps/timing.js's portalAt at CROSS.from), so the 3D one
+// has to be too, its radius filling half the view from the chase camera
+// (going about half a boost there: flight.js's chaseDist). About 2.5 units
+// out: the run up to it can be hundreds.
+export const DOORSTEP = GUN.r / Math.tan((FOV * Math.PI) / 360) - chaseDepth(CHASE.dist + CHASE.speed / 2);
+
+// the run in: as fast as it takes over the run up to the doorstep (a cubic
+// from its own speed, at most LEAD times the run's mean so it never
+// overshoots), then over the last `hand` seconds gathering speed from SLOW
+// to FAST times that stretch's mean, into the mouth
+const LEAD = 2.2;
+const SLOW = 0.8;
+const FAST = 1.2;
+export function runIn(distance, time, initial, hand = HAND) {
+  const d = Math.max(0, distance);
+  const h = Math.min(hand, time);
+  // (a mouth nearer than the doorstep: the last stretch is its share of it at an even pace)
+  const door = time > 0 ? Math.min(DOORSTEP, (d * h) / time) : d;
+  const run = time - h;
+  const far = d - door;
+  const mean = h > 0 ? door / h : 0;
+  const v0 = Math.max(0, Math.min(initial || 0, run > 0 ? (LEAD * far) / run : 0));
+  return { distance: d, time, run, far, hand: h, v0, slow: SLOW * mean, end: FAST * mean };
+}
+export function runAt(r, t) {
+  if (t <= 0) return { s: 0, v: r.v0 };
+  if (t >= r.time) return { s: r.distance, v: r.end };
+  if (t < r.run) {
+    // (Hermite's cubic from 0 at v0 to `far` at `slow`)
+    const u = t / r.run;
+    const s = (u ** 3 - 2 * u * u + u) * r.v0 * r.run + (3 * u * u - 2 * u ** 3) * r.far + (u ** 3 - u * u) * r.slow * r.run;
+    const v = (3 * u * u - 4 * u + 1) * r.v0 + ((6 * u - 6 * u * u) * r.far) / r.run + (3 * u * u - 2 * u) * r.slow;
+    return { s, v };
+  }
+  const k = t - r.run;
+  return { s: r.far + r.slow * k + ((r.end - r.slow) * k * k) / (2 * r.hand), v: r.slow + ((r.end - r.slow) * k) / r.hand };
+}
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -76,7 +123,7 @@ export function gunPull(ship, spot) {
   const k = distance / 3;
   const c1 = from.map((v, i) => v + nose[i] * k);
   const c2 = to.map((v, i) => v - spot.normal[i] * k);
-  return { ship, from, c1, c2, to, normal: [...spot.normal], distance, time, initial };
+  return { ship, from, c1, c2, to, normal: [...spot.normal], distance, time, initial, run: runIn(distance, time, initial) };
 }
 
 export const pullHand = (path) => Math.max(0, path.time - HAND);
@@ -95,18 +142,18 @@ function curve(p, u) {
 }
 
 export function gunPullAt(path, t) {
-  const { ship, distance, time, initial, normal, to } = path;
+  const { ship, distance, time, normal, to, run } = path;
   const k = clamp(t / time, 0, 1);
-  // gathering speed: the speed it had, then the rest of the way faster and faster
-  const coast = initial * time;
-  const s = k * (coast + (distance - coast) * k);
-  const end = initial + (2 * (distance - coast)) / time; // (the speed at the mouth)
+  // to the doorstep, then gathering speed into the mouth (runIn)
+  const { s, v } = runAt(run, t);
+  const end = run.end; // (the speed at the mouth)
   let point;
   let dir;
   let speed;
   if (t < time && distance > 1e-6) {
+    // (along the curve by its parameter: near the mouth that's the distance to it, the curve coming in straight)
     ({ point, dir } = curve(path, s / distance));
-    speed = initial + (2 * (distance - coast) * k) / time;
+    speed = v;
   } else {
     // through the mouth, slowing into the goo
     const over = t - time;
