@@ -11,13 +11,17 @@
 //
 // Pure: runs in Node and in a worker; a plan is plain data.
 //
-//   WONDER_KINDS[kind] → { name, float, size: [lo, hi] m, lift: [lo, hi] m (a floater's height
-//     over the ground), glow, families: { family: weight } }
+//   WONDER_KINDS[kind] → { name, float, foot (a standing kind's: the radius it covers, of its
+//     size), size: [lo, hi] m, lift: [lo, hi] m (a floater's height over the ground), glow,
+//     families: { family: weight } }
 //   CELL → metres: the grid's cell
 //   hasWonders(spec) → whether a planet has them (a generated one: it has a sky of its own)
 //   wondersOf(spec) → { seed, kinds: [{ kind, colour, glow, scale, perCell }] } | null
 //   wondersIn(plan, i, j) → [{ kind, x, z, yaw, size, lift, tilt, seed }]: cell (i, j)'s, the
 //     same every call
+//   seatOf(w, heightAt, sea = -Infinity) → the height its foot stands at (a floater's: the ground
+//     or the sea under it), or null where it can't stand
+//   SEAT → { sink, slant, ring }: how a standing wonder sits
 //   solidsOf(w) → [{ x, z, y0, y1, r }]: upright cylinders round what can be flown into
 //     (an arch's two legs and its crown, not the gap under it), heights over its foot
 
@@ -27,14 +31,14 @@ export const CELL = 1400;
 
 const ALL = { rock: 1, ice: 1, desert: 1, forest: 1, lava: 1, ocean: 1 };
 export const WONDER_KINDS = {
-  arch: { name: 'A stone arch', float: false, size: [70, 220], glow: false, families: { rock: 3, desert: 4, ice: 1, ocean: 2, lava: 1, forest: 1 } },
-  crystal: { name: 'A crystal grove', float: false, size: [25, 80], glow: true, families: { ice: 4, rock: 2, desert: 1, lava: 1 } },
-  bones: { name: 'The bones of a giant', float: false, size: [90, 240], glow: false, families: { desert: 4, rock: 2, ice: 2, forest: 2, ocean: 1 } },
-  henge: { name: 'A ring of standing stones', float: false, size: [40, 90], glow: false, families: { ...ALL, forest: 3, rock: 2 } },
-  fungus: { name: 'Giant fungi', float: false, size: [18, 55], glow: true, families: { forest: 5, ocean: 2, rock: 1, lava: 1 } },
-  vent: { name: 'A steaming vent', float: false, size: [30, 70], glow: true, families: { lava: 5, ice: 2, rock: 2, ocean: 1 } },
-  needle: { name: 'An obsidian needle', float: false, size: [70, 200], glow: false, families: { lava: 4, rock: 3, ice: 2, desert: 2 } },
-  colonnade: { name: 'Fallen columns', float: false, size: [30, 70], glow: false, families: { desert: 3, rock: 2, forest: 2, ocean: 2 } },
+  arch: { name: 'A stone arch', float: false, foot: 0.55, size: [70, 220], glow: false, families: { rock: 3, desert: 4, ice: 1, ocean: 2, lava: 1, forest: 1 } },
+  crystal: { name: 'A crystal grove', float: false, foot: 0.25, size: [25, 80], glow: true, families: { ice: 4, rock: 2, desert: 1, lava: 1 } },
+  bones: { name: 'The bones of a giant', float: false, foot: 0.6, size: [90, 240], glow: false, families: { desert: 4, rock: 2, ice: 2, forest: 2, ocean: 1 } },
+  henge: { name: 'A ring of standing stones', float: false, foot: 0.45, size: [40, 90], glow: false, families: { ...ALL, forest: 3, rock: 2 } },
+  fungus: { name: 'Giant fungi', float: false, foot: 0.45, size: [18, 55], glow: true, families: { forest: 5, ocean: 2, rock: 1, lava: 1 } },
+  vent: { name: 'A steaming vent', float: false, foot: 0.5, size: [30, 70], glow: true, families: { lava: 5, ice: 2, rock: 2, ocean: 1 } },
+  needle: { name: 'An obsidian needle', float: false, foot: 0.12, size: [70, 200], glow: false, families: { lava: 4, rock: 3, ice: 2, desert: 2 } },
+  colonnade: { name: 'Fallen columns', float: false, foot: 0.5, size: [30, 70], glow: false, families: { desert: 3, rock: 2, forest: 2, ocean: 2 } },
   orb: { name: 'A drifting light', float: true, size: [8, 26], lift: [40, 160], glow: true, families: { ...ALL, gas: 4, ringed: 4, forest: 2 } },
   isle: { name: 'A floating isle', float: true, size: [50, 160], lift: [120, 380], glow: false, families: { ...ALL, gas: 5, ringed: 5, forest: 2, ocean: 3 } },
 };
@@ -147,6 +151,32 @@ export function wondersIn(plan, i, j) {
     }
   }
   return out;
+}
+
+// How a standing wonder sits: on the lowest ground its footprint covers (the middle and `ring`
+// points round at its foot), sunk `sink` of its size, so no edge hangs over a slope; the high
+// side is buried instead. Where the footprint's ground falls more than `slant` of its size the
+// burying would swallow it, and where any of it is in the sea it would stand in water: there it
+// isn't placed at all.
+export const SEAT = { sink: 0.04, slant: 0.25, ring: 8 };
+
+export function seatOf(w, heightAt, sea = -Infinity) {
+  const t = WONDER_KINDS[w.kind];
+  const mid = heightAt(w.x, w.z);
+  if (!Number.isFinite(mid)) return null;
+  if (t.float) return Math.max(mid, sea);
+  let low = mid;
+  let high = mid;
+  const r = t.foot * w.size;
+  for (let k = 0; k < SEAT.ring; k++) {
+    const a = (k / SEAT.ring) * Math.PI * 2;
+    const h = heightAt(w.x + Math.cos(a) * r, w.z + Math.sin(a) * r);
+    if (!Number.isFinite(h)) return null;
+    low = Math.min(low, h);
+    high = Math.max(high, h);
+  }
+  if (low < sea + 1 || high - low > SEAT.slant * w.size) return null;
+  return low - SEAT.sink * w.size;
 }
 
 // what can be hit, as upright cylinders over the wonder's foot (its lift added)

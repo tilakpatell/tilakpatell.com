@@ -10,6 +10,7 @@
 // The patterns themselves are ./raveplan.js's (pure, tested).
 //
 // buildRave(kit, scene, { detail, fx, fire, time }) → { sign, update(dt, t, beat, calm), dispose }
+//   (on low detail the flames' light and the strobe aren't put up: two point lights fewer)
 //   `fx(o)` adds a spark draw (heroset's), `fire(what)` sets off heroset's
 //   own (confetti, glitter, boom), `time` the beams' shared clock
 
@@ -45,17 +46,21 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, time }) {
 
   // the lasers: fans of hair-thin beams from the temple tower's top and the stage
   const laserGeo = beamGeometry(kit, 0.008, 0.07, 70);
+  // (every beam of every laser one instanced draw: its aim its instance's, its colour its tint; off, it's
+  // shrunk to nothing)
+  const perLaser = low ? 4 : 8;
+  const laserMat = beamMaterial(kit, 0xffffff, 2.2, 70, time);
+  const laserRig = new THREE.InstancedMesh(laserGeo, laserMat, LASERS.length * perLaser);
+  laserRig.frustumCulled = false; // (its bounds are the beams', and they swing)
+  for (let k = 0; k < laserRig.count; k++) {
+    laserRig.setMatrixAt(k, OFF);
+    laserRig.setColorAt(k, tint.set(0x000000));
+  }
+  scene.add(laserRig);
   const lasers = LASERS.map((L) => {
     const box = kit.mat('laserBox', { color: 0x0d0d10, roughness: 0.5, metalness: 0.4 });
     kit.add('box', box, { p: L.at, s: [0.5, 0.3, 0.5] });
-    const beams = Array.from({ length: low ? 4 : 8 }, () => {
-      const b = new THREE.Mesh(laserGeo, beamMaterial(kit, L.hex, 2.2, 70, time));
-      b.position.set(...L.at);
-      b.visible = false;
-      scene.add(b);
-      return b;
-    });
-    return { ...L, beams };
+    return { ...L, from: new THREE.Vector3(...L.at) };
   });
 
   // BUSSY CHARIT IN THE HOUSE, on a truss over the tower
@@ -104,7 +109,7 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, time }) {
   const flames = fx(makeFx({ count: n(flameAt.length * 70), kind: 'fountain', shape: 'glow', size: 1.1, from: (i) => flameAt[i % flameAt.length], color: (i) => (i % 3 ? 0xff5a12 : 0xffc23a), additive: true, life: 0.75, rate: 9, glow: 0, seed: 70 }));
   const flameLight = new THREE.PointLight(0xff7a20, 0, 30, 1.5);
   flameLight.position.set(0, 2.5, 17);
-  scene.add(flameLight);
+  if (!low) scene.add(flameLight); // (on low detail the flames glow and light nothing: a light less for every surface)
 
   // chakri: spinning wheels of sparks at the floor's corners, through a drop
   const chakriAt = [
@@ -118,7 +123,7 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, time }) {
   // the strobe, and the light of the drop
   const strobe = new THREE.PointLight(0xffffff, 0, 45, 1.2);
   strobe.position.set(0, 9, 8);
-  scene.add(strobe);
+  if (!low) scene.add(strobe); // (and on low the drop's white is the beams' and the sign's, not a light)
 
   let lastBeat = -1;
   let lastBar = -1;
@@ -126,7 +131,10 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, time }) {
   const colour = new THREE.Color();
   return {
     sign,
-    dispose: () => rig.dispose(),
+    dispose: () => {
+      rig.dispose();
+      laserRig.dispose();
+    },
     update(dt, t, beat, calm = false) {
       if (!beat) return;
       const beatN = Math.floor(beat.beat);
@@ -153,15 +161,21 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, time }) {
       // the lasers: on in the groove and the drop, scanning; a flicker through the build's end; off in a break
       lasers.forEach((L, li) => {
         const set = lasersFor(beat, L, li, t);
-        L.beams.forEach((b, i) => {
+        const on = set.on && !(calm && set.flicker);
+        for (let i = 0; i < perLaser; i++) {
+          const k = li * perLaser + i;
+          if (!on) {
+            laserRig.setMatrixAt(k, OFF);
+            continue;
+          }
           const d = set.dirs[i % set.dirs.length];
-          b.visible = set.on && !(calm && set.flicker);
-          if (!b.visible) return;
-          b.quaternion.setFromUnitVectors(DOWN, AIM.set(d.x, d.y, d.z));
-          b.material.uniforms.color.value.setHex(set.hex[i % set.hex.length]);
-          b.material.uniforms.strength.value = 1.6 + hit * 1.4;
-        });
+          laserRig.setMatrixAt(k, place.compose(L.from, turn.setFromUnitVectors(DOWN, AIM.set(d.x, d.y, d.z)), ONE));
+          laserRig.setColorAt(k, tint.setHex(set.hex[i % set.hex.length]));
+        }
       });
+      laserMat.uniforms.strength.value = 1.6 + hit * 1.4;
+      laserRig.instanceMatrix.needsUpdate = true;
+      if (laserRig.instanceColor) laserRig.instanceColor.needsUpdate = true;
 
       // the sign: dim in the groove, flickering faster through a build, slammed on at the drop
       if (beat.drop && newBar) slam = 0;
@@ -203,3 +217,7 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, time }) {
 
 const DOWN = new THREE.Vector3(0, -1, 0);
 const AIM = new THREE.Vector3();
+const ONE = new THREE.Vector3(1, 1, 1);
+const OFF = new THREE.Matrix4().makeScale(0, 0, 0);
+const place = new THREE.Matrix4();
+const turn = new THREE.Quaternion();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { createKit } from './herokit';
+import { createKit, flatten } from './herokit';
 
 const tris = (mesh) => mesh.geometry.attributes.position.count / 3;
 
@@ -39,6 +39,125 @@ describe('the low strings up close', () => {
     const s = kit.beads([new THREE.Vector3(0, 0, 0)], ['#ff8a00']);
     kit.near(new THREE.Vector3(0, 0, 0));
     expect(tris(s)).toBe(80);
+    kit.dispose();
+  });
+});
+
+describe('the kit on low detail: a few draws', () => {
+  const meshes = (parent) => parent.children.filter((o) => o.isMesh && !o.isInstancedMesh);
+
+  it('puts the plain materials that differ in colour into one draw, coloured in the vertices', () => {
+    const kit = createKit({ few: true });
+    const a = kit.mat('a', { color: 0xff0000, roughness: 0.6 });
+    const b = kit.mat('b', { color: 0x00ff00, roughness: 0.55 });
+    const metal = kit.mat('metal', { color: 0xffd23a, metalness: 1, roughness: 0.2 });
+    kit.add('box', a, { p: [0, 0, 0] });
+    kit.add('box', b, { p: [2, 0, 0] });
+    kit.add('box', metal, { p: [4, 0, 0] });
+    const g = new THREE.Group();
+    kit.build(g);
+    const drawn = meshes(g);
+    expect(drawn).toHaveLength(2); // (the two paints together, the metal its own)
+    const paint = drawn.find((m) => m.material.vertexColors);
+    expect(paint.geometry.attributes.color.count).toBe(paint.geometry.attributes.position.count);
+    const col = paint.geometry.attributes.color;
+    const reds = new Set(Array.from({ length: col.count }, (_, i) => col.getX(i).toFixed(3)));
+    expect(reds.size).toBe(2); // (each box its own colour)
+    expect(drawn.find((m) => m.material === metal)).toBeTruthy();
+    kit.dispose();
+  });
+
+  it('keeps a live material, a picture or a see-through one in its own draw', () => {
+    const kit = createKit({ few: true });
+    const plain = kit.mat('plain', { color: 0x808080 });
+    const twin = kit.mat('twin', { color: 0x404040 });
+    const changing = kit.live(kit.mat('changing', { color: 0x202020 }));
+    const glass = kit.mat('glass', { color: 0xffffff, transparent: true, opacity: 0.5 });
+    const pictured = kit.mat('pictured', { color: 0xffffff, map: new THREE.Texture() });
+    for (const [i, m] of [plain, twin, changing, glass, pictured].entries()) kit.add('box', m, { p: [i * 2, 0, 0] });
+    const g = new THREE.Group();
+    kit.build(g);
+    const drawn = meshes(g);
+    expect(drawn).toHaveLength(4);
+    for (const m of [changing, glass, pictured]) expect(drawn.some((d) => d.material === m)).toBe(true);
+    kit.dispose();
+  });
+
+  it('leaves every other detail as it was: a draw a material', () => {
+    const kit = createKit();
+    for (const [i, hex] of [0xff0000, 0x00ff00, 0x0000ff].entries()) kit.add('box', kit.mat(`m${i}`, { color: hex }), { p: [i, 0, 0] });
+    const g = new THREE.Group();
+    kit.build(g);
+    expect(meshes(g)).toHaveLength(3);
+    expect(meshes(g).every((m) => !m.material.vertexColors)).toBe(true);
+    kit.dispose();
+  });
+
+  it('joins the long strings standing in the scene into one draw a kind, and leaves the short ones for near()', () => {
+    const kit = createKit({ bead: 0, few: true });
+    const g = new THREE.Group();
+    const line = (z, n) => Array.from({ length: n }, (_, i) => new THREE.Vector3(i * 0.5, 2, z));
+    const long1 = kit.beads(line(0, 40), ['#ff8a00']); // (20 m long)
+    const long2 = kit.beads(line(10, 30), ['#ffc21a']);
+    const lit = kit.beads(line(20, 30), ['#ffffff'], 0.08, 3); // (a glowing one: a kind of its own)
+    const short = kit.beads(line(30, 6), ['#ff8a00']); // (2.5 m)
+    const twinkle = kit.beads(line(40, 30), ['#ffffff'], 0.08, 3);
+    kit.live(twinkle.material);
+    g.add(long1, long2, lit, short, twinkle);
+    kit.build(g);
+    const strings = g.children.filter((o) => o.isInstancedMesh);
+    expect(strings).toHaveLength(4); // (the two long marigold strings in one; the glowing one, the short one, the live one)
+    const joined = strings.find((o) => o.count === 70);
+    expect(joined).toBeTruthy();
+    expect(g.children).toContain(short);
+    expect(g.children).toContain(twinkle);
+    // (each bead where it was, its own colour)
+    const c = new THREE.Color();
+    joined.getColorAt(40, c);
+    expect(c.getHexString()).toBe(new THREE.Color('#ffc21a').getHexString());
+    kit.near(new THREE.Vector3(1, 2, 30.5));
+    expect(tris(short)).toBe(80);
+    kit.dispose();
+  });
+});
+
+describe('flatten()', () => {
+  it('passes a single plain material through as it is', () => {
+    const m = new THREE.MeshStandardMaterial({ color: 0xff0000 });
+    const geo = new THREE.BoxGeometry(1, 1, 1).toNonIndexed();
+    const out = flatten([[m, geo]]);
+    expect(out).toEqual([[m, geo]]);
+  });
+});
+
+describe('the kit’s shapes on low detail', () => {
+  it('makes its round shapes in about half the triangles when coarse', () => {
+    const count = (coarse) => {
+      const kit = createKit({ coarse });
+      const m = kit.mat('m', { color: 0xffffff });
+      for (const shape of ['sphere', 'cyl', 'cone', 'half', 'ring']) kit.add(shape, m, {});
+      const g = new THREE.Group();
+      kit.build(g);
+      const n = g.children[0].geometry.attributes.position.count / 3;
+      kit.dispose();
+      return n;
+    };
+    expect(count(true)).toBeLessThan(count(false) * 0.55);
+  });
+});
+
+describe('a short string, round', () => {
+  it('counts an arch of bulbs, 6.8 m across, as short: it rounds out near the eye and isn’t joined', () => {
+    const kit = createKit({ bead: 0, few: true });
+    const g = new THREE.Group();
+    const arch = kit.beads(Array.from({ length: 25 }, (_, k) => new THREE.Vector3(Math.cos((k / 24) * Math.PI) * 3.4, Math.sin((k / 24) * Math.PI) * 3.4, 0)), ['#ffffff'], 0.08, 3);
+    const other = kit.beads(Array.from({ length: 25 }, (_, k) => new THREE.Vector3(Math.cos((k / 24) * Math.PI) * 3.4, Math.sin((k / 24) * Math.PI) * 3.4, 4)), ['#ffffff'], 0.08, 3);
+    g.add(arch, other);
+    kit.build(g);
+    expect(g.children).toContain(arch);
+    expect(g.children).toContain(other);
+    kit.near(new THREE.Vector3(0, 1.7, 1.4));
+    expect(tris(arch)).toBe(80);
     kit.dispose();
   });
 });

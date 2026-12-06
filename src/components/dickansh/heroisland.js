@@ -50,7 +50,7 @@ export function buildIslandParty({ detail = 'high' } = {}) {
     const r = RIM - 2.2;
     return { x: Math.cos(a) * r, z: Math.sin(a) * r, face: Math.atan2(-Math.cos(a), -Math.sin(a)), kind: KINDS[i % KINDS.length], seed: i * 2.3, belly: KINDS[i % KINDS.length] === 'uncle' };
   });
-  const folk = createFolk(rows);
+  const folk = createFolk(rows, { coarse: low });
   group.add(folk.group);
   kit.build(group);
   let now = 0;
