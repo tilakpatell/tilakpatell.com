@@ -57,6 +57,30 @@ describe('the flight HUD’s record', () => {
   });
 });
 
+describe('the flight path marker', () => {
+  // A centred nose and a camera looking down −z. Projection writes pixels
+  // and signed depth as it does in the scenes.
+  const projectPath = (x, y, z, out) => Object.assign(out, { x: 720 + x * 30, y: 450 - y * 30, z: -z });
+  const path = (direction, danger = false, extra = {}) => fillFlight(createFrame(), view({
+    ship: { x: 0, y: 0, z: 0, heading: 0 }, course: { direction, danger }, ...extra,
+  }), projectPath).path;
+
+  it('keeps the nose clear when travelling straight and shows the direction of a slide', () => {
+    expect(path([0, 0, -1]).on).toBe(false);
+    expect(path([0.6, 0, -0.8])).toMatchObject({ on: true, x: 828, y: 450, danger: false });
+  });
+  it('shows a collision on the nose and keeps the brake cue visible for a reverse collision', () => {
+    expect(path([0, 0, -1], true)).toMatchObject({ on: true, x: 720, y: 450, danger: true });
+    expect(path([0, 0, 1], true)).toMatchObject({ on: true, x: 720, y: 450, danger: true });
+    expect(path([0, 0, 1]).on).toBe(false);
+  });
+  it('only draws during manual flight on a map that supplies a course', () => {
+    for (const extra of [{ gun: false }, { on: false }, { foot: true }, { course: null }]) {
+      expect(path([0.6, 0, -0.8], true, extra).on).toBe(false);
+    }
+  });
+});
+
 describe('the threat arrows', () => {
   it('gives every candidate with a threat an arrow: a front fighter behind with threat 1', () => {
     const front = { id: 'f1', at: P(720, 450, -20), kind: 'tie', threat: 1 };

@@ -1,0 +1,73 @@
+// The universe map's props, made with Meshy (meshy.ai, the site owner's
+// account) in place of the shapes built in code that stood for them: the
+// loose cargo (ore, ice, a canister, a crystal cluster), a crashed ship's
+// torn hull, the meteors and the asteroid fields, the mines, and lane 4a's
+// things in space (a beacon, a relay, an outpost, a mining rig, a comet, a
+// hauler, a derelict, a herd's creature). Each is drawn from words first, a
+// concept image, then a textured model from it, by
+// scripts/meshy-galaxy-buildings.mjs in its format (that script's header has
+// the fields), into public/models/universe/props/<kind>.glb, a metre across;
+// the map fits each to the shape it stands in for (universe/meshyProps.js), so
+// the size here is only the file's. Their tasks go in
+// scripts/meshy-universe-tasks.json (MESHY_TASKS).
+//
+//   MESHY_TASKS=scripts/meshy-universe-tasks.json MESHY_REVIEW=lab/meshy/universe node scripts/meshy-galaxy-buildings.mjs <step> <kind …>
+//
+// A prop is drawn many times over (a field's rocks, a drift of cargo), so
+// its triangles are few and its maps small; none has a light copy (lod:
+// false), as each is a single small file the map draws as an instanced mesh.
+
+const LOOK = 'Highly detailed realistic 3D game asset for a space game, sharp physically based textures, believable worn materials.';
+const SHOT = 'The whole object in frame, three-quarter view, isolated on a plain light grey background, evenly lit, no text, no ground, no shadow, no stars.';
+const prop = (prompt, tris, more = {}) => ({ prompt, look: LOOK, shot: SHOT, metres: 1, along: 'w', tris, tex: 1024, split: true, lod: false, ...more, out: `models/universe/props/${more.name}.glb` });
+const named = (o) => Object.fromEntries(Object.entries(o).map(([name, [prompt, tris, more]]) => [`u-${name}`, prop(prompt, tris, { ...more, name })]));
+
+// (a cut of one already made, light, for where it's drawn by the hundred: the same entry, its
+// tasks the made one's, copied into the tasks file, so nothing is paid for it again)
+const light = (from, tris) => ({ ...from, tris, tex: 512, out: from.out.replace('.glb', 'lo.glb') });
+
+export const BUILDINGS = named({
+  // the loose cargo (cargo/pieces.js), flown right up to
+  ore: ['A fist-sized chunk of raw metal ore broken off an asteroid: rough dark grey-brown rock with thick veins and nuggets of glinting gold and copper metal running through it, chipped sharp fracture faces, a pitted surface.', 3000],
+  ice: ['A broken chunk of frozen comet ice: translucent pale blue-white glacial ice with clean fractured faces and sharp edges, frosted rough patches, fine cracks and trapped air bubbles inside, a little dark grit frozen into it.', 2500],
+  canister: [
+    'A rugged sci-fi cargo canister for hauling in space: a stout cylinder of off-white painted metal with chamfered end caps, raised reinforcing ribs near each end, recessed grab handles, a glowing amber band of light panels round its middle, worn chipped paint, yellow-and-black hazard stripes and small stencilled markings.',
+    4000,
+  ],
+  crystal: [
+    'A cluster of glowing violet and lilac crystals: five long six-sided crystal prisms with pointed tips of different lengths, growing out of a small chunk of dark rock, translucent, lit from inside, brightest toward their tips.',
+    3000,
+  ],
+  // a crashed ship's torn hull (crash.js's plates) and a field of battle debris (things/shapes.js)
+  plate: ['A torn piece of a spaceship hull: a curved, bent plate of grey painted armour metal with panel lines and rivets, ripped jagged edges scorched black, a few broken struts and cut cables hanging off its back.', 1500],
+  // the meteors (meteors.js), the asteroid fields and a rig's rock (things/shapes.js), the belts' and siege's debris
+  asteroid: ['A small asteroid: a lumpy potato-shaped space rock of dark grey-brown stone covered in impact craters of different sizes, cracks, ridges and a few loose boulders, dusty regolith.', 2500],
+  comet: ['A comet nucleus: a dark irregular peanut-shaped body of dirty ice and black dust, patches of bright white frost in its hollows, a cracked porous crust.', 3000],
+  // the mines (mines.js): its lamps stay the map's own
+  mine: ['A floating space mine: a heavy dark gunmetal sphere covered evenly in short conical contact spikes, armoured panel seams, small red warning lights, scuffed paint with faded yellow hazard markings.', 3000],
+  // lane 4a's things in space (things/shapes.js): their glows stay the map's own
+  beacon: [
+    'A navigation beacon buoy floating in space: a capsule-shaped body of grey and white metal standing upright, a tall thin antenna mast through it, small solar panel fins, a lamp housing on top, worn paint and hazard stripes.',
+    4000,
+  ],
+  relay: ['A deep-space communications relay satellite: a large white parabolic dish antenna on a gimballed mount atop a slim truss mast, a box-shaped equipment bus wrapped in gold foil insulation, folded solar panel wings.', 6000],
+  outpost: [
+    'A small modular space outpost: a compact central hub module of grey metal with small lit windows, two long truss arms crossing out from it carrying solar panels and radiator fins, a docking port and a short antenna tower, industrial and worn.',
+    8000,
+    { tex: 2048 },
+  ],
+  rig: ['An asteroid mining derrick: a tall lattice tower of rusty grey steel girders over a drill shaft, two crane arms at its top, a small control cabin with lit windows, work lights, on a heavy square base plate.', 5000],
+  hauler: [
+    'A small industrial cargo hauler spaceship: a boxy blunt-nosed hull of worn yellow and grey painted metal, a small cockpit bridge on top near the front, cargo containers clamped along its spine, big engine nozzles at the back, seen from the side and a little above.',
+    5000,
+  ],
+  derelict: [
+    'A derelict wrecked warship drifting in space: a long cylindrical hull of dark grey armour plating, broken open in places to show its ribbed framework, torn plates, dead gun turrets, scorched black burn marks, a broken bridge tower, the whole ship small in the middle of the frame, side view from a little above, both ends of it showing.',
+    12000,
+    { tex: 2048 },
+  ],
+  creature: ['A gentle space whale creature: a long streamlined body with smooth blue-grey skin and glowing pale cyan markings along its sides, broad wing-like fins, a tapering tail ending in a fan-shaped fluke, seen from the side.', 5000],
+});
+// the field's rocks and shards, a hundred a field, and the home belt's
+BUILDINGS['u-asteroidlo'] = light(BUILDINGS['u-asteroid'], 600);
+BUILDINGS['u-icelo'] = light(BUILDINGS['u-ice'], 500);

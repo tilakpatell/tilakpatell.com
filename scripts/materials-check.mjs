@@ -3,12 +3,14 @@
 // it, the Hangar's Systems tab asking for a tier's parts, a dock's Market tab
 // with its works (a count to make, what's missing), and a galaxy port's works
 // (src/components/universe/market/looks.js, manifest.js and works.js;
-// ships/tiers.js's parts).
+// ships/tiers.js's parts), and the exchange's wants and order (stations.js's
+// needs, contracts.js's orderAt: the page's clock started in an hour it posts
+// one, found by the app's own modules through Vite).
 //
 //   node scripts/materials-check.mjs [--url http://127.0.0.1:5173] [--out lab/materials] [--chromium /path] [--before]
 //
 // It starts the dev server unless --url names one, opens /universe flying the
-// RV at a desktop's size and a phone's, puts a mixed hold aboard (raw, salvage,
+// RV at a desktop's size and a tablet's, puts a mixed hold aboard (raw, salvage,
 // refined, a hull patch, a hauled specialty, a pure rare, contraband) and a worn
 // hull, and checks: the Cargo tab draws a card a good with its icon and its
 // story; its patch takes the wear down; docked at the Core's exchange, the
@@ -67,6 +69,26 @@ if (!base) {
   }
 }
 
+// (an hour the Core's exchange posts an order in, contracts.js's orderAt worked out by the app's own modules,
+// so the order's picture never waits on the hour's roll: the page's clock starts a minute into it)
+const ORDER_T = await (async () => {
+  const { createServer: vite } = await import('vite');
+  const v = await vite({ root: ROOT, server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
+  try {
+    const { orderAt } = await v.ssrLoadModule('/src/components/universe/market/contracts.js');
+    const { createMarket } = await v.ssrLoadModule('/src/components/universe/market/store.js');
+    const { placeMarket } = await v.ssrLoadModule('/src/components/universe/market/trade.js');
+    const H = 3600 * 1000;
+    for (let h = 0; h < 48; h++) {
+      const t = (Math.floor(Date.now() / H) + h) * H + 60000;
+      if (orderAt({ market: createMarket(), station: placeMarket('home'), t })) return t;
+    }
+    return null;
+  } finally {
+    await v.close();
+  }
+})();
+
 const exe = args.chromium ?? process.env.CHROMIUM ?? (await readdir('/opt/pw-browsers').catch(() => [])).filter((n) => /^chromium-\d+$/.test(n)).map((n) => [`/opt/pw-browsers/${n}/chrome-linux/chrome`, `/opt/pw-browsers/${n}/chrome-linux64/chrome`]).flat().find(existsSync);
 if (!exe) throw new Error('no Chromium (set CHROMIUM=/path/to/chrome)');
 const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
@@ -99,7 +121,7 @@ const check = (ok, what) => (ok ? pass(what) : BEFORE ? console.log(`--   ${what
 
 const SIZES = [
   { name: 'desktop', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
-  { name: 'phone', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  { name: 'tablet', viewport: { width: 744, height: 1133 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
 ];
 
 try {
@@ -110,15 +132,16 @@ try {
       localStorage.setItem('tp-start', '"universe"');
       localStorage.setItem('tp-quality', 'low');
       localStorage.setItem('tp-universe-ship', '"rv"');
-      localStorage.setItem('tp-worlds', '"load"'); // (a phone's 3D on, as home-check.mjs has it)
+      localStorage.setItem('tp-worlds', '"load"');
       localStorage.setItem('tp-software', '"on"'); // (past the GPU gate: a software GL is the point here)
       sessionStorage.setItem('tp-galaxy-intro', '1'); // (the galaxy's opening crawl seen)
       window.__tpKeepFrames = true;
     });
+    if (ORDER_T && !BEFORE) await ctx.clock.install({ time: ORDER_T });
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
-    await page.goto(`${base}/?quality=low&universe=on#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+    await page.goto(`${base}/?quality=low#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
     await page.waitForFunction(() => window.__universeDebug?.state?.model && window.__universeDebug.market?.(), null, { timeout: 900000, polling: 250 });
     await until(page, () => Boolean(window.__universeDebug.economy), null, 60000);
     await page.evaluate(() => {
@@ -199,8 +222,8 @@ try {
     // docked at the Core's exchange: its Market tab, and its works
     await page.evaluate(() => window.__universeDebug.travel('home'));
     const market = page.locator('.universe-market');
-    // (on a phone the place's panel is tucked behind its chip: shown once the ship's there)
-    // (a phone's software GL flies slower: the waits are long, and what's waited for says when it's there)
+    // (on a tablet the place's panel is tucked behind its chip: shown once the ship's there)
+    // (a tablet's software GL flies slower: the waits are long, and what's waited for says when it's there)
     const home = await until(page, () => window.__universeDebug.state.at === 'home', null, 300000);
     const show = page.getByRole('button', { name: /Show the panel/ });
     if (size.isMobile && (await show.waitFor({ timeout: 60000 }).then(() => true, () => false))) await show.click();
@@ -213,6 +236,24 @@ try {
       await page.screenshot({ path: join(OUT, `market-${size.name}${BEFORE ? '-before' : ''}.png`) });
       const icons = await market.locator('.universe-market-rows .good-icon').count();
       check(icons > 5, `${size.name}: ${icons} goods on the board with their icons`);
+      if (!BEFORE) {
+        // (what the Core's exchange wants: an industry hub's, drive coils and control boards among them; and its order)
+        const wants = await market.locator('.universe-market-wants').innerText().catch(() => '');
+        check(/Pays 1\.25× for/.test(wants) && /drive coils/.test(wants) && /control boards/.test(wants), `${size.name}: the exchange says what it wants: ${wants.replace(/\s+/g, ' ')}`);
+        const tagged = await market.locator('.universe-market-rows li em[data-wanted]').count();
+        check(tagged > 0, `${size.name}: ${tagged} goods on the board tagged as wanted here`);
+        const order = market.locator('.universe-market-jobs li[data-order]');
+        const said = (await order.innerText().catch(() => '')).replace(/\s+/g, ' ');
+        check(/Wanted here: \d+ (drive coils|control boards)/.test(said) && /no deposit/.test(said), `${size.name}: the exchange's order: ${said}`);
+        if (said) {
+          await order.scrollIntoViewIfNeeded();
+          await page.waitForTimeout(300);
+          await page.screenshot({ path: join(OUT, `order-${size.name}.png`) });
+        }
+        await market.locator('.universe-market-wants').scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: join(OUT, `wants-${size.name}.png`) });
+      }
       if (!BEFORE) {
         const works = market.locator('.universe-market-works');
         await works.scrollIntoViewIfNeeded();
@@ -245,7 +286,7 @@ try {
       // (the hold saved, then the galaxy loaded afresh: the map's scene let go of, as a visitor's jump there does)
       await page.evaluate(() => window.__universeDebug.market().flush());
       await page.waitForTimeout(1500);
-      await page.goto(`${base}/?quality=low&universe=on#/galaxy/tatooine`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+      await page.goto(`${base}/?quality=low#/galaxy/tatooine`, { waitUntil: 'domcontentloaded', timeout: 180000 });
       const ready = await until(page, () => window.__galaxyDebug?.state?.ship && window.__galaxyDebug.state.space?.goals, null, 600000);
       check(ready, `${size.name}: the galaxy's Tatooine is up`);
       if (ready) {

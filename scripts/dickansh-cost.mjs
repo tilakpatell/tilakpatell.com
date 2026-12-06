@@ -7,7 +7,7 @@
 // and other sites'), with each place's draws split by the scene's top-level
 // parts, so the heaviest is named.
 //
-//   node scripts/dickansh-cost.mjs [--tiers low,mid,high,ultra] [--phone] [--shots <dir>] [--out <dir>] [--places a,b]
+//   node scripts/dickansh-cost.mjs [--tiers low,mid,high,ultra] [--tablet] [--shots <dir>] [--out <dir>] [--places a,b]
 //
 // It seals a made-up museum of thirteen exhibits (one of each prop) under a
 // made-up password, so the exhibits can be opened without the owner's, and
@@ -24,10 +24,10 @@
 // long) is held off: software GL would trip it part way, at a different
 // place each run, and the counts would wander with it.
 //
-// --phone measures a phone instead: 390×844, touch, a phone's user agent and
+// --tablet measures a tablet instead: 744×1133, touch and
 // 3D turned on (lib/gpu's 'tp-3d'), at the low tier unless --tiers says.
-// --out (default docs/superpowers/evidence/dickansh) gets cost[-phone].json and
-// cost[-phone].md, the table.
+// --out (default docs/superpowers/evidence/dickansh) gets cost[-tablet].json and
+// cost[-tablet].md, the table.
 
 import { chromium } from 'playwright-core';
 import { spawn, spawnSync } from 'node:child_process';
@@ -41,8 +41,8 @@ const opt = (name, fallback) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : fallback;
 };
-const phone = args.includes('--phone');
-const tiers = opt('tiers', phone ? 'low' : 'low,mid,high,ultra').split(',');
+const tablet = args.includes('--tablet');
+const tiers = opt('tiers', tablet ? 'low' : 'low,mid,high,ultra').split(',');
 const shots = opt('shots', null);
 const out = opt('out', 'docs/superpowers/evidence/dickansh');
 const only = opt('places', null)?.split(',');
@@ -172,13 +172,13 @@ const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 
 async function measureTier(browser, tier) {
   const ctx = await browser.newContext(
-    phone
-      ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' }
+    tablet
+      ? { viewport: { width: 744, height: 1133 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 }
       : { viewport: { width: 1280, height: 800 } },
   );
-  await ctx.addInitScript(([pass, onPhone]) => {
+  await ctx.addInitScript(([pass, onTablet]) => {
     sessionStorage.setItem('tp-dickansh', JSON.stringify(pass));
-    if (onPhone) localStorage.setItem('tp-3d', 'on');
+    if (onTablet) localStorage.setItem('tp-3d', 'on');
     // (software GL is slow enough that the scene's watchdog would take its
     // shadows and glow away part way, at a different place each run: held
     // off, so what's counted is what a device that keeps up draws)
@@ -191,7 +191,7 @@ async function measureTier(browser, tier) {
         view = v;
       },
     });
-  }, [PASS, phone]);
+  }, [PASS, tablet]);
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message).slice(0, 300)));
@@ -291,7 +291,7 @@ async function measureTier(browser, tier) {
     had = new Set(files.keys());
     seen = { ...bytes };
     places.push(row);
-    if (shots) await page.screenshot({ path: join(shots, `${phone ? 'phone-' : ''}${tier}-${id}.png`), timeout: 90000 }).catch((e) => console.log(`  (no picture of ${id}: ${e.message.split('\n')[0]})`));
+    if (shots) await page.screenshot({ path: join(shots, `${tablet ? 'tablet-' : ''}${tier}-${id}.png`), timeout: 90000 }).catch((e) => console.log(`  (no picture of ${id}: ${e.message.split('\n')[0]})`));
     console.log(`  ${tier} ${id.padEnd(14)} ${String(row.calls).padStart(4)} draws ${String(Math.round(row.triangles / 1000)).padStart(5)}k tris ${String(row.textures).padStart(4)} tex ${String(row.geometries).padStart(4)} geo  +${row.newKB} KB`);
   };
 
@@ -316,11 +316,11 @@ async function measureTier(browser, tier) {
   await tour('list', 'the list, open in Word', () => window.__dickansh.readList());
   await tour('friends', 'the friendship wall', () => window.__dickansh.friends());
   for (const st of ['towels', 'talkies', 'net']) await tour(st, `the ${st} station from the tour`, (s) => window.__dickansh.stop(s), st);
-  // on a phone, the computer too, by its button (for the eye: --shots)
-  if (phone && shots && want('net')) {
+  // on a tablet, the computer too, by its button (for the eye: --shots)
+  if (tablet && shots && want('net')) {
     await page.getByRole('button', { name: /use.*computer/i }).first().tap({ timeout: 5000 }).catch(() => {});
     await page.waitForTimeout(2500);
-    await page.screenshot({ path: join(shots, `phone-${tier}-computer.png`), timeout: 90000 }).catch(() => {});
+    await page.screenshot({ path: join(shots, `tablet-${tier}-computer.png`), timeout: 90000 }).catch(() => {});
     await page.keyboard.press('Escape');
     await page.waitForTimeout(800);
   }
@@ -380,10 +380,10 @@ async function measureTier(browser, tier) {
 // ── the report, written again after each tier ──
 function report() {
   mkdirSync(out, { recursive: true });
-  const name = phone ? 'cost-phone' : 'cost';
+  const name = tablet ? 'cost-tablet' : 'cost';
   const when = new Date().toISOString().slice(0, 10);
-  writeFileSync(join(out, `${name}.json`), `${JSON.stringify({ when, phone, view: phone ? '390x844 touch' : '1280x800', runs }, null, 1)}\n`);
-  const lines = [`# Dickansh’s world: what it costs${phone ? ' on a phone' : ''}`, '', `Measured ${when} by \`node scripts/dickansh-cost.mjs${phone ? ' --phone' : ''}\`, in software GL at ${phone ? '390×844, touch, 3D turned on' : '1280×800'}. Draws are the median of five frames (with the most in brackets), across the frame’s passes (the shadow map and the bloom too). KB new is the world’s assets downloaded since the place before; the code is the page’s own modules, served unbundled by Vite here.`, ''];
+  writeFileSync(join(out, `${name}.json`), `${JSON.stringify({ when, tablet, view: tablet ? '744x1133 touch' : '1280x800', runs }, null, 1)}\n`);
+  const lines = [`# Dickansh’s world: what it costs${tablet ? ' on a tablet' : ''}`, '', `Measured ${when} by \`node scripts/dickansh-cost.mjs${tablet ? ' --tablet' : ''}\`, in software GL at ${tablet ? '744×1133, touch, 3D turned on' : '1280×800'}. Draws are the median of five frames (with the most in brackets), across the frame’s passes (the shadow map and the bloom too). KB new is the world’s assets downloaded since the place before; the code is the page’s own modules, served unbundled by Vite here.`, ''];
   for (const run of runs) {
     lines.push(`## ${run.tier}`, '', '| place | draws | triangles | points | textures | geometries | programs | lights (shadows) | heap MB | KB new |', '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |');
     for (const p of run.places) lines.push(`| ${p.id} | ${p.calls} (${p.callsMax}) | ${p.triangles.toLocaleString('en-GB')} | ${p.points} | ${p.textures} | ${p.geometries} | ${p.programs} | ${p.lights.point + p.lights.spot + p.lights.directional + p.lights.other} (${p.lights.shadows}) | ${p.heapMB ?? '–'} | ${p.newKB} |`);
@@ -398,7 +398,7 @@ if (shots) mkdirSync(shots, { recursive: true });
 const runs = [];
 try {
   for (const tier of tiers) {
-    console.log(`${phone ? 'phone' : 'desktop'} at ${tier}`);
+    console.log(`${tablet ? 'tablet' : 'desktop'} at ${tier}`);
     runs.push(await measureTier(browser, tier));
     report();
   }
@@ -407,5 +407,5 @@ try {
   restore();
 }
 
-console.log(`wrote ${join(out, phone ? 'cost-phone' : 'cost')}.json and .md`);
+console.log(`wrote ${join(out, tablet ? 'cost-tablet' : 'cost')}.json and .md`);
 process.exit(0);

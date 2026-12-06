@@ -36,12 +36,27 @@ describe('rock', () => {
     expect(shader.fragmentShader).toContain('#define ROCK_STONE');
     expect(shader.fragmentShader).toContain('rockLedge');
     expect(shader.fragmentShader).toContain('rockRift');
+    // (its layers each their own thickness: the axis warped along itself)
+    expect(shader.fragmentShader).toMatch(/float layer = along \* 9\.0 \+ .*noise\(vec3\(along/);
     // (a rock not asked for stone compiles none of it)
     const plain = { uniforms: {}, defines: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
     rockMaterial({ tier: 'mid' }).onBeforeCompile(plain);
     expect(plain.fragmentShader).not.toContain('#define ROCK_STONE');
     // (and the low tier has no shader of its own at all: stone.js's grain is its stone)
     expect(rockMaterial({ tier: 'low', stone: true }).onBeforeCompile).toBe(THREE.Material.prototype.onBeforeCompile);
+  });
+
+  it('keeps a moving rock’s grain on it when asked to be still (no instance offset, its own program)', () => {
+    const mat = rockMaterial({ tier: 'mid', stone: true, still: true });
+    expect(mat.customProgramCacheKey()).toBe('rock-stone-still');
+    const shader = { uniforms: {}, defines: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    mat.onBeforeCompile(shader);
+    expect(shader.vertexShader).toContain('#define ROCK_STILL');
+    expect(shader.vertexShader).toMatch(/#ifndef ROCK_STILL[\s\S]*instanceMatrix\[3\]/);
+    // (a rock not asked keeps its offset by where it is)
+    const plain = { uniforms: {}, defines: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    rockMaterial({ tier: 'mid', stone: true }).onBeforeCompile(plain);
+    expect(plain.vertexShader).not.toContain('#define ROCK_STILL');
   });
 
   it('pits a rock material of your own, after the hook it has', () => {

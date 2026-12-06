@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
 import library, { PAGES } from './library';
 import potions, { CAULDRONS } from './potions';
 import charms, { TIERS } from './charms';
 import defence from './defence';
 import owlery, { dayAt, perches } from './owlery';
-import { AT, scopes } from './astronomy';
+import astronomy, { AT, scopes } from './astronomy';
+import { createMesh } from '../world/castle/mesh';
+import { tower } from '../world/castle/parts';
 import { heaps, surface } from './parts/needs';
 import { placeBooks, placeJars } from './parts/shelves';
 import { solidsOf } from './host';
@@ -113,6 +116,40 @@ describe('the top of the Astronomy Tower', () => {
     expect([AT[0], AT[2]]).toEqual(tower.at);
     expect(AT[1]).toBeLessThan(CASTLE_FLOOR + tower.h);
     expect(AT[1]).toBeGreaterThan(CASTLE_FLOOR + tower.h - 12);
+  });
+
+  it('backs the telescope room’s return door with stone and keeps the other bays open', () => {
+    const spec = partById('astronomy');
+    const room = astronomy.build(null, { tier: 'low' });
+    const [dx, dz] = room.doors.find((d) => d.id === 'down').at;
+    const door = Math.atan2(dx, dz);
+    const mesh = createMesh();
+    tower({ mesh, ground: () => CASTLE_FLOOR, rng: () => 0.5 }, spec);
+    const material = new MeshBasicMaterial();
+    const stone = Object.values(mesh.geometries()).map((g) => new Mesh(g, material));
+    const from = spec.r + 2;
+    const hit = (angle, offset = 0) => {
+      const nx = Math.sin(angle);
+      const nz = Math.cos(angle);
+      const origin = new Vector3(AT[0] + nx * from + nz * offset, AT[1] + 1.1, AT[2] + nz * from - nx * offset);
+      return new Raycaster(origin, new Vector3(-nx, 0, -nz), 0, 4).intersectObjects(stone)[0];
+    };
+    try {
+      // The leaf and both jambs meet the outer wall, just behind the oak at r + 0.10.
+      for (const offset of [-0.8, 0, 0.8]) {
+        const backing = hit(door, offset);
+        expect(backing).toBeDefined();
+        expect(from - backing.distance).toBeCloseTo(spec.r + 0.04, 2);
+      }
+      const pitch = 2 * Math.PI / spec.gallery.bays;
+      for (let bay = 0; bay < spec.gallery.bays; bay++) {
+        if (bay !== Math.floor(door / pitch)) expect(hit((bay + 0.5) * pitch)).toBeUndefined();
+      }
+    } finally {
+      for (const piece of stone) piece.geometry.dispose();
+      material.dispose();
+      room.dispose();
+    }
   });
 
   it('stands every telescope between the tower and the parapet, on the side it looks out of', () => {

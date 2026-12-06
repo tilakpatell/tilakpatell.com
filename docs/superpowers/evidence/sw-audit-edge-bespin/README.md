@@ -81,12 +81,15 @@ What could not be looked at: on Bespin, anywhere but the landing platform. A tel
 
 ## What was sent on, and what is left
 
-Sent to the session holding the shared engine, none of it changed here:
+Sent to the session holding the shared engine, none of it changed here. Three landed on `main` the same day (its entry in `landed/galaxy.md`, “The surfaces’ audit, the shared engine’s share”):
 
-- The camera inside picks its room by where you stand, so at any doorway between two rooms it is clamped to the new room’s edge and collapses onto your back (`scene.js`, “inside, the camera keeps inside the walls”): the hand-off’s “the dining room’s and corridor’s cameras clip at Bespin’s doors”, the half of it that no `rooms` row can fix.
-- A frame that failed once in four runs on Scarif while its level streamed in: `Cannot read properties of null (reading 'depthTexture')` in three’s `ShadowNode.updateShadow`, after which the world is failed and draws nothing.
-- Every flat piece of a level pack is a floor, and a way out, a quest’s `to`, the teleport and every actor take the highest (`lib/level/collision.js`, `walker.js`’s `groundAt`, `scene.js`’s `putAt`).
-- On a world with no ground an actor does not stop at a floor’s edge (`actors.js`’s avoider): a chase or a flight on Cloud City can still leave the plaza.
+- The camera inside picked its room by where you stand, so at any doorway between two rooms it was clamped to the new room’s edge, on your back: the hand-off’s “the dining room’s and corridor’s cameras clip at Bespin’s doors”, the half no `rooms` row could fix (`surface/camRoom.js` now).
+- A frame that failed once in four runs on Scarif while its level streamed in, `Cannot read properties of null (reading 'depthTexture')` in three’s `ShadowNode.updateShadow`, after which the world drew nothing (`lib/three/shadowGuard.js` now).
+- On a world with no ground an actor did not stop at a floor’s edge (`walker.js`’s `drops` now).
+
+Still open there:
+
+- Every flat piece of a level pack is a floor, and a way out, a quest’s `to`, the teleport and every actor without a `level` take the highest (`lib/level/collision.js`, `walker.js`’s `groundAt`, `scene.js`’s `putAt`).
 - A wayside out on Mustafar’s far land stands 4.6 m over the slope under it.
 
 Left, in the hand-off’s “Left” (`HANDOFF-galaxy.md`, “The edge worlds and Bespin, what’s left”): a look at Scarif’s four sand flats and Bespin’s plaza, reactor and carbon spots on a GPU; whether the game’s corridors can be walked from the landing platform to the plaza and on to the east platform; the built carbon chamber inside the game’s works; the palace district; and two asks for Mustafar were there a key (a volcano, a smoke card), which are built in code today.

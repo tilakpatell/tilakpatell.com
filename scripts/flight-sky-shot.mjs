@@ -7,7 +7,7 @@
 //   OUT=lab/sky node scripts/flight-sky-shot.mjs <planet>[@lat,lon] … [--views sun,anti,up,side]
 //   QUALITY=low|mid|high …   (the device tier; high by default)
 //   LABEL=<word> …            (in the file's name, after the planet: day, night)
-//   WIDTH=390 HEIGHT=844 …    (a phone's width)
+//   WIDTH=390 HEIGHT=844 …    (a narrow desktop window)
 //
 // <planet>@lat,lon comes down at that spot (degrees), as a dive from orbit
 // does; `@noon`, `@day`, `@dusk` and `@midnight` stand in for the spot under the
@@ -54,7 +54,7 @@ for (const arg of argv) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
   const open = async (at) => {
-    await page.goto(`${base}/?universe=on&quality=${quality}#/fly/${id}${at ? `?at=${at}` : ''}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+    await page.goto(`${base}/?quality=${quality}#/fly/${id}${at ? `?at=${at}` : ''}`, { waitUntil: 'domcontentloaded', timeout: 180000 });
     await page.waitForFunction(() => window.__FLIGHT__ && window.__RUNTIME__?.status === 'on' && Number.isFinite(window.__FLIGHT__.groundUnder()), null, { timeout: 600000 });
   };
   try {
@@ -96,7 +96,7 @@ for (const arg of argv) {
       // (held where the view wants it: the chase has caught up by now)
       await page.evaluate(([pitch]) => (window.__FLIGHT__.ship = { pitch, roll: 0 }), [pitch]);
       await page.waitForTimeout(600);
-      const file = `${out}/${id.replace(/[:,]/g, '_')}${label}-${v}-${quality}${size.width < 600 ? '-phone' : ''}.png`;
+      const file = `${out}/${id.replace(/[:,]/g, '_')}${label}-${v}-${quality}${size.width < 600 ? '-narrow' : ''}.png`;
       await page.screenshot({ path: file, timeout: 180000 });
       const frame = await page.evaluate(() => new Promise((done) => {
         const gaps = [];

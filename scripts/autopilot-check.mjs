@@ -50,7 +50,7 @@ const list = (s) => (typeof s === 'string' ? s.split(',').map((x) => x.trim()).f
 const only = list(args.only);
 const skip = list(args.skip);
 const runs = (step) => (only.length ? only.includes(step) : !skip.includes(step));
-const routes = [...new Set([...CORE, ...list(args.routes)])];
+const routes = [...new Set([...CORE, ...(args.phone ? ['/universe'] : []), ...list(args.routes)])];
 const toShoot = list(args.routes).slice(0, 2);
 const shots = typeof args.shots === 'string' ? args.shots.padStart(4, '0') : null;
 const before = Boolean(args.before);
@@ -162,9 +162,10 @@ if (runs('smoke')) {
   if (shots) await mkdir(join(ROOT, 'public/changes'), { recursive: true });
   let letter = 0;
   for (const route of routes) {
-    const phoneFrontDoor = phone && Math.min(viewport.width, viewport.height) < 600 && route === '/';
+    const handheld = phone && Math.min(viewport.width, viewport.height) < 600;
+    const phoneFrontDoor = handheld && route === '/';
     const world = THREE_D.some((p) => route === p || route.startsWith(`${p}/`));
-    const threeD = world && !phoneFrontDoor && !FLAT.some((re) => re.test(route));
+    const threeD = world && !handheld && !FLAT.some((re) => re.test(route));
     const ctx = await browser.newContext({ viewport, hasTouch: phone, deviceScaleFactor: 1 });
     await ctx.addInitScript((q) => {
       window.localStorage.setItem('tp-intro', '1');
@@ -182,8 +183,10 @@ if (runs('smoke')) {
     const started = Date.now();
     let note = '';
     try {
-      // Exercise the ordinary phone front door and opt in for explicit world probes.
-      await page.goto(`${base}/${phone && world && !phoneFrontDoor ? '?universe=on' : ''}#${route}`, { waitUntil: 'load', timeout: 120000 });
+      await page.goto(`${base}/#${route}`, { waitUntil: 'load', timeout: 120000 });
+      if (handheld && world && !phoneFrontDoor) {
+        await page.getByRole('dialog', { name: /needs a bigger screen/i }).waitFor();
+      }
       if (phoneFrontDoor) {
         // (the home page, with nothing over it: the card comes when the universe is asked for)
         await page.waitForURL((url) => url.hash === '#/home');

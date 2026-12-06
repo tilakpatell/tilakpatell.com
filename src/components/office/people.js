@@ -70,6 +70,7 @@ const DOWN = LEAN[0] + LEAN[1] + LEAN[2];
 const LASTS = { nod: 0.9, shake: 1, shrug: 1.2, fold: 1.6, cheer: 1.6, wave: 1.6 };
 export const GESTURES = Object.keys(LASTS);
 const PALM = 1.4; // how far the wrists turn, for the palms to lie on the keys
+const HAND_CLEAR = 0.035; // how far a hand's middle is kept off the head's surface
 const AX = new THREE.Vector3(1, 0, 0);
 const AY = new THREE.Vector3(0, 1, 0);
 const AZ = new THREE.Vector3(0, 0, 1);
@@ -146,7 +147,7 @@ function reach(upper, lower, end, target, pole) {
 // needn't wait for everyone. `clips`: the walk, run and idle those who
 // stand on clips borrow are fetched with the models (each person is handed
 // on once both are in); without it no one stands on clips.
-export async function loadPeople(ids = Object.keys(CAST), each, { clips = false, loader: given = null } = {}) {
+export async function loadPeople(ids = Object.keys(CAST), each, { clips = false, loader: given = null, receiveShadows = false } = {}) {
   const loader = given ?? gltfLoader();
   const models = new Map(); // id -> their model
   const skeletons = []; // each figure's own, to dispose
@@ -228,6 +229,9 @@ export async function loadPeople(ids = Object.keys(CAST), each, { clips = false,
     });
     if (!body) return null;
     body.castShadow = shadows;
+    // Scranton’s overhead key shades the face under the brow and the shirt
+    // under the chin. A visitor’s translucent Jim stays lit as a ghost.
+    if (receiveShadows) body.receiveShadow = shadows;
     body.frustumCulled = false; // its bounds move with its bones
     skeletons.push(body.skeleton);
     const bone = (n) => rig.getObjectByName(n);
@@ -269,6 +273,19 @@ export async function loadPeople(ids = Object.keys(CAST), each, { clips = false,
       body.getVertexPosition(i, v).applyMatrix4(body.matrixWorld);
       if (v.y > waist.y && v.y < chestY) belly = Math.max(belly, v.z - waist.z);
     }
+
+    // the head's size, as modelled: its middle (kept in the head's own
+    // frame) and the radius of its narrowest way across, from the skin above
+    // the neck (the hair that hangs below it left out), so the hands can be
+    // kept out of it
+    const neckY = pos(B.neck ?? B.head).y;
+    const skull = new THREE.Box3();
+    for (let i = 0; i < count; i += 3) {
+      body.getVertexPosition(i, v).applyMatrix4(body.matrixWorld);
+      if (v.y > neckY) skull.expandByPoint(v);
+    }
+    const headR = skull.isEmpty() ? 0 : Math.min(...skull.getSize(new THREE.Vector3()).toArray()) / 2;
+    const headMid = skull.isEmpty() ? null : B.head.worldToLocal(skull.getCenter(new THREE.Vector3()));
 
     // ── the pose ──
     // Posed at the origin facing +z, so the world is the figure's own frame.
@@ -398,6 +415,26 @@ export async function loadPeople(ids = Object.keys(CAST), each, { clips = false,
       B.wrist[s].getWorldPosition(from);
       B.arm[s].getWorldPosition(to).add(offset.applyQuaternion(frame));
       reach(B.arm[s], B.fore[s], B.wrist[s], from.lerp(to, p), va.set(sides[s] * pole[0], pole[1], pole[2]).applyQuaternion(frame));
+    };
+    // A hand kept out of the head: a borrowed clip's hand to the chin, a
+    // reach or a habit, made for a smaller head than the cast are drawn
+    // with, put the fingers through the face. The wrist is held far enough
+    // off the head's middle (the way it already was from it, or else out to
+    // its own side) that the hand past it stays outside the head, however
+    // it's turned; the elbow out and down. True if it moved.
+    const handLen = reachOf.map((r) => r * 0.13);
+    const hc = new THREE.Vector3();
+    const hw = new THREE.Vector3();
+    const clearHead = (s, frame) => {
+      if (!headMid) return false;
+      B.head.localToWorld(hc.copy(headMid));
+      B.wrist[s].getWorldPosition(hw);
+      const need = headR + HAND_CLEAR + handLen[s] / 2;
+      const d = hw.distanceTo(hc);
+      if (d >= need) return false;
+      const out = d > 1e-3 ? from.copy(hw).sub(hc).divideScalar(d) : from.set(sides[s], 0, 0.5).normalize().applyQuaternion(frame);
+      reach(B.arm[s], B.fore[s], B.wrist[s], hw.copy(hc).addScaledVector(out, need), va.set(sides[s] * 0.7, -1, -0.3).applyQuaternion(frame));
+      return true;
     };
     const ELBOWS_OUT = [1, -0.25, 0.1];
     const ELBOWS_IN = [0.35, -1, -0.3];
@@ -647,6 +684,8 @@ export async function loadPeople(ids = Object.keys(CAST), each, { clips = false,
         turn(B.head, AX, state.pitch + nod, frame);
         turn(B.head, AZ, tilt, frame);
         if (Math.abs(yaw - state.yaw) > 0.003 || Math.abs(pitch - state.pitch) > 0.003) moving = true;
+        // last, with the head where it's ended up: the hands out of it
+        for (let s = 0; s < 2; s++) if (clearHead(s, frame)) moving = true;
         return moving;
       },
     };

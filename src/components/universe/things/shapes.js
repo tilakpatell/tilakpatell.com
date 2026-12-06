@@ -5,26 +5,28 @@
 // storm's puffs, a beacon's lamp, a pulsar's beams, a wormhole's swirl) glow
 // over 1 so the bloom takes them; the rest are lit by the scene's suns.
 //
-// partsOf(kind, tier) → [{ name, geometry, material, additive, billboard, many, tint }]: made once a
-//   kind. billboard: a soft glow on a quad the drawer turns to the camera; many: drawn many an
-//   entry (a field's rocks); tint: the instances' colour (a rock material reads it)
+// partsOf(kind, tier) → [{ name, geometry, material, additive, billboard, many, tint, prop }]: made once a
+//   kind. prop: the model Meshy made in the built part's place (../meshyProps.js), which the drawer
+//   puts in from mid up when it comes; the shapes here are what's drawn till then, and on low.
+//   billboard: a soft glow on a quad the drawer turns to the camera; many: drawn many an entry (a field's rocks); tint: the instances' colour (a rock material reads it)
 // softDot() → the round glow's texture; emberBands() → a brown dwarf's bands (each made once, in code)
 // PALETTE colours are the catalogue's (KINDS[kind].color), the four lattice kinds lane 2's own.
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hot } from '../../../lib/three/canvasTexture';
-import { grained, rock, rockMaterial, stone } from '../../../lib/three/rock';
+import { grained, rockMaterial, stone } from '../../../lib/three/rock';
 import { KINDS } from '../../expanse/shared/gen';
 
+// (each part keeps its own normals: a box's faces flat, a mast or a dish round. Worked out again
+// over the merge, every face was lit flat and a mast read as a hexagon)
 const merged = (list) => {
   const g = mergeGeometries(list.map((x) => (x.index ? x.toNonIndexed() : x)));
   for (const x of list) x.dispose();
-  g.computeVertexNormals();
   return g;
 };
 const box = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-const lit = (kind, o = {}) => new THREE.MeshStandardMaterial({ color: KINDS[kind].color, roughness: 0.7, metalness: 0.3, flatShading: true, ...o });
+const lit = (kind, o = {}) => new THREE.MeshStandardMaterial({ color: KINDS[kind].color, roughness: 0.55, metalness: 0.4, ...o });
 const glow = (hex, k = 2.4, opacity = 1) => new THREE.MeshBasicMaterial({ color: hot(hex, k), toneMapped: false, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
 
 // a hull, its nose along +z, a unit long: a box with a tapered nose and a bridge
@@ -92,41 +94,70 @@ const fading = (inner, outer) => {
 };
 
 const SHAPES = {
-  outpost: (tier) => [{ name: 'hub', geometry: merged([box(0.6, 0.35, 0.6), box(1.4, 0.08, 0.12), box(0.12, 0.08, 1.4), new THREE.CylinderGeometry(0.06, 0.06, 0.9, 6).translate(0.3, 0.5, 0.3)]), material: lit('outpost', { metalness: 0.5 }), tier }],
+  outpost: (tier) => [
+    {
+      name: 'hub',
+      prop: 'outpost',
+      geometry: merged([box(0.6, 0.35, 0.6), box(1.4, 0.08, 0.12), box(0.12, 0.08, 1.4), new THREE.CylinderGeometry(0.06, 0.06, 0.9, 16).translate(0.3, 0.5, 0.3)]),
+      material: lit('outpost', { metalness: 0.5 }),
+      tier,
+    },
+  ],
   relay: () => [
-    { name: 'mast', geometry: merged([new THREE.CylinderGeometry(0.05, 0.08, 1.2, 6), new THREE.SphereGeometry(0.5, 12, 6, 0, Math.PI * 2, 0, 0.9).rotateX(-0.5).translate(0, 0.7, 0)]), material: lit('relay', { side: THREE.DoubleSide, metalness: 0.6 }) },
+    {
+      name: 'mast',
+      prop: 'relay',
+      geometry: merged([new THREE.CylinderGeometry(0.05, 0.08, 1.2, 16), new THREE.SphereGeometry(0.5, 32, 12, 0, Math.PI * 2, 0, 0.9).rotateX(-0.5).translate(0, 0.7, 0)]),
+      material: lit('relay', { side: THREE.DoubleSide, metalness: 0.6 }),
+    },
     { name: 'lamp', geometry: new THREE.SphereGeometry(0.06, 8, 6).translate(0, 1.2, 0), material: glow(KINDS.relay.color, 3), additive: true },
   ],
   monolith: () => [{ name: 'slab', geometry: box(0.28, 1.2, 0.7), material: new THREE.MeshStandardMaterial({ color: '#0c0d10', roughness: 0.15, metalness: 0.8 }) }],
   beacon: () => [
-    { name: 'body', geometry: merged([new THREE.OctahedronGeometry(0.4), new THREE.CylinderGeometry(0.03, 0.03, 1.6, 4)]), material: lit('beacon', { color: '#8a8f99' }) },
+    { name: 'body', prop: 'beacon', geometry: merged([new THREE.SphereGeometry(0.3, 28, 18).scale(1, 1.35, 1), new THREE.CylinderGeometry(0.03, 0.03, 1.6, 12)]), material: lit('beacon', { color: '#8a8f99' }) },
     { name: 'lamp', geometry: PLANE(), material: puff(KINDS.beacon.color, 3, 0.9), additive: true, billboard: true },
   ],
   comet: () => [
-    { name: 'nucleus', geometry: rock(31), material: lit('comet', { color: '#5a5650', flatShading: true }) },
+    { name: 'nucleus', prop: 'comet', geometry: stone(31, { smooth: true }), material: grained(lit('comet', { color: '#5a5650', roughness: 0.9, metalness: 0.05 })) },
     { name: 'coma', geometry: PLANE(), material: puff(KINDS.comet.color, 1.8, 0.7), additive: true, billboard: true },
     // (a cone, its base at the head and its tip a tail's length away along +y)
     { name: 'tail', geometry: new THREE.ConeGeometry(1, 1, 16, 1, true).translate(0, -0.5, 0).rotateX(Math.PI), material: glow('#9fd8ff', 1.4, 0.28), additive: true },
   ],
   // (a field's rocks and shards are flown up to and mined: stone(), its finer facets and its grain on its corners)
-  field: (tier) => [{ name: 'rocks', geometry: stone(7, { smooth: tier !== 'low' }), material: grained(rockMaterial({ tier, stone: true })), many: 'rocks', tint: KINDS.rock.color }],
-  icefield: () => [{ name: 'shards', geometry: stone(19, { ice: true }), material: grained(new THREE.MeshStandardMaterial({ color: KINDS.icefield.color, roughness: 0.3, metalness: 0.05, flatShading: true })), many: 'rocks' }],
-  rig: (tier) => [
-    { name: 'rock', geometry: rock(11), material: rockMaterial({ tier }), tint: KINDS.rock.color },
-    { name: 'tower', geometry: merged([new THREE.CylinderGeometry(0.06, 0.1, 1.2, 6).translate(0, 0.9, 0), box(0.9, 0.06, 0.06, 0, 1.3, 0), box(0.06, 0.06, 0.9, 0, 1.1, 0)]), material: lit('rig', { color: '#7d7466' }) },
-    { name: 'lights', geometry: new THREE.SphereGeometry(0.05, 6, 4).translate(0, 1.5, 0), material: glow(KINDS.rig.color, 3), additive: true },
-    { name: 'haulers', geometry: hullGeometry(), material: lit('fleet'), many: 'haulers' },
+  field: (tier) => [{ name: 'rocks', prop: 'asteroidlo', geometry: stone(7, { smooth: tier !== 'low' }), material: grained(rockMaterial({ tier, stone: true })), many: 'rocks', tint: KINDS.rock.color }],
+  icefield: (tier) => [
+    {
+      name: 'shards',
+      prop: 'icelo',
+      geometry: stone(19, { ice: true, smooth: tier !== 'low' }),
+      material: grained(new THREE.MeshStandardMaterial({ color: KINDS.icefield.color, roughness: 0.2, metalness: 0.05, flatShading: tier === 'low' })),
+      many: 'rocks',
+    },
   ],
-  debris: () => [{ name: 'pieces', geometry: merged([box(1, 0.08, 0.6), box(0.1, 0.1, 1.2, 0.4, 0, 0)]), material: lit('debris', { metalness: 0.6 }), many: 'pieces' }],
-  fleet: () => [{ name: 'ships', geometry: hullGeometry(), material: lit('fleet', { metalness: 0.45 }), many: 'ships' }],
+  rig: (tier) => [
+    { name: 'rock', prop: 'asteroid', geometry: stone(11, { smooth: tier !== 'low' }), material: grained(rockMaterial({ tier })), tint: KINDS.rock.color },
+    { name: 'tower', prop: 'rig', geometry: merged([new THREE.CylinderGeometry(0.06, 0.1, 1.2, 16).translate(0, 0.9, 0), box(0.9, 0.06, 0.06, 0, 1.3, 0), box(0.06, 0.06, 0.9, 0, 1.1, 0)]), material: lit('rig', { color: '#7d7466' }) },
+    { name: 'lights', geometry: new THREE.SphereGeometry(0.05, 6, 4).translate(0, 1.5, 0), material: glow(KINDS.rig.color, 3), additive: true },
+    { name: 'haulers', prop: 'hauler', geometry: hullGeometry(), material: lit('fleet'), many: 'haulers' },
+  ],
+  debris: () => [{ name: 'pieces', prop: 'plate', geometry: merged([box(1, 0.08, 0.6), box(0.1, 0.1, 1.2, 0.4, 0, 0)]), material: lit('debris', { metalness: 0.6 }), many: 'pieces' }],
+  fleet: () => [{ name: 'ships', prop: 'hauler', geometry: hullGeometry(), material: lit('fleet', { metalness: 0.45 }), many: 'ships' }],
   shipyard: () => [
     { name: 'frame', geometry: merged([...[-1, 1].flatMap((x) => [-1, 1].map((y) => box(0.03, 0.03, 1.6, x * 0.35, y * 0.25, 0))), ...[-0.7, -0.2, 0.3, 0.75].map((z) => box(0.73, 0.03, 0.03, 0, 0.25, z)), ...[-0.7, -0.2, 0.3, 0.75].map((z) => box(0.73, 0.03, 0.03, 0, -0.25, z))]), material: lit('shipyard', { metalness: 0.6 }) },
-    { name: 'hull', geometry: hullGeometry().scale(2, 2, 1.8), material: lit('fleet', { color: '#6f747d' }) },
+    { name: 'hull', prop: 'hauler', geometry: hullGeometry().scale(2, 2, 1.8), material: lit('fleet', { color: '#6f747d' }) },
     { name: 'lights', geometry: new THREE.SphereGeometry(0.03, 6, 4).translate(0.35, 0.28, 0.75), material: glow('#ffc070', 3), additive: true },
   ],
   // (its body is lane 1's nebula volume, the storm's own cloud: here only the lightning inside it)
   storm: () => [{ name: 'sparks', geometry: PLANE(), material: puff('#e8f4ff', 3, 0.9), additive: true, many: 'sparks', billboard: true }],
-  herd: () => [{ name: 'bodies', geometry: merged([new THREE.SphereGeometry(0.5, 14, 10).scale(0.55, 0.45, 1.6), new THREE.ConeGeometry(0.3, 0.9, 8).rotateX(-Math.PI / 2).translate(0, 0, -1.2)]), material: lit('herd', { roughness: 0.5, metalness: 0.1, flatShading: false, emissive: KINDS.herd.color, emissiveIntensity: 0.25 }), many: 'bodies' }],
+  herd: () => [
+    {
+      name: 'bodies',
+      prop: 'creature',
+      geometry: merged([new THREE.SphereGeometry(0.5, 14, 10).scale(0.55, 0.45, 1.6), new THREE.ConeGeometry(0.3, 0.9, 8).rotateX(-Math.PI / 2).translate(0, 0, -1.2)]),
+      material: lit('herd', { roughness: 0.5, metalness: 0.1, flatShading: false, emissive: KINDS.herd.color, emissiveIntensity: 0.25 }),
+      many: 'bodies',
+    },
+  ],
   swarm: () => [{ name: 'motes', geometry: PLANE(), material: puff(KINDS.swarm.color, 3, 0.9), additive: true, many: 'motes', billboard: true }],
   pulsar: () => [
     { name: 'star', geometry: new THREE.SphereGeometry(0.25, 16, 12), material: glow(KINDS.pulsar.color, 4) },
