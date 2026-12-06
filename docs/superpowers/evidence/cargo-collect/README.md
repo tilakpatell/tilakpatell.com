@@ -117,6 +117,8 @@ A good is named for its count where it breaks loose or comes aboard: “1 compon
 
 Taken by `scripts/cargo-check.mjs` at the low tier (all ok: `round-4/check.txt`, `round-4/numbers.json`).
 
+After merging `main` (lane F1’s #1676, #1686’s belt and stone), the pad’s View is read with F1’s presses in `fly()`, and the check presses it too: “a pad’s View jettisoned once” (all ok again: `round-4/check-merged.txt`). Parked, the low tier now draws 45,970 triangles in 34 draws, where it drew 71,228 in 32: #1686’s belt, not the cargo.
+
 **The sounds** (`cargo/sound.js`, `cargo/cues.js`). Ore or salvage breaking loose (a crunch), the beam taking a piece (a soft rising note), a piece aboard (a clink), the hold refusing one (two low notes) and a jettison (a puff). They are made as they're needed, with no recordings, through the site's master volume. Each cue keeps its own gap, so twenty pieces aboard in a moment tick a few times, not twenty. With the sound off none is made at all. The check reads the gate's counts:
 - one press gathered gave `{"loose":1,"tractor":1,"aboard":1}`;
 - with the site's sound off (`tp-sound`), a break played nothing.

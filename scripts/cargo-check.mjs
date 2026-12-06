@@ -6,7 +6,8 @@
 // waits for the tractor to draw it in to the hold and the gauge to say so;
 // chips a rock with the guns' hits until a piece breaks off; has a ship shot
 // down shed a canister; mines a lone rock of the lattice; salvages a mined-out
-// moon's workings; fills the hold and checks the gauge warns; and on a tablet,
+// moon's workings; fills the hold and checks the gauge warns; jettisons with K and the pad's
+// View; and on a tablet,
 // taps the prompt to mine. Draw calls and frame times with pieces loose are
 // taken beside the ones with none. Pictures and a JSON of the numbers in
 // --out (lab/cargo). Exit 1 on any miss.
@@ -313,6 +314,15 @@ try {
     const regained = await until(page, (n) => window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).used >= n, dump0.used, 120000);
     if (regained) pass(`flown away and back through them, the jettisoned ${out} were gathered again`);
     else fail(`not gathered again: hold ${await hold(page)} of ${dump0.used}`);
+    // the pad's View does what K does, read in fly() with lane F1's presses
+    const view0 = await debug(page, () => ({ used: window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).used, dumps: window.__universeDebug.cargo.debug.cues().dump ?? 0 }));
+    await debug(page, () => window.__pad(8, true));
+    await page.waitForTimeout(600);
+    await debug(page, () => window.__pad(8, false));
+    await page.waitForTimeout(600);
+    const view1 = await debug(page, () => ({ used: window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).used, dumps: window.__universeDebug.cargo.debug.cues().dump ?? 0 }));
+    if (view1.dumps === view0.dumps + 1 && view1.used < view0.used) pass(`a pad's View jettisoned once: hold ${view0.used} → ${view1.used}`);
+    else fail(`the pad's View: ${JSON.stringify({ view0, view1 })}`);
     // a mined-out moon's workings, salvaged from inside the band round it
     const moon = await debug(page, async () => {
       const d = window.__universeDebug;
