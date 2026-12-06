@@ -53,7 +53,12 @@ function laneDanger(g, x, horizon) {
   return d;
 }
 
-export function autopilot(g) {
+// what it presses: the rules themselves, unless a caller hands it other hands
+// (scripts/rollout-check.mjs gives it the keys, a pad's numbers or a finger,
+// so the game is played through the page's own controls)
+const DIRECT = { transform, jump };
+
+export function autopilot(g, act = DIRECT) {
   const input = { steer: 0, boost: false };
   g.input = input;
   if (g.status !== 'running' || g.bridge > 0) return;
@@ -76,24 +81,24 @@ export function autopilot(g) {
     // don't stand up just before a broken bridge, or sit down before a roadblock
     if (wall.kind === 'gap' && wall.dist < 160 && want === 'robot' && !boss) want = 'vehicle';
   }
-  if (want !== g.mode && g.morphT < 0 && g.grounded) transform(g);
+  if (want !== g.mode && g.morphT < 0 && g.grounded) act.transform(g);
 
   // ── jumps: roadblocks and floor beams ──
   if (g.mode === 'robot' && g.morph > 0.6 && g.grounded) {
     const b = g.barricades.find((x) => !x.broken && x.z > g.z);
     if (b) {
       const t = (b.z - b.l / 2 - body.hl - g.z) / Math.max(1, g.speed);
-      if (t > 0.17 && t < 0.4) jump(g);
+      if (t > 0.17 && t < 0.4) act.jump(g);
     }
     for (const w of g.waves) {
       const t = (w.z - g.z - ROLL.wave.d / 2 - body.hl) / Math.max(1, g.speed - w.vz);
-      if (!w.passed && t > 0.14 && t < 0.42) jump(g);
+      if (!w.passed && t > 0.14 && t < 0.42) act.jump(g);
     }
     for (const o of g.debris) {
       if (o.z - g.z > 12) break;
       if (o.alive && o.z > g.z && Math.abs(o.x - g.x) < o.w / 2 + body.hw) {
         const t = (o.z - o.l / 2 - body.hl - g.z) / Math.max(1, g.speed);
-        if (t > 0.12 && t < 0.3) jump(g);
+        if (t > 0.12 && t < 0.3) act.jump(g);
       }
     }
     // boxed in behind a car: over the top
@@ -101,7 +106,7 @@ export function autopilot(g) {
       if (c.z - g.z > 14) break;
       if (!c.alive || c.hit || c.z < g.z || Math.abs(c.x - g.x) > c.w / 2 + body.hw) continue;
       const t = (c.z - c.l / 2 - body.hl - g.z) / Math.max(1, g.speed - c.speed);
-      if (t > 0.19 && t < 0.24) jump(g);
+      if (t > 0.19 && t < 0.24) act.jump(g);
     }
   }
 
@@ -123,7 +128,8 @@ export function autopilot(g) {
   const here = LANES.reduce((a, l) => (Math.abs(l - g.tx) < Math.abs(a - g.tx) ? l : a), LANES[0]);
   const hereD = laneDanger(g, here, horizon);
   const target = best.d < hereD - 0.8 ? best.x : here;
-  g.tx = target;
+  if (act.steer) act.steer(target);
+  else g.tx = target;
 
   // ── boost on a clear road with energon to spare ──
   if (g.mode === 'vehicle' && g.morph < 0.05 && !boss && g.energon > 55 && laneDanger(g, target, 50) < 3 && !(wall && wall.kind === 'barricade' && wall.dist < 110)) input.boost = true;

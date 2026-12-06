@@ -8,6 +8,7 @@ import { WorldHost, useWorld } from '../runtime';
 import { useInWorld, useOnline } from '../components/universe/online/useOnline';
 import { useGroundHarvest } from '../components/universe/places/useGroundHarvest';
 import { isMate } from '../components/universe/online/mates';
+import { WorldMenu, useWorldMenu } from '../components/universe/shared/menu';
 import { wayOut } from '../components/worlds/worlds';
 import FlightHud from '../components/expanse/flight/FlightHud';
 import { paintHud } from '../components/expanse/flight/hudNumbers';
@@ -125,6 +126,15 @@ function Flight({ spec, landing, from, cover, row = null }) {
       );
   }, [status, callsign, api]);
   const mapProps = useMemo(() => ({ spec, source: api }), [spec, api]);
+  // the menu every world has (universe/shared/menu.js): your crew, your cargo, the ways on. Esc opens it, once
+  // nothing else took it (the map's own Esc, on the window's capture, closes the map first; the HUD's Menu its own)
+  const menu = useWorldMenu({ enabled: status === 'on' && !leaving });
+  const toMenu = menu.escape;
+  useEffect(() => {
+    if (status !== 'on' || leaving) return undefined;
+    window.addEventListener('keydown', toMenu);
+    return () => window.removeEventListener('keydown', toMenu);
+  }, [status, leaving, toMenu]);
   useEffect(() => {
     if (!leaving) return undefined;
     const go = setTimeout(() => navigate(universePathFor(pathname), { state: { from: 'fly' } }), reduced ? 0 : LEAVE_FADE * 1000);
@@ -159,8 +169,10 @@ function Flight({ spec, landing, from, cover, row = null }) {
           landing={offer}
           onLanding={(what) => api()?.landing?.[what]?.()}
           harvest={reaping ? { onClick: reap } : null}
+          menu={menu}
         />
       </WorldHost>
+      <WorldMenu menu={menu} title={spec.name} sub={offer?.phase === 'walk' ? 'On foot' : 'Planet flight'} chip={false} />
     </div>
   );
 }
