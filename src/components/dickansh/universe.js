@@ -249,7 +249,7 @@ export function build({ renderer, exhibits, doc, tribute }) {
   const stillHeight = stillWidth * 9 / 16;
   const stillGeo = keep(new THREE.PlaneGeometry(stillWidth, stillHeight));
   // (a gilt moulding with a board behind: the stills turn, and show their backs)
-  const frameGeo = keep(pictureFrame(stillWidth, stillHeight));
+  const frameGeo = keep(pictureFrame(stillWidth, stillHeight, { low: B.tier === 'low' }));
   const boardMat = keep(new THREE.MeshStandardMaterial({ color: 0x2a140c, roughness: 0.8 }));
   const behindStill = new THREE.Matrix4().makeTranslation(0, 0, -0.1);
   const frameMatrix = new THREE.Matrix4();

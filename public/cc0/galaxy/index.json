@@ -57,7 +57,8 @@
     "license": "CC0 1.0",
     "metres": 0.9999990463256836,
     "arm": true,
-    "mean": 0.78
+    "mean": 0.78,
+    "sm": true
   },
   "wood": {
     "source": "https://polyhaven.com/a/weathered_planks",
@@ -192,7 +193,8 @@
     "license": "CC0 1.0",
     "metres": 2,
     "mean": 0.78,
-    "arm": true
+    "arm": true,
+    "sm": true
   },
   "gravel": {
     "source": "https://polyhaven.com/a/ground_grey",
