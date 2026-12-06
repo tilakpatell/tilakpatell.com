@@ -17,6 +17,7 @@ import { hush, sauronSays } from '../components/middleearth/redbook/sauronVoice'
 import '@fontsource/cinzel/600.css';
 import '@fontsource/cinzel/700.css';
 import '../styles/lazy/redbook.css';
+import { WorldMenu, WorldMenuItem, useWorldMenu } from '../components/universe/shared/menu';
 
 const sfx = () => import('../lib/sfx');
 const clips = () => import('../lib/clips');
@@ -88,6 +89,9 @@ export default function RedBook() {
   const play = useCallback((name) => sfx().then((s) => s[name]?.()).catch(() => {}), []);
   const clip = useCallback((id) => id && clips().then((c) => c.playClip(id)).catch(() => {}), []);
 
+  // the menu every world has (universe/menu/WorldMenu.jsx: your crew, your cargo, the ways on), on the module's Esc
+  const menu = useWorldMenu();
+  const toMenu = menu.told;
   const onEvent = useCallback(
     (e) => {
       if (e.type === 'page') {
@@ -160,9 +164,9 @@ export default function RedBook() {
         setSaid({ name: 'The Doors of Durin', say: 'Mellon. The doors swing slowly open.' });
         play('stone');
         unlock('mellon');
-      } else if (e.type === 'menu') document.querySelector('.redbook-menu .hud-btn')?.click();
+      } else if (e.type === 'menu') toMenu(); // (the module's Esc, once it has put the stone, the Ring and the view back)
     },
-    [clip, navigate, note, play, setParams, unlock],
+    [clip, navigate, note, play, setParams, unlock, toMenu],
   );
   const { host, status, rt } = useWorld(redbook, { props, onEvent });
   const api = useCallback(() => (rt?.current?.module === redbook ? rt.current.world : null), [rt]);
@@ -457,6 +461,7 @@ export default function RedBook() {
               <MenuItem onClick={() => navigate(MAP)}>The map · pick a chapter to play</MenuItem>
               <MenuItem onClick={() => navigate('/middle-earth/road')}>Ride the Road</MenuItem>
               <MenuItem onClick={() => api()?.goTo(0)}>Start the book again</MenuItem>
+              <WorldMenuItem menu={menu} />
             </Menu>
           }
           foot={
@@ -486,6 +491,17 @@ export default function RedBook() {
         </Hud>
       </WorldHost>
       {ways && <Ways here="book" onClose={closeWays} />}
+      <WorldMenu
+        menu={menu}
+        title="Middle-earth"
+        sub="The Red Book, at Bag End"
+        where="middle-earth"
+        chip={false}
+        ways={[
+          { label: 'The map', note: 'pick a chapter to play', to: MAP },
+          { label: 'Ride the Road', note: 'the whole way, in one ride', to: '/middle-earth/road' },
+        ]}
+      />
     </div>
   );
 }
