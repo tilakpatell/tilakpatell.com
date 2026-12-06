@@ -364,6 +364,7 @@ export async function createRollOut3D(canvas, { soft = false, bot = 'optimus', a
   cubes.frustumCulled = false;
   scene.add(cubes);
   const shardMat = new THREE.MeshStandardMaterial({ color: 0x9fe8ff, emissive: hot(0x5fd0ff, 2.2), roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.92 });
+  // faceted: the Allspark's shard is a crystal
   const shards = new Assign(pool(MOST.sparks, () => new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), shardMat)));
 
   // shots, bolts, bombs, beams

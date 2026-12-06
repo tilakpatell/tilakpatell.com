@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { createWonders } from './wonderScene';
+import { MODELLED } from './wonderModels';
 import { CELL, WONDER_KINDS, solidsOf, wondersIn, wondersOf } from '../../../lib/land/flight/wonders';
 import { planetSpecOf } from '../../../lib/land/flight/planetSpec';
 import { lookupOf, randomSystems } from '../../../lib/land/flight/fixtures/generated';
@@ -10,9 +11,13 @@ const rows = randomSystems(20, 3).flat();
 const lookup = lookupOf(rows);
 const spec = rows.map((r) => planetSpecOf(r.id, { expanse: lookup })).find((s) => !s.soft);
 const FLAT = 50;
+// (a rocky world's isle, body and top: vertices, position hash. The pin's job is that a giant's cloud
+// leaves a rocky isle alone; renewed 2026-12-06 to the isle the house style re-made on purpose, #1731,
+// whose own head 5683949 draws these same hashes)
+const ROCKY_ISLE = [[714, 'd7eccf4f'], [144, '711f79f5']];
 const make = (s = spec) => {
   const root = new THREE.Group();
-  return { root, w: createWonders(root, { spec: s, heightAt: () => FLAT, tier: 'mid' }) };
+  return { root, w: createWonders(root, { spec: s, heightAt: () => FLAT, tier: 'mid', load: null }) };
 };
 
 describe('the wonders drawn', () => {
@@ -65,6 +70,109 @@ describe('the wonders drawn', () => {
     w.update({ x: CELL * 40, y: 300, z: CELL * 40 }, 0.016);
     expect(w.stats().placed).toBeGreaterThan(0);
     expect(typeof a).toBe('number');
+    w.dispose();
+  });
+
+  it('puts a kind’s model in place of its shape once it loads, one draw on the shape’s footprint, tinted', async () => {
+    const plan = wondersOf(spec);
+    const kind = plan.kinds.map((k) => k.kind).find((k) => MODELLED.includes(k));
+    if (!kind) return;
+    const scene = new THREE.Group();
+    const map = new THREE.Texture();
+    scene.add(new THREE.Mesh(new THREE.BoxGeometry(4, 2, 1).translate(10, 5, 0), new THREE.MeshStandardMaterial({ map })));
+    const asked = [];
+    const adopted = [];
+    const root = new THREE.Group();
+    const w = createWonders(root, { spec, heightAt: () => FLAT, tier: 'mid', load: (url) => (asked.push(url), Promise.resolve({ scene })), adopt: (m) => adopted.push(m) });
+    w.update({ x: 0, y: 300, z: 0 }, 0.016);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(asked).toContain(`/models/flight/wonders/${kind}.glb`);
+    const meshes = [];
+    root.traverse((o) => o.isInstancedMesh && o.name.startsWith(`wonder-${kind}-`) && meshes.push(o));
+    expect(meshes.map((m) => m.name)).toEqual([`wonder-${kind}-model`]);
+    const [m] = meshes;
+    expect(m.material.map).toBe(map);
+    expect(adopted).toContain(m.material);
+    m.geometry.computeBoundingBox();
+    expect(m.geometry.boundingBox.min.y).toBeCloseTo(0, 3);
+    expect(m.count).toBeGreaterThan(0);
+    // (the low tier, and a load that fails, keep the shapes)
+    const low = createWonders(new THREE.Group(), { spec, heightAt: () => FLAT, tier: 'low', load: () => { throw new Error('asked'); } });
+    const failed = createWonders(new THREE.Group(), { spec, heightAt: () => FLAT, tier: 'mid', load: () => Promise.reject(new Error('404')) });
+    await new Promise((r) => setTimeout(r, 0));
+    w.dispose();
+    low.dispose();
+    failed.dispose();
+  });
+});
+
+describe('a giant’s isles, cloud', () => {
+  const soft = rows.map((r) => planetSpecOf(r.id, { expanse: lookup })).find((s) => s.soft && wondersOf(s)?.kinds.some((k) => k.kind === 'isle'));
+  const isleMeshes = (s) => {
+    const { root, w } = make(s);
+    w.update({ x: 0, y: 300, z: 0 }, 0.016);
+    const meshes = [];
+    root.traverse((o) => o.isInstancedMesh && o.name.startsWith('wonder-isle') && meshes.push(o));
+    return { w, meshes };
+  };
+  // (position hash of a geometry: what a rocky world's isle is drawn from)
+  const hashOf = (g) => {
+    let h = 2166136261;
+    for (const v of g.attributes.position.array) h = Math.imul(h ^ Math.round(v * 1e5), 16777619) >>> 0;
+    return [g.attributes.position.count, h.toString(16)];
+  };
+
+  it('draws a giant’s isles as one heap of cloud, smooth, in 160 triangles', () => {
+    expect(soft).toBeTruthy();
+    const { w, meshes } = isleMeshes(soft);
+    expect(meshes.map((m) => m.name)).toEqual(['wonder-isle-cloud']);
+    const g = meshes[0].geometry;
+    expect(g.attributes.position.count / 3).toBe(160);
+    expect(g.attributes.color.count).toBe(g.attributes.position.count);
+    expect(meshes[0].material.vertexColors).toBe(true);
+    expect(meshes[0].material.flatShading).toBe(false);
+    w.dispose();
+  });
+
+  it('keeps a giant’s isles cloud when the models load: the isle’s model is rock', async () => {
+    const asked = [];
+    const root = new THREE.Group();
+    const scene = new THREE.Group();
+    scene.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial()));
+    const w = createWonders(root, { spec: soft, heightAt: () => FLAT, tier: 'mid', load: (url) => (asked.push(url), Promise.resolve({ scene })) });
+    w.update({ x: 0, y: 300, z: 0 }, 0.016);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(asked).not.toContain('/models/flight/wonders/isle.glb');
+    const meshes = [];
+    root.traverse((o) => o.isInstancedMesh && o.name.startsWith('wonder-isle') && meshes.push(o));
+    expect(meshes.map((m) => m.name)).toEqual(['wonder-isle-cloud']);
+    w.dispose();
+  });
+
+  it('flies a giant’s cloud through, and names it a cloud', () => {
+    const { w } = isleMeshes(soft);
+    const plan = wondersOf(soft);
+    let isle = null;
+    for (let i = 0; i < 8 && !isle; i++) for (let j = 0; j < 8 && !isle; j++) isle = wondersIn(plan, i, j).find((x) => x.kind === 'isle');
+    expect(isle).not.toBeNull();
+    const c = solidsOf(isle)[0];
+    const base = FLAT - isle.size * 0.04;
+    const at = { x: c.x, y: base + (c.y0 + c.y1) / 2, z: c.z };
+    w.update(at, 0);
+    expect(w.hit(at)).toBeNull();
+    const names = [];
+    for (let k = 0; k < 6; k++) names.push(w.spotted({ x: isle.x, y: base + isle.lift, z: isle.z }));
+    expect(names).toContain('A cloud heap');
+    expect(names).not.toContain(WONDER_KINDS.isle.name);
+    w.dispose();
+  });
+
+  it('keeps a rocky world’s isle as it was: its body and its top', () => {
+    const rocky = rows.map((r) => planetSpecOf(r.id, { expanse: lookup })).find((s) => !s.soft && wondersOf(s)?.kinds.some((k) => k.kind === 'isle'));
+    expect(rocky).toBeTruthy();
+    const { w, meshes } = isleMeshes(rocky);
+    expect(meshes.map((m) => m.name)).toEqual(['wonder-isle-body', 'wonder-isle-top']);
+    expect(meshes.map((m) => hashOf(m.geometry))).toEqual(ROCKY_ISLE);
     w.dispose();
   });
 });

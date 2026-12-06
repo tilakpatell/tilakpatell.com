@@ -1,0 +1,111 @@
+/* global window, document */
+// A browser check of a controller flying the galaxy's ship (galaxy/pad.js's
+// GALAXY_PRESSES through universe/controls.js's padAxes and padPresses): one
+// visitor, offline, a standard pad put in navigator.getGamepads, flying out
+// of window.__galaxyDebug's state.ship in a system.
+//   untouched, the pad is nothing to the ship (no input, no press)
+//   the left stick up gets it going; Y the next weapon; RB names its buttons
+//     on the HUD; Start opens the menu (its Help tab the controller's) and
+//     shuts it; → the galaxy map; ↓ the gate home on the autopilot, and the
+//     right stick takes that trip off it
+// With the dev server up (npx vite --port 5173):
+//   node scripts/galaxy-pad-check.mjs [--system tatooine]
+// PORT=5175 for a dev server on another port; OUT=dir for pictures.
+import { chromium } from 'playwright-core';
+
+const args = process.argv.slice(2);
+const at = args.indexOf('--system');
+const system = at >= 0 ? args[at + 1] : 'tatooine';
+const out = process.env.OUT ?? null;
+const PORT = process.env.PORT ?? '5173';
+const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+let failed = 0;
+const errors = [];
+const ok = (good, what) => {
+  if (!good) failed++;
+  console.log(good ? 'ok  ' : 'FAIL', what);
+};
+try {
+  const ctx = await browser.newContext({ viewport: { width: 960, height: 600 } });
+  await ctx.addInitScript(() => {
+    window.localStorage.setItem('tp-intro', '1');
+    window.localStorage.setItem('tp-start', '"universe"');
+    window.localStorage.setItem('tp-tour', '"skipped"');
+    window.localStorage.setItem('tp-universe-online', JSON.stringify('off'));
+    window.localStorage.setItem('tp-universe-ship', JSON.stringify('xwing'));
+    window.localStorage.setItem('tp-worlds', JSON.stringify('load'));
+    window.localStorage.setItem('tp-software', JSON.stringify('on'));
+    window.localStorage.setItem('tp-flight-menu-tab', JSON.stringify('help'));
+    window.sessionStorage.setItem('tp-gl-anyway', 'true');
+    window.sessionStorage.setItem('tp-galaxy-intro', '1');
+    const pad = { connected: true, mapping: 'standard', id: 'probe pad', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    window.__pad = pad;
+    navigator.getGamepads = () => [pad];
+  });
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(String(e)));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.goto(`http://localhost:${PORT}/?quality=low#/galaxy/${system}`);
+  await page.waitForFunction(() => window.__galaxyDebug?.state?.ship && !window.__galaxyDebug.state.jump, null, { timeout: 240000, polling: 500 });
+  await page.waitForFunction(() => !document.body.innerText.includes('Tuning for this screen'), null, { timeout: 200000, polling: 1000 }).catch(() => {});
+  await page.waitForTimeout(3000);
+  const g = () => page.evaluate(() => ({ speed: window.__galaxyDebug.state.ship.speed, pad: window.__galaxyDebug.state.pad, auto: window.__galaxyDebug.state.auto?.id ?? null, gun: window.__galaxyDebug.arms().id }));
+  const axes = (a) => page.evaluate((v) => (window.__pad.axes = v), a);
+  const press = async (i) => {
+    await page.evaluate((b) => (window.__pad.buttons[b] = { pressed: true, value: 1 }), i);
+    await page.waitForTimeout(700);
+    await page.evaluate((b) => (window.__pad.buttons[b] = { pressed: false, value: 0 }), i);
+    await page.waitForTimeout(900);
+  };
+  const dialog = '.hud-pause.fm[role="dialog"]';
+  await page.evaluate(() => {
+    const s = window.__galaxyDebug.state;
+    s.auto = null;
+    s.ship = { ...s.ship, speed: 0 };
+  });
+  await page.waitForTimeout(1500);
+  const rest = await g();
+  ok(rest.pad === null && rest.speed === 0, `an untouched pad is nothing to the ship (pad ${rest.pad}, speed ${rest.speed})`);
+  await axes([0, -1, 0, 0]);
+  const going = await page.waitForFunction(() => window.__galaxyDebug.state.ship.speed > 2, null, { timeout: 60000, polling: 100 }).then(() => true, () => false);
+  ok(going, 'the left stick up gets it going');
+  await axes([0, 0, 0, 0]);
+  const gun0 = (await g()).gun;
+  await press(3);
+  ok((await g()).gun !== gun0, `Y picks the next weapon (${gun0} → ${(await g()).gun})`);
+  const caps = await page.evaluate(() => [...document.querySelectorAll('.fc-target kbd, .fc-jump kbd')].map((k) => k.textContent.trim()).join(' '));
+  ok(/RB/.test(caps), `the HUD names the controller's buttons (${caps})`);
+  if (out) await page.screenshot({ path: `${out}/galaxy-pad-hints.png` });
+  await press(9);
+  const opened = await page.waitForSelector(dialog, { timeout: 15000 }).then(() => true, () => false);
+  const help = opened && (await page.evaluate(() => [...document.querySelectorAll('.hud-pause.fm .fm-help-side .fm-h')].map((h) => h.textContent).join('|')));
+  ok(opened && /The controller/.test(help || ''), `Start opens the menu, its Help the controller's (${help})`);
+  if (out) {
+    await page.evaluate(() => document.querySelector('.hud-pause.fm .fm-help-side')?.scrollIntoView());
+    await page.screenshot({ path: `${out}/galaxy-pad-help.png` });
+  }
+  await press(9);
+  ok(await page.waitForSelector(dialog, { state: 'detached', timeout: 15000 }).then(() => true, () => false), 'and Start again shuts it');
+  await press(15);
+  const map = await page.waitForSelector('.holomap[role="dialog"]', { timeout: 20000 }).then(() => true, () => false);
+  ok(map, '→ opens the galaxy map');
+  if (map) {
+    await page.keyboard.press('m');
+    await page.waitForSelector('.holomap[role="dialog"]', { state: 'detached', timeout: 20000 }).catch(() => {});
+  }
+  await page.waitForTimeout(800);
+  await press(13);
+  const home = await g();
+  ok(home.auto === 'homegate', `↓ flies for the gate home (${home.auto})`);
+  await axes([0, 0, 0.8, 0]);
+  const off = await page.waitForFunction(() => !window.__galaxyDebug.state.auto, null, { timeout: 30000, polling: 100 }).then(() => true, () => false);
+  await axes([0, 0, 0, 0]);
+  ok(off, 'and the right stick takes that trip off the autopilot');
+  ok(errors.length === 0, `no page errors (${errors.slice(0, 3).join(' | ') || 'none'})`);
+} catch (e) {
+  failed++;
+  console.log('FAIL', e.message);
+} finally {
+  await browser.close();
+}
+process.exit(failed);

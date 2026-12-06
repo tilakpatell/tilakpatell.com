@@ -97,6 +97,7 @@ export function createEffects(scene, { tier = 'high' } = {}) {
   };
 
   // energon: crystals (or the relic) turning where they lie, with a glow under them
+  // faceted: energon crystals, their planes are the thing
   const crystalGeo = new THREE.OctahedronGeometry(1, 0);
   crystalGeo.scale(0.9, 1.6, 0.9);
   const crystalMat = new THREE.MeshStandardMaterial({ color: '#5fe4ff', emissive: new THREE.Color('#3fd2ff'), emissiveIntensity: 2.2, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.92 });

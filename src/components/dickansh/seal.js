@@ -29,12 +29,15 @@ async function keyFor(password, salt, iterations) {
   return subtle.deriveKey({ name: 'PBKDF2', salt, iterations, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
 }
 
-export async function seal(value, password) {
-  const salt = globalThis.crypto.getRandomValues(new Uint8Array(16));
+// `keep` (a sealed box) seals again under its salt and iterations, so its key,
+// and the photos sealed under it, stay the same; the IV is always new.
+export async function seal(value, password, keep = null) {
+  const salt = keep?.salt ? fromB64(keep.salt) : globalThis.crypto.getRandomValues(new Uint8Array(16));
+  const iter = keep?.salt ? keep.iter : ITER;
   const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
-  const key = await keyFor(password, salt, ITER);
+  const key = await keyFor(password, salt, iter);
   const data = await globalThis.crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc(JSON.stringify(value)));
-  return { v: 1, iter: ITER, salt: toB64(salt), iv: toB64(iv), data: toB64(data) };
+  return { v: 1, iter, salt: toB64(salt), iv: toB64(iv), data: toB64(data) };
 }
 
 // The photos are sealed under the same key as the exhibits (the box's salt),

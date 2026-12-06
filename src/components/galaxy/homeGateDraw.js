@@ -20,9 +20,16 @@
 // white, and the first gate went cream there), and only its burning edge, the
 // light at the far end and the falling starlight are over the bloom's 1.4.
 //
-// createHomeGate({ small, canvasOf }) → { group, light, place(at, face), update(t, dt, camera, shown), flash(), dispose() }
+// As you come out by it (arrive()), it opens from small and flares, the way
+// you came in burst open behind you; its clock runs only while you can see
+// it (`seen`), from ARRIVE.lead on, so it plays as the cover lifts: the
+// galaxy's first frames are drawn under its loading veil and the jump's
+// overlay, and a flare begun there was over before either had gone.
+//
+// createHomeGate({ small, canvasOf }) → { group, light, uniforms, place(at, face), update(t, dt, camera, shown, seen), arrive(), flash(), dispose() }
 //   face: the way its tunnel opens ([x, y, z]: toward where you came out, or the planet)
 //   shown: false hides it and puts its light out (in a jump's tunnel, inside a level's own area)
+//   seen: false while the view is covered (the loading veil, the jump's overlay): an arrival waits
 //   canvasOf(size): a canvas to paint the glint on (the document's; a test hands its own)
 
 import * as THREE from 'three';
@@ -56,6 +63,11 @@ const HOT = new THREE.Color('#fff0cf');
 const LIGHT = { power: 15, reach: 190 };
 // the glint: full from this far, gone by this near (the mouth itself is seen by then)
 const GLINT = { far: 520, near: 160 };
+// coming out by it, in seconds of it seen: `lead` for the cover's last moment (the jump's
+// overlay clearing), then open from `from` of its size over `open`, its flare gone by `glow`
+export const ARRIVE = Object.freeze({ lead: 0.5, open: 0.9, glow: 2.6, from: 0.12, flare: 1.4 });
+// (out a little past its size and back, as a door bursts open)
+const burst = (k) => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
 
 const glowDot = (ctx, x, y, r, colour, core = '#ffffff', heart = 0.28) => {
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
@@ -120,10 +132,12 @@ export function createHomeGate({ small = false, canvasOf = documentCanvas } = {}
 
   const front = new THREE.Vector3(0, 0, 1);
   let lit = 0; // (a flash as you go through, or come out by it: flash())
+  let coming = null; // (seconds seen since arrive(), or null: not arriving)
   let placed = false;
   return {
     group,
     light: lamp,
+    uniforms: mouth.uniforms,
     place(at, face = [-at[0], -at[1], -at[2]]) {
       group.position.set(at[0], at[1], at[2]);
       lamp.position.copy(group.position);
@@ -132,19 +146,36 @@ export function createHomeGate({ small = false, canvasOf = documentCanvas } = {}
       front.normalize();
       placed = true;
       lit = 0;
+      coming = null;
+      mouth.face.scale.setScalar(1);
     },
-    update(t, dt, camera, shown = true) {
+    update(t, dt, camera, shown = true, seen = true) {
       group.visible = placed && shown;
       if (!group.visible) {
         lamp.intensity = 0;
         return;
       }
       lit = Math.max(0, lit - dt * 1.2);
+      // coming out by it: shut down small under the cover, then open and flaring once it's seen
+      let arriving = 0;
+      if (coming !== null) {
+        if (seen) coming += dt;
+        const k = Math.max(0, coming - ARRIVE.lead);
+        const open = Math.min(1, k / ARRIVE.open);
+        mouth.face.scale.setScalar(ARRIVE.from + (1 - ARRIVE.from) * (open < 1 ? burst(open) : 1));
+        arriving = k > 0 ? ARRIVE.flare * (1 - Math.min(1, k / ARRIVE.glow)) ** 2 : ARRIVE.flare;
+        if (k >= ARRIVE.glow) {
+          coming = null;
+          mouth.face.scale.setScalar(1);
+          arriving = 0;
+        }
+      }
       // a slow breath with a quicker flutter on it, as the way in has, and a flare as you go through
       const pulse = 0.5 + 0.35 * Math.sin(t * 1.6) + 0.15 * Math.sin(t * 5.3);
+      const flare = Math.max(lit, arriving);
       uT.value = t;
-      uPulse.value = pulse + lit * 1.6;
-      lamp.intensity = LIGHT.power * (0.85 + pulse * 0.15 + lit * 3);
+      uPulse.value = pulse + flare * 1.6;
+      lamp.intensity = LIGHT.power * (0.85 + pulse * 0.15 + flare * 3);
       if (!camera) return;
       const off = mouth.aim(camera, group.position, front);
       const far = smooth(GLINT.near, GLINT.far, off);
@@ -153,6 +184,11 @@ export function createHomeGate({ small = false, canvasOf = documentCanvas } = {}
     },
     flash() {
       lit = 1;
+    },
+    // come out by it: it opens and flares as soon as it's seen (update's `seen`)
+    arrive() {
+      coming = 0;
+      mouth.face.scale.setScalar(ARRIVE.from);
     },
     dispose() {
       group.removeFromParent();

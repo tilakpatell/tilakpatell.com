@@ -1,4 +1,4 @@
-// The Ford’s landmarks, built in code and flat-shaded on the house’s look:
+// The Ford’s landmarks, built in code on the house’s look:
 // the trolls’ clearing’s cold fire-pit and the cave’s mouth behind it (the
 // trolls themselves are the Weathertop chapter’s, stood there by the scene), the Last Bridge’s three stone arches over the Hoarwell, and the
 // Ford: its stones across the Bruinen and the dark of Rivendell’s pines on
@@ -9,6 +9,7 @@
 //   BRIDGE, FORD: where they stand, for the beats and the scene
 
 import * as THREE from 'three';
+import { lumpy } from '../../../../../lib/three/grain';
 import { C, merged, part } from '../parts';
 
 export const BRIDGE = { z: [41, 63], w: 4.6 }; // the Last Bridge: its deck’s span along the road, its width
@@ -25,7 +26,7 @@ function clearingParts(heightAt, parts) {
   const y = heightAt(fx, fz);
   for (let i = 0; i < 10; i++) {
     const a = (i / 10) * Math.PI * 2;
-    parts.push(part(new THREE.DodecahedronGeometry(0.35, 0), STONE, { at: [fx + Math.cos(a) * 1.4, y + 0.1, fz + Math.sin(a) * 1.4] }));
+    parts.push(part(lumpy(0.3, { detail: 2, seed: i + 1, amount: 0.28, squash: [1, 0.8, 1] }), STONE, { at: [fx + Math.cos(a) * 1.4, y + 0.1, fz + Math.sin(a) * 1.4], yaw: a, role: 'rock' }));
   }
   parts.push(part(new THREE.CylinderGeometry(1.1, 1.2, 0.1, 10), ASH, { at: [fx, y + 0.02, fz] }));
   for (const dx of [-1.6, 1.6]) parts.push(part(new THREE.CylinderGeometry(0.08, 0.1, 1.8, 5), DARK, { at: [fx + dx, y + 0.9, fz] }));
@@ -33,7 +34,7 @@ function clearingParts(heightAt, parts) {
   // the cave’s mouth in the bank behind them, its stone door ajar
   const [cx, cz] = [17, 44];
   const cy = heightAt(cx, cz);
-  parts.push(part(new THREE.DodecahedronGeometry(4.5, 0), MOSS, { at: [cx + 2, cy + 1, cz], scale: [1, 0.8, 1.4] }));
+  parts.push(part(lumpy(4.2, { seed: 44, amount: 0.3 }), MOSS, { at: [cx + 2, cy + 1, cz], scale: [1, 0.8, 1.4], role: 'rock' }));
   parts.push(part(new THREE.BoxGeometry(0.4, 2.6, 2.2), DARK, { at: [cx - 2.2, cy + 1.2, cz] }));
   parts.push(part(new THREE.BoxGeometry(0.5, 2.8, 1.4), STONE, { at: [cx - 2.6, cy + 1.3, cz - 1.8], yaw: 0.6 }));
 }
@@ -68,7 +69,7 @@ function fordParts(heightAt, parts) {
   for (let i = 0; i < FORD.stones; i++) {
     const z = FORD.z - 8 + i * 2;
     const x = 2.6 + Math.sin(i * 1.7) * 0.5;
-    parts.push(part(new THREE.DodecahedronGeometry(0.5 + (i % 3) * 0.15, 0), STONE, { at: [x, heightAt(x, z) + 0.2, z], yaw: i, scale: [1.2, 0.7, 1] }));
+    parts.push(part(lumpy(0.45 + (i % 3) * 0.14, { detail: 2, seed: 20 + i, amount: 0.26 }), STONE, { at: [x, heightAt(x, z) + 0.2, z], yaw: i, scale: [1.2, 0.7, 1], role: 'rock' }));
   }
 }
 

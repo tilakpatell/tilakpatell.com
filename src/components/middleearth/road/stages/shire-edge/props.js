@@ -127,7 +127,7 @@ function ferryParts(heightAt, level, parts) {
 function raftMesh(material) {
   const p = [];
   // logs side by side, two cross-beams, a rail each side, a post for the lantern
-  for (let i = 0; i < 9; i++) p.push(part(new THREE.CylinderGeometry(0.24, 0.24, RAFT.d, 6), PLANK.clone().offsetHSL(0, 0, (i % 3) * 0.02), { at: [-RAFT.w / 2 + 0.25 + i * 0.49, -0.12, 0], pitch: Math.PI / 2 }));
+  for (let i = 0; i < 9; i++) p.push(part(new THREE.CylinderGeometry(0.24, 0.24, RAFT.d, 12), PLANK.clone().offsetHSL(0, 0, (i % 3) * 0.02), { at: [-RAFT.w / 2 + 0.25 + i * 0.49, -0.12, 0], pitch: Math.PI / 2 }));
   for (const z of [-RAFT.d / 2 + 0.6, RAFT.d / 2 - 0.6]) p.push(part(new THREE.BoxGeometry(RAFT.w, 0.1, 0.25), DARK, { at: [0, 0.1, z] }));
   for (const x of [-RAFT.w / 2 + 0.1, RAFT.w / 2 - 0.1]) {
     p.push(part(new THREE.BoxGeometry(0.08, 0.08, RAFT.d - 0.4), WOOD, { at: [x, 0.95, 0] }));

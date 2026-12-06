@@ -10,7 +10,8 @@ import HeroReel from './HeroReel';
 import MusicFind from './MusicFind';
 import SpeechCard from './SpeechCard';
 import TiffinHud from './tiffin/TiffinHud';
-import { SAI, SPEECH, embedSai, songOf } from './partymusic';
+import { OURS, SPEECH, embedOurs, songOf } from './partymusic';
+import { nameOf } from './names';
 import PartyHud from './PartyHud';
 import { useWalkOnline } from './useWalkOnline';
 import PartyWall from './PartyWall';
@@ -27,7 +28,7 @@ import './party.css';
 // 3:55, ./HeroReel.jsx), the black bars of the slow motion and its title
 // cards. The party: where to go, what to set off, the birthday video on the
 // stage’s wall (laid over it where the scene says it is, as the picture
-// hall’s is), Dickansh’s playlist (Sai’s for him, ./partymusic.js, first),
+// hall’s is), Dickansh’s playlist (a friend’s for him, ./partymusic.js, first),
 // his speech coming in over it a while after it starts (the music ducked
 // under him, ./SpeechCard.jsx), the interval, and going round it all on
 // foot. The playlist carries on wherever you go in the world, the island too.
@@ -58,7 +59,16 @@ const TIFFIN_DOOR = { x: 19.5, z: 78, yaw: -Math.PI / 2 }; // (./tiffin/plan.js:
 const say = (frame, func) => frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), frame.src ? new URL(frame.src).origin : PLAYER);
 
 // what the music is called when it won't play, and what's said of why (./watch.js faultOf)
-const NAMES = { sai: 'Sai’s playlist', album: 'Dhurandhar', full: 'Dhurandhar’s first album', score: 'Dhurandhar’s score', pick: 'your pick', hype: 'the hype beat' };
+const NAMES = {
+  get ours() {
+    return nameOf('playlist');
+  },
+  album: 'Dhurandhar',
+  full: 'Dhurandhar’s first album',
+  score: 'Dhurandhar’s score',
+  pick: 'your pick',
+  hype: 'the hype beat',
+};
 const WHY = {
   gone: (name) => `${name} is gone from YouTube`,
   owner: (name) => `${name} only plays on YouTube itself`,
@@ -67,12 +77,14 @@ const WHY = {
 const sentence = (s) => s[0].toUpperCase() + s.slice(1);
 // what's on the wall, said on its still (./PartyWall.jsx)
 const wallWords = (p) =>
-  p.id === VIDEOS.birthday ? { title: 'Eepsitha and Eekansh’s 16th birthday', by: 'Ossum Events and Entertainments' } : { title: p.title || (p.kind === 'list' ? 'A playlist from YouTube' : 'A video from YouTube'), by: 'Your pick' };
+  p.id === VIDEOS.birthday ? { title: nameOf('birthday'), by: 'Ossum Events and Entertainments' } : { title: p.title || (p.kind === 'list' ? 'A playlist from YouTube' : 'A video from YouTube'), by: 'Your pick' };
 
 const TITLES = {
   presents: { small: 'The Deekbeggers', big: 'present' },
   introducing: { small: 'A Tollywood action romance', big: 'Introducing' },
-  name: { small: 'Dickansh · హీరో', big: 'King Bussycharit' },
+  get name() {
+    return { small: 'Dickansh · హీరో', big: nameOf('king') };
+  },
   mass: { small: 'Mass entry', big: 'Blockbuster hit' },
 };
 
@@ -123,7 +135,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
     beat.current = createBeat();
     reel.current = !skip;
     view.current?.hero(skip);
-    if (skip && soundOn()) setMusic((m) => m ?? 'sai');
+    if (skip && soundOn()) setMusic((m) => m ?? 'ours');
   };
   // where the party's camera is (one of PARTY_PLACES, or 'party'), and every place been to, for 'rounds'
   const [here, setHere] = useState('party');
@@ -200,14 +212,14 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
     if (phase === 'count') beat.current?.count(n);
     if (phase === 'boom') {
       beat.current?.boom();
-      if (soundOn() && !reel.current) setMusic((m) => (m === 'hype' ? m : 'sai'));
+      if (soundOn() && !reel.current) setMusic((m) => (m === 'hype' ? m : 'ours'));
     }
   }, [phase, n]);
   // the real entry over (played, skipped, or the party come by another way): the music
   const reelOver = () => {
     if (!reel.current) return;
     reel.current = false;
-    if (soundOn()) setMusic((m) => m ?? 'sai');
+    if (soundOn()) setMusic((m) => m ?? 'ours');
   };
   useEffect(() => {
     if (mode === 'party') reelOver();
@@ -237,7 +249,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
     const s = song.current;
     if (news.state != null) s.playing = news.state === 1;
     if (news.state === 1) skips.current = 0;
-    s.id = music === 'sai' ? songOf(news, s.id) : music === 'pick' ? (pick?.kind === 'video' ? pick.id : (news.video ?? s.id)) : VIDEOS[music];
+    s.id = music === 'ours' ? songOf(news, s.id) : music === 'pick' ? (pick?.kind === 'video' ? pick.id : (news.video ?? s.id)) : VIDEOS[music];
     if (news.time != null && s.playing) view.current?.party?.music({ id: s.id, time: news.time, playing: true });
     else if (news.state != null && !s.playing) view.current?.party?.music({ id: s.id, playing: false });
     if (speaking.current) duck(true);
@@ -360,12 +372,12 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
   };
   const wallSrc = useMemo(() => embedPick(onWall, { origin, wall: true }), [onWall, origin]);
   const asked = PLAYERS[tries[music] ?? 0];
-  const musicSrc = useMemo(() => (music === 'sai' ? embedSai({ origin, player: asked }) : music === 'pick' ? embedPick(pick, { origin, player: asked }) : music && music !== 'hype' ? embedFor(VIDEOS[music], { origin, player: asked }) : null), [music, pick, origin, asked]);
+  const musicSrc = useMemo(() => (music === 'ours' ? embedOurs({ origin, player: asked }) : music === 'pick' ? embedPick(pick, { origin, player: asked }) : music && music !== 'hype' ? embedFor(VIDEOS[music], { origin, player: asked }) : null), [music, pick, origin, asked]);
   // the player can't play it: YouTube's own player next, then the next source, then the beat
   const musicFailed = (code) => {
     if (!music || music === 'hype') return;
-    // (a song of Sai's that won't play here: on to the next, unless they all won't)
-    if (music === 'sai' && skips.current < 6) {
+    // (a song of the playlist's that won't play here: on to the next, unless they all won't)
+    if (music === 'ours' && skips.current < 6) {
       skips.current += 1;
       say(player.current, 'nextVideo');
       return;
@@ -379,7 +391,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
     if (n > 0) second.current = false;
     failed.current.add(music);
     const next = music === 'pick' ? 'hype' : musicAfter(failed.current);
-    const href = music === 'pick' ? (pick?.kind === 'list' ? `https://www.youtube.com/playlist?list=${pick.id}` : onYouTube(pick?.id)) : onYouTube(music === 'sai' ? SAI.tracks[0].id : VIDEOS[next === 'hype' ? 'album' : music]);
+    const href = music === 'pick' ? (pick?.kind === 'list' ? `https://www.youtube.com/playlist?list=${pick.id}` : onYouTube(pick?.id)) : onYouTube(music === 'ours' ? OURS.tracks[0].id : VIDEOS[next === 'hype' ? 'album' : music]);
     // (none of Dhurandhar's would play: said of them all)
     const name = music !== 'pick' && next === 'hype' ? 'Dhurandhar' : NAMES[music];
     setNote({ text: sentence(`${WHY[what](name)}, so it’s ${NAMES[next]} for now.`), href });
@@ -472,7 +484,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
             // (on foot at its door on the court, facing in)
             else if (what === 'tiffin') view.current?.party.walk(true, TIFFIN_DOOR);
             else if (what === 'watch') openVideo();
-            else if (what === 'play') chooseMusic('sai');
+            else if (what === 'play') chooseMusic('ours');
             else if (what === 'find') setFinding(true);
             else if (what === 'calm') setCalm((c) => (local.set(CALM, !c), !c));
           }}
@@ -526,14 +538,14 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
               <div>
                 <p className="px-kicker">Ossum Events and Entertainments</p>
                 <h2 id="px-watch-title" className="px-watch-title">
-                  Eepsitha and Eekansh’s 16th birthday
+                  {nameOf('birthday')}
                 </h2>
               </div>
               <button type="button" className="px-icon" aria-label="Close the video" autoFocus onClick={closeVideo}>
                 <RiCloseLine aria-hidden="true" />
               </button>
             </header>
-            <iframe className="px-watch-frame" src={embedFor(VIDEOS.birthday, { origin })} title="Eepsitha and Eekansh’s 16th birthday, by Ossum Events and Entertainments" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+            <iframe className="px-watch-frame" src={embedFor(VIDEOS.birthday, { origin })} title={`${nameOf('birthday')}, by Ossum Events and Entertainments`} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
           </div>
         </div>
       )}

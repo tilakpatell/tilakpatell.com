@@ -2,9 +2,10 @@
 // the Tiffin House (./tiffin/) took its place. Nothing plays a shift now; its
 // BATTERS feed ./tiffin/food.js. One shift at
 // the tawa: six to eight guests come to the counter one at a time, each
-// with an order, and the last of them is the King himself, Bussycharit,
-// wanting a family-size dosa and everything on it. The rules only, with no
-// drawing in them: the tests play them.
+// with an order, and the last of them is the King himself (his name
+// ../names.js's, read when it's shown), wanting a family-size dosa and
+// everything on it. The rules only, with no drawing in them: the tests play
+// them.
 //
 // A dosa goes through four stations:
 //   1. the ticket: the order, read off the guest. Scored by how long they
@@ -26,6 +27,8 @@
 // grade(results) → { grade (S–D), average, stars, of, tips, best, served }.
 // spreadStep, cookStep: the tawa, a step at a time (the screen's timer
 //   calls them); band(cook): the doneness a cook has reached.
+
+import { nameOf } from '../names';
 
 // ── the menu ──
 export const BATTERS = {
@@ -163,7 +166,9 @@ export const GUESTS = [
   },
   {
     id: 'cousin',
-    name: 'Bussycharit’s cousin',
+    get name() {
+      return `${nameOf('nick')}’s cousin`;
+    },
     patience: 1,
     lines: {
       great: ['The King will hear about this. In a good way.', 'You’re hired. Permanently. For every function.'],
@@ -215,7 +220,9 @@ export const GUESTS = [
 
 export const KING = {
   id: 'king',
-  name: 'King Bussycharit',
+  get name() {
+    return nameOf('king');
+  },
   patience: 1,
   lines: {
     great: ['The King is pleased. Thaggedhe le! Write your name on the wall.', 'Royal approval. This stall is now by appointment to the King.'],

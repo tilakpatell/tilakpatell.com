@@ -24,6 +24,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { createStage, hot } from '../hq/stage';
 import { pbr, preload } from '../hq/assets';
 import { antiTile } from '../../../lib/three/surface';
+import { lumpy } from '../../../lib/three/grain';
 import { buildHumanoid, poseHumanoid } from '../hq/kit/humanoid';
 import { logoTexture } from '../hq/kit/world';
 import { createVfx } from '../hq/vfx';
@@ -498,7 +499,7 @@ export async function createCompoundWorld(rt, { calm = false } = {}) {
     for (let i = 0; i < 16; i++) {
       const a = (i / 16) * Math.PI * 2 + rr() * 0.3;
       const r = 2.2 + rr() * 0.5;
-      rim.push(new THREE.DodecahedronGeometry(0.28 + rr() * 0.22, 0).scale(1.4, 0.55, 1).rotateY(rr() * 6).translate(CRATER.x + Math.cos(a) * r, 0.05, CRATER.z + Math.sin(a) * r));
+      rim.push(lumpy(0.28 + rr() * 0.22, { detail: 2, seed: 60 + i, amount: 0.28 }).scale(1.4, 0.55, 1).rotateY(rr() * 6).translate(CRATER.x + Math.cos(a) * r, 0.05, CRATER.z + Math.sin(a) * r));
     }
     const rimMesh = new THREE.Mesh(mergeGeometries(rim), earth);
     rimMesh.castShadow = rimMesh.receiveShadow = true;

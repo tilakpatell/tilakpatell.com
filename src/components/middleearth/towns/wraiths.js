@@ -576,6 +576,7 @@ function swordParts(bk, mats) {
   // the guard, with a langet onto the blade, and its points bent toward the blade
   bk.add(mats.steel, roundBox(0.024, 0.26, 0.03, 0.007), { p: [x0 - 0.008, 0, 0] });
   for (const s of [-1, 1]) bk.add(mats.steel, new THREE.ConeGeometry(0.013, 0.07, 5), { p: [x0 + 0.012, s * 0.14, 0], r: [0, 0, s > 0 ? -0.75 : -Math.PI + 0.75] });
+  // faceted: the langet, forged to a lozenge’s flat planes
   bk.add(mats.steel, new THREE.OctahedronGeometry(0.03, 0), { p: [x0 + 0.02, 0, 0], s: [1.5, 0.7, 0.35] });
   // the grip, wrapped round in a spiral of cord, and its ferrules
   const grip = new THREE.CylinderGeometry(0.0165, 0.0165, 0.2, 12, 20, true);

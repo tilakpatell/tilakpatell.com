@@ -76,9 +76,12 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
   events.current = onEvent;
   const reduced = useReducedMotion();
   const coarse = useMediaQuery('(pointer: coarse)'); // (a touch screen: the powers are round buttons in the thumbs' grid)
+  // (whether the galaxy is up and its veil gone, for the scene: the gate home opens as you come out once it's seen)
+  const [live, setLive] = useState(false);
   const { host, on, meant, rt, progress } = useWorld(galaxyModule, {
     props: {
       system,
+      live,
       reduced,
       ship,
       loadout,
@@ -113,6 +116,7 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
       events.current?.(e);
     },
   });
+  useEffect(() => setLive(on), [on]);
   // (how far the 3D has got, for the page, as the universe map says it: 'loading', 'live', or 'flat' with none; the quiet HUD is a flight's)
   useEffect(() => {
     onLive?.(meant ? (on ? 'live' : 'loading') : 'flat');

@@ -37,7 +37,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const round = (x, z, r, y1 = 3) => ({ round: [x, z, r], y0: 0, y1 });
 const box = (x0, x1, z0, z1, y1 = 3) => ({ box: [x0, x1, z0, z1], y0: 0, y1 });
 
-// King Bussycharit's throne in the middle of the dance floor (./herothrone.js
+// The King's throne in the middle of the dance floor (./herothrone.js
 // builds it): his dais, the step round it, each rise a stride's, and the
 // temple tower behind his dancers
 export const THRONE = {

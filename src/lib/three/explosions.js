@@ -169,6 +169,7 @@ export function createExplosions({ parent, small = false, pool = 6 } = {}) {
   });
   // every blast's sparks, one draw: hot bits of hull flung out, each a streak
   // along its own way (a four-sided needle, its long axis z) that shortens as it slows
+  // faceted: a spark, a needle of four faces drawn unlit
   const shardGeo = new THREE.OctahedronGeometry(1, 0);
   const shardMat = new THREE.MeshBasicMaterial({ toneMapped: false });
   const shards = new THREE.InstancedMesh(shardGeo, shardMat, SHARDS * n);
