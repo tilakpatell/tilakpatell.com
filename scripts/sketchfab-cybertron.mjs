@@ -14,7 +14,7 @@
 //
 // The catalogue is src/components/cybertron/game/catalog.js (the game reads
 // it too). An entry: { uid, as, metres, along, yaw, up, tris, tex, maps,
-// gain, drop, colours, rig, node, pose, also, skinnedOnly, fbx, join, lo, file, role, era }, as in
+// gain, drop, colours, rig, node, pose, also, skinnedOnly, fbx, join, lo, hide, file, role, era }, as in
 // sketchfab-surface.mjs, plus `node` (a RegExp source: keep only the scene's
 // nodes whose name, or an ancestor's, matches, for a file that holds several
 // robots side by side), `pose` (a still model from a rigged one: its bones as
@@ -585,6 +585,12 @@ async function bring(io, kind, spec, cut = '') {
   // (a robot whose file keeps its other form's loose parts beside it, wheels
   // and guns that hang from nothing: only what its skeleton moves)
   if (spec.skinnedOnly) for (const node of root.listNodes()) if (node.getMesh() && !node.getSkin()) node.setMesh(null);
+  // (meshes in the file that aren't the robot, the catalogue's `hide`: left
+  // out here, so one joined into a single draw can't bring them back)
+  if (spec.hide) {
+    const hidden = new RegExp(spec.hide);
+    for (const node of root.listNodes()) if (node.getMesh() && (hidden.test(node.getName()) || hidden.test(node.getParentNode()?.getName() ?? ''))) node.setMesh(null);
+  }
   // (lines and points: nothing a world shows)
   for (const mesh of root.listMeshes()) for (const prim of mesh.listPrimitives()) if (prim.getMode() !== 4) prim.dispose();
   // (a rig's clips with the keyframes that change nothing taken out: a
