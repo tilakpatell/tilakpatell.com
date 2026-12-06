@@ -663,7 +663,7 @@ export async function create(canvas, ctx) {
   const landing = createSceneLanding({ map, workers: ctx.rt?.workers ?? null, tier, small, reduced, things: () => expanse.things(), ship: () => state.ship, setShip: (s) => (state.ship = s), busy: () => onFoot() || Boolean(state.crash), dropAuto: () => dropAuto(), invalidate: () => ctx.invalidate(), camera, emit: (e) => emit(e), note: (text, s = 3) => { state.note = { text, until: wall() + s }; }, pocket: universe !== UNIVERSE, flyInto: (id, colour) => flyInto(id, colour), crash: (e) => { if (!state.crash) startCrash({ type: 'crash', ...e }); }, open: (id) => landingOpen(removed, id, state.clock), placeName: (id) => placeName(id), roar: (k) => { roar ??= entrySound(); roar.set(k); }, hush: () => quietRoar(), rumble: (k) => { if (!reduced) state.shake = Math.max(state.shake, k); }, prepare: (o) => sendAndWarm(o), model: () => state.model, begin: (id) => { powers.cancel(); unique.clear(); hunters?.clear(); events.clear(); dropAuto(); state.dive = { id, start: performance.now(), generated: true }; }, end: () => { state.dive = null; } }); // (each thunk reads a name declared further down)
   const charted = createSceneChart({ places: () => places, sectors: () => expanse.sectors(), workers: ctx.rt?.workers ?? null, universe, shared: universe === UNIVERSE, store: universeStore(), t: () => state.spaceT }); // (the nav map's chart of them, and the places you know: charted/sceneChart.js; places and state are declared further down)
   const oreLabel = createOreLabel({ record: () => props.record ?? null }); // (a scanned rich field's “· rich”: cargo/oreLabel.js)
-  const places = createScenePlaces({ group: map, universe, expanse, workers: ctx.rt?.workers ?? null, startAt: props.startAt, toScreen: (...a) => toScreen(...a), prepare: (o) => warm(o), emit: (e) => { charted.heard(e); emit(e); }, note: (text) => (state.note = { text, until: wall() + 3 }), device: device(), tags: () => props.tags?.current ?? null, onPick: (id) => navTo(id), frame: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect, obstacles: labelBoxes }), named: (ids) => charted.named(ids), label: (r) => oreLabel.label(r), fieldAim: () => state.jumpToFields === true }); // (J aiming at a field: off till the owner says, mining's pace with a jump at Mk I being near 3× combat's; the check sets it to look)
+  const places = createScenePlaces({ group: map, universe, expanse, workers: ctx.rt?.workers ?? null, startAt: props.startAt, toScreen: (...a) => toScreen(...a), prepare: (o) => warm(o), emit: (e) => { charted.heard(e); emit(e); }, note: (text) => (state.note = { text, until: wall() + 3 }), device: device(), tags: () => props.tags?.current ?? null, onPick: (id) => navTo(id), frame: () => ({ w: size.w, h: size.h, rect: state.rectTo ?? state.rect, obstacles: labelBoxes }), named: (ids) => charted.named(ids), label: (r) => oreLabel.label(r), fieldAim: () => state.jumpToFields === true }); // (J aiming at a field: off, mining with it 169 a minute against combat's 41 at Mk I (4.1×), the course alone 156 (3.8×): the owner's call; the check sets it to look)
   // lane 4a's things in space played: E at one, a storm's drain, a pulsar's beam, a wormhole's throw (things/index.js)
   // the signatures and the pod (signatures/): the RV's lab, a military station's check, the cargo pod
   const crewHold = () => (props.market && state.kind ? props.market.hold(state.kind, state.core.hold) : null);
@@ -2542,7 +2542,7 @@ export async function create(canvas, ctx) {
   const steering = (dt) => {
     const c = controls();
     const m = powers.mods; // (a power's hand on the stick: the death ray's heavy, the corkscrew's quick)
-    let { throttle, turn, climb, roll } = easeKeys(keyEase, keyAxes(state.keys, c), dt, c);
+    let { throttle, turn, climb, roll, strafe } = easeKeys(keyEase, keyAxes(state.keys, c), dt, c);
     const pt = state.point;
     if (pt) {
       // (an arrow key has its way back at once)
@@ -2564,6 +2564,7 @@ export async function create(canvas, ctx) {
       turn += pad.turn;
       climb += pad.climb;
       roll += pad.roll;
+      strafe += pad.strafe;
     }
     const st = state.stick;
     if (st?.on) {
@@ -2578,6 +2579,7 @@ export async function create(canvas, ctx) {
       turn: clamp(turn, -1, 1) * m.turn,
       climb: clamp(climb, -1, 1) * m.turn,
       roll: clamp(roll, -1, 1) * m.turn,
+      strafe: clamp(strafe, -1, 1), // (A and D, or the left stick, set to Strafe: handling.js)
       boost: Boolean(state.keys.boost || state.boostBtn || pad?.boost),
       turnRate: c.turn * m.agility,
       pitchRate: c.pitch * m.agility,
