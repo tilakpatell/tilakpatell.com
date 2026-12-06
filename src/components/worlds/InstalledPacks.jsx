@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { WORLDS } from './worlds';
 import InstalledList from './InstalledList';
 import { sizeText } from './usePack';
+import { handheld } from '../../lib/handheld';
 import { installer } from '../../runtime/install';
 
 // /worlds' second list, the installs: what's installed (each world's pack in the
@@ -9,13 +10,18 @@ import { installer } from '../../runtime/install';
 // before going in; and how much room the browser gives the site.
 
 export default function InstalledPacks({ inst = installer() }) {
+  const phone = handheld();
   const [rows, setRows] = useState(null);
   const [room, setRoom] = useState(null);
   const [jobs, setJobs] = useState({}); // to → { busy, progress, error }
 
   const look = useCallback(async () => {
     if (!inst?.supported) return setRows([]);
-    const have = await inst.list();
+    const have = await inst.list({ localOnly: phone });
+    if (phone) {
+      setRows(have.map((row) => ({ ...row, label: WORLDS.find((w) => w.to === row.to)?.label ?? row.to, installed: true })));
+      return;
+    }
     const all = await Promise.all(WORLDS.map(async (w) => ({ w, p: await inst.pack(w.to) })));
     const next = all
       .filter(({ p }) => p)
@@ -25,7 +31,7 @@ export default function InstalledPacks({ inst = installer() }) {
       });
     setRows(next);
     setRoom(await inst.estimate());
-  }, [inst]);
+  }, [inst, phone]);
 
   useEffect(() => {
     look().catch(() => setRows([]));
@@ -43,14 +49,15 @@ export default function InstalledPacks({ inst = installer() }) {
       .catch((e) => job(to, { busy: false, error: e?.message ?? 'The install stopped.' }))
       .finally(() => look().catch(() => {}));
   };
-  const remove = (to) => inst.uninstall(to).then(() => look().catch(() => {}));
+  const remove = (to, slug) => inst.uninstall(to, { slug }).then(() => look().catch(() => {}));
 
+  if (phone && !rows?.length) return null;
   return (
     <section className="mt-16" aria-labelledby="packs-title">
       <h2 id="packs-title" className="title">
         Installed worlds
       </h2>
-      <p className="mt-3 max-w-[var(--measure)] text-muted">Install a world and it’s fetched whole, once, with a bar; after that it opens from this device without waiting for the network. Remove it to give the room back.</p>
+      <p className="mt-3 max-w-[var(--measure)] text-muted">{phone ? 'Remove a saved pack to free space on this phone.' : 'Install a world and it’s fetched whole, once, with a bar; after that it opens from this device without waiting for the network. Remove it to give the room back.'}</p>
       {room?.quota > 0 && (
         <p className="mt-2 text-sm text-muted">
           The site uses {sizeText(room.used)} of the {sizeText(room.quota)} this browser gives it.
@@ -62,7 +69,7 @@ export default function InstalledPacks({ inst = installer() }) {
         ) : !inst?.supported || !rows.length ? (
           <p className="max-w-[var(--measure)] text-muted">Nothing to install here: this browser has no room for it, or this build came without the worlds’ packs.</p>
         ) : (
-          <InstalledList rows={rows.map((r) => ({ ...r, ...jobs[r.to] }))} onInstall={install} onRemove={remove} />
+          <InstalledList rows={rows.map((r) => ({ ...r, ...jobs[r.to] }))} onInstall={phone ? null : install} onRemove={remove} />
         )}
       </div>
     </section>

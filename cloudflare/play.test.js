@@ -142,16 +142,33 @@ describe('serving the play site', () => {
   });
 
   it('asks the page again each visit, and answers its ETag with a 304', async () => {
-    const page = await serve(`${ENGINE}b1/`);
+    const page = await serve(`${ENGINE}b1/`, { accept: 'text/plain' });
     expect(page.headers.get('cache-control')).toContain('max-age=0');
     expect(page.headers.get('referrer-policy')).toBe('same-origin');
-    const again = await serve(`${ENGINE}b1/`, { 'if-none-match': page.headers.get('etag') });
+    const again = await serve(`${ENGINE}b1/`, { accept: 'text/plain', 'if-none-match': page.headers.get('etag') });
     expect(again.status).toBe(304);
   });
 
-  it('serves the page with the way back added, under an ETag the script is part of', async () => {
-    const res = await serve(`${ENGINE}b1/`);
-    expect(res.headers.get('etag')).toBe(`"${'sites/b1/index.html'.length}-${RETURN_VERSION}"`);
+  it.each(['b1/', 'b1/index.html'])('opens %s without reading any game files until the screen check passes', async (path) => {
+    const env = { PLAY: bucket(files) };
+    const res = await serve(ENGINE + path + '?universe=on', { 'if-none-match': '"old-page"' }, env);
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toContain('text/html');
+    expect(res.headers.get('vary')).toBe('Accept');
+    const html = await res.text();
+    expect(html).toContain('/phone.js');
+    expect(html).toContain("location.replace('/#/battlefront')");
+    expect(html).not.toContain('original-frame-graph');
+    expect(env.PLAY.gets).toEqual([]);
+    const head = await servePlay(new Request('https://tilakpatell.com' + ENGINE + path, { method: 'HEAD' }), env, config, new Map());
+    expect(await head.text()).toBe('');
+  });
+
+  it('serves the engine source as text with the way back added, under an ETag the script is part of', async () => {
+    const res = await serve(`${ENGINE}b1/`, { accept: 'text/plain' });
+    expect(res.headers.get('content-type')).toBe('text/plain; charset=utf-8');
+    expect(res.headers.get('vary')).toBe('Accept');
+    expect(res.headers.get('etag')).toBe(`"source-${'sites/b1/index.html'.length}-${RETURN_VERSION}"`);
     const html = await res.text();
     expect(html.startsWith('<!doctype html><script>(')).toBe(true);
     expect(res.headers.get('content-length')).toBe(String(new TextEncoder().encode(html).length));
@@ -575,10 +592,10 @@ describe('opening a build by its exact name: current, staged, retained', () => {
   Object.assign(pages, { 'sites/b1/ui-data/screens.json': 'b1 rules', 'extract-old/fonts/a.ttf': 'b0 font', 'sites/unknown/manifest.json': JSON.stringify(manifest), 'sites/unknown/index.html': 'never' });
   const open = (path, headers = {}, env = { PLAY: bucket(pages) }) => servePlay(ask(path, headers), env, named, new Map());
 
-  it('serves the current build’s page as before: cached by revalidation, indexable', async () => {
+  it('serves the current build’s entry fresh and indexable', async () => {
     const res = await open(`${ENGINE}b1/`);
     expect(res.status).toBe(200);
-    expect(res.headers.get('cache-control')).toBe('public, max-age=0, must-revalidate');
+    expect(res.headers.get('cache-control')).toBe('no-store');
     expect(res.headers.has('x-robots-tag')).toBe(false);
     expect(buildKind(named, 'b1')).toBe('current');
   });
@@ -586,7 +603,10 @@ describe('opening a build by its exact name: current, staged, retained', () => {
   it('serves a staged build by its exact name, noindex and never stored', async () => {
     const res = await open(`${ENGINE}s2/?from=%2Fgalaxy%2Fhoth`);
     expect(res.status).toBe(200);
-    expect(await res.text()).toContain('<title>s2</title>');
+    expect(await res.text()).toContain('/phone.js');
+    const source = await open(`${ENGINE}s2/?from=%2Fgalaxy%2Fhoth`, { accept: 'text/plain' });
+    expect(await source.text()).toContain('<title>s2</title>');
+    expect(source.headers.get('cache-control')).toBe('no-store');
     expect(res.headers.get('x-robots-tag')).toBe('noindex');
     expect(res.headers.get('cache-control')).toBe('no-store');
     expect(res.headers.get('cross-origin-embedder-policy')).toBe('require-corp');
@@ -602,7 +622,10 @@ describe('opening a build by its exact name: current, staged, retained', () => {
   it('serves a retained build (the rollback) by its exact name, noindex and never stored', async () => {
     const res = await open(`${ENGINE}b0/index.html`);
     expect(res.status).toBe(200);
-    expect(await res.text()).toContain('<title>b0</title>');
+    expect(await res.text()).toContain('/phone.js');
+    const source = await open(`${ENGINE}b0/index.html`, { accept: 'text/plain' });
+    expect(await source.text()).toContain('<title>b0</title>');
+    expect(source.headers.get('cache-control')).toBe('no-store');
     expect(res.headers.get('x-robots-tag')).toBe('noindex');
     expect(res.headers.get('cache-control')).toBe('no-store');
     expect(buildKind(named, 'b0')).toBe('retained');

@@ -13,7 +13,7 @@
 // With the dev server up (npx vite --port 5391 --strictPort --host 127.0.0.1):
 //   node scripts/anim-check.mjs --route '#/c-137' [--seconds 6] [--port 5391]
 //     [--frames 20] [--settle 4] [--wait 300] [--range 40] [--limit 0.15]
-//     [--unit 1] [--clock mixer|wall] [--quality high|mid|low] [--phone]
+//     [--unit 1] [--clock mixer|wall] [--quality high|mid|low] [--tablet]
 //     [--do 'click:Defend'] [--do "__surfaceDo('missionDo','side','defend')"]
 //     [--json out.json] [--strict] [--gpu] [--headed] [--chrome edge|/path]
 //     [--held] [--talk] [--allow-empty]
@@ -287,8 +287,8 @@ export function analyse(res, { limit = LIMIT, unit = 1, clock = 'mixer', plant =
 export const routeOf = (r) => `#/${String(r).replace(/^#?\/?/, '')}`;
 
 export function parseArgs(argv, env = {}) {
-  const a = { route: 'c-137', seconds: 6, frames: 20, port: Number(env.PORT) || 5391, host: '127.0.0.1', settle: 4, wait: 300, range: 40, unit: 1, limit: LIMIT, clock: 'mixer', quality: null, chrome: null, json: null, do: [], strict: false, gpu: false, headed: false, phone: false, held: false, talk: false, allowEmpty: false };
-  const flags = new Set(['strict', 'gpu', 'headed', 'phone', 'held', 'talk', 'allow-empty']);
+  const a = { route: 'c-137', seconds: 6, frames: 20, port: Number(env.PORT) || 5391, host: '127.0.0.1', settle: 4, wait: 300, range: 40, unit: 1, limit: LIMIT, clock: 'mixer', quality: null, chrome: null, json: null, do: [], strict: false, gpu: false, headed: false, tablet: false, held: false, talk: false, allowEmpty: false };
+  const flags = new Set(['strict', 'gpu', 'headed', 'tablet', 'held', 'talk', 'allow-empty']);
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (!arg.startsWith('--')) {
@@ -641,8 +641,8 @@ async function check() {
   const errors = [];
   let code = 0;
   try {
-    const viewport = a.phone ? { width: 390, height: 844 } : { width: 1280, height: 720 };
-    const ctx = await browser.newContext({ viewport, hasTouch: a.phone });
+    const viewport = a.tablet ? { width: 744, height: 1133 } : { width: 1280, height: 720 };
+    const ctx = await browser.newContext({ viewport, hasTouch: a.tablet });
     // past the front door: the intro seen, the classic view picked, the 3D
     // loaded without asking (a software GL is slow, and that's the point),
     // the tour turned down, the galaxy's panel tucked and its crawl seen
@@ -667,7 +667,7 @@ async function check() {
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(`page error: ${e.message}`));
     page.on('console', (m) => m.type() === 'error' && !noisy(m.text()) && errors.push(`console: ${m.text().slice(0, 300)}`));
-    const url = `${base}/?universe=on${a.quality ? `&quality=${a.quality}` : ''}${a.route}`;
+    const url = `${base}/${a.quality ? `?quality=${a.quality}` : ''}${a.route}`;
     console.log(`${url} in ${exe.split(/[\\/]/).pop()}, ${a.gpu ? 'on the graphics chip' : 'in software'}`);
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 120000 });
 

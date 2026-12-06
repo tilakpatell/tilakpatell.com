@@ -22,11 +22,7 @@
 //   5b. Found by name from nine sectors off, after a reload, while the list
 //      says it's still looking: searched for with the side panel put away
 //      first (main's `wide`), which the search brings back.
-//   6. A phone at 390 and at 360 wide, with whose space it is in the status:
-//      the chart's bar and the side panel fit, the ship's status wholly in
-//      the panel, the list back when it's tapped with the chart given the
-//      whole dialog, and the list lists the system.
-//   7. No page errors.
+//   6. No page errors.
 // Shots: 19 to 25, JPEG at 80.
 import { CHART_WORDS } from '../../src/components/universe/words.js';
 import { toSystem } from './navmap.mjs';
@@ -116,7 +112,6 @@ const snap = (page) =>
     return { names, live: live.join('|') };
   });
 // a list row's button holding the name, under the group of that kind (NavMap.jsx's data-group)
-const listed = (page, name, group = null) => page.evaluate(([n, g]) => [...document.querySelectorAll(g ? `.navmap-group[data-group="${g}"] .navmap-list button` : '.navmap-list button')].some((b) => b.querySelector('.navmap-list-name')?.firstChild?.textContent === n), [name, group]);
 const driveTime = (page, id) => page.$eval(`.navmap-drive[data-drive="${id}"] .navmap-drive-time`, (e) => e.textContent).catch(() => null);
 const isTime = (t) => typeof t === 'string' && TIME.test(t) && !t.includes('×') && !t.includes('—');
 async function timeOf(page, id, ms) {
@@ -312,62 +307,6 @@ export async function endlessMode({ open, check, click, jpg, namesClash, errors 
   }
   await page.context().close();
 
-  // ── 6. a phone, with whose space it is ──
-  for (const [w, h, name] of [
-    [390, 844, '24-endless-phone'],
-    [360, 640, '25-endless-phone-small'],
-  ]) {
-    const phone = await open({ width: w, height: h }, 'falcon');
-    const by = await toSystem(phone, 'E:1,0:0', { inside: true, ...SLOW });
-    await click(phone, '.universe-navmap-btn');
-    await phone.waitForSelector('.navmap', SLOW);
-    const mode = await phone.$eval('.navmap', (e) => e.dataset.mode);
-    check(mode === 'list', `${w} × ${h}: by ${by.name} it opens on the list (${mode})`);
-    const holder = (await waitFor(phone, () => /^Held by /.test(document.querySelector('.navmap-holder')?.textContent ?? ''), null, 60000)) ? await phone.$eval('.navmap-holder', (e) => e.textContent) : null;
-    check(Boolean(holder), `${w} × ${h}: whose space it is, in the status (${holder})`);
-    await click(phone, '.navmap-modes button', 1);
-    await phone.waitForSelector('.navmap[data-mode="chart"] .navmap-chart', SLOW);
-    const fit = await phone.evaluate(() => {
-      const box = (s) => document.querySelector(s)?.getBoundingClientRect() ?? null;
-      document.querySelector('.navmap-side')?.scrollTo?.({ top: 0 });
-      const [frame, bar, side, status] = [box('.navmap-frame'), box('.navmap-bar'), box('.navmap-side'), box('.navmap-status')];
-      const within = (a, b) => Boolean(a && b) && a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
-      return { bar: within(bar, frame), side: within(side, frame), status: within(status, side), tall: Math.round(side?.height ?? 0), statusTall: Math.round(status?.height ?? 0) };
-    });
-    // (the panel under a phone's chart is where the ship's status is read: where it is, whose space, how it's
-    // going and the jump. Main's phone stage is 46svh since a1c3f3967, a taller chart on purpose, which leaves
-    // the panel 95 px at 360 × 640 where it had 122: what it must hold is its status, not a number of px)
-    check(fit.bar && fit.side && fit.status, `${w} × ${h}: on its chart the bar and the side panel fit the frame, the panel ${fit.tall} px tall, the ship’s status (${fit.statusTall} px) wholly in it`);
-    // (main's tool, the chart given the whole dialog, then the list: on a phone the list is the side panel and
-    // the stage is hidden, so the list brings the panel back, or the body is empty)
-    await click(phone, WIDE);
-    const away = await waitFor(phone, () => Boolean(document.querySelector('.navmap[data-wide]')), null, 30000);
-    await click(phone, '.navmap-modes button', 0);
-    const back = await waitFor(phone, () => document.querySelector('.navmap')?.dataset.mode === 'list' && !document.querySelector('.navmap[data-wide]') && (document.querySelector('.navmap-list')?.getBoundingClientRect().height ?? 0) > 0, null, 30000);
-    check(away && back, `${w} × ${h}: the chart given the whole dialog, then the list tapped: the list shows (${away ? 'the panel was away' : 'the panel never went away'})`);
-    await phone.waitForSelector('.navmap[data-mode="list"] .navmap-list', SLOW);
-    const group = await phone.evaluate(() => {
-      const g = document.querySelector('.navmap-group[data-group="system"]');
-      g?.scrollIntoView({ block: 'start', behavior: 'instant' });
-      return g?.querySelector('.navmap-group-name')?.textContent ?? null;
-    });
-    const has = await listed(phone, by.name, 'system');
-    check(Boolean(group?.startsWith('Star systems')) && has, `${w} × ${h}: the list’s “Star systems” lists ${by.name} (${group})`);
-    const scrolls = await phone.evaluate(() => {
-      const side = document.querySelector('.navmap-side');
-      if (!side) return false;
-      if (side.scrollHeight > side.clientHeight) return true;
-      const b = side.getBoundingClientRect();
-      return [...side.querySelectorAll('.navmap-list li')].every((li) => {
-        const r = li.getBoundingClientRect();
-        return r.top >= b.top - 1 && r.bottom <= b.bottom + 1;
-      });
-    });
-    check(scrolls, `${w} × ${h}: the side panel scrolls, or holds every row`);
-    await jpg(phone, name);
-    await phone.context().close();
-  }
-
-  // ── 7 ──
+  // ── 6 ──
   check(!errors.length, `no page errors in the endless mode${errors.length ? ` (${errors.length})` : ''}`);
 }

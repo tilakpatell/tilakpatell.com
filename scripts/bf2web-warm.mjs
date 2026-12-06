@@ -35,7 +35,9 @@ export function get(path, { origin = ORIGIN, headers = BROWSER, timeout = 30000,
     const t0 = performance.now();
     let ttfb = null, bytes = 0, done = false;
     const end = (status, error) => { if (done) return; done = true; clearTimeout(timer); resolve({ path, status, ttfb, ms: Math.round(performance.now() - t0), bytes, ...(error ? { error } : {}) }); };
-    const req = request(origin + path, { headers, agent: false }, (res) => {
+    // Warm the engine document a supported browser fetches after its screen check.
+    const requestHeaders = path.endsWith('/') ? { ...headers, accept: 'text/plain' } : headers;
+    const req = request(origin + path, { headers: requestHeaders, agent: false }, (res) => {
       ttfb = Math.round(performance.now() - t0);
       if (firstByteOnly) { res.destroy(); end(res.statusCode); return; }
       res.on('data', (c) => { bytes += c.length; });
@@ -79,7 +81,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   for (const build of builds) {
     const page = await new Promise((resolve) => {
       // (the page asked for uncompressed, to read what it loads first; the warm-up's own asks are a browser's)
-      request(`${ORIGIN}${ENGINE}${build}/`, { headers: { ...BROWSER, 'accept-encoding': 'identity' }, agent: false }, (res) => {
+      request(`${ORIGIN}${ENGINE}${build}/`, { headers: { ...BROWSER, accept: 'text/plain', 'accept-encoding': 'identity' }, agent: false }, (res) => {
         let text = '';
         if (res.headers['content-encoding']) { res.resume(); res.on('end', () => resolve('')); return; }
         res.setEncoding('utf8'); res.on('data', (c) => { text += c; }); res.on('end', () => resolve(text));

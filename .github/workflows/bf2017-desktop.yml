@@ -14,10 +14,8 @@ name: bf2017 desktop
 # runner, makes nothing and says what the job would make and what it needs.
 #
 # `stream` is lane R2's sender (scripts/desktop/bf2017-stream.mjs, PR #908):
-# a world drawn here at ultra, or the game's own window, streamed to a phone
-# over WebRTC for the numbers that decide the stream. It needs a phone on
-# the other end, so `all` leaves it out; until #908 is on main the job says
-# so and stops.
+# a world drawn here at ultra, or the game's own window, streamed over
+# WebRTC to a tablet or computer. Run it separately when a receiver is ready.
 #
 # `horizon` is the GPU-first design's lane N4 asking: every surface pack's
 # coarse horizon grid baked on the chip (its impostors' views in d3d11, not
@@ -31,7 +29,7 @@ on:
   workflow_dispatch:
     inputs:
       job:
-        description: 'Which job (all runs the first six in turn; stream needs a phone, so never in all)'
+        description: 'Which job (all runs the first six in turn, stream requires a separate receiver)'
         required: true
         type: choice
         options: [panoramas, atlases, textures, uastc, depots, gate, all, stream, horizon]
