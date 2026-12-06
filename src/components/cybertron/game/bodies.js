@@ -280,11 +280,11 @@ export const WIN = { 'soundwave-foc': null, 'shockwave-foc': 'nod', 'starscream-
 // levelled, Zeta Prime's arms wide, Barricade jabbing a finger at you
 export const TAUNT = { megatron: 'taunt.fist', 'megatron-foc': 'taunt.fist', shockwave: 'taunt.cannon', 'shockwave-foc': 'taunt.cannon', zeta: 'taunt.wide', 'zeta-prime': 'taunt.wide', barricade: 'point' };
 // how they talk with their hands: Grimlock big and quick, Shockwave with his
-// one hand (the other's his cannon), Soundwave barely at all, Zeta Prime
+// one hand (the other, his right on this model, is his cannon), Soundwave barely at all, Zeta Prime
 // measured, Starscream wringing his
 export const TALK = {
   grimlock: { amp: 1.35, tempo: 1.3 },
-  'shockwave-foc': { left: 0, right: 0.7, amp: 0.7, tempo: 0.7 },
+  'shockwave-foc': { left: 0.7, right: 0, amp: 0.7, tempo: 0.7 },
   'soundwave-foc': { amp: 0.2, tempo: 0.6 },
   'soundwave-tfp': { amp: 0.2, tempo: 0.6 },
   'zeta-prime': { amp: 0.75, tempo: 0.75 },
@@ -402,8 +402,8 @@ export function gesture(name, t = 0, { style = null, seed = 0, dir = null, hold 
       return { targets: { armR: [-0.3, 1, -0.05], foreR: [-0.05, 1, 0.05], armL: [0.5, -0.6, -0.2], foreL: [0.3, -0.4, 0.5], torso: { pitch: -0.16 * up, yaw: 0.1, roll: 0.05 } }, head: { pitch: 0.18 * up } };
     }
     case 'taunt.cannon':
-      // Shockwave: the cannon arm (his left) levelled at you, the other held back
-      return { targets: { armL: [0.1, 0.05, 1], foreL: [0.05, 0.05, 1], armR: [-0.4, -0.7, -0.2], foreR: [-0.3, -0.3, 0.6], torso: { pitch: 0.05, yaw: 0.25, roll: 0 } }, brace: rise(t, 0.4) };
+      // Shockwave: the cannon arm (his right, on this model) levelled at you, the other held back
+      return { targets: { armR: [-0.1, 0.05, 1], foreR: [-0.05, 0.05, 1], armL: [0.4, -0.7, -0.2], foreL: [0.3, -0.3, 0.6], torso: { pitch: 0.05, yaw: -0.25, roll: 0 } }, brace: rise(t, 0.4) };
     case 'taunt.wide':
       // Zeta Prime: the arms flung wide
       return { targets: { armL: [1, 0.25, 0.25], foreL: [0.9, 0.45, 0.35], armR: [-1, 0.25, 0.25], foreR: [-0.9, 0.45, 0.35], torso: { pitch: -0.12, yaw: 0, roll: 0 } }, head: { pitch: 0.12 } };
