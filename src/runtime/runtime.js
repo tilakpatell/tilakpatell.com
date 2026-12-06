@@ -328,6 +328,12 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
   // Asked otherwise than the canvas up was made, a new one is made)
   const aaOf = (module) => (typeof module.antialias === 'boolean' ? module.antialias : null);
   let madeAa = null; // what the backend up was made with
+  // Whether the module can be drawn on the backend up now: a handover keeps
+  // the old world drawing on the canvas while the next one is made, so the
+  // next one has to want the same kind (a classic world to a nodes world
+  // can't: the canvas is let go and made again, and the old world's frames
+  // meanwhile had no renderer, which failed the runtime)
+  const sameBackend = (module) => Boolean(gfx) && !gfx.lost && kind === pickBackend({ gpu, shading: module.shading, override, lost: lostWebGPU }) && aaOf(module) === madeAa;
   const backendFor = async (module) => {
     const want = pickBackend({ gpu, shading: module.shading, override, lost: lostWebGPU });
     const aa = aaOf(module);
@@ -704,8 +710,17 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     // `onBuilt`: called once the new world is made and prepared, before
     // `after` is waited on (a landing waits for this to start its dive, so
     // the dive flies with nothing left to load)
+    // Whether `module` can be handed over to now (canHandOver): nothing is
+    // up (a handover is then a mount), or the backend up is the kind it
+    // draws on. A handover it can't be is refused before anything is
+    // touched, false, with the old world still drawing: the caller goes the
+    // way of a mount instead (the galaxy's landing: its dive, then the route).
+    canHandOver(module) {
+      return !current || sameBackend(validateModule(module));
+    },
     async handover(module, props = {}, host, { fade = 600, held = false, after = null, onBuilt = null } = {}) {
       if (!current) return this.mount(module, { ...props, from: null }, host);
+      if (!this.canHandOver(module)) return false;
       const mod = validateModule(module);
       const token = ++seq;
       making = { module, token };

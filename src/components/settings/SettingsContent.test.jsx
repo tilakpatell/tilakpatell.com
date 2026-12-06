@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
-import { resetHandheld } from '../../lib/handheld';
 import { InSheet } from './sheet.js';
 import SettingsContent from './SettingsContent';
 
@@ -20,10 +19,7 @@ function selected(html, label) {
 }
 
 describe('the one settings panel', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    resetHandheld();
-  });
+  afterEach(() => vi.unstubAllGlobals());
 
   it('has its sections in one order, each under a heading openSettings({ at }) can find', () => {
     page();
@@ -45,6 +41,7 @@ describe('the one settings panel', () => {
     const html = sheet();
     expect(html).not.toContain('aria-label="Open the site in"');
     expect(html).toContain('bigger screen');
+    expect(html).not.toContain('Just load');
   });
 
   it('puts motion in General, before any graphics', () => {

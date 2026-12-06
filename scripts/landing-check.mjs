@@ -1,7 +1,7 @@
 /* global window */
 // A browser check of the planet landings (universe/landings/). With the dev
 // server up (npx vite --port 5173, or PORT=5188 for another):
-//   OUT=/tmp/shots node scripts/landing-check.mjs [planet ...] [--ship falcon] [--phone] [--spot lat,lon --name shire --look orodruin]
+//   OUT=/tmp/shots node scripts/landing-check.mjs [planet ...] [--ship falcon] [--tablet] [--spot lat,lon --name shire --look orodruin]
 // For each planet it puts the ship just off it, sets it down there (the dev
 // hook's startFoot(), no flight in: scripts/entry-check.mjs flies in), waits for the
 // crew to be out, and takes screenshots: coming down, out on the ground,
@@ -29,14 +29,14 @@ const tag = flag('--name', spot ? spot.replace(',', '_') : null);
 const look = flag('--look', null);
 // how long the crew get to walk out (WALK_MS: software GL in a container wants several minutes)
 const WALK_MS = Number(process.env.WALK_MS ?? 120000);
-const phone = args.includes('--phone') ? (args.splice(args.indexOf('--phone'), 1), true) : false;
+const tablet = args.includes('--tablet') ? (args.splice(args.indexOf('--tablet'), 1), true) : false;
 const out = process.env.OUT ?? '.';
 const planets = args.length ? args : ['middleearth', 'breakingbad', 'rickmorty'];
-const URL = `http://localhost:${process.env.PORT ?? 5173}/?universe=on&quality=${phone ? 'low' : 'mid'}${spot ? `&spot=${spot}` : ''}#/universe`;
+const URL = `http://localhost:${process.env.PORT ?? 5173}/?quality=${tablet ? 'low' : 'mid'}${spot ? `&spot=${spot}` : ''}#/universe`;
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/opt/pw-browsers/chromium', args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
 const errors = [];
-const viewport = phone ? { width: 390, height: 844 } : { width: 1280, height: 800 };
-const ctx = await browser.newContext({ viewport, hasTouch: phone });
+const viewport = tablet ? { width: 744, height: 1133 } : { width: 1280, height: 800 };
+const ctx = await browser.newContext({ viewport, hasTouch: tablet });
 await ctx.addInitScript((s) => {
   window.localStorage.setItem('tp-intro', '1');
   window.localStorage.setItem('tp-start', '"universe"');

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MODES, liveLine, missionForMode, modesFor, readAsk } from './modes';
+import { MODES, liveLine, missionForMode, modesFor } from './modes';
 import { LANDABLE } from './sites';
 import { missionOf } from './missions';
 import BOOK from '../../../data/bf2017/modes.json';
@@ -67,11 +67,9 @@ describe('the modes on a world', () => {
     expect(card('endor', 'hvv', { missions })).toMatchObject({ state: 'live', to: '/galaxy/endor/surface?mode=hvv' });
     expect(missionForMode('endor', 'hvv', missions)).toBe('arena');
   });
-  it('the Land button’s line, and the ask kept', () => {
+  it('the Land button’s line', () => {
     expect(liveLine('hoth')).toBe('Play Battlefront');
     expect(liveLine('hoth', { engine: {} })).toBe('Galactic Assault · Heroes vs Villains · Blast · Story');
-    expect(readAsk('never')).toBe('never');
-    expect(readAsk(null)).toBe('ask');
   });
   it('the galaxy panel’s light line says what the menu would', () => {
     // (a world that lands in the game's menu has no menu of this kind: its line is its briefing's)
