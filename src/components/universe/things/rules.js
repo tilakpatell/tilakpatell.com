@@ -30,9 +30,10 @@ export const ACTIONS = Object.freeze({
   field: { verb: 'mine', times: 1, once: false, near: 2 },
   icefield: { verb: 'mine', times: 1, once: false, near: 2 },
   // (a lone rock or ice shard of the lattice, mined as a field is, at its skin: cargo/rocks.js's reach;
-  // `near` is its drawn body, 1.8 sizes, past which the reach is counted)
-  rock: { verb: 'mine', times: 1, once: false, near: 1.8 },
-  ice: { verb: 'mine', times: 1, once: false, near: 1.8 },
+  // `near` is its drawn body's furthest, 2.3 sizes (expanse/scene/nearThings.js draws it twice its size,
+  // lumpy), past which the reach is counted)
+  rock: { verb: 'mine', times: 1, once: false, near: 2.3 },
+  ice: { verb: 'mine', times: 1, once: false, near: 2.3 },
   derelict: { verb: 'salvage', times: 2, once: true, near: 3 },
   outpost: { verb: 'salvage', times: 2, once: true, near: 3 },
   debris: { verb: 'salvage', times: 2, once: true, near: 1.5 },

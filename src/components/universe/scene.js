@@ -282,6 +282,7 @@ import { createThingDrawers } from './things/drawers';
 import { createThingPlay } from './things';
 import { createCargo } from './cargo';
 import { DRIFT } from './cargo/drift';
+import { PAD_ACT, createPadAct } from './cargo/padAct';
 import { planetsAround } from './places/planetsAround';
 import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY } from './cabs';
 import { SEAT_LEAN, blinkLook, boardNow, seatLook, seatTravel, stepBlink, stepLean, stepSeat } from '../../lib/flight/seatSwap';
@@ -783,7 +784,8 @@ export async function create(canvas, ctx) {
   };
   // what mining and salvage break loose, gathered with the ship into the crew's hold (the market's:
   // props.market), the guns chipping ore off a rock, what a ship shot down sheds, and the hold's gauge (cargo/)
-  const cargo = createCargo({ group: map, market: () => props.market, crew: () => state.kind, room: () => state.core?.hold ?? 0, areaOf, sectors: () => expanse.sectors().values(), work: (target, from) => thingPlay.work(target, from), gauge: () => props.cargo?.current ?? null, burst: (at, out) => pops.hit({ point: new THREE.Vector3(...at), normal: new THREE.Vector3(...(out ?? [0, 1, 0])), radius: 0.9 }) });
+  const padAct = createPadAct(); // (the pad's X for E: cargo/padAct.js)
+  const cargo = createCargo({ group: map, tier, market: () => props.market, crew: () => state.kind, room: () => state.core?.hold ?? 0, areaOf, sectors: () => expanse.sectors().values(), work: (target, from) => thingPlay.work(target, from), gauge: () => props.cargo?.current ?? null, burst: (at, out) => pops.hit({ point: new THREE.Vector3(...at), normal: new THREE.Vector3(...(out ?? [0, 1, 0])), radius: 0.9 }) });
   const stow = cargo.stow;
   const worked = new Map(); // (each planet's harvests, this visit)
   // a generated planet's harvest from its orbit into the hold (market/harvest.js: one economy, the
@@ -2495,6 +2497,9 @@ export async function create(canvas, ctx) {
     // (a controller, as the keys are: controls.js's padAxes; only while it's in use, so one left untouched lets the map rest)
     const raw = readPad();
     const pad = (state.pad = padActive(raw) ? padAxes(raw, c) : null);
+    // (X does what E does, on the press: cargo/padAct.js; a pad in use, the prompt says X)
+    if (pad) state.padSeen = true;
+    if (padAct.pressed(raw) && !onFoot() && !state.at) thingPlay.press(state);
     if (pad) {
       throttle += pad.throttle;
       turn += pad.turn;
@@ -4035,8 +4040,8 @@ export async function create(canvas, ctx) {
       thingPlay.update(state, dt, state.spaceT);
       // loose cargo drifting, drawn in by the tractor flown slowly (by hand or the autopilot), taken aboard
       const aboard = flying() && !onFoot() && !state.crash && !state.jump;
-      cargo.step(dt, { ship: aboard ? state.ship : null, pull: aboard && Math.abs(state.ship.speed ?? 0) <= DRIFT.pullBelow, show: aboard && Boolean(props.market && state.kind), t: state.clock });
-      if (cargo.loose()) busy = true;
+      cargo.step(dt, { ship: aboard ? state.ship : null, pull: aboard && Math.abs(state.ship.speed ?? 0) <= DRIFT.pullBelow, show: aboard && Boolean(props.market && state.kind), t: state.clock, band: aboard ? thingPlay.band() : null });
+      if (cargo.loose() || thingPlay.band()) busy = true;
       // (slower on a worn hull, till it's repaired at a dock: ships/repairs.js)
       if (state.clock - state.hitAt > state.stats.delay && state.shield < 100) state.shield = Math.min(100, state.shield + dt * 12 * state.stats.regen * diff().regen * regenOf(wearNow()));
       // (the X-wing's R2 patches them under fire: signatures/)
@@ -4940,14 +4945,14 @@ export async function create(canvas, ctx) {
       // press; nearer to hand than a star on the nose, so before J's line)
       const near = thingPlay.near();
       text = `${THINGS.verb[near.verb] ?? near.verb}${near.name ? ` · ${near.name}` : ''}`;
-      cap = 'E';
+      cap = state.padSeen ? PAD_ACT.cap : 'E';
     } else if (!onFoot() && state.aim && !state.jump && flying()) {
       // (the star the nose is on: J jumps to it)
       text = `Jump · ${destinationById(state.aim, places.look)?.name ?? skyName(state.aim) ?? state.aim}`;
       cap = 'J';
     }
-    if (text === promptWas) return;
-    promptWas = text;
+    if (`${cap}|${text}` === promptWas) return;
+    promptWas = `${cap}|${text}`;
     // what they say, in their own voice where it's been made (landings/voicelines.js); walking off stops it, and only it
     figureSaid?.stop();
     figureSaid = say ? sayVoiced(figureVoice(say), say.line) : null;
@@ -5584,6 +5589,7 @@ export async function create(canvas, ctx) {
   // ── Keys, while flying ──
   const held = new Set(); // the keys down now (as e.key, lower case) that steer
   const onKeyDown = (e) => {
+    state.padSeen = false; // (the keys again: the prompt says E)
     if (!flying() || props.frozen || e.metaKey || e.ctrlKey || e.altKey) return;
     const el = e.target;
     const key = e.key.toLowerCase();
