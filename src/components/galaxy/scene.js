@@ -2126,7 +2126,7 @@ export async function create(canvas, ctx) {
     vitalsNow.value = state.shield;
     vitalsNow.low = state.shield < 35;
     clusterPart.arms = state.kind ? armsView(arms(), armsNow) : null;
-    speedPart.v = s?.speed ?? 0;
+    speedPart.v = Number.isFinite(s?.speed) ? s.speed : 0; // (never a NaN on the HUD)
     speedPart.top = SHIP.boost * clamp(flightStats().boost ?? 1, TUNE.boost[0], TUNE.boost[1]) * pickups.mods().boost;
     speedPart.boosting = Boolean(state.keys.boost || state.boostBtn) && speedPart.v > SHIP.cruise;
     frame.cluster = clusterPart;
