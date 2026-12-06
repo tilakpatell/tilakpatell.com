@@ -6497,6 +6497,9 @@ export async function create(canvas, ctx) {
       // (the shields' most is 100 at every tier, as the recharge caps them in the frame: a tier's shields armour and recharge)
       const r = applyAid(good, { shield: state.shield, shieldMax: 100, ammo: arm?.ammo ?? 0, ammoMax: arm?.ammoMax ?? 0, heavy: Boolean(arm?.ammoMax), onFoot: onFoot(), crashed: Boolean(state.crash), diving: Boolean(state.dive), spooling: Boolean(state.jump), docked: Boolean(state.at && byId(state.at)?.kind === 'core') });
       if (!r.ok) return r;
+      // (taken from the hold first, so an aid that isn't aboard does nothing; then the hold's gauge said at once: cargo/)
+      if (!props.market?.hold(state.kind, state.core?.hold ?? 0).remove(good, 1).length) return { ok: false, why: 'unknown' };
+      cargo.gauge(flying() && !onFoot() && !state.crash && !state.jump && Boolean(props.market && state.kind));
       if (Number.isFinite(r.shield)) state.shield = r.shield;
       if (Number.isFinite(r.ammo)) arm.reload();
       emit({ type: 'aid', good });

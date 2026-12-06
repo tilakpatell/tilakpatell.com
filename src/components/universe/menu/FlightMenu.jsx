@@ -50,7 +50,7 @@ import './dresses.css';
 //   page, onPage(p): the Ship tab's page ('overview' or a Hangar tab); hangarTab, onHangarTab(t): the Hangar's tab last used (kept by the page);
 //   live … onSell: the shipyard's (useShipyardPage's), as HangarPanel takes them; onShip(id) | null: change ship;
 //   online: useOnline()'s, for the head's count and the Online tab; hold: the ships session's sheet's hold, or null;
-//   onAid(good) → market/aids.js's { ok, why, … }: a fight's aid applied by the map's scene (the universe page's; none elsewhere)
+//   onAid(good) → market/aids.js's { ok, why, … }: a fight's aid taken from the hold and applied by the map's scene (the universe page's; none elsewhere)
 //   onFly(id): the page's way to a place (the universe's travel), for a delivery's Fly there in Cargo; none on a page that can't
 //   acts: [{ label, note, run }], what a touch screen's thumbs gave up to the Settings tab (the view, the portal gun), or null
 //   mapKey: the page's Map tab is its nav map, and M is its key (open, M goes to it, and M again shuts the menu)
@@ -84,9 +84,8 @@ export default function FlightMenu({ onAid = null, open, tab, onTab, onOpen, onC
   const onUse = (id) => {
     if (id === 'patches') return applyPatch({ market, crew: ship, room });
     if (!aidOf(id)) return null;
-    const r = onAid?.(id) ?? { ok: false, why: 'map' };
-    if (r.ok) market.hold(ship, room).remove(id, 1);
-    return r;
+    // (the map takes it from the hold, so its gauge says so at once)
+    return onAid?.(id) ?? { ok: false, why: 'map' };
   };
   const jobs = open && market?.jobs ? market.jobs() : []; // (the deliveries taken on: the market's, version-led as the hold is)
   const sheet = open && crew ? shipSheet({ crew: ship, build, economy, hold: goods ? { goods } : hold, record }) : null;

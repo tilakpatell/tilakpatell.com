@@ -252,6 +252,14 @@ try {
       await page.screenshot({ path: join(OUT, `fight-${size.name}-cargo.png`) });
       await page.keyboard.press('Escape');
       await page.waitForTimeout(500);
+      const back = await page.evaluate(() => {
+        const d = window.__universeDebug;
+        const b = d.hunters.bodies.at(-1);
+        const s = d.state.ship;
+        return { lock: window.__universe?.().lock ?? null, raw: d.state.lock, gauge: document.querySelector('.universe-cargo-count')?.textContent ?? '', used: d.market().hold('rv', d.state.core.hold).used, room: d.state.core.hold, n: d.hunters.bodies.length, gap: b && s ? Math.round(Math.hypot(b.at.x - s.x, b.at.y - s.y, b.at.z - s.z)) : null };
+      });
+      console.log('DIAG', size.name, JSON.stringify(low.lock), JSON.stringify(back));
+      check(back.gauge === `${back.used}/${back.room}`, `${size.name}: the hold's gauge says ${back.gauge} at once after the aids (${back.used} of ${back.room} aboard)`);
       await page.screenshot({ path: join(OUT, `fight-${size.name}-cell.png`) });
       // (the hunter put away, so the rest of the check flies in peace)
       await page.evaluate(() => {

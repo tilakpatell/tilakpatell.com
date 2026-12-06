@@ -15,6 +15,8 @@
 //   hit(from, to) → { at, normal, size } | null: a shot's way against the rocks round the ship; every
 //     ROCKS.hits a rock takes, a piece breaks off (things/index.js's work: the same press as E)
 //   wreck(at, key): a ship shot down sheds what dropOf(key) says, round where it went
+//   gauge(show): the gauge written now, for the hold changed outside a step (a fight's aid used from
+//     the menu, market/aids.js), so it says the new count at once
 //   loose() → pieces loose; warm(prepare): its shaders made (the scene's warm, once it has one); debug: { drift, spill(goods, at), draws() }, dispose() }
 //   market(), crew(), room(): thunks; sectors() → the loaded sectors; work(target, from) → the line
 //   said for a press at a target (things/index.js's work); gauge() → the gauge's element or null;
@@ -167,6 +169,10 @@ export function createCargo({ group, prepare = null, tier = 'mid', market, crew,
       if (!goods.length || !at) return;
       const p = Array.isArray(at) ? at : [at.x, at.y, at.z];
       drift.spill({ at: p, goods, seed: `wreck:${key}`, speed: DRIFT.spill * 1.4 });
+    },
+    gauge(show) {
+      gaugeT = GAUGE_EVERY;
+      writeGauge(show, clock);
     },
     loose: () => drift.count,
     warm: (prepare) => draw.warm(prepare),
