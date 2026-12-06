@@ -141,3 +141,7 @@ Pictures:
 - `round-4/full.jpg` and `touch-gauge.jpg`: the whole frames.
 
 The economy tests are untouched: what's dumped is the player's own, and lost after 150 s if not flown back through.
+
+## Every rock the tier draws, hit-tested (a small PR after round four)
+
+A field's rocks for a shot and for E's nearest rock were the low tier's first 48 (`cargo/rocks.js`'s `ROCKS.shown`), so on mid (96 drawn), high (160) and ultra (240) a shot at one of the others passed through it. Now both take the tier's own count, `universe/budget.js`'s `thingKinds.rocks`, the count `things/drawers.js` draws (`cargo/index.js`'s and `things/index.js`'s `shown`). The cargo check at mid shoots a rock past the 48 (number 51 of the field's): hit three times, it broke a piece loose (`rock-count/check-mid.txt`, all ok). The rocks are looked at only while the guns fire, as before, so a field of 96 costs the hit test twice the spheres it did, only then.

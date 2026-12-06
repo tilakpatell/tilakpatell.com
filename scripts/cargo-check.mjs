@@ -225,7 +225,7 @@ try {
         for (let i = 0; i < 3; i++) hits.push(d.cargo.hit(from, { x: rock.at[0], y: rock.at[1], z: rock.at[2] }));
         return { k: rock.k, hits: hits.map((h) => Boolean(h)), broke: hits[2]?.broke ?? null, more: d.cargo.loose() - was };
       }, park.id);
-      if (far.hits.every(Boolean) && far.more > 0) pass(`a rock past the low tier's 48 (its ${far.k + 1}th) was hit and broke ${far.more} loose`);
+      if (far.hits.every(Boolean) && far.more > 0) pass(`a rock past the low tier's 48 (number ${far.k + 1} of the field's) was hit and broke ${far.more} loose`);
       else fail(`a rock past the low tier's 48: ${JSON.stringify(far)}`);
     }
     const mutedAfter = await debug(page, () => window.__universeDebug.cargo.debug.cues().loose ?? 0);
