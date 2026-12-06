@@ -56,6 +56,29 @@ describe('bakeStatic', () => {
     expect(colours).toEqual(new Set(['1.00,0.00', '0.00,1.00']));
   });
 
+  it('batches an indexed frame with an unindexed bevel without changing their triangles', () => {
+    const root = new THREE.Group();
+    const paint = new THREE.MeshStandardMaterial();
+    const a = box(paint);
+    const b = box(paint, 1);
+    b.geometry = b.geometry.toNonIndexed();
+    b.scale.x = -1;
+    root.add(a, b);
+
+    bakeStatic(root);
+    const draws = meshes(root);
+    expect(draws).toHaveLength(1);
+    const g = draws[0].geometry;
+    expect(g.index.count).toBe(72);
+    expect(g.attributes.position.count).toBe(24 + 36);
+    const vertex = (i) => new THREE.Vector3().fromBufferAttribute(g.attributes.position, g.index.getX(i));
+    for (let i = 0; i < g.index.count; i += 3) {
+      const a = vertex(i);
+      const normal = new THREE.Vector3().fromBufferAttribute(g.attributes.normal, g.index.getX(i));
+      expect(vertex(i + 1).sub(a).cross(vertex(i + 2).sub(a)).dot(normal)).toBeGreaterThan(0);
+    }
+  });
+
   it('keeps a patch of floor apart from the next', () => {
     const root = new THREE.Group();
     const mat = new THREE.MeshStandardMaterial({ map: new THREE.Texture() });

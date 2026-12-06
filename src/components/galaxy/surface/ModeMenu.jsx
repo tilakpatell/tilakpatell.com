@@ -3,7 +3,7 @@ import { Film } from '../../../runtime/hud';
 import '../../../lib/bf2017/fonts.css';
 import './flow.css';
 
-// What to play, once you're down (the flow design's decision 1), laid out as
+// What to play, from the surface's Menu (Change mode), laid out as
 // Battlefront's own multiplayer screen (decision 7): Galactic Assault the
 // large tile with the game's film, the other modes in the grid beside it
 // (./modes.js's modesFor, in its order), the world's story and free roam in
@@ -11,15 +11,15 @@ import './flow.css';
 // here but the site hasn't made yet says so, and one the game never had here
 // says that; the world's story lists its missions. ← → ↑ ↓ along the cards
 // (the list's order, as the grid reads), Enter to go, Esc for free roam;
-// Deploy opens the deploy screen first. "Don't ask on landing" keeps it shut
-// next time (the Menu's Change mode opens it again).
+// Deploy opens the deploy screen first. The landing never opens it: a world
+// comes down into free roam (useModeMenu.js).
 //
-// <ModeMenu place="Hoth" cards={modesFor('hoth')} onPick={(card, option) => …} onDeploy={…} onClose={…} ask onAsk={(on) => …} />
+// <ModeMenu place="Hoth" cards={modesFor('hoth')} onPick={(card, option) => …} onDeploy={…} onClose={…} />
 
 const LEAD = 'galacticAssault';
 const LAST = new Set(['story', 'free']);
 
-export default function ModeMenu({ place, cards, onPick, onDeploy, onClose, ask = true, onAsk = null }) {
+export default function ModeMenu({ place, cards, onPick, onDeploy, onClose }) {
   // (the tiles in the order they're drawn, which is the order the keys walk)
   const lead = cards.filter((c) => c.id === LEAD);
   const grid = cards.filter((c) => c.id !== LEAD && !LAST.has(c.id));
@@ -124,11 +124,6 @@ export default function ModeMenu({ place, cards, onPick, onDeploy, onClose, ask 
           <button type="button" className="surface-help-btn mode-menu-btn" onClick={onDeploy}>
             Deploy as…
           </button>
-          {onAsk && (
-            <label className="mode-menu-ask">
-              <input type="checkbox" checked={!ask} onChange={(e) => onAsk(!e.target.checked)} /> Don’t ask on landing
-            </label>
-          )}
         </div>
       </div>
     </div>

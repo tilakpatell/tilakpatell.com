@@ -23,7 +23,7 @@
 //   the same key; DROP_WORTH: what it's worth a kill on average at the goods' base (the pacing
 //   model counts it in a fight's pay: ships/pacing.js)
 
-import { GOODS } from '../market/goods';
+import { GOODS, goodName } from '../market/goods';
 import { MINED_OUT, WORKS, yieldOf } from '../market/yields';
 import { CARGO, HOLD } from '../words';
 
@@ -46,7 +46,8 @@ export function dropOf(key) {
     .map(([good]) => ({ good, n: 1 }));
 }
 
-const listOf = (got) => got.map((g) => `${g.n} ${GOODS[g.good].name.toLowerCase()}`).join(', ');
+// (each good named for its count: 1 component, 2 components; market/goods.js's goodName)
+const listOf = (got) => got.map((g) => `${g.n} ${goodName(g.good, g.n).toLowerCase()}`).join(', ');
 
 export function createWork({ market, crew, room, areaOf, spill }) {
   const worked = new Map(); // (each field's presses, this visit)

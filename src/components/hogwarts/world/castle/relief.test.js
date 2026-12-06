@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { archAt, dressBox, portal, windowAt } from './relief';
+import { Mesh, MeshBasicMaterial, Raycaster, Vector3 } from 'three';
+import { archAt, dressBox, pointedBay, portal, windowAt } from './relief';
 import { createMesh } from './mesh';
 
 const boundsOf = (g) => {
@@ -14,6 +15,22 @@ describe('the castle’s relief', () => {
     expect(archAt(2, 5, 0, false)).toBeCloseTo(5, 5);
     expect(archAt(2, 5, 1, false)).toBeCloseTo(4, 5);
     expect(archAt(2, 5, 0.5, true)).toBeLessThan(5);
+  });
+
+  it('leaves a curved opening through both faces of a cloister or gallery arch', () => {
+    const mesh = createMesh();
+    pointedBay(mesh, { at: [0, 0, 0], turn: 0, width: 4, rise: 1.3, height: 1.8, band: 0.3, depth: 0.5 });
+    const stone = new Mesh(mesh.geometries().ashlar, new MeshBasicMaterial());
+    for (const side of [1, -1]) {
+      const hit = (x, y) => new Raycaster(new Vector3(x, y, side * 2), new Vector3(0, 0, -side)).intersectObject(stone).length > 0;
+      expect(hit(0, 0.9)).toBe(false);
+      // At the shoulder this ray would strike the old straight-sided opening.
+      expect(hit(1.2, 0.65)).toBe(false);
+      expect(hit(1.2, 1.2)).toBe(true);
+      expect(hit(0, 1.65)).toBe(true);
+    }
+    stone.geometry.dispose();
+    stone.material.dispose();
   });
 
   it('sets a window out of its wall: glass at the face, stone standing proud of it, a sill under', () => {

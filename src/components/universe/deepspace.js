@@ -66,6 +66,7 @@ import { PULSAR_FRAG } from './supernova';
 import { parts } from './kit';
 import { buildTraffic } from './trafficModels';
 import { sharpen } from '../../lib/three/textures';
+import { smoothRock } from '../../lib/three/stone';
 import { rockHook } from '../../lib/three/rock';
 import { citadelModel } from './citadelModel';
 import { NEBULAE } from './landmarks';
@@ -977,11 +978,11 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
     facingQuad(w.r * reach, GLOW_FRAG, { uR: { value: w.r }, uColor: { value: c }, uSeed: { value: w.r }, uReach: { value: reach } }, g);
     const field = new THREE.Group();
     g.add(field);
-    const metal = own(new THREE.MeshStandardMaterial({ color: '#3a3d45', roughness: 0.95, metalness: 0.35, flatShading: true }));
+    const metal = own(new THREE.MeshStandardMaterial({ color: '#3a3d45', roughness: 0.62, metalness: 0.55 })); // (smooth: its hulls are round, not faceted)
     // a hull with a cone nose, broken open; a cylinder hull with its end torn; a wing slab on a strut
     const shapes = [
-      own(parts([[new THREE.BoxGeometry(1, 0.3, 0.4), [0, 0, 0]], [new THREE.ConeGeometry(0.2, 0.5, 6), [0.75, 0, 0], [0, 0, -PI / 2]], [new THREE.BoxGeometry(0.3, 0.12, 0.6), [-0.3, 0.2, 0]]])),
-      own(parts([[new THREE.CylinderGeometry(0.2, 0.24, 1.2, 8), [0, 0, 0], [0, 0, PI / 2]], [new THREE.ConeGeometry(0.26, 0.4, 5), [-0.7, 0.05, 0], [0, 0, PI / 2]], [new THREE.BoxGeometry(0.5, 0.05, 0.9), [0.1, 0, 0]]])),
+      own(parts([[new THREE.BoxGeometry(1, 0.3, 0.4), [0, 0, 0]], [new THREE.ConeGeometry(0.2, 0.5, 16), [0.75, 0, 0], [0, 0, -PI / 2]], [new THREE.BoxGeometry(0.3, 0.12, 0.6), [-0.3, 0.2, 0]]])),
+      own(parts([[new THREE.CylinderGeometry(0.2, 0.24, 1.2, 20), [0, 0, 0], [0, 0, PI / 2]], [new THREE.ConeGeometry(0.26, 0.4, 16), [-0.7, 0.05, 0], [0, 0, PI / 2]], [new THREE.BoxGeometry(0.5, 0.05, 0.9), [0.1, 0, 0]]])),
       own(parts([[new THREE.BoxGeometry(1, 0.05, 0.6), [0, 0, 0]], [new THREE.BoxGeometry(0.08, 0.5, 0.08), [-0.4, 0.2, 0]], [new THREE.BoxGeometry(0.4, 0.25, 0.3), [0.3, 0.1, 0.1]]])),
     ];
     const rand = rng(`${w.id}-hulls`);
@@ -1071,9 +1072,8 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
         vv.multiplyScalar(kk).multiply(new THREE.Vector3(1, 0.72, 0.86));
         p.setXYZ(i, vv.x, vv.y, vv.z);
       }
-      rock.computeVertexNormals();
     }
-    const mat = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0.02, flatShading: true, envMapIntensity: 0.25 });
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0.02, envMapIntensity: 0.25 });
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uTime = uTime;
       sh.vertexShader = sh.vertexShader
@@ -1100,7 +1100,7 @@ mat3 tumble(float id) {
     // (pitted stone, as the belt is, on high and mid: lib/three/rock)
     rockHook(mat, { tier });
     const list = debrisField.rocks;
-    const im = new THREE.InstancedMesh(own(rock), own(mat), list.length);
+    const im = new THREE.InstancedMesh(own(smoothRock(rock)), own(mat), list.length);
     const mm = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const e = new THREE.Euler();

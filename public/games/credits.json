@@ -4999,6 +4999,76 @@
     "license": "Meshy paid-plan output, owned by the site owner",
     "use": "King Bussycharit at the party at Granby Ct (src/components/dickansh/herofigure.js), made and rigged by scripts/meshy-dickansh.mjs, its skirt’s cloth bones by scripts/hero-rig.mjs"
   },
+  "meshy/people/dancer": {
+    "source": "https://www.meshy.ai",
+    "id": "01a24963-fc5c-7402-9ab5-29654145f7cf",
+    "name": "people/dancer, a flag dancer in a white lehenga with gold butas and a red hem band, generated for this site with Meshy AI from a description in words",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "public/models/people/dancer.glb, made and rigged by scripts/meshy-people.mjs, drawn by src/lib/three/folk.js (at the party at Granby Ct: src/components/dickansh/heromeshy.js)"
+  },
+  "meshy/people/drummer": {
+    "source": "https://www.meshy.ai",
+    "id": "01a24963-fc67-7243-a1ce-817338e31a82",
+    "name": "people/drummer, a dhol drummer in a white kurta with a green strap, generated for this site with Meshy AI from a description in words",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "public/models/people/drummer.glb, made and rigged by scripts/meshy-people.mjs, drawn by src/lib/three/folk.js (at the party at Granby Ct: src/components/dickansh/heromeshy.js)"
+  },
+  "meshy/people/aunty": {
+    "source": "https://www.meshy.ai",
+    "id": "01a24963-fc74-76a7-82b0-d449c4617a6a",
+    "name": "people/aunty, an aunty in a magenta and gold silk saree, generated for this site with Meshy AI from a description in words",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "public/models/people/aunty.glb, made and rigged by scripts/meshy-people.mjs, drawn by src/lib/three/folk.js (at the party at Granby Ct: src/components/dickansh/heromeshy.js)"
+  },
+  "meshy/people/groomsman": {
+    "source": "https://www.meshy.ai",
+    "id": "01a24963-fc53-7664-b286-1411911d1ff7",
+    "name": "people/groomsman, a groomsman in a cream and gold sherwani, generated for this site with Meshy AI from a description in words",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "public/models/people/groomsman.glb, made and rigged by scripts/meshy-people.mjs, drawn by src/lib/three/folk.js (at the party at Granby Ct: src/components/dickansh/heromeshy.js)"
+  },
+  "meshy/people/showman": {
+    "source": "https://www.meshy.ai",
+    "id": "01a24963-fc66-7503-8ba0-f4d3f3adcfdb",
+    "name": "people/showman, a hired party dancer in a bow tie, the birthday gag on the dais, generated for this site with Meshy AI from a description in words",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "public/models/people/showman.glb, made and rigged by scripts/meshy-people.mjs, drawn by src/lib/three/folk.js (at the party at Granby Ct: src/components/dickansh/heromeshy.js)"
+  },
+  "meshy/people/man": {
+    "source": "https://www.meshy.ai",
+    "id": "01a24963-fc66-7614-a722-ee5832a6794e",
+    "name": "people/man, a plain man in white clothes, dyed in the scene, generated for this site with Meshy AI from a description in words",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "public/models/people/man.glb, made and rigged by scripts/meshy-people.mjs, drawn by src/lib/three/folk.js (anyone’s own look, src/components/dickansh/WalkAs.jsx)"
+  },
+  "meshy/people/woman": {
+    "source": "https://www.meshy.ai",
+    "id": "01a24963-fc65-7254-9a1e-f64e4773ff37",
+    "name": "people/woman, a plain woman in white clothes, dyed in the scene, generated for this site with Meshy AI from a description in words",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "public/models/people/woman.glb, made and rigged by scripts/meshy-people.mjs, drawn by src/lib/three/folk.js (anyone’s own look, src/components/dickansh/WalkAs.jsx)"
+  },
   "hogwarts/cast/harry": {
     "source": "https://github.com/microsoft/TRELLIS.2",
     "name": "Harry, a big-headed toy figure for the Hogwarts world, made on the site owner's machine from a concept picture drawn there (FLUX.1-schnell, scripts/gen3d/picture.mjs) with TRELLIS.2 (trellis.cpp), baked in Blender and skinned on Meshy's skeleton by scripts/rig/skin.mjs (scripts/hogwarts-cast.mjs)",
@@ -5306,6 +5376,202 @@
   "hogwarts/props/buckbeak": {
     "source": "https://www.meshy.ai",
     "name": "Buckbeak, a toy-like hippogriff for the Hogwarts world, made with Meshy AI's text-to-3D from a description written for the site (scripts/hogwarts-cast-meshy.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "office/backdrop/dreifaltigkeitsberg": {
+    "source": "https://polyhaven.com/a/dreifaltigkeitsberg",
+    "name": "Dreifaltigkeitsberg",
+    "authors": [
+      "Andreas Mischok"
+    ],
+    "license": "CC0 1.0",
+    "use": "The tree line in Scranton’s shared business park panorama",
+    "files": [
+      "public/textures/office/business-park.webp",
+      "public/textures/office/business-park-sm.webp"
+    ]
+  },
+  "office/backdrop/small_rural_road": {
+    "source": "https://polyhaven.com/a/small_rural_road",
+    "name": "Small Rural Road",
+    "authors": [
+      "Andreas Mischok"
+    ],
+    "license": "CC0 1.0",
+    "use": "The wooded hills behind Scranton’s business park",
+    "files": [
+      "public/textures/office/business-park.webp",
+      "public/textures/office/business-park-sm.webp"
+    ]
+  },
+  "meshy/universe/ore": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2499f-15cd-76a3-9e9f-b8e502bd991f",
+    "file": "public/models/universe/props/ore.glb",
+    "name": "A chunk of ore, the loose cargo on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/ice": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2499f-1eca-7301-9620-3737013f561e",
+    "file": "public/models/universe/props/ice.glb",
+    "name": "A chunk of ice, the loose cargo and the meteors’ ice on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/canister": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2499f-2681-76a9-be7c-6b5b65f89acc",
+    "file": "public/models/universe/props/canister.glb",
+    "name": "A cargo canister, the loose cargo and the cargo pod on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/crystal": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2499f-2d1f-74c2-a6d5-0a818610f8fc",
+    "file": "public/models/universe/props/crystal.glb",
+    "name": "A crystal cluster, the loose cargo’s rare kind on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/plate": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2499f-33ae-7736-b54e-1054b5ddab15",
+    "file": "public/models/universe/props/plate.glb",
+    "name": "A torn hull plate, a crash’s wreckage and the battle debris on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/asteroid": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2499f-3a73-7284-a7d5-aca8b8fe4941",
+    "file": "public/models/universe/props/asteroid.glb",
+    "name": "An asteroid, the meteors and the rocks on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/asteroidlo": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2499f-3a73-7284-a7d5-aca8b8fe4941",
+    "file": "public/models/universe/props/asteroidlo.glb",
+    "name": "The asteroid cut light, for the asteroid fields and debris belts on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/icelo": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2499f-1eca-7301-9620-3737013f561e",
+    "file": "public/models/universe/props/icelo.glb",
+    "name": "The ice cut light, for the ice fields on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/comet": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2499f-410f-762e-9409-2d92548fecef",
+    "file": "public/models/universe/props/comet.glb",
+    "name": "A comet’s nucleus on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/mine": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2499f-479c-7117-ac07-eb744a7625cb",
+    "file": "public/models/universe/props/mine.glb",
+    "name": "A space mine on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/beacon": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2499f-50eb-7135-b59d-2a2c3bb46712",
+    "file": "public/models/universe/props/beacon.glb",
+    "name": "A navigation beacon on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/relay": {
+    "source": "https://www.meshy.ai",
+    "id": "01a249a1-e52f-7704-9a89-f27050fc3845",
+    "file": "public/models/universe/props/relay.glb",
+    "name": "A relay satellite on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/outpost": {
+    "source": "https://www.meshy.ai",
+    "id": "01a249a1-eca7-7777-9f49-4a9ad282942f",
+    "file": "public/models/universe/props/outpost.glb",
+    "name": "A space outpost on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/rig": {
+    "source": "https://www.meshy.ai",
+    "id": "01a249a1-f505-7798-a8fb-d1e6e033889e",
+    "file": "public/models/universe/props/rig.glb",
+    "name": "A mining derrick on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/hauler": {
+    "source": "https://www.meshy.ai",
+    "id": "01a249a1-fc02-77c6-95ca-b76b75e33472",
+    "file": "public/models/universe/props/hauler.glb",
+    "name": "A cargo hauler, the fleets and the rigs’ haulers on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/derelict": {
+    "source": "https://www.meshy.ai",
+    "id": "01a249a2-099c-733e-9bdd-53b7c08f3e34",
+    "file": "public/models/universe/props/derelict.glb",
+    "name": "A derelict warship, the derelict that wakes on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/creature": {
+    "source": "https://www.meshy.ai",
+    "id": "01a249a2-0366-7442-8302-403ce56af5d7",
+    "file": "public/models/universe/props/creature.glb",
+    "name": "A space whale, the herds on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],

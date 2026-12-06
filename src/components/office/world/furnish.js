@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { rng } from '../../../lib/texture';
+import { paper } from '../paint';
 import { sharpen } from '../../../lib/three/textures';
 
 const canvas = (w, h) => {
@@ -138,6 +139,8 @@ export function makeFurnish() {
   };
   const photos = keep(photosTex());
   const photoMat = keep(new THREE.MeshStandardMaterial({ map: photos, roughness: 0.35 }));
+  const letterhead = keep(new THREE.MeshStandardMaterial({ map: keep(sharpen(new THREE.CanvasTexture(paper()), { color: true })), roughness: 0.86 }));
+  const lathe = (profile, segments = 32) => new THREE.LatheGeometry(profile.map(([radius, height]) => new THREE.Vector2(radius, height)), segments);
   const led = paint(0x0a2a0a, 0.4, 0, { emissive: 0x3dff6a, emissiveIntensity: 2.2 });
 
   // ── on and under the desks ──
@@ -155,14 +158,23 @@ export function makeFurnish() {
       // under the desk: the tower on the side away from its drawers, a bin, the monitor's cable
       const towerSide = s.pedestals === 'left' ? 1 : s.pedestals === 'both' ? 0 : -1;
       if (towerSide && !s.exec) {
-        const tw = mesh(new RoundedBoxGeometry(0.19, 0.42, 0.45, 2, 0.01), paint(r() < 0.5 ? 0x2b2d31 : 0xd6d2c4, 0.5), towerSide * (w / 2 - 0.2), 0.21, -0.02, g);
+        const tw = new THREE.Group();
+        tw.position.set(towerSide * (w / 2 - 0.2), 0.21, -0.02);
+        g.add(tw);
+        mesh(new RoundedBoxGeometry(0.19, 0.42, 0.45, 2, 0.01), paint(r() < 0.5 ? 0x2b2d31 : 0xd6d2c4, 0.5), 0, 0, 0, tw);
         tw.rotation.y = (r() - 0.5) * 0.12;
-        const face = tw.position.z + 0.226;
-        mesh(new THREE.BoxGeometry(0.15, 0.035, 0.004), paint(0x8b8d91, 0.4), tw.position.x, 0.36, face, g); // a drive bay
-        mesh(new THREE.BoxGeometry(0.15, 0.035, 0.004), paint(0x8b8d91, 0.4), tw.position.x, 0.315, face, g);
-        mesh(new THREE.BoxGeometry(0.012, 0.012, 0.004), led, tw.position.x + 0.05, 0.25, face + 0.001, g);
+        const face = 0.226;
+        mesh(new THREE.BoxGeometry(0.15, 0.035, 0.004), paint(0x8b8d91, 0.4), 0, 0.15, face, tw); // a drive bay
+        mesh(new THREE.BoxGeometry(0.15, 0.035, 0.004), paint(0x8b8d91, 0.4), 0, 0.105, face, tw);
+        mesh(new THREE.BoxGeometry(0.012, 0.012, 0.004), led, 0.05, 0.04, face + 0.001, tw);
       }
-      mesh(new THREE.BoxGeometry(0.012, top - 0.02, 0.012), paint(0x141414, 0.6), 0.12, (top - 0.02) / 2, -front + 0.03, g).castShadow = false;
+      const cable = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0.03, top + 0.08, -front + 0.16),
+        new THREE.Vector3(0.08, top + 0.013, -front - 0.012),
+        new THREE.Vector3(0.12, top * 0.55, -front - 0.055),
+        new THREE.Vector3(0.19, 0.03, -front + 0.02),
+      ]);
+      mesh(new THREE.TubeGeometry(cable, 10, 0.004, 5, false), paint(0x202125), 0, 0, 0, g).castShadow = false;
       // paper: a stack or two on the left, a folder or three on top
       const stacks = 1 + Math.floor(r() * 2);
       for (let k = 0; k < stacks; k++) {
@@ -173,6 +185,11 @@ export function makeFurnish() {
         for (let f = 0; f < folders; f++) {
           const fo = mesh(new THREE.BoxGeometry(0.235, 0.006, 0.305), paint([0xd9b779, 0xd2ae6c, 0xc94b3a, 0x3f6fae][Math.floor(r() * 4)], 0.8), p.position.x + (r() - 0.5) * 0.04, top + h + 0.003 + f * 0.007, p.position.z + (r() - 0.5) * 0.05, g);
           fo.rotation.y = p.rotation.y + (r() - 0.5) * 0.3;
+        }
+        if (folders === 0) {
+          const sheet = mesh(new THREE.PlaneGeometry(0.215, 0.28).rotateX(-Math.PI / 2), letterhead, p.position.x, top + h + 0.0006, p.position.z, g);
+          sheet.rotation.y = p.rotation.y;
+          sheet.castShadow = false;
         }
       }
       // a two-tier wire in-tray, back left of the monitor
@@ -200,8 +217,8 @@ export function makeFurnish() {
         m.position.set(right - 0.14, top, front - 0.2 - (s.i % 3 === 0 ? 0.32 : 0));
         g.add(m);
         const body = paint([0xf2f0ea, 0x1f4e8c, 0xb3222b, 0x2e6b3a, 0xe2b13c, 0x1b1d21][Math.floor(r() * 6)], 0.25);
-        mesh(new THREE.CylinderGeometry(0.041, 0.038, 0.098, 18), body, 0, 0.049, 0, m);
-        mesh(new THREE.CircleGeometry(0.036, 16), paint(0x3a2414, 0.15), 0, 0.09, 0, m).rotation.x = -Math.PI / 2;
+        mesh(lathe([[0, 0], [0.034, 0], [0.038, 0.004], [0.042, 0.093], [0.0418, 0.097], [0.04, 0.0985], [0.038, 0.097], [0.037, 0.082]], 28), body, 0, 0, 0, m);
+        mesh(new THREE.CircleGeometry(0.0377, 28), paint(0x3a2414, 0.15), 0, 0.09, 0, m).rotation.x = -Math.PI / 2;
         const h = mesh(new THREE.TorusGeometry(0.024, 0.007, 6, 14, Math.PI), body, 0.04, 0.052, 0, m);
         h.rotation.z = -Math.PI / 2;
         m.rotation.y = r() * Math.PI * 2;
@@ -300,20 +317,15 @@ export function makeFurnish() {
     }
     mesh(new THREE.CylinderGeometry(0.12, 0.13, 0.03, 20), white, 0, 0.965, 0, g);
     // the jug, upside down, clear blue
-    const pts = [
-      [0.0, 0.0],
-      [0.04, 0.0],
-      [0.045, 0.06],
-      [0.13, 0.12],
-      [0.135, 0.2],
-      [0.13, 0.3],
-      [0.135, 0.38],
-      [0.12, 0.44],
-      [0.0, 0.46],
-    ].map(([x, y]) => new THREE.Vector2(x, y));
-    const jug = mesh(new THREE.LatheGeometry(pts, 28), keep(new THREE.MeshStandardMaterial({ color: 0x8ec3ea, roughness: 0.05, transparent: true, opacity: 0.55, depthWrite: false })), 0, 0.98, 0, g);
+    const profile = [[0.04, 0], [0.04, 0.05], [0.048, 0.065], [0.113, 0.106], [0.128, 0.124]];
+    // The moulded strengthening rings follow the wall of the bottle.
+    for (const y of [0.15, 0.23, 0.31, 0.39]) profile.push([0.13, y - 0.012], [0.136, y - 0.006], [0.137, y + 0.003], [0.13, y + 0.01]);
+    profile.push([0.126, 0.43], [0.116, 0.446], [0.1, 0.45], [0.09, 0.443], [0, 0.443]);
+    const jug = mesh(lathe(profile), keep(new THREE.MeshStandardMaterial({ color: 0x8ec3ea, roughness: 0.05, transparent: true, opacity: 0.55, depthWrite: false })), 0, 0.98, 0, g);
     jug.castShadow = false;
-    mesh(new THREE.CylinderGeometry(0.128, 0.13, 0.3, 24), keep(new THREE.MeshStandardMaterial({ color: 0x5aa6e0, roughness: 0.1, transparent: true, opacity: 0.35, depthWrite: false })), 0, 1.12, 0, g).castShadow = false; // the water in it
+    const water = mesh(lathe([[0.037, 0], [0.037, 0.052], [0.045, 0.064], [0.111, 0.106], [0.125, 0.125], [0.127, 0.294], [0.124, 0.292], [0, 0.292]]), paint(0x569ac2, 0.12, 0, { transparent: true, opacity: 0.46, depthWrite: false }), 0, 0.98, 0, g);
+    water.castShadow = false;
+    jug.renderOrder = 1;
     return g;
   };
 

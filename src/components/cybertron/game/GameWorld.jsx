@@ -8,7 +8,8 @@ import { readPad, typing } from '../../games/pad';
 import { useAchievements } from '../../Achievements';
 import { AREAS } from './areas';
 import { createSim } from './sim';
-import { JUMP, setJump } from './rules';
+import { record } from '../record';
+import { JUMP, crossPoint, setJump } from './rules';
 import { createSounds } from './sounds';
 import { stepOf } from './ghosts';
 import { useTravellers } from '../../middleearth/shared/travellers';
@@ -21,17 +22,19 @@ import GuideCue from '../../guide/GuideCue';
 import { CYBERTRON_KEYS } from '../../guide/cybertron';
 import './game.css';
 import { debugOn, debugPanel } from '../../../lib/debugPanel';
+import { WorldMenuItem, useWorldMenu } from '../../universe/shared/afoot';
 
 // Cybertron, the world: Iacon at war, and Team Prime's base and Jasper on
 // Earth, joined by bridges, walked and driven as Optimus Prime. This keeps
 // the controls (keys and the mouse, a gamepad, a phone's thumbs), the HUD
-// over the world, the crossing of a bridge, and what's been done (kept
-// between visits); sim.js is what happens and scene.js draws it.
+// over the world and the crossing of a bridge; what's been done is kept in
+// Cybertron's record (../record.js), which the page reads too; sim.js is
+// what happens and scene.js draws it.
 //
 // Without 3D it isn't drawn at all, and the page shows what it showed
 // before (`fallback`).
 
-const KEPT = 'tp-cybertron-world'; // { done: [mission ids], area }
+const STEP = 'tp-cybertron-step'; // { active, step }: the mission that was on as the last visit ended, and the step it had reached
 const LOOK = 0.0024; // radians a pixel of mouse
 
 const KEYS = {
@@ -53,11 +56,13 @@ const KEYS = {
   [VIEW_CODE]: 'view',
 };
 
-export default function GameWorld({ fallback = null, side = 'autobot' }) {
+// (`menuFrame(menu, area)`: the page's menu every world has, drawn from the page's own import,
+// universe/shared/menu.js, so the world's folder keeps one art: universe/shared/afoot.js)
+export default function GameWorld({ fallback = null, side = 'autobot', menuFrame = null }) {
   const three = use3D();
   const [gl, setGl] = useState('loading'); // loading | on | failed | lost
   const world = three.on && gl !== 'failed' && gl !== 'lost';
-  return world ? <World gl={gl} setGl={setGl} side={side} /> : fallback;
+  return world ? <World gl={gl} setGl={setGl} side={side} menuFrame={menuFrame} /> : fallback;
 }
 
 // where each side's campaign is played, and who you are there
@@ -74,7 +79,7 @@ const sideOf = (areaId) => (AREAS[areaId]?.side === 'decepticon' ? 'decepticon' 
 const ROOM = { bound: Math.max(...Object.values(AREAS).map((a) => Math.max(a.bounds.maxX, a.bounds.maxZ))) + 20, motion: true, pointers: true };
 const LORE = { off: 'Go online, and see everyone else in the area you’re in as a pale Optimus or Megatron, with their name over him', on: 'Everyone else online in the area you’re in, as pale heroes: nothing passes between you but where each of you is' };
 
-function World({ gl, setGl, side }) {
+function World({ gl, setGl, side, menuFrame }) {
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)');
   const { pathname } = useLocation();
   const [box, inView] = useInView({ rootMargin: '0px', threshold: 0.2 });
@@ -83,14 +88,16 @@ function World({ gl, setGl, side }) {
   const api = useRef(null);
   const { unlock } = useAchievements();
   const sounds = useRef(null);
-  const kept = useRef(local.get(KEPT, null) ?? {});
   const sim = useRef(null);
   if (!sim.current) {
-    // (where you were, or your side's capital the first time)
-    const area = AREAS[kept.current.area] ? kept.current.area : SIDES[side]?.area ?? 'iacon';
-    sim.current = createSim({ area, done: Array.isArray(kept.current.done) ? kept.current.done.filter((d) => typeof d === 'string') : [] });
+    // (where your side was, its capital the first time, with the energon you
+    // carried; and the mission that was on, at the step it had reached:
+    // sim.js checks them)
+    const kept = record.get();
+    const on = local.get(STEP, null) ?? {};
+    sim.current = createSim({ area: kept.area, done: kept.done, active: on.active, step: on.step, energon: kept.energon });
   }
-  const ctl = useRef({ held: new Set(), edges: new Set(), view: { yaw: 0, pitch: -0.12, zoom: 1, firing: false }, lastLook: -1e9, mouseFire: false, stick: { x: 0, y: 0 }, look: null, pad: null });
+  const ctl = useRef({ held: new Set(), edges: new Set(), view: { yaw: 0, pitch: -0.12, zoom: 1, firing: false }, lastLook: -1e9, mouseFire: false, stick: { x: 0, y: 0 }, look: null, pad: null, aimAt: [0, 0, 0] });
   // (in development, #…?autoplay starts it playing, for screenshots)
   const [playing, setPlaying] = useState(() => import.meta.env.DEV && typeof location !== 'undefined' && location.hash.includes('autoplay'));
   const [hud, setHud] = useState(() => sim.current.hud());
@@ -111,6 +118,17 @@ function World({ gl, setGl, side }) {
   const [fade, setFade] = useState(null); // a bridge crossed: its colour while the next place loads
   const [list, setList] = useState(false);
   const crossing = useRef(false);
+  // the menu every world has (universe/menu/WorldMenu.jsx: your crew, your cargo, the ways on): Esc's last stop.
+  // Playing, Esc (or the browser's, letting the pointer go) stops play first, as it did; then, with no missions
+  // list up, the next Esc opens it
+  const menu = useWorldMenu({ enabled: gl === 'on' && inView });
+  const toMenu = menu.escape;
+  useEffect(() => {
+    if (gl !== 'on' || !inView || playing || list) return undefined;
+    const esc = (e) => e.key === 'Escape' && toMenu(e);
+    window.addEventListener('keydown', esc);
+    return () => window.removeEventListener('keydown', esc);
+  }, [gl, inView, playing, list, toMenu]);
 
   // the missions close on Esc too, as every panel does (playing, Esc also
   // lets go: the list is a glance, not a place)
@@ -167,11 +185,23 @@ function World({ gl, setGl, side }) {
     };
   }, [setGl]);
 
-  // keeping what's been done
+  // keeping what's been done, where you are, who you've met and the energon
+  // you carry: the record tells the page, and writes only what changed
   const save = useCallback(() => {
     const s = sim.current;
-    local.set(KEPT, { done: s.missions.done, area: s.area.id });
+    const k = s.keep();
+    record.world({ done: k.done, area: k.area, met: [...Object.keys(s.lines), s.talk?.id], energon: k.energon });
+    // (the mission under way is the world's own to keep: the record holds what is done)
+    local.set(STEP, { active: k.active, step: k.step });
   }, []);
+  // (and as the page goes, so a cube picked up since the last mission isn't lost)
+  useEffect(() => {
+    window.addEventListener('pagehide', save);
+    return () => {
+      window.removeEventListener('pagehide', save);
+      save();
+    };
+  }, [save]);
 
   // ── input ──
   // V, or the Menu's own item: out of his eyes and back (lib/viewMode; the
@@ -235,8 +265,11 @@ function World({ gl, setGl, side }) {
       c.view.pitch = Math.max(-0.7, Math.min(0.55, c.view.pitch - e.movementY * LOOK));
       c.lastLook = performance.now();
     };
+    // (Esc with the mouse held is the browser's: it lets the pointer go and
+    // no key is heard. Let go as Esc does, keys and all: one held then stayed
+    // held, its keyup unheard, and he walked on by himself at the next click)
     const lockChange = () => {
-      if (!document.pointerLockElement && !touch) setPlaying(false);
+      if (!document.pointerLockElement && !touch) stopPlaying();
     };
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
@@ -273,11 +306,20 @@ function World({ gl, setGl, side }) {
     if (e.pointerType === 'mouse' && e.button === 0) ctl.current.mouseFire = false;
     if (ctl.current.drag?.id === e.pointerId) ctl.current.drag = null;
   };
-  const onWheel = (e) => {
-    if (!playing) return;
-    const v = ctl.current.view;
-    v.zoom = Math.max(0.55, Math.min(1.8, v.zoom * (1 + Math.sign(e.deltaY) * 0.08)));
-  };
+  // (heard on the canvas itself, not through React, whose wheel is passive:
+  // playing, the wheel is the camera's, and the page under the world stays
+  // where it is; it scrolled the world out of sight and stopped it)
+  useEffect(() => {
+    const el = canvas.current;
+    if (!playing || !el) return undefined;
+    const onWheel = (e) => {
+      e.preventDefault();
+      const v = ctl.current.view;
+      v.zoom = Math.max(0.55, Math.min(1.8, v.zoom * (1 + Math.sign(e.deltaY) * 0.08)));
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [playing]);
 
   // ── a bridge crossed ──
   const cross = useCallback(
@@ -291,13 +333,26 @@ function World({ gl, setGl, side }) {
       s.enter(to, at);
       ctl.current.view.yaw = s.player.yaw;
       save();
-      await api.current?.setArea(s.area);
-      setToast({ title: s.area.name, text: { iacon: 'Iacon, in the last days of the war', kaon: 'Kaon, the Decepticons’ capital', base: 'Omega One, outside Jasper, Nevada' }[to] ?? 'The desert outside Jasper' });
-      setFade(null);
-      crossing.current = false;
+      // (whatever the far side's load does, the world is let go again: it holds while this is set)
+      try {
+        await api.current?.setArea(s.area);
+        setToast({ title: s.area.name, text: { iacon: 'Iacon, in the last days of the war', kaon: 'Kaon, the Decepticons’ capital', base: 'Omega One, outside Jasper, Nevada' }[to] ?? 'The desert outside Jasper' });
+      } catch (e) {
+        if (import.meta.env.DEV) console.error(e);
+        setGl('failed');
+      } finally {
+        setFade(null);
+        crossing.current = false;
+      }
     },
-    [save],
+    [save, setGl],
   );
+
+  // one side (../record.js): joined on the page or on the card here, the
+  // world crosses to where that side was (once a crossing under way is over)
+  useEffect(() => {
+    if (gl === 'on' && !fade && sideOf(sim.current.area.id) !== side) cross(record.get().area, 'start');
+  }, [side, gl, fade, cross]);
 
   // (in development: window.__CY__.go('base') crosses to a place)
   useEffect(() => {
@@ -369,6 +424,9 @@ function World({ gl, setGl, side }) {
       const moveZ = fz * mz - fy * mx;
       const edge = (k) => c.edges.has(k);
       const firing = playing && (held.has('fire') || c.mouseFire || c.touchFire || !!pad?.rt);
+      // (a bridge being crossed: the world holds until the far side is drawn,
+      // so nothing there fires on him through the light)
+      const held2 = crossing.current;
       const input = {
         moveX,
         moveZ,
@@ -382,19 +440,21 @@ function World({ gl, setGl, side }) {
         use: false,
         aimYaw: c.view.yaw,
         aimPitch: c.view.pitch + 0.08,
+        // (the point the crosshair is on, by the camera as the last frame left it)
+        aimAt: firing && p.mode === 'robot' && a.camera ? crossPoint(c.aimAt, a.camera.matrixWorld.elements, Math.tan((a.camera.fov * Math.PI) / 360), s.enemies) : null,
         muzzle: api.current?.muzzle?.() ?? null,
       };
       c.touchJump = false;
       c.touchShift = false;
-      if (edge('missions')) setList((v) => !v);
-      if (edge('view')) turnView();
+      if (edge('missions') || (pad?.start && !c.pad?.start)) setList((v) => !v);
+      if (edge('view') || (pad?.up && !c.pad?.up)) turnView();
       const wantUse = edge('use') || (pad?.x && !c.pad?.x) || c.touchUse;
       c.touchUse = false;
       c.pad = pad;
       c.edges.clear();
       // (a ram or a kill holds the game a moment: the feel's hitstop, by its dt)
-      const events = s.step(input, a.feel ? a.feel.step(dt) : dt);
-      if (wantUse) events.push(...s.use());
+      const events = held2 ? [] : s.step(input, a.feel ? a.feel.step(dt) : dt);
+      if (wantUse && !held2) events.push(...s.use());
       // what it sounds like
       const snd = sounds.current;
       for (const e of events) {
@@ -409,23 +469,50 @@ function World({ gl, setGl, side }) {
         }
         else if (e.type === 'kill') snd?.boom(e.boss);
         else if (e.type === 'transform') snd?.transform();
-        else if (e.type === 'pickup') snd?.pickup();
+        else if (e.type === 'pickup') {
+          snd?.pickup();
+          save(); // (his energon, kept)
+        } else if (e.type === 'step') {
+          snd?.step();
+          save(); // (the mission's place, kept)
+        }
         else if (e.type === 'jump') snd?.jump();
         // a wall, or the ground from a height: a thud by how hard, a puff, a jolt
         else if (e.type === 'bump') a.knock?.(e.force, [e.x, e.y, e.z]);
         else if (e.type === 'land') a.knock?.(e.force, [p.x, p.y + 0.3, p.z]);
-        else if (e.type === 'start') setToast({ title: e.title, text: 'Mission started' });
-        else if (e.type === 'failed') setToast({ title: 'Out of time', text: 'The step starts over' });
+        else if (e.type === 'start') {
+          snd?.start();
+          setToast({ title: e.title, text: 'Mission started' });
+          save();
+        } else if (e.type === 'gate') snd?.gate();
+        else if (e.type === 'talk') {
+          snd?.talk();
+          save(); // (someone met)
+        } else if (e.type === 'respawn') snd?.up();
+        else if (e.type === 'failed') {
+          snd?.failed();
+          setToast({ title: 'Out of time', text: 'The step starts over' });
+        }
         else if (e.type === 'complete') {
           snd?.done();
           if (e.id === 'wake-metroplex') snd?.boss(); // (Metroplex, waking on the skyline)
           if (e.achievement) unlock(e.achievement);
           setToast({ title: e.title, text: 'Mission complete', long: true });
           save();
-        } else if (e.type === 'dead') setToast({ title: 'Down', text: 'Back on your feet in a moment' });
+        } else if (e.type === 'dead') {
+          snd?.down();
+          setToast({ title: 'Down', text: 'Back on your feet in a moment' });
+        }
         else if (e.type === 'exit' && s.exit) cross(s.exit.to, s.exit.at);
       }
       if (s.exit && !crossing.current) cross(s.exit.to, s.exit.at);
+      // (the last ten seconds of a step against the clock, counted aloud; the boost as it comes in)
+      const left = s.missions.active && s.missions.timer > 0 && s.missions.timer <= 10 ? Math.ceil(s.missions.timer) : 0;
+      if (left && left !== c.left) snd?.tick();
+      c.left = left;
+      const boosting = input.boost && p.mode === 'vehicle' && p.boost > 0 && input.throttle > 0;
+      if (boosting && !c.boosting) snd?.boost();
+      c.boosting = boosting;
       snd?.engine({ speed: p.mode === 'vehicle' ? Math.abs(p.speed) / 40 : Math.hypot(p.vx, p.vz) / 30, robot: p.mode === 'robot', boost: input.boost && p.mode === 'vehicle' && p.boost > 0, on: playing });
       a.events(events);
       const h = s.hud();
@@ -466,7 +553,7 @@ function World({ gl, setGl, side }) {
 
   return (
     <section ref={box} className="cyw" data-travellers data-playing={playing ? '' : undefined} aria-label={`Cybertron: walk and drive as ${SIDES[playingSide].name}`}>
-      <canvas ref={canvas} className="cyw-canvas" tabIndex={-1} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onWheel={onWheel} onContextMenu={(e) => e.preventDefault()} />
+      <canvas ref={canvas} className="cyw-canvas" tabIndex={-1} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onContextMenu={(e) => e.preventDefault()} />
       {gl !== 'on' && (
         <div className="cyw-loading" role="status">
           <span className="cyw-spinner" aria-hidden="true" />
@@ -483,7 +570,7 @@ function World({ gl, setGl, side }) {
           </p>
           <div className="cyw-sides" role="group" aria-label="Who you play">
             {Object.entries(SIDES).map(([id, s]) => (
-              <button key={id} type="button" className="cyw-side" data-side={id} aria-pressed={playingSide === id} onClick={() => playingSide !== id && cross(s.area, 'start')}>
+              <button key={id} type="button" className="cyw-side" data-side={id} aria-pressed={playingSide === id} onClick={() => record.setSide(id)}>
                 {s.name} <span>· {AREAS[s.area].name}</span>
               </button>
             ))}
@@ -516,6 +603,7 @@ function World({ gl, setGl, side }) {
               <>
                 <p className="cyw-mission-title">{hud.mission.title}</p>
                 <p className="cyw-mission-text">
+                  {hud.mission.place && <span className="cyw-place">In {hud.mission.place} · </span>}
                   {hud.mission.text}
                   {hud.mission.count && <span className="cyw-count"> {hud.mission.count}</span>}
                   {hud.mission.timer !== null && <span className="cyw-timer"> {Math.ceil(hud.mission.timer)}s</span>}
@@ -541,6 +629,7 @@ function World({ gl, setGl, side }) {
           <div className="cyw-tools">
             <Menu className="cyw-menu" todo={{ label: 'Missions', done: hud.done, total: hud.total, onOpen: () => setList(true) }} players={{ available: trav.available, on: trav.on, count: trav.count, allies: trav.allies, onJoin: trav.join }} lore={LORE} way={wayOut(pathname)}>
               <ViewItem view={first ? 'first' : 'third'} onToggle={turnView} />
+              <WorldMenuItem menu={menu} />
             </Menu>
             {playing && touch && <Exit className="cyw-leave" onLeave={stopPlaying} touch />}
             <div className="cyw-stats">
@@ -616,6 +705,7 @@ function World({ gl, setGl, side }) {
               t.y = e.clientY;
             }}
             onPointerUp={() => (ctl.current.touchLook = null)}
+            onPointerCancel={() => (ctl.current.touchLook = null)}
           />
           <div className="cyw-buttons">
             <TouchButton className="cyw-fire" {...hold('touchFire')}>
@@ -636,6 +726,7 @@ function World({ gl, setGl, side }) {
           </div>
         </div>
       )}
+      {menuFrame?.(menu, hud.area)}
     </section>
   );
 }

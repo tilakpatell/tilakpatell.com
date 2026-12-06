@@ -16,6 +16,7 @@ import { useTravellers } from '../../middleearth/towns/useTravellers';
 import LoadingVeil from '../../worlds/LoadingVeil';
 import { Stick, alliesText } from '../../../runtime/hud';
 import { throttled } from '../../worlds/loadingSteps';
+import { WorldMenu, useWorldMenu } from '../../universe/shared/menu';
 
 // others online in the courtyard (middleearth/towns/useTravellers), as lamps
 const ROOM = { bound: 80, motion: true };
@@ -132,7 +133,10 @@ export default function MusicWorld({ panel }) {
     // made once; `want` turning false (3D off, a lost GPU) takes it down
   }, [want]);
 
-  const live = gl === 'on' && inView;
+  // the menu every world has (universe/menu/WorldMenu.jsx: your crew, your cargo, the ways on): Esc in the
+  // courtyard, with no instrument's panel up; the courtyard holds still under it
+  const menu = useWorldMenu({ enabled: gl === 'on' && inView });
+  const live = gl === 'on' && inView && !menu.open;
 
   // the courtyard keeps the raga's hour, and the jal tarang's bowls are filled for its notes
   useEffect(() => {
@@ -232,6 +236,10 @@ export default function MusicWorld({ panel }) {
   const onKeyDown = (e) => {
     const s = sim.current;
     if (s.open) return; // the panel's own keys
+    if (e.key === 'Escape') {
+      menu.escape(e);
+      return;
+    }
     if (e.key === 'e' || e.key === 'E' || e.key === 'Enter') {
       if (s.near && !e.repeat) {
         e.preventDefault();
@@ -352,6 +360,11 @@ export default function MusicWorld({ panel }) {
             <button type="button" className="mw-chip" onClick={toRoom}>
               The music room ↓
             </button>
+            {gl === 'on' && !open && (
+              <button type="button" className="mw-chip" onClick={() => menu.openMenu()} aria-haspopup="dialog" aria-keyshortcuts="Escape">
+                Menu {!touch && <kbd>Esc</kbd>}
+              </button>
+            )}
           </div>
         </div>
 
@@ -396,6 +409,7 @@ export default function MusicWorld({ panel }) {
           </section>
         ))}
       </div>
+      <WorldMenu menu={menu} title="The music planet" sub={courtyardTitle(time)} chip={false} />
     </div>
   );
 }

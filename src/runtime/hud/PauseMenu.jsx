@@ -1,5 +1,6 @@
-import { useEffect, useId, useLayoutEffect, useRef } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { focusBack, wrapFocus } from '../../lib/focus';
+import { PAD_CAPS, onPadInUse, padInUse } from '../../lib/padInUse';
 import { createScrollMemory, menuKey, scrollEdges, scrollSpot, stepTab } from './pause.js';
 
 // The pause menu: one place for everything that isn't flying (a world's
@@ -33,6 +34,7 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
 const typingIn = (el) => el instanceof HTMLElement && (el.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'range' && el.type !== 'checkbox'));
 
 export default function PauseMenu({ open = false, tab, tabs, onTab, onOpen, onClose, dress = 'house', head = null, foot = null, keys = {}, enabled = true, chip = true, label = 'Menu', resume = 'Back to flying', ownEscape = null, view = null, className = '', children = null }) {
+  const pad = useSyncExternalStore(onPadInUse, padInUse, padInUse); // (a controller flying the ship: its Start, not Esc, on the chip)
   const id = useId();
   const root = useRef(null);
   const body = useRef(null);
@@ -126,7 +128,7 @@ export default function PauseMenu({ open = false, tab, tabs, onTab, onOpen, onCl
     if (!chip) return null;
     return (
       <button type="button" className={`hud-pause-chip ${className}`.trim()} data-dress={dress} onClick={() => onOpen?.()} aria-haspopup="dialog" aria-keyshortcuts="Escape">
-        <kbd className="hud-cap hud-pause-chip-key" aria-hidden="true">Esc</kbd>
+        <kbd className="hud-cap hud-pause-chip-key" aria-hidden="true">{pad ? PAD_CAPS.menu : 'Esc'}</kbd>
         {/* (a touch screen has no Esc: three lines instead) */}
         <svg className="hud-pause-chip-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />

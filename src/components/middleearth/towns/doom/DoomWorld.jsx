@@ -8,6 +8,7 @@ import { engine } from '../../module';
 import { sayVoiced, stopVoiced } from '../../../../lib/voiced';
 import { readPad, typing } from '../../../games/pad';
 import { Convo, QuestList, Stick, TownMenu, Travellers } from '../TownHud';
+import { useTownEscape } from '../townMenu';
 import { useTravellers } from '../useTravellers';
 import { SideList } from '../SideList';
 import { readSide, recordSide } from '../side';
@@ -181,6 +182,7 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
   }, [setGl, complete]);
 
   const live = gl === 'on' && inView;
+  const toMenu = useTownEscape(); // (Esc walking: the menu every world has, ../townMenu.js)
   useEffect(() => {
     if (!live) return undefined;
     const s = sim.current;
@@ -455,10 +457,12 @@ function World({ prog, complete, side, recordGo, gl, setGl, onLeave }) {
           doAct();
         } else if (s.mode === 'hang') e.preventDefault();
       } else if ((k === 'm' || k === 'M') && (s.mode === 'walk' || s.mode === 'end')) setList((v) => !v);
+      // (walking, with nothing to back out of: the menu every world has, ../townMenu.js)
+      else if (k === 'Escape' && (s.mode === 'walk' || s.mode === 'end')) toMenu(e);
     };
     window.addEventListener('keydown', down);
     return () => window.removeEventListener('keydown', down);
-  }, [box, live, talkOnward, doAct, doStep, sayBack, leaveRemember, startRemember]);
+  }, [box, live, talkOnward, doAct, doStep, sayBack, leaveRemember, startRemember, toMenu]);
 
   // ── every frame ──
   useTick((ms) => {
