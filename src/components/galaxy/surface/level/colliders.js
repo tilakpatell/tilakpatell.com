@@ -10,26 +10,35 @@
 // each hull's footprint a box, a thin wide one a floor, a capsule a circle),
 // read once a mesh; the rest by their bounds as before. That cell's add is
 // then a promise; a cell dropped while its
-// shapes are read comes in switched off.
+// shapes are read comes in switched off. A ceiling (collision.js's `lid`)
+// keeps its boxes and gives no floor, by its hull as by its bounds.
 //
 //   createColliders({ solids, floors }, tier, { loadBin }) → { add(key, pack, bin) → undefined | Promise, drop(key), dispose() }
 // (a mesh the tier does not draw stops no one: no wall you cannot see)
 
-import { solidsOf } from '../../../../lib/level/collision.js';
+import { lid, solidsOf } from '../../../../lib/level/collision.js';
 import { shapeReader, shapeSolids } from '../../../../lib/level/shapeSolids.js';
+import { floorCame } from '../walker.js';
 
 export function createColliders(walk, tier = 'high', { loadBin = null } = {}) {
   const byCell = new Map(); // key → the shapes it added
   const dropped = new Set(); // cells gone (their shapes off)
+  const asFloor = new WeakSet(); // which of the shapes are floors
   let reader = null;
   let readerOf = null;
+  // (a floor come back is marked as one come, walker.js's floorCame: whoever
+  // was stood there while it was away is set down on it again)
   const set = (key, off) => {
-    for (const s of byCell.get(key) ?? []) s.off = off;
+    for (const s of byCell.get(key) ?? []) {
+      s.off = off;
+      if (!off && asFloor.has(s)) floorCame(s);
+    }
   };
   const put = (key, added, { floors = [], boxes = [], circles = [] }) => {
     const tag = `level:${key}`;
     for (const f of floors) {
-      const floor = { ...f, tag };
+      const floor = floorCame({ ...f, tag });
+      asFloor.add(floor);
       walk.floors.push(floor);
       added.push(floor);
     }
@@ -57,9 +66,12 @@ export function createColliders(walk, tier = 'high', { loadBin = null } = {}) {
       return Promise.all(meshes.map((m) => reader(m))).then((list) => {
         const shapesByMesh = {};
         meshes.forEach((m, i) => list[i] && (shapesByMesh[m] = list[i]));
-        const fromShapes = shapeSolids(draws, bin, shapesByMesh);
+        const isLid = (d) => lid(pack.meshes[d.mesh]?.name);
+        const fromShapes = shapeSolids(draws.filter((d) => !isLid(d)), bin, shapesByMesh);
+        const lids = shapeSolids(draws.filter(isLid), bin, shapesByMesh);
         put(key, added, fromShapes);
-        put(key, added, solidsOf(pack, fromShapes.without, bin));
+        put(key, added, { ...lids, floors: [] });
+        put(key, added, solidsOf(pack, [...fromShapes.without, ...lids.without], bin));
         if (dropped.has(key)) set(key, true);
       });
     },

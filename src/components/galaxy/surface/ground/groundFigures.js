@@ -21,7 +21,7 @@ import * as THREE from 'three';
 import { anyFigure } from '../actors';
 import { DEATH, fallen, healthBar, markMaterials } from '../activity';
 import { HOSTILE_BODY, createPosture, fallOf, hostileBody, whereHit } from '../hostiles';
-import { groundAt, pushOut } from '../walker';
+import { footing, groundAt, pushOut } from '../walker';
 import { rigRagdoll } from '../../../../lib/three/ragdollPhysics';
 import { ragdollOf, rig2017 } from '../../../../lib/three/ragdoll2017';
 import { isGameSkeleton } from '../../../../lib/physics/boneCapsules';
@@ -251,7 +251,7 @@ export function createFigures({ parent, world, warm = (o) => Promise.resolve(o),
         table: GROUND_BODY,
       });
       t.pose = pose;
-      t.holder.position.set(s.b.x, groundAt(world, s.b.x, s.b.z), s.b.z);
+      t.holder.position.set(s.b.x, footing(world, s.b.x, s.b.z, (t.foot ??= {})), s.b.z);
       t.holder.rotation.y = s.b.yaw;
       if (t.flinch > 0) {
         t.flinch -= dt;

@@ -213,13 +213,71 @@ export function groundAt(world, x, z, y = Infinity, step = WALK.step) {
   return g;
 }
 
+// Set down somewhere with no walk to it (a quest's move, a way back out of a
+// zone, one of a site's people when first seen): with a height to go by (the
+// one you left by, a zone's own), the nearest floor at or under it, a step's
+// reach `near` over; with none, the highest floor there, which is what a
+// site's people on its decks and pads are placed by.
+export function setDown(world, x, z, y = null, near = 2) {
+  return y == null ? groundAt(world, x, z) : groundAt(world, x, z, y, near);
+}
+
+// The height to go by on the way back out of a zone: the one you went in at
+// (`outside`: [x, z, yaw, y] as you went in), if you went in by its door,
+// within `reach` of where it puts you back. The highest floor at Bespin's
+// corridor's door is a roof 19 m up.
+export const leftAt = (outside, [bx, bz], reach = 12) => (outside?.[3] != null && Math.hypot(outside[0] - bx, outside[1] - bz) <= reach ? outside[3] : null);
+
+// A zone's own ceiling (its room's height over its origin, 30 m where it
+// says none): what one set down in its room stands under. Null outside it.
+export function zoneTop(zone, x, z) {
+  if (!zone) return null;
+  const b = zone.inside.bounds;
+  if (b && (Math.abs(x - zone.origin[0]) > b[0] + 2 || Math.abs(z - zone.origin[2]) > b[1] + 2)) return null;
+  return zone.origin[1] + (b?.[2] ?? 30);
+}
+
+// A floor that has come (a level cell's, streamed in or back: level/
+// colliders.js): marked with when, so whoever stood there before it did is
+// placed afresh on it (footing).
+let comings = 0;
+export const floorCame = (f) => {
+  f.came = ++comings;
+  return f;
+};
+
+// Where one who isn't you stands at (x, z): as you would, by the height it is
+// at. Placed by the highest floor every frame, whoever walked under a bridge
+// deck was stood on it (Utapau's, 20 m over the sinkhole's floor; Mygeeto's
+// chasm), a hostile after you among them. `foot` is the figure's own memory,
+// { y, x, z, seen }, empty at first: then it is set down (setDown, under its
+// `level` if the site keeps it to one), and from there takes the nearest
+// floor at or under it, down off an edge as you fall, and up no more than
+// CLIMB: what `drops` lets it step down from (a kerb, a low platform's edge)
+// it gets back up, which a walker's own step would not. A
+// level's floors stream in after its people are stood: one whose floor has
+// come since (floorCame), over it or under, is set down again; so is one
+// moved more than LEAP at once (a respawn, a quest's move: no walk).
+export const CLIMB = 2;
+const LEAP = 12;
+export function footing(world, x, z, foot, level = Infinity) {
+  const seen = foot.seen ?? 0;
+  foot.seen = comings;
+  let fresh = foot.y == null || Math.abs(x - foot.x) > LEAP || Math.abs(z - foot.z) > LEAP;
+  foot.x = x;
+  foot.z = z;
+  if (!fresh && comings > seen && world.floors) for (const f of world.floors) if (f.came > seen && !f.off && onFloor(f, x, z)) fresh = true;
+  foot.y = fresh ? groundAt(world, x, z, level) : groundAt(world, x, z, Math.min(level + WALK.step, foot.y + CLIMB), 0);
+  return foot.y;
+}
+
 // Would a step from `from` to (x, z) take one who isn't you off the edge of
 // what it stands on (actors.js's avoider)? On a world of floors (Coruscant's
 // platforms, Kamino's decks, a reactor's gantry) the land is far below, and
 // a roamer that left its deck was drawn down there, gone from sight. `by`:
 // how far down counts (a step or a ramp isn't a fall); `level`: the floor
 // it's kept to, as groundAt reads it.
-export function drops(world, from, x, z, { level = Infinity, by = 2 } = {}) {
+export function drops(world, from, x, z, { level = Infinity, by = CLIMB } = {}) {
   if (!world.floors?.length) return false;
   return groundAt(world, x, z, level) < groundAt(world, from.x, from.z, level) - by;
 }

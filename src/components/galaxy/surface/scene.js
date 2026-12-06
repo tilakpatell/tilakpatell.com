@@ -127,7 +127,7 @@ import { createPowers } from './powers';
 import { SABER } from './saberRules';
 import { feed, isOffered, nextQuest, questsOf, start as startQuest, stepTarget, stepText } from './quests';
 import { buildFigure } from './figures';
-import { WALK, createSolids, groundAt, lineClear, pushOut, ride, rider, turnToward, walk, walker } from './walker';
+import { WALK, createSolids, groundAt, leftAt, lineClear, pushOut, ride, rider, setDown, turnToward, walk, walker, zoneTop } from './walker';
 import { aimDir, lookFriction } from './aimShot';
 import { camRoom } from './camRoom';
 import { createSurfaceLockOn } from './surfaceLockOn';
@@ -1769,7 +1769,7 @@ export async function create(canvas, ctx) {
       if ('carry' in e) carry(e.carry);
       if (e.to) {
         const p = me().st;
-        putAt(p, e.to[0], e.to[1], e.yaw);
+        putAt(p, e.to[0], e.to[1], e.yaw, e.to[2] ?? null); // (`to`: [x, z], or [x, z, y] under a roof)
         camInit = false;
       }
       // (somewhere else on the site: the page goes there)
@@ -1914,17 +1914,20 @@ export async function create(canvas, ctx) {
       }
     });
   }
-  const putAt = (st, x, z, yaw) => {
+  // (by a height where there is one to go by: `y`, or in a zone its room's
+  // own ceiling; with none, the highest floor there: walker.js's setDown)
+  const putAt = (st, x, z, yaw, y = null) => {
     st.x = x;
     st.z = z;
-    st.y = groundAt(world, x, z);
+    const top = y == null ? zoneTop(state.zone, x, z) : null;
+    st.y = top == null ? setDown(world, x, z, y) : setDown(world, x, z, top, 0);
     st.vx = st.vz = st.vy = 0;
     st.grounded = true;
     if (yaw != null) st.yaw = yaw;
   };
   function enterZone(z) {
     const p = me().st;
-    state.outside = [p.x, p.z, p.yaw];
+    state.outside = [p.x, p.z, p.yaw, p.y];
     state.zone = z;
     world.reach = Infinity;
     const [sx, sz] = z.inside.spawn ?? [0, 0];
@@ -1945,8 +1948,10 @@ export async function create(canvas, ctx) {
     world.reach = roaming ? Infinity : site.reach;
     const [bx, bz] = z.back ?? z.door.at;
     const yaw = state.outside?.[2] ?? 0;
-    putAt(me().st, bx, bz, yaw + Math.PI);
-    putAt(other().st, bx + 1.2, bz + 1, yaw + Math.PI);
+    // (onto the ground you left, not the roof over the door)
+    const y = leftAt(state.outside, [bx, bz]);
+    putAt(me().st, bx, bz, yaw + Math.PI, y);
+    putAt(other().st, bx + 1.2, bz + 1, yaw + Math.PI, y);
     state.cam.yaw = yaw + Math.PI;
     state.cam.dist = CAM.dist;
     camInit = false;
@@ -4358,9 +4363,11 @@ export async function create(canvas, ctx) {
       const p = me().st;
       p.x = x;
       p.z = z;
-      // (the highest floor there, or the one nearest a height given: the
-      // hangar's floor under the temple's roof)
-      p.y = y == null ? groundAt(world, x, z, 1e4, 1e4) : groundAt(world, x, z, y, 2);
+      // (the highest floor there, in a zone the highest under its ceiling,
+      // or the one nearest a height given: the hangar's floor under the
+      // temple's roof)
+      const top = y == null ? zoneTop(state.zone, x, z) : null;
+      p.y = top == null ? setDown(world, x, z, y) : setDown(world, x, z, top, 0);
       // (set down still, on your feet: a run or a fall kept through it
       // carried you on through the air, tens of metres on Cloud City)
       p.vx = p.vz = p.vy = 0;

@@ -6,7 +6,7 @@ import { buildFigure } from '../figures';
 import { anyFigure, modelFigure } from '../actors';
 import { crewFigure } from '../crew';
 import { PROPS } from '../props';
-import { groundAt, shoreStep, turnToward } from '../walker';
+import { footing, groundAt, shoreStep, turnToward } from '../walker';
 import { stepTarget } from '../quests';
 import { rng } from '../noise';
 import { absorb, ALERT_CLIP, bodyClip, createPosture, fallOf, hostileBody, hostileStep, startBurst, stepBurst, whereHit } from '../hostiles';
@@ -359,8 +359,8 @@ export function createActivity({ parent, world, warm = (o) => Promise.resolve(o)
       d.clip = fig?.react?.('down', { dir: d.dir, yaw: t.b.yaw, force: d.force })?.clip ?? null;
       // (a walker or droideka goes up in lane F's blast for its class as it falls: walkers.js's blastClass)
       const cls = blastClass(t.spec.kind);
-      if (cls && blast) blast(new THREE.Vector3(t.b.x, groundAt(world, t.b.x, t.b.z, t.spec.level ?? Infinity) + (fig?.tall ?? 2) * 0.5, t.b.z), cls);
-      d.y = groundAt(world, t.b.x, t.b.z, t.spec.level ?? Infinity) + hover;
+      if (cls && blast) blast(new THREE.Vector3(t.b.x, (t.foot?.y ?? groundAt(world, t.b.x, t.b.z, t.spec.level ?? Infinity)) + (fig?.tall ?? 2) * 0.5, t.b.z), cls);
+      d.y = (t.foot?.y ?? groundAt(world, t.b.x, t.b.z, t.spec.level ?? Infinity)) + hover;
       // (a figure on the game's skeleton falls as its ragdoll after the clip's first moments)
       if (fig?.model) d.rag = ragdolls.fall(t, { model: fig.model, mixer: fig.mixer ?? fig.anim?.mixer ?? null }, { fall: { dir: [d.dir.x, 0, d.dir.z], at: null, part: t.part ?? null, weapon: null }, vel: t.knock ? [t.knock.vx, t.knock.vz] : null, eye });
     }
@@ -372,7 +372,7 @@ export function createActivity({ parent, world, warm = (o) => Promise.resolve(o)
       k.y = Math.max(0, k.y + k.vy * dt);
       k.vx *= 1 - Math.min(1, dt * 2.5);
       k.vz *= 1 - Math.min(1, dt * 2.5);
-      d.y = groundAt(world, t.b.x, t.b.z, t.spec.level ?? Infinity) + hover;
+      d.y = (t.foot?.y ?? groundAt(world, t.b.x, t.b.z, t.spec.level ?? Infinity)) + hover;
       if (k.y <= 0 && k.vy < 0) t.knock = null;
     }
     // (a clip that never came, fetched and failed: over about its feet from now)
@@ -605,7 +605,7 @@ export function createActivity({ parent, world, warm = (o) => Promise.resolve(o)
         const pose = hostileBody(t.posture, { x: b.x, z: b.z, yaw: b.yaw, mode: t.mind?.mode ?? 'wander', aim: t.aim ?? null, guessed: Boolean(t.guessed), belief: t.belief ?? null, sees: Boolean(t.sees) }, dt, { t: time, firing: Boolean(t.hostile) && upToFire(t, time) });
         t.pose = pose;
         const hover = t.fig?.hover ?? s.y ?? 0;
-        t.holder.position.set(b.x, groundAt(world, b.x, b.z, s.level ?? Infinity) + hover + (hover ? Math.sin(time * 3 + t.home[0]) * 0.2 : 0) + (t.knock?.y ?? 0), b.z);
+        t.holder.position.set(b.x, footing(world, b.x, b.z, (t.foot ??= {}), s.level ?? Infinity) + hover + (hover ? Math.sin(time * 3 + t.home[0]) * 0.2 : 0) + (t.knock?.y ?? 0), b.z);
         t.holder.rotation.y = b.yaw;
         // (knocked: tipped back off its feet; staggered: bent back, straightening;
         // a shot from one with no arms to raise: a little kick back)
