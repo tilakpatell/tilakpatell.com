@@ -19,6 +19,7 @@ import Face from '../Faces';
 import { MENU_KEYS, MENU_OPEN_KEYS, MENU_TABS, dressFor } from './dress';
 import ShipTab from './ShipTab';
 import CargoTab from './CargoTab';
+import { sectorAt } from '../../../lib/space/address.js';
 import { useMenuSettings } from './useFlightMenu';
 import HelpTab from './HelpTab';
 import SiteTab from './SiteTab';
@@ -50,6 +51,8 @@ import './dresses.css';
 //   page, onPage(p): the Ship tab's page ('overview' or a Hangar tab); hangarTab, onHangarTab(t): the Hangar's tab last used (kept by the page);
 //   live … onSell: the shipyard's (useShipyardPage's), as HangarPanel takes them; onShip(id) | null: change ship;
 //   online: useOnline()'s, for the head's count and the Online tab; hold: the ships session's sheet's hold, or null;
+//   here() → the ship's { x, y, z } or null: where the Cargo tab's cards say the nearest area wanting a good is
+//     from (market/wanted.js; the universe page's; none elsewhere, so the cards name the areas without a distance)
 //   onAid(good) → market/aids.js's { ok, why, … }: a fight's aid taken from the hold and applied by the map's scene (the universe page's; none elsewhere)
 //   onFly(id): the page's way to a place (the universe's travel), for a delivery's Fly there in Cargo; none on a page that can't
 //   acts: [{ label, note, run }], what a touch screen's thumbs gave up to the Settings tab (the view, the portal gun), or null
@@ -63,7 +66,7 @@ const PAGES = ['overview', ...HANGAR_TABS];
 const PAGE_LABEL = { overview: 'Overview', ...TAB_LABEL };
 const typingIn = (el) => el instanceof HTMLElement && (el.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'range' && el.type !== 'checkbox'));
 
-export default function FlightMenu({ onAid = null, open, tab, onTab, onOpen, onClose, enabled = true, ship, shipName = '', loadout = null, build = null, picks = null, carry = null, fx = null, route, where = 'universe', map = null, controls = null, onControls = null, page = 'overview', onPage, hangarTab = 'shipyard', onHangarTab, live = null, lastBuild = null, saves = null, dropped = null, onApply, onSell, onShip = null, online = null, hold = null, acts = null, onFly = null, mapKey = false, paused = true }) {
+export default function FlightMenu({ onAid = null, here = null, open, tab, onTab, onOpen, onClose, enabled = true, ship, shipName = '', loadout = null, build = null, picks = null, carry = null, fx = null, route, where = 'universe', map = null, controls = null, onControls = null, page = 'overview', onPage, hangarTab = 'shipyard', onHangarTab, live = null, lastBuild = null, saves = null, dropped = null, onApply, onSell, onShip = null, online = null, hold = null, acts = null, onFly = null, mapKey = false, paused = true }) {
   const settings = useMenuSettings(enabled, onOpen);
   const crew = crewById(ship);
   const { economy, market, record, version } = useEconomy({ ask: open });
@@ -87,6 +90,9 @@ export default function FlightMenu({ onAid = null, open, tab, onTab, onOpen, onC
     // (the map takes it from the hold, so its gauge says so at once)
     return onAid?.(id) ?? { ok: false, why: 'map' };
   };
+  // (the ship's sector, for the cards' nearest want: read while the Cargo tab's open, in the universe)
+  const at = open && tab === 'cargo' ? here?.() : null;
+  const from = at ? { sector: sectorAt(at.x, at.y, at.z), pocket: null } : null;
   const jobs = open && market?.jobs ? market.jobs() : []; // (the deliveries taken on: the market's, version-led as the hold is)
   const sheet = open && crew ? shipSheet({ crew: ship, build, economy, hold: goods ? { goods } : hold, record }) : null;
   const coming = useShipComing(crew ? ship : null); // (after a change of ship: its own model still on its way in)
@@ -152,7 +158,7 @@ export default function FlightMenu({ onAid = null, open, tab, onTab, onOpen, onC
   );
   const body = {
     ship: shipTab,
-    cargo: <CargoTab hold={sheet?.hold ?? null} manifest={manifest} wear={crew && market ? market.wearOf(ship) : 0} onUse={market ? onUse : null} explored={sheet?.explored ?? null} data={sheet?.data ?? 0} jobs={jobs} onFly={onFly ? (to) => (away(), onFly(to)) : null} />,
+    cargo: <CargoTab crew={crew ? ship : null} room={room} from={from} hold={sheet?.hold ?? null} manifest={manifest} wear={crew && market ? market.wearOf(ship) : 0} onUse={market ? onUse : null} explored={sheet?.explored ?? null} data={sheet?.data ?? 0} jobs={jobs} onFly={onFly ? (to) => (away(), onFly(to)) : null} />,
     map,
     online: (
       <Suspense fallback={null}>

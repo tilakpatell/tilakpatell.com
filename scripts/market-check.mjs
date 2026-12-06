@@ -95,6 +95,8 @@ try {
   await page.evaluate((id) => window.__universeDebug.travel(id, 'hyper'), st.id);
   if (await until(page, (id) => window.__universe().docked === id, st.id, 300000)) pass(`docked at ${st.name}`);
   else throw new Error(`never docked at ${st.id}`);
+  // (the arrival ring run out before any shot: 1.3 s of the scene's clock, longer in software GL)
+  await until(page, () => !window.__universeDebug.scene.getObjectByName('arrival-pulse')?.visible, null, 60000);
   // (the dock opens the Hangar: flying, it's the flight menu's Shipyard page; Escape shuts either, and the side panel's back while docked)
   await until(page, () => Boolean(document.querySelector('.hangar-panel, .hud-pause')), null, 30000);
   await page.keyboard.press('Escape');

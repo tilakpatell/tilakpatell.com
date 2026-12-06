@@ -60,6 +60,8 @@ export const ISLAND = {
     // (the wonders' Meshy lane, and its tasks)
     'scripts/meshy-wonders.mjs',
     'scripts/meshy-wonders-tasks.json',
+    // (and the light copies cut from its models)
+    'scripts/wonder-lod.mjs',
     'scripts/flight-island.mjs',
     'scripts/flight-island.test.mjs',
     'scripts/lib/flight-island.mjs',
@@ -162,7 +164,7 @@ export const NAMES = [
   /__FLIGHT__/,
   /flight-island/,
   // the wonders' Meshy lane, and the shared Meshy script's rows that take it in
-  /\bmeshy-wonders\b|\bWONDERS_LANE\b/,
+  /\bmeshy-wonders\b|\bwonder-lod\b|\bWONDERS_LANE\b/,
   /\b(?:fly-check|fly-steps|fly-weigh|storm-check|fake-durable|durable-check|supabase-seed|flight-expanse-fixture)\b/,
 ];
 
