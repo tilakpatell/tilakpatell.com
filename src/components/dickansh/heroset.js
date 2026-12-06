@@ -139,7 +139,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const low = detail === 'low';
   const fxScale = low ? 0.35 : detail === 'mid' ? 0.65 : 1;
-  const kit = createKit({ bead: low ? 0 : 1 });
+  const kit = createKit({ bead: low ? 0 : 1, few: low, coarse: low });
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x07030c, 0.0065);
   const movers = [];
@@ -392,7 +392,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     const s = i % 2 ? 1 : -1;
     add({ x: s * (11.5 + (i % 3)), z: -14 + Math.floor(i / 2) * 2.5, face: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: pick(['wave', 'slow', 'disco'], i), seed: 30 + i });
   }
-  const folk = createFolk(rows);
+  const folk = createFolk(rows, { coarse: low });
   scene.add(folk.group);
   // the hero: Meshy's model of him (./herofigure.js), the hand-made one until it's in
   const hero = createHeroBody();
@@ -407,7 +407,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const n = (k) => Math.round(2 * k * fxScale); // (twice what it was: the owner wants it everywhere)
   const fx = [];
   const fxOf = (o) => (fx.push(o), scene.add(o.points), o);
-  move(buildThrone(kit, scene, { dais, fx: fxOf }));
+  move(buildThrone(kit, scene, { dais, fx: fxOf, detail }));
   const rave = buildRave(kit, scene, { detail, fx: fxOf, fire: (what) => fire(what), time: beamTime });
   // the decorated elephants that walk in beside him, and the festival's dressing (his cut-out, the bulls, the torans, the lanterns)
   const elephants = move(buildElephants(scene, { detail, fx: fxOf }));

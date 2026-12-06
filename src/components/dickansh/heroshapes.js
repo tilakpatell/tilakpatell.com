@@ -7,7 +7,8 @@
 // no canvas to paint on (under node, in a test).
 //
 // painted(w, h, draw) → a CanvasTexture or null
-// pieces() → { unit(name), add(mat, geo | unitName, at), done() → [[mat, geo]] }
+// pieces({ coarse }) → { unit(name), add(mat, geo | unitName, at), done() → [[mat, geo]] }
+//   (`coarse`, for low detail: the unit shapes in about half the segments)
 //   (`at`: { p, r, s, q, order } or a Matrix4; unit shapes are radius 1: 'sphere',
 //   'ball', 'half' (a dome, +y), 'cyl' (a metre long), 'cone', 'rope' (a thin
 //   ring in xy), 'disc' (facing +z), 'box')
@@ -68,11 +69,23 @@ const UNITS = {
   box: () => new THREE.BoxGeometry(1, 1, 1),
 };
 
-export function pieces() {
+// (and coarser, for low detail: about half the segments)
+const COARSE = {
+  sphere: () => new THREE.SphereGeometry(1, 12, 8),
+  ball: () => new THREE.SphereGeometry(1, 6, 4),
+  half: () => new THREE.SphereGeometry(1, 8, 4, 0, TAU, 0, Math.PI / 2),
+  cyl: () => new THREE.CylinderGeometry(1, 1, 1, 8),
+  cone: () => new THREE.ConeGeometry(1, 1, 6),
+  rope: () => new THREE.TorusGeometry(1, 0.035, 4, 16),
+  disc: () => new THREE.CircleGeometry(1, 8),
+  box: () => new THREE.BoxGeometry(1, 1, 1),
+};
+
+export function pieces({ coarse = false } = {}) {
   const lists = new Map();
   const units = {};
   const P = {
-    unit: (name) => (units[name] ??= UNITS[name]()),
+    unit: (name) => (units[name] ??= (coarse ? COARSE : UNITS)[name]()),
     add(mat, geo, at) {
       const g = flat(typeof geo === 'string' ? P.unit(geo) : geo).applyMatrix4(matrixOf(at));
       if (!lists.has(mat)) lists.set(mat, []);
