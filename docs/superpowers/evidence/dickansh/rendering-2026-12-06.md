@@ -22,4 +22,8 @@ The party sky draws at far depth after opaque scenery. The five moon-noise octav
 - The elephant’s distinct geometry attributes and indices occupy 1,109,124 bytes on low and 1,308,412 bytes on mid/high, down from 1,819,488 and 4,032,960. The draw and triangle counts are unchanged. This measures mesh buffer data only.
 - The hero’s procedural stand-in welds the hair before updating its normals and smooths its nose. The imported hero uses its existing assets and animation.
 
+## Browser checks
+
+On the merged Tiffin House base (`8addbdcc`), headless Chromium played from the temple gate through the island into the party at low quality. A 1024 × 640 desktop used the keyboard to enter and walk. A 744 × 1133 touch tablet tapped the portal, opened the party and then moved on foot with the stick and tapped Jump. Both used a made-up museum and a reduced draw-buffer scale in software GL. The production desktop route asked for the existing password. A 390 × 844 phone showed the bigger-screen message before requesting any game assets.
+
 [Research and follow-up priorities](../../../research/2026-12-06-dickansh-rendering.md)
