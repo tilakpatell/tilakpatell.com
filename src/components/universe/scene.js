@@ -1983,6 +1983,7 @@ export async function create(canvas, ctx) {
   // however slowly the frames come)
   const wall = () => performance.now() / 1000;
   let lastNow = 0; // (the frame before's, render's)
+  const SCRAPE_SHAKE = 0.12; // the shake while it scrapes along a solid (a rock's bump is 0.9)
   const PAD_POLL = 250; // ms: how often a resting map looks for a controller picked up
   const { travel, stopHops, continueHops, dropAuto, arriveAt, navTo, pilotGone, chasePilot, followPlace, outOfJump, endTrip } = createTrips({
     state, aspect: () => camera.aspect, crossing: () => crossing, props: () => props, emit, pilots, powers: () => powers, unique: () => unique,
@@ -4512,6 +4513,8 @@ export async function create(canvas, ctx) {
     // what pulls it (pullScene.js: the Maw, the Maelstrom's beam, the Rift's grab); held at a pose, nothing: every frame measured the same
     const ship = pulls.step(stepped, { boost: Boolean(input.boost), dt, now: state.clock, off: state.held || Boolean(state.jump || crossing || gunTake) });
     if (!state.held) state.ship = ship;
+    // (scraping along something it's up against: a little shake, its first touch the bump's own jolt; handling.js's glance)
+    if (ship.touch && !reduced && Math.abs(ship.speed) > 0.3) state.shake = Math.max(state.shake, SCRAPE_SHAKE);
     state.pull = pulls.k;
     burning(pulls.heat, dt);
     // into a rock (rockHits.js): a bump at the boost or under, the shields

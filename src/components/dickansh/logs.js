@@ -145,7 +145,8 @@ function heartwood() {
 
 export function logMaterials(keep) {
   const bark = keep(new THREE.MeshStandardMaterial({ color: 0x5a2a1e, roughness: 0.92 }));
-  loadCore('bark')
+  // (the lowest tier wears the scan's 512 set: a quarter of the download)
+  loadCore('bark', { small: budget().tier === 'low' })
     .then((scan) => {
       if (!scan?.map) return;
       bark.map = scan.map;

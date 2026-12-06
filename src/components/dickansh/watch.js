@@ -22,6 +22,9 @@
 //   (newsOf) is in: 'still' (the still, till it plays), 'playing' (YouTube's
 //   player from then on, paused or not) or 'refused' (it won't play here)
 // stillOf(pick) → a still of a video ({ kind, id }) to show till it plays
+// wallAt(mode, w, h, q) → where the party's wall is laid (quadCss), or null
+//   for hidden: only at the party ('hero' or 'party'), never once you've
+//   gone, by the gazebo, Esc or the menu, and never with no screen in sight
 
 export const DRIFT = 1.5; // seconds a player may be out before it's put right
 const ID = /^[\w-]{11}$/;
@@ -119,6 +122,8 @@ export function embedOf(show, now, origin, player = PLAYER) {
   const q = new URLSearchParams({ enablejsapi: '1', autoplay: show.on ? '1' : '0', playsinline: '1', rel: '0', start: String(Math.floor(whereAt(show, now))), origin });
   return `${player}/embed/${show.v}?${q}`;
 }
+
+export const wallAt = (mode, w, h, q) => ((mode === 'party' || mode === 'hero') && q ? quadCss(w, h, q) : null);
 
 // the unit square onto the four corners (Heckbert's), then the box onto the square
 export function quadCss(w, h, q) {

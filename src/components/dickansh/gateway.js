@@ -195,7 +195,8 @@ function ground(keep, jobs) {
   const earthMat = keep(new THREE.MeshStandardMaterial({ color: 0x6a3222, roughness: 1 }));
   const dress = (m, role, tint) =>
     jobs.push(
-      loadCore(role)
+      // (the lowest tier wears a scan's 512 set where it has one)
+      loadCore(role, { small: budget().tier === 'low' })
         .then((scan) => {
           if (!scan?.map) return;
           m.map = scan.map;
