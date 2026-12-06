@@ -225,6 +225,8 @@
   --hud-accent: var(--dk-gold);
   --hud-accent-ink: #2a1204;
   --hud-title-face: Cinzel, 'Noto Sans Telugu', Georgia, serif;
+  /* (the site's face, with the world's Telugu for the lines that have some) */
+  --hud-face: 'Archivo Variable', 'Archivo', 'Noto Sans Telugu', ui-sans-serif, system-ui, sans-serif;
   --hud-key-radius: 5px;
 }
 /* (the corner the site's "?" keeps is free here: the foot is centred on the page) */
@@ -586,6 +588,13 @@
   }
   .dk-hud .hud-toast {
     top: calc(var(--hud-under) + 2.6rem);
+    /* (as wide as its words, not the half of the screen its left: 50% leaves it) */
+    width: max-content;
+  }
+  /* (the computer stands where the toast would: it says its piece under it) */
+  .dk-hud:has(.dk-pc) .hud-toast {
+    top: auto;
+    bottom: calc(var(--hud-foot) + 5.5rem);
   }
   .dk-hud-title {
     position: absolute;
