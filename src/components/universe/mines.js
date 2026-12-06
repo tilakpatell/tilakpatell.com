@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MINE, chainFrom, layMines, mineBlast, mineHit, minefieldLane } from './minefield';
 import { SOLIDS } from './ship';
+import { upgrade } from './meshyProps';
 
 const LIFE = 75; // seconds a field stays, unless you're long past it
 const GONE = 260; // or once you're this far from it
@@ -34,23 +35,23 @@ function mineGeometry() {
     d.fromBufferAttribute(corners, i).normalize();
     if (seen.some((v) => v.distanceToSquared(d) < 1e-4)) continue;
     seen.push(d.clone());
-    const spike = new THREE.CylinderGeometry(0.02, 0.07, 0.36, 6);
+    const spike = new THREE.CylinderGeometry(0.02, 0.07, 0.36, 12);
     spike.translate(0, 0.62, 0);
     spike.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, d));
     parts.push(spike);
   }
   // (the ball, an icosahedron with detail, comes without an index: only the
   // spikes are un-indexed, so they merge with it)
+  // (each part keeps its own normals: worked out again over the merge, every face was lit flat)
   const merged = mergeGeometries(parts.map((g) => (g.index ? g.toNonIndexed() : g)));
   for (const g of parts) g.dispose();
-  merged.computeVertexNormals();
   return merged;
 }
 
-export function createMines(parent, { small = false } = {}) {
+export function createMines(parent, { small = false, tier = 'mid' } = {}) {
   const MAX = MINE.n;
   const geo = mineGeometry();
-  const mat = new THREE.MeshStandardMaterial({ color: '#2a2c31', roughness: 0.42, metalness: 0.75, flatShading: true });
+  const mat = new THREE.MeshStandardMaterial({ color: '#2a2c31', roughness: 0.42, metalness: 0.75 });
   const mesh = new THREE.InstancedMesh(geo, mat, MAX);
   const lampGeo = new THREE.SphereGeometry(1, small ? 6 : 10, small ? 4 : 8);
   const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 0.35, 0.2), toneMapped: false });
@@ -61,6 +62,7 @@ export function createMines(parent, { small = false } = {}) {
     parent.add(m);
   }
   mesh.name = 'mines';
+  upgrade(mesh, 'mine', { tier }); // (from mid up, Meshy's mine in its place, when it comes: meshyProps.js)
   lamps.name = 'mine lamps';
   for (let i = 0; i < MAX; i++) lamps.setColorAt(i, new THREE.Color(1, 1, 1));
 
@@ -198,6 +200,11 @@ export function createMines(parent, { small = false } = {}) {
       for (const m of [mesh, lamps]) {
         m.removeFromParent();
         m.dispose();
+      }
+      mesh.userData.propGone = true;
+      if (mesh.userData.prop) {
+        mesh.geometry.dispose();
+        mesh.material.dispose();
       }
       geo.dispose();
       mat.dispose();

@@ -1,0 +1,166 @@
+{
+  "bananas": {
+    "source": "https://polyhaven.com/a/bananas",
+    "id": "bananas",
+    "name": "Poly Haven’s bananas, at 1K, welded, simplified and meshopt-compressed by scripts/tiffin-assets.mjs",
+    "authors": [
+      "Alexander Shulha"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "basket": {
+    "source": "https://polyhaven.com/a/wicker_basket_01",
+    "id": "wicker_basket_01",
+    "name": "Poly Haven’s wicker_basket_01, at 1K, welded, simplified and meshopt-compressed by scripts/tiffin-assets.mjs",
+    "authors": [
+      "Kuutti Siitonen"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "board": {
+    "source": "https://polyhaven.com/a/wooden_cutting_board",
+    "id": "wooden_cutting_board",
+    "name": "Poly Haven’s wooden_cutting_board, at 1K, welded, simplified and meshopt-compressed by scripts/tiffin-assets.mjs",
+    "authors": [
+      "Kuutti Siitonen"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "brasspan": {
+    "source": "https://polyhaven.com/a/brass_pan_01",
+    "id": "brass_pan_01",
+    "name": "Poly Haven’s brass_pan_01, at 1K, welded, simplified and meshopt-compressed by scripts/tiffin-assets.mjs",
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "brasspot": {
+    "source": "https://polyhaven.com/a/brass_pot_01",
+    "id": "brass_pot_01",
+    "name": "Poly Haven’s brass_pot_01, at 1K, welded, simplified and meshopt-compressed by scripts/tiffin-assets.mjs",
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "brasspot2": {
+    "source": "https://polyhaven.com/a/brass_pot_02",
+    "id": "brass_pot_02",
+    "name": "Poly Haven’s brass_pot_02, at 1K, welded, simplified and meshopt-compressed by scripts/tiffin-assets.mjs",
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "chair": {
+    "source": "https://polyhaven.com/a/plastic_monobloc_chair_01",
+    "id": "plastic_monobloc_chair_01",
+    "name": "Poly Haven’s plastic_monobloc_chair_01, at 1K, welded, simplified and meshopt-compressed by scripts/tiffin-assets.mjs",
+    "authors": [
+      "Kuutti Siitonen"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "chalkboard": {
+    "source": "https://polyhaven.com/a/standing_chalkboard_01",
+    "id": "standing_chalkboard_01",
+    "name": "Poly Haven’s standing_chalkboard_01, at 1K, welded, simplified and meshopt-compressed by scripts/tiffin-assets.mjs",
+    "authors": [
+      "ParzivalCG"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "clock": {
+    "source": "https://polyhaven.com/a/wall_clock",
+    "id": "wall_clock",
+    "name": "Poly Haven’s wall_clock, at 1K, welded, simplified and meshopt-compressed by scripts/tiffin-assets.mjs",
+    "authors": [
+      "PierreB3D"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "crate": {
+    "source": "https://polyhaven.com/a/plastic_crate_01",
+    "id": "plastic_crate_01",
+    "name": "Poly Haven’s plastic_crate_01, at 1K, welded, simplified and meshopt-compressed by scripts/tiffin-assets.mjs",
+    "authors": [
+      "PierreB3D"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "cylinder": {
+    "source": "https://polyhaven.com/a/small_lpg_tank",
+    "id": "small_lpg_tank",
+    "name": "Poly Haven’s small_lpg_tank, at 1K, welded, simplified and meshopt-compressed by scripts/tiffin-assets.mjs",
+    "authors": [
+      "Ulan Cabanilla"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "enamelpot": {
+    "source": "https://polyhaven.com/a/pot_enamel_01",
+    "id": "pot_enamel_01",
+    "name": "Poly Haven’s pot_enamel_01, at 1K, welded, simplified and meshopt-compressed by scripts/tiffin-assets.mjs",
+    "authors": [
+      "Kuutti Siitonen"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "fan": {
+    "source": "https://polyhaven.com/a/ceiling_fan",
+    "id": "ceiling_fan",
+    "name": "Poly Haven’s ceiling_fan, at 1K, welded, simplified and meshopt-compressed by scripts/tiffin-assets.mjs",
+    "authors": [
+      "Ulan Cabanilla"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "jug": {
+    "source": "https://polyhaven.com/a/jug_01",
+    "id": "jug_01",
+    "name": "Poly Haven’s jug_01, at 1K, welded, simplified and meshopt-compressed by scripts/tiffin-assets.mjs",
+    "authors": [
+      "Kuutti Siitonen"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "lemon": {
+    "source": "https://polyhaven.com/a/lemon",
+    "id": "lemon",
+    "name": "Poly Haven’s lemon, at 1K, welded, simplified and meshopt-compressed by scripts/tiffin-assets.mjs",
+    "authors": [
+      "Kuutti Siitonen"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "shelves": {
+    "source": "https://polyhaven.com/a/steel_frame_shelves_02",
+    "id": "steel_frame_shelves_02",
+    "name": "Poly Haven’s steel_frame_shelves_02, at 1K, welded, simplified and meshopt-compressed by scripts/tiffin-assets.mjs",
+    "authors": [
+      "James Ray Cock"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "steeljug": {
+    "source": "https://polyhaven.com/a/metal_jug",
+    "id": "metal_jug",
+    "name": "Poly Haven’s metal_jug, at 1K, welded, simplified and meshopt-compressed by scripts/tiffin-assets.mjs",
+    "authors": [
+      "Anzor Lezhava"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  },
+  "teaset": {
+    "source": "https://polyhaven.com/a/tea_set_01",
+    "id": "tea_set_01",
+    "name": "Poly Haven’s tea_set_01, at 1K, welded, simplified and meshopt-compressed by scripts/tiffin-assets.mjs",
+    "authors": [
+      "James Ray Cock",
+      "Rico Cilliers",
+      "Jurita Burger"
+    ],
+    "license": "CC0 1.0 (public domain), https://polyhaven.com/license"
+  }
+}

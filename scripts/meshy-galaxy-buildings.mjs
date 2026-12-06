@@ -68,6 +68,7 @@ import { BUILDINGS as AUDIT_LANE } from './meshy-galaxy-audit.mjs';
 import { BUILDINGS as ULTRA_LANE } from './meshy-galaxy-ultra.mjs';
 import { BUILDINGS as WORLDS_LANE } from './meshy-galaxy-worlds.mjs';
 import { BUILDINGS as CITIES_LANE } from './meshy-galaxy-cities.mjs';
+import { BUILDINGS as UNIVERSE_LANE } from './meshy-universe.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'public', 'models', 'galaxy', 'surface');
@@ -142,6 +143,8 @@ Object.assign(BUILDINGS, NEVARRO_LANE);
 Object.assign(BUILDINGS, AUDIT_LANE);
 // and the new worlds' landmarks (scripts/meshy-galaxy-worlds.mjs)
 Object.assign(BUILDINGS, WORLDS_LANE, CITIES_LANE);
+// and the universe map's props (scripts/meshy-universe.mjs)
+Object.assign(BUILDINGS, UNIVERSE_LANE);
 // and the ultra level's remakes (scripts/meshy-galaxy-ultra.mjs), last of all
 Object.assign(BUILDINGS, ULTRA_LANE);
 
@@ -422,7 +425,7 @@ const steps = {
       const to = fileOf(n);
       const { tris, size } = await squeeze(raw, to, a);
       console.log(`fetch    ${n.padEnd(13)} ${tris} triangles, ${size.join(' × ')} m, ${Math.round((await stat(to)).size / 1024)} KB`);
-      const lod = a.galaxy ? null : await makeLod(to, join(OUT, `${n}.lod1.glb`));
+      const lod = a.galaxy || a.lod === false ? null : await makeLod(to, join(OUT, `${n}.lod1.glb`));
       if (lod && !lod.skipped) console.log(`         ${''.padEnd(13)} LOD ${lod.low} triangles, ${Math.round(lod.bytes / 1024)} KB (lod: true)`);
     }
   },
