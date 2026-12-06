@@ -119,3 +119,60 @@ describe('a drag’s aim through a long frame', () => {
     }
   });
 });
+
+describe('bumping into a world', () => {
+  const world = { id: 'w', at: [0, 0, 0], r: 3, reach: 4 };
+  // flying down −z at `speed`, the throttle held, to meet it `deg` into its face
+  const run = (deg, speed = 3.3, secs = 4) => {
+    const th = (deg * Math.PI) / 180;
+    let s = { ...spawn(null), x: (3 + 0.15) * Math.cos(th), y: 0, z: 8, heading: 0, pitch: 0, bank: 0, speed };
+    const events = [];
+    let touching = 0;
+    for (let t = 0; t < secs; t += 1 / 60) {
+      const r = step(s, { throttle: speed / 3.3 }, 1 / 60, [world]);
+      events.push(...r.events);
+      s = r.ship;
+      if (s.touch) touching += 1 / 60;
+    }
+    return { s, events, touching };
+  };
+
+  it('glances off slantwise, told once, and flies on at its speed', () => {
+    for (const deg of [10, 25, 45]) {
+      const { s, events, touching } = run(deg);
+      expect(events.filter((e) => e.type === 'bump').length, `${deg}°`).toBe(1);
+      expect(events.some((e) => e.type === 'crash')).toBe(false);
+      expect(touching).toBeLessThan(0.1);
+      expect(s.speed).toBeGreaterThan(3);
+      expect(Math.hypot(s.x, s.y, s.z)).toBeGreaterThan(6); // (well clear of it)
+    }
+  });
+
+  it('scrapes off it steeper rather than sticking, and pressing into it is never a crash', () => {
+    const { s, events, touching } = run(70, 1.5);
+    expect(events.filter((e) => e.type === 'bump').length).toBeLessThanOrEqual(2);
+    expect(events.some((e) => e.type === 'crash')).toBe(false);
+    expect(touching).toBeLessThan(1);
+    expect(s.speed).toBeGreaterThan(1.4);
+  });
+
+  it('crashes coming in hard, as it always did', () => {
+    expect(run(80, 3.3, 4).events.some((e) => e.type === 'crash')).toBe(true);
+  });
+});
+
+describe('the touch stick', () => {
+  it('stops a full turn within a few degrees once the thumb lets go, as the keys do', async () => {
+    const { DEFAULTS, STICK, stickInput } = await import('./controls');
+    let s = cruising();
+    const held = stickInput(STICK, 0, DEFAULTS, 'touch');
+    s = fly(s, { ...held, throttle: 1 }, 1);
+    const h = s.heading;
+    let most = 0;
+    for (let i = 0; i < 120; i++) {
+      s = step(s, { ...stickInput(0, 0, DEFAULTS, 'touch'), throttle: 1 }, 1 / 60, []).ship;
+      most = Math.max(most, Math.abs(wrap(s.heading - h)));
+    }
+    expect(deg(most)).toBeLessThan(4);
+  });
+});

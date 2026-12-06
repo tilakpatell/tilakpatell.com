@@ -42,3 +42,17 @@ node scripts/map-flight-feel.mjs --fps 60 --json    # and --fps 20, --fps 10
 ## Not measured
 
 Feel on a real chip and a real controller; a phone’s touch stick, which goes through the same step and so gets the same stop. The browser was not used for these numbers.
+
+## Bumping into things (the second pull request, 2026-12-05)
+
+`node scripts/map-flight-feel.mjs --json`’s `bump`: a world 3 across, met at cruise (1.5 at 70°) with the throttle held, five seconds. Before is `main` at `f5fe4aed`, the script copied in.
+
+| met into its face | bumps told, before | after | against it, s, before | after | speed after, before | after |
+| --- | --- | --- | --- | --- | --- | --- |
+| 20° | 43 | 1 | 0.77 | 0.02 | 3.3 | 3.3 |
+| 45° | 197 | 1 | 3.28 | 0.02 | 0.05 | 3.3 |
+| 70° (at 1.5) | 99 | 2 | 1.67 | 0.52 | −0.02 | 1.5 |
+
+Before, each frame against a face took the bounce off the speed again, and nothing turned the nose off it: it stuck and stopped dead, told as a bump (a thud, a pop, a shake) every tenth of a second. Now it glances off slantwise and bounces back steeper (`handling.js`’s `glance`), is told once, and pressed into a face it scrapes off it; pressing is never a crash ([the decision](../../../decisions/2026-12-05-a-ship-glances-off-what-it-meets.md)). In a browser, `scripts/map-flight-check.mjs` flies a ship slantwise at the Terminal station from its park with the controller’s throttle: it met it and was off it six seconds on at 1.42 (`glance.png`).
+
+The touch stick goes through the same step: let go after a full swing, the nose stops under 4° on (`ship.handling.test.js`, “the touch stick”).

@@ -66,7 +66,7 @@ import { NOSE, UP, axisAngle, conj, forward, fromAngles, mul, normalize, rotate,
 import { byId } from './universes';
 import { sunFor } from './lighting';
 import { springStep } from '../../lib/spring';
-import { STEP, assistOf, coastOf, easeRate, slide, slideOff, stepsFor, stopOf } from './handling';
+import { STEP, assistOf, coastOf, easeRate, glance, slide, slideOff, stepsFor, stopOf } from './handling';
 
 // (the speeds as they were till October 2026, cruise 5.5, boost 20 and the
 // pulse drive 420, got there in under a second and felt far too fast for a
@@ -622,8 +622,8 @@ function stepOnce(s, input, dt, solids, space) {
       q = turnToward(q, to, 6 * dt);
     }
   }
-  const { heading, pitch, bank } = toAngles(q);
-  const f = rotate(q, NOSE);
+  let { heading, pitch, bank } = toAngles(q);
+  let f = rotate(q, NOSE);
 
   // past the ceiling or the floor (coming home from deep space, say, where
   // they're far higher) it's eased back in; parking, the autopilot can nudge
@@ -670,6 +670,7 @@ function stepOnce(s, input, dt, solids, space) {
   // whichever way the ship came at it (from the side, from above or below).
   // A solid with a trench round its middle (the Death Star) lets the ship
   // down into it, as far as its floor, along the stretch that's laid
+  let touch = null; // (what it's up against this step, if anything: a bump is told as it first meets it)
   for (const p of solids) {
     const min = (p.band && inTrench(p, x, y, z) ? p.band.floor : p.r) + SHIP.radius;
     const dx = x - p.at[0];
@@ -690,13 +691,26 @@ function stepOnce(s, input, dt, solids, space) {
       events.push({ type: 'crash', id: p.id, at: [x, y, z], normal: [nx, ny, nz], speed: Math.max(0, into), swallowed: true });
       continue;
     }
+    // (up against it the step before too: pressed into it, not meeting it)
+    const pressed = s.touch === p.id;
+    touch = p.id;
     if (into > 0) {
-      // too fast is a crash (the scene plays it out); otherwise a bump
-      if (into > SHIP.crash) events.push({ type: 'crash', id: p.id, at: [x, y, z], normal: [nx, ny, nz], speed: into });
-      else events.push({ type: 'bump', id: p.id, hard: into > SHIP.crash * 0.55, speed: into, force: into * SHIP.mass, at: [x, y, z], normal: [nx, ny, nz] });
-      // a little bounce back: what it had toward the planet, the other way
-      // and smaller (what's left of the ship's speed that it can still fly)
-      if (fwd > 0) v += 1.3 * fwd * ahead;
+      // too fast is a crash (the scene plays it out); otherwise a bump, told
+      // once as it meets it: held pressed against it, the throttle on, is
+      // neither, however hard the throttle pushes
+      if (!pressed && into > SHIP.crash) events.push({ type: 'crash', id: p.id, at: [x, y, z], normal: [nx, ny, nz], speed: into });
+      else if (!pressed) events.push({ type: 'bump', id: p.id, hard: into > SHIP.crash * 0.55, speed: into, force: into * SHIP.mass, at: [x, y, z], normal: [nx, ny, nz] });
+      // slantwise it glances off along it; steeper, a little bounce back;
+      // pressed against it, it's worked round along it (handling.js's glance)
+      if (fwd > 0) {
+        const g = glance(f, [nx, ny, nz], v, { pressed, dt });
+        v = g.speed;
+        if (g.to) {
+          q = turnToward(q, g.to, g.turn);
+          ({ heading, pitch, bank } = toAngles(q));
+          f = rotate(q, NOSE);
+        }
+      }
       if (lift * ny < 0) lift = 0;
       slideOff(slip, [nx, ny, nz]);
     }
@@ -710,7 +724,7 @@ function stepOnce(s, input, dt, solids, space) {
   // LEAN's k and c give the old ease's pace, 1/6 s, with ζ about 0.6)
   const [lean, leanV] = springStep(s.lean || 0, s.leanV || 0, steer * (0.25 + 0.45 * clamp(Math.abs(v) / SHIP.cruise, 0, 1)), LEAN.k, LEAN.c, dt);
   const vy = f[1] * v + lift + slip[1];
-  return { ship: { x, y, z, heading, pitch, bank, speed: v, vy, lift, rate, tipRate, rollRate, lean, leanV, edge, slip }, events };
+  return { ship: { x, y, z, heading, pitch, bank, speed: v, vy, lift, rate, tipRate, rollRate, lean, leanV, edge, slip, touch }, events };
 }
 
 // The universe the ship is at, if any. Once at one, it stays at it until

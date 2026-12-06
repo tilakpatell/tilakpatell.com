@@ -32,7 +32,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshoptSimplifier } from 'three/examples/jsm/libs/meshopt_simplifier.module.js';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { Fn, float, instanceIndex, int, ivec2, max, min, pow, select, texture, textureLoad, vec3, vec4, vertexColor } from 'three/tsl';
+import { Fn, dot, float, instanceIndex, int, ivec2, max, min, mix, pow, select, smoothstep, texture, textureLoad, vec3, vec4, vertexColor } from 'three/tsl';
 import { forFigure } from '../../../lib/three/clipLibrary';
 import { heightOf, loadFigure, studentFor } from './figures';
 import { creased } from './normals';
@@ -376,6 +376,10 @@ function trimAt(set, n, trim) {
   d.set(trim ? [...trim.second, 1] : [0, 0, 0, 0], (w + n) * 4);
 }
 
+// How much of a seat's warm skin and hair is drawn back toward its grey (in the picture's own values: hue in degrees,
+// from red toward yellow, eased in and out; saturation, eased in): orange skin and ginger hair a little less orange
+export const TEMPER = { from: [4, 12], to: [38, 50], sat: [0.35, 0.7], k: 0.28 };
+
 // A crowd's material: the body's picture (near) or its vertices' colours (far), and where a
 // place has a house, the crimson of its trim laid over in that house's first colour and the gold
 // in its second (house.js's seatDye, as a shader; the gold was left painted, and a Slytherin table
@@ -400,7 +404,15 @@ function crowdMaterial(src, flat, trims, look = {}) {
     const h = s.g.sub(s.b).div(max(d, float(1e-5))).mul(60);
     const gold = s.r.greaterThanEqual(s.g).and(s.r.greaterThanEqual(s.b)).and(d.greaterThan(0)).and(h.greaterThanEqual(g0.goldFrom)).and(h.lessThanEqual(52)).and(d.div(max(mx, float(1e-5))).greaterThanEqual(g0.goldS)).and(mx.greaterThanEqual(g0.goldV)).and(mx.lessThanEqual(0.92)).and(trim2.a.greaterThan(0.5));
     const dyed2 = trim2.rgb.mul(pow(min(mx.div(GOLD_SHADE), float(2.2)), float(2.2)));
-    const golden = g0.gold ? select(gold, dyed2, base.rgb) : base.rgb;
+    // (skin and hair tempered: their warm, saturated paint under the hall's candles and the platform's lamps
+    // read orange at the tables; a share of their colour drawn back toward its own grey, by how warm and full it is)
+    const warmHue = smoothstep(float(TEMPER.from[0]), float(TEMPER.from[1]), h).mul(float(1).sub(smoothstep(float(TEMPER.to[0]), float(TEMPER.to[1]), h)));
+    const full = smoothstep(float(TEMPER.sat[0]), float(TEMPER.sat[1]), d.div(max(mx, float(1e-5))));
+    const warm = s.r.greaterThanEqual(s.g).and(s.g.greaterThanEqual(s.b)).and(d.greaterThan(0));
+    const k = select(warm, warmHue.mul(full).mul(TEMPER.k), float(0));
+    const grey = vec3(dot(base.rgb, vec3(0.2126, 0.7152, 0.0722)));
+    const tempered = mix(base.rgb, grey, k);
+    const golden = g0.gold ? select(gold, dyed2, tempered) : tempered;
     return vec4(select(crimson, dyed, golden), base.a);
   })();
   return m;

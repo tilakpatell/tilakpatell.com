@@ -1373,6 +1373,10 @@ The whole ride on WebGL (software GL here, so only comparative), before and afte
 
 What else in the arrival waits on the ride’s clock where the eye sees black, after the cover’s cap went onto the wall’s: the fades and the platform’s and the cliff’s holds are the ride’s own time and slow with it (a frame of the ride is at most `RIDE_STEP`, so on frames slower than a quarter second the whole ride slows, not the black alone); the Hat’s brim fades on the ride’s seconds and is never black; the room host’s cover is two frames. One was not bounded by what it waited for: the Great Hall is fetched and built by the room host at its own cut, and until it is in the shot has nothing in it, but the hall’s cover lifted at its 4 s cap whether it was in or not, onto an empty, black room. It now holds while the hall is still coming, to 10 s of the wall at most (`COVER_WAIT.hall`, tested), and the hall’s code is fetched as the steps begin (`rooms/host.js`’s `LOCAL.greatHall.load()`), so at the cut it is built from what is already here.
 
+### The Entrance Hall lit to read (`claude/hogwarts-intro-10-f`)
+
+At the doors’ beat, with McGonagall on the stair at her two lines, the stone read one cold grey and she a dark shape with no face: on a dim screen, the owner’s black. The Entrance Hall’s fill is paler and less orange (1.3 of a warm cream over a brown floor, from 0.95 of an orange that once washed the walls one flat yellow at 1.6), the lamp over the stair at 120 from 75, and McGonagall has a lamp of her own in front of her, as from the candles over the doors, with a short reach so the stair behind her keeps its shadow (`world/arrival/steps.js`). Still night: the torches keep their pools. The picture’s mean (the stage, grey) 68 before and 81 after on `high` and on `mid` alike. At her second line, before above, `high` then `mid`: ![](intro10-doors-light.webp) ![](intro10-doors-light-mid.webp)
+
 On a first visit the ride's first shot is the station, and the module's `ready` now waits on its figures as well as its compile (`world/arrival.js`'s `opening`, through `arrivalLater.js`), so the runtime's loading veil stays up for them (4 s at most, `READY_WAIT`) and the station's cover is the rest, not a black stage.
 
 ## Figures, round nine (`claude/hogwarts-figures-9`, `-b`, `-c`, 2026-12-05)
@@ -1523,6 +1527,12 @@ The two bodies the crowd and the players wore were the books' leads, repeated; t
 
 - **The train read brown at night.** The engine's body was painted a dark maroon (its atlas averaged sRGB 73, 25, 25) and the coaches' livery bands a maroon too (an earlier `recolour`), on a coach exterior marked fully metal, which with nothing to mirror drew a grey-brown. Both are now a true scarlet (`world/heroes.js`'s `recolour`: the engine's whole body atlas, the coach's two panel bands), the wear and the gold lining kept, and the coach's exterior no metal (`matte`). The downloads are not in this container (the owner's token is the desktop's), so `node scripts/hogwarts-models.mjs --repaint express-engine express-coach` lays the livery on the cuts already shipped; a cut made afresh from the download takes the same. Bytes: the engine 1,490 → 1,596 KB and 931 → 981 KB (lo), the coach about the same (556 → 557, 363 → 357).
 - Four views of each, before and after (lit as the sheet lights it): ![train](cast10-train-before-after.webp)
+
+### The seats' skin and hair under warm light (`claude/hogwarts-cast-10-n`)
+
+- **The seated school's faces and hair read orange** under the hall's candles (the coordinator's look at the wide from the doors, after the rooms lane's #1647 greyed the hall's stone). In the crowd's shader (`cast/crowd.js`'s `crowdMaterial`, `TEMPER`), a share of a seat's warm, saturated paint is drawn back toward its own grey: hues 4° to 50° from red toward yellow, eased in and out, by how saturated, at most 0.28 of the way. The trims' crimson and the dyed gold are left as they are.
+- Measured on each student's picture (the warm skin and hair it touches, their mean saturation): student-a 0.67 → 0.50, b 0.72 → 0.53, c 0.78 → 0.59, d (auburn) 0.85 → 0.58, e 0.56 → 0.47, f 0.70 → 0.51. Ginger stays ginger, skin goes from orange-tan to peach. It holds wherever the crowd sits (the platform's lamps too), not only in the hall.
+- Main (left) against this (right), on high: a bench, the high table (the staff are their own figures, untouched) and a bench close-up (`CROP=0.45,0.3,0.55,0.7`). The seating is drawn again each visit, so the faces are not the same faces: ![crowd](cast10-crowd-temper.webp)
 
 ## Station, round ten (`claude/hogwarts-station-10`, `-b` …, 2026-12-05; the owner: “improve the lighting and textures and angles for the train station”)
 
