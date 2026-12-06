@@ -15,6 +15,8 @@
 // walking it, 'rounds' for every one of its places, 'mass' for the mass
 // meter filled: ./mass.js, and 'mela' for the fair down the street)
 
+import { nameOf } from './names';
+
 export const EARNED = 'tp-dickansh-earned';
 
 export const ACHIEVEMENTS = [
@@ -31,7 +33,13 @@ export const ACHIEVEMENTS = [
   { id: 'tiffin', name: 'Tiffin ayyinda?', how: 'Sit down at the Tiffin House, eat everything and pay the bill.' },
   { id: 'cook', name: 'Apron on', how: 'Work a whole day in the Tiffin House kitchen.' },
   { id: 'dosa', name: 'Tawa master', how: 'Work a day at the Tiffin House and earn an S or an A.' },
-  { id: 'owner', name: 'Muppasani’s own', how: 'Rise to Owner of the Tiffin House.' },
+  {
+    id: 'owner',
+    get name() {
+      return `${nameOf('family')}’s own`; // (./names.js's, read when it's shown)
+    },
+    how: 'Rise to Owner of the Tiffin House.',
+  },
   { id: 'entry', name: 'Mass entry', how: 'Watch the hero’s entry through to his throne.' },
   { id: 'granby', name: 'On the guest list', how: 'Get to the party at Granby Ct.' },
   { id: 'afoot', name: 'Working the room', how: 'Walk round the party on foot.' },

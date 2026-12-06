@@ -323,6 +323,12 @@ export default function Galaxy() {
   const { openMenu, closeMenu, openShip } = menu;
   const menuOn = useRef(false);
   menuOn.current = menuOk;
+  // a controller's Start (and B while it's up): the menu opened and shut, as Esc's is (galaxy/pad.js)
+  const padMenu = useRef(null);
+  padMenu.current = (what) => {
+    if (what === 'close' || menu.open) closeMenu();
+    else if (menuOn.current) openMenu();
+  };
   useFlightMode(quiet && !leaving);
   const pickShip = (id) => {
     audioContext();
@@ -524,6 +530,14 @@ export default function Galaxy() {
       }
       if (e.type === 'pickup') {
         notePickup(`${e.name} · ${e.line}`);
+        return;
+      }
+      if (e.type === 'menu') {
+        padMenu.current?.(e.what);
+        return;
+      }
+      if (e.type === 'note') {
+        notePickup(e.text);
         return;
       }
       if (e.type === 'dove') {

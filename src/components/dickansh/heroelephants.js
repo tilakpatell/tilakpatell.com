@@ -1,4 +1,4 @@
-// The temple elephants at King Bussycharit's party, all drawn in code: grey
+// The temple elephants at the King's party, all drawn in code: grey
 // and wrinkled, the domed brow of an Asian elephant, ears that flap, tusks
 // banded in gold, a trunk of eight segments that hangs, swings, curls and
 // lifts, painted with flowers down its front; on its face a nettipattam (the

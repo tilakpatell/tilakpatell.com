@@ -86,10 +86,11 @@ function JumpMark({ jump }) {
 // the way home's mark, after the jump's (the quiet HUD's, a keyboard's): U, a ring with the way into it, and its name.
 // Always lit: wherever it's drawn there is a way home
 function HomeMark({ home }) {
+  const pad = usePad();
   return (
     <button type="button" className="fc-jump fc-home" data-on="" style={home.accent ? { '--star': home.accent } : undefined} onClick={home.onPress} aria-label={home.label} title={home.label} aria-keyshortcuts="U">
       <kbd className="hud-cap" aria-hidden="true">
-        U
+        {pad ? PAD_CAPS.home : 'U'}
       </kbd>
       {HOME_GLYPH}
       <span className="fc-jump-name">{home.name}</span>
