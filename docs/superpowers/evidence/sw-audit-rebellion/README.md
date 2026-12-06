@@ -26,12 +26,12 @@ A dev server pointed at the public bucket (`VITE_ASSET_BASE=https://assets.tilak
 | Lah’mu | the hideout’s rocks orange; Krennic’s landing a shuttle with nobody at it; two quests | black needles; Krennic and three death troopers at the shuttle; treadwell droids in the field, vaporators at the farm, the farm’s landspeeder to ride, a third quest |
 | Wobani | the prisoners’ and the troopers’ middle was the bunker; the bunker was Endor’s, under its moss, in a mud camp; one quest | three barracks of the moss-free bunker, a troop transport, a fence north and south, the crowds in the yard; two more quests |
 | Wobani | the quarry’s rocks orange, and no pit | the world’s stone; a pit 6 m deep beside the works |
-| Kafrene | Tivik’s alley was a lamp and two crates on an open plain, Cassian 14 m from it | five habitation blocks: a lane 6 m wide, shut at its end; Cassian and Tivik in it |
+| Kafrene | Tivik’s alley was a lamp and two crates on an open plain, Cassian 14 m from it | three habitation blocks: a lane 6 m wide, shut at its end; Cassian and Tivik in it |
 | Kafrene | the hangar a black block: Theed’s hangar (a 34 m doorway) at 30 m wide | a second docking bay with a freighter in it |
 | Kafrene | everything out of the sun black (ambient 0.6); the landing pad tilted 0.16 m by the trading post’s flat; one quest | ambient 0.95 and a lighter sky and bounce; the flat’s `edge` 50 m; two more quests |
 | Dantooine | the base’s wreck was Hoth’s probe droid: a scorch ringed with snow drifts on grass; the scouts’ middle and their quest’s spot inside the bunker | a Y-wing nobody came back for, a transport speeder, Rebel crates, an anti-air gun; scouts and spot in the open |
 | Dantooine | the enclave’s pillars orange with chains (Geonosis’s arena’s) beside grey mossy ruins; no building of its own; one quest | three stands of the ruins; a homestead by the landing (the domed farmhouse); a bantha and a scout’s bike to ride; two more quests |
-| Ord Mantell | the scrapyards were three of the probe droid’s scorches at up to 1.6 times: white mounds on brown ground | a turbo tank’s shell, a gunship, a tank, three fighters tipped over and sunk, crates and barrels |
+| Ord Mantell | the scrapyards were three of the probe droid’s scorches at up to 1.6 times: white mounds on brown ground | a turbo tank’s shell, a gunship, a tank, a Y-wing and two TIE fighters tipped over and sunk, crates and barrels |
 | Ord Mantell | the landing field two empty pads; Bossk on a street; two quests | a freighter and a Y-wing on the pads; a cantina to go into (Bossk in a booth); two bikes; two more quests |
 
 Sent to the engine’s lane, which fixed all three in #1685 while this lane was open: a city’s clutter standing through itself (`sites/city.js`), the compass’s labels over each other (`compassBar.js`), the grass’s wide dark blades at mid (`grass.js`). The pictures and counts here were taken before that merge.

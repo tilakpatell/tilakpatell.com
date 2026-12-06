@@ -54,23 +54,23 @@ const CAMP = [
   { kind: 'wobanitower', at: [44, -36], yaw: 2.4 },
   { kind: 'wobanitower', at: [-40, 40], yaw: 5.5 },
 ];
-// Tivik’s alley: a lane six metres wide between two rows of habitation
-// blocks (a block is 11.5 by 12.2: footprints.json), shut at its far end by a fifth
+// Tivik’s alley: a lane six metres wide between two habitation blocks (a
+// block is 11.5 by 12.2: footprints.json), shut at its far end by a third.
+// Three, not a street of them: a block’s light copy is 10,500 triangles, and
+// the Ring is at the low row’s 800,000 with its city alone
 const ALLEY = [
   { kind: 'kafreneshack', at: [-9.2, -8], yaw: Math.PI / 2 },
-  { kind: 'kafreneshack', at: [-9.2, 5.4], yaw: Math.PI / 2 },
   { kind: 'kafreneshack', at: [9.2, -8], yaw: -Math.PI / 2 },
-  { kind: 'kafreneshack', at: [9.2, 5.4], yaw: -Math.PI / 2 },
   { kind: 'kafreneshack', at: [0, -20.6] },
   { kind: 'crates', at: [-1.2, -12.4], yaw: 0.4 },
   { kind: 'barrels', at: [1.6, -11] },
-  { kind: 'lamp', at: [-2.4, 2], opts: { h: 3, light: '#ffb86a' } },
-  { kind: 'lamp', at: [2.4, 12.6], opts: { h: 3, light: '#ffb86a' } },
+  { kind: 'lamp', at: [-2.4, -1], opts: { h: 3, light: '#ffb86a' } },
+  { kind: 'lamp', at: [2.4, 4], opts: { h: 3, light: '#ffb86a' } },
 ];
 // the Worlport cantina’s door: the model’s arch, on its front (its +z, turned 0.3 with it)
 const CANTINA_DOOR = [-167.4, -116.6];
 // Ord Mantell’s scrapyards: the hulks of two wars on their sides and half in
-// the dirt (a gunship, a tank, three fighters), a turbo tank’s shell in the
+// the dirt (a gunship, a tank, a Y-wing, two TIE fighters), a turbo tank’s shell in the
 // middle of them; each is a model the galaxy has, tipped over and sunk
 const SCRAP = [
   { kind: 'juggernaut', at: [0, 0], yaw: 0.4, scale: 0.6, roll: 0.2, sink: 1.6 },
@@ -79,7 +79,7 @@ const SCRAP = [
   { kind: 'parked', at: [-30, 20], yaw: 4, pitch: 0.45, roll: 1.1, sink: 1.2, solid: { r: 3.5 }, opts: { kind: 'tie', metres: 7 } },
   { kind: 'aat', at: [-24, -22], yaw: 1.1, pitch: -0.18, roll: 0.1, sink: 0.5 },
   { kind: 'parked', at: [26, -26], yaw: 5.2, pitch: 0.3, roll: 0.9, sink: 1.2, solid: { r: 4 }, opts: { kind: 'ywing', metres: 16 } },
-  { kind: 'parked', at: [46, -2], yaw: 1, pitch: 0.45, roll: -0.3, sink: 1.1, solid: { r: 3.5 }, opts: { kind: 'arc170', metres: 14 } },
+  { kind: 'parked', at: [46, -2], yaw: 1, pitch: -0.4, roll: -0.8, sink: 1.3, solid: { r: 3.5 }, opts: { kind: 'tie', metres: 7 } },
   { kind: 'escapepod', at: [-42, -2], yaw: 2, roll: 0.9, sink: 0.4 },
   { kind: 'rustycrate', at: [8, -22], yaw: 0.3 },
   { kind: 'rustycrate', at: [9.8, -21], yaw: 1.2 },
@@ -247,9 +247,9 @@ export const SITES = {
     weather: [{ kind: 'motes', count: 300 }],
     land: { at: [0, 0], yaw: 0.8 },
     places: [
-      { id: 'market', name: 'The trading post', at: [200, 40], r: 70, flat: { r: 56, edge: 50 }, city: { plan: 'grid', r: 120, street: 8, block: 32, plaza: 34, kit: ['kafreneshack'], clutter: { kinds: ['crates', 'barrels'], n: 3 }, crowd: { kinds: ['villager'], n: 14, name: 'Trader', says: ['Buying or selling? Everyone’s doing one or the other.', 'Don’t ask what’s in the crates.'] } }, about: 'Towers built on the rock wherever there was rock, joined by cables and walkways, and a market in every gap between them.', things: [{ kind: 'kafrenering', at: [-4, -28], yaw: 0.5, sink: 24 }, { kind: 'stall', at: [14, 6] }, { kind: 'stall', at: [-16, 6], yaw: 1.4 }, { kind: 'stall', at: [-22, 24], yaw: 2.6 }, { kind: 'crates', at: [-10, 18], yaw: 0.7 }, { kind: 'lamp', at: [4, 12] }, { kind: 'lamp', at: [-20, 16] }] },
+      { id: 'market', name: 'The trading post', at: [200, 40], r: 70, flat: { r: 56, edge: 50 }, city: { plan: 'grid', r: 120, street: 8, block: 32, plaza: 34, kit: ['kafreneshack'], clutter: { kinds: ['crates', 'barrels'], n: 3 }, crowd: { kinds: ['villager'], n: 14, name: 'Trader', says: ['Buying or selling? Everyone’s doing one or the other.', 'Don’t ask what’s in the crates.'] } }, about: 'Towers built on the rock wherever there was rock, joined by cables and walkways, and a market in every gap between them.', things: [{ kind: 'kafrenering', at: [-4, -28], yaw: 0.5, sink: 24 }, { kind: 'stall', at: [14, 6] }, { kind: 'stall', at: [-16, 6], yaw: 1.4 }, { kind: 'crates', at: [-10, 18], yaw: 0.7 }, { kind: 'lamp', at: [4, 12] }, { kind: 'lamp', at: [-20, 16] }] },
       { id: 'alley', name: 'Tivik’s alley', at: [-150, 160], r: 34, flat: { r: 32 }, about: 'A dead end between the habitation blocks, where Cassian Andor met an informant who knew too much and couldn’t run.', things: ALLEY },
-      { id: 'docks', name: 'The docks', at: [-190, -170], r: 46, flat: { r: 38 }, about: 'Berths cut into the asteroid’s face, freighters coming and going, and stormtroopers checking whoever looks worth checking.', things: [{ kind: 'dockingbay', at: [0, 0], opts: { r: 18, h: 7 } }, { kind: 'dockingbay', at: [38, 6], yaw: 1.4, opts: { r: 14, h: 6 } }, { kind: 'parked', at: [38, 6], yaw: 0.4, solid: false, opts: { kind: 'freighter', metres: 18, lift: 1.2 } }, { kind: 'kafreneshack', at: [10, -30], yaw: 0.2 }, { kind: 'crates', at: [-6, 24] }, { kind: 'crates', at: [4, 27], yaw: 2 }, { kind: 'barrels', at: [-14, 22] }, { kind: 'lamp', at: [0, 22], opts: { h: 6, light: '#ffb86a' } }, { kind: 'lamp', at: [-24, 8], opts: { h: 6, light: '#ffb86a' } }] },
+      { id: 'docks', name: 'The docks', at: [-190, -170], r: 46, flat: { r: 38 }, about: 'Berths cut into the asteroid’s face, freighters coming and going, and stormtroopers checking whoever looks worth checking.', things: [{ kind: 'dockingbay', at: [0, 0], opts: { r: 18, h: 7 } }, { kind: 'dockingbay', at: [38, 6], yaw: 1.4, opts: { r: 14, h: 6 } }, { kind: 'parked', at: [38, 6], yaw: 0.4, solid: false, opts: { kind: 'freighter', metres: 18, lift: 1.2 } }, { kind: 'crates', at: [-6, 24] }, { kind: 'crates', at: [4, 27], yaw: 2 }, { kind: 'barrels', at: [-14, 22] }, { kind: 'lamp', at: [0, 22], opts: { h: 6, light: '#ffb86a' } }, { kind: 'lamp', at: [-24, 8], opts: { h: 6, light: '#ffb86a' } }] },
     ],
     scatter: [{ kind: 'rock', model: NATURE.rock, n: 120, within: [12, 560], scale: [0.6, 2.6], opts: { color: '#4a443e', sharp: 0.8 } }, { kind: 'blackspire', n: 26, within: [100, 560], scale: [0.8, 1.6] }],
     flora: { biome: 'tundra', tint: { Rocks: { recolour: '#4a443e' } } },
