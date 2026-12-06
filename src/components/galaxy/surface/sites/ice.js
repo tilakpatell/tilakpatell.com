@@ -28,6 +28,12 @@ const TRENCH = [100, 370];
 const CAVE = { at: [-380, -280], yaw: 0.9 };
 const cave = ([x, z]) => [Math.round((CAVE.at[0] + x * Math.cos(CAVE.yaw) + z * Math.sin(CAVE.yaw)) * 10) / 10, Math.round((CAVE.at[1] - x * Math.sin(CAVE.yaw) + z * Math.cos(CAVE.yaw)) * 10) / 10];
 
+// a district is another of the game's maps, in its own frame: none of the
+// main map's places, things, people, rides or quests are its (withDistrict
+// lays a district's `site` over the whole site, so what it doesn't name it
+// would inherit: the transport, the walkers and Vader stood in the halls)
+const OWN = { places: [], things: [], things_all: [], scatter: [], rides: [], wants: [], quests: [], life: [] };
+
 export const SITES = {
   hoth: {
     // drawn from the game's level (/models/galaxy/bf2017/levels/hoth/level.json,
@@ -132,7 +138,7 @@ export const SITES = {
         line: 'The hangars, the halls and the command centre, cut into the glacier.',
         // (a flat floor just under the hangar's, the game's floors over it; no weather in here)
         ground: { layers: [], base: -3.1 },
-        site: { weather: [], fog: { color: '#9fb4ca', density: 0.012 } },
+        site: { ...OWN, weather: [], flyovers: [], fog: { color: '#9fb4ca', density: 0.012 } },
         door: { at: [5, -28], r: 2.4, prompt: 'Back out onto the ice' },
       },
       // the game's Hoth_02 (lane E4: /models/galaxy/bf2017/levels/hoth/outpost/level.json,
@@ -146,6 +152,7 @@ export const SITES = {
         level: 'hoth/outpost',
         land: { at: [0, 0], yaw: 0 },
         line: 'A forward post on the ice: floorboards, crates and gas flasks, wrecked DF.9 turrets, and the snow walls round it.',
+        site: { ...OWN },
         door: { at: [0, -12], r: 3, prompt: 'Back out to the ice fields' },
       },
     ],

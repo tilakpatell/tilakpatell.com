@@ -24,15 +24,33 @@ const TOSCHE = [-20, 330];
 // (200 m north of where the site first drew it: on the game's level, Mos
 // Eisley's east houses stand where its southern half ran)
 const CANYON = [[470, 312], [488, 262], [482, 218], [500, 174], [492, 130], [472, 88], [482, 48], [462, 2]];
+// The game's level is level sand out here (its heightmap reads 0 from the
+// town's edge to the arena's), so the mesa the canyon cuts is the site's:
+// four rises run together along the canyon's northern half, each a flat
+// lifted to its top with a cliff for an edge; the pits then cut the gorge
+// back down to the sand, so its mouths are on the level. (South of the mesa
+// the run comes out onto the open ground before the town's east houses.)
+const MESA = [
+  { at: [478, 292], r: 30, edge: 14, h: 17 },
+  { at: [486, 246], r: 34, edge: 14, h: 20 },
+  { at: [490, 200], r: 34, edge: 14, h: 18 },
+  { at: [496, 152], r: 30, edge: 14, h: 16 },
+];
+const CANYON_FLOOR = 0.3;
 const canyonPits = () => {
   const pits = [];
-  for (let i = 0; i < CANYON.length - 1; i++) {
-    const [a, b] = [CANYON[i], CANYON[i + 1]];
+  // (from a mouth 30 m north of the first gate, clear of the mesa's foot)
+  const run = [[466, 342], ...CANYON];
+  for (let i = 0; i < run.length - 1; i++) {
+    const [a, b] = [run[i], run[i + 1]];
     const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 8);
-    for (let j = 0; j < n; j++) pits.push({ at: [r1(a[0] + ((b[0] - a[0]) * j) / n), r1(a[1] + ((b[1] - a[1]) * j) / n)], r: 13, floor: 6 });
+    for (let j = 0; j < n; j++) pits.push({ at: [r1(a[0] + ((b[0] - a[0]) * j) / n), r1(a[1] + ((b[1] - a[1]) * j) / n)], r: 13, floor: CANYON_FLOOR });
   }
   return pits;
 };
+// the ridge over the Tusken camp, where the krayt's call is howled from: a
+// rise of the site's own, 60 m east of the tents (the level has none)
+const RIDGE = { at: [-368, 212], r: 7, edge: 20, h: 6.5 };
 // a booth in the cantina, round its wall: where someone sits, facing in
 const booth = (a) => ({ at: [r1(sin(a) * 9.9), r1(cos(a) * 9.9)], face: r1(Math.atan2(-sin(a), -cos(a))) });
 
@@ -99,6 +117,7 @@ export const SITES = {
         grain: 0.6,
         mark: '#b98a5a',
       },
+      flats: [...MESA, RIDGE],
       pits: canyonPits(),
     },
     weather: [{ kind: 'sand', count: 1300 }],
@@ -201,7 +220,10 @@ export const SITES = {
           xwing: [['luke', 'A krayt dragon. Ben scared off a whole band of Tuskens with that howl once.']],
           falcon: [['chewie', '(An impressed whoop.)'], ['han', 'Yeah, I wouldn’t want to meet the live one either.']],
         },
-        things: [{ kind: 'krayt', at: [0, 0], yaw: 0.7, sink: 0.6 }],
+        // (the model is a skeleton hung diving, its tail 13 m up: tipped back
+        // till the spine lies along the sand, and sunk till the skull and the
+        // ribs' feet are in it)
+        things: [{ kind: 'krayt', at: [0, 0], yaw: 0.7, pitch: 0.38, sink: 4.4, solid: { box: [4, 13] } }],
       },
       {
         id: 'escapepod',
@@ -214,7 +236,9 @@ export const SITES = {
         lines: {
           xwing: [['luke', 'This is the pod you and Threepio came down in, isn’t it, Artoo?'], ['r2', '(A proud trill.)']],
         },
-        things: [{ kind: 'escapepod', at: [0, 0], yaw: 1.2, sink: 0.4 }],
+        // (on its side where it ploughed in, its nose under the sand: the
+        // model stands on its end)
+        things: [{ kind: 'escapepod', at: [0, 0], yaw: 1.2, pitch: 1.25, sink: 0.25, solid: { r: 1.3 } }],
       },
       {
         id: 'tuskens',
@@ -296,7 +320,11 @@ export const SITES = {
         things: [
           { kind: 'adobe', at: [-10, 4] },
           { kind: 'adobe', at: [12, -6] },
-          { kind: 'dockingbay', at: [2, 18], yaw: PI, scale: 0.55, wear: 'adobe' },
+          // (the station itself: a block of the town's kind, its domed roof
+          // and vaporators, and a hut for the workshop; the bare drum of a
+          // docking bay stood here before)
+          { kind: 'mosblock', at: [2, 18], yaw: PI },
+          { kind: 'moshut', at: [16, 10], yaw: -2.2 },
           { kind: 'vaporator', at: [-18, -10] },
           { kind: 'crates', at: [6, 6] },
           { kind: 'crates', at: [-4, -12] },
@@ -440,7 +468,7 @@ export const SITES = {
         line: 'The cells, and the rancor’s pit, under the Hutt’s floor.',
         // (a flat floor just under the corridor's, the game's floors over it; no weather in here)
         ground: { layers: [], base: -10.45, flats: [], pits: [] },
-        site: { places: [], things: [], things_all: [], scatter: [], rides: [], wants: [], quests: [], life: [], weather: [], fog: { color: '#2a1e14', density: 0.02 } },
+        site: { places: [], things: [], things_all: [], scatter: [], rides: [], wants: [], quests: [], life: [], weather: [], flyovers: [], skyships: [], fog: { color: '#2a1e14', density: 0.02 } },
         door: { at: [45.7, 101.2], r: 2.4, prompt: 'Back up into the palace', to: 'jabba' },
       },
     ],
@@ -696,8 +724,8 @@ export const SITES = {
         about: 'Tuskens took a farmhand’s droid. Sand People are easily startled, and there’s one thing they’re afraid of.',
         intro: [['A farmhand', 'They took my droid to their camp. Old Ben scared a whole band off once: he howled like a krayt dragon.']],
         steps: [
-          { type: 'reach', at: [-372, 214], r: 8, text: 'Get up on the ridge over the Tusken camp' },
-          { type: 'use', id: 'howl', at: [-372, 214], r: 6, prompt: 'Howl like a krayt dragon', text: 'Scare them off', end: [{ sound: 'roar' }, { hide: 'tuskencamp' }, { say: [[null, '(Your howl rolls off the rocks like a krayt dragon’s. Down in the camp, the Tuskens scatter into the dunes.)']] }] },
+          { type: 'reach', at: RIDGE.at, r: 8, text: 'Get up on the ridge over the Tusken camp' },
+          { type: 'use', id: 'howl', at: RIDGE.at, r: 6, prompt: 'Howl like a krayt dragon', text: 'Scare them off', end: [{ sound: 'roar' }, { hide: 'tuskencamp' }, { say: [[null, '(Your howl rolls off the rocks like a krayt dragon’s. Down in the camp, the Tuskens scatter into the dunes.)']] }] },
           { type: 'collect', item: 'droid', n: 1, spots: [[-414, 246]], text: 'Get the droid back' },
           { type: 'talk', actor: 'hand', text: 'Take it back to the farmhand' },
         ],
