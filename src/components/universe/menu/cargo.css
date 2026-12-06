@@ -28,6 +28,7 @@
 .fm-good-worth { color: var(--pause-ink); font: 500 0.78rem/1.3 var(--pause-num); font-variant-numeric: tabular-nums; }
 .fm-good-worth span { color: var(--pause-muted); }
 .fm-good-makes { color: color-mix(in srgb, var(--c, var(--pause-accent)) 70%, var(--pause-ink)); font-size: 0.76rem; }
+.fm-good-wanted { color: var(--pause-muted, var(--pause-ink)); font-size: 0.76rem; }
 .fm-good-use { justify-self: start; margin-top: 0.3rem; }
 .fm-good-use:disabled { opacity: 0.6; cursor: default; }
 .fm-job .good-icon { flex: none; }

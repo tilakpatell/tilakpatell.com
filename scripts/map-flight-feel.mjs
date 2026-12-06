@@ -16,6 +16,7 @@
 // bump: meeting a world slantwise and steeper, the throttle held; bumpRock
 //   and bumpHull, the same against a belt's rock and a big ship's hull;
 //   belt, 300 crossings of the home belt at cruise
+// strafe: how quickly the sideways speed comes and goes, and how much
 // wall: the room flown in three seconds of the wall clock at the boost, at
 //   this frame rate against sixty (under twenty, the frame cap slows it)
 
@@ -321,6 +322,36 @@ try {
     const sorted = (k) => rows.map((r) => r[k]).sort((a, b) => a - b);
     const at = (k, p) => sorted(k)[Math.min(rows.length - 1, Math.floor(p * rows.length))];
     out.belt = { crossings: rows.length, crossed: rows.filter((r) => r.crossed).length, glancesMedian: at('glances', 0.5), glancesP90: at('glances', 0.9), glancesMost: at('glances', 1), glancesMean: +(rows.reduce((a, r) => a + r.glances, 0) / rows.length).toFixed(2), brokeMean: +(rows.reduce((a, r) => a + r.broke, 0) / rows.length).toFixed(2), speedOutMedian: +at('speed', 0.5).toFixed(2), speedOutLeast: +at('speed', 0).toFixed(2) };
+  }
+  // strafe (A and D set to Strafe): from still and from cruise, how soon the
+  // sideways speed is at 90% of what it reaches, what it reaches at cruise
+  // and at the boost, and how soon it's still once let go
+  if (handling.strafeStep) {
+    const dt = shipDt(FPS);
+    const run = (s0, extra) => {
+      let s = s0;
+      let reach = null;
+      let t = 0;
+      const top = [];
+      for (; t < 3; t += 1 / FPS) {
+        s = step(s, { strafe: 1, ...extra }, dt, []).ship;
+        top.push(s.side);
+      }
+      const most = Math.max(...top);
+      t = 0;
+      for (const v of top) {
+        if (v >= 0.9 * most) break;
+        t += 1 / FPS;
+      }
+      reach = t;
+      let still = null;
+      for (t = 0; t < 3; t += 1 / FPS) {
+        s = step(s, { ...extra }, dt, []).ship;
+        if (still === null && Math.abs(s.side) < 0.01) still = t;
+      }
+      return { most: +most.toFixed(3), to90S: +reach.toFixed(3), stillS: still === null ? null : +still.toFixed(3) };
+    };
+    out.strafe = { fromStill: run({ ...spawn(null), speed: 0 }, {}), atCruise: run(cruiseShip(), { throttle: 1 }), atBoost: run(fly(60, spawn(null), { throttle: 1, boost: true }, 8), { throttle: 1, boost: true }) };
   }
   if (JSON_OUT) console.log(JSON.stringify(out, null, 2));
   else for (const [k, v] of Object.entries(out)) console.log(k.padEnd(10), typeof v === 'object' ? Object.entries(v).map(([a, b]) => `${a} ${typeof b === 'number' ? +b.toFixed(3) : b}`).join('  ') : v);

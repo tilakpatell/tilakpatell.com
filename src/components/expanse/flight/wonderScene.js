@@ -3,7 +3,8 @@
 // isle's grassy top, a vent's steam), every part one instanced draw for all
 // of that kind round the ship; an arch, the bones, the standing stones, the
 // columns and an isle become the models Meshy made once they load
-// (./wonderModels.js), one draw a kind. They stand in cells round the ship, out to a
+// (./wonderModels.js): whole in the cells next to the ship, their light
+// copies past them, two draws a kind. They stand in cells round the ship, out to a
 // reach the tier sets, on the planet's own field (the ground's numbers, so
 // a wonder stands where the ground drawn will be), each on the lowest ground
 // its footprint covers (wonders.js's seatOf) so no edge hangs over a slope,
@@ -21,11 +22,18 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creased, lumpy } from '../../../lib/three/grain';
 import { loadGLTF } from '../../../lib/three/gltfCache';
-import { MODELLED, TURN, fitTo, modelGeometry, tintOf, wonderUrl } from './wonderModels';
+import { MODELLED, TURN, fitTo, lightUrl, modelGeometry, tintOf, wonderUrl } from './wonderModels';
 import { CELL, WONDER_KINDS, seatOf, solidsOf, wondersIn, wondersOf } from '../../../lib/land/flight/wonders';
 
 // cells out from the ship's, by tier
 const REACH = { low: 3, mid: 4, high: 6, ultra: 6 };
+// how near the ship (m, past a wonder's own size) a model is drawn whole; past
+// that its light copy, which a kilometre off looks the same (eight or nine
+// thousand triangles a model: whole out to the reach, a frame at mid drew 2.2
+// million triangles where the shapes had drawn 0.8). The line is drawn again
+// each `REFILL` the ship goes.
+export const WHOLE = 900;
+const REFILL = 100;
 const SPOT = 600; // m: how near a wonder is to be named
 
 // a geometry moved into place: rotated (x, y, z), scaled and put at [x, y, z]
@@ -209,14 +217,25 @@ export function createWonders(root, { spec, heightAt, tier = 'mid', load = loadG
         group.add(mesh);
         return mesh;
       });
-      kinds.set(k.kind, { meshes, cap, float: WONDER_KINDS[k.kind].float, list: [] });
+      // (meshes: its shape's parts; whole and light: its model's draws, once they come)
+      kinds.set(k.kind, { meshes, whole: null, light: null, cap, float: WONDER_KINDS[k.kind].float, list: [] });
     }
   }
   // the models Meshy made, each in place of its kind's shape once it comes
-  // (./wonderModels.js), on the shape's footprint so its solids still hold;
-  // the low tier keeps the shapes
+  // (./wonderModels.js), on the shape's footprint so its solids still hold:
+  // whole in the cells next to the ship, its light copy past them. The shape
+  // stays only where a file doesn't come (the low tier keeps the shapes).
   let gone = false;
-  const swapIn = (kind, gltf) => {
+  const instanced = (geo, mat, name, cap) => {
+    const mesh = new THREE.InstancedMesh(geo, mat, cap);
+    mesh.name = name;
+    mesh.count = 0;
+    mesh.frustumCulled = false;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    group.add(mesh);
+    return mesh;
+  };
+  const swapIn = (kind, gltf, lightGltf) => {
     const k = kinds.get(kind);
     const made = modelGeometry(gltf?.scene);
     if (gone || !k || !made) return;
@@ -225,19 +244,28 @@ export function createWonders(root, { spec, heightAt, tier = 'mid', load = loadG
       mesh.geometry.computeBoundingBox();
       box.union(mesh.geometry.boundingBox);
     }
-    const first = k.meshes[0];
+    const tint = tintOf(plan.kinds.find((p) => p.kind === kind).colour);
     const mat = made.material.clone();
-    mat.color = tintOf(plan.kinds.find((p) => p.kind === kind).colour);
+    mat.color = tint;
     materials.push(mat);
     adopt?.(mat);
-    for (const mesh of k.meshes) {
-      mesh.geometry.dispose();
-      if (mesh !== first) mesh.removeFromParent();
+    k.whole = [instanced(fitTo(made.geometry, box, TURN[kind]), mat, `wonder-${kind}-model`, k.cap)];
+    const light = modelGeometry(lightGltf?.scene);
+    if (light) {
+      // (its colours are on its corners, the planet's tint over them as over the model's maps)
+      const lightMat = light.material.clone();
+      lightMat.vertexColors = true;
+      lightMat.color = tint.clone();
+      materials.push(lightMat);
+      adopt?.(lightMat);
+      k.light = [instanced(fitTo(light.geometry, box, TURN[kind], made.geometry), lightMat, `wonder-${kind}-light`, k.cap)];
+      // (the shape is wanted no more)
+      for (const mesh of k.meshes) {
+        mesh.geometry.dispose();
+        mesh.removeFromParent();
+      }
+      k.meshes = [];
     }
-    first.geometry = fitTo(made.geometry, box, TURN[kind]);
-    first.material = mat;
-    first.name = `wonder-${kind}-model`;
-    k.meshes = [first];
     fill(kind, clock);
   };
   if (plan && load && tier !== 'low')
@@ -245,8 +273,16 @@ export function createWonders(root, { spec, heightAt, tier = 'mid', load = loadG
       // (a giant's isles stay cloud: the isle's model is rock)
       if (kinds.has(kind) && !cloudy(kind))
         Promise.resolve()
-          .then(() => load(wonderUrl(kind)))
-          .then((gltf) => swapIn(kind, gltf))
+          .then(() =>
+            Promise.all([
+              load(wonderUrl(kind)),
+              // (a light copy that doesn't come leaves the shape past the near cells)
+              Promise.resolve()
+                .then(() => load(lightUrl(kind)))
+                .catch(() => null),
+            ]),
+          )
+          .then(([gltf, lightGltf]) => swapIn(kind, gltf, lightGltf))
           .catch(() => {}); // (the shape stays)
   const cells = new Map(); // "i,j" → its wonders, each with its base height and solids, once
   let centre = null;
@@ -281,14 +317,30 @@ export function createWonders(root, { spec, heightAt, tier = 'mid', load = loadG
     s.setScalar(w.size);
     return m4.compose(p, q, s);
   };
+  // a kind's wonders into its draws: the near ones to its model whole, the rest to its light
+  // copy, either the shape while its file hasn't come
+  let here = null; // (where the ship was when the line was drawn)
   const fill = (kind, t) => {
     const k = kinds.get(kind);
+    const nearTo = k.whole ?? k.meshes;
+    const farTo = k.light ?? k.meshes;
+    const counts = new Map();
     const n = Math.min(k.cap, k.list.length);
-    for (const mesh of k.meshes) {
-      for (let i = 0; i < n; i++) mesh.setMatrixAt(i, matrixOf(k.list[i], t));
-      mesh.count = n;
-      mesh.instanceMatrix.needsUpdate = true;
+    for (let i = 0; i < n; i++) {
+      const w = k.list[i];
+      const near = here != null && Math.hypot(w.x - here[0], w.z - here[1]) < WHOLE + w.size;
+      const to = near ? nearTo : farTo;
+      const at = counts.get(to) ?? 0;
+      const m = matrixOf(w, t);
+      for (const mesh of to) mesh.setMatrixAt(at, m);
+      counts.set(to, at + 1);
     }
+    for (const to of [k.meshes, k.whole, k.light])
+      for (const mesh of to ?? []) {
+        mesh.count = counts.get(to) ?? 0;
+        mesh.visible = mesh.count > 0;
+        mesh.instanceMatrix.needsUpdate = true;
+      }
   };
   const near = (ship, r = 1) => {
     const ci = Math.floor(ship.x / CELL);
@@ -306,6 +358,8 @@ export function createWonders(root, { spec, heightAt, tier = 'mid', load = loadG
       const ci = Math.floor(ship.x / CELL);
       const cj = Math.floor(ship.z / CELL);
       const key = `${ci},${cj}`;
+      const moved = here == null || Math.hypot(ship.x - here[0], ship.z - here[1]) > REFILL;
+      if (moved) here = [ship.x, ship.z];
       if (key !== centre) {
         centre = key;
         for (const k of kinds.values()) k.list = [];
@@ -316,7 +370,7 @@ export function createWonders(root, { spec, heightAt, tier = 'mid', load = loadG
           if (Math.abs(i - ci) > reach + 2 || Math.abs(j - cj) > reach + 2) cells.delete(k);
         }
         for (const kind of kinds.keys()) fill(kind, clock);
-      } else for (const [kind, k] of kinds) if (k.float) fill(kind, clock);
+      } else for (const [kind, k] of kinds) if (k.float || (moved && (k.whole || k.light))) fill(kind, clock);
       // (what glows breathes)
       const breath = 1 + 0.25 * Math.sin(clock * 1.3);
       for (const m of glows) m.emissiveIntensity = 1.4 * breath;
@@ -346,7 +400,7 @@ export function createWonders(root, { spec, heightAt, tier = 'mid', load = loadG
       gone = true;
       group.removeFromParent();
       for (const k of kinds.values())
-        for (const mesh of k.meshes) {
+        for (const mesh of [...k.meshes, ...(k.whole ?? []), ...(k.light ?? [])]) {
           mesh.geometry.dispose();
           mesh.dispose?.();
         }
