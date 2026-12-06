@@ -73,10 +73,21 @@ describe('the dances', () => {
           expect(Number.isFinite(v)).toBe(true);
           expect(Math.abs(v)).toBeLessThan(Math.PI);
         }
-        expect(p.bob).toBeGreaterThanOrEqual(-0.4);
+        expect(p.bob).toBeGreaterThanOrEqual(kind === 'sit' || kind === 'eat' ? -0.5 : -0.4);
         expect(p.bob).toBeLessThan(0.5);
       }
     }
+  });
+
+  it('sits the Tiffin House’s guests down, eats with the right hand, and carries plates in both', () => {
+    const sit = poseOf('sit', 1, 0);
+    expect(sit.bob).toBeLessThan(-0.4);
+    expect(Math.min(...sit.hip)).toBeGreaterThan(1.3);
+    let reach = 0;
+    for (let t = 0; t < 4; t += 0.1) reach = Math.max(reach, poseOf('eat', t, 0).elbow[1]);
+    expect(reach).toBeGreaterThan(2);
+    const carry = poseOf('carry', 0.3, 0);
+    expect(Math.min(...carry.fwd)).toBeGreaterThan(0.7);
   });
 
   it('jumps the floor up between beats and lands it on the beat', () => {

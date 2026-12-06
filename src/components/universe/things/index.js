@@ -38,10 +38,11 @@ import { LOW, ORBIT, PLAY, addSurvey, hazardDrain, loadSurveys, saveSurveys, sur
 import { HOLD, THINGS } from '../words';
 import { ROCKS, faceOf, fieldRocksAt, nearestRock } from '../cargo/rocks';
 import { beamDirs } from './layout';
+import { planetRange, planetSystemsNear, withinCometRange, withinPlanetRange } from './proximity';
 import { SCRAMBLE, STORM, TAIL, act, actionOf, createLedger, inBeam, jetDirs, stormDrain, wormholeThrows } from './rules';
 
 const LOOK = 0.25; // seconds between looks for what's near enough to act on
-const LATTICE_ACTS = new Set(THING_KINDS.map((k, i) => (actionOf(k.kind) ? i : -1)).filter((i) => i >= 0));
+const LATTICE_ACTS = THING_KINDS.map((k) => actionOf(k.kind));
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 export function createThingPlay({
@@ -78,11 +79,12 @@ export function createThingPlay({
     let best = Infinity;
     for (const s of sectors()) {
       // a planet you're in orbit round: survey it, probe it, search its secret moon, brave it
-      for (const sys of s.systems ?? [])
+      for (const sys of planetSystemsNear(s, ship)) {
+        if (!withinPlanetRange(sys, ship)) continue;
         for (const p of sys.planets ?? []) {
           const at = p.centre ? orbitAt(p, t) : p.at;
           const d = len(at, ship);
-          if (d > p.radius * (ORBIT + 4) + 400) continue;
+          if (d > planetRange(p.radius)) continue;
           const tr = traitsAt(p, sys);
           if (d < p.radius * LOW && hazardDrain(tr.hazard) > 0) hazardAt = { id: p.id, name: p.name, hazard: tr.hazard };
           const verb = verbAt(tr, ledger, p.id, { harvest: Boolean(reap?.ready?.()) });
@@ -113,6 +115,7 @@ export function createThingPlay({
             }
           }
         }
+      }
       const o = s.origin;
       if (Math.max(Math.abs(ship[0] - o[0]), Math.abs(ship[1] - o[1]), Math.abs(ship[2] - o[2])) > 62000) continue;
       for (const rows of Object.values(s.extras ?? {}))
@@ -139,11 +142,14 @@ export function createThingPlay({
         }
       const th = s.things;
       for (let i = 0; i < (th?.count ?? 0); i++) {
-        if (!LATTICE_ACTS.has(th.kind[i])) continue;
-        const a = actionOf(THING_KINDS[th.kind[i]].kind);
-        const at = [o[0] + th.at[i * 3], o[1] + th.at[i * 3 + 1], o[2] + th.at[i * 3 + 2]];
+        const a = LATTICE_ACTS[th.kind[i]];
+        if (!a) continue;
         // (a lone rock: mined within reach of its skin, its drawn body `near` sizes round)
-        const d = len(at, ship) - th.size[i] * a.near - (a.verb === 'mine' ? ROCKS.reach : 0);
+        const reach = th.size[i] * a.near + (a.verb === 'mine' ? ROCKS.reach : 0);
+        const x = o[0] + th.at[i * 3];
+        if (Math.abs(x - ship[0]) > reach) continue;
+        const at = [x, o[1] + th.at[i * 3 + 1], o[2] + th.at[i * 3 + 2]];
+        const d = len(at, ship) - reach;
         if (d < 0 && d < best) {
           best = d;
           near = { id: null, kind: THING_KINDS[th.kind[i]].kind, sector: s, i, rock: a.verb === 'mine' ? { at, r: th.size[i] * 2 } : null };
@@ -259,6 +265,7 @@ export function createThingPlay({
             return;
           }
         for (const r of ex.comet ?? []) {
+          if (!withinCometRange(r, ship)) continue;
           const head = rowAt(r, t);
           const { dir, length } = tailOf(r, t);
           const L = length * r.size;

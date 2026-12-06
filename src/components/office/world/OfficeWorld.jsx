@@ -25,6 +25,7 @@ import '../../../styles/lazy/office.css';
 import GuideCue from '../../guide/GuideCue';
 import LoadingVeil from '../../worlds/LoadingVeil';
 import { throttled } from '../../worlds/loadingSteps';
+import { WorldMenu, useWorldMenu } from '../../universe/shared/menu';
 
 const PaperToss = lazy(() => import('../PaperToss'));
 const FactCheck = lazy(() => import('../FactCheck'));
@@ -256,7 +257,13 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
   }, [setGl, complete]);
 
   const showing = usePageVisible();
-  const live = gl === 'on' && inView && showing && !place;
+  // the menu every world has (universe/menu/WorldMenu.jsx: your crew, your cargo, the ways on): Esc's last stop,
+  // walking; the office holds still under it, as it does at the paper toss
+  const menu = useWorldMenu({ enabled: gl === 'on' && inView && showing && !place });
+  const toMenu = menu.escape;
+  const live = gl === 'on' && inView && showing && !place && !menu.open;
+  const listNow = useRef(list); // (for the keys' listener, which isn't made again for it)
+  listNow.current = list;
 
   // at the paper toss or the fact check: out of the others' sight (said
   // every second, as the frame loop that'd say where you are is stopped)
@@ -540,6 +547,10 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
           else lookAt(s.thing);
         } else if (k === 'm' || k === 'M') setList((v) => !v);
         else if (e.code === VIEW_CODE && !e.repeat) turnView();
+        else if (k === 'Escape') {
+          if (listNow.current) setList(false);
+          else toMenu(e);
+        }
         return;
       }
       if (s.mode === 'hoops') {
@@ -561,7 +572,7 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
     };
     window.addEventListener('keydown', down);
     return () => window.removeEventListener('keydown', down);
-  }, [live, enter, talkOnward, leaveTalk, lookAt, throwBall, leaveHoops, turnView]);
+  }, [live, enter, talkOnward, leaveTalk, lookAt, throwBall, leaveHoops, turnView, toMenu]);
 
 
   // ── every frame ──
@@ -968,6 +979,10 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
               {VIEW_WORDS[first ? 'first' : 'third']} {!touch && <kbd>V</kbd>}
             </button>
             <Visitors trav={trav} />
+            {/* the menu every world has: your crew, your cargo, the ways on (Esc) */}
+            <button type="button" className="shire-chip" onClick={() => menu.openMenu()} aria-haspopup="dialog" aria-keyshortcuts="Escape">
+              Menu {!touch && <kbd>Esc</kbd>}
+            </button>
             {hud.carry === 'chili' && (
               <div className="shire-meter dm-slosh" role="meter" aria-label="How close the chili is to spilling" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(hud.slosh * 100)}>
                 <span className="shire-meter-label">Chili</span>
@@ -1020,6 +1035,7 @@ function World({ prog, done, complete, gl, setGl, setPlace, place }) {
       {walking && touch && <Stick onMove={onStick} />}
 
       {list && <QuestList title="This week at Dunder Mifflin" quests={prog.quests.map((q) => ({ ...q, blurb: q.go }))} next={prog.next} onClose={() => setList(false)} onGo={travel} canGo={(q) => q.open && !q.done && !hud.fire && !hud.carry} />}
+      <WorldMenu menu={menu} title="Dunder Mifflin · Scranton" sub={hud.room ? ROOM_NAMES[hud.room] : 'The office'} chip={false} />
     </div>
   );
 }

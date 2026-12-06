@@ -31,6 +31,7 @@ import { NODE_PASSES, temporal } from '../lib/three/light/post';
 import { watchTextures } from './textureWatch';
 import { setMipState } from '../lib/three/mipBias';
 import { guardPipelines } from '../lib/three/pipelineGuard';
+import { guardShadowNodes } from '../lib/three/shadowGuard';
 import { makeGfx } from './gfx';
 import { createJitter } from '../lib/three/jitter';
 
@@ -285,7 +286,9 @@ export const isFallback = (adapter, device = null) => Boolean(device?.adapterInf
 // (hdr, lane H1: a half-float canvas, which three configures with the
 // 'extended' tone-mapping mode, so an HDR display shows the chain's range)
 export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneMapping = THREE.NeutralToneMapping, exposure = 1, forceWebGL = false, reversedDepth = null, temporal = true, hdr = false, invalidate = null } = {}) {
-  const { WebGPURenderer, NodeMaterialObserver } = await import('three/webgpu');
+  const { WebGPURenderer, NodeMaterialObserver, ShadowNode } = await import('three/webgpu');
+  // (a shadow map three has freed is passed by, not read: lib/three/shadowGuard.js)
+  guardShadowNodes(ShadowNode);
   keepSpriteGeometry();
   // (a texture a world slides along its surface is drawn where it is: ./textureWatch.js)
   watchTextures(NodeMaterialObserver);

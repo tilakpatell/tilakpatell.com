@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cityOf, rowsOf } from './city';
+import { APART, cityOf, rowsOf } from './city';
 
 const KIT = [
   { kind: 'house', foot: [12, 10] },
@@ -60,6 +60,15 @@ describe('cityOf: a grid', () => {
     const craft = c.life.filter((a) => a.kind === 'airspeeder');
     expect(craft).toHaveLength(4);
     expect(craft.every((a) => a.y >= 16 && a.solid === false && a.pause === 0 && a.path.every((q) => Math.hypot(...q) < 150 * 1.42))).toBe(true);
+  });
+
+  it('no piece of clutter stands through another, however many a block is given', () => {
+    for (const seed of [1, 2, 3, 7]) {
+      const c = cityOf({ plan: 'grid', r: 150, street: 10, block: 40, plaza: 20, kit: KIT, clutter: { n: 6, kinds: ['crates', 'barrels', 'stall'] } }, { seed });
+      const pieces = c.things.filter((t) => ['crates', 'barrels', 'stall'].includes(t.kind));
+      expect(pieces.length).toBeGreaterThan(10);
+      for (const [i, a] of pieces.entries()) for (const b of pieces.slice(i + 1)) expect(Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1])).toBeGreaterThanOrEqual(APART);
+    }
   });
 
   it('splits its blocks only as its kit can fill them: a kit of towers takes whole blocks', () => {

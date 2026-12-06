@@ -61,6 +61,11 @@ export const ROLL = {
   nearGap: 0.9,
   clutch: 1.1, // a transform begun this many seconds (at the speed then) before the obstacle it answers is just in time
   stagger: { dmg: 7, time: 1.6, mult: 2 }, // damage landed in one charge that staggers a boss; how long it's exposed; damage while exposed
+  // how far behind and ahead of you each thing on the road is drawn, and the
+  // most of each there can be at once: RollOut3D keeps that many bodies,
+  // markers and bolts, so nothing that can hurt goes undrawn (inSight, below)
+  sight: { cars: [50, 240], debris: [20, 220], barricades: [30, 260], cubes: [10, 200], sparks: [10, 200] },
+  most: { cars: 20, debris: 12, barricades: 4, vehicons: 8, jets: 6, bombs: 16, bolts: 24, shots: 24, waves: 4, beams: 2, cubes: 160, sparks: 2 },
   points: { meter: 1, cube: 20, vehicon: 150, jet: 200, debris: 30, near: 40, boss: 2500, stage: 1000, shield: 250, spark: 100, clear: { barricade: 150, gap: 200 }, aerial: 250, stagger: 300 },
   levels: {
     recruit: { label: 'Recruit', speed: 0.88, shields: 1, density: 0.75, fire: 1.35, fuse: 1.25, bossHp: 0.75 },
@@ -414,12 +419,15 @@ function clear(g, kind, at) {
   emit(g, 'cleared', { kind, clutch, points: pts, combo: n, log: `clear:${kind}` });
 }
 
-const lostLine = (g, why) =>
+export const lostLine = (g, why) =>
   g.side === 'decepticon'
     ? ({
         barricade: 'Straight into the roadblock. Knock Out will want that paint redone.',
         gap: 'Down through the broken bridge.',
         car: 'Wrecked on a human’s car. Lord Megatron will not be amused.',
+        debris: 'Into the wreckage at full speed. A boost goes through it.',
+        bolt: 'Shot down. The Autobots’ blasters found you.',
+        dive: 'The Jackhammer came straight down your lane.',
         bomb: 'Caught in an Aerialbot bombing run.',
         beam: 'Ultra Magnus’s hammer took your legs out.',
         fusion: 'Optimus Prime’s ion cannon. One shall fall.',
@@ -429,6 +437,9 @@ const lostLine = (g, why) =>
         barricade: 'Straight into the roadblock. Ratchet will have words.',
         gap: 'Down through the broken bridge.',
         car: 'Autobots protect the humans, not run into them.',
+        debris: 'Into the wreckage at full speed. A boost goes through it.',
+        bolt: 'Shot down. The Decepticons’ blasters found you.',
+        dive: 'Starscream came straight down your lane.',
         bomb: 'Caught in a bombing run.',
         beam: 'The beam took your legs out.',
         fusion: 'Megatron’s fusion cannon. One shall stand.',
@@ -450,8 +461,13 @@ const overlap = (g, b, ox, oz, hw, hl) => Math.abs(ox - g.x) < hw + b.hw && Math
 
 // ── one step ──
 
+const count = (list, kind) => list.reduce((n, e) => n + (e.alive && e.kind === kind ? 1 : 0), 0);
+
 function spawnVehicons(g, n) {
   const r = g.rand;
+  // no more than can be drawn: a boss left alone calls and calls
+  n = Math.min(n, ROLL.most.vehicons - count(g.enemies, 'vehicon'));
+  if (n <= 0) return;
   const order = shuffle(r, [0, 1, 2, 3]).sort((a, b) => Math.abs(LANES[b] - g.x) - Math.abs(LANES[a] - g.x));
   for (let i = 0; i < n; i++) {
     const li = order[i % order.length];
@@ -463,16 +479,19 @@ function spawnVehicons(g, n) {
 
 function spawnJet(g, i = 0) {
   const r = g.rand;
+  if (count(g.enemies, 'jet') >= ROLL.most.jets) return;
   g.enemies.push({ kind: 'jet', x: (r() - 0.5) * 8, y: ROLL.jet.y, z: g.z + 130 + i * 14, hp: ROLL.jet.hp, alive: true, t: 0, dropped: 0, next: 0 });
   emit(g, 'jet');
 }
 
 function dropBomb(g, x) {
+  if (g.bombs.length >= ROLL.most.bombs) return;
   const fuse = ROLL.bomb.fuse * ROLL.levels[g.level].fuse;
   g.bombs.push({ x: clamp(x, -ROLL.bounds, ROLL.bounds), z: g.z + g.speed * fuse + (g.rand() - 0.5) * 3, t: 0, fuse, r: ROLL.bomb.r, done: false });
 }
 
 function fireBolt(g, from, { speed = ROLL.vehicon.bolt, big = false, lead = true } = {}) {
+  if (g.bolts.length >= ROLL.most.bolts) return;
   // aim where the player will be, roughly
   const dz = from.z - g.z;
   const time = dz / (speed + g.speed);
@@ -796,7 +815,7 @@ function stepPlayer(g, dt) {
 function stepShots(g, dt) {
   const bot = ROLL.bots[g.bot];
   g.fire -= dt;
-  if (armed(g) && g.fire <= 0 && g.bridge <= 0 && g.y > -1) {
+  if (armed(g) && g.fire <= 0 && g.bridge <= 0 && g.y > -1 && g.shots.length < ROLL.most.shots) {
     const target = aimAt(g);
     const from = { x: g.x + 0.35, y: g.y + 1.9, z: g.z + 0.6 };
     let dx = 0;
@@ -1161,7 +1180,7 @@ function stepWorld(g, dt, body) {
       if (m.t >= m.fuse + ROLL.bomb.blast) m.done = true;
     }
   }
-  g.bombs = g.bombs.filter((m) => !m.done || m.t < m.fuse + 0.8);
+  g.bombs = g.bombs.filter((m) => !m.done);
 
   // floor beams and shockwaves: a wall of energy across the road, jump it
   for (const w of g.waves) {
@@ -1256,6 +1275,28 @@ export function stepRun(g, dt) {
     g.acc -= ROLL.step;
     stepOnce(g, ROLL.step);
   }
+}
+
+// What is there to draw this frame, each counted the way RollOut3D draws it:
+// the road's things inside their windows (ROLL.sight), the rest as many as
+// there are. None is ever over ROLL.most (rules.test.js plays whole runs).
+const within = (list, [behind, ahead], g, ok) => list.reduce((n, o) => n + (o.z >= g.z - behind && o.z <= g.z + ahead && ok(o) ? 1 : 0), 0);
+export function inSight(g) {
+  const S = ROLL.sight;
+  return {
+    cars: within(g.cars, S.cars, g, (c) => c.alive),
+    debris: within(g.debris, S.debris, g, (d) => d.alive),
+    barricades: within(g.barricades, S.barricades, g, () => true),
+    cubes: within(g.cubes, S.cubes, g, (c) => !c.taken),
+    sparks: within(g.sparks, S.sparks, g, (s) => !s.taken),
+    vehicons: count(g.enemies, 'vehicon'),
+    jets: count(g.enemies, 'jet'),
+    bombs: g.bombs.length,
+    bolts: g.bolts.length,
+    shots: g.shots.length,
+    waves: g.waves.length,
+    beams: g.beams.length,
+  };
 }
 
 // What's coming: the next roadblock or broken bridge ahead, for the HUD and

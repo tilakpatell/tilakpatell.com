@@ -1,0 +1,37 @@
+{
+  "dancer": {
+    "image": "01a24960-c490-75bc-a756-9840c47a5a96",
+    "model": "01a24963-fc5c-7402-9ab5-29654145f7cf",
+    "rig": "01a24964-cd28-716c-a2c5-50fccc6227d1"
+  },
+  "drummer": {
+    "image": "01a24960-c489-71ab-8878-cacddad7eded",
+    "model": "01a24963-fc67-7243-a1ce-817338e31a82",
+    "rig": "01a24964-cd23-724d-82f9-f090759887ed"
+  },
+  "aunty": {
+    "image": "01a24960-c4ad-772e-a398-1aba221c756f",
+    "model": "01a24963-fc74-76a7-82b0-d449c4617a6a",
+    "rig": "01a24964-cd2c-724a-b60b-3a701346e812"
+  },
+  "groomsman": {
+    "image": "01a24960-c48b-774e-871b-bd8fe0694b1b",
+    "model": "01a24963-fc53-7664-b286-1411911d1ff7",
+    "rig": "01a24964-cd18-74f7-a887-3280615e19df"
+  },
+  "man": {
+    "image": "01a24960-c4af-739e-bc0a-3dd9a9b627c8",
+    "model": "01a24963-fc66-7614-a722-ee5832a6794e",
+    "rig": "01a24964-cd28-73bf-9010-321e17cc2026"
+  },
+  "woman": {
+    "image": "01a24960-c4c0-7315-868c-64934b7bfca9",
+    "model": "01a24963-fc65-7254-9a1e-f64e4773ff37",
+    "rig": "01a24964-cd35-719d-b808-06480308a1cf"
+  },
+  "showman": {
+    "image": "01a24963-652d-7587-ac66-e5c9b431048a",
+    "model": "01a24963-fc66-7503-8ba0-f4d3f3adcfdb",
+    "rig": "01a24964-cd1d-7466-a5f0-70de14a26214"
+  }
+}

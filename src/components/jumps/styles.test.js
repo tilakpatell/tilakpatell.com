@@ -50,4 +50,9 @@ describe('the jump styles', () => {
     expect(warmJump('bluesky')?.name).toBe('BlueSkyJump');
     expect(warmJump('hyper')).toBeUndefined();
   });
+
+  it('fetch nothing for a ship whose jump is the site’s own (a page warms its crew’s as it opens)', () => {
+    expect(warmCrewJump('hyper')).toBeNull();
+    expect(warmCrewJump(undefined)).toBeNull();
+  });
 });

@@ -28,6 +28,7 @@ import { playLabel } from '../components/middleearth/ways';
 import '@fontsource/cinzel/600.css';
 import '@fontsource/cinzel/700.css';
 import '../styles/lazy/road.css';
+import { WorldMenu, WorldMenuItem, useWorldMenu } from '../components/universe/shared/menu';
 
 const TITLE_FOR = 7000; // ms a stage’s card stays (its tale to read)
 const FIRST_FOR = 10000; // the Road’s own card, which says how to walk it
@@ -67,6 +68,9 @@ export default function TheRoad() {
   const menu = useRef(null);
   const lastLore = useRef(null);
 
+  // the menu every world has (universe/menu/WorldMenu.jsx: your crew, your cargo, the ways on), on the module's Esc
+  const worldMenu = useWorldMenu();
+  const toMenu = worldMenu.told;
   const onEvent = useCallback((e) => {
     if (e.type === 'stage') setTitle({ key: `${e.id}-${Date.now()}`, ...e });
     else if (e.type === 'mode') setClock({ auto: e.auto, mode: e.mode, holding: e.holding });
@@ -76,7 +80,7 @@ export default function TheRoad() {
       mark.current?.style.setProperty('--at', String(markAt(STAGES, e.s)));
       setAt((was) => (was.stage === e.stage ? was : { s: e.s, stage: e.stage }));
     } else if (e.type === 'lore') setLore(lastLore.current);
-    else if (e.type === 'menu') menu.current?.querySelector('.hud-btn')?.click();
+    else if (e.type === 'menu') toMenu(); // (the module's Esc: never while the offer to carry on is up, which keeps it)
     else if (e.type === 'end') {
       // (the end is the desk: Bag End's study, the book open, and play it yourself)
       if (e.ridden) unlock('lotrRoad');
@@ -93,7 +97,7 @@ export default function TheRoad() {
         setSaid(line);
       }
     }
-  }, [navigate, unlock]);
+  }, [navigate, unlock, toMenu]);
   const { host, status, rt, progress } = useWorld(roadModule, { props, onEvent });
   // the wait behind the veil: the stage it opens on built, its shaders off the
   // frame (road/boot.js), smoke rings to blow meanwhile; the stage named when
@@ -188,6 +192,7 @@ export default function TheRoad() {
                 <MenuItem onClick={() => setWays(true)}>The ways through Middle-earth</MenuItem>
                 <MenuItem onClick={() => api()?.restart()}>Start again</MenuItem>
                 <MenuItem onClick={() => api()?.skipToEnd()}>Skip to the end</MenuItem>
+                <WorldMenuItem menu={worldMenu} />
               </Menu>
             </div>
           }
@@ -241,6 +246,17 @@ export default function TheRoad() {
         </Hud>
       </WorldHost>
       {ways && <Ways here="road" onClose={() => setWays(false)} />}
+      <WorldMenu
+        menu={worldMenu}
+        title="The Road through Middle-earth"
+        sub={stage.name}
+        where="middle-earth"
+        chip={false}
+        ways={[
+          { label: 'The map', note: 'pick a chapter to play', to: MAP },
+          { label: 'The Red Book', note: 'Bag End, the book open', to: '/middle-earth' },
+        ]}
+      />
     </div>
   );
 }
