@@ -748,16 +748,18 @@ export function paintConcrete({ size = 256, seed = 12, tone = 168 } = {}) {
 }
 
 // An energon cube's face: bright edges, a glowing heart.
+// (energon as the world at the top of the page has it, the Aligned
+// continuity's blue: game/effects.js's #3fd2ff)
 export function paintEnergon({ size = 128 } = {}) {
   const c = makeCanvas(size);
   const x = c.getContext('2d');
   const gr = x.createRadialGradient(size / 2, size / 2, 2, size / 2, size / 2, size * 0.72);
-  gr.addColorStop(0, '#ffe0f4');
-  gr.addColorStop(0.35, '#ff5fc8');
-  gr.addColorStop(1, '#7a1a6e');
+  gr.addColorStop(0, '#e9fbff');
+  gr.addColorStop(0.35, '#3fd2ff');
+  gr.addColorStop(1, '#0d4f86');
   x.fillStyle = gr;
   x.fillRect(0, 0, size, size);
-  x.strokeStyle = '#ffd6f2';
+  x.strokeStyle = '#c9f4ff';
   x.lineWidth = size * 0.07;
   x.strokeRect(size * 0.04, size * 0.04, size * 0.92, size * 0.92);
   x.strokeStyle = 'rgba(255,255,255,0.5)';

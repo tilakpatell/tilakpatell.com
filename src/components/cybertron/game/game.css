@@ -35,6 +35,7 @@
 .cyw-mission { position: absolute; left: 20px; top: 18px; max-width: min(46ch, 60%); padding: 10px 14px; border-left: 3px solid #ffb03a; background: linear-gradient(90deg, rgba(5, 9, 18, 0.82) 0 70%, rgba(5, 9, 18, 0)); } /* (near-opaque under the words, fading only past them) */
 .cyw-mission-title { font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; color: #ffb03a; }
 .cyw-mission-text { margin-top: 3px; font-family: var(--font-sans); font-size: 0.95rem; color: #eef4ff; text-shadow: 0 1px 2px #000; }
+.cyw-place { color: #ffd9a0; }
 .cyw-count, .cyw-timer { font-family: 'Orbitron', ui-sans-serif; color: #7fd8ff; margin-left: 6px; }
 .cyw-timer { color: #ff9a7a; }
 .cyw-compass { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 4px; }
