@@ -23,6 +23,8 @@ import { abs, cross, dFdx, dFdy, dot, float, fwidth, length, materialRoughness, 
 import { asNode, instanceMatrixOf, keyed, onColor, onNormal } from './hookNodes';
 import { noiseWith } from './noiseNodes';
 
+export { grained, stone } from './stone';
+
 // a deterministic "random", so a rock is the same every visit
 export function rng(seed) {
   let s = seed >>> 0;

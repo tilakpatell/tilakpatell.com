@@ -1,0 +1,23 @@
+{
+  "still": {
+    "ms": 333.3,
+    "calls": 33,
+    "triangles": 59750
+  },
+  "loose": {
+    "ms": 333.3,
+    "calls": 35,
+    "triangles": 59830
+  },
+  "looseDraws": 2,
+  "close": {
+    "ms": 316.7,
+    "calls": 37,
+    "triangles": 82080
+  },
+  "after": {
+    "ms": 583.2,
+    "calls": 40,
+    "triangles": 82228
+  }
+}

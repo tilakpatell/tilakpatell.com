@@ -10,6 +10,8 @@ import { useSkills } from '../../hangar/skills/useSkills';
 import { headOf } from '../../hangar/hangarHead';
 import { shipSheet } from '../ships/sheet';
 import { coreOf } from '../ships/tiers';
+import { manifestOf } from '../market/manifest';
+import { applyPatch } from '../market/works';
 import ViewSwitch, { useView } from '../../ViewSwitch';
 import { WORDS } from '../../../lib/words';
 import Face from '../Faces';
@@ -71,7 +73,11 @@ export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled 
   const [slot, setSlot] = useState(null); // (the shipyard's category open: null, its front door)
   // the ship as words and numbers (the ships session's read-out, ships/sheet.js): its systems' tiers for the Ship tab, the hold for the Cargo
   // (the hold's goods, the market's: market.hold(crew, room), the room the ship's hold tier's)
-  const goods = open && crew && market && economy ? market.hold(ship, coreOf(economy, ship).hold).goods() : null;
+  const room = open && crew && economy ? coreOf(economy, ship).hold : 0;
+  const goods = open && crew && market && economy ? market.hold(ship, room).goods() : null;
+  // (the Cargo tab's cards: each good's look, story, worth and uses, market/manifest.js; a hull patch used from there, market/works.js)
+  const manifest = open && crew && market && economy && version >= 0 ? manifestOf({ market, crew: ship, room }) : null;
+  const onUse = (id) => id === 'patches' && applyPatch({ market, crew: ship, room });
   const jobs = open && market?.jobs ? market.jobs() : []; // (the deliveries taken on: the market's, version-led as the hold is)
   const sheet = open && crew ? shipSheet({ crew: ship, build, economy, hold: goods ? { goods } : hold, record }) : null;
   const coming = useShipComing(crew ? ship : null); // (after a change of ship: its own model still on its way in)
@@ -137,7 +143,7 @@ export default function FlightMenu({ open, tab, onTab, onOpen, onClose, enabled 
   );
   const body = {
     ship: shipTab,
-    cargo: <CargoTab hold={sheet?.hold ?? null} explored={sheet?.explored ?? null} data={sheet?.data ?? 0} jobs={jobs} onFly={onFly ? (to) => (away(), onFly(to)) : null} />,
+    cargo: <CargoTab hold={sheet?.hold ?? null} manifest={manifest} wear={crew && market ? market.wearOf(ship) : 0} onUse={market ? onUse : null} explored={sheet?.explored ?? null} data={sheet?.data ?? 0} jobs={jobs} onFly={onFly ? (to) => (away(), onFly(to)) : null} />,
     map,
     online: (
       <Suspense fallback={null}>
