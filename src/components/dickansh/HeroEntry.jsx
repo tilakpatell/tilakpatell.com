@@ -111,6 +111,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
   const [interval, setIntervalOn] = useState(false);
   const [glitter, setGlitter] = useState(0);
   const [watching, setWatching] = useState(false);
+  const [cooking, setCooking] = useState(false); // the Tiffin House has the player: the party's plate steps aside
   const [calm, setCalm] = useState(() => local.get(CALM, false) === true); // No flashing, kept
   const [finding, setFinding] = useState(false);
   const [pick, setPick] = useState(null); // what's played from a link: { kind: 'video' | 'list', id }
@@ -469,6 +470,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
           walk
           walking={walking}
           calm={calm}
+          quiet={cooking}
           players={players}
           here={here}
           onGo={go}
@@ -529,7 +531,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
         </div>
       )}
 
-      {mode === 'party' && <TiffinHud party={view.current?.party} />}
+      {mode === 'party' && <TiffinHud party={view.current?.party} onBusy={setCooking} />}
 
       {watching && (
         <div className="px-watch" role="dialog" aria-modal="true" aria-labelledby="px-watch-title">

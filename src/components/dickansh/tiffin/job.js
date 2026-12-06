@@ -20,6 +20,7 @@
 import { DISHES, LAST_RANK, RANKS, SIDES, rankOf } from './menu';
 import { endDay, planDay, rate } from './day';
 import { createStation } from './stations';
+import { RECIPES } from './stations/stove';
 import { STATION_NAMES, queueSpot, route } from './plan';
 import { nameOf as sealedName } from '../names';
 
@@ -57,10 +58,11 @@ export function createJob(ctx) {
 
   const walkOut = (g) => {
     const from = whereIs(g);
+    g.walked = true;
     day.rated.push(rate({ order: g.g.order, walked: true }));
     if (g.ticket) day.tickets = day.tickets.filter((t) => t !== g.ticket);
     if (active?.ticket === g.ticket && g.ticket) closeStation();
-    ctx.toast(`${g.g.name} got tired of waiting and walked out`);
+    ctx.toast(`${g.g.name} walked out`);
     ctx.sfx.play('door', { gain: 0.5 });
     leave(g, from);
     shuffleUp();
@@ -77,7 +79,6 @@ export function createJob(ctx) {
     g.ticket = ticket;
     day.tickets.push(ticket);
     ctx.sfx.play('bell', { gain: 0.45 });
-    ctx.toast(`${g.g.name}: ${items.map((i) => nameOf(i.dish)).join(', ')}`);
     const from = `queue:${g.spot ?? 0}`;
     g.seat = ctx.seats.take();
     g.phase = 'seated';
@@ -107,7 +108,7 @@ export function createJob(ctx) {
   const openStation = (kind) => {
     const work = workFor(kind);
     if (!work) {
-      ctx.toast(kind === 'plating' ? 'Nothing cooked to plate yet' : `No order wants ${STATION_NAMES[kind]} yet`);
+      ctx.toast(kind === 'plating' ? 'Nothing to plate yet' : `Nothing for ${STATION_NAMES[kind]} yet`);
       return false;
     }
     const { item } = work;
@@ -124,7 +125,7 @@ export function createJob(ctx) {
   const serve = (ticket) => {
     ticket.ready = true;
     const g = ticket.guest;
-    ctx.toast(`${g.g.name}'s order is up. The server's taking it out`);
+    ctx.toast(`Order up: ${g.g.name}`);
     ctx.sfx.play('bell', { gain: 0.6 });
     const order = { items: ticket.items.filter((i) => !i.drink).map((i) => ({ dish: i.dish, sides: i.sides })), drink: ticket.items.find((i) => i.drink)?.dish ?? null };
     const at = g.seat;
@@ -172,7 +173,7 @@ export function createJob(ctx) {
       rank: end.rank,
       rankName: RANKS[end.rank].name,
       rankUp: end.rankUp,
-      unlocked: { dishes: end.unlocked.dishes.map(nameOf), decor: end.unlocked.decor },
+      unlocked: { dishes: end.unlocked.dishes.map(nameOf), ids: end.unlocked.dishes, decor: end.unlocked.decor },
       total: end.save.points,
       next: RANKS[end.rank + 1] ? RANKS[end.rank + 1].points : null,
     };
@@ -209,11 +210,11 @@ export function createJob(ctx) {
       day = { plan, seed, t: 0, points: 0, tips: 0, rated: [], tickets: [], guests: plan.guests.map((g) => ({ g, id: null, phase: 'due', waited: 0, seat: null, spot: null, queued: 0, ticket: null, plate: null })) };
       seq = 0;
       ctx.cooks(true);
-      ctx.toast(`Day ${plan.day}. ${plan.guests.length} guests today. Take orders at the window`);
+      ctx.toast(`Day ${plan.day}: ${plan.guests.length} guests`);
     },
     quit() {
       if (!day) return;
-      ctx.toast('You hung up your apron. The day is not counted');
+      ctx.toast('Apron off. The day isn’t counted');
       stopDay();
     },
     update(dt) {
@@ -246,7 +247,7 @@ export function createJob(ctx) {
           g.queued = day.t;
           g.spot = line().length - 1;
           staff.go(id, route('street', `queue:${g.spot}`) ?? [], { then: 'stand', face: Math.PI / 2 });
-          if (g.g.vip) ctx.toast(`${sealedName('king')} himself has come in. Do not keep him waiting`);
+          if (g.g.vip) ctx.toast(`${sealedName('king')} is here. Don’t keep him waiting`);
         }
         if (g.phase === 'queue' || g.phase === 'seated') {
           g.waited += dt;
@@ -257,7 +258,7 @@ export function createJob(ctx) {
     },
     // the HUD's and the keys' acts on the job
     act(id, value) {
-      if (id === 'window') return day ? takeOrder() || (ctx.toast('Nobody at the window yet'), false) : false;
+      if (id === 'window') return day ? takeOrder() || (ctx.toast('Nobody at the window'), false) : false;
       if (id.startsWith('station:')) return day ? openStation(id.slice(8)) : false;
       if (!active || active.result) return false;
       if (id === 'leave') {
@@ -277,6 +278,10 @@ export function createJob(ctx) {
       const rank = rankOf(save.points);
       const st = active && {
         kind: active.kind,
+        id: active.item.dish,
+        ticket: active.ticket.n,
+        recipe: active.kind === 'stove' ? (RECIPES[active.item.dish] ?? []) : [],
+        wants: active.kind === 'tawa' ? (DISHES[active.item.dish]?.extras ?? []) : [],
         name: STATION_NAMES[active.kind],
         dish: nameOf(active.item.dish),
         te: DISHES[active.item.dish]?.te ?? '',
@@ -286,7 +291,7 @@ export function createJob(ctx) {
         steps: active.st.steps,
         step: active.st.step,
         controls: active.st.controls(),
-        result: active.result && { total: active.result.total, notes: active.result.notes },
+        result: active.result && { total: active.result.total, notes: active.result.notes, parts: active.result.parts ?? {} },
       };
       return {
         day: day.plan.day,
@@ -296,13 +301,16 @@ export function createJob(ctx) {
         tips: day.tips,
         line: line().map((g) => g.g.name),
         left: day.guests.filter((g) => g.phase === 'due').length,
+        // (each of the day's guests, in the order they come: due, queue, seated, eating, served or walked)
+        guests: day.guests.map((g) => (g.phase === 'gone' ? (g.walked ? 'walked' : 'served') : g.phase)),
         tickets: day.tickets.map((t) => ({
           n: t.n,
           name: t.guest.g.name,
           vip: t.guest.g.vip,
           wait: Math.min(1, t.guest.waited / t.guest.g.patience),
           ready: t.ready,
-          items: t.items.map((i) => ({ dish: nameOf(i.dish), te: DISHES[i.dish]?.te ?? '', station: i.station, note: i.note, sides: i.sides.map((s) => SIDES[s]?.name ?? s), cook: i.cook?.total ?? null, plate: i.plate?.total ?? null, drink: Boolean(i.drink) })),
+          open: active?.ticket === t,
+          items: t.items.map((i) => ({ id: i.dish, open: active?.item === i, wants: DISHES[i.dish]?.extras ?? [], recipe: RECIPES[i.dish] ?? [], dish: nameOf(i.dish), te: DISHES[i.dish]?.te ?? '', station: i.station, note: i.note, sides: i.sides.map((s) => SIDES[s]?.name ?? s), cook: i.cook?.total ?? null, plate: i.plate?.total ?? null, drink: Boolean(i.drink) })),
         })),
         station: st,
       };

@@ -1,333 +1,71 @@
 import { useEffect, useRef, useState } from 'react';
-import { RiArrowRightLine, RiCheckLine, RiCloseLine, RiRestaurantLine, RiTimeLine, RiVipCrownLine } from 'react-icons/ri';
 import { useFrameLoop } from '../../../lib/hooks';
 import { typing } from '../../games/pad';
-import { nameOf } from '../names';
-import { DISHES, RANKS } from './menu';
+import { DayBar, Dock, Rail } from './hud/Job';
+import Seat from './hud/Seat';
+import Station, { Over } from './hud/Station';
+import Summary from './hud/Summary';
+import { StationIcon } from './hud/icons';
 import './tiffin.css';
 
 // What goes over the 3D at the Tiffin House (./run.js runs it; this reads
-// its peek() every frame and sends what you do to its act()):
-// - on foot, what's within reach and its key (F): a chair, the manager, a
-//   station or the order window on the job;
-// - sat at a table: the menu card (up to three dishes and a drink), the
-//   order on its way, eating (click the food, or Take a bite), the bill and
-//   its tip, and another order or up;
-// - on the job: the day (its guests, the line, points and tips), the ticket
-//   rail (each order, what's cooked and plated, the guest's patience), and
-//   at a station its controls: hold (the button or Space), circle (the pad,
-//   or hold Space), wait, tap and choose (the buttons or 1–9), the step's
-//   finish (Enter); and the day's end, its grade and what it unlocked.
-// Esc is the party's (../HeroEntry.jsx): up from the table, out of the station.
+// its peek() every frame and sends what you do to its act()), drawn as
+// Papa's games guide a cook: pictures, marks and gauges, a word where a
+// word is needed and no sentences (./cues.js says what each mark means).
+// - on foot, what's within reach and its key (F);
+// - sat at a table (./hud/Seat.jsx): the menu, the order on its way, the
+//   plate going down, the bill;
+// - on the job (./hud/Job.jsx): the day's bar, the ticket rail and the dock
+//   of stations along the foot (a click opens one); at a station
+//   (./hud/Station.jsx) its steps, its gauge and its one control; the
+//   day's end (./hud/Summary.jsx).
+// Keys: F (what's in reach, or a bite), Space (hold, or stir), Enter (the
+// step's end), 1–9 (an option). Esc is the party's (../HeroEntry.jsx): up
+// from the table, out of the station.
 //
-// <TiffinHud party /> — `party`: the scene's party api (its tiffin's peek,
-// act and back)
+// <TiffinHud party onBusy /> — `party`: the scene's party api (its tiffin's
+// peek, act, back and thumb); `onBusy(on)`: whether the house has you (on
+// the job, sat, at a station), so the party's own plate can step aside.
 
 const TURN = Math.PI * 2;
-const MAX_ITEMS = 3;
-const GROUPS = [
-  { id: 'tiffin', name: 'Tiffins', te: 'టిఫిన్లు' },
-  { id: 'meal', name: 'Meals', te: 'భోజనం' },
-  { id: 'drink', name: 'To drink', te: 'పానీయాలు' },
-];
-const MENU = Object.entries(DISHES).map(([id, d]) => ({ id, ...d }));
-const rupees = (n) => `₹${n}`;
-const stars = (n) => '★'.repeat(Math.floor(n)) + (n % 1 ? '½' : '');
+// (a station's verb, and what it's called: the dock's word, ./hud/Job.jsx)
+const STATION_REACH = {
+  tawa: ['Cook', 'Tawa'],
+  steamer: ['Steam', 'Idli'],
+  fryer: ['Fry', 'Fryer'],
+  stove: ['Cook', 'Stove'],
+  plating: ['Plate up', null],
+  coffee: ['Brew', 'Coffee'],
+};
 
-// a meter: where it's got to, and the band to stop it in
-function Meter({ value, target, label }) {
-  return (
-    <div className="tf-meter" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 100)}>
-      {target && <span className="tf-meter-band" style={{ left: `${target[0] * 100}%`, width: `${(target[1] - target[0]) * 100}%` }} />}
-      <span className="tf-meter-fill" style={{ width: `${Math.min(1, value) * 100}%` }} />
-    </div>
-  );
+// what's within reach, as the kit's prompt says it: a verb, and a thing
+function reach(near, p) {
+  const id = near.id;
+  if (id.startsWith('seat:')) return { verb: 'Sit', icon: null };
+  if (id === 'manager')
+    return p.job
+      ? { verb: 'Talk', thing: 'Manager' }
+      : {
+          verb: p.save.day > 1 ? `Work day ${p.save.day}` : 'Ask for a job',
+          thing: 'Manager',
+        };
+  if (id === 'window') return { verb: 'Take the order', icon: 'window' };
+  if (id.startsWith('station:')) {
+    const k = id.slice(8);
+    const [verb, thing] = STATION_REACH[k] ?? ['Cook', k];
+    return { verb, thing: thing ?? undefined, icon: k };
+  }
+  return { verb: near.label };
 }
 
-// the stirring pad: round and round with a finger or the mouse
-function CirclePad({ onTurn }) {
-  const last = useRef(null);
-  const angle = (e) => {
-    const r = e.currentTarget.getBoundingClientRect();
-    return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2));
-  };
-  return (
-    <div
-      className="tf-pad"
-      role="button"
-      tabIndex={-1}
-      aria-label="Circle here to stir and spread"
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture?.(e.pointerId);
-        last.current = angle(e);
-      }}
-      onPointerMove={(e) => {
-        if (last.current == null) return;
-        const a = angle(e);
-        let d = a - last.current;
-        if (d > Math.PI) d -= TURN;
-        if (d < -Math.PI) d += TURN;
-        last.current = a;
-        if (Math.abs(d) > 0.001) onTurn(Math.abs(d));
-      }}
-      onPointerUp={() => (last.current = null)}
-      onPointerCancel={() => (last.current = null)}
-    >
-      <span className="tf-pad-ring" aria-hidden="true" />
-      <span className="tf-pad-word">Circle</span>
-    </div>
-  );
-}
-
-function Station({ st, act }) {
-  const c = st.controls;
-  if (st.result)
-    return (
-      <div className="tf-card tf-station tf-result" role="status">
-        <p className="tf-kicker">{st.dish}</p>
-        <strong className="tf-score">{st.result.total}</strong>
-        <p className="tf-line">{st.result.notes.join(' · ') || 'Done'}</p>
-      </div>
-    );
-  return (
-    <div className="tf-card tf-station" aria-label={`${st.dish} at ${st.name}`}>
-      <header className="tf-station-top">
-        <div>
-          <p className="tf-kicker">
-            {st.name} · for {st.guest}
-          </p>
-          <h2 className="tf-title">
-            {st.dish} <span lang="te">{st.te}</span>
-          </h2>
-          {st.note && <p className="tf-note">{st.note}</p>}
-          {st.sides.length > 0 && <p className="tf-line">Sides: {st.sides.join(', ')}</p>}
-        </div>
-        <button type="button" className="tf-icon" aria-label="Step away from the station" onClick={() => act('leave')}>
-          <RiCloseLine aria-hidden="true" />
-        </button>
-      </header>
-      <ol className="tf-steps" aria-label="Steps">
-        {st.steps.map((s) => (
-          <li key={s} data-on={s === st.step || undefined} data-done={st.steps.indexOf(s) < st.steps.indexOf(st.step) || st.step === 'done' || undefined}>
-            {s.replace(/^side:/, '').replace(/_/g, ' ')}
-          </li>
-        ))}
-      </ol>
-      <p className="tf-do">{c.label}</p>
-      {c.hint && <p className="tf-line">{c.hint}</p>}
-      {(c.type === 'hold' || c.type === 'wait' || c.target) && <Meter value={c.value} target={c.target} label={c.label} />}
-      <div className="tf-controls">
-        {c.type === 'hold' && (
-          <button
-            type="button"
-            className="tf-btn tf-hold"
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture?.(e.pointerId);
-              act('hold-start');
-            }}
-            onPointerUp={() => act('hold-end')}
-            onPointerCancel={() => act('hold-end')}
-            onContextMenu={(e) => e.preventDefault()}
-          >
-            Hold <kbd>Space</kbd>
-          </button>
-        )}
-        {c.type === 'circle' && <CirclePad onTurn={(d) => act('circle', d)} />}
-        {(c.type === 'tap' || c.type === 'choose') &&
-          c.options?.map((o, i) => (
-            <button key={o.id} type="button" className="tf-btn tf-option" aria-pressed={c.picked?.includes(o.id) || undefined} onClick={() => act('tap', o.id)}>
-              {i < 9 && <kbd>{i + 1}</kbd>} {o.label}
-            </button>
-          ))}
-        {c.next && (
-          <button type="button" className="tf-btn tf-next" onClick={() => act('next')}>
-            {c.next} <kbd>Enter</kbd>
-          </button>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function Tickets({ tickets }) {
-  if (!tickets.length) return null;
-  return (
-    <ul className="tf-rail" aria-label="Orders on the rail">
-      {tickets.map((t) => (
-        <li key={t.n} className="tf-ticket" data-ready={t.ready || undefined} data-cross={t.wait > 0.75 || undefined}>
-          <header>
-            <span>
-              #{t.n} {t.name} {t.vip && <RiVipCrownLine aria-label="the King" />}
-            </span>
-            {t.ready ? <RiCheckLine aria-label="Out to the table" /> : <RiTimeLine aria-hidden="true" />}
-          </header>
-          <span className="tf-patience" aria-label="Patience left">
-            <span style={{ width: `${(1 - t.wait) * 100}%` }} />
-          </span>
-          {t.items.map((i, k) => (
-            <p key={k} className="tf-ticket-item" data-cooked={i.cook != null || undefined} data-plated={i.plate != null || i.drink || undefined}>
-              <span>{i.dish}</span>
-              <small>
-                {i.cook == null ? `at the ${i.station}` : i.drink || i.plate != null ? 'ready' : 'to plate'}
-                {i.note ? ` · ${i.note}` : ''}
-              </small>
-            </p>
-          ))}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function MenuCard({ act }) {
-  const [items, setItems] = useState([]);
-  const [drink, setDrink] = useState(null);
-  const total = items.reduce((a, id) => a + DISHES[id].price, 0) + (drink ? DISHES[drink].price : 0);
-  const add = (d) => {
-    if (d.kind === 'drink') setDrink((x) => (x === d.id ? null : d.id));
-    else setItems((l) => (l.includes(d.id) ? l.filter((x) => x !== d.id) : l.length < MAX_ITEMS ? [...l, d.id] : l));
-  };
-  return (
-    <div className="tf-card tf-menu" role="dialog" aria-labelledby="tf-menu-title">
-      <header className="tf-station-top">
-        <div>
-          <p className="tf-kicker" lang="te">
-            {nameOf('houseTe')} టిఫిన్ హౌస్
-          </p>
-          <h2 id="tf-menu-title" className="tf-title">
-            Menu
-          </h2>
-          <p className="tf-line">Up to three dishes and a drink.</p>
-        </div>
-        <button type="button" className="tf-icon" aria-label="Get up from the table" onClick={() => act('stand')}>
-          <RiCloseLine aria-hidden="true" />
-        </button>
-      </header>
-      <div className="tf-menu-list">
-        {GROUPS.map((g) => (
-          <section key={g.id}>
-            <h3>
-              {g.name} <span lang="te">{g.te}</span>
-            </h3>
-            {MENU.filter((d) => d.kind === g.id).map((d) => (
-              <button key={d.id} type="button" className="tf-dish" aria-pressed={items.includes(d.id) || drink === d.id || undefined} onClick={() => add(d)}>
-                <span>
-                  {d.name} <small lang="te">{d.te}</small>
-                </span>
-                <b>{rupees(d.price)}</b>
-              </button>
-            ))}
-          </section>
-        ))}
-      </div>
-      <button type="button" className="tf-btn tf-next" disabled={!items.length && !drink} onClick={() => act('order', { items, drink })}>
-        Order {total ? rupees(total) : ''}
-      </button>
-    </div>
-  );
-}
-
-function Guest({ g, act }) {
-  const lines = g.order ? [...g.order.items.map((i) => i.dish), ...(g.order.drink ? [g.order.drink] : [])] : [];
-  if (g.phase === 'menu') return <MenuCard act={act} />;
-  if (g.phase === 'bill')
-    return (
-      <div className="tf-card tf-bill" role="dialog" aria-labelledby="tf-bill-title">
-        <h2 id="tf-bill-title" className="tf-title">
-          The bill
-        </h2>
-        <ul>
-          {lines.map((id, i) => (
-            <li key={i}>
-              <span>{DISHES[id].name}</span>
-              <b>{rupees(DISHES[id].price)}</b>
-            </li>
-          ))}
-          <li className="tf-total">
-            <span>Total</span>
-            <b>{rupees(g.bill)}</b>
-          </li>
-        </ul>
-        <p className="tf-line">A tip for the server?</p>
-        <div className="tf-controls">
-          {[0, 10, 20, Math.round(g.bill * 0.1)].map((tip, i) => (
-            <button key={i} type="button" className="tf-btn tf-option" onClick={() => act('pay', tip)}>
-              {tip ? `Pay ${rupees(g.bill + tip)} (${rupees(tip)} tip)` : `Pay ${rupees(g.bill)}`}
-            </button>
-          ))}
-        </div>
-      </div>
-    );
-  const say =
-    g.phase === 'ordered'
-      ? 'The server is coming for your order'
-      : g.phase === 'cooking'
-        ? 'The cooks are making it. Listen to the tawa'
-        : g.phase === 'coming'
-          ? 'Here it comes'
-          : g.phase === 'eating'
-            ? 'Click on anything on the table for a bite'
-            : g.phase === 'full'
-              ? 'All gone. The bill is on its way'
-              : 'Thank you. Come again';
-  return (
-    <div className="tf-card tf-guest" role="status">
-      <p className="tf-kicker">{lines.map((id) => DISHES[id].name).join(' · ')}</p>
-      <p className="tf-do">{say}</p>
-      <div className="tf-controls">
-        {g.phase === 'eating' && (
-          <button type="button" className="tf-btn tf-next" onClick={() => act('bite')}>
-            Take a bite <kbd>F</kbd>
-          </button>
-        )}
-        {g.phase === 'paid' && (
-          <button type="button" className="tf-btn tf-option" onClick={() => act('again')}>
-            Order more
-          </button>
-        )}
-        <button type="button" className="tf-btn tf-option" onClick={() => act('stand')}>
-          Get up <kbd>Esc</kbd>
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function Summary({ s, act }) {
-  return (
-    <div className="tf-card tf-summary" role="dialog" aria-labelledby="tf-sum-title">
-      <p className="tf-kicker">Day {s.day} done</p>
-      <h2 id="tf-sum-title" className="tf-grade" data-grade={s.grade}>
-        {s.grade}
-      </h2>
-      <p className="tf-line">
-        {stars(Math.round(s.stars * 2) / 2) || 'No stars'} · {s.served} served{s.walked ? `, ${s.walked} walked out` : ''} · {rupees(s.tips)} in tips · {s.points} points
-      </p>
-      <p className="tf-do">
-        {s.rankUp ? 'Promoted to ' : ''}
-        {s.rankName}
-        {s.next != null ? ` · ${s.next - s.total} points to ${RANKS[s.rank + 1].name}` : ' · the top of the house'}
-      </p>
-      {(s.unlocked.dishes.length > 0 || s.unlocked.decor.length > 0) && <p className="tf-line">New: {[...s.unlocked.dishes, ...s.unlocked.decor.map((d) => d.replace(/_/g, ' '))].join(', ')}</p>}
-      <div className="tf-controls">
-        <button type="button" className="tf-btn tf-next" onClick={() => (act('summary'), act('manager'))}>
-          Work the next day <RiArrowRightLine aria-hidden="true" />
-        </button>
-        <button type="button" className="tf-btn tf-option" onClick={() => act('summary')}>
-          Done for now
-        </button>
-      </div>
-    </div>
-  );
-}
-
-export default function TiffinHud({ party }) {
+export default function TiffinHud({ party, onBusy }) {
   const [p, setP] = useState(null);
   const last = useRef('');
   const space = useRef(false);
   const latest = useRef(null);
   latest.current = p;
   const act = (id, value) => party?.tiffin?.act(id, value);
+  const pic = (id) => party?.tiffin?.thumb?.(id) ?? '';
 
   // its view, each frame (only a change is drawn); held Space stirs
   useFrameLoop((ms) => {
@@ -340,6 +78,12 @@ export default function TiffinHud({ party }) {
       setP(v);
     }
   }, Boolean(party));
+
+  const busy = Boolean(p && (p.job || p.mode !== 'walk'));
+  useEffect(() => {
+    onBusy?.(busy);
+  }, [busy, onBusy]);
+  useEffect(() => () => onBusy?.(false), [onBusy]);
 
   // the keys: F, Space, Enter and the numbers
   useEffect(() => {
@@ -383,8 +127,11 @@ export default function TiffinHud({ party }) {
 
   if (!p) return null;
   const j = p.job;
+  const r = p.mode === 'walk' && p.near ? reach(p.near, p) : null;
+  const modal = p.mode === 'seat' && (p.guest?.phase === 'menu' || p.guest?.phase === 'bill');
+  const nearKind = p.near?.id === 'window' ? 'window' : p.near?.id?.startsWith('station:') ? p.near.id.slice(8) : null;
   return (
-    <div className="tf-hud hud">
+    <div className="tf-hud hud" data-busy={busy || undefined} data-job={(j && !j.summary) || undefined}>
       {p.toast && (
         <p key={p.toast} className="tf-toast" role="status" aria-live="polite">
           {p.toast}
@@ -392,35 +139,30 @@ export default function TiffinHud({ party }) {
       )}
 
       {j && !j.summary && (
-        <div className="tf-card tf-day" aria-label="The day">
-          <p className="tf-kicker">
-            Day {j.day} · {j.rank.name} <span lang="te">{j.rank.te}</span>
-          </p>
-          <p className="tf-line">
-            {j.line.length ? `${j.line.length} at the window` : 'Nobody at the window'} · {j.left} still to come · {j.points} points · {rupees(j.tips)} tips
-          </p>
-          <button type="button" className="tf-btn tf-small" onClick={() => act('quit')}>
-            Hang up the apron
-          </button>
+        <div className="tf-side">
+          <DayBar j={j} act={act} />
+          <Rail tickets={j.tickets} pic={pic} />
         </div>
       )}
-      {j?.tickets && <Tickets tickets={j.tickets} />}
 
-      {p.mode === 'walk' && p.near && (
-        <button type="button" className="tf-prompt" onClick={() => act('near')}>
-          <kbd>F</kbd> {p.near.id === 'manager' && !j ? (p.save.day > 1 ? `Work day ${p.save.day} in the kitchen` : 'Ask the manager for a job') : p.near.label}
-        </button>
-      )}
-      {p.mode === 'walk' && !p.near && !j && <p className="tf-hint">{p.save.points ? `${p.save.rankName} · ${p.save.points} points` : ''}</p>}
+      {p.mode === 'station' && j?.station && <Over st={j.station} />}
+      {modal && <Seat g={p.guest} act={act} pic={pic} />}
 
-      {p.mode === 'seat' && p.guest && <Guest g={p.guest} act={act} />}
-      {p.mode === 'station' && j?.station && <Station st={j.station} act={act} />}
-      {j?.summary && <Summary s={j.summary} act={act} />}
-      {p.mode === 'walk' && !j && p.near?.id?.startsWith('seat:') && (
-        <p className="tf-hint">
-          <RiRestaurantLine aria-hidden="true" /> Sit down and the server takes your order.
-        </p>
-      )}
+      {/* (the foot, one column: what's in reach over the dock, or the seat's or the station's panel) */}
+      <div className="tf-foot">
+        {r && (
+          <button type="button" className="tf-prompt" onClick={() => act('near')}>
+            <kbd>F</kbd>
+            {r.icon && <StationIcon kind={r.icon} />}
+            <span>{r.verb}</span>
+            {r.thing && <span className="tf-prompt-thing">{r.thing}</span>}
+          </button>
+        )}
+        {j && !j.summary && p.mode === 'walk' && <Dock j={j} act={act} near={nearKind} />}
+        {p.mode === 'seat' && p.guest && !modal && <Seat g={p.guest} act={act} pic={pic} />}
+        {p.mode === 'station' && j?.station && <Station st={j.station} act={act} />}
+      </div>
+      {j?.summary && <Summary s={j.summary} act={act} pic={pic} />}
     </div>
   );
 }

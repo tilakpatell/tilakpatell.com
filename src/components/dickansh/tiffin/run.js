@@ -20,7 +20,7 @@
 // createTiffin({ house, scene, camera, detail, renderer, reduced, earn })
 //   → { update(dt, t, walker), holds, view(camera, dt), look(dx, dy),
 //   click(ray) → bool, act(id, value) → bool, back() → bool, peek() → the
-//   HUD's view (./TiffinHud.jsx), dispose }
+//   HUD's view (./TiffinHud.jsx), thumb(dishId) → its picture, dispose }
 // `walker`: the party's (./granbywalk.js), stopped while you're sat or at
 // a station and started again where you get up.
 
@@ -32,6 +32,7 @@ import { createFood } from './food';
 import { dressTiffin } from './props';
 import { createJob } from './job';
 import { createCloseups } from './closeups';
+import { createThumbs } from './thumbs';
 import { paintMenu } from './menuboard';
 import { DISHES, RANKS, billOf, rankOf, unlockedAt } from './menu';
 import { SAVE_KEY, load } from './day';
@@ -76,6 +77,8 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
   const staff = createStaff(scene, { detail });
   const sfx = createSfx();
   const food = createFood();
+  // (the dishes' pictures for the HUD's tickets and menu, each drawn the first time it's asked for)
+  const thumbs = createThumbs(renderer, food);
   const closeups = showing(createCloseups(food));
   let props = null;
   dressTiffin(house, { detail, renderer }).then((p) => (gone ? p.dispose() : (props = p)));
@@ -332,13 +335,11 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
     const mine = me;
     mine.order = { items: items.map((dish) => ({ dish, sides: DISHES[dish]?.sides ?? [] })), drink };
     mine.phase = 'ordered';
-    say('The server is on his way');
     const cook = Math.min(16, 6 + mine.order.items.reduce((a, i) => a + (DISHES[i.dish]?.secs ?? 30), 0) * 0.08);
     visit(mine.seat).then(() => {
       if (mine.gone) return;
       mine.phase = 'cooking';
       mine.wait = cook;
-      say('Order in. The cooks are on it');
       sfx.play('bell', { gain: 0.4 });
       rev++;
     });
@@ -360,7 +361,6 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
     if (left() <= 0.001) {
       me.phase = 'full';
       const mine = me;
-      say('All gone. The server is bringing the bill');
       visit(mine.seat, 0.8).then(() => {
         if (mine.gone) return;
         mine.phase = 'bill';
@@ -374,7 +374,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
     if (!me || (me.phase !== 'bill' && me.phase !== 'eating')) return false;
     const bill = billOf(me.order);
     sfx.play('till', { gain: 0.6 });
-    say(`Paid ₹${bill + tip}${tip ? `, ₹${tip} of it a tip` : ''}. Thank you, come again`);
+    say(`Paid ₹${bill + tip}. Thank you`);
     earn('tiffin');
     clear(me.seat, me.plate);
     me.plate = null;
@@ -397,8 +397,8 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
         bring(mine.seat, mine.order).then((plate) => {
           if (mine.gone) return clear(mine.seat, plate);
           mine.plate = plate;
+          mine.full = left() || 1;
           mine.phase = 'eating';
-          say('Enjoy. Click on anything for a bite');
           rev++;
         });
         rev++;
@@ -471,7 +471,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
       if (id.startsWith('seat:')) return !job.on && sit(Number(id.slice(5)));
       if (id === 'manager') {
         if (job.on) {
-          say(`Day's going. ${job.peek()?.line.length ?? 0} at the window`);
+          say(`Day’s on: ${job.peek()?.line.length ?? 0} at the window`);
           return true;
         }
         job.start();
@@ -504,6 +504,8 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
       }
       return false;
     },
+    // a dish's picture (./thumbs.js), or '' without a renderer
+    thumb: (id) => thumbs.url(id),
     peek() {
       const j = job.peek();
       const save0 = save.get();
@@ -513,7 +515,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
         mode,
         near: mode === 'walk' ? near : null,
         toast: toast && t - toast.at < 4 ? toast.text : null,
-        guest: me && { phase: me.phase, order: me.order, bill: me.order ? billOf(me.order) : 0, left: me.phase === 'eating' ? left() : null },
+        guest: me && { phase: me.phase, order: me.order, bill: me.order ? billOf(me.order) : 0, left: me.phase === 'eating' ? Math.round((left() / (me.full || 1)) * 100) / 100 : null },
         job: j,
         save: { day: save0.day, points: save0.points, rank, rankName: RANKS[rank].name, next: RANKS[rank + 1]?.points ?? null },
       };
@@ -522,6 +524,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
       gone = true;
       job.dispose();
       closeups.dispose();
+      thumbs.dispose();
       props?.dispose();
       sfx.dispose();
       staff.dispose();
