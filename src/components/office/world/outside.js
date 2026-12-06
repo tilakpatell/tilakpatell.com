@@ -5,47 +5,17 @@
 // people go to talk to the camera, and the park's sign at the lot's front.
 // Under a pale, overcast Pennsylvania sky.
 //
-// buildOutside() → { group, dispose }
+// buildOutside(park) → { group, dispose }
 
 import * as THREE from 'three';
 import { merge } from '../kit';
-import { CARS, DUMPSTER, LIGHT_POLES, LOT, PARK_SIGN, TREES, WAREHOUSE } from './layout';
+import { BAY_WIDTH, CARS, DUMPSTER, LIGHT_POLES, LOT, PARK_SIGN, TREES, WAREHOUSE } from './layout';
 import { sharpen } from '../../../lib/three/textures';
 import { makeCars } from './cars';
 import { buildScenery, makeTree } from './scenery';
+import { leafMaterial } from './foliage';
+import { pavement } from './pavement';
 
-function asphaltTex() {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 512;
-  const x = c.getContext('2d');
-  x.fillStyle = '#5d5e5c';
-  x.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 16000; i++) {
-    const g = 70 + Math.random() * 70;
-    x.fillStyle = `rgba(${g},${g},${g - 4},${Math.random() * 0.35})`;
-    x.fillRect(Math.random() * 512, Math.random() * 512, 1.6, 1.6);
-  }
-  x.strokeStyle = 'rgba(30,30,30,0.35)';
-  x.lineWidth = 1.2;
-  for (let i = 0; i < 7; i++) {
-    x.beginPath();
-    let px = Math.random() * 512;
-    let py = Math.random() * 512;
-    x.moveTo(px, py);
-    for (let k = 0; k < 6; k++) {
-      px += (Math.random() - 0.5) * 60;
-      py += (Math.random() - 0.5) * 60;
-      x.lineTo(px, py);
-    }
-    x.stroke();
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  sharpen(t);
-  return t;
-}
 // the park's sign by the road, as it stands outside the set: a charcoal
 // cabinet, the park's name across the top, and a panel for each tenant
 function signTex() {
@@ -127,7 +97,7 @@ function dockTex() {
   return t;
 }
 
-export function buildOutside() {
+export function buildOutside(park) {
   const group = new THREE.Group();
   const own = [];
   const keep = (x) => {
@@ -147,21 +117,20 @@ export function buildOutside() {
   const cz = LOT.z + LOT.d / 2;
 
   // the sky, the tree line on the horizon (./scenery.js), and the land beyond the lot
-  const scenery = buildScenery({ centre: { x: cx, z: cz } });
+  const scenery = buildScenery({ centre: { x: cx, z: cz }, park });
   group.add(scenery.group);
   const grass = mesh(new THREE.PlaneGeometry(300, 300).rotateX(-Math.PI / 2), mat({ color: 0x7c8a5a, roughness: 1 }), cx, -0.02, cz);
   grass.castShadow = false;
 
   // ── the lot ──
-  const at = keep(asphaltTex());
-  at.repeat.set(LOT.w / 6, LOT.d / 6);
-  const lot = mesh(new THREE.PlaneGeometry(LOT.w, LOT.d).rotateX(-Math.PI / 2), mat({ map: at, roughness: 0.92 }), cx, 0.005, cz);
+  const surface = pavement();
+  const lot = mesh(new THREE.PlaneGeometry(LOT.w, LOT.d).rotateX(-Math.PI / 2), surface.material, cx, 0.005, cz);
   lot.castShadow = false;
   {
     // stall lines, in two double rows, and the curbs round the edge
     const lines = [];
-    for (const rowX of [62, 72, 78])
-      for (let z = LOT.z + 2; z <= LOT.z + LOT.d - 2; z += 3.4) lines.push(new THREE.BoxGeometry(5, 0.004, 0.1).translate(rowX, 0.01, z));
+    for (const x of [62, 72, 78])
+      for (let i = -4; i <= 5; i++) lines.push(new THREE.BoxGeometry(5, 0.004, 0.085).translate(x, 0.01, (i - 0.5) * BAY_WIDTH));
     const m = mesh(keep(merge(lines)), mat({ color: 0xf2f0ea, roughness: 0.7 }));
     m.castShadow = false;
     const curbs = [];
@@ -225,6 +194,10 @@ export function buildOutside() {
     group.add(car);
   }
 
+  const trees = TREES.map((_, i) => makeTree(i));
+  const leaves = keep(leafMaterial());
+  keep(leaves.map);
+
   // ── the park's sign: a stone base, the blue panel ──
   {
     const g = new THREE.Group();
@@ -240,8 +213,17 @@ export function buildOutside() {
     const panel = mesh(new THREE.BoxGeometry(3.1, 1.55, 0.18), [frame, frame, frame, frame, face, face], 0, 1.3, 0, g);
     panel.castShadow = true;
     // shrubs round its foot
-    const shrub = mat({ color: 0x4f6b34, roughness: 1 });
-    for (let i = -2; i <= 2; i++) mesh(new THREE.SphereGeometry(0.35, 10, 8), shrub, i * 0.7, 0.25, 0.7, g).scale.set(1, 0.7, 1);
+    for (let i = 0; i < 5; i++) {
+      const crown = trees[i].leaves;
+      crown.computeBoundingBox();
+      const foot = crown.boundingBox.min.y;
+      const bush = new THREE.Mesh(crown, leaves);
+      bush.scale.set(0.24, 0.20, 0.20);
+      bush.position.set((i - 2) * 0.7, 0.02 - foot * bush.scale.y, 0.7);
+      bush.rotation.y = i * 1.7;
+      bush.receiveShadow = true;
+      g.add(bush);
+    }
   }
 
   // ── light poles, trees, the dumpster ──
@@ -255,9 +237,8 @@ export function buildOutside() {
     }
     // the trees, each grown from its own seed
     const bark = mat({ color: 0x55463a, roughness: 0.95 });
-    const leaves = mat({ color: 0xffffff, vertexColors: true, roughness: 0.9 });
     TREES.forEach(([x, z], i) => {
-      const t = makeTree(i);
+      const t = trees[i];
       const turn = i * 1.7;
       for (const [geo, m] of [
         [t.bark, bark],
@@ -274,8 +255,14 @@ export function buildOutside() {
 
   return {
     group,
-    step: scenery.step,
+    step(t) {
+      if (group.visible) {
+        surface.load();
+        scenery.step(t);
+      }
+    },
     dispose() {
+      surface.dispose();
       cars.dispose();
       scenery.dispose();
       for (const o of own) o.dispose?.();

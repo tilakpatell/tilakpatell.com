@@ -8,12 +8,12 @@
 //
 // The blinds are white one-inch mini-blinds, as on the set (photos from the
 // set's tours show them in every outside window, never vertical vanes): real
-// slats, one instanced draw for every window and glass front, open, half
-// raised or shut, and the glass fronts of Michael's office, the conference
+// slats in one instanced draw, or on Low their mip-filtered coverage in
+// one draw (./blindScreens.js). They are open, half raised or shut, and the glass fronts of Michael's office, the conference
 // room and Darryl's tilted open, the conference room's raised to sill
 // height and a half.
 //
-// buildWindows({ windows, panes, T }) → { group, dispose() }
+// buildWindows({ windows, panes, park, T, tier }) → { group, dispose() }
 //   windows  [{ a: {x, z}, b: {x, z}, room: +1 | -1 }] on the outside walls
 //            (room: which side of the wall line the room is, +z or +x being +1)
 //   panes    the glass fronts' runs, [x0, z0, x1, z1]
@@ -21,6 +21,8 @@
 
 import * as THREE from 'three';
 import { rng } from '../../../lib/texture';
+import { blindScreens } from './blindScreens';
+import { HEAD, SILL } from './daylight';
 import { sharpen } from '../../../lib/three/textures';
 
 const GROUND = -4.2; // the lot, two storeys down
@@ -84,6 +86,8 @@ function carsStrip() {
       x.lineTo(x0 + w * 0.88, y0 + h * 0.44);
       x.closePath();
       x.fill();
+      // Advance the seed on both passes so the silhouette fits its car.
+      const back = r() < 0.5;
       if (col('#000') === '#fff') continue;
       // windscreen, lights, grille, plate, bumper
       x.fillStyle = '#2a3440';
@@ -96,7 +100,6 @@ function carsStrip() {
       x.fill();
       x.fillStyle = 'rgba(255,255,255,0.18)';
       x.fillRect(x0 + w * 0.3, y0 + 8, w * 0.12, h * 0.3);
-      const back = r() < 0.5;
       x.fillStyle = back ? '#b3202a' : '#e9e6d8';
       x.fillRect(x0 + 5, y0 + h * 0.52, w * 0.18, 7);
       x.fillRect(x0 + w * 0.82 - 5, y0 + h * 0.52, w * 0.18, 7);
@@ -112,52 +115,6 @@ function carsStrip() {
   return strip(W, H, draw);
 }
 
-// the business park's low buildings and the trees behind them: 90 m of it,
-// 24 m tall, at 11.4 px a metre
-export function parkStrip() {
-  const W = 1024;
-  const H = 272;
-  const m = W / 90;
-  const draw = (x, col) => {
-    const r = rng(7);
-    // trees behind everything: rounded crowns, a few bare ones
-    for (let i = 0; i < 120; i++) {
-      const tx = r() * W;
-      const th = (8 + r() * 12) * m;
-      const tw = (4 + r() * 6) * m;
-      const g = ['#3f5233', '#4c6139', '#38482c', '#5a6a42', '#6e6440'][Math.floor(r() * 5)];
-      x.fillStyle = col('#3a2f25');
-      x.fillRect(tx - 2, H - th * 0.45, 4, th * 0.45);
-      x.fillStyle = col(g);
-      for (let k = 0; k < 5; k++) {
-        x.beginPath();
-        x.ellipse(tx + (r() - 0.5) * tw * 0.6, H - th * 0.55 - r() * th * 0.35, tw * (0.3 + r() * 0.25), th * (0.22 + r() * 0.14), 0, 0, Math.PI * 2);
-        x.fill();
-      }
-    }
-    // the park's buildings: long, low, white and grey, ribbon windows
-    let bx = r() * 60;
-    while (bx < W) {
-      const bw = (18 + r() * 26) * m;
-      const bh = (4.5 + r() * 3) * m;
-      const shade = ['#bdbab2', '#a9a7a0', '#9c9b95', '#b7ad9a'][Math.floor(r() * 4)];
-      x.fillStyle = col(shade);
-      x.fillRect(bx, H - bh, bw, bh);
-      if (col('#000') !== '#fff') {
-        x.fillStyle = '#9a9c9c';
-        x.fillRect(bx, H - bh, bw, 3);
-        x.fillStyle = '#4b5562';
-        for (const f of [0.32, 0.68]) x.fillRect(bx + 6, H - bh * (1 - f) - 5, bw - 12, 9);
-        x.fillStyle = 'rgba(255,255,255,0.25)';
-        for (let k = bx + 10; k < bx + bw - 10; k += 22) x.fillRect(k, H - bh * 0.68 - 5, 2, 9);
-      }
-      bx += bw + (30 + r() * 60) * m;
-    }
-  };
-  draw.bg = '#5b6450';
-  return strip(W, H, draw);
-}
-
 const VIEW_VERT = /* glsl */ `
   varying vec3 vWorld;
   void main() {
@@ -169,7 +126,7 @@ const VIEW_FRAG = /* glsl */ `
   uniform vec3 uN;
   uniform vec3 uT;
   uniform float uGround, uGain, uTime;
-  uniform sampler2D uCars, uCarsMask, uPark, uParkMask;
+  uniform sampler2D uCars, uCarsMask, uPark;
   varying vec3 vWorld;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float noise(vec2 p) {
@@ -210,8 +167,13 @@ const VIEW_FRAG = /* glsl */ `
       float t = 38.0 / vn;
       vec3 h = vWorld + V * t;
       float hy = h.y - uGround;
-      vec2 uv = vec2(dot(h, uT) / 90.0, hy / 24.0);
-      if (hy > 0.0 && hy < 24.0 && texture2D(uParkMask, uv).r > 0.5 && t < best) { col = mix(texture2D(uPark, uv).rgb, haze, 0.12); best = t; }
+      // Each side of the building sees its own quarter of the same skyline.
+      float bearing = atan(uN.x, uN.z) / 6.2831853;
+      vec2 uv = vec2(bearing + dot(h, uT) * (uN.z - uN.x) / 250.0, hy / 14.0);
+      if (hy >= 0.0 && hy < 14.0 && t < best) {
+        vec4 park = texture2D(uPark, uv);
+        if (park.a > 0.01) { col = mix(col, mix(park.rgb, haze, 0.04), park.a); best = t; }
+      }
     }
     // the ground: verge, path, the lot and its lines, grass beyond
     if (V.y < 0.0) {
@@ -262,13 +224,13 @@ const VIEW_FRAG = /* glsl */ `
     #include <colorspace_fragment>
   }`;
 
-export function buildWindows({ windows, panes, T }) {
+export function buildWindows({ windows, panes, park, T, tier = 'high' }) {
   const group = new THREE.Group();
   group.name = 'windows';
   const own = [];
   const keep = (x) => (own.push(x), x);
   const [cars, carsMask] = carsStrip().map(keep);
-  const [park, parkMask] = parkStrip().map(keep);
+
   // one view material for each way a wall faces (uN, out through it)
   const views = new Map();
   const viewFor = (n, t) => {
@@ -278,7 +240,7 @@ export function buildWindows({ windows, panes, T }) {
         k,
         keep(
           new THREE.ShaderMaterial({
-            uniforms: { uN: { value: n.clone() }, uT: { value: t.clone() }, uGround: { value: GROUND }, uGain: { value: 1.32 }, uTime: { value: 0 }, uCars: { value: cars }, uCarsMask: { value: carsMask }, uPark: { value: park }, uParkMask: { value: parkMask } },
+            uniforms: { uN: { value: n.clone() }, uT: { value: t.clone() }, uGround: { value: GROUND }, uGain: { value: 1.32 }, uTime: { value: 0 }, uCars: { value: cars }, uCarsMask: { value: carsMask }, uPark: { value: park } },
             vertexShader: VIEW_VERT,
             fragmentShader: VIEW_FRAG,
           }),
@@ -291,9 +253,22 @@ export function buildWindows({ windows, panes, T }) {
   const sillMat = keep(new THREE.MeshStandardMaterial({ color: 0xece8de, roughness: 0.55 }));
   const vaneMat = keep(new THREE.MeshStandardMaterial({ color: 0xe9e2cf, roughness: 0.8, side: THREE.DoubleSide }));
   const glassParts = [];
-  const vanes = [];
-  const VIEW_H = 1.38;
-  const VIEW_Y = 1.52;
+  const blades = [];
+  const runs = [];
+  function hang(p, bottom, spacing, len, rotY, tilt, wave) {
+    const count = Math.ceil((p[1] - bottom) / spacing);
+    if (count <= 0) return;
+    if (tier === 'low') {
+      runs.push({ p, count, spacing, len, rotY, tilt });
+      return;
+    }
+    for (let i = 0; i < count; i++) {
+      const y = p[1] - spacing * i;
+      blades.push({ p: [p[0], y, p[2]], len, rotY, tilt: wave == null ? tilt : tilt + Math.sin(y * 31 + wave) * 0.03 });
+    }
+  }
+  const VIEW_H = HEAD - SILL;
+  const VIEW_Y = (HEAD + SILL) / 2;
   const add = (geo, m, x, y, z, rotY = 0) => {
     const o = new THREE.Mesh(keep(geo), m);
     o.position.set(x, y, z);
@@ -302,9 +277,7 @@ export function buildWindows({ windows, panes, T }) {
     group.add(o);
     return o;
   };
-  // how the blinds hang in each window, in turn
-  const MODES = ['open', 'half', 'open', 'shut', 'open', 'half', 'open', 'shut', 'half', 'open'];
-  windows.forEach(({ a, b, room }, wi) => {
+  windows.forEach(({ a, b, room, blind }, wi) => {
     const vertical = Math.abs(a.x - b.x) < 1e-6;
     const len = vertical ? Math.abs(b.z - a.z) : Math.abs(b.x - a.x);
     const cx = (a.x + b.x) / 2;
@@ -337,14 +310,14 @@ export function buildWindows({ windows, panes, T }) {
     add(new THREE.BoxGeometry(len, 0.03, 0.04), frameMat, ...at(0, face + 0.02, VIEW_Y - 0.12), rotY).castShadow = false; // the transom
     // the blinds: a headrail, and 2.5 cm slats 2.2 cm apart, tilted open,
     // raised half way, or let down and shut; raised ones stacked under the rail
-    const mode = MODES[wi % MODES.length];
+    const mode = blind;
     add(new THREE.BoxGeometry(len + 0.04, 0.05, 0.07), sillMat, ...at(0, face + 0.07, 2.31), rotY).castShadow = false;
     const top = 2.27;
     const bottom = mode === 'half' ? VIEW_Y + 0.05 : VIEW_Y - VIEW_H / 2 + 0.03;
-    const tilt = mode === 'open' ? 1.05 : mode === 'half' ? 0.7 : 0.12;
+    const tilt = mode === 'open' ? 0.18 : mode === 'half' ? 0.4 : 1.2;
     const rot = vertical ? Math.PI / 2 : 0;
-    for (let y = top - 0.03; y > bottom; y -= 0.022) vanes.push({ p: at(0, face + 0.07, y), len: len - 0.04, rotY: rot, tilt: tilt + Math.sin(y * 31 + wi) * 0.03 });
-    if (mode === 'half') for (let k = 0; k < 14; k++) vanes.push({ p: at(0, face + 0.07, top - 0.02 - k * 0.004), len: len - 0.04, rotY: rot, tilt: 0 });
+    hang(at(0, face + 0.07, top - 0.03), bottom, 0.022, len - 0.04, rot, tilt, wi);
+    if (mode === 'half') hang(at(0, face + 0.07, top - 0.02), top - 0.074, 0.004, len - 0.04, rot, 0);
     add(new THREE.BoxGeometry(len - 0.04, 0.012, 0.03), sillMat, ...at(0, face + 0.07, bottom - 0.01), rotY).castShadow = false; // the bottom rail
   });
   // every pane of glass, one draw
@@ -367,7 +340,6 @@ export function buildWindows({ windows, panes, T }) {
 
   // the glass fronts' slats: 2.5 cm, every 2.2 cm, tilted open; the
   // conference room's raised to a third, Darryl's half closed
-  const slats = [];
   for (const [x0, z0, x1, z1] of panes) {
     const len = Math.hypot(x1 - x0, z1 - z0);
     if (len < 0.3) continue;
@@ -380,8 +352,8 @@ export function buildWindows({ windows, panes, T }) {
     const into = darryl ? 0.07 : -0.07;
     const top = 2.08;
     const bottom = conference ? 1.55 : 0.9;
-    const tilt = darryl ? 0.35 : 0.95;
-    for (let y = top - 0.03; y > bottom; y -= 0.022) slats.push({ x: vertical ? cx + into : cx, z: vertical ? cz : cz + into, y, len: len * 0.97, rotY: vertical ? Math.PI / 2 : 0, tilt });
+    const tilt = darryl ? 0.57 : 0.2;
+    hang([vertical ? cx + into : cx, top - 0.03, vertical ? cz : cz + into], bottom, 0.022, len * 0.97, vertical ? Math.PI / 2 : 0, tilt);
     // the headrail and the bottom rail
     for (const [y, h] of [
       [top + 0.01, 0.035],
@@ -390,28 +362,36 @@ export function buildWindows({ windows, panes, T }) {
       add(new THREE.BoxGeometry(len * 0.98, h, 0.05), sillMat, vertical ? cx + into : cx, y, vertical ? cz : cz + into, vertical ? Math.PI / 2 : 0).castShadow = false;
   }
 
-  // the vanes and the slats, instanced
-  const m4 = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const e = new THREE.Euler();
-  const v = new THREE.Vector3();
-  if (vanes.length) {
-    const geo = keep(new THREE.BoxGeometry(1, 0.0022, 0.025));
-    const inst = new THREE.InstancedMesh(geo, vaneMat, vanes.length);
-    const s = new THREE.Vector3();
-    vanes.forEach((vn, i) => inst.setMatrixAt(i, m4.compose(v.set(...vn.p), q.setFromEuler(e.set(vn.tilt, vn.rotY, 0, 'YXZ')), s.set(vn.len, 1, 1))));
-    inst.castShadow = false; // (a shadow of a thousand slats: the light's from above, through the ceiling)
+  // The stamped aluminium bows across its width. Two strips share a ridge
+  // with smooth normals. The broad side lies level when the blinds are open.
+  if (blades.length) {
+    const sections = new THREE.BufferGeometry();
+    sections.setAttribute('position', new THREE.Float32BufferAttribute([
+      -0.5, 0, -0.0125, 0.5, 0, -0.0125,
+      -0.5, 0.0016, 0, 0.5, 0.0016, 0,
+      -0.5, 0, 0.0125, 0.5, 0, 0.0125,
+    ], 3));
+    sections.setIndex([0, 2, 1, 1, 2, 3, 2, 4, 3, 3, 4, 5]);
+    sections.computeVertexNormals();
+    keep(sections);
+    const m4 = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const v = new THREE.Vector3();
+    const scale = new THREE.Vector3();
+    const inst = keep(new THREE.InstancedMesh(sections, vaneMat, blades.length));
+    blades.forEach((blade, i) => {
+      q.setFromEuler(e.set(blade.tilt, blade.rotY, 0, 'YXZ'));
+      inst.setMatrixAt(i, m4.compose(v.set(...blade.p), q, scale.set(blade.len, 1, 1)));
+    });
     inst.receiveShadow = true;
     group.add(inst);
-  }
-  if (slats.length) {
-    const geo = keep(new THREE.BoxGeometry(1, 0.0022, 0.025));
-    const inst = new THREE.InstancedMesh(geo, vaneMat, slats.length);
-    const s = new THREE.Vector3();
-    slats.forEach((sl, i) => inst.setMatrixAt(i, m4.compose(v.set(sl.x, sl.y, sl.z), q.setFromEuler(e.set(sl.tilt, sl.rotY, 0, 'YXZ')), s.set(sl.len, 1, 1))));
-    inst.castShadow = false;
-    inst.receiveShadow = true;
-    group.add(inst);
+  } else if (runs.length) {
+    const mesh = blindScreens(runs, vaneMat);
+    keep(mesh.geometry);
+    keep(vaneMat.alphaMap);
+    mesh.receiveShadow = true;
+    group.add(mesh);
   }
 
   return {

@@ -203,7 +203,10 @@ export function rockHook(mat, { tier = 'high', scale = 1, stone = false, still =
           float stoneGrain = smoothstep(0.6, 0.2, rockPx * 8.3);
           float grit = noise(vRockObj * uRockScale * 8.3 + 47.0) * stoneGrain;
           vec3 q = vRockObj + 0.3 * vec3(noise(vRockObj * 1.7 + 5.0), noise(vRockObj * 1.7 + 19.0), noise(vRockObj * 1.7 + 37.0));
-          float layer = dot(q, normalize(vec3(0.25, 1.0, 0.15))) * 9.0;
+          // (each layer its own thickness: the axis warped by a slow noise along it, its slope under the
+          // layers' own 9 so they still only climb, so the ledges never read as a map's even contours)
+          float along = dot(q, normalize(vec3(0.25, 1.0, 0.15)));
+          float layer = along * 9.0 + 1.2 * noise(vec3(along * 1.6, 3.0, 17.0)); // (the noise's slope at most 3.75: 1.2 × 1.6 × 3.75 = 7.2 < 9)
           float band = fract(layer);
           float tone = noise(vec3(floor(layer) * 3.1, 7.0, 1.0));
           // (a ledge: a dark line where one layer sits on the next, a pixel wide at least, and the lip

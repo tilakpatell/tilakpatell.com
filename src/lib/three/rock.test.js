@@ -36,6 +36,8 @@ describe('rock', () => {
     expect(shader.fragmentShader).toContain('#define ROCK_STONE');
     expect(shader.fragmentShader).toContain('rockLedge');
     expect(shader.fragmentShader).toContain('rockRift');
+    // (its layers each their own thickness: the axis warped along itself)
+    expect(shader.fragmentShader).toMatch(/float layer = along \* 9\.0 \+ .*noise\(vec3\(along/);
     // (a rock not asked for stone compiles none of it)
     const plain = { uniforms: {}, defines: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
     rockMaterial({ tier: 'mid' }).onBeforeCompile(plain);

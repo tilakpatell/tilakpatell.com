@@ -8,6 +8,11 @@
 // for judging siblings and moons apart.
 //
 //   node scripts/planet-look-sheet.mjs [--count 24] [--seed 1] [--systems 4] [--out lab/planets/looks]
+//     [--tier high|mid|low] [--mode all|rocks|night|canon] [--near radii]
+//   rocks: `count` rock worlds and rocky moons, half each; night: `count` settled living
+//   worlds from their night side; canon: the galaxy's own Endor, Kashyyyk, Dagobah, Tatooine and
+//   grey moon, as their looks are, to show them unchanged. --near: the camera that many radii from
+//   each one's middle (2: its ground close, for a night side's grain). Each tile is also kept as <out>/<n>.png.
 //
 // Through a dev server it starts itself (Vite, port 5197) and Chromium's
 // software GL; writes <out>/discs.png and <out>/index.json. lab/* is
@@ -26,6 +31,10 @@ const COUNT = Number(arg('count', 24));
 const SEED = Number(arg('seed', 1));
 const SYSTEMS = Number(arg('systems', 4));
 const OUT = arg('out', 'lab/planets/looks');
+const TIER = arg('tier', 'high');
+const MODE = arg('mode', 'all');
+const NEAR = Number(arg('near', 0));
+const CANON = ['endor', 'kashyyyk', 'dagobah', 'tatooine', 'moon-grey'];
 const PORT = 5197;
 const LANDABLE = new Set(['rock', 'ice', 'desert', 'forest', 'lava', 'ocean']);
 const COLS = 8;
@@ -47,9 +56,11 @@ try {
   // ── choosing: the contact sheet's draw, then whole systems ──
   const rnd = seeded(SEED);
   const roster = new Set(PLANETS.map((p) => p.id));
+  const { varietyOf } = await vite.ssrLoadModule('/src/lib/space/variety.js');
+  const want = MODE === 'rocks' ? (p) => p.type === 'rock' : MODE === 'night' ? (p) => (p.type === 'forest' || p.type === 'ocean') && varietyOf(planetRowOf(p)).settled : (p) => LANDABLE.has(p.type);
   const rows = [];
   const seen = new Set();
-  for (let tries = 0; rows.length < COUNT && tries < COUNT * 200; tries++) {
+  for (let tries = 0; MODE !== 'canon' && rows.length < COUNT && tries < COUNT * 400; tries++) {
     const sx = Math.floor(rnd() * 61) - 30;
     const sz = Math.floor(rnd() * 61) - 30;
     if ((sx === 0 || sx === 1) && sz === 0) continue;
@@ -58,13 +69,17 @@ try {
     const s = systems[Math.floor(rnd() * systems.length)];
     const p = s.planets[Math.floor(rnd() * s.planets.length)];
     const id = p.id.toLowerCase();
-    if (!LANDABLE.has(p.type) || roster.has(id) || seen.has(id)) continue;
+    if (!want(p) || roster.has(id) || seen.has(id)) continue;
     seen.add(id);
-    rows.push({ row: planetRowOf(p), label: `${p.name} · ${p.type}` });
+    // (rocks: every other one a rocky moon of a planet the draw found)
+    const m = MODE === 'rocks' && rows.length % 2 && p.moons > 0 ? moonsOf(p).find((x) => x.type === 'rocky') : null;
+    if (MODE === 'rocks' && rows.length % 2 && !m) continue;
+    rows.push(m ? { row: moonRowOf(m, p), label: `↳ ${m.name ?? 'moon'} · rocky`, moon: true } : { row: planetRowOf(p), label: `${p.name} · ${p.type}`, night: MODE === 'night' });
   }
+  if (MODE === 'canon') for (const name of CANON) rows.push({ row: null, canon: name, label: `${name} · canon`, moon: name === 'moon-grey' });
   const groups = [];
   const srnd = seeded(SEED + 7);
-  for (let tries = 0; groups.length < SYSTEMS && tries < 400; tries++) {
+  for (let tries = 0; MODE === 'all' && groups.length < SYSTEMS && tries < 400; tries++) {
     const sx = Math.floor(srnd() * 61) - 30;
     const sz = Math.floor(srnd() * 61) - 30;
     const systems = makeSector(UNIVERSE, sx, sz).systems.filter((s) => s.planets.length >= 4 && s.planets.some((p) => p.moons > 0));
@@ -85,7 +100,7 @@ try {
   await page.goto(`http://127.0.0.1:${PORT}/scripts/fixtures/planet-look-sheet.html`);
   await page.waitForFunction(() => window.__LOOKS__?.ready === true, null, { timeout: 120000 });
   const shot = async (item) => {
-    await page.evaluate(({ row, moon }) => window.__LOOKS__.show(row, moon), item);
+    await page.evaluate(({ row, moon, night, canon, tier, near }) => window.__LOOKS__.show(row, moon, { tier, night, canon, near }), { ...item, tier: TIER, near: NEAR });
     return page.screenshot({ type: 'png' });
   };
 
@@ -100,7 +115,9 @@ try {
     for (const [i, it] of items.entries()) {
       const left = (i % COLS) * DISC;
       const top = (row + Math.floor(i / COLS)) * (DISC + CAPTION);
-      tiles.push({ input: await shot(it), left, top }, { input: cap(it.label, it.moon ? '#9ab' : '#ddd'), left, top: top + DISC });
+      const png = await shot(it);
+      writeFileSync(`${out}/${row * COLS + i}.png`, png);
+      tiles.push({ input: png, left, top }, { input: cap(it.label, it.moon ? '#9ab' : '#ddd'), left, top: top + DISC });
     }
     row += Math.ceil(items.length / COLS);
   };

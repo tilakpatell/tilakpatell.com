@@ -66,6 +66,7 @@ import { PULSAR_FRAG } from './supernova';
 import { parts } from './kit';
 import { buildTraffic } from './trafficModels';
 import { sharpen } from '../../lib/three/textures';
+import { smoothRock } from '../../lib/three/stone';
 import { rockHook } from '../../lib/three/rock';
 import { citadelModel } from './citadelModel';
 import { NEBULAE } from './landmarks';
@@ -1071,9 +1072,8 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
         vv.multiplyScalar(kk).multiply(new THREE.Vector3(1, 0.72, 0.86));
         p.setXYZ(i, vv.x, vv.y, vv.z);
       }
-      rock.computeVertexNormals();
     }
-    const mat = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0.02, flatShading: true, envMapIntensity: 0.25 });
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.95, metalness: 0.02, envMapIntensity: 0.25 });
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uTime = uTime;
       sh.vertexShader = sh.vertexShader
@@ -1100,7 +1100,7 @@ mat3 tumble(float id) {
     // (pitted stone, as the belt is, on high and mid: lib/three/rock)
     rockHook(mat, { tier });
     const list = debrisField.rocks;
-    const im = new THREE.InstancedMesh(own(rock), own(mat), list.length);
+    const im = new THREE.InstancedMesh(own(smoothRock(rock)), own(mat), list.length);
     const mm = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const e = new THREE.Euler();

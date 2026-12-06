@@ -5,20 +5,20 @@ import { modesFor } from './modes';
 import { tilesFor } from '../../../lib/bf2017/films';
 
 describe('the mode menu', () => {
-  const html = renderToStaticMarkup(<ModeMenu place="Endor" cards={modesFor('endor')} onPick={() => {}} onDeploy={() => {}} onClose={() => {}} onAsk={() => {}} />);
+  const html = renderToStaticMarkup(<ModeMenu place="Endor" cards={modesFor('endor')} onPick={() => {}} onDeploy={() => {}} onClose={() => {}} />);
   it('shows every card, the live ones to play and the rest with why', () => {
     for (const c of modesFor('endor')) expect(html).toContain(c.name);
     expect(html).toContain('is-live');
     // (a mode the level has and no mission on the site yet: Endor's hero arena, with no rows for it)
-    const soon = renderToStaticMarkup(<ModeMenu place="Endor" cards={modesFor('endor', { missions: { endor: {} } })} onPick={() => {}} onDeploy={() => {}} onClose={() => {}} onAsk={() => {}} />);
+    const soon = renderToStaticMarkup(<ModeMenu place="Endor" cards={modesFor('endor', { missions: { endor: {} } })} onPick={() => {}} onDeploy={() => {}} onClose={() => {}} />);
     expect(soon).toContain('is-soon');
     expect(soon).toContain('the site’s map of it isn’t made yet');
     expect(html).toContain('aria-disabled="true"');
   });
-  it('offers the deploy screen, free roam on Esc and not asking again', () => {
+  it('offers the deploy screen and free roam on Esc, and no ask on landing (it never opens by itself)', () => {
     expect(html).toContain('Deploy as…');
     expect(html).toContain('Free roam');
-    expect(html).toContain('Don’t ask on landing');
+    expect(html).not.toContain('ask on landing');
   });
 });
 
@@ -56,7 +56,7 @@ describe("the mode menu's cards, as the game names them", () => {
 describe("the mode menu, laid out as the game's multiplayer screen", () => {
   // (Hoth's, as it is: bf2-web's engine in the lead tile, free roam the rest)
   const cards = modesFor('hoth');
-  const draw = (list = cards) => renderToStaticMarkup(<ModeMenu place="Hoth" cards={list} onPick={() => {}} onDeploy={() => {}} onClose={() => {}} onAsk={() => {}} />);
+  const draw = (list = cards) => renderToStaticMarkup(<ModeMenu place="Hoth" cards={list} onPick={() => {}} onDeploy={() => {}} onClose={() => {}} />);
   const between = (html, from, to) => html.slice(html.indexOf(from), html.indexOf(to));
   const lead = (html) => between(html, 'class="mode-lead', 'class="mode-grid"');
   const modesIn = (html) => [...html.matchAll(/data-mode="([^"]+)"/g)].map((m) => m[1]);

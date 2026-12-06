@@ -198,7 +198,11 @@ async function visit({ device, mode, route }) {
   const load = async () => {
     await page.goto(`${base}/#${route.path}`, { waitUntil: 'load', timeout: 120000 });
     await page.evaluate(() => document.fonts?.ready).catch(() => {});
-    if (route.threeD) gotUniverse = await page.waitForSelector('canvas', { timeout: device.kind === 'phone' ? 2500 : 60000, state: 'attached' }).then(() => true, () => false);
+    if (route.threeD && device.kind === 'phone') {
+      await page.getByRole('dialog', { name: /needs a bigger screen/i }).waitFor();
+    } else if (route.threeD) {
+      gotUniverse = await page.waitForSelector('canvas', { timeout: 60000, state: 'attached' }).then(() => true, () => false);
+    }
     await wait(page, gotUniverse ? 5000 : 1800);
     atRest = await dialogs(page);
     // (and any page drawing in 3D, the projects' cartridges: its frames hold the keys up too)

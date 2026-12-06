@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
-import { resetHandheld } from '../../../lib/handheld';
 import { CONTROLS } from '../../../lib/video.js';
 import SettingsTab from './SettingsTab';
 import { DEFAULTS } from '../controls';
@@ -11,9 +10,9 @@ const ACTS = [
   { label: 'Rick’s portal gun', note: 'a portal ahead', run: () => {} },
 ];
 const tab = (props = {}) => renderToStaticMarkup(<MemoryRouter><SettingsTab {...props} /></MemoryRouter>);
-const pointer = (coarse, kept = {}, search = '') => vi.stubGlobal('window', {
-  location: { search, hash: '' },
-  screen: coarse ? { width: 390, height: 844 } : { width: 1280, height: 720 },
+const pointer = (coarse, kept = {}) => vi.stubGlobal('window', {
+  location: { search: '', hash: '' },
+  screen: coarse ? { width: 820, height: 1180 } : { width: 1280, height: 720 },
   matchMedia: (q) => ({ matches: /pointer:\s*coarse/.test(q) && coarse, addEventListener() {}, removeEventListener() {} }),
   localStorage: { getItem: (key) => kept[key] ?? null, setItem() {}, removeItem() {} },
 });
@@ -25,10 +24,7 @@ function selected(html, label) {
 }
 
 describe('the flight menu’s Settings tab', () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-    resetHandheld();
-  });
+  afterEach(() => vi.unstubAllGlobals());
 
   it('has what the thumbs gave up on a touch screen: the view and the portal gun, each a button', () => {
     pointer(true);
@@ -36,14 +32,6 @@ describe('the flight menu’s Settings tab', () => {
     expect(html).toContain('In flight');
     expect(html).toContain('Change view');
     expect(html).toContain('Rick’s portal gun');
-  });
-
-  it('explains the phone’s 3D default and the opt-in universe setting', () => {
-    pointer(true);
-    expect(tab()).toContain('Auto keeps a phone’s pages flat');
-    resetHandheld();
-    pointer(true, {}, '?universe=on');
-    expect(tab()).toContain('Auto draws in 3D wherever the browser can');
   });
 
   it('leaves them out with a keyboard, which has their keys, and when there are none', () => {

@@ -146,7 +146,7 @@ import { regenOf, wearAfter } from './ships/repairs';
 import { dockFee, holdWorth, payout } from './market/sinks';
 import { EXPLORE, FOOT_WORDS, HOLD, MARKET, SHIP_NAMES, SIGNS, THINGS } from './words';
 import { GOODS, goodName } from './market/goods';
-import { sweep as scanSweep } from './explore/scan';
+import { createScanner } from './explore/scanner';
 import { PATROL, inspect, labEvery, labStep, patrolScan, portalReady, r2Patch, rangeOf } from './signatures';
 import { dropPod, nearPod, recoverInto } from './signatures/pod';
 import { worthOf } from './explore/values';
@@ -235,6 +235,7 @@ import { readLooks } from '../rickmorty/wardrobe/looks';
 import { BUILT_KINDS, buildTraffic } from './trafficModels';
 import { entrySound, lockSound, shipEngine, wellSound } from './sounds';
 import { AIM, nose } from './targeting';
+import { createFlightPath } from './flightPath';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
 import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, padActive, padAxes, pointBy, pointInput, pointStep, stickInput } from './controls';
 import { readPad } from '../games/pad';
@@ -646,6 +647,7 @@ export async function create(canvas, ctx) {
     prepare: (o) => sendAndWarm(o), dress: (look, o, build) => landing.dress(look, o, build), // (both declared further down)
     keyed: import.meta.env.DEV,
     onSector: (id) => {
+      emit({ type: 'surveyClear' });
       const out = inExpanse(id) && id !== 'E:0,0';
       const charted = out ? chartSector(id) : null; // (charted whatever is said)
       // (the law's word on crossing the line, wantedNote's, and where a black hole threw you, stay up; the sector
@@ -756,18 +758,13 @@ export async function create(canvas, ctx) {
     const n = props.record.chart(cube, worthOf('sector', area.d, area.richness));
     return n ? EXPLORE.charted(id, n) : null;
   };
+  const scanner = createScanner({ emit: (event) => emit(event), note: (text, seconds) => {
+    state.note = { text, until: wall() + seconds };
+    ctx.invalidate();
+  } });
   const scan = () => {
-    if (!props.record || !state.ship || onFoot()) return;
-    const every = state.core?.scanEvery ?? 8;
-    const wait = (state.scanAt ?? -Infinity) + every - state.clock;
-    if (wait > 0) {
-      state.note = { text: EXPLORE.charging(wait), until: wall() + 1.5 };
-      return;
-    }
-    state.scanAt = state.clock;
-    const r = scanSweep({ sectors: expanse.sectors().values(), at: [state.ship.x, state.ship.y, state.ship.z], reach: state.core?.scanReach ?? 10000, t: state.spaceT, record: props.record, rowAt, areaOf });
-    state.note = { text: EXPLORE.scanned(r), until: wall() + 3.5 };
-    emit({ type: 'scan', reach: state.core?.scanReach ?? 10000, every, ...r });
+    if (!flying() || onFoot() || props.frozen || props.charting || state.view === 'map' || state.crash || state.jump || state.dive) return false;
+    return scanner.pulse({ ship: state.ship, core: state.core, record: props.record, loaded: expanse.sectors, t: state.spaceT, rowAt, areaOf });
   };
   // a busy market's docking fee (market/sinks.js), said after whatever the dock said already
   const chargeDock = (id) => {
@@ -784,6 +781,7 @@ export async function create(canvas, ctx) {
     const research = tradeOf(stationId).type === 'research';
     const n = Math.round((props.record.payOut() * (research ? 1.5 : 1)) / EARN.data.credits);
     const got = wallet.earn('data', n);
+    emit({ type: 'surveyClear' });
     if (got.credits) state.note = { text: EXPLORE.paid(got.credits), until: wall() + 4 };
   };
   // what mining and salvage break loose, gathered with the ship into the crew's hold (the market's:
@@ -2007,6 +2005,7 @@ export async function create(canvas, ctx) {
       return true;
     },
   });
+  emit({ type: 'scannerReady' });
   emit({ type: 'hopRoute', active: false }); // the HUD can outlive a rebuilt scene
 
   // ── The ship ──
@@ -3066,6 +3065,7 @@ export async function create(canvas, ctx) {
   // its markup; the distances in the nav map's measure, ship-lengths, so
   // the two agree: nav.js)
   const frame = createFrame();
+  const flightPath = createFlightPath();
   const flightHud = createFlightHud({ distText }); // (the map's units, as the galaxy's: one unit for both)
   const hudIn = { on: false, gun: false, foot: false, ship: null, hot: false, hit: false, kill: false, static: false, rect: null, tanHalf: 1, h: 1, lock: null, lockName: '', lockText: null, bracket: undefined, lead: null, life: AIM.life, cands: [], mates: null, to: null, goal: null, navMin: 34, navMax: 260 };
   const toIn = { id: null, name: '', at: null }; // (the pilot flown to, among the mates' arrows)
@@ -3124,6 +3124,7 @@ export async function create(canvas, ctx) {
     v.on = on;
     // (the gun line: not while it flies itself)
     v.gun = !state.auto;
+    v.course = on && v.gun && !state.jump && !powers.mods.ghost ? flightPath.read(s, solidsNow, state.clock, notHeld) : null;
     v.foot = false;
     v.ship = s;
     v.hot = state.hot;
@@ -5651,9 +5652,9 @@ export async function create(canvas, ctx) {
     const dustWant = !reduced && flying() && !onFoot() && state.view !== 'map' ? 0.35 + 0.65 * clamp01(Math.abs(state.ship.speed) / SHIP.cruise) : 0;
     dustAmount += (dustWant - dustAmount) * clamp01(dt * 3);
     dust.update(camLocal, dustAmount, drawnAt);
-    belt.update(t);
-    rim.update(t);
+    belt.update(t, viewProj);
     rim.group.visible = Math.hypot(camLocal.x, camLocal.z) > RIM.inner * 0.6; // (from deep inside the map its rocks are under a pixel: not drawn)
+    rim.update(t, viewProj);
     // the cockpit over the world, once the camera's in the seat
     const showCab = Boolean(cab && cab.kind === state.kind && flying() && !onFoot() && seat.inside && !state.crash && blinkLook(state.cabB).shown);
     if (showCab) cabFrame(dt, t);
@@ -6159,6 +6160,7 @@ export async function create(canvas, ctx) {
   // (the ship's own model is prepare's to wait for, a while from here at
   // most: shipBy, below; nothing in ready waits on the network)
   const shipBy = performance.now() + 10000;
+  expanse.warmLattice();
   const ready = Promise.all([warm(scene, camera, scene, steps.shaders), post.composer ? precompilePasses(renderer, post.composer, camera) : null, post.precompileFinish(camera)]).then(() => {
     // made: out of the scene (so nothing walks them each frame), and the
     // ships on to the fleet, ready to fly (the first of each kind isn't
@@ -6633,6 +6635,7 @@ export async function create(canvas, ctx) {
       return false;
     },
     stopHops,
+    scan,
     // the nav map's: off to a place by a drive (travel above; false if it can't go)
     travel(id, drive) {
       return travel(id, drive);
@@ -6694,6 +6697,7 @@ export async function create(canvas, ctx) {
     },
     dispose() {
       disposed = true;
+      scanner.dispose();
       releaseWorlds();
       state.pending = null; // a destination lookup may finish after the scene is gone
       first.dispose(); // (it saves first)

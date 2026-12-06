@@ -35,6 +35,27 @@ describe('a scan pulse', () => {
     expect(record.isScanned([9, 0, 9], 0)).toBe(false);
   });
 
+  it('gives the next unscanned system in the local sector, then counts a finished survey once', () => {
+    const systems = Array.from({ length: 65 }, (_, i) => ({ id: `E:2,1:${i}`, name: `Star ${i}`, i, at: [o[0] + i * 100, o[1], o[2]] }));
+    const sectors = [{ ...sector, systems }];
+    const record = createRecord();
+    let updates = 0;
+    record.on(() => updates++);
+    const args = { sectors, at: o, reach: 3100, record, areaOf: area };
+    expect(sweep(args).survey).toMatchObject({ scanned: 32, total: 65, next: { id: 'E:2,1:32', name: 'Star 32' } });
+    expect(updates).toBe(1);
+    const final = sweep({ ...args, reach: Infinity });
+    expect(final.survey).toMatchObject({ scanned: 65, total: 65, next: null, bank: record.data });
+    expect(final.surveyed).toBe(1);
+    expect(sweep({ ...args, reach: Infinity }).paid).toBe(0);
+    expect(updates).toBe(2);
+  });
+
+  it('can still pay into a record that only implements the original scan operations', () => {
+    const record = { scanSystem: () => 1, scanThing: () => 2, survey: () => 0 };
+    expect(sweep({ sectors: [sector], at: o, reach: 10000, record })).toMatchObject({ systems: 1, things: 1, paid: 3, survey: null });
+  });
+
   it('does nothing with no record or no ship', () => {
     expect(sweep({ sectors: [sector], at: null, reach: 1, record: createRecord() })).toEqual({ systems: 0, things: 0, surveyed: 0, paid: 0 });
   });

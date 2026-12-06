@@ -12,7 +12,11 @@ import SpeechCard from './SpeechCard';
 import DosaShift from './dosa/DosaShift';
 import { SAI, SPEECH, embedSai, songOf } from './partymusic';
 import PartyHud from './PartyHud';
+import { useWalkOnline } from './useWalkOnline';
 import PartyWall from './PartyWall';
+import { FINALE, massAfter, massFire } from './mass';
+import { MELA } from './melaplan';
+import { PARTY_PLACES, placeIdOf } from './ways';
 
 import './hero.css';
 import './party.css';
@@ -31,10 +35,19 @@ import './party.css';
 // the party keeps its beat (./beatclock.js).
 //
 // The live dosa stall's shift is ./dosa/DosaShift.jsx, opened from the rail.
+// The mass meter (./mass.js) fills with everything set off and, full, sets
+// off the finale under FULL MASS. Where you are at the party is kept here,
+// so the menu and the rail agree on it, and the party's achievements are
+// earned here: the entry watched through, on foot, every place been to, the
+// meter filled, the mela found.
 //
-// <HeroEntry ref view mode cue walking onEarn /> — ref.current.start(skip) starts
+// <HeroEntry ref view mode cue walking exhibits onEarn onMenu menu /> — ref.current.start(skip) starts
 // the entry from a click (the browser lets sound start only in one);
-// `walking`: on foot round the party (the scene's 'partywalk').
+// ref.current.open(what, arg) opens something of the party's from the
+// world's menu: 'dosa', 'walk' (on foot) or 'go' (arg: one of ./ways.js's
+// PARTY_PLACES); `walking`: on foot round the party (the scene's
+// 'partywalk'); `exhibits`: the museum as opened, which names the party's
+// room (./useWalkOnline.js); `onMenu()` opens the world's menu, `menu`: it's open.
 
 const W = 1280;
 const H = 720;
@@ -68,7 +81,16 @@ const SPECKS = Array.from({ length: 70 }, (_, i) => {
   return { x: Math.cos(a) * r, y: Math.sin(a) * r - 10, d: (i % 7) * 0.04, hue: (i * 47) % 360, s: 4 + (i % 4) * 2 };
 });
 
-export default function HeroEntry({ ref, view, mode, cue, walking = false, onEarn }) {
+export default function HeroEntry({ ref, view, mode, cue, walking = false, exhibits = null, onEarn, onMenu, menu = false }) {
+  // (everyone else on foot at the party, while you are and you're online)
+  const players = useWalkOnline({
+    exhibits,
+    at: 'granby',
+    up: mode === 'party' && walking,
+    where: () => view.current?.party.where() ?? null,
+    draw: (rows) => view.current?.party.others(rows),
+    who: () => view.current?.party.who() ?? null,
+  });
   const beat = useRef(null);
   const reel = useRef(false); // the real entry is still to play, or playing (./HeroReel.jsx): the music waits for it
   const [music, setMusic] = useState(null);
@@ -102,7 +124,75 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, onEar
     view.current?.hero(skip);
     if (skip && soundOn()) setMusic((m) => m ?? 'sai');
   };
-  useImperativeHandle(ref, () => ({ start }));
+  // where the party's camera is (one of PARTY_PLACES, or 'party'), and every place been to, for 'rounds'
+  const [here, setHere] = useState('party');
+  const been = useRef(new Set());
+  const earned = useRef(onEarn);
+  earned.current = onEarn;
+  const visit = (id) => {
+    if (!id) return;
+    if (id === 'mela') earned.current?.('mela');
+    been.current.add(id);
+    if (PARTY_PLACES.every(([p]) => been.current.has(p))) earned.current?.('rounds');
+  };
+  const go = (id) => {
+    setHere(id);
+    visit(id);
+    view.current?.party.go(id);
+  };
+  // on foot: from under the mela's arch if that's where the camera was, else inside the gate
+  const walkTo = (on, from = here) => view.current?.party.walk(on, on && from === 'mela' ? MELA.start : undefined);
+  const open = (what, arg) => {
+    if (what === 'dosa') setDosa(true);
+    else if (what === 'walk') walkTo(true);
+    else if (what === 'go') go(arg);
+  };
+  useImperativeHandle(ref, () => ({ start, open }));
+  useEffect(() => {
+    if (mode !== 'party') setHere('party');
+  }, [mode]);
+  useEffect(() => {
+    if (walking) onEarn?.('afoot');
+  }, [walking, onEarn]);
+  useEffect(() => {
+    if (phase === 'reveal') earned.current?.('entry');
+  }, [phase]);
+
+  // the mass meter: filled by what's set off (more on a drop), drained a little at a time, drawn through its ref
+  const meter = useRef(null);
+  const mass = useRef(0);
+  const [full, setFull] = useState(0);
+  useEffect(() => {
+    if (mode !== 'party') return undefined;
+    const t = setInterval(() => {
+      mass.current = massAfter(mass.current, 0.2);
+      meter.current?.style.setProperty('--mass', mass.current.toFixed(3));
+    }, 200);
+    return () => clearInterval(t);
+  }, [mode]);
+  const finale = useRef([]);
+  useEffect(() => () => finale.current.forEach(clearTimeout), []);
+  const fired = (what) => {
+    if (full) return; // (the finale's own set-offs don't fill it again)
+    const r = massFire(mass.current, what, { drop: view.current?.party.beat()?.section === 'drop' });
+    mass.current = r.level;
+    meter.current?.style.setProperty('--mass', r.level.toFixed(3));
+    if (!r.full) return;
+    setFull((n) => n + 1);
+    earned.current?.('mass');
+    hype();
+    finale.current = FINALE.map(([w, after]) =>
+      setTimeout(() => {
+        view.current?.party.fire(w);
+        if (w === 'glitter') setGlitter((g) => g + 1);
+      }, after * 1000),
+    );
+  };
+  useEffect(() => {
+    if (!full) return undefined;
+    const t = setTimeout(() => setFull(0), 2800);
+    return () => clearTimeout(t);
+  }, [full]);
 
   // a drum for each second of the count; at the boom, the drop and the music
   useEffect(() => {
@@ -232,12 +322,12 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, onEar
         e.preventDefault();
         return;
       }
-      if (!partying) return;
+      if (!partying || menu) return; // (the world's menu, open over the party, has its own Esc)
       if (interval) setIntervalOn(false);
       else if (dosa) setDosa(false);
       else if (watching) closeVideo();
       else if (mode === 'hero') view.current?.party.skip();
-      else if (walking) view.current?.party.walk(false);
+      else if (walking) walkTo(false);
       else view.current?.leave();
       e.preventDefault();
     };
@@ -364,8 +454,15 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, onEar
           walk
           walking={walking}
           calm={calm}
-          onAct={(what) => {
-            if (what === 'walk') view.current?.party.walk(!walking);
+          players={players}
+          here={here}
+          onGo={go}
+          onAt={(name) => visit(placeIdOf(name))}
+          meter={meter}
+          onAct={(what, arg) => {
+            if (what === 'walk') walkTo(!walking, arg);
+            else if (what === 'fired') fired(arg);
+            else if (what === 'menu') onMenu?.();
             else if (what === 'glitter') setGlitter((g) => g + 1);
             else if (what === 'hype') hype();
             else if (what === 'interval') setIntervalOn(true);
@@ -434,6 +531,13 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, onEar
             </header>
             <iframe className="px-watch-frame" src={embedFor(VIDEOS.birthday, { origin })} title="Eepsitha and Eekansh’s 16th birthday, by Ossum Events and Entertainments" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
           </div>
+        </div>
+      )}
+
+      {full > 0 && mode === 'party' && (
+        <div key={`full-${full}`} className="px-full" role="status">
+          <strong>Full mass</strong>
+          <small lang="te">ఫుల్ మాస్</small>
         </div>
       )}
 

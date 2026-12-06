@@ -14,7 +14,8 @@
 //   strobe, the flashes dimmed), ready, dispose }
 // `beat`: the music's clock (./beatclock.js clockAt): the floor, the crowd,
 // the hero, the beams and the rave (./herorave.js) all move on it
-// `fire`: 'confetti', 'glitter', 'fireworks', 'boom', 'poppers', 'flashmob'
+// `fire`: 'confetti', 'glitter', 'fireworks', 'boom', 'poppers', 'flashmob',
+//   'rockets' (bursts high over the lawn, and over the mela: ./granbymela.js)
 
 import * as THREE from 'three';
 import { ARCH_SWAG, PARTY_VIEW } from './hero';
@@ -22,7 +23,9 @@ import { createKit, cutout, neonSign, paint } from './herokit';
 import { GATE_Z, MANSION, buildMansion, garland, lamp } from './mansion';
 import { dressFacade } from './mansionfacade';
 import * as P from './heroprops';
+import { DRUMMER, TROUPE, guestOf } from './herodress';
 import { createFolk } from './herofolk';
+import { createPartyMeshy, meshyPlan } from './heromeshy';
 import { createHeroBody } from './herobody';
 import { createHeroFigure } from './herofigure';
 import { crownHero } from './herolabel';
@@ -36,6 +39,7 @@ import { THRONE, buildThrone } from './herothrone';
 import { buildRave } from './herorave';
 import { buildElephants } from './heroelephants';
 import { buildDesi } from './herodesi';
+import { buildMela } from './granbymela';
 import { BPM } from './hero';
 
 export const FLOOR = { x: 0, z: 8, w: 18, d: 16 };
@@ -343,11 +347,16 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const add = (r) => (rows.push({ y: onFloor(r.x, r.z) ? FLOOR_TOP : 0, ...r }), rows.length - 1);
   // (he's drawn in his own look, ./herobody.js; his row keeps his place and his dance)
   const HERO = add({ x: 0, z: 28, face: Math.PI, kind: 'walk', seed: 0.5, scale: 0, blob: 1.1 });
-  // the flag dancers either side of the carpet, as on the night: white and red, a big white flag each
-  for (let z = CARPET_END + 2; z < GATE_Z - 2; z += 3.4) for (const side of [-1, 1]) add({ x: side * 3.3, z: z + (side > 0 ? 1.7 : 0), face: side > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'wave', seed: z * 0.7 + side, shirt: 0xd8203a, legs: 0xf6f1e8, hold: 'flag' });
-  // his backup dancers, in two rows behind him, all on the same beat
+  // the flag dancers either side of the carpet, as on the night: white lehengas worked in gold, a red
+  // band at the hem, red blouses and sheer white veils, a big white flag each (./herodress.js TROUPE)
+  // (on every tier but low, the pairs nearest the gate, the drummers at the gate and a few more are Meshy's people: ./heromeshy.js)
+  const flagZs = [];
+  for (let z = CARPET_END + 2; z < GATE_Z - 2; z += 3.4) flagZs.push(z);
+  const meshy = meshyPlan({ detail, dais: DAIS, flagZs, gate: GATE_Z });
+  for (const z of flagZs.filter((z) => !meshy.flags.includes(z))) for (const side of [-1, 1]) add({ x: side * 3.3, z: z + (side > 0 ? 1.7 : 0), face: side > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'wave', seed: z * 0.7 + side, hold: 'flag', ...TROUPE });
+  // his backup dancers, in two rows behind him, all on the same beat: the same troupe, as on the night's stage
   const backup = [];
-  for (let i = 0; i < 8; i++) backup.push(add({ x: DAIS.x + (i % 4) * 2.2 - 3.3, z: DAIS.z - 2.6 - Math.floor(i / 4) * 2, face: 0, kind: 'bolly', seed: 4, shirt: 0xe8b23a, legs: 0xf2ede2 }));
+  for (let i = 0; i < 8; i++) backup.push(add({ x: DAIS.x + (i % 4) * 2.2 - 3.3, z: DAIS.z - 2.6 - Math.floor(i / 4) * 2, face: 0, kind: 'bolly', seed: 4, ...TROUPE }));
   // the floor, packed: as many as fit a stride apart (so a walker still gets through), clear of
   // his throne's step, his dancers, the tower and the lane he walks in by
   const KINDS = ['disco', 'bolly', 'thumka', 'theenmaar', 'disco', 'uncle', 'bhangra', 'pushpa'];
@@ -359,6 +368,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     !(Math.abs(x - DAIS.x) < 4.6 && z > DAIS.z - 5.4 && z < DAIS.z - 1.6) && // his dancers
     !(Math.abs(x - DAIS.x) < THRONE.tower.w / 2 + 0.5 && Math.abs(z - THRONE.tower.z) < 1) && // the tower
     !(Math.abs(x) < 1.7 && z > DAIS.z) && // his lane in
+    meshy.spots.every((m) => Math.hypot(x - m.x, z - m.z) > 1.1) && // Meshy's people
     kept.every(([a, b]) => Math.hypot(x - a, z - b) > 1.2);
   for (let i = 0; i < 4000 && crowd.length < want; i++) {
     const x = FLOOR.x + (hash(i * 2 + 1) - 0.5) * (FLOOR.w - 1.2);
@@ -366,9 +376,9 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     if (!clear(x, z)) continue;
     kept.push([x, z]);
     const k = crowd.length;
-    crowd.push(add({ x, z, face: Math.atan2(DAIS.x - x, DAIS.z - z) + (hash(i + 0.5) - 0.5) * 0.9, kind: pick(KINDS, k), seed: k * 1.7 + 3 }));
+    crowd.push(add({ x, z, face: Math.atan2(DAIS.x - x, DAIS.z - z) + (hash(i + 0.5) - 0.5) * 0.9, kind: pick(KINDS, k), seed: k * 1.7 + 3, ...guestOf(k) }));
   }
-  add({ x: 5, z: 3, face: -0.5, kind: 'uncle', seed: 9, shirt: 0xf2ede2, legs: 0xf2ede2, belly: true, hair: 0x9a9a9a });
+  add({ x: 5, z: 3, face: -0.5, kind: 'uncle', seed: 9, dress: 'kurta', shirt: 0xf3e6c8, legs: 0xf3ede0, belly: true, hair: 0x9a9a9a });
   add({ x: -5.5, z: 14.5, face: 2.6, kind: 'pushpa', seed: 2, shirt: 0x2a4fa8, legs: 0x3a2f28 });
   add({ x: -7, z: GATE_Z - 5, face: 0.4, kind: 'pushpa', seed: 3, shirt: 0xc81e2c, legs: 0x1c2233 });
   // the dancers on the stage, and the marble ones
@@ -387,20 +397,23 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const baraat = [];
   const tigers = low ? 2 : 4;
   const theen = low ? 3 : 6;
-  for (let i = 0; i < 2; i++) baraat.push(add({ x: 0, z: 0, y: 0, kind: 'dhol', seed: 5 + i, hold: 'dhol', shirt: 0xf2ede2, legs: 0xf2ede2 }));
+  for (let i = 0; i < 2; i++) baraat.push(add({ x: 0, z: 0, y: 0, kind: 'dhol', seed: 5 + i, hold: 'dhol', ...DRUMMER }));
+  // and a pair at the gate, drumming everyone in, as the night opened
+  if (!meshy.drums) for (const side of [-1, 1]) add({ x: side * 4.8, z: GATE_Z - 2.2, face: side > 0 ? -Math.PI / 2 - 0.5 : Math.PI / 2 + 0.5, kind: 'dhol', seed: 8 + side, hold: 'dhol', ...DRUMMER });
   for (let i = 0; i < tigers; i++) baraat.push(add({ x: 0, z: 0, y: 0, kind: 'tiger', seed: 11 + i * 2.3, tiger: true }));
   for (let i = 0; i < theen; i++) baraat.push(add({ x: 0, z: 0, y: 0, kind: 'theenmaar', seed: 23 + i * 1.9, towel: true, shirt: pick([0xc81e2c, 0x1f6f5c, 0xe8b23a, 0x2a4fa8], i), legs: 0xf2ede2 }));
   food.people.forEach((p, i) => add({ seed: 40 + i, ...p }));
   for (const s of [-1, 1]) add({ x: coupleAt[0] + s * 0.32, z: coupleAt[1], face: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'slow', seed: 2, shirt: s > 0 ? 0xc81e2c : 0x101010 });
   for (const s of [-1, 1]) add({ x: s * 0.32, z: MANSION.front + 3, y: 5.75, face: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'slow', seed: 3, shirt: s > 0 ? 0xff3fa4 : 0xf2ede2 });
   add({ x: proposal.at.x - 1.4, z: proposal.at.z + 0.4, y: 0.62, face: 0, kind: 'wave', seed: 1, hold: 'mic', shirt: 0x7a2f8f });
-  for (let i = 0; i < (low ? 3 : 6); i++) add({ x: -34 + (i % 3) * 2.2 - 2.2, z: -28 + Math.floor(i / 3) * 2.4 - 1.2, y: 0.4, face: i, kind: pick(['bhangra', 'disco', 'thumka'], i), seed: 20 + i });
+  for (let i = 0; i < (low ? 3 : 6); i++) add({ x: -34 + (i % 3) * 2.2 - 2.2, z: -28 + Math.floor(i / 3) * 2.4 - 1.2, y: 0.4, face: i, kind: pick(['bhangra', 'disco', 'thumka'], i), seed: 20 + i, ...guestOf(200 + i) });
   for (let i = 0; i < (low ? 4 : 10); i++) {
     const s = i % 2 ? 1 : -1;
-    add({ x: s * (11.5 + (i % 3)), z: -14 + Math.floor(i / 2) * 2.5, face: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: pick(['wave', 'slow', 'disco'], i), seed: 30 + i });
+    add({ x: s * (11.5 + (i % 3)), z: -14 + Math.floor(i / 2) * 2.5, face: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: pick(['wave', 'slow', 'disco'], i), seed: 30 + i, ...guestOf(300 + i) });
   }
   const folk = createFolk(rows, { coarse: low });
   scene.add(folk.group);
+  const meshyPeople = createPartyMeshy({ scene, spots: meshy.spots, ground: (x, z) => (onFloor(x, z) ? FLOOR_TOP : 0) });
   // the hero: Meshy's model of him (./herofigure.js), the hand-made one until it's in
   const hero = createHeroBody();
   scene.add(hero.group);
@@ -419,6 +432,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   // the decorated elephants that walk in beside him, and the festival's dressing (his cut-out, the bulls, the torans, the lanterns)
   const elephants = move(buildElephants(scene, { detail, fx: fxOf }));
   const desi = move(buildDesi(kit, scene, { detail, fx: fxOf }));
+  const mela = move(buildMela(kit, scene, { detail, fx: fxOf })); // (the fair at the end of the street: ./granbymela.js)
   const fountains = [];
   for (let z = CARPET_END + 0.5; z < GATE_Z - 1; z += 3) for (const s of [-1, 1]) fountains.push([s * 2.4, 0.1, z]);
   for (const [x, z] of [[-9.6, 0], [9.6, 0], [-9.6, 16.2], [9.6, 16.2], [-10.6, -6.5], [10.6, -6.5], [-10.6, -19.5], [10.6, -19.5]]) fountains.push([x, 0.1, z]);
@@ -441,6 +455,8 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   fxOf(makeFx({ count: n(1800), kind: 'fireworks', shape: 'sparkle', size: 0.5, from: () => [0, 16, MANSION.front - 12], color: () => 0xffffff, additive: true, box: [36, 16, 14], life: 2.8, rate: 9, groups: 6, glow: 2.2, seed: 11 }));
   const glitter = fxOf(makeFx({ count: n(1200), kind: 'burst', shape: 'sparkle', size: 0.28, from: () => [DAIS.x, 1.6, DAIS.z], color: (i) => (i % 2 ? 0xffd86a : 0xe0e8ff), dir: [0, 1, 0], additive: true, rate: 11, life: 4.5, glow: 2.5, seed: 12 }));
   const poppers = [0, 1, 2].map((k) => fxOf(makeFx({ count: n(400), kind: 'burst', shape: 'confetti', size: 0.2, from: () => [0, 0, 0], color: (i) => pick(CONFETTI, i + k * 2), dir: [0, 1, 0.2], rate: 9, life: 3.5, seed: 13 + k })));
+  // (the rockets the rail sets off: over the lawn here, and over the mela too)
+  const rockets = [0, 1, 2].map((k) => fxOf(makeFx({ count: n(300), kind: 'burst', shape: 'sparkle', size: 0.55, from: () => [0, 0, 0], color: (i) => pick(CONFETTI, i + k), dir: [0, 0.15, 0], additive: true, rate: 11, life: 3, glow: 2.4, seed: 44 + k })));
   const blast = fxOf(makeFx({ count: n(1000), kind: 'burst', shape: 'glow', size: 1.1, from: () => [0, 0, 0], color: (i) => (i % 3 ? 0xff7a1e : 0xffd23a), dir: [0, 1, 0], additive: true, rate: 12, life: 1.8, glow: 3, seed: 16 }));
   fxOf(makeFx({ count: n(80), kind: 'rise', shape: 'glow', size: 0.5, from: () => [food.tawa.x, food.tawa.y, food.tawa.z], color: () => 0x8a8a8a, box: [0.4, 2.2, 0.4], rate: 0.8, glow: 0.4, seed: 17 }));
   fxOf(makeFx({ count: n(30), kind: 'rise', shape: 'glow', size: 0.32, from: () => [food.urn.x, food.urn.y, food.urn.z], color: () => 0x9a9a9a, box: [0.15, 1.2, 0.15], rate: 0.6, glow: 0.3, seed: 18 }));
@@ -498,6 +514,12 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       shock.position.set(x, 0.3, z);
       shock.userData.at = at;
     } else if (what === 'flashmob') mob = 12;
+    else if (what === 'rockets')
+      rockets.forEach((r, k) => {
+        r.points.position.set((Math.random() - 0.5) * 60, 26 + Math.random() * 10, 8 + (Math.random() - 0.5) * 40);
+        r.fire(at + k * 0.5);
+      });
+    mela.fire(what, at);
   };
 
   const head = new THREE.Vector3();
@@ -627,6 +649,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     const ahead = (heroLook.x - me.x) * Math.sin(me.face ?? 0) + (heroLook.z - me.z) * Math.cos(me.face ?? 0);
     me.look = ahead > 0.5 ? heroLook : null;
     figure.update(me, t, dt);
+    meshyPeople.update(dt, beat);
     // the beams sweep, the searchlights cross
     beamTime.value = t;
     // (the stage's beams snap to a new place on every beat, crossing on the off ones; the searchlights swing harder in a drop)
@@ -675,6 +698,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       food: { target: new THREE.Vector3(-30.5, 1.6, 25), dist: 8.5, yaw: Math.PI / 2 - 0.3, pitch: 0.2 },
       romance: { target: new THREE.Vector3(proposal.at.x, 2.4, proposal.at.z), dist: 16, yaw: 0.2, pitch: 0.18 },
       rain: { target: new THREE.Vector3(-36, 2.4, -22), dist: 20, yaw: 1.0, pitch: 0.22 },
+      mela: mela.spot,
     },
     portal: mansion.portal,
     portalAt: mansion.portalAt,
@@ -693,6 +717,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     },
     dispose() {
       folk.dispose();
+      meshyPeople.dispose();
       hero.dispose();
       figure.dispose();
       king.dispose();
@@ -705,6 +730,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       rave.dispose();
       elephants.dispose();
       desi.dispose();
+      mela.dispose();
       kit.dispose();
       scene.traverse((o) => {
         if (o.isInstancedMesh) o.dispose();

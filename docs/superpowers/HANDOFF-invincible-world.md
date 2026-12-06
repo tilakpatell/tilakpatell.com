@@ -18,7 +18,7 @@ The plan’s tasks 2 to 14, as written there; done for each is its boxes ticked 
 
 From Task 7: Immortal taking a blow for a civilian; a rim for Mark in the hall (his contrast there is 0.084); Robot’s drones drawing the foes’ bolts (the mark is on the compass, the bolts are his).
 
-Still open from part 2: Eve’s ghost on the line at her best time and Allen flying the race home; the Flaxans’ portal closing as episode 5’s second wave goes down (it should stay open until he flies through it); the bank model’s own lettering reads GDA; phone frame rate on hardware.
+Still open from part 2: Eve’s ghost on the line at her best time and Allen flying the race home; the Flaxans’ portal closing as episode 5’s second wave goes down (it should stay open until he flies through it); the bank model’s own lettering reads GDA; frame rate on a supported low-tier device.
 
 ## Checking it
 

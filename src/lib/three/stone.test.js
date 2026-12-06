@@ -8,9 +8,9 @@ const box = (g) => {
 };
 
 describe('a rock to be flown up to', () => {
-  it('has facets small enough to read as stone: 320 faces at detail 3, 1,280 at 7', () => {
-    expect(stone(7, { detail: 3 }).attributes.position.count / 3).toBe(320);
-    expect(stone(7, { detail: 7 }).attributes.position.count / 3).toBe(1280);
+  it('keeps 320 triangles in a field mesh and 1,280 in a close rock', () => {
+    expect(stone(7, { detail: 3 }).index.count / 3).toBe(320);
+    expect(stone(7, { detail: 7 }).index.count / 3).toBe(1280);
     expect(rock(7).attributes.position.count / 3).toBe(80);
   });
 
