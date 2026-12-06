@@ -21,7 +21,7 @@ describe('the hold’s manifest', () => {
     expect(m.used).toBe(7);
     expect(m.rows.map((r) => r.id)).toEqual(['iron', 'alloys', 'patches', 'relics-pure']);
     expect(m.rows[0]).toMatchObject({ n: 3, worth: 36, makes: ['Alloys'], story: 'Mined 2 sectors out, in Ship graveyard', use: null });
-    expect(m.rows[1].makes).toEqual(['Hull patches']);
+    expect(m.rows[1].makes).toEqual(['Hull patches', 'Hull plating', 'Control boards']);
     expect(m.rows[2]).toMatchObject({ use: 'patch', makes: [] });
     expect(m.rows[3].look).toMatchObject({ grade: 'Pure', familyName: 'Rare' });
     expect(m.families.map((f) => [f.family, f.n])).toEqual([['raw', 3], ['refined', 2], ['made', 1], ['rare', 1]]);

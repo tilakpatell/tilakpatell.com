@@ -26,6 +26,7 @@ import { PAINTS } from './paint';
 import { WEAPONS, burstOf, rackOf } from './weaponTable';
 import { BUILD_SLOTS, modulesFor } from './shipyard/parts';
 import { WHO } from './standing';
+import { goodName } from './market/goods';
 
 // Prices by how much an item does, as a share added on to the ship as it
 // comes (a booster's 0.25 more boost is about 400): the smallest band at or
@@ -151,14 +152,19 @@ export function priceOf(keyOrId) {
 // the rares a ship's Mk IV and Mk V need (ships/tiers.js's RARE_OF), with
 // where they're found: the market's goods (lane 2) are named the same
 const RARE_NAME = { exotic: 'exotic matter', voidcrystal: 'void crystal', relics: 'relics', silk: 'nebula silk' };
-export const GOOD_NAME = Object.freeze(
-  Object.fromEntries(
-    Object.entries(RARE_NAME).flatMap(([id, name]) => [
-      [id, `${name} (found 10 or more sectors out)`],
-      [`${id}-pure`, `pure ${name} (found 25 or more sectors out)`],
-    ]),
-  ),
-);
+// and the parts a Mk III to Mk V takes (ships/tiers.js's PART_OF), made at a station's works
+const PART_NAME = { plating: 'hull plating', coils: 'drive coils', boards: 'control boards' };
+// (where each comes from, said after its name)
+const GOOD_WHERE = Object.freeze({
+  ...Object.fromEntries(Object.keys(RARE_NAME).flatMap((id) => [[id, '(found 10 or more sectors out)'], [`${id}-pure`, '(found 25 or more sectors out)']])),
+  ...Object.fromEntries(Object.keys(PART_NAME).map((id) => [id, '(made at a station’s works)'])),
+});
+export const GOOD_NAME = Object.freeze({
+  ...Object.fromEntries(Object.entries(RARE_NAME).flatMap(([id, name]) => [[id, `${name} ${GOOD_WHERE[id]}`], [`${id}-pure`, `pure ${name} ${GOOD_WHERE[`${id}-pure`]}`]])),
+  ...Object.fromEntries(Object.entries(PART_NAME).map(([id, name]) => [id, `${name} ${GOOD_WHERE[id]}`])),
+});
+// a lock's goods for their count: '2 void crystals (found …)', '1 drive coil (made …)' (market/goods.js's goodName)
+const bringOf = (id, n) => (Object.hasOwn(GOOD_WHERE, id) ? `${n} ${goodName(id, n).toLowerCase()} ${GOOD_WHERE[id]}` : `${n} of what it needs`);
 
 // what being at each standing level is, as the start of a sentence
 const STANDING_VERB = { trusted: 'be trusted by', hero: 'be a hero to', friend: 'be a friend to', suspect: 'be a suspect to', wanted: 'be wanted by', feared: 'be feared by' };
@@ -181,7 +187,7 @@ function needSentences(needs) {
   }
   if (needs.skill) out.push(`take “${SKILL_NODES[needs.skill] ?? 'its node'}” in the skill tree`);
   if (needs.owns) out.push('fit the tier before it');
-  for (const [id, n] of Object.entries(needs.goods ?? {})) out.push(`bring ${n} ${GOOD_NAME[id] ?? 'of what it needs'}`);
+  for (const [id, n] of Object.entries(needs.goods ?? {})) out.push(`bring ${bringOf(id, n)}`);
   return out;
 }
 
