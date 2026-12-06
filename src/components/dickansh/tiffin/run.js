@@ -12,7 +12,8 @@
 // - ask the manager for a job: a day in the kitchen, Papa's way (./job.js),
 //   at each station in a close-up, the HUD's controls on what's in front
 //   of you (./closeups.js draws it, the station's view(); ./stations the
-//   rules).
+//   rules); or start straight in as the Owner, every dish and decor open
+//   (act 'owner', ./day.js asOwner).
 //
 // Sat down or at a station the house has the camera (`holds`): the walk is
 // stood still and the camera eases to the seat's eye or over the station.
@@ -34,8 +35,8 @@ import { createJob } from './job';
 import { createCloseups } from './closeups';
 import { createThumbs } from './thumbs';
 import { paintMenu } from './menuboard';
-import { DISHES, RANKS, billOf, rankOf, unlockedAt } from './menu';
-import { SAVE_KEY, load } from './day';
+import { DISHES, LAST_RANK, RANKS, billOf, rankOf, unlockedAt } from './menu';
+import { SAVE_KEY, asOwner, load } from './day';
 import { FLOOR, NODES, SEATS, STATIONS, TIFFIN, inside, nearTo, route } from './plan';
 import { WALK, blocked } from '../granbyplan';
 
@@ -474,6 +475,15 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
           say(`Day’s on: ${job.peek()?.line.length ?? 0} at the window`);
           return true;
         }
+        job.start();
+        rev++;
+        return true;
+      }
+      // the day worked as the Owner, everything open (the save keeps it)
+      if (id === 'owner') {
+        if (job.on || mode !== 'walk') return false;
+        save.set(asOwner(save.get()));
+        decor(LAST_RANK);
         job.start();
         rev++;
         return true;

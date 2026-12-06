@@ -51,6 +51,9 @@ describe('the HUD’s cues', () => {
     expect(gauge({ type: 'wait', value: 0.5, target: [0.45, 0.6] }, 'cook')).toMatchObject({ kind: 'brown', inBand: true });
     expect(gauge({ type: 'wait', value: 0.2, target: [0.6, 0.8] }, 'steam')).toMatchObject({ kind: 'time' });
     expect(gauge({ type: 'tap', value: 0, options: [] })).toBe(null);
+    expect(gauge({ type: 'cut', value: 0.3, marks: [0.5], cuts: [] }, 'cut')).toBe(null);
+    expect(stepWord('cut')).toBe('Cut');
+    expect(stepWord('stuff')).toBe('Stuff');
     expect(gauge({ type: 'circle', value: 0.3 })).toMatchObject({ kind: 'level', inBand: false });
   });
 

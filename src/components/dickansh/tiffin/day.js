@@ -17,11 +17,13 @@
 //   halves), tip (₹), points, bill (₹), walked, notes }. results: each
 //   station's score for the ticket (0–100, or a station's score() whole),
 //   one an item cooked, its plating and the drink.
+// asOwner(save) → the save with the Owner's points (at least), so the next
+//   day is worked as the Owner, every dish and every piece of decor open.
 // endDay(save, rated) → { save (the next day's), rankUp, rank, unlocked:
 //   { dishes, decor } (what the day's rank-up opened), grade ('S'–'D'),
 //   summary: { guests, served, walked, stars, tips, points } }.
 
-import { DISHES, RANKS, SIDES, billOf, dishesFor, rankOf } from './menu';
+import { DISHES, LAST_RANK, RANKS, SIDES, billOf, dishesFor, rankOf } from './menu';
 import { rng, shuffle } from './stations/kit';
 import { nameOf } from '../names';
 
@@ -211,6 +213,11 @@ const GRADE_AT = [
   ['B', 3],
   ['C', 2],
 ];
+
+export function asOwner(save) {
+  const s = load(save);
+  return { ...s, points: Math.max(s.points, RANKS[LAST_RANK].points) };
+}
 
 export function endDay(save, rated = []) {
   const s = load(save);

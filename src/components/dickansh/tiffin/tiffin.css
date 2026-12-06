@@ -147,6 +147,9 @@
   cursor: pointer;
 }
 .tf-prompt .tf-ic { color: var(--tf-gold); font-size: 1.35rem; }
+.tf-reach { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.tf-owner { padding-left: 0.9rem; border-color: var(--tf-gold); background: linear-gradient(180deg, rgb(70 40 10 / 0.95), rgb(40 20 8 / 0.95)); }
+.tf-owner svg { color: var(--tf-gold); font-size: 1.25rem; }
 .tf-prompt-thing { color: var(--tf-muted); font-weight: 600; }
 .tf-prompt-thing::before { content: '· '; }
 .tf-prompt:hover { background: var(--tf-glass-hi); }
@@ -317,6 +320,22 @@
 .tf-count-dots li { width: 14px; height: 14px; border: 2px solid var(--tf-muted); border-radius: 50%; }
 .tf-count-dots li[data-on] { border-color: var(--tf-leaf); background: var(--tf-leaf); }
 .tf-count-dots li[data-over] { border-color: var(--tf-chilli); background: var(--tf-chilli); }
+/* the board, as a strip: dashed where to cut, a line where you did, the knife riding over it */
+.tf-cut { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.7rem; }
+.tf-cut-board {
+  position: relative;
+  width: min(340px, 70vw);
+  height: 48px;
+  border: 1px solid #6a4424;
+  border-radius: 8px;
+  background: repeating-linear-gradient(90deg, #b9824a 0 14px, #b07a44 14px 26px);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tf-cut-mark { position: absolute; top: 5px; bottom: 5px; width: 0; border-left: 3px dashed #2a1406; transform: translateX(-1.5px); }
+.tf-cut-mark[data-hit] { border-left-color: var(--tf-leaf); border-left-style: solid; opacity: 0.85; }
+.tf-cut-at { position: absolute; top: 2px; bottom: 2px; width: 2px; background: #fff6e6; box-shadow: 0 0 6px #fff; transform: translateX(-1px); }
+.tf-cut-knife { position: absolute; top: -22px; color: var(--tf-ink); font-size: 1.7rem; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.6)); transform: translateX(-50%) rotate(-90deg); pointer-events: none; }
 .tf-recipe { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem; margin: 0; padding: 0; counter-reset: r; list-style: none; }
 .tf-recipe li { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.5rem 0.15rem 0.2rem; border: 1px solid var(--tf-line); border-radius: 999px; color: var(--tf-muted); font-size: 0.8rem; font-weight: 700; }
 .tf-recipe li .tf-swatch { width: 16px; height: 16px; border-width: 1.5px; }

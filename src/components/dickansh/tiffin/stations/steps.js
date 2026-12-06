@@ -10,7 +10,8 @@
 //   itself (browning, steaming): stop it in the window. pickStep: tap the
 //   right options on, none other. countStep: tap one option a number of
 //   times. chooseStep: one tap, one answer. orderStep: tap options in the
-//   right order.
+//   right order. cutStep: a knife sweeps to and fro over the board; cut on
+//   each mark.
 
 import { GOLDEN, TONE_NOTE, TURN, bandNote, bandScore, clamp01, mean, mid, tone } from './kit';
 
@@ -197,5 +198,54 @@ export function orderStep({ id, label, hint, options, want, get, set, weight = 1
       return { v: mean(marks), note };
     },
     ideal: (s) => ({ taps: [want[get(s).length]].filter(Boolean) }),
+  };
+}
+
+// the knife sweeps to and fro over the board (0–1, `speed` a second) and
+// each cut lands where it is: one on each of the `marks` (evenly along the
+// board, or as given), then it's done. A cut counts for the nearest mark it
+// is within `slack` of; a mark missed or cut twice costs. The knife and the
+// cuts are kept on the state (s.knife, s.cuts, s.marks) for the close-up.
+export function cutStep({ id, label, hint, marks = 4, speed = 0.55, slack = 0.09, weight = 1, what = null, low = 'Uneven cuts', high = 'Cut it twice' }) {
+  const at = Array.isArray(marks) ? [...marks] : Array.from({ length: marks }, (_, i) => 0.15 + (0.7 * (i + 0.5)) / marks);
+  let dir = 1;
+  const hit = (s) => at.map((m) => s.cuts.filter((c) => Math.abs(c - m) <= slack).reduce((best, c) => Math.min(best, Math.abs(c - m)), Infinity));
+  const open = (s) => at.filter((m, i) => hit(s)[i] === Infinity);
+  return {
+    id,
+    weight,
+    start(s) {
+      s.knife = 0;
+      s.cuts = [];
+      s.marks = at;
+      s.board = what;
+      dir = 1;
+    },
+    controls: (s) => ({ type: 'cut', label, hint, value: clamp01(s.knife ?? 0), marks: at, cuts: [...(s.cuts ?? [])], want: at.length, got: (s.cuts ?? []).length, next: 'Done' }),
+    act(s, type) {
+      if (type === 'next') return true;
+      if (type !== 'cut') return null;
+      s.cuts = [...s.cuts, s.knife];
+      return open(s).length === 0 || s.cuts.length >= at.length + 3;
+    },
+    tick(s, dt) {
+      let k = s.knife + dir * speed * dt;
+      if (k > 1) [k, dir] = [2 - k, -1];
+      if (k < 0) [k, dir] = [-k, 1];
+      s.knife = clamp01(k);
+      return false;
+    },
+    score(s) {
+      const near = hit(s).map((d) => (d === Infinity ? 0 : clamp01(1 - (d / slack) * 0.6)));
+      const extra = Math.max(0, s.cuts.length - at.length);
+      const v = clamp01(mean(near) - extra * 0.1);
+      return { v, note: v >= 0.9 ? null : extra ? high : low };
+    },
+    // (the open mark the knife is nearest)
+    ideal: (s) => {
+      const left = open(s);
+      if (!left.length) return {};
+      return { at: left.reduce((a, m) => (Math.abs(m - s.knife) < Math.abs(a - s.knife) ? m : a), left[0]) };
+    },
   };
 }
