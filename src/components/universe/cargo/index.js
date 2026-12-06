@@ -17,17 +17,22 @@
 //   wreck(at, key): a ship shot down sheds what dropOf(key) says, round where it went
 //   gauge(show): the gauge written now, for the hold changed outside a step (a fight's aid used from
 //     the menu, market/aids.js), so it says the new count at once
+//   jettison(ship) → the line said: the cheapest lot no contract wants, spilt behind the ship (jettison.js);
 //   loose() → pieces loose; warm(prepare): its shaders made (the scene's warm, once it has one); debug: { drift, spill(goods, at), draws() }, dispose() }
 //   market(), crew(), room(): thunks; sectors() → the loaded sectors; work(target, from) → the line
 //   said for a press at a target (things/index.js's work); gauge() → the gauge's element or null;
 //   burst(at, out): the scene's puff where a press breaks something loose
 
 import { THING_KINDS, thingRow } from '../../expanse/shared/gen';
+import { soundOn } from '../../../lib/audio';
 import { goodName } from '../market/goods';
+import { CARGO } from '../words';
 import { actionOf } from '../things/rules';
 import { createDriftDraw } from './draw';
 import { DRIFT, createDrift } from './drift';
 import { gaugeOf } from './gauge';
+import { pickLot, why } from './jettison';
+import { createCargoSound } from './sound';
 import { ROCKS, fieldRocksAt, rayHit } from './rocks';
 import { createWork, dropOf } from './work';
 
@@ -39,7 +44,8 @@ const MINED = new Set(THING_KINDS.map((k, i) => (actionOf(k.kind)?.verb === 'min
 export function createCargo({ group, prepare = null, tier = 'mid', market, crew, room, areaOf, sectors, work, gauge = () => null, burst = null }) {
   const drift = createDrift();
   const draw = createDriftDraw(group, { prepare, tier });
-  const kit = createWork({ market, crew, room, areaOf, spill: (o) => (burst?.(o.at, o.toward), o.rocky && draw.chip({ at: o.at, out: o.toward, size: o.size }), drift.spill(o)) });
+  const sound = createCargoSound({ on: soundOn });
+  const kit = createWork({ market, crew, room, areaOf, spill: (o) => (burst?.(o.at, o.toward), o.rocky && draw.chip({ at: o.at, out: o.toward, size: o.size }), sound.play('loose', clock), drift.spill(o)) });
   let drawn = false;
   let dusty = false; // (something drawn last frame: one more update hides it)
   let last = null;
@@ -101,6 +107,7 @@ export function createCargo({ group, prepare = null, tier = 'mid', market, crew,
     el.hidden = !g.show;
     if (!g.show) return;
     el.dataset.level = g.level;
+    el.toggleAttribute('data-goods', hold.used > 0); // (its Jettison shows with something to jettison)
     el.style.setProperty('--fill', g.fill.toFixed(3));
     const count = el.querySelector('.universe-cargo-count');
     const line = el.querySelector('.universe-cargo-line');
@@ -121,7 +128,15 @@ export function createCargo({ group, prepare = null, tier = 'mid', market, crew,
       if (band && ship) draw.dust(ship, band.r), (dusty = true);
       else if (dusty) draw.dust(null), (dusty = false);
       if (drift.count) {
-        drift.step(dt, ship, { accept, pull });
+        const r = drift.step(dt, ship, { accept, pull });
+        // (the sounds of it: the beam taking a piece, a piece aboard, the hold refusing one; cues.js spaces them)
+        for (const p of drift.pieces)
+          if (p.held && !p.heard) {
+            p.heard = true;
+            sound.play('tractor', clock);
+          }
+        if (r.taken.length) sound.play('aboard', clock);
+        if (r.refused) sound.play('full', clock);
         draw.update(drift.pieces, t, ship);
         drawn = true;
       } else if (drawn) {
@@ -164,6 +179,28 @@ export function createCargo({ group, prepare = null, tier = 'mid', market, crew,
       }
       return { at: h.point, normal: h.normal, size: Math.min(1.2, h.r * 0.05), broke };
     },
+    // jettison in flight: the cheapest lot not promised to a contract (jettison.js), out of the hold with
+    // where it came from, spilt behind the ship as pieces it won't take back till it's been away from them;
+    // ship: { x, y, z, heading }. → the line to say
+    jettison(ship) {
+      const m = market();
+      const c = crew();
+      if (!m || !c || !ship) return null;
+      const hold = m.hold(c, room());
+      const jobs = m.jobs?.() ?? [];
+      const lot = pickLot(hold.lots, jobs);
+      if (!lot) return why(hold.lots, jobs) === 'contract' ? CARGO.dumpContract : CARGO.dumpNone;
+      const out = hold.remove(lot.good, lot.n);
+      const n = out.reduce((k, l) => k + l.n, 0);
+      if (!n) return CARGO.dumpNone;
+      // (behind: the way the nose isn't, a little below, so it's seen going)
+      const back = [Math.sin(ship.heading ?? 0), -0.15, Math.cos(ship.heading ?? 0)];
+      const at = [ship.x + back[0] * 0.5, ship.y + back[1] * 0.5, ship.z + back[2] * 0.5];
+      for (const l of out) drift.spill({ at, goods: [{ good: l.good, n: l.n }], from: l.from, seed: `dump:${clock}:${l.good}`, toward: back, speed: DRIFT.spill * 1.2, cast: true });
+      sound.play('dump', clock);
+      gaugeT = 0; // (the gauge says it at once)
+      return CARGO.dumped(n, goodName(lot.good, n).toLowerCase());
+    },
     wreck(at, key) {
       const goods = dropOf(key);
       if (!goods.length || !at) return;
@@ -177,6 +214,7 @@ export function createCargo({ group, prepare = null, tier = 'mid', market, crew,
     loose: () => drift.count,
     warm: (prepare) => draw.warm(prepare),
     debug: {
+      cues: () => sound.counts(),
       drift,
       spill: (goods, at, toward = null) => drift.spill({ at, goods, seed: `debug:${drift.count}:${at.join(',')}`, toward }),
       draws: () => draw.draws(),

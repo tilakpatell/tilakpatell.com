@@ -347,6 +347,11 @@ export const CARGO = {
   ore: 'Ore',
   ice: 'Ice',
   salvage: 'Salvage',
+  // jettison in flight (cargo/jettison.js): the gauge's button, its key, what went
+  dump: 'Jettison',
+  dumped: (n, name) => `Jettisoned ${n} ${name}: it drifts behind you. Fly back through it to take it again.`,
+  dumpNone: 'Nothing aboard to jettison.',
+  dumpContract: 'Only contract cargo aboard: it stays.',
   // a shot rock that's given all it will for now, said once a rock
   spent: 'That rock’s given all it will for now.',
 };
