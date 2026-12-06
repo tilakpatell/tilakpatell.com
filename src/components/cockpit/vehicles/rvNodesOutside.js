@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PointsNodeMaterial } from 'three/webgpu';
 import { attribute, mix, texture, uniform, uv, vec3, vec4 } from 'three/tsl';
+import { creased, grain } from '../../../lib/three/grain';
 import { glowSprite, glowTexture, planarUV, rng } from '../kitNodes';
 import { sky as starField } from '../spaceNodes';
 import { EYE, GROUND_TILE, LANE, LINE_TILE, ROAD_TILE, ROAD_W, ROAD_Y, SKY_U, SUN_BEARING, SUN_EL, TAU, V3 } from './rvNodesKit';
@@ -186,8 +187,8 @@ export function buildOutside({ outside, std, small, rich, photo, dirt, asphalt, 
     [-1600, 1700, 520, 170],
     [500, 2700, 720, 190],
   ].map(([x, z, radius, height]) => mesaGeometry(r, { radius, height }).translate(x, ROAD_Y - 2, z));
-  const mesaM = hazy(std({ map: rock.color, vertexColors: true, roughness: 1, flatShading: true }), haze, 'mesa');
-  const mesas = new THREE.Mesh(mergeGeometries(mesaParts), mesaM);
+  const mesaM = hazy(grain(std({ map: rock.color, vertexColors: true, roughness: 1 }), 'stone', { repeat: 4, tier: small ? 'low' : 'high' }), haze, 'mesa');
+  const mesas = new THREE.Mesh(creased(mergeGeometries(mesaParts)), mesaM);
   mesaParts.forEach((g) => g.dispose());
   world.add(mesas);
 

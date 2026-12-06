@@ -79,7 +79,7 @@ export const AMON_HEN = {
     room.add(lake);
     const sky = new THREE.Mesh(new THREE.PlaneGeometry(W + 80, 26), new THREE.MeshBasicMaterial({ color: 0x9ec4e0, fog: false }));
     sky.position.set(0, 9, Z(0) - 22);
-    const hill = new THREE.Mesh(new THREE.ConeGeometry(9, 11, 9), new THREE.MeshStandardMaterial({ color: 0x55684a, roughness: 1, flatShading: true }));
+    const hill = new THREE.Mesh(new THREE.ConeGeometry(9, 11, 32), new THREE.MeshStandardMaterial({ color: 0x55684a, roughness: 1 }));
     hill.position.set(-5, 4.5, Z(0) - 16);
     const seat = new THREE.Mesh(B(0.9, 0.7, 0.7), new THREE.MeshStandardMaterial({ color: 0xb8b4a8, roughness: 0.9 }));
     seat.position.set(-5, 10.2, Z(0) - 16);

@@ -145,8 +145,8 @@ function cliffGeo(seed = 1) {
   let geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setIndex(idx);
-  // faceted, its facets' edges softened a little; each face's own slope
-  // kept for the moss
+  // shaded round with a hint of each face's own slope (the house style:
+  // stone, not facets); each face's own slope kept for the moss
   geo.computeVertexNormals();
   geo = geo.toNonIndexed();
   const flat = geo.clone();
@@ -154,9 +154,9 @@ function cliffGeo(seed = 1) {
   const sn = geo.attributes.normal;
   const fn = flat.attributes.normal;
   for (let k = 0; k < sn.count; k++) {
-    const nx = sn.getX(k) * 0.4 + fn.getX(k) * 0.6;
-    const ny = sn.getY(k) * 0.4 + fn.getY(k) * 0.6;
-    const nz = sn.getZ(k) * 0.4 + fn.getZ(k) * 0.6;
+    const nx = sn.getX(k) * 0.85 + fn.getX(k) * 0.15;
+    const ny = sn.getY(k) * 0.85 + fn.getY(k) * 0.15;
+    const nz = sn.getZ(k) * 0.85 + fn.getZ(k) * 0.15;
     const l = Math.hypot(nx, ny, nz) || 1;
     sn.setXYZ(k, nx / l, ny / l, nz / l);
   }

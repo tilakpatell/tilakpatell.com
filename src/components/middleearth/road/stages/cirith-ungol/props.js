@@ -13,6 +13,7 @@
 
 import * as THREE from 'three';
 import { rockGeo, webGeo } from '../../../towns/cirithungol/props';
+import { creased } from '../../../../../lib/three/grain';
 import { C, merged, mergeStatics, part } from '../parts';
 import { wearParts } from '../../partsWear';
 
@@ -30,7 +31,7 @@ export function buildProps({ K, road, heightAt, tier = 'high' }) {
   const group = new THREE.Group();
   group.name = 'cirith-ungol:props';
   const low = tier === 'low';
-  const material = wearParts(road.material({ vertexColors: true, flatShading: true }), { tier });
+  const material = wearParts(road.material({ vertexColors: true }), { tier });
   const { mats } = K;
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
@@ -112,7 +113,7 @@ export function buildProps({ K, road, heightAt, tier = 'high' }) {
     for (let c = 0; c < 4; c++) {
       const a = 0.2 + Math.PI / 4 + (c * Math.PI) / 2;
       const r = w * 0.66;
-      t.push(part(new THREE.ConeGeometry(0.5 + i * 0.05, 4 - i * 0.4, 4), black, { at: [tx + Math.sin(a) * r, y + h + 1.4, tz + Math.cos(a) * r], yaw: a, pitch: 0.28 }));
+      t.push(part(creased(new THREE.ConeGeometry(0.5 + i * 0.05, 4 - i * 0.4, 4)), black, { at: [tx + Math.sin(a) * r, y + h + 1.4, tz + Math.cos(a) * r], yaw: a, pitch: 0.28 }));
     }
     return y + h;
   }, ty);
@@ -133,7 +134,7 @@ export function buildProps({ K, road, heightAt, tier = 'high' }) {
     w.push(part(new THREE.BoxGeometry(1.1, 1.6, 1), C(0x2e2a28), { at: [x, y + 2, GATE.z] }));
     for (let k = 0; k < 3; k++) {
       const a = (k / 3) * Math.PI * 2 + (s < 0 ? Math.PI / 2 : -Math.PI / 2);
-      w.push(part(new THREE.SphereGeometry(0.32, 6, 5), C(0x2e2a28), { at: [x + Math.sin(a) * 0.3, y + 3.1, GATE.z + Math.cos(a) * 0.3] }));
+      w.push(part(new THREE.SphereGeometry(0.32, 14, 10), C(0x2e2a28), { at: [x + Math.sin(a) * 0.3, y + 3.1, GATE.z + Math.cos(a) * 0.3] }));
       eyes.push(part(new THREE.SphereGeometry(0.07, 5, 4), C(0xffffff), { at: [x + Math.sin(a) * 0.58, y + 3.15, GATE.z + Math.cos(a) * 0.58] }));
     }
   }

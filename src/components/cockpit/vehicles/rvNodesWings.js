@@ -170,6 +170,7 @@ export function chaserOf(model) {
 // while the RV pulls away (all worked out from the moment, so a jump or a
 // skip shows them where they'd be). One instanced mesh.
 export function crystals(n) {
+  // faceted: a crystal, cut planes and all
   const geo = new THREE.OctahedronGeometry(0.11, 0).scale(0.7, 1.5, 0.7);
   const mat = new MeshStandardNodeMaterial({ color: 0x8fdcff, emissive: 0x2a9cff, emissiveIntensity: 1.4, roughness: 0.15, metalness: 0.1, toneMapped: false });
   const mesh = new THREE.InstancedMesh(geo, mat, n);

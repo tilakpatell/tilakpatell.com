@@ -113,6 +113,7 @@ export function createChallenges(scene, world, vfx) {
   const chopper = newsChopper();
   chopper.group.visible = false;
   group.add(chopper.group);
+  // faceted: a marker gem over the emergency, drawn unlit as a glow
   const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(1.4, 0), new THREE.MeshBasicMaterial({ color: hot(0xff3b30, 3), toneMapped: false }));
   beacon.visible = false;
   group.add(beacon);

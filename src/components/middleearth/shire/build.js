@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { canvasTexture } from '../../../lib/three/canvasTexture';
+import { rounded } from '../../../lib/three/grain';
 import { clamp01, fbm, makeCanvas, makeNoise, mix, paintPixels, ramp, smooth } from '../../../lib/paint';
 import { STANCE, TROT, WALK, createStride, createTracker, ease, gaitOffsets, legSwing } from '../creatures';
 
@@ -919,7 +920,7 @@ function flowerBed(bk, K, x, y, z, w, d, seed = 1, palette = BLOOMS, density = 1
     bk.add(K.mats.foliage, blob(0.13 + r() * 0.05, { detail: 1, amp: 0.3, freq: 3, seed: seed + i }), { p: [px, y + 0.03, pz], s: [1.1, 0.8, 1], uv: 4, color: foliageColor(px, y - 0.05, pz, 0.2, seed + i) });
   }
   for (let i = 0; i < n * 2; i++) {
-    bk.add(K.mats.foliage, new THREE.OctahedronGeometry(0.04 + r() * 0.02, 0), { p: [x + (r() - 0.5) * w, y + 0.1 + r() * 0.08, z + (r() - 0.5) * d], uv: 6, color: palette[Math.floor(r() * palette.length)] });
+    bk.add(K.mats.foliage, rounded(new THREE.OctahedronGeometry(0.04 + r() * 0.02, 1)), { p: [x + (r() - 0.5) * w, y + 0.1 + r() * 0.08, z + (r() - 0.5) * d], uv: 6, color: palette[Math.floor(r() * palette.length)] });
   }
 }
 
@@ -937,7 +938,7 @@ function bush(bk, K, x, y, z, rad, seed = 1, flowers = 0) {
     const up = 0.2 + r() * 0.7;
     const px = x + Math.cos(a) * rad * Math.sqrt(1 - up * up) * 1.02;
     const pz = z + Math.sin(a) * rad * Math.sqrt(1 - up * up) * 1.02;
-    bk.add(K.mats.foliage, new THREE.OctahedronGeometry(0.05 + r() * 0.025, 0), { p: [px, y + rad * 0.6 + up * rad * 0.9, pz], uv: 6, color: BLOOMS[(seed + i) % BLOOMS.length] });
+    bk.add(K.mats.foliage, rounded(new THREE.OctahedronGeometry(0.05 + r() * 0.025, 1)), { p: [px, y + rad * 0.6 + up * rad * 0.9, pz], uv: 6, color: BLOOMS[(seed + i) % BLOOMS.length] });
   }
 }
 
@@ -1221,7 +1222,7 @@ function hole(K, { R = 4, door = 0x2e6b3a, doorD = 1.8, seed = 1, windows, grand
     const c = Math.cos(t);
     const x = (A + 0.18) * Math.sign(c) * Math.pow(Math.abs(c), 2 / ARCH);
     const y = (Hf + 0.14) * Math.pow(Math.sin(t), 2 / ARCH) + 0.12 + r() * 0.06;
-    bk.add(mats.foliage, new THREE.OctahedronGeometry(0.05 + r() * 0.02, 0), { p: [x, y, cut + 0.36 + r() * 0.1], uv: 6, color: BLOOMS[(i + seed) % BLOOMS.length] });
+    bk.add(mats.foliage, rounded(new THREE.OctahedronGeometry(0.05 + r() * 0.02, 1)), { p: [x, y, cut + 0.36 + r() * 0.1], uv: 6, color: BLOOMS[(i + seed) % BLOOMS.length] });
   }
 
   // the door's oak frame, its lining and the hall's dark behind it

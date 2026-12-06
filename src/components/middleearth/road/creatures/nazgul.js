@@ -30,7 +30,7 @@ const robe = (h, hem) =>
       [hem * 0.22, h * 0.96],
       [0.01, h],
     ].map(([x, y]) => new THREE.Vector2(x, y)),
-    9,
+    18,
   );
 const hood = () =>
   new THREE.LatheGeometry(
@@ -41,17 +41,17 @@ const hood = () =>
       [0.12, 0.42],
       [0.01, 0.46],
     ].map(([x, y]) => new THREE.Vector2(x, y)),
-    8,
+    16,
   );
 
 export function createNazgulKit(rt, road) {
-  const cloth = road.material({ color: CLOTH, flatShading: true });
+  const cloth = road.material({ color: CLOTH });
   const voidMat = new MeshBasicNodeMaterial({ color: 0x000000 });
   const kingMat = new MeshBasicNodeMaterial({ color: KING, transparent: true, opacity: 0, depthWrite: false });
   const geo = {
     standing: robe(1.75, 0.55),
     seated: robe(0.95, 0.42),
-    skirt: new THREE.ConeGeometry(0.85, 1.1, 9, 1, true),
+    skirt: new THREE.ConeGeometry(0.85, 1.1, 18, 1, true),
     hood: hood(),
     face: new THREE.CircleGeometry(0.15, 10),
     kingBody: robe(1.7, 0.32),

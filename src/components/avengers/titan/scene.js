@@ -178,6 +178,7 @@ export async function create(rt, { onSlow, calm = false, meshy } = {}) {
   const stoneMats = Object.fromEntries(
     STONES.map((s) => [
       s.id,
+      // faceted: the stones are cut gems, each facet flashing on its own
       dusty(new THREE.MeshPhysicalMaterial({ color: s.dark, emissive: new THREE.Color(s.color), emissiveIntensity: 0, roughness: 0.22, metalness: 0, clearcoat: 0.35, clearcoatRoughness: 0.15, flatShading: true, envMapIntensity: 0.35 }), dustU),
     ]),
   );

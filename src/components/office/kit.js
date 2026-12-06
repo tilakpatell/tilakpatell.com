@@ -318,6 +318,7 @@ export function makeKit(sets, models, env, { walkthrough = false } = {}) {
   // ── A crumpled sheet of paper ─────────────────────────────────────────────
   const paperTex = keep(new THREE.CanvasTexture(paper()));
   paperTex.colorSpace = THREE.SRGBColorSpace;
+  // faceted: a crumpled sheet, all creases and flat folds
   const paperMat = keep(new THREE.MeshStandardMaterial({ map: paperTex, roughness: 0.88, metalness: 0, flatShading: true }));
   const ballGeos = [1, 2, 3, 4].map((seed) => {
     const g = new THREE.IcosahedronGeometry(0.036, 2);

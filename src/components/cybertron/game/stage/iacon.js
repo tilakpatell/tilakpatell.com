@@ -320,6 +320,7 @@ export async function buildStage(area, { tier = 'high' } = {}) {
   const floorLights = makeStrips([...gutters, ...ring(S.plaza.x, S.plaza.z, S.plaza.r - 6, 48), ...ring(S.pad.x, S.pad.z, S.pad.r - 4, 48).map((g) => [...g.slice(0, 4), padTop + 0.02, ...g.slice(5)])], ENERGON, 1.6);
   group.add(floorLights);
   keep(floorLights.material);
+  // faceted: an energon gem on each post, drawn unlit as a glow
   const tops = new THREE.InstancedMesh(keep(new THREE.OctahedronGeometry(1.1, 0)), keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(ENERGON).multiplyScalar(3), toneMapped: false })), posts.length);
   posts.forEach(([x, z], k) => tops.setMatrixAt(k, new THREE.Matrix4().makeTranslation(x, 15, z)));
   group.add(tops);

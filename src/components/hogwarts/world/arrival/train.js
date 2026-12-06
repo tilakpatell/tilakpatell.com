@@ -21,6 +21,7 @@
 
 import * as THREE from 'three';
 import { pierced } from './build';
+import { lumpy } from '../../../../lib/three/grain';
 
 export const ENGINE = { length: 19.4, chimney: [-1.15, 4.55], valves: [-7.6, 3.95], cocks: [-1.9, 0.6, 1.1], cab: [-11.2, 2.3] };
 export const CARRIAGE = { length: 17.5, gap: 0.9, bays: 8, pitch: 1.9375, first: 1.0, window: 1.3, sill: 2.05, head: 3.05 };
@@ -230,7 +231,7 @@ export function buildEngine(S, M) {
     const w = rnd() * 2 - 1;
     const r = 0.1 + rnd() * 0.14;
     const y = 2.92 + 0.6 * Math.sqrt(Math.max(0, 1 - u * u * 0.9 - w * w * 0.9));
-    S.geo(M.coal, new THREE.IcosahedronGeometry(r, 0), { at: [tm + 0.5 + u * 2.4, y, w * 1.12], rx: rnd() * 3, ry: rnd() * 3, s: [1, 0.7 + rnd() * 0.5, 1] });
+    S.geo(M.coal, lumpy(r, { detail: 1, amount: 0.3, seed: i + 1 }), { at: [tm + 0.5 + u * 2.4, y, w * 1.12], rx: rnd() * 3, ry: rnd() * 3, s: [1, 0.7 + rnd() * 0.5, 1] });
   }
 }
 

@@ -25,6 +25,7 @@ import { seeded } from '../../../lib/seeded';
 import { FRONT, KIND, SIGNS } from './plan';
 import { CITY, EDGES, GRID, NODES, ROADS, groundHeight, signalAt } from './rules';
 import { sharpen } from '../../../lib/three/textures';
+import { creased, grain, lumpy } from '../../../lib/three/grain';
 
 const K = GRID.kerb;
 
@@ -520,10 +521,9 @@ export function createCity({ noise } = {}) {
       [-0.5, 0, 0.5, -0.5, 0, -0.5, 0.5, 0, -0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0, 0.5],
     ].flat();
     g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
-    g.computeVertexNormals();
-    const fixed = g;
+    const fixed = creased(g);
     // the tiles: rows of shadow, by height
-    const mat = own(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, flatShading: true }));
+    const mat = own(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }));
     mat.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vRoofY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoofY = position.y;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vRoofY;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.82 + 0.18 * smoothstep(0.0, 0.25, fract(vRoofY * 7.0));');
@@ -664,7 +664,8 @@ export function createCity({ noise } = {}) {
       const n = narrow ? 5 : 7;
       for (let i = 0; i < n; i++) {
         const s = narrow ? 0.9 + rr() * 0.4 : 1.2 + rr() * 0.9;
-        const g = new THREE.IcosahedronGeometry(s, 1);
+        // a soft lump of leaves, as many faces as the twenty-faced ball it was (there are hundreds of trees)
+        const g = lumpy(s, { detail: 1, seed: (narrow ? 50 : 30) + i, amount: 0.18 });
         if (narrow) g.scale(0.75, 1.5, 0.75);
         const a = (i / n) * Math.PI * 2;
         const rad = narrow ? 0.35 : 1.1 + rr() * 0.6;
@@ -677,15 +678,14 @@ export function createCity({ noise } = {}) {
           col.set([t, t, t], k * 3);
         }
         g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-        parts.push(g.index ? g.toNonIndexed() : g.clone());
-        g.dispose();
+        parts.push(g);
       }
       const m = mergeGeometries(parts);
       for (const p of parts) p.dispose();
       m.computeVertexNormals();
       return own(m);
     };
-    const leaf = own(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.9, flatShading: true }));
+    const leaf = own(grain(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.9 }), 'leaf', { repeat: 3 }));
     const bark = own(new THREE.MeshStandardMaterial({ color: 0x5a4636, roughness: 1 }));
     const broad = CITY.trees.filter((t) => t.kind === 0);
     const tall = CITY.trees.filter((t) => t.kind === 1);

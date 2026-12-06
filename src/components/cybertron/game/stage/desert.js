@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hash, slab, tube } from './common';
+import { creased } from '../../../../lib/three/grain';
 
 const TILE = 46; // metres of rock a repeat of the scan covers
 
@@ -150,8 +151,10 @@ export function scatter(area, { rocks = 240, bushes = 320, seed = 5, keep = [], 
   return out;
 }
 
-// One rock, a metre across, its faces flat: an icosahedron knocked about
+// One rock, a metre across: an icosahedron knocked about, shaded round (a
+// stone the wind has worn, not one cut)
 export function rockGeometry(seed = 1) {
+  // faceted: twenty faces, for the hundreds strewn (the test holds a rock to 60 triangles); its normals smoothed below
   const g = new THREE.IcosahedronGeometry(0.5, 0);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
@@ -161,8 +164,8 @@ export function rockGeometry(seed = 1) {
     p.setXYZ(i, p.getX(i) * k, Math.max(-0.18, p.getY(i) * k * 0.8), p.getZ(i) * k);
   }
   g.translate(0, 0.18, 0);
-  g.computeVertexNormals();
-  return g;
+  // (every corner's faces share one normal, the UVs the scan needs kept)
+  return creased(g, Math.PI);
 }
 
 // One sagebrush, a metre across: three low clumps grown together, dark at

@@ -39,7 +39,7 @@ const smooth = (x) => {
 export function build({ road, heightAt, waters = [], rt, weather, tier = 'high' }) {
   const group = new THREE.Group();
   group.name = 'stage:ford';
-  const material = wearParts(road.material({ vertexColors: true, flatShading: true }), { tier });
+  const material = wearParts(road.material({ vertexColors: true }), { tier });
   const town = createTownKit(road, rt?.gfx?.renderer ?? null, { wild: true });
   const props = buildProps({ material, heightAt });
   group.add(props.group);
