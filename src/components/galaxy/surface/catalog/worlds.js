@@ -61,7 +61,7 @@ export const MODELS = {
   // Corellia: a tower of Coronet City, dark and stepped
   coronetspire: { made: 'meshy', as: 'the towers of Coronet City', metres: 140, along: 'y', hero: true, lod: true, detail: 'metal' },
   // Corvus: Calodan's town houses and its gate
-  calodanhouse: { made: 'meshy', as: 'the houses of Calodan', metres: 14, along: 'x', detail: 'wood' },
+  calodanhouse: { made: 'meshy', as: 'the houses of Calodan', metres: 14, along: 'x', lod: true, detail: 'wood' },
   calodangate: { made: 'meshy', as: 'the gate of Calodan', metres: 32, along: 'x', hero: true, lod: true, detail: 'stone' },
   // Fondor: a tower block of the yard city
   fondorblock: { made: 'meshy', as: 'the yard city’s towers', metres: 90, along: 'y', hero: true, lod: true, detail: 'concrete' },
