@@ -1,0 +1,67 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { createBelt } from './belt';
+import { BELT } from './layout';
+import { HOME_SPREAD } from './scale';
+import { FOV } from './flight';
+import { poseFor } from './poses';
+
+const matrix = new THREE.Matrix4();
+
+function projection(eye, look) {
+  const camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.08, 45000);
+  camera.position.fromArray(eye);
+  camera.lookAt(...look);
+  camera.updateMatrixWorld();
+  return new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+}
+
+function drawn(group) {
+  const centres = new Set();
+  for (const mesh of group.children) {
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, matrix);
+      if (matrix.elements[0] || matrix.elements[1] || matrix.elements[2]) centres.add(matrix.elements.slice(12, 15).join(','));
+    }
+  }
+  return centres;
+}
+
+describe('the belt visible from the ship', () => {
+  it('submits only the arcs ahead without dropping any potentially visible rock', () => {
+    const { group, rocks, update } = createBelt({ count: Math.round(3200 * HOME_SPREAD) });
+    const parent = new THREE.Group();
+    parent.add(group);
+    parent.rotation.y = 0.12;
+    const { eye, look } = poseFor('belt');
+    const view = projection(eye, look);
+    update(32, view);
+    const seen = drawn(group);
+    expect(seen.size).toBeLessThan(rocks.length / 2);
+    expect(group.children).toHaveLength(4);
+    const frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(view, group.matrixWorld));
+    for (const r of rocks) {
+      const shape = group.children[r.shape].geometry.boundingSphere;
+      const sphere = new THREE.Sphere(new THREE.Vector3(r.x, r.y, r.z), (shape.radius + shape.center.length()) * Math.max(r.sx, r.sy, r.sz));
+      if (frustum.intersectsSphere(sphere)) expect(seen.has([r.x, r.y, r.z].map(Math.fround).join(','))).toBe(true);
+    }
+    const versions = group.children.map((m) => [m.instanceMatrix.version, m.instanceColor.version]);
+    update(32, view);
+    expect(group.children.map((m) => [m.instanceMatrix.version, m.instanceColor.version])).toEqual(versions);
+  });
+
+  it('remembers hits in a culled arc when it comes back, and restores a respawn to its own slot', () => {
+    const { group, rocks, update, hide, show } = createBelt({ count: 200 });
+    const all = drawn(group);
+    const view = projection([0, 0, BELT.outer + 200], [0, 0, BELT.outer + 400]);
+    update(0, view);
+    expect(drawn(group).size).toBe(0);
+    hide(12);
+    update(0);
+    const where = [rocks[12].x, rocks[12].y, rocks[12].z].map(Math.fround).join(',');
+    expect(drawn(group).has(where)).toBe(false);
+    expect(drawn(group).size).toBe(all.size - 1);
+    show(12);
+    expect(drawn(group)).toEqual(all);
+  });
+});

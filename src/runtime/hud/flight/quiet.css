@@ -26,7 +26,7 @@
     background: var(--hud-cluster-glass, rgb(3 6 14 / 0.8));
     pointer-events: none;
   }
-  .fc-quiet:not(.fc-foot) .fc-radar { flex: none; width: 66px; height: 66px; }
+  .fc-quiet:not(.fc-foot) .fc-radar-place { flex: none; width: 66px; height: 66px; }
   .fc-quiet:not(.fc-foot) .fc-ship { min-width: 188px; padding: 2px 4px; border: 0; background: none; }
   .fc-quiet:not(.fc-foot) :is(.fc-target, .fc-speed) { display: none; }
   .fc-quiet:not(.fc-foot):not([data-fight]) .fc-sub > .hud-label { visibility: hidden; }
