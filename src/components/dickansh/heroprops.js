@@ -118,7 +118,7 @@ export function ledCubes(kit, scene, n, place) {
 // giant mushrooms with caps that glow, all pulsing to the one beat
 export function discoMushrooms(kit, spots) {
   const stem = kit.mat('mushStem', { color: 0xf0e6d8, roughness: 0.6 });
-  const cap = kit.glow('mushCap', 0xff2fa0, 1.6);
+  const cap = kit.live(kit.glow('mushCap', 0xff2fa0, 1.6)); // (its colour goes round: a draw of its own)
   const dots = kit.glow('mushDots', 0xfff1c4, 3);
   for (const [x, z, s] of spots) {
     kit.add('cyl', stem, { p: [x, 1.6 * s, z], s: [0.7 * s, 3.2 * s, 0.7 * s] });

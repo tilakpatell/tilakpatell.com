@@ -12,14 +12,21 @@
 //   somewhere new each time)
 // shapes: 'glow', 'confetti', 'petal', 'streak', 'heart', 'sparkle'
 // The clock (`uniforms.time`) and the scale (`uniforms.px`: pixels for a
-// metre at a metre away) are set by the scene each frame (setView).
+// metre at a metre away) are set by the scene each frame (setView). A point
+// within a metre and a half of the eye fades out, and none is drawn more
+// than NEAR_MAX of `px` across (about 6% of the screen's height), so petals
+// and paper drifting past a walker never blot the view.
 
 import * as THREE from 'three';
 
 const KINDS = { fountain: 0, fall: 1, rise: 2, burst: 3, fireworks: 4 };
 const SHAPES = { glow: 0, confetti: 1, petal: 2, streak: 3, heart: 4, sparkle: 5 };
 
+// the most of the screen's height a point is ever drawn across, as a part of `px`
+const NEAR_MAX = 0.06;
+
 const VS = /* glsl */ `
+#define NEAR_MAX ${NEAR_MAX.toFixed(3)}
 attribute float aSeed;
 attribute vec3 aFrom;
 attribute vec3 aColor;
@@ -95,10 +102,12 @@ void main() {
     float hue = h(g * 13.1 + cyc);
     vColor = aColor * (0.5 + 0.5 * cos(6.2832 * (hue + vec3(0.0, 0.33, 0.67))));
   }
-  vFade = fade;
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
+  // (one drifting into the eye fades out by a metre and a half off, and none is ever more than a
+  // few hundredths of the screen across: a walker sees the party through them, not a petal)
+  vFade = fade * smoothstep(0.5, 1.5, -mv.z);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = clamp(s * px / max(0.1, -mv.z), 0.0, 96.0);
+  gl_PointSize = clamp(s * px / max(0.1, -mv.z), 0.0, min(96.0, px * NEAR_MAX));
 }`;
 
 const FS = /* glsl */ `

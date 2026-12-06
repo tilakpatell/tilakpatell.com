@@ -17,6 +17,7 @@
 //
 // buildDesi(kit, scene, { detail, fx }) → { update(dt, t, cue, beat), dispose }
 //   (call it before kit.build(scene); `fx(o)` is ./heroset.js's, `beat` ./beatclock.js's)
+//   (on low detail its pieces in about half the segments: ./heroshapes.js pieces({ coarse }))
 // Its places are ./partywalk.js's DESI, so the walk goes round the same things.
 
 import * as THREE from 'three';
@@ -180,7 +181,7 @@ export function buildDesi(kit, scene, { detail = 'high', fx } = {}) {
   // ---- the gangireddu ----
   const heads = DESI.bulls.map((b) => {
     const W = frameAt(b.x, b.z, b.face);
-    const P = pieces();
+    const P = pieces({ coarse: low });
     const at = bullBody(P, M);
     bake(kit, P.done(), W);
     // pompoms along its quilt's hem, a garland of marigolds round its neck
@@ -196,7 +197,7 @@ export function buildDesi(kit, scene, { detail = 'high', fx } = {}) {
     node.rotation.y = b.face;
     return node;
   });
-  const headParts = pieces();
+  const headParts = pieces({ coarse: low });
   bullHead(headParts, M);
   const headMeshes = headParts.done().map(([mat, geo]) => {
     const im = new THREE.InstancedMesh(geo, mat, heads.length);
@@ -228,7 +229,7 @@ export function buildDesi(kit, scene, { detail = 'high', fx } = {}) {
     scene.add(f);
   }
   {
-    const P = pieces();
+    const P = pieces({ coarse: low });
     P.add(M.plinth, 'box', { p: [0, c.base / 2, -0.1], s: [c.w + 0.8, c.base, 1.4] });
     P.add(M.gold, 'box', { p: [0, c.base - 0.03, 0.6], s: [c.w + 0.82, 0.07, 0.04] });
     P.add(M.board, 'box', { p: [0, mid, -0.06], s: [c.w + 0.24, c.h + 0.24, 0.08] });
@@ -256,7 +257,7 @@ export function buildDesi(kit, scene, { detail = 'high', fx } = {}) {
   const sc = scaffoldOf(c);
   const SW = frameAt(sc.x, sc.z, c.face);
   {
-    const P = pieces();
+    const P = pieces({ coarse: low });
     const top = sc.top;
     for (const x of [-0.7, 0.7]) for (const z of [-0.7, 0.7]) rod(P, M.steel, [x, 0, z], [x, top + 1.1, z], 0.035);
     for (let y = 1.8; y < top; y += 1.8)

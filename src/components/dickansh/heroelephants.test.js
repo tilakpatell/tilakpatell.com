@@ -23,18 +23,24 @@ describe('the temple elephants', () => {
     delete globalThis.document;
   });
 
-  it('builds the herd as a few instanced draws, the same few for two as for four', () => {
-    const draws = (detail) => {
+  it('builds the herd as a few instanced draws, the same few for two as for four, fewer and lighter on low', () => {
+    const cost = (detail) => {
       const scene = new THREE.Scene();
       const herdOf = buildElephants(scene, { detail });
-      const n = herdOf.group.children.filter((o) => o.isInstancedMesh).length;
+      const ims = herdOf.group.children.filter((o) => o.isInstancedMesh);
+      const tris = ims.reduce((n, im) => n + (im.geometry.attributes.position.count / 3) * im.count, 0);
       herdOf.dispose();
       expect(scene.children).toHaveLength(0);
-      return n;
+      return { draws: ims.length, tris, each: tris / herd(detail).length };
     };
-    const high = draws('high');
-    expect(high).toBe(draws('low'));
-    expect(high).toBeLessThan(45);
+    const high = cost('high');
+    const mid = cost('mid');
+    const low = cost('low');
+    expect(high.draws).toBe(mid.draws);
+    expect(high.draws).toBeLessThan(45);
+    expect(low.draws).toBeLessThan(high.draws);
+    // (an elephant on low in well under half the triangles)
+    expect(low.each).toBeLessThan(high.each * 0.45);
   });
 
   it('walks them in beside him, and stands them at their places at the party', () => {

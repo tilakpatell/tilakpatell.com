@@ -7,7 +7,8 @@
 //
 // THRONE: the numbers, kept with the walk's (./partywalk.js): the dais's
 //   top and reach, the step's, the tower's place and size
-// buildThrone(kit, scene, { dais: [rimMat, topMat], fx }) → { flames, update(dt, t) }
+// buildThrone(kit, scene, { dais: [rimMat, topMat], fx, detail }) → { flames, update(dt, t) }
+//   (on low detail the lamps' flames light nothing: no point light)
 //   (`fx(o)` is heroset's: it keeps a spark draw and adds it to the scene)
 
 import * as THREE from 'three';
@@ -26,7 +27,7 @@ const TIERS = [
   [0.36, 0.11],
 ];
 
-export function buildThrone(kit, scene, { dais, fx }) {
+export function buildThrone(kit, scene, { dais, fx, detail = 'high' }) {
   const { x, z, top, r, step, stepR, tower } = THRONE;
   const [rim, marble] = dais;
   // the step, then the dais on it, each a gold rim under its marble
@@ -75,7 +76,7 @@ export function buildThrone(kit, scene, { dais, fx }) {
   );
   const glow = new THREE.PointLight(0xffa040, 18, 9, 1.6);
   glow.position.set(x, 2.2, z + 1.4);
-  scene.add(glow);
+  if (detail !== 'low') scene.add(glow);
 
   return {
     flames,
