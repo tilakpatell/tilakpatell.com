@@ -39,7 +39,10 @@ import { ARMS, dressOf } from './troops';
 import { createGunplay } from '../../../universe/gunplay';
 import { budgetClock, createAnimBudget } from '../../../../lib/three/animBudget';
 import { POP } from './population';
+import { mergeStill } from '../../../../lib/three/mergeStill';
 
+// the tiers whose soldiers' guns cast a shadow (low has no cascades at all)
+export const SHADOWED_GUNS = new Set(['high', 'ultra']);
 export const RAGDOLLS = 4; // falling as ragdolls at once, at most (a fifth takes its clip)
 export const GROUND_BODY = {
   ...HOSTILE_BODY,
@@ -155,6 +158,14 @@ export function createFigures({ parent, world, warm = (o) => Promise.resolve(o),
         unit: 1,
         who: t.soldier.kind,
       });
+      // (its gun, built from nineteen shapes, drawn as a mesh a material: a
+      // soldier's gun was forty draws with its shadow, eighteen soldiers'
+      // more than the whole of mid's row; lib/three/mergeStill.js)
+      if (t.gp?.gun) t.still = mergeStill(t.gp.gun, { keep: (o) => o.parent !== t.gp.gun });
+      // (and on mid, two cascades of 1024, a gun's shadow is a few texels
+      // under the soldier's own: a draw a material and a cascade for nothing
+      // seen; high and ultra keep it)
+      if (t.still && !SHADOWED_GUNS.has(tier)) for (const m of t.still.meshes) m.castShadow = false;
     }
     // (arriving: the gun brought up as the game's soldiers do, where it has the soldiers' set)
     if (fig.clips?.['spawn.deploy']) fig.play?.('spawn.deploy', { layer: 'upper' });
@@ -224,6 +235,7 @@ export function createFigures({ parent, world, warm = (o) => Promise.resolve(o),
       records.delete(id);
       t.bar?.dispose();
       t.gp?.dispose?.();
+      t.still?.dispose();
       if (t.fig) {
         t.fig.model.removeFromParent();
         t.fig.model.position.set(0, 0, 0);
