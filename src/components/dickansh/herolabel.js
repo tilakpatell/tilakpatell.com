@@ -1,4 +1,5 @@
-// His title: King Bussycharit, on a gold-edged plate floating over his head
+// His title (./names.js's `king`, read as the plate is painted, after the
+// world has opened), on a gold-edged plate floating over his head
 // wherever he goes (the carpet, the dais), and a crown on the head itself,
 // set on his skeleton's top-of-the-head bone once ./herofigure.js has him
 // in, so it stays on through every walk and dance. It sits on his hair, not
@@ -15,15 +16,15 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { paint } from './herokit';
+import { nameOf } from './names';
 
-export const TITLE = 'King Bussycharit';
 const KICKER = 'His Majesty · హీరో';
 const OVER = 2.32; // metres up from his feet: the plate's middle
 const PLATE = { w: 1024, h: 288 };
 const TELUGU = "'Noto Sans Telugu', 'Kohinoor Telugu', 'Telugu Sangam MN', 'Nirmala UI', Gautami, 'Lohit Telugu', sans-serif"; // (./signs.js's)
 
 // the plate: a crown, the kicker, the title in gold on maroon velvet
-export function paintPlate(name = TITLE, kicker = KICKER) {
+export function paintPlate(name = nameOf('king'), kicker = KICKER) {
   return paint(PLATE.w, PLATE.h, (g, w, h) => {
     const r = 54;
     const edge = (inset) => {

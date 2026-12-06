@@ -1,7 +1,6 @@
-// The Tiffin House's menu: what the Shivahari Sai Eekansh Muppasani Tiffin
-// House serves, what each dish comes with, and the ranks a cook climbs to
-// unlock it. Data and a few lookups only, with no drawing in them: the
-// menu card, the stations and the day (./day.js) all read it.
+// The Tiffin House's menu: what it serves, what each dish comes with, and the
+// ranks a cook climbs to unlock it. Data and a few lookups only, with no
+// drawing in them: the menu card, the stations and the day (./day.js) all read it.
 //
 // DISHES: id → { id, name, te (its Telugu name), price (₹), kind ('tiffin',
 //   'meal' or 'drink'), station (where it is made: 'tawa', 'steamer',

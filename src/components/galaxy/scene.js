@@ -105,7 +105,10 @@ import { loadModel } from '../universe/planets';
 import { lockSound, shieldSound, shipEngine } from '../universe/sounds';
 import { AIM, nose } from '../../lib/combat/flight/targeting';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
-import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, pointBy, pointInput, pointStep, stickInput } from '../universe/controls';
+import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, padActive, padAxes, padPresses, padSticks, pointBy, pointInput, pointStep, stickInput } from '../universe/controls';
+import { readPad } from '../games/pad';
+import { setPadInUse } from '../../lib/padInUse';
+import { GALAXY_PRESSES } from './pad';
 import { SIZE as PILOT_SIZE, createPilots } from '../universe/online/pilots';
 import { GUARD } from '../universe/online/protocol';
 import { paintById } from '../universe/paint';
@@ -1024,6 +1027,35 @@ export async function create(canvas, ctx) {
   };
 
   // ── Steering ──
+  // J, for the key and a controller's ↑: to the star the nose is on; on none, the page opens the map (or the course)
+  const jumpKey = () => {
+    if (state.aim && !state.jump && startJump(state.aim.id, 'aim')) return;
+    if (!state.jump) emit({ type: 'jumpKey' });
+  };
+  // a controller's press (galaxy/pad.js's GALAXY_PRESSES), as its key: only where the keys fly (no menu or dialog over it)
+  let padRead = null; // (the frame's reading: fly() reads it, steering() flies on it)
+  let padBefore = null;
+  const padOut = [];
+  const padDo = (does) => {
+    if (!flying() || props.frozen || document.querySelector('[aria-modal="true"]')) return;
+    heard();
+    if (does === 'prevTarget' || does === 'nextTarget') {
+      state.cycle = does === 'prevTarget' ? -1 : 1;
+      ctx.invalidate();
+    } else if (does === 'weapon') pickWeapon('next');
+    else if (does === 'power') power('primary');
+    else if (does === 'jump') jumpKey();
+    else if (does === 'map') emit({ type: 'map' });
+    else if (does === 'seat') setSeat(state.seat === 'cockpit' ? 'chase' : 'cockpit');
+    else if (does === 'home') {
+      // U's: into the gate home (one in every system); where it can't be gone to now, the page says so
+      if (!goTo(HOME_GATE.id) && !state.jump && !state.crash) emit({ type: 'note', text: HOME_GATE.away });
+    } else if (does === 'act') {
+      // E's: through the gate home beside it, or the place's own (land, board)
+      if (state.at === HOME_GATE.id) goTo(HOME_GATE.id);
+      else if (state.at) emit({ type: 'action', id: state.at });
+    }
+  };
   const takeover = () => {
     state.lastInput = performance.now();
     if (!state.flown) {
@@ -1055,6 +1087,15 @@ export async function create(canvas, ctx) {
       climb += p.climb;
     }
     climb += state.climbBtn;
+    // (a controller, as the keys are: controls.js's padAxes, on the frame's reading, fly()'s; only while it's in use)
+    const pad = (state.pad = padActive(padRead) ? padAxes(padRead, c) : null);
+    if (pad) {
+      setPadInUse(true);
+      throttle += pad.throttle;
+      turn += pad.turn;
+      climb += pad.climb;
+      roll += pad.roll;
+    }
     const st = state.stick;
     if (st?.on) {
       // (a tenth of the throw is no drag: a thumb at rest on the glass doesn't drift the nose)
@@ -1066,7 +1107,7 @@ export async function create(canvas, ctx) {
       roll += d.roll;
     }
     const m = powers.mods; // (a power's hand on the stick: the death ray's heavy, the corkscrew's quick)
-    return { throttle: clamp(throttle, -1, 1), turn: clamp(turn, -1, 1) * m.turn, climb: clamp(climb, -1, 1) * m.turn, roll: clamp(roll, -1, 1) * m.turn, boost: Boolean(state.keys.boost || state.boostBtn), turnRate: c.turn * m.agility, pitchRate: c.pitch * m.agility, rollRate: c.roll * m.agility, level: c.level, assist: c.flightAssist, tune: flightStats() };
+    return { throttle: clamp(throttle, -1, 1), turn: clamp(turn, -1, 1) * m.turn, climb: clamp(climb, -1, 1) * m.turn, roll: clamp(roll, -1, 1) * m.turn, boost: Boolean(state.keys.boost || state.boostBtn || pad?.boost), turnRate: c.turn * m.agility, pitchRate: c.pitch * m.agility, rollRate: c.roll * m.agility, level: c.level, assist: c.flightAssist, tune: flightStats() };
   };
 
   // ── The guns ──
@@ -1759,7 +1800,13 @@ export async function create(canvas, ctx) {
   const tractorPull = new THREE.Vector3();
   const candBuf = []; // (what the guns can lock on to: the hunters, the war’s, the capital ship’s parts and the other pilots, in one list, kept)
   const fly = (dt, t) => {
-    if (state.crash) return crashing(dt);
+    if (state.crash) return (padRead = null), crashing(dt);
+    // a controller, read once a flying frame: its presses with the galaxy's meanings (galaxy/pad.js), as their
+    // keys, on a trip or a jump too; its sticks taking a trip, or a jump still coming round, off the autopilot
+    padRead = readPad();
+    for (const does of padPresses(padRead, padBefore, padOut, GALAXY_PRESSES)) if (does !== 'menu') padDo(does);
+    padBefore = padRead;
+    if ((state.auto || state.jump?.phase === 'align') && padSticks(padRead)) takeover();
     if (state.jump) {
       handsOff(); // (not the hand's flying: the keys start again after it, and no drag is left over)
       const input = jumpFrame(dt);
@@ -1791,7 +1838,7 @@ export async function create(canvas, ctx) {
       }
     }
     input.surge = pickups.mods().boost; // (Overcharge: the boost and the pull-up both, ×1.35, on top of what's fitted, whoever's flying)
-    if (state.keys.fire || state.fireBtn) fire();
+    if (state.keys.fire || state.fireBtn || state.pad?.fire) fire();
     // super speed: boosting well out from everything, the drive opens into the overdrive (space.js wideAlong)
     if (input.boost && input.throttle > 0 && !state.auto) {
       const f = forward(state.ship.heading);
@@ -2539,7 +2586,7 @@ export async function create(canvas, ctx) {
       emit({ type: 'ready' });
     }
     if (props.frozen) return Boolean(state.crash?.through || (state.dive && !state.dive.done));
-    return !reduced || moving || shooting || fxBusy || worldBusy || adventuring || piloting || speedFx.busy || bolts.busy || flashes.busy || powers.busy || net?.peers.size > 0 || Boolean(state.model?.modules?.easing) || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || state.kick > 0 || state.flare > 1 || Boolean(state.stick?.on || state.point || state.jump);
+    return !reduced || moving || shooting || fxBusy || worldBusy || adventuring || piloting || speedFx.busy || bolts.busy || flashes.busy || powers.busy || net?.peers.size > 0 || Boolean(state.model?.modules?.easing) || cabWas !== state.cabK || blinkWas !== state.cabB || state.boardAt !== null || state.cabLean > 0 || state.kick > 0 || state.flare > 1 || Boolean(state.stick?.on || state.point || state.jump || state.pad);
   }
   let dustAmount = 0;
   const cabFrame = (dt, t) => {
@@ -2570,6 +2617,7 @@ export async function create(canvas, ctx) {
   // ── Keys ──
   const held = new Set(); // the flight keys down now
   const onKeyDown = (e) => {
+    setPadInUse(false); // (the keys again: the HUD and the help name them)
     if (!flying() || props.frozen || e.metaKey || e.ctrlKey || e.altKey) return;
     if (typeof e.key !== 'string') return; // (an autofill's keydown has none)
     const el = e.target;
@@ -2585,9 +2633,7 @@ export async function create(canvas, ctx) {
     if (key === 'j') {
       e.preventDefault();
       heard();
-      // to the star the nose is on; on none, the page opens the map
-      if (state.aim && !state.jump && startJump(state.aim.id, 'aim')) return;
-      if (!state.jump) emit({ type: 'jumpKey' });
+      jumpKey();
       return;
     }
     if (key === 'v') {
@@ -2658,12 +2704,38 @@ export async function create(canvas, ctx) {
     state.keys[k] = still;
   };
   const onBlur = () => {
+    state.pad = null;
     held.clear();
     state.keys = {};
     handsOff();
     state.boostBtn = false;
     state.climbBtn = 0;
     state.fireBtn = false;
+  };
+  // While a controller's plugged in, a timer looks at it (PAD_POLL ms, drawing nothing): it hears Start, the
+  // flight menu's, opened and shut, and B shutting it, since the menu holds the scene and no frame reads it then
+  const PAD_POLL = 100;
+  let padPoll = null;
+  let pollBefore = null;
+  const pollOut = [];
+  const stopPadPoll = () => {
+    if (padPoll) clearInterval(padPoll);
+    padPoll = null;
+  };
+  const onPad = () => {
+    if (padPoll) return;
+    padPoll = setInterval(() => {
+      const r = readPad();
+      for (const does of padPresses(r, pollBefore, pollOut, GALAXY_PRESSES)) {
+        if (does === 'menu') emit({ type: 'menu' });
+        else if (does === 'power' && props.frozen) emit({ type: 'menu', what: 'close' });
+      }
+      pollBefore = r;
+      if (padActive(r) && !props.frozen) ctx.invalidate();
+    }, PAD_POLL);
+  };
+  const onPadGone = () => {
+    if (!readPad()) stopPadPoll();
   };
   const onHidden = () => {
     syncJumpPause();
@@ -2673,6 +2745,9 @@ export async function create(canvas, ctx) {
   window.addEventListener('keyup', onKeyUp);
   window.addEventListener('blur', onBlur);
   document.addEventListener('visibilitychange', onHidden);
+  window.addEventListener('gamepadconnected', onPad);
+  window.addEventListener('gamepaddisconnected', onPadGone);
+  if (readPad()) onPad(); // (one plugged in already)
 
   // ── Pointer: a drag steers; a tap on a hunter locks on, on something here flies you there ──
   const localXY = (e) => {
@@ -3108,6 +3183,10 @@ export async function create(canvas, ctx) {
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onBlur);
       document.removeEventListener('visibilitychange', onHidden);
+      window.removeEventListener('gamepadconnected', onPad);
+      window.removeEventListener('gamepaddisconnected', onPadGone);
+      stopPadPoll();
+      setPadInUse(false);
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);

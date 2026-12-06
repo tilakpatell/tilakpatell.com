@@ -425,7 +425,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   scene.add(hero.group);
   const figure = createHeroFigure();
   scene.add(figure.group);
-  const king = crownHero(figure); // (King Bussycharit: his plate and his crown)
+  const king = crownHero(figure); // (the King: his plate and his crown)
   figure.ready.then((ok) => ok && (hero.group.visible = false));
   const crowdKinds = crowd.map((i) => folk.people[i].kind);
 

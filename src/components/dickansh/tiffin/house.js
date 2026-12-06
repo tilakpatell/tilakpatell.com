@@ -1,4 +1,5 @@
-// The Shivahari Sai Eekansh Muppasani Tiffin House, built: its front on the
+// The Tiffin House (its name on the board ../names.js's `house` and
+// `houseTe`, read as it's painted), built: its front on the
 // court under the lit board (Telugu over English, a row of bulbs round it),
 // the glass doors open, a toran over them, banana plants either side, the
 // steel benches and the tiffin cart on the forecourt; inside, the dining
@@ -27,6 +28,7 @@ import { budget } from '../../../lib/device';
 import { loadTexture, variant } from '../../../lib/three/textures';
 import { createKit, neonSign, paint } from '../herokit';
 import { banana, garland, kolamMaterial, lamp, toran } from '../housekit';
+import { nameOf, upper } from '../names';
 import { paintSign } from '../signs';
 import { CEILING, FLOOR, SEATS, STATIONS, TIFFIN, WALL } from './plan';
 
@@ -248,8 +250,8 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     bg: '#8e0f1c',
     edge: '#f2c562',
     lines: [
-      { te: 'శివహరి సాయి ఈకాంశ్ ముప్పసాని టిఫిన్ హౌస్', en: 'SHIVAHARI SAI EEKANSH MUPPASANI', y: 116, size: 128, color: '#ffe680', stroke: '#3a0408' },
-      { text: 'SHIVAHARI SAI EEKANSH MUPPASANI TIFFIN HOUSE  ·  TIFFINS · MEALS · COFFEE', family: 'Cinzel, Georgia, serif', y: 246, size: 80, color: '#fff3d6', stroke: '#3a0408' },
+      { te: `${nameOf('houseTe')} టిఫిన్ హౌస్`, en: upper('house'), y: 116, size: 128, color: '#ffe680', stroke: '#3a0408' },
+      { text: `${upper('house')} TIFFIN HOUSE  ·  TIFFINS · MEALS · COFFEE`, family: 'Cinzel, Georgia, serif', y: 246, size: 80, color: '#fff3d6', stroke: '#3a0408' },
     ],
   })
     .then((tex) => {
@@ -578,7 +580,7 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
           c.fillStyle = '#ffe680';
           c.font = '900 44px Impact, sans-serif';
           c.textAlign = 'center';
-          c.fillText(['MASS', 'JATHARA', 'TIFFIN', 'BUSSY'][i], x + w / 8, h - 90);
+          c.fillText(['MASS', 'JATHARA', 'TIFFIN', upper('nick')][i], x + w / 8, h - 90);
           c.font = '700 22px Georgia, serif';
           c.fillText(['RELEASING SOON', 'BLOCKBUSTER', 'HOUSE FULL', 'THAGGEDHE LE'][i], x + w / 8, h - 50);
           c.fillStyle = 'rgba(255,255,255,0.18)';
@@ -595,7 +597,7 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     g.add(p);
   });
   piece('neon_sign', (dk, g) => {
-    const n = neonSign(dk, [{ text: 'BUSSY CHARIT APPROVED', color: '#ff3fa4', size: 140 }], { w: 3.4, h: 0.7, frame: '#3fd0ff' });
+    const n = neonSign(dk, [{ text: `${upper('neon', nameOf('king'))} APPROVED`, color: '#ff3fa4', size: 140 }], { w: 3.4, h: 0.7, frame: '#3fd0ff' });
     n.position.set(X0 + t + 0.04, F + 2.75, 80.6 + 2.5);
     n.rotation.y = Math.PI / 2;
     g.add(n);
