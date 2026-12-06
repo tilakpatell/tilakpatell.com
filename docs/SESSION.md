@@ -97,7 +97,7 @@ Each gate runs the same script, `scripts/docs-check.mjs`, so a session meets the
 
 | where | when | what it does |
 | --- | --- | --- |
-| Claude Code (`.claude/settings.json`, `scripts/hooks/claude.mjs`) | a session starts | prints the brief of this page and puts the git hook in place |
+| Claude Code (`.claude/settings.json`, `scripts/hooks/claude.mjs`) | a session starts | prints the session brief, including the phone support rule, and puts the git hook in place |
 | | before a Bash `git push` | runs the docs gate on the commits being pushed and refuses the push when it fails; refuses `--no-verify` |
 | | a turn ends | once a turn, sends the session back when code changed with no page and no line |
 | git (`.githooks/pre-push`, put in place by `npm ci` through `scripts/hooks/install.mjs`) | before any push, from any tool | the docs gate on the refs being pushed |

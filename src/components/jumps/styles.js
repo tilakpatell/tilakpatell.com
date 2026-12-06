@@ -18,13 +18,20 @@ export const jumpStyle = (v) => (JUMP_STYLES.includes(v) ? v : 'hyper');
 // alone the first jump suspended, and React holds a suspended boundary's
 // reveal back about 300 ms, so the overlay came in after the ship had
 // reached the mouth.
+// The pages warm their crew's as they open (and the universe map Rick's
+// portal, which any ship can fly into): fetched only at the shot, it was
+// still loading seconds after the ship reached the mouth on a slow line, the
+// ship sat in a door gone still, and the overlay came late, over it. Null
+// for the site's own jump, which needs no fetching.
 const warm = {};
 export const warmCrewJump = (style) =>
-  (style === 'bluesky' ? import('./BlueSkyJump') : import('./PortalJump'))
-    .then((m) => {
-      warm[style === 'bluesky' ? 'bluesky' : 'portal'] = m.default;
-    })
-    .catch(() => {});
+  style !== 'portal' && style !== 'bluesky'
+    ? null
+    : (style === 'bluesky' ? import('./BlueSkyJump') : import('./PortalJump'))
+        .then((m) => {
+          warm[style] = m.default;
+        })
+        .catch(() => {});
 // the crew's overlay if it's been fetched, or undefined
 export const warmJump = (style) => warm[style];
 

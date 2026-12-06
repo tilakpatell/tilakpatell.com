@@ -52,13 +52,12 @@ const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle
 let failed = null;
 for (const [name, run] of Object.entries(SCENARIOS)) {
   if (only.length && !only.includes(name)) continue;
-  // (a scenario may want a browser of its own kind: a phone's, held sideways)
+  // (a scenario may want a browser of its own kind: a tablet's touch screen)
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, ...run.context });
   await ctx.addInitScript((seed) => {
     // (only on the first load: a scenario that reloads keeps what it's done)
     if (window.sessionStorage.getItem('rm-check')) return;
     window.sessionStorage.setItem('rm-check', '1');
-    window.sessionStorage.setItem('tp-universe-phone', 'on');
     window.localStorage.setItem('tp-intro', '1');
     window.localStorage.setItem('tp-start', '"home"');
     window.localStorage.setItem('tp-worlds', '"load"');

@@ -55,12 +55,9 @@ const NavMap = lazy(() => import('../components/universe/NavMap'));
 const SAFFRON = '#ff9a2a';
 const PHONE_MS = 700;
 const PANEL_KEY = 'tp-universe-panel'; // 'tucked' once the panel's been put away
-// a phone whose touch buttons wait for the panel to be put away: one held
-// upright, or a small one on its side (universe/thumbs.css hides them by the
-// same numbers). A wider one on its side has them beside the open panel, so
-// a launch may come from a held Boost: folding then would move them from
-// under the thumb
-const PHONE_FLIGHT = '(pointer: coarse) and (max-width: 767px) and (min-height: 501px), (pointer: coarse) and (max-height: 500px) and (max-width: 739px)';
+// In a narrow touch viewport the open panel covers the flight controls.
+// Tuck it on launch only where thumbs.css hides the grid.
+const PANEL_COVERS_CONTROLS = '(pointer: coarse) and (max-width: 767px) and (min-height: 501px), (pointer: coarse) and (max-height: 500px) and (max-width: 739px)';
 // (the page you go into knows you came from the map, so its way out can be
 // back to space: the Citadel's)
 const FROM_MAP = { state: { from: 'universe' } };
@@ -122,6 +119,11 @@ export default function Universe({ ask = false }) {
   const online = useOnline(); // (OnlineProvider, above the pages: the link stays up off the map)
   const { setKind, setLoadout, setBuild: tellBuild } = online;
   useEffect(() => setKind(ship), [setKind, ship]);
+  // (the crew's own jump and Rick's portal, which any ship flies into here, fetched as the map opens: jumps/styles.js)
+  useEffect(() => {
+    warmCrewJump(crew?.jump);
+    warmCrewJump('portal');
+  }, [crew?.jump]);
   // the wallet (economy.js): what the scene pays for, a good standing
   // reached and an alliance made earn into it, with a note over the HUD
   const { pay, notes: earned } = usePay({ client: online.client });
@@ -475,9 +477,7 @@ export default function Universe({ ask = false }) {
       } else if (e.what === 'undock') setDocked(null);
       return;
     }
-    // on a phone the panel folds away once the ship's flown: its buttons
-    // wait for it, and the sheet hides half the map
-    if (e.type === 'launch' && !tucked && window.matchMedia?.(PHONE_FLIGHT).matches) tuck(true);
+    if (e.type === 'launch' && !tucked && window.matchMedia?.(PANEL_COVERS_CONTROLS).matches) tuck(true);
     // (the hello says what you are to the others: useOnline.js reads it again)
     if (e.type === 'event' && e.id === 'standing') window.dispatchEvent(new Event('tp:standing'));
     // (a portal open ahead: its jump's code fetched now, so flying in doesn't wait on it)

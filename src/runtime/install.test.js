@@ -118,6 +118,19 @@ describe('installing a world’s pack', () => {
     expect(keep.get('tp-worlds-persist')).toBe('asked');
   });
 
+  it('lists and removes a legacy install on a phone without a network request', async () => {
+    const s = site();
+    const { inst, caches } = make(s);
+    await inst.install('/earth');
+    const phone = make(s, caches).inst;
+    s.fetch.mockClear();
+    const [row] = await phone.list({ localOnly: true });
+    expect(row).toMatchObject({ to: '/earth', slug: 'earth', bytes: 5500 });
+    await phone.uninstall(row.to, { slug: row.slug });
+    expect(await phone.list({ localOnly: true })).toEqual([]);
+    expect(s.fetch).not.toHaveBeenCalled();
+  });
+
   it('lets a pack go, and lists what is installed', async () => {
     const s = site();
     const notify = vi.fn();

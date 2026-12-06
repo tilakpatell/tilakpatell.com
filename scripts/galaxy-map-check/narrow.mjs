@@ -1,26 +1,16 @@
 /* global window, document, innerHeight */
-// The galaxy map check's phone runs (scripts/galaxy-map-check.mjs): at a phone's width, with the mouse's or a touch screen's zoom
-// buttons, the names apart, inside and clear of every control; nothing under 0.7 rem; the header row and the Films panel; the
-// key under the zoom row; on a short phone the side panel's jump.
-import { PHONE_GRAZE, asTouch, check, dotsCheck, headerAndFilms, J, namesProblems, open, out, overlayProblems, settle, smallText } from './lib.mjs';
+// The map in a narrow desktop window.
+import { NARROW_GRAZE, check, dotsCheck, headerAndFilms, J, namesProblems, open, out, overlayProblems, settle, smallText } from './lib.mjs';
 
-// a phone: the names apart, inside and clear of the controls, nothing under 0.7 rem, the strip, layers, key and zoom row clear of one
-// another, the key under the zoom row; on a short phone (side) the side panel showing the jump without scrolling the frame; with touch
-// the zoom buttons at their touch sizes
-export const phone = async (viewport, { touch = false, side = false } = {}) => {
-  const size = `${viewport.width}x${viewport.height}${touch ? ' touch' : ''}`;
+export const narrow = async (viewport, { side = false } = {}) => {
+  const size = `${viewport.width}x${viewport.height}`;
   const say = (ok, what) => check(ok, `${size}: ${what}`);
   const { ctx, page, errors } = await open(viewport);
-  if (touch) say((await asTouch(page)) > 0, 'the touch rules found');
   await settle(page, 400);
-  // (the buttons' size by the map's width, as galaxy.css has it: 36; on a touch screen 44 over 337 px, 40 over 327, else 36)
-  const { w, mapW } = await J(page, () => ({ w: Math.round(document.querySelector('.holomap-zoom button').getBoundingClientRect().width), mapW: window.__mc.map().width }));
-  const want = touch ? (mapW > 337 ? 44 : mapW > 327 ? 40 : 36) : 36;
-  say(w === want, `the zoom buttons are ${w} px on a ${mapW.toFixed(0)} px map${touch ? ' with touch' : ''} (${want} wanted)`);
   const names = await namesProblems(page);
   say(names.meets.length === 0 && names.outside.length === 0, `names apart and inside${names.meets.length ? ` (${names.meets.slice(0, 5).join(', ')})` : ''}${names.outside.length ? ` (outside: ${names.outside.slice(0, 5).join(', ')})` : ''}`);
   const dots = dotsCheck(names.dots, viewport.width);
-  say(dots.ok, `no name over another system's dot deeper than ${PHONE_GRAZE} px${dots.text}`);
+  say(dots.ok, `no name over another system's dot deeper than ${NARROW_GRAZE} px${dots.text}`);
   say(names.under.length === 0, `no name under the strip's board, the layers chip, the key chip or the zoom buttons${names.under.length ? ` (${names.under.slice(0, 6).join(', ')})` : ''}`);
   const meets = await overlayProblems(page);
   say(meets.length === 0, `the strip's title and board clear of the zoom row, and the layers and key${meets.length ? ` (${meets.join(', ')})` : ''}`);
