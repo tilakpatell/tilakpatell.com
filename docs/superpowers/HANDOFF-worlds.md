@@ -42,7 +42,7 @@ What has landed here is recorded in [`landed/worlds.md`](landed/worlds.md), an e
 - The people’s faces and clothes (the cast’s GLBs) and the break room’s layout are the weakest.
 - The restrooms are furnished (`restrooms.js`: stalls, vanities, a urinal, all solid) and are two rooms; the bay behind them is walled off. Nobody uses them yet: an ambler’s walk could end at a basin.
 - Frame cost, measured on a software renderer only: the environment map is the dearest thing a pixel pays for (about a sixth), then the six pool lamps. The fire drill borrows the pool’s lamps and the sun’s shadow map is drawn every other frame; neither has been timed on a real GPU.
-- Signs could share one atlas (each is a draw); more amblers, or ones who talk to each other; a real get-up and sit-down instead of the swap.
+- Signs could share one atlas (each plate's face is a draw; their backs and the EXITs' boxes are merged); more amblers, or ones who talk to each other; a real get-up and sit-down instead of the swap.
 - Nothing to do outside yet: a job in the lot (Michael’s car, a fun run, the truck). Warehouse people (Roy, Lonny, Madge) need models. Pretzel Day, the Diversity Day cards, Prison Mike, Creed’s mung beans.
 - Pick `WORLD_MB['/scranton']` from a measured load.
 
@@ -123,6 +123,7 @@ What has landed here is recorded in [`landed/worlds.md`](landed/worlds.md), an e
   - The island’s two rings of stills (`frames.js`) went from about 350 triangles to 34k, in every island view.
   - The gate fetches the bark scans (`logs.js`, `public/cc0/galaxy/bark/`) at full size, 0.7 MB more on the first load: no `-sm` copy of them or of the red soil.
 - The island at high carries 18 point lights (a lamp in each case’s lid): read its frame time on a real chip.
+- The mela and the world’s menu (2026-12-06): the mela has no people yet (the party’s folk are `heroset.js`’s rows; a crowd round the stalls and riders in the wheel’s cars are the next thing it wants), and its stalls’ boards are one painted atlas with no wares named on them beyond the stall’s kind. Its cost was read only in software GL; the warm light over it is on `high` and up only. The camera’s flight from the party to the mela is 200 m and takes a moment on a real chip (many seconds in software GL). The To do’s Go for a place on the island from the party goes through the gazebo’s warp, then to the place 0.7 s after the island’s arrival (`DickanshWorld.jsx`); on a slow device that may want waiting on the scene’s arrival instead of the clock. The rail’s Everywhere at once (`rounds`) is counted for the visit only, not kept.
 
 ## The owner’s rules
 
