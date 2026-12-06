@@ -4,7 +4,7 @@ import { SECTOR } from '../../lib/space/address';
 
 const stub = vi.hoisted(() => ({ setSystem: vi.fn(), setRatio: vi.fn(), setDeep: vi.fn(), prepare: vi.fn(() => Promise.resolve()), bake: vi.fn(), dispose: vi.fn(), seed: 17.5, noise: 'NOISE' }));
 const band = vi.hoisted(() => ({ parts: 2, prepare: vi.fn(() => Promise.resolve()), bake: vi.fn(), bakeFace: vi.fn(), setVantage: vi.fn(), setGas: vi.fn(), setDeep: vi.fn(), dispose: vi.fn() }));
-const stars = vi.hoisted(() => ({ setRatio: vi.fn(), setPlace: vi.fn(), setTime: vi.fn(), settled: vi.fn(), version: vi.fn(), targets: vi.fn(), focus: vi.fn(), dispose: vi.fn() }));
+const stars = vi.hoisted(() => ({ setRatio: vi.fn(), setPlace: vi.fn(), setTime: vi.fn(), settled: vi.fn(), version: vi.fn(), targets: vi.fn(), tintOf: vi.fn(), focus: vi.fn(), dispose: vi.fn() }));
 const galaxies = vi.hoisted(() => ({ setPlace: vi.fn(), setTime: vi.fn(), targets: vi.fn(), nameOf: vi.fn(), focus: vi.fn(), dispose: vi.fn() }));
 const gas = vi.hoisted(() => ({ key: null, drew: vi.fn(() => false), setSlow: vi.fn(), prepare: vi.fn(() => Promise.resolve()), want: vi.fn(), step: vi.fn(), finish: vi.fn(), shown: vi.fn(), textures: vi.fn(() => ({ a: 'A', b: 'B', mix: 0.5 })), dispose: vi.fn() }));
 vi.mock('../galaxy/sky', () => ({ createSky: vi.fn(() => stub) }));
@@ -81,8 +81,10 @@ describe('the map’s sky', () => {
     expect(SKY_DEEP).toBe(0);
     expect(parent.children).toContain(stub.group);
     expect(stub.group.children).toContain(band.mesh);
-    // (the far galaxies over the band, the stars over them)
-    expect(stub.group.children).toEqual([band.mesh, galaxies.mesh, stars.points]);
+    // (the far galaxies over the band, the stars over them, and the twinkle over a star highlighted)
+    expect(stub.group.children.slice(0, 3)).toEqual([band.mesh, galaxies.mesh, stars.points]);
+    expect(stub.group.children.map((c) => c.name)[3]).toBe('sky-twinkle');
+    expect(stub.group.children).toHaveLength(4);
     expect(band.bake).not.toHaveBeenCalled();
     await settle();
     expect(prepFrame).toHaveBeenCalled();
@@ -112,6 +114,7 @@ describe('the map’s sky', () => {
     followDrawn();
     expect(stub.setRatio.mock.calls).toEqual([[1], [0.75]]);
     expect(stars.setRatio.mock.calls).toEqual([[1], [0.75]]);
+    expect(stub.group.getObjectByName('sky-twinkle').material.uniforms.uDpr.value).toBe(0.75);
   });
 
   it('makes its first sky for where the pilot is, not for home', async () => {
@@ -440,6 +443,33 @@ describe('the map’s sky', () => {
     sky.dispose();
     sky.focus('S:2');
     expect([stars.focus, galaxies.focus].map((f) => f.mock.calls.length)).toEqual([2, 2]);
+  });
+
+  it('twinkles the light the scene hands it, in the sky that rides the camera, on its stars’ clock', async () => {
+    const sky = await made();
+    const tw = stub.group.getObjectByName('sky-twinkle');
+    const u = tw.material.uniforms;
+    expect(tw.visible).toBe(false);
+    const light = { id: 'E:1,0:0', at: [0, 0, -SECTOR], color: '#ffd9a0', tint: null, reach: 200, seen: null };
+    sky.update(cam(), 0.5, { twinkle: light });
+    expect(tw.visible).toBe(true);
+    expect(u.uDir.value.toArray()).toEqual([0, 0, -1]);
+    expect(u.uTime.value).toBe(stars.setTime.mock.calls.at(-1)[0]);
+    expect(u.uLive.value).toBe(1);
+    sky.update(cam(), 0.5, { twinkle: light, reduced: true });
+    expect([u.uTime.value, u.uLive.value]).toEqual([1, 0]);
+    // (and held so at the quality floor, where the map is drawn only when asked: never left half-closed)
+    sky.update(cam(), 0.5, { twinkle: { ...light, id: 'E:1,0:1' }, still: true });
+    expect([u.uLive.value, u.uScale.value, u.uAlpha.value]).toEqual([0, 1, 1]);
+    sky.update(cam(), 0.5);
+    expect(tw.visible).toBe(false);
+    // (a star of the sky's colour is its book's)
+    stars.tintOf.mockImplementation((id) => (id === 'S:1' ? [1, 0.5, 0.25] : null));
+    expect(sky.tintOf('S:1')).toEqual([1, 0.5, 0.25]);
+    expect(sky.tintOf('S:2')).toBe(null);
+    sky.dispose();
+    expect(tw.visible).toBe(false);
+    expect(sky.tintOf('S:1')).toBe(null);
   });
 
   it('names a galaxy by the way into it, and says which galaxy the ship is in', async () => {

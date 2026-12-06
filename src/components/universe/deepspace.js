@@ -79,6 +79,7 @@ const TAU = PI * 2;
 
 export const SKY_FAR = 24000; // how far off the far places' stars and the landmarks ride (inside the camera's far plane)
 const LABEL_H = 0.15; // a name's height on screen, in clip units (about a thirteenth of the screen)
+const LABEL_GAP = 0.04; // and its foot this far over where it stands: clear of the ring a highlighted star twinkles in (sky/twinkle.js)
 const LABEL_W = 1024; // a name's row in the atlas, in px
 const LABEL_RH = 128;
 const HOME_LIGHT = new THREE.Color(1.0, 0.96, 0.9).multiplyScalar(1.55); // the home sun, far out here
@@ -1082,7 +1083,7 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
     }
     if (resend) labelGeo.attributes.aAt.needsUpdate = true;
   };
-  const labelMesh = mesh(labelGeo, shader(LABEL_VERT, LABEL_FRAG, { uMap: { value: labelTex }, uSize: { value: LABEL_H }, uRatio: { value: LABEL_W / LABEL_RH }, uRows: { value: named.length } }, { transparent: true, depthWrite: false }), group, 10);
+  const labelMesh = mesh(labelGeo, shader(LABEL_VERT, LABEL_FRAG, { uMap: { value: labelTex }, uSize: { value: LABEL_H }, uGap: { value: LABEL_GAP }, uRatio: { value: LABEL_W / LABEL_RH }, uRows: { value: named.length } }, { transparent: true, depthWrite: false }), group, 10);
   labelMesh.name = 'deep-labels';
   labelMesh.frustumCulled = false;
   const shown = named.map(() => 0);
