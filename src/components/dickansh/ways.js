@@ -22,7 +22,8 @@
 //   from here (crossing over, or the hero's entry under way). `to`: 'gate',
 //   'island', 'doc', 'friends', a terrace's name, an exhibit's index,
 //   'hero' (the entry), 'party', 'party:<place>' (one of PARTY_PLACES),
-//   'party:walk' (on foot at the party) or 'dosa' (a shift at the stall)
+//   'party:walk' (on foot at the party) or 'tiffin' (on foot at the Tiffin
+//   House's door)
 // THINGS: the menu's To do, a place at a time: each row an achievement a
 //   visitor can earn, and where it's earned (`to`, for wayTo)
 // PARTY_PLACES: [[id, name, colour]] where the party's camera goes
@@ -115,7 +116,7 @@ export const PARTY_PLACES = [
   ['floor', 'The dance floor', '#ff4fa8'],
   ['stage', 'The stage', '#43d2ff'],
   ['pool', 'The pool', '#3fe0c8'],
-  ['food', 'Live dosa', '#ffb347'],
+  ['food', 'The food stalls', '#ffb347'],
   ['romance', 'The proposal', '#ff5a7a'],
   ['rain', 'The rain corner', '#7aa8ff'],
   ['balcony', 'The balcony', '#ffd23a'],
@@ -126,7 +127,7 @@ export const PARTY_PLACES = [
 ];
 
 const ISLAND = new Set(['island', 'doc', 'friends', ...Object.keys(STATIONS)]);
-const PARTY = (to) => to === 'party' || to === 'dosa' || (typeof to === 'string' && to.startsWith('party:'));
+const PARTY = (to) => to === 'party' || to === 'tiffin' || (typeof to === 'string' && to.startsWith('party:'));
 
 export function wayTo(to, mode = 'gate') {
   if (mode === 'warp' || mode === 'hero') return null;
@@ -143,7 +144,8 @@ const ROWS = [
   ['The island', [['tour', 0], ['doc', 'doc'], ['towels', 'towels'], ['friends', 'friends']]],
   ['The picture hall', [['talkies', 'talkies'], ['seat', 'talkies'], ['party', 'talkies']]],
   ['The net centre', [['pc', 'net'], ['crash', 'net']]],
-  ['Granby Ct', [['granby', 'party'], ['afoot', 'party:walk'], ['rounds', 'party'], ['mass', 'party:floor'], ['dosa', 'dosa'], ['mela', 'party:mela']]],
+  ['Granby Ct', [['granby', 'party'], ['afoot', 'party:walk'], ['rounds', 'party'], ['mass', 'party:floor'], ['mela', 'party:mela']]],
+  ['The Tiffin House', [['tiffin', 'tiffin'], ['cook', 'tiffin'], ['dosa', 'tiffin'], ['owner', 'tiffin']]],
 ];
 const BY_ID = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));
 export const THINGS = ROWS.map(([where, rows]) => ({ where, rows: rows.map(([id, to]) => ({ id, to, name: BY_ID.get(id).name, how: BY_ID.get(id).how })) }));

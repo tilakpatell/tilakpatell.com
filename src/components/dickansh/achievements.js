@@ -7,8 +7,10 @@
 // an exhibit's index, 'doc', 'friends', a terrace's name, 'pc' for the
 // net centre's computer used), and what's done in the hall and at the
 // computer ('seat' for sitting down, 'party' for a video on while sat,
-// 'crash' for the computer falling over) and at the party ('dosa' for a
-// shift at the dosa stall graded S or A: ./dosa/DosaShift.jsx; 'entry' for
+// 'crash' for the computer falling over) and at the Tiffin House on the
+// court (./tiffin/run.js: 'tiffin' for a meal eaten and paid for, 'cook'
+// for a day worked in its kitchen, 'dosa' for a day graded S or A, 'owner'
+// for the last rank; 'entry' for
 // the hero's entry watched through, 'granby' for getting there, 'afoot' for
 // walking it, 'rounds' for every one of its places, 'mass' for the mass
 // meter filled: ./mass.js, and 'mela' for the fair down the street)
@@ -26,7 +28,10 @@ export const ACHIEVEMENTS = [
   { id: 'pc', name: '₹20 well spent', how: 'Use the net centre’s computer.' },
   { id: 'crash', name: 'Have you tried turning it off', how: 'Shut the net centre’s computer down.' },
   { id: 'friends', name: 'Why you’re here', how: 'Reach the wall over the island.' },
-  { id: 'dosa', name: 'Tawa master', how: 'Work a shift at the live dosa stall and earn an S or an A.' },
+  { id: 'tiffin', name: 'Tiffin ayyinda?', how: 'Sit down at the Tiffin House, eat everything and pay the bill.' },
+  { id: 'cook', name: 'Apron on', how: 'Work a whole day in the Tiffin House kitchen.' },
+  { id: 'dosa', name: 'Tawa master', how: 'Work a day at the Tiffin House and earn an S or an A.' },
+  { id: 'owner', name: 'Muppasani’s own', how: 'Rise to Owner of the Tiffin House.' },
   { id: 'entry', name: 'Mass entry', how: 'Watch the hero’s entry through to his throne.' },
   { id: 'granby', name: 'On the guest list', how: 'Get to the party at Granby Ct.' },
   { id: 'afoot', name: 'Working the room', how: 'Walk round the party on foot.' },

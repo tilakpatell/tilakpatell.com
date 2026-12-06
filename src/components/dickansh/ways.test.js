@@ -87,7 +87,7 @@ describe('the way anywhere, from the menu', () => {
     expect(wayTo(3, 'universe')).toEqual({ now: 3 });
     expect(wayTo('talkies', 'universe')).toEqual({ now: 'talkies' });
     expect(wayTo('party:mela', 'party')).toEqual({ now: 'party:mela' });
-    expect(wayTo('dosa', 'party')).toEqual({ now: 'dosa' });
+    expect(wayTo('tiffin', 'party')).toEqual({ now: 'tiffin' });
   });
 
   it('goes through the portal from the gate, and the gazebo from the party, to the island', () => {
