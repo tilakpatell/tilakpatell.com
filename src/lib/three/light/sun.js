@@ -56,6 +56,7 @@
 
 import { readEntry, sunDir } from './entry.js';
 import { loadCSM, loadThree } from './three.js';
+import { guardShadowNodes } from '../shadowGuard.js';
 
 export const ULTRA_SHADOW_FAR = 140; // m: the site's ultra (the record's Ultra is 70, a 2017 console's)
 export const BLEND = 0.15; // the last cascade's share faded into the distant shadow
@@ -169,6 +170,10 @@ async function sunCSM() {
 
     _init(builder) {
       super._init(builder);
+      // (the cascades' own class guarded, whichever copy of three made them:
+      // createWebGPU guards the one it imports, and a second copy of the module,
+      // a dev server's re-optimised one, would not be it; ../shadowGuard.js)
+      if (this._shadowNodes[0]) guardShadowNodes(Object.getPrototypeOf(this._shadowNodes[0]).constructor);
       for (const lw of this.lights) lw.shadow.filterNode = this.filter ?? undefined;
       this.applyBias();
     }

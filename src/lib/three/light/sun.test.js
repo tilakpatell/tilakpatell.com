@@ -104,6 +104,12 @@ describe('createSun', () => {
     sun.update(camera);
     sun.update(camera);
     expect(refits).toBe(1);
+    // (and the cascades' own class guarded: a node of theirs without its map is passed by)
+    const node = csm._shadowNodes[0];
+    const had = node.shadowMap;
+    node.shadowMap = null;
+    expect(() => node.updateBefore({ renderer: {}, camera, frameId: 1 })).not.toThrow();
+    node.shadowMap = had;
     // the cascades' maps freed with the sun
     const freed = [];
     for (const n of csm._shadowNodes) n.dispose = () => freed.push(n);
