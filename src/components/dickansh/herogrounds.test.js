@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { clear, light, planGrounds } from './herogrounds';
+import * as THREE from 'three';
+import { describe, expect, it, vi } from 'vitest';
+import * as kitLoader from '../../lib/three/kit';
+import { clear, light, planGrounds, plantGrounds, plantLod } from './herogrounds';
 import { DAIS, FLOOR } from './heroset';
 
 const all = (plan) => Object.entries(plan).flatMap(([name, items]) => items.map((it) => ({ name, ...it })));
@@ -30,6 +32,56 @@ describe('the grounds', () => {
     expect(planGrounds('low').CherryBlossom_1 ?? []).toHaveLength(0);
     const trees = (d) => Object.entries(planGrounds(d)).filter(([n]) => n.startsWith('CommonTree')).reduce((n, [, v]) => n + v.length, 0);
     expect(trees('high')).toBe(22);
+  });
+
+  it('keeps the previous mesh between the two screen-space cut-offs', () => {
+    expect(plantLod(30, false)).toBe(true);
+    expect(plantLod(48, false)).toBe(false);
+    expect(plantLod(48, true)).toBe(true);
+    expect(plantLod(60, true)).toBe(false);
+  });
+
+  it('compacts the kit batches when the camera turns and restores its render hook on leave', async () => {
+    const scene = new THREE.Scene();
+    const before = scene.onBeforeRender;
+    const full = new THREE.SphereGeometry(0.3, 8, 6);
+    const light = new THREE.SphereGeometry(0.3, 4, 3);
+    const material = new THREE.MeshBasicMaterial();
+    const part = (geometry) => [{ geometry, material, local: new THREE.Matrix4() }];
+    const dispose = vi.fn();
+    const kit = vi.spyOn(kitLoader, 'loadKit').mockReturnValue({
+      manifest: Promise.resolve(),
+      model: async () => ({ parts: part(full) }),
+      lod1: async () => part(light),
+      dispose,
+    });
+    const grounds = plantGrounds(scene);
+    const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 250);
+    const look = (x, y, z) => {
+      camera.lookAt(x, y, z);
+      camera.updateMatrixWorld();
+      scene.onBeforeRender(null, scene, camera, { height: 800 });
+    };
+    const visible = () => grounds.group.children.filter((mesh) => mesh.visible);
+    try {
+      expect(await grounds.ready).toBe(true);
+      camera.position.set(0, 115, 2);
+      look(0, 0, 0);
+      expect(visible().length).toBeGreaterThan(0);
+      expect(visible().every(({ geometry, count }) => geometry === light && count > 0)).toBe(true);
+      look(0, 120, 0);
+      expect(visible()).toHaveLength(0);
+      look(0, 0, 0);
+      expect(visible().length).toBeGreaterThan(0);
+    } finally {
+      grounds.dispose();
+      full.dispose();
+      light.dispose();
+      material.dispose();
+      kit.mockRestore();
+    }
+    expect(dispose).toHaveBeenCalledOnce();
+    expect(scene.onBeforeRender).toBe(before);
   });
 
   it('draws it lighter the less detail there is', () => {

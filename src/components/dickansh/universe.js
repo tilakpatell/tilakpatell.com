@@ -30,6 +30,7 @@ import { build as buildNet } from './netcentre';
 import { WORDS, tickerTexture } from './signs';
 import { place } from './terrace';
 import { ISLAND } from './island';
+import { islandRockGeometry } from './islandrock';
 import { TERRACES, doorsOf } from './routes';
 import { build as buildStairs } from './stairs';
 import { glowTexture, islandFloorTexture, rng } from './textures';
@@ -86,7 +87,7 @@ void main() {
   col += vec3(1.0, 0.9, 0.8) * st * (0.5 + 0.5 * sin(time * 1.7 + hash(q) * 60.0));
   gl_FragColor = vec4(col, 1.0);
 }`;
-const SKY = 1024;
+const SKY = { low: 256, mid: 512, high: 1024 };
 
 const BEAM_VS = /* glsl */ `
 varying float vY;
@@ -130,10 +131,11 @@ export function build({ renderer, exhibits, doc, tribute }) {
   const disposables = [];
   const keep = (x) => (disposables.push(x), x);
 
+  const B = budget();
   const skyGeo = keep(new THREE.SphereGeometry(800, 48, 24));
-  const cloud = keep(new THREE.WebGLCubeRenderTarget(SKY, { type: THREE.HalfFloatType, generateMipmaps: false }));
+  const cloud = keep(new THREE.WebGLCubeRenderTarget(SKY[B.tier], { type: THREE.HalfFloatType, generateMipmaps: false }));
   {
-    const paint = new THREE.ShaderMaterial({ vertexShader: NEBULA_VS, fragmentShader: CLOUD_FS, side: THREE.DoubleSide, depthWrite: false, fog: false });
+    const paint = new THREE.ShaderMaterial({ vertexShader: NEBULA_VS, fragmentShader: CLOUD_FS, side: THREE.BackSide, depthWrite: false, fog: false });
     const sky = new THREE.Scene();
     sky.add(new THREE.Mesh(skyGeo, paint));
     new THREE.CubeCamera(1, 2000, cloud).update(renderer, sky);
@@ -149,7 +151,6 @@ export function build({ renderer, exhibits, doc, tribute }) {
   // one side, and against it a cooler rim from the other, so a plinth's
   // shadowed side has an edge to it. The cases are lit by their own lamps
   // (./museum.js). Shadows are the tier's to give.
-  const B = budget();
   scene.add(new THREE.HemisphereLight(0xff8a6a, 0x1a0608, 0.3));
   const key = new THREE.DirectionalLight(0xffcfa0, 0.95);
   key.position.set(30, 50, 24);
@@ -182,24 +183,10 @@ export function build({ renderer, exhibits, doc, tribute }) {
   glowRing.rotation.x = Math.PI / 2;
   glowRing.position.y = -0.72;
   scene.add(glowRing);
-  // the rock under it, rough, tapering to a point far below
-  const rockGeo = keep(new THREE.ConeGeometry(ISLAND, 34, 96, 24, true));
-  const pos = rockGeo.attributes.position;
-  const v = new THREE.Vector3();
-  for (let i = 0; i < pos.count; i++) {
-    v.fromBufferAttribute(pos, i);
-    const t = (v.y + 17) / 34; // 1 at the top
-    const n = Math.sin(v.x * 0.7 + v.y * 0.3) * Math.cos(v.z * 0.6 - v.y * 0.4) + Math.sin(v.y * 1.7 + v.x) * 0.4;
-    const s = 1 + n * 0.09 * (1 - t * 0.6);
-    v.x *= s;
-    v.z *= s;
-    pos.setXYZ(i, v.x, v.y, v.z);
-  }
-  rockGeo.computeVertexNormals();
-  const rockMat = keep(new THREE.MeshStandardMaterial({ color: 0x3a1410, roughness: 0.95, flatShading: true, side: THREE.DoubleSide }));
+  const rockGeo = keep(islandRockGeometry(ISLAND, { low: B.tier === 'low' }));
+  const rockMat = keep(new THREE.MeshStandardMaterial({ roughness: 0.95, vertexColors: true }));
   const rock = new THREE.Mesh(rockGeo, rockMat);
-  rock.rotation.x = Math.PI;
-  rock.position.y = -17.6;
+  rock.position.y = -0.6;
   scene.add(rock);
   // a band of words round the rim, turning: what Pushpa says, and what's showing
   const bandMat = keep(new THREE.MeshStandardMaterial({ color: 0x5e0a12, roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0 }));
