@@ -159,7 +159,7 @@ export const STAIRWELL = { ...rect(ROOMS.stairs), flight: box(565, 24, 112, 60, 
 
 // ── the warehouse, downstairs: its own floor east of the office, reached by
 // the stairwell (metres) ──
-export const WAREHOUSE = { x: 30, z: -8, w: 24, d: 16 };
+export const WAREHOUSE = { x: 30, z: -8, w: 24, d: 16, roof: 6.2 };
 export const WH_STAIRS = { x: 32.2, z: -5.6 }; // the foot of the stairs up
 export const HOOP = { x: 30.75, y: 3.05, z: 4, line: 4.2 }; // the rim, and the free-throw line's distance from it
 export const RACKS = [
@@ -232,18 +232,21 @@ const LOT_WALLS = [
 ];
 WALLS.push(...LOT_WALLS);
 export const inLot = (x, z) => x > LOT.x && x <= LOT.x + LOT.w && z >= LOT.z && z <= LOT.z + LOT.d;
-// parked cars: [x, z, turn, colour, kind]
+// Bays are 3.4 m across and run east-west. The angle turns the model’s +z nose.
+export const BAY_WIDTH = 3.4;
+const east = Math.PI / 2;
+const west = -east;
 export const CARS = [
-  [62, -11, 0, 0x8a1c22, 'transam'], // Dwight's
-  [62, -7.6, 0, 0xb9bcbf, 'sebring'], // Michael's
-  [62, 7.2, 0, 0x2f3d55, 'hatch'],
-  [62, 10.6, 0, 0x5a5d61, 'suv'],
-  [72, -11, Math.PI, 0xd8d6cf, 'sedan'],
-  [72, -4.2, Math.PI, 0x7c1f24, 'sedan'],
-  [72, 3.2, Math.PI, 0x1d1f22, 'suv'],
-  [72, 10.6, Math.PI, 0xc9b58a, 'sedan'],
-  [78, -7.6, 0, 0x3a6fb8, 'hatch'],
-  [78, 7.2, 0, 0xe0e0da, 'suv'],
+  [62, -3 * BAY_WIDTH, east, 0x8a1c22, 'transam'], // Dwight's
+  [62, -2 * BAY_WIDTH, east, 0xb9bcbf, 'sebring'], // Michael's
+  [62, 2 * BAY_WIDTH, east, 0x2f3d55, 'hatch'],
+  [62, 3 * BAY_WIDTH, east, 0x5a5d61, 'suv'],
+  [72, -3 * BAY_WIDTH, west, 0xd8d6cf, 'sedan'],
+  [72, -BAY_WIDTH, west, 0x7c1f24, 'sedan'],
+  [72, BAY_WIDTH, west, 0x1d1f22, 'suv'],
+  [72, 3 * BAY_WIDTH, west, 0xc9b58a, 'sedan'],
+  [78, -2 * BAY_WIDTH, east, 0x3a6fb8, 'hatch'],
+  [78, 2 * BAY_WIDTH, east, 0xe0e0da, 'suv'],
 ];
 export const PARK_SIGN = { x: 84, z: -1, turn: -Math.PI / 2 };
 export const LIGHT_POLES = [
@@ -262,8 +265,10 @@ export const TREES = [
   [57, 14.6],
 ];
 export const DUMPSTER = { x: 56, z: -10.8, w: 1.9, d: 1.2 };
+// World-axis footprints serve the walker, camera and contact-shadow pass alike.
+const PARKED_LENGTH = { sedan: 4.6, suv: 4.8, hatch: 4.1, sebring: 4.9, transam: 4.9 };
 const LOT_COLLIDERS = [
-  ...CARS.map(([x, z, turn, , kind]) => ({ kind: 'box', x, z, w: kind === 'suv' ? 2.0 : 1.85, d: kind === 'suv' ? 4.8 : 4.5, turn, top: 1.6 })),
+  ...CARS.map(([x, z, , , kind]) => ({ kind: 'box', x, z, w: PARKED_LENGTH[kind], d: kind === 'suv' ? 2.0 : 1.85, top: kind === 'suv' ? 1.8 : 1.45 })),
   { kind: 'box', x: PARK_SIGN.x, z: PARK_SIGN.z, w: 0.7, d: 3.6, turn: 0, top: 2.2 },
   ...LIGHT_POLES.map(([x, z]) => ({ kind: 'circle', x, z, r: 0.25, top: 8 })),
   ...TREES.map(([x, z]) => ({ kind: 'circle', x, z, r: 0.45, top: 6 })),

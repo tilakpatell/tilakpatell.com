@@ -146,7 +146,7 @@ function reach(upper, lower, end, target, pole) {
 // needn't wait for everyone. `clips`: the walk, run and idle those who
 // stand on clips borrow are fetched with the models (each person is handed
 // on once both are in); without it no one stands on clips.
-export async function loadPeople(ids = Object.keys(CAST), each, { clips = false, loader: given = null } = {}) {
+export async function loadPeople(ids = Object.keys(CAST), each, { clips = false, loader: given = null, receiveShadows = false } = {}) {
   const loader = given ?? gltfLoader();
   const models = new Map(); // id -> their model
   const skeletons = []; // each figure's own, to dispose
@@ -228,6 +228,9 @@ export async function loadPeople(ids = Object.keys(CAST), each, { clips = false,
     });
     if (!body) return null;
     body.castShadow = shadows;
+    // Scranton’s overhead key shades the face under the brow and the shirt
+    // under the chin. A visitor’s translucent Jim stays lit as a ghost.
+    if (receiveShadows) body.receiveShadow = shadows;
     body.frustumCulled = false; // its bounds move with its bones
     skeletons.push(body.skeleton);
     const bone = (n) => rig.getObjectByName(n);

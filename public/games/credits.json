@@ -5310,5 +5310,23 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "office/backdrop/dreifaltigkeitsberg": {
+    "source": "https://polyhaven.com/a/dreifaltigkeitsberg",
+    "name": "Dreifaltigkeitsberg",
+    "authors": [
+      "Andreas Mischok"
+    ],
+    "license": "CC0 1.0",
+    "use": "The tree line in Scranton’s shared business park panorama"
+  },
+  "office/backdrop/small_rural_road": {
+    "source": "https://polyhaven.com/a/small_rural_road",
+    "name": "Small Rural Road",
+    "authors": [
+      "Andreas Mischok"
+    ],
+    "license": "CC0 1.0",
+    "use": "The wooded hills behind Scranton’s business park"
   }
 }
