@@ -68,6 +68,23 @@ export default function SurveyRadar({ pulse = null, cooling = false, onScan, onC
             <span>Set course</span> <strong>{next.name}</strong>
           </button>
         )}
+        {pulse?.ore?.filter((f) => f.grade === 'rich').map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            className="survey-course survey-ore-course"
+            aria-label={`Set course to ${f.name}, rich ore`}
+            onClick={(event) => {
+              if (onCourse(f.id)) dismiss(event);
+              else {
+                setDeclined(pulse);
+                if (event.detail > 0) event.currentTarget.blur();
+              }
+            }}
+          >
+            <span>Set course</span> <strong>{`${f.name}${THINGS.graded(f.grade)}`}</strong>
+          </button>
+        ))}
         {pulse && <CloseButton label="Dismiss survey" onClick={dismiss} />}
       </div>
     </>

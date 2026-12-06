@@ -460,11 +460,13 @@ export const BIOMES = {
   // Corellia, Fondor, Wobani, Eadu and Corvus: nothing green, outcrops of
   // grey rock
   // (no pebbles: on snow they read as dirt, and the design lays none where
-  // no ground shows)
+  // no ground shows; the rock is the volcano's grey one: the forest's is
+  // olive with moss, a game mesh takes no tint, and it stood mossy on
+  // Mygeeto's snow and Corellia's yards)
   tundra: {
     near: [],
     cover: [],
-    mid: [[NATURE.rock, 1, [1, 3]]],
+    mid: [[NATURE.crater, 1, [1, 3]]],
     trees: [],
   },
   // Coruscant, Kamino, Bespin: no ground to grow on

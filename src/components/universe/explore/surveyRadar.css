@@ -67,9 +67,12 @@
   text-align: start;
   cursor: pointer;
 }
-.survey-course strong { overflow-wrap: anywhere; }
+.survey-course span { flex: none; white-space: nowrap; }
+.survey-course strong { overflow-wrap: anywhere; text-align: end; }
 @media (pointer: coarse) {
   .survey-course { min-height: 44px; }
+  /* On a tablet the hold gauge and the shield chip stand over the radar: the readout opens beside it instead. */
+  .survey-readout { left: calc(100% + 8px); bottom: 0; }
 }
 /* On shorter phones the flight kit moves the radar to the upper left. */
 @media (max-width: 767px) and (max-height: 779px) {
