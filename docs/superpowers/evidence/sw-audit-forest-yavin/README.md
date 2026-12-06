@@ -10,16 +10,18 @@
 
 ## What it measured
 
-`QUALITY=high`. “Here” is this container at 1280 × 720 (`galaxy-check`’s line, three counted frames at the landing); “CI” is the Worlds workflow at 640 × 360 with the level whole (the nightly run on `main` of 2026-12-05, then this pull request’s run).
+`QUALITY=high`. “Here” is this container at 1280 × 720 (`galaxy-check`’s line, three counted frames at the landing, `main` at `41c1479b`); “CI” is the Worlds workflow’s nightly run on `main` of 2026-12-05, at 640 × 360 with the level whole.
 
-| world | here, `main`: calls, triangles | CI, `main` | CI, this pull request | the row |
-| --- | --- | --- | --- | --- |
-| Endor | 1,216, 2,419,758 (its level 42 % in) | 265, 1,134,285 | AFTER_ENDOR | 700, 3M |
-| Kashyyyk | 736, 1,222,843 (its level not in) | 576, 1,600,932 | AFTER_KASHYYYK | 700, 3M |
-| Dagobah | 93, 1,306,075 | 114, 2,237,036 | AFTER_DAGOBAH | 700, 3M |
-| Yavin 4 | 319, 1,575,036 | 362, 3,154,053 | AFTER_YAVIN | 700, 3M |
+| world | here, `main`: calls, triangles | CI, `main`, the night before | the row |
+| --- | --- | --- | --- |
+| Endor | 1,216, 2,419,758 (its level 42 % in) | 265, 1,134,285 | 700, 3M |
+| Kashyyyk | 736, 1,222,843 (its level not in) | 576, 1,600,932 | 700, 3M |
+| Dagobah | 93, 1,306,075 | 114, 2,237,036 | 700, 3M |
+| Yavin 4 | 319, 1,575,036 | 362, 3,154,053 | 700, 3M |
 
-One frame at the landing at 640 × 360 here (`surface-shot`’s `frame` line), before and after: Dagobah 235 calls and 3,013,458 triangles, then 215 and 2,050,740 with the 820 plants added; Yavin 4 522 and 1,137,943, then 529 and 1,137,943 (its shadow pass drew no scatter in either frame here; CI’s does); Endor 1,452 and 2,146,133 before.
+There is no CI line for after. On this pull request the Worlds job for Dagobah passed at 23 calls and 14,762 triangles: its three counted frames were taken with no world drawn, and the same happens here on `main` at 640 × 360 (`calls 20 tris 20`, the shot the sky’s haze and the menu’s chip), though not at 1280 × 720. The check’s floor, a quarter of an old baseline’s calls, is just under it. Sent to the engine’s session; until it is mended the Worlds numbers at that size say nothing, a green one included.
+
+One frame at the landing at 640 × 360 here (`surface-shot`’s `frame` line), before and after: Dagobah 235 calls and 3,013,458 triangles, then 215 and 2,050,740 with the 820 plants added; Yavin 4 522 and 1,137,943, then 529 and 1,137,943 (its shadow pass drew no scatter in either frame here; CI’s does); Endor 1,452 and 2,146,133, then 1,550 and 2,441,176 (its level streams in differently every load here, so the two frames are not the same scene; the rows’ own sums below are the measure).
 
 What a site’s own scatter rows may send to the shadow pass (every instance of a row that casts, triangles; `shadow: false` rows left out), before and after: Endor 546k to 87k, Dagobah 397k to 43k, Yavin 4 820k to 49k. Nothing was taken away to get there: the rows that are far (Endor’s redwoods past 280 m, Yavin’s trees past 640 m, Dagobah’s past 420 m) or knee-high (ferns, broad leaves, reeds, toadstools, stones) cast none, and each near stand of trees is laid as two rings of the same density, the ring you walk in casting and the ring past 140 to 160 m not. On a desktop a tree casts only within 70 m of you (`placer.js`’s `NEAR`), so nothing a desktop draws changes.
 
