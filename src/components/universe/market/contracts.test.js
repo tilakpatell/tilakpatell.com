@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createEconomy } from '../economy';
-import { JOBS, accept, deliverAt, lapse, offersAt, payOf } from './contracts';
+import { JOBS, ORDER, accept, deliverAt, lapse, offersAt, orderAt, payOf } from './contracts';
+import { GOODS } from './goods';
+import { STATION_TYPES } from './stations';
 import { createMarket } from './store';
-import { placeMarket } from './trade';
+import { placeMarket, priceAt } from './trade';
 
 const T = 5e9;
 const home = placeMarket('home');
@@ -93,5 +95,67 @@ describe('a station’s delivery contracts', () => {
     expect(citadel.pocket).toBe('curve');
     const back = offersAt({ market, station: citadel, places: [home], t: T })[0];
     expect(back).toMatchObject({ to: 'home', toPocket: 'main', minutes: JOBS.minutesBase + JOBS.minutesPocket });
+  });
+});
+
+describe('a station’s order for what it needs', () => {
+  const at = (type, id = `test:${type}`) => ({ stationId: id, label: `${type} post`, sector: [2, 0, 1], pocket: null, area: { id: 'core', kind: 'core', danger: 0, richness: 0, d: 2 }, type });
+  // (the first hour from T a station posts an order in)
+  const hourWith = (market, station) => {
+    for (let h = 0; h < 48; h++) {
+      const o = orderAt({ market, station, t: T + h * JOBS.hour });
+      if (o) return { o, t: T + h * JOBS.hour };
+    }
+    return null;
+  };
+
+  it('asks now and then for a refined or made good it needs, a few of it, for its price here and a premium', () => {
+    const market = createMarket();
+    const station = at('military');
+    const { o, t } = hourWith(market, station);
+    expect(o).toMatchObject({ kind: 'order', from: station.stationId, to: station.stationId, deposit: 0, minutes: ORDER.minutes });
+    expect(STATION_TYPES.military.needs).toContain(o.good);
+    expect(['refined', 'made']).toContain(GOODS[o.good].family);
+    expect(o.n).toBeGreaterThanOrEqual(ORDER.n[0]);
+    expect(o.n).toBeLessThanOrEqual(ORDER.n[1]);
+    expect(o.pay).toBe(Math.round(o.n * priceAt(market, station, o.good, { sector: station.sector, pocket: null }, t).sell * ORDER.premium));
+    expect(orderAt({ market, station, t: t + 1000 })).toEqual(o);
+    // (one an hour at most, and not every hour)
+    const hours = Array.from({ length: 48 }, (_, h) => orderAt({ market, station, t: T + h * JOBS.hour }));
+    expect(hours.filter(Boolean).length).toBeGreaterThan(0);
+    expect(hours.filter(Boolean).length).toBeLessThan(48);
+  });
+
+  it('never comes from a station that needs no refined or made good', () => {
+    const market = createMarket();
+    for (let h = 0; h < 24; h++) expect(orderAt({ market, station: at('farming'), t: T + h * JOBS.hour })).toBe(null);
+  });
+
+  it('takes nothing to take on, and pays its price and premium once it’s brought', () => {
+    const market = createMarket();
+    const economy = rich();
+    const station = at('military');
+    const { o, t } = hourWith(market, station);
+    expect(accept({ market, economy, crew: 'rv', room: 20, offer: o, station, t })).toEqual({ ok: true });
+    expect(economy.credits).toBe(100000);
+    expect(market.hold('rv', 20).count(o.good)).toBe(0);
+    expect(market.jobs()).toEqual([expect.objectContaining({ id: o.id, kind: 'order', deposit: 0, pay: o.pay })]);
+    expect(orderAt({ market, station, t })).toBe(null);
+    expect(deliverAt({ market, economy, crew: 'rv', room: 20, station, t: t + 1000 })).toEqual([]);
+    market.hold('rv', 20).add(o.good, o.n);
+    const done = deliverAt({ market, economy, crew: 'rv', room: 20, station, t: t + 2000 });
+    expect(done).toEqual([{ job: expect.objectContaining({ id: o.id }), paid: o.pay }]);
+    expect(economy.credits).toBe(100000 + o.pay);
+    expect(market.hold('rv', 20).count(o.good)).toBe(0);
+  });
+
+  it('keeps an order an order through a save', () => {
+    const saved = {};
+    const saves = { register() {}, get: (k, d) => saved[k] ?? d, set: (k, v) => (saved[k] = JSON.parse(JSON.stringify(v))) };
+    const a = createMarket({ saves, later: (fn) => fn() });
+    const station = at('military');
+    const { o, t } = hourWith(a, station);
+    accept({ market: a, economy: rich(), crew: 'rv', room: 20, offer: o, station, t });
+    expect(createMarket({ saves }).jobs()[0]).toMatchObject({ id: o.id, kind: 'order' });
   });
 });
