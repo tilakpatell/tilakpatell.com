@@ -282,8 +282,15 @@ try {
     await page.keyboard.press('k');
     await page.waitForTimeout(1500);
     const dump1 = await debug(page, () => ({ used: window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).used, loose: window.__universeDebug.cargo.loose(), dumps: window.__universeDebug.cargo.debug.cues().dump ?? 0, note: window.__universeDebug.state.note?.text ?? '', ids: window.__universeDebug.cargo.debug.drift.pieces.filter((p) => p.cast).map((p) => p.id) }));
-    await page.screenshot({ path: join(OUT, 'jettison.png') });
     const out = dump0.used - dump1.used;
+    // (the spill is behind the ship: turned round once they're out, the picture sees them drifting off)
+    await debug(page, () => {
+      const d = window.__universeDebug;
+      const s = d.state.ship;
+      d.teleport(s.x, s.y, s.z, (s.heading ?? 0) + Math.PI, -0.1);
+    });
+    await page.waitForTimeout(2500);
+    await page.screenshot({ path: join(OUT, 'jettison.png') });
     if (chip && out > 0 && dump1.loose - dump0.loose === out && /Jettisoned/.test(dump1.note) && dump1.dumps === dump0.dumps + 1) pass(`K jettisoned ${out} (the gauge's chip was up): “${dump1.note}”`);
     else fail(`the jettison: chip ${chip}, ${JSON.stringify({ dump0, dump1 })}`);
     await page.waitForTimeout(3000);
