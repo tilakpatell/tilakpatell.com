@@ -2,14 +2,15 @@
 
 ![Matched views of Dwight’s desk and the parking lot before and after the update](comparison.webp)
 
-The walkable office was compared on 5 December 2026. Each capture uses Chromium with software WebGL, an 848 × 511 viewport and a fixed camera. The high tier updates its shadow map on alternate frames. Calls and triangles come from the scene’s `renderer.info` after the cast has loaded and the camera has settled.
+The walkable office was compared on 5 December 2026, from the office revision on main (`d8b6f225`) to the integrated scene (`2cfaad25`). Each capture uses Chromium with software WebGL, an 848 × 511 viewport and a fixed camera. The high tier updates its shadow map on alternate frames. Calls and triangles come from the scene’s `renderer.info` after the cast has loaded and the camera has settled.
 
 | Camera and quality | Draw calls, before → after | Triangles, before → after |
 | --- | ---: | ---: |
-| Dwight’s desk, low | 160 → 159 | 212,592 → 216,760 |
-| Bullpen partition, low | 215 → 212 | 340,621 → 345,565 |
-| Dwight’s desk, high, between shadow updates | 177 → 176 | 214,063 → 221,229 |
-| Dwight’s desk, high, updating shadows | 246 → 238 | 442,100 → 433,053 |
+| Dwight’s desk, low | 161 → 160 | 213,852 → 218,020 |
+| Bullpen partition, low | 217 → 215 | 342,183 → 347,635 |
+| Dwight’s desk, high, between shadow updates | 178 → 177 | 215,323 → 222,489 |
+| Dwight’s desk, high, updating shadows | 245 → 239 | 422,631 → 434,225 |
+| Parked car, high, between shadow updates | 55 → 57 | 15,111 → 20,961 |
 
 Moving coworkers can change these counts between frames.
 
@@ -25,4 +26,4 @@ On a cold high-tier entry, the office graphics and character animations transfer
 
 The equivalent cold low-tier entry transferred 4,019,400 bytes. The route’s rounded 5 MB loading estimate covers both sets of assets.
 
-The low-tier route also passed keyboard walking, switching perspective, opening the eight-job menu and starting the reception phone conversation. A touch joystick moved Jim at 390 × 844 with no horizontal overflow. These checks ran on SwiftShader. Hardware frame rates were not measured.
+The low-tier route also passed keyboard walking, switching perspective, opening the eight-job menu and starting the reception phone conversation. High also opened the reception conversation on the integrated scene. A touch joystick moved Jim at 390 × 844 with no horizontal overflow. These checks ran on SwiftShader. Hardware frame rates were not measured.
