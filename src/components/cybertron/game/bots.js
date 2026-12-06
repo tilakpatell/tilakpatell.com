@@ -16,6 +16,7 @@
 // its colours, so the world always plays.
 //
 //   loadModel(kind) → Promise<{ scene, animations, spec } | null>
+//   askedModel(kind) → that promise if the model was ever asked for, else null
 //   makeFigure(kind, { shadows, seed }) → Promise<Figure>
 //   standIn(kind) → THREE.Group
 //
@@ -31,7 +32,8 @@
 
 import * as THREE from 'three';
 import { loadGltf, copy } from '../../../lib/three/gltf';
-import { POSES, figure as rigFigure } from '../../../lib/three/rig';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { POSES, figure as rigFigure, findBones } from '../../../lib/three/rig';
 import { rotateWorld } from '../../../lib/three/ik';
 import { autorig } from './autorig';
 import { MODELS } from './catalog';
@@ -46,6 +48,10 @@ export function loadModel(kind) {
   }
   return cache.get(kind);
 }
+
+// a model someone has already asked for (the hero of the area you're in is:
+// you're playing him), or null: for what wants a model only if it costs no download
+export const askedModel = (kind) => cache.get(kind) ?? null;
 
 // ── stand-ins ──
 
@@ -216,10 +222,31 @@ function stillFigure(kind, spec, scene, animations, { seed = 0 } = {}) {
   };
 }
 
+// A rig's bones by role, with its left on its left. Some uploads name the
+// sides the other way round from where they are (three of the Fall of
+// Cybertron rips do: `L_Arm…` on the robot's right), and a pose that sends
+// the left arm out to the left then crosses both arms through the hips: a
+// rig whose "left" upper arm stands on its right has every left and right
+// role exchanged, by name.
+export function sided(scene, named = {}) {
+  const { bones } = findBones(scene, named);
+  if (!bones.armL || !bones.armR) return named;
+  scene.updateMatrixWorld(true);
+  const x = (b) => SIDE.setFromMatrixPosition(b.matrixWorld).x;
+  if (x(bones.armL) >= x(bones.armR)) return named;
+  const out = { ...named };
+  for (const [role, bone] of Object.entries(bones)) {
+    const other = role.endsWith('L') ? `${role.slice(0, -1)}R` : role.endsWith('R') ? `${role.slice(0, -1)}L` : null;
+    if (other && bone) out[other] = bone.name;
+  }
+  return out;
+}
+const SIDE = new THREE.Vector3();
+
 // a figure rig.js can pose: walking, running, jumping, aiming, knocked down
 // (exported for its tests: makeFigure is how the game makes one)
 export function riggedFigure(kind, spec, scene, animations, { seed = 0 } = {}) {
-  const fig = rigFigure({ scene }, { h: spec.metres ?? 7 });
+  const fig = rigFigure({ scene }, { h: spec.metres ?? 7, bones: sided(scene, spec.bones ?? {}) });
   // High Moon's rigs give a robot's guns and blades skeletons of their own,
   // beside the body's rather than in it: put each in whichever hand it's
   // nearest. How it's held is read off the rest pose, where the model holds
@@ -305,9 +332,23 @@ export function riggedFigure(kind, spec, scene, animations, { seed = 0 } = {}) {
     idle.play();
     idle.time = (((seed >>> 0) % 1000) / 1000) * idle.getClip().duration;
   }
+  const B = fig.bones;
+  // which way its own clip stands it: High Moon's idles are a fighter's
+  // stance, turned off to one side (Bumblebee's by most of a quarter turn),
+  // so a robot that faces you on its clip would show you its shoulder. The
+  // line of its shoulders in the clip says how far, and the body is turned
+  // back by that while the clip's on
+  let clipYaw = 0;
+  if (idle && B.armL && B.armR) {
+    mixer.update(0);
+    fig.holder.updateMatrixWorld(true);
+    const across = B.armL.getWorldPosition(new THREE.Vector3()).sub(B.armR.getWorldPosition(new THREE.Vector3()));
+    clipYaw = -Math.atan2(-across.z, across.x);
+
+  }
+  let clipTurn = 0;
   fig.snap(POSES.stand);
   // its legs, as it stands: hip to ankle, and how low its ankles are
-  const B = fig.bones;
   const ankles = [B.footL ?? B.toeL, B.footR ?? B.toeR].filter(Boolean);
   const v1 = new THREE.Vector3();
   const v2 = new THREE.Vector3();
@@ -325,6 +366,8 @@ export function riggedFigure(kind, spec, scene, animations, { seed = 0 } = {}) {
   const bones = [];
   fig.model.traverse((o) => o.isBone && bones.push(o));
   const was = bones.map(() => new THREE.Quaternion());
+  const clipQ = bones.map(() => new THREE.Quaternion()); // (as its clip has them, under the fade)
+  let clipKept = false;
   let fade = 0;
   let fadeFor = 0.3;
   const remember = (time) => {
@@ -468,16 +511,34 @@ export function riggedFigure(kind, spec, scene, animations, { seed = 0 } = {}) {
       const wantClip = Boolean(idle) && state === 'idle' && !aim && !g && st.amount < 0.04 && braced < 0.05 && kick < 0.05 && Math.abs(legs.yaw) < 0.05;
       if (wantClip !== onClip) {
         remember(wantClip ? 0.5 : 0.3);
+        if (wantClip) {
+          // (the mixer writes a bone only when its clip's value changes, so
+          // one the clip holds still would stay where the last pose left
+          // it, an arm up from a wave or a shot: stopped, the clip puts
+          // every bone back as it found it, and begins from there)
+          const at = idle.time;
+          idle.stop();
+          idle.play();
+          idle.time = at;
+          clipKept = false;
+        }
         onClip = wantClip;
         resnap = !wantClip;
       }
       let chest = 0; // (which way the chest is turned from its facing, for the look)
       let head = null;
+      clipTurn += ((onClip ? clipYaw : 0) - clipTurn) * (1 - Math.exp(-dt * 7));
       if (onClip) {
-        fig.body.rotation.y = 0;
+        fig.body.rotation.y = clipTurn;
+        // (and for the same reason the fade below, which is laid onto the
+        // bones, is taken off again first: the clip's own pose is kept
+        // from frame to frame, and the mixer writes its changes onto that)
+        if (clipKept) for (let i = 0; i < bones.length; i++) bones[i].quaternion.copy(clipQ[i]);
         mixer.update(dt);
+        for (let i = 0; i < bones.length; i++) clipQ[i].copy(bones[i].quaternion);
+        clipKept = true;
       } else {
-        fig.body.rotation.y = dead ? 0 : legs.yaw;
+        fig.body.rotation.y = (dead ? 0 : legs.yaw) + clipTurn;
         let targets;
         if (dead) targets = deadPose(smooth01(deadT / fallTime(fig.height)));
         else if (air) targets = POSES.leap(state === 'jump' ? 1 : -1);
@@ -595,16 +656,79 @@ function deadPose(k) {
   };
 }
 
-// whether rig.js found enough of a skeleton to walk it
-function walkable(scene) {
-  const names = [];
-  scene.traverse((o) => o.isBone && names.push(o.name.toLowerCase()));
-  const has = (re) => names.some((n) => re.test(n));
-  return (has(/l_leg01_thigh|thigh\.l|leftupleg|thigh_l/) && has(/r_leg01_thigh|thigh\.r|rightupleg|thigh_r/)) || false;
+// whether rig.js finds enough of a skeleton to walk it: both legs, hip to
+// knee (`named`: the catalogue's own names for a rig the guesses miss)
+export function walkable(scene, named = {}) {
+  const { bones } = findBones(scene, named);
+  return Boolean(bones.thighL && bones.thighR && bones.calfL && bones.calfR);
+}
+
+// a bone's name as the catalogue writes it: no number a download appended
+const bare = (n) => String(n).replace(/_\d+$/, '').toLowerCase();
+
+// A model made ready for a skeleton to be read off it, once a kind: a copy
+// with what would mislead rig.js taken out. The High Moon packs keep every
+// robot's armature in each file (the sniper's file holds the trooper's
+// bones too, and Grimlock's a second rig nothing is skinned to), and rig.js
+// takes the first bone of a name: so an armature no mesh is skinned to
+// goes. `hide`: meshes that aren't the robot (a ground plane left in the
+// upload), by its name or its node's. `graft`: a bone moved under another
+// where it stands (a head the rig hung from the root, so a lean left it
+// behind).
+export function prepare(scene, spec = {}) {
+  const model = cloneSkinned(scene);
+  const used = new Set();
+  model.traverse((o) => o.isSkinnedMesh && o.skeleton.bones.forEach((b) => used.add(b)));
+  const gone = [];
+  if (used.size)
+    model.traverse((o) => {
+      if (!o.isBone || o.parent?.isBone) return;
+      let kept = false;
+      o.traverse((c) => (kept ||= used.has(c) || c.isMesh));
+      if (!kept) gone.push(o);
+    });
+  if (spec.hide) {
+    const re = new RegExp(spec.hide);
+    model.traverse((o) => o.isMesh && (re.test(o.name) || re.test(o.parent?.name ?? '')) && gone.push(o));
+  }
+  for (const o of gone) o.removeFromParent();
+  if (spec.graft) {
+    const byName = new Map();
+    model.traverse((o) => o.isBone && !byName.has(bare(o.name)) && byName.set(bare(o.name), o));
+    model.updateMatrixWorld(true);
+    for (const [child, parent] of Object.entries(spec.graft)) {
+      const c = byName.get(bare(child));
+      const p = byName.get(bare(parent));
+      if (c && p && c !== p) p.attach(c);
+    }
+  }
+  // `rest`: how its hips sit in the file, put right. A model whose only
+  // clip is its transformation rests in that clip's crouch, the hips tipped
+  // for knees that are bent; stood on straight legs it would lean
+  if (spec.rest?.pitch) {
+    const { hips } = findBones(model, spec.bones ?? {}).bones;
+    if (hips) {
+      model.updateMatrixWorld(true);
+      rotateWorld(hips, REST_AXIS, spec.rest.pitch);
+    }
+  }
+  return model;
+}
+const REST_AXIS = new THREE.Vector3(1, 0, 0);
+
+// a model's clips without the tracks of what prepare() took out of it (the
+// mixer warns of every track it finds no node for, each time one is made)
+export function clipsFor(model, animations) {
+  const names = new Set();
+  model.traverse((o) => names.add(o.name));
+  return animations.map((clip) => {
+    const tracks = clip.tracks.filter((t) => names.has(THREE.PropertyBinding.parseTrackName(t.name).nodeName));
+    return tracks.length === clip.tracks.length ? clip : new THREE.AnimationClip(clip.name, clip.duration, tracks, clip.blendMode);
+  });
 }
 
 const ROBOTS = new Set(['player', 'npc', 'enemy', 'boss']);
-const rigged = new Map(); // kind → its model with a skeleton made for it
+const rigged = new Map(); // kind → { model, clips }: its model made ready to rig (or given a skeleton), and its clips for that
 
 export async function makeFigure(kind, { shadows = false, seed = null } = {}) {
   const spec = MODELS[kind];
@@ -620,20 +744,28 @@ export async function makeFigure(kind, { shadows = false, seed = null } = {}) {
   } else if (!spec.rig && !spec.still && ROBOTS.has(spec.role)) {
     // one piece, no skeleton: given one (autorig.js), then posed like the rest
     try {
-      if (!rigged.has(kind)) rigged.set(kind, autorig(loaded.scene));
-      f = riggedFigure(kind, spec, rigged.get(kind), [], own);
+      if (!rigged.has(kind)) rigged.set(kind, { model: autorig(loaded.scene), clips: [] });
+      f = riggedFigure(kind, spec, rigged.get(kind).model, [], own);
     } catch (e) {
       if (import.meta.env?.DEV) console.warn('autorig failed for', kind, e);
       f = stillFigure(kind, spec, loaded.scene, loaded.animations, own);
     }
-  } else if (spec.rig && walkable(loaded.scene)) {
-    try {
-      f = riggedFigure(kind, spec, loaded.scene, loaded.animations, own);
-    } catch (e) {
-      if (import.meta.env?.DEV) console.warn('rig failed for', kind, e);
-      f = stillFigure(kind, spec, loaded.scene, loaded.animations, own);
+  } else {
+    if (!rigged.has(kind)) {
+      const ready = prepare(loaded.scene, spec);
+      rigged.set(kind, { model: ready, clips: clipsFor(ready, loaded.animations) });
     }
-  } else f = stillFigure(kind, spec, loaded.scene, loaded.animations, own);
+    const { model, clips } = rigged.get(kind);
+    f = null;
+    if (spec.rig && walkable(model, spec.bones)) {
+      try {
+        f = riggedFigure(kind, spec, model, clips, own);
+      } catch (e) {
+        if (import.meta.env?.DEV) console.warn('rig failed for', kind, e);
+      }
+    }
+    f ??= stillFigure(kind, spec, model, clips, own);
+  }
   f.group.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = shadows;
