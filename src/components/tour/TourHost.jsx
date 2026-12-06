@@ -11,6 +11,7 @@ import { BRIEF_EVENT, BRIEF_KEY, briefHere, briefKeyFor, sawBrief } from './brie
 import { guideKeyFor } from '../guide/routes';
 import { isMapPath } from '../../lib/view';
 import { handheld, openBigScreen } from '../../lib/handheld';
+import { goOrAsk } from '../handheld/go';
 import './offer.css';
 
 // Always in the shell, and small: starts a tour of the site when asked
@@ -184,7 +185,7 @@ export default function TourHost() {
       // its own is still a place to go
       if (got.none) {
         setRun(null);
-        if (run.to) navigate(run.to);
+        if (run.to) goOrAsk(navigate, run.to); // (a world, on a phone: its card, not a page that goes and comes again)
         return;
       }
       setLoaded({ run, ...got });
@@ -369,7 +370,7 @@ export default function TourHost() {
     if (!a.to) return;
     const p = readProgress(local.get(TOUR_KEY, null));
     end(isLightRoute(a.to) ? 'excursion' : 'left');
-    navigate(a.to);
+    goOrAsk(navigate, a.to);
     if (isLightRoute(a.to) && was?.audience && !was.only && p?.chapter) {
       storage.set(NUDGED, true); // (this note is the visit's: the arrival one doesn't follow it)
       carryOn({ audience: was.audience, chapter: p.chapter, stop: p.stop }, 'excursion');

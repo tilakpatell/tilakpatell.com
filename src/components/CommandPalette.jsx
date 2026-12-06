@@ -50,6 +50,7 @@ import { byId as universeById } from './universe/universes';
 import { EXPANSIONS } from './universe/shared/online';
 import { IconDownload, IconSound, IconUniverse } from './icons';
 import { HQ_PALETTE } from './avengers/world/links';
+import { goOrAsk } from './handheld/go';
 import '../styles/lazy/commandpalette.css';
 
 // ⌘K / Ctrl+K: jump anywhere on the site, or run one of its tricks.
@@ -99,7 +100,8 @@ export default function CommandPalette({ onClose }) {
   }, [unlock]);
 
   const items = useMemo(() => {
-    const go = (to) => () => navigate(to);
+    // (a place only a bigger screen has, on a phone: asked for through its card, the page under it kept)
+    const go = (to) => () => goOrAsk(navigate, to);
     const all = [
       { id: 'p-home', group: 'Go to', label: 'Home', keywords: 'about me intro', icon: RiArrowRightLine, run: go('/home') },
       // the way to each view you aren't in: the other one, or from a world (in neither) the way back to both
