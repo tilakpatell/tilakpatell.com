@@ -19,7 +19,7 @@
 // back, strafe, aim, brace, hurt, jump, falling, dead, wave, talk, arms,
 // taunt, released, run0…run7 and walk0…walk7 (a stride frame by frame),
 // hold:<seconds> (a transformation clip held there), thing (the file as it
-// is) and joints (what autorig.js reads off the shape). The sheets are read
+// is), ghost (as another traveller online wears it) and joints (what autorig.js reads off the shape). The sheets are read
 // by eye; nothing here passes or fails.
 
 import { spawn } from 'node:child_process';

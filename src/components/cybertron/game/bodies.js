@@ -123,12 +123,15 @@ export function stridePose(phase = 0, amount = 1, run = 0) {
   const r = clamp(run, 0, 1);
   const swing = swingOf(r) * am;
   const reachOf = Math.sin(swing);
-  const fold = (0.7 + r * 1.3) * am;
+  // (a run folds the knee further, but these are tons of metal: a heel
+  // never comes up to the hips, and the knee is carried forward as it folds)
+  const fold = (0.7 + r * 0.6) * am;
+  const drive = 0.3 * r * am;
   const out = {};
   const leg = (side, ph) => {
     const f = footPath(ph);
     // (the angle whose sine falls evenly, so the foot does on the ground)
-    const a = Math.asin(clamp(f.reach * reachOf, -1, 1));
+    const a = Math.asin(clamp(f.reach * reachOf, -1, 1)) + f.lift * drive;
     const knee = f.lift * fold + (0.06 + r * 0.12) * am;
     const x = side === 'L' ? 1 : -1;
     out[`thigh${side}`] = at(a, x * 0.05);
@@ -140,7 +143,7 @@ export function stridePose(phase = 0, amount = 1, run = 0) {
   const s = Math.sin(phase);
   const arm = (side, sw) => {
     const b = -sw * swing * (0.85 + r * 0.4);
-    const elbow = 0.25 + r * 1.15 * am;
+    const elbow = 0.25 + r * 0.85 * am;
     const x = side === 'L' ? 1 : -1;
     out[`arm${side}`] = at(b, x * (0.2 + r * 0.08));
     out[`fore${side}`] = at(b + elbow, x * 0.1);
@@ -149,7 +152,7 @@ export function stridePose(phase = 0, amount = 1, run = 0) {
   arm('R', -s);
   // leaning into it, the shoulders against the hips, and the weight over
   // whichever foot is down
-  out.torso = { pitch: (0.04 + r * 0.28) * am, yaw: -s * 0.14 * am, roll: Math.sin(phase) * 0.035 * am };
+  out.torso = { pitch: (0.04 + r * 0.14) * am, yaw: -s * 0.14 * am, roll: Math.sin(phase) * 0.035 * am };
   return out;
 }
 

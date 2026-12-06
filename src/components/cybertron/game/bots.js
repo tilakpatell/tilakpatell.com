@@ -16,6 +16,7 @@
 // its colours, so the world always plays.
 //
 //   loadModel(kind) → Promise<{ scene, animations, spec } | null>
+//   askedModel(kind) → that promise if the model was ever asked for, else null
 //   makeFigure(kind, { shadows, seed }) → Promise<Figure>
 //   standIn(kind) → THREE.Group
 //
@@ -47,6 +48,10 @@ export function loadModel(kind) {
   }
   return cache.get(kind);
 }
+
+// a model someone has already asked for (the hero of the area you're in is:
+// you're playing him), or null: for what wants a model only if it costs no download
+export const askedModel = (kind) => cache.get(kind) ?? null;
 
 // ── stand-ins ──
 

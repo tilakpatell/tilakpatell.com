@@ -14,6 +14,7 @@ import { loadModel, makeFigure, makeThing } from '/src/components/cybertron/game
 import { MODELS } from '/src/components/cybertron/game/catalog.js';
 import { joints } from '/src/components/cybertron/game/autorig.js';
 import { TAUNT } from '/src/components/cybertron/game/bodies.js';
+import { ghostFigure } from '/src/components/cybertron/game/ghosts.js';
 
 const big = location.search.includes('big');
 const W = big ? 560 : 300;
@@ -30,6 +31,8 @@ scene.add(sun);
 const cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 500);
 const page = document.createElement('canvas');
 const figures = new Map();
+const ghosts = [];
+const spare = []; // (figures made for one cell, let go once it's drawn)
 let grid = null;
 
 async function figureOf(kind) {
@@ -82,10 +85,12 @@ const STATES = {
     run(f, 60, () => f.play('idle'));
   },
 };
-// (a stride, frame by frame: run0 … run7, walk0 … walk7)
+// (a stride, frame by frame: run0 … run7, walk0 … walk7, each on a figure
+// of its own so that every frame is so many steps on from the same start)
+const FRESH = /^(run|walk)\d$/;
 for (let i = 0; i < 8; i++) {
-  STATES[`run${i}`] = (f, h) => STATES.run(f, h, 60 + i * 2);
-  STATES[`walk${i}`] = (f, h) => STATES.walk(f, h, 60 + i * 4);
+  STATES[`run${i}`] = (f, h) => STATES.run(f, h, 40 + i * 4);
+  STATES[`walk${i}`] = (f, h) => STATES.walk(f, h, 40 + i * 5);
 }
 
 function reset(f) {
@@ -124,7 +129,8 @@ async function jointsOf(kind, h) {
 }
 
 // one cell. state: one of STATES; `hold:<seconds>` (its transformation clip
-// held there); `thing` (the file as it is); `joints` (the auto-rig's reading)
+// held there); `thing` (the file as it is); `ghost` (as another traveller
+// wears it); `joints` (the auto-rig's reading)
 async function cell(kind, state, yaw) {
   const spec = MODELS[kind];
   if (!spec) throw new Error(`no ${kind} in the catalogue`);
@@ -132,8 +138,19 @@ async function cell(kind, state, yaw) {
   const h = spec.metres;
   if (state === 'joints') group = await jointsOf(kind, h);
   else if (state === 'thing') group = await makeThing(kind);
+  else if (state === 'ghost') {
+    // (as another traveller is drawn: the hero's shape once his model is here, in one pale material)
+    await loadModel(kind);
+    const g = ghostFigure({ robot: kind });
+    await Promise.resolve();
+    g.robot.material = new THREE.MeshStandardMaterial({ color: '#cfe6ff', transparent: true, opacity: 0.8 });
+    group = g.group;
+    ghosts.push(g);
+  }
   else {
-    const f = await figureOf(kind);
+    const fresh = FRESH.test(state);
+    const f = fresh ? await makeFigure(kind, { seed: 5 }) : await figureOf(kind);
+    if (fresh) spare.push(f);
     reset(f);
     if (state.startsWith('hold:')) f.hold(spec.clips.transform, parseFloat(state.slice(5)));
     else if (STATES[state]) STATES[state](f, f.height ?? h);
@@ -150,6 +167,11 @@ async function cell(kind, state, yaw) {
   cam.lookAt(0, h * (flat ? 0.1 : 0.48), 0);
   renderer.render(scene, cam);
   scene.remove(group);
+  for (const f of spare.splice(0)) f.dispose();
+  for (const g of ghosts.splice(0)) {
+    g.robot.material.dispose();
+    g.dispose();
+  }
   return canvas;
 }
 
