@@ -4999,6 +4999,76 @@
     "license": "Meshy paid-plan output, owned by the site owner",
     "use": "King Bussycharit at the party at Granby Ct (src/components/dickansh/herofigure.js), made and rigged by scripts/meshy-dickansh.mjs, its skirt’s cloth bones by scripts/hero-rig.mjs"
   },
+  "meshy/people/dancer": {
+    "source": "https://www.meshy.ai",
+    "id": "01a24963-fc5c-7402-9ab5-29654145f7cf",
+    "name": "people/dancer, a flag dancer in a white lehenga with gold butas and a red hem band, generated for this site with Meshy AI from a description in words",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "public/models/people/dancer.glb, made and rigged by scripts/meshy-people.mjs, drawn by src/lib/three/folk.js (at the party at Granby Ct: src/components/dickansh/heromeshy.js)"
+  },
+  "meshy/people/drummer": {
+    "source": "https://www.meshy.ai",
+    "id": "01a24963-fc67-7243-a1ce-817338e31a82",
+    "name": "people/drummer, a dhol drummer in a white kurta with a green strap, generated for this site with Meshy AI from a description in words",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "public/models/people/drummer.glb, made and rigged by scripts/meshy-people.mjs, drawn by src/lib/three/folk.js (at the party at Granby Ct: src/components/dickansh/heromeshy.js)"
+  },
+  "meshy/people/aunty": {
+    "source": "https://www.meshy.ai",
+    "id": "01a24963-fc74-76a7-82b0-d449c4617a6a",
+    "name": "people/aunty, an aunty in a magenta and gold silk saree, generated for this site with Meshy AI from a description in words",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "public/models/people/aunty.glb, made and rigged by scripts/meshy-people.mjs, drawn by src/lib/three/folk.js (at the party at Granby Ct: src/components/dickansh/heromeshy.js)"
+  },
+  "meshy/people/groomsman": {
+    "source": "https://www.meshy.ai",
+    "id": "01a24963-fc53-7664-b286-1411911d1ff7",
+    "name": "people/groomsman, a groomsman in a cream and gold sherwani, generated for this site with Meshy AI from a description in words",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "public/models/people/groomsman.glb, made and rigged by scripts/meshy-people.mjs, drawn by src/lib/three/folk.js (at the party at Granby Ct: src/components/dickansh/heromeshy.js)"
+  },
+  "meshy/people/showman": {
+    "source": "https://www.meshy.ai",
+    "id": "01a24963-fc66-7503-8ba0-f4d3f3adcfdb",
+    "name": "people/showman, a hired party dancer in a bow tie, the birthday gag on the dais, generated for this site with Meshy AI from a description in words",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "public/models/people/showman.glb, made and rigged by scripts/meshy-people.mjs, drawn by src/lib/three/folk.js (at the party at Granby Ct: src/components/dickansh/heromeshy.js)"
+  },
+  "meshy/people/man": {
+    "source": "https://www.meshy.ai",
+    "id": "01a24963-fc66-7614-a722-ee5832a6794e",
+    "name": "people/man, a plain man in white clothes, dyed in the scene, generated for this site with Meshy AI from a description in words",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "public/models/people/man.glb, made and rigged by scripts/meshy-people.mjs, drawn by src/lib/three/folk.js (anyone’s own look, src/components/dickansh/WalkAs.jsx)"
+  },
+  "meshy/people/woman": {
+    "source": "https://www.meshy.ai",
+    "id": "01a24963-fc65-7254-9a1e-f64e4773ff37",
+    "name": "people/woman, a plain woman in white clothes, dyed in the scene, generated for this site with Meshy AI from a description in words",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "use": "public/models/people/woman.glb, made and rigged by scripts/meshy-people.mjs, drawn by src/lib/three/folk.js (anyone’s own look, src/components/dickansh/WalkAs.jsx)"
+  },
   "hogwarts/cast/harry": {
     "source": "https://github.com/microsoft/TRELLIS.2",
     "name": "Harry, a big-headed toy figure for the Hogwarts world, made on the site owner's machine from a concept picture drawn there (FLUX.1-schnell, scripts/gen3d/picture.mjs) with TRELLIS.2 (trellis.cpp), baked in Blender and skinned on Meshy's skeleton by scripts/rig/skin.mjs (scripts/hogwarts-cast.mjs)",

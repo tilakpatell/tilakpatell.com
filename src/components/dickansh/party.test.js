@@ -78,6 +78,19 @@ describe('the hall’s party', () => {
     b.leave();
   });
 
+  it('is a room a place: the hall’s by default, the party’s at Granby Ct apart from it', async () => {
+    const rooms = [];
+    const join = (opts, id) => {
+      rooms.push(id);
+      return { selfId: 'p', makeAction: () => ({ send() {} }), leave() {} };
+    };
+    const key = await keyOf(1);
+    joinParty({ join, room: 'h123', key, name: 'Bunny' }).leave();
+    joinParty({ join, room: 'h123', key, name: 'Bunny', at: 'granby' }).leave();
+    joinParty({ join, room: 'h123', key, name: 'Bunny', at: 'island' }).leave();
+    expect(rooms).toEqual(['h123-hall', 'h123-granby', 'h123-island']);
+  });
+
   it('tells a latecomer what’s on', async () => {
     const h = hub();
     const key = await keyOf(1);
