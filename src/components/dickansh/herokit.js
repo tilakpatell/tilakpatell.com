@@ -7,7 +7,8 @@
 //   add(shape, mat, at), addGeo(geo, mat, at), beads(points, hexes, r, glow),
 //   near(eye, reach), build(parent), keep, dispose }
 //   (`bead`: how round a bead is, its icosahedron's detail: 1, eighty
-//   triangles; 0, twenty, for low detail, where a bead is a few pixels;
+//   triangles; 0, twenty; -1, an octahedron's eight, for the party on low
+//   detail, where a bead is a few pixels and there are thousands of them;
 //   near() gives a short string (a garland, an arch's bulbs) within `reach`
 //   metres of the eye the eighty, so a garland walked up to is flowers and
 //   not polyhedra; a long one stays as it is. `few`, for low detail: build()
@@ -194,7 +195,7 @@ export function createKit({ bead = 1, few = false, coarse = false } = {}) {
     },
     // a string of beads along points: one draw however long
     beads(points, hexes, r = 0.08, glowK = 0) {
-      unit.bead ??= keep(new THREE.IcosahedronGeometry(1, bead));
+      unit.bead ??= keep(bead < 0 ? new THREE.OctahedronGeometry(1, 0) : new THREE.IcosahedronGeometry(1, bead));
       const m = glowK ? keep(new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })) : keep(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }));
       const im = new THREE.InstancedMesh(unit.bead, m, points.length);
       const c = new THREE.Color();

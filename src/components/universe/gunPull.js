@@ -108,6 +108,7 @@ export function gunCatch(ship, spot, age) {
 // how far past a mouth a ship going in at `speed` is `over` seconds on: it
 // slows into the goo and stops at SINK
 export const sinkAt = (over, speed) => (over <= 0 ? 0 : SINK * (1 - Math.exp((-over * Math.max(speed, 1)) / SINK)));
+export const sinkSpeed = (over, speed) => over <= 0 ? speed : Math.max(speed, 1) * Math.exp((-over * Math.max(speed, 1)) / SINK);
 
 export function gunPull(ship, spot) {
   const from = at(ship);
@@ -128,8 +129,8 @@ export function gunPull(ship, spot) {
 
 export const pullHand = (path) => Math.max(0, path.time - HAND);
 
-// the cubic's point and direction at u
-function curve(p, u) {
+// the cubic’s point, direction and speed for this rate of change of u
+function curve(p, u, du) {
   const v = 1 - u;
   const a = v * v * v;
   const b = 3 * v * v * u;
@@ -138,7 +139,7 @@ function curve(p, u) {
   const point = [0, 1, 2].map((i) => a * p.from[i] + b * p.c1[i] + c * p.c2[i] + d * p.to[i]);
   const dir = [0, 1, 2].map((i) => 3 * v * v * (p.c1[i] - p.from[i]) + 6 * v * u * (p.c2[i] - p.c1[i]) + 3 * u * u * (p.to[i] - p.c2[i]));
   const l = len(dir);
-  return { point, dir: l > 1e-9 ? dir.map((x) => x / l) : p.normal };
+  return { point, dir: l > 1e-9 ? dir.map((x) => x / l) : p.normal, speed: l * du };
 }
 
 export function gunPullAt(path, t) {
@@ -152,15 +153,14 @@ export function gunPullAt(path, t) {
   let speed;
   if (t < time && distance > 1e-6) {
     // (along the curve by its parameter: near the mouth that's the distance to it, the curve coming in straight)
-    ({ point, dir } = curve(path, s / distance));
-    speed = v;
+    ({ point, dir, speed } = curve(path, s / distance, v / distance));
   } else {
     // through the mouth, slowing into the goo
     const over = t - time;
     const sunk = sinkAt(over, end);
     point = to.map((v, i) => v + normal[i] * sunk);
     dir = normal;
-    speed = end * Math.exp((-Math.max(0, over) * Math.max(end, 1)) / SINK);
+    speed = sinkSpeed(over, end);
   }
   return {
     ...ship,
@@ -171,7 +171,8 @@ export function gunPullAt(path, t) {
     pitch: Math.asin(clamp(dir[1], -1, 1)),
     bank: (ship.bank || 0) * (1 - k),
     speed,
-    vy: 0,
+    vy: dir[1] * speed,
+    slip: [0, 0, 0], // the pull now owns the whole motion
     lift: 0,
     rate: 0,
     tipRate: 0,
