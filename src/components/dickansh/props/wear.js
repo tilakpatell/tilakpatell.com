@@ -227,6 +227,7 @@ export function bag() {
   }
   // tissue standing out of it, and the receipt gone over the front
   // (sheets of it, creased: each a plane with its points knocked about)
+  // faceted: crumpled tissue, a sheet folded in flat planes
   const tissue = std(0xfbf7ef, { roughness: 0.9, flatShading: true, side: THREE.DoubleSide });
   for (const [x, z, a, tall] of [[-0.13, 0.02, 0.3, 0.34], [0.02, -0.03, -0.5, 0.4], [0.12, 0.03, 1.1, 0.3], [-0.03, 0.04, 2.0, 0.28]]) {
     const g = new THREE.PlaneGeometry(0.26, tall, 4, 4);

@@ -253,7 +253,8 @@ function shelving(R, it, glass) {
   // the spiky ball
   const su = 0.15;
   const sy = top(2) + 0.16;
-  f.part(new THREE.IcosahedronGeometry(0.12, 0), 0x7a2a5a, su, sy, 0.03);
+  f.ball(0x7a2a5a, su, sy, 0.03, 0.12);
+  // faceted: only its corners are read, where the spikes stand; it isn’t drawn
   const ico = new THREE.IcosahedronGeometry(1, 0);
   const pts = ico.attributes.position;
   const seen = new Set();

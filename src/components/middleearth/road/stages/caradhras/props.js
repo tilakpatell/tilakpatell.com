@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { westGate } from '../../../towns/moria/gate';
 import { cliffGeo } from '../../../towns/rivendell/valley';
 import { mergeStatics, roled } from '../parts';
+import { grain } from '../../../../../lib/three/grain';
 import { wearParts } from '../../partsWear';
 
 export const GATE_AT = 160; // m: the cliff’s face across the road
@@ -32,7 +33,7 @@ export function buildProps({ K, road, heightAt, tier = 'high' }) {
   group.add(gate.group);
 
   // the mountain’s wall on from the cliff either side, its face to the road (one instanced draw)
-  const material = wearParts(road.material({ vertexColors: true, flatShading: true, color: 0x8a8c94 }), { tier });
+  const material = wearParts(road.material({ vertexColors: true, color: 0x8a8c94 }), { tier });
   const wall = [];
   const step = tier === 'low' ? 18 : 12;
   for (let x = 26, i = 0; x <= 150; x += step, i++)
@@ -49,7 +50,7 @@ export function buildProps({ K, road, heightAt, tier = 'high' }) {
   group.add(cliffs);
 
   // the slab of snow on the shoulder, waiting to go
-  const snow = road.material({ color: 0xf2f5fa, flatShading: true });
+  const snow = grain(road.material({ color: 0xf2f5fa }), 'plaster', { repeat: [6, 2], tier });
   const slabGeo = new THREE.BoxGeometry(SLAB.w, 1.6, SLAB.d, 4, 1, 2);
   // (its top rough, so it reads as a crust of snow and not a box)
   const pos = slabGeo.attributes.position;

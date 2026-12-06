@@ -1,0 +1,22 @@
+{
+  "w-arch": {
+    "image": "01a24a20-49b3-74ab-babf-87d70d42184f",
+    "model": "01a24a20-cbaf-742a-9e71-7cc312981cbc"
+  },
+  "w-bones": {
+    "image": "01a24a20-4c62-70c2-bf6d-b96d773428dd",
+    "model": "01a24a20-d358-73c9-8188-4d72c015d23a"
+  },
+  "w-henge": {
+    "image": "01a24a20-4dc4-71a7-855f-ee57c2fe5cff",
+    "model": "01a24a20-db39-74a3-a04a-b4e7b99276bb"
+  },
+  "w-colonnade": {
+    "image": "01a24a20-4f05-7644-9d6b-10384ffc8e94",
+    "model": "01a24a20-e24e-71c9-aef2-a9c35cf9ccf3"
+  },
+  "w-isle": {
+    "image": "01a24a20-504b-71a0-866a-afa1be53e019",
+    "model": "01a24a20-e9ea-750d-959d-069bd9fd159f"
+  }
+}

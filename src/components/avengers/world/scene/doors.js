@@ -58,6 +58,7 @@ export function buildMarkers(scene) {
   const markers = {};
   const ringGeo = new THREE.RingGeometry(1.5, 1.85, 48).rotateX(-Math.PI / 2);
   const beamGeo = new THREE.CylinderGeometry(0.55, 0.55, 46, 18, 1, true).translate(0, 23, 0);
+  // faceted: an Infinity Stone won back, a cut gem glowing over its door
   const gemGeo = new THREE.OctahedronGeometry(1, 0).scale(0.6, 1, 0.6);
   for (const p of PLACES) {
     const g = new THREE.Group();

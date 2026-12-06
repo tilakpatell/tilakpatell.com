@@ -215,7 +215,7 @@ export function createSkyLife(world, { tier = 'medium' } = {}) {
   owned.push(discTex, discMat, rotor.geometry, tail.geometry);
   // its lights: a red beacon blinking on top, red and green either side, a white one at the tail
   const lamp = (c, p, r = 0.18) => {
-    const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), new THREE.MeshBasicMaterial({ color: hot(c, 4), toneMapped: false }));
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), new THREE.MeshBasicMaterial({ color: hot(c, 4), toneMapped: false }));
     m.position.set(...p);
     owned.push(m.geometry, m.material);
     heli.add(m);

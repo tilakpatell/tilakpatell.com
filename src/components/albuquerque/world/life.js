@@ -201,6 +201,7 @@ export function createCrystals({ glow }) {
   const rand = seeded(17);
   for (let i = 0; i < 6; i++) {
     const h = 0.7 + rand() * 0.9;
+    // faceted: a crystal, its planes are the thing
     const s = new THREE.OctahedronGeometry(0.34, 0).scale(1, h * 2.3, 1);
     s.rotateZ((rand() - 0.5) * 0.9);
     s.rotateX((rand() - 0.5) * 0.9);
@@ -210,6 +211,7 @@ export function createCrystals({ glow }) {
   const geometry = mergeGeometries(shards);
   geometry.computeVertexNormals();
   for (const s of shards) s.dispose();
+  // faceted: each face of the crystal catches the light on its own
   const material = new THREE.MeshStandardMaterial({ color: 0x6fd6ff, emissive: 0x1e9cff, emissiveIntensity: 2.6, roughness: 0.12, metalness: 0, flatShading: true, transparent: true, opacity: 0.94 });
   const mesh = new THREE.InstancedMesh(geometry, material, CRYSTALS.length);
   mesh.frustumCulled = false;

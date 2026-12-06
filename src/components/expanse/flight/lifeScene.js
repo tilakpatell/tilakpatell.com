@@ -16,6 +16,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { creased } from '../../../lib/three/grain';
 import { lodBand } from '../../../lib/three/lod';
 import { LEVELS, quality } from '../../../lib/device';
 import { planetField } from '../../../lib/land/flight/field';
@@ -64,7 +65,7 @@ function bodyOf(body, tint) {
     add(box(0.9, 0.5, 1.2, 0, 0.55, -0.6), dark);
     if (body === 'speeder') for (const x of [-1.2, 1.2]) add(box(0.5, 0.5, 2.2, x, 0, -1.6), dark);
   } else if (body === 'drone') {
-    g.add(tinted(new THREE.IcosahedronGeometry(0.9, 0), hex));
+    g.add(tinted(new THREE.SphereGeometry(0.9, 16, 12), hex));
     for (const a of [0, 1, 2, 3]) add(box(0.08, 2.2, 0.08, Math.cos(a * 1.57) * 0.6, -1.4, Math.sin(a * 1.57) * 0.6), dark);
   } else {
     // a person
@@ -95,7 +96,8 @@ export function bake(object) {
     let g = o.geometry.clone().applyMatrix4(o.matrixWorld);
     g = g.index ? g.toNonIndexed() : g;
     for (const name of Object.keys(g.attributes)) if (name !== 'position') g.deleteAttribute(name);
-    g.computeVertexNormals();
+    // (smooth where it rounds, sharp where it turns: no flat facets)
+    g = creased(g);
     const m = Array.isArray(o.material) ? o.material[0] : o.material;
     const col = m?.color ?? new THREE.Color('#888888');
     const n = g.attributes.position.count;
@@ -163,7 +165,7 @@ function createDraws(scene) {
   const root = new THREE.Group();
   root.name = 'flight-life';
   scene.add(root);
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
   material.name = 'flight-life';
   const draws = new Map(); // key → { geometry, mesh, cap }
   const meshOf = (d, cap) => {

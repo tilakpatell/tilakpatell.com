@@ -23,7 +23,7 @@ import { TRENCH, portZ } from './trench';
 import { CAMERA_BACK, createTieLife, vaderFlight } from './ties';
 import { precompile, precompilePasses, quiet } from '../../lib/three/renderer';
 import { paintGasGiant, paintPlating, starSprite } from './plating';
-import { pixelRatio } from '../../lib/device';
+import { device, pixelRatio } from '../../lib/device';
 import { houseOn } from '../../lib/three/house';
 import { loadGltfFile } from '../../lib/three/gltf';
 import { sharpen } from '../../lib/three/textures';
@@ -331,6 +331,34 @@ function buildTieAdvanced(P) {
   return g;
 }
 
+// The game's TIE in place of a built one: nose +z as both are (galaxy/models.js),
+// as big as the built one at its biggest side and where it was, the built
+// hull hidden and its guns' flashes kept (Vader's has none to flash)
+function mountTie(t, model) {
+  const guns = t.userData.guns ?? [];
+  const hull = t.children.filter((c) => !guns.includes(c));
+  // (measured in the ship's own space: where it flies and how it's turned set aside)
+  const held = [t.position.clone(), t.quaternion.clone(), t.scale.clone()];
+  t.position.set(0, 0, 0);
+  t.quaternion.identity();
+  t.scale.setScalar(1);
+  t.updateMatrixWorld(true);
+  const built = new THREE.Box3();
+  for (const c of hull) built.expandByObject(c);
+  t.position.copy(held[0]);
+  t.quaternion.copy(held[1]);
+  t.scale.copy(held[2]);
+  t.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3());
+  const want = built.getSize(new THREE.Vector3());
+  const k = Math.max(want.x, want.y, want.z) / Math.max(size.x, size.y, size.z, 1e-6);
+  model.scale.setScalar(k);
+  model.position.copy(built.getCenter(new THREE.Vector3())).sub(box.getCenter(new THREE.Vector3()).multiplyScalar(k));
+  for (const c of hull) c.visible = false;
+  t.add(model);
+}
+
 export function createTrench3D(canvas, { onLost, onSlow } = {}) {
   const renderer = quiet(new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: false }));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -578,6 +606,23 @@ export function createTrench3D(canvas, { onLost, onSlow } = {}) {
     m.visible = false;
     scene.add(m);
   }
+  // the game's own TIEs (Battlefront II (2017)'s, as the galaxy flies them:
+  // galaxy/models.js), each in place of its built hull once it comes: its
+  // shaders made first, a copy a ship, sharing its geometry; the low tier
+  // takes the far copies
+  const far = device().tier === 'low';
+  const swapTies = (url, ships) =>
+    loadGltfFile(url)
+      .then(async ({ scene: model }) => {
+        if (disposed || lost) return disposeModel(model);
+        house?.adopt(model);
+        await precompile(renderer, model, camera, scene, composer.readBuffer);
+        if (disposed || lost) return disposeModel(model);
+        for (const t of ships) mountTie(t, model.clone());
+      })
+      .catch(() => {}); // the built ones stay
+  swapTies(far ? '/models/galaxy/lod/tie.glb' : '/models/galaxy/tie.glb', [...ties, ...wingmen]);
+  swapTies(far ? '/models/galaxy/lod/tieadvanced.glb' : '/models/galaxy/tieadvanced.glb', [vaderShip]);
   let tieLife = createTieLife();
   let run = null; // the run drawn last, and its time then
   let runT = 0;

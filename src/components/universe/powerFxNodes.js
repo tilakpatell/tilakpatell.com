@@ -116,6 +116,7 @@ export function createPowerFx(parent) {
   const ringAxes = [new THREE.Vector3(1, 0.2, 0).normalize(), new THREE.Vector3(0, 1, 0.3).normalize(), new THREE.Vector3(0.3, 0, 1).normalize()];
 
   // the crystal: a blue gem, turning over as it flies
+  // faceted: a cut gem, drawn in the glow
   const gem = hidden(new THREE.Mesh(keep(new THREE.IcosahedronGeometry(1, 0)), keep(new MeshBasicNodeMaterial({ color: new THREE.Color(0.9, 2.6, 3.6), toneMapped: false }))), 'crystal');
 
   // the bang's shockwave

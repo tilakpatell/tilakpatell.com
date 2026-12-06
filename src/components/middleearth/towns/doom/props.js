@@ -27,6 +27,7 @@ import { clamp01, fbm, makeCanvas, makeCells, makeNoise, mix, normalFromField, p
 import { blob, boxUV, createShireKit, parts, rng, tf, tube } from '../../shire/props';
 import { gollum } from '../marshes/props';
 import { ease } from '../../creatures';
+import { creased } from '../../../../lib/three/grain';
 import { beamMaterial, bombCloud, bombMaterial, emberish, eyeMaterial, flameMaterial, hazeMaterial, lavaMaterial, orcMaterial, ringMaterial, smokeMaterial, sparkMaterial, sparkPoints, underglow } from '../../nodes/towns/doom/propsShaders';
 
 const TAU = Math.PI * 2;
@@ -179,11 +180,11 @@ function along(geo, dir, at) {
 // A pointed spike from `at` along `dir`: a pyramid of `sides`.
 const spikeAt = (at, dir, len, r, sides = 4) => along(new THREE.ConeGeometry(r, len, sides).translate(0, len / 2, 0), dir, at);
 
-// Flat-shaded: every triangle its own normal, for broken rock.
+// Broken rock: sharp where it broke, rounded where it only bends (the
+// house style's crease, lib/three/grain.js, where every triangle was its
+// own flat face)
 function facet(geo) {
-  const g = geo.index ? geo.toNonIndexed() : geo;
-  g.deleteAttribute('normal');
-  g.computeVertexNormals();
+  const g = creased(geo);
   // a sliver of a triangle has no normal: give it one, or it lights as NaN
   const nr = g.attributes.normal;
   for (let i = 0; i < nr.count; i++) if (nr.getX(i) ** 2 + nr.getY(i) ** 2 + nr.getZ(i) ** 2 < 1e-10) nr.setXYZ(i, 0, 1, 0);
