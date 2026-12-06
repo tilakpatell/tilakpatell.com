@@ -316,6 +316,25 @@ describe('a room heard by cell', () => {
   const reqs = (net) => net.relays[URLS[0]].reqs;
   const gOf = (ev) => ev.tags.filter((t) => t[0] === 'g').map((t) => t[1]);
 
+  it('a change of cell sends what waits at once, not a bundle’s wait later (and once a HURRY_MS)', async () => {
+    const net = createRelays(URLS);
+    const a = join(net, { flushMs: 5000 }); // (in no cell yet)
+    const b = join(net);
+    await until(() => b.joined.includes(a.selfId)); // (a's first bundle: the next waits 5 s)
+    a.action('pose').send([1, 0, 0]);
+    await settle();
+    expect(b.got.some((m) => m.ns === 'pose')).toBe(false);
+    a.setCell('hoth/1,0');
+    await until(() => b.got.some((m) => m.ns === 'pose'), 1000);
+    const sent = net.relays[URLS[0]].log.find((ev) => ev.pubkey === a.selfId && ev.content.includes('"pose"'));
+    expect(gOf(sent)).toEqual(['hoth/1,0']);
+    // straight back over the line: the bundle waits its turn
+    a.action('pose').send([2, 0, 0]);
+    a.setCell('hoth/0,0');
+    await settle();
+    expect(b.got.filter((m) => m.ns === 'pose')).toHaveLength(1);
+  });
+
   it('a room joined without cells asks for exactly what it always did', async () => {
     const net = createRelays(URLS);
     const a = join(net);

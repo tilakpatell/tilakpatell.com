@@ -75,21 +75,23 @@ export async function flyCheck({ a, b, relays, durable, base, check, waitFor }) 
 
   // Bravo comes within a cell. Timed in a loop of its own, a tenth of a second a step:
   // waitFor's steps are a second, so the time read was the steps taken, and two of
-  // them slowed by a busy runner's evaluations read 2.6 s for a crossing of 1.3. And
-  // each stage noted as it's seen: Bravo's own frame saying its new cell, the room
-  // carrying its pose to Alpha, Alpha's frame drawing its ship
+  // them slowed by a busy runner's evaluations read 2.6 s for a crossing of 1.3. The
+  // first two stages are read off the pages' own clocks (the room's stats: Bravo's
+  // change of cell, Alpha first hearing their ship), not the step that saw them: a step waits
+  // on both pages' frames, and a runner drawing a frame a second made a crossing of a
+  // moment's poses read as two steps. The last, Alpha's frame drawing their ship, is
+  // the step's time, and the one held to the bound
   const heard0 = (await stats(a)).room.poses;
   const t1 = Date.now();
+  const since = (ms) => (ms - t1) / 1000;
   const at = { cell: null, heard: null, seen: null };
   while (at.seen == null) {
     if (Date.now() - t1 > 60000) throw new Error('timed out: Alpha sees Bravo a cell away');
-    await hold(a, ...A);
-    await hold(b, ...NEAR);
+    await Promise.all([hold(a, ...A), hold(b, ...NEAR)]);
     const [sa1, sb1] = await Promise.all([stats(a), stats(b)]);
-    const t = (Date.now() - t1) / 1000;
-    if (at.cell == null && sb1.cell === 'hoth/1,1') at.cell = t;
-    if (at.heard == null && sa1.room.poses > heard0) at.heard = t;
-    if (sa1.peers > 0) at.seen = t;
+    if (at.cell == null && sb1.cell === 'hoth/1,1') at.cell = since(sb1.room.crossed);
+    if (at.heard == null && sa1.room.poses > heard0) at.heard = since(sa1.room.met);
+    if (sa1.peers > 0) at.seen = since(Date.now());
     else await sleep(100);
   }
   numbers.crossed = at.seen;
