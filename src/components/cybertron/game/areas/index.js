@@ -16,7 +16,15 @@ export const missionById = (id) => MISSIONS.find((m) => m.id === id) ?? null;
 
 // The bridge to take in `from` on the way to `to`, by the fewest bridges, or
 // null where none goes (the other side's capital: it is picked, not walked to)
+// (the places never move: each answer is worked out once)
+const ways = new Map();
 export function wayTo(from, to) {
+  const k = `${from}>${to}`;
+  if (!ways.has(k)) ways.set(k, findWay(from, to));
+  return ways.get(k);
+}
+
+function findWay(from, to) {
   if (from === to || !AREAS[from] || !AREAS[to]) return null;
   const seen = new Set([from]);
   let edge = (AREAS[from].exits ?? []).map((x) => [x, x.to]);

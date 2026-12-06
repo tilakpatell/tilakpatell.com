@@ -5576,5 +5576,66 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "models/street-lamp-far": {
+    "source": "https://polyhaven.com/a/street_lamp_01",
+    "id": "street_lamp_01",
+    "name": "Street Lamp 01",
+    "authors": [
+      "Josh Dean"
+    ],
+    "license": "CC0 1.0",
+    "size": "the model’s far copy: its geometry only, 923 of its 9182 triangles"
+  },
+  "models/trash-can-far": {
+    "source": "https://polyhaven.com/a/metal_trash_can",
+    "id": "metal_trash_can",
+    "name": "Metal Trash Can",
+    "authors": [
+      "GurJas Studios"
+    ],
+    "license": "CC0 1.0",
+    "size": "the model’s far copy: its geometry only, 860 of its 6728 triangles"
+  },
+  "models/utility-box-far": {
+    "source": "https://polyhaven.com/a/utility_box_01",
+    "id": "utility_box_01",
+    "name": "Utility Box 01",
+    "authors": [
+      "James Ray Cock"
+    ],
+    "license": "CC0 1.0",
+    "size": "the model’s far copy: its geometry only, 398 of its 2642 triangles"
+  },
+  "models/shrub-far": {
+    "source": "https://polyhaven.com/a/shrub_02",
+    "id": "shrub_02",
+    "name": "Shrub 02",
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "size": "the model’s far copy: its geometry only, 319 of its 1599 triangles"
+  },
+  "models/quiver-tree-far": {
+    "source": "https://polyhaven.com/a/quiver_tree_02",
+    "id": "quiver_tree_02",
+    "name": "Quiver Tree 02",
+    "authors": [
+      "Dario Barresi",
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "size": "the model’s far copy: its geometry only, 731 of its 2051 triangles"
+  },
+  "models/brush-far": {
+    "source": "https://polyhaven.com/a/dry_branches_medium_01",
+    "id": "dry_branches_medium_01",
+    "name": "Dry Branches Medium 01",
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "license": "CC0 1.0",
+    "size": "the model’s far copy: its geometry only, 548 of its 2765 triangles"
   }
 }

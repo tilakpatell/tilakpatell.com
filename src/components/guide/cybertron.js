@@ -20,7 +20,7 @@ export const CYBERTRON_KEYS = [
   ['Esc', 'Let go'],
 ];
 
-// …and a phone's (the buttons' own words)
+// …and a tablet's, by touch (the buttons' own words)
 export const CYBERTRON_TOUCH = [
   ['Stick', 'Walk or drive'],
   ['Drag', 'Look round (right of the screen)'],
@@ -28,7 +28,8 @@ export const CYBERTRON_TOUCH = [
   ['Transform', 'Transform'],
   ['Jump', 'Jump'],
   ['Use', 'Talk, use bridges'],
-  ['Boost', 'Hold to run or boost'],
+  ['Run / Boost', 'Hold to run, or to boost as the truck'],
+  ['Map', 'Tap it for the missions'],
   ['Menu', 'View: over the shoulder, or through his eyes'],
   ['Leave', 'Let go, and give the page back'],
 ];
