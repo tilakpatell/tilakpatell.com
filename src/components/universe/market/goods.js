@@ -7,10 +7,14 @@
 // docs/superpowers/specs/2026-11-18-ships-market-exploration-design.md,
 // section 2. Pure data.
 //
+// The made goods (works.js's workshop) are used, not only sold: a hull patch
+// takes the hull's wear down anywhere. How each good looks and reads, its
+// icon, colour and story: looks.js.
+//
 // GOODS: { [id]: { id, family, name, base (credits a unit), rare?, pure?,
 //   contraband? } }; FAMILIES; goodById(id) → a good or null; isGood(id)
 
-export const FAMILIES = ['raw', 'salvage', 'trade', 'refined', 'specialty', 'rare'];
+export const FAMILIES = ['raw', 'salvage', 'trade', 'refined', 'made', 'specialty', 'rare'];
 
 const good = (id, family, name, base, extra = {}) => Object.freeze({ id, family, name, base, ...extra });
 
@@ -31,6 +35,8 @@ const LIST = [
   good('munitions', 'trade', 'Munitions', 50),
   good('alloys', 'refined', 'Alloys', 38),
   good('fuelcells', 'refined', 'Fuel cells', 48),
+  // (made at a station's workshop from refined goods, and used: works.js)
+  good('patches', 'made', 'Hull patches', 70),
   // (each area's own: areas.js says where)
   good('vibranium', 'specialty', 'Vibranium ore', 120),
   good('energon', 'specialty', 'Energon cubes', 110),

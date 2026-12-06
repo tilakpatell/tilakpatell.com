@@ -13,6 +13,7 @@
 // speed: to cruise, to the boost, and stopping (coasting and braking)
 // camera: how far the chase camera's view trails the nose in a full turn,
 //   and how long it takes to come back in line once the turn stops
+// bump: meeting a world slantwise and steeper, the throttle held
 // wall: the room flown in three seconds of the wall clock at the boost, at
 //   this frame rate against sixty (under twenty, the frame cap slows it)
 
@@ -179,6 +180,28 @@ try {
       return d;
     };
     out.wall = { at60: gone(60), atThis: gone(FPS), share: gone(FPS) / gone(60) };
+  }
+  // bumping into a world (r 3) at cruise, the throttle held, met `deg` into
+  // its face: how many bumps are told, how long it's up against it, the
+  // speed it flies on at, and whether it crashed
+  {
+    const world = { id: 'w', at: [0, 0, 0], r: 3, reach: 4 };
+    out.bump = {};
+    for (const [deg, v] of [[20, SHIP.cruise], [45, SHIP.cruise], [70, 1.5]]) {
+      const th = (deg * Math.PI) / 180;
+      let s = { ...spawn(null), x: (3 + SHIP.radius) * Math.cos(th), y: 0, z: 8, heading: 0, pitch: 0, bank: 0, speed: v };
+      let bumps = 0;
+      let crash = false;
+      let against = 0;
+      const dt = shipDt(FPS);
+      for (let t = 0; t < 5; t += 1 / FPS) {
+        const r = step(s, { throttle: v / SHIP.cruise }, dt, [world]);
+        for (const e of r.events) (e.type === 'bump' && bumps++, e.type === 'crash' && (crash = true));
+        s = r.ship;
+        if (Math.hypot(s.x, s.y, s.z) < 3 + SHIP.radius + 1e-3) against += 1 / FPS;
+      }
+      out.bump[`${deg}deg`] = { bumps, againstS: +against.toFixed(2), endSpeed: +s.speed.toFixed(2), crash };
+    }
   }
   if (JSON_OUT) console.log(JSON.stringify(out, null, 2));
   else for (const [k, v] of Object.entries(out)) console.log(k.padEnd(10), typeof v === 'object' ? Object.entries(v).map(([a, b]) => `${a} ${typeof b === 'number' ? +b.toFixed(3) : b}`).join('  ') : v);

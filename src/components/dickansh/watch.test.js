@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FAULTS, PLAYER, PLAYERS, embedOf, faultOf, fresher, jumped, newsOf, quadCss, showOf, stillOf, valid, videoOf, wallAfter, whereAt } from './watch';
+import { FAULTS, PLAYER, PLAYERS, embedOf, faultOf, fresher, jumped, newsOf, quadCss, showOf, stillOf, valid, videoOf, wallAfter, wallAt, whereAt } from './watch';
 
 const ID = 'dQw4w9WgXcQ';
 
@@ -114,6 +114,15 @@ describe('watching together', () => {
     for (const state of [2, 3, 0, -1]) shows = wallAfter(shows, newsOf({ event: 'onStateChange', info: state }));
     expect(shows).toBe('playing');
     expect(wallAfter('still', newsOf({ event: 'onError', info: 150 }))).toBe('refused');
+  });
+
+  it('lays the party’s wall only at the party', () => {
+    const q = [10, 10, 110, 12, 108, 70, 12, 68];
+    expect(wallAt('party', 160, 90, q)).toBe(quadCss(160, 90, q));
+    expect(wallAt('hero', 160, 90, q)).toBe(quadCss(160, 90, q));
+    // (gone by the gazebo, Esc or the menu: whatever the scene last said of the screen)
+    for (const mode of ['warp', 'universe', 'gate', null, undefined]) expect(wallAt(mode, 160, 90, q)).toBe(null);
+    expect(wallAt('party', 160, 90, null)).toBe(null);
   });
 
   it('finds a video’s still, and none for a playlist', () => {
