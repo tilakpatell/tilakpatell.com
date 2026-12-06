@@ -92,3 +92,15 @@ mid:  ok parked … 116.6 ms a frame, 22 draws, 86613 triangles; ok a pad's X mi
 ```
 
 Not seen yet: any of it on a real chip, and an ice shard close up (no pose in the check flies to one).
+
+## Round three: stone where a pilot parks
+
+The ask: in round two's `mid-park.jpg` and `mid-chipped.jpg` the rock read as a smooth, putty-coloured lump at parking distance, back-lit. Pictures in `round-3/`, the before on `main` at `3024d06e` (round two merged), the after on the branch, each at the low tier and at mid, 14 and 28 units off the same rock's skin (`before-mid-28.jpg` beside `after-mid-28.jpg` is the one to look at), taken by a probe that parks as `scripts/cargo-check.mjs`'s `parkByRock` does; and the whole check's run on the after at mid (all ok; `after-mid-chipped.jpg`, `after-mid-numbers.json`).
+
+**Why it was putty.** The rock shader's pits, cracks and grit (`lib/three/rock.js`'s `rockHook`) are all multiplied by `ROCK_RELIEF`, and the map's pace sets that to 0 at its step 3 (`qualityStep.js`), which software GL always reaches. So no mid picture before this one showed them; on a quick chip they'd have been there, but faint at this distance.
+
+**What changed, in the material alone.** `rockMaterial({ stone: true })` (`ROCK_STONE`), for `stone.js`'s rocks (a field's and the lattice's lone rocks): layers along a tilted axis, each its own tone; the ledges between them, a dark line with a lit lip over it, some worn nearly away; rifts across them; the hollows darker; the grain stronger. All sized to read ten to thirty units off, and none of it hung on `ROCK_RELIEF`: the pace flattens the bump's light, not the stone. The low tier keeps no shader; its grain on the corners (`stone.js`) has more contrast, and that is all it gets: a modest gain, faceted rock with more tone in it.
+
+**What it costs.** No new triangles and no new draws: the same mesh, its material a few more noise samples a pixel. The check's park (mid, nothing loose): 21 draws and 86,585 triangles, against round two's 22 and 86,613 (the draws move by one from run to run). The probe's own counts move more from run to run with what else is in view (low 35 → 42 draws, mid 29 → 24), so the check's are the ones to read.
+
+Not seen yet: on a real chip, where the relief is on as well, so the pits' bump adds to the layers.
