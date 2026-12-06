@@ -23,6 +23,7 @@ import { antiTile } from '../../../lib/three/surface';
 import { paintChasm, paintConcrete, paintDeck, paintFacade, paintLanes, paintPavement, paintRoad, paintSand, paintSign, paintStrata, ROAD_TILE } from './paint';
 import { ROLL } from './rules';
 import { createLand, cutFace, cutWiden, CUT_PAD } from './terrain';
+import { nearAndFar } from './lod';
 import { tuftGeometry, tuftMaterial } from './flora';
 import { gateGeometry, gateTrimGeometry, kaonMetal, megaGeometry } from './kaon';
 import { loadTexture } from '../../../lib/three/textures';
@@ -367,8 +368,10 @@ class Band {
       if (this.mesh.commit) this.mesh.commit();
       else this.mesh.instanceMatrix.needsUpdate = true;
     }
+    this.mesh.sort?.(z);
   }
 }
+
 // a seeded random source per (index, lap)
 function rnd(seed) {
   let a = seed >>> 0 || 1;
@@ -404,6 +407,10 @@ function wBeam() {
 // ── one stage's place ──
 
 // The scanned props each stage scatters (see scripts/cc0.mjs).
+// The props with a far copy beside them (<name>-far.glb), and how far ahead
+// the model itself is still drawn.
+const FAR = { 'street-lamp': 60, 'trash-can': 45, 'utility-box': 45, shrub: 45, 'quiver-tree': 90, brush: 40 };
+
 const PROPS = {
   jasper: ['quiver-tree', 'rock', 'tyre', 'barrel', 'shrub', 'brush', 'boulders', 'boulder', 'dead-trunk'],
   mission: ['street-lamp', 'utility-box', 'trash-can'],
@@ -433,7 +440,9 @@ const CYBER = {
   iacon: { slit: [0.45, 1.5, 2.8], lamp: 0x4fd8ff, trim: 0x3fc8ff, lane: '#3fd0ff', river: 'energon', tall: 1.55, sign: { text: ['AUTOBOT', 'CHECKPOINT'], bg: '#c8102e', fg: '#fff' } },
 };
 
-export async function buildWorld(id, renderer, { big = true, M, shared, lib, models }) {
+// detail: how much of the roadside's plants are stood (1, or less from a
+// low or middle tier: RollOut3D reads lib/device's budget)
+export async function buildWorld(id, renderer, { big = true, detail = 1, M, shared, lib, models }) {
   const look = LOOK[id];
   const root = new THREE.Group();
   const own = []; // textures this world made, to free with it
@@ -692,9 +701,12 @@ export async function buildWorld(id, renderer, { big = true, M, shared, lib, mod
     return b;
   };
   // the same for a scanned model: every part of it instanced together
+  // (an even count, so what alternates between the road's two sides still does)
+  const thin = (n) => Math.max(2, Math.round((n * detail) / 2) * 2);
   const modelBand = (model, count, length, place, { shadow = false, scale = 1 } = {}) => {
     if (!model) return null;
-    const inst = models.instanced(model, count, { shadow, scale });
+    const far = farOf(model);
+    const inst = far ? nearAndFar(models.instanced(model, count, { shadow, scale }), models.instanced(far, count, { shadow: false, scale }), count, FAR[model.name]) : models.instanced(model, count, { shadow, scale });
     inst.addTo(root);
     const b = new Band(inst, count, length, keep(place));
     bands.push(b);
@@ -704,6 +716,12 @@ export async function buildWorld(id, renderer, { big = true, M, shared, lib, mod
   // stood on the land, a little sunk so nothing floats on a slope
   const on = (x, z, sink = 0.1) => height(x, z) - sink;
   const props = await Promise.all((PROPS[id] ?? []).map((n) => models.load(n)));
+  // the far copy of each that has one, wearing the model's own materials
+  const fars = await Promise.all((PROPS[id] ?? []).map((n) => (FAR[n] ? models.load(`${n}-far`) : null)));
+  const farOf = (model) => {
+    const far = fars[props.indexOf(model)];
+    return far ? { parts: far.parts.map((p, j) => ({ ...p, material: model.parts[Math.min(j, model.parts.length - 1)].material })), size: model.size } : null;
+  };
   const prop = (n) => props[(PROPS[id] ?? []).indexOf(n)] ?? null;
   // a model's scale to stand h metres tall
   const tall = (model, h) => (model ? h / Math.max(0.01, model.size.y) : 1);
@@ -736,7 +754,7 @@ export async function buildWorld(id, renderer, { big = true, M, shared, lib, mod
 
   if (kind === 'desert') {
     // dry grass, thick by the road and thinning out
-    const tufts = new THREE.InstancedMesh(tuftGeometry({ seed: 11 }), tuftMaterial({ fadeFrom: 92, fadeTo: 128 }), big ? 2600 : 1300);
+    const tufts = new THREE.InstancedMesh(tuftGeometry({ seed: 11 }), tuftMaterial({ fadeFrom: 92, fadeTo: 128 }), thin(big ? 2600 : 1300));
     const tint = new THREE.Color();
     const tr = rnd(77);
     for (let i = 0; i < tufts.count; i++) tufts.setColorAt(i, tint.setHSL(0.09 + tr() * 0.05, 0.25 + tr() * 0.3, 0.42 + tr() * 0.2).multiplyScalar(1.6));
@@ -758,19 +776,19 @@ export async function buildWorld(id, renderer, { big = true, M, shared, lib, mod
     // shrubs and brush, boulders, quiver trees (Poly Haven scans); tyres and
     // barrels dumped by the road; telephone poles
     const shrub = prop('shrub');
-    modelBand(shrub, 90, 360, (i, r, z) => {
+    modelBand(shrub, thin(90), 360, (i, r, z) => {
       const x = sideX(r, 8.5, 130);
       const zz = z + r() * 4;
       return steep(x, zz) ? null : { x, z: zz, y: on(x, zz, 0.08), s: tall(shrub, 0.7 + r() * 1.1), ry: r() * 6.3 };
     });
     const brush = prop('brush');
-    modelBand(brush, 24, 320, (i, r, z) => {
+    modelBand(brush, thin(24), 320, (i, r, z) => {
       const x = sideX(r, 8.2, 40);
       const zz = z + r() * 6;
       return { x, z: zz, y: on(x, zz, 0.05), s: tall(brush, 0.35 + r() * 0.3), ry: r() * 6.3 };
     });
     const tree = prop('quiver-tree');
-    modelBand(tree, 40, 520, (i, r, z) => {
+    modelBand(tree, thin(40), 520, (i, r, z) => {
       const x = sideX(r, 11, 150);
       const zz = z + r() * 8;
       return steep(x, zz) ? null : { x, z: zz, y: on(x, zz, 0.15), s: 2.4 + r() * 2.4, ry: r() * 6.3 };
