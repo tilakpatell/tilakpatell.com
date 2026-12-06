@@ -5318,7 +5318,11 @@
       "Andreas Mischok"
     ],
     "license": "CC0 1.0",
-    "use": "The tree line in Scranton’s shared business park panorama"
+    "use": "The tree line in Scranton’s shared business park panorama",
+    "files": [
+      "public/textures/office/business-park.webp",
+      "public/textures/office/business-park-sm.webp"
+    ]
   },
   "office/backdrop/small_rural_road": {
     "source": "https://polyhaven.com/a/small_rural_road",
@@ -5327,6 +5331,10 @@
       "Andreas Mischok"
     ],
     "license": "CC0 1.0",
-    "use": "The wooded hills behind Scranton’s business park"
+    "use": "The wooded hills behind Scranton’s business park",
+    "files": [
+      "public/textures/office/business-park.webp",
+      "public/textures/office/business-park-sm.webp"
+    ]
   }
 }
