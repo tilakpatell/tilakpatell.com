@@ -328,16 +328,19 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
   fit();
   window.addEventListener('resize', fit);
   renderer.setClearColor(new THREE.Color().setRGB(...SPACE, THREE.SRGBColorSpace), 0);
-  // draw one empty frame now: it compiles the shaders (so the first real
-  // frame doesn't stall) and shows up a shader that won't build, in which
-  // case the 2D version takes over
+  // where shaders are checked (development: lib/three/renderer's quiet),
+  // draw one empty frame now, which shows up a shader that won't build, in
+  // which case the 2D version takes over. The built site checks nothing, so
+  // there that frame only linked the four shaders on the spot, stopping the
+  // page for a tenth of a second or so as each jump began: precompile (below)
+  // links them in the background before the first frame
   let broken = false;
   renderer.debug.onShaderError = (glc, program, vs, fs) => {
     broken = true;
     if (import.meta.env.DEV) console.error('[hyperspace] shader failed', glc.getShaderInfoLog(vs), glc.getShaderInfoLog(fs), glc.getProgramInfoLog(program));
   };
   starU.uFade.value = 0;
-  renderer.render(scene, camera);
+  if (renderer.debug.checkShaderErrors) renderer.render(scene, camera);
   if (broken) {
     scene.traverse((o) => {
       o.geometry?.dispose();

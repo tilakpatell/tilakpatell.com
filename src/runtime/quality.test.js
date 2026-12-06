@@ -401,3 +401,32 @@ describe('the mip bias following the scale (lane N2)', () => {
     setMipBias(0);
   });
 });
+
+describe('tune (a module’s own pace)', () => {
+  it('hands a module’s pace to the pace, and null for the one it was made with', () => {
+    const pace = { ...createPace(), tune: vi.fn() };
+    const q = createQuality({ tier: 'high', pace });
+    q.tune({ target: 1000 / 60 });
+    expect(pace.tune).toHaveBeenLastCalledWith({ target: 1000 / 60 });
+    q.tune();
+    expect(pace.tune).toHaveBeenLastCalledWith(null);
+  });
+
+  it('climbs back with a tuned pace that may, from a pace made never to', () => {
+    const q = createQuality({ tier: 'high', pace: createPace({ climb: false }) });
+    q.tune({ target: 1000 / 60, strikes: 2, climb: true });
+    let t = 1000;
+    const feed = (count, ms) => {
+      const levels = [];
+      for (let i = 0; i < count; i++) {
+        t += ms;
+        const l = q.frame(t);
+        if (l !== null) levels.push(l);
+      }
+      return levels;
+    };
+    feed(121, 16.7);
+    expect(feed(40, 33.4)).toEqual([1]);
+    expect(feed(300, 16.7)).toEqual([0]);
+  });
+});

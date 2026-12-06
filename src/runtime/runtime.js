@@ -396,6 +396,10 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     pacer = createCadence({ fps });
     loop.setCadence?.(pacer.every);
     quality.reset?.();
+    // (a module's own pace, a frame time to hold and climbing back, where it
+    // softens without resizing the canvas: module.js's `pace`; not for a
+    // visitor who pins 30, whose every frame is two beats)
+    quality.tune?.(fps === 30 ? null : (module.pace ?? null));
     quality.hold?.(WARM_UP);
     gfx.setRatio?.(ratioFor(module));
   };

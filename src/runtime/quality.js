@@ -27,7 +27,10 @@
 // createQuality({ tier, detail, pace, floorAfter, dpr, minRatio, sharp }) → { tier,
 //   budget, level, scale, ratio, ratioUnder(cap, { unscaled, screen }), on(fn) → undo,
 //   frame(now) → the new level or null, reset(), hold(ms), retune(level),
-//   setSharpness(k), setLevel(step) }
+//   setSharpness(k), setLevel(step), tune(pace) }
+// (`tune`: the pace's own settings for the world that follows, a module's
+// `pace` (lib/three/pace's tune: a frame time to hold, and climbing back),
+// or null for the ones it was made with)
 // (`setLevel`: a calibrated step of the pace, held as its ceiling:
 // lib/three/calibrate)
 //
@@ -249,6 +252,9 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
     hold(ms) {
       holdFor = ms;
       heldTill = null;
+    },
+    tune(opts) {
+      pace.tune?.(opts ?? null);
     },
   };
 }
