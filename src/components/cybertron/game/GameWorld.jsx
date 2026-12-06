@@ -3,7 +3,6 @@ import { useLocation } from 'react-router-dom';
 import { use3D } from '../../../lib/gpu';
 import { audioContext } from '../../../lib/audio';
 import { local, useInView, useMediaQuery } from '../../../lib/hooks';
-import { device } from '../../../lib/device';
 import { readPad, typing } from '../../games/pad';
 import { useAchievements } from '../../Achievements';
 import { AREAS } from './areas';
@@ -24,6 +23,9 @@ import { hudEls, writeHud } from './hudWrite';
 import './game.css';
 import { debugOn, debugPanel } from '../../../lib/debugPanel';
 import { WorldMenuItem, useWorldMenu } from '../../universe/shared/afoot';
+import { useWorld } from '../../../runtime/useWorld';
+import WorldHost from '../../../runtime/WorldHost';
+import cybertron from './module';
 
 // Cybertron, the world: Iacon at war, and Team Prime's base and Jasper on
 // Earth, joined by bridges, walked and driven as Optimus Prime. This keeps
@@ -31,7 +33,10 @@ import { WorldMenuItem, useWorldMenu } from '../../universe/shared/afoot';
 // (which writes the HUD's numbers into GameHud.jsx's elements, never into
 // React's state) and the crossing of a bridge; what's been done is kept in
 // Cybertron's record (../record.js), which the page reads too; sim.js is
-// what happens and scene.js draws it.
+// what happens and scene.js draws it. The world is a module on the world
+// runtime (./module.js, through runtime/useWorld): its canvas is the
+// runtime's, in the box this draws, and the frame here is run from the
+// runtime's loop (`frame`, handed to the world in its props).
 //
 // Without 3D it isn't drawn at all, and the page shows what it showed
 // before (`fallback`).
@@ -88,7 +93,14 @@ function World({ gl, setGl, side, menuFrame }) {
   const { pathname } = useLocation();
   const [box, inView] = useInView({ rootMargin: '0px', threshold: 0.2 });
   const trav = useTravellers('cybertron', gl === 'on', ROOM);
-  const canvas = useRef(null);
+  // the world on the runtime: its frame (set below while it's played), and
+  // its setting up, awaited from the world's prepare (./module.js)
+  const frameRef = useRef(null);
+  const setup = useRef(null);
+  const [worldProps] = useState(() => ({ frame: frameRef, setup }));
+  const run = useWorld(cybertron, { props: worldProps });
+  // (the box the runtime's canvas is in: what's clicked, locked and focused)
+  const canvas = run.host;
   const api = useRef(null);
   const { unlock } = useAchievements();
   const sounds = useRef(null);
@@ -157,45 +169,43 @@ function World({ gl, setGl, side, menuFrame }) {
     return () => clearTimeout(t);
   }, [toast, setToast]);
 
-  // the world: made once
+  // the world: made once by the runtime, which sizes it and lets it go;
+  // set up here, in its prepare: the area it starts in, ready on the chip
+  // (the runtime's canvas sized to the box first)
   useEffect(() => {
     let dead = false;
-    const fit = () => {
-      const c = canvas.current;
-      if (!c || !api.current) return;
-      const r = c.getBoundingClientRect();
-      api.current.resize(r.width, r.height);
-    };
     sounds.current = createSounds();
     const s = sim.current;
     ctl.current.view.yaw = s.player.yaw;
-    import('./scene')
-      .then(({ createGame }) => (dead || !canvas.current ? null : createGame(canvas.current, { tier: device().tier, onLost: () => !dead && setGl('lost') })))
-      .then(async (a) => {
-        if (!a) return;
-        if (dead) return a.dispose();
-        api.current = a;
-        fit();
+    setup.current = async (a) => {
+      if (dead) return;
+      api.current = a;
+      try {
         await a.setArea(s.area);
         if (dead) return;
         await Promise.race([a.precompile(), new Promise((r) => setTimeout(r, 4000))]);
         if (!dead) setGl('on');
-      })
-      .catch((e) => {
+      } catch (e) {
         if (import.meta.env.DEV) console.error(e);
         if (!dead) setGl('failed');
-      });
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null;
-    if (ro && canvas.current) ro.observe(canvas.current);
+      }
+    };
     if (import.meta.env.DEV) window.__CY__ = { sim: s, api, ctl };
     return () => {
       dead = true;
-      ro?.disconnect();
-      api.current?.dispose();
       api.current = null;
       sounds.current?.dispose();
     };
   }, [setGl]);
+  // (the runtime's word on it: its context lost, or it failed to come up;
+  // only once this page's world has been asked for, not a world before it)
+  const asked = useRef(false);
+  useEffect(() => {
+    if (run.status === 'loading') asked.current = true;
+    if (!asked.current) return;
+    if (run.status === 'lost') setGl('lost');
+    else if (run.status === 'failed') setGl('failed');
+  }, [run.status, setGl]);
 
   // keeping what's been done, where you are, who you've met and the energon
   // you carry: the record tells the page, and writes only what changed
@@ -231,7 +241,7 @@ function World({ gl, setGl, side, menuFrame }) {
     ctl.current.held.clear();
     ctl.current.mouseFire = false;
     if (document.pointerLockElement === canvas.current) document.exitPointerLock?.();
-  }, []);
+  }, [canvas]);
 
   const startPlaying = useCallback(() => {
     audioContext(); // in the click, so the world can be heard
@@ -239,7 +249,7 @@ function World({ gl, setGl, side, menuFrame }) {
     setPlaying(true);
     if (!touch) canvas.current?.requestPointerLock?.()?.catch?.(() => {});
     canvas.current?.focus({ preventScroll: true });
-  }, [touch]);
+  }, [touch, canvas]);
 
   // (the page knows, so the guide's ? keeps clear of the touch buttons)
   useEffect(() => {
@@ -295,7 +305,7 @@ function World({ gl, setGl, side, menuFrame }) {
       document.removeEventListener('mousemove', move);
       document.removeEventListener('pointerlockchange', lockChange);
     };
-  }, [playing, stopPlaying, touch]);
+  }, [playing, stopPlaying, touch, canvas]);
 
   // the mouse on the world: buttons fire, the wheel zooms, a drag looks
   // round (where the pointer can't be locked)
@@ -331,7 +341,7 @@ function World({ gl, setGl, side, menuFrame }) {
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, [playing]);
+  }, [playing, canvas]);
 
   // ── a bridge crossed ──
   const cross = useCallback(
@@ -382,14 +392,13 @@ function World({ gl, setGl, side, menuFrame }) {
     return () => panel.dispose();
   }, [gl]);
 
-  // ── a frame ──
+  // ── a frame ── (run from the runtime's loop: the world's draw)
+  const rt = run.rt;
   useEffect(() => {
     const active = gl === 'on' && inView;
     if (!active) return undefined;
-    let raf = 0;
     let last = 0;
     const frame = (now) => {
-      raf = requestAnimationFrame(frame);
       const dt = Math.min(0.05, last ? (now - last) / 1000 : 0.016);
       last = now;
       const s = sim.current;
@@ -551,9 +560,12 @@ function World({ gl, setGl, side, menuFrame }) {
         setHud(s.hud());
       }
     };
-    raf = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(raf);
-  }, [gl, inView, playing, cross, save, unlock, trav.ref, turnView, setToast]);
+    frameRef.current = frame;
+    rt?.invalidate();
+    return () => {
+      if (frameRef.current === frame) frameRef.current = null;
+    };
+  }, [gl, inView, playing, cross, save, unlock, trav.ref, turnView, setToast, rt]);
 
   // a phone's thumbs: the kit's stick on the left (Optimus's knobless ring),
   // looking on the right, the buttons under the right thumb
@@ -563,7 +575,7 @@ function World({ gl, setGl, side, menuFrame }) {
 
   return (
     <section ref={box} className="cyw" data-travellers data-playing={playing ? '' : undefined} aria-label={`Cybertron: walk and drive as ${SIDES[playingSide].name}`}>
-      <canvas ref={canvas} className="cyw-canvas" tabIndex={-1} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onContextMenu={(e) => e.preventDefault()} />
+      <WorldHost world={run} className="cyw-canvas" tabIndex={-1} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onContextMenu={(e) => e.preventDefault()} />
       {gl !== 'on' && (
         <div className="cyw-loading" role="status">
           <span className="cyw-spinner" aria-hidden="true" />
