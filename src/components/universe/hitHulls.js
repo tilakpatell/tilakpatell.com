@@ -44,8 +44,24 @@ export function createHitHulls({ fleet, big = () => false, capital = () => false
     let m = null;
     try {
       m = fleet.make(kind);
-      // (own: false: in the model's own frame, wherever a ship that flew it before left its group)
-      const hull = drawnHull(m.group, { scale: m.fit ?? 1, own: false, maxTris: tris(kind), name: kind });
+      // (a built one is out of sight while its shaders are made, glbFleet.js’s
+      // `preparing`: its shape is the one it will show, so it is measured shown.
+      // Measured hidden it had no triangles, and a kind that is only ever built,
+      // never made again, was hit as a ball for the rest of the visit)
+      const held = [];
+      m.group.traverse((o) => {
+        if (o.visible === false && o.userData?.preparing) {
+          o.visible = true;
+          held.push(o);
+        }
+      });
+      let hull;
+      try {
+        // (own: false: in the model's own frame, wherever a ship that flew it before left its group)
+        hull = drawnHull(m.group, { scale: m.fit ?? 1, own: false, maxTris: tris(kind), name: kind });
+      } finally {
+        for (const o of held) o.visible = false;
+      }
       made.set(kind, { hull, model: Boolean(m.model) });
     } catch (e) {
       console.warn(`hull ${kind}: not made, the ship keeps its sphere (${e?.message ?? e})`);
