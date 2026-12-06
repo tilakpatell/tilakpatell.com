@@ -15,6 +15,9 @@ describe('rock', () => {
     // (one switch for every rock's relief: the pace's step 3)
     expect(shader.uniforms.uRockRelief).toBe(ROCK_RELIEF);
     expect(shader.fragmentShader).toContain('* uRockRelief');
+    // (the pace's step 3 flattens the light on the pits, not their colour: seen in software GL too)
+    expect(shader.fragmentShader).toMatch(/float rockShow = smoothstep\(0\.6, 0\.2, rockPx\);/);
+    expect(shader.fragmentShader).toMatch(/float h = .*\* uRockRelief;/);
     expect(rockMaterial({ tier: 'mid' }).customProgramCacheKey()).toBe('rock');
     const low = rockMaterial({ tier: 'low' });
     expect(low.onBeforeCompile).toBe(THREE.Material.prototype.onBeforeCompile);

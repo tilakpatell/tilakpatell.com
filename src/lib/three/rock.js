@@ -18,7 +18,7 @@
 //   stronger, each sized to read where a pilot parks, ten to thirty units off (ROCK_STONE)
 //   (`scale`: how many pits across a rock a unit wide, times four)
 // ROCK_RELIEF: { value: 1 }, every rock's relief at once (the pace's step 3
-//   sets it to 0: the pits go flat, no shader is made again)
+//   sets it to 0: the light on the pits goes flat, their colour stays; no shader is made again)
 // rockHook(material, { tier, scale }) → the material: the same pits
 //   on a rock material of your own, after any hook already on it (deep
 //   space's tumbling streams)
@@ -167,12 +167,12 @@ export function rockHook(mat, { tier = 'high', scale = 1, stone = false } = {}) 
         float rockH = rockPits(vRockObj);
         float rockPx = length(fwidth(vRockObj)) * uRockScale;
         float rockPit = smoothstep(0.05, -0.45, rockH);
-        float rockShow = smoothstep(0.6, 0.2, rockPx) * uRockRelief;
+        float rockShow = smoothstep(0.6, 0.2, rockPx);
         diffuseColor.rgb *= 1.0 - 0.45 * rockPit * (0.4 + 0.6 * rockShow);
         // finer still, each only once it's a couple of pixels on the screen:
         // cracks (where a finer noise crosses nought: thin dark lines) and grit
-        float rockFine = smoothstep(0.6, 0.2, rockPx * 3.1) * uRockRelief;
-        float rockGrain = smoothstep(0.6, 0.2, rockPx * 8.3) * uRockRelief;
+        float rockFine = smoothstep(0.6, 0.2, rockPx * 3.1);
+        float rockGrain = smoothstep(0.6, 0.2, rockPx * 8.3);
         float rockN1 = rockFine > 0.0 ? noise(vRockObj * uRockScale * 3.1 + 23.0) : 0.5;
         // (a crack only in patches, never a net over the whole rock; drawn at
         // least a pixel wide by its own slope on the screen, and fainter as
@@ -188,8 +188,8 @@ export function rockHook(mat, { tier = 'high', scale = 1, stone = false } = {}) 
         {
           // stone to be flown up to (stone.js's): its layers, the ledges between them, rifts across them,
           // its hollows darker and its grain stronger, each sized to read from ten to thirty units off.
-          // Its colour, not its relief: the pace's step 3 flattens the light on the pits (uRockRelief),
-          // not what the stone is, and the colour costs the same either way
+          // Its colour, not its relief, as every rock's pits: the pace's step 3 flattens the light on them
+          // (uRockRelief), not what the stone is, and the colour costs the same either way
           float stoneShow = smoothstep(0.6, 0.2, rockPx);
           float stoneGrain = smoothstep(0.6, 0.2, rockPx * 8.3);
           float grit = noise(vRockObj * uRockScale * 8.3 + 47.0) * stoneGrain;
@@ -211,8 +211,6 @@ export function rockHook(mat, { tier = 'high', scale = 1, stone = false } = {}) 
           diffuseColor.rgb *= (0.72 + 0.56 * tone) * (1.0 - 0.7 * rockLedge) * (1.0 + 0.3 * lip) * (1.0 - 0.75 * rockRift);
           diffuseColor.rgb *= 1.0 - 0.45 * rockPit * stoneShow; // (the hollows darker)
           diffuseColor.rgb *= 1.0 + 0.45 * grit; // (its grain)
-          rockLedge *= uRockRelief; // (the bump's share: flat from the pace's step 3, as the pits' is)
-          rockRift *= uRockRelief;
         }
         #endif`,
       )
@@ -223,10 +221,11 @@ export function rockHook(mat, { tier = 'high', scale = 1, stone = false } = {}) 
         `#include <normal_fragment_maps>
         {
           // (each scale's height by its size, so its slope is the same at any)
-          float h = (rockH * 0.6 * rockShow + (rockN1 * 0.22 * rockFine - rockCrack * 0.3) / 3.1 + rockGrit * 0.14 / 8.3) * vRockSize / uRockScale;
+          // (the relief: flat from the pace's step 3, the pits' and cracks' colour kept)
+          float h = (rockH * 0.6 * rockShow + (rockN1 * 0.22 * rockFine - rockCrack * 0.3) / 3.1 + rockGrit * 0.14 / 8.3) * vRockSize / uRockScale * uRockRelief;
           #ifdef ROCK_STONE
           // (its ledges a step down, its rifts cut in, its grain rougher: the light catches each)
-          h += (-rockLedge * 0.02 - rockRift * 0.03 + rockGrit * 0.008) * vRockSize;
+          h += (-rockLedge * 0.02 - rockRift * 0.03 + rockGrit * 0.008) * vRockSize * uRockRelief;
           #endif
           vec3 sx = dFdx(-vViewPosition);
           vec3 sy = dFdy(-vViewPosition);

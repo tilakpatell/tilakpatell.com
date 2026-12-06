@@ -104,3 +104,7 @@ The ask: in round two's `mid-park.jpg` and `mid-chipped.jpg` the rock read as a 
 **What it costs.** No new triangles and no new draws: the same mesh, its material a few more noise samples a pixel. The check's park (mid, nothing loose): 21 draws and 86,585 triangles, against round two's 22 and 86,613 (the draws move by one from run to run). The probe's own counts move more from run to run with what else is in view (low 35 → 42 draws, mid 29 → 24), so the check's are the ones to read.
 
 Not seen yet: on a real chip, where the relief is on as well, so the pits' bump adds to the layers.
+
+### Every rock's pits, whatever the pace (a small PR after round three)
+
+The belt's, the rim's, the streams' and the meteors' rocks (`rock.js`'s `rockHook` on every one) had their pits', cracks' and grit's colour flattened by `ROCK_RELIEF` at the pace's step 3, as the mined stone's was: now only the light on them, the bump, follows it, in `rock.js` and in its node twin `rockNodes.js` alike. The same home-belt rock at mid, parked by it the same way on `main` (`fe42212d`) and after (`round-3/belt-before-mid.jpg`, `belt-after-mid.jpg`; `belt-rock-before-after.jpg` the big rock top right, cropped and enlarged): plain facets before, pitted and mottled after. 27 draws and about 428,600 triangles in both: nothing new drawn, the same shader's work.
