@@ -91,7 +91,9 @@ What is still over is not in the engine’s files:
 
 ## High, unchanged
 
-Kamino at high, 1280×720, the same seeded view on main and on this branch: HIGH_LINE
+Kessel at high, 960×600 (a short side of 600, so not `small`), the same seeded view on main and on this branch, both pages started together on their own servers, `QUALITY=high VIEW=960x600 DRAW_WAIT=1200000 node scripts/galaxy-check.mjs surface kessel`. The two pictures are the same scene: the same towers, hoses and figures, the same shadows on the ground. Outside R2’s line (up on main’s shot only) and the far top-right corner, 1.6% of the pixels differ by more than 24 levels, nearly all of them on Luke, his clip a moment further on; the mean difference is 1.6 levels. In the corner the branch’s shot has one more far building in, its level’s stream further along (main’s run also lost a map, `t_hosefolding_connection_01_n__normal.128.ktx2`, mid-load). The counts were 260 calls and 1.50M triangles on main, 304 and 1.73M here, for that difference in what had streamed in; neither level had finished coming in within the check’s wait.
+
+Kamino at high was tried first and does not come up in a usable time in this container (over an hour, its level never in on either branch); its first pair, at different moments of loading, is not a comparison. At high the three Worlds jobs of CI read Coruscant 247 calls here against 319 and 338 on two other branches’ runs the same day: the culling, not a change to what is seen.
 
 ## Defect 3: the figures, a mesh a body part
 
