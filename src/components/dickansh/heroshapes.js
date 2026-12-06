@@ -39,13 +39,20 @@ export function painted(w, h, draw) {
 
 // ---- still parts, merged a material at a time ----
 const KEEP = ['position', 'normal', 'uv'];
-function flat(g) {
-  const out = g.index ? g.toNonIndexed() : g.clone();
-  for (const n of Object.keys(out.attributes)) if (!KEEP.includes(n)) out.deleteAttribute(n);
-  if (!out.attributes.normal) out.computeVertexNormals();
-  if (!out.attributes.uv) out.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(out.attributes.position.count * 2), 2));
-  out.clearGroups();
-  return out;
+// Keep the shared vertices of rounded shapes and preserve authored hard edges.
+export function indexedPiece(geometry) {
+  const { attributes } = geometry;
+  const count = attributes.position.count;
+  for (const name of Object.keys(attributes)) if (!KEEP.includes(name)) geometry.deleteAttribute(name);
+  if (!attributes.normal) geometry.computeVertexNormals();
+  if (!attributes.uv) geometry.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+  if (!geometry.index) {
+    const IndexArray = count > 65535 ? Uint32Array : Uint16Array;
+    const index = IndexArray.from({ length: count }, (_, i) => i);
+    geometry.setIndex(new THREE.BufferAttribute(index, 1));
+  }
+  geometry.clearGroups();
+  return geometry;
 }
 const _q = new THREE.Quaternion();
 const _e = new THREE.Euler();
@@ -87,7 +94,8 @@ export function pieces({ coarse = false } = {}) {
   const P = {
     unit: (name) => (units[name] ??= (coarse ? COARSE : UNITS)[name]()),
     add(mat, geo, at) {
-      const g = flat(typeof geo === 'string' ? P.unit(geo) : geo).applyMatrix4(matrixOf(at));
+      const source = typeof geo === 'string' ? P.unit(geo) : geo;
+      const g = indexedPiece(source.clone()).applyMatrix4(matrixOf(at));
       if (!lists.has(mat)) lists.set(mat, []);
       lists.get(mat).push(g);
       if (typeof geo !== 'string') geo.dispose();
@@ -96,8 +104,9 @@ export function pieces({ coarse = false } = {}) {
     done() {
       const out = [];
       for (const [mat, list] of lists) {
-        out.push([mat, mergeGeometries(list, false)]);
-        for (const g of list) g.dispose();
+        const merged = list.length === 1 ? list[0] : mergeGeometries(list, false);
+        out.push([mat, merged]);
+        for (const g of list) if (g !== merged) g.dispose();
       }
       lists.clear();
       for (const k of Object.keys(units)) units[k].dispose();

@@ -71,6 +71,10 @@ float fbm(vec2 p) {
 void main() {
   vec3 d = normalize(vDir);
   float y = d.y;
+  if (y < -0.004) {
+    gl_FragColor = vec4(haze, 1.0);
+    return;
+  }
   float up = max(y, 0.0);
   // the night: dark blue overhead, a violet glow low down (the city's light, and the party's, in the haze), the haze itself at the line
   vec3 zenith = vec3(0.0025, 0.004, 0.016);
@@ -87,34 +91,41 @@ void main() {
   vec3 lit = starCol * star * (0.35 + big);
   // the moon: a disc with its seas, a halo round it
   float m = max(dot(d, moonDir), 0.0);
-  vec3 side = normalize(cross(moonDir, vec3(0.0, 1.0, 0.0)));
-  vec3 upm = cross(side, moonDir);
-  vec2 face = vec2(dot(d, side), dot(d, upm)) * 110.0;
-  float disc = smoothstep(0.99982, 0.99988, m);
-  float seas = 0.72 + 0.28 * smoothstep(0.35, 0.7, fbm(face * 1.3 + 4.0));
-  lit += vec3(1.0, 0.96, 0.86) * disc * seas * 2.6;
+  // Only pixels on the lunar disc need the noise that draws its seas.
+  if (m > 0.99982) {
+    vec3 side = normalize(cross(moonDir, vec3(0.0, 1.0, 0.0)));
+    vec3 upm = cross(side, moonDir);
+    vec2 face = vec2(dot(d, side), dot(d, upm)) * 110.0;
+    float disc = smoothstep(0.99982, 0.99988, m);
+    float seas = 0.72 + 0.28 * smoothstep(0.35, 0.7, fbm(face * 1.3 + 4.0));
+    lit += vec3(1.0, 0.96, 0.86) * disc * seas * 2.6;
+  }
   lit += vec3(0.55, 0.6, 0.85) * (pow(m, 3000.0) * 0.6 + pow(m, 80.0) * 0.05);
   // the clouds, drifting, their undersides lit by the party: brightest overhead, where it is
-  vec2 uv = d.xz / (up + 0.1);
-  float c = fbm(uv * 0.9 + vec2(time * 0.008, time * 0.003));
-  float cover = smoothstep(0.52, 0.82, c) * smoothstep(0.015, 0.12, up);
-  float near = exp(-length(uv) * 0.35);
-  vec3 party = mix(partyA, partyB, 0.5 + 0.5 * sin(time * 0.25 + uv.x * 0.6));
-  vec3 cloud = vec3(0.02, 0.018, 0.04) + party * (0.04 + 0.22 * near) * (1.2 - c) + vec3(0.25, 0.27, 0.4) * pow(m, 14.0) * 0.18;
-  col = mix(col + lit, cloud, cover * 0.9);
-  // the skyline far off over the trees: blocks against the glow, a window lit here and there
-  float a = atan(d.z, d.x);
-  float col_ = floor(a * 90.0);
-  float hgt = (0.004 + 0.02 * h21(vec2(col_, 3.0))) * step(0.3, h21(vec2(col_, 7.0)));
-  if (y > -0.01 && y < hgt) {
-    vec3 block = mix(haze, glow, 0.25) * 0.75;
-    vec2 win = vec2(a * 1600.0, y * 1500.0);
-    float on = step(0.86, h21(floor(win))) * step(0.25, fract(win.x)) * step(0.3, fract(win.y));
-    col = block + vec3(1.0, 0.72, 0.4) * on * 0.12;
+  col += lit;
+  if (up > 0.015) {
+    vec2 uv = d.xz / (up + 0.1);
+    float c = fbm(uv * 0.9 + vec2(time * 0.008, time * 0.003));
+    float cover = smoothstep(0.52, 0.82, c) * smoothstep(0.015, 0.12, up);
+    float near = exp(-length(uv) * 0.35);
+    vec3 party = mix(partyA, partyB, 0.5 + 0.5 * sin(time * 0.25 + uv.x * 0.6));
+    vec3 cloud = vec3(0.02, 0.018, 0.04) + party * (0.04 + 0.22 * near) * (1.2 - c) + vec3(0.25, 0.27, 0.4) * pow(m, 14.0) * 0.18;
+    col = mix(col, cloud, cover * 0.9);
+  }
+  // The tallest buildings reach 0.024. Skip the skyline well above them.
+  if (y < 0.024) {
+    float a = atan(d.z, d.x);
+    float col_ = floor(a * 90.0);
+    float hgt = (0.004 + 0.02 * h21(vec2(col_, 3.0))) * step(0.3, h21(vec2(col_, 7.0)));
+    if (y < hgt) {
+      vec3 block = mix(haze, glow, 0.25) * 0.75;
+      vec2 win = vec2(a * 1600.0, y * 1500.0);
+      float on = step(0.86, h21(floor(win))) * step(0.25, fract(win.x)) * step(0.3, fract(win.y));
+      col = block + vec3(1.0, 0.72, 0.4) * on * 0.12;
+    }
   }
   // and at the line itself the haze, which is the fog's colour, so the far lawn runs into it
   col = mix(col, haze, exp(-max(y + 0.004, 0.0) * 70.0));
-  if (y < -0.004) col = haze;
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -150,7 +161,9 @@ export function buildHorizon(kit, scene, { detail = 'high' } = {}) {
   const uniforms = { time: { value: 0 }, haze: { value: haze }, moonDir: { value: MOON_DIR }, partyA: { value: new THREE.Color(0xff2fa0) }, partyB: { value: new THREE.Color(0x2fd0ff) } };
   const sky = new THREE.Mesh(kit.keep(new THREE.SphereGeometry(900, 32, 16)), kit.keep(new THREE.ShaderMaterial({ vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, fog: false, uniforms })));
   sky.frustumCulled = false;
-  sky.renderOrder = -1;
+  // Draw after depth-writing scenery so it masks the sky shader, but before
+  // transparent objects so they still blend against the sky.
+  sky.renderOrder = 1;
   scene.add(sky);
 
   // ---- what the party’s kit already wears, and a few of the neighbours’ own ----
