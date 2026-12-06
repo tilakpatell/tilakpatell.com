@@ -60,7 +60,7 @@ const ICONS = {
 
 const RELICS = [
   { id: 'star-saber', name: 'Star Saber', icon: 'sword', text: 'Forged by Solus Prime. Only a Prime can wield it.' },
-  { id: 'apex-armor', name: 'Apex Armor', icon: 'armor', text: 'Armor that almost nothing can get through.' },
+  { id: 'apex-armor', name: 'Apex Armor', icon: 'armor', text: 'Armour that almost nothing can get through.' },
   { id: 'phase-shifter', name: 'Phase Shifter', icon: 'phase', text: 'Lets whoever wears it pass straight through solid walls.' },
   { id: 'polarity-gauntlet', name: 'Polarity Gauntlet', icon: 'magnet', text: 'Complete control over magnetism.' },
   { id: 'resonance-blaster', name: 'Resonance Blaster', icon: 'waves', text: 'Fires sonic bursts that scramble a Cybertronian’s audio circuits.' },

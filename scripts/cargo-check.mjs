@@ -210,6 +210,24 @@ try {
     numbers.close = await frames(page, 20);
     if (shot.every(Boolean) && shot[2].broke && after > before) pass(`three hits on the rock broke ${after - before} loose: “${shot[2].broke}”`);
     else fail(`the shots: ${JSON.stringify(shot)}, loose ${before} → ${after}`);
+    // (from the mid tier up a field draws more than the low tier's 48 rocks: one past them is hit too)
+    if (Q !== 'low') {
+      const far = await debug(page, async (id) => {
+        const d = window.__universeDebug;
+        const { fieldRocksAt } = await import('/src/components/universe/cargo/rocks.js');
+        const row = [...d.expanse.sectors().values()].flatMap((sec) => sec.extras?.field ?? []).find((r) => r.id === id);
+        const rocks = fieldRocksAt(row, 96);
+        const rock = rocks.slice(48).sort((a, b) => b.r - a.r)[0];
+        const from = { x: rock.at[0], y: rock.at[1], z: rock.at[2] + rock.r + 20 };
+        d.teleport(from.x, from.y, from.z + 1, 0, 0);
+        const was = d.cargo.loose();
+        const hits = [];
+        for (let i = 0; i < 3; i++) hits.push(d.cargo.hit(from, { x: rock.at[0], y: rock.at[1], z: rock.at[2] }));
+        return { k: rock.k, hits: hits.map((h) => Boolean(h)), broke: hits[2]?.broke ?? null, more: d.cargo.loose() - was };
+      }, park.id);
+      if (far.hits.every(Boolean) && far.more > 0) pass(`a rock past the low tier's 48 (number ${far.k + 1} of the field's) was hit and broke ${far.more} loose`);
+      else fail(`a rock past the low tier's 48: ${JSON.stringify(far)}`);
+    }
     const mutedAfter = await debug(page, () => window.__universeDebug.cargo.debug.cues().loose ?? 0);
     if (after > before && mutedAfter === muted) pass(`with the sound off, a break played nothing (loose cues ${muted} → ${mutedAfter})`);
     else fail(`with the sound off: loose cues ${muted} → ${mutedAfter}`);
