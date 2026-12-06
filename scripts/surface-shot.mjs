@@ -26,13 +26,14 @@
 // two runs see the same.
 
 import { chromium } from 'playwright-core';
+import { findChromium } from './lib/chromium.mjs';
 import { mkdirSync } from 'node:fs';
 
 const [world, ...views] = process.argv.slice(2);
 const out = process.env.OUT ?? '.';
 const quality = process.env.QUALITY ?? 'high';
 const base = process.env.BASE ?? 'http://127.0.0.1:5188';
-const chrome = process.env.CHROME ?? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+const chrome = findChromium() ?? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome'; // (CHROME, else the one Playwright keeps here: scripts/lib/chromium.mjs)
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch({ executablePath: chrome, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
