@@ -7,6 +7,7 @@
 //
 // manifestOf({ market, crew, room, t }) → { used, room, rows: [{ id, name, n,
 //   look, story, worth, best: { stationId, label, sell } | null, makes: [name],
+//   wanted: wanted.js's wantedOf (the areas and kinds of station that pay more for it),
 //   use: 'patch' | 'aid' | null }], families: [{ family, colour, n }] }
 
 import { FAMILIES, GOODS } from './goods';
@@ -14,6 +15,7 @@ import { FAMILY_LOOK, lookOf, storyOf } from './looks';
 import { priceAt } from './trade';
 import { usesOf } from './works';
 import { aidOf } from './aids';
+import { wantedOf } from './wanted';
 
 const EMPTY = { used: 0, room: 0, rows: [], families: [] };
 
@@ -29,7 +31,7 @@ export function manifestOf({ market, crew, room, t = Date.now(), areaName } = {}
       if (!best || sell > best.sell) best = { stationId: s.stationId, label: s.label, sell };
     }
     const makes = [...new Set(usesOf(id).map((r) => GOODS[r.out].name))];
-    return { id, name, n, look: lookOf(id), story: storyOf(first, areaName ? { areaName } : undefined), worth: GOODS[id].base * n, best, makes, use: id === 'patches' ? 'patch' : aidOf(id) ? 'aid' : null };
+    return { id, name, n, look: lookOf(id), story: storyOf(first, areaName ? { areaName } : undefined), worth: GOODS[id].base * n, best, makes, wanted: wantedOf(id), use: id === 'patches' ? 'patch' : aidOf(id) ? 'aid' : null };
   });
   const order = (r) => FAMILIES.indexOf(GOODS[r.id].family);
   rows.sort((a, b) => order(a) - order(b) || b.worth - a.worth);

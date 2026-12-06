@@ -322,6 +322,15 @@ export const CARGO_TAB = {
   base: (n) => `${credits(n)} a unit`,
   best: ({ sell, label }) => `${credits(sell)} at ${label ?? 'a station you know'}`,
   makes: (names) => `Makes ${names.map((x) => x.toLowerCase()).join(', ')} at a station’s works`,
+  // (where it's paid more, market/wanted.js: the nearest area that wants it and how far, said as the tips say it,
+  // else the areas by name; and the kinds of station that need it), or null where nowhere does
+  wanted: ({ areas = [], types = [] } = {}, near = null) => {
+    const parts = [];
+    if (near && areas.length) parts.push(`${areas[0].mul}× in ${near.name}${near.d === 0 ? ', this sector' : `, ${near.d} sector${near.d === 1 ? '' : 's'} off`}`);
+    else if (areas.length) parts.push(`${areas[0].mul}× in ${areas.map((a) => a.name).join(' or ')}`);
+    if (types.length) parts.push(`${types[0].mul}× at ${types.map((t) => t.name.toLowerCase()).join(' and ')} stations`);
+    return parts.length ? `Paid ${parts.join(' · ')}` : null;
+  },
   patch: (pct, mends) => `Patch the hull · ${pct}% worn, −${mends}%`,
   sound: 'Hull sound: kept for when it’s worn',
   patched: (pct) => (pct > 0 ? `Patched: the hull’s ${pct}% worn now.` : 'Patched: the hull’s sound again.'),
