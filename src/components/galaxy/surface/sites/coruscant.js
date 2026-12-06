@@ -16,6 +16,9 @@ export const lane = (a, b, s0, s1, side = 1.2) => {
   return [at(s0, side), at(s1, side), at(s1, -side), at(s0, -side)];
 };
 
+// where the Processional Way's statues stand, either side of its bridge
+const WAY = [60, 100, 140, 180, 220].flatMap((z) => [[-17, z], [17, z]]);
+
 export const SITE = {
   // the look (look.js): violet shade, the sunset's amber at the horizon and
   // the blue overhead, towers melting into the haze by distance
@@ -215,15 +218,6 @@ export const SITE = {
     span([0, 0], [-150, -270], 30, 24, 6),
     span([0, 0], [200, -290], 30, 24, 6),
     span([-150, -270], [-430, -250], 24, 36, 6),
-    // the statues along the Processional Way (the Jedi of old, the audit
-    // lane's model, its pedestal's top a little over the deck; a column
-    // under each down to the city, which the model hasn't)
-    ...[60, 100, 140, 180, 220].flatMap((z) => [
-      { kind: 'statue', at: [-17, z], yaw: Math.PI / 2, abs: true, y: -6, opts: { h: 26, drop: 200, style: 'jedi' } },
-      { kind: 'statue', at: [17, z], yaw: -Math.PI / 2, abs: true, y: -6, opts: { h: 26, drop: 200, style: 'jedi' } },
-      { kind: 'plinth', at: [-17, z], abs: true, y: -6, solid: false, opts: { w: 11, round: true, depth: 200 } },
-      { kind: 'plinth', at: [17, z], abs: true, y: -6, solid: false, opts: { w: 11, round: true, depth: 200 } },
-    ]),
     // Anakin's airspeeder, by your ship, and the platform's clutter: cargo
     // waiting for a lift, a lamp over it
     { kind: 'cratecube', at: [-18, -10], yaw: 0.4, abs: true, y: 0 },
@@ -260,6 +254,13 @@ export const SITE = {
     tower([20, -560], 0, 500),
   ],
   scatter: [
+    // the statues along the Processional Way (the Jedi of old, the audit
+    // lane's model, its pedestal's top a little over the deck; a column
+    // under each down to the city, which the model hasn't): two rows, so the
+    // ten statues and their ten columns are four draws, not thirty (`sink`:
+    // up from the city's floor, 330 m under the platforms, to 6 m under them)
+    { kind: 'statue', items: WAY.map(([x, z]) => ({ at: [x, z], yaw: x < 0 ? Math.PI / 2 : -Math.PI / 2 })), sink: -324, solid: 2.5, opts: { h: 26, drop: 200, style: 'jedi' } },
+    { kind: 'plinth', items: WAY.map((at) => ({ at })), sink: -324, solid: false, opts: { w: 11, round: true, depth: 200 } },
     { kind: 'skyscraper', n: 70, within: [640, 2600], scale: [1, 1.6], stretch: [1.3, 2.5], solid: false, opts: { style: 0, seed: 3 } },
     { kind: 'skyscraper', n: 60, within: [640, 2600], scale: [1, 1.6], stretch: [1.3, 2.4], solid: false, opts: { style: 1, seed: 4 } },
     { kind: 'skyscraper', n: 60, within: [640, 2600], scale: [1, 1.6], stretch: [1.3, 2.6], solid: false, opts: { style: 2, seed: 5 } },

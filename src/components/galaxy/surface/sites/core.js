@@ -15,6 +15,20 @@ export const span = (a, b, ra, rb, w = 6, style = 'coruscant', y = 0) => {
   const mid = (s + e) / 2;
   return { kind: 'skybridge', at: [a[0] + (dx / L) * mid, a[1] + (dz / L) * mid], yaw: Math.atan2(dx, dz), abs: true, y, opts: { len: e - s, w, style } };
 };
+// a walkway that climbs: `n` flights of skybridge from a to b (each [x, z]),
+// their decks from y0 at a up toward y1 at b, each flight and the step off
+// the last one rise a walker takes (walker.js's WALK.step, 0.55 m); `y` on a
+// skybridge is 0.3 m under its deck (props/core.js)
+export const flights = (a, b, y0, y1, n, w = 5, style = 'kamino') => {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const L = Math.hypot(dx, dz);
+  const each = L / n;
+  return Array.from({ length: n }, (_, i) => {
+    const mid = (i + 0.5) * each;
+    return { kind: 'skybridge', at: [a[0] + (dx / L) * mid, a[1] + (dz / L) * mid], yaw: Math.atan2(dx, dz), abs: true, y: y0 + ((y1 - y0) * i) / n - 0.3, opts: { len: each + 0.4, w, style } };
+  });
+};
 // a tower of the city, standing on its floor far below
 export const tower = (at, style, h, w = 26) => ({ kind: 'skyscraper', at, abs: true, y: -330, yaw: (at[0] * 0.013 + at[1] * 0.007) % 3, solid: false, opts: { style, h, w, seed: Math.abs(at[0] + at[1]) } });
 
@@ -113,8 +127,14 @@ export const SITES = {
         ripple: { strength: 0.03, scale: 1.6, wind: 0.3 },
         grain: 0.7,
         wet: { level: -1.6, band: 2.5, color: '#6a6248' },
+        // (Theed's paving: its warm stone)
+        road: '#b3a385',
       },
     },
+    // the palace's plaza, paved where you set down: at mid and high the
+    // level's fit leaves the game's paving out, and the ground under it was
+    // the meadow's green to the palace's steps (groundPaint.js)
+    paving: [{ at: [0, 16], r: 52 }],
     // (at Theed's canals: the game's lilies float at 432.81 m, 2.06 m under
     // the plaza. One plane, so the gorge under the city is a lake brimful to
     // the canals, and the game's falls, 150 m down it, are under the water)
@@ -138,6 +158,23 @@ export const SITES = {
     // (on the palace's plaza, its doors to the south)
     land: { at: [0, 0], yaw: Math.PI },
     places: [
+      {
+        id: 'plaza',
+        name: 'The Palace Plaza',
+        // (where you set down, before the palace's steps: its `flat` keeps
+        // the meadow's grass and its cover off the paving, and on the game's
+        // ground, which is level here, changes nothing)
+        at: [0, 16],
+        r: 30,
+        flat: { r: 50, edge: 6, game: true },
+        about: 'The great court before the palace, where the Queen’s parades end and the liberation of Naboo was sung, Gungans and Naboo together, with a globe of peace held up between them.',
+        lines: {
+          xwing: [['luke', 'A whole city of domes. And nobody shooting at us, Artoo.'], ['r2', '(A cautious, pleased whistle.)']],
+          falcon: [['han', 'Parades. I can smell it. This is a parade kind of place.'], ['chewie', '(A dry huff.)']],
+          cruiser: [['morty', 'Rick, it’s like a postcard.'], ['rick', 'It’s a plaza, Morty. Every civilisation gets one, right before the tanks roll in.']],
+        },
+        things: [],
+      },
       {
         id: 'palace',
         name: 'The Royal Palace of Theed',
@@ -350,8 +387,10 @@ export const SITES = {
       { kind: 'theed', at: [-25, 46], yaw: 2.8, opts: { style: 'rotunda' }, game: true },
       { kind: 'theed', at: [75, 46], yaw: 2.8, opts: { style: 'hall' }, game: true },
       { kind: 'theed', at: [-235, -4], yaw: 2.2, opts: { style: 'hall' }, game: true },
-      // the Royal Starship, on the apron before the hangar
-      { kind: 'royalship', at: [-250, 10], yaw: 2.6 },
+      // the Royal Starship, on the apron before the hangar (east of the
+      // canal: at [-250, 10] it lay in it, the game's ground 3.4 m down and
+      // 1.3 m under the water there)
+      { kind: 'royalship', at: [-185, 5], yaw: 2.6 },
       // the forest out past the sacred place, and along the plateau's edge
       { kind: 'grove', at: [-470, -120], opts: { n: 16, r: 34, seed: 21 } },
       { kind: 'grove', at: [-110, -300], opts: { n: 10, r: 24, seed: 24 } },
@@ -370,32 +409,38 @@ export const SITES = {
       { kind: 'rock', n: 50, within: [40, 560], scale: [0.6, 2.4], opts: { color: '#8e8a78', sharp: 0.3 } },
     ],
     life: [
-      { kind: 'gungan', n: 10, at: [370, 265], spread: 40, roam: 14, speed: 1.1, name: 'Gungan soldier', says: ['Wesa ready to do are-sa part!', 'Da shield up! Da droids no getting in here!', 'Boomas! Get da boomas!', 'Yousa stay behind da shield, okeyday?'] },
-      { kind: 'kaadu', n: 5, at: [350, 280], spread: 30, roam: 18, speed: 1.4, r: 0.8 },
+      { kind: 'gungan', n: 10, at: [370, 265], level: 3, spread: 40, roam: 14, speed: 1.1, name: 'Gungan soldier', says: ['Wesa ready to do are-sa part!', 'Da shield up! Da droids no getting in here!', 'Boomas! Get da boomas!', 'Yousa stay behind da shield, okeyday?'] },
+      { kind: 'kaadu', n: 5, at: [350, 280], level: 3, spread: 30, roam: 18, speed: 1.4, r: 0.8 },
       // (the game's own: Theed's birds about the palace plaza, the pelikki on the canals' edge, runyips on the plains)
-      { kind: 'birdtheed', n: 6, at: [0, -20], spread: 16, roam: 10, speed: 0.6, r: 0.2, solid: false },
+      // (`level`: the floor they are on, where the game's level has roofs
+      // over it: with none, a person is stood on the highest thing there,
+      // and the guards were on the palace's roof, 60 m up)
+      { kind: 'birdtheed', n: 6, at: [0, -20], level: 5.5, spread: 16, roam: 10, speed: 0.6, r: 0.2, solid: false },
       { kind: 'pelikki', n: 3, at: [90, 190], spread: 8, roam: 0, speed: 0, r: 0.4, solid: false },
-      { kind: 'runyip', n: 3, at: [300, 100], spread: 30, roam: 16, speed: 0.7, r: 1 },
+      { kind: 'runyip', n: 3, at: [300, 100], level: 4, spread: 30, roam: 16, speed: 0.7, r: 1 },
       // (the army's fambaas, which carried the shield generators)
-      { kind: 'fambaa', n: 2, at: [392, 238], spread: 30, roam: 10, speed: 0.5, r: 3.5 },
-      { kind: 'gungan', n: 1, at: [30, 30], roam: 20, speed: 1.2, name: 'Jar Jar Binks', says: ['Meesa Jar Jar Binks!', 'Exsqueeze me, but de mostest safest place would be Gunga City.', 'How wude!', 'Mesa day startin’ pretty okee-day, with a brisky morning munchy. Den BOOM!', 'Mesa called Jar Jar Binks. Mesa your humble servant.'] },
+      { kind: 'fambaa', n: 2, at: [392, 238], level: 3, spread: 30, roam: 10, speed: 0.5, r: 3.5 },
+      { kind: 'gungan', n: 1, at: [30, 30], level: 3, roam: 20, speed: 1.2, name: 'Jar Jar Binks', says: ['Meesa Jar Jar Binks!', 'Exsqueeze me, but de mostest safest place would be Gunga City.', 'How wude!', 'Mesa day startin’ pretty okee-day, with a brisky morning munchy. Den BOOM!', 'Mesa called Jar Jar Binks. Mesa your humble servant.'] },
       { kind: 'gungan', n: 1, at: [-450, 292], still: true, scale: 1.35, r: 0.7, name: 'Boss Nass', says: ['Wesa no like da Naboo. Un dey no like uss-en.', 'Yousa tinkin’ yousa people ganna die?', 'Mesa like dis. Maybe wesa bein’ friends.'] },
-      { kind: 'gungan', n: 4, at: [-452, 304], spread: 14, roam: 8, speed: 0.9, name: 'Gungan', says: ['Dis a sacred place. Yousa be quiet, okeyday?', 'Da Naboo tink dey so smarty. Dey tink dey brainses so big.', 'Boss Nass say we hide here till da droids go.'] },
-      { kind: 'battledroid', n: 9, path: [[290, 480], [350, 450], [380, 390], [320, 370], [270, 410]], speed: 1.3, name: 'Battle droid', says: ['Roger, roger.', 'Halt! Who goes there?', 'Uh-oh.', 'Move along. Move along.'] },
+      { kind: 'gungan', n: 4, at: [-452, 304], level: 6, spread: 14, roam: 8, speed: 0.9, name: 'Gungan', says: ['Dis a sacred place. Yousa be quiet, okeyday?', 'Da Naboo tink dey so smarty. Dey tink dey brainses so big.', 'Boss Nass say we hide here till da droids go.'] },
+      { kind: 'battledroid', n: 9, path: [[290, 480], [350, 450], [380, 390], [320, 370], [270, 410]], level: 4, speed: 1.3, name: 'Battle droid', says: ['Roger, roger.', 'Halt! Who goes there?', 'Uh-oh.', 'Move along. Move along.'] },
       { kind: 'battledroid', n: 6, at: [310, 410], spread: 20, roam: 6, speed: 1, name: 'Battle droid', says: ['Roger, roger.', 'They’re still coming through! Er… roger, roger.'] },
-      { kind: 'shaak', n: 7, at: [300, 120], spread: 40, roam: 30, speed: 0.6, r: 1.1 },
-      { kind: 'shaak', n: 3, at: [260, 40], spread: 16, roam: 20, speed: 0.5, r: 1.1 },
+      { kind: 'shaak', n: 7, at: [300, 120], level: 4, spread: 40, roam: 30, speed: 0.6, r: 1.1 },
+      { kind: 'shaak', n: 3, at: [260, 40], level: 4, spread: 16, roam: 20, speed: 0.5, r: 1.1 },
       { kind: 'farmer', n: 2, at: [-20, 14], spread: 6, roam: 8, speed: 0.9, name: 'Naboo farmer', says: ['Shaak herd’s restless today. Something in the sky.', 'Theed’s up the road. Mind the Gungans in the long grass.', 'Milk, cheese, and more milk. That’s a shaak farm.'] },
       { kind: 'astromech', n: 1, at: [-16, 24], roam: 6, speed: 0.6, name: 'Astromech', says: ['(A cheerful whistle at the cart. It is in charge of the cart.)'] },
-      { kind: 'shaak', n: 4, at: [-350, -20], spread: 30, roam: 25, speed: 0.6, r: 1.1 },
-      { kind: 'villager', n: 6, at: [20, 80], spread: 40, roam: 24, speed: 1.0, name: 'Theed citizen', says: ['The Queen will speak from the palace steps at noon.', 'Have you seen the falls from the plaza? The whole city hums with them.', 'Our Senator Palpatine is from Theed, you know. Such a kind, patient man.', 'They say the Gungans and the Queen are friends now. Imagine that.'] },
-      { kind: 'rebel', n: 3, at: [0, -40], spread: 12, roam: 10, speed: 1.1, name: 'Palace guard', says: ['The palace is open to visitors today. Stay on the paths.', 'Royal Naboo Security Forces. Keep moving, please.'] },
+      { kind: 'shaak', n: 4, at: [-350, -20], level: 9, spread: 30, roam: 25, speed: 0.6, r: 1.1 },
+      { kind: 'villager', n: 6, at: [20, 80], level: 3, spread: 40, roam: 24, speed: 1.0, name: 'Theed citizen', says: ['The Queen will speak from the palace steps at noon.', 'Have you seen the falls from the plaza? The whole city hums with them.', 'Our Senator Palpatine is from Theed, you know. Such a kind, patient man.', 'They say the Gungans and the Queen are friends now. Imagine that.'] },
+      // (on the terrace before the palace's doors, 4.5 m over the plaza)
+      { kind: 'rebel', n: 3, at: [-2, -20], level: 5.5, spread: 6, roam: 4, speed: 1.1, name: 'Palace guard', says: ['The palace is open to visitors today. Stay on the paths.', 'Royal Naboo Security Forces. Keep moving, please.'] },
       { kind: 'rebel', n: 1, at: [-192, -40], roam: 8, speed: 1.1, name: 'Captain Panaka', says: ['Your Highness, we have a problem: the Federation has landed its army.', 'We’ll take the hangar first. Then the throne room.', 'Our people are dying. We must act.'] },
       { kind: 'rebelpilot', n: 3, at: [-200, -52], spread: 14, roam: 10, speed: 1.2, name: 'Bravo Squadron pilot', says: ['We’re going after the droid control ship. Who’s with us?', 'Bravo Flight, fly with me!', 'There was a kid in one of the fighters. He blew the control ship from the inside!'] },
       { kind: 'droid', n: 1, at: [-196, -64], roam: 6, speed: 0.7, name: 'R2-D2', says: ['(A proud whistle. It was the only droid to get the Queen’s ship through the blockade.)', '(A cheeky beep, and a look at the N-1’s astromech socket.)'] },
-      { kind: 'quigon', n: 1, at: [60, 120], roam: 10, speed: 0.9, name: 'Qui-Gon Jinn', says: ['There’s always a bigger fish.', 'The ability to speak does not make you intelligent.', 'Feel, don’t think. Use your instincts.'] },
-      { kind: 'villager', n: 1, at: [464, -24], roam: 5, speed: 0.8, name: 'Padmé', says: ['When I was in the Legislative Youth Program, we came here for school retreat. We’d swim to that island every day.', 'I love the water. We’d lie on the sand and let the sun dry us.', 'It’s so peaceful here.'] },
-      { kind: 'anakin', n: 1, at: [474, -36], still: true, name: 'Anakin', says: ['I don’t like sand. It’s coarse and rough and irritating, and it gets everywhere. Not like here.', 'Here, everything is soft and smooth.'] },
+      { kind: 'quigon', n: 1, at: [60, 120], level: 4, roam: 10, speed: 0.9, name: 'Qui-Gon Jinn', says: ['There’s always a bigger fish.', 'The ability to speak does not make you intelligent.', 'Feel, don’t think. Use your instincts.'] },
+      // (on the lawn before the villa: where they were, the built villa's
+      // floors stood them on the model's roof, 11 m up, out of reach of a word)
+      { kind: 'villager', n: 1, at: [452, -6], level: 2, roam: 4, speed: 0.8, name: 'Padmé', says: ['When I was in the Legislative Youth Program, we came here for school retreat. We’d swim to that island every day.', 'I love the water. We’d lie on the sand and let the sun dry us.', 'It’s so peaceful here.'] },
+      { kind: 'anakin', n: 1, at: [448, -12], level: 2, still: true, face: 0.6, name: 'Anakin', says: ['I don’t like sand. It’s coarse and rough and irritating, and it gets everywhere. Not like here.', 'Here, everything is soft and smooth.'] },
     ],
     rides: [
       { kind: 'kaadu', at: [334, 304], yaw: 2.2 },
@@ -485,8 +530,8 @@ export const SITES = {
     // at low it drops the landing pad's deck itself (lane E2's hand-off)
     floors: [
       { x: 0, z: 0, y: -26.19, r: 26 },
-      { x: 231, z: 167, y: -22.77, r: 19 },
-      { x: 230, z: 300, y: -22.77, r: 19 },
+      { x: 231, z: 167, y: -22.77, r: 27 },
+      { x: 230, z: 300, y: -22.77, r: 27 },
     ],
     // the way up to the Venator: a gunship's ride from the landing pad's edge
     zones: [{ id: 'venatorup', name: 'The Venator over Kamino', door: { at: [12, -18], r: 2.4, prompt: 'Take the gunship up to the Venator' }, to: { district: 'venator' } }],
@@ -556,8 +601,10 @@ export const SITES = {
       {
         id: 'quarters',
         name: 'Jango Fett’s quarters',
-        at: [160, 300],
-        r: 22,
+        // (the deck west of his platform, 20 m off its rail across open air:
+        // found from the rail)
+        at: [172, 284],
+        r: 38,
         about: 'Where Jango Fett lived with his “son”, Boba, the one clone he kept for himself, unaltered: his payment, as well as his money.',
         lines: {
           xwing: [['luke', 'Someone lived here. A father and a son.'], ['r2', '(A careful, quiet beep.)']],
@@ -565,8 +612,8 @@ export const SITES = {
           cruiser: [['morty', 'He raised his own clone as his son, Rick. That’s kind of sweet?'], ['rick', 'That’s a mid-life crisis with extra steps, Morty.']],
         },
         things: [
-          { kind: 'kpad', at: [0, -6], abs: true, y: 22, opts: { r: 16 }, game: true },
-          { kind: 'tipocadome', at: [0, 22], yaw: Math.PI, abs: true, y: 0, scale: 0.7, solid: { r: 14 }, game: true },
+          { kind: 'kpad', at: [-12, 10], abs: true, y: 22, opts: { r: 16 }, game: true },
+          { kind: 'tipocadome', at: [-12, 38], yaw: Math.PI, abs: true, y: 0, scale: 0.7, solid: { r: 14 }, game: true },
         ],
       },
       {
@@ -617,6 +664,17 @@ export const SITES = {
       { kind: 'empirecrate', at: [18, -12], yaw: 2.4, abs: true, y: -26.19 },
       { kind: 'lamp', at: [-20, 16], abs: true, y: -26.19, opts: { h: 5, light: '#cfe8ff', color: '#e8ecf0' } },
       { kind: 'lamp', at: [22, -8], abs: true, y: -26.19, opts: { h: 5, light: '#cfe8ff', color: '#e8ecf0' } },
+      // the walkways between the game's three pads. The game's own run 6 m
+      // under them, and the level's fit leaves their decks out at every tier
+      // (76 of its 91 walkway and corridor floors at mid), so each pad was an
+      // island: nobody could walk to the parade ground or to Jango Fett's
+      // platform, where a quest sends you. Seven flights up from the landing
+      // pad's rim (-26.19) to the parade pad's (-22.77), 231 m over the sea,
+      // and a level bridge on from its south side to Jango's north
+      ...flights([19.5, 15.6], [207.5, 166], -26.19, -22.77, 7),
+      { kind: 'skybridge', at: [232, 233], yaw: 0, abs: true, y: -23.25, opts: { len: 89, w: 5, style: 'kamino' } },
+      // (the gunship the door by the landing pad's edge names, standing off it)
+      { kind: 'laat', at: [24, -32], yaw: 2.5, abs: true, y: -24.6, solid: false },
       { ...span([0, 0], [0, 120], 30, 24, 7, 'kamino', 22), game: true },
       { ...span([0, 0], [200, 50], 30, 40, 7, 'kamino', 22), game: true },
       { ...span([0, 0], [-170, -50], 30, 28, 6, 'kamino', 22), game: true },
@@ -667,10 +725,14 @@ export const SITES = {
       { kind: 'clone', n: 2, at: [6, -12], level: -26, spread: 8, roam: 10, speed: 1.1, name: 'Clone trooper', says: ['Welcome to Tipoca City, sir.', 'Mind the edge. It’s a long way down in this weather.'] },
       { kind: 'clonephase1', n: 4, at: [-8, -6], level: -26, spread: 4, still: true, face: 2.6, name: 'Clone trooper', says: ['Sir.', 'Phase One armour, sir. Heavy, but it keeps the rain out.', 'The cadets drill on the far pad. We stand here.'] },
       { kind: 'r5', n: 1, at: [16, 8], level: -26, roam: 6, speed: 0.6, name: 'An R5 unit', says: ['(A damp, miserable beep.)'] },
-      { kind: 'kaminoan', n: 3, at: [-130, 242], level: -22, spread: 10, roam: 7, speed: 0.7, name: 'Kaminoan', says: ['The clones are bred for combat. They show much less independence than the original host.', 'Ten years ago a Jedi Master placed the order. We have been working ever since.', 'Please, this way. The weather is most inclement today.'] },
+      // (on the landing pad, meeting who lands: at the facility there is no
+      // floor for them at this height, and they stood 43 m under it, out of sight)
+      { kind: 'kaminoan', n: 3, at: [8, 16], level: -26, spread: 4, roam: 3, speed: 0.7, name: 'Kaminoan', says: ['The clones are bred for combat. They show much less independence than the original host.', 'Ten years ago a Jedi Master placed the order. We have been working ever since.', 'Please, this way. The weather is most inclement today.'] },
       { kind: 'kaminoan', n: 1, at: [358, 261], level: -22, still: true, scale: 1.08, name: 'Lama Su', says: ['I trust you are going to stay for a while?', 'You will be delighted to hear we are on schedule. Two hundred thousand units are ready, with a million more well on the way.', 'Magnificent, aren’t they?'] },
-      { kind: 'jango', n: 1, at: [236, 306], level: -22.6, roam: 6, speed: 0.9, name: 'Jango Fett', named: true, says: ['I’m just a simple man, trying to make my way in the universe.', 'Ever make your way as far into the interior as Coruscant?', 'Boba, pack your things. We’re leaving.'] },
-      { kind: 'villager', n: 1, at: [160, 300], level: -21, roam: 4, speed: 1.0, scale: 0.68, name: 'Boba Fett', voice: 'youngboba', says: ['My dad’s the best bounty hunter in the galaxy.', 'Dad! There’s a Jedi on the landing platform!', 'Get him, Dad! Get him!'] },
+      { kind: 'jango', n: 1, at: [214, 300], level: -22.6, roam: 4, speed: 0.9, name: 'Jango Fett', named: true, says: ['I’m just a simple man, trying to make my way in the universe.', 'Ever make your way as far into the interior as Coruscant?', 'Boba, pack your things. We’re leaving.'] },
+      // (on his father's platform, at its west rail before their rooms: the
+      // spot he had has no deck, and he stood on the sea's floor)
+      { kind: 'villager', n: 1, at: [213, 286], level: -22.6, roam: 3, speed: 1.0, scale: 0.68, name: 'Boba Fett', voice: 'youngboba', says: ['My dad’s the best bounty hunter in the galaxy.', 'Dad! There’s a Jedi on the landing platform!', 'Get him, Dad! Get him!'] },
       // (gliding over the storm by the city's decks, and now and then down into the sea and out)
       { kind: 'aiwha', n: 2, path: [[300, -150], [430, -260], [300, -400], [170, -300]], y: 324, speed: 9, solid: false, dive: { high: 280, low: -4, every: 46 } },
       { kind: 'aiwha', n: 2, path: [[-300, -140], [-440, -40], [-380, 180], [-260, 40]], y: 318, speed: 8, solid: false, dive: { high: 274, low: -4, every: 38 } },
@@ -863,10 +925,15 @@ export const SITES = {
           rv: [['jesse', 'Yo, that’s a sail. A space sail. That’s so tight.'], ['walt', 'It’s a getaway car, Jesse. The most important thing a man can own.']],
         },
         things: [
-          { kind: 'geohangar', at: [0, -10], yaw: -0.7 },
-          // (the mesa it's cut into)
-          { kind: 'geohive', at: [19, -33], yaw: -0.7, scale: 0.3, sink: 1.2, game: true },
-          { kind: 'solarsailer', at: [-6, 2], yaw: 2.4, y: 0.4 },
+          // (in the east face of the game's mesa: the place is on its slope,
+          // 0 m at the top and -45 m on the plain within 40 m, and the hangar
+          // stood across it buried to its roof, its mouth to the slope. Its
+          // mouth is where the face meets the plain now, its back to the
+          // rock, its pad out on the plain before it and the sailer on the pad)
+          { kind: 'geohangar', at: [13.5, -22], yaw: Math.PI / 2, sink: 1 },
+          // (the mesa it's cut into, where the flight's ground has none)
+          { kind: 'geohive', at: [-16.5, -22], yaw: Math.PI / 2, scale: 0.3, sink: 1.2, game: true },
+          { kind: 'solarsailer', at: [25.5, -22], yaw: 2.4, y: 1.6 },
         ],
       },
       {
@@ -952,11 +1019,14 @@ export const SITES = {
       { kind: 'reek', n: 1, at: [-274, 206], roam: 18, speed: 1.3, r: 1.8 },
       { kind: 'jedi', n: 2, at: [-256, 202], spread: 6, roam: 8, speed: 1.0, name: 'Jedi', says: ['This party’s over.', 'Hold on. This whole operation’s about to get a lot more interesting.', 'I’ve a bad feeling about this.'] },
       { kind: 'geonosian', n: 6, path: [[-80, -360], [10, -400], [-10, -435], [-100, -430]], y: 18, speed: 5, name: 'Geonosian drone', says: ['(A buzzing dive past your head.)'] },
-      { kind: 'geonosian', n: 4, at: [11, -322], spread: 24, roam: 14, speed: 1.1, name: 'Geonosian worker', says: ['(It clicks irritably and hauls a droid torso past you.)', '(Click. Click-click. Back to work.)'] },
+      // (`level`: on the canyon's floor, not the rock over it: with none, a
+      // person is stood on the highest thing the game's level has there)
+      { kind: 'geonosian', n: 4, at: [11, -322], level: 6, spread: 24, roam: 14, speed: 1.1, name: 'Geonosian worker', says: ['(It clicks irritably and hauls a droid torso past you.)', '(Click. Click-click. Back to work.)'] },
       { kind: 'c3po', n: 1, at: [19, -318], still: true, name: 'C-3PO', says: ['Oh, this is such a drag.', 'Die, Jedi dogs! …Oh, what did I say?', 'I’m terribly sorry about all this.', 'Machines making machines. How perverse.'] },
-      { kind: 'clonephase1', n: 4, at: [-20, 10], spread: 5, still: true, face: -0.6, name: 'Clone trooper', says: ['Forward post, sir. The droids pulled back to the spires.', 'First day of the war, and we’re already winning.', 'Gunships inbound. Keep clear of the pad.'] },
+      { kind: 'clonephase1', n: 4, at: [-20, 10], level: 3, spread: 5, still: true, face: -0.6, name: 'Clone trooper', says: ['Forward post, sir. The droids pulled back to the spires.', 'First day of the war, and we’re already winning.', 'Gunships inbound. Keep clear of the pad.'] },
       { kind: 'dwarfspider', n: 2, path: [[40, 50], [70, 40], [84, 60], [60, 76]], speed: 0.9, r: 1.0, name: 'Dwarf spider droid', says: ['(It clicks. Its cannon finds you, then loses interest.)'] },
-      { kind: 'battledroid', n: 4, at: [56, -20], spread: 10, roam: 8, speed: 1.2, name: 'Battle droid', says: ['Roger, roger.', 'The spider droid is… down. Uh-oh.', 'Fall back! Fall back!'] },
+      // (on the easy ground below the wreck: 20 m north of it the knoll climbs 30 m in 20)
+      { kind: 'battledroid', n: 4, at: [54, -42], level: 18, spread: 8, roam: 6, speed: 1.2, name: 'Battle droid', says: ['Roger, roger.', 'The spider droid is… down. Uh-oh.', 'Fall back! Fall back!'] },
       { kind: 'clone', n: 10, at: [256, 176], spread: 36, roam: 14, speed: 1.6, name: 'Clone trooper', says: ['Move up! Move up!', 'Gunship coming in, keep your heads down!', 'Sir, the droids are pulling back to the core ships.', 'Watch the spider droids!'] },
       { kind: 'clone', n: 3, at: [117.8, 319.9], spread: 4, roam: 3, speed: 1, name: 'Clone commander', says: ['Master Yoda, all forward positions are advancing.', 'Target the core ships, sir?', 'Concentrate all fire on the nearest starship.'] },
       { kind: 'yoda', n: 1, id: 'yoda', quest: 'coreships', at: [113.6, 322.6], still: true, r: 0.3, name: 'Yoda', says: ['Concentrate all fire on the nearest starship.', 'Around the survivors a perimeter create.', 'Begun, the Clone War has.', 'Victory? Victory, you say? Not victory.'] },
