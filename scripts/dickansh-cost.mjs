@@ -16,6 +16,10 @@
 // it after. Software GL (SwiftShader): frame times here say little, so it
 // keeps to counts and bytes.
 //
+// A place is counted once its scene holds still and the frame guard
+// (lib/three/frameGuard.js) has readied every shader it was holding back, so
+// a draw waiting on its shader is counted, not missed.
+//
 // The scene's watchdog (`lowerQuality`, shadows and glow off when frames run
 // long) is held off: software GL would trip it part way, at a different
 // place each run, and the counts would wander with it.
@@ -247,6 +251,12 @@ async function measureTier(browser, tier) {
         if (n !== was) [was, since] = [n, performance.now()];
         await new Promise((r) => setTimeout(r, 250));
       }
+    });
+    // (and until the frame guard has readied every shader it's holding back: a
+    // draw it hasn't readied yet isn't drawn, and would go uncounted)
+    await d(async () => {
+      const t0 = performance.now();
+      while ((window.__tpGuardPending?.() ?? 0) > 0 && performance.now() - t0 < 60000) await new Promise((r) => setTimeout(r, 250));
     });
     await frames(6);
     const s = await d(SAMPLE, 5);

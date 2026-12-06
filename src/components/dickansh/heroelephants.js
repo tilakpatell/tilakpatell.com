@@ -20,14 +20,20 @@
 // buildElephants(scene, { detail, fx, heroZ }) → { group, update(dt, t, cue, beat), dispose }
 //   (`fx(o)` is ./heroset.js's: it keeps a spark draw updated and adds it to
 //   the scene; `beat` is ./beatclock.js's clockAt, and may be missing)
-// (Made of ./heroshapes.js's pieces, rods, tapering tubes and cloth.)
+// (Made of ./heroshapes.js's pieces, rods, tapering tubes and cloth; on low
+// detail in about half the segments, and each part's plain materials in a few
+// draws, ./herokit.js's flatten().)
 
 import * as THREE from 'three';
 import { makeFx } from './herofx';
+import { flatten } from './herokit';
 import { along, drapeGeometry, drapeProfile, onCloth, painted, pieces, rod, taperTube } from './heroshapes';
 import { LEG, LEGS, STRIDE, elephantAt, footAt, heroZ as HERO_Z, herd, legPose } from './elephantplan';
 
 const TAU = Math.PI * 2;
+// low detail: about half the segments in every piece (buildElephants sets it while the parts are made)
+const LOD = { coarse: false };
+const seg = (n) => (LOD.coarse ? Math.max(4, Math.round(n * 0.55)) : n);
 const lerp = (a, b, k) => a + (b - a) * k;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const UP = new THREE.Vector3(0, 1, 0);
@@ -221,7 +227,7 @@ const REST = [-0.32, 0.06, 0.08, 0.06, 0.04, 0, -0.12, -0.22];
 const LIFTED = [-1.2, -0.8, -0.5, -0.35, -0.25, -0.2, -0.2, -0.2]; // (up past the brow, the tip curled back)
 
 function bodyPart(M) {
-  const P = pieces();
+  const P = pieces(LOD);
   const S = M.skin;
   P.add(S, 'sphere', { p: [0, 2.05, -0.05], s: [0.88, 0.92, 1.55] });
   P.add(S, 'sphere', { p: [0, 2.18, 0.8], s: [0.84, 0.95, 0.85] });
@@ -231,12 +237,12 @@ function bodyPart(M) {
   // the jhool: velvet, gold edged, tasselled, set with mirrors, a garland swagged down each side
   const at = drapeProfile(JHOOL);
   const [z0, z1] = JHOOL_Z;
-  P.add(M.velvet, drapeGeometry(at, z0, z1));
+  P.add(M.velvet, drapeGeometry(at, z0, z1, seg(40), seg(8)));
   const edge = Array.from({ length: 41 }, (_, i) => {
     const p = at(i / 40);
     return [p.x + p.nx * 0.01, p.y + p.ny * 0.01];
   });
-  for (const z of [z0, z1]) P.add(M.gold, taperTube(edge.map(([x, y]) => [x, y, z]), 0.032, 0.032, 60, 6).geo);
+  for (const z of [z0, z1]) P.add(M.gold, taperTube(edge.map(([x, y]) => [x, y, z]), 0.032, 0.032, seg(60), seg(6)).geo);
   const hemX = JHOOL.rx * Math.sin(JHOOL.arc) + JHOOL.flare;
   for (const s of [-1, 1]) {
     rod(P, M.gold, [s * hemX, JHOOL.hem + 0.02, z0], [s * hemX, JHOOL.hem + 0.02, z1], 0.035);
@@ -304,7 +310,7 @@ function bodyPart(M) {
 }
 
 function headPart(M) {
-  const P = pieces();
+  const P = pieces(LOD);
   const S = M.skin;
   P.add(S, 'sphere', { p: [0, 0.14, 0.3], s: [0.6, 0.66, 0.58] });
   for (const s of [-1, 1]) P.add(S, 'sphere', { p: [s * 0.18, 0.58, 0.3], s: 0.32 });
@@ -324,7 +330,7 @@ function headPart(M) {
   }
   // the tusks, banded and tipped in gold
   for (const s of [-1, 1]) {
-    const { geo, curve } = taperTube([[s * 0.27, -0.4, 0.72], [s * 0.3, -0.68, 0.98], [s * 0.31, -0.8, 1.25], [s * 0.28, -0.72, 1.5]], 0.085, 0.032);
+    const { geo, curve } = taperTube([[s * 0.27, -0.4, 0.72], [s * 0.3, -0.68, 0.98], [s * 0.31, -0.8, 1.25], [s * 0.28, -0.72, 1.5]], 0.085, 0.032, seg(18), seg(9));
     P.add(M.tusk, geo);
     for (const u of [0.15, 0.55]) along(P, M.gold, 'rope', curve.getPointAt(u).toArray(), curve.getTangentAt(u).toArray(), [0.09 - u * 0.06, 0.09 - u * 0.06, 2.2], OUT);
     along(P, M.gold, 'cone', curve.getPointAt(1).toArray(), curve.getTangentAt(1).toArray(), [0.034, 0.1, 0.034]);
@@ -341,7 +347,7 @@ function headPart(M) {
   shape.lineTo(-0.14, 0.28);
   shape.quadraticCurveTo(-0.13, 0.04, 0, 0);
   const bend = (x) => -0.55 * x * x;
-  const plate = new THREE.ShapeGeometry(shape, 10);
+  const plate = new THREE.ShapeGeometry(shape, seg(10));
   const pp = plate.attributes.position;
   const puv = plate.attributes.uv;
   for (let i = 0; i < pp.count; i++) {
@@ -356,7 +362,7 @@ function headPart(M) {
   const onPlate = (x, y, z = 0) => new THREE.Vector3(x, y, bend(x) + z).applyMatrix4(basis).toArray();
   P.add(M.netti, plate, basis);
   const outline = shape.getPoints(8).map((p) => onPlate(p.x, p.y, 0.012));
-  P.add(M.gold, taperTube(outline, 0.022, 0.022, 80, 5).geo);
+  P.add(M.gold, taperTube(outline, 0.022, 0.022, seg(80), 5).geo);
   const inside = shape.getPoints(12);
   const within = (x, y) => {
     let c = false;
@@ -375,7 +381,7 @@ function headPart(M) {
       P.add(M.gold, 'half', { p: onPlate(xx, y, 0.005), q: face(xx, y), s: [0.03, 0.022, 0.03] });
     }
   for (const y of [0.3, 0.55, 0.8]) P.add(M.gold, 'half', { p: onPlate(0, y, 0.005), q: face(0, y), s: [0.065, 0.05, 0.065] });
-  P.add(M.gold, new THREE.TorusGeometry(0.17, 0.028, 6, 16, Math.PI), { p: onPlate(0, 1.22, 0.01), q: new THREE.Quaternion().setFromRotationMatrix(basis).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI))) });
+  P.add(M.gold, new THREE.TorusGeometry(0.17, 0.028, seg(6), seg(16), Math.PI), { p: onPlate(0, 1.22, 0.01), q: new THREE.Quaternion().setFromRotationMatrix(basis).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI))) });
   for (const x of [-0.08, 0, 0.08])
     for (let k = 1; k <= 4; k++) P.add(k === 4 ? M.velvet : M.gold, 'ball', { p: onPlate(x, -k * 0.06, 0.03), s: k === 4 ? 0.035 : 0.025 });
   return P.done();
@@ -383,7 +389,7 @@ function headPart(M) {
 
 // an ear: rounded, its lobe hanging, cupped, a little gold tassel at its foot
 function earPart(M, side) {
-  const P = pieces();
+  const P = pieces(LOD);
   const s = new THREE.Shape();
   s.moveTo(0, 0.28);
   s.bezierCurveTo(0.2, 0.44, 0.62, 0.42, 0.78, 0.15);
@@ -391,7 +397,7 @@ function earPart(M, side) {
   s.bezierCurveTo(0.48, -0.8, 0.32, -0.98, 0.22, -0.8);
   s.bezierCurveTo(0.12, -0.62, 0.06, -0.42, 0, -0.26);
   s.lineTo(0, 0.28);
-  const g = new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1, curveSegments: 10 });
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 1, curveSegments: seg(10) });
   const pos = g.attributes.position;
   const uv = g.attributes.uv;
   for (let i = 0; i < pos.count; i++) {
@@ -429,26 +435,26 @@ function earPart(M, side) {
 }
 
 function trunkPart(M) {
-  const P = pieces();
-  P.add(M.trunk, new THREE.CylinderGeometry(1, TAPER, SEG_LEN, 16, 3, false).translate(0, -SEG_LEN / 2, 0).rotateY(Math.PI));
-  P.add(M.skin, new THREE.SphereGeometry(1, 14, 8));
+  const P = pieces(LOD);
+  P.add(M.trunk, new THREE.CylinderGeometry(1, TAPER, SEG_LEN, seg(16), 3, false).translate(0, -SEG_LEN / 2, 0).rotateY(Math.PI));
+  P.add(M.skin, new THREE.SphereGeometry(1, seg(14), seg(8)));
   return P.done();
 }
 
 function upperPart(M) {
-  const P = pieces();
+  const P = pieces(LOD);
   P.add(M.skin, 'sphere', { p: [0, -0.05, 0], s: [0.36, 0.42, 0.4] });
-  P.add(M.skin, new THREE.CylinderGeometry(1, 0.85, 1, 16), { p: [0, -LEG.upper / 2, 0], s: [0.3, LEG.upper, 0.3] });
+  P.add(M.skin, new THREE.CylinderGeometry(1, 0.85, 1, seg(16)), { p: [0, -LEG.upper / 2, 0], s: [0.3, LEG.upper, 0.3] });
   P.add(M.skin, 'sphere', { p: [0, -LEG.upper, 0], s: 0.26 });
   return P.done();
 }
 
 // the shin and the foot, its toenails, an anklet of bells
 function lowerPart(M) {
-  const P = pieces();
+  const P = pieces(LOD);
   const L = LEG.lower;
-  P.add(M.skin, new THREE.CylinderGeometry(1, 1.12, 1, 16), { p: [0, -(L - 0.14) / 2, 0], s: [0.245, L - 0.14, 0.245] });
-  P.add(M.skin, new THREE.CylinderGeometry(1, 1.06, 1, 18), { p: [0, -L + 0.07, 0], s: [0.3, 0.14, 0.3] });
+  P.add(M.skin, new THREE.CylinderGeometry(1, 1.12, 1, seg(16)), { p: [0, -(L - 0.14) / 2, 0], s: [0.245, L - 0.14, 0.245] });
+  P.add(M.skin, new THREE.CylinderGeometry(1, 1.06, 1, seg(18)), { p: [0, -L + 0.07, 0], s: [0.3, 0.14, 0.3] });
   for (let k = -2; k <= 2; k++) {
     const a = k * 0.42;
     P.add(M.tusk, 'half', { p: [Math.sin(a) * 0.3, -L + 0.04, Math.cos(a) * 0.3], r: [Math.PI / 2, a, 0], order: 'YXZ', s: [0.07, 0.05, 0.06] });
@@ -462,18 +468,18 @@ function lowerPart(M) {
 }
 
 function tailPart(M) {
-  const P = pieces();
-  P.add(M.skin, taperTube([[0, 0, 0], [0, -0.35, -0.14], [0, -0.8, -0.16], [0, -1.1, -0.1]], 0.07, 0.03, 12, 7).geo);
+  const P = pieces(LOD);
+  P.add(M.skin, taperTube([[0, 0, 0], [0, -0.35, -0.14], [0, -0.8, -0.16], [0, -1.1, -0.1]], 0.07, 0.03, seg(12), seg(7)).geo);
   P.add(M.dark, 'cone', { p: [0, -1.2, -0.1], r: [Math.PI, 0, 0], s: [0.06, 0.24, 0.06] });
   return P.done();
 }
 
 // the muthukuda: a dome of cloth on a skirt, gold rims, pendants, mirrors, a finial
 function umbrellaPart(M) {
-  const P = pieces();
+  const P = pieces(LOD);
   const prof = [[0.001, 0.44], [0.25, 0.41], [0.5, 0.33], [0.72, 0.2], [0.9, 0.08], [1.0, 0]].map(([r, y]) => new THREE.Vector2(r, y));
-  P.add(M.fabric, new THREE.LatheGeometry(prof, 28));
-  P.add(M.fabric, new THREE.CylinderGeometry(1.0, 1.04, 0.34, 28, 1, true), { p: [0, -0.17, 0] });
+  P.add(M.fabric, new THREE.LatheGeometry(prof, seg(28)));
+  P.add(M.fabric, new THREE.CylinderGeometry(1.0, 1.04, 0.34, seg(28), 1, true), { p: [0, -0.17, 0] });
   P.add(M.gold, 'rope', { p: [0, 0, 0], r: [Math.PI / 2, 0, 0], s: [1.0, 1.0, 0.9] });
   P.add(M.gold, 'rope', { p: [0, -0.34, 0], r: [Math.PI / 2, 0, 0], s: [1.04, 1.04, 0.9] });
   P.add(M.gold, 'half', { p: [0, 0.38, 0], s: [0.32, 0.16, 0.32] });
@@ -542,6 +548,8 @@ export function buildElephants(scene, { detail = 'high', fx, heroZ = HERO_Z } = 
   const tex = pictures();
   const M = materials(tex);
   const rigs = herdList.map(() => rig());
+  const low = detail === 'low';
+  LOD.coarse = low;
   const parts = [
     [bodyPart(M), (r) => [r.body]],
     [headPart(M), (r) => [r.head]],
@@ -553,6 +561,12 @@ export function buildElephants(scene, { detail = 'high', fx, heroZ = HERO_Z } = 
     [tailPart(M), (r) => [r.tail]],
     [umbrellaPart(M), (r) => [r.umbrella]],
   ];
+  LOD.coarse = false;
+  // (and on low detail a part's plain materials in a few draws, its colours in the vertices; the
+  // velvet and the umbrella keep theirs, coloured an elephant at a time, and the mirrors, which flash)
+  const merged = [];
+  const live = new Set([M.velvet, M.fabric, M.mirror]);
+  if (low) for (const part of parts) part[0] = flatten(part[0], { live, keep: (x) => (x.isMaterial && merged.push(x), x) });
   const meshes = [];
   const bind = [];
   const c = new THREE.Color();
@@ -668,6 +682,7 @@ export function buildElephants(scene, { detail = 'high', fx, heroZ = HERO_Z } = 
         im.dispose();
       }
       for (const m of Object.values(M)) m.dispose();
+      for (const m of merged) m.dispose();
       for (const t of Object.values(tex)) t?.dispose();
       for (const o of own) o.dispose();
     },

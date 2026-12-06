@@ -22,6 +22,22 @@ describe('rock', () => {
     expect(low.roughness).toBe(0.92);
   });
 
+  it('gives stone flown up to its layers, ledges and rifts, a program of its own', () => {
+    const mat = rockMaterial({ tier: 'mid', stone: true });
+    expect(mat.customProgramCacheKey()).toBe('rock-stone');
+    const shader = { uniforms: {}, defines: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    mat.onBeforeCompile(shader);
+    expect(shader.fragmentShader).toContain('#define ROCK_STONE');
+    expect(shader.fragmentShader).toContain('rockLedge');
+    expect(shader.fragmentShader).toContain('rockRift');
+    // (a rock not asked for stone compiles none of it)
+    const plain = { uniforms: {}, defines: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    rockMaterial({ tier: 'mid' }).onBeforeCompile(plain);
+    expect(plain.fragmentShader).not.toContain('#define ROCK_STONE');
+    // (and the low tier has no shader of its own at all: stone.js's grain is its stone)
+    expect(rockMaterial({ tier: 'low', stone: true }).onBeforeCompile).toBe(THREE.Material.prototype.onBeforeCompile);
+  });
+
   it('pits a rock material of your own, after the hook it has', () => {
     const mat = new THREE.MeshStandardMaterial({ flatShading: true });
     let before = 0;

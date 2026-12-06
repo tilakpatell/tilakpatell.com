@@ -33,8 +33,8 @@ describe('a rock to be flown up to', () => {
       lo = Math.min(lo, c[i]);
       hi = Math.max(hi, c[i]);
     }
-    expect(lo).toBeGreaterThanOrEqual(0.45);
-    expect(hi - lo).toBeGreaterThan(0.3);
+    expect(lo).toBeGreaterThanOrEqual(0.28); // (its crevices dark, never black)
+    expect(hi - lo).toBeGreaterThan(0.5); // (the grain's contrast: a hollow to a knuckle, read from thirty units off)
   });
 
   it('makes ice taller than wide, and lighter on its ridges', () => {
