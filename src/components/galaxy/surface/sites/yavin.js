@@ -43,6 +43,10 @@ export const SITE = {
       { type: 'channels', scale: 700, depth: 12, width: 0.05 },
       { type: 'mountains', from: 1000, to: 3400, height: 300, scale: 1100 },
     ],
+    // (the river's banks are a channel's: 3 m down in every 5. A shelf of
+    // mud on its north bank, 0.7 m over the water, for the scouts who draw
+    // from it to stand on and the drift logs to lie on)
+    flats: [{ at: [-284, -267], r: 7, edge: 9, h: -2.3 }],
     palette: {
       // (the jungle floor as filmed: dark soil, leaf litter, moss)
       low: '#4a3a26',
@@ -198,8 +202,9 @@ export const SITE = {
         rv: [['jesse', 'Yo, there could be alligators in there. Space alligators.'], ['walt', 'Then stay out of the water, Jesse.']],
       },
       things: [
-        { kind: 'log', at: [6, 10], yaw: 1.2, opts: { len: 11, r: 0.8, bark: '#6a6250', moss: '#4e6a2c' } },
-        { kind: 'log', at: [-10, -6], yaw: -0.4, opts: { len: 7, r: 0.6, bark: '#6a6250', moss: '#4e6a2c' } },
+        // (on the bank's shelf, ground.flats: one along it, one run aground with its end in the water)
+        { kind: 'log', at: [7, 15], yaw: 0.15, opts: { len: 11, r: 0.8, bark: '#6a6250', moss: '#4e6a2c' } },
+        { kind: 'log', at: [1, 8], yaw: 1.3, opts: { len: 7, r: 0.6, bark: '#6a6250', moss: '#4e6a2c' } },
       ],
     },
   ],
@@ -218,20 +223,27 @@ export const SITE = {
   ],
   scatter: [
     // (Quaternius's ground cover, under the built plants: catalog/quaternius.js)
-    { kind: 'qfern', n: 80, within: [8, 120], scale: [0.8, 1.5], solid: false },
-    { kind: 'qclover', n: 120, within: [4, 80], scale: [0.8, 1.6], solid: false },
+    { kind: 'qfern', n: 80, within: [8, 120], scale: [0.8, 1.5], solid: false, shadow: false },
+    { kind: 'qclover', n: 120, within: [4, 80], scale: [0.8, 1.6], solid: false, shadow: false },
     // the tall trees, vines hanging from them, then the built ones between
     // (the jungle's own trees close in all round, their umbrella crowns a
     // roof overhead, as the film's are: built here, in the world's own
     // light, where the photographed yavintree model stood out of it)
-    { kind: 'jungletree', n: 330, within: [22, 640], scale: [0.8, 1.4], opts: { seed: 1, leaf: '#3c4a22' } },
-    { kind: 'jungletree', n: 200, within: [22, 640], scale: [0.7, 1.2], opts: { seed: 2, bark: '#7a7462', leaf: '#46522a', creepers: false } },
-    { kind: 'jungletree', n: 180, within: [640, 1400], scale: [1.0, 1.6], solid: false, opts: { seed: 3, lo: true, leaf: '#3c4a22' } },
-    { kind: 'plant', n: 700, within: [6, 480], scale: [0.8, 2.0], solid: false, clear: -8, opts: { seed: 4, color: '#4a5a30' } },
-    { kind: 'fern', n: 400, within: [6, 480], scale: [0.8, 1.7], solid: false, clear: -8, opts: { seed: 5, color: '#4a5230' } },
+    // (each stand in two rings, as dense as the one row was: the ring you
+    // walk in casts its shadow, the ring past 160 m none)
+    { kind: 'jungletree', n: 22, within: [22, 160], scale: [0.8, 1.4], opts: { seed: 1, leaf: '#3c4a22' } },
+    { kind: 'jungletree', n: 308, within: [160, 640], scale: [0.8, 1.4], shadow: false, opts: { seed: 1, leaf: '#3c4a22' } },
+    { kind: 'jungletree', n: 14, within: [22, 160], scale: [0.7, 1.2], opts: { seed: 2, bark: '#7a7462', leaf: '#46522a', creepers: false } },
+    { kind: 'jungletree', n: 186, within: [160, 640], scale: [0.7, 1.2], shadow: false, opts: { seed: 2, bark: '#7a7462', leaf: '#46522a', creepers: false } },
+    // (`shadow: false` on the rows that are far or knee-high: a tree 640 m
+    // off is past where any shadow is drawn, and a fern's is under the fern;
+    // left to cast, each was drawn again into every one of the sun's cascades)
+    { kind: 'jungletree', n: 180, within: [640, 1400], scale: [1.0, 1.6], solid: false, shadow: false, opts: { seed: 3, lo: true, leaf: '#3c4a22' } },
+    { kind: 'plant', n: 700, within: [6, 480], scale: [0.8, 2.0], solid: false, shadow: false, clear: -8, opts: { seed: 4, color: '#4a5a30' } },
+    { kind: 'fern', n: 400, within: [6, 480], scale: [0.8, 1.7], solid: false, shadow: false, clear: -8, opts: { seed: 5, color: '#4a5230' } },
     // (the undergrowth near you, thick, as the jungle's floor is in the film)
-    { kind: 'fern', n: 1200, within: [4, 90], scale: [0.7, 1.6], solid: false, clear: -10, opts: { seed: 15, n: 7, color: '#465030' } },
-    { kind: 'plant', n: 500, within: [4, 90], scale: [0.7, 1.6], solid: false, clear: -10, opts: { seed: 16, color: '#50603a' } },
+    { kind: 'fern', n: 1200, within: [4, 90], scale: [0.7, 1.6], solid: false, shadow: false, clear: -10, opts: { seed: 15, n: 7, color: '#465030' } },
+    { kind: 'plant', n: 500, within: [4, 90], scale: [0.7, 1.6], solid: false, shadow: false, clear: -10, opts: { seed: 16, color: '#50603a' } },
     { kind: 'rock', n: 50, within: [20, 560], scale: [0.6, 2.4], opts: { color: '#6a6656', sharp: 0.4 } },
     { kind: 'log', n: 24, within: [30, 520], scale: [0.9, 1.5], solid: false, opts: { seed: 7, bark: '#6a6250', moss: '#4e6a2c' } },
   ],
@@ -252,7 +264,7 @@ export const SITE = {
     { kind: 'droid', n: 3, at: [0, -216], level: 9, spread: 8, roam: 6, speed: 0.6, name: 'Astromech', says: ['(A brisk, busy whistle.)', '(It plugs into a fuel line and beeps happily.)'] },
     { kind: 'c3po', n: 1, at: [0, -225.5], level: 9, still: true, face: 3.4, name: 'C-3PO', says: { when: { done: ['scramble'] }, lines: ['Oh, I do hope Artoo comes back in one piece.', 'You wouldn’t want my life to get boring, would you?'], else: ['Hang on tight, Artoo. You’ve got to come back.', 'You wouldn’t want my life to get boring, would you?', 'Oh, I do hope they know what they’re doing.'] } },
     { kind: 'rebel', n: 1, at: [-200, -120], still: true, face: 0.3, name: 'Rebel sentry', says: { when: { rank: 2 }, lines: ['(He straightens up.) Sir. All quiet up here. Just the jungle, and Yavin.', '(He lowers his macrobinoculars.) Ship coming in. It’s the Falcon!'], else: ['(He lowers his macrobinoculars.) Ship coming in. It’s the Falcon!', 'All quiet up here. Just the jungle, and Yavin.'] } },
-    { kind: 'rebel', n: 2, at: [-284, -270], spread: 6, roam: 6, speed: 0.9, group: true, name: 'Rebel scout', says: ['Fresh water, and plenty of it. Just don’t go in past your knees.', 'Something big came down to drink last night. We didn’t stay to find out what.'] },
+    { kind: 'rebel', n: 2, at: [-284, -267], spread: 4, roam: 4, speed: 0.9, group: true, name: 'Rebel scout', says: ['Fresh water, and plenty of it. Just don’t go in past your knees.', 'Something big came down to drink last night. We didn’t stay to find out what.'] },
     { kind: 'rebel', n: 2, path: [[-30, -190], [30, -190], [30, -186], [-30, -186]], speed: 1.1, name: 'Rebel guard', says: ['Halt. Who goes there? …Oh, it’s you. Go on in.', 'Keep an eye on the sky.'] },
   ],
   rides: [],
