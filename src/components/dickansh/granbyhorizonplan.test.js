@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { COURT, WALK, lotOf } from './granbyplan';
 import { LANES, beyond, planHorizon } from './granbyhorizonplan';
+import { TIFFIN } from './tiffin/plan';
 
 const B = WALK.bounds;
 const DETAILS = ['low', 'mid', 'high', 'ultra'];
@@ -60,7 +61,7 @@ describe('the horizon round Granby Ct', () => {
   for (const detail of DETAILS)
     it(`lays every house on a lot of its own, off the lanes and the street (${detail})`, () => {
       const { houses } = planHorizon(detail);
-      const court = COURT.houses.map((c) => lotOf(c).wall);
+      const court = [...COURT.houses.map((c) => lotOf(c).wall), TIFFIN.lot];
       houses.forEach((a, i) => {
         expect(onLane(a.lot), `the house at ${a.x}, ${a.z} is on a lane`).toBe(false);
         expect(overlap(a.lot, ROAD), `the house at ${a.x}, ${a.z} is on the street`).toBe(false);
