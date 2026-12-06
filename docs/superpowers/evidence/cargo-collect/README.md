@@ -145,3 +145,19 @@ The economy tests are untouched: what's dumped is the player's own, and lost aft
 ## Every rock the tier draws, hit-tested (a small PR after round four)
 
 A field's rocks for a shot and for E's nearest rock were the low tier's first 48 (`cargo/rocks.js`'s `ROCKS.shown`), so on mid (96 drawn), high (160) and ultra (240) a shot at one of the others passed through it. Now both take the tier's own count, `universe/budget.js`'s `thingKinds.rocks`, the count `things/drawers.js` draws (`cargo/index.js`'s and `things/index.js`'s `shown`). The cargo check at mid shoots a rock past the 48 (number 51 of the field's): hit three times, it broke a piece loose (`rock-count/check-mid.txt`, all ok, taken again on `main` after #1720’s close belt rocks). The rocks are looked at only while the guns fire, as before, so a field of 96 costs the hit test twice the spheres it did, only then.
+
+## Ore grades by field (after the rock count)
+
+An asteroid field now has an ore grade, seeded by its id (`market/yields.js`’s `gradeOf`): four in ten lean, four in ten common, two in ten rich. Only the field’s titanium share moves: 0.15 lean, 0.30 common, 0.60 rich, so over every field it is 0.4 × 0.15 + 0.4 × 0.30 + 0.2 × 0.60 = 0.30, as before grades. Each press still gives 1–2 units, five presses a visit, two hours’ rest, and the same rare chances. An ice field has no grade: its finer ore, comet water, is the ice area’s alone, so a grade elsewhere would change nothing.
+
+What a press is worth, from the goods’ base prices (iron 12, titanium 24) and 1.5 units a press: 20.7 on a lean field, 23.4 on a common one, 28.8 on a rich one (−11.5% and +23.1%). The mean over every field is 23.4, as before, so `ships/pacing.js` and its tests are unchanged. `yields.test.js` holds it (over 10,000 field ids): the grades come out 40/40/20 within 1%, the titanium share 0.30 within 0.01, the units a press 1.5 within 0.01, and a field’s grade is the same every time.
+
+The grade is said where you choose where to fly. The scan’s readout names the nearest rich and lean fields in reach, nothing for a common one (`scan.js`’s `ore`, `SurveyRadar.jsx`’s `survey-ore` line). E’s prompt names it at the rock (`things/index.js`’s `near().grade`, `words.js`’s `THINGS.graded`).
+
+Taken by `scripts/cargo-check.mjs` at the low tier, its new `grades` step (alone with `--only grade`), all ok: `ore-grades/check.txt`, `ore-grades/numbers.json`.
+
+- `ore-grades/scan.jpg`: the readout, “Caala Belt · lean, Aleba Belt · rich”.
+- `ore-grades/prompt-rich.jpg`: parked at Aleba Belt, “E: Mine · Aleba Belt · rich”. Five presses broke loose 4 iron and 6 titanium (192 at base prices).
+- `ore-grades/prompt-lean.jpg`: parked at Caala Belt, “E: Mine · Caala Belt · lean”. Five presses broke loose 5 iron (60).
+
+Five presses are a small sample. The tests above hold the shares; the two hauls only show each grade at work in the browser.
