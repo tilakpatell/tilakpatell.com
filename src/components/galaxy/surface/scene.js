@@ -129,6 +129,7 @@ import { feed, isOffered, nextQuest, questsOf, start as startQuest, stepTarget, 
 import { buildFigure } from './figures';
 import { WALK, createSolids, groundAt, lineClear, pushOut, ride, rider, turnToward, walk, walker } from './walker';
 import { aimDir, lookFriction } from './aimShot';
+import { camRoom } from './camRoom';
 import { createSurfaceLockOn } from './surfaceLockOn';
 import { surfaceLook } from './surfaceLook';
 import { coneFor } from '../../../lib/combat/aim';
@@ -3247,7 +3248,8 @@ export async function create(canvas, ctx) {
       const lx = p.x - o[0];
       const lz = p.z - o[2];
       const ly = p.y - o[1];
-      const room = state.zone.inside.rooms?.find(([x, z, hw, hd, y0, y1]) => Math.abs(lx - x) <= hw && Math.abs(lz - z) <= hd && ly >= y0 - 0.5 && ly < y1);
+      // (the room the camera wants to be in, through a doorway with you: camRoom.js)
+      const room = camRoom(state.zone.inside.rooms, { x: lx, z: lz, y: ly }, { x: want.x - o[0], z: want.z - o[2] }, () => lineClear(world.solids, p, want));
       const [cx, cz, hw, hd, y0, y1, round] = room ?? [0, 0, ...state.zone.inside.bounds.slice(0, 2), 0, state.zone.inside.bounds[2]];
       if (round) {
         // (a round room: inside its circle)
