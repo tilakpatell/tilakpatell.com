@@ -4,6 +4,7 @@ import { NEIGHBOURHOODS } from './neighbourhoods';
 import { HYPER, hyperState } from './nav';
 import { POSITIONS, SUN } from './layout';
 import { isGoal } from './ship';
+import { WONDERS } from './deep';
 
 const unit = (v) => {
   const l = Math.hypot(...v);
@@ -18,10 +19,12 @@ describe('the aim', () => {
   const main = aimTargets('main', null);
 
   it('aims at the place nearest the nose within the cone', () => {
-    // (the Star Wars gate, alone in the Maelstrom: in a neighbourhood a little off one world is its neighbour)
+    // (the Star Wars gate, alone in the Maelstrom but for Lodestar, its sun, 0.012 rad off it from here the
+    // other way: in a neighbourhood a little off one world is its neighbour)
     const nose = toward(from, POSITIONS.starwars);
     expect(aimFrom(from, nose, main)?.id).toBe('starwars');
-    expect(aimFrom(from, turned(nose, 0.02), main)?.id).toBe('starwars');
+    expect(aimFrom(from, turned(nose, -0.02), main)?.id).toBe('starwars');
+    expect(aimFrom(from, toward(from, WONDERS.find((w) => w.id === 'lodestar').at), main)?.id).toBe('lodestar');
     expect(aimFrom(from, toward(from, POSITIONS.middleearth), main)?.id).toBe('middleearth');
   });
 

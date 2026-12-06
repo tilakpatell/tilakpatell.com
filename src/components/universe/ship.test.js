@@ -1074,8 +1074,9 @@ describe('open space', () => {
     const RM = SECTORS.rickmorty;
     const [ox, oy, oz] = RM.origin;
     const fromMiddle = (s) => Math.hypot(s.x - ox, s.y - oy, s.z - oz);
-    // inside, from its middle, straight up: held in the ball, and turned back at it
-    let s = { ...up(1), x: ox, y: oy, z: oz, speed: 40 };
+    // inside, from its middle, straight down: held in the ball, and turned back at it (down, since the
+    // Curve's Sun is straight up, 1,000 over the Citadel, 2026-12-06: its heat turns a ship back first)
+    let s = { ...up(-1), x: ox, y: oy, z: oz, speed: 40 };
     let edge = 0;
     for (let t = 0; t < 60; t += 1 / 20) {
       const r = step(s, { throttle: 1, boost: true }, 1 / 20, [], OPEN_SPACE);

@@ -197,8 +197,8 @@ describe('where a new ship starts', () => {
     expect(plan.ship.x - now[0]).toBeCloseTo(off[0], 1);
     expect(plan.ship.y - now[1]).toBeCloseTo(off[1], 1);
     expect(plan.ship.z - now[2]).toBeCloseTo(off[2], 1);
-    // a world that stands still is resumed just where the ship was
-    const still = whereOf({ x: 300, y: 5, z: 300, heading: 0 }, { place: 'gaming', t: T0 });
+    // a place that stands still is resumed just where the ship was (a wonder that is no world: every world goes round)
+    const still = whereOf({ x: 300, y: 5, z: 300, heading: 0 }, { place: 'maw', t: T0 });
     expect(startPlan({ saved: still, shared: true, view: ARRIVAL_FRAME, t: T1 }).ship).toEqual(shipOfWhere(still));
   });
 });
