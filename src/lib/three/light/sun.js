@@ -148,7 +148,7 @@ let SunCSM = null;
 async function sunCSM() {
   if (SunCSM) return SunCSM;
   const [CSMShadowNode, { tsl }] = await Promise.all([loadCSM(), loadThree()]);
-  const { float, mix, positionView, smoothstep, uniform, vec4 } = tsl;
+  const { float, mix, normalWorld, positionView, smoothstep, uniform, vec4 } = tsl;
   SunCSM = class extends CSMShadowNode {
     constructor(light, data, { shadowDir, filter, farShadow, cloud, base, cadence = null }) {
       super(light, data);
@@ -287,7 +287,16 @@ async function sunCSM() {
       const distant = this.farShadow ?? float(1);
       // (past the far, the distant shadow alone: no cascade is read there)
       const out = t.greaterThanEqual(1).select(vec4(distant), mix(cascades, vec4(distant), w));
-      return this.cloud ? out.mul(vec4(this.cloud)) : out;
+      const shadow = this.cloud ? out.mul(vec4(this.cloud)) : out;
+      // The world normal read here, ahead of the branches (an operator
+      // builds its first operand first). three assigns `normalWorld` in the
+      // shader where it is first read, and that was each cascade's normal
+      // bias, inside the cascades' own branch: a point past the far, or in
+      // no cascade's range, never ran the assignment, and the sky light
+      // after it read a normal nobody had written. Every lit thing past
+      // the shadow's far took the sky's halfway colour: a line across the
+      // ground 30 m out on mid and high, on every surface.
+      return normalWorld.x.mul(0).add(shadow);
     }
   };
   return SunCSM;
