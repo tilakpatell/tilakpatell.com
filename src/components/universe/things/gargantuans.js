@@ -124,13 +124,13 @@ function build(row, detail, panels) {
   } else if (row.kind === 'arc') {
     const band = new THREE.Group();
     band.rotation.z = row.mid - row.span / 2;
-    band.add(new THREE.Mesh(new THREE.TorusGeometry(row.size, row.band / 2, 6, seg(240), row.span).scale(1, 1, 1.6), solid({ color: c0, flatShading: true })));
+    band.add(new THREE.Mesh(new THREE.TorusGeometry(row.size, row.band / 2, 16, seg(240), row.span).scale(1, 1, 1.6), solid({ color: c0 })));
     band.add(new THREE.Mesh(new THREE.TorusGeometry(row.size - row.band * 0.55, row.band * 0.06, 4, seg(240), row.span), glow(c1, 2.4, 0.9)));
     for (const z of [-1, 1]) band.add(new THREE.Mesh(new THREE.TorusGeometry(row.size + row.band * 0.1, row.band * 0.08, 4, seg(240), row.span).translate(0, 0, z * row.band * 0.8), solid({ color: '#5e6168', metalness: 0.6 })));
     g.add(band); // (held where its solid parts are, gen's arcPoints: a band that turned would leave them, and a ship parked by it, behind)
   } else if (row.kind === 'hulk') {
-    const hull = solid({ color: c0, flatShading: true, metalness: 0.5 });
-    g.add(new THREE.Mesh(new THREE.CylinderGeometry(row.size * 0.1, row.size * 0.14, row.size * 2, 10, 6).rotateX(Math.PI / 2), hull));
+    const hull = solid({ color: c0, metalness: 0.5 });
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(row.size * 0.1, row.size * 0.14, row.size * 2, 28, 6).rotateX(Math.PI / 2), hull));
     for (let i = 0; i < 9; i++) {
       const z = (i / 8 - 0.5) * row.size * 1.8;
       const k = 0.2 + 0.12 * rng();
