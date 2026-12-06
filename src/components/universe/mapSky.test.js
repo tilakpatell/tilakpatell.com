@@ -21,7 +21,7 @@ const { galaxiesNear } = await import('../../lib/space/galaxies');
 const { BAND_OUT, HEART, HOME_BEARING, HOME_GALAXY, HOME_OVER, REACH, vantageAt } = await import('./sky/place');
 const { createStarField } = await import('./sky/starField');
 const { createGalaxyField } = await import('./sky/galaxyField');
-const { CRUISE, createMapSky } = await import('./mapSky');
+const { CRUISE, SKY_DEEP, createMapSky } = await import('./mapSky');
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
 const cam = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -77,7 +77,8 @@ describe('the map’s sky', () => {
     expect(stars.setPlace).toHaveBeenCalledWith([0, 0, 0]);
     expect(galaxies.setPlace).toHaveBeenCalledWith([0, 0, 0]);
     expect(band.setVantage).toHaveBeenCalledWith(vantageAt([0, 0, 0]));
-    expect(band.setDeep).toHaveBeenCalledWith(2); // (the map's deep sky, PR #1311, and dark: the owner's ask)
+    expect(band.setDeep).toHaveBeenCalledWith(0); // (the galaxy's own look, its glow and warmth kept: the owner's ask, 2026-12-06)
+    expect(SKY_DEEP).toBe(0);
     expect(parent.children).toContain(stub.group);
     expect(stub.group.children).toContain(band.mesh);
     // (the far galaxies over the band, the stars over them)
