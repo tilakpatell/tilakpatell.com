@@ -352,6 +352,15 @@
 @media (pointer: coarse) and (max-height: 500px) and (max-width: 739px) {
   :root .universe-page:not(.galaxy-page):not([data-tucked]) .universe-map .universe-thumbs { display: none; }
 }
+/* (a phone upright and tall enough that the compass keeps to the foot, in the left column 54 px in from the edge and
+   76 px wide: runtime/hud/flight/flight.css. The line along the bottom, the jump and the way in, right-anchored over
+   the grid, stop short of that column, and the line wraps upward, rather than run under it: the arrival's word and
+   a docking fee were 4,083 px² over it at 360 and 390 wide with a dock's panel up; scripts/universe-phone-toast-check.mjs) */
+@media (pointer: coarse) and (max-width: 767px) and (min-height: 780px) {
+  :root .universe-map[data-ship]:not(.galaxy-map) :is(.universe-jump, .universe-wayin, .universe-prompt) {
+    max-width: calc(100% - var(--thumbs-r) - var(--hud-edge) - 54px - 76px - 8px);
+  }
+}
 /* (the narrowest rows along the top, a 320 phone upright or a small one on
    its side beside the panel's bar: multiplayer's pill its dot and icon,
    its name still read) */
