@@ -119,8 +119,8 @@ vRockObj = position;
 vRockSize = length(mat3(modelMatrix) * vec3(1.0, 0.0, 0.0));
 #ifdef USE_INSTANCING
 #ifdef ROCK_STONE
-// (wrapped small: a field's rocks sit hundreds of units off their mesh's anchor, and the noise's hash
-// loses its float precision that far out, every pit and crack going flat)
+// (kept small: a field's rocks sit hundreds of units off their mesh's anchor, and the finest of the
+// stone's noise runs at 33 a unit, so its inputs would be in the tens of thousands)
 vRockObj += mod(instanceMatrix[3].xyz * 0.37, 61.0);
 #else
 vRockObj += instanceMatrix[3].xyz * 0.37;
