@@ -17,6 +17,7 @@
 
 import * as THREE from 'three';
 import { rock, rockMaterial, rng } from '../../../lib/three/rock';
+import { smoothRock } from '../../../lib/three/stone';
 import { turnAt } from '../gen/orbits';
 import { createRingMaterial } from './ringLook';
 
@@ -59,8 +60,9 @@ export function createBelt(belt, { tier = 'mid' } = {}) {
   dust.rotation.x = -Math.PI / 2;
   group.add(dust);
   const count = BELT_ROCKS[tier] ?? BELT_ROCKS.mid;
-  stone ??= rock(7);
+  stone ??= smoothRock(rock(7));
   const rockMat = rockMaterial({ tier });
+  rockMat.flatShading = false;
   const rocks = new THREE.InstancedMesh(stone, rockMat, count);
   rocks.name = 'belt-rocks';
   const tones = belt.colours.map((c) => new THREE.Color(c));

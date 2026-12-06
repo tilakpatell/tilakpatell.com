@@ -117,8 +117,7 @@
 .galaxy-jumpbtn ~ .universe-hint { display: none; }
 @media (max-width: 767px) {
   .galaxy-jumpbtn { left: auto; right: 12px; top: calc(var(--nav-h) + 12px); bottom: auto; translate: none; }
-  /* (with the way home's pill centred along the top, runtime/hud/flight/quiet.css's .fc-home-touch, 44 px tall: the jump's
-     button a row under it, so the two never meet at 360 or 390 wide; scripts/galaxy-phone-chips-check.mjs) */
+  /* Leave the touch Home button a row of its own in narrow windows. */
   .galaxy-page:has(.fc-home-touch) .galaxy-jumpbtn { top: calc(var(--nav-h) + var(--hud-pad, 12px) + env(safe-area-inset-top, 0px) + 44px + 8px); }
 }
 

@@ -212,8 +212,7 @@ export const HOPS = {
 // the scan, charting and the data bank (explore/): the HUD's notes
 export const EXPLORE = {
   charted: (id, n) => `Sector charted · ${id} · +${n} data`,
-  scanned: ({ systems, things, surveyed, paid }) =>
-    paid ? `Scanned ${systems} system${systems === 1 ? '' : 's'} and ${things} thing${things === 1 ? '' : 's'}${surveyed ? ' · sector surveyed' : ''} · +${paid} data` : 'Scanned: nothing new in reach.',
+  loading: 'Scanner waiting for local charts',
   charging: (s) => `Scanner charging · ${Math.ceil(s)} s`,
   paid: (n) => `Exploration data sold · +${n.toLocaleString('en-GB')} ¢`,
 };
@@ -250,6 +249,12 @@ export const MARKET = {
   offer: (o, name) => `${o.n} ${name.toLowerCase()} to ${o.toLabel ?? 'a station you know'}${o.toPocket ? `, in ${POCKET_NAME[o.toPocket] ?? 'another universe'}` : o.d === 0 ? ', this sector' : `, ${o.d} sector${o.d === 1 ? '' : 's'} off`}`,
   offerTerms: (o) => `Pays ${credits(o.pay)} in ${o.minutes} min · a ${credits(o.deposit)} deposit, back on delivery`,
   take: 'Take it',
+  // what a station needs (market/stations.js), paid for at PRICE.need; and now and then an order for one (contracts.js's orderAt)
+  wants: (k) => `Pays ${k}× for`,
+  wanted: 'Wanted here',
+  order: (o, name) => `Wanted here: ${o.n} ${name.toLowerCase()}, brought in ${o.minutes} min`,
+  orderTerms: (o) => `Pays ${credits(o.pay)} on delivery · no deposit, nothing loaded: make or buy them`,
+  tookOrder: (o, name) => `Taken on: bring ${o.n} ${name.toLowerCase()} here in ${o.minutes} minutes.`,
   flyThere: 'Fly there',
   // the hull's wear and its repair at a dock (ships/repairs.js)
   worn: (pct, slower) => `Hull ${pct}% worn: the shields come back ${slower}% slower`,

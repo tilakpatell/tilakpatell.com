@@ -266,7 +266,7 @@ export default function GalaxyView({ system, here, handle, holo = null, quiet = 
               jump={jumpTo}
               // (the way back to the universe: U, this mark, or the gate itself)
               home={{ name: HOME_GATE.short, wide: homeNew ? HOME_GATE.wide : null, label: HOME_GATE.line, accent: HOME_GATE.accent, onPress: () => view.current?.goTo?.(HOME_GATE.id) }}
-              controls={buttons}
+              controls={coarse ? buttons : null}
             />
           )}
           {ship && on && (

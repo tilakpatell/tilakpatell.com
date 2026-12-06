@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { pushOut } from '../../middleearth/towns/walker';
-import { AMBLES, COLLIDERS, SEATS, WALLS } from './layout';
+import { AMBLES, CARS, COLLIDERS, SEATS, WALLS } from './layout';
 import { amblePaths, collidersFor, findPath, isFree } from './paths';
 
 const free = (p, r = 0.3, colliders = COLLIDERS) => {
@@ -98,5 +98,15 @@ describe('whether a body stands clear', () => {
   it('keeps one list of colliders a seat', () => {
     expect(collidersFor(SEATS[0])).toBe(collidersFor(SEATS[0]));
     expect(collidersFor(SEATS[0]).length).toBe(COLLIDERS.length - 1);
+  });
+});
+
+describe('Scranton parking stalls', () => {
+  it('puts each front bumper in its stall and leaves a walkable gap alongside', () => {
+    for (const [x, z, turn] of CARS) {
+      expect(Math.abs(Math.sin(turn))).toBeCloseTo(1);
+      expect(isFree(x + Math.sin(turn) * 2, z, 0.2, COLLIDERS, WALLS)).toBe(false);
+      expect(isFree(x, z + 1.5, 0.25, COLLIDERS, WALLS)).toBe(true);
+    }
   });
 });

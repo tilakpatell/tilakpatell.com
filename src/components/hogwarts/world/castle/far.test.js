@@ -24,6 +24,13 @@ describe('the far castle', () => {
     }
   });
 
+  it('draws lit panes after the masonry when the depth buffer rounds them to the same depth', () => {
+    const lit = g.attributes.aLit.array;
+    const firstPane = lit.findIndex((value) => value < 1.5);
+    expect(firstPane).toBeGreaterThan(0);
+    expect(lit.subarray(firstPane).every((value) => value < 1.5)).toBe(true);
+  });
+
   it('keeps its windows, each on its own threshold, to light one at a time at dusk', () => {
     const lit = g.attributes.aLit.array;
     const glass = new Set();

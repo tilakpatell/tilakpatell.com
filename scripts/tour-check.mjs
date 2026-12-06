@@ -269,8 +269,12 @@ async function walk(name, mode) {
   const dir = shotsDir && (modes.length > 1 ? join(shotsDir, mode) : shotsDir);
   if (dir) await mkdir(dir, { recursive: true });
   try {
-    const worldTour = ['universe', 'player', 'mixed'].includes(name);
-    await page.goto(`${base}/${phone && worldTour ? '?universe=on' : ''}#${spec.route}`, { waitUntil: 'load', timeout: 120000 });
+    await page.goto(`${base}/#${spec.route}`, { waitUntil: 'load', timeout: 120000 });
+    if (phone && ['universe', 'player', 'mixed'].includes(name)) {
+      await page.getByRole('dialog', { name: /needs a bigger screen/i }).waitFor();
+      if (await page.locator('.tour').count()) res.failures.push('a world tour opened on a phone');
+      return res;
+    }
     await settle(page, spec.route.split('?')[0]);
     if (spec.view) {
       await page.evaluate(() => window.dispatchEvent(new Event('tp:tour')));
@@ -338,9 +342,10 @@ async function walk(name, mode) {
   } catch (e) {
     // (Playwright's call log, uncoloured, says what it was waiting for)
     res.failures.push(`didn't run: ${String(e.message ?? e).replace(ANSI, '').split('\n').slice(0, 6).join(' / ')}`);
+  } finally {
+    for (const e of [...new Set(errors)]) res.failures.push(e);
+    await ctx.close();
   }
-  for (const e of [...new Set(errors)]) res.failures.push(e);
-  await ctx.close();
   return res;
 }
 
