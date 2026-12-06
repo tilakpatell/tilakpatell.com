@@ -2,15 +2,16 @@
 // mist lying on the black water, thinning as the castle comes up, each bank
 // of it a soft card turned to the eye and catching the moon; and once, far
 // off, the giant squid’s arm, rising out of the water, curling, and going
-// back under with a ring spreading where it went. The arm is a creature, not
-// a person: drawn here, a taper of overlapping beads along a moving curve,
-// the suckers pale along its inside.
+// back under with a ring spreading where it went. One continuous skin follows the
+// curl, with two staggered rows of pale suckers on the inside.
 //
 //   createMist({ route, water, tier }) → { group, set({ thick, moon }), update(camera, t), dispose() }
 //   armCurve(k, base, out) → [[x, y, z]…] (pure: the arm’s spine k of the way through its rise and fall)
 //   createSquid({ at, water, toward }) → { group, play(seconds), update(dt), dispose() }
 
 import * as THREE from 'three';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { seeded } from './build';
 import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import { attribute, cameraPosition, float, length, mx_fractal_noise_float, normalView, positionWorld, smoothstep, time, uniform, uv, vec2, vec3 } from 'three/tsl';
 
@@ -34,11 +35,11 @@ export function createMist({ route, water = 0, tier = 'high', seed = 5 } = {}) {
   const p = uv().sub(0.5);
   const n1 = mx_fractal_noise_float(vec3(uv().mul(vec2(2.5, 1.2)).add(a.x), time.mul(0.03).add(a.x)), 3).mul(0.5).add(0.5);
   // (its top edge broken by its own noise, so the banks don't share one straight line along the water)
-  const edge = smoothstep(0.5, 0.1, length(vec2(p.x, p.y.add(n1.sub(0.5).mul(0.3))).mul(vec2(1, 2.2))));
+  const edge = smoothstep(0.1, 0.5, length(vec2(p.x, p.y.add(n1.sub(0.5).mul(0.3))).mul(vec2(1, 2.2)))).oneMinus();
   // (the far banks stack at the horizon, all at one height: added up they made one bright flat band over the
   // water, so each fades with its distance from the eye, and right at the eye too, where it filled the frame)
   const far = length(positionWorld.sub(cameraPosition));
-  const fade = smoothstep(240, 80, far).mul(smoothstep(3, 14, far));
+  const fade = smoothstep(80, 240, far).oneMinus().mul(smoothstep(3, 14, far));
   mat.colorNode = uMoon.mul(edge.mul(n1).mul(0.11).mul(uThick).mul(fade)).mul(float(0.7).add(a.y.mul(0.6)));
   const mesh = new THREE.InstancedMesh(geo, mat, n);
   mesh.frustumCulled = false;
@@ -100,7 +101,9 @@ export function armCurve(k, base, out, { reach = 11, n = 28 } = {}) {
     const wave = Math.sin(s * 4.2 - k * 7) * 1.1 * s * rise;
     const roll = Math.max(0, s - 0.58) / 0.42;
     const over = curl * roll * roll * 5 * rise;
-    pts.push([base[0] + out[0] * (lean + over) + side[0] * wave, base[1] + h - over * 1.6 - 0.8 * (1 - rise), base[2] + out[1] * (lean + over) + side[1] * wave]);
+    // The root stays below the surface while the tip breaks through and sinks again.
+    const submerged = 1.2 * (1 - rise + rise * (1 - s) ** 12);
+    pts.push([base[0] + out[0] * (lean + over) + side[0] * wave, base[1] + h - over * 1.6 - submerged, base[2] + out[1] * (lean + over) + side[1] * wave]);
   }
   return pts;
 }
@@ -113,9 +116,32 @@ export function createSquid({ at = [0, 0, 0], toward = [1, 0], beads = 46, reach
   const skin = new MeshStandardNodeMaterial({ color: new THREE.Color('#6a5464'), roughness: 0.22, metalness: 0.05 });
   skin.emissiveNode = vec3(0.45, 0.5, 0.65).mul(float(1).sub(normalView.z.abs()).pow(2.2)).mul(0.6);
   const sucker = new MeshStandardNodeMaterial({ color: new THREE.Color('#9a8590'), roughness: 0.45 });
-  const geo = new THREE.SphereGeometry(1, 12, 8);
-  const body = new THREE.InstancedMesh(geo, skin, beads);
-  const cups = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), sucker, beads);
+  // Neighbouring rings share their vertices around the seam and close at each end.
+  const sides = 12;
+  const rings = beads - 1;
+  const root = rings * sides;
+  const tip = root + 1;
+  const geo = new THREE.BufferGeometry();
+  const positions = new THREE.Float32BufferAttribute((tip + 1) * 3, 3).setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('position', positions);
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(positions.count * 3, 3).setUsage(THREE.DynamicDrawUsage));
+  const indices = [];
+  const circle = [];
+  for (let j = 0; j < sides; j++) {
+    const next = (j + 1) % sides;
+    const angle = j * 2 * Math.PI / sides;
+    circle.push([Math.cos(angle), Math.sin(angle)]);
+    indices.push(root, j, next);
+    for (let i = 0; i < rings - 1; i++) {
+      const a = i * sides + j, b = i * sides + next;
+      indices.push(a, a + sides, b + sides, a, b + sides, b);
+    }
+    indices.push((rings - 1) * sides + j, tip, (rings - 1) * sides + next);
+  }
+  geo.setIndex(indices);
+  const body = new THREE.Mesh(geo, skin);
+  const cups = new THREE.InstancedMesh(new THREE.TorusGeometry(0.24, 0.065, 5, 10), sucker, rings);
+  cups.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   body.frustumCulled = cups.frustumCulled = false;
   group.add(body, cups);
   // the ring where it broke the water, spreading and fading
@@ -127,29 +153,42 @@ export function createSquid({ at = [0, 0, 0], toward = [1, 0], beads = 46, reach
   const ring = new THREE.Mesh(ringGeo, ringMat);
   ring.position.set(at[0], at[1] + 0.03, at[2]);
   group.add(ring);
-  const len = Math.hypot(...toward) || 1;
-  const out = [toward[0] / len, toward[1] / len];
+  const len = Math.hypot(...toward);
+  const out = len ? [toward[0] / len, toward[1] / len] : [1, 0];
   let t = -1;
   let span = 9;
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const v = new THREE.Vector3();
   const sc = new THREE.Vector3();
+  const tangent = new THREE.Vector3(), inward = new THREE.Vector3(), across = new THREE.Vector3();
+  const centre = new THREE.Vector3(), cupNormal = new THREE.Vector3();
+  const lateral = new THREE.Vector3(-out[1], 0, out[0]);
+  const zAxis = new THREE.Vector3(0, 0, 1);
   const pose = (k) => {
     const pts = armCurve(k, at, out, { n: beads, reach });
-    pts.forEach((p, i) => {
-      const s = i / (beads - 1);
-      const r = 0.85 * (1 - s) ** 0.8 + 0.06;
-      m4.compose(v.set(...p), q, sc.setScalar(p[1] < at[1] - 0.2 ? 0 : r));
-      body.setMatrixAt(i, m4);
-      // (the cups along its inside: toward the way it curls)
-      const nx = i < beads - 1 ? pts[i + 1][0] - p[0] : 0;
-      const nz = i < beads - 1 ? pts[i + 1][2] - p[2] : 0;
-      const k2 = Math.hypot(nx, nz) || 1;
-      m4.compose(v.set(p[0] - (nz / k2) * r * 0.75, p[1] - r * 0.2, p[2] + (nx / k2) * r * 0.75), q, sc.setScalar(p[1] < at[1] - 0.2 ? 0 : r * 0.32));
-      cups.setMatrixAt(i, m4);
-    });
-    body.instanceMatrix.needsUpdate = true;
+    positions.setXYZ(root, ...pts[0]);
+    positions.setXYZ(tip, ...pts[rings]);
+    for (let i = 0; i < rings; i++) {
+      centre.fromArray(pts[i]);
+      tangent.fromArray(pts[i + 1]).sub(v.fromArray(pts[Math.max(0, i - 1)])).normalize();
+      inward.crossVectors(tangent, lateral).normalize();
+      across.crossVectors(inward, tangent);
+      const r = 0.85 * (1 - i / rings) ** 0.8 + 0.06;
+      for (let j = 0; j < sides; j++) {
+        const [x, y] = circle[j];
+        v.copy(centre).addScaledVector(inward, r * x).addScaledVector(across, r * y);
+        positions.setXYZ(i * sides + j, v.x, v.y, v.z);
+      }
+      // The rims sit on the curling face and turn with it, including over the tip.
+      const flank = i % 2 ? 0.45 : -0.45;
+      cupNormal.copy(inward).addScaledVector(across, flank).normalize();
+      q.setFromUnitVectors(zAxis, cupNormal);
+      v.copy(centre).addScaledVector(cupNormal, r * 0.965);
+      cups.setMatrixAt(i, m4.compose(v, q, sc.setScalar(r)));
+    }
+    positions.needsUpdate = true;
+    geo.computeVertexNormals();
     cups.instanceMatrix.needsUpdate = true;
   };
   return {
@@ -157,6 +196,9 @@ export function createSquid({ at = [0, 0, 0], toward = [1, 0], beads = 46, reach
     play(seconds = 9) {
       span = seconds;
       t = 0;
+      pose(0);
+      ring.scale.setScalar(1);
+      uRing.value = 0;
       group.visible = true;
     },
     update(dt) {
@@ -178,7 +220,6 @@ export function createSquid({ at = [0, 0, 0], toward = [1, 0], beads = 46, reach
       cups.geometry.dispose();
       ringGeo.dispose();
       for (const m of [skin, sucker, ringMat]) m.dispose();
-      body.dispose?.();
       cups.dispose?.();
       group.removeFromParent();
     },
@@ -195,28 +236,37 @@ export function createCliff({ at = [0, 0], water = 0, kit, strands = 70, tier = 
   const group = new THREE.Group();
   group.name = 'arrival:cliff';
   const [cx, cz] = at;
+  const rnd = seeded(71);
   // the rock round the mouth, and the heaps along the water
   const rock = kit.paint('#3c3934', { scan: 'rock', metres: 4, strength: 0.85, rough: 1 });
   const lump = (x, y, z, s, sy = s) => {
-    const g = new THREE.IcosahedronGeometry(1, 2);
+    const g = new THREE.IcosahedronGeometry(1, tier === 'low' ? 2 : 3);
+    const seam = rnd() * Math.PI * 2;
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const vx = p.getX(i);
       const vy = p.getY(i);
       const vz = p.getZ(i);
-      const n = 1 + 0.22 * Math.sin(vx * 3.1 + vz * 2.3) * Math.sin(vy * 2.7 + 1) + 0.1 * Math.sin(vx * 7 + vy * 5);
+      const n = 1 + 0.22 * Math.sin(vx * 3.1 + vz * 2.3 + seam) * Math.sin(vy * 2.7 + 1) + 0.1 * Math.sin(vx * 7 + vy * 5 - seam);
       p.setXYZ(i, vx * n, vy * n, vz * n);
     }
-    g.computeVertexNormals();
-    kit.add(rock, g, { at: [x, y, z], scale: [s, sy, s * 0.8] });
+    // The icosahedron splits every triangle. Average matching corners along weathered faces.
+    kit.add(rock, toCreasedNormals(g, Math.PI * 0.38), { at: [x, y, z], scale: [s, sy, s * 0.8] });
   };
   for (let i = -6; i <= 6; i++) {
     if (Math.abs(i) < 2) continue;
     lump(cx + i * 4.2, water - 1.5 + Math.abs(i) * 0.6, cz + 2 + Math.sin(i) * 1.5, 3 + (Math.abs(i) % 3), 4 + Math.abs(i) * 0.9);
   }
   // the arch over the mouth: a half ring of rock, heavy, and the face above it
-  const arch = new THREE.TorusGeometry(5.2, 2.2, 8, 18, Math.PI);
-  kit.add(rock, arch, { at: [cx, water - 0.5, cz] });
+  const arch = new THREE.TorusGeometry(5.2, 2.2, 8, tier === 'low' ? 18 : 30, Math.PI).toNonIndexed();
+  const lip = arch.attributes.position;
+  for (let i = 0; i < lip.count; i++) {
+    const x = lip.getX(i), y = lip.getY(i), z = lip.getZ(i);
+    // Broad shelves of tilted rock give the cave a broken brow above the boat channel.
+    lip.setXYZ(i, x + 0.28 * Math.sin(y * 0.9), y + 0.13 * x + 0.25 * Math.sin(x * 1.3 + z),
+      z + 0.54 * Math.sin(x * 0.65 + y * 0.48) + 0.22 * Math.cos(y * 1.4));
+  }
+  kit.add(rock, toCreasedNormals(arch), { at: [cx, water - 0.5, cz] });
   lump(cx, water + 9, cz - 1, 9, 6);
   lump(cx - 9, water + 4, cz - 1.5, 5, 7);
   lump(cx + 9, water + 4, cz - 1.5, 5, 7);
@@ -227,7 +277,7 @@ export function createCliff({ at = [0, 0], water = 0, kit, strands = 70, tier = 
   mouth.position.set(cx, water - 0.4, cz - 2.6);
   const deep = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   deep.userData.noHouse = true;
-  deep.colorNode = vec3(1.0, 0.5, 0.2).mul(smoothstep(0.5, 0.0, length(uv().sub(vec2(0.5, 0.25))))).mul(1.1);
+  deep.colorNode = vec3(1.0, 0.5, 0.2).mul(smoothstep(0, 0.5, length(uv().sub(vec2(0.5, 0.25)))).oneMinus()).mul(1.1);
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(4, 3), deep);
   glow.position.set(cx, water + 0.9, cz - 2.5);
   group.add(mouth, glow);
@@ -251,7 +301,7 @@ export function createCliff({ at = [0, 0], water = 0, kit, strands = 70, tier = 
   const ivyGeo = new THREE.PlaneGeometry(0.45, 1);
   ivyGeo.translate(0, -0.5, 0);
   const seeds = new Float32Array(strands * 2);
-  for (let i = 0; i < strands; i++) seeds.set([Math.random() * 10, Math.random()], i * 2);
+  for (let i = 0; i < strands; i++) seeds.set([rnd() * 10, rnd()], i * 2);
   ivyGeo.setAttribute('aIvy', new THREE.InstancedBufferAttribute(seeds, 2));
   const ivy = new MeshStandardNodeMaterial({ color: new THREE.Color('#1f3a1c'), roughness: 0.75, side: THREE.DoubleSide, alphaTest: 0.5 });
   const a = attribute('aIvy', 'vec2');
@@ -262,10 +312,10 @@ export function createCliff({ at = [0, 0], water = 0, kit, strands = 70, tier = 
   const m4 = new THREE.Matrix4();
   for (let i = 0; i < strands; i++) {
     const k = i / (strands - 1);
-    const x = cx + (k - 0.5) * 13 + (Math.random() - 0.5) * 0.4;
+    const x = cx + (k - 0.5) * 13 + (rnd() - 0.5) * 0.4;
     const top = water + 5.1 + Math.sin(k * Math.PI) * 2.2;
-    const len = 2.4 + Math.random() * (top - water - 2.6);
-    m4.compose(new THREE.Vector3(x, top, cz + 0.4 + Math.random() * 0.6), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.08)), new THREE.Vector3(1, len, 1));
+    const len = 2.4 + rnd() * (top - water - 2.6);
+    m4.compose(new THREE.Vector3(x, top, cz + 0.4 + rnd() * 0.6), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (rnd() - 0.5) * 0.6, (rnd() - 0.5) * 0.08)), new THREE.Vector3(1, len, 1));
     curtain.setMatrixAt(i, m4);
   }
   curtain.frustumCulled = false;

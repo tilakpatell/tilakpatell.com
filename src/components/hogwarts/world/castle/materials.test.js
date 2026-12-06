@@ -32,6 +32,22 @@ describe('the castle’s materials answer the light as themselves', () => {
     expect(createCastleMaterials({ tier: 'low' }).slate.isMeshLambertNodeMaterial).toBe(true);
   });
 
+  it('filters subpixel window detail in the reflected glints and the light from within', () => {
+    const usesFootprint = (node) => {
+      const methods = new Set();
+      node.traverse((part) => methods.add(part.method));
+      return methods.has('fwidth');
+    };
+    const castle = createCastleMaterials({ tier: 'high' });
+    expect(usesFootprint(castle.glass.emissiveNode)).toBe(true);
+    expect(usesFootprint(castle.glass.specularNode)).toBe(true);
+    castle.dispose();
+
+    const low = createCastleMaterials({ tier: 'low' });
+    expect(usesFootprint(low.glass.emissiveNode)).toBe(false);
+    low.dispose();
+  });
+
   it('dresses the battlements in the ashlar’s scan at a metre a repeat, the walls at two and a half', () => {
     const m = createCastleMaterials({ house: createHouse(), tier: 'high' });
     expect(m.dressed.userData.core.uCoreScale.value).toBeCloseTo(1, 6);

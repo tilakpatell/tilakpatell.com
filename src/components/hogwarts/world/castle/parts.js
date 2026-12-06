@@ -33,7 +33,7 @@
 
 import { archOutline } from './mesh';
 import { TONES } from './materials';
-import { bayAt, corbelTable, dressBox, dressRound, dressWall, roundel, windowAt } from './relief';
+import { bayAt, corbelTable, dressBox, dressRound, dressWall, pointedBay, roundel, windowAt } from './relief';
 import { grotesque, paving, vane } from './dressing';
 import { CASTLE_FLOOR } from '../../rules/places';
 
@@ -112,12 +112,48 @@ function cone(ctx, { at, r, h, flare = 1.35, overhang = 0.7, sides, finial = tru
   }
 }
 
+// The Astronomy Tower's open observation level, seen on the approach by broom.
+// Its recessed stair core leaves sky visible between the piers at a grazing angle.
+function observationGallery(m, { at: [x, y, z], r, sides, bays, height, doorAngle }) {
+  const radius = r + 0.5;
+  const parapet = 1.4;
+  m.tone(TONES.stone);
+  m.ring('ashlar', { at: [x, y, z], r, r2: radius + 0.3, h: 0.6, sides });
+  m.ring('ashlar', { at: [x, y + 0.6, z], r: radius + 0.3, h: parapet - 0.6, sides, cap: true });
+  m.tone(TONES.plinth);
+  m.ring('rubble', { at: [x, y + parapet, z], r: r * 0.42, h: height - parapet, sides: 16 });
+  const spring = height - 4.4;
+  const ceiling = height - 1.65;
+  // A stone passage joins the room's oak return door to the recessed stair core.
+  const face = r + 0.04;
+  const back = r * 0.3;
+  const middle = (face + back) / 2;
+  m.tone(TONES.stone);
+  m.box('ashlar', { at: [x + Math.sin(doorAngle) * middle, y + parapet, z + Math.cos(doorAngle) * middle], turn: doorAngle, size: [2.3, ceiling - parapet, face - back], top: false });
+  const pitch = TAU / bays;
+  const width = 2 * radius * Math.sin(pitch / 2);
+  const inset = radius * Math.cos(pitch / 2);
+  for (let i = 0; i < bays; i++) {
+    const a = i * pitch;
+    const mid = a + pitch / 2;
+    m.tone(TONES.pale);
+    m.ring('dressed', { at: [x + radius * Math.sin(a), y + parapet, z + radius * Math.cos(a)], r: 0.48, r2: 0.4, h: spring - parapet, sides: 10 });
+    pointedBay(m, { at: [x + inset * Math.sin(mid), y + spring, z + inset * Math.cos(mid)], turn: mid, width, rise: 2.25, height: ceiling - spring, band: 0.4, depth: 0.7, curveRadius: inset });
+  }
+  m.tone(TONES.stone);
+  m.ring('ashlar', { at: [x, y + ceiling, z], r: r * 0.42, r2: radius + 0.5, h: 0, sides });
+  m.ring('ashlar', { at: [x, y + ceiling, z], r: radius + 0.5, r2: r, h: 0.55, sides });
+}
 
 export function tower(ctx, s) {
   const m = ctx.mesh;
   const base = s.base ?? CASTLE_FLOOR;
   const at = [s.at[0], base, s.at[1]];
-  const sides = ctx.far ? Math.max(8, Math.round((s.sides ?? 16) * 0.6)) : (s.sides ?? (s.r > 5 ? 20 : 14));
+  // Bound the chord error of a round shaft to 5 cm at walking distance.
+  // Designed octagonal turrets and the single-draw distant model keep their profiles.
+  const sides = ctx.far ? Math.max(8, Math.round((s.sides ?? 16) * 0.6)) : (s.sides ?? Math.ceil(Math.PI / Math.acos(1 - 0.05 / s.r)));
+  const gallery = ctx.far ? null : s.gallery;
+  const shaft = gallery ? s.h - gallery.height : s.h;
   const tone = TONES[s.tone ?? 'stone'];
   // the plinth, down to the ground, a little wider
   const lo = lowestUnder(ctx, s.at[0], s.at[1], s.r + 0.4);
@@ -126,14 +162,15 @@ export function tower(ctx, s) {
     m.ring('rubble', { at: [at[0], lo - 1.5, at[2]], r: s.r + 0.45, r2: s.r + 0.3, h: base - lo + 2.5, sides });
   }
   m.tone(tone);
-  m.ring(s.stone ?? 'ashlar', { at, r: s.r, h: s.h, sides });
+  m.ring(s.stone ?? 'ashlar', { at, r: s.r, h: shaft, sides });
+  if (gallery) observationGallery(m, { at: [at[0], base + shaft, at[2]], r: s.r, sides, ...gallery });
   // (a string course two thirds up: one line that makes a tower read as built)
   if (!ctx.far && s.h > 14) {
     m.tone(TONES.pale);
     m.ring('ashlar', { at: [at[0], base + s.h * 0.62, at[2]], r: s.r + 0.18, h: 0.45, sides, cap: false });
   }
   // (and its dressing: a battered foot, a course under each row of windows)
-  if (!ctx.far) dressRound(ctx.fine ?? m, { at, r: s.r, h: s.h, sides, rows: s.windows?.rows ?? [] });
+  if (!ctx.far) dressRound(ctx.fine ?? m, { at, r: s.r, h: shaft, sides, rows: s.windows?.rows ?? [] });
   // an upper stage wider than the shaft, jettied out on a splayed course of corbels: the head of a tower
   // that was built up later, which is most of what tells one tower from the next against the sky
   const stage = s.stage ?? null;
@@ -145,10 +182,11 @@ export function tower(ctx, s) {
     if (!ctx.far) {
       m.tone(TONES.pale);
       m.ring('ashlar', { at: [at[0], base + stage.from, at[2]], r: R + 0.14, h: 0.3, sides });
-      // (the corbels under it, one a side)
+      // The structural brackets keep their spacing as the round shaft gets smoother.
       m.tone(tone.map((v) => v * 0.88));
-      for (let k = 0; k < sides; k++) {
-        const a = ((k + 0.5) / sides) * TAU;
+      const corbels = Math.round(TAU * s.r / 2.5);
+      for (let k = 0; k < corbels; k++) {
+        const a = ((k + 0.5) / corbels) * TAU;
         m.box('ashlar', { at: [at[0] + Math.sin(a) * (s.r + stage.out * 0.5), base + stage.from - 1.25, at[2] + Math.cos(a) * (s.r + stage.out * 0.5)], size: [0.42, 1.2, stage.out + 0.3], turn: a });
       }
     }
@@ -599,7 +637,7 @@ export function viaduct(ctx, s) {
   const P = (u, v, y) => [x0 + ((x1 - x0) * u) / L + v * sn, y, z0 + ((z1 - z0) * u) / L + v * c];
   const pierW = s.pier ?? 2.4;
   const rise = (span - pierW) / 2;
-  const segs = ctx.far ? 3 : 7;
+  const segs = ctx.far ? 3 : 13;
   for (let i = 0; i <= n; i++) {
     const u = i * span;
     const top = deck(u / L) - 1.2 - rise;
@@ -1069,25 +1107,7 @@ export function arcade(ctx, s) {
     m.tone(TONES.pale);
     m.box('ashlar', { at: at(i * bay, depth, spring - 0.1), size: [0.84, 0.2, 0.84], turn });
     if (i === bays) break;
-    // the arch over the bay: its two ribs to the point, the spandrels filled up to the wall-plate, both faces
-    const a = at(i * bay + 0.3, depth, spring + 0.1);
-    const b = at((i + 1) * bay - 0.3, depth, spring + 0.1);
-    const apex = at((i + 0.5) * bay, depth, h - 0.55);
-    m.beam('ashlar', a, apex, 0.3, 0.5);
-    m.beam('ashlar', b, apex, 0.3, 0.5);
-    m.tone(TONES.stone);
-    for (const o of [depth + 0.2, depth - 0.2]) {
-      const A = at(i * bay, o, spring + 0.1);
-      const B = at((i + 1) * bay, o, spring + 0.1);
-      const X = at((i + 0.5) * bay, o, h - 0.55);
-      const TA = at(i * bay, o, h - 0.3);
-      const TB = at((i + 1) * bay, o, h - 0.3);
-      const TX = at((i + 0.5) * bay, o, h - 0.3);
-      for (const tri of [[A, X, TA], [X, TX, TA], [B, TB, X], [X, TB, TX]]) {
-        m.tri('ashlar', tri[0], tri[1], tri[2]);
-        m.tri('ashlar', tri[0], tri[2], tri[1]);
-      }
-    }
+    pointedBay(m, { at: at((i + 0.5) * bay, depth, spring + 0.1), turn, width: bay, rise: h - 0.8 - spring, height: h - 0.4 - spring, band: 0.31, depth: 0.45 });
   }
   // the wall-plate over the arches, and the lean-to on it: slate from the wall down to an eave past the piers
   m.tone(TONES.pale);
