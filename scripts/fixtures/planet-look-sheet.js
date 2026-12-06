@@ -4,7 +4,8 @@
 // the upper left and drawn once. window.__LOOKS__.show(row, moon, { tier, night, canon }) draws
 // it: at a tier, lit from behind for its night side, `near` radii out, or a galaxy world's own
 // look by name (canon); with `ring` ({ inner, outer } in radii, band: 1 a ring's, 0 a belt's dust,
-// seed), its ring as expanse/scene/near.js lays one, in the giant's bands' colours.
+// seed), its ring as expanse/scene/near.js lays one, in the giant's bands' colours; `aim`: a
+// close-up's view of a giant's pole or its chain of ovals.
 import * as THREE from 'three';
 import { LOOKS, buildBody } from '../../src/components/galaxy/bodies.js';
 import { planetLook } from '../../src/lib/space/planetLook.js';
@@ -24,7 +25,7 @@ let halo = null;
 
 window.__LOOKS__ = {
   ready: true,
-  show(row, moon = false, { tier = 'high', night = false, canon = null, near = 0, ring = null, tilt = 0 } = {}) {
+  show(row, moon = false, { tier = 'high', night = false, canon = null, near = 0, ring = null, tilt = 0, aim = null } = {}) {
     if (body) {
       scene.remove(body.group);
       body.dispose?.();
@@ -38,8 +39,17 @@ window.__LOOKS__ = {
     const r = moon ? 6 : 40;
     const look = canon ? LOOKS[canon] : planetLook(row);
     body = buildBody(look, { r, tier, small: moon });
-    // (tilted toward the camera by `tilt` radians, its north pole in view)
+    // (tilted toward the camera by `tilt` radians, its north pole in view; or aimed at a giant's own:
+    // `pole`, tilted further; `chain`, turned and tilted so its ovals face the camera)
     body.group.rotation.x = tilt;
+    if (aim === 'pole') body.group.rotation.x = 0.95;
+    if (aim === 'chain' && look.family === 'gas') {
+      const chains = (look.p.pack ?? 0) % 10;
+      const sl = look.p.stormLat;
+      const cl = sl + (sl > 0 ? -0.35 : 0.35);
+      const lon = look.p.stormLon + 1.4 + Math.max(0, chains - 1) * 0.275;
+      body.group.rotation.set(Math.max(-0.7, Math.min(0.7, cl)), lon - Math.PI / 2, 0);
+    }
     scene.add(body.group);
     if (ring) {
       const colours = look.family === 'gas' ? [look.pal.band2, look.pal.band4] : [look.swatch, look.pal.rock ?? look.swatch];

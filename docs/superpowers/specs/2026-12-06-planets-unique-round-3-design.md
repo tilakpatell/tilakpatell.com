@@ -10,8 +10,8 @@ The coordinator confirmed the lane’s pick: gas giants and ringed worlds, a qua
 
 - **Colour families.** The generator gives giants eight colour slots, a planet’s own shuffled per system so siblings never share one (`variety.js`). `planetLook.js`’s `GIANT_FAMILIES` makes each slot a family: violet (its bands round the planet’s own colours, as before), methane blue, a deep azure, a hot Jupiter’s dark, a pale teal ice giant, sulphur ochre, ammonia cream and a Jovian tan. Each giant turns and lights its family a little its own way, from a stream of its own. Sibling giants never share a family. A ring wears its giant’s pale and dark bands (`near.js`’s `ringColours`), so it takes the family too.
 - **Bands and storms.** The band count and turbulence were already per giant. The great storm’s size now ranges from 0.02 to 0.12 and its latitude to ±0.75. The gas family’s one spare param, `pack`, carries three numbers for the shader (`galaxy/bodyFamilyShaders.js`’s GAS):
-  - the ovals in a chain of white ovals along a band of its own (0, or 2 to 5, on about two giants in five);
-  - a hexagon of jet round the north pole, its cap a band’s tone (on about one in four);
+  - the ovals in a chain of white ovals along a band of its own, each a bright core in a soft halo a little darker than the band, twice as long as tall along the flow (0, or 2 to 5, on about two giants in five);
+  - a hexagonal jet round the north pole: a band a few degrees wide, a tone darker than the cap, its edges soft to the pixel, the cap inside a band’s tone, fading as it gets finer than the pixel (on about one in four);
   - how far its bands’ widths wander (0 to 9).
 
   At 0, which every canon giant is, each is skipped.

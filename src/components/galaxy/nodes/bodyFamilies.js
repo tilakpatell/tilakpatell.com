@@ -514,29 +514,37 @@ function gas(P, s, g) {
   alb.assign(mix(alb, C.STORM, smoothstep(0.35, 0.9, storm).mul(float(0.75).add(float(0.25).mul(fine.x)))));
   alb.assign(mix(alb, alb.mul(0.75), smoothstep(0.2, 0.4, storm).mul(float(1.0).sub(smoothstep(0.4, 0.6, storm)))));
   const pq = normalize(q).toVar();
-  // a chain of white ovals one after another round a band of its own, each ringed a little darker
+  // a chain of white ovals along a band of its own: each a bright core in a soft halo a little
+  // darker than the band, stretched along the flow
   If(chains.greaterThan(0.0), () => {
     const cl = sl.add(select(sl.greaterThan(0.0), -0.35, 0.35)).toVar();
     for (let i = 0; i < 5; i++) {
       If(chains.greaterThan(i), () => {
         const lon = u.uP1.z.add(1.4 + i * 0.55).toVar();
-        const Cc = vec3(cos(cl).mul(cos(lon)), sin(cl), cos(cl).mul(sin(lon)));
+        const Cc = vec3(cos(cl).mul(cos(lon)), sin(cl), cos(cl).mul(sin(lon))).toVar();
+        const east = normalize(cross(vec3(0.0, 1.0, 0.0), Cc)).toVar();
         const dv = pq.sub(Cc).toVar();
-        const oval = exp(dot(dv, dv).add(float(3.0).mul(dv.y).mul(dv.y)).negate().div(0.004)).toVar();
-        alb.assign(mix(alb, alb.mul(0.82), smoothstep(0.08, 0.3, oval).mul(float(1.0).sub(smoothstep(0.3, 0.55, oval)))));
-        alb.assign(mix(alb, mix(C.BAND2, vec3(1.0), 0.35), smoothstep(0.35, 0.85, oval).mul(0.85)));
+        const de = dot(dv, east).div(0.12);
+        const dn = dot(dv, cross(Cc, east)).div(0.06);
+        const oval = exp(de.mul(de).add(dn.mul(dn)).negate()).toVar();
+        alb.assign(mix(alb, alb.mul(0.8), smoothstep(0.08, 0.45, oval).mul(float(1.0).sub(smoothstep(0.45, 0.75, oval)))));
+        alb.assign(mix(alb, mix(C.BAND2, vec3(1.0), 0.45), smoothstep(0.5, 0.9, oval)));
       });
     }
   });
-  // a hexagon of jet round the north pole, and the cap inside it a band's own tone
+  // a hexagon round the north pole: a jet a few degrees wide, a tone darker than the cap, its edges
+  // a pixel or so soft; the cap inside it its own tone; gone as the jet gets finer than the pixel
   If(hexed.greaterThan(0.0).and(pq.y.greaterThan(0.7)), () => {
     const th = atan(pq.z, pq.x);
     const rr = length(pq.xz).toVar();
     const seg = mod(th.add(0.5235988), 1.0471976).sub(0.5235988);
     const rh = float(0.31).div(cos(seg)).toVar();
-    const pole = smoothstep(0.7, 0.8, pq.y).toVar();
-    alb.assign(mix(alb, mix(alb, C.BAND1, 0.55), float(1.0).sub(smoothstep(rh.sub(0.02), rh.add(0.02), rr)).mul(0.6).mul(pole)));
-    alb.assign(mix(alb, C.BAND4.mul(0.85), float(1.0).sub(smoothstep(0.0, 0.022, abs(rr.sub(rh)))).mul(0.7).mul(pole)));
+    const aa = g.gFoot.mul(1.5).toVar();
+    const pole = smoothstep(0.7, 0.8, pq.y).mul(fade(18.0)).toVar();
+    const jet = float(1.0).sub(smoothstep(float(0.028).sub(aa), float(0.028).add(aa), abs(rr.sub(rh))));
+    const cap = float(1.0).sub(smoothstep(rh.sub(0.028).sub(aa), rh.sub(0.028).add(aa), rr));
+    alb.assign(mix(alb, mix(alb, C.BAND1, 0.4), cap.mul(0.5).mul(pole)));
+    alb.assign(mix(alb, mix(alb, C.BAND4, 0.5), jet.mul(0.75).mul(pole)));
   });
   s.alb.assign(alb);
   s.grad.assign(fine.yzw.mul(vec3(9.0, 30.0, 9.0)).mul(u.uBump).add(puff.yzw.mul(45.0).mul(0.004).mul(fp)));

@@ -4,12 +4,13 @@ Lane P1’s third round, 2026-12-06 ([the design](../../../specs/2026-12-06-plan
 
 ## The pictures
 
-The before is `main` at `eef5be23` (with `main`’s `src/components/galaxy`, `src/lib/space/planetLook.js` and `src/components/expanse/scene/ringLook.js` in place). The sheets come from `node scripts/planet-look-sheet.mjs --mode giants --count 12 --tier <mid|low>` and `--mode canon-gas`. Each giant is drawn on the galaxy’s body shader with its ring as `expanse/scene/near.js` lays one, its band from the generator (`gen/systems.js`’s `ringBandOf`), tilted 0.45 radians toward the camera so its north pole shows.
+The before is `main` at `eef5be23` (with `main`’s `src/components/galaxy`, `src/lib/space/planetLook.js` and `src/components/expanse/scene/ringLook.js` in place). The sheets come from `node scripts/planet-look-sheet.mjs --mode giants --count 12 --tier <mid|low>`, `--mode giants --count 2 --names Veehai,Neifouhaeo --aim pole,chain --disc 400` and `--mode canon-gas`. Each giant is drawn on the galaxy’s body shader with its ring as `expanse/scene/near.js` lays one, its band from the generator (`gen/systems.js`’s `ringBandOf`), tilted 0.45 radians toward the camera so its north pole shows.
 
 | | picture |
 | --- | --- |
 | 12 generated giants and ringed worlds, at mid, before over after | [giants-mid.jpg](giants-mid.jpg) |
 | the same at low | [giants-low.jpg](giants-low.jpg) |
+| close in, about 400 px each, before over after: Veehai with its pole hexagon (`--aim pole`, tilted 0.95 radians), and Neifouhaeo with its chain of ovals (`--aim chain`, turned to face them) | [close-mid.jpg](close-mid.jpg) |
 | the galaxy’s own Endor’s giant, Yavin and Bespin, and a belt’s dust disc, before over after | [canon-mid.jpg](canon-mid.jpg) |
 
 **What to look for.** Before, all twelve were violet or pale cream, with violet rings. After, each has its own family:
@@ -23,7 +24,14 @@ The before is `main` at `eef5be23` (with `main`’s `src/components/galaxy`, `sr
 | methane blue or deep azure | Yunyuquua, Zhaiyfou, Meezhio |
 | violet, as before | Neifouhaeo |
 
-Some giants also wear a hexagon round the north pole (Huanyahquoh, Ooiooai, Veehai) or a chain of white ovals (Neifouhaeo). The rings take their giant’s colours and differ in width, gaps and density: Unvevei’s is a broad veil, Huanyahquoh’s and Zhuxiohua’s thin bright bands. At low the rings still read as rings.
+Some giants also wear a hexagonal jet round the north pole (Huanyahquoh, Ooiooai, Veehai) or a chain of white ovals (Neifouhaeo).
+
+The coordinator’s review of the first pictures asked for two changes, made here:
+
+- **The pole’s hexagon.** It read as a drawn outline, so it is now a jet a few degrees wide, a tone darker than the cap. Its edges are a pixel or so soft (scaled by the pixel’s own size), its course is six-sided, and the cap inside wears a band’s tone. It fades out when the jet gets finer than the pixel, as on the low sheet.
+- **The ovals.** They barely showed, so each is now a bright core in a soft halo a little darker than its band, twice as long as tall along the flow.
+
+The close-ups show both at about 400 px. The rings take their giant’s colours and differ in width, gaps and density: Unvevei’s is a broad veil, Huanyahquoh’s and Zhuxiohua’s thin bright bands. At low the rings still read as rings.
 
 ## The canon giants and belts, unchanged
 
