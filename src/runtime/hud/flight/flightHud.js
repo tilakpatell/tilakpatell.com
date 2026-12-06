@@ -62,6 +62,7 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
     return {
       root: box(r),
       reticle: q('.universe-reticle'),
+      path: q('.universe-flight-path'),
       lock: q('.universe-lock'),
       lockName: q('.universe-lock-name'),
       lockDist: q('.universe-lock-dist'),
@@ -185,6 +186,13 @@ export function createFlightHud({ distText, draw = drawRadar, clock = clockNow }
         flag(e.reticle, 'data-hit', reticle.hit);
         flag(e.reticle, 'data-kill', reticle.kill);
         flag(e.reticle, 'data-crit', reticle.crit);
+      }
+    }
+    if (e.path) {
+      flag(e.path, 'data-on', f.path.on);
+      if (f.path.on) {
+        move(e.path, tenths(f.path.x), tenths(f.path.y));
+        flag(e.path, 'data-danger', f.path.danger);
       }
     }
     if (e.lock) {

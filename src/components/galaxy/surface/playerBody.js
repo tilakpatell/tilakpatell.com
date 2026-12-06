@@ -33,7 +33,7 @@
 import { CHARACTER, createCharacter } from '../../../lib/physics/character';
 import { filterOf } from '../../../lib/physics/groups';
 import { accelFor, controllerOptions, eyeFor, jumpSpeed, poseFor, speedFor } from '../../../lib/physics/soldier';
-import { WALK, shoreStep, walk } from './walker';
+import { CRUST, WALK, shoreStep, walk } from './walker';
 
 const MOVED = 1e-4; // m: the state written by someone else since the body last wrote it
 // m: moved this little over the ground by someone else (a dodge's roll, the
@@ -152,9 +152,11 @@ export function createPlayerBody({ physics, state, row, world, drive = true, onE
   let wadeFloor = null;
   const WADE_SLAB = 0.1;
   function floorUnderWater() {
-    if (world?.water == null || !Number.isFinite(world.water)) return;
+    // (water you wade to the knees; lava you stand on the skin of: walker.js's CRUST)
+    const top = world?.water != null ? world.water - WALK.wade : world?.crust != null ? world.crust - CRUST : null;
+    if (top == null || !Number.isFinite(top)) return;
     const half = (world.reach ?? 600) + 200;
-    wadeFloor = phys.add({ type: 'fixed', position: [0, world.water - WALK.wade - WADE_SLAB, 0], group: 'floor', colliders: [{ shape: 'cuboid', args: [half, WADE_SLAB, half] }] });
+    wadeFloor = phys.add({ type: 'fixed', position: [0, top - WADE_SLAB, 0], group: 'floor', colliders: [{ shape: 'cuboid', args: [half, WADE_SLAB, half] }] });
   }
 
   function attach(p) {

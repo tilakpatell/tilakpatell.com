@@ -1,7 +1,7 @@
-// A generated rock world's and moon's own face from orbit, and a settled world's
-// lights by night (lib/space/planetLook.js), on the body shader's families (./bodies.js).
+// A generated rock world's and moon's own face from orbit, a settled world's lights by night, and
+// a giant's own colours, ovals and pole (lib/space/planetLook.js), on the body shader's families (./bodies.js).
 import { describe, expect, it } from 'vitest';
-import { FLAG_SETS, MINERAL, planetLook } from '../../lib/space/planetLook.js';
+import { FLAG_SETS, GIANT_FAMILIES, GIANT_NAMES, MINERAL, giantFamilyOf, planetLook } from '../../lib/space/planetLook.js';
 import { SETTLED, varietyOf } from '../../lib/space/variety.js';
 import { FAMILIES, LOOKS } from './bodies.js';
 
@@ -10,6 +10,7 @@ const seedOf = (i) => String((BigInt(i) * 0x9e3779b97f4a7c15n + 0x632be59bd9b4e0
 const planet = (i, type) => ({ id: `e:${i % 23},-${i % 17}:${i % 5}:${i % 7}`, type, seed: seedOf(i), radius: 40, moons: 1, rings: false });
 const moon = (i, type) => ({ id: `e:${i % 23},-${i % 17}:${i % 5}:${i % 7}:${i % 3}`, type, seed: seedOf(i + 7777), radius: 4, parent: `e:${i % 23},-${i % 17}:${i % 5}:${i % 7}` });
 const FACE = ['size', 'rays', 'bands', 'tint', 'albedo'];
+const FAMILIES_GAS_SLOTS = 8;
 
 describe('a rock world’s and a moon’s own face from orbit', () => {
   const rocks = Array.from({ length: 400 }, (_, i) => planetLook(planet(i, 'rock')));
@@ -89,5 +90,54 @@ describe('a settled world’s lights by night', () => {
 
   it('never lights a galaxy world: no canon look carries the flag', () => {
     for (const l of Object.values(LOOKS)) expect(l.flags ?? []).not.toContain('LIGHTS');
+  });
+});
+
+describe('a generated giant’s own, from space', () => {
+  const giants = Array.from({ length: 400 }, (_, i) => planet(i + 300000, i % 4 ? 'gas' : 'ringed'));
+
+  it('draws its colours from one of eight families, each whole', () => {
+    expect(GIANT_FAMILIES).toHaveLength(FAMILIES_GAS_SLOTS);
+    expect(GIANT_NAMES).toHaveLength(FAMILIES_GAS_SLOTS);
+    for (const f of GIANT_FAMILIES.filter(Boolean)) {
+      expect(f).toHaveLength(6);
+      for (const c of f) expect(c).toMatch(/^#[0-9a-f]{6}$/);
+    }
+    const seen = new Set(giants.map((r) => giantFamilyOf(varietyOf(r))));
+    expect(seen.size).toBe(FAMILIES_GAS_SLOTS);
+  });
+
+  it('never gives two giants of one system the same family', () => {
+    // (siblings take different slots of the generator's eight, variety.js; each slot is a family)
+    for (const sys of ['e:3,-2:1', 'e:-17,40:6', 'e:250,-9:2']) {
+      const fams = Array.from({ length: 8 }, (_, i) => giantFamilyOf(varietyOf({ id: `${sys}:${i}`, type: 'gas', seed: seedOf(i + 9000), radius: 90, moons: 2, rings: false })));
+      expect(new Set(fams).size, sys).toBe(8);
+    }
+  });
+
+  it('packs its ovals, pole hexagon and bands’ wander into the gas family’s one spare param', () => {
+    expect(FAMILIES.gas.params.at(-1)).toBe('pack');
+    let chains = 0, hexes = 0;
+    for (const r of giants) {
+      const l = planetLook(r);
+      const pk = l.p.pack;
+      expect(Number.isInteger(pk) && pk >= 0 && pk <= 919).toBe(true);
+      const c = pk % 10, hx = Math.floor(pk / 10) % 10, w = Math.floor(pk / 100);
+      expect(c === 0 || (c >= 2 && c <= 5)).toBe(true);
+      expect(hx === 0 || hx === 1).toBe(true);
+      expect(w).toBeLessThanOrEqual(9);
+      if (c) chains++;
+      if (hx) hexes++;
+    }
+    expect(chains / giants.length).toBeGreaterThan(0.3);
+    expect(chains / giants.length).toBeLessThan(0.5);
+    expect(hexes / giants.length).toBeGreaterThan(0.17);
+    expect(hexes / giants.length).toBeLessThan(0.33);
+  });
+
+  it('leaves the galaxy’s own giants without it: no pack, so the shader draws them as it did', () => {
+    const canon = Object.values(LOOKS).filter((l) => l.family === 'gas');
+    expect(canon.length).toBeGreaterThanOrEqual(3);
+    for (const l of canon) expect(l.p?.pack, l.name).toBeUndefined();
   });
 });

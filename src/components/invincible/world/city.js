@@ -23,6 +23,7 @@ import { createStreetLife } from './streetLifeKit';
 import { createPaving } from './pavingKit';
 import { createGroundKit } from './groundKit';
 import { createUpperKit } from './upperKit';
+import { creased, grain } from '../../../lib/three/grain';
 
 const M4 = new THREE.Matrix4();
 const Q = new THREE.Quaternion();
@@ -293,8 +294,8 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
   const houseMesh = instances(group, hgeo, houseMaterial(uniforms), houses, (h, m) => m.compose(P.set(h.x, h.h / 2, h.z), Q.setFromAxisAngle(UP, h.yaw), S.set(h.w, h.h, h.d)), { slots: shown.box });
   houseMesh.name = 'houses';
   const roofColors = [0x3d4148, 0x464a52, 0x363a41, 0x4c5057]; // (the kit's slate)
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, flatShading: true });
-  instances(group, mansardRoof(), roofMat, houses, (h, m) => m.compose(P.set(h.x, h.h, h.z), Q.setFromAxisAngle(UP, h.yaw), S.set(h.w, 3, h.d)), {
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9 });
+  instances(group, creased(mansardRoof()), roofMat, houses, (h, m) => m.compose(P.set(h.x, h.h, h.z), Q.setFromAxisAngle(UP, h.yaw), S.set(h.w, 3, h.d)), {
     tiled: true,
     slots: shown.roof,
     color: (h) => new THREE.Color(roofColors[Math.floor(h.roof * roofColors.length)]),
@@ -320,9 +321,9 @@ export function buildCity(world, { tier = 'mid', fleet = null } = {}) {
 
   // ── the hills' pines (the parks', the pavements' and the yards' trees are the nature kit's: ./parkKit.js, ./yardKit.js) ──
   const pines = world.trees.filter((t) => t[3] === 2);
-  const leaf = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, flatShading: true });
+  const leaf = grain(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }), 'leaf', { repeat: [3, 2], tier });
   const pineGreens = [new THREE.Color(0x24432a), new THREE.Color(0x2c4f2f), new THREE.Color(0x1f3b26)];
-  instances(group, new THREE.ConeGeometry(1, 1, 7).translate(0, 0.5, 0), leaf, pines, ([x, z, s], m) => m.makeScale(s * 0.55, s * 2.6, s * 0.55).setPosition(x, groundAt(x, z) + s * 0.4, z), {
+  instances(group, new THREE.ConeGeometry(1, 1, 12).translate(0, 0.5, 0), leaf, pines, ([x, z, s], m) => m.makeScale(s * 0.55, s * 2.6, s * 0.55).setPosition(x, groundAt(x, z) + s * 0.4, z), {
     shadow: false,
     color: (_, i) => pineGreens[i % pineGreens.length],
   });

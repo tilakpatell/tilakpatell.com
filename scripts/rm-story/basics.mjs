@@ -33,9 +33,9 @@ export const BASICS = {
     await built(page);
     check((await done(page)).includes('posters'), 'the posters, all read, didn’t count once the page was left at once');
   },
-  // on a phone (390 × 664: a browser's own bars taken), episode 2's card
+  // in a narrow desktop window (390 × 664), episode 2's card
   // comes up with episode 1's closing line, and not over it
-  'c137-phone': Object.assign(
+  'c137-narrow': Object.assign(
     async (page) => {
       await page.setViewportSize({ width: 390, height: 664 });
       await c137(page);
@@ -69,7 +69,7 @@ export const BASICS = {
     },
     { seed: { 'tp-c137-done': ['storytrain'] } },
   ),
-  // a phone held sideways (844 × 390: a browser's own bars taken): the stick
+  // a tablet in landscape: the stick
   // and the buttons on screen, and the top row clear of them
   'c137-landscape': Object.assign(
     async (page) => {
@@ -86,9 +86,9 @@ export const BASICS = {
       for (const t of at.thumbs) check(t.top >= 0 && t.bottom <= at.h && t.right <= at.w, `sideways, a thumb’s control is off the screen (${JSON.stringify(t)} in ${at.w} × ${at.h})`);
       for (const r of at.top) for (const t of at.thumbs) check(!(r.top < t.bottom && t.top < r.bottom && r.left < t.right && t.left < r.right), `sideways, the top row (${JSON.stringify(r)}) runs into a thumb’s control (${JSON.stringify(t)})`);
     },
-    { context: { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true } },
+    { context: { viewport: { width: 1133, height: 744 }, hasTouch: true, isMobile: true } },
   ),
-  // on a phone held upright (390 × 664, a touch screen): the portal gun's
+  // on a tablet in portrait: the portal gun's
   // chip keeps its word (the first hint names it), its dial's foot says tap,
   // not the keys, and the Checklist's pond row says its button, not E; and
   // what's tapped is a finger's 44 px: the dial's close and the list's, the
@@ -98,21 +98,21 @@ export const BASICS = {
       await c137(page);
       await page.locator('.rm-stick').waitFor({ timeout: 10000 });
       const chip = page.locator('.rm-chip-gun');
-      check(await chip.locator('span', { hasText: 'Portal gun' }).isVisible(), 'on a phone the portal gun’s chip has lost its word');
+      check(await chip.locator('span', { hasText: 'Portal gun' }).isVisible(), 'on a tablet the portal gun’s chip has lost its word');
       // (its word doesn't widen the column under the map, so the title keeps its room)
       const at = await page.evaluate(() => ({ map: document.querySelector('.rm-map').getBoundingClientRect().width, gun: document.querySelector('.rm-chip-gun').getBoundingClientRect().width }));
-      check(at.gun <= at.map, `on a phone the portal gun’s chip (${Math.round(at.gun)} px) is wider than the map (${Math.round(at.map)} px)`);
+      check(at.gun <= at.map, `on a tablet the portal gun’s chip (${Math.round(at.gun)} px) is wider than the map (${Math.round(at.map)} px)`);
       await chip.tap();
       const foot = await page.locator('.rm-dial-foot').textContent();
       const tap = await page.evaluate(async () => (await import('/src/components/rickmorty/world/dimensions/dialKey.js')).TOUCH_FOOT.gun);
-      check(foot === tap, `on a phone the dial’s foot says “${foot}”`);
+      check(foot === tap, `on a tablet the dial’s foot says “${foot}”`);
       const size = (sel) =>
         page.evaluate((s) => {
           const r = document.querySelector(s).getBoundingClientRect();
           return { w: Math.round(r.width), h: Math.round(r.height) };
         }, sel);
       const x = await size('.rm-dial-x');
-      check(x.w >= 44 && x.h >= 44, `on a phone the dial’s close is ${x.w} × ${x.h} px`);
+      check(x.w >= 44 && x.h >= 44, `on a tablet the dial’s close is ${x.w} × ${x.h} px`);
       await page.locator('.rm-dial-x').tap();
       await page.locator('.rm-dial-box').waitFor({ state: 'detached', timeout: 5000 });
       await page.getByRole('button', { name: /Things to do/ }).first().tap();
@@ -121,11 +121,11 @@ export const BASICS = {
       await list.getByRole('tab', { name: 'Checklist' }).tap();
       const pond = await page.evaluate(async () => (await import('/src/components/rickmorty/world/town/plan.js')).TOWN_TASKS.find((t) => t.id === 'pond'));
       const said = await list.locator('li', { hasText: pond.name }).locator('.rm-list-sub').textContent();
-      check(said === pond.touch, `on a phone the pond’s row says “${said}”`);
+      check(said === pond.touch, `on a tablet the pond’s row says “${said}”`);
       const close = await size('#rm-list .rm-icon-btn');
-      check(close.w >= 44 && close.h >= 44, `on a phone the list’s close is ${close.w} × ${close.h} px`);
+      check(close.w >= 44 && close.h >= 44, `on a tablet the list’s close is ${close.w} × ${close.h} px`);
       const backs = await page.evaluate(() => Array.from(document.querySelectorAll('#rm-list .rm-list-back'), (a) => Math.round(a.getBoundingClientRect().height)));
-      check(backs.length > 0 && backs.every((h) => h >= 44), `on a phone the list’s ways back are ${backs.join(', ')} px tall`);
+      check(backs.length > 0 && backs.every((h) => h >= 44), `on a tablet the list’s ways back are ${backs.join(', ')} px tall`);
       // (the list shut, off the chips it covers: a tap anywhere in a 44 px square on a chip lands on it, not on the next;
       // the column's chips are 44 apart, so two hit areas meet edge to edge: a pixel in from that edge, as layout snaps)
       await list.locator('.rm-icon-btn').tap();
@@ -140,9 +140,9 @@ export const BASICS = {
             return off.length ? `${c.textContent.trim() || c.getAttribute('aria-label')} misses ${JSON.stringify(off)}` : null;
           }),
       );
-      check(hits.length > 0 && hits.every((h) => !h), `on a phone a tap on a chip’s 44 px misses it: ${hits.filter(Boolean).join('; ')}`);
+      check(hits.length > 0 && hits.every((h) => !h), `on a tablet a tap on a chip’s 44 px misses it: ${hits.filter(Boolean).join('; ')}`);
     },
-    { seed: { 'tp-rm-story': { v: 1, data: { episode: 0, step: 3, got: [], wins: [], freeRoam: false } }, 'tp-c137-done': ['diner', 'basement', 'mindblowers'] }, context: { viewport: { width: 390, height: 664 }, hasTouch: true, isMobile: true } },
+    { seed: { 'tp-rm-story': { v: 1, data: { episode: 0, step: 3, got: [], wins: [], freeRoam: false } }, 'tp-c137-done': ['diner', 'basement', 'mindblowers'] }, context: { viewport: { width: 744, height: 1133 }, hasTouch: true, isMobile: true } },
   ),
   // at 1280 × 720 (a laptop) a toast hangs under the objective however many
   // lines it runs to (Customs' step runs to three), never over their ends

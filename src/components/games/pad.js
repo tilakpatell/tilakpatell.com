@@ -1,6 +1,6 @@
 // The first connected gamepad, read once a frame, with a dead zone so a
 // resting stick reads as zero. Standard mapping: A/Cross 0, B/Circle 1,
-// X/Square 2, Y/Triangle 3, LB 4, RB 5, LT 6, RT 7, Start 9.
+// X/Square 2, Y/Triangle 3, LB 4, RB 5, LT 6, RT 7, Back/View 8, Start 9.
 
 const DEAD = 0.18;
 const dz = (v) => (Math.abs(v) < DEAD ? 0 : (v - Math.sign(v) * DEAD) / (1 - DEAD));
@@ -46,6 +46,7 @@ export function readPad() {
     ltv: p.buttons[6]?.value ?? 0,
     rtv: p.buttons[7]?.value ?? 0,
     start: b(9),
+    back: b(8),
     left: b(14),
     right: b(15),
     up: b(12),

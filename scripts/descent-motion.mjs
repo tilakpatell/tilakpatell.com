@@ -41,7 +41,7 @@ const until = (fn, arg, timeout = 300000) =>
     .then(() => true)
     .catch(() => false);
 const open = async () => {
-  await page.goto(`${base}/?universe=on&quality=${process.env.QUALITY ?? 'low'}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+  await page.goto(`${base}/?quality=${process.env.QUALITY ?? 'low'}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
   await until(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model);
   await page.waitForTimeout(2000);
   await page.keyboard.press('w');

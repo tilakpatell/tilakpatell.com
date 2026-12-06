@@ -18,8 +18,11 @@
 // citadelGeometry; cam: the camera in map space.
 
 import * as THREE from 'three';
+import { stone } from '../../lib/three/rock';
 import { BLAST_S, GENS, blastShape } from './siege';
 import { sharpen } from '../../lib/three/textures';
+import { device } from '../../lib/device';
+import { upgrade } from './meshyProps';
 
 const NEAR = 1600; // map units: closer than this a change plays out, and the siege is drawn at all
 const GLOW = new THREE.Color('#5dffb0'); // the shield's and the generators' light (portal-fluid green)
@@ -188,12 +191,22 @@ export function createCitadelSiege({ parent, model, geo, small = false }) {
   root.add(flash, fire, fluid, shock);
 
   // ── the wreckage: tumbling chunks of bronze hull, glowing hot at first ──
-  const debrisMat = keep(new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: 0.25, roughness: 0.85, envMapIntensity: 0.35, emissive: '#ff5a1a', emissiveIntensity: 0, flatShading: true }));
-  const debris = new THREE.InstancedMesh(keep(new THREE.DodecahedronGeometry(1, 0)), debrisMat, DEBRIS);
+  const debrisMat = keep(new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: 0.45, roughness: 0.6, envMapIntensity: 0.5, emissive: '#ff5a1a', emissiveIntensity: 0 }));
+  // (broken chunks shaded round, not twelve-faced dice: stone.js's shape, its grain left off)
+  const chunk = stone(91, { detail: 1, smooth: true });
+  chunk.deleteAttribute('color');
+  const debris = new THREE.InstancedMesh(keep(chunk), debrisMat, DEBRIS);
   debris.frustumCulled = false; // (they spread far out from where they start)
   // the Citadel's own bronze, olive and soot, chunk by chunk
   const HULL = ['#4a3f2c', '#3a4230', '#2c2825', '#54462e', '#1f1d1b'].map((c) => new THREE.Color(c));
   for (let i = 0; i < DEBRIS; i++) debris.setColorAt(i, HULL[i % HULL.length]);
+  // (from mid up, Meshy's torn hull plate in the chunk's place, its maps on this material, which
+  // still glows and cools; the hull's colours only tint its own: props.js)
+  upgrade(debris, 'plate', { tier: device().tier, adopt: true }).then((ok) => {
+    if (!ok) return;
+    for (let i = 0; i < DEBRIS; i++) debris.setColorAt(i, HULL[i % HULL.length].clone().lerp(new THREE.Color(1, 1, 1), 0.5));
+    debris.instanceColor.needsUpdate = true;
+  });
   debris.visible = false;
   root.add(debris);
   const chunks = Array.from({ length: DEBRIS }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), axis: new THREE.Vector3(1, 0, 0), angle: 0, spin: 0, size: 1 }));
@@ -369,6 +382,8 @@ export function createCitadelSiege({ parent, model, geo, small = false }) {
       return shield.visible || gensFlash.some((f) => f > 0);
     },
     dispose() {
+      debris.userData.propGone = true;
+      if (debris.userData.prop) debris.geometry.dispose();
       debris.dispose();
       for (const x of made) x.dispose();
       root.removeFromParent();

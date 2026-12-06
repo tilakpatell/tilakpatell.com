@@ -5,9 +5,9 @@
 // sectors the Expanse has loaded and the ship, and says what happened. It
 // stores only the planets you've surveyed: what's been paid is for the visit.
 //
-// createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown, trap, store, reap, noteHeld })
+// createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown, trap, store, reap, noteHeld, shown })
 //   → { update(state, dt, t), press(state) → boolean, work(target, ship) → the line said, or null,
-//   near() → { id, kind, verb } | null, band() → { id, at, r } | null (the mined-out moon whose band of
+//   near() → { id, kind, verb, name, grade } | null (grade: a field’s or lone rock’s ore grade, market/yields.js’s gradeOf, else null), band() → { id, at, r } | null (the mined-out moon whose band of
 //   tailings the ship is in, looked for with the rest), surveys() → the planets surveyed (ids, newest last), ledger }
 //   A field is mined at one of its rocks (cargo/rocks.js's reach of its skin), a lone rock or ice shard
 //   of the lattice at its own, and a mined-out moon's workings from inside the band round it; what
@@ -18,6 +18,7 @@
 //     harvest.js); reap.ready() → whether there's a hold to take it
 //   sectors() → an iterable of loaded sectors; pay(what, n) the scene's earning (EARN keys);
 //   say(text) a note on screen; travelling() → true mid-trip (a wormhole throws only by hand)
+//   shown() → how many of a field's rocks the tier draws (all of them mined at; cargo/rocks.js's ROCKS.shown if none)
 //   noteHeld() → true while the scene's one note is another's not to be cut (lane 4c's first minute's
 //   line): a new thing's key waits, and is said once it's down, if the thing is still in reach
 //   follow(row, lead) → boolean: a beacon's first press a visit hands its row and its lead to the
@@ -37,16 +38,21 @@ import { planetTraits, traitFacts } from '../places/cards';
 import { LOW, ORBIT, PLAY, addSurvey, hazardDrain, loadSurveys, saveSurveys, surveyPay, verbAt } from '../../../lib/space/planetPlay.js';
 import { HOLD, THINGS } from '../words';
 import { ROCKS, faceOf, fieldRocksAt, nearestRock } from '../cargo/rocks';
+import { WORK_AS } from '../cargo/work';
+import { gradeOf } from '../market/yields';
 import { beamDirs } from './layout';
+import { planetRange, planetSystemsNear, withinCometRange, withinPlanetRange } from './proximity';
 import { SCRAMBLE, STORM, TAIL, act, actionOf, createLedger, inBeam, jetDirs, stormDrain, wormholeThrows } from './rules';
 
+// a field's or lone rock's ore grade, as its yields read it (cargo/work.js's WORK_AS: a lone rock as a field)
+const gradeAt = (n) => gradeOf(WORK_AS[n.kind] ?? n.kind, n.id);
 const LOOK = 0.25; // seconds between looks for what's near enough to act on
-const LATTICE_ACTS = new Set(THING_KINDS.map((k, i) => (actionOf(k.kind) ? i : -1)).filter((i) => i >= 0));
+const LATTICE_ACTS = THING_KINDS.map((k) => actionOf(k.kind));
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 export function createThingPlay({
   sectors, pay, say = () => {}, travelling = () => false, universe, reduced = false, stow = null,
-  follow = null, thrown = null, trap = null, store = null, reap = null, noteHeld = () => false,
+  follow = null, thrown = null, trap = null, store = null, reap = null, noteHeld = () => false, shown = undefined,
 } = {}) {
   const ledger = createLedger();
   // (the planets round the ship: their traits, made when one is first in orbit range)
@@ -78,11 +84,12 @@ export function createThingPlay({
     let best = Infinity;
     for (const s of sectors()) {
       // a planet you're in orbit round: survey it, probe it, search its secret moon, brave it
-      for (const sys of s.systems ?? [])
+      for (const sys of planetSystemsNear(s, ship)) {
+        if (!withinPlanetRange(sys, ship)) continue;
         for (const p of sys.planets ?? []) {
           const at = p.centre ? orbitAt(p, t) : p.at;
           const d = len(at, ship);
-          if (d > p.radius * (ORBIT + 4) + 400) continue;
+          if (d > planetRange(p.radius)) continue;
           const tr = traitsAt(p, sys);
           if (d < p.radius * LOW && hazardDrain(tr.hazard) > 0) hazardAt = { id: p.id, name: p.name, hazard: tr.hazard };
           const verb = verbAt(tr, ledger, p.id, { harvest: Boolean(reap?.ready?.()) });
@@ -113,6 +120,7 @@ export function createThingPlay({
             }
           }
         }
+      }
       const o = s.origin;
       if (Math.max(Math.abs(ship[0] - o[0]), Math.abs(ship[1] - o[1]), Math.abs(ship[2] - o[2])) > 62000) continue;
       for (const rows of Object.values(s.extras ?? {}))
@@ -123,7 +131,7 @@ export function createThingPlay({
           // (a field is mined at a rock: within reach of the nearest one's skin)
           if (a.verb === 'mine') {
             if (len(at, ship) > r.size * 1.1 + ROCKS.reach) continue;
-            const rock = nearestRock(fieldRocksAt(r), ship);
+            const rock = nearestRock(fieldRocksAt(r, shown?.()), ship);
             const d = rock ? rock.gap - ROCKS.reach : Infinity;
             if (d < 0 && d < best) {
               best = d;
@@ -139,11 +147,14 @@ export function createThingPlay({
         }
       const th = s.things;
       for (let i = 0; i < (th?.count ?? 0); i++) {
-        if (!LATTICE_ACTS.has(th.kind[i])) continue;
-        const a = actionOf(THING_KINDS[th.kind[i]].kind);
-        const at = [o[0] + th.at[i * 3], o[1] + th.at[i * 3 + 1], o[2] + th.at[i * 3 + 2]];
+        const a = LATTICE_ACTS[th.kind[i]];
+        if (!a) continue;
         // (a lone rock: mined within reach of its skin, its drawn body `near` sizes round)
-        const d = len(at, ship) - th.size[i] * a.near - (a.verb === 'mine' ? ROCKS.reach : 0);
+        const reach = th.size[i] * a.near + (a.verb === 'mine' ? ROCKS.reach : 0);
+        const x = o[0] + th.at[i * 3];
+        if (Math.abs(x - ship[0]) > reach) continue;
+        const at = [x, o[1] + th.at[i * 3 + 1], o[2] + th.at[i * 3 + 2]];
+        const d = len(at, ship) - reach;
         if (d < 0 && d < best) {
           best = d;
           near = { id: null, kind: THING_KINDS[th.kind[i]].kind, sector: s, i, rock: a.verb === 'mine' ? { at, r: th.size[i] * 2 } : null };
@@ -210,7 +221,7 @@ export function createThingPlay({
     ledger,
     work,
     band: () => band,
-    near: () => (near ? { id: near.id, kind: near.kind, verb: verbOf(near), name: near.row.name } : null),
+    near: () => (near ? { id: near.id, kind: near.kind, verb: verbOf(near), name: near.row.name, grade: gradeAt(near) } : null),
     surveys: () => surveys,
     update(state, dt, t) {
       const s = state.ship;
@@ -226,7 +237,7 @@ export function createThingPlay({
         if (near?.id !== owed) owed = null;
         if (owed !== null && !noteHeld()) {
           owed = null;
-          say(THINGS.prompt(verbOf(near), near.row.name));
+          say(THINGS.prompt(verbOf(near), near.row.name, gradeAt(near)));
         }
       }
       let draining = false;
@@ -259,6 +270,7 @@ export function createThingPlay({
             return;
           }
         for (const r of ex.comet ?? []) {
+          if (!withinCometRange(r, ship)) continue;
           const head = rowAt(r, t);
           const { dir, length } = tailOf(r, t);
           const L = length * r.size;

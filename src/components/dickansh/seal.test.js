@@ -1,7 +1,7 @@
 /* global process */
 import { describe, expect, it } from 'vitest';
 import SEALED from './sealed.json';
-import { normalize, seal, unseal } from './seal';
+import { boxKey, normalize, seal, sealBytes, unseal, unsealBytes } from './seal';
 
 describe('the secret world’s seal', () => {
   it('reads the password loosely: case, apostrophes and spaces', () => {
@@ -13,6 +13,16 @@ describe('the secret world’s seal', () => {
     const box = await seal({ exhibits: [{ id: 'x' }] }, 'open sesame');
     expect(await unseal(box, 'Open Sesame')).toEqual({ exhibits: [{ id: 'x' }] });
     expect(await unseal(box, 'close sesame')).toBeNull();
+  });
+
+  it('seals again under the same key, so the photos still open', async () => {
+    const box = await seal({ exhibits: [] }, 'open sesame');
+    const photo = await sealBytes(new Uint8Array([1, 2, 3]), await boxKey(box, 'open sesame'));
+    const again = await seal({ exhibits: [], names: { king: 'King Testname' } }, 'open sesame', box);
+    expect(again.salt).toBe(box.salt);
+    expect(again.iv).not.toBe(box.iv);
+    expect((await unseal(again, 'open sesame')).names.king).toBe('King Testname');
+    expect(new Uint8Array(await unsealBytes(photo, await boxKey(again, 'open sesame')))).toEqual(new Uint8Array([1, 2, 3]));
   });
 
   it('keeps the exhibits out of the code: ciphertext only', async () => {

@@ -18,7 +18,8 @@
 //     draws it in, on top of any other pull
 //   wells() → [well]: the black holes out in the generated universe near enough to pull (maw.js's wellOf: the scene's,
 //     of those drawn near), asked where the Maw's pull isn't; the hardest of them has the ship
-//   off: nothing pulls (held at a pose, on foot, mid-jump, crossing)
+//   off: nothing pulls (held at a pose, on foot, mid-jump, crossing), and where the ship is after it, it was put
+//   trip: where the autopilot's taking it, or null (pull.js: a pull takes a ship on a trip only to itself)
 //   tide(ship) → { v, k } | null: an event's pull (a black hole's tide, events/playSweeps.js), asked only where the Maw's
 //     isn't (its own reach: the tide is none there), and moving the ship as the Maw's does
 
@@ -48,7 +49,7 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
   let base = null; // (the ship's own scale, kept while it's squashed)
   let last = null;
 
-  const step = (ship, { boost = false, dt = 1 / 60, now = 0, off = false } = {}) => {
+  const step = (ship, { boost = false, dt = 1 / 60, now = 0, off = false, trip = null } = {}) => {
     // the Maw's gravity: drawn in, and carried round with its disk
     let g = ship ? pullAt(ship.x, ship.y, ship.z) : null;
     if (ship && !g)
@@ -60,7 +61,8 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
     if (!ship || off) {
       // The ship may reappear in another sector. Leave the old gate and its
       // effects here, keeping any cooldown earned by breaking free.
-      if (st.phase !== 'free') st = { ...freshPull(), restUntil: st.restUntil };
+      // (and wherever it's flown from next, it was put there: pull.js spares it what it's inside)
+      st = { ...(st.phase !== 'free' ? freshPull() : st), restUntil: st.restUntil, seen: null };
       last = null;
       k = 0;
       heat = null;
@@ -76,7 +78,7 @@ export function createPulls(parent, { model = () => null, note = () => {}, emit 
       const [dx, dy, dz] = driftOf(heat, dt);
       s = { ...s, x: s.x + dx, y: s.y + dy, z: s.z + dz };
     }
-    const r = pullStep(st, s, { boost, dt, now });
+    const r = pullStep(st, s, { boost, dt, now, trip });
     st = r.st;
     s = r.ship;
     for (const e of r.events) {

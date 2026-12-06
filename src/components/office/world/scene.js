@@ -27,12 +27,13 @@ import { buildWarehouse } from './warehouse';
 import { buildOutside } from './outside';
 import { buildContactShade } from './ao';
 import { bakeStatic } from './batch';
+import { clearance } from './camera';
 import { collidersFor, findPath, seatWay } from './paths';
-import { createOfficeDay, panicAt } from './day';
+import { DAY, createOfficeDay, panicAt } from './day';
 import { AMBLERS, TALK_CLIP, officePlaces } from './places';
 import { preload } from '../../../lib/three/clipLibrary';
 import { turn as easeTurn } from '../../../lib/three/gait';
-import { CEILING, CAST, COLLIDERS, DWIGHT_BACK, ERIN_BREAK, FIRE_BIN, PANIC, WALLS, inWarehouse, seatOf, spot } from './layout';
+import { CAST, DWIGHT_BACK, ERIN_BREAK, FIRE_BIN, PANIC, WALLS, inWarehouse, seatOf, spot } from './layout';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const smooth = (a, b, x) => {
@@ -43,69 +44,6 @@ const SHADOW_R = 12; // half the shadows' box (m)
 const NEAR_SHADOW = 5; // the seated cast shadows within this of the camera's focus (m)
 // (hand: out of Jim's eyes (V): how high they are, and the walking camera's tilt at rest, a level look)
 const EYES = { up: 1.6, rest: 0.24 };
-
-// ── the camera keeps inside the walls and under the ceiling ──
-// (upstairs, anything head high or taller stops it all the way up: over a
-// fridge or a vending machine there's half a metre under the ceiling tiles,
-// and the camera sat in it, looking at the top of the thing)
-const BLOCKERS = COLLIDERS.filter((c) => c.top).map((c) => ({ ...c, top: c.x < 25 && c.top >= 1.5 ? CEILING : c.top }));
-function boxDist(b, x, z) {
-  return Math.max(Math.abs(x - b.x) - b.w / 2, Math.abs(z - b.z) - b.d / 2);
-}
-function segHits(walls, ax, az, bx, bz) {
-  for (const [x0, z0, x1, z1] of walls) {
-    const d1 = (bx - ax) * (z0 - az) - (bz - az) * (x0 - ax);
-    const d2 = (bx - ax) * (z1 - az) - (bz - az) * (x1 - ax);
-    const d3 = (x1 - x0) * (az - z0) - (z1 - z0) * (ax - x0);
-    const d4 = (x1 - x0) * (bz - z0) - (z1 - z0) * (bx - x0);
-    if (d1 * d2 < 0 && d3 * d4 < 0) return true;
-  }
-  return false;
-}
-function nearWall(walls, x, z, pad) {
-  for (const [x0, z0, x1, z1] of walls) {
-    const dx = x1 - x0;
-    const dz = z1 - z0;
-    const t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1)));
-    if (Math.hypot(x - (x0 + t * dx), z - (z0 + t * dz)) < pad) return true;
-  }
-  return false;
-}
-// the walls and the furniture near a line from `from` to `to` (only those can stop it)
-const nearWalls = [];
-const nearBlockers = [];
-function gather(from, to, pad) {
-  const x0 = Math.min(from.x, to.x) - pad;
-  const x1 = Math.max(from.x, to.x) + pad;
-  const z0 = Math.min(from.z, to.z) - pad;
-  const z1 = Math.max(from.z, to.z) + pad;
-  nearWalls.length = 0;
-  nearBlockers.length = 0;
-  for (const w of WALLS) if (Math.max(w[0], w[2]) >= x0 && Math.min(w[0], w[2]) <= x1 && Math.max(w[1], w[3]) >= z0 && Math.min(w[1], w[3]) <= z1) nearWalls.push(w);
-  for (const c of BLOCKERS) {
-    const r = c.kind === 'circle' ? c.r : Math.hypot(c.w, c.d) / 2;
-    if (c.x + r >= x0 && c.x - r <= x1 && c.z + r >= z0 && c.z - r <= z1) nearBlockers.push(c);
-  }
-}
-// how far from `from` to `to` the camera can go, as a fraction
-function clearance(from, to) {
-  const N = 14;
-  gather(from, to, 0.5);
-  let px = from.x;
-  let pz = from.z;
-  for (let i = 1; i <= N; i++) {
-    const k = i / N;
-    const x = from.x + (to.x - from.x) * k;
-    const y = from.y + (to.y - from.y) * k;
-    const z = from.z + (to.z - from.z) * k;
-    let bad = y > CEILING - 0.18 || segHits(nearWalls, px, pz, x, z) || nearWall(nearWalls, x, z, 0.22);
-    if (!bad) for (const c of nearBlockers) if (y < c.top + 0.1 && (c.kind === 'circle' ? Math.hypot(x - c.x, z - c.z) < c.r + 0.18 : boxDist(c, x, z) < 0.18)) bad = true;
-    if (bad) return Math.max(0.12, (i - 1) / N);
-    px = x;
-    pz = z;
-  }
-  return 1;
-}
 
 export async function createOfficeWorld(canvas, { onLost } = {}) {
   const tier = device().tier;
@@ -124,11 +62,11 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
   let wh;
   let out;
   try {
-    kit = await loadKit(renderer);
+    kit = await loadKit(renderer, { walkthrough: true });
     props = makeProps(kit);
     set = await buildSet(kit, props, { tier });
     wh = buildWarehouse(kit);
-    out = buildOutside();
+    out = buildOutside(set.park);
   } catch (e) {
     set?.dispose();
     kit?.dispose();
@@ -276,7 +214,7 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
         if (jim) scene.add(jim.group);
       } else sitDown(id);
     },
-    { clips: true },
+    { clips: true, receiveShadows: tier === 'high' },
   );
   // the clips getting up and sitting down take, and talking, fetched now
   // (the rest as they're first wanted)
@@ -368,6 +306,27 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
       }
   })();
   const was = new Map(); // who → the day's state for them last frame, and their talk
+  // The chair's hand-over. The one at the desk sits forward, over the keys,
+  // and up on the seat; the clips' sat hips are further back and lower, so
+  // the swap jumped the body 8 to 21 cm. The gap is measured as the standing
+  // copy is first shown, and eased out as it gets up (the feet come back
+  // under it as it stands), then eased in again as it sits, so neither way
+  // jumps. (Half the height: all of it would lift the feet off the floor.)
+  const gaps = new Map(); // who → { forward, up }: the one at the desk's hips over the standing copy's
+  const handOver = (p, e, shown) => {
+    if (e.state !== 'rising' && e.state !== 'sitting') return;
+    if (e.state === 'rising' && !shown) {
+      const sat = seated.get(e.who);
+      if (!sat) return;
+      p.group.updateMatrixWorld(true);
+      const d = sat.hipsAt(tmp2).sub(p.hipsAt(tmp));
+      gaps.set(e.who, { forward: d.x * Math.sin(e.yaw) + d.z * Math.cos(e.yaw), up: d.y });
+    }
+    const g = gaps.get(e.who);
+    if (!g) return;
+    const k = e.state === 'rising' ? 1 - smooth(0, DAY.rise, e.age) : smooth(0, DAY.sit, e.age);
+    p.nudge(g.forward * k, g.up * 0.5 * k);
+  };
   const HOLD_DWIGHT = new Set(['dwight']);
   const CLOSED_MICHAEL = new Set(['michael']); // (Jim's in with him)
   const lookPoint = V(0, 0, 0);
@@ -382,6 +341,7 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
   // ── where to go next: a marker over each, bobbing, and a ring on the floor ──
   const markers = Array.from({ length: 4 }, () => {
     const g = new THREE.Group();
+    // faceted: a glowing marker gem, cut as one
     const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), new THREE.MeshStandardMaterial({ color: 0x9cc8ff, emissive: 0x4a9bff, emissiveIntensity: 2.6, roughness: 0.3, metalness: 0.1 }));
     gem.scale.y = 1.55;
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.42, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x7fb4ff, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }));
@@ -495,6 +455,8 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
     const away = new Set();
     head.set(h.x, 1.55, h.z);
     const near = (x, z, r) => Math.hypot(x - h.x, z - h.z) < r;
+    // how far ahead of one of the day's figures Jim is: the cosine of his bearing off their facing
+    const ahead = (e) => ((h.x - e.x) * Math.sin(e.yaw) + (h.z - e.z) * Math.cos(e.yaw)) / Math.max(1e-6, Math.hypot(h.x - e.x, h.z - e.z));
     // Erin on her break: at the vending machines
     if (s.erinBreak) {
       away.add('erin');
@@ -593,6 +555,7 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
         continue;
       }
       away.add(e.who);
+      const shown = p.group.visible;
       p.group.visible = true;
       p.group.position.set(e.x, 0, e.z);
       p.group.rotation.y = e.yaw;
@@ -605,12 +568,18 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
       if (e.look === 'jim') at = head;
       else if (typeof e.look === 'string') at = headOf(e.look, lookPoint);
       else if (e.look) at = lookPoint.set(e.look.x, 1.1, e.look.z);
-      if (!at && near(e.x, e.z, 2.6)) at = head;
+      // (walking, only if he's not behind them: no one walks on looking back over their shoulder)
+      if (!at && near(e.x, e.z, 2.6) && (e.state !== 'walking' || ahead(e) > -0.4)) at = head;
       p.look(at);
       if (e.with && e.state === 'using') visitors.set(e.with, e.who);
+      // Jim come up to them the first time: a wave, up and about as at a
+      // desk; a nod, if they're talking or on their way up or down
+      if (s.wave === e.who) p.gesture(e.talk || e.state === 'rising' || e.state === 'sitting' ? 'nod' : 'wave');
+      p.nudge(0, 0);
       p.update(t, dt);
+      handOver(p, e, shown);
       s.runners?.push({ x: e.x, z: e.z });
-      s.ambling?.push({ id: e.who, x: e.x, z: e.z });
+      s.ambling?.push({ id: e.who, x: e.x, z: e.z, state: e.state, yaw: e.yaw });
     }
     // the seated: in their chairs unless they're up; heads turning to Jim
     // when he's close, to whoever's come to their desk; their hands going
@@ -852,18 +821,30 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
     return { x: (p.x * 0.5 + 0.5) * w, y: (-p.y * 0.5 + 0.5) * h };
   };
 
-  // everything's shaders linked before the first frame
-  house.follow({ adopt: true });
-  await stage.precompile();
-  // and the people who come later, as they come (they're shown at once;
-  // the page's 3D office links theirs the same way)
-  loading.then(() => !gone && (house.follow({ adopt: true }), stage.precompile()));
+  // The loading veil's prepare uploads textures, compiles the scene in slices
+  // and draws it once. Staff can arrive during or after that pass; only those
+  // rigs need an extra compile. On a warm cache everyone is already here.
+  const castGroups = () => [jim, ...seated.values()].filter(Boolean).map((p) => p.group);
+  const prepare = async (progress, options) => {
+    const present = new Set(castGroups());
+    house.follow({ adopt: true });
+    await stage.prepare(progress, options);
+    loading.then(() => {
+      if (gone) return;
+      const late = castGroups().filter((g) => !present.has(g));
+      if (!late.length) return;
+      house.follow({ adopt: true });
+      for (const g of late) stage.precompile(g);
+    });
+  };
 
   return {
     scene: import.meta.env.DEV ? scene : null,
     renderer: import.meta.env.DEV ? renderer : null,
+    // (the dev hook's: who's sat and who's up, and Jim, to measure their poses)
+    people: import.meta.env.DEV ? { seated, standing, jim: () => jim } : null,
     render,
-    prepare: stage.prepare, // (everything sent to the graphics chip before it's seen: lib/stage3d)
+    prepare,
     fx: fxEvent,
     screenOf,
     resize: stage.resize,

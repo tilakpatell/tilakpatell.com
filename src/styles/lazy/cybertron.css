@@ -154,3 +154,62 @@ html[data-mode='dark'] .cy-hero-copy { background: color-mix(in srgb, var(--bg) 
 .iacon-relic[data-have] .iacon-relic-icon { color: var(--iacon-ok); }
 .iacon-relic-unknown { font-family: 'Cybertron Script', var(--font-mono); font-size: 1rem; letter-spacing: 0.03em; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .iacon-option[data-wrong] { animation: none; } }
+
+/* What was done in the world, on the page (Cybertron's record): the planet's
+   caption, the war so far, where the roster stands, who was met. */
+.cy-planet-cap { position: absolute; left: 4%; bottom: 5%; max-width: 72%; padding: 0.3rem 0.65rem; border-radius: var(--r-chip); background: rgba(4, 6, 12, 0.8); /* glass over the globe, whatever the theme: the planet's sky is always dark */ border: 1px solid rgba(255, 255, 255, 0.16); color: #eef3f8; font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.35; }
+.cy-war { padding: clamp(1.1rem, 0.9rem + 1vw, 1.75rem); }
+.cy-war-meter { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; height: 8px; }
+.cy-war-meter i { border-radius: 999px; background: color-mix(in srgb, var(--text) 12%, transparent); transition: background var(--t-slow) var(--ease-smooth); }
+.cy-war-meter i[data-state='done'] { background: var(--accent); }
+.cy-war-meter i[data-state='next'] { background: color-mix(in srgb, var(--accent) 40%, transparent); }
+.cy-war-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr)); gap: 0.6rem; margin-top: 1.25rem; }
+.cy-war-item { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 0.1rem 0.7rem; padding: 0.7rem 0.8rem; border: 1px solid var(--border); border-radius: var(--r-panel); background: var(--surface); transition: border-color var(--t-slow) var(--ease-smooth), background var(--t-slow) var(--ease-smooth); }
+.cy-war-item[data-state='done'] { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
+.cy-war-item[data-state='next'] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
+.cy-war-item[data-state='locked'] { border-style: dashed; }
+.cy-war-mark { grid-row: span 3; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 1px solid var(--border-strong); border-radius: 999px; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--muted); }
+.cy-war-item[data-state='done'] .cy-war-mark { border-color: var(--btn-bg); background: var(--btn-bg); color: var(--btn-ink); }
+.cy-war-item[data-state='next'] .cy-war-mark { border-color: var(--accent); color: var(--text); }
+.cy-war-title { font-weight: 600; line-height: 1.3; color: var(--text); }
+.cy-war-item[data-state='locked'] .cy-war-title { color: var(--muted); }
+.cy-war-where, .cy-war-state { font-size: var(--fs-xs); line-height: 1.4; color: var(--muted); }
+.cy-war-state { font-family: var(--font-mono); }
+.cy-war-item:is([data-state='done'], [data-state='next']) .cy-war-state { color: var(--accent-text); }
+.cy-war-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 132px), 1fr)); gap: 0.75rem 1.25rem; margin-top: 1.25rem; padding-top: 1.1rem; border-top: 1px solid var(--border); }
+.cy-war-stats dt { font-size: var(--fs-xs); color: var(--muted); }
+.cy-war-stats dd { margin: 0.15rem 0 0; font-family: var(--font-mono); font-size: 1.25rem; font-weight: 600; line-height: 1.2; color: var(--text); }
+.cy-war-stats dd span { font-size: var(--fs-xs); font-weight: 500; color: var(--muted); }
+.cy-war-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1.25rem; }
+.cy-war-theirs { font-size: var(--fs-xs); color: var(--muted); }
+.cy-member-state { margin-top: 0.75rem; padding-top: 0.6rem; border-top: 1px dashed var(--border); font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.45; color: var(--muted); }
+.cy-member-state[data-on] { border-top-style: solid; border-top-color: color-mix(in srgb, var(--bot) 55%, var(--border)); color: var(--text); }
+.cy-member-badge { align-self: flex-start; margin-top: 0.6rem; }
+.cy-met { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 0.5rem; }
+.cy-met-one { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 0.6rem; padding: 0.55rem 0.7rem; border: 1px dashed var(--border-strong); border-radius: var(--r-panel); color: var(--muted); }
+.cy-met-one[data-met] { border-style: solid; border-color: var(--border); background: var(--surface); }
+.cy-met-mark { grid-row: span 2; width: 22px; height: 22px; filter: grayscale(1); }
+.cy-met-one[data-met] .cy-met-mark { filter: none; }
+.cy-met-one[data-side='autobot'] .cy-met-mark { color: #c8102e; }
+.cy-met-one[data-side='decepticon'] .cy-met-mark { color: #7a2fb8; }
+.cy-met-mark svg { width: 100%; height: 100%; }
+.cy-met-name { font-size: 0.9rem; font-weight: 600; line-height: 1.3; color: var(--text); overflow-wrap: anywhere; }
+.cy-met-unknown { font-family: 'Cybertron Script', var(--font-mono); font-weight: 400; letter-spacing: 0.03em; color: var(--muted); }
+.cy-met-place { font-size: var(--fs-xs); line-height: 1.35; color: var(--muted); }
+.iacon-relic-world { grid-column: 1 / -1; align-items: flex-start; }
+.iacon-relic-note { display: block; margin-top: 0.15rem; font-size: var(--fs-xs); line-height: 1.4; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .cy-war-meter i, .cy-war-item { transition: none; } }
+
+/* The page's headings, in plain letters. The Transformers themes write every
+   .display and .title in Cybertronian (styles/extras.css), which on the page
+   that explains Cybertron left every section's heading unreadable. Here they
+   are in the themes' own label face, Orbitron; the script is still a press
+   away (Read the site in Cybertronian puts it on everything, with
+   !important), and the translator, the database and the people not yet met
+   keep theirs. */
+:is([data-theme='optimus'], [data-theme='megatron'], [data-theme='bumblebee'], [data-theme='shockwave'], [data-theme='soundwave']) .cy-page :is(.display, .title) { font-family: 'Orbitron', var(--font-sans); font-weight: 800; letter-spacing: 0.01em; line-height: 1.12; }
+:is([data-theme='optimus'], [data-theme='megatron'], [data-theme='bumblebee'], [data-theme='shockwave'], [data-theme='soundwave']) .cy-page .title { font-weight: 600; font-size: clamp(1.45rem, 1.1rem + 1.2vw, 2rem); /* Orbitron runs wide: a step under --fs-title, so a heading keeps to a line */ }
+/* the stage's drawn figure gives way to the 3D one in one frame: no fade through an empty stage */
+.cy-stage-3d > .scene-canvas { transition: none; }
+/* the planet, beside a column twice its height: it keeps to the top and stays in sight as the column scrolls by */
+@media (min-width: 1024px) { .cy-planet { position: sticky; top: calc(var(--nav-h, 64px) + 2.5rem); } }

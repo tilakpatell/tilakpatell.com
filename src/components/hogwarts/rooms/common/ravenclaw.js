@@ -41,6 +41,7 @@ const CORNER = R / Math.cos(Math.PI / N); // the corners’ distance from the mi
 
 // the dome’s painted stars: little bright points on its inside, twinkling each on its own
 function stars(count = 360) {
+  // faceted: a star’s point of light, drawn unlit
   const geo = new THREE.OctahedronGeometry(0.035, 0);
   const at = new Float32Array(count * 4);
   let a = 77;

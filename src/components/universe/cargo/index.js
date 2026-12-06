@@ -6,7 +6,7 @@
 // round the ship are looked at only while the guns are firing; the gauge is
 // read four times a second and written only when what it shows changes.
 //
-// createCargo({ group, prepare, tier, market, crew, room, areaOf, sectors, work, gauge, burst }) → {
+// createCargo({ group, prepare, tier, shown, market, crew, room, areaOf, sectors, work, gauge, burst }) → {
 //   stow: work.js's stow (things/index.js's `stow`),
 //   step(dt, { ship, pull, show, t, band }): the pieces moved and drawn, what reaches the ship taken
 //     into the hold, the gauge written; pull: whether the tractor works (flying by hand or the
@@ -15,17 +15,25 @@
 //   hit(from, to) → { at, normal, size } | null: a shot's way against the rocks round the ship; every
 //     ROCKS.hits a rock takes, a piece breaks off (things/index.js's work: the same press as E)
 //   wreck(at, key): a ship shot down sheds what dropOf(key) says, round where it went
+//   gauge(show): the gauge written now, for the hold changed outside a step (a fight's aid used from
+//     the menu, market/aids.js), so it says the new count at once
+//   jettison(ship) → the line said: the cheapest lot no contract wants, spilt behind the ship (jettison.js);
 //   loose() → pieces loose; warm(prepare): its shaders made (the scene's warm, once it has one); debug: { drift, spill(goods, at), draws() }, dispose() }
 //   market(), crew(), room(): thunks; sectors() → the loaded sectors; work(target, from) → the line
 //   said for a press at a target (things/index.js's work); gauge() → the gauge's element or null;
+//   shown() → how many of a field's rocks the tier draws (universe/budget.js's thingKinds.rocks), all hit-tested;
 //   burst(at, out): the scene's puff where a press breaks something loose
 
 import { THING_KINDS, thingRow } from '../../expanse/shared/gen';
-import { GOODS } from '../market/goods';
+import { soundOn } from '../../../lib/audio';
+import { goodName } from '../market/goods';
+import { CARGO } from '../words';
 import { actionOf } from '../things/rules';
 import { createDriftDraw } from './draw';
 import { DRIFT, createDrift } from './drift';
 import { gaugeOf } from './gauge';
+import { pickLot, why } from './jettison';
+import { createCargoSound } from './sound';
 import { ROCKS, fieldRocksAt, rayHit } from './rocks';
 import { createWork, dropOf } from './work';
 
@@ -34,10 +42,11 @@ const GAUGE_EVERY = 0.25;
 const LONE = 2; // (a lone rock's sphere for a shot, in its sizes: nearThings.js draws it twice its size)
 const MINED = new Set(THING_KINDS.map((k, i) => (actionOf(k.kind)?.verb === 'mine' ? i : -1)).filter((i) => i >= 0));
 
-export function createCargo({ group, prepare = null, tier = 'mid', market, crew, room, areaOf, sectors, work, gauge = () => null, burst = null }) {
+export function createCargo({ group, prepare = null, tier = 'mid', shown = () => ROCKS.shown, market, crew, room, areaOf, sectors, work, gauge = () => null, burst = null }) {
   const drift = createDrift();
   const draw = createDriftDraw(group, { prepare, tier });
-  const kit = createWork({ market, crew, room, areaOf, spill: (o) => (burst?.(o.at, o.toward), o.rocky && draw.chip({ at: o.at, out: o.toward, size: o.size }), drift.spill(o)) });
+  const sound = createCargoSound({ on: soundOn });
+  const kit = createWork({ market, crew, room, areaOf, spill: (o) => (burst?.(o.at, o.toward), o.rocky && draw.chip({ at: o.at, out: o.toward, size: o.size }), sound.play('loose', clock), drift.spill(o)) });
   let drawn = false;
   let dusty = false; // (something drawn last frame: one more update hides it)
   let last = null;
@@ -59,7 +68,7 @@ export function createCargo({ group, prepare = null, tier = 'mid', market, crew,
       for (const kind of ['field', 'icefield'])
         for (const row of s.extras?.[kind] ?? []) {
           if (Math.hypot(row.at[0] - ship[0], row.at[1] - ship[1], row.at[2] - ship[2]) > row.size * 1.1 + ROCKS.range) continue;
-          for (const r of fieldRocksAt(row)) rocks.push({ ...r, target: { kind, id: row.id, row, sector: s } });
+          for (const r of fieldRocksAt(row, shown())) rocks.push({ ...r, target: { kind, id: row.id, row, sector: s } });
         }
       const th = s.things;
       for (let i = 0; i < (th?.count ?? 0); i++) {
@@ -80,9 +89,8 @@ export function createCargo({ group, prepare = null, tier = 'mid', market, crew,
     if (!m || !c) return false;
     const got = m.hold(c, room()).add(p.good, 1, p.from ?? undefined);
     if (!got) return false;
-    const name = GOODS[p.good]?.name ?? p.good;
-    if (last && last.name === name && clock - lastAt < 1.2) last = { name, n: last.n + 1 };
-    else last = { name, n: 1 };
+    if (last && last.good === p.good && clock - lastAt < 1.2) last = { good: p.good, n: last.n + 1 };
+    else last = { good: p.good, n: 1 };
     lastAt = clock;
     return true;
   };
@@ -93,13 +101,14 @@ export function createCargo({ group, prepare = null, tier = 'mid', market, crew,
     const el = gauge();
     if (!el) return;
     const hold = show && m && c ? m.hold(c, room()) : null;
-    const g = hold ? gaugeOf({ used: hold.used, room: hold.room, last, lastAt, now, loose: drift.pieces.filter((p) => p.held).length }) : { show: false, key: 'none' };
+    const g = hold ? gaugeOf({ used: hold.used, room: hold.room, last: last && { name: goodName(last.good, last.n), n: last.n }, lastAt, now, loose: drift.pieces.filter((p) => p.held).length }) : { show: false, key: 'none' };
     if (g.key === gaugeKey && el === gaugeEl) return;
     gaugeKey = g.key;
     gaugeEl = el;
     el.hidden = !g.show;
     if (!g.show) return;
     el.dataset.level = g.level;
+    el.toggleAttribute('data-goods', hold.used > 0); // (its Jettison shows with something to jettison)
     el.style.setProperty('--fill', g.fill.toFixed(3));
     const count = el.querySelector('.universe-cargo-count');
     const line = el.querySelector('.universe-cargo-line');
@@ -120,7 +129,15 @@ export function createCargo({ group, prepare = null, tier = 'mid', market, crew,
       if (band && ship) draw.dust(ship, band.r), (dusty = true);
       else if (dusty) draw.dust(null), (dusty = false);
       if (drift.count) {
-        drift.step(dt, ship, { accept, pull });
+        const r = drift.step(dt, ship, { accept, pull });
+        // (the sounds of it: the beam taking a piece, a piece aboard, the hold refusing one; cues.js spaces them)
+        for (const p of drift.pieces)
+          if (p.held && !p.heard) {
+            p.heard = true;
+            sound.play('tractor', clock);
+          }
+        if (r.taken.length) sound.play('aboard', clock);
+        if (r.refused) sound.play('full', clock);
         draw.update(drift.pieces, t, ship);
         drawn = true;
       } else if (drawn) {
@@ -163,15 +180,42 @@ export function createCargo({ group, prepare = null, tier = 'mid', market, crew,
       }
       return { at: h.point, normal: h.normal, size: Math.min(1.2, h.r * 0.05), broke };
     },
+    // jettison in flight: the cheapest lot not promised to a contract (jettison.js), out of the hold with
+    // where it came from, spilt behind the ship as pieces it won't take back till it's been away from them;
+    // ship: { x, y, z, heading }. → the line to say
+    jettison(ship) {
+      const m = market();
+      const c = crew();
+      if (!m || !c || !ship) return null;
+      const hold = m.hold(c, room());
+      const jobs = m.jobs?.() ?? [];
+      const lot = pickLot(hold.lots, jobs);
+      if (!lot) return why(hold.lots, jobs) === 'contract' ? CARGO.dumpContract : CARGO.dumpNone;
+      const out = hold.remove(lot.good, lot.n);
+      const n = out.reduce((k, l) => k + l.n, 0);
+      if (!n) return CARGO.dumpNone;
+      // (behind: the way the nose isn't, a little below, so it's seen going)
+      const back = [Math.sin(ship.heading ?? 0), -0.15, Math.cos(ship.heading ?? 0)];
+      const at = [ship.x + back[0] * 0.5, ship.y + back[1] * 0.5, ship.z + back[2] * 0.5];
+      for (const l of out) drift.spill({ at, goods: [{ good: l.good, n: l.n }], from: l.from, seed: `dump:${clock}:${l.good}`, toward: back, speed: DRIFT.spill * 1.2, cast: true });
+      sound.play('dump', clock);
+      gaugeT = 0; // (the gauge says it at once)
+      return CARGO.dumped(n, goodName(lot.good, n).toLowerCase());
+    },
     wreck(at, key) {
       const goods = dropOf(key);
       if (!goods.length || !at) return;
       const p = Array.isArray(at) ? at : [at.x, at.y, at.z];
       drift.spill({ at: p, goods, seed: `wreck:${key}`, speed: DRIFT.spill * 1.4 });
     },
+    gauge(show) {
+      gaugeT = GAUGE_EVERY;
+      writeGauge(show, clock);
+    },
     loose: () => drift.count,
     warm: (prepare) => draw.warm(prepare),
     debug: {
+      cues: () => sound.counts(),
       drift,
       spill: (goods, at, toward = null) => drift.spill({ at, goods, seed: `debug:${drift.count}:${at.join(',')}`, toward }),
       draws: () => draw.draws(),

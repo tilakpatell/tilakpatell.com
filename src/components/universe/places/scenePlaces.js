@@ -13,7 +13,8 @@
 //
 // createScenePlaces({ group, universe, expanse, workers, startAt, toScreen,
 //   prepare, emit, note, device, clock, tags, onPick, frame, makeTags,
-//   named }) → {
+//   named, label }) → {   (label(row) → the name a tag shows: its own, unless the
+//   scene says more, cargo/oreLabel.js's “· rich”; made once, not each frame)
 //   setStep(step, floor), update({ ship, camera, t, flying, nose, going,
 //   arrived, held, aim, picked }), pick(px, py, { tanHalf, height }),
 //   screen(id), around(), carry(ship, t0, t1), solids(), here(),
@@ -66,7 +67,7 @@ const smoothstep = (e0, e1, x) => {
 };
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
-export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers = null, startAt = null, toScreen = null, prepare = () => {}, emit = () => {}, note = () => {}, device = {}, clock = () => performance.now() / 1000, tags = () => null, onPick = () => {}, frame = () => ({ w: 0, h: 0 }), makeTags = createPlaceTags, named = null }) {
+export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers = null, startAt = null, toScreen = null, prepare = () => {}, emit = () => {}, note = () => {}, device = {}, clock = () => performance.now() / 1000, tags = () => null, onPick = () => {}, frame = () => ({ w: 0, h: 0 }), makeTags = createPlaceTags, named = null, label = (r) => r.name }) {
   // (the list's cap is the far layer's own room, made at step 0, so it holds
   // whatever the disc layer draws at any step; the names come down with it)
   const room = universeBudget(device, 0).discs;
@@ -132,7 +133,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
     for (const r of tagsFor(rows, { ship, nose: nose ?? [0, 0, -1], focus, here, max: budget.tags, cone: NAME_CONE, far: TAG_FAR })) {
       const p = toScreen(r.at[0], r.at[1], r.at[2], pt);
       if (!(p.z > PICK.near)) continue; // (behind the camera, or at it)
-      list.push({ id: r.id, name: r.name, dist: Math.max(0, Math.hypot(ship.x - r.at[0], ship.y - r.at[1], ship.z - r.at[2]) - (r.reach ?? 0)), x: p.x, y: p.y });
+      list.push({ id: r.id, name: label(r), dist: Math.max(0, Math.hypot(ship.x - r.at[0], ship.y - r.at[1], ship.z - r.at[2]) - (r.reach ?? 0)), x: p.x, y: p.y });
     }
     tell(view.show(list, frame()));
   };

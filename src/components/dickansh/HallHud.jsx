@@ -7,6 +7,7 @@ import { roomOf } from './hall';
 import { joinParty } from './party';
 import { DRIFT, FAULTS, PLAYERS, embedOf, faultOf, jumped, onYouTube, quadCss, showOf, videoOf, whereAt } from './watch';
 
+import WalkAs from './WalkAs';
 import './picturehall.css';
 
 // The picture hall's own controls, while you're at it: who else is in (the
@@ -58,7 +59,8 @@ export default function HallHud({ view, exhibits, walking, sat = false, under = 
   const reel = useRef(null);
   const stage = useRef(null);
   const player = useRef(null);
-  const [who, setWho] = useState(null);
+  // (who you walk as, for Walk as: ./WalkAs.jsx)
+  const whoNow = useCallback(() => view.current?.who() ?? null, [view]);
   const whoRef = useRef(null);
   const [eyes, setEyes] = useState(false);
   const showRef = useRef(null);
@@ -90,9 +92,8 @@ export default function HallHud({ view, exhibits, walking, sat = false, under = 
       const figs = party.current?.people();
       v.others((link0.current?.list() ?? []).map((row) => ({ ...row, ...(figs?.get(row.name) ?? null) })));
       const mine = v.who();
-      if (mine && mine.id !== whoRef.current?.id) {
+      if (mine && mine !== whoRef.current) {
         whoRef.current = mine;
-        setWho(mine);
         party.current?.hail();
       }
     }, 100);
@@ -423,11 +424,7 @@ export default function HallHud({ view, exhibits, walking, sat = false, under = 
         </div>
         {walking && (
           <div className="dk-hall-row">
-            {who?.party.length > 1 && (
-              <button type="button" className="dk-chip" onClick={() => view.current?.swap()}>
-                Walk as {who.party[who.index === 1 ? 0 : 1].name}
-              </button>
-            )}
+            <WalkAs get={whoNow} swap={() => view.current?.swap()} rewear={() => view.current?.rewear()} />
             <button type="button" className="dk-chip" aria-pressed={eyes} onClick={() => setEyes(Boolean(view.current?.first()))}>
               {eyes ? 'Over the shoulder' : 'Your own eyes'}
             </button>

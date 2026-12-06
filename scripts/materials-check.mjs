@@ -1,19 +1,23 @@
 /* global window, document */
 // The materials in a browser: the Cargo tab's hold, a hull patch used from
-// it, the Hangar's Systems tab asking for a tier's parts, a dock's Market tab
+// it, a fight's shield cell and ammo pack used from it (the HUD mid-fight
+// before and after), the Hangar's Systems tab asking for a tier's parts, a dock's Market tab
 // with its works (a count to make, what's missing), and a galaxy port's works
 // (src/components/universe/market/looks.js, manifest.js and works.js;
-// ships/tiers.js's parts).
+// ships/tiers.js's parts), and the exchange's wants and order (stations.js's
+// needs, contracts.js's orderAt: the page's clock started in an hour it posts
+// one, found by the app's own modules through Vite).
 //
 //   node scripts/materials-check.mjs [--url http://127.0.0.1:5173] [--out lab/materials] [--chromium /path] [--before]
 //
 // It starts the dev server unless --url names one, opens /universe flying the
-// RV at a desktop's size and a phone's, puts a mixed hold aboard (raw, salvage,
+// RV at a desktop's size and a tablet's, puts a mixed hold aboard (raw, salvage,
 // refined, a hull patch, a hauled specialty, a pure rare, contraband) and a worn
 // hull, and checks: the Cargo tab draws a card a good with its icon and its
 // story; its patch takes the wear down; docked at the Core's exchange, the
 // Market tab's goods have their icons and its works turn the scrap into
-// components. --before only takes the pictures (main, before the change).
+// components. --before only takes the pictures (main, before the change);
+// --only desktop (or tablet) checks the one size.
 // Shots in lab/materials. Exit 1 on any miss.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -67,6 +71,26 @@ if (!base) {
   }
 }
 
+// (an hour the Core's exchange posts an order in, contracts.js's orderAt worked out by the app's own modules,
+// so the order's picture never waits on the hour's roll: the page's clock starts a minute into it)
+const ORDER_T = await (async () => {
+  const { createServer: vite } = await import('vite');
+  const v = await vite({ root: ROOT, server: { middlewareMode: true }, appType: 'custom', logLevel: 'silent' });
+  try {
+    const { orderAt } = await v.ssrLoadModule('/src/components/universe/market/contracts.js');
+    const { createMarket } = await v.ssrLoadModule('/src/components/universe/market/store.js');
+    const { placeMarket } = await v.ssrLoadModule('/src/components/universe/market/trade.js');
+    const H = 3600 * 1000;
+    for (let h = 0; h < 48; h++) {
+      const t = (Math.floor(Date.now() / H) + h) * H + 60000;
+      if (orderAt({ market: createMarket(), station: placeMarket('home'), t })) return t;
+    }
+    return null;
+  } finally {
+    await v.close();
+  }
+})();
+
 const exe = args.chromium ?? process.env.CHROMIUM ?? (await readdir('/opt/pw-browsers').catch(() => [])).filter((n) => /^chromium-\d+$/.test(n)).map((n) => [`/opt/pw-browsers/${n}/chrome-linux/chrome`, `/opt/pw-browsers/${n}/chrome-linux64/chrome`]).flat().find(existsSync);
 if (!exe) throw new Error('no Chromium (set CHROMIUM=/path/to/chrome)');
 const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
@@ -99,26 +123,27 @@ const check = (ok, what) => (ok ? pass(what) : BEFORE ? console.log(`--   ${what
 
 const SIZES = [
   { name: 'desktop', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
-  { name: 'phone', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  { name: 'tablet', viewport: { width: 744, height: 1133 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
 ];
 
 try {
-  for (const size of SIZES) {
+  for (const size of SIZES.filter((z) => !args.only || z.name === args.only)) {
     const ctx = await browser.newContext({ viewport: size.viewport, deviceScaleFactor: size.deviceScaleFactor, isMobile: size.isMobile, hasTouch: size.hasTouch });
     await ctx.addInitScript(() => {
       localStorage.setItem('tp-intro', '1');
       localStorage.setItem('tp-start', '"universe"');
       localStorage.setItem('tp-quality', 'low');
       localStorage.setItem('tp-universe-ship', '"rv"');
-      localStorage.setItem('tp-worlds', '"load"'); // (a phone's 3D on, as home-check.mjs has it)
+      localStorage.setItem('tp-worlds', '"load"');
       localStorage.setItem('tp-software', '"on"'); // (past the GPU gate: a software GL is the point here)
       sessionStorage.setItem('tp-galaxy-intro', '1'); // (the galaxy's opening crawl seen)
       window.__tpKeepFrames = true;
     });
+    if (ORDER_T && !BEFORE) await ctx.clock.install({ time: ORDER_T });
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
-    await page.goto(`${base}/?quality=low&universe=on#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+    await page.goto(`${base}/?quality=low#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
     await page.waitForFunction(() => window.__universeDebug?.state?.model && window.__universeDebug.market?.(), null, { timeout: 900000, polling: 250 });
     await until(page, () => Boolean(window.__universeDebug.economy), null, 60000);
     await page.evaluate(() => {
@@ -178,6 +203,72 @@ try {
       await page.screenshot({ path: join(OUT, `cargo-${size.name}-patched.png`) });
     }
     await page.keyboard.press('Escape');
+    // a fight's aids (market/aids.js): a hunter ahead and locked, the shields knocked low and the heavy rack emptied, a
+    // shield cell and an ammo pack used from the Cargo tab, the HUD before and after
+    if (!BEFORE) {
+      await page.evaluate(() => {
+        const d = window.__universeDebug;
+        const hold = d.market().hold('rv', d.state.core.hold);
+        hold.remove('iron', 2);
+        hold.add('cells', 1, { sector: [0, 0, 0], pocket: null });
+        hold.add('ammo', 1, { sector: [0, 0, 0], pocket: null });
+        d.ram(60);
+        const b = d.hunters.bodies.at(-1);
+        if (b) Object.assign(b.vel, { x: 0, y: 0, z: 0 });
+        const a = d.arms();
+        a.select(2);
+        for (let i = 0; i < 20; i++) a.fired(1e12 + i);
+        a.select(0);
+      });
+      const locked = await until(page, () => Boolean(window.__universe?.().lock) || (() => {
+        const b = window.__universeDebug.hunters.bodies.at(-1);
+        if (b) window.__universeDebug.state.lock = { id: b.key, out: 0, manual: true };
+        return false;
+      })(), null, 20000);
+      await page.evaluate(() => window.__universeDebug.hurt(60));
+      await page.waitForTimeout(400);
+      const low = await page.evaluate(() => ({ shield: window.__universeDebug.state.shield, ammo: window.__universeDebug.arms().ammo, max: window.__universeDebug.arms().ammoMax, lock: window.__universeDebug.state.lock?.id ?? null }));
+      check(low.shield < 70 && low.ammo < low.max, `${size.name}: mid-fight, ${locked ? 'a target locked' : 'no lock'}, the shields at ${Math.round(low.shield)}%, the heavy rack ${low.ammo} of ${low.max}`);
+      await page.screenshot({ path: join(OUT, `fight-${size.name}-low.png`) });
+      const tab = page.locator('.fm-cargo');
+      for (let i = 0; i < 3 && !(await tab.isVisible().catch(() => false)); i++) {
+        await page.keyboard.press('i');
+        if (await tab.waitFor({ timeout: 15000 }).then(() => true, () => false)) break;
+      }
+      const before = await page.evaluate(() => window.__universeDebug.state.shield);
+      await page.locator('[data-aid="cells"]').click();
+      const after = await page.evaluate(() => window.__universeDebug.state.shield);
+      const cellSaid = await page.locator('.fm-aid-said').innerText().catch(() => '');
+      check(after - before >= 39.5 || after >= 100, `${size.name}: a shield cell put the shields from ${Math.round(before)}% to ${Math.round(after)}%: ${cellSaid}`);
+      await page.locator('[data-aid="ammo"]').click();
+      const rack = await page.evaluate(() => ({ ammo: window.__universeDebug.arms().ammo, max: window.__universeDebug.arms().ammoMax }));
+      const packSaid = await page.locator('.fm-aid-said').innerText().catch(() => '');
+      check(rack.ammo === rack.max, `${size.name}: an ammo pack filled the heavy rack, ${rack.ammo} of ${rack.max}: ${packSaid}`);
+      const spent = await page.evaluate(() => {
+        const d = window.__universeDebug;
+        const h = d.market().hold('rv', d.state.core.hold);
+        return { cells: h.count('cells'), ammo: h.count('ammo') };
+      });
+      check(spent.cells === 0 && spent.ammo === 0, `${size.name}: each spent from the hold (${spent.cells} cells, ${spent.ammo} packs left)`);
+      await page.screenshot({ path: join(OUT, `fight-${size.name}-cargo.png`) });
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(500);
+      // (the fight carried on through the menu: the hunter still there and still locked, and the gauge's count new at once)
+      const back = await page.evaluate(() => {
+        const d = window.__universeDebug;
+        const h = d.market().hold('rv', d.state.core.hold);
+        return { lock: d.state.lock?.id ?? null, hunters: d.hunters.bodies.map((b) => b.id), gauge: document.querySelector('.universe-cargo-count')?.textContent ?? '', used: h.used, room: d.state.core.hold };
+      });
+      check(low.lock != null && back.lock === low.lock && back.hunters.includes(back.lock), `${size.name}: the fight carried on through the menu, the hunter ${back.hunters.length ? 'still there' : 'gone'} and ${back.lock === low.lock ? 'still locked' : 'the lock lost'}`);
+      check(back.gauge === `${back.used}/${back.room}`, `${size.name}: the hold's gauge says ${back.gauge} at once after the aids (${back.used} of ${back.room} aboard)`);
+      await page.screenshot({ path: join(OUT, `fight-${size.name}-cell.png`) });
+      // (the hunter put away, so the rest of the check flies in peace)
+      await page.evaluate(() => {
+        const d = window.__universeDebug;
+        d.state.lock = null;
+        for (const b of d.hunters.bodies) b.hit?.(9999);
+      });
+    }
     // the Hangar's Systems tab: the engines at Mk II, one drive coil aboard, so Mk III asks for two and is one short
     if (!BEFORE) {
       await page.evaluate(() => {
@@ -199,8 +290,8 @@ try {
     // docked at the Core's exchange: its Market tab, and its works
     await page.evaluate(() => window.__universeDebug.travel('home'));
     const market = page.locator('.universe-market');
-    // (on a phone the place's panel is tucked behind its chip: shown once the ship's there)
-    // (a phone's software GL flies slower: the waits are long, and what's waited for says when it's there)
+    // (on a tablet the place's panel is tucked behind its chip: shown once the ship's there)
+    // (a tablet's software GL flies slower: the waits are long, and what's waited for says when it's there)
     const home = await until(page, () => window.__universeDebug.state.at === 'home', null, 300000);
     const show = page.getByRole('button', { name: /Show the panel/ });
     if (size.isMobile && (await show.waitFor({ timeout: 60000 }).then(() => true, () => false))) await show.click();
@@ -213,6 +304,24 @@ try {
       await page.screenshot({ path: join(OUT, `market-${size.name}${BEFORE ? '-before' : ''}.png`) });
       const icons = await market.locator('.universe-market-rows .good-icon').count();
       check(icons > 5, `${size.name}: ${icons} goods on the board with their icons`);
+      if (!BEFORE) {
+        // (what the Core's exchange wants: an industry hub's, drive coils and control boards among them; and its order)
+        const wants = await market.locator('.universe-market-wants').innerText().catch(() => '');
+        check(/Pays 1\.25× for/.test(wants) && /drive coils/.test(wants) && /control boards/.test(wants), `${size.name}: the exchange says what it wants: ${wants.replace(/\s+/g, ' ')}`);
+        const tagged = await market.locator('.universe-market-rows li em[data-wanted]').count();
+        check(tagged > 0, `${size.name}: ${tagged} goods on the board tagged as wanted here`);
+        const order = market.locator('.universe-market-jobs li[data-order]');
+        const said = (await order.innerText().catch(() => '')).replace(/\s+/g, ' ');
+        check(/Wanted here: \d+ (drive coils|control boards)/.test(said) && /no deposit/.test(said), `${size.name}: the exchange's order: ${said}`);
+        if (said) {
+          await order.scrollIntoViewIfNeeded();
+          await page.waitForTimeout(300);
+          await page.screenshot({ path: join(OUT, `order-${size.name}.png`) });
+        }
+        await market.locator('.universe-market-wants').scrollIntoViewIfNeeded();
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: join(OUT, `wants-${size.name}.png`) });
+      }
       if (!BEFORE) {
         const works = market.locator('.universe-market-works');
         await works.scrollIntoViewIfNeeded();
@@ -237,6 +346,56 @@ try {
           return parts.length > 3 ? Number(parts[3]) : 1;
         });
         check(alpha === 1, `${size.name}: the market's panel has an opaque ground (alpha ${alpha})`);
+        // (all of a kind at once, trade.js's sellKind: the raw ore sold in one press, the rest left; then
+        // the same with a delivery taken on for some of it, which stays aboard)
+        await page.evaluate(() => {
+          const d = window.__universeDebug;
+          const h = d.market().hold('rv', d.state.core.hold);
+          h.add('titanium', 3, { sector: [4, 0, 2], pocket: null });
+          h.add('ice', 2, { sector: [5, 1, 0], pocket: null });
+        });
+        const kinds = market.locator('.universe-market-kinds');
+        const raw = kinds.locator('button[data-kind="raw"]');
+        await raw.waitFor({ timeout: 5000 }).catch(() => {});
+        const label = (await raw.innerText().catch(() => '')).trim();
+        const was = await page.evaluate(() => {
+          const d = window.__universeDebug;
+          const h = d.market().hold('rv', d.state.core.hold);
+          return { iron: h.count('iron'), titanium: h.count('titanium'), ice: h.count('ice'), alloys: h.count('alloys'), credits: d.economy.credits };
+        });
+        const units = was.iron + was.titanium + was.ice;
+        // (the HUD's hold gauge and the Market's head say the same count: the gauge follows the hold, scene.js's followHold)
+        const counts = () => page.evaluate(() => ({ gauge: document.querySelector('.universe-cargo-count')?.textContent?.trim() ?? '', market: document.querySelector('.universe-market-head')?.textContent?.match(/Hold (\d+) \/ (\d+)/)?.slice(1).join('/') ?? '' }));
+        const agreeBefore = await counts();
+        check(agreeBefore.gauge !== '' && agreeBefore.gauge === agreeBefore.market, `${size.name}: the gauge and the Market agree, ${agreeBefore.gauge} and ${agreeBefore.market}`);
+        check(label === `Sell all raw · ${units}`, `${size.name}: a chip sells all the raw goods aboard: “${label}”`);
+        await kinds.scrollIntoViewIfNeeded().catch(() => {});
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: join(OUT, `kinds-${size.name}.png`) });
+        await raw.click();
+        await page.waitForTimeout(300);
+        const sold = await page.evaluate(() => {
+          const d = window.__universeDebug;
+          const h = d.market().hold('rv', d.state.core.hold);
+          return { iron: h.count('iron'), titanium: h.count('titanium'), ice: h.count('ice'), alloys: h.count('alloys'), credits: d.economy.credits, said: document.querySelector('.universe-market [role="status"]')?.textContent ?? '' };
+        });
+        check(sold.iron + sold.titanium + sold.ice === 0 && sold.alloys === was.alloys, `${size.name}: one press sold all ${units} raw units and left the alloys: ${sold.said}`);
+        check(new RegExp(`^Sold ${units} units for [\\d,]+`).test(sold.said), `${size.name}: it says how many and for what`);
+        const paid = Number((sold.said.match(/for ([\d,]+)/)?.[1] ?? '').replace(/,/g, ''));
+        check(paid > 0 && sold.credits - was.credits === paid, `${size.name}: the wallet rose by what it said, ${sold.credits - was.credits} credits`);
+        const agreeAfter = await counts();
+        check(agreeAfter.gauge === agreeAfter.market && agreeAfter.gauge !== agreeBefore.gauge, `${size.name}: after the press the gauge followed the sale at once, ${agreeAfter.gauge} and the Market ${agreeAfter.market}`);
+        // (what the press did, said where it's seen: pinned at the foot of the panel's view, on top there)
+        const seen = await page.evaluate(() => {
+          const el = document.querySelector('.universe-market [role="status"]');
+          const r = el?.getBoundingClientRect();
+          if (!r || !r.height) return false;
+          const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return r.top >= 0 && r.bottom <= window.innerHeight && Boolean(top && el.contains(top));
+        });
+        check(seen, `${size.name}: the line it says is in view, not under the fold`);
+        check((await kinds.locator('button[data-kind="raw"]').count()) === 0, `${size.name}: the raw chip gone with the raw goods`);
+        await page.screenshot({ path: join(OUT, `kinds-${size.name}-sold.png`) });
       }
     }
     // a galaxy port's works: Tatooine's, a frontier post (trade.js's galaxyPort), the hold carried in from the map
@@ -245,7 +404,7 @@ try {
       // (the hold saved, then the galaxy loaded afresh: the map's scene let go of, as a visitor's jump there does)
       await page.evaluate(() => window.__universeDebug.market().flush());
       await page.waitForTimeout(1500);
-      await page.goto(`${base}/?quality=low&universe=on#/galaxy/tatooine`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+      await page.goto(`${base}/?quality=low#/galaxy/tatooine`, { waitUntil: 'domcontentloaded', timeout: 180000 });
       const ready = await until(page, () => window.__galaxyDebug?.state?.ship && window.__galaxyDebug.state.space?.goals, null, 600000);
       check(ready, `${size.name}: the galaxy's Tatooine is up`);
       if (ready) {

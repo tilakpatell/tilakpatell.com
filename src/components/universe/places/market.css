@@ -34,3 +34,13 @@
    flight HUD (the hold's gauge) and the ship behind never read through the goods and the works. The
    panel's own glass (universe.css's .universe-panel, var(--glass)) comes from --nav-bg, itself see-through */
 .universe-panel:has(.universe-market):not([data-tucked]) { background: linear-gradient(var(--glass), var(--glass)), #04060c; }
+/* (what this station wants, under the head: pays PRICE.need for each; and a row it wants, tagged) */
+.universe-market-wants { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin: 0.6rem 0 0; color: var(--muted); font-size: 0.75rem; }
+.universe-market-want { display: inline-flex; align-items: center; gap: 0.2rem; padding: 0.1rem 0.45rem 0.1rem 0.25rem; border: 1px solid color-mix(in srgb, var(--c, var(--accent)) 55%, transparent); border-radius: 999px; color: var(--text); }
+.universe-market-name em[data-wanted] { color: var(--hud-good, #7af0a0); }
+.universe-market-story { flex-basis: 100%; order: 2; color: var(--muted); font-size: 0.7rem; font-style: italic; }
+.universe-market-jobs li[data-order] > span { color: var(--text); }
+.universe-market-jobs li[data-order] .good-icon { display: inline-block; vertical-align: -3px; }
+.universe-market-kinds { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.6rem 0 0; }
+.universe-market-kinds .chip { border-color: color-mix(in srgb, var(--c, var(--accent)) 60%, transparent); }
+.universe-market-said[data-said] { position: sticky; bottom: 3.25rem; /* (above the panel’s exits, universe.css’s .universe-exits, pinned at its foot) */ z-index: 1; margin-inline: -0.25rem; padding: 0.45rem 0.6rem; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius: 0.5rem; background: linear-gradient(var(--glass), var(--glass)), #04060c; color: var(--text); }

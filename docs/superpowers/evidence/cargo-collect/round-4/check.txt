@@ -1,0 +1,18 @@
+ok   parked by a rock of E:1,0:w20073 (11.7 across), low: 316.7 ms a frame, 32 draws, 71228 triangles with nothing loose
+ok   E's prompt there: mine · Deselu Belt
+ok   E broke 1 loose at the rock's face, and nothing went straight into the hold
+ok   with 1 loose: 333.3 ms a frame, 35 draws (cargo's own: 3)
+ok   the tractor drew it in: hold 0 → 1, the gauge “HOLD 1/16 +1 titanium K Jettison”
+ok   its sounds played: {"loose":1,"tractor":1,"aboard":1}
+ok   three hits on the rock broke 1 loose: “Ore: 1 iron ore.”
+ok   with the sound off, a break played nothing (loose cues 1 → 1)
+ok   a ship shot down shed 1
+ok   a pad's X mined the lone rock, and the prompt says X while the pad's in use
+ok   a lone rock (31 across): “mine · Dealiaselo”, 1 broke loose
+ok   full: the gauge “HOLD 16/16 Hold full K Jettison”
+ok   K jettisoned 15 (the gauge's chip was up): “Jettisoned 15 scrap: it drifts behind you. Fly back through it to take it again.”
+ok   the jettisoned pieces weren't taken straight back (17 loose)
+ok   flown away and back through them, the jettisoned 15 were gathered again
+ok   a mined-out moon (E:1,0:256:4:4): “salvage · Dinaethi V’s workings”, 4 broke loose
+ok   on a touch screen, a tap on the prompt mined: 1 loose
+ok   on a touch screen, the gauge's Jettison chip (71×44) dumped a lot: hold 3 → 0

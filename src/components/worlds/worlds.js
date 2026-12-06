@@ -1,7 +1,6 @@
 import { UNIVERSES } from '../universe/universes';
 import { classicPathFor, homeView, readStart, universePathFor } from '../../lib/view';
 import { WORDS } from '../../lib/words';
-import { handheld } from '../../lib/handheld';
 
 // The hidden worlds, one per fandom, each a page of its own (the universes
 // on the map that have one, and the pages inside them: Star Wars has the
@@ -18,19 +17,19 @@ export const WORLD_MB = {
   '/caribbean': 16, // Dead Man's Tide's ships and sea creatures
   '/invincible': 17, // the three HD figures and the city's three skies, the street furniture and tenements (the Downtown City MegaKit's two tenements, its props and the Street Pack: 3.2 MB, 2026-10-22) and the seven cars, each at two levels (2.5 MB, 2026-12-05), and the walls' bays baked from the MegaKit (0.6 MB, 2026-12-05), and the parks' and the streets' trees, bushes, flowers, grass and rocks (the Stylized Nature MegaKit's five files: 1.9 MB, 2026-12-05), the suburb's yards in the same files and its path stones (0.5 MB, 2026-12-05), and its houses (the Downtown City MegaKit's brick, doors and slate: 2.1 MB, 2026-12-05), and the streets' ground floors (its metal and trim shopfronts and entrance steps: 1.2 MB, 2026-12-05), and the nearest buildings' cornices (0.6 MB, 2026-12-05), and the river's bridges (the Street Pack's road tiles: 0.2 MB, 2026-12-05)
   '/hogwarts': 35, // the install's pack as built: Lane D's 21.2 MB (the Middle-earth figures standing in for the castle's people until Lane B's land, 8.6; the physics' wasm the broom and the knockables bring, 6.4; the page) and the grounds' (the castle's three scans and the ground's four, 2.9, the weather's sheets; the MegaKit's grounds files were already in it); Lane G measures it from a walk; and the models as a visit on high fetches them (the grounds' hut, Willow, greenhouses, stones, boathouse, boats, station, Express and towers, 10.2, each when first come near; the Great Hall's, 1.6); the `hq` cuts are ultra's alone
-  '/cybertron': 38, // Iacon at war's robots, Metroplex and the city's kit (the world at the top), and below it Roll out's cast, scanned ground, rocks and sky, the statues, and Optimus's transformation; and Rapier (1.7 MB) for Iacon's loose crates, on a computer that loads it (never a phone)
+  '/cybertron': 28, // measured (scripts/cybertron-cost.mjs, 2026-12-06): 16.6 MB by the first frame in Iacon on a computer with a graphics chip (11.4 MB the world's models, the rest the page under it), 28.1 MB once all four areas have been seen, Rapier's 1.7 MB for the loose crates in it; a tablet or a weaker computer takes the lighter cuts, 9.2 MB and 17.7 MB
   '/avengers': 13, // the walkable compound's sky, scanned ground and trees, Spider-Man and the people from Sketchfab (each building's game more as you go in); and Rapier (1.7 MB) for the lawn's props, on a computer that loads it (never a phone)
   '/c-137': 18, // about: the Smiths' street, the house, the school and Blips and Chitz, the Smiths and the cruiser; Portal panic's cast; the Citadel inside, its cast, the Council and the crowd's light copies (partly added up from the files); the town round the street, 2.3 more (Quaternius's street lights, signs, flowers, bushes and rocks, the bronze Reverse Giraffe, and the principal, a Meeseeks, a Gromflomite and a policeman walking it). Mortytown is about 11 more, fetched when the lift goes down
   '/albuquerque': 22, // the town's buildings, cars, the RV and the cast, and Metherria's cast and lab; and Rapier (1.7 MB) for the street's props, on a computer that loads it (never a phone)
   '/scranton': 5, // the office cast and set (the walkable office and the one from above share them)
   '/galaxy': 19, // (17 until the 2017 cast, phase 2: Hoth's models at a phone's level went from 18.1 to 19.3 MB with its troopers', pilots', droids' and tauntauns' light cuts and their packs, galaxy-check's measure; 10 until the 2017 heroes: a world with Luke and Vader adds their light cuts and the game's clip packs, 7 MB at mid, measured on Hoth when the light cuts carried 1024 maps; at 512 they are 0.6 and 0.7 MB, so the true figure is lower and 17 holds; at high their plain files, 1.9 and 2.4 MB) drawn in code (its planets, most of its ships), but for the big ships, the Death Star and its trench, Slave I and the Falcon; and down on a world, its models (its people, walkers, landmarks: a few MB a world); and Rapier (1.7 MB) for the loose crates by a site's stacks, on a computer that loads it (never a phone)
-  '/deathstar': 1, // drawn in code, but for the X-wing (a third of an MB)
+  '/deathstar': 2, // drawn in code, but for the X-wing (a third of an MB) and the trench run's TIEs, the game's TIE fighter and TIE Advanced (1.2 MB on a desktop, a thirtieth of that on the low tier's far copies)
   // planet flight: begin (scripts/flight-island.mjs removes this block)
   // the ground is made in a worker from the planet's seed and wears the galaxy's scans (a few at a planet, under 2 MB); Coruscant adds its film-made Senate, Temple and tower (2.2 MB);
   // the POIs' buildings and the kit clutter round where it starts add the heaviest planet's 16.8 MB at mid (Naboo, its AAT, MTT, N-1 and droidekas
   // the game's own, natively, at their light cut since lane V; Middle-earth 11.2, Geonosis 10.8, Mustafar 7.8, Yavin 7.5, Lothal 7.4, Tatooine 5.9,
-  // the rest 5.2 or less, an Expanse planet 1.5 at most: expanse/flight/landmarkFiles.test.js)
-  '/fly': 22,
+  // the rest 5.2 or less, an Expanse planet 1.5 at most: expanse/flight/landmarkFiles.test.js); and its wonders' models, 2.4 MB if a planet had all five (expanse/flight/wonderModels.js)
+  '/fly': 24,
   // planet flight: end
   '/deathstar/inside': 6, // aboard the station: the first room's kit and textures at phone size, and the cast it starts with (people, guns, the borrowed clips) (3.8 MB measured 2026-10-21 at a phone's mid, lane C3, the cast on the game's bodies: 2.7 before; a Rebel's story start, the Falcon's crew on the heroes' light cuts, fetches 16.7 MB of models where it was 5.4, past this row's first room)
   '/middle-earth/road': 27, // the Road ridden end to end on high, every file once: 26.1 MB, the boot 7.1 (lab/road/measure-ride.mjs, 2026-10-25)
@@ -68,14 +67,5 @@ export const flownAt = (pathname) => Boolean(worldAt(pathname)) || pathname === 
 // a world is in neither): "Universe map", back to this world's place on the
 // map, or "Classic site", to the pages, for one who reads the site as pages. For a
 // world's HUD Menu (runtime/hud's Menu takes it as it is).
-// (a phone's is always the pages. Asked safely: a page with no address to
-// read, as under a test's stand-in window, is no phone)
-const onPhone = () => {
-  try {
-    return handheld();
-  } catch {
-    return false;
-  }
-};
-export const wayOut = (pathname, start = readStart(), phone = onPhone()) =>
-  homeView(start, phone) === 'classic' ? { label: WORDS.classicSite, to: classicPathFor(pathname) } : { label: WORDS.universeMap, to: universePathFor(pathname) };
+export const wayOut = (pathname, start = readStart()) =>
+  homeView(start) === 'classic' ? { label: WORDS.classicSite, to: classicPathFor(pathname) } : { label: WORDS.universeMap, to: universePathFor(pathname) };

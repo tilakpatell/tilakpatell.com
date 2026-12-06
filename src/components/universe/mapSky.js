@@ -58,6 +58,9 @@ const EASE = 3; // the vantage's, a second
 const WAIT = 12; // frames a jump waits on the gas before it is finished at once
 const STAR_WAIT = 90; // and on the stars of where it comes out (the page lets the tunnel go after two and a half seconds whatever)
 
+// how deep the band's dark is (./sky/index.js's setDeep): 0, the galaxy's own
+export const SKY_DEEP = 0;
+
 const away = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 export function createMapSky(parent, { renderer = null, small = false, level = null, post, prepFrame = () => Promise.resolve(), at = [0, 0, 0], lead = null }) {
@@ -67,13 +70,10 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
   const gas = createGasPass({ renderer, small, level });
   const stars = createStarField({ small, level, ask: lead });
   const galaxies = createGalaxyField({ small, level });
-  // (and deep: the galaxy's faint glow between taken toward black, its star
-  // clouds kept, so it reads as space, not a lit grey; measured at the far
-  // rim, the sky's middle grey 67 of 255 before: the map's lens, PR #1311)
-  // (and past that, the whole sky dimmed to under half: the
-  // universe is a dark place, its nebulae and its suns the light in it,
-  // the owner's ask)
-  band.setDeep(2);
+  // (as the galaxy draws it: its faint glow between and its warmth kept, not
+  // taken toward black and dimmed, so the band looks as the Star Wars
+  // galaxy's own sky does; the owner's ask, 2026-12-06, over PR #1311's deep)
+  band.setDeep(SKY_DEEP);
   sky.group.add(band.mesh);
   sky.group.add(galaxies.mesh);
   sky.group.add(stars.points);

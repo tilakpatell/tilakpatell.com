@@ -24,6 +24,7 @@ import * as THREE from 'three';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import { attribute, cos, cross, dot, float, normalLocal, sin, uniform } from 'three/tsl';
 import { onPosition } from '../../../lib/three/hookNodes';
+import { creased, grain } from '../../../lib/three/grain';
 import { createPlacedRocks } from './rocksPlaced';
 
 const MAX_SOLIDS = 60;
@@ -102,7 +103,7 @@ function rockGeometry(seed, detail, chunky) {
   const mean = sum / pos.count;
   geo.scale(1 / mean, 1 / mean, 1 / mean);
   geo.computeBoundingSphere();
-  return geo;
+  return creased(geo);
 }
 
 // A rock material that turns each instance before three instances it:
@@ -202,8 +203,8 @@ export function createRocks({ kind = 'field', at = [0, 0, 0], count = 400, seed 
   const variants = small ? 3 : 5;
   const detail = small ? 1 : 2;
   const uTime = uniform(0);
-  const rockMat = spinning(new MeshStandardNodeMaterial({ color: '#ffffff', roughness: 0.94, metalness: 0.04, flatShading: true }), uTime);
-  const hotMat = spinning(new MeshStandardNodeMaterial({ color: '#2a1a12', roughness: 0.8, metalness: 0, emissive: new THREE.Color('#ff9a3a'), emissiveIntensity: 3, flatShading: true }), uTime);
+  const rockMat = spinning(grain(new MeshStandardNodeMaterial({ color: '#ffffff', roughness: 0.94, metalness: 0.04 }), 'stone', { tier: small ? 'low' : 'high' }), uTime);
+  const hotMat = spinning(new MeshStandardNodeMaterial({ color: '#2a1a12', roughness: 0.8, metalness: 0, emissive: new THREE.Color('#ff9a3a'), emissiveIntensity: 3 }), uTime);
   made.push(rockMat, hotMat);
   const palette = (PALETTES[kind] ?? PALETTES.field).map((c) => new THREE.Color(c));
 

@@ -1,5 +1,5 @@
 // Barad-dûr in the Mordor background (scenes/middleearth.js): the tower
-// (./baradDur.js) as one faceted mesh, lit by the Eye between its horns, by
+// (./baradDur.js) as one mesh, its edges creased, lit by the Eye between its horns, by
 // Mount Doom’s fire low from the left and by the ash sky over the plain’s
 // embers; and the Eye itself, sprites painted once (./sauronEye.js) that
 // flicker by their scale and opacity and never repaint.
@@ -14,6 +14,7 @@
 // The sprites and the tower draw between the backdrop’s two passes, so the
 // near ridges stand in front of its foot (see middleearth.js).
 
+import { creased } from '../../../lib/three/grain';
 import { buildBaradDur, HEAT_MAX } from './baradDur';
 import { paintEye } from './sauronEye';
 
@@ -83,7 +84,11 @@ export function baradDurView(k) {
   // the whole tower on a strong computer, about half its spikes and ribs
   // on anything else
   const t0 = performance.now();
-  const { geometry, eyeAt } = buildBaradDur(THREE, { detail: k.tier === 'high' ? 1 : 0.5 });
+  const built = buildBaradDur(THREE, { detail: k.tier === 'high' ? 1 : 0.5 });
+  const { eyeAt } = built;
+  // its faces’ own normals shared where they turn gently, sharp at its edges
+  // (scaled up for it: creasing knows a shared corner to the hundredth)
+  const geometry = creased(built.geometry.scale(1000, 1000, 1000)).scale(0.001, 0.001, 0.001);
   const buildMs = performance.now() - t0;
 
   const glowData = new Uint16Array(GW * GH * 4);
@@ -93,7 +98,6 @@ export function baradDurView(k) {
   glow.colorSpace = THREE.LinearSRGBColorSpace;
   const stone = new THREE.MeshStandardMaterial({
     vertexColors: true,
-    flatShading: true,
     roughness: 0.6,
     metalness: 0.3,
     emissive: 0xffffff,

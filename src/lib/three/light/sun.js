@@ -184,10 +184,20 @@ async function sunCSM() {
       }
     }
 
-    // the cascades' maps freed too (CSMShadowNode.dispose only detaches its lights)
-    dispose() {
+    // the cascades' maps freed too (CSMShadowNode.dispose only detaches its
+    // lights), with the sun: castCascades' and createSun's own dispose.
+    // Not in dispose() itself, which three calls on a light's shadow node
+    // whenever a material is built while the light casts no shadow
+    // (AnalyticLightNode.setup: a door into a zone, the scene's warm-up
+    // with the shadow off, the quality stepping down). The shaders built
+    // before still list the cascades' shadow nodes, and one drawn after
+    // that, before any had been built again, read a map that was gone:
+    // "Cannot read properties of null (reading 'depthTexture')" in
+    // ShadowNode.updateShadow, and the runtime failed the world (Scarif,
+    // once in four loads with its level streaming in, 2026-12-06).
+    free() {
       for (const n of this._shadowNodes) n.dispose();
-      super.dispose();
+      this.dispose();
     }
 
     updateFrustums() {
@@ -338,7 +348,7 @@ export async function castCascades(light, entry, { tier = 'high', filter = null,
       }
     },
     dispose() {
-      csm.dispose();
+      csm.free();
       if (light.shadow.shadowNode === csm) light.shadow.shadowNode = null;
     },
   };
@@ -420,7 +430,7 @@ export async function createSun(entry, { tier = 'high', rays = false, filter = n
       raysLight.updateMatrixWorld();
     },
     dispose() {
-      csm?.dispose();
+      csm?.free();
       light.removeFromParent();
       light.target.removeFromParent();
       light.dispose();

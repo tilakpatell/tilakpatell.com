@@ -15,7 +15,10 @@
 // the fires and the explosions, and only those.
 //
 // Drag to turn it. `side` (autobot or decepticon) is the energon's colour,
-// and how much of the planet is burning; changing it cross-fades.
+// and how much of the planet is burning; changing it cross-fades. `state`
+// ({ war, cities, energon }: ./campaign.js's planetOf) is the planet as this
+// visitor has left it: how fierce the fires are, and how bright the cities
+// and the energon, each eased to as a mission ends.
 //
 // A lib/three/useScene scene: create(canvas, ctx) → { resize, render, update, dispose }.
 
@@ -33,6 +36,7 @@ import { SIDES, cybertronSkin } from './skin';
 import { createWar, warZones } from './war';
 
 const MAPS = '/textures/universe/';
+const SHARP = 700; // device pixels across the planet's box, past which the 2K maps are fetched
 const SUN = new THREE.Vector3(-0.82, 0.34, 0.3).normalize();
 const HAZE = new THREE.Color(0x5cc8f0); // the air's own colour, before the energon tints it
 
@@ -162,6 +166,16 @@ function makeEnvironment(renderer) {
   return env;
 }
 
+// what the planet is heading for: the side's colour, and the visitor's war
+// (the side's own, where the page gives none)
+const wanted = (side, state) => {
+  const s = SIDES[side] ?? SIDES.autobot;
+  return { energon: s.energon, war: state?.war ?? s.war, cities: state?.cities ?? 1, glow: state?.energon ?? 1 };
+};
+const ENERGON = 1.8; // the skin's own levels, which the state scales
+const FIRE = 2.2;
+const CITY = 1.6;
+
 // a map, or null if it can't be had (lib/three/textures shares it by URL)
 const fetchMap = (url, color, renderer) => loadTexture(url, { renderer, color }).catch(() => null);
 
@@ -176,10 +190,16 @@ export async function create(canvas, ctx) {
   camera.position.set(0, 0, 5.4);
 
   const small = tier === 'low';
+  // the maps, by the pixels they will cover: half a map is in sight at once,
+  // so the 2K set (2.2 MB) earns its bytes only on a box past SHARP device
+  // pixels across; under that the 1K set (0.7 MB) has a texel a pixel, and
+  // the plating carries on in the shader either way (./skin.js)
+  const across = (ctx.el?.clientWidth || 0) * Math.min(2, (typeof window !== 'undefined' && window.devicePixelRatio) || 1);
+  const sm = small || across <= SHARP ? '-sm' : '';
   const [albedo, normalMap, glow] = await Promise.all([
-    fetchMap(`${MAPS}transformers${small ? '-sm' : ''}.webp`, true, renderer),
-    fetchMap(`${MAPS}transformers-normal.webp`, false, renderer),
-    fetchMap(`${MAPS}transformers-glow.webp`, false, renderer),
+    fetchMap(`${MAPS}transformers${sm}.webp`, true, renderer),
+    fetchMap(`${MAPS}transformers-normal${sm}.webp`, false, renderer),
+    fetchMap(`${MAPS}transformers-glow${sm}.webp`, false, renderer),
   ]);
 
   const noise = new THREE.DataTexture(noiseAtlas(256, 1984), 256, 256, THREE.RGBAFormat);
@@ -258,7 +278,7 @@ export async function create(canvas, ctx) {
   scene.add(sun, fill, kick, new THREE.AmbientLight(0x22324a, 0.35));
 
   // the planet
-  const from = SIDES[ctx.side] ?? SIDES.autobot;
+  const from = wanted(ctx.side, ctx.state);
   const tilt = new THREE.Group();
   tilt.rotation.set(0.38, 0, -0.18);
   scene.add(tilt);
@@ -274,7 +294,7 @@ export async function create(canvas, ctx) {
   const skin = glow && albedo ? cybertronSkin(mat, { glow, sun: SUN }) : null;
   if (skin) {
     skin.uEnergon.value.copy(from.energon);
-    skin.uLevels.value.y = 2.2 * from.war;
+    skin.uLevels.value.set(ENERGON * from.glow, FIRE * from.war, CITY * from.cities, 1);
   }
   const planet = new THREE.Mesh(new THREE.SphereGeometry(1, small ? 96 : 192, small ? 64 : 128), mat);
   tilt.add(planet);
@@ -329,6 +349,7 @@ export async function create(canvas, ctx) {
   ringTilt.rotation.set(0.5, 0, 0.32);
   scene.add(ringTilt);
   const DEBRIS = small ? 500 : 1400;
+  // faceted: torn scraps of hull, sharp-edged specks at this distance
   const debris = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: 0x8a909a, metalness: 0.9, roughness: 0.35 }), DEBRIS);
   {
     const m = new THREE.Matrix4();
@@ -426,7 +447,7 @@ export async function create(canvas, ctx) {
   let visible = true;
   let clock = 0;
   const idle = ctx.reduced ? 0 : 0.035;
-  const war = { value: from.war };
+  const war = { value: from.war, cities: from.cities, glow: from.glow };
   const tmp = new THREE.Vector3();
 
   return {
@@ -444,8 +465,8 @@ export async function create(canvas, ctx) {
     setVisible(on) {
       visible = on;
     },
-    update({ side }) {
-      want = SIDES[side] ?? SIDES.autobot;
+    update({ side, state }) {
+      want = wanted(side, state);
     },
     render(ms, now) {
       if (stage.lost) return false;
@@ -454,22 +475,24 @@ export async function create(canvas, ctx) {
       // the side's colours, eased across
       const k = Math.min(1, dt * 2.5);
       war.value += (want.war - war.value) * k;
+      war.cities += (want.cities - war.cities) * k;
+      war.glow += (want.glow - war.glow) * k;
       if (skin) {
         skin.uEnergon.value.lerp(want.energon, k);
-        skin.uLevels.value.y = 2.2 * war.value;
+        skin.uLevels.value.set(ENERGON * war.glow, FIRE * war.value, CITY * war.cities, 1);
         skin.uTime.value = clock;
       }
       airColor.copy(skin ? skin.uEnergon.value : want.energon).lerp(HAZE, 0.7);
       bridgeGlow.color.copy(skin ? skin.uEnergon.value : want.energon).multiplyScalar(2.2);
       portalU.uColor.value.copy(bridgeGlow.color).multiplyScalar(0.5);
-      const settling = Math.abs(want.war - war.value) > 0.004;
+      const settling = Math.abs(want.war - war.value) > 0.004 || Math.abs(want.cities - war.cities) > 0.004 || Math.abs(want.glow - war.glow) > 0.004;
       // a flick of the wrist coasts down to the planet's own slow turn
       if (!drag) {
         vel += (idle - vel) * Math.min(1, dt * 1.2);
         spin += vel * dt;
       }
       planet.rotation.y = spin;
-      battle.update(clock, camera, war.value);
+      battle.update(clock, camera, Math.min(1, war.value)); // (war.js's level is 0…1: past it, the fires on the plating carry it)
       for (const m of moons) {
         const a = m.phase + clock * m.speed;
         m.mesh.position.set(Math.cos(a) * m.orbit, Math.sin(a) * m.orbit * Math.sin(m.incl), Math.sin(a) * m.orbit * Math.cos(m.incl));
