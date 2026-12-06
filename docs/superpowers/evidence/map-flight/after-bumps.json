@@ -1,0 +1,116 @@
+{
+  "fps": 60,
+  "turn": {
+    "riseS": 0.26666666666666666,
+    "steadyDegS": 114.57741730431522,
+    "overshootDeg": 2.7208424407789695,
+    "stillS": 0.06666666666666667
+  },
+  "turnBoost": {
+    "speed": 21.270393839229655,
+    "steadyDegS": 68.75468416441939
+  },
+  "pitch": {
+    "steadyDegS": 120.12121651721141,
+    "overshootDeg": 3.551742694574356,
+    "stillS": 0.08333333333333333
+  },
+  "roll": {
+    "riseS": 0.2333333333333333,
+    "steadyDegS": 194.8056503444799,
+    "overshootDeg": 7.069936163703238,
+    "levelFrom45S": 0.966666666666668
+  },
+  "tap": {
+    "degFor100ms": 0.9537363221503385
+  },
+  "speed": {
+    "toCruiseS": 0.8333333333333343,
+    "toBoostS": 0.08333333333333333,
+    "coastFromCruiseS": 0.2833333333333333,
+    "brakeFromCruiseS": 0.06666666666666667,
+    "brakeFromBoostS": 1.9333333333333313,
+    "boostSpeed": 21.270393839229655
+  },
+  "camera": {
+    "follow": 6.5,
+    "steadyLagDeg": 18.597999105840913,
+    "inLineS": 0.4833333333333333
+  },
+  "wall": {
+    "at60": 39.154122009337925,
+    "atThis": 39.154122009337925,
+    "share": 1
+  },
+  "bump": {
+    "20deg": {
+      "bumps": 1,
+      "againstS": 0.02,
+      "endSpeed": 3.3,
+      "crash": false
+    },
+    "45deg": {
+      "bumps": 1,
+      "againstS": 0.02,
+      "endSpeed": 3.3,
+      "crash": false
+    },
+    "70deg": {
+      "bumps": 1,
+      "againstS": 0.52,
+      "endSpeed": 1.5,
+      "crash": false
+    }
+  },
+  "bumpRock": {
+    "20deg": {
+      "bumps": 1,
+      "againstS": 0.02,
+      "endSpeed": 3.3,
+      "crash": false
+    },
+    "45deg": {
+      "bumps": 1,
+      "againstS": 0.02,
+      "endSpeed": 3.3,
+      "crash": false
+    },
+    "70deg": {
+      "bumps": 1,
+      "againstS": 0.47,
+      "endSpeed": 1.5,
+      "crash": false
+    }
+  },
+  "bumpHull": {
+    "20deg": {
+      "bumps": 1,
+      "againstS": 0.05,
+      "endSpeed": 3.3,
+      "crash": false
+    },
+    "45deg": {
+      "bumps": 1,
+      "againstS": 0.07,
+      "endSpeed": 3.3,
+      "crash": false
+    },
+    "70deg": {
+      "bumps": 1,
+      "againstS": 2.88,
+      "endSpeed": 1.5,
+      "crash": false
+    }
+  },
+  "belt": {
+    "crossings": 300,
+    "crossed": 299,
+    "glancesMedian": 0,
+    "glancesP90": 1,
+    "glancesMost": 2,
+    "glancesMean": 0.21,
+    "brokeMean": 0.02,
+    "speedOutMedian": 3.3,
+    "speedOutLeast": 3.3
+  }
+}

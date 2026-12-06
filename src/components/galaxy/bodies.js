@@ -51,7 +51,8 @@ export const FAMILIES = {
   city: { slots: ['steel', 'brown', 'dark', 'plaza', 'warm', 'white'], params: ['lights', 'grid', 'districts', 'plazas'] },
   lava: { slots: ['crust', 'ash', 'hot', 'lava', 'ember'], params: ['rivers', 'lakes', 'glow', 'pulse'] },
   gas: { slots: ['band1', 'band2', 'band3', 'band4', 'band5', 'storm'], params: ['bands', 'turb', 'flow', 'fine', 'stormSize', 'stormLat', 'stormLon'] },
-  moon: { slots: ['base', 'dark', 'bright', 'crack'], params: ['craters', 'maria', 'cracks'] },
+  // (size, rays, bands, tint, albedo: a generated world's own face, lib/space/planetLook.js; 0 on every canon moon)
+  moon: { slots: ['base', 'dark', 'bright', 'crack'], params: ['craters', 'maria', 'cracks', 'size', 'rays', 'bands', 'tint', 'albedo'] },
 };
 
 // atmo: { color, top (shell radius, in radii), falloff, density, glow (toward the sun), sunset }

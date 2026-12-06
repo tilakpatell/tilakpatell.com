@@ -20,6 +20,8 @@
 // `input.tune`) come in through the agility as ever: the stop is a share of
 // each turn's own easing, so a quicker ship stops quicker too.
 
+import { NOSE, fromAngles, rotate, toAngles, turnToward } from './orient';
+
 export const HANDLING = {
   stop: 3.5, // all of the assist: a turn coming to rest is braked by this many times its easing, radians a second, a second
   grip: [0.35, 8], // a second the slide's swung onto the nose at: with none of the assist, and with all of it but a breath (and at once with all of it)
@@ -124,14 +126,20 @@ export const catchUp = (ms, wallMs) => (ms > 0 && wallMs > ms ? Math.min(wallMs,
 //   the nose is turned along the face and a little out from it, and goes on
 //   at the share of its speed that was along it, less a scrape.
 // - Steeper, it bounces back off it, as it always did (what it had into it,
-//   the other way and smaller).
+//   the other way and smaller), unless it came in softer than GLANCE.soft:
+//   then it's pressed against it from the first.
 // - Still pressed against it after that (`pressed`: the throttle held into
 //   it), the face works the nose round along it, GLANCE.press radians a
 //   second (`dt`), so it scrapes off it rather than sticking; dead on, there's
 //   no way along it, and it stays till the pilot turns.
 // Returns { to, turn, speed }: the way the nose is turned to (null: left as
 // it is), as far as `turn` radians, and the speed along the nose after.
-export const GLANCE = { most: (50 * Math.PI) / 180, out: 0.08, scrape: 0.12, back: 1.3, press: 2.5 };
+// (`quiet`: a touch closing slower than this is told as no bump at all, the
+// hit law's own quiet (lib/impact.js's 15, at the ship's mass of 50);
+// `soft`: one slower than this doesn't bounce, it's pressed against the face,
+// so a ship nosing back into a face it bounced off settles against it rather
+// than bouncing off it again and again)
+export const GLANCE = { most: (50 * Math.PI) / 180, out: 0.08, scrape: 0.12, back: 1.3, press: 2.5, quiet: 0.3, soft: 1.2 };
 export function glance(f, n, v, { pressed = false, dt = 0 } = {}) {
   const ahead = f[0] * n[0] + f[1] * n[1] + f[2] * n[2]; // (< 0: into it)
   if (ahead >= 0 || v <= 0) return { to: null, turn: 0, speed: v };
@@ -142,6 +150,28 @@ export function glance(f, n, v, { pressed = false, dt = 0 } = {}) {
   const s = Math.sin(GLANCE.out);
   const along = tl < 1e-3 ? null : [t[0] * c + n[0] * s, t[1] * c + n[1] * s, t[2] * c + n[2] * s];
   if (pressed) return { to: along, turn: GLANCE.press * dt, speed: v };
-  if (slant > GLANCE.most || !along) return { to: null, turn: 0, speed: v * (1 - GLANCE.back * ahead * ahead) };
-  return { to: along, turn: Math.PI, speed: v * Math.cos(slant) * (1 - GLANCE.scrape) };
+  if (slant <= GLANCE.most && along) return { to: along, turn: Math.PI, speed: v * Math.cos(slant) * (1 - GLANCE.scrape) };
+  // (steeper, and too soft to bounce: pressed against it from the first)
+  if (-ahead * v < GLANCE.soft) return { to: along, turn: GLANCE.press * dt, speed: v };
+  return { to: null, turn: 0, speed: v * (1 - GLANCE.back * ahead * ahead) };
+}
+
+// A ship (ship.js's) met on `n`, the way out of what it met (a unit vector),
+// put just against it already (where it touches): `glance` applied to it,
+// its nose turned and its speed and slide taken as it says. Returns { ship,
+// into }: the ship after (a new one), and how fast it was closing on it
+// (along its nose and its slide; 0 or less, going away from it). For what
+// the step doesn't meet itself: the rocks (rockHits.js) and the big ships'
+// hulls (lib/combat/keepOut.js).
+export function glanceShip(s, n, { pressed = false, dt = 0 } = {}) {
+  const q = fromAngles(s.heading, s.pitch || 0, s.bank || 0);
+  const f = rotate(q, NOSE);
+  const slip = s.slip ? [...s.slip] : [0, 0, 0];
+  const v = s.speed || 0;
+  const into = -(f[0] * n[0] + f[1] * n[1] + f[2] * n[2]) * v + Math.max(0, -(slip[0] * n[0] + slip[1] * n[1] + slip[2] * n[2]));
+  if (into <= 0) return { ship: s, into };
+  const g = glance(f, n, v, { pressed, dt });
+  const out = { ...s, speed: g.speed, slip: slideOff(slip, n) };
+  if (g.to) Object.assign(out, toAngles(turnToward(q, g.to, g.turn)));
+  return { ship: out, into };
 }
