@@ -177,6 +177,7 @@ export function materialOf(kind, tier = 'mid') {
   }
   if (kind === 'rare') {
     const glow = hot(PALETTE.nebula.hex, 0.45);
+    // faceted: a crystal’s planes, each catching the light on its own
     if (low) return new THREE.MeshStandardMaterial({ color: '#b49cff', vertexColors: true, roughness: 0.15, metalness: 0.1, emissive: glow, flatShading: true });
     return new THREE.MeshPhysicalMaterial({
       color: '#cbbcff',
@@ -190,6 +191,7 @@ export function materialOf(kind, tier = 'mid') {
       iridescenceIOR: 1.7,
       iridescenceThicknessRange: [200, 700],
       envMapIntensity: 1.8,
+      // faceted: a crystal’s planes, as on the low tier
       flatShading: true,
     });
   }

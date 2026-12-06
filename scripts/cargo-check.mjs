@@ -12,8 +12,10 @@
 // taken beside the ones with none. Pictures and a JSON of the numbers in
 // --out (lab/cargo). Exit 1 on any miss.
 //
-//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--quality low|mid] [--before] [--only touch]
+//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--quality low|mid] [--before] [--only touch|grade]
 //
+// --only grade: the ore grades' step alone (the scan's readout and its course to a rich field, the
+// autopilot there, a rich and a lean field's prompt, haul and tag, the course's size on a tablet)
 // --before: on a checkout without the cargo (main's), only the park, its
 // numbers, E's press and its picture: the pictures before.
 import { spawn } from 'node:child_process';
@@ -145,8 +147,136 @@ const frames = (page, n = 40) =>
 const debug = (page, fn, arg) => page.evaluate(fn, arg);
 const hold = (page) => debug(page, () => window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).used);
 
+async function grades() {
+  const { ctx, page } = await open({ width: 1280, height: 800 });
+  // a spot whose nearest graded fields in the scan's reach take in a rich one and a lean one
+  const pick = await debug(page, async () => {
+    const d = window.__universeDebug;
+    const { gradeOf } = await import('/src/components/universe/market/yields.js');
+    const { ORE_SHOWN } = await import('/src/components/universe/explore/scan.js');
+    const reach = d.state.core?.scanReach ?? 10000;
+    const fields = [...d.expanse.sectors().values()].flatMap((sec) => sec.extras?.field ?? []).filter((r) => r.kind === 'field').map((r) => ({ id: r.id, name: r.name, at: r.at, size: r.size, grade: gradeOf('field', r.id) }));
+    const graded = fields.filter((f) => f.grade !== 'common');
+    const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    for (const f of graded) {
+      const seen = graded.filter((g) => far(g.at, f.at) <= reach).sort((a, b) => far(a.at, f.at) - far(b.at, f.at)).slice(0, ORE_SHOWN);
+      const rich = seen.find((g) => g.grade === 'rich');
+      const lean = seen.find((g) => g.grade === 'lean');
+      if (rich && lean) return { at: f.at, size: f.size, rich, lean, fields: fields.length };
+    }
+    return { fields: fields.length, graded: graded.length };
+  });
+  if (!pick.rich) {
+    fail(`no spot with a rich and a lean field in a scan's reach: ${JSON.stringify(pick)}`);
+    await ctx.close();
+    return;
+  }
+  // the scan, from beside the first of them (well off its rocks)
+  await debug(page, (p) => window.__universeDebug.teleport(p.at[0], p.at[1] + p.size * 1.5, p.at[2] + p.size * 1.5, 0, 0), pick);
+  await page.waitForTimeout(2500);
+  await page.keyboard.press('z');
+  const read = await until(page, () => document.querySelector('.survey-ore'), null, 30000);
+  const line = await page.locator('.survey-ore').innerText().catch(() => '');
+  await page.screenshot({ path: join(OUT, 'scan-grades.png') });
+  if (read && line.includes(`${pick.rich.name} · rich`) && line.includes(`${pick.lean.name} · lean`)) pass(`the scan's readout: “${line}”`);
+  else fail(`the scan's readout “${line}”, wanted ${pick.rich.name} · rich and ${pick.lean.name} · lean`);
+  numbers.grades = { scan: line };
+  // the lead: the rich field's course in the readout (a lean one has none), pressed, the autopilot there
+  const lean = await page.locator(`[aria-label="Set course to ${pick.lean.name}, rich ore"]`).count();
+  const course = page.locator(`[aria-label="Set course to ${pick.rich.name}, rich ore"]`);
+  const offered = (await course.count()) === 1 && lean === 0;
+  const from = await debug(page, (f) => { const s = window.__universeDebug.state.ship; return Math.hypot(s.x - f.at[0], s.y - f.at[1], s.z - f.at[2]); }, pick.rich);
+  const t0 = Date.now();
+  if (offered) await course.click();
+  // (under way: the autopilot, a jump or a hop, whichever the trip takes)
+  const went = offered && (await until(page, () => { const st = window.__universeDebug.state; return Boolean(st.auto || st.jump); }, null, 15000));
+  const by = went ? await debug(page, () => (window.__universeDebug.state.jump ? 'a jump' : 'the autopilot')) : 'neither the autopilot nor a jump seen';
+  const came = offered && (await until(page, (f) => { const d = window.__universeDebug; const s = d.state.ship; return !d.state.auto && !d.state.jump && Math.hypot(s.x - f.at[0], s.y - f.at[1], s.z - f.at[2]) < f.size * 1.5; }, pick.rich, 240000));
+  const trip = { from: Math.round(from), seconds: +((Date.now() - t0) / 1000).toFixed(1) };
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: join(OUT, 'lead-arrived.png') });
+  numbers.grades.lead = { offered, by, came, ...trip };
+  if (offered && came) pass(`the readout's course to ${pick.rich.name} (rich; none for ${pick.lean.name}) took the ship there (${by}): ${trip.from} units in ${trip.seconds} s`);
+  else fail(`the lead to ${pick.rich.id}: ${JSON.stringify(numbers.grades.lead)}`);
+  await page.locator('[aria-label="Dismiss survey"]').click().catch(() => {});
+  for (const f of [pick.rich, pick.lean]) {
+    await debug(page, async (f) => {
+      const d = window.__universeDebug;
+      const h = d.market().hold('rv', d.state.core.hold);
+      for (const g of h.goods()) h.remove(g.id, g.n);
+      const { fieldRocks } = await import('/src/components/universe/things/layout.js');
+      const row = [...d.expanse.sectors().values()].flatMap((sec) => sec.extras?.field ?? []).find((r) => r.id === f.id);
+      const rocks = fieldRocks(row, 48).map((q) => ({ at: [row.at[0] + q.x, row.at[1] + q.y, row.at[2] + q.z], r: (q.r * row.size) / 60 }));
+      const rock = rocks.sort((a, b) => b.r - a.r)[3];
+      d.teleport(rock.at[0], rock.at[1] + 2, rock.at[2] + rock.r + 16, 0, 0);
+    }, f);
+    const there = await until(page, (id) => window.__universeDebug.thingPlay.near()?.id === id, f.id, 60000);
+    // (the prompt, once a sector's or a line's note has cleared off it)
+    await until(page, (name) => document.querySelector('.universe-prompt')?.textContent.includes(name), f.name, 30000);
+    const near = await debug(page, () => window.__universeDebug.thingPlay.near());
+    const prompt = await page.locator('.universe-prompt').innerText().then((t) => t.replace(/\s+/g, ' ')).catch(() => '');
+    await page.screenshot({ path: join(OUT, `prompt-${f.grade}.png`) });
+    const ids = new Set(await debug(page, () => window.__universeDebug.cargo.debug.drift.pieces.map((p) => p.id)));
+    for (let i = 0; i < 5; i++) {
+      await page.keyboard.press('e');
+      await page.waitForTimeout(1200);
+    }
+    // what broke loose, loose or already aboard, by its good
+    const haul = await debug(page, (ids) => {
+      const d = window.__universeDebug;
+      const out = {};
+      for (const p of d.cargo.debug.drift.pieces) if (!ids.includes(p.id)) out[p.good] = (out[p.good] ?? 0) + 1;
+      for (const g of d.market().hold('rv', d.state.core.hold).goods()) out[g.id] = (out[g.id] ?? 0) + g.n;
+      return out;
+    }, [...ids]);
+    numbers.grades[f.grade] = { id: f.id, name: f.name, prompt, haul };
+    if (there && near?.grade === f.grade && prompt.includes(`${f.name} · ${f.grade}`) && Object.values(haul).reduce((a, n) => a + n, 0) >= 5) pass(`parked at a ${f.grade} field: “${prompt}”, five presses broke loose ${JSON.stringify(haul)}`);
+    else fail(`the ${f.grade} field ${f.id}: near ${JSON.stringify(near)}, prompt “${prompt}”, haul ${JSON.stringify(haul)}`);
+  }
+  // from a distance, nose on each: the scanned rich field's tag says so, the lean one's is its name alone
+  for (const f of [pick.rich, pick.lean]) {
+    await debug(page, (f) => {
+      const d = window.__universeDebug;
+      d.teleport(f.at[0], f.at[1] + f.size * 0.6, f.at[2] + f.size * 6, 0, -0.1);
+    }, f);
+    const shown = await until(page, (name) => [...document.querySelectorAll('.universe-place-tag b')].some((b) => b.textContent.startsWith(name)), f.name, 60000);
+    const tag = await debug(page, (name) => [...document.querySelectorAll('.universe-place-tag b')].map((b) => b.textContent).find((t) => t.startsWith(name)) ?? null, f.name);
+    if (f.grade === 'rich') await page.screenshot({ path: join(OUT, 'tag-rich.png') });
+    numbers.grades[`tag-${f.grade}`] = tag;
+    const want = f.grade === 'rich' ? `${f.name} · rich` : f.name;
+    if (shown && tag === want) pass(`its tag from ${Math.round(f.size * 6)} off: “${tag}”`);
+    else fail(`the ${f.grade} field's tag: “${tag}”, wanted “${want}”`);
+  }
+  await ctx.close();
+  // on a tablet, both ways up: the course to a rich field is a 44 px target, and the readout stands
+  // clear of the hold gauge (the gauge given goods, so it's at its tallest)
+  for (const [w, h] of [[1024, 768], [744, 1133]]) {
+    const tab = await open({ width: w, height: h }, true);
+    await debug(tab.page, (p) => {
+      const d = window.__universeDebug;
+      d.market().hold('rv', d.state.core.hold).add('iron', 3);
+      d.teleport(p.at[0], p.at[1] + p.size * 1.5, p.at[2] + p.size * 1.5, 0, 0);
+    }, pick);
+    await until(tab.page, () => document.querySelector('.universe-cargo')?.hasAttribute('data-goods'), null, 30000);
+    await tab.page.waitForTimeout(2500);
+    await tab.page.locator('.survey-scan').tap({ force: true });
+    await until(tab.page, () => document.querySelector('.survey-ore-course'), null, 30000);
+    const box = await tab.page.locator('.survey-ore-course').first().boundingBox().catch(() => null);
+    const [readout, gauge] = await Promise.all([tab.page.locator('.survey-readout').boundingBox().catch(() => null), tab.page.locator('.universe-cargo').boundingBox().catch(() => null)]);
+    const meets = (a, b) => a && b && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+    const at = (r) => r && `${Math.round(r.x)},${Math.round(r.y)} ${Math.round(r.width)}×${Math.round(r.height)}`;
+    await tab.page.screenshot({ path: join(OUT, `lead-tablet-${w}x${h}.png`) });
+    numbers.grades[`tablet-${w}x${h}`] = { course: box && { w: Math.round(box.width), h: Math.round(box.height) }, readout: at(readout), gauge: at(gauge) };
+    if (box && box.height >= 44) pass(`on a ${w}×${h} tablet, the course to a rich field is ${Math.round(box.width)}×${Math.round(box.height)}`);
+    else fail(`the ${w}×${h} tablet's course button: ${JSON.stringify(box)}`);
+    if (readout && gauge && !meets(readout, gauge)) pass(`on a ${w}×${h} tablet, the readout (${at(readout)}) is clear of the hold gauge (${at(gauge)})`);
+    else fail(`on a ${w}×${h} tablet, the readout ${at(readout)} meets the hold gauge ${at(gauge)}`);
+    await tab.ctx.close();
+  }
+}
+
 try {
-  const { ctx, page } = ONLY === 'touch' ? { ctx: null, page: null } : await open({ width: 1280, height: 800 });
+  const { ctx, page } = ONLY ? { ctx: null, page: null } : await open({ width: 1280, height: 800 });
   if (page) {
   const park = await parkByRock(page, 14);
   await page.waitForTimeout(5000);
@@ -210,6 +340,24 @@ try {
     numbers.close = await frames(page, 20);
     if (shot.every(Boolean) && shot[2].broke && after > before) pass(`three hits on the rock broke ${after - before} loose: “${shot[2].broke}”`);
     else fail(`the shots: ${JSON.stringify(shot)}, loose ${before} → ${after}`);
+    // (from the mid tier up a field draws more than the low tier's 48 rocks: one past them is hit too)
+    if (Q !== 'low') {
+      const far = await debug(page, async (id) => {
+        const d = window.__universeDebug;
+        const { fieldRocksAt } = await import('/src/components/universe/cargo/rocks.js');
+        const row = [...d.expanse.sectors().values()].flatMap((sec) => sec.extras?.field ?? []).find((r) => r.id === id);
+        const rocks = fieldRocksAt(row, 96);
+        const rock = rocks.slice(48).sort((a, b) => b.r - a.r)[0];
+        const from = { x: rock.at[0], y: rock.at[1], z: rock.at[2] + rock.r + 20 };
+        d.teleport(from.x, from.y, from.z + 1, 0, 0);
+        const was = d.cargo.loose();
+        const hits = [];
+        for (let i = 0; i < 3; i++) hits.push(d.cargo.hit(from, { x: rock.at[0], y: rock.at[1], z: rock.at[2] }));
+        return { k: rock.k, hits: hits.map((h) => Boolean(h)), broke: hits[2]?.broke ?? null, more: d.cargo.loose() - was };
+      }, park.id);
+      if (far.hits.every(Boolean) && far.more > 0) pass(`a rock past the low tier's 48 (number ${far.k + 1} of the field's) was hit and broke ${far.more} loose`);
+      else fail(`a rock past the low tier's 48: ${JSON.stringify(far)}`);
+    }
     const mutedAfter = await debug(page, () => window.__universeDebug.cargo.debug.cues().loose ?? 0);
     if (after > before && mutedAfter === muted) pass(`with the sound off, a break played nothing (loose cues ${muted} → ${mutedAfter})`);
     else fail(`with the sound off: loose cues ${muted} → ${mutedAfter}`);
@@ -373,8 +521,12 @@ try {
   await ctx.close();
   }
 
+  // ore grades (market/yields.js's gradeOf): a scan names the rich and lean fields in reach; parked at a
+  // rich one and a lean one, E's prompt says so, and five presses' haul at each is counted by its good
+  if (!BEFORE && (!ONLY || ONLY === 'grade')) await grades();
+
   // a touch screen (a tablet's: a phone is sent to the classic site): the prompt tapped mines, and the gauge sits clear of the stick
-  if (!BEFORE) {
+  if (!BEFORE && ONLY !== 'grade') {
     const phone = await open({ width: 1024, height: 768 }, true);
     await parkByRock(phone.page, 14);
     await until(phone.page, () => document.querySelector('.universe-prompt')?.dataset.key === 'E', null, 60000);

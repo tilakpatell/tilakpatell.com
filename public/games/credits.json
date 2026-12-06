@@ -4997,7 +4997,7 @@
       "Tilak Patel, with Meshy AI"
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
-    "use": "King Bussycharit at the party at Granby Ct (src/components/dickansh/herofigure.js), made and rigged by scripts/meshy-dickansh.mjs, its skirt’s cloth bones by scripts/hero-rig.mjs"
+    "use": "King Dickansh at the party at Granby Ct (src/components/dickansh/herofigure.js), made and rigged by scripts/meshy-dickansh.mjs, its skirt’s cloth bones by scripts/hero-rig.mjs"
   },
   "meshy/people/dancer": {
     "source": "https://www.meshy.ai",
@@ -5572,6 +5572,56 @@
     "id": "01a249a2-0366-7442-8302-403ce56af5d7",
     "file": "public/models/universe/props/creature.glb",
     "name": "A space whale, the herds on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/flight/arch": {
+    "source": "https://www.meshy.ai",
+    "id": "01a24a20-cbaf-742a-9e71-7cc312981cbc",
+    "file": "public/models/flight/wonders/arch.glb",
+    "name": "A stone arch, a wonder on the planets one flies over, in place of the shape drawn in code that stood for it, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-wonders.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/flight/bones": {
+    "source": "https://www.meshy.ai",
+    "id": "01a24a20-d358-73c9-8188-4d72c015d23a",
+    "file": "public/models/flight/wonders/bones.glb",
+    "name": "The bones of a giant, a wonder on the planets one flies over, in place of the shape drawn in code that stood for it, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-wonders.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/flight/henge": {
+    "source": "https://www.meshy.ai",
+    "id": "01a24a20-db39-74a3-a04a-b4e7b99276bb",
+    "file": "public/models/flight/wonders/henge.glb",
+    "name": "A ring of standing stones, a wonder on the planets one flies over, in place of the shape drawn in code that stood for it, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-wonders.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/flight/colonnade": {
+    "source": "https://www.meshy.ai",
+    "id": "01a24a20-e24e-71c9-aef2-a9c35cf9ccf3",
+    "file": "public/models/flight/wonders/colonnade.glb",
+    "name": "Fallen columns, a wonder on the planets one flies over, in place of the shape drawn in code that stood for it, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-wonders.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/flight/isle": {
+    "source": "https://www.meshy.ai",
+    "id": "01a24a20-e9ea-750d-959d-069bd9fd159f",
+    "file": "public/models/flight/wonders/isle.glb",
+    "name": "A floating isle, a wonder on the planets one flies over, in place of the shape drawn in code that stood for it, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-wonders.mjs)",
     "authors": [
       "Tilak Patel, with Meshy AI"
     ],

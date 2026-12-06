@@ -1,16 +1,16 @@
-// The party's Meshy people (lib/three/folk.js, made by
-// scripts/meshy-people.mjs), on every tier but `low`, where the hand-made
-// bodies (./herofolk.js) stand in their places: the hired showmen in their
-// bow ties dancing round him on the dais (his birthday gag), his groomsmen in
-// sherwanis at the dais's front corners, the aunties in their silk sarees
-// cheering at the front of the floor, the two flag dancers' pairs nearest
-// the gate in their white lehengas, and the dhol drummers at the gate.
+// The party's Meshy people with a skeleton each (lib/three/folk.js, made by
+// scripts/meshy-people.mjs), on every tier but `low`: the few close to him,
+// who change dance with a blend (everyone else is in the instanced crowd,
+// ./herocrowd.js): the hired showmen in their bow ties dancing round him on
+// the dais (his birthday gag), his groomsmen in sherwanis at the dais's
+// front corners, the aunties in their silk sarees cheering at the front of
+// the floor, and the dhol drummers at the gate.
 //
-// meshyPlan({ detail, dais, flagZs, gate }) → { spots, flags, drums }
+// meshyPlan({ detail, dais, gate }) → { spots, flags, drums }
 //   (pure, tested) spots: [{ who, x, z, y?, face, dances: [clip …], seed }]
 //   (y: on the dais, or nothing, for the caller's ground); flags: the flag
-//   rows' z (by the pair) the dancers take, drums: whether the gate's
-//   drummers are theirs
+//   rows' z (by the pair) the dancers take (none now: every flag dancer is
+//   the crowd's, flag in hand), drums: whether the gate's drummers are theirs
 // createPartyMeshy({ scene, spots, ground }) → { update(dt, beat), dispose }
 //   ground(x, z) → the height there; beat: ./beatclock.js's, or null (then
 //   a new dance every eight seconds)
@@ -21,7 +21,7 @@ import { createPerson } from '../../lib/three/folk';
 const SHOW = ['dance.funny', 'dance.hiphop', 'dance.gangnam', 'dance.joy'];
 const facing = (x, z, at) => Math.atan2(at.x - x, at.z - z);
 
-export function meshyPlan({ detail, dais, flagZs = [], gate }) {
+export function meshyPlan({ detail, dais, gate }) {
   if (detail === 'low') return { spots: [], flags: [], drums: false };
   const spots = [];
   // four showmen in a ring round him, facing him, each on his own dance
@@ -47,12 +47,9 @@ export function meshyPlan({ detail, dais, flagZs = [], gate }) {
     const z = dais.z + dz;
     spots.push({ who: 'aunty', x, z, face: facing(x, z, dais), dances: i % 2 ? ['dance.joy', 'cheer.up'] : ['cheer.up', 'dance.joy'], seed: 80 + i });
   });
-  // the flag dancers' two pairs nearest the gate (the rows' own places: x ±3.3, the right one 1.7 on)
-  const flags = [...flagZs].sort((a, b) => b - a).slice(0, 2);
-  for (const z of flags) for (const side of [-1, 1]) spots.push({ who: 'dancer', x: side * 3.3, z: z + (side > 0 ? 1.7 : 0), face: side > 0 ? -Math.PI / 2 : Math.PI / 2, dances: ['dance.joy', 'wave'], seed: z + side });
   // and the drummers at the gate
   for (const side of [-1, 1]) spots.push({ who: 'drummer', x: side * 4.8, z: gate - 2.2, face: side > 0 ? -Math.PI / 2 - 0.5 : Math.PI / 2 + 0.5, dances: ['dance.joy'], seed: 90 + side, dhol: true });
-  return { spots, flags, drums: true };
+  return { spots, flags: [], drums: true };
 }
 
 // a dhol on the belt, across the belly: a wooden barrel and its two heads

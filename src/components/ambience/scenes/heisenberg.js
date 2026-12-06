@@ -98,8 +98,10 @@ export function create(canvas, ctx) {
 
     // the crystals: one faceted shape, many times over, lit from the top left
     const n = Math.round(34 * k.density);
+    // faceted: the blue crystal, cut planes and all
     const geo = new THREE.OctahedronGeometry(1, 0);
     geo.scale(0.55, 1.25, 0.45);
+    // faceted: each plane of the crystal flashes on its own
     const mat = new THREE.MeshPhongMaterial({ flatShading: true, shininess: 90, transparent: true, opacity: 0.9, depthTest: true, depthWrite: true });
     const crystals = new THREE.InstancedMesh(geo, mat, n);
     crystals.frustumCulled = false;

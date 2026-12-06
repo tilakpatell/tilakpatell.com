@@ -11,6 +11,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { canvasTexture, createStage, hot } from './nodes/stage';
 import { createModels } from '../../lib/models';
 import { houseOn } from '../../lib/three/houseNodes';
+import { creased, lumpy } from '../../lib/three/grain';
 import { fbm, makeCanvas, makeNoise, ridge, smooth, tiled } from '../../lib/paint';
 import { rng } from '../../lib/texture';
 import { WALK } from './walk';
@@ -134,7 +135,7 @@ function tower() {
         .translate(s * 3.5, y + 6, 0),
     );
   }
-  return { geometry: mergeGeometries(parts), top: y };
+  return { geometry: creased(mergeGeometries(parts)), top: y };
 }
 
 export function createGorgoroth3D(canvas, { soft = false, reduced = false, onLost } = {}) {
@@ -223,7 +224,7 @@ export function createGorgoroth3D(canvas, { soft = false, reduced = false, onLos
   crater.position.set(DOOM.x, DOOM.h - 3.2, DOOM.z);
   scene.add(crater);
   const rockTex = stoneTextures(renderer, { seed: 61, joint: 0.25, repeat: [2, 2], dark: [28, 21, 19], light: [104, 84, 74], relief: 3 });
-  const rockMat = new THREE.MeshStandardMaterial({ map: rockTex.map, normalMap: rockTex.normalMap, roughness: 1, flatShading: true });
+  const rockMat = new THREE.MeshStandardMaterial({ map: rockTex.map, normalMap: rockTex.normalMap, roughness: 1 });
   const stone = (geo, x, y, z, sx, sy, sz, ry = 0, rz = 0) => {
     const m = new THREE.Mesh(geo, rockMat);
     m.position.set(x, y, z);
@@ -236,8 +237,9 @@ export function createGorgoroth3D(canvas, { soft = false, reduced = false, onLos
   };
   // the Sammath Naur: two leaning stones and a lintel, in a spur of the mountain
   const DOOR = { x: END + 1.6, z: LANE.hobbits - 0.2 };
-  const post = new THREE.CylinderGeometry(0.55, 0.8, 1, 6);
-  const lump = new THREE.DodecahedronGeometry(1, 1);
+  // (the stones hewn, their six sides sharp; the heap about them broken rock)
+  const post = creased(new THREE.CylinderGeometry(0.55, 0.8, 1, 6));
+  const lump = lumpy(1, { seed: 15, amount: 0.3 });
   stone(post, DOOR.x, 1.9, DOOR.z - 1.55, 1, 4.2, 1, 0.3, 0.09);
   stone(post, DOOR.x, 1.9, DOOR.z + 1.55, 1, 4.2, 1, -0.2, -0.07);
   stone(post, DOOR.x, 4.2, DOOR.z, 0.95, 4.8, 0.95, 0, Math.PI / 2 + 0.05).rotation.x = Math.PI / 2;
@@ -259,7 +261,7 @@ export function createGorgoroth3D(canvas, { soft = false, reduced = false, onLos
 
   // ── Barad-dûr, the Eye, and its light ──
   const dark = tower();
-  const barad = new THREE.Mesh(dark.geometry, new THREE.MeshStandardMaterial({ color: 0x0c0706, roughness: 0.9, flatShading: true }));
+  const barad = new THREE.Mesh(dark.geometry, new THREE.MeshStandardMaterial({ color: 0x0c0706, roughness: 0.9 }));
   barad.position.set(TOWER.x, 0, TOWER.z);
   barad.scale.setScalar(TOWER.scale);
   barad.rotation.y = -0.5;

@@ -21,6 +21,7 @@ import { DISHES, LAST_RANK, RANKS, SIDES, rankOf } from './menu';
 import { endDay, planDay, rate } from './day';
 import { createStation } from './stations';
 import { STATION_NAMES, queueSpot, route } from './plan';
+import { nameOf as sealedName } from '../names';
 
 const EAT = 9; // seconds a guest takes over what's brought
 const SHOWN = 1.6; // seconds a station's result stays up before the close-up goes
@@ -245,7 +246,7 @@ export function createJob(ctx) {
           g.queued = day.t;
           g.spot = line().length - 1;
           staff.go(id, route('street', `queue:${g.spot}`) ?? [], { then: 'stand', face: Math.PI / 2 });
-          if (g.g.vip) ctx.toast(`King Bussycharit himself has come in. Do not keep him waiting`);
+          if (g.g.vip) ctx.toast(`${sealedName('king')} himself has come in. Do not keep him waiting`);
         }
         if (g.phase === 'queue' || g.phase === 'seated') {
           g.waited += dt;

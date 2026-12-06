@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { RiArrowRightLine, RiCheckLine, RiCloseLine, RiRestaurantLine, RiTimeLine, RiVipCrownLine } from 'react-icons/ri';
 import { useFrameLoop } from '../../../lib/hooks';
 import { typing } from '../../games/pad';
+import { nameOf } from '../names';
 import { DISHES, RANKS } from './menu';
 import './tiffin.css';
 
@@ -191,7 +192,7 @@ function MenuCard({ act }) {
       <header className="tf-station-top">
         <div>
           <p className="tf-kicker" lang="te">
-            శివహరి సాయి ఈకాంశ్ ముప్పసాని టిఫిన్ హౌస్
+            {nameOf('houseTe')} టిఫిన్ హౌస్
           </p>
           <h2 id="tf-menu-title" className="tf-title">
             Menu

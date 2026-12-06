@@ -371,3 +371,13 @@ describe('a controller’s other buttons', () => {
     expect(padSticks(null)).toBe(false);
   });
 });
+
+describe('a map’s own controller buttons', () => {
+  it('are read against the table a map gives (the galaxy’s is galaxy/pad.js’s)', () => {
+    const table = { down: 'home', x: 'act' };
+    expect(padPresses({ down: true }, {})).toEqual(['scan']);
+    expect(padPresses({ down: true }, {}, [], table)).toEqual(['home']);
+    expect(padPresses({ x: true }, {}, [], table)).toEqual(['act']);
+    expect(padPresses({ x: true }, {})).toEqual([]); // (the universe's X is cargo/padAct.js's)
+  });
+});

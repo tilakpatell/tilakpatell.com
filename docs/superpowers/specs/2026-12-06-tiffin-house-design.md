@@ -1,4 +1,4 @@
-# The Shivahari Sai Eekansh Muppasani Tiffin House
+# The Tiffin House
 
 **Date** 2026-12-06 · **Area** worlds (Dickansh’s world, Granby Ct) · **Status** approved by the owner in chat, 2026-12-06
 
@@ -6,7 +6,7 @@
 
 The dosa game as it stands is a flat screen opened from the party’s rail. The owner wants it in the world, in 3D, and as a whole restaurant:
 
-- a restaurant on Granby Ct you walk up to and into: the **Shivahari Sai Eekansh Muppasani Tiffin House** (శివహరి సాయి ఈకాంశ్ ముప్పసాని టిఫిన్ హౌస్), serving Telugu tiffins and meals;
+- a restaurant on Granby Ct you walk up to and into: the **Tiffin House** (its full name, the family’s, is sealed with the world’s names: `src/components/dickansh/names.js`’s `house` and `houseTe`), serving Telugu tiffins and meals;
 - **eat there**: sit at a table, a server takes your order, the kitchen makes it, the server brings it, you eat and pay;
 - **work there**: walk to the back, get a job and cook, in the way of Papa’s order-and-cook games (our own game, our own art), fully 3D;
 - good models, textures and sounds from online (CC0), fetched ahead and committed.

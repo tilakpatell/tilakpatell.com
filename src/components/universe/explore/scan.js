@@ -8,12 +8,15 @@
 //
 // GARGANTUAN_KINDS: the extras kinds a scan reads as a gargantuan
 // sweep({ sectors, at, reach, t, record, rowAt, areaOf }) → { systems,
-//   things, surveyed, paid, survey }: how many of each the pulse scanned for the first
-//   time, the data it paid and the local sector’s progress and next contact
+//   things, surveyed, paid, survey, ore }: how many of each the pulse scanned for the first
+//   time, the data it paid and the local sector’s progress and next contact; ore: the fields in
+//   reach that aren't of the common grade (market/yields.js's gradeOf), nearest first, ORE_SHOWN at most
 
 import { parseSectorKey, sectorAt, spaceId } from '../../../lib/space/address.js';
+import { gradeOf } from '../market/yields';
 import { SURVEYED, worthOf } from './values';
 
+export const ORE_SHOWN = 3;
 export const GARGANTUAN_KINDS = new Set(['hole', 'arc', 'hulk', 'giant', 'dyson']);
 const same = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
 function distanceSquared(p, q) {
@@ -25,11 +28,13 @@ export function sweep(options) {
   const { record, at } = options;
   const out = { systems: 0, things: 0, surveyed: 0, paid: 0 };
   if (!record || !Array.isArray(at)) return out;
-  const run = () => scanLoaded(options, out);
-  return record.batch ? record.batch(run) : run();
+  const ore = [];
+  const run = () => scanLoaded(options, out, ore);
+  const result = record.batch ? record.batch(run) : run();
+  return { ...result, ore: ore.sort((a, b) => a.d - b.d).slice(0, ORE_SHOWN).map(({ id, name, grade }) => ({ id, name, grade })) };
 }
 
-function scanLoaded({ sectors, at, reach, t = 0, record, rowAt = (r) => r.at, areaOf }, out) {
+function scanLoaded({ sectors, at, reach, t = 0, record, rowAt = (r) => r.at, areaOf }, out, ore) {
   const here = sectorAt(...at);
   let local = null;
   const whole = !Number.isFinite(reach);
@@ -62,6 +67,8 @@ function scanLoaded({ sectors, at, reach, t = 0, record, rowAt = (r) => r.at, ar
     for (const rows of Object.values(s.extras ?? {}))
       for (const r of rows ?? []) {
         if (!r?.id || (!whole && distanceSquared(rowAt(r, t), at) > limit)) continue;
+        const grade = gradeOf(r.kind, r.id);
+        if (grade && grade !== 'common') ore.push({ id: r.id, name: r.name ?? r.id, grade, d: distanceSquared(rowAt(r, t), at) });
         const n = record.scanThing(cube, r.id, worthOf(GARGANTUAN_KINDS.has(r.kind) ? 'gargantuan' : r.kind, d, rich));
         if (n) (out.things++, (out.paid += n));
       }

@@ -233,10 +233,11 @@ export function padAxes(pad, c) {
 export const PAD_PRESSES = Object.freeze({ lb: 'prevTarget', rb: 'nextTarget', y: 'weapon', b: 'power', up: 'jump', down: 'scan', left: 'seat', right: 'map', start: 'menu' });
 export { PAD_CAPS };
 // the presses in `now` that weren't down in `before` (the frame's or the poll's last reading), as what they do
-export function padPresses(now, before, out = []) {
+// (`table`: which map's meanings, the universe's as it comes; the galaxy's is galaxy/pad.js's)
+export function padPresses(now, before, out = [], table = PAD_PRESSES) {
   out.length = 0;
   if (!now) return out;
-  for (const [button, does] of Object.entries(PAD_PRESSES)) if (now[button] && !before?.[button]) out.push(does);
+  for (const [button, does] of Object.entries(table)) if (now[button] && !before?.[button]) out.push(does);
   return out;
 }
 // whether a reading has a stick off its rest (games/pad.js's are already held to their dead zone): the

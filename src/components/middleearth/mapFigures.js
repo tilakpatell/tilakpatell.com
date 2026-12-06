@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { hot } from '../../lib/three/stage3dNodes';
 import { makeNoise } from '../../lib/paint';
+import { grain, lumpy } from '../../lib/three/grain';
 
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.75, ...o });
 const glow = (color, k) => new THREE.MeshBasicMaterial({ color: hot(color, k) });
@@ -220,17 +221,17 @@ export function makeGollum() {
 // Treebeard: an Ent, tall and slow, bark and leaves and a mossy beard.
 export function makeTreebeard() {
   const g = new THREE.Group();
-  const bark = mat(0x6a4e34, { roughness: 1, flatShading: true });
-  const leaf = mat(0x4f7d36, { roughness: 0.9, flatShading: true });
+  const bark = grain(mat(0x6a4e34, { roughness: 1 }), 'bark', { repeat: [2, 3] });
+  const leaf = grain(mat(0x4f7d36, { roughness: 0.9 }), 'leaf', { repeat: 2 });
   const body = new THREE.Group();
   body.position.y = 0;
   g.add(body);
-  put(body, new THREE.CylinderGeometry(0.32, 0.46, 2.4, 9), bark, 0, 1.2, 0);
+  put(body, new THREE.CylinderGeometry(0.32, 0.46, 2.4, 14), bark, 0, 1.2, 0);
   const legs = [];
   for (const s of [-1, 1]) {
     const hip = new THREE.Group();
     hip.position.set(0, 0.3, s * 0.24);
-    put(hip, new THREE.CylinderGeometry(0.14, 0.2, 0.6, 7), bark, 0, -0.1, 0);
+    put(hip, new THREE.CylinderGeometry(0.14, 0.2, 0.6, 12), bark, 0, -0.1, 0);
     g.add(hip);
     legs.push(hip);
   }
@@ -238,16 +239,16 @@ export function makeTreebeard() {
   for (const s of [-1, 1]) {
     const sh = new THREE.Group();
     sh.position.set(0, 2.0, s * 0.36);
-    const a = put(sh, new THREE.CylinderGeometry(0.07, 0.11, 1.1, 6), bark, 0, -0.5, s * 0.15);
+    const a = put(sh, new THREE.CylinderGeometry(0.07, 0.11, 1.1, 12), bark, 0, -0.5, s * 0.15);
     a.rotation.x = -s * 0.25;
-    put(sh, new THREE.IcosahedronGeometry(0.2, 0), leaf, 0, -1.02, s * 0.3);
+    put(sh, lumpy(0.2, { detail: 2, seed: s + 3, amount: 0.18 }), leaf, 0, -1.02, s * 0.3);
     body.add(sh);
     arms.push(sh);
   }
   const head = new THREE.Group();
   head.position.y = 2.55;
   body.add(head);
-  put(head, new THREE.IcosahedronGeometry(0.62, 1), leaf, -0.1, 0.35, 0);
+  put(head, lumpy(0.62, { seed: 7, amount: 0.18 }), leaf, -0.1, 0.35, 0);
   put(head, new THREE.SphereGeometry(0.3, 12, 10), bark, 0.12, 0, 0);
   for (const s of [-1, 1]) put(head, new THREE.SphereGeometry(0.05, 8, 6), glow(0xffc96a, 1.6), 0.38, 0.06, s * 0.12);
   for (let i = 0; i < 5; i++) {

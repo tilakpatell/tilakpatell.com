@@ -19,14 +19,16 @@
 //   node scripts/meshy-people.mjs <step> [name …]
 //
 // Steps, in order: images (about 9 credits each), models (30), rig (5),
-// fetch (free). Each task's id is kept in scripts/meshy-people-tasks.json,
+// fetch (free), then lo (free, no key: each one's far copy, <name>.lo.glb, a
+// quarter of its triangles on a 512 texture, for a crowd's people far off:
+// src/lib/three/crowd.js). Each task's id is kept in scripts/meshy-people-tasks.json,
 // so running a step again never pays twice; delete an entry there to make it
 // again. MESHY_API_KEY comes from the environment; it is never printed.
 
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, meshopt, prune, textureCompress } from '@gltf-transform/functions';
-import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+import { dedup, meshopt, prune, simplify, textureCompress, weld } from '@gltf-transform/functions';
+import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -147,6 +149,18 @@ async function bake(from, to) {
   return { tris, mended };
 }
 
+// a far copy: the same skeleton and skin, a quarter of the triangles, a smaller texture
+const LO = { ratio: 0.25, error: 0.004, tex: 512 };
+async function lo(from, to) {
+  await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
+  const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+  const doc = await io.read(from);
+  await doc.transform(weld(), simplify({ simplifier: MeshoptSimplifier, ratio: LO.ratio, error: LO.error }), prune(), textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [LO.tex, LO.tex] }), meshopt({ encoder: MeshoptEncoder, level: 'high' }));
+  await io.write(to, doc);
+  const prim = doc.getRoot().listMeshes()[0].listPrimitives()[0];
+  return prim.getIndices().getCount() / 3;
+}
+
 const steps = {
   async images(n, p, s) {
     if (!s.image) {
@@ -195,12 +209,17 @@ const steps = {
     const { tris, mended } = await bake(raw, join(OUT, `${n}.glb`));
     console.log(`fetch    ${n.padEnd(10)} public/models/people/${n}.glb, ${tris} triangles${mended ? `, ${mended} mended` : ''}`);
   },
+  async lo(n) {
+    const tris = await lo(join(OUT, `${n}.glb`), join(OUT, `${n}.lo.glb`));
+    console.log(`lo       ${n.padEnd(10)} public/models/people/${n}.lo.glb, ${tris} triangles`);
+  },
 };
+const FREE = new Set(['lo']); // (steps that never call Meshy)
 
 async function main() {
-  if (!key) throw new Error('Set MESHY_API_KEY.');
   const [step, ...only] = process.argv.slice(2);
   if (!steps[step]) throw new Error(`step: ${Object.keys(steps).join(' | ')}`);
+  if (!key && !FREE.has(step)) throw new Error('Set MESHY_API_KEY.');
   const names = only.length ? only : Object.keys(PEOPLE);
   for (const n of names) if (!PEOPLE[n]) throw new Error(`unknown person ${n}`);
   const all = await load();
@@ -220,8 +239,10 @@ async function main() {
   );
   await save(all);
   for (const [i, r] of results.entries()) if (r.status === 'rejected') console.error(`${names[i]}: ${r.reason.message}`);
-  const { balance } = await api('GET', '/v1/balance');
-  console.log(`balance  ${balance} credits left`);
+  if (!FREE.has(step)) {
+    const { balance } = await api('GET', '/v1/balance');
+    console.log(`balance  ${balance} credits left`);
+  }
   if (results.some((r) => r.status === 'rejected')) process.exit(1);
 }
 

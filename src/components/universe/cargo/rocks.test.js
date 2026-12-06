@@ -40,3 +40,15 @@ describe('the rocks ore breaks off', () => {
     expect(ROCKS.reach).toBeLessThan(row.size / 4);
   });
 });
+
+describe('a field’s rocks for the tier', () => {
+  it('takes as many as the tier draws, the low tier’s first among them', () => {
+    const r96 = fieldRocksAt(row, 96);
+    expect(r96).toHaveLength(96);
+    expect(r96.slice(0, 48)).toEqual(fieldRocksAt(row, 48));
+    expect(fieldRocksAt(row, 240)).toHaveLength(240);
+  });
+  it('falls back to the low tier’s count for no count, or junk', () => {
+    for (const n of [undefined, null, 0, -3, NaN]) expect(fieldRocksAt(row, n)).toHaveLength(ROCKS.shown);
+  });
+});

@@ -364,6 +364,7 @@ export function createDeathStar3D(canvas, { onLost } = {}) {
     const core = new THREE.Sprite(new THREE.SpriteMaterial({ map: fireTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false }));
     const ring = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), new THREE.MeshBasicMaterial({ map: ringTex, color: new THREE.Color(1.5, 1.35, 1.05), transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     const n = 220;
+    // faceted: broken shards flung out by the blast, gone in a moment
     const debris = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ roughness: 0.8, metalness: 0.2, emissive: new THREE.Color(0.6, 0.25, 0.08) }), n);
     debris.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     const bits = Array.from({ length: n }, () => ({ v: new THREE.Vector3(), s: 1, spin: new THREE.Vector3() }));

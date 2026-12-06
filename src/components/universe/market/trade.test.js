@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createEconomy } from '../economy';
 import { createMarket } from './store';
-import { boardOf, buyGood, GALAXY_PORT_TYPES, galaxyPort, HOME, jettison, PLACE_MARKETS, placeMarket, priceAt, sellGood, stationFor } from './trade';
+import { boardOf, buyGood, GALAXY_PORT_TYPES, galaxyPort, HOME, jettison, KIND_SALE, kindSale, PLACE_MARKETS, placeMarket, priceAt, sellGood, sellKind, stationFor } from './trade';
 
 const setup = (credits = 1000) => {
   const economy = createEconomy();
@@ -96,5 +96,64 @@ describe('the Star Wars galaxy’s ports', () => {
     const here = { sector: [0, 0, 0], pocket: 'starwars' };
     const there = priceAt(market, placeMarket('home'), 'spice', here, T).sell;
     expect(there).toBeGreaterThan(priceAt(market, port, 'spice', here, T).buy);
+  });
+});
+
+describe('selling all of a kind', () => {
+  const load = (s) => {
+    const hold = s.market.hold('rv', 16);
+    hold.add('iron', 4, { sector: [9, 0, 0] });
+    hold.add('titanium', 2, { sector: [3, 0, 1] });
+    hold.add('iron', 2, { sector: [1, 0, 0] });
+    hold.add('alloys', 3, { sector: [3, 0, 1] });
+    hold.add('kyber', 1, { sector: [9, 0, 0] });
+    return hold;
+  };
+
+  it('pays just what selling each unit by itself would, and leaves the other families', () => {
+    const a = setup(0);
+    const b = setup(0);
+    load(a);
+    const hb = load(b);
+    const r = sellKind({ ...a, station: HOME, family: 'raw' });
+    // (the same goods sold a unit at a time, in the hold's order, on a twin market)
+    let one = 0;
+    for (const g of ['iron', 'titanium']) while (hb.count(g) > 0) one += sellGood({ ...b, station: HOME, good: g, n: 1 }).got;
+    expect(r).toMatchObject({ ok: true, n: 8, kept: 0 });
+    expect(r.got).toBe(one);
+    expect(a.economy.credits).toBe(b.economy.credits);
+    expect(r.sold.map((g) => [g.good, g.n])).toEqual([
+      ['iron', 6],
+      ['titanium', 2],
+    ]);
+    const left = a.market.hold('rv', 16);
+    expect([left.count('iron'), left.count('titanium'), left.count('alloys'), left.count('kyber')]).toEqual([0, 0, 3, 1]);
+  });
+
+  it('keeps aboard what a delivery taken on needs', () => {
+    const s = setup(0);
+    load(s);
+    s.market.addJob({ id: 'j1', kind: 'delivery', good: 'iron', n: 4, to: 'x', toLabel: 'X', deposit: 0, pay: 10, until: s.t + 3.6e6 });
+    expect(kindSale({ ...s, family: 'raw' })).toEqual([
+      { good: 'iron', n: 2, kept: 4 },
+      { good: 'titanium', n: 2, kept: 0 },
+    ]);
+    const r = sellKind({ ...s, station: HOME, family: 'raw' });
+    expect(r).toMatchObject({ ok: true, n: 4, kept: 4 });
+    expect(s.market.hold('rv', 16).count('iron')).toBe(4);
+  });
+
+  it('sells only the bulk families, and says why when there is nothing to sell', () => {
+    const s = setup(0);
+    load(s);
+    expect(KIND_SALE).toEqual(['raw', 'salvage', 'refined', 'trade']);
+    expect(kindSale({ ...s, family: 'rare' })).toEqual([]);
+    expect(sellKind({ ...s, station: HOME, family: 'rare' })).toMatchObject({ ok: false, why: 'none' });
+    expect(sellKind({ ...s, station: HOME, family: 'salvage' })).toMatchObject({ ok: false, why: 'none' });
+    expect(sellKind({ ...s, economy: null, station: HOME, family: 'raw' })).toMatchObject({ ok: false, why: 'shop' });
+    s.market.addJob({ id: 'j2', kind: 'delivery', good: 'alloys', n: 5, to: 'x', toLabel: 'X', deposit: 0, pay: 10, until: s.t + 3.6e6 });
+    expect(sellKind({ ...s, station: HOME, family: 'refined' })).toMatchObject({ ok: false, why: 'kept', kept: 3 });
+    expect(s.market.hold('rv', 16).count('alloys')).toBe(3);
+    expect(s.economy.credits).toBe(0);
   });
 });

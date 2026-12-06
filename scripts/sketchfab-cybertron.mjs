@@ -14,12 +14,22 @@
 //
 // The catalogue is src/components/cybertron/game/catalog.js (the game reads
 // it too). An entry: { uid, as, metres, along, yaw, up, tris, tex, maps,
-// gain, drop, colours, rig, node, pose, also, skinnedOnly, fbx, file, role, era }, as in
+// gain, drop, colours, rig, node, pose, also, skinnedOnly, fbx, join, lo, hide, file, role, era }, as in
 // sketchfab-surface.mjs, plus `node` (a RegExp source: keep only the scene's
 // nodes whose name, or an ancestor's, matches, for a file that holds several
 // robots side by side), `pose` (a still model from a rigged one: its bones as
 // its first clip has them that many seconds in), `also` (other pages that
 // show it, for its credit) and what the game wants to know (file, role, era).
+//
+// What a model costs to draw is cut here too. Parts with no maps share one
+// material (their colours on a palette a few texels wide), so a still model
+// that came as fifty painted parts is one draw; `join` does the same for a
+// rigged one that came as a mesh a part (Predaking: 163), its loose parts
+// bound to the bone each hung from. And every model is written twice: the
+// file itself, for a computer with a graphics chip, and `<kind>.lo.glb`, the
+// cut a phone and a weaker computer download instead (catalog.js's
+// `fileFor`): its maps half the size and three fifths of the triangles, or
+// what its `lo` says ({ tex, maps, tris }).
 //
 //   NODE_USE_ENV_PROXY=1 node scripts/sketchfab-cybertron.mjs [kind …]
 //       the catalogue's models (all, or those named), with their credits
@@ -29,6 +39,9 @@
 //   … --spec '<json>' --kind <name>
 //       one model from a spec given here, for trying settings: written to
 //       public/models/cybertron/<name>.glb, no credit, catalogue untouched
+//   … --out <dir>
+//       written there instead (for comparing a run with what's shipped);
+//       no credits are fetched or written
 //
 // The downloads stay out of the repo, in /tmp/sketchfab-cybertron/ (fetched
 // once, kept for the next run).
@@ -39,7 +52,7 @@
 
 import { Logger, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { compactPrimitive, dedup, dequantize, flatten, join, meshopt, metalRough, prune, resample, textureCompress, weld } from '@gltf-transform/functions';
+import { compactPrimitive, dedup, dequantize, flatten, join, joinPrimitives, meshopt, metalRough, palette, prune, resample, textureCompress, weld } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 import sharp from 'sharp';
 import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
@@ -59,7 +72,9 @@ const worldArg = process.argv.indexOf('--world');
 const WORLD = worldArg < 0 ? 'cybertron' : process.argv.splice(worldArg, 2)[1];
 if (!WORLDS[WORLD]) throw new Error(`--world ${WORLD}? (${Object.keys(WORLDS).join(', ')})`);
 const { dir: DIR, prefix: PREFIX } = WORLDS[WORLD];
-const OUT = path(ROOT, 'public', 'models', DIR);
+const outArg = process.argv.indexOf('--out');
+const ELSEWHERE = outArg < 0 ? null : process.argv.splice(outArg, 2)[1];
+const OUT = ELSEWHERE ?? path(ROOT, 'public', 'models', DIR);
 const CATALOG = path(ROOT, 'src', 'components', ...WORLDS[WORLD].catalog);
 const CREDITS = path(ROOT, 'src', 'data', 'modelCredits.json');
 const CACHE = '/tmp/sketchfab-cybertron';
@@ -349,6 +364,82 @@ const bareWhereUntextured = () => (doc) => {
     }
 };
 
+// A rigged model that came as a mesh a part, as one draw a material: every
+// part on the one skeleton, a loose part (a plain mesh hung from a bone)
+// bound whole to that bone, where it is as the model stands; then the parts
+// that share a material joined. Only a model with one skeleton and no
+// clips: a clip may move a part's own node, and two skeletons are two robots.
+const joinedRig = () => (doc) => {
+  const root = doc.getRoot();
+  const [skin, ...more] = root.listSkins();
+  if (!skin || more.length || root.listAnimations().length) return;
+  const joints = skin.listJoints();
+  const index = new Map(joints.map((j, i) => [j, i]));
+  const ibm = skin.getInverseBindMatrices();
+  const id = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const buffer = root.listBuffers()[0];
+  const parts = []; // [prim, node]
+  for (const node of root.listNodes()) {
+    const mesh = node.getMesh();
+    if (!mesh) continue;
+    let bone = null;
+    if (!node.getSkin()) {
+      for (let p = node.getParentNode(); p && !bone; p = p.getParentNode()) if (index.has(p)) bone = p;
+      if (!bone) continue; // (hangs from nothing the skeleton moves: left as it is)
+    }
+    for (const prim of mesh.listPrimitives()) {
+      if (prim.listTargets().length) return; // (morphs: not this kind of model)
+      // (its own copy of what it's made of: a mesh may be shared between nodes)
+      const own = prim.clone();
+      for (const name of prim.listSemantics()) own.setAttribute(name, prim.getAttribute(name).clone());
+      if (prim.getIndices()) own.setIndices(prim.getIndices().clone());
+      if (bone) {
+        // skinned, a vertex is drawn at bone × inverse bind × v: so v is the
+        // part as it stands, taken back through that
+        const i = index.get(bone);
+        const m = mul4(invert4(mul4(bone.getWorldMatrix(), ibm ? ibm.getElement(i, []) : id)), node.getWorldMatrix());
+        const pos = own.getAttribute('POSITION');
+        const nor = own.getAttribute('NORMAL');
+        const n = pos.getCount();
+        const P = new Float32Array(n * 3);
+        const N = nor ? new Float32Array(n * 3) : null;
+        const J = new Uint16Array(n * 4);
+        const W = new Float32Array(n * 4);
+        const v = [];
+        for (let k = 0; k < n; k++) {
+          pos.getElement(k, v);
+          for (let r = 0; r < 3; r++) P[k * 3 + r] = m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2] + m[12 + r];
+          if (nor) {
+            nor.getElement(k, v);
+            const o = [0, 1, 2].map((r) => m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2]);
+            const l = Math.hypot(...o) || 1;
+            for (let r = 0; r < 3; r++) N[k * 3 + r] = o[r] / l;
+          }
+          J[k * 4] = i;
+          W[k * 4] = 1;
+        }
+        own.setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(P).setBuffer(buffer));
+        if (nor) own.setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(N).setBuffer(buffer));
+        own.setAttribute('JOINTS_0', doc.createAccessor().setType('VEC4').setArray(J).setBuffer(buffer));
+        own.setAttribute('WEIGHTS_0', doc.createAccessor().setType('VEC4').setArray(W).setBuffer(buffer));
+      }
+      parts.push([own, node]);
+    }
+  }
+  if (parts.length < 2) return;
+  for (const [, node] of parts) node.setMesh(null);
+  // (what can be one draw: the same material, made of the same things)
+  const groups = new Map();
+  for (const [prim] of parts) {
+    const key = `${root.listMaterials().indexOf(prim.getMaterial())}|${prim.getMode()}|${prim.getIndices() ? 'i' : ''}|${prim.listSemantics().sort().join(',')}`;
+    groups.set(key, [...(groups.get(key) ?? []), prim]);
+  }
+  const body = doc.createMesh('body');
+  for (const prims of groups.values()) body.addPrimitive(prims.length > 1 ? joinPrimitives(prims) : prims[0]);
+  const scene = root.getDefaultScene() ?? root.listScenes()[0];
+  scene.addChild(doc.createNode('body').setMesh(body).setSkin(skin));
+};
+
 // The simplifier, each mesh its share of the budget, a step rougher each time
 // it stops short (as scripts/sketchfab-galaxy.mjs does it).
 const simplified = (tris) => (doc) => {
@@ -472,7 +563,11 @@ const dims = (doc) => {
   return [0, 1, 2].map((i) => max[i] - min[i]);
 };
 
-async function bring(io, kind, spec) {
+// The cut a phone and a weaker computer take: maps half the size and three
+// fifths of the triangles, unless the catalogue's `lo` says
+const loOf = (spec) => ({ ...spec, tex: spec.tex / 2, maps: (spec.maps ?? spec.tex / 2) / 2, tris: Math.round(spec.tris * 0.6), ...spec.lo });
+
+async function bring(io, kind, spec, cut = '') {
   const src = await download(kind, spec.uid, spec.fbx);
   const doc = await io.read(src);
   doc.setLogger(new Logger(Logger.Verbosity.ERROR));
@@ -490,18 +585,33 @@ async function bring(io, kind, spec) {
   // (a robot whose file keeps its other form's loose parts beside it, wheels
   // and guns that hang from nothing: only what its skeleton moves)
   if (spec.skinnedOnly) for (const node of root.listNodes()) if (node.getMesh() && !node.getSkin()) node.setMesh(null);
+  // (meshes in the file that aren't the robot, the catalogue's `hide`: left
+  // out here, so one joined into a single draw can't bring them back)
+  if (spec.hide) {
+    const hidden = new RegExp(spec.hide);
+    for (const node of root.listNodes()) if (node.getMesh() && (hidden.test(node.getName()) || hidden.test(node.getParentNode()?.getName() ?? ''))) node.setMesh(null);
+  }
   // (lines and points: nothing a world shows)
   for (const mesh of root.listMeshes()) for (const prim of mesh.listPrimitives()) if (prim.getMode() !== 4) prim.dispose();
   // (a rig's clips with the keyframes that change nothing taken out: a
   // High Moon robot's transformation is thousands of them)
   // (a converted .fbx comes as a primitive for every run of one material:
   // each mesh's runs of a material as one draw)
-  if (spec.rig) await doc.transform(dequantize(), dedup(), metalRough(), relit(spec), prune(), bareWhereUntextured(), weld(), resample({ tolerance: 1e-4 }), ...(spec.fbx ? [join({ keepMeshes: true, keepNamed: false })] : []));
-  else await doc.transform(dequantize(), posed(spec.pose), unskinned(), unseen(), dedup(), metalRough(), relit(spec), prune(), bareWhereUntextured(), weld(), flatten(), join({ keepNamed: false }), weld());
+  // (parts with no maps: one material between them, their colours on a
+  // palette, so they can be one draw; a rigged model's only where it's
+  // asked to be joined, `join`)
+  // (a model marked rigged that came with no skeleton and no clips is a
+  // still one: nothing in it moves)
+  const still = !spec.rig || (!root.listNodes().some((n) => n.getMesh() && n.getSkin()) && !root.listAnimations().length);
+  if (!still) await doc.transform(dequantize(), dedup(), metalRough(), relit(spec), prune(), bareWhereUntextured(), weld(), resample({ tolerance: 1e-4 }), ...(spec.fbx ? [join({ keepMeshes: true, keepNamed: false })] : []), ...(spec.join ? [dedup(), palette({ min: 2 })] : []));
+  else await doc.transform(dequantize(), posed(spec.pose), unskinned(), unseen(), dedup(), metalRough(), relit(spec), prune(), bareWhereUntextured(), weld(), dedup(), palette({ min: 2 }), flatten(), join({ keepNamed: false }), weld());
   await doc.transform(simplified(spec.tris));
+  // (joined after it's simplified: each part keeps its own share of the
+  // triangles and its own shape, as it had as a draw of its own)
+  if (!still && spec.join) await doc.transform(joinedRig(), prune());
   await doc.transform(grounded(spec));
   // (a still model: its turn and scale baked into its parts)
-  if (!spec.rig) await doc.transform(flatten());
+  if (still) await doc.transform(flatten());
   await doc.transform(
     dedup(),
     prune(),
@@ -509,14 +619,14 @@ async function bring(io, kind, spec) {
     textureCompress({ encoder: sharp, targetFormat: 'webp', slots: /normal|occlusion|metallicRoughness|specular|sheen|clearcoat|transmission/, resize: [spec.maps ?? spec.tex / 2, spec.maps ?? spec.tex / 2], quality: 80 }),
     meshopt({ encoder: MeshoptEncoder, level: 'high' }),
   );
-  const out = path(OUT, `${kind}.glb`);
+  const out = path(OUT, `${kind}${cut}.glb`);
   await io.write(out, doc);
   const draws = root.listMeshes().reduce((n, m) => n + m.listPrimitives().length, 0);
   const bytes = (await stat(out)).size;
   const [w, h, l] = dims(doc);
   const clips = root.listAnimations().map((a) => a.getName() || '(unnamed)');
   console.log(
-    `${kind.padEnd(14)} ${Math.round(before)} → ${Math.round(triangles(doc))} triangles, ${draws} draws, ${root.listTextures().length} maps, ${(bytes / 1024).toFixed(0)} KB;` +
+    `${(kind + cut).padEnd(14)} ${Math.round(before)} → ${Math.round(triangles(doc))} triangles, ${draws} draws, ${root.listTextures().length} maps, ${(bytes / 1024).toFixed(0)} KB;` +
       ` ${w.toFixed(1)} wide × ${h.toFixed(1)} tall × ${l.toFixed(1)} long (m)${clips.length ? `; clips: ${clips.join(', ')}` : ''}`,
   );
 }
@@ -583,18 +693,23 @@ async function main() {
     if (!named) throw new Error('--spec needs --kind <name>');
     const spec = JSON.parse(given);
     if (spec.drop && typeof spec.drop === 'string') spec.drop = new RegExp(spec.drop, 'i');
-    return bring(io, named, spec);
+    await bring(io, named, spec);
+    return bring(io, named, loOf(spec), '.lo');
   }
   const { MODELS } = await import(pathToFileURL(CATALOG).href);
   for (const k of args) if (!MODELS[k]) throw new Error(`no ${k} in ${WORLDS[WORLD].catalog.join('/')}`);
   const credits = JSON.parse(await readFile(CREDITS, 'utf8'));
   for (const kind of args.length ? args : Object.keys(MODELS)) {
-    const spec = MODELS[kind];
-    await bring(io, kind, { ...spec, drop: typeof spec.drop === 'string' ? new RegExp(spec.drop, 'i') : spec.drop });
-    credits[`${PREFIX}-${kind}`] = await credit(kind, spec.uid, spec.as, spec.also);
+    const spec = { ...MODELS[kind], drop: typeof MODELS[kind].drop === 'string' ? new RegExp(MODELS[kind].drop, 'i') : MODELS[kind].drop };
+    await bring(io, kind, spec);
+    // (the other world's catalogue has no cuts, its models small already;
+    // nor have the two the universe map shows, which it loads itself)
+    if (WORLD === 'cybertron' && !spec.also) await bring(io, kind, loOf(spec), '.lo');
+    if (!ELSEWHERE) credits[`${PREFIX}-${kind}`] = await credit(kind, spec.uid, spec.as, spec.also);
   }
-  const sorted = Object.fromEntries(Object.keys(credits).sort().map((k) => [k, credits[k]]));
-  await writeFile(CREDITS, `${JSON.stringify(sorted, null, 2)}\n`);
+  if (ELSEWHERE) return;
+  // (each credit where it was: a new one at the end)
+  await writeFile(CREDITS, `${JSON.stringify(credits, null, 2)}\n`);
 }
 
 main().catch((e) => {

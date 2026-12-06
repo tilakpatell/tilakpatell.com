@@ -5,8 +5,13 @@
 //
 // MINED_OUT: presses a field gives before it's empty (things/rules.js's
 //   ORE_CAP); WORKS: the kinds that give goods
+// GRADES: an asteroid field's ore grade, seeded by its id: lean, common or rich (`at` the share of
+//   fields below each, `fine` its titanium share's multiple); the share's mean over every field is
+//   the one before grades, 0.30. An ice field has none: its finer ore, cometwater, is only an ice
+//   area's, so elsewhere a grade would change nothing
+// gradeOf(kind, id) → 'lean' | 'common' | 'rich' for a field (a lone rock's is its field's kind), else null
 // yieldOf({ kind, id, press, area, d }) → [{ good, n }] (empty for a kind
-//   that gives none)
+//   that gives none; a field's units the same on every grade, only its finer share moves)
 // PLANET_CAP: harvests a planet gives before it's worked out (for EMPTY_FOR,
 //   store.js's); yieldOfPlanet(traits, { id, press, d }) → [{ good, n }]: a
 //   generated planet's harvest from its traits (lib/space/traits.js's
@@ -20,6 +25,15 @@ import { GOODS } from './goods';
 
 export const MINED_OUT = ORE_CAP;
 export const WORKS = Object.freeze(['field', 'icefield', 'derelict', 'outpost', 'debris']);
+// (40% lean, 40% common, 20% rich: 0.4 × 0.5 + 0.4 × 1 + 0.2 × 2 = 1, so the mean share holds)
+export const GRADES = Object.freeze({ lean: { at: 0.4, fine: 0.5 }, common: { at: 0.8, fine: 1 }, rich: { at: 1, fine: 2 } });
+const FINE = { field: 0.3 };
+export function gradeOf(kind, id) {
+  if (!Object.hasOwn(FINE, kind)) return null;
+  const g = Number(hash64('grade', String(id)) % 100000n) / 100000;
+  return g < GRADES.lean.at ? 'lean' : g < GRADES.common.at ? 'common' : 'rich';
+}
+const titaniumOf = (id) => FINE.field * GRADES[gradeOf('field', id)].fine;
 const RARE_CHANCE = { field: 0.12, icefield: 0.08, derelict: 0.3, outpost: 0.25, debris: 0.1 };
 
 // a number in [0, 1) for this press and this draw, from the id
@@ -29,7 +43,7 @@ export function yieldOf({ kind, id, press = 0, area = null, d = 0 }) {
   if (!WORKS.includes(kind)) return [];
   const r = (k) => roll(id, press, k);
   const out = [];
-  if (kind === 'field') out.push({ good: r(0) < 0.7 ? 'iron' : 'titanium', n: 1 + Math.floor(r(1) * 2) });
+  if (kind === 'field') out.push({ good: r(0) < titaniumOf(id) ? 'titanium' : 'iron', n: 1 + Math.floor(r(1) * 2) });
   if (kind === 'icefield') out.push({ good: area?.id === 'ice' && r(0) < 0.4 ? 'cometwater' : 'ice', n: 1 + Math.floor(r(1) * 2) });
   if (kind === 'derelict' || kind === 'outpost') {
     out.push({ good: 'scrap', n: 2 + Math.floor(r(0) * 2) }, { good: 'components', n: 1 + Math.floor(r(1) * 2) });
