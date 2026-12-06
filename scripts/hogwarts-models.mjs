@@ -15,6 +15,8 @@
 //   node --env-file=.env.local scripts/hogwarts-models.mjs [name …]   fetch (a Sketchfab
 //     model not yet in the cache, with the owner's token), cut and credit
 //   node scripts/hogwarts-models.mjs --sheet [name …]   each model's sheet
+//   node scripts/hogwarts-models.mjs --repaint [name …]   its `recolour` laid on the cuts already
+//     shipped (where the download is not in the cache: the owner's token is the desktop's), in place
 //
 // A Sketchfab download’s credit is read from the model’s page (its
 // title, author and licence), so nothing here is typed by hand.
@@ -163,10 +165,13 @@ function place(doc, at) {
 // Bands of a material's atlas repainted (a livery): each pixel in a band
 // takes the band's new colour, scaled by its brightness against the band's
 // mean, so the wear, the panel lines and the lining stay.
-async function recolour(doc, { material, bands }) {
+// matte: the material's metal let go as well (a painted coach is no metal: with nothing to mirror,
+// metal read as a grey-brown at night)
+export async function recolour(doc, { material, bands, matte = false }) {
   const { default: sharp } = await import('sharp');
   const lum = (d, i) => 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
   for (const mat of doc.getRoot().listMaterials()) {
+    if (matte && material.test(mat.getName())) mat.setMetallicFactor(0).setMetallicRoughnessTexture(null);
     const tex = material.test(mat.getName()) && mat.getBaseColorTexture();
     if (!tex) continue;
     const { data, info } = await sharp(Buffer.from(tex.getImage())).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -308,7 +313,30 @@ async function sheetOf(name) {
   console.log(`${out}: ${((await stat(out)).size / 1e6).toFixed(2)} MB`);
 }
 
+// A model's livery laid on its shipped cuts, in place: each tier's file read, repainted, its maps WebP again
+async function repaint(name) {
+  const spec = HEROES[name];
+  if (!spec?.recolour) throw new Error(`${name}: no recolour`);
+  const { default: sharp } = await import('sharp');
+  const { textureCompress } = await import('@gltf-transform/functions');
+  const nio = await io();
+  for (const tier of Object.keys(spec.cuts)) {
+    const file = join(ROOT, 'public', fileOf(name, tier));
+    if (!existsSync(file)) continue;
+    const doc = await nio.read(file);
+    const size = Math.max(...doc.getRoot().listTextures().map((t) => t.getSize()?.[0] ?? 0));
+    await recolour(doc, spec.recolour);
+    await doc.transform(textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 85, slots: /baseColor/, resize: [size, size] }));
+    await nio.write(file, doc);
+    console.log(`${file}: ${((await stat(file)).size / 1024).toFixed(0)} KB`);
+  }
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--repaint')) {
+    for (const name of process.argv.slice(2).filter((a) => a !== '--repaint')) await repaint(name);
+    process.exit(0);
+  }
   const sheetOnly = process.argv.includes('--sheet');
   const asked = process.argv.slice(2).filter((a) => a !== '--sheet');
   if (sheetOnly) {

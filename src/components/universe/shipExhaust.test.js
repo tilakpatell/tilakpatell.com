@@ -28,10 +28,11 @@ function fixture() {
   return { map, group, pivot, camera, exhaust, engines, model, at, frame };
 }
 
+// (in the batch's parent's space: the batch itself is drawn from the camera, engines.js)
 const instance = (mesh, index) => {
   const matrix = new THREE.Matrix4();
   mesh.getMatrixAt(index, matrix);
-  return matrix;
+  return matrix.premultiply(mesh.matrix);
 };
 
 function ribbonCentre(mesh, last = false) {

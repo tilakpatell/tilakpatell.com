@@ -20,8 +20,9 @@ import { flames } from './flames';
 import { crowd, gopuram } from './gopuram';
 import { PLINTH, lamp, mandapam } from './mandapam';
 
-// (near enough and tall enough to fill the sky over the gate from where you stand)
-export const GOPURAM = { at: [0, -46], scale: 1.5 };
+// (far enough back that the whole tower, its crown too, stands in the sky
+// over the gate from where you stand, under the title, with dusk between)
+export const GOPURAM = { at: [0, -92], scale: 1.15 };
 // the forecourt, paved in granite inside a kerb: round the mandapam and up
 // the path as far as the diyas go; sand and earth beyond it
 const DARK = 0xb5b0aa;
