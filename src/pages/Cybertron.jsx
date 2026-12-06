@@ -174,14 +174,14 @@ export default function Cybertron() {
   };
 
   return (
-    <div className="relative">
+    <div className="cy-page relative">
       <CybertronBackdrop side={side} />
       {/* the world first: Iacon at war, walked and driven as Optimus */}
       <div ref={worldEl} className="cyw-host relative z-10">
         {/* (the menu every world has is the page's to mount: universe/shared/afoot.js says why) */}
         <GameWorld side={side} menuFrame={(menu, area) => <WorldMenu menu={menu} title="Cybertron" sub={area} where="cybertron" chip={false} />} />
       </div>
-      <section className="shell relative z-10 grid items-center gap-10 pb-16 pt-16 md:pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16" aria-labelledby="cy-title">
+      <section className="shell relative z-10 grid items-start gap-10 pb-16 pt-16 md:pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16" aria-labelledby="cy-title">
         <figure className="cy-planet m-0" data-side={side}>
           <Planet side={side} state={planet} className="cy-planet-canvas" />
           <Insignia side={side} phase={phase} className="cy-planet-mark" />
@@ -193,7 +193,10 @@ export default function Cybertron() {
             {s.motto}
           </h1>
           <p className="lead mt-6 max-w-[48ch]">
-            The Aligned continuity first: War for Cybertron, Fall of Cybertron and Prime, with a soft spot for the Bay films. Pick a side and transform, bridge Team Prime home, and beat Soundwave to the Iacon relics.
+            The Aligned continuity first: War for Cybertron, Fall of Cybertron and Prime, with a soft spot for the Bay films.{' '}
+            {side === 'autobot'
+              ? 'Hold Iacon in the world above, pick a side and transform, bridge Team Prime home, and beat Soundwave to the Iacon relics.'
+              : 'Rule Kaon in the world above, pick a side and transform, bridge the Decepticons up to the Nemesis, and beat Teletraan-1 to the Iacon relics.'}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <button type="button" className="btn btn-primary" onClick={transform} disabled={phase !== 'idle'}>
@@ -238,7 +241,7 @@ export default function Cybertron() {
         <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
           <figure className="cy-stage m-0" data-side={side}>
             <Skyline faction={side} className="cy-stage-skyline" />
-            <TransformStage key={side} side={side} mode={mode} matrix={matrix && mode === 'robot'} firing={firing}>
+            <TransformStage side={side} mode={mode} matrix={matrix && mode === 'robot'} firing={firing}>
               <div className="cy-figure" data-mode={mode}>
                 {side === 'autobot' ? (
                   <Optimus mode={mode === 'alt' ? 'truck' : 'robot'} matrix={matrix && mode === 'robot'} className="cy-figure-art" />
