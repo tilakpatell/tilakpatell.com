@@ -35,7 +35,6 @@ await ctx.addInitScript(() => {
   sessionStorage.setItem('tp-galaxy-intro', '1');
   localStorage.setItem('tp-worlds', JSON.stringify('load'));
   localStorage.setItem('tp-software', JSON.stringify('on'));
-  localStorage.setItem('tp-galaxy-mode-ask', JSON.stringify('never'));
 });
 const page = await ctx.newPage();
 const errors = [];

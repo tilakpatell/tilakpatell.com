@@ -49,7 +49,6 @@ for (const world of worlds) {
     // (the 3D without the gate's asking, and in software: scripts/galaxy-check.mjs's)
     window.localStorage.setItem('tp-worlds', JSON.stringify('load'));
     window.localStorage.setItem('tp-software', JSON.stringify('on'));
-    window.localStorage.setItem('tp-galaxy-mode-ask', JSON.stringify('never')); // (free roam, without the battle menu over the view)
   });
   if (process.env.MEASURE)
     await ctx.addInitScript(() => {
