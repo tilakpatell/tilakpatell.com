@@ -1,25 +1,34 @@
 // What a crash looks like, and coming back from one.
 //
 // hit() plays the impact where the ship went in: a flash hot enough to
-// bloom, sparks and bits of hull thrown out from the surface, and on a planet
-// a shockwave that runs out over its surface and a crater that glows white,
-// cools to red and goes dark (into a giant's clouds, the wave alone, in its
-// colour: there's no ground to scar); the sun just swallows the ship in a
-// flare.
+// bloom, a billowing fireball cooling through orange to dark red, sparks and
+// plates of hull thrown out tumbling, the dust (or a giant's cloud) thrown up
+// off the surface in its colour, and on a planet a shockwave that runs out
+// over its surface and a crater that glows white, cools to red and goes dark
+// (into a giant's clouds, the wave alone, in its colour: there's no ground to
+// scar); the sun just swallows the ship in a flare. All of it goes on round
+// with the body it hit (a generated one goes round its star as it plays),
+// and the shockwave's shell is sized in the body's own space (its mesh is
+// already the planet's size: scaled by the radius again, it stood far off
+// the surface and never showed).
 // arrive() brings the ship back: out of a green portal for Rick's cruiser,
 // out of hyperspace (a flash and a ring of light) for the others.
 // Everything is made once and reused, so a crash costs a few draws while it
 // plays and nothing after.
 //
-// createCrash(parent) → { hit(info), arrive(info), update(dt, camera) → busy, dispose() }
+// createCrash(parent, { tier }) → { hit(info), arrive(info), update(dt, camera) → busy, dispose() }
 // Points are in `parent`'s space (the map's, where the ship flies).
 
 import * as THREE from 'three';
 import { SWIRL_GLSL } from '../rickmorty/swirl';
 import { sharpen } from '../../lib/three/textures';
+import { createPlates, createPuffs, plateGeometry, puffTexture, softRing } from './crashBits';
+import { upgrade } from './meshyProps';
 
 const SPARKS = 90;
 const SHARDS = 18;
+const FIRE = 16;
+const DUST = 22;
 
 // a soft round spot, white in the middle: the flash, the sparks
 function spot() {
@@ -52,13 +61,15 @@ void main() {
   float ang = acos(clamp(dot(normalize(vP), uDir), -1.0, 1.0)); // 0 where it went in
   float front = 0.15 + uAge * 1.5;
   // (squares multiplied out: pow() of anything below zero is NaN on some GPUs)
-  float r = (ang - front) / (0.05 + uAge * 0.04);
-  float ring = exp(-r * r) * exp(-uAge * 1.6);
-  float crater = exp(-ang * ang / 0.0049);
-  float halo = exp(-ang * ang / 0.04) * 0.35;
+  // (a thin bright front with a fainter wake behind it, as dust thrown along the ground)
+  float r = (ang - front) / (0.022 + uAge * 0.022);
+  float wake = (ang - front) / (0.08 + uAge * 0.06);
+  float ring = (exp(-r * r) + 0.35 * exp(-wake * wake) * step(ang, front)) * exp(-uAge * 1.3);
+  float crater = exp(-ang * ang / 0.0025);
+  float halo = exp(-ang * ang / 0.018) * 0.22;
   float heat = exp(-uAge * 0.55);
-  vec3 hot = mix(vec3(0.45, 0.05, 0.01), vec3(5.0, 2.6, 1.0), heat);
-  vec3 col = uWave * ring * 2.4 + uCrater * hot * (crater + halo * heat) * smoothstep(9.0, 4.0, uAge);
+  vec3 hot = mix(vec3(0.45, 0.05, 0.01), vec3(3.2, 1.4, 0.4), heat);
+  vec3 col = uWave * ring * 0.7 + uCrater * hot * (crater + halo * heat) * smoothstep(9.0, 4.0, uAge);
   gl_FragColor = vec4(col, 1.0);
 }`;
 
@@ -75,7 +86,7 @@ void main() {
 
 const UV_VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 
-export function createCrash(parent) {
+export function createCrash(parent, { tier = 'mid' } = {}) {
   const tex = spot();
   const made = [tex];
   const keep = (...things) => {
@@ -116,13 +127,31 @@ export function createCrash(parent) {
   parent.add(sparks);
   const sparkV = Array.from({ length: SPARKS }, () => ({ v: new THREE.Vector3(), life: 0, max: 1, heat: 1 }));
 
-  // bits of hull, tumbling out and burning down
-  const shardMat = keep(new THREE.MeshStandardMaterial({ color: '#3d434d', metalness: 0.7, roughness: 0.45, emissive: '#ff7a2a', emissiveIntensity: 3, flatShading: true }));
-  const shards = new THREE.InstancedMesh(keep(new THREE.TetrahedronGeometry(1, 0)), shardMat, SHARDS);
+  // plates of hull, tumbling out, glowing where they tore and cooling
+  const shardMat = keep(new THREE.MeshStandardMaterial({ color: '#ffffff', metalness: 0.75, roughness: 0.38, emissive: '#ff7a2a', emissiveIntensity: 3, side: THREE.DoubleSide }));
+  const shards = new THREE.InstancedMesh(keep(plateGeometry()), shardMat, SHARDS);
+  // (from mid up, the torn hull Meshy made, its maps on this material, which still cools as it flies: meshyProps.js)
+  upgrade(shards, 'plate', { tier, adopt: true });
   shards.frustumCulled = false;
   shards.visible = false;
   parent.add(shards);
-  const shardV = Array.from({ length: SHARDS }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), axis: new THREE.Vector3(1, 0, 0), spin: 0, size: 0, life: 0, max: 1 }));
+  const plates = createPlates(shards);
+
+  // the fireball, and the dust (or cloud) thrown up after it: billows facing the camera
+  const puffTex = keep(puffTexture());
+  const quad = keep(new THREE.PlaneGeometry(1, 1));
+  const billows = (n, name) => {
+    const mesh = new THREE.InstancedMesh(quad, keep(new THREE.MeshBasicMaterial({ map: puffTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })), n);
+    mesh.name = name;
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    parent.add(mesh);
+    return mesh;
+  };
+  const fireMesh = billows(FIRE, 'crash-fire');
+  const dustMesh = billows(DUST, 'crash-dust');
+  const fire = createPuffs(fireMesh, { kind: 'fire' });
+  const dust = createPuffs(dustMesh, { kind: 'dust' });
 
   // coming back: the cruiser's portal, the others' ring of light
   const portalMat = keep(
@@ -137,18 +166,22 @@ export function createCrash(parent) {
     }),
   );
   const portal = new THREE.Mesh(keep(new THREE.PlaneGeometry(1, 1)), portalMat);
+  portal.name = 'crash-portal';
   portal.visible = false;
   parent.add(portal);
-  const ringMat = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 3, 5), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, side: THREE.DoubleSide, forceSinglePass: true }));
-  const ring = new THREE.Mesh(keep(new THREE.RingGeometry(0.92, 1, 64)), ringMat);
+  const ringMat = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 3, 5), vertexColors: true, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, side: THREE.DoubleSide, forceSinglePass: true }));
+  const ring = new THREE.Mesh(keep(softRing()), ringMat);
   ring.visible = false;
   parent.add(ring);
 
-  const fx = { hit: -1, arrive: -1, flashAt: -1, kind: null, flashSize: 1, flashColor: new THREE.Color() };
+  const fx = { hit: -1, arrive: -1, flashAt: -1, kind: null, flashSize: 1, flashColor: new THREE.Color(), body: null, spot: new THREE.Vector3(), spotAt: new THREE.Vector3() };
   const tmp = new THREE.Vector3();
+  const moved = new THREE.Vector3();
+  const faceQ = new THREE.Quaternion();
+  // where the spot it hit is now, in the parent's space (held on the body, which goes round and turns)
+  const spotNow = (v) => parent.worldToLocal(fx.body.localToWorld(v.copy(fx.spot)));
   const q = new THREE.Quaternion();
-  const m = new THREE.Matrix4();
-  const s3 = new THREE.Vector3();
+  const dustTint = new THREE.Color();
   const rand = (a, b) => a + Math.random() * (b - a);
   const randomDir = (v) => v.set(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize();
   let clock = 0;
@@ -171,6 +204,16 @@ export function createCrash(parent) {
       if (colour) fx.flashColor.set(colour).multiplyScalar(4.5); // (a giant's clouds: its own colour)
       flash.position.copy(point).addScaledVector(normal, 0.12);
       flash.visible = true;
+      // (how big the fire and the dust are: by the planet, within reason; the sun's its own)
+      const scale = sun ? 1.6 : 0.3 + Math.min(radius, 12) * 0.08;
+      fire.emit({ point, normal, scale: sun ? scale * 1.4 : scale, heat: sun ? 1.4 : 1 });
+      if (!sun) dust.emit({ point, normal, scale: gas ? scale * 1.5 : scale, colour: colour ? dustTint.set(colour) : null });
+      else dust.clear();
+      fx.body = body && !sun ? body : null;
+      if (fx.body) {
+        fx.body.worldToLocal(parent.localToWorld(fx.spot.copy(point)));
+        fx.spotAt.copy(point);
+      }
       // sparks: mostly outward, fanned
       for (let i = 0; i < SPARKS; i++) {
         const sp = sparkV[i];
@@ -184,24 +227,17 @@ export function createCrash(parent) {
       }
       sparks.visible = true;
       // the hull: not from the sun, which takes it all
-      shards.visible = !sun;
-      for (const sh of shardV) {
-        sh.p.copy(point).addScaledVector(normal, 0.05);
-        randomDir(sh.v).addScaledVector(normal, 1.1).normalize().multiplyScalar(rand(0.6, 1.8));
-        randomDir(sh.axis);
-        sh.spin = rand(4, 12);
-        sh.size = rand(0.012, 0.04);
-        sh.life = 0;
-        sh.max = rand(1.2, 2.4);
-      }
+      if (sun) plates.clear();
+      else plates.emit({ point, normal, scale: 0.6 + Math.min(radius, 12) * 0.04 });
       // the shockwave over the surface (planets only: stations and the sun have none)
       shell.removeFromParent();
       shell.visible = false;
       if (body && !sun) {
         body.add(shell);
-        shell.scale.setScalar(radius * 1.006);
         parent.localToWorld(tmp.copy(point));
         body.worldToLocal(tmp);
+        // (the surface's own radius in its own space: how far the point is from its middle there)
+        shell.scale.setScalar(tmp.length() * 1.006);
         shellMat.uniforms.uDir.value.copy(tmp).normalize();
         shellMat.uniforms.uAge.value = 0;
         shellMat.uniforms.uCrater.value = gas ? 0 : 1;
@@ -234,6 +270,28 @@ export function createCrash(parent) {
     update(dt, camera) {
       clock += dt;
       let busy = false;
+
+      // carried on with the spot it hit, as the body goes round and turns
+      if (fx.body) {
+        spotNow(tmp);
+        moved.subVectors(tmp, fx.spotAt);
+        fx.spotAt.copy(tmp);
+        if (moved.lengthSq() > 0) {
+          flash.position.add(moved);
+          for (let i = 0; i < SPARKS; i++) {
+            sparkPos[i * 3] += moved.x;
+            sparkPos[i * 3 + 1] += moved.y;
+            sparkPos[i * 3 + 2] += moved.z;
+          }
+          plates.shift(moved);
+          fire.shift(moved);
+          dust.shift(moved);
+        }
+      }
+      // (the billows face the camera: the parent's turn undone, then the camera's)
+      if (camera) faceQ.copy(parent.getWorldQuaternion(q).invert().multiply(camera.quaternion));
+      if (fireMesh.visible) busy = fire.step(dt, faceQ) || busy;
+      if (dustMesh.visible) busy = dust.step(dt, faceQ) || busy;
 
       // the flash: up fast, then gone
       if (flash.visible) {
@@ -268,21 +326,8 @@ export function createCrash(parent) {
       }
 
       if (shards.visible) {
-        let any = false;
-        for (let i = 0; i < SHARDS; i++) {
-          const sh = shardV[i];
-          sh.life += dt;
-          const k = Math.max(0, 1 - sh.life / sh.max);
-          if (k > 0) any = true;
-          sh.v.multiplyScalar(Math.exp(-dt * 0.9));
-          sh.p.addScaledVector(sh.v, dt);
-          q.setFromAxisAngle(sh.axis, sh.life * sh.spin);
-          shards.setMatrixAt(i, m.compose(sh.p, q, s3.setScalar(sh.size * Math.min(1, k * 3))));
-        }
-        shards.instanceMatrix.needsUpdate = true;
+        busy = plates.step(dt) || busy;
         shardMat.emissiveIntensity = 3 * Math.exp(-(clock - fx.hit) * 1.4);
-        shards.visible = any;
-        busy ||= any;
       }
 
       if (shell.visible) {
@@ -291,6 +336,7 @@ export function createCrash(parent) {
         if (a > 9) {
           shell.visible = false;
           shell.removeFromParent();
+          fx.body = null;
         }
         busy = true;
       }
@@ -309,10 +355,11 @@ export function createCrash(parent) {
 
       if (ring.visible) {
         const a = clock - fx.arrive;
-        const k = Math.min(1, a / 0.6);
-        ring.scale.setScalar((0.04 + k * 0.26) * (fx.size ?? 1));
-        ringMat.color.setRGB(2.2, 3, 5).multiplyScalar((1 - k) ** 3);
-        if (a > 0.6) ring.visible = false;
+        const k = Math.min(1, a / 0.7);
+        // (out fast and easing, so it opens as a wave and not at a steady crawl)
+        ring.scale.setScalar((0.04 + (1 - (1 - k) ** 3) * 0.3) * (fx.size ?? 1));
+        ringMat.color.setRGB(2.2, 3, 5).multiplyScalar((1 - k) ** 2);
+        if (a > 0.7) ring.visible = false;
         busy = true;
       }
       return busy;
@@ -320,8 +367,12 @@ export function createCrash(parent) {
 
     dispose() {
       shell.removeFromParent();
-      for (const o of [flash, sparks, shards, portal, ring]) o.removeFromParent();
+      for (const o of [flash, sparks, shards, fireMesh, dustMesh, portal, ring]) o.removeFromParent();
+      shards.userData.propGone = true;
+      if (shards.userData.prop) shards.geometry.dispose();
       shards.dispose();
+      fireMesh.dispose();
+      dustMesh.dispose();
       for (const thing of made) thing.dispose();
     },
   };

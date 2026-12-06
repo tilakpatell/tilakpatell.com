@@ -29,6 +29,8 @@ import ClipBoard from '../components/worlds/ClipBoard';
 import { useWorld } from '../runtime';
 import middleEarth, { askAgain, refuse } from '../components/middleearth/module';
 import '../styles/lazy/middleearth.css';
+import { WorldMenuContext } from '../components/middleearth/towns/townMenu';
+import { WorldMenu, useWorldMenu } from '../components/universe/shared/menu';
 
 const sfx = () => import('../lib/sfx');
 const ShireWorld = lazy(() => import('../components/middleearth/shire/ShireWorld'));
@@ -257,8 +259,12 @@ export default function MiddleEarth() {
   // fades the town out
   const covers = here && !flying ? '.shire-stage' : null;
   const { prev, next } = neighbours(here?.id);
+  // the menu every world has (universe/menu/WorldMenu.jsx: your crew, your cargo, the ways on): handed down to the
+  // map and to the chapter that's up (towns/townMenu.js), which open it from the end of their own Esc
+  const menu = useWorldMenu({ enabled: !opening && !flying });
 
   return (
+    <WorldMenuContext.Provider value={menu}>
     <div className="me-page relative" data-opening={opening || undefined} data-chapter={here?.id} data-flying={flying || undefined}>
       <MapBackdrop
         host={world.host}
@@ -633,6 +639,19 @@ export default function MiddleEarth() {
         </nav>
       )}
       {ways && <Ways here="chapters" onClose={() => setWays(false)} />}
+      <WorldMenu
+        menu={menu}
+        title="Middle-earth"
+        sub={here ? `${whereLabel(here.id)} · ${here.name}` : 'The map'}
+        where="middle-earth"
+        chip={false}
+        ways={[
+          ...(here ? [{ label: 'The map', note: 'pick another chapter', run: toMap }] : []),
+          { label: 'The Red Book', note: 'Bag End, the book open', to: here ? `/middle-earth?page=${bookPageFor(here.id)}` : '/middle-earth' },
+          { label: 'Ride the Road', note: 'the whole way, in one ride', to: here && walkFor(here.id) ? `/middle-earth/road?at=${walkFor(here.id)}` : '/middle-earth/road' },
+        ]}
+      />
     </div>
+    </WorldMenuContext.Provider>
   );
 }
