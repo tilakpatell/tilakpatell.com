@@ -95,6 +95,10 @@ export default function Galaxy() {
   const online = useOnline();
   const { setKind, setLoadout, setBuild: tellBuild } = online;
   useEffect(() => setKind(ship), [setKind, ship]);
+  // (the crew's own jump fetched as the galaxy opens, so its first jump's overlay isn't late: jumps/styles.js)
+  useEffect(() => {
+    warmCrewJump(crew?.jump);
+  }, [crew?.jump]);
   // flying to another pilot in this system (the roster's “Fly to”, or its
   // “Go” from another page: useOnline's follow): once the ship's in and
   // they're flying here in sight, the autopilot takes it to them (the
