@@ -48,12 +48,12 @@ describe('floraLookOf', () => {
     const root = fileURLToPath(new URL('../../../../public/kit/', import.meta.url));
     for (const [pack, m] of Object.entries(FLORA_MATERIALS)) {
       const index = JSON.parse(readFileSync(`${root}${pack}/index.json`, 'utf8'));
-      for (const name of [...m.leaves, ...m.rocks]) expect(index.materials[name], `${pack}/${name}`).toBeTruthy();
+      for (const name of [...m.leaves, ...m.cover, ...m.rocks]) expect(index.materials[name], `${pack}/${name}`).toBeTruthy();
       const look = floraLookOf(forests[0]);
-      expect(Object.keys(look.tints[pack]).sort()).toEqual([...m.leaves, ...m.rocks].sort());
+      expect(Object.keys(look.tints[pack]).sort()).toEqual([...m.leaves, ...m.cover, ...m.rocks].sort());
     }
     // (a generated forest's trees are FLORA_TRUNKS' and its type's: each of the nature pack's has leaves the look names)
-    const families = { giantpine: 'Leaves_GiantPine', commontree: 'Leaves_NormalTree' };
+    const families = { giantpine: 'Leaves_GiantPine', commontree: 'Leaves_NormalTree', tallthick: 'Leaves_TallThick', twistedtree: 'Leaves_TwistedTree', pine: 'Leaves_Pine', birch: 'Leaves_Birch' };
     const index = JSON.parse(readFileSync(`${root}naturemega/index.json`, 'utf8'));
     for (const t of [...FLORA_TRUNKS, clutterKitOf(forests[0]).trunk]) {
       if (t.kit !== 'naturemega') continue;

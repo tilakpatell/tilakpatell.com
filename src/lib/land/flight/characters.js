@@ -20,7 +20,8 @@
 //   FIB_512 → 512 Fibonacci-sphere directions
 //   ROLL[kind] → the share of the field's rolling hills the kind keeps
 //   MARK_WIDTH[kind] → metres; markFade(kind, grain) → 0…1, how much of a mark a sampler `grain` metres coarse keeps
-//   groundOf({ kind, sea, peaks, wet }, seed, radius) → (dir) → { h: metres, land: 0…1, rock: 0…1, sed: 0…1 }
+//   groundOf({ kind, sea, peaks, wet, scale }, seed, radius) → (dir) → { h: metres, land: 0…1, rock: 0…1, sed: 0…1 }
+//     (scale: how much wider the kind's shapes stand than its own metres say, 1 when left out)
 //     (wet: a world with water drops its sea floor steeply; dry, its basins as gently as it lifts)
 
 import { cells3For, noise3For } from './fnl.js';
@@ -281,11 +282,14 @@ function thresholdOf(shape, sea) {
 // (the lowest a layer may dig: the land is held to −190 m)
 const DEEPEST = -186;
 
-export function groundOf({ kind, sea, peaks, wet = false }, seed, radius) {
+export function groundOf({ kind, sea, peaks, wet = false, scale = 1 }, seed, radius) {
   const t = TERRAIN[kind];
   const shape = noise3For(seed, { frequency: t.shape, octaves: 5 });
   const s0 = thresholdOf(shape, sea);
-  const layer = LAYERS[kind](seed + 17, peaks, radius);
+  // (the layer is read on a sphere `scale` times smaller, so its shapes stand `scale` times wider)
+  const k = scale > 0 ? scale : 1;
+  const r = radius / k;
+  const layer = LAYERS[kind](seed + 17, peaks, r);
   // where the mountains gather: a few ranges a planet, so they read as regions from orbit
   const ranges = noise3For(seed + 29, { frequency: 2.6, octaves: 3 });
   const under = wet ? 420 : t.lift;
@@ -297,7 +301,7 @@ export function groundOf({ kind, sea, peaks, wet = false }, seed, radius) {
     const range = smoothstep(0.38, 0.62, ranges(x, y, z) * 0.5 + 0.5);
     marks.rock = 0;
     marks.sed = 0;
-    const h = lift + layer(x * radius, y * radius, z * radius, land, s, s0, range, marks);
+    const h = lift + layer(x * r, y * r, z * r, land, s, s0, range, marks);
     return { h: h < DEEPEST && !wet ? DEEPEST - 4 * Math.tanh((DEEPEST - h) / 4) : h, land, rock: marks.rock, sed: marks.sed };
   };
 }

@@ -32,12 +32,12 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshoptSimplifier } from 'three/examples/jsm/libs/meshopt_simplifier.module.js';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
-import { Fn, float, instanceIndex, int, ivec2, select, texture, textureLoad, vec4, vertexColor } from 'three/tsl';
+import { Fn, float, instanceIndex, int, ivec2, max, min, pow, select, texture, textureLoad, vec3, vec4, vertexColor } from 'three/tsl';
 import { forFigure } from '../../../lib/three/clipLibrary';
 import { heightOf, loadFigure, studentFor } from './figures';
 import { creased } from './normals';
 import { colours } from './paint';
-import { CRIMSON_LINEAR, trimLinear } from './house';
+import { CRIMSON_LINEAR, GOLD_SHADE, TRIM, trimPairLinear } from './house';
 
 export async function cut(geometry, triangles, { permissive = true } = {}) {
   const index = geometry.index;
@@ -91,6 +91,8 @@ export async function cut(geometry, triangles, { permissive = true } = {}) {
 }
 
 const _v = new THREE.Vector3();
+// how many instances a set of n places is drawn with: two at the least (crowd's matrices says why) (pure)
+export const spareTo = (n) => Math.max(2, n);
 
 export function bakePose(root) {
   root.updateMatrixWorld(true);
@@ -364,27 +366,42 @@ function morphOf(baked) {
   return g;
 }
 
-// A place's trim colour (linear, its fourth value 1 to dye), in its set's texture at its instance
+// A place's trim colours (linear, { first, second }, their fourth value 1 to dye), in its set's texture at its instance
 function trimAt(set, n, trim) {
   if (!set.trims) return;
   const d = set.trims.image.data;
-  d.set(trim ? [trim[0], trim[1], trim[2], 1] : [0, 0, 0, 0], n * 4);
+  const w = set.trims.image.width;
+  // (the first colour in the first row, the second in the second)
+  d.set(trim ? [...trim.first, 1] : [0, 0, 0, 0], n * 4);
+  d.set(trim ? [...trim.second, 1] : [0, 0, 0, 0], (w + n) * 4);
 }
 
 // A crowd's material: the body's picture (near) or its vertices' colours (far), and where a
-// place has a house, the crimson of its trim laid over in that house's colour (house.js's
-// crimsonLinear, as a shader), read from the set's texture at the instance: one draw a set still
-function crowdMaterial(src, flat, trims) {
+// place has a house, the crimson of its trim laid over in that house's first colour and the gold
+// in its second (house.js's seatDye, as a shader; the gold was left painted, and a Slytherin table
+// read green and gold), read from the set's texture at the instance: one draw a set still
+function crowdMaterial(src, flat, trims, look = {}) {
   const map = flat ? null : (src?.map ?? null);
   const m = new MeshStandardNodeMaterial({ map, vertexColors: flat && !trims, color: src?.color ?? new THREE.Color(0xffffff), roughness: 0.85, metalness: 0 });
   if (!trims) return m;
+  // (the body's gold, as house.js's seatDye tells it: TRIM's floors where its hair or skin is as warm)
+  const g0 = { gold: true, goldFrom: 16, goldV: 0.35, goldS: 0.62, ...look };
   m.colorNode = Fn(() => {
     const base = flat ? vertexColor() : map ? texture(map) : vec4(1);
     const trim = textureLoad(trims, ivec2(int(instanceIndex), int(0)));
+    const trim2 = textureLoad(trims, ivec2(int(instanceIndex), int(1)));
     const r = base.r;
     const crimson = r.greaterThan(CRIMSON_LINEAR.least).and(base.g.lessThan(r.mul(CRIMSON_LINEAR.green))).and(base.b.lessThan(r.mul(CRIMSON_LINEAR.blue))).and(base.b.greaterThan(base.g.mul(CRIMSON_LINEAR.cool))).and(trim.a.greaterThan(0.5));
     const dyed = trim.rgb.mul(r.div(CRIMSON_LINEAR.red).min(float(2.2)));
-    return vec4(select(crimson, dyed, base.rgb), base.a);
+    // the gold, told in the picture's own values
+    const s = pow(max(base.rgb, vec3(0)), vec3(1 / 2.2));
+    const mx = max(s.r, max(s.g, s.b));
+    const d = mx.sub(min(s.r, min(s.g, s.b)));
+    const h = s.g.sub(s.b).div(max(d, float(1e-5))).mul(60);
+    const gold = s.r.greaterThanEqual(s.g).and(s.r.greaterThanEqual(s.b)).and(d.greaterThan(0)).and(h.greaterThanEqual(g0.goldFrom)).and(h.lessThanEqual(52)).and(d.div(max(mx, float(1e-5))).greaterThanEqual(g0.goldS)).and(mx.greaterThanEqual(g0.goldV)).and(mx.lessThanEqual(0.92)).and(trim2.a.greaterThan(0.5));
+    const dyed2 = trim2.rgb.mul(pow(min(mx.div(GOLD_SHADE), float(2.2)), float(2.2)));
+    const golden = g0.gold ? select(gold, dyed2, base.rgb) : base.rgb;
+    return vec4(select(crimson, dyed, golden), base.a);
   })();
   return m;
 }
@@ -398,7 +415,7 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
   // through it (no two breathe together), what it is doing, how near the eye
   const places = spots.map((s, i) => {
     const h = Math.abs(Math.sin((i + 1) * 12.9898) * 43758.5453) % 1;
-    return { ...s, body: s.body ?? seatBody(bodies, i), trim: trimLinear(s.house ?? s.tag), offset: h, pace: 0.88 + ((h * 7) % 1) * 0.24, doing: 'idle', until: 0, lod: 'far' };
+    return { ...s, body: s.body ?? seatBody(bodies, i), trim: trimPairLinear(s.house ?? s.tag), offset: h, pace: 0.88 + ((h * 7) % 1) * 0.24, doing: 'idle', until: 0, lod: 'far' };
   });
   const sets = new Map(); // `${body}|${doing}|${lod}` → { mesh, hips, span, n, len, morph, slots: [place] }
   const materials = new Set();
@@ -432,14 +449,14 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
       set.slots.push(p);
       n++;
     }
-    // (never a lone instance: the node renderer reads each instance’s moment
-    // only when there are two or more, so a lone place has a spare, unseen)
-    if (n === 1 && mesh.instanceMatrix.count > 1) {
-      mesh.setMatrixAt(1, m4.makeScale(0, 0, 0));
-      set.slots.push(set.slots[0]);
-    }
+    // (never a lone instance, nor none: the node renderer reads each instance’s moment only when there are
+    // two or more, and a set built with one or none (a warm-up compiles the hidden ones too) read the
+    // influences this mesh has none of, and failed: a page error at the station and the boats. So a lone
+    // place has a spare and an empty set two, unseen, at no size)
+    for (let i = n; i < spareTo(n); i++) mesh.setMatrixAt(i, m4.makeScale(0, 0, 0));
+    if (n === 1) set.slots.push(set.slots[0]);
     if (set.trims) set.trims.needsUpdate = true;
-    mesh.count = n === 1 && mesh.instanceMatrix.count > 1 ? 2 : n;
+    mesh.count = Math.max(n, spareTo(n));
     mesh.visible = n > 0;
     mesh.instanceMatrix.needsUpdate = true;
     mesh.computeBoundingSphere();
@@ -481,8 +498,8 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
       // (a far body draws its vertices’ colours, a near one its picture; and each place its trim in its house's)
       const flat = Boolean(baked.frames[0].geometry.attributes.color);
       const cap = Math.max(2, places.filter((p) => p.body === body).length + 1);
-      const trims = places.some((p) => p.body === body && p.trim) ? new THREE.DataTexture(new Float32Array(cap * 4), cap, 1, THREE.RGBAFormat, THREE.FloatType) : null;
-      const material = crowdMaterial(baked.frames[0].material, flat, trims);
+      const trims = places.some((p) => p.body === body && p.trim) ? new THREE.DataTexture(new Float32Array(cap * 8), cap, 2, THREE.RGBAFormat, THREE.FloatType) : null;
+      const material = crowdMaterial(baked.frames[0].material, flat, trims, TRIM[body] ?? { gold: false });
       materials.add(material);
       const mesh = new THREE.InstancedMesh(morphOf(baked), material, cap);
       // (no influences of its own: the instances’ come from the texture, and the
@@ -495,7 +512,8 @@ export function createCrowd({ rt = null, spots = [], bodies = ['student'], clips
       const len = n;
       const morph = new Float32Array(len * cap);
       mesh.morphTexture = new THREE.DataTexture(morph, len, cap, THREE.RedFormat, THREE.FloatType);
-      mesh.count = 0;
+      for (let i = 0; i < 2; i++) mesh.setMatrixAt(i, m4.makeScale(0, 0, 0));
+      mesh.count = 2; // (two, unseen, until it is laid out: see matrices)
       mesh.visible = false;
       mesh.castShadow = false;
       mesh.receiveShadow = true;

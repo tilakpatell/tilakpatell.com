@@ -157,3 +157,30 @@ export function trimLinear(house) {
   if (!h || h === 'gryffindor') return null;
   return HOUSES[h].first.map((c) => toLinear(c / 255));
 }
+
+// Both of a house's colours in linear values, { first, second }, or null (Gryffindor's own is painted): a
+// crowd's seat dyes the gold as well as the crimson, so a Slytherin table reads green and silver and not
+// green and gold (crowd.js).
+export function trimPairLinear(house) {
+  const h = houseOf(house);
+  if (!h || h === 'gryffindor') return null;
+  return { first: HOUSES[h].first.map((c) => toLinear(c / 255)), second: HOUSES[h].second.map((c) => toLinear(c / 255)) };
+}
+
+// A crowd seat's dye of one texel, as its shader does it (pure, for the tests): linear in, linear out. The
+// crimson as crimsonLinear tells it takes the first colour; the gold, told as trimOf tells it in the
+// picture's own (sRGB) values with the body's floors (TRIM), takes the second, each at its own shade.
+const toSrgb = (c) => Math.max(0, c) ** (1 / 2.2);
+export function seatDye([r, g, b], pair, { gold = true, goldFrom = 16, goldV = 0.35, goldS = 0.62 } = {}) {
+  if (!pair) return [r, g, b];
+  if (crimsonLinear(r, g, b)) return pair.first.map((c) => c * Math.min(2.2, r / CRIMSON_LINEAR.red));
+  const [sr, sg, sb] = [r, g, b].map(toSrgb);
+  const mx = Math.max(sr, sg, sb);
+  const d = mx - Math.min(sr, sg, sb);
+  const h = d > 0 ? (60 * (sg - sb)) / d : 0;
+  const isGold = gold && sr >= sg && sr >= sb && d > 0 && h >= goldFrom && h <= 52 && d / mx >= goldS && mx >= goldV && mx <= 0.92;
+  if (!isGold) return [r, g, b];
+  const shade = Math.min(2.2, mx / GOLD_V) ** 2.2;
+  return pair.second.map((c) => c * shade);
+}
+export const GOLD_SHADE = GOLD_V;

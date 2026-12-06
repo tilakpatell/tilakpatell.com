@@ -20,7 +20,8 @@
 //
 // Pure: runs in Node and in a worker.
 //
-//   BIOME_TINT[family][biomeId] → [slot, k]: the palette's slot it leans toward, and how far (0…1)
+//   BIOME_TINT[family][biomeId] → [slot, k]: the palette's slot it leans toward, and how far (0…1),
+//     for a biome with no `lean` of its own (a generated planet's carry one: ./biomeSets.js)
 //   biomeTints(spec) → [[r, g, b, k] …] one a biome (sRGB bytes, k 0…1) | null without round ground
 //   tintAt(spec, dir) → [r, g, b, k] at a direction on the unit sphere ([0, 0, 0, 0] on a plane planet)
 //   tintOf(spec, w) → [r, g, b, k] for the biomes' weights w there (sphereField's groundAt hands them
@@ -28,6 +29,7 @@
 //   MARK_PULL, paintOf(spec, w, rock, sed) → [r, g, b, k]: the tint with the character's marks over it,
 //     what a leaf's vertex and an orbit texel wear; paintAt(spec, dir, grain = 0) → the same, at a direction, as a sampler `grain` metres coarse sees it
 
+import { leanColour } from './biomeSets.js';
 import { weightsAt } from './biomes.js';
 import { sphereField } from './sphereField.js';
 
@@ -67,6 +69,11 @@ function tintsOf(spec) {
   const palette = (spec.ground ?? { palette: spec.palette }).palette ?? {};
   const table = BIOME_TINT[spec.type] ?? {};
   return (spec.biomes ?? []).map((b) => {
+    // (a generated planet's biome carries its own lean, ./biomeSets.js; else its family's table)
+    if (b.lean) {
+      const rgb = hexBytes(leanColour(palette, b.lean));
+      return rgb ? [...rgb, b.lean[1]] : [...NONE];
+    }
     const [slot, k] = table[b.id] ?? ['low', 0];
     const rgb = hexBytes(SLOT[slot]?.(palette));
     // (no colour at all, a hand-made spec's: no pull)

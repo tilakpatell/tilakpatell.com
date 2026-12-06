@@ -146,7 +146,11 @@ export function create(ctx, at) {
       const up = rear > 0 ? Math.sin(Math.min(1, (BOW.rear - rear) * 3) * Math.PI * 0.5) * 0.5 : 0;
       const down = b.phase === 'bowed' ? Math.min(1, nod) * (0.25 + 0.05 * Math.sin(t * 2)) : 0;
       nod = Math.max(0, nod - dt * 0.3);
-      beast.rotation.set(-up + down, f.yaw, 0);
+      // (and alive while he stands: a breath that lifts his chest, a slow shift of his weight; the model has no
+      // skeleton of its own, so his idle is the whole of him, small)
+      const breath = Math.sin(t * 1.7);
+      beast.rotation.set(-up + down + breath * 0.008, f.yaw + Math.sin(t * 0.37) * 0.04, Math.sin(t * 0.61) * 0.012);
+      beast.scale.set(1 + breath * 0.006, 1 + breath * 0.01, 1);
       beast.position.y = home.y + up * 0.6;
       if (left > 0 && (left -= dt) <= 0) self.over = true;
       return bowing;
