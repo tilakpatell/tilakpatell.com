@@ -8,7 +8,7 @@
 // over that; the food is in front of the stage, the romance to the east, the
 // rain behind the stage, the pool between the floor and the house.
 //
-// buildVenue({ detail }) → { scene, screen, spots, portal,
+// buildVenue({ detail }) → { scene, screen, spots, portal, tiffin (./tiffin/house.js),
 //   shot(cue, t) → { pos, look, fov } (the entry’s camera), update(dt, t,
 //   cue, beat), fire(what), setPower(p), setView(px), setCalm(on) (no
 //   strobe, the flashes dimmed), ready, dispose }
@@ -21,6 +21,7 @@ import * as THREE from 'three';
 import { ARCH_SWAG, PARTY_VIEW } from './hero';
 import { createKit, cutout, neonSign, paint } from './herokit';
 import { GATE_Z, MANSION, buildMansion, garland, lamp } from './mansion';
+import { buildTiffin } from './tiffin/house';
 import { dressFacade } from './mansionfacade';
 import * as P from './heroprops';
 import { DRUMMER, TROUPE, guestOf } from './herodress';
@@ -190,6 +191,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const grounds = move(plantGrounds(scene, { detail }));
   const horizon = move(buildHorizon(kit, scene, { detail })); // (the sky, and the neighbourhood past the bounds)
   const lights = move(partyLights(scene, { detail })); // (the house's serial sets, the washes, the pools of light)
+  const tiffin = buildTiffin(scene, { detail }); // (the Tiffin House across the court: ./tiffin/house.js; its life is ./tiffin/run.js's)
 
   // the red carpet, its gold edges, the posts and ropes, and the tunnel of lights over it
   const red = kit.mat('carpet', { color: 0xa80c1c, roughness: 0.95 });
@@ -715,6 +717,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       rain: { target: new THREE.Vector3(-36, 2.4, -22), dist: 20, yaw: 1.0, pitch: 0.22 },
       mela: mela.spot,
     },
+    tiffin,
     portal: mansion.portal,
     portalAt: mansion.portalAt,
     // the guests who stay where they stand, for the walk to go round ([x, z])
@@ -740,6 +743,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       horizon.dispose();
       facade.dispose();
       lights.dispose();
+      tiffin.dispose();
       for (const s of search) s.dispose();
       for (const f of fx) f.dispose();
       rave.dispose();
