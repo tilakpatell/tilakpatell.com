@@ -13,6 +13,8 @@ These steps are not advice. They bind every session in this repository: Claude C
 3. **Write it down.** A change to how the site works changes its page in the same commits: `docs/DOCUMENTING.md` says which page, and the shape it keeps. When no page describes what changed, a commit says `Docs: none, <why>`. Battlefront (`bf2-web`’s engine and the 2017 game’s data) is left out: its changes need no page.
 4. **Check**, then **open a pull request** to `main`, and **merge it** with a merge commit once every check is green: `docs/SESSION.md`, steps 5 to 7. Nothing is pushed to `main`.
 
+Phones use the Classic site in both orientations. For any Universe change, read the device support rule in `docs/health/RULES.md` before working from older specs or hand-offs. Test touch gameplay on a supported tablet.
+
 ## Where to look
 
 | you want | read |

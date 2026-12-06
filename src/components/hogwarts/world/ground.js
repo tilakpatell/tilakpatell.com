@@ -508,34 +508,47 @@ export function createGroundMaterial({ house = null, groundMap, coverMap, surfac
 
 // the far ground’s grid lines along an axis: FAR_STEP apart over the ground,
 // coarser out to the skirt, every line a cell’s border falls on among them
-function farLines(step) {
-  const out = [];
-  for (let v = -SKIRT; v < -HALF; v += 100) out.push(v);
+function farLines(step, crestStep) {
+  // Most of the skirt lies below the skyline. Spend the extra samples on the
+  // outer 200 metres where the height field rises into the Highland range.
+  const skirt = [];
+  for (let v = SKIRT; v > HALF; v -= v > SKIRT - 200 ? crestStep : 100) skirt.push(v);
+  const out = skirt.map((v) => -v);
   for (let v = -HALF; v <= HALF + 1e-6; v += step) out.push(Math.round(v * 1000) / 1000);
-  for (let v = HALF + 100; v <= SKIRT + 1e-6; v += 100) out.push(v);
-  if (out[out.length - 1] < SKIRT) out.push(SKIRT);
-  return out;
+  return out.concat(skirt.reverse());
 }
 
 export function farGeometry(land, { tier = 'high' } = {}) {
-  const lines = farLines(FAR_STEP[tier] ?? 10);
+  const lines = farLines(FAR_STEP[tier] ?? 10, tier === 'low' ? 25 : 20);
   const n = lines.length;
   const pos = new Float32Array(n * n * 3);
+  const middle = (n - 1) / 2;
   for (let j = 0; j < n; j++)
     for (let i = 0; i < n; i++) {
       const k = (j * n + i) * 3;
-      pos[k] = lines[i];
-      pos[k + 1] = land.heightAt(lines[i], lines[j]);
-      pos[k + 2] = lines[j];
+      // Even spacing round each square ring keeps its corners as detailed as
+      // its middle. On the playable grid the rings have the original spacing.
+      const ring = Math.max(Math.abs(i - middle), Math.abs(j - middle));
+      const gap = ring ? lines[middle + ring] / ring : 0;
+      const x = (i - middle) * gap;
+      const z = (j - middle) * gap;
+      pos[k] = x;
+      pos[k + 1] = land.heightAt(x, z);
+      pos[k + 2] = z;
     }
   const idx = new Uint32Array((n - 1) * (n - 1) * 6);
   // (on low, a cell of the grid with all of it deep under the water is left out: the water hides it)
-  const drowned = tier === 'low' ? (i, j) => underAll(land, lines[i], lines[j], lines[i + 1], lines[j + 1]) : () => false;
+  const drowned = tier === 'low' ? (a) => {
+    const b = a + 3, c = a + n * 3, d = c + 3;
+    return underAll(land,
+      Math.min(pos[a], pos[b], pos[c], pos[d]), Math.min(pos[a + 2], pos[b + 2], pos[c + 2], pos[d + 2]),
+      Math.max(pos[a], pos[b], pos[c], pos[d]), Math.max(pos[a + 2], pos[b + 2], pos[c + 2], pos[d + 2]));
+  } : () => false;
   let q = 0;
   for (let j = 0; j < n - 1; j++)
     for (let i = 0; i < n - 1; i++) {
-      if (drowned(i, j)) continue;
       const a = j * n + i;
+      if (drowned(a * 3)) continue;
       idx[q++] = a;
       idx[q++] = a + n;
       idx[q++] = a + 1;

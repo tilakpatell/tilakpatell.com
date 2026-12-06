@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RiCloseLine } from 'react-icons/ri';
-import { Exit, Hud, Prompt, Stick, Toast } from '../../runtime/hud';
+import { Exit, Hud, PlayersChip, Prompt, Stick, Toast } from '../../runtime/hud';
 import { useScene } from '../../lib/three/useScene';
 import { use3D } from '../../lib/gpu';
 import { local, useInView, useMediaQuery } from '../../lib/hooks';
@@ -9,9 +9,11 @@ import Tribute from './Tribute';
 import Computer from './Computer';
 import HallHud from './HallHud';
 import HeroEntry from './HeroEntry';
+import { useWalkOnline } from './useWalkOnline';
+import WalkAs from './WalkAs';
 import WorldMenu from './WorldMenu';
 import { ACHIEVEMENTS, EARNED, count, earn } from './achievements';
-import { MENU_TABS, actsFor, backOut } from './ways';
+import { MENU_TABS, actsFor, backOut, wayTo } from './ways';
 
 import './picturehall.css';
 
@@ -26,9 +28,13 @@ import './picturehall.css';
 // seat, the hall, a place) and opens the menu once there's nothing left to
 // back out of. The site's own nav is put away while the world is on screen;
 // the menu has its ways out. The hero's entry and the party at Granby Ct
-// have their own overlay and their own Esc (./HeroEntry.jsx): the HUD and
-// the menu stand down while they're on. Without 3D, nothing: the catalogue
-// under it is the whole museum.
+// have their own overlay and their own Esc (./HeroEntry.jsx): the HUD
+// stands down while they're on, and the menu's chip with it, but the menu
+// still opens over the party from its rail. From the menu every place and
+// every game is a press away, wherever you are: through the portal, the
+// gazebo or the party's gate first (./ways.js wayTo), and on to it once
+// you've arrived. Without 3D, nothing: the catalogue under it is the whole
+// museum.
 
 const load = () => import('./scene');
 // the terraces under the island's rim: the tour calls at them after the exhibits
@@ -99,6 +105,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
       if (e.type === 'mode') {
         setMode(e.mode);
         if (e.mode === 'universe') mark('universe');
+        if (e.mode === 'party') mark('granby');
         setSheet(null);
       } else if (e.type === 'focus') {
         setFocus(e.index);
@@ -143,6 +150,19 @@ export default function DickanshWorld({ museum, photos = [] }) {
     id: 'dickansh',
     props,
     near: '0px',
+  });
+  // everyone else on foot on the island or a terrace, a room a place (the hall
+  // has its own, with its screen and voices: ./HallHud.jsx)
+  const outside = afoot && afoot !== 'talkies' ? afoot : null;
+  // (who you walk as on foot there, for Walk as: ./WalkAs.jsx)
+  const whoNow = useCallback(() => view.current?.who() ?? null, [view]);
+  const walkers = useWalkOnline({
+    exhibits: museum.exhibits,
+    at: outside,
+    up: Boolean(outside),
+    where: () => view.current?.walker() ?? null,
+    draw: (rows, at) => view.current?.others(rows, at),
+    who: () => view.current?.who() ?? null,
   });
   const panel = useRef(null);
   const [under, setUnder] = useState(null); // (under the canvas: the hall's player shows through its screen)
@@ -252,18 +272,53 @@ export default function DickanshWorld({ museum, photos = [] }) {
         (place ? place.line : null) ??
         (hover.index >= 0 && !ex ? `${label(hover.index)}: ${exhibits[hover.index].title}` : focus === 'doc' ? 'The list, as written. Click a line to go to its exhibit.' : foot.sub));
   const inner = mode === 'universe' && focus !== -1 && !walking && !sheet;
-  const toPlace = (to) => {
-    setMenu(null);
+  // somewhere from the menu: there now, or through on the way and on once arrived (`then`, below)
+  const arrive = (to) => {
     const v = view.current;
     if (!v) return;
     if (to === 'gate') v.leave();
-    else if (to === 'party') hero.current?.start(true);
+    else if (to === 'hero') hero.current?.start(false);
+    else if (to === 'party') v.party.go('party');
+    else if (to === 'party:walk') hero.current?.open('walk');
+    else if (to === 'dosa') hero.current?.open('dosa');
+    else if (typeof to === 'string' && to.startsWith('party:')) hero.current?.open('go', to.slice(6));
     else if (to === 'island') v.focus(-1);
     else if (to === 'doc') v.readList();
     else if (to === 'friends') v.friends();
     else if (typeof to === 'number') v.focus(to);
     else v.stop(to);
   };
+  const then = useRef(null);
+  const toPlace = (to) => {
+    setMenu(null);
+    const v = view.current;
+    const way = wayTo(to, mode);
+    if (!v || !way) return;
+    if (way.now !== undefined) return arrive(way.now);
+    then.current = way.then;
+    if (way.first === 'enter') v.enter();
+    else if (way.first === 'through') v.party.through();
+    else if (way.first === 'party') hero.current?.start(true);
+  };
+  // (arrived: on to where the menu was asked for; the island framed a moment first)
+  const arriveRef = useRef(arrive);
+  arriveRef.current = arrive;
+  useEffect(() => {
+    const to = then.current;
+    if (to == null) return undefined;
+    const party = wayTo(to, 'party')?.now !== undefined;
+    if (mode === 'party' && party) {
+      then.current = null;
+      const t = setTimeout(() => arriveRef.current(to), 60);
+      return () => clearTimeout(t);
+    }
+    if (mode === 'universe' && !party) {
+      then.current = null;
+      const t = setTimeout(() => arriveRef.current(to), 700);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [mode]);
   const onQueued = useCallback(() => setQueued(null), []);
   const onParty = useCallback(() => mark('party'), [mark]);
   // a video picked at the computer: over to the hall, where its HUD puts it on
@@ -304,7 +359,13 @@ export default function DickanshWorld({ museum, photos = [] }) {
           Lighting the lamps…
         </div>
       )}
-      {live && <HeroEntry ref={hero} view={view} mode={mode} cue={cue} walking={partyWalk} onEarn={mark} />}
+      {live && <HeroEntry ref={hero} view={view} mode={mode} cue={cue} walking={partyWalk} exhibits={exhibits} onEarn={mark} onMenu={(t) => setMenu(t ?? MENU_TABS[0].id)} menu={Boolean(menu)} />}
+      {/* (at the party only its toast: what's earned there is said as it's earned) */}
+      {live && partying && (
+        <Hud className="dk-hud dk-hud-party" touch={touch}>
+          <Toast toast={toast} />
+        </Hud>
+      )}
       {live && !partying && (
         <Hud
           className="dk-hud"
@@ -353,6 +414,21 @@ export default function DickanshWorld({ museum, photos = [] }) {
                 Dickansh <span>&amp;</span> Deekbeggers Universe
               </h1>
             )}
+            {outside && (
+              <PlayersChip
+                className="dk-players"
+                count={walkers.count}
+                allies={walkers.allies}
+                on={walkers.on}
+                onJoin={walkers.join}
+                onOpen={null}
+                available={walkers.available}
+                noun="friends"
+                note={null}
+                lore={{ off: 'Go online, and walk the island with everyone else who’s here', on: 'Everyone else on foot here' }}
+              />
+            )}
+            {outside && <WalkAs className="dk-walkas-top" get={whoNow} swap={() => view.current?.swap()} rewear={() => view.current?.rewear()} />}
           </header>
           <Toast toast={toast} />
           {mode === 'universe' && focus === 'talkies' && <HallHud view={view} exhibits={exhibits} walking={afoot === 'talkies'} sat={Boolean(seat.sat)} under={under} queued={queued} onQueued={onQueued} onParty={onParty} />}
@@ -398,7 +474,8 @@ export default function DickanshWorld({ museum, photos = [] }) {
           onTab={setMenu}
           onOpen={(t) => setMenu(t ?? MENU_TABS[0].id)}
           onClose={() => setMenu(null)}
-          enabled={seen && !sheet && !partying}
+          enabled={seen && !sheet && (!partying || Boolean(menu))}
+          chip={seen && !sheet && !partying}
           mode={mode}
           focus={focus}
           exhibits={exhibits}

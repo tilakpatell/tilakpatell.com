@@ -1,6 +1,6 @@
 # Credits
 
-[tilakpatell.com](https://tilakpatell.com) is built on a lot of other people's work: 261 3D models from 137 artists on Sketchfab, 180 free scans, skies and kit pieces, 61 photos, open fonts and public data. Thank you, all of you.
+[tilakpatell.com](https://tilakpatell.com) is built on a lot of other people's work: 261 3D models from 137 artists on Sketchfab, 182 free scans, skies and kit pieces, 61 photos, open fonts and public data. Thank you, all of you.
 
 > **Made something here and I've missed you, got your name wrong, or you'd like it taken down?** Message me at [tilakny@gmail.com](mailto:tilakny@gmail.com) or [LinkedIn](https://www.linkedin.com/in/tilakpatell) and I'll fix it straight away, or open a pull request.
 
@@ -348,12 +348,12 @@ Not the site’s, and not free to reuse: shown here by their owners’ leave.
 
 ## Scans, skies and kits (CC0)
 
-Public domain, so no credit is needed, but they deserve it. From [Poly Haven](https://polyhaven.com) (Amal Kumar, Charlotte Baglioni, Dario Barresi, Dimitrios Savva, Greg Zaal, GurJas Studios, James Ray Cock, Jarod Guest, Jenelle van Heerden, John Hutcheson, Jorge Camacho, Josh Dean, Kless Gyzen, MP, Rico Cilliers, Rob Tuytel, Sergej Majboroda, UM JOORIN, Ulan Cabanilla, Yann Kervran, eye-candy.xyz), [ambientCG](https://ambientcg.com), [Kenney](https://kenney.nl), whose kits make up *Portal panic* and more (38 pieces), and [Quaternius](https://quaternius.com), whose trees, rocks, flowers and street furniture stand about the planets you land on (43 pieces). The lists by game are in [`public/games/credits.json`](public/games/credits.json), [`public/hq/CREDITS.md`](public/hq/CREDITS.md) and [`public/cc0/README.md`](public/cc0/README.md).
+Public domain, so no credit is needed, but they deserve it. From [Poly Haven](https://polyhaven.com) (Amal Kumar, Andreas Mischok, Charlotte Baglioni, Dario Barresi, Dimitrios Savva, Greg Zaal, GurJas Studios, James Ray Cock, Jarod Guest, Jenelle van Heerden, John Hutcheson, Jorge Camacho, Josh Dean, Kless Gyzen, MP, Rico Cilliers, Rob Tuytel, Sergej Majboroda, UM JOORIN, Ulan Cabanilla, Yann Kervran, eye-candy.xyz), [ambientCG](https://ambientcg.com), [Kenney](https://kenney.nl), whose kits make up *Portal panic* and more (38 pieces), and [Quaternius](https://quaternius.com), whose trees, rocks, flowers and street furniture stand about the planets you land on (43 pieces). The lists by game are in [`public/games/credits.json`](public/games/credits.json), [`public/hq/CREDITS.md`](public/hq/CREDITS.md) and [`public/cc0/README.md`](public/cc0/README.md).
 
 **Kits:** [Quaternius](https://quaternius.com)'s *Downtown City MegaKit* (146 models), *Farm Animals* (7 models), *Stylized Nature Pack* (20 models), *Stylized Nature MegaKit* (116 models), *Ultimate Space Kit* (92 models) and *Street Pack* (24 models), under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/): trees, plants, rocks, space props, farm animals, a city's streets, tenements and walls (its brick, stone and metal facades, cornices, doors and roofs) and its street lamps, traffic lights, signs and bridges for the worlds, in [`public/kit`](public/kit) (brought in by [`scripts/kit/import.mjs`](scripts/kit/README.md)).
 
 <details>
-<summary>All 98 scans and skies</summary>
+<summary>All 100 scans and skies</summary>
 
 | Asset | From | By |
 | --- | --- | --- |
@@ -391,6 +391,7 @@ Public domain, so no credit is needed, but they deserve it. From [Poly Haven](ht
 | [corrugated (texture, Avengers HQ)](https://polyhaven.com/a/corrugated_iron) | Poly Haven | Jenelle van Heerden, Dimitrios Savva |
 | [crate (model, Avengers HQ)](https://polyhaven.com/a/wooden_crate_01) | Poly Haven | James Ray Cock |
 | [Dead Quiver Trunk](https://polyhaven.com/a/dead_quiver_trunk) | Poly Haven | James Ray Cock, Dario Barresi, Rico Cilliers |
+| [Dreifaltigkeitsberg](https://polyhaven.com/a/dreifaltigkeitsberg) | Poly Haven | Andreas Mischok |
 | [Dry Branches Medium 01](https://polyhaven.com/a/dry_branches_medium_01) | Poly Haven | Rico Cilliers |
 | [Dry Ground Rocks](https://polyhaven.com/a/dry_ground_rocks) | Poly Haven | Rob Tuytel |
 | [dusk (sky, Avengers HQ)](https://polyhaven.com/a/kloppenheim_06_puresky) | Poly Haven | Greg Zaal, Jarod Guest |
@@ -446,6 +447,7 @@ Public domain, so no credit is needed, but they deserve it. From [Poly Haven](ht
 | [shrub (model, Avengers HQ)](https://polyhaven.com/a/shrub_04) | Poly Haven | Rico Cilliers |
 | [Shrub 02](https://polyhaven.com/a/shrub_02) | Poly Haven | Rico Cilliers |
 | [sidewalk (texture, Avengers HQ)](https://polyhaven.com/a/concrete_pavement) | Poly Haven | Charlotte Baglioni |
+| [Small Rural Road](https://polyhaven.com/a/small_rural_road) | Poly Haven | Andreas Mischok |
 | [steel-plate (texture, Avengers HQ)](https://polyhaven.com/a/metal_plate) | Poly Haven | Rob Tuytel |
 | [storm (sky, Avengers HQ)](https://polyhaven.com/a/kloppenheim_07_puresky) | Poly Haven | Greg Zaal, Jarod Guest |
 | [Street Lamp 01](https://polyhaven.com/a/street_lamp_01) | Poly Haven | Josh Dean |

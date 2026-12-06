@@ -2,7 +2,7 @@
 // The planet flight's steps in the endless check (scripts/universe-endless-check.mjs), on the
 // flight's island: `dive` (into a generated system's nearest rocky planet or moon, till the page
 // is the flight's, over the spot), `ground` (set down, out, walked, and back in), `back` (taken
-// off, to that planet's orbit in the universe) and `weigh` (what a phone downloads to fly a
+// off, to that planet's orbit in the universe) and `weigh` (what a tablet downloads to fly a
 // generated planet and walk it: ./fly-weigh.mjs). The check hands them its page and its ways
 // of waiting, failing and getting into a system, and runs each on its marked line, so with the
 // flight gone this file goes and those lines with it.
@@ -108,7 +108,7 @@ export function flySteps({ page, until, fail, inSpace, findBody, browser, base, 
   // `ground`: on from `dive`. L as soon as the ground is in under the ship (asked again as it flies
   // on, while there's nowhere flat in reach); set down within reach of where it was pressed, on the
   // ground drawn there; out, and on foot till it has walked 2 m, its feet on the ground drawn; shot,
-  // and on a phone with the prompt in the frame; then 300 m off along its way, till the finest
+  // and on a tablet with the prompt in the frame; then 300 m off along its way, till the finest
   // leaves have followed it; then by the ship, and back in.
   const groundStep = async () => {
     const { LAND } = await import('../../src/lib/land/flight/touchdown.js');
@@ -138,17 +138,17 @@ export function flySteps({ page, until, fail, inSpace, findBody, browser, base, 
     };
     const b = await feet('walking');
     await page.screenshot({ path: join(LANE_5B, 'walk.jpg'), type: 'jpeg', quality: 80 });
-    // (on a phone's screen, once the page has laid itself out and drawn there, with the prompt in it)
-    await page.setViewportSize({ width: 390, height: 844 });
+    // (at a tablet's width, once the page has laid itself out and drawn there, with the prompt in it)
+    await page.setViewportSize({ width: 744, height: 1133 });
     const framed = await until(() => {
       const c = window.document.querySelector('.fly-stage canvas');
       const r = window.document.querySelector('.fly-hud .hud-prompt')?.getBoundingClientRect();
-      return Boolean(c) && c.clientWidth <= 390 && Boolean(r) && r.width > 0 && r.top >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth;
+      return Boolean(c) && c.clientWidth <= 744 && Boolean(r) && r.width > 0 && r.top >= 0 && r.bottom <= window.innerHeight && r.right <= window.innerWidth;
     }, null, 60000);
     await page.evaluate(() => new Promise((r) => window.requestAnimationFrame(() => window.requestAnimationFrame(r))));
-    await page.screenshot({ path: join(LANE_5B, 'walk-phone.jpg'), type: 'jpeg', quality: 80 });
+    await page.screenshot({ path: join(LANE_5B, 'walk-tablet.jpg'), type: 'jpeg', quality: 80 });
     await page.setViewportSize({ width: 1280, height: 720 });
-    if (!framed) fail('ground: on a phone, the prompt was never in the frame');
+    if (!framed) fail('ground: on a tablet, the prompt was never in the frame');
     // a long way off: 300 m on along the way it walked, till the leaves under it are as fine as by the ship
     const d0 = await page.evaluate(() => window.__FLIGHT__.landing.walker.depth());
     const k = 300 / Math.hypot(b[0] - a[0], b[2] - a[2]);
@@ -193,22 +193,22 @@ export function flySteps({ page, until, fail, inSpace, findBody, browser, base, 
     await page.screenshot({ path: join(LANE_5B, 'orbit.jpg'), type: 'jpeg', quality: 80 });
     console.log(`back      ${hash}: parked in ${dived}'s orbit, facing it`);
   };
-  // `weigh`, only when `--only` names it: what the flight downloads on a phone (390 × 844, at this run's
+  // `weigh`, only when `--only` names it: what the flight downloads on a tablet (744 × 1133, at this run's
   // quality, the cache off), opened at Xieequu (a forest with weather and cloud, the planet the flight's
   // ground was pictured on) till its ground is in and nothing is in flight for 2 s, then set down, out and
-  // walked (shot, ground/walk-<quality>-phone.jpg); each in MB, the code apart from the files (./fly-weigh.mjs),
+  // walked (shot, ground/walk-<quality>-tablet.jpg); each in MB, the code apart from the files (./fly-weigh.mjs),
   // and what the walk brought
   const WEIGH_AT = 'e:-13,-19:0:1';
   const weighStep = async () => {
     await page.goto('about:blank'); // (the route's own page parked, wherever the steps before left it)
     park();
     mkdirSync(join(LANE_5B, 'ground'), { recursive: true });
-    const w = await weighFlight({ browser, base, id: WEIGH_AT, quality, shot: join(LANE_5B, 'ground', `walk-${quality}-phone.jpg`) });
+    const w = await weighFlight({ browser, base, id: WEIGH_AT, quality, shot: join(LANE_5B, 'ground', `walk-${quality}-tablet.jpg`) });
     errors.push(...w.errors);
     if (w.failed) return fail(`weigh: ${w.failed}`);
     const said = (b) => `${mb(b.all)} MB (code ${mb(b.code)}, files ${mb(b.files)})`;
     const open = [...w.fly.open, ...w.walk.open];
-    console.log(`weigh     #/fly/${WEIGH_AT} at ${quality} on a phone: flown ${said(w.fly)}; walked ${said(w.walk)}${open.length ? `; never quiet, still in flight: ${open.slice(0, 4).join(', ')}` : ''}`);
+    console.log(`weigh     #/fly/${WEIGH_AT} at ${quality} on a tablet: flown ${said(w.fly)}; walked ${said(w.walk)}${open.length ? `; never quiet, still in flight: ${open.slice(0, 4).join(', ')}` : ''}`);
     console.log(`          the walk brought ${w.brought.length} files: ${w.brought.slice(0, 5).map((c) => `${c.url.replace(/^https?:\/\/[^/]+/, '').split('?')[0]} ${mb(c.bytes)}`).join(', ')}`);
   };
 

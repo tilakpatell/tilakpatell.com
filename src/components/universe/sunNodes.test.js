@@ -13,6 +13,58 @@ describe('sunNodes, the twin of sun', () => {
     expect(typeof nodes.snoise).toBe('function');
   });
 
+  it.each([glsl, nodes])('keeps the corona on the apparent limb through a close, banked pass', (backend) => {
+    const sun = backend.buildSun();
+    const [surface, corona] = sun.group.children;
+    const radius = surface.geometry.parameters.radius;
+    sun.group.scale.setScalar(0.5);
+    sun.group.position.set(8, -3, 42);
+    const camera = new THREE.PerspectiveCamera(60, 1, 0.01, 1000);
+    for (const radii of [12, 3, 1.2]) {
+      camera.position.copy(sun.group.position).z += radii * radius * 0.5;
+      sun.update(1, camera);
+      corona.updateWorldMatrix(true, false);
+      const edge = new THREE.Vector3(radius, 0, 0).applyMatrix4(corona.matrixWorld);
+      const ray = new THREE.Ray(camera.position, edge.sub(camera.position).normalize());
+      expect(ray.distanceToPoint(sun.group.position)).toBeCloseTo(radius * 0.5, 7);
+      const turn = corona.quaternion.clone();
+      camera.rotateZ(0.4);
+      sun.update(1, camera);
+      expect(corona.quaternion.angleTo(turn)).toBeLessThan(1e-6);
+    }
+    camera.position.copy(sun.group.position);
+    sun.update(1, camera);
+    expect(corona.visible).toBe(false);
+    camera.position.z += radius;
+    sun.update(1, camera);
+    expect(corona.visible).toBe(true);
+  });
+
+  it.each([glsl, nodes])('uses fewer faces for a distant disc and restores them on approach', (backend) => {
+    const renderer = { getDrawingBufferSize: (v) => v.set(1280, 720) };
+    for (const small of [false, true]) {
+      const sun = backend.buildSun({ small });
+      const surface = sun.group.children[0];
+      const geo = surface.geometry;
+      const { radius, widthSegments, heightSegments } = geo.parameters;
+      const camera = new THREE.PerspectiveCamera(60, 1280 / 720, 0.1, 50000);
+      const draw = (distance) => {
+        camera.position.z = radius * distance;
+        camera.updateMatrixWorld();
+        surface.updateWorldMatrix(true, false);
+        surface.onBeforeRender(renderer, null, camera);
+        const start = geo.drawRange.start, count = geo.drawRange.count;
+        expect(start + count).toBeLessThanOrEqual(geo.index.count);
+        return count / 3;
+      };
+      const faces = (step) => 2 * widthSegments / step * (heightSegments / step - 1);
+      expect(draw(1.24)).toBe(faces(1));
+      expect(draw(30)).toBe(faces(2));
+      expect(draw(180)).toBe(faces(4));
+      expect(draw(1.24)).toBe(faces(1));
+    }
+  });
+
   it('builds the surface and the corona under node materials, the same flags, uniforms and draw order', () => {
     const tex = new THREE.DataTexture(new Uint8Array([200, 120, 40, 255]), 1, 1);
     for (const T of [{}, { sun: tex, small: true }]) {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cellJob, farGeometry, underAll } from './ground';
-import { DROWNED, LAKE, heightAt } from './terrain';
+import { DROWNED, HALF, LAKE, SKIRT, heightAt } from './terrain';
 
 const land = { heightAt };
 const tris = (g) => g.index.count / 3;
@@ -66,3 +66,26 @@ describe('the ground under the water on low', () => {
   });
 });
 
+
+describe('the distant Highland ridge', () => {
+  it.each([['low', 25], ['high', 20]])('samples the crest on %s without refining the whole skirt', (tier, spacing) => {
+    const mesh = farGeometry({ heightAt: () => 1 }, { tier });
+    const position = mesh.attributes.position;
+    const north = [];
+    const axis = [];
+    for (let i = 0; i < position.count; i++) {
+      if (position.getZ(i) === -SKIRT) north.push(position.getX(i));
+      if (position.getX(i) === 0) axis.push(position.getZ(i));
+    }
+    expect(north[0]).toBe(-SKIRT);
+    expect(north.at(-1)).toBe(SKIRT);
+    // The horizon has no long facets at the corners of the mesh.
+    for (let i = 1; i < north.length; i++) expect(north[i] - north[i - 1]).toBeLessThan(30);
+    for (let i = 1; i < axis.length; i++) {
+      const middle = Math.abs((axis[i] + axis[i - 1]) / 2);
+      if (middle <= HALF) continue;
+      expect(axis[i] - axis[i - 1]).toBe(middle > SKIRT - 200 ? spacing : 100);
+    }
+    mesh.dispose();
+  });
+});

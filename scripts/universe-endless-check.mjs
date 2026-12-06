@@ -34,7 +34,7 @@
 // (`fly E:9,0:0`, its one sector made on the terminal's page, timed at 4×
 // CPU throttling) and `portal` (lane 4c's: Rick's cruiser out of the
 // cockpit's portal). Lane 4c's too (./lib/endless-first.mjs): `start` sees
-// the arrival on a desktop and a phone, `home` (after `pick`) jumps home in
+// the first arrival on a desktop, `home` (after `pick`) jumps home in
 // one press, and after `portal` `resume` (a reload by a system and by a
 // planet, then Start over), `mini` (the saved ship with 3D off) and `link`
 // with a save. `dock` also waits for the Hangar the dock opens on its
@@ -65,13 +65,13 @@
 // runs. Before `arrival` come `dive` (inside a generated system, the nearest rocky
 // planet or moon dived at: the page goes over to its flight, over the spot
 // dived at, its ground in under the ship), `ground` (on from there: set down
-// on flat ground, out of the ship and a few steps on foot, shot on a phone
+// on flat ground, out of the ship and a few steps on foot, shot at a tablet’s width
 // too, put a long way off till the finest ground follows, and back in),
 // `back` (taken off: the page goes back to that planet, the ship parked in
 // its orbit, facing it) and `gas` (./lib/endless-gas.mjs: back in the universe,
 // the nearest giant flown at: its air takes the ship down into its clouds
 // with its line, to its crash, the page stays and the ship comes back out). `weigh` runs only when `--only` names it: what a
-// phone downloads to fly a generated planet and then walk it, in MB.
+// tablet downloads to fly a generated planet and then walk it, in MB.
 // `nebula` (lane 1's three measures, ./lib/nebula-shots.mjs) runs on a page
 // of its own. `--only a,b` runs `start` and then only the steps named.
 // `--route` runs every lane's steps in the spec's order instead
@@ -684,7 +684,7 @@ let saved = null; // (the resume's save, for lane 3's link run again over it)
 // `record`, or the runner records one after it (./lib/endless-route.mjs's runSteps)
 const STEPS = {
   start: async () => {
-    if (runs('start')) await startArrival({ page, freshPage, record, waitOn, fail, base, quality: QUALITY }); // (lane 4c's: a first visit's arrival)
+    if (runs('start')) await startArrival({ page, waitOn, fail }); // (lane 4c's: a first visit's arrival)
     await step('start', null, loaded27, null, runs('start') ? {} : { own: false }); // (else its row is lane 2's alone, and the checklist says so)
   },
   'old-rim': () => step('old-rim', () => window.__universeDebug.teleport(47000, 0, 0, -Math.PI / 2, 0), () => window.__universeDebug.state.ship.x >= 46000 && window.__universeDebug.expanse.loaded().length >= 27),

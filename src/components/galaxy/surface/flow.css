@@ -249,15 +249,6 @@
 .mode-menu-prompt:focus-visible {
   color: var(--mode-ink);
 }
-.mode-menu-ask {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  margin-left: auto;
-  font-size: var(--fs-sm);
-  color: var(--mode-soft);
-}
 @media (pointer: coarse) {
   .mode-menu-prompt,
   .mode-menu-btn {
@@ -311,9 +302,6 @@
   }
   .mode-card-options {
     padding: 0 16px 12px;
-  }
-  .mode-menu-ask {
-    margin-left: 0;
   }
 }
 /* the deploy screen's side and classes */

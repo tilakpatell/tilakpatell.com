@@ -1,28 +1,35 @@
+import { matchRoutes } from 'react-router-dom';
 import { classicPathFor } from '../../lib/view';
+import { UNLISTED_WORLDS } from '../universe/online/where';
 import { byPath } from '../universe/universes';
-import { flownAt, needsGpu, worldAt } from '../worlds/worlds';
+import { WORLDS, needsGpu, worldAt } from '../worlds/worlds';
 
 // What a phone is shown (lib/handheld): the classic site, and for the
 // universe and its worlds a card saying they need a bigger screen
 // (BigScreen.jsx). Pure, so it can be tested.
 
-// The places that are for bigger screens: the universe map (the front door
-// and /universe/…), every world (worlds.js's flownAt) and Battlefront,
-// which is bf2-web's engine on a page of its own (needsGpu).
-export const bigScreenOnly = (pathname) => flownAt(pathname) || needsGpu(pathname);
+// Use the router's own decoding and case-insensitive matching for both
+// addresses and tapped links. The unlisted world and the stream receiver
+// are reachable by address even though neither appears on the map.
+const worlds = new Set([...WORLDS.map((world) => world.to), '/universe', '/battlefront', ...UNLISTED_WORLDS, '/stream']);
+const routes = [{ path: '/' }, ...Array.from(worlds, (to) => ({ path: `${to}/*` }))];
+const match = (pathname) => matchRoutes(routes, { pathname })?.[0];
+export const bigScreenOnly = (pathname) => Boolean(match(pathname));
+const placePath = (pathname) => (match(pathname)?.pathname ?? pathname).toLowerCase().replace(/\/+$/, '') || '/';
 
 // The place the card names: a world ("Hogwarts"), a Rick and Morty planet
 // by its own name, or null for the universe as a whole.
 export function placeName(pathname) {
-  const moon = byPath(pathname);
+  const path = placePath(pathname);
+  const moon = byPath(path);
   if (moon?.kind === 'moon' && moon.place) return moon.place;
-  return worldAt(pathname)?.label ?? (needsGpu(pathname) ? 'Battlefront' : null);
+  return worldAt(path)?.label ?? (needsGpu(path) ? 'Battlefront' : null);
 }
 
 // Where a phone asking for a big-screen place stays: the page it was on (a
 // link tapped on the classic site goes nowhere), or, come straight from an
 // address, that place's classic page (a station's own page, or home).
-export const stayAt = (pathname, from = null) => (from && !bigScreenOnly(from) ? from : classicPathFor(pathname));
+export const stayAt = (pathname, from = null) => (from && !bigScreenOnly(from) ? from : classicPathFor(placePath(pathname)));
 
 // The address of a place on this site, to open on a bigger screen: the
 // place asked for, or the universe.
