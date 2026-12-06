@@ -59,7 +59,9 @@ describe('the tide beside the Maw', () => {
     const parent = new THREE.Group();
     const pivot = new THREE.Group();
     const pulls = createPulls(parent, { model: () => ({ pivot }) });
-    const approach = { x: gate.at[0] + gate.reach / 2, y: gate.at[1], z: gate.at[2], speed: 10, pitch: 0, heading: Math.PI / 2 };
+    // (flown in across the edge of its reach: one put down inside it is spared, pull.js)
+    const approach = { x: gate.at[0] + gate.reach - 1, y: gate.at[1], z: gate.at[2], speed: 10, pitch: 0, heading: Math.PI / 2 };
+    pulls.step({ ...approach, x: approach.x + 2 }, { dt: DT });
     pulls.step(approach, { dt: DT });
     expect(pulls.state.id).toBe(gate.id);
     pulls.step(approach, { dt: DT, off: true });
