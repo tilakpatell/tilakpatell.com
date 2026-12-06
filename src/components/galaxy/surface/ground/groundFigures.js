@@ -39,6 +39,7 @@ import { ARMS, dressOf } from './troops';
 import { createGunplay } from '../../../universe/gunplay';
 import { budgetClock, createAnimBudget } from '../../../../lib/three/animBudget';
 import { POP } from './population';
+import { mergeStill } from '../../../../lib/three/mergeStill';
 
 export const RAGDOLLS = 4; // falling as ragdolls at once, at most (a fifth takes its clip)
 export const GROUND_BODY = {
@@ -155,6 +156,10 @@ export function createFigures({ parent, world, warm = (o) => Promise.resolve(o),
         unit: 1,
         who: t.soldier.kind,
       });
+      // (its gun, built from nineteen shapes, drawn as a mesh a material: a
+      // soldier's gun was forty draws with its shadow, eighteen soldiers'
+      // more than the whole of mid's row; lib/three/mergeStill.js)
+      if (t.gp?.gun) t.still = mergeStill(t.gp.gun, { keep: (o) => o.parent !== t.gp.gun });
     }
     // (arriving: the gun brought up as the game's soldiers do, where it has the soldiers' set)
     if (fig.clips?.['spawn.deploy']) fig.play?.('spawn.deploy', { layer: 'upper' });
@@ -224,6 +229,7 @@ export function createFigures({ parent, world, warm = (o) => Promise.resolve(o),
       records.delete(id);
       t.bar?.dispose();
       t.gp?.dispose?.();
+      t.still?.dispose();
       if (t.fig) {
         t.fig.model.removeFromParent();
         t.fig.model.position.set(0, 0, 0);
