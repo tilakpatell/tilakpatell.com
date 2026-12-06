@@ -6,9 +6,9 @@
 import { grove } from './stand';
 import { sky, palette, hostile, troops, NATURE } from './outerKit';
 
-// n spots evenly round a circle of radius r (a turn of `phase` first), each [x, z, yaw] facing the middle
-// a stand of rock needles round a place, in the world's own stone (the needle is Tatooine's sandstone unless told)
+// a stand of rock needles round a place, in the world’s own stone (the needle is Tatooine’s sandstone unless told)
 const needles = (seed, n, r0, r1, size, color, foot = color) => grove(seed, n, r0, r1, ['needle'], size).map((t) => ({ ...t, opts: { color, foot } }));
+// n spots evenly round a circle of radius r (a turn of `phase` first), each [x, z, yaw] facing the middle
 const ring = (n, r, phase = 0) =>
   Array.from({ length: n }, (_, i) => {
     const a = phase + (i / n) * Math.PI * 2;
@@ -16,15 +16,15 @@ const ring = (n, r, phase = 0) =>
   });
 // a Holy City tower small enough for a quarter of a block (its lot is 12 m a side), so the streets get a skyline
 const TOWER = [0.62, 0.7];
-// Dantooine's abandoned base: the bunker under its moss, the two guns still
+// Dantooine’s abandoned base: the bunker under its moss, the two guns still
 // pointing at an empty sky, a Y-wing nobody came back for, and what was not
-// worth loading: crates, a transport speeder, a welder's rack
+// worth loading: crates, a transport speeder, a welder’s rack
 const BASE = [
   { kind: 'bunker', at: [0, 0], yaw: 0.4 },
   { kind: 'turret', at: [24, 20], yaw: 0.8 },
   { kind: 'turret', at: [-26, 18], yaw: 5.6 },
   { kind: 'aaturret', at: [-32, -14], yaw: 4.4 },
-  { kind: 'parked', at: [24, -24], yaw: 1.2, roll: 0.14, sink: 0.5, solid: { r: 4.5 }, opts: { kind: 'ywing', metres: 16, lift: 0.6 } },
+  { kind: 'parked', at: [24, -24], yaw: 1.2, roll: 0.14, sink: 1.2, solid: { r: 4.5 }, opts: { kind: 'ywing', metres: 16, lift: 0 } },
   { kind: 'yavinspeeder', at: [-10, 26], yaw: 2 },
   { kind: 'tent', at: [-24, -26], opts: { r: 3.4, h: 2.8, sides: 4, color: '#6a6a5a' } },
   { kind: 'hothcrate', at: [-13, 9], yaw: 0.3 },
@@ -34,8 +34,8 @@ const BASE = [
   { kind: 'ammocan', at: [13, 9.8], yaw: 1.7 },
   { kind: 'welderrack', at: [16, -8], yaw: 2.6 },
 ];
-// Wobani's labour camp: three barracks in a row (the Imperial bunker with no
-// moss on it: this is mud, not Endor), the prisoners' tents round the yard
+// Wobani’s labour camp: three barracks in a row (the Imperial bunker with no
+// moss on it: this is mud, not Endor), the prisoners’ tents round the yard
 // in front of them, a troop transport inside the gate on its east side, the
 // fence north and south, a guard tower at three corners
 const CAMP = [
@@ -54,7 +54,7 @@ const CAMP = [
   { kind: 'wobanitower', at: [44, -36], yaw: 2.4 },
   { kind: 'wobanitower', at: [-40, 40], yaw: 5.5 },
 ];
-// Tivik's alley: a lane six metres wide between two rows of habitation
+// Tivik’s alley: a lane six metres wide between two rows of habitation
 // blocks (a block is 11.5 by 12.2: footprints.json), shut at its far end by a fifth
 const ALLEY = [
   { kind: 'kafreneshack', at: [-9.2, -8], yaw: Math.PI / 2 },
@@ -67,16 +67,16 @@ const ALLEY = [
   { kind: 'lamp', at: [-2.4, 2], opts: { h: 3, light: '#ffb86a' } },
   { kind: 'lamp', at: [2.4, 12.6], opts: { h: 3, light: '#ffb86a' } },
 ];
-// the Worlport cantina's door: the model's arch, on its front (its +z, turned 0.3 with it)
+// the Worlport cantina’s door: the model’s arch, on its front (its +z, turned 0.3 with it)
 const CANTINA_DOOR = [-167.4, -116.6];
-// Ord Mantell's scrapyards: the hulks of two wars on their sides and half in
-// the dirt, a turbo tank's shell in the middle of them (each a model the
-// galaxy has; a wreck is its thing tipped over and sunk)
+// Ord Mantell’s scrapyards: the hulks of two wars on their sides and half in
+// the dirt (a gunship, a tank, three fighters), a turbo tank’s shell in the
+// middle of them; each is a model the galaxy has, tipped over and sunk
 const SCRAP = [
   { kind: 'juggernaut', at: [0, 0], yaw: 0.4, scale: 0.6, roll: 0.2, sink: 1.6 },
   { kind: 'wrecksmoke', at: [4, 2], solid: false, opts: { h: 22 } },
   { kind: 'laat', at: [32, 16], yaw: 2.2, roll: 0.5, pitch: 0.16, sink: 1.2 },
-  { kind: 'atte', at: [-30, 20], yaw: 4, roll: 1.36, y: 1.4, solid: { box: [4, 9] } },
+  { kind: 'parked', at: [-30, 20], yaw: 4, pitch: 0.45, roll: 1.1, sink: 1.2, solid: { r: 3.5 }, opts: { kind: 'tie', metres: 7 } },
   { kind: 'aat', at: [-24, -22], yaw: 1.1, pitch: -0.18, roll: 0.1, sink: 0.5 },
   { kind: 'parked', at: [26, -26], yaw: 5.2, pitch: 0.3, roll: 0.9, sink: 1.2, solid: { r: 4 }, opts: { kind: 'ywing', metres: 16 } },
   { kind: 'parked', at: [46, -2], yaw: 1, pitch: 0.45, roll: -0.3, sink: 1.1, solid: { r: 3.5 }, opts: { kind: 'arc170', metres: 14 } },
@@ -109,8 +109,6 @@ export const SITES = {
       { id: 'partisans', name: 'Saw Gerrera’s camp', at: [320, 250], r: 40, flat: { r: 30 }, about: 'Where Saw’s partisans hide between raids on the Empire: older than the Rebellion, and angrier.', things: [{ kind: 'tent', at: [-8, -6], opts: { r: 4, h: 3, sides: 6, color: '#5a4a3a' } }, { kind: 'tent', at: [10, 8], yaw: 1.2, opts: { r: 3, h: 2.6, sides: 6, color: '#6a5a44' } }, { kind: 'tent', at: [-12, 10], yaw: 2.6, opts: { r: 3, h: 2.6, sides: 6, color: '#64543e' } }, { kind: 'crates', at: [-2, 12] }, { kind: 'rustycrate', at: [6, -4], yaw: 0.6 }, { kind: 'rustycrate', at: [7.6, -3.2], yaw: 1.9 }, { kind: 'fire', at: [2, 2] }, { kind: 'parkedxwing', at: [14, -16], yaw: 3.9 }, { kind: 'eweb', at: [-4, -18], yaw: 3.4 }, { kind: 'barricade', at: [4, -22], yaw: 0.1, opts: { len: 14 } }] },
     ],
     flora: { biome: 'dry', game: 'badlands', tint: { Rocks: { recolour: '#c4b49c' } } },
-    // the pilgrims' road: from the temple's steps to the city's west gate (a street's end)
-    paving: [{ a: [-176, -196], b: [92, -78.5], w: 7 }],
     skyships: [{ kind: 'destroyer', metres: 1600, at: [500, 900, -1400], yaw: 2.4 }],
     things: [{ kind: 'crates', at: [10, -10] }],
     life: [
@@ -145,7 +143,7 @@ export const SITES = {
     places: [
       { id: 'facility', name: 'The kyber refinery', at: [250, -100], r: 70, flat: { r: 56 }, about: 'Where Galen Erso was made to finish the Death Star’s weapon: halls of grey metal, lit from inside, and the rain beating on them.', things: [{ kind: 'eadulab', at: [-6, -26] }, { kind: 'turret', at: [-28, 18], yaw: 1, opts: { color: '#5a5e62' } }, { kind: 'lamp', at: [-16, 4], opts: { h: 6, light: '#cfe4ff' } }, { kind: 'lamp', at: [18, 4], opts: { h: 6, light: '#cfe4ff' } }] },
       { id: 'platform', name: 'The landing platform', at: [180, 120], r: 44, flat: { r: 36 }, about: 'Where Krennic called the engineers out into the rain, and where the Rebellion’s bombs found Galen Erso.', things: [{ kind: 'mpad', at: [0, 0], opts: { r: 22 } }, { kind: 'lambda', at: [4, 6], yaw: 2 }, { kind: 'lamp', at: [18, -10], opts: { h: 6, light: '#cfe4ff' } }] },
-      { id: 'crash', name: 'The U-wing’s crash', at: [-170, 160], r: 40, about: 'Where Rogue One’s ship came down in the storm, short of the facility and out of the Empire’s sight, just.', things: [{ kind: 'uwing', at: [0, 0], yaw: 0.8 }, { kind: 'wrecksmoke', at: [2, 0], opts: { h: 14 } }] },
+      { id: 'crash', name: 'The U-wing’s crash', at: [-170, 160], r: 40, about: 'Where Rogue One’s ship came down in the storm, short of the facility and out of the Empire’s sight, just.', things: [{ kind: 'parked', at: [0, 0], yaw: 0.8, pitch: 0.12, roll: 0.3, sink: 1.5, solid: { r: 5 }, opts: { kind: 'uwing', metres: 24, lift: 0 } }, { kind: 'wrecksmoke', at: [5, -3], solid: false, opts: { h: 14 } }] },
       { id: 'ridge', name: 'The sniper’s ridge', at: [80, 240], r: 36, about: 'The rock over the platform, where Cassian lay in the rain with his orders and his rifle.', things: needles(82, 10, 6, 30, [0.5, 0.8], '#34373a', '#26282a') },
     ],
     scatter: [{ kind: 'basalt', n: 110, within: [20, 600], scale: [0.8, 2.6] }, { kind: 'rock', model: NATURE.rock, n: 90, within: [10, 500], scale: [0.6, 2.4], opts: { color: '#2e3032', sharp: 0.7 } }],
@@ -175,8 +173,8 @@ export const SITES = {
     fog: { color: '#b8bcb6', density: 0.0018 },
     light: { sun: 2, sky: '#aeb8bc', ground: '#4a5438', ambient: 0.85 },
     ground: { detail: 'grass', detailLook: { color: 0.7, normal: 0.6 }, seed: 83, wind: 0.5, layers: [{ type: 'level', height: -7 }, { type: 'island', at: [0, 0], r: 540, height: 16, core: 0.45, ragged: 0.3 }, { type: 'swell', scale: 300, height: 4 }, { type: 'hills', scale: 120, height: 8 }, { type: 'mountains', from: 800, to: 3000, height: 300, scale: 1200 }], palette: palette('#2a2a28', '#5a6c42', '#2c2a28', '#4a5a36', { hLow: 2, hHigh: 14, mark: '#1e1e1c', wet: { level: -1, band: 1.5, color: '#141414' } }) },
-    water: { level: -1, color: '#4a5a62', deep: '#22303a', kind: 'sea', foam: 0.16 },
-    grass: { h: [0.3, 0.6], w: 0.05, root: '#3a4628', mid: '#5a6c3a', tip: '#8a9a5c', dry: '#8a8a5c', cover: 0.75, scale: 90, wind: 0.6, above: 1.4 },
+    water: { level: -1, color: '#3a444c', deep: '#161d24', kind: 'sea', foam: 0.16 },
+    grass: { h: [0.3, 0.6], w: 0.05, root: '#3a4628', mid: '#5a6c3a', tip: '#8a9a5c', dry: '#8a8a5c', cover: 0.75, scale: 90, wind: 0.6, above: 3 },
     weather: [],
     land: { at: [0, 0], yaw: 2.6 },
     places: [
@@ -199,7 +197,7 @@ export const SITES = {
     quests: [
       { id: 'harvest', name: 'The harvest', giver: 'galen', intro: [['Galen Erso', 'The harvester broke down in the far field. Bring in what it dropped, before the rain.']], steps: [{ type: 'collect', item: 'crop', n: 4, spots: [[210, 120], [226, 104], [200, 140], [236, 128]], text: 'Bring in the crops from the far field' }, { type: 'talk', actor: 'galen', text: 'Bring them back to Galen' }], done: [['Galen Erso', 'Good. A quiet day. We don’t get many.']] },
       { id: 'hide', name: 'They’re here', giver: 'lyra', intro: [['Lyra Erso', 'A shuttle. It’s him. Get to the hideout, and whatever happens, don’t come out.']], steps: [{ type: 'reach', at: [-140, -170], r: 18, text: 'Get to the hideout in the rocks' }, { type: 'shoot', tag: 'searchers', n: 4, text: 'Hold off the death troopers searching the rocks', spawn: deathtroopers('searchers', 4, [-128, -150]) }], done: [[null, '(The shuttle lifts. Someone is coming over the rocks: Saw Gerrera, as Lyra said he would.)']] },
-      // what Galen buried against the day they came: out to the beach and back to the hatch, quicker in the farm's speeder
+      // what Galen buried against the day they came: out to the beach and back to the hatch, quicker in the farm’s speeder
       { id: 'cache', name: 'What’s buried', giver: 'galen', after: ['harvest'], intro: [['Galen Erso', 'I buried three cases above the tide line, the day we came. If they ever find us, she’ll need them in the hideout. Take the speeder.']], steps: [{ type: 'collect', item: 'case', n: 3, spots: [[442, -12], [446, 10], [436, 4]], text: 'Dig up the cases on the black sand beach' }, { type: 'use', id: 'stash', at: [-140, -167], r: 7, prompt: 'Stow the cases under the hatch', text: 'Take them to the hideout in the rocks', end: [{ say: [[null, '(A lamp, a blanket, and now food and a comlink. Enough for one girl to wait a long time.)']] }] }], done: [['Galen Erso', 'Good. I hope it stays buried there for ever.']] },
     ],
     flyovers: [],
@@ -222,8 +220,6 @@ export const SITES = {
     scatter: [{ kind: 'rock', model: NATURE.rock, n: 80, within: [20, 560], scale: [0.6, 2.2], opts: { color: '#4a4436' } }, { kind: 'stones', model: NATURE.stone, n: 70, within: [10, 300], scale: [0.6, 1.2], solid: false, opts: { color: '#4a3e30' } }],
     flora: { biome: 'tundra' },
     things: [{ kind: 'crates', at: [-12, 10], opts: { color: '#5a5650' } }],
-    // the transports' track: from the camp's gate past where the Rebellion stopped one, and a spur up to the quarry
-    paving: [{ a: [-166, 92], b: [120, 164], w: 7 }, { a: [120, 164], b: [330, 214], w: 7 }, { a: [128, 160], b: [192, -150], w: 6 }],
     life: [
       { kind: 'villager', id: 'digger', at: [204, -168], still: true, face: 4.2, name: 'A prisoner at the quarry', quest: 'face', says: ['Six years for a forged scandoc. Four to go.', 'The guards don’t come down into the pit. Their boots, you see.'] },
       { kind: 'k2so', id: 'k2so', at: [110, 146], still: true, face: 2.2, name: 'K-2SO', named: true, quest: 'transport', says: ['I find that answer vague and unconvincing.', 'There is a ninety-seven point six per cent chance of failure.'] },
@@ -233,9 +229,9 @@ export const SITES = {
     ],
     quests: [
       { id: 'transport', name: 'A prisoner by name', giver: 'k2so', intro: [['K-2SO', 'The transport carrying Jyn Erso is due through the camp. Stop it, and we can all leave this delightful mud.']], steps: [{ type: 'reach', at: [-170, 90], r: 24, text: 'Get to the camp’s gate' }, { type: 'shoot', tag: 'gatetroops', n: 6, text: 'Take the guards at the gate', spawn: troops('gatetroops', 6, [-176, 96]) }, { type: 'use', id: 'cells', at: [-200, 70], r: 8, prompt: 'Open the cells', text: 'Open the prisoners’ cells', end: [{ sound: 'crash' }] }], done: [['K-2SO', 'Congratulations. You are being rescued. Please do not resist.']] },
-      // the towers' searchlights, one by one, and then the guards who come to see why it's dark
+      // the towers’ searchlights, one by one, and then the guards who come to see why it’s dark
       { id: 'lights', name: 'Lights out', giver: 'melshi', intro: [['Sergeant Melshi', 'Three towers, three searchlights, and the road’s lit like a parade. Cut the cable at the foot of each. Then they’ll come looking.']], steps: [{ type: 'use', id: 'light1', at: [-191.4, 28.4], r: 5, prompt: 'Cut the searchlight’s cable', text: 'Cut the cable at the east tower', end: [{ sound: 'crash' }] }, { type: 'use', id: 'light2', at: [-266.8, 26.8], r: 5, prompt: 'Cut the searchlight’s cable', text: 'Cut the cable at the north tower', end: [{ sound: 'crash' }] }, { type: 'use', id: 'light3', at: [-265, 95], r: 5, prompt: 'Cut the searchlight’s cable', text: 'Cut the cable at the west tower', end: [{ sound: 'crash' }] }, { type: 'shoot', tag: 'response', n: 4, text: 'Deal with the guards who come to look', spawn: { ...troops('response', 4, [-236, 98]), spread: 6 } }], done: [['Sergeant Melshi', 'Dark as the inside of a crate. Now we can work.']] },
-      // the quarry's own charges, turned on the quarry: the face comes down across the spur, and no transport follows
+      // the quarry’s own charges, turned on the quarry: the face comes down across the spur, and no transport follows
       { id: 'face', name: 'Bring the face down', giver: 'digger', intro: [['A prisoner at the quarry', 'The guards dropped a crate of blasting charges in the pit and never came down for it. Three of them on the rock face, and nothing drives up this road for a month.']], steps: [{ type: 'collect', item: 'charge', n: 3, spots: [[188, -154], [180, -148], [194, -146]], text: 'Find the charges in the pit' }, { type: 'use', id: 'face', at: [170, -166], r: 6, prompt: 'Set the charges', text: 'Set them on the rock face', end: [{ shake: 1 }, { sound: 'crash' }, { say: [[null, '(The face lets go all at once, and the spur road is under it.)']] }] }], done: [['A prisoner at the quarry', 'That’s a month with no digging. I’d shake your hand, but look at mine.']] },
     ],
     flyovers: [{ kind: 'tie', n: 1, metres: 7, alt: 100, speed: 110, every: 80 }],
@@ -257,23 +253,21 @@ export const SITES = {
     ],
     scatter: [{ kind: 'rock', model: NATURE.rock, n: 120, within: [12, 560], scale: [0.6, 2.6], opts: { color: '#4a443e', sharp: 0.8 } }, { kind: 'blackspire', n: 26, within: [100, 560], scale: [0.8, 1.6] }],
     flora: { biome: 'tundra', tint: { Rocks: { recolour: '#4a443e' } } },
-    // the haulers' track from the berths to the trading post (a street's end)
-    paving: [{ a: [-158, -150], b: [82, 20], w: 7 }],
     things: [{ kind: 'skyring', at: [0, 0], opts: { az: 2.2, el: 0.5, width: 0.06, dist: 9000 } }, { kind: 'crates', at: [10, -8] }],
     life: [
       { kind: 'cassian', id: 'cassian', at: [-149.2, 157], still: true, face: 0.2, name: 'Cassian Andor', named: true, quest: 'informant', says: ['Calm down. Every time.', 'They’re onto us. We have to go.'] },
-      { kind: 'villager', n: 6, at: [204, 62], spread: 28, roam: 16, speed: 0.8, name: 'Trader', says: ['Everything’s for sale. Some of it’s even legal.', 'Keep your hand on your credits.'] },
-      { kind: 'stormtrooper', n: 3, at: [204, 62], spread: 28, roam: 22, speed: 1.1, name: 'Stormtrooper', says: ['Papers.'] },
+      { kind: 'villager', n: 6, at: [190, 66], spread: 14, roam: 12, speed: 0.8, name: 'Trader', says: ['Everything’s for sale. Some of it’s even legal.', 'Keep your hand on your credits.'] },
+      { kind: 'stormtrooper', n: 3, at: [192, 72], spread: 12, roam: 14, speed: 1.1, name: 'Stormtrooper', says: ['Papers.'] },
       { kind: 'villager', at: [-150.8, 151], still: true, face: 0.1, name: 'Tivik', says: ['I shouldn’t be here. They’re closing the sector.', 'An Imperial pilot. Defected. That’s all I know, I swear it.'] },
-      { kind: 'rodian', id: 'fence', at: [212, 51], still: true, face: 3.6, name: 'A Rodian fence', quest: 'thief', says: ['I don’t ask where it came from. You don’t ask where it goes.', 'Everything on the Ring passes this stall sooner or later.'] },
+      { kind: 'rodian', id: 'fence', at: [226, 45], still: true, face: 4.4, name: 'A Rodian fence', quest: 'thief', says: ['I don’t ask where it came from. You don’t ask where it goes.', 'Everything on the Ring passes this stall sooner or later.'] },
       { kind: 'ugnaught', id: 'docker', at: [-192, -143], still: true, face: 0.3, name: 'A dock hand', quest: 'cargo', says: ['Berth fees doubled since the garrison came.', 'Keep clear of bay three. Inspection.'] },
-      { kind: 'stormtrooper', n: 2, at: [-176, -138], spread: 8, roam: 10, speed: 1, name: 'Stormtrooper', says: ['Manifest. Now.'] },
+      { kind: 'stormtrooper', n: 2, at: [-164, -132], spread: 6, roam: 8, speed: 1, name: 'Stormtrooper', says: ['Manifest. Now.'] },
     ],
     quests: [
       { id: 'informant', name: 'The informant', giver: 'cassian', intro: [['Cassian Andor', 'My contact had word from an Imperial pilot. Troopers are coming down the alley. We go out over the stacks.']], steps: [{ type: 'shoot', tag: 'alleytroops', at: [-150, 160], n: 4, text: 'Get past the stormtroopers in the alley', spawn: { ...troops('alleytroops', 4, [-150, 186]), spread: 5 } }, { type: 'reach', at: [-190, -170], r: 30, text: 'Get to the docks' }], done: [['Cassian Andor', 'An Imperial pilot, defected. From Jedha. That’s all we have.']] },
-      // the Ring's trade: three cases off a freighter without papers, from the berths to the fence's stall
-      { id: 'cargo', name: 'No papers', giver: 'docker', intro: [['A dock hand', 'Three cases came off a freighter with no manifest, and the troopers are working along the berths. Get them to the Rodian in the market before they’re found.']], steps: [{ type: 'collect', item: 'case', n: 3, spots: [[-202, -140], [-170, -146], [-214, -158]], text: 'Pick up the cases along the berths' }, { type: 'reach', at: [204, 60], r: 18, text: 'Carry them to the trading post' }, { type: 'talk', actor: 'fence', text: 'Hand them to the Rodian fence' }], done: [['A Rodian fence', 'No papers, no questions. Tell the Ugnaught he’s paid.']] },
-      // a cutpurse through the market's streets, on foot: every gate is a street corner
+      // the Ring’s trade: three cases off a freighter without papers, from the berths to the fence’s stall
+      { id: 'cargo', name: 'No papers', giver: 'docker', intro: [['A dock hand', 'Three cases came off a freighter with no manifest, and the troopers are working along the berths. Get them to the Rodian in the market before they’re found.']], steps: [{ type: 'collect', item: 'case', n: 3, spots: [[-202, -140], [-170, -146], [-214, -158]], text: 'Pick up the cases along the berths' }, { type: 'reach', at: [216, 52], r: 18, text: 'Carry them to the trading post' }, { type: 'talk', actor: 'fence', text: 'Hand them to the Rodian fence' }], done: [['A Rodian fence', 'No papers, no questions. Tell the Ugnaught he’s paid.']] },
+      // a cutpurse through the market’s streets, on foot: every gate is a street corner
       { id: 'thief', name: 'The cutpurse', giver: 'fence', intro: [['A Rodian fence', 'That one! He’s had my strongbox key off the stall. Run him down before he’s lost in the blocks.']], steps: [{ type: 'race', gates: [[220, 96], [260, 100], [260, 60], [260, 20], [260, -20], [220, -20], [180, -20]], r: 9, time: 65, text: 'Chase the cutpurse through the streets', lines: [[null, '(He’s fast, and he knows every corner.)']] }], done: [['A Rodian fence', '(He counts the keys twice.) All there. You’re quicker than you look.']] },
     ],
     flyovers: [{ kind: 'freighter', n: 1, metres: 40, alt: 140, speed: 40, every: 80 }, { kind: 'shuttle', n: 1, metres: 20, alt: 120, speed: 50, every: 110 }],
@@ -306,9 +300,9 @@ export const SITES = {
     ],
     quests: [
       { id: 'search', name: 'What was left', giver: 'farmer', intro: [['A Dantooine farmer', 'The Rebels left their charts in the old base, I’d bet on it. Get them before the scouts do.']], steps: [{ type: 'collect', item: 'chart', n: 3, spots: [[226, 106], [256, 136], [272, 108]], text: 'Search the base for the Rebels’ charts' }, { type: 'shoot', tag: 'basescouts', at: [246, 142], n: 4, text: 'Deal with the scout troopers', spawn: { kind: 'scouttrooper', n: 4, at: [252, 150], spread: 7, roam: 6, hp: 2, tag: 'basescouts', hostile: hostile(38, 1.8, 7) } }], done: [['A Dantooine farmer', 'Long gone, those Rebels. Best you are too.']] },
-      // the scouts' own bike, across the plain to the old stones before their diggers find what the Jedi left
+      // the scouts’ own bike, across the plain to the old stones before their diggers find what the Jedi left
       { id: 'riders', name: 'The old stones', giver: 'farmer', after: ['search'], intro: [['A Dantooine farmer', 'More of them went west, to the old enclave, with shovels. My grandmother said the Jedi left something under those stones. Take one of their bikes and get there first.']], steps: [{ type: 'ride', kind: 'speederbike', text: 'Take the scouts’ speeder bike at the base' }, { type: 'race', ride: 'speederbike', gates: [[170, 90], [80, 20], [-30, -50], [-130, -110], [-180, -140]], r: 14, time: 40, text: 'Ride for the old enclave' }, { type: 'shoot', tag: 'diggers', at: [-196, -144], n: 4, text: 'Drive the diggers off the enclave', spawn: { kind: 'scouttrooper', n: 4, at: [-198, -138], spread: 7, roam: 6, hp: 2, tag: 'diggers', hostile: hostile(38, 1.8, 7) } }], done: [['A Dantooine farmer', 'Let the grass keep it. That’s what she’d have said.']] },
-      // the herd, from a bantha's back: round the markers and in before the weather
+      // the herd, from a bantha’s back: round the markers and in before the weather
       { id: 'drive', name: 'Bring them in', giver: 'herder', intro: [['A bantha herder', 'The young ones have strayed out past the markers and there’s weather coming. Take Barra round them and they’ll follow her in.']], steps: [{ type: 'ride', kind: 'bantha', text: 'Climb up on the old bantha' }, { type: 'race', ride: 'bantha', gates: [[-134, 280], [-172, 290], [-196, 258], [-160, 236]], r: 12, time: 80, text: 'Ride round the markers', lines: [[null, '(She sets off at her own pace. It is not a fast pace.)']] }], done: [['A bantha herder', 'Every one of them. She’s never lost a calf, that one.']] },
     ],
     flyovers: [{ kind: 'tie', n: 1, metres: 7, alt: 120, speed: 110, every: 100 }],
@@ -330,8 +324,6 @@ export const SITES = {
     ],
     scatter: [{ kind: 'rock', model: NATURE.mudrock, n: 70, within: [20, 560], scale: [0.8, 2.4], opts: { color: '#6a5a44' } }],
     flora: { biome: 'dry', tint: { Rocks: { recolour: '#7a6a52' } } },
-    // the tracks: the landing field to Worlport (a street's end), and the breakers' way out to the yards
-    paving: [{ a: [-124, 196], b: [-176.5, -2], w: 8 }, { a: [-92, 214], b: [176, 150], w: 6 }],
     things: [{ kind: 'barrel', at: [10, 10] }, { kind: 'crates', at: [-12, 8] }],
     rides: [{ kind: 'speederbike', at: [-142, 232], yaw: 1.2 }, { kind: 'speederbike', at: [176, 112], yaw: 4.4 }],
     zones: [
@@ -358,9 +350,9 @@ export const SITES = {
     quests: [
       { id: 'parts', name: 'Salvage', giver: 'dealer', intro: [['A scrap dealer', 'Three hyperdrive motivators, out in the stacks. Bring them and I’ll split what they fetch.']], steps: [{ type: 'collect', item: 'motivator', n: 3, spots: [[236, 172], [184, 108], [262, 164]], text: 'Find the motivators in the scrap' }], done: [['A scrap dealer', 'Good condition, too. You’ve done this before.']] },
       { id: 'hunters', name: 'The bounty hunters', giver: 'boss', intro: [['The landing field’s boss', 'Three hunters waiting for a ship that isn’t coming. Persuade them to leave.']], steps: [{ type: 'shoot', tag: 'hunters', at: [-120, 220], n: 3, text: 'Drive off the bounty hunters', spawn: { kind: 'mercenary', n: 3, at: [-110, 236], spread: 12, roam: 6, hp: 4, tag: 'hunters', hostile: hostile(44, 1.6, 10) } }], done: [['The landing field’s boss', 'Quiet again. For a day.']] },
-      // the breakers' run: a bike from the yards to the field, the way the scavengers race for a fresh wreck
+      // the breakers’ run: a bike from the yards to the field, the way the scavengers race for a fresh wreck
       { id: 'run', name: 'The breakers’ run', giver: 'dealer', after: ['parts'], intro: [['A scrap dealer', 'A hulk’s coming down at the landing field and first there strips it. Take the bike. Beat the other breakers.']], steps: [{ type: 'ride', kind: 'speederbike', text: 'Get on the speeder bike by the yards' }, { type: 'race', ride: 'speederbike', gates: [[150, 150], [70, 200], [-20, 240], [-90, 250], [-150, 236]], r: 14, time: 45, text: 'Race the breakers to the landing field' }], done: [['A scrap dealer', 'First there. I’ll have it in pieces by dark.']] },
-      // Bossk's trackers: he's waiting on a ship, and has every pad at the field wired to tell him when it lands
+      // Bossk’s trackers: he’s waiting on a ship, and has every pad at the field wired to tell him when it lands
       { id: 'trackers', name: 'Bossk’s trackers', giver: 'keeper', intro: [['The cantina’s keeper', 'The Trandoshan in the booth has a tracker on every pad at the landing field, waiting on some smuggler. He’s bad for trade. Pull them and he’ll go and look somewhere else.']], steps: [{ type: 'collect', item: 'tracker', n: 3, spots: [[-132, 226], [-108, 236], [-78, 216]], text: 'Pull the trackers at the landing field' }, { type: 'enter', zone: 'cantina', text: 'Go back into the cantina' }, { type: 'talk', actor: 'keeper', zone: 'cantina', text: 'Tell the keeper it’s done' }], done: [['The cantina’s keeper', 'He’s seen his board go dark. He knows it was you. Worth it.']] },
     ],
     flyovers: [{ kind: 'freighter', n: 1, metres: 40, alt: 150, speed: 40, every: 80 }],
