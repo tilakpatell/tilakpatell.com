@@ -6481,6 +6481,15 @@ export async function create(canvas, ctx) {
       if (onFoot()) foot.ability(slot, down);
       ctx.invalidate();
     },
+    // the hold gauge's Jettison (cargo/jettison.js): the cheapest lot no contract wants, spilt behind the ship
+    jettison() {
+      heard();
+      if (!flying() || onFoot() || !state.ship || state.jump) return null;
+      const said = cargo.jettison(state.ship);
+      if (said) state.note = { text: said, until: wall() + 3.5 };
+      ctx.invalidate();
+      return said;
+    },
     // the HUD's Portal button (P): Rick's portal gun, in any ship
     portalGun() {
       return portalGun();
