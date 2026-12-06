@@ -63,6 +63,7 @@
   background-clip: text;
 }
 .px-where-at { color: var(--px-body); font-size: 0.76rem; }
+.px-where .px-where-who { justify-self: start; margin-top: 0.35rem; pointer-events: auto; }
 
 /* ─── the rail down the right, and the one card open beside it ─────────── */
 .px-dock {

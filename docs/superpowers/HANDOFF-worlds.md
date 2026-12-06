@@ -123,6 +123,8 @@ What has landed here is recorded in [`landed/worlds.md`](landed/worlds.md), an e
   - The island’s two rings of stills (`frames.js`) went from about 350 triangles to 34k, in every island view.
   - The gate fetches the bark scans (`logs.js`, `public/cc0/galaxy/bark/`) at full size, 0.7 MB more on the first load: no `-sm` copy of them or of the red soil.
 - The island at high carries 18 point lights (a lamp in each case’s lid): read its frame time on a real chip.
+- Walking online (2026-12-06) was checked on the fake relays only, two headless browsers; walk it once with a friend on the public ones. The site’s link carries where you stand in the clear, under a room named from the opened museum, so only someone with the password finds it; who you walk as is sealed. The link’s own hardening (a relay of the owner’s, presence sealed with the room’s key, every message’s signature checked for a new key) is a decision for the whole site, not this world’s.
+- The party’s people are the hand-made bodies dressed in code. Meshy people for the party (a flag dancer, a dhol drummer, an aunty in a silk saree, a groomsman in a sherwani, hired dancers for the gag on the dais, and a plain man and woman in white whose clothes take any colour) are being made by `scripts/meshy-people.mjs`; they go in with their own pull request.
 
 ## The owner’s rules
 

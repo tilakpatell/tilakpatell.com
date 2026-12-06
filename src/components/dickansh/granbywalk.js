@@ -7,14 +7,24 @@
 // stairs, the court outside the gate. The camera keeps on your side of a
 // wall: in a room it comes in closer rather than out through the plaster.
 //
+//
+// Whoever else is at the party, online (./useWalkOnline.js), walks it too,
+// drawn as who they chose with their name over them, eased to where the
+// room says they are, at its height (the dais, the house's floors); until
+// their figure has loaded they're a plain person (./people.js).
+//
 // createGranbyWalk({ scene, camera, walk, reduced }) → { on, start(at),
 //   stop(), look(dx, dy), stick(x, y), jump(down), first() → bool,
-//   update(dt, t), state() → { x, z, y, place, inside }, dispose }
+//   update(dt, t), state() → { x, z, y, face, moving, speed, place, inside },
+//   who() → { party, index, id, look } | null, others(list), dispose }
 // `scene` is the party's (its metres are the plan's); `walk` is partyWalk's.
+// others(list): the room's rows ({ id, name, x, z, y, face, moving, speed,
+// who, look }), face nought along +x as the site's rooms say it.
 
 import { typing } from '../games/pad';
-import { CAM, METRE, chaseView, createJump, easeView } from '../universe/shared/foot';
+import { CAM, FOOT, METRE, chaseView, createJump, easeView } from '../universe/shared/foot';
 import { createCrew } from './crew';
+import { createPeople, nameTag } from './people';
 import { blocked, groundAt } from './granbyplan';
 import { forwardOf } from './hall';
 import { KEYS, pose, stand } from './hallwalk';
@@ -56,6 +66,27 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
   let me = null; // your own figure, stood
   let asked = 0;
   let touchJump = false;
+  let mine = null; // who you walk as ({ party, index, id, look }), once loaded
+
+  // the others, as the universe's figures: id → { key, s (stood, once loaded), to, x, z, y, face, speed }
+  const people = createPeople();
+  people.group.visible = false;
+  scene.add(people.group);
+  const others = new Map();
+  let rows = [];
+  const drop = (id) => {
+    const o = others.get(id);
+    if (!o) return;
+    others.delete(id);
+    o.gone = true;
+    if (o.s) {
+      scene.remove(o.s.holder);
+      o.s.fig.dispose?.();
+    }
+    o.tag?.dispose();
+  };
+  // (the plain people are whoever has no figure of the universe's yet)
+  const plainly = () => people.set(rows.filter((row) => !others.get(row.id)?.s));
 
   const wear = async () => {
     const n = (asked += 1);
@@ -63,6 +94,7 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
     if (!next || gone || n !== asked) return;
     const made = await crew.make(next.id, next.look).catch(() => null);
     if (!made || gone || n !== asked) return made?.fig.dispose?.();
+    mine = next;
     me = stand(made.fig, made.spec);
     me.holder.visible = on && !cam.first;
     me.holder.traverse((o) => o.isMesh && (o.castShadow = true));
@@ -101,6 +133,8 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
       jump.reset();
       if (me) me.holder.visible = !cam.first;
       else wear();
+      people.group.visible = true;
+      for (const o of others.values()) if (o.s) o.s.holder.visible = true;
       window.addEventListener('keydown', keyDown);
       window.addEventListener('keyup', keyUp);
       window.addEventListener('blur', letGo);
@@ -111,6 +145,11 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
       letGo();
       stickAt.x = stickAt.y = 0;
       if (me) me.holder.visible = false;
+      // (off foot, the others go too: the room's left by then, ./useWalkOnline.js)
+      for (const id of [...others.keys()]) drop(id);
+      rows = [];
+      plainly();
+      people.group.visible = false;
       window.removeEventListener('keydown', keyDown);
       window.removeEventListener('keyup', keyUp);
       window.removeEventListener('blur', letGo);
@@ -138,8 +177,57 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
     get firstPerson() {
       return cam.first;
     },
-    state: () => ({ x: h.x, z: h.z, y: h.y, place: placeOf(h.x, h.z, h.y), inside: indoors(h.x, h.z) }),
-    update(dt) {
+    // (the way you face, as the room says it: nought along +x, turning toward −z)
+    state: () => ({
+      x: h.x,
+      z: h.z,
+      y: h.y,
+      face: Math.atan2(Math.cos(h.yaw), -Math.sin(h.yaw)),
+      moving: Math.abs(h.speed) + Math.abs(h.side) > 0.2 * METRE,
+      speed: Math.abs(h.speed) / METRE,
+      place: placeOf(h.x, h.z, h.y),
+      inside: indoors(h.x, h.z),
+    }),
+    who: () => mine,
+    others(list) {
+      const seen = new Set();
+      rows = [];
+      for (const row of list ?? []) {
+        if (!row || !Number.isFinite(row.x) || !Number.isFinite(row.z)) continue;
+        seen.add(row.id);
+        const key = `${row.who ?? ''}|${row.name}|${row.look ? JSON.stringify(row.look) : ''}`;
+        let o = others.get(row.id);
+        if (o && o.key !== key) {
+          drop(row.id);
+          o = null;
+        }
+        if (!o) {
+          o = { key, s: null, to: row, gone: false, x: row.x, z: row.z, y: row.y ?? 0, face: row.face ?? 0, speed: 0 };
+          others.set(row.id, o);
+          // (who they are, once they've said: until then, and until it's loaded, a plain person)
+          if (row.who) {
+            const them = o;
+            crew
+              .make(row.who, row.look ?? null)
+              .then(({ fig, spec }) => {
+                if (them.gone || gone) return fig.dispose?.();
+                them.s = stand(fig, spec);
+                them.s.holder.visible = on;
+                them.tag = nameTag(them.to.name, spec.tall ?? 1.8);
+                them.s.holder.add(them.tag.group);
+                scene.add(them.s.holder);
+                plainly();
+              })
+              .catch(() => {});
+          }
+        }
+        o.to = row;
+        rows.push(row);
+      }
+      for (const id of [...others.keys()]) if (!seen.has(id)) drop(id);
+      plainly();
+    },
+    update(dt, t = 0) {
       if (!on) return;
       jump.hold(held.jump === 1 || touchJump);
       const input = {
@@ -173,6 +261,29 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
       camera.position.fromArray(cam.prev.pos);
       camera.up.set(0, 1, 0);
       camera.lookAt(cam.prev.look[0], cam.prev.look[1], cam.prev.look[2]);
+      // the others: eased to where the room says they are, moved at the pace they came at
+      const k = 1 - Math.exp(-dt * 9);
+      for (const o of others.values()) {
+        if (!o.s) continue;
+        const { to } = o;
+        const far = Math.hypot(to.x - o.x, to.z - o.z);
+        const px = o.x;
+        const pz = o.z;
+        if (far > 5) [o.x, o.y, o.z] = [to.x, to.y ?? 0, to.z];
+        else {
+          o.x += (to.x - o.x) * k;
+          o.y += ((to.y ?? 0) - o.y) * k;
+          o.z += (to.z - o.z) * k;
+        }
+        o.face += Math.atan2(Math.sin((to.face ?? 0) - o.face), Math.cos((to.face ?? 0) - o.face)) * k;
+        const pace = dt > 0 && far <= 5 ? Math.min(FOOT.run, (Math.hypot(o.x - px, o.z - pz) / dt) * METRE) : 0;
+        o.speed += (pace - o.speed) * Math.min(1, dt * 8);
+        const of = [Math.cos(o.face), 0, -Math.sin(o.face)];
+        pose(o.s, dt, { x: o.x, y: o.y, z: o.z }, of, { n: UP, f: of, speed: o.speed > 0.15 * METRE ? o.speed : 0, side: 0, h: 0 });
+        // (no one walks through the inside of a friend)
+        o.s.holder.visible = !(cam.first && Math.hypot(o.x - h.x, o.z - h.z) < 0.6);
+      }
+      people.update(dt, t, cam.first ? h : null);
     },
     dispose() {
       gone = true;
@@ -182,6 +293,9 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
         me.fig.dispose?.();
       }
       me = null;
+      for (const id of [...others.keys()]) drop(id);
+      scene.remove(people.group);
+      people.dispose();
     },
   };
   return api;

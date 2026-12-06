@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { RiArrowLeftLine, RiArrowUpDoubleLine, RiCloseLine, RiCupLine, RiDoorOpenLine, RiEyeLine, RiEyeOffLine, RiFireLine, RiFootprintLine, RiGroupLine, RiMagicLine, RiMapPin2Line, RiMegaphoneLine, RiMoreFill, RiMovie2Line, RiPlayList2Line, RiRestartLine, RiRestaurantLine, RiSearchLine, RiSparkling2Line, RiStarSmileLine } from 'react-icons/ri';
-import { Stick, TouchButton } from '../../runtime/hud';
+import { PlayersChip, Stick, TouchButton } from '../../runtime/hud';
 
 // The party’s controls, kept out of the party’s way: where you are, on a
 // small plate in the top corner; a rail of three buttons down the right
@@ -14,11 +14,15 @@ import { Stick, TouchButton } from '../../runtime/hud';
 // you're in, the keys are said once instead, and a thumb gets the
 // universe's stick and a jump.
 //
-// <PartyHud view onAct={(what) => …} music start walk walking calm /> — `onAct`:
+// On foot, the plate also says who else is walking the party (online: the
+// site's switch; ./useWalkOnline.js), or offers to show them.
+//
+// <PartyHud view onAct={(what) => …} music start walk walking calm players /> — `onAct`:
 // 'glitter', 'hype', 'interval', 'dosa', 'watch', 'play', 'find', 'walk', 'calm'
 // (the No flashing switch; `calm`, whether it's on); the rest
 // go straight to the scene. `walk`: whether going on foot is offered;
-// `walking`: whether you are.
+// `walking`: whether you are. `players`: useWalkOnline's { on, count,
+// allies, join, available }, shown while walking.
 
 const PLACES = [
   ['floor', 'The dance floor', '#ff4fa8'],
@@ -43,7 +47,7 @@ const FIRE = [
 ];
 const OWN = new Set(['glitter', 'hype']);
 
-export default function PartyHud({ view, onAct, music, start, walk = false, walking = false, calm = false }) {
+export default function PartyHud({ view, onAct, music, start, walk = false, walking = false, calm = false, players = null }) {
   const [open, setOpen] = useState(null); // 'places' | 'fire' | 'more'
   const [here, setHere] = useState('party');
   const [afoot, setAfoot] = useState(null); // where you've walked to, by name
@@ -113,6 +117,20 @@ export default function PartyHud({ view, onAct, music, start, walk = false, walk
           Dickansh’s <span>16th</span>
         </span>
         {place && <span className="px-where-at">{place}</span>}
+        {walking && players && (
+          <PlayersChip
+            className="px-where-who"
+            count={players.count}
+            allies={players.allies}
+            on={players.on}
+            onJoin={players.join}
+            onOpen={null}
+            available={players.available}
+            noun="guests"
+            note={null}
+            lore={{ off: 'Go online, and walk the party with everyone else who’s here', on: 'Everyone else walking the party' }}
+          />
+        )}
       </p>
 
       <div ref={hud} className="px-dock">

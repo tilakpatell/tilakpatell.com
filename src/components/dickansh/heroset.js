@@ -22,6 +22,7 @@ import { createKit, cutout, neonSign, paint } from './herokit';
 import { GATE_Z, MANSION, buildMansion, garland, lamp } from './mansion';
 import { dressFacade } from './mansionfacade';
 import * as P from './heroprops';
+import { DRUMMER, TROUPE, guestOf } from './herodress';
 import { createFolk } from './herofolk';
 import { createHeroBody } from './herobody';
 import { createHeroFigure } from './herofigure';
@@ -343,11 +344,12 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const add = (r) => (rows.push({ y: onFloor(r.x, r.z) ? FLOOR_TOP : 0, ...r }), rows.length - 1);
   // (he's drawn in his own look, ./herobody.js; his row keeps his place and his dance)
   const HERO = add({ x: 0, z: 28, face: Math.PI, kind: 'walk', seed: 0.5, scale: 0, blob: 1.1 });
-  // the flag dancers either side of the carpet, as on the night: white and red, a big white flag each
-  for (let z = CARPET_END + 2; z < GATE_Z - 2; z += 3.4) for (const side of [-1, 1]) add({ x: side * 3.3, z: z + (side > 0 ? 1.7 : 0), face: side > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'wave', seed: z * 0.7 + side, shirt: 0xd8203a, legs: 0xf6f1e8, hold: 'flag' });
-  // his backup dancers, in two rows behind him, all on the same beat
+  // the flag dancers either side of the carpet, as on the night: white lehengas worked in gold, a red
+  // band at the hem, red blouses and sheer white veils, a big white flag each (./herodress.js TROUPE)
+  for (let z = CARPET_END + 2; z < GATE_Z - 2; z += 3.4) for (const side of [-1, 1]) add({ x: side * 3.3, z: z + (side > 0 ? 1.7 : 0), face: side > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'wave', seed: z * 0.7 + side, hold: 'flag', ...TROUPE });
+  // his backup dancers, in two rows behind him, all on the same beat: the same troupe, as on the night's stage
   const backup = [];
-  for (let i = 0; i < 8; i++) backup.push(add({ x: DAIS.x + (i % 4) * 2.2 - 3.3, z: DAIS.z - 2.6 - Math.floor(i / 4) * 2, face: 0, kind: 'bolly', seed: 4, shirt: 0xe8b23a, legs: 0xf2ede2 }));
+  for (let i = 0; i < 8; i++) backup.push(add({ x: DAIS.x + (i % 4) * 2.2 - 3.3, z: DAIS.z - 2.6 - Math.floor(i / 4) * 2, face: 0, kind: 'bolly', seed: 4, ...TROUPE }));
   // the floor, packed: as many as fit a stride apart (so a walker still gets through), clear of
   // his throne's step, his dancers, the tower and the lane he walks in by
   const KINDS = ['disco', 'bolly', 'thumka', 'theenmaar', 'disco', 'uncle', 'bhangra', 'pushpa'];
@@ -366,9 +368,9 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     if (!clear(x, z)) continue;
     kept.push([x, z]);
     const k = crowd.length;
-    crowd.push(add({ x, z, face: Math.atan2(DAIS.x - x, DAIS.z - z) + (hash(i + 0.5) - 0.5) * 0.9, kind: pick(KINDS, k), seed: k * 1.7 + 3 }));
+    crowd.push(add({ x, z, face: Math.atan2(DAIS.x - x, DAIS.z - z) + (hash(i + 0.5) - 0.5) * 0.9, kind: pick(KINDS, k), seed: k * 1.7 + 3, ...guestOf(k) }));
   }
-  add({ x: 5, z: 3, face: -0.5, kind: 'uncle', seed: 9, shirt: 0xf2ede2, legs: 0xf2ede2, belly: true, hair: 0x9a9a9a });
+  add({ x: 5, z: 3, face: -0.5, kind: 'uncle', seed: 9, dress: 'kurta', shirt: 0xf3e6c8, legs: 0xf3ede0, belly: true, hair: 0x9a9a9a });
   add({ x: -5.5, z: 14.5, face: 2.6, kind: 'pushpa', seed: 2, shirt: 0x2a4fa8, legs: 0x3a2f28 });
   add({ x: -7, z: GATE_Z - 5, face: 0.4, kind: 'pushpa', seed: 3, shirt: 0xc81e2c, legs: 0x1c2233 });
   // the dancers on the stage, and the marble ones
@@ -387,17 +389,19 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const baraat = [];
   const tigers = low ? 2 : 4;
   const theen = low ? 3 : 6;
-  for (let i = 0; i < 2; i++) baraat.push(add({ x: 0, z: 0, y: 0, kind: 'dhol', seed: 5 + i, hold: 'dhol', shirt: 0xf2ede2, legs: 0xf2ede2 }));
+  for (let i = 0; i < 2; i++) baraat.push(add({ x: 0, z: 0, y: 0, kind: 'dhol', seed: 5 + i, hold: 'dhol', ...DRUMMER }));
+  // and a pair at the gate, drumming everyone in, as the night opened
+  for (const side of [-1, 1]) add({ x: side * 4.8, z: GATE_Z - 2.2, face: side > 0 ? -Math.PI / 2 - 0.5 : Math.PI / 2 + 0.5, kind: 'dhol', seed: 8 + side, hold: 'dhol', ...DRUMMER });
   for (let i = 0; i < tigers; i++) baraat.push(add({ x: 0, z: 0, y: 0, kind: 'tiger', seed: 11 + i * 2.3, tiger: true }));
   for (let i = 0; i < theen; i++) baraat.push(add({ x: 0, z: 0, y: 0, kind: 'theenmaar', seed: 23 + i * 1.9, towel: true, shirt: pick([0xc81e2c, 0x1f6f5c, 0xe8b23a, 0x2a4fa8], i), legs: 0xf2ede2 }));
   food.people.forEach((p, i) => add({ seed: 40 + i, ...p }));
   for (const s of [-1, 1]) add({ x: coupleAt[0] + s * 0.32, z: coupleAt[1], face: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'slow', seed: 2, shirt: s > 0 ? 0xc81e2c : 0x101010 });
   for (const s of [-1, 1]) add({ x: s * 0.32, z: MANSION.front + 3, y: 5.75, face: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: 'slow', seed: 3, shirt: s > 0 ? 0xff3fa4 : 0xf2ede2 });
   add({ x: proposal.at.x - 1.4, z: proposal.at.z + 0.4, y: 0.62, face: 0, kind: 'wave', seed: 1, hold: 'mic', shirt: 0x7a2f8f });
-  for (let i = 0; i < (low ? 3 : 6); i++) add({ x: -34 + (i % 3) * 2.2 - 2.2, z: -28 + Math.floor(i / 3) * 2.4 - 1.2, y: 0.4, face: i, kind: pick(['bhangra', 'disco', 'thumka'], i), seed: 20 + i });
+  for (let i = 0; i < (low ? 3 : 6); i++) add({ x: -34 + (i % 3) * 2.2 - 2.2, z: -28 + Math.floor(i / 3) * 2.4 - 1.2, y: 0.4, face: i, kind: pick(['bhangra', 'disco', 'thumka'], i), seed: 20 + i, ...guestOf(200 + i) });
   for (let i = 0; i < (low ? 4 : 10); i++) {
     const s = i % 2 ? 1 : -1;
-    add({ x: s * (11.5 + (i % 3)), z: -14 + Math.floor(i / 2) * 2.5, face: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: pick(['wave', 'slow', 'disco'], i), seed: 30 + i });
+    add({ x: s * (11.5 + (i % 3)), z: -14 + Math.floor(i / 2) * 2.5, face: s > 0 ? -Math.PI / 2 : Math.PI / 2, kind: pick(['wave', 'slow', 'disco'], i), seed: 30 + i, ...guestOf(300 + i) });
   }
   const folk = createFolk(rows, { coarse: low });
   scene.add(folk.group);

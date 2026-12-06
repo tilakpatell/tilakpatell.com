@@ -12,6 +12,7 @@ import SpeechCard from './SpeechCard';
 import DosaShift from './dosa/DosaShift';
 import { SAI, SPEECH, embedSai, songOf } from './partymusic';
 import PartyHud from './PartyHud';
+import { useWalkOnline } from './useWalkOnline';
 import PartyWall from './PartyWall';
 
 import './hero.css';
@@ -32,9 +33,10 @@ import './party.css';
 //
 // The live dosa stall's shift is ./dosa/DosaShift.jsx, opened from the rail.
 //
-// <HeroEntry ref view mode cue walking onEarn /> — ref.current.start(skip) starts
+// <HeroEntry ref view mode cue walking exhibits onEarn /> — ref.current.start(skip) starts
 // the entry from a click (the browser lets sound start only in one);
-// `walking`: on foot round the party (the scene's 'partywalk').
+// `walking`: on foot round the party (the scene's 'partywalk'). `exhibits`:
+// the museum as opened, which names the party's room (./useWalkOnline.js).
 
 const W = 1280;
 const H = 720;
@@ -68,7 +70,16 @@ const SPECKS = Array.from({ length: 70 }, (_, i) => {
   return { x: Math.cos(a) * r, y: Math.sin(a) * r - 10, d: (i % 7) * 0.04, hue: (i * 47) % 360, s: 4 + (i % 4) * 2 };
 });
 
-export default function HeroEntry({ ref, view, mode, cue, walking = false, onEarn }) {
+export default function HeroEntry({ ref, view, mode, cue, walking = false, exhibits = null, onEarn }) {
+  // (everyone else on foot at the party, while you are and you're online)
+  const players = useWalkOnline({
+    exhibits,
+    at: 'granby',
+    up: mode === 'party' && walking,
+    where: () => view.current?.party.where() ?? null,
+    draw: (rows) => view.current?.party.others(rows),
+    who: () => view.current?.party.who() ?? null,
+  });
   const beat = useRef(null);
   const reel = useRef(false); // the real entry is still to play, or playing (./HeroReel.jsx): the music waits for it
   const [music, setMusic] = useState(null);
@@ -364,6 +375,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, onEar
           walk
           walking={walking}
           calm={calm}
+          players={players}
           onAct={(what) => {
             if (what === 'walk') view.current?.party.walk(!walking);
             else if (what === 'glitter') setGlitter((g) => g + 1);
