@@ -148,9 +148,9 @@ export function pickNear(sectorAt, sectors, cam, { max, t = 0, giants = [] }) {
 }
 
 // a kind's shape: rocks and ice lumpy, a derelict a broken hull, a rogue world a ball, a pulsar a bright one
-const shapeOf = (kind, tier) => {
-  // (a lone rock or ice shard is flown up to and mined, and fills the view: stone()'s finer facets and grain)
-  if (kind === 'rock') return stone(7, { detail: 7, smooth: tier !== 'low' });
+const shapeOf = (kind) => {
+  // (a lone rock or ice shard is flown up to and mined, and fills the view: stone()'s finer silhouette and grain)
+  if (kind === 'rock') return stone(7, { detail: 7 });
   if (kind === 'ice') return stone(19, { detail: 7, ice: true });
   if (kind === 'derelict') {
     const hull = new THREE.CylinderGeometry(0.22, 0.32, 1.6, 7, 1).rotateZ(Math.PI / 2);
@@ -160,9 +160,9 @@ const shapeOf = (kind, tier) => {
 };
 const materialOf = (kind, look, tier) => {
   if (kind === 'rock') return grained(rockMaterial({ tier, stone: true }));
-  if (kind === 'ice') return grained(new THREE.MeshStandardMaterial({ color: look.color, roughness: 0.3, metalness: 0.05, flatShading: true }));
+  if (kind === 'ice') return grained(new THREE.MeshStandardMaterial({ color: look.color, roughness: 0.3, metalness: 0.05 }));
   if (!look.lit) return new THREE.MeshBasicMaterial({ color: new THREE.Color(look.color).multiplyScalar(3), toneMapped: false });
-  return new THREE.MeshStandardMaterial({ color: look.color, roughness: kind === 'ice' ? 0.35 : kind === 'derelict' ? 0.55 : 0.9, metalness: kind === 'derelict' ? 0.6 : 0, flatShading: kind !== 'rogue' });
+  return new THREE.MeshStandardMaterial({ color: look.color, roughness: kind === 'derelict' ? 0.55 : 0.9, metalness: kind === 'derelict' ? 0.6 : 0, flatShading: kind !== 'rogue' });
 };
 
 export function createNearThings(group, { drawers = {}, prepare = null, tier = 'mid', max = 96 } = {}) {
@@ -180,7 +180,7 @@ export function createNearThings(group, { drawers = {}, prepare = null, tier = '
   const meshFor = (kind, look) => {
     let m = meshes.get(kind);
     if (!m) {
-      m = new THREE.InstancedMesh(shapeOf(kind, tier), materialOf(kind, look, tier), max);
+      m = new THREE.InstancedMesh(shapeOf(kind), materialOf(kind, look, tier), max);
       m.name = `things:${kind}`;
       m.count = 0;
       m.visible = false;

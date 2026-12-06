@@ -17,7 +17,7 @@ const el = () => {
   return e;
 };
 const setUp = () => {
-  const $ = Object.fromEntries(['reticle', 'lock', 'lock-name', 'lock-dist', 'lead', 'nav', 'nav-name', 'nav-dist'].map((c) => [c, el()]));
+  const $ = Object.fromEntries(['reticle', 'flight-path', 'lock', 'lock-name', 'lock-dist', 'lead', 'nav', 'nav-name', 'nav-dist'].map((c) => [c, el()]));
   const threats = [el(), el(), el()];
   const mates = [1, 2, 3, 4].map(() => Object.assign(el(), { firstChild: el() }));
   const root = Object.assign(el(), { querySelector: (c) => $[c.slice(10)], querySelectorAll: (c) => (c === '.universe-threat' ? threats : mates) });
@@ -41,6 +41,20 @@ describe('the flight HUD’s writer', () => {
     const tenth = [again(), $['lock-dist'].at.text];
     f.lock.text = '12 m';
     expect([...tenth, again(), $['lock-dist'].at.text]).toEqual([1, '10.0', 1, '12 m']);
+  });
+  it('moves the flight path and restores its normal marker once clear of danger', () => {
+    const { $, f, again } = setUp();
+    const mark = $['flight-path'];
+    Object.assign(f.path, { on: true, x: 210, y: 180, danger: true });
+    again();
+    expect(mark.at).toEqual({ 'data-on': true, 'data-danger': true, transform: 'translate3d(210.0px, 180.0px, 0)' });
+    expect(again()).toBe(0);
+    f.path.danger = false;
+    again();
+    expect(mark.at['data-danger']).toBe(false);
+    f.path.on = false;
+    again();
+    expect(mark.at['data-on']).toBe(false);
   });
   it('turns on as many arrows as the record has, at the edge, a mate’s named', () => {
     const { threats, mates, f, again } = setUp();

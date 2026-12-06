@@ -44,6 +44,20 @@ describe('the things drawn', () => {
     { id: 'c', kind: 'derelict', at: [50, 0, -400], size: 90, look: { color: '#6d727c', lit: true } },
   ];
 
+  it.each(['low', 'high'])('lights close ore and ice continuously on %s', (tier) => {
+    const group = new THREE.Group();
+    const near = createNearThings(group, { tier });
+    near.update([rows[0], { ...rows[1], kind: 'ice' }], [0, 0, 0], 0);
+    for (const kind of ['rock', 'ice']) {
+      const { geometry, material } = group.getObjectByName(`things:${kind}`);
+      expect(geometry.index.count / 3).toBe(1280);
+      expect(geometry.attributes.position.count).toBeLessThan(geometry.index.count / 4);
+      expect(material.flatShading).toBe(false);
+      expect(material.vertexColors).toBe(true);
+    }
+    near.dispose();
+  });
+
   it('draws a kind in one instanced mesh, nothing when there are none', () => {
     const group = new THREE.Group();
     const near = createNearThings(group, { max: 8 });
