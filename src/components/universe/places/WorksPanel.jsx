@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { GOODS } from '../market/goods';
+import { GOODS, goodName } from '../market/goods';
 import { priceAt } from '../market/trade';
 import { batchesOf, feeOf, freesOf, runWork, shortOf, worksAt } from '../market/works';
 import GoodIcon from '../menu/GoodIcon';
@@ -24,7 +24,7 @@ export default function WorksPanel({ args, onSaid }) {
   const run = (r, n) => {
     const done = runWork({ ...args, recipe: r, n });
     setCounts((c) => ({ ...c, [r.id]: 1 }));
-    onSaid(done.ok ? MARKET.ran(done.n, GOODS[r.out].name, done.paid) : MARKET.worksWhy[done.why]);
+    onSaid(done.ok ? MARKET.ran(done.n, goodName(r.out, done.n), done.paid) : MARKET.worksWhy[done.why]);
   };
   return (
     <div className="universe-market-works">
@@ -50,9 +50,9 @@ export default function WorksPanel({ args, onSaid }) {
                 ))}
                 <span aria-hidden="true">→</span>
                 <GoodIcon good={r.out} size={18} />
-                <span className="universe-market-recipe-words">{MARKET.recipe(ins.map(([g, n]) => `${n} ${GOODS[g].name.toLowerCase()}`).join(' + '), GOODS[r.out].name)}</span>
+                <span className="universe-market-recipe-words">{MARKET.recipe(ins.map(([g, n]) => `${n} ${goodName(g, n).toLowerCase()}`).join(' + '), goodName(r.out, 1))}</span>
                 <span className="universe-market-recipe-gain">{MARKET.recipeGain(sells, freesOf(r))}</span>
-                {short.length > 0 && <span className="universe-market-recipe-short">{MARKET.needsMore(short.map((x) => ({ n: x.n, name: GOODS[x.good].name })))}</span>}
+                {short.length > 0 && <span className="universe-market-recipe-short">{MARKET.needsMore(short.map((x) => ({ n: x.n, name: goodName(x.good, x.n) })))}</span>}
               </span>
               {most > 0 ? (
                 <span className="universe-market-make">

@@ -30,3 +30,7 @@
 @media (pointer: coarse) {
   .universe-market-works .chip { min-height: 44px; }
 }
+/* A panel holding a market (a dock's or a galaxy port's): its glass laid over an opaque ground, so the
+   flight HUD (the hold's gauge) and the ship behind never read through the goods and the works. The
+   panel's own glass (universe.css's .universe-panel, var(--glass)) comes from --nav-bg, itself see-through */
+.universe-panel:has(.universe-market):not([data-tucked]) { background: linear-gradient(var(--glass), var(--glass)), #04060c; }

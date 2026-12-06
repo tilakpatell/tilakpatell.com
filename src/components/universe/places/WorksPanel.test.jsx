@@ -29,7 +29,9 @@ describe('a station’s works panel', () => {
     const html = renderToStaticMarkup(<WorksPanel args={setup(1000, { alloys: 1 })} onSaid={() => {}} />);
     const plating = row(html, 'plating');
     expect(plating).not.toContain('data-ready');
-    expect(plating).toContain('Needs 1 more alloys and 1 more components');
+    expect(plating).toContain('Needs 1 more alloy and 1 more component');
+    expect(plating).toContain('2 alloys + 1 component → 1 hull plating');
+    expect(row(html, 'patches')).toContain('1 alloy + 1 component → 1 hull patch');
     expect(plating).toMatch(/<button[^>]*disabled=""[^>]*>Make one/);
   });
 

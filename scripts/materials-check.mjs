@@ -218,7 +218,7 @@ try {
         const count = await works.locator('li[data-recipe="scrap-components"] .universe-market-count').count();
         check(count === 1, `${size.name}: the scrap's recipe has a count to choose`);
         const short = await works.locator('li[data-recipe="plating"] .universe-market-recipe-short').innerText().catch(() => '');
-        check(/Needs 1 more alloys and 1 more components|Needs 1 more alloys/.test(short), `${size.name}: the plating's recipe says what's missing: ${short}`);
+        check(/^Needs 1 more alloy$/.test(short.trim()), `${size.name}: the plating's recipe says what's missing: ${short}`);
         await works.locator('li[data-recipe="plating"]').scrollIntoViewIfNeeded().catch(() => {});
         await page.screenshot({ path: join(OUT, `works-${size.name}.png`) });
         await works.locator('li[data-recipe="scrap-components"] button[data-all]').click();
@@ -226,6 +226,15 @@ try {
         check(comps === 3, `${size.name}: the works made 4 scrap into 2 components (${comps} aboard)`);
         await page.waitForTimeout(300);
         await page.screenshot({ path: join(OUT, `works-${size.name}-made.png`) });
+        // (the panel's ground opaque: nothing behind it reads through)
+        const alpha = await page.evaluate(() => {
+          const el = document.querySelector('.universe-panel:has(.universe-market)');
+          const bg = window.getComputedStyle(el).backgroundColor;
+          const m = bg.match(/rgba?\(([^)]+)\)/);
+          const parts = m ? m[1].split(/[ ,/]+/).filter(Boolean) : [];
+          return parts.length > 3 ? Number(parts[3]) : 1;
+        });
+        check(alpha === 1, `${size.name}: the market's panel has an opaque ground (alpha ${alpha})`);
       }
     }
     // a galaxy port's works: Tatooine's, a frontier post (trade.js's galaxyPort), the hold carried in from the map
@@ -252,6 +261,17 @@ try {
         const recipes = there ? await port.locator('li[data-recipe]').count() : 0;
         check(there && recipes > 0, `${size.name}: at ${goal}, Tatooine’s port runs ${recipes} recipes`);
         if (there) {
+          // (the galaxy's scene drawn first: its camera somewhere, and frames past it. On 2026-12-06 its
+          // flight's camera and speed were NaN on main from the page's load, whatever the ship: not this
+          // lane's, so said, not counted: the picture's port is what's checked)
+          const drawn = await until(page, () => {
+            const d = window.__galaxyDebug;
+            const c = d?.camera?.position;
+            const f = d?.renderer?.info?.render?.frame ?? 0;
+            window.__materialsFrame ??= f;
+            return Boolean(c) && [c.x, c.y, c.z].every(Number.isFinite) && f - window.__materialsFrame > 20;
+          }, null, 60000);
+          console.log(drawn ? `ok   ${size.name}: the galaxy's scene drawn before the picture` : `--   ${size.name}: the galaxy's camera is NaN (main's galaxy flight, not this lane's): the picture's scene is black`);
           await port.scrollIntoViewIfNeeded();
           await page.waitForTimeout(800);
           await page.screenshot({ path: join(OUT, `port-${size.name}.png`) });

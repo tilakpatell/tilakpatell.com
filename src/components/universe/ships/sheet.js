@@ -27,7 +27,7 @@ import { pillOf } from '../shop';
 import { readBuild } from '../shipyard/build';
 import { MAX_TIER, SYSTEMS, SYSTEM_LABEL, coreStats, profileOf } from './profiles';
 import { MK, tierItem, tiersOf } from './tiers';
-import { GOODS } from '../market/goods';
+import { GOODS, goodName } from '../market/goods';
 import { PURE_FROM, RARE_FROM } from '../market/areas';
 import { STATION_TYPES } from '../market/stations';
 import { makerOf } from '../market/works';
@@ -70,7 +70,7 @@ const whereOf = (id) => {
 export function wantsOf(item, count = null) {
   return Object.entries(item?.needs?.goods ?? {}).map(([id, n]) => {
     const have = typeof count === 'function' ? Math.max(0, Number(count(id)) || 0) : 0;
-    return { id, name: GOODS[id]?.name ?? id, n, have, short: Math.max(0, n - have), part: GOODS[id]?.family === 'made', where: whereOf(id), from: makerOf(id)?.ins ?? null };
+    return { id, name: goodName(id, n), n, have, short: Math.max(0, n - have), part: GOODS[id]?.family === 'made', where: whereOf(id), from: makerOf(id)?.ins ?? null };
   });
 }
 

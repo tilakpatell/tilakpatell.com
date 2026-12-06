@@ -272,7 +272,7 @@ export const MARKET = {
   // the station's works (market/works.js): its refinery and its workshop
   works: 'Refinery and workshop',
   worksNone: 'Nothing aboard they can work here.',
-  recipe: (ins, out) => `${ins} → ${out.toLowerCase()}`,
+  recipe: (ins, one) => `${ins} → 1 ${one.toLowerCase()}`,
   run: (k, fee) => `${k > 1 ? `Make ${k}` : 'Make one'} · ${credits(fee)}`,
   runAll: (k, fee) => `All ${k} · ${credits(fee)}`,
   recipeGain: (sells, frees) => `Sells for ${credits(sells)} here · ${frees > 0 ? `frees ${frees} unit${frees === 1 ? '' : 's'} of room a batch` : 'frees no room'}`,
