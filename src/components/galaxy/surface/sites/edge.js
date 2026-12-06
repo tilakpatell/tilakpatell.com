@@ -414,7 +414,10 @@ export const SITES = {
         name: 'The Citadel',
         at: [90, 450],
         r: 80,
-        flat: { r: 62 },
+        // (an island of its own: the game's lagoon is 2.3 m deep here, and a
+        // flat with no height of its own levelled the tower's foot under the
+        // sea; `h` is 1.5 m over it, wide enough for the pad before the door)
+        flat: { r: 84, h: 0.6, edge: 34 },
         about: 'The Empire’s archive: the data vault in its foot, where Jyn and Cassian found the Stardust file, and the great dish on top, that sent the Death Star’s plans out to the fleet.',
         lines: {
           xwing: [['luke', 'The plans came out of there. Off that dish, up to the fleet, and all the way to us.'], ['r2', '(A proud, warbling whistle.)']],
@@ -434,7 +437,8 @@ export const SITES = {
         name: 'The master switch',
         at: [140, 150],
         r: 22,
-        flat: { r: 14 },
+        // (a sandbar out in the lagoon: the bed there is a hand under the sea)
+        flat: { r: 16, h: -0.3, edge: 14 },
         about: 'Out in the open between the pads, the lever that let the transmission through. Chirrut walked to it through the crossfire, blind, saying the words.',
         lines: {
           xwing: [['luke', 'He walked through all that fire to throw a switch. That’s faith, Artoo.'], ['r2', '(A quiet beep.)']],
@@ -452,6 +456,9 @@ export const SITES = {
         name: 'The beach',
         at: [-290, -180],
         r: 50,
+        // (a spit of sand off the base's north shore: the bunker, the crates
+        // and the Pathfinders stood in the lagoon)
+        flat: { r: 46, h: -0.35, edge: 30 },
         about: 'Where the Rebels held the beach among the palms, under the walkers’ guns, long enough for the plans to get out.',
         lines: {
           xwing: [['luke', 'They held this beach against walkers. Against everything.']],
@@ -470,7 +477,8 @@ export const SITES = {
         name: 'The rebel landing',
         at: [-320, 200],
         r: 30,
-        flat: { r: 20 },
+        // (a bar off the base's south-west shore, dry: the fire burned under the sea)
+        flat: { r: 22, h: -0.3, edge: 18 },
         about: 'Blue Squadron’s U-wings came in low over the palms and dropped the Pathfinders into the jungle to start the fight on the beach.',
         lines: {
           xwing: [['luke', 'U-wings. They dropped the troops in right here.'], ['r2', '(A busy series of beeps.)']],

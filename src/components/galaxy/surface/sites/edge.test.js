@@ -52,6 +52,129 @@ describe('Mustafar’s lava falls', () => {
   });
 });
 
+// Scarif is drawn on the game's own ground (the pack's height map, 0 at the
+// landing): one base island west of the landing, and a lagoon a hand deep to
+// 2 m deep everywhere else. A place's flat with no height of its own takes
+// the ground's at its middle, so one laid out on the lagoon levels itself
+// under the sea. (The height map is the bucket's: what holds here is the
+// rule in the data, measured in the evidence.)
+describe('Scarif’s places on the lagoon', () => {
+  const site = siteOf('scarif');
+  const sea = site.water.level;
+  const place = (id) => site.places.find((p) => p.id === id);
+
+  it('the Citadel, the master switch, the beach and the rebel landing each stand on sand of their own, over the sea', () => {
+    for (const id of ['citadel', 'switch', 'beach', 'uwing']) {
+      const flat = place(id).flat;
+      expect(flat?.h, id).toBeGreaterThan(sea + 0.4);
+      // (a bar, not a hill: under 2 m over the water)
+      expect(flat.h, id).toBeLessThan(sea + 2);
+    }
+  });
+
+  it('everything a place puts down, and everyone at it, is on its sand', () => {
+    for (const id of ['citadel', 'switch', 'beach', 'uwing']) {
+      const p = place(id);
+      for (const t of p.things ?? []) expect(Math.hypot(t.at[0] - p.at[0], t.at[1] - p.at[1]), `${id} ${t.kind}`).toBeLessThanOrEqual(p.flat.r);
+    }
+    const on = (at, id) => Math.hypot(at[0] - place(id).at[0], at[1] - place(id).at[1]) <= place(id).flat.r;
+    const named = (id) => site.life.find((a) => a.id === id);
+    expect(on(named('sefla').at, 'beach')).toBe(true);
+    expect(on(site.zones.find((z) => z.id === 'vault').door.at, 'citadel')).toBe(true);
+    expect(on(site.zones.find((z) => z.id === 'vault').back, 'citadel')).toBe(true);
+  });
+
+});
+
+// Cloud City is drawn on the game's own level: platforms and gangways with
+// nothing between them, and (level/colliders.js) every flat piece of it a
+// floor, a roof and a ceiling too, so whoever is put down under one stands on
+// top of it. What the site puts on the main map stands on a floor open to
+// the sky. The floors are the pack's own pieces, measured off its cells
+// (docs/superpowers/evidence/sw-audit-edge-bespin/README.md): [x0, x1, z0, z1].
+const OPEN = {
+  platform: [-112.2, -50.7, 120.6, 182.0], // landingplatform_besbin_01_base_huge
+  walkway: [-96.8, -66.1, 89.8, 120.6], // …_walkway_huge, twice
+  xwingPad: [-140.5, -120.1, 51.2, 71.7],
+  xwingWalk: [-120.1, -109.8, 56.3, 66.6],
+  east: [-34.7, -4.0, -156.2, -125.4],
+  eastWalk: [-27.0, -11.7, -125.4, -110.1],
+  squareWest: [22.2, 42.7, -58.9, -38.4], // pedestrianplatform_base_xcross
+  squareEast: [58.1, 78.6, -58.9, -38.4], // …_tcross
+  link: [42.7, 58.1, -53.8, -43.5],
+  north: [27.4, 37.6, -38.4, -17.9],
+  south: [27.4, 37.6, -96.0, -58.9],
+  toWorks: [63.2, 73.4, -72.3, -58.9],
+  toTower: [63.2, 73.4, -38.4, -30.7],
+};
+// what the game stands on them that nobody is put inside: the sculpture and
+// the shelter in the squares, Slave I and the X-wing on their pads
+const STANDS = [
+  [27.4, 37.5, -53.7, -43.6],
+  [64.2, 72.4, -52.7, -44.5],
+  [-34.0, -10.0, -151.0, -133.0],
+  [-138.8, -122.5, 52.0, 67.8],
+];
+const within = ([x0, x1, z0, z1], [x, z], grow = 0) => x >= x0 - grow && x <= x1 + grow && z >= z0 - grow && z <= z1 + grow;
+const open = (at, inset = 0.4) => Object.values(OPEN).some((r) => within(r, at, -inset)) && !STANDS.some((r) => within(r, at));
+
+describe('Cloud City on the game’s level', () => {
+  const site = siteOf('bespin');
+  // (what flies, hangs under the city or is the built chamber inside the game's works)
+  const elsewhere = (t) => t.kind === 'weathervane' || t.kind === 'carbonchamber' || t.kind === 'carbonite';
+  const walkers = site.life.filter((a) => !a.zone && a.y == null);
+
+  it('you land, and everyone stands or walks, on a floor open to the sky', () => {
+    expect(open(site.land.at, 5), 'the landing').toBe(true);
+    for (const a of walkers) for (const p of a.path ?? [a.at]) expect(open(p), `${a.kind} ${a.id ?? ''} at ${p}`).toBe(true);
+  });
+
+  it('a crowd’s whole spread and roam stays on its floors', () => {
+    for (const a of walkers.filter((q) => !q.path && !q.needs)) {
+      const reach = (a.spread ?? 0) + (a.still ? 0 : (a.roam ?? 0));
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const p = [a.at[0] + dx * reach, a.at[1] + dz * reach];
+        expect(Object.values(OPEN).some((r) => within(r, p)), `${a.kind} ${a.id ?? ''} ${reach} m from ${a.at}`).toBe(true);
+      }
+    }
+  });
+
+  it('every door, every way back out and every loose thing is on one too', () => {
+    for (const z of site.zones) {
+      expect(open(z.door.at), `${z.id}'s door`).toBe(true);
+      if (z.back) expect(open(z.back, 1), `${z.id}'s way out`).toBe(true);
+    }
+    for (const t of site.things_all.filter((q) => !q.game && !elsewhere(q))) expect(open(t.at), `${t.kind} at ${t.at}`).toBe(true);
+    for (const w of site.wants.filter((q) => !q.zone)) expect(open(w.at), w.id).toBe(true);
+  });
+
+  it('the things stand on the floor’s top, not at the built deck’s 0 inside it', () => {
+    for (const t of site.things_all.filter((q) => !q.game && !elsewhere(q))) expect(t.y, `${t.kind} at ${t.at}`).toBeGreaterThanOrEqual(0.7);
+  });
+
+  it('a quest’s spots and its race’s gates out on the city are on its floors, each gate a run from the last', () => {
+    for (const q of site.quests)
+      for (const st of q.steps.filter((s) => !s.zone || s.type === 'enter')) {
+        if (st.at) expect(open(st.at), `${q.id} ${st.type}`).toBe(true);
+        const from = st.start?.find((e) => e.to)?.to;
+        if (from) expect(open(from, 1), `${q.id} start`).toBe(true);
+        let last = from ?? null;
+        for (const g of st.gates ?? []) {
+          expect(open(g), `${q.id} gate ${g}`).toBe(true);
+          if (last) expect(Math.hypot(g[0] - last[0], g[1] - last[1])).toBeLessThan(40);
+          last = g;
+        }
+      }
+  });
+
+  it('the people who walk between the places they want walk a line that stays on the plaza', () => {
+    const spots = site.wants.filter((w) => !w.zone).map((w) => w.at);
+    const home = site.life.find((a) => a.needs && !a.zone).at;
+    const pts = [home, ...spots];
+    for (const a of pts) for (const b of pts) for (let t = 0; t <= 1; t += 0.05) expect(Object.values(OPEN).some((r) => within(r, [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])), `${a} to ${b}`).toBe(true);
+  });
+});
+
 // The camera's rule inside (scene.js: "inside, the camera keeps inside the
 // walls"): the room is the first of `rooms` you stand in, else the zone's
 // bounds as a box; the camera is kept 0.4 m inside a box and 0.5 m inside a
