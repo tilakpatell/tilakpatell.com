@@ -346,6 +346,41 @@ try {
           return parts.length > 3 ? Number(parts[3]) : 1;
         });
         check(alpha === 1, `${size.name}: the market's panel has an opaque ground (alpha ${alpha})`);
+        // (all of a kind at once, trade.js's sellKind: the raw ore sold in one press, the rest left; then
+        // the same with a delivery taken on for some of it, which stays aboard)
+        await page.evaluate(() => {
+          const d = window.__universeDebug;
+          const h = d.market().hold('rv', d.state.core.hold);
+          h.add('titanium', 3, { sector: [4, 0, 2], pocket: null });
+          h.add('ice', 2, { sector: [5, 1, 0], pocket: null });
+        });
+        const kinds = market.locator('.universe-market-kinds');
+        const raw = kinds.locator('button[data-kind="raw"]');
+        await raw.waitFor({ timeout: 5000 }).catch(() => {});
+        const label = (await raw.innerText().catch(() => '')).trim();
+        const was = await page.evaluate(() => {
+          const d = window.__universeDebug;
+          const h = d.market().hold('rv', d.state.core.hold);
+          return { iron: h.count('iron'), titanium: h.count('titanium'), ice: h.count('ice'), alloys: h.count('alloys'), credits: d.economy.credits };
+        });
+        const units = was.iron + was.titanium + was.ice;
+        check(label === `Sell all raw · ${units}`, `${size.name}: a chip sells all the raw goods aboard: “${label}”`);
+        await kinds.scrollIntoViewIfNeeded().catch(() => {});
+        await page.waitForTimeout(300);
+        await page.screenshot({ path: join(OUT, `kinds-${size.name}.png`) });
+        await raw.click();
+        await page.waitForTimeout(300);
+        const sold = await page.evaluate(() => {
+          const d = window.__universeDebug;
+          const h = d.market().hold('rv', d.state.core.hold);
+          return { iron: h.count('iron'), titanium: h.count('titanium'), ice: h.count('ice'), alloys: h.count('alloys'), credits: d.economy.credits, said: document.querySelector('.universe-market [role="status"]')?.textContent ?? '' };
+        });
+        check(sold.iron + sold.titanium + sold.ice === 0 && sold.alloys === was.alloys, `${size.name}: one press sold all ${units} raw units and left the alloys: ${sold.said}`);
+        check(new RegExp(`^Sold ${units} units for [\\d,]+`).test(sold.said), `${size.name}: it says how many and for what`);
+        const paid = Number((sold.said.match(/for ([\d,]+)/)?.[1] ?? '').replace(/,/g, ''));
+        check(paid > 0 && sold.credits - was.credits === paid, `${size.name}: the wallet rose by what it said, ${sold.credits - was.credits} credits`);
+        check((await kinds.locator('button[data-kind="raw"]').count()) === 0, `${size.name}: the raw chip gone with the raw goods`);
+        await page.screenshot({ path: join(OUT, `kinds-${size.name}-sold.png`) });
       }
     }
     // a galaxy port's works: Tatooine's, a frontier post (trade.js's galaxyPort), the hold carried in from the map

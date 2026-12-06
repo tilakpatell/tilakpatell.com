@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useEconomy } from '../EconomyProvider';
 import { STATION_TYPES } from '../market/stations';
-import { PLACE_MARKETS, boardOf, buyGood, jettison, placeMarket, sellGood, stationFor } from '../market/trade';
+import { KIND_SALE, PLACE_MARKETS, boardOf, buyGood, jettison, kindSale, placeMarket, sellGood, sellKind, stationFor } from '../market/trade';
 import { accept, deliverAt, lapse, offersAt, orderAt } from '../market/contracts';
 import { GOODS, goodName } from '../market/goods';
 import { tipsFor } from '../market/tips';
@@ -9,7 +9,7 @@ import { coreOf, tiersOf } from '../ships/tiers';
 import { WEAR, repairCost } from '../ships/repairs';
 import { holdWorth, insureFee } from '../market/sinks';
 import { MARKET } from '../words';
-import { lookOf, storyOf } from '../market/looks';
+import { FAMILY_LOOK, lookOf, storyOf } from '../market/looks';
 import { PRICE } from '../market/prices';
 import { usesOf } from '../market/works';
 import GoodIcon from '../menu/GoodIcon';
@@ -32,7 +32,10 @@ import './market.css';
 // head); the station's own works, its refinery and workshop, are under the
 // goods (WorksPanel.jsx, market/works.js), and now and then an order of its
 // own beside the contracts: a few of a refined or made good it needs, brought
-// here for its price and a premium (contracts.js's orderAt).
+// here for its price and a premium (contracts.js's orderAt). Over the goods,
+// a chip a bulk family held (raw, salvage, refined, trade goods) sells all of
+// it in one press (trade.js's sellKind: the same total as a press a unit),
+// keeping aboard what a delivery taken on needs.
 export default function MarketTab({ dest = null, station: given = null, crew, onFly = null }) {
   const { economy, market, version } = useEconomy();
   const [said, setSaid] = useState(null);
@@ -108,6 +111,12 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   const offers = offersAt({ market, station, places, t: args.t });
   const order = orderAt({ market, station, t: args.t });
   const wants = STATION_TYPES[station.type]?.needs ?? [];
+  // (a bulk family's goods sold at once: what it would sell, less a delivery's, for its chip)
+  const kinds = KIND_SALE.map((family) => ({ family, n: kindSale({ market, crew, room, family }).reduce((k, g) => k + g.n, 0) })).filter((k) => k.n > 0);
+  const sellAll = (family) => {
+    const s = sellKind({ ...args, family });
+    setSaid(s.ok ? MARKET.soldKind(s.n, s.got, s.kept) : MARKET.why[s.why]);
+  };
   const dump = (r) => {
     const n = jettison({ ...args, good: r.id, n: 1 });
     setSaid(n ? MARKET.dumped(goodName(r.id, 1)) : null);
@@ -145,6 +154,15 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
               <GoodIcon good={g} size={16} />
               {goodName(g, 2).toLowerCase()}
             </span>
+          ))}
+        </p>
+      )}
+      {kinds.length > 0 && (
+        <p className="universe-market-kinds" aria-label={MARKET.kinds}>
+          {kinds.map((k) => (
+            <button key={k.family} type="button" className="chip" data-kind={k.family} style={{ '--c': FAMILY_LOOK[k.family].colour }} onClick={() => sellAll(k.family)}>
+              {MARKET.sellKind(FAMILY_LOOK[k.family].name, k.n)}
+            </button>
           ))}
         </p>
       )}

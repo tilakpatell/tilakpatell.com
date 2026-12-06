@@ -238,6 +238,10 @@ export const MARKET = {
   buy: (p) => `Buy · ${credits(p)}`,
   sell: (p) => `Sell · ${credits(p)}`,
   sellAll: 'Sell all',
+  // (all of a family at once, market/trade.js's sellKind: a delivery's goods kept aboard)
+  sellKind: (family, n) => `Sell all ${family.toLowerCase()} · ${n}`,
+  soldKind: (n, got, kept) => `Sold ${n} ${n === 1 ? 'unit' : 'units'} for ${credits(got)}.${kept ? ` Kept ${kept} aboard for a delivery.` : ''}`,
+  kinds: 'All at once',
   dump: 'Dump one',
   bought: (name, p) => `Bought one ${name.toLowerCase()} for ${credits(p)}.`,
   sold: (n, name, got) => `Sold ${n} ${name.toLowerCase()} for ${credits(got)}.`,
@@ -273,7 +277,7 @@ export const MARKET = {
   jobWhy: { shop: 'The market’s opening…', taken: 'You’ve taken that one already.', most: 'Three jobs at a time: deliver one first.', room: 'Not enough room in the hold.', credits: 'Not enough credits for the deposit.', short: 'The goods for it aren’t all aboard.' },
   // the trade log's tip under a good: the best a station you've docked at pays now (market/tips.js)
   tip: ({ sell, label, d, pocket }) => `${credits(sell)} at ${label ?? 'a station you know'}${pocket ? `, in ${POCKET_NAME[pocket] ?? 'another universe'}` : d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`}`,
-  why: { shop: 'The market’s opening…', unsold: 'They don’t sell that here.', room: 'The hold’s full.', credits: 'Not enough credits.', none: 'Nothing of that to sell.' },
+  why: { shop: 'The market’s opening…', unsold: 'They don’t sell that here.', room: 'The hold’s full.', credits: 'Not enough credits.', none: 'Nothing of that to sell.', kept: 'All of that is kept aboard for a delivery.' },
   // the station's works (market/works.js): its refinery and its workshop
   works: 'Refinery and workshop',
   worksNone: 'Nothing aboard they can work here.',
