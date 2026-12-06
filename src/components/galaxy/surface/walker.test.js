@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPress } from '../../../lib/press';
-import { WALK, createSolids, groundAt, pushOut, ride, rider, shoreStep, tooDeep, walk, walker } from './walker';
+import { CRUST, WALK, blocked, createSolids, drops, groundAt, pushOut, ride, rider, shoreStep, tooDeep, walk, walker } from './walker';
 
 const flat = (h = 0, extra = {}) => ({ heightAt: () => h, normalAt: () => [0, 1, 0], reach: 500, ...extra });
 const run = (s, input, secs, world, fn = walk) => {
@@ -308,3 +308,70 @@ describe('a line of sight', () => {
     expect(lineClear(null, { x: 0, z: 0 }, { x: 20, z: 0 })).toBe(true);
   });
 });
+
+describe("a step that isn't yours (a person's, a creature's)", () => {
+  it('is blocked by a wall as by a tree, a gate that is up aside', () => {
+    const solids = createSolids();
+    solids.circle(0, 10, 1);
+    const wall = solids.box(10, 0, 0.5, 8);
+    expect(blocked(solids, 0, 9.2)).toBe(true);
+    expect(blocked(solids, 9.3, 3)).toBe(true); // (the wall's face: the avoider let this through)
+    expect(blocked(solids, 8, 3)).toBe(false);
+    expect(blocked(solids, 10, 9)).toBe(false); // (round its end)
+    wall.off = true;
+    expect(blocked(solids, 9.3, 3)).toBe(false);
+    expect(blocked(null, 9.3, 3)).toBe(false);
+  });
+
+  it('lets one who stands in a building walk out of it, and not back in', () => {
+    const solids = createSolids();
+    solids.box(0, 0, 4, 4);
+    // (stood under its roof: a stall's keeper, a guard in a doorway)
+    expect(blocked(solids, 1, 0, { from: { x: 0, z: 0 } })).toBe(false);
+    expect(blocked(solids, 4.2, 0, { from: { x: 3.8, z: 0 } })).toBe(false);
+    expect(blocked(solids, 4.2, 0, { from: { x: 4.6, z: 0 } })).toBe(true);
+  });
+
+  it('passes what it stands on and what is over its head', () => {
+    const solids = createSolids();
+    solids.box(0, 0, 4, 4, 0, { top: 2 }); // (a deck)
+    solids.box(20, 0, 4, 4, 0, { base: 6 }); // (a walkway overhead)
+    expect(blocked(solids, 0, 0, { y: 0 })).toBe(true);
+    expect(blocked(solids, 0, 0, { y: 2 })).toBe(false);
+    expect(blocked(solids, 20, 0, { y: 0 })).toBe(false);
+    expect(blocked(solids, 20, 0, { y: 5 })).toBe(true);
+  });
+
+  it('does not go off the edge of a deck, on a world of floors', () => {
+    // (Coruscant: the land 330 m under a platform)
+    const world = flat(-330, { floors: [{ x: 0, z: 0, hw: 10, hd: 10, y: 0 }, { x: 14, z: 0, hw: 4, hd: 2, y: -0.4 }] });
+    expect(drops(world, { x: 9.5, z: 5 }, 10.2, 5)).toBe(true); // (off the side)
+    expect(drops(world, { x: 9.5, z: 0 }, 10.2, 0)).toBe(false); // (onto the walkway, a step down)
+    expect(drops(world, { x: 0, z: 0 }, 1, 0)).toBe(false);
+    // (one kept to a level stays on its own floor's reckoning)
+    expect(drops(world, { x: 9.5, z: 5 }, 10.2, 5, { level: 0 })).toBe(true);
+    // (a world with no floors, or none there, has land to walk down: never)
+    expect(drops(flat(0), { x: 0, z: 0 }, 1, 0)).toBe(false);
+    expect(drops({ heightAt: (x) => -x * 3, floors: [] }, { x: 0, z: 0 }, 1, 0)).toBe(false);
+  });
+});
+
+describe('lava', () => {
+  // (a lake's bed 6 m under the lava, the shore at x ≥ 0)
+  const world = flat(0, { heightAt: (x) => (x < 0 ? -6 : 1), crust: 0 });
+
+  it('has a skin: the ground under it is its surface, the glow round the ankles', () => {
+    expect(groundAt(world, -10, 0)).toBeCloseTo(-CRUST);
+    expect(groundAt(world, 10, 0)).toBe(1);
+    expect(groundAt(flat(-6), -10, 0)).toBe(-6); // (a world without lava: the land as it is)
+  });
+
+  it('is walked on, not under: out over the lake you stay at its surface', () => {
+    const s = walker(2, 0, 1, 0);
+    run(s, { x: 0, y: 1, heading: -Math.PI / 2 }, 4, world);
+    expect(s.x).toBeLessThan(-4);
+    expect(s.y).toBeGreaterThanOrEqual(-CRUST - 1e-6);
+    expect(s.y).toBeLessThan(0.2);
+  });
+});
+
