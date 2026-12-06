@@ -84,6 +84,8 @@ import { TYPES } from '../traffic';
 import { EVENT } from '../words';
 import { DERELICT, SMUGGLER, bodiesOf, canWaylay, createDerelictGun, derelictStandIn, smugglerEnd, smugglerLane, waylayChance, waylayPark } from './fights';
 import { NEED_NEAR } from './zones';
+import { device } from '../../../lib/device';
+import { upgrade } from '../meshyProps';
 
 export const FIGHTS = Object.freeze(['waylay', 'smuggler', 'derelict']);
 // a derelict's looks and bolts: its lights (how far off its middle in its
@@ -204,12 +206,13 @@ export function createFightsPlay(deps) {
   const hulkOf = () => {
     if (hulk) return hulk;
     const geo = parts([
-      [new THREE.CylinderGeometry(0.22, 0.32, 1.6, 7, 1), [0, 0, 0], [0, 0, Math.PI / 2]],
+      [new THREE.CylinderGeometry(0.22, 0.32, 1.6, 20, 1), [0, 0, 0], [0, 0, Math.PI / 2]],
       [new THREE.BoxGeometry(0.34, 0.2, 0.26), [-0.35, 0.28, 0]],
       [new THREE.BoxGeometry(0.7, 0.05, 0.05), [0.45, -0.1, 0.3], [0.3, 0.6, 0]],
     ]);
-    hulk = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: PALETTE.grey.hex, roughness: 0.55, metalness: 0.6, flatShading: true }));
+    hulk = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: PALETTE.grey.hex, roughness: 0.55, metalness: 0.6 }));
     hulk.name = 'derelict hulk';
+    upgrade(hulk, 'derelict', { tier: device().tier, free: true }); // (Meshy's wreck in its place, when it comes: ../meshyProps.js)
     return made(hulk);
   };
   const hideWreck = () => {

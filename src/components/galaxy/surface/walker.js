@@ -165,6 +165,24 @@ export function lineClear(solids, a, b, { step = 1, r = 0.2 } = {}) {
   return true;
 }
 
+// Is a step to (x, z) into something solid, for one who isn't you (a person,
+// a creature: actors.js's avoider)? A body of radius r against the solids
+// there, a wall as much as a tree. `y`: its feet, so what it stands on or
+// walks under isn't in its way (as walk() reads `top` and `base`). `from`:
+// where it stands now; a solid it's already in (a keeper under a stall's
+// roof, a guard in a doorway whose building is one box) lets it out.
+export function blocked(solids, x, z, { r = 0.4, y = null, from = null } = {}) {
+  if (!solids?.near) return false;
+  for (const sol of solids.near(x, z, r + 0.5)) {
+    if (y != null && sol.top != null && y >= sol.top - 0.05) continue;
+    if (y != null && sol.base != null && y + 1.7 < sol.base) continue;
+    if (!pushOut(sol, x, z, r)) continue;
+    if (from && pushOut(sol, from.x, from.z, r)) continue;
+    return true;
+  }
+  return false;
+}
+
 // ── What's underfoot ──
 
 const onFloor = (f, x, z) => {
@@ -176,13 +194,34 @@ const onFloor = (f, x, z) => {
   return Math.abs(dx * c - dz * s) <= f.hw && Math.abs(dx * s + dz * c) <= f.hd;
 };
 
+// Lava is not waded: a world's `crust` is its lava's level, and what stands
+// where the land dips under it stands on its skin, CRUST metres in (the
+// glow round the ankles). The lake's bed was walked like any ground, under
+// the glowing plane with the camera beneath it (Sullust's lake, Mustafar's
+// rivers); turning lava into a wall instead would cut Mustafar's fortress
+// and its camp off from the landing, which only its channels join.
+export const CRUST = 0.12;
+
 // The height of what you'd stand on at (x, z), coming down from `y`: the
 // land, or the highest floor there that isn't over your head
 export function groundAt(world, x, z, y = Infinity, step = WALK.step) {
   let g = world.heightAt(x, z);
+  // (lava has a skin: nobody goes under it, CRUST)
+  if (world.crust != null && g < world.crust - CRUST) g = world.crust - CRUST;
   if (world.floors)
     for (const f of world.floors) if (!f.off && f.y <= y + step && f.y > g && onFloor(f, x, z)) g = f.y;
   return g;
+}
+
+// Would a step from `from` to (x, z) take one who isn't you off the edge of
+// what it stands on (actors.js's avoider)? On a world of floors (Coruscant's
+// platforms, Kamino's decks, a reactor's gantry) the land is far below, and
+// a roamer that left its deck was drawn down there, gone from sight. `by`:
+// how far down counts (a step or a ramp isn't a fall); `level`: the floor
+// it's kept to, as groundAt reads it.
+export function drops(world, from, x, z, { level = Infinity, by = 2 } = {}) {
+  if (!world.floors?.length) return false;
+  return groundAt(world, x, z, level) < groundAt(world, from.x, from.z, level) - by;
 }
 
 // ── On foot ──

@@ -29,8 +29,14 @@
   </head>
   <body>
     <div id="game"></div>
-    <script>
+    <script type="module">
+      import { handheld } from '/phone.js';
+
       (function () {
+        if (handheld()) {
+          location.replace('/#/dot-matrix/64');
+          return;
+        }
         var DATA = 'https://cdn.emulatorjs.org/4.2.3/data/';
         var tell = function (state, detail) {
           parent.postMessage({ type: 'n64', state: state, detail: detail || null }, location.origin);

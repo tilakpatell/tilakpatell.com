@@ -25,6 +25,18 @@ describe('beltNodes, the twin of belt', () => {
     expect(n.group.rotation.y).toBeCloseTo(a.update(10) ?? a.group.rotation.y, 9);
   });
 
+  it.each(['low', 'high'])('shares normals across the belt on %s with the original triangle budget', (tier) => {
+    for (const draw of [glsl, nodes]) {
+      const { group } = draw.createBelt({ count: 200, tier });
+      expect(group.children).toHaveLength(4);
+      group.children.forEach(({ geometry, material }, i) => {
+        expect(geometry.index.count / 3).toBe(i === 3 ? 180 : 80);
+        expect(geometry.attributes.position.count).toBeLessThan(geometry.index.count / 4);
+        expect(material.flatShading).toBe(false);
+      });
+    }
+  });
+
   it('the dust: a node material, the same uniforms by name, the same flags, written by update', () => {
     const a = glsl.createDust();
     const n = nodes.createDust({ small: true });

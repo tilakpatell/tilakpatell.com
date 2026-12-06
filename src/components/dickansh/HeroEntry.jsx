@@ -9,9 +9,10 @@ import MusicCard from './MusicCard';
 import HeroReel from './HeroReel';
 import MusicFind from './MusicFind';
 import SpeechCard from './SpeechCard';
-import DosaShift from './dosa/DosaShift';
+import TiffinHud from './tiffin/TiffinHud';
 import { SAI, SPEECH, embedSai, songOf } from './partymusic';
 import PartyHud from './PartyHud';
+import { useWalkOnline } from './useWalkOnline';
 import PartyWall from './PartyWall';
 import { FINALE, massAfter, massFire } from './mass';
 import { MELA } from './melaplan';
@@ -33,23 +34,26 @@ import './party.css';
 // Where the music is goes to the scene as the player says (party.music), so
 // the party keeps its beat (./beatclock.js).
 //
-// The live dosa stall's shift is ./dosa/DosaShift.jsx, opened from the rail.
+// The Tiffin House on the court (./tiffin/run.js) has its own HUD over the
+// party, ./tiffin/TiffinHud.jsx, and comes first in the Esc chain.
 // The mass meter (./mass.js) fills with everything set off and, full, sets
 // off the finale under FULL MASS. Where you are at the party is kept here,
 // so the menu and the rail agree on it, and the party's achievements are
 // earned here: the entry watched through, on foot, every place been to, the
 // meter filled, the mela found.
 //
-// <HeroEntry ref view mode cue walking onEarn onMenu menu /> — ref.current.start(skip) starts
+// <HeroEntry ref view mode cue walking exhibits onEarn onMenu menu /> — ref.current.start(skip) starts
 // the entry from a click (the browser lets sound start only in one);
 // ref.current.open(what, arg) opens something of the party's from the
-// world's menu: 'dosa', 'walk' (on foot) or 'go' (arg: one of ./ways.js's
+// world's menu: 'tiffin' (on foot at its door), 'walk' (on foot) or 'go' (arg: one of ./ways.js's
 // PARTY_PLACES); `walking`: on foot round the party (the scene's
-// 'partywalk'); `onMenu()` opens the world's menu, `menu`: it's open.
+// 'partywalk'); `exhibits`: the museum as opened, which names the party's
+// room (./useWalkOnline.js); `onMenu()` opens the world's menu, `menu`: it's open.
 
 const W = 1280;
 const H = 720;
 const CALM = 'tp-dickansh-calm'; // the party's No flashing switch, kept
+const TIFFIN_DOOR = { x: 19.5, z: 78, yaw: -Math.PI / 2 }; // (./tiffin/plan.js: the street before its door)
 // (to whichever of the players it's on)
 const say = (frame, func) => frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), frame.src ? new URL(frame.src).origin : PLAYER);
 
@@ -79,14 +83,22 @@ const SPECKS = Array.from({ length: 70 }, (_, i) => {
   return { x: Math.cos(a) * r, y: Math.sin(a) * r - 10, d: (i % 7) * 0.04, hue: (i * 47) % 360, s: 4 + (i % 4) * 2 };
 });
 
-export default function HeroEntry({ ref, view, mode, cue, walking = false, onEarn, onMenu, menu = false }) {
+export default function HeroEntry({ ref, view, mode, cue, walking = false, exhibits = null, onEarn, onMenu, menu = false }) {
+  // (everyone else on foot at the party, while you are and you're online)
+  const players = useWalkOnline({
+    exhibits,
+    at: 'granby',
+    up: mode === 'party' && walking,
+    where: () => view.current?.party.where() ?? null,
+    draw: (rows) => view.current?.party.others(rows),
+    who: () => view.current?.party.who() ?? null,
+  });
   const beat = useRef(null);
   const reel = useRef(false); // the real entry is still to play, or playing (./HeroReel.jsx): the music waits for it
   const [music, setMusic] = useState(null);
   const [interval, setIntervalOn] = useState(false);
   const [glitter, setGlitter] = useState(0);
   const [watching, setWatching] = useState(false);
-  const [dosa, setDosa] = useState(false);
   const [calm, setCalm] = useState(() => local.get(CALM, false) === true); // No flashing, kept
   const [finding, setFinding] = useState(false);
   const [pick, setPick] = useState(null); // what's played from a link: { kind: 'video' | 'list', id }
@@ -132,7 +144,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, onEar
   // on foot: from under the mela's arch if that's where the camera was, else inside the gate
   const walkTo = (on, from = here) => view.current?.party.walk(on, on && from === 'mela' ? MELA.start : undefined);
   const open = (what, arg) => {
-    if (what === 'dosa') setDosa(true);
+    if (what === 'tiffin') view.current?.party.walk(true, TIFFIN_DOOR);
     else if (what === 'walk') walkTo(true);
     else if (what === 'go') go(arg);
   };
@@ -313,8 +325,10 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, onEar
       }
       if (!partying || menu) return; // (the world's menu, open over the party, has its own Esc)
       if (interval) setIntervalOn(false);
-      else if (dosa) setDosa(false);
       else if (watching) closeVideo();
+      else if (view.current?.party.tiffin?.back()) {
+        /* (up from the table, out of the station) */
+      }
       else if (mode === 'hero') view.current?.party.skip();
       else if (walking) walkTo(false);
       else view.current?.leave();
@@ -443,6 +457,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, onEar
           walk
           walking={walking}
           calm={calm}
+          players={players}
           here={here}
           onGo={go}
           onAt={(name) => visit(placeIdOf(name))}
@@ -454,7 +469,8 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, onEar
             else if (what === 'glitter') setGlitter((g) => g + 1);
             else if (what === 'hype') hype();
             else if (what === 'interval') setIntervalOn(true);
-            else if (what === 'dosa') setDosa(true);
+            // (on foot at its door on the court, facing in)
+            else if (what === 'tiffin') view.current?.party.walk(true, TIFFIN_DOOR);
             else if (what === 'watch') openVideo();
             else if (what === 'play') chooseMusic('sai');
             else if (what === 'find') setFinding(true);
@@ -501,7 +517,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, onEar
         </div>
       )}
 
-      {dosa && mode === 'party' && <DosaShift onClose={() => setDosa(false)} onEarn={onEarn} />}
+      {mode === 'party' && <TiffinHud party={view.current?.party} />}
 
       {watching && (
         <div className="px-watch" role="dialog" aria-modal="true" aria-labelledby="px-watch-title">

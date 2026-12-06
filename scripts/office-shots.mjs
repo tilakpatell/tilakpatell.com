@@ -2,6 +2,7 @@
 // Screenshots of the walkable office (/scranton) from fixed cameras, for
 // checking how it looks. With the dev server up (npx vite --port 5173):
 //   OUT=/tmp/shots node scripts/office-shots.mjs [quality] [name…]
+// CLEAN=1 keeps only the rendered canvas, without the HUD or page controls.
 // Headless Chromium draws in software (SwiftShader), slowly: each shot
 // waits for a few frames to land. Cameras are set through the dev hook
 // (window.__OFFICE__.sim.debugCam).
@@ -9,11 +10,13 @@ import { chromium } from 'playwright-core';
 
 const out = process.env.OUT ?? '.';
 const quality = process.argv[2] ?? 'high';
+const clean = process.env.CLEAN === '1' ? 'body * { visibility: hidden !important } #office-world .shire-canvas { visibility: visible !important }' : undefined;
 const only = process.argv.slice(3);
 const W = Number(process.env.W ?? 960);
 const H = Number(process.env.H ?? 540);
 export const VIEWS = {
   bullpen: { at: [0.6, 1.75, 2.9], look: [-6, 1.0, -2] },
+  sales: { at: [-7.9, 1.64, -3.2], look: [-3.25, 1.04, -0.85] },
   reception: { at: [-6.4, 1.7, -3.2], look: [-9.6, 1.0, -1.4] },
   lobby: { at: [-14.1, 1.7, -5.7], look: [-10.4, 1.4, -7.4] },
   michael: { at: [-5.4, 1.7, -4.55], look: [-8.0, 1.2, -6.6] },
@@ -67,10 +70,11 @@ await page.waitForFunction(
   () => {
     const yes = [...document.querySelectorAll('#office-world button')].find((b) => b.textContent.trim() === 'Load the 3D');
     yes?.click();
-    return window.__OFFICE__?.api?.ready;
+    // Jim loads before the GPU upload finishes. Only capture the set once it is drawing.
+    return window.__OFFICE__?.api?.ready && window.__OFFICE__.sim.frame > 0 && !document.querySelector('#office-world .loading-veil');
   },
   null,
-  { timeout: 240000, polling: 1000 },
+  { timeout: 420000, polling: 1000 },
 );
 await page.waitForTimeout(Number(process.env.SETTLE ?? 8000));
 // PRE: a function body run in the page first (window.__OFFICE__ is there), for probing
@@ -80,12 +84,14 @@ console.log('info', JSON.stringify(info));
 const names = only.length ? only : Object.keys(VIEWS);
 for (const name of names) {
   const v = name === 'jim' ? null : VIEWS[name];
-  await page.evaluate((cam) => {
+  const frame = await page.evaluate((cam) => {
     window.__OFFICE__.sim.debugCam = cam;
     window.__OFFICE__.sim.snap = true; // (jump there: software frames are slow to ease in)
+    return window.__OFFICE__.sim.frame;
   }, v);
+  await page.waitForFunction((from) => window.__OFFICE__.sim.frame >= from + 2, frame, { timeout: 120000 });
   await page.waitForTimeout(Number(process.env.WAIT ?? 5000));
-  await page.locator('#office-world canvas').first().screenshot({ path: `${out}/${name}.png`, timeout: 180000 });
+  await page.locator('#office-world canvas').first().screenshot({ path: `${out}/${name}.png`, style: clean, timeout: 180000 });
   console.log('shot', name);
 }
 const logs = await page.evaluate(() => window.__officeLog ?? null);
