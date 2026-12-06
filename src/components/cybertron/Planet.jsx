@@ -16,10 +16,16 @@ import '../../styles/lazy/cybertron.css';
 // pixel, and adds the glow on top.
 
 const load = () => import('./planet3d');
+// (the world over it fills the screen to the fold and the planet starts 64 px
+// under that: a margin short of 64 leaves it unmade while the world loads,
+// and makes it with the first turn of the wheel)
+const NEAR = '48px 0px 48px 0px';
 const LABEL = 'The planet Cybertron, plated in metal and burning in places, turning slowly';
 
 export default function Planet({ side = 'autobot', state = null, className = '' }) {
-  const { wrap, meant } = useScene(load, { id: 'cy-planet', props: { side, state } });
+  // (made as it comes into sight, not while the world over it is still
+  // loading; then kept, so scrolling down the page and back makes it once)
+  const { wrap, meant } = useScene(load, { id: 'cy-planet', props: { side, state }, near: NEAR, keep: true });
   return (
     <div ref={wrap} className={className} role="img" aria-label={`${LABEL}. Drag to turn it.`}>
       {!meant && <Planet2D side={side} state={state} className="cy-planet-flat" />}
