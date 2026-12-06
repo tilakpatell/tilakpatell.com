@@ -28,32 +28,48 @@ class Compact(unittest.TestCase):
 
 @unittest.skipUnless(beats.shutil.which("ffmpeg"), "needs ffmpeg")
 class Run(unittest.TestCase):
+    # a made-up song already in the folder, as if downloaded; the script run on it
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        tmp = Path(self.dir.name)
+        x, _, _ = test_analyse.song(128, 32, loud=lambda bar: 0.35 if bar < 16 else 2.0)
+        pcm = (np.clip(x / np.abs(x).max(), -1, 1) * 32000).astype("<i2")
+        with wave.open(str(tmp / "song.wav"), "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(test_analyse.RATE)
+            w.writeframes(pcm.tobytes())
+        self.music = tmp / "music"
+        self.music.mkdir()
+        subprocess.run(["ffmpeg", "-v", "error", "-i", str(tmp / "song.wav"), str(self.music / "01 - A Song.m4a")], check=True)
+        self.tracks = tmp / "tracks.json"
+        self.tracks.write_text(json.dumps({"v": 1, "tracks": [{"id": "abcdefghijk", "title": "A Song", "who": "Nobody", "secs": 62}]}))
+        self.out = tmp / "beats.json"
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def run_it(self, *more):
+        cmd = [sys.executable, str(HERE / "beats.py"), "--folder", str(self.music), "--tracks", str(self.tracks), "--out", str(self.out), "--no-speech", *more]
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+        return r.stdout
+
+    def test_without_keeping_the_audio_nothing_is_left_and_nothing_fetched_again(self):
+        self.run_it("--no-keep")
+        self.assertIn("abcdefghijk", json.loads(self.out.read_text())["tracks"])
+        self.assertEqual(list(self.music.iterdir()), [])
+        again = self.run_it("--no-keep")
+        self.assertNotIn("couldn't download", again)
+        self.assertEqual(list(self.music.iterdir()), [])
+
     def test_a_song_in_the_folder_gets_its_timings(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp = Path(tmp)
-            x, _, _ = test_analyse.song(128, 32, loud=lambda bar: 0.35 if bar < 16 else 2.0)
-            pcm = (np.clip(x / np.abs(x).max(), -1, 1) * 32000).astype("<i2")
-            with wave.open(str(tmp / "song.wav"), "wb") as w:
-                w.setnchannels(1)
-                w.setsampwidth(2)
-                w.setframerate(test_analyse.RATE)
-                w.writeframes(pcm.tobytes())
-            music = tmp / "music"
-            music.mkdir()
-            subprocess.run(["ffmpeg", "-v", "error", "-i", str(tmp / "song.wav"), str(music / "01 - A Song.m4a")], check=True)
-            (tmp / "tracks.json").write_text(json.dumps({"v": 1, "tracks": [{"id": "abcdefghijk", "title": "A Song", "who": "Nobody", "secs": 62}]}))
-            out = tmp / "beats.json"
-            r = subprocess.run(
-                [sys.executable, str(HERE / "beats.py"), "--folder", str(music), "--tracks", str(tmp / "tracks.json"), "--out", str(out), "--no-speech"],
-                capture_output=True,
-                text=True,
-            )
-            self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
-            got = json.loads(out.read_text())["tracks"]["abcdefghijk"]
-            self.assertAlmostEqual(got["bpm"], 128, delta=1)
-            self.assertEqual(len(got["energy"]), len(got["bars"]))
-            self.assertIn("d", [k for _, k in got["sections"]])
-            self.assertEqual(len(list(music.iterdir())), 1)  # (nothing downloaded)
+        self.run_it()
+        got = json.loads(self.out.read_text())["tracks"]["abcdefghijk"]
+        self.assertAlmostEqual(got["bpm"], 128, delta=1)
+        self.assertEqual(len(got["energy"]), len(got["bars"]))
+        self.assertIn("d", [k for _, k in got["sections"]])
+        self.assertEqual(len(list(self.music.iterdir())), 1)  # (nothing downloaded, and the song kept)
 
 
 if __name__ == "__main__":
