@@ -126,7 +126,7 @@ export const WONDERS = [
   // beside the Citadel. Not solid: flown into, they take the ship through
   // (the Curve Rift's: drawn big and lopsided as the show's are, `show` its radius as drawn, sectorPortals.js; its
   // `r`, where it takes you through, stays: its grab, pull.js, carries you round and into it)
-  { id: 'rmportal', kind: 'portal', name: 'The Portal', at: besideRickAndMorty(), r: 10, show: 55, color: '#7dff9a', solid: false, leadsTo: { sector: 'rickmorty', exit: 'rmportal-back' } },
+  { id: 'rmportal', kind: 'portal', name: 'The Portal', at: besideRickAndMorty(), r: 10, show: 55, take: 30, color: '#7dff9a', solid: false, leadsTo: { sector: 'rickmorty', exit: 'rmportal-back' } },
   { id: 'rmportal-back', kind: 'portal', name: 'The Portal Home', sector: 'rickmorty', at: inSector('rickmorty', [0, 20, 420]), r: 10, color: '#7dff9a', solid: false, leadsTo: { sector: 'main', exit: 'rmportal' } },
   // the suns of the neighbourhoods that had none (the owner's "each planet including our custom planets is in a proper
   // solar system", 2026-12-05): Vesper, a young violet star at the Veil's edge, Middle-earth's and the Wizarding World's; Chorus,

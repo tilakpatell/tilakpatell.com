@@ -16,10 +16,18 @@
 //
 // Neither catches a ship that isn't closing in (one parked beside, or come
 // out of the far end and going on away): only one whose way is on toward it.
+// Nor one that didn't fly into its reach: a ship that comes to be inside it
+// some other way (out of the portal home, out of a jump, a respawn, a
+// take-off, back from a pause) is spared until it has been out of it once;
+// coming home through the Rift put you 82 units off it, and turning to look
+// round had it take you straight back in (2026-12-06). Nor one on a trip
+// somewhere else (`trip`: the autopilot's), going past it.
 //
 // PULLS: [{ id, kind: 'beam' | 'rift', at, reach, ... }]
-// freshPull() → the state: { phase: 'free', id: null, held: 0, restUntil: 0, k: 0, t: 0 }
-// pullStep(st, ship, { boost, dt, now }) → { st, ship, events: [{ type: 'caught' | 'locked' | 'broke' | 'through', id }] }
+// freshPull() → the state: { phase: 'free', id: null, held: 0, restUntil: 0, k: 0, t: 0, spared: [], seen: null }
+//   (spared: the pulls the ship came to be inside without flying in; seen: where and when it was last stepped)
+// pullStep(st, ship, { boost, dt, now, trip }) → { st, ship, events: [{ type: 'caught' | 'locked' | 'broke' | 'through', id }] }
+//   trip: where the autopilot's taking it (a place id), or null: a pull catches it only on a trip to that pull
 //   st.k, 0 … 1: how hard it has you (the beam's cone, the alarm, the squash)
 // squashOf(st) → [across, along]: the ship's scale in the Rift's grab (1, 1 outside it)
 
@@ -62,7 +70,24 @@ export const PULLS = Object.freeze([
   Object.freeze({ id: 'rmportal', kind: 'rift', at: rift.at, gate: rift.r, reach: RIFT.reach, lane: (rift.show ?? rift.r) * 2 }),
 ]);
 
-export const freshPull = () => ({ phase: 'free', id: null, held: 0, restUntil: 0, k: 0, t: 0 });
+export const freshPull = () => ({ phase: 'free', id: null, held: 0, restUntil: 0, k: 0, t: 0, spared: [], seen: null });
+
+// How a ship that didn't fly where it is is told: a step longer than its
+// speed could take it (out of a portal, a jump, a respawn), or the first in
+// more than GAP seconds (on foot, a take-off, a pause), or the first at all
+const LEAP = 60;
+const GAP = 0.5;
+const NONE = Object.freeze([]);
+function watch(st, s, dt, now) {
+  const at = [s.x, s.y, s.z];
+  const was = st.seen;
+  const put = !was || now - was.now > GAP || now < was.now || len(sub(at, was.at)) > Math.max(LEAP, Math.abs(s.speed ?? 0) * Math.max(dt, 1 / 20) * 3);
+  const inside = (p) => len(sub(at, p.at)) < p.reach;
+  const spared = put ? PULLS.filter(inside).map((p) => p.id) : (st.spared ?? NONE).filter((id) => inside(PULLS.find((p) => p.id === id)));
+  return { ...st, spared: spared.length ? spared : NONE, seen: { at, now } };
+}
+// free again, still knowing where the ship's been
+const loose = (st, more = {}) => ({ ...freshPull(), spared: st.spared, seen: st.seen, ...more });
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const len = (v) => Math.hypot(v[0], v[1], v[2]);
@@ -91,20 +116,22 @@ function closing(s, p, least) {
   return along >= l * least && l * l - along * along <= p.lane * p.lane;
 }
 
-function catchable(st, s, now) {
+function catchable(st, s, now, trip) {
   if (now < st.restUntil) return null;
   for (const p of PULLS) {
+    if (st.spared.includes(p.id) || (trip != null && trip !== p.id)) continue;
     const d = len(sub([s.x, s.y, s.z], p.at));
     if (d < p.reach && d > p.gate && closing(s, p, p.kind === 'beam' ? BEAM.closing : RIFT.closing)) return p;
   }
   return null;
 }
 
-export function pullStep(st, ship, { boost = false, dt = 1 / 60, now = 0 } = {}) {
+export function pullStep(st, ship, { boost = false, dt = 1 / 60, now = 0, trip = null } = {}) {
   const events = [];
   if (!ship) return { st, ship, events };
+  st = watch(st, ship, dt, now);
   if (st.phase === 'free' || st.phase === 'through') {
-    const p = st.phase === 'free' ? catchable(st, ship, now) : null;
+    const p = st.phase === 'free' ? catchable(st, ship, now, trip) : null;
     if (!p) return { st: st.phase === 'through' ? st : { ...st, k: 0 }, ship, events };
     st = { ...st, phase: p.kind === 'beam' ? 'caught' : 'grabbed', id: p.id, held: 0, t: 0 };
     events.push({ type: 'caught', id: p.id });
@@ -113,7 +140,7 @@ export function pullStep(st, ship, { boost = false, dt = 1 / 60, now = 0 } = {})
   const at = [ship.x, ship.y, ship.z];
   const to = sub(p.at, at);
   const d = len(to) || 1e-6;
-  if (d > p.reach) return { st: freshPull(), ship, events };
+  if (d > p.reach) return { st: loose(st), ship, events };
   const u = [to[0] / d, to[1] / d, to[2] / d];
   const t = st.t + dt;
 
@@ -123,7 +150,7 @@ export function pullStep(st, ship, { boost = false, dt = 1 / 60, now = 0 } = {})
       held = boost ? held + dt : Math.max(0, held - dt * 0.5);
       if (held >= BEAM.breakFree) {
         events.push({ type: 'broke', id: p.id });
-        return { st: { ...freshPull(), restUntil: now + BEAM.rest }, ship, events };
+        return { st: loose(st, { restUntil: now + BEAM.rest }), ship, events };
       }
       if (d < BEAM.lock) {
         phase = 'locked';

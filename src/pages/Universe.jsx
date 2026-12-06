@@ -119,6 +119,11 @@ export default function Universe({ ask = false }) {
   const online = useOnline(); // (OnlineProvider, above the pages: the link stays up off the map)
   const { setKind, setLoadout, setBuild: tellBuild } = online;
   useEffect(() => setKind(ship), [setKind, ship]);
+  // (the crew's own jump and Rick's portal, which any ship flies into here, fetched as the map opens: jumps/styles.js)
+  useEffect(() => {
+    warmCrewJump(crew?.jump);
+    warmCrewJump('portal');
+  }, [crew?.jump]);
   // the wallet (economy.js): what the scene pays for, a good standing
   // reached and an alliance made earn into it, with a note over the HUD
   const { pay, notes: earned } = usePay({ client: online.client });
