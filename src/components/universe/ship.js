@@ -66,7 +66,7 @@ import { NOSE, UP, axisAngle, conj, forward, fromAngles, mul, normalize, rotate,
 import { byId } from './universes';
 import { sunFor } from './lighting';
 import { springStep } from '../../lib/spring';
-import { STEP, assistOf, coastOf, easeRate, glance, slide, slideOff, stepsFor, stopOf } from './handling';
+import { GLANCE, STEP, assistOf, coastOf, easeRate, glance, slide, slideOff, stepsFor, stopOf } from './handling';
 
 // (the speeds as they were till October 2026, cruise 5.5, boost 20 and the
 // pulse drive 420, got there in under a second and felt far too fast for a
@@ -699,7 +699,7 @@ function stepOnce(s, input, dt, solids, space) {
       // once as it meets it: held pressed against it, the throttle on, is
       // neither, however hard the throttle pushes
       if (!pressed && into > SHIP.crash) events.push({ type: 'crash', id: p.id, at: [x, y, z], normal: [nx, ny, nz], speed: into });
-      else if (!pressed) events.push({ type: 'bump', id: p.id, hard: into > SHIP.crash * 0.55, speed: into, force: into * SHIP.mass, at: [x, y, z], normal: [nx, ny, nz] });
+      else if (!pressed && into > GLANCE.quiet) events.push({ type: 'bump', id: p.id, hard: into > SHIP.crash * 0.55, speed: into, force: into * SHIP.mass, at: [x, y, z], normal: [nx, ny, nz] });
       // slantwise it glances off along it; steeper, a little bounce back;
       // pressed against it, it's worked round along it (handling.js's glance)
       if (fwd > 0) {

@@ -13,7 +13,8 @@
 // speed: to cruise, to the boost, and stopping (coasting and braking)
 // camera: how far the chase camera's view trails the nose in a full turn,
 //   and how long it takes to come back in line once the turn stops
-// bump: meeting a world slantwise and steeper, the throttle held
+// bump: meeting a world slantwise and steeper, the throttle held; bumpRock
+//   and bumpHull, the same against a belt's rock and a big ship's hull
 // wall: the room flown in three seconds of the wall clock at the boost, at
 //   this frame rate against sixty (under twenty, the frame cap slows it)
 
@@ -202,6 +203,63 @@ try {
       }
       out.bump[`${deg}deg`] = { bumps, againstS: +against.toFixed(2), endSpeed: +s.speed.toFixed(2), crash };
     }
+  }
+  // the same against a rock (the home belt's: the scene's rockMeet, a rock
+  // put against and glanced off, handling.js's glanceShip; before it, a rock
+  // under 2 a second was flown through and one at the boost or under was
+  // smashed and flown through, rockHits.js) and a big ship's hull (a 20-unit
+  // box, lib/combat/keepOut.js, with the universe's meet where there is one)
+  {
+    const { glanceShip, GLANCE } = handling;
+    const { createKeepOut } = await load('/src/lib/combat/keepOut.js');
+    const { hullFromTriangles } = await load('/src/lib/combat/hulls.js');
+    const { shipVelocity } = await load('/src/components/universe/hunterRules.js');
+    const p = [];
+    for (let i = 0; i < 8; i++) p.push(i & 1 ? 0.5 : -0.5, i & 2 ? 0.5 : -0.5, i & 4 ? 0.5 : -0.5);
+    const quads = [[0, 2, 6, 4], [1, 3, 7, 5], [0, 1, 5, 4], [2, 3, 7, 6], [0, 1, 3, 2], [4, 5, 7, 6]];
+    const box = hullFromTriangles(Float32Array.from(p), Uint32Array.from(quads.flatMap(([a, b, c, d]) => [a, b, c, a, c, d])));
+    const I = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+    const hull = { id: 'hull', hull: box, pose: { at0: [0, 0, 0], at1: [0, 0, 0], basis: I, scale: 20 }, reach: 18 };
+    const keep = createKeepOut({ radius: SHIP.radius, crash: SHIP.crash, mass: SHIP.mass, velocity: shipVelocity, ...(glanceShip ? { meet: glanceShip, quiet: GLANCE.quiet } : {}) });
+    const rock = { at: [0, 0, 0], r: 3 };
+    const run = (kind, deg, v) => {
+      const th = (deg * Math.PI) / 180;
+      // (down −z at the face: the box's at z = 10, the rock's skin at 3 + the ship)
+      let s = kind === 'hull' ? { ...spawn(null), x: -10 / Math.tan(th) + 0, y: 0, z: 16, heading: 0, pitch: 0, bank: 0, speed: v } : { ...spawn(null), x: (3 + SHIP.radius) * Math.cos(th), y: 0, z: 8, heading: 0, pitch: 0, bank: 0, speed: v };
+      if (kind === 'hull') s = { ...s, x: -3 / Math.tan(th), z: 13, heading: -(Math.PI / 2 - th) };
+      let bumps = 0;
+      let crash = false;
+      let against = 0;
+      let smashed = false;
+      const dt = shipDt(FPS);
+      for (let t = 0; t < 5; t += 1 / FPS) {
+        const before = s;
+        const r = step(s, { throttle: v / SHIP.cruise }, dt, []);
+        let after = r.ship;
+        const events = [...r.events];
+        if (kind === 'hull') after = keep(before, after, [hull], events, dt);
+        else if (glanceShip) {
+          const d = [after.x - rock.at[0], after.y - rock.at[1], after.z - rock.at[2]];
+          const l = Math.hypot(...d);
+          if (l < rock.r + SHIP.radius) {
+            const nn = d.map((x) => x / l);
+            const m = glanceShip({ ...after, x: nn[0] * (rock.r + SHIP.radius), y: nn[1] * (rock.r + SHIP.radius), z: nn[2] * (rock.r + SHIP.radius) }, nn, { pressed: before.touch === 'rock', dt });
+            if (before.touch !== 'rock' && m.into > GLANCE.quiet) events.push({ type: 'bump' });
+            after = { ...m.ship, touch: 'rock' };
+          }
+        } else if (Math.hypot(after.x, after.y, after.z) < rock.r + SHIP.radius && !smashed) {
+          // (before: smashed and flown through, a bump if over 2 a second)
+          if (Math.abs(after.speed) >= 2) events.push({ type: 'bump' });
+          smashed = true;
+        }
+        for (const e of events) (e.type === 'bump' && bumps++, e.type === 'crash' && (crash = true));
+        if (after.touch) against += 1 / FPS;
+        s = after;
+      }
+      return { bumps, againstS: +against.toFixed(2), endSpeed: +s.speed.toFixed(2), crash, ...(kind === 'rock' && !glanceShip ? { flownThrough: true } : {}) };
+    };
+    out.bumpRock = { '20deg': run('rock', 20, SHIP.cruise), '45deg': run('rock', 45, SHIP.cruise), '70deg': run('rock', 70, 1.5) };
+    out.bumpHull = { '20deg': run('hull', 20, SHIP.cruise), '45deg': run('hull', 45, SHIP.cruise), '70deg': run('hull', 70, 1.5) };
   }
   if (JSON_OUT) console.log(JSON.stringify(out, null, 2));
   else for (const [k, v] of Object.entries(out)) console.log(k.padEnd(10), typeof v === 'object' ? Object.entries(v).map(([a, b]) => `${a} ${typeof b === 'number' ? +b.toFixed(3) : b}`).join('  ') : v);

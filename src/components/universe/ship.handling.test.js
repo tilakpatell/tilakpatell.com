@@ -176,3 +176,38 @@ describe('the touch stick', () => {
     expect(deg(most)).toBeLessThan(4);
   });
 });
+
+describe('mining at a rock’s face', () => {
+  it('pressed against it, the throttle on, costs nothing and never leaves the reach to mine it', async () => {
+    const { glanceShip } = await import('./handling');
+    const { ROCKS, nearestRock } = await import('./cargo/rocks');
+    // a field's rock, met as the scene meets a rock (rockMeet: put against its face, glanceShip), and a lone rock, a solid in the step
+    const rock = { k: 0, at: [0, 0, -6], r: 2 };
+    const lone = { id: 'lone', at: [0, 0, -6], r: 2, reach: 3 };
+    for (const way of ['field', 'lone']) {
+      let s = { ...spawn(null), x: 0, y: 0, z: -3.6, heading: 0, pitch: 0, bank: 0, speed: 1, touch: null };
+      const told = [];
+      for (let t = 0; t < 6; t += 1 / 60) {
+        const r = step(s, { throttle: 0.4 }, 1 / 60, way === 'lone' ? [lone] : []);
+        told.push(...r.events);
+        s = r.ship;
+        if (way === 'field') {
+          const d = [s.x - rock.at[0], s.y - rock.at[1], s.z - rock.at[2]];
+          const l = Math.hypot(...d);
+          if (l < rock.r + 0.15) {
+            const n = d.map((v) => v / l);
+            const key = 'f:0';
+            const m = glanceShip({ ...s, x: rock.at[0] + n[0] * (rock.r + 0.15), y: rock.at[1] + n[1] * (rock.r + 0.15), z: rock.at[2] + n[2] * (rock.r + 0.15) }, n, { pressed: s.touch === key || told.length > 0, dt: 1 / 60 });
+            if (m.into > 0 && !told.length) told.push({ type: 'bump' });
+            s = { ...m.ship, touch: key };
+          }
+        }
+        // (the pilot holds the nose on the rock, as mining does)
+        s = { ...s, heading: 0, pitch: 0 };
+        expect(nearestRock([rock], [s.x, s.y, s.z]).gap, way).toBeLessThan(ROCKS.reach);
+      }
+      expect(told.filter((e) => e.type === 'crash'), way).toEqual([]);
+      expect(told.filter((e) => e.type === 'bump').length, way).toBeLessThanOrEqual(1);
+    }
+  });
+});

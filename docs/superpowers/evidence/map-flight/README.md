@@ -56,3 +56,15 @@ Feel on a real chip and a real controller; a phone’s touch stick, which goes t
 Before, each frame against a face took the bounce off the speed again, and nothing turned the nose off it: it stuck and stopped dead, told as a bump (a thud, a pop, a shake) every tenth of a second. Now it glances off slantwise and bounces back steeper (`handling.js`’s `glance`), is told once, and pressed into a face it scrapes off it; pressing is never a crash ([the decision](../../../decisions/2026-12-05-a-ship-glances-off-what-it-meets.md)). In a browser, `scripts/map-flight-check.mjs` flies a ship slantwise at the Terminal station from its park with the controller’s throttle: it met it and was off it six seconds on at 1.42 (`glance.png`).
 
 The touch stick goes through the same step: let go after a full swing, the nose stops under 4° on (`ship.handling.test.js`, “the touch stick”).
+
+## One collision rule across the map (2026-12-06)
+
+The same five seconds as above, the throttle held, against a belt’s rock (3 across, met as the scene’s `rockMeet` meets one) and a big ship’s hull (a 20-unit box through `lib/combat/keepOut.js`). Before is `main` at `17378ee2` with the script copied in (`before-bumps.json`; a rock “before” is the scene’s old rule written out in the script: smashed and flown through, a bump if over 2 a second); after, this branch (`after-bumps.json`).
+
+| met into its face | rock: bumps, before → after | rock: flown through | hull: bumps, before → after | hull: speed after, before → after |
+| --- | --- | --- | --- | --- |
+| 20° at cruise | 1 → 1 | yes → no, glanced off | 66 → 1 | 1.77 → 3.3 |
+| 45° at cruise | 1 → 1 | yes → no | 115 → 1 | 1.11 → 3.3 |
+| 70° at 1.5 | 0 → 1 | yes → no | 91 → 1 | 0.89 → 1.5 |
+
+A world met the same ways is unchanged from the table above, but at 70° now one bump where it was two (the second was a soft nosing back in, now a press). The scrape has a rasp (`scrapeSound.js`), not heard here: the browser check runs muted. Pressing against a rock while mining it is held at its skin, under `cargo/rocks.js`’s reach, and told as at most one bump (`ship.handling.test.js`, “mining at a rock’s face”).
