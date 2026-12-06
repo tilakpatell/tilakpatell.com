@@ -1,6 +1,6 @@
 import { ABOUT } from './abouts';
 import { GUIDES, guideKeyFor } from './routes';
-import { CYBERTRON_KEYS, CYBERTRON_TOUCH } from './cybertron';
+import { CYBERTRON_KEYS, CYBERTRON_PAD, CYBERTRON_TOUCH } from './cybertron';
 import { TRIBUTE_KEYS, TRIBUTE_PAD, TRIBUTE_TOUCH } from './mario64';
 import { C137 } from './c137';
 import { HOGWARTS_KEYS, HOGWARTS_TOUCH } from './hogwarts';
@@ -567,6 +567,7 @@ export const PAGES = {
     ],
     tips: [
       ['Sides', 'Join the Autobots or the Decepticons: the site changes colour with you, and so does who you can transform.'],
+      ['A controller', CYBERTRON_PAD],
       ['Roll out', 'As a vehicle you’re fast and smash debris; as a robot you fight and jump the barricades, but standing up burns energon. Transforming takes half a second: read the road. Clearing an obstacle pays double if you changed at the last moment.'],
       ['Ground bridge', 'Hold the button, Space, or the scene to open the bridge as an Autobot reaches it. Let go before a Vehicon does.'],
       ['The Iacon database', 'Pick what each Cybertronian entry says before the decryption bar fills. Show the key to read it letter by letter.'],

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ROLL, boostSpeed, jump, newRun, stagesFor, stepRun, transform } from './rules';
+import { ROLL, boostSpeed, inSight, jump, lostLine, newRun, stagesFor, stepRun, transform } from './rules';
 import { autopilot } from './pilot';
 
 const DT = 1 / 60;
@@ -751,5 +751,80 @@ describe('fair play', () => {
       return [g.z, g.x, g.score, g.shields, g.energon].map((v) => Math.round(v * 1000));
     };
     expect(play()).toEqual(play());
+  });
+});
+
+// What hurts is drawn: RollOut3D keeps a fixed number of bodies, markers and
+// bolts (its pools are sized from ROLL.most), so the rules never put more on
+// the road than that.
+describe('nothing on the road goes undrawn', () => {
+  it('a bomb that has gone off is cleared away', () => {
+    const g = newRun({ seed: 12 });
+    quiet(g);
+    g.x = g.tx = -4.5;
+    for (let i = 0; i < 6; i++) g.bombs.push({ x: 4.5, z: g.z + 40 + i * 20, t: 0, fuse: 0.5, r: ROLL.bomb.r, done: false });
+    run(g, 0.5 + ROLL.bomb.blast + 1.2);
+    expect(g.bombs).toEqual([]);
+  });
+
+  it('a boss never calls in more Vehicons than there are bodies to draw', () => {
+    const g = newRun({ seed: 5, stage: 2 });
+    quiet(g);
+    g.z = g.stageLen - 1;
+    run(g, 1);
+    expect(g.boss?.kind).toBe('megatron');
+    g.shields = g.maxShields = 99;
+    let most = 0;
+    // (a vehicle can't hurt him, so he calls and calls)
+    run(g, 150, {}, () => {
+      g.shields = 99;
+      most = Math.max(most, g.enemies.filter((e) => e.alive && e.kind === 'vehicon').length);
+    });
+    expect(most).toBeGreaterThan(2);
+    expect(most).toBeLessThanOrEqual(ROLL.most.vehicons);
+  });
+
+  it('holds no more bombs, jets, bolts or shots at once than the drawing has', () => {
+    const g = newRun({ seed: 9, level: 'prime' });
+    quiet(g);
+    for (let i = 0; i < 40; i++) g.triggers.push({ z: g.z + 20 + i * 4, kind: 'jet', n: 2 });
+    const most = { bombs: 0, jets: 0 };
+    run(g, 30, {}, () => {
+      g.shields = 9;
+      most.bombs = Math.max(most.bombs, g.bombs.length);
+      most.jets = Math.max(most.jets, g.enemies.filter((e) => e.kind === 'jet').length);
+    });
+    expect(most.jets).toBeGreaterThan(2);
+    expect(most.jets).toBeLessThanOrEqual(ROLL.most.jets);
+    expect(most.bombs).toBeGreaterThan(4);
+    expect(most.bombs).toBeLessThanOrEqual(ROLL.most.bombs);
+  });
+
+  it('over whole runs on both sides, keeps what is in sight within what can be drawn', () => {
+    const seen = { cars: 0, debris: 0, barricades: 0, vehicons: 0, jets: 0, bombs: 0, bolts: 0, shots: 0, waves: 0, beams: 0, cubes: 0, sparks: 0 };
+    for (const [bot, level, seed, hands] of [['optimus', 'prime', 3, true], ['knockout', 'prime', 4, true], ['bumblebee', 'autobot', 5, false], ['breakdown', 'prime', 6, false]]) {
+      const g = newRun({ seed, level, bot, stage: hands ? 0 : 2 });
+      for (let t = 0; t < 260 && g.status === 'running'; t += 1 / 30) {
+        if (hands) autopilot(g);
+        else g.shields = Math.max(g.shields, 2); // nobody driving, kept alive: the road at its worst
+        stepRun(g, 1 / 30);
+        const now = inSight(g);
+        for (const k of Object.keys(seen)) seen[k] = Math.max(seen[k], now[k]);
+      }
+    }
+    for (const k of Object.keys(seen)) expect({ [k]: seen[k] <= ROLL.most[k] ? 'fits' : seen[k] }).toEqual({ [k]: 'fits' });
+    expect(seen.cars).toBeGreaterThan(4);
+  });
+});
+
+describe('the last word', () => {
+  it('says what took you down, whichever side and whatever it was', () => {
+    // every reason the rules give for a hit (hurt(g, why) in rules.js)
+    const whys = ['car', 'debris', 'barricade', 'gap', 'vehicon', 'bolt', 'dive', 'bomb', 'beam', 'fusion'];
+    for (const side of ['autobot', 'decepticon']) {
+      const lines = whys.map((why) => lostLine({ side }, why));
+      expect(new Set(lines).size).toBe(whys.length);
+      expect(lines).not.toContain(lostLine({ side }, 'nothing at all'));
+    }
   });
 });

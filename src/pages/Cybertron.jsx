@@ -13,6 +13,7 @@ import Roster from '../components/cybertron/Roster';
 import { planetOf, rolloutOf, standingOf } from '../components/cybertron/campaign';
 import CybertronBackdrop from '../components/cybertron/world/CybertronBackdrop';
 import GameWorld from '../components/cybertron/game/GameWorld';
+import { WorldMenu } from '../components/universe/shared/menu';
 import { record } from '../components/cybertron/record';
 import { useRecord } from '../components/cybertron/useRecord';
 import { Cybertron as Skyline } from '../components/worlds/Backdrops';
@@ -177,7 +178,8 @@ export default function Cybertron() {
       <CybertronBackdrop side={side} />
       {/* the world first: Iacon at war, walked and driven as Optimus */}
       <div ref={worldEl} className="cyw-host relative z-10">
-        <GameWorld side={side} />
+        {/* (the menu every world has is the page's to mount: universe/shared/afoot.js says why) */}
+        <GameWorld side={side} menuFrame={(menu, area) => <WorldMenu menu={menu} title="Cybertron" sub={area} where="cybertron" chip={false} />} />
       </div>
       <section className="shell relative z-10 grid items-center gap-10 pb-16 pt-16 md:pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16" aria-labelledby="cy-title">
         <figure className="cy-planet m-0" data-side={side}>

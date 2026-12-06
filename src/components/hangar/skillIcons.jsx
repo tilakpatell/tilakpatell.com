@@ -1,7 +1,7 @@
 // Each skill node's mark on the Hangar's tree (SkillTree.jsx), drawn in a
 // 24 px box in the node's own colour (currentColor, stroked). A node that
 // lends another crew's powers wears that crew's power's mark instead.
-import { POWER_ICONS } from '../universe/shared/hangar';
+import { POWER_ICONS } from '../universe/shared/powers';
 
 const shield = 'M12 3l7 3v5c0 5-3 8.2-7 10-4-1.8-7-5-7-10V6z';
 
