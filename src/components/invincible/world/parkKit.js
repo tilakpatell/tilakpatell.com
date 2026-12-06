@@ -23,6 +23,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createPool, loadKit } from '../../../lib/three/kit';
+import { grain, lumpy } from '../../../lib/three/grain';
 import { addBoxes } from './map';
 import { PT, personAt, planParks, ptileOf, ptilesNear, sportsLayout } from './parks';
 
@@ -485,10 +486,10 @@ export function createParks(world, { tier = 'mid' } = {}) {
 
   // ── the park trees past the kit's reach: the city's cheap trunk and crown, one draw ──
   const bark = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 0.9 });
-  const leaf = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, flatShading: true });
+  const leaf = grain(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }), 'leaf', { repeat: 2, tier });
   const greens = [0x3d6a2a, 0x4f7a2f, 0x35602c, 0x5b7d34, 0x46702b].map((c) => new THREE.Color(c));
   const farTrunks = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.22, 0.32, 1, 4, 1, true).translate(0, 0.5, 0), bark, Math.max(1, plan.trees.length));
-  const farCrowns = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, T.crown), leaf, Math.max(1, plan.trees.length));
+  const farCrowns = new THREE.InstancedMesh(lumpy(1, { detail: T.crown, seed: 7, amount: 0.18 }), leaf, Math.max(1, plan.trees.length));
   for (const m of [farTrunks, farCrowns]) {
     // (no shadow: they are past the sun's shadow box round him, and a shadow pass over thousands is for nothing)
     m.castShadow = false;

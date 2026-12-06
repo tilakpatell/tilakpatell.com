@@ -320,6 +320,7 @@ export async function createOfficeWorld(canvas, { onLost } = {}) {
   // ── where to go next: a marker over each, bobbing, and a ring on the floor ──
   const markers = Array.from({ length: 4 }, () => {
     const g = new THREE.Group();
+    // faceted: a glowing marker gem, cut as one
     const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), new THREE.MeshStandardMaterial({ color: 0x9cc8ff, emissive: 0x4a9bff, emissiveIntensity: 2.6, roughness: 0.3, metalness: 0.1 }));
     gem.scale.y = 1.55;
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.42, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x7fb4ff, transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }));

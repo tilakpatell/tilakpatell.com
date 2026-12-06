@@ -342,6 +342,7 @@ export async function create(canvas, ctx) {
   ringTilt.rotation.set(0.5, 0, 0.32);
   scene.add(ringTilt);
   const DEBRIS = small ? 500 : 1400;
+  // faceted: torn scraps of hull, sharp-edged specks at this distance
   const debris = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: 0x8a909a, metalness: 0.9, roughness: 0.35 }), DEBRIS);
   {
     const m = new THREE.Matrix4();

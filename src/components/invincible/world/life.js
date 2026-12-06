@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { carAt, headingOf, walkerAt } from './traffic';
+import { rounded } from '../../../lib/three/grain';
 
 // a part with its own vertex colour, ready to merge
 function part(geo, color, { p = [0, 0, 0], r = [0, 0, 0] } = {}) {
@@ -121,7 +122,7 @@ export function buildLife(state, fleet = null) {
   // ── the people: a torso, a head, two legs ──
   const n = state.walkers.length;
   const torso = new THREE.InstancedMesh(new THREE.BoxGeometry(0.42, 0.62, 0.24).translate(0, 1.16, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }), Math.max(1, n));
-  const head = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.12, 0).translate(0, 1.62, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }), Math.max(1, n));
+  const head = new THREE.InstancedMesh(rounded(new THREE.IcosahedronGeometry(0.12, 2)).translate(0, 1.62, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }), Math.max(1, n));
   const legs = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 0.85, 0.16).translate(0, -0.425, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), Math.max(1, n * 2));
   state.walkers.forEach((w, i) => {
     torso.setColorAt(i, new THREE.Color(SHIRTS[(w.id * 7 + w.kind) % SHIRTS.length]));
