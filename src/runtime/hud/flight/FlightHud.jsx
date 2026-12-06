@@ -147,7 +147,7 @@ const climbIcon = (way) => (
 const pressed = (fn) => (e) => (e.preventDefault(), fn());
 const noMenu = (e) => e.preventDefault();
 
-export default function FlightHud({ hudRef = null, crosshair = null, flying = true, foot = false, quiet = false, className = '', vitalsIcon = null, speedIcon = null, armsKeys = false, powers = null, row = null, over = null, overlay = null, after = null, stickRef = null, jump = null, home = null, controls = null, thumbs = null, onThumbsFit = null }) {
+export default function FlightHud({ hudRef = null, crosshair = null, flying = true, foot = false, quiet = false, className = '', vitalsIcon = null, speedIcon = null, radarTools = null, armsKeys = false, powers = null, row = null, over = null, overlay = null, after = null, stickRef = null, jump = null, home = null, controls = null, thumbs = null, onThumbsFit = null }) {
   const clusterEl = useRef(null);
   const thumbsEl = useRef(null);
   const fitted = useRef(onThumbsFit);
@@ -242,7 +242,12 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
             <span className="universe-alt-mark" />
           </div>
           <Cluster rootRef={clusterEl} className={`fc ${quiet ? 'fc-quiet' : ''} ${foot ? 'fc-foot' : ''} ${className}`.replace(/\s+/g, ' ').trim()} label={foot ? 'On foot' : 'Flight'} over={over}>
-            {!foot && <canvas className="fc-radar" width="264" height="264" aria-hidden="true" />}
+            {!foot && (radarTools ? (
+              <div className="fc-radar-place">
+                <canvas className="fc-radar" width="264" height="264" aria-hidden="true" />
+                {radarTools}
+              </div>
+            ) : <canvas className="fc-radar fc-radar-place" width="264" height="264" aria-hidden="true" />)}
             <Vitals className="fc-ship" label={foot ? 'Health' : 'Shields'} icon={vitalsIcon}>
               {!foot && (
                 <>

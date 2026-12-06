@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { use3D } from '../../../lib/gpu';
 import { audioContext } from '../../../lib/audio';
-import { local, useInView, useMediaQuery } from '../../../lib/hooks';
+import { useInView, useMediaQuery } from '../../../lib/hooks';
 import { device } from '../../../lib/device';
 import { readPad, typing } from '../../games/pad';
 import { useAchievements } from '../../Achievements';
 import { AREAS } from './areas';
 import { createSim } from './sim';
+import { record } from '../record';
 import { JUMP, setJump } from './rules';
 import { createSounds } from './sounds';
 import { stepOf } from './ghosts';
@@ -26,13 +27,13 @@ import { WorldMenuItem, useWorldMenu } from '../../universe/shared/afoot';
 // Cybertron, the world: Iacon at war, and Team Prime's base and Jasper on
 // Earth, joined by bridges, walked and driven as Optimus Prime. This keeps
 // the controls (keys and the mouse, a gamepad, a phone's thumbs), the HUD
-// over the world, the crossing of a bridge, and what's been done (kept
-// between visits); sim.js is what happens and scene.js draws it.
+// over the world and the crossing of a bridge; what's been done is kept in
+// Cybertron's record (../record.js), which the page reads too; sim.js is
+// what happens and scene.js draws it.
 //
 // Without 3D it isn't drawn at all, and the page shows what it showed
 // before (`fallback`).
 
-const KEPT = 'tp-cybertron-world'; // { done: [mission ids], area }
 const LOOK = 0.0024; // radians a pixel of mouse
 
 const KEYS = {
@@ -86,12 +87,12 @@ function World({ gl, setGl, side, menuFrame }) {
   const api = useRef(null);
   const { unlock } = useAchievements();
   const sounds = useRef(null);
-  const kept = useRef(local.get(KEPT, null) ?? {});
   const sim = useRef(null);
   if (!sim.current) {
-    // (where you were, or your side's capital the first time)
-    const area = AREAS[kept.current.area] ? kept.current.area : SIDES[side]?.area ?? 'iacon';
-    sim.current = createSim({ area, done: Array.isArray(kept.current.done) ? kept.current.done.filter((d) => typeof d === 'string') : [] });
+    // (where your side was, its capital the first time, with the energon you carried)
+    const kept = record.get();
+    sim.current = createSim({ area: kept.area, done: kept.done });
+    sim.current.player.energon = kept.energon;
   }
   const ctl = useRef({ held: new Set(), edges: new Set(), view: { yaw: 0, pitch: -0.12, zoom: 1, firing: false }, lastLook: -1e9, mouseFire: false, stick: { x: 0, y: 0 }, look: null, pad: null });
   // (in development, #…?autoplay starts it playing, for screenshots)
@@ -181,11 +182,20 @@ function World({ gl, setGl, side, menuFrame }) {
     };
   }, [setGl]);
 
-  // keeping what's been done
+  // keeping what's been done, where you are, who you've met and the energon
+  // you carry: the record tells the page, and writes only what changed
   const save = useCallback(() => {
     const s = sim.current;
-    local.set(KEPT, { done: s.missions.done, area: s.area.id });
+    record.world({ done: s.missions.done, area: s.area.id, met: [...Object.keys(s.lines), s.talk?.id], energon: s.player.energon });
   }, []);
+  // (and as the page goes, so a cube picked up since the last mission isn't lost)
+  useEffect(() => {
+    window.addEventListener('pagehide', save);
+    return () => {
+      window.removeEventListener('pagehide', save);
+      save();
+    };
+  }, [save]);
 
   // ── input ──
   // V, or the Menu's own item: out of his eyes and back (lib/viewMode; the
@@ -313,6 +323,12 @@ function World({ gl, setGl, side, menuFrame }) {
     [save],
   );
 
+  // one side (../record.js): joined on the page or on the card here, the
+  // world crosses to where that side was (once a crossing under way is over)
+  useEffect(() => {
+    if (gl === 'on' && !fade && sideOf(sim.current.area.id) !== side) cross(record.get().area, 'start');
+  }, [side, gl, fade, cross]);
+
   // (in development: window.__CY__.go('base') crosses to a place)
   useEffect(() => {
     if (import.meta.env.DEV && window.__CY__) window.__CY__.go = (to, at = 'start') => cross(to, at);
@@ -428,6 +444,7 @@ function World({ gl, setGl, side, menuFrame }) {
         // a wall, or the ground from a height: a thud by how hard, a puff, a jolt
         else if (e.type === 'bump') a.knock?.(e.force, [e.x, e.y, e.z]);
         else if (e.type === 'land') a.knock?.(e.force, [p.x, p.y + 0.3, p.z]);
+        else if (e.type === 'talk') save(); // (someone met)
         else if (e.type === 'start') setToast({ title: e.title, text: 'Mission started' });
         else if (e.type === 'failed') setToast({ title: 'Out of time', text: 'The step starts over' });
         else if (e.type === 'complete') {
@@ -497,7 +514,7 @@ function World({ gl, setGl, side, menuFrame }) {
           </p>
           <div className="cyw-sides" role="group" aria-label="Who you play">
             {Object.entries(SIDES).map(([id, s]) => (
-              <button key={id} type="button" className="cyw-side" data-side={id} aria-pressed={playingSide === id} onClick={() => playingSide !== id && cross(s.area, 'start')}>
+              <button key={id} type="button" className="cyw-side" data-side={id} aria-pressed={playingSide === id} onClick={() => record.setSide(id)}>
                 {s.name} <span>· {AREAS[s.area].name}</span>
               </button>
             ))}

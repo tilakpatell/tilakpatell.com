@@ -12,6 +12,8 @@ import Visor from '../components/cybertron/Visor';
 import CybertronBackdrop from '../components/cybertron/world/CybertronBackdrop';
 import GameWorld from '../components/cybertron/game/GameWorld';
 import { WorldMenu } from '../components/universe/shared/menu';
+import { record } from '../components/cybertron/record';
+import { useRecord } from '../components/cybertron/useRecord';
 import AutobotMark from '../components/AutobotMark';
 import DecepticonMark from '../components/DecepticonMark';
 import { Cybertron as Skyline } from '../components/worlds/Backdrops';
@@ -70,11 +72,13 @@ const ON_EARTH = [
 const SCENES = ['tfTransform', 'tfRollOut', 'tfBumblebee', 'tfBumblebeeWave', 'tfMegatron'];
 
 // Cybertron: change sides, write in Cybertronian, roll out as anyone on the roster.
+// The side is the record's (components/cybertron/record.js): one for the
+// page and the world, joined from either and kept between visits.
 export default function Cybertron() {
   useDocumentTitle('Cybertron');
   const { rollOut } = useFun();
   const { setScrollTheme } = useTheme();
-  const [side, setSide] = useState('autobot');
+  const { side } = useRecord();
   const [phase, setPhase] = useState('idle');
   const [mode, setMode] = useState('alt'); // the truck (or the jet), or the robot
   const [busy, setBusy] = useState(false);
@@ -85,6 +89,9 @@ export default function Cybertron() {
   const timers = useRef([]);
   const s = SIDES[side];
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  // the page wears its side's colours, whoever changed it (the button here, or the world's card)
+  // (a microtask later: arriving, the theme's own effect clears the page's theme after this one has run)
+  useEffect(() => queueMicrotask(() => setScrollTheme(SIDES[side].theme)), [side, setScrollTheme]);
 
   // Truck (or jet) to robot and back, with the sound of it.
   const transformBot = () => {
@@ -122,15 +129,13 @@ export default function Cybertron() {
     });
     const next = side === 'autobot' ? 'decepticon' : 'autobot';
     if (prefersReducedMotion()) {
-      setSide(next);
-      setScrollTheme(SIDES[next].theme);
+      record.setSide(next);
       return;
     }
     setPhase('out');
     timers.current.push(
       setTimeout(() => {
-        setSide(next);
-        setScrollTheme(SIDES[next].theme);
+        record.setSide(next);
         setPhase('in');
       }, 380),
       setTimeout(() => setPhase('idle'), 900),

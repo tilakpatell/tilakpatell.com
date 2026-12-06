@@ -71,14 +71,14 @@ export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
   const ICE_MAX = small ? ICE.small : ICE.count;
   const geo = rock(4242);
   // (stone, pitted on high and mid: lib/three/rock)
-  const mat = rockHook(new THREE.MeshStandardMaterial({ color: '#8a7f72', roughness: 0.95, metalness: 0.04, flatShading: true }), { tier });
+  const mat = rockHook(new THREE.MeshStandardMaterial({ color: '#8a7f72', roughness: 0.95, metalness: 0.04 }), { tier });
   const mesh = new THREE.InstancedMesh(geo, mat, MAX);
   mesh.count = 0;
   mesh.frustumCulled = false;
   mesh.name = 'meteors';
   parent.add(mesh);
   // (ice: the same shapes, pale and glossier, no pitting: its own draw while there's any)
-  const iceMat = new THREE.MeshStandardMaterial({ color: ICE.color, roughness: ICE.roughness, metalness: ICE.metalness, flatShading: true });
+  const iceMat = new THREE.MeshStandardMaterial({ color: ICE.color, roughness: ICE.roughness, metalness: ICE.metalness });
   const ice = new THREE.InstancedMesh(geo, iceMat, ICE_MAX);
   ice.count = 0;
   ice.visible = false; // (an instanced mesh of none is still a draw: shown only while it has shards)
