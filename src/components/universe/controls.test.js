@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTROLS, DEAD, DEFAULTS, KEY_EASE, POINT, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, pointBy, pointInput, padActive, padAxes, pointStep, readControls, stickInput } from './controls';
+import { CONTROLS, DEAD, DEFAULTS, KEY_EASE, POINT, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, pointBy, pointInput, PAD_CAPS, PAD_PRESSES, padActive, padAxes, padPresses, padSticks, pointStep, readControls, stickInput } from './controls';
 import { OPEN_SPACE, noseOf, spawn, step } from './ship';
 
 describe('the flying settings', () => {
@@ -336,12 +336,38 @@ describe('a controller', () => {
     expect(t.roll).toBe(0);
   });
 
-  it('boosts on the bumper or A, brakes on the left trigger and fires on the right', () => {
-    expect(padAxes(pad({ lb: true }), DEFAULTS).boost).toBe(true);
+  it('boosts on A (the bumpers are the targets now), brakes on the left trigger and fires on the right', () => {
+    expect(padAxes(pad({ lb: true }), DEFAULTS).boost).toBe(false);
     expect(padAxes(pad({ a: true }), DEFAULTS).boost).toBe(true);
     expect(padAxes(pad({ ltv: 0.8 }), DEFAULTS).throttle).toBe(-1);
     expect(padAxes(pad({ ly: -1, ltv: 1 }), DEFAULTS).throttle).toBe(0);
     expect(padAxes(pad({ rtv: 0.9 }), DEFAULTS).fire).toBe(true);
     expect(padAxes(pad({ rtv: 0.2 }), DEFAULTS).fire).toBe(false);
+  });
+});
+
+describe('a controller’s other buttons', () => {
+  const pad = (o = {}) => ({ lx: 0, ly: 0, rx: 0, ry: 0, a: false, b: false, x: false, y: false, lb: false, rb: false, lt: false, rt: false, ltv: 0, rtv: 0, start: false, up: false, down: false, left: false, right: false, ...o });
+
+  it('act on the press, once, not while held', () => {
+    expect(padPresses(pad({ rb: true }), pad())).toEqual(['nextTarget']);
+    expect(padPresses(pad({ rb: true }), pad({ rb: true }))).toEqual([]);
+    expect(padPresses(pad({ lb: true, y: true }), null)).toEqual(['prevTarget', 'weapon']);
+    expect(padPresses(null, pad())).toEqual([]);
+  });
+
+  it('each do what a key does, none on X (cargo/padAct.js: what E does) and none of the sticks’ or the triggers’', () => {
+    expect(new Set(Object.values(PAD_PRESSES)).size).toBe(Object.keys(PAD_PRESSES).length);
+    expect(PAD_PRESSES.x).toBeUndefined();
+    for (const k of ['a', 'rt', 'lt', 'lx']) expect(PAD_PRESSES[k]).toBeUndefined();
+    for (const does of Object.values(PAD_PRESSES)) expect(PAD_CAPS[does], does).toBeTruthy();
+    expect(PAD_CAPS.act).toBe('X');
+  });
+
+  it('say a hand on the sticks, which takes a trip off the autopilot, and not a button', () => {
+    expect(padSticks(pad({ lx: 0.4 }))).toBe(true);
+    expect(padSticks(pad({ ry: -1 }))).toBe(true);
+    expect(padSticks(pad({ a: true, rb: true }))).toBe(false);
+    expect(padSticks(null)).toBe(false);
   });
 });
