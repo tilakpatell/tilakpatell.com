@@ -195,6 +195,27 @@ async function grades() {
   const trip = { from: Math.round(from), seconds: +((Date.now() - t0) / 1000).toFixed(1) };
   await page.waitForTimeout(1500);
   await page.screenshot({ path: join(OUT, 'lead-arrived.png') });
+  // parked at the field's edge (places/park.js): its nearest rock's skin from the ship and from the camera,
+  // and its middle in front of the camera
+  const edge = await debug(page, async (id) => {
+    const d = window.__universeDebug;
+    const { fieldRocks } = await import('/src/components/universe/things/layout.js');
+    const row = [...d.expanse.sectors().values()].flatMap((sec) => sec.extras?.field ?? []).find((r) => r.id === id);
+    const s = d.state.ship;
+    // (the camera in the map's own frame: the map's group is turned to keep the camera behind the ship)
+    const cam = d.camera.getWorldPosition(new d.THREE.Vector3());
+    let group = d.state.model?.group ?? null;
+    while (group?.parent && group.parent !== d.scene) group = group.parent;
+    if (group) group.worldToLocal(cam);
+    const skin = (p) => Math.min(...fieldRocks(row, 240).map((q) => Math.hypot(p[0] - row.at[0] - q.x, p[1] - row.at[1] - q.y, p[2] - row.at[2] - q.z) - (q.r * row.size) / 60));
+    const on = d.places.screen(id);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    return { ship: +skin([s.x, s.y, s.z]).toFixed(1), camera: +skin([cam.x, cam.y, cam.z]).toFixed(1), off: +Math.hypot(s.x - row.at[0], s.z - row.at[2]).toFixed(1), size: row.size, inView: Boolean(on && on.z > 0 && on.x > 0 && on.x < w && on.y > 0 && on.y < h), group: Boolean(group) };
+  }, pick.rich.id);
+  numbers.grades.edge = edge;
+  if (edge.ship >= 16 && edge.camera >= 0 && edge.inView) pass(`arrived at the field's edge, ${edge.off} off its middle (its size ${Math.round(edge.size)}): the nearest rock's skin ${edge.ship} from the ship, ${edge.camera} from the camera, the field in view`);
+  else fail(`the arrival at ${pick.rich.id}: ${JSON.stringify(edge)}`);
   numbers.grades.lead = { offered, by, came, ...trip };
   if (offered && came) pass(`the readout's course to ${pick.rich.name} (rich; none for ${pick.lean.name}) took the ship there (${by}): ${trip.from} units in ${trip.seconds} s`);
   else fail(`the lead to ${pick.rich.id}: ${JSON.stringify(numbers.grades.lead)}`);

@@ -54,6 +54,12 @@
 //   radius from anything: stand.reach + 16 off stand.at, level with it and
 //   facing it, the way in scored the same, and its zone is from there. Its
 //   offset is still the park less the place's middle, so followPark holds
+// An asteroid or ice field (FIELD_KINDS) is parked outside its rocks, not in its middle among them:
+//   FIELD_EDGE × its size (things/layout.js's fieldRocks lays every rock within its size of the
+//   middle, each at most a twentieth of it across) + PARK_GAP.deep, level with its middle and
+//   facing in, on the best way in as any place's (the way the ship comes from first). So a trip
+//   there, the autopilot's or a jump's (trips.js's outOfJump comes out at this park), stops at the
+//   field's edge, the field in front of it and no rock within PARK_GAP.deep of the ship
 // placeSpace(space, dest) → space with the place among its goals ({ id, at,
 //   r, reach }, at its own copy of where it is, which a trip moves in place);
 //   every other goal as it was, as pilotGoal.js's pilotSpace has it
@@ -62,6 +68,9 @@ import { PARK_GAP, SHIP, clearOf, headingTo } from '../ship';
 import { extentOf } from '../../expanse/shared/orbits';
 import { atTime } from './ids';
 
+export const FIELD_KINDS = new Set(['field', 'icefield']);
+export const FIELD_EDGE = 1.1;
+const fieldOf = (dest) => (FIELD_KINDS.has(dest?.src?.row?.kind) && dest.src.row.size > 0 ? dest.src.row : null);
 const WAYS = 32;
 const SYSTEM_MARGIN = PARK_GAP.deep + 40; // past each planet's extent, either side of its orbit
 
@@ -109,6 +118,8 @@ export function moonGap(offset, moon) {
 export function parkDistance(dest) {
   if (dest.stand) return dest.stand.reach + PARK_GAP.deep;
   const d = dest.reach + (dest.deep ? PARK_GAP.deep : PARK_GAP.near);
+  const field = fieldOf(dest);
+  if (field) return Math.max(d, field.size * FIELD_EDGE + PARK_GAP.deep);
   if (dest.place === 'system') return gapRadius(dest.src.row, d, SYSTEM_MARGIN);
   const moons = moonsOf(dest);
   if (!moons.length) return d;
