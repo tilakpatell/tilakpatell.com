@@ -553,6 +553,12 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 
 /* ─── Hyperspace ─────────────────────────────────────────────────────────── */
 .hyperspace-canvas { position: fixed; inset: 0; z-index: calc(var(--z-cover) + 5); width: 100vw; height: 100vh; pointer-events: none; }
+/* the colour a page left in, held over the next page till its world has drawn (components/jumps/WayCover.jsx):
+   over the bar, the corner things and the next page's dialogs, under the jumps; it comes at once (the page
+   leaving has faded to it) and goes as a fade */
+.way-cover { position: fixed; inset: 0; z-index: var(--z-cover); pointer-events: none; opacity: 0; transition: opacity var(--t-slow) var(--ease-out); }
+.way-cover[data-on] { opacity: 1; transition: none; }
+@media (prefers-reduced-motion: reduce) { .way-cover { transition: none; } }
 
 /* ─── Music: the tanpura strings and the listen button ───────────────────── */
 .listen-btn { position: relative; overflow: hidden; }

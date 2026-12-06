@@ -22,6 +22,8 @@ import { VISITED_KEY, addVisited } from './lib/visited';
 import { isPaletteKey } from './lib/palette';
 import { guideKeyFor } from './components/guide/routes';
 import { jumpFrom, jumpStyle, warmJump } from './components/jumps/styles';
+// (the colour a page left in, held over the next till its world has drawn: small, and with the shell from the start)
+import WayCover from './components/jumps/WayCover.jsx'; // wayCover.js sits beside it
 import Ambience from './components/ambience/Ambience';
 import { categoryAt, isFeedMove } from './components/feed/feed';
 import SettingsHost from './components/settings/SettingsHost';
@@ -404,6 +406,7 @@ function Shell() {
       <Guide />
       <TourHost />
       <Lightspeed />
+      <WayCover />
       <PaletteHost />
       <SettingsHost />
       {!phone && <Suspense fallback={null}><Launch /></Suspense>}

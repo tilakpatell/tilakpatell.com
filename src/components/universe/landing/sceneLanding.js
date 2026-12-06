@@ -78,7 +78,7 @@
 
 import * as THREE from 'three';
 import { createFlightLink } from '../../expanse/shared/flight'; // planet flight
-import { AIR, DIVE, ENTRY, LANDABLE, airTop, crushFx, crushPath, deckOf, diveFx, divePath, diveSpot, entering, velocityOf } from '../entry';
+import { AIR, DIVE, ENTRY, LANDABLE, airTop, crushFx, crushPath, deckOf, diveHeldFx, divePath, diveSpot, entering, velocityOf } from '../entry';
 import { createReentry } from '../reentry';
 import { SHIP, headingTo } from '../ship';
 import { LAND_WORDS } from '../words';
@@ -98,6 +98,11 @@ const AHEAD = 0.08; // seconds on along the way down: the way it's going
 // with the way nearly straight up or down, is held, eased round as the way levels (EASE_IN.level:
 // the share of the way along the level under which it's held): no spin about the vertical
 export const EASE_IN = { T: 0.45, speedTau: 0.3, level: 0.25 };
+// s at most the show is stepped in one frame: the way down is on the wall clock, and so is the show,
+// its streaks shed and its clouds rushing by the time that passed (a frame's capped dt, under twenty
+// frames a second, ran them slow against the ship); a stall's worth (a hidden tab, a hitch) is cut
+// down to this, its streaks held to the pool as ever
+export const SHOW_STEP = 0.25;
 // how hard the air shakes the camera at the show's most (entry.js's fx.shake, 0 … 1), as the
 // scene's shake: its trauma, so a shake of 0.4 moves it 0.16 of its most, a rumble, not a jolt
 const RUMBLE = 0.4;
@@ -357,7 +362,7 @@ export function createSceneLanding(deps = {}) {
     const m = model();
     m?.group.position.set(s.x, s.y, s.z);
     const from = { q: m ? m.group.quaternion.clone() : null, pivot: m?.pivot ? m.pivot.quaternion.clone() : null, bank: s.bank ?? 0, lean: s.lean ?? 0, heading: s.heading ?? 0 };
-    dive = { id: b.id, how, why, of: b.of, body: b.body, place: b.place ?? null, r: b.r, at: [...b.at], n: e.n, spot, path, fx: crushing ? crushFx : diveFx, cloud, start: clock(), tau: 0, speed: e.speed, shown: Math.abs(s.speed ?? e.speed), heading: from.heading, from, last: null, handed: false, after: 0, giveAt: Infinity };
+    dive = { id: b.id, how, why, of: b.of, body: b.body, place: b.place ?? null, r: b.r, at: [...b.at], n: e.n, spot, path, fx: crushing ? crushFx : diveHeldFx, cloud, start: clock(), tau: 0, speed: e.speed, shown: Math.abs(s.speed ?? e.speed), heading: from.heading, from, last: null, handed: false, after: 0, giveAt: Infinity };
     to = null;
     said.fast = null;
     way.set(...track);
@@ -370,7 +375,9 @@ export function createSceneLanding(deps = {}) {
 
   // the ship down the way, its nose along it, at the speed the step makes; its model placed
   // there; the show round the planet's middle, seen from where the camera is
-  const glide = (d, tau, dt, t) => {
+  const glide = (d, tau, t) => {
+    // (the time the wall clock has moved since the last frame drawn: what the show and the speed shown step by)
+    const dt = d.last ? Math.min(SHOW_STEP, Math.max(0, tau - d.last.tau)) : 0;
     const a = d.path.at(tau);
     const b = d.path.at(Math.min(d.path.T, tau + AHEAD));
     step.set(b.p[0] - a.p[0], b.p[1] - a.p[1], b.p[2] - a.p[2]);
@@ -424,9 +431,10 @@ export function createSceneLanding(deps = {}) {
       map.worldToLocal(cam.look.copy(lookV)).sub(atV);
       cam.up.set(0, 1, 0).applyQuaternion(camera.getWorldQuaternion(bodyQ)).applyQuaternion(map.getWorldQuaternion(mapQ).invert());
     }
-    // (past the hand-off the show holds at its white-out: the page's fade comes up over it, and the
-    // cloud mustn't clear onto the ground under the fade meanwhile)
-    const fx = d.fx(d.handed ? Math.min(tau, DIVE.hand) : tau);
+    // (past the hand-off the show holds at its white-out, from the hand-off's own frame however late it
+    // reads it: the page's fade comes up over it, and the cloud mustn't clear onto the ground under the
+    // fade meanwhile: entry.js's diveHeldFx)
+    const fx = d.fx(tau);
     show.update(dt, { ship: shipV.set(...a.p), dir: way, up: upV.set(...a.n), size: LENGTH * (m?.group.scale.x ?? 1), cam, fx, t: tau });
     roar(fx.burn + 0.45 * fx.cloud);
     rumble(fx.shake * RUMBLE); // (the air shaking the camera a little as it's heard)
@@ -460,13 +468,14 @@ export function createSceneLanding(deps = {}) {
     emit({ type: 'land', what: 'hand', id: d.id, colour: link.cover(d.of) ?? null, ...route });
   };
 
+  // (dt, the scene's frame time, isn't used: the way down and its show are on the wall clock)
   function ride(dt, t) {
     const d = dive;
     if (!d) return false;
     const tau = Math.max(0, clock() - d.start);
     d.tau = tau;
     d.at = whereIs(d) ?? d.at; // (the body goes on round its star; gone, where it last was)
-    if (!reduced) glide(d, tau, dt, t);
+    if (!reduced) glide(d, tau, t);
     if (d.how === 'crush') {
       if (tau >= d.path.T) crashed(d);
       return true;
@@ -546,13 +555,16 @@ export function createSceneLanding(deps = {}) {
   const state = () => ({ diving: Boolean(dive), id: dive?.id ?? null, how: dive?.how ?? null, tau: dive?.tau ?? 0, handed: dive?.handed ?? false, crushed, to });
   // what a crash into a generated body is made of: a giant's goes down into its clouds in its
   // colour; anything else lays its crater over the surface mesh buildBody hands back. A rogue
-  // the expanse only lends, by its type alone
+  // the expanse only lends, by its type alone. A giant with no look of its own to read goes
+  // down into the clouds it wears from orbit, the deck its plunge came down through (deckFor's
+  // way): with none, the plunge came through its clouds and the crash threw up the default's
   const crashOf = (id) => {
     const k = kept.get(id);
-    if (k) return { giant: giant(k.of), colour: colourOf(looks.get(k.body)), surface: k.body.surface ?? null };
+    const cloudsOf = (of) => (of && giant(of) ? (link?.cover(of) ?? null) : null);
+    if (k) return { giant: giant(k.of), colour: colourOf(looks.get(k.body)) ?? cloudsOf(k.of), surface: k.body.surface ?? null };
     const t = lentRogue(id);
     const of = t ? rogueOf(t) : null;
-    return of ? { giant: giant(of), colour: null, surface: null } : null;
+    return of ? { giant: giant(of), colour: cloudsOf(of), surface: null } : null;
   };
 
   // (development: the ship put just outside a planet's air, a fandom one's or a generated
