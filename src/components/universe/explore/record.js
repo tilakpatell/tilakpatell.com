@@ -6,14 +6,14 @@
 // createRecord({ saves, now, later, cancel }) → { chart(sector, worth) → worth
 //   paid in (0 if charted before), isCharted(sector), scanSystem(sector, i,
 //   worth), scanThing(sector, id, worth) → worth paid in (0 if scanned
-//   before), isScanned(sector, i), scannedIn(sector) → systems scanned,
+//   before), isScanned(sector, i), isThingScanned(sector, id), scannedIn(sector) → systems scanned,
 //   survey(sector, systems, bonus) → bonus paid in once every system is
 //   scanned (0 otherwise or again), data, payOut() → the data, the bank then
 //   empty, record() → { sectors, systems, surveyed, furthest, data },
 //   charted() → [sector keys], on(fn) → off, flush() }
 // EXPLORE_KEY, KEEP
 
-import { countScans, mark, markThing, readSector, scanned } from './scanLog';
+import { countScans, mark, markThing, readSector, scanned, thingScanned } from './scanLog';
 
 export const EXPLORE_KEY = 'tp-explore';
 export const KEEP = 4000; // (charted sectors kept with their scans; the counts go on past it)
@@ -107,6 +107,7 @@ export function createRecord({ saves = null, now = () => Date.now(), later = (fn
       return n;
     },
     isScanned: (sector, i) => scanned(entry(sector)?.s, i),
+    isThingScanned: (sector, id) => thingScanned(entry(sector), id),
     scannedIn: (sector) => countScans(entry(sector)?.s),
     survey(sector, systems, bonus = 0) {
       const e = entry(sector);

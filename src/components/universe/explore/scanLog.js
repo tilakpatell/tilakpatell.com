@@ -44,6 +44,13 @@ export function markThing(entry, id) {
   return true;
 }
 
+// whether a thing was marked scanned (markThing's), without marking it
+export function thingScanned(entry, id) {
+  if (!entry) return false;
+  const n = parseSpaceId(id)?.wonder;
+  return n !== undefined ? scanned(entry.w, n) : entry.ids.includes(id);
+}
+
 export function readSector(raw) {
   const entry = { t: Number.isFinite(raw.t) ? raw.t : 0, s: readWords(raw.s), w: readWords(raw.w), done: raw.done === true, ids: [] };
   for (const id of Array.isArray(raw.ids) ? raw.ids : []) {
