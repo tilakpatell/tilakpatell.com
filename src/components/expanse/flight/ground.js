@@ -49,19 +49,23 @@ function groundMaterial(spec, tier) {
 }
 
 // the clutter's shapes, code-built (a row's scale is 0.7…1.3 of each, times
-// its planet's `size` for the kind)
-function clutterGeometry(kind) {
+// its planet's `size` for the kind). Thousands are drawn at once, so the
+// low tier keeps the fewer sides they had, and a rock its twenty faces,
+// shaded round (the house style's cheaper low tier); a rock is finer as
+// the tier rises
+function clutterGeometry(kind, tier = 'mid') {
+  const low = tier === 'low';
   // a tree: a bare trunk and a crown, 80 m (Endor's redwoods; scaled down, an orchard's)
   if (kind === 'trunk') {
-    const trunk = new THREE.CylinderGeometry(1.6, 2.6, 60, 12);
+    const trunk = new THREE.CylinderGeometry(1.6, 2.6, 60, low ? 6 : 12);
     trunk.translate(0, 30, 0);
-    const crown = new THREE.ConeGeometry(9, 30, 12);
+    const crown = new THREE.ConeGeometry(9, 30, low ? 6 : 12);
     crown.translate(0, 64, 0);
     return merge([trunk, crown]);
   }
   // a hive: a lumpy tapering tower, 60 m (Geonosis's)
   if (kind === 'hive') {
-    const g = new THREE.CylinderGeometry(3, 9, 60, 12, 4);
+    const g = new THREE.CylinderGeometry(3, 9, 60, low ? 7 : 12, 4);
     g.translate(0, 30, 0);
     return g;
   }
@@ -102,8 +106,8 @@ function clutterGeometry(kind) {
     return g;
   }
   if (kind === 'rock') {
-    // (detail 2: thousands of them in a pool, seen from the air)
-    const g = lumpy(3, { detail: 2, seed: 5, amount: 0.28, squash: [1.2, 0.6, 1] });
+    // (seen from the air: 20, 80 or 180 faces, by the tier)
+    const g = lumpy(3, { detail: low ? 0 : tier === 'mid' ? 1 : 2, seed: 5, amount: 0.28, squash: [1.2, 0.6, 1] });
     g.translate(0, 0.6, 0);
     return g;
   }
@@ -296,7 +300,7 @@ function three(scene, spec, tier, palette, kitsOf) {
     if (!named.has(kind)) return null;
     const material = SOLID[kind] ? city : new THREE.MeshLambertMaterial({ color: colours[kind] });
     if (kind === 'rock') grain(material, 'stone', { tier });
-    const p = counted(pool(clutterGeometry(kind), material, cap(kind), `flight-${kind}`));
+    const p = counted(pool(clutterGeometry(kind, tier), material, cap(kind), `flight-${kind}`));
     p.mesh.castShadow = p.mesh.receiveShadow = false;
     root.add(p.mesh);
     return p;
