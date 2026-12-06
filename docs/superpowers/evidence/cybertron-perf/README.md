@@ -1,6 +1,6 @@
 # Cybertron’s world: what it costs
 
-The performance lane of the Cybertron pass, 2026-12-06 ([the audit](../../../research/2026-12-06-cybertron-audit.md)): what `/cybertron`’s world costs in each of its four areas at each tier, what leaked across a bridge, what was made in the middle of a frame, and what the first pull request changed. The models’ own cost (their maps, their draws, what a tablet downloads) is the second pull request’s, and is added below when it lands.
+The performance lane of the Cybertron pass, 2026-12-06 ([the audit](../../../research/2026-12-06-cybertron-audit.md)): what `/cybertron`’s world costs in each of its four areas at each tier, what leaked across a bridge, what was made in the middle of a frame, and what the first pull request changed. The models’ own cost (their maps, their draws, what a tablet downloads) was the second pull request’s: “The models”, below.
 
 ## How it was measured
 
@@ -72,7 +72,40 @@ Iacon, from the address to the first frame seen and to the scene whole (nothing 
 
 The before and after pictures of each area at High were compared side by side (`--shots`): the same but for where the idle animations and the fires had got to.
 
+## The models
+
+The second pull request, the same day, measured the same way against the first one’s numbers (`after.json` → `models.json`, `after-tablet.json` → `models-tablet.json`; `main` at `9ee30293`). The two calls and 96 triangles more in Iacon and Kaon are the game lane’s mission marker, which landed between the two reads.
+
+| tier | area | calls | triangles | pictures | MB on the chip | textures | geometries | models downloaded by then, MB |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| low | iacon | 72 → 74 | 151656 → 151752 | 155 | 185.5 → 128.5 | 215 | 115 | 12.65 → 7.04 |
+| low | kaon | 79 → 81 | 148652 → 134307 | 81 | 79.8 → 60.6 | 143 | 77 | 19.32 → 11.6 |
+| low | base | 79 → 53 | 69115 → 47130 | 39 → 41 | 63.7 → 56.7 | 110 → 84 | 118 → 74 | 21.37 → 12.88 |
+| low | jasper | 272 → 46 | 71392 → 53321 | 19 → 23 | 53.7 → 50.7 | 180 → 51 | 287 → 43 | 22.57 → 13.16 |
+| mid | iacon | 76 → 78 | 152644 → 152740 | 155 | 473.5 → 152.5 | 215 | 115 | 12.65 → 7.04 |
+| mid | kaon | 81 → 83 | 148748 → 134403 | 81 | 209.8 → 60.6 | 143 | 77 | 19.32 → 11.6 |
+| mid | base | 79 → 53 | 69115 → 47130 | 39 → 41 | 113.7 → 56.7 | 110 → 84 | 118 → 74 | 21.37 → 12.88 |
+| mid | jasper | 272 → 46 | 71392 → 53321 | 19 → 23 | 53.7 → 50.7 | 181 → 51 | 287 → 43 | 22.57 → 13.16 |
+| high | iacon | 76 → 78 | 152644 → 152740 | 155 | 473.5 → 403.5 | 219 | 116 | 12.65 → 11.35 |
+| high | kaon | 81 → 83 | 148748 → 148844 | 81 | 209.8 → 185.8 | 147 | 78 | 19.32 → 18.02 |
+| high | base | 79 → 53 | 69115 → 69211 | 39 → 41 | 113.7 | 110 → 84 | 118 → 74 | 21.37 → 20.02 |
+| high | jasper | 272 → 46 | 71392 → 71488 | 19 → 23 | 53.7 | 181 → 50 | 287 → 43 | 22.57 → 20.4 |
+| a tablet (mid) | iacon | 75 → 77 | 152642 → 152738 | 155 | 473.5 → 152.5 | 215 | 115 | 12.65 → 7.04 |
+
+- **A lighter cut for anything short of a graphics chip.** Every model is written twice by `scripts/sketchfab-cybertron.mjs`: the file itself, and `<kind>.lo.glb` with its maps half the size and three fifths of the triangles. `catalog.js`’s `fileFor` gives the cut to the mid and low tiers (a tablet, a laptop without a chip). Iacon on a tablet: 473.5 MB of pictures on the chip → 152.5 MB, and 12.65 MB of models to download before the first frame → 7.04 MB; all four areas, 22.57 MB → 13.16 MB. The 42 cuts are 17.1 MB on disk beside 27.0 MB of models. Why half: a robot of ten metres seen from the chase camera’s 21 m is some 46 pixels to the metre on a 1080p screen, and a 1,024-texel map across one part of him is over 300 texels to the metre.
+- **Metroplex and Trypticon sized for where they stand.** Metroplex is 730 m off at the nearest and 350 pixels tall on a 1080p screen, and held ten 1,024-texel maps and 39,280 triangles; Trypticon, further still, six and 26,850. Now 512 and 256-texel maps, 16,000 and 12,000 triangles (`catalog.js`): Iacon at High 473.5 MB → 403.5 MB, Kaon 209.8 MB → 185.8 MB, and 1.3 MB less to download. Side by side at the size they are seen, they are the same.
+- **A mesh a part, joined.** Predaking came as 163 meshes on one skeleton, 94 of them loose parts hung from a bone; Prime’s Soundwave as 67; Prime’s Megatron as 155 painted parts; the Vehicons 12 each. The import now gives parts with no maps one material (their colours on a palette a few texels wide) and joins them: a still model’s as before, a rigged one’s where the catalogue says `join`, its loose parts bound whole to the bone each hung from. Predaking 163 draws → 1, Soundwave 67 → 1, Megatron 155 → 3, a Vehicon 12 → 1, Optimus’s truck 9 → 1, Bumblebee 36 → 8. Jasper’s frame: 272 calls → 46. The base’s: 79 → 53. Each was drawn beside the shipped file from two sides: the same triangles, the same picture.
+- **The other 36 models** came out of the import byte for byte as they were.
+- **`WORLD_MB`** is 28 where it was 38: 16.6 MB by the first frame in Iacon at High (11.35 MB of it the world’s models), 28.1 MB once all four areas have been seen; 9.2 MB and 17.7 MB at mid.
+- **The truck’s body.** The game lane saw the truck drawn without its body, wheels only, in two shots a few seconds after the change. Shot here at High and mid, 3, 6, 10 and 14 s after the change, and again after crossing to the base and back: the body, the badge and the wheels are drawn in all sixteen, with nothing held back by the guard. Before the first pull request the truck’s materials were first drawn at the change and the guard left each out until its shader was made, the body’s last; the warm-up makes them before the area is shown. Not seen since; if it is, `window.__tpGuardPending()` at that moment says whether it is the guard’s.
+- **The cast’s `hide`.** The catalogue names meshes in a file that are not the robot, taken off as a figure is made; a joined model has no such mesh left to name, so the import leaves them out itself (Prime’s Soundwave and the Vehicon, now one draw each).
+- On the tablet one shader was made mid-frame after the crossing to Kaon (0 in the other eleven crossings read): a foe or a crate that arrived after the warm-up, which waits three seconds for the crates and no longer.
+
 ## Left
 
-- The models. Iacon holds 155 pictures, 473.5 MB at mid and High (a tablet holds the same 473.5 MB), most of it 1,024-texel maps on robots a few hundred pixels tall and on Metroplex and Trypticon a kilometre off. Jasper is 272 calls, 163 of them Predaking’s, a mesh a part. A first visit downloads 12.65 MB of models for Iacon and 22.57 MB by the fourth area. The second pull request’s.
+- High still holds 403.5 MB of pictures in Iacon: 155 maps, most of them 1,024 texels. KTX2 would hold them at a quarter of that, and was not taken: as UASTC it is about three times the download of the WebP it replaces (`scripts/ktx2.mjs`’s header), 11 MB of models becoming some 30, on the tier that has the memory. Halving the robots’ glow maps alone would be the next cut to try.
+- Megatron’s file is the heaviest, 3.7 MB, of which 1.3 MB is maps; the rest (two skeletons’ meshes, the transformation’s clip) was not taken apart. His lighter cut is 2.7 MB.
+- Metroplex is 8 draws and Trypticon 3: one atlas each (`scripts/reatlas.mjs` is the pattern) would make them one.
+- An area’s own lights (8 in Iacon, 13 in the base) are real lights in every lit shader: the places’ to bake.
+- The install pack (`src/components/cybertron/pack.js`) takes every `.glb` in the folder, both cuts: 44 MB where it was 29.
 - Read on a real chip: the first frame, the crossing’s length, the frame itself.

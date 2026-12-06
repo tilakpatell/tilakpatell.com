@@ -75,6 +75,13 @@ export function addLowLevel(lod, low, radius) {
   low.scale.set(1, 1, 1);
   lod.addLevel(low, lodDistance(radius));
 }
+// A catalogue row's trunk, for a model put on its own: a row that says
+// `trunk` (metres, at scale 1) is solid over that circle and no more, so you
+// walk under its crown. Without it a put model is solid over most of its
+// whole box, and a tree put one by one (a grove: sites/stand.js) was a wall
+// as wide as its branches. → the circle's radius, or null
+export const trunkOf = (row, scale = 1) => (row?.trunk > 0 ? row.trunk * scale : null);
+
 // A kit model's footprint at scale 1, from its parts and its manifest row: a
 // tree's its trunk (`trunk`, the row's, where it has one), so you walk under
 // its crown; anything else's as a kind's model's, from its box (solid a
