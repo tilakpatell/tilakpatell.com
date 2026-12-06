@@ -106,7 +106,8 @@ function ScrollToTop() {
   // the top of the feed (the page it started on) and stopped the page's music.
   const now = useRef({ top, feed, hq, away });
   now.current = { top, feed, hq, away };
-  useEffect(() => {
+  // (before the new page is painted: after it, its first frame showed at the old page's scroll)
+  useLayoutEffect(() => {
     if (now.current.top) window.scrollTo(0, 0);
   }, [pathname]);
   // a page's music and lines stop when you leave it
@@ -270,6 +271,7 @@ const fetchPages = () => {
   ahead(import('./pages/Resume'));
   ahead(import('./pages/Contact'));
   ahead(import('./pages/Travel'));
+  ahead(import('./pages/ProjectDetail')); // (a project's own page: a card's click opened onto a blank while it came)
   ahead(import('./components/Hyperspace'));
   // so the first ⌘K opens at once, instead of showing nothing while it loads
   ahead(import('./components/CommandPalette'));
