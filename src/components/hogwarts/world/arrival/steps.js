@@ -365,13 +365,20 @@ export function createSteps({ rt = null, kit, tier = 'high', at = [0, 0, 0] }) {
   // no moon down here, and only a little through the doors)
   // (a gentler fill than it was, 1.6 of a saturated orange, which washed every wall one flat yellow and
   // left the torches nothing to light)
-  const warm = new THREE.HemisphereLight(0xe0b48c, 0x2a1d14, 0.95);
+  // (and lifted from there: at the doors' beat the stone read one cold grey and McGonagall a dark shape with no
+  // face, on a dim screen a black one; a paler, less orange fill with a warmer floor, so the stone reads and the
+  // walls keep their torches' pools)
+  const warm = new THREE.HemisphereLight(0xe6c8a8, 0x4a3828, 1.3);
   warm.position.set(0, 20, 30);
-  const hallLamp = new THREE.PointLight(0xffc488, 75, 30, 1.5);
+  const hallLamp = new THREE.PointLight(0xffc488, 120, 32, 1.5);
   hallLamp.position.set(0, H.y + 7.6, 73);
+  // (McGonagall lit from the front, as from the candles over the doors: her face and robe from the doors' shot,
+  // a short reach so the stair behind her stays in its shadow)
+  const mcgLamp = new THREE.PointLight(0xffd2a0, 28, 7, 2);
+  mcgLamp.position.set(STEPS.mcgonagall[0] + 0.6, my + 2.4, mz - 3.2);
   const quayLamp = new THREE.PointLight(0xffa860, 60, 28, 1.4);
   quayLamp.position.set(2, Q.y + 3.5, -4);
-  group.add(warm, hallLamp, quayLamp);
+  group.add(warm, hallLamp, mcgLamp, quayLamp);
   K.build(group);
 
   let t = 0;
