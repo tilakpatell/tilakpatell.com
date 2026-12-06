@@ -76,6 +76,33 @@ const BUNKER_GROUND = {
 };
 const VILLAGE_FALL = -60;
 
+// Endor's own land where the game has none. Endor_01's heightmap is the
+// game's ground only east of x = 46 and south of z = −331 in the site's
+// frame: west and north of that the pack carries its edge on level, twice
+// (the near map's edge to x = −83, the far map's past it), so the two meet
+// in a wall up the whole map at x = −83, 25 m of it at the village's z, 70 m
+// at z = 300, and the land west of it is the edge's heights drawn out in
+// dead straight ridges. So west of the seam the ground is the site's again:
+// two columns of broad level pads, each 440 m across and eased over 56 m into
+// the next, their heights the edge's own trend at a third of its swing (the
+// village, the pyre and the net trap stand on them), and a few low rises
+// over them so no pad's rim is read as an arc. The seam is inside the pads,
+// where the ground is the pad's height exactly.
+const ENDOR_WEST = (() => {
+  // [z, metres]: the game's edge at x = 0 over 180 m about each z, held to ±9
+  const band = [[-700, 9], [-560, 9], [-420, 9], [-280, 7.5], [-140, 4.5], [0, -1.5], [140, 1.5], [280, -1], [420, 1.5], [560, -6], [700, -7.5]];
+  const pads = [-600, -290].flatMap((x) => band.map(([z, h]) => ({ at: [x, z], r: 220, edge: 56, h })));
+  const at = (z) => band.reduce((best, b) => (Math.abs(b[0] - z) < Math.abs(best[0] - z) ? b : best))[1];
+  let a = 83;
+  const r = () => (a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296;
+  const rises = Array.from({ length: 26 }, () => {
+    const x = -130 - r() * 560;
+    const z = -620 + r() * 1240;
+    return { at: [Math.round(x), Math.round(z)], r: 16 + Math.round(r() * 26), edge: 38 + Math.round(r() * 24), h: +(at(z) + (r() - 0.45) * 5).toFixed(1) };
+  });
+  return [...pads, ...rises];
+})();
+
 export const SITES = {
   endor: {
     // lit as the game lights its level (src/data/bf2017/light/endor.json, gameLit.js)
@@ -187,6 +214,7 @@ export const SITES = {
       // (the game's own ground: Endor_01's heightmap, 0 at the landing, its
       // edge carried on level past the 2 km the game drew)
       layers: [{ type: 'image', pack: 'endor' }],
+      flats: ENDOR_WEST,
       // (the flight's planet keeps the redwood country it had: the land the
       // site drew before the level, folded into ravines and spurs)
       flight: [
@@ -232,7 +260,9 @@ export const SITES = {
         name: 'Bright Tree Village',
         at: V,
         r: 46,
-        flat: { r: 40 },
+        // (at its pad's height, ENDOR_WEST: a flat left to find its own takes
+        // the heightmap's under the pad, 27 m down)
+        flat: { r: 40, h: 1 },
         about: 'The Ewoks’ home, high in the trees: huts on decks round the trunks, rope bridges between, and a fire in the middle where they nearly roasted Han Solo. Then they made Threepio a god.',
         lines: {
           xwing: [['luke', 'Bright Tree Village. They were going to cook Han, Chewie and me for Threepio’s feast.'], ['r2', '(A gleeful burble.)']],
@@ -267,18 +297,26 @@ export const SITES = {
           { kind: 'bunkerbank', at: [0, -8.5], yaw: 0, game: true },
           { kind: 'redwood', at: [-7, -24], model: false, opts: { seed: 21, h: 60, r: 2.2 }, game: true },
           { kind: 'redwood', at: [9, -27], model: false, opts: { seed: 22, h: 56, r: 2.0 }, game: true },
-          { kind: 'crates', at: [-10, 4] },
-          { kind: 'crates', at: [9, 6] },
-          { kind: 'lamp', at: [-7, 6], opts: { h: 3.2, light: '#ffe0a0' } },
-          { kind: 'lamp', at: [7, 6], opts: { h: 3.2, light: '#ffe0a0' } },
+          // (on the game's ground the door is in a cutting, its floor 63 to 70 m
+          // under the landing's and its banks 20 m over that: these stand on
+          // the floor in front of it, where the site's own level yard put
+          // them up the banks)
+          { kind: 'crates', at: [-7, 14] },
+          { kind: 'crates', at: [-4, 24] },
+          { kind: 'lamp', at: [-8, 10], opts: { h: 3.2, light: '#ffe0a0' } },
+          { kind: 'lamp', at: [-2, 12], opts: { h: 3.2, light: '#ffe0a0' } },
         ],
       },
       {
         id: 'generator',
         name: 'The shield generator',
-        at: [400, -230],
-        r: 64,
-        flat: { r: 58 },
+        // (on the game's ground: a shelf of the hill north of the bunker, 27 m
+        // under the landing's, 7 m of fall across the whole pad. Where it
+        // was, [400, -230], is a hillside on the game's map, 72 m of fall
+        // across its flat, which dug a pit that deep for the dish to stand in)
+        at: [214, -272],
+        r: 56,
+        flat: { r: 46 },
         about: 'The great dish projecting the deflector shield round the second Death Star overhead, beside the landing platform where the stolen shuttle Tydirium set down.',
         lines: {
           xwing: [['luke', 'The generator. While that was up, nothing could touch the Death Star.'], ['r2', '(An anxious whistle.)']],
@@ -287,19 +325,22 @@ export const SITES = {
           rv: [['jesse', 'Yo, that’s the biggest satellite dish I ever saw.'], ['walt', 'And they guarded it with a dozen men and some walkers. Sloppy.']],
         },
         things: [
-          { kind: 'shieldgen', at: [0, -10], yaw: 0.2, solid: { r: 22 } },
-          { kind: 'pad', at: [-10, 42], opts: { r: 14, color: '#5e6064', light: '#ffd070', shape: 'square', marks: 'rings' } },
-          { kind: 'lambda', at: [-10, 41], yaw: -0.4 },
-          { kind: 'crates', at: [-30, 26] },
-          { kind: 'crates', at: [24, 30] },
-          { kind: 'lamp', at: [4, 30], opts: { h: 8, light: '#ffe0a0' } },
-          { kind: 'lamp', at: [-24, 32], opts: { h: 8, light: '#ffe0a0' } },
+          // (the dish and the platform drawn in to the shelf's width)
+          { kind: 'shieldgen', at: [0, -22], yaw: 0.2, solid: { r: 22 } },
+          { kind: 'pad', at: [-8, 26], opts: { r: 14, color: '#5e6064', light: '#ffd070', shape: 'square', marks: 'rings' } },
+          { kind: 'lambda', at: [-8, 25], yaw: -0.4 },
+          { kind: 'crates', at: [-30, 14] },
+          { kind: 'crates', at: [24, 16] },
+          { kind: 'lamp', at: [8, 14], opts: { h: 8, light: '#ffe0a0' } },
+          { kind: 'lamp', at: [-24, 12], opts: { h: 8, light: '#ffe0a0' } },
         ],
       },
       {
         id: 'scoutcamp',
         name: 'The scout troopers’ camp',
-        at: [60, 250],
+        // (on the game's ground: a bench over the valley, 5 m of fall across
+        // it. Where it was, [60, 250], is a hillside there, 30 m across the same)
+        at: [114, 268],
         r: 26,
         flat: { r: 18 },
         about: 'Where the strike team crept up on two scout troopers by their speeder bikes; Han stepped on a twig, and the chase through the trees began.',
@@ -319,7 +360,7 @@ export const SITES = {
         name: 'The net trap',
         at: [-140, -170],
         r: 20,
-        flat: { r: 10 },
+        flat: { r: 10, h: 0 },
         about: 'A dead animal on a stake, and a net in the branches above. Chewbacca grabbed the bait, and Ewoks came out of the ferns.',
         lines: {
           xwing: [['luke', 'Chewie, don’t! Wait… too late.'], ['r2', '(A smug little whistle.)']],
@@ -331,7 +372,10 @@ export const SITES = {
       {
         id: 'logtrap',
         name: 'The log trap',
-        at: [140, 110],
+        // (on the game's ground: clear of its trenches, 5 m of fall across it.
+        // Where it was, [140, 110], stood among the game's own pieces on a
+        // slope, 15 m across the same)
+        at: [78, 90],
         r: 22,
         flat: { r: 14 },
         about: 'Two logs swung from the trees, and an AT-ST’s head caught between them: the Ewoks’ own way of fighting the Empire’s war machines.',
@@ -350,7 +394,7 @@ export const SITES = {
         name: 'Vader’s pyre',
         at: [-330, -80],
         r: 16,
-        flat: { r: 12 },
+        flat: { r: 12, h: 1 },
         about: 'Where Luke burned his father’s armour, alone in the forest, while the fireworks went up over the village: the end of Darth Vader, and of Anakin Skywalker.',
         lines: {
           xwing: [['luke', 'I burned his armour here. He was Anakin Skywalker again, at the end.'], ['r2', '(A soft, low whistle.)']],
@@ -382,8 +426,8 @@ export const SITES = {
     ],
     scatter: [
       // (Quaternius's ground cover, under the built plants: catalog/quaternius.js)
-      { kind: 'qfern', n: 120, within: [5, 60], scale: [0.7, 1.4], solid: false },
-      { kind: 'qmushroom', n: 30, within: [6, 60], scale: [0.6, 1.3], solid: false },
+      { kind: 'qfern', n: 120, within: [5, 60], scale: [0.7, 1.4], solid: false, shadow: false },
+      { kind: 'qmushroom', n: 30, within: [6, 60], scale: [0.6, 1.3], solid: false, shadow: false },
       // (the stand close set, as a redwood grove is: trunks in every
       // direction, the nearest ring thickest so the clearing you land in
       // reads as one, and the far ones carrying the forest to the hills)
@@ -391,34 +435,41 @@ export const SITES = {
       // in: 60 m out, so the sky and the Death Star show over the trunks
       // from its middle; past the fog's reach, where a tree is a trunk in
       // the mist, the light ones, as many again)
-      { kind: 'redwood', n: 320, within: [60, 280], scale: [0.75, 1.35], opts: { seed: 1, leaf: '#3a4626' } },
+      // (the full trees in two rings, the same stand as one row of 320 laid:
+      // the ring you walk in casts, the ring past 150 m does not)
+      { kind: 'redwood', n: 82, within: [60, 150], scale: [0.75, 1.35], opts: { seed: 1, leaf: '#3a4626' } },
+      { kind: 'redwood', n: 238, within: [150, 280], scale: [0.75, 1.35], shadow: false, opts: { seed: 1, leaf: '#3a4626' } },
       { kind: 'redwood', n: 150, within: [60, 280], scale: [0.6, 1.2], opts: { seed: 2, h: 58, r: 2.0, bark: '#7a4a32', leaf: '#3e4a28' }, game: true },
       { kind: 'redwood', n: 100, within: [60, 200], scale: [0.7, 1.25], opts: { seed: 13, leaf: '#3c4828' }, game: true },
-      { kind: 'redwood', n: 300, within: [280, 640], scale: [0.75, 1.35], opts: { seed: 14, lo: true, leaf: '#3a4626' } },
+      { kind: 'redwood', n: 300, within: [280, 640], scale: [0.75, 1.35], shadow: false, opts: { seed: 14, lo: true, leaf: '#3a4626' } },
       { kind: 'redwood', n: 140, within: [280, 640], scale: [0.6, 1.2], opts: { seed: 15, lo: true, h: 58, r: 2.0, bark: '#7a4a32', leaf: '#3e4a28' }, game: true },
-      { kind: 'redwood', n: 200, within: [600, 1300], scale: [1.0, 1.5], solid: false, opts: { seed: 3, lo: true, leaf: '#3a4626' } },
+      { kind: 'redwood', n: 200, within: [600, 1300], scale: [1.0, 1.5], solid: false, shadow: false, opts: { seed: 3, lo: true, leaf: '#3a4626' } },
       // (the game's level places its own forest: the rows marked `game` are the flight's, so the frame holds its baseline)
       { kind: 'spruce', n: 160, within: [20, 420], scale: [0.7, 1.3], opts: { seed: 4, leaf: '#2f3e26' }, game: true },
-      { kind: 'fern', n: 1100, within: [6, 240], scale: [0.9, 2.1], solid: false, clear: -12, opts: { seed: 5, n: 11, color: '#56592c' } },
+      { kind: 'fern', n: 1100, within: [6, 240], scale: [0.9, 2.1], solid: false, shadow: false, clear: -12, opts: { seed: 5, n: 11, color: '#56592c' } },
       // (the floor near you carpeted, as the film's is: low ferns, close set)
-      { kind: 'fern', n: 1500, within: [4, 90], scale: [0.7, 1.5], solid: false, clear: -14, opts: { seed: 12, n: 7, color: '#5a5e2e' } },
+      { kind: 'fern', n: 1500, within: [4, 90], scale: [0.7, 1.5], solid: false, shadow: false, clear: -14, opts: { seed: 12, n: 7, color: '#5a5e2e' } },
       { kind: 'fern', n: 160, within: [17, 60], scale: [0.9, 1.8], solid: false, clear: -30, opts: { seed: 9, n: 10, color: '#5e6230' }, game: true },
       { kind: 'fern', n: 500, within: [6, 240], scale: [0.6, 1.3], solid: false, clear: -14, opts: { seed: 6, color: '#626436', n: 7, len: 1.0 }, game: true },
-      { kind: 'fern', n: 700, within: [240, 600], scale: [1.0, 2.2], solid: false, clear: -10, opts: { seed: 8, n: 9, color: '#52562c' } },
+      { kind: 'fern', n: 700, within: [240, 600], scale: [1.0, 2.2], solid: false, shadow: false, clear: -10, opts: { seed: 8, n: 9, color: '#52562c' } },
       { kind: 'log', n: 70, within: [20, 560], scale: [0.8, 1.4], solid: false, opts: { seed: 7 }, game: true },
       // (the floor's boulders mossy, as the film's are; scrub and toadstools under the ferns)
       { kind: 'rock', n: 110, within: [14, 560], scale: [0.6, 2.4], opts: { color: '#6e7460', sharp: 0.4, to: 'mossrock' } },
-      { kind: 'stones', n: 320, within: [6, 300], scale: [0.25, 0.7], solid: false, opts: { color: '#6a6e5a', to: 'mossrock' } },
+      { kind: 'stones', n: 320, within: [6, 300], scale: [0.25, 0.7], solid: false, shadow: false, opts: { color: '#6a6e5a', to: 'mossrock' } },
       // (the shrub layer thick, two greens of it, and broad-leaved plants
       // in the fern beds: the floor reads as growth, not dirt with ferns on)
+      // (`shadow: false` on the rows that are knee-high or far: a fern's
+      // shadow is under the fern, and a redwood's 280 m off is past where any
+      // shadow is drawn; left to cast, every one of them was drawn again into
+      // each of the sun's cascades)
       { kind: 'bush', n: 380, within: [10, 420], scale: [0.7, 1.5], solid: false, clear: -8, opts: { seed: 14, s: 1.8, color: '#3e4e2a' } },
       { kind: 'bush', n: 260, within: [8, 300], scale: [0.5, 1.1], solid: false, clear: -10, opts: { seed: 17, s: 1.3, color: '#4c6232' } },
-      { kind: 'plant', n: 320, within: [6, 260], scale: [0.7, 1.5], solid: false, clear: -10, opts: { seed: 18, color: '#44622c', n: 7, len: 1.5 } },
-      { kind: 'fungus', n: 240, within: [6, 200], scale: [0.8, 1.6], solid: false, clear: -12, opts: { seed: 8 } },
+      { kind: 'plant', n: 320, within: [6, 260], scale: [0.7, 1.5], solid: false, shadow: false, clear: -10, opts: { seed: 18, color: '#44622c', n: 7, len: 1.5 } },
+      { kind: 'fungus', n: 240, within: [6, 200], scale: [0.8, 1.6], solid: false, shadow: false, clear: -12, opts: { seed: 8 } },
     ],
     life: [
       // (the game's own: profoggs ambling in the undergrowth by the log trap)
-      { kind: 'profogg', n: 3, at: [140, 112], spread: 26, roam: 20, speed: 0.4, r: 0.2, solid: false },
+      { kind: 'profogg', n: 3, at: [78, 92], spread: 18, roam: 14, speed: 0.4, r: 0.2, solid: false },
       { kind: 'ewok', n: 7, at: V, spread: 6, roam: 6, speed: 0.9, name: 'Ewok', says: ['Yub nub!', 'Ee chee wa maa!', '(It dances round the fire, banging a stick on a helmet.)', '(It looks at you, then at the fire, then back at you. Thoughtfully.)', 'Gunda!'] },
       ...VILLAGE.walks.map((path, i) => ({ kind: 'ewok', n: 1, path, speed: 0.7, pause: 2.5 + i, name: 'Ewok', says: ['(It waves its spear at you from the deck.)', 'Yub yub!', '(A long, suspicious sniff.)'] })),
       { kind: 'c3po', n: 1, at: at(V, [4, -5]), still: true, face: -0.7, name: 'C-3PO', says: ['Oh my! I seem to have become something of a deity here.', '(He tells the Ewoks the whole story of the Rebellion: the Death Star, Cloud City, Han frozen in carbonite. With sound effects.)', 'It’s against my programming to impersonate a deity.', 'Oh dear. I’m afraid you’re to be the guest of honour at the banquet.'] },
@@ -426,22 +477,22 @@ export const SITES = {
       { kind: 'ithorian', n: 1, at: [10, -2], roam: 5, speed: 0.6, name: 'Ithorian Rebel', says: ['(A slow, stereo rumble from both mouths. It sounds like a warning about the trees.)', '(It presses a leaf into your hand. For luck, perhaps.)'] },
       { kind: 'ewok', n: 1, at: [18, -16], roam: 6, speed: 0.8, name: 'Wicket', says: ['Yub nub!', '(He pokes you with his spear, then sniffs your boots.)', '(He offers you half a strange fruit. The bitten half.)'] },
       { kind: 'ewok', n: 3, at: [-140, -164], spread: 5, roam: 6, speed: 0.9, name: 'Ewok hunter', says: ['(It points at the net, very proud of it.)', 'Ee chee wa maa!'] },
-      { kind: 'ewok', n: 2, at: [148, 100], spread: 5, roam: 6, speed: 0.9, name: 'Ewok', says: ['(It mimes a log swinging, and a walker going over.)', 'Yub nub!'] },
+      { kind: 'ewok', n: 2, at: [86, 80], spread: 5, roam: 6, speed: 0.9, name: 'Ewok', says: ['(It mimes a log swinging, and a walker going over.)', 'Yub nub!'] },
       // (Wicket's cousin, who wants the walker at the generator brought down the Ewok way; and a Rebel pilot on the platform's edge, after the shuttle's codes)
-      { kind: 'ewok', id: 'paploo', at: [126, 118], roam: 4, speed: 0.9, name: 'Paploo', quest: 'ewokwar', says: ['(He hefts a stone and points east, growling.)', 'Yub nub!'] },
-      { kind: 'scouttrooper', n: 2, path: [[236, -30], [264, -30], [264, -12], [236, -12]], speed: 1.3, name: 'Scout trooper', says: ['Hey! You there! Freeze!', 'Go for help! Go!', 'Nobody gets in without authorisation.', 'Quiet out here. Too quiet.'] },
-      { kind: 'stormtrooper', n: 1, at: [245, -38], still: true, face: 0, name: 'Stormtrooper', says: ['This area is off limits.', 'Move along.'] },
-      { kind: 'stormtrooper', n: 1, at: [255, -38], still: true, face: 0, name: 'Stormtrooper', says: ['Freeze! Don’t move!', 'There’s nothing to see here.'] },
+      { kind: 'ewok', id: 'paploo', at: [66, 100], roam: 4, speed: 0.9, name: 'Paploo', quest: 'ewokwar', says: ['(He hefts a stone and points east, growling.)', 'Yub nub!'] },
+      { kind: 'scouttrooper', n: 2, path: [[242, -26], [249, -26], [249, -10], [242, -10]], speed: 1.3, name: 'Scout trooper', says: ['Hey! You there! Freeze!', 'Go for help! Go!', 'Nobody gets in without authorisation.', 'Quiet out here. Too quiet.'] },
+      { kind: 'stormtrooper', n: 1, at: [244, -36], still: true, face: 0, name: 'Stormtrooper', says: ['This area is off limits.', 'Move along.'] },
+      { kind: 'stormtrooper', n: 1, at: [253, -36], still: true, face: 0, name: 'Stormtrooper', says: ['Freeze! Don’t move!', 'There’s nothing to see here.'] },
       { kind: 'rebel', n: 3, at: [214, -12], spread: 4, roam: 3, speed: 0.8, name: 'Rebel commando', says: ['Quiet. There’s a scout trooper right over there.', 'We go in on General Solo’s signal.', 'I hope the fleet’s on time.'] },
       { kind: 'rebelpilot', id: 'tydirium', at: [-14, -6], still: true, face: 1.2, name: 'The shuttle’s pilot', quest: 'tydirium', says: ['That code was old. They’ll have changed it by now.'] },
-      { kind: 'scouttrooper', n: 2, at: [60, 250], spread: 4, roam: 5, speed: 0.8, name: 'Scout trooper', says: ['Hey, did you hear something?', 'Stay with the bikes. I’ll check the perimeter.'] },
-      { kind: 'atst', n: 1, path: [[400, -282], [430, -270], [442, -240], [430, -210], [400, -198], [370, -210], [358, -240], [370, -270]], speed: 1.4, r: 1.6, name: 'AT-ST', says: ['(The walker stops, its head turning toward you with a hiss of hydraulics.)', '(Its chin guns track you. Then it stalks on.)'] },
-      { kind: 'scouttrooper', n: 2, path: [[420, -200], [442, -200], [442, -182], [420, -182]], speed: 1.2, name: 'Scout trooper', says: ['The shield must stay up. Lord Vader’s orders.', 'Back to the platform. Now.'] },
+      { kind: 'scouttrooper', n: 2, at: [114, 268], spread: 4, roam: 5, speed: 0.8, name: 'Scout trooper', says: ['Hey, did you hear something?', 'Stay with the bikes. I’ll check the perimeter.'] },
+      { kind: 'atst', n: 1, path: [[214, -328], [238, -318], [248, -294], [238, -270], [214, -260], [190, -270], [180, -294], [190, -318]], speed: 1.4, r: 1.6, name: 'AT-ST', says: ['(The walker stops, its head turning toward you with a hiss of hydraulics.)', '(Its chin guns track you. Then it stalks on.)'] },
+      { kind: 'scouttrooper', n: 2, path: [[224, -258], [238, -258], [238, -244], [224, -244]], speed: 1.2, name: 'Scout trooper', says: ['The shield must stay up. Lord Vader’s orders.', 'Back to the platform. Now.'] },
     ],
     rides: [
       { kind: 'speederbike', at: [-14, 10], yaw: 0.3 },
-      { kind: 'speederbike', at: [66, 244], yaw: 2.4 },
-      { kind: 'speederbike', at: [54, 256], yaw: 2.0 },
+      { kind: 'speederbike', at: [120, 262], yaw: 2.4 },
+      { kind: 'speederbike', at: [108, 274], yaw: 2.0 },
     ],
     flyovers: [
       { kind: 'shuttle', n: 1, metres: 20, alt: 120, speed: 60, every: 70 },
@@ -575,8 +626,12 @@ export const SITES = {
         },
         things: [
           { kind: 'kachirho', at: [0, 0], yaw: 0.15, game: true },
-          { kind: 'fire', at: [14, 38] },
-          { kind: 'crates', at: [-16, 40] },
+          // (on the game's ground the sea comes 40 m further in than the
+          // site's island had it: where these stood, [14, 38] and [-16, 40],
+          // is a metre under the surf. Up the shore now, and clear of the
+          // flight's tree, whose trunk is 24 m at the foot)
+          { kind: 'fire', at: [32, -8] },
+          { kind: 'crates', at: [-26, -6] },
         ],
       },
       {
@@ -657,7 +712,11 @@ export const SITES = {
       {
         id: 'pod',
         name: 'Yoda’s escape pod',
-        at: [-120, -380],
+        // (on the game's ground: a level shelf in the forest behind the
+        // beach, 11.9 m up, 2 m of fall across its pad. Where it was,
+        // [-120, -380], is a hillside on the game's map, 23 m of fall across
+        // the same pad, which the flat cut a notch into)
+        at: [28, -414],
         r: 20,
         flat: { r: 12 },
         about: 'Hidden in the forest, where Chewbacca and Tarfful got Yoda away from the clones. He climbed in and left for Dagobah, and exile.',
@@ -731,7 +790,7 @@ export const SITES = {
     ],
     life: [
       // (the game's own: tachs about Kachirho's roots)
-      { kind: 'tach', n: 4, at: [-120, -12], spread: 20, roam: 14, speed: 0.7, r: 0.5, solid: false },
+      { kind: 'tach', n: 4, at: [-125, -46], spread: 12, roam: 10, speed: 0.7, r: 0.5, solid: false },
       // the line's defenders, standing behind the barricades and facing the
       // water, a few behind each (a group stands in a disc round its `at`, so
       // one group spread along 100 m of line would put some of it in the
@@ -745,9 +804,9 @@ export const SITES = {
       { kind: 'atap', n: 1, path: [[20, 18], [90, 18]], speed: 1.0, r: 2.2, name: 'AT-AP', says: ['(Its heavy cannon swings out toward the water.)'] },
       { kind: 'yoda', n: 1, at: [-58, 8], still: true, face: 1.1, name: 'Yoda', says: ['Go, I will. Good relations with the Wookiees, I have.', 'A great disturbance in the Force, I feel.', 'Into exile I must go. Failed, I have.'] },
       { kind: 'clone', n: 2, at: [-64, 14], spread: 4, roam: 4, speed: 0.8, name: 'Clone trooper', says: ['Sir.', 'Communications are clear, Commander.'] },
-      { kind: 'wookiee', n: 1, at: [-116, -376], still: true, face: 3.5, name: 'Chewbacca', says: ['(Chewbacca throws back his head and roars.)', '(He points at the pod, then at the sky: away.)'] },
+      { kind: 'wookiee', n: 1, at: [32, -410], still: true, face: 3.5, name: 'Chewbacca', says: ['(Chewbacca throws back his head and roars.)', '(He points at the pod, then at the sky: away.)'] },
       { kind: 'wookiee', n: 5, at: [-370, -170], spread: 12, roam: 10, speed: 0.9, name: 'Wookiee', says: ['(A friendly, gargling growl.)', '(It offers you a bowl of something. It is moving.)', '(It ruffles your hair. Hard.)'] },
-      { kind: 'wookiee', n: 4, at: [-136, 14], spread: 6, roam: 6, speed: 1.0, name: 'Wookiee', says: ['(It waves you up the steps to the city.)', '(A long, musical howl, answered from far up the tree.)'] },
+      { kind: 'wookiee', n: 4, at: [-136, -32], spread: 6, roam: 6, speed: 1.0, name: 'Wookiee', says: ['(It waves you up the steps to the city.)', '(A long, musical howl, answered from far up the tree.)'] },
     ],
     rides: [{ kind: 'speederbike', at: [22, -30], yaw: 0.6 }],
     flyovers: [
@@ -842,7 +901,9 @@ export const SITES = {
           cruiser: [['rick', 'Telekinesis, Morty. Ships everywhere could save a fortune on tow trucks.'], ['morty', 'It’s sinking, Rick.']],
           rv: [['jesse', 'Dude parked his spaceship in a swamp. Classic.'], ['walt', 'That’s a very expensive mistake.']],
         },
-        things: [{ kind: 'xwingbog', at: [0, 0], yaw: 2.2, abs: true, y: 0, solid: { r: 5 } }],
+        // (sunk to its canopy, a wing and the nose out of the water, as the
+        // film leaves it: at the prop's own 1.4 m only two cannon tips showed)
+        things: [{ kind: 'xwingbog', at: [0, 0], yaw: 2.2, abs: true, y: 0, solid: { r: 5 }, opts: { sink: 0.7 } }],
         pits: [{ at: [0, 0], r: 18, depth: 2.6 }],
       },
       {
@@ -874,8 +935,8 @@ export const SITES = {
         },
         things: [
           { kind: 'floatrocks', at: [2, -3] },
-          { kind: 'log', at: [-7, 4], yaw: 0.4, opts: { len: 6, r: 0.5, bark: '#4c463a', moss: '#5a6a34' } },
-          { kind: 'log', at: [6, 8], yaw: -0.8, opts: { len: 7, r: 0.55, bark: '#4c463a', moss: '#5a6a34' } },
+          { kind: 'log', at: [-7, 4], yaw: 0.4, opts: { len: 6, r: 0.5, bark: '#4c463a', moss: '#4e5638' } },
+          { kind: 'log', at: [6, 8], yaw: -0.8, opts: { len: 7, r: 0.55, bark: '#4c463a', moss: '#4e5638' } },
           { kind: 'gnarltree', at: [-10, -8], opts: { seed: 43, h: 11 } },
         ],
       },
@@ -919,23 +980,33 @@ export const SITES = {
       // (the game's living world: skettos on the roots and the mud)
       { kind: 'game', model: 'game:objects/livingworld/cavesketto_01/cavesketto_01_sitting_mesh', n: 14, within: [12, 260], scale: [0.8, 1.2], solid: false, shadow: false },
       // (Quaternius's ground cover, under the built plants: catalog/quaternius.js)
-      { kind: 'qfern', n: 100, within: [5, 80], scale: [0.7, 1.4], solid: false },
-      { kind: 'qmushroom', n: 30, within: [6, 80], scale: [0.6, 1.4], solid: false },
+      { kind: 'qfern', n: 100, within: [5, 80], scale: [0.7, 1.4], solid: false, shadow: false },
+      { kind: 'qmushroom', n: 30, within: [6, 80], scale: [0.6, 1.4], solid: false, shadow: false },
       // great cypresses on their roots, mangrove roots standing in the bog
       // (the great trees few and far, shapes in the mist; the gnarled ones
       // close in all round, crowded, as the film's are)
       { kind: 'dagocypress', n: 18, within: [60, 560], scale: [0.7, 1.2], dry: false, sink: 0.6, solid: 1.2 },
       { kind: 'dagoroots', n: 40, within: [10, 420], scale: [0.8, 1.6], dry: false, sink: 0.4, solid: 0.5 },
-      { kind: 'gnarltree', n: 70, within: [18, 320], scale: [0.8, 1.4], dry: false, opts: { seed: 1 } },
-      { kind: 'gnarltree', n: 60, within: [18, 420], scale: [0.7, 1.3], dry: false, opts: { seed: 2, bark: '#55503f', moss: '#5e6450', roots: 6 } },
-      { kind: 'gnarltree', n: 40, within: [420, 900], scale: [1.0, 1.6], dry: false, solid: false, opts: { seed: 3, lo: true } },
-      { kind: 'reeds', n: 700, within: [5, 420], scale: [0.7, 1.6], solid: false, dry: false, clear: -10, opts: { seed: 4, color: '#5a5c44' } },
-      { kind: 'fungus', n: 220, within: [5, 420], scale: [0.8, 2], solid: false, clear: -8, opts: { seed: 5 } },
+      // (each stand in two rings, as dense as the one row was: the ring
+      // round you casts its shadow, the ring past 140 m, in the mist, none)
+      { kind: 'gnarltree', n: 14, within: [18, 140], scale: [0.8, 1.4], dry: false, opts: { seed: 1 } },
+      { kind: 'gnarltree', n: 56, within: [140, 320], scale: [0.8, 1.4], dry: false, shadow: false, opts: { seed: 1 } },
+      { kind: 'gnarltree', n: 7, within: [18, 140], scale: [0.7, 1.3], dry: false, opts: { seed: 2, bark: '#55503f', moss: '#5e6450', roots: 6 } },
+      { kind: 'gnarltree', n: 53, within: [140, 420], scale: [0.7, 1.3], dry: false, shadow: false, opts: { seed: 2, bark: '#55503f', moss: '#5e6450', roots: 6 } },
+      { kind: 'gnarltree', n: 40, within: [420, 900], scale: [1.0, 1.6], dry: false, solid: false, shadow: false, opts: { seed: 3, lo: true } },
+      { kind: 'reeds', n: 700, within: [5, 420], scale: [0.7, 1.6], solid: false, dry: false, shadow: false, clear: -10, opts: { seed: 4, color: '#5a5c44' } },
+      // (the mud near you grown over, as the film's set is: reeds and
+      // toadstools close set round the landing, where the wide rows above
+      // leave three plants to a hundred square metres and the floor read bare)
+      { kind: 'reeds', n: 460, within: [4, 80], scale: [0.6, 1.3], solid: false, dry: false, clear: -14, shadow: false, opts: { seed: 14, color: '#5c5e46' } },
+      { kind: 'fungus', n: 140, within: [4, 70], scale: [0.7, 1.6], solid: false, clear: -14, shadow: false, opts: { seed: 15 } },
+      { kind: 'fungus', n: 220, within: [5, 420], scale: [0.8, 2], solid: false, shadow: false, clear: -8, opts: { seed: 5 } },
       // (the drop's own where the swamp has the same, on mid and up: Kashyyyk's
       // scheffleras for the ferns, the forest's logs and stones; the built
       // ones on low, as before)
-      { kind: 'fern', model: 'game:objects/nature/kashyyyk/_kashyyykbase/_meshscattering/ms_kashyyykbase_schefflerabush_01/ms_kashyyykbase_schefflerabush_xs_01_mesh', n: 200, within: [5, 420], scale: [0.7, 1.4], solid: false, clear: -8, opts: { seed: 6, color: '#474931' } },
-      { kind: 'log', model: 'game:objects/nature/forest/_forestbase/forestbase_logsmall_01/forestbase_logsmall_01_mesh', n: 36, within: [20, 460], scale: [0.7, 1.3], solid: false, dry: false, opts: { seed: 7, bark: '#4c463a', moss: '#5a6a34' } },
+      { kind: 'fern', model: 'game:objects/nature/kashyyyk/_kashyyykbase/_meshscattering/ms_kashyyykbase_schefflerabush_01/ms_kashyyykbase_schefflerabush_xs_01_mesh', n: 200, within: [5, 420], scale: [0.7, 1.4], solid: false, shadow: false, clear: -8, opts: { seed: 6, color: '#474931' } },
+      { kind: 'fern', model: 'game:objects/nature/kashyyyk/_kashyyykbase/_meshscattering/ms_kashyyykbase_schefflerabush_01/ms_kashyyykbase_schefflerabush_xs_01_mesh', n: 220, within: [4, 80], scale: [0.6, 1.2], solid: false, clear: -14, shadow: false, opts: { seed: 16, color: '#474931' } },
+      { kind: 'log', model: 'game:objects/nature/forest/_forestbase/forestbase_logsmall_01/forestbase_logsmall_01_mesh', n: 36, within: [20, 460], scale: [0.7, 1.3], solid: false, dry: false, opts: { seed: 7, bark: '#4c463a', moss: '#4e5638' } },
       { kind: 'rock', model: 'game:objects/nature/forest/_forestbase/forestbase_rocksmall_01/forestbase_rocksmall_01_mesh', n: 40, within: [10, 460], scale: [0.6, 2], opts: { color: '#5a5a48', sharp: 0.3 } },
     ],
     life: [
