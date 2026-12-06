@@ -89,6 +89,8 @@ What has landed here is recorded in [`landed/universe.md`](landed/universe.md), 
 
 Run `node scripts/phone-entry-check.mjs` against the running site to check phone entry and tablet access.
 
+- `node scripts/perf-probe.mjs universeStress` times the map at its busiest, a phase each: packs of hunters and the director’s fights round the ship (`bots`), a hyperspace jump to a wonder (`jump`, `arrive:<id>`), a teleport into the Expanse (`teleport`) and a death with its respawn (`respawn`, `after`). Each phase’s row names its hitches and what the worst frames waited on (shaders linked, pictures uploaded). On a Mac it drives Chrome on Metal, uncapped: the real chip’s frame times.
+
 ## The owner’s rules
 
 - Phones use Classic only, including during QA. Use a supported tablet for flight and touch controls. [Device support decision](../decisions/2026-12-05-phones-stay-on-the-classic-site.md)
