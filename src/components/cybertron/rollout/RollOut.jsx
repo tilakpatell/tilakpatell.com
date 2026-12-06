@@ -12,6 +12,8 @@ import { ROLL, jump, newRun, nextWall, stagesFor, stepRun, transform } from './r
 import { CALL, LEADER, MOTTO } from './lines';
 import { autopilot } from './pilot';
 import { readControls } from './controls';
+import { record } from '../record';
+import { useRecord } from '../useRecord';
 import './rollout.css';
 
 // Roll out: the Transformers highway game, in WebGL only (behind the
@@ -31,21 +33,16 @@ const buzz = (ms) => {
   }
 };
 
-// each side keeps its own records (the Autobots' under the original keys)
-const BEST = { autobot: 'tp-rollout-best', decepticon: 'tp-rollout-best-dcp' };
+// Each side's bests and how far it has reached are Cybertron's record's
+// (../record.js, under the keys they always had): written through its seam,
+// so the page above knows the moment a run sets one.
 const PREFS = 'tp-rollout-prefs';
-const REACHED = { autobot: 'tp-rollout-reached', decepticon: 'tp-rollout-reached-dcp' };
 const LEVELS = Object.keys(ROLL.levels);
 const botsOf = (side) => Object.keys(ROLL.bots).filter((id) => ROLL.bots[id].side === side);
 const SIDE = {
   autobot: { title: 'Roll out', call: (bot) => (bot === 'optimus' ? CALL.optimus : CALL.bumblebee), won: MOTTO.autobot, lost: 'Autobot down.', foes: 'Decepticons', behind: 'Vehicons behind you', Mark: AutobotMark, intro: 'Drive fast as a vehicle, fight as a robot. Transform in time: jump the roadblocks, take the ramps over the broken bridges, and get past Starscream, Shockwave and Megatron. The later you change, the more it pays; shoot a boss while it charges up to stagger it.' },
   decepticon: { title: 'Decepticons, attack', call: () => CALL.decepticon, won: MOTTO.decepticon, lost: 'Decepticon down.', foes: 'Autobots', behind: 'Autobots behind you', Mark: DecepticonMark, intro: 'Run the Autobots off the road and take their capital. Transform in time: jump the roadblocks, take the ramps over the broken bridges, and get past Wheeljack, Ultra Magnus and Optimus Prime at the gates of Iacon. The later you change, the more it pays; shoot a boss while it charges up to stagger it.' },
 };
-const readBest = (side) => {
-  const b = local.get(BEST[side], {});
-  return b && typeof b === 'object' ? b : {};
-};
-const readReached = (side) => Math.min(2, Math.max(0, Number(local.get(REACHED[side], 0)) || 0));
 
 const KEYS = {
   left: ['ArrowLeft', 'a', 'A'],
@@ -90,8 +87,7 @@ function Game({ soft, fail, side }) {
   const setBot = (id) => setPicked((p) => ({ ...p, [ROLL.bots[id].side]: id }));
   const [level, setLevel] = useState(LEVELS.includes(prefs0.level) ? prefs0.level : 'autobot');
   const [startStage, setStartStage] = useState(0);
-  const [reached, setReached] = useState(() => readReached(side));
-  const [best, setBest] = useState(() => readBest(side));
+  const { best, reached } = useRecord().rollout[side];
   const [phase, setPhase] = useState('loading'); // loading | ready | running | paused | won | lost
   const [load, setLoad] = useState({ k: 0, label: 'Starting the renderer' });
   const [ui, setUi] = useState({ shields: 4, maxShields: 4, stage: 0, mode: 'vehicle', boss: null, result: null });
@@ -112,8 +108,6 @@ function Game({ soft, fail, side }) {
   useEffect(() => {
     if (sideRef.current === side) return;
     sideRef.current = side;
-    setBest(readBest(side));
-    setReached(readReached(side));
     setStartStage(0);
     if (phaseRef.current === 'running' || phaseRef.current === 'paused' || phaseRef.current === 'won' || phaseRef.current === 'lost') {
       engineRef.current?.set({ on: false });
@@ -180,12 +174,7 @@ function Game({ soft, fail, side }) {
     (g) => {
       const won = g.status === 'won';
       const prev = best[g.level] ?? 0;
-      const isBest = g.score > prev;
-      if (isBest) {
-        const next = { ...best, [g.level]: g.score };
-        setBest(next);
-        local.set(BEST[g.side], next);
-      }
+      const isBest = record.rolloutBest(g.side, g.level, g.score);
       engineRef.current?.set({ on: false });
       if (won) sayVoiced(LEADER[g.side], MOTTO[g.side]); // the side's word, in its leader's voice
       setUi((u) => ({ ...u, result: { won, score: g.score, isBest, prev, stage: g.stage, kills: g.kills, cubes: g.taken, nears: g.nears, clears: g.clears, stunts: g.stunts, text: endText.current } }));
@@ -306,10 +295,7 @@ function Game({ soft, fail, side }) {
             setUi((u) => ({ ...u, stage: e.index, shields: g.shields }));
             if (g === game.current) {
               say(e.name, 'stage');
-              if (e.index > reached) {
-                setReached(e.index);
-                local.set(REACHED[g.side], e.index);
-              }
+              record.rolloutReached(g.side, e.index);
             }
             break;
           }
@@ -319,7 +305,7 @@ function Game({ soft, fail, side }) {
       g.events.length = 0;
       if (g.mode !== ui.mode) setUi((u) => (u.mode === g.mode ? u : { ...u, mode: g.mode }));
     },
-    [reached, say, ui.mode, unlock],
+    [say, ui.mode, unlock],
   );
   const drainRef = useRef(drain);
   drainRef.current = drain;
