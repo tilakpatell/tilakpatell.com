@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { KEY_ROWS, actsFor, backOut } from './ways';
+import { KEY_ROWS, MENU_TABS, PARTY_PLACES, THINGS, actsFor, backOut, placeIdOf, wayTo } from './ways';
+import { ACHIEVEMENTS } from './achievements';
+import { MELA } from './melaplan';
 
 describe('what Esc backs out of', () => {
   it('goes one step at a time: the sheet, the seat, the hall, the place, then the menu', () => {
@@ -28,7 +30,7 @@ describe('the foot’s prompts', () => {
   });
 
   it('offers a walk and the tour on the island, and each terrace’s own thing first', () => {
-    expect(ids({ mode: 'universe' })).toEqual(['walk', 'next']);
+    expect(ids({ mode: 'universe' })).toEqual(['walk', 'next', 'party']);
     expect(ids({ mode: 'universe', focus: 3 })).toEqual(['prev', 'next']);
     expect(ids({ mode: 'universe', focus: 'talkies' })).toEqual(['walk', 'prev', 'next']);
     expect(ids({ mode: 'universe', focus: 'net' })).toEqual(['pc', 'walk', 'prev', 'next']);
@@ -77,5 +79,68 @@ describe('the foot’s prompts', () => {
   it('stands down while the party at Granby Ct has the screen', () => {
     expect(ids({ mode: 'hero' })).toEqual([]);
     expect(ids({ mode: 'party', walking: true })).toEqual([]);
+  });
+});
+
+describe('the way anywhere, from the menu', () => {
+  it('goes straight there where you already are', () => {
+    expect(wayTo(3, 'universe')).toEqual({ now: 3 });
+    expect(wayTo('talkies', 'universe')).toEqual({ now: 'talkies' });
+    expect(wayTo('party:mela', 'party')).toEqual({ now: 'party:mela' });
+    expect(wayTo('tiffin', 'party')).toEqual({ now: 'tiffin' });
+  });
+
+  it('goes through the portal from the gate, and the gazebo from the party, to the island', () => {
+    expect(wayTo('net', 'gate')).toEqual({ first: 'enter', then: 'net' });
+    expect(wayTo(0, 'party')).toEqual({ first: 'through', then: 0 });
+    expect(wayTo('island', 'party')).toEqual({ first: 'through', then: 'island' });
+  });
+
+  it('goes to the party from the gate or the island, and on to the place asked for', () => {
+    expect(wayTo('party', 'gate')).toEqual({ first: 'party', then: 'party' });
+    expect(wayTo('party:stage', 'universe')).toEqual({ first: 'party', then: 'party:stage' });
+    expect(wayTo('party:walk', 'universe')).toEqual({ first: 'party', then: 'party:walk' });
+  });
+
+  it('goes back to the gate from anywhere but the gate, and nowhere while crossing or during the entry', () => {
+    expect(wayTo('gate', 'gate')).toBeNull();
+    expect(wayTo('gate', 'party')).toEqual({ now: 'gate' });
+    expect(wayTo('gate', 'universe')).toEqual({ now: 'gate' });
+    for (const to of ['gate', 'party', 0, 'hero']) {
+      expect(wayTo(to, 'warp')).toBeNull();
+      expect(wayTo(to, 'hero')).toBeNull();
+    }
+    expect(wayTo('nowhere', 'universe')).toBeNull();
+  });
+});
+
+describe('the menu’s To do', () => {
+  it('has every achievement a visitor can earn, once, each with a way there from every mode', () => {
+    const rows = THINGS.flatMap((g) => g.rows);
+    const mine = ACHIEVEMENTS.filter((a) => !a.his).map((a) => a.id);
+    expect(rows.map((r) => r.id).sort()).toEqual([...mine].sort());
+    for (const r of rows) {
+      expect(r.name).toBeTruthy();
+      expect(r.how).toBeTruthy();
+      for (const mode of ['gate', 'universe', 'party']) if (!(r.to === 'gate' && mode === 'gate')) expect(wayTo(r.to, mode), `${r.id} from ${mode}`).not.toBeNull();
+    }
+  });
+
+  it('is a tab of the menu, and the party’s places go to the mela too', () => {
+    expect(MENU_TABS.map((t) => t.id)).toContain('todo');
+    expect(PARTY_PLACES.map(([id]) => id)).toContain('mela');
+    for (const [, , c] of PARTY_PLACES) expect(c).toMatch(/^#[0-9a-f]{6}$/);
+    // (and a walk there starts at its arch)
+    expect(MELA.start.z).toBeGreaterThan(MELA.z0);
+  });
+});
+
+describe('where your feet are, as a place of the party', () => {
+  it('names the party’s places from the walk’s names, and nothing from the lawn', () => {
+    expect(placeIdOf('The giant wheel')).toBe('mela');
+    expect(placeIdOf('The kitchen')).toBe('house');
+    expect(placeIdOf('The dance floor')).toBe('floor');
+    expect(placeIdOf('The lawn')).toBeNull();
+    for (const id of new Set(['floor', 'stage', 'pool', 'food', 'gazebo', 'balcony', 'gate', 'mela', 'house'])) expect(PARTY_PLACES.map(([p]) => p)).toContain(id);
   });
 });

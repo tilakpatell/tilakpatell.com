@@ -2,23 +2,31 @@ import { Link } from 'react-router-dom';
 import { PauseMenu } from '../../runtime/hud';
 import ModelCredits from '../ModelCredits';
 import { ACHIEVEMENTS } from './achievements';
-import { KEY_ROWS, MENU_TABS } from './ways';
+import { KEY_ROWS, MENU_TABS, PARTY_PLACES, THINGS, wayTo } from './ways';
 
 // The world's menu, behind Esc: the HUD kit's pause menu, as the universe
 // wears it (the chip in the corner while it's shut, the tabs over one panel
 // open), in this world's red and gold (./dickansh.css, by its dress). Its
-// tabs: the places (the island's every stop, and the way back to the
-// gateway), the achievements, the keys, and the ways out to the rest of the
-// site. Everything in it is handed in: the page keeps the state.
+// tabs: the places (the island's every stop, the gateway, and the party at
+// Granby Ct with its every place, the mela down the street among them), the
+// things to do (every achievement a visitor can earn, by where, each with
+// its way there), the achievements, the keys, and the ways out to the rest
+// of the site. Every place and every game is a press away from wherever you
+// are: ./ways.js's wayTo says how (through the portal, through the gazebo,
+// or to the party first), and the page takes you. It opens over the party
+// too, from the party's rail (its chip stands down there: the party's
+// corners are the rail's). Everything in it is handed in: the page keeps
+// the state.
 //
-//   <WorldMenu open tab onTab onOpen onClose enabled mode focus exhibits places tribute earned tally label onPlace />
-//   onPlace(to): 'island', 'gate', 'party' (Dickansh's 16th at Granby Ct), 'doc', 'friends', a terrace's name or an exhibit's index
+//   <WorldMenu open tab onTab onOpen onClose enabled chip mode focus exhibits places tribute earned tally label onPlace />
+//   onPlace(to): any of ./ways.js's wayTo targets
 
-export default function WorldMenu({ open, tab, onTab, onOpen, onClose, enabled = true, mode, focus, exhibits, places, tribute = false, earned, tally, label, onPlace }) {
+export default function WorldMenu({ open, tab, onTab, onOpen, onClose, enabled = true, chip = enabled, mode, focus, exhibits, places, tribute = false, earned, tally, label, onPlace }) {
   const there = mode === 'universe';
+  const can = (to) => Boolean(wayTo(to, mode));
   const stop = (to, name, sub) => (
     <li key={String(to)}>
-      <button type="button" className="dk-menu-stop" aria-current={focus === to || (to === 'island' && focus === -1) ? 'true' : undefined} disabled={!there} onClick={() => onPlace(to)}>
+      <button type="button" className="dk-menu-stop" aria-current={there && (focus === to || (to === 'island' && focus === -1)) ? 'true' : undefined} disabled={!can(to)} onClick={() => onPlace(to)}>
         <strong>{name}</strong>
         {sub && <small>{sub}</small>}
       </button>
@@ -31,19 +39,41 @@ export default function WorldMenu({ open, tab, onTab, onOpen, onClose, enabled =
           <h3 id="dk-menu-island" className="dk-menu-h">
             The island
           </h3>
-          {!there && <p className="dk-menu-note">Through the portal first: the island is on the other side.</p>}
+          {!there && <p className="dk-menu-note">{mode === 'party' ? 'Through the gazebo: a stop here takes you over to it.' : 'Through the portal: a stop here takes you over to it.'}</p>}
           <ul className="dk-menu-list">
             {stop('island', 'The whole island', 'Circle it from above')}
             {stop('doc', 'The list', 'As written. Its lines lead to their exhibits')}
             {Object.entries(places).map(([id, p]) => stop(id, p.name, id === 'talkies' ? 'Walk in, take a seat, put a video on' : id === 'net' ? 'One computer, ₹20 an hour' : 'Under the island’s rim'))}
             {tribute && stop('friends', 'Why you’re here', 'The wall over the island')}
           </ul>
-          <button type="button" className="dk-menu-way" disabled={!there} onClick={() => onPlace('gate')}>
+          <button type="button" className="dk-menu-way" disabled={!can('gate')} onClick={() => onPlace('gate')}>
             Back to the gateway
           </button>
-          <button type="button" className="dk-menu-way" onClick={() => onPlace('party')}>
-            The party at Granby Ct
+          <button type="button" className="dk-menu-way" disabled={!can('hero')} onClick={() => onPlace('hero')}>
+            The hero’s entry
           </button>
+        </section>
+        <section aria-labelledby="dk-menu-party">
+          <h3 id="dk-menu-party" className="dk-menu-h">
+            The party at Granby Ct
+          </h3>
+          {mode !== 'party' && <p className="dk-menu-note">Dickansh’s 16th: a place here takes you to the party, and on to it.</p>}
+          <ul className="dk-menu-list dk-menu-party">
+            {stop('party', 'The whole party', 'From over the gate')}
+            {stop('party:walk', 'On foot', 'Walk it yourself, the house too')}
+            {PARTY_PLACES.map(([id, name, c]) => (
+              <li key={id} style={{ '--c': c }}>
+                <button type="button" className="dk-menu-stop" disabled={!can(`party:${id}`)} onClick={() => onPlace(`party:${id}`)}>
+                  <strong>
+                    <span className="dk-menu-dot" aria-hidden="true" />
+                    {name}
+                  </strong>
+                  {id === 'mela' && <small>The fair at the end of the street</small>}
+                </button>
+              </li>
+            ))}
+            {stop('tiffin', 'The Tiffin House', 'Eat there, or cook a day in its kitchen')}
+          </ul>
         </section>
         <section aria-labelledby="dk-menu-exhibits">
           <h3 id="dk-menu-exhibits" className="dk-menu-h">
@@ -51,6 +81,34 @@ export default function WorldMenu({ open, tab, onTab, onOpen, onClose, enabled =
           </h3>
           <ul className="dk-menu-list">{exhibits.map((ex, i) => stop(i, ex.title, `${label(i)} · ${ex.wing}`))}</ul>
         </section>
+      </div>
+    ),
+    todo: (
+      <div className="dk-menu-cols">
+        {THINGS.map((group) => (
+          <section key={group.where} aria-label={group.where}>
+            <h3 className="dk-menu-h">{group.where}</h3>
+            <ul className="dk-todo">
+              {group.rows.map((r) => {
+                const got = earned.includes(r.id);
+                return (
+                  <li key={r.id} className="dk-todo-row" data-got={got ? '' : undefined}>
+                    <span className="dk-earned-mark" aria-hidden="true">
+                      {got ? '★' : '☆'}
+                    </span>
+                    <span className="dk-todo-words">
+                      <strong>{r.name}</strong>
+                      <small>{got ? 'Done.' : r.how}</small>
+                    </span>
+                    <button type="button" className="dk-todo-go" disabled={!can(r.to)} aria-label={`Go: ${r.name}`} onClick={() => onPlace(r.to)}>
+                      Go
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
       </div>
     ),
     earned: (
@@ -126,10 +184,10 @@ export default function WorldMenu({ open, tab, onTab, onOpen, onClose, enabled =
       onOpen={onOpen}
       onClose={onClose}
       enabled={enabled}
-      chip={enabled}
+      chip={chip}
       dress="dk"
       className="dk-menu"
-      resume="Back to the museum"
+      resume={mode === 'party' ? 'Back to the party' : 'Back to the museum'}
       head={
         <div className="dk-menu-head">
           <p className="dk-eyebrow">Dickansh &amp; Deekbeggers Universe</p>
@@ -138,7 +196,7 @@ export default function WorldMenu({ open, tab, onTab, onOpen, onClose, enabled =
           </p>
         </div>
       }
-      foot={<span className="dk-menu-foot">1–4 change tab · Esc back to the museum</span>}
+      foot={<span className="dk-menu-foot">1–5 change tab · Esc {mode === 'party' ? 'back to the party' : 'back to the museum'}</span>}
     >
       {body[tab] ?? body.places}
     </PauseMenu>

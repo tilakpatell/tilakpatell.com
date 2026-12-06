@@ -10,7 +10,10 @@
 // 'crash' for the computer falling over) and at the Tiffin House on the
 // court (./tiffin/run.js: 'tiffin' for a meal eaten and paid for, 'cook'
 // for a day worked in its kitchen, 'dosa' for a day graded S or A, 'owner'
-// for the last rank)
+// for the last rank; 'entry' for
+// the hero's entry watched through, 'granby' for getting there, 'afoot' for
+// walking it, 'rounds' for every one of its places, 'mass' for the mass
+// meter filled: ./mass.js, and 'mela' for the fair down the street)
 
 export const EARNED = 'tp-dickansh-earned';
 
@@ -29,6 +32,12 @@ export const ACHIEVEMENTS = [
   { id: 'cook', name: 'Apron on', how: 'Work a whole day in the Tiffin House kitchen.' },
   { id: 'dosa', name: 'Tawa master', how: 'Work a day at the Tiffin House and earn an S or an A.' },
   { id: 'owner', name: 'Muppasani’s own', how: 'Rise to Owner of the Tiffin House.' },
+  { id: 'entry', name: 'Mass entry', how: 'Watch the hero’s entry through to his throne.' },
+  { id: 'granby', name: 'On the guest list', how: 'Get to the party at Granby Ct.' },
+  { id: 'afoot', name: 'Working the room', how: 'Walk round the party on foot.' },
+  { id: 'rounds', name: 'Everywhere at once', how: 'Go to every place at the party.' },
+  { id: 'mass', name: 'Full mass', how: 'Fill the party’s mass meter by setting things off.' },
+  { id: 'mela', name: 'Round and round', how: 'Find the mela at the end of the street.' },
   { id: 'chopped', name: 'Not looking super chopped', how: 'His to earn.', his: true },
   { id: 'cruise', name: 'Finally coming on a double cruise with friends', how: 'His to earn.', his: true },
 ];

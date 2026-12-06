@@ -531,7 +531,8 @@ export const WALK = {
       to: GAZEBO_AT.top,
     },
   ],
-  bounds: { x0: -72, x1: 72, z0: -66, z1: 168 },
+  // (out to the mela’s far wall, past the end of the street’s houses: ./melaplan.js)
+  bounds: { x0: -72, x1: 72, z0: -66, z1: 250 },
 };
 
 const inBox = ([x0, x1, z0, z1], x, z) => x >= x0 && x <= x1 && z >= z0 && z <= z1;

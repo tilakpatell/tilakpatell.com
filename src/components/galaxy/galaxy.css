@@ -117,6 +117,9 @@
 .galaxy-jumpbtn ~ .universe-hint { display: none; }
 @media (max-width: 767px) {
   .galaxy-jumpbtn { left: auto; right: 12px; top: calc(var(--nav-h) + 12px); bottom: auto; translate: none; }
+  /* (with the way home's pill centred along the top, runtime/hud/flight/quiet.css's .fc-home-touch, 44 px tall: the jump's
+     button a row under it, so the two never meet at 360 or 390 wide; scripts/galaxy-phone-chips-check.mjs) */
+  .galaxy-page:has(.fc-home-touch) .galaxy-jumpbtn { top: calc(var(--nav-h) + var(--hud-pad, 12px) + env(safe-area-inset-top, 0px) + 44px + 8px); }
 }
 
 /* the galaxy map's button, over the map's top left */
@@ -663,7 +666,12 @@
 }
 .galaxy-land:hover { background: rgb(14 30 60 / 0.85); }
 @keyframes galaxy-land-in { from { opacity: 0; translate: var(--galaxy-mid, calc(-50% - (var(--panel-w) + 24px) / 2)) 8px; } }
-@media (max-width: 760px) { .galaxy-land { translate: -50% 0; bottom: calc(var(--sheet-h) + 70px); } }
+/* (a phone: flying, over the compass, not on it: runtime/hud/flight/flight.css puts it 66 px over the sheet and 76 px tall;
+   named by the flying map, not the compass, as the flight parts are the kit's: runtime/hud/flight/tints.test.js) */
+@media (max-width: 760px) {
+  .galaxy-land { translate: -50% 0; bottom: calc(var(--sheet-h) + 70px); }
+  .galaxy-page:has(.galaxy-map[data-ship]) .galaxy-land { bottom: calc(var(--sheet-h) + 66px + 76px + 12px); }
+}
 
 /* going down: the air glowing round the ship, white-hot, then the ground's */
 .galaxy-entry {

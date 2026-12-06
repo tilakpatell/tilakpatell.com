@@ -144,7 +144,7 @@ export function generatedSpecOf(row, family) {
   const moon = String(row.id).split(':').length === 5;
   const fog = { near: Math.round(1500 - 900 * v.sky.haze), far: Math.round(21000 - 9000 * v.sky.haze) };
   const extra = { kind: moon ? 'moon' : 'planet', parent: row.parent ?? null, buildable: false };
-  const varied = { character: v.character, sky: v.sky, weather: v.weather, flora: v.flora, fauna: v.fauna, exotic: v.exotic };
+  const varied = { character: v.character, sky: v.sky, weather: v.weather, flora: v.flora, fauna: v.fauna, exotic: v.exotic, settled: v.settled };
   const common = { id: row.id, name: row.name, seed, type: family };
   if (!v.character) {
     // a gas giant: a plane cloud deck as it always was, in its own colours

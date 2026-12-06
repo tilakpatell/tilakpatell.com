@@ -14,7 +14,8 @@
 //   strobe, the flashes dimmed), ready, dispose }
 // `beat`: the music's clock (./beatclock.js clockAt): the floor, the crowd,
 // the hero, the beams and the rave (./herorave.js) all move on it
-// `fire`: 'confetti', 'glitter', 'fireworks', 'boom', 'poppers', 'flashmob'
+// `fire`: 'confetti', 'glitter', 'fireworks', 'boom', 'poppers', 'flashmob',
+//   'rockets' (bursts high over the lawn, and over the mela: ./granbymela.js)
 
 import * as THREE from 'three';
 import { ARCH_SWAG, PARTY_VIEW } from './hero';
@@ -37,6 +38,7 @@ import { THRONE, buildThrone } from './herothrone';
 import { buildRave } from './herorave';
 import { buildElephants } from './heroelephants';
 import { buildDesi } from './herodesi';
+import { buildMela } from './granbymela';
 import { BPM } from './hero';
 
 export const FLOOR = { x: 0, z: 8, w: 18, d: 16 };
@@ -421,6 +423,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   // the decorated elephants that walk in beside him, and the festival's dressing (his cut-out, the bulls, the torans, the lanterns)
   const elephants = move(buildElephants(scene, { detail, fx: fxOf }));
   const desi = move(buildDesi(kit, scene, { detail, fx: fxOf }));
+  const mela = move(buildMela(kit, scene, { detail, fx: fxOf })); // (the fair at the end of the street: ./granbymela.js)
   const fountains = [];
   for (let z = CARPET_END + 0.5; z < GATE_Z - 1; z += 3) for (const s of [-1, 1]) fountains.push([s * 2.4, 0.1, z]);
   for (const [x, z] of [[-9.6, 0], [9.6, 0], [-9.6, 16.2], [9.6, 16.2], [-10.6, -6.5], [10.6, -6.5], [-10.6, -19.5], [10.6, -19.5]]) fountains.push([x, 0.1, z]);
@@ -443,6 +446,8 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   fxOf(makeFx({ count: n(1800), kind: 'fireworks', shape: 'sparkle', size: 0.5, from: () => [0, 16, MANSION.front - 12], color: () => 0xffffff, additive: true, box: [36, 16, 14], life: 2.8, rate: 9, groups: 6, glow: 2.2, seed: 11 }));
   const glitter = fxOf(makeFx({ count: n(1200), kind: 'burst', shape: 'sparkle', size: 0.28, from: () => [DAIS.x, 1.6, DAIS.z], color: (i) => (i % 2 ? 0xffd86a : 0xe0e8ff), dir: [0, 1, 0], additive: true, rate: 11, life: 4.5, glow: 2.5, seed: 12 }));
   const poppers = [0, 1, 2].map((k) => fxOf(makeFx({ count: n(400), kind: 'burst', shape: 'confetti', size: 0.2, from: () => [0, 0, 0], color: (i) => pick(CONFETTI, i + k * 2), dir: [0, 1, 0.2], rate: 9, life: 3.5, seed: 13 + k })));
+  // (the rockets the rail sets off: over the lawn here, and over the mela too)
+  const rockets = [0, 1, 2].map((k) => fxOf(makeFx({ count: n(300), kind: 'burst', shape: 'sparkle', size: 0.55, from: () => [0, 0, 0], color: (i) => pick(CONFETTI, i + k), dir: [0, 0.15, 0], additive: true, rate: 11, life: 3, glow: 2.4, seed: 44 + k })));
   const blast = fxOf(makeFx({ count: n(1000), kind: 'burst', shape: 'glow', size: 1.1, from: () => [0, 0, 0], color: (i) => (i % 3 ? 0xff7a1e : 0xffd23a), dir: [0, 1, 0], additive: true, rate: 12, life: 1.8, glow: 3, seed: 16 }));
   fxOf(makeFx({ count: n(80), kind: 'rise', shape: 'glow', size: 0.5, from: () => [food.tawa.x, food.tawa.y, food.tawa.z], color: () => 0x8a8a8a, box: [0.4, 2.2, 0.4], rate: 0.8, glow: 0.4, seed: 17 }));
   fxOf(makeFx({ count: n(30), kind: 'rise', shape: 'glow', size: 0.32, from: () => [food.urn.x, food.urn.y, food.urn.z], color: () => 0x9a9a9a, box: [0.15, 1.2, 0.15], rate: 0.6, glow: 0.3, seed: 18 }));
@@ -500,6 +505,12 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       shock.position.set(x, 0.3, z);
       shock.userData.at = at;
     } else if (what === 'flashmob') mob = 12;
+    else if (what === 'rockets')
+      rockets.forEach((r, k) => {
+        r.points.position.set((Math.random() - 0.5) * 60, 26 + Math.random() * 10, 8 + (Math.random() - 0.5) * 40);
+        r.fire(at + k * 0.5);
+      });
+    mela.fire(what, at);
   };
 
   const head = new THREE.Vector3();
@@ -677,6 +688,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       food: { target: new THREE.Vector3(-30.5, 1.6, 25), dist: 8.5, yaw: Math.PI / 2 - 0.3, pitch: 0.2 },
       romance: { target: new THREE.Vector3(proposal.at.x, 2.4, proposal.at.z), dist: 16, yaw: 0.2, pitch: 0.18 },
       rain: { target: new THREE.Vector3(-36, 2.4, -22), dist: 20, yaw: 1.0, pitch: 0.22 },
+      mela: mela.spot,
     },
     tiffin,
     portal: mansion.portal,
@@ -709,6 +721,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       rave.dispose();
       elephants.dispose();
       desi.dispose();
+      mela.dispose();
       kit.dispose();
       scene.traverse((o) => {
         if (o.isInstancedMesh) o.dispose();

@@ -175,7 +175,9 @@ describe('the walk round Granby Ct', () => {
 
   it('stops at the edge of the world', () => {
     expect(blocked(80, 0, 0)).toBe(true);
-    expect(blocked(0, 200, 0)).toBe(true);
+    expect(blocked(0, 260, 0)).toBe(true);
+    // (the street runs on to the mela before it stops: ./melaplan.js)
+    expect(blocked(0, 200, 0)).toBe(false);
   });
 
   it('cuts a wall round its openings', () => {

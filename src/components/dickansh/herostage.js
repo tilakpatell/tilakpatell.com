@@ -147,6 +147,9 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     } else Object.assign(goal, { yaw: angleTo(cam.yaw, s.yaw), pitch: s.pitch, dist: s.dist });
     goal.target.copy(s.target);
   };
+  // (a place, or a walk, asked for while the venue was still being built: gone to once it's up)
+  let wanted = null;
+  const WALK_WANTED = ' walk';
   const toParty = () => {
     entering = false;
     clock = ENTRY;
@@ -155,6 +158,10 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       Object.assign(cam, { yaw: s.yaw, pitch: s.pitch, dist: s.dist });
       cam.target.copy(s.target);
       setGoal(s);
+      const want = wanted;
+      wanted = null;
+      if (want === WALK_WANTED) queueMicrotask(() => stage.walk(true));
+      else if (want) setGoal(venue.spots[want]);
     }
     onMode('party');
   };
@@ -181,6 +188,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       warp = null;
       told = '';
       held = !skip && clip;
+      wanted = null;
       build();
       if (skip) {
         entering = false;
@@ -346,6 +354,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       tell({ type: 'mode', mode: 'warp' });
     },
     go(name) {
+      if (on && !venue && !entering && !warp) wanted = name;
       if (!venue || entering || warp) return;
       stage.walk(false);
       setGoal(venue.spots[name]);
@@ -424,6 +433,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
         }
         return Promise.resolve(false);
       }
+      if (on && !venue && !entering && !warp) wanted = WALK_WANTED;
       if (!venue || entering || warp) return Promise.resolve(false);
       walkerLoading ??= Promise.all([import('./granbywalk'), import('./partywalk')]).then(([g, p]) => {
         if (gone || !venue) return null;
