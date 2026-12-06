@@ -3,7 +3,7 @@ import book from '../../../data/bf2017/physics/soldier.json';
 import { createPhysics } from '../../../lib/physics/world';
 import { GRAVITY } from '../../../lib/physics/soldier';
 import { createPlayerBody, walkIntent } from './playerBody';
-import { WALK, walker } from './walker';
+import { CRUST, WALK, walker } from './walker';
 
 const row = book.rows[book.default];
 const STEP = 1 / 60;
@@ -167,6 +167,22 @@ describe('createPlayerBody', () => {
     const before = p.world.bodies.len();
     body.dispose();
     expect(p.world.bodies.len()).toBe(before - 2); // (the body and its wading floor)
+    p.dispose();
+  });
+
+  it('stands on lava’s skin where the land dips under it, as the walker does', async () => {
+    // (a lake's bed 3 m under lava at 0: the body walked the bed, under the glowing plane)
+    const p = await createPhysics({ gravity: -GRAVITY });
+    p.add({ type: 'fixed', position: [0, -3.5, 0], group: 'floor', colliders: [{ shape: 'cuboid', args: [50, 0.5, 50] }] });
+    const lava = { ...flat, heightAt: () => -3, crust: 0 };
+    const st = walker(0, 0, 0.5, 0);
+    const body = createPlayerBody({ physics: p, state: st, row, world: lava });
+    run(body, still, 1);
+    expect(st.y).toBeCloseTo(-CRUST, 1);
+    expect(st.wading).toBe(0);
+    run(body, forward(), 0.5);
+    expect(st.y).toBeCloseTo(-CRUST, 1);
+    body.dispose();
     p.dispose();
   });
 

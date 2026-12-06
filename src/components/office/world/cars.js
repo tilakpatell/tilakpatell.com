@@ -9,6 +9,8 @@
 // makeCars() → { car(kind, colour) → Group (on y = 0, nose to +z), dispose() }
 
 import * as THREE from 'three';
+import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { carCabin } from './carCabin';
 
 // side profiles, [z (nose at +), y] from the tail round over the top to the nose,
 // and the car's numbers: length, width, wheelbase, wheel radius, the glass's corners
@@ -142,7 +144,7 @@ export function makeCars() {
     return mats.get(c);
   };
   const M = {
-    glass: keep(new THREE.MeshStandardMaterial({ color: 0x1a2129, roughness: 0.05, metalness: 0.8, envMapIntensity: 1.4, side: THREE.DoubleSide })),
+    glass: keep(new THREE.MeshStandardMaterial({ color: 0x374752, roughness: 0.18, metalness: 0.34, envMapIntensity: 1.1 })),
     tyre: keep(new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.9 })),
     hub: keep(new THREE.MeshStandardMaterial({ color: 0xbfc3c7, roughness: 0.28, metalness: 0.9 })),
     trim: keep(new THREE.MeshStandardMaterial({ color: 0x1b1c1f, roughness: 0.55 })),
@@ -160,17 +162,20 @@ export function makeCars() {
     const s = new THREE.Shape();
     // the outline, with the wheel arches cut up into the bottom edge
     const [first, ...rest] = k.body;
+    const [rear, , , front] = k.glass;
     s.moveTo(first[0], first[1]);
-    for (const [z, y] of rest) s.lineTo(z, y);
+    for (const [z, y] of rest) if (z < rear[0]) s.lineTo(z, Math.min(y, rear[1]));
+    s.lineTo(...rear);
+    s.lineTo(...front);
+    for (const [z, y] of rest) if (z > front[0]) s.lineTo(z, Math.min(y, front[1]));
     const archR = k.wheel + 0.07;
-    const front = k.base / 2;
-    const rear = -k.base / 2;
+    const axle = k.base / 2;
     const bottom = k.body[0][1];
     // along the bottom, nose to tail, round each arch
-    s.lineTo(front + archR, bottom);
-    s.absarc(front, k.wheel, archR, 0, Math.PI, false);
-    s.lineTo(rear + archR, bottom);
-    s.absarc(rear, k.wheel, archR, 0, Math.PI, false);
+    s.lineTo(axle + archR, bottom);
+    s.absarc(axle, k.wheel, archR, 0, Math.PI, false);
+    s.lineTo(-axle + archR, bottom);
+    s.absarc(-axle, k.wheel, archR, 0, Math.PI, false);
     s.lineTo(first[0], first[1]);
     const depth = k.wide - 0.12;
     const geo = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: 0.06, bevelSize: 0.05, bevelSegments: 3, curveSegments: 10 });
@@ -178,52 +183,20 @@ export function makeCars() {
     // it, nose to +z (the extrusion's depth becomes the width, centred)
     geo.rotateY(-Math.PI / 2);
     geo.translate(depth / 2, 0, 0);
-    geo.computeVertexNormals();
-    // the glass: the side windows, a little proud of the body, and the
-    // windscreen and back window across the top
-    const [g0, g1, g2, g3] = k.glass;
-    const side = new THREE.Shape();
-    side.moveTo(g0[0] + 0.05, g0[1] + 0.03);
-    side.lineTo(g1[0] + 0.07, g1[1] - 0.03);
-    side.lineTo(g2[0] - 0.05, g2[1] - 0.03);
-    side.lineTo(g3[0] - 0.08, g3[1] + 0.03);
-    side.closePath();
-    const sideGeo = new THREE.ShapeGeometry(side);
-    sideGeo.rotateY(-Math.PI / 2); // (facing -x)
-    const glassParts = [];
-    for (const sx of [-1, 1]) {
-      const g = sideGeo.clone();
-      if (sx > 0) g.scale(-1, 1, 1); // (the glass is two-sided)
-      g.translate(sx * (k.wide / 2 + 0.004), 0, 0);
-      glassParts.push(g);
-    }
-    // a strip of glass along the profile from a to b, w across, stood off
-    // the body's skin (its rounded edge puts that 5 cm outside the outline)
-    const strip = (a, b, w) => {
-      const dz = b[0] - a[0];
-      const dy = b[1] - a[1];
-      const l = Math.hypot(dz, dy);
-      let nz = dy / l;
-      let ny = -dz / l;
-      if (ny < 0) [nz, ny] = [-nz, -ny];
-      const o = 0.062;
-      const A = [a[0] + nz * o, a[1] + ny * o];
-      const B = [b[0] + nz * o, b[1] + ny * o];
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute([-w / 2, A[1], A[0], w / 2, A[1], A[0], w / 2, B[1], B[0], -w / 2, A[1], A[0], w / 2, B[1], B[0], -w / 2, B[1], B[0]], 3));
-      g.computeVertexNormals();
-      return g;
-    };
-    glassParts.push(strip(g3, g2, k.wide * 0.84), strip(g0, g1, k.wide * 0.82));
-    const glass = mergeFlat(glassParts);
-    for (const g of [sideGeo, ...glassParts]) g.dispose();
-    const out = { body: keep(geo), glass: keep(glass), k };
+    toCreasedNormals(geo, Math.PI / 5);
+    const cabin = carCabin(k);
+    const body = mergeFlat([geo, ...cabin.paint]);
+    const glass = mergeFlat(cabin.glass);
+    for (const g of [geo, ...cabin.paint, ...cabin.glass]) g.dispose();
+    const out = { body: keep(body), glass: keep(glass), k };
     bodies.set(kind, out);
     return out;
   };
   const shared = {
-    tyre: keep(new THREE.CylinderGeometry(1, 1, 1, 22).rotateZ(Math.PI / 2)),
-    hub: keep(new THREE.CylinderGeometry(1, 1, 1, 18).rotateZ(Math.PI / 2)),
+    tyre: keep(new THREE.LatheGeometry([[0.57, -0.5], [0.88, -0.49], [1, -0.28], [1, 0.28], [0.88, 0.49], [0.57, 0.5]].map(([r, y]) => new THREE.Vector2(r, y)), 20).rotateZ(Math.PI / 2)),
+    hub: keep(wheelFace()),
+    mirror: keep(new THREE.SphereGeometry(0.5, 12, 8)),
+    bird: keep(hoodBird()),
     box: keep(new THREE.BoxGeometry(1, 1, 1)),
   };
   const part = (geo, mat, [x, y, z], [sx, sy, sz] = [1, 1, 1], parent) => {
@@ -250,9 +223,9 @@ export function makeCars() {
       for (const sx of [-1, 1]) {
         const at = [sx * (halfW - 0.13), k.wheel, (sz * k.base) / 2];
         part(shared.tyre, M.tyre, at, [0.21, k.wheel, k.wheel], g);
-        part(shared.hub, M.hub, [at[0] + sx * 0.1, at[1], at[2]], [0.02, k.wheel * 0.62, k.wheel * 0.62], g).castShadow = false;
+        part(shared.hub, M.hub, [at[0] + sx * 0.097, at[1], at[2]], [sx * 0.03, k.wheel * 0.66, k.wheel * 0.66], g).castShadow = false;
       }
-      part(shared.box, M.arch, [0, k.wheel + 0.02, (sz * k.base) / 2], [k.wide - 0.48, (k.wheel + 0.07) * 1.6, (k.wheel + 0.07) * 1.9], g).castShadow = false;
+      part(shared.box, M.arch, [0, k.wheel * 1.35, (sz * k.base) / 2], [k.wide - 0.48, k.wheel * 0.98, k.wheel * 1.9], g).castShadow = false;
     }
     // nose and tail: bumpers, lights, the grille, plates
     const nose = k.body[k.body.length - 1][0];
@@ -271,7 +244,7 @@ export function makeCars() {
     part(shared.box, M.plate, [0, lowY + 0.24, tail - 0.075], [0.3, 0.15, 0.01], g).castShadow = false;
     // mirrors, at the front of the side windows
     const [, , , g3] = k.glass;
-    for (const sx of [-1, 1]) part(shared.box, paint, [sx * (halfW + 0.06), g3[1] + 0.06, g3[0] - 0.12], [0.12, 0.1, 0.16], g);
+    for (const sx of [-1, 1]) part(shared.mirror, paint, [sx * (halfW + 0.045), g3[1] + 0.05, g3[0] - 0.12], [0.2, 0.13, 0.23], g);
     // the door's shut line and a handle each side
     for (const sx of [-1, 1]) {
       part(shared.box, M.trim, [sx * (halfW + 0.006), (lowY + g3[1]) / 2 + 0.05, (g3[0] + k.glass[1][0]) / 2 + 0.1], [0.004, g3[1] - lowY - 0.1, 0.006], g).castShadow = false;
@@ -281,7 +254,7 @@ export function makeCars() {
       // the screaming chicken, gold on the bonnet, and the spoiler on the boot
       // (on the bonnet's slope, from the windscreen's foot to the nose)
       const [h0, h1] = [k.body[k.body.length - 4], k.body[k.body.length - 3]];
-      const bird = part(shared.box, M.gold, [0, (h0[1] + h1[1]) / 2 + 0.056, (h0[0] + h1[0]) / 2], [0.95, 0.008, 0.62], g);
+      const bird = part(shared.bird, M.gold, [0, (h0[1] + h1[1]) / 2 + 0.055, (h0[0] + h1[0]) / 2], [1, 1, 1], g);
       bird.rotation.x = Math.atan2(h0[1] - h1[1], h1[0] - h0[0]);
       bird.castShadow = false;
       part(shared.box, paint, [0, k.body[2][1] + 0.1, tail + 0.22], [k.wide - 0.1, 0.04, 0.24], g);
@@ -296,6 +269,26 @@ export function makeCars() {
       for (const o of own) o.dispose?.();
     },
   };
+}
+
+// A painted firebird with swept feathers, cut from one flat sheet.
+function hoodBird() {
+  const wing = [[0, 0.31], [0.06, 0.24], [0.03, 0.19], [0.12, 0.11], [0.5, 0.27], [0.39, 0.12], [0.47, 0.13], [0.32, 0.01], [0.37, 0.02], [0.22, -0.1], [0.07, -0.11], [0.1, -0.24], [0, -0.3]];
+  const outline = [...wing, ...wing.slice(1, -1).reverse().map(([x, y]) => [-x, y])];
+  return new THREE.ShapeGeometry(new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)))).rotateX(-Math.PI / 2);
+}
+
+function wheelFace() {
+  const parts = [
+    new THREE.RingGeometry(0.82, 1, 24),
+    new THREE.CircleGeometry(0.28, 16),
+  ];
+  for (let i = 0; i < 5; i++) {
+    parts.push(new THREE.PlaneGeometry(0.19, 0.72).translate(0, 0.55, 0).rotateZ(i * Math.PI * 2 / 5));
+  }
+  const face = mergeFlat(parts).rotateY(Math.PI / 2);
+  for (const g of parts) g.dispose();
+  return face;
 }
 
 // a few flat pieces as one geometry (position and normal)

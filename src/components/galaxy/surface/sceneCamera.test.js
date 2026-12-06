@@ -8,8 +8,11 @@ import { describe, expect, it } from 'vitest';
 
 const src = readFileSync(new URL('./scene.js', import.meta.url), 'utf8');
 const GUARD = '    if (gameCam && !riding && !state.zone) return gameFollow(dt, p, adsWant);\n';
-// (sha-256 of follow() before lane C, from `function follow` to its closing brace)
-const BEFORE = '3aa31b6e7179efdf129db19a57e98891faddb3ede4df5945e3550f56670739c1';
+// (sha-256 of follow() before lane C, from `function follow` to its closing
+// brace; pinned again on 2026-12-06 for the one change made to it since, on
+// purpose: inside a zone the room the camera keeps in is camRoom.js's, tested
+// there, where it was the room you stand in: 3aa31b6e… before that)
+const BEFORE = 'e90119b7cf23c8f71a9c143522a421caecd16f40770f97d59f3b0a74b7e62d04';
 
 const followOf = (s) => {
   const a = s.indexOf('  function follow(dt) {');

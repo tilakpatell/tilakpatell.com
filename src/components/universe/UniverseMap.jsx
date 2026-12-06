@@ -408,7 +408,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
               {/* the flight HUD, the galaxy's own (the HUD kit's FlightHud): the stick's ring, the altitude, the cluster bottom
                   centre (the radar, the shields, the speed and the kills, the line picked, the target; health on foot), the law's
                   strip and the overlay, with the Citadel's siege, the prompt and the way in after it; the jump button; and the
-                  thumbs' grid (the world's own buttons first: the powers or abilities, the portal gun, the way out, the phone) */}
+                  thumbs' grid (the world's own buttons first: the powers or abilities, the way out, the phone) */}
               <FlightHud
                 hudRef={hud}
                 crosshair={<>
@@ -459,20 +459,12 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 jump={jump}
                 // (in the Curve: the way back to the universe, its portal home; U, or this mark)
                 home={homeBy ? { name: WAY_HOME.name, label: WAY_HOME.label, accent: '#ffd27a', onPress: () => view.current?.travel?.(view.current.wayHome?.()) } : null}
-                controls={buttons}
+                controls={touch ? buttons : null}
                 onThumbsFit={refit}
                 thumbs={
                   <>
                     {!onFoot && touch && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={(slot) => view.current?.power?.(slot)} picks={powerPicks} carry={skillFx?.carry} />}
                     {onFoot && touch && <Abilities slots={FOOT_ABILITIES} rootRef={abilitiesEl} onPress={(slot, down) => view.current?.ability?.(slot, down)} />}
-                    {/* Rick's portal gun, in any ship: a portal ahead, to his dimension or home (gunPortal.js) */}
-                    {!onFoot && (
-                      <button type="button" className="universe-portalgun" onPointerDown={(e) => (e.preventDefault(), view.current?.portalGun?.())} onContextMenu={(e) => e.preventDefault()} title="Rick’s portal gun: a portal ahead, to his dimension (or home)">
-                        <i className="universe-portalgun-swirl" aria-hidden="true" />
-                        <span className="universe-portalgun-label">Portal</span>
-                        <kbd aria-hidden="true">P</kbd>
-                      </button>
-                    )}
                     {onFoot && (
                       <button type="button" className="universe-out" onPointerDown={(e) => (e.preventDefault(), view.current?.out?.())} onContextMenu={(e) => e.preventDefault()}>
                         Board

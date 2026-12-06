@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { BEAM, PULLS, RIFT, freshPull, pullStep, squashOf } from './pull';
 import { POSITIONS, REACH } from './layout';
-import { portalById } from './portals';
+import { exitSpot, portalById, portalHit } from './portals';
 
 const dist = (s, at) => Math.hypot(s.x - at[0], s.y - at[1], s.z - at[2]);
 // a ship `d` out from `at` along +x, level, coming on toward it (heading −π/2 is +x's way back: forward(h) = [−sin h, −cos h])
 const toward = (at, d, speed = 300) => ({ x: at[0] + d, y: at[1], z: at[2], heading: -Math.PI / 2 + Math.PI, pitch: 0, speed, bank: 0 });
 const away = (at, d) => ({ ...toward(at, d), heading: -Math.PI / 2 });
 
+// the state of a ship flying where it is (seen there a frame ago): one put down inside a reach is spared
+const flying = (s) => ({ ...freshPull(), seen: { at: [s.x, s.y, s.z], now: -1 / 60 } });
+
 function run(ship, { seconds = 30, boost = () => false, dt = 1 / 60 } = {}) {
-  let st = freshPull();
+  let st = flying(ship);
   let s = ship;
   const seen = [];
   for (let t = 0; t < seconds; t += dt) {
@@ -48,7 +51,7 @@ describe('the portals’ pulls', () => {
   });
 
   it.each(PULLS)('releases $id when a ship is moved beyond its reach between frames', (p) => {
-    const caught = pullStep(freshPull(), toward(p.at, p.reach / 2));
+    const caught = pullStep(flying(toward(p.at, p.reach / 2)), toward(p.at, p.reach / 2));
     expect(caught.st.id).toBe(p.id);
     const elsewhere = toward(p.at, p.reach * 10);
     const resumed = pullStep(caught.st, elsewhere);
@@ -78,12 +81,16 @@ describe('the portals’ pulls', () => {
 
   it('lets a ship boost free before the lock, and then leaves it be a while', () => {
     const gate = POSITIONS.starwars;
-    const { st, seen } = run(toward(gate, BEAM.reach - 100), { seconds: 4, boost: () => true });
+    const { st, s, seen } = run(toward(gate, BEAM.reach - 100), { seconds: 4, boost: () => true });
     expect(seen.map((e) => e.type)).toEqual(['caught', 'broke']);
     expect(st.phase).toBe('free');
     expect(st.restUntil).toBeGreaterThan(seen[1].t + BEAM.rest - 0.1);
-    // (still closing in, the beam doesn't catch it again while it rests)
-    const again = pullStep(st, toward(gate, BEAM.reach - 400), { dt: 1 / 60, now: seen[1].t + 1 });
+    // (still closing in, flying on a frame later, the beam doesn't catch it again while it rests)
+    expect(st.spared).toEqual([]);
+    const next = st.seen.now + 1 / 60;
+    expect(next).toBeLessThan(st.restUntil);
+    const again = pullStep(st, s, { dt: 1 / 60, now: next });
+    expect(again.st.spared).toEqual([]); // (resting, not spared)
     expect(again.events).toEqual([]);
   });
 
@@ -96,8 +103,8 @@ describe('the portals’ pulls', () => {
   it('spins a ship the Rift grabs round and in, squashed and stretched, and through', () => {
     const p = portalById('rmportal');
     let maxSquash = 1;
-    let st = freshPull();
     let s = toward(p.at, RIFT.reach - 100);
+    let st = flying(s);
     const types = [];
     let turned = 0;
     let last = Math.atan2(s.z - p.at[2], s.x - p.at[0]);
@@ -122,5 +129,88 @@ describe('the portals’ pulls', () => {
     expect(squashOf({ ...freshPull(), phase: 'caught', id: 'starwars', k: 1, t: 2 })).toEqual([1, 1]);
     const [across, along] = squashOf({ phase: 'grabbed', id: 'rmportal', k: 1, t: 0 });
     expect(across * across * along).toBeCloseTo(1, 6); // (its volume kept)
+  });
+});
+
+describe('only a ship that flies into a pull’s reach is caught', () => {
+  const p = (id) => PULLS.find((q) => q.id === id);
+  // steps along a line of ships (each a frame on from the last), the events seen
+  const fly = (ships, { st = freshPull(), dt = 1 / 60, t0 = 0, trip } = {}) => {
+    const seen = [];
+    ships.forEach((s, i) => {
+      const r = pullStep(st, s, { dt, now: t0 + i * dt, trip });
+      st = r.st;
+      seen.push(...r.events.map((e) => e.type));
+    });
+    return { st, seen };
+  };
+  // a ship flying straight at `at` from `from` units out, a frame at a time, at `speed`
+  const inbound = (at, from, to, speed = 60) => {
+    const out = [];
+    for (let d = from; d >= to; d -= speed / 60) out.push(toward(at, d, speed));
+    return out;
+  };
+
+  it('leaves a ship come out of the portal home be, however it turns back at it', () => {
+    const rift = p('rmportal');
+    const out = exitSpot('rmportal-back', 0);
+    // (out by the C-137 planet: well inside the grab's reach)
+    expect(dist(out, rift.at)).toBeLessThan(RIFT.reach / 10);
+    let st = freshPull();
+    let caught = 0;
+    for (let i = 0; i < 360; i += 3) {
+      const h = (i * Math.PI) / 180;
+      const r = pullStep(st, { ...out, heading: h, pitch: 0, speed: 5 }, { dt: 1 / 60, now: i / 60 });
+      st = r.st;
+      caught += r.events.length;
+    }
+    expect(caught).toBe(0);
+  });
+
+  it('leaves a ship put down inside a reach be (a respawn, a take-off, out of a jump), till it has been out of it', () => {
+    for (const id of ['rmportal', 'starwars']) {
+      const q = p(id);
+      // flown about far off, then put down a third of the way in, nose on it
+      const { st } = fly([toward(q.at, q.reach * 3, 5), toward(q.at, q.reach * 3 - 0.1, 5)]);
+      const put = fly(inbound(q.at, q.reach / 3, q.reach / 3 - 20), { st, t0: 1 });
+      expect(put.seen).toEqual([]);
+      // and after a pause (on foot, a menu): the same
+      const paused = fly(inbound(q.at, q.reach / 3, q.reach / 3 - 20), { st: put.st, t0: 9 });
+      expect(paused.seen).toEqual([]);
+      // flown out past its reach and back in across its edge: caught
+      const outbound = [];
+      for (let d = q.reach / 3; d <= q.reach * 1.1; d += 2000 / 60) outbound.push({ ...away(q.at, d), speed: 2000 });
+      const back = fly(outbound, { st: paused.st, t0: 20 });
+      expect(back.seen).toEqual([]); // (going out, away from it)
+      const again = fly(inbound(q.at, q.reach + 30, q.reach - 30, 600), { st: back.st, t0: 30 });
+      expect(again.seen).toContain('caught');
+    }
+  });
+
+  it('still takes a ship flown in from out of its reach', () => {
+    for (const id of ['rmportal', 'starwars']) {
+      const q = p(id);
+      expect(fly(inbound(q.at, q.reach + 50, q.reach - 50, 300)).seen).toContain('caught');
+    }
+  });
+
+  it('lets a ship on a trip somewhere else go by, and takes one on a trip to it', () => {
+    for (const id of ['rmportal', 'starwars']) {
+      const q = p(id);
+      const ships = inbound(q.at, q.reach + 50, q.reach - 50, 300);
+      expect(fly(ships, { trip: 'rickmorty' }).seen).toEqual([]);
+      expect(fly(ships, { trip: id }).seen).toContain('caught');
+    }
+  });
+
+  it('takes a ship flown through the portal’s goo, not only its very middle', () => {
+    const rift = portalById('rmportal');
+    const off = (rift.show ?? rift.r) * 0.45; // (well inside the lip drawn round it)
+    const a = { x: rift.at[0] + 20, y: rift.at[1] + off, z: rift.at[2] };
+    const b = { x: rift.at[0] - 20, y: rift.at[1] + off, z: rift.at[2] };
+    expect(portalHit(a, b)).toBe('rmportal');
+    // and not one that comes out of it, where it comes out
+    const out = exitSpot('rmportal-back', 0);
+    expect(dist(out, rift.at)).toBeGreaterThan(rift.take * 2);
   });
 });
