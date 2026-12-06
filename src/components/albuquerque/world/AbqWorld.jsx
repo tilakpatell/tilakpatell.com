@@ -20,6 +20,7 @@ import { drawMap } from './map';
 import './world.css';
 import '../../../styles/lazy/albuquerque.css';
 import LoadingVeil from '../../worlds/LoadingVeil';
+import { WorldMenu, useWorldMenu } from '../../universe/shared/menu';
 import { throttled } from '../../worlds/loadingSteps';
 
 // Albuquerque, the world: drive Walt's Aztek round town, and go into the
@@ -337,7 +338,13 @@ function World({ api, prog, snap, inside, enter, gl, setGl, announce, toast, set
   // listeners read what they need through `acts`, so they stay put while
   // you drive: put back on every render, they'd let go of every key held
   // each time a toast came up or a door came near.)
-  const live = gl === 'on' && inView && !inside;
+  // the menu every world has (universe/menu/WorldMenu.jsx: your crew, your cargo, the ways on): Esc's last stop,
+  // and the town holds still under it, as it does while you're in a place
+  const menu = useWorldMenu({ enabled: gl === 'on' && inView && !inside });
+  const live = gl === 'on' && inView && !inside && !menu.open;
+  const toMenu = menu.escape; // (stable: the keys' listener isn't made again for it)
+  const panels = useRef({ list, tuning }); // (for Esc's listener, which isn't made again for them)
+  panels.current = { list, tuning };
   const near = hud.near;
   const acts = useRef(null);
   acts.current = { near, enter, nextTime, runDelivery, throwPizza, washCar, recover, turnView };
@@ -386,10 +393,12 @@ function World({ api, prog, snap, inside, enter, gl, setGl, announce, toast, set
         setTuning((v) => !v);
         setList(false);
       }
-      // (Esc closes either panel: the Menu, when it's open, takes its own Esc first)
+      // (Esc closes either panel: the Menu, when it's open, takes its own Esc first; with neither open, the world's menu)
       if (key === 'Escape') {
-        setTuning(false);
-        setList(false);
+        if (panels.current.list || panels.current.tuning) {
+          setTuning(false);
+          setList(false);
+        } else toMenu(e);
       }
       if (key === 'e' && !a.near) a.washCar();
     };
@@ -414,7 +423,7 @@ function World({ api, prog, snap, inside, enter, gl, setGl, announce, toast, set
       // (nobody's driving: the engine stops with the frames)
       blur();
     };
-  }, [live, startSound]);
+  }, [live, startSound, toMenu]);
 
   useFrameLoop((ms) => {
     const a = api.current;
@@ -607,7 +616,8 @@ function World({ api, prog, snap, inside, enter, gl, setGl, announce, toast, set
     <div ref={box} className="abq-world-stage" data-touch={touch || undefined}>
       <canvas ref={canvas} className="abq-world-canvas" data-on={gl === 'on' || undefined} aria-label="Albuquerque from above Walt’s Aztek: the desert, the Sandias, and the roads into town" role="img" />
       <LoadingVeil shown={gl === 'loading'} progress={prep.value} step={prep.step} title="Driving into Albuquerque" />
-      <AbqHud touch={touch} gl={gl} prog={prog} snap={snap} rank={rank} blue={blue} speedo={speedo} map={map} trav={trav} hud={hud} toast={toast} here={here} inside={inside} enter={enter} throwPizza={throwPizza} washCar={washCar} runDelivery={runDelivery} nextTime={nextTime} clock={clock} tuning={tuning} setTuning={setTuning} list={list} setList={setList} onStick={onStick} wake={wake} hand={hand} driving={driving} changeDriving={changeDriving} travel={travel} view={first ? 'first' : 'third'} turnView={turnView} />
+      <AbqHud touch={touch} gl={gl} prog={prog} snap={snap} rank={rank} blue={blue} speedo={speedo} map={map} trav={trav} hud={hud} toast={toast} here={here} inside={inside} enter={enter} throwPizza={throwPizza} washCar={washCar} runDelivery={runDelivery} nextTime={nextTime} clock={clock} tuning={tuning} setTuning={setTuning} list={list} setList={setList} onStick={onStick} wake={wake} hand={hand} driving={driving} changeDriving={changeDriving} travel={travel} view={first ? 'first' : 'third'} turnView={turnView} menu={menu} />
+      <WorldMenu menu={menu} title="Albuquerque" sub={here ? `Near ${here.name}` : 'In Walt’s Aztek'} where="albuquerque" chip={false} />
     </div>
   );
 }
