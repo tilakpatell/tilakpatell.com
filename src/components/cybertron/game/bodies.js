@@ -123,12 +123,15 @@ export function stridePose(phase = 0, amount = 1, run = 0) {
   const r = clamp(run, 0, 1);
   const swing = swingOf(r) * am;
   const reachOf = Math.sin(swing);
-  const fold = (0.7 + r * 1.3) * am;
+  // (a run folds the knee further, but these are tons of metal: a heel
+  // never comes up to the hips, and the knee is carried forward as it folds)
+  const fold = (0.7 + r * 0.6) * am;
+  const drive = 0.3 * r * am;
   const out = {};
   const leg = (side, ph) => {
     const f = footPath(ph);
     // (the angle whose sine falls evenly, so the foot does on the ground)
-    const a = Math.asin(clamp(f.reach * reachOf, -1, 1));
+    const a = Math.asin(clamp(f.reach * reachOf, -1, 1)) + f.lift * drive;
     const knee = f.lift * fold + (0.06 + r * 0.12) * am;
     const x = side === 'L' ? 1 : -1;
     out[`thigh${side}`] = at(a, x * 0.05);
@@ -140,7 +143,7 @@ export function stridePose(phase = 0, amount = 1, run = 0) {
   const s = Math.sin(phase);
   const arm = (side, sw) => {
     const b = -sw * swing * (0.85 + r * 0.4);
-    const elbow = 0.25 + r * 1.15 * am;
+    const elbow = 0.25 + r * 0.85 * am;
     const x = side === 'L' ? 1 : -1;
     out[`arm${side}`] = at(b, x * (0.2 + r * 0.08));
     out[`fore${side}`] = at(b + elbow, x * 0.1);
@@ -149,7 +152,7 @@ export function stridePose(phase = 0, amount = 1, run = 0) {
   arm('R', -s);
   // leaning into it, the shoulders against the hips, and the weight over
   // whichever foot is down
-  out.torso = { pitch: (0.04 + r * 0.28) * am, yaw: -s * 0.14 * am, roll: Math.sin(phase) * 0.035 * am };
+  out.torso = { pitch: (0.04 + r * 0.14) * am, yaw: -s * 0.14 * am, roll: Math.sin(phase) * 0.035 * am };
   return out;
 }
 
@@ -280,11 +283,11 @@ export const WIN = { 'soundwave-foc': null, 'shockwave-foc': 'nod', 'starscream-
 // levelled, Zeta Prime's arms wide, Barricade jabbing a finger at you
 export const TAUNT = { megatron: 'taunt.fist', 'megatron-foc': 'taunt.fist', shockwave: 'taunt.cannon', 'shockwave-foc': 'taunt.cannon', zeta: 'taunt.wide', 'zeta-prime': 'taunt.wide', barricade: 'point' };
 // how they talk with their hands: Grimlock big and quick, Shockwave with his
-// one hand (the other's his cannon), Soundwave barely at all, Zeta Prime
+// one hand (the other, his right on this model, is his cannon), Soundwave barely at all, Zeta Prime
 // measured, Starscream wringing his
 export const TALK = {
   grimlock: { amp: 1.35, tempo: 1.3 },
-  'shockwave-foc': { left: 0, right: 0.7, amp: 0.7, tempo: 0.7 },
+  'shockwave-foc': { left: 0.7, right: 0, amp: 0.7, tempo: 0.7 },
   'soundwave-foc': { amp: 0.2, tempo: 0.6 },
   'soundwave-tfp': { amp: 0.2, tempo: 0.6 },
   'zeta-prime': { amp: 0.75, tempo: 0.75 },
@@ -402,8 +405,8 @@ export function gesture(name, t = 0, { style = null, seed = 0, dir = null, hold 
       return { targets: { armR: [-0.3, 1, -0.05], foreR: [-0.05, 1, 0.05], armL: [0.5, -0.6, -0.2], foreL: [0.3, -0.4, 0.5], torso: { pitch: -0.16 * up, yaw: 0.1, roll: 0.05 } }, head: { pitch: 0.18 * up } };
     }
     case 'taunt.cannon':
-      // Shockwave: the cannon arm (his left) levelled at you, the other held back
-      return { targets: { armL: [0.1, 0.05, 1], foreL: [0.05, 0.05, 1], armR: [-0.4, -0.7, -0.2], foreR: [-0.3, -0.3, 0.6], torso: { pitch: 0.05, yaw: 0.25, roll: 0 } }, brace: rise(t, 0.4) };
+      // Shockwave: the cannon arm (his right, on this model) levelled at you, the other held back
+      return { targets: { armR: [-0.1, 0.05, 1], foreR: [-0.05, 0.05, 1], armL: [0.4, -0.7, -0.2], foreL: [0.3, -0.3, 0.6], torso: { pitch: 0.05, yaw: -0.25, roll: 0 } }, brace: rise(t, 0.4) };
     case 'taunt.wide':
       // Zeta Prime: the arms flung wide
       return { targets: { armL: [1, 0.25, 0.25], foreL: [0.9, 0.45, 0.35], armR: [-1, 0.25, 0.25], foreR: [-0.9, 0.45, 0.35], torso: { pitch: -0.12, yaw: 0, roll: 0 } }, head: { pitch: 0.12 } };
