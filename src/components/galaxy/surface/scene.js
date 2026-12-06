@@ -94,7 +94,7 @@ import { downAt } from './respawn';
 import { createSquash } from './squash';
 import { createKnocks, loosePlaces } from './knocks';
 import { wireImpacts } from '../../../lib/three/impacts';
-import { amountsFor, grassFaces, grassRoot } from './amounts';
+import { amountsFor, grassRoot, grassThin } from './amounts';
 import { groundPainter, mapAreaOf } from './groundPaint';
 import { PROPS as GALAXY_PROPS, SCATTER as GALAXY_SCATTER } from './props';
 import { createPlacer } from './placer';
@@ -614,8 +614,15 @@ export async function create(canvas, ctx) {
   // the grass round you (lib/three/grassNodes, Bruno's: a triangle a blade, one
   // draw, the patch going with you), standing on the ground map and its
   // colour, where the site grows it
+  // (turned to the camera and its root's shade in its colour, so it is lit as the
+  // ground it stands on is: the house look reads a dim light as shadow and puts
+  // its shadow colour there, and a blade lit from below, its back to the camera,
+  // or dimmed at its root in its light, was shade from the root up: black under
+  // Yavin's dark ground light and dark shade, dark spikes on every world short of high)
+  // (and thin grass, seven blades a square metre, the tapering, curving blade:
+  // one wide triangle a blade read as a field of cones)
   const grass = pieces.grass
-    ? createGrass({ ground: groundMap, wind, side: amounts.grass.side, size: amounts.grass.size, height: site.grass.h?.[1] ?? 0.5, width: site.grass.w ?? 0.05, root: grassRoot(amounts.grass), faceCamera: grassFaces(amounts.grass) })
+    ? createGrass({ ground: groundMap, wind, side: amounts.grass.side, size: amounts.grass.size, height: site.grass.h?.[1] ?? 0.5, width: site.grass.w ?? 0.05, root: grassRoot(amounts.grass), faceCamera: true, shape: grassThin(amounts.grass) ? 'blade' : 'tri', rootInColour: true })
     : null;
   if (grass) scene.add(grass.mesh);
   const grassAt = new THREE.Vector3();
