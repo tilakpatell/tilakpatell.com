@@ -200,3 +200,52 @@ Now `places/park.js` parks an asteroid or ice field outside its rocks:
 Taken by `scripts/cargo-check.mjs` at the low tier, its `grades` step, all ok: `park/check.txt`, `park/numbers.json`.
 
 - `park/arrived.jpg`: the readout’s course to Aleba Belt (size 598), a jump of 7,836 units in 7.0 s, comes out 673 off its middle. The nearest rock’s skin is 129.7 from the ship and 130.5 from the camera, the field is in view, and its tag reads “Aleba Belt · rich”. Before, it came out by the rig with a rock filling the view.
+
+## Round five: the key you hold, J to a field, the ore left on the scan
+
+**The prompt names the key you hold.** The prompt, and the line said once as a thing comes in reach (`words.js`’s `THINGS.prompt`, its new `cap`), name the key last used (`scene.js`’s `keyCap`): X after a pad, E after a key. On a touch screen they name none. There the prompt is itself the button (`universe.css` hides its cap on a coarse pointer, and its `data-key` stays E for the tap), and the line said once is a note no finger can press, so no “Tap” is written on it. A finger sets `state.touchSeen`. A real key clears it (`isTrusted`: the prompt’s own tap sends E’s keydown), and so does a pad.
+
+- `round-5/prompt-keys.jpg`: the keys, “E: Mine · Aleba Belt · rich”.
+- `round-5/prompt-pad.jpg`: a pad, the X cap before “Mine · Dealiaselo”.
+- `round-5/prompt-touch.jpg`: a 1024×768 tablet. The line said in reach is “Mine · Deselu Belt”, and the prompt reads the same, a finger’s to press.
+
+**J can aim at a field, switched off as it ships.** `places/scenePlaces.js`’s `fieldTargets` puts the fields round the ship among J’s aims, refreshed with the rows, not each frame. It weighs them exactly as `aim.js` weighs a system round the ship (no `seen`: as bright as it is near), so a field takes the aim only where the nose is truer on it than on a system as near. A hand-made place in the cone still always wins. An earlier try with the least weight (`seen: 0`) lost the aim to a system the nose was further from, which is why the weight is a system’s. The jump comes out at the field’s edge park (`outOfJump`, unchanged). J’s line names a scanned rich field through the same label as its tag.
+
+It is behind `state.jumpToFields`, off, because of the pace (below): the owner decides.
+
+- `round-5/j-off.jpg`: off, as it ships, 3,000 off Aleba Belt with the nose on it. J’s aim is a system.
+- `round-5/j-aim.jpg`: on, the aim is the field, “Jump · Aleba Belt · rich”.
+- `round-5/j-arrived.jpg`: the jump came out at the field’s edge in 3.5 s.
+
+**Mining’s pace** (credits a minute, at base prices). `ships/pacing.js` has no mining, so this sum is the guard.
+
+A field gives 5 presses × 1.5 units at 15.6 a unit (the grades’ mean: 23.4 a press), so 117 a field, 144 on a rich one. The hold, 16, takes about 2.1 fields, then a sale. The time a field takes:
+
+- the edge park to a rock: 130 units at boost (12), 11 s;
+- five presses 1.2 s apart and the gathering: 16 s;
+- the sale’s jump there and back with docking, a third of 24 s: 11 s;
+- the trip to the next field. The median gap from a field to its nearest is 16,979 units (four sectors, 212 fields): 1,415 s at boost, or a jump:
+  - the scan’s course: 7.0 s (since #1739);
+  - J: 3.5 s.
+
+| a minute | Mk I | Mk II | Mk III |
+| --- | --- | --- | --- |
+| combat (`perMinute`) | 41 | 69 | 85 |
+| explore | 67 | 158 | 240 |
+| trade | 64 | 125 | 192 |
+| mining, flown field to field | 5 | 5 | 5 |
+| mining, the scan’s course to each field | 156 | 156 | 156 |
+| mining, J to each field | 169 | 169 | 169 |
+| mining, the course to rich fields only | 192 | 192 | 192 |
+
+Mining doesn’t grow with the tier, and the others do. At Mk I it passes 3× combat (123) with a jump to each field, 3.8× by the course already shipped. J adds about 8% to that. At Mk II and Mk III it stays under 3× all three. The guard is passed by the jump to a field, which the course (and a field’s tag picked on the nav map) already gives, not by J. So J is built and left off, and the course’s pace is reported here for the owner.
+
+**The scan lists fields with ore left.** `scan.js`’s `ore` is every asteroid and ice field in reach that isn’t mined out (`left(id)`: the market’s `isEmpty`), each with its grade (none for an ice field), the rich first and then the nearest, `ORE_SHOWN` (4) at most. The readout reads “Ore: Aleba Belt · rich, Caala Belt · lean”, and only rich fields get a course.
+
+A whole sector’s sweep takes 0.39 ms, ore included, at the widest of 49 sectors round home (E:-1,-2: 382 rows, 143 fields, 7,936 lattice things), so it isn’t cached. Walking the lattice’s lone rocks would add 0.06 ms, but a sector’s fields fill the four places first, so the rocks are left out.
+
+- `round-5/scan-desktop.jpg`, `round-5/scan-1024x768.jpg` and `round-5/scan-744x1133.jpg`: the readout on a desktop and on a tablet both ways up.
+
+Taken by `scripts/cargo-check.mjs` at the low tier, all ok: `round-5/check.txt`, `round-5/numbers.json`.
+
+That run’s jettison dumped 1 iron ore where round four’s dumped 15 scrap. The cheapest lot no contract wants is now the one iron, since lane C2’s family sale priced scrap above it, and the check’s rule (out, not taken straight back, gathered again) holds the same.

@@ -128,7 +128,9 @@ export const THINGS = {
   searched: (name, kind) => `${name}: ${{ cache: 'a cache, sealed and still full', wreck: 'a wreck under the dust, its logs intact', signal: 'the signal’s source, a beacon older than anyone’s maps', machine: 'a machine, still running, that stops when you land' }[kind]}.`,
   hazard: (name, h) => `Low over ${name}: ${PLACE.danger(h.id, h.level).toLowerCase()}. The shields are taking it.`,
   braved: (name) => `You rode out ${name}’s worst. The readings are worth something.`,
-  prompt: (verb, name, grade = null) => `E: ${THINGS.verb[verb]} · ${name}${THINGS.graded(grade)}`,
+  // (cap: the key the player holds, the last used: E on the keys, a pad's X; null on a touch screen, where the
+  // line is said as a note no finger can press, and the prompt that follows is itself the button: no key named)
+  prompt: (verb, name, grade = null, cap = 'E') => `${cap ? `${cap}: ` : ''}${THINGS.verb[verb]} · ${name}${THINGS.graded(grade)}`,
   // a field's ore grade (market/yields.js's gradeOf), after its name in the prompt and the scan's readout; nothing for common
   grade: { lean: 'lean', rich: 'rich' },
   graded: (grade) => (THINGS.grade[grade] ? ` · ${THINGS.grade[grade]}` : ''),
@@ -216,6 +218,7 @@ export const HOPS = {
 export const EXPLORE = {
   charted: (id, n) => `Sector charted · ${id} · +${n} data`,
   loading: 'Scanner waiting for local charts',
+  ore: (list) => `Ore: ${list}`, // (the fields in reach with ore left, explore/scan.js's ore)
   charging: (s) => `Scanner charging · ${Math.ceil(s)} s`,
   paid: (n) => `Exploration data sold · +${n.toLocaleString('en-GB')} ¢`,
 };
