@@ -6,7 +6,8 @@
 // ROCKS: { reach: how near a rock's skin the ship must be to mine it with E (map units),
 //   hits: bolts that break a piece off, cool: seconds a broken rock rests before it can be
 //   chipped again, range: how far round the ship rocks are looked at for a shot, shown: a
-//   field's rocks looked at (the low tier's count: the first n are the same on every tier) }
+//   field's rocks looked at when the tier's count isn't given (the low tier's: the first n are the
+//   same on every tier) }
 // fieldRocksAt(row, n) → [{ k, at, r }]: a field's rocks in the world (cached by the row's id)
 // nearestRock(rocks, ship) → { k, at, r, gap } | null: the rock whose skin is nearest
 // rayHit(rocks, from, to) → { k, at, r, point, normal, t } | null: the first rock a shot's way meets
@@ -20,6 +21,7 @@ const BODY = 0.9; // (the rock's mesh is lumpy: a shot that grazes its outline s
 
 const cache = new Map();
 export function fieldRocksAt(row, n = ROCKS.shown) {
+  n = Number.isFinite(n) && n > 0 ? Math.floor(n) : ROCKS.shown;
   const key = `${row.id}|${n}|${row.at.join(',')}`;
   let out = cache.get(key);
   if (!out) {
