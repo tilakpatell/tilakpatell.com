@@ -93,18 +93,21 @@ const station = (kind, box, stand, face, top = H) => {
   const cx = (box[0] + box[1]) / 2;
   const cz = (box[2] + box[3]) / 2;
   const [sx, sz] = stand;
-  // the eye: over the cook's shoulder, a little above and behind, looking down at the top
+  // the eye: where the cook's head leans over the top, looking down at it, so the
+  // work fills the upper half of the screen above the station's panel
   const dx = cx - sx;
   const dz = cz - sz;
   const d = Math.hypot(dx, dz) || 1;
+  const ux = dx / d;
+  const uz = dz / d;
   return {
     kind,
     box,
     top,
     stand,
     face,
-    eye: [sx - (dx / d) * 0.35, top + 0.75, sz - (dz / d) * 0.35],
-    look: [cx, top + 0.05, cz],
+    eye: [sx + ux * 0.45, top + 0.6, sz + uz * 0.45],
+    look: [cx - ux * 0.06, top, cz - uz * 0.06],
   };
 };
 // (faces: the walk's yaw, ../walk.js forwardOf: 0 looks down −z, −π/2 down +x,
