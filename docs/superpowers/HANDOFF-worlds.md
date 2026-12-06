@@ -50,7 +50,7 @@ What has landed here is recorded in [`landed/worlds.md`](landed/worlds.md), an e
 
 Audited on 2026-12-06 (`docs/research/2026-12-06-cybertron-audit.md`: what was found, how it is looked at in a browser, who owns which file) and cut into six lanes, a session each; a lane takes its bullet out when its pull request merges.
 
-- **The places** (`claude/cybertron-stage`): Kaon’s ground almost black; Iacon bare at eye height (pipes between the towers, a few huge rings, the deck’s trenches); the base’s flat walls; Jasper. (The static on the plating is ended.)
+- **The places** (`claude/cybertron-stage`): the base’s flat walls; Jasper. (The static on the plating is ended; Kaon’s ground reads and both cities are dressed at eye height.) Left from the cities, for a GPU to judge: the trenches’ bars and the far slits on a real chip at Low (no antialiasing there), and whether the decks’ own light (`lift`) wants turning down once the hero’s lamp is seen at 60 frames.
 - **The cast** (`claude/cybertron-cast`): Megatron’s arm held up in Kaon; Prime’s Optimus with his upper arms out (a per-model `stand` pose in `catalog.js`); every model’s stand, walk, fire, fall and change looked at.
 - **The game** (`claude/cybertron-play`): every mission played on both sides and mended; the HUD from the kit (a map, health and energon named and counted, numbers through refs, nothing allocated in the frame).
 - **Performance** (`claude/cybertron-perf`): 93 materials and 154 textures (about 495 MB decoded) in Iacon at High; 15 shaders compiled in a frame after the world shows; `WORLD_MB` from a measured load.
