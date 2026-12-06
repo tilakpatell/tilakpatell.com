@@ -58,6 +58,7 @@ import * as THREE from 'three';
 import { precompile } from '../../lib/three/renderer';
 import { tileFbm } from '../../lib/texture';
 import { STAR_FRAG, STAR_OUT, STAR_UNIFORMS, starDefines, starUniforms } from '../../lib/three/starLook';
+import { BEACON_GLSL } from '../../lib/three/beaconLook';
 import { RIM, coreBearing } from './systems';
 import { BEACON_MOST, beaconsOf } from './skyBeacons';
 import { aimStars, skyStarsOf } from './skyStars';
@@ -380,6 +381,7 @@ void main() {
 
 // the other systems' stars: each a hot point in a glare with a cross of
 // spikes, a size on screen whatever the screen; the picked one pulses
+// (lib/three/beaconLook.js: the universe map's highlighted light twinkles by it too)
 const BEACON_VERT = /* glsl */ `
 attribute float aSize;
 attribute vec3 aColor;
@@ -388,9 +390,10 @@ uniform float uDpr;
 uniform float uTime;
 varying vec3 vColor;
 varying float vFocus;
+${BEACON_GLSL}
 void main() {
   vec4 mv = modelViewMatrix * vec4(position, 1.0);
-  float pulse = 1.0 + aFocus * (0.45 + 0.2 * sin(uTime * 6.0));
+  float pulse = beaconPulse(aFocus, uTime, 1.0);
   gl_PointSize = aSize * uDpr * pulse;
   vColor = aColor;
   vFocus = aFocus;
@@ -400,14 +403,9 @@ void main() {
 const BEACON_FRAG = /* glsl */ `
 varying vec3 vColor;
 varying float vFocus;
+${BEACON_GLSL}
 void main() {
-  vec2 q = gl_PointCoord * 2.0 - 1.0;
-  float r = length(q);
-  float core = smoothstep(0.2, 0.05, r);
-  float glow = exp(-r * 5.5) * 0.9;
-  float spikes = (exp(-abs(q.x) * 30.0) + exp(-abs(q.y) * 30.0)) * (1.0 - r) * (0.5 + vFocus * 0.8);
-  vec3 c = vColor * (glow + spikes) + vec3(1.6 + vFocus * 1.4) * core;
-  gl_FragColor = vec4(c * smoothstep(1.0, 0.75, r), 1.0);
+  gl_FragColor = vec4(beaconLight(gl_PointCoord * 2.0 - 1.0, vColor, vFocus), 1.0);
   #include <colorspace_fragment>
 }`;
 

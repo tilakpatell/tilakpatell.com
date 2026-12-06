@@ -1,0 +1,21 @@
+# A highlighted light twinkles, the galaxy’s way
+
+The owner, 2026-12-06: “I like the twinkle sky in the star wars galaxy and how it looks make it similar in the universe but the universe remember is inifinite and has the sky changing and stuff etc.”, then “by twinkle i mean when you highlight a planet”.
+
+## What each does today
+
+In the Star Wars galaxy, putting the nose on another system’s star (or a jump coming round to it) makes its beacon throb: it grows to 1.45 to 1.65 times its size six radians a second, its cross of spikes goes from half strength to 1.3, and its core from 1.6 to 3, past the bloom (`galaxy/sky.js`’s `BEACON_VERT` and `BEACON_FRAG`). Its name closes a ring round it in its colour, 34 pixels across, whose glow beats every 1.3 seconds (`galaxy.css`’s `.galaxy-star[data-lock]`). Shot in software GL at 1100 × 680, Mandalore aimed at from Yavin is a white four-pointed sparkle in a ring.
+
+In the universe the same moment is steady on purpose: `farStars.js` draws the hand-made world aimed at “a touch bigger, steady: stars don’t pulse”, never a cross. Glacia aimed at from home, in the same shot, is a faint teal dot. A system of the endless space round the ship (`places/around.js`’s `aimStars`), drawn as a speck or a disc that has no id, shows nothing at all when aimed at. Only the sky’s own stars (`sky/starField.js`, by `lib/three/starLook.js`) beat, as the galaxy’s uncharted stars do.
+
+## The design
+
+- **One twinkle, following the light, not a buffer.** `universe/sky/twinkle.js` draws one point in the sky’s group (which rides the camera), put each frame along the way from the camera to the light highlighted. The light is found by its id when the highlight changes (a hand-made world from `FAR_STARS`, a generated system or a star of the sky from the aim’s own list, anything else a jump is coming round to from `places.mark`) and its place kept, so a sky made again on a cruise or behind a jump, sectors loaded and let go, and stars written over in the book change nothing: the twinkle is wherever the light is. A galaxy keeps its own beat (`sky/galaxyField.js`): it is not a star.
+- **The galaxy’s own light.** The beacon’s throb and its light move to `lib/three/beaconLook.js`, GLSL both skies compose; `galaxy/sky.js` keeps its picture to the number. The twinkle is that light with its focus at one, its colour the light’s own a quarter of the way to white, its size 15 to 25 pixels and its glow 1.6 to 3.5 by how bright the light is from here: a named beacon’s at its brightest, and never so small that its cross does not fill its ring, as a planet picked in the galaxy fills its own.
+- **The ring.** Drawn in the same point: `.galaxy-star[data-lock]::before` as a shader (1.5 pixels of the light’s colour at 16.25 pixels out, a glow spreading 5 to 8 pixels outside and 3 to 4 inside; fainter than the CSS one’s sums, because the map’s bloom spreads it, and a glow as strong hazed the names round it in a shot), closing from 1.6 times its size over a quarter of a second as the highlight lands, its glow beating every 1.3 seconds. In the point it needs no layout beside the universe’s labels and signs; a deep-space wonder’s name (`deepspace.js`) stands a little higher over its world, clear of the ring, as the galaxy’s names stand clear of theirs.
+- **When.** The light the nose is on, or the one a jump is coming round to: the galaxy’s rule (an autopilot’s trip does not twinkle). Flying, not on foot, not in the whole map’s view, never in a jump’s tunnel. A world, hand-made or generated, fades by `farStars.js`’s own hand-over (`starK`) as it becomes the real thing.
+- **Reduced motion.** The throb and the ring’s beat held at their middle and the ring there at once: the galaxy’s beacon throbs whatever the setting, this does not.
+
+## Checks
+
+Pure and tested: the twinkle’s look by brightness, the ring’s lock-in and beat, finding a light by its id in the lists. `beaconLook.js` is pinned to the galaxy’s numbers. In a browser: the universe aimed at a hand-made world, a generated system and a star of the sky; the galaxy aimed at as before; `renderer.info` before and after (one draw, one point more while something is highlighted, none otherwise). Not in scope: the nav map, the galaxy itself, the labels beyond the wonders’ gap.

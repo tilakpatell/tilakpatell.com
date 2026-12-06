@@ -7,7 +7,10 @@
 // put on and jumped to) and the far galaxies are places too
 // (./sky/galaxies.js, ./sky/galaxyField.js). galaxy/sky.js lends its noise and its seed
 // (createSky with nothing of its own drawn), so the band is that galaxy's.
-// Turning with the map and riding with the camera, as ever.
+// Turning with the map and riding with the camera, as ever. The light the
+// nose is on twinkles in it, as a planet picked in the Star Wars galaxy does
+// (./sky/twinkle.js: the scene finds the light, this draws it on the sky's
+// clock).
 //
 // It follows the ship (update, every frame: the vantage eased, the stars
 // from where it is, the gas made again a strip of a face a frame as the
@@ -26,10 +29,12 @@
 //
 // createMapSky(parent, { renderer, small, level, post, prepFrame, at, lead }) → {
 //   sky, followDrawn() → the post's ratio,
-//   update(camLocal, dt, { reduced }), jumpTo([x, y, z], { done }),
+//   update(camLocal, dt, { reduced, twinkle }) (twinkle: ./sky/twinkle.js's lightOf, the light highlighted, or
+//   null), jumpTo([x, y, z], { done }),
 //   targets() → the stars and galaxies bright enough from here to put the nose on ([{ id, at, gen, sky, seen }],
 //   looked up again every LOOK the ship flies), focus(id | null) (the one aimed at or gone to: it beats),
 //   nameOf(id) → the galaxy's name, where a target's id is the way into one, galaxy() → the id of the one you are in,
+//   tintOf(id) → a star of the sky's tint ([r, g, b], linear) | null,
 //   lead(msg): the Expanse's asker for the far stars (expanse/shared/space.js's leadAsk; null until there is one),
 //   setStep(step) (the pace's quality step, 0 full: each step down, the makings in the open
 //   take a strip more a face, so a chip that is behind pays less of them a frame), dispose() }
@@ -42,6 +47,7 @@ import { gasFor } from './sky/gas';
 import { createGasPass } from './sky/gasPass';
 import { createGalaxyField } from './sky/galaxyField';
 import { createStarField } from './sky/starField';
+import { createTwinkle } from './sky/twinkle';
 import { vantageAt } from './sky/place';
 
 // a leap: further in a frame than any flying goes, so a jump, a portal or a rift
@@ -77,6 +83,8 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
   sky.group.add(band.mesh);
   sky.group.add(galaxies.mesh);
   sky.group.add(stars.points);
+  const twinkle = createTwinkle();
+  sky.group.add(twinkle.points);
   // (its stars sized in the pixels the post draws at, which the quality
   // softens over a canvas that keeps its size; told again when that moves:
   // the galaxy's drawnAt.js does the same, kept here rather than reached
@@ -88,6 +96,7 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
       drawnWas = r;
       sky.setRatio(r);
       stars.setRatio(r);
+      twinkle.setRatio(r);
     }
     return r;
   };
@@ -155,7 +164,7 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
   return {
     sky,
     followDrawn,
-    update(camLocal, dt = 0, { reduced = false } = {}) {
+    update(camLocal, dt = 0, { reduced = false, twinkle: light = null } = {}) {
       if (gone) return;
       const cam = [camLocal.x, camLocal.y, camLocal.z];
       if (!cam.every(Number.isFinite)) return;
@@ -167,6 +176,8 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
       stars.setPlace(cam, jump ? jump.point : cam);
       galaxies.setTime(clock, !reduced);
       galaxies.setPlace(cam);
+      // (on the stars' clock, so it throbs with the beat of a star of the sky it sits on)
+      twinkle.update(cam, light, dt, { t: clock, live: !reduced });
       if (!ready) return;
       const at = jump ? jump.point : cam;
       const want = vantageAt(at);
@@ -232,6 +243,7 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
       galaxies.focus(id);
     },
     nameOf: (id) => (gone ? null : galaxies.nameOf(id)),
+    tintOf: (id) => (gone ? null : stars.tintOf(id)),
     galaxy: () => vantage.galaxy,
     setStep(step) {
       slow = 1 + Math.max(0, Math.min(3, Math.floor(step) || 0));
@@ -247,6 +259,7 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
       gas.dispose();
       stars.dispose();
       galaxies.dispose();
+      twinkle.dispose();
       sky.dispose();
     },
   };
