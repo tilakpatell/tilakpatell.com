@@ -13,9 +13,10 @@
 //   charted() → [sector keys], on(fn) → off, flush() }
 // EXPLORE_KEY, KEEP
 
+import { countScans, mark, markThing, readSector, scanned } from './scanLog';
+
 export const EXPLORE_KEY = 'tp-explore';
 export const KEEP = 4000; // (charted sectors kept with their scans; the counts go on past it)
-const THINGS_KEPT = 64; // (a sector's things scanned, kept by id)
 const SAVE_AFTER = 500;
 
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -24,16 +25,19 @@ const keyOf = (s) => (Array.isArray(s) ? s.slice(0, 3).map((v) => Math.round(Num
 const gap = (s) => Math.max(...(Array.isArray(s) ? s.slice(0, 3) : [0]).map((v) => Math.abs(Number(v) || 0)));
 
 export function createRecord({ saves = null, now = () => Date.now(), later = (fn, ms) => setTimeout(fn, ms), cancel = (h) => clearTimeout(h) } = {}) {
-  saves?.register({ key: EXPLORE_KEY, version: 1 });
-  const raw = isObject(saves?.get(EXPLORE_KEY, null)) ? saves.get(EXPLORE_KEY, null) : {};
+  saves?.register({ key: EXPLORE_KEY, version: 2 });
+  const saved = saves?.get(EXPLORE_KEY, null);
+  const raw = isObject(saved) ? saved : {};
   const charted = {};
   for (const [k, e] of Object.entries(isObject(raw.charted) ? raw.charted : {}))
-    if (/^-?\d+,-?\d+,-?\d+$/.test(k) && isObject(e)) charted[k] = { t: Number.isFinite(e.t) ? e.t : 0, s: whole(e.s) >>> 0, done: e.done === true, ids: Array.isArray(e.ids) ? e.ids.filter((v) => typeof v === 'string').slice(-THINGS_KEPT) : [] };
+    if (/^-?\d+,-?\d+,-?\d+$/.test(k) && isObject(e)) charted[k] = readSector(e);
   const counts = { sectors: 0, systems: 0, surveyed: 0, furthest: 0 };
   for (const k of Object.keys(counts)) counts[k] = whole(raw.counts?.[k]);
   let data = whole(raw.data);
   const listeners = new Set();
   let pending = null;
+  let batching = false;
+  let dirty = false;
 
   const write = () => {
     pending = null;
@@ -41,6 +45,10 @@ export function createRecord({ saves = null, now = () => Date.now(), later = (fn
     saves?.set(EXPLORE_KEY, { charted: Object.fromEntries(keys.map((k) => [k, { ...charted[k], ids: [...charted[k].ids] }])), data, counts: { ...counts } });
   };
   const changed = () => {
+    if (batching) {
+      dirty = true;
+      return;
+    }
     if (saves && pending === null) {
       let ran = false;
       const h = later(() => ((ran = true), write()), SAVE_AFTER);
@@ -54,14 +62,23 @@ export function createRecord({ saves = null, now = () => Date.now(), later = (fn
     return n;
   };
   const entry = (sector) => charted[keyOf(sector)];
-  const ensure = (sector) => (charted[keyOf(sector)] ??= { t: now(), s: 0, done: false, ids: [] });
-  const bitCount = (s) => {
-    let n = 0;
-    for (let v = s >>> 0; v; v >>>= 1) n += v & 1;
-    return n;
-  };
+  const ensure = (sector) => (charted[keyOf(sector)] ??= readSector({ t: now() }));
 
   return {
+    // A pulse changes hundreds of bits synchronously. Save and notify once.
+    batch(fn) {
+      if (batching) return fn();
+      batching = true;
+      try {
+        return fn();
+      } finally {
+        batching = false;
+        if (dirty) {
+          dirty = false;
+          changed();
+        }
+      }
+    },
     chart(sector, worth = 0) {
       if (entry(sector)) return 0;
       ensure(sector);
@@ -73,10 +90,9 @@ export function createRecord({ saves = null, now = () => Date.now(), later = (fn
     },
     isCharted: (sector) => Boolean(entry(sector)),
     scanSystem(sector, i, worth = 0) {
-      if (!Number.isInteger(i) || i < 0 || i > 31) return 0;
+      if (!Number.isSafeInteger(i) || i < 0) return 0;
       const e = ensure(sector);
-      if (e.s & (1 << i)) return 0;
-      e.s = (e.s | (1 << i)) >>> 0;
+      if (!mark(e.s, i)) return 0;
       counts.systems++;
       const n = bank(worth);
       changed();
@@ -85,18 +101,16 @@ export function createRecord({ saves = null, now = () => Date.now(), later = (fn
     scanThing(sector, id, worth = 0) {
       if (typeof id !== 'string' || !id) return 0;
       const e = ensure(sector);
-      if (e.ids.includes(id)) return 0;
-      e.ids.push(id);
-      if (e.ids.length > THINGS_KEPT) e.ids.shift();
+      if (!markThing(e, id)) return 0;
       const n = bank(worth);
       changed();
       return n;
     },
-    isScanned: (sector, i) => Boolean((entry(sector)?.s ?? 0) & (1 << i)),
-    scannedIn: (sector) => bitCount(entry(sector)?.s ?? 0),
+    isScanned: (sector, i) => scanned(entry(sector)?.s, i),
+    scannedIn: (sector) => countScans(entry(sector)?.s),
     survey(sector, systems, bonus = 0) {
       const e = entry(sector);
-      if (!e || e.done || !(systems > 0) || bitCount(e.s) < systems) return 0;
+      if (!e || e.done || !(systems > 0) || countScans(e.s) < systems) return 0;
       e.done = true;
       counts.surveyed++;
       const n = bank(bonus);

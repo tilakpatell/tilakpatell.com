@@ -59,6 +59,22 @@ const flush = async () => {
   for (let i = 0; i < 20; i++) await new Promise((r) => setTimeout(r, 0));
 };
 
+describe('shadows on the cast', () => {
+  it('lights a solid figure from the office shadow map while leaving its ghost unshadowed', async () => {
+    const cast = await loadPeople([SPEC], null, { loader, receiveShadows: true });
+    const solid = cast.person(SPEC, { pose: 'stand' });
+    const ghost = cast.person(SPEC, { pose: 'stand', shadows: false });
+    const body = (p) => p.group.getObjectByProperty('isSkinnedMesh', true);
+    expect(body(solid).receiveShadow).toBe(true);
+    expect(body(ghost).receiveShadow).toBe(false);
+    cast.dispose();
+
+    const tour = await loadPeople([SPEC], null, { loader });
+    expect(body(tour.person(SPEC, { pose: 'sit' })).receiveShadow).toBe(false);
+    tour.dispose();
+  });
+});
+
 describe('people on clips', () => {
   it('stands on an animator when asked, and as before when not', async () => {
     const cast = await loadPeople([SPEC], null, { clips: true, loader });
