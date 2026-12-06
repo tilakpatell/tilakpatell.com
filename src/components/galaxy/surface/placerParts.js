@@ -5,6 +5,7 @@
 // adds to the world, and the instancing helpers.
 
 import * as THREE from 'three';
+import { floorCame } from './walker';
 
 // a solid in the world from one in the thing's own frame
 export function addSolid(world, s, at, yaw, scale, top) {
@@ -117,7 +118,8 @@ export function applyBuilt(made, spec, at, world, sinks) {
     // (one that `moves`, a platform the builder lowers in its update: its
     // height read from the builder's own floor, live)
     if (f.moves) Object.defineProperty(placed, 'y', { get: () => at[1] + f.y * k, enumerable: true });
-    world.floors.push(placed);
+    // (marked as come: a prop built after its people were stood sets them down on it, walker.js's footing)
+    world.floors.push(floorCame(placed));
   }
   if (!object) return;
   // (one that `follows` you, a planet's shelling, is told where you are;
