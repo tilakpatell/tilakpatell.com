@@ -144,3 +144,16 @@ The aids pay from Mk IV, as the patch does: a better ship's fights are worth kee
 The total is the same as selling each unit by itself: `sellKind` calls `sellGood` a good after another, each sale taking a little off the next one there, and `trade.test.js` checks it against a twin market sold a unit at a time. A delivery taken on keeps its goods aboard (its units are left out of the chip’s count, and the line says how many were kept). The chip doesn’t say what it will pay before it’s pressed: see the hand-off.
 
 **Retaken after review.** The first pictures had the HUD’s gauge at 11/16 beside the Market’s 16/16, and still 11/16 after a real sale took the Market to 10/16: the gauge is written on a quarter-second timer in a live frame, and the hold had changed under the panel. The scene now follows the market’s own change listener (`scene.js`’s `followHold`), so any change to the hold, a sale, a dump, the works or an aid, writes the gauge at once. And the “Sold …” line was in neither picture: it was the last thing in the Market tab, under the contracts, below the fold. It’s now pinned at the foot of the panel’s view while it says something, just above the panel’s own pinned exits.
+
+## Round six: a family’s sale says what it pays
+
+2026-12-06, the same script (74 of 74 at both sizes). The four `kinds-*` pictures above are retaken: each chip now ends with what it pays, “Sell all raw · 6 · 122 ¢”, “Sell all salvage · 3 · 117 ¢”, “Sell all refined · 1 · 28 ¢”; after the raw chip’s press the line says “Sold 6 units for 122 ¢.” and the wallet rose by 122, the chip’s figure (`data-quote` against the wallet, at both sizes).
+
+The quote is `trade.js`’s `quoteKind`: the sale’s own loop (`payOf`, which `sellGood` now calls too) run over a dry ledger, so at one moment it is the sale to the credit (`trade.test.js`, on twin markets, at the Core and at a station that drifts, traded at and shocked). A press sells at the moment its render was drawn, as every button in the tab does, and the chip carries the moment it was quoted to its press, so its figure is what’s paid. Selling at the press’s own moment instead would not be: a quote against a sale 1 s and 5 s later, over 4000 random holds (generated stations and the Core, earlier trades, one to four goods of a family):
+
+| sale after its quote | the same | paid more | paid less | most less | most more |
+| --- | --- | --- | --- | --- | --- |
+| 1 s | 3916 | 59 | 25 | 1 ¢ | 1 ¢ |
+| 5 s (the tab’s tick) | 3624 | 285 | 91 | 3 ¢ | 7 ¢ |
+
+So neither a one-second tick nor a re-quote at the press would make a figure on the chip safe to promise; selling at the quote’s moment does. Prices drift over hours, your trade fades over a quarter hour, and the sale price is floored, so a moment’s drift can cross a credit.
