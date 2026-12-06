@@ -1,0 +1,130 @@
+{
+  "sizzle": {
+    "freesound": 341938,
+    "title": "Sizzling meat 1.wav",
+    "author": "Qwirkie",
+    "licence": "CC0",
+    "seconds": 4.05,
+    "loop": true
+  },
+  "fry": {
+    "freesound": 455653,
+    "title": "deep-fryer_sizzle.wav",
+    "author": "Audeption",
+    "licence": "CC0",
+    "seconds": 5.04,
+    "loop": true
+  },
+  "steam": {
+    "freesound": 383368,
+    "title": "PressureCooker.wav",
+    "author": "eduardogon",
+    "licence": "CC0",
+    "seconds": 5.04,
+    "loop": true
+  },
+  "boil": {
+    "freesound": 635619,
+    "title": "pot metal on hot stove water simmering1.flac",
+    "author": "kyles",
+    "licence": "CC0",
+    "seconds": 6.03,
+    "loop": true
+  },
+  "whistle": {
+    "freesound": 536520,
+    "title": "Pressure cooker whistle .m4a",
+    "author": "Jibanshil",
+    "licence": "CC0",
+    "seconds": 2.53,
+    "loop": false
+  },
+  "pour": {
+    "freesound": 658711,
+    "title": "Pouring a cup of coffee.wav",
+    "author": "tlabrant1",
+    "licence": "CC0",
+    "seconds": 2.53,
+    "loop": false
+  },
+  "clatter": {
+    "freesound": 33986,
+    "title": "dishes.wav",
+    "author": "moxobna",
+    "licence": "CC0",
+    "seconds": 1.65,
+    "loop": false
+  },
+  "ladle": {
+    "freesound": 144184,
+    "title": "pan scraping.wav",
+    "author": "lolamadeus",
+    "licence": "CC0",
+    "seconds": 1.44,
+    "loop": false
+  },
+  "bell": {
+    "freesound": 685111,
+    "title": "desk bell center.mp3",
+    "author": "tonmayster",
+    "licence": "CC0",
+    "seconds": 1.93,
+    "loop": false
+  },
+  "till": {
+    "freesound": 584168,
+    "title": "old cash register open and close with a bing",
+    "author": "clubmydia+",
+    "licence": "CC0",
+    "seconds": 3.24,
+    "loop": false
+  },
+  "chop": {
+    "freesound": 829282,
+    "title": "Beginner chopping vegetables on a cutting board",
+    "author": "megahope",
+    "licence": "CC0",
+    "seconds": 2.53,
+    "loop": false
+  },
+  "murmur": {
+    "freesound": 508874,
+    "title": "-05 SE 4CH ATMO DELHI busy south indian restaurant.wav",
+    "author": "SoundEnsemble",
+    "licence": "CC0",
+    "seconds": 10.03,
+    "loop": true
+  },
+  "fan": {
+    "freesound": 455671,
+    "title": "ceiling fan high speed smooth.flac",
+    "author": "kyles",
+    "licence": "CC0",
+    "seconds": 6.03,
+    "loop": true
+  },
+  "door": {
+    "freesound": 451932,
+    "title": "swinging door in tight space +light electric hum.flac",
+    "author": "kyles",
+    "licence": "CC0",
+    "seconds": 1.54,
+    "loop": false
+  },
+  "bite": {
+    "freesound": 718593,
+    "title": "Crispy bite",
+    "author": "JoMungus",
+    "licence": "CC0",
+    "seconds": 0.99,
+    "loop": false
+  },
+  "slurp": {
+    "freesound": 568043,
+    "title": "coffee slurp 5",
+    "author": "benkenart",
+    "licence": "CC0",
+    "seconds": 1.28,
+    "loop": false
+  }
+}

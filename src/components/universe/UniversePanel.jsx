@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { PAD_CAPS, onPadInUse, padInUse } from '../../lib/padInUse';
 import MarketTab from './places/MarketTab';
 import { placeMarket } from './market/trade';
 import { RiArrowGoBackLine, RiArrowLeftLine, RiArrowRightLine, RiCompass3Line, RiLayoutGridLine, RiQuestionLine, RiRestartLine, RiSideBarFill, RiSideBarLine } from 'react-icons/ri';
@@ -79,6 +80,17 @@ const KEYMAP = [
   [['V'], 'Cockpit'],
   [['H'], 'Hangar'],
 ];
+// the same on a controller, while one's flying the ship (lib/padInUse.js)
+const PAD_KEYMAP = [
+  [[PAD_CAPS.throttle], 'Throttle and roll'],
+  [[PAD_CAPS.nose], 'Steer'],
+  [[PAD_CAPS.boost], 'Boost'],
+  [[PAD_CAPS.fire], 'Fire'],
+  [[PAD_CAPS.map], 'Nav map'],
+  [[PAD_CAPS.scan], 'Scan'],
+  [[PAD_CAPS.seat], 'Cockpit'],
+  [[PAD_CAPS.menu], 'Menu'],
+];
 // (and the one way down there's no key for, said under the grid)
 const LANDING = 'Fly down into a planet’s air to go straight into its world.';
 
@@ -147,6 +159,7 @@ function Exits({ onClassic }) {
 }
 
 export default function UniversePanel({ universe, wonder = null, docked = null, at = null, onFly = null, onSelect, onEnter, onWhole, leaving, ship, loadout, build = null, onShip, onHangar, onClassic, tucked: tuckedAsked = false, onTuck, onNav }) {
+  const pad = useSyncExternalStore(onPadInUse, padInUse, padInUse); // (a controller flying the ship: its buttons in the keymap)
   // (out of hiding while a tour runs: its stops are on it)
   const touring = useTouring();
   const tucked = tuckedAsked && !touring;
@@ -287,8 +300,8 @@ export default function UniversePanel({ universe, wonder = null, docked = null, 
                 Change ship
               </button>
             )}
-            <dl className="universe-keymap" aria-label="Keys">
-              {KEYMAP.map(([keys, does]) => (
+            <dl className="universe-keymap" aria-label={pad ? 'The controller' : 'Keys'}>
+              {(pad ? PAD_KEYMAP : KEYMAP).map(([keys, does]) => (
                 <div key={does}>
                   <dt>
                     {keys.map((k) => (

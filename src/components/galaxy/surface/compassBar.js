@@ -16,7 +16,39 @@
 //     frame that changes nothing makes no string); '' for a mark with no distance
 //   wayMark(mark, way): a pooled mark's label and whether it's found
 
+//   crowded(marks, n) → the first n of `marks` ({ x, w, rank, far }: where
+//     along the bar, how wide its words, what it is, how far off) told
+//     which give way (`m.gives`): two marks on near bearings were written
+//     over each other, three names in one smear. What you're on keeps its
+//     words, then the ship, then the nearer place; a compass point gives
+//     way to any of them. A mark that gives way keeps its tick.
+//   widthOf(label, far) → the px its words take, by their letters (no
+//     layout read: the bar is written every frame)
+//   RANK: quest, ship, place, point
+
 import { shortOf } from './finds';
+
+export const RANK = { quest: 0, ship: 1, place: 2, point: 3 };
+const LETTER = 7.4; // px a letter of the bar's words takes, with its spacing (the HUD's least size, bold)
+const BETWEEN = 8; // px kept between two marks' words
+export const widthOf = (label, far) => Math.max(label.length, far.length) * LETTER;
+
+const order = [];
+const before = (a, b) => a.rank - b.rank || a.far - b.far;
+export function crowded(marks, n = marks.length) {
+  order.length = 0;
+  for (let i = 0; i < n; i++) order.push(marks[i]);
+  order.sort(before);
+  for (let i = 0; i < n; i++) {
+    const m = order[i];
+    m.gives = false;
+    for (let j = 0; j < i && !m.gives; j++) {
+      const o = order[j];
+      if (!o.gives && Math.abs(m.x - o.x) < (m.w + o.w) / 2 + BETWEEN) m.gives = true;
+    }
+  }
+  return marks;
+}
 
 export const PIN = 0.6;
 

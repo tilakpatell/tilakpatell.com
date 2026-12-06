@@ -1,0 +1,663 @@
+// The Shivahari Sai Eekansh Muppasani Tiffin House, built: its front on the
+// court under the lit board (Telugu over English, a row of bulbs round it),
+// the glass doors open, a toran over them, banana plants either side, the
+// steel benches and the tiffin cart on the forecourt; inside, the dining
+// hall (terrazzo underfoot, white tiles to the dado and mint paint over
+// them, the granite-topped tables and their chairs, the cash counter with
+// its till and the Lakshmi picture, the menu boards, the wash basin, the
+// tube lights, the fans), and through the swing door the kitchen (white
+// tiles, granite worktops along the back wall under the hood, the burners,
+// the plating table, the coffee counter, the sink, the shelves). All from
+// ./plan.js's numbers, on the party's kit (../herokit.js) in its scanned
+// surfaces where they're in (`public/dickansh/tex/`, ../materials.js's way),
+// painted ones until then. What lives there (the staff, the food, the
+// stations' work, the scanned props) is ./run.js's, built when you come near.
+//
+// buildTiffin(scene, { detail, renderer }) → { group, anchors, decor, setDecor(ids),
+//   lit(on), update(dt, t), ready, dispose }
+//   anchors: { stations: { kind: Object3D at its top's middle }, tables:
+//     [Object3D at a table top's middle], pass: Object3D on the pass's
+//     counter, rail: Object3D where the tickets hang, fans: [Object3D],
+//     menu: the boards' mesh }
+//   decor: the rank's unlocks (./menu.js RANKS), each a group shown by setDecor
+//   lit(on): the hall's and the kitchen's lights, on while you're near
+
+import * as THREE from 'three';
+import { budget } from '../../../lib/device';
+import { loadTexture, variant } from '../../../lib/three/textures';
+import { createKit, neonSign, paint } from '../herokit';
+import { banana, garland, kolamMaterial, lamp, toran } from '../housekit';
+import { paintSign } from '../signs';
+import { CEILING, FLOOR, SEATS, STATIONS, TIFFIN, WALL } from './plan';
+
+const TEX = '/dickansh/tex';
+const [X0, X1, Z0, Z1] = TIFFIN.box;
+const MID = TIFFIN.partition;
+const ZC = (TIFFIN.door[0] + TIFFIN.door[1]) / 2;
+const DADO = 1.25; // the hall's tiles, to here
+const KTILE = 2.1; // the kitchen's
+const t = WALL / 2;
+
+// a box whose faces' UVs run in metres over `tile` (so a scan repeats at its own size, not stretched)
+function tiledBox(w, h, d, tile = 1) {
+  const g = new THREE.BoxGeometry(w, h, d);
+  const uv = g.attributes.uv;
+  // (BoxGeometry's faces in order: +x, −x, +y, −y, +z, −z, four vertices each)
+  const size = [
+    [d, h],
+    [d, h],
+    [w, d],
+    [w, d],
+    [w, h],
+    [w, h],
+  ];
+  for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) uv.setXY(f * 4 + v, (uv.getX(f * 4 + v) * size[f][0]) / tile, (uv.getY(f * 4 + v) * size[f][1]) / tile);
+  return g;
+}
+
+// the scanned sets, laid on materials the kit already holds once they're in
+function scanInto(mat, set, { small, renderer, normal = true, arm = true, scale = 1 } = {}) {
+  const get = (map) => loadTexture(variant(`${TEX}/${set}/${map}.webp`, '-sm', small), { renderer, color: map === 'color', wrap: true }).catch(() => null);
+  return Promise.all([get('color'), normal ? get('normal') : null, arm ? get('arm') : null]).then(([c, n, a]) => {
+    if (c) mat.map = c;
+    if (n) {
+      mat.normalMap = n;
+      mat.normalScale.setScalar(scale);
+    }
+    if (a) {
+      mat.aoMap = null; // (the kit's merged geometry has one UV set; the arm map's roughness and metal are what's wanted)
+      mat.roughnessMap = a;
+      mat.metalnessMap = mat.metalness > 0 ? a : null;
+    }
+    mat.needsUpdate = true;
+  });
+}
+
+export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
+  const low = detail === 'low';
+  const small = budget().tier === 'low';
+  const group = new THREE.Group();
+  group.name = 'tiffin';
+  scene.add(group);
+  // (the house's own kit, built into its own group, so it's let go of with it)
+  const k = createKit({ bead: low ? 0 : 1, few: low, coarse: low });
+  const own = [];
+  const keep = (x) => (own.push(x), x);
+
+  // ---- materials: the scans' sets over the colours they're painted in ----
+  const outside = k.mat('tf-outside', { color: 0xf1d79a, roughness: 0.9 });
+  const band = k.mat('tf-band', { color: 0x8e1420, roughness: 0.7 });
+  const mint = k.mat('tf-mint', { color: 0xb9e2c6, roughness: 0.92, emissive: 0x0e1a12 });
+  const hallTile = k.mat('tf-halltile', { color: 0xf4f3ee, roughness: 0.25, emissive: 0x151515 });
+  const kitchenTile = k.mat('tf-ktile', { color: 0xeef0ee, roughness: 0.2, emissive: 0x121212 });
+  const ceiling = k.mat('tf-ceiling', { color: 0xf6f2e8, roughness: 0.95, emissive: 0x2a2822 });
+  const hallFloor = k.mat('tf-hallfloor', { color: 0xd9cdbb, roughness: 0.4, emissive: 0x0d0b09 });
+  const kitchenFloor = k.mat('tf-kfloor', { color: 0x9c8a7a, roughness: 0.6, emissive: 0x080706 });
+  const granite = k.mat('tf-granite', { color: 0x2a2a2c, roughness: 0.25, metalness: 0.05 });
+  const steel = k.mat('tf-steel', { color: 0xd8dade, roughness: 0.28, metalness: 1 });
+  const wood = k.mat('tf-wood', { color: 0x7a4a26, roughness: 0.55 });
+  const frame = k.mat('tf-frame', { color: 0x3b2a1e, roughness: 0.5 });
+  const glass = k.mat('tf-glass', new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transmission: 0, transparent: true, opacity: 0.18, depthWrite: false }));
+  const black = k.mat('tf-black', { color: 0x141416, roughness: 0.6 });
+  const iron = k.mat('tf-iron', { color: 0x1d1b1a, roughness: 0.7, metalness: 0.6 });
+  const tube = k.glow('tf-tube', 0xfff6e8, 2.2);
+  const flame = k.glow('tf-flame', 0x4a8cff, 2.6);
+  const paving = k.mat('tf-paving', { color: 0x8a8174, roughness: 0.9 });
+  const red = k.mat('tf-red', { color: 0xb3122e, roughness: 0.5 });
+  const blue = k.mat('tf-blue', { color: 0x1d4f9a, roughness: 0.5 });
+  const scans = Promise.all([
+    scanInto(outside, 'plaster', { small, renderer }),
+    scanInto(mint, 'plaster', { small, renderer, normal: !low }),
+    scanInto(hallTile, 'walltile', { small, renderer }),
+    scanInto(kitchenTile, 'walltile', { small, renderer }),
+    scanInto(hallFloor, 'hallfloor', { small, renderer }),
+    scanInto(kitchenFloor, 'hallfloor', { small, renderer, normal: !low }),
+    scanInto(granite, 'granite', { small, renderer }),
+    scanInto(steel, 'steel', { small, renderer, arm: !low }),
+    scanInto(wood, 'wood', { small, renderer }),
+  ]);
+
+  const boxAt = (mat, [x0, x1, z0, z1], y0, y1, tile = 1) => k.addGeo(tiledBox(x1 - x0, y1 - y0, z1 - z0, tile), mat, { p: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
+  const F = FLOOR;
+  const C = F + CEILING;
+  const TOP = TIFFIN.parapet;
+
+  // ---- the ground: the forecourt's paving, the plinth, the floors, the ceiling ----
+  const [lx0] = TIFFIN.lot;
+  boxAt(paving, [lx0, X0, Z0 - 1, Z1 + 1], 0, 0.04, 0.6);
+  boxAt(outside, [X0 - 0.35, X1 + 0.1, Z0 - 0.1, Z1 + 0.1], 0, F, 1);
+  boxAt(hallFloor, [X0 + t, MID - t, Z0 + t, Z1 - t], F - 0.02, F, 0.6);
+  boxAt(kitchenFloor, [MID + t, X1 - t, Z0 + t, Z1 - t], F - 0.02, F, 0.6);
+  boxAt(ceiling, [X0 + t, X1 - t, Z0 + t, Z1 - t], C, C + 0.05, 2);
+  // (the roof over it, flat, and the parapet round it)
+  boxAt(outside, [X0 - t, X1 + t, Z0 - t, Z1 + t], C + 0.05, C + 0.3, 2);
+
+  // ---- the walls: plaster outside, tiles and paint in ----
+  // a wall piece along z at x (or along x at z), its outside face and its inside lining
+  const wallZ = (x, z0, z1, y0 = 0, y1 = TOP, inside = null, out = -1) => {
+    boxAt(outside, [x - t, x + t, z0, z1], y0, y1, 1.5);
+    if (!inside) return;
+    const face = x - out * (t + 0.01);
+    const lo = Math.max(y0, F);
+    const hi = Math.min(y1, C);
+    if (hi <= lo) return;
+    const dado = inside === 'kitchen' ? KTILE : DADO;
+    const tiles = inside === 'kitchen' ? kitchenTile : hallTile;
+    if (lo < F + dado) boxAt(tiles, [face - 0.01, face + 0.01, z0, z1], lo, Math.min(hi, F + dado), 0.6);
+    if (hi > F + dado) boxAt(inside === 'kitchen' ? ceiling : mint, [face - 0.01, face + 0.01, z0, z1], Math.max(lo, F + dado), hi, 1.5);
+  };
+  const wallX = (z, x0, x1, y0 = 0, y1 = TOP, inside = null, out = -1) => {
+    boxAt(outside, [x0, x1, z - t, z + t], y0, y1, 1.5);
+    if (!inside) return;
+    const face = z - out * (t + 0.01);
+    const lo = Math.max(y0, F);
+    const hi = Math.min(y1, C);
+    if (hi <= lo) return;
+    const dado = inside === 'kitchen' ? KTILE : DADO;
+    const tiles = inside === 'kitchen' ? kitchenTile : hallTile;
+    if (lo < F + dado) boxAt(tiles, [x0, x1, face - 0.01, face + 0.01], lo, Math.min(hi, F + dado), 0.6);
+    if (hi > F + dado) boxAt(inside === 'kitchen' ? ceiling : mint, [x0, x1, face - 0.01, face + 0.01], Math.max(lo, F + dado), hi, 1.5);
+  };
+  // the front: either side of the doors, with the two windows in it (sill to head)
+  const [w0, w1] = TIFFIN.windows;
+  const SILL = F + 0.9;
+  const HEAD = F + 2.45;
+  const frontRun = (z0, z1) => wallZ(X0, z0, z1, 0, TOP, 'hall', -1);
+  frontRun(Z0, w0[0]);
+  wallZ(X0, w0[0], w0[1], 0, SILL, 'hall', -1);
+  wallZ(X0, w0[0], w0[1], HEAD, TOP, 'hall', -1);
+  frontRun(w0[1], TIFFIN.door[0]);
+  wallZ(X0, TIFFIN.door[0], TIFFIN.door[1], F + 2.4, TOP, 'hall', -1);
+  frontRun(TIFFIN.door[1], w1[0]);
+  wallZ(X0, w1[0], w1[1], 0, SILL, 'hall', -1);
+  wallZ(X0, w1[0], w1[1], HEAD, TOP, 'hall', -1);
+  frontRun(w1[1], Z1);
+  // the back, the sides (each its hall's length and its kitchen's)
+  wallZ(X1, Z0, Z1, 0, TOP, 'kitchen', 1);
+  wallX(Z0, X0, MID, 0, TOP, 'hall', -1);
+  wallX(Z0, MID, X1, 0, TOP, 'kitchen', -1);
+  wallX(Z1, X0, MID, 0, TOP, 'hall', 1);
+  wallX(Z1, MID, X1, 0, TOP, 'kitchen', 1);
+  // the wall between: its hall face and its kitchen face, the pass's counter, the swing door's gap
+  const between = (z0, z1, y0 = 0, y1 = C) => {
+    wallZ(MID, z0, z1, y0, y1, 'hall', 1);
+    wallZ(MID + 0.0001, z0, z1, y0, y1, 'kitchen', -1);
+  };
+  between(Z0, TIFFIN.pass[0]);
+  between(TIFFIN.pass[0], TIFFIN.pass[1], 0, F + TIFFIN.passTop - 0.05);
+  between(TIFFIN.pass[0], TIFFIN.pass[1], F + TIFFIN.passLintel, C);
+  between(TIFFIN.pass[1], TIFFIN.swing[0]);
+  between(TIFFIN.swing[0], TIFFIN.swing[1], F + 2.3, C);
+  between(TIFFIN.swing[1], Z1);
+  // the pass's steel shelf, a hand's width over the wall either side
+  boxAt(steel, [MID - 0.32, MID + 0.32, TIFFIN.pass[0], TIFFIN.pass[1]], F + TIFFIN.passTop - 0.05, F + TIFFIN.passTop, 0.5);
+
+  // the windows: frames, bars and glass, and the light inside behind them
+  for (const [z0, z1] of TIFFIN.windows) {
+    boxAt(frame, [X0 - t - 0.04, X0 - t + 0.02, z0, z1], SILL - 0.06, SILL, 1);
+    boxAt(frame, [X0 - t - 0.04, X0 - t + 0.02, z0, z1], HEAD, HEAD + 0.06, 1);
+    for (let z = z0; z <= z1 + 0.01; z += (z1 - z0) / 4) boxAt(frame, [X0 - 0.05, X0 + 0.02, z - 0.03, z + 0.03], SILL, HEAD, 1);
+    k.addGeo(new THREE.PlaneGeometry(z1 - z0, HEAD - SILL).rotateY(-Math.PI / 2), glass, { p: [X0, (SILL + HEAD) / 2, (z0 + z1) / 2] });
+    // (the sunshade over it)
+    boxAt(band, [X0 - 0.75, X0, z0 - 0.2, z1 + 0.2], HEAD + 0.25, HEAD + 0.33, 1);
+  }
+  // the doors: a pair of glass doors swung in, their steel handles; the step up
+  for (const s of [-1, 1]) {
+    const hinge = s < 0 ? TIFFIN.door[0] : TIFFIN.door[1];
+    const g = new THREE.Group();
+    g.position.set(X0 + 0.05, F, hinge);
+    g.rotation.y = s * 1.2;
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.04, 2.3, 1.15), glass);
+    leaf.position.set(0, 1.15, -s * 0.575);
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.32, 0.06), frame);
+    rim.position.set(0, 1.16, -s * 1.13);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 8), steel);
+    handle.position.set(-0.06, 1.05, -s * 1.02);
+    g.add(leaf, rim, handle);
+    group.add(g);
+    own.push(leaf.geometry, rim.geometry, handle.geometry);
+  }
+  boxAt(granite, [X0 - 0.8, X0 - 0.1, TIFFIN.door[0] - 0.3, TIFFIN.door[1] + 0.3], 0, F, 0.6);
+  // the swing door, half open into the kitchen
+  {
+    const g = new THREE.Group();
+    g.position.set(MID, F, TIFFIN.swing[0]);
+    g.rotation.y = -0.9;
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.1, TIFFIN.swing[1] - TIFFIN.swing[0] - 0.05), k.mat('tf-door', { color: 0x2f6f5a, roughness: 0.6 }));
+    leaf.position.set(0, 1.05, (TIFFIN.swing[1] - TIFFIN.swing[0]) / 2);
+    const port = new THREE.Mesh(new THREE.CircleGeometry(0.16, 20), glass);
+    port.position.set(0.03, 1.55, (TIFFIN.swing[1] - TIFFIN.swing[0]) / 2);
+    port.rotation.y = Math.PI / 2;
+    g.add(leaf, port);
+    group.add(g);
+    own.push(leaf.geometry, port.geometry);
+  }
+
+  // ---- the front: the board, its bulbs, the toran, the plants, the benches, the cart ----
+  const B = TIFFIN.board;
+  const boardMat = keep(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0.55 }));
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(B.z1 - B.z0, B.y1 - B.y0), boardMat);
+  board.position.set(B.x - 0.02, (B.y0 + B.y1) / 2, (B.z0 + B.z1) / 2);
+  board.rotation.y = -Math.PI / 2;
+  group.add(board);
+  own.push(board.geometry);
+  boxAt(frame, [B.x - 0.02, B.x + 0.12, B.z0 - 0.12, B.z1 + 0.12], B.y0 - 0.12, B.y1 + 0.12, 1);
+  const ready = paintSign({
+    w: 4096,
+    h: 328,
+    bg: '#8e0f1c',
+    edge: '#f2c562',
+    lines: [
+      { te: 'శివహరి సాయి ఈకాంశ్ ముప్పసాని టిఫిన్ హౌస్', en: 'SHIVAHARI SAI EEKANSH MUPPASANI', y: 116, size: 128, color: '#ffe680', stroke: '#3a0408' },
+      { text: 'SHIVAHARI SAI EEKANSH MUPPASANI TIFFIN HOUSE  ·  TIFFINS · MEALS · COFFEE', family: 'Cinzel, Georgia, serif', y: 246, size: 80, color: '#fff3d6', stroke: '#3a0408' },
+    ],
+  })
+    .then((tex) => {
+      if (gone) return tex.dispose();
+      boardMat.map = keep(tex);
+      boardMat.emissiveMap = tex;
+      boardMat.needsUpdate = true;
+    })
+    .catch(() => {});
+  // (a row of bulbs round the board)
+  const bulbs = [];
+  for (let z = B.z0 - 0.1; z <= B.z1 + 0.1; z += 0.3) bulbs.push(new THREE.Vector3(B.x - 0.06, B.y1 + 0.18, z), new THREE.Vector3(B.x - 0.06, B.y0 - 0.18, z));
+  for (let y = B.y0; y <= B.y1; y += 0.3) bulbs.push(new THREE.Vector3(B.x - 0.06, y, B.z0 - 0.18), new THREE.Vector3(B.x - 0.06, y, B.z1 + 0.18));
+  k.beads(bulbs, [0xfff0b0, 0xffc040], 0.045, 3);
+  // the band of red under the parapet, the sunshade over the doors, the toran under it
+  boxAt(band, [X0 - t - 0.02, X0 - t, Z0, Z1], C - 0.1, C + 0.25, 1);
+  boxAt(band, [X0 - 1.2, X0, TIFFIN.door[0] - 0.5, TIFFIN.door[1] + 0.5], F + 2.55, F + 2.65, 1);
+  toran(k, TIFFIN.door[0] - 0.3, TIFFIN.door[1] + 0.3, F + 2.5, X0 - 0.2, true);
+  // a small neon in the window: TIFFINS READY
+  const neon = neonSign(k, [{ text: 'TIFFINS READY', color: '#3fffa0', size: 150 }], { w: 1.6, h: 0.45, frame: '#ff3fa4' });
+  neon.position.set(X0 + 0.05, SILL + 0.6, (w1[0] + w1[1]) / 2);
+  neon.rotation.y = -Math.PI / 2;
+  group.add(neon);
+  for (const z of [TIFFIN.door[0] - 0.9, TIFFIN.door[1] + 0.9]) banana(k, X0 - 0.7, z, 0.75);
+  // the kolam at the door
+  const kolam = kolamMaterial(k);
+  k.addGeo(new THREE.CircleGeometry(1.1, low ? 24 : 48).rotateX(-Math.PI / 2), kolam, { p: [X0 - 1.6, 0.045, ZC] });
+  // the steel benches
+  for (const [x, z] of TIFFIN.benches) {
+    boxAt(steel, [x - 0.25, x + 0.25, z - 0.9, z + 0.9], 0.42, 0.45, 0.5);
+    for (const dz of [-0.8, 0.8]) for (const dx of [-0.2, 0.2]) boxAt(steel, [x + dx - 0.02, x + dx + 0.02, z + dz - 0.02, z + dz + 0.02], 0, 0.42, 1);
+  }
+  // the tiffin cart: a blue box on wheels under a striped awning, a tawa on it, steel drums
+  {
+    const [x, z] = TIFFIN.cart;
+    boxAt(blue, [x - 0.55, x + 0.55, z - 0.85, z + 0.85], 0.35, 1.05, 1);
+    boxAt(steel, [x - 0.58, x + 0.58, z - 0.88, z + 0.88], 1.05, 1.08, 0.5);
+    for (const dz of [-0.6, 0.6]) k.add('cyl', black, { p: [x - 0.6, 0.3, z + dz], r: [0, 0, Math.PI / 2], s: [0.55, 0.06, 0.55] });
+    k.add('cyl', iron, { p: [x, 1.1, z - 0.3], s: [0.55, 0.02, 0.55] });
+    k.add('cyl', steel, { p: [x + 0.25, 1.25, z + 0.45], s: [0.3, 0.34, 0.3] });
+    for (const dz of [-0.82, 0.82]) for (const dx of [-0.5, 0.5]) k.add('cyl', steel, { p: [x + dx, 1.6, z + dz], s: [0.03, 1.1, 0.03] });
+    for (let i = 0; i < 6; i++) boxAt(i % 2 ? red : k.mat('tf-cream', { color: 0xf6ead2, roughness: 0.8 }), [x - 0.7, x + 0.7, z - 0.95 + (i * 1.9) / 6, z - 0.95 + ((i + 1) * 1.9) / 6], 2.12, 2.16, 1);
+  }
+
+  // the lot's compound wall down each side and across the back, its coping, a light at the corners
+  {
+    const [x0, x1, z0, z1] = TIFFIN.lot;
+    for (const z of [z0, z1]) boxAt(outside, [x0, x1, z - 0.15, z + 0.15], 0, 1.3, 1.5);
+    boxAt(outside, [x1 - 0.15, x1 + 0.15, z0, z1], 0, 1.3, 1.5);
+    for (const z of [z0, z1]) boxAt(band, [x0 - 0.02, x1, z - 0.18, z + 0.18], 1.3, 1.38, 1);
+    boxAt(band, [x1 - 0.18, x1 + 0.18, z0, z1], 1.3, 1.38, 1);
+    for (const z of [z0, z1]) boxAt(outside, [x0 - 0.25, x0 + 0.25, z - 0.25, z + 0.25], 0, 1.7, 1);
+  }
+  // the roof: the black water tank on its stand, the dish, a string of lights along the parapet
+  {
+    const roof = C + 0.3;
+    for (const [dx, dz] of [
+      [-0.5, -0.5],
+      [0.5, -0.5],
+      [-0.5, 0.5],
+      [0.5, 0.5],
+    ])
+      boxAt(iron, [36.5 + dx - 0.04, 36.5 + dx + 0.04, 72 + dz - 0.04, 72 + dz + 0.04], roof, roof + 0.9, 1);
+    k.add('cyl', black, { p: [36.5, roof + 1.55, 72], s: [1.3, 1.3, 1.3] });
+    k.add('half', black, { p: [36.5, roof + 2.2, 72], s: [1.3, 0.3, 1.3] });
+    k.add('cyl', k.mat('tf-dish', { color: 0xdedede, roughness: 0.4, metalness: 0.3 }), { p: [35, roof + 0.9, 85.4], r: [0.6, 0.4, 0], s: [0.7, 0.04, 0.7] });
+    // the parapet's lip, and its string of lights out front
+    boxAt(band, [X0 - t - 0.06, X0 + t, Z0 - t, Z1 + t], TOP - 0.08, TOP, 1);
+    const along = [];
+    for (let z = Z0; z <= Z1; z += 0.35) along.push(new THREE.Vector3(X0 - t - 0.08, TOP - 0.15 - 0.12 * Math.abs(Math.sin((z - Z0) * 0.9)), z));
+    k.beads(along, [0xff3fa4, 0xffd34a, 0x3fd0ff, 0x7aff6a], 0.05, 3);
+  }
+
+  // ---- the hall ----
+  // the tube lights along the ceiling, the fans' places
+  const fans = [];
+  for (const [x, z] of [
+    [27.3, 75.0],
+    [30.6, 75.0],
+    [27.3, 83.7],
+    [30.6, 83.7],
+  ]) {
+    boxAt(tube, [x - 0.03, x + 0.03, z - 0.6, z + 0.6], C - 0.08, C - 0.04, 1);
+    boxAt(steel, [x - 0.05, x + 0.05, z - 0.65, z + 0.65], C - 0.04, C, 1);
+    const f = new THREE.Object3D();
+    f.position.set(x + 0.9, C, z);
+    group.add(f);
+    fans.push(f);
+  }
+  // the tables: granite tops on steel legs; their chairs (red plastic, until the scanned ones come)
+  const tables = TIFFIN.tables.map(([x, z]) => {
+    const h = TIFFIN.table / 2;
+    boxAt(granite, [x - h, x + h, z - h, z + h], F + TIFFIN.tableTop - 0.04, F + TIFFIN.tableTop, 0.6);
+    for (const dx of [-h + 0.06, h - 0.06]) for (const dz of [-h + 0.06, h - 0.06]) boxAt(steel, [x + dx - 0.02, x + dx + 0.02, z + dz - 0.02, z + dz + 0.02], F, F + TIFFIN.tableTop - 0.04, 1);
+    // (the steel water jug and its tumblers, the napkin stand)
+    k.add('cyl', steel, { p: [x + 0.25, F + TIFFIN.tableTop + 0.11, z - 0.25], s: [0.12, 0.22, 0.12] });
+    k.add('cyl', steel, { p: [x - 0.3, F + TIFFIN.tableTop + 0.035, z + 0.3], s: [0.06, 0.07, 0.06] });
+    const a = new THREE.Object3D();
+    a.position.set(x, F + TIFFIN.tableTop, z);
+    group.add(a);
+    return a;
+  });
+  const plastic = k.mat('tf-plastic', { color: 0xc81f2a, roughness: 0.45 });
+  const chairs = new THREE.Group();
+  for (const s of SEATS) {
+    const g = new THREE.Group();
+    g.position.set(s.x + Math.sin(s.face) * 0.12, F, s.z + Math.cos(s.face) * 0.12);
+    // (the chair's back away from the table: the yaw sat facing it, turned)
+    g.rotation.y = s.face + Math.PI;
+    chairs.add(g);
+  }
+  group.add(chairs);
+  const chairGeo = keep(new THREE.BoxGeometry(0.44, 0.04, 0.42));
+  const chairBack = keep(new THREE.BoxGeometry(0.44, 0.42, 0.04));
+  const chairLeg = keep(new THREE.CylinderGeometry(0.018, 0.022, 0.45, 6));
+  const fallback = [];
+  for (const g of chairs.children) {
+    const seat = new THREE.Mesh(chairGeo, plastic);
+    seat.position.y = 0.45;
+    const back = new THREE.Mesh(chairBack, plastic);
+    back.position.set(0, 0.68, -0.2);
+    g.add(seat, back);
+    for (const [dx, dz] of [
+      [-0.19, -0.18],
+      [0.19, -0.18],
+      [-0.19, 0.18],
+      [0.19, 0.18],
+    ]) {
+      const leg = new THREE.Mesh(chairLeg, plastic);
+      leg.position.set(dx, 0.225, dz);
+      g.add(leg);
+    }
+    fallback.push(...g.children);
+  }
+  // the cash counter: a wooden body, a granite top, the till, the bell, the sweets' glass case
+  {
+    const [x0, x1, z0, z1] = TIFFIN.counter;
+    boxAt(wood, [x0, x1, z0, z1], F, F + 1.02, 0.8);
+    boxAt(granite, [x0 - 0.04, x1 + 0.04, z0 - 0.04, z1 + 0.06], F + 1.02, F + 1.06, 0.6);
+    boxAt(black, [x0 + 0.6, x0 + 1.0, z0 + 0.25, z0 + 0.6], F + 1.06, F + 1.24, 1); // (the till)
+    k.add('half', steel, { p: [x0 + 1.4, F + 1.06, z0 + 0.4], s: [0.09, 0.07, 0.09] }); // (the bell)
+    boxAt(glass, [x1 - 1.1, x1 - 0.1, z0 + 0.1, z1 - 0.1], F + 1.06, F + 1.42, 1);
+    const sweet = k.mat('tf-laddu', { color: 0xf0a020, roughness: 0.7 });
+    for (let i = 0; i < 8; i++) k.add('sphere', sweet, { p: [x1 - 1.0 + (i % 4) * 0.25, F + 1.12, z0 + 0.25 + Math.floor(i / 4) * 0.25], s: 0.09 });
+  }
+  // the pictures over the till: Lakshmi (a painted frame of gold and pink), the calendar, the clock's place
+  const pictures = keep(
+    paint(512, 256, (g, w, h) => {
+      // Lakshmi: a lotus pink frame, gold, a figure suggested in red and gold under a halo; the calendar beside
+      g.fillStyle = '#5a0f1a';
+      g.fillRect(0, 0, w, h);
+      g.fillStyle = '#e8b13a';
+      g.fillRect(10, 10, 236, 236);
+      g.fillStyle = '#f7c6d4';
+      g.fillRect(22, 22, 212, 212);
+      const halo = g.createRadialGradient(128, 95, 10, 128, 95, 70);
+      halo.addColorStop(0, '#fff6c2');
+      halo.addColorStop(1, 'rgba(255,214,90,0)');
+      g.fillStyle = halo;
+      g.fillRect(22, 22, 212, 212);
+      g.fillStyle = '#c4122b';
+      g.beginPath();
+      g.ellipse(128, 165, 52, 62, 0, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#8a4a2a';
+      g.beginPath();
+      g.arc(128, 92, 24, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#ffd34a';
+      g.beginPath();
+      g.moveTo(104, 74);
+      g.lineTo(128, 48);
+      g.lineTo(152, 74);
+      g.fill();
+      g.fillStyle = '#f39ab5';
+      for (let i = 0; i < 5; i++) {
+        g.beginPath();
+        g.ellipse(70 + i * 29, 222, 16, 9, 0, 0, Math.PI * 2);
+        g.fill();
+      }
+      // the calendar: a picture over its month
+      g.fillStyle = '#fbf6ea';
+      g.fillRect(286, 18, 200, 228);
+      g.fillStyle = '#1f6f5c';
+      g.fillRect(296, 28, 180, 96);
+      g.fillStyle = '#c4122b';
+      g.font = '700 22px Georgia, serif';
+      g.textAlign = 'center';
+      g.fillText('DECEMBER 2026', 386, 150);
+      g.fillStyle = '#333';
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 7; c++) g.fillRect(300 + c * 25, 164 + r * 19, 16, 10);
+    }),
+  );
+  const picMat = keep(new THREE.MeshStandardMaterial({ map: pictures, roughness: 0.6, emissive: 0xffffff, emissiveMap: pictures, emissiveIntensity: 0.25 }));
+  const pic = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.6), picMat);
+  pic.position.set(25.6, F + 2.2, Z0 + t + 0.02);
+  group.add(pic);
+  own.push(pic.geometry);
+  // the menu boards over the pass, painted by ./run.js once the menu's in (a board to a side of the pass)
+  const menuMat = keep(new THREE.MeshStandardMaterial({ color: 0x14301f, roughness: 0.8, emissive: 0xffffff, emissiveIntensity: 0 }));
+  const menu = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 1.1), menuMat);
+  menu.position.set(MID - t - 0.03, F + 2.85, ZC);
+  menu.rotation.y = -Math.PI / 2;
+  group.add(menu);
+  own.push(menu.geometry);
+  boxAt(wood, [MID - t - 0.06, MID - t - 0.02, ZC - 4.8, ZC + 4.8], F + 2.27, F + 2.31, 1);
+  boxAt(wood, [MID - t - 0.06, MID - t - 0.02, ZC - 4.8, ZC + 4.8], F + 3.39, F + 3.43, 1);
+  // the wash basin and its mirror, the steel water drum and its tap
+  {
+    const [x0, x1, z0, z1] = TIFFIN.wash;
+    boxAt(k.mat('tf-basin', { color: 0xf2f2f0, roughness: 0.2 }), [x0, x1, z0, z1 + 0.05], F + 0.8, F + 0.95, 1);
+    k.add('cyl', steel, { p: [(x0 + x1) / 2, F + 0.82, z0 + 0.1], s: [0.06, 1.6, 0.06] });
+    boxAt(k.mat('tf-mirror', { color: 0xcfe0ea, roughness: 0.02, metalness: 1 }), [x0 + 0.1, x1 - 0.1, Z0 + t + 0.01, Z0 + t + 0.03], F + 1.3, F + 2.0, 1);
+    k.add('cyl', steel, { p: [28.2, F + 0.45, Z0 + 0.6], s: [0.5, 0.9, 0.5] });
+    k.add('cyl', steel, { p: [28.2, F + 0.62, Z0 + 0.88], r: [Math.PI / 2, 0, 0], s: [0.03, 0.12, 0.03] });
+  }
+
+  // ---- the kitchen ----
+  // the back wall's worktop: tiled under, granite over, the burners in it; the hood over them
+  const back = X1 - t;
+  boxAt(kitchenTile, [back - 1.1, back, Z0 + t, 83.0], F, F + 0.88, 0.6);
+  boxAt(granite, [back - 1.12, back, Z0 + t, 83.0], F + 0.88, F + 0.92, 0.6);
+  boxAt(steel, [back - 1.3, back, 72.2, 82.6], F + 2.2, F + 2.25, 1);
+  k.addGeo(new THREE.CylinderGeometry(0.1, 1, 1, 4, 1, true).rotateY(Math.PI / 4).scale(0.7, 0.6, 5.2), steel, { p: [back - 0.6, F + 2.55, 77.4] });
+  boxAt(steel, [back - 0.4, back, 77.0, 77.8], F + 2.85, C, 1);
+  // the plating table: steel all over, a shelf under it, steel plates stacked, leaves in a pile
+  {
+    const [x0, x1, z0, z1] = STATIONS.plating.box;
+    boxAt(steel, [x0, x1, z0, z1], F + 0.88, F + 0.92, 0.5);
+    boxAt(steel, [x0 + 0.03, x1 - 0.03, z0 + 0.03, z1 - 0.03], F + 0.25, F + 0.28, 0.5);
+    for (const [dx, dz] of [
+      [x0 + 0.04, z0 + 0.04],
+      [x1 - 0.04, z0 + 0.04],
+      [x0 + 0.04, z1 - 0.04],
+      [x1 - 0.04, z1 - 0.04],
+    ])
+      boxAt(steel, [dx - 0.02, dx + 0.02, dz - 0.02, dz + 0.02], F, F + 0.88, 1);
+    for (let i = 0; i < 8; i++) k.add('cyl', steel, { p: [x1 - 0.25, F + 0.3 + i * 0.012, z0 + 0.3], s: [0.3, 0.01, 0.3] });
+    k.add('cyl', k.mat('tf-leaf', { color: 0x2f8a2a, roughness: 0.5 }), { p: [x1 - 0.25, F + 0.33, z1 - 0.4], s: [0.45, 0.06, 0.3] });
+  }
+  // the steamer's and the coffee's counters: tiled bodies, granite tops
+  for (const kind of ['steamer', 'coffee']) {
+    const [x0, x1, z0, z1] = STATIONS[kind].box;
+    boxAt(kitchenTile, [x0, x1, z0, z1], F, F + 0.88, 0.6);
+    boxAt(granite, [x0 - 0.02, x1 + 0.02, z0 - 0.02, z1 + 0.02], F + 0.88, F + 0.92, 0.6);
+  }
+  // the burners: a ring of blue flame under each station on the back worktop and the steamer
+  for (const kind of ['tawa', 'stove', 'fryer', 'steamer']) {
+    const [x0, x1, z0, z1] = STATIONS[kind].box;
+    const cx = (x0 + x1) / 2;
+    const cz = (z0 + z1) / 2;
+    k.add('cyl', iron, { p: [cx, F + 0.94, cz], s: [0.36, 0.04, 0.36] });
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      k.add('cone', flame, { p: [cx + Math.cos(a) * 0.09, F + 0.98, cz + Math.sin(a) * 0.09], s: [0.025, 0.05, 0.025] });
+    }
+  }
+  // the sink: steel, its tap, the plates in the rack beside it
+  {
+    const [x0, x1, z0, z1] = TIFFIN.sink;
+    boxAt(steel, [x0, x1, z0, z1], F + 0.85, F + 0.9, 0.5);
+    boxAt(kitchenTile, [x0, x1, z0, z1], F, F + 0.85, 0.6);
+    k.add('cyl', steel, { p: [x1 - 0.15, F + 1.1, (z0 + z1) / 2], s: [0.03, 0.4, 0.03] });
+    for (let i = 0; i < 6; i++) k.add('cyl', steel, { p: [x0 + 0.2, F + 1.05, z0 + 0.25 + i * 0.12], r: [Math.PI / 2, 0, 0], s: [0.26, 0.01, 0.26] });
+  }
+  // sacks of rice and dal against the back wall, crates of onions and tomatoes, a row of steel drums
+  const sack = k.mat('tf-sack', { color: 0xd8c39a, roughness: 1 });
+  for (let i = 0; i < 3; i++) k.add('sphere', sack, { p: [back - 0.4, F + 0.35, 83.4 + i * 0.6], s: [0.55, 0.75, 0.5] });
+  const onion = k.mat('tf-onion', { color: 0x9a3a4a, roughness: 0.6 });
+  const tomato = k.mat('tf-tomato', { color: 0xd8301e, roughness: 0.4 });
+  for (let i = 0; i < 2; i++) {
+    const z = 71.2 + i * 0.8;
+    boxAt(wood, [back - 0.55, back - 0.05, z - 0.3, z + 0.3], F, F + 0.3, 1);
+    for (let j = 0; j < 9; j++) k.add('sphere', i ? tomato : onion, { p: [back - 0.45 + (j % 3) * 0.15, F + 0.33, z - 0.2 + Math.floor(j / 3) * 0.17], s: 0.09 });
+  }
+  // the ticket rail over the pass (the kitchen's side), the orders' clips
+  boxAt(steel, [MID + 0.15, MID + 0.2, TIFFIN.pass[0], TIFFIN.pass[1]], F + 2.0, F + 2.04, 1);
+  // the kitchen's tube lights
+  for (const z of [72.5, 77.8, 83.1]) boxAt(tube, [35.6 - 0.03, 35.6 + 0.03, z - 0.6, z + 0.6], C - 0.08, C - 0.04, 1);
+  // a brass lamp lit on the coffee counter's end (every kitchen's own little puja)
+  lamp(k, STATIONS.coffee.box[0] + 0.15, STATIONS.coffee.box[3] - 0.15, 0.12, F + 0.92);
+
+  // anchors for ./run.js: each station's top's middle, the pass's counter, the rail
+  const anchor = (x, y, z) => {
+    const a = new THREE.Object3D();
+    a.position.set(x, y, z);
+    group.add(a);
+    return a;
+  };
+  const stations = Object.fromEntries(Object.values(STATIONS).map((s) => [s.kind, anchor((s.box[0] + s.box[1]) / 2, F + s.top, (s.box[2] + s.box[3]) / 2)]));
+  const pass = anchor(MID, F + TIFFIN.passTop, ZC);
+  const rail = anchor(MID + 0.18, F + 2.0, ZC);
+
+  // ---- the rank's decor, each its own group, shown as it's unlocked ----
+  const decor = {};
+  const piece = (id, build) => {
+    const dk = createKit({ bead: low ? 0 : 1, coarse: low });
+    const g = new THREE.Group();
+    g.name = `decor-${id}`;
+    g.visible = false;
+    build(dk, g);
+    dk.build(g);
+    group.add(g);
+    decor[id] = { group: g, kit: dk };
+  };
+  piece('torans', (dk) => {
+    toran(dk, TIFFIN.swing[0] - 0.1, TIFFIN.swing[1] + 0.1, F + 2.45, MID - 0.2, true);
+    toran(dk, TIFFIN.pass[0], TIFFIN.pass[1], F + 2.2, MID - 0.2, true);
+  });
+  piece('marigolds', (dk) => {
+    for (const z of [Z0 + 0.5, Z1 - 0.5]) garland(dk, new THREE.Vector3(X0 + 0.4, C - 0.1, z), new THREE.Vector3(MID - 0.4, C - 0.1, z), 0.5);
+    garland(dk, new THREE.Vector3(X0 + 0.4, C - 0.1, Z0 + 0.5), new THREE.Vector3(X0 + 0.4, C - 0.1, Z1 - 0.5), 0.7);
+  });
+  piece('brass_lamp', (dk) => lamp(dk, X0 + 1.2, Z1 - 0.8, 0.55, F));
+  piece('film_posters', (dk, g) => {
+    const posters = dk.keep(
+      paint(1024, 512, (c, w, h) => {
+        const cols = ['#c4122b', '#1d4f9a', '#e8b13a', '#2f8a2a'];
+        cols.forEach((col, i) => {
+          const x = (i * w) / 4;
+          const grd = c.createLinearGradient(0, 0, 0, h);
+          grd.addColorStop(0, col);
+          grd.addColorStop(1, '#0a0606');
+          c.fillStyle = grd;
+          c.fillRect(x + 8, 8, w / 4 - 16, h - 16);
+          c.fillStyle = '#ffe680';
+          c.font = '900 44px Impact, sans-serif';
+          c.textAlign = 'center';
+          c.fillText(['MASS', 'JATHARA', 'TIFFIN', 'BUSSY'][i], x + w / 8, h - 90);
+          c.font = '700 22px Georgia, serif';
+          c.fillText(['RELEASING SOON', 'BLOCKBUSTER', 'HOUSE FULL', 'THAGGEDHE LE'][i], x + w / 8, h - 50);
+          c.fillStyle = 'rgba(255,255,255,0.18)';
+          c.beginPath();
+          c.arc(x + w / 8, h * 0.38, 70, 0, Math.PI * 2);
+          c.fill();
+        });
+      }),
+    );
+    const m = dk.keep(new THREE.MeshStandardMaterial({ map: posters, roughness: 0.7, emissive: 0xffffff, emissiveMap: posters, emissiveIntensity: 0.2 }));
+    const p = new THREE.Mesh(dk.keep(new THREE.PlaneGeometry(4.4, 2.2)), m);
+    p.position.set((X0 + MID) / 2, F + 2.3, Z1 - t - 0.03);
+    p.rotation.y = Math.PI;
+    g.add(p);
+  });
+  piece('neon_sign', (dk, g) => {
+    const n = neonSign(dk, [{ text: 'BUSSY CHARIT APPROVED', color: '#ff3fa4', size: 140 }], { w: 3.4, h: 0.7, frame: '#3fd0ff' });
+    n.position.set(X0 + t + 0.04, F + 2.75, 80.6 + 2.5);
+    n.rotation.y = Math.PI / 2;
+    g.add(n);
+  });
+  piece('big_board', (dk) => {
+    for (const s of [-1, 1]) dk.add('box', dk.glow('tf-boardglow', 0xffd34a, 3), { p: [X0 - 0.3, C + 1.2, ZC + s * 8.6], s: [0.12, 1.6, 0.12] });
+    dk.beads(
+      Array.from({ length: 60 }, (_, i) => new THREE.Vector3(X0 - 0.3, C + 1.9, ZC - 8.6 + (i * 17.2) / 59)),
+      [0xff3fa4, 0x3fd0ff, 0xffd34a],
+      0.06,
+      3,
+    );
+  });
+  piece('tv', (dk, g) => {
+    dk.add('box', dk.mat('tf-tvbody', { color: 0x111111, roughness: 0.4 }), { p: [X0 + 0.25, F + 2.7, Z1 - 1.4], r: [0, Math.PI / 2 + 0.5, 0], s: [1.2, 0.7, 0.06] });
+    const scr = new THREE.Mesh(dk.keep(new THREE.PlaneGeometry(1.1, 0.62)), dk.glow('tf-tvscreen', 0x3a9a4a, 1.4));
+    scr.position.set(X0 + 0.25 + Math.cos(0.5) * 0.04, F + 2.7, Z1 - 1.4 - Math.sin(0.5) * 0.04);
+    scr.rotation.y = Math.PI / 2 + 0.5;
+    g.add(scr);
+  });
+  piece('chandelier', (dk) => {
+    const at = new THREE.Vector3((X0 + MID) / 2, C - 0.6, ZC);
+    dk.add('cyl', dk.mat('tf-brass', { color: 0xe2ac4c, metalness: 1, roughness: 0.3 }), { p: [at.x, C - 0.3, at.z], s: [0.03, 0.6, 0.03] });
+    const ring = [];
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      ring.push(new THREE.Vector3(at.x + Math.cos(a) * 0.6, at.y, at.z + Math.sin(a) * 0.6), new THREE.Vector3(at.x + Math.cos(a) * 0.35, at.y - 0.25, at.z + Math.sin(a) * 0.35));
+    }
+    dk.beads(ring, [0xfff6d0, 0xffe0a0], 0.05, 3);
+  });
+
+  k.build(group);
+
+  // the lights inside: one warm over the hall, one over the kitchen's worktop; on while you're near
+  const lights = [new THREE.PointLight(0xfff1dc, 18, 11, 1.4), new THREE.PointLight(0xfff6ea, 16, 9, 1.4)];
+  lights[0].position.set((X0 + MID) / 2, C - 0.4, ZC);
+  lights[1].position.set(36, C - 0.4, 77.5);
+  for (const l of lights) {
+    l.visible = false;
+    group.add(l);
+  }
+
+  let gone = false;
+  return {
+    group,
+    anchors: { stations, tables, pass, rail, fans, menu, menuMat, chairs, fallback },
+    decor,
+    ready: Promise.all([ready, scans]),
+    setDecor(ids) {
+      const on = new Set(ids);
+      for (const [id, d] of Object.entries(decor)) d.group.visible = on.has(id);
+    },
+    lit(on) {
+      for (const l of lights) l.visible = Boolean(on);
+    },
+    update() {},
+    dispose() {
+      gone = true;
+      for (const d of Object.values(decor)) d.kit.dispose();
+      k.dispose();
+      for (const x of own) x.dispose?.();
+      group.removeFromParent();
+    },
+  };
+}
