@@ -1,5 +1,6 @@
 import { matchRoutes } from 'react-router-dom';
 import { classicPathFor } from '../../lib/view';
+import { UNLISTED_WORLDS } from '../universe/online/where';
 import { byPath } from '../universe/universes';
 import { WORLDS, needsGpu, worldAt } from '../worlds/worlds';
 
@@ -10,7 +11,7 @@ import { WORLDS, needsGpu, worldAt } from '../worlds/worlds';
 // Use the router's own decoding and case-insensitive matching for both
 // addresses and tapped links. The unlisted world and the stream receiver
 // are reachable by address even though neither appears on the map.
-const worlds = new Set([...WORLDS.map((world) => world.to), '/universe', '/battlefront', '/dickansh', '/stream']);
+const worlds = new Set([...WORLDS.map((world) => world.to), '/universe', '/battlefront', ...UNLISTED_WORLDS, '/stream']);
 const routes = [{ path: '/' }, ...Array.from(worlds, (to) => ({ path: `${to}/*` }))];
 const match = (pathname) => matchRoutes(routes, { pathname })?.[0];
 export const bigScreenOnly = (pathname) => Boolean(match(pathname));
