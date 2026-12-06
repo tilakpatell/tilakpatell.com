@@ -64,7 +64,7 @@ import { poolFor } from './pools';
 import { PROPS } from './props';
 import { cloneModel, loadGlb, squared } from './placer';
 import { rng } from './noise';
-import { groundAt, lineClear, tooDeep, turnToward } from './walker';
+import { blocked, drops, groundAt, lineClear, tooDeep, turnToward } from './walker';
 import { hear, mannerOf, pickWant, placesOf, relate } from './needs';
 import { talkFor } from './talk';
 import { zoneVisibility } from './near';
@@ -631,7 +631,10 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
   const others = (self) => actors.filter((o) => o !== self && !o.hidden && !o.culled && o.fig).map((o) => ({ kind: o.spec.kind, x: o.b.x, z: o.b.z }));
   // not into each other, or walls and trees
   const avoider = (self) => (x, z) => {
-    if (world.solids) for (const s of world.solids.near(x, z, 0.6)) if (!s.off && s.type === 'circle' ? Math.hypot(x - s.x, z - s.z) < s.r + 0.4 : false) return true;
+    // (a wall as much as a tree: they walked through every box-solid building)
+    if (blocked(world.solids, x, z, { y: self.holder?.position.y ?? null, from: self.b })) return true;
+    // (nor off the edge of a deck: the land under a world of floors is a long way down)
+    if (drops(world, self.b, x, z, { level: self.spec.level ?? Infinity })) return true;
     for (const o of actors) if (o !== self && Math.hypot(x - o.b.x, z - o.b.z) < 0.9 * (o.spec.scale ?? 1) && Math.hypot(self.b.x - o.b.x, self.b.z - o.b.z) > Math.hypot(x - o.b.x, z - o.b.z)) return true;
     // (and not out of the shallows into deep water, unless it's a swimmer)
     if (!self.spec.dive && tooDeep(world, x, z) && !tooDeep(world, self.b.x, self.b.z)) return true;

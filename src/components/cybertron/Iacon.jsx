@@ -1,14 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { audioContext } from '../../lib/audio';
-import { local } from '../../lib/hooks';
 import { useAchievements } from '../Achievements';
+import { DESERT_RELIC, standingOf } from './campaign';
+import { record } from './record';
+import { useRecord } from './useRecord';
 import '../../styles/lazy/cybertron.css';
 
 // The Iacon database: entries on the relics the Autobots hid, in Cybertronian.
 // Read each one (the key helps) before the Decepticons decrypt it. What you
-// recover stays in the vault between visits; all nine is an achievement.
-// On the Decepticon side you read for Soundwave, against Teletraan-1, and the
-// relics go to the Nemesis, in a vault of their own.
+// recover stays in the vault between visits (Cybertron's record, ./record.js,
+// which tells the rest of the page); all nine is an achievement. On the
+// Decepticon side you read for Soundwave, against Teletraan-1, and the
+// relics go to the Nemesis, in a vault of their own. The Autobots' vault has
+// a tenth place no decoding fills: the relic the world's mission digs out of
+// the desert outside Jasper.
 
 const sfx = () => import('../../lib/sfx');
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -16,7 +21,6 @@ const ROUND = 5;
 
 const SIDES = {
   autobot: {
-    store: 'tp-iacon',
     achievement: 'iacon',
     console: 'Teletraan-1',
     intro: 'Before Iacon fell, the Autobots hid their relics. Where they are is written in the database, in Cybertronian, and the Decepticons are decrypting it too. Read each entry before they do.',
@@ -28,7 +32,6 @@ const SIDES = {
     some: (n, of) => `${n} of ${of} relics in the vault so far.`,
   },
   decepticon: {
-    store: 'tp-iacon-dcp',
     achievement: 'iacon-dcp',
     console: 'Soundwave',
     intro: 'Before Iacon fell, the Autobots hid their relics. Where they are is written in the database, in Cybertronian. Soundwave has tapped into it, and Teletraan-1 is decrypting it too. Read each entry before the Autobots do.',
@@ -52,6 +55,7 @@ const ICONS = {
   spark: <path d="M12 4 L13.8 10.2 L20 12 L13.8 13.8 L12 20 L10.2 13.8 L4 12 L10.2 10.2 Z M5 5 l2 2 M19 5 l-2 2 M5 19 l2 -2 M19 19 l-2 -2" />,
   shield: <path d="M3 17 a9 9 0 0 1 18 0 Z M7 17 a5 5 0 0 1 10 0 M12 4 v3" />,
   key: <path d="M8 12 m-4 0 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0 M12 12 H21 M18 12 V15 M21 12 V15" />,
+  pod: <path d="M3 17 h18 M6 17 a6 9 0 0 1 12 0 M12 8 V4 M9.5 12 h5 M5 20.5 h3 M11 20.5 h8" />,
 };
 
 const RELICS = [
@@ -93,10 +97,11 @@ export default function Iacon({ side = 'autobot' }) {
 function Database({ side }) {
   const cfg = SIDES[side] ?? SIDES.autobot;
   const { unlock } = useAchievements();
-  const [vault, setVault] = useState(() => {
-    const saved = local.get(cfg.store, []);
-    return Array.isArray(saved) ? saved.filter((id) => RELICS.some((r) => r.id === id)) : [];
-  });
+  const rec = useRecord();
+  const kept = rec.relics[side] ?? rec.relics.autobot;
+  const vault = useMemo(() => kept.filter((id) => RELICS.some((r) => r.id === id)), [kept]);
+  // (the Autobots' alone: Arcee's mission in the world is theirs)
+  const desert = side === 'autobot' ? { have: standingOf(rec).desertRelic } : null;
   const [round, setRound] = useState(null); // { entries, i, results }
   const [stage, setStage] = useState('idle'); // idle | ask | reveal | done
   const [options, setOptions] = useState([]);
@@ -141,10 +146,11 @@ function Database({ side }) {
     if (got) {
       sfx().then((s) => s.decode());
       if (!vault.includes(entry.id)) {
-        const nv = [...vault, entry.id];
-        setVault(nv);
-        local.set(cfg.store, nv);
-        if (nv.length === RELICS.length) unlock(cfg.achievement);
+        record.relic(side, entry.id);
+        if (vault.length + 1 === RELICS.length) {
+          unlock(cfg.achievement);
+          record.refresh(); // (the achievement is in the record's count too)
+        }
       }
     } else sfx().then((s) => s.alarm());
   };
@@ -298,6 +304,7 @@ function Database({ side }) {
       <div className="iacon-vault">
         <p className="label">
           {cfg.vault} · {vault.length} of {RELICS.length}
+          {desert?.have && ', and one from the desert'}
         </p>
         <ul className="iacon-relics mt-3">
           {RELICS.map((r) => {
@@ -310,6 +317,15 @@ function Database({ side }) {
               </li>
             );
           })}
+          {desert && (
+            <li className="iacon-relic iacon-relic-world" data-have={desert.have || undefined}>
+              <Icon name={DESERT_RELIC.icon} className="iacon-relic-icon" />
+              <span className="iacon-relic-name">
+                {desert.have ? DESERT_RELIC.name : <span className="iacon-relic-unknown" aria-hidden="true">{DESERT_RELIC.name.toUpperCase().replace('’', '')}</span>}
+                <span className="iacon-relic-note">{desert.have ? 'Dug out of the desert outside Jasper, before Soundwave could.' : 'Not in the database. It lies in the desert outside Jasper: Arcee has the entry, at the base, in the world.'}</span>
+              </span>
+            </li>
+          )}
         </ul>
       </div>
     </div>

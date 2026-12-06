@@ -209,6 +209,14 @@ describe('Cybertron’s record', () => {
     expect(r.get()).toMatchObject({ done: ['matrix'], achievements: ['cyMatrix'] });
   });
 
+  it('an achievement earned as a mission ends is in the same telling', () => {
+    const m = memory();
+    const r = createRecord({ storage: m });
+    m.setItem(KEYS.achievements, JSON.stringify(['cyHoldGates']));
+    r.world({ done: ['hold-gates'] });
+    expect(r.get()).toMatchObject({ done: ['hold-gates'], achievements: ['cyHoldGates'] });
+  });
+
   it('hears another tab through the storage event, while anyone listens', () => {
     const m = memory();
     const on = {};
