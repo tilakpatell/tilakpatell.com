@@ -9,6 +9,9 @@
 // DJ’s lift. The food stalls are ./herostalls.js's.
 //
 // Each: (kit, scene, at, …) → { update?(dt, t), … }
+// (the breakup bench's lamp and the mandap's fire take { lit }: with it
+// false, as heroset has it on low detail, they glow and light nothing, a point
+// light fewer each on every lit pixel)
 
 import * as THREE from 'three';
 import { garland } from './mansion';
@@ -336,7 +339,7 @@ export function heartsBalloons(kit, scene, spots) {
   };
 }
 
-export function breakupBench(kit, scene, [x, z], ry = 0) {
+export function breakupBench(kit, scene, [x, z], ry = 0, { lit = true } = {}) {
   const wood = kit.mat('benchWood', { color: 0x6a4a2e, roughness: 0.8 });
   const iron = kit.mat('iron', { color: 0x1a1a1a, roughness: 0.5, metalness: 0.6 });
   const c = Math.cos(ry);
@@ -351,7 +354,7 @@ export function breakupBench(kit, scene, [x, z], ry = 0) {
   kit.add('cone', kit.glow('lampGlow', 0xfff0c0, 3), { p: at(1.0, 4.25, -0.4), s: [0.5, 0.35, 0.5] });
   const light = new THREE.PointLight(0xffe2a0, 10, 9, 1.6);
   light.position.set(...at(1.0, 3.9, -0.4));
-  scene.add(light);
+  if (lit) scene.add(light);
   return { rainAt: at(0, 0, 0) };
 }
 
@@ -368,7 +371,7 @@ export function rainDance(kit, scene, [x, z]) {
   kit.add('box', pipe, { p: [x, 6.4, z], s: [0.12, 0.12, 9] });
 }
 
-export function mandap(kit, scene, [x, z], ry = 0) {
+export function mandap(kit, scene, [x, z], ry = 0, { lit = true } = {}) {
   const pillar = kit.mat('mandapPillar', { color: 0xf2d38a, metalness: 0.6, roughness: 0.35 });
   const cloth = kit.mat('mandapCloth', { color: 0xc8102e, roughness: 0.8, side: THREE.DoubleSide });
   const cream = kit.mat('mandapCream', { color: 0xfff4dc, roughness: 0.8, side: THREE.DoubleSide });
@@ -405,7 +408,7 @@ export function mandap(kit, scene, [x, z], ry = 0) {
   kit.add('cone', kit.glow('flame'), { p: [x, 1.5, z], s: [0.5, 0.8, 0.5] });
   const fire = new THREE.PointLight(0xff8a30, 12, 10, 1.6);
   fire.position.set(x, 2, z);
-  scene.add(fire);
+  if (lit) scene.add(fire);
   return { update: (dt, t) => (fire.intensity = 10 + Math.sin(t * 13) * 2 + Math.sin(t * 7.3) * 2) };
 }
 
