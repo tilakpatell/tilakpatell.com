@@ -36,6 +36,7 @@ import { glowTexture, islandFloorTexture, rng } from './textures';
 import { pictureFrame } from './frames';
 import { logGeometry, logMaterials } from './logs';
 import { sharpen } from '../../lib/three/textures';
+import { grain } from '../../lib/three/grain';
 
 const STILLS = {
   dhurandhar: Array.from({ length: 13 }, (_, i) => `/dickansh/stills/dhurandhar-${String(i + 1).padStart(2, '0')}.webp`),
@@ -196,7 +197,7 @@ export function build({ renderer, exhibits, doc, tribute }) {
     pos.setXYZ(i, v.x, v.y, v.z);
   }
   rockGeo.computeVertexNormals();
-  const rockMat = keep(new THREE.MeshStandardMaterial({ color: 0x3a1410, roughness: 0.95, flatShading: true, side: THREE.DoubleSide }));
+  const rockMat = keep(grain(new THREE.MeshStandardMaterial({ color: 0x3a1410, roughness: 0.95, side: THREE.DoubleSide }), 'stone', { repeat: [12, 4], tier: B.tier }));
   const rock = new THREE.Mesh(rockGeo, rockMat);
   rock.rotation.x = Math.PI;
   rock.position.y = -17.6;

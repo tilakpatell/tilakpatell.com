@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
+import { lumpy } from '../../../lib/three/grain';
 
 // a part plain (position and normal) and painted one colour, as world/boats.js paints
 function paint(g, colour) {
@@ -55,7 +56,7 @@ function feather(house) {
 }
 
 function stone(house) {
-  const g = new THREE.DodecahedronGeometry(0.18, 0).scale(1, 0.72, 0.9).translate(0, 0.13, 0);
+  const g = lumpy(0.18, { detail: 2, amount: 0.28, seed: 3 }).scale(1, 0.72, 0.9).translate(0, 0.13, 0);
   return mesh(merged([[g, '#77746c']]), house);
 }
 
@@ -113,7 +114,7 @@ function brazier(house) {
   for (let i = 0; i < 9; i++) {
     const a = i * 2.4;
     const r = i < 3 ? 0.05 : 0.15;
-    parts.push([new THREE.DodecahedronGeometry(0.07 + (i % 3) * 0.015, 0).rotateY(a).translate(Math.cos(a) * r, 1.17 + (i < 3 ? 0.08 : 0.02), Math.sin(a) * r), i < 3 ? '#5a2a18' : '#2a1f1a']);
+    parts.push([lumpy(0.07 + (i % 3) * 0.015, { detail: 1, amount: 0.3, seed: i + 1 }).rotateY(a).translate(Math.cos(a) * r, 1.17 + (i < 3 ? 0.08 : 0.02), Math.sin(a) * r), i < 3 ? '#5a2a18' : '#2a1f1a']);
   }
   const group = new THREE.Group();
   group.add(mesh(merged(parts), house));

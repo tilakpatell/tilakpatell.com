@@ -1710,7 +1710,7 @@ export async function createRoyScene(canvas, { onLost, calm = reduced() } = {}) 
     // and a head), sat closer together the more the device can afford
     const crowdGeo = (() => {
       const torsoGeo = new THREE.CylinderGeometry(0.19, 0.25, 0.6, 5, 1).translate(0, 0.3, 0).toNonIndexed();
-      const headGeo = new THREE.OctahedronGeometry(0.15).translate(0, 0.76, 0);
+      const headGeo = new THREE.SphereGeometry(0.15, 6, 4).translate(0, 0.76, 0).toNonIndexed();
       const merged = mergeGeometries([torsoGeo, headGeo]);
       torsoGeo.dispose();
       headGeo.dispose();

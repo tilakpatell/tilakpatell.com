@@ -106,6 +106,7 @@ export function rockMaterial({ tier = 'high', scale = 1 } = {}) {
     new MeshStandardNodeMaterial({
       roughness: 0.92,
       metalness: 0.05,
+      // faceted: the low tier’s cheaper rock keeps its flat faces; rockHook rounds it from the mid tier up
       flatShading: true,
       envMapIntensity: 0.4,
     }),

@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { canTelugu } from './signs';
 import { rng } from './textures';
+import { lumpy } from '../../lib/three/grain';
 
 const TOP = 0.115;
 const BASE = 0.082;
@@ -53,12 +54,12 @@ export function makeBucket({ keep = (x) => x, plain = false } = {}) {
   for (let i = 0; i < 46; i++) {
     const a = r() * Math.PI * 2;
     const rad = Math.sqrt(r()) * (TOP - 0.02);
-    const k = new THREE.IcosahedronGeometry(0.02 + r() * 0.012, 0);
+    const k = lumpy(0.02 + r() * 0.012, { detail: 1, amount: 0.35, seed: i + 1 });
     k.rotateX(r() * 3).rotateZ(r() * 3);
     k.translate(Math.cos(a) * rad, TALL - 0.012 + (1 - rad / TOP) * 0.055 + r() * 0.012, Math.sin(a) * rad);
     bits.push(k);
   }
-  // (an icosahedron has no index and the others do: all without, to merge)
+  // (all without an index, to merge)
   const heapGeo = keep(mergeGeometries(bits.map((b) => (b.index ? b.toNonIndexed() : b))));
   bits.forEach((b) => b.dispose());
   const heap = new THREE.Mesh(heapGeo, keep(new THREE.MeshStandardMaterial({ color: 0xffe9a8, roughness: 0.9, emissive: 0x3a2a08 })));

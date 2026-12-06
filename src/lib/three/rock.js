@@ -145,6 +145,7 @@ float rockPits(vec3 p) {
 export const ROCK_RELIEF = { value: 1 };
 
 export function rockMaterial({ tier = 'high', scale = 1, stone = false, still = false } = {}) {
+  // faceted: the low tier’s cheaper rock keeps its flat faces; rockHook rounds it from the mid tier up
   return rockHook(new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0.05, flatShading: true, envMapIntensity: 0.4 }), { tier, scale, stone, still });
 }
 
