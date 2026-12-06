@@ -368,7 +368,8 @@ try {
         const counts = () => page.evaluate(() => ({ gauge: document.querySelector('.universe-cargo-count')?.textContent?.trim() ?? '', market: document.querySelector('.universe-market-head')?.textContent?.match(/Hold (\d+) \/ (\d+)/)?.slice(1).join('/') ?? '' }));
         const agreeBefore = await counts();
         check(agreeBefore.gauge !== '' && agreeBefore.gauge === agreeBefore.market, `${size.name}: the gauge and the Market agree, ${agreeBefore.gauge} and ${agreeBefore.market}`);
-        check(label === `Sell all raw · ${units}`, `${size.name}: a chip sells all the raw goods aboard: “${label}”`);
+        const quote = Number(await raw.getAttribute('data-quote').catch(() => NaN));
+        check(quote > 0 && label === `Sell all raw · ${units} · ${quote.toLocaleString('en-GB')} ¢`, `${size.name}: a chip sells all the raw goods aboard, and says what it pays: “${label}”`);
         await kinds.scrollIntoViewIfNeeded().catch(() => {});
         await page.waitForTimeout(300);
         await page.screenshot({ path: join(OUT, `kinds-${size.name}.png`) });
@@ -383,6 +384,7 @@ try {
         check(new RegExp(`^Sold ${units} units for [\\d,]+`).test(sold.said), `${size.name}: it says how many and for what`);
         const paid = Number((sold.said.match(/for ([\d,]+)/)?.[1] ?? '').replace(/,/g, ''));
         check(paid > 0 && sold.credits - was.credits === paid, `${size.name}: the wallet rose by what it said, ${sold.credits - was.credits} credits`);
+        check(sold.credits - was.credits === quote, `${size.name}: the sale paid just what the chip quoted, ${quote} credits`);
         const agreeAfter = await counts();
         check(agreeAfter.gauge === agreeAfter.market && agreeAfter.gauge !== agreeBefore.gauge, `${size.name}: after the press the gauge followed the sale at once, ${agreeAfter.gauge} and the Market ${agreeAfter.market}`);
         // (what the press did, said where it's seen: pinned at the foot of the panel's view, on top there)
