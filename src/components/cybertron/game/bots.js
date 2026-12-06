@@ -36,7 +36,8 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { POSES, figure as rigFigure, findBones } from '../../../lib/three/rig';
 import { rotateWorld } from '../../../lib/three/ik';
 import { autorig } from './autorig';
-import { MODELS } from './catalog';
+import { MODELS, fileFor } from './catalog';
+import { device } from '../../../lib/device';
 import { GESTURES, TALK, createGait, createHips, fallTime, gesture as gestureOf, hashSeed, standPose, stridePose, topple } from './bodies';
 
 const cache = new Map(); // kind → Promise<{ scene, animations, spec } | null>
@@ -44,7 +45,8 @@ const cache = new Map(); // kind → Promise<{ scene, animations, spec } | null>
 export function loadModel(kind) {
   if (!cache.has(kind)) {
     const spec = MODELS[kind];
-    cache.set(kind, spec ? loadGltf(spec.file).then((g) => (g ? { scene: g.scene, animations: g.animations ?? [], spec } : null)) : Promise.resolve(null));
+    // (the file this device takes: the model, or its lighter cut; catalog.js)
+    cache.set(kind, spec ? loadGltf(fileFor(kind, device().tier)).then((g) => (g ? { scene: g.scene, animations: g.animations ?? [], spec } : null)) : Promise.resolve(null));
   }
   return cache.get(kind);
 }
