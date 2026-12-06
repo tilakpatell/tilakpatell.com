@@ -1,6 +1,6 @@
 // The names the world says that aren't for the public repo: the King's own
-// title, the people of the birthday video and the friend whose playlist it
-// is. They're carried inside the sealed value (`names`, ./sealed.json, made
+// title, the people of the birthday video, the friend whose playlist it
+// is and the family whose Tiffin House it is. They're carried inside the sealed value (`names`, ./sealed.json, made
 // by scripts/dickansh-seal.mjs) and set here as the world opens, before
 // anything is drawn; until then, and for any key the sealed value doesn't
 // have, each says its neutral default below. Nothing private is in the code.
@@ -20,6 +20,9 @@ export const DEFAULTS = {
   playlistBy: 'a friend', // whose playlist it is
   speech: 'His graduation speech', // the speech that comes in over the music: its player's title
   speechNote: 'at graduation', // the line beside “His speech” on its card
+  house: 'Dickansh’s', // the Tiffin House's name on its board, before TIFFIN HOUSE
+  houseTe: 'డికాంశ్', // the same in Telugu, before టిఫిన్ హౌస్
+  family: 'Dickansh', // whose own the Tiffin House is: the Owner rank's achievement
 };
 
 let names = {};

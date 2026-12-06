@@ -48,7 +48,7 @@ describe('crashNodes, the twin of crash', () => {
     const a = make(glsl);
     const n = make(nodes);
     const shell = (w) => w.body.children[0].material;
-    const portal = (w) => w.parent.children[3].material;
+    const portal = (w) => w.parent.getObjectByName('crash-portal').material;
     expect(Object.keys(shell(n).uniforms).sort()).toEqual(Object.keys(shell(a).uniforms).sort());
     expect(Object.keys(portal(n).uniforms).sort()).toEqual(Object.keys(portal(a).uniforms).sort());
     expect(shell(n).uniforms.uAge.value).toBeCloseTo(shell(a).uniforms.uAge.value, 9);

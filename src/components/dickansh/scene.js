@@ -36,7 +36,8 @@
 // on foot, ./useWalkOnline.js), party.swap() and party.rewear() (the next of
 // your ship's two and yourself, and yourself in a new look: ./crew.js),
 // party.music({ id, synth, time, playing }) (where the music is, for the
-// party's beat clock), party.beat() (that clock now) and party.calm(on)
+// party's beat clock), party.beat() (that clock now), party.tiffin's peek(),
+// act(id, value) and back() (the Tiffin House, ./tiffin/run.js) and party.calm(on)
 // (no flashing), and
 // partyScreen(fn) for the video wall, as onScreen does for the hall’s.
 //
@@ -470,6 +471,12 @@ export async function create(canvas, ctx) {
       music: (at) => stage.music(at),
       beat: () => stage.beat,
       calm: (on) => stage.calm(on),
+      // the Tiffin House (./tiffin/run.js): what the HUD shows, what it does, Esc
+      tiffin: {
+        peek: () => stage.tiffin?.peek() ?? null,
+        act: (id, value) => stage.tiffin?.act(id, value) ?? false,
+        back: () => stage.tiffin?.back() ?? false,
+      },
     },
     partyScreen(fn) {
       partyScreen = fn;

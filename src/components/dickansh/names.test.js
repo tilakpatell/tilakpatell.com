@@ -28,6 +28,6 @@ describe('the sealed names', () => {
   });
 
   it('has a neutral default for every key the world reads', () => {
-    for (const k of ['king', 'kingTe', 'nick', 'birthday', 'birthdayShort', 'playlist', 'playlistBy', 'speech', 'speechNote']) expect(DEFAULTS[k]).toBeTruthy();
+    for (const k of ['king', 'kingTe', 'nick', 'birthday', 'birthdayShort', 'playlist', 'playlistBy', 'speech', 'speechNote', 'house', 'houseTe', 'family']) expect(DEFAULTS[k]).toBeTruthy();
   });
 });
