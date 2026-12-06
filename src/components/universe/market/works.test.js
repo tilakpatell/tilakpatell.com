@@ -5,7 +5,7 @@ import { WEAR, repairCost } from '../ships/repairs';
 import { GOODS } from './goods';
 import { createMarket } from './store';
 import { STATION_TYPES } from './stations';
-import { RECIPES, WORKS, applyPatch, batchesOf, feeOf, makerOf, runWork, usesOf, worksAt } from './works';
+import { RECIPES, WORKS, applyPatch, batchesOf, feeOf, freesOf, makerOf, runWork, shortOf, usesOf, worksAt } from './works';
 
 const setup = (credits = 1000) => {
   const economy = createEconomy();
@@ -72,6 +72,19 @@ describe('a station’s works', () => {
     expect(usesOf('alloys').map((r) => r.out)).toEqual(['patches', 'plating', 'boards']);
     expect(usesOf('fuelcells').map((r) => r.out)).toEqual(['coils']);
     expect(usesOf('kyber')).toEqual([]);
+  });
+
+  it('says what one batch still wants aboard, and the room a batch frees', () => {
+    const r = makerOf('plating');
+    expect(shortOf(r, (g) => ({ alloys: 1 })[g] ?? 0)).toEqual([
+      { good: 'alloys', n: 1 },
+      { good: 'components', n: 1 },
+    ]);
+    expect(shortOf(r, () => 9)).toEqual([]);
+    expect(shortOf(null, () => 0)).toEqual([]);
+    expect(freesOf(r)).toBe(2);
+    expect(freesOf(RECIPES.find((x) => x.id === 'titanium-alloys'))).toBe(0);
+    expect(freesOf(RECIPES.find((x) => x.id === 'ice-fuelcells'))).toBe(2);
   });
 
   it('counts the batches the hold makes', () => {

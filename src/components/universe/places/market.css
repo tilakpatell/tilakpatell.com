@@ -12,11 +12,19 @@
 .universe-market-works { margin-top: 0.9rem; }
 .universe-market-works h4 { margin: 0 0 0.4rem; color: var(--muted); font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
 .universe-market-works ul { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
-.universe-market-works li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; color: var(--text); font-size: 0.8rem; opacity: 0.62; }
-.universe-market-works li[data-ready] { opacity: 1; }
+.universe-market-works li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; color: var(--text); font-size: 0.8rem; }
+/* (a recipe the hold can't feed: dimmed, but for what it still wants aboard) */
+.universe-market-works li:not([data-ready]) :is(.universe-market-in, .universe-market-recipe > .good-icon, .universe-market-recipe > [aria-hidden], .universe-market-recipe-words, .universe-market-recipe-gain, .universe-market-make) { opacity: 0.62; }
 .universe-market-recipe { display: flex; flex: 1 1 14rem; flex-wrap: wrap; align-items: center; gap: 0.3rem; min-width: 0; }
 .universe-market-in { display: inline-flex; align-items: center; gap: 0.1rem; font-variant-numeric: tabular-nums; }
 .universe-market-recipe-words { flex-basis: 100%; color: var(--muted); font-size: 0.72rem; }
+.universe-market-recipe-gain { flex-basis: 100%; color: var(--text); font-size: 0.72rem; font-variant-numeric: tabular-nums; }
+.universe-market-recipe-short { flex-basis: 100%; color: var(--hud-warn, #ffb35c); font-size: 0.72rem; }
+/* (the count to make, − and +, then the make and the all) */
+.universe-market-make { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.3rem; margin-left: auto; }
+.universe-market-count { display: inline-flex; align-items: center; gap: 0.25rem; }
+.universe-market-count output { min-width: 1.6rem; text-align: center; font-variant-numeric: tabular-nums; }
+.universe-market-works .universe-market-count .chip { min-width: 2rem; padding: 0.15rem 0.4rem; }
 .universe-market-works .chip { padding: 0.15rem 0.55rem; font-size: 0.75rem; white-space: nowrap; }
 .universe-market-works-none { margin: 0.4rem 0 0; color: var(--muted); font-size: 0.75rem; }
 @media (pointer: coarse) {
