@@ -5,9 +5,12 @@
 // roomOf), so only someone who has opened the museum can put a video on, or
 // read which one is on; the relays that carry it are public.
 //
-// joinParty({ join, room, key, name, me, onShow, onPeople }) → { show(),
+// joinParty({ join, room, key, name, at, me, onShow, onPeople }) → { show(),
 //   put(show), names(), people(), hail(), talk(opts), hush(), voice(), leave() }
-// `join(opts, roomId)` is the site's way into a room (universe/shared/room.js).
+// `join(opts, roomId)` is the site's way into a room (universe/shared/room.js);
+// `at` is which of the world's places it's the room of: 'hall' (the picture
+// hall's, the default) or 'granby' (the party at Granby Ct's, where nothing is
+// put on a screen and only who walks as whom is said).
 // `me()` is who you walk as just now ({ id, look } of the universe's crew, or
 // null), said with your name in each hello; hail() says it again at once (a
 // change of figure). names() is who's in, id → name; people() is the same
@@ -24,8 +27,8 @@ const HELLO_MS = 5000;
 
 const WHO = /^[a-z0-9-]{1,24}$/;
 
-export function joinParty({ join, room, key, name, me = () => null, onShow = () => {}, onPeople = () => {}, now = Date.now }) {
-  const link = join({ appId: APP }, `${room}-hall`);
+export function joinParty({ join, room, key, name, at = 'hall', me = () => null, onShow = () => {}, onPeople = () => {}, now = Date.now }) {
+  const link = join({ appId: APP }, `${room}-${at}`);
   const hi = link.makeAction('hi');
   const reel = link.makeAction('w');
   const names = new Map();

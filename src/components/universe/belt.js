@@ -11,17 +11,19 @@
 // stream past while you fly (and you can feel how fast you're going), fading
 // in from the box's edges so it never shows. One draw, moved on the GPU.
 //
-// createBelt({ small, band, seed, tones, scale, spin, count, tier }) → { group, rocks, hide(i), show(i), update(t) }
+// createBelt({ small, band, seed, tones, scale, spin, count, tier }) → { group, rocks, hide(i), show(i), update(t, viewProjection?) }
 // beltRocks({ small, band, seed, scale, count }) → where each of its rocks is (pure)
 // rock(seed, { craters }) → a lumpy rock's geometry, about a unit across
 //   (lib/three/rock; meteors.js uses it too)
 // createDust({ small }) → { points, update(cameraInParent, amount) }
 
 import * as THREE from 'three';
+import { drawBelt } from './beltCells';
 import { BELT } from './layout';
-import { rng, rock, rockMaterial } from '../../lib/three/rock';
+import { rng, rock as shape, rockMaterial } from '../../lib/three/rock';
+import { smoothRock } from '../../lib/three/stone';
 
-export { rock };
+export const rock = (seed, options) => smoothRock(shape(seed, options));
 
 // one rock in this many is a boulder: twice the size, cratered
 const BOULDER = 40;
@@ -82,50 +84,10 @@ export function beltRocks({ small = false, band = BELT, seed = 1977, scale = 1, 
 // (one the ship has smashed)
 export function createBelt({ small = false, band = BELT, seed = 1977, tones = TONES, scale = 1, spin = 0.006, count = 3200, tier = 'high' } = {}) {
   const rocks = beltRocks({ small, band, seed, scale, count, tones: tones.length });
-  const group = new THREE.Group();
   const mat = rockMaterial({ tier });
-  // (the home belt's own shapes as they always were, and its boulder; another seed, other shapes)
+  mat.flatShading = false;
   const shapes = [...[11, 23, 37].map((k) => rock(k + seed - 1977)), rock(53 + seed - 1977, { craters: true })];
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const e = new THREE.Euler();
-  const at = new THREE.Vector3();
-  const sc = new THREE.Vector3();
-  const c = new THREE.Color();
-  const meshes = shapes.map((geo, s) => new THREE.InstancedMesh(geo, mat, rocks.filter((o) => o.shape === s).length));
-  const slot = []; // each rock's [mesh, instance]
-  const filled = [0, 0, 0, 0];
-  const place = (i, gone = false) => {
-    const o = rocks[i];
-    const [mesh, k] = slot[i];
-    at.set(o.x, o.y, o.z);
-    q.setFromEuler(e.set(o.rx, o.ry, o.rz));
-    sc.set(o.sx, o.sy, o.sz);
-    if (gone) sc.setScalar(0);
-    mesh.setMatrixAt(k, m.compose(at, q, sc));
-    mesh.instanceMatrix.needsUpdate = true;
-  };
-  rocks.forEach((o, i) => {
-    const mesh = meshes[o.shape];
-    const k = filled[o.shape]++;
-    slot[i] = [mesh, k];
-    place(i);
-    mesh.setColorAt(k, c.set(tones[o.tone]).multiplyScalar(o.tint));
-  });
-  for (const mesh of meshes) {
-    mesh.instanceColor.needsUpdate = true;
-    mesh.computeBoundingSphere();
-    group.add(mesh);
-  }
-  return {
-    group,
-    rocks,
-    hide: (i) => slot[i] && place(i, true),
-    show: (i) => slot[i] && place(i),
-    update(t) {
-      group.rotation.y = t * spin; // slowly round the sun
-    },
-  };
+  return drawBelt(rocks, shapes, mat, tones, spin);
 }
 
 const DUST_VERT = `

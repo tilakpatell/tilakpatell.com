@@ -33,6 +33,7 @@ export function brief({ branch = '', behind = 0, dirty = 0, hooks = '' } = {}) {
   return [
     'tilakpatell.com: these steps are mandatory for every session (docs/SESSION.md).',
     ...where,
+    'Phones use Classic only. Keep all Universe entry points blocked, including QA and saved visits. Test touch gameplay on a supported tablet (docs/health/RULES.md).',
     '1. Start from today’s main, on your own branch. Read docs/README.md, then your part of the map (docs/architecture.md names it) and its hand-off. What landed is searched for in docs/superpowers/landed/, not read whole.',
     '2. A change leaves its page in the same commits (docs/DOCUMENTING.md says which), or a commit says “Docs: none, <why>”. A push without either is refused.',
     '3. Before the push: npm run lint, npm test, npm run build, node scripts/health.mjs --check --skip build, node scripts/docs-check.mjs.',

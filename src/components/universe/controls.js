@@ -16,6 +16,7 @@
 // moved, and stops).
 
 import { DEFAULT as DEFAULT_DIFFICULTY, LEVELS } from './difficulty';
+import { PAD_CAPS } from '../../lib/padInUse';
 
 export const CONTROLS_KEY = 'tp-universe-controls';
 export const STICK = 70; // px of drag for full stick, as it comes
@@ -203,8 +204,9 @@ export const padActive = (pad) => {
 // A controller as a stick, the keys' way round (games/pad.js's readings):
 // the left stick the throttle (up) and what A and D do (side to side: the
 // roll, or the turn if the settings say), the right stick the nose (up and
-// down turned over when inverted), the left bumper or A the boost, the
-// right trigger the guns, and the left trigger pulled the brakes (as S).
+// down turned over when inverted), A the boost, the right trigger the guns,
+// and the left trigger pulled the brakes (as S). The rest of its buttons are
+// presses (PAD_PRESSES); X is cargo/padAct.js's, what E does.
 // Null with no controller; nothing pushed is all zeros.
 export function padAxes(pad, c) {
   if (!pad) return null;
@@ -215,7 +217,28 @@ export function padAxes(pad, c) {
     turn: clamp((pad.rx || 0) + (c.ad === 'turn' ? side : 0), -1, 1),
     climb: clamp(0 - (pad.ry || 0), -1, 1) * (c.invert ? -1 : 1) || 0,
     roll: c.ad === 'turn' ? 0 : side,
-    boost: Boolean(pad.lb || pad.a),
+    boost: Boolean(pad.a),
     fire: Boolean(pad.rt || pad.rtv > 0.5),
   };
 }
+
+// What a controller's other buttons do, each on its press (games/pad.js's
+// reading, its name there → what the scene does, as the key does): the
+// bumpers the targets (Q and T), Y the next weapon (R), B the crew's power
+// (G), the pad's cross the jump (J, up), the scan (Z, down), the other seat
+// (V, left) and the nav map (M, right), and Start the flight menu (Esc's,
+// opened and shut: the scene's poll hears it while the menu holds the map).
+// X is taken (cargo/padAct.js: what E does). PAD_CAPS (lib/padInUse.js's, so
+// the runtime's HUD reads it too): what the HUD and the help call each.
+export const PAD_PRESSES = Object.freeze({ lb: 'prevTarget', rb: 'nextTarget', y: 'weapon', b: 'power', up: 'jump', down: 'scan', left: 'seat', right: 'map', start: 'menu' });
+export { PAD_CAPS };
+// the presses in `now` that weren't down in `before` (the frame's or the poll's last reading), as what they do
+export function padPresses(now, before, out = []) {
+  out.length = 0;
+  if (!now) return out;
+  for (const [button, does] of Object.entries(PAD_PRESSES)) if (now[button] && !before?.[button]) out.push(does);
+  return out;
+}
+// whether a reading has a stick off its rest (games/pad.js's are already held to their dead zone): the
+// pilot's hand on it, which takes a trip off the autopilot as the keys do
+export const padSticks = (pad) => Boolean(pad && (pad.lx || pad.ly || pad.rx || pad.ry));

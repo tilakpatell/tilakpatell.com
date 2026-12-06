@@ -1,7 +1,7 @@
 /* global window, document */
 // A browser check of the universe nav map (NavMap.jsx). With the dev server
 // up (npx vite --port 5173) and Chrome at $CHROME (or /opt/google/chrome):
-//   OUT=/tmp/shots node scripts/navmap-check.mjs [desktop|phone|minimap|far|endless]
+//   OUT=/tmp/shots node scripts/navmap-check.mjs [desktop|minimap|far|endless]
 // The chart (universe/chart/): it opens on the ship, the wheel and − zoom
 // it, typing in the search doesn't, a drag from a place's name moves it and
 // picks nothing, a Shift-drag tilts it; far out the ship is still on it.
@@ -10,9 +10,7 @@
 // It opens the map, checks the labels and the go button, jumps to a wonder
 // (the ship has to be out under the site's jump, which clears the world's
 // card from the panel), tries a second jump while the hyperdrive charges,
-// flies out to a wonder at super speed with the selection cleared under it,
-// then the phone layout: the list first, the chart a tap away, its names
-// clear of each other. Screenshots go to $OUT. Headless Chrome draws in
+// flies out to a wonder at super speed with the selection cleared under it. Screenshots go to $OUT. Headless Chrome draws in
 // software, slowly: clicks go through the DOM, and the waits are long.
 import { chromium } from 'playwright-core';
 import { shipFromMiddle, shipOnChart, sectorWords } from './lib/navmap.mjs';
@@ -21,7 +19,7 @@ import { endlessMode } from './lib/navmap-endless.mjs';
 const out = process.env.OUT ?? '.';
 const only = process.argv[2];
 const BASE = (process.env.BASE ?? 'http://localhost:5173').replace(/\/$/, '');
-const URL = `${BASE}/?universe=on&quality=${process.env.QUALITY ?? 'low'}#/universe`;
+const URL = `${BASE}/?quality=${process.env.QUALITY ?? 'low'}#/universe`;
 const run = (m) => !only || only === m;
 const browser = await chromium.launch({ executablePath: process.env.CHROME ?? process.env.CHROMIUM ?? '/opt/google/chrome/chrome', args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
 const errors = [];
@@ -32,7 +30,7 @@ const check = (ok, what) => {
 };
 
 async function open(viewport, ship) {
-  const ctx = await browser.newContext({ viewport, hasTouch: viewport.width < 600 });
+  const ctx = await browser.newContext({ viewport });
   await ctx.addInitScript((s) => {
     window.localStorage.setItem('tp-intro', '1');
     window.localStorage.setItem('tp-start', '"universe"');
@@ -278,111 +276,6 @@ if (run('desktop')) {
   await page.keyboard.press('Escape');
   await page.waitForTimeout(800);
   check((await page.$('.navmap')) === null, 'Escape closes the map');
-  await page.context().close();
-}
-
-if (run('phone')) {
-  const page = await open({ width: 390, height: 844 }, 'xwing');
-  await shot(page, '8-phone-map');
-  const btn = await page.evaluate(() => {
-    const r = (s) => document.querySelector(s)?.getBoundingClientRect();
-    const b = r('.universe-navmap-btn');
-    const others = ['.universe-settings-btn', '.universe-hangar-btn', '.online-pill, [class*="online"] button'].map(r).filter(Boolean);
-    return { b: b && { x0: b.left, x1: b.right, y0: b.top, y1: b.bottom, w: window.innerWidth }, hits: others.filter((o) => b && o.left < b.right && b.left < o.right && o.top < b.bottom && b.top < o.bottom).length };
-  });
-  check(btn.b && btn.b.x1 <= btn.b.w && btn.hits === 0, 'the map button fits on a phone, clear of the settings, the hangar and the pilots');
-  await click(page, '.universe-navmap-btn');
-  await navOpen(page);
-  await page.waitForTimeout(800);
-  await shot(page, '9-phone-navmap');
-  // the list first: every place a row a finger can take, the frame on the screen
-  const list = await page.evaluate(() => {
-    const f = document.querySelector('.navmap-frame').getBoundingClientRect();
-    const rows = [...document.querySelectorAll('.navmap-list button')].map((b) => b.getBoundingClientRect().height);
-    return { mode: document.querySelector('.navmap').dataset.mode, frame: f.right <= window.innerWidth + 1 && f.bottom <= window.innerHeight + 1, chart: Boolean(document.querySelector('.navmap-chart').offsetParent), rows: rows.length, low: Math.min(...rows) };
-  });
-  check(list.mode === 'list' && list.frame && !list.chart && list.low >= 44, `on a phone it opens on the list, every row 44 px or more (${JSON.stringify(list)})`);
-  // a place picked from it: its go button on the screen, however far down the card goes
-  await pickByName(page, 'Earth');
-  await page.waitForTimeout(1500);
-  const inView = () =>
-    page.evaluate(() => {
-      const b = document.querySelector('.navmap-go').getBoundingClientRect();
-      return b.top >= 0 && b.bottom <= window.innerHeight;
-    });
-  check(await inView(), 'the go button’s on the screen');
-  await shot(page, '10-phone-picked');
-  // the chart, a tap away: over the panel, its names clear of each other and of its edge
-  await page.evaluate(() => [...document.querySelectorAll('.navmap-modes button')].find((b) => b.textContent.includes('Chart'))?.click());
-  await page.waitForTimeout(1200);
-  const chart = await page.evaluate(() => {
-    const c = document.querySelector('.navmap-chart').getBoundingClientRect();
-    const s = document.querySelector('.navmap-side').getBoundingClientRect();
-    return { chart: c.width > 300, side: s.top >= c.bottom - 1 && s.bottom <= window.innerHeight + 1 };
-  });
-  check(chart.chart && chart.side, `the chart sits over the panel, all on the screen (${JSON.stringify(chart)})`);
-  const phoneClash = await page.evaluate(namesClash);
-  check(!phoneClash, `on a phone too, no two names meet${phoneClash ? ` (${phoneClash})` : ''}`);
-  check(await inView(), 'with the chart up, the go button’s still on the screen');
-  await shot(page, '11-phone-chart');
-  // the chart's tools to a finger (Chromium won't emulate a coarse pointer: its rules, with the query off)
-  await page.evaluate(() => {
-    const css = [];
-    for (const sheet of document.styleSheets) {
-      let rules = [];
-      try {
-        rules = [...sheet.cssRules];
-      } catch {
-        continue;
-      }
-      for (const r of rules) if (r.cssText.includes('pointer: coarse') && r.cssText.includes('navmap-tool')) css.push(r.cssText.replaceAll('(pointer: coarse)', '(min-width: 0px)'));
-    }
-    const el = document.createElement('style');
-    el.textContent = css.join('\n');
-    document.head.append(el);
-  });
-  await page.waitForTimeout(300);
-  const fit = await page.evaluate(() => {
-    const f = document.querySelector('.navmap-frame').getBoundingClientRect();
-    const r = document.querySelector('.navmap-readout').getBoundingClientRect();
-    const tools = [...document.querySelectorAll('.navmap-tools button')].map((b) => b.getBoundingClientRect());
-    const meet = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
-    return {
-      big: tools.every((t) => t.width >= 44 && t.height >= 44),
-      inside: tools.every((t) => t.left >= f.left && t.right <= f.right && t.bottom <= f.bottom),
-      apart: tools.every((t, i) => tools.every((u, j) => i === j || !meet(t, u))) && tools.every((t) => !meet(t, r)),
-      readout: r.width > 0 && r.height > 0,
-    };
-  });
-  check(fit.big && fit.inside && fit.apart && fit.readout, `on a phone, the chart’s tools are 44 px, on the frame, clear of each other and of the readout (${JSON.stringify(fit)})`);
-  const scrolls = await page.evaluate(() => {
-    const s = document.querySelector('.navmap-side');
-    if (s.scrollHeight <= s.clientHeight) return true;
-    s.scrollTop = 200;
-    return s.scrollTop > 0;
-  });
-  check(scrolls, 'the side panel scrolls');
-  const before = await page.$eval('.navmap-chart', (e) => e.dataset.level);
-  let taps = 0;
-  while ((await page.$eval('.navmap-chart', (e) => e.dataset.level)) === before && taps++ < 10) {
-    await page.tap('.navmap-tools button[aria-label="Zoom in"]');
-    await page.waitForTimeout(500);
-  }
-  check((await page.$eval('.navmap-chart', (e) => e.dataset.level)) !== before, `tapping Zoom in zooms the chart in to a system (${taps} taps)`);
-  await shot(page, '17-phone-zoomed');
-  // turned on its side, the frame, the chart, its bar and the side panel's top stay on the screen
-  await page.setViewportSize({ width: 844, height: 390 });
-  await page.waitForTimeout(1200);
-  const side = await page.evaluate(() => {
-    const on = (s) => {
-      const b = document.querySelector(s)?.getBoundingClientRect();
-      return Boolean(b) && b.left >= -1 && b.top >= -1 && b.right <= window.innerWidth + 1 && b.bottom <= window.innerHeight + 1;
-    };
-    const top = document.querySelector('.navmap-side').getBoundingClientRect();
-    return { frame: on('.navmap-frame'), chart: on('.navmap-chart'), bar: on('.navmap-bar'), side: top.top >= 0 && top.top < window.innerHeight };
-  });
-  check(Object.values(side).every(Boolean), `turned on its side, all of the chart is on the screen (${JSON.stringify(side)})`);
-  await shot(page, '18-phone-sideways');
   await page.context().close();
 }
 

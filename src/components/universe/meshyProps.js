@@ -1,0 +1,191 @@
+// The universe map's props as Meshy made them (scripts/meshy-universe.mjs:
+// public/models/universe/props/<name>.glb), put in place of the shapes built
+// in code that stood for them: the loose cargo, a crash's torn hull, the
+// meteors and asteroid fields, the mines, and lane 4a's things in space.
+//
+// The shape built in code is drawn first and stays on the low tier (no
+// download there); from mid up the model is fetched once (lib/three/
+// gltfCache) and, when it comes, takes the mesh's place: its geometry fitted
+// to the shape it stands in for (centred, its longest side the built one's,
+// turned as PROPS says), and its textured material in place of the built
+// one, or (`adopt`) its maps laid on the built one, so a material the code
+// still drives (a crash's glowing plates, a node material on WebGPU) keeps
+// its own settings.
+//
+// PROPS → { name: { turn, size, look } }: how each model is stood (`turn`, an
+//   Euler, before it's fitted), how big beside the built shape (`size`: its
+//   longest side, as a share of the built one's), and what its material
+//   wants (`look`: { color, emissive, roughness, metalness, envMapIntensity }:
+//   a colour multiplies its map; an emissive glows the model's own map, that strong)
+// propUrl(name) → its file
+// loadProp(name, { loader }) → Promise<{ geometry, material } | null>: the model's one mesh, its
+//   transforms baked in, centred, a unit across its longest side (made once a name)
+// fitted(geometry, to, { turn, size }) → a copy of the prop's geometry, as big as `to` along its
+//   longest side, centred where `to` is
+// upgrade(mesh, name, { tier, adopt, free, loader }) → Promise<boolean>: the mesh given the model
+//   (false on the low tier, for a mesh marked userData.propGone since, or a file that failed: it
+//   keeps its built shape). The old geometry and material are left to their owner, which disposes
+//   them as it always has (or freed here, `free`, where they were the mesh's alone); the new ones
+//   are the mesh's own, for its owner to dispose as mesh.geometry and mesh.material
+// upgradePart(part, { tier, swapped, loader }) → Promise<boolean>: the same for one of lane 4a's
+//   parts (things/shapes.js: { geometry, material, prop, tint }), whose meshes are made from it
+//   as they're needed: its geometry and material replaced, swapped(part) called to hand them to
+//   the meshes it has, then the old ones freed. A tinted part's tint goes pale, so the
+//   instances' colours vary the model's own a little and don't darken it
+
+import * as THREE from 'three';
+import { loadGLTF } from '../../lib/three/gltfCache';
+
+export const PROPS = {
+  ore: {},
+  // (Meshy's ice came opaque, a white lump: tinted the cold blue of ice that light goes into, and glossier)
+  ice: { look: { color: '#cfe4f2', roughness: 0.22, envMapIntensity: 0.6, emissive: 0.08 } },
+  canister: { look: { emissive: 0.15 } },
+  crystal: { look: { emissive: 0.9 } },
+  plate: {},
+  asteroid: {},
+  // (the same rocks cut light, for a field of a hundred of them or the belt's thousands)
+  asteroidlo: {},
+  icelo: { look: { color: '#cfe4f2', roughness: 0.22, envMapIntensity: 0.6, emissive: 0.08 } },
+  comet: {},
+  mine: {},
+  beacon: {},
+  relay: {},
+  outpost: {},
+  rig: {},
+  hauler: { turn: [0, Math.PI / 2, 0] }, // (made nose to -x: brought round to +z, as the built hull's)
+  derelict: {}, // (made along x, as the built hulk it stands in for)
+  creature: { look: { emissive: 0.25 } },
+};
+
+export const propUrl = (name) => `/models/universe/props/${name}.glb`;
+
+// (a meshopt file's positions and normals come quantized, as whole numbers scaled by their node:
+// baked into floats first, so the node's transform isn't clamped to the integers' range)
+const floats = (attr) => {
+  if (!attr || attr.array instanceof Float32Array) return attr;
+  const out = new Float32Array(attr.count * attr.itemSize);
+  for (let i = 0; i < attr.count; i++) for (let k = 0; k < attr.itemSize; k++) out[i * attr.itemSize + k] = attr.getComponent(i, k);
+  return new THREE.BufferAttribute(out, attr.itemSize);
+};
+
+const box = new THREE.Box3();
+const size = new THREE.Vector3();
+const mid = new THREE.Vector3();
+
+// the model's mesh, in the scene's frame, centred, a unit across its longest side
+export function fromScene(scene) {
+  scene.updateMatrixWorld(true);
+  let mesh = null;
+  scene.traverse((o) => {
+    if (o.isMesh && !mesh) mesh = o;
+  });
+  if (!mesh) return null;
+  const g = new THREE.BufferGeometry();
+  for (const [name, attr] of Object.entries(mesh.geometry.attributes)) g.setAttribute(name, name === 'position' || name === 'normal' ? floats(attr) : attr);
+  if (mesh.geometry.index) g.setIndex(mesh.geometry.index);
+  g.applyMatrix4(mesh.matrixWorld);
+  g.computeBoundingBox();
+  g.boundingBox.getCenter(mid);
+  g.boundingBox.getSize(size);
+  g.translate(-mid.x, -mid.y, -mid.z);
+  const k = 1 / Math.max(size.x, size.y, size.z, 1e-6);
+  g.scale(k, k, k);
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+  return { geometry: g, material: [mesh.material].flat()[0] };
+}
+
+const made = new Map(); // name → Promise<{ geometry, material } | null>
+export function loadProp(name, { loader } = {}) {
+  if (!made.has(name))
+    made.set(
+      name,
+      loadGLTF(propUrl(name), { loader }).then((gltf) => (gltf?.scene ? fromScene(gltf.scene) : null)),
+    );
+  return made.get(name);
+}
+// (for tests: forget what was made)
+export const clearProps = () => made.clear();
+
+const turned = new THREE.Euler();
+export function fitted(geometry, to, { turn, size: share = 1 } = {}) {
+  const g = geometry.clone();
+  if (turn) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(turned.set(...turn)));
+  g.computeBoundingBox();
+  g.boundingBox.getCenter(mid);
+  g.translate(-mid.x, -mid.y, -mid.z);
+  g.computeBoundingBox();
+  const own = g.boundingBox.getSize(size);
+  const longest = Math.max(own.x, own.y, own.z, 1e-6);
+  to.boundingBox ?? to.computeBoundingBox();
+  box.copy(to.boundingBox);
+  const want = Math.max(...box.getSize(size).toArray());
+  const k = (want * share) / longest;
+  g.scale(k, k, k);
+  box.getCenter(mid);
+  g.translate(mid.x, mid.y, mid.z);
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+  return g;
+}
+
+// the model's maps laid on a material of the map's own, that one changed in place (a crash's
+// glowing plates, which its code still drives; a node material on WebGPU)
+const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap'];
+function adopted(m, from) {
+  for (const k of MAPS) if (from[k] && k in m) m[k] = from[k];
+  if (m.normalMap) m.normalScale?.copy(from.normalScale ?? new THREE.Vector2(1, 1));
+  m.color?.set('#ffffff');
+  m.vertexColors = false;
+  m.needsUpdate = true;
+  return m;
+}
+
+function looked(from, look = {}) {
+  const m = from.clone();
+  m.vertexColors = false;
+  for (const k of ['roughness', 'metalness', 'envMapIntensity']) if (look[k] != null) m[k] = look[k];
+  if (look.color) m.color.set(look.color);
+  if (look.emissive) {
+    // (it glows its own colours: the lit band, the crystals' light)
+    m.emissive = new THREE.Color(1, 1, 1);
+    m.emissiveMap = from.emissiveMap ?? from.map;
+    m.emissiveIntensity = look.emissive;
+  }
+  m.needsUpdate = true;
+  return m;
+}
+
+export async function upgrade(mesh, name, { tier = 'mid', adopt = false, free = false, loader } = {}) {
+  if (tier === 'low' || !PROPS[name]) return false;
+  const p = await loadProp(name, { loader });
+  if (!p || mesh.userData.propGone) return false;
+  const spec = PROPS[name];
+  const old = mesh.geometry;
+  mesh.geometry = fitted(p.geometry, old, spec);
+  const was = [mesh.material].flat();
+  if (adopt) mesh.material = adopted(was[0], p.material);
+  else mesh.material = looked(p.material, spec.look);
+  // (`free`: the built shape was the mesh's alone, so it goes now)
+  if (free) {
+    old.dispose();
+    if (!adopt) for (const m of was) m.dispose();
+  }
+  mesh.userData.prop = name;
+  return true;
+}
+
+export async function upgradePart(part, { tier = 'mid', swapped, loader } = {}) {
+  const spec = PROPS[part.prop];
+  if (tier === 'low' || !spec) return false;
+  const p = await loadProp(part.prop, { loader });
+  if (!p || part.gone) return false;
+  const old = [part.geometry, part.material];
+  part.geometry = fitted(p.geometry, old[0], spec);
+  part.material = looked(p.material, spec.look);
+  if (part.tint) part.tint = '#f2f2f2';
+  swapped?.(part);
+  for (const o of old) o.dispose();
+  return true;
+}

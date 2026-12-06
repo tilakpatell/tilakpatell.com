@@ -1,6 +1,6 @@
 # Hand-off: the Road, and the sheet made true
 
-Middle-earth as a journey: one continuous three.js ride from Bag End to the Grey Havens at `/middle-earth/road`, sixteen stages performing the films’ set pieces round the visitor, the games waiting at its end on the desk; and the map’s sheet remade from Tolkien’s geography as data. The design: `docs/superpowers/specs/2026-10-18-the-road-design.md`. The research the sheet rests on: `docs/research/2026-10-18-middle-earth-map-geography.md`. The plans: `docs/superpowers/plans/2026-10-18-the-road.md` (35 tasks) and `docs/superpowers/plans/2026-10-18-middle-earth-sheet.md` (6 tasks, done and removed: lane S’s row). The rules every session keeps: `docs/health/RULES.md`, with the owner’s standing rules. The hand-off this one sits beside: `HANDOFF-worlds.md` (Middle-earth’s chapters) and `HANDOFF-engine-floor.md` (#1023 puts the chapters on the runtime; the Road is a `'nodes'` module from its first commit and waits for nothing of it except where the hub and the page are edited, Task 33 and the whole sheet plan).
+Middle-earth as a journey: one continuous three.js ride from Bag End to the Grey Havens at `/middle-earth/road`, sixteen stages performing the films’ set pieces round the visitor, the games waiting at its end on the desk; and the map’s sheet remade from Tolkien’s geography as data. The design: `docs/superpowers/specs/2026-10-18-the-road-design.md`. The research the sheet rests on: `docs/research/2026-10-18-middle-earth-map-geography.md`. The plans: `docs/superpowers/plans/2026-10-18-the-road.md` (35 tasks) and `docs/superpowers/plans/2026-10-18-middle-earth-sheet.md` (6 tasks, done and removed: lane S’s row). Phones now visit Classic. Phone shots and requirements below describe the October builds. The current device support rule is in `docs/health/RULES.md`. The hand-off this one sits beside: `HANDOFF-worlds.md` (Middle-earth’s chapters) and `HANDOFF-engine-floor.md` (#1023 puts the chapters on the runtime; the Road is a `'nodes'` module from its first commit and waits for nothing of it except where the hub and the page are edited, Task 33 and the whole sheet plan).
 
 ## Done (2026-10-18, the design session)
 
@@ -26,8 +26,6 @@ Middle-earth as a journey: one continuous three.js ride from Bag End to the Grey
 
 - **The owner’s steps**: the Gollum figure (`public/models/middleearth/cast/gollum{,-idle,-walk,-run}.glb`, which `road/cast.js` prefers once it exists; the Marshes to Gorgoroth draw two hobbits until then); the voice run of `road/voicelines.js` through `scripts/voices` on the desktop (the lines show as words until then); horses with legs of their own only if the farm pack’s read wrong to the owner’s eye. The WebGPU rows of the probe, on the laptop and the desktop.
 - **A stage’s scene build** is still one long task on the main thread as the ride nears it (about 400 ms in the container, `scenes.js`’s `build()`), under the frames but not in a shader. Slicing it means each stage’s builder yields: a lane of its own.
-- **A title card on a phone** takes 15 % of the screen for a stage’s first seconds (Hobbiton’s first-ride card 24 %), over the design’s 22 % with the ribbon while it is up.
-- **Hobbiton’s opening shot on a phone** has Frodo just off the right of the frame until he walks into it (a placed shot; `fovFor` widens the field but not that far).
 - **`M`** is bound (`module.js`’s `KEYS.map`) and does nothing: the map inset of the design was never built.
 - R4’s list of what still falls short (Caradhras’ flakes in the white-out, Moria’s goblins dark on the pillars, the Balrog’s fire cards, Lothlórien’s boats’ sitters standing, the Uruks at the horn out of shot, Tol Brandir far) stands.
 
@@ -63,7 +61,6 @@ A session takes the next lane whose state allows it, runs until its budget, merg
 - The one you follow walks at the back of the file (`module.js`’s `frame`), the rest ahead in their order.
 - `cast.js`’s `walker.set({ base, speed })`: locomotion for walk and run, a base loop for anything else; the beats will want layers (`play`) added there.
 - No MiniMap and no Bubble yet: the first draws nothing until Task 20, the second has no line to say until a beat plays one.
-- On a phone the ribbon’s sixteen 44 px dots overlap (R7).
 - The container’s SwiftShader draws the Road at about one frame a second (and `/earth` at 1.6): judge frame time on the owner’s machines, draws and triangles here.
 
 ## R2’s notes for the next lanes

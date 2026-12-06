@@ -57,3 +57,30 @@ The hours to Mk V do not move: a tier’s parts count at their base off its cred
 - **An opaque sheet.** A panel holding a market lays its glass over an opaque ground (`places/market.css`). The panel's glass, `--glass`, comes from `--nav-bg`, which is itself see-through, so the hold's gauge and the ship read through it on a phone. The check reads the panel's background as opaque (alpha 1) at both sizes.
 - **`port-desktop.jpg` and `port-phone.jpg` were black from `main`'s galaxy NaN, and are retaken** (2026-12-06, after F1's hotfix #1670): Tatooine drawn under the ship, its labels where they belong, the port's works beside it. The check now counts it: the galaxy's camera finite and its scene drawn before the picture, and no seen label piled at the top-left (one off screen or behind the camera is parked there hidden, and isn't counted). 38 of 38 at desktop and phone size. The rest of this note is what was found before the fix.
 - **The galaxy port's picture is still black, and that's not this lane's.** On `main` the galaxy's flight has the ship's speed and turn rates and the camera's position NaN from the page's load, before any autopilot, with the X-wing and the RV alike and no error. The renderer keeps drawing (7,000+ frames in two minutes), but from a NaN camera, so waiting for a frame doesn't help. The text stacked at the top-left (“…HOME”, “…SHORE”) is the galaxy's place labels (`.galaxy-label`), all projected to (0, 0) by that NaN. Routed to the coordinator; the check now notes it and doesn't count it. The port's works are what this picture checks, and they're there: three recipes.
+
+## Round three: demand for what the works make
+
+2026-12-06, the same script (44 of 44 at both sizes), the page's clock started a minute into an hour the Core's exchange posts an order (found by `contracts.js`'s `orderAt` through Vite, so the picture never waits on the hour's roll). Every picture above was retaken in the same run.
+
+| picture | what it shows |
+| --- | --- |
+| `wants-desktop.jpg`, `wants-phone.jpg` | the Core's exchange, an industry hub, saying what it pays 1.25× for: iron ore, titanium, gas, drive coils and control boards, each with its icon; under it a held lot's story (“Refined at the Core”) |
+| `order-desktop.jpg`, `order-phone.jpg` | its order beside the contracts: “Wanted here: 3 drive coils, brought in 60 min · Pays 612 ¢ on delivery · no deposit, nothing loaded” |
+
+| check | desktop | phone |
+| --- | --- | --- |
+| the wants line names drive coils and control boards | yes | yes |
+| goods on the board tagged “Wanted here” | 2 | 2 |
+| the exchange's order | 3 drive coils, 612 ¢ | the same |
+
+The works' trade in `ships/pacing.js`'s model (`worksRun`: drive coils' inputs bought where they're made, made for the fee, sold where they're needed), against the best trade it's weighed with, credits a minute:
+
+| tier | hold | works | trade (unchanged) | combat | explore |
+| --- | --- | --- | --- | --- | --- |
+| Mk I | 10 | 21 | 64 | 41 | 67 |
+| Mk II | 16 | 33 | 125 | 69 | 158 |
+| Mk III | 24 | 41 | 192 | 85 | 240 |
+| Mk IV | 36 | 46 | 227 | 122 | 312 |
+| Mk V | 50 | 45 | 201 | 175 | 426 |
+
+The works never beat the best other trade (`pacing.test.js` holds it), so the trade the pacing takes, and the hours to Mk V, don't move.

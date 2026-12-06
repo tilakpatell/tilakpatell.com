@@ -1,0 +1,233 @@
+{
+  "fan": {
+    "src": "ceiling_fan",
+    "bytes": 129616,
+    "tris": 7998,
+    "size": [
+      1.463,
+      0.516,
+      1.463
+    ],
+    "origin": "as-is",
+    "parts": [
+      "ceiling_fan",
+      "ceiling_fan_blades"
+    ]
+  },
+  "chair": {
+    "src": "plastic_monobloc_chair_01",
+    "bytes": 122844,
+    "tris": 3356,
+    "size": [
+      0.642,
+      0.88,
+      0.628
+    ],
+    "origin": "base-centre"
+  },
+  "shelves": {
+    "src": "steel_frame_shelves_02",
+    "bytes": 86132,
+    "tris": 4348,
+    "size": [
+      0.593,
+      2.142,
+      0.502
+    ],
+    "origin": "base-centre"
+  },
+  "cylinder": {
+    "src": "small_lpg_tank",
+    "bytes": 101716,
+    "tris": 5000,
+    "size": [
+      0.41,
+      0.642,
+      0.409
+    ],
+    "origin": "base-centre"
+  },
+  "brasspot": {
+    "src": "brass_pot_01",
+    "bytes": 63688,
+    "tris": 3760,
+    "size": [
+      0.302,
+      0.291,
+      0.302
+    ],
+    "origin": "base-centre"
+  },
+  "brasspot2": {
+    "src": "brass_pot_02",
+    "bytes": 52616,
+    "tris": 3344,
+    "size": [
+      0.367,
+      0.109,
+      0.302
+    ],
+    "origin": "base-centre"
+  },
+  "brasspan": {
+    "src": "brass_pan_01",
+    "bytes": 70148,
+    "tris": 4340,
+    "size": [
+      0.191,
+      0.053,
+      0.45
+    ],
+    "origin": "base-centre"
+  },
+  "enamelpot": {
+    "src": "pot_enamel_01",
+    "bytes": 69960,
+    "tris": 5066,
+    "size": [
+      0.263,
+      0.178,
+      0.18
+    ],
+    "origin": "base-centre",
+    "parts": [
+      "pot_enamel_01_lid",
+      "pot_enamel_01_base"
+    ]
+  },
+  "steeljug": {
+    "src": "metal_jug",
+    "bytes": 51744,
+    "tris": 4000,
+    "size": [
+      0.197,
+      0.288,
+      0.195
+    ],
+    "origin": "base-centre"
+  },
+  "jug": {
+    "src": "jug_01",
+    "bytes": 48464,
+    "tris": 4000,
+    "size": [
+      0.275,
+      0.211,
+      0.168
+    ],
+    "origin": "base-centre"
+  },
+  "clock": {
+    "src": "wall_clock",
+    "bytes": 75696,
+    "tris": 3658,
+    "size": [
+      0.32,
+      0.32,
+      0.047
+    ],
+    "origin": "as-is",
+    "parts": [
+      "wall_clock_minute_hand",
+      "wall_clock_second_hand",
+      "wall_clock_hours_hand",
+      "wall_clock"
+    ]
+  },
+  "crate": {
+    "src": "plastic_crate_01",
+    "bytes": 176032,
+    "tris": 10274,
+    "size": [
+      0.298,
+      0.264,
+      0.408
+    ],
+    "origin": "base-centre"
+  },
+  "basket": {
+    "src": "wicker_basket_01",
+    "bytes": 116700,
+    "tris": 5978,
+    "size": [
+      0.383,
+      0.117,
+      0.294
+    ],
+    "origin": "base-centre"
+  },
+  "chalkboard": {
+    "src": "standing_chalkboard_01",
+    "bytes": 84576,
+    "tris": 2372,
+    "size": [
+      0.92,
+      1.509,
+      0.759
+    ],
+    "origin": "base-centre"
+  },
+  "bananas": {
+    "src": "bananas",
+    "bytes": 89400,
+    "tris": 5996,
+    "size": [
+      0.6,
+      0.179,
+      0.244
+    ],
+    "origin": "base-centre",
+    "parts": [
+      "bananas_bunch",
+      "bananas_c",
+      "bananas_d",
+      "bananas_a",
+      "bananas_b"
+    ]
+  },
+  "lemon": {
+    "src": "lemon",
+    "bytes": 37660,
+    "tris": 1500,
+    "size": [
+      0.068,
+      0.095,
+      0.068
+    ],
+    "origin": "base-centre"
+  },
+  "board": {
+    "src": "wooden_cutting_board",
+    "bytes": 67168,
+    "tris": 2000,
+    "size": [
+      0.45,
+      0.041,
+      0.247
+    ],
+    "origin": "base-centre"
+  },
+  "teaset": {
+    "src": "tea_set_01",
+    "bytes": 107564,
+    "tris": 8990,
+    "size": [
+      0.918,
+      0.165,
+      0.484
+    ],
+    "origin": "base-centre",
+    "parts": [
+      "tea_set_01_plate_large_square_01",
+      "tea_set_01_cup_small_01",
+      "tea_set_01_saucer_circular_03",
+      "tea_set_01_plate_large_circular_03",
+      "tea_set_01_sugar_cup_01",
+      "tea_set_01_teapot_01",
+      "tea_set_01_cup_small_02",
+      "tea_set_01_saucer_circular_04",
+      "tea_set_01_sugar_cup_01_lid",
+      "tea_set_01_teapot_01_lid"
+    ]
+  }
+}

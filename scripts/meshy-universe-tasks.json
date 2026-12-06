@@ -1,0 +1,70 @@
+{
+  "u-ore": {
+    "image": "01a2499e-47fa-73a4-a1eb-14957de71c75",
+    "model": "01a2499f-15cd-76a3-9e9f-b8e502bd991f"
+  },
+  "u-ice": {
+    "image": "01a2499e-4973-759c-b754-ebc062e1d84b",
+    "model": "01a2499f-1eca-7301-9620-3737013f561e"
+  },
+  "u-canister": {
+    "image": "01a2499e-4ad5-7017-94d2-85a01c2cf350",
+    "model": "01a2499f-2681-76a9-be7c-6b5b65f89acc"
+  },
+  "u-crystal": {
+    "image": "01a2499e-4c44-706b-a5d6-2dbe686fdcd3",
+    "model": "01a2499f-2d1f-74c2-a6d5-0a818610f8fc"
+  },
+  "u-plate": {
+    "image": "01a2499e-4da0-753c-95c1-02821bb3b3b8",
+    "model": "01a2499f-33ae-7736-b54e-1054b5ddab15"
+  },
+  "u-asteroid": {
+    "image": "01a2499e-4f12-7510-999f-4f81ab8e2cd7",
+    "model": "01a2499f-3a73-7284-a7d5-aca8b8fe4941"
+  },
+  "u-comet": {
+    "image": "01a2499e-5037-75d5-a3c4-158fb251e85f",
+    "model": "01a2499f-410f-762e-9409-2d92548fecef"
+  },
+  "u-mine": {
+    "image": "01a2499e-5180-7602-95fc-384f7a8437f8",
+    "model": "01a2499f-479c-7117-ac07-eb744a7625cb"
+  },
+  "u-beacon": {
+    "image": "01a2499e-52ed-7677-aed4-f39b2b9e043c",
+    "model": "01a2499f-50eb-7135-b59d-2a2c3bb46712"
+  },
+  "u-relay": {
+    "image": "01a2499e-5424-7337-ae8a-7deef5179d36",
+    "model": "01a249a1-e52f-7704-9a89-f27050fc3845"
+  },
+  "u-outpost": {
+    "image": "01a2499e-a38c-72d0-b622-90a7411ea3a2",
+    "model": "01a249a1-eca7-7777-9f49-4a9ad282942f"
+  },
+  "u-rig": {
+    "image": "01a2499e-a412-7466-9345-66a39216bf40",
+    "model": "01a249a1-f505-7798-a8fb-d1e6e033889e"
+  },
+  "u-hauler": {
+    "image": "01a2499e-a51a-726b-9682-d1a8657888d4",
+    "model": "01a249a1-fc02-77c6-95ca-b76b75e33472"
+  },
+  "u-derelict": {
+    "image": "01a249a1-94ef-7058-a240-1e7b6e198acc",
+    "model": "01a249a2-099c-733e-9bdd-53b7c08f3e34"
+  },
+  "u-creature": {
+    "image": "01a2499e-a7af-774f-a9ca-9d741c3c6415",
+    "model": "01a249a2-0366-7442-8302-403ce56af5d7"
+  },
+  "u-asteroidlo": {
+    "image": "01a2499e-4f12-7510-999f-4f81ab8e2cd7",
+    "model": "01a2499f-3a73-7284-a7d5-aca8b8fe4941"
+  },
+  "u-icelo": {
+    "image": "01a2499e-4973-759c-b754-ebc062e1d84b",
+    "model": "01a2499f-1eca-7301-9620-3737013f561e"
+  }
+}

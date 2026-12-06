@@ -95,6 +95,10 @@ export default function Galaxy() {
   const online = useOnline();
   const { setKind, setLoadout, setBuild: tellBuild } = online;
   useEffect(() => setKind(ship), [setKind, ship]);
+  // (the crew's own jump fetched as the galaxy opens, so its first jump's overlay isn't late: jumps/styles.js)
+  useEffect(() => {
+    warmCrewJump(crew?.jump);
+  }, [crew?.jump]);
   // flying to another pilot in this system (the roster's “Fly to”, or its
   // “Go” from another page: useOnline's follow): once the ship's in and
   // they're flying here in sight, the autopilot takes it to them (the
@@ -396,6 +400,20 @@ export default function Galaxy() {
       // (another of the world's maps lands by the route: the handed-over world is the main one)
       if (!host || district) {
         leave(to, { land: true });
+        return;
+      }
+      // (a surface drawn on another renderer than the galaxy's can't be made behind it: the galaxy draws classic
+      // and the surfaces on the node renderer, and the canvas changing under the dive failed the runtime, the
+      // landing stuck at its loading screen. The dive is flown here, and the route mounts the surface after it)
+      if (!runtime().canHandOver(surfaceModule)) {
+        setLeaving({ to, land: true, dive: true });
+        new Promise((r) => {
+          dove.current = r;
+          if (!view.current.dive()) r(); // (a dive it can't make: straight down)
+          timer.current = setTimeout(r, DIVE_MAX); // (a dive that never ends still lands)
+        }).then(() => {
+          if (alive.current) navigate(to);
+        });
         return;
       }
       // the surface made and sent to the graphics chip first, behind the

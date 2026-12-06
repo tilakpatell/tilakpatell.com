@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { RiArrowLeftLine, RiArrowUpDoubleLine, RiCloseLine, RiCompass3Line, RiCupLine, RiDoorOpenLine, RiEyeLine, RiEyeOffLine, RiFireLine, RiFootprintLine, RiGroupLine, RiMagicLine, RiMapPin2Line, RiMegaphoneLine, RiMoreFill, RiMovie2Line, RiPlayList2Line, RiRestartLine, RiRestaurantLine, RiRocket2Line, RiSearchLine, RiSparkling2Line, RiStarSmileLine } from 'react-icons/ri';
 import { PARTY_PLACES as PLACES } from './ways';
-import { Stick, TouchButton } from '../../runtime/hud';
+import { PlayersChip, Stick, TouchButton } from '../../runtime/hud';
+import WalkAs from './WalkAs';
 
 // The party’s controls, kept out of the party’s way: where you are, on a
 // small plate in the top corner, with the mass meter under it (./mass.js:
@@ -10,22 +11,28 @@ import { Stick, TouchButton } from '../../runtime/hud';
 // opening one small card beside it: the places to go (./ways.js's
 // PARTY_PLACES, the mela down the street among them), the things to set
 // off, and the rest (the world's menu, with every place and game in the
-// world, the entry again, the gazebo, the interval, a shift at the dosa
-// stall, the film, the music, the way out). One card at a time; a click
+// world, the entry again, the gazebo, the interval, a walk to the Tiffin
+// House, the film, the music, the way out). One card at a time; a click
 // anywhere else, or Esc, puts it away. How to look round is said once, at
 // the foot, and then goes. ./HeroEntry.jsx holds it, keeps where you are and
 // says what each button does. On foot (./granbywalk.js), the plate names
 // the room or the corner of the lawn you're in, the keys are said once
 // instead, and a thumb gets the universe's stick and a jump.
 //
-// <PartyHud view onAct={(what, arg) => …} here onGo onAt meter music start walk walking calm /> —
-// `onAct`: 'glitter', 'hype', 'interval', 'dosa', 'watch', 'play', 'find',
+// On foot, the plate also says who else is walking the party (online: the
+// site's switch; ./useWalkOnline.js), or offers to show them; and the menu
+// (More) starts with who you walk as: the next of your ship's two or
+// yourself, and your look as yourself (./WalkAs.jsx).
+//
+// <PartyHud view onAct={(what, arg) => …} here onGo onAt meter music start walk walking calm players /> —
+// `onAct`: 'glitter', 'hype', 'interval', 'tiffin', 'watch', 'play', 'find',
 // 'walk', 'calm' (the No flashing switch; `calm`, whether it's on), 'menu',
 // 'fired' (arg: what was set off, for the meter); the rest go straight to
 // the scene. `here`: the place the camera's at (an id of PARTY_PLACES, or
 // 'party'), `onGo(id)` to go to one, `onAt(name)` where your feet are, named
 // as the walk names it; `meter`: a ref for the meter's bar, which the page
-// fills. `walk`: whether going on foot is offered; `walking`: whether you are.
+// fills. `walk`: whether going on foot is offered; `walking`: whether you are. `players`: useWalkOnline's { on,
+// count, allies, join, available }, shown while walking.
 
 const FIRE = [
   ['confetti', 'Confetti', RiStarSmileLine, '#ff4fa8'],
@@ -38,7 +45,9 @@ const FIRE = [
 ];
 const OWN = new Set(['glitter', 'hype']);
 
-export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, meter, music, start, walk = false, walking = false, calm = false }) {
+export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, meter, music, start, walk = false, walking = false, calm = false, players = null }) {
+  // (who you walk as, for the menu's Walk as: ./WalkAs.jsx)
+  const whoNow = useCallback(() => view.current?.party.who() ?? null, [view]);
   const [open, setOpen] = useState(null); // 'places' | 'fire' | 'more'
   const [afoot, setAfoot] = useState(null); // where you've walked to, by name
   const at = useRef(onAt);
@@ -118,6 +127,20 @@ export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, mete
             <span ref={meter} className="px-mass-bar" />
           </span>
         </span>
+        {walking && players && (
+          <PlayersChip
+            className="px-where-who"
+            count={players.count}
+            allies={players.allies}
+            on={players.on}
+            onJoin={players.join}
+            onOpen={null}
+            available={players.available}
+            noun="guests"
+            note={null}
+            lore={{ off: 'Go online, and walk the party with everyone else who’s here', on: 'Everyone else walking the party' }}
+          />
+        )}
       </p>
 
       <div ref={hud} className="px-dock">
@@ -180,6 +203,11 @@ export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, mete
 
             {open === 'more' && (
               <ul className="px-more">
+                {walking && (
+                  <li className="px-more-who">
+                    <WalkAs get={whoNow} swap={() => view.current?.party.swap()} rewear={() => view.current?.party.rewear()} />
+                  </li>
+                )}
                 <li>
                   <button type="button" onClick={then(() => onAct('menu'))}>
                     <RiCompass3Line aria-hidden="true" /> Every place and game
@@ -201,8 +229,8 @@ export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, mete
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={then(() => onAct('dosa'))}>
-                    <RiRestaurantLine aria-hidden="true" /> Live dosa: work a shift
+                  <button type="button" onClick={then(() => onAct('tiffin'))}>
+                    <RiRestaurantLine aria-hidden="true" /> The Tiffin House: eat, or cook a day
                   </button>
                 </li>
                 <li>

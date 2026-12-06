@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { amountsFor } from './amounts';
+import { ROOT, amountsFor, grassFaces, grassRoot } from './amounts';
 import { discRings } from './ocean';
 
 const verts = ({ radii, around }) => radii.length * around;
@@ -66,3 +66,23 @@ describe("a surface's amounts by level", () => {
     }
   });
 });
+
+describe('the grass’s root shade', () => {
+  it('is the meadow’s where the grass stands thick, and light where it stands thin', () => {
+    // (high and ultra on a big screen: as they were)
+    expect(grassRoot(amountsFor({ level: 'high' }).grass)).toBe(ROOT.thick);
+    expect(grassRoot(amountsFor({ level: 'ultra' }).grass)).toBe(ROOT.thick);
+    // (a small screen, and every device short of the best: seven blades a square metre)
+    const small = amountsFor({ level: 'mid', small: true }).grass;
+    expect((small.side * small.side) / (small.size * small.size)).toBeLessThan(ROOT.from);
+    expect(grassRoot(small)).toBe(ROOT.thin);
+    // (thin grass is turned to the light; the meadow keeps its back to the camera, as it was drawn)
+    expect(grassFaces(small)).toBe(true);
+    expect(grassFaces(amountsFor({ level: 'high' }).grass)).toBe(false);
+    // (and between the two, between)
+    const between = grassRoot({ side: 210, size: 44 });
+    expect(between).toBeGreaterThan(ROOT.thick);
+    expect(between).toBeLessThan(ROOT.thin);
+  });
+});
+

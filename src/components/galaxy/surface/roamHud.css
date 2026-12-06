@@ -20,6 +20,9 @@
 .surface-mark-dir { color: rgba(255, 255, 255, 0.86); text-shadow: 0 0 2px rgba(0, 0, 0, 0.9), 0 1px 6px rgba(0, 0, 0, 0.8); }
 .surface-mark :is(b, em) { text-shadow: 0 0 2px rgba(0, 0, 0, 0.9), 0 1px 6px rgba(0, 0, 0, 0.8); }
 .surface-mark em { color: rgba(255, 255, 255, 0.82); font-variant-numeric: tabular-nums; }
+/* a mark whose words would be written over a nearer one's gives way: its tick stays (compassBar.js's crowded) */
+.surface-mark[data-crowded] :is(b, em) { visibility: hidden; }
+.surface-mark-dir[data-crowded] { color: transparent; text-shadow: none; }
 /* what the far ground holds (finds.js): a place found is its short name in the ink of a place of the world's own, one not yet seen a question mark in the job's gold */
 .surface-mark-way i { background: #ffb34a; }
 .surface-mark-way:not([data-found]) b { color: #ffb34a; }

@@ -1,5 +1,5 @@
 /* global window, document */
-// The Shipyard in a browser, at a desk's width and a phone's:
+// The Shipyard in a browser, at a desk's width:
 //
 //   node scripts/shipyard-check.mjs [--url http://127.0.0.1:5173] [--out lab/shipyard] [--chromium /path]
 //
@@ -14,9 +14,7 @@
 // tp-pilot and tp-universe-loadout back; then, on the X-wing's own hull,
 // picks a Quad in Engines: the hull stays Stock ("Stock hull · tuned"), the
 // stats change, Apply keeps the X-wing's model and keeps the tune under
-// tp-universe-tune (and no garage hull). At 390 × 844, a touch phone, it
-// stages a booster, shoots phone.webp and checks Apply is on screen, a
-// finger's height, and clear of the menu's tabs. Exit 1 on any miss.
+// tp-universe-tune (and no garage hull). Exit 1 on any miss.
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
@@ -114,8 +112,8 @@ async function openSlot(yard, slot) {
   await yard.locator(`.yl-cat[data-slot="${slot}"]`).click();
 }
 
-async function open(viewport, { mobile = false } = {}) {
-  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, isMobile: mobile, hasTouch: mobile });
+async function open(viewport) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1 });
   await ctx.addInitScript(() => {
     localStorage.setItem('tp-intro', '1');
     localStorage.setItem('tp-start', '"universe"');
@@ -127,7 +125,7 @@ async function open(viewport, { mobile = false } = {}) {
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
-  await page.goto(`${base}/?universe=on&quality=low#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+  await page.goto(`${base}/?quality=low#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
   await page.waitForFunction(() => window.__universeDebug?.state?.model, null, { timeout: 300000, polling: 250 });
   await page.waitForTimeout(1500);
   await page.locator('canvas').first().click({ position: { x: 5, y: 5 }, force: true }).catch(() => {});
@@ -230,25 +228,6 @@ try {
     await ctx.close();
   }
 
-  // ── the phone ──
-  {
-    const { ctx, page, yard, errors } = await open({ width: 390, height: 844 }, { mobile: true });
-    // (staged, the bar rides along the foot of the menu's scroll)
-    await openSlot(yard, 'booster');
-    await yard.locator('.yl-row', { hasText: 'Twin solid boosters' }).click();
-    await page.waitForTimeout(500);
-    await sharp(await page.screenshot()).webp({ quality: 82 }).toFile(join(OUT, 'phone.webp'));
-    const tabs = await page.evaluate(() => document.querySelector('.hud-pause-tabs')?.getBoundingClientRect().top ?? 844);
-    const box = await yard.getByRole('button', { name: 'Apply and launch' }).boundingBox();
-    report.phone = { tabs, apply: box };
-    if (box && box.y >= 0 && box.y + box.height <= tabs && box.x >= 0 && box.x + box.width <= 390 && box.height >= 44) pass(`Apply is on screen, clear of the menu's tabs (${Math.round(box.x)},${Math.round(box.y)} ${Math.round(box.width)}×${Math.round(box.height)})`);
-    else fail(`Apply is off screen or under the tabs: ${JSON.stringify(box)} (tabs at ${tabs})`);
-    const stage = await page.locator('.yard-stage').boundingBox();
-    if (stage && stage.height >= 160 && stage.y + stage.height <= box.y) pass(`the showroom's in sight over it (${Math.round(stage.height)} px tall)`);
-    else fail(`the showroom's off screen or under the bar: ${JSON.stringify(stage)}`);
-    if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
-    await ctx.close();
-  }
 } catch (e) {
   fail(String(e?.stack ?? e));
 } finally {

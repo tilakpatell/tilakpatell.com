@@ -1,0 +1,533 @@
+// The Tiffin House at work, for ./herostage.js: fetched the first time you
+// walk near it, and from then on the house's own life. Its people
+// (./staff.js): the manager at the cash counter, the server, the two cooks
+// at the tawa and the stove, a few guests already eating. Its sounds
+// (./sfx.js), louder the closer you are to them. Its things (./props.js).
+// And what you can do there, on foot, with F (or the HUD's button):
+//
+// - sit at a free chair and be a guest: the menu card, the server comes to
+//   take your order, the cooks make it, he brings it on its plate or leaf,
+//   you eat it (click what you want a bite of, or the HUD's Take a bite),
+//   the bill, pay and tip, and an achievement ('tiffin');
+// - ask the manager for a job: a day in the kitchen, Papa's way (./job.js),
+//   at each station in a close-up, the HUD's controls on what's in front
+//   of you (./closeups.js draws it, the station's view(); ./stations the
+//   rules).
+//
+// Sat down or at a station the house has the camera (`holds`): the walk is
+// stood still and the camera eases to the seat's eye or over the station.
+//
+// createTiffin({ house, scene, camera, detail, renderer, reduced, earn })
+//   → { update(dt, t, walker), holds, view(camera, dt), look(dx, dy),
+//   click(ray) → bool, act(id, value) → bool, back() → bool, peek() → the
+//   HUD's view (./TiffinHud.jsx), dispose }
+// `walker`: the party's (./granbywalk.js), stopped while you're sat or at
+// a station and started again where you get up.
+
+import * as THREE from 'three';
+import { local } from '../../../lib/hooks';
+import { createStaff } from './staff';
+import { createSfx } from './sfx';
+import { createFood } from './food';
+import { dressTiffin } from './props';
+import { createJob } from './job';
+import { createCloseups } from './closeups';
+import { paintMenu } from './menuboard';
+import { DISHES, RANKS, billOf, rankOf, unlockedAt } from './menu';
+import { SAVE_KEY, load } from './day';
+import { FLOOR, NODES, SEATS, STATIONS, TIFFIN, inside, nearTo, route } from './plan';
+import { WALK, blocked } from '../granbyplan';
+
+const HALL = [28.5, 78]; // the hall's middle
+const LIGHTS = 40; // metres: the house's lights come on within this
+const FIRST = [1, 6, 14]; // seats the house's first guests are at (not the door's)
+const AMBIENT = [
+  { items: [{ dish: 'masala_dosa' }], drink: 'filter_coffee' },
+  { items: [{ dish: 'idli' }, { dish: 'medu_vada' }], drink: null },
+  { items: [{ dish: 'andhra_meals' }], drink: null },
+];
+const rand = (list) => list[Math.floor(Math.random() * list.length)];
+
+// one close-up at a time, on its station's top (./closeups.js makes each:
+// tawa(), steamer(), fryer(dish), stove(dish), plating(), coffee())
+function showing(made) {
+  let on = null;
+  const api = {
+    kind: null,
+    show(kind, anchor, st) {
+      api.hide();
+      on = made[kind]?.(st.dish) ?? null;
+      if (!on) return;
+      api.kind = kind;
+      anchor.add(on.group);
+    },
+    hide() {
+      on?.group.removeFromParent();
+      on?.dispose();
+      on = null;
+    },
+    update: (view, dt, t) => on?.update(view, dt, t),
+    dispose: () => api.hide(),
+  };
+  return api;
+}
+
+export function createTiffin({ house, scene, camera, detail = 'high', renderer = null, reduced = false, earn = () => {} }) {
+  const staff = createStaff(scene, { detail });
+  const sfx = createSfx();
+  const food = createFood();
+  const closeups = showing(createCloseups(food));
+  let props = null;
+  dressTiffin(house, { detail, renderer }).then((p) => (gone ? p.dispose() : (props = p)));
+  let gone = false;
+  let rev = 0;
+  let toast = null;
+  let t = 0;
+  let mode = 'walk'; // 'walk' | 'seat' | 'station'
+  let near = null;
+  let me = null; // you, a guest: { seat, phase, order, plate, wait }
+  let errands = Promise.resolve();
+  const say = (text) => {
+    toast = { text, at: t };
+    rev++;
+  };
+
+  // ── the house's guests' places ──
+  const free = new Set(staff.who.guests);
+  const slots = {
+    take() {
+      const id = free.values().next().value ?? null;
+      if (id) free.delete(id);
+      return id;
+    },
+    free(id) {
+      if (id) free.add(id);
+    },
+  };
+  const taken = new Set();
+  const seats = {
+    take(n = null) {
+      if (n != null) {
+        if (taken.has(n)) return null;
+        taken.add(n);
+        return n;
+      }
+      // (a table with the fewest at it, then any of its free chairs)
+      const at = (table) => SEATS.filter((s) => s.table === table && taken.has(SEATS.indexOf(s))).length;
+      const open = SEATS.map((s, i) => i).filter((i) => !taken.has(i));
+      if (!open.length) return null;
+      const least = Math.min(...open.map((i) => at(SEATS[i].table)));
+      const pick = rand(open.filter((i) => at(SEATS[i].table) === least));
+      taken.add(pick);
+      return pick;
+    },
+    free(n) {
+      if (n != null) taken.delete(n);
+    },
+  };
+
+  // ── the server's errands, one at a time, from the pass and back to it ──
+  const errand = (fn) => {
+    const run = errands.then(fn, fn);
+    errands = run.catch(() => {});
+    return run;
+  };
+  // the way from the pass to beside a seat's table (not into its chair)
+  const toTable = (seat) => {
+    const way = route('pass', `seat:${seat}`);
+    if (!way) return [];
+    const [tx, tz] = TIFFIN.tables[SEATS[seat].table];
+    const prev = way[way.length - 2] ?? way[0];
+    const d = Math.hypot(prev[0] - tx, prev[1] - tz) || 1;
+    way[way.length - 1] = [tx + ((prev[0] - tx) / d) * 0.85, tz + ((prev[1] - tz) / d) * 0.85];
+    return way;
+  };
+  const back = (way) => [...way].reverse();
+  const putDown = (seat, plate) => {
+    const s = SEATS[seat];
+    const [tx, tz] = TIFFIN.tables[s.table];
+    const d = Math.hypot(s.x - tx, s.z - tz) || 1;
+    plate.position.set(tx + ((s.x - tx) / d) * 0.17, FLOOR + TIFFIN.tableTop + 0.002, tz + ((s.z - tz) / d) * 0.17);
+    plate.rotation.set(0, s.face, 0);
+    house.group.add(plate);
+  };
+  // the server takes an order out (a seat's), and comes back for the next
+  const bring = (seat, order) =>
+    errand(async () => {
+      const plate = food.served(order);
+      if (seat == null) {
+        // (no table: on the cash counter)
+        plate.position.set(TIFFIN.counter[0] + 0.6, FLOOR + 1.06, (TIFFIN.counter[2] + TIFFIN.counter[3]) / 2);
+        house.group.add(plate);
+        return plate;
+      }
+      const way = toTable(seat);
+      staff.hold('server', plate);
+      await staff.go('server', way, { kind: 'carry', then: 'stand' });
+      staff.hold('server', null);
+      putDown(seat, plate);
+      sfx.play('clatter', { gain: 0.35 });
+      staff.go('server', back(way), { then: 'stand', face: Math.PI / 2 });
+      return plate;
+    });
+  const clear = (seat, plate) => {
+    if (!plate) return Promise.resolve();
+    return errand(async () => {
+      if (seat == null) return void drop(plate);
+      const way = toTable(seat);
+      await staff.go('server', way, { then: 'stand' });
+      staff.hold('server', plate);
+      sfx.play('clatter', { gain: 0.3 });
+      await staff.go('server', back(way), { kind: 'carry', then: 'stand', face: Math.PI / 2 });
+      staff.hold('server', null);
+      drop(plate);
+    });
+  };
+  const drop = (plate) => {
+    plate.removeFromParent();
+    food.release(plate);
+  };
+  // the server's walk to a table and back (an order taken, the bill brought)
+  const visit = (seat, stay = 1.6) =>
+    errand(async () => {
+      const way = toTable(seat);
+      await staff.go('server', way, { then: 'stand' });
+      await new Promise((r) => setTimeout(r, stay * 1000));
+      staff.go('server', back(way), { then: 'stand', face: Math.PI / 2 });
+    });
+
+  // ── the house's own guests, eating as you come in ──
+  const ambient = [];
+  const seatGuest = (seat, order) => {
+    const id = slots.take();
+    if (!id) return;
+    seats.take(seat);
+    staff.place(id, { sit: SEATS[seat], kind: 'eat' });
+    const plate = food.served(order);
+    putDown(seat, plate);
+    ambient.push({ id, seat, plate });
+  };
+  FIRST.forEach((seat, i) => seatGuest(seat, AMBIENT[i]));
+  const sendHome = () => {
+    for (const a of ambient.splice(0)) {
+      clear(a.seat, a.plate);
+      staff.go(a.id, route(`seat:${a.seat}`, 'street') ?? []).then(() => {
+        staff.hide(a.id);
+        slots.free(a.id);
+        seats.free(a.seat);
+      });
+    }
+  };
+
+  // ── the save, the rank's decor and the menu board ──
+  const save = {
+    get: () => load(local.get(SAVE_KEY, null)),
+    set: (s) => local.set(SAVE_KEY, s),
+  };
+  const decor = (rank) => house.setDecor(unlockedAt(rank).decor);
+  decor(rankOf(save.get().points));
+  paintMenu(house.anchors.menuMat).catch(() => {});
+
+  // ── the camera, sat or at a station ──
+  const eye = new THREE.Vector3();
+  const aim = new THREE.Vector3();
+  const looking = new THREE.Vector3();
+  const off = { yaw: 0, pitch: 0 };
+  const spin = new THREE.Vector3();
+  let fresh = true; // (the first frame of a view: start from where the camera is)
+  const setView = (e, l) => {
+    eye.set(...e);
+    aim.set(...l);
+    off.yaw = off.pitch = 0;
+    fresh = true;
+  };
+  let walker = null;
+  const getUp = (at) => {
+    mode = 'walk';
+    walker?.start(at);
+    rev++;
+  };
+
+  // ── the job ──
+  const cooksAt = { cookA: 'tawa', cookB: 'stove' };
+  const breakSeats = [];
+  const job = createJob({
+    staff,
+    sfx,
+    save,
+    slots,
+    seats,
+    seatAt: (n) => SEATS[n],
+    bring,
+    clear,
+    decor,
+    toast: say,
+    earn,
+    // (the house's cooks off to a table for their tiffin while you work, and back)
+    cooks(off) {
+      if (off) {
+        sendHome();
+        for (const id of ['cookA', 'cookB']) {
+          const seat = seats.take();
+          breakSeats.push(seat);
+          staff.go(id, route(cooksAt[id], `seat:${seat}`) ?? []).then((there) => there && job.on && staff.place(id, { sit: SEATS[seat], kind: 'sit' }));
+        }
+        return;
+      }
+      for (const id of ['cookA', 'cookB']) {
+        const seat = breakSeats.shift();
+        const s = STATIONS[cooksAt[id]];
+        staff.go(id, seat != null ? (route(`seat:${seat}`, cooksAt[id]) ?? []) : [s.stand], { then: id === 'cookA' ? 'cook' : 'stir', face: s.face });
+        seats.free(seat);
+      }
+      if (!ambient.length) [4, 9].forEach((seat, i) => seatGuest(seat, AMBIENT[i]));
+    },
+    open(kind, work) {
+      mode = 'station';
+      walker?.stop();
+      const s = STATIONS[kind];
+      setView(s.eye, s.look);
+      closeups.show(kind, house.anchors.stations[kind], work.st);
+      sfx.play('ladle', { gain: 0.3 });
+      rev++;
+    },
+    close() {
+      const kind = closeups.kind;
+      closeups.hide();
+      if (mode !== 'station') return;
+      const s = STATIONS[kind] ?? STATIONS.plating;
+      getUp({ x: s.stand[0], z: s.stand[1], yaw: s.face, y: FLOOR });
+    },
+  });
+
+  // ── you, a guest ──
+  const sit = (n) => {
+    if (seats.take(n) == null) return false;
+    me = { seat: n, phase: 'menu', order: null, plate: null, wait: 0 };
+    mode = 'seat';
+    walker?.stop();
+    const s = SEATS[n];
+    const [tx, tz] = TIFFIN.tables[s.table];
+    // (sat back a little, looking down at your place and across the table)
+    const back0 = 0.3;
+    setView([s.x + Math.sin(s.face) * back0, FLOOR + 1.24, s.z + Math.cos(s.face) * back0], [tx - Math.sin(s.face) * 0.1, FLOOR + TIFFIN.tableTop, tz - Math.cos(s.face) * 0.1]);
+    sfx.play('door', { gain: 0.15, rate: 1.4 });
+    rev++;
+    return true;
+  };
+  const stand = () => {
+    if (!me) return;
+    const s = SEATS[me.seat];
+    if (me.plate) clear(me.seat, me.plate);
+    seats.free(me.seat);
+    me.gone = true;
+    me = null;
+    // (behind the chair, or beside it, or else the aisle: wherever's clear)
+    const tries = [0, Math.PI / 2, -Math.PI / 2, Math.PI * 0.25, -Math.PI * 0.25].map((a) => [s.x + Math.sin(s.face + a) * 0.7, s.z + Math.cos(s.face + a) * 0.7]);
+    const [x, z] = tries.find(([x0, z0]) => !blocked(x0, z0, FLOOR, 0.25, WALK)) ?? NODES[TIFFIN.tables[s.table][1] < NODES.aisle[1] ? 'south' : 'north'];
+    getUp({ x, z, yaw: s.face + Math.PI, y: FLOOR });
+  };
+  const order = ({ items = [], drink = null } = {}) => {
+    if (!me || me.phase !== 'menu' || (!items.length && !drink)) return false;
+    const mine = me;
+    mine.order = { items: items.map((dish) => ({ dish, sides: DISHES[dish]?.sides ?? [] })), drink };
+    mine.phase = 'ordered';
+    say('The server is on his way');
+    const cook = Math.min(16, 6 + mine.order.items.reduce((a, i) => a + (DISHES[i.dish]?.secs ?? 30), 0) * 0.08);
+    visit(mine.seat).then(() => {
+      if (mine.gone) return;
+      mine.phase = 'cooking';
+      mine.wait = cook;
+      say('Order in. The cooks are on it');
+      sfx.play('bell', { gain: 0.4 });
+      rev++;
+    });
+    rev++;
+    return true;
+  };
+  const left = () => {
+    let sum = 0;
+    me?.plate?.traverse((o) => o.userData.eat && (sum += o.userData.eat.left));
+    return sum;
+  };
+  const bite = (obj) => {
+    if (!me || me.phase !== 'eating') return false;
+    let o = obj;
+    if (!o) me.plate.traverse((x) => !o && x.userData.eat?.left > 0 && (o = x));
+    if (!o) return false;
+    if (food.bite(o, 0.25) === undefined) return false;
+    sfx.play(DISHES[o.userData.eat?.dish]?.kind === 'drink' ? 'slurp' : 'bite', { gain: 0.5 });
+    if (left() <= 0.001) {
+      me.phase = 'full';
+      const mine = me;
+      say('All gone. The server is bringing the bill');
+      visit(mine.seat, 0.8).then(() => {
+        if (mine.gone) return;
+        mine.phase = 'bill';
+        rev++;
+      });
+    }
+    rev++;
+    return true;
+  };
+  const pay = (tip = 0) => {
+    if (!me || (me.phase !== 'bill' && me.phase !== 'eating')) return false;
+    const bill = billOf(me.order);
+    sfx.play('till', { gain: 0.6 });
+    say(`Paid ₹${bill + tip}${tip ? `, ₹${tip} of it a tip` : ''}. Thank you, come again`);
+    earn('tiffin');
+    clear(me.seat, me.plate);
+    me.plate = null;
+    me.phase = 'paid';
+    rev++;
+    return true;
+  };
+
+  const tiffin = {
+    get holds() {
+      return mode !== 'walk';
+    },
+    update(dt, time, w) {
+      t += dt;
+      walker = w ?? walker;
+      job.update(dt);
+      if (me?.phase === 'cooking' && (me.wait -= dt) <= 0) {
+        const mine = me;
+        mine.phase = 'coming';
+        bring(mine.seat, mine.order).then((plate) => {
+          if (mine.gone) return clear(mine.seat, plate);
+          mine.plate = plate;
+          mine.phase = 'eating';
+          say('Enjoy. Click on anything for a bite');
+          rev++;
+        });
+        rev++;
+      }
+      staff.update(dt, time);
+      props?.update(dt);
+      if (job.station) closeups.update(job.station.st.view(), dt, time);
+      // what's within reach, on foot
+      const at = mode === 'walk' && walker?.on ? walker.state() : null;
+      const was = near?.id ?? null;
+      near = at ? nearTo(at.x, at.z, at.y ?? 0, { job: job.on, seatsTaken: taken }) : null;
+      if ((near?.id ?? null) !== was) rev++;
+      // the house's sounds by where the camera is
+      const p = camera.position;
+      const dHall = Math.hypot(p.x - HALL[0], p.z - HALL[1]);
+      const inn = inside(p.x, p.z);
+      house.lit(dHall < LIGHTS);
+      sfx.level('murmur', inn ? 0.32 : Math.max(0, 1 - dHall / 22) * 0.18);
+      sfx.level('fan', inn ? 0.1 : 0);
+      const by = (kind, base) => {
+        const s = STATIONS[kind].stand;
+        const k = Math.max(0, 1 - Math.hypot(p.x - s[0], p.z - s[1]) / 12);
+        return job.station?.kind === kind ? 0.7 : base * k;
+      };
+      sfx.level('sizzle', by('tawa', job.on ? 0.1 : 0.4));
+      sfx.level('fry', by('fryer', 0.12));
+      sfx.level('steam', by('steamer', 0.15));
+      sfx.level('boil', by('stove', job.on ? 0.1 : 0.3));
+    },
+    view(cam, dt) {
+      if (mode === 'walk') return;
+      // (under reduced motion it cuts there rather than gliding)
+      const k = reduced ? 1 : fresh ? 0 : 1 - Math.exp(-dt * 5);
+      if (fresh) {
+        cam.getWorldDirection(looking).multiplyScalar(2).add(cam.position);
+        fresh = false;
+      }
+      // (a turn of the head: the aim swung round the eye)
+      spin.copy(aim).sub(eye).applyAxisAngle(THREE.Object3D.DEFAULT_UP, off.yaw);
+      spin.y += off.pitch * spin.length();
+      spin.add(eye);
+      cam.position.lerp(eye, k || 0.0001);
+      looking.lerp(spin, k || 0.0001);
+      cam.lookAt(looking);
+      const fov = mode === 'station' ? 48 : 58;
+      if (Math.abs(cam.fov - fov) > 0.01) {
+        cam.fov += (fov - cam.fov) * (1 - Math.exp(-dt * 4));
+        cam.updateProjectionMatrix();
+      }
+    },
+    look(dx, dy) {
+      if (mode === 'walk') return;
+      const reach = mode === 'seat' ? 1.4 : 0.35;
+      off.yaw = Math.max(-reach, Math.min(reach, off.yaw - dx * 0.004));
+      off.pitch = Math.max(-0.5, Math.min(0.6, off.pitch - dy * 0.003));
+    },
+    // a click on the 3D: a bite of what was clicked on, while you're eating
+    click(ray) {
+      if (mode !== 'seat' || me?.phase !== 'eating' || !me.plate) return false;
+      const hit = ray.intersectObject(me.plate, true).find((h) => {
+        let o = h.object;
+        while (o && !o.userData.eat) o = o.parent;
+        return o && o.userData.eat.left > 0;
+      });
+      return hit ? bite(hit.object) : false;
+    },
+    act(id, value) {
+      if (!id) return false;
+      if (id === 'near') return near ? tiffin.act(near.id) : false;
+      if (id.startsWith('seat:')) return !job.on && sit(Number(id.slice(5)));
+      if (id === 'manager') {
+        if (job.on) {
+          say(`Day's going. ${job.peek()?.line.length ?? 0} at the window`);
+          return true;
+        }
+        job.start();
+        rev++;
+        return true;
+      }
+      if (id === 'quit') return job.quit(), rev++, true;
+      if (id === 'summary') return job.dismiss(), rev++, true;
+      if (id === 'again') {
+        if (me?.phase !== 'paid') return false;
+        me.phase = 'menu';
+        me.order = null;
+        rev++;
+        return true;
+      }
+      if (id === 'stand') return stand(), true;
+      if (id === 'order') return order(value);
+      if (id === 'bite') return bite(null);
+      if (id === 'pay') return pay(value ?? 0);
+      const done = job.act(id, value);
+      rev++;
+      return done;
+    },
+    // Esc: out of the station, up from the table; false with nothing to leave
+    back() {
+      if (mode === 'station') return job.act('leave');
+      if (mode === 'seat') {
+        stand();
+        return true;
+      }
+      return false;
+    },
+    peek() {
+      const j = job.peek();
+      const save0 = save.get();
+      const rank = rankOf(save0.points);
+      return {
+        rev,
+        mode,
+        near: mode === 'walk' ? near : null,
+        toast: toast && t - toast.at < 4 ? toast.text : null,
+        guest: me && { phase: me.phase, order: me.order, bill: me.order ? billOf(me.order) : 0, left: me.phase === 'eating' ? left() : null },
+        job: j,
+        save: { day: save0.day, points: save0.points, rank, rankName: RANKS[rank].name, next: RANKS[rank + 1]?.points ?? null },
+      };
+    },
+    dispose() {
+      gone = true;
+      job.dispose();
+      closeups.dispose();
+      props?.dispose();
+      sfx.dispose();
+      staff.dispose();
+      for (const a of ambient) drop(a.plate);
+      food.dispose();
+    },
+  };
+  return tiffin;
+}
