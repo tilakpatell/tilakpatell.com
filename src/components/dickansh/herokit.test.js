@@ -18,6 +18,17 @@ describe('the party’s kit', () => {
     round.dispose();
     plain.dispose();
   });
+
+  it('strings the fewest-sided beads of all for the party on low, and rounds them out near the eye', () => {
+    const kit = createKit({ bead: -1 });
+    const s = kit.beads([new THREE.Vector3(0, 2.4, 0), new THREE.Vector3(1, 2.4, 0)], ['#ff8a00']);
+    expect(tris(s)).toBe(8);
+    kit.near(new THREE.Vector3(0.5, 1.6, 1.4));
+    expect(tris(s)).toBe(80);
+    kit.near(new THREE.Vector3(0.5, 1.6, 20));
+    expect(tris(s)).toBe(8);
+    kit.dispose();
+  });
 });
 
 describe('the low strings up close', () => {
