@@ -128,7 +128,10 @@ export const THINGS = {
   searched: (name, kind) => `${name}: ${{ cache: 'a cache, sealed and still full', wreck: 'a wreck under the dust, its logs intact', signal: 'the signal’s source, a beacon older than anyone’s maps', machine: 'a machine, still running, that stops when you land' }[kind]}.`,
   hazard: (name, h) => `Low over ${name}: ${PLACE.danger(h.id, h.level).toLowerCase()}. The shields are taking it.`,
   braved: (name) => `You rode out ${name}’s worst. The readings are worth something.`,
-  prompt: (verb, name) => `E: ${THINGS.verb[verb]} · ${name}`,
+  prompt: (verb, name, grade = null) => `E: ${THINGS.verb[verb]} · ${name}${THINGS.graded(grade)}`,
+  // a field's ore grade (market/yields.js's gradeOf), after its name in the prompt and the scan's readout; nothing for common
+  grade: { lean: 'lean', rich: 'rich' },
+  graded: (grade) => (THINGS.grade[grade] ? ` · ${THINGS.grade[grade]}` : ''),
   did: ({ verb, pay, lore, leads, trap, name }) => {
     if (verb === 'mine') return pay ? 'Ore aboard. Worth something at any station.' : 'You’ve taken all this field will give for now.';
     if (verb === 'salvage') return !pay ? `Nothing left worth taking from ${name}.` : trap ? `Salvaged ${name}. Something on it has woken up.` : `Salvaged ${name}.`;
