@@ -11,8 +11,16 @@ class NodeMaterialObserver {
     return true;
   }
 }
+// (three's shadow node, whose update createWebGPU guards: lib/three/shadowGuard.js)
+class ShadowNode {
+  updateBefore() {
+    return 'updated';
+  }
+}
+
 vi.mock('three/webgpu', () => ({
   NodeMaterialObserver,
+  ShadowNode,
   WebGPURenderer: class {
     constructor(options) {
       this.options = options;
@@ -73,6 +81,16 @@ describe('createWebGPU', () => {
     const hdr = await createWebGPU(fakeCanvas(), { forceWebGL: true, hdr: true });
     expect(hdr.renderer.options.outputType).toBe(THREE.HalfFloatType);
     hdr.dispose();
+  });
+
+  it('a shadow map three has freed is passed by, on every renderer made (lib/three/shadowGuard.js)', async () => {
+    const gfx = await createWebGPU(fakeCanvas(), { forceWebGL: true });
+    const node = new ShadowNode();
+    node.shadowMap = null;
+    expect(node.updateBefore({})).toBeUndefined();
+    node.shadowMap = {};
+    expect(node.updateBefore({})).toBe('updated');
+    gfx.dispose();
   });
 
   it('forceWebGL makes the nodes-webgl kind on a WebGL 2 context', async () => {
