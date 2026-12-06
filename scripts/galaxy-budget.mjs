@@ -9,7 +9,10 @@
 // instead of the row, until its content is trimmed and it comes off the list.
 
 export const KNOWN_OVER = {
-  endor: 'TODO: 4.32M triangles at high on 2026-10-08 (3.35M when first listed), over the 3M row; the far redwoods are 0.1M of it: the near full redwoods (1.1M with their shadow pass), the crew figures (0.73M), the ground (0.58M) and the built ferns (0.52M) are where it goes (docs/superpowers/HANDOFF-galaxy-asset-upgrade.md, Phase 4); trim those and take it off this list',
+  // (none: Endor, 4.32M triangles at high when it was listed on 2026-10-08,
+  // came off on 2026-12-06 at 2.42M on main, as its level's forest stands
+  // where the site's own heaviest rows did, and less again with the lane's
+  // rows that cast no shadow: docs/superpowers/evidence/sw-audit-forest-yavin/README.md)
 };
 
 // The baseline a run is held to: the world's own for its main map; none for a
@@ -38,8 +41,9 @@ export const BUCKET_SOURCE = {
   measured: { low: 39.1, mid: 60.7, high: 142.4, ultra: 258.6 },
 };
 
-export function limitsFor({ id, quality, row, base, scale = 1, realGpu = false, bucket = false }) {
-  const known = base ? (KNOWN_OVER[id] ?? null) : null;
+// (`over`: the list a world is looked up in, KNOWN_OVER unless a test hands its own)
+export function limitsFor({ id, quality, row, base, scale = 1, realGpu = false, bucket = false, over = KNOWN_OVER }) {
+  const known = base ? (over[id] ?? null) : null;
   const calls = Math.min(row.calls, (base?.calls ?? row.calls) * 1.1) * scale;
   const ownTris = (base?.triangles ?? row.tris) * 1.1;
   const tris = row.tris === Infinity ? Infinity : (known ? ownTris : Math.min(row.tris, ownTris)) * scale;

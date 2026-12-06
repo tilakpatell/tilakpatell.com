@@ -20,6 +20,7 @@
 //                  own light, for a before shot)
 //   WEATHER=<state> …  (clear, dusk, overcast, storm: the level's weather,
 //                  where the game lights the world, at once)
+//   VIEW=<w>x<h> …  (the page's size: 1280x720 unless said)
 //   MOVE_WAIT=<ms> … (how long the free roam's ground may take to move round
 //                  a view far out, and the living ground to grow in round it)
 // The clock is held and the random numbers seeded as galaxy-check does, so
@@ -37,7 +38,9 @@ const chrome = findChromium() ?? '/opt/pw-browsers/chromium-1194/chrome-linux/ch
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch({ executablePath: chrome, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+// (VIEW=640x360: a smaller page, as galaxy-check takes it: a software GL's frame is a quarter the time)
+const asked = /^(\d+)x(\d+)$/.exec(process.env.VIEW ?? '');
+const ctx = await browser.newContext({ viewport: asked ? { width: +asked[1], height: +asked[2] } : { width: 1280, height: 720 } });
 await ctx.addInitScript(() => {
   localStorage.setItem('tp-intro', '1');
   localStorage.setItem('tp-start', '"universe"');

@@ -3,7 +3,8 @@ import { OPEN_SPACE, PARK_GAP, SOLIDS, autopilot, clearOf, clearPark, forward, s
 import { UNIVERSE, extentOf, fullSector, gargantuanKeeps, gargantuanSectors, thingRow } from '../../expanse/shared/gen';
 import { atTime } from './ids';
 import { resolvePlace } from './resolve';
-import { followPark, gapRadius, moonGap, parkDistance, parkPlace, parkZone, placeSpace } from './park';
+import { FIELD_EDGE, FIELD_KINDS, followPark, gapRadius, moonGap, parkDistance, parkPlace, parkZone, placeSpace } from './park';
+import { fieldRocks } from '../things/layout';
 
 const s = fullSector(UNIVERSE, 1, 0, 0);
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -200,5 +201,39 @@ describe('parking at a generated place', () => {
     expect(park.y).toBe(d.at[1]);
     expect(faces(park, d.at)).toBeGreaterThan(0.99);
     expect(faces(park, giant.at)).toBeGreaterThan(0.99);
+  });
+});
+
+describe('parking at an asteroid or ice field', () => {
+  // (a field's rocks, as things/layout.js lays and things/drawers.js draws them: a rock's radius r × size / 60)
+  const skins = (row, park) => fieldRocks(row, 240).map((q) => Math.hypot(park[0] - q.x, park[1] - q.y, park[2] - q.z) - (q.r * row.size) / 60);
+
+  it('parks outside every rock of 500 fields, each way in, with none within PARK_GAP.deep', () => {
+    let nearest = Infinity;
+    for (let i = 0; i < 500; i++) {
+      const row = { kind: i % 2 ? 'field' : 'icefield', seed: 1000 + i * 7919, size: 40 + (i % 9) * 60, at: [0, 0, 0] };
+      const d = parkDistance({ place: 'extra', reach: 0, deep: true, src: { row } });
+      expect(d).toBeCloseTo(row.size * FIELD_EDGE + PARK_GAP.deep, 9);
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * 2 * Math.PI;
+        nearest = Math.min(nearest, ...skins(row, [Math.cos(a) * d, 0, Math.sin(a) * d]));
+      }
+    }
+    expect(nearest).toBeGreaterThanOrEqual(PARK_GAP.deep);
+  });
+
+  it('parks at a real field’s edge, level with it, facing in, on the side the ship comes from', () => {
+    const rows = Object.values(s.extras).flat().filter((r) => FIELD_KINDS.has(r.kind)).slice(0, 12);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) {
+      const d = resolvePlace(r.id, { t: 0 });
+      const from = [d.at[0] + 5000, d.at[2] + 1200];
+      const park = parkPlace(d, from, 0);
+      expect(Math.hypot(park.offset[0], park.offset[2])).toBeCloseTo(r.size * FIELD_EDGE + PARK_GAP.deep, 6);
+      expect(park.offset[1]).toBe(0);
+      expect(faces(park, d.at)).toBeGreaterThan(0.99);
+      expect(park.offset[0] * (from[0] - d.at[0]) + park.offset[2] * (from[1] - d.at[2])).toBeGreaterThan(0);
+      expect(Math.min(...skins(r, park.offset))).toBeGreaterThanOrEqual(PARK_GAP.deep);
+    }
   });
 });
