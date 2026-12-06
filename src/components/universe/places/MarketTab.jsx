@@ -2,14 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { useEconomy } from '../EconomyProvider';
 import { STATION_TYPES } from '../market/stations';
 import { PLACE_MARKETS, boardOf, buyGood, jettison, placeMarket, sellGood, stationFor } from '../market/trade';
-import { accept, deliverAt, lapse, offersAt } from '../market/contracts';
+import { accept, deliverAt, lapse, offersAt, orderAt } from '../market/contracts';
 import { GOODS, goodName } from '../market/goods';
 import { tipsFor } from '../market/tips';
 import { coreOf, tiersOf } from '../ships/tiers';
 import { WEAR, repairCost } from '../ships/repairs';
 import { holdWorth, insureFee } from '../market/sinks';
 import { MARKET } from '../words';
-import { lookOf } from '../market/looks';
+import { lookOf, storyOf } from '../market/looks';
+import { PRICE } from '../market/prices';
 import { usesOf } from '../market/works';
 import GoodIcon from '../menu/GoodIcon';
 import WorksPanel from './WorksPanel';
@@ -25,9 +26,13 @@ import './market.css';
 // to another station for a deposit and pay; one due here is delivered as you
 // dock, or with its button once the goods are aboard. Given `onFly` (the
 // card's: the page's travel), a tip and a job elsewhere each have a way there.
-// Each good shows its icon and colour (market/looks.js), its grade, and what
-// a station's works make of it; the station's own works, its refinery and
-// workshop, are under the goods (WorksPanel.jsx, market/works.js).
+// Each good shows its icon and colour (market/looks.js), its grade, what a
+// station's works make of it, a held lot's story, and whether this station
+// wants it (stations.js's needs: it pays PRICE.need for them, said under the
+// head); the station's own works, its refinery and workshop, are under the
+// goods (WorksPanel.jsx, market/works.js), and now and then an order of its
+// own beside the contracts: a few of a refined or made good it needs, brought
+// here for its price and a premium (contracts.js's orderAt).
 export default function MarketTab({ dest = null, station: given = null, crew, onFly = null }) {
   const { economy, market, version } = useEconomy();
   const [said, setSaid] = useState(null);
@@ -76,7 +81,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   };
   const take = (o) => {
     const r = accept({ ...args, offer: o, station });
-    setSaid(r.ok ? MARKET.took(o, goodName(o.good, o.n)) : MARKET.jobWhy[r.why]);
+    setSaid(r.ok ? (o.kind === 'order' ? MARKET.tookOrder(o, goodName(o.good, o.n)) : MARKET.took(o, goodName(o.good, o.n))) : MARKET.jobWhy[r.why]);
   };
   const deliver = () => {
     const done = deliverAt({ ...args, station });
@@ -101,6 +106,8 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
     setSaid(MARKET.repaired(fix));
   };
   const offers = offersAt({ market, station, places, t: args.t });
+  const order = orderAt({ market, station, t: args.t });
+  const wants = STATION_TYPES[station.type]?.needs ?? [];
   const dump = (r) => {
     const n = jettison({ ...args, good: r.id, n: 1 });
     setSaid(n ? MARKET.dumped(goodName(r.id, 1)) : null);
@@ -130,6 +137,17 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
           </button>
         </p>
       )}
+      {wants.length > 0 && (
+        <p className="universe-market-wants">
+          <span>{MARKET.wants(PRICE.need)}</span>
+          {wants.map((g) => (
+            <span key={g} className="universe-market-want" data-good={g} style={{ '--c': lookOf(g).colour }}>
+              <GoodIcon good={g} size={16} />
+              {goodName(g, 2).toLowerCase()}
+            </span>
+          ))}
+        </p>
+      )}
       <ul className="universe-market-rows">
         {rows.map((r) => (
           <li key={r.id} data-good={r.id} data-family={GOODS[r.id].family} style={{ '--c': lookOf(r.id).colour }}>
@@ -139,8 +157,10 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
                 {r.name}
                 {r.have > 0 && <b> × {r.have}</b>}
                 {lookOf(r.id).grade && <em data-grade={lookOf(r.id).grade}>{lookOf(r.id).grade}</em>}
+                {wants.includes(r.id) && <em data-wanted="">{MARKET.wanted}</em>}
               </span>
             </span>
+            {r.have > 0 && storyOf(hold.lots.find((l) => l.good === r.id)) && <span className="universe-market-story">{storyOf(hold.lots.find((l) => l.good === r.id))}</span>}
             {usesOf(r.id).length > 0 && <span className="universe-market-makes">{MARKET.makes([...new Set(usesOf(r.id).map((u) => GOODS[u.out].name))])}</span>}
             {tips[r.id] && (
               <span className="universe-market-tip">
@@ -173,7 +193,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
         ))}
       </ul>
       <WorksPanel args={args} onSaid={setSaid} />
-      {(jobs.length > 0 || offers.length > 0) && (
+      {(jobs.length > 0 || offers.length > 0 || order) && (
         <div className="universe-market-jobs">
           <h4>{MARKET.jobs}</h4>
           <ul>
@@ -189,6 +209,17 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
                 )}
               </li>
             ))}
+            {order && (
+              <li key={order.id} data-offer={order.id} data-order="">
+                <span>
+                  <GoodIcon good={order.good} size={16} /> {MARKET.order(order, goodName(order.good, order.n))}
+                  <small>{MARKET.orderTerms(order)}</small>
+                </span>
+                <button type="button" className="chip" onClick={() => take(order)}>
+                  {MARKET.take}
+                </button>
+              </li>
+            )}
             {offers.map((o) => (
               <li key={o.id} data-offer={o.id}>
                 <span>
