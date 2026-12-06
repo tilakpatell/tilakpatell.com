@@ -1,4 +1,4 @@
-/* global window */
+/* global window, requestAnimationFrame */
 // A browser check of flying the ship on the universe map (lane F1:
 // universe/handling.js, controls.js's padAxes): one visitor, offline, flying
 // out of window.__universeDebug's state.ship.
@@ -7,6 +7,8 @@
 //     the nose stops within a few degrees
 //   the Flight assist turned off: a turn leaves it sliding across its nose
 //   the Flight assist as it comes: no slide
+//   into a station slantwise, the throttle held: it meets it, and glances
+//     off it rather than sticking to it
 // With the dev server up (npx vite --port 5173):
 //   node scripts/map-flight-check.mjs
 // PORT=5175 for a dev server on another port; OUT=dir for a screenshot.
@@ -96,6 +98,34 @@ try {
   ok(Math.hypot(...d.slip) > 1, `with the assist off a turn slides across the nose (${Math.hypot(...d.slip).toFixed(2)} a second)`);
   if (out) await drift.screenshot({ path: `${out}/drift.png` });
   await drift.context().close();
+  // into a station slantwise, the throttle held: it glances off it, not sticks
+  const bump = await visitor({});
+  const meet = await bump.evaluate(() => {
+    const u = window.__universe();
+    const g = window.__universeDebug;
+    const p = u.park('terminal');
+    g.state.auto = g.state.pending = null;
+    g.state.ship = { ...g.state.ship, x: p.x, y: p.y, z: p.z, heading: p.heading + 0.22, pitch: 0, bank: 0, speed: 1.5, rate: 0, tipRate: 0, rollRate: 0, slip: [0, 0, 0], touch: null };
+    window.__touched = null;
+    const watch = () => {
+      const s = window.__universeDebug.state.ship;
+      if (s.touch && !window.__touched) window.__touched = { at: performance.now(), speed: s.speed };
+      if (!window.__touchedDone) requestAnimationFrame(watch);
+    };
+    watch();
+    return p;
+  });
+  await axes(bump, [0, -0.5, 0, 0]);
+  const met = await flown(bump, () => window.__touched, 90000).then(() => true, () => false);
+  ok(met, `flown slantwise at the station from its park (${meet.x.toFixed(0)}, ${meet.z.toFixed(0)}), it meets it`);
+  if (met) {
+    await bump.waitForTimeout(6000);
+    const after = await ship(bump);
+    ok(!after.touch && after.speed > 1, `and glances off, not stuck to it (speed ${after.speed.toFixed(2)}, up against it: ${Boolean(after.touch)})`);
+  }
+  await bump.evaluate(() => (window.__touchedDone = true));
+  if (out) await bump.screenshot({ path: `${out}/glance.png` });
+  await bump.context().close();
   ok(errors.length === 0, `no page errors (${errors.slice(0, 3).join(' | ') || 'none'})`);
 } catch (e) {
   failed++;

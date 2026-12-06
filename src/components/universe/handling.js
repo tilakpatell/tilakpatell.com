@@ -115,3 +115,31 @@ export const stepsFor = (dt) => (dt > STEP.each ? Math.ceil(Math.min(dt, STEP.mo
 // before): 1 as long as the device keeps up, more where its frames run past
 // the cap (under twenty a second), up to STEP.most's worth
 export const catchUp = (ms, wallMs) => (ms > 0 && wallMs > ms ? Math.min(wallMs, STEP.most * 1000) / ms : 1);
+
+// Meeting a solid, not too fast to be a crash (ship.js's step): `f` the nose,
+// `n` the way out of it (unit vectors), `v` the speed along the nose.
+// - Come at it slantwise (within GLANCE.most of its face), it glances off:
+//   the nose is turned along the face and a little out from it, and goes on
+//   at the share of its speed that was along it, less a scrape.
+// - Steeper, it bounces back off it, as it always did (what it had into it,
+//   the other way and smaller).
+// - Still pressed against it after that (`pressed`: the throttle held into
+//   it), the face works the nose round along it, GLANCE.press radians a
+//   second (`dt`), so it scrapes off it rather than sticking; dead on, there's
+//   no way along it, and it stays till the pilot turns.
+// Returns { to, turn, speed }: the way the nose is turned to (null: left as
+// it is), as far as `turn` radians, and the speed along the nose after.
+export const GLANCE = { most: (50 * Math.PI) / 180, out: 0.08, scrape: 0.12, back: 1.3, press: 2.5 };
+export function glance(f, n, v, { pressed = false, dt = 0 } = {}) {
+  const ahead = f[0] * n[0] + f[1] * n[1] + f[2] * n[2]; // (< 0: into it)
+  if (ahead >= 0 || v <= 0) return { to: null, turn: 0, speed: v };
+  const slant = Math.asin(Math.min(1, -ahead));
+  const t = [f[0] - n[0] * ahead, f[1] - n[1] * ahead, f[2] - n[2] * ahead];
+  const tl = Math.hypot(t[0], t[1], t[2]);
+  const c = Math.cos(GLANCE.out) / Math.max(tl, 1e-9);
+  const s = Math.sin(GLANCE.out);
+  const along = tl < 1e-3 ? null : [t[0] * c + n[0] * s, t[1] * c + n[1] * s, t[2] * c + n[2] * s];
+  if (pressed) return { to: along, turn: GLANCE.press * dt, speed: v };
+  if (slant > GLANCE.most || !along) return { to: null, turn: 0, speed: v * (1 - GLANCE.back * ahead * ahead) };
+  return { to: along, turn: Math.PI, speed: v * Math.cos(slant) * (1 - GLANCE.scrape) };
+}
