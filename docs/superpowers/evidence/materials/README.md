@@ -84,3 +84,42 @@ The works' trade in `ships/pacing.js`'s model (`worksRun`: drive coils' inputs b
 | Mk V | 50 | 45 | 201 | 175 | 426 |
 
 The works never beat the best other trade (`pacing.test.js` holds it), so the trade the pacing takes, and the hours to Mk V, don't move.
+
+## Round four: a fight's aids, the shield cell and the ammo pack
+
+2026-12-06, the same script (52 of 52 at both sizes then, 56 now; the second size a small tablet upright, 744 × 1133, since #1696 keeps phones on the Classic site, and retaken there on `main` with #1686's flight in), with a TIE fighter put 60 ahead (`__universeDebug.ram`) and locked, the shields knocked to 48 % (`hurt(60)`) and the heavy rack emptied. Every picture above was retaken in the same run.
+
+**Retaken after review** (the same day, 56 of 56 at both sizes; the six `fight-*` pictures only). The first pictures showed two faults. The hold's gauge read 15/16 after both aids: they had left the hold, but the gauge is written only on its quarter-second timer in a live frame, so the scene now takes the aid from the hold itself and writes the gauge at once (`cargo/index.js`'s `gauge`). And the lock was gone in the after picture: the hunt had ended as the menu opened, as a frozen frame gave the hunters no ship, which a pack takes as its prey gone. The hunters are now held while the menu's up, so the fight is there when it shuts. The check asks for both.
+
+| picture | what it shows |
+| --- | --- |
+| `fight-desktop-low.jpg`, `fight-tablet-low.jpg` | the HUD mid-fight: the TIE locked (its bracket and name, 60 off), the shields at 48 %, the heavy rack's pips empty, the hold 15/16 |
+| `fight-desktop-cargo.jpg`, `fight-tablet-cargo.jpg` | the Cargo tab after both were used: “Shield cell spent: the shields at 88 %.”, then “Ammo pack spent: the heavy rack’s full again, 4 rounds.” |
+| `fight-desktop-cell.jpg`, `fight-tablet-cell.jpg` | the HUD after, the moment the menu shuts: the same TIE still locked (59 off on the desktop, 58 on the tablet), the shields at 88 %, the rack's pips full, the hold 13/16 |
+
+| check | desktop | phone |
+| --- | --- | --- |
+| mid-fight: locked, shields, the rack (desktop, tablet) | locked, 48 %, 0 of 4 | the same |
+| a shield cell | 48 % → 88 % | the same |
+| an ammo pack | 0 → 4 of 4 | the same |
+| each spent from the hold | yes | yes |
+| the fight carried on through the menu: the hunter there, still locked | yes | yes |
+| the hold's gauge says the new count at once | 13/16 | 13/16 |
+
+A fight with its aids in `ships/pacing.js`'s model (`combatWithAids`: a fifth more kills for 0.15 of an aid spent a fighting minute, each a shield cell's 136 at base and the works' 10 ¢ fee), credits a minute, against the two it's held under (`pacing.test.js`):
+
+| tier | combat | combat with aids | trade | explore |
+| --- | --- | --- | --- | --- |
+| Mk I | 41 | 27 | 64 | 67 |
+| Mk II | 69 | 61 | 125 | 158 |
+| Mk III | 85 | 80 | 192 | 240 |
+| Mk IV | 122 | 124 | 227 | 312 |
+| Mk V | 175 | 188 | 201 | 426 |
+
+The aids pay from Mk IV, as the patch does: a better ship's fights are worth keeping going. A fight with them never beats the best of trade and exploring, and the three-times rule holds with it. The pacing's own combat, and so its hours, don't move.
+
+**The use rate is an assumption, not a knob.** `PLAY.aidsUsed` says how often a pilot reaches for an aid in a fighting minute; it is not there to tune the result. The first try assumed 0.3, an aid every three or four minutes, as if every fight ran the shields low. That isn't how a fight goes: the shields come back by themselves between hits (`scene.js`'s recharge, faster with the tier), so a pilot needs a cell only when a fight runs long or a pack when the heavy rack runs dry in one, about one fight in two, a fight being some three minutes. That's 0.15 a fighting minute, a cell every six or seven, which the model now assumes.
+
+**At Mk I an aid costs more than the fight it buys.** A cell's 146 credits (its inputs at base and the works' fee) buy a fifth more of a fight worth 41 a minute, about 8: there a sensible pilot keeps the cell and breaks off, and the model's 27 a minute is what a pilot who used them anyway would earn. From Mk IV a fight is worth enough that the fifth more pays for the cell.
+
+**The margin to watch is Mk V.** With aids a fight there makes 188 a minute against trade's 201: 13 credits, about 6 %, from a fight being the best earner at the top tier. A change that makes the aids cheaper or stronger, or a fight's pay higher, should be measured against it first (`pacing.test.js` fails if it's crossed).

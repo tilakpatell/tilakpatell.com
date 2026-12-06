@@ -18,7 +18,7 @@
 //   dss(a, b, x), spinY(p, a), whirl(p, c, w, k): the head’s helpers
 //   cratersWith(noise) → craters(p, density, depth) → vec4 (height, gradient)
 
-import { Fn, If, abs, acos, atan, clamp, cos, cross, dot, exp, exp2, float, floor, fract, length, max, min, mix, normalize, select, sign, sin, smoothstep, sqrt, step, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, abs, acos, atan, clamp, cos, cross, dot, exp, exp2, float, floor, fract, length, max, min, mix, mod, normalize, select, sign, sin, smoothstep, sqrt, step, vec2, vec3, vec4 } from 'three/tsl';
 import { rev } from '../surface/nodes/common';
 
 // the slope of smoothstep(a, b, x) at x
@@ -479,8 +479,13 @@ const bandCol = (pal, x) => {
   const at = (i) => select(v.lessThan(1.0), pal[i], select(v.lessThan(2.0), pal[i + 1], select(v.lessThan(3.0), pal[i + 2], pal[i + 3])));
   return mix(at(0), at(1), t);
 };
+// A generated giant's own: a chain of white ovals, a hexagon round its north pole and its bands'
+// widths wandering, packed into uP1.w (../bodyFamilyShaders.js's GAS, line for line); 0 on canon.
 function gas(P, s, g) {
   const { u, n, pal: C, octs, fade } = g;
+  const chains = mod(u.uP1.w, 10.0).toVar();
+  const hexed = mod(floor(u.uP1.w.div(10.0)), 10.0).toVar();
+  const wander = floor(u.uP1.w.div(100.0)).div(9.0).toVar();
   const lat = P.y;
   const q = spinY(P, u.uTime.mul(u.uP0.z).mul(float(0.6).add(float(0.4).mul(sin(lat.mul(9.0)))))).toVar();
   const sl = u.uP1.y;
@@ -494,7 +499,11 @@ function gas(P, s, g) {
   const sq = q.mul(vec3(2.0, 10.0, 2.0)).toVar();
   const w = vec3(n.noise(sq.add(4.0)), n.noise(sq.add(8.0)), n.noise(sq.mul(1.3).add(2.0))).toVar();
   const turb = n.fbm(q.mul(vec3(3.0, 12.0, 3.0)).add(w.mul(0.9)), min(o, 6.0));
-  const x = q.y.mul(u.uP0.x).add(turb.mul(u.uP0.y));
+  const x = q.y.mul(u.uP0.x).add(turb.mul(u.uP0.y)).toVar();
+  // (the bands' widths wandering: the latitude bent before they are laid)
+  If(wander.greaterThan(0.0), () => {
+    x.assign(q.y.add(wander.mul(float(0.12).mul(sin(q.y.mul(7.3).add(1.1))).add(float(0.06).mul(sin(q.y.mul(17.0).add(2.3)))))).mul(u.uP0.x).add(turb.mul(u.uP0.y)));
+  });
   const alb = bandCol(g.palList, x).toVar();
   const fine = n.fbmd(q.mul(vec3(9.0, 30.0, 9.0)).add(w.mul(1.5)), max(o.sub(1.5), 1.0), 0.5).toVar();
   alb.mulAssign(float(1.0).add(fine.x.mul(0.18).mul(u.uP0.w)));
@@ -504,6 +513,39 @@ function gas(P, s, g) {
   alb.mulAssign(float(1.0).add(puff.x.mul(0.3).mul(fp)));
   alb.assign(mix(alb, C.STORM, smoothstep(0.35, 0.9, storm).mul(float(0.75).add(float(0.25).mul(fine.x)))));
   alb.assign(mix(alb, alb.mul(0.75), smoothstep(0.2, 0.4, storm).mul(float(1.0).sub(smoothstep(0.4, 0.6, storm)))));
+  const pq = normalize(q).toVar();
+  // a chain of white ovals along a band of its own: each a bright core in a soft halo a little
+  // darker than the band, stretched along the flow
+  If(chains.greaterThan(0.0), () => {
+    const cl = sl.add(select(sl.greaterThan(0.0), -0.35, 0.35)).toVar();
+    for (let i = 0; i < 5; i++) {
+      If(chains.greaterThan(i), () => {
+        const lon = u.uP1.z.add(1.4 + i * 0.55).toVar();
+        const Cc = vec3(cos(cl).mul(cos(lon)), sin(cl), cos(cl).mul(sin(lon))).toVar();
+        const east = normalize(cross(vec3(0.0, 1.0, 0.0), Cc)).toVar();
+        const dv = pq.sub(Cc).toVar();
+        const de = dot(dv, east).div(0.12);
+        const dn = dot(dv, cross(Cc, east)).div(0.06);
+        const oval = exp(de.mul(de).add(dn.mul(dn)).negate()).toVar();
+        alb.assign(mix(alb, alb.mul(0.8), smoothstep(0.08, 0.45, oval).mul(float(1.0).sub(smoothstep(0.45, 0.75, oval)))));
+        alb.assign(mix(alb, mix(C.BAND2, vec3(1.0), 0.45), smoothstep(0.5, 0.9, oval)));
+      });
+    }
+  });
+  // a hexagon round the north pole: a jet a few degrees wide, a tone darker than the cap, its edges
+  // a pixel or so soft; the cap inside it its own tone; gone as the jet gets finer than the pixel
+  If(hexed.greaterThan(0.0).and(pq.y.greaterThan(0.7)), () => {
+    const th = atan(pq.z, pq.x);
+    const rr = length(pq.xz).toVar();
+    const seg = mod(th.add(0.5235988), 1.0471976).sub(0.5235988);
+    const rh = float(0.31).div(cos(seg)).toVar();
+    const aa = g.gFoot.mul(1.5).toVar();
+    const pole = smoothstep(0.7, 0.8, pq.y).mul(fade(18.0)).toVar();
+    const jet = float(1.0).sub(smoothstep(float(0.028).sub(aa), float(0.028).add(aa), abs(rr.sub(rh))));
+    const cap = float(1.0).sub(smoothstep(rh.sub(0.028).sub(aa), rh.sub(0.028).add(aa), rr));
+    alb.assign(mix(alb, mix(alb, C.BAND1, 0.4), cap.mul(0.5).mul(pole)));
+    alb.assign(mix(alb, mix(alb, C.BAND4, 0.5), jet.mul(0.75).mul(pole)));
+  });
   s.alb.assign(alb);
   s.grad.assign(fine.yzw.mul(vec3(9.0, 30.0, 9.0)).mul(u.uBump).add(puff.yzw.mul(45.0).mul(0.004).mul(fp)));
 }

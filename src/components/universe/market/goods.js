@@ -44,6 +44,9 @@ const LIST = [
   good('plating', 'made', 'Hull plating', 116),
   good('coils', 'made', 'Drive coils', 136, { one: 'Drive coil' }),
   good('boards', 'made', 'Control boards', 118, { one: 'Control board' }),
+  // (a fight's aids, used from the Cargo tab: aids.js; each worth what goes into it)
+  good('cells', 'made', 'Shield cells', 136, { one: 'Shield cell' }),
+  good('ammo', 'made', 'Ammo packs', 138, { one: 'Ammo pack' }),
   // (each area's own: areas.js says where)
   good('vibranium', 'specialty', 'Vibranium ore', 120),
   good('energon', 'specialty', 'Energon cubes', 110, { one: 'Energon cube' }),

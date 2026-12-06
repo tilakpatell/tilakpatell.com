@@ -4,6 +4,7 @@ import { shipSheet } from '../ships/sheet';
 import { coreOf } from '../ships/tiers';
 import { manifestOf } from '../market/manifest';
 import { applyPatch } from '../market/works';
+import { aidOf } from '../market/aids';
 import CargoTab from './CargoTab';
 
 // The ground menu's Cargo tab (GroundMenu.jsx): the money and the hold on
@@ -11,6 +12,8 @@ import CargoTab from './CargoTab';
 // air (FlightMenu.jsx works it out the same way: the market's hold for the
 // crew in the room its hold tier gives, as the Cargo tab's cards), so what
 // you carry is there in every world. Mounted only while its tab is open.
+// A fight's aid (market/aids.js) is the ship's, so on foot its use says
+// so (AIDS.why.foot) rather than nothing.
 // With no crew flown yet, the purse and the record with an empty hold.
 //
 //   <CargoBody ship />   ship: the crew flown last (crews.js's ids), or null
@@ -28,7 +31,7 @@ export default function CargoBody({ ship = null }) {
       hold={sheet?.hold ?? null}
       manifest={manifest}
       wear={crew && market ? market.wearOf(crew) : 0}
-      onUse={crew && market ? (id) => id === 'patches' && applyPatch({ market, crew, room }) : null}
+      onUse={crew && market ? (id) => (id === 'patches' ? applyPatch({ market, crew, room }) : aidOf(id) ? { ok: false, why: 'foot' } : null) : null}
       explored={sheet?.explored ?? null}
       data={sheet?.data ?? 0}
       jobs={jobs}

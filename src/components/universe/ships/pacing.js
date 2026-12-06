@@ -9,7 +9,8 @@
 // PLAY: the assumed rates; perMinute(tier, ship) → { combat, explore, trade,
 //   mean } (trade the best of a specialty's haul, a made good along the chain
 //   and the works' parts); worksRun(hold, tier) → credits a minute the works'
-//   parts trade makes; minutesTo(credits, fromTier, toTier, ship) → minutes;
+//   parts trade makes; combatWithAids(tier, ship) → combat a minute with a
+//   fight's aids spent (held under the best of trade and exploring); minutesTo(credits, fromTier, toTier, ship) → minutes;
 //   targets(ship) → { mk2, allMk3, firstMk5 } in minutes
 
 import { EARN } from '../economy';
@@ -45,6 +46,9 @@ export const PLAY = Object.freeze({
   // stops, and three units of the hold in for every part out
   works: 'coils',
   worksMinutes: [6, 6, 7, 8, 9],
+  // a fight's aids (market/aids.js): spent a fighting minute, and the kills they buy (a pilot fights on, not off)
+  aidsUsed: 0.15, // (a cell or a pack every six or seven fighting minutes)
+  aidsGain: 0.2,
 });
 
 // a tier's play, or between two (a pilot part way through buying the next)
@@ -73,6 +77,14 @@ export function perMinute(tier, ship = 'neutral') {
   const chain = PLAY.chain * (PRICE.need * sold - PRICE.make * PRICE.spread);
   const trade = Math.max(hold * margin / at(PLAY.runMinutes, tier), hold * chain / at(PLAY.chainMinutes, tier), worksRun(hold, tier));
   return { combat, explore, trade, mean: (combat + explore + trade) / 3 };
+}
+
+// combat a minute with a fight's aids: more kills for the aids spent, each at what goes into it and the works' fee
+// (a shield cell, the dearer of the two at base with its fee; the pacing's own combat, and so its hours, unchanged)
+export function combatWithAids(tier, ship = 'neutral') {
+  const r = makerOf('cells');
+  const cost = GOODS.cells.base + feeOf(r);
+  return perMinute(tier, ship).combat * (1 + PLAY.aidsGain) - PLAY.aidsUsed * cost;
 }
 
 // the works' trade a minute: a hold's worth of inputs made into parts and sold, each part's base what went into it
