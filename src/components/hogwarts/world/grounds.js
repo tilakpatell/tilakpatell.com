@@ -22,6 +22,8 @@
 //     places, hour, light, weather, clock,
 //     setHour(h), setWeek(w), setRate(k), indoors(on) (the night's grade held off while a room is up),
 //     dim(k) (the moon and the sky light at k of the day's: the arrival's sets under the rock),
+//     grade({ tint, exposure, moonlit }) (a mood over the hour's light, the arrival's while it rides: daylight.js's
+//       shade tint and exposure, and the share of the post grade's moonlit drain, hooks.js's gradeNode),
 //     passes: the post chain for rt.gfx.post (hooks.js’s chainFor),
 //     stats(), dispose() }>
 
@@ -202,7 +204,8 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   if (lake.target) scene.add(lake.target);
   // (a room is lit by its own lamps: the moonlit drain the grade gives the grounds by the hour is not its)
   let inside = false;
-  const passes = chainFor(tier, rt?.gfx?.backend, { scene, camera, grade: (tex) => gradeNode(tex, uNight) }).filter((p) => !off.has(p.kind));
+  const uMoonlit = uniform(1); // (the grade's moonlit drain, a share of the hour's: grade({ moonlit }))
+  const passes = chainFor(tier, rt?.gfx?.backend, { scene, camera, grade: (tex) => gradeNode(tex, uNight, uMoonlit) }).filter((p) => !off.has(p.kind));
   const has = (kind) => passes.some((p) => p.kind === kind);
   const weather = createWeather(renderer, { tier, outputs: [has('ao') && 'normal', has('traa') && 'velocity'].filter(Boolean), groundMap: maps.groundMap });
   scene.add(weather.group);
@@ -331,6 +334,12 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
     // (the arrival's dim(k): the moon and the sky at k of themselves while its sets under the rock are up)
     dim(k) {
       daylight.dim(k);
+      sinceLight = Infinity;
+    },
+    // (a mood over the hour's light: daylight.js's grade, the arrival's night grade while it rides)
+    grade(g = {}) {
+      daylight.grade(g);
+      uMoonlit.value = g.moonlit ?? 1;
       sinceLight = Infinity;
     },
     setHour(h, { forward = false } = {}) {

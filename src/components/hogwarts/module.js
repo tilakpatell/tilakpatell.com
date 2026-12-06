@@ -106,6 +106,7 @@ import { ROOMS } from './rooms/index';
 import { ROOM_ORIGIN as ROOM_AT, LOCAL, createRoomHost } from './rooms/host';
 import { createArrival } from './world/arrival';
 import { arrivalLater } from './arrivalLater';
+import { createArrivalGrade } from './world/arrival/grade';
 import { SAVE, landsInArrival, migrate } from './rules/save';
 import { BEATS, PARTS, excused, rideStep } from './rules/arrival';
 import { createNight } from './play/night';
@@ -509,9 +510,14 @@ export default {
 
     // the arrival (Lane D, world/arrival.js) on the grounds' lake: its sets built when it is first played, not at
     // every boot (arrivalLater.js: a visitor already sorted never sees them)
+    // (the ride's own night over the grounds', world/arrival/grade.js: on as it begins, off once it is over)
+    const arrivalGrade = createArrivalGrade({ grounds, house });
     const arrival = arrivalLater(() => {
       const beforeArrival = new Set(scene.children);
-      const made = createArrival({ rt, scene, camera, house, tier, reduced, anchors: ANCHORS_C, heightAt: (x, z) => grounds.groundAt(x, z), sky: grounds.sky, lake: outside, lampCrest: grounds.lake?.lampCrest, hide: [], rooms, tell, saves: rt.saves, night: () => grounds.setHour(ARRIVAL_NIGHT), dim: (k) => grounds.dim?.(k) });
+      const made = createArrival({ rt, scene, camera, house, tier, reduced, anchors: ANCHORS_C, heightAt: (x, z) => grounds.groundAt(x, z), sky: grounds.sky, lake: outside, lampCrest: grounds.lake?.lampCrest, hide: [], rooms, tell, saves: rt.saves, night: () => {
+          grounds.setHour(ARRIVAL_NIGHT);
+          arrivalGrade.on();
+        }, dim: (k) => grounds.dim?.(k) });
       arrivalOwn = new Set(scene.children.filter((o) => !beforeArrival.has(o)));
       return made;
     }, rt.saves);
@@ -547,7 +553,10 @@ export default {
         const awake = Boolean(input?.pressed?.size || input?.pointer?.drag);
         others.step(dt);
         // (a ride over: its sets are let go a few seconds on, arrivalLater.js)
-        if (!arrival.active) arrival.idle(dt);
+        if (!arrival.active) {
+          arrivalGrade.off();
+          arrival.idle(dt);
+        }
         // (the arrival on its rails: the grounds go on round it, the walk waits)
         if (arrival.active) {
           riding = true;
@@ -727,6 +736,7 @@ export default {
       quidditch,
       dispose() {
         rt.input?.unbind?.();
+        arrivalGrade.off();
         arrival.dispose();
         rooms.dispose();
         board.dispose();
