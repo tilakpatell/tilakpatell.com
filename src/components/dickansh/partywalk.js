@@ -21,7 +21,8 @@
 //   frame is walked in slices of at most STEP_DT, so a slow device walks at
 //   the same pace as a fast one; a frame past MAX_DT (a tab come back to)
 //   walks MAX_DT
-// placeOf(x, z, y) → the name of where that is, for the page to say
+// placeOf(x, z, y) → the name of where that is, for the page to say (the
+//   mela's too, at the end of the street: ./melaplan.js)
 // indoors(x, z) → whether that's inside the house's walls
 
 import { FOOT, METRE } from '../universe/shared/foot';
@@ -30,6 +31,7 @@ import { forwardOf } from './hall';
 import { footprint, herd } from './elephantplan';
 import { planGrounds } from './herogrounds';
 import { PALMS } from './mansion';
+import { MELA, MELA_SOLIDS, inMela } from './melaplan';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const round = (x, z, r, y1 = 3) => ({ round: [x, z, r], y0: 0, y1 });
@@ -127,7 +129,7 @@ export function partyWalk(detail = 'high', people = []) {
     .filter(([name]) => name.startsWith('CommonTree') || name.startsWith('CherryBlossom'))
     .flatMap(([, items]) => items.map((t) => round(t.x, t.z, 0.45 * t.scale, 10)));
   const guests = people.map(([x, z]) => round(x, z, 0.28, 1.8));
-  return { ...WALK, solids: [...WALK.solids, ...PARTY_SOLIDS, ...elephantSolids(detail), ...trees, ...guests], floors: [...WALK.floors, ...PARTY_FLOORS] };
+  return { ...WALK, solids: [...WALK.solids, ...PARTY_SOLIDS, ...MELA_SOLIDS, ...elephantSolids(detail), ...trees, ...guests], floors: [...WALK.floors, ...PARTY_FLOORS] };
 }
 
 // where you are, as the page names it: the house's rooms by its plan, the
@@ -142,6 +144,7 @@ export function placeOf(x, z, y = 0) {
   }
   if (inBox(STAIRS.landing, x, z) && y > LEVEL.ground + 0.5) return 'The landing';
   for (const [k, box] of Object.entries(ROOMS)) if (inBox(box, x, z) && y >= LEVEL.ground - 0.3) return ROOM_NAMES[k];
+  if (inMela(x, z)) return Math.hypot(x - MELA.wheel.x, z - MELA.wheel.z) < 14 ? 'The giant wheel' : Math.hypot(x - MELA.round.x, z - MELA.round.z) < 10 ? 'The merry-go-round' : 'The mela';
   if (z > GATE_AT) return 'Granby Ct';
   if (inBox([-HOUSE.wing, HOUSE.wing, HOUSE.back, HOUSE.front], x, z)) return 'The house';
   if (inBox([HOUSE.plinth[0], HOUSE.plinth[1], HOUSE.plinth[2], -24.6], x, z)) return 'The porch';

@@ -23,7 +23,8 @@
 //   colourDistance([h, l], [h, l]) → hypot(Δh/15, Δl/0.08), Δh round the circle
 //   dominantOf(palette, water = null) → [h, l] of the mix of low and high (or the water's colour)
 //   varietyOf(row) → { family, dominant, palette, water, character, sky, weather, flora,
-//     fauna, exotic, poiKinds } (character: { kind, sea, peaks, rough: its hills' scale, scale: its shapes' size })
+//     fauna, exotic, poiKinds, settled } (character: { kind, sea, peaks, rough: its hills' scale, scale: its shapes' size };
+//     settled: a forest or ocean world with people on it, SETTLED of them)
 
 import { fold, hash64 } from './hash64.js';
 import { seeded } from '../seeded.js';
@@ -92,7 +93,7 @@ export const SLOT_JITTER = { hue: 2, light: 0.01 };
 const JITTER = Math.hypot(SLOT_JITTER.hue / 15, SLOT_JITTER.light / 0.08);
 
 // one stream an aspect
-const SALT = { palette: 0x1f3a5b7d, character: 0x2c4e6a80, sky: 0x3d5f7b91, weather: 0x4e608ca2, flora: 0x5f719db3, fauna: 0x6082aec4, exotic: 0x7193bfd5, poi: 0x82a4c0e6, water: 0x93b5d1f7 };
+const SALT = { palette: 0x1f3a5b7d, character: 0x2c4e6a80, sky: 0x3d5f7b91, weather: 0x4e608ca2, flora: 0x5f719db3, fauna: 0x6082aec4, exotic: 0x7193bfd5, poi: 0x82a4c0e6, water: 0x93b5d1f7, settled: 0xb5d7e319 };
 const streamOf = (row, aspect) => seeded(fold(BigInt(row.seed)) ^ SALT[aspect]);
 const between = (rnd, [a, b]) => a + rnd() * (b - a);
 function weighted(rnd, table) {
@@ -252,6 +253,8 @@ function waterOf(family, palette, row) {
 }
 
 const ALIEN_SKY = 0.35;
+// how many living worlds are settled
+export const SETTLED = 0.4;
 
 function skyOf(family, row, palette, dominant) {
   const t = SKIES[family === 'ringed' ? 'gas' : family];
@@ -343,5 +346,8 @@ export function varietyOf(row) {
     const [fam, range] = fl[Math.floor(rnd() * fl.length)];
     flora = { family: fam, density: between(rnd, range), pick: rnd() };
   }
-  return { family, dominant, palette, water, character, sky, weather, flora, fauna: faunaOf(family, row, palette), exotic, poiKinds: poiKindsOf(family, row) };
+  // (a living world with people on it: its towns lit by night from space, ./planetLook.js. Its own
+  // stream, so nothing above moves)
+  const settled = (family === 'forest' || family === 'ocean') && streamOf(row, 'settled')() < SETTLED;
+  return { family, dominant, palette, water, character, sky, weather, flora, fauna: faunaOf(family, row, palette), exotic, poiKinds: poiKindsOf(family, row), settled };
 }
