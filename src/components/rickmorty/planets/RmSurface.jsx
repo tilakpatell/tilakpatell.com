@@ -293,7 +293,7 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
           sub={zone?.name ?? place?.name ?? site.place}
           stats={others > 0 ? [[others, others === 1 ? 'other here' : 'others here']] : []}
           online={online}
-          keys={`1–5 change tab${site.quests.length ? ' · M things to do' : ''}${onHangar ? ' · H the Hangar' : ''}`}
+          keys={`1–7 change tab${site.quests.length ? ' · M things to do' : ''}${onHangar ? ' · H the Hangar' : ''}`}
           world={
             <WorldTab
               world={site.name}

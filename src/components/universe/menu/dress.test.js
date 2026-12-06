@@ -22,9 +22,9 @@ describe('the flight menu’s rules', () => {
     for (const tab of Object.values(MENU_KEYS)) expect(MENU_TABS.some((t) => t.id === tab)).toBe(true);
   });
 
-  it('has the World on the ground, then the flight menu’s own last four as they are', () => {
-    expect(GROUND_TABS.map((t) => t.id)).toEqual(['world', 'online', 'settings', 'help', 'site']);
-    for (const t of GROUND_TABS.slice(1)) expect(MENU_TABS).toContain(t);
+  it('has the World on the ground, your crew, then the flight menu’s own Cargo and last four as they are', () => {
+    expect(GROUND_TABS.map((t) => t.id)).toEqual(['world', 'crew', 'cargo', 'online', 'settings', 'help', 'site']);
+    for (const t of GROUND_TABS.slice(2)) expect(MENU_TABS).toContain(t);
     for (const t of GROUND_TABS) expect(t.mark).toMatch(/^[A-Z][a-z]$/);
     expect(readGroundTab('help')).toBe('help');
     expect(readGroundTab('online')).toBe('online');

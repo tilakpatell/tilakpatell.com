@@ -23,6 +23,7 @@ import { useAchievements } from '../Achievements';
 import { parseWeek } from './rules/term';
 import { openParty } from '../../lib/palette';
 import LoadingVeil from '../worlds/LoadingVeil';
+import { WorldMenu, WorldMenuItem, useWorldMenu } from '../universe/shared/menu';
 // the spellbook: the spells found, the duels, the unlocks (loaded when it’s first opened)
 const Spellbook = lazy(() => import('./hud/Spellbook'));
 // (a duel between students: the site’s duel pack joined to the world, loaded once the world is up)
@@ -159,10 +160,20 @@ export default function HogwartsWorld() {
   const ring = useRef(null);
   const map = useRef(null);
 
+  // the menu every world has (universe/menu/WorldMenu.jsx: your crew, your cargo, the ways on), on the module's
+  // Esc (out of doors: in a room, Esc leaves it). The map, the binder, the spellbook and the feast keep their own
+  // Esc and the module never hears it; the list and the word's card are put away first
+  const worldMenu = useWorldMenu();
+  const toMenu = worldMenu.told;
+  const up = useRef({ list: false, word: false });
+  up.current = { list, word: Boolean(word) };
   const onEvent = useCallback((e) => {
     if (e.type === 'near') setDoor(e.door);
     else if (e.type === 'board') setList(true);
-    else if (e.type === 'menu') menu.current?.querySelector('.hud-btn')?.click();
+    else if (e.type === 'menu') {
+      if (up.current.list) setList(false);
+      else if (!up.current.word) toMenu();
+    }
     else if (e.type === 'toast') {
       const show = () => setToast({ key: Date.now(), text: e.text });
       if (afterCard.current) afterCard.current.push(show);
@@ -243,7 +254,7 @@ export default function HogwartsWorld() {
       ring.current?.readout(e);
       setSpell(e.active);
     }
-  }, []);
+  }, [toMenu]);
   const { host, status, rt, progress } = useWorld(hogwartsModule, { props, onEvent });
   const api = useCallback(() => (rt?.current?.module === hogwartsModule ? rt.current.world : null), [rt]);
   const night = useCallback(() => api()?.map?.() ?? null, [api]);
@@ -418,6 +429,7 @@ export default function HogwartsWorld() {
                 ))}
               {!onRide && !room && <MenuItem onClick={() => api()?.practice()}>Snitch practice</MenuItem>}
               {!onRide && !room && <MenuItem onClick={() => api()?.match(next)}>Quidditch: match {next} of 3</MenuItem>}
+              <WorldMenuItem menu={worldMenu} />
             </Menu>
             </div>
             {house && !wandFull && <WandCard wand={wand} />}
@@ -535,6 +547,7 @@ export default function HogwartsWorld() {
           />
         )}
       </Hud>
+      <WorldMenu menu={worldMenu} title="Hogwarts" sub={room ? 'Inside the castle' : 'The grounds'} where="hogwarts" chip={false} />
     </WorldHost>
   );
 }
