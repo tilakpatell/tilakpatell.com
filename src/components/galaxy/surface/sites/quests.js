@@ -99,8 +99,8 @@ export const EXTRA = {
   kamino: {
     life: [{ kind: 'kaminoan', id: 'taunwe', at: [-10, 30], level: -25, still: true, face: 3, name: 'Taun We', named: true, quest: 'jango', says: ['The Prime Minister expects you.', 'Master Jedi. So good to see you. The Prime Minister expects you.', 'I trust you will find everything you need. The clones are most impressive.', 'They are totally obedient, taking any order without question.'] }],
     quests: [
-      // (the far platform is 470 m off by the walkways: up the flights to the parade ground, and on south across the bridge)
-      { id: 'jango', name: 'The bounty hunter', giver: 'taunwe', intro: [['Taun We', 'Jango Fett is preparing to leave. His ship is on the far platform: up the walkway to the parade ground, and on across the bridge.']], steps: [{ type: 'reach', at: [226, 284], r: 12, text: 'Get to Slave I’s landing platform' }, { type: 'shoot', tag: 'jango', n: 1, text: 'Bring down Jango Fett', spawn: { kind: 'jango', at: [216, 298], level: -22.6, hp: 6, roam: 4, tag: 'jango', hostile: H(30, 1.2, 10) } }], done: [[null, '(Slave I lifts off without him for once. Well: almost.)']] },
+      // (the far platform is 470 m off by the walkways: up the flights to the parade ground, and on south across the bridge; Taun We's line is as recorded)
+      { id: 'jango', name: 'The bounty hunter', giver: 'taunwe', intro: [['Taun We', 'Jango Fett is preparing to leave. His ship is on the far platform.']], steps: [{ type: 'reach', at: [226, 284], r: 12, text: 'Up the walkway to the parade ground, and across the bridge to Slave I’s platform' }, { type: 'shoot', tag: 'jango', n: 1, text: 'Bring down Jango Fett', spawn: { kind: 'jango', at: [216, 298], level: -22.6, hp: 6, roam: 4, tag: 'jango', hostile: H(30, 1.2, 10) } }], done: [[null, '(Slave I lifts off without him for once. Well: almost.)']] },
     ],
   },
   geonosis: {
