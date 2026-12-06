@@ -29,6 +29,7 @@
 //     scale and visibility.
 
 import * as THREE from 'three';
+import { creased } from './grain';
 
 const V = THREE.Vector3;
 const FREEZE = { frost: 0.35, grow: 0.45, hold: 1.5, shake: 0.28, fly: 1.35 };
@@ -72,7 +73,7 @@ const softDot = () => {
 };
 
 // a rough block of ice, its base at the origin: a cylinder of a few sides,
-// its corners pushed about, flat-shaded so each face catches the light
+// its corners pushed about, creased so each side catches the light
 const iceBlock = (rand) => {
   const g = new THREE.CylinderGeometry(0.85, 1, 1, 7, 3, false).translate(0, 0.5, 0);
   const p = g.attributes.position;
@@ -83,12 +84,13 @@ const iceBlock = (rand) => {
     const [r, y] = seen.get(key);
     p.setXYZ(i, p.getX(i) * r, Math.max(0, p.getY(i) + (p.getY(i) > 0.01 && p.getY(i) < 0.99 ? y : 0)), p.getZ(i) * r);
   }
-  g.computeVertexNormals();
-  return g.toNonIndexed();
+  return creased(g);
 };
 
 export function createGadgetFx({ parent }) {
+  // faceted: an ice crystal’s planes
   const crystal = new THREE.OctahedronGeometry(1, 0).scale(0.28, 1, 0.28);
+  // faceted: a shard’s broken faces
   const shard = new THREE.TetrahedronGeometry(1, 0);
   const ring = new THREE.TorusGeometry(1, 0.06, 6, 40).rotateX(Math.PI / 2);
   const dot = softDot();
@@ -162,8 +164,9 @@ export function createGadgetFx({ parent }) {
     });
     const g = frameAt(root, up, push);
 
+    // faceted: the crystals’ and shards’ cut planes
     const iceMat = new THREE.MeshStandardMaterial({ color: ICE, emissive: ICE_GLOW, emissiveIntensity: 0.3, roughness: 0.06, metalness: 0.15, transparent: true, opacity: 0.82, flatShading: true });
-    const shellMat = new THREE.MeshStandardMaterial({ color: ICE, emissive: ICE_GLOW, emissiveIntensity: 0.18, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide, flatShading: true });
+    const shellMat = new THREE.MeshStandardMaterial({ color: ICE, emissive: ICE_GLOW, emissiveIntensity: 0.18, roughness: 0.04, metalness: 0.1, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
     owned.push(iceMat, shellMat);
     // the block they're shut in, grown up from the feet
     const blockGeo = iceBlock(rand);

@@ -206,6 +206,7 @@ export async function createSpriteMesh(em, sim, { shared, map = null, geometry =
   // (fog would add its colour to a glow: the additive ones go without)
   material.fog = !em.additive;
   material.toneMapped = true;
+  // faceted: a flung chip of debris, the default where an emitter gives no shape; too small and quick for a round face
   const mesh = new THREE.Mesh(geometry ?? (isMesh ? new THREE.IcosahedronGeometry(0.5, 0) : new THREE.PlaneGeometry(1, 1)), material);
   mesh.count = sim.n;
   mesh.frustumCulled = false;

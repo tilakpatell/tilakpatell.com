@@ -27,6 +27,7 @@ import { hot } from '../../../../lib/three/stage3dNodes';
 import { B, ball, barrelParts, cyl, lathe } from '../../shire/props';
 import { dotTexture } from '../../towns/bake';
 import { sharpen } from '../../../../lib/three/textures';
+import { lumpy } from '../../../../lib/three/grain';
 
 export const TOP = 0.92; // a counter's top
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -38,7 +39,7 @@ export const innCounter = (c, stone, { mats, m }) => [stone ? m.brick : mats.tim
 export const STATIONS = {
   F({ bk, mats, m }) {
     // a rock at the water's edge, and a rod out over the lake, to one side
-    bk.add(mats.stone, new THREE.IcosahedronGeometry(0.52, 0), { p: [0, -0.45, -0.05], r: [0.3, 0.5, 0.1], s: [1, 0.9, 1], uv: 1 });
+    bk.add(mats.stone, lumpy(0.5, { seed: 3, amount: 0.28 }), { p: [0, -0.45, -0.05], r: [0.3, 0.5, 0.1], s: [1, 0.9, 1], uv: 1 });
     bk.add(mats.timber, cyl(0.012, 0.022, 1.48, 5), { p: [0.325, 0.225, -0.15], r: [-0.519, 0, -0.612] });
     bk.add(m.line, cyl(0.004, 0.004, 1.74, 3), { p: [0.75, -0.12, -0.45] });
   },

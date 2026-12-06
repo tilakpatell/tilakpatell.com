@@ -18,6 +18,7 @@ import { createHouse } from '../../../../lib/three/houseNodes';
 import { dress, rolesFor } from '../../../../lib/three/coreNodes';
 import { device } from '../../../../lib/device';
 import { fbm, makeNoise, smooth } from '../../../../lib/paint';
+import { lumpy, rounded } from '../../../../lib/three/grain';
 import { pose } from '../../mapFigures';
 import { createParticles } from '../../nodes/kit';
 import { instances } from '../../nodes/shire/ground';
@@ -177,7 +178,7 @@ export function createCirithUngolWorld(canvas, { onLost } = {}) {
   }
   const wpos = (zone, x, y, z, out = V()) => out.set(AT[zone].x + x, AT[zone].y + y, AT[zone].z + z);
   const rockMat = mats.rock ?? new THREE.MeshLambertMaterial({ vertexColors: true });
-  const rockGeo = (seed) => kit.rock?.(seed) ?? new THREE.DodecahedronGeometry(1, 0);
+  const rockGeo = (seed) => kit.rock?.(seed) ?? lumpy(1, { seed, amount: 0.3 });
 
   // ── the Morgul vale ──
   const valeLand = makeTerrain(renderer, { size: 640, seg: tier === 'high' ? 200 : 120, height: valeHeight, paint: paints.vale, blades: 0 });
@@ -246,7 +247,7 @@ export function createCirithUngolWorld(canvas, { onLost } = {}) {
     return m;
   })();
   // (the cloak, the crumbs and the ring sit in zones.stairs, which is already at AT.stairs)
-  const crumbGeo = new THREE.IcosahedronGeometry(0.011, 0);
+  const crumbGeo = rounded(new THREE.IcosahedronGeometry(0.011, 1));
   const crumbMat = new THREE.MeshStandardMaterial({ color: 0xf2e4b4, roughness: 0.8, emissive: 0x3a3220 });
   const crumbs = Array.from({ length: CRUMBS.n }, () => {
     const m = new THREE.Mesh(crumbGeo, crumbMat);

@@ -236,7 +236,7 @@ export function buildMela(kit, scene, { detail = 'high', fx } = {}) {
   const frame = new THREE.Mesh(keep(join(rims)), frameMat);
   wheel.add(frame);
   // the rims' bulbs, chasing round: two sets, in turn
-  const bulbGeo = keep(new THREE.IcosahedronGeometry(1, 0));
+  const bulbGeo = keep(new THREE.SphereGeometry(1, 8, 6));
   const bulbSets = [0, 1].map((k) => {
     const n = low ? 48 : 96;
     const m = keep(new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));

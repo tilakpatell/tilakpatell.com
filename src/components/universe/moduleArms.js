@@ -147,6 +147,7 @@ export function buildArms({ u, at, looks, loadout, begin, seatAs, add, glow, por
       // a six-sided housing, three blue shards out of its face
       add(merge([[new THREE.CylinderGeometry(u * 1.6, u * 1.6, u * 5, 6), [x, y - u * 1.4, z], [Math.PI / 2, 0, Math.PI / 6]], [rounded(u * 1.8, u * 0.8, u * 3, u * 0.2), [x, y + u * 0.2, z]]]), metal);
       add(merge([[tube(u * 1.68, u * 0.4, 6), [x, y - u * 1.4, z - u * 2.4], [Math.PI / 2, 0, Math.PI / 6]]]), dark);
+      // faceted: crystal shards, drawn in the glow
       glow(merge([0, 1, 2].map((i) => [new THREE.OctahedronGeometry(u * 0.62, 0), [x + Math.cos((i * 2 * Math.PI) / 3) * u * 0.7, y - u * 1.4 + Math.sin((i * 2 * Math.PI) / 3) * u * 0.7, z - u * 2.9], [0, 0, 0], [1, 1, 2.2]])), '#7fd8ff', { idle: 1.3, hot: 2, by: 'fire', additive: false });
       for (let i = 0; i < 3; i++) port(launch.ordnance, [x + Math.cos((i * 2 * Math.PI) / 3) * u * 0.7, y - u * 1.4 + Math.sin((i * 2 * Math.PI) / 3) * u * 0.7, z - u * 4.4]);
     } else {

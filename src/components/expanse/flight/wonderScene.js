@@ -1,7 +1,9 @@
 // A generated planet's wonders drawn (lib/land/flight/wonders.js's plan):
 // each kind a code-built shape, a few parts each (stone, what glows, an
 // isle's grassy top, a vent's steam), every part one instanced draw for all
-// of that kind round the ship. They stand in cells round the ship, out to a
+// of that kind round the ship; an arch, the bones, the standing stones, the
+// columns and an isle become the models Meshy made once they load
+// (./wonderModels.js), one draw a kind. They stand in cells round the ship, out to a
 // reach the tier sets, on the planet's own field (the ground's numbers, so
 // a wonder stands where the ground drawn will be), each on the lowest ground
 // its footprint covers (wonders.js's seatOf) so no edge hangs over a slope,
@@ -12,11 +14,14 @@
 // `hit` says which, for the module's crash; through an arch's gap is clear.
 // The first time the ship comes near a kind, `spotted` names it once.
 //
-//   createWonders(root, { spec, heightAt, tier }) → { materials, update(ship, dt),
+//   createWonders(root, { spec, heightAt, tier, load, adopt(material) }) → { materials, update(ship, dt),
 //     hit(ship) → name | null, spotted(ship) → name | null, stats() → { kinds, placed }, dispose() }
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { creased, lumpy } from '../../../lib/three/grain';
+import { loadGLTF } from '../../../lib/three/gltfCache';
+import { MODELLED, TURN, fitTo, modelGeometry, tintOf, wonderUrl } from './wonderModels';
 import { CELL, WONDER_KINDS, seatOf, solidsOf, wondersIn, wondersOf } from '../../../lib/land/flight/wonders';
 
 // cells out from the ship's, by tier
@@ -38,15 +43,15 @@ function put(geo, { at = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1] } = {}) {
 const merge = (parts) => {
   const out = mergeGeometries(parts, false);
   for (const p of parts) p.dispose();
-  out.computeVertexNormals();
-  return out;
+  // (smooth where a part rounds, sharp where it turns: a crystal keeps its planes)
+  return creased(out);
 };
 
 // each kind's parts, a unit in size (its `size` in metres scales it), its foot at y = 0
 const SHAPES = {
   arch: () => ({
     body: merge([
-      put(new THREE.TorusGeometry(0.5, 0.09, 6, 20, Math.PI), { scale: [1, 1.05, 1.7] }),
+      put(new THREE.TorusGeometry(0.5, 0.09, 12, 20, Math.PI), { scale: [1, 1.05, 1.7] }),
       put(new THREE.BoxGeometry(0.24, 0.1, 0.3), { at: [0.5, 0.02, 0] }),
       put(new THREE.BoxGeometry(0.24, 0.1, 0.3), { at: [-0.5, 0.02, 0] }),
     ]),
@@ -58,13 +63,13 @@ const SHAPES = {
     return { shine: merge(shards) };
   },
   bones: () => {
-    const parts = [put(new THREE.CylinderGeometry(0.025, 0.03, 1.1, 6), { at: [0, 0.05, 0], rot: [Math.PI / 2, 0, 0] })];
+    const parts = [put(new THREE.CylinderGeometry(0.025, 0.03, 1.1, 12), { at: [0, 0.05, 0], rot: [Math.PI / 2, 0, 0] })];
     for (let k = 0; k < 7; k++) {
       const z = -0.38 + k * 0.11;
       const r = 0.3 - Math.abs(z + 0.05) * 0.35;
-      parts.push(put(new THREE.TorusGeometry(r, 0.018, 4, 14, Math.PI), { at: [0, 0.04, z] }));
+      parts.push(put(new THREE.TorusGeometry(r, 0.018, 12, 14, Math.PI), { at: [0, 0.04, z] }));
     }
-    parts.push(put(new THREE.DodecahedronGeometry(0.09, 0), { at: [0, 0.07, 0.6], scale: [0.8, 0.7, 1.4] }));
+    parts.push(put(lumpy(0.09, { detail: 2, seed: 3, amount: 0.12 }), { at: [0, 0.07, 0.6], scale: [0.8, 0.7, 1.4] }));
     return { body: merge(parts) };
   },
   henge: () => {
@@ -85,15 +90,15 @@ const SHAPES = {
     const stalks = [];
     const caps = [];
     for (const [x, z, h, r] of [[0, 0, 0.62, 0.3], [0.32, 0.12, 0.42, 0.2], [-0.2, 0.28, 0.3, 0.15]]) {
-      stalks.push(put(new THREE.CylinderGeometry(0.045 * (r / 0.3), 0.07 * (r / 0.3), h, 7), { at: [x, h / 2, z] }));
-      caps.push(put(new THREE.SphereGeometry(r, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), { at: [x, h - 0.02, z], scale: [1, 0.5, 1] }));
+      stalks.push(put(new THREE.CylinderGeometry(0.045 * (r / 0.3), 0.07 * (r / 0.3), h, 12), { at: [x, h / 2, z] }));
+      caps.push(put(new THREE.SphereGeometry(r, 16, 6, 0, Math.PI * 2, 0, Math.PI / 2), { at: [x, h - 0.02, z], scale: [1, 0.5, 1] }));
     }
     return { pale: merge(stalks), shine: merge(caps) };
   },
   vent: () => ({
-    body: merge([put(new THREE.ConeGeometry(0.5, 0.3, 9, 1, true), { at: [0, 0.15, 0] }), put(new THREE.CylinderGeometry(0.14, 0.16, 0.04, 9), { at: [0, 0.26, 0] })]),
-    glow: merge([put(new THREE.CylinderGeometry(0.12, 0.12, 0.03, 9), { at: [0, 0.28, 0] })]),
-    steam: merge([put(new THREE.CylinderGeometry(0.34, 0.1, 1.5, 9, 1, true), { at: [0, 1.02, 0] })]),
+    body: merge([put(new THREE.ConeGeometry(0.5, 0.3, 12, 1, true), { at: [0, 0.15, 0] }), put(new THREE.CylinderGeometry(0.14, 0.16, 0.04, 12), { at: [0, 0.26, 0] })]),
+    glow: merge([put(new THREE.CylinderGeometry(0.12, 0.12, 0.03, 12), { at: [0, 0.28, 0] })]),
+    steam: merge([put(new THREE.CylinderGeometry(0.34, 0.1, 1.5, 12, 1, true), { at: [0, 1.02, 0] })]),
   }),
   needle: () => ({
     glass: merge([
@@ -108,9 +113,9 @@ const SHAPES = {
     heights.forEach((h, k) => {
       const x = k % 2 ? 0.18 : -0.18;
       const z = -0.4 + Math.floor(k / 2) * 0.27;
-      parts.push(put(new THREE.CylinderGeometry(0.035, 0.04, h, 8), { at: [x, h / 2 + 0.03, z] }));
+      parts.push(put(new THREE.CylinderGeometry(0.035, 0.04, h, 12), { at: [x, h / 2 + 0.03, z] }));
     });
-    parts.push(put(new THREE.CylinderGeometry(0.035, 0.04, 0.5, 8), { at: [0.42, 0.04, 0.1], rot: [0, 0.4, Math.PI / 2] }));
+    parts.push(put(new THREE.CylinderGeometry(0.035, 0.04, 0.5, 12), { at: [0.42, 0.04, 0.1], rot: [0, 0.4, Math.PI / 2] }));
     parts.push(put(new THREE.BoxGeometry(0.46, 0.04, 0.08), { at: [-0.18, 0.66, -0.4] }));
     return { body: merge(parts) };
   },
@@ -122,11 +127,11 @@ const SHAPES = {
   // belly greyer than its top; 100 triangles to the rocky isle's 102 in two draws)
   isle: (soft) => (soft ? { cloud: heap() } : {
     body: merge([
-      put(new THREE.ConeGeometry(0.5, 0.65, 7, 2), { at: [0, -0.32, 0], rot: [Math.PI, 0, 0] }),
-      put(new THREE.DodecahedronGeometry(0.1, 0), { at: [0.2, 0.08, -0.1] }),
+      put(new THREE.ConeGeometry(0.5, 0.65, 12, 2), { at: [0, -0.32, 0], rot: [Math.PI, 0, 0] }),
+      put(lumpy(0.1, { detail: 2, seed: 9, amount: 0.28 }), { at: [0.2, 0.08, -0.1] }),
       put(new THREE.ConeGeometry(0.12, 0.3, 5), { at: [-0.25, -0.5, 0.15], rot: [Math.PI, 0, 0] }),
     ]),
-    top: merge([put(new THREE.CylinderGeometry(0.5, 0.48, 0.06, 7), { at: [0, 0.02, 0] })]),
+    top: merge([put(new THREE.CylinderGeometry(0.5, 0.48, 0.06, 12), { at: [0, 0.02, 0] })]),
   }),
 };
 
@@ -165,26 +170,26 @@ function heap() {
 function lookOf(part, k) {
   switch (part) {
     case 'shine':
-      return new THREE.MeshStandardMaterial({ color: k.colour, emissive: k.glow ?? '#000000', emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.1, flatShading: true });
+      return new THREE.MeshStandardMaterial({ color: k.colour, emissive: k.glow ?? '#000000', emissiveIntensity: 0.55, roughness: 0.35, metalness: 0.1 });
     case 'glow':
-      return new THREE.MeshStandardMaterial({ color: k.glow ?? k.colour, emissive: k.glow ?? k.colour, emissiveIntensity: 1.4, roughness: 0.5, flatShading: true });
+      return new THREE.MeshStandardMaterial({ color: k.glow ?? k.colour, emissive: k.glow ?? k.colour, emissiveIntensity: 1.4, roughness: 0.5 });
     case 'steam':
       return new THREE.MeshBasicMaterial({ color: k.kind === 'orb' ? (k.glow ?? '#ffffff') : '#eef2f5', transparent: true, opacity: k.kind === 'orb' ? 0.16 : 0.22, depthWrite: false, side: THREE.DoubleSide });
     case 'cloud':
       // (cloud: pale toward white, lit a little from within so its shade side isn't a hole in the sky)
       return new THREE.MeshStandardMaterial({ color: new THREE.Color(k.colour).lerp(new THREE.Color('#ffffff'), 0.45), emissive: new THREE.Color(k.colour).lerp(new THREE.Color('#ffffff'), 0.3), emissiveIntensity: 0.28, vertexColors: true, roughness: 1 });
     case 'top':
-      return new THREE.MeshStandardMaterial({ color: k.top ?? k.colour, roughness: 0.95, flatShading: true });
+      return new THREE.MeshStandardMaterial({ color: k.top ?? k.colour, roughness: 0.95 });
     case 'pale':
-      return new THREE.MeshStandardMaterial({ color: '#e6dfcc', roughness: 0.9, flatShading: true });
+      return new THREE.MeshStandardMaterial({ color: '#e6dfcc', roughness: 0.9 });
     case 'glass':
-      return new THREE.MeshStandardMaterial({ color: k.colour, roughness: 0.22, metalness: 0.45, flatShading: true });
+      return new THREE.MeshStandardMaterial({ color: k.colour, roughness: 0.22, metalness: 0.45 });
     default:
-      return new THREE.MeshStandardMaterial({ color: k.colour, roughness: 0.92, flatShading: true });
+      return new THREE.MeshStandardMaterial({ color: k.colour, roughness: 0.92 });
   }
 }
 
-export function createWonders(root, { spec, heightAt, tier = 'mid' } = {}) {
+export function createWonders(root, { spec, heightAt, tier = 'mid', load = loadGLTF, adopt = null } = {}) {
   const plan = wondersOf(spec);
   const group = new THREE.Group();
   group.name = 'flight-wonders';
@@ -218,6 +223,41 @@ export function createWonders(root, { spec, heightAt, tier = 'mid' } = {}) {
       kinds.set(k.kind, { meshes, cap, float: WONDER_KINDS[k.kind].float, list: [] });
     }
   }
+  // the models Meshy made, each in place of its kind's shape once it comes
+  // (./wonderModels.js), on the shape's footprint so its solids still hold;
+  // the low tier keeps the shapes
+  let gone = false;
+  const swapIn = (kind, gltf) => {
+    const k = kinds.get(kind);
+    const made = modelGeometry(gltf?.scene);
+    if (gone || !k || !made) return;
+    const box = new THREE.Box3();
+    for (const mesh of k.meshes) {
+      mesh.geometry.computeBoundingBox();
+      box.union(mesh.geometry.boundingBox);
+    }
+    const first = k.meshes[0];
+    const mat = made.material.clone();
+    mat.color = tintOf(plan.kinds.find((p) => p.kind === kind).colour);
+    materials.push(mat);
+    adopt?.(mat);
+    for (const mesh of k.meshes) {
+      mesh.geometry.dispose();
+      if (mesh !== first) mesh.removeFromParent();
+    }
+    first.geometry = fitTo(made.geometry, box, TURN[kind]);
+    first.material = mat;
+    first.name = `wonder-${kind}-model`;
+    k.meshes = [first];
+    fill(kind, clock);
+  };
+  if (plan && load && tier !== 'low')
+    for (const kind of MODELLED)
+      if (kinds.has(kind))
+        Promise.resolve()
+          .then(() => load(wonderUrl(kind)))
+          .then((gltf) => swapIn(kind, gltf))
+          .catch(() => {}); // (the shape stays)
   const cells = new Map(); // "i,j" → its wonders, each with its base height and solids, once
   let centre = null;
   let clock = 0;
@@ -313,6 +353,7 @@ export function createWonders(root, { spec, heightAt, tier = 'mid' } = {}) {
     },
     stats: () => ({ kinds: [...kinds.keys()], placed: [...kinds.values()].reduce((n, k) => n + k.list.length, 0) }),
     dispose() {
+      gone = true;
       group.removeFromParent();
       for (const k of kinds.values())
         for (const mesh of k.meshes) {

@@ -218,7 +218,7 @@ export function hallOfHidden(kit, group, [cx, cz], { tier }) {
     const prof = Array.from({ length: 9 }, (_, i) => new THREE.Vector2(R * (1 - i / 8) * 0.96 + 0.01, surface(top, 1 - i / 8) * 0.92));
     kit.add(kit.paint('#46392c', { rough: 1 }), new THREE.LatheGeometry(prof.reverse(), 16), { at: [x, 0, z] });
   }
-  const geos = { box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(0.4, 0.45, 1, 8), ball: new THREE.IcosahedronGeometry(0.5, 0) };
+  const geos = { box: new THREE.BoxGeometry(1, 1, 1), cyl: new THREE.CylinderGeometry(0.4, 0.45, 1, 8), ball: new THREE.SphereGeometry(0.5, 12, 8) };
   const mat = new MeshStandardNodeMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0.05 });
   for (const kind of Object.keys(geos)) {
     const these = junk.filter((j) => j.kind === kind);
@@ -264,6 +264,7 @@ export function hallOfHidden(kit, group, [cx, cz], { tier }) {
   kit.add(kit.paint('#d8d0c0', { rough: 1 }), new THREE.SphereGeometry(0.22, 10, 8), { at: [cupboard[0], 2.1, cupboard[1] - 0.03], scale: [1, 0.7, 1] });
   const tiara = new THREE.TorusGeometry(0.15, 0.014, 5, 18, Math.PI);
   kit.add(kit.paint('#a89a6a', { rough: 0.45, metal: 0.8 }), tiara, { at: [cupboard[0], 2.16, cupboard[1] + 0.05], rx: -0.4 });
+  // faceted: the diadem’s cut stone
   kit.add(kit.paint('#7ab8d8', { rough: 0.2, metal: 0.3 }), new THREE.OctahedronGeometry(0.03, 0), { at: [cupboard[0], 2.33, cupboard[1] + 0.11] });
   // the tall black cabinet, its gilt worn
   kit.box(kit.paint('#121014', { rough: 0.5 }), cabinet[0], 0, cabinet[1], 1.3, 2.6, 0.9);

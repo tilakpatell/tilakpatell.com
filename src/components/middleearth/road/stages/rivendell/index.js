@@ -27,7 +27,7 @@ const GONE = MARKS.narsil.at; // m: the Council’s guests are left in the garde
 export function build({ road, heightAt, rt, weather, tier = 'high' }) {
   const group = new THREE.Group();
   group.name = 'stage:rivendell';
-  const material = wearParts(road.material({ vertexColors: true, flatShading: true }), { tier });
+  const material = wearParts(road.material({ vertexColors: true }), { tier });
   const town = createTownKit(road, rt?.gfx?.renderer ?? null, { elven: true });
   const props = buildProps({ K: town.K, material, heightAt, tier });
   const chairAt = (i) => props.chairs[i];

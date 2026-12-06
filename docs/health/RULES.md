@@ -18,6 +18,8 @@ A world (`src/components/<world>/`) imports from `src/lib`, `src/runtime`, `src/
 
 One art a world. Each world and page game says in a `look.js` beside its scene what it is drawn as (`painted`: flat colours on the house look, its code-built props from one palette strip, `lib/three/palette.js`; `scanned`: the core kit's and the CC0 sets' PBR on the house look; `own`: a renderer of its own kind, with its why), which tone mapper it takes and which bloom (`src/components/worlds/looks.js`; `looks.test.js` holds every folder to it). It doesn't wear two: a scan is an import of `lib/three/core`, `lib/cc0` or `lib/hdri`'s `loadPbr`, a ramp is a `MeshToonMaterial` or a `gradientMap`, and a world whose scenes reach both (its whole import closure, other worlds' files included) counts in `art-mix`.
 
+One finish, every world ([the house style](../decisions/2026-12-06-the-house-style.md)). Whatever its `look.js` says, a thing a visitor stops at is a model, credited; what code builds is round where the thing is round (no flat shading; a cylinder twelve segments round at least, sixteen where it fills the view; a sphere sixteen by twelve; a lump is `lib/three/grain.js`’s `lumpy`, never a polyhedron of no detail), creased where it turns hard (`creased()`), and grained where it has no maps of its own (`grain(material, kind)`). Faceted only where the thing is (a cut gem, a crystal, a folded sheet, a spark, the low tier’s cheaper rock), with a `faceted: <why>` comment where it is made; Dot Matrix, the 64 and the block game draw as their hardware did. The measure’s `faceted` counts the rest and only falls.
+
 ## Size
 
 A file stays under 800 lines; 1,500 is the ceiling the measure counts (`big-files`). A prop file over that splits by what it draws:

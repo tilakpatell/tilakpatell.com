@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createStage, hot } from './nodes/stage';
 import { houseOn } from '../../lib/three/houseNodes';
+import { creased } from '../../lib/three/grain';
 import { fbm, makeNoise, mix } from '../../lib/paint';
 import { DUEL } from './duel';
 import { EMBER, FIRE, LIGHT, SMOKE, createParticles, lavaMaterial, makeBalrog, makeGandalf, skyDome, stoneTextures } from './nodes/kit';
@@ -45,14 +46,14 @@ function cliff(w, h, d, seed) {
   return g;
 }
 
-// One of the hall's columns: eight-sided, banded.
+// One of the hall's columns: eight-sided, banded, its eight edges sharp.
 function column(h) {
   const parts = [new THREE.CylinderGeometry(2.3, 2.75, h, 8, 1).rotateY(Math.PI / 8)];
   for (let y = -h / 2 + 9; y < h / 2; y += 11) {
     parts.push(new THREE.BoxGeometry(5.9, 1.3, 5.9).translate(0, y, 0));
     parts.push(new THREE.CylinderGeometry(2.95, 2.95, 0.5, 8).rotateY(Math.PI / 8).translate(0, y + 1.3, 0));
   }
-  return mergeGeometries(parts);
+  return creased(mergeGeometries(parts));
 }
 
 // The whip: a ribbon that turns to face the camera, drawn through points
@@ -137,7 +138,7 @@ export function createBridge3D(canvas, { soft = false, reduced = false, onLost }
   scene.add(sea);
 
   const masonry = stoneTextures(renderer, { seed: 5, courses: 4, joint: 0.3, repeat: [2, 12], dark: [44, 40, 38], light: [126, 117, 109] });
-  const colMat = new THREE.MeshStandardMaterial({ map: masonry.map, normalMap: masonry.normalMap, roughness: 0.95, flatShading: true });
+  const colMat = new THREE.MeshStandardMaterial({ map: masonry.map, normalMap: masonry.normalMap, roughness: 0.95 });
   const spots = [];
   // none straight behind the middle of the bridge: the drop there stays open
   for (const [z, xs] of [
@@ -155,7 +156,7 @@ export function createBridge3D(canvas, { soft = false, reduced = false, onLost }
   scene.add(columns);
 
   const rock = stoneTextures(renderer, { seed: 9, joint: 0.3, repeat: [4, 4], dark: [34, 28, 26], light: [120, 104, 94], relief: 4 });
-  const rockMat = new THREE.MeshStandardMaterial({ map: rock.map, normalMap: rock.normalMap, roughness: 1, flatShading: true });
+  const rockMat = new THREE.MeshStandardMaterial({ map: rock.map, normalMap: rock.normalMap, roughness: 1 });
   const paving = stoneTextures(renderer, { seed: 13, courses: 8, joint: 0.35, repeat: [4, 4], dark: [44, 40, 39], light: [140, 130, 122] });
   const paveMat = new THREE.MeshStandardMaterial({ map: paving.map, normalMap: paving.normalMap, roughness: 0.9 });
   for (const s of [-1, 1]) {

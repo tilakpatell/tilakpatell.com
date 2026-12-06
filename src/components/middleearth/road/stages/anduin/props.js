@@ -48,7 +48,7 @@ function visions() {
 export function buildProps({ K, road, heightAt, level, tier = 'high' }) {
   const group = new THREE.Group();
   group.name = 'anduin:props';
-  const material = wearParts(road.material({ vertexColors: true, flatShading: true }), { tier });
+  const material = wearParts(road.material({ vertexColors: true }), { tier });
 
   // the Argonath, facing up the river at the boats coming down it
   const rocks = [riverRockGeo(3), riverRockGeo(7), riverRockGeo(12)];

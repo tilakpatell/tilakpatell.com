@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { MeshBasicNodeMaterial, SpriteNodeMaterial } from 'three/webgpu';
 import { float, fract, mix, pow, sin, smoothstep, uniform, uv, vec3 } from 'three/tsl';
 import { hot } from '../../../../../lib/three/canvasTexture';
+import { creased, rounded } from '../../../../../lib/three/grain';
 import { morgul as buildMorgul, orcColumnGeo, rockGeo } from '../../../towns/cirithungol/props';
 import { columnGeo } from '../../../towns/marshes/props';
 import { BEACONS } from '../../beacons';
@@ -33,7 +34,7 @@ export function buildProps({ K, road, heightAt, tier = 'high' }) {
   const group = new THREE.Group();
   group.name = 'ithilien:props';
   const low = tier === 'low';
-  const material = wearParts(road.material({ vertexColors: true, flatShading: true }), { tier });
+  const material = wearParts(road.material({ vertexColors: true }), { tier });
 
   // Henneth Annûn: a hollow of rock beside the path, the fall across its mouth
   const rocks = [];
@@ -41,8 +42,8 @@ export function buildProps({ K, road, heightAt, tier = 'high' }) {
   // (two jambs of rock either side of the curtain, the camera between them behind it)
   // (rock, all of it: a warm grey reads as wood to roleOf)
   for (const s of [-1, 1]) rocks.push(part(new THREE.BoxGeometry(1.4, FALL.h + 1, 2.4), C(0xa89c86), { at: [FALL.x + s * (FALL.w / 2 + 0.7), y0 + (FALL.h + 1) / 2 - 0.5, FALL.z + 1], role: 'rock' }));
-  rocks.push(part(rockGeo(7), C(0xb0a690), { at: [FALL.x - FALL.w / 2 - 2.5, y0 + 1, FALL.z + 1.5], scale: [1.4, 2.2, 1.4], role: 'rock' }));
-  rocks.push(part(rockGeo(8), C(0xb0a690), { at: [FALL.x + FALL.w / 2 + 2.5, y0 + 1, FALL.z + 1.5], scale: [1.4, 2.2, 1.4], role: 'rock' }));
+  rocks.push(part(creased(rockGeo(7)), C(0xb0a690), { at: [FALL.x - FALL.w / 2 - 2.5, y0 + 1, FALL.z + 1.5], scale: [1.4, 2.2, 1.4], role: 'rock' }));
+  rocks.push(part(creased(rockGeo(8)), C(0xb0a690), { at: [FALL.x + FALL.w / 2 + 2.5, y0 + 1, FALL.z + 1.5], scale: [1.4, 2.2, 1.4], role: 'rock' }));
   // the lintel over the mouth the water pours from
   rocks.push(part(new THREE.BoxGeometry(FALL.w + 3, 1.8, 3), C(0xa89c86), { at: [FALL.x, y0 + FALL.h + 0.8, FALL.z + 1], role: 'rock' }));
   group.add(merged(rocks, material, 'ithilien:henneth'));
@@ -103,7 +104,7 @@ export function buildProps({ K, road, heightAt, tier = 'high' }) {
   // (the trailing flowers in a crown on it, white and gold)
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2;
-    k.push(part(new THREE.IcosahedronGeometry(0.13, 0), C(i % 2 ? 0xf4f0e0 : 0xe8c84a), { at: [head[0] + Math.cos(a) * 0.62, head[1] + 0.55, head[2] + Math.sin(a) * 0.62] }));
+    k.push(part(rounded(new THREE.IcosahedronGeometry(0.13, 1)), C(i % 2 ? 0xf4f0e0 : 0xe8c84a), { at: [head[0] + Math.cos(a) * 0.62, head[1] + 0.55, head[2] + Math.sin(a) * 0.62] }));
   }
   group.add(merged(k, material, 'ithilien:king'));
 
