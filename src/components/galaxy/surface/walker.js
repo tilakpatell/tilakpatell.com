@@ -282,6 +282,17 @@ export function drops(world, from, x, z, { level = Infinity, by = CLIMB } = {}) 
   return groundAt(world, x, z, level) < groundAt(world, from.x, from.z, level) - by;
 }
 
+// Is (x, z) over the void, on a world with nothing under its floors (its
+// `fall` line: Bespin, Coruscant, Kamino)? A level's floors stream in after
+// its people are stood, and until theirs came they walked the bare land far
+// below, off the footprint of the pad that then came without them (Boba Fett
+// on Kamino, 340 m under his). One there takes no step (actors.js's avoider)
+// and is set down on its floor when it comes (footing).
+export function overVoid(world, x, z, level = Infinity) {
+  // (at the line as under it: a site with no ground at all has its land at its fall line)
+  return world.fall != null && groundAt(world, x, z, level) <= world.fall;
+}
+
 // ── On foot ──
 
 // a jump asked for: `true` (pressed this step, on the ground), or a press

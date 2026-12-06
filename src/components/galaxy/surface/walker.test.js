@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPress } from '../../../lib/press';
-import { CRUST, WALK, blocked, createSolids, drops, floorCame, footing, groundAt, leftAt, pushOut, setDown, zoneTop, ride, rider, shoreStep, tooDeep, walk, walker } from './walker';
+import { CRUST, WALK, blocked, createSolids, drops, floorCame, footing, groundAt, leftAt, overVoid, pushOut, setDown, zoneTop, ride, rider, shoreStep, tooDeep, walk, walker } from './walker';
 
 const flat = (h = 0, extra = {}) => ({ heightAt: () => h, normalAt: () => [0, 1, 0], reach: 500, ...extra });
 const run = (s, input, secs, world, fn = walk) => {
@@ -411,6 +411,20 @@ describe('where one who isn’t you stands', () => {
     expect(footing(world, 0, 40, foot)).toBe(0);
     expect(footing(world, 0, 0, foot)).toBe(20);
     expect(footing(world, 0, 3, foot)).toBe(20);
+  });
+  it('takes no step over the void: on a world with nothing under its floors, one whose floor has not come yet waits for it', () => {
+    // (Kamino: the sea bed 340 m down, the fall line at -45, a pad at -31 that streams in with its cell)
+    const world = flat(-340, { fall: -45, floors: [] });
+    expect(overVoid(world, 160, 300)).toBe(true);
+    world.floors.push({ x: 160, z: 300, r: 6, y: -31.2 });
+    expect(overVoid(world, 160, 300)).toBe(false);
+    expect(overVoid(world, 170, 300)).toBe(true);
+    // (kept to a level under the pad, it is over the void all the same)
+    expect(overVoid(world, 160, 300, -40)).toBe(true);
+    // (Bespin: no ground at all, its land at the fall line itself)
+    expect(overVoid(flat(-40, { fall: -40, floors: [{ x: 0, z: 0, r: 5, y: 0.7 }] }), 9, 0)).toBe(true);
+    // (a world with ground has none)
+    expect(overVoid(flat(-340), 0, 0)).toBe(false);
   });
   it('keeps one to its deck by the height it is at: the bridge overhead is no edge', () => {
     const world = flat(0, { floors: [bridge()] });

@@ -487,6 +487,7 @@ export async function create(canvas, ctx) {
     normalAt: site.noGround ? () => [0, 1, 0] : (x, z) => grid.normalAt(x, z),
     solids: createSolids(),
     floors: [...(site.floors ?? [])],
+    fall: site.fall, // (nothing under its floors: walker.js's overVoid)
     reach: roaming ? Infinity : site.reach,
     water: wade,
     // (how deep the water can be before you're turned back: the lagoon on Kashyyyk)
@@ -1946,10 +1947,11 @@ export async function create(canvas, ctx) {
     if (!z) return;
     state.zone = null;
     world.reach = roaming ? Infinity : site.reach;
-    const [bx, bz] = z.back ?? z.door.at;
+    const [bx, bz, by] = z.back ?? z.door.at;
     const yaw = state.outside?.[2] ?? 0;
-    // (onto the ground you left, not the roof over the door)
-    const y = leftAt(state.outside, [bx, bz]);
+    // (onto the ground you left, not the roof over the door; a way out
+    // somewhere else may say its height, `back: [x, z, y]`)
+    const y = by ?? leftAt(state.outside, [bx, bz]);
     putAt(me().st, bx, bz, yaw + Math.PI, y);
     putAt(other().st, bx + 1.2, bz + 1, yaw + Math.PI, y);
     state.cam.yaw = yaw + Math.PI;
