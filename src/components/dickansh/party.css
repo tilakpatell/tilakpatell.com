@@ -63,6 +63,81 @@
   background-clip: text;
 }
 .px-where-at { color: var(--px-body); font-size: 0.76rem; }
+/* the mass meter: the page writes its fill into --mass (0 to 1) as it goes */
+.px-mass {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.3rem;
+  color: var(--px-muted);
+  font: 700 0.7rem / 1 var(--font-sans, system-ui, sans-serif);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.px-mass-track {
+  position: relative;
+  flex: 1;
+  min-width: 7.5rem;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+}
+.px-mass-bar {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ffb347, var(--px-pink), #ffd23a);
+  box-shadow: 0 0 10px rgb(255 90 168 / 0.7);
+  transform: scaleX(var(--mass, 0));
+  transform-origin: left;
+  transition: transform 0.2s linear;
+}
+
+/* full mass: the word over the party as the finale goes off */
+.px-full {
+  position: absolute;
+  inset: 0;
+  z-index: 3; /* (over the wall, under the cards) */
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.2rem;
+  pointer-events: none;
+  text-align: center;
+}
+.px-full strong {
+  background: linear-gradient(180deg, #fff3cf, var(--px-gold) 45%, #ff5aa8);
+  background-clip: text;
+  color: transparent;
+  font: 900 clamp(2.6rem, 9vw, 6.5rem) / 1 Cinzel, 'Noto Sans Telugu', Georgia, serif;
+  letter-spacing: 0.06em;
+  filter: drop-shadow(0 4px 18px rgb(0 0 0 / 0.75));
+  animation: px-full-in 2.6s ease-out both;
+}
+.px-full small {
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: var(--px-glass);
+  color: var(--px-ink);
+  font: 700 1rem / 1.2 'Noto Sans Telugu', var(--font-sans, system-ui, sans-serif);
+  animation: px-full-in 2.6s ease-out both;
+}
+@keyframes px-full-in {
+  0% { opacity: 0; transform: scale(1.6); }
+  14% { opacity: 1; transform: scale(1); }
+  80% { opacity: 1; transform: scale(1.04); }
+  100% { opacity: 0; transform: scale(1.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .px-mass-bar { transition: none; }
+  .px-full strong,
+  .px-full small { animation: px-full-calm 2.6s linear both; }
+  @keyframes px-full-calm {
+    0%, 100% { opacity: 0; }
+    10%, 85% { opacity: 1; }
+  }
+}
 
 /* ─── the rail down the right, and the one card open beside it ─────────── */
 .px-dock {

@@ -4,7 +4,8 @@
 // ship. A world of each family from orbit (on high, where the ground is
 // worked finer from orbit: nearOctaves, and the fine grain over it),
 // skimmed close (the scans in), and on ultra; a skinned world (the game’s maps,
-// waited for on both sides). Deterministic: the near octaves set to what the
+// waited for on both sides), and a generated rock world's face and a settled world's lights.
+// Deterministic: the near octaves set to what the
 // frame would ease them to, the textures loaded before the pictures.
 import * as THREE from 'three';
 import * as BO from '../../../src/components/galaxy/bodies.js';
@@ -62,7 +63,14 @@ const LIMB = [2.2, 0.5, 1.6];
 const LOW = [0.05, 1.005, 0.12];
 const AHEAD = [0.2, 0.985, -0.25];
 
+// a generated rock world's own face from orbit, every term on, and a settled world's towns on its
+// night side (lib/space/planetLook.js's, on the moon and lush families: 0 and off on every canon look)
+const FACE = { ...BO.LOOKS['moon-grey'], name: 'a rock world', p: { ...BO.LOOKS['moon-grey'].p, size: 0.6, rays: 1, bands: 0.6, tint: 0.8, albedo: 0.8 } };
+const LIT = { ...BO.LOOKS.kashyyyk, name: 'a settled world', flags: [...(BO.LOOKS.kashyyyk.flags ?? []), 'LIGHTS'] };
+
 export default {
+  'galaxy-bodies:rock-face': pair({ look: FACE, eye: ORBIT }),
+  'galaxy-bodies:settled-night': pair({ look: LIT, eye: [-1.2, -0.9, 2.2], spin: 2.4 }),
   'galaxy-bodies:tatooine-orbit': pair({ look: 'tatooine', eye: ORBIT }),
   'galaxy-bodies:tatooine-low': pair({ look: 'tatooine', eye: LOW, at: AHEAD }),
   'galaxy-bodies:tatooine-ultra': pair({ look: 'tatooine', tier: 'ultra', eye: ORBIT }),
