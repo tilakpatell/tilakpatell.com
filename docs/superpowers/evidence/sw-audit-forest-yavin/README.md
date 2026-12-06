@@ -56,11 +56,13 @@ Endor is off `scripts/galaxy-budget.mjs`’s `KNOWN_OVER`: 4.32M triangles when 
 | The floor round the landing bare: three plants to a hundred square metres | the landing’s shot | reeds, toadstools and the drop’s low bush close set within 80 m (820 more, casting nothing) |
 | **The X-wing in the bog** showed two cannon tips, and its “hanging weed” hung in the air over the water in a row: the cones were stood in the bog’s frame, not the ship’s | the place’s shots | `props/forest.js`’s `xwingbog`: the ship and its weed one hull, sunk, pitched and raised together; the place sinks it 0.7 m, a wing, a cannon and the striped fuselage out of the water |
 | The logs’ moss a lime green in the grey swamp | the training ground’s shot | the swamp’s own grey-green |
+| The 46 great cypresses and roots stood one by one round the landing were each solid over most of their box: a cypress’s is its whole crown, some 12 m across (the engine’s session found it) | `__surfaceScene.solidsNear` at a cypress | each solid over its foot: a cypress’s flare 1.8 m out at the water at scale 1, measured beside the player, the roots’ 0.5 m. In the page the nearest cypress is one circle of 1.01 m at its trunk, and you walk under its crown |
 
 ### Yavin 4
 
 | what | how it was found | what was done |
 | --- | --- | --- |
+| The throne room’s crowd, 252 of the Rebellion standing for the medals, was a cylinder and a ball each: rows of skittles beside the modelled people on the dais | the room’s shots | `props/insideForest.js`’s `figure`: boots, legs, a jacket with its arms at its sides, a head with its hair, cap or helmet, in four dresses (troopers, pilots in their orange with a chest box, the fleet in grey with caps, guards), each a little taller or shorter, its skin and the turn of its head its own; still one baked mesh |
 | **The grass drawn as black spikes** wherever you stand more than about 170 m from the landing on a small screen, and as a black speckled band 20 m out on a large one | every shot away from the landing | not the site’s: `scene.js` bakes the floor’s light over 170 m round the landing and hands its mask to the grass (`lib/three/groundingNodes.js`’s `floorShadow`), and a blade outside it reads full shade. Sent to the engine’s session. |
 | The river’s two drift logs and its scouts on the channel’s side: 3.6 m of fall in 3 m | the heights | a shelf of mud on the north bank (`ground.flats`), 0.7 m over the water; the logs and the scouts on it |
 | 3.15M triangles on CI (a small screen), over the 3M row | the nightly run’s line | the rows that cast, above |

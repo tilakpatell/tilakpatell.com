@@ -975,7 +975,11 @@ export const SITES = {
     ],
     // stands of great cypresses round the landing, roots in the bog between
     // them, kept off the places (Yoda's hut, the X-wing, the cave, the camp)
-    things: grove(31, 46, 30, 190, ['dagocypress', 'dagocypress', 'dagoroots'], [0.7, 1.25]).filter(({ at: [x, z] }) => [[-90, 60, 30], [40, 74, 34], [-70, -120, 30], [100, -60, 32], [-26, -46, 24], [130, 110, 30], [0, 0, 26]].every(([px, pz, r]) => Math.hypot(x - px, z - pz) > r)),
+    // (each solid over its foot alone: a cypress's flare 1.8 m out at the
+    // water, measured beside the player, the roots' 0.5 m. A model put on
+    // its own is otherwise solid over most of its box, and a cypress's box
+    // is its whole crown, a wall to walk into)
+    things: grove(31, 46, 30, 190, ['dagocypress', 'dagocypress', 'dagoroots'], [0.7, 1.25]).map((t) => ({ ...t, solid: { r: +((t.kind === 'dagoroots' ? 0.5 : 1.8) * t.scale).toFixed(2) } })).filter(({ at: [x, z] }) => [[-90, 60, 30], [40, 74, 34], [-70, -120, 30], [100, -60, 32], [-26, -46, 24], [130, 110, 30], [0, 0, 26]].every(([px, pz, r]) => Math.hypot(x - px, z - pz) > r)),
     scatter: [
       // (the game's living world: skettos on the roots and the mud)
       { kind: 'game', model: 'game:objects/livingworld/cavesketto_01/cavesketto_01_sitting_mesh', n: 14, within: [12, 260], scale: [0.8, 1.2], solid: false, shadow: false },

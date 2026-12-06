@@ -140,3 +140,13 @@ describe('Dagobah’s floor', () => {
     for (const s of close) expect(s.shadow, s.kind).toBe(false);
   });
 });
+
+describe('Dagobah’s great trees, stood one by one', () => {
+  const site = siteOf('dagobah');
+  it('are solid over their trunks, not their crowns', () => {
+    const trees = site.things_all.filter((t) => t.kind === 'dagocypress' || t.kind === 'dagoroots');
+    expect(trees.length).toBeGreaterThan(20);
+    for (const t of trees) expect(t.solid?.r, `${t.kind} ${t.at}`).toBeLessThanOrEqual(t.kind === 'dagoroots' ? 0.7 : 2.3);
+    // (its crown is some 12 m across: anything near that is the wall it was)
+  });
+});
