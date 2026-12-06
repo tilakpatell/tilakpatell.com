@@ -17,6 +17,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { creased, lumpy } from '../../../lib/three/grain';
 import { seeded } from '../../../lib/seeded';
 import { createWeather, strikeAt } from '../../galaxy/shared/weather';
 import { modelGeometry } from './lifeScene';
@@ -58,7 +59,7 @@ function pool(geometry, cap, root, material) {
   };
 }
 
-const lit = () => new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const lit = () => new THREE.MeshLambertMaterial({ vertexColors: true });
 const glow = (hex) => new THREE.MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
 const tinted = (geo, hex) => {
   const g = geo.index ? geo.toNonIndexed() : geo;
@@ -68,8 +69,7 @@ const tinted = (geo, hex) => {
   for (let i = 0; i < n; i++) c.toArray(arr, i * 3);
   g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
   for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'color'].includes(name)) g.deleteAttribute(name);
-  g.computeVertexNormals();
-  return g;
+  return creased(g);
 };
 
 // ── the weather ── (FALL: ./weather.js's, which a planet's standing weather falls by too)
@@ -197,7 +197,7 @@ function bandPlay(ev, ctx, ship0) {
 // ── rocks: thrown from a cone, or falling from the sky ──
 function rocksPlay(ev, ctx, { from, every, burst, look, sky }) {
   const rand = seeded(ev.seed);
-  const draw = pool(tinted(new THREE.IcosahedronGeometry(sky ? 4 : 8, 0), sky ? '#3a3430' : '#2a1a14'), ROCKS, ctx.root, ctx.material);
+  const draw = pool(tinted(lumpy(sky ? 4 : 8, { detail: 2, seed: ev.seed, amount: 0.28, squash: [1, 0.8, 1] }), sky ? '#3a3430' : '#2a1a14'), ROCKS, ctx.root, ctx.material);
   const rocks = [];
   let next = 0;
   const extras = [];

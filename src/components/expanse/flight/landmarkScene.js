@@ -26,6 +26,7 @@
 //     model cache (prefetchModels), so a landmark wanted is a landmark drawn
 
 import * as THREE from 'three';
+import { grain } from '../../../lib/three/grain';
 import { SURFACE_MODELS, clusterSpecs, createKit, createPlacer, loadModel, usesModel } from '../../galaxy/shared/models';
 import { planetField } from '../../../lib/land/flight/field';
 import { placementsFor } from './landmarks';
@@ -67,7 +68,7 @@ export function createLandmark(scene, { list, placer: makePlacer, origin = [0, 0
 
   const standIn = (p) => {
     if (gone) return;
-    block ??= { geometry: new THREE.BoxGeometry(BLOCK.w, BLOCK.h, BLOCK.w).translate(0, BLOCK.h / 2, 0), material: new THREE.MeshLambertMaterial({ color: '#8a8f96', flatShading: true }) };
+    block ??= { geometry: new THREE.BoxGeometry(BLOCK.w, BLOCK.h, BLOCK.w).translate(0, BLOCK.h / 2, 0), material: grain(new THREE.MeshLambertMaterial({ color: '#8a8f96' }), 'plaster') };
     const m = new THREE.Mesh(block.geometry, block.material);
     m.name = 'landmark-stand-in';
     m.position.set(p.at[0], p.y, p.at[1]);

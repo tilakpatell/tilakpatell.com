@@ -14,6 +14,7 @@
 //   sun: the way to the system's first sun (a unit vector), for the comet's tail
 
 import * as THREE from 'three';
+import { grain, lumpy } from '../../lib/three/grain';
 
 const TAU = Math.PI * 2;
 
@@ -74,18 +75,13 @@ const piece = (parts, geom, at, color, q = null, scale = 1) => {
   if (g !== geom) geom.dispose();
   parts.push(g);
 };
-// an icosahedron with its surface pushed in and out by the seed: a rock, a comet's head
+// a soft lump, one of a few shapes the seed picks (each made once): a rock, a comet's head
+const LUMPS = new Map();
 const lump = (r, detail, rand, rough = 0.35) => {
-  const g = new THREE.IcosahedronGeometry(r, detail);
-  const p = g.attributes.position;
-  const v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i);
-    v.multiplyScalar(1 + (rand() - 0.5) * rough);
-    p.setXYZ(i, v.x, v.y, v.z);
-  }
-  g.computeVertexNormals();
-  return g;
+  const k = Math.floor(rand() * 6);
+  const key = `${detail}:${rough}:${k}`;
+  if (!LUMPS.has(key)) LUMPS.set(key, lumpy(1, { detail: detail + 2, seed: 7 + k + detail * 10, amount: rough * 0.8 }));
+  return LUMPS.get(key).clone().scale(r, r, r);
 };
 const tilt = (rand) => new THREE.Quaternion().setFromEuler(new THREE.Euler(rand() * TAU, rand() * TAU, rand() * TAU));
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -118,6 +114,7 @@ const SOLID = {
     }
   },
   beacon(parts, at) {
+    // faceted: the beacon's head is a cut diamond, its planes are its shape
     piece(parts, new THREE.OctahedronGeometry(0.6, 0), at, STEEL);
     piece(parts, new THREE.CylinderGeometry(0.06, 0.06, 2.8, 6), at, STEEL);
     piece(parts, new THREE.TorusGeometry(0.45, 0.05, 6, 20), add(at, [0, -1, 0]), STEEL, new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)));
@@ -147,11 +144,13 @@ export function createPlaces({ places, sun = [0, 1, 0], small = false, rand = rn
     const pos = new Float32Array(n * 3);
     const nor = new Float32Array(n * 3);
     const col = new Float32Array(n * 3);
+    const tex = new Float32Array(n * 2);
     let at = 0;
     for (const g of parts) {
       pos.set(g.attributes.position.array, at * 3);
       nor.set(g.attributes.normal.array, at * 3);
       col.set(g.attributes.color.array, at * 3);
+      if (g.attributes.uv) tex.set(g.attributes.uv.array, at * 2);
       at += g.attributes.position.count;
       g.dispose();
     }
@@ -159,9 +158,10 @@ export function createPlaces({ places, sun = [0, 1, 0], small = false, rand = rn
     solid.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     solid.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     solid.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    solid.setAttribute('uv', new THREE.BufferAttribute(tex, 2));
   } else solid = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
   solid.computeBoundingSphere();
-  const solidMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.2, flatShading: true });
+  const solidMat = grain(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0.2 }), 'metal', { tier: small ? 'low' : 'high' });
   const mesh = new THREE.Mesh(solid, solidMat);
   mesh.name = 'places-solid';
   group.add(mesh);

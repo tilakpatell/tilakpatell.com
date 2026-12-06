@@ -16,6 +16,7 @@
 
 import * as THREE from 'three';
 import { pool } from '../../../lib/three/pool';
+import { grain, lumpy } from '../../../lib/three/grain';
 import { groundMaterial as shadeGround } from '../../../lib/three/groundLook';
 import { SKIRT, CLUTTER_KINDS, SOLID } from '../../../lib/land/flight/leafMesh';
 import { MAX_DEPTH } from '../../../lib/land/flight/quadtree';
@@ -52,20 +53,21 @@ function groundMaterial(spec, tier) {
 function clutterGeometry(kind) {
   // a tree: a bare trunk and a crown, 80 m (Endor's redwoods; scaled down, an orchard's)
   if (kind === 'trunk') {
-    const trunk = new THREE.CylinderGeometry(1.6, 2.6, 60, 6);
+    const trunk = new THREE.CylinderGeometry(1.6, 2.6, 60, 12);
     trunk.translate(0, 30, 0);
-    const crown = new THREE.ConeGeometry(9, 30, 6);
+    const crown = new THREE.ConeGeometry(9, 30, 12);
     crown.translate(0, 64, 0);
     return merge([trunk, crown]);
   }
   // a hive: a lumpy tapering tower, 60 m (Geonosis's)
   if (kind === 'hive') {
-    const g = new THREE.CylinderGeometry(3, 9, 60, 7, 4);
+    const g = new THREE.CylinderGeometry(3, 9, 60, 12, 4);
     g.translate(0, 30, 0);
     return g;
   }
   // a crystal: a long octahedron, 20 m, leaning (Cybertron's Manganese forests)
   if (kind === 'crystal') {
+    // faceted: a crystal, its planes are its shape
     const g = new THREE.OctahedronGeometry(4, 0);
     g.scale(0.8, 2.6, 0.8);
     g.rotateZ(0.2);
@@ -100,8 +102,8 @@ function clutterGeometry(kind) {
     return g;
   }
   if (kind === 'rock') {
-    const g = new THREE.IcosahedronGeometry(3, 0);
-    g.scale(1.2, 0.6, 1);
+    // (detail 2: thousands of them in a pool, seen from the air)
+    const g = lumpy(3, { detail: 2, seed: 5, amount: 0.28, squash: [1.2, 0.6, 1] });
     g.translate(0, 0.6, 0);
     return g;
   }
@@ -292,7 +294,8 @@ function three(scene, spec, tier, palette, kitsOf) {
   const cap = (kind) => (tier === 'low' ? CAP[kind] / 2 : CAP[kind]);
   const pools = CLUTTER_KINDS.map((kind) => {
     if (!named.has(kind)) return null;
-    const material = SOLID[kind] ? city : new THREE.MeshLambertMaterial({ color: colours[kind], flatShading: true });
+    const material = SOLID[kind] ? city : new THREE.MeshLambertMaterial({ color: colours[kind] });
+    if (kind === 'rock') grain(material, 'stone', { tier });
     const p = counted(pool(clutterGeometry(kind), material, cap(kind), `flight-${kind}`));
     p.mesh.castShadow = p.mesh.receiveShadow = false;
     root.add(p.mesh);
