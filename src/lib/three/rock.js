@@ -18,7 +18,8 @@
 //   stronger, each sized to read where a pilot parks, ten to thirty units off (ROCK_STONE)
 //   (`scale`: how many pits across a rock a unit wide, times four)
 // ROCK_RELIEF: { value: 1 }, every rock's relief at once (the pace's step 3
-//   sets it to 0: the light on the pits goes flat, their colour stays; no shader is made again)
+//   sets it to 0: the light on the pits goes flat, and the cracks and grit with their noise, the
+//   pits' colour stays; no shader is made again)
 // rockHook(material, { tier, scale }) → the material: the same pits
 //   on a rock material of your own, after any hook already on it (deep
 //   space's tumbling streams)
@@ -171,8 +172,9 @@ export function rockHook(mat, { tier = 'high', scale = 1, stone = false } = {}) 
         diffuseColor.rgb *= 1.0 - 0.45 * rockPit * (0.4 + 0.6 * rockShow);
         // finer still, each only once it's a couple of pixels on the screen:
         // cracks (where a finer noise crosses nought: thin dark lines) and grit
-        float rockFine = smoothstep(0.6, 0.2, rockPx * 3.1);
-        float rockGrain = smoothstep(0.6, 0.2, rockPx * 8.3);
+        // (the cracks and grit go at the pace's step 3, and their two noises a pixel with them: the pits' colour stays)
+        float rockFine = smoothstep(0.6, 0.2, rockPx * 3.1) * uRockRelief;
+        float rockGrain = smoothstep(0.6, 0.2, rockPx * 8.3) * uRockRelief;
         float rockN1 = rockFine > 0.0 ? noise(vRockObj * uRockScale * 3.1 + 23.0) : 0.5;
         // (a crack only in patches, never a net over the whole rock; drawn at
         // least a pixel wide by its own slope on the screen, and fainter as
