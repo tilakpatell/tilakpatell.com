@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { RiSkipForwardLine } from 'react-icons/ri';
 import { CLIP, embedFor } from './hero';
 import { PLAYERS, faultOf, newsOf, onYouTube } from './watch';
+import { nameOf } from './names';
 
 // The real entry: the birthday video's 2:30 to 3:55, the night he came in,
 // played out loud over the party's slow motion between the boom and the
@@ -111,7 +112,7 @@ export default function HeroReel({ origin, onDone, onSkip }) {
             key={turn}
             ref={frame}
             src={embedFor(CLIP.id, { origin, start: CLIP.start, end: CLIP.end, player: PLAYERS[turn] })}
-            title="The hero’s entry at Eepsitha and Eekansh’s 16th, 2:30 to 3:55"
+            title={`The hero’s entry at ${nameOf('birthdayShort')}, 2:30 to 3:55`}
             allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
             allowFullScreen
             referrerPolicy="strict-origin-when-cross-origin"

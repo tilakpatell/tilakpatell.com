@@ -25,7 +25,7 @@
       "ATMO": "",
       "SKIN": ""
     },
-    "fragment": "6d2643b8442996b38a05ff2e61eb322a77de527d",
+    "fragment": "50fedc91a5ad16f74480bb85c1891daa4aff06e8",
     "uniforms": "uAtmo uAtmoP uBump uCenter uCloud uCloudCol uDir uMaxOct uNearOct uP0 uP1 uPal uR uRot uSeed uSkinC uSkinClouds uSkinColor uSkinK uSkinMix uSkinNormal uSunCol uSunDir uSunset uTime"
   },
   "a forest planet": {
