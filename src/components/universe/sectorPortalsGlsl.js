@@ -112,7 +112,8 @@ void main() {
   c = mix(c, rf_paint(RF_CORE) * 1.3, fleck);
 
   // and a ring of light runs out from the eye with whatever came out, over the lip and off through the glow
-  float shock = exp(-pow((d - uBurp * 1.7) * 13.0, 2.0)) * (1.0 - uBurp);
+  float sd = (d - uBurp * 1.7) * 13.0; // (squared by a product: GLSL's pow of a negative is undefined)
+  float shock = exp(-sd * sd) * (1.0 - uBurp);
   c = mix(c, rf_paint(RF_CORE) * 1.7, shock * 0.85);
 
   // the lip itself: a pale band, a hot line on its very edge, a dark one outside to cut it from the glow

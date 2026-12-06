@@ -77,7 +77,7 @@
 import { intercept, nose, sweptHit } from './targeting';
 import { grazeHit, segmentHit } from '../../lib/combat/hulls';
 import { hunterPose } from '../../lib/combat/pose';
-import { grazeRadius, knock, shotRadius } from '../../lib/combat/contact';
+import { grazeRadius, knock, shotRadius, touchAt } from '../../lib/combat/contact';
 import { zoneHit } from '../../lib/combat/zones';
 import { factionsOf, kindsOf, namesOf } from './sides';
 import { PACE } from './ship';
@@ -1257,9 +1257,14 @@ export function createHunt({ rand = Math.random, factions = FACTIONS, kinds: KIN
           continue;
         }
         // (a ghost isn't there to hit: the laser flies on past)
-        if (ship && !ship.ghost && m.at === 'you' && sweptHit(aim, m, youPrev, you, m.r ?? SHIP_R) !== null) {
+        const struck = ship && !ship.ghost && m.at === 'you' ? sweptHit(aim, m, youPrev, you, m.r ?? SHIP_R) : null;
+        if (struck !== null) {
           m.on = false;
-          const e = { type: 'laser', damage: m.damage ?? LASER.damage, from: { x: m.x, y: m.y, z: m.z }, bomb: m.bomb, by: m.by };
+          // (where it first met you: its frame's end is mostly past your middle at a bolt's
+          // speed, and the scene marks the plating nearest the point it's told, the far side)
+          const k = touchAt(aim, m, youPrev, you, m.r ?? SHIP_R) ?? struck;
+          const from = { x: aim.x + (m.x - aim.x) * k, y: aim.y + (m.y - aim.y) * k, z: aim.z + (m.z - aim.z) * k };
+          const e = { type: 'laser', damage: m.damage ?? LASER.damage, from, bomb: m.bomb, by: m.by };
           if (m.missile) e.missile = true;
           if (m.ion) e.ion = true;
           events.push(e);

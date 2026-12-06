@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { segmentHit } from '../../lib/combat/hulls';
+import { createFleet } from './glbFleet';
 import { HULL_TRIS, createHitHulls } from './hitHulls';
 
 const I = new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
@@ -204,5 +205,25 @@ describe('the map’s hit shapes', () => {
     expect(hulls.get('dart')).toBeNull(); // (not in the frame that asked)
     s.run();
     expect(hulls.get('dart').rays.count).toBeGreaterThan(0);
+  });
+
+  it('measures a built one the fleet still hides while its shaders are made, and leaves it hidden', () => {
+    // (the real fleet: a kind that is only ever built, its shaders never done, none made ahead)
+    const box = () => {
+      const group = new THREE.Group();
+      group.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 1), new THREE.MeshStandardMaterial()));
+      return { group, size: { x: 0.2, y: 0.1, z: 1 }, update() {}, dispose() {} };
+    };
+    const fleet = createFleet({ glb: {}, build: box, prepare: () => new Promise(() => {}) });
+    const s = slices();
+    const hulls = createHitHulls({ fleet, idle: s.idle });
+    hulls.want(['shuttle']);
+    s.run();
+    const hull = hulls.get('shuttle');
+    expect(hull).not.toBeNull();
+    expect(hull.rays.count).toBeGreaterThan(0);
+    // (and still out of sight, as the fleet left it: it shows once its shaders are made)
+    const stocked = fleet.make('shuttle');
+    expect(stocked.group.children[0].visible).toBe(false);
   });
 });

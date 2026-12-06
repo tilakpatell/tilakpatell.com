@@ -74,4 +74,22 @@ describe('crashNodes, the twin of crash', () => {
       crash.dispose();
     }
   });
+
+  it('opens a wider portal and ring for a bigger hyperdrive, as crash does', () => {
+    const scales = (C, kind, size) => {
+      const parent = new THREE.Group();
+      const crash = C.createCrash(parent);
+      crash.arrive({ point: new THREE.Vector3(), kind, size });
+      crash.update(0.2, new THREE.PerspectiveCamera());
+      const out = parent.children.filter((o) => o.visible).map((o) => o.scale.x);
+      crash.dispose();
+      return out;
+    };
+    for (const kind of ['cruiser', 'xwing']) {
+      const one = scales(glsl, kind, 1);
+      expect(scales(glsl, kind, 2)).not.toEqual(one);
+      expect(scales(nodes, kind, 2)).toEqual(scales(glsl, kind, 2));
+      expect(scales(nodes, kind, 1)).toEqual(one);
+    }
+  });
 });

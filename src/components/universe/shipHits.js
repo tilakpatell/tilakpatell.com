@@ -27,8 +27,8 @@
 // hit: { body, k, at, place, touch, normal, into, outcome, push } — `at` where you
 //   met on your way, `place` where the other was then, `touch` where your
 //   ship goes to be just touching it where it is now, `normal` the unit way
-//   from it toward you, `into` the closing speed (from the velocities, never the
-//   way over dt), `outcome` the law's contact(into, size), a friend's
+//   from it toward you, `into` the closing speed (from the velocities, your
+//   slide's with your nose's, flightPath.js's flightVelocity; never the way over dt), `outcome` the law's contact(into, size), a friend's
 //   always a glance; `push` the knock for the other ship, away from you.
 //
 // Only bodies within reach of where you are now are tested (the longest
@@ -45,7 +45,7 @@
 
 import { CONTACT, bodyRadius, closingSpeed, contact, shove, touchAt } from '../../lib/combat/contact';
 import { hullContact, probeSphere } from '../../lib/combat/hulls';
-import { shipVelocity } from './hunterRules';
+import { flightVelocity } from './flightPath';
 import { SHIP } from './ship';
 
 const KEEP = 64; // ships remembered before the old ones are let go
@@ -133,7 +133,7 @@ export function createShipHits({ sources = [], cool = CONTACT.cool, radius = SHI
       nz = 0;
     }
     const normal = { x: nx, y: ny, z: nz };
-    shipVelocity(after, vYou);
+    flightVelocity(after, vYou); // (the slide with the nose's way: a slide into a ship closes on it as on a planet, handling.js's glanceShip)
     const vThem = best.vel ?? (best.prev && dt > 0
       ? { x: (best.at.x - best.prev.x) / dt, y: (best.at.y - best.prev.y) / dt, z: (best.at.z - best.prev.z) / dt }
       : { x: 0, y: 0, z: 0 });
