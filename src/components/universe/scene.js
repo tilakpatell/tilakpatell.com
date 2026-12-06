@@ -145,7 +145,7 @@ import { DEAL, cacheYield, dealAt } from './market/events';
 import { regenOf, wearAfter } from './ships/repairs';
 import { dockFee, holdWorth, payout } from './market/sinks';
 import { EXPLORE, FOOT_WORDS, HOLD, MARKET, SHIP_NAMES, SIGNS, THINGS } from './words';
-import { GOODS } from './market/goods';
+import { GOODS, goodName } from './market/goods';
 import { sweep as scanSweep } from './explore/scan';
 import { PATROL, inspect, labEvery, labStep, patrolScan, portalReady, r2Patch, rangeOf } from './signatures';
 import { dropPod, nearPod, recoverInto } from './signatures/pod';
@@ -670,7 +670,7 @@ export async function create(canvas, ctx) {
     if (!r) return;
     hold.lots.splice(0, hold.lots.length, ...r.lots);
     props.market.changed();
-    state.note = { text: SIGNS.lab(GOODS[r.out].name), until: wall() + 2.5 };
+    state.note = { text: SIGNS.lab(goodName(r.out, 1)), until: wall() + 2.5 };
   };
   const tradeOf = (stationId) => {
     const cube = parseSpaceId(stationId);
@@ -818,7 +818,7 @@ export async function create(canvas, ctx) {
     const got = cacheYield({ id: key, area, d: area.d })
       .map((g) => ({ ...g, n: hold.add(g.good, g.n, { sector: cube, pocket: null }) }))
       .filter((g) => g.n > 0);
-    return got.length ? HOLD.stowed(got.map((g) => `${g.n} ${GOODS[g.good].name.toLowerCase()}`).join(', ')) : HOLD.full;
+    return got.length ? HOLD.stowed(got.map((g) => `${g.n} ${goodName(g.good, g.n).toLowerCase()}`).join(', ')) : HOLD.full;
   };
   // a trader's hail (events/playSignals.js): the station it points you to pays well for one good a while
   const dealHere = (st) => {
