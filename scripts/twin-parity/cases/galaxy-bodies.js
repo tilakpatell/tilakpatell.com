@@ -66,10 +66,13 @@ const AHEAD = [0.2, 0.985, -0.25];
 // a generated rock world's own face from orbit, every term on, and a settled world's towns on its
 // night side (lib/space/planetLook.js's, on the moon and lush families: 0 and off on every canon look)
 const FACE = { ...BO.LOOKS['moon-grey'], name: 'a rock world', p: { ...BO.LOOKS['moon-grey'].p, size: 0.6, rays: 1, bands: 0.6, tint: 0.8, albedo: 0.8 } };
+// a generated giant's own: a chain of five ovals, its pole's hexagon and its bands' widest wander (pack 915)
+const GIANT = { ...BO.LOOKS.yavin, name: 'a giant', p: { ...BO.LOOKS.yavin.p, pack: 5 + 10 + 900 } };
 const LIT = { ...BO.LOOKS.kashyyyk, name: 'a settled world', flags: [...(BO.LOOKS.kashyyyk.flags ?? []), 'LIGHTS'] };
 
 export default {
   'galaxy-bodies:rock-face': pair({ look: FACE, eye: ORBIT }),
+  'galaxy-bodies:giant-face': pair({ look: GIANT, eye: [0.4, 1.6, 2.4] }),
   'galaxy-bodies:settled-night': pair({ look: LIT, eye: [-1.2, -0.9, 2.2], spin: 2.4 }),
   'galaxy-bodies:tatooine-orbit': pair({ look: 'tatooine', eye: ORBIT }),
   'galaxy-bodies:tatooine-low': pair({ look: 'tatooine', eye: LOW, at: AHEAD }),

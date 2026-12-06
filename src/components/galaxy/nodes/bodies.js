@@ -52,7 +52,8 @@ export const FAMILIES = {
   lush: { slots: ['deep', 'shallow', 'forest', 'grass', 'rock', 'snow', 'beach', 'murk'], params: ['sea', 'forest', 'mountains', 'caps', 'islands', 'swamp', 'rivers', 'scale'] },
   city: { slots: ['steel', 'brown', 'dark', 'plaza', 'warm', 'white'], params: ['lights', 'grid', 'districts', 'plazas'] },
   lava: { slots: ['crust', 'ash', 'hot', 'lava', 'ember'], params: ['rivers', 'lakes', 'glow', 'pulse'] },
-  gas: { slots: ['band1', 'band2', 'band3', 'band4', 'band5', 'storm'], params: ['bands', 'turb', 'flow', 'fine', 'stormSize', 'stormLat', 'stormLon'] },
+  // (pack: a generated giant's ovals, pole hexagon and bands' wander, lib/space/planetLook.js; 0 on every canon giant)
+  gas: { slots: ['band1', 'band2', 'band3', 'band4', 'band5', 'storm'], params: ['bands', 'turb', 'flow', 'fine', 'stormSize', 'stormLat', 'stormLon', 'pack'] },
   // (size, rays, bands, tint, albedo: a generated world's own face, lib/space/planetLook.js; 0 on every canon moon)
   moon: { slots: ['base', 'dark', 'bright', 'crack'], params: ['craters', 'maria', 'cracks', 'size', 'rays', 'bands', 'tint', 'albedo'] },
 };
