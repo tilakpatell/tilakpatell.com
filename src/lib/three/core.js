@@ -11,11 +11,13 @@
 // colour (a stain stays a stain), and its normal map adds relief.
 //
 //   CORE, coreOf(role)       the kit: { metres, mean, … } per role
-//   coreFiles(role, { xl, base, index })  its files: the 1K set, or the 8192
-//                            set at ultra where it's made; from another set's
+//   coreFiles(role, { xl, small, base, index })  its files: the 1K set, or the
+//                            8192 set at ultra where it's made, or the -sm
+//                            set (512) where it's made and `small` is asked
+//                            for (the lowest tier); from another set's
 //                            folder and index where asked (the Star Wars
 //                            worlds' game maps: ./scans.js)
-//   loadCore(role, { xl, base, index })   its textures, loaded once for the page
+//   loadCore(role, { xl, small, base, index })   its textures, loaded once for the page
 //   wear(material, scan, { metres, strength, normal, mean })
 //   dress(materials, roles, { strength, normal, keep, load }) → how many it dressed
 //     a world's named materials ({ stone: mat, … }) onto roles
@@ -38,21 +40,25 @@ const BASE = '/cc0/galaxy';
 
 // A scan's files: its 1K WebPs, or with `xl` (ultra's, asked for only
 // there) its 8192 colour and normal maps where scripts/galaxy-textures.mjs
-// --ultra has made them (the index's `xl`: 'ktx2' or 'webp'); the 1K set
-// where it hasn't. The ARM map stays the small one.
-export function coreFiles(role, { xl = false, index = SCANS, base = BASE } = {}) {
+// --ultra has made them (the index's `xl`: 'ktx2' or 'webp'), or with
+// `small` (the lowest tier's) its 512 colour and normal maps where they've
+// been made (the index's `sm`); the 1K set where neither has. The ARM map
+// stays the 1K one.
+export function coreFiles(role, { xl = false, small = false, index = SCANS, base = BASE } = {}) {
   const big = xl ? index[role]?.xl : null;
-  const file = (name) => (big ? `${base}/${role}/${name}-xl.${big}` : `${base}/${role}/${name}.webp`);
+  const little = !big && small && index[role]?.sm;
+  const file = (name) => (big ? `${base}/${role}/${name}-xl.${big}` : little ? `${base}/${role}/${name}-sm.webp` : `${base}/${role}/${name}.webp`);
   return { color: file('color'), normal: file('normal'), arm: index[role]?.arm ? `${base}/${role}/arm.webp` : null };
 }
 
 // The scans, each loaded once for the page (every world shares them; a new
 // renderer uploads them again by itself): role → a promise of { map,
 // normalMap, arm }, or of null where they can't be had. With `xl` (ultra),
-// the 8192 set where there is one, the 1K set if it won't load.
+// the 8192 set where there is one, and with `small` the -sm set; the 1K set
+// if either won't load.
 const loaded = new Map();
-export function loadCore(role, { xl = false, base = BASE, index = SCANS } = {}) {
-  const files = coreFiles(role, { xl, base, index });
+export function loadCore(role, { xl = false, small = false, base = BASE, index = SCANS } = {}) {
+  const files = coreFiles(role, { xl, small, base, index });
   const key = files.color;
   if (!loaded.has(key)) {
     const loader = new THREE.TextureLoader();
@@ -63,12 +69,13 @@ export function loadCore(role, { xl = false, base = BASE, index = SCANS } = {}) 
         if (srgb) t.colorSpace = THREE.SRGBColorSpace;
         return t;
       });
-    const small = xl && key !== coreFiles(role, { base, index }).color ? () => loadCore(role, { base, index }) : () => null;
+    // (a set that won't load, the 8192 or the -sm, falls back to the 1K set)
+    const fallback = key !== coreFiles(role, { base, index }).color ? () => loadCore(role, { base, index }) : () => null;
     loaded.set(
       key,
       Promise.all([get(files.color, true), get(files.normal, false), files.arm ? get(files.arm, false) : null])
         .then(([map, normalMap, arm]) => ({ map, normalMap, arm }))
-        .catch(small),
+        .catch(fallback),
     );
   }
   return loaded.get(key);
