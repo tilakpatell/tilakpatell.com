@@ -12,10 +12,45 @@
 // Jesse): mine() reads the one kept here, make() draws the one it's given.
 // A fig is the universe's: { model (in the map's units, facing +z), bones,
 //   update(dt, move, motion), after?, loco?, dispose }.
+//
+// Past the ship's two there's a third: yourself (YOU), one of the site's own
+// people (lib/three/folk.js) in the look you've chosen ({ body, shirt, legs }
+// by ids, kept as LOOK_KEY and sent as it is; a friend's is read by folk's
+// readLook, so only its ids are believed). WHO_KEY says which: 0, 1, or 2
+// for yourself. nextWho(mine) → what WHO_KEY is to be for the next one along.
 
+import * as THREE from 'three';
 import { local } from '../../lib/hooks';
+import { FOLK, createPerson, readLook } from '../../lib/three/folk';
+import { METRE } from '../universe/shared/foot';
 
-export const WHO_KEY = 'tp-dickansh-who'; // which of the ship's two you walk as: 0 or 1
+export const WHO_KEY = 'tp-dickansh-who'; // which of the ship's two you walk as: 0 or 1, or 2: yourself
+export const LOOK_KEY = 'tp-dickansh-look'; // how you look as yourself
+export const YOU = { id: 'you', name: 'Yourself' };
+export const FIRST_LOOK = { body: 'man', shirt: 'red', legs: 'navy' };
+export const myLook = () => readLook(local.get(LOOK_KEY)) ?? FIRST_LOOK;
+export const nextWho = (mine) => {
+  const k = (mine.index + 1) % mine.party.length;
+  return mine.party[k].id === YOU.id ? 2 : k;
+};
+
+// one of the site's people, as the universe's figures are: in the map's
+// units, facing +z, a walk and a run from how fast it goes
+async function personFigure(look) {
+  const p = createPerson({ who: look.body, look, seed: 5 });
+  if (!(await p.ready)) {
+    p.dispose();
+    return null;
+  }
+  const model = new THREE.Group();
+  model.scale.setScalar(METRE);
+  model.add(p.group);
+  return {
+    model,
+    update: (dt, move, motion) => p.update(dt, Math.abs(motion?.speed ?? 0) / METRE),
+    dispose: () => p.dispose(),
+  };
+}
 const LOOK_MAX = 800; // characters of a look off the wire: more is no look
 
 // a friend's look as it came: an object small enough to be one, or none
@@ -40,12 +75,21 @@ export function createCrew({ load = () => import('../universe/shared/cast') } = 
       const f = await face();
       const kind = f.parseShip(local.get(f.SHIP_KEY)) ?? 'falcon';
       const party = f.PARTY[kind] ?? f.PARTY.falcon;
-      const index = local.get(WHO_KEY, 0) === 1 && party[1] ? 1 : 0;
+      const list = [...party.map((s) => ({ id: s.id, name: s.name })), YOU];
+      const kept = local.get(WHO_KEY, 0);
+      if (kept === 2) return { party: list, index: list.length - 1, id: YOU.id, look: myLook() };
+      const index = kept === 1 && party[1] ? 1 : 0;
       const spec = party[index];
       // (the look kept in this browser for one the wardrobe dresses: the cruiser's two and the RV's)
-      return { party: party.map((s) => ({ id: s.id, name: s.name })), index, id: spec.id, look: f.lookFor(wearer(spec), null) };
+      return { party: list, index, id: spec.id, look: f.lookFor(wearer(spec), null) };
     },
     async make(id, look = null) {
+      if (id === YOU.id) {
+        const wear = readLook(look) ?? FIRST_LOOK;
+        const fig = await personFigure(wear).catch(() => null);
+        if (fig) return { fig, spec: { id: YOU.id, name: YOU.name, tall: FOLK[wear.body].h } };
+        // (and if the person won't load, the universe's Han, as for anyone it doesn't know)
+      }
       const f = await face();
       // (someone the universe doesn't know: Han, as its own landing stands one in)
       const spec = specOf(f, id) ?? f.PARTY.falcon[1];

@@ -10,7 +10,7 @@
 //   node scripts/materials-check.mjs [--url http://127.0.0.1:5173] [--out lab/materials] [--chromium /path] [--before]
 //
 // It starts the dev server unless --url names one, opens /universe flying the
-// RV at a desktop's size and a phone's, puts a mixed hold aboard (raw, salvage,
+// RV at a desktop's size and a tablet's, puts a mixed hold aboard (raw, salvage,
 // refined, a hull patch, a hauled specialty, a pure rare, contraband) and a worn
 // hull, and checks: the Cargo tab draws a card a good with its icon and its
 // story; its patch takes the wear down; docked at the Core's exchange, the
@@ -121,7 +121,7 @@ const check = (ok, what) => (ok ? pass(what) : BEFORE ? console.log(`--   ${what
 
 const SIZES = [
   { name: 'desktop', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
-  { name: 'phone', viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  { name: 'tablet', viewport: { width: 744, height: 1133 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
 ];
 
 try {
@@ -132,7 +132,7 @@ try {
       localStorage.setItem('tp-start', '"universe"');
       localStorage.setItem('tp-quality', 'low');
       localStorage.setItem('tp-universe-ship', '"rv"');
-      localStorage.setItem('tp-worlds', '"load"'); // (a phone's 3D on, as home-check.mjs has it)
+      localStorage.setItem('tp-worlds', '"load"');
       localStorage.setItem('tp-software', '"on"'); // (past the GPU gate: a software GL is the point here)
       sessionStorage.setItem('tp-galaxy-intro', '1'); // (the galaxy's opening crawl seen)
       window.__tpKeepFrames = true;
@@ -141,7 +141,7 @@ try {
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e.message ?? e)));
-    await page.goto(`${base}/?quality=low&universe=on#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+    await page.goto(`${base}/?quality=low#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
     await page.waitForFunction(() => window.__universeDebug?.state?.model && window.__universeDebug.market?.(), null, { timeout: 900000, polling: 250 });
     await until(page, () => Boolean(window.__universeDebug.economy), null, 60000);
     await page.evaluate(() => {
@@ -222,8 +222,8 @@ try {
     // docked at the Core's exchange: its Market tab, and its works
     await page.evaluate(() => window.__universeDebug.travel('home'));
     const market = page.locator('.universe-market');
-    // (on a phone the place's panel is tucked behind its chip: shown once the ship's there)
-    // (a phone's software GL flies slower: the waits are long, and what's waited for says when it's there)
+    // (on a tablet the place's panel is tucked behind its chip: shown once the ship's there)
+    // (a tablet's software GL flies slower: the waits are long, and what's waited for says when it's there)
     const home = await until(page, () => window.__universeDebug.state.at === 'home', null, 300000);
     const show = page.getByRole('button', { name: /Show the panel/ });
     if (size.isMobile && (await show.waitFor({ timeout: 60000 }).then(() => true, () => false))) await show.click();
@@ -286,7 +286,7 @@ try {
       // (the hold saved, then the galaxy loaded afresh: the map's scene let go of, as a visitor's jump there does)
       await page.evaluate(() => window.__universeDebug.market().flush());
       await page.waitForTimeout(1500);
-      await page.goto(`${base}/?quality=low&universe=on#/galaxy/tatooine`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+      await page.goto(`${base}/?quality=low#/galaxy/tatooine`, { waitUntil: 'domcontentloaded', timeout: 180000 });
       const ready = await until(page, () => window.__galaxyDebug?.state?.ship && window.__galaxyDebug.state.space?.goals, null, 600000);
       check(ready, `${size.name}: the galaxy's Tatooine is up`);
       if (ready) {

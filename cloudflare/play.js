@@ -10,7 +10,8 @@
 // page still use the current roots and revalidate. Previously published roots are explicitly retained by adoption,
 // and a pre-uploaded build is explicitly staged (play.json's retainedBuilds / stagedBuilds): each is opened by its
 // exact name, its page noindex and no-store; any other bucket build is never discovered or served. The page itself is served with the site's
-// way back added (playReturn.js), under an ETag of its object's and the script's, so a new script is a new page.
+// screen check (playEntry.js). Eligible devices fetch the original HTML as text with the site's way back added
+// (playReturn.js), under an ETag of its object and the script.
 //
 //   playRoute(pathname, config) → { key, root, path } | null   (null: not the play site's, the site's files answer)
 //   servePlay(request, env, config, manifests, ctx?, cache?) → Promise<Response | null>
@@ -26,6 +27,7 @@
 // the answer is a plain 503, isolated, never Cloudflare's own HTML error page, which the engine would read as data.
 
 import { FILES, WORKER_SOURCE } from './engineCache.js';
+import { PLAY_ENTRY } from './playEntry.js';
 import { RETURN_VERSION, withReturn } from './playReturn.js';
 
 export const ENGINE = '/battlefront/engine/';
@@ -244,6 +246,12 @@ export function buildUiData(route, url, config) {
 
 async function answerBuild(request, url, route, env, config, manifests, ctx, cache) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405, headers: { ...ISOLATED, allow: 'GET, HEAD' } });
+  const page = route.root === 'site' && route.path === 'index.html';
+  if (page && request.headers.get('accept') !== 'text/plain') {
+    return new Response(request.method === 'HEAD' ? null : PLAY_ENTRY, {
+      headers: { ...ISOLATED, 'content-type': contentType('index.html'), 'cache-control': 'no-store', 'referrer-policy': 'same-origin', vary: 'Accept' },
+    });
+  }
   const uiData = buildUiData(route, url, config);
   const immutable = (route.root === 'site' && url.pathname.startsWith(ENGINE) && route.path !== 'index.html') || uiData;
   const whole = !request.headers.has('range');
@@ -330,7 +338,6 @@ async function answerBuild(request, url, route, env, config, manifests, ctx, cac
     if (plain) return plain;
   }
   if (route.root === 'site' && !(await listed(env, config, manifests)).has(route.path)) return isolatedNotFound();
-  const page = route.root === 'site' && route.path === 'index.html';
   // (the page whole, and its precondition the Worker's: its ETag isn't the object's)
   let object;
   try {
@@ -354,7 +361,10 @@ async function answerBuild(request, url, route, env, config, manifests, ctx, cac
   if (page) {
     // Absolute-root requests from the document and its modules must retain the same-origin build path.
     headers.set('referrer-policy', 'same-origin');
-    const etag = `"${String(object.httpEtag).replace(/^W\/|"/g, '')}-${RETURN_VERSION}"`;
+    headers.set('content-type', 'text/plain; charset=utf-8');
+    headers.set('x-content-type-options', 'nosniff');
+    headers.set('vary', 'Accept');
+    const etag = `"source-${String(object.httpEtag).replace(/^W\/|"/g, '')}-${RETURN_VERSION}"`;
     headers.set('etag', etag);
     headers.delete('accept-ranges');
     if (request.headers.get('if-none-match') === etag) return new Response(null, { status: 304, headers });

@@ -3,7 +3,7 @@
 // layers, eras and films, Tab, the key and the side panel's wheel, the hover card, sharpness, the M key, the jump. See the
 // runner's header for the list.
 import { cursorFor, doubleClickElsewhere, escapeOrder, findList, fitButton, pickedMarks, strokesKeepWeight } from './controls.mjs';
-import { PHONE_GRAZE, check, dotsCheck, easedNames, edgeEnergy, hasMap, headerAndFilms, J, namesProblems, open, out, overlayProblems, settle, smallText, still } from './lib.mjs';
+import { NARROW_GRAZE, check, dotsCheck, easedNames, edgeEnergy, hasMap, headerAndFilms, J, namesProblems, open, out, overlayProblems, settle, smallText, still } from './lib.mjs';
 
 export const suite = async (viewport, { full = true } = {}) => {
   const size = `${viewport.width}x${viewport.height}`;
@@ -17,7 +17,7 @@ export const suite = async (viewport, { full = true } = {}) => {
   const names = async (when, all = false) => {
     const r = await namesProblems(page);
     // (every film world's name; a charted world's only where it has room, labelPlace.js's optional, so those are counted, not held,
-    // and the 2017 game's worlds' (data-game: Sullust, Pillio, Vardos, Fondor) on a phone's whole map, HoloMap.jsx's ROOMY_AT)
+    // and the 2017 game's worlds' (data-game: Sullust, Pillio, Vardos, Fondor) on a narrow map, HoloMap.jsx's ROOMY_AT)
     const v = await J(page, () => {
       const shown = (el) => el.checkVisibility({ visibilityProperty: true });
       const films = [...document.querySelectorAll('.holomap-systems > li:not([data-charted], [data-game]) .holomap-name[data-id]')];
@@ -28,7 +28,7 @@ export const suite = async (viewport, { full = true } = {}) => {
     say(all ? v.filmsShown === v.films : r.n >= 3, `${when}: ${r.n} names on view (the films’ ${v.filmsShown} of ${v.films}, the game’s ${v.gameShown} of ${v.game}, the charted worlds’ ${v.chartedShown} of ${v.charted})`);
     say(r.meets.length === 0, `${when}: no two names meet${r.meets.length ? ` (${r.meets.slice(0, 6).join(', ')})` : ''}`);
     const dots = dotsCheck(r.dots, viewport.width);
-    say(dots.ok, `${when}: no name over another system's dot${viewport.width <= 560 ? ` deeper than ${PHONE_GRAZE} px` : ''}${dots.text}`);
+    say(dots.ok, `${when}: no name over another system's dot${viewport.width <= 560 ? ` deeper than ${NARROW_GRAZE} px` : ''}${dots.text}`);
     say(r.outside.length === 0, `${when}: every name inside the map${r.outside.length ? ` (${r.outside.slice(0, 6).join(', ')})` : ''}`);
     if (all) say(r.under.length === 0, `${when}: no name under the strip, layers, key or zoom buttons${r.under.length ? ` (${r.under.slice(0, 6).join(', ')})` : ''}`);
     else {
@@ -36,14 +36,14 @@ export const suite = async (viewport, { full = true } = {}) => {
       say(tag.length === 0, `${when}: no name under the course's tag${tag.length ? ` (${tag.join(', ')})` : ''}`);
     }
   };
-  const phone = viewport.width <= 560;
+  const narrow = viewport.width <= 560;
 
   // ── the whole map: names apart, nothing under 0.7 rem, the overlays clear ──
   await names('whole', true);
   const meets = await overlayProblems(page);
   say(meets.length === 0, `the strip, layers, key and zoom buttons clear of one another${meets.length ? ` (${meets.join(', ')})` : ''}`);
   await snap('whole');
-  // (with the films' panel open, and on a phone the layers' chip, then the key, so all their text is looked at)
+  // (with the films' panel open, and in a narrow window the layers' chip, then the key, so all their text is looked at)
   const layersChip = page.locator('.holomap-layers-toggle');
   if (await layersChip.isVisible()) await layersChip.click(); // (a press outside the films' panel shuts it: the chip first)
   await page.locator('.holomap-filmpick summary').click();
@@ -84,7 +84,7 @@ export const suite = async (viewport, { full = true } = {}) => {
   await page.keyboard.press('+');
   await settle(page);
   for (let i = 0; i < 2 && (await J(page, () => window.__mc.free().length)) < 4; i++) {
-    await page.keyboard.press('+'); // (till a few systems can be pressed: the strip covers some on a phone)
+    await page.keyboard.press('+'); // (till a few systems can be pressed: the strip covers some in a narrow window)
     await settle(page);
   }
   const pickBefore = await J(page, () => window.__mc.picked());
@@ -296,7 +296,7 @@ export const suite = async (viewport, { full = true } = {}) => {
     document.documentElement.style.overflowY = '';
     document.body.style.minHeight = '';
   });
-  if (phone) {
+  if (narrow) {
     const rects = await J(page, () => {
       const p = document.querySelector('.holomap-legend-panel').getBoundingClientRect();
       const z = document.querySelector('.holomap-zoom').getBoundingClientRect();
@@ -312,7 +312,7 @@ export const suite = async (viewport, { full = true } = {}) => {
   await page.locator('.holomap-legend-toggle').click();
 
   // ── the hover card: right of the dot, left of it when it'd run past the map's edge ──
-  if (full && !phone) {
+  if (full && !narrow) {
     const edge = await J(page, () => {
       const ids = window.__mc.onViewIds().filter((id) => document.elementFromPoint(window.__mc.dot(id).x, window.__mc.dot(id).y)?.closest('.holomap-system'));
       return ids.map((id) => ({ id, ...window.__mc.dot(id) })).sort((s, t) => t.x - s.x)[0];
@@ -339,7 +339,7 @@ export const suite = async (viewport, { full = true } = {}) => {
   }
 
   // ── zoomed in, the stage is as sharp as without will-change ──
-  if (full && !phone) {
+  if (full && !narrow) {
     for (let i = 0; i < 3; i++) {
       await page.keyboard.press('+'); // (from the whole map: 1.5, 2.25, 3.375)
       await settle(page, 300);
@@ -362,7 +362,7 @@ export const suite = async (viewport, { full = true } = {}) => {
   }
 
   // ── M and Escape close it: held or not (the map's comings and goings counted, as an even number of flickers would look the same) ──
-  if (full && !phone) {
+  if (full && !narrow) {
     await J(page, () => {
       window.__flips = [];
       window.__was = Boolean(document.querySelector('.holomap'));

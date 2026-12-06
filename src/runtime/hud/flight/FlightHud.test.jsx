@@ -90,6 +90,11 @@ describe('FlightHud’s thumbs, stick and jump', () => {
     expect(html(<FlightHud hudRef={ref} quiet controls={c} home={{ ...home, wide: 'Home · back to the universe' }} />)).toContain('<span>Home · back to the universe</span>');
     expect(html(<FlightHud hudRef={ref} quiet foot controls={c} home={home} />)).not.toContain('fc-home');
   });
+  it('keeps Switch on foot and leaves the in-flight view change to the menu', () => {
+    expect(html(<FlightHud quiet controls={c} />)).not.toContain('class="universe-view"');
+    expect(html(<FlightHud quiet foot controls={c} />)).toContain('class="universe-view">Switch</button>');
+    expect(html(<FlightHud quiet />)).not.toContain('class="universe-thumbs"');
+  });
   it('holds Fire, Boost and the climbs with HeldButton, in one grid', () => {
     const out = html(<FlightHud hudRef={ref} controls={c} />);
     expect(out.match(/class="universe-thumbs"/g)).toHaveLength(1);
