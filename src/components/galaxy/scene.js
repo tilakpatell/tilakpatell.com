@@ -121,7 +121,7 @@ import { wildsSeen } from './skyBeacons';
 import { allWilds, wildsNear } from './wilds';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
 import { createSpeedFx, rushFrom } from '../../lib/three/speedFx';
-import { T as JUMP_T } from '../hyperspace3d/timeline';
+import { T as JUMP_T, jumpHeld } from '../hyperspace3d/timeline';
 import { DIVE, LAUNCH_KEY, diveAt, planDive } from './travel';
 import { INTERDICTION, createInterdiction, cutAt, dropPoint, holdLifts, inWell, interdictorPlace } from './interdiction';
 import { createInterdictor } from './interdictor';
@@ -585,6 +585,9 @@ export async function create(canvas, ctx) {
   // (homeGate.js's gateSpot), clear of the system's solids and a battle's
   // hulls, its tunnel open toward you. Moved in place: the space, the
   // autopilot and its name read the same solid
+  // coming out by the gate home: it opens and flares once you can see it
+  // (homeGateDraw.js's arrive; reduced motion, a flash and no more)
+  const gateArrive = () => (reduced ? homeGate.flash() : homeGate.arrive());
   function hangGate(a) {
     const gate = state.gate;
     if (!gate || !state.world) return;
@@ -1756,9 +1759,9 @@ export async function create(canvas, ctx) {
         // or, pulled out by the Interdictor's well, a long way short of it
         const stop = arrival(j.to, j.from, Math.random, camera.aspect);
         const a = bitten ? dropPoint(stop) : stop;
-        // (the gate home where you'll see it as you come out, lit as the way in is when a ship comes out of it)
+        // (the gate home where you'll see it as you come out, bursting open as the way in does when a ship comes out of it)
         hangGate(a);
-        homeGate.flash();
+        gateArrive();
         // (no faster than the drive allows where it comes out: near a planet
         // that's under 46, and the ship was braked to a near stop in a
         // fraction of a second while the streaks still played)
@@ -2402,7 +2405,7 @@ export async function create(canvas, ctx) {
       const a = launched ?? arrival(state.sys, null, Math.random, camera.aspect);
       if (!launched) {
         hangGate(a);
-        homeGate.flash();
+        gateArrive();
       }
       state.ship = { ...spawn(null, a), speed: reduced ? 0 : launched ? 30 : 46, pitch: launched ? 0.25 : 0 };
       camQOn = false;
@@ -2520,7 +2523,9 @@ export async function create(canvas, ctx) {
     // (inside a level's area of its own, Kamino's storm, its dome is the sky: the galaxy's hidden)
     state.enclosed = Boolean(war?.enclosed?.(camera.position));
     sky.group.visible = !inTunnel && !state.enclosed;
-    homeGate.update(t, reduced ? 0 : dt, camera, !inTunnel && !state.enclosed);
+    // (seen: the page has the galaxy up, uncovered by its veil, and no jump's tunnel held over it: the gate's arrival waits for it)
+    const seen = props.live !== false && state.shown && !props.frozen && !document.hidden && !jumpHeld();
+    homeGate.update(t, reduced ? 0 : dt, camera, !inTunnel && !state.enclosed, seen);
     if (state.enclosed || areaLook?.on) {
       areaLook ??= createAreaLook({ scene, renderer, post, keys, ambient, url: assetUrl });
       areaLook.apply(state.enclosed ? war.area : null, camera);

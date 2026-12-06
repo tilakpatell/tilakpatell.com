@@ -144,6 +144,7 @@ import { distanceOf } from './market/areas';
 import { harvest } from './market/harvest';
 import { DEAL, cacheYield, dealAt } from './market/events';
 import { regenOf, wearAfter } from './ships/repairs';
+import { applyAid } from './market/aids';
 import { dockFee, holdWorth, payout } from './market/sinks';
 import { EXPLORE, FOOT_WORDS, HOLD, MARKET, SHIP_NAMES, SIGNS, THINGS } from './words';
 import { GOODS, goodName } from './market/goods';
@@ -4065,7 +4066,9 @@ export async function create(canvas, ctx) {
     standing.side(lawAt(state.kind, holderNow)?.id ?? sideOf(state.kind));
     for (const e of standing.tick(dt)) stood(e);
     const live = flying() && !onFoot() && !state.crash && !state.dive && !props.frozen ? state.ship : null;
-    if (hunters) for (const e of hunters.update(dt * powers.mods.slow, t, powers.shipFor(live))) onHunters(e);
+    // (held where they are while the menu's up, frozen: given no ship, a pack takes it as the prey gone and breaks off,
+    // so a fight would end, and its lock with it, at every look at the menu)
+    if (hunters && !props.frozen) for (const e of hunters.update(dt * powers.mods.slow, t, powers.shipFor(live))) onHunters(e);
     powers.frame(dt, live);
     unique.frame(dt);
     if (law) law.step(dt, live, { heat: state.heat });
@@ -6500,6 +6503,21 @@ export async function create(canvas, ctx) {
   const handle = {
     // every shader made (the page waits for it before the first frame)
     ready,
+    // a fight's aid from the hold, the Cargo tab's (market/aids.js's applyAid says whether and what; only that's applied here)
+    useAid(good) {
+      const arm = state.ship ? arms() : null;
+      // (the shields' most is 100 at every tier, as the recharge caps them in the frame: a tier's shields armour and recharge)
+      const r = applyAid(good, { shield: state.shield, shieldMax: 100, ammo: arm?.ammo ?? 0, ammoMax: arm?.ammoMax ?? 0, heavy: Boolean(arm?.ammoMax), onFoot: onFoot(), crashed: Boolean(state.crash), diving: Boolean(state.dive), spooling: Boolean(state.jump), docked: Boolean(state.at && byId(state.at)?.kind === 'core') });
+      if (!r.ok) return r;
+      // (taken from the hold first, so an aid that isn't aboard does nothing; then the hold's gauge said at once: cargo/)
+      if (!props.market?.hold(state.kind, state.core?.hold ?? 0).remove(good, 1).length) return { ok: false, why: 'unknown' };
+      cargo.gauge(flying() && !onFoot() && !state.crash && !state.jump && Boolean(props.market && state.kind));
+      if (Number.isFinite(r.shield)) state.shield = r.shield;
+      if (Number.isFinite(r.ammo)) arm.reload();
+      emit({ type: 'aid', good });
+      ctx.invalidate();
+      return r;
+    },
     // (the canvas is sized already: the runtime's, before it tells the map)
     resize(w, h) {
       size.w = Math.max(1, w);

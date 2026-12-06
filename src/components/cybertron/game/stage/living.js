@@ -9,8 +9,15 @@
 //   flyer(model, { seed }) → (t) → { lift }: a rigged model's bones turned
 //     for its flight (nothing, for a model without them); lift (metres) the
 //     rise and fall each beat gives it, for the caller to add
+//   collapse(model) → { before, after, dispose() }: a rigged model that came
+//     in a hundred pieces drawn in a few. Its skinned meshes of one material
+//     become one mesh, on a skeleton made of every bone and bind they used;
+//     a rigid piece hung on a bone joins them, weighted wholly to it. It
+//     moves on its bones exactly as it did (the test holds every vertex to
+//     where it was).
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { rotateWorld } from '../../../../lib/three/ik';
 import { wingBeat } from '../bodies';
 
@@ -89,5 +96,118 @@ export function flyer(m, { seed = 0 } = {}) {
     // now and then a roar
     if (jaw) rotateWorld(jaw, S, 0.42 * bump((((t + seed * 3) % 13) + 13) % 13 / 1.7));
     return { lift: w.lift * 1.4 };
+  };
+}
+
+// what a merged piece keeps: enough to be lit, textured and skinned
+const KEPT = ['position', 'normal', 'uv', 'skinIndex', 'skinWeight'];
+
+// A geometry's copy with only what's kept, an index, and its skin as plain
+// numbers (a file may hold the weights as normalised bytes), each bone it
+// names renamed by `slot(i)`. `bone`: a rigid piece's, every vertex wholly
+// on that slot.
+function plain(source, slot, bone = -1) {
+  const src = source.attributes;
+  const n = src.position.count;
+  const idx = new Uint16Array(n * 4);
+  const wgt = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    if (bone >= 0) {
+      idx[i * 4] = bone;
+      wgt[i * 4] = 1;
+      continue;
+    }
+    for (let k = 0; k < 4; k++) {
+      const w = src.skinWeight.getComponent(i, k);
+      wgt[i * 4 + k] = w;
+      idx[i * 4 + k] = w > 0 ? slot(src.skinIndex.getComponent(i, k)) : 0;
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  for (const name of ['position', 'normal', 'uv']) if (src[name]) g.setAttribute(name, src[name].clone());
+  g.setAttribute('skinIndex', new THREE.BufferAttribute(idx, 4));
+  g.setAttribute('skinWeight', new THREE.BufferAttribute(wgt, 4));
+  g.setIndex(source.index ? source.index.clone() : Array.from({ length: n }, (_, i) => i));
+  return g;
+}
+
+export function collapse(model) {
+  model.updateMatrixWorld(true);
+  const skinned = [];
+  const rigid = [];
+  model.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || Array.isArray(o.material) || Object.keys(o.geometry?.morphAttributes ?? {}).length) return;
+    (o.isSkinnedMesh ? skinned : rigid).push(o);
+  });
+  const before = skinned.length + rigid.length;
+  if (!skinned.length) return { before, after: before, dispose() {} };
+  // One mesh a material, on a skeleton made for it: every (bone, bind) a
+  // piece used is a slot in it. A file's meshes each bind the same bones
+  // their own way (and a mesh's own bind matrix is folded in), so the same
+  // bone may stand in several slots; a vertex keeps its place and its
+  // weights and is only told its bones' new numbers.
+  const groups = new Map();
+  const groupOf = (o) => {
+    const key = `${o.material.uuid}|${KEPT.filter((a) => a.startsWith('skin') || o.geometry.attributes[a]).join()}`;
+    if (!groups.has(key)) groups.set(key, { material: o.material, parts: [], from: [], bones: [], inverses: [], at: new Map() });
+    return groups.get(key);
+  };
+  const slotIn = (g, bone, inverse) => {
+    const key = `${bone.uuid}|${inverse.elements.map((e) => e.toFixed(5)).join()}`;
+    if (!g.at.has(key)) {
+      g.at.set(key, g.bones.length);
+      g.bones.push(bone);
+      g.inverses.push(inverse);
+    }
+    return g.at.get(key);
+  };
+  for (const s of skinned) {
+    const g = groupOf(s);
+    const seen = new Map();
+    g.parts.push(
+      plain(s.geometry, (i) => {
+        if (!seen.has(i)) seen.set(i, slotIn(g, s.skeleton.bones[i], new THREE.Matrix4().multiplyMatrices(s.skeleton.boneInverses[i], s.bindMatrix)));
+        return seen.get(i);
+      }),
+    );
+    g.from.push(s);
+  }
+  // a rigid piece hung on a bone: wholly on that bone, bound where it hangs
+  for (const r of rigid) {
+    let b = r.parent;
+    while (b && !b.isBone) b = b.parent;
+    if (!b) continue;
+    const g = groupOf(r);
+    g.parts.push(plain(r.geometry, null, slotIn(g, b, new THREE.Matrix4().copy(b.matrixWorld).invert().multiply(r.matrixWorld))));
+    g.from.push(r);
+  }
+  const made = [];
+  let after = before;
+  for (const g of groups.values()) {
+    const geometry = g.parts.length > 1 ? mergeGeometries(g.parts) : null;
+    g.parts.forEach((p) => p.dispose());
+    if (!geometry) continue;
+    const mesh = new THREE.SkinnedMesh(geometry, g.material);
+    mesh.bind(new THREE.Skeleton(g.bones, g.inverses), new THREE.Matrix4());
+    mesh.frustumCulled = false; // (its box is the pose it was bound in)
+    mesh.castShadow = g.from[0].castShadow;
+    mesh.receiveShadow = g.from[0].receiveShadow;
+    model.add(mesh);
+    made.push(geometry, mesh.skeleton);
+    after -= g.parts.length - 1;
+    // the pieces it replaces: gone, or (one that carries others) left in
+    // the tree and out of every camera's sight
+    for (const o of g.from) {
+      if (o.children.length) o.layers.disableAll();
+      else o.parent?.remove(o);
+    }
+  }
+  model.updateMatrixWorld(true);
+  return {
+    before,
+    after,
+    dispose() {
+      for (const x of made) x.dispose();
+    },
   };
 }
