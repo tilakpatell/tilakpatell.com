@@ -89,7 +89,7 @@ export const orbitYear = yearAt;
 export const WORLDS_ORBIT = true;
 export const STATIONS_ORBIT = true;
 
-// Held still, each with its why (a row's `held`): none now. A ring that would not fit is one that crosses its
+// Held still, each with its why (a row's `held`): none now. A ring that would not fit is one that leaves its
 // neighbourhood's own sectors, sweeps something that stands still, or leaves its pocket (worldRings.test.js
 // holds every ring that is flown clear). The stations' row is their switch's.
 const STATION = 'A station keeps its place on the home ring: the owner’s ruling.';

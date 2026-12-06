@@ -37,8 +37,8 @@
 // Why a deep star's planet is found and a world is not: the scene's `at` (ship.js's orbiting) is
 // the hand-made worlds' alone, and a deep star's planet is no place of its own to be at (no card,
 // no market, no arrival). Unfound, a ship parked at one was left where the planet had been, and
-// the planet came back round through it. A wonder going round is found for the same reason: no
-// `at` is a wonder.
+// the planet came back round through it. A wonder going round is found for the same reason: the
+// scene's `at` is never a wonder.
 
 import { POSITIONS, REACH } from './layout';
 import { PARK_GAP } from './ship';
