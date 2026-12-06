@@ -8,7 +8,8 @@
 // section 2. Pure data.
 //
 // The made goods (works.js's workshop) are used, not only sold: a hull patch
-// takes the hull's wear down anywhere. How each good looks and reads, its
+// takes the hull's wear down anywhere, and a tier's parts (plating, coils,
+// boards) go into a ship's Mk III to Mk V. How each good looks and reads, its
 // icon, colour and story: looks.js.
 //
 // GOODS: { [id]: { id, family, name, base (credits a unit), rare?, pure?,
@@ -37,6 +38,10 @@ const LIST = [
   good('fuelcells', 'refined', 'Fuel cells', 48),
   // (made at a station's workshop from refined goods, and used: works.js)
   good('patches', 'made', 'Hull patches', 70),
+  // (a ship's tier parts: a Mk III to Mk V takes some, ships/tiers.js's PART_OF; each worth what went into it)
+  good('plating', 'made', 'Hull plating', 116),
+  good('coils', 'made', 'Drive coils', 136),
+  good('boards', 'made', 'Control boards', 118),
   // (each area's own: areas.js says where)
   good('vibranium', 'specialty', 'Vibranium ore', 120),
   good('energon', 'specialty', 'Energon cubes', 110),

@@ -108,6 +108,14 @@
 .hangar-systems .hangar-note + h3 { margin-top: 1.25rem; } /* (the signature's line, then the core systems: a gap between) */
 .hangar-systems .hangar-lines button:disabled { color: var(--muted); }
 .hangar-systems .hangar-lines button[data-pill='buy'] { border-color: var(--engine, #e8eefc); }
+/* (under a system, what its next tier takes: the parts and rares, each with its icon, how many aboard, where it comes from) */
+.hangar-systems .hangar-lines > li { grid-template-areas: 'key name go' 'key does go' 'key wants wants'; }
+.hangar-wants { grid-area: wants; display: grid; gap: 0.25rem; margin: 0.35rem 0 0; padding: 0; list-style: none; }
+.hangar-lines .hangar-wants li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.45rem; padding: 0; border: 0; border-radius: 0; background: none; color: var(--text); font-size: 0.78rem; }
+.hangar-wants b { font-weight: 600; }
+.hangar-wants li > span { color: var(--muted); }
+.hangar-wants li[data-short] > span:first-of-type { color: var(--hud-warn, #ffb35c); }
+.hangar-wants .hangar-wants-where { flex-basis: 100%; padding-left: calc(18px + 0.45rem); font-size: 0.74rem; }
 /* the unique weapons: the hand's in green, a locked one's name dimmed, its button the way to the skill tree */
 .hangar-unique li[data-line='hand'] .hangar-line-name { color: #c9ff9a; }
 .hangar-unique li[data-open='false'] .hangar-line-name { color: var(--muted); }
@@ -117,6 +125,7 @@
 @media (max-width: 719px) {
   .hangar-lines li { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'key' 'name' 'does' 'go'; }
   .hangar-lines button { justify-self: start; }
+  .hangar-systems .hangar-lines > li { grid-template-areas: 'key' 'name' 'does' 'go' 'wants'; }
 }
 /* the Powers: the crew's two, a card each, the mark in the crew's colour */
 .hangar-powers { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }

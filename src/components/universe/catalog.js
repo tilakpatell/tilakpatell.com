@@ -151,14 +151,17 @@ export function priceOf(keyOrId) {
 // the rares a ship's Mk IV and Mk V need (ships/tiers.js's RARE_OF), with
 // where they're found: the market's goods (lane 2) are named the same
 const RARE_NAME = { exotic: 'exotic matter', voidcrystal: 'void crystal', relics: 'relics', silk: 'nebula silk' };
-export const GOOD_NAME = Object.freeze(
-  Object.fromEntries(
+// and the parts a Mk III to Mk V takes (ships/tiers.js's PART_OF), made at a station's works
+const PART_NAME = { plating: 'hull plating', coils: 'drive coils', boards: 'control boards' };
+export const GOOD_NAME = Object.freeze({
+  ...Object.fromEntries(
     Object.entries(RARE_NAME).flatMap(([id, name]) => [
       [id, `${name} (found 10 or more sectors out)`],
       [`${id}-pure`, `pure ${name} (found 25 or more sectors out)`],
     ]),
   ),
-);
+  ...Object.fromEntries(Object.entries(PART_NAME).map(([id, name]) => [id, `${name} (made at a station’s works)`])),
+});
 
 // what being at each standing level is, as the start of a sentence
 const STANDING_VERB = { trusted: 'be trusted by', hero: 'be a hero to', friend: 'be a friend to', suspect: 'be a suspect to', wanted: 'be wanted by', feared: 'be feared by' };

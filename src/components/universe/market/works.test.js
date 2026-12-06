@@ -5,7 +5,7 @@ import { WEAR, repairCost } from '../ships/repairs';
 import { GOODS } from './goods';
 import { createMarket } from './store';
 import { STATION_TYPES } from './stations';
-import { RECIPES, WORKS, batchesOf, feeOf, runWork, applyPatch, usesOf, worksAt } from './works';
+import { RECIPES, WORKS, applyPatch, batchesOf, feeOf, makerOf, runWork, usesOf, worksAt } from './works';
 
 const setup = (credits = 1000) => {
   const economy = createEconomy();
@@ -56,9 +56,21 @@ describe('a station’s works', () => {
     expect(WEAR.price[5] * WORKS.mends).toBeGreaterThan(cost);
   });
 
+  it('makes a ship’s tier parts worth at base just what goes into them, so making them to sell never pays', () => {
+    for (const id of ['plating', 'coils', 'boards']) {
+      const r = makerOf(id);
+      expect(r, id).toMatchObject({ kind: 'make', out: id });
+      expect(GOODS[id].base, id).toBe(baseIn(r));
+      expect(GOODS[id].base, id).toBeLessThan(baseIn(r) + feeOf(r));
+      expect(Object.keys(r.ins).every((g) => ['alloys', 'fuelcells', 'components'].includes(g)), id).toBe(true);
+    }
+    expect(makerOf('iron')).toBe(null);
+  });
+
   it('says what a good can make', () => {
     expect(usesOf('iron').map((r) => r.out)).toEqual(['alloys']);
-    expect(usesOf('alloys').map((r) => r.out)).toEqual(['patches']);
+    expect(usesOf('alloys').map((r) => r.out)).toEqual(['patches', 'plating', 'boards']);
+    expect(usesOf('fuelcells').map((r) => r.out)).toEqual(['coils']);
     expect(usesOf('kyber')).toEqual([]);
   });
 
