@@ -11,17 +11,20 @@
 //
 // WANTED: { reach } (sectors out the nearest is looked for)
 // wantedOf(good) → { areas: [{ id, name, mul }], types: [{ type, name, mul }] }
-// nearestWant(good, from, { reach, areaAt }) → { id, name, sector, d } | null: the nearest
-//   sector, from { sector, pocket }, whose area wants the good (d: sectors apart, Chebyshev);
-//   none from inside a pocket universe (its space isn't the Expanse's), none past the reach.
-//   areaAt(sector) → { id, name }: areas.js's areaOf by default (the regions in it)
+// nearestWants(from, { reach, areaAt }) → { [good]: { id, name, sector, d } }: for every good an
+//   area wants, the nearest sector, from { sector, pocket }, whose area wants it (d: sectors apart,
+//   Chebyshev), in one look out; none from inside a pocket universe (its space isn't the
+//   Expanse's), none past the reach. areaAt(sector) → { id, name }: areas.js's areaOf by default
+// nearestWant(good, from, opts) → one good's, or null
+// wantsNear(from) → nearestWants(from), worked out once a sector and kept (the last KEEP);
+//   keptWants(from) → the kept one or null, never working it out; wantsKey(from) → its key or null
 
 import { AREAS, areaOf } from './areas';
 import { GOODS } from './goods';
 import { PRICE } from './prices';
 import { STATION_TYPES } from './stations';
 
-export const WANTED = Object.freeze({ reach: 30 });
+export const WANTED = Object.freeze({ reach: 12 });
 
 export function wantedOf(good) {
   if (!Object.hasOwn(GOODS, good)) return { areas: [], types: [] };
@@ -34,27 +37,53 @@ export function wantedOf(good) {
   return { areas, types };
 }
 
-export function nearestWant(good, from, { reach = WANTED.reach, areaAt = areaOf } = {}) {
-  const ids = new Set(wantedOf(good).areas.map((a) => a.id));
+// (each good some area wants, and the areas that want it)
+const WANTERS = (() => {
+  const by = {};
+  for (const [id, a] of Object.entries(AREAS)) for (const g of a.wants) if (Object.hasOwn(GOODS, g)) (by[g] ??= new Set()).add(id);
+  return by;
+})();
+
+export function nearestWants(from, { reach = WANTED.reach, areaAt = areaOf } = {}) {
+  const out = {};
   const at = from?.sector;
-  if (!ids.size || from?.pocket || !Array.isArray(at) || at.length < 3 || !at.every(Number.isFinite)) return null;
+  if (from?.pocket || !Array.isArray(at) || at.length < 3 || !at.every(Number.isFinite)) return out;
   const [x0, y0, z0] = at.map((v) => Math.round(v));
+  let left = Object.keys(WANTERS).length;
   const look = (sx, sz, d) => {
     const sector = [sx, y0, sz];
     const a = areaAt(sector);
-    return a && ids.has(a.id) ? { id: a.id, name: a.name ?? AREAS[a.id].name, sector, d } : null;
+    if (!a || !AREAS[a.id]) return;
+    for (const g of AREAS[a.id].wants) {
+      if (out[g] || !WANTERS[g]) continue;
+      out[g] = { id: a.id, name: a.name ?? AREAS[a.id].name, sector, d };
+      left--;
+    }
   };
-  // (ring by ring, Chebyshev, so the first found is the nearest; on a ring, the first met in a fixed order)
-  for (let d = 0; d <= reach; d++) {
-    if (d === 0) {
-      const here = look(x0, z0, 0);
-      if (here) return here;
-      continue;
+  // (ring by ring, Chebyshev, so the first found is the nearest; on a ring, a fixed order)
+  look(x0, z0, 0);
+  for (let d = 1; d <= reach && left > 0; d++)
+    for (let i = -d; i <= d && left > 0; i++) {
+      look(x0 + i, z0 - d, d);
+      look(x0 + i, z0 + d, d);
+      if (i > -d && i < d) look(x0 - d, z0 + i, d), look(x0 + d, z0 + i, d);
     }
-    for (let i = -d; i <= d; i++) {
-      const hit = look(x0 + i, z0 - d, d) ?? look(x0 + i, z0 + d, d) ?? (i > -d && i < d ? (look(x0 - d, z0 + i, d) ?? look(x0 + d, z0 + i, d)) : null);
-      if (hit) return hit;
-    }
+  return out;
+}
+
+export const nearestWant = (good, from, opts) => nearestWants(from, opts)[good] ?? null;
+
+// (worked out once a sector, the last few kept: never in a frame, the menu's hook asks for it at idle)
+const KEEP = 16;
+const kept = new Map();
+export const wantsKey = (from) => (from && !from.pocket && Array.isArray(from.sector) && from.sector.length >= 3 && from.sector.every(Number.isFinite) ? from.sector.map((v) => Math.round(v)).join(',') : null);
+export const keptWants = (from) => kept.get(wantsKey(from)) ?? null;
+export function wantsNear(from) {
+  const key = wantsKey(from);
+  if (!key) return null;
+  if (!kept.has(key)) {
+    kept.set(key, nearestWants(from));
+    if (kept.size > KEEP) kept.delete(kept.keys().next().value);
   }
-  return null;
+  return kept.get(key);
 }

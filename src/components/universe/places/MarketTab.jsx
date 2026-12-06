@@ -14,6 +14,10 @@ import { PRICE } from '../market/prices';
 import { usesOf } from '../market/works';
 import GoodIcon from '../menu/GoodIcon';
 import WorksPanel from './WorksPanel';
+import { useWantsNear } from '../menu/useWantsNear';
+import { wantedOf } from '../market/wanted';
+import { AREAS } from '../market/areas';
+import { CARGO_TAB } from '../words';
 import './market.css';
 
 // A docked station's market: what it sells and buys, at what, and what's in
@@ -36,7 +40,9 @@ import './market.css';
 // a chip a bulk family held (raw, salvage, refined, trade goods) sells all of
 // it in one press (trade.js's sellKind: the same total as a press a unit),
 // keeping aboard what a delivery taken on needs, and says what it pays
-// (quoteKind, at the same moment the press sells at).
+// (quoteKind, at the same moment the press sells at). A held good this station
+// doesn't pay more for says where it's paid more (market/wanted.js: the nearest
+// area that wants it, worked out at idle, and the kinds of station that need it).
 export default function MarketTab({ dest = null, station: given = null, crew, onFly = null }) {
   const { economy, market, version } = useEconomy();
   const [said, setSaid] = useState(null);
@@ -51,6 +57,8 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
     const s = given ?? stationFor(dest);
     return s.label || !dest?.name ? s : { ...s, label: dest.name };
   }, [given, dest]);
+  // (the nearest area wanting each good, from this station's sector: worked out at idle, said when ready)
+  const near = useWantsNear({ sector: station.sector, pocket: station.pocket ?? null });
   // (into the trade log, as docked here: its name and where, for the tips at the other stations;
   // the late jobs dropped, and any due here delivered)
   useEffect(() => {
@@ -120,6 +128,8 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
     const s = sellKind({ ...args, family: k.family, t: k.t });
     setSaid(s.ok ? MARKET.soldKind(s.n, s.got, s.kept) : MARKET.why[s.why]);
   };
+  // (a held good this station already pays more for, by its kind or its area: no word of elsewhere on its row)
+  const paysMore = (good) => wants.includes(good) || (AREAS[station.area?.id]?.wants ?? []).includes(good);
   const dump = (r) => {
     const n = jettison({ ...args, good: r.id, n: 1 });
     setSaid(n ? MARKET.dumped(goodName(r.id, 1)) : null);
@@ -182,6 +192,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
               </span>
             </span>
             {r.have > 0 && storyOf(hold.lots.find((l) => l.good === r.id)) && <span className="universe-market-story">{storyOf(hold.lots.find((l) => l.good === r.id))}</span>}
+            {r.have > 0 && !paysMore(r.id) && CARGO_TAB.wanted(wantedOf(r.id), near?.[r.id] ?? null) && <span className="universe-market-wanted">{CARGO_TAB.wanted(wantedOf(r.id), near?.[r.id] ?? null)}</span>}
             {usesOf(r.id).length > 0 && <span className="universe-market-makes">{MARKET.makes([...new Set(usesOf(r.id).map((u) => GOODS[u.out].name))])}</span>}
             {tips[r.id] && (
               <span className="universe-market-tip">
