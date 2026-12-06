@@ -148,8 +148,8 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     goal.target.copy(s.target);
   };
   // (a place, or a walk, asked for while the venue was still being built: gone to once it's up)
+  // (a spot's name, or { walk: at } for on foot, from `at` if it was given)
   let wanted = null;
-  const WALK_WANTED = ' walk';
   const toParty = () => {
     entering = false;
     clock = ENTRY;
@@ -160,7 +160,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       setGoal(s);
       const want = wanted;
       wanted = null;
-      if (want === WALK_WANTED) queueMicrotask(() => stage.walk(true));
+      if (want?.walk) queueMicrotask(() => stage.walk(true, want.at));
       else if (want) setGoal(venue.spots[want]);
     }
     onMode('party');
@@ -433,7 +433,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
         }
         return Promise.resolve(false);
       }
-      if (on && !venue && !entering && !warp) wanted = WALK_WANTED;
+      if (on && !venue && !entering && !warp) wanted = { walk: true, at };
       if (!venue || entering || warp) return Promise.resolve(false);
       walkerLoading ??= Promise.all([import('./granbywalk'), import('./partywalk')]).then(([g, p]) => {
         if (gone || !venue) return null;
