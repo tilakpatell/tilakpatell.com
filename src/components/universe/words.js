@@ -262,6 +262,15 @@ export const MARKET = {
   wanted: 'Wanted here',
   order: (o, name) => `Wanted here: ${o.n} ${name.toLowerCase()}, brought in ${o.minutes} min`,
   orderTerms: (o) => `Pays ${credits(o.pay)} on delivery · no deposit, nothing loaded: make or buy them`,
+  // the orders at the stations you know, seen from afar (contracts.js's ordersKnown): the Cargo tab's panel
+  orders: 'Orders at stations you know',
+  ordersMore: (n) => `Show all ${n}`,
+  ordersLess: 'Show fewer',
+  orderFar: (label, o, name) => `${label ?? 'A station you know'} wants ${o.n} ${name.toLowerCase()} within ${o.minutes} min`,
+  orderPays: (o, d) => `Pays ${credits(o.pay)} on delivery${Number.isFinite(d) ? (d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`) : ''}`,
+  orderHave: (have, n, where) => (have >= n ? `All ${n} aboard` : `${have} of ${n} aboard${where ? ` · ${where}` : ''}`),
+  orderGone: 'That order’s gone: the station’s posted another, or it’s taken.',
+  tookOrderFar: (o, name, label) => `Taken on: bring ${o.n} ${name.toLowerCase()} to ${label ?? 'the station'} within ${o.minutes} minutes.`,
   tookOrder: (o, name) => `Taken on: bring ${o.n} ${name.toLowerCase()} here in ${o.minutes} minutes.`,
   flyThere: 'Fly there',
   // the hull's wear and its repair at a dock (ships/repairs.js)

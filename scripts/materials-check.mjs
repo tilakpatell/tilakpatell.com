@@ -144,6 +144,7 @@ const clear = (page, sel) =>
 
 const SIZES = [
   { name: 'desktop', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
+  { name: 'laptop', viewport: { width: 1024, height: 768 }, deviceScaleFactor: 1 },
   { name: 'tablet', viewport: { width: 744, height: 1133 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
 ];
 
@@ -442,6 +443,72 @@ try {
         check(seen, `${size.name}: the line it says is in view, not under the fold`);
         check((await kinds.locator('button[data-kind="raw"]').count()) === 0, `${size.name}: the raw chip gone with the raw goods`);
         await page.screenshot({ path: join(OUT, `kinds-${size.name}-sold.png`) });
+        // (your selling answered on a row, prices.js's yoursDown: 20 food sold here in four presses of its Sell all, the row
+        // saying how far it has the price down and when it's back; nothing said before)
+        const foodRow = market.locator('.universe-market-rows li[data-good="food"]');
+        const yoursBefore = await foodRow.locator('.universe-market-yours').count();
+        check(yoursBefore === 0, `${size.name}: the food’s row says nothing of your selling before any`);
+        await foodRow.scrollIntoViewIfNeeded().catch(() => {});
+        await page.screenshot({ path: join(OUT, `yours-${size.name}.png`) });
+        for (let i = 0; i < 4; i++) {
+          await page.evaluate(() => {
+            const d = window.__universeDebug;
+            d.market().hold('rv', d.state.core.hold).add('food', 5, { sector: [0, 0, 0], pocket: null });
+          });
+          await foodRow.locator('button', { hasText: /^Sell all$/ }).click();
+          await page.waitForTimeout(150);
+        }
+        const yoursLine = (await foodRow.locator('.universe-market-yours').innerText().catch(() => '')).trim();
+        check(/^Down 30% from your selling here · back to full in ~\d+ min$/.test(yoursLine), `${size.name}: 20 food sold, its row says so: “${yoursLine}”`);
+        await foodRow.scrollIntoViewIfNeeded().catch(() => {});
+        await page.waitForTimeout(300);
+        const seenYours = await clear(page, '.universe-market-rows li[data-good="food"] .universe-market-yours');
+        check(seenYours.ok, `${size.name}: the food’s line is in view, nothing drawn over it (${seenYours.why})`);
+        await page.screenshot({ path: join(OUT, `yours-${size.name}-sold.png`) });
+        // (this hour's order at the exchange, from the Cargo tab's panel of orders at the stations you know: taken there,
+        // then the goods brought and delivered at the dock for its pay; contracts.js's ordersKnown and takeOrder)
+        const orderTab = page.locator('.fm-cargo');
+        for (let i = 0; i < 3 && !(await orderTab.isVisible().catch(() => false)); i++) {
+          await page.keyboard.press('i');
+          if (await orderTab.waitFor({ timeout: 15000 }).then(() => true, () => false)) break;
+        }
+        const ord = page.locator('.fm-orders li[data-order]').first();
+        await ord.waitFor({ timeout: 5000 }).catch(() => {});
+        const ordSaid = (await ord.innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+        const ordId = await ord.getAttribute('data-order').catch(() => null);
+        check(Boolean(ordId) && / wants \d+ .+ within 60 min/.test(ordSaid) && /Pays [\d,]+ ¢ on delivery, this sector/.test(ordSaid) && /aboard/.test(ordSaid), `${size.name}: the Cargo tab lists the exchange’s order: “${ordSaid}”`);
+        check((await ord.locator('.fm-job-go').count()) === 1, `${size.name}: the order has its way there`);
+        await ord.scrollIntoViewIfNeeded().catch(() => {});
+        await page.waitForTimeout(300);
+        const seenOrd = await clear(page, '.fm-orders li[data-order]');
+        check(seenOrd.ok, `${size.name}: the order is in view, nothing drawn over it (${seenOrd.why})`);
+        await page.screenshot({ path: join(OUT, `orders-${size.name}.png`) });
+        await ord.locator('.fm-order-take').click();
+        await page.waitForTimeout(300);
+        const job = await page.evaluate((id) => window.__universeDebug.market().jobs().find((j) => j.id === id) ?? null, ordId);
+        const listed = await page.locator(`.fm-orders li[data-order="${ordId}"]`).count();
+        const asJob = await page.locator('.fm-jobs .fm-job').count();
+        check(job && job.kind === 'order' && listed === 0 && asJob > 0, `${size.name}: taken from the panel: a delivery now (${job ? `${job.n} ${job.good}, ${job.pay} ¢` : 'none'}), off the panel`);
+        await page.locator('.fm-jobs').scrollIntoViewIfNeeded().catch(() => {});
+        await page.screenshot({ path: join(OUT, `orders-${size.name}-taken.png`) });
+        await page.keyboard.press('Escape');
+        await page.waitForTimeout(300);
+        // (the goods brought: made room for, put aboard; then delivered at the dock, its pay on delivery)
+        const paidBefore = await page.evaluate((j) => {
+          const d = window.__universeDebug;
+          const h = d.market().hold('rv', d.state.core.hold);
+          for (const g of ['spice', 'scrap', 'contraband']) h.remove(g, 99);
+          h.add(j.good, j.n, { sector: [0, 0, 0], pocket: null });
+          return d.economy.credits;
+        }, job);
+        const deliver = market.locator(`.universe-market-jobs li[data-job="${ordId}"] button`);
+        await deliver.waitFor({ timeout: 5000 }).catch(() => {});
+        await deliver.click().catch(() => {});
+        await page.waitForTimeout(300);
+        const paidAfter = await page.evaluate((id) => ({ credits: window.__universeDebug.economy.credits, left: window.__universeDebug.market().jobs().some((j) => j.id === id) }), ordId);
+        check(job && paidAfter.credits - paidBefore === job.pay && !paidAfter.left, `${size.name}: delivered at the dock, its pay on delivery: ${paidAfter.credits - paidBefore} ¢`);
+        await market.locator('[role="status"]').scrollIntoViewIfNeeded().catch(() => {});
+        await page.screenshot({ path: join(OUT, `orders-${size.name}-delivered.png`) });
       }
     }
     // a galaxy port's works: Tatooine's, a frontier post (trade.js's galaxyPort), the hold carried in from the map
