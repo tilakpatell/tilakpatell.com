@@ -14,7 +14,8 @@
 // camera: how far the chase camera's view trails the nose in a full turn,
 //   and how long it takes to come back in line once the turn stops
 // bump: meeting a world slantwise and steeper, the throttle held; bumpRock
-//   and bumpHull, the same against a belt's rock and a big ship's hull
+//   and bumpHull, the same against a belt's rock and a big ship's hull;
+//   belt, 300 crossings of the home belt at cruise
 // wall: the room flown in three seconds of the wall clock at the boost, at
 //   this frame rate against sixty (under twenty, the frame cap slows it)
 
@@ -260,6 +261,58 @@ try {
     };
     out.bumpRock = { '20deg': run('rock', 20, SHIP.cruise), '45deg': run('rock', 45, SHIP.cruise), '70deg': run('rock', 70, 1.5) };
     out.bumpHull = { '20deg': run('hull', 20, SHIP.cruise), '45deg': run('hull', 45, SHIP.cruise), '70deg': run('hull', 70, 1.5) };
+  }
+  // across the home belt at cruise, straight out through it, the throttle
+  // held, 300 lines: how many glances a crossing (the scene's rule: a rock
+  // the ship's size or smaller breaks, rockHits.js's ROCK_HIT.breaks; a
+  // bigger one is glanced off), how many broke, and the speed it comes out at
+  if (handling.glanceShip) {
+    const { glanceShip, GLANCE } = handling;
+    const { beltRocks } = await load('/src/components/universe/belt.js');
+    const { BELT } = await load('/src/components/universe/layout.js');
+    const { ROCK_HIT, rockGrid, sweep } = await load('/src/components/universe/rockHits.js');
+    const rocks = beltRocks();
+    const grid = rockGrid(rocks);
+    const breaks = ROCK_HIT.breaks ?? 0;
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const rows = [];
+    const dt = shipDt(FPS);
+    for (let n = 0; n < 300; n++) {
+      const a = rnd() * Math.PI * 2;
+      const y = (rnd() - 0.5) * BELT.height * 0.8;
+      const r0 = BELT.inner - 6;
+      let s = { ...spawn(null, { x: Math.cos(a) * r0, y, z: Math.sin(a) * r0, heading: ship.headingTo(Math.cos(a), Math.sin(a)) }), speed: SHIP.cruise, y };
+      let glances = 0;
+      let touch = null;
+      const broke = new Set();
+      let t = 0;
+      for (; t < 60 && Math.hypot(s.x, s.z) < BELT.outer + 6; t += 1 / FPS) {
+        const from = s;
+        s = step(s, { throttle: 1 }, dt, []).ship;
+        const h = sweep(grid, from, s, SHIP.radius, broke);
+        if (!h) {
+          touch = null;
+          continue;
+        }
+        const o = rocks[h.i];
+        if (o.r < breaks) {
+          broke.add(h.i);
+          continue;
+        }
+        const d = Math.hypot(s.x - o.x, s.y - o.y, s.z - o.z) || 1;
+        const nn = [(s.x - o.x) / d, (s.y - o.y) / d, (s.z - o.z) / d];
+        const reach = o.r + SHIP.radius;
+        const m = glanceShip({ ...s, x: o.x + nn[0] * reach, y: o.y + nn[1] * reach, z: o.z + nn[2] * reach }, nn, { pressed: touch === h.i, dt });
+        if (touch !== h.i && m.into > GLANCE.quiet) glances++;
+        s = m.ship;
+        touch = h.i;
+      }
+      rows.push({ glances, broke: broke.size, crossed: Math.hypot(s.x, s.z) >= BELT.outer + 6, speed: s.speed, t });
+    }
+    const sorted = (k) => rows.map((r) => r[k]).sort((a, b) => a - b);
+    const at = (k, p) => sorted(k)[Math.min(rows.length - 1, Math.floor(p * rows.length))];
+    out.belt = { crossings: rows.length, crossed: rows.filter((r) => r.crossed).length, glancesMedian: at('glances', 0.5), glancesP90: at('glances', 0.9), glancesMost: at('glances', 1), glancesMean: +(rows.reduce((a, r) => a + r.glances, 0) / rows.length).toFixed(2), brokeMean: +(rows.reduce((a, r) => a + r.broke, 0) / rows.length).toFixed(2), speedOutMedian: +at('speed', 0.5).toFixed(2), speedOutLeast: +at('speed', 0).toFixed(2) };
   }
   if (JSON_OUT) console.log(JSON.stringify(out, null, 2));
   else for (const [k, v] of Object.entries(out)) console.log(k.padEnd(10), typeof v === 'object' ? Object.entries(v).map(([a, b]) => `${a} ${typeof b === 'number' ? +b.toFixed(3) : b}`).join('  ') : v);

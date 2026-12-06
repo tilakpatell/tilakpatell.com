@@ -211,3 +211,51 @@ describe('mining at a rock’s face', () => {
     }
   });
 });
+
+describe('the home belt at cruise', () => {
+  it('is threaded, not walled: a couple of glances a crossing at most, the speed kept', async () => {
+    const { glanceShip, GLANCE } = await import('./handling');
+    const { beltRocks } = await import('./belt');
+    const { BELT } = await import('./layout');
+    const { ROCK_HIT, rockGrid, sweep } = await import('./rockHits');
+    const { SHIP, headingTo } = await import('./ship');
+    const rocks = beltRocks();
+    const grid = rockGrid(rocks);
+    let seed = 11;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const most = [];
+    for (let n = 0; n < 40; n++) {
+      const a = rnd() * Math.PI * 2;
+      const y = (rnd() - 0.5) * BELT.height * 0.8;
+      const r0 = BELT.inner - 6;
+      let s = { ...spawn(null, { x: Math.cos(a) * r0, y, z: Math.sin(a) * r0, heading: headingTo(Math.cos(a), Math.sin(a)) }), speed: SHIP.cruise, y };
+      let glances = 0;
+      let touch = null;
+      const broke = new Set();
+      for (let t = 0; t < 40 && Math.hypot(s.x, s.z) < BELT.outer + 6; t += 1 / 60) {
+        const from = s;
+        s = step(s, { throttle: 1 }, 1 / 60, []).ship;
+        const h = sweep(grid, from, s, SHIP.radius, broke);
+        if (!h) {
+          touch = null;
+          continue;
+        }
+        const o = rocks[h.i];
+        if (o.r < ROCK_HIT.breaks) {
+          broke.add(h.i);
+          continue;
+        }
+        const d = Math.hypot(s.x - o.x, s.y - o.y, s.z - o.z) || 1;
+        const nn = [(s.x - o.x) / d, (s.y - o.y) / d, (s.z - o.z) / d];
+        const reach = o.r + SHIP.radius;
+        const m = glanceShip({ ...s, x: o.x + nn[0] * reach, y: o.y + nn[1] * reach, z: o.z + nn[2] * reach }, nn, { pressed: touch === h.i, dt: 1 / 60 });
+        if (touch !== h.i && m.into > GLANCE.quiet) glances++;
+        s = m.ship;
+        touch = h.i;
+      }
+      most.push(glances);
+      expect(s.speed, `crossing ${n}`).toBeGreaterThan(SHIP.cruise * 0.9);
+    }
+    expect(Math.max(...most)).toBeLessThanOrEqual(3);
+  });
+});

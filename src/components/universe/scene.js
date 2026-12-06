@@ -3427,14 +3427,15 @@ export async function create(canvas, ctx) {
     const { f } = hit;
     const o = f.grid.rocks[hit.i];
     const speed = Math.abs(to.speed);
-    // at the boost or under, a rock's a solid the ship glances off, as off a
+    // at the boost or under, a rock bigger than the ship is a solid it glances off, as off a
     // world (handling.js's glanceShip): told once as it meets it, and pressed
     // against it (mining at its face, say) it's neither a bump nor a cost
-    if (speed <= ROCK_HIT.fast) {
+    if (speed <= ROCK_HIT.fast && o.r >= ROCK_HIT.breaks) {
       rockMeet(f, o, `${f.id}:${hit.i}`, from, t, dt);
       return;
     }
-    if (state.clock < rockCool) return;
+    // (a small rock at the boost or under breaks with a bump, as every rock once did; not at a crawl)
+    if (state.clock < rockCool || speed < 2) return;
     f.field.hide(hit.i);
     smashed.get(f.id).set(hit.i, state.clock + ROCK_HIT.gone);
     rockCool = state.clock + ROCK_HIT.cool;
@@ -3449,6 +3450,13 @@ export async function create(canvas, ctx) {
     rockShip.set(from.x + (to.x - from.x) * hit.t, from.y + (to.y - from.y) * hit.t, from.z + (to.z - from.z) * hit.t);
     pops.hit({ point: rockMap.clone(), normal: popDir.copy(rockShip).sub(rockMap).normalize(), radius: o.r * 1.6 });
     const damage = rockDamage(speed, o.r);
+    if (damage <= 0) {
+      // (as hard as the law's full at the speed a rock starts to hurt)
+      const force = (speed / ROCK_HIT.fast) * bumpLaw.values().full;
+      bumped(force);
+      emit({ type: 'bump', id: 'rock', hard: false, speed, force });
+      return;
+    }
     if (state.clock >= state.safeUntil) hurt(damage);
     if (!state.ship || state.crash) return;
     if (!reduced) state.shake = Math.max(state.shake, 0.9);

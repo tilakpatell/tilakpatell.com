@@ -67,4 +67,6 @@ The same five seconds as above, the throttle held, against a belt’s rock (3 ac
 | 45° at cruise | 1 → 1 | yes → no | 115 → 1 | 1.11 → 3.3 |
 | 70° at 1.5 | 0 → 1 | yes → no | 91 → 1 | 0.89 → 1.5 |
 
+Across the home belt at cruise (`belt`: 300 lines straight out through it, the throttle held, never steered), a rock the ship’s size or smaller (radius under 0.3, `ROCK_HIT.breaks`) breaks and a bigger one is glanced off: no glance at the median, one at the 90th percentile, two at the most (12 when every rock glanced, the small ones clumped), 0.02 broken a crossing, out at the cruise, 3.3; 299 of 300 crossed, the last nose-on against a boulder. Before, every rock in the way at cruise was smashed and flown through.
+
 A world met the same ways is unchanged from the table above, but at 70° now one bump where it was two (the second was a soft nosing back in, now a press). The scrape has a rasp (`scrapeSound.js`), not heard here: the browser check runs muted. Pressing against a rock while mining it is held at its skin, under `cargo/rocks.js`’s reach, and told as at most one bump (`ship.handling.test.js`, “mining at a rock’s face”).

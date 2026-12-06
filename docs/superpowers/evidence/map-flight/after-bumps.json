@@ -101,5 +101,16 @@
       "endSpeed": 1.5,
       "crash": false
     }
+  },
+  "belt": {
+    "crossings": 300,
+    "crossed": 299,
+    "glancesMedian": 0,
+    "glancesP90": 1,
+    "glancesMost": 2,
+    "glancesMean": 0.21,
+    "brokeMean": 0.02,
+    "speedOutMedian": 3.3,
+    "speedOutLeast": 3.3
   }
 }
