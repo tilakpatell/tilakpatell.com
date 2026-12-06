@@ -1132,7 +1132,7 @@ html[data-mode='dark'] .aws-logo .aws-letters { fill: #ffffff; }
 @media (max-width: 639px) { .toast-host:not([data-in-world]) { bottom: calc(76px + env(safe-area-inset-bottom)); } }
 .toast { animation: toast-in 3.6s var(--ease-smooth) both; }
 @keyframes toast-in {
-  0% { transform: translateY(24px); }
+  0% { opacity: 0; transform: translateY(24px); }
   7%, 88% { opacity: 1; transform: none; }
   100% { opacity: 0; transform: translateY(10px); }
 }
@@ -1193,17 +1193,9 @@ html[data-mode='dark'] .aws-logo .aws-letters { fill: #ffffff; }
      it just shows, for as long as it's up */
   .toast { animation: none !important; }
 }
-/* the same, chosen in the settings panel (Motion: Reduced) */
-html[data-motion='reduced'] *,
-html[data-motion='reduced'] *::before,
-html[data-motion='reduced'] *::after {
-  animation-duration: 0.001ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 0.001ms !important;
-  scroll-behavior: auto !important;
-}
-html[data-motion='reduced'] .reveal:not([data-in='true']) { opacity: 1; transform: none; }
-html[data-motion='reduced'] .toast { animation: none !important; }
+/* (the same, chosen in the settings panel, Motion: Reduced, is the block
+   above under html[data-motion='reduced']: postcss.config.js's last step
+   copies every reduced-motion block so) */
 
 /* A page scene's first frame fades in over whatever it replaces instead of
    popping (lib/three/useScene marks the box data-gl="on" once a frame has
