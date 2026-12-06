@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createEconomy } from '../economy';
 import { createMarket } from './store';
-import { boardOf, buyGood, GALAXY_PORT_TYPES, galaxyPort, HOME, jettison, KIND_SALE, kindSale, PLACE_MARKETS, placeMarket, priceAt, sellGood, sellKind, stationFor } from './trade';
+import { MARKET } from '../words';
+import { boardOf, buyGood, GALAXY_PORT_TYPES, galaxyPort, HOME, jettison, KIND_SALE, kindSale, PLACE_MARKETS, placeMarket, priceAt, quoteKind, sellGood, sellKind, stationFor } from './trade';
 
 const setup = (credits = 1000) => {
   const economy = createEconomy();
@@ -155,5 +156,79 @@ describe('selling all of a kind', () => {
     expect(sellKind({ ...s, station: HOME, family: 'refined' })).toMatchObject({ ok: false, why: 'kept', kept: 3 });
     expect(s.market.hold('rv', 16).count('alloys')).toBe(3);
     expect(s.economy.credits).toBe(0);
+  });
+});
+
+describe('a family’s sale quoted ahead', () => {
+  const load = (s) => {
+    const hold = s.market.hold('rv', 16);
+    hold.add('iron', 3, { sector: [9, 0, 0] });
+    hold.add('titanium', 2, { sector: [3, 0, 1] });
+    hold.add('iron', 2, { sector: [1, 0, 0] });
+    hold.add('ice', 4, { sector: [6, -1, 3] });
+    hold.add('alloys', 3, { sector: [3, 0, 1] });
+    return hold;
+  };
+  // (a station that drifts, traded at a little before, one good shocked)
+  const busy = (s) => {
+    s.market.note(station.stationId, 'iron', 5, s.t - 4 * 60 * 1000);
+    s.market.note(station.stationId, 'ice', -3, s.t - 9 * 60 * 1000);
+    s.market.shock(station.stationId, 'titanium', 1.3, s.t + 3.6e6);
+  };
+
+  it('quotes to the credit what the sale pays, at the Core and at a station that drifts', () => {
+    for (const at of [HOME, station]) {
+      for (const family of ['raw', 'refined']) {
+        const a = setup(0);
+        const b = setup(0);
+        load(a);
+        load(b);
+        if (at === station) busy(a), busy(b);
+        const q = quoteKind({ ...a, station: at, family });
+        const r = sellKind({ ...b, station: at, family });
+        expect(q, `${at.stationId} ${family}`).toEqual({ n: r.n, got: r.got, kept: r.kept });
+        expect(q.got).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it('sells nothing, notes nothing and pays nothing to quote', () => {
+    const s = setup(50);
+    load(s);
+    busy(s);
+    let told = 0;
+    s.market.on(() => told++);
+    const lots = JSON.stringify(s.market.hold('rv', 16).lots);
+    const yours = ['iron', 'titanium', 'ice'].map((g) => s.market.yours(station.stationId, g, s.t));
+    const q = quoteKind({ ...s, station, family: 'raw' });
+    expect(q.n).toBe(11);
+    expect(JSON.stringify(s.market.hold('rv', 16).lots)).toBe(lots);
+    expect(['iron', 'titanium', 'ice'].map((g) => s.market.yours(station.stationId, g, s.t))).toEqual(yours);
+    expect(s.economy.credits).toBe(50);
+    expect(told).toBe(0);
+  });
+
+  it('says the quote on the chip, and the sale after, in the same credits', () => {
+    const a = setup(0);
+    const b = setup(0);
+    load(a);
+    load(b);
+    const q = quoteKind({ ...a, station: HOME, family: 'raw' });
+    const r = sellKind({ ...b, station: HOME, family: 'raw' });
+    expect(MARKET.sellKind('Raw', q.n, q.got)).toBe(`Sell all raw · 11 · ${q.got.toLocaleString('en-GB')} ¢`);
+    expect(MARKET.soldKind(r.n, r.got, r.kept)).toBe(`Sold 11 units for ${q.got.toLocaleString('en-GB')} ¢.`);
+  });
+
+  it('leaves out what a delivery taken on needs, as the sale does', () => {
+    const a = setup(0);
+    const b = setup(0);
+    load(a);
+    load(b);
+    for (const s of [a, b]) s.market.addJob({ id: 'j1', kind: 'delivery', good: 'iron', n: 4, to: 'x', toLabel: 'X', deposit: 0, pay: 10, until: s.t + 3.6e6 });
+    const q = quoteKind({ ...a, station: HOME, family: 'raw' });
+    const r = sellKind({ ...b, station: HOME, family: 'raw' });
+    expect(q).toEqual({ n: 7, got: r.got, kept: 4 });
+    expect(quoteKind({ ...a, station: HOME, family: 'rare' })).toEqual({ n: 0, got: 0, kept: 0 });
+    expect(quoteKind({ ...a, market: null, station: HOME, family: 'raw' })).toEqual({ n: 0, got: 0, kept: 0 });
   });
 });
