@@ -1,0 +1,94 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { COVER, coverWay, liftNow, liftWay, onWayCover, wayCover } from './wayCover';
+
+describe('the colour a page leaves in, held over the change', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    liftWay();
+    vi.useRealTimers();
+  });
+
+  it('is held in the colour it was taken in, and told to whoever listens', () => {
+    const heard = vi.fn();
+    const off = onWayCover(heard);
+    coverWay('#d9e7ff');
+    expect(wayCover()).toMatchObject({ colour: '#d9e7ff' });
+    expect(heard).toHaveBeenCalledTimes(1);
+    liftWay();
+    expect(wayCover()).toBe(null);
+    expect(heard).toHaveBeenCalledTimes(2);
+    off();
+    coverWay('#ffffff');
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+
+  it('takes nothing without a colour', () => {
+    coverWay(null);
+    coverWay('');
+    coverWay(undefined);
+    expect(wayCover()).toBe(null);
+  });
+
+  it('has the latest colour when taken twice, as a new cover', () => {
+    coverWay('#d9e7ff');
+    const first = wayCover().id;
+    coverWay('#ffe2b0');
+    expect(wayCover().colour).toBe('#ffe2b0');
+    expect(wayCover().id).not.toBe(first);
+  });
+
+  it('is let go with none held without a word', () => {
+    const heard = vi.fn();
+    const off = onWayCover(heard);
+    liftWay();
+    expect(heard).not.toHaveBeenCalled();
+    off();
+  });
+
+  it('never outstays its most, from its taking', () => {
+    coverWay('#d9e7ff');
+    vi.advanceTimersByTime(COVER.most - 1);
+    expect(wayCover()).not.toBe(null);
+    vi.advanceTimersByTime(1);
+    expect(wayCover()).toBe(null);
+  });
+
+  it('runs a second taking’s most from that taking, not the first’s', () => {
+    coverWay('#d9e7ff');
+    vi.advanceTimersByTime(COVER.most - 100);
+    coverWay('#ffe2b0');
+    vi.advanceTimersByTime(200);
+    expect(wayCover()).not.toBe(null);
+    vi.advanceTimersByTime(COVER.most);
+    expect(wayCover()).toBe(null);
+  });
+});
+
+describe('when a cover goes', () => {
+  it('stays while the next page is not up yet', () => {
+    expect(liftNow({ now: 1500, taken: 0, arrived: null, drawing: false })).toBe(false);
+  });
+
+  it('goes once the page has been up a moment with nothing left to draw', () => {
+    expect(liftNow({ now: 1400 + COVER.settle - 1, taken: 0, arrived: 1400, drawing: false })).toBe(false); // (a world near the view may not have said so yet)
+    expect(liftNow({ now: 1400 + COVER.settle, taken: 0, arrived: 1400, drawing: false })).toBe(true);
+  });
+
+  it('stays while the page’s world makes its first frame', () => {
+    expect(liftNow({ now: 1500, taken: 0, arrived: 1400, drawing: true })).toBe(false);
+  });
+
+  it('goes after a while for a world slow to draw, so its own loading line shows', () => {
+    expect(liftNow({ now: 1400 + COVER.wait - 1, taken: 0, arrived: 1400, drawing: true })).toBe(false);
+    expect(liftNow({ now: 1400 + COVER.wait, taken: 0, arrived: 1400, drawing: true })).toBe(true);
+  });
+
+  it('never stays past its most, whatever the page', () => {
+    expect(liftNow({ now: COVER.most, taken: 0, arrived: null, drawing: true })).toBe(true);
+  });
+
+  it('waits no longer for a world than it holds at most, and settles before it waits', () => {
+    expect(COVER.settle).toBeLessThan(COVER.wait);
+    expect(COVER.wait).toBeLessThan(COVER.most);
+  });
+});

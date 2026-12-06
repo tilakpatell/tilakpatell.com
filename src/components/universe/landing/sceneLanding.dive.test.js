@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { DIVE, ENTRY, airTop, diveFx, divePath, diveSpot, entering, velocityOf } from '../entry';
+import { DIVE, ENTRY, airTop, diveFx, diveHeldFx, divePath, diveSpot, entering, velocityOf } from '../entry';
 import { SHIP, headingTo, spawn } from '../ship';
 import { LAND_WORDS } from '../words';
 import { EASE_IN, createSceneLanding } from './sceneLanding';
@@ -317,7 +317,7 @@ describe('the scene’s landings: down into a generated planet', () => {
     expect(w.model.update).toHaveBeenCalledTimes(20);
   });
 
-  it('holds the show at its white-out past the hand-off, while the page’s fade comes up', () => {
+  it('holds the show at its white-out past the hand-off, thickening it whole while the page’s fade comes up', () => {
     const w = world();
     const at = [1000, 0, 0];
     w.put(ROCK, at);
@@ -332,10 +332,47 @@ describe('the scene’s landings: down into a generated planet', () => {
       w.clock.now = i * 0.1 + c;
       w.landing.ride(0.05, i);
       const u = w.shows[0].updates.at(-1);
-      expect(u.fx).toEqual(diveFx(DIVE.hand));
-      expect(u.fx.white).toBeGreaterThan(0.75); // (and the cloud all but whole)
-      expect(u.fx.cloud).toBeGreaterThan(0.9);
+      expect(u.fx).toEqual(diveHeldFx(w.clock.now));
+      expect(u.fx.white).toBe(1); // (whole by now: nothing of the ground stopped under it shows through the fade)
+      expect(u.fx.cloud).toBeGreaterThan(0.9); // (and the cloud all but whole)
     }
+  });
+
+  it('holds the show from the hand-off’s own frame, however late a slow frame reads it', () => {
+    // (at five frames a second the hand-off frame can be read at 2.3 s, where the show unheld has the white-out a
+    // fifth of its thickest and the ground through it for that frame)
+    const w = world();
+    const at = [1000, 0, 0];
+    w.put(ROCK, at);
+    w.landing.air(inAir(at));
+    for (let i = 1; w.of('hand').length === 0; i++) {
+      w.clock.now = Math.min(i * 0.2, DIVE.hand - 0.05) + (i * 0.2 >= DIVE.hand ? 0.25 : 0);
+      w.landing.ride(0.05, i);
+    }
+    const u = w.shows[0].updates.at(-1);
+    expect(w.clock.now).toBeGreaterThan(DIVE.hand + 0.1);
+    expect(u.fx.white).toBeGreaterThanOrEqual(diveFx(DIVE.hand).white);
+    expect(u.fx.cloud).toBe(diveFx(DIVE.hand).cloud);
+  });
+
+  it('steps the show by the wall clock’s time between frames, not a frame’s capped time', () => {
+    // (under twenty frames a second the frame's dt is capped at 50 ms while the dive goes on the wall clock: the
+    // streaks shed and the clouds rushed by at a quarter of their pace)
+    const w = world();
+    const at = [1000, 0, 0];
+    w.put(ROCK, at);
+    w.landing.air(inAir(at));
+    for (let i = 1; i <= 6; i++) {
+      w.clock.now = i * 0.2;
+      w.landing.ride(0.05, i);
+    }
+    const steps = w.shows[0].updates.map((u) => u.dt);
+    expect(steps[0]).toBe(0); // (its first frame: nothing has passed yet)
+    for (const dt of steps.slice(1)) expect(dt).toBeCloseTo(0.2, 9);
+    // (a stall's worth is cut down: a hidden tab's minute doesn't fling the clouds away)
+    w.clock.now += 60;
+    w.landing.ride(0.05, 7);
+    expect(w.shows[0].updates.at(-1)?.dt ?? 0).toBeLessThanOrEqual(0.25);
   });
 
   it('gives up and flies on if the page never goes', () => {
