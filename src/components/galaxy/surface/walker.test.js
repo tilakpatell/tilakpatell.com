@@ -405,6 +405,16 @@ describe('where one who isn’t you stands', () => {
     floorCame(deck);
     expect(footing(world, 0, 0, foot)).toBe(20);
   });
+  it('crosses a seam between two plates without falling through it', () => {
+    // (a level's deck is plates laid edge to edge, a hair apart over the void: one frame's
+    // step landing in the gap read the land far below, and from there no climb back)
+    const world = flat(-340, { fall: -45, floors: [{ x: 0, z: 0, hw: 5, hd: 5, y: -23 }, { x: 10.03, z: 0, hw: 5, hd: 5, y: -23 }] });
+    const foot = {};
+    for (let x = 0; x <= 12; x += 0.01) expect(footing(world, x, 0, foot), `x ${x}`).toBe(-23);
+    // (off the deck's end it does come down, a step past the edge)
+    for (let x = 12; x <= 15.03 + 0.3; x += 0.01) expect(footing(world, x, 0, foot), `x ${x}`).toBe(-23);
+    for (let x = 15.7; x <= 17; x += 0.01) expect(footing(world, x, 0, foot), `x ${x}`).toBe(-340);
+  });
   it('is placed afresh when it is moved somewhere else at once (a respawn, a quest’s move)', () => {
     const world = flat(0, { floors: [bridge()] });
     const foot = {};

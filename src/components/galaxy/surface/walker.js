@@ -250,7 +250,7 @@ export const floorCame = (f) => {
 // at. Placed by the highest floor every frame, whoever walked under a bridge
 // deck was stood on it (Utapau's, 20 m over the sinkhole's floor; Mygeeto's
 // chasm), a hostile after you among them. `foot` is the figure's own memory,
-// { y, x, z, seen }, empty at first: then it is set down (setDown, under its
+// { y, x, z, seen, edge }, empty at first: then it is set down (setDown, under its
 // `level` if the site keeps it to one), and from there takes the nearest
 // floor at or under it, down off an edge as you fall, and up no more than
 // CLIMB: what `drops` lets it step down from (a kerb, a low platform's edge)
@@ -258,17 +258,32 @@ export const floorCame = (f) => {
 // level's floors stream in after its people are stood: one whose floor has
 // come since (floorCame), over it or under, is set down again; so is one
 // moved more than LEAP at once (a respawn, a quest's move: no walk).
+// A drop of more than CLIMB counts once it is SEAM past where the floor
+// ended: a level's deck is plates laid edge to edge, a hair apart, and one
+// frame's step into the gap read the land far below, with no climb back.
 export const CLIMB = 2;
 const LEAP = 12;
+const SEAM = 0.6;
 export function footing(world, x, z, foot, level = Infinity) {
   const seen = foot.seen ?? 0;
   foot.seen = comings;
   let fresh = foot.y == null || Math.abs(x - foot.x) > LEAP || Math.abs(z - foot.z) > LEAP;
+  if (!fresh && comings > seen && world.floors) for (const f of world.floors) if (f.came > seen && !f.off && onFloor(f, x, z)) fresh = true;
+  const g = fresh ? groundAt(world, x, z, level) : groundAt(world, x, z, Math.min(level + WALK.step, foot.y + CLIMB), 0);
+  if (!fresh && g < foot.y - CLIMB) {
+    // (the edge: where it last had the floor under it)
+    foot.edge ??= [foot.x, foot.z];
+    foot.x = x;
+    foot.z = z;
+    // (unless its floor went from under it where it stands: a trapdoor, a cell gone)
+    const gone = world.floors?.some((f) => f.off && Math.abs(f.y - foot.y) < 0.01 && onFloor(f, x, z));
+    if (!gone && Math.hypot(x - foot.edge[0], z - foot.edge[1]) < SEAM) return foot.y;
+  }
+  foot.edge = null;
   foot.x = x;
   foot.z = z;
-  if (!fresh && comings > seen && world.floors) for (const f of world.floors) if (f.came > seen && !f.off && onFloor(f, x, z)) fresh = true;
-  foot.y = fresh ? groundAt(world, x, z, level) : groundAt(world, x, z, Math.min(level + WALK.step, foot.y + CLIMB), 0);
-  return foot.y;
+  foot.y = g;
+  return g;
 }
 
 // Would a step from `from` to (x, z) take one who isn't you off the edge of

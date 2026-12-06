@@ -15,3 +15,18 @@ Every `level.json` under `public/models/galaxy/bf2017/levels/` (29 packs and dis
 | `…ceiling…` (not `floorceiling`) | 194 mesh names placed 4,399 times over bespin, endor, geonosis, hoth, kamino, kashyyyk, kessel, naboo, scarif, tatooine, yavin and a space map; 1,979 of those placings thin and 2 m wide by their bounds | ceilings and their lights | a floor where thin and 2 m wide, or 4 m wide with a hull | a box, never a floor (`lid`) |
 
 Left as they were: `fakeshadow_01` (bespin/m2bes 15, paint), the `…occlusion…` domes on Kamino (under a metre), `towerhugesection07_gameplaycollision` (Bespin, drawn on ultra only), `csg_planeblack_01`.
+
+## Who stands at what height
+
+Counted in a browser (software GL, `?quality=mid`, 640 × 360, the packs from the bucket) at the landing, once the level round it had streamed in: every figure the site’s people hold that the fog does not hide, by the height it is stood at, rounded to a metre. Before is `main` at `be3cfd19`; after is this branch. Both runs hold the clock and seed the random numbers alike, so the same people are compared one by one (a roamer’s spot differs by a few metres between runs).
+
+| world | figures counted | before | after | the same, one by one |
+| --- | --- | --- | --- | --- |
+| Coruscant (decks of its own, no pack) | 34 of 60 | 31 at 0 m, 3 at −330 m | the same | 34 of 34 |
+| Utapau (ground, no pack) | 25 of 25 | 18 at 4 m, 4 at −1 m, 1 each at 3, 28 and 32 m | 17 at 4 m, 1 at 6 m, the rest the same | 24 of 25: one roamer up a 1.2 m step, onto a floor at 5.6 m |
+| Kamino (pack; every figure has a `level`) | 44 of 44 | 29 at −23 m, 8 at −26 m | 28 at −23 m, 8 at −26 m | 39 of 44; see below |
+| Bespin (pack; `main`’s data, before its lane’s repairs) | 38 of 63 | 13 at 1 m, 7 at 12 m (the shadow plane’s 11.8 m among them) | 14 at 1 m, 3 at 12 m | 30 of 38; see below |
+
+Kamino’s five: two aiwha fly (their height is the hour’s); two Kaminoans (`level: -22`, with no floor within 18 m of it) stood at −50.7 and −40.4 m on small pieces they had walked under and now stay on the −65.5 m floor they were set down on; Boba Fett’s pad streams in after he is stood, and he had walked off its footprint by then, on the sea bed 340 m down (what `overVoid` now stops). Coruscant’s three at −330 m (two Senate aides at 241, 34 and C-3PO at −306, 70) have no floor over them in either run. All three went to their lane.
+
+Bespin’s eight: the four who stood on the shadow plane (11.8 m, inside the central tower) stand on a floor (10.1 m, or 0.8 m); a ceiling at 8.4 m under Vader is gone from his stack. Vader, Luke and a guard still stand at 11.77 m, on a roof over a floor at 0.67 m: a real piece with a hull, which no name tells from a deck (the lane has since moved them, its pull request #1697). Three who had been lifted onto a deck by walking under it now stay at the fall line they were stood at, their own spots having no floor: the lane’s data again.
