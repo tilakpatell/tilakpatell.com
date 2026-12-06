@@ -427,17 +427,24 @@ for (const id of list.split(',')) {
       const parts = await page.evaluate(async () => {
         const { scene, renderer } = window.__surfaceScene;
         const info = renderer.info;
+        // (one frame's draws, as the count above takes them: reset on a tick
+        // and read on the next. Reset and then read two ticks on, the node
+        // renderer's counts were two frames', "all 621" beside "calls 312")
         const frame = () =>
           new Promise((r) => {
             window.__RUNTIME__?.invalidate();
             info.autoReset = false;
-            info.reset();
-            requestAnimationFrame(() => requestAnimationFrame(() => r({ calls: info.render.drawCalls ?? info.render.calls, tris: info.render.triangles })));
+            requestAnimationFrame(() => {
+              info.reset();
+              window.__RUNTIME__?.invalidate();
+              requestAnimationFrame(() => r({ calls: info.render.drawCalls ?? info.render.calls, tris: info.render.triangles }));
+            });
           });
         const all = await frame();
         const out = [];
         for (const [i, c] of scene.children.entries()) {
-          if (!c.visible) continue;
+          // (a light hidden is every lit shader made again, not a share of the draws)
+          if (!c.visible || c.isLight) continue;
           c.visible = false;
           const f = await frame();
           c.visible = true;
