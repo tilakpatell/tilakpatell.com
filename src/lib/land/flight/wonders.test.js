@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { CELL, WONDER_KINDS, hasWonders, solidsOf, wondersIn, wondersOf } from './wonders';
+import { CELL, SEAT, WONDER_KINDS, hasWonders, seatOf, solidsOf, wondersIn, wondersOf } from './wonders';
+import { planetField } from './field';
 import { planetSpecOf } from './planetSpec';
 import { lookupOf, randomSystems } from './fixtures/generated';
 import { planetSpecOf as rosterSpecOf } from './fixtures/expanse.js';
@@ -79,6 +80,65 @@ describe('the wonders in a cell', () => {
 
   it('is none with no plan', () => {
     expect(wondersIn(null, 0, 0)).toEqual([]);
+  });
+});
+
+describe('where a wonder stands', () => {
+  const stone = { kind: 'arch', x: 1000, z: 2000, size: 100 };
+  const ring = (w) => Array.from({ length: SEAT.ring }, (_, k) => {
+    const a = (k / SEAT.ring) * Math.PI * 2;
+    const r = WONDER_KINDS[w.kind].foot * w.size;
+    return [w.x + Math.cos(a) * r, w.z + Math.sin(a) * r];
+  });
+
+  it('gives every standing kind a footprint, and none to what floats', () => {
+    for (const [k, t] of Object.entries(WONDER_KINDS)) {
+      if (t.float) expect(t.foot, k).toBeUndefined();
+      else expect(t.foot, k).toBeGreaterThan(0);
+    }
+  });
+
+  it('sinks a little into flat ground', () => {
+    expect(seatOf(stone, () => 50)).toBeCloseTo(50 - SEAT.sink * 100, 9);
+  });
+
+  it('stands on its footprint’s lowest ground on a slope, so no edge hangs', () => {
+    const slope = (x) => 0.15 * (x - 1000);
+    const base = seatOf(stone, slope);
+    expect(base).toBeCloseTo(slope(1000 - 55) - SEAT.sink * 100, 6);
+    for (const [x, z] of ring(stone)) expect(slope(x, z)).toBeGreaterThanOrEqual(base);
+  });
+
+  it('is not placed where its footprint falls too far, or where any of it is in the sea', () => {
+    expect(seatOf(stone, (x) => 0.3 * (x - 1000))).toBeNull();
+    expect(seatOf(stone, (x) => (x < 960 ? 3 : 20), 5)).toBeNull();
+    expect(seatOf(stone, () => 20, 5)).toBeCloseTo(20 - SEAT.sink * 100, 9);
+    expect(seatOf(stone, (x) => (x < 960 ? NaN : 20))).toBeNull();
+  });
+
+  it('floats over the ground or the sea, whichever is higher', () => {
+    const isle = { kind: 'isle', x: 0, z: 0, size: 100 };
+    expect(seatOf(isle, () => 30, 40)).toBe(40);
+    expect(seatOf(isle, () => 30)).toBe(30);
+  });
+
+  it('leaves no edge in the air on a generated planet’s own ground', () => {
+    const s = landable.find((x) => x.water) ?? landable[0];
+    const { heightAt } = planetField(s);
+    const sea = s.water ? s.water.level : -Infinity;
+    const plan = wondersOf(s);
+    let stood = 0;
+    for (let i = -1; i <= 1; i++)
+      for (let j = -1; j <= 1; j++)
+        for (const w of wondersIn(plan, i, j)) {
+          if (WONDER_KINDS[w.kind].float) continue;
+          const base = seatOf(w, heightAt, sea);
+          if (base == null) continue;
+          stood++;
+          expect(base + SEAT.sink * w.size).toBeGreaterThanOrEqual(sea + 1);
+          for (const [x, z] of ring(w)) expect(heightAt(x, z), w.kind).toBeGreaterThanOrEqual(base);
+        }
+    expect(stood).toBeGreaterThan(3);
   });
 });
 

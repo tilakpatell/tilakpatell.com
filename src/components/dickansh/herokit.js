@@ -3,13 +3,21 @@
 // boxes is a dozen draws), neon signs and painted cutouts on canvases, and
 // strings of things (marigold garlands, fairy lights) as one draw a string.
 //
-// createKit({ bead }) → { mat(name, opts), glow(name, hex, k), add(shape, mat, at),
-//   addGeo(geo, mat, at), beads(points, hexes, r, glow), near(eye, reach),
-//   build(parent), keep, dispose }
+// createKit({ bead, few, coarse }) → { mat(name, opts), glow(name, hex, k), live(mat),
+//   add(shape, mat, at), addGeo(geo, mat, at), beads(points, hexes, r, glow),
+//   near(eye, reach), build(parent), keep, dispose }
 //   (`bead`: how round a bead is, its icosahedron's detail: 1, eighty
 //   triangles; 0, twenty, for low detail, where a bead is a few pixels;
-//   near() gives a string within `reach` metres of the eye the eighty, so a
-//   garland walked up to is flowers and not polyhedra)
+//   near() gives a short string (a garland, an arch's bulbs) within `reach`
+//   metres of the eye the eighty, so a garland walked up to is flowers and
+//   not polyhedra; a long one stays as it is. `few`, for low detail: build()
+//   puts the plain materials in a few draws (flatten()), except those marked
+//   live(), which change as the party goes; `coarse`, for low detail too:
+//   the unit shapes in about half the segments)
+// flatten(pairs, { live, keep }) → pairs: [[material, geometry]] with the
+//   pieces of plain materials (no picture, not see-through) that differ only
+//   in colour, or near enough in how rough or metallic they are or in their
+//   glow, merged into one draw a kind, their colours in the vertices
 // `at`: { p: [x, y, z], r: [x, y, z], s: [x, y, z] | number }; shapes are
 // a metre across: 'box', 'cyl', 'cone', 'sphere', 'half' (a dome), 'ring'
 // neonSign(kit, lines, opts) → a mesh: tubes of light on a dark board
@@ -27,6 +35,15 @@ const UNIT = {
   half: () => new THREE.SphereGeometry(0.5, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2),
   ring: () => new THREE.TorusGeometry(0.5, 0.06, 8, 32),
 };
+// (and coarser, for low detail: about half the segments)
+const COARSE_UNIT = {
+  box: UNIT.box,
+  cyl: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 10),
+  cone: () => new THREE.ConeGeometry(0.5, 1, 10),
+  sphere: () => new THREE.SphereGeometry(0.5, 12, 8),
+  half: () => new THREE.SphereGeometry(0.5, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2),
+  ring: () => new THREE.TorusGeometry(0.5, 0.06, 6, 20),
+};
 
 const plain = (g) => {
   const out = g.index ? g.toNonIndexed() : g;
@@ -35,8 +52,70 @@ const plain = (g) => {
 };
 
 const NEAR = 3; // metres from a low string's bounds to the eye where its beads round out
+const SHORT = 4; // metres: a string's bounds no bigger than this, it rounds out near the eye
 
-export function createKit({ bead = 1 } = {}) {
+// ---- the plain materials, a few draws between them (low detail) ----
+const snap = (v, step) => Math.round(v / step) * step;
+const plainKey = (m) => {
+  if (m.transparent || m.opacity !== 1 || m.vertexColors || m.alphaTest) return null;
+  // (nor one with its own shader: a scan worn on it, ../../lib/three/core.js's wear())
+  if (m.userData.core || Object.hasOwn(m, 'onBeforeCompile') || Object.hasOwn(m, 'customProgramCacheKey')) return null;
+  if (m.map || m.emissiveMap || m.normalMap || m.alphaMap || m.roughnessMap || m.metalnessMap || m.aoMap || m.lightMap || m.bumpMap) return null;
+  const side = `${m.side}|${m.fog}|${m.wireframe}`;
+  if (m.type === 'MeshBasicMaterial') return `basic|${side}|${m.toneMapped}|${m.blending}`;
+  if (m.type !== 'MeshStandardMaterial') return null;
+  // (a glow near enough another's, an eighth of each channel, goes with it: a marigold's with a yellow's)
+  const glow = m.emissiveIntensity ? [m.emissive.r, m.emissive.g, m.emissive.b].map((v) => snap(v * m.emissiveIntensity, 0.125)).join(',') : '0';
+  return `std|${side}|${m.flatShading}|${snap(m.metalness, 0.5)}|${snap(m.roughness, 0.25)}|${glow}|${m.envMapIntensity}`;
+};
+export function flatten(pairs, { live = new Set(), keep = (x) => x } = {}) {
+  const out = [];
+  const kinds = new Map();
+  for (const [mat, geo] of pairs) {
+    const key = live.has(mat) ? null : plainKey(mat);
+    if (!key) {
+      out.push([mat, geo]);
+      continue;
+    }
+    if (!kinds.has(key)) kinds.set(key, []);
+    kinds.get(key).push([mat, geo]);
+  }
+  for (const list of kinds.values()) {
+    if (list.length === 1) {
+      out.push(list[0]);
+      continue;
+    }
+    const geos = list.map(([m, g]) => {
+      const one = g.index ? g.toNonIndexed() : g;
+      const n = one.attributes.position.count;
+      const col = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) col.set([m.color.r, m.color.g, m.color.b], i * 3);
+      one.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      return one;
+    });
+    // (the attributes all pieces have, so they merge)
+    const names = Object.keys(geos[0].attributes).filter((a) => geos.every((g) => g.attributes[a]));
+    for (const g of geos) for (const a of Object.keys(g.attributes)) if (!names.includes(a)) g.deleteAttribute(a);
+    const first = list[0][0];
+    const mat = keep(first.clone());
+    mat.color.set(0xffffff);
+    mat.vertexColors = true;
+    if (mat.type === 'MeshStandardMaterial') {
+      mat.metalness = snap(first.metalness, 0.5);
+      mat.roughness = Math.max(0.05, snap(first.roughness, 0.25));
+    }
+    const geo = keep(mergeGeometries(geos, false));
+    list.forEach(([, g], i) => {
+      g.dispose();
+      if (geos[i] !== g) geos[i].dispose();
+    });
+    out.push([mat, geo]);
+  }
+  return out;
+}
+
+export function createKit({ bead = 1, few = false, coarse = false } = {}) {
+  const live = new Set();
   const own = [];
   const keep = (x) => (own.push(x), x);
   const mats = new Map();
@@ -47,12 +126,47 @@ export function createKit({ bead = 1 } = {}) {
   const e = new THREE.Euler();
   const pos = new THREE.Vector3();
   const scl = new THREE.Vector3();
-  const strings = []; // (the low strings, for near())
+  const strings = []; // (the short low strings, for near())
+  const every = []; // (and every string, for build() to put the long ones together, `few`)
   const sphere = new THREE.Sphere();
+  const box = new THREE.Box3();
   const matrixOf = (at = {}) => {
     const s = at.s ?? 1;
     const r = at.r ?? [0, 0, 0];
     return m4.compose(pos.set(...(at.p ?? [0, 0, 0])), q.setFromEuler(e.set(r[0], r[1], r[2], at.order ?? 'XYZ')), typeof s === 'number' ? scl.setScalar(s) : scl.set(...s));
+  };
+  // (`few`: the long strings standing still in `parent`, as they were put
+  // there, one draw a kind between them; a short one keeps its own, for
+  // near(), and so does one whose material is live())
+  const joined = [];
+  const joinStrings = (parent) => {
+    const kinds = new Map();
+    for (const im of every) {
+      if (im.parent !== parent || strings.includes(im) || live.has(im.material)) continue;
+      if (im.position.lengthSq() || im.quaternion.w !== 1 || im.scale.x !== 1 || im.scale.y !== 1 || im.scale.z !== 1) continue;
+      const key = `${im.material.type}|${im.geometry.uuid}`;
+      if (!kinds.has(key)) kinds.set(key, []);
+      kinds.get(key).push(im);
+    }
+    for (const list of kinds.values()) {
+      if (list.length < 2) continue;
+      const all = new THREE.InstancedMesh(list[0].geometry, list[0].material, list.reduce((n, im) => n + im.count, 0));
+      const c = new THREE.Color();
+      let k = 0;
+      for (const im of list) {
+        for (let i = 0; i < im.count; i++, k++) {
+          im.getMatrixAt(i, m4);
+          all.setMatrixAt(k, m4);
+          im.getColorAt(i, c);
+          all.setColorAt(k, c);
+        }
+        parent.remove(im);
+        im.dispose();
+      }
+      all.name = 'strings';
+      parent.add(all);
+      joined.push(all);
+    }
   };
   const kit = {
     keep,
@@ -70,7 +184,7 @@ export function createKit({ bead = 1 } = {}) {
       return mats.get(name);
     },
     add(shape, mat, at) {
-      unit[shape] ??= keep(UNIT[shape]());
+      unit[shape] ??= keep((coarse ? COARSE_UNIT : UNIT)[shape]());
       kit.addGeo(unit[shape], mat, at);
     },
     addGeo(geo, mat, at) {
@@ -90,9 +204,11 @@ export function createKit({ bead = 1 } = {}) {
         if (glowK) c.multiplyScalar(glowK);
         im.setColorAt(i, c);
       });
+      every.push(im);
       if (bead < 1) {
         im.computeBoundingSphere();
-        strings.push(im);
+        // (how long it is, by the box round its beads: three's bounds for an instanced mesh are generous)
+        if (box.setFromPoints(points).getSize(pos).length() / 2 <= SHORT) strings.push(im);
       }
       return im;
     },
@@ -105,11 +221,24 @@ export function createKit({ bead = 1 } = {}) {
         im.geometry = sphere.distanceToPoint(eye) < reach ? unit.fine : unit.bead;
       }
     },
-    // every still piece, one mesh for each material
+    // a material that changes as the party goes: build() keeps it its own draw
+    live(mat) {
+      live.add(mat);
+      return mat;
+    },
+    // every still piece, one mesh for each material (and, `few`, the plain ones in a few)
     build(parent) {
+      let pairs = [];
       for (const [mat, list] of batches) {
-        const geo = keep(mergeGeometries(list, false));
+        pairs.push([mat, mergeGeometries(list, false)]);
         for (const g of list) g.dispose();
+      }
+      if (few) {
+        pairs = flatten(pairs, { live, keep });
+        joinStrings(parent);
+      }
+      for (const [mat, geo] of pairs) {
+        keep(geo);
         const mesh = new THREE.Mesh(geo, mat);
         mesh.matrixAutoUpdate = false;
         parent.add(mesh);
@@ -117,6 +246,7 @@ export function createKit({ bead = 1 } = {}) {
       batches.clear();
     },
     dispose() {
+      for (const x of joined) x.dispose();
       for (const x of own) x.dispose?.();
       own.length = 0;
     },

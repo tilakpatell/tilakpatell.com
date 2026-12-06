@@ -183,6 +183,13 @@ describe("a scan's files", () => {
     expect(coreFiles('mud', { xl: true, index })).toMatchObject({ color: '/cc0/galaxy/mud/color-xl.webp' });
   });
 
+  it('are the -sm set where it was made and a small set is asked for (the lowest tier)', () => {
+    const withSmall = { ...index, bark: { metres: 1, arm: true, sm: true } };
+    expect(coreFiles('bark', { small: true, index: withSmall })).toEqual({ color: '/cc0/galaxy/bark/color-sm.webp', normal: '/cc0/galaxy/bark/normal-sm.webp', arm: '/cc0/galaxy/bark/arm.webp' });
+    expect(coreFiles('bark', { index: withSmall }).color).toBe('/cc0/galaxy/bark/color.webp');
+    expect(coreFiles('sand', { small: true, index }).color).toBe('/cc0/galaxy/sand/color.webp');
+  });
+
   it("stay the 1K set where there's no 8192 set made yet", () => {
     expect(coreFiles('sand', { xl: true, index }).color).toBe('/cc0/galaxy/sand/color.webp');
     expect(coreFiles('nonsense', { xl: true, index }).color).toBe('/cc0/galaxy/nonsense/color.webp');

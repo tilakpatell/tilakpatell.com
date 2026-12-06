@@ -3,7 +3,8 @@
 // person posed each frame from their dance (./hero.js poseOf). Who wears what
 // is given; the marble dancers are all marble, head to foot.
 //
-// createFolk(rows) → { group, put(i, { x, z, face, kind }), update(t), dispose }
+// createFolk(rows, { coarse }) → { group, put(i, { x, z, face, kind }), update(t), dispose }
+//   (`coarse`, for low detail: every body part in about half the triangles)
 // rows: [{ x, z, face, kind, seed, shirt, legs, skin, hair, marble, belly,
 //   shades, towel, tiger, hold: 'camera' | 'dhol' | 'mic' | 'flag' | null, y, scale, blob }]
 // (a tiger: puli vesham, painted orange head to foot in black stripes, bare-armed)
@@ -38,25 +39,26 @@ function paintStripes(mat) {
 }
 const WAIST = 0.95;
 
-const limb = (r0, r1, len) => new THREE.CylinderGeometry(r0, r1, len, 10).translate(0, -len / 2, 0);
-function shapes() {
+function shapes(coarse = false) {
+  const k = (n) => (coarse ? Math.max(4, Math.round(n * 0.6)) : n);
+  const limb = (r0, r1, len) => new THREE.CylinderGeometry(r0, r1, len, k(10)).translate(0, -len / 2, 0);
   return {
-    torso: new THREE.CapsuleGeometry(0.17, 0.3, 4, 12).scale(1.12, 1, 0.72).translate(0, 0.27, 0),
-    pelvis: new THREE.CapsuleGeometry(0.15, 0.08, 4, 12).scale(1.05, 1, 0.75).translate(0, -0.02, 0),
-    head: new THREE.SphereGeometry(0.11, 16, 12).scale(0.95, 1.12, 1).translate(0, 0.05, 0),
-    hair: new THREE.SphereGeometry(0.118, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55).scale(0.98, 1.1, 1.02).rotateX(-0.35).translate(0, 0.07, -0.01),
-    neck: new THREE.CylinderGeometry(0.05, 0.055, 0.12, 8).translate(0, -0.08, 0),
+    torso: new THREE.CapsuleGeometry(0.17, 0.3, k(4), k(12)).scale(1.12, 1, 0.72).translate(0, 0.27, 0),
+    pelvis: new THREE.CapsuleGeometry(0.15, 0.08, k(4), k(12)).scale(1.05, 1, 0.75).translate(0, -0.02, 0),
+    head: new THREE.SphereGeometry(0.11, k(16), k(12)).scale(0.95, 1.12, 1).translate(0, 0.05, 0),
+    hair: new THREE.SphereGeometry(0.118, k(16), k(10), 0, Math.PI * 2, 0, Math.PI * 0.55).scale(0.98, 1.1, 1.02).rotateX(-0.35).translate(0, 0.07, -0.01),
+    neck: new THREE.CylinderGeometry(0.05, 0.055, 0.12, k(8)).translate(0, -0.08, 0),
     upper: limb(0.055, 0.046, 0.29),
     fore: limb(0.044, 0.036, 0.26),
-    hand: new THREE.SphereGeometry(0.045, 8, 6).scale(0.8, 1.1, 0.6).translate(0, -0.03, 0),
+    hand: new THREE.SphereGeometry(0.045, k(8), k(6)).scale(0.8, 1.1, 0.6).translate(0, -0.03, 0),
     thigh: limb(0.085, 0.064, 0.43),
     shin: limb(0.06, 0.045, 0.42),
     shoe: new THREE.BoxGeometry(0.1, 0.07, 0.24).translate(0, -0.035, 0.05),
     shades: new THREE.BoxGeometry(0.2, 0.045, 0.03).translate(0, 0.07, 0.1),
     towel: new THREE.BoxGeometry(0.12, 0.5, 0.36).translate(0, -0.18, 0),
     camera: new THREE.BoxGeometry(0.16, 0.11, 0.1),
-    lens: new THREE.CylinderGeometry(0.035, 0.04, 0.08, 10).rotateX(Math.PI / 2),
-    dhol: new THREE.CylinderGeometry(0.2, 0.2, 0.5, 14).rotateZ(Math.PI / 2),
+    lens: new THREE.CylinderGeometry(0.035, 0.04, 0.08, k(10)).rotateX(Math.PI / 2),
+    dhol: new THREE.CylinderGeometry(0.2, 0.2, 0.5, k(14)).rotateZ(Math.PI / 2),
     mic: new THREE.CylinderGeometry(0.025, 0.015, 0.2, 8),
     pole: new THREE.CylinderGeometry(0.014, 0.014, 2.4, 6).translate(0, 1.1, 0),
     flag: new THREE.PlaneGeometry(1.1, 1.5, 6, 1).translate(0.56, 1.45, 0),
@@ -82,9 +84,9 @@ function blobMap() {
   return t;
 }
 
-export function createFolk(rows) {
+export function createFolk(rows, { coarse = false } = {}) {
   const n = rows.length;
-  const geo = shapes();
+  const geo = shapes(coarse);
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72 });
   paintStripes(mat);
   const dark = new THREE.MeshStandardMaterial({ color: 0x15100d, roughness: 0.5 });

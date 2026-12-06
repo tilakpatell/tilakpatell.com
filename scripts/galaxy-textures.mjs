@@ -11,6 +11,12 @@
 //
 //   NODE_USE_ENV_PROXY=1 node scripts/galaxy-textures.mjs [role …]
 //   NODE_USE_ENV_PROXY=1 node --max-old-space-size=8192 scripts/galaxy-textures.mjs --ultra [role …]
+//   node scripts/galaxy-textures.mjs --small role …
+//
+// --small makes a role's -sm set from its 1K files, nothing fetched: the
+// colour and normal maps at 512 (`color-sm`, `normal-sm`, the index's `sm`),
+// worn on the lowest tier where a world asks for them (lib/three/core's
+// coreFiles `small`); the ARM map stays the 1K one.
 //
 // --ultra makes the 8192 set worn at ultra only (lib/three/core's
 // coreFiles: `color-xl` and `normal-xl` beside the 1K files, the index's
@@ -252,9 +258,31 @@ async function castleDetail() {
   await sharp(pixels, { raw: { width: size, height: size, channels: 3 } }).png().toFile(join(CASTLE_OUT, 'masonry.png'));
 }
 
+// a role's -sm set, halved from its own 1K files
+const SMALL = 512;
+async function small(names) {
+  const indexFile = join(OUT, 'index.json');
+  const index = JSON.parse(await readFile(indexFile, 'utf8'));
+  for (const name of names) {
+    if (!index[name]) {
+      console.log(`${name.padEnd(10)} skipped: no 1K set`);
+      continue;
+    }
+    for (const map of ['color', 'normal']) {
+      const out = join(OUT, name, `${map}-sm.webp`);
+      // (lossy, as the 1K set is: near-lossless made a 512 normal map bigger than the 1K one)
+      await sharp(join(OUT, name, `${map}.webp`)).resize(SMALL, SMALL).webp({ quality: map === 'normal' ? 88 : 82 }).toFile(out);
+      console.log(`${name.padEnd(10)} ${map}-sm.webp`);
+    }
+    index[name].sm = true;
+  }
+  await writeFile(indexFile, `${JSON.stringify(index, null, 2)}\n`);
+}
+
 async function main() {
   const args = process.argv.slice(2);
   if (args.includes('--castle-detail')) return castleDetail();
+  if (args.includes('--small')) return small(args.filter((a) => !a.startsWith('--')));
   const ultra = args.includes('--ultra');
   const only = args.filter((a) => !a.startsWith('--'));
   // (each set into its own folder and index: the galaxy's surfaces, and the castle's own)
@@ -268,7 +296,7 @@ async function main() {
           // (the 8192 set beside a 1K set: the 1K set first, where there's none)
           if (!index[name]) index[name] = await role(name, spec, out);
           index[name].xl = await roleXl(name, spec, out);
-        } else index[name] = { ...(await role(name, spec, out)), ...(index[name]?.xl ? { xl: index[name].xl } : {}) };
+        } else index[name] = { ...(await role(name, spec, out)), ...(index[name]?.xl ? { xl: index[name].xl } : {}), ...(index[name]?.sm ? { sm: true } : {}) };
         console.log(`${name.padEnd(10)} ${spec.id.padEnd(28)} ${index[name].metres} m${index[name].arm ? '' : ' (no arm map)'}${index[name].xl ? ` · 8192 ${index[name].xl}` : ''}`);
       } catch (e) {
         console.log(`${name.padEnd(10)} ${spec.id.padEnd(28)} skipped: ${e.message}`);

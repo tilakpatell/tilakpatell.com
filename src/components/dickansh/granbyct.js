@@ -407,7 +407,7 @@ export function buildCourt(kit, scene, { detail = 'high' } = {}) {
       ...SIZE[k],
     );
     scene.add(mesh);
-    if (k.startsWith('twinkle')) glows.push(mesh.material);
+    if (k.startsWith('twinkle')) glows.push(kit.live(mesh.material)); // (they twinkle: kept their own draws)
   }
 
   return {
