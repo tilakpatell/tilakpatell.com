@@ -163,7 +163,7 @@ as gen3d does; a run with nothing new opens none.
 | `depots` | the depot probe resolved, the share said of all and of the rest | `maps_work\shaderdepots.jsonl` | `src/data/bf2017/shaderParams.json` |
 | `gate` | every Star Wars world at ultra on this chip, ANGLE d3d11 and WebGPU, held to 16.7 ms p95 | the dev server, Chrome, `scripts/galaxy-check.mjs` | `docs/superpowers/evidence/bf2017-picture/gate/`, the ultra baseline the first time; red when a world is over |
 | `horizon` | each surface pack’s coarse horizon grid (lane N4: 512 m cells of merged last LODs, the kit’s repeated props as octahedral impostors, 16 × 16 views at 2,048) with its impostors drawn on the chip (ANGLE d3d11); not in `all` (a bake is long) | `scripts/bf2017-horizon.mjs`, Chrome, the pack’s files from the bucket | each pack’s `horizon/` published by hash (its `index.json` committed), `level.json` gaining `coarse` |
-| `stream` | lane R2’s sender (`bf2017-stream.mjs`, PR #908): a world at ultra, or the game’s own window (`stream_source`), streamed to a phone over WebRTC for `stream_minutes`; not in `all` (it needs a phone) | the full checkout, `npm ci`, the dev server, Chrome | the numbers (`r2/<name>.json`) as the run’s artifact; until #908 is on main the job says so and stops |
+| `stream` | Streams a world at ultra or the game’s own window (`stream_source`) over WebRTC for `stream_minutes`. Run separately when the receiver is ready. | the full checkout, `npm ci`, the dev server, Chrome, and a tablet or computer as receiver | the run’s measurements in `r2/<name>.json` |
 
 What they need on the desktop, all checked by the doctor’s `bf2017` group
 (a “no” there, never a red doctor, since gen3d and voices don’t need them):
@@ -186,8 +186,8 @@ and look, then without `--no-pr` for the pull request.
 ## The stream (lane R2’s spike)
 
 `bf2017-stream.mjs` draws a world at ultra in Chrome on this machine’s GPU
-and streams it over WebRTC to a phone at `#/stream?id=…`, the phone’s
-input coming back and replayed. It measures; nothing on the site links it.
+and streams it over WebRTC to a tablet or computer at `#/stream?id=…`.
+The receiver sends input back to the desktop. The script measures the round trip.
 With `SUPABASE_URL` and `SUPABASE_ANON_KEY` in the environment:
 
 ```
@@ -197,7 +197,7 @@ node scripts/desktop/bf2017-stream.mjs --world hoth --minutes 15 --name desktop-
 `--source game` streams the real game’s window instead (the owner’s copy,
 running here), its input put in through Windows’ SendInput (`inject.mjs`)
 and its frame time read by PresentMon when `PRESENTMON` names it
-(`presentmon.mjs`). It prints the address the phone opens and writes the run’s numbers to
+(`presentmon.mjs`). It prints the receiver’s address and writes the run’s numbers to
 `docs/superpowers/evidence/bf2017-picture/r2/`, whose README says what to
 run and what the numbers decide.
 

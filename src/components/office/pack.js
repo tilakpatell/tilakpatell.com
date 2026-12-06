@@ -5,6 +5,8 @@ export const PACK = {
   src: ['src/components/office', 'src/pages/Scranton.jsx'], // where its source is (files or folders, repo-relative): pack-check scans these
   urls: [
     '/hdri/office.hdr',
+    '/hq/tex/asphalt/color-512.webp',
+    '/hq/tex/asphalt/normal-512.jpg',
     '/audio/clips/thank-you.mp3',
     '/audio/clips/no-god.mp3',
     '/audio/clips/why-are-you-the-way-that-you-are.mp3',

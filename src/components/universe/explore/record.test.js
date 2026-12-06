@@ -52,6 +52,33 @@ describe('the explorer’s record', () => {
     expect(open(local).data).toBe(0);
   });
 
+  it('keeps old scans, the bank and new systems beyond the first 32 across a reload', () => {
+    const local = memory({ [EXPLORE_KEY]: { v: 1, data: {
+      charted: { '1,0,0': { s: 0x80000001, ids: ['E:1,0:w81'] } },
+      counts: { sectors: 1, systems: 2 }, data: 23,
+    } } });
+    const sector = [1, 0, 0];
+    const record = open(local);
+    expect(record.isScanned(sector, 31)).toBe(true);
+    expect(record.isScanned(sector, 32)).toBe(false);
+    for (let i = 1; i < 210; i++) record.scanSystem(sector, i, 1);
+    expect(record.survey(sector, 210, 50)).toBe(50);
+    expect(record.scanThing(sector, 'E:1,0:w81', 5)).toBe(0);
+    const restored = open(local);
+    expect(restored.record()).toMatchObject({ systems: 210, surveyed: 1, data: 281 });
+    expect(restored.isScanned(sector, 209)).toBe(true);
+    expect(restored.isScanned(sector, -1)).toBe(false);
+    expect(restored.survey(sector, 210, 50)).toBe(0);
+  });
+
+  it('keeps every scanned contact in a large sector after reloading', () => {
+    const local = memory();
+    const record = open(local);
+    const sector = [2, 0, 1];
+    for (let n = 30000; n < 30158; n++) record.scanThing(sector, `E:2,1:w${n}`, 2);
+    expect(open(local).scanThing(sector, 'E:2,1:w30000', 2)).toBe(0);
+  });
+
   it('reads junk as an empty record', () => {
     const r = open(memory({ [EXPLORE_KEY]: { v: 1, data: { charted: { nope: 1, '1,2,3': 'x' }, data: -4, counts: 'z' } } }));
     expect(r.record()).toEqual({ sectors: 0, systems: 0, surveyed: 0, furthest: 0, data: 0 });

@@ -59,6 +59,52 @@
 :where(.universe-hud) .universe-reticle::after { width: 1px; height: 7px; margin: -17px 0 0 -0.5px; }
 :where(.universe-hud) .universe-reticle[data-hot] { border-color: var(--hot); box-shadow: 0 0 10px rgb(255 106 82 / 0.55); }
 :where(.universe-hud) .universe-reticle[data-hit] { animation: universe-hit 0.25s ease-out; }
+
+/* A flight-path marker: the ring and wings show where the ship is going
+   through a slide. Its caption appears only on a closing collision course. */
+.universe-hud .universe-flight-path {
+  width: 26px;
+  height: 16px;
+  margin: -8px 0 0 -13px;
+  color: #a9ecd9;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.9));
+}
+.universe-flight-path i {
+  position: absolute;
+  inset: 3px 8px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.universe-flight-path::before,
+.universe-flight-path::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  width: 8px;
+  border-top: 1.5px solid currentColor;
+}
+.universe-flight-path::before { left: 0; }
+.universe-flight-path::after { right: 0; }
+.universe-flight-path b {
+  display: none;
+  position: absolute;
+  top: 23px;
+  left: 50%;
+  translate: -50% 0;
+  padding: 3px 7px;
+  border-radius: 3px;
+  background: rgb(13 10 7 / 0.85);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.universe-flight-path[data-danger] { color: #ffd287; }
+.universe-flight-path[data-danger] b { display: block; }
+@media (prefers-reduced-motion: reduce) {
+  .universe-hud .universe-flight-path { transition: none; }
+}
+
 /* a hit on a weak spot (a fighter's cockpit: lib/combat/zones.js): the same flash, wider and in amber */
 :where(.universe-hud) .universe-reticle[data-crit] { animation: universe-crit 0.3s ease-out; }
 /* the crosshair on foot (runtime/hud's Reticle), ringed in the lock's colour */
@@ -233,16 +279,18 @@
    number so the line's space-between keeps the number at the start and the kills at the end */
 .fc-speed-lead { display: inline-flex; align-items: center; gap: 4px; }
 .fc-speed-icon { flex: none; width: 12px; height: 12px; fill: currentColor; color: #9ef3ff; }
-.fc-radar { width: 132px; height: 132px; border: 1px solid rgb(127 214 255 / 0.28); border-radius: 50%; background: radial-gradient(circle, rgb(10 30 50 / 0.82), rgb(3 6 14 / 0.86)); }
+.fc-radar-place { position: relative; width: 132px; height: 132px; }
+.fc-radar-place > .fc-radar { display: block; width: 100%; height: 100%; }
+.fc-radar { border: 1px solid rgb(127 214 255 / 0.28); border-radius: 50%; background: radial-gradient(circle, rgb(10 30 50 / 0.82), rgb(3 6 14 / 0.86)); }
 
 /* a laptop's width: the blocks a little narrower, to fit the space left of the panel (the kit narrows its glass) */
 @media (max-width: 1320px) {
   .fc-target { min-width: 150px; }
-  .fc-radar { width: 112px; height: 112px; }
+  .fc-radar-place { width: 112px; height: 112px; }
 }
 @media (max-height: 700px), (max-width: 1100px) {
   .fc-target { min-width: 150px; }
-  .fc-radar { width: 104px; height: 104px; }
+  .fc-radar-place { width: 104px; height: 104px; }
 }
 /* (a laptop's cluster had a compact size for the band left of the open panel: flying with a mouse it has the whole width, the
    panel open or not, so its blocks keep their size when the panel opens: galaxy/flight.css, universe.css) */
@@ -265,14 +313,14 @@
 @media (pointer: coarse), (max-width: 767px) {
   /* (the kit makes the cluster the map's box and puts the deflectors in the left column; the radar goes beside them) */
   .fc-target, .fc-speed, .fc-sub { display: none; }
-  .fc-radar { position: absolute; left: calc(var(--hud-edge, 12px) + 54px); bottom: 66px; width: 76px; height: 76px; }
+  .fc-radar-place { position: absolute; left: calc(var(--hud-edge, 12px) + 54px); bottom: 66px; width: 76px; height: 76px; }
 }
 @media (max-width: 767px) {
-  .fc-radar { bottom: calc(var(--sheet-h, 0px) + 66px); }
+  .fc-radar-place { bottom: calc(var(--sheet-h, 0px) + 66px); }
 }
 /* (a phone too short for the left column under the war's lines: above them) */
 @media (max-width: 767px) and (max-height: 779px) {
-  .fc-radar, .fc-ship { bottom: auto; top: calc(var(--nav-h, 68px) + 62px); }
-  .fc-radar { left: var(--hud-edge, 12px); }
+  .fc-radar-place, .fc-ship { bottom: auto; top: calc(var(--nav-h, 68px) + 62px); }
+  .fc-radar-place { left: var(--hud-edge, 12px); }
   .fc-ship { left: calc(var(--hud-edge, 12px) + 84px); }
 }
