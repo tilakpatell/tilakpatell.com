@@ -35,12 +35,42 @@ function room(parts, hw, hd, h, { door = 3 } = {}) {
   parts.push(part(new THREE.PlaneGeometry(door - 0.1, 2.5).rotateY(PI), { at: [0, 1.3, hd + 0.02], color: '#e8f0d8', to: 'glow' }));
 }
 
-// a small figure, standing (a row of them is the Rebellion): a body, a
-// head, in the colour given
-const figure = (parts, x, z, color, skin = '#d8a888') => {
-  parts.push(part(cyl(0.22, 0.26, 1.2, 8), { at: [x, 0, z], color, to: 'cloth' }));
-  parts.push(part(new THREE.SphereGeometry(0.16, 8, 6), { at: [x, 1.4, z], color: skin, to: 'cloth' }));
+// One of the crowd, standing to attention and facing the dais (−z): boots,
+// legs, a jacket with its arms at its sides, a head with its hair, its cap
+// or its helmet. Fourteen rows of them are the Rebellion, all baked into the
+// hall's one mesh (a cylinder and a ball each until 2026-12-06, which read as
+// rows of skittles beside the modelled people on the dais). `n` is its place
+// in the rows: its height, its skin and how it has turned its head by it.
+const SKINS = ['#d8a888', '#c08a68', '#8a5a40', '#e2b89a', '#6a4632'];
+const DRESS = {
+  trooper: { top: '#c8b48c', legs: '#3c465a', head: 'helmet', cap: '#e4e0d2' },
+  pilot: { top: '#e8742a', legs: '#e8742a', head: 'hair', cap: '#3a2a1e', vest: '#e8e4d8' },
+  fleet: { top: '#8a8f98', legs: '#4a4e58', head: 'cap', cap: '#7a7f88' },
+  guard: { top: '#5a6a8a', legs: '#2e3440', head: 'helmet', cap: '#d8d4c6' },
 };
+const CROWD = ['trooper', 'pilot', 'fleet', 'trooper', 'guard'];
+function figure(parts, x, z, kind, n) {
+  const d = DRESS[kind];
+  const s = 0.94 + ((n * 7919) % 13) / 100; // (0.94 to 1.06 of 1.76 m)
+  const skin = SKINS[(n * 31) % SKINS.length];
+  const turn = (((n * 53) % 7) - 3) * 0.08; // (a head a little off the front, here and there)
+  const P = (g, at, color, rot = [0, 0, 0]) => parts.push(part(g, { at: [x + at[0] * s, at[1] * s, z + at[2] * s], rot, scale: s, color, to: 'leaf' }));
+  for (const side of [-1, 1]) {
+    P(box(0.13, 0.1, 0.26), [side * 0.1, 0, -0.03], '#2a2622'); // a boot
+    P(cyl(0.085, 0.075, 0.78, 6), [side * 0.1, 0.09, 0], d.legs);
+    P(cyl(0.05, 0.06, 0.6, 5), [side * 0.28, 0.82, 0], d.top); // an arm, down the side
+    P(new THREE.SphereGeometry(0.055, 5, 4), [side * 0.28, 0.78, 0], skin);
+  }
+  P(box(0.4, 0.14, 0.22), [0, 0.84, 0], d.legs);
+  P(box(0.46, 0.48, 0.24), [0, 0.97, 0], d.top);
+  if (d.vest) P(box(0.3, 0.26, 0.05), [0, 1.12, -0.14], d.vest); // (a pilot's chest box)
+  P(cyl(0.05, 0.05, 0.1, 6), [0, 1.44, 0], skin);
+  P(new THREE.SphereGeometry(0.115, 8, 6), [0, 1.64, 0], skin, [0, turn, 0]);
+  if (d.head === 'cap') {
+    P(cyl(0.125, 0.12, 0.07, 8), [0, 1.7, 0], d.cap);
+    P(box(0.16, 0.02, 0.1), [0, 1.7, -0.15], d.cap);
+  } else P(new THREE.SphereGeometry(d.head === 'helmet' ? 0.14 : 0.125, 8, 5, 0, PI * 2, 0, PI * (d.head === 'helmet' ? 0.58 : 0.52)), [0, 1.65, 0.015], d.cap);
+}
 
 export const PROPS = {
   // the war room: 28 × 20 m, benches in rows facing the lectern at -z,
@@ -112,8 +142,7 @@ export const PROPS = {
     parts.push(part(box(16, 6, 0.6), { at: [0, 1.2, -hd + 1.6], color: STONE_DARK, to: 'stone' }));
     // the rows: the whole Rebellion, 14 rows of 9 a side, in the troops'
     // tan and the pilots' orange and the fleet's grey
-    const colours = ['#c8b48c', '#e8742a', '#8a8f98', '#c8b48c', '#5a6a8a'];
-    for (let r = 0; r < 14; r++) for (let i = 0; i < 9; i++) for (const side of [-1, 1]) figure(parts, side * (3.5 + i * 1.2), -hd + 12 + r * 2, colours[(r * 3 + i) % colours.length]);
+    for (let r = 0; r < 14; r++) for (let i = 0; i < 9; i++) for (const side of [-1, 1]) figure(parts, side * (3.5 + i * 1.2), -hd + 12 + r * 2, CROWD[(r * 3 + i) % CROWD.length], r * 18 + i * 2 + (side > 0 ? 1 : 0));
     for (let r = 0; r < 14; r++) for (const side of [-1, 1]) solids.push({ box: [side * 8.3, -hd + 12 + r * 2, 5.2, 0.4] });
     // the banners down the walls, the lamps between
     for (let i = 0; i < 6; i++) {

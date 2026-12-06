@@ -458,6 +458,9 @@ describe('the map’s sky', () => {
     expect(u.uLive.value).toBe(1);
     sky.update(cam(), 0.5, { twinkle: light, reduced: true });
     expect([u.uTime.value, u.uLive.value]).toEqual([1, 0]);
+    // (and held so at the quality floor, where the map is drawn only when asked: never left half-closed)
+    sky.update(cam(), 0.5, { twinkle: { ...light, id: 'E:1,0:1' }, still: true });
+    expect([u.uLive.value, u.uScale.value, u.uAlpha.value]).toEqual([0, 1, 1]);
     sky.update(cam(), 0.5);
     expect(tw.visible).toBe(false);
     // (a star of the sky's colour is its book's)

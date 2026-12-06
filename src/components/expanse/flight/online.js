@@ -16,10 +16,12 @@
 //
 // createFlightOnline({ planetId, name, kind, load, now, hidden, radius }) → {
 //   status ('connecting' | 'online' | 'failed' | 'off'), update(ship) (each
-//   frame: the cell kept current, a pose POSE_MS apart at most), peers() →
+//   frame: the cell kept current, a pose POSE_MS apart at most, and at once
+//   on a change of cell), peers() →
 //   [{ id, name, pose: { x, y, z, pitch, yaw, roll, speed }, at }],
 //   shot(p, v), built(id, cellTag), gone(id), event(ev), cell(), selfId(),
-//   on(fn) → off, stats(), leave() }
+//   on(fn) → off, stats() ({ poses, dropped, crossed, met (ms: your last
+//   change of cell, the last ship new to you heard), peers, offCell }), leave() }
 // events: { type: 'shot', id, p, v }, { type: 'built', id, cell, key },
 //   { type: 'gone', id }, { type: 'event', event } (something happening, read
 //   by flightProtocol's readEvent: lib/land/flight/director.js weighs it),
@@ -72,6 +74,7 @@ export function createFlightOnline({ planetId, name, kind = 'wedge', load = load
   let lastPose = -Infinity;
   let lastHello = -Infinity;
   const counts = { poses: 0, dropped: 0 };
+  const times = { crossed: null, met: null }; // (ms, by now()) your last change of cell; the last ship new to you heard
   const emit = (e) => listeners.forEach((fn) => fn(e));
   const allow = (id, k) => {
     if (!limits.has(id)) limits.set(id, flightLimiter());
@@ -119,6 +122,7 @@ export function createFlightOnline({ planetId, name, kind = 'wedge', load = load
         const p = peerOf(peerId);
         if (!p) return;
         counts.poses++;
+        if (!p.last) times.met = now();
         p.prev = p.last;
         p.last = { ...pose, at: now() };
       };
@@ -175,6 +179,10 @@ export function createFlightOnline({ planetId, name, kind = 'wedge', load = load
         room.setCell(cellTag(planetId, key));
         listening = netCellsAround(cx, cz, radius).map((k) => cellTag(planetId, k));
         room.setCells(listening);
+        // (where you are, said at once to those round you now: a newcomer's ship is seen
+        // the moment they arrive, not a pose's wait later)
+        lastPose = -Infinity;
+        times.crossed = now();
       }
       if (status !== 'online') return;
       const t = now();
@@ -212,7 +220,7 @@ export function createFlightOnline({ planetId, name, kind = 'wedge', load = load
       listeners.add(fn);
       return () => listeners.delete(fn);
     },
-    stats: () => ({ ...counts, peers: peers.size, offCell: room?.stats?.().offCell ?? 0 }),
+    stats: () => ({ ...counts, ...times, peers: peers.size, offCell: room?.stats?.().offCell ?? 0 }),
     leave() {
       if (left) return;
       left = true;

@@ -47,7 +47,9 @@
 // for everyone to hear everyone: joined with `cells` (a function giving the
 // tags to listen for, or null for all), its REQ asks for '#g' too, so the
 // relays pass on only the events of pilots near you. setCell(tag) is what
-// your own events carry from then (['g', tag]); setCells(tags) is what you
+// your own events carry from then (['g', tag]), and the bundle after a change
+// goes out without waiting FLUSH_MS (at most once a HURRY_MS), so those round
+// your new cell hear you as you arrive; setCells(tags) is what you
 // listen for, asked of the relays again (one REQ each, under the same id) on
 // the next tick and only when the set changed, since the relays count REQs
 // (said ten times in a frame, it's one REQ). An event from a cell not
@@ -71,6 +73,7 @@ export { KIND, checkEvent, eventId, hex, signEvent } from './events';
 // (others tried passed half, or banned the test)
 export const RELAYS = ['nostr-01.uid.ovh', 'relay.mostro.network', 'bucket.coracle.social', 'nostr-01.yakihonne.com'].map((h) => `wss://${h}`);
 export const FLUSH_MS = 100; // a bundle at most this often
+export const HURRY_MS = 1000; // a change of cell sends the next bundle at once, at most this often
 const READY_MS = 12000; // no relay listening by now: couldn't connect
 const STALE_S = 30; // an event this much older than the pilot's others is a replay
 // A pilot first heard: their clock may be this far from yours, no further.
@@ -183,6 +186,7 @@ export function joinRoom({ appId, relays = RELAYS, WebSocket = globalThis.WebSoc
   let queue = [];
   let timer = 0;
   let lastFlush = -Infinity;
+  let hurried = -Infinity; // the last change of cell that sent its bundle at once
   let left = false;
   let status = 'connecting';
   let bye = null; // the goodbye, signed ahead so it can go out as the page closes
@@ -375,6 +379,14 @@ export function joinRoom({ appId, relays = RELAYS, WebSocket = globalThis.WebSoc
       if (left || next === cell) return;
       cell = next;
       if (byes) signBye();
+      // (a newcomer's first words straight out; flying along a cell line can't make it a flood)
+      if (Date.now() - hurried < HURRY_MS) return;
+      hurried = Date.now();
+      lastFlush = -Infinity;
+      if (timer) {
+        clearTimeout(timer);
+        timer = setTimeout(flush, 0);
+      }
     },
     setCells(next) {
       const g = next?.length ? [...next] : null;

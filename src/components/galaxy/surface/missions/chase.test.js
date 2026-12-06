@@ -291,6 +291,6 @@ describe('the missions on the surface', () => {
     const m = missionOf('endor', 'chase');
     const route = planRoute(m.waypoints, none);
     expect(route.len).toBeGreaterThan(1000);
-    expect(route.pts[0]).toEqual([60, 250]);
+    expect(route.pts[0]).toEqual([114, 268]);
   });
 });

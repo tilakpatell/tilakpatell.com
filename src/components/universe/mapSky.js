@@ -29,8 +29,9 @@
 //
 // createMapSky(parent, { renderer, small, level, post, prepFrame, at, lead }) → {
 //   sky, followDrawn() → the post's ratio,
-//   update(camLocal, dt, { reduced, twinkle }) (twinkle: ./sky/twinkle.js's lightOf, the light highlighted, or
-//   null), jumpTo([x, y, z], { done }),
+//   update(camLocal, dt, { reduced, still, twinkle }) (twinkle: ./sky/twinkle.js's lightOf, the light highlighted,
+//   or null; still: the map drawn only when asked, at its quality floor, where the twinkle holds as for reduced
+//   motion, never left half-closed), jumpTo([x, y, z], { done }),
 //   targets() → the stars and galaxies bright enough from here to put the nose on ([{ id, at, gen, sky, seen }],
 //   looked up again every LOOK the ship flies), focus(id | null) (the one aimed at or gone to: it beats),
 //   nameOf(id) → the galaxy's name, where a target's id is the way into one, galaxy() → the id of the one you are in,
@@ -164,7 +165,7 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
   return {
     sky,
     followDrawn,
-    update(camLocal, dt = 0, { reduced = false, twinkle: light = null } = {}) {
+    update(camLocal, dt = 0, { reduced = false, still = false, twinkle: light = null } = {}) {
       if (gone) return;
       const cam = [camLocal.x, camLocal.y, camLocal.z];
       if (!cam.every(Number.isFinite)) return;
@@ -177,7 +178,7 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
       galaxies.setTime(clock, !reduced);
       galaxies.setPlace(cam);
       // (on the stars' clock, so it throbs with the beat of a star of the sky it sits on)
-      twinkle.update(cam, light, dt, { t: clock, live: !reduced });
+      twinkle.update(cam, light, dt, { t: clock, live: !reduced && !still });
       if (!ready) return;
       const at = jump ? jump.point : cam;
       const want = vantageAt(at);

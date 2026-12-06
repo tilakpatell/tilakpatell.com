@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createMarket } from './store';
 import { manifestOf } from './manifest';
+import { PRICE } from './prices';
+import { CARGO_TAB } from '../words';
 import { placeMarket, priceAt } from './trade';
 
 const T = 5e9;
@@ -38,4 +40,21 @@ describe('the hold’s manifest', () => {
     const at = (s) => priceAt(market, s, 'spice', { sector: post.sector, pocket: null }, T).sell;
     expect(row.best.sell).toBe(Math.max(at(home), at(post)));
   });
+
+  it('says where each good is paid more, near or by name, the way the tips say a distance', () => {
+    const market = createMarket();
+    const hold = market.hold('rv', 16);
+    hold.add('iron', 2);
+    hold.add('kyber', 1);
+    const rows = manifestOf({ market, crew: 'rv', room: 16 }).rows;
+    const iron = rows.find((r) => r.id === 'iron');
+    expect(iron.wanted).toEqual({ areas: [{ id: 'forge', name: 'Dyson forge', mul: PRICE.want }], types: [{ type: 'industry', name: 'Industry', mul: PRICE.need }] });
+    expect(rows.find((r) => r.id === 'kyber').wanted).toEqual({ areas: [], types: [] });
+    expect(CARGO_TAB.wanted(iron.wanted, { name: 'Dyson forge', d: 6 })).toBe('Paid 1.4× in Dyson forge, 6 sectors off · 1.25× at industry stations');
+    expect(CARGO_TAB.wanted(iron.wanted, { name: 'Dyson forge', d: 1 })).toBe('Paid 1.4× in Dyson forge, 1 sector off · 1.25× at industry stations');
+    expect(CARGO_TAB.wanted(iron.wanted, { name: 'Dyson forge', d: 0 })).toBe('Paid 1.4× in Dyson forge, this sector · 1.25× at industry stations');
+    expect(CARGO_TAB.wanted(iron.wanted, null)).toBe('Paid 1.4× in Dyson forge · 1.25× at industry stations');
+    expect(CARGO_TAB.wanted({ areas: [], types: [] }, null)).toBe(null);
+  });
 });
+
