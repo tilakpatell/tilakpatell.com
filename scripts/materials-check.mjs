@@ -142,6 +142,24 @@ const clear = (page, sel) =>
     return { ok: inView && Boolean(top && el.contains(top)) && !gauge && !exits, why: `on top: ${top?.className || 'nothing'}${inView ? '' : ', out of view'}${gauge ? ', the gauge over it' : ''}${exits ? ', the exits over it' : ''}` };
   }, sel);
 
+// (a press's answer in a dock's Market tab, MarketAnswer.jsx: in view, on top where it lies, and on no button)
+const answer = (page) =>
+  page.evaluate(() => {
+    const el = document.querySelector('.universe-market-answer');
+    if (!el) return { ok: false, why: 'none', text: '' };
+    const r = el.getBoundingClientRect();
+    // (it lets taps through, pointer-events: none, which elementFromPoint skips: read with them on a moment)
+    el.style.pointerEvents = 'auto';
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    el.style.pointerEvents = '';
+    const onButton = [...document.querySelectorAll('.universe-market button')].some((b) => {
+      const q = b.getBoundingClientRect();
+      return q.width && q.left < r.right && q.right > r.left && q.top < r.bottom && q.bottom > r.top;
+    });
+    const inView = r.top >= 0 && r.bottom <= window.innerHeight;
+    return { ok: inView && Boolean(top && el.contains(top)) && !onButton, why: `${inView ? '' : 'out of view, '}${top && el.contains(top) ? 'on top' : `under ${top?.className || 'nothing'}`}${onButton ? ', on a button' : ''}`, text: el.textContent };
+  });
+
 const SIZES = [
   { name: 'desktop', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
   { name: 'laptop', viewport: { width: 1024, height: 768 }, deviceScaleFactor: 1 },
@@ -434,15 +452,9 @@ try {
         check(sold.credits - was.credits === quote, `${size.name}: the sale paid just what the chip quoted, ${quote} credits`);
         const agreeAfter = await counts();
         check(agreeAfter.gauge === agreeAfter.market && agreeAfter.gauge !== agreeBefore.gauge, `${size.name}: after the press the gauge followed the sale at once, ${agreeAfter.gauge} and the Market ${agreeAfter.market}`);
-        // (what the press did, said where it's seen: pinned at the foot of the panel's view, on top there)
-        const seen = await page.evaluate(() => {
-          const el = document.querySelector('.universe-market [role="status"]');
-          const r = el?.getBoundingClientRect();
-          if (!r || !r.height) return false;
-          const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-          return r.top >= 0 && r.bottom <= window.innerHeight && Boolean(top && el.contains(top));
-        });
-        check(seen, `${size.name}: the line it says is in view, not under the fold`);
+        // (what the press did, said where it was pressed: over the station's wants, the chip's row's line; MarketAnswer.jsx)
+        const seen = await answer(page);
+        check(seen.ok && /^Sold \d+ units for/.test(seen.text), `${size.name}: the chip's answer is in view where it was pressed, on top, on no button (${seen.why}): “${seen.text}”`);
         check((await kinds.locator('button[data-kind="raw"]').count()) === 0, `${size.name}: the raw chip gone with the raw goods`);
         await page.screenshot({ path: join(OUT, `kinds-${size.name}-sold.png`) });
         // (your selling answered on a row, prices.js's yoursDown: 20 food sold here in four presses of its Sell all, the row
@@ -467,6 +479,55 @@ try {
         const seenYours = await clear(page, '.universe-market-rows li[data-good="food"] .universe-market-yours');
         check(seenYours.ok, `${size.name}: the food’s line is in view, nothing drawn over it (${seenYours.why})`);
         await page.screenshot({ path: join(OUT, `yours-${size.name}-sold.png`) });
+        // (a press's answer takes no room: the next row's buttons stay where they were before the press, while it's said and
+        // after it goes; it lies over its own row's line, on no button, and goes after its seconds)
+        await page.evaluate(() => {
+          const d = window.__universeDebug;
+          d.market().hold('rv', d.state.core.hold).add('food', 6, { sector: [0, 0, 0], pocket: null });
+        });
+        await page.waitForTimeout(300);
+        const nextY = () =>
+          page.evaluate(() => {
+            const li = document.querySelector('.universe-market-rows li[data-good="food"]')?.nextElementSibling;
+            return li?.querySelector('button')?.getBoundingClientRect().top ?? null;
+          });
+        await foodRow.scrollIntoViewIfNeeded().catch(() => {});
+        await page.waitForTimeout(300);
+        const y0 = await nextY();
+        await foodRow.locator('button', { hasText: /^Sell ·/ }).click();
+        await page.waitForTimeout(250);
+        const y1 = await nextY();
+        const said1 = await answer(page);
+        check(said1.ok && /^Sold 1 food for/.test(said1.text), `${size.name}: a Sell's answer is on its own row, on top, on no button (${said1.why}): “${said1.text}”`);
+        await page.screenshot({ path: join(OUT, `answer-${size.name}.png`) });
+        await page.waitForTimeout(4500);
+        const y2 = await nextY();
+        const gone = await page.locator('.universe-market-answer').count();
+        check(y0 !== null && y0 === y1 && y1 === y2, `${size.name}: the next row’s buttons don’t move as the answer comes and goes (${y0}, ${y1}, ${y2})`);
+        check(gone === 0, `${size.name}: the answer goes after its seconds`);
+        // (a newer answer in an older one's stead: two presses, one answer, the second's words)
+        await foodRow.locator('button', { hasText: /^Sell ·/ }).click();
+        await page.waitForTimeout(150);
+        await foodRow.locator('button', { hasText: /^Sell ·/ }).click();
+        await page.waitForTimeout(250);
+        const ones = await page.locator('.universe-market-answer').count();
+        check(ones === 1, `${size.name}: a newer answer stands in the older one's stead (${ones} said)`);
+        // (the last of a good sold, its row gone: the answer's said at the row now where it was, still in view)
+        await page.evaluate(() => {
+          const d = window.__universeDebug;
+          d.market().hold('rv', d.state.core.hold).add('spice', 3, { sector: [0, 0, 0], pocket: 'starwars' });
+        });
+        const spiceRow = market.locator('.universe-market-rows li[data-good="spice"]');
+        await spiceRow.waitFor({ timeout: 5000 }).catch(() => {});
+        await spiceRow.scrollIntoViewIfNeeded().catch(() => {});
+        await page.waitForTimeout(300);
+        await spiceRow.locator('button', { hasText: /^Sell all$/ }).click();
+        await page.waitForTimeout(300);
+        const lastGone = await spiceRow.count();
+        const said2 = await answer(page);
+        check(lastGone === 0 && said2.ok && /^Sold 3 spice for/.test(said2.text), `${size.name}: the last spice sold, its row gone, the answer still in view (${said2.why}): “${said2.text}”`);
+        await page.screenshot({ path: join(OUT, `answer-${size.name}-last.png`) });
+        await page.waitForTimeout(4200);
         // (this hour's order at the exchange, from the Cargo tab's panel of orders at the stations you know: taken there,
         // then the goods brought and delivered at the dock for its pay; contracts.js's ordersKnown and takeOrder)
         const orderTab = page.locator('.fm-cargo');
