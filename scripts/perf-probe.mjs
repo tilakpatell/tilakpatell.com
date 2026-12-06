@@ -368,7 +368,10 @@ const JOURNEYS = {
   // (ready once the world's canvas is live, its loading screen gone: the
   // galaxy behind the page is a big canvas long before the street is)
   c137: worldPage('/c-137', { ready: (p) => p.waitForFunction(() => document.querySelector('.rm-world-canvas[data-on]'), null, { timeout: 300000 }) }),
-  cybertron: worldPage('/cybertron'),
+  // Cybertron's world (Iacon): ready once its loading line is gone (the
+  // city behind the page is a canvas long before the world is); played from
+  // the start in development (?autoplay), so the walk walks
+  cybertron: worldPage('/cybertron?autoplay', { ready: (p) => p.waitForFunction(() => document.querySelector('.cyw') && !document.querySelector('.cyw-loading'), null, { timeout: 600000 }) }),
   invincible: worldPage('/invincible'),
   earth: worldPage('/earth'),
   minecraft: worldPage('/dot-matrix/minecraft'),
