@@ -7,6 +7,7 @@ import { describe, it, expect } from 'vitest';
 import { siteOf } from './index';
 import { heightFor, standable } from './validity';
 import FOOT from './footprints.json';
+import KESSEL from '../../../../data/bf2017/maps/kessel.json';
 
 const ROAMS = ['felucia', 'sullust', 'pillio', 'vardos', 'fondor'];
 const site = Object.fromEntries([...ROAMS, 'kessel'].map((id) => [id, siteOf(id)]));
@@ -49,6 +50,20 @@ const boxesOf = (s) => [...s.places.flatMap((p) => p.things), ...s.scatter.filte
 const spotsOf = (q) => q.steps.flatMap((st) => [st.at, ...(st.spots ?? []), ...(st.gates ?? [])].filter(Boolean).map((at) => ({ at, r: st.type === 'collect' ? 1 : (st.r ?? 1) })));
 
 describe('the drop worlds', () => {
+  it('Kessel’s people and its quests’ spots stand on the game’s own spawn points', () => {
+    // (the pack's frame: a spawn's x, its z + 53, drop.js's head; within a stride of one)
+    const spawns = KESSEL.rows.spawns.map((sp) => [sp.at[0], sp.at[2] + 53]);
+    const onSpawn = (at) => spawns.some((sp) => dist(sp, at) < 1.5);
+    const s = site.kessel;
+    for (const a of s.life) expect(onSpawn(a.at), `${a.name} at [${a.at}]`).toBe(true);
+    for (const q of s.quests) {
+      for (const { at } of spotsOf(q)) expect(onSpawn(at), `${q.id} [${at}]`).toBe(true);
+      for (const sp of q.steps.flatMap((st) => [].concat(st.spawn ?? []))) expect(onSpawn(sp.at), `${q.id}’s ${sp.tag}`).toBe(true);
+    }
+    expect(s.quests.length).toBeGreaterThanOrEqual(2);
+    expect(new Set(s.quests.map((q) => q.steps.map((st) => st.type).join('>'))).size).toBeGreaterThanOrEqual(2);
+  });
+
   it.each(ROAMS)('%s has more than one thing to do, and not the same thing twice', (id) => {
     const quests = site[id].quests;
     expect(quests.length).toBeGreaterThanOrEqual(2);

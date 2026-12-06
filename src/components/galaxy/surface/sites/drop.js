@@ -3,9 +3,11 @@
 // game map (`level`: the pack scripts/bf2017-level.mjs wrote under
 // public/models/galaxy/bf2017/levels/<world>/, its binaries published by
 // hash), a place to land rather than a front. Kessel's pack is made; its
-// people, things and quests wait on lanes A and O (`life: []`), its places
-// the map's own spots, in the pack's frame (the spot the pack was built at is
-// the site's 0, 0). The other five are free roams of their own till their
+// places are the map's own spots, in the pack's frame (the spot the pack was
+// built at is the site's 0, 0), and its people and its quests' spots stand on
+// the game's own spawn points, the ones under open sky (src/data/bf2017/maps/
+// kessel.json: a spawn's x, its z + 53; drop.test.js holds them to it), so
+// nobody is put in a wall or on a roof. The other five are free roams of their own till their
 // packs are made: ground, places, people and something to do, after the
 // game's maps and the films. (sites/index.js has what a site is.)
 
@@ -65,8 +67,18 @@ export const SITES = {
       // (Heroes vs Villains’ first spawn, HeroesVsVillains_Logic:10, by the quarry pools)
       { id: 'quarry', name: 'The quarry pools', at: [-47, -75], r: 40, about: 'Pools of still water in the salt where the quarry was dug out, and the heroes’ ground in the game.' },
     ],
-    life: [],
-    quests: [],
+    // (each `at` a spawn point of the game's, on the open mine floor: see the head of this file)
+    life: [
+      { kind: 'wookiee', id: 'miner', at: [-14, 22], still: true, face: 2.6, name: 'A Wookiee miner', quest: ['pens', 'coaxium'], says: ['(A low growl, and a look at the guard by the door.)', '(He holds up his wrists: the marks of the collar are still on them.)'] },
+      { kind: 'wookiee', n: 2, at: [4, 38], spread: 3, roam: 3, speed: 0.6, name: 'Wookiee miner', says: ['(A tired roar.)'] },
+      { kind: 'gonk', n: 1, at: [11, 36], roam: 3, speed: 0.4, name: 'A power droid', says: ['Gonk.'] },
+      { kind: 'stormtrooper', n: 3, at: [-21, 16], spread: 3, roam: 3, speed: 0.9, name: 'Mine guard', says: ['Back to the seam.', 'Nobody leaves Kessel. That’s the point of it.'] },
+    ],
+    quests: [
+      // the miner's two: the pens by the payload's run opened, and three canisters of coaxium carried back to the ship before they go off
+      { id: 'pens', name: 'The pens', giver: 'miner', intro: [['A Wookiee miner', '(He points north, past the payload’s track, and mimes a collar coming off: there are more of them down there.)']], steps: [{ type: 'reach', at: [-28, 138], r: 12, text: 'Get down to the pens by the payload’s run' }, { type: 'shoot', tag: 'penguard', n: 4, text: 'Clear the pens’ guard', spawn: { ...troops('penguard', 4, [-35, 136]), spread: 4, roam: 3 } }, { type: 'use', id: 'collars', at: [-31, 141], r: 6, prompt: 'Cut the collars’ power', text: 'Cut the power to the collars', end: [{ sound: 'crash' }, { say: [[null, '(Every collar in the pens drops open at once. The roar that follows shakes the salt off the walls.)']] }] }], done: [['A Wookiee miner', '(He lifts you clean off the ground. It is meant kindly.)']] },
+      { id: 'coaxium', name: 'Twelve parsecs’ worth', giver: 'miner', after: ['pens'], intro: [['A Wookiee miner', '(Three fingers, then a shiver, then both hands flung apart: three canisters of raw coaxium, and it does not keep.)']], steps: [{ type: 'collect', item: 'coaxium', n: 3, spots: [[9, 97], [-42, 124], [-69, 143]], text: 'Take the three canisters of coaxium' }, { type: 'reach', at: [0, -4], r: 8, time: 120, text: 'Get it back to the ship before it goes off' }], done: [[null, '(The canisters go into the hold, frosting over, and stop ticking.)']] },
+    ],
   },
 
   felucia: {
@@ -198,7 +210,8 @@ export const SITES = {
     fog: { color: '#c8d4d8', density: 0.0012 },
     light: { sun: 2.6, sky: '#bcd0e4', ground: '#5a7040', ambient: 0.85 },
     ground: { detail: 'grass', detailLook: { color: 0.7, normal: 0.6 }, seed: 104, layers: [{ type: 'swell', scale: 380, height: 8 }, { type: 'hills', scale: 150, height: 12 }, { type: 'ridges', scale: 280, height: 20 }, { type: 'island', at: [-256, -199], r: 70, height: 40, core: 0.7, ragged: 0.08 }, { type: 'mountains', from: 550, to: 2200, height: 620, scale: 900 }], palette: palette('#4e6a38', '#6a8446', '#8a8a82', '#7a8a52', { rockAt: 0.34, mark: '#3a4e28' }) },
-    grass: { h: [0.3, 0.6], w: 0.05, root: '#3a4e28', mid: '#5a7440', tip: '#90a866', dry: '#9a9a62', cover: 0.75, scale: 90, wind: 0.5 },
+    // (the blades' root and middle the ground's own two greens: a shade darker, as they were, every blade stood out of the meadow as a dark spike)
+    grass: { h: [0.3, 0.6], w: 0.05, root: '#4e6a38', mid: '#6a8446', tip: '#9ab070', dry: '#9a9a62', cover: 0.75, scale: 90, wind: 0.5 },
     weather: [],
     land: { at: [0, 0], yaw: 2 },
     places: [

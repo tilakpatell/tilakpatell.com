@@ -18,9 +18,9 @@ npx vitest run src/components/galaxy/surface/sites/drop.test.js
 | Felucia | The “fungus the size of houses” stood knee-high (a cluster’s tallest stalk half its scale: 1 to 2 m), all one brown. The sarlacc “pond” was a sarlacc on a dry hilltop, the world having no water. The farm was two water towers and a crate. One quest. | The fungi at 3 to 13 times (stalks to 6 m, caps to 7 m across) in three colours. A swamp’s water at 4.6 m, which stands only in the land’s one hollow, 300 m south of the landing; the pond moved there, the sarlacc’s maw under it and its arms out. Huts, a stall, beds of nicillin and farmers at the farm; an AT-TE and a BARC speeder at the outpost. A second quest, the harvest: the crop brought in, then Ohnaka’s pirates held off. |
 | Sullust | Near black: at a sun of 1.4 under its fog the ground, the people and the foundry’s far side could not be made out. The “lava collectors” were one collector on dry rock 80 m from any lava. The “crater’s rim” was two boulders in a dip. Boulders a stride apart over the whole plain (701 of them). One quest. | Sun 2.1, ambient 1, thinner fog. Two collectors on a pad run out into the lava lake south of the landing. A cinder cone 9 m high with its bowl dug to the lava and a spout in it. Half the biome’s boulders. Two speeder bikes by the ship and a second quest, the heat: the works marked from the rim, the collectors’ guard cleared and their vents opened. |
 | Pillio | No sea: the sea’s floor lay within a hand of the water’s level, so the islands stood in a sand flat with puddles. The “white beach” was on grass 110 m inland; the island “where the garrison keeps its boats” had a pad, a crate and no boat. One quest. | The sea floor 2.6 m down (`base`), so the three islands stand in water you wade. The beach on the south shore with its palms, its shrimp and three listening buoys out in the shallows; the garrison’s landing on the western lobe’s shore with a bunker, a turret and three boats afloat in the bay. A second quest: the buoys’ cores pulled, the landing cleared, the boats scuttled. |
-| Vardos | One quest; nothing to do in the city or at the falls. | Iden Versio at the city’s west end with her airspeeder: the city’s four alarms sounded against the clock, a run round its streets; then the airspeeder flown out over the valley to the falls. |
-| Fondor | The yard city’s second tower stood on a crossroads and through the first’s corner, its cantina on a street. The “crane field” had no crane. One quest. | Each of the three in a block of its own, square to the streets. Two cranes (the slipway’s gantry at four tenths). A landspeeder and a second quest: cracked plates run to the slipway against the shift’s clock. |
-| Kessel | (see below) | |
+| Vardos | “The falls” had nothing to see: the waterfall prop hangs from its lip, and on the open meadow all 40 m of it hung under the ground. The meadow’s grass stood out of it as dark spikes (its root colour a shade under the ground’s). Past 60 m the town houses drew dark and crumpled (see “The far copies”). One quest; nothing to do in the city or at the falls. | A bluff 40 m high behind the place, the falls off its lip. The grass in the ground’s own two greens. Iden Versio at the city’s west end with her airspeeder: the city’s four alarms sounded against the clock, a run round its streets; then the airspeeder flown out over the valley to the falls. |
+| Fondor | The yard city’s second tower stood on a crossroads and through the first’s corner, its cantina on a street. The “crane field” had no crane. 776 mossy forest boulders over the yard’s grey gravel. One quest. | Each of the three in a block of its own, square to the streets. Two cranes (the slipway’s gantry at four tenths). A fifth of the boulders. A landspeeder and a second quest: cracked plates run to the slipway against the shift’s clock. |
+| Kessel | The pack loads and draws (it does in the cloud now, with `VITE_ASSET_BASE` set), but the world had nobody on it and nothing to do: `life: []`, `quests: []`. | A Wookiee miner, two more, a power droid and three guards, and two quests (the pens opened; three canisters of coaxium carried to the ship against a clock), every one of them stood on one of the game’s own spawn points that lies under open sky: 89 of the map’s spawns were stood on in the browser and the floor’s height under each read back against the game’s. |
 
 ## The far copies
 
@@ -40,12 +40,20 @@ The sloppy cut now reads each of the model’s own triangles’ colour before it
 
 ## Counts
 
-Draw calls and triangles of one frame at the landing, `QUALITY=mid VIEW=640x360`, against the mid row of `src/lib/budgets.js` (500 calls, 1.5 M triangles, 70 MB from the bucket).
+One frame at the landing, `QUALITY=mid VIEW=640x360` (`scripts/galaxy-check.mjs`), against the mid row of `src/lib/budgets.js`: 500 calls, 1.5 M triangles, 70 MB from the bucket. The frame is the one the check counts on the way down, so what the camera faces moves a little between runs; the row is the rule.
 
-| world | calls before | triangles before | MB | calls after | triangles after |
-| --- | --- | --- | --- | --- | --- |
-| Felucia | 156 | 580,864 | 22.6 | | |
-| Sullust | 172 | 772,680 | 26.5 | | |
-| Pillio | 126 | 381,386 | 23.2 | | |
-| Vardos | 167 | 896,870 | 25.9 | | |
-| Fondor | 145 | 538,473 | 29.1 | | |
+| world | calls before | triangles before | MB before | calls after | triangles after | MB after | row |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Felucia | 156 | 580,864 | 22.6 | 191 | 797,335 | 26.6 | pass |
+| Sullust | 172 | 772,680 | 26.5 | 176 | 609,922 | 29.7 | pass |
+| Pillio | 126 | 381,386 | 23.2 | 162 | 424,597 | 26.8 | pass |
+| Vardos | 167 | 896,870 | 25.9 | 201 | 973,933 | 26.1 | pass |
+| Fondor | 145 | 538,473 | 29.1 | 152 | 649,664 | 30.6 | pass |
+
+At `QUALITY=high VIEW=1280x720` after the changes, against 700 calls, 3 M triangles and 160 MB: Vardos 164 calls and 2,093,364 triangles (37.3 MB), Fondor 128 and 640,029 (56.9 MB), Sullust 158 and 972,059 (81.3 MB), Felucia 62 and 136,068 (61.5 MB), Pillio 41 and 61,818 (79.5 MB); the last two were counted with the camera still on the sky. No page error on any row; one run of Felucia’s lost its screenshot to a 120 s timeout with three browsers drawing at once, and came through alone.
+
+Standing in the world at mid, 960 × 540 (`scripts/surface-shot.mjs`’s frame line), the heaviest views seen: Vardos from 200 m east of the capital 464 calls and 1,240,514 triangles (the city’s sixteen townsfolk, its lamps and thirty-five houses: main’s, to which this adds Iden and an airspeeder); Fondor in the yard city 246 calls and 1,341,473 triangles; Felucia at the grove 329 calls and 822,928 triangles (260 and 979,288 before: three more fungus rows, the water and the farm’s people); Sullust at the landing 183 and 555,453 (167 and 657,336 before: half the boulders).
+
+## Played
+
+Each quest started at its giver with E and stepped to its end through the dev hook (`__surfaceDo('missionDo', 'skip')`), on the page as a visitor has it: Felucia’s two, Sullust’s two, Pillio’s two, Vardos’ three and Fondor’s two all end, each ride is built where its quest wants it, and no page or console error was raised.
