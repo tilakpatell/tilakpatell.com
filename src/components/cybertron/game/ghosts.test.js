@@ -1,5 +1,6 @@
+import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { ghostFigure, ghostPose, stepOf } from './ghosts';
+import { bakeForm, ghostFigure, ghostPose, squared, stepOf } from './ghosts';
 
 describe('the others online in the world', () => {
   it('sends where you are, which way you face, how fast and how high, and the area you are in', () => {
@@ -58,4 +59,64 @@ describe('the others online in the world', () => {
     ghostPose(f, 0, { ride: true, moving: false });
     expect(f.robot.visible).toBe(true);
   });
+
+  it('bakes a model to one piece the hero’s height, stood on the ground, with normals of its own', () => {
+    const root = new THREE.Group();
+    const m = new THREE.MeshBasicMaterial();
+    const a = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1), m);
+    a.position.set(3, 5, 0);
+    const b = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), m);
+    b.position.set(3, 6.5, 0);
+    const hidden = new THREE.Mesh(new THREE.BoxGeometry(9, 9, 9), m);
+    hidden.visible = false;
+    root.add(a, b, hidden);
+    const g = bakeForm(root, 9.5);
+    expect(g.attributes.position.count).toBe(2 * 36);
+    expect(g.attributes.normal.count).toBe(2 * 36);
+    expect(g.boundingBox).not.toBeNull();
+    g.computeBoundingBox();
+    expect(g.boundingBox.min.y).toBeCloseTo(0);
+    expect(g.boundingBox.max.y).toBeCloseTo(9.5);
+    expect((g.boundingBox.min.x + g.boundingBox.max.x) / 2).toBeCloseTo(0);
+  });
+
+  it('sizes a vehicle by its length', () => {
+    const root = new THREE.Group();
+    root.add(new THREE.Mesh(new THREE.BoxGeometry(2, 1, 6), new THREE.MeshBasicMaterial()));
+    const g = bakeForm(root, 9);
+    g.computeBoundingBox();
+    expect(g.boundingBox.max.z - g.boundingBox.min.z).toBeCloseTo(9);
+  });
+
+  it('is the stand-in, and frees it, where the model was never asked for', () => {
+    const f = ghostFigure({ robot: 'optimus-wfc', vehicle: 'cybertruck' });
+    let freed = 0;
+    f.robot.geometry.addEventListener('dispose', () => freed++);
+    f.vehicle.geometry.addEventListener('dispose', () => freed++);
+    f.dispose();
+    expect(freed).toBe(2);
+  });
+
+  it('turns a model that rests a shoulder toward you to face ahead, and leaves one with no arms alone', () => {
+    const root = new THREE.Group();
+    const bone = (name, x, z) => {
+      const b = new THREE.Bone();
+      b.name = name;
+      b.position.set(x, 5, z);
+      root.add(b);
+      return b;
+    };
+    // (its left arm ahead and to its left: turned an eighth of a turn to its right)
+    bone('LeftArm', 1, 1);
+    bone('RightArm', -1, -1);
+    const turn = squared(root);
+    expect(turn).toBeCloseTo(Math.PI / 4);
+    root.rotation.y = turn;
+    root.updateMatrixWorld(true);
+    const at = (name) => new THREE.Vector3().setFromMatrixPosition(root.getObjectByName(name).matrixWorld);
+    expect(at('LeftArm').z).toBeCloseTo(at('RightArm').z);
+    expect(at('LeftArm').x).toBeGreaterThan(at('RightArm').x);
+    expect(squared(new THREE.Group())).toBe(0);
+  });
 });
+

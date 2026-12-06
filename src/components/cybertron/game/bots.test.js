@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { riggedFigure } from './bots';
+import { clipsFor, prepare, riggedFigure, sided, walkable } from './bots';
 
 // A robot as a loader gives one: a skinned box on a humanoid skeleton named
 // as Meshy and Mixamo name theirs (rig.js reads High Moon's the same way),
@@ -188,5 +188,154 @@ describe('a robot with an idle of its own', () => {
       f.play('idle');
     });
     expect(worst).toBeLessThan(0.12);
+  });
+});
+
+describe('a model made ready to rig', () => {
+  // a second armature in the file, as the High Moon packs have: bones of the
+  // same names, and nothing skinned to them
+  const withSpare = () => {
+    const t = template();
+    const spare = new THREE.Bone();
+    spare.name = 'Hips';
+    const thigh = new THREE.Bone();
+    thigh.name = 'LeftUpLeg';
+    spare.add(thigh);
+    const holder = new THREE.Group();
+    holder.add(spare);
+    t.scene.children.unshift(holder); // (found first, as in the sniper's file)
+    holder.parent = t.scene;
+    return t;
+  };
+
+  it('drops an armature nothing is skinned to, so the bones found are the mesh’s own', () => {
+    const t = withSpare();
+    const model = prepare(t.scene, {});
+    const hips = [];
+    model.traverse((o) => o.isBone && o.name === 'Hips' && hips.push(o));
+    expect(hips).toHaveLength(1);
+    let mesh = null;
+    model.traverse((o) => (mesh ??= o.isSkinnedMesh ? o : null));
+    expect(mesh.skeleton.bones).toContain(hips[0]);
+    // (and the file's own scene is left as it was loaded)
+    let n = 0;
+    t.scene.traverse((o) => o.isBone && o.name === 'Hips' && n++);
+    expect(n).toBe(2);
+  });
+
+  it('takes out the meshes the catalogue hides, and moves a loose bone under another where it stands', () => {
+    const t = template();
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial());
+    plane.name = 'Object_50';
+    const circle = new THREE.Group();
+    circle.name = 'Circle_33';
+    circle.add(plane);
+    t.scene.add(circle);
+    let head = null;
+    t.scene.traverse((o) => (head ??= o.name === 'Head' ? o : null));
+    t.scene.children[0].add(head); // (hung from the hips, as Arcee's is from her root)
+    t.scene.updateMatrixWorld(true);
+    const before = world(head);
+    const model = prepare(t.scene, { hide: '^Circle', graft: { Head: 'Neck' } });
+    const names = [];
+    model.traverse((o) => o.isMesh && names.push(o.name));
+    expect(names).not.toContain('Object_50');
+    let grafted = null;
+    model.traverse((o) => (grafted ??= o.name === 'Head' ? o : null));
+    expect(grafted.parent.name).toBe('Neck');
+    expect(world(grafted).distanceTo(before)).toBeLessThan(1e-6);
+  });
+
+  it('walks a rig by the catalogue’s names where the guesses miss it', () => {
+    const t = template();
+    const rename = { LeftUpLeg: 'Thighl_5', RightUpLeg: 'Thighr_8', LeftLeg: 'Legl_4', RightLeg: 'Legr_7' };
+    t.scene.traverse((o) => rename[o.name] && (o.name = rename[o.name]));
+    expect(walkable(t.scene)).toBe(false);
+    expect(walkable(t.scene, { thighL: 'Thighl', thighR: 'Thighr', calfL: 'Legl', calfR: 'Legr' })).toBe(true);
+  });
+});
+
+describe('a rig whose sides are named the wrong way round', () => {
+  // (as three of the Fall of Cybertron rips are: every Left… on its right)
+  const mirrored = () => {
+    const t = template();
+    t.scene.traverse((o) => {
+      if (/^Left/.test(o.name)) o.name = o.name.replace(/^Left/, 'Right');
+      else if (/^Right/.test(o.name)) o.name = o.name.replace(/^Right/, 'Left');
+    });
+    return t;
+  };
+
+  it('is read by where its arms are, so its left hand hangs on its left', () => {
+    const t = mirrored();
+    expect(sided(t.scene)).toMatchObject({ armL: 'RightArm', armR: 'LeftArm', footL: 'RightFoot', thighR: 'LeftUpLeg' });
+    const f = riggedFigure('trooper', spec(), t.scene, [], { seed: 1 });
+    for (let i = 0; i < 30; i++) {
+      f.play('idle');
+      f.update(1 / 30);
+    }
+    expect(world(f.fig.bones.handL).x).toBeGreaterThan(0.2);
+    expect(world(f.fig.bones.handR).x).toBeLessThan(-0.2);
+  });
+
+  it('leaves a rig named right as it is', () => {
+    const named = { head: 'Head' };
+    expect(sided(template().scene, named)).toBe(named);
+  });
+});
+
+describe('a robot whose idle stands it side-on', () => {
+  it('is turned back to face where it faces while its clip plays', () => {
+    const t = template();
+    const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 1.2).toArray();
+    const clip = new THREE.AnimationClip('Scene', 2, [new THREE.QuaternionKeyframeTrack('Hips.quaternion', [0, 2], [...turn, ...turn])]);
+    const f = riggedFigure('trooper', spec({ clips: { idle: 'Scene' } }), t.scene, [clip], { seed: 1 });
+    for (let i = 0; i < 90; i++) {
+      f.play('idle');
+      f.update(1 / 30);
+    }
+    const across = world(f.fig.bones.armL).sub(world(f.fig.bones.armR));
+    expect(across.x).toBeGreaterThan(0.3);
+    expect(Math.abs(Math.atan2(-across.z, across.x))).toBeLessThan(0.05);
+  });
+});
+
+describe('a robot back on its idle after a gesture', () => {
+  it('has the arm it raised back where its clip holds it, though the clip never moves that arm', () => {
+    const t = template();
+    const still = new THREE.Quaternion().toArray();
+    const sway = (a) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), a).toArray();
+    // (the right arm held as it hangs, all the clip through; the spine breathing)
+    const clip = new THREE.AnimationClip('Scene', 2, [
+      new THREE.QuaternionKeyframeTrack('RightArm.quaternion', [0, 2], [...still, ...still]),
+      new THREE.QuaternionKeyframeTrack('RightForeArm.quaternion', [0, 2], [...still, ...still]),
+      new THREE.QuaternionKeyframeTrack('Spine.quaternion', [0, 1, 2], [...sway(0), ...sway(0.05), ...sway(0)]),
+    ]);
+    const f = riggedFigure('trooper', spec({ clips: { idle: 'Scene' } }), t.scene, [clip], { seed: 1 });
+    const tick = (n, each = () => {}) => {
+      for (let i = 0; i < n; i++) {
+        f.play('idle');
+        each();
+        f.update(1 / 30);
+      }
+    };
+    tick(40);
+    const hung = world(f.fig.bones.handR).y;
+    tick(40, () => f.gesture('fist'));
+    expect(world(f.fig.bones.handR).y).toBeGreaterThan(hung + 0.4);
+    f.gesture(null);
+    tick(60);
+    expect(world(f.fig.bones.handR).y).toBeCloseTo(hung, 1);
+  });
+});
+
+describe('a model’s clips, once it’s ready to rig', () => {
+  it('lose the tracks of what was taken out, and are the same clips when nothing was', () => {
+    const t = template({ idle: true });
+    expect(clipsFor(t.scene, t.animations)[0]).toBe(t.animations[0]);
+    const more = new THREE.AnimationClip('Scene', 2, [...t.animations[0].tracks, new THREE.VectorKeyframeTrack('WEP_Body_XB_0107.position', [0, 2], [0, 0, 0, 0, 1, 0])]);
+    const [clip] = clipsFor(t.scene, [more]);
+    expect(clip.tracks.map((k) => k.name)).toEqual(t.animations[0].tracks.map((k) => k.name));
+    expect(clip.duration).toBe(2);
   });
 });

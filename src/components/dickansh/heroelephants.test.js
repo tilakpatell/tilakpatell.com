@@ -16,6 +16,7 @@ function fakeDocument() {
 }
 
 const beatAt = (t, drop = false) => ({ bpm: 120, beat: t * 2, phase: (t * 2) % 1, hit: 1 - ((t * 2) % 1), bar: Math.floor(t / 2), barPhase: (t / 2) % 1, section: drop ? 'drop' : 'groove', u: 0, drop, level: 0.8 });
+const elementCount = (g) => g.index?.count ?? g.attributes.position.count;
 const at = (im, i) => new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(im.instanceMatrix.array, i * 16));
 
 describe('the temple elephants', () => {
@@ -28,7 +29,7 @@ describe('the temple elephants', () => {
       const scene = new THREE.Scene();
       const herdOf = buildElephants(scene, { detail });
       const ims = herdOf.group.children.filter((o) => o.isInstancedMesh);
-      const tris = ims.reduce((n, im) => n + (im.geometry.attributes.position.count / 3) * im.count, 0);
+      const tris = ims.reduce((n, im) => n + (elementCount(im.geometry) / 3) * im.count, 0);
       herdOf.dispose();
       expect(scene.children).toHaveLength(0);
       return { draws: ims.length, tris, each: tris / herd(detail).length };
@@ -48,7 +49,7 @@ describe('the temple elephants', () => {
     const fx = [];
     const h = buildElephants(scene, { detail: 'high', fx: (o) => (fx.push(o), scene.add(o.points), o) });
     expect(fx).toHaveLength(8); // (a burst and a spray each)
-    const body = h.group.children.find((o) => o.isInstancedMesh && o.count === 4 && o.geometry.attributes.position.count > 5000);
+    const body = h.group.children.find((o) => o.isInstancedMesh && o.count === 4 && elementCount(o.geometry) > 5000);
     h.update(0.016, 1, { phase: 'slowmo', u: 0.3 }, undefined);
     const walking = at(body, 0);
     expect(Math.abs(walking.x)).toBeGreaterThan(6);
