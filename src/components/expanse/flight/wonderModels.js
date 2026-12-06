@@ -3,8 +3,8 @@
 // place of the shapes built in code that stood for them (./wonderScene.js),
 // the house style's “models first” (docs/decisions/2026-12-06-the-house-style.md).
 // A model comes in its own size and place; it is fitted to the shape it
-// replaces (as wide as it at its widest, its foot on the shape's, centred
-// over it), so the wonders' solids (lib/land/flight/wonders.js's solidsOf)
+// replaces (as wide as it at its widest and as tall, its foot on the
+// shape's, centred over it), so the wonders' solids (lib/land/flight/wonders.js's solidsOf)
 // still stand where its legs and walls are. Its maps are pale and plain, and
 // tinted toward the planet's colour, as the shape was coloured.
 //
@@ -13,8 +13,9 @@
 //   modelGeometry(scene) → { geometry, material } | null: the model's first
 //     mesh, its geometry in the scene's own space with float positions and
 //     normals (a meshopt file's are quantized, and baked here)
-//   fitTo(geometry, box) → a copy of the geometry the box's width at its
-//     widest (x or z), its lowest point on the box's floor, centred over it
+//   fitTo(geometry, box, turn) → a copy of the geometry, turned about its
+//     upright by `turn` (TURN, by kind), the box's width at its widest (x or
+//     z) and its height, its lowest point on the box's floor, centred over it
 //   tintOf(colour) → the colour a model's maps are multiplied by: the planet's,
 //     halfway to white, so the stone keeps its own light and dark
 
@@ -22,6 +23,9 @@ import * as THREE from 'three';
 
 export const MODELLED = ['arch', 'bones', 'henge', 'colonnade', 'isle'];
 export const wonderUrl = (kind) => `/models/flight/wonders/${kind}.glb`;
+// (a model made lying the other way from its shape: the columns were made
+// along x, and the shape's platform runs along z)
+export const TURN = { colonnade: Math.PI / 2 };
 
 // an attribute as plain floats, whatever it was stored as
 function floats(attr) {
@@ -50,16 +54,20 @@ const size = new THREE.Vector3();
 const want = new THREE.Vector3();
 const at = new THREE.Vector3();
 
-export function fitTo(geometry, box) {
+export function fitTo(geometry, box, turn = 0) {
   const g = geometry.clone();
+  if (turn) g.rotateY(turn);
   g.computeBoundingBox();
   g.boundingBox.getCenter(mid);
   g.boundingBox.getSize(size);
   box.getSize(want);
   box.getCenter(at);
   const k = Math.max(want.x, want.z) / Math.max(size.x, size.z, 1e-6);
+  // (as tall as the shape too, so what's flown into is where the crash says:
+  // an arch's crown where solidsOf puts it, an isle's top where it stops)
+  const ky = want.y / Math.max(size.y, 1e-6);
   g.translate(-mid.x, -g.boundingBox.min.y, -mid.z);
-  g.scale(k, k, k);
+  g.scale(k, ky, k);
   g.translate(at.x, box.min.y, at.z);
   g.computeBoundingBox();
   g.computeBoundingSphere();

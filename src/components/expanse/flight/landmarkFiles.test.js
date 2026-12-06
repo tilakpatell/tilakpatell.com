@@ -7,14 +7,16 @@ import { PLANETS, planetSpecOf } from './planets';
 import { WORLD_MB } from '../../worlds/worlds';
 import { PACK } from './pack';
 import { landmarkFiles } from './landmarkFiles';
+import { MODELLED, wonderUrl } from './wonderModels';
 
 const pub = (u) => new URL(`../../../../public${u}`, import.meta.url);
 const kits = Object.fromEntries(['naturemega', 'space'].map((p) => [p, JSON.parse(readFileSync(pub(`/kit/${p}/index.json`), 'utf8'))]));
 // (on disk, or published to the bucket and out of git: src/data/galaxyAssets.json)
 const PUBLIC = { publicDir: fileURLToPath(pub('')), manifest: PUBLISHED };
 const mb = (urls) => urls.reduce((n, u) => n + bytesOf(u, PUBLIC), 0) / 1e6;
-// what the flight fetches besides its landmarks (worlds.js's own line): the scans and Coruscant's models
-const BASE_MB = 5;
+// what the flight fetches besides its landmarks (worlds.js's own line): the scans and Coruscant's models,
+// and the wonders' models (2.4 MB, all five: ./wonderModels.js)
+const BASE_MB = 7;
 
 describe('landmarkFiles', () => {
   it('names only files that are there', () => {
@@ -27,6 +29,12 @@ describe('landmarkFiles', () => {
     expect(WORLD_MB['/fly']).toBeGreaterThanOrEqual(BASE_MB + heaviest);
     // (and not far over it: a figure that's grown stale says so)
     expect(WORLD_MB['/fly']).toBeLessThan(BASE_MB + heaviest + 2);
+  });
+
+  it('lists the wonders’ models in the install’s pack', () => {
+    const listed = new Set(PACK.urls);
+    for (const kind of MODELLED) expect(listed.has(wonderUrl(kind)), kind).toBe(true);
+    expect(mb(MODELLED.map(wonderUrl))).toBeLessThan(BASE_MB - 4.5);
   });
 
   it('lists every file in the install’s pack, at every level', () => {

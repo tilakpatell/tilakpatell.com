@@ -154,7 +154,7 @@ export function spawnOf(spec, groundAt) {
 export default {
   id: 'flight',
   shading: 'glsl',
-  mb: 22, // (WORLD_MB['/fly']: the scans a planet wears, Coruscant's models, the heaviest planet's landmarks)
+  mb: 24, // (WORLD_MB['/fly']: the scans a planet wears, Coruscant's models, the heaviest planet's landmarks, the wonders' models)
   label: 'A ship flying low over an endless planet',
   async create(rt, props = {}) {
     const spec = props.spec;

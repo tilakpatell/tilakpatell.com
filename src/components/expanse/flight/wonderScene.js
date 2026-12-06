@@ -21,7 +21,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creased, lumpy } from '../../../lib/three/grain';
 import { loadGLTF } from '../../../lib/three/gltfCache';
-import { MODELLED, fitTo, modelGeometry, tintOf, wonderUrl } from './wonderModels';
+import { MODELLED, TURN, fitTo, modelGeometry, tintOf, wonderUrl } from './wonderModels';
 import { CELL, WONDER_KINDS, seatOf, solidsOf, wondersIn, wondersOf } from '../../../lib/land/flight/wonders';
 
 // cells out from the ship's, by tier
@@ -204,7 +204,7 @@ export function createWonders(root, { spec, heightAt, tier = 'mid', load = loadG
       mesh.geometry.dispose();
       if (mesh !== first) mesh.removeFromParent();
     }
-    first.geometry = fitTo(made.geometry, box);
+    first.geometry = fitTo(made.geometry, box, TURN[kind]);
     first.material = mat;
     first.name = `wonder-${kind}-model`;
     k.meshes = [first];
