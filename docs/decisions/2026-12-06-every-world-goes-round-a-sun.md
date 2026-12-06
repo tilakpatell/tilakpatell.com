@@ -31,6 +31,7 @@ The owner’s word, 2026-12-06: “Make sure all worlds have a sun (including cu
 - The generated sectors where the neighbourhoods moved or gained a star are made again round their new places (Hero Reach’s, the Maelstrom’s, the Arcade’s): the keep-outs follow the moved stars and gas, and each world keeps its ring band clear. The Core’s systems, planets, moons, stations, lists and wonders are `main`’s; 59 of its things, which lay in the bands the home sun’s giants and the Wanderer sweep (37 rocks, 6 ice, 7 derelicts, 6 rogues, 2 relays and an outpost), are made no more, and every other thing keeps its id and its place (`links.test.js`’s `things` digest for `E:0,0` taken again). A shared link to one of the 59 no longer finds it.
 - The asteroid belt still does not go round, and there is no pull of gravity: a world goes round on its ring, and a ship is carried, not pulled.
 - The deep stars’ own planets keep their own orbits, as before.
+- Nothing more is drawn. At their laid places a pose draws what it did on `main`, apart from the traffic and the pace’s bloom. Held at one time, a world that was held is seen from where it now is, against another part of the sky: at the Wanderer that brings the home sun into view, three meshes and 10,000 triangles more (`evidence/every-world-in-orbit/`).
 
 ## Revisit when
 
