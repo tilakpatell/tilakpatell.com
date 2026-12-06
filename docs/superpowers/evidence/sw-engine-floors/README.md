@@ -58,3 +58,14 @@ Before `firstFrom`, every figure with no `level` was first set down on the highe
 | Tatooine, Scarif | 0 | 0 |
 
 None of the 27 was meant to stand there: no site with a pack over real ground puts its people more than 6 m up without a `level`. The worlds of decks (Bespin, Coruscant, Kamino, a `fall` line) keep the highest floor.
+
+## The soldier’s body on a level’s decks
+
+Kamino at mid, the level’s Rapier engine running: the dev `teleport` to a spot, then your height read three times over six seconds.
+
+| spot | before | after |
+| --- | --- | --- |
+| the landing pad (0, 0: the level’s own collider) | −26.24, grounded | −26.19, grounded |
+| the parade pad (231, 167: a site floor at −22.77) | −23.41, grounded: on the level’s plate under the site’s deck, sunk 0.64 m into it | −22.77, grounded, still |
+
+The core worlds’ lane measured the same spot falling (−23.87, vy −5.9) and being set back, over and over; here it came to rest on the plate under the deck. Either way the engine had no deck. The walkways and the bridge (110, 88 and 232, 233) are that lane’s, not yet on `main`, so they were not probed here.
