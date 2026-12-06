@@ -12,15 +12,19 @@ import { houseOn } from '../../../lib/three/house';
 import { createFeel, feelGroups } from '../../../lib/three/feel';
 import { LOOK } from './look';
 import { buildWorld, sharedSurfaces } from './world';
-import { BOSS_LOOK, BREAKDOWN, KNOCKOUT, SENTRY, buildBoss, buildBumblebee, buildCar, buildJet, buildOptimus, buildVehicon, materials } from './models';
+import { BOSS_LOOK, BREAKDOWN, KNOCKOUT, SENTRY, buildBoss, buildBumblebee, buildJet, buildOptimus, buildVehicon, materials } from './models';
 import { createRollOutCast } from './meshyCast';
+import { createTraffic } from './traffic';
 import { chevronSprite, fireSprite, glowSprite, paintEnergon, paintInsignia, paintPanels, paintRim, paintTread, ringSprite, smokeSprite } from './paint';
 import { ROLL, armed, bodyOf, stagesFor } from './rules';
 import { localMotion } from '../game/bodies';
 import { createBossBody } from './bossBody';
 import { turn as easeTurn } from '../../../lib/three/gait';
 
-const stageIds = (side) => stagesFor(side).map((s) => s.id);
+// the stages' ids for each side, made once (the frame asks every time)
+const STAGE_IDS = { autobot: stagesFor('autobot').map((s) => s.id), decepticon: stagesFor('decepticon').map((s) => s.id) };
+const stageIds = (side) => STAGE_IDS[side] ?? STAGE_IDS.autobot;
+const { most: MOST, sight: SIGHT } = ROLL;
 // each bot's optics, and the jets that fly at you: Decepticon seekers, or
 // the Autobots' Aerialbots; the flying bosses: Starscream, or Wheeljack's
 // Jackhammer
@@ -126,10 +130,11 @@ class Assign {
     for (const it of this.items) it.seen = false;
   }
 
-  get(ent, key) {
+  // `any`: when every body of that key is taken, one of another that will do
+  get(ent, key, any = null) {
     let it = this.map.get(ent);
     if (!it) {
-      it = this.items.find((x) => !x.ent && (key == null || x.key === key));
+      it = this.items.find((x) => !x.ent && (key == null || x.key === key)) ?? (any ? this.items.find((x) => !x.ent && any(x.key)) : null);
       if (!it) return null;
       it.ent = ent;
       this.map.set(ent, it);
@@ -237,15 +242,17 @@ export async function createRollOut3D(canvas, { soft = false, bot = 'optimus', a
       return item;
     });
   progress(0.4, 'Building traffic');
-  const cars = new Assign(pool(16, (i) => ({ ...buildCar(M, tex, i % 8), key: 'road', look: i % 8 })).concat(pool(10, (i) => ({ ...buildCar(M, tex, i + 2, true), key: 'hover' }))));
+  // (instanced: every car in sight is a few draw calls between them, ./traffic.js)
+  const traffic = createTraffic(M, MOST.cars);
+  scene.add(traffic.group);
   // who comes at you: Vehicons and seekers for an Autobot, the Autobots'
   // sentries and Aerialbots for a Decepticon (built the first time they're needed)
   const foes = {};
   const foesFor = (side) =>
     (foes[side] ??=
       side === 'decepticon'
-        ? { troopers: new Assign(pool(8, () => buildVehicon(M, tex, SENTRY))), jets: new Assign(pool(4, () => buildJet(M, { ...AERIALBOT, tex }))) }
-        : { troopers: new Assign(pool(8, () => cast.vehicon() ?? buildVehicon(M, tex))), jets: new Assign(pool(4, () => cast.jet('seeker') ?? buildJet(M, { ...SEEKER, tex }))) });
+        ? { troopers: new Assign(pool(MOST.vehicons, () => buildVehicon(M, tex, SENTRY))), jets: new Assign(pool(MOST.jets, () => buildJet(M, { ...AERIALBOT, tex }))) }
+        : { troopers: new Assign(pool(MOST.vehicons, () => cast.vehicon() ?? buildVehicon(M, tex))), jets: new Assign(pool(MOST.jets, () => cast.jet('seeker') ?? buildJet(M, { ...SEEKER, tex }))) });
   foesFor(bot === 'knockout' || bot === 'breakdown' ? 'decepticon' : 'autobot');
   let foeSide = null;
 
@@ -300,7 +307,9 @@ export async function createRollOut3D(canvas, { soft = false, bot = 'optimus', a
     }
     return { group: g, key: kind };
   };
-  const debris = new Assign(pool(20, (i) => debrisMake(i % 5)));
+  // as many piles as the rules ever have in sight: Kaon's scrap all of one
+  // kind, the roads' four kinds between them (a fifth crate pile becomes barrels)
+  const debris = new Assign(pool(MOST.debris, (i) => debrisMake(i % 4)).concat(pool(MOST.debris, () => debrisMake(4))));
 
   // roadblocks: a row of scanned jersey barriers with warning lamps; in Kaon,
   // a Decepticon energy fence
@@ -342,37 +351,37 @@ export async function createRollOut3D(canvas, { soft = false, bot = 'optimus', a
     }
     return { group: g, lamps, key: kaon ? 'kaon' : 'road' };
   };
-  const barricades = new Assign(pool(3, () => barricadeMake(false)).concat(pool(3, () => barricadeMake(true))));
+  const barricades = new Assign(pool(MOST.barricades, () => barricadeMake(false)).concat(pool(MOST.barricades, () => barricadeMake(true))));
 
   // energon cubes, instanced, and the Allspark shard
   const energonTex = T(paintEnergon(), { wrap: false });
-  const cubeMat = new THREE.MeshStandardMaterial({ map: energonTex, emissiveMap: energonTex, emissive: new THREE.Color(1.5, 0.65, 1.4), roughness: 0.15, metalness: 0.1 });
-  const cubes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), cubeMat, 160);
+  const cubeMat = new THREE.MeshStandardMaterial({ map: energonTex, emissiveMap: energonTex, emissive: new THREE.Color(0.45, 1.3, 1.7), roughness: 0.15, metalness: 0.1 });
+  const cubes = new THREE.InstancedMesh(new THREE.BoxGeometry(0.62, 0.62, 0.62), cubeMat, MOST.cubes);
   cubes.frustumCulled = false;
   scene.add(cubes);
   const shardMat = new THREE.MeshStandardMaterial({ color: 0x9fe8ff, emissive: hot(0x5fd0ff, 2.2), roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.92 });
-  const shards = new Assign(pool(2, () => new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), shardMat)));
+  const shards = new Assign(pool(MOST.sparks, () => new THREE.Mesh(new THREE.OctahedronGeometry(0.55, 0), shardMat)));
 
   // shots, bolts, bombs, beams
   const shotGeo = new THREE.CapsuleGeometry(0.07, 1.4, 4, 8).rotateX(Math.PI / 2);
   const shotMat = new THREE.MeshBasicMaterial({ color: hot(0x8fe8ff, 4), toneMapped: false });
-  const shotPool = pool(40, () => new THREE.Mesh(shotGeo, shotMat));
+  const shotPool = pool(MOST.shots, () => new THREE.Mesh(shotGeo, shotMat));
   const boltGeo = new THREE.CapsuleGeometry(0.12, 0.9, 4, 8).rotateX(Math.PI / 2);
   const boltMat = new THREE.MeshBasicMaterial({ color: hot(0xff3a5a, 3.6), toneMapped: false });
   const bigBoltMat = new THREE.MeshBasicMaterial({ color: hot(0xff8a2a, 3.2), toneMapped: false });
-  const boltPool = pool(48, () => new THREE.Mesh(boltGeo, boltMat));
+  const boltPool = pool(MOST.bolts, () => new THREE.Mesh(boltGeo, boltMat));
   const ringTex = T(ringSprite(), { wrap: false });
   const markMat = new THREE.MeshBasicMaterial({ map: ringTex, color: hot(0xff3a2a, 2), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4 });
   const markGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
-  const markPool = pool(16, () => new THREE.Mesh(markGeo, markMat.clone()));
+  const markPool = pool(MOST.bombs, () => new THREE.Mesh(markGeo, markMat.clone()));
   const fillMat = new THREE.MeshBasicMaterial({ color: hot(0xff3a2a, 1), transparent: true, opacity: 0.25, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4 });
-  const fillPool = pool(16, () => new THREE.Mesh(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2), fillMat));
+  const fillPool = pool(MOST.bombs, () => new THREE.Mesh(new THREE.CircleGeometry(1, 32).rotateX(-Math.PI / 2), fillMat));
   const bombGeo = new THREE.CapsuleGeometry(0.16, 0.5, 4, 8);
-  const bombPool = pool(16, () => new THREE.Mesh(bombGeo, M.dark));
+  const bombPool = pool(MOST.bombs, () => new THREE.Mesh(bombGeo, M.dark));
   const waveGeo = new THREE.BoxGeometry(12.6, 1, 0.35);
-  const wavePool = pool(4, () => new THREE.Mesh(waveGeo, new THREE.MeshBasicMaterial({ color: hot(0xb070ff, 3), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })));
+  const wavePool = pool(MOST.waves, () => new THREE.Mesh(waveGeo, new THREE.MeshBasicMaterial({ color: hot(0xb070ff, 3), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })));
   const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 20, 1, true).rotateX(Math.PI / 2);
-  const beamPool = pool(2, () => new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: hot(0xff6a2a, 4), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })));
+  const beamPool = pool(MOST.beams, () => new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: hot(0xff6a2a, 4), transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })));
   const chevTex = T(chevronSprite(), { repeat: [1, 6] });
   const warn = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: chevTex, color: hot(0xff3a2a, 1.6), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -4 }));
   warn.visible = false;
@@ -487,6 +496,11 @@ export async function createRollOut3D(canvas, { soft = false, bot = 'optimus', a
   const cam = { x: 0, y: 4, lookY: 1.5, fov: 62, shake: 0 };
   const tmp = new THREE.Vector3();
   const tmp2 = new THREE.Vector3();
+  // (the frame's own, made once: nothing is allocated while it draws)
+  const mtx = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const euler = new THREE.Euler();
+  const onRoad = (key) => key !== 4;
   const seenFx = new WeakSet();
   const seenShots = new WeakSet();
   let time = 0;
@@ -498,6 +512,7 @@ export async function createRollOut3D(canvas, { soft = false, bot = 'optimus', a
   const playerLook = new THREE.Vector3();
   const bossLook = new THREE.Vector3();
   let prevMorphT = -1;
+  let fireSide = null;
   let smokeAcc = 0;
 
   const burst = (x, y, z, { big: large = false, huge = false } = {}) => {
@@ -641,12 +656,22 @@ export async function createRollOut3D(canvas, { soft = false, bot = 'optimus', a
       }
     }
 
+    // each side's fire: an Autobot's is blue and what comes back is red; a
+    // Decepticon's is violet and the Autobots answer in blue
+    const dcp = g.side === 'decepticon';
+    if (fireSide !== g.side) {
+      fireSide = g.side;
+      shotMat.color.copy(dcp ? hot(0xc08aff, 4) : hot(0x8fe8ff, 4));
+      boltMat.color.copy(dcp ? hot(0x5fc8ff, 3.6) : hot(0xff3a5a, 3.6));
+      muzzle.color.setHex(dcp ? 0xb48aff : 0x7fd8ff);
+    }
     // muzzle flashes for new shots
     muzzle.intensity *= 0.82;
     for (const s of g.shots) {
       if (seenShots.has(s)) continue;
       seenShots.add(s);
-      add.emit(s.x, s.y, -s.z, 0, 0, 0, 0.08, 0.9, 1.6, 1.4, 2.6, 3, 1, 0);
+      if (dcp) add.emit(s.x, s.y, -s.z, 0, 0, 0, 0.08, 0.9, 1.6, 2.4, 1.6, 3, 1, 0);
+      else add.emit(s.x, s.y, -s.z, 0, 0, 0, 0.08, 0.9, 1.6, 1.4, 2.6, 3, 1, 0);
       muzzle.position.set(s.x, s.y, -s.z);
       muzzle.intensity = 30;
     }
@@ -660,25 +685,20 @@ export async function createRollOut3D(canvas, { soft = false, bot = 'optimus', a
     });
 
     // ── traffic ──
-    cars.begin();
+    traffic.begin();
     for (const c of g.cars) {
-      if (c.z > g.z + 240) break;
-      if (!c.alive || c.z < g.z - 50) continue;
-      const it = cars.get(c, kaon ? 'hover' : 'road');
-      if (!it) continue;
-      it.obj.position.set(c.x, kaon ? 0.25 + Math.sin(time * 2 + c.z) * 0.08 : 0, -c.z);
-      it.obj.rotation.set(0, c.hit ? c.spin ?? 0 : c.toX != null ? (c.x - c.toX) * -0.12 : 0, 0);
-      const blink = (c.blink > 0 || c.pull) && Math.floor(time * 3) % 2 === 0;
-      for (const b of it.blinkers ?? []) b.visible = blink && (c.toX != null ? Math.sign(c.toX - c.x) === b.userData.side : false);
+      if (c.z > g.z + SIGHT.cars[1]) break;
+      if (!c.alive || c.z < g.z - SIGHT.cars[0]) continue;
+      traffic.place(c, kaon, time);
     }
-    cars.end();
+    traffic.end();
 
     // ── debris ──
     debris.begin();
     for (const d of g.debris) {
-      if (d.z > g.z + 220) break;
-      if (!d.alive || d.z < g.z - 20) continue;
-      const it = debris.get(d, kaon ? 4 : (d.look ?? 0) % 4);
+      if (d.z > g.z + SIGHT.debris[1]) break;
+      if (!d.alive || d.z < g.z - SIGHT.debris[0]) continue;
+      const it = debris.get(d, kaon ? 4 : (d.look ?? 0) % 4, kaon ? null : onRoad);
       if (!it) continue;
       it.obj.position.set(d.x, 0, -d.z);
       it.obj.rotation.y = (d.look ?? 0) * 0.9;
@@ -689,8 +709,8 @@ export async function createRollOut3D(canvas, { soft = false, bot = 'optimus', a
     fenceGlow.color.copy(world.id === 'iacon' ? hot(0x4fd8ff, 2.6) : hot(0xb070ff, 2.6));
     barricades.begin();
     for (const b of g.barricades) {
-      if (b.z > g.z + 260) break;
-      if (b.z < g.z - 30) continue;
+      if (b.z > g.z + SIGHT.barricades[1]) break;
+      if (b.z < g.z - SIGHT.barricades[0]) continue;
       const it = barricades.get(b, kaon ? 'kaon' : 'road');
       if (!it) continue;
       it.obj.position.set(0, 0, -b.z);
@@ -711,12 +731,10 @@ export async function createRollOut3D(canvas, { soft = false, bot = 'optimus', a
 
     // ── energon and shards ──
     let ci = 0;
-    const mtx = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
     for (const c of g.cubes) {
-      if (c.z > g.z + 200) break;
-      if (c.taken || c.z < g.z - 10 || ci >= 160) continue;
-      q.setFromEuler(new THREE.Euler(time * 0.9 + c.z, time * 1.3 + c.x, 0.4));
+      if (c.z > g.z + SIGHT.cubes[1]) break;
+      if (c.taken || c.z < g.z - SIGHT.cubes[0] || ci >= MOST.cubes) continue;
+      q.setFromEuler(euler.set(time * 0.9 + c.z, time * 1.3 + c.x, 0.4));
       mtx.compose(tmp.set(c.x, c.y + Math.sin(time * 3 + c.z) * 0.12, -c.z), q, tmp2.set(1, 1, 1));
       cubes.setMatrixAt(ci++, mtx);
     }
@@ -725,12 +743,12 @@ export async function createRollOut3D(canvas, { soft = false, bot = 'optimus', a
     for (const c of g.cubes) {
       if (c.taken && !c.burst && Math.abs(c.z - g.z) < 6) {
         c.burst = true;
-        for (let i = 0; i < 16; i++) add.emit(c.x, c.y, -c.z, (Math.random() - 0.5) * 6, Math.random() * 5, (Math.random() - 0.5) * 6 - g.speed * 0.6, 0.45, 0.3, 0.04, 2.2, 0.8, 2, 1, 2, 4);
+        for (let i = 0; i < 16; i++) add.emit(c.x, c.y, -c.z, (Math.random() - 0.5) * 6, Math.random() * 5, (Math.random() - 0.5) * 6 - g.speed * 0.6, 0.45, 0.3, 0.04, 0.6, 1.9, 2.6, 1, 2, 4);
       }
     }
     shards.begin();
     for (const s of g.sparks) {
-      if (s.taken || s.z > g.z + 200 || s.z < g.z - 10) continue;
+      if (s.taken || s.z > g.z + SIGHT.sparks[1] || s.z < g.z - SIGHT.sparks[0]) continue;
       const it = shards.get(s);
       if (!it) continue;
       it.obj.position.set(s.x, s.y + Math.sin(time * 2) * 0.2, -s.z);

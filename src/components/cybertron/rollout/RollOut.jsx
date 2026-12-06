@@ -11,6 +11,7 @@ import { sayVoiced, stopVoiced } from '../../../lib/voiced';
 import { ROLL, jump, newRun, nextWall, stagesFor, stepRun, transform } from './rules';
 import { CALL, LEADER, MOTTO } from './lines';
 import { autopilot } from './pilot';
+import { readControls } from './controls';
 import './rollout.css';
 
 // Roll out: the Transformers highway game, in WebGL only (behind the
@@ -363,37 +364,47 @@ function Game({ soft, fail, side }) {
   useEffect(() => () => engineRef.current?.stop(), []);
 
   // ── the loop ──
+  // Asleep while the frame is out of sight or the tab is hidden: no frame is
+  // asked for, drawn or stepped till it is seen again.
+  const redraw = useRef(true);
+  const startRef = useRef(start);
+  startRef.current = start;
   useEffect(() => {
     if (phase === 'loading') return undefined;
     let raf = 0;
     let last = 0;
     let visible = true;
+    let ratio = 1;
     let lastWallText = '';
-    const io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-      if (!visible) pause(true);
-    }) : null;
-    io?.observe(wrap.current);
+    let boosted = false;
+    const since = performance.now();
+    redraw.current = true;
+    // what the HUD last showed, so the DOM is written only when a number changes
+    const shown = { energon: -1, score: -1, progress: -1, boss: -1, speed: -1, bridge: -1 };
     const loop = (now) => {
+      raf = 0;
+      if (!visible || document.hidden || !gl.current) return;
       raf = requestAnimationFrame(loop);
       const ms = last ? Math.min(100, now - last) : 16;
       last = now;
-      if (!visible || document.hidden || !gl.current) return;
+      // the hands: the keys held, a pad's numbers, a finger on the glass (./controls.js)
+      const pad = readPad();
+      const pressed = edges(pad, padPrev.current);
+      padPrev.current = pad;
+      const c = readControls({ phase: phaseRef.current, mode: game.current?.mode, keys: keys.current, pad, pressed, dragging: Boolean(drag.current) });
+      // (a pad starts a run only with the game in front of the visitor: the world at the top of the page listens to it too)
+      // and not in the moment a run ends, so the press that was a jump doesn't skip the card
+      if (c.start && ratio >= 0.6 && now - since > 700) startRef.current();
+      if (c.resume) pause(false);
       const running = phaseRef.current === 'running';
       let g = game.current;
       if (running && g) {
-        // the controls: keys, a stick, or a finger
-        const pad = readPad();
-        const pe = edges(pad, padPrev.current);
-        padPrev.current = pad;
-        let steer = (keys.current.right ? 1 : 0) - (keys.current.left ? 1 : 0);
-        if (pad) {
-          steer = steer || pad.lx || (pad.right ? 1 : 0) - (pad.left ? 1 : 0);
-          if (pe.x || pe.b || pe.rb || pe.y) transform(g);
-          if (pe.a && g.mode === 'robot') jump(g);
-          if (pe.start) pause(true);
-        }
-        g.input = { steer: drag.current ? 0 : steer, boost: keys.current.boost || Boolean(pad?.a && g.mode === 'vehicle') };
+        if (c.transform) transform(g);
+        if (c.jump) jump(g);
+        if (c.pause) pause(true);
+        g.input = { steer: c.steer, boost: c.boost };
+        if (c.boost && !boosted && g.mode === 'vehicle') playCue('boost');
+        boosted = c.boost;
         stepRun(g, ms / 1000);
         drainRef.current(g);
         engineRef.current?.set({ speed: g.speed, robot: g.morph, boost: g.boosting, on: true });
@@ -409,6 +420,9 @@ function Game({ soft, fail, side }) {
         stepRun(g, ms / 1000);
         g.events.length = 0;
       }
+      // paused, the picture stands: drawn once, and again only if the frame changes size
+      if (phaseRef.current === 'paused' && !redraw.current) return;
+      redraw.current = false;
       try {
         gl.current.render(g, ms, { calm });
       } catch (err) {
@@ -416,16 +430,32 @@ function Game({ soft, fail, side }) {
         fail('failed');
         return;
       }
-      // the HUD's moving parts, straight into the DOM
+      // the HUD's moving parts, straight into the DOM, each when it changes
       const h = hud.current;
-      if (h.energon) h.energon.style.transform = `scaleX(${(g.energon / ROLL.energon.max).toFixed(3)})`;
-      if (h.score) h.score.textContent = g.score.toLocaleString();
-      if (h.progress) {
-        const k = Math.max(0, Math.min(1, (g.z - g.stageStart) / (g.stageLen - g.stageStart)));
-        h.progress.style.transform = `scaleX(${k.toFixed(3)})`;
+      const energon = Math.round((g.energon / ROLL.energon.max) * 400);
+      if (h.energon && energon !== shown.energon) {
+        shown.energon = energon;
+        h.energon.style.transform = `scaleX(${energon / 400})`;
       }
-      if (h.bossBar && g.boss) h.bossBar.style.transform = `scaleX(${Math.max(0, g.boss.hp / g.boss.max).toFixed(3)})`;
-      if (h.speed) h.speed.textContent = `${Math.round(g.speed * 3.6)} km/h`;
+      if (h.score && g.score !== shown.score) {
+        shown.score = g.score;
+        h.score.textContent = g.score.toLocaleString();
+      }
+      const progress = Math.round(Math.max(0, Math.min(1, (g.z - g.stageStart) / (g.stageLen - g.stageStart))) * 400);
+      if (h.progress && progress !== shown.progress) {
+        shown.progress = progress;
+        h.progress.style.transform = `scaleX(${progress / 400})`;
+      }
+      const boss = g.boss ? Math.round(Math.max(0, g.boss.hp / g.boss.max) * 400) : -1;
+      if (h.bossBar && boss !== shown.boss) {
+        shown.boss = boss;
+        if (boss >= 0) h.bossBar.style.transform = `scaleX(${boss / 400})`;
+      }
+      const speed = Math.round(g.speed * 3.6);
+      if (h.speed && speed !== shown.speed) {
+        shown.speed = speed;
+        h.speed.textContent = `${speed} km/h`;
+      }
       if (h.wall) {
         const text = running ? hint(nextWall(g, 170), g.mode) : '';
         if (text !== lastWallText) {
@@ -435,15 +465,34 @@ function Game({ soft, fail, side }) {
           h.wall.hidden = !text;
         }
       }
-      if (wrap.current) {
-        // the green wash peaks as the stage changes, halfway through the bridge
-        const b = g.bridge > 0 ? Math.min(1, Math.sin((1 - g.bridge / ROLL.bridgeTime) * Math.PI) * 1.4) : 0;
-        wrap.current.dataset.bridge = b > 0 ? '1' : '';
-        wrap.current.style.setProperty('--b', b.toFixed(2));
+      // the green wash peaks as the stage changes, halfway through the bridge
+      const bridge = g.bridge > 0 ? Math.round(Math.min(1, Math.sin((1 - g.bridge / ROLL.bridgeTime) * Math.PI) * 1.4) * 100) : 0;
+      if (wrap.current && bridge !== shown.bridge) {
+        shown.bridge = bridge;
+        wrap.current.dataset.bridge = bridge > 0 ? '1' : '';
+        wrap.current.style.setProperty('--b', (bridge / 100).toFixed(2));
       }
     };
-    raf = requestAnimationFrame(loop);
-    const onVis = () => document.hidden && pause(true);
+    const wake = () => {
+      if (raf || !visible || document.hidden) return;
+      last = 0;
+      raf = requestAnimationFrame(loop);
+    };
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            ([e]) => {
+              visible = e.isIntersecting;
+              ratio = e.intersectionRatio;
+              if (visible) wake();
+              else pause(true);
+            },
+            { threshold: [0, 0.6] },
+          )
+        : null;
+    io?.observe(wrap.current);
+    wake();
+    const onVis = () => (document.hidden ? pause(true) : wake());
     document.addEventListener('visibilitychange', onVis);
     return () => {
       cancelAnimationFrame(raf);
@@ -471,10 +520,7 @@ function Game({ soft, fail, side }) {
       else if (is('action', e.key)) {
         if (g.mode === 'robot') {
           if (!e.repeat) jump(g);
-        } else {
-          if (!keys.current.boost) playCue('boost');
-          keys.current.boost = true;
-        }
+        } else keys.current.boost = true;
       } else if (is('transform', e.key)) {
         if (!e.repeat) transform(g);
       } else return;
@@ -520,10 +566,7 @@ function Game({ soft, fail, side }) {
     if (!g || phase !== 'running') return;
     if (g.mode === 'robot') {
       if (on) jump(g);
-    } else {
-      if (on && !keys.current.boost) playCue('boost');
-      keys.current.boost = on;
-    }
+    } else keys.current.boost = on;
   };
   const holdAction = {
     onPointerDown: (e) => {
@@ -552,7 +595,10 @@ function Game({ soft, fail, side }) {
   useEffect(() => {
     const el = wrap.current;
     if (!el) return undefined;
-    const ro = new ResizeObserver(() => gl.current?.resize(el.clientWidth, el.clientHeight));
+    const ro = new ResizeObserver(() => {
+      gl.current?.resize(el.clientWidth, el.clientHeight);
+      redraw.current = true;
+    });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
@@ -606,7 +652,7 @@ function Game({ soft, fail, side }) {
             </div>
             <div className="ro-energon">
               <span>Energon</span>
-              <div className="g3-meter" style={{ '--meter': 'linear-gradient(90deg,#c2187a,#ff5fc8)' }}>
+              <div className="g3-meter" style={{ '--meter': 'linear-gradient(90deg,#1c8fc4,#6fe0ff)' }}>
                 <i ref={(n) => (hud.current.energon = n)} />
               </div>
             </div>
@@ -626,7 +672,7 @@ function Game({ soft, fail, side }) {
             ) : (
               <div className="ro-stage">
                 <span>{stageName}</span>
-                <div className="g3-meter" style={{ '--meter': '#ffd28c' }}>
+                <div className="g3-meter" style={{ '--meter': '#ffb03a' }}>
                   <i ref={(n) => (hud.current.progress = n)} />
                 </div>
               </div>
@@ -694,7 +740,7 @@ function Game({ soft, fail, side }) {
               {over && r ? (
                 <>
                   <p className="ro-title">{r.won ? S.won : S.lost}</p>
-                  <p className="ro-sub">{r.text}</p>
+                  <p className="ro-sub ro-why">{r.text}</p>
                   <dl className="ro-stats">
                     <div>
                       <dt>Score</dt>
@@ -747,7 +793,8 @@ function Game({ soft, fail, side }) {
                   </button>
                 ))}
               </div>
-              <div className="g3-seg mt-3" role="group" aria-label="Difficulty">
+              <div className="ro-opts">
+              <div className="g3-seg" role="group" aria-label="Difficulty">
                 {LEVELS.map((id) => (
                   <button key={id} type="button" aria-pressed={level === id} onClick={() => setLevel(id)}>
                     {ROLL.levels[id].label}
@@ -755,14 +802,15 @@ function Game({ soft, fail, side }) {
                   </button>
                 ))}
               </div>
-              <div className="g3-seg mt-3" role="group" aria-label="Start from">
+              <div className="g3-seg" role="group" aria-label="Start from">
                 {STAGES.map((s, i) => (
                   <button key={s.id} type="button" aria-pressed={startStage === i} disabled={i > reached} onClick={() => setStartStage(i)} title={i > reached ? 'Reach it first' : undefined}>
                     {s.name.split(',')[0]}
                   </button>
                 ))}
               </div>
-              <button type="button" className="btn btn-primary mt-4" onClick={start}>
+              </div>
+              <button type="button" className="btn btn-primary ro-go" onClick={start}>
                 {side === 'decepticon' ? (over ? 'Attack again' : 'Attack') : over ? 'Roll out again' : 'Roll out'}
               </button>
             </div>
@@ -792,7 +840,7 @@ function Game({ soft, fail, side }) {
               <span>
                 <kbd>P</kbd> pause
               </span>
-              <span>A gamepad works too</span>
+              <span>A gamepad works too: A boosts and jumps, X transforms, Start pauses</span>
             </>
           )}
         </div>
