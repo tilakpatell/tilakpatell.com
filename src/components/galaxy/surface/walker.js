@@ -279,14 +279,14 @@ export function resettle(world, st, put) {
 // at. Placed by the highest floor every frame, whoever walked under a bridge
 // deck was stood on it (Utapau's, 20 m over the sinkhole's floor; Mygeeto's
 // chasm), a hostile after you among them. `foot` is the figure's own memory,
-// { y, x, z, seen, edge }, empty at first: then it is set down (setDown, under its
-// `level` if the site keeps it to one), and from there takes the nearest
-// floor at or under it, down off an edge as you fall, and up no more than
-// CLIMB: what `drops` lets it step down from (a kerb, a low platform's edge)
-// it gets back up, which a walker's own step would not. A
-// level's floors stream in after its people are stood: one whose floor has
-// come since (floorCame), over it or under, is set down again; so is one
-// moved more than LEAP at once (a respawn, a quest's move: no walk).
+// { y, x, z, seen, edge }, empty at first: then it is set down (setDown,
+// under its `level` if the site keeps it to one), and from there takes the
+// nearest floor at or under it, down off an edge as you fall, and up no more
+// than CLIMB: what `drops` lets it step down from (a kerb, a low platform's
+// edge) it gets back up, which a walker's own step would not. A level's
+// floors stream in after its people are stood: one whose floor has come
+// since (floorCame), over it or under, is set down again; so is one moved
+// more than LEAP at once (a respawn, a quest's move: no walk).
 // A drop of more than CLIMB counts once it is SEAM past where the floor
 // ended: a level's deck is plates laid edge to edge, a hair apart, and one
 // frame's step into the gap read the land far below, with no climb back.
@@ -338,7 +338,7 @@ export function overVoid(world, x, z, level = Infinity) {
 }
 
 // The nearest floor to one stood over the void (overVoid), within `reach`:
-// the point on it nearest (x, z), `in` metres inside its edge. A site's spot
+// the point on it nearest (x, z), `inside` metres in from its edge. A site's spot
 // a metre or two off its pad's footprint has no floor that will ever come
 // there, and whoever waits on it waits on the sea bed (Boba Fett's, 2 m off
 // his pad): actors.js moves it here instead. Null when none is in reach.

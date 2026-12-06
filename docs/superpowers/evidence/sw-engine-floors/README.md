@@ -22,14 +22,16 @@ Counted in a browser (software GL, `?quality=mid`, 640 × 360, the packs from th
 
 | world | figures counted | before | after | the same, one by one |
 | --- | --- | --- | --- | --- |
-| Coruscant (decks of its own, no pack) | 34 of 60 | 31 at 0 m, 3 at −330 m | the same | 34 of 34 |
+| Coruscant (decks of its own, no pack) | 34 of 60 | 31 at 0 m, 3 at −330 m | 33 at 0 m, 1 at −330 m | 32 of 34: the two Senate aides |
 | Utapau (ground, no pack) | 25 of 25 | 18 at 4 m, 4 at −1 m, 1 each at 3, 28 and 32 m | 17 at 4 m, 1 at 6 m, the rest the same | 24 of 25: one roamer up a 1.2 m step, onto a floor at 5.6 m |
-| Kamino (pack; every figure has a `level`) | 44 of 44 | 29 at −23 m, 8 at −26 m | 28 at −23 m, 8 at −26 m | 39 of 44; see below |
-| Bespin (pack; `main`’s data, before its lane’s repairs) | 38 of 63 | 13 at 1 m, 7 at 12 m (the shadow plane’s 11.8 m among them) | 14 at 1 m, 3 at 12 m | 30 of 38; see below |
+| Kamino (pack; every figure has a `level`) | 44 of 44 | 29 at −23 m, 8 at −26 m, Boba Fett at −31 m | 28 at −23 m, 8 at −26 m, Boba Fett at −31 m | 38 of 44: three Kaminoans, three aiwha in flight |
+| Bespin (pack; `main`’s data, before its lane’s repairs) | 38 of 63 | 13 at 1 m, 7 at 12 m (four of them on the shadow plane’s 11.8 m), 3 at the fall line; you at −40 m | 16 at 1 m, 3 at 12 m, 3 at the fall line; you at 0.68 m, on the platform | 30 of 38; see below |
 
-Kamino’s five: two aiwha fly (their height is the hour’s); two Kaminoans (`level: -22`, with no floor within 18 m of it) stood at −50.7 and −40.4 m on small pieces they had walked under and now stay on the −65.5 m floor they were set down on; Boba Fett’s pad streams in after he is stood, and he had walked off its footprint by then, on the sea bed 340 m down (what `overVoid` now stops). Coruscant’s three at −330 m (two Senate aides at 241, 34 and C-3PO at −306, 70) have no floor over them in either run. All three went to their lane.
+Coruscant’s two: the Senate aides’ spot (290, 40) has a deck that is built after they are first stood; on `main` they walked the land 330 m under it until then and were 49 m off when it came. They now wait (`overVoid`) and are set down on it. C-3PO at −306, 70 has no floor within 6 m and stays: his lane’s.
 
-Bespin’s eight: the four who stood on the shadow plane (11.8 m, inside the central tower) stand on a floor (10.1 m, or 0.8 m); a ceiling at 8.4 m under Vader is gone from his stack. Vader, Luke and a guard still stand at 11.77 m, on a roof over a floor at 0.67 m: a real piece with a hull, which no name tells from a deck (the lane has since moved them, its pull request #1697). Three who had been lifted onto a deck by walking under it now stay at the fall line they were stood at, their own spots having no floor: the lane’s data again.
+Kamino’s three Kaminoans (`level: -22`, with no floor within 18 m under it) stood at −50.7 and −40.4 m on small pieces they had walked under, lifted onto them; they are now on the −65.5 m floor they were set down on, or moved to the −40.4 m piece nearest them. Their `level` is their lane’s. Boba Fett’s spot (160, 300) is 2 m off his pad’s footprint: on `main` he reached the pad by walking the sea bed until it streamed in over him; one run of this branch before `nearestFloor` left him waiting 340 m down, and with it he is on the pad.
+
+Bespin’s eight: the four who stood on the shadow plane (11.8 m, inside the central tower) stand on a floor (three at 10.1 m, one at −6.3 m); two who were on pieces at 5.8 and 10.8 m are on the 0.8 m floor, one of them with a 10.1 m floor over him that no longer lifts him; one who stood on a roof at 36.8 m with nothing under it but the fall line is on the 0.8 m floor 13 m away, where he waited for it; a cloud car flies. A ceiling at 8.4 m under Vader is gone from his stack, but Vader, Luke and a guard still stand at 11.77 m, on a roof over a floor at 0.67 m: a real piece with a hull, which no name tells from a deck (the lane has since moved them, its pull request #1697). You, at the landing, stood at the fall line in every run of `main` (the platform’s floor streams in after you are put down) and stand on the platform now (`resettle`).
 
 ## Put somewhere, and walked under
 

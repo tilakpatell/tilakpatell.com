@@ -23,8 +23,9 @@ export const packUrl = (world, path) => `/models/galaxy/bf2017/levels/${world}/$
 // shadow casters (Endor_01's 144 m bunker shadow mesh, the caves'), the
 // occlusion meshes (`…occluder…`; a cliff `…nooccluder` is the cliff itself)
 // and the light and grenade blockers; the shadow planes (`square_shadow_01`,
-// a 10 m square in ten packs: Bespin's, 11.8 m up inside the central tower,
-// was the highest floor over the plaza and its people stood on it;
+// a 10 m square in fourteen packs and districts: Bespin's, 11.8 m up inside
+// the central tower, was the highest floor over the plaza and its people
+// stood on it;
 // `…shadowplane…`, `…castshadow…`, `…treeshadow…`, `…shadowblocker…`) and
 // the lighting's own stand-ins (`…enlightenproxy…`). A `fakeshadow` is
 // paint, drawn. Packs built before the factory's NEVER
