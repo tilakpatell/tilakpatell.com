@@ -18,9 +18,9 @@
 
 import { ownMap } from './ownMap';
 
-// the shuttle on the shield generator's pad (the place at [400, −230], its
-// Lambda at [−10, 41] in the place)
-const PAD = [390, -189];
+// the shuttle on the shield generator's pad (the place at [214, −272], its
+// Lambda at [−8, 25] in the place)
+const PAD = [206, -247];
 // a shaft's foot: under the lowest deck walked, above the station's core
 const DEATHSTAR_FALL = -60;
 

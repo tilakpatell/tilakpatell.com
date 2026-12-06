@@ -7,7 +7,8 @@
 //   the left stick up gets it going; Y the next weapon; RB names its buttons
 //     on the HUD; Start opens the menu (its Help tab the controller's) and
 //     shuts it; → the galaxy map; ↓ the gate home on the autopilot, and the
-//     right stick takes that trip off it
+//     right stick takes that trip off it; with A and D on Strafe, the left
+//     stick side to side slides it, its nose held
 // With the dev server up (npx vite --port 5173):
 //   node scripts/galaxy-pad-check.mjs [--system tatooine]
 // PORT=5175 for a dev server on another port; OUT=dir for pictures.
@@ -36,6 +37,7 @@ try {
     window.localStorage.setItem('tp-worlds', JSON.stringify('load'));
     window.localStorage.setItem('tp-software', JSON.stringify('on'));
     window.localStorage.setItem('tp-flight-menu-tab', JSON.stringify('help'));
+    window.localStorage.setItem('tp-universe-controls', JSON.stringify({ ad: 'strafe' })); // (A and D, and the left stick side to side, on Strafe: the shared step)
     window.sessionStorage.setItem('tp-gl-anyway', 'true');
     window.sessionStorage.setItem('tp-galaxy-intro', '1');
     const pad = { connected: true, mapping: 'standard', id: 'probe pad', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
@@ -101,6 +103,13 @@ try {
   const off = await page.waitForFunction(() => !window.__galaxyDebug.state.auto, null, { timeout: 30000, polling: 100 }).then(() => true, () => false);
   await axes([0, 0, 0, 0]);
   ok(off, 'and the right stick takes that trip off the autopilot');
+  // the shared step's strafe, here too: the left stick side to side slides it, its nose held
+  const h0 = await page.evaluate(() => window.__galaxyDebug.state.ship.heading);
+  await axes([1, 0, 0, 0]);
+  const slid = await page.waitForFunction(() => (window.__galaxyDebug.state.ship.side ?? 0) > 1, null, { timeout: 60000, polling: 100 }).then(() => true, () => false);
+  const st = await page.evaluate(() => ({ side: window.__galaxyDebug.state.ship.side, heading: window.__galaxyDebug.state.ship.heading }));
+  await axes([0, 0, 0, 0]);
+  ok(slid && Math.abs(st.heading - h0) < 0.01, `with A and D on Strafe, the left stick slides it sideways, nose held (${(st.side ?? 0).toFixed(2)} a second)`);
   ok(errors.length === 0, `no page errors (${errors.slice(0, 3).join(' | ') || 'none'})`);
 } catch (e) {
   failed++;

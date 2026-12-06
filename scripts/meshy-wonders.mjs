@@ -12,7 +12,8 @@
 //   MESHY_TASKS=scripts/meshy-wonders-tasks.json MESHY_REVIEW=lab/meshy/wonders node scripts/meshy-galaxy-buildings.mjs <step> <kind …>
 //
 // A wonder is seen from the air, a few to a cell, so it has triangles enough
-// for its silhouette and one 1K set of maps; none has a light copy (lod: false).
+// for its silhouette and one 1K set of maps. Their light copies are not this
+// pipeline's (lod: false): scripts/wonder-lod.mjs cuts them from the models.
 
 const LOOK = 'Highly detailed realistic 3D game asset, a natural landmark for an alien planet, sharp physically based textures, weathered believable materials, pale neutral colours.';
 const SHOT = 'The whole object in frame, three-quarter view from a little above, isolated on a plain light grey background, evenly lit, no text, no shadow, no people, no plants.';

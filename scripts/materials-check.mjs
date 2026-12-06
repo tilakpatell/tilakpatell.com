@@ -120,6 +120,27 @@ const openSystems = async (page) => {
 };
 const until = (page, fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms, polling: 500 }).then(() => true, () => false);
 const check = (ok, what) => (ok ? pass(what) : BEFORE ? console.log(`--   ${what} (before)`) : fail(what));
+// (an element in view, on top where it is, and clear of the HUD's hold gauge and the panel's exits)
+const clear = (page, sel) =>
+  page.evaluate((sel) => {
+    const el = document.querySelector(sel);
+    const r = el?.getBoundingClientRect();
+    if (!r || !r.height) return { ok: false, why: 'unseen' };
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    // (another meets it where it's drawn over it: on top at the middle of where their boxes cross)
+    const meets = (o) => {
+      const q = o?.getBoundingClientRect();
+      if (!q || !q.height) return false;
+      const [l, rr, t, b] = [Math.max(q.left, r.left), Math.min(q.right, r.right), Math.max(q.top, r.top), Math.min(q.bottom, r.bottom)];
+      if (!(l < rr && t < b)) return false;
+      const hit = document.elementFromPoint((l + rr) / 2, (t + b) / 2);
+      return Boolean(hit && o.contains(hit));
+    };
+    const gauge = meets(document.querySelector('.universe-cargo'));
+    const exits = meets(document.querySelector('.universe-exits'));
+    const inView = r.top >= 0 && r.bottom <= window.innerHeight;
+    return { ok: inView && Boolean(top && el.contains(top)) && !gauge && !exits, why: `on top: ${top?.className || 'nothing'}${inView ? '' : ', out of view'}${gauge ? ', the gauge over it' : ''}${exits ? ', the exits over it' : ''}` };
+  }, sel);
 
 const SIZES = [
   { name: 'desktop', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
@@ -196,6 +217,17 @@ try {
         return { gap: Math.round(t - b), z };
       });
       check(Math.abs(pinned.gap) <= 2 && Number(pinned.z) > 1, `${size.name}: scrolled, the hold's head stays pinned over the fade (${pinned.gap} px from the top, z ${pinned.z})`);
+      // (where a good is paid more, market/wanted.js: the iron's card names the nearest forge and how far, once worked out
+      // at idle; in view, on top, clear of the HUD's hold gauge and the panel's exits)
+      const want = page.locator('.fm-good[data-good="iron"] .fm-good-wanted');
+      await want.waitFor({ timeout: 5000 }).catch(() => {});
+      const wantSaid = (await want.innerText().catch(() => '')).trim();
+      check(/^Paid 1\.4× in .*Forge.*, \d+ sectors? off · 1\.25× at industry stations$/i.test(wantSaid), `${size.name}: the iron’s card says where it’s paid more: “${wantSaid}”`);
+      await want.scrollIntoViewIfNeeded().catch(() => {});
+      await page.waitForTimeout(300);
+      const seenWant = await clear(page, '.fm-good[data-good="iron"] .fm-good-wanted');
+      check(seenWant.ok, `${size.name}: the iron’s line is in view, on top, clear of the gauge and the exits (${seenWant.why})`);
+      await page.screenshot({ path: join(OUT, `wanted-${size.name}.png`) });
       await page.locator('.fm-good-use').click();
       const wear = await page.evaluate(() => window.__universeDebug.market().wearOf('rv'));
       check(Math.abs(wear - 0.3) < 1e-6, `${size.name}: a hull patch took the wear from 60% to ${Math.round(wear * 100)}%`);
@@ -298,6 +330,8 @@ try {
     const docked = await market.waitFor({ state: 'attached', timeout: 180000 }).then(() => true, () => false);
     if (!docked) console.log(`--   ${size.name}: at home ${home}, its chip ${await show.isVisible().catch(() => false)}, the panel ${await page.locator('.universe-panel').count()}`);
     check(docked, `${size.name}: docked at the Core’s exchange, its Market tab open`);
+    // (the arrival ring run out before any shot: 1.3 s of the scene's clock, longer in software GL)
+    await until(page, () => !window.__universeDebug.scene.getObjectByName('arrival-pulse')?.visible, null, 60000);
     if (docked) {
       await market.scrollIntoViewIfNeeded();
       await page.waitForTimeout(800);
@@ -346,6 +380,18 @@ try {
           return parts.length > 3 ? Number(parts[3]) : 1;
         });
         check(alpha === 1, `${size.name}: the market's panel has an opaque ground (alpha ${alpha})`);
+        // (a held good the exchange doesn't pay more for says where it's paid more: the components, wanted in a reef)
+        const compWant = market.locator('.universe-market-rows li[data-good="components"] .universe-market-wanted');
+        await compWant.waitFor({ timeout: 5000 }).catch(() => {});
+        const compSaid = (await compWant.innerText().catch(() => '')).trim();
+        check(/^Paid 1\.4× in .+, (this sector|\d+ sectors? off)$/.test(compSaid), `${size.name}: the components’ row says where they’re paid more: “${compSaid}”`);
+        const ironRow = await market.locator('.universe-market-rows li[data-good="iron"] .universe-market-wanted').count();
+        check(ironRow === 0, `${size.name}: the iron’s row says nothing of elsewhere, the exchange needing it`);
+        await compWant.scrollIntoViewIfNeeded().catch(() => {});
+        await page.waitForTimeout(300);
+        const seenComp = await clear(page, '.universe-market-rows li[data-good="components"] .universe-market-wanted');
+        check(seenComp.ok, `${size.name}: the components’ line is in view, on top, clear of the gauge and the exits (${seenComp.why})`);
+        await page.screenshot({ path: join(OUT, `wanted-market-${size.name}.png`) });
         // (all of a kind at once, trade.js's sellKind: the raw ore sold in one press, the rest left; then
         // the same with a delivery taken on for some of it, which stays aboard)
         await page.evaluate(() => {
@@ -368,7 +414,8 @@ try {
         const counts = () => page.evaluate(() => ({ gauge: document.querySelector('.universe-cargo-count')?.textContent?.trim() ?? '', market: document.querySelector('.universe-market-head')?.textContent?.match(/Hold (\d+) \/ (\d+)/)?.slice(1).join('/') ?? '' }));
         const agreeBefore = await counts();
         check(agreeBefore.gauge !== '' && agreeBefore.gauge === agreeBefore.market, `${size.name}: the gauge and the Market agree, ${agreeBefore.gauge} and ${agreeBefore.market}`);
-        check(label === `Sell all raw · ${units}`, `${size.name}: a chip sells all the raw goods aboard: “${label}”`);
+        const quote = Number(await raw.getAttribute('data-quote').catch(() => NaN));
+        check(quote > 0 && label === `Sell all raw · ${units} · ${quote.toLocaleString('en-GB')} ¢`, `${size.name}: a chip sells all the raw goods aboard, and says what it pays: “${label}”`);
         await kinds.scrollIntoViewIfNeeded().catch(() => {});
         await page.waitForTimeout(300);
         await page.screenshot({ path: join(OUT, `kinds-${size.name}.png`) });
@@ -383,6 +430,7 @@ try {
         check(new RegExp(`^Sold ${units} units for [\\d,]+`).test(sold.said), `${size.name}: it says how many and for what`);
         const paid = Number((sold.said.match(/for ([\d,]+)/)?.[1] ?? '').replace(/,/g, ''));
         check(paid > 0 && sold.credits - was.credits === paid, `${size.name}: the wallet rose by what it said, ${sold.credits - was.credits} credits`);
+        check(sold.credits - was.credits === quote, `${size.name}: the sale paid just what the chip quoted, ${quote} credits`);
         const agreeAfter = await counts();
         check(agreeAfter.gauge === agreeAfter.market && agreeAfter.gauge !== agreeBefore.gauge, `${size.name}: after the press the gauge followed the sale at once, ${agreeAfter.gauge} and the Market ${agreeAfter.market}`);
         // (what the press did, said where it's seen: pinned at the foot of the panel's view, on top there)
