@@ -1046,7 +1046,7 @@ export async function create(canvas, ctx) {
     else if (does === 'seat') setSeat(state.seat === 'cockpit' ? 'chase' : 'cockpit');
     else if (does === 'home') {
       // U's: into the gate home (one in every system); where it can't be gone to now, the page says so
-      if (!goTo(HOME_GATE.id) && !state.jump && !state.crash) emit({ type: 'note', text: `${HOME_GATE.name} isn’t to be reached from here` });
+      if (!goTo(HOME_GATE.id) && !state.jump && !state.crash) emit({ type: 'note', text: HOME_GATE.away });
     } else if (does === 'act') {
       // E's: through the gate home beside it, or the place's own (land, board)
       if (state.at === HOME_GATE.id) goTo(HOME_GATE.id);
