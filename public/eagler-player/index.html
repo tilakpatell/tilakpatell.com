@@ -25,8 +25,7 @@
       // the tilakpatell/minecraft-player repository by
       // scripts/eagler-player-publish.mjs (which points the imports below at
       // its own copies of crypt.js and load.js).
-      import { fromBase64, keysFromRaw } from '/src/components/eagler/crypt.js';
-      import { fetchSealed, unpack } from '/src/components/eagler/load.js';
+      import { handheld } from '/phone.js';
 
       const SITES = [/^https:\/\/(www\.)?tilakpatell\.com$/, /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/];
       const allowed = (origin) => SITES.some((re) => re.test(origin));
@@ -34,13 +33,17 @@
       let parentOrigin = null;
       const tell = (msg) => parentOrigin && window.parent.postMessage(msg, parentOrigin);
 
-      window.addEventListener('message', async (e) => {
+      const open = async (e) => {
         if (e.source !== window.parent || !allowed(e.origin) || e.data?.type !== 'tp-eagler-open') return;
         parentOrigin = e.origin;
         const { key, url, bytes } = e.data;
         try {
           if (!allowed(new URL(url).origin)) throw new Error('not one of the site’s files');
           say('Opening the game…');
+          const [{ fromBase64, keysFromRaw }, { fetchSealed, unpack }] = await Promise.all([
+            import('/src/components/eagler/crypt.js'),
+            import('/src/components/eagler/load.js'),
+          ]);
           const sealed = await fetchSealed(url, bytes, (p) => tell({ type: 'tp-eagler-progress', p }));
           tell({ type: 'tp-eagler-progress', p: 1 });
           const html = await unpack(await keysFromRaw(fromBase64(key)), sealed);
@@ -51,9 +54,15 @@
           say('The game couldn’t be opened.');
           tell({ type: 'tp-eagler-error', message: String(err?.message ?? err).slice(0, 120) });
         }
-      });
-      // ready: the site may send the key now (to any of its origins; it answers only one)
-      window.parent.postMessage({ type: 'tp-eagler-ready' }, '*');
+      };
+      if (handheld()) {
+        // The published player lives on a separate origin from the site.
+        const site = allowed(location.origin) ? location.origin : 'https://tilakpatell.com';
+        location.replace(site + '/#/dot-matrix/minecraft');
+      } else {
+        window.addEventListener('message', open);
+        window.parent.postMessage({ type: 'tp-eagler-ready' }, '*');
+      }
     </script>
   </body>
 </html>

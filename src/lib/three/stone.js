@@ -3,7 +3,8 @@
 // and rockNodes.js (the node twin) both re-export it as theirs; rock.js's header says what it makes.
 //
 // stone(seed, { detail = 3, ice, smooth }) → a BufferGeometry about a unit across, with a `color`
-// grained(material) → the material, vertexColors on (stone's grain shown)
+// smoothRock(geometry) → a rock with shared normals; takes ownership of the supplied geometry
+// grained(material) → a smooth-lit material showing stone's vertex colour
 
 import * as THREE from 'three';
 
@@ -26,7 +27,7 @@ function mergeByPosition(g) {
   const out = [];
   const index = [];
   for (let i = 0; i < pos.count; i++) {
-    const key = `${pos.getX(i).toFixed(5)},${pos.getY(i).toFixed(5)},${pos.getZ(i).toFixed(5)}`;
+    const key = `${Math.round(pos.getX(i) * 1e5)},${Math.round(pos.getY(i) * 1e5)},${Math.round(pos.getZ(i) * 1e5)}`;
     let k = keys.get(key);
     if (k === undefined) {
       k = out.length / 3;
@@ -42,13 +43,21 @@ function mergeByPosition(g) {
   return m;
 }
 
+// Belt rocks only carry a surface position: welding their corners lets the light cross each seam
+// without changing the outline, draw count or triangle budget. Cratered boulders are already welded.
+export function smoothRock(geometry) {
+  if (geometry.index) return geometry;
+  const welded = mergeByPosition(geometry);
+  welded.computeVertexNormals();
+  return welded;
+}
+
 // a value noise from sines, cheap and the same everywhere: −1 … 1
 const wave3 = (x, y, z) => (Math.sin(x * 1.7 + Math.sin(y * 2.3)) + Math.sin(y * 1.9 + Math.sin(z * 2.9)) + Math.sin(z * 2.1 + Math.sin(x * 1.3))) / 3;
 
-export function stone(seed, { detail = 3, ice = false, smooth = false } = {}) {
+export function stone(seed, { detail = 3, ice = false, smooth = true } = {}) {
   const rand = rng(seed);
-  // the same point on every face moves the same way: the shape is made on the shared points, then
-  // the faces split apart so each is flat-lit (a facet), the colour shared at each corner
+  // Move each shared point once, keeping its grain continuous over the ridges.
   const g = mergeByPosition(new THREE.IcosahedronGeometry(1, detail));
   const pos = g.attributes.position;
   const big = Array.from({ length: 5 }, () => [new THREE.Vector3(rand() - 0.5, rand() - 0.5, rand() - 0.5).normalize(), 1.5 + rand() * 3.5, rand() * 6, 0.06 + rand() * 0.1]);
@@ -79,7 +88,7 @@ export function stone(seed, { detail = 3, ice = false, smooth = false } = {}) {
     pos.setXYZ(i, v.x, v.y, v.z);
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  // (smooth: its points shared, so it shades round and a shader's pits and cracks are its detail, rockHook's)
+  // Keep the shared normals from low to high; the relief shader adds finer detail on higher tiers.
   if (smooth) {
     g.computeVertexNormals();
     return g;
@@ -90,9 +99,10 @@ export function stone(seed, { detail = 3, ice = false, smooth = false } = {}) {
   return flat;
 }
 
-// a material that shows stone()'s grain (its colour on the corners): the same material, vertexColors on
+// Stone's shared normals and vertex grain also carry its surface on the shader-free low tier.
 export const grained = (mat) => {
   mat.vertexColors = true;
+  mat.flatShading = false;
   return mat;
 };
 

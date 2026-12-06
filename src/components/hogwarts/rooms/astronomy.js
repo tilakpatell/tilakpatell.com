@@ -25,7 +25,7 @@ const R1 = R0 + 3.9; // the parapet’s inside
 const TAU = Math.PI * 2;
 const SKY = 3000; // m out the named stars are drawn
 const LOOK = 22; // degrees across the eyepiece’s view (narrower, and the sky’s own stars show their squares)
-const DOOR_A = Math.PI * 0.75; // where the door into the tower is, round the wall
+const DOOR_A = TOWER.gallery.doorAngle; // where the door into the tower is, round the wall
 
 // each telescope on its tripod on the side of the gallery facing where it looks (rules/stars.js),
 // near the parapet and high enough to see over it; the two that look nearly overhead stand

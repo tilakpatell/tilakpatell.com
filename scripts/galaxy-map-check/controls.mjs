@@ -44,7 +44,7 @@ export const findList = async (page, say) => {
   await page.locator('.holomap-title').click();
 };
 
-// Escape shuts the innermost open thing, the map last: the find's list, the films' panel, the key, and on a phone the layers
+// Escape shuts the innermost open thing, the map last: the find's list, the films' panel, the key, and in a narrow window the layers
 export const escapeOrder = async (page, say) => {
   const open = () =>
     J(page, () => ({
@@ -56,7 +56,7 @@ export const escapeOrder = async (page, say) => {
     }));
   const chip = await page.locator('.holomap-layers-toggle').isVisible();
   if (chip) await page.locator('.holomap-layers-toggle').click();
-  await page.locator('.holomap-legend-toggle').click(); // (on a phone it hides the layers' chip while it's open: they're still open)
+  await page.locator('.holomap-legend-toggle').click(); // (in a narrow window it hides the layers' chip while it's open: they're still open)
   await page.locator('.holomap-filmpick summary').click(); // (a press anywhere outside the films' panel shuts it: it goes last)
   await page.keyboard.press('/'); // (by key: a press on the field would shut the films' panel)
   await page.keyboard.type('ha');

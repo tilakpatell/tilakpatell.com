@@ -99,18 +99,20 @@ try {
   if (!(await until(page, () => window.__universeDebug.places.stations().length > 0, null, 300000))) throw new Error('no station loaded');
   const st = await page.evaluate(() => window.__universeDebug.places.stations()[0]);
   await page.locator('canvas').first().click({ position: { x: 5, y: 5 }, force: true }).catch(() => {});
-  // The explorer's record keeps the first 32 systems in each sector.
-  const homeSector = 'E:2,0';
-  await page.waitForFunction((id) => window.__universeDebug.expanse.sectors().get(id)?.systems[0], homeSector, { timeout: 120000 });
-  await page.evaluate((id) => {
+  // Scan a system beyond the first word of the original exploration save.
+  const contact = { sector: 'E:2,0', index: 40 };
+  await page.waitForFunction(({ sector, index }) => window.__universeDebug.expanse.sectors().get(sector)?.systems[index], contact, { timeout: 120000 });
+  await page.evaluate(({ sector, index }) => {
     const d = window.__universeDebug;
-    const [x, y, z] = d.expanse.sectors().get(id).systems[0].at;
+    const [x, y, z] = d.expanse.sectors().get(sector).systems[index].at;
     d.teleport(x, y + 7000, z);
-  }, homeSector);
+  }, contact);
   const before = (await record(page))?.data ?? 0;
   await page.keyboard.press('z');
   if (await until(page, (b) => (JSON.parse(localStorage.getItem('tp-explore') ?? '{}').data?.data ?? 0) > b, before, 20000)) pass(`the scan banked ${(await record(page)).data - before} data`);
   else fail(`the scan banked nothing (note: ${await page.evaluate(() => window.__universeDebug.state.note?.text)})`);
+  if (await page.evaluate((index) => window.__universeDebug.record().isScanned([2, 0, 0], index), contact.index)) pass('system 40 is recorded');
+  else fail('scanner missed system 40');
   await page.screenshot({ path: join(OUT, 'scan.png') });
   // The default jumps straight to the destination, past the Mk I's two-sector range.
   const far = 'E:10,0:0';

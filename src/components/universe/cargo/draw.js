@@ -20,7 +20,7 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { grained, rock, rockMaterial, stone } from '../../../lib/three/rock';
+import { grained, rockMaterial, stone } from '../../../lib/three/rock';
 import { hot } from '../../../lib/three/canvasTexture';
 import { PALETTE } from '../palette';
 import { DRIFT } from './drift';
@@ -49,8 +49,8 @@ function dot() {
 }
 
 function geometryOf(kind) {
-  if (kind === 'ore') return rock(11);
-  if (kind === 'ice') return rock(23).scale(0.7, 1.4, 0.7);
+  if (kind === 'ore') return stone(11, { detail: 1 });
+  if (kind === 'ice') return stone(23, { detail: 1, ice: true });
   if (kind === 'rare') return new THREE.OctahedronGeometry(1, 0).scale(0.7, 1.3, 0.7);
   // a canister: a drum, and a band round its middle drawn by a second material that glows
   const drum = new THREE.CylinderGeometry(0.62, 0.62, 1.6, 10, 1);
@@ -59,8 +59,8 @@ function geometryOf(kind) {
 }
 
 function materialOf(kind) {
-  if (kind === 'ore') return new THREE.MeshStandardMaterial({ color: PALETTE.grey.hex, roughness: 0.9, metalness: 0.15, flatShading: true, emissive: hot(PALETTE.sun.hex, 0.06) });
-  if (kind === 'ice') return new THREE.MeshStandardMaterial({ color: '#cfe3ee', roughness: 0.25, metalness: 0, flatShading: true, emissive: hot(PALETTE.engine.hex, 0.12) });
+  if (kind === 'ore') return new THREE.MeshStandardMaterial({ color: PALETTE.grey.hex, roughness: 0.9, metalness: 0.15, vertexColors: true, emissive: hot(PALETTE.sun.hex, 0.06) });
+  if (kind === 'ice') return new THREE.MeshStandardMaterial({ color: '#cfe3ee', roughness: 0.25, metalness: 0, vertexColors: true, emissive: hot(PALETTE.engine.hex, 0.12) });
   if (kind === 'rare') return new THREE.MeshBasicMaterial({ color: hot(PALETTE.nebula.hex, 2.4), toneMapped: false });
   return [
     new THREE.MeshStandardMaterial({ color: PALETTE.bone.hex, roughness: 0.5, metalness: 0.6 }),

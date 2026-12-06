@@ -4,7 +4,7 @@
 // A portal is a wonder (deep.js, kind 'portal', not solid) with `leadsTo`:
 // { sector, exit }, the sector it opens on and the portal it comes out of
 // there. Fly into one (the ship's path passes within its radius of its
-// middle) and it's a transit: the ship comes out by the other end, a few
+// middle, or its `take` where it's drawn bigger than that) and it's a transit: the ship comes out by the other end, a few
 // radii off it on the heading it went in on (so it flies on away from it),
 // level, at half the speed (no more than the boost: it comes out flying,
 // not on the pulse drive). One beside the Rick and Morty planet goes to the
@@ -45,7 +45,7 @@ function nearest2(a, b, c) {
 
 export function portalHit(a, b) {
   if (!a || !b) return null;
-  for (const p of PORTALS) if (nearest2(a, b, p.at) < p.r * p.r) return p.id;
+  for (const p of PORTALS) if (nearest2(a, b, p.at) < (p.take ?? p.r) ** 2) return p.id;
   return null;
 }
 

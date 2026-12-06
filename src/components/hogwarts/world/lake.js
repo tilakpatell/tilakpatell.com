@@ -22,7 +22,7 @@
 
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial, MeshLambertNodeMaterial } from 'three/webgpu';
-import { Fn, cameraPosition, dot, float, length, mat2, max, mix, normalize, positionWorld, pow, reflect, screenUV, smoothstep, texture, uniform, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, cameraPosition, dot, float, length, mat2, max, mix, normalize, positionWorld, pow, reflect, smoothstep, texture, uniform, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { DROWNED, HALF, LAKE } from './terrain';
 import { cutFrom, mirrorDue, waterPoints, waterSeen } from '../rules/mirror';
 
@@ -53,8 +53,8 @@ export function squidAt(t) {
 // The lake’s mirror: the camera turned over the water’s plane, what is on
 // REFLECTED’s layer drawn from there into a picture half the screen’s size,
 // the near side of the water cut away by an oblique near plane (Lengyel’s,
-// as three’s reflector has it), read back on the water by where it is on
-// the screen. Its own picture and its own texture node, set once: three’s
+// as three’s reflector has it), read back at the water’s position in that
+// camera’s view, including on frames that reuse its picture. Its own picture and its own texture node, set once: three’s
 // reflector node swaps its node’s texture as it draws, and on the world
 // runtime’s chain the water went on sampling the empty picture it started with.
 // The water’s ripple as a picture, made once: a height that tiles (every
@@ -121,7 +121,10 @@ const BACK = mat2(0.8, 0.6, -0.6, 0.8); // (TURN’s other way: a turned read’
 function createMirror({ scale = 0.5 } = {}) {
   const target = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: true });
   const map = texture(target.texture);
-  const uv = screenUV.flipX();
+  const projection = uniform(new THREE.Matrix4());
+  // Leave a border in the capture for ripples and small camera turns between
+  // frames. Its render target keeps the same dimensions and refresh rate.
+  const guardBand = new THREE.Matrix4().makeScale(0.85, 0.85, 1);
   const cam = new THREE.PerspectiveCamera();
   cam.layers.set(REFLECTED);
   const size = new THREE.Vector2();
@@ -137,7 +140,7 @@ function createMirror({ scale = 0.5 } = {}) {
   const ON_WATER = new THREE.Vector3(0, LAKE, 0);
   return {
     map,
-    uv,
+    projection,
     draw(renderer, scene, camera) {
       renderer.getDrawingBufferSize(size);
       const w = Math.max(1, Math.round(size.x * scale));
@@ -146,7 +149,6 @@ function createMirror({ scale = 0.5 } = {}) {
       camera.updateMatrixWorld();
       // the eye and where it looks, turned over the plane y = LAKE
       eye.setFromMatrixPosition(camera.matrixWorld);
-      if (eye.y <= LAKE) return;
       rot.extractRotation(camera.matrixWorld);
       look.set(0, 0, -1).applyMatrix4(rot).add(eye);
       cam.position.set(eye.x, 2 * LAKE - eye.y, eye.z);
@@ -158,7 +160,7 @@ function createMirror({ scale = 0.5 } = {}) {
       cam.coordinateSystem = camera.coordinateSystem;
       cam._reversedDepth = camera.reversedDepth;
       cam.updateMatrixWorld();
-      cam.projectionMatrix.copy(camera.projectionMatrix);
+      cam.projectionMatrix.multiplyMatrices(guardBand, camera.projectionMatrix);
       // the near plane laid along the water, so nothing under it is drawn:
       // the third row made the fourth’s at the near plane’s depth plus the
       // water’s plane, scaled so the frustum’s far corner stays on the far
@@ -184,10 +186,14 @@ function createMirror({ scale = 0.5 } = {}) {
       renderer.setMRT?.(null);
       renderer.setRenderTarget(target);
       renderer.autoClear = true;
-      renderer.render(scene, cam);
-      renderer.setRenderTarget(was);
-      renderer.setMRT?.(mrt);
-      renderer.autoClear = clear;
+      try {
+        renderer.render(scene, cam);
+        projection.value.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+      } finally {
+        renderer.setRenderTarget(was);
+        renderer.setMRT?.(mrt);
+        renderer.autoClear = clear;
+      }
     },
     dispose() {
       target.dispose();
@@ -219,14 +225,13 @@ const BODY = new THREE.Color(0.03, 0.078, 0.08);
 const SHALLOW = new THREE.Color(0.115, 0.155, 0.116);
 
 export function createLake({ camera = null, sky = null, groundMap = null, land = null, tier = 'high', reflection = tier === 'high' || tier === 'ultra' } = {}) {
-  // the sheet: over the loch’s length, 16 m a vertex (flat: the waves are in its normal); on low 100 m,
-  // since everything it shows is worked out a pixel at a time and a flat sheet’s vertices only cost
-  // (it was 21,000 triangles of the boat ride’s frame on low, more than the far castle)
+  // The lake is flat. Its shore, ripples and reflected light are resolved per pixel
+  // on every tier, so the same coarse sheet serves the boat ride and the shore.
   const x0 = -1400;
   const x1 = 700;
   const z0 = -600;
   const z1 = 700;
-  const span = tier === 'low' ? 100 : 16;
+  const span = 100;
   const geometry = new THREE.PlaneGeometry(x1 - x0, z1 - z0, Math.round((x1 - x0) / span), Math.round((z1 - z0) / span));
   geometry.rotateX(-Math.PI / 2);
   geometry.translate((x0 + x1) / 2, LAKE, (z0 + z1) / 2);
@@ -239,7 +244,7 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
     uSun: uniform(new THREE.Vector3(0, 1, 0)),
     uSunCol: uniform(new THREE.Color(1, 0.9, 0.8)),
     uGlint: uniform(1),
-    uMirror: uniform(1), // (0: the mirror’s picture let go of, under the pace; the sky’s colour in its place)
+    uMirror: uniform(0), // (0: the mirror’s picture let go of, under the pace; the sky’s colour in its place)
   };
   const rippleMap = createRipple();
   const ripple = texture(rippleMap);
@@ -259,7 +264,6 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
   const eyeDir = new THREE.Vector3();
   const eyeNow = { at: [0, 0, 0], dir: [0, 0, -1] };
   let eyeDrawn = null; // (where the eye was when the mirror was last drawn)
-  let fresh = false;
   let mirroring = true;
   const drawn = { frames: 0, mirrors: 0 };
 
@@ -289,12 +293,21 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
     let above = skyCol;
     if (mirror) {
       // (the mirror’s picture, shifted by the ripple: the castle’s lights break into streaks down the water)
-      const m = mirror.map.sample(mirror.uv.add(vec2(sx.mul(0.4), sz).mul(rough).mul(0.05)));
+      // On high the picture can be one frame old. Project each point on the lake
+      // into the capture that owns it so a camera pan keeps the bank in place.
+      const clip = varying(mirror.projection.mul(vec4(positionWorld, 1)), 'vLakeMirrorClip');
+      const uv = clip.xy.div(clip.w.max(0.001)).mul(vec2(0.5, -0.5)).add(0.5);
+      const sampleAt = uv.add(vec2(sx.mul(0.4), sz).mul(rough).mul(0.05));
+      const m = mirror.map.sample(sampleAt);
+      // Newly revealed water can fall outside the previous picture. Let the sky
+      // take over at its edge before the sampler stretches the last texel.
+      const border = sampleAt.sub(0.5).abs();
+      const coverage = smoothstep(0.485, 0.5, border.x.max(border.y)).oneMinus().mul(smoothstep(0.001, 0.05, clip.w));
       // (a peaty loch gives back four fifths of what stands over it, its colour a little drained; but a light
       // whole and in its own colour, a lit window or a lantern a warm streak down the water, not a grey smudge)
       const lum = dot(m.rgb, vec3(0.2126, 0.7152, 0.0722));
       const back = mix(vec3(lum), m.rgb, 0.8).mul(0.8).add(m.rgb.mul(smoothstep(0.25, 0.8, lum)).mul(1.4));
-      above = mix(skyCol, back, m.a.max(0).min(1).mul(u.uMirror));
+      above = mix(skyCol, back, m.a.clamp(0, 1).mul(coverage).mul(u.uMirror));
     }
     // how deep it stands, from the ground map (none known past the ground: deep)
     const inside = p.x.greaterThan(-HALF).and(p.x.lessThan(HALF)).and(p.y.greaterThan(-HALF)).and(p.y.lessThan(HALF));
@@ -381,8 +394,8 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
     mirrored(on) {
       if (on === mirroring) return;
       mirroring = on;
-      fresh = false;
-      u.uMirror.value = on ? 1 : 0;
+      eyeDrawn = null;
+      u.uMirror.value = 0;
     },
     squid,
     set(light, { wind = 0.3, rain = 0 } = {}) {
@@ -402,20 +415,23 @@ export function createLake({ camera = null, sky = null, groundMap = null, land =
     },
     // the mirror’s picture for this frame, drawn before the frame’s chain (the module’s draw calls it)
     reflect(renderer, scene, cam = camera) {
-      if (!mirror || !renderer || !cam || !mesh.visible || !mirroring) return;
+      if (!mirror || !renderer || !cam || !mirroring) return;
       drawn.frames += 1;
       // (only with water in view, and on high every other frame: the picture kept from the last)
       cam.updateMatrixWorld();
       view.setFromProjectionMatrix(viewM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem, cam.reversedDepth);
-      const seen = water ? waterSeen(water, view.planes, { level: LAKE }) : true;
       // (the eye where it is now, and whether it has jumped since the picture kept was drawn: a cut)
       eyeNow.at = cam.getWorldPosition(eyePos).toArray(eyeNow.at);
       eyeNow.dir = cam.getWorldDirection(eyeDir).toArray(eyeNow.dir);
-      const due = mirrorDue(frame++, tier, seen, fresh && !cutFrom(eyeDrawn, eyeNow));
-      fresh = seen;
-      if (!due) return;
-      drawn.mirrors += 1;
+      const seen = mesh.visible && eyePos.y > LAKE && (!water || waterSeen(water, view.planes, { level: LAKE }));
+      if (!seen) {
+        eyeDrawn = null;
+        u.uMirror.value = 0;
+      }
+      if (!mirrorDue(frame++, tier, seen, !cutFrom(eyeDrawn, eyeNow))) return;
       mirror.draw(renderer, scene, cam);
+      drawn.mirrors += 1;
+      u.uMirror.value = 1;
       eyeDrawn = { at: [...eyeNow.at], dir: [...eyeNow.dir] };
     },
     update(dt) {

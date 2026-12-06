@@ -41,6 +41,7 @@ When the docs and the code disagree, trust the code and fix the doc.
 ## 3. Rules
 The whole of a session, from its branch to its merge, is docs/SESSION.md; what a change must write down, and where, is docs/DOCUMENTING.md. Read both: a pull request whose code changed with no page changed fails its Docs check.
 Follow the owner's standing rules: "The owner’s standing rules" in docs/health/RULES.md. These are the easiest to break:
+- Phones use Classic only. On phone sizes check the blocked route and the Classic page. Use a supported tablet for touch gameplay, including work resumed from older lanes.
 - Game rules and other pure logic go in tested modules (rules.js and the like), apart from the drawing. Write the tests first.
 - No runtime calls to asset services. Fetch or generate assets ahead of time, commit them, and credit them.
 - Never print or commit a key. MESHY_API_KEY and SKETCHFAB_API_TOKEN live only in .env.local. If this machine doesn't have them and the task needs them, stop and tell me.
@@ -58,7 +59,7 @@ Follow the owner's standing rules: "The owner’s standing rules" in docs/health
 
 ## 4. Check
 - Run `npm run lint`, `npm test`, `npm run build`, `node scripts/health.mjs --check --skip build` and `node scripts/docs-check.mjs`.
-- For anything visible, run `node scripts/autopilot-check.mjs --routes <the routes you touched>`. Then open the screenshots and look at them. Add `--phone` for layout changes.
+- For anything visible, run `node scripts/autopilot-check.mjs --routes <the routes you touched>`. Then open the screenshots and look at them. Add `--phone` for Classic layout changes.
 - Never skip or quieten a test. If something is red, fix it.
 
 ## 5. Ship
