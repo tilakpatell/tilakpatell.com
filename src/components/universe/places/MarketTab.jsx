@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useEconomy } from '../EconomyProvider';
 import { STATION_TYPES } from '../market/stations';
-import { KIND_SALE, PLACE_MARKETS, boardOf, buyGood, jettison, kindSale, placeMarket, sellGood, sellKind, stationFor } from '../market/trade';
+import { KIND_SALE, PLACE_MARKETS, boardOf, buyGood, jettison, placeMarket, quoteKind, sellGood, sellKind, stationFor } from '../market/trade';
 import { accept, deliverAt, lapse, offersAt, orderAt } from '../market/contracts';
 import { GOODS, goodName } from '../market/goods';
 import { tipsFor } from '../market/tips';
@@ -35,7 +35,8 @@ import './market.css';
 // here for its price and a premium (contracts.js's orderAt). Over the goods,
 // a chip a bulk family held (raw, salvage, refined, trade goods) sells all of
 // it in one press (trade.js's sellKind: the same total as a press a unit),
-// keeping aboard what a delivery taken on needs.
+// keeping aboard what a delivery taken on needs, and says what it pays
+// (quoteKind, at the same moment the press sells at).
 export default function MarketTab({ dest = null, station: given = null, crew, onFly = null }) {
   const { economy, market, version } = useEconomy();
   const [said, setSaid] = useState(null);
@@ -111,10 +112,12 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   const offers = offersAt({ market, station, places, t: args.t });
   const order = orderAt({ market, station, t: args.t });
   const wants = STATION_TYPES[station.type]?.needs ?? [];
-  // (a bulk family's goods sold at once: what it would sell, less a delivery's, for its chip)
-  const kinds = KIND_SALE.map((family) => ({ family, n: kindSale({ market, crew, room, family }).reduce((k, g) => k + g.n, 0) })).filter((k) => k.n > 0);
-  const sellAll = (family) => {
-    const s = sellKind({ ...args, family });
+  // (a bulk family's goods sold at once: what it would sell, less a delivery's, and what it pays, quoted at
+  // this render's t by the sale's own loop, trade.js's quoteKind; the press sells at that same t, as every
+  // button here sells at the render's, so the chip's figure is what's paid, to the credit)
+  const kinds = KIND_SALE.map((family) => ({ family, t: args.t, ...quoteKind({ ...args, family }) })).filter((k) => k.n > 0);
+  const sellAll = (k) => {
+    const s = sellKind({ ...args, family: k.family, t: k.t });
     setSaid(s.ok ? MARKET.soldKind(s.n, s.got, s.kept) : MARKET.why[s.why]);
   };
   const dump = (r) => {
@@ -160,8 +163,8 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
       {kinds.length > 0 && (
         <p className="universe-market-kinds" aria-label={MARKET.kinds}>
           {kinds.map((k) => (
-            <button key={k.family} type="button" className="chip" data-kind={k.family} style={{ '--c': FAMILY_LOOK[k.family].colour }} onClick={() => sellAll(k.family)}>
-              {MARKET.sellKind(FAMILY_LOOK[k.family].name, k.n)}
+            <button key={k.family} type="button" className="chip" data-kind={k.family} style={{ '--c': FAMILY_LOOK[k.family].colour }} data-quote={k.got} onClick={() => sellAll(k)}>
+              {MARKET.sellKind(FAMILY_LOOK[k.family].name, k.n, k.got)}
             </button>
           ))}
         </p>
