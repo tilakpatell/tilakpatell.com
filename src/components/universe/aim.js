@@ -149,6 +149,10 @@ function handMade(from, nose, targets, keep) {
   return starAhead(null, nose, { within: AIM_CONE, keep, stick: STICK, dirs });
 }
 
+// The sight and motion cues belong to free flight while the ship comes
+// round. From spool onwards the jump draws its own picture.
+export const jumpCoversFlight = (jump) => Boolean(jump && jump.phase !== 'align');
+
 export function jumpPhase(jump, { aligned, age, input }) {
   if (jump.phase !== 'align') return jump.phase;
   if (input) return 'cancel';

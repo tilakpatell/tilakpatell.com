@@ -7,9 +7,10 @@
 // the canvas.
 //
 // createSpeedFx({ small, rand }) → { group (the camera's child), streaks,
-//   lines, setTint(colour), update(dt, look, { shown }), busy, dispose() }
+//   lines, setTint(colour), update(dt, look, { shown, velocity, space, camera }), busy, dispose() }
 //   shown: false where the scene's own picture is over it (the map view,
 //   a jump's tunnel): everything eases off as the look does, at once
+//   velocity: optional direction of travel in the map’s space; straight ahead by default
 // rushFrom(post, k, { seat, ship, camera }): the post's rush (k, 0…1) out
 //   from where the ship is: from `seat` (the pilot's view's middle: [x, y],
 //   0…1 up the canvas, or true for the canvas's own) at 0.8 of it, else
@@ -26,6 +27,7 @@ export function createSpeedFx({ small = false, rand = Math.random } = {}) {
   group.name = 'speed';
   const streaks = createSpeedStreaks({ rand });
   const lines = createWarpLines({ small });
+  const flight = new THREE.Vector3(0, 0, -1);
   group.add(streaks.lines, lines.group);
   return {
     group,
@@ -35,10 +37,20 @@ export function createSpeedFx({ small = false, rand = Math.random } = {}) {
     setTint(colour) {
       streaks.setTint(colour);
     },
-    update(dt, look, { shown = true } = {}) {
-      streaks.update(dt, shown ? look.streaks.speed : 0, shown ? look.streaks.amount : 0);
+    update(dt, look, { shown = true, velocity = null, space = null, camera = null } = {}) {
+      if (shown && (look.streaks.amount > 0.01 || look.lines.stretch > 0.001)) {
+        if (!velocity || !space || !camera) flight.set(0, 0, -1);
+        else if (velocity[0] || velocity[1] || velocity[2]) {
+          // Both the map and the chase camera turn. Only directions pass
+          // through these matrices, so a jump's large coordinates cancel.
+          space.updateWorldMatrix(true, false);
+          camera.updateWorldMatrix(true, false);
+          flight.fromArray(velocity).transformDirection(space.matrixWorld).transformDirection(camera.matrixWorldInverse);
+        }
+      }
+      streaks.update(dt, shown ? look.streaks.speed : 0, shown ? look.streaks.amount : 0, flight);
       lines.set(shown ? look.lines : NONE);
-      lines.update(dt);
+      lines.update(dt, flight);
     },
     get busy() {
       return streaks.busy || lines.busy;

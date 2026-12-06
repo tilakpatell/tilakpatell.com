@@ -1,17 +1,51 @@
 import { describe, expect, it } from 'vitest';
-import { createFlightPath } from './flightPath';
+import { createFlightPath, flightVelocity } from './flightPath';
 import { SHIP } from './ship';
+import { gunPull, gunPullAt } from './gunPull';
+import { gunSpot } from './gunPortal';
+import { JUMP_FLIGHT, jumpFlight, jumpShipAt } from './jumpFlight';
 
 const ship = { x: 0, y: 0, z: 0, heading: 0, speed: 5 };
 const body = { id: 'world', at: [0, 0, -7], r: 1 };
 const read = (s, solids = []) => createFlightPath().read(s, solids, 0);
 
 describe('the flight path instrument', () => {
+  it('reads speed across the map even with the throttle at zero or in reverse', () => {
+    const velocity = [0, 0, 0];
+    expect(flightVelocity({ ...ship, speed: 0, slip: [3, 4, 0], lift: 2 }, velocity)).toBeCloseTo(Math.hypot(3, 6));
+    expect(velocity).toEqual([3, 6, 0]);
+    expect(flightVelocity({ ...ship, speed: -7, vy: 0 }, velocity)).toBe(7);
+    expect(velocity[2]).toBe(7);
+  });
   it('follows the actual velocity through a slide and climb', () => {
     const course = read({ ...ship, speed: 4, slip: [3, 2, 0], vy: 0 });
     expect(course.direction).toEqual([0.6, 0, -0.8]);
     expect(read({ ...ship, speed: 0, vy: 1 }).direction).toEqual([0, 1, 0]);
     expect(read({ ...ship, speed: 0 })).toBeNull();
+  });
+  it('reads the velocity along a portal approach even after a slide, up or through a curve', () => {
+    const start = { ...ship, pitch: Math.PI / 2, slip: [5, 0, -2], vy: 0 };
+    const spot = gunSpot(start);
+    const up = gunPull(start, spot);
+    const curved = gunPull({ ...start, x: 2, pitch: 1.1 }, spot);
+    const jump = jumpFlight(start, []);
+    const paths = [
+      [up.time, (t) => gunPullAt(up, t)],
+      [curved.time, (t) => gunPullAt(curved, t)],
+      [JUMP_FLIGHT, (t) => jumpShipAt(jump, t)],
+    ];
+    for (const [time, pose] of paths) {
+      for (const t of [time * 0.3, time + 0.05]) {
+        const velocity = [0, 0, 0];
+        expect(flightVelocity(pose(t), velocity)).toBeGreaterThan(0);
+        const dt = 0.00001;
+        const before = pose(t - dt);
+        const after = pose(t + dt);
+        for (const [i, axis] of ['x', 'y', 'z'].entries()) {
+          expect(velocity[i]).toBeCloseTo((after[axis] - before[axis]) / (2 * dt), 5);
+        }
+      }
+    }
   });
   it('warns on an intersecting course at crash speed, in either direction', () => {
     expect(read(ship, [body]).danger).toBe(true);

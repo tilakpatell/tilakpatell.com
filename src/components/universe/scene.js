@@ -109,6 +109,7 @@ import { device, pixelRatio, quality as qualityNow } from '../../lib/device';
 import { stepAt } from './qualityStep';
 import { borrow } from './borrow';
 import { CHASE, DIVE_MS, FOV, camFollowK, chaseDist, cover, cameraFrom, focusPose, overviewPose, poseAt, startFlight, worldPos } from './flight';
+import { createChaseFollow } from './chaseFollow';
 import { GLANCE, catchUp, glanceShip } from './handling';
 import { scrapeK, scrapeSound } from './scrapeSound';
 import { easeOpen, sameOpen } from './openPart';
@@ -180,7 +181,7 @@ import { createLandmarks } from './landmarks';
 import { createMapSky } from './mapSky';
 import { spaceLightAt } from './sky/place';
 import { expanseNebulae } from './nebula/expanse';
-import { aimFrom, jumpPhase, nameShows } from './aim';
+import { aimFrom, jumpCoversFlight, jumpPhase, nameShows } from './aim';
 import { aligned, steerToward } from '../galaxy/space';
 import { createSectorPortals } from './sectorPortals';
 import { createOddityScene } from './oddityScene';
@@ -235,7 +236,7 @@ import { readLooks } from '../rickmorty/wardrobe/looks';
 import { BUILT_KINDS, buildTraffic } from './trafficModels';
 import { entrySound, lockSound, shipEngine, wellSound } from './sounds';
 import { AIM, nose } from './targeting';
-import { createFlightPath } from './flightPath';
+import { createFlightPath, flightVelocity } from './flightPath';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
 import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointInput, pointStep, stickInput } from './controls';
 import { readPad } from '../games/pad';
@@ -286,7 +287,7 @@ import { createCargo } from './cargo';
 import { DRIFT } from './cargo/drift';
 import { geometryOf as cargoShape, materialOf as cargoLook } from './cargo/pieces';
 import { upgrade } from './meshyProps';
-import { PAD_ACT, createPadAct } from './cargo/padAct';
+import { PAD_ACT, PAD_DUMP, createPadAct } from './cargo/padAct';
 import { planetsAround } from './places/planetsAround';
 import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY } from './cabs';
 import { SEAT_LEAN, blinkLook, boardNow, seatLook, seatTravel, stepBlink, stepLean, stepSeat } from '../../lib/flight/seatSwap';
@@ -419,6 +420,7 @@ export async function create(canvas, ctx) {
   // super speed and the drop out of it read off the speed into one look, and
   // what rides with the camera drawn from it (lib/three/speedFx.js)
   const speedFeel = createSpeedFeel();
+  const travelVelocity = [0, 0, 0];
   const speedFx = createSpeedFx({ small: device().tier !== 'high' || Math.min(window.innerWidth, window.innerHeight) < 600, rand });
   camera.add(speedFx.group);
 
@@ -788,6 +790,7 @@ export async function create(canvas, ctx) {
   // what mining and salvage break loose, gathered with the ship into the crew's hold (the market's:
   // props.market), the guns chipping ore off a rock, what a ship shot down sheds, and the hold's gauge (cargo/)
   const padAct = createPadAct(); // (the pad's X for E: cargo/padAct.js)
+  const padDump = createPadAct(PAD_DUMP.button); // (and its View for a jettison)
   const cargo = createCargo({ group: map, tier, market: () => props.market, crew: () => state.kind, room: () => state.core?.hold ?? 0, areaOf, sectors: () => expanse.sectors().values(), work: (target, from) => thingPlay.work(target, from), gauge: () => props.cargo?.current ?? null, burst: (at, out) => pops.hit({ point: new THREE.Vector3(...at), normal: new THREE.Vector3(...(out ?? [0, 1, 0])), radius: 0.9 }) });
   const stow = cargo.stow;
   const worked = new Map(); // (each planet's harvests, this visit)
@@ -873,7 +876,7 @@ export async function create(canvas, ctx) {
     const was = state.aim ?? null;
     const s = state.ship;
     let id = null;
-    if (s && flying() && !onFoot() && !state.crash && !state.dive && state.view !== 'map' && !props.frozen && !(state.jump && state.jump.phase !== 'align')) {
+    if (s && flying() && !onFoot() && !state.crash && !state.dive && state.view !== 'map' && !props.frozen && !jumpCoversFlight(state.jump)) {
       const [nx, ny, nz] = noseOf(s);
       aimSight.set(s.x + nx * 6, s.y + ny * 6, s.z + nz * 6).sub(camLocal);
       if (aimSight.lengthSq() > 1e-6) aimSight.normalize().toArray(aimNose);
@@ -1569,6 +1572,7 @@ export async function create(canvas, ctx) {
   const headQ = new THREE.Quaternion();
   const shipEuler = new THREE.Euler(0, 0, 0, 'YXZ');
   const camQ = new THREE.Quaternion();
+  const followTurn = createChaseFollow(camQ);
   let camQOn = false; // (off: it's put straight onto the ship's, next frame)
   const TILT = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.21); // looking down at the ship a little
   const leanQ = new THREE.Quaternion();
@@ -1618,8 +1622,7 @@ export async function create(canvas, ctx) {
     const dt = frameDt * state.catchUp; // (after the ship, on its clock: a slow device's the wall clock's, handling.js)
     const s = state.ship;
     orientOf(s, shipQ);
-    if (!camQOn || reduced) camQ.copy(shipQ);
-    else camQ.slerp(shipQ, 1 - Math.exp(-dt * camFollowK(controls().camera, Boolean(state.cabWant))));
+    followTurn(shipQ, camFollowK(controls().camera, Boolean(state.cabWant)), dt, !camQOn || reduced);
     camQOn = true;
     if (state.view === 'map' || (state.crash && !state.crash.back)) return;
     camF.set(0, 0, -1).applyQuaternion(camQ);
@@ -4581,6 +4584,7 @@ export async function create(canvas, ctx) {
     // taking a trip, or a jump still coming round, off the autopilot, as the keys do
     padRead = readPad();
     for (const does of padPresses(padRead, padBefore, padOut)) if (does !== 'menu') padDo(does);
+    if (padDump.pressed(padRead) && !onFoot()) handle.jettison(); // (View: a jettison, on a trip too; jettison() refuses in a jump)
     padBefore = padRead;
     if ((state.auto || state.jump?.phase === 'align') && padSticks(padRead)) takeover();
     if (state.jump || state.auto || gunTake) handsOff(); // (not the hand's flying: the keys start again after it, and no drag is left over)
@@ -4691,7 +4695,7 @@ export async function create(canvas, ctx) {
 
     // a burst of speed, super speed and the drop back out (lib/flight/speedFeel.js:
     // its streak is the boost's, as it always was, for the engines and the crew)
-    const look = speedFeel.step({ speed: ship.speed, cruise: SHIP.cruise, boost: SHIP.boost, top: (state.flySpace.pulse ?? SHIP.pulse) * OVERDRIVE, pressing: Boolean(input.boost) && input.throttle > 0, dt, reduced });
+    const look = speedFeel.step({ speed: flightVelocity(ship, travelVelocity), cruise: SHIP.cruise, boost: SHIP.boost, top: (state.flySpace.pulse ?? SHIP.pulse) * OVERDRIVE, pressing: Boolean(input.boost) && input.throttle > 0, dt, reduced });
     if (look.lit) emit({ type: 'boost', first: state.boosts++ === 0 });
     feltBy(look, state);
 
@@ -5576,7 +5580,7 @@ export async function create(canvas, ctx) {
     const adventuring = adventure(dt, t);
 
     // (none in the map view, which isn't the ship's)
-    speedFx.update(dt, speedFeel.look, { shown: state.view !== 'map' && flying() && !onFoot() });
+    speedFx.update(dt, speedFeel.look, { shown: state.view !== 'map' && flying() && !onFoot() && !jumpCoversFlight(state.jump), velocity: travelVelocity, space: map, camera });
     // a supernova going: its flash lights the whole sky a moment
     const novaBusy = novae.update(t, dt, camera);
     const nova = novaBusy ? novae.nova() : null;
@@ -5694,9 +5698,10 @@ export async function create(canvas, ctx) {
     const dustWant = !reduced && flying() && !onFoot() && state.view !== 'map' ? 0.35 + 0.65 * clamp01(Math.abs(state.ship.speed) / SHIP.cruise) : 0;
     dustAmount += (dustWant - dustAmount) * clamp01(dt * 3);
     dust.update(camLocal, dustAmount, drawnAt);
-    belt.update(t, viewProj);
+    const beltFocal = size.h * drawnAt / (2 * tanHalf);
+    belt.update(t, viewProj, beltFocal);
     rim.group.visible = Math.hypot(camLocal.x, camLocal.z) > RIM.inner * 0.6; // (from deep inside the map its rocks are under a pixel: not drawn)
-    rim.update(t, viewProj);
+    rim.update(t, viewProj, beltFocal);
     // the cockpit over the world, once the camera's in the seat
     const showCab = Boolean(cab && cab.kind === state.kind && flying() && !onFoot() && seat.inside && !state.crash && blinkLook(state.cabB).shown);
     if (showCab) cabFrame(dt, t);
@@ -5826,6 +5831,11 @@ export async function create(canvas, ctx) {
       e.preventDefault();
       emit({ type: 'siege', what: 'closed' });
       return;
+    }
+    // K: jettison the cheapest lot no contract wants (cargo/jettison.js; the hold gauge's chip, a pad's View)
+    if (key === 'k' && !e.repeat && !state.jump && flying()) {
+      handle.jettison();
+      return e.preventDefault();
     }
     if ((key === 'e' || (key === 'enter' && !onControl)) && !state.at && podTake()) return e.preventDefault();
     if ((key === 'e' || (key === 'enter' && !onControl)) && !state.at && thingPlay.press(state)) return e.preventDefault();
@@ -6614,6 +6624,15 @@ export async function create(canvas, ctx) {
       if (onFoot()) foot.ability(slot, down);
       ctx.invalidate();
     },
+    // the hold gauge's Jettison (cargo/jettison.js): the cheapest lot no contract wants, spilt behind the ship
+    jettison() {
+      heard();
+      if (!flying() || onFoot() || !state.ship || state.jump) return null;
+      const said = cargo.jettison(state.ship);
+      if (said) state.note = { text: said, until: wall() + 3.5 };
+      ctx.invalidate();
+      return said;
+    },
     // the HUD's Portal button (P): Rick's portal gun, in any ship
     portalGun() {
       return portalGun();
@@ -6832,6 +6851,8 @@ export async function create(canvas, ctx) {
       phone.dispose();
       // (its cube's target: on the runtime's renderer, which outlives the map)
       mapSky.dispose();
+      belt.dispose();
+      rim.dispose();
       novae.dispose();
       speedFx.dispose();
       traffic?.dispose();

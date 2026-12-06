@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { fullSector } from '../gen/space';
 import { UNIVERSE } from '../gen/seed';
-import { MESH_NEAR, createNearThings, pickNear, thingsAround } from './nearThings';
-import { THING_CLEAR } from '../gen/things';
+import { MESH_NEAR, THING_DISC, createNearThings, pickNear, thingsAround } from './nearThings';
+import { THING_CELLS, THING_CLEAR } from '../gen/things';
+import { SECTOR } from '../../../lib/space/address.js';
 import { drawables } from '../../../lib/three/gpuWork';
 
 const sector = fullSector(UNIVERSE, 3, 0, 0);
@@ -24,6 +25,44 @@ describe('the things round the camera', () => {
     }
     expect(seen.sort((a, b) => a - b)).toEqual(want);
     expect(want.length).toBeGreaterThan(5);
+  });
+
+  it('looks up each sector once and visits a shared corner in cell order across reloads', () => {
+    const loaded = new Map();
+    const lookup = vi.fn((x, y, z) => loaded.get(`${x},${y},${z}`));
+    const cam = [-SECTOR / 2, -SECTOR / 2, SECTOR / 2];
+    const cell = SECTOR / THING_CELLS;
+    // Eight corners meet here, including negative addresses. Each has a rock
+    // in its touching cell, half a cell from each of the three shared faces.
+    const expected = [];
+    for (let z = 0; z <= 1; z++) {
+      for (let y = -1; y <= 0; y++) {
+        for (let x = -1; x <= 0; x++) {
+          const id = `${x},${y},${z}`;
+          const local = [x, y, z].map((v, i) => (cam[i] > v * SECTOR ? THING_CELLS - 1 : 0));
+          const slot = local[0] + THING_CELLS * (local[1] + THING_CELLS * local[2]);
+          const at = local.map((v) => (v + 0.5) * cell - SECTOR / 2);
+          loaded.set(id, { id, origin: [x, y, z].map((v) => v * SECTOR), things: { count: 1, slot: [slot], at, size: [80] } });
+          expected.push(id);
+        }
+      }
+    }
+    const scan = () => {
+      lookup.mockClear();
+      const seen = [];
+      thingsAround(lookup, cam, THING_DISC, (s, i, d) => {
+        expect(i).toBe(0);
+        expect(d).toBeCloseTo(Math.sqrt(3) * cell / 2, 8);
+        seen.push(s.id);
+      });
+      expect(lookup).toHaveBeenCalledTimes(8);
+      return seen;
+    };
+    const first = loaded.get(expected[0]);
+    loaded.delete(first.id);
+    expect(scan()).toEqual(expected.slice(1));
+    loaded.set(first.id, first);
+    expect(scan()).toEqual(expected);
   });
 
   it('picks those within thirty of their sizes, nearest first, as many as asked', () => {
