@@ -28,7 +28,7 @@ const TRENCH_POSTS = [[-34.9, 111.9], [-10.9, 148.1], [-2.7, 134.5], [8.8, 127.2
 // On the game's level the things the site adds stand where the game's
 // ground is open and near level (read off its heightmap and its 5,814
 // pieces: docs/superpowers/evidence/sw-audit-desert-ice/README.md): the
-// plain east of the base, 300 m out, for the transport's pad; further east
+// plain east of the base, 290 m out, for the transport's pad; further east
 // for the walker Rogue Group brought down; the foot of the ion cannon's
 // hill for its control. The game's own ion cannon and what is left of its
 // shield generator are the places, where the site stood second ones in the
@@ -40,6 +40,16 @@ const CONTROL = [128, -104];
 const RUIN = [235, -104];
 const FALLEN = [470, -110];
 const fallen = ([x, z]) => [FALLEN[0] + x, FALLEN[1] + z];
+// What another planet of Hoth still builds from these rows (it reads a
+// place's things, and the loose ones nearest it, by where they stand from
+// the first place's middle, and drops what its own ground cannot carry):
+// its Echo Base keeps the generator, the transport and its cargo where they
+// stood from the base, each marked `game` (the surface leaves a `game` row
+// to the level), on ground levelled as it was. `old` puts a spot of the old
+// layout, the base at [-150, 200], where it now stands from the mouth.
+const old = ([x, z]) => [ECHO.at[0] + x + 150, ECHO.at[1] + z - 200];
+const kept = (kind, at, more = {}) => ({ game: true, kind, at: old(at), ...more });
+
 // the patrol markers: out west from the mouth and round the glacier's foot
 // to the wampa's cave, then up over the glacier to where Han found Luke
 // (each on ground a tauntaun can take: no rise over 35° along the way)
@@ -115,9 +125,12 @@ export const SITES = {
         { type: 'island', at: [-470, -350], r: 170, height: 34, core: 0.3 },
         { type: 'mountains', from: 680, to: 3200, height: 700, scale: 1500 },
       ],
-      // (where the transport's set down: the plain's own height, three
-      // metres of rise and fall across it levelled)
-      flats: [{ at: PAD, r: 46, edge: 24 }],
+      // (the ground the other planet's transport and generator stood on,
+      // levelled as it was: `game`, so the surface's own ground is left alone)
+      flats: [
+        { game: true, at: old([-280, 70]), r: 50, edge: 30 },
+        { game: true, at: old([90, 240]), r: 32 },
+      ],
       palette: {
         low: '#dfe7f1',
         high: '#f4f8fc',
@@ -309,6 +322,8 @@ export const SITES = {
           { kind: 'ioncannon', at: [0, 0], yaw: 0.4, solid: false, opts: { shell: false, tilt: 1.07, centre: 22, muzzle: 24 } },
           // (ion control, at the foot of the hill, the cannon over it to the west)
           { kind: 'hothconsole', at: [CONTROL[0] - CANNON[0], CONTROL[1] - CANNON[1]], yaw: Math.PI / 2 },
+          // (and the other planet's, at its sphere's foot)
+          { game: true, kind: 'hothconsole', at: [0, -21], yaw: Math.PI },
         ],
       },
       {
@@ -326,11 +341,13 @@ export const SITES = {
         },
         things: [
           // (the flight's: on the surface the game's ruin stands here)
-          { game: true, kind: 'hothgenerator', at: [0, 0] },
-          { game: true, kind: 'hothcrate', at: [-16, -12], yaw: 0.3 },
-          { game: true, kind: 'hothcrate', at: [-14.6, -11.2], yaw: 1.2 },
-          { game: true, kind: 'turret', at: [-22, 16], yaw: -0.2 },
-          { game: true, kind: 'turret', at: [22, 18], yaw: 0.3 },
+          ...[
+            { kind: 'hothgenerator', at: [0, 0] },
+            { kind: 'hothcrate', at: [-16, -12], yaw: 0.3 },
+            { kind: 'hothcrate', at: [-14.6, -11.2], yaw: 1.2 },
+            { kind: 'turret', at: [-22, 16], yaw: -0.2 },
+            { kind: 'turret', at: [22, 18], yaw: 0.3 },
+          ].map((t) => ({ game: true, ...t, at: [old([90, 240])[0] - RUIN[0] + t.at[0], old([90, 240])[1] - RUIN[1] + t.at[1]] })),
         ],
       },
       {
@@ -359,6 +376,21 @@ export const SITES = {
           { game: true, kind: 'crates', at: [-44, -8], opts: { color: '#7a8088' } },
           { game: true, kind: 'crates', at: [40, -9], opts: { color: '#7a8088' } },
         ],
+      },
+      {
+        id: 'transport',
+        name: 'The first transport',
+        at: PAD,
+        r: 50,
+        flat: { r: 46, edge: 24 },
+        about: 'A GR-75 medium transport, loading on the open ice east of the base. Thirty of them got away from Hoth, two or three at a time, each behind a shot from the ion cannon.',
+        lines: {
+          xwing: [['luke', 'The first transport. Everything we can’t carry stays for the Empire.'], ['r2', '(A hurried, counting whistle.)']],
+          falcon: [['han', 'They’d better hurry. That’s a big target sitting out in the open.'], ['chewie', '(An anxious bark.)']],
+          cruiser: [['morty', 'They’re just… leaving, Rick?'], ['rick', 'Strategic retreat, Morty. The only kind of winning the little guy gets.']],
+          rv: [['jesse', 'They’re packing up the whole base, yo.'], ['walt', 'When the location’s burned, you move.']],
+        },
+        things: [],
       },
       {
         id: 'walker',
@@ -446,8 +478,8 @@ export const SITES = {
       { kind: 'hothcrate', at: [8, -12], yaw: 0.2 },
       { kind: 'hothcrate', at: [9.6, -11.2], yaw: 0.9 },
       { kind: 'hothcrate', at: [8.4, -9.8], yaw: 0.4 },
-      { kind: 'hothcrate', at: [-10, -13], yaw: 2.1 },
-      { kind: 'eweb', at: [-14, -13], yaw: 3.2 },
+      { kind: 'hothcrate', at: [-5, -12], yaw: 2.1 },
+      { kind: 'eweb', at: [-6, -14], yaw: 3.2 },
       { kind: 'lamp', at: [-8, -8], opts: { h: 4, light: '#ffe2b0' } },
       { kind: 'lamp', at: [10, -6], opts: { h: 4, light: '#ffe2b0' } },
       // a GR-75 transport, loading for the run past the blockade
@@ -457,9 +489,18 @@ export const SITES = {
       { kind: 'hothcrate', at: pad([22, 24]), yaw: 2.3 },
       { kind: 'crates', at: pad([28, -18]), opts: { color: '#8a929a' } },
       { kind: 'crates', at: pad([24, 22]), opts: { color: '#6a6458' } },
+      // (and the other planet's, where they stood from its base)
+      kept('gr75', [-280, 70], { yaw: 0.35 }),
+      kept('hothcrate', [-250, 48], { yaw: 0.4 }),
+      kept('hothcrate', [-248.4, 49.2], { yaw: 1.1 }),
+      kept('hothcrate', [-258, 94], { yaw: 2.3 }),
+      kept('crates', [-252, 52], { opts: { color: '#8a929a' } }),
+      kept('crates', [-256, 92], { opts: { color: '#6a6458' } }),
       // Rogue Group, flying round over the battlefield
-      { kind: 'speederflight', at: [40, 500], solid: false, opts: { r: 170, h: 36, squash: 0.55, built: false } },
-      { kind: 'speederflight', at: [-40, 120], solid: false, opts: { r: 120, h: 48, n: 2, speed: 0.08, squash: 0.8, built: false } },
+      // (one over the trenches and the valley, 70 m off the line as it was;
+      // one over the mouth)
+      { kind: 'speederflight', at: [TRENCH[0], TRENCH[1] + 70], solid: false, opts: { r: 170, h: 36, squash: 0.55, built: false } },
+      { kind: 'speederflight', at: [-10, 60], solid: false, opts: { r: 120, h: 48, n: 2, speed: 0.08, squash: 0.8, built: false } },
       // the patrol markers: out from the base to the wampas' hills, and on
       // round to where Han found Luke
       ...[...MARKERS_OUT, ...MARKERS_BACK].map((at) => ({ kind: 'lamp', at, opts: { h: 3, light: '#ff8a5a' } })),

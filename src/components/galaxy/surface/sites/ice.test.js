@@ -94,6 +94,7 @@ describe('Hoth, the site’s things on the game’s ground', () => {
     expect(drawn('trenches')).toEqual([]);
     // (the cannon's shot, with no shell and nothing solid, and its control)
     expect(drawn('ioncannon').map((t) => t.kind).sort()).toEqual(['hothconsole', 'ioncannon']);
+    expect(drawn('transport')).toEqual([]);
     const shot = drawn('ioncannon').find((t) => t.kind === 'ioncannon');
     expect(shot).toMatchObject({ solid: false, opts: { shell: false } });
   });
@@ -106,13 +107,13 @@ describe('Hoth, the site’s things on the game’s ground', () => {
   });
 
   it('loads the transport on its pad and fires the cannon from its control', () => {
-    const pad = site.ground.flats[0];
+    const pad = site.places.find((p) => p.id === 'transport');
     const gr75 = site.things_all.find((t) => t.kind === 'gr75');
     expect(at(gr75.at, pad.at, 1)).toBe(true);
     const [cargo, run, fire] = quest('transport').steps;
-    expect(site.things_all.some((t) => t.kind === 'crates' && at(t.at, cargo.at, 1))).toBe(true);
-    for (const x of [cargo.at, site.life.find((a) => a.id === 'loadmaster').at]) expect(at(x, pad.at, pad.r - 4)).toBe(true);
-    const control = site.things_all.find((t) => t.kind === 'hothconsole');
+    expect(site.things_all.some((t) => t.kind === 'crates' && !t.game && at(t.at, cargo.at, 1))).toBe(true);
+    for (const x of [cargo.at, site.life.find((a) => a.id === 'loadmaster').at]) expect(at(x, pad.at, pad.flat.r - 4)).toBe(true);
+    const control = site.things_all.find((t) => t.kind === 'hothconsole' && !t.game);
     expect(at(fire.at, control.at, fire.r)).toBe(true);
     expect(at(run.at, control.at, run.r)).toBe(true);
     // (a run a visitor can make in the time: under half of it at a run, 7.4 m/s)
@@ -147,5 +148,55 @@ describe('Hoth’s other maps', () => {
       for (const row of ['places', 'things', 'things_all', 'scatter', 'rides', 'wants', 'quests']) expect(there[row], `${d.id}: ${row}`).toEqual([]);
       for (const a of there.life) expect(site.life, `${d.id}: ${a.name}`).not.toContain(a);
     }
+  });
+});
+
+// Another planet of Hoth is built from these same rows: a place's things, and
+// the loose ones nearest it, by where they stand from the base's middle, on
+// ground of its own. The site's things moved onto the game's ground; what
+// that planet builds is kept where it stood from the base, marked `game`
+// (the surface leaves a `game` row to the level), and nothing the surface
+// adds is near enough a place of that planet's to be taken for its.
+describe('Hoth, what is kept for the planet built from these rows', () => {
+  const site = siteOf('hoth');
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const place = (id) => site.places.find((p) => p.id === id);
+  const spots = [...site.places, { id: '@land', at: site.land.at }];
+  const nearest = (at) => spots.reduce((best, p) => (far(p.at, at) < far(best.at, at) ? p : best)).id;
+  const loose = site.things_all.filter((t) => !t.place);
+  const fromBase = (t) => [t.at[0] - place('echobase').at[0], t.at[1] - place('echobase').at[1]];
+  const BASE_PLACES = ['echobase', 'shieldgen', 'trenches', 'ioncannon'];
+
+  it('keeps the generator and the transport where they stood from the base', () => {
+    const generator = site.things_all.find((t) => t.kind === 'hothgenerator');
+    expect(generator).toMatchObject({ game: true, place: 'shieldgen' });
+    expect(fromBase(generator).map(Math.round)).toEqual([240, 40]);
+    const transport = loose.find((t) => t.kind === 'gr75' && t.game);
+    expect(fromBase(transport).map(Math.round)).toEqual([-130, -130]);
+    expect(nearest(transport.at)).toBe('echobase');
+    // (each on ground levelled as it was, for that planet alone)
+    for (const t of [generator, transport]) expect(site.ground.flats.some((f) => f.game && far(f.at, t.at) < 1), t.kind).toBe(true);
+    // (the cannon's control at its sphere's foot, and the speeders 70 m off the trench line)
+    expect(place('ioncannon').things.some((t) => t.game && t.kind === 'hothconsole' && far(t.at, place('ioncannon').at) < 30)).toBe(true);
+    expect(loose.some((t) => t.kind === 'speederflight' && nearest(t.at) === 'trenches' && far(t.at, place('trenches').at) < 120)).toBe(true);
+  });
+
+  it('leaves what the surface adds to the surface', () => {
+    // (the pad's transport and cargo are the transport place's, the landing's clutter the landing's)
+    const pad = place('transport');
+    const cargo = loose.filter((t) => !t.game && far(t.at, pad.at) < pad.flat.r);
+    expect(cargo.map((t) => t.kind).sort()).toEqual(['crates', 'crates', 'gr75', 'hothcrate', 'hothcrate', 'hothcrate']);
+    for (const t of cargo) expect(nearest(t.at), t.kind).toBe('transport');
+    for (const t of loose.filter((q) => !q.game && far(q.at, site.land.at) < 40)) expect(nearest(t.at), `${t.kind} at ${t.at}`).toBe('@land');
+    // (and the cannon's control is past that planet's cannon's reach, 55 m, so it is not half taken)
+    const control = site.things_all.find((t) => t.kind === 'hothconsole' && !t.game);
+    expect(far(control.at, place('ioncannon').at)).toBeGreaterThan(56);
+    // (nothing else the surface draws is loose within a base place's ground but the patrol's first markers)
+    const taken = loose.filter((t) => !t.game && BASE_PLACES.includes(nearest(t.at)) && far(t.at, place('echobase').at) < 300 && nearest(t.at) !== 'trenches');
+    expect(taken.every((t) => t.kind === 'lamp')).toBe(true);
+  });
+
+  it('finds the surface’s transport first, where its mission starts', () => {
+    expect(site.things_all.find((t) => t.kind === 'gr75').game).toBeFalsy();
   });
 });
