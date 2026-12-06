@@ -1,4 +1,4 @@
-// King Bussycharit's throne, in the middle of the dance floor: his dais
+// The King's throne, in the middle of the dance floor: his dais
 // raised on a step all round (each rise a stride's, so a walker steps up it),
 // ivory marble in gold rims; behind him and his backup dancers a temple
 // tower in gold, tier on tier like a gopuram, his name lit across its foot
@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import { neonSign } from './herokit';
 import { makeFx } from './herofx';
 import { THRONE } from './partywalk';
+import { nameOf, upper } from './names';
 
 export { THRONE };
 
@@ -58,7 +59,7 @@ export function buildThrone(kit, scene, { dais, fx, detail = 'high' }) {
   kit.add('cone', gold, { p: [x, y + 1.0, tower.z], s: [0.22, 0.7, 0.22] });
 
   // his name across the tower's foot, lit
-  const name = neonSign(kit, [{ text: 'కింగ్ బస్సీచరిత్', color: '#ffd23a', size: 130 }, { text: 'KING BUSSYCHARIT', color: '#ff4fa8', size: 140 }], { w: tower.w * 0.9, h: 2.3, frame: '#ffd23a', k: 2.4 });
+  const name = neonSign(kit, [{ text: nameOf('kingTe'), color: '#ffd23a', size: 130 }, { text: upper('king'), color: '#ff4fa8', size: 140 }], { w: tower.w * 0.9, h: 2.3, frame: '#ffd23a', k: 2.4 });
   // (high on the tower's foot, over his dancers' heads)
   name.position.set(x, tower.h * TIERS[0][1] + 0.9, tower.z + tower.d / 2 + 0.06);
   scene.add(name);

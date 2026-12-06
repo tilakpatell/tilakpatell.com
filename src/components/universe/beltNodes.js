@@ -14,18 +14,22 @@
 // speck whose middle is off the picture was dropped whole on WebGL; a
 // sprite’s quad is clipped instead, so one at the edge shows its half.
 //
-// createBelt({ small, band, seed, tones, scale, spin, count, tier }) → { group, rocks, hide(i), show(i), update(t) }
+// createBelt({ small, band, seed, tones, scale, spin, count, tier }) → { group, rocks, hide(i), show(i), update(t, viewProjection?, focalPixels?), dispose() }
 // beltRocks({ small, band, seed, scale, count }) → where each of its rocks is (pure)
 // rock(seed, { craters }) → a lumpy rock’s geometry, about a unit across
 // createDust({ small }) → { points, update(cameraInParent, amount, dpr) }
 
 import * as THREE from 'three';
 import { PointsNodeMaterial } from 'three/webgpu';
-import { clamp, floor, instancedBufferAttribute, length, positionView, screenDPR, smoothstep, uniform, uv, vec3 } from 'three/tsl';
+import { clamp, context, floor, highpModelViewMatrix, instancedBufferAttribute, length, positionView, screenDPR, smoothstep, uniform, uv, vec3 } from 'three/tsl';
+import { drawBelt } from './beltCells';
+import { beltSurfaces } from './beltDetail';
+import { DUST_BOX, flightDust } from './flightDust';
 import { BELT } from './layout';
-import { rng, rock, rockMaterial } from '../../lib/three/rockNodes';
+import { rng, rock as shape, rockMaterial } from '../../lib/three/rockNodes';
+import { smoothRock } from '../../lib/three/stone';
 
-export { rock };
+export const rock = (seed, options) => smoothRock(shape(seed, options));
 
 // one rock in this many is a boulder: twice the size, cratered
 const BOULDER = 40;
@@ -86,50 +90,11 @@ export function beltRocks({ small = false, band = BELT, seed = 1977, scale = 1, 
 // (one the ship has smashed)
 export function createBelt({ small = false, band = BELT, seed = 1977, tones = TONES, scale = 1, spin = 0.006, count = 3200, tier = 'high' } = {}) {
   const rocks = beltRocks({ small, band, seed, scale, count, tones: tones.length });
-  const group = new THREE.Group();
-  // (the home belt's own shapes as they always were, and its boulder; another seed, other shapes)
-  const shapes = [...[11, 23, 37].map((k) => rock(k + seed - 1977)), rock(53 + seed - 1977, { craters: true })];
-  const m = new THREE.Matrix4();
-  const q = new THREE.Quaternion();
-  const e = new THREE.Euler();
-  const at = new THREE.Vector3();
-  const sc = new THREE.Vector3();
-  const c = new THREE.Color();
   const mat = rockMaterial({ tier });
-  const meshes = shapes.map((geo, s) => new THREE.InstancedMesh(geo, mat, rocks.filter((o) => o.shape === s).length));
-  const slot = []; // each rock's [mesh, instance]
-  const filled = [0, 0, 0, 0];
-  const place = (i, gone = false) => {
-    const o = rocks[i];
-    const [mesh, k] = slot[i];
-    at.set(o.x, o.y, o.z);
-    q.setFromEuler(e.set(o.rx, o.ry, o.rz));
-    sc.set(o.sx, o.sy, o.sz);
-    if (gone) sc.setScalar(0);
-    mesh.setMatrixAt(k, m.compose(at, q, sc));
-    mesh.instanceMatrix.needsUpdate = true;
-  };
-  rocks.forEach((o, i) => {
-    const mesh = meshes[o.shape];
-    const k = filled[o.shape]++;
-    slot[i] = [mesh, k];
-    place(i);
-    mesh.setColorAt(k, c.set(tones[o.tone]).multiplyScalar(o.tint));
-  });
-  for (const mesh of meshes) {
-    mesh.instanceColor.needsUpdate = true;
-    mesh.computeBoundingSphere();
-    group.add(mesh);
-  }
-  return {
-    group,
-    rocks,
-    hide: (i) => slot[i] && place(i, true),
-    show: (i) => slot[i] && place(i),
-    update(t) {
-      group.rotation.y = t * spin; // slowly round the sun
-    },
-  };
+  mat.flatShading = false;
+  mat.vertexColors = true;
+  const { coarse, fine } = beltSurfaces(rock, seed);
+  return drawBelt(rocks, coarse, fine, mat, tones, spin, small || tier === 'low' ? 16 : 24);
 }
 
 // GLSL’s mod (floored, for the negatives too)
@@ -144,7 +109,9 @@ function dustMaterial(u, position, aSize) {
   const half = vec3(u.uBox.mul(0.5));
   const p = mod(position.sub(u.uCam).add(half), vec3(u.uBox)).sub(half);
   const vFade = smoothstep(u.uBox.mul(0.28), u.uBox.mul(0.5), length(p)).oneMinus().toVarying('vFade');
-  material.positionNode = p.add(u.uCam);
+  material.positionNode = p;
+  // Form the camera-relative matrix on the CPU before the translation is rounded.
+  material.contextNode = context({ modelViewMatrix: highpModelViewMatrix });
   // gl_PointSize, in the drawing buffer’s pixels (three’s sprite multiplies by the DPR again)
   material.sizeNode = clamp(aSize.mul(u.uDpr).mul(positionView.z.negate().reciprocal().mul(6)), 1, u.uDpr.mul(3)).div(screenDPR);
   const d = length(uv().sub(0.5));
@@ -157,27 +124,15 @@ function dustMaterial(u, position, aSize) {
 export function createDust({ small = false } = {}) {
   const rand = rng(42);
   const N = small ? 320 : 800;
-  const BOX = 14;
   const pos = new Float32Array(N * 3);
   const size = new Float32Array(N);
   for (let i = 0; i < N; i++) {
-    pos.set([(rand() - 0.5) * BOX, (rand() - 0.5) * BOX * 0.6, (rand() - 0.5) * BOX], i * 3);
+    pos.set([(rand() - 0.5) * DUST_BOX, (rand() - 0.5) * DUST_BOX * 0.6, (rand() - 0.5) * DUST_BOX], i * 3);
     size[i] = 0.6 + rand() * 1.4;
   }
-  const u = { uCam: uniform(new THREE.Vector3()), uBox: uniform(BOX), uDpr: uniform(1), uAmount: uniform(0) };
+  const u = { uCam: uniform(new THREE.Vector3()), uBox: uniform(DUST_BOX), uDpr: uniform(1), uAmount: uniform(0) };
   const mat = dustMaterial(u, instancedBufferAttribute(new THREE.InstancedBufferAttribute(pos, 3)), instancedBufferAttribute(new THREE.InstancedBufferAttribute(size, 1)));
   const points = new THREE.Sprite(mat);
   points.count = N;
-  points.frustumCulled = false;
-  points.visible = false;
-  return {
-    points,
-    // cam: the camera’s position in the dust’s parent; amount 0…1
-    update(cam, amount, dpr = 1) {
-      points.visible = amount > 0.01;
-      mat.uniforms.uAmount.value = amount;
-      mat.uniforms.uCam.value.copy(cam);
-      mat.uniforms.uDpr.value = dpr;
-    },
-  };
+  return flightDust(points);
 }

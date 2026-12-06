@@ -4,7 +4,7 @@
 // sinkAt), short of the chase camera: frozen on the mouth, it sat whole in
 // front of the swirl until the page's jump covered it.
 import { gunSpot } from './gunPortal';
-import { SINK, sinkAt } from './gunPull';
+import { runAt, runIn, sinkAt, sinkSpeed } from './gunPull';
 import { segmentSphere } from './siege';
 
 export const JUMP_FLIGHT = 1.15; // seconds from firing to the mouth of the portal
@@ -22,22 +22,23 @@ export function jumpFlight(ship, solids) {
   // The starting velocity carries into the shot; the engines then accelerate
   // through the open mouth. Shorten the run-up when a wall is close ahead.
   const initial = Math.min(distance / JUMP_FLIGHT, Math.max(0, ship.speed));
-  return { ship, from, spot, distance, initial };
+  // (at the doorstep as the page's jump starts, however far the door: gunPull.js's runIn)
+  return { ship, from, spot, distance, initial, run: runIn(distance, JUMP_FLIGHT, initial) };
 }
 
-export function jumpShipAt({ ship, from, spot, distance, initial }, age) {
-  const k = Math.min(1, Math.max(0, age / JUMP_FLIGHT));
-  const coast = initial * JUMP_FLIGHT;
-  const end = initial + (2 * (distance - coast)) / JUMP_FLIGHT; // (the speed at the mouth)
+export function jumpShipAt({ ship, from, spot, run }, age) {
+  const { s, v } = runAt(run, age);
+  const end = run.end; // (the speed at the mouth)
   const over = age - JUMP_FLIGHT;
-  const d = k * (coast + (distance - coast) * k) + sinkAt(over, end);
+  const d = s + sinkAt(over, end);
   const [nx, ny, nz] = spot.normal;
+  const speed = over > 0 ? sinkSpeed(over, end) : v;
   return {
     ...ship,
     x: from[0] + nx * d,
     y: from[1] + ny * d,
     z: from[2] + nz * d,
-    speed: over > 0 ? end * Math.exp((-over * Math.max(end, 1)) / SINK) : initial + 2 * (distance - coast) * k / JUMP_FLIGHT,
-    vy: 0, lift: 0, rate: 0, tipRate: 0, rollRate: 0,
+    speed,
+    vy: ny * speed, slip: [0, 0, 0], lift: 0, rate: 0, tipRate: 0, rollRate: 0,
   };
 }

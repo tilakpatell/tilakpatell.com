@@ -35,7 +35,7 @@ export function buildProps({ K, road, heightAt, tier = 'high' }) {
 
   // the way in: walls of dark stone either side and a roof, the right wall
   // opening onto the passage to the Chamber
-  const stone = wearParts(road.material({ color: 0x3e4446, flatShading: true }), { tier });
+  const stone = wearParts(road.material({ color: 0x3e4446 }), { tier });
   const wall = (x, z0, z1) => {
     const m = new THREE.Mesh(roled(new THREE.BoxGeometry(1, WAY.h, z1 - z0), 'stone'), stone);
     m.position.set(x, heightAt(x, (z0 + z1) / 2) + WAY.h / 2 - 0.5, (z0 + z1) / 2);

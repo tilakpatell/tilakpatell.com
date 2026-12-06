@@ -20,23 +20,27 @@
 //                  own light, for a before shot)
 //   WEATHER=<state> …  (clear, dusk, overcast, storm: the level's weather,
 //                  where the game lights the world, at once)
+//   VIEW=<w>x<h> …  (the page's size: 1280x720 unless said)
 //   MOVE_WAIT=<ms> … (how long the free roam's ground may take to move round
 //                  a view far out, and the living ground to grow in round it)
 // The clock is held and the random numbers seeded as galaxy-check does, so
 // two runs see the same.
 
 import { chromium } from 'playwright-core';
+import { findChromium } from './lib/chromium.mjs';
 import { mkdirSync } from 'node:fs';
 
 const [world, ...views] = process.argv.slice(2);
 const out = process.env.OUT ?? '.';
 const quality = process.env.QUALITY ?? 'high';
 const base = process.env.BASE ?? 'http://127.0.0.1:5188';
-const chrome = process.env.CHROME ?? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+const chrome = findChromium() ?? '/opt/pw-browsers/chromium-1194/chrome-linux/chrome'; // (CHROME, else the one Playwright keeps here: scripts/lib/chromium.mjs)
 mkdirSync(out, { recursive: true });
 
 const browser = await chromium.launch({ executablePath: chrome, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+// (VIEW=640x360: a smaller page, as galaxy-check takes it: a software GL's frame is a quarter the time)
+const asked = /^(\d+)x(\d+)$/.exec(process.env.VIEW ?? '');
+const ctx = await browser.newContext({ viewport: asked ? { width: +asked[1], height: +asked[2] } : { width: 1280, height: 720 } });
 await ctx.addInitScript(() => {
   localStorage.setItem('tp-intro', '1');
   localStorage.setItem('tp-start', '"universe"');
@@ -45,7 +49,6 @@ await ctx.addInitScript(() => {
   sessionStorage.setItem('tp-galaxy-intro', '1');
   localStorage.setItem('tp-worlds', JSON.stringify('load')); // (the 3D, without the gate's asking)
   localStorage.setItem('tp-software', JSON.stringify('on')); // (past the Star Wars worlds' GPU gate, lib/fit: a software GL is the point here)
-  localStorage.setItem('tp-galaxy-mode-ask', JSON.stringify('never')); // (free roam, without the battle menu over the view)
   const held = Date.UTC(2026, 9, 5, 12);
   Date.now = () => held;
   let seed = 7;

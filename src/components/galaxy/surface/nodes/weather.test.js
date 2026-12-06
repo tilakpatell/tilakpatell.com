@@ -33,4 +33,23 @@ describe('the weather as nodes', () => {
     expect(sprite.material.positionNode.isNode).toBe(true);
     n.dispose();
   });
+
+  it('what glints is shy on both: less overhead, none against the lens, never a coin; the rest as it was', () => {
+    expect(nodes.KINDS).toEqual(glsl.KINDS);
+    expect(nodes.SHY).toEqual(glsl.SHY);
+    expect(Object.keys(glsl.KINDS).filter((k) => glsl.KINDS[k].shy)).toEqual(['motes', 'pollen']);
+    for (const W of [glsl, nodes]) {
+      const w = W.createWeather({ weather: [{ kind: 'pollen' }, { kind: 'motes' }, { kind: 'snow' }, { kind: 'sand' }] }, { small: true });
+      const [pollen, motes, snow, sand] = w.group.children.map((o) => o.material.uniforms ?? null);
+      // (the node twin keeps its uniforms on the layer, not the material: read off the classic's, held equal above)
+      if (pollen) {
+        expect([pollen.uShy.value, pollen.uNear.value, pollen.uCap.value]).toEqual([1, W.SHY.near, W.SHY.cap]);
+        expect(motes.uShy.value).toBe(0.6);
+        for (const plain of [snow, sand]) expect([plain.uShy.value, plain.uNear.value, plain.uCap.value]).toEqual([0, 0, 1e3]);
+      }
+      w.dispose();
+    }
+    // (the page's height times the cap: a speck is four pixels at 720p, where a mote at the lens was fifty)
+    expect(Math.round(720 * 0.9 * glsl.SHY.cap)).toBe(4);
+  });
 });

@@ -47,6 +47,8 @@ const LOOK = {
   plating: ['bar', '#9fd6c0'],
   coils: ['cell', '#ffd27a'],
   boards: ['chip', '#7ad0ff'],
+  cells: ['cell', '#7ad8ff'],
+  ammo: ['shell', '#ffb870'],
   vibranium: ['ore', '#9a8ae8'],
   energon: ['cell', '#6ad8ff'],
   mithril: ['bar', '#dfe8f0'],

@@ -58,4 +58,54 @@ describe('a skeleton made from the shape', () => {
       for (let i = 0; i < w.count; i++) expect(w.getX(i)).toBe(1);
     }
   });
+
+  // a robot stood in an A, as the Prime game's are: the arms hanging by the
+  // thighs, a plate out past each elbow, armour standing up off each shoulder
+  function aPose() {
+    const root = new THREE.Group();
+    const m = new THREE.MeshStandardMaterial();
+    const box = (w, h, d, x, y, z, name) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d, 2, 4, 2), m);
+      mesh.position.set(x, y, z);
+      mesh.name = name;
+      root.add(mesh);
+    };
+    box(3, 4, 2, 0, 6.5, 0, 'torso');
+    box(1.4, 1.4, 1.4, 0, 9.2, 0, 'head');
+    for (const s of [1, -1]) {
+      const side = s > 0 ? 'L' : 'R';
+      box(0.9, 4.4, 0.9, s * 2.3, 5.9, 0, `arm${side}`); // (its hand at 3.7 of 9.9: under the hips' height)
+      box(0.8, 1.2, 1, s * 3.1, 5.6, 0, `elbowPlate${side}`);
+      box(1.6, 1.6, 1.4, s * 2.6, 9, 0, `pad${side}`);
+      box(1.2, 4.6, 1.2, s * 0.9, 2.3, 0, `leg${side}`);
+    }
+    return root;
+  }
+
+  it('finds a hand that hangs low at the end of its arm, not the plate that sticks out further up', () => {
+    const J = joints(aPose());
+    for (const S of [J.L, J.R]) {
+      expect(S.hand.y).toBeLessThan(4.2);
+      expect(Math.abs(S.hand.x)).toBeGreaterThan(1.8);
+      expect(S.elbow.y).toBeGreaterThan(S.wrist.y + 1);
+    }
+  });
+
+  it('leaves the armour standing off a shoulder on the chest, so an arm swings under it', () => {
+    const rigged = autorig(aPose());
+    const boneOf = (mesh, i) => mesh.skeleton.bones[mesh.geometry.attributes.skinIndex.getX(i)].name;
+    for (const side of ['L', 'R']) {
+      const pad = rigged.children.find((c) => c.name === `pad${side}`);
+      const n = pad.geometry.attributes.position.count;
+      let arm = 0;
+      for (let i = 0; i < n; i++) if (/Arm|Hand/.test(boneOf(pad, i))) arm++;
+      expect(arm / n, `pad${side}`).toBeLessThan(0.1);
+      const limb = rigged.children.find((c) => c.name === `arm${side}`);
+      const k = limb.geometry.attributes.position.count;
+      let on = 0;
+      for (let i = 0; i < k; i++) if (/Arm|Hand/.test(boneOf(limb, i))) on++;
+      // (its top, above the shoulder, and its hand, down beside the thigh, are argued over)
+      expect(on / k, `arm${side}`).toBeGreaterThan(0.65);
+    }
+  });
 });

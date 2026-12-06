@@ -273,6 +273,7 @@ const BUILD = {
     const crystals = [];
     for (let i = 0; i < 9; i++) {
       const a = i * 2.39996;
+      // faceted: Blue Sky is crystals, all planes
       crystals.push([new THREE.OctahedronGeometry(0.07 + (i % 3) * 0.015), [Math.sin(a) * 0.1, Math.cos(a * 1.7) * 0.012, -0.42 - (i % 4) * 0.04], [a, a * 0.7, 0], [1, 0.75, 1.4]]);
     }
     const g = piece({ '#5fc8ef': crystals, '#2f6fc8': [[box(0.4, 0.035, 0.035), [0, 0, -0.06]]] });

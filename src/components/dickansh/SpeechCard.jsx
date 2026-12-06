@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { RiCloseLine } from 'react-icons/ri';
 import { embedFor } from './hero';
+import { nameOf } from './names';
 import { SPEECH } from './partymusic';
 import { newsOf } from './watch';
 
@@ -39,7 +40,7 @@ export default function SpeechCard({ origin, onEnd, onClose }) {
         <div className="px-music-say">
           <p className="px-kicker">On the mic</p>
           <p className="px-music-name">
-            His speech <span>· GMHS class of 2023</span>
+            His speech <span>· {nameOf('speechNote')}</span>
           </p>
         </div>
         <button type="button" className="px-icon" aria-label="Stop his speech" onClick={onClose}>

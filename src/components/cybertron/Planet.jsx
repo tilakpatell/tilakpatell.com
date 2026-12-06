@@ -5,7 +5,9 @@ import '../../styles/lazy/cybertron.css';
 
 // Cybertron, turning slowly: a planet plated in metal, scored with glowing
 // circuitry and burning in places from the war. `side` sets the energon
-// colour.
+// colour; `state` ({ war, cities, energon }: ./campaign.js's planetOf) is the
+// planet as this visitor has left it: fewer fires and more lights as an
+// Autobot's missions are done, more fires and fewer lights as a Decepticon's.
 //
 // In WebGL it's a real globe (./planet3d.js): plates, energon, city rings and
 // fires from one shader, with its moons and a ring of wreckage, and you can
@@ -14,16 +16,29 @@ import '../../styles/lazy/cybertron.css';
 // pixel, and adds the glow on top.
 
 const load = () => import('./planet3d');
+// (the world over it fills the screen to the fold and the planet starts 64 px
+// under that: a margin short of 64 leaves it unmade while the world loads,
+// and makes it with the first turn of the wheel)
+const NEAR = '48px 0px 48px 0px';
 const LABEL = 'The planet Cybertron, plated in metal and burning in places, turning slowly';
 
-export default function Planet({ side = 'autobot', className = '' }) {
-  const { wrap, meant } = useScene(load, { id: 'cy-planet', props: { side } });
+export default function Planet({ side = 'autobot', state = null, className = '' }) {
+  // (made as it comes into sight, not while the world over it is still
+  // loading; then kept, so scrolling down the page and back makes it once)
+  const { wrap, meant } = useScene(load, { id: 'cy-planet', props: { side, state }, near: NEAR, keep: true });
   return (
     <div ref={wrap} className={className} role="img" aria-label={`${LABEL}. Drag to turn it.`}>
-      {!meant && <Planet2D side={side} className="cy-planet-flat" />}
+      {!meant && <Planet2D side={side} state={state} className="cy-planet-flat" />}
     </div>
   );
 }
+
+// the flat planet's share of the state: how many of its fires burn (of
+// FIRES painted places), and how bright its cities are
+const FIRES = 22;
+const BASE = { autobot: 0.6, decepticon: 1 }; // each side's own war (./skin.js), at which 14 fires burn
+const firesOf = (side, state) => Math.max(3, Math.min(FIRES, Math.round((14 * (state?.war ?? BASE[side] ?? 0.6)) / (BASE[side] ?? 0.6))));
+const lightsOf = (state) => Math.max(0.3, Math.min(2, state?.cities ?? 1));
 
 const TW = 1024;
 const TH = 512;
@@ -37,7 +52,7 @@ function rng(seed) {
 }
 
 // The surface, painted flat: plates and seams (albedo), and what glows (emission).
-function paint(side) {
+function paint(side, burning, lights) {
   const r = rng(1984);
   const albedo = document.createElement('canvas');
   albedo.width = TW;
@@ -71,7 +86,9 @@ function paint(side) {
     a.stroke();
   }
   // scorched ground where the fires are
-  const fires = Array.from({ length: 14 }, () => ({ x: r() * TW, y: TH * (0.2 + r() * 0.6), s: 14 + r() * 34 }));
+  // (every place a fire can be is drawn from the seed, so the plating stays
+  // where it is whatever burns; the first `burning` of them do)
+  const fires = Array.from({ length: FIRES }, () => ({ x: r() * TW, y: TH * (0.2 + r() * 0.6), s: 14 + r() * 34 })).slice(0, burning);
   fires.forEach((f) => {
     const g = a.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.s * 1.8);
     g.addColorStop(0, 'rgba(20,10,6,0.9)');
@@ -115,8 +132,8 @@ function paint(side) {
   // city lights: a scatter of tiny windows
   for (let i = 0; i < 1600; i++) {
     const c = r() > 0.75 ? gold : energon;
-    e.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${0.25 + r() * 0.6})`;
-    e.fillRect(r() * TW, TH * (0.08 + r() * 0.84), 1 + r() * 2, 1);
+    e.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${Math.min(1, (0.25 + r() * 0.6) * lights)})`;
+    e.fillRect(r() * TW, TH * (0.08 + r() * 0.84), 1 + r() * 2, lights > 1.4 ? 2 : 1);
   }
   // the fires themselves
   fires.forEach((f) => {
@@ -133,13 +150,15 @@ function paint(side) {
   };
 }
 
-function Planet2D({ side = 'autobot', className = '' }) {
+function Planet2D({ side = 'autobot', state = null, className = '' }) {
   const canvas = useRef(null);
+  const burning = firesOf(side, state);
+  const lights = Math.round(lightsOf(state) * 10) / 10;
   useEffect(() => {
     const cv = canvas.current;
     const ctx = cv?.getContext('2d');
     if (!ctx) return undefined;
-    const tex = paint(side);
+    const tex = paint(side, burning, lights);
     const still = prefersReducedMotion();
     let size = 0;
     let map = null; // per pixel inside the disc: texture u, v row, light
@@ -200,7 +219,7 @@ function Planet2D({ side = 'autobot', className = '' }) {
       }
       ctx.putImageData(img, 0, 0);
       // explosions now and then, flaring and fading on the near side
-      if (!still && Math.random() < dt * 0.6) {
+      if (!still && Math.random() < dt * 0.6 * (burning / 14)) {
         const a = Math.random() * Math.PI * 2;
         const rr = Math.sqrt(Math.random()) * size * 0.36;
         flares.push({ x: size / 2 + Math.cos(a) * rr, y: size / 2 + Math.sin(a) * rr, t: 0 });
@@ -235,6 +254,6 @@ function Planet2D({ side = 'autobot', className = '' }) {
       io?.disconnect();
       ro?.disconnect();
     };
-  }, [side]);
+  }, [side, burning, lights]);
   return <canvas ref={canvas} className={className} aria-hidden="true" />;
 }

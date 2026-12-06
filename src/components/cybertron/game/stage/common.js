@@ -185,8 +185,9 @@ export function makeFires(points, { smoke = true } = {}) {
 // ── strips of light ──
 
 // Thin glowing boxes along segments [[x0, z0, x1, z1, y, width, height], …],
-// merged into one mesh, bright enough to bloom
-export function makeStrips(segments, color, intensity = 3) {
+// merged into one mesh, bright enough to bloom; `extra`: other shapes to
+// glow in the same draw (an arch's inner rim), as geometries
+export function makeStrips(segments, color, intensity = 3, extra = []) {
   const parts = segments.map(([x0, z0, x1, z1, y = 0.05, w = 0.6, h = 0.12]) => {
     const len = Math.hypot(x1 - x0, z1 - z0);
     const g = new THREE.BoxGeometry(w, h, len);
@@ -194,8 +195,15 @@ export function makeStrips(segments, color, intensity = 3) {
     g.translate((x0 + x1) / 2, y + h / 2, (z0 + z1) / 2);
     return g;
   });
+  for (const g of extra) {
+    // (only what a box has: mergeGeometries wants every part alike)
+    for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
+    parts.push(g.index ? g : g.toNonIndexed());
+  }
   if (!parts.length) return null;
-  const mesh = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(intensity), toneMapped: false }));
+  const flat = extra.length ? parts.map((g) => (g.index ? g.toNonIndexed() : g)) : parts;
+  const mesh = new THREE.Mesh(mergeGeometries(flat), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(intensity), toneMapped: false }));
+  flat.forEach((g, k) => g !== parts[k] && g.dispose());
   parts.forEach((g) => g.dispose());
   return mesh;
 }
@@ -206,12 +214,183 @@ export function makeStrips(segments, color, intensity = 3) {
 // drawn from the world position: `windows` (0…1, how many are lit on walls),
 // colours for the metal and the light. Per-object variation from the
 // vertex colour's red channel (a seed baked into the geometry).
-// `lights`: 'windows' (a human town's, in a grid) or 'slits' (Cybertron's:
-// long thin bands along the floors, broken here and there, and a seam lit
-// top to bottom now and then).
-export function platedMaterial({ base = '#2a2f38', alt = '#3b4352', trim = '#7a8494', windows = 0.4, warm = '#ffb060', cool = '#7fd8ff', glow = 2.4, panel = [5, 4], roughness = 0.5, metalness = 0.7, lights = 'windows' } = {}) {
+// `lights`: 'windows' (a human town's, in a grid), 'panes' (the same
+// windows by day: dark glass, nothing lit) or 'slits' (Cybertron's: long
+// thin bands along the floors, broken here and there, and a seam lit top
+// to bottom now and then).
+//
+// Two things keep it still. The seed reaches the fragment flat, never
+// interpolated: three equal numbers interpolated across a triangle come
+// back a bit or two out on some pixels, and a hash turns that into static
+// over whole panels. And every pattern is filtered by the pixel's footprint
+// (how many metres of wall it covers): a seam, a slit or a panel smaller
+// than a pixel fades to what it averages to instead of sparkling.
+export const PLATED_VERT = /* glsl */ `
+  vPW = (modelMatrix * vec4(transformed, 1.0)).xyz;
+  vNW = normalize(mat3(modelMatrix) * objectNormal);
+  #ifdef USE_COLOR
+  vCySeed = color.r;
+  #else
+  vCySeed = 0.0;
+  #endif`;
+export const PLATED_COMMON = /* glsl */ `
+  varying vec3 vPW;
+  varying vec3 vNW;
+  flat varying float vCySeed;
+  uniform vec3 uBase, uAlt, uTrim, uWarm, uCool;
+  uniform float uWindows, uGlow;
+  uniform vec2 uPanel;
+  uniform vec3 uLift;
+  #ifdef CY_ROADS
+  // a deck's roads: rectangles (x0, z0, x1, z1) and discs (x, z, r) in the
+  // world, and one yard (a pit's floor) of its own colour
+  uniform vec4 uRoadRect[6];
+  uniform vec3 uRoadDisc[3];
+  uniform vec3 uRoadBase, uRoadAlt, uKerb, uYard, uYardBase;
+  // metres to the nearest road's edge, negative on the road
+  float cyRoad(vec2 p) {
+    float d = 1.0e5;
+    for (int i = 0; i < 6; i++) {
+      vec4 r = uRoadRect[i];
+      vec2 q = abs(p - 0.5 * (r.xy + r.zw)) - 0.5 * (r.zw - r.xy);
+      d = min(d, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0));
+    }
+    for (int i = 0; i < 3; i++) d = min(d, length(p - uRoadDisc[i].xy) - uRoadDisc[i].z);
+    return d;
+  }
+  #endif
+  float pH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  // the face's own two axes in the world (metres), and how many metres of
+  // each one pixel covers. (A wall at 45 degrees has n.x and n.z equal:
+  // the margin keeps it on one side of the choice, pixel to pixel.)
+  void cyFace(out vec2 uv, out vec2 fw) {
+    vec3 n = abs(vNW);
+    vec3 w3 = abs(dFdx(vPW)) + abs(dFdy(vPW));
+    if (n.y > 0.6) { uv = vPW.xz; fw = w3.xz; }
+    else if (n.x > n.z + 0.002) { uv = vec2(vPW.z, vPW.y); fw = w3.zy; }
+    else { uv = vPW.xy; fw = w3.xy; }
+  }
+  // how much of a pixel w wide at x lies in the band a…b (a box filter, its
+  // edge never harder than 0.03)
+  float cyPulse(float x, float a, float b, float w) {
+    float h = 0.5 * max(w, 0.03);
+    return clamp((min(x + h, b) - max(x - h, a)) / (2.0 * h), 0.0, 1.0);
+  }
+  // 1 while a pattern w pixels-per-cell wide is still drawn, 0 once a cell
+  // is under a pixel and only its average is left
+  float cyDrawn(float w) { return 1.0 - smoothstep(0.35, 1.0, w); }`;
+export const PLATED_COLOR = /* glsl */ `
+  vec2 fuv;
+  vec2 ffw;
+  cyFace(fuv, ffw);
+  vec2 pw = ffw / uPanel;
+  vec2 cell = floor(fuv / uPanel);
+  vec2 f = fract(fuv / uPanel);
+  float id = pH(cell + vCySeed * 97.0);
+  float drawn = cyDrawn(max(pw.x, pw.y));
+  // (a far wall is the plates' average: 30% of them the other metal, 7% trim)
+  vec3 metal = mix(uBase, uAlt, mix(0.34, step(0.7, id) * 0.8 + id * 0.2, drawn));
+  metal = mix(metal, uTrim, mix(0.07, step(0.93, id), drawn));
+  #ifdef CY_ROADS
+  if (abs(vNW.y) > 0.6) {
+    // the road in its own metal, a pale kerb along its edge (a pixel wide
+    // at least, fainter as it widens), the yard in its own colour
+    float aa = max(max(ffw.x, ffw.y), 0.02);
+    float rd = cyRoad(vPW.xz);
+    vec3 roadMetal = mix(uRoadBase, uRoadAlt, mix(0.34, step(0.7, id) * 0.8 + id * 0.2, drawn));
+    metal = mix(metal, roadMetal, 1.0 - smoothstep(-aa, aa, rd));
+    float kw = max(0.3, aa);
+    metal = mix(metal, uKerb, (1.0 - smoothstep(0.0, kw, abs(rd - 0.35))) * min(1.0, 0.3 / kw) * 0.85);
+    float yd = length(vPW.xz - uYard.xy) - uYard.z;
+    metal = mix(metal, uYardBase * mix(1.0, 0.75 + 0.5 * id, drawn), 1.0 - smoothstep(-aa, aa, yd));
+  }
+  #endif
+  #ifdef CY_PANES
+  {
+    // a town's windows by day: dark glass in rows along the walls
+    vec2 pws = vec2(2.6, 4.5);
+    vec2 pwf = fract(fuv / pws);
+    vec2 pww = ffw / pws;
+    float pane = step(1.0 - uWindows, pH(floor(fuv / pws) + vCySeed * 13.0)) * cyPulse(pwf.x, 0.25, 0.75, pww.x) * cyPulse(pwf.y, 0.3, 0.62, pww.y);
+    pane = mix(uWindows * 0.16, pane, cyDrawn(max(pww.x, pww.y))) * (1.0 - smoothstep(0.4, 0.6, abs(vNW.y)));
+    metal = mix(metal, uCool * 0.2, pane);
+  }
+  #endif
+  // the seams: as wide as a pixel at least, and shallower as they widen
+  vec2 edge = min(f, 1.0 - f);
+  vec2 sw = max(vec2(0.03), pw);
+  vec2 cut = (1.0 - smoothstep(vec2(0.0), sw, edge)) * (0.03 / sw);
+  float seam = 1.0 - max(cut.x, cut.y) * drawn;
+  // grime gathering low down, streaks running down the walls
+  float sc = floor(fuv.x * 0.7);
+  float streak = pH(vec2(sc, vCySeed)) * smoothstep(1.0, 0.0, fract(fuv.y * 0.02 + pH(vec2(sc, 3.0))));
+  streak = mix(0.25, streak, cyDrawn(ffw.x * 0.7));
+  metal *= (0.75 + 0.25 * seam) * (1.0 - 0.25 * streak * (1.0 - abs(vNW.y)));
+  diffuseColor.rgb = metal;`;
+export const PLATED_GLOW = /* glsl */ `
+  // (the city's own glow on its metal: what a street has when the moon is
+  // behind a tower and no lamp is near)
+  totalEmissiveRadiance += diffuseColor.rgb * uLift;
+  {
+    float wall = 1.0 - smoothstep(0.4, 0.6, abs(vNW.y));
+    #ifdef CY_SLITS
+    // Cybertron's lights: a thin band along a floor, running a few
+    // panels and breaking off, most energon blue, now and then amber
+    vec2 ws = vec2(uPanel.x * 3.0, 3.6);
+    vec2 w = fuv / ws;
+    vec2 ww = ffw / ws;
+    vec2 wc = floor(w);
+    vec2 wf = fract(w);
+    float run = step(1.0 - uWindows, pH(wc + vCySeed * 13.0));
+    float lit = run * cyPulse(wf.y, 0.455, 0.545, ww.y) * cyPulse(wf.x, 0.07, 0.93, ww.x) * (0.55 + 0.45 * pH(wc + 1.0));
+    float seen = cyDrawn(max(ww.x, ww.y));
+    lit = mix(uWindows * 0.06, lit, seen);
+    // (and a seam lit floor to floor, here and there)
+    float sl = max(0.02, pw.x);
+    float seamLit = step(0.93, pH(vec2(cell.x, vCySeed * 5.0 + 2.0))) * (1.0 - smoothstep(0.0, sl, min(f.x, 1.0 - f.x))) * (0.02 / sl) * cyDrawn(pw.x);
+    vec3 lamp = mix(uCool, uWarm, mix(0.14, step(0.86, pH(wc + 7.0)), seen));
+    totalEmissiveRadiance += lamp * (lit + seamLit * 0.6) * wall * uGlow * step(5.0, vPW.y);
+    #elif !defined(CY_PANES)
+    // lit windows on the walls, in bands, some warm, most cool
+    vec2 ws = vec2(2.6, 4.5);
+    vec2 w = fuv / ws;
+    vec2 ww = ffw / ws;
+    vec2 wc = floor(w);
+    vec2 wf = fract(w);
+    float lit = step(1.0 - uWindows, pH(wc + vCySeed * 13.0)) * cyPulse(wf.x, 0.25, 0.75, ww.x) * cyPulse(wf.y, 0.3, 0.62, ww.y) * (0.6 + 0.4 * pH(wc + 1.0));
+    float seen = cyDrawn(max(ww.x, ww.y));
+    lit = mix(uWindows * 0.13, lit, seen);
+    vec3 lamp = mix(uCool, uWarm, mix(0.2, step(0.8, pH(wc + 7.0)), seen));
+    totalEmissiveRadiance += lamp * lit * wall * uGlow * step(4.0, vPW.y);
+    #endif
+  }`;
+
+// the plating written into a standard material's shaders (pure: tested on
+// three's own source, so a chunk renamed upstream fails a test, not a wall)
+export function platedShader(shader) {
+  const put = (src, at, text) => {
+    if (!src.includes(at)) throw new Error(`platedMaterial: three's shader has no ${at}`);
+    return src.replace(at, text);
+  };
+  let vs = put(shader.vertexShader, '#include <common>', '#include <common>\nvarying vec3 vPW;\nvarying vec3 vNW;\nflat varying float vCySeed;');
+  vs = put(vs, '#include <worldpos_vertex>', `#include <worldpos_vertex>${PLATED_VERT}`);
+  let fs = put(shader.fragmentShader, '#include <common>', `#include <common>${PLATED_COMMON}`);
+  fs = put(fs, '#include <color_fragment>', `#include <color_fragment>${PLATED_COLOR}`);
+  fs = put(fs, '#include <emissivemap_fragment>', `#include <emissivemap_fragment>${PLATED_GLOW}`);
+  return { vertexShader: vs, fragmentShader: fs };
+}
+
+// `roads` (a deck's): { rects: [[x0, z0, x1, z1], …] (six at most), discs:
+// [[x, z, r], …] (three), base, alt, kerb, yard: [x, z, r], yardBase }.
+// `lift` [colour, strength]: light the metal gives back of its own, in its
+// own colour times this (a night street's, from the city round it), so a
+// deck in a tower's shade is dark and not black, whatever the tier's lamps.
+export function platedMaterial({ base = '#2a2f38', alt = '#3b4352', trim = '#7a8494', windows = 0.4, warm = '#ffb060', cool = '#7fd8ff', glow = 2.4, panel = [5, 4], roughness = 0.5, metalness = 0.7, lights = 'windows', roads = null, lift = null } = {}) {
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness, metalness, vertexColors: true });
-  if (lights === 'slits') mat.defines = { CY_SLITS: '' };
+  mat.defines = {};
+  if (lights === 'slits') mat.defines.CY_SLITS = '';
+  if (lights === 'panes') mat.defines.CY_PANES = '';
+  if (roads) mat.defines.CY_ROADS = '';
   const u = {
     uBase: { value: new THREE.Color(base) },
     uAlt: { value: new THREE.Color(alt) },
@@ -221,87 +400,55 @@ export function platedMaterial({ base = '#2a2f38', alt = '#3b4352', trim = '#7a8
     uWindows: { value: windows },
     uGlow: { value: glow },
     uPanel: { value: new THREE.Vector2(...panel) },
+    uLift: { value: lift ? new THREE.Color(lift[0]).multiplyScalar(lift[1]) : new THREE.Color(0, 0, 0) },
   };
+  if (roads) {
+    const FAR = 1e6;
+    const fill = (list, n, make, none) => Array.from({ length: n }, (_, k) => (list?.[k] ? make(list[k]) : none()));
+    Object.assign(u, {
+      uRoadRect: { value: fill(roads.rects, 6, (r) => new THREE.Vector4(...r), () => new THREE.Vector4(FAR, FAR, FAR, FAR)) },
+      uRoadDisc: { value: fill(roads.discs, 3, (d) => new THREE.Vector3(...d), () => new THREE.Vector3(0, 0, -FAR)) },
+      uRoadBase: { value: new THREE.Color(roads.base ?? alt) },
+      uRoadAlt: { value: new THREE.Color(roads.alt ?? trim) },
+      uKerb: { value: new THREE.Color(roads.kerb ?? trim) },
+      uYard: { value: new THREE.Vector3(...(roads.yard ?? [0, 0, -FAR])) },
+      uYardBase: { value: new THREE.Color(roads.yardBase ?? base) },
+    });
+  }
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vPW;\nvarying vec3 vNW;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvPW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvNW = normalize(mat3(modelMatrix) * objectNormal);');
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        '#include <common>',
-        `#include <common>
-        varying vec3 vPW;
-        varying vec3 vNW;
-        uniform vec3 uBase, uAlt, uTrim, uWarm, uCool;
-        uniform float uWindows, uGlow;
-        uniform vec2 uPanel;
-        float pH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-        vec2 faceUv() {
-          vec3 n = abs(vNW);
-          if (n.y > 0.6) return vPW.xz;
-          return n.x > n.z ? vec2(vPW.z, vPW.y) : vec2(vPW.x, vPW.y);
-        }`,
-      )
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-        vec2 fuv = faceUv();
-        vec2 cell = floor(fuv / uPanel);
-        vec2 f = fract(fuv / uPanel);
-        float id = pH(cell + vColor.r * 97.0);
-        float seam = smoothstep(0.0, 0.03, min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)));
-        vec3 metal = mix(uBase, uAlt, step(0.7, id) * 0.8 + id * 0.2);
-        metal = mix(metal, uTrim, step(0.93, id));
-        // grime gathering low down, streaks running down the walls
-        float streak = pH(vec2(floor(fuv.x * 0.7), vColor.r)) * smoothstep(1.0, 0.0, fract(fuv.y * 0.02 + pH(vec2(floor(fuv.x * 0.7), 3.0))));
-        metal *= (0.75 + 0.25 * seam) * (1.0 - 0.25 * streak * (1.0 - abs(vNW.y)));
-        diffuseColor.rgb = metal;`,
-      )
-      .replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>
-        {
-          float wall = 1.0 - smoothstep(0.4, 0.6, abs(vNW.y));
-          #ifdef CY_SLITS
-          // Cybertron's lights: a thin band along a floor, running a few
-          // panels and breaking off, most energon blue, now and then amber
-          vec2 w = vec2(fuv.x / (uPanel.x * 3.0), fuv.y / 3.6);
-          vec2 wc = floor(w);
-          vec2 wf = fract(w);
-          float run = step(1.0 - uWindows, pH(wc + vColor.r * 13.0));
-          float band = smoothstep(0.44, 0.47, wf.y) * (1.0 - smoothstep(0.53, 0.56, wf.y));
-          float ends = smoothstep(0.04, 0.1, wf.x) * (1.0 - smoothstep(0.9, 0.96, wf.x));
-          // (and a seam lit floor to floor, here and there)
-          float seamLit = step(0.93, pH(vec2(cell.x, vColor.r * 5.0 + 2.0))) * (1.0 - smoothstep(0.0, 0.02, min(f.x, 1.0 - f.x)));
-          vec3 lamp = mix(uCool, uWarm, step(0.86, pH(wc + 7.0)));
-          totalEmissiveRadiance += lamp * (run * band * ends + seamLit * 0.6) * wall * uGlow * step(5.0, vPW.y) * (0.55 + 0.45 * pH(wc + 1.0));
-          #else
-          // lit windows on the walls, in bands, some warm, most cool
-          vec2 w = fuv / vec2(2.6, 4.5);
-          vec2 wc = floor(w);
-          vec2 wf = fract(w);
-          float lit = step(1.0 - uWindows, pH(wc + vColor.r * 13.0)) * step(0.25, wf.x) * step(wf.x, 0.75) * step(0.3, wf.y) * step(wf.y, 0.62);
-          vec3 lamp = mix(uCool, uWarm, step(0.8, pH(wc + 7.0)));
-          totalEmissiveRadiance += lamp * lit * wall * uGlow * step(4.0, vPW.y) * (0.6 + 0.4 * pH(wc + 1.0));
-          #endif
-        }`,
-      );
+    Object.assign(shader, platedShader(shader));
   };
-  mat.customProgramCacheKey = () => `cy-plated-${lights}`;
+  mat.customProgramCacheKey = () => `cy-plated-${lights}${roads ? '-roads' : ''}`;
   mat.userData.plating = u;
   return mat;
 }
 
-// A box from (x, z, half sizes, turn) between two heights, its vertices
-// carrying a seed in their colour (for platedMaterial's variation)
+// Any geometry given its seed, in its vertices' colour (platedMaterial's
+// variation, part by part)
+export function seedGeometry(g, seed = 0) {
+  g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(seed), 3));
+  return g;
+}
+
+// A box from (x, z, half sizes, turn) between two heights, seeded
 export function slab(x, z, hw, hd, y0, y1, yaw = 0, seed = 0) {
   const g = new THREE.BoxGeometry(hw * 2, y1 - y0, hd * 2);
   g.rotateY(yaw);
   g.translate(x, (y0 + y1) / 2, z);
-  const c = new Float32Array(g.attributes.position.count * 3).fill(seed);
-  g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-  return g;
+  return seedGeometry(g, seed);
+}
+
+// A pipe from a to b ([x, y, z]), r thick, open at its ends (they stand in
+// walls), seeded the same way
+const UP = new THREE.Vector3(0, 1, 0);
+export function tube(a, b, r, sides = 6, seed = 0) {
+  const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const len = d.length() || 1;
+  const g = new THREE.CylinderGeometry(r, r, len, sides, 1, true);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, d.divideScalar(len)));
+  g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+  return seedGeometry(g, seed);
 }
 
 // A cylinder (or a cone, or a prism with few sides) seeded the same way
@@ -392,8 +539,12 @@ export function merged(parts) {
 // a collar standing proud at each setback, a crown of fins, a spire or a
 // mast. Lit at its corners, its collars and up some of its ribs. (The
 // buttresses stand inside the footprint, the wall a little behind them:
-// where you stop is where the stone is.)
-export function tower(s, i, parts, strips) {
+// where you stop is where the stone is.) At its foot, where a robot's eyes
+// are: a door between the first buttresses of each long face, lit round its
+// frame, and pipes along every wall with a riser up it, all inside the
+// footprint. `low`: the lowest tier's share of that; `doors`: a list the
+// doors' places are added to ([x, z]), for the light at each.
+export function tower(s, i, parts, strips, { low = false, doors = null } = {}) {
   const seed = hash(i * 7.3);
   const tiers = 2 + Math.floor(seed * 3);
   const yaw = s.yaw ?? 0;
@@ -425,6 +576,41 @@ export function tower(s, i, parts, strips) {
           parts.push(wedge(ox, oz, wx, wz, h, 1.8, seed));
         }
       }
+      // the doors: between the first two buttresses, on both long faces
+      const fd = (2 / n - 1) * span;
+      const dh = Math.min(9, (y1 - y) * 0.5);
+      for (const side of [-1, 1]) {
+        const at = (u, v) => (along ? corner(u, side * ((along ? hd : hw) + v)) : corner(side * (hw + v), u));
+        const [dx, dz] = at(fd, 0.3);
+        parts.push(slab(dx, dz, along ? 3.3 : 0.4, along ? 0.4 : 3.3, 0, dh + 0.6, yaw, 0.07));
+        const [nx, nz] = at(fd, 1.8).map((v, k) => v - [dx, dz][k]); // (out from the wall)
+        const out = Math.hypot(nx, nz) || 1;
+        for (const e of [-1, 1]) {
+          const [px, pz] = at(fd + e * 2.7, 0.74);
+          strips.push([px, pz, px + (nx / out) * 0.06, pz + (nz / out) * 0.06, 0.3, 0.26, dh - 0.3]);
+        }
+        const [ax, az] = at(fd - 2.7, 0.74);
+        const [bx, bz] = at(fd + 2.7, 0.74);
+        strips.push([ax, az, bx, bz, dh, 0.1, 0.26]);
+        const [lx, lz] = at(fd, 3.2);
+        doors?.push([lx, lz]);
+      }
+      // the pipes: along each wall, a riser up it near one end
+      const pipe = (u0, v0, y0, u1, v1, yb, r, face, side) => {
+        const p = (u, v) => (face ? corner(u, side * (hd + v)) : corner(side * (hw + v), u));
+        const [x0, z0] = p(u0, v0);
+        const [x1, z1] = p(u1, v1);
+        parts.push(tube([x0, y0, z0], [x1, yb, z1], r, 5, 0.38));
+      };
+      for (const face of low ? [along] : [true, false])
+        for (const side of [-1, 1]) {
+          const L = (face ? hw : hd) - cut;
+          pipe(-L, 0.75, 1.3, L, 0.75, 1.3, 0.5, face, side);
+          if (low) continue;
+          pipe(-L, 0.6, 2.7, L, 0.6, 2.7, 0.3, face, side);
+          const up = Math.min(y1 - 1, 16 + hash(i * 1.9 + side) * 16);
+          pipe(L * 0.82 * side, 0.6, 2.7, L * 0.82 * side, 0.6, up, 0.3, face, side);
+        }
     } else {
       // ribs up the faces
       const ribs = 2 + Math.floor(hash(i + t * 2.3) * 3);

@@ -72,7 +72,7 @@ export default function WorldMenu({ open, tab, onTab, onOpen, onClose, enabled =
                 </button>
               </li>
             ))}
-            {stop('dosa', 'Work a shift at the dosa stall', 'The game at Live dosa')}
+            {stop('tiffin', 'The Tiffin House', 'Eat there, or cook a day in its kitchen')}
           </ul>
         </section>
         <section aria-labelledby="dk-menu-exhibits">

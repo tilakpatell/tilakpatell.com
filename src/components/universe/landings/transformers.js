@@ -16,6 +16,7 @@ const ENERGON = '#5fd8ff';
 const hot = (hex, k) => new THREE.Color(hex).multiplyScalar(k);
 
 // an energon crystal, about 1 tall: a long octahedron, pointed both ends
+// faceted: energon grows in planes
 const crystal = () => new THREE.OctahedronGeometry(0.5, 0).scale(0.32, 1, 0.32).translate(0, 0.42, 0);
 
 export const PROPS = {

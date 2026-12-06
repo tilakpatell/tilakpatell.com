@@ -55,12 +55,9 @@ const NavMap = lazy(() => import('../components/universe/NavMap'));
 const SAFFRON = '#ff9a2a';
 const PHONE_MS = 700;
 const PANEL_KEY = 'tp-universe-panel'; // 'tucked' once the panel's been put away
-// a phone whose touch buttons wait for the panel to be put away: one held
-// upright, or a small one on its side (universe/thumbs.css hides them by the
-// same numbers). A wider one on its side has them beside the open panel, so
-// a launch may come from a held Boost: folding then would move them from
-// under the thumb
-const PHONE_FLIGHT = '(pointer: coarse) and (max-width: 767px) and (min-height: 501px), (pointer: coarse) and (max-height: 500px) and (max-width: 739px)';
+// In a narrow touch viewport the open panel covers the flight controls.
+// Tuck it on launch only where thumbs.css hides the grid.
+const PANEL_COVERS_CONTROLS = '(pointer: coarse) and (max-width: 767px) and (min-height: 501px), (pointer: coarse) and (max-height: 500px) and (max-width: 739px)';
 // (the page you go into knows you came from the map, so its way out can be
 // back to space: the Citadel's)
 const FROM_MAP = { state: { from: 'universe' } };
@@ -115,13 +112,18 @@ export default function Universe({ ask = false }) {
   const [docked, setDocked] = useState(null); // (the station the ship's docked at)
   const [at, setAt] = useState(null); // (and the hand-made place it's at)
   const reduced = useReducedMotion();
-  const map = useRef({ live: false, dive: () => 0, escape: () => false, whole: () => false, travel: () => false, where: () => null, place: () => null, fetchPlace: async () => null, nearby: () => [], chart: () => null, look: null }); // the 3D map, while it's drawing
+  const map = useRef({ live: false, dive: () => 0, escape: () => false, whole: () => false, travel: () => false, useAid: () => null, where: () => null, place: () => null, fetchPlace: async () => null, nearby: () => [], chart: () => null, look: null }); // the 3D map, while it's drawing
   const comms = useRef(null);
   const [ship, setShip] = useState(() => parseShip(local.get(SHIP_KEY)));
   const crew = crewById(ship);
   const online = useOnline(); // (OnlineProvider, above the pages: the link stays up off the map)
   const { setKind, setLoadout, setBuild: tellBuild } = online;
   useEffect(() => setKind(ship), [setKind, ship]);
+  // (the crew's own jump and Rick's portal, which any ship flies into here, fetched as the map opens: jumps/styles.js)
+  useEffect(() => {
+    warmCrewJump(crew?.jump);
+    warmCrewJump('portal');
+  }, [crew?.jump]);
   // the wallet (economy.js): what the scene pays for, a good standing
   // reached and an alliance made earn into it, with a note over the HUD
   const { pay, notes: earned } = usePay({ client: online.client });
@@ -193,6 +195,13 @@ export default function Universe({ ask = false }) {
     else openMenu('map');
   };
   const toMapNow = useRef(toMap); // (for the scene's events, which keep their first render's closure)
+  // a controller's Start (and B while it's up): the menu opened and shut, as Esc's is (universe/controls.js's PAD_PRESSES)
+  const padMenu = (what) => {
+    if (what === 'close' || menu.open) closeMenu();
+    else if (menuOn.current) openMenu();
+  };
+  const padMenuNow = useRef(padMenu);
+  padMenuNow.current = padMenu;
   toMapNow.current = toMap;
   // a trip asked for in the menu (its map's go, a delivery's Fly there): the map is frozen under the menu, and a
   // frozen scene takes no trip (trips.js). So the menu shuts, and the trip is made once the scene has heard (its
@@ -475,9 +484,7 @@ export default function Universe({ ask = false }) {
       } else if (e.what === 'undock') setDocked(null);
       return;
     }
-    // on a phone the panel folds away once the ship's flown: its buttons
-    // wait for it, and the sheet hides half the map
-    if (e.type === 'launch' && !tucked && window.matchMedia?.(PHONE_FLIGHT).matches) tuck(true);
+    if (e.type === 'launch' && !tucked && window.matchMedia?.(PANEL_COVERS_CONTROLS).matches) tuck(true);
     // (the hello says what you are to the others: useOnline.js reads it again)
     if (e.type === 'event' && e.id === 'standing') window.dispatchEvent(new Event('tp:standing'));
     // (a portal open ahead: its jump's code fetched now, so flying in doesn't wait on it)
@@ -519,6 +526,7 @@ export default function Universe({ ask = false }) {
       stopTour();
     }
     if (e.type === 'map') toMapNow.current();
+    else if (e.type === 'menu') padMenuNow.current(e.what);
     else if (e.type === 'crossing') {
       // into a Rick portal (the gun's, or a sector's): his portal jump over
       // the map from the goo filling the view, and the ship out the far side
@@ -818,6 +826,7 @@ export default function Universe({ ask = false }) {
           onSell={sellPart}
           onShip={pickShip}
           onFly={fromMenu((id) => travel(id, drive))}
+          onAid={(good) => map.current.useAid?.(good) ?? null}
           mapKey
           paused={!online.on}
           online={online}

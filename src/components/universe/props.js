@@ -36,6 +36,7 @@ function gemGeometry() {
 // painted.
 export function glowingGems(colours, size) {
   const geo = gemGeometry().scale(size, size, size);
+  // faceted: a cut gem, each facet its own glint
   const mat = new THREE.MeshStandardMaterial({ color: '#8c8c8c', metalness: 0.4, roughness: 0.1, flatShading: true, emissive: '#ffffff', emissiveIntensity: 0.7 });
   mat.onBeforeCompile = (shader) => {
     // (the fragment shader knows an instance's colour as USE_COLOR's vColor)

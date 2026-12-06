@@ -115,6 +115,12 @@ const helmet = (white, visor = '#0a0a0c', { band = null, brow = white } = {}) =>
 const BASALT = '#242020';
 const LAVA = '#ff6a1c';
 
+// A lava fall's curtain, down its middle: [y, z] at `v` of the way from its
+// lip (0) to its foot (1): out over the lip by `bend`, then down, `lean`
+// metres further out by the foot (the butte it pours off is a slope, not a
+// wall: a sheer curtain falls inside the rock and only its lip shows).
+export const fallAt = (v, { h = 16, bend = 0.9, lean = 0 } = {}) => [-v * h, sin(Math.min(1, v * 2.2) * PI * 0.5) * bend * 3 - v * 1.2 + v * lean];
+
 export const PROPS = {
   // Darth Vader: black armour, the helmet and its mask, the chest box, the
   // cape (and, if he means it, his lightsaber lit)
@@ -328,8 +334,9 @@ export const PROPS = {
 
   // a lava fall: a curtain of molten rock pouring over a lip and down into
   // the lava below, flowing (its streaks run down), steam at its foot.
-  // Stands on its lip at y = 0, falling `h` metres toward −z… well, down.
-  lavafall(k, { w = 22, h = 16, bend = 0.9 } = {}) {
+  // Stands on its lip at y = 0, falling `h` metres toward −z… well, down;
+  // `lean` metres out by its foot, down a face that isn't sheer (fallAt).
+  lavafall(k, { w = 22, h = 16, bend = 0.9, lean = 0 } = {}) {
     const tex = k.own(
       canvasTexture(128, (c, n) => {
         const g = c.createLinearGradient(0, 0, n, 0);
@@ -353,13 +360,13 @@ export const PROPS = {
     const pos = g.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const v = (h / 2 - pos.getY(i)) / h; // 0 at the lip … 1 at the foot
-      pos.setXYZ(i, pos.getX(i) * (1 + v * 0.15), -v * h, sin(Math.min(1, v * 2.2) * PI * 0.5) * bend * 3 - v * 1.2);
+      pos.setXYZ(i, pos.getX(i) * (1 + v * 0.15), ...fallAt(v, { h, bend, lean }));
     }
     g.computeVertexNormals();
     const sheet = new THREE.Mesh(k.own(g), mat);
     const object = new THREE.Group();
     object.add(sheet);
-    object.add(k.build([part(box(w + 4, 1.6, 3), { at: [0, -1.4, -1.2], color: '#1e1a18', to: 'stone' }), part(new THREE.BoxGeometry(w * 1.1, 0.3, 4), { at: [0, -h + 0.2, 2.5], color: hot('#ffa040', 2.6), to: 'glow' })], { name: 'lavafall-lip', shadows: false }));
+    object.add(k.build([part(box(w + 4, 1.6, 3), { at: [0, -1.4, -1.2], color: '#1e1a18', to: 'stone' }), part(new THREE.BoxGeometry(w * 1.1, 0.3, 4), { at: [0, -h + 0.2, 2.5 + lean], color: hot('#ffa040', 2.6), to: 'glow' })], { name: 'lavafall-lip', shadows: false }));
     return {
       object,
       update(t) {

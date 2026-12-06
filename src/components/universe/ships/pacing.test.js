@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { DANGER_PAY } from '../economy';
 import { areaOf } from '../market/areas';
-import { PLAY, perMinute, targets } from './pacing';
+import { PLAY, combatWithAids, perMinute, targets, worksRun } from './pacing';
+import { SYSTEMS, coreStats } from './profiles';
 
 // the spec's targets, and a fifth either way (a change that moves one more fails here)
 const NEAR = (got, want) => [got / want, 0.8, 1.2];
@@ -38,6 +39,25 @@ describe('the pace of the ships’ tiers', () => {
     for (const [what, [k, lo, hi]] of Object.entries(checks)) {
       expect(k, `${what}: ${k.toFixed(2)} of its target`).toBeGreaterThanOrEqual(lo);
       expect(k, `${what}: ${k.toFixed(2)} of its target`).toBeLessThanOrEqual(hi);
+    }
+  });
+
+  it('never lets the works’ parts trade beat the best of the other trades', () => {
+    for (let t = 1; t <= 5; t++) {
+      const hold = coreStats('neutral', Object.fromEntries(SYSTEMS.map((s) => [s, t]))).hold;
+      const works = worksRun(hold, t);
+      expect(works, `Mk ${t}`).toBeGreaterThan(0);
+      expect(works, `Mk ${t}`).toBeLessThan(perMinute(t).trade);
+    }
+  });
+
+  it('never lets a fight with its aids beat the best of trade and exploring, nor break the three times', () => {
+    for (let t = 1; t <= 5; t++) {
+      const { explore, trade } = perMinute(t);
+      const fight = combatWithAids(t);
+      expect(fight, `Mk ${t}`).toBeLessThan(Math.max(trade, explore));
+      const all = [fight, explore, trade];
+      expect(Math.max(...all) / Math.min(...all), `Mk ${t}`).toBeLessThanOrEqual(3);
     }
   });
 });

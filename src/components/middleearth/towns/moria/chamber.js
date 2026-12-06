@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { clamp01, fbm, makeCanvas, makeNoise, mix, paintPixels, smooth } from '../../../../lib/paint';
+import { rounded } from '../../../../lib/three/grain';
 import { B, ball, cyl, lathe, parts, rng, roundBox, tf, tube } from '../../shire/build';
 import { bandBox, octBand, octLoft } from './halls';
 import { chunkGeo, cutRunes, dwarfDoor, ext, frameGeo, lump, noise3, rod, shapeOf, sweep3, TAU, tint, V3 } from './helpers';
@@ -442,7 +443,7 @@ export function chamber(K) {
     lk.add(mats.oldWood, leafGeo, { uv: 0.9 });
     for (const y of [0.5, 1.6, 2.7]) lk.add(mats.rustIron, B(DA - 0.1, 0.12, 0.03), { p: [-s * DA * 0.5, y, -0.215] });
     for (const y of [0.5, 1.6, 2.7]) {
-      for (let k = 0; k < 4; k++) lk.add(mats.rustIron, new THREE.OctahedronGeometry(0.03, 0), { p: [-s * (0.2 + k * 0.32), y, -0.235] });
+      for (let k = 0; k < 4; k++) lk.add(mats.rustIron, rounded(new THREE.OctahedronGeometry(0.03, 1)), { p: [-s * (0.2 + k * 0.32), y, -0.235] });
     }
     lk.build(leaf);
     return { leaf, s };

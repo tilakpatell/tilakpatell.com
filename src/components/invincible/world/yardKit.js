@@ -19,6 +19,7 @@
 
 import * as THREE from 'three';
 import { createPool, loadKit } from '../../../lib/three/kit';
+import { grain, lumpy } from '../../../lib/three/grain';
 import { WATER_Y } from './map';
 import { planYards, yardTilesNear } from './yards';
 
@@ -77,10 +78,11 @@ export function createYardKit(world, { tier = 'mid', small = false, fleet = null
   // ── the far trees: the city's trunk and crown, a mesh a square kilometre ──
   const trees = plan.trees.filter((t) => !small || t.pick * 7.31 - Math.floor(t.pick * 7.31) < (T.keep ?? 0.6));
   const bark = new THREE.MeshStandardMaterial({ color: 0x4a3626, roughness: 0.9 });
-  const leaf = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, flatShading: true });
+  const leaf = grain(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 }), 'leaf', { repeat: 2, tier });
   // (three-sided: under a crown seen from past the kit trees' reach, a trunk is a stroke; a quarter fewer triangles over thousands)
   const trunkGeo = new THREE.CylinderGeometry(0.22, 0.32, 1, 3, 1, true).translate(0, 0.5, 0);
-  const crownGeo = new THREE.IcosahedronGeometry(1, 0);
+  // (a soft lump of leaves; on a small screen as few faces as the twenty-faced ball it was)
+  const crownGeo = lumpy(1, { detail: small ? 0 : 1, seed: 5, amount: 0.18 });
   own.push(bark, leaf, trunkGeo, crownGeo);
   const greens = GREENS.map((c) => new THREE.Color(c));
   const far = new Map(); // km square → { trunk, crown, list }

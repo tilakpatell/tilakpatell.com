@@ -24,6 +24,7 @@ import Panels from './Panels';
 import { Exit, titleMode } from '../../../runtime/hud';
 import './world.css';
 import LoadingVeil from '../../worlds/LoadingVeil';
+import { WorldMenu, useWorldMenu } from '../../universe/shared/menu';
 import { useStage, useStageFrame } from '../../avengers/shared/runtime';
 import city from './module';
 import Cards from './Cards';
@@ -270,6 +271,8 @@ function World({ gl, setGl, thinkMark }) {
   }, [box]);
 
   const live = stage.status === 'on' && inView;
+  // the menu every world has (universe/menu/WorldMenu.jsx: your crew, your cargo, the ways on): Esc's last stop
+  const menu = useWorldMenu({ enabled: live });
   const cycleTime = useCallback(() => setTimeName((t) => TIMES[(TIMES.indexOf(t) + 1) % TIMES.length]), []);
   const startSound = useCallback(() => {
     audioContext();
@@ -686,8 +689,8 @@ function World({ gl, setGl, thinkMark }) {
   // the keys (./input.js)
   useEffect(() => {
     if (!live) return undefined;
-    return bindKeys(sim.current, { act, cycleTime, startSound, release, abandon, openCard, closeCard, take, cardRef, leave, turnView });
-  }, [live, act, cycleTime, startSound, release, abandon, openCard, closeCard, take, leave, turnView]);
+    return bindKeys(sim.current, { act, cycleTime, startSound, release, abandon, openCard, closeCard, take, cardRef, leave, turnView, menu: menu.escape });
+  }, [live, act, cycleTime, startSound, release, abandon, openCard, closeCard, take, leave, turnView, menu.escape]);
   // scrolled away (Think, Mark! is under it), and would leave it rushing.
   useEffect(() => {
     const hush = () => wind.current?.hush(!live || document.hidden);
@@ -1075,7 +1078,8 @@ function World({ gl, setGl, thinkMark }) {
       <Panels strip={panels} />
       <MissionCard card={mcard} story={sim.current.story} onClose={closeCard} onAgain={() => startMission(mcard?.id)} onStart={startMission} onAbandon={abandon} />
 
-      <InvHud hud={hud} mapRef={mapRef} time={time} heroId={heroId} heroes={heroes} pickHero={pickHero} power={Boolean(sim.current.hero.power)} cycleTime={cycleTime} first={first} turnView={turnView} chip={chip} trav={trav} found={found} cards={CARDS.length} near={near} act={act} toast={toast} radio={radio} take={take} touch={touch} onStick={onStick} startSound={startSound} hold={hold} />
+      <InvHud hud={hud} mapRef={mapRef} time={time} heroId={heroId} heroes={heroes} pickHero={pickHero} power={Boolean(sim.current.hero.power)} cycleTime={cycleTime} first={first} turnView={turnView} chip={chip} trav={trav} found={found} cards={CARDS.length} near={near} act={act} toast={toast} radio={radio} take={take} touch={touch} onStick={onStick} startSound={startSound} hold={hold} menu={menu} />
+      <WorldMenu menu={menu} title="Invincible" sub={zone === 'hall' ? 'The Guardians’ hall' : zone === 'space' ? 'Over the Earth' : 'Over the city'} where="invincible" chip={false} />
       {zone === 'hall' && <Exit className="iw-exit" label="Leave the hall" onLeave={leave} touch={touch} />}
       {shutter && <div className="iw-shutter" key={shutter} aria-hidden="true" onAnimationEnd={() => setShutter(null)} />}
 

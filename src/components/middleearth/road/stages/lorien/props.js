@@ -73,7 +73,7 @@ export function buildProps({ K, road, heightAt, tier = 'high' }) {
   group.add(wood);
 
   // the stairs up and down: treads on two stringers, posts to the ground, a handrail
-  const woodMat = wearParts(road.material({ vertexColors: true, flatShading: true }), { tier });
+  const woodMat = wearParts(road.material({ vertexColors: true }), { tier });
   const geos = [];
   const flight = (z0, z1, y0, y1) => {
     const run = z1 - z0;

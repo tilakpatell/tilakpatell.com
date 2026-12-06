@@ -110,7 +110,7 @@ function useSaid(who, text) {
 // (`leaveLabel`: what the hangar's way out says; the page knows where it goes)
 // (`frozen`: the page's Hangar is open over it; `onHangar(tab?)` opens it, and
 // then C and the chip that was the Wardrobe's are the Hangar's)
-export default function CitadelWorld({ onLeave, leaveLabel = 'Back to C-137', frozen = false, onHangar = null }) {
+export default function CitadelWorld({ onLeave, leaveLabel = 'Back to C-137', frozen = false, onHangar = null, menu = null }) {
   const three = use3D();
   const [done, setDone] = useState(() => {
     const d = local.get(DONE, []);
@@ -165,7 +165,7 @@ export default function CitadelWorld({ onLeave, leaveLabel = 'Back to C-137', fr
   return (
     <section className="shire-world citadel-world" aria-labelledby="citadel-title" data-mode={world ? '3d' : 'cards'}>
       <RmEarnNote note={earned} />
-      {world ? <World prog={prog} done={done} complete={complete} gl={gl} setGl={setGl} onLeave={onLeave} leaveLabel={leaveLabel} frozen={frozen} onHangar={onHangar} news={news} heardNews={heardNews} /> : <Cards prog={prog} three={three} gl={gl} retry={() => setGl('loading')} />}
+      {world ? <World prog={prog} done={done} complete={complete} gl={gl} setGl={setGl} onLeave={onLeave} leaveLabel={leaveLabel} frozen={frozen} onHangar={onHangar} menu={menu} news={news} heardNews={heardNews} /> : <Cards prog={prog} three={three} gl={gl} retry={() => setGl('loading')} />}
     </section>
   );
 }
@@ -173,7 +173,7 @@ export default function CitadelWorld({ onLeave, leaveLabel = 'Back to C-137', fr
 // others online on the concourse (middleearth/towns/useTravellers), as Ricks from other dimensions
 const ROOM = { bound: 160, motion: true };
 
-function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, onHangar, news, heardNews }) {
+function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, onHangar, menu, news, heardNews }) {
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)');
   const trav = useTravellers('citadel', gl === 'on', ROOM);
   const [box, inView] = useInView({ rootMargin: '0px', threshold: 0.3 });
@@ -196,6 +196,11 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
   const [toast, setToast] = useState(null);
   const [bubble, setBubble] = useState(null);
   const [list, setList] = useState(false);
+  // (for the keys' listener, which isn't made again for them: the list up, and the page's menu, every world's)
+  const listNow = useRef(false);
+  listNow.current = list;
+  const menuRef = useRef(null);
+  menuRef.current = menu?.escape ?? null;
   // the emote wheel, as it's shown: open, and the slice pointed at
   const [wheel, setWheel] = useState({ open: false, hover: null });
   const wheelKey = useRef('');
@@ -733,6 +738,10 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
           e.preventDefault();
           s.keys.clear();
           setWardrobe(true);
+        } else if (k === 'Escape') {
+          // (the list first; then, with no episode's card up, the menu every world has: universe/shared/menu.js)
+          if (listNow.current) setList(false);
+          else if (cardRef.current == null) menuRef.current?.(e);
         }
         return;
       }
@@ -1165,6 +1174,11 @@ function World({ prog, done, complete, gl, setGl, onLeave, leaveLabel, frozen, o
             ) : (
               <button type="button" className="shire-chip" onClick={() => setWardrobe(true)} aria-haspopup="dialog">
                 Wardrobe {!touch && <kbd>C</kbd>}
+              </button>
+            )}
+            {menu && (
+              <button type="button" className="shire-chip" onClick={() => menu.openMenu()} aria-haspopup="dialog" aria-keyshortcuts="Escape" aria-label="Menu: your crew, your cargo and more">
+                Menu {!touch && <kbd>Esc</kbd>}
               </button>
             )}
             <button type="button" className="shire-chip citadel-emote-chip" onPointerDown={emoteDown} onPointerUp={emoteUp} onClick={(e) => e.detail === 0 && pickEmote(sim.current.wheel.choose(sim.current.wheel.last))} aria-haspopup="menu" aria-expanded={wheel.open} title={touch ? 'Tap to emote again; hold for the wheel' : 'Tap B to emote again; hold it for the wheel'}>

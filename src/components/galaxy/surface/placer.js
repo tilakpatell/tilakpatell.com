@@ -49,7 +49,9 @@
 //   spec: { kind, at: [x, z], yaw, pitch, roll (radians: a walker on its
 //   side), scale, y (over the ground), sink (into it), abs (y is the height
 //   itself, not over the ground), solid (false: walk through it; or { r } /
-//   { box: [hw, hd] } in place of its own), model (false: its build, even
+//   { box: [hw, hd] } in place of its own; or a list of placerParts.js's
+//   solids in its own frame, in metres as it stands: a ring of stones, a
+//   compound's houses round its yard), model (false: its build, even
 //   where there's a model; 'kit:<pack>/<Name>': that kit model, its build
 //   if it won't load), opts (for a built one), zone (it's a room's),
 //   url (a model from elsewhere on the site, in place of the kind's: the
@@ -73,7 +75,7 @@ import { nearInstances, splitNear, zoneVisibility } from './near';
 import { seatY } from './seat';
 import { sizeFor } from '../../universe/landings/sizing';
 import { dropTransmission } from '../../../lib/three/glass';
-import { addLowLevel, addSolid, applyBuilt, clusterSpecs, copyInstances, kitFootprint, lodDistance, partsOf, radiusOf, unfogged, withLod } from './placerParts';
+import { addLowLevel, addSolid, applyBuilt, clusterSpecs, copyInstances, kitFootprint, lodDistance, partsOf, radiusOf, trunkOf, unfogged, withLod } from './placerParts';
 
 export { addLowLevel, applyBuilt, clusterSpecs, lodDistance, withLod };
 
@@ -386,8 +388,12 @@ export function createPlacer({ parent, kit, world, warm = (o) => Promise.resolve
   const footprint = (o, spec, at) => {
     if (spec.solid === false) return;
     const yaw = spec.yaw ?? 0;
+    if (Array.isArray(spec.solid)) return spec.solid.forEach((s) => addSolid(world, s, at, yaw, 1, null));
     if (spec.solid?.r) return world.solids.circle(at[0], at[2], spec.solid.r);
     if (spec.solid?.box) return addSolid(world, { box: [0, 0, ...spec.solid.box] }, at, yaw, 1, null);
+    // (a tree by its trunk, where its catalogue row says one: placerParts.js's trunkOf)
+    const trunk = trunkOf(models[spec.kind], spec.scale ?? 1);
+    if (trunk) return world.solids.circle(at[0], at[2], trunk);
     // (its box in its own frame: turned back square for the measuring)
     o.rotation.y = 0;
     o.updateMatrixWorld(true);

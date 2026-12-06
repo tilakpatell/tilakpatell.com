@@ -35,26 +35,31 @@
 // It writes the cluster's height (--hud-cluster-h: thumbs.js's clusterHeight) on the map and its page, and the
 // thumbs' size (--thumbs-h, --thumbs-w) on the page, for what sits over them.
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import Arms from '../Arms.jsx';
 import Cluster from '../Cluster.jsx';
 import Vitals from '../Vitals.jsx';
 import HeldButton from './HeldButton.jsx';
 import { clusterHeight } from './thumbs.js';
 import { pokeHud } from './flightHud.js';
+import { PAD_CAPS, onPadInUse, padInUse } from '../../../lib/padInUse';
 import './flight.css'; // (its looks, under :where(.universe-hud): the map tints them)
 import './quiet.css'; // (the quiet HUD's: `quiet`)
 
 // the keys that start a fight's worth of HUD (presence.js): fire, the guns, the powers, the targets
 const FIGHT_KEYS = new Set(['f', 'r', '1', '2', '3', 'g', 'x', 't', 'q']);
-// (a touch screen's quiet: the view and the portal gun's buttons go this long after the last touch, and a touch brings them back)
+// (a touch screen's quiet: on foot the Switch button stays visible this long after a touch)
 const AWAKE_MS = 4000;
 const typingIn = (el) => el instanceof HTMLElement && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 
 // the jump's mark at the strip's end (the quiet HUD's, a keyboard's): J and a
 // lightspeed glyph, dim with nowhere to go, lit and named with a star on the
 // nose or a course plotted, and a press jumps as J does
+// (a controller flying the ship: its buttons named, not the keys; lib/padInUse.js)
+const usePad = () => useSyncExternalStore(onPadInUse, padInUse, padInUse);
+
 function JumpMark({ jump }) {
+  const pad = usePad();
   return (
     <button
       type="button"
@@ -68,7 +73,7 @@ function JumpMark({ jump }) {
       aria-keyshortcuts="J"
     >
       <kbd className="hud-cap" aria-hidden="true">
-        J
+        {pad ? PAD_CAPS.jump : 'J'}
       </kbd>
       <svg className="fc-jump-glyph" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
         <path d="M3 12h7M5 7.5l6 2.5M5 16.5l6-2.5M13 12h8M17.5 8l3.5 4-3.5 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -81,10 +86,11 @@ function JumpMark({ jump }) {
 // the way home's mark, after the jump's (the quiet HUD's, a keyboard's): U, a ring with the way into it, and its name.
 // Always lit: wherever it's drawn there is a way home
 function HomeMark({ home }) {
+  const pad = usePad();
   return (
     <button type="button" className="fc-jump fc-home" data-on="" style={home.accent ? { '--star': home.accent } : undefined} onClick={home.onPress} aria-label={home.label} title={home.label} aria-keyshortcuts="U">
       <kbd className="hud-cap" aria-hidden="true">
-        U
+        {pad ? PAD_CAPS.home : 'U'}
       </kbd>
       {HOME_GLYPH}
       <span className="fc-jump-name">{home.name}</span>
@@ -147,7 +153,8 @@ const climbIcon = (way) => (
 const pressed = (fn) => (e) => (e.preventDefault(), fn());
 const noMenu = (e) => e.preventDefault();
 
-export default function FlightHud({ hudRef = null, crosshair = null, flying = true, foot = false, quiet = false, className = '', vitalsIcon = null, speedIcon = null, armsKeys = false, powers = null, row = null, over = null, overlay = null, after = null, stickRef = null, jump = null, home = null, controls = null, thumbs = null, onThumbsFit = null }) {
+export default function FlightHud({ hudRef = null, crosshair = null, flying = true, foot = false, quiet = false, className = '', vitalsIcon = null, speedIcon = null, radarTools = null, armsKeys = false, powers = null, row = null, over = null, overlay = null, after = null, stickRef = null, jump = null, home = null, controls = null, thumbs = null, onThumbsFit = null }) {
+  const pad = usePad();
   const clusterEl = useRef(null);
   const thumbsEl = useRef(null);
   const fitted = useRef(onThumbsFit);
@@ -166,7 +173,7 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
   // a touch screen's quiet: the thumbs awake (data-awake) for a while after each touch, quiet.css's
   useEffect(() => {
     const deck = thumbsEl.current;
-    if (!quiet || !flying || !deck) return undefined;
+    if (!quiet || !flying || !foot || !deck) return undefined;
     let t = 0;
     const wake = () => {
       clearTimeout(t);
@@ -179,7 +186,7 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
       clearTimeout(t);
       window.removeEventListener('pointerdown', wake);
     };
-  }, [quiet, flying, touchy]);
+  }, [quiet, flying, foot, touchy]);
   // (and the touch buttons' Fire and Weapon, the same)
   const poked = (fn) => (quiet && fn ? (x) => (pokeHud(hudRef?.current ?? null), fn(x)) : fn);
   const fire = poked(controls?.fire);
@@ -242,7 +249,12 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
             <span className="universe-alt-mark" />
           </div>
           <Cluster rootRef={clusterEl} className={`fc ${quiet ? 'fc-quiet' : ''} ${foot ? 'fc-foot' : ''} ${className}`.replace(/\s+/g, ' ').trim()} label={foot ? 'On foot' : 'Flight'} over={over}>
-            {!foot && <canvas className="fc-radar" width="264" height="264" aria-hidden="true" />}
+            {!foot && (radarTools ? (
+              <div className="fc-radar-place">
+                <canvas className="fc-radar" width="264" height="264" aria-hidden="true" />
+                {radarTools}
+              </div>
+            ) : <canvas className="fc-radar fc-radar-place" width="264" height="264" aria-hidden="true" />)}
             <Vitals className="fc-ship" label={foot ? 'Health' : 'Shields'} icon={vitalsIcon}>
               {!foot && (
                 <>
@@ -270,14 +282,14 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
                 <span className="hud-line">
                   <b className="fc-target-dist" />
                   <span className="hud-keys">
-                    <kbd className="hud-cap">T</kbd> next <kbd className="hud-cap">Q</kbd> back
+                    <kbd className="hud-cap">{pad ? PAD_CAPS.nextTarget : 'T'}</kbd> next <kbd className="hud-cap">{pad ? PAD_CAPS.prevTarget : 'Q'}</kbd> back
                   </span>
                 </span>
                 <span className="hud-bar fc-target-hp">
                   <span />
                 </span>
                 <span className="fc-none">
-                  No target · <kbd className="hud-cap">T</kbd>
+                  No target · <kbd className="hud-cap">{pad ? PAD_CAPS.nextTarget : 'T'}</kbd>
                 </span>
               </div>
             )}
@@ -310,7 +322,7 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
           {jump && (
             <button type="button" className={`${jump.className}${quiet ? ' fc-jump-touch' : ''}`} data-course={jump.course ? '' : undefined} style={jump.accent ? { '--star': jump.accent } : undefined} onClick={jump.onPress}>
               <kbd className="hud-cap" aria-hidden="true">
-                J
+                {pad ? PAD_CAPS.jump : 'J'}
               </kbd>
               <span className="universe-jump-label">{jump.label ?? `Jump to ${jump.name}`}</span>
             </button>
@@ -337,9 +349,11 @@ export default function FlightHud({ hudRef = null, crosshair = null, flying = tr
                   </HeldButton>
                 )}
               </div>
-              <button type="button" className="universe-view" onPointerDown={pressed(controls.view)} onContextMenu={noMenu}>
-                {foot ? 'Switch' : 'View'}
-              </button>
+              {(foot || !quiet) && (
+                <button type="button" className="universe-view" onPointerDown={pressed(controls.view)} onContextMenu={noMenu}>
+                  {foot ? 'Switch' : 'View'}
+                </button>
+              )}
               {weapon && (
                 <button type="button" className="universe-weapon" onPointerDown={pressed(weapon)} onContextMenu={noMenu}>
                   Weapon

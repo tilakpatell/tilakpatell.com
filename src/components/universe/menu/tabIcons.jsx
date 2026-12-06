@@ -65,6 +65,14 @@ export const TAB_ICONS = {
       <rect x="13" y="13" width="7" height="7" rx="1.5" />
     </>,
   ),
+  // (your crew: a figure, and a hanger for what they wear)
+  crew: drawn(
+    <>
+      <circle cx="12" cy="6.5" r="3" />
+      <path d="M6 20.5c0-3.6 2.7-6.3 6-6.3s6 2.7 6 6.3" />
+      <path d="M12 14.2v2.2" />
+    </>,
+  ),
   // (a world: its globe, its equator and a meridian)
   world: drawn(
     <>

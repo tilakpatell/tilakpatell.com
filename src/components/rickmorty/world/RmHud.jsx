@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import RmEarnNote from '../RmEarnNote';
 import { PowerBar } from '../../universe/shared/powerBar';
 import { Link as RouterLink } from 'react-router-dom';
-import { RiArrowDownLine, RiArrowLeftLine, RiArrowUpLine, RiCheckLine, RiCloseLine, RiCrosshair2Line, RiEmotionLaughLine, RiEyeLine, RiGroupLine, RiHeart3Line, RiHome4Line, RiListCheck2, RiFlashlightLine, RiLiveLine, RiPlantLine, RiSafe2Line, RiSearchEyeLine, RiSettings3Line, RiShieldLine, RiShirtLine, RiTimerLine, RiToolsLine, RiTyphoonLine, RiVipCrownLine, RiVipDiamondLine } from 'react-icons/ri';
+import { RiArrowDownLine, RiArrowLeftLine, RiArrowUpLine, RiCheckLine, RiCloseLine, RiCrosshair2Line, RiEmotionLaughLine, RiEyeLine, RiGroupLine, RiHeart3Line, RiHome4Line, RiListCheck2, RiMenuLine, RiFlashlightLine, RiLiveLine, RiPlantLine, RiSafe2Line, RiSearchEyeLine, RiSettings3Line, RiShieldLine, RiShirtLine, RiTimerLine, RiToolsLine, RiTyphoonLine, RiVipCrownLine, RiVipDiamondLine } from 'react-icons/ri';
 import { EMOTES, wheelAngle } from '../../../lib/emote';
 import { local } from '../../../lib/hooks';
 import { SEAT_WORDS, VIEW_WORDS, isFirst } from '../../../lib/viewMode';
@@ -116,6 +116,7 @@ export default function RmHud({
   closeList,
   earned = null,
   onHangar = null,
+  onMenu = null,
   clusterRef = null,
   chargeRef = null,
   chargeLine = null,
@@ -293,6 +294,14 @@ export default function RmHud({
               <RiShirtLine aria-hidden="true" />
               <span>Wardrobe</span>
               {!touch && <kbd>C</kbd>}
+            </button>
+          )}
+          {/* the menu every world has (universe/shared/menu.js): the crew, the cargo, the ways on */}
+          {onMenu && (
+            <button type="button" className="rm-chip" onClick={onMenu} aria-haspopup="dialog" aria-keyshortcuts="Escape" aria-label="Menu: your crew, your cargo and more">
+              <RiMenuLine aria-hidden="true" />
+              <span>Menu</span>
+              {!touch && <kbd>Esc</kbd>}
             </button>
           )}
           {/* the view (V): it says the one it's in, and a press goes to the other; a fight's is its own */}

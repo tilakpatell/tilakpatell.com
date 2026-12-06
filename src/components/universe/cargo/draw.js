@@ -1,9 +1,9 @@
-// Loose cargo drawn (drift.js's pieces): a chunk of ore, a shard of ice, a
-// canister with a lit band (two materials, so two draws), a rare's crystal, each kind one InstancedMesh of
-// at most DRIFT.max, and a glint for every piece, so a spill reads from a
-// distance where a chunk the size of a fifth of the ship is under a pixel.
-// A piece drawn in by the tractor glints brighter, a faint beam from the ship
-// to it (one line draw for all of them). Nothing is drawn, and no
+// Loose cargo drawn (drift.js's pieces): a chunk of ore, a lump of ice, a
+// canister with a lit band (two materials, so two draws), a rare's crystals, each kind one InstancedMesh of
+// at most DRIFT.max (their shapes and materials are pieces.js's), and a glint for every piece, so a spill
+// reads from a distance where a chunk the size of a fifth of the ship is under a pixel; close in, where
+// the piece itself shows, its glint fades. A piece drawn in by the tractor glints brighter, a stream of
+// motes running from it to the ship (one draw for all of them). Nothing is drawn, and no
 // draw is made, while nothing is loose: each mesh is hidden at a count of 0.
 // Made once, warmed once (the scene's prepare), written each frame there are
 // pieces.
@@ -19,17 +19,20 @@
 //   ship: { x, y, z } or null (the beams start there)
 
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { grained, rock, rockMaterial, stone } from '../../../lib/three/rock';
+import { grained, rockMaterial, stone } from '../../../lib/three/rock';
 import { hot } from '../../../lib/three/canvasTexture';
 import { PALETTE } from '../palette';
 import { DRIFT } from './drift';
+import { KINDS, geometryOf, materialOf } from './pieces';
+import { upgrade } from '../meshyProps';
 
-const KINDS = ['ore', 'ice', 'can', 'rare'];
 // (the glints: just over the bloom's 1.7, so a spill twinkles without flaring; a drawn-in piece hotter)
 const GLINT = { ore: hot(PALETTE.sun.hex, 1.9), ice: hot(PALETTE.engine.hex, 2), can: hot(PALETTE.sun.hex, 2.1), rare: hot(PALETTE.nebula.hex, 3.2) };
 const HELD = 1.5;
-const BEAM = hot(PALETTE.engine.hex, 0.9);
+const BEAM = hot(PALETTE.engine.hex, 1.6);
+const MOTES = 6; // (a drawn-in piece's stream: this many motes between it and the ship)
+// (a glint is a speck for a piece too small to see; where the piece shows, from about this close, it fades)
+const NEAR = [1.2, 5];
 
 // a soft round dot for the glints (a point is a square without one): 32 px, made once
 function dot() {
@@ -48,26 +51,6 @@ function dot() {
   return t;
 }
 
-function geometryOf(kind) {
-  if (kind === 'ore') return rock(11);
-  if (kind === 'ice') return rock(23).scale(0.7, 1.4, 0.7);
-  if (kind === 'rare') return new THREE.OctahedronGeometry(1, 0).scale(0.7, 1.3, 0.7);
-  // a canister: a drum, and a band round its middle drawn by a second material that glows
-  const drum = new THREE.CylinderGeometry(0.62, 0.62, 1.6, 10, 1);
-  const band = new THREE.CylinderGeometry(0.66, 0.66, 0.42, 10, 1, true);
-  return mergeGeometries([drum.toNonIndexed(), band.toNonIndexed()], true);
-}
-
-function materialOf(kind) {
-  if (kind === 'ore') return new THREE.MeshStandardMaterial({ color: PALETTE.grey.hex, roughness: 0.9, metalness: 0.15, flatShading: true, emissive: hot(PALETTE.sun.hex, 0.06) });
-  if (kind === 'ice') return new THREE.MeshStandardMaterial({ color: '#cfe3ee', roughness: 0.25, metalness: 0, flatShading: true, emissive: hot(PALETTE.engine.hex, 0.12) });
-  if (kind === 'rare') return new THREE.MeshBasicMaterial({ color: hot(PALETTE.nebula.hex, 2.4), toneMapped: false });
-  return [
-    new THREE.MeshStandardMaterial({ color: PALETTE.bone.hex, roughness: 0.5, metalness: 0.6 }),
-    new THREE.MeshBasicMaterial({ color: hot(PALETTE.sun.hex, 1.9), toneMapped: false }),
-  ];
-}
-
 const m4 = new THREE.Matrix4();
 const q = new THREE.Quaternion();
 const p = new THREE.Vector3();
@@ -83,6 +66,8 @@ const BOX = 56; // (map units, at most: the box is the moon's radius and a fifth
 const DUST_TINT = new THREE.Color('#e3d6bf').multiplyScalar(1.8);
 const CHIP = '#ddd2bd'; // (fresh stone, under the weathered skin)
 const up = new THREE.Vector3(0, 1, 0);
+// each kind's model (../meshyProps.js)
+const PROP = { ore: 'ore', ice: 'ice', can: 'canister', rare: 'crystal' };
 
 export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
   const root = new THREE.Group();
@@ -90,13 +75,15 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
   group.add(root);
   const meshes = {};
   for (const kind of KINDS) {
-    const m = new THREE.InstancedMesh(geometryOf(kind), materialOf(kind), DRIFT.max);
+    const m = new THREE.InstancedMesh(geometryOf(kind), materialOf(kind, tier), DRIFT.max);
     m.name = `cargo-${kind}`;
     m.count = 0;
     m.visible = false;
     m.frustumCulled = false; // (the pieces move: its bounds would be stale)
     root.add(m);
     meshes[kind] = m;
+    // (from mid up, the piece Meshy made in its place, when it comes: ../meshyProps.js)
+    upgrade(m, PROP[kind], { tier, free: true });
   }
   const glintGeo = new THREE.BufferGeometry();
   const gPos = new Float32Array(DRIFT.max * 3);
@@ -108,21 +95,26 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
   glints.frustumCulled = false;
   glints.visible = false;
   root.add(glints);
-  // the tractor's beams: a line from the ship to each piece it's drawing in, brighter at the piece
+  // the tractor's beams: a stream of motes from each piece it's drawing in to the ship, running in
+  // (a line a pixel wide read as a wire, not a beam)
   const beamGeo = new THREE.BufferGeometry();
-  const bPos = new Float32Array(DRIFT.max * 6);
-  const bCol = new Float32Array(DRIFT.max * 6);
+  const bPos = new Float32Array(DRIFT.max * MOTES * 3);
+  const bCol = new Float32Array(DRIFT.max * MOTES * 3);
   beamGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3).setUsage(THREE.DynamicDrawUsage));
   beamGeo.setAttribute('color', new THREE.BufferAttribute(bCol, 3).setUsage(THREE.DynamicDrawUsage));
-  const beams = new THREE.LineSegments(beamGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  const beams = new THREE.Points(
+    beamGeo,
+    new THREE.PointsMaterial({ size: 5, map: glints.material.map, sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
+  );
   beams.name = 'cargo-beams';
   beams.frustumCulled = false;
   beams.visible = false;
   root.add(beams);
   // the chips: where a rock broke, its fresh rubble, pale (the stone under the weathered skin), a few
   // small stones lying on the face round where it broke, RUBBLE a break
-  const chips = new THREE.InstancedMesh(stone(5, { detail: 1 }), grained(rockMaterial({ tier })), CHIPS * RUBBLE);
+  const chips = new THREE.InstancedMesh(stone(5, { detail: 2, smooth: true }), grained(rockMaterial({ tier })), CHIPS * RUBBLE);
   chips.material.color.set(CHIP);
+  chips.material.flatShading = false; // (round stones, not facets: the low tier's rock is flat-lit)
   chips.name = 'cargo-chips';
   chips.count = 0;
   chips.visible = false;
@@ -189,7 +181,7 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
     if (!chipList.length) (chips.count = 1), (chips.visible = true);
     glintGeo.setDrawRange(0, 1);
     glints.visible = true;
-    beamGeo.setDrawRange(0, 2);
+    beamGeo.setDrawRange(0, 1);
     beams.visible = true;
     return Promise.resolve(prepare(root)).finally(() => {
       for (const m of Object.values(meshes)) if (!m.userData.live) (m.count = 0), (m.visible = false);
@@ -216,13 +208,20 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
         s.setScalar(pc.size * Math.max(0.05, fade));
         m.setMatrixAt(i, m4.compose(p.set(pc.at[0], pc.at[1], pc.at[2]), q, s));
         gPos.set(pc.at, n * 3);
-        col.copy(GLINT[pc.kind]).multiplyScalar(fade * (pc.held ? HELD : 1) * (0.75 + 0.25 * Math.sin(t * 5 + pc.id * 1.7)));
+        const away = ship ? Math.hypot(pc.at[0] - ship.x, pc.at[1] - ship.y, pc.at[2] - ship.z) : NEAR[1];
+        const far = Math.min(1, Math.max(0.12, (away - NEAR[0]) / (NEAR[1] - NEAR[0])));
+        col.copy(GLINT[pc.kind]).multiplyScalar(fade * far * (pc.held ? HELD : 1) * (0.75 + 0.25 * Math.sin(t * 5 + pc.id * 1.7)));
         gCol.set([col.r, col.g, col.b], n * 3);
         n++;
         if (pc.held && ship) {
-          bPos.set([ship.x, ship.y, ship.z, pc.at[0], pc.at[1], pc.at[2]], b * 6);
-          bCol.set([0, 0, 0, BEAM.r * fade, BEAM.g * fade, BEAM.b * fade], b * 6);
+          // (motes running from the piece in to the ship, brightest midway, gone at either end)
+          for (let j = 0; j < MOTES; j++) {
+            const u = (t * 1.6 + j / MOTES + pc.id * 0.37) % 1;
+            const k = Math.sin(u * Math.PI) * fade;
+            bPos.set([pc.at[0] + (ship.x - pc.at[0]) * u, pc.at[1] + (ship.y - pc.at[1]) * u, pc.at[2] + (ship.z - pc.at[2]) * u], b * 3);
+            bCol.set([BEAM.r * k, BEAM.g * k, BEAM.b * k], b * 3);
           b++;
+        }
         }
       }
       for (const k of KINDS) {
@@ -237,7 +236,7 @@ export function createDriftDraw(group, { prepare = null, tier = 'mid' } = {}) {
       glintGeo.setDrawRange(0, n);
       beams.userData.live = b > 0;
       beams.visible = b > 0;
-      beamGeo.setDrawRange(0, b * 2);
+      beamGeo.setDrawRange(0, b);
       if (b) {
         beamGeo.attributes.position.needsUpdate = true;
         beamGeo.attributes.color.needsUpdate = true;

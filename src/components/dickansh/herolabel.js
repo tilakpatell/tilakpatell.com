@@ -1,23 +1,30 @@
-// His title: King Bussycharit, on a gold-edged plate floating over his head
+// His title (./names.js's `king`, read as the plate is painted, after the
+// world has opened), on a gold-edged plate floating over his head
 // wherever he goes (the carpet, the dais), and a crown on the head itself,
 // set on his skeleton's top-of-the-head bone once ./herofigure.js has him
-// in, so it stays on through every walk and dance.
+// in, so it stays on through every walk and dance. It sits on his hair, not
+// the bone (the hair stands some 5 cm over it and is wider than a bare head):
+// the hair's top is measured from his skin as he stands, and the crown made
+// to go round it.
 //
 // crownHero(figure) → { label, crown, dispose }
 //   figure: ./herofigure.js's ({ group, ready })
+// hairOf(group, bone) → { at, r } | null: where on the hair a crown sits (in
+//   the figure's frame) and its radius
 // paintPlate(name, kicker) → a texture: the plate itself
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { paint } from './herokit';
+import { nameOf } from './names';
 
-export const TITLE = 'King Bussycharit';
 const KICKER = 'His Majesty · హీరో';
 const OVER = 2.32; // metres up from his feet: the plate's middle
 const PLATE = { w: 1024, h: 288 };
 const TELUGU = "'Noto Sans Telugu', 'Kohinoor Telugu', 'Telugu Sangam MN', 'Nirmala UI', Gautami, 'Lohit Telugu', sans-serif"; // (./signs.js's)
 
 // the plate: a crown, the kicker, the title in gold on maroon velvet
-export function paintPlate(name = TITLE, kicker = KICKER) {
+export function paintPlate(name = nameOf('king'), kicker = KICKER) {
   return paint(PLATE.w, PLATE.h, (g, w, h) => {
     const r = 54;
     const edge = (inset) => {
@@ -83,31 +90,81 @@ export function paintPlate(name = TITLE, kicker = KICKER) {
   });
 }
 
-// a crown a head wide: a band of gold, its points, a jewel on each, a ruby in front
-function makeCrown() {
+// a king's crown a head wide: a gold band set with jewels, a ring of points
+// edge to edge round its top with a pearl on each, a red velvet cap filling it
+// (over his hair), two gold arches crossing over the cap, an orb and a cross
+// on top; R its radius, its middle the band's
+function makeCrown(R = 0.105) {
   const crown = new THREE.Group();
   crown.name = 'crown';
-  const gold = new THREE.MeshStandardMaterial({ color: 0xf2c04a, metalness: 1, roughness: 0.28, emissive: 0x3a2400, emissiveIntensity: 0.6 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xf2c04a, metalness: 1, roughness: 0.26, emissive: 0x3a2400, emissiveIntensity: 0.6, side: THREE.DoubleSide });
   const ruby = new THREE.MeshStandardMaterial({ color: 0xe0115f, metalness: 0.2, roughness: 0.15, emissive: 0x500020, emissiveIntensity: 0.8 });
   const sapphire = new THREE.MeshStandardMaterial({ color: 0x2f8cff, metalness: 0.2, roughness: 0.15, emissive: 0x001a50, emissiveIntensity: 0.8 });
-  const R = 0.105;
-  crown.add(new THREE.Mesh(new THREE.CylinderGeometry(R, R * 0.95, 0.05, 32, 1, true), gold));
-  crown.add(new THREE.Mesh(new THREE.TorusGeometry(R, 0.008, 6, 40).rotateX(Math.PI / 2), gold));
-  const point = new THREE.ConeGeometry(0.022, 0.07, 4);
-  const jewel = new THREE.SphereGeometry(0.011, 10, 8);
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    const p = new THREE.Mesh(point, gold);
-    p.position.set(Math.sin(a) * R, 0.058, Math.cos(a) * R);
-    crown.add(p);
-    const j = new THREE.Mesh(jewel, i % 2 ? sapphire : ruby);
-    j.position.set(Math.sin(a) * (R + 0.004), 0.098, Math.cos(a) * (R + 0.004));
-    crown.add(j);
+  const pearl = new THREE.MeshStandardMaterial({ color: 0xfff6e6, metalness: 0.1, roughness: 0.3, emissive: 0x302820, emissiveIntensity: 0.5 });
+  const velvet = new THREE.MeshStandardMaterial({ color: 0x9a0d2a, roughness: 0.9, emissive: 0x2a0008, emissiveIntensity: 0.5 });
+  const BAND = 0.055;
+  // (each piece put in place, then all of one material made one mesh: five draws)
+  const parts = new Map();
+  const add = (geo, mat, x = 0, y = 0, z = 0) => {
+    const o = new THREE.Object3D();
+    o.position.set(x, y, z);
+    if (!parts.has(mat)) parts.set(mat, []);
+    parts.get(mat).push({ geo, o });
+    return o;
+  };
+  // the band, its two rims
+  add(new THREE.CylinderGeometry(R, R, BAND, 40, 1, true), gold);
+  const rim = new THREE.TorusGeometry(R, 0.007, 6, 48).rotateX(Math.PI / 2);
+  add(rim, gold, 0, -BAND / 2);
+  add(rim, gold, 0, BAND / 2);
+  // the points: flat, a side of an octagon wide, so they meet at their feet
+  const N = 8;
+  const half = R * Math.sin(Math.PI / N);
+  const tall = 0.065;
+  const shape = new THREE.Shape();
+  shape.moveTo(-half, 0);
+  shape.quadraticCurveTo(-half * 0.35, tall * 0.35, 0, tall);
+  shape.quadraticCurveTo(half * 0.35, tall * 0.35, half, 0);
+  shape.closePath();
+  const point = new THREE.ExtrudeGeometry(shape, { depth: 0.005, bevelEnabled: false }).translate(0, 0, -0.0025);
+  const bead = new THREE.SphereGeometry(0.009, 10, 8);
+  const stone = new THREE.SphereGeometry(0.012, 12, 10).scale(1, 1, 0.6);
+  const out = R * Math.cos(Math.PI / N);
+  for (let i = 0; i < N; i++) {
+    const t = (i / N) * Math.PI * 2;
+    const p = add(point, gold, Math.sin(t) * out, BAND / 2, Math.cos(t) * out);
+    p.rotation.y = t;
+    add(bead, pearl, Math.sin(t) * out, BAND / 2 + tall + 0.006, Math.cos(t) * out);
+    // a stone on the band under each point, and between them, rubies and sapphires by turns
+    const g = add(stone, i % 2 ? sapphire : ruby, Math.sin(t) * (R + 0.003), 0, Math.cos(t) * (R + 0.003));
+    g.rotation.y = t;
   }
-  const front = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 10), ruby);
-  front.position.set(0, 0.005, R + 0.006);
-  crown.add(front);
-  crown.traverse((o) => o.isMesh && (o.castShadow = true));
+  // the velvet cap over his hair, and the arches over it
+  const capH = R * 0.75;
+  add(new THREE.SphereGeometry(R * 0.97, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, capH / R, 1), velvet, 0, -BAND / 4);
+  const arch = new THREE.TorusGeometry(R * 0.985, 0.008, 6, 28, Math.PI).scale(1, (capH + 0.012) / R, 1);
+  add(arch, gold, 0, -BAND / 4);
+  add(arch, gold, 0, -BAND / 4).rotation.y = Math.PI / 2;
+  // the orb and the cross on top
+  const top = -BAND / 4 + capH + 0.012;
+  add(new THREE.SphereGeometry(0.016, 14, 10), gold, 0, top + 0.012);
+  add(new THREE.BoxGeometry(0.008, 0.04, 0.008), gold, 0, top + 0.044);
+  add(new THREE.BoxGeometry(0.026, 0.008, 0.008), gold, 0, top + 0.05);
+  // the ruby in front, bigger
+  add(new THREE.SphereGeometry(0.019, 14, 12).scale(1, 1.15, 0.6), ruby, 0, 0, R + 0.006);
+  for (const [mat, list] of parts) {
+    const geos = list.map(({ geo, o }) => {
+      o.updateMatrix();
+      const g = (geo.index ? geo.toNonIndexed() : geo.clone()).applyMatrix4(o.matrix);
+      for (const k of Object.keys(g.attributes)) if (!['position', 'normal'].includes(k)) g.deleteAttribute(k);
+      return g;
+    });
+    const mesh = new THREE.Mesh(mergeGeometries(geos), mat);
+    for (const g of geos) g.dispose();
+    mesh.castShadow = true;
+    crown.add(mesh);
+  }
+  for (const { geo } of [...parts.values()].flat()) geo.dispose();
   return crown;
 }
 
@@ -120,7 +177,7 @@ export function crownHero(figure) {
   label.renderOrder = 5;
   figure.group.add(label);
 
-  const crown = makeCrown();
+  let crown = makeCrown();
   let gone = false;
   // (painted again once the title's face is in, if it wasn't)
   Promise.all([document.fonts?.load('700 92px Cinzel'), document.fonts?.load(`600 34px ${TELUGU}`, 'హీరో')]).then(() => {
@@ -133,37 +190,79 @@ export function crownHero(figure) {
   }, () => {});
   figure.ready.then((ok) => {
     if (!ok || gone) return;
-    // on the top of his head, upright as he stands, a head's width whatever the rig's scale
     const top = figure.group.getObjectByName('head_end') ?? figure.group.getObjectByName('Head');
     if (!top) return;
     figure.group.updateMatrixWorld(true);
+    // sat on his hair, not the bone: the hair stands well above it and is a head and more wide
+    const hair = hairOf(figure.group, top);
+    if (hair) {
+      disposeCrown(crown);
+      crown = makeCrown(hair.r);
+    }
     const s = top.getWorldScale(new THREE.Vector3()).x || 1;
     const turn = top.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(figure.group.getWorldQuaternion(new THREE.Quaternion()));
     crown.quaternion.copy(turn);
     crown.scale.setScalar(1 / s);
-    crown.position.set(0, 0, 0);
     top.add(crown);
-    // (the hair stands a little above the bone: sat down onto it, tipped back a touch)
-    crown.position.copy(new THREE.Vector3(0, -0.02, -0.01).applyQuaternion(turn).divideScalar(s));
-    crown.rotateX(-0.12);
+    if (hair) crown.position.copy(top.worldToLocal(figure.group.localToWorld(hair.at.clone())));
+    else crown.position.copy(new THREE.Vector3(0, -0.02, -0.01).applyQuaternion(turn).divideScalar(s));
+    // (tipped back a touch, as a crown sits)
+    crown.rotateX(-0.08);
     // and the plate over the crown
-    label.position.y = Math.max(OVER, top.getWorldPosition(new THREE.Vector3()).y - figure.group.position.y + 0.42);
+    const peak = crown.getWorldPosition(new THREE.Vector3()).y - figure.group.getWorldPosition(new THREE.Vector3()).y;
+    label.position.y = Math.max(OVER, peak + 0.38);
   });
 
   return {
     label,
-    crown,
+    get crown() {
+      return crown;
+    },
     dispose() {
       gone = true;
-      crown.removeFromParent();
+      disposeCrown(crown);
       label.removeFromParent();
       map.dispose();
       label.material.dispose();
-      crown.traverse((o) => {
-        if (!o.isMesh) return;
-        o.geometry.dispose();
-        o.material.dispose();
-      });
     },
   };
+}
+
+function disposeCrown(crown) {
+  crown.removeFromParent();
+  const seen = new Set();
+  crown.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const x of [o.geometry, o.material]) if (!seen.has(x)) seen.add(x) && x.dispose();
+  });
+}
+
+// The top of his hair, from his skin as it stands (each vertex through its
+// bones): where a crown sits on it and how wide it must be to go round it, in
+// the figure's own frame. Only what's near the head bone counts (not a hand
+// raised over it). Null if nothing's found.
+const RIM = 0.06; // m under the hair's top: where the band's middle sits
+export function hairOf(group, bone) {
+  const head = group.worldToLocal(bone.getWorldPosition(new THREE.Vector3()));
+  const pts = [];
+  const p = new THREE.Vector3();
+  group.traverse((o) => {
+    if (!o.isSkinnedMesh) return;
+    const a = o.geometry.attributes.position;
+    for (let i = 0; i < a.count; i++) {
+      o.getVertexPosition(i, p);
+      group.worldToLocal(p.applyMatrix4(o.matrixWorld));
+      if (p.y > head.y - 0.25 && Math.hypot(p.x - head.x, p.z - head.z) < 0.22) pts.push(p.clone());
+    }
+  });
+  if (!pts.length) return null;
+  let y = -Infinity;
+  for (const q of pts) y = Math.max(y, q.y);
+  const band = pts.filter((q) => Math.abs(q.y - (y - RIM)) < 0.015);
+  if (band.length < 8) return null;
+  const box = new THREE.Box3().setFromPoints(band);
+  const at = box.getCenter(new THREE.Vector3());
+  at.y = y - RIM + 0.012;
+  const r = THREE.MathUtils.clamp(Math.max(box.max.x - box.min.x, box.max.z - box.min.z) / 2 + 0.006, 0.1, 0.16);
+  return { at, r };
 }

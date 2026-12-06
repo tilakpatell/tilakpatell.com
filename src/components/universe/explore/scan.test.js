@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SECTOR } from '../../../lib/space/address.js';
 import { createRecord } from './record';
-import { sweep } from './scan';
+import { gradeOf } from '../market/yields';
+import { ORE_SHOWN, sweep } from './scan';
 import { SURVEYED, worthOf } from './values';
 
 // a sector at (2, 0, 1) with two systems, a station at the first, and two things
@@ -35,7 +36,49 @@ describe('a scan pulse', () => {
     expect(record.isScanned([9, 0, 9], 0)).toBe(false);
   });
 
+  it('gives the next unscanned system in the local sector, then counts a finished survey once', () => {
+    const systems = Array.from({ length: 65 }, (_, i) => ({ id: `E:2,1:${i}`, name: `Star ${i}`, i, at: [o[0] + i * 100, o[1], o[2]] }));
+    const sectors = [{ ...sector, systems }];
+    const record = createRecord();
+    let updates = 0;
+    record.on(() => updates++);
+    const args = { sectors, at: o, reach: 3100, record, areaOf: area };
+    expect(sweep(args).survey).toMatchObject({ scanned: 32, total: 65, next: { id: 'E:2,1:32', name: 'Star 32' } });
+    expect(updates).toBe(1);
+    const final = sweep({ ...args, reach: Infinity });
+    expect(final.survey).toMatchObject({ scanned: 65, total: 65, next: null, bank: record.data });
+    expect(final.surveyed).toBe(1);
+    expect(sweep({ ...args, reach: Infinity }).paid).toBe(0);
+    expect(updates).toBe(2);
+  });
+
+  it('can still pay into a record that only implements the original scan operations', () => {
+    const record = { scanSystem: () => 1, scanThing: () => 2, survey: () => 0 };
+    expect(sweep({ sectors: [sector], at: o, reach: 10000, record })).toMatchObject({ systems: 1, things: 1, paid: 3, survey: null });
+  });
+
   it('does nothing with no record or no ship', () => {
     expect(sweep({ sectors: [sector], at: null, reach: 1, record: createRecord() })).toEqual({ systems: 0, things: 0, surveyed: 0, paid: 0 });
+  });
+});
+
+describe('a scan pulse’s ore', () => {
+  // fields in reach, some of each grade: the lean and rich ones read back, nearest first
+  const ids = Array.from({ length: 40 }, (_, i) => `E:2,1:f${i}`);
+  const fields = ids.map((id, i) => ({ id, name: `Belt ${i}`, kind: 'field', at: [o[0] + 100 + i * 10, 0, o[2]] }));
+  const graded = fields.filter((f) => gradeOf('field', f.id) !== 'common');
+
+  it('names the nearest fields that aren’t common, with their grade, and never a common one', () => {
+    const r = sweep({ sectors: [{ ...sector, extras: { field: fields } }], at: o, reach: 10000, record: createRecord(), areaOf: area });
+    expect(r.ore).toEqual(graded.slice(0, ORE_SHOWN).map((f) => ({ id: f.id, name: f.name, grade: gradeOf('field', f.id) })));
+    expect(r.ore.every((f) => f.grade === 'lean' || f.grade === 'rich')).toBe(true);
+  });
+
+  it('reads none out of its reach, and reads them again on a second pulse (the grade isn’t paid for)', () => {
+    const far = sweep({ sectors: [{ ...sector, extras: { field: fields } }], at: [o[0] - 20000, 0, o[2]], reach: 1000, record: createRecord(), areaOf: area });
+    expect(far.ore).toEqual([]);
+    const record = createRecord();
+    const args = { sectors: [{ ...sector, extras: { field: fields } }], at: o, reach: 10000, record, areaOf: area };
+    expect(sweep(args).ore).toEqual(sweep(args).ore);
   });
 });
