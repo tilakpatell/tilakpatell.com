@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createPress } from '../../../lib/press';
-import { WALK, blocked, createSolids, groundAt, pushOut, ride, rider, shoreStep, tooDeep, walk, walker } from './walker';
+import { WALK, blocked, createSolids, drops, groundAt, pushOut, ride, rider, shoreStep, tooDeep, walk, walker } from './walker';
 
 const flat = (h = 0, extra = {}) => ({ heightAt: () => h, normalAt: () => [0, 1, 0], reach: 500, ...extra });
 const run = (s, input, secs, world, fn = walk) => {
@@ -341,4 +341,18 @@ describe("a step that isn't yours (a person's, a creature's)", () => {
     expect(blocked(solids, 20, 0, { y: 0 })).toBe(false);
     expect(blocked(solids, 20, 0, { y: 5 })).toBe(true);
   });
+
+  it('does not go off the edge of a deck, on a world of floors', () => {
+    // (Coruscant: the land 330 m under a platform)
+    const world = flat(-330, { floors: [{ x: 0, z: 0, hw: 10, hd: 10, y: 0 }, { x: 14, z: 0, hw: 4, hd: 2, y: -0.4 }] });
+    expect(drops(world, { x: 9.5, z: 5 }, 10.2, 5)).toBe(true); // (off the side)
+    expect(drops(world, { x: 9.5, z: 0 }, 10.2, 0)).toBe(false); // (onto the walkway, a step down)
+    expect(drops(world, { x: 0, z: 0 }, 1, 0)).toBe(false);
+    // (one kept to a level stays on its own floor's reckoning)
+    expect(drops(world, { x: 9.5, z: 5 }, 10.2, 5, { level: 0 })).toBe(true);
+    // (a world with no floors, or none there, has land to walk down: never)
+    expect(drops(flat(0), { x: 0, z: 0 }, 1, 0)).toBe(false);
+    expect(drops({ heightAt: (x) => -x * 3, floors: [] }, { x: 0, z: 0 }, 1, 0)).toBe(false);
+  });
 });
+

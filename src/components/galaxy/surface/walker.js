@@ -203,6 +203,17 @@ export function groundAt(world, x, z, y = Infinity, step = WALK.step) {
   return g;
 }
 
+// Would a step from `from` to (x, z) take one who isn't you off the edge of
+// what it stands on (actors.js's avoider)? On a world of floors (Coruscant's
+// platforms, Kamino's decks, a reactor's gantry) the land is far below, and
+// a roamer that left its deck was drawn down there, gone from sight. `by`:
+// how far down counts (a step or a ramp isn't a fall); `level`: the floor
+// it's kept to, as groundAt reads it.
+export function drops(world, from, x, z, { level = Infinity, by = 2 } = {}) {
+  if (!world.floors?.length) return false;
+  return groundAt(world, x, z, level) < groundAt(world, from.x, from.z, level) - by;
+}
+
 // ── On foot ──
 
 // a jump asked for: `true` (pressed this step, on the ground), or a press
