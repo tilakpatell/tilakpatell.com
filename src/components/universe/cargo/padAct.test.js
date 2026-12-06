@@ -18,3 +18,13 @@ describe('a pad’s button for E', () => {
     expect(['a', 'lb', 'rt', 'lt']).not.toContain(PAD_ACT.button);
   });
 });
+
+describe('a pad’s button for a jettison', () => {
+  it('is Back/View, on the press, and none of the flight’s or E’s', async () => {
+    const { PAD_DUMP, createPadAct: make } = await import('./padAct');
+    expect(PAD_DUMP).toEqual({ button: 'back', cap: 'View' });
+    const a = make(PAD_DUMP.button);
+    expect([a.pressed({ back: true }), a.pressed({ back: true }), a.pressed({ back: false }), a.pressed({ back: true, x: true })]).toEqual([true, false, false, true]);
+    expect(['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'start', 'up', 'down', 'left', 'right']).not.toContain(PAD_DUMP.button);
+  });
+});
