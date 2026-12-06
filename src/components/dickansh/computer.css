@@ -151,6 +151,13 @@
   padding: 12px 14px 10px;
   overflow-y: auto;
 }
+/* Telugu in the world's own face, which shapes it: Tahoma has none, and what
+   a system falls back to can set its letters apart */
+.dk-pc [lang='te'] {
+  font-family: 'Noto Sans Telugu', Tahoma, sans-serif;
+  font-weight: 600;
+  letter-spacing: normal;
+}
 .dk-pc-te {
   margin: 0 0 2px;
   font-size: 1.35rem;
@@ -393,9 +400,23 @@
   .dk-pc-name span {
     display: none;
   }
-  /* (the taskbar is too narrow here for the price as well) */
-  .dk-pc-task > span:last-child {
+  /* (the taskbar is too narrow here for the price as well; its programs a
+     row of their own, scrolled sideways if they still won't fit) */
+  .dk-pc-task > span:last-of-type {
     display: none;
+  }
+  .dk-pc-task {
+    flex-wrap: wrap;
+    row-gap: 5px;
+  }
+  .dk-pc-progs {
+    flex: 1 0 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .dk-pc-prog {
+    flex: none;
+    padding: 0 10px;
   }
   .dk-pc[data-prog='web'] {
     top: calc(var(--nav-h, 68px) + 6px);
