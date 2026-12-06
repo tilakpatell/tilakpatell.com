@@ -45,3 +45,16 @@ The same browser, on Bespin with `main`’s data; each line is the height in met
 | one of the site’s people walked a metre a step along 13 m of the tower’s floor, through a 1 m hole in it | 5.8, 5.8, −40, then 10.9, 10.9, 10.9, 10.9, 10.8, 10.8, 10.9, 10.9, 10.9, 11.8: lifted from the hole onto ceilings and the shadow plane 50 m over it | 0.8, 0.8, −40 and there it stays: nothing lifts it (and of its own accord it does not step into the hole: `drops`, `overVoid`) |
 
 On Utapau the same walk across Pau City’s bridge found the deck 0.3 m over the pit’s floor at its middle (−41.3 over −41.6), the same before and after: the 20 m the audit saw is not at that spot in `main`’s data, and the rule is held by `walker.test.js`’s bridge (20 m over the land: under it for 80 m, never lifted; on it, walked to its end and down).
+
+## Set down from the sky, on a game level over real ground
+
+Before `firstFrom`, every figure with no `level` was first set down on the highest floor over its spot. The core worlds’ lane measured Naboo’s palace guards on the palace roof and Geonosis’s clones on the canyon’s rim. Counted here the same way (`main`’s data, the branch before `firstFrom` against after it): every figure with no `level` that stood more than 6 m over the land, a flyer’s own `y` aside.
+
+| world | over 6 m with no `level`, before | after |
+| --- | --- | --- |
+| Naboo | 10: two clone troopers on the palace roof (52.8, 60.3 m), three Theed citizens on roofs (13.9 to 20.3 m), Jar Jar (20.7 m), Qui-Gon (16.2 m), three shaak on roofs (21.9 to 39 m) | 0 (the highest, 7 m, on a floor 4 m up a step) |
+| Geonosis | 10: four clones on the rim (15.2 to 66.4 m over their post), four Hutt enforcers 28 to 34 m over theirs, two 6 m over theirs | 1: an enforcer on a terrace 6.1 m up |
+| Kashyyyk | 7: three Wookiees in the tree’s crown (41.6, 66.7 and 336.1 m), two battle droids and an AT-RT on the canopy (9.8 to 11.3 m) | 0 |
+| Tatooine, Scarif | 0 | 0 |
+
+None of the 27 was meant to stand there: no site with a pack over real ground puts its people more than 6 m up without a `level`. The worlds of decks (Bespin, Coruscant, Kamino, a `fall` line) keep the highest floor.
