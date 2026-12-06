@@ -73,7 +73,7 @@ import { nearInstances, splitNear, zoneVisibility } from './near';
 import { seatY } from './seat';
 import { sizeFor } from '../../universe/landings/sizing';
 import { dropTransmission } from '../../../lib/three/glass';
-import { addLowLevel, addSolid, applyBuilt, clusterSpecs, copyInstances, kitFootprint, lodDistance, partsOf, radiusOf, unfogged, withLod } from './placerParts';
+import { addLowLevel, addSolid, applyBuilt, clusterSpecs, copyInstances, kitFootprint, lodDistance, partsOf, radiusOf, trunkOf, unfogged, withLod } from './placerParts';
 
 export { addLowLevel, applyBuilt, clusterSpecs, lodDistance, withLod };
 
@@ -388,6 +388,9 @@ export function createPlacer({ parent, kit, world, warm = (o) => Promise.resolve
     const yaw = spec.yaw ?? 0;
     if (spec.solid?.r) return world.solids.circle(at[0], at[2], spec.solid.r);
     if (spec.solid?.box) return addSolid(world, { box: [0, 0, ...spec.solid.box] }, at, yaw, 1, null);
+    // (a tree by its trunk, where its catalogue row says one: placerParts.js's trunkOf)
+    const trunk = trunkOf(models[spec.kind], spec.scale ?? 1);
+    if (trunk) return world.solids.circle(at[0], at[2], trunk);
     // (its box in its own frame: turned back square for the measuring)
     o.rotation.y = 0;
     o.updateMatrixWorld(true);
