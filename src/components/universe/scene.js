@@ -163,6 +163,7 @@ import { difficultyOf } from './difficulty';
 import { AHEAD_OF, crewAt, factionsOf, kindsOf, lawAt, pick as pickFaction, sideAt, sideFor, sideOf, wingOf } from './sides';
 import { FOOT_FOV, TROOPS } from './foot';
 import { GLB, createFleet } from './glbFleet';
+import { createHullBuilds } from '../../lib/combat/hullBuilds';
 import { createHitHulls } from './hitHulls';
 import { createOwnHull } from './ownHull';
 import { createBucket } from '../../lib/combat/bucket';
@@ -982,9 +983,12 @@ export async function create(canvas, ctx) {
   // (a built one: and a capital ship's stand-in, flown till its model comes, lit as the model will be; the
   // fleet's, and the ones made ahead for it)
   const buildTrafficShip = (kind) => capitalLight.standIn(kind, buildTraffic(kind));
-  const fleet = createFleet({ build: buildTrafficShip, dress: capitalLight.dress }); // the ships that are models, shared
+  let restock = null; // (stockUp's, below: a ship made ahead was taken)
+  const fleet = createFleet({ build: buildTrafficShip, dress: capitalLight.dress, taken: () => restock?.() }); // the ships that are models, shared
   // and their hit shapes, made from what the fleet draws: a shot meets the ship you see, not a ball round its middle (hitHulls.js)
-  const hitHulls = createHitHulls({ fleet, big: (kind) => Boolean(TRAFFIC_TYPES[kind]?.big) || kind in CAPITAL_LENGTH, capital: (kind) => kind in CAPITAL_LENGTH });
+  // (each hull made in a worker, lib/combat/hullBuilds.js: a capital ship's was a long task on the page's thread as a pack came in)
+  const hullBuilds = createHullBuilds();
+  const hitHulls = createHitHulls({ fleet, big: (kind) => Boolean(TRAFFIC_TYPES[kind]?.big) || kind in CAPITAL_LENGTH, capital: (kind) => kind in CAPITAL_LENGTH, build: hullBuilds.build });
   // every ship's engines alight with its throttle, yours, the traffic's and
   // the hunters', as one draw (engines.js)
   const engines = createEngines({ parent: map, steps: small ? 8 : 18 }); // (a flame's samples along each line of sight: fewer on a weak device)
@@ -2459,18 +2463,24 @@ export async function create(canvas, ctx) {
   // frames. So a few of the ones your side meets (sides.js's `ahead`) are made ahead,
   // one at a time while the page has nothing else to do.
   const idle = (fn) => (typeof requestIdleCallback === 'function' ? requestIdleCallback(fn, { timeout: 1500 }) : setTimeout(fn, 60));
+  // A ship taken from the stock is made again the same way (`again`, the
+  // fleet's `taken`): a fight's second pack was built in its first frames.
   const stockedFor = new Set();
   let warmed = false; // (none made ahead before the map's own shaders are)
-  const stockUp = () => {
+  let refilling = false;
+  const stockUp = (again = false) => {
     if (reduced || !warmed) return;
     const side = sideHere();
-    if (!side || stockedFor.has(side.id)) return;
+    if (!side || (again ? refilling || !stockedFor.has(side.id) : stockedFor.has(side.id))) return;
     stockedFor.add(side.id);
+    if (again) refilling = true;
     const want = Object.entries(AHEAD_OF(side));
     const next = () => {
-      if (disposed) return;
-      const job = want.find(([k, n]) => fleet.stocked(k) < n && !fleet.loaded(k));
-      if (!job) return;
+      const job = disposed ? null : want.find(([k, n]) => fleet.stocked(k) < n && !fleet.loaded(k));
+      if (!job) {
+        if (again) refilling = false;
+        return;
+      }
       const model = buildTrafficShip(job[0]);
       singlePass(model.group); // (as the ones made with the map were: the same shaders)
       fleet.stock(job[0], model);
@@ -2478,6 +2488,7 @@ export async function create(canvas, ctx) {
     };
     idle(next);
   };
+  restock = () => stockUp(true);
 
   // What J and M do, for a key or a controller's press: the jump to the star the
   // nose is on (aim.js), else to the place picked if it's not where you are, or
@@ -6871,6 +6882,8 @@ export async function create(canvas, ctx) {
       mines.dispose();
       events.dispose();
       fleet.dispose();
+      hitHulls.dispose();
+      hullBuilds.dispose();
       capitalLight.dispose();
       deep.dispose();
       farStars.dispose();

@@ -24,7 +24,11 @@
 // over (`stock`), so the first of a kind to fly doesn't stall a frame being
 // built.
 //
-// createFleet({ prepare(object) → Promise, build(kind) → model, glb, load, dress(kind, holder) }) → { want(kinds), loaded(kind), isModel(kind), has(kind), make(kind) → model, stock(kind, model), stocked(kind) → how many, prepare (settable), dispose() }
+// A ship taken from that stock tells `taken(kind)`, so the scene makes the
+// next one ahead in the page's spare time: a fight's second pack was built in
+// its first frames, the stock having gone to the first.
+//
+// createFleet({ prepare(object) → Promise, build(kind) → model, glb, load, dress(kind, holder), taken(kind) }) → { want(kinds), loaded(kind), isModel(kind), has(kind), make(kind) → model, stock(kind, model), stocked(kind) → how many, prepare (settable), dispose() }
 // dress: anything more a loaded model's materials are taught (the capital
 // ships' light, capitalLight.js), on its template as it comes, before its
 // shaders are made, so every copy of it shares them and none stalls a frame
@@ -74,7 +78,7 @@ export const GLB = {
 // which are models, GLB's unless another fleet has more, as the galaxy's
 // hunters are, galaxy/models.js; and `load` is the page's one parse of a
 // file, gltfCache.js, unless a test hands in its own)
-export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, load = loadGLTF, dress = null } = {}) {
+export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, load = loadGLTF, dress = null, taken = null } = {}) {
   const templates = {};
   const stocked = {}; // kind → built ones made ahead, handed out first
   const loading = new Set();
@@ -145,7 +149,11 @@ export function createFleet({ prepare = null, build = buildTraffic, glb = GLB, l
         const group = new THREE.Group();
         group.add(t.holder.clone());
         made = { group, size: t.size.clone(), model: true, update() {}, dispose() {} }; // shares its template's geometry and textures
-      } else if (stocked[kind]?.length) return fitted(kind, stocked[kind].pop()); // (made ahead, its shaders with it)
+      } else if (stocked[kind]?.length) {
+        const ahead = fitted(kind, stocked[kind].pop()); // (made ahead, its shaders with it)
+        taken?.(kind);
+        return ahead;
+      }
       else made = build(kind);
       // out of sight until its shaders are made (not a copy of a model that's
       // here: it shares its template's materials, made as it came, and hidden
