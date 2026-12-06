@@ -91,16 +91,12 @@
   .universe-hud[data-quiet] .universe-lock-dist { top: calc(100% + 27px); opacity: 1; color: rgb(217 243 255 / 0.85); }
 }
 
-/* a touch screen's quiet: Fire, Boost and the nose's two always; the weapon
-   and the crew's powers out for a fight (the cluster's data-fight, as above);
-   the view and Rick's portal gun after a touch, gone four seconds after the
-   last (FlightHud's data-awake). Each keeps its place in the grid, hidden, so
-   nothing under the thumb moves */
+/* Fight controls keep their slots as they fade. On foot, a touch reveals Switch. */
 @media (pointer: coarse), (max-width: 767px) {
-  .universe-thumbs[data-quiet] :is(.universe-weapon, .hud-power, .universe-view, .universe-portalgun) { transition: opacity var(--t-base, 0.22s) ease; }
+  .universe-thumbs[data-quiet] :is(.universe-weapon, .hud-power, .universe-view) { transition: opacity var(--t-base, 0.22s) ease; }
   /* (each power's own button: the bar's box is display: contents in the grid, so it can't be faded itself) */
   .universe-map:has(.fc-quiet:not([data-fight])) .universe-thumbs[data-quiet] :is(.universe-weapon, .hud-power) { opacity: 0; pointer-events: none; }
-  .universe-thumbs[data-quiet]:not([data-awake]) :is(.universe-view, .universe-portalgun) { opacity: 0; pointer-events: none; }
+  .universe-thumbs[data-quiet]:not([data-awake]) .universe-view { opacity: 0; pointer-events: none; }
 }
 
 /* A touch screen's thumbs, flying (measured in Chromium as a touch phone,
@@ -126,7 +122,6 @@
       'out weapon climb'
       '.   fire   boost';
   }
-  :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] :is(.universe-view, .universe-portalgun) { display: none; }
   :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] .universe-climbs { gap: 0; }
   :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] .universe-climb { height: calc(var(--touch-secondary) + 4px); }
   :root:root .universe-map[data-ship]:not([data-foot]) .universe-thumbs[data-quiet] .universe-climb:first-child { border-radius: 16px 16px 0 0; border-bottom-color: rgb(255 255 255 / 0.14); }

@@ -535,12 +535,9 @@ body:has(.universe-panel) .guide-btn { display: none; }
 .universe-siege[data-phase='core'] b { color: #ffb347; }
 .universe-siege[data-phase='down'] { border-color: rgb(255 90 60 / 0.5); }
 .universe-siege[data-phase='down'] b { color: #ff7a5a; }
-/* the phone's weapon button */
+/* Weapon in the touch controls */
 .universe-weapon {
-  position: absolute;
   z-index: 1;
-  right: calc(var(--panel-w) + 124px);
-  bottom: 104px;
   display: none;
   place-items: center;
   width: 54px;
@@ -661,10 +658,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
 .universe-map[data-ship='falcon'] { --engine: #7cc8ff; }
 .universe-map[data-ship='xwing'] { --engine: #ff8a5c; }
 .universe-climbs {
-  position: absolute;
   z-index: 1;
-  right: calc(var(--panel-w) + 46px);
-  bottom: 112px;
   display: none;
   flex-direction: column;
   gap: 8px;
@@ -685,10 +679,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
 }
 .universe-climb:active { background: rgb(255 255 255 / 0.18); }
 .universe-boost {
-  position: absolute;
   z-index: 1;
-  right: calc(var(--panel-w) + 36px);
-  bottom: 24px;
   display: none;
   place-items: center;
   width: 76px;
@@ -707,10 +698,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
 }
 .universe-boost:active { background: rgb(255 255 255 / 0.18); }
 .universe-fire {
-  position: absolute;
   z-index: 1;
-  right: calc(var(--panel-w) + 124px);
-  bottom: 30px;
   display: none;
   place-items: center;
   width: 64px;
@@ -729,10 +717,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
 .universe-fire:active { background: rgb(255 120 100 / 0.25); }
 /* View: the cockpit, or back behind the ship */
 .universe-view {
-  position: absolute;
   z-index: 1;
-  right: calc(var(--panel-w) + 204px);
-  bottom: 36px;
   display: none;
   place-items: center;
   width: 54px;
@@ -751,10 +736,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
 .universe-view:active { background: rgb(255 255 255 / 0.18); }
 /* Land (at a planet) and Ship (on foot, to get back in) */
 .universe-out {
-  position: absolute;
   z-index: 1;
-  right: calc(var(--panel-w) + 270px);
-  bottom: 40px;
   display: none;
   place-items: center;
   width: 54px;
@@ -868,52 +850,6 @@ body:has(.universe-panel) .guide-btn { display: none; }
   .universe-arrive { animation: none; }
 }
 
-/* Rick's portal gun, in every ship (P): a lime pill with the swirl on it */
-.universe-portalgun {
-  position: absolute;
-  z-index: 1;
-  left: 172px;
-  bottom: 72px;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5em;
-  padding: 0.4rem 0.7rem 0.4rem 0.45rem;
-  border: 1px solid rgb(151 206 76 / 0.7);
-  border-radius: 999px;
-  background: rgb(6 14 6 / 0.78);
-  color: #c8f59a;
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: pointer;
-  touch-action: none;
-  box-shadow: 0 0 14px rgb(125 255 154 / 0.25);
-  transition: box-shadow 0.2s, background 0.2s;
-}
-.universe-portalgun:hover { box-shadow: 0 0 22px rgb(125 255 154 / 0.5); }
-.universe-portalgun:active { background: rgb(60 140 40 / 0.5); }
-.universe-portalgun kbd { border-color: rgb(151 206 76 / 0.5); color: inherit; }
-.universe-portalgun-swirl {
-  width: 1.5em;
-  height: 1.5em;
-  border-radius: 50%;
-  background: radial-gradient(circle, #e9ffd0 0 12%, #4fbf3a 28%, transparent 30%), conic-gradient(#b5f36b, #2e8c2a, #9be65a, #1f6e22, #c8f59a, #3a9a30, #b5f36b);
-  box-shadow: 0 0 8px #7dff9a;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .universe-portalgun-swirl { animation: universe-portalgun-spin 2.4s linear infinite; }
-}
-@keyframes universe-portalgun-spin { to { rotate: -1turn; } }
-@media (pointer: coarse) {
-  .universe-portalgun { padding: 0.55rem 0.8rem 0.55rem 0.55rem; }
-  .universe-portalgun kbd { display: none; }
-}
-/* on a phone: a round button with the swirl, over the nose up and down ones */
-@media (max-width: 767px) {
-  .universe-portalgun { left: auto; right: 26px; bottom: calc(var(--sheet-h) + 232px); width: 56px; height: 56px; padding: 0; justify-content: center; border-radius: 50%; }
-  .universe-portalgun-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .universe-portalgun-swirl { width: 30px; height: 30px; }
-}
 /* the star the nose is on (aim.js): a jump to it, for a touch screen (a
    keyboard has J, which the prompt shows); in the hyperspace jump's blue */
 .universe-jump {
@@ -1277,17 +1213,11 @@ body:has(.universe-panel) .guide-btn { display: none; }
   }
   .universe-flat { right: 0; bottom: var(--sheet-h); }
   .loading-veil.universe-loading { --veil-r: 0px; --veil-b: var(--sheet-h); }
-  .universe-boost { right: var(--hud-edge); bottom: calc(var(--sheet-h) + 16px); }
-  .universe-fire { right: 104px; bottom: calc(var(--sheet-h) + 22px); }
-  .universe-weapon { right: 110px; bottom: calc(var(--sheet-h) + 96px); }
   .universe-siege { translate: -50% 0; max-width: calc(100% - 32px); }
-  .universe-view { right: 184px; bottom: calc(var(--sheet-h) + 27px); }
-  .universe-out { right: 248px; bottom: calc(var(--sheet-h) + 27px); }
   .universe-prompt { bottom: calc(var(--sheet-h) + 64px); translate: -50% 0; }
   /* (over the prompt, and above the buttons' cluster: the weapon one, the
      tallest, is hidden on foot, and the climb button is off to the right) */
   .universe-wayin { bottom: calc(var(--sheet-h) + 156px); translate: -50% 0; max-width: calc(100% - 32px); }
-  .universe-climbs { right: 26px; bottom: calc(var(--sheet-h) + 104px); }
   .universe-alt { left: 12px; top: calc(var(--nav-h, 68px) + (100% - var(--nav-h, 68px) - var(--sheet-h)) / 2); height: 120px; margin-top: -60px; }
   .universe-alt-mark { translate: 0 calc(var(--alt, 0) * -60px); }
   /* (wrapped, above the buttons, clear of the settings button on the left and

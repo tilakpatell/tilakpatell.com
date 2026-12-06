@@ -3,11 +3,10 @@
 // course on the HUD: pages/Galaxy.jsx and scene.js). With the dev server up (npx vite --port 5188 --host 127.0.0.1, or BASE= for
 // another), and after the galaxy map check's parts (galaxy-map-check/lib.mjs: the browser, the check line):
 //   BASE=http://127.0.0.1:5188 OUT=/tmp/hud node scripts/galaxy-hud-check.mjs
-// At 1440x900, 1280x720, 1366x657, 1152x720, 900x700 (the panel open: little room left of it), and 390x844 and 375x667 (with a touch
-// screen's rules: Chromium won't emulate the pointer, so the page's own `(pointer: coarse)` rules are turned on in place): opens
+// At 1440x900, 1280x720, 1366x657, 1152x720, 900x700 (the panel open: little room left of it), and a 744x1133 touch tablet in both orientations: opens
 // #/galaxy, flies the X-wing two seconds, forces a battle sworn to the Rebellion, and
 //   cluster: it's shown; no two of its parts, the jump button, the Galaxy map and Keys chips, the flight settings' button, the
-//     multiplayer pill, the war's lines, the comms (when none's speaking: they're over the cluster's corner on a phone, and drawn
+//     multiplayer pill, the war's lines, the comms (when none's speaking: they're over the cluster's corner on touch, and drawn
 //     above it), the touch buttons (Fire, Boost, View, the climbs) and the power tiles meet (by measured box), and all are inside
 //     the window; the jump button (the nose on a star) is clear of the cluster in a narrow window too; nothing in it a player reads is under 0.7 rem (11.2 px); each power tile's middle takes a click; on a
 //     desktop the tiles say where they stand in words and a refused press says why (the big one, not charged yet)
@@ -17,7 +16,7 @@
 //   target: T locks one, and its name is in the cluster
 //   course: M, "endo" + Enter plots Endor, M again: the HUD's way-to-go says "Course: Endor" ("· J" on a keyboard only), and J
 //     (with the nose on no star) starts the jump; on a touch screen that's a Jump to Endor button, which a keyboard doesn't show
-// SIZES=900x700,375x667 runs only those. With a scenario's name as the argument, that alone runs, at 1440x900 (shots in OUT):
+// SIZES=900x700,744x1133 runs only those. With a scenario's name as the argument, that alone runs, at 1440x900 (shots in OUT):
 //   pickups: a pickup dropped ahead is drawn, on the radar, taken by flying through (the rapid-fire chip; the repair kit's
 //     deflectors; the bubble's points; the power cell's charge), spins unless motion is reduced, is not taken in a jump's
 //     alignment and gone once the jump is committed (galaxy-hud-check/pickups.mjs)
@@ -28,47 +27,10 @@
 // Prints a line per check, ok or FAIL, and exits 1 on any FAIL. Shots are in OUT (hud-<size>.png, hud-<size>-keys.png).
 import { writeFileSync } from 'node:fs';
 import { browser, check, problems, out } from './galaxy-map-check/lib.mjs';
-import { hold, open as baseOpen, settle, smallText } from './galaxy-hud-check/lib.mjs';
+import { hold, open, settle, smallText } from './galaxy-hud-check/lib.mjs';
 import { pickups } from './galaxy-hud-check/pickups.mjs';
 import { hangar } from './galaxy-hud-check/hangar.mjs';
 import { difficulty } from './galaxy-hud-check/difficulty.mjs';
-
-// (a galaxy at Tatooine, flown in an X-wing, nothing else open, the first-flight keys card up: lib.mjs's, with a touch screen's rules on after)
-const open = async (viewport, touch) => {
-  const opened = await baseOpen(viewport, { touch });
-  if (touch) await asTouch(opened.page);
-  return opened;
-};
-
-// the page's own `(pointer: coarse)` rules on, its `(pointer: fine)` ones off, in place (a media rule's list is writable)
-const asTouch = (page) =>
-  page.evaluate(() => {
-    let n = 0;
-    const walk = (rules) => {
-      for (const r of rules) {
-        if (r.media) {
-          const was = r.media.mediaText;
-          const next = was.replaceAll('(pointer: coarse)', '(min-width: 0px)').replaceAll('(pointer: fine)', '(max-width: 0px)').replaceAll('(hover: hover)', '(max-width: 0px)').replaceAll('(hover: none)', '(min-width: 0px)');
-          if (next !== was) {
-            r.media.mediaText = next;
-            n++;
-          }
-        }
-        if (r.cssRules) walk(r.cssRules);
-      }
-    };
-    for (const sheet of document.styleSheets) {
-      try {
-        walk(sheet.cssRules);
-      } catch {
-        /* a sheet from another origin */
-      }
-    }
-    // (and what the scripts ask: the course's label has the key only where there's a keyboard)
-    const ask = window.matchMedia.bind(window);
-    window.matchMedia = (q) => ask(String(q).replaceAll('(pointer: coarse)', '(min-width: 0px)').replaceAll('(pointer: fine)', '(max-width: 0px)'));
-    return n;
-  });
 
 // what's shown over the flight, by measured box: [{ name, r }]
 const PARTS = [
@@ -108,9 +70,9 @@ const boxes = (page) =>
     }
     return out;
   }, PARTS);
-// (the war's lines and the comms are the page's, over the touch buttons on a phone already: they're held against what this HUD put
+// (the war's lines and the comms are the page's, over the touch buttons on touch already: they're held against what this HUD put
 // there, the radar, the ship's block, the target, the keys and the jump button; the comms too only where the screen is tall enough
-// for the left column to clear them, `tall`: a short phone's has them over the radar when they speak, drawn above it)
+// for the left column to clear them, `tall`: a short screen's has them over the radar when they speak, drawn above it)
 const THEIRS = ['war line', 'war stage', 'comms'];
 const MINE = ['radar', 'ship', 'target', 'keys chip', 'keys card', 'jump', 'jump course', 'chip', 'shipyard'];
 const meets = (bs, tall = true) => {
@@ -169,7 +131,7 @@ async function run(viewport, touch) {
   const size = `${viewport.width}x${viewport.height}${touch ? ' touch' : ''}`;
   const file = `${viewport.width}x${viewport.height}`;
   const say = (ok, what) => check(ok, `${size}: ${what}`);
-  const { ctx, page, errors } = await open(viewport, touch);
+  const { ctx, page, errors } = await open(viewport, { touch });
   try {
     const G = (fn, arg) => page.evaluate(fn, arg);
     const tall = !touch || viewport.height >= 780;
@@ -204,7 +166,7 @@ async function run(viewport, touch) {
       await page.waitForFunction(() => Boolean(window.__galaxyDebug.war.battle), null, { timeout: 10000 }).catch(() => {});
     }
     await G(() => window.__galaxyDebug.war.skip(6));
-    // (the comms are measured too on a phone, where they're over the cluster's corner: begun when none's speaking, and not waited for
+    // (the comms are measured too on touch, where they're over the cluster's corner: begun when none's speaking, and not waited for
     // with the ship among the fighters, where it crashes)
     if (touch) await quiet(page);
     // (the ship among the other side's fighters, facing their middle, safe from them)
@@ -219,7 +181,7 @@ async function run(viewport, touch) {
     });
     await settle(page, 3000);
 
-    // the cluster, shown, nothing meeting (the comms are transient, and over the cluster's corner on a phone: measured when none's speaking)
+    // the cluster, shown, nothing meeting (the comms are transient, and over the cluster's corner on touch: measured when none's speaking)
     await page.keyboard.down('w');
     await settle(page, 900);
     const on = await G(() => document.querySelector('.fc')?.hasAttribute('data-on') ?? false);
@@ -433,7 +395,7 @@ async function run(viewport, touch) {
 }
 
 const stopped = (size, e) => check(false, `${size}: the check stopped: ${String(e.message).split('\n')[0]}`);
-const SIZES = [[1440, 900], [1280, 720], [1366, 657], [1152, 720], [900, 700], [390, 844, true], [375, 667, true], [844, 390, true]];
+const SIZES = [[1440, 900], [1280, 720], [1366, 657], [1152, 720], [900, 700], [744, 1133, true], [1133, 744, true]];
 const only = process.env.SIZES?.split(',');
 // (`pickups` as the argument runs that scenario alone, galaxy-hud-check/pickups.mjs; none runs the flight HUD's sizes)
 const scenario = process.argv[2];

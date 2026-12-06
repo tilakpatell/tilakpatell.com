@@ -176,7 +176,7 @@ The asset pipelines and the browser checks are in [`scripts/`](scripts), and non
 ### How it works
 
 - **Content is data.** Every page and the terminal read from `src/data/`, so a new role is a one-file change.
-- **Every device gets a budget.** `src/lib/device.js` puts each device in a tier once; each scene starts from it, lowers itself when frames run late, and a phone is asked before a heavy world downloads.
+- **Every device gets a budget.** `src/lib/device.js` puts each device in a tier once; each scene starts from it, lowers itself when frames run late, and supported devices with limited resources are asked before a heavy world downloads. Phones open the Classic site. The Universe and its worlds are available on larger screens.
 - **One runtime for the worlds.** A world hands `src/runtime/` a scene and a step; the runtime owns the one renderer, the frame loop, input, audio and the save store ([`docs/architecture.md`](docs/architecture.md)).
 - **Rules apart from drawing.** A game’s rules live in a pure, tested `rules.js`; the scene only draws.
 - **Multiplayer without a server.** Pilots meet in rooms on public Nostr relays, each event signed with a per-visit key in a worker; pilots never see each other’s IP addresses.
