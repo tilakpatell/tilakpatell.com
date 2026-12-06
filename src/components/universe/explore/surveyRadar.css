@@ -1,0 +1,77 @@
+/* The entire existing radar is the hit area. Its centre remains clear for contacts. */
+.survey-scan {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  border-radius: 50%;
+  color: var(--hud-cluster-ink, #e8f4ff);
+  cursor: pointer;
+  pointer-events: auto;
+}
+.universe-cluster:not([data-on]) :is(.survey-scan, .survey-readout) { visibility: hidden; }
+.survey-scan > span {
+  margin-bottom: 2px;
+  padding: 1px 5px;
+  border-radius: var(--r-btn);
+  background: var(--hud-cluster-glass, rgb(3 6 14 / 0.8));
+  font: 600 0.65rem/1.2 var(--font-mono);
+}
+.survey-scan:focus-visible, .survey-course:focus-visible {
+  outline: 2px solid var(--engine, #9ef3ff);
+  outline-offset: 2px;
+}
+.survey-scan[aria-disabled='true'] { cursor: default; }
+@media (prefers-reduced-motion: no-preference) {
+  .survey-scan[aria-disabled='true']::before {
+    position: absolute;
+    inset: 2px;
+    border: 1px solid var(--engine, #9ef3ff);
+    border-radius: 50%;
+    content: '';
+    animation: sector-scan-pulse 0.8s ease-out both;
+  }
+}
+@keyframes sector-scan-pulse {
+  from { transform: scale(0.12); opacity: 1; }
+  to { transform: scale(1); opacity: 0; }
+}
+
+.survey-readout {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 4px;
+  width: min(220px, 62vw);
+  min-width: 0;
+  padding: 4px 8px;
+  color: var(--hud-cluster-ink, #e8f4ff);
+  pointer-events: auto;
+}
+.survey-readout .close-btn { grid-area: 1 / 2; }
+.survey-result { display: grid; gap: 2px; font-size: var(--fs-xs, 0.75rem); }
+.survey-result small, .survey-course span { color: var(--hud-cluster-label, #d9f3ff); font-size: inherit; }
+.survey-course {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 36px;
+  border-top: 1px solid var(--hud-cluster-line, rgb(127 214 255 / 0.28));
+  font-size: var(--fs-xs, 0.75rem);
+  color: var(--engine, #9ef3ff);
+  text-align: start;
+  cursor: pointer;
+}
+.survey-course strong { overflow-wrap: anywhere; }
+@media (pointer: coarse) {
+  .survey-course { min-height: 44px; }
+}
+/* On shorter phones the flight kit moves the radar to the upper left. */
+@media (max-width: 767px) and (max-height: 779px) {
+  .survey-readout { top: calc(100% + 8px); bottom: auto; }
+}
