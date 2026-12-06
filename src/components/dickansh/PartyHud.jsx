@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { RiArrowLeftLine, RiArrowUpDoubleLine, RiCloseLine, RiCupLine, RiDoorOpenLine, RiEyeLine, RiFireLine, RiFootprintLine, RiGroupLine, RiMagicLine, RiMapPin2Line, RiMegaphoneLine, RiMoreFill, RiMovie2Line, RiPlayList2Line, RiRestartLine, RiRestaurantLine, RiSearchLine, RiSparkling2Line, RiStarSmileLine } from 'react-icons/ri';
+import { RiArrowLeftLine, RiArrowUpDoubleLine, RiCloseLine, RiCupLine, RiDoorOpenLine, RiEyeLine, RiEyeOffLine, RiFireLine, RiFootprintLine, RiGroupLine, RiMagicLine, RiMapPin2Line, RiMegaphoneLine, RiMoreFill, RiMovie2Line, RiPlayList2Line, RiRestartLine, RiRestaurantLine, RiSearchLine, RiSparkling2Line, RiStarSmileLine } from 'react-icons/ri';
 import { Stick, TouchButton } from '../../runtime/hud';
 
 // The party’s controls, kept out of the party’s way: where you are, on a
@@ -14,8 +14,9 @@ import { Stick, TouchButton } from '../../runtime/hud';
 // you're in, the keys are said once instead, and a thumb gets the
 // universe's stick and a jump.
 //
-// <PartyHud view onAct={(what) => …} music start walk walking /> — `onAct`:
-// 'glitter', 'hype', 'interval', 'dosa', 'watch', 'play', 'find', 'walk'; the rest
+// <PartyHud view onAct={(what) => …} music start walk walking calm /> — `onAct`:
+// 'glitter', 'hype', 'interval', 'dosa', 'watch', 'play', 'find', 'walk', 'calm'
+// (the No flashing switch; `calm`, whether it's on); the rest
 // go straight to the scene. `walk`: whether going on foot is offered;
 // `walking`: whether you are.
 
@@ -42,7 +43,7 @@ const FIRE = [
 ];
 const OWN = new Set(['glitter', 'hype']);
 
-export default function PartyHud({ view, onAct, music, start, walk = false, walking = false }) {
+export default function PartyHud({ view, onAct, music, start, walk = false, walking = false, calm = false }) {
   const [open, setOpen] = useState(null); // 'places' | 'fire' | 'more'
   const [here, setHere] = useState('party');
   const [afoot, setAfoot] = useState(null); // where you've walked to, by name
@@ -192,6 +193,11 @@ export default function PartyHud({ view, onAct, music, start, walk = false, walk
                 <li>
                   <button type="button" onClick={then(() => onAct('dosa'))}>
                     <RiRestaurantLine aria-hidden="true" /> Live dosa: work a shift
+                  </button>
+                </li>
+                <li>
+                  <button type="button" aria-pressed={calm} onClick={then(() => onAct('calm'))}>
+                    <RiEyeOffLine aria-hidden="true" /> No flashing{calm ? ': on' : ''}
                   </button>
                 </li>
                 <li>

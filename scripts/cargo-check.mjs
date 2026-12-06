@@ -11,7 +11,7 @@
 // taken beside the ones with none. Pictures and a JSON of the numbers in
 // --out (lab/cargo). Exit 1 on any miss.
 //
-//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--before] [--only touch]
+//   node scripts/cargo-check.mjs [--url http://127.0.0.1:5173] [--out lab/cargo] [--quality low|mid] [--before] [--only touch]
 //
 // --before: on a checkout without the cargo (main's), only the park, its
 // numbers, E's press and its picture: the pictures before.
@@ -33,6 +33,7 @@ for (let i = 0; i < argv.length; i++) {
 }
 const OUT = resolve(ROOT, typeof args.out === 'string' ? args.out : 'lab/cargo');
 const BEFORE = Boolean(args.before);
+const Q = typeof args.quality === 'string' ? args.quality : 'low'; // (--quality mid: the tier most desktops fly at)
 const ONLY = typeof args.only === 'string' ? args.only : null; // (--only touch: the touch screen's step alone)
 
 // ── the server: the dev server, as market-check.mjs starts it ──
@@ -78,16 +79,24 @@ const until = (page, fn, arg, ms) => page.waitForFunction(fn, arg, { timeout: ms
 // the map, flying the RV out past the Core, sectors loaded round it
 async function open(viewport, touch = false) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
-  await ctx.addInitScript(() => {
+  await ctx.addInitScript((q) => {
     localStorage.setItem('tp-intro', '1');
     localStorage.setItem('tp-start', '"universe"');
-    localStorage.setItem('tp-quality', 'low');
+    localStorage.setItem('tp-quality', JSON.stringify(q));
     localStorage.setItem('tp-universe-ship', '"rv"');
     window.__tpKeepFrames = true;
-  });
+    // (a standard pad, plugged in and at rest, its buttons pressed by the check: __pad(i, down))
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }));
+    const pad = { id: 'check pad', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons, timestamp: 0 };
+    window.__pad = (i, down) => {
+      buttons[i] = { pressed: down, touched: down, value: down ? 1 : 0 };
+      pad.timestamp += 1;
+    };
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [pad, null, null, null], configurable: true });
+  }, Q);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => console.log(`page error: ${e.message}`));
-  await page.goto(`${base}/?quality=low#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
+  await page.goto(`${base}/?quality=${Q}#/universe`, { waitUntil: 'domcontentloaded', timeout: 180000 });
   await page.waitForFunction(() => window.__universeDebug?.state?.model, null, { timeout: 300000, polling: 250 });
   await page.evaluate(() => window.__universeDebug.teleport(61000, 0, 0, -Math.PI / 2, 0));
   if (!(await until(page, () => [...window.__universeDebug.expanse.sectors().values()].some((s) => s.extras?.field?.length), null, 300000))) throw new Error('no field loaded');
@@ -125,7 +134,7 @@ const frames = (page, n = 40) =>
           if (ts.length <= n) requestAnimationFrame(tick);
           else {
             const dts = ts.slice(1).map((v, i) => v - ts[i]).sort((a, b) => a - b);
-            res({ ms: +dts[Math.floor(dts.length / 2)].toFixed(1), calls: window.__universe().calls });
+            res({ ms: +dts[Math.floor(dts.length / 2)].toFixed(1), calls: window.__universe().calls, triangles: window.__universe().triangles });
           }
         };
         requestAnimationFrame(tick);
@@ -141,7 +150,7 @@ try {
   const park = await parkByRock(page, 14);
   await page.waitForTimeout(5000);
   numbers.still = await frames(page);
-  pass(`parked by a rock of ${park.id} (${park.rock.r.toFixed(1)} across): ${numbers.still.ms} ms a frame, ${numbers.still.calls} draws with nothing loose`);
+  pass(`parked by a rock of ${park.id} (${park.rock.r.toFixed(1)} across), ${Q}: ${numbers.still.ms} ms a frame, ${numbers.still.calls} draws, ${numbers.still.triangles} triangles with nothing loose`);
   const near = await debug(page, () => (window.__universeDebug.thingPlay ? window.__universeDebug.thingPlay.near() : null));
   if (!BEFORE) {
     if (near?.verb === 'mine') pass(`E's prompt there: ${near.verb} · ${near.name}`);
@@ -185,6 +194,11 @@ try {
       return hits.map((h) => h && { broke: h.broke });
     }, park.rock);
     const after = await debug(page, () => window.__universeDebug.cargo.loose());
+    // the rock's face where it broke, close (its chip, the facets and the grain)
+    await debug(page, (rock) => window.__universeDebug.teleport(rock.at[0] + 4, rock.at[1] + 3, rock.at[2] + rock.r + 16, 0.25, -0.1), park.rock);
+    await page.waitForTimeout(3000);
+    await page.screenshot({ path: join(OUT, 'chipped.png') });
+    numbers.close = await frames(page, 20);
     if (shot.every(Boolean) && shot[2].broke && after > before) pass(`three hits on the rock broke ${after - before} loose: “${shot[2].broke}”`);
     else fail(`the shots: ${JSON.stringify(shot)}, loose ${before} → ${after}`);
     // a ship shot down: the kills that shed (cargo/work.js's dropOf), one of them
@@ -208,24 +222,33 @@ try {
       const { THING_KINDS, thingRow } = await import('/src/components/expanse/shared/gen.js');
       const s = d.state.ship;
       let best = null;
+      // (one clear of every field, so it's the nearest thing to mine there)
+      const fields = [...d.expanse.sectors().values()].flatMap((sec) => [...(sec.extras?.field ?? []), ...(sec.extras?.icefield ?? [])]);
+      const clear = (at) => fields.every((f) => Math.hypot(f.at[0] - at[0], f.at[1] - at[1], f.at[2] - at[2]) > f.size * 1.2 + 400);
       for (const sec of d.expanse.sectors().values()) {
         const th = sec.things;
         for (let i = 0; i < (th?.count ?? 0); i++) {
           if (THING_KINDS[th.kind[i]].kind !== 'rock') continue;
           const at = [sec.origin[0] + th.at[i * 3], sec.origin[1] + th.at[i * 3 + 1], sec.origin[2] + th.at[i * 3 + 2]];
           const dd = Math.hypot(at[0] - s.x, at[1] - s.y, at[2] - s.z);
-          if (!best || dd < best.dd) best = { dd, at, size: th.size[i], id: thingRow(sec, i).id };
+          if ((!best || dd < best.dd) && clear(at)) best = { dd, at, size: th.size[i], id: thingRow(sec, i).id };
         }
       }
-      d.teleport(best.at[0], best.at[1], best.at[2] + best.size * 1.8 + 12, 0, 0);
+      d.teleport(best.at[0], best.at[1], best.at[2] + best.size * 2.3 + 12, 0, 0);
       return best;
     });
-    await until(page, () => window.__universeDebug.thingPlay.near()?.verb === 'mine', null, 30000);
+    await until(page, (id) => window.__universeDebug.thingPlay.near()?.id === id, lone.id, 60000);
     const loneNear = await debug(page, () => window.__universeDebug.thingPlay.near());
     const l0 = await debug(page, () => window.__universeDebug.cargo.loose());
-    await page.keyboard.press('e');
+    // (mined with the pad's X, held a moment and let go; the prompt then names X, not E)
+    await debug(page, () => window.__pad(2, true));
+    const padMined = await until(page, (n) => window.__universeDebug.cargo.loose() > n, l0, 30000);
+    await debug(page, () => window.__pad(2, false));
     await page.waitForTimeout(1500);
     const l1 = await debug(page, () => window.__universeDebug.cargo.loose());
+    const cap = await until(page, () => document.querySelector('.universe-prompt-key')?.textContent === 'X', null, 30000);
+    if (padMined && cap) pass(`a pad's X mined the lone rock, and the prompt says X while the pad's in use`);
+    else fail(`the pad: mined ${padMined}, the prompt's key “${await page.locator('.universe-prompt-key').textContent().catch(() => '')}”`);
     await page.screenshot({ path: join(OUT, 'lone-rock.png') });
     if (loneNear?.id === lone.id && l1 > l0) pass(`a lone rock (${Math.round(lone.size)} across): “${loneNear.verb} · ${loneNear.name}”, ${l1 - l0} broke loose`);
     else fail(`the lone rock ${lone.id}: near ${JSON.stringify(loneNear)}, loose ${l0} → ${l1}`);
@@ -235,7 +258,7 @@ try {
       const h = d.market().hold('rv', d.state.core.hold);
       h.add('scrap', h.free);
     });
-    await page.waitForTimeout(1200);
+    await until(page, () => document.querySelector('.universe-cargo')?.dataset.level === 'full', null, 30000);
     const full = await page.locator('.universe-cargo').getAttribute('data-level');
     await page.screenshot({ path: join(OUT, 'full.png') });
     if (full === 'full') pass(`full: the gauge “${await page.locator('.universe-cargo').innerText().then((t) => t.replace(/\s+/g, ' '))}”`);
@@ -258,14 +281,26 @@ try {
               if (!best || dd < best.dd) best = { dd, m, p, at };
             }
       if (!best) return null;
-      const { m, at } = best;
-      d.teleport(at[0], at[1] + m.radius * 0.3, at[2] + m.radius * 1.6, 0, 0);
+      const { m, p, at } = best;
+      // (on its sunlit side, in the band, looking past its lit limb along the band)
+      const c = p.centre ?? [0, 0, 0];
+      const sun = [c[0] - at[0], c[1] - at[1], c[2] - at[2]];
+      const sl = Math.hypot(...sun) || 1;
+      const u = sun.map((v) => v / sl);
+      const side = [u[2], 0, -u[0]];
+      const sd = Math.hypot(...side) || 1;
+      const w = side.map((v) => v / sd);
+      const ship = [0, 1, 2].map((a) => at[a] + (u[a] * 0.75 + w[a] * 0.66) * m.radius * 1.7);
+      const look = [0, 1, 2].map((a) => at[a] - w[a] * m.radius * 0.9 - ship[a]);
+      d.teleport(ship[0], ship[1], ship[2], Math.atan2(-look[0], -look[2]), 0);
       return { id: m.id, r: m.radius };
     });
     if (moon) {
       const got = await until(page, () => window.__universeDebug.thingPlay.near()?.kind === 'workings', null, 60000);
       const mn = await debug(page, () => window.__universeDebug.thingPlay.near());
       const m0 = await debug(page, () => window.__universeDebug.cargo.loose());
+      await page.waitForTimeout(2000);
+      await page.screenshot({ path: join(OUT, 'band.png') });
       await page.keyboard.press('e');
       await page.waitForTimeout(1500);
       const m1 = await debug(page, () => window.__universeDebug.cargo.loose());

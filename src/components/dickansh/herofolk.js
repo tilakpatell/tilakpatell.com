@@ -5,7 +5,8 @@
 //
 // createFolk(rows) → { group, put(i, { x, z, face, kind }), update(t), dispose }
 // rows: [{ x, z, face, kind, seed, shirt, legs, skin, hair, marble, belly,
-//   shades, towel, hold: 'camera' | 'dhol' | 'mic' | 'flag' | null, y, scale, blob }]
+//   shades, towel, tiger, hold: 'camera' | 'dhol' | 'mic' | 'flag' | null, y, scale, blob }]
+// (a tiger: puli vesham, painted orange head to foot in black stripes, bare-armed)
 // (a flag: a tall pole in the right hand and a big white flag waving from it,
 // as the dancers either side of the carpet had them the night he came in)
 // (face nought looks down +z; y lifts someone onto a stage)
@@ -17,6 +18,24 @@ const SKIN = [0x8d5a3b, 0xa46a45, 0xb97c54, 0x7a4a2e, 0xc68d62, 0x6b3f26];
 const SHIRT = [0xc81e2c, 0xe8b23a, 0x1f6f5c, 0x2a4fa8, 0xf2ede2, 0x7a2f8f, 0xd9631e, 0x2d8a8a, 0xff3fa4, 0x101010];
 const LEGS = [0x1c2233, 0x3a2f28, 0x2b3a2e, 0x4a4f5c, 0xf2ede2, 0x101010];
 const MARBLE = 0xece6dc;
+const TIGER = 0xf08a1a;
+
+// the tigers' stripes, in the crowd's one material: a black band round each
+// part of a painted body, wavering, where its instance is marked
+function paintStripes(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute float aTiger;\nvarying float vTiger;\nvarying vec3 vPart;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvTiger = aTiger;\nvPart = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vTiger;\nvarying vec3 vPart;')
+      .replace(
+        '#include <color_fragment>',
+        '#include <color_fragment>\nif (vTiger > 0.5) {\n  float band = fract(vPart.y * 11.0 + sin(vPart.x * 31.0 + vPart.z * 23.0) * 0.22);\n  diffuseColor.rgb *= mix(1.0, 0.06, smoothstep(0.66, 0.7, band) * smoothstep(0.94, 0.9, band));\n}',
+      );
+  };
+  mat.customProgramCacheKey = () => 'folk-tiger';
+}
 const WAIST = 0.95;
 
 const limb = (r0, r1, len) => new THREE.CylinderGeometry(r0, r1, len, 10).translate(0, -len / 2, 0);
@@ -67,6 +86,7 @@ export function createFolk(rows) {
   const n = rows.length;
   const geo = shapes();
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72 });
+  paintStripes(mat);
   const dark = new THREE.MeshStandardMaterial({ color: 0x15100d, roughness: 0.5 });
   const shiny = new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.08, metalness: 0.6 });
   const towelMat = new THREE.MeshStandardMaterial({ color: 0xf6f1e6, roughness: 0.95 });
@@ -124,19 +144,27 @@ export function createFolk(rows) {
   };
   const c = new THREE.Color();
   const tint = (im, i, hex) => im.setColorAt(i, c.set(hex));
+  // (every part in the crowd's material carries whether its instance is a tiger's)
+  for (const im of parts) if (im.material === mat) im.geometry.setAttribute('aTiger', new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, im.count)), 1));
+  const stripe = (im, i) => (im.geometry.attributes.aTiger.array[i] = 1);
   for (const p of people) {
     const h = Math.floor(p.seed * 997) >>> 0;
-    const skin = p.marble ? MARBLE : (p.skin ?? SKIN[h % SKIN.length]);
-    const shirt = p.marble ? MARBLE : (p.shirt ?? SHIRT[(h >>> 3) % SHIRT.length]);
-    const legs = p.marble ? MARBLE : (p.legs ?? LEGS[(h >>> 6) % LEGS.length]);
-    const hair = p.marble ? MARBLE : (p.hair ?? 0x17100c);
+    const paint = p.marble ? MARBLE : p.tiger ? TIGER : null;
+    const skin = paint ?? p.skin ?? SKIN[h % SKIN.length];
+    const shirt = paint ?? p.shirt ?? SHIRT[(h >>> 3) % SHIRT.length];
+    const legs = paint ?? p.legs ?? LEGS[(h >>> 6) % LEGS.length];
+    const hair = paint ?? p.hair ?? 0x17100c;
+    if (p.tiger) {
+      for (const key of ['torso', 'pelvis', 'head', 'neck', 'hair']) stripe(P[key], p.i);
+      for (const s of [0, 1]) for (const key of ['upper', 'fore', 'hand', 'thigh', 'shin']) stripe(P[key], p.i * 2 + s);
+    }
     tint(P.torso, p.i, shirt);
     tint(P.pelvis, p.i, legs);
     tint(P.head, p.i, skin);
     tint(P.neck, p.i, skin);
     tint(P.hair, p.i, hair);
     for (const s of [0, 1]) {
-      tint(P.upper, p.i * 2 + s, p.short ? skin : shirt);
+      tint(P.upper, p.i * 2 + s, p.short || p.tiger ? skin : shirt);
       tint(P.fore, p.i * 2 + s, skin);
       tint(P.hand, p.i * 2 + s, skin);
       tint(P.thigh, p.i * 2 + s, legs);

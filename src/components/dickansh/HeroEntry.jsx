@@ -1,6 +1,7 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { RiCloseLine } from 'react-icons/ri';
 import { soundOn } from '../../lib/audio';
+import { local } from '../../lib/hooks';
 import { createBeat } from './herobeat';
 import { VIDEOS, embedFor, embedPick, musicAfter } from './hero';
 import { PLAYER, PLAYERS, faultOf, onYouTube, wallAt } from './watch';
@@ -37,6 +38,7 @@ import './party.css';
 
 const W = 1280;
 const H = 720;
+const CALM = 'tp-dickansh-calm'; // the party's No flashing switch, kept
 // (to whichever of the players it's on)
 const say = (frame, func) => frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), frame.src ? new URL(frame.src).origin : PLAYER);
 
@@ -74,6 +76,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, onEar
   const [glitter, setGlitter] = useState(0);
   const [watching, setWatching] = useState(false);
   const [dosa, setDosa] = useState(false);
+  const [calm, setCalm] = useState(() => local.get(CALM, false) === true); // No flashing, kept
   const [finding, setFinding] = useState(false);
   const [pick, setPick] = useState(null); // what's played from a link: { kind: 'video' | 'list', id }
   const [tries, setTries] = useState({}); // which of PLAYERS each source is asked of (the next, once one says it can't)
@@ -130,6 +133,10 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, onEar
     return () => beat.current?.loop(false);
   }, [music]);
   useEffect(() => () => beat.current?.stop(), []);
+  // (the scene told whether to flash, as the party comes up and whenever it's switched)
+  useEffect(() => {
+    view.current?.party?.calm?.(calm);
+  }, [calm, mode, view]);
 
   // where the music is, for the party's beat (./beatclock.js): the player's
   // word as it comes for YouTube's, the synth's own clock for the hype beat
@@ -356,6 +363,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, onEar
           start={start}
           walk
           walking={walking}
+          calm={calm}
           onAct={(what) => {
             if (what === 'walk') view.current?.party.walk(!walking);
             else if (what === 'glitter') setGlitter((g) => g + 1);
@@ -365,6 +373,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, onEar
             else if (what === 'watch') openVideo();
             else if (what === 'play') chooseMusic('sai');
             else if (what === 'find') setFinding(true);
+            else if (what === 'calm') setCalm((c) => (local.set(CALM, !c), !c));
           }}
         />
       )}
