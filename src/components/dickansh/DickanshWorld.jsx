@@ -124,6 +124,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
         if (e.sat) mark('seat');
       } else if (e.type === 'cue') setCue({ phase: e.phase, n: e.n, title: e.title, clip: e.clip });
       else if (e.type === 'partywalk') setPartyWalk(e.on);
+      else if (e.type === 'earn') mark(e.id);
       else if (e.type === 'hover')
         setHover({
           index: e.index,
@@ -280,7 +281,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
     else if (to === 'hero') hero.current?.start(false);
     else if (to === 'party') v.party.go('party');
     else if (to === 'party:walk') hero.current?.open('walk');
-    else if (to === 'dosa') hero.current?.open('dosa');
+    else if (to === 'tiffin') hero.current?.open('tiffin');
     else if (typeof to === 'string' && to.startsWith('party:')) hero.current?.open('go', to.slice(6));
     else if (to === 'island') v.focus(-1);
     else if (to === 'doc') v.readList();
