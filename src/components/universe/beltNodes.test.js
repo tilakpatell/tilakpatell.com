@@ -37,6 +37,20 @@ describe('beltNodes, the twin of belt', () => {
     }
   });
 
+  it.each([['points', glsl], ['nodes', nodes]])('keeps sub-unit cruise parallax after ten sectors on %s', (_, draw) => {
+    const dust = draw.createDust();
+    const camera = new THREE.Vector3(0.125, -0.5, 0.75);
+    dust.update(camera, 1);
+    const phase = dust.points.material.uniforms.uCam.value.clone();
+    camera.add(new THREE.Vector3(1200010, -1200010, 1200010)); // whole 14-unit dust boxes
+    dust.update(camera, 1);
+    expect(dust.points.position.toArray()).toEqual(camera.toArray());
+    expect(dust.points.material.uniforms.uCam.value.toArray()).toEqual(phase.toArray());
+    camera.x += 1 / 64; // smaller than one GPU float step at this distance
+    dust.update(camera, 1);
+    expect(dust.points.material.uniforms.uCam.value.x - phase.x).toBe(1 / 64);
+  });
+
   it('the dust: a node material, the same uniforms by name, the same flags, written by update', () => {
     const a = glsl.createDust();
     const n = nodes.createDust({ small: true });

@@ -11,7 +11,11 @@
 // everything is; this only shows it (bodies.js says how it looks).
 //
 // createGame(canvas, { tier, onLost }) → Promise<{ setArea(id), render(sim, view, dt, now),
-//   events(list, sim), resize(w, h), precompile(), info(), dispose() }>
+//   events(list, sim), resize(w, h), precompile(), info(), cost(), dispose() }>
+// An area is shown only once it's ready on the graphics chip (`prepare`:
+// its pictures sent, every shader made for where it's drawn, one frame
+// drawn whole out of sight), and what the area before it held there is let
+// go as it's left (./held.js); scripts/cybertron-cost.mjs counts both.
 // `view` is the camera: { yaw, pitch, zoom } (GameWorld.jsx turns it), and
 // `travellers`, the others online here (./ghosts.js).
 
@@ -21,7 +25,7 @@ import { budget, device } from '../../../lib/device';
 import { createLoose } from './loose';
 import { createPace } from '../../../lib/three/pace';
 import { guard } from '../../../lib/three/frameGuard';
-import { precompile, quiet, releaseContext } from '../../../lib/three/renderer';
+import { quiet, releaseContext } from '../../../lib/three/renderer';
 import { createPost } from '../../universe/post';
 import { makeFigure, makeThing } from './bots';
 import { bake, centresOf, cluster, makeTransformer } from './chunks';
@@ -36,9 +40,11 @@ import { createDust } from '../../../lib/three/dust';
 import { createImpacts, impactGroups } from '../../../lib/impact';
 import { createVehicleFeel, feelGroups as rideFeelGroups } from '../../../lib/vehicleFeel';
 import { createSpring, springGroups } from '../../../lib/spring';
-import { easeView, eyesPose, hidden, mixPose } from '../../../lib/viewMode';
 import { createGhosts } from '../../middleearth/shared/ghosts';
 import { ghostFigure, ghostPose } from './ghosts';
+import { CAM, createCamera } from './camera';
+import { costOf, heldBy, letGo } from './held';
+import { keptChange, readyArea } from './ready';
 
 const STAGES = {
   iacon: () => import('./stage/iacon'),
@@ -47,14 +53,6 @@ const STAGES = {
   kaon: () => import('./stage/kaon'),
 };
 const plainStage = () => import('./stage/plain');
-
-const CAM = {
-  robot: { dist: 21, height: 9, look: 7.5, side: 2.6, fov: 58 },
-  vehicle: { dist: 25, height: 8.5, look: 3, side: 0, fov: 64 },
-};
-// (hand: out of his own eyes (V): how high his optics are, and the cab's
-// seat as a truck, each a little ahead so nothing of him is in the way)
-const EYES = { robot: { up: ROBOT.height - 0.9, ahead: 0.8 }, vehicle: { up: 3.1, ahead: 1.6 } };
 
 export async function createGame(canvas, { tier = 'high', onLost } = {}) {
   const B = budget(tier);
@@ -79,8 +77,10 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
   const post = createPost(renderer, scene, camera, { small: tier !== 'high' });
   const pace = createPace();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  const room = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environment = room;
+  // (each kept as the buffer it was drawn into: letting go of its picture
+  // alone leaves the buffer on the chip, one more at every bridge crossed)
+  const room = pmrem.fromScene(new RoomEnvironment(), 0.04);
+  scene.environment = room.texture;
   scene.environmentIntensity = 0.45;
   let skyEnv = null; // (an area's sky, as light: setArea)
   const effects = createEffects(scene, { tier });
@@ -107,6 +107,12 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
   let people = new Map(); // id → figure (and its mind: bodies.js's createPersonBody)
   const foes = new Map(); // id → { figure, boomed }
   const matrixModel = { object: null, loading: null }; // (the Matrix, once a mission puts it down)
+  // the Matrix's light, in the scene from the start of an area that holds
+  // it and dark till it's there: a light added in the middle of play is
+  // another shader for everything lit, all made again in that one frame
+  const matrixLight = new THREE.PointLight('#9fe4ff', 0, 60, 2);
+  matrixLight.visible = false;
+  scene.add(matrixLight);
   // the shake (lib/three/feel: still under reduced motion, and the hitstop
   // GameWorld steps by). The old jolts were metres: a boss going up, 2.4, was
   // ±1.2 m; `jolt(k)` gives each its old size at its peak, and the feel's
@@ -152,7 +158,7 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
   const happened = { hitMe: null, fired: false, won: false };
   let lastFlinch = -1;
   let playerFall = null;
-  const player = { root: new THREE.Group(), robot: null, vehicle: null, forms: { robot: null, vehicle: null }, change: null, kinds: null };
+  const player = { root: new THREE.Group(), robot: null, vehicle: null, forms: { robot: null, vehicle: null }, change: null, kinds: null, warm: null };
   scene.add(player.root);
   // the others online in the area you're in (GameWorld's useTravellers, as
   // `view.travellers`): each this area's hero, pale (./ghosts.js); the card
@@ -177,6 +183,7 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
 
   let loading = Promise.resolve();
   let generation = 0;
+  let setting = 0; // (the area being set, till it's ready: nothing is drawn meanwhile)
 
   // each area's floor light, baked when it's built (after Bruno Simon's
   // folio: lib/three/groundwork): the city's soft shadows and the sky's
@@ -186,13 +193,16 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
   const clearArea = () => {
     ground?.dispose();
     ground = null;
+    const left = heldBy(null);
     if (stage) {
       scene.remove(stage.group);
+      heldBy(stage.group, left);
       stage.dispose();
       stage = null;
     }
     for (const f of people.values()) {
       scene.remove(f.group);
+      heldBy(f.group, left);
       f.dispose();
     }
     people = new Map();
@@ -200,9 +210,12 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
     for (const { figure } of foes.values()) {
       if (!figure) continue;
       scene.remove(figure.group);
+      heldBy(figure.group, left);
       figure.dispose();
     }
     foes.clear();
+    // (what the area left held on the chip, but for what's still in the scene)
+    letGo(left, heldBy(scene));
   };
 
   // Optimus's two forms for an area (Fall of Cybertron's on Cybertron,
@@ -210,8 +223,16 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
   const loadPlayer = async (robotKind, vehicleKind) => {
     if (player.kinds === `${robotKind}/${vehicleKind}`) return;
     player.kinds = `${robotKind}/${vehicleKind}`;
-    for (const o of [player.robot?.group, player.vehicle]) if (o) player.root.remove(o);
+    const was = heldBy(null);
+    for (const o of [player.robot?.group, player.vehicle, player.warm?.group]) {
+      if (!o) continue;
+      player.root.remove(o);
+      heldBy(o, was);
+    }
     player.robot?.dispose();
+    player.warm?.dispose();
+    player.warm = null;
+    letGo(was, heldBy(scene));
     const [robot, vehicle] = await Promise.all([makeFigure(robotKind, { shadows: renderer.shadowMap.enabled }), vehicleKind ? makeThing(vehicleKind, { shadows: renderer.shadowMap.enabled }) : null]);
     player.robot = robot;
     player.vehicle = vehicle;
@@ -229,10 +250,21 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
     player.forms.vehicle = { parts: vParts, ...cluster(vParts, n, 2), kind: 'vehicle' };
     const rParts = bake(robot.group, robot.group);
     player.forms.robot = { parts: rParts, ...cluster(rParts, n, 1), kind: 'robot' };
+    player.warm = keptChange(player.forms);
+    player.root.add(player.warm.group);
+  };
+
+  // (an area ready on the chip before it's shown: ./ready.js)
+  let disposed = false;
+  const prepare = (alive) => {
+    house.adopt(scene);
+    return readyArea({ renderer, scene, camera, target: post.target, draw: () => post.render(size.w, size.h), alive: () => alive() && !lost && !disposed });
   };
 
   const setArea = (area) => {
     const my = ++generation;
+    setting = my;
+    const done = () => setting === my && (setting = 0);
     loading = (async () => {
       clearArea();
       areaId = area.id;
@@ -244,9 +276,12 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
       scene.environmentIntensity = look.env ?? 0.45;
       scene.background = new THREE.Color(fog[0]);
       effects.energon(look.energon);
+      matrixLight.visible = (area.pickups ?? []).some((k) => k.kind === 'matrix');
       loose?.dispose();
       loose = null;
-      createLoose({ area, parent: scene, dev: device(), impacts: knocks })
+      // (the crates come with the area, so the warm-up below readies them
+      // too; one that's slow, its physics still downloading, isn't waited for)
+      const crates = createLoose({ area, parent: scene, dev: device(), impacts: knocks })
         .then((l) => (my === generation ? (loose = l) : l.dispose()))
         .catch(() => {});
       const make = (STAGES[area.id] ?? plainStage)();
@@ -296,9 +331,9 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
         const shell = new THREE.Mesh(sky.geometry, sky.material);
         shell.scale.setScalar(0.02); // (the cube camera sees 100 m; the sky's drawn by direction)
         env.add(shell);
-        skyEnv = pmrem.fromScene(env, 0.03).texture;
+        skyEnv = pmrem.fromScene(env, 0.03);
       }
-      scene.environment = skyEnv ?? room;
+      scene.environment = (skyEnv ?? room).texture;
       // the people of the place, standing where they stand
       const made = await Promise.all(
         area.people.map((p) =>
@@ -317,7 +352,10 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
         scene.add(f.group);
         ground?.track(f.group, [3.2, 3.2]);
       }
-    })();
+      await Promise.race([crates, new Promise((done) => setTimeout(done, 3000))]);
+      if (my !== generation) return;
+      await prepare(() => my === generation);
+    })().finally(done);
     return loading;
   };
 
@@ -372,90 +410,8 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
     if (player.vehicle) player.vehicle.visible = mode === 'vehicle';
   };
 
-  // ── the camera ──
-  const cam = { pos: new THREE.Vector3(0, 20, -30), look: new THREE.Vector3(), fov: CAM.robot.fov, ready: false, k: 0 };
-  const want = new THREE.Vector3();
-  const lookAt = new THREE.Vector3();
-  const blocked = (world, x0, y0, z0, x1, y1, z1) => {
-    // how far along the line from the player to the camera it can go clear of walls
-    const steps = 14;
-    for (let k = 1; k <= steps; k++) {
-      const f = k / steps;
-      const x = x0 + (x1 - x0) * f;
-      const y = y0 + (y1 - y0) * f;
-      const z = z0 + (z1 - z0) * f;
-      for (const s of world.near(x, z, 1.5)) {
-        if (y > s.top + 1 || y < (s.base ?? 0) - 1) continue;
-        const inside =
-          s.kind === 'circle'
-            ? Math.hypot(x - s.x, z - s.z) < s.r + 1.5
-            : (() => {
-                const dx = x - s.x;
-                const dz = z - s.z;
-                const lx = dx * s.c - dz * s.s;
-                const lz = dx * s.s + dz * s.c;
-                return Math.abs(lx) < s.hw + 1.5 && Math.abs(lz) < s.hd + 1.5;
-              })();
-        if (inside) return Math.max(0.15, (k - 1) / steps);
-      }
-    }
-    return 1;
-  };
-
-  const placeCamera = (sim, view, dt) => {
-    const p = sim.player;
-    const c = p.mode === 'vehicle' && !p.shifting ? CAM.vehicle : CAM.robot;
-    const zoom = view.zoom ?? 1;
-    const fx = Math.sin(view.yaw);
-    const fz = Math.cos(view.yaw);
-    const cp = Math.cos(view.pitch);
-    const sp = Math.sin(view.pitch);
-    const dist = c.dist * zoom;
-    // behind and above, a little to the side so the robot isn't in the way of the aim
-    const rx = -fz;
-    const rz = fx;
-    want.set(p.x - fx * cp * dist + rx * c.side, p.y + c.height * zoom + sp * dist * 0.9, p.z - fz * cp * dist + rz * c.side);
-    lookAt.set(p.x + fx * 12 + rx * c.side * 0.6, p.y + c.look + sp * 10, p.z + fz * 12 + rz * c.side * 0.6);
-    // pulled in short of any wall between, and never through the floor or a ceiling
-    const k = blocked(sim.world, p.x, p.y + c.look, p.z, want.x, want.y, want.z);
-    want.set(p.x + (want.x - p.x) * k, p.y + c.look + (want.y - p.y - c.look) * k, p.z + (want.z - p.z) * k);
-    want.y = Math.max(want.y, sim.world.floorAt(want.x, want.z, want.y + 2, 4) + 1.5);
-    if (sim.world.ceiling < Infinity) want.y = Math.min(want.y, sim.world.ceiling - 2);
-    const ease = cam.ready ? 1 - Math.exp(-dt * 10) : 1;
-    cam.pos.lerp(want, ease);
-    cam.look.lerp(lookAt, ease);
-    cam.ready = true;
-    const speedFov = p.mode === 'vehicle' ? Math.min(10, Math.abs(p.speed) * 0.18) : 0;
-    cam.fov += (c.fov + speedFov - cam.fov) * Math.min(1, dt * 4);
-    // out of his own eyes (V, lib/viewMode): the blend from behind him to
-    // his optics, where he isn't drawn; while he changes it steps back out
-    // to watch (the aim is the shots' own: sim's aimPitch)
-    cam.k = easeView(cam.k, Boolean(view.first) && !(p.shifting > 0), dt);
-    player.root.visible = !hidden(cam.k);
-    if (cam.k > 0) {
-      const e = p.mode === 'vehicle' ? EYES.vehicle : EYES.robot;
-      const eyes = eyesPose([p.x, p.y + e.up, p.z], view.yaw, view.pitch + 0.08, { ahead: e.ahead, reach: 12 });
-      const at = mixPose({ pos: cam.pos.toArray(), look: cam.look.toArray() }, eyes, cam.k);
-      camera.position.fromArray(at.pos);
-      camera.lookAt(at.look[0], at.look[1], at.look[2]);
-    } else {
-      camera.position.copy(cam.pos);
-      camera.lookAt(cam.look);
-    }
-    if (heroLight) {
-      heroLight.position.copy(cam.pos).lerp(player.root.position, 0.55);
-      heroLight.position.y += 5;
-      heroLight.intensity = sim.area.look?.hero ?? 260;
-    }
-    // (a jolt: hits taken, rams, Decepticons going up close by)
-    knocks.update(dt);
-    feel.setBaseFov(cam.fov);
-    feel.update(dt, camera);
-    if (Math.abs(camera.fov - cam.fov) > 0.01) {
-      camera.fov = cam.fov;
-      camera.updateProjectionMatrix();
-    }
-  };
+  // ── the camera ── (./camera.js)
+  const { place: placeCamera } = createCamera({ camera, feel, knocks, heroLight, root: player.root });
 
   // ── a frame ──
   const size = { w: 1, h: 1 };
@@ -616,6 +572,8 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
       if (seen.has(id)) continue;
       if (entry.figure) {
         scene.remove(entry.figure.group);
+        // (its own skeleton's bone texture; its maps stay for the next of its kind)
+        entry.figure.group.traverse((o) => o.isSkinnedMesh && o.skeleton?.dispose());
         entry.figure.dispose();
       }
       foes.delete(id);
@@ -637,19 +595,21 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
           o.material.emissive = new THREE.Color('#7fd8ff');
           o.material.emissiveIntensity = 1.3;
         });
-        const light = new THREE.PointLight('#9fe4ff', 900, 60, 2);
-        light.position.y = 1;
-        m.add(light);
         m.scale.multiplyScalar(3.6);
         matrixModel.object = m;
         scene.add(m);
       });
     }
+    matrixLight.intensity = 0;
     if (matrixModel.object) {
       matrixModel.object.visible = !!matrix;
       if (matrix) {
         matrixModel.object.position.set(matrix.x, (matrix.y ?? 0) + 3.4 + Math.sin(clock * 1.8) * 0.3, matrix.z);
         matrixModel.object.rotation.y = clock * 1.2;
+        // (where it hung in the model: a metre up in its own frame, 3.6 times the size)
+        matrixLight.position.copy(matrixModel.object.position);
+        matrixLight.position.y += 3.6;
+        matrixLight.intensity = 900;
       }
     }
     effects.update(dt);
@@ -681,6 +641,12 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
     happened.fired = false;
     happened.won = false;
     placeCamera(sim, view, dt);
+    // An area being set is behind the bridge's light (GameWorld's fade,
+    // opaque by then): no frame is drawn till it's ready. A frame drawn
+    // half way made shaders in the middle of it, for what's still in the
+    // scene under the new area's lights (5 crossing to Kaon, 4 to the
+    // base), which the warm-up makes a slice at a time instead.
+    if (setting) return;
     const sharp = pace.frame(now);
     if (sharp !== null) post.sharpness = sharp;
     ground?.update();
@@ -748,10 +714,8 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
       camera.aspect = size.w / size.h;
       camera.updateProjectionMatrix();
     },
-    precompile: () => {
-      house.adopt(scene);
-      return precompile(renderer, scene, camera);
-    },
+    // (an area is readied as it's set: this is the wait for the one in hand)
+    precompile: () => loading,
     // the hitstop's clock (GameWorld steps the game by feel.step) and the knocks
     feel,
     knock(force, at) {
@@ -762,10 +726,14 @@ export async function createGame(canvas, { tier = 'high', onLost } = {}) {
     // the gun's muzzle as the robot holds it now (for where his shots start)
     muzzle: () => (player.robot?.group.visible && player.robot.muzzle?.(muzzleAt) ? [muzzleAt.x, muzzleAt.y, muzzleAt.z] : null),
     info: () => ({ ...drawn, area: areaId }),
+    // (for scripts/cybertron-cost.mjs, in development: what the chip holds)
+    cost: () => (import.meta.env.DEV ? costOf(renderer, scene, drawn) : null),
     dispose() {
       generation++;
+      disposed = true;
       clearArea();
       endChange('robot');
+      player.warm?.dispose();
       if (matrixModel.object) {
         scene.remove(matrixModel.object);
         matrixModel.object.traverse((o) => o.isMesh && o.material?.dispose?.());

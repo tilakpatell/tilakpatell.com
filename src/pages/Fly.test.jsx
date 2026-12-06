@@ -28,6 +28,8 @@ const hooks = vi.hoisted(() => ({ useMediaQuery: vi.fn(() => false), useReducedM
 vi.mock('../lib/hooks', () => ({ useDocumentTitle: () => {}, ...hooks }));
 // (the site's 404 wants the site's providers round it)
 vi.mock('./NotFound', () => ({ default: () => <p>Not found</p> }));
+// (the menu every world has: its own tests are universe/menu's)
+vi.mock('../components/universe/shared/menu', () => ({ WorldMenu: () => null, useWorldMenu: () => ({ open: false, escape: () => false, openMenu: () => {}, closeMenu: () => {} }) }));
 
 const ID = 'e:1,0:2:4';
 const SEARCH = '?at=12,-40,90';
