@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HOLD_AT, STALL, T, atPeak, clampStart, darkAt, handJump, holdJump, holdStart, jumpHeld, jumpStarted, letHandedGo, onJumpStart, swirlOn } from './timeline';
+import { HOLD_AT, STALL, T, atPeak, clampStart, coveredAt, darkAt, handJump, holdJump, holdStart, jumpHeld, jumpStarted, letHandedGo, onJumpStart, swirlOn } from './timeline';
 
 describe('a jump held in its tunnel', () => {
   afterEach(() => vi.useRealTimers());
@@ -167,5 +167,17 @@ describe('how dark a jump is', () => {
     expect(darkAt(T.jump)).toBe(1);
     expect(darkAt((T.flash + T.tunnel) / 2)).toBe(1);
     expect(darkAt(T.end)).toBe(0);
+  });
+});
+
+describe('when the page is under the dark', () => {
+  it('is from the drift’s end, 92 % dark, till the tunnel opens', () => {
+    expect(coveredAt(0)).toBe(false);
+    expect(coveredAt(T.drift - 1)).toBe(false);
+    expect(coveredAt(T.drift)).toBe(true);
+    expect(coveredAt(T.jump)).toBe(true);
+    expect(coveredAt(T.tunnel - 1)).toBe(true);
+    expect(coveredAt(T.tunnel)).toBe(false);
+    for (let t = T.drift; t < T.tunnel; t += 10) expect(darkAt(t)).toBeGreaterThanOrEqual(0.92);
   });
 });

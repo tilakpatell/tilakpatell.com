@@ -34,6 +34,7 @@
 //   Without `orbit`, the shader and uniforms are exactly what they were
 
 import * as THREE from 'three';
+import { sphereGeometry } from '../../lib/three/sphere';
 import { SHIELD_FRAG, SHIELD_VERT, SURFACE_VERT, surfaceFrag } from './bodyShaders';
 import { createAtmosphere, stepsFor } from '../../lib/three/atmosphere';
 import { detailLevel } from '../../lib/detail';
@@ -541,7 +542,8 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
       .catch(() => {}); // (a bake that failed: the procedural look stands)
   }
 
-  const geo = new THREE.SphereGeometry(r, ws, hs);
+  // (three's sphere to the byte, made in typed arrays: lib/three/sphere.js, a tenth of the time as a system comes into view)
+  const geo = sphereGeometry(r, ws, hs);
   const frag = surfaceFrag(L.family, FAMILIES[L.family].slots, { skin: painted || Boolean(orbit), glow: orbit?.glow ? ORBIT_SKIN.glow : null, fine: Boolean(orbit) });
   const mat = new THREE.ShaderMaterial({ vertexShader: SURFACE_VERT, fragmentShader: frag, uniforms, defines });
   const surface = new THREE.Mesh(geo, mat);
@@ -600,7 +602,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
   let shield = null;
   let lastT = null; // (update's last clock, for how long since)
   if (L.shield) {
-    const shieldGeo = new THREE.SphereGeometry(r * SHIELD_R, small ? 64 : 96, small ? 48 : 64);
+    const shieldGeo = sphereGeometry(r * SHIELD_R, small ? 64 : 96, small ? 48 : 64);
     const shieldMat = new THREE.ShaderMaterial({ vertexShader: SHIELD_VERT, fragmentShader: SHIELD_FRAG, uniforms: { uShield: { value: 0 }, uTime: shared.uTime, uHit: { value: 0 }, uHitAt: { value: new THREE.Vector3(0, 1, 0) } }, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
     shield = new THREE.Mesh(shieldGeo, shieldMat);
     shield.visible = false;

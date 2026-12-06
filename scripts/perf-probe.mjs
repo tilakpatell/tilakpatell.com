@@ -153,6 +153,59 @@ const JOURNEYS = {
     await page.keyboard.up('ShiftLeft');
     mark('end');
   },
+  // the map at its busiest, phase by phase, so a hitch is named by what
+  // brought it: packs of hunters on the ship, the director's fights and
+  // set pieces, a hyperspace jump to a wonder, a teleport into the
+  // Expanse (a sector's things arriving at once) and a death with its
+  // respawn. Its phases are the owner's three: bots, jumping, spawning.
+  async universeStress(page, mark) {
+    const until = (fn, arg, timeout = 120000) =>
+      page
+        .waitForFunction(fn, arg, { timeout, polling: 100 })
+        .then(() => true)
+        .catch(() => false);
+    mark('load');
+    await page.goto(`${this.base}/${this.q}#/universe`, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => typeof window.__universe === 'function' && window.__universe().ship && window.__universeDebug?.state?.model && document.querySelector('.universe-map')?.dataset.gl === 'on', null, { timeout: 300000 });
+    mark('settle');
+    await wait(page, 4000);
+    mark('cruise');
+    await page.keyboard.down('KeyW');
+    await wait(page, 3000);
+    mark('bots');
+    await page.evaluate(() => {
+      const d = window.__universeDebug;
+      const s = d.state.ship;
+      for (const f of ['empire', 'pirates', 'empire']) d.hunters?.pack(f, s, { size: 6 });
+      for (const id of ['battle', 'meteors', 'escort']) d.director?.soon(id);
+    });
+    await hold(page, 'ArrowLeft', 2000);
+    await page.keyboard.down('KeyF');
+    await wait(page, 6000);
+    await page.keyboard.up('KeyF');
+    await page.keyboard.up('KeyW');
+    mark('jump');
+    const to = await page.evaluate(() => {
+      const d = window.__universeDebug;
+      const w = d.wonders.find((x) => x.id === 'ember') ?? d.wonders[0];
+      d.travel(w.id, 'hyper');
+      return w.id;
+    });
+    await until(() => Boolean(window.__universeDebug.state.jump), null, 30000);
+    await until(() => !window.__universeDebug.state.jump, null, 180000);
+    mark(`arrive:${to}`);
+    await wait(page, 5000);
+    mark('teleport');
+    await page.evaluate(() => window.__universeDebug.teleport(61000, 0, 0, -Math.PI / 2, 0));
+    await wait(page, 8000);
+    mark('respawn');
+    await page.evaluate(() => window.__universeDebug.hurt(100000));
+    await until(() => Boolean(window.__universeDebug.state.crash), null, 30000);
+    await until(() => !window.__universeDebug.state.crash && window.__universeDebug.state.ship, null, 180000);
+    mark('after');
+    await wait(page, 5000);
+    mark('end');
+  },
   async galaxy(page, mark) {
     mark('load');
     await page.goto(`${this.base}/${this.q}#/galaxy/tatooine`, { waitUntil: 'domcontentloaded' });
@@ -593,6 +646,9 @@ try {
     if (cdp) {
       await new Promise((r) => setTimeout(r, 300));
       for (const [phase, p] of profiles) console.log(`  cpu in ${phase}: ${hot(p)}`);
+      // (PROFILE=keep writes each phase's profile beside the report, for
+      // DevTools or a script that sums a caller's whole time)
+      if (process.env.PROFILE === 'keep') for (const [phase, p] of profiles) writeFileSync(`${out}/${name}-${phase.replace(/[^a-z0-9-]/gi, '_')}.cpuprofile`, JSON.stringify(p));
     }
     report[name] = { route: routeOf(name), machine, quality, backend: gpu ?? 'default', drawnOn, rows, play, late: lateMade, errors, failed, secs: Math.round((Date.now() - t0) / 1000), readyS: ready ? Math.round((ready[1] - data.origin) / 100) / 10 : null, heapMB: data?.heap ? Math.round(data.heap / 1048576) : null };
     console.log(`\n== ${name}${failed ? `  (stopped: ${failed})` : ''}  on ${drawnOn ?? '?'}  ready ${report[name].readyS}s  total ${report[name].secs}s  heap ${report[name].heapMB} MB  late pipelines ${lateMade ?? '-'}${errors.length ? `  errors ${errors.length}` : ''}`);

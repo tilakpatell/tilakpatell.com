@@ -127,6 +127,33 @@ describe('the gas pass', () => {
     p.dispose();
   });
 
+  it('in a jump’s dark, ends an ease still going and begins the sky wanted since, a face a step', () => {
+    const r = fakeRenderer();
+    const p = pass(r);
+    p.want(gas('a'));
+    p.finish();
+    p.want(gas('b'));
+    for (let i = 0; i < 6; i++) p.step(0.016);
+    expect(p.textures().mix).toBe(0); // (b whole, easing in)
+    const before = r.render.mock.calls.length;
+    p.want(gas('c', 2));
+    p.step(0.016, r, true);
+    expect(p.textures().mix).toBe(1);
+    expect(p.textures().a).toBe(p.textures().b);
+    expect(r.render.mock.calls.length).toBe(before + 1); // (c’s first face, not the ease’s end)
+    p.finish();
+    expect(r.render.mock.calls.length).toBe(before + 6); // (five left for the finish, not six)
+    expect(uniformsOf(r).uCount.value).toBe(2);
+    // in the open, the ease runs on as before
+    p.want(gas('d'));
+    for (let i = 0; i < 6; i++) p.step(0.016);
+    p.want(gas('e'));
+    expect(p.step(0.016)).toBe(true);
+    expect(p.textures().mix).toBeGreaterThan(0);
+    expect(p.textures().mix).toBeLessThan(1);
+    p.dispose();
+  });
+
   it('in the open, finishes the sky it began before it begins the one wanted since', () => {
     // (a slow chip at speed wants a new sky before the last is made: dropping it each time would show none)
     const r = fakeRenderer();

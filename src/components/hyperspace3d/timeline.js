@@ -32,6 +32,12 @@ export function exposureAt(t) {
 export const darkAt = (t) =>
   t < T.drift ? ease(t / T.drift) * 0.92 : t < T.jump ? 0.92 + 0.08 * ease((t - T.drift) / (T.jump - T.drift)) : t < T.tunnel ? 1 : 1 - ease(clamp((t - T.tunnel) / (T.end - T.tunnel)));
 
+// Whether the page is under the jump's dark: from the drift's end (92 %
+// dark, then all of it) till the tunnel opens. What a world draws then is
+// hardly seen, so its frames say nothing of how it runs: the overlay says so
+// (lib/screenCover.js) and the world runtime's quality lets them go by.
+export const coveredAt = (t) => t >= T.drift && t < T.tunnel;
+
 // The white flash on entry: up fast, then away by the end of the flash.
 export function flashAt(t) {
   if (t <= T.jump - 60 || t >= T.flash + 60) return 0;
