@@ -79,7 +79,7 @@ export function createMarket({ saves = null, now = () => Date.now(), later = (fn
   // the deliveries taken on (contracts.js's jobs), a few at most
   const readJob = (j) =>
     isObject(j) && typeof j.id === 'string' && typeof j.to === 'string' && typeof j.good === 'string' && [j.n, j.deposit, j.pay, j.until].every(Number.isFinite)
-      ? { id: j.id, from: typeof j.from === 'string' ? j.from : null, to: j.to, toLabel: typeof j.toLabel === 'string' ? j.toLabel.slice(0, 60) : null, good: j.good, n: Math.floor(j.n), deposit: Math.floor(j.deposit), pay: Math.floor(j.pay), until: j.until }
+      ? { id: j.id, ...(j.kind === 'order' ? { kind: 'order' } : {}), from: typeof j.from === 'string' ? j.from : null, to: j.to, toLabel: typeof j.toLabel === 'string' ? j.toLabel.slice(0, 60) : null, good: j.good, n: Math.floor(j.n), deposit: Math.floor(j.deposit), pay: Math.floor(j.pay), until: j.until }
       : null;
   let jobs = (Array.isArray(raw.jobs) ? raw.jobs : []).map(readJob).filter(Boolean).slice(0, 8);
   let pod = readPod(raw.pod);

@@ -7,8 +7,9 @@
 // createPeople() → { group, set(list), talking(names), update(dt, t, eye), dispose }
 // (`eye`: where you stand, { x, z }: someone that close isn't drawn, so no one
 // walks through the inside of a head)
-// `list` is the room's rows ({ id, name, x, z, face, moving }, in the hall's
-// metres; face nought is along +x, as the site's rooms say it).
+// `list` is the room's rows ({ id, name, x, z, face, moving, y? }, in the hall's
+// metres; face nought is along +x, as the site's rooms say it; y, where the
+// floor they're on stands, nought if not said).
 
 import * as THREE from 'three';
 import { makeBucket } from './popcorn';
@@ -251,9 +252,10 @@ export function createPeople() {
         const { root, to } = p;
         const far = Math.hypot(to.x - root.position.x, to.z - root.position.z);
         // (a long way off: they came in, or the room lost them a while)
-        if (far > 5) root.position.set(to.x, 0, to.z);
+        if (far > 5) root.position.set(to.x, to.y ?? 0, to.z);
         else {
           root.position.x += (to.x - root.position.x) * k;
+          root.position.y += ((to.y ?? 0) - root.position.y) * k;
           root.position.z += (to.z - root.position.z) * k;
         }
         root.rotation.y = turn(root.rotation.y, to.face ?? 0, k);
