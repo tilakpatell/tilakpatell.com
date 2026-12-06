@@ -3,8 +3,9 @@
 // isle's grassy top, a vent's steam), every part one instanced draw for all
 // of that kind round the ship. They stand in cells round the ship, out to a
 // reach the tier sets, on the planet's own field (the ground's numbers, so
-// a wonder stands where the ground drawn will be), sunk a little so no foot
-// hangs over a slope; what floats bobs, and what glows breathes.
+// a wonder stands where the ground drawn will be), each on the lowest ground
+// its footprint covers (wonders.js's seatOf) so no edge hangs over a slope,
+// and none in the sea or on a cliff; what floats bobs, and what glows breathes.
 //
 // Under the ground's root, in world metres (the root moves with the origin).
 // The ship can fly into what's solid (an arch's legs, a needle, an isle):
@@ -16,12 +17,11 @@
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { CELL, WONDER_KINDS, solidsOf, wondersIn, wondersOf } from '../../../lib/land/flight/wonders';
+import { CELL, WONDER_KINDS, seatOf, solidsOf, wondersIn, wondersOf } from '../../../lib/land/flight/wonders';
 
 // cells out from the ship's, by tier
 const REACH = { low: 3, mid: 4, high: 6, ultra: 6 };
 const SPOT = 600; // m: how near a wonder is to be named
-const SINK = 0.04; // of its size: how far a standing wonder's foot goes into the ground
 
 // a geometry moved into place: rotated (x, y, z), scaled and put at [x, y, z]
 function put(geo, { at = [0, 0, 0], rot = [0, 0, 0], scale = [1, 1, 1] } = {}) {
@@ -193,12 +193,9 @@ export function createWonders(root, { spec, heightAt, tier = 'mid' } = {}) {
     if (!got) {
       got = [];
       for (const w of wondersIn(plan, i, j)) {
-        const h = heightAt(w.x, w.z);
-        if (!Number.isFinite(h)) continue;
-        const float = WONDER_KINDS[w.kind].float;
-        // (nothing stands in the sea; what floats floats over it)
-        if (!float && h < sea + 1) continue;
-        const base = float ? Math.max(h, sea) : h - w.size * SINK;
+        // (on its footprint's lowest ground, so no edge hangs; none in the sea or on a cliff)
+        const base = seatOf(w, heightAt, sea);
+        if (base == null) continue;
         got.push({ ...w, base, solids: solidsOf(w).map((c) => ({ ...c, y0: c.y0 + base, y1: c.y1 + base })) });
       }
       cells.set(key, got);

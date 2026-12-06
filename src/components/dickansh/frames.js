@@ -4,8 +4,9 @@
 // still that turns shows a back, not a card's edge. One geometry for all of
 // them, instanced; group 0 is the gilt, group 1 the board.
 //
-// pictureFrame(w, h) → BufferGeometry about the picture's middle, its front
-//   FRONT metres in front of the picture's own plane at z = -BACK
+// pictureFrame(w, h, { low }) → BufferGeometry about the picture's middle,
+//   in front of the picture's own plane at z = -BACK; with `low`, four
+//   plain bars instead of the moulding (tested: ./frames.test.js)
 
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -32,7 +33,28 @@ const flat = (g) => {
   return out;
 };
 
-export function pictureFrame(w, h) {
+// (the lowest tier's: four gilt bars and a crest on the board, a few dozen
+// triangles where the moulding is a thousand and more; 23 of them hang round
+// the island, in every view of it)
+function plainFrame(w, h) {
+  const bar = 0.5;
+  const gilt = [
+    new THREE.BoxGeometry(w + 2 * bar, bar, 0.2).translate(0, h / 2 + bar / 2, BACK + 0.02),
+    new THREE.BoxGeometry(w + 2 * bar, bar, 0.2).translate(0, -h / 2 - bar / 2, BACK + 0.02),
+    new THREE.BoxGeometry(bar, h, 0.2).translate(-w / 2 - bar / 2, 0, BACK + 0.02),
+    new THREE.BoxGeometry(bar, h, 0.2).translate(w / 2 + bar / 2, 0, BACK + 0.02),
+    new THREE.CircleGeometry(0.9, 4, 0, Math.PI).scale(1.4, 1, 1).translate(0, h / 2 + bar, BACK + 0.02),
+  ];
+  const front = mergeGeometries(gilt.map(flat));
+  const board = flat(new THREE.BoxGeometry(w + 0.9, h + 0.9, 0.04).translate(0, 0, -0.06));
+  const geo = mergeGeometries([front, board], true);
+  front.dispose();
+  board.dispose();
+  return geo;
+}
+
+export function pictureFrame(w, h, { low = false } = {}) {
+  if (low) return plainFrame(w, h);
   const shape = rounded(w + 1.0, h + 1.0, 0.18);
   const hole = new THREE.Path();
   hole.moveTo(-w / 2 + 0.06, -h / 2 + 0.06);
