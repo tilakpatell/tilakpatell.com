@@ -9,7 +9,7 @@ import MusicCard from './MusicCard';
 import HeroReel from './HeroReel';
 import MusicFind from './MusicFind';
 import SpeechCard from './SpeechCard';
-import DosaShift from './dosa/DosaShift';
+import TiffinHud from './tiffin/TiffinHud';
 import { SAI, SPEECH, embedSai, songOf } from './partymusic';
 import PartyHud from './PartyHud';
 import PartyWall from './PartyWall';
@@ -30,15 +30,17 @@ import './party.css';
 // Where the music is goes to the scene as the player says (party.music), so
 // the party keeps its beat (./beatclock.js).
 //
-// The live dosa stall's shift is ./dosa/DosaShift.jsx, opened from the rail.
+// The Tiffin House on the court (./tiffin/run.js) has its own HUD over the
+// party, ./tiffin/TiffinHud.jsx, and comes first in the Esc chain.
 //
-// <HeroEntry ref view mode cue walking onEarn /> — ref.current.start(skip) starts
+// <HeroEntry ref view mode cue walking /> — ref.current.start(skip) starts
 // the entry from a click (the browser lets sound start only in one);
 // `walking`: on foot round the party (the scene's 'partywalk').
 
 const W = 1280;
 const H = 720;
-const CALM = 'tp-dickansh-calm'; // the party's No flashing switch, kept
+const CALM = 'tp-dickansh-calm';
+const TIFFIN_DOOR = { x: 19.5, z: 78, yaw: -Math.PI / 2 }; // (./tiffin/plan.js: the street before its door) // the party's No flashing switch, kept
 // (to whichever of the players it's on)
 const say = (frame, func) => frame?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args: [] }), frame.src ? new URL(frame.src).origin : PLAYER);
 
@@ -68,14 +70,13 @@ const SPECKS = Array.from({ length: 70 }, (_, i) => {
   return { x: Math.cos(a) * r, y: Math.sin(a) * r - 10, d: (i % 7) * 0.04, hue: (i * 47) % 360, s: 4 + (i % 4) * 2 };
 });
 
-export default function HeroEntry({ ref, view, mode, cue, walking = false, onEarn }) {
+export default function HeroEntry({ ref, view, mode, cue, walking = false }) {
   const beat = useRef(null);
   const reel = useRef(false); // the real entry is still to play, or playing (./HeroReel.jsx): the music waits for it
   const [music, setMusic] = useState(null);
   const [interval, setIntervalOn] = useState(false);
   const [glitter, setGlitter] = useState(0);
   const [watching, setWatching] = useState(false);
-  const [dosa, setDosa] = useState(false);
   const [calm, setCalm] = useState(() => local.get(CALM, false) === true); // No flashing, kept
   const [finding, setFinding] = useState(false);
   const [pick, setPick] = useState(null); // what's played from a link: { kind: 'video' | 'list', id }
@@ -234,8 +235,10 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, onEar
       }
       if (!partying) return;
       if (interval) setIntervalOn(false);
-      else if (dosa) setDosa(false);
       else if (watching) closeVideo();
+      else if (view.current?.party.tiffin?.back()) {
+        /* (up from the table, out of the station) */
+      }
       else if (mode === 'hero') view.current?.party.skip();
       else if (walking) view.current?.party.walk(false);
       else view.current?.leave();
@@ -369,7 +372,8 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, onEar
             else if (what === 'glitter') setGlitter((g) => g + 1);
             else if (what === 'hype') hype();
             else if (what === 'interval') setIntervalOn(true);
-            else if (what === 'dosa') setDosa(true);
+            // (on foot at its door on the court, facing in)
+            else if (what === 'tiffin') view.current?.party.walk(true, TIFFIN_DOOR);
             else if (what === 'watch') openVideo();
             else if (what === 'play') chooseMusic('sai');
             else if (what === 'find') setFinding(true);
@@ -416,7 +420,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, onEar
         </div>
       )}
 
-      {dosa && mode === 'party' && <DosaShift onClose={() => setDosa(false)} onEarn={onEarn} />}
+      {mode === 'party' && <TiffinHud party={view.current?.party} />}
 
       {watching && (
         <div className="px-watch" role="dialog" aria-modal="true" aria-labelledby="px-watch-title">

@@ -6,7 +6,7 @@ import { Stick, TouchButton } from '../../runtime/hud';
 // small plate in the top corner; a rail of three buttons down the right
 // (on a phone, a bar along the foot), each opening one small card beside
 // it: the places to go, the things to set off, and the rest (the entry
-// again, the gazebo, the interval, a shift at the dosa stall, the film,
+// again, the gazebo, the interval, a walk to the Tiffin House, the film,
 // the music, the way out). One card at a time; a click anywhere else, or
 // Esc, puts it away. How to look round is said once, at the foot, and then
 // goes. ./HeroEntry.jsx holds it and says what each button does. On foot
@@ -15,7 +15,7 @@ import { Stick, TouchButton } from '../../runtime/hud';
 // universe's stick and a jump.
 //
 // <PartyHud view onAct={(what) => …} music start walk walking calm /> — `onAct`:
-// 'glitter', 'hype', 'interval', 'dosa', 'watch', 'play', 'find', 'walk', 'calm'
+// 'glitter', 'hype', 'interval', 'tiffin', 'watch', 'play', 'find', 'walk', 'calm'
 // (the No flashing switch; `calm`, whether it's on); the rest
 // go straight to the scene. `walk`: whether going on foot is offered;
 // `walking`: whether you are.
@@ -24,7 +24,7 @@ const PLACES = [
   ['floor', 'The dance floor', '#ff4fa8'],
   ['stage', 'The stage', '#43d2ff'],
   ['pool', 'The pool', '#3fe0c8'],
-  ['food', 'Live dosa', '#ffb347'],
+  ['food', 'The food stalls', '#ffb347'],
   ['romance', 'The proposal', '#ff5a7a'],
   ['rain', 'The rain corner', '#7aa8ff'],
   ['balcony', 'The balcony', '#ffd23a'],
@@ -191,8 +191,8 @@ export default function PartyHud({ view, onAct, music, start, walk = false, walk
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={then(() => onAct('dosa'))}>
-                    <RiRestaurantLine aria-hidden="true" /> Live dosa: work a shift
+                  <button type="button" onClick={then(() => onAct('tiffin'))}>
+                    <RiRestaurantLine aria-hidden="true" /> The Tiffin House: eat, or cook a day
                   </button>
                 </li>
                 <li>

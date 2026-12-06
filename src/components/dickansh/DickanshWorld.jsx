@@ -117,6 +117,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
         if (e.sat) mark('seat');
       } else if (e.type === 'cue') setCue({ phase: e.phase, n: e.n, title: e.title, clip: e.clip });
       else if (e.type === 'partywalk') setPartyWalk(e.on);
+      else if (e.type === 'earn') mark(e.id);
       else if (e.type === 'hover')
         setHover({
           index: e.index,
@@ -304,7 +305,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
           Lighting the lamps…
         </div>
       )}
-      {live && <HeroEntry ref={hero} view={view} mode={mode} cue={cue} walking={partyWalk} onEarn={mark} />}
+      {live && <HeroEntry ref={hero} view={view} mode={mode} cue={cue} walking={partyWalk} />}
       {live && !partying && (
         <Hud
           className="dk-hud"

@@ -1,0 +1,304 @@
+// The Shivahari Sai Eekansh Muppasani Tiffin House, on Granby Ct, as plain
+// data: the lot east of the turning circle that was a neighbour's
+// (./../granbyplan.js COURT), its building, the dining hall and the kitchen,
+// where everything stands, where the staff and the guests walk, and where
+// the camera comes down to over each station. No three.js, so it's tested in
+// Node; ./house.js builds from these numbers and ../granbyplan.js walks them,
+// so what's drawn is what's walked. World metres; the front looks down −x,
+// at the court.
+//
+// TIFFIN: { lot, box, floor, ceiling, front, partition, door, swing, pass,
+//   counter, wash, tables, stations, shelves, cylinders, sink, forecourt }
+// SEATS: [{ table, i, x, z, face }] every chair, `face` the yaw sat facing
+//   (hall.js's: 0 looks down −z)
+// STATIONS: the kitchen's stations by kind: { kind, box, top, stand: [x, z],
+//   face, eye: [x, y, z], look: [x, y, z] }
+// tiffinSolids() → the walk's solids; tiffinFloors() → its floors
+// nearTo(x, z, y, { job }) → what F does where you stand: { id, label } or null
+//   (a chair to sit on, the manager, the order window, a station)
+// route(from, to) → [[x, z], …] the way between two of NODES's places, along
+//   the hall's and the kitchen's aisles (for the staff and the guests)
+// queueSpot(i) → [x, z] the i-th place in the line at the order window
+// inside(x, z) → whether that's in the building
+
+export const FLOOR = 0.15; // the floor, a step up off the court
+export const CEILING = 3.7;
+export const WALL = 0.25;
+const PARAPET = 4.5;
+
+const [X0, X1, Z0, Z1] = [24, 39, 69, 87];
+const MID = 33; // the wall between the hall and the kitchen
+const ZC = 78; // the middle of the front, the doors and the pass
+
+export const TIFFIN = {
+  // the lot (the neighbour's lot's walls: COURT.lot's 18 by 22) and the building on it
+  lot: [22, 40, 67, 89],
+  box: [X0, X1, Z0, Z1],
+  floor: FLOOR,
+  ceiling: CEILING,
+  parapet: PARAPET,
+  front: X0,
+  partition: MID,
+  // the front doors, a pair of glass doors under the board, and the windows either side
+  door: [ZC - 1.2, ZC + 1.2],
+  windows: [
+    [70.6, 75.4],
+    [80.6, 85.4],
+  ],
+  // the swing door from the hall to the kitchen, at the north end of the wall between
+  swing: [84.3, 85.9],
+  // the pass: a counter in the wall between, open over it, where the orders come in and the plates go out
+  pass: [ZC - 2, ZC + 2],
+  passTop: 1.05,
+  passLintel: 2.25,
+  // the cash counter by the doors, the manager behind it, the till and the Lakshmi picture
+  counter: [24.5, 27.7, 72.2, 73.0],
+  manager: [26.1, 71.4],
+  // the hand-wash basin on the south wall, the menu boards over the hall
+  wash: [29.4, 30.6, 69.25, 69.75],
+  // eight tables of four: six in the hall's north half, two by the window at the south
+  tables: [
+    [26.0, 82.2],
+    [28.4, 82.2],
+    [30.8, 82.2],
+    [26.0, 85.2],
+    [28.4, 85.2],
+    [30.8, 85.2],
+    [29.0, 71.6],
+    [31.4, 71.6],
+  ],
+  table: 0.9, // a table's side
+  tableTop: 0.76,
+  // the kitchen's dressing: steel shelves on the south wall, the gas cylinders, the sink
+  shelves: [36.8, 38.75, 69.25, 69.8],
+  cylinders: [
+    [38.35, 83.2],
+    [38.35, 83.8],
+  ],
+  sink: [37.4, 38.75, 85.4, 86.75],
+  // out front: the benches, the tiffin cart, the board over the doors
+  benches: [
+    [22.7, 72.4],
+    [22.7, 83.6],
+  ],
+  cart: [22.6, 87.6],
+  board: { x: X0 - 0.12, z0: 70.5, z1: 85.5, y0: 3.75, y1: 4.95 },
+};
+
+const H = 0.92; // a worktop's height
+const back = X1 - WALL; // the kitchen's back wall's face
+// the stations: where each is, the top it's worked on, where the cook stands
+// and faces, and where the camera comes down to
+const station = (kind, box, stand, face, top = H) => {
+  const cx = (box[0] + box[1]) / 2;
+  const cz = (box[2] + box[3]) / 2;
+  const [sx, sz] = stand;
+  // the eye: over the cook's shoulder, a little above and behind, looking down at the top
+  const dx = cx - sx;
+  const dz = cz - sz;
+  const d = Math.hypot(dx, dz) || 1;
+  return {
+    kind,
+    box,
+    top,
+    stand,
+    face,
+    eye: [sx - (dx / d) * 0.35, top + 0.75, sz - (dz / d) * 0.35],
+    look: [cx, top + 0.05, cz],
+  };
+};
+// (faces: the walk's yaw, ../walk.js forwardOf: 0 looks down −z, −π/2 down +x,
+// π/2 down −x, π down +z)
+export const STATIONS = {
+  tawa: station('tawa', [back - 1.1, back, 72.6, 75.4], [36.9, 74.0], -Math.PI / 2),
+  stove: station('stove', [back - 1.1, back, 76.4, 78.8], [36.9, 77.6], -Math.PI / 2),
+  fryer: station('fryer', [back - 1.1, back, 79.8, 82.2], [36.9, 81.0], -Math.PI / 2),
+  steamer: station('steamer', [34.3, 36.7, Z0 + WALL, 70.5], [35.5, 71.5], 0),
+  plating: station('plating', [35.4, 36.4, 76.4, 79.6], [34.75, 78.0], -Math.PI / 2),
+  coffee: station('coffee', [34.4, 36.8, 85.5, Z1 - WALL], [35.6, 84.6], Math.PI),
+};
+TIFFIN.stations = STATIONS;
+export const STATION_NAMES = { tawa: 'the tawa', stove: 'the stove', fryer: 'the fryer', steamer: 'the idli steamer', plating: 'the plating table', coffee: 'the coffee counter' };
+
+// every chair: four round a table, facing it
+export const SEATS = TIFFIN.tables.flatMap(([x, z], table) =>
+  [
+    [0, -0.62, Math.PI],
+    [0, 0.62, 0],
+    [-0.62, 0, -Math.PI / 2],
+    [0.62, 0, Math.PI / 2],
+  ].map(([dx, dz, face], i) => ({ table, i, x: x + dx, z: z + dz, face })),
+);
+
+// the staff's and the guests' places, and the aisles between them
+const PASS_HALL = [MID - 0.75, ZC];
+export const NODES = {
+  street: [16.5, ZC],
+  out: [22.4, ZC],
+  in: [25.2, ZC],
+  aisle: [28.6, ZC],
+  pass: PASS_HALL, // (the hall's side of the pass: the line's head, the server's pick-up)
+  cash: [26.1, 74.0], // (before the counter: where a guest pays)
+  manager: TIFFIN.manager,
+  north: [28.6, 80.6], // (the aisle along the hall's north tables)
+  far: [32.3, 80.6],
+  swingHall: [32.3, 85.1],
+  swingKitchen: [33.9, 85.1],
+  kitchen: [34.4, 81.0], // (the kitchen's own aisle, between the pass and the back wall's stations)
+  kpass: [33.75, ZC], // (the kitchen's side of the pass, where the job's orders come in)
+  ksouth: [34.0, 74.4], // (the kitchen's south end, by the tawa and the steamer)
+  south: [29.0, 73.4], // (by the south tables)
+  ...Object.fromEntries(Object.values(STATIONS).map((s) => [s.kind, s.stand])),
+};
+const EDGES = [
+  ['street', 'out'],
+  ['out', 'in'],
+  ['in', 'aisle'],
+  ['in', 'cash'],
+  ['aisle', 'pass'],
+  ['aisle', 'north'],
+  ['aisle', 'south'],
+  ['cash', 'south'],
+  ['north', 'far'],
+  ['far', 'swingHall'],
+  ['swingHall', 'swingKitchen'],
+  ['swingKitchen', 'kitchen'],
+  ['swingKitchen', 'coffee'],
+  ['kitchen', 'kpass'],
+  ['kitchen', 'fryer'],
+  ['fryer', 'stove'],
+  ['stove', 'tawa'],
+  ['kitchen', 'plating'],
+  ['kpass', 'plating'],
+  ['kpass', 'ksouth'],
+  ['ksouth', 'tawa'],
+  ['ksouth', 'steamer'],
+  ['kitchen', 'coffee'],
+];
+
+// the way from one place to another (a place: a NODES name, a seat's index
+// as 'seat:<n>', or a table's as 'table:<n>'): along the aisles, by the
+// fewest turns
+export function placeAt(name) {
+  if (NODES[name]) return NODES[name];
+  const [kind, n] = String(name).split(':');
+  if (kind === 'seat' && SEATS[+n]) return [SEATS[+n].x, SEATS[+n].z];
+  if (kind === 'table' && TIFFIN.tables[+n]) return TIFFIN.tables[+n];
+  if (kind === 'queue') return queueSpot(+n);
+  return null;
+}
+// the aisle a table's guests and its server come in by
+function joinOf(name) {
+  const [kind, n] = String(name).split(':');
+  if (kind === 'queue') return 'aisle';
+  const table = kind === 'seat' ? SEATS[+n]?.table : kind === 'table' ? +n : -1;
+  if (table < 0 || table === undefined) return null;
+  return TIFFIN.tables[table][1] < ZC ? 'south' : 'north';
+}
+function hops(from, to) {
+  const seen = new Map([[from, null]]);
+  const queue = [from];
+  while (queue.length) {
+    const at = queue.shift();
+    if (at === to) break;
+    for (const [a, b] of EDGES) {
+      const next = a === at ? b : b === at ? a : null;
+      if (next && !seen.has(next)) {
+        seen.set(next, at);
+        queue.push(next);
+      }
+    }
+  }
+  if (!seen.has(to)) return null;
+  const out = [];
+  for (let at = to; at; at = seen.get(at)) out.unshift(at);
+  return out;
+}
+export function route(from, to) {
+  const a = NODES[from] ? from : joinOf(from);
+  const b = NODES[to] ? to : joinOf(to);
+  if (!a || !b) return null;
+  const path = hops(a, b);
+  if (!path) return null;
+  const pts = path.map((n) => NODES[n]);
+  if (!NODES[from]) pts.unshift(placeAt(from));
+  if (!NODES[to]) pts.push(placeAt(to));
+  // (a seat's own aisle point: straight down the aisle to beside the table, then in)
+  return pts.filter((p, i) => i === 0 || p[0] !== pts[i - 1][0] || p[1] !== pts[i - 1][1]);
+}
+
+// the line at the order window: back from the pass along the aisle, a little zigzag
+export const queueSpot = (i) => [PASS_HALL[0] - 0.85 * (i + 0.4), ZC + (i % 2 ? 0.28 : -0.28)];
+
+const inBox = ([x0, x1, z0, z1], x, z) => x >= x0 && x <= x1 && z >= z0 && z <= z1;
+export const inside = (x, z) => inBox(TIFFIN.box, x, z);
+export const inKitchen = (x, z) => inBox([MID, X1, Z0, Z1], x, z);
+
+// what's in the way: the walls less their openings, the counters, the tables and chairs, the stations
+export function tiffinSolids() {
+  const out = [];
+  const wall = (box, y0 = 0, y1 = PARAPET) => out.push({ box, y0, y1 });
+  const t = WALL / 2;
+  // the front, either side of the doors and under and over the windows
+  wall([X0 - t, X0 + t, Z0, TIFFIN.door[0]]);
+  wall([X0 - t, X0 + t, TIFFIN.door[1], Z1]);
+  wall([X0 - t, X0 + t, TIFFIN.door[0], TIFFIN.door[1]], 2.4, PARAPET); // (over the doors)
+  wall([X1 - t, X1 + t, Z0, Z1]);
+  wall([X0, X1, Z0 - t, Z0 + t]);
+  wall([X0, X1, Z1 - t, Z1 + t]);
+  // the wall between: solid to the pass, the pass's counter, solid to the swing door, then its last bit
+  wall([MID - t, MID + t, Z0, TIFFIN.pass[0]]);
+  wall([MID - t, MID + t, TIFFIN.pass[0], TIFFIN.pass[1]], 0, TIFFIN.passTop);
+  wall([MID - t, MID + t, TIFFIN.pass[0], TIFFIN.pass[1]], TIFFIN.passLintel, PARAPET);
+  wall([MID - t, MID + t, TIFFIN.pass[1], TIFFIN.swing[0]]);
+  wall([MID - t, MID + t, TIFFIN.swing[0], TIFFIN.swing[1]], 2.3, PARAPET);
+  wall([MID - t, MID + t, TIFFIN.swing[1], Z1]);
+  // the cash counter, the wash basin
+  out.push({ box: TIFFIN.counter, y0: 0, y1: 1.1 }, { box: TIFFIN.wash, y0: 0, y1: 1.2 });
+  // the tables and their chairs (a chair: a round about its seat)
+  const half = TIFFIN.table / 2;
+  for (const [x, z] of TIFFIN.tables) out.push({ box: [x - half, x + half, z - half, z + half], y0: 0, y1: TIFFIN.tableTop + FLOOR });
+  for (const s of SEATS) out.push({ round: [s.x + Math.sin(s.face) * 0.12, s.z + Math.cos(s.face) * 0.12, 0.2], y0: 0, y1: 0.6 });
+  // the stations, the shelves, the cylinders, the sink
+  for (const s of Object.values(STATIONS)) out.push({ box: s.box, y0: 0, y1: s.top + FLOOR });
+  out.push({ box: TIFFIN.shelves, y0: 0, y1: 2 }, { box: TIFFIN.sink, y0: 0, y1: 1.0 });
+  for (const [x, z] of TIFFIN.cylinders) out.push({ round: [x, z, 0.18], y0: 0, y1: 1.2 });
+  // out front: the benches, the cart
+  for (const [x, z] of TIFFIN.benches) out.push({ box: [x - 0.25, x + 0.25, z - 0.9, z + 0.9], y0: 0, y1: 0.45 });
+  out.push({ box: [TIFFIN.cart[0] - 0.6, TIFFIN.cart[0] + 0.6, TIFFIN.cart[1] - 0.9, TIFFIN.cart[1] + 0.9], y0: 0, y1: 1.6 });
+  // the lot's walls: down each side and across the back (its front is open, a forecourt)
+  const [lx0, lx1, lz0, lz1] = TIFFIN.lot;
+  for (const z of [lz0, lz1]) wall([lx0, lx1, z - 0.15, z + 0.15], 0, 1.3);
+  wall([lx1 - 0.15, lx1 + 0.15, lz0, lz1], 0, 1.3);
+  return out;
+}
+export const tiffinFloors = () => [{ box: [X0, X1, Z0, Z1], y: FLOOR }];
+
+// what F does where you stand (on foot, feet at y): the nearest thing in reach
+const REACH = 1.15;
+export function nearTo(x, z, y = 0, { job = false, seatsTaken = new Set() } = {}) {
+  if (!inside(x, z) || y > FLOOR + 0.6) return null;
+  const near = (p, r = REACH) => Math.hypot(x - p[0], z - p[1]) <= r;
+  if (job) {
+    // (the nearest of the stations and the window)
+    const spots = [...Object.values(STATIONS).map((s) => [s.stand, { id: `station:${s.kind}`, label: `Work ${STATION_NAMES[s.kind]}` }]), [NODES.kpass, { id: 'window', label: 'The order window' }]];
+    let best = null;
+    for (const [p, what] of spots) {
+      const d = Math.hypot(x - p[0], z - p[1]);
+      if (d <= 0.8 && (!best || d < best.d)) best = { d, what };
+    }
+    if (best) return best.what;
+  }
+  if (!inKitchen(x, z) && near(NODES.cash, 1.3)) return { id: 'manager', label: job ? 'Talk to the manager' : 'Ask the manager for a job' };
+  if (inKitchen(x, z)) {
+    if (!job && near(NODES.kpass, 1.4)) return { id: 'manager', label: 'Ask for a job' };
+    return null;
+  }
+  let best = null;
+  SEATS.forEach((s, n) => {
+    if (seatsTaken.has(n)) return;
+    const d = Math.hypot(x - s.x, z - s.z);
+    if (d <= 0.9 && (!best || d < best.d)) best = { d, n };
+  });
+  return best ? { id: `seat:${best.n}`, label: 'Sit down' } : null;
+}

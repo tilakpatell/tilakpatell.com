@@ -29,6 +29,8 @@
 // wallPieces(wall) → [{ box, y0, y1 }] a wall less its openings
 // rampAt(ramp, x, z) → the height of a ramp’s surface there
 
+import { tiffinFloors, tiffinSolids } from './tiffin/plan';
+
 export const BODY = 0.3; // a walker’s radius
 export const HEIGHT = 1.8; // and height
 export const KNEE = 0.3; // what’s lower than this is stepped over
@@ -309,10 +311,10 @@ export const COURT = {
   drive: [-4.5, 4.5, GATE_AT + 1.2, 70],
   road: [-6, 6, 93, 170],
   // lots: a house each, its front to the road (face: which way it looks;
+  // (the lot east of the circle, nearest the gate, is the Tiffin House's: ./tiffin/plan.js)
   // roof: its tiles’ colour, or flat; lit: how many of its windows are)
   houses: [
     { x: -31, z: 78, face: '+x', roof: 0x8e3a22, wall: 0xf1e9dc, lit: 0.8 },
-    { x: 31, z: 78, face: '-x', roof: 'flat', wall: 0xf6ead2, lit: 0.6, lights: true },
     { x: -26, z: 112, face: '+x', roof: 0x6b2a1c, wall: 0xf6ead2, lit: 0.5 },
     { x: 26, z: 112, face: '-x', roof: 0x8e3a22, wall: 0xe9dcc8, lit: 0.7 },
     { x: -26, z: 142, face: '+x', roof: 'flat', wall: 0xe9dcc8, lit: 0.4 },
@@ -452,6 +454,8 @@ function courtSolids() {
   // the island in the middle of the circle, its kerb knee high
   const c = COURT.circle;
   out.push({ round: [c.x, c.z, c.island], y0: 0, y1: 0.45 });
+  // the Tiffin House on its lot east of the circle (./tiffin/plan.js)
+  out.push(...tiffinSolids());
   return out;
 }
 function houseSolids() {
@@ -513,6 +517,7 @@ export const WALK = {
     ...STAIRS.gallery.map((box) => ({ box, y: LEVEL.first })),
     { box: BALCONY.box, y: BALCONY.y },
     { round: [GAZEBO_AT.x, GAZEBO_AT.z, GAZEBO_AT.r], y: GAZEBO_AT.top },
+    ...tiffinFloors(),
   ],
   ramps: [
     PORCH.steps,
