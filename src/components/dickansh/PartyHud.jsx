@@ -11,8 +11,8 @@ import WalkAs from './WalkAs';
 // opening one small card beside it: the places to go (./ways.js's
 // PARTY_PLACES, the mela down the street among them), the things to set
 // off, and the rest (the world's menu, with every place and game in the
-// world, the entry again, the gazebo, the interval, a shift at the dosa
-// stall, the film, the music, the way out). One card at a time; a click
+// world, the entry again, the gazebo, the interval, a walk to the Tiffin
+// House, the film, the music, the way out). One card at a time; a click
 // anywhere else, or Esc, puts it away. How to look round is said once, at
 // the foot, and then goes. ./HeroEntry.jsx holds it, keeps where you are and
 // says what each button does. On foot (./granbywalk.js), the plate names
@@ -25,7 +25,7 @@ import WalkAs from './WalkAs';
 // yourself, and your look as yourself (./WalkAs.jsx).
 //
 // <PartyHud view onAct={(what, arg) => …} here onGo onAt meter music start walk walking calm players /> —
-// `onAct`: 'glitter', 'hype', 'interval', 'dosa', 'watch', 'play', 'find',
+// `onAct`: 'glitter', 'hype', 'interval', 'tiffin', 'watch', 'play', 'find',
 // 'walk', 'calm' (the No flashing switch; `calm`, whether it's on), 'menu',
 // 'fired' (arg: what was set off, for the meter); the rest go straight to
 // the scene. `here`: the place the camera's at (an id of PARTY_PLACES, or
@@ -229,8 +229,8 @@ export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, mete
                   </button>
                 </li>
                 <li>
-                  <button type="button" onClick={then(() => onAct('dosa'))}>
-                    <RiRestaurantLine aria-hidden="true" /> Live dosa: work a shift
+                  <button type="button" onClick={then(() => onAct('tiffin'))}>
+                    <RiRestaurantLine aria-hidden="true" /> The Tiffin House: eat, or cook a day
                   </button>
                 </li>
                 <li>
