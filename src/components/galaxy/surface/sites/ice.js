@@ -625,7 +625,7 @@ export const SITES = {
       },
     ],
     rides: [
-      { kind: 'tauntaun', at: [6, -14], yaw: -0.8 },
+      { kind: 'tauntaun', at: [3, -17], yaw: -0.8 },
       { kind: 'tauntaun', at: [-58, 22], yaw: 2.2 },
     ],
     flyovers: [
