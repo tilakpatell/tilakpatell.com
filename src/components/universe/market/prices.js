@@ -15,7 +15,8 @@
 //
 // PRICE (the numbers), drift(stationId, good, t), yoursAt(entry, t),
 // haulOf(good, from, at), priceOf({ stationId, type, area, good, from, at, t,
-//   shock, yours }) → { sell, buy }
+//   shock, yours }) → { sell, buy }; yoursDown(n) → { down (0…1), back (minutes) } | null:
+//   your trade there, yoursAt's n, read as how far it has a price down and how long till it's back
 
 import { hash64 } from '../../expanse/shared/gen'; // (the Expanse's hash, by its face: worlds are islands)
 import { AREAS, distanceOf } from './areas';
@@ -59,6 +60,17 @@ export function yoursAt(entry, t) {
   return entry.n * 0.5 ** (Math.max(0, t - entry.t) / PRICE.halfLife);
 }
 const yoursK = (n) => Math.min(PRICE.ceil, Math.max(PRICE.floor, 1 - PRICE.step * n));
+
+// (your selling's answer, read for a row: how far it has the price down, a share, and the minutes till it's back to
+// within FULL_WITHIN of full, by the half-life; null when you've bought more than sold, or sold too few to tell)
+const FULL_WITHIN = 0.01;
+export function yoursDown(n) {
+  const down = 1 - yoursK(n);
+  if (!(down > FULL_WITHIN)) return null;
+  // (the share falls as your units fade: step × n × ½^(t / halfLife), the floor's flat stretch counted as the step's)
+  const back = Math.ceil((PRICE.halfLife * Math.log2((PRICE.step * n) / FULL_WITHIN)) / 60000);
+  return { down, back };
+}
 
 // a specialty's, or a pocket's good's, worth for how far it came: from
 // another pocket the most there is

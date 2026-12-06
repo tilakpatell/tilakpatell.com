@@ -15,7 +15,8 @@
 //   water          { level, color, deep, kind: sea | swamp | lava | salt |
 //                  clouds, wade? } or left out
 //   weather        weather.js's: [{ kind, count? }]
-//   land           { at: [x, z], yaw }: where your ship sets down
+//   land           { at: [x, z], yaw, r?, edge?, h? }: where your ship sets down,
+//                  and the pad levelled for it (26 m and a 22 m skirt unless said)
 //   places         what there is to find: { id, name, at, r (you've found
 //                  it within this), about, flat? { r, h?, edge? }, pits?
 //                  [{ at, r, depth, cone? }] (relative to it), things
@@ -203,7 +204,9 @@ export function siteFrom(raw, id, { name, accent } = {}) {
   const land = { at: [0, 0], yaw: 0, ...raw.land };
   const flats = [
     ...(raw.ground.flats ?? []),
-    { at: land.at, r: raw.land?.r ?? 26, edge: 22, h: raw.land?.h },
+    // (`edge`: its skirt, 22 m unless said; a site on the game's level whose
+    // landing is a knoll among the game's own trenches says a narrow one)
+    { at: land.at, r: raw.land?.r ?? 26, edge: raw.land?.edge ?? 22, h: raw.land?.h },
     // (`game`: a world drawn from the game's level leaves this flat out: the game's ground is the ground)
     ...places.filter((p) => p.flat).map((p) => ({ at: p.at, r: p.flat.r, edge: p.flat.edge, h: p.flat.h, ...(p.flat.game ? { game: true } : {}) })),
   ];

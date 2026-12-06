@@ -28,6 +28,7 @@
 .fm-good-worth { color: var(--pause-ink); font: 500 0.78rem/1.3 var(--pause-num); font-variant-numeric: tabular-nums; }
 .fm-good-worth span { color: var(--pause-muted); }
 .fm-good-makes { color: color-mix(in srgb, var(--c, var(--pause-accent)) 70%, var(--pause-ink)); font-size: 0.76rem; }
+.fm-good-wanted { color: var(--pause-muted, var(--pause-ink)); font-size: 0.76rem; }
 .fm-good-use { justify-self: start; margin-top: 0.3rem; }
 .fm-good-use:disabled { opacity: 0.6; cursor: default; }
 .fm-job .good-icon { flex: none; }
@@ -41,3 +42,17 @@
 @media (max-width: 980px) {
   .fm-cargo .fm-hold { order: -1; }
 }
+/* the orders at the stations you know (OrdersPanel.jsx): under the hold, as the deliveries are, before them */
+.fm-orders { grid-column: -2; margin-top: -1rem; }
+.fm-cargo:has(.fm-orders) { align-items: start; }
+@media (min-width: 768px) {
+  .fm-cargo:has(.fm-orders) .fm-money { grid-row: span 2; }
+  .fm-cargo:has(.fm-orders):has(.fm-jobs) .fm-money { grid-row: span 3; }
+}
+.fm-orders ul { display: grid; gap: 0.4rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.fm-order { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; padding: 0.55rem 0.7rem; border: 1px solid var(--pause-line); border-radius: 10px; background: var(--pause-slot); }
+.fm-order .good-icon { flex: none; }
+.fm-order-what { display: grid; flex: 1; gap: 0.1rem; min-width: 12rem; color: var(--pause-ink); }
+.fm-order-what small { color: var(--pause-muted); font-size: 0.76rem; }
+.fm-order-acts { display: flex; flex: none; gap: 0.4rem; }
+.fm-orders-more { margin-top: 0.5rem; }
