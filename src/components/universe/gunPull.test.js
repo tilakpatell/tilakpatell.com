@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { GUN, gunOpen, gunSpot } from './gunPortal';
-import { HAND, PULL, SINK, gunCatch, gunPull, gunPullAt, pullHand, sinkAt } from './gunPull';
+import { DOORSTEP, HAND, PULL, SINK, gunCatch, gunPull, gunPullAt, pullHand, runAt, runIn, sinkAt } from './gunPull';
+import { CHASE, FOV, chaseDepth } from './flight';
 import { SHIP, noseOf } from './ship';
 import { T } from '../hyperspace3d/timeline';
 import { CROSS } from './gunPortal';
@@ -53,14 +54,14 @@ describe('the portal taking the ship in', () => {
       const n = noseOf(mouth);
       for (let i = 0; i < 3; i++) expect(n[i]).toBeCloseTo(spot.normal[i], 4);
       expect(mouth.bank).toBe(0);
-      // always closing on it, never slower than it came
+      // always closing on it (a fast ship slows to the doorstep, then gathers speed: below)
       let last = -Infinity;
       for (let t = 0; t <= path.time; t += path.time / 40) {
         const p = gunPullAt(path, t);
         const a = along(p, spot);
         expect(a).toBeGreaterThanOrEqual(last - 1e-9);
         last = a;
-        expect(p.speed).toBeGreaterThanOrEqual(Math.min(speed, path.distance / path.time) - 1e-9);
+        expect(p.speed).toBeGreaterThanOrEqual(0);
       }
     });
   }
@@ -86,5 +87,68 @@ describe('the portal taking the ship in', () => {
     const path = gunPull(s, gunSpot(s));
     expect(pullHand(path) + HAND).toBeCloseTo(path.time, 9);
     expect(pullHand(path)).toBeGreaterThan(0);
+  });
+});
+
+describe('the run in to a mouth, however far it is', () => {
+  const left = (path, t, spot) => Math.hypot(...['x', 'y', 'z'].map((k, i) => gunPullAt(path, t)[k] - spot.at[i]));
+
+  it('puts the doorstep where the portal is as tall as the view from the chase camera', () => {
+    // (its radius over the camera's distance to it, against the half view's tangent)
+    const fill = GUN.r / ((DOORSTEP + chaseDepth(CHASE.dist + CHASE.speed / 2)) * Math.tan((FOV * Math.PI) / 360));
+    expect(fill).toBeCloseTo(1, 6);
+    expect(DOORSTEP).toBeGreaterThan(SINK);
+    expect(DOORSTEP).toBeLessThan(4);
+  });
+
+  for (const speed of [0, SHIP.cruise, SHIP.boost, 40, 100, SHIP.pulse, 600]) {
+    it(`is at the doorstep as the page’s jump starts, at ${speed}`, () => {
+      // fired from where it is, flown straight on until the open portal takes it
+      let s = ship({ speed, pitch: 0 });
+      const spot = gunSpot(s);
+      let age = 0;
+      while (!gunCatch(s, spot, age) && age < GUN.life) {
+        age += 1 / 60;
+        const n = noseOf(s);
+        s = { ...s, x: s.x + n[0] * speed / 60, y: s.y + n[1] * speed / 60, z: s.z + n[2] * speed / 60 };
+      }
+      expect(age).toBeLessThan(GUN.life);
+      const path = gunPull(s, spot);
+      const at = left(path, pullHand(path), spot);
+      // (a near portal is already closer than the doorstep: it is no further than it was)
+      expect(at).toBeLessThanOrEqual(DOORSTEP + 0.05);
+      expect(at).toBeGreaterThanOrEqual(Math.min(DOORSTEP, path.distance * (HAND / path.time)) - 0.05);
+      // and from there it only closes, gathering speed, to the mouth
+      let last = Infinity;
+      let was = 0;
+      for (let t = pullHand(path); t <= path.time + 1e-9; t += HAND / 20) {
+        const d = left(path, t, spot);
+        expect(d).toBeLessThanOrEqual(last + 1e-9);
+        last = d;
+        const v = gunPullAt(path, t).speed;
+        expect(v).toBeGreaterThanOrEqual(was - 1e-9);
+        was = v;
+      }
+      expect(last).toBeLessThan(1e-6);
+    });
+  }
+
+  it('never turns back or stops short on its way to the doorstep', () => {
+    for (const [distance, time, initial] of [[420, 1.05, 300], [320, 0.9, 600], [6, 1.15, 0], [3, 0.6, 12], [0.4, 1.15, 5], [0, 1.15, 0]]) {
+      const r = runIn(distance, time, initial);
+      let last = -1e-9;
+      for (let i = 0; i <= 200; i++) {
+        const { s, v } = runAt(r, (time * i) / 200);
+        expect(s).toBeGreaterThanOrEqual(last - 1e-9);
+        expect(v).toBeGreaterThanOrEqual(-1e-9);
+        last = s;
+      }
+      expect(runAt(r, 0).s).toBe(0);
+      expect(runAt(r, time).s).toBeCloseTo(distance, 9);
+      expect(runAt(r, time + 5).s).toBeCloseTo(distance, 9);
+      // smooth where the run meets the last stretch: no jolt in its speed
+      const k = time - HAND;
+      expect(runAt(r, k - 1e-9).v).toBeCloseTo(runAt(r, k + 1e-9).v, 4);
+    }
   });
 });
