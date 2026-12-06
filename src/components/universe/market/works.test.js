@@ -69,8 +69,8 @@ describe('a station’s works', () => {
 
   it('says what a good can make', () => {
     expect(usesOf('iron').map((r) => r.out)).toEqual(['alloys']);
-    expect(usesOf('alloys').map((r) => r.out)).toEqual(['patches', 'plating', 'boards']);
-    expect(usesOf('fuelcells').map((r) => r.out)).toEqual(['coils']);
+    expect(usesOf('alloys').map((r) => r.out)).toEqual(['patches', 'plating', 'boards', 'ammo']);
+    expect(usesOf('fuelcells').map((r) => r.out)).toEqual(['coils', 'cells']);
     expect(usesOf('kyber')).toEqual([]);
   });
 

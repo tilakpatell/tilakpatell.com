@@ -1,7 +1,9 @@
 import { useEconomy } from '../EconomyProvider';
 import { GOODS, goodName } from '../market/goods';
 import { WORKS } from '../market/works';
-import { MARKET, CARGO_TAB as CARGO } from '../words';
+import { useState } from 'react';
+import { AIDS, MARKET, CARGO_TAB as CARGO } from '../words';
+import { AIDS as AID } from '../market/aids';
 import { headOf } from '../../hangar/hangarHead';
 import GoodIcon from './GoodIcon';
 import './cargo.css';
@@ -12,7 +14,9 @@ import './cargo.css';
 // good: its icon and colour, where the oldest of it came from, what it's
 // worth and the best a station you know pays, what a station's works make of
 // it (market/manifest.js's manifestOf, handed in as `manifest`), and a hull
-// patch's use (`onUse(id)`, with the hull's `wear`). With no manifest (no
+// patch's use (`onUse(id)`, with the hull's `wear`), and a shield cell's or an
+// ammo pack's (the same `onUse`, which answers market/aids.js's { ok, why }:
+// said under the cards). With no manifest (no
 // market yet), the ships session's sheet's `hold` ({ used, room, goods })
 // is drawn plain. The charts and the unsold data are its `explored` and
 // `data`. Under the hold, the deliveries taken on (the market's jobs(): { id,
@@ -24,6 +28,13 @@ const n = (v) => (Number.isFinite(v) ? Math.round(v).toLocaleString('en-GB') : '
 
 export default function CargoTab({ hold = null, manifest = null, wear = 0, onUse = null, explored = null, data = 0, jobs = [], onFly = null, now = Date.now() }) {
   const { economy } = useEconomy();
+  // (a fight's aid used: what it did, or why it couldn't be: market/aids.js's answer, through onUse)
+  const [said, setSaid] = useState(null);
+  const aid = (id) => {
+    const r = onUse?.(id);
+    if (!r) return;
+    setSaid(r.ok ? (Number.isFinite(r.shield) ? AIDS.done.cells(Math.round(r.shield)) : AIDS.done.ammo(r.ammo)) : (AIDS.why[r.why] ?? AIDS.why.unknown));
+  };
   const r = economy?.record?.() ?? null;
   const head = headOf(r);
   const rows = manifest?.rows ?? (hold?.goods ?? []).map((g) => ({ id: g.id, name: g.name, n: g.n, worth: (GOODS[g.id]?.base ?? 0) * g.n, story: null, best: null, makes: [], use: null }));
@@ -98,12 +109,20 @@ export default function CargoTab({ hold = null, manifest = null, wear = 0, onUse
                       {wear > 0 ? CARGO.patch(Math.round(wear * 100), Math.round(Math.min(wear, WORKS.mends) * 100)) : CARGO.sound}
                     </button>
                   )}
+                  {g.use === 'aid' && (
+                    <button type="button" className="fm-chip fm-good-use" data-aid={g.id} disabled={!onUse} onClick={() => aid(g.id)}>
+                      {g.id === 'cells' ? AIDS.use.cells(AID.cells.shield) : AIDS.use.ammo}
+                    </button>
+                  )}
                 </div>
               </li>
             ))}
           </ul>
         )}
         {!rows.length && <p className="fm-text fm-muted">{CARGO.empty}</p>}
+        <p className="fm-text fm-muted fm-aid-said" role="status" aria-live="polite">
+          {said ?? ''}
+        </p>
       </section>
       {jobs.length > 0 && (
         <section className="fm-jobs" aria-label="Deliveries">

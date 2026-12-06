@@ -7,7 +7,9 @@
 //   (`coarse`, for low detail: every body part in about half the triangles)
 // rows: [{ x, z, face, kind, seed, shirt, legs, skin, hair, marble, belly,
 //   shades, towel, tiger, hold: 'camera' | 'dhol' | 'mic' | 'flag' | null, y, scale, blob,
-//   dress }]
+//   dress, drawn }]
+// (`drawn: false`: a row someone else draws, the Meshy crowd (./herocrowd.js);
+// it keeps its place, its dance and its shadow underfoot here, and no body)
 // (a dress, ./herodress.js: what they wear as the birthday video has the
 // people round him: a lehenga's flared skirt, a saree's and its pallu, a
 // kurta's or a sherwani's tail, in silk with a border at the hem and gold
@@ -145,7 +147,7 @@ function silk(mode) {
 }
 
 // the dhol's barrel: dark wood laced end to end with pale rope in a zigzag
-function ropeMap() {
+export function ropeMap() {
   const W = 128;
   const H = 64;
   const data = new Uint8Array(W * H * 4);
@@ -168,7 +170,7 @@ function ropeMap() {
 }
 
 // the flags: white, a gold border and a gold fringe along the fly
-function flagMap() {
+export function flagMap() {
   const S = 64;
   const data = new Uint8Array(S * S * 4);
   for (let y = 0; y < S; y++)
@@ -244,7 +246,11 @@ export function createFolk(rows, { coarse = false } = {}) {
     y: r.y ?? 0,
     scale: r.scale ?? 1,
   }));
-  const with_ = (key, val) => people.filter((p) => (val ? p[key] === val : p[key]));
+  // (a row that isn't drawn, `drawn: false`, keeps its place, its dance and its shadow: someone else draws it)
+  const drawn = people.filter((p) => p.drawn !== false);
+  drawn.forEach((p, j) => (p.j = j));
+  const nb = drawn.length;
+  const with_ = (key, val) => drawn.filter((p) => (val ? p[key] === val : p[key]));
   const shaded = with_('shades');
   const toweled = with_('towel');
   const cams = with_('hold', 'camera');
@@ -260,17 +266,17 @@ export function createFolk(rows, { coarse = false } = {}) {
   const golds = with_('gold');
   const straps = with_('strap');
   const P = {
-    torso: part(geo.torso, mat, n),
-    pelvis: part(geo.pelvis, mat, n),
-    head: part(geo.head, mat, n),
-    neck: part(geo.neck, mat, n),
-    hair: part(geo.hair, mat, n),
-    upper: part(geo.upper, mat, n * 2),
-    fore: part(geo.fore, mat, n * 2),
-    hand: part(geo.hand, mat, n * 2),
-    thigh: part(geo.thigh, mat, n * 2),
-    shin: part(geo.shin, mat, n * 2),
-    shoe: part(geo.shoe, dark, n * 2),
+    torso: part(geo.torso, mat, nb),
+    pelvis: part(geo.pelvis, mat, nb),
+    head: part(geo.head, mat, nb),
+    neck: part(geo.neck, mat, nb),
+    hair: part(geo.hair, mat, nb),
+    upper: part(geo.upper, mat, nb * 2),
+    fore: part(geo.fore, mat, nb * 2),
+    hand: part(geo.hand, mat, nb * 2),
+    thigh: part(geo.thigh, mat, nb * 2),
+    shin: part(geo.shin, mat, nb * 2),
+    shoe: part(geo.shoe, dark, nb * 2),
     shades: part(geo.shades, shiny, shaded.length),
     towel: part(geo.towel, towelMat, toweled.length),
     camera: part(geo.camera, camMat, cams.length),
@@ -295,7 +301,7 @@ export function createFolk(rows, { coarse = false } = {}) {
   // (every part in the crowd's material carries whether its instance is a tiger's)
   for (const im of parts) if (im.material === mat) im.geometry.setAttribute('aTiger', new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, im.count)), 1));
   const stripe = (im, i) => (im.geometry.attributes.aTiger.array[i] = 1);
-  for (const p of people) {
+  for (const p of drawn) {
     const h = Math.floor(p.seed * 997) >>> 0;
     const paint = p.marble ? MARBLE : p.tiger ? TIGER : null;
     const skin = paint ?? p.skin ?? SKIN[h % SKIN.length];
@@ -303,20 +309,20 @@ export function createFolk(rows, { coarse = false } = {}) {
     const legs = paint ?? p.legs ?? LEGS[(h >>> 6) % LEGS.length];
     const hair = paint ?? p.hair ?? 0x17100c;
     if (p.tiger) {
-      for (const key of ['torso', 'pelvis', 'head', 'neck', 'hair']) stripe(P[key], p.i);
-      for (const s of [0, 1]) for (const key of ['upper', 'fore', 'hand', 'thigh', 'shin']) stripe(P[key], p.i * 2 + s);
+      for (const key of ['torso', 'pelvis', 'head', 'neck', 'hair']) stripe(P[key], p.j);
+      for (const s of [0, 1]) for (const key of ['upper', 'fore', 'hand', 'thigh', 'shin']) stripe(P[key], p.j * 2 + s);
     }
-    tint(P.torso, p.i, shirt);
-    tint(P.pelvis, p.i, legs);
-    tint(P.head, p.i, skin);
-    tint(P.neck, p.i, skin);
-    tint(P.hair, p.i, hair);
+    tint(P.torso, p.j, shirt);
+    tint(P.pelvis, p.j, legs);
+    tint(P.head, p.j, skin);
+    tint(P.neck, p.j, skin);
+    tint(P.hair, p.j, hair);
     for (const s of [0, 1]) {
-      tint(P.upper, p.i * 2 + s, p.short || p.tiger ? skin : shirt);
-      tint(P.fore, p.i * 2 + s, skin);
-      tint(P.hand, p.i * 2 + s, skin);
-      tint(P.thigh, p.i * 2 + s, legs);
-      tint(P.shin, p.i * 2 + s, legs);
+      tint(P.upper, p.j * 2 + s, p.short || p.tiger ? skin : shirt);
+      tint(P.fore, p.j * 2 + s, skin);
+      tint(P.hand, p.j * 2 + s, skin);
+      tint(P.thigh, p.j * 2 + s, legs);
+      tint(P.shin, p.j * 2 + s, legs);
     }
   }
   // the silks: each one's colour, its border's and whether it's worked in gold
@@ -376,7 +382,7 @@ export function createFolk(rows, { coarse = false } = {}) {
   const rot = (x, y, z, order = 'XYZ') => tmp.makeRotationFromEuler(e.set(x, y, z, order));
   // where each person's extras sit in their parts' lists
   const indexIn = new Map();
-  for (const [tag, list] of [['s', shaded], ['t', toweled], ['c', cams], ['d', dhols], ['m', mics], ['f', flags], ['b', bells], ['u', tubes], ['p', pallus], ['v', veils], ['n', buns], ['r', braids], ['g', golds], ['x', straps]]) list.forEach((p, i) => indexIn.set(`${tag}${p.i}`, i));
+  for (const [tag, list] of [['s', shaded], ['t', toweled], ['c', cams], ['d', dhols], ['m', mics], ['f', flags], ['b', bells], ['u', tubes], ['p', pallus], ['v', veils], ['n', buns], ['r', braids], ['g', golds], ['x', straps]]) list.forEach((p, i) => indexIn.set(`${tag}${p.j}`, i));
   const skirtScale = new THREE.Vector3();
 
   const pose1 = (p, t) => {
@@ -384,52 +390,52 @@ export function createFolk(rows, { coarse = false } = {}) {
     root.compose(v.set(p.x, p.y + o.bob * p.scale, p.z), q.setFromEuler(e.set(0, p.face, 0)), sc.setScalar(p.scale));
     // the hips and legs
     m.copy(root).multiply(at(0, WAIST, 0)).multiply(rot(0, o.twist * 0.3, o.sway * 0.5));
-    P.pelvis.setMatrixAt(p.i, m);
+    P.pelvis.setMatrixAt(p.j, m);
     if (p.skirt) {
       // (a turn throws a lehenga's hem out, as the dancers' did on the carpet)
       const twirl = p.skirt === 'bell' ? Math.min(0.22, Math.abs(o.twist) * 0.4 + Math.abs(o.sway) * 0.2) : 0;
       const reach = (p.flare ?? 1) * (1 + twirl);
-      const at0 = p.skirt === 'bell' ? indexIn.get(`b${p.i}`) : indexIn.get(`u${p.i}`);
+      const at0 = p.skirt === 'bell' ? indexIn.get(`b${p.j}`) : indexIn.get(`u${p.j}`);
       (p.skirt === 'bell' ? P.bell : P.tube).setMatrixAt(at0, tmp.copy(m).multiply(j.makeScale(...skirtScale.set(reach, p.len ?? 0.93, reach).toArray())));
     }
-    if (p.gold) P.belt.setMatrixAt(indexIn.get(`g${p.i}`), tmp.copy(m).multiply(at(0, -0.02, 0)));
+    if (p.gold) P.belt.setMatrixAt(indexIn.get(`g${p.j}`), tmp.copy(m).multiply(at(0, -0.02, 0)));
     for (const s of [0, 1]) {
       const side = s === 0 ? 1 : -1;
       j.copy(root).multiply(at(side * 0.09, WAIST - 0.03, 0)).multiply(rot(-o.hip[s], 0, side * 0.04));
-      P.thigh.setMatrixAt(p.i * 2 + s, j);
+      P.thigh.setMatrixAt(p.j * 2 + s, j);
       k.copy(j).multiply(at(0, -0.43, 0)).multiply(rot(o.knee[s], 0, 0));
-      P.shin.setMatrixAt(p.i * 2 + s, k);
-      P.shoe.setMatrixAt(p.i * 2 + s, tmp.copy(k).multiply(at(0, -0.42, 0)));
+      P.shin.setMatrixAt(p.j * 2 + s, k);
+      P.shoe.setMatrixAt(p.j * 2 + s, tmp.copy(k).multiply(at(0, -0.42, 0)));
     }
     // the body above the waist
     torso.copy(root).multiply(at(0, WAIST, 0)).multiply(rot(o.lean, o.twist, o.sway, 'YZX'));
     m.copy(torso);
     if (p.belly) m.scale(belly);
-    P.torso.setMatrixAt(p.i, m);
+    P.torso.setMatrixAt(p.j, m);
     m.copy(torso).multiply(at(0, 0.66, 0)).multiply(rot(o.nod, 0, -o.sway * 0.5));
-    P.head.setMatrixAt(p.i, m);
-    P.neck.setMatrixAt(p.i, m);
-    P.hair.setMatrixAt(p.i, m);
-    if (p.veil) P.veil.setMatrixAt(indexIn.get(`v${p.i}`), m);
-    if (p.bun) P.bun.setMatrixAt(indexIn.get(`n${p.i}`), m);
-    if (p.shades) P.shades.setMatrixAt(indexIn.get(`s${p.i}`), m);
+    P.head.setMatrixAt(p.j, m);
+    P.neck.setMatrixAt(p.j, m);
+    P.hair.setMatrixAt(p.j, m);
+    if (p.veil) P.veil.setMatrixAt(indexIn.get(`v${p.j}`), m);
+    if (p.bun) P.bun.setMatrixAt(indexIn.get(`n${p.j}`), m);
+    if (p.shades) P.shades.setMatrixAt(indexIn.get(`s${p.j}`), m);
     for (const s of [0, 1]) {
       const side = s === 0 ? 1 : -1;
       j.copy(torso).multiply(at(side * (p.belly ? 0.25 : 0.2), 0.48, 0)).multiply(rot(0, 0, side * o.out[s])).multiply(rot(-o.fwd[s], 0, 0));
-      P.upper.setMatrixAt(p.i * 2 + s, j);
+      P.upper.setMatrixAt(p.j * 2 + s, j);
       k.copy(j).multiply(at(0, -0.29, 0)).multiply(rot(-o.elbow[s], 0, 0));
-      P.fore.setMatrixAt(p.i * 2 + s, k);
+      P.fore.setMatrixAt(p.j * 2 + s, k);
       k.multiply(at(0, -0.26, 0));
-      P.hand.setMatrixAt(p.i * 2 + s, k);
+      P.hand.setMatrixAt(p.j * 2 + s, k);
       if (s === 1) {
         if (p.hold === 'camera') {
-          const c0 = indexIn.get(`c${p.i}`);
+          const c0 = indexIn.get(`c${p.j}`);
           P.camera.setMatrixAt(c0, tmp.copy(k).multiply(at(0, -0.06, 0.04)));
           P.lens.setMatrixAt(c0, tmp.copy(k).multiply(at(0, -0.06, 0.12)));
-        } else if (p.hold === 'mic') P.mic.setMatrixAt(indexIn.get(`m${p.i}`), tmp.copy(k).multiply(at(0, -0.02, 0.06)).multiply(rot(1.2, 0, 0)));
+        } else if (p.hold === 'mic') P.mic.setMatrixAt(indexIn.get(`m${p.j}`), tmp.copy(k).multiply(at(0, -0.02, 0.06)).multiply(rot(1.2, 0, 0)));
         else if (p.hold === 'flag') {
           // (held upright whatever the arm does, swung side to side; the cloth turns on its pole)
-          const f0 = indexIn.get(`f${p.i}`);
+          const f0 = indexIn.get(`f${p.j}`);
           v.setFromMatrixPosition(k);
           j.copy(root).invert().multiply(tmp.makeTranslation(v.x, v.y, v.z));
           m.copy(root).multiply(at(j.elements[12], j.elements[13] - 0.6, j.elements[14])).multiply(rot(0, 0, Math.sin(t * 2.2 + p.seed) * 0.35));
@@ -439,21 +445,21 @@ export function createFolk(rows, { coarse = false } = {}) {
       }
     }
     if (p.braid) {
-      const r0 = indexIn.get(`r${p.i}`);
+      const r0 = indexIn.get(`r${p.j}`);
       j.copy(torso).multiply(at(0, 0.66, -0.12)).multiply(rot(0.12 - o.lean * 0.6, 0, 0));
       P.braid.setMatrixAt(r0, j);
       P.jasmine.setMatrixAt(r0, j);
     }
-    if (p.gold) P.necklace.setMatrixAt(indexIn.get(`g${p.i}`), tmp.copy(torso).multiply(at(0, 0.52, 0.03)).multiply(rot(-0.45, 0, 0)));
-    if (p.strap) P.strap.setMatrixAt(indexIn.get(`x${p.i}`), tmp.copy(torso).multiply(at(0, 0.3, 0.125)).multiply(rot(0, 0, 0.72)));
+    if (p.gold) P.necklace.setMatrixAt(indexIn.get(`g${p.j}`), tmp.copy(torso).multiply(at(0, 0.52, 0.03)).multiply(rot(-0.45, 0, 0)));
+    if (p.strap) P.strap.setMatrixAt(indexIn.get(`x${p.j}`), tmp.copy(torso).multiply(at(0, 0.3, 0.125)).multiply(rot(0, 0, 0.72)));
     if (p.pallu) {
       // (across the chest from the right hip to the left shoulder, and down the back from there)
-      const p0 = indexIn.get(`p${p.i}`) * 2;
+      const p0 = indexIn.get(`p${p.j}`) * 2;
       P.pallu.setMatrixAt(p0, tmp.copy(torso).multiply(at(-0.01, 0.28, 0.13)).multiply(rot(0, 0, -0.62)));
       P.pallu.setMatrixAt(p0 + 1, tmp.copy(torso).multiply(at(-0.1, 0.24, -0.13)).multiply(rot(0.08 - o.lean * 0.5, 0, 0.12)));
     }
-    if (p.towel) P.towel.setMatrixAt(indexIn.get(`t${p.i}`), tmp.copy(torso).multiply(at(-0.17, 0.5, 0)));
-    if (p.hold === 'dhol') P.dhol.setMatrixAt(indexIn.get(`d${p.i}`), tmp.copy(torso).multiply(at(0, 0.12, 0.3)));
+    if (p.towel) P.towel.setMatrixAt(indexIn.get(`t${p.j}`), tmp.copy(torso).multiply(at(-0.17, 0.5, 0)));
+    if (p.hold === 'dhol') P.dhol.setMatrixAt(indexIn.get(`d${p.j}`), tmp.copy(torso).multiply(at(0, 0.12, 0.3)));
   };
 
   return {
@@ -465,7 +471,7 @@ export function createFolk(rows, { coarse = false } = {}) {
     },
     update(t) {
       for (const p of people) {
-        pose1(p, t);
+        if (p.j != null) pose1(p, t);
         blob1(p);
       }
       for (const im of parts) im.instanceMatrix.needsUpdate = true;

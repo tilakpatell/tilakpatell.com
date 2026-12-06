@@ -293,6 +293,23 @@ export const MARKET = {
   makes: (names) => `Makes ${names.map((x) => x.toLowerCase()).join(', ')}`,
 };
 
+// a fight's aids, used from the Cargo tab (market/aids.js): what each does, and why it can't be used now
+export const AIDS = {
+  use: { cells: (n) => `Use one · +${n} shield`, ammo: 'Use one · refill the heavy rack' },
+  done: { cells: (pct) => `Shield cell spent: the shields at ${pct}%.`, ammo: (n) => `Ammo pack spent: the heavy rack’s full again, ${n} rounds.` },
+  why: {
+    unknown: 'That isn’t a thing to use.',
+    foot: 'Back in the ship first: it’s the ship’s.',
+    crashed: 'Not while the ship’s wrecked.',
+    diving: 'Not going down into a world.',
+    spooling: 'Not while the jump spools up.',
+    docked: 'Docked, the shields come back by themselves: keep the cell for a fight.',
+    full: 'Already full.',
+    noheavy: 'No heavy weapon fitted to load.',
+    map: 'Only out in space on the universe map.',
+  },
+};
+
 // the Cargo tab's hold (menu/CargoTab.jsx; market/manifest.js's rows)
 export const CARGO_TAB = {
   empty: 'Nothing in the hold. What you mine, salvage and buy to trade is kept here, and a station’s works make it into more.',
