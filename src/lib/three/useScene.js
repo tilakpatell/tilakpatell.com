@@ -3,7 +3,10 @@
 // draws only while it's on screen and only while the scene asks for frames
 // (a scene that has finished its entrance costs nothing until something
 // changes), follows the theme without re-rendering React, and lets its GPU
-// memory go once it has been far away for a while.
+// memory go once it has been far away for a while. A page with a few scenes
+// that a reader scrolls back and forth between says `keep`: once made, a
+// scene stays (still drawn only on screen) until the page goes, so its
+// context is not thrown away and made again within one read of the page.
 //
 // The hook puts a fresh <canvas class="scene-canvas"> first in the box for
 // each scene it makes. A scene module exports `create(canvas, ctx)`, sync or
@@ -63,7 +66,7 @@ const whenIdle = (fn) => {
 // a prepare's next step: the next frame, or while covered the next idle moment
 const prepFrame = () => (covered() ? new Promise((resolve) => whenIdle(() => resolve())) : nextFrame());
 
-export function useScene(load, { enabled = true, props, id = 'scene', near: nearMargin = '100% 0px 100% 0px' } = {}) {
+export function useScene(load, { enabled = true, props, id = 'scene', near: nearMargin = '100% 0px 100% 0px', keep = false } = {}) {
   const wrap = useRef(null);
   const view = useRef(null);
   const three = use3D();
@@ -101,7 +104,7 @@ export function useScene(load, { enabled = true, props, id = 'scene', near: near
             failed.current = false;
             setAttempt((n) => n + 1);
           }
-        } else dropTimer = setTimeout(() => setNear(false), DROP_AFTER);
+        } else if (!keep) dropTimer = setTimeout(() => setNear(false), DROP_AFTER);
       },
       { rootMargin: nearMargin },
     );
@@ -117,7 +120,7 @@ export function useScene(load, { enabled = true, props, id = 'scene', near: near
       nearIO.disconnect();
       seenIO.disconnect();
     };
-  }, [nearMargin]);
+  }, [nearMargin, keep]);
 
   // make the scene, and drop it when it's far away, turned off or broken
   useEffect(() => {

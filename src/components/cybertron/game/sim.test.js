@@ -395,3 +395,96 @@ describe('what a player trips over', () => {
     expect(sim.player.hp).toBeLessThan(sim.player.maxHp);
   });
 });
+
+describe('the HUD’s gauge, read every frame', () => {
+  const take = (sim, id) => {
+    const g = sim.area.people.find((q) => q.id === id);
+    goTo(sim, g.x - 4, g.z);
+    return sim.use();
+  };
+
+  it('hands back the same object, and the same pointer on it, every time', () => {
+    const sim = createSim();
+    const g = sim.gauge();
+    const t = g.target;
+    tick(sim, { moveZ: 1 }, 1);
+    expect(sim.gauge()).toBe(g);
+    expect(sim.gauge().target).toBe(t);
+  });
+
+  it('keeps its lists from frame to frame: the shots in the air and who is about are the same two lists', () => {
+    const sim = createSim();
+    const { shots, enemies } = sim;
+    tick(sim, { fire: true, moveZ: 1 }, 1);
+    expect(sim.shots).toBe(shots);
+    expect(sim.shots.length).toBeGreaterThan(0);
+    expect(sim.enemies).toBe(enemies);
+  });
+
+  it('says what the whole HUD says', () => {
+    const sim = createSim();
+    take(sim, 'grimlock');
+    goTo(sim, 0, 300);
+    sim.player.hp = 40;
+    const g = sim.gauge();
+    const h = sim.hud();
+    expect(g).toMatchObject({ hp: h.hp, boost: h.boost, energon: h.energon, count: 0, of: 4, timer: -1, boss: -1 });
+    expect(g.target).toMatchObject({ on: true, x: h.target.x, z: h.target.z, label: h.target.label, foe: true });
+    expect(g.dist).toBeCloseTo(Math.hypot(h.target.x - sim.player.x, h.target.z - sim.player.z));
+  });
+
+  it('counts a step against the clock down, and a boss’s health', () => {
+    const sim = createSim();
+    take(sim, 'bumblebee');
+    tick(sim, {}, 2);
+    expect(sim.gauge().timer).toBeCloseTo(148, 0);
+    expect(sim.gauge()).toMatchObject({ count: 0, of: 8 });
+    const boss = createSim({ done: ['hold-gates', 'energon-run', 'wake-metroplex', 'defend-pad'], active: 'matrix', step: 2 });
+    expect(boss.gauge().boss).toBe(1);
+    boss.enemies[0].hp /= 2;
+    expect(boss.gauge().boss).toBe(0.5);
+    expect(boss.hud().boss).toMatchObject({ name: 'Shockwave', hp: 0.5 });
+  });
+
+  it('moves its rev only when the HUD’s words would change', () => {
+    const sim = createSim();
+    let rev = sim.gauge().rev;
+    const moved = () => {
+      const now = sim.gauge().rev;
+      const yes = now !== rev;
+      rev = now;
+      return yes;
+    };
+    // (walking about, being hurt, the numbers moving: the same words)
+    tick(sim, { moveZ: 1, run: true }, 2);
+    sim.player.hp = 60;
+    expect(moved()).toBe(false);
+    // someone near to talk to; a mission taken; its step on; a form changed
+    const g = sim.area.people.find((q) => q.id === 'grimlock');
+    goTo(sim, g.x - 4, g.z);
+    expect(moved()).toBe(true);
+    sim.use();
+    expect(moved()).toBe(true);
+    goTo(sim, 0, 300);
+    expect(moved()).toBe(true);
+    tick(sim, {}, 0.5);
+    expect(moved()).toBe(false);
+    tick(sim, { transform: true }, 0.05);
+    expect(moved()).toBe(true);
+  });
+});
+
+describe('the missions, as a list', () => {
+  it('puts the side being played first, and says where each is given, its step, or what it waits for', () => {
+    const sim = createSim({ done: ['energon-run'], active: 'hold-gates', step: 2 });
+    const rows = sim.list();
+    expect(rows).toHaveLength(MISSIONS.length);
+    expect(rows.map((r) => r.side).join(' ')).toMatch(/^(autobot )+(decepticon ?)+$/);
+    expect(rows.find((r) => r.id === 'energon-run')).toMatchObject({ done: true, open: true, blurb: 'Done', where: 'Iacon, from Bumblebee' });
+    expect(rows.find((r) => r.id === 'hold-gates')).toMatchObject({ on: true, open: true, blurb: 'Step 3 of 6: Hold the gate: the first wave' });
+    expect(rows.find((r) => r.id === 'defend-pad')).toMatchObject({ open: false, locked: 'After Hold the gates, Wake Metroplex' });
+    expect(rows.find((r) => r.id === 'mine')).toMatchObject({ open: false, locked: 'After Report to Ratchet', where: 'Autobot base, Jasper, from Ratchet' });
+    // Megatron's, from Kaon: his own first
+    expect(createSim({ area: 'kaon' }).list()[0].side).toBe('decepticon');
+  });
+});

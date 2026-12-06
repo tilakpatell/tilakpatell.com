@@ -5,7 +5,7 @@
 // sectors the Expanse has loaded and the ship, and says what happened. It
 // stores only the planets you've surveyed: what's been paid is for the visit.
 //
-// createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown, trap, store, reap, noteHeld })
+// createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown, trap, store, reap, noteHeld, shown })
 //   → { update(state, dt, t), press(state) → boolean, work(target, ship) → the line said, or null,
 //   near() → { id, kind, verb } | null, band() → { id, at, r } | null (the mined-out moon whose band of
 //   tailings the ship is in, looked for with the rest), surveys() → the planets surveyed (ids, newest last), ledger }
@@ -18,6 +18,7 @@
 //     harvest.js); reap.ready() → whether there's a hold to take it
 //   sectors() → an iterable of loaded sectors; pay(what, n) the scene's earning (EARN keys);
 //   say(text) a note on screen; travelling() → true mid-trip (a wormhole throws only by hand)
+//   shown() → how many of a field's rocks the tier draws (all of them mined at; cargo/rocks.js's ROCKS.shown if none)
 //   noteHeld() → true while the scene's one note is another's not to be cut (lane 4c's first minute's
 //   line): a new thing's key waits, and is said once it's down, if the thing is still in reach
 //   follow(row, lead) → boolean: a beacon's first press a visit hands its row and its lead to the
@@ -47,7 +48,7 @@ const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 export function createThingPlay({
   sectors, pay, say = () => {}, travelling = () => false, universe, reduced = false, stow = null,
-  follow = null, thrown = null, trap = null, store = null, reap = null, noteHeld = () => false,
+  follow = null, thrown = null, trap = null, store = null, reap = null, noteHeld = () => false, shown = undefined,
 } = {}) {
   const ledger = createLedger();
   // (the planets round the ship: their traits, made when one is first in orbit range)
@@ -126,7 +127,7 @@ export function createThingPlay({
           // (a field is mined at a rock: within reach of the nearest one's skin)
           if (a.verb === 'mine') {
             if (len(at, ship) > r.size * 1.1 + ROCKS.reach) continue;
-            const rock = nearestRock(fieldRocksAt(r), ship);
+            const rock = nearestRock(fieldRocksAt(r, shown?.()), ship);
             const d = rock ? rock.gap - ROCKS.reach : Infinity;
             if (d < 0 && d < best) {
               best = d;
