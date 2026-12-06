@@ -84,6 +84,12 @@ describe('Scarif’s places on the lagoon', () => {
     expect(on(site.zones.find((z) => z.id === 'vault').back, 'citadel')).toBe(true);
   });
 
+
+  it('the U-wing on the rebel landing sits on its bar (its height is its middle’s, 3.3 m tall)', () => {
+    const uwing = site.skyships.find((k) => k.kind === 'uwing');
+    expect(uwing.at[1] - place('uwing').flat.h).toBeGreaterThan(1.6);
+    expect(uwing.at[1] - place('uwing').flat.h).toBeLessThan(2.6);
+  });
 });
 
 // Cloud City is drawn on the game's own level: platforms and gangways with
@@ -91,13 +97,13 @@ describe('Scarif’s places on the lagoon', () => {
 // floor, a roof and a ceiling too, so whoever is put down under one stands on
 // top of it. What the site puts on the main map stands on a floor open to
 // the sky. The floors are the pack's own pieces, measured off its cells
-// (docs/superpowers/evidence/sw-audit-edge-bespin/README.md): [x0, x1, z0, z1].
+// (docs/superpowers/evidence/sw-audit-edge-bespin/README.md): [x0, x1, z0, z1],
+// or a round platform's [x, z, r].
 const OPEN = {
-  platform: [-112.2, -50.7, 120.6, 182.0], // landingplatform_besbin_01_base_huge
+  platform: [-81.45, 151.3, 30.7], // landingplatform_besbin_01_base_huge
   walkway: [-96.8, -66.1, 89.8, 120.6], // …_walkway_huge, twice
-  xwingPad: [-140.5, -120.1, 51.2, 71.7],
   xwingWalk: [-120.1, -109.8, 56.3, 66.6],
-  east: [-34.7, -4.0, -156.2, -125.4],
+  east: [-19.35, -140.8, 15.3], // …_base_2048
   eastWalk: [-27.0, -11.7, -125.4, -110.1],
   squareWest: [22.2, 42.7, -58.9, -38.4], // pedestrianplatform_base_xcross
   squareEast: [58.1, 78.6, -58.9, -38.4], // …_tcross
@@ -112,10 +118,9 @@ const OPEN = {
 const STANDS = [
   [27.4, 37.5, -53.7, -43.6],
   [64.2, 72.4, -52.7, -44.5],
-  [-34.0, -10.0, -151.0, -133.0],
-  [-138.8, -122.5, 52.0, 67.8],
+  [-32.0, -12.0, -151.0, -132.0],
 ];
-const within = ([x0, x1, z0, z1], [x, z], grow = 0) => x >= x0 - grow && x <= x1 + grow && z >= z0 - grow && z <= z1 + grow;
+const within = (r, [x, z], grow = 0) => (r.length === 3 ? Math.hypot(x - r[0], z - r[1]) <= r[2] + grow : x >= r[0] - grow && x <= r[1] + grow && z >= r[2] - grow && z <= r[3] + grow);
 const open = (at, inset = 0.4) => Object.values(OPEN).some((r) => within(r, at, -inset)) && !STANDS.some((r) => within(r, at));
 
 describe('Cloud City on the game’s level', () => {

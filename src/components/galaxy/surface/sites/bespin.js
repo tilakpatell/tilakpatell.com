@@ -24,11 +24,12 @@ export const SITE = {
   // between them, and a flat piece of it anywhere is a floor (a roof, a
   // ceiling), so whoever is put down under one stands on top of it. Every
   // person, door, way out and loose thing here is on a floor open to the
-  // sky, clear of the game's own cargo: the landing platform (x −110…−54,
-  // z 122…178, floor 0.7) and its walkway (x −94…−70, z 94…118), the
-  // pedestrian plaza's two squares and gangways (x 22…79, z −86…−18, floor
-  // 2.05), the east platform (x −34…−6, z −154…−122, Slave I on its west
-  // half) and the X-wing's pad (x −138…−114, z 54…70)
+  // sky, clear of the game's own cargo: the landing platform (round, 30.7 m
+  // about [−81.5, 151.3], floor 0.7) and its walkway (x −96…−66, z 90…120),
+  // the pedestrian plaza's two squares and gangways (x 22…79, z −96…−18,
+  // floor 2.05), the east platform (round, 15.3 m about [−19.4, −140.8],
+  // Slave I across its middle) and its walkway, and the walkway of the
+  // X-wing's pad (x −120…−110, z 56…67)
   level: 'bespin',
   // the record's picture on the node renderer (src/data/bf2017/light/bespin.picture.json, applyGameLight)
   picture: 'bespin.picture.json',
@@ -163,9 +164,9 @@ export const SITE = {
         cruiser: [['morty', 'That’s Boba Fett, Rick! The cool one!'], ['rick', 'Cool guy, Morty, famously cool, falls in a hole.']],
       },
       things: [
-        // (north of Slave I, which the game parks on the platform's west half)
-        { kind: 'cargosled', at: [-2, 13], yaw: 1.2, abs: true, y: 0.7 },
-        { kind: 'crates', at: [10, -10], abs: true, y: 0.7, opts: { color: '#7a6a5a' } },
+        // (on the walkway and the platform's east rim: the game parks Slave I across the platform's middle)
+        { kind: 'cargosled', at: [-5.5, 19], yaw: 1.2, abs: true, y: 0.7 },
+        { kind: 'crates', at: [11, -4], abs: true, y: 0.7, opts: { color: '#7a6a5a' } },
       ],
     },
     {
@@ -287,7 +288,7 @@ export const SITE = {
       name: 'the corridor to the platforms',
       // (on the walkway off the east platform, under the sky: its old spot was
       // inside the game's waiting hall, and the way out set you on its roof)
-      door: { at: [-20, -117], r: 3.5, prompt: 'Take the corridor to Platform 327' },
+      door: { at: [-17, -116], r: 3.5, prompt: 'Take the corridor to Platform 327' },
       back: [-20, -128],
       inside: {
         build: 'corridorinside',
@@ -438,8 +439,8 @@ export const SITE = {
     { kind: 'lamp', at: [20, -248], abs: true, y: 0, opts: { h: 4.5, light: '#ffe0b0', color: '#d8d0c4' }, game: true },
     // cloud cars parked along the platform's far edge (they stood inside the
     // game's central tower), lamps along the way in
-    { kind: 'cloudcar', at: [-100, 176], yaw: 2.0, abs: true, y: 1.9 },
-    { kind: 'cloudcar', at: [-62, 175], yaw: -2.2, abs: true, y: 1.9 },
+    { kind: 'cloudcar', at: [-101, 170], yaw: 2.0, abs: true, y: 1.9 },
+    { kind: 'cloudcar', at: [-59, 156], yaw: -2.2, abs: true, y: 1.9 },
     { kind: 'lamp', at: [-8, -150], abs: true, y: 0, opts: { h: 4.5, light: '#ffe0b0', color: '#d8d0c4' }, game: true },
     { kind: 'lamp', at: [8, -150], abs: true, y: 0, opts: { h: 4.5, light: '#ffe0b0', color: '#d8d0c4' }, game: true },
     { kind: 'lamp', at: [-8, -110], abs: true, y: 0, opts: { h: 4.5, light: '#ffe0b0', color: '#d8d0c4' }, game: true },
@@ -492,8 +493,8 @@ export const SITE = {
     { kind: 'ugnaught', n: 3, at: [40, -47], spread: 1.5, roam: 2, speed: 0.8, needs: ['work', 'rest'], fears: ['stormtrooper', 'wingguard'], name: 'Ugnaught', says: ['(It is very busy, and would like you to know it.)', '(It offers to sell you a slightly used protocol droid head.)'] },
     { kind: 'wookiee', id: 'chewie', quest: 'freezing', at: [71, -65], roam: 2, speed: 1, name: 'Chewbacca', named: true, says: ['(A furious, heartbroken roar at the Ugnaughts and the stormtroopers.)', '(He has C-3PO strapped to his back, in pieces. Threepio is complaining.)'] },
     { kind: 'stormtrooper', n: 4, path: [[-72, 94.5], [-92, 94.5], [-92, 96.5], [-72, 96.5]], speed: 1.3, name: 'Stormtrooper', says: ['Move along.', 'This area is off limits.', 'Lord Vader has ordered this section sealed.'] },
-    { kind: 'bobafett', at: [-8, -131], face: -2.2, still: true, name: 'Boba Fett', named: true, says: { when: { done: ['freezing'] }, lines: ['He’s alive. And in perfect hibernation. He’s mine now.', '(The helmet turns, slowly, to follow you. He says nothing.)'], else: ['He’s no good to me dead.', 'What if he doesn’t survive? He’s worth a lot to me.', '(The helmet turns, slowly, to follow you. He says nothing.)'] } },
-    { kind: 'stormtrooper', n: 2, at: [-28, -128.5], spread: 2, roam: 1, speed: 1, name: 'Stormtrooper', says: ['Put Captain Solo in the cargo hold.', 'Stand clear of the sled.'] },
+    { kind: 'bobafett', at: [-9.5, -134], face: -2.1, still: true, name: 'Boba Fett', named: true, says: { when: { done: ['freezing'] }, lines: ['He’s alive. And in perfect hibernation. He’s mine now.', '(The helmet turns, slowly, to follow you. He says nothing.)'], else: ['He’s no good to me dead.', 'What if he doesn’t survive? He’s worth a lot to me.', '(The helmet turns, slowly, to follow you. He says nothing.)'] } },
+    { kind: 'stormtrooper', n: 2, at: [-25, -129.5], spread: 1.2, roam: 0.8, speed: 1, name: 'Stormtrooper', says: ['Put Captain Solo in the cargo hold.', 'Stand clear of the sled.'] },
     { kind: 'vader', at: [70.5, -36], face: -1.5708, still: true, name: 'Darth Vader', named: true, says: { when: { hero: 'luke' }, lines: ['Luke, you do not yet realise your importance.', 'Obi-Wan never told you what happened to your father.', 'No. I am your father.', 'Search your feelings. You know it to be true.', 'Join me, and together we can rule the galaxy as father and son.'], else: ['The Force is strong with this one.', 'You are not a Jedi. You are nothing to me.', 'Bring me Skywalker.'] } },
     { kind: 'luke', at: [65.5, -36], face: 1.5708, still: true, name: 'Luke Skywalker', named: true, says: ['He told me enough! He told me you killed him.', 'No. No. That’s not true. That’s impossible!', 'I’ll never join you!'] },
     { kind: 'c3po', at: [-81, 115], roam: 5, speed: 0.6, name: 'C-3PO', named: true, says: { when: { done: ['han'] }, lines: ['Oh! They’ve taken Captain Solo! What are we going to do?', 'If only you’d attached my legs, I wouldn’t be in this ridiculous position.'], else: ['Oh! Stormtroopers? Here? We’re in danger. I must tell the others.', 'Oh, no! I’ve been shot!', 'If only you’d attached my legs, I wouldn’t be in this ridiculous position.'] } },

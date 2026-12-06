@@ -618,7 +618,9 @@ export const SITES = {
       { kind: 'destroyer', metres: 1600, at: [-4800, 3400, 4600], yaw: 1.9 },
       // Rogue One on its pad, and a U-wing on the landing ground
       { kind: 'shuttle', metres: 20, at: [-110, 7.5, 90], yaw: 0.8 },
-      { kind: 'uwing', metres: 24, at: [-320, 8.5, 200], yaw: -0.6 },
+      // (a ship's height is its middle's: the shuttle's, wings up, is 8 m over
+      // its feet; the U-wing is 3.3 m tall, and at 8.5 hung 7 m over the bar)
+      { kind: 'uwing', metres: 24, at: [-320, 1.7, 200], yaw: -0.6 },
     ],
   },
 };
