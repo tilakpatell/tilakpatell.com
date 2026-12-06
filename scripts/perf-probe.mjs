@@ -643,6 +643,9 @@ try {
     if (cdp) {
       await new Promise((r) => setTimeout(r, 300));
       for (const [phase, p] of profiles) console.log(`  cpu in ${phase}: ${hot(p)}`);
+      // (PROFILE=keep writes each phase's profile beside the report, for
+      // DevTools or a script that sums a caller's whole time)
+      if (process.env.PROFILE === 'keep') for (const [phase, p] of profiles) writeFileSync(`${out}/${name}-${phase.replace(/[^a-z0-9-]/gi, '_')}.cpuprofile`, JSON.stringify(p));
     }
     report[name] = { route: routeOf(name), machine, quality, backend: gpu ?? 'default', drawnOn, rows, play, late: lateMade, errors, failed, secs: Math.round((Date.now() - t0) / 1000), readyS: ready ? Math.round((ready[1] - data.origin) / 100) / 10 : null, heapMB: data?.heap ? Math.round(data.heap / 1048576) : null };
     console.log(`\n== ${name}${failed ? `  (stopped: ${failed})` : ''}  on ${drawnOn ?? '?'}  ready ${report[name].readyS}s  total ${report[name].secs}s  heap ${report[name].heapMB} MB  late pipelines ${lateMade ?? '-'}${errors.length ? `  errors ${errors.length}` : ''}`);
