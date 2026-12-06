@@ -8,12 +8,19 @@
 // of balls down its middle let it through the wing and stopped it short of
 // the hull. Pure: no three.js.
 //
-//   createKeepOut({ radius, crash, mass, velocity }) → keepOut(before, after, list, events) → ship
+//   createKeepOut({ radius, crash, mass, velocity, meet }) → keepOut(before, after, list, events, dt) → ship
 //     radius: the ship’s body; crash: the closing speed that is a crash;
 //     mass: a bump’s force a unit of closing speed; velocity(ship, out):
 //     the ship’s way as [x, y, z] a second
 //     list: [{ id, hull, pose, reach }] (reach: hull.radius × its size)
 //     events: the step’s, added to
+//     meet(ship, normal, { pressed, dt }) → { ship, into }: where a map has
+//     its own way of meeting a solid (the universe's: handling.js's
+//     glanceShip, a glance or a bounce), it's met that way, and the ship
+//     keeps `touch`, the hull's id, while it's up against it: a bump is told
+//     once as it meets it, and pressed against it (`before.touch` the same)
+//     is neither a bump nor a crash, nor is a touch closing slower than
+//     `quiet`. Without one, as it always was.
 //   A ship is { x, y, z, speed, … }; the one returned is `after` itself when
 //   nothing was met.
 
@@ -21,11 +28,15 @@ import { hullContact, probeSphere } from './hulls.js';
 
 const apart = (ax, ay, az, bx, by, bz) => Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by) + (az - bz) * (az - bz));
 
-export function createKeepOut({ radius, crash, mass = 1, velocity }) {
+export function createKeepOut({ radius, crash, mass = 1, velocity, meet = null, quiet = 0 }) {
   const ball = probeSphere(radius);
+  // (a ship pressed against a hull rests on its face, a hair in or a hair out
+  // from frame to frame: one up against it the frame before is still, within
+  // this much more, so it stays pressed rather than met again and again)
+  const near = meet ? probeSphere(radius + 0.03) : null;
   const ballPose = { at0: [0, 0, 0], at1: [0, 0, 0], basis: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]), scale: 1 };
   const v = [0, 0, 0];
-  return (before, after, list, events) => {
+  return (before, after, list, events, dt = 0) => {
     if (!list.length) return after;
     let ship = after;
     const way = apart(before.x, before.y, before.z, after.x, after.y, after.z);
@@ -46,7 +57,19 @@ export function createKeepOut({ radius, crash, mass = 1, velocity }) {
         ship = { ...ship, x: ship.x + c.normal[0] * c.depth, y: ship.y + c.normal[1] * c.depth, z: ship.z + c.normal[2] * c.depth };
         hit = c;
       }
+      if (!hit && near && before.touch === o.id && hullContact(near, ballPose, o.hull, o.pose)) {
+        ship = { ...ship, touch: o.id };
+        continue;
+      }
       if (!hit) continue;
+      if (meet) {
+        const pressed = before.touch === o.id;
+        const m = meet(ship, hit.normal, { pressed, dt });
+        if (!pressed && m.into > crash) events.push({ type: 'crash', id: o.id, at: [ship.x, ship.y, ship.z], normal: hit.normal, speed: m.into });
+        else if (!pressed && m.into > quiet) events.push({ type: 'bump', id: o.id, hard: m.into > crash * 0.55, speed: m.into, force: m.into * mass, at: [ship.x, ship.y, ship.z], normal: hit.normal });
+        ship = { ...m.ship, touch: o.id };
+        continue;
+      }
       velocity(ship, v);
       const into = -(v[0] * hit.normal[0] + v[1] * hit.normal[1] + v[2] * hit.normal[2]);
       if (into > crash) events.push({ type: 'crash', id: o.id, at: [ship.x, ship.y, ship.z], normal: hit.normal, speed: into });

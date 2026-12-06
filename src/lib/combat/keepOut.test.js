@@ -91,3 +91,33 @@ describe('a ship kept out of a hull', () => {
     expect(out.x).toBeGreaterThan(100.4);
   });
 });
+
+describe('a ship kept out of a hull, met as its map meets a solid', () => {
+  // a meet that says how fast it closed and leaves it as it is (the universe's is handling.js's glanceShip)
+  const met = [];
+  const meet = (ship, normal, o) => (met.push(o), { ship: { ...ship, met: true }, into: -(ship.v[0] * normal[0] + ship.v[1] * normal[1] + ship.v[2] * normal[2]) });
+  const keepMet = createKeepOut({ radius: 0.15, crash: 2.4, mass: 2, velocity: (s, out) => out.splice(0, 3, ...s.v), meet });
+
+  it('is met its map’s way, told as a bump once, and keeps what it’s up against', () => {
+    const { before, ship } = flying([105, 1, 0], [105, 0.5, 0], 1);
+    const events = [];
+    const out = keepMet(before, ship, [wing()], events, 1 / 60);
+    expect(out.met).toBe(true);
+    expect(out.touch).toBe('cap');
+    expect(events.map((e) => e.type)).toEqual(['bump']);
+    expect(met.at(-1)).toEqual({ pressed: false, dt: 1 / 60 });
+  });
+
+  it('pressed against it (up against it the frame before), is neither a bump nor a crash, however hard', () => {
+    const { ship } = flying([105, 1, 0], [105, 0.3, 0], 1 / 60); // (closing at 42 a second)
+    const events = [];
+    const out = keepMet({ x: 105, y: 0.6, z: 0, touch: 'cap' }, ship, [wing()], events, 1 / 60);
+    expect(events).toEqual([]);
+    expect(out.touch).toBe('cap');
+    expect(met.at(-1).pressed).toBe(true);
+    // and met fresh that hard, a crash
+    const fresh = [];
+    keepMet({ x: 105, y: 1, z: 0 }, ship, [wing()], fresh, 1 / 60);
+    expect(fresh.map((e) => e.type)).toEqual(['crash']);
+  });
+});
