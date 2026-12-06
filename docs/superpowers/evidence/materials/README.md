@@ -123,3 +123,20 @@ The aids pay from Mk IV, as the patch does: a better ship's fights are worth kee
 **At Mk I an aid costs more than the fight it buys.** A cell's 146 credits (its inputs at base and the works' fee) buy a fifth more of a fight worth 41 a minute, about 8: there a sensible pilot keeps the cell and breaks off, and the model's 27 a minute is what a pilot who used them anyway would earn. From Mk IV a fight is worth enough that the fifth more pays for the cell.
 
 **The margin to watch is Mk V.** With aids a fight there makes 188 a minute against trade's 201: 13 credits, about 6 %, from a fight being the best earner at the top tier. A change that makes the aids cheaper or stronger, or a fight's pay higher, should be measured against it first (`pacing.test.js` fails if it's crossed).
+
+## Round five: all of a kind sold at once
+
+2026-12-06, the same script (66 of 66 at both sizes, desktop and a small tablet upright). Docked at the Core’s exchange with titanium and ice put aboard beside the iron, the hold full.
+
+| picture | what it shows |
+| --- | --- |
+| `kinds-desktop.jpg`, `kinds-tablet.jpg` | the Market tab’s chips under the station’s wants, a family held each, in its colour: “Sell all raw · 6”, “Sell all salvage · 3”, “Sell all refined · 1” |
+| `kinds-desktop-sold.jpg`, `kinds-tablet-sold.jpg` | after one press of the raw chip: “Sold 6 units for 122 ¢.”, the raw chip gone, the alloys still aboard |
+
+| check | desktop | tablet |
+| --- | --- | --- |
+| the raw chip counts the raw units aboard | 6 | 6 |
+| one press sells them all and leaves the other families | yes | yes |
+| the wallet rises by what it says | 122 ¢ | 122 ¢ |
+
+The total is the same as selling each unit by itself: `sellKind` calls `sellGood` a good after another, each sale taking a little off the next one there, and `trade.test.js` checks it against a twin market sold a unit at a time. A delivery taken on keeps its goods aboard (its units are left out of the chip’s count, and the line says how many were kept). The chip doesn’t say what it will pay before it’s pressed: see the hand-off.
