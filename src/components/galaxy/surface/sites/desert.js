@@ -16,7 +16,12 @@ const from = ({ at, yaw }, [x, z]) => [r1(at[0] + x * cos(yaw) + z * sin(yaw)), 
 // east door, in the alley outside its wall (lane E1: the level's spot puts
 // the game's cantina where the site's stood, at 300, −230)
 const CANTINA_DOOR = [315, -221.3];
-const BAY = { at: [266, -208], yaw: 2.2 }; // Docking Bay 94
+// Docking Bay 94: the game's own bay, sunk 8.6 m into the town 250 m west of
+// the cantina, a ship on its pad; you come down its south stairs and stand
+// on its floor inside the south gate, and the troopers come in at the north
+// one. (The site's spot for it was a market stall in the street beside the
+// cantina, its troopers inside the cantina's wall.)
+const BAY = { at: [72, -152], north: [65, -110] };
 const PALACE = { at: [-430, -40], yaw: PI / 2 };
 const TOSCHE = [-20, 330];
 // Beggar's Canyon: down from the north through the eastern mesa, a run of
@@ -31,10 +36,10 @@ const CANYON = [[470, 312], [488, 262], [482, 218], [500, 174], [492, 130], [472
 // back down to the sand, so its mouths are on the level. (South of the mesa
 // the run comes out onto the open ground before the town's east houses.)
 const MESA = [
-  { at: [478, 292], r: 30, edge: 14, h: 17 },
-  { at: [486, 246], r: 34, edge: 14, h: 20 },
-  { at: [490, 200], r: 34, edge: 14, h: 18 },
-  { at: [496, 152], r: 30, edge: 14, h: 16 },
+  { at: [478, 292], r: 30, edge: 13, h: 21 },
+  { at: [486, 246], r: 34, edge: 13, h: 25 },
+  { at: [490, 200], r: 34, edge: 13, h: 22 },
+  { at: [496, 152], r: 30, edge: 13, h: 19 },
 ];
 const CANYON_FLOOR = 0.3;
 const canyonPits = () => {
@@ -384,7 +389,7 @@ export const SITES = {
       // stalls, in the street north of the cantina and east of it)
       { id: 'stall1', kind: 'food', at: [284.6, -198.8], slots: 2, spots: [[286.3, -197.7], [285.8, -196.3]], clip: 'interact', pause: 7 },
       { id: 'stall2', kind: 'food', at: [272.2, -184.9], slots: 2, spots: [[274.2, -184.9], [274.5, -183.6]], clip: 'interact', pause: 7 },
-      { id: 'stall3', kind: 'food', at: [371.1, -229.9], slots: 2, spots: [[370, -231.6], [372.7, -227.9]], clip: 'interact', pause: 7 },
+      { id: 'stall3', kind: 'food', at: [371.1, -229.9], slots: 2, spots: [[369.3, -232.6], [373.6, -227.4]], clip: 'interact', pause: 7 },
       { id: 'tuskenfire', kind: 'rest', at: [-419, 247], slots: 3, spots: [[-417.5, 247], [-420.5, 247], [-419, 245.5]], base: 'crouch', pause: 14 },
     ],
     life: [
@@ -400,7 +405,7 @@ export const SITES = {
       { kind: 'sandtrooper', n: 2, at: [-150, -320], spread: 8, roam: 12, speed: 1.1, name: 'Sandtrooper', says: ['Look, sir: droids. Someone was in the pod.', 'The tracks go off in this direction.'] },
       { kind: 'dewback', n: 2, at: [-170, -300], spread: 10, roam: 14, speed: 0.7, r: 1.2 },
       { kind: 'sullustan', n: 1, at: [284, -244], roam: 8, speed: 1.0, name: 'A Sullustan pilot', says: ['(A string of chattering Sullustese, and a grin.)', 'Freighter’s in Bay 86. Cargo? Don’t ask.'] },
-      { kind: 'ronto', n: 1, at: [328, -249.6], roam: 10, speed: 0.4, r: 1.3 },
+      { kind: 'ronto', n: 1, at: [330, -252], roam: 10, speed: 0.4, r: 1.3 },
       // (the game's own: Mos Eisley's chickens and scurriers under the stalls)
       { kind: 'chicken', n: 5, at: [296, -196], spread: 12, roam: 8, speed: 0.5, r: 0.2, solid: false },
       { kind: 'scurrier', n: 4, at: [278, -252], spread: 18, roam: 12, speed: 0.9, r: 0.2, solid: false },
@@ -482,7 +487,8 @@ export const SITES = {
         name: 'the cantina',
         music: 'cantina',
         door: { at: CANTINA_DOOR, r: 2.6, prompt: 'Go into the cantina' },
-        back: [CANTINA_DOOR[0] + 1.5, CANTINA_DOOR[1] + 0.9],
+        // (out in the alley, clear of the game's rubbish heap north of the door)
+        back: [CANTINA_DOOR[0] + 1.6, CANTINA_DOOR[1] - 0.9],
         inside: {
           build: 'cantinainside',
           spawn: [0, 14.6],
@@ -586,14 +592,14 @@ export const SITES = {
           falcon: [['han', 'No questions? What is it, some kind of local trouble?'], ['Ben Kenobi', 'Let’s just say we’d like to avoid any Imperial entanglements.']],
         },
         steps: [
-          { type: 'reach', at: BAY.at, r: 10, text: 'Get to Docking Bay 94' },
+          { type: 'reach', at: BAY.at, r: 9, text: 'Get to Docking Bay 94, west across town and down its stairs' },
           {
             type: 'shoot',
             tag: 'bay',
             n: 5,
             text: 'Hold off the stormtroopers',
             lines: [['Stormtrooper', 'Stop that ship! Blast ’em!']],
-            spawn: { kind: 'stormtrooper', n: 5, at: from(BAY, [0, 19]), spread: 4, roam: 3, hp: 2, tag: 'bay', hostile: { range: 40, every: 2.6, spread: 0.05, damage: 6, burst: { n: 2, gap: 0.14 } } },
+            spawn: { kind: 'stormtrooper', n: 5, at: BAY.north, spread: 4, roam: 3, hp: 2, tag: 'bay', hostile: { range: 40, every: 2.6, spread: 0.05, damage: 6, burst: { n: 2, gap: 0.14 } } },
           },
         ],
         done: { all: [['Ben Kenobi', 'You’ve done well. Now: Alderaan. Quickly.']], falcon: [['han', 'Chewie, get us outta here!']] },
