@@ -5,7 +5,7 @@ import InstalledList from '../components/worlds/InstalledList';
 
 const MB = 1048576;
 const ROWS = [
-  { to: '/earth', label: 'Earth', bytes: 3 * MB, installed: true, current: true },
+  { to: '/earth', label: 'Earth', bytes: 3 * MB, installed: true, current: true, slug: 'earth' },
   { to: '/galaxy', label: 'A galaxy far, far away', bytes: 120 * MB, installed: true, current: false },
   { to: '/music', label: 'The music room', bytes: 9 * MB, installed: false, current: false },
 ];
@@ -42,12 +42,17 @@ describe('the worlds page’s list', () => {
     const onInstall = vi.fn();
     const all = buttons(InstalledList({ rows: ROWS, onInstall, onRemove }));
     all.find((b) => label(b) === 'Remove Earth').props.onClick();
-    expect(onRemove).toHaveBeenCalledWith('/earth');
+    expect(onRemove).toHaveBeenCalledWith('/earth', 'earth');
     all.find((b) => label(b) === 'Install The music room').props.onClick();
     expect(onInstall).toHaveBeenCalledWith('/music');
     // an older build's install is brought up to date
     all.find((b) => label(b) === 'Install').props.onClick();
     expect(onInstall).toHaveBeenLastCalledWith('/galaxy');
+  });
+
+  it('only offers removal when installs are unavailable on a phone', () => {
+    const all = buttons(InstalledList({ rows: ROWS, onInstall: null, onRemove: () => {} }));
+    expect(all.map(label)).toEqual(['Remove Earth', 'Remove A galaxy far, far away']);
   });
 
   it('says so when nothing is installed', () => {

@@ -40,7 +40,7 @@ export const ISLAND = {
     'scripts/lib/durable-check.mjs',
     'scripts/lib/fly-check.mjs',
     // (the endless check's flight steps, `dive`, `ground`, `back` and `weigh`, and the meter
-    // `weigh` reads: what a phone downloads to fly a planet and walk it)
+    // `weigh` reads: what a tablet downloads to fly a planet and walk it)
     'scripts/lib/fly-steps.mjs',
     'scripts/lib/fly-steps.test.mjs',
     'scripts/lib/fly-weigh.mjs',
@@ -77,6 +77,7 @@ export const ISLAND = {
     '.github/workflows/ci.yml',
     'scripts/health.mjs',
     'scripts/online-check.mjs',
+    'scripts/phone-entry-check.mjs',
     'scripts/perf-probe.mjs',
     'scripts/lib/perf-routes.mjs',
     'scripts/lib/perf-routes.test.mjs',

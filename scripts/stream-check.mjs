@@ -15,7 +15,7 @@
 //                  full model at every distance)
 //   errors         console errors and page errors
 //
-// and fails (exit 1) past the profile's numbers (LIMITS). --phone is a phone
+// and fails (exit 1) past the profile's numbers (LIMITS). --tablet is a tablet
 // on 3G (1.6 Mbit/s, 150 ms) at `mid`, held to the streaming plan's numbers
 // (first figure within 8 s, the world up under 4 MB, no URL asked more than
 // three times); --fast drops the throttle.
@@ -34,7 +34,7 @@
 // (src/components/galaxy/gameLevels.js): the surface has no route until its
 // free roam does, so this says so and stops (exit 2) rather than time out.
 //
-//   node scripts/stream-check.mjs [--phone] [--fast] [--json <file>]
+//   node scripts/stream-check.mjs [--tablet] [--fast] [--json <file>]
 //   BASE=http://127.0.0.1:4173 QUALITY=ultra|high|mid|low CHROME=<path> WAIT=90000
 
 import { readdirSync } from 'node:fs';
@@ -43,15 +43,14 @@ import { BUCKET_URL } from './galaxy-budget.mjs';
 import { parseArgs } from './lib/args.mjs';
 
 // each profile's numbers: the laptop's are fidelity's (every file once, at
-// its best cut), the phone's the plan's (a small first download)
+// its best cut), the tablet's the plan's (a small first download)
 export const LIMITS = {
   laptop: { firstFigureMs: 8000, walkableMB: Infinity, mostAsks: 1, errors: 0, fidelity: true },
-  phone: { firstFigureMs: 8000, walkableMB: 4, mostAsks: 3, errors: 0, fidelity: false },
+  tablet: { firstFigureMs: 8000, walkableMB: 4, mostAsks: 3, errors: 0, fidelity: false },
 };
 export const WIFI = { offline: false, latency: 20, downloadThroughput: (50e6 / 8) | 0, uploadThroughput: (10e6 / 8) | 0 };
 // 3G, as the plan sets it: 1.6 Mbit/s down, 150 ms
 export const THREE_G = { offline: false, latency: 150, downloadThroughput: (1.6e6 / 8) | 0, uploadThroughput: (750e3 / 8) | 0 };
-const PHONE_UA = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Mobile Safari/537.36';
 
 // the site paths that have an ultra cut, from public/
 function ultraPaths() {
@@ -114,9 +113,9 @@ export function asks(urls) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   const base = process.env.BASE ?? 'http://127.0.0.1:4173';
-  const phone = Boolean(args.phone);
-  const quality = process.env.QUALITY ?? (phone ? 'mid' : 'ultra');
-  const limits = phone ? LIMITS.phone : LIMITS.laptop;
+  const tablet = Boolean(args.tablet);
+  const quality = process.env.QUALITY ?? (tablet ? 'mid' : 'ultra');
+  const limits = tablet ? LIMITS.tablet : LIMITS.laptop;
   const wait = Number(process.env.WAIT ?? 90000);
   const pw = (await readdir('/opt/pw-browsers').catch(() => []))
     .filter((n) => /^chromium-\d+$/.test(n))
@@ -132,7 +131,7 @@ async function main() {
   const { noisy } = await import('./lib/noise.mjs');
   const browser = await chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl'] });
   try {
-    const ctx = await browser.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2, userAgent: PHONE_UA } : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+    const ctx = await browser.newContext(tablet ? { viewport: { width: 744, height: 1133 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
     // past the front door, the world loaded without asking (WorldGate), as hoth-check.mjs does
     await ctx.addInitScript(() => {
       const keep = (store, k, v) => {
@@ -156,7 +155,7 @@ async function main() {
     page.on('console', (m) => m.type() === 'error' && !noisy(m.text()) && errors.push(`console: ${m.text()}`.slice(0, 300)));
     const cdp = await ctx.newCDPSession(page);
     await cdp.send('Network.enable');
-    if (!args.fast) await cdp.send('Network.emulateNetworkConditions', phone ? THREE_G : WIFI);
+    if (!args.fast) await cdp.send('Network.emulateNetworkConditions', tablet ? THREE_G : WIFI);
     const urls = [];
     const bytes = new Map(); // requestId → encoded bytes
     const urlOf = new Map();
@@ -175,7 +174,7 @@ async function main() {
     const bucket = () => [...urlOf.values()].filter((u) => BUCKET_URL.test(u)).length;
 
     const t0 = Date.now();
-    await page.goto(`${base}/?universe=on&quality=${quality}&calibrate=off#/galaxy/hoth/surface`, { waitUntil: 'domcontentloaded', timeout: 240000 });
+    await page.goto(`${base}/?quality=${quality}&calibrate=off#/galaxy/hoth/surface`, { waitUntil: 'domcontentloaded', timeout: 240000 });
     // the world up: the scene answers (the veil lifts as it does)
     const up = await page
       .waitForFunction(() => Boolean(window.__surface?.()?.phase) || !window.location.hash.includes('/surface'), null, { timeout: wait, polling: 100 })
@@ -197,7 +196,7 @@ async function main() {
     const net = up ? await page.evaluate(() => window.__surface?.()?.net ?? null).catch(() => null) : null;
     const a = asks(urls);
     const m = {
-      profile: `${phone ? 'phone' : 'laptop'} · ${args.fast ? 'unthrottled' : phone ? '3G (1.6 Mbit/s, 150 ms)' : 'wifi (50 Mbit/s, 20 ms)'} · ${quality}`,
+      profile: `${tablet ? 'tablet' : 'laptop'} · ${args.fast ? 'unthrottled' : tablet ? '3G (1.6 Mbit/s, 150 ms)' : 'wifi (50 Mbit/s, 20 ms)'} · ${quality}`,
       base,
       upMs: up ? up - t0 : null,
       firstFigureMs: up && figure ? figure - up : null,
