@@ -8,10 +8,11 @@
 // for judging siblings and moons apart.
 //
 //   node scripts/planet-look-sheet.mjs [--count 24] [--seed 1] [--systems 4] [--out lab/planets/looks]
-//     [--tier high|mid|low] [--mode all|rocks|night|canon]
+//     [--tier high|mid|low] [--mode all|rocks|night|canon] [--near radii]
 //   rocks: `count` rock worlds and rocky moons, half each; night: `count` settled living
 //   worlds from their night side; canon: the galaxy's own Endor, Kashyyyk, Dagobah, Tatooine and
-//   grey moon, as their looks are, to show them unchanged. Each tile is also kept as <out>/<n>.png.
+//   grey moon, as their looks are, to show them unchanged. --near: the camera that many radii from
+//   each one's middle (2: its ground close, for a night side's grain). Each tile is also kept as <out>/<n>.png.
 //
 // Through a dev server it starts itself (Vite, port 5197) and Chromium's
 // software GL; writes <out>/discs.png and <out>/index.json. lab/* is
@@ -32,6 +33,7 @@ const SYSTEMS = Number(arg('systems', 4));
 const OUT = arg('out', 'lab/planets/looks');
 const TIER = arg('tier', 'high');
 const MODE = arg('mode', 'all');
+const NEAR = Number(arg('near', 0));
 const CANON = ['endor', 'kashyyyk', 'dagobah', 'tatooine', 'moon-grey'];
 const PORT = 5197;
 const LANDABLE = new Set(['rock', 'ice', 'desert', 'forest', 'lava', 'ocean']);
@@ -98,7 +100,7 @@ try {
   await page.goto(`http://127.0.0.1:${PORT}/scripts/fixtures/planet-look-sheet.html`);
   await page.waitForFunction(() => window.__LOOKS__?.ready === true, null, { timeout: 120000 });
   const shot = async (item) => {
-    await page.evaluate(({ row, moon, night, canon, tier }) => window.__LOOKS__.show(row, moon, { tier, night, canon }), { ...item, tier: TIER });
+    await page.evaluate(({ row, moon, night, canon, tier, near }) => window.__LOOKS__.show(row, moon, { tier, night, canon, near }), { ...item, tier: TIER, near: NEAR });
     return page.screenshot({ type: 'png' });
   };
 

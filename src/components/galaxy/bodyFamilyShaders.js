@@ -259,14 +259,21 @@ void surface(vec3 P, inout Surf s) {
   alb = mix(alb, SNOW, cap);
   wet *= 1.0 - cap;
   #ifdef LIGHTS
-  // a settled world's towns by night (a generated one, lib/space/planetLook.js): clustered in
-  // the low ground near its coasts and rivers, how many its own, each a sparkle of lit streets
-  // up close; under the caps and the sea, none
-  float lit = 0.14 + 0.26 * hash13(vec3(3.0, 9.0, 1.0));
-  float town = smoothstep(lit, lit + 0.35, noise(P * 7.0 + warp * 2.0 + 51.0) * 0.6 + noise(P * 23.0 + 13.0) * 0.4);
-  float village = smoothstep(0.55, 0.75, noise(P * 45.0 + 9.0) * 0.5 + 0.5) * 0.45;
-  float spark = mix(0.7, step(0.55, noise(P * 160.0 + 5.0) * 0.5 + 0.5), fade(160.0));
-  s.emit = vec3(1.0, 0.66, 0.32) * max(town, village) * (1.0 - smoothstep(0.05, 0.4, alt)) * land * (1.0 - cap) * spark * gNight * 2.4;
+  // a settled world's towns by night (a generated one, lib/space/planetLook.js): the settled
+  // countries a low noise picks, how much of the land its own; in them, towns clustered, thicker
+  // along the coasts; up close, each a scatter of lit points, from further off their soft
+  // average; warm and pale, on land only, coming on across the terminator; none on the caps
+  float lit = 0.3 + 0.2 * hash13(vec3(3.0, 9.0, 1.0));
+  float region = smoothstep(lit, lit + 0.35, fbm(P * 5.0 + warp * 2.0 + 51.0, min(o, 3.0)) * 0.5 + 0.5);
+  float coast = 1.0 - smoothstep(0.0, 0.08, alt);
+  float towns = smoothstep(0.45, 0.9, noise(P * 38.0 + 9.0) * 0.5 + 0.5);
+  float dense = region * (0.15 + 0.85 * towns * towns) * (0.55 + 0.45 * coast);
+  // (points at two sizes, each fading to its own mean as it gets finer than the pixel: a world
+  // in the sky glows in its towns' soft shapes, one close below shows their lit streets)
+  // (each the sum of two noises at sizes not a whole multiple apart, so no point sits on a grid)
+  float d1 = mix(1.0, smoothstep(0.6, 0.78, (noise(P * 90.0 + 3.0) * 0.6 + noise(P * 137.0 + 11.0) * 0.4) * 0.5 + 0.5) / 0.3, fade(90.0));
+  float d2 = mix(1.0, smoothstep(0.6, 0.75, (noise(P * 260.0 + 5.0) * 0.6 + noise(P * 391.0 + 7.0) * 0.4) * 0.5 + 0.5) / 0.3, fade(260.0));
+  s.emit = vec3(1.0, 0.74, 0.45) * dense * d1 * d2 * land * land * (1.0 - cap) * (1.0 - smoothstep(0.1, 0.4, alt)) * gNight * gNight * 0.55;
   #endif
   s.alb = alb;
   s.grad = G;
@@ -464,35 +471,45 @@ void surface(vec3 P, inout Surf s) {
   float kk2 = max(0.02, gFoot * 17.0 * 2.5);
   crack = max(crack, smoothstep(1.0 - kk2, 1.0 - kk2 * 0.3, 1.0 - abs(ck2.x)) * min(1.0, 0.02 / kk2) * 0.8);
   alb = mix(alb, CRACK, crack * uP0.z);
-  // five young craters, bright, their rays thrown out across the older ground
+  // four young craters, bright, each its rays thrown out across the older ground: worked on the
+  // sphere from its centre (a direction of its own), thin streaks fading out along the great circle
+  // from it, the whole of one no wider than a fifth of the disc
   if (uP1.x > 0.0) {
-    for (int i = 0; i < 5; i++) {
+    for (int i = 0; i < 4; i++) {
       vec3 h = hash33(vec3(float(i) * 13.0 + 5.0, 7.0, 3.0));
       vec3 C = normalize(h * 2.0 - 0.999);
       float cd = dot(P, C);
-      if (cd < 0.3) continue;
-      float r = 0.03 + 0.05 * h.z;
+      float r = 0.024 + 0.016 * h.z;
+      float reach = r * (4.0 + h.x);
+      if (cd < cos(reach)) continue;
       float a = acos(min(cd, 1.0));
       vec3 t1 = normalize(cross(C, abs(C.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
       vec3 Q = P - C * cd;
-      // (the noise read round a circle, so its streaks have no seam where the angle wraps)
+      // (the noise read round a wide circle, so its streaks are thin and have no seam where the angle wraps)
       float ang = atan(dot(Q, cross(C, t1)), dot(Q, t1));
-      float streak = smoothstep(0.3, 0.75, noise(vec3(cos(ang) * 6.0, sin(ang) * 6.0, float(i) * 3.1)) * 0.5 + 0.5);
-      float ray = streak * (1.0 - smoothstep(r, r * (5.0 + 5.0 * h.x), a)) * step(r * 0.8, a);
-      float halo = 1.0 - smoothstep(r * 0.6, r * 1.5, a);
-      alb = mix(alb, mix(BRIGHT, vec3(1.0), 0.35) * 1.3, clamp(ray * 0.8 + halo * 0.9, 0.0, 1.0) * uP1.x);
+      float streak = smoothstep(0.5, 0.8, noise(vec3(cos(ang) * 16.0, sin(ang) * 16.0, float(i) * 3.1)) * 0.5 + 0.5);
+      float along = 1.0 - a / reach;
+      float ray = streak * along * sqrt(along) * step(r, a);
+      float halo = 1.0 - smoothstep(r * 0.7, r * 1.6, a);
+      alb = mix(alb, mix(BRIGHT, vec3(1.0), 0.3) * 1.2, clamp(ray + halo * 0.8, 0.0, 1.0) * uP1.x);
     }
   }
-  // bands or terraces across it, about an axis of its own, wavering
+  // strata or terraces across it, about an axis of its own: warped by a low noise, their spacing
+  // wandering, each a tread a little lighter than the scarp below it, never stripes
   if (uP1.y > 0.0) {
     vec3 ax = normalize(hash33(vec3(31.0, 2.0, 9.0)) * 2.0 - 0.999);
-    float band = 0.5 + 0.5 * sin((dot(P, ax) * 9.0 + noise(P * 2.5 + 4.0) * 1.2) * 3.14159);
-    alb *= mix(1.0, 0.6 + 0.8 * band, uP1.y);
+    float t = dot(P, ax) * 5.0 + fbm(P * 1.4 + 4.0, min(o, 3.0)) * 1.6 + noise(P * 4.5 + 2.0) * 0.35;
+    t += 0.4 * sin(t * 0.83 + 1.7);
+    float f = fract(t);
+    float tread = smoothstep(0.0, 0.35, f) * (1.0 - smoothstep(0.75, 1.0, f));
+    alb *= mix(1.0, 0.85 + 0.26 * tread, uP1.y);
   }
-  // its tint spread over regions, each a little warmer or cooler, greener or redder
+  // its tint over regions in mineral hues only: rust and ochre one way, slate and blue-grey the
+  // other, never green (a rock world's green is only ever its palette's, life's families' own)
   if (uP1.z > 0.0) {
-    vec3 tn = vec3(noise(P * 1.3 + 17.0), noise(P * 1.3 + 29.0), noise(P * 1.3 + 41.0));
-    alb *= 1.0 + uP1.z * 0.7 * (tn - (tn.x + tn.y + tn.z) / 3.0);
+    float m = noise(P * 1.3 + 17.0) * 0.7 + noise(P * 3.1 + 29.0) * 0.3;
+    vec3 toward = m > 0.0 ? vec3(1.12, 0.98, 0.84) : vec3(0.92, 0.97, 1.08);
+    alb *= mix(vec3(1.0), toward, min(1.0, abs(m) * 1.4) * uP1.z);
   }
   // and its albedo: whole regions brighter and darker
   if (uP1.w > 0.0) alb *= 1.0 + uP1.w * 0.8 * fbm(P * 1.1 + 23.0, min(o, 3.0));

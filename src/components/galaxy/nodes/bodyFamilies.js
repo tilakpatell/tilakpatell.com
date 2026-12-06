@@ -18,7 +18,7 @@
 //   dss(a, b, x), spinY(p, a), whirl(p, c, w, k): the head’s helpers
 //   cratersWith(noise) → craters(p, density, depth) → vec4 (height, gradient)
 
-import { Fn, If, abs, acos, atan, clamp, cos, cross, dot, exp, exp2, float, floor, fract, length, max, min, mix, normalize, select, sign, sin, smoothstep, step, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, abs, acos, atan, clamp, cos, cross, dot, exp, exp2, float, floor, fract, length, max, min, mix, normalize, select, sign, sin, smoothstep, sqrt, step, vec2, vec3, vec4 } from 'three/tsl';
 import { rev } from '../surface/nodes/common';
 
 // the slope of smoothstep(a, b, x) at x
@@ -336,13 +336,19 @@ function lush(P, s, g) {
   alb.assign(mix(alb, C.SNOW, cap));
   wet.mulAssign(float(1.0).sub(cap));
   if (flags.LIGHTS) {
-    // a settled world's towns by night: clustered in the low ground near its coasts and rivers,
-    // how many its own, a sparkle of lit streets up close; under the caps and the sea, none
-    const lit = float(0.14).add(float(0.26).mul(n.hash13(vec3(3.0, 9.0, 1.0)))).toVar();
-    const town = smoothstep(lit, lit.add(0.35), n.noise(P.mul(7.0).add(warp.mul(2.0)).add(51.0)).mul(0.6).add(n.noise(P.mul(23.0).add(13.0)).mul(0.4)));
-    const village = smoothstep(0.55, 0.75, n.noise(P.mul(45.0).add(9.0)).mul(0.5).add(0.5)).mul(0.45);
-    const spark = mix(0.7, step(0.55, n.noise(P.mul(160.0).add(5.0)).mul(0.5).add(0.5)), fade(160.0));
-    s.emit.assign(vec3(1.0, 0.66, 0.32).mul(max(town, village)).mul(float(1.0).sub(smoothstep(0.05, 0.4, alt))).mul(land).mul(float(1.0).sub(cap)).mul(spark).mul(g.gNight).mul(2.4));
+    // a settled world's towns by night: the settled countries a low noise picks; in them, towns
+    // clustered, thicker along the coasts; up close a scatter of lit points, from further off
+    // their soft average; warm and pale, on land only, coming on across the terminator
+    const lit = float(0.3).add(float(0.2).mul(n.hash13(vec3(3.0, 9.0, 1.0)))).toVar();
+    const region = smoothstep(lit, lit.add(0.35), n.fbm(P.mul(5.0).add(warp.mul(2.0)).add(51.0), min(o, 3.0)).mul(0.5).add(0.5));
+    const coast = float(1.0).sub(smoothstep(0.0, 0.08, alt));
+    const towns = smoothstep(0.45, 0.9, n.noise(P.mul(38.0).add(9.0)).mul(0.5).add(0.5)).toVar();
+    const dense = region.mul(float(0.15).add(float(0.85).mul(towns).mul(towns))).mul(float(0.55).add(float(0.45).mul(coast))).toVar();
+    // (points at two sizes, each fading to its own mean as it gets finer than the pixel)
+    // (each the sum of two noises at sizes not a whole multiple apart, so no point sits on a grid)
+    const d1 = mix(1.0, smoothstep(0.6, 0.78, n.noise(P.mul(90.0).add(3.0)).mul(0.6).add(n.noise(P.mul(137.0).add(11.0)).mul(0.4)).mul(0.5).add(0.5)).div(0.3), fade(90.0));
+    const d2 = mix(1.0, smoothstep(0.6, 0.75, n.noise(P.mul(260.0).add(5.0)).mul(0.6).add(n.noise(P.mul(391.0).add(7.0)).mul(0.4)).mul(0.5).add(0.5)).div(0.3), fade(260.0));
+    s.emit.assign(vec3(1.0, 0.74, 0.45).mul(dense).mul(d1).mul(d2).mul(land).mul(land).mul(float(1.0).sub(cap)).mul(float(1.0).sub(smoothstep(0.1, 0.4, alt))).mul(g.gNight).mul(g.gNight).mul(0.55));
   }
   s.alb.assign(alb);
   s.grad.assign(G);
@@ -534,36 +540,45 @@ function moon(P, s, g) {
   const kk2 = max(0.02, gFoot.mul(17.0).mul(2.5)).toVar();
   crack.assign(max(crack, thin(kk2, float(1.0).sub(abs(ck2.x))).mul(min(1.0, float(0.02).div(kk2))).mul(0.8)));
   alb.assign(mix(alb, C.CRACK, crack.mul(u.uP0.z)));
-  // five young craters, bright, their rays thrown out across the older ground
+  // four young craters, bright, each its rays thrown out across the older ground: worked on the
+  // sphere from its centre, thin streaks fading out along the great circle from it, the whole of
+  // one no wider than a fifth of the disc
   If(u.uP1.x.greaterThan(0.0), () => {
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 4; i++) {
       const h = n.hash33(vec3(i * 13.0 + 5.0, 7.0, 3.0)).toVar();
       const Cc = normalize(h.mul(2.0).sub(0.999)).toVar();
       const cd = dot(P, Cc).toVar();
-      If(cd.greaterThanEqual(0.3), () => {
-        const r = float(0.03).add(float(0.05).mul(h.z)).toVar();
+      const r = float(0.024).add(float(0.016).mul(h.z)).toVar();
+      const reach = r.mul(float(4.0).add(h.x)).toVar();
+      If(cd.greaterThanEqual(cos(reach)), () => {
         const a = acos(min(cd, 1.0)).toVar();
         const t1 = normalize(cross(Cc, select(abs(Cc.y).lessThan(0.9), vec3(0.0, 1.0, 0.0), vec3(1.0, 0.0, 0.0)))).toVar();
         const Q = P.sub(Cc.mul(cd)).toVar();
-        // (the noise read round a circle, so its streaks have no seam where the angle wraps)
+        // (the noise read round a wide circle, so its streaks are thin and have no seam where the angle wraps)
         const ang = atan(dot(Q, cross(Cc, t1)), dot(Q, t1)).toVar();
-        const streak = smoothstep(0.3, 0.75, n.noise(vec3(cos(ang).mul(6.0), sin(ang).mul(6.0), i * 3.1)).mul(0.5).add(0.5));
-        const ray = streak.mul(float(1.0).sub(smoothstep(r, r.mul(float(5.0).add(float(5.0).mul(h.x))), a))).mul(step(r.mul(0.8), a));
-        const halo = float(1.0).sub(smoothstep(r.mul(0.6), r.mul(1.5), a));
-        alb.assign(mix(alb, mix(C.BRIGHT, vec3(1.0), 0.35).mul(1.3), clamp(ray.mul(0.8).add(halo.mul(0.9)), 0.0, 1.0).mul(u.uP1.x)));
+        const streak = smoothstep(0.5, 0.8, n.noise(vec3(cos(ang).mul(16.0), sin(ang).mul(16.0), i * 3.1)).mul(0.5).add(0.5));
+        const along = float(1.0).sub(a.div(reach)).toVar();
+        const ray = streak.mul(along).mul(sqrt(along)).mul(step(r, a));
+        const halo = float(1.0).sub(smoothstep(r.mul(0.7), r.mul(1.6), a));
+        alb.assign(mix(alb, mix(C.BRIGHT, vec3(1.0), 0.3).mul(1.2), clamp(ray.add(halo.mul(0.8)), 0.0, 1.0).mul(u.uP1.x)));
       });
     }
   });
-  // bands or terraces across it, about an axis of its own, wavering
+  // strata or terraces across it, about an axis of its own: warped by a low noise, their spacing
+  // wandering, each a tread a little lighter than the scarp below it, never stripes
   If(u.uP1.y.greaterThan(0.0), () => {
     const ax = normalize(n.hash33(vec3(31.0, 2.0, 9.0)).mul(2.0).sub(0.999));
-    const band = float(0.5).add(float(0.5).mul(sin(dot(P, ax).mul(9.0).add(n.noise(P.mul(2.5).add(4.0)).mul(1.2)).mul(3.14159))));
-    alb.mulAssign(mix(1.0, float(0.6).add(float(0.8).mul(band)), u.uP1.y));
+    const t = dot(P, ax).mul(5.0).add(n.fbm(P.mul(1.4).add(4.0), min(o, 3.0)).mul(1.6)).add(n.noise(P.mul(4.5).add(2.0)).mul(0.35)).toVar();
+    t.addAssign(float(0.4).mul(sin(t.mul(0.83).add(1.7))));
+    const f = fract(t).toVar();
+    const tread = smoothstep(0.0, 0.35, f).mul(float(1.0).sub(smoothstep(0.75, 1.0, f)));
+    alb.mulAssign(mix(1.0, float(0.85).add(float(0.26).mul(tread)), u.uP1.y));
   });
-  // its tint spread over regions, each a little warmer or cooler, greener or redder
+  // its tint over regions in mineral hues only: rust and ochre one way, slate and blue-grey the other
   If(u.uP1.z.greaterThan(0.0), () => {
-    const tn = vec3(n.noise(P.mul(1.3).add(17.0)), n.noise(P.mul(1.3).add(29.0)), n.noise(P.mul(1.3).add(41.0))).toVar();
-    alb.mulAssign(float(1.0).add(u.uP1.z.mul(0.7).mul(tn.sub(tn.x.add(tn.y).add(tn.z).div(3.0)))));
+    const m = n.noise(P.mul(1.3).add(17.0)).mul(0.7).add(n.noise(P.mul(3.1).add(29.0)).mul(0.3)).toVar();
+    const toward = select(m.greaterThan(0.0), vec3(1.12, 0.98, 0.84), vec3(0.92, 0.97, 1.08));
+    alb.mulAssign(mix(vec3(1.0), toward, min(1.0, abs(m).mul(1.4)).mul(u.uP1.z)));
   });
   // and its albedo: whole regions brighter and darker
   If(u.uP1.w.greaterThan(0.0), () => {

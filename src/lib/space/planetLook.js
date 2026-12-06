@@ -222,6 +222,16 @@ function iceLook(v, rnd, base, cloud, atmo, ch) {
   };
 }
 
+// Bare rock's hues are minerals': rust, ochre, sienna, bone on the warm side, slate and blue-grey
+// on the cool. A colour between (olive, green, teal; a dark ochre past 42° reads olive) is turned to the nearer of the two ends, its
+// saturation and lightness kept: the face's tint (the shader's) stays in the same two directions.
+export const MINERAL = [42, 200];
+const mineral = (hex) => {
+  const [h, sat, l] = hslOf(hex);
+  if (!(h > MINERAL[0] && h < MINERAL[1]) || sat < 0.04) return hex;
+  return hexOf(h < (MINERAL[0] + MINERAL[1]) / 2 ? MINERAL[0] : MINERAL[1], sat, l);
+};
+
 // a moon, and a rock world (whose old look, a dusty moon's, was this family's, on its coarser
 // sphere: kept, so its triangles hold): craters, seas and cracks by its land's character. Its seas
 // are a colour of their own (the palette's deep, or its rock turned round the wheel, or its low
@@ -229,13 +239,21 @@ function iceLook(v, rnd, base, cloud, atmo, ch) {
 function moonLook(v, rnd, base, ch = null, row = null) {
   const P = v.palette;
   const k = ch?.kind;
-  const seas = [() => scale(P.deep, between(rnd, 0.7, 0.95)), () => turn(P.rock, between(rnd, -60, 60), between(rnd, 0, 0.12), between(rnd, -0.08, 0)), () => scale(P.low, between(rnd, 0.5, 0.7))];
+  const seas = [() => scale(P.deep, between(rnd, 0.7, 0.95)), () => turn(P.rock, between(rnd, -25, 25), between(rnd, 0, 0.12), between(rnd, -0.08, 0)), () => scale(P.low, between(rnd, 0.5, 0.7))];
   const sea = seas[Math.floor(rnd() * seas.length)]();
+  // (the draw that mixed the accent into its highlands, kept so the draws after it stand: a
+  // living world's green has no place on bare rock)
+  rnd();
   return {
     ...base,
     family: 'moon',
     bump: 0.03,
-    pal: { base: mix(P.low, P.high, between(rnd, 0.3, 0.7)), dark: sea, bright: turn(mix(P.high, P.accent, between(rnd, 0, 0.6)), 0, -0.05, 0.08), crack: v.exotic === 'glowing' ? P.accent : scale(P.rock, between(rnd, 0.5, 0.8)) },
+    pal: {
+      base: mineral(mix(P.low, P.high, between(rnd, 0.3, 0.7))),
+      dark: mineral(sea),
+      bright: mineral(turn(P.high, 0, -0.05, 0.08)),
+      crack: v.exotic === 'glowing' ? P.accent : mineral(scale(P.rock, between(rnd, 0.5, 0.8))),
+    },
     p: {
       ...faceOf(v, row),
       craters: k === 'craters' ? between(rnd, 0.8, 1.2) : between(rnd, 0.2, 0.9),
