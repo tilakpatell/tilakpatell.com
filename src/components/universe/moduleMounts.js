@@ -185,13 +185,14 @@ const MEASURED = {
     fin: [0.055, 0.01, 0.075],
     canard: [0.08, -0.022, -0.088],
     scan: [0, -0.002, -0.088],
-    // (its cans' back rims, read off the mounted model: the collar goes round
-    // a can, as wide as it, not outboard of it and inside its rim)
+    // (its cans' back rims, read off the mounted model by the rim's extent,
+    // not its vertices' mean, which the hose's joint pulls in and up: the
+    // collar goes round a can, just clear of it, centred on its axis)
     engines: [
-      [-0.0849, 0.0113, 0.1054],
-      [0.0849, 0.0113, 0.1054],
+      [-0.08804, 0.00679, 0.10537],
+      [0.08804, 0.00679, 0.10537],
     ],
-    ring: 0.021,
+    ring: 0.01914,
   },
 };
 

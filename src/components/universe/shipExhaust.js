@@ -16,11 +16,14 @@ const WAKE = {
 const WAKE_WIDTH = 0.5;
 const BOOSTER = { core: '#fff6e2', life: 0.32 };
 const AFT = [0, 0, 1];
-// The cruiser's cans: a flame as wide as a can's mouth, from just inside it.
-// Its glow sits a can's radius behind the can's back rim (0.025 in the pivot,
-// measured on the mounted model), and a flame from there shows a gap.
-const CAN_R = 0.03;
-const CAN_IN = new THREE.Vector3(0, 0, -0.029);
+// The cruiser's cans: a flame as wide as a can's mouth, from just inside it,
+// on the can's own axis. Its glow is not on that axis: it sits a can's radius
+// behind the back rim and a third of a radius inboard and up (in the pivot,
+// measured on the mounted model: the rim's middle ±0.1219, 0.0094, 0.1459,
+// 0.0256 round; the glow ±0.1143, 0.0174, 0.1708). A flame from the glow
+// shows a gap and burns off-centre in its can.
+const CAN_R = 0.022;
+const CAN_IN = new THREE.Vector3(0.0076, -0.008, -0.029); // (outboard: x mirrored by the can's side)
 
 export function createShipExhaust({ parent, engines }) {
   let model = null;
@@ -113,7 +116,10 @@ export function createShipExhaust({ parent, engines }) {
     mounted(cans) {
       if (!model) return;
       const list = cans?.length
-        ? cans.map((can) => ({ at: model.pivot.worldToLocal(can.getWorldPosition(new THREE.Vector3())).add(CAN_IN).toArray(), r: CAN_R, colour: '#7dff9a' }))
+        ? cans.map((can) => {
+            const at = model.pivot.worldToLocal(can.getWorldPosition(new THREE.Vector3()));
+            return { at: at.add(nozzle.set(Math.sign(at.x) * CAN_IN.x, CAN_IN.y, CAN_IN.z)).toArray(), r: CAN_R, colour: '#7dff9a' };
+          })
         : MOUNTED_ENGINES[kind];
       if (list) setNozzles(list);
     },

@@ -435,7 +435,7 @@ void main() {
   vec3 flameColour = level * mix(cool, mix(tint, vec3(1.0), 0.18) * 1.35, fresh);
   // the heart goes with how hard it burns (none to speak of idling), and a
   // little of the fire's colour stays in it at its rim
-  vec3 heart = mix(tint, vec3(1.0), 0.35 + 0.4 * hot) * hot * ${FLAME_HEART.toFixed(2)} * smoothstep(0.08, 0.6, level) * (1.0 + 0.35 * vBurn.y);
+  vec3 heart = mix(tint, vec3(1.0), 0.25 + 0.4 * hot * hot) * hot * ${FLAME_HEART.toFixed(2)} * smoothstep(0.08, 0.6, level) * (1.0 + 0.15 * vBurn.y);
   // a burning thing never holds quite still: a shimmer of its own, quicker the harder it burns
   float flick = 1.0 + (0.035 + 0.03 * vBurn.x) * sin(uTime * (27.0 + 9.0 * vBurn.x) + vSeed * 3.1) * sin(uTime * 13.7 + vSeed);
   gl_FragColor = vec4((flameColour * body + heart) * flick * vVisibility, 1.0);
