@@ -113,18 +113,21 @@ const VERT_PARS = /* glsl */ `
 varying vec3 vRockObj;
 varying float vRockSize;`;
 // where on the noise: the rock's own space, each instance moved along it
-// by where it is, so no two rocks of a shape are pitted the same
+// by where it is, so no two rocks of a shape are pitted the same (but for a
+// rock that moves, ROCK_STILL: its pits would slide over it as it drifts)
 // (and how big the rock is in the world, so the pits' slope is the same at any size)
 const VERT = /* glsl */ `
 vRockObj = position;
 vRockSize = length(mat3(modelMatrix) * vec3(1.0, 0.0, 0.0));
 #ifdef USE_INSTANCING
+#ifndef ROCK_STILL
 #ifdef ROCK_STONE
 // (kept small: a field's rocks sit hundreds of units off their mesh's anchor, and the finest of the
 // stone's noise runs at 33 a unit, so its inputs would be in the tens of thousands)
 vRockObj += mod(instanceMatrix[3].xyz * 0.37, 61.0);
 #else
 vRockObj += instanceMatrix[3].xyz * 0.37;
+#endif
 #endif
 vRockSize = length(mat3(modelMatrix) * mat3(instanceMatrix) * vec3(1.0, 0.0, 0.0));
 #endif`;
@@ -141,11 +144,13 @@ float rockPits(vec3 p) {
 
 export const ROCK_RELIEF = { value: 1 };
 
-export function rockMaterial({ tier = 'high', scale = 1, stone = false } = {}) {
-  return rockHook(new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0.05, flatShading: true, envMapIntensity: 0.4 }), { tier, scale, stone });
+export function rockMaterial({ tier = 'high', scale = 1, stone = false, still = false } = {}) {
+  return rockHook(new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0.05, flatShading: true, envMapIntensity: 0.4 }), { tier, scale, stone, still });
 }
 
-export function rockHook(mat, { tier = 'high', scale = 1, stone = false } = {}) {
+// (still: a moving rock, loose cargo: its pits stay on it, not on where it is)
+
+export function rockHook(mat, { tier = 'high', scale = 1, stone = false, still = false } = {}) {
   if (tier === 'low') return mat;
   // (the pits shade it: its faces needn't be flat to read as rock)
   mat.flatShading = false;
@@ -157,7 +162,9 @@ export function rockHook(mat, { tier = 'high', scale = 1, stone = false } = {}) 
     prev?.call(mat, shader, renderer);
     Object.assign(shader.uniforms, u);
     // (where it's drawn from, whatever an earlier hook made of begin_vertex)
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>${stone ? '\n#define ROCK_STONE' : ''}${VERT_PARS}`).replace('#include <project_vertex>', `${VERT}\n#include <project_vertex>`);
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>${stone ? '\n#define ROCK_STONE' : ''}${still ? '\n#define ROCK_STILL' : ''}${VERT_PARS}`)
+      .replace('#include <project_vertex>', `${VERT}\n#include <project_vertex>`);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>${stone ? '\n#define ROCK_STONE' : ''}${FRAG_PARS}`)
       // the pits: darker, as far as they're fine enough on the screen to
@@ -239,6 +246,6 @@ export function rockHook(mat, { tier = 'high', scale = 1, stone = false } = {}) 
         }`,
       );
   };
-  mat.customProgramCacheKey = () => `rock${stone ? '-stone' : ''}${prevKey ? `-${prevKey.call(mat)}` : ''}`;
+  mat.customProgramCacheKey = () => `rock${stone ? '-stone' : ''}${still ? '-still' : ''}${prevKey ? `-${prevKey.call(mat)}` : ''}`;
   return mat;
 }

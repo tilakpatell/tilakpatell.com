@@ -149,7 +149,6 @@ import { GOODS, goodName } from './market/goods';
 import { sweep as scanSweep } from './explore/scan';
 import { PATROL, inspect, labEvery, labStep, patrolScan, portalReady, r2Patch, rangeOf } from './signatures';
 import { dropPod, nearPod, recoverInto } from './signatures/pod';
-import { hot } from '../../lib/three/canvasTexture';
 import { worthOf } from './explore/values';
 import { placeMarket, stationFor } from './market/trade';
 import { parseSectorKey, parseSpaceId, sectorAt } from '../../lib/space/address.js';
@@ -283,6 +282,8 @@ import { createThingDrawers } from './things/drawers';
 import { createThingPlay } from './things';
 import { createCargo } from './cargo';
 import { DRIFT } from './cargo/drift';
+import { geometryOf as cargoShape, materialOf as cargoLook } from './cargo/pieces';
+import { upgrade } from './meshyProps';
 import { PAD_ACT, createPadAct } from './cargo/padAct';
 import { planetsAround } from './places/planetsAround';
 import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY } from './cabs';
@@ -706,11 +707,13 @@ export async function create(canvas, ctx) {
     patrolled.set(r.by, state.clock);
     state.note = { text: r.seized.length ? SIGNS.patrolSeized(seize(hold, r)) : SIGNS.patrolClean, until: wall() + 4 };
   };
-  // the pod: dropped where the ship went down, drawn as a beacon there, taken aboard with E close to
-  const podMark = new THREE.Mesh(new THREE.OctahedronGeometry(1.2), new THREE.MeshBasicMaterial({ color: hot('#ffcf6a', 2.2), toneMapped: false }));
+  // the pod: dropped where the ship went down, drawn there as a cargo canister (cargo/pieces.js's, its lit
+  // band its beacon; a flat-lit yellow diamond read as a placeholder), taken aboard with E close to
+  const podMark = new THREE.Mesh(cargoShape('can').scale(1.5, 1.5, 1.5).rotateZ(0.35), cargoLook('can', tier));
   podMark.visible = false;
   podMark.name = 'cargo-pod';
   map.add(podMark);
+  upgrade(podMark, 'canister', { tier, free: true }); // (Meshy's canister, from mid up: meshyProps.js)
   const showPod = () => {
     const pod = props.market?.pod();
     podMark.visible = Boolean(pod && pod.crew === state.kind);
@@ -923,7 +926,7 @@ export async function create(canvas, ctx) {
   // A mid-tier desktop can stream the sharper maps for one nearby planet
   // while keeping its lower-resolution maps across the rest of the sky.
   const near = createNearMaps({ small: compact || isPhone, resident: tier === 'mid' ? 1 : 2, upload: (ts) => uploadSlices(renderer, ts, { sliceMB: 8 }) });
-  const crashFx = createCrash(map);
+  const crashFx = createCrash(map, { tier });
   // out of the ship and on foot on a planet (footScene.js): its code
   // fetched as a planet you could land on comes near (nearby.js), and
   // until it's here nobody's on foot
@@ -959,7 +962,7 @@ export async function create(canvas, ctx) {
   const engines = createEngines({ parent: map, steps: small ? 8 : 18 }); // (a flame's samples along each line of sight: fewer on a weak device)
   const exhaust = createShipExhaust({ parent: map, engines });
   const traffic = reduced ? null : createTraffic(map, { small, fleet, engines, hulls: hitHulls });
-  const pops = createCrash(map);
+  const pops = createCrash(map, { tier });
   // the camera's shake and the hitstop (lib/three/feel.js): each place that
   // shakes still says its k (state.shake, the most of them), and the feel
   // takes it as trauma, decaying at 1.4 a second as the old shake did and as
@@ -1270,7 +1273,7 @@ export async function create(canvas, ctx) {
   };
   const leviathans = createLeviathans(map, { small }); // (purrgil, or a Cromulon)
   const meteors = createMeteors(map, { small, tier }); // (a stream of rocks across your path)
-  const mines = createMines(map, { small }); // (a minefield across your way)
+  const mines = createMines(map, { small, tier }); // (a minefield across your way)
   // what the director sets going, played (events/playExisting.js, with the escort, the eclipse and what's due a moment on, `play.later`; the far fights and the battle, playFar.js; the signals, playSignals.js; the waylay, the smuggler and the derelict, playFights.js; the storm front, the comet's pass and the tide, playSweeps.js), and every event with the director, what's round the ship and whose space it is (events/sceneEvents.js)
   const play = createExistingPlay({ group: map, hunters, traffic, pieces, leviathans, meteors, mines, novae, fleet, camera, burn, small, reduced, state: () => state, side: sideHere, emit: (e) => emit(e), hurt: (n) => hurt(n), deed, wall: () => wall(), travelling: (s) => travelling(s), leadOf: (s) => leadOf(s), hunts: () => hunts, hunted: () => (hunts += 1), litKey: () => litBy.key, onRemover: (s) => startRemover(s), onDestroyer: (ambush) => (capFight = { interdict: Boolean(ambush.interdict), said: new Set(), hurt: false }), remover: () => remover, places, stars: () => expanse.stars() });
   const far = createFarPlay({ skirmishes, group: map, fleet, hulls: hitHulls, spark: shipSpark, note: (text) => (state.note = { text, until: wall() + 4 }), hunters, pieces, leviathans, meteors, pops, burn, crashFx, deed, camLocal, expanse, side: sideHere, later: play.later, look: places.look, reduced, state: () => state, emit: (e) => emit(e), solids: () => solidsNow, spaceT: () => state.spaceT });
@@ -1689,7 +1692,7 @@ export async function create(canvas, ctx) {
     if (state.held?.view) return state.held.view;
     const whole = state.view === 'map' ? mapPose() : null;
     if (whole) return viewOfPose(whole);
-    if (state.crash && !state.crash.back) return viewOfPose(crashPose());
+    if (state.crash && !state.crash.back) return state.crash.swallow || state.crash.shot ? viewOfPose(crashPose()) : crashView(); // (shot down: it tumbles where it is, watched as before)
     // (between the seats, the camera is on its way from one to the other: both as they are this frame, so a
     // ship at speed takes the camera with it; lib/flight/seatSwap.js)
     const k = state.cabK;
@@ -3218,6 +3221,12 @@ export async function create(canvas, ctx) {
       through: false, // and gone on into the place's page
       back: false,
     };
+    // (the spot it went in, held on the body's surface: a generated one goes on round its star and turns
+    // while the crash plays, and the ship going in, the impact and the camera go on with the spot: crashMoved)
+    const surf = state.crash.surface;
+    if (surf) state.crash.spot = surf.worldToLocal(map.localToWorld(state.crash.point.clone()));
+    // (the way the camera looked at it from, out from where it went in: crashView leans toward it)
+    if (state.cam) state.crash.seen = new THREE.Vector3(0, 0, 1).applyQuaternion(state.cam.quat).multiplyScalar(state.cam.dist).add(state.cam.target).sub(state.crash.point).normalize();
     // (into a big ship: the crew's crash line, and back out from where its middle was)
     if (solid.ship) Object.assign(state.crash, { kind: 'ship', ship: true, centre: [...solid.at] });
     state.auto = state.arrived = state.pending = null;
@@ -4172,6 +4181,33 @@ export async function create(canvas, ctx) {
     const [wx, wz] = rotate(c.point.x, c.point.z);
     return { target: [wx, c.point.y, wz], dist: c.radius * 1.4 + 2.6, pitch: 0.42 };
   };
+  // the camera on an impact: over the spot it hit, well up off the surface and leaning toward where it
+  // watched from, so the crater and the shockwave run out across the face toward it, not edge-on at
+  // the limb; drifting slowly round the spot as it plays, and going on round with the body
+  const crashUp = new THREE.Vector3();
+  const crashAt = new THREE.Vector3();
+  const crashEye = new THREE.Vector3();
+  const crashView = () => {
+    const c = state.crash;
+    const at = crashAt.copy(crashMoved(c)).add(c.point);
+    // (out of the surface at the spot as it is now: the body turns under it)
+    const n = c.surface ? crashEye.copy(at).sub(map.worldToLocal(c.surface.getWorldPosition(crashUp))).normalize() : crashEye.copy(c.normal);
+    const out = crashUp.copy(n).multiplyScalar(1.3);
+    if (c.seen) out.add(c.seen);
+    out.normalize().applyAxisAngle(n, (reduced ? 0 : 0.07) * c.age);
+    // (near enough on a giant that the fire and the cloud it throws up fill the frame, the wave running off its edges)
+    const dist = Math.min(c.radius * 1.4 + 2.6, 9 + c.radius * 0.25);
+    crashEye.copy(at).addScaledVector(out, dist);
+    const quat = new THREE.Quaternion().setFromRotationMatrix(lookM.lookAt(crashEye, at, Math.abs(out.y) > 0.97 ? Z_AXIS : Y_AXIS));
+    return { target: at.clone(), quat, dist };
+  };
+  // how far the spot a crash went into has gone on since it began, the body going round and turning
+  // (none for what stands still)
+  const crashShift = new THREE.Vector3();
+  const crashMoved = (c) => {
+    if (!c.spot || !c.surface) return crashShift.set(0, 0, 0);
+    return map.worldToLocal(c.surface.localToWorld(crashShift.copy(c.spot))).sub(c.point);
+  };
   // the fall into the black hole (maw.js): round and down its disk, faster
   // and faster, nose first and drawn out thin (spaghetti, as Rick says),
   // rolling as it goes; then held at the edge of the shadow, shrinking as
@@ -4228,7 +4264,7 @@ export async function create(canvas, ctx) {
       const k = age / T.impact;
       const depth = k * k * (c.kind === 'giant' ? SHIP.radius + 2.5 : SHIP.radius + 0.25);
       // (from where it was drawn onto where it hit, quickly at first, as it was going)
-      m.group.position.lerpVectors(c.drawn ?? c.from, c.from, 1 - (1 - k) * (1 - k)).addScaledVector(c.into, depth); // (shot down: where it is)
+      m.group.position.lerpVectors(c.drawn ?? c.from, c.from, 1 - (1 - k) * (1 - k)).addScaledVector(c.into, depth).add(crashMoved(c)); // (shot down: where it is)
       m.group.position.x += c.fwd[0] * k * 0.1;
       m.group.position.z += c.fwd[1] * k * 0.1;
       m.pivot.rotation.x += dt * c.spin[0];
@@ -4236,9 +4272,10 @@ export async function create(canvas, ctx) {
     } else if (!c.impact) {
       c.impact = true;
       m.group.visible = false;
-      crashFx.hit({ point: c.point, normal: c.normal, body: c.surface ?? null, radius: c.radius, sun: c.sun, colour: c.colour, gas: c.kind === 'giant' });
+      const hitAt = crashMoved(c).clone().add(c.point);
+      crashFx.hit({ point: hitAt, normal: c.normal, body: c.surface ?? null, radius: c.radius, sun: c.sun, colour: c.colour, gas: c.kind === 'giant' });
       // (and your ship goes up as theirs do, into the shockwave)
-      if (!c.sun) burn(c.point, LENGTH * 2);
+      if (!c.sun) burn(hitAt, LENGTH * 2);
       state.shake = reduced ? 0 : c.kind === 'giant' ? 1.4 : 1;
       state.flare = reduced ? 1 : c.sun ? 2.6 : 2;
       feel.hitstop(HITSTOP.crash);
@@ -6746,8 +6783,9 @@ export async function create(canvas, ctx) {
       speedFx.dispose();
       traffic?.dispose();
       engines.dispose();
+      podMark.userData.propGone = true;
       podMark.geometry.dispose();
-      podMark.material.dispose();
+      for (const m of [podMark.material].flat()) m.dispose();
       for (const f of flares) f.dispose();
       disposeTree(scene);
       post.dispose();
