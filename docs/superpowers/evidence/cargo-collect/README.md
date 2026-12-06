@@ -135,7 +135,7 @@ A phone is sent to the classic site, so a tablet's is the touch picture.
 Pictures:
 - `round-4/gauge-desktop.jpg`: the gauge full, its chip with K.
 - `round-4/gauge-tablet.jpg`: the tablet's chip, 44 tall, with no key.
-- `round-4/jettison.jpg`: the moment after K.
+- `round-4/jettison.jpg`: after K, the ship turned round: the 15 jettisoned canisters drifting off behind it, the hold down to 1/16.
 - `round-4/full.jpg` and `touch-gauge.jpg`: the whole frames.
 
 The economy tests are untouched: what's dumped is the player's own, and lost after 150 s if not flown back through.
