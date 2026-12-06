@@ -415,7 +415,7 @@ export const PROPS = {
   bludger: { glb: null, make: (h) => ball(h, 0.13, '#1c1c1e') }, // (models/hogwarts/props/bludger.glb)
   cauldron: { glb: null, make: cauldron }, // (models/hogwarts/props/cauldron.glb)
   mandrake: { glb: null, make: mandrakePot }, // (models/hogwarts/props/mandrake.glb)
-  buckbeak: { glb: null, make: buckbeak }, // (models/hogwarts/props/buckbeak.glb)
+  buckbeak: { glb: '/models/hogwarts/props/buckbeak.glb', make: buckbeak }, // (made with Meshy from words: scripts/hogwarts-cast-meshy.mjs's BEASTS)
   rider: { glb: null, make: rider }, // a student, seated on a broom: Lane B’s cast
   student: { glb: null, make: student }, // a student standing, wand out: Lane B’s cast
 };

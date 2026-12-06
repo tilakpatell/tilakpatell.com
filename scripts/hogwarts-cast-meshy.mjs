@@ -15,6 +15,7 @@
 //   beast NAME: a creature that is not on the humanoid skeleton (BEASTS): from its words, no
 //   pose and no rig, cut and credited as a prop into public/models/hogwarts/props/
 //   [--seams]: this figure's hq and mid cuts never cross the atlas's seams, kept in its entry
+//   [--whole]: its mid cut is never simplified at all (its hq's triangles), kept in its entry
 //   [--library walk,run]: those from the library instead of Meshy's (a walk that floats on a long skirt)
 //
 // Three accounts' keys (MESHY_API_KEY, MESHY_API_KEY_ACC_2, _ACC_3, never
@@ -56,6 +57,43 @@ export const BEASTS = {
   },
 };
 export const beastBody = (name) => ({ mode: 'preview', prompt: BEASTS[name].words, ai_model: 'latest', should_remesh: true, topology: 'triangle', target_polycount: BEASTS[name].faces.hq, target_formats: ['glb'] });
+
+// A figure's paint deepened where the world's light washed it out (`tone` in its table entry): each texel of
+// the hues `hue` (°) and under `under` in value has its saturation times `sat` (to 0.85 at most) and its
+// value times `value`, the rest as painted (RGBA bytes). The gamekeeper's mid-brown coat read beige under the platform's
+// lamp and the night's grade; skin (lighter) and hair (darker, less saturated) are left. (pure)
+export function deepen(pixels, { hue: [h0, h1], under, sat = 1, value = 1, over = 0.06 }) {
+  const out = new Uint8ClampedArray(pixels);
+  for (let i = 0; i + 3 < out.length; i += 4) {
+    const r = out[i] / 255;
+    const g = out[i + 1] / 255;
+    const b = out[i + 2] / 255;
+    const mx = Math.max(r, g, b);
+    const d = mx - Math.min(r, g, b);
+    if (!d || mx >= under || mx < over || mx !== r) continue;
+    const h = (60 * (g - b)) / d;
+    if (h < h0 || h > h1) continue;
+    const s = Math.min(0.85, (d / mx) * sat);
+    const v = mx * value;
+    // (hsv to rgb in the red-max sector: r = v, the least = v(1 − s), the middle by the hue)
+    const mn = v * (1 - s);
+    const mid = mn + ((h / 60) * (v - mn));
+    out[i] = v * 255;
+    out[i + 1] = mid * 255;
+    out[i + 2] = mn * 255;
+  }
+  return out;
+}
+async function toneDoc(doc, tone) {
+  const { default: sharp } = await import('sharp');
+  for (const mat of doc.getRoot().listMaterials()) {
+    const tex = mat.getBaseColorTexture();
+    if (!tex) continue;
+    const { data, info } = await sharp(Buffer.from(tex.getImage())).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    const out = deepen(data, tone);
+    tex.setImage(await sharp(Buffer.from(out), { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer()).setMimeType('image/png');
+  }
+}
 
 // The account a figure's tasks go on: the one it started on, else the first
 // that can pay for all of it. (pure: the balances are given)
@@ -212,10 +250,14 @@ const steps = {
       const read = async () => {
         const d = await n.read(figure);
         for (const a of d.getRoot().listAnimations()) a.dispose();
+        if (FIGURES[name].tone) await toneDoc(d, FIGURES[name].tone);
         return smooth(matte(d));
       };
       let doc = await read();
-      let { after } = await webReady(doc, { tris: c.faces, tex: c.tex });
+      // (`whole`: its middle cut is the fine one's triangles too, never simplified: Trelawney, whose face even
+      // a seam-kept simplify left a patch of her robe's teal on; her walk's toes then measure 0.157 m/s against
+      // rig-check's 0.15, on a hem to the floor that hides her feet, taken for her alone)
+      let { after } = await webReady(doc, { tris: s[name].whole && tier === 'mid' ? Infinity : c.faces, tex: c.tex });
       // (Meshy's atlas locks its seams short of a small cut: a little over is let be, where crossing
       // them would smear the robe's colour in streaks; the low cut, too small to show it, is crossed)
       // (`seams` in its entry: a figure whose face the crossing smeared keeps the atlas's seams in its two
@@ -347,12 +389,13 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const at = names.indexOf('--library');
   const library = at >= 0 ? names.splice(at, 2)[1].split(',') : null;
   const seams = names.includes('--seams') && names.splice(names.indexOf('--seams'), 1).length > 0;
+  const whole = names.includes('--whole') && names.splice(names.indexOf('--whole'), 1).length > 0;
   for (const n of names) if (!FIGURES[n] && !(step === 'beast' && BEASTS[n])) throw new Error(`no figure ${n}`);
   if (!ACCOUNTS.some((a) => process.env[a])) throw new Error('no Meshy key: run with node --env-file=.env.local');
   const s = load();
   for (const n of names) {
-    if (library || seams) {
-      s[n] = { ...s[n], ...(library ? { library } : {}), ...(seams ? { seams: true } : {}) };
+    if (library || seams || whole) {
+      s[n] = { ...s[n], ...(library ? { library } : {}), ...(seams ? { seams: true } : {}), ...(whole ? { whole: true } : {}) };
       save(s, n);
     }
     await steps[step](n, s);

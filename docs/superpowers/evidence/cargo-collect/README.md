@@ -59,3 +59,36 @@ The touch screen is a tablet's, 1024 × 768: a phone is sent to the classic site
 - `after/touch.jpg`: a tablet: the prompt tapped, the ore breaking loose, the gauge over the shields' block.
 
 Not seen yet: any of it on a real chip (the glints' size and the beams' colour under the bloom), and a pad (the map reads none).
+
+## Round two (draft #1650): rocks that read as stone, a pad's X, the moon's band
+
+Taken the same way (`scripts/cargo-check.mjs`, software GL, 1280 × 800), at the low tier and at mid (`--quality`), the before on `main` at `83b9c6bb` (round one merged), the after on the branch with lane F1's pad merged in. Pictures in `round-2/before/` and `round-2/after/`, each named by its tier; the runs' numbers beside them (`*-numbers.json`).
+
+### The rocks
+
+A field's rocks, a lone rock of the lattice and an ice shard are `lib/three/rock.js`'s `stone()`: `rock()`'s lumps with finer ones, the grain a colour on its corners (no shader cost, so the low tier shows it). From the mid tier up a field's rock and a lone rock shade round and the rock shader's pits, cracks and grit are the detail; the low tier keeps the facets, four times as many. Where ore broke off, its fresh rubble lies pale on the face (`*-chipped.jpg`).
+
+| | low before | low after | mid before | mid after |
+| --- | --- | --- | --- | --- |
+| parked by the rock, nothing loose: draws | 33 | 33 | 21 | 22 |
+| parked by the rock, nothing loose: triangles | 59,750 | 71,228 | 63,615 | 86,613 |
+| parked by the rock, nothing loose: median frame | 333.3 ms | 350 ms | 116.6 ms | 116.6 ms |
+| close to the face where it broke: draws | 37 | 38 | 25 | 27 |
+| close to the face where it broke: triangles | 82,080 | 94,574 | 85,945 | 109,903 |
+
+The draws a pose takes move by one or two from run to run (what's in view at that moment); the rubble is one instanced draw while any is in view. The triangles a field costs, drawn whole, by the tier's rocks (`universe/budget.js`'s `thingKinds.rocks`): a rock was 80 faces and is 320, so low (48) 3,840 → 15,360, mid (96) 7,680 → 30,720, high (160) 12,800 → 51,200, ultra (240) 19,200 → 76,800; an ice field's shards the same. A lone rock or ice shard was 80 and is 1,280, a few in view at once. The same draws as before: each kind is still one InstancedMesh.
+
+### A pad
+
+Lane F1's #1644 gave the map a pad (A boosts, RT fires). X now does what E does, on the press (`cargo/padAct.js`), and the prompt says X while the pad is in use, E again after a key. The check plugs in a standard pad (`navigator.getGamepads`) and mines a lone rock with X: `*-pad-lone-rock.jpg`, the prompt reading “X Mine · Dealiaselo”. In that pose the lone rock sits in a brown nebula's haze, so the picture shows the prompt and the tractor, not the rock's face; the field's `*-chipped.jpg` is the rock's.
+
+### The mined-out moon
+
+Inside the band round a mined-out moon (`things/index.js`'s `band()`), its dust drifts round the ship (one draw, there alone), its box the moon's radius and a fifth (this moon is 8.9 across its radius, so a box of 56 put almost none of it between the eye and the moon). The workings' pieces now break loose ten units off, toward the moon, and come in on the tractor's beams (`*-workings.jpg`); the picture is taken from the moon's sunlit side, inside the band (`*-band.jpg`). The moon is drawn dark on purpose (a mined-out moon is stripped, `lib/space/planetLook.js`).
+
+```
+low:  ok parked … 350 ms a frame, 33 draws, 71228 triangles; ok a pad's X mined the lone rock, and the prompt says X while the pad's in use; all ok
+mid:  ok parked … 116.6 ms a frame, 22 draws, 86613 triangles; ok a pad's X mined the lone rock, and the prompt says X while the pad's in use; all ok
+```
+
+Not seen yet: any of it on a real chip, and an ice shard close up (no pose in the check flies to one).
