@@ -112,3 +112,30 @@ The belt's, the rim's, the streams' and the meteors' rocks (`rock.js`'s `rockHoo
 ### A count and its good's name, and each layer its own thickness (the follow-up)
 
 A good is named for its count where it breaks loose or comes aboard: “1 component”, not “1 components” (`market/goods.js`'s `goodName`, lane C2's, in `cargo/work.js`, `cargo/index.js`'s gauge and `market/harvest.js`). And the stone's layers each have their own thickness: the axis they're laid along warped by a slow noise along itself, its slope under the layers' own so they only climb, so the ledges no longer read as a map's even contours (the coordinator's note on #1663). `round-3/layers-after-mid-28.jpg` beside round three's `after-mid-28.jpg`: the same park at mid, the field turned a little between them.
+
+## Round four: the sounds of gathering, and jettison in flight
+
+Taken by `scripts/cargo-check.mjs` at the low tier (all ok: `round-4/check.txt`, `round-4/numbers.json`).
+
+**The sounds** (`cargo/sound.js`, `cargo/cues.js`). Ore or salvage breaking loose (a crunch), the beam taking a piece (a soft rising note), a piece aboard (a clink), the hold refusing one (two low notes) and a jettison (a puff). They are made as they're needed, with no recordings, through the site's master volume. Each cue keeps its own gap, so twenty pieces aboard in a moment tick a few times, not twenty. With the sound off none is made at all. The check reads the gate's counts:
+- one press gathered gave `{"loose":1,"tractor":1,"aboard":1}`;
+- with the site's sound off (`tp-sound`), a break played nothing.
+
+The check hears none of it (headless, muted); its counts are what's played.
+
+**Jettison** (`cargo/jettison.js`).
+- **What goes:** the cheapest lot that no delivery contract is waiting on.
+- **How:** K, the hold gauge's chip, or a pad's View (Back, button 8, lane F1's assignment).
+- **Where it goes:** out behind the ship as loose pieces. It comes out through the hold's own `remove()`, so each lot keeps where it came from and is worth what it was when flown back through. The tractor leaves the pieces alone until the ship has been out of their reach once (`drift.js`'s `cast`).
+- **What the check saw:** with a full hold of 16, K dumped 15 scrap ("Jettisoned 15 scrap: it drifts behind you…") and the 15 weren't taken straight back. Flown 40 units off and back through them, all 15 came aboard again.
+- **On a tablet:** the gauge's chip, 71 × 44, dumped a lot by a tap.
+
+A phone is sent to the classic site, so a tablet's is the touch picture.
+
+Pictures:
+- `round-4/gauge-desktop.jpg`: the gauge full, its chip with K.
+- `round-4/gauge-tablet.jpg`: the tablet's chip, 44 tall, with no key.
+- `round-4/jettison.jpg`: the moment after K.
+- `round-4/full.jpg` and `touch-gauge.jpg`: the whole frames.
+
+The economy tests are untouched: what's dumped is the player's own, and lost after 150 s if not flown back through.

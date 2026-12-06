@@ -182,6 +182,14 @@ try {
     await page.screenshot({ path: join(OUT, 'gathered.png') });
     if (took && (await hold(page)) > was) pass(`the tractor drew it in: hold ${was} → ${await hold(page)}, the gauge “${await page.locator('.universe-cargo').innerText().then((t) => t.replace(/\s+/g, ' '))}”`);
     else fail(`not drawn in: ${await debug(page, () => window.__universeDebug.cargo.loose())} loose, hold ${await hold(page)}, line “${line}”`);
+    // the sounds of it: each event's cue once (breaking loose, the beam taking it, aboard)
+    const cues = await debug(page, () => window.__universeDebug.cargo.debug.cues());
+    numbers.cues = cues;
+    if (cues.loose === 1 && cues.tractor >= 1 && cues.aboard >= 1) pass(`its sounds played: ${JSON.stringify(cues)}`);
+    else fail(`the cues after one press gathered: ${JSON.stringify(cues)}`);
+    // (with the site's sound off: the next break plays nothing)
+    await page.evaluate(() => localStorage.setItem('tp-sound', 'off'));
+    const muted = await debug(page, () => window.__universeDebug.cargo.debug.cues().loose ?? 0);
     // the guns: three hits on the rock break a piece off (the bolt's way, as guns.step hands it)
     const before = await debug(page, () => window.__universeDebug.cargo.loose());
     const shot = await debug(page, (rock) => {
@@ -201,6 +209,10 @@ try {
     numbers.close = await frames(page, 20);
     if (shot.every(Boolean) && shot[2].broke && after > before) pass(`three hits on the rock broke ${after - before} loose: “${shot[2].broke}”`);
     else fail(`the shots: ${JSON.stringify(shot)}, loose ${before} → ${after}`);
+    const mutedAfter = await debug(page, () => window.__universeDebug.cargo.debug.cues().loose ?? 0);
+    if (after > before && mutedAfter === muted) pass(`with the sound off, a break played nothing (loose cues ${muted} → ${mutedAfter})`);
+    else fail(`with the sound off: loose cues ${muted} → ${mutedAfter}`);
+    await page.evaluate(() => localStorage.removeItem('tp-sound'));
     // a ship shot down: the kills that shed (cargo/work.js's dropOf), one of them
     const shed = await debug(page, async () => {
       const d = window.__universeDebug;
@@ -263,6 +275,37 @@ try {
     await page.screenshot({ path: join(OUT, 'full.png') });
     if (full === 'full') pass(`full: the gauge “${await page.locator('.universe-cargo').innerText().then((t) => t.replace(/\s+/g, ' '))}”`);
     else fail(`the gauge's level with the hold full: ${full}`);
+    // jettison in flight (K): the cheapest lot goes out behind the ship, isn't taken straight back, and is
+    // gathered again once the ship has been away from it and comes back through it
+    const dump0 = await debug(page, () => ({ used: window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).used, loose: window.__universeDebug.cargo.loose(), dumps: window.__universeDebug.cargo.debug.cues().dump ?? 0 }));
+    const chip = await page.locator('.universe-cargo-dump').isVisible();
+    await page.keyboard.press('k');
+    await page.waitForTimeout(1500);
+    const dump1 = await debug(page, () => ({ used: window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).used, loose: window.__universeDebug.cargo.loose(), dumps: window.__universeDebug.cargo.debug.cues().dump ?? 0, note: window.__universeDebug.state.note?.text ?? '', ids: window.__universeDebug.cargo.debug.drift.pieces.filter((p) => p.cast).map((p) => p.id) }));
+    await page.screenshot({ path: join(OUT, 'jettison.png') });
+    const out = dump0.used - dump1.used;
+    if (chip && out > 0 && dump1.loose - dump0.loose === out && /Jettisoned/.test(dump1.note) && dump1.dumps === dump0.dumps + 1) pass(`K jettisoned ${out} (the gauge's chip was up): “${dump1.note}”`);
+    else fail(`the jettison: chip ${chip}, ${JSON.stringify({ dump0, dump1 })}`);
+    await page.waitForTimeout(3000);
+    const kept = await debug(page, () => window.__universeDebug.cargo.loose());
+    if (kept === dump1.loose) pass(`the jettisoned pieces weren't taken straight back (${kept} loose)`);
+    else fail(`the jettisoned pieces: ${dump1.loose} → ${kept} loose by the ship`);
+    await debug(page, () => {
+      const d = window.__universeDebug;
+      const s = d.state.ship;
+      d.teleport(s.x + 40, s.y, s.z, s.heading, 0);
+    });
+    await page.waitForTimeout(2500);
+    await debug(page, (ids) => {
+      const d = window.__universeDebug;
+      // (the jettisoned pieces alone: others loose far off, at the lone rock, would pull the middle away)
+      const ps = d.cargo.debug.drift.pieces.filter((p) => ids.includes(p.id));
+      const c = ps.reduce((a, p) => [a[0] + p.at[0] / ps.length, a[1] + p.at[1] / ps.length, a[2] + p.at[2] / ps.length], [0, 0, 0]);
+      d.teleport(c[0], c[1] + 1, c[2] + 5, 0, 0);
+    }, dump1.ids);
+    const regained = await until(page, (n) => window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).used >= n, dump0.used, 120000);
+    if (regained) pass(`flown away and back through them, the jettisoned ${out} were gathered again`);
+    else fail(`not gathered again: hold ${await hold(page)} of ${dump0.used}`);
     // a mined-out moon's workings, salvaged from inside the band round it
     const moon = await debug(page, async () => {
       const d = window.__universeDebug;
@@ -328,6 +371,16 @@ try {
     await phone.page.screenshot({ path: join(OUT, 'touch.png') });
     if (now > was) pass(`on a touch screen, a tap on the prompt mined: ${now - was} loose`);
     else fail(`the touch screen's tap: loose ${was} → ${now}`);
+    // the gauge's Jettison chip by touch: goods aboard, the chip tapped, the lot gone behind the ship
+    await debug(phone.page, () => window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).add('iron', 3));
+    await until(phone.page, () => document.querySelector('.universe-cargo')?.hasAttribute('data-goods'), null, 30000);
+    await phone.page.screenshot({ path: join(OUT, 'touch-gauge.png') });
+    const box = await phone.page.locator('.universe-cargo-dump').boundingBox();
+    const h0 = await hold(phone.page);
+    await phone.page.locator('.universe-cargo-dump').tap();
+    const tapped = await until(phone.page, (n) => window.__universeDebug.market().hold('rv', window.__universeDebug.state.core.hold).used < n, h0, 30000);
+    if (tapped && box && box.height >= 44) pass(`on a touch screen, the gauge's Jettison chip (${Math.round(box.width)}×${Math.round(box.height)}) dumped a lot: hold ${h0} → ${await hold(phone.page)}`);
+    else fail(`the touch screen's Jettison: ${JSON.stringify({ tapped, box })}`);
     await phone.ctx.close();
   }
 } catch (e) {

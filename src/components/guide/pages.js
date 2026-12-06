@@ -33,6 +33,7 @@ const fly = () => [
   ...ARMS,
   ['T / Q', 'Next / previous target'],
   ['Z', 'Scan: what’s in your scanner’s reach, charted and paid for at the next station (the universe map)'],
+  ['K', 'Jettison the cheapest cargo aboard, never a contract’s: it drifts behind you to be flown back through (the universe map)'],
   ['V', 'Cockpit or chase camera'],
   ['Drag', 'With a mouse, point the nose: it comes round as far as you drag, onto a star to jump to'],
 ];

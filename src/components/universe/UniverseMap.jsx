@@ -479,6 +479,13 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                     <span />
                   </span>
                   <span className="universe-cargo-line" aria-live="polite" />
+                  {/* (jettison in flight: the cheapest lot no contract wants, spilt behind the ship) */}
+                  <button type="button" className="universe-cargo-dump" onClick={() => view.current?.jettison?.()} aria-keyshortcuts="K">
+                    <kbd className="hud-kbd" aria-hidden="true">
+                      K
+                    </kbd>
+                    {CARGO.dump}
+                  </button>
                 </div>
               )}
               {arrive && (

@@ -283,7 +283,7 @@ import { createThingDrawers } from './things/drawers';
 import { createThingPlay } from './things';
 import { createCargo } from './cargo';
 import { DRIFT } from './cargo/drift';
-import { PAD_ACT, createPadAct } from './cargo/padAct';
+import { PAD_ACT, PAD_DUMP, createPadAct } from './cargo/padAct';
 import { planetsAround } from './places/planetsAround';
 import { CABS, CAB_HFOV, CAB_VFOV, EYE, SEAT_KEY } from './cabs';
 import { SEAT_LEAN, blinkLook, boardNow, seatLook, seatTravel, stepBlink, stepLean, stepSeat } from '../../lib/flight/seatSwap';
@@ -786,6 +786,7 @@ export async function create(canvas, ctx) {
   // what mining and salvage break loose, gathered with the ship into the crew's hold (the market's:
   // props.market), the guns chipping ore off a rock, what a ship shot down sheds, and the hold's gauge (cargo/)
   const padAct = createPadAct(); // (the pad's X for E: cargo/padAct.js)
+  const padDump = createPadAct(PAD_DUMP.button); // (and its View for a jettison)
   const cargo = createCargo({ group: map, tier, market: () => props.market, crew: () => state.kind, room: () => state.core?.hold ?? 0, areaOf, sectors: () => expanse.sectors().values(), work: (target, from) => thingPlay.work(target, from), gauge: () => props.cargo?.current ?? null, burst: (at, out) => pops.hit({ point: new THREE.Vector3(...at), normal: new THREE.Vector3(...(out ?? [0, 1, 0])), radius: 0.9 }) });
   const stow = cargo.stow;
   const worked = new Map(); // (each planet's harvests, this visit)
@@ -2505,6 +2506,7 @@ export async function create(canvas, ctx) {
     // (X does what E does, on the press: cargo/padAct.js; a pad in use, the prompt says X)
     if (pad) state.padSeen = true;
     if (padAct.pressed(raw) && !onFoot() && !state.at) thingPlay.press(state);
+    if (padDump.pressed(raw) && !onFoot()) handle.jettison(); // (View: a jettison, lane F1's #1676 gave it)
     if (pad) {
       throttle += pad.throttle;
       turn += pad.turn;
@@ -5754,6 +5756,11 @@ export async function create(canvas, ctx) {
       emit({ type: 'siege', what: 'closed' });
       return;
     }
+    // K: jettison the cheapest lot no contract wants (cargo/jettison.js; the hold gauge's chip, a pad's View)
+    if (key === 'k' && !e.repeat && !state.jump && flying()) {
+      handle.jettison();
+      return e.preventDefault();
+    }
     if ((key === 'e' || (key === 'enter' && !onControl)) && !state.at && podTake()) return e.preventDefault();
     if ((key === 'e' || (key === 'enter' && !onControl)) && !state.at && thingPlay.press(state)) return e.preventDefault();
     if ((key === 'e' || (key === 'enter' && !onControl)) && state.at) {
@@ -6526,6 +6533,15 @@ export async function create(canvas, ctx) {
       heard();
       if (onFoot()) foot.ability(slot, down);
       ctx.invalidate();
+    },
+    // the hold gauge's Jettison (cargo/jettison.js): the cheapest lot no contract wants, spilt behind the ship
+    jettison() {
+      heard();
+      if (!flying() || onFoot() || !state.ship || state.jump) return null;
+      const said = cargo.jettison(state.ship);
+      if (said) state.note = { text: said, until: wall() + 3.5 };
+      ctx.invalidate();
+      return said;
     },
     // the HUD's Portal button (P): Rick's portal gun, in any ship
     portalGun() {

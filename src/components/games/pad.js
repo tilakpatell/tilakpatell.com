@@ -46,6 +46,7 @@ export function readPad() {
     ltv: p.buttons[6]?.value ?? 0,
     rtv: p.buttons[7]?.value ?? 0,
     start: b(9),
+    back: b(8),
     left: b(14),
     right: b(15),
     up: b(12),

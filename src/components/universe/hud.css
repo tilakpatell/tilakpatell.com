@@ -220,6 +220,30 @@
 .universe-cargo[data-level='full'] .universe-cargo-count { color: var(--hud-warn-tint); }
 .universe-cargo-line { min-height: 1.1em; overflow: hidden; color: var(--hud-cluster-label, rgb(217 243 255 / 0.85)); font-size: 0.72rem; white-space: nowrap; text-overflow: ellipsis; }
 .universe-cargo-line:empty { display: none; }
+/* its Jettison: a chip at the gauge's foot, with something aboard; the gauge
+   itself lets the map have the pointer, the chip takes it (44px tall on a
+   touch screen, where it has no key) */
+.universe-cargo-dump {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+  margin-top: 2px;
+  padding: 3px 8px;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.06);
+  color: var(--hud-cluster-ink, #e8f4ff);
+  font: inherit;
+  font-size: 0.72rem;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.universe-cargo[data-goods] .universe-cargo-dump { display: inline-flex; }
+.universe-cargo-dump:hover { background: rgb(255 255 255 / 0.14); }
+.universe-cargo-dump:focus-visible { outline: 2px solid var(--engine, #8fd0ff); outline-offset: 2px; }
 @media (pointer: coarse) {
   .universe-cargo { bottom: calc(var(--hud-pad-b, 12px) + 168px); min-width: 132px; }
+  .universe-cargo-dump { min-height: 44px; padding-inline: 14px; }
+  .universe-cargo-dump kbd { display: none; }
 }
