@@ -56,6 +56,38 @@ export function faced(m, mat, a, b, c, d, want) {
   else m.quad(mat, a, b, c, d);
 }
 
+// A load-bearing pointed arch, open through the wall. Its wedge stones, the
+// masonry over them and the soffit share edges on both faces of the arcade.
+export function pointedBay(m, { at, turn, width, rise, height, band, depth, curveRadius = Infinity }) {
+  const frame = frameOf(at, turn);
+  // At a tower corner, mitre both faces to the next bay along its radius.
+  const L = (x, y, z) => frame.L(x * (1 + z / curveRadius), y, z);
+  const clear = width - 2 * band;
+  const naturalRise = clear * Math.sqrt(3) / 2;
+  const head = archOutline(clear, naturalRise, { segs: 5 }).slice(2, -1).reverse();
+  const front = depth / 2;
+  for (let i = 0; i < head.length - 1; i++) {
+    const [x0, h0] = head[i];
+    const [x1, h1] = head[i + 1];
+    const y0 = h0 * rise / naturalRise;
+    const y1 = h1 * rise / naturalRise;
+    const u0 = x0 * width / clear;
+    const u1 = x1 * width / clear;
+    const v0 = h0 * (rise + band) / naturalRise;
+    const v1 = h1 * (rise + band) / naturalRise;
+    for (const side of [1, -1]) {
+      const z = side * front;
+      const face = (a, b, c, d) => side > 0 ? m.quad('ashlar', a, b, c, d) : m.quad('ashlar', b, a, d, c);
+      m.tone(i % 3 === 0 ? TONES.stone : TONES.pale);
+      face(L(x0, y0, z), L(x1, y1, z), L(u1, v1, z), L(u0, v0, z));
+      m.tone(TONES.stone);
+      face(L(u0, v0, z), L(u1, v1, z), L(u1, height, z), L(u0, height, z));
+    }
+    m.tone(TONES.plinth);
+    m.quad('ashlar', L(x0, y0, front), L(x0, y0, -front), L(x1, y1, -front), L(x1, y1, front));
+  }
+}
+
 // the outline’s sides and head (not its sill), each point with the way out of the opening there
 function sidesOf(outline) {
   const pts = outline.slice(1);
@@ -124,21 +156,26 @@ export function windowAt(ctx, { at, turn, w, h, pointed = true, lights = w > 2.4
   // the mullions between its lights, each up to the arch over it, and a transom across a tall one
   const bar = Math.min(0.2, 0.08 + w * 0.03);
   const o = depth * 0.45;
+  const tracery = lights === 3 && pointed && w >= 2.4;
+  const spring = Math.max(0, h - w * Math.sqrt(3) / 2);
   for (let k = 1; k < lights; k++) {
     const u = -w / 2 + (k / lights) * w;
-    m.box('ashlar', { at: L(u, 0, o), size: [bar, archAt(w, h, u, pointed) - 0.02, bar], turn });
+    const barHeight = tracery ? spring : archAt(w, h, u, pointed) - 0.02;
+    m.box('ashlar', { at: L(u, 0, o), size: [bar, barHeight, bar], turn });
   }
-  if (transom) m.box('ashlar', { at: L(0, h * 0.42, o), size: [w, bar, bar], turn });
-  // (a great window’s head: the two outer lights’ own arches, sprung from the mullions to the jambs)
-  if (lights === 3 && pointed) {
-    const spring = Math.max(0, h - w * (Math.sqrt(3) / 2));
-    const lw = w / 3;
-    for (const side of [1, -1]) {
-      const inner = side * (w / 2 - lw);
-      const top = Math.min(archAt(w, h, inner + side * lw * 0.5, true) - 0.1, spring + lw * 0.8);
-      m.beam('ashlar', L(inner, spring - lw * 0.2, o), L(inner + side * lw * 0.5, top, o), bar, bar);
-      m.beam('ashlar', L(side * (w / 2), spring - lw * 0.2, o), L(inner + side * lw * 0.5, top, o), bar, bar);
+  if (transom) m.box('ashlar', { at: L(0, h * 0.42, o + bar * 0.25), size: [w, bar, bar], turn });
+  if (tracery) {
+    // Three lancets grow out of the two mullions. Their curved heads support
+    // a circular light under the great arch, visible against the lit glass.
+    const bay = w / 3;
+    const clear = bay - bar;
+    const rise = clear * Math.sqrt(3) / 2;
+    const head = archOutline(clear, rise, { segs: 4 }).slice(2, -1);
+    for (const center of [-bay, 0, bay]) {
+      surround(m, { at: L(center, spring, o - bar / 2), turn, outline: [[0, 0], ...head], fw: bar / 2, depth: bar, splay: 0 });
     }
+    const radius = w * 0.16;
+    roundel(m, { at: L(0, spring + rise + radius + bar / 2, o - bar / 2), turn, r: radius + bar / 2, fw: bar / 2, depth: bar * 1.08, segs: 18 });
   }
 }
 
