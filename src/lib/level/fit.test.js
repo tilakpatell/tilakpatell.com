@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { costAt, fitCull } from './fit';
+import { costAt, fitCull, reachAt } from './fit';
 
 // meshes: their chains and draw calls a piece; weight is instances × volume
 const meshes = [
@@ -111,5 +111,32 @@ describe('fitCull on ultra (lane D2)', () => {
     const f = fitCull(inst, many, { tris: Infinity, calls: 1500 }, 'ultra', { positions: [[0, 0]], kMin: 60 });
     expect(f.worst.calls).toBeLessThanOrEqual(1350);
     expect(f.dropped.length).toBeGreaterThan(0);
+  });
+});
+
+describe('reachAt', () => {
+  // a hangar near, and a field of debris round it out to 400 m
+  const field = at([[2, 0, 10, 0], ...Array.from({ length: 40 }, (_, i) => [10 + i * 10, 0, 1, 1])]);
+
+  it('keeps the pack’s own reach where you stand within the share', () => {
+    expect(reachAt(field, meshes, [0, 0], 'high', { K: 1000, max: { tris: 1e9, calls: 1e9 } })).toBe(1000);
+  });
+
+  it('pulls the reach in, the small things first, until the cost where you stand is within the share', () => {
+    const all = costAt(field, meshes, [0, 0], 'high', 1000);
+    const max = { tris: all.tris * 0.6, calls: 1e9 };
+    const K = reachAt(field, meshes, [0, 0], 'high', { K: 1000, max });
+    expect(K).toBeLessThan(1000);
+    expect(costAt(field, meshes, [0, 0], 'high', K).tris).toBeLessThanOrEqual(max.tris);
+    // (the farthest that fits: a radius more is over)
+    expect(costAt(field, meshes, [0, 0], 'high', K + 1).tris).toBeGreaterThan(max.tris);
+    // (the hangar, ten radii off, is still drawn)
+    expect(K * 10).toBeGreaterThanOrEqual(2);
+  });
+
+  it('never goes under kMin, nor over the pack’s reach, and leaves a dropped mesh out', () => {
+    expect(reachAt(field, meshes, [0, 0], 'high', { K: 30, max: { tris: 0, calls: 0 } })).toBe(4);
+    expect(reachAt(field, meshes, [0, 0], 'high', { K: 30, max: { tris: 1e9, calls: 1e9 } })).toBe(30);
+    expect(reachAt(field, meshes, [0, 0], 'high', { K: 1000, max: { tris: 1, calls: 1e9 }, skip: new Set([0, 1]) })).toBe(1000);
   });
 });
