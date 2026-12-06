@@ -22,6 +22,22 @@ npx vitest run src/components/galaxy/surface/sites/drop.test.js
 | Fondor | The yard city’s second tower stood on a crossroads and through the first’s corner, its cantina on a street. The “crane field” had no crane. One quest. | Each of the three in a block of its own, square to the streets. Two cranes (the slipway’s gantry at four tenths). A landspeeder and a second quest: cracked plates run to the slipway against the shift’s clock. |
 | Kessel | (see below) | |
 
+## The far copies
+
+Past 60 m a landmark draws its light copy (`<kind>.lod1.glb`, `placerParts.js`’s `lodDistance`). Five of these worlds’ six had one that came out of `scripts/galaxy-surface-lod.mjs`’s sloppy cut (taken when the careful simplifier cannot get a generated model under 65 % of its triangles, every edge of its atlas being a seam): each vertex kept its own UV, but vertices of different islands of the atlas were joined into one triangle, which drew a smear of whatever lay between them in the picture. Kestro City’s white houses with slate roofs stood dark and crumpled from the plaza outward, Fondor’s towers and gantries the same.
+
+The sloppy cut now reads each of the model’s own triangles’ colour before it cuts (from the map made 256 a side) and gives each corner of each triangle of the copy the colour of the nearest (`coloursOf`, `bakeColours`; `scripts/galaxy-surface-lod.test.mjs`); the copy carries no map. Remade with `node scripts/galaxy-surface-lod.mjs --over=10000 kestrohouse fondorblock fondorgantry sullustfactory pilliovault`, looked at with `node scripts/glb-shot.mjs <file> <out.png> three` beside the full model:
+
+| kind | triangles (full → copy, as before) | copy before | copy after |
+| --- | --- | --- | --- |
+| kestrohouse | 16,970 → 6,852 | 298 KB | 305 KB |
+| fondorblock | 37,929 → 15,104 | 772 KB | 612 KB |
+| fondorgantry | 34,886 → 12,634 | 871 KB | 538 KB |
+| sullustfactory | 37,660 → 9,046 | 638 KB | 390 KB |
+| pilliovault | 29,999 → 7,334 | 639 KB | 312 KB |
+
+`kestrotower`’s copy took the careful path and was right as it stood. The other worlds’ generated landmarks were not remade here (another lane’s files): the same command remakes any of them.
+
 ## Counts
 
 Draw calls and triangles of one frame at the landing, `QUALITY=mid VIEW=640x360`, against the mid row of `src/lib/budgets.js` (500 calls, 1.5 M triangles, 70 MB from the bucket).

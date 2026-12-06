@@ -64,6 +64,109 @@ function sloppy(doc, keep) {
     }
 }
 
+// A sloppy cut's colours, off its maps and onto its corners. The sloppy
+// simplifier keeps each vertex's own UV but joins vertices of different
+// islands of the atlas into one triangle, which then draws a smear of
+// whatever lies between them in the picture: a white house with a slate
+// roof came out dark and crumpled (Kestro City's, the drop worlds' audit of
+// 2026-12-06). So the colours are read while the model still has its own
+// triangles (`coloursOf`: each triangle's, at its middle, from the map made
+// small, since a triangle of the copy stands for a patch of wall and not a
+// pixel of it), and after the cut each corner of each triangle of the copy
+// takes the colour of the nearest of them (`bakeColours`). The maps go: the
+// copy is its shape and its colours, at a fifth of the bytes.
+const BAKE = 256; // texels a side of the map the colours are read from
+const CELLS = 24; // a side of the grid the model's triangles are found through
+const toLinear = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+export async function coloursOf(doc) {
+  const maps = new Map();
+  const out = new Map();
+  for (const mesh of doc.getRoot().listMeshes())
+    for (const p of mesh.listPrimitives()) {
+      const tex = p.getMaterial()?.getBaseColorTexture();
+      const [idx, pos, uv] = [p.getIndices(), p.getAttribute('POSITION'), p.getAttribute('TEXCOORD_0')];
+      if (!tex?.getImage() || !idx || !pos || !uv || p.getMode() !== 4) continue;
+      if (!maps.has(tex)) maps.set(tex, await sharp(tex.getImage()).resize(BAKE, BAKE, { fit: 'fill' }).removeAlpha().raw().toBuffer());
+      const px = maps.get(tex);
+      const n = idx.getCount() / 3;
+      const mid = new Float32Array(n * 3);
+      const rgb = new Float32Array(n * 3);
+      const [a, t] = [[0, 0, 0], [0, 0]];
+      const wrap = (v) => Math.min(BAKE - 1, Math.floor((v - Math.floor(v)) * BAKE));
+      for (let i = 0; i < n; i++) {
+        let [u, v] = [0, 0];
+        for (let c = 0; c < 3; c++) {
+          const k = idx.getScalar(i * 3 + c);
+          pos.getElement(k, a);
+          uv.getElement(k, t);
+          for (let d = 0; d < 3; d++) mid[i * 3 + d] += a[d] / 3;
+          u += t[0] / 3;
+          v += t[1] / 3;
+        }
+        const o = (wrap(v) * BAKE + wrap(u)) * 3;
+        for (let c = 0; c < 3; c++) rgb[i * 3 + c] = toLinear(px[o + c] / 255);
+      }
+      // (a grid over the model's box: each cell the triangles whose middles are in it)
+      const lo = pos.getMin([0, 0, 0]);
+      const size = pos.getMax([0, 0, 0]).map((m, d) => Math.max(1e-6, m - lo[d]) / CELLS);
+      const cellOf = (q) => q.map((v, d) => Math.max(0, Math.min(CELLS - 1, Math.floor((v - lo[d]) / size[d]))));
+      const cells = new Map();
+      for (let i = 0; i < n; i++) {
+        const [x, y, z] = cellOf([mid[i * 3], mid[i * 3 + 1], mid[i * 3 + 2]]);
+        const key = (x * CELLS + y) * CELLS + z;
+        if (!cells.has(key)) cells.set(key, []);
+        cells.get(key).push(i);
+      }
+      // the colour of the triangle whose middle is nearest q: the cells round q's, a ring wider till one holds any
+      const near = (q) => {
+        const [cx, cy, cz] = cellOf(q);
+        let [best, d2] = [-1, Infinity];
+        for (let ring = 1; ring <= CELLS && (best < 0 || ring <= 2); ring++)
+          for (let x = Math.max(0, cx - ring); x <= Math.min(CELLS - 1, cx + ring); x++)
+            for (let y = Math.max(0, cy - ring); y <= Math.min(CELLS - 1, cy + ring); y++)
+              for (let z = Math.max(0, cz - ring); z <= Math.min(CELLS - 1, cz + ring); z++)
+                for (const i of cells.get((x * CELLS + y) * CELLS + z) ?? []) {
+                  const d = (mid[i * 3] - q[0]) ** 2 + (mid[i * 3 + 1] - q[1]) ** 2 + (mid[i * 3 + 2] - q[2]) ** 2;
+                  if (d < d2) [best, d2] = [i, d];
+                }
+        return best < 0 ? [1, 1, 1] : [rgb[best * 3], rgb[best * 3 + 1], rgb[best * 3 + 2]];
+      };
+      out.set(p, near);
+    }
+  return out;
+}
+// (each triangle of the copy its own three corners, so a colour is a face's and does not run along an edge
+// into the next; a corner's colour read a third of the way to the triangle's middle, so a big face keeps some of its picture)
+export function bakeColours(doc, colours) {
+  const done = new Set();
+  for (const mesh of doc.getRoot().listMeshes())
+    for (const p of mesh.listPrimitives()) {
+      const near = colours.get(p);
+      const [idx, pos, nor] = [p.getIndices(), p.getAttribute('POSITION'), p.getAttribute('NORMAL')];
+      if (!near || !idx || !pos) continue;
+      const n = idx.getCount();
+      const [P, N, C] = [new Float32Array(n * 3), new Float32Array(n * 3), new Float32Array(n * 3)];
+      const a = [0, 0, 0];
+      for (let i = 0; i < n; i += 3) {
+        const mid = [0, 0, 0];
+        for (let c = 0; c < 3; c++) {
+          pos.getElement(idx.getScalar(i + c), a);
+          P.set(a, (i + c) * 3);
+          for (let d = 0; d < 3; d++) mid[d] += a[d] / 3;
+          if (nor) N.set(nor.getElement(idx.getScalar(i + c), a), (i + c) * 3);
+        }
+        for (let c = 0; c < 3; c++) C.set(near([0, 1, 2].map((d) => P[(i + c) * 3 + d] * (2 / 3) + mid[d] / 3)), (i + c) * 3);
+      }
+      for (const name of p.listSemantics()) p.setAttribute(name, null);
+      p.setAttribute('POSITION', doc.createAccessor().setType('VEC3').setArray(P));
+      if (nor) p.setAttribute('NORMAL', doc.createAccessor().setType('VEC3').setArray(N));
+      p.setAttribute('COLOR_0', doc.createAccessor().setType('VEC3').setArray(C));
+      p.setIndices(doc.createAccessor().setType('SCALAR').setArray(n > 65535 ? Uint32Array.from({ length: n }, (_, i) => i) : Uint16Array.from({ length: n }, (_, i) => i)));
+      done.add(p.getMaterial());
+    }
+  for (const m of done) m.setBaseColorTexture(null).setNormalTexture(null).setOcclusionTexture(null).setMetallicRoughnessTexture(null).setMetallicFactor(0).setRoughnessFactor(0.9);
+}
+
 // one model's light copy: `from` → `to`; resolves to { tris, low, bytes }
 // or null when the model is under the line
 export async function makeLod(from, to, { ratio = 0.25, error = 0.05, over = LOD_OVER } = {}) {
@@ -80,11 +183,14 @@ export async function makeLod(from, to, { ratio = 0.25, error = 0.05, over = LOD
   let low = triangles(doc);
   // (a model the careful simplifier can't take far, all UV seams as the
   // generated ones are, is cut down sloppily: topology ignored, seams and
-  // all, which three times its radius away nobody sees)
+  // all, and its colours baked to its vertices, its maps left behind)
   if (low > WORTH * tris) {
     await doc.transform(dequantize());
+    const colours = await coloursOf(doc);
     sloppy(doc, (ratio * tris) / low);
-    await doc.transform(prune());
+    bakeColours(doc, colours);
+    // (its new corners packed as the rest were)
+    await doc.transform(prune(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));
     low = triangles(doc);
   }
   // (one that still won't come down isn't worth a second download)
