@@ -31,9 +31,12 @@ export const MENU_TAB_KEY = 'tp-flight-menu-tab'; // (the visitor's own convenie
 
 export const readMenuTab = (raw) => readTab(raw, IDS);
 
-// on the ground: the same last four, by the same names and marks, so a tab is where it was in the air
-const EVERYWHERE = ['online', 'settings', 'help', 'site'];
-export const GROUND_TABS = [{ id: 'world', label: 'World', mark: 'Wo' }, ...MENU_TABS.filter((t) => EVERYWHERE.includes(t.id))];
+// on the ground: the World, then your crew (how they look, their powers and
+// skills: the Hangar's pages) and the Cargo (the purse and the hold), which
+// are yours in every world, then the same last four, by the same names and
+// marks, so a tab is where it was in the air
+const EVERYWHERE = ['cargo', 'online', 'settings', 'help', 'site'];
+export const GROUND_TABS = [{ id: 'world', label: 'World', mark: 'Wo' }, { id: 'crew', label: 'Crew', mark: 'Cr' }, ...MENU_TABS.filter((t) => EVERYWHERE.includes(t.id))];
 export const readGroundTab = (raw) => readTab(raw, GROUND_TABS.map((t) => t.id));
 
 // Whether a map's page is quiet (the nav, the side panel and the corner put

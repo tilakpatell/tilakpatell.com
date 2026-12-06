@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { Hud, Menu, MenuItem, Objective, Stick, Toast, TouchButton, ViewItem } from '../../../runtime/hud';
 import { SEAT_WORDS } from '../../../lib/viewMode';
 import { wayOut } from '../../worlds/worlds';
+import { WorldMenuItem } from '../../universe/shared/menu';
 import { splitWord } from '../elements';
 import { CRYSTALS, DRIVING, DRIVING_DEFAULTS } from './rules';
 import GuideCue from '../../guide/GuideCue';
@@ -25,7 +26,7 @@ const LORE = {
   on: 'Everyone else online in Albuquerque drives about as a ghost Aztek from another world: they can’t touch your career, nor you theirs',
 };
 
-export default function AbqHud({ touch, gl, prog, snap, rank, blue, speedo, map, trav, hud, toast, here, inside, enter, throwPizza, washCar, runDelivery, nextTime, clock, tuning, setTuning, list, setList, onStick, wake, hand, driving, changeDriving, travel, view, turnView }) {
+export default function AbqHud({ touch, gl, prog, snap, rank, blue, speedo, map, trav, hud, toast, here, inside, enter, throwPizza, washCar, runDelivery, nextTime, clock, tuning, setTuning, list, setList, onStick, wake, hand, driving, changeDriving, travel, view, turnView, menu = null }) {
   const tuneId = useId();
   const { pathname } = useLocation();
   // the bottom of the whole top row, the title and its line too (the kit
@@ -82,6 +83,7 @@ export default function AbqHud({ touch, gl, prog, snap, rank, blue, speedo, map,
               Things to do · {seen}/{places.length} {!touch && <kbd>M</kbd>}
             </MenuItem>
             <ViewItem view={view} onToggle={turnView} words={SEAT_WORDS} />
+            {menu && <WorldMenuItem menu={menu} />}
           </Menu>
         </>
       }
