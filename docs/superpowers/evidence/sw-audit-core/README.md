@@ -49,7 +49,16 @@ So the “extra draw calls on the sea worlds never traced” (the hand-off’s �
 
 ## The numbers, before and after
 
-To follow at the end of the lane.
+`QUALITY=mid JSON=1 BUDGET=1 BUDGET_REPORT=1 node scripts/galaxy-check.mjs surface <world>`, software GL, the landing’s view. “Before” is this branch’s first run (main as it was, 2026-12-06 morning); “after” is with the lane’s changes and main’s engine fixes (#1685) merged in.
+
+| world | before: calls, triangles | after: calls, triangles | the mid row (500, 1.5M) | baseline row before (made with no pack) |
+| --- | --- | --- | --- | --- |
+| Coruscant | 312, 0.86M | 326, 0.93M (things 107 visible meshes, from 213) | under | 220, 1.10M: made again |
+| Geonosis | 801, 3.41M | 790, 3.41M | **over**: the level alone is 0.93M of 2,062 instances | 164, 0.66M: not made again |
+| Naboo | 959 to 1,455 (views) | 917, 1.21M (the level 14 batches, 0.20M; 3 of its maps failed) | **over** on calls | 586, 1.39M: not made again |
+| Kamino | 465 to 750 (views) | 678, 0.59M (the level 69 batches, 0.21M) | **over** on calls | 99, 0.70M: not made again |
+
+Coruscant’s calls are its people (the crowd 165, the war’s figures 85 at the landing); the waysides on the city’s floor and the statues’ thirty draws are gone from `things`. The pack worlds’ rows were not made again: all three are over mid’s row with their pack in (Geonosis on calls and triangles, Naboo and Kamino on calls), and a new baseline would hide it; and under software GL the check, run two worlds at once, waited out its ten minutes before Naboo’s and Kamino’s cells were in (each was run again alone, with `DRAW_WAIT=2400000`, for the numbers here). Geonosis is the worst; its split is the level 16 batches and 0.93M triangles, the rest the site’s rock scatter, the people and the war.
 
 ## Left
 
