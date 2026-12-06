@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { HOLD_AT, STALL, T, atPeak, clampStart, handJump, holdJump, holdStart, jumpHeld, jumpStarted, letHandedGo, onJumpStart, swirlOn } from './timeline';
+import { HOLD_AT, STALL, T, atPeak, clampStart, darkAt, handJump, holdJump, holdStart, jumpHeld, jumpStarted, letHandedGo, onJumpStart, swirlOn } from './timeline';
 
 describe('a jump held in its tunnel', () => {
   afterEach(() => vi.useRealTimers());
@@ -149,5 +149,23 @@ describe("a jump's tunnel swirl", () => {
     expect(swirlOn(0.45, HOLD_AT, 0.1)).toBe(0.45);
     go();
     expect(swirlOn(0.45, HOLD_AT, 0.1)).toBeCloseTo(0.54);
+  });
+});
+
+describe('how dark a jump is', () => {
+  it('darkens without a step: no frame’s change more than a frame of the steepest ease', () => {
+    let was = darkAt(0);
+    for (let t = 1; t <= T.end; t++) {
+      const now = darkAt(t);
+      expect(Math.abs(now - was)).toBeLessThan(0.01);
+      was = now;
+    }
+  });
+  it('is clear at the start and the end, and fully dark in the tunnel', () => {
+    expect(darkAt(0)).toBe(0);
+    expect(darkAt(T.drift)).toBeCloseTo(0.92, 9);
+    expect(darkAt(T.jump)).toBe(1);
+    expect(darkAt((T.flash + T.tunnel) / 2)).toBe(1);
+    expect(darkAt(T.end)).toBe(0);
   });
 });

@@ -18,8 +18,11 @@
 // the wind and a lean of its own, its tip turned yellow on some and blue on
 // others; `tufts` (this twin's own) grows each two by two of them from one
 // root, splayed a few centimetres, as a field's grass grows.
+// `rootInColour` (this twin's own): the root's shade in the blade's colour
+// rather than its light, for a world under a look that reads dim light as
+// shadow (the galaxy's surfaces).
 //
-//   createGrass({ ground, wind, tracks, side, size, height, width, root, seed, near, faceCamera, shape, tufts })
+//   createGrass({ ground, wind, tracks, side, size, height, width, root, seed, near, faceCamera, shape, tufts, rootInColour })
 //     → { mesh, material, uniforms, update(centre), set(opts), dispose() }
 //   bladeLayout(opts), grassGeometry(opts)
 
@@ -98,7 +101,7 @@ export function grassGeometry({ side = 280, size = 40, seed = 7, shape = 'tri', 
   return g;
 }
 
-export function createGrass({ ground, wind, tracks = null, side = 280, size = 40, height = 0.55, width = 0.07, root = 0.5, seed = 7, near = 0, faceCamera = false, shape = 'tri', tufts = false } = {}) {
+export function createGrass({ ground, wind, tracks = null, side = 280, size = 40, height = 0.55, width = 0.07, root = 0.5, seed = 7, near = 0, faceCamera = false, shape = 'tri', tufts = false, rootInColour = false } = {}) {
   const geometry = grassGeometry({ side, size, seed, shape, tufts });
   const curved = shape === 'blade';
   const uniforms = {
@@ -151,10 +154,20 @@ export function createGrass({ ground, wind, tracks = null, side = 280, size = 40
     `grass${tracks ? '|tracks' : ''}${curved ? '|blade' : ''}`,
     { ...u, ...(ground.uniforms ?? {}), ...(wind.uniforms ?? {}), ...(tracks?.uniforms ?? {}) },
   );
-  onColor(material, (d) => d.rgb.mul(vColour), 'grass:colour');
   // (a curved blade's root shade gone by 20 m: tuft by tuft, far off, the darker roots were a speckle over the field)
   const far = curved ? smoothstep(8, 20, length(positionWorld.sub(cameraPosition))) : null;
-  onLight(material, (light) => light.mul(mix(u.uGrassRoot, 1, far ? max(vTip, far) : vTip)), 'grass:root');
+  const rootShade = () => mix(u.uGrassRoot, 1, far ? max(vTip, far) : vTip);
+  if (rootInColour) {
+    // (`rootInColour`: the root's shade is the blade's own colour, not its light. A
+    // look that reads a dim light as shadow (houseNodes': how lit a point is against
+    // its albedo) then sees a blade as lit as the ground it stands on, where the root
+    // in the light was taken for shade and swapped for the look's shadow colour,
+    // from the root up: Yavin's dark one made every blade black)
+    onColor(material, (d) => d.rgb.mul(vColour).mul(rootShade()), 'grass:colour|root');
+  } else {
+    onColor(material, (d) => d.rgb.mul(vColour), 'grass:colour');
+    onLight(material, (light) => light.mul(rootShade()), 'grass:root');
+  }
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'grass';
   // (placed in the shader, so the mesh's own bounds mean nothing)

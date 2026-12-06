@@ -1,4 +1,4 @@
-import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { DEFAULT_THEME, THEMES, routeTheme } from './themes';
 import { CUSTOM_DEFAULT, CUSTOM_KEY, customTokens, isHex } from './custom';
@@ -108,7 +108,9 @@ export function ThemeProvider({ children }) {
   const active = pinned || scrollTheme || routeTheme(pathname) || DEFAULT_THEME;
 
   // A new page starts from its own theme until one of its sections takes over.
-  useEffect(() => {
+  // (Both this and the attribute below before the page is painted: after it,
+  // a new page's first frame wore the last page's colours.)
+  useLayoutEffect(() => {
     setScrollTheme(null);
   }, [pathname]);
 
@@ -116,7 +118,7 @@ export function ThemeProvider({ children }) {
     THEME_FONTS[active]?.().catch(() => {});
   }, [active]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     // Switch instantly: suppress every colour transition for one frame so a
     // theme change is a single restyle, not hundreds of animations.

@@ -188,9 +188,9 @@ export default function CybertronBackdrop({ side = 'autobot' }) {
         if (!dead) setFailed(true);
       });
 
-    // light or dark mode: the city by day or by night
+    // light or dark mode: the city by day or by night (and the site's Motion setting, heard as the system's is below)
     const modes = new MutationObserver(() => kick.current());
-    modes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode'] });
+    modes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-mode', 'data-motion'] });
     const motion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const onScroll = () => kick.current();
     window.addEventListener('scroll', onScroll, { passive: true });

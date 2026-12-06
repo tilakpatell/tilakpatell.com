@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { writeInstances } from '../../../../lib/level/instances';
 import { assetUrl } from '../../../../lib/assetBase';
-import { firstTexture, isDataMap, bandOf, cutFor, packUrl, readInstances, splitTextures, tierTexture, placedOf, wanted, withoutProxies } from './levelPack';
+import { firstTexture, isDataMap, bandOf, cutFor, packUrl, readInstances, splitTextures, tierTexture, placedOf, wanted, withoutProxies, PROXY } from './levelPack';
 
 const S = Math.SQRT1_2;
 
@@ -148,6 +148,11 @@ describe('withoutProxies: what the game places and never draws as itself', () =>
     expect(p.cull.high.dropped.sort()).toEqual([0, 1, 2, 3, 6]);
     expect(p.cull.mid.dropped.sort()).toEqual([0, 1, 2, 3, 6]);
     expect(pack.cull.high.dropped).toEqual([]);
+  });
+  it('knows the shadow planes and the lighting’s proxies too, and keeps a painted shadow', () => {
+    // (every such name the committed packs place: docs/superpowers/evidence/sw-engine-floors/)
+    for (const n of ['square_shadow_01_mesh.glb', 'square_invisible_castshadow_castradiosity_mesh.glb', 'arcticbase_shadowplane_01_mesh.glb', 'forestbase_treeshadow_01_mesh.glb', 'kes_enlightenshadowblocker_01_mesh.glb', 'mesh_enlightenproxy_02_mesh.glb', 'enlighten_shadowmesh_caves_01_mesh.glb', 'palace_01_shadowmesh_mesh.glb']) expect(PROXY.test(n), n).toBe(true);
+    for (const n of ['fakeshadow_01_mesh.glb', 'dwarfspiderdroid_proxy_skinned_mesh.glb', 'o_hcvwa9_turbotank_body_01_nooccluder_mesh.glb', 'square_floor_01_mesh.glb']) expect(PROXY.test(n), n).toBe(false);
   });
   it('leaves a pack with none as it is', () => {
     const plain = { meshes: [{ name: 'a_mesh.glb' }], cull: { high: { K: 40, dropped: [] } } };

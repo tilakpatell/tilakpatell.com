@@ -213,15 +213,172 @@ export function groundAt(world, x, z, y = Infinity, step = WALK.step) {
   return g;
 }
 
+// Set down somewhere with no walk to it (a quest's move, a way back out of a
+// zone, one of a site's people when first seen): with a height to go by (the
+// one you left by, a zone's own), the nearest floor at or under it, a step's
+// reach `near` over; with none, the highest floor there, which is what a
+// site's people on its decks and pads are placed by.
+export function setDown(world, x, z, y = null, near = 2) {
+  return y == null ? groundAt(world, x, z) : groundAt(world, x, z, y, near);
+}
+
+// The height to go by on the way back out of a zone: the one you went in at
+// (`outside`: [x, z, yaw, y] as you went in), if you went in by its door,
+// within `reach` of where it puts you back. The highest floor at Bespin's
+// corridor's door is a roof 19 m up.
+export const leftAt = (outside, [bx, bz], reach = 12) => (outside?.[3] != null && Math.hypot(outside[0] - bx, outside[1] - bz) <= reach ? outside[3] : null);
+
+// A zone's own ceiling (its room's height over its origin, 30 m where it
+// says none): what one set down in its room stands under. Null outside it.
+export function zoneTop(zone, x, z) {
+  if (!zone) return null;
+  const b = zone.inside.bounds;
+  if (b && (Math.abs(x - zone.origin[0]) > b[0] + 2 || Math.abs(z - zone.origin[2]) > b[1] + 2)) return null;
+  return zone.origin[1] + (b?.[2] ?? 30);
+}
+
+// A floor that has come (a level cell's, streamed in or back: level/
+// colliders.js): marked with when, so whoever stood there before it did is
+// placed afresh on it (footing).
+let comings = 0;
+export const floorCame = (f) => {
+  f.came = ++comings;
+  return f;
+};
+
+// You, put somewhere at a stroke (scene.js's putAt and teleport): set down
+// (setDown) and still. While you are in a zone the level's cells are away,
+// so on the way out the door's floor is often not back yet and you were
+// stood at the land under it, on Bespin the fall line, and left there. The
+// record this gives back is kept, and resettle sets you down again by the
+// same height as floors come there (floorCame), till you have walked off
+// (WALKED metres; then it gives null and the record is dropped).
+const WALKED = 3;
+export function putDown(world, st, x, z, y = null, near = 2) {
+  // (no height to go by, on a game level over real ground: from just over it, firstFrom)
+  if (y == null && Number.isFinite(firstFrom(world, x, z))) {
+    y = firstFrom(world, x, z);
+    near = 0;
+  }
+  st.x = x;
+  st.z = z;
+  st.y = setDown(world, x, z, y, near);
+  st.vx = st.vz = st.vy = 0;
+  st.grounded = true;
+  return { x, z, y, near, seen: comings };
+}
+export function resettle(world, st, put) {
+  if (!put || Math.hypot(st.x - put.x, st.z - put.z) > WALKED) return null;
+  if (comings === put.seen) return put;
+  const came = world.floors?.some((f) => f.came > put.seen && !f.off && onFloor(f, st.x, st.z));
+  put.seen = comings;
+  if (came) {
+    st.y = setDown(world, st.x, st.z, put.y, put.near);
+    st.vy = 0;
+    st.grounded = true;
+  }
+  return put;
+}
+
+// Where one who isn't you stands at (x, z): as you would, by the height it is
+// at. Placed by the highest floor every frame, whoever walked under a bridge
+// deck was stood on it (Utapau's, 20 m over the sinkhole's floor; Mygeeto's
+// chasm), a hostile after you among them. `foot` is the figure's own memory,
+// { y, x, z, seen, edge }, empty at first: then it is set down (setDown,
+// under its `level` if the site keeps it to one), and from there takes the
+// nearest floor at or under it, down off an edge as you fall, and up no more
+// than CLIMB: what `drops` lets it step down from (a kerb, a low platform's
+// edge) it gets back up, which a walker's own step would not. A level's
+// floors stream in after its people are stood: one whose floor has come
+// since (floorCame), over it or under, is set down again; so is one moved
+// more than LEAP at once (a respawn, a quest's move: no walk).
+// A drop of more than CLIMB counts once it is SEAM past where the floor
+// ended: a level's deck is plates laid edge to edge, a hair apart, and one
+// frame's step into the gap read the land far below, with no climb back.
+export const CLIMB = 2;
+const LEAP = 12;
+const SEAM = 0.6;
+// Where one is first set down from, with no `level` of its own: on a game
+// level over real ground (`levelGround`: a pack's terrain, no `fall`), just
+// FIRST metres over the land, so a porch or a terrace carries it and a roof
+// does not (Naboo's palace guards stood 53 to 60 m up on its roof, Theed's
+// people on theirs, Geonosis's clones on the canyon's rim); elsewhere (decks
+// over the void, a world of the site's own floors) from the sky as before.
+export const FIRST = 6;
+export const firstFrom = (world, x, z, level = null) => level ?? (world.levelGround && world.fall == null ? world.heightAt(x, z) + FIRST : Infinity);
+
+export function footing(world, x, z, foot, level = Infinity, first = level) {
+  const seen = foot.seen ?? 0;
+  foot.seen = comings;
+  let fresh = foot.y == null || Math.abs(x - foot.x) > LEAP || Math.abs(z - foot.z) > LEAP;
+  if (!fresh && comings > seen && world.floors) for (const f of world.floors) if (f.came > seen && !f.off && onFloor(f, x, z)) fresh = true;
+  const g = fresh ? groundAt(world, x, z, Math.min(level, first)) : groundAt(world, x, z, Math.min(level + WALK.step, foot.y + CLIMB), 0);
+  if (!fresh && g < foot.y - CLIMB) {
+    // (the edge: where it last had the floor under it)
+    foot.edge ??= [foot.x, foot.z];
+    foot.x = x;
+    foot.z = z;
+    // (unless its floor went from under it where it stands: a trapdoor, a cell gone)
+    const gone = world.floors?.some((f) => f.off && Math.abs(f.y - foot.y) < 0.01 && onFloor(f, x, z));
+    if (!gone && Math.hypot(x - foot.edge[0], z - foot.edge[1]) < SEAM) return foot.y;
+  }
+  foot.edge = null;
+  foot.x = x;
+  foot.z = z;
+  foot.y = g;
+  return g;
+}
+
 // Would a step from `from` to (x, z) take one who isn't you off the edge of
 // what it stands on (actors.js's avoider)? On a world of floors (Coruscant's
 // platforms, Kamino's decks, a reactor's gantry) the land is far below, and
 // a roamer that left its deck was drawn down there, gone from sight. `by`:
 // how far down counts (a step or a ramp isn't a fall); `level`: the floor
 // it's kept to, as groundAt reads it.
-export function drops(world, from, x, z, { level = Infinity, by = 2 } = {}) {
+export function drops(world, from, x, z, { level = Infinity, by = CLIMB } = {}) {
   if (!world.floors?.length) return false;
   return groundAt(world, x, z, level) < groundAt(world, from.x, from.z, level) - by;
+}
+
+// Is (x, z) over the void, on a world with nothing under its floors (its
+// `fall` line: Bespin, Coruscant, Kamino)? A level's floors stream in after
+// its people are stood, and until theirs came they walked the bare land far
+// below, off the footprint of the pad that then came without them (Boba Fett
+// on Kamino, 340 m under his). One there takes no step (actors.js's avoider)
+// and is set down on its floor when it comes (footing).
+export function overVoid(world, x, z, level = Infinity) {
+  // (at the line as under it: a site with no ground at all has its land at its fall line)
+  return world.fall != null && groundAt(world, x, z, level) <= world.fall;
+}
+
+// The nearest floor to one stood over the void (overVoid), within `reach`:
+// the point on it nearest (x, z), `inside` metres in from its edge. A site's spot
+// a metre or two off its pad's footprint has no floor that will ever come
+// there, and whoever waits on it waits on the sea bed (Boba Fett's, 2 m off
+// his pad): actors.js moves it here instead. Null when none is in reach.
+export function nearestFloor(world, x, z, { level = Infinity, reach = 6, inside = 0.5 } = {}) {
+  let best = null;
+  for (const f of world.floors ?? []) {
+    if (f.off || f.y > level + WALK.step || (world.fall != null && f.y <= world.fall)) continue;
+    let px;
+    let pz;
+    if (f.r != null) {
+      const d = Math.hypot(x - f.x, z - f.z) || 1;
+      const k = Math.min(1, Math.max(0, f.r - inside) / d);
+      px = f.x + (x - f.x) * k;
+      pz = f.z + (z - f.z) * k;
+    } else {
+      const c = Math.cos(f.yaw ?? 0);
+      const s = Math.sin(f.yaw ?? 0);
+      const lx = clamp((x - f.x) * c - (z - f.z) * s, -Math.max(0, f.hw - inside), Math.max(0, f.hw - inside));
+      const lz = clamp((x - f.x) * s + (z - f.z) * c, -Math.max(0, f.hd - inside), Math.max(0, f.hd - inside));
+      px = f.x + lx * c + lz * s;
+      pz = f.z - lx * s + lz * c;
+    }
+    const d = Math.hypot(px - x, pz - z);
+    if (d <= reach && (!best || d < best.d || (d === best.d && f.y > best.y))) best = { x: px, z: pz, y: f.y, d };
+  }
+  return best && { x: best.x, z: best.z, y: best.y };
 }
 
 // ── On foot ──
