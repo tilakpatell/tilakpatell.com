@@ -144,9 +144,8 @@ export function rockHook(mat, { tier = 'high', scale = 1 } = {}) {
     const size = varying(length(modelWorldMatrix.mul(vec4(im ? im.mul(vec4(1, 0, 0, 0)).xyz : vec3(1, 0, 0), 0)).xyz), 'vRockSize');
     const h = rockPits(obj).toVar('rockH');
     const pit = fall(0.05, -0.45, h).toVar('rockPit');
-    const show = fall(0.6, 0.2, length(fwidth(obj)).mul(u.uRockScale))
-      .mul(u.uRockRelief)
-      .toVar('rockShow');
+    // (the pits' colour whatever the pace; their relief, below, flat from its step 3)
+    const show = fall(0.6, 0.2, length(fwidth(obj)).mul(u.uRockScale)).toVar('rockShow');
     k = { h, pit, show, size };
     builds.set(builder, k);
     return k;
@@ -186,7 +185,7 @@ export function rockHook(mat, { tier = 'high', scale = 1 } = {}) {
     m,
     (normal, builder) => {
       const { h: rockH, show, size } = parts(builder);
-      const h = rockH.mul(0.6).mul(show).mul(size).div(u.uRockScale);
+      const h = rockH.mul(0.6).mul(show).mul(size).div(u.uRockScale).mul(u.uRockRelief);
       const sx = dFdx(positionView);
       const sy = dFdy(positionView);
       const r1 = cross(sy, normal);
