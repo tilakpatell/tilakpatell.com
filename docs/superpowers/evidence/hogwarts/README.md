@@ -1547,6 +1547,15 @@ The arrival's station is a set built in code (`world/arrival/station.js`, `train
 - **The wide was a crane over the fence**: 4.6 m up and 46° wide, the students small and the train cut at the frame's edge. Now a person's eye on the platform (`STATION_EYE`, 1.62 m, in `world/arrival/shots.js`), between the trunks and the students, a longer lens (36° easing to 40°) down the platform to the engine and its steam: the carriages lead the eye along the left, the lamps along the right. The gamekeeper's and the platform's beats were already at a person's height and stay; a test holds all three between 1.3 and 1.9 m and no wider than 40°.
 - The light's revision (left) against this (right), the 2nd, 4th and 5th frames of the wide, on high and on mid: ![high](station10-angles-high.webp) ![mid](station10-angles-mid.webp)
 
+## The arrival's night, round ten (`claude/hogwarts-station-10-d`, 2026-12-05)
+
+The arrival's own night over the grounds' (`world/arrival/grade.js`), the aim a shore at dusk more than a moonlit lawn: warm lanterns, a deep coloured lake, less blue in the mid-tones. Under the hour's night the house look's shade went violet, and the post grade (`world/hooks.js`'s `gradeNode`) drained every colour under the mid-greys 70% toward a cold blue: the Express's scarlet read mauve, the gamekeeper's coat ochre, the lake a flat blue-grey.
+
+- While the ride is on: the house shade times (1.1, 1.04, 0.8), off the violet toward a warm neutral; the moonlit drain at 0.45 of the hour's; the eye at 0.94 of the hour's, so the lanterns carry; the house look's bounce of the ground's colour onto low, upright faces (a grey over a coat's hem, a trunk's side, a boat's strakes) at a quarter of itself. All of it is a uniform's value through `grounds.grade()` (`daylight.js`'s new tint and exposure, `gradeNode`'s new drain), so nothing recompiles at a cut. On with the ride's `night()`, off whenever the ride is not active (finished or skipped) and on the world's dispose. The Great Hall's own lights are the rooms lane's and are left alone.
+- Main (left) against this (right), on high: the station's wide and the walk up the platform, the boats on the lake twice, the hall from a bench. The boats and the hall are shot with #1632's crowd fix on both sides (without it the crowd's page error leaves the frame black, on main too). On mid: the station's three beats. ![high](grade10-high.webp) ![mid](grade10-mid.webp)
+- With the station's light (#1633) as well (main, the light alone, the light and this): the Express a full scarlet, the coat brown. Together the red is near its limit, so its glow (`#300306` in `station.js`) is looked at again once both are in. ![with the light](grade10-with-light.webp)
+- The hall's warm cast on the crowd's faces and hair is the same with and without the grade: it is the hall's light, not the night's.
+
 ## Outside, round nine (`claude/hogwarts-outside-9`, `-b` … `-f`, 2026-12-05)
 
 The outdoor lane’s pull requests this round, one part each.
