@@ -5081,7 +5081,7 @@ export async function create(canvas, ctx) {
       // (a thing in space or a generated planet near enough to act on: E does it, things/index.js's
       // press; nearer to hand than a star on the nose, so before J's line)
       const near = thingPlay.near();
-      text = `${THINGS.verb[near.verb] ?? near.verb}${near.name ? ` · ${near.name}` : ''}`;
+      text = `${THINGS.verb[near.verb] ?? near.verb}${near.name ? ` · ${near.name}` : ''}${THINGS.graded(near.grade)}`;
       cap = state.padSeen ? PAD_ACT.cap : 'E';
     } else if (!onFoot() && state.aim && !state.jump && flying()) {
       // (the star the nose is on: J jumps to it)

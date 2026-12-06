@@ -34,6 +34,12 @@ describe('the flight scanner', () => {
     expect(radar({ pulse: { paid: 8, survey: null } })).toContain('+8 data');
   });
 
+  it('names the fields in reach that are rich or lean, and adds no line when there are none', () => {
+    const out = radar({ pulse: { ...result, ore: [{ id: 'f1', name: 'Deselu Belt', grade: 'rich' }, { id: 'f2', name: 'Kava Drift', grade: 'lean' }] } });
+    expect(out).toContain('Deselu Belt · rich, Kava Drift · lean');
+    expect(radar({ pulse: { ...result, ore: [] } })).not.toContain('survey-ore');
+  });
+
   it('leaves the ordinary radar on other maps and puts the flight scanner away on foot', () => {
     expect(html(<FlightHud />)).not.toContain('Scan sector');
     expect(html(<FlightHud foot radarTools={<SurveyRadar />} />)).not.toContain('Scan sector');

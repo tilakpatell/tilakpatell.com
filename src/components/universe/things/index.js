@@ -7,7 +7,7 @@
 //
 // createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown, trap, store, reap, noteHeld, shown })
 //   → { update(state, dt, t), press(state) → boolean, work(target, ship) → the line said, or null,
-//   near() → { id, kind, verb } | null, band() → { id, at, r } | null (the mined-out moon whose band of
+//   near() → { id, kind, verb, name, grade } | null (grade: a field’s or lone rock’s ore grade, market/yields.js’s gradeOf, else null), band() → { id, at, r } | null (the mined-out moon whose band of
 //   tailings the ship is in, looked for with the rest), surveys() → the planets surveyed (ids, newest last), ledger }
 //   A field is mined at one of its rocks (cargo/rocks.js's reach of its skin), a lone rock or ice shard
 //   of the lattice at its own, and a mined-out moon's workings from inside the band round it; what
@@ -38,10 +38,14 @@ import { planetTraits, traitFacts } from '../places/cards';
 import { LOW, ORBIT, PLAY, addSurvey, hazardDrain, loadSurveys, saveSurveys, surveyPay, verbAt } from '../../../lib/space/planetPlay.js';
 import { HOLD, THINGS } from '../words';
 import { ROCKS, faceOf, fieldRocksAt, nearestRock } from '../cargo/rocks';
+import { WORK_AS } from '../cargo/work';
+import { gradeOf } from '../market/yields';
 import { beamDirs } from './layout';
 import { planetRange, planetSystemsNear, withinCometRange, withinPlanetRange } from './proximity';
 import { SCRAMBLE, STORM, TAIL, act, actionOf, createLedger, inBeam, jetDirs, stormDrain, wormholeThrows } from './rules';
 
+// a field's or lone rock's ore grade, as its yields read it (cargo/work.js's WORK_AS: a lone rock as a field)
+const gradeAt = (n) => gradeOf(WORK_AS[n.kind] ?? n.kind, n.id);
 const LOOK = 0.25; // seconds between looks for what's near enough to act on
 const LATTICE_ACTS = THING_KINDS.map((k) => actionOf(k.kind));
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -217,7 +221,7 @@ export function createThingPlay({
     ledger,
     work,
     band: () => band,
-    near: () => (near ? { id: near.id, kind: near.kind, verb: verbOf(near), name: near.row.name } : null),
+    near: () => (near ? { id: near.id, kind: near.kind, verb: verbOf(near), name: near.row.name, grade: gradeAt(near) } : null),
     surveys: () => surveys,
     update(state, dt, t) {
       const s = state.ship;
@@ -233,7 +237,7 @@ export function createThingPlay({
         if (near?.id !== owed) owed = null;
         if (owed !== null && !noteHeld()) {
           owed = null;
-          say(THINGS.prompt(verbOf(near), near.row.name));
+          say(THINGS.prompt(verbOf(near), near.row.name, gradeAt(near)));
         }
       }
       let draining = false;
