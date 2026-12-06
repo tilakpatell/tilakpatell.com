@@ -21,14 +21,21 @@ describe('what the galaxy check holds a world to', () => {
   });
 
   it('holds a world known to be over its row to its own baseline +10% until it’s trimmed, and says so', () => {
-    expect(KNOWN_OVER.endor).toMatch(/TODO/);
-    const l = limitsFor({ id: 'endor', quality: 'high', row: budget('high'), base: { calls: 234, triangles: 3345258 } });
+    const over = { endor: 'TODO: trim the near redwoods' };
+    const l = limitsFor({ id: 'endor', quality: 'high', row: budget('high'), base: { calls: 234, triangles: 3345258 }, over });
     expect(l.tris).toBeCloseTo(3345258 * 1.1);
-    expect(l.known).toBe(KNOWN_OVER.endor);
+    expect(l.known).toBe(over.endor);
     expect(overBy({ calls: 234, triangles: 3345258, glbMB: 12.7, p95: 1 }, l)).toEqual([]);
     expect(overBy({ calls: 234, triangles: 3.8e6, glbMB: 12.7, p95: 1 }, l)).toEqual(['tris 3800000 > 3679784']);
     // (a world with no baseline gets no such pass)
-    expect(limitsFor({ id: 'endor', quality: 'high', row: budget('high'), base: null }).tris).toBe(3e6);
+    expect(limitsFor({ id: 'endor', quality: 'high', row: budget('high'), base: null, over }).tris).toBe(3e6);
+  });
+
+  it('lists no world as over its row: Endor is held to the 3M row like the rest', () => {
+    expect(KNOWN_OVER).toEqual({});
+    const l = limitsFor({ id: 'endor', quality: 'high', row: budget('high'), base: { calls: 1216, triangles: 3345258 } });
+    expect(l.known).toBe(null);
+    expect(l.tris).toBe(3e6);
   });
 
   it('fails a world that drew nothing while it was measured, rather than calling it light', () => {
