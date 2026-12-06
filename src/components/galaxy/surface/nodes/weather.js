@@ -11,7 +11,7 @@
 
 import * as THREE from 'three';
 import { LineBasicNodeMaterial, PointsNodeMaterial } from 'three/webgpu';
-import { abs, attribute, cos, dot, floor, instancedBufferAttribute, max, positionView, screenDPR, sin, smoothstep, uniform, uv, vec3 } from 'three/tsl';
+import { abs, attribute, cameraPosition, cos, dot, floor, instancedBufferAttribute, max, min, positionView, screenDPR, sin, smoothstep, uniform, uv, vec3 } from 'three/tsl';
 
 // GLSL's mod (floored, for the negatives too)
 const mod = (a, b) => a.sub(b.mul(floor(a.div(b))));
@@ -28,12 +28,24 @@ export const KINDS = {
   // embers rising off the lava
   embers: { lines: false, count: 900, box: [70, 30, 70], drop: [0.6, 1.6, 0.2], size: 0.07, color: '#ff8a3a', alpha: 1, glow: 3.2, wobble: 0.8 },
   // motes, drifting and glinting (swamp, forest light)
-  motes: { lines: false, count: 900, box: [40, 14, 40], drop: [0.15, 0.05, 0.1], size: 0.05, color: '#e8f5b0', alpha: 0.9, glow: 2.2, wobble: 1.2 },
+  // (shy: SHY's, below)
+  motes: { lines: false, count: 900, box: [40, 14, 40], drop: [0.15, 0.05, 0.1], size: 0.05, color: '#e8f5b0', alpha: 0.9, glow: 2.2, wobble: 1.2, shy: 0.6 },
   // sea spray, blown
   spray: { lines: false, count: 1400, box: [60, 12, 60], drop: [7, -0.4, 2], size: 0.06, color: '#e6f2ff', alpha: 0.5, wobble: 0.4, low: true },
   // pollen and seed fluff over a meadow, slow and sunlit (flora.js's air)
-  pollen: { lines: false, count: 650, box: [44, 10, 44], drop: [0.3, 0.06, 0.15], size: 0.04, color: '#fff1c4', alpha: 0.7, glow: 1.4, wobble: 1.5 },
+  pollen: { lines: false, count: 650, box: [44, 10, 44], drop: [0.3, 0.06, 0.15], size: 0.04, color: '#fff1c4', alpha: 0.5, glow: 1.4, wobble: 1.5, shy: 1 },
 };
+
+// What glints in the air (motes, pollen) is lit specks near the ground, and
+// it's added to what's behind it: over a clear sky by day each read as a
+// white disc, the size of a coin where it drifted past the lens. A kind
+// with `shy` (0…1) loses that much of itself as you look up at it (from
+// SHY.up[0] to SHY.up[1], the sine of how high over your eye it is), fades
+// out within SHY.near metres of the lens, and is never drawn wider than
+// SHY.cap of the page's height. A kind without is drawn as it was.
+// (Pollen is fainter with it, 0.5 for 0.7: by day it is seen against haze.)
+export const SHY = { up: [0.02, 0.32], near: 2.5, cap: 0.006 };
+const shyOf = (k) => (k.shy ? { shy: k.shy, near: SHY.near, cap: SHY.cap } : { shy: 0, near: 0, cap: 1e3 });
 
 function layer(spec, { small, seed }) {
   const k = { ...KINDS[spec.kind], ...spec };
@@ -70,6 +82,9 @@ function layer(spec, { small, seed }) {
     uColor: uniform(new THREE.Color(k.color)),
     uAlpha: uniform(k.alpha ?? 1),
     uGlow: uniform(k.glow ?? 1),
+    uShy: uniform(shyOf(k).shy),
+    uNear: uniform(shyOf(k).near),
+    uCap: uniform(shyOf(k).cap),
   };
   const u = uniforms;
   // VERT: where it is in its box, which rides along with the camera
@@ -83,6 +98,13 @@ function layer(spec, { small, seed }) {
   const edge = (p) => {
     const e = abs(p.sub(u.uCam)).div(u.uBox.mul(0.5));
     return smoothstep(0.7, 1, max(max(e.x, e.y), e.z)).oneMinus();
+  };
+  // (a shy kind: less of it overhead, none of it against the lens; SHY)
+  const shy = (p) => {
+    const off = p.sub(cameraPosition);
+    const far = off.length();
+    const up = smoothstep(SHY.up[0], SHY.up[1], off.y.div(max(far, 1e-3)));
+    return u.uShy.mul(up).oneMinus().mul(smoothstep(u.uNear.mul(0.3), u.uNear.add(1e-4), far));
   };
   const blending = k.glow ? THREE.AdditiveBlending : THREE.NormalBlending;
   let obj;
@@ -100,11 +122,11 @@ function layer(spec, { small, seed }) {
     const material = new PointsNodeMaterial({ transparent: true, depthWrite: false, blending, fog: false, sizeAttenuation: false });
     material.positionNode = p;
     // gl_PointSize, in the canvas's pixels (three's sprite multiplies by the DPR again)
-    material.sizeNode = u.uSize.mul(u.uScale).div(max(0.5, positionView.z.negate())).div(screenDPR);
+    material.sizeNode = min(u.uSize.mul(u.uScale).div(max(0.5, positionView.z.negate())), u.uCap.mul(u.uScale)).div(screenDPR);
     const q = uv().sub(0.5);
     const d = dot(q, q);
     material.colorNode = u.uColor.mul(u.uGlow);
-    material.opacityNode = d.mul(4).oneMinus().mul(u.uAlpha).mul(edge(p).toVarying('vAlpha'));
+    material.opacityNode = d.mul(4).oneMinus().mul(u.uAlpha).mul(edge(p).mul(shy(p)).toVarying('vAlpha'));
     material.maskNode = d.lessThanEqual(0.25);
     obj = new THREE.Sprite(material);
     obj.count = n;

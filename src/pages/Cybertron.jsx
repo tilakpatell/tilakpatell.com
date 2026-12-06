@@ -8,14 +8,14 @@ import Megatron from '../components/cybertron/Megatron';
 import Optimus from '../components/cybertron/Optimus';
 import Planet from '../components/cybertron/Planet';
 import TransformStage from '../components/cybertron/TransformStage';
-import Visor from '../components/cybertron/Visor';
+import CampaignStrip from '../components/cybertron/CampaignStrip';
+import Roster from '../components/cybertron/Roster';
+import { planetOf, rolloutOf, standingOf } from '../components/cybertron/campaign';
 import CybertronBackdrop from '../components/cybertron/world/CybertronBackdrop';
 import GameWorld from '../components/cybertron/game/GameWorld';
 import { WorldMenu } from '../components/universe/shared/menu';
 import { record } from '../components/cybertron/record';
 import { useRecord } from '../components/cybertron/useRecord';
-import AutobotMark from '../components/AutobotMark';
-import DecepticonMark from '../components/DecepticonMark';
 import { Cybertron as Skyline } from '../components/worlds/Backdrops';
 import WorldSwitcher from '../components/worlds/WorldSwitcher';
 import ClipBoard from '../components/worlds/ClipBoard';
@@ -34,14 +34,6 @@ const SIDES = {
   autobot: { city: 'Iacon', motto: 'Till all are one.', leader: 'optimus', theme: 'optimus', call: 'Autobots, roll out' },
   decepticon: { city: 'Kaon', motto: 'Peace through tyranny.', leader: 'megatron', theme: 'megatron', call: 'Decepticons, attack' },
 };
-
-const ROSTER = [
-  { id: 'optimus', name: 'Optimus Prime', side: 'autobot', role: 'Leader of the Autobots', line: 'Freedom is the right of all sentient beings.', color: '#c8102e', trim: '#1f4fa8' },
-  { id: 'bumblebee', name: 'Bumblebee', side: 'autobot', role: 'Scout', line: 'Lost his voice in the war, so he talks in beeps and whirs. Raf understands every one.', color: '#f7c600', trim: '#151515' },
-  { id: 'megatron', name: 'Megatron', side: 'decepticon', role: 'Leader of the Decepticons', line: 'Once a gladiator in Kaon. Peace through tyranny.', color: '#8a8f9c', trim: '#6b2fa0' },
-  { id: 'shockwave', name: 'Shockwave', side: 'decepticon', role: 'Scientist', line: 'One optic, no feelings, only logic. Grew the Predacons from fossils.', color: '#7a2fb8', trim: '#d4af37' },
-  { id: 'soundwave', name: 'Soundwave', side: 'decepticon', role: 'Communications', line: 'Hears everything, says almost nothing. Superior.', color: '#1b2f55', trim: '#4fd8ff' },
-];
 
 // the soundboard: the films' and the cartoon's lines, and the sound
 const BOARD = [
@@ -73,12 +65,19 @@ const SCENES = ['tfTransform', 'tfRollOut', 'tfBumblebee', 'tfBumblebeeWave', 't
 
 // Cybertron: change sides, write in Cybertronian, roll out as anyone on the roster.
 // The side is the record's (components/cybertron/record.js): one for the
-// page and the world, joined from either and kept between visits.
+// page and the world, joined from either and kept between visits. So is what
+// was done in the world: the planet, the war so far, the roster and the vault
+// read it (components/cybertron/campaign.js), and change as a mission ends.
 export default function Cybertron() {
   useDocumentTitle('Cybertron');
   const { rollOut } = useFun();
   const { setScrollTheme } = useTheme();
-  const { side } = useRecord();
+  const rec = useRecord();
+  const { side } = rec;
+  const planet = planetOf(rec);
+  const roll = rolloutOf(rec, side);
+  const hasMatrix = standingOf(rec).matrix;
+  const worldEl = useRef(null);
   const [phase, setPhase] = useState('idle');
   const [mode, setMode] = useState('alt'); // the truck (or the jet), or the robot
   const [busy, setBusy] = useState(false);
@@ -162,6 +161,12 @@ export default function Cybertron() {
     return () => clearInterval(id);
   }, [text]);
 
+  // back up to the world at the top of the page, ready for a click
+  const enterWorld = () => {
+    worldEl.current?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+    worldEl.current?.querySelector('canvas')?.focus({ preventScroll: true });
+  };
+
   // Bumblebee says hi, the only way he can
   const beep = () => {
     audioContext();
@@ -172,14 +177,15 @@ export default function Cybertron() {
     <div className="relative">
       <CybertronBackdrop side={side} />
       {/* the world first: Iacon at war, walked and driven as Optimus */}
-      <div className="cyw-host relative z-10">
+      <div ref={worldEl} className="cyw-host relative z-10">
         {/* (the menu every world has is the page's to mount: universe/shared/afoot.js says why) */}
         <GameWorld side={side} menuFrame={(menu, area) => <WorldMenu menu={menu} title="Cybertron" sub={area} where="cybertron" chip={false} />} />
       </div>
       <section className="shell relative z-10 grid items-center gap-10 pb-16 pt-16 md:pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16" aria-labelledby="cy-title">
         <figure className="cy-planet m-0" data-side={side}>
-          <Planet side={side} className="cy-planet-canvas" />
+          <Planet side={side} state={planet} className="cy-planet-canvas" />
           <Insignia side={side} phase={phase} className="cy-planet-mark" />
+          <figcaption className="cy-planet-cap">{planet.caption}</figcaption>
         </figure>
         <div className="cy-hero-copy">
           <p className="eyebrow">Cybertron · {s.city}</p>
@@ -205,6 +211,8 @@ export default function Cybertron() {
         </div>
       </section>
 
+      <CampaignStrip rec={rec} onEnter={enterWorld} onJoin={transform} joining={phase !== 'idle'} />
+
       <section id="roll-out" className="shell relative z-10 scroll-mt-24 py-14 md:py-20" aria-labelledby="rollout-title">
         <p className="eyebrow">In 3D · WebGL</p>
         <h2 id="rollout-title" className="title mt-3">
@@ -215,6 +223,12 @@ export default function Cybertron() {
             ? 'From Jasper, Nevada to Mission City to the streets of Kaon, as Optimus or Bumblebee. Drive fast as a vehicle, stand up and fight as a robot, and pick the right form before the road picks it for you.'
             : 'From Jasper, Nevada to Mission City to the gates of Iacon, as Knock Out or Breakdown. Run down the Autobots on the road, stand up and fight them in the street, and take their capital.'}
         </p>
+        {roll.played && (
+          <p className="mt-3 text-sm text-muted">
+            Your best: {roll.best.toLocaleString('en-GB')}
+            {roll.level && ` on ${roll.level}`}, as far as {roll.stage}.
+          </p>
+        )}
         <div className="mt-8">
           <RollOut side={side} />
         </div>
@@ -263,7 +277,7 @@ export default function Cybertron() {
               )}
             </div>
             <p className="mt-4 min-h-[1.5em] text-sm text-muted" role="status">
-              {matrix && mode === 'robot' ? 'The Matrix of Leadership: light our darkest hour.' : firing ? 'Fusion cannon: fired.' : ''}
+              {matrix && mode === 'robot' ? (hasMatrix ? 'The Matrix of Leadership, taken back from Shockwave in the Hall of Records: light our darkest hour.' : 'The Matrix of Leadership: light our darkest hour.') : firing ? 'Fusion cannon: fired.' : ''}
             </p>
             {side === 'autobot' && (
               <p className="mt-2 text-xs text-muted">
@@ -326,30 +340,8 @@ export default function Cybertron() {
         <h2 id="roster-title" className="title">
           The roster
         </h2>
-        <p className="lead mt-4 max-w-[54ch]">Each of them is a color scheme for this site. Roll out as one, and everything changes to match.</p>
-        <ul className="cy-roster mt-8">
-          {ROSTER.map((bot) => (
-            <li key={bot.id} className="cy-member card" style={{ '--bot': bot.color, '--trim': bot.trim }}>
-              <span className="cy-member-mark" aria-hidden="true">
-                {bot.side === 'autobot' ? <AutobotMark /> : <DecepticonMark />}
-              </span>
-              <h3 className="stretch-semi mt-4 text-lg font-semibold text-ink">{bot.name}</h3>
-              <p className="text-sm text-muted">{bot.role}</p>
-              {bot.id === 'soundwave' ? <Visor className="cy-visor mt-4" /> : <p className="mt-3 text-sm leading-relaxed text-body">{bot.line}</p>}
-              {bot.id === 'soundwave' && <p className="mt-3 text-sm leading-relaxed text-body">{bot.line} His visor shows whatever this site is playing.</p>}
-              <div className="mt-auto flex flex-wrap gap-2 pt-5">
-                <button type="button" className="btn btn-ghost btn-sm" onClick={() => rollOut(bot.id)} aria-label={`Roll out as ${bot.name}`}>
-                  Roll out
-                </button>
-                {bot.id === 'bumblebee' && (
-                  <button type="button" className="btn btn-ghost btn-sm" onClick={beep}>
-                    Say hi
-                  </button>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
+        <p className="lead mt-4 max-w-[54ch]">Each of them is a colour scheme for this site. Roll out as one, and everything changes to match. The rest are in the world, waiting to be met.</p>
+        <Roster rec={rec} onRollOut={rollOut} onBeep={beep} />
       </section>
 
       <section className="shell relative z-10 pb-16 pt-8 md:pb-20" aria-labelledby="board-title">

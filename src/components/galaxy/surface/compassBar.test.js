@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PIN, farOf, metres, parts, say, wayMark } from './compassBar';
+import { PIN, RANK, crowded, farOf, metres, parts, say, wayMark, widthOf } from './compassBar';
 
 // (an element as far as the bar's writing knows one: its words, counted as they are written)
 const el = () => {
@@ -76,3 +76,35 @@ describe('the compass bar’s writing', () => {
     expect(PIN).toBeLessThanOrEqual(0.64);
   });
 });
+
+describe('marks on near bearings', () => {
+  const m = (x, label, far, rank = RANK.place) => ({ x, w: widthOf(label, '315 m'), rank, far, label });
+  const gives = (list) => crowded(list).filter((q) => q.gives).map((q) => q.label);
+
+  it('the nearer place keeps its words, the further gives way; apart, both are written', () => {
+    // (Jedha: three names in one smear)
+    expect(gives([m(0, 'The fallen guardians', 420), m(18, 'The Temple of the Kyber', 300), m(-30, 'Saw Gerrera’s camp', 610)])).toEqual(['The fallen guardians', 'Saw Gerrera’s camp']);
+    expect(gives([m(-120, 'The Temple of the Kyber', 300), m(120, 'Saw Gerrera’s camp', 610)])).toEqual([]);
+  });
+
+  it('what you are on keeps its words over anything, then the ship; a compass point gives way to them all', () => {
+    expect(gives([m(0, 'Mos Eisley', 40), m(6, '◆', 900, RANK.quest)])).toEqual(['Mos Eisley']);
+    expect(gives([m(0, 'Mos Eisley', 40), m(10, 'Ship', 900, RANK.ship)])).toEqual(['Mos Eisley']);
+    expect(gives([m(4, 'N', 1000, RANK.point), m(0, 'Ship', 60, RANK.ship)])).toEqual(['N']);
+  });
+
+  it('one that gave way hides nothing: the next is judged against what is written', () => {
+    // (B gives way to A; C is clear of A, and only B, which is not written, is near it)
+    const a = m(0, 'Aaaaaaaaaa', 10);
+    const b = m(70, 'Bbbbbbbbbb', 20);
+    const c = m(140, 'Cccccccccc', 30);
+    expect(gives([a, b, c])).toEqual(['Bbbbbbbbbb']);
+  });
+
+  it('judges only the marks it is given the count of (a pool, reused frame to frame)', () => {
+    const pool = [m(0, 'Aaaa', 10), m(5, 'Bbbb', 20), m(6, 'stale', 1)];
+    crowded(pool, 2);
+    expect(pool.map((q) => Boolean(q.gives))).toEqual([false, true, false]);
+  });
+});
+

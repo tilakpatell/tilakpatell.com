@@ -380,7 +380,7 @@ describe('the scene’s landings in the scene', () => {
     expect(start).toMatch(/\(gen\?\.giant \? 'giant' : null\)/);
     expect(start).toMatch(/surface: planetOf\[e\.id\]\?\.surface \?\? gen\?\.surface \?\? null,/);
     const crashing = between('\n  const crashing = (dt) => {', '\n  };\n');
-    expect(crashing).toMatch(/crashFx\.hit\(\{ point: c\.point, normal: c\.normal, body: c\.surface \?\? null, radius: c\.radius, sun: c\.sun, colour: c\.colour, gas: c\.kind === 'giant' \}\);/);
+    expect(crashing).toMatch(/crashFx\.hit\(\{ point: hitAt, normal: c\.normal, body: c\.surface \?\? null, radius: c\.radius, sun: c\.sun, colour: c\.colour, gas: c\.kind === 'giant' \}\);/);
     expect(crashing).toMatch(/SOLIDS\.find\(\(o\) => o\.id === c\.id\) \?\? \(c\.gen \? landing\.ball\(c\.id\) : null\) \?\? c\.solid \?\? \{ at: SUN\.at, r: SUN\.r \}/);
     expect(crashing).toMatch(/const edge = c\.sun \? hotEdge\(solid\.r\) : solid\.r;/);
     expect(crashing).toMatch(/const r = c\.gen \? Math\.max\(edge \+ 12, airTop\(solid\) \+ ENTRY\.clear\) : edge \+ 12;/);
@@ -413,7 +413,20 @@ describe('the scene’s landings in the scene', () => {
     const start = between('\n  const startCrash = (e) => {', '\n  };\n');
     expect(start).toMatch(/drawn: state\.model \? state\.model\.group\.position\.clone\(\) : from\.clone\(\),/);
     const crashing = between('\n  const crashing = (dt) => {', '\n  };\n');
-    expect(crashing).toMatch(/m\.group\.position\.lerpVectors\(c\.drawn \?\? c\.from, c\.from, 1 - \(1 - k\) \* \(1 - k\)\)\.addScaledVector\(c\.into, depth\);/);
+    expect(crashing).toMatch(/m\.group\.position\.lerpVectors\(c\.drawn \?\? c\.from, c\.from, 1 - \(1 - k\) \* \(1 - k\)\)\.addScaledVector\(c\.into, depth\)\.add\(crashMoved\(c\)\);/);
+  });
+
+  // (a generated body goes on round its star while a crash plays: the ship going in, the impact and
+  // the camera watching go with it, or the planet slid out of the frame and the fire hung in space)
+  it('keeps a crash on the body it hit as the body goes round', () => {
+    const start = between('\n  const startCrash = (e) => {', '\n  };\n');
+    expect(start).toMatch(/if \(surf\) state\.crash\.spot = surf\.worldToLocal\(map\.localToWorld\(state\.crash\.point\.clone\(\)\)\);/);
+    expect(scene).toMatch(/return map\.worldToLocal\(c\.surface\.localToWorld\(crashShift\.copy\(c\.spot\)\)\)\.sub\(c\.point\);/);
+    const crashing = between('\n  const crashing = (dt) => {', '\n  };\n');
+    expect(crashing).toMatch(/const hitAt = crashMoved\(c\)\.clone\(\)\.add\(c\.point\);/);
+    const view = between('\n  const crashView = () => {', '\n  };\n');
+    expect(view).toMatch(/const at = crashAt\.copy\(crashMoved\(c\)\)\.add\(c\.point\);/);
+    expect(scene).toMatch(/return state\.crash\.swallow \|\| state\.crash\.shot \? viewOfPose\(crashPose\(\)\) : crashView\(\);/);
   });
 
   it('carries the ship with the body it comes back beside from then, not by the whole crash at once', () => {

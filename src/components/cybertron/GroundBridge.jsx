@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { audioContext } from '../../lib/audio';
 import { prefersReducedMotion, useMediaQuery } from '../../lib/hooks';
 import { useAchievements } from '../Achievements';
+import { record } from './record';
 import Vehicle from './Vehicle';
 import { capturePointer } from '../../lib/pointer';
 import '../../styles/lazy/cybertron.css';
@@ -148,7 +149,10 @@ function Bridge({ side }) {
     const perfect = !lost && g.home === FRIENDS && g.out === FOES;
     setResult({ lost, perfect, home: g.home, out: g.out });
     setPhase('done');
-    if (perfect) unlock(cfg.achievement);
+    if (perfect) {
+      unlock(cfg.achievement);
+      record.refresh(); // (Cybertron's record counts its achievements: ./record.js)
+    }
     sfx().then((s) => (lost ? s.alarm() : perfect ? s.victory() : s.oneUp()));
   };
 
