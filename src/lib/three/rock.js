@@ -12,8 +12,10 @@
 // their edges catching the light) and a grit over everything, so a rock
 // the ship flies past reads as broken stone, not a blotched lump.
 //
-// rockMaterial({ tier, scale }) → a MeshStandardMaterial in two tones (the
-//   instance's colour and its pits')
+// rockMaterial({ tier, scale, stone }) → a MeshStandardMaterial in two tones (the
+//   instance's colour and its pits'); `stone`: for stone.js's rocks, flown up to and mined: its
+//   layers and the ledges between them, rifts across them, its hollows darker and its grain
+//   stronger, each sized to read where a pilot parks, ten to thirty units off (ROCK_STONE)
 //   (`scale`: how many pits across a rock a unit wide, times four)
 // ROCK_RELIEF: { value: 1 }, every rock's relief at once (the pace's step 3
 //   sets it to 0: the pits go flat, no shader is made again)
@@ -116,7 +118,13 @@ const VERT = /* glsl */ `
 vRockObj = position;
 vRockSize = length(mat3(modelMatrix) * vec3(1.0, 0.0, 0.0));
 #ifdef USE_INSTANCING
+#ifdef ROCK_STONE
+// (wrapped small: a field's rocks sit hundreds of units off their mesh's anchor, and the noise's hash
+// loses its float precision that far out, every pit and crack going flat)
+vRockObj += mod(instanceMatrix[3].xyz * 0.37, 61.0);
+#else
 vRockObj += instanceMatrix[3].xyz * 0.37;
+#endif
 vRockSize = length(mat3(modelMatrix) * mat3(instanceMatrix) * vec3(1.0, 0.0, 0.0));
 #endif`;
 
@@ -132,11 +140,11 @@ float rockPits(vec3 p) {
 
 export const ROCK_RELIEF = { value: 1 };
 
-export function rockMaterial({ tier = 'high', scale = 1 } = {}) {
-  return rockHook(new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0.05, flatShading: true, envMapIntensity: 0.4 }), { tier, scale });
+export function rockMaterial({ tier = 'high', scale = 1, stone = false } = {}) {
+  return rockHook(new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0.05, flatShading: true, envMapIntensity: 0.4 }), { tier, scale, stone });
 }
 
-export function rockHook(mat, { tier = 'high', scale = 1 } = {}) {
+export function rockHook(mat, { tier = 'high', scale = 1, stone = false } = {}) {
   if (tier === 'low') return mat;
   // (the pits shade it: its faces needn't be flat to read as rock)
   mat.flatShading = false;
@@ -148,9 +156,9 @@ export function rockHook(mat, { tier = 'high', scale = 1 } = {}) {
     prev?.call(mat, shader, renderer);
     Object.assign(shader.uniforms, u);
     // (where it's drawn from, whatever an earlier hook made of begin_vertex)
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>${VERT_PARS}`).replace('#include <project_vertex>', `${VERT}\n#include <project_vertex>`);
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>${stone ? '\n#define ROCK_STONE' : ''}${VERT_PARS}`).replace('#include <project_vertex>', `${VERT}\n#include <project_vertex>`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>${FRAG_PARS}`)
+      .replace('#include <common>', `#include <common>${stone ? '\n#define ROCK_STONE' : ''}${FRAG_PARS}`)
       // the pits: darker, as far as they're fine enough on the screen to
       // show (none where one's under a pixel)
       .replace(
@@ -173,7 +181,40 @@ export function rockHook(mat, { tier = 'high', scale = 1 } = {}) {
         float rockPatch = rockFine > 0.0 ? smoothstep(0.15, 0.55, noise(vRockObj * uRockScale * 1.3 + 71.0)) : 0.0;
         float rockCrack = (1.0 - smoothstep(0.0, rockLine, abs(rockN1))) * (0.06 / rockLine) * rockPatch * rockFine;
         float rockGrit = rockGrain > 0.0 ? noise(vRockObj * uRockScale * 8.3 + 47.0) * rockGrain : 0.0;
-        diffuseColor.rgb *= (1.0 - 0.3 * rockCrack) * (1.0 + 0.08 * rockN1 * rockFine) * (1.0 + 0.16 * rockGrit);`,
+        diffuseColor.rgb *= (1.0 - 0.3 * rockCrack) * (1.0 + 0.08 * rockN1 * rockFine) * (1.0 + 0.16 * rockGrit);
+        float rockLedge = 0.0;
+        float rockRift = 0.0;
+        #ifdef ROCK_STONE
+        {
+          // stone to be flown up to (stone.js's): its layers, the ledges between them, rifts across them,
+          // its hollows darker and its grain stronger, each sized to read from ten to thirty units off.
+          // Its colour, not its relief: the pace's step 3 flattens the light on the pits (uRockRelief),
+          // not what the stone is, and the colour costs the same either way
+          float stoneShow = smoothstep(0.6, 0.2, rockPx);
+          float stoneGrain = smoothstep(0.6, 0.2, rockPx * 8.3);
+          float grit = noise(vRockObj * uRockScale * 8.3 + 47.0) * stoneGrain;
+          vec3 q = vRockObj + 0.3 * vec3(noise(vRockObj * 1.7 + 5.0), noise(vRockObj * 1.7 + 19.0), noise(vRockObj * 1.7 + 37.0));
+          float layer = dot(q, normalize(vec3(0.25, 1.0, 0.15))) * 9.0;
+          float band = fract(layer);
+          float tone = noise(vec3(floor(layer) * 3.1, 7.0, 1.0));
+          // (a ledge: a dark line where one layer sits on the next, a pixel wide at least, and the lip
+          // over it, the edge of the layer above, catching what light there is)
+          float lw = max(0.1, fwidth(layer) * 1.5);
+          // (each ledge its own: some sharp, some worn nearly away, so they read as layers, not a map's contours)
+          float worn = 0.25 + 0.75 * (noise(vec3(floor(layer) * 5.7, 3.0, 11.0)) * 0.5 + 0.5) * smoothstep(-0.3, 0.3, noise(q * 3.0 + 29.0));
+          rockLedge = (1.0 - smoothstep(0.0, lw * (1.0 + worn), band)) * stoneShow * worn;
+          float lip = smoothstep(lw, lw * 1.6, band) * (1.0 - smoothstep(lw * 1.6, lw * 3.2, band)) * stoneShow;
+          float rn = noise(vRockObj * 2.2 + 61.0);
+          float rw = max(0.04, fwidth(rn) * 1.5);
+          float rpatch = smoothstep(0.0, 0.35, noise(vRockObj * 0.9 + 83.0));
+          rockRift = (1.0 - smoothstep(0.0, rw, abs(rn))) * rpatch * stoneShow;
+          diffuseColor.rgb *= (0.72 + 0.56 * tone) * (1.0 - 0.7 * rockLedge) * (1.0 + 0.3 * lip) * (1.0 - 0.75 * rockRift);
+          diffuseColor.rgb *= 1.0 - 0.45 * rockPit * stoneShow; // (the hollows darker)
+          diffuseColor.rgb *= 1.0 + 0.45 * grit; // (its grain)
+          rockLedge *= uRockRelief; // (the bump's share: flat from the pace's step 3, as the pits' is)
+          rockRift *= uRockRelief;
+        }
+        #endif`,
       )
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = min(1.0, roughnessFactor + 0.05 * rockPit + 0.04 * rockCrack);')
       // the light catching the pits' edges: a bump from the noise's slope
@@ -183,6 +224,10 @@ export function rockHook(mat, { tier = 'high', scale = 1 } = {}) {
         {
           // (each scale's height by its size, so its slope is the same at any)
           float h = (rockH * 0.6 * rockShow + (rockN1 * 0.22 * rockFine - rockCrack * 0.3) / 3.1 + rockGrit * 0.14 / 8.3) * vRockSize / uRockScale;
+          #ifdef ROCK_STONE
+          // (its ledges a step down, its rifts cut in, its grain rougher: the light catches each)
+          h += (-rockLedge * 0.02 - rockRift * 0.03 + rockGrit * 0.008) * vRockSize;
+          #endif
           vec3 sx = dFdx(-vViewPosition);
           vec3 sy = dFdy(-vViewPosition);
           vec3 r1 = cross(sy, normal);
@@ -193,6 +238,6 @@ export function rockHook(mat, { tier = 'high', scale = 1 } = {}) {
         }`,
       );
   };
-  mat.customProgramCacheKey = () => `rock${prevKey ? `-${prevKey.call(mat)}` : ''}`;
+  mat.customProgramCacheKey = () => `rock${stone ? '-stone' : ''}${prevKey ? `-${prevKey.call(mat)}` : ''}`;
   return mat;
 }
