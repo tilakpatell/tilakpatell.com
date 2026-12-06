@@ -39,7 +39,14 @@ Roll out and Portal panic need the graphics chip; with hardware acceleration off
 
 ## Cybertron’s world
 
-`/cybertron` opens on a world to walk, drive and fight in (`src/components/cybertron/game/`; [the design](../superpowers/specs/2026-10-05-cybertron-world-design.md)). `rules.js` and `sim.js` are tested, with a test that plays every mission through; `areas/` are Iacon, the base and Jasper as data. `scene.js` draws them, `bots.js` poses the robots with `src/lib/three/rig.js` (or `autorig.js` where a model came without a skeleton), `chunks.js` is the transformation and `GameWorld.jsx` drives it. The models are Sketchfab uploads listed in `catalog.js`, brought in by `scripts/sketchfab-cybertron.mjs`.
+`/cybertron` opens on a world to walk, drive and fight in (`src/components/cybertron/game/`; [the design](../superpowers/specs/2026-10-05-cybertron-world-design.md)), with the classic page under it (`src/pages/Cybertron.jsx`). A bullet a part, each changed by the session that changes the part ([the audit of 2026-12-06](../research/2026-12-06-cybertron-audit.md) says how it is looked at in a browser). Dev hook: `window.__CY__` (`sim`, `api`, `ctl`, `go(area)`). Saves: `tp-cybertron-world`.
+
+- **The game.** `rules.js` and `sim.js` are tested, with a test that plays every mission through; `areas/` are Iacon, the base, Jasper and Kaon as data. `GameWorld.jsx` drives it: the keys, a pad, tablet touch controls, the HUD and the crossing of a bridge.
+- **The places.** `stage/` draws each area (`stage/common.js` is what they share: the plating, the towers, the lamps); `effects.js` is what a shot and a blast look like.
+- **The cast.** `bots.js` poses the robots with `src/lib/three/rig.js` (or `autorig.js` where a model came without a skeleton); `chunks.js` is the transformation. The models are Sketchfab uploads listed in `catalog.js`, brought in by `scripts/sketchfab-cybertron.mjs`.
+- **The scene.** `scene.js` makes the renderer, loads an area, and draws the frame through the universe map’s post (`look.js`).
+- **The page.** `src/pages/Cybertron.jsx` and the files straight under `src/components/cybertron/`: the planet at war (`Planet.jsx`, `skin.js`, `war.js`), the side to join, the transformation, the ground bridge, the Iacon relics, with the backdrop in `world/`.
+- **Roll out.** `rollout/`, the page’s game, its rules in a tested `rules.js`.
 
 ## Albuquerque’s town
 

@@ -48,8 +48,15 @@ What has landed here is recorded in [`landed/worlds.md`](landed/worlds.md), an e
 
 ### Cybertron
 
-- Prime’s Optimus stands with his upper arms out: a per-model `stand` pose in `catalog.js`.
-- Iacon could take more detail: pipes between the towers, a few huge rings, the deck’s trenches.
+Audited on 2026-12-06 (`docs/research/2026-12-06-cybertron-audit.md`: what was found, how it is looked at in a browser, who owns which file) and cut into six lanes, a session each; a lane takes its bullet out when its pull request merges.
+
+- **The places** (`claude/cybertron-stage`): the speckled static on the plating of every area; Kaon’s ground almost black; Iacon bare at eye height (pipes between the towers, a few huge rings, the deck’s trenches); the base’s flat walls; Jasper.
+- **The cast** (`claude/cybertron-cast`): Megatron’s arm held up in Kaon; Prime’s Optimus with his upper arms out (a per-model `stand` pose in `catalog.js`); every model’s stand, walk, fire, fall and change looked at.
+- **The game** (`claude/cybertron-play`): every mission played on both sides and mended; the HUD from the kit (a map, health and energon named and counted, numbers through refs, nothing allocated in the frame).
+- **Performance** (`claude/cybertron-perf`): 93 materials and 154 textures (about 495 MB decoded) in Iacon at High; 15 shaders compiled in a frame after the world shows; `WORLD_MB` from a measured load.
+- **The page and the world as one** (`claude/cybertron-page`): one side for the page and the world; a tested store over what the world keeps, read live by the page; the page’s scenes drawn only in sight.
+- **Roll out** (`claude/cybertron-rollout`): played on both sides and every level, and mended.
+- **Onto the runtime**, after the six: the engine floor’s FL2 for Cybertron (`docs/superpowers/HANDOFF-engine-floor.md`), which rewrites `scene.js` and the loop.
 
 ### C-137, the multiverse and the sector
 
