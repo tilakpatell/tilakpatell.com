@@ -1,6 +1,6 @@
 /* global window */
 // A figure's clips at four moments each, a row a clip, for judging how a
-// Meshy figure moves (scripts/meshy-invincible.mjs's anims), through the dev
+// Meshy figure moves, through the dev
 // server (npx vite --port 5188) and scripts/preview/clip-shot.html.
 //
 //   node scripts/clip-shot.mjs <file.glb> <out.png> [clip,clip…] [--pack <clips.glb>] [--cell 240x320] [--still]
