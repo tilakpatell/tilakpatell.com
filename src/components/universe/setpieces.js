@@ -30,7 +30,8 @@
 // - A comet: a bright head in a glowing coma, a straight blue ion tail and a
 //   broader, curving dust tail, both streaming away from the sun, crossing
 //   the sky well away from you; or, handed a pass (events/sweeps.js's
-//   cometPass), on that, close.
+//   cometPass), on that, close. From mid up a dark rock tumbles in its head
+//   (Meshy's comet, meshyProps.js, asked for at the first comet).
 // - A solar flare: the nearest star swells and blazes over a few seconds,
 //   loops of plasma rising off it, then a coronal mass ejection, a cone of
 //   glowing filaments, runs out from it at you (cme.js), and through you (the
@@ -53,7 +54,9 @@
 // Everything is in `parent`'s space (the map's).
 
 import * as THREE from 'three';
+import { device } from '../../lib/device';
 import { createFleet } from './glbFleet';
+import { upgrade } from './meshyProps';
 import { flareMap, glowMap } from '../../lib/three/glowMaps';
 import { boltGeometry, boltMaterials } from '../../lib/three/bolts';
 import { SOLIDS, forward } from './ship';
@@ -188,7 +191,7 @@ function tail(color, width, length) {
 // hulls: galaxy/hulls.js's (the galaxy's hulls design): with it a shot meets the
 // capital on the game's shapes, and `shapes` is its hull and pose for the
 // ship to be kept out of (galaxy/scene.js); without, its chain of spheres
-export function createSetPieces(parent, { small = false, fleet = createFleet(), solids = () => SOLIDS, hulls = null, engines = null } = {}) {
+export function createSetPieces(parent, { small = false, fleet = createFleet(), solids = () => SOLIDS, hulls = null, engines = null, tier = device().tier } = {}) {
   const made = [];
   const keep = (x) => (made.push(x), x);
   // (lib/three/glowMaps: light worked out and kept as floats, not painted on a small canvas,
@@ -321,6 +324,12 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
   const dust = tail([1.6, 1.25, 0.8], 4.2, small ? 50 : 65);
   for (const t of [ion, dust]) made.push(t.geometry, t.material);
   comet.add(ion, dust, coma, head);
+  // (its nucleus, a dark rock tumbling in its glow: Meshy's comet, from mid up once it comes, asked for at
+  // the first comet; none on low, the glow alone as it was)
+  const nucleus = new THREE.Mesh(new THREE.IcosahedronGeometry(0.6, 1), new THREE.MeshStandardMaterial({ color: '#4a4640', roughness: 0.95 }));
+  nucleus.visible = false;
+  comet.add(nucleus);
+  const rock = { asked: false, real: false };
   comet.visible = false;
   parent.add(comet);
   const flight = { age: 0, life: 0, from: new THREE.Vector3(), vel: new THREE.Vector3(), n: 0 };
@@ -505,6 +514,10 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
       }
       flight.age = 0;
       flight.life = pass?.life ?? 28;
+      if (!rock.asked) {
+        rock.asked = true;
+        upgrade(nucleus, 'comet', { tier, free: true }).then((ok) => (rock.real = ok));
+      }
       comet.visible = true;
       const n = (flight.n += 1);
       const mine = () => comet.visible && flight.n === n;
@@ -702,6 +715,13 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
         coma.scale.setScalar(9);
         head.material.opacity = fade;
         coma.material.opacity = fade * 0.8;
+        nucleus.visible = rock.real;
+        if (rock.real) {
+          nucleus.position.copy(tmp);
+          nucleus.scale.setScalar(Math.max(1e-3, fade));
+          nucleus.rotation.x += dt * 0.07;
+          nucleus.rotation.y += dt * 0.2;
+        }
         // the tails stream away from the sun (the origin); the dust tail lags,
         // curving back along the comet's path
         const away = tmp.clone().normalize();
@@ -728,6 +748,9 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
       chopper?.dispose();
       ejection.dispose();
       for (const x of made) x.dispose();
+      nucleus.userData.propGone = true; // (a model still coming isn't put on it)
+      nucleus.geometry.dispose();
+      nucleus.material.dispose();
     },
   };
 }

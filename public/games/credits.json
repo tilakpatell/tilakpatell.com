@@ -5577,6 +5577,56 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
   },
+  "meshy/universe/purrgil": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2521f-364e-739b-8d39-eb2cb9bae540",
+    "file": "public/models/universe/props/purrgil.glb",
+    "name": "A purrgil, the space whales that cross the universe map in a Star Wars crew’s migrations and pass as its leviathans, generated for this site with Meshy AI from a description written for the site (scripts/meshy-creatures.mjs); untextured, painted in code",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/ray": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2521d-faaf-74bb-95fc-693c5c0098a8",
+    "file": "public/models/universe/props/ray.glb",
+    "name": "A rime ray, the manta-like creatures of the universe map’s icy regions, generated for this site with Meshy AI from a description written for the site (scripts/meshy-creatures.mjs); untextured, painted in code",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/grazer": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2521f-f5fd-71fa-b6e8-52db6dd8cd35",
+    "file": "public/models/universe/props/grazer.glb",
+    "name": "A stone grazer, the armoured creatures that graze among the universe map’s graveyards and forges, generated for this site with Meshy AI from a description written for the site (scripts/meshy-creatures.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/jelly": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2521d-f0ef-73e2-9937-564d35a62436",
+    "file": "public/models/universe/props/jelly.glb",
+    "name": "A lantern jelly, the drifting glowing creatures of the universe map’s blooms, generated for this site with Meshy AI from a description written for the site (scripts/meshy-creatures.mjs); untextured, painted in code",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/skitter": {
+    "source": "https://www.meshy.ai",
+    "id": "01a2521e-0f32-766c-99df-8c0ade5c4a51",
+    "file": "public/models/universe/props/skitter.glb",
+    "name": "An ember skitter, the small winged creatures of the universe map’s nebula swarms, generated for this site with Meshy AI from a description written for the site (scripts/meshy-creatures.mjs); untextured, painted in code",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
   "meshy/flight/arch": {
     "source": "https://www.meshy.ai",
     "id": "01a24a20-cbaf-742a-9e71-7cc312981cbc",
