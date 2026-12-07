@@ -178,10 +178,26 @@
 /* (the cross: a phone's way back, below) */
 :where(.hud-pause-close):not(hud-none) { display: none; }
 
+/* its motion: the scrim comes up, the panel rises into place with it and the
+   tabs after it, one by one (PauseMenu.jsx's --i); a new tab's body fades up
+   in its place (PauseMenu.jsx); a button gives a little as it's pressed.
+   Nothing moves once it's there. */
 @media (prefers-reduced-motion: no-preference) {
   :where(.hud-pause):not(hud-none) { animation: hud-pause-in var(--t-base, 0.22s) ease-out; }
+  :where(.hud-pause-panel):not(hud-none) { animation: hud-pause-rise 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  :where(.hud-pause-tab):not(hud-none) {
+    animation: hud-pause-tab-in 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(60ms + var(--i, 0) * 28ms);
+    transition: color var(--t-fast, 0.15s) ease, background-color var(--t-fast, 0.15s) ease;
+  }
+  :where(.hud-pause-chip):not(hud-none) { transition: opacity var(--t-fast, 0.15s) ease, border-color var(--t-fast, 0.15s) ease, scale 0.12s ease; }
+  :where(.hud-pause-resume, .hud-pause-close):not(hud-none) { transition: scale 0.12s ease, filter var(--t-fast, 0.15s) ease; }
+  :where(.hud-pause-chip, .hud-pause-resume, .hud-pause-close):not(hud-none):active { scale: 0.97; }
+  :where(.hud-pause-resume):not(hud-none):hover { filter: brightness(1.08); }
 }
 @keyframes hud-pause-in { from { opacity: 0; } }
+@keyframes hud-pause-rise { from { opacity: 0; translate: 0 10px; scale: 0.99; } }
+@keyframes hud-pause-tab-in { from { opacity: 0; translate: 0 6px; } }
 
 /* a phone: the panel fills the screen. Its tabs are a bar along the bottom,
    every one of them on it (an icon over its word: a row that scrolled
