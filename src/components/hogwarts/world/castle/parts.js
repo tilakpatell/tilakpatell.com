@@ -978,7 +978,9 @@ export function glasshouse(ctx, s) {
       if (!ctx.far) m.beam('iron', P(u, (side * w) / 2, eave), P(u, 0, ridge), 0.1);
     }
   }
-  m.box('iron', { at: P(0, 0, ridge - 0.08), size: [len + 0.2, 0.16, 0.18], turn });
+  // (far off the roof’s ribs are lost in its glass, and so the open one’s ridge goes too: seen through its open
+  // end, it hung in the air over nothing, a black square in the sky over the greenhouse)
+  if (!ctx.far || !s.open) m.box('iron', { at: P(0, 0, ridge - 0.08), size: [len + 0.2, 0.16, 0.18], turn });
 }
 
 export function fountain(ctx, s) {

@@ -379,7 +379,10 @@ export default function MapBackdrop({ spot = null, zoom = null, hover = null, mo
   // the opening: on the map, then let the page in
   useEffect(() => {
     if (!opening) return undefined;
+    // (once: each way of skipping listens for itself, and a key after a click, the timer after either,
+    // or the timer begun again as the map came up, ended the opening a second time)
     const end = () => {
+      if (landed.current) return;
       landed.current = true;
       api.current?.flight?.(null);
       opened();

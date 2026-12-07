@@ -35,6 +35,14 @@ describe('the camera behind you', () => {
     expect(v.pos[2]).toBeLessThan(1);
   });
 
+  it('stops just short of a wall between its steps, not a whole step short', () => {
+    // (the edge 2.6 m back, kept a quarter metre from: the line clear to 2.35 m of its 4)
+    const v = behindOf(eye, f, u, { ...flat, bounds: { x0: -3, x1: 3, z0: -3, z1: 2.6 } });
+    const off = Math.hypot(BEHIND.foot.back, BEHIND.foot.up);
+    expect(v.room).toBeCloseTo((off * 2.35) / BEHIND.foot.back, 1);
+    expect(v.pos[2]).toBeLessThanOrEqual(2.35);
+  });
+
   it('never goes under the ground: looking up a slope, it comes in over it', () => {
     // looking up steeply, the line back goes down toward the floor
     const up = [0, Math.sin(1), -Math.cos(1)];

@@ -28,7 +28,8 @@ import { CASTLE_FLOOR, placeById } from '../../rules/places';
 import { seeded } from '../../../../lib/seeded';
 
 const MATS = ['ashlar', 'dressed', 'rubble', 'slate', 'lead', 'glass', 'timber', 'iron', 'pane'];
-const MODELLED = new Set(['glasshouse', 'boathouse']);
+// the parts that stand as models (world/placed.js), each with its model’s name
+const MODELLED = new Map([['glasshouse', 'greenhouse'], ['boathouse', 'boathouse']]);
 const PERIOD = 4.2; // s a swing there and back: a pendulum about four metres long
 const SWING = 0.16; // radians each way
 const FINE = 175; // m from the castle’s middle within which its fine work is drawn
@@ -148,7 +149,9 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
   group.add(pendulum);
 
   // the far castle, its windows on the near castle’s night
-  const far = createFarCastle({ house, ground, night: materials.uniforms.uNight });
+  // (its greenhouses and boathouse each a mesh of their own, put away by the grounds while the model stands
+  // there: built into the one mesh they stood inside the models wherever the far castle was drawn)
+  const far = createFarCastle({ house, ground, night: materials.uniforms.uNight, apart: [...MODELLED.keys()] });
   far.mesh.castShadow = false;
   far.mesh.receiveShadow = false;
   const farTriangles = far.mesh.geometry.attributes.position.count / 3;
@@ -175,7 +178,7 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
   // the castle the lake mirrors: the far castle’s one draw, always (grounds.js puts it on the mirror’s
   // layer alone). The near castle, mirrored, was drawn a second time every frame for a picture the
   // water ripples to pieces.
-  const mirror = new THREE.Mesh(far.mesh.geometry, far.mesh.material);
+  const mirror = new THREE.Mesh(far.full, far.mesh.material);
   mirror.name = 'hogwarts:castle:mirror';
   // and it casts only from near by: the cascades reach sixty metres from the eye, and from the lawn it
   // was drawn into each of them for shadows that fall nowhere in them
@@ -187,6 +190,8 @@ export function createCastle({ house = null, tier = 'high', ground = heightAt } 
   return {
     group: holder,
     far: farHolder,
+    // the far castle’s modelled parts, { model, mesh }: each to be hidden while its model is drawn (grounds.js)
+    farPieces: Object.entries(far.pieces).map(([kind, mesh]) => ({ model: MODELLED.get(kind), mesh })),
     mirror,
     bridge: { group: bridge, frame, from: spec.from, to: spec.to },
     materials,
