@@ -241,7 +241,8 @@ describe('a day in the Tiffin House’s free kitchen', () => {
     }
     job.act('window');
     const t = job.peek().tickets[0];
-    const other = Object.keys(DISHES).find((id) => DISHES[id].station === 'fryer' && !t.items.some((i) => i.id === id));
+    // (a dish from a station none of the ticket's dishes are made at)
+    const other = Object.keys(DISHES).find((id) => ['steamer', 'fryer', 'tawa', 'stove'].includes(DISHES[id].station) && !t.items.some((i) => i.station === DISHES[id].station) && DISHES[id].rank === 0) ?? 'filter_coffee';
     cookOne(job, other);
     job.act('station:plating');
     job.act('plate', t.n);

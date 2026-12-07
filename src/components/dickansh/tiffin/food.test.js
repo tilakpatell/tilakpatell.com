@@ -158,10 +158,19 @@ describe('the close-ups', () => {
   });
 
   it('plates the sides and pulls the coffee', () => {
-    run(ups.plating('idli'), [
-      { base: null, sides: { sambar: 0 }, active: null },
-      { base: 'plate', sides: { sambar: 0.6, coconut_chutney: 0 }, active: 'sambar' },
-      { base: 'leaf', sides: { pappu: 1, rasam: 1.4, appadam: 1 }, active: null },
+    run(ups.plating(), [
+      { plates: [], counter: [], active: null },
+      { plates: [{ base: 'plate', food: { as: 'idli', kind: 'steamer' }, sides: { sambar: 0.6, coconut_chutney: 0 } }], counter: [], active: { plate: 0, side: 'sambar' } },
+      {
+        plates: [
+          { base: 'leaf', food: { as: 'andhra_meals', kind: 'stove' }, sides: { pappu: 1, rasam: 1.4, appadam: 1 } },
+          { base: 'plate', food: { as: 'masala_dosa', kind: 'tawa' }, sides: {} },
+          { base: 'tumbler', food: { as: 'filter_coffee', kind: 'coffee' }, sides: {} },
+        ],
+        counter: [],
+        active: null,
+      },
+      { plates: [{ base: 'leaf', food: null, sides: {} }], counter: [], active: null },
     ]);
     for (const id of DRINKS) {
       run(ups.coffee(id), [
