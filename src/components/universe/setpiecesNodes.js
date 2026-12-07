@@ -19,17 +19,18 @@
 // are setpieces.js’s, copied (setpieces.js reaches GLSL); the capital ship
 // waits for its model and takes it in place, as setpieces.js says.
 //
-// createSetPieces(parent, { small, fleet, solids, engines }) → { destroyer(ship, kind) → { hangar } | null, warm(kind), leave(), cleared(),
+// createSetPieces(parent, { small, fleet, solids, engines, tier }) → { destroyer(ship, kind) → { hangar } | null, warm(kind), leave(), cleared(),
 //   destroyerHere, targets, solids (its hull: capitalRules.js's), hit(from, to, punch) → hit | null, drain() → events (capitalRules.js's),
 //   roadblock(ship, lead) → boolean, chopperHere,
-//   portals(points), comet(ship), flare(star, ship) → { arrives } | null,
+//   portals(points), comet(ship) (from mid up its nucleus Meshy's, as setpieces.js's), flare(star, ship) → { arrives } | null,
 //   rift(ship) → boolean, riftAt, riftInside(ship), closeRift(),
 //   update(dt, t, camera, ship) → busy, dispose() }
 // Everything is in `parent`'s space (the map's).
 
 import * as THREE from 'three';
-import { MeshBasicNodeMaterial, SpriteNodeMaterial } from 'three/webgpu';
+import { MeshBasicNodeMaterial, MeshStandardNodeMaterial, SpriteNodeMaterial } from 'three/webgpu';
 import { abs, attribute, clamp, cross, float, length as lengthOf, max, select, sqrt, uniform, uv, vec3 } from 'three/tsl';
+import { device } from '../../lib/device';
 import { swirl } from '../../lib/three/portalFxNodes';
 import { createFleet } from './glbFleet';
 import { flareMap, glowMap } from '../../lib/three/glowMaps';
@@ -39,6 +40,7 @@ import { RIFT_R, riftSpot } from './nav';
 import { createEjection } from './cmeNodes';
 import { JUMP, LENGTH, arrival, arrivalSpot, createCapital, jumpSmear } from './capitalRules';
 import { pieceCapitalPose } from '../../lib/combat/pose';
+import { upgrade } from './meshyProps';
 import { bracketTexture, createHullScars, scarTexture } from '../../lib/three/fx/hullScars';
 
 export const STAR_DESTROYER = LENGTH.destroyer; // map units long
@@ -133,7 +135,7 @@ function tail(color, width, length) {
 // solids: what's solid where this flies (the map's, as it comes; a star
 // system's, in the galaxy), so a capital ship never drops in inside a planet
 // (`hulls`: the capital ship's hit shapes, as setpieces.js takes them)
-export function createSetPieces(parent, { small = false, fleet = createFleet(), solids = () => SOLIDS, hulls = null, engines = null } = {}) {
+export function createSetPieces(parent, { small = false, fleet = createFleet(), solids = () => SOLIDS, hulls = null, engines = null, tier = device().tier } = {}) {
   const made = [];
   const keep = (x) => (made.push(x), x);
   // (lib/three/glowMaps: light worked out and kept as floats, not painted on a small canvas,
@@ -266,6 +268,11 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
   const dust = tail([1.6, 1.25, 0.8], 4.2, small ? 50 : 65);
   for (const t of [ion, dust]) made.push(t.geometry, t.material);
   comet.add(ion, dust, coma, head);
+  // (its nucleus, as setpieces.js's: Meshy's comet from mid up, asked for at the first comet)
+  const nucleus = new THREE.Mesh(new THREE.IcosahedronGeometry(0.6, 1), new MeshStandardNodeMaterial({ color: '#4a4640', roughness: 0.95 }));
+  nucleus.visible = false;
+  comet.add(nucleus);
+  const rock = { asked: false, real: false };
   comet.visible = false;
   parent.add(comet);
   const flight = { age: 0, life: 0, from: new THREE.Vector3(), vel: new THREE.Vector3() };
@@ -442,6 +449,10 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
       flight.vel.set(-fz * side, -0.1, fx * side).normalize().multiplyScalar(9 + Math.random() * 4);
       flight.age = 0;
       flight.life = 28;
+      if (!rock.asked) {
+        rock.asked = true;
+        upgrade(nucleus, 'comet', { tier, free: true }).then((ok) => (rock.real = ok));
+      }
       comet.visible = true;
     },
 
@@ -629,6 +640,13 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
         coma.scale.setScalar(9);
         head.material.opacity = fade;
         coma.material.opacity = fade * 0.8;
+        nucleus.visible = rock.real;
+        if (rock.real) {
+          nucleus.position.copy(tmp);
+          nucleus.scale.setScalar(Math.max(1e-3, fade));
+          nucleus.rotation.x += dt * 0.07;
+          nucleus.rotation.y += dt * 0.2;
+        }
         // the tails stream away from the sun (the origin); the dust tail lags,
         // curving back along the comet's path
         const away = tmp.clone().normalize();
@@ -655,6 +673,9 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
       chopper?.dispose();
       ejection.dispose();
       for (const x of made) x.dispose();
+      nucleus.userData.propGone = true; // (a model still coming isn't put on it)
+      nucleus.geometry.dispose();
+      nucleus.material.dispose();
     },
   };
 }

@@ -1,14 +1,22 @@
 import * as THREE from 'three';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { sectorAt } from '../../../lib/space/address.js';
+import { clearGLTFCache } from '../../../lib/three/gltfCache';
+import { hot } from '../../../lib/three/canvasTexture';
 import { EVENTS } from '../director';
 import { purrgilBody } from '../leviathans';
+import { clearProps } from '../meshyProps';
+import { regionOf } from '../regionOf';
 import { SIDES } from '../sides';
 import { EVENT } from '../words';
 import { BLOOM, MIGRATION, herdPast } from './herds';
-import { createHerdsPlay } from './playHerds';
+import { JELLY, createHerdsPlay } from './playHerds';
+import { SPECIES, bloomTints, migrantOf } from './species';
+import { TEMPER } from './temper';
 
 // The herds played: a migration's two instanced meshes on a purrgil's merged
-// body, and a bloom's one of glowing domes; nothing shown at rest.
+// body (a species' own model from mid up), and a bloom's one of glowing
+// domes; nothing shown at rest; each taking you as its kind does.
 
 const seeded = (seed = 21) => () => {
   seed = (seed * 16807) % 2147483647;
@@ -16,11 +24,27 @@ const seeded = (seed = 21) => () => {
 };
 const DT = 0.25;
 
-function rig({ at = [2e5, 300, -1e5], heading = 0.7, pitch = 0, small = false, reduced = false } = {}) {
+// a model as the loader gives one: a long box under its scene
+const modelLoader = () => ({
+  loadAsync: vi.fn(async () => {
+    const scene = new THREE.Group();
+    scene.add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 1), new THREE.MeshStandardMaterial()));
+    return { scene };
+  }),
+});
+const settle = async () => {
+  for (let k = 0; k < 10; k++) await new Promise((done) => setTimeout(done, 0));
+};
+afterEach(() => {
+  clearGLTFCache();
+  clearProps();
+});
+
+function rig({ at = [2e5, 300, -1e5], heading = 0.7, pitch = 0, small = false, reduced = false, tier = 'low', loader } = {}) {
   const r = {};
   r.group = new THREE.Group();
   r.ship = { x: at[0], y: at[1], z: at[2], heading, pitch, bank: 0, speed: 0 };
-  r.deps = { group: r.group, small, reduced, emit: vi.fn(), note: vi.fn(), prepare: vi.fn(), solids: () => [] };
+  r.deps = { group: r.group, small, reduced, tier, loader, emit: vi.fn(), note: vi.fn(), prepare: vi.fn(), solids: () => [] };
   r.p = createHerdsPlay(r.deps);
   r.ctx = (o = {}) => ({ side: SIDES.starwars, here: { system: null, holder: null, core: false }, zones: [], life: null, solids: [], force: false, rand: seeded(), budget: { events: 3 }, at: null, ...o });
   r.clock = 0;
@@ -54,14 +78,15 @@ describe('the herds played', () => {
 describe('a migration, played', () => {
   it('is two instanced meshes on a purrgil’s merged body, sharing their matrices, n of them crossing, then none', () => {
     const r = rig();
-    expect(r.p.start('migration', r.ship, r.ctx())).toBe(true);
+    const purrgil = () => r.ctx({ species: 'purrgil' });
+    expect(r.p.start('migration', r.ship, purrgil())).toBe(true);
     const [run] = r.p.running();
     expect(run).toMatchObject({ kind: 'migration', name: EVENT.name.migration, big: true });
     expect(run.id).toMatch(/^migration:\d+$/);
     expect(run.from).toEqual([r.ship.x, r.ship.y, r.ship.z]);
     expect(r.p.busy).toBe(EVENTS.migration.holds);
-    expect(r.deps.note).toHaveBeenCalledWith(EVENT.migration);
-    expect(r.deps.emit).toHaveBeenCalledWith({ type: 'event', id: 'migration' });
+    expect(r.deps.note).toHaveBeenCalledWith(SPECIES.purrgil.note);
+    expect(r.deps.emit).toHaveBeenCalledWith({ type: 'event', id: 'migration', species: 'purrgil' });
     expect(r.group.children).toHaveLength(2);
     const [back, belly] = r.meshes();
     expect(r.meshes()).toHaveLength(2);
@@ -74,6 +99,7 @@ describe('a migration, played', () => {
     expect(belly.instanceMatrix).toBe(back.instanceMatrix);
     expect(r.deps.prepare).toHaveBeenCalledTimes(2);
     const path = r.p.herd();
+    expect(path.species).toBe('purrgil');
     expect(path.n).toBeGreaterThanOrEqual(MIGRATION.n[0]);
     expect(back.count).toBe(path.n);
     expect(belly.count).toBe(path.n);
@@ -93,7 +119,7 @@ describe('a migration, played', () => {
     expect(new THREE.Vector3(0, 0, -1).applyQuaternion(q).angleTo(new THREE.Vector3(...path.along))).toBeLessThan(0.1);
     expect(new THREE.Vector3(0, 1, 0).applyQuaternion(q).angleTo(new THREE.Vector3(...path.up))).toBeLessThan(0.1);
     // (one at a time)
-    expect(r.p.start('migration', r.ship, r.ctx())).toBe(false);
+    expect(r.p.start('migration', r.ship, purrgil())).toBe(false);
     // (once the last of them is past its far end: let go, none shown)
     let t = path.start + 2;
     while (!herdPast(path, t)) t += DT;
@@ -102,9 +128,52 @@ describe('a migration, played', () => {
     expect(back.visible || belly.visible).toBe(false);
     expect(back.count + belly.count).toBe(0);
     // (a second one makes nothing new)
-    expect(r.p.start('migration', r.ship, r.ctx())).toBe(true);
+    expect(r.p.start('migration', r.ship, purrgil())).toBe(true);
     expect(r.group.children).toHaveLength(2);
     expect(r.deps.prepare).toHaveBeenCalledTimes(2);
+  });
+
+  it('is the kind that lives where you are (the crew’s own, for a Star Wars crew’s purrgil), each in its own colours', () => {
+    const r = rig();
+    expect(r.p.start('migration', r.ship, r.ctx())).toBe(true);
+    const region = regionOf(sectorAt(r.ship.x, r.ship.y, r.ship.z));
+    const want = migrantOf({ region, side: SIDES.starwars, u: seeded()() });
+    expect(r.p.herd().species).toBe(want);
+    expect(r.deps.note).toHaveBeenCalledWith(SPECIES[want].note);
+    r.p.clear();
+    // (a check's own: a herd of rime rays, in the rays' colours, made beside the first)
+    expect(r.p.start('migration', r.ship, r.ctx({ species: 'ray' }))).toBe(true);
+    expect(r.p.herd().species).toBe('ray');
+    const rays = r.meshes().filter((m) => m.visible);
+    expect(rays).toHaveLength(2);
+    expect(rays[0].material.color.getHexString()).toBe(SPECIES.ray.colours.back.slice(1));
+    expect(rays[1].material.color.getHexString()).toBe(SPECIES.ray.colours.belly.slice(1));
+    expect(r.deps.note).toHaveBeenCalledWith(SPECIES.ray.note);
+    // (no such kind: the place's)
+    r.p.clear();
+    expect(r.p.start('migration', r.ship, r.ctx({ species: 'nobody' }))).toBe(true);
+    expect(SPECIES[r.p.herd().species]).toBeTruthy();
+  });
+
+  it('from mid up, is its own model in the built body’s place (painted, the belly hidden): one draw call', async () => {
+    const r = rig({ tier: 'mid', loader: modelLoader() });
+    r.p.start('migration', r.ship, r.ctx({ species: 'purrgil' }));
+    const [back, belly] = r.meshes();
+    const built = back.geometry;
+    await settle();
+    expect(back.geometry).not.toBe(built);
+    expect(back.geometry.getAttribute('color')).toBeTruthy();
+    expect(back.material.vertexColors).toBe(true);
+    r.run(1);
+    expect(back.visible).toBe(true);
+    expect(belly.visible).toBe(false);
+    expect(r.shown()).toHaveLength(1);
+    // (on the low tier, the built body: nothing fetched)
+    const low = rig({ loader: modelLoader() });
+    low.p.start('migration', low.ship, low.ctx({ species: 'purrgil' }));
+    await settle();
+    expect(low.deps.loader.loadAsync).not.toHaveBeenCalled();
+    expect(low.shown()).toHaveLength(2);
   });
 
   it('forced with no room to cross: a note, and nothing', () => {
@@ -137,6 +206,98 @@ describe('a migration, played', () => {
   });
 });
 
+// where member i is drawn now, and the way its nose (−z) points
+const memberOf = (mesh, i) => {
+  const m = new THREE.Matrix4();
+  const at = new THREE.Vector3();
+  const q = new THREE.Quaternion();
+  mesh.getMatrixAt(i, m);
+  m.decompose(at, q, new THREE.Vector3());
+  return { at, nose: new THREE.Vector3(0, 0, -1).applyQuaternion(q) };
+};
+
+describe('a migration, taking you as its kind does', () => {
+  // (the ship put a few of the herd's scales above its lead, still or as fast as given)
+  const near = (r, speed = 0, k = 3) => {
+    const lead = r.p.running()[0].at;
+    const { up, scale } = r.p.herd();
+    return { ...r.ship, x: lead[0] + up[0] * k * scale, y: lead[1] + up[1] * k * scale, z: lead[2] + up[2] * k * scale, speed };
+  };
+
+  it('drift whales: the nearest comes to pace a slow ship, facing it; a fast one sends them diving', () => {
+    const r = rig();
+    r.p.start('migration', r.ship, r.ctx({ species: 'whale' }));
+    r.run(2);
+    const ship = near(r);
+    r.run(5, () => ship);
+    const mood = r.p.mood('migration');
+    expect(mood.temper).toBe('curious');
+    expect(mood.lure).toBe(1);
+    const [back] = r.meshes();
+    const { scale } = r.p.herd();
+    const lead = memberOf(back, mood.lead);
+    const s = new THREE.Vector3(ship.x, ship.y, ship.z);
+    expect(lead.at.distanceTo(s)).toBeLessThan(TEMPER.curious.keep * scale * 1.05);
+    expect(lead.nose.angleTo(s.clone().sub(lead.at))).toBeLessThan(0.15);
+    expect(r.deps.note).toHaveBeenCalledWith(SPECIES.whale.drawn);
+    r.run(1, () => ({ ...ship, speed: 12 }));
+    expect(mood.alarm).toBeGreaterThan(0.5);
+    expect(mood.lure).toBe(0);
+    expect(r.deps.note).toHaveBeenCalledWith(SPECIES.whale.startled);
+    // (each line once)
+    r.run(1, () => ({ ...ship, speed: 12 }));
+    expect(r.deps.note.mock.calls.filter(([t]) => t === SPECIES.whale.startled)).toHaveLength(1);
+  });
+
+  it('rime rays: a fast ship inside their flight distance sends them wheeling away as one, quicker', () => {
+    const slow = rig();
+    const fast = rig();
+    for (const r of [slow, fast]) {
+      r.p.start('migration', r.ship, r.ctx({ species: 'ray' }));
+      r.run(2);
+    }
+    const ship = near(fast, 300);
+    slow.run(3, () => ({ ...ship, speed: 0 }));
+    fast.run(3, () => ship);
+    expect(slow.p.mood('migration').alarm).toBe(0);
+    expect(fast.p.mood('migration').alarm).toBeGreaterThan(0.5);
+    // (turned away from the ship, and further on their way)
+    const s = new THREE.Vector3(ship.x, ship.y, ship.z);
+    const ray = memberOf(fast.meshes()[0], 0);
+    expect(ray.nose.angleTo(ray.at.clone().sub(s))).toBeLessThan(0.3);
+    expect(fast.p.running()[0].at).not.toEqual(slow.p.running()[0].at);
+    expect(fast.deps.note).toHaveBeenCalledWith(SPECIES.ray.startled);
+  });
+
+  it('the purrgil let a ship be, but jump one after another when shot at: and the crossing ends', () => {
+    const r = rig();
+    r.p.start('migration', r.ship, r.ctx({ species: 'purrgil' }));
+    r.run(2);
+    // (boosting past them is nothing to a purrgil)
+    r.run(1, () => near(r, 300));
+    expect(r.p.mood('migration').jumpAt).toBe(null);
+    // (a bolt that misses them all: nothing hit; nothing running, nothing to hit)
+    const [back] = r.meshes();
+    const { at } = memberOf(back, 0);
+    const s = new THREE.Vector3(r.ship.x, r.ship.y, r.ship.z);
+    expect(r.p.hit(s, s.clone().addScalar(1))).toBe(null);
+    expect(r.p.mood('migration').jumpAt).toBe(null);
+    // (one through the lead: struck, not downed)
+    const struck = r.p.hit(s, at.clone().add(at.clone().sub(s).setLength(10)));
+    expect(struck.down).toBe(false);
+    expect(struck.at.distanceTo(at)).toBeLessThan(1e-3 * at.length());
+    const { n } = r.p.herd();
+    r.run(DT);
+    expect(r.p.mood('migration').jumpAt).not.toBe(null);
+    expect(r.deps.note).toHaveBeenCalledWith(SPECIES.purrgil.startled);
+    r.run((n - 1) * TEMPER.jumper.gap + TEMPER.jumper.blink + DT);
+    expect(r.p.running()).toEqual([]);
+    expect(r.shown()).toHaveLength(0);
+    const quiet = rig();
+    expect(quiet.p.hit([0, 0, 0], [1, 1, 1])).toBe(null);
+  });
+});
+
 describe('a bloom, played', () => {
   it('is one instanced mesh of glowing domes, lifted past the bloom’s threshold, ahead of you for its life', () => {
     const r = rig();
@@ -144,8 +305,8 @@ describe('a bloom, played', () => {
     const [run] = r.p.running();
     expect(run).toMatchObject({ kind: 'bloom', name: EVENT.name.bloom, big: false });
     expect(r.p.busy).toBe(false);
-    expect(r.deps.note).toHaveBeenCalledWith(EVENT.bloom);
-    expect(r.deps.emit).toHaveBeenCalledWith({ type: 'event', id: 'bloom' });
+    expect(r.deps.note).toHaveBeenCalledWith(SPECIES.jelly.note);
+    expect(r.deps.emit).toHaveBeenCalledWith({ type: 'event', id: 'bloom', species: 'jelly' });
     const meshes = r.meshes();
     expect(meshes).toHaveLength(1);
     const [jelly] = meshes;
@@ -207,5 +368,55 @@ describe('a bloom, played', () => {
       if (reduced) expect(a).toBeCloseTo(b, 9);
       else expect(a).not.toBeCloseTo(b, 6);
     }
+  });
+
+  it('is the place’s colours, between its two', () => {
+    const r = rig();
+    r.p.start('bloom', r.ship, r.ctx());
+    const [from, to] = bloomTints(regionOf(sectorAt(r.ship.x, r.ship.y, r.ship.z))).map((c) => hot(c, JELLY.glow));
+    const [mesh] = r.meshes();
+    const c = new THREE.Color();
+    mesh.getColorAt(0, c);
+    const want = from.clone().lerp(to, r.p.bloom().jellies[0].hue);
+    expect(Math.abs(c.r - want.r) + Math.abs(c.g - want.g) + Math.abs(c.b - want.b)).toBeLessThan(1e-3);
+  });
+
+  it('lantern jellies: drawn in to a slow ship’s lights, in step; a boost through them is a flash and a scatter', () => {
+    const r = rig();
+    r.p.start('bloom', r.ship, r.ctx());
+    const middle = r.p.bloom().at;
+    const ship = { ...r.ship, x: middle[0], y: middle[1], z: middle[2] };
+    const [mesh] = r.meshes();
+    const c = new THREE.Color();
+    r.run(4, () => ship);
+    const mood = r.p.mood('bloom');
+    expect(mood.temper).toBe('drawn');
+    expect(mood.lure).toBeGreaterThan(0.5);
+    expect(mood.drift).toBeGreaterThan(0);
+    expect(r.deps.note).toHaveBeenCalledWith(SPECIES.jelly.drawn);
+    mesh.getColorAt(0, c);
+    const calm = Math.max(c.r, c.g, c.b);
+    r.run(DT, () => ({ ...ship, speed: 12 }));
+    expect(mood.flash).toBeGreaterThan(0.9);
+    mesh.getColorAt(0, c);
+    expect(Math.max(c.r, c.g, c.b)).toBeGreaterThan(calm * 2);
+    expect(r.deps.note).toHaveBeenCalledWith(SPECIES.jelly.startled);
+    // (a bolt through the middle startles them the same)
+    const again = rig();
+    again.p.start('bloom', again.ship, again.ctx());
+    expect(again.p.hit([again.ship.x, again.ship.y, again.ship.z], again.p.bloom().at)).toBe(null);
+    again.run(DT);
+    expect(again.p.mood('bloom').flash).toBeGreaterThan(0.9);
+  });
+
+  it('from mid up, is Meshy’s jelly in the dome’s place, painted', async () => {
+    const r = rig({ tier: 'mid', loader: modelLoader() });
+    r.p.start('bloom', r.ship, r.ctx());
+    const [mesh] = r.meshes();
+    await settle();
+    expect(mesh.geometry.getAttribute('color')).toBeTruthy();
+    expect(mesh.material.vertexColors).toBe(true);
+    expect(mesh.material.blending).toBe(THREE.AdditiveBlending);
+    expect(r.shown()).toHaveLength(1);
   });
 });
