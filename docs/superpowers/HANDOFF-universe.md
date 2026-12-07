@@ -18,6 +18,7 @@
 - The UI rules, written down: `docs/health/RULES.md`, “UI”.
 - The menu in every world (the ground menu’s Crew and Cargo tabs, and the menu wherever you land on foot): `specs/2026-12-06-menu-in-every-world-design.md`.
 - A highlighted light twinkles, the galaxy’s way: `specs/2026-12-06-the-highlight-twinkles-design.md`, `docs/decisions/2026-12-06-a-highlighted-light-twinkles.md`.
+- The HUD wears the ship’s or the near world’s skin, its frames and radar faces: `docs/decisions/2026-12-07-the-universe-wears-a-character.md`.
 - The endless universe (one seamless 3D space, things and events, nebulae fixed in the world, landable generated planets, the dynamic map): `specs/2026-10-18-endless-universe-design.md`; its lanes are all built, and their plans went once merged.
 
 ## Landed

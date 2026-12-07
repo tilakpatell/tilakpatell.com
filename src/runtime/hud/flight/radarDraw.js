@@ -41,7 +41,7 @@ const watch = () => {
 };
 
 const token = (cs, name, or) => cs.getPropertyValue?.(name)?.trim() || or;
-const still = prefersReducedMotion; // (the system's setting or the site's)
+const still = () => prefersReducedMotion(); // (the system's setting or the site's)
 
 const lookOf = (canvas, dpr) => {
   let k = looks.get(canvas);

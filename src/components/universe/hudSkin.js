@@ -1,8 +1,8 @@
 // The universe's HUD wears a character (the owner, 2026-12-07: “the ship you
 // fly BUT if we enter a specific region it shifts (glitches like matrix) and
 // shifts it to be like the theme of the world/region it’s near … this is for
-// gui and menus and stuff”). Pure, tested in Node: HudSkin.jsx puts the
-// answer on <html> and plays the shift; skins.css draws each skin.
+// gui and menus and stuff”). Pure, tested in Node: HudShift.jsx puts the
+// answer on <html> and plays the shift; skins.css and frames.css draw each skin.
 //
 // The skin is the ship's dress (menu/dress.js: the cruiser, the X-wing, the
 // Falcon, the RV; the house look with no ship), until the ship is in a

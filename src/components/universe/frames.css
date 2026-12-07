@@ -513,7 +513,7 @@
 :root[data-hud-skin] .navmap:not([data-embedded]) .navmap-frame { border-color: var(--skin-line); }
 :root[data-hud-skin] .navmap:not([data-embedded]) :is(.navmap-kicker, .navmap-group-name, .navmap-stats dt, .navmap-back, .navmap-copy) { color: var(--skin-accent); }
 :root[data-hud-skin] .navmap:not([data-embedded]) .navmap-title { color: var(--skin-ink); font-family: var(--skin-title); }
-:root[data-hud-skin] .navmap:not([data-embedded]) :is(.navmap-tool, .navmap-close, .navmap-views button, .navmap-kinds button, .navmap-modes, .navmap-search, .navmap-out, .navmap-keys kbd) {
+:root[data-hud-skin] .navmap:not([data-embedded]) :is(.navmap-tool, .navmap-close, .navmap-views button, .navmap-kinds button, .navmap-modes, .navmap-search, .navmap-out) {
   border-color: var(--nm-line);
   border-radius: var(--fr-btn-r);
   background-color: var(--skin-glass);
