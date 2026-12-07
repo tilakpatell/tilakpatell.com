@@ -21,7 +21,8 @@
 //
 // createTiffin({ house, scene, camera, detail, renderer, reduced, earn })
 //   → { update(dt, t, walker), holds, working (a day's on), view(camera, dt), look(dx, dy),
-//   click(ray) → bool, act(id, value) → bool, back() → bool, peek() → the
+//   click(ray) → bool, hover(ray) → bool, grab(ray) → bool, carry(ray), drop(ray) → bool
+//   (at a station: what's on the worktop, dragged onto the pan), act(id, value) → bool, back() → bool, peek() → the
 //   HUD's view (./TiffinHud.jsx), thumb(dishId) → its picture, dispose }
 // `walker`: the party's (./granbywalk.js), stopped while you're sat or at
 // a station and started again where you get up.
@@ -469,10 +470,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
     },
     // a click on the 3D: at a station, what's on its worktop (./bins.js); at the table, a bite of what was clicked on
     click(ray) {
-      if (mode === 'station') {
-        const id = bins.pick(ray);
-        return id ? tiffin.act('tap', id) : false;
-      }
+      if (mode === 'station') return false; // (what's on the worktop is dragged, not clicked: grab, carry, drop)
       if (mode !== 'seat' || me?.phase !== 'eating' || !me.plate) return false;
       const hit = ray.intersectObject(me.plate, true).find((h) => {
         let o = h.object;
@@ -480,6 +478,22 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
         return o && o.userData.eat.left > 0;
       });
       return hit ? bite(hit.object) : false;
+    },
+    // the pointer over the 3D at a station: what's on the worktop under it, lifted a little
+    hover(ray) {
+      const id = mode === 'station' ? bins.pick(ray) : null;
+      bins.lift(id);
+      return Boolean(id);
+    },
+    // at a station, taking some of what's on the worktop and dragging it onto the pan (./bins.js)
+    grab(ray) {
+      const id = mode === 'station' ? bins.pick(ray) : null;
+      return id ? bins.hold(id) : false;
+    },
+    carry: (ray) => bins.carry(ray),
+    drop(ray) {
+      const id = bins.drop(ray);
+      return id ? tiffin.act('tap', id) : false;
     },
     act(id, value) {
       if (!id) return false;

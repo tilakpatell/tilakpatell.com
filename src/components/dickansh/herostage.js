@@ -17,7 +17,8 @@
 //   → { on, start({ skip, clip }), release() (on from the real entry, its
 //   clip played), stop(), frame(dt, wall, pace) → { own, scene, bloom,
 //   island }, shake(camera), drag(dx, dy), zoom(k), click(e, el), hover(e,
-//   el), go(spot), fire(what), quad(w, h), island(scene), islandFrame(dt, t),
+//   el), grab(e, el) → bool, carry(e, el, last) (a drag from the Tiffin
+//   Room's worktop onto its pan), go(spot), fire(what), quad(w, h), island(scene), islandFrame(dt, t),
 //   walk(on, at) → Promise<bool> (at: { x, z, yaw }, inside the gate if
 //   none), walking, walker (its stick, jump, first and state), music({ id,
 //   synth, time, playing }) (where the music is: the page says, from
@@ -338,7 +339,26 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       const box = el.getBoundingClientRect();
       ndc.set(((e.clientX - box.left) / box.width) * 2 - 1, -((e.clientY - box.top) / box.height) * 2 + 1);
       ray.setFromCamera(ndc, camera);
+      // (at the Tiffin Room's station, what's on its worktop under the pointer: its picture shows over it)
+      if (tiffin?.holds) return tiffin.hover(ray) ? 'bin' : null;
       return ray.intersectObject(venue.portal, false).length ? 'portal' : null;
+    },
+    // at the Tiffin Room's station, a drag that starts on what's on the worktop carries it (to the pan)
+    grab(e, el) {
+      if (!tiffin?.holds || !venue) return false;
+      const box = el.getBoundingClientRect();
+      ndc.set(((e.clientX - box.left) / box.width) * 2 - 1, -((e.clientY - box.top) / box.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      return tiffin.grab(ray);
+    },
+    carry(e, el, last = false) {
+      if (!tiffin) return;
+      const box = el.getBoundingClientRect();
+      ndc.set(((e.clientX - box.left) / box.width) * 2 - 1, -((e.clientY - box.top) / box.height) * 2 + 1);
+      ray.setFromCamera(ndc, camera);
+      if (last === 'cancel') tiffin.drop(null);
+      else if (last) tiffin.drop(ray);
+      else tiffin.carry(ray);
     },
     click(e, el) {
       if (tiffin?.holds && venue) {
