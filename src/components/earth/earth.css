@@ -56,6 +56,8 @@
 .earth-hud > * { pointer-events: auto; }
 .earth-hud-top { top: calc(var(--nav-h, 64px) + 4px); align-items: flex-start; }
 .earth-brand { pointer-events: none; }
+/* (the planet's name under the view switch, the site's bar put away: styles/extras.css) */
+html[data-world] .earth-brand { margin-top: max(0px, calc(var(--world-row) - var(--nav-h, 0px) - 4px - var(--hud-pad))); }
 .earth-title { margin: 0; color: var(--earth-ink); font: 700 clamp(2rem, 1.2rem + 3vw, 3.6rem)/0.95 var(--earth-display); letter-spacing: -0.02em; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.6); }
 /* (on the chips' glass: over a white cloud a shadow alone loses it) */
 .earth-sub { display: inline-block; margin: 0.45rem 0 0; padding: 0.25rem 0.65rem; border: 1px solid var(--earth-line); border-radius: 99px; background: var(--earth-glass); color: rgba(238, 246, 255, 0.85); font: 500 0.95rem/1.3 var(--font-sans); }

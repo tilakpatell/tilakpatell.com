@@ -29,7 +29,7 @@ import { categoryAt, isFeedMove } from './components/feed/feed';
 import SettingsHost from './components/settings/SettingsHost';
 // a phone gets the classic site, and a card for the universe (lib/handheld)
 import Handheld from './components/handheld/Handheld';
-import { bigScreenOnly } from './components/handheld/rules';
+import { bigScreenOnly, worldPage } from './components/handheld/rules';
 import { handheld } from './lib/handheld';
 
 // Feed.jsx, named in full: feed.js sits beside it, and a case-blind disk
@@ -299,6 +299,19 @@ function Shell() {
   // (the pages that are pages wear html[data-pages], from before the first
   // paint: index.html marks the address it opened at, this keeps it true)
   useLayoutEffect(() => markPages(pathname), [pathname]);
+  // (a world on a bigger screen is the game alone: html[data-world] puts the
+  // site's bar away and gives its room to the world, the view switch left on
+  // the HUD's glass in the corner, Nav.jsx; a phone keeps the bar, over the
+  // card that says the world needs a bigger screen)
+  const world = !phone && worldPage(pathname);
+  useLayoutEffect(() => {
+    const html = document.documentElement;
+    if (!world) return undefined;
+    html.dataset.world = '';
+    return () => {
+      delete html.dataset.world;
+    };
+  }, [world]);
 
   useEffect(() => {
     const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1500));
@@ -343,7 +356,7 @@ function Shell() {
       <div className="backdrop" aria-hidden="true" />
       <Ambience />
       <ScrollToTop />
-      <Nav />
+      <Nav world={world} />
       <main id="main" tabIndex={-1} className="relative z-10 outline-none">
         {/* (every feed page shares a page key, so it's the path that lets the nav's links clear an error) */}
         <ErrorBoundary resetKey={pathname}>
