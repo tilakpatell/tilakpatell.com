@@ -81,9 +81,13 @@ export function smoothNormals(geometry) {
 // skeleton has). None above `clipY`, in the meshes' own units (the
 // cruiser's glass), and none nearer the eye than `near`, in the scene's
 // units (a camera that passes through a figure would otherwise see the
-// hull's back faces all round it, a screen of ink). Returns the material,
-// for the caller to dispose.
-export function inkHull(root, width, { clipY = null, color = INK, near = 0 } = {}) {
+// hull's back faces all round it, a screen of ink). `sink`, in the scene's
+// units: the hull set that much further from the eye along its line of
+// sight, so it shows past the figure's outline and never through its front
+// (a lumpy model's pushed-out back faces otherwise come up through its
+// creases as dark scratches all over it); where it sits on screen is the
+// same. Returns the material, for the caller to dispose.
+export function inkHull(root, width, { clipY = null, color = INK, near = 0, sink = 0 } = {}) {
   const mat = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
   mat.onBeforeCompile = (s) => {
     s.vertexShader = s.vertexShader
@@ -107,12 +111,13 @@ export function inkHull(root, width, { clipY = null, color = INK, near = 0 } = {
           #endif
           mvPosition.xyz += inkN * ${width.toFixed(4)};
           vInkZ = -mvPosition.z;
+          ${sink > 0 ? `mvPosition.xyz += normalize(mvPosition.xyz) * ${sink.toFixed(4)};` : ''}
           gl_Position = projectionMatrix * mvPosition;
         }`,
       );
     s.fragmentShader = s.fragmentShader.replace('void main() {', `varying float vInkY;\nvarying float vInkZ;\nvoid main() {\n${near > 0 ? `if (vInkZ < ${near.toFixed(2)}) discard;` : ''}\n${clipY == null ? '' : `if (vInkY > ${clipY.toFixed(5)}) discard;`}`);
   };
-  mat.customProgramCacheKey = () => `ink-${width.toFixed(4)}-${clipY}${near > 0 ? `-near-${near.toFixed(2)}` : ''}`;
+  mat.customProgramCacheKey = () => `ink-${width.toFixed(4)}-${clipY}${near > 0 ? `-near-${near.toFixed(2)}` : ''}${sink > 0 ? `-sink-${sink.toFixed(4)}` : ''}`;
   const meshes = [];
   root.traverse((o) => {
     if (o.isMesh && !o.userData.ink) meshes.push(o);
