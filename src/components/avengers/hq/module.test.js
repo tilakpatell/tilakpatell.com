@@ -190,7 +190,6 @@ describe('an HQ game as a world module', () => {
 });
 
 // every HQ game's module here: the compound, its games and Titan
-// (Invincible's three are held by its own test, invincible/modules.test.js)
 const MODULES = import.meta.glob('../*/module.js', { eager: true });
 describe('the HQ games’ modules', () => {
   const mods = Object.entries(MODULES)

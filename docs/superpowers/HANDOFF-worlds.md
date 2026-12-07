@@ -1,6 +1,6 @@
 # Hand-off: the fandom worlds
 
-The universe’s walkable worlds other than Star Wars: Middle-earth’s chapters, kitchens and hidden places; Avengers HQ; Dunder Mifflin Scranton; Cybertron; Albuquerque; Dimension C-137 with its dial of destinations, the Citadel and the Rick and Morty sector of the map; Invincible’s city; Minecraft as a tribute and as the real game behind a password; the kit and the natural-world libraries every world may draw from; and the look engine that Coruscant, Yavin 4 and Bespin were made whole on. Each world is a folder under `src/components/<world>/`, with pure rules under test, a scene that draws them and a page or world module that drives them. This page says what landed, what is open and the rules the owner set. The code is right where it and this page differ.
+The universe’s walkable worlds other than Star Wars: Middle-earth’s chapters, kitchens and hidden places; Avengers HQ; Dunder Mifflin Scranton; Cybertron; Albuquerque; Dimension C-137 with its dial of destinations, the Citadel and the Rick and Morty sector of the map; Invincible’s page; Minecraft as a tribute and as the real game behind a password; the kit and the natural-world libraries every world may draw from; and the look engine that Coruscant, Yavin 4 and Bespin were made whole on. Each world is a folder under `src/components/<world>/`, with pure rules under test, a scene that draws them and a page or world module that drives them. This page says what landed, what is open and the rules the owner set. The code is right where it and this page differ.
 
 ## The designs
 
@@ -8,7 +8,7 @@ The universe’s walkable worlds other than Star Wars: Middle-earth’s chapters
 - Avengers HQ: `docs/superpowers/specs/2026-10-04-avengers-hq-games-design.md`; the swinging is engineered from the sources in `docs/research/2026-10-05-web-swinging.md`.
 - C-137 and the multiverse: `docs/superpowers/specs/2026-10-05-c137-world-design.md`, `docs/superpowers/specs/2026-10-06-rick-and-morty-multiverse-design.md` (its “model standard” governs every figure), `docs/superpowers/specs/2026-10-08-rm-worlds-design.md` (the sector’s planets on the galaxy’s planet engine); `docs/superpowers/specs/2026-10-19-rm-adventure-design.md` (one story through every place, the dial’s lock, Schmeckles); `docs/superpowers/specs/2026-10-21-rm-worlds-not-rooms-design.md` (a world round every place: buildings, crowds, traffic, windows; merged as #1138); `docs/research/2026-10-06-meshy-community-rick-and-morty.md`.
 - Cybertron: `docs/superpowers/specs/2026-10-05-cybertron-world-design.md`.
-- Invincible: `docs/superpowers/specs/2026-10-05-invincible-world-design.md`, `docs/superpowers/specs/2026-10-07-invincible-world-2-design.md` and part 3, `docs/superpowers/specs/2026-10-18-invincible-world-3-design.md` (its lane’s own record: `HANDOFF-invincible-world.md`).
+- Invincible: a page now, its lane’s own hand-off `HANDOFF-invincible-world.md`; the city’s three designs and plan were deleted with it on 2026-12-07 (git history before that day).
 - Hogwarts: `docs/superpowers/specs/2026-10-21-hogwarts-world-design.md`, its lanes in `docs/superpowers/plans/2026-10-21-hogwarts.md`.
 - Middle-earth: the chapters’ specs `docs/superpowers/specs/2026-10-04-shire-world-design.md` through `docs/superpowers/specs/2026-10-05-mount-doom-design.md`; the kitchens `docs/superpowers/specs/2026-10-05-pony-rush-design.md`; the hidden places `docs/superpowers/specs/2026-10-05-orthanc-design.md`, `docs/superpowers/specs/2026-10-06-minas-tirith-design.md`, `docs/superpowers/specs/2026-10-06-edoras-design.md`; the map hub `docs/superpowers/specs/2026-10-09-middle-earth-landing-design.md`.
 - Minecraft: `docs/superpowers/specs/2026-10-07-minecraft-world-design.md`.
@@ -73,12 +73,7 @@ Audited on 2026-12-06 (`docs/research/2026-12-06-cybertron-audit.md`: what was f
 
 ### Invincible
 
-- Eve’s ghost on the line at her best time, and Allen flying the race home: the gates are drawn, nobody races.
-- The Flaxans’ portal closes as the second wave goes down, before episode 5’s last step; it should stay open until he flies through it.
-- The bank model’s own lettering reads GDA.
-- No interiors (the Graysons’ house, the GDA’s floor, Burger Mart’s counter would follow the C-137 and Office patterns). (Online ghosts are wired: `useTravellers('invincible')`, drawn by `scene.js`’s `createGhosts`.)
-- Measure frame rate on a supported low-tier device. Levers: a distance cull on the suburb’s instanced trees and houses, the land disc’s ring step, traffic counts. `maulers`, `seismic`, `everace` and `photo` sit over the 1.5 M triangle budget on low.
-- Mark’s `mark` metric misses in the air over towers (a mean-luminance measure; a colour-difference measure would judge it better). Left as is: low-poly yard trees, the HDRI’s clouds above 7 km, the jet’s livery unseen up close.
+- The 3D city and Think, Mark! went on 2026-12-07; `/invincible` is a comic-book page now, its people the site’s own Meshy figures ([the decision](../decisions/2026-12-07-invincible-is-a-page.md)). Its open work is in [its own hand-off](HANDOFF-invincible-world.md).
 
 ### Middle-earth
 
