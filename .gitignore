@@ -77619,3 +77619,5 @@ scripts/twin-parity/out/
 # the Rust ports’ build folders (lane X2: scripts/wasm-build.mjs writes the .wasm into src/lib/wasm/<name>/)
 /wasm/*/target
 /tmp
+# ESLint's cache (CI keeps it between runs: docs/stack/build.md)
+.eslintcache
