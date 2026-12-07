@@ -136,6 +136,29 @@
 /* The X on a sheet: the colour's pill, as multiplayer's card has it. */
 .universe-settings-close { border-radius: var(--r-btn); }
 
+/* the light highlighted (sky/twinkle.js): a small sharp star in a thin ring of its colour, drawn over the
+   picture at the screen's own pixels, never through the post; placed and moved by the scene each frame (its
+   transform and opacity, its parts' attributes), under the tags */
+.universe-twinkle {
+  --tw: #fff;
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  width: 52px;
+  height: 52px;
+  pointer-events: none;
+  filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--tw) 70%, transparent));
+}
+.universe-twinkle[data-on] { display: block; }
+.universe-twinkle svg { display: block; overflow: visible; shape-rendering: geometricPrecision; }
+.universe-twinkle-line,
+.universe-twinkle-ping { fill: none; stroke: var(--tw); stroke-width: 1.25px; vector-effect: non-scaling-stroke; }
+.universe-twinkle-arc { fill: none; stroke: color-mix(in srgb, var(--tw) 45%, #fff); stroke-width: 2px; stroke-linecap: round; }
+.universe-twinkle-rays,
+.universe-twinkle-glint { fill: var(--tw); }
+.universe-twinkle-core { fill: #fff; }
+
 /* a generated place's name tag (places/placeTags.js): the pilots' tag's
    face and a tag's corners, in the nav map's blue, its top-left set by transform */
 .universe-place-tag {

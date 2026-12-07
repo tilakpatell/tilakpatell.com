@@ -8,9 +8,8 @@
 // (./sky/galaxies.js, ./sky/galaxyField.js). galaxy/sky.js lends its noise and its seed
 // (createSky with nothing of its own drawn), so the band is that galaxy's.
 // Turning with the map and riding with the camera, as ever. The light the
-// nose is on twinkles in it, as a planet picked in the Star Wars galaxy does
-// (./sky/twinkle.js: the scene finds the light, this draws it on the sky's
-// clock).
+// nose is on twinkles over it, drawn on the page by the scene, not in here
+// (./sky/twinkle.js: the post would soften it).
 //
 // It follows the ship (update, every frame: the vantage eased, the stars
 // from where it is, the gas made again a strip of a face a frame as the
@@ -29,9 +28,7 @@
 //
 // createMapSky(parent, { renderer, small, level, post, prepFrame, at, lead }) → {
 //   sky, followDrawn() → the post's ratio,
-//   update(camLocal, dt, { reduced, still, twinkle }) (twinkle: ./sky/twinkle.js's lightOf, the light highlighted,
-//   or null; still: the map drawn only when asked, at its quality floor, where the twinkle holds as for reduced
-//   motion, never left half-closed), jumpTo([x, y, z], { done }),
+//   update(camLocal, dt, { reduced }), jumpTo([x, y, z], { done }),
 //   targets() → the stars and galaxies bright enough from here to put the nose on ([{ id, at, gen, sky, seen }],
 //   looked up again every LOOK the ship flies), focus(id | null) (the one aimed at or gone to: it beats),
 //   nameOf(id) → the galaxy's name, where a target's id is the way into one, galaxy() → the id of the one you are in,
@@ -48,7 +45,6 @@ import { gasFor } from './sky/gas';
 import { createGasPass } from './sky/gasPass';
 import { createGalaxyField } from './sky/galaxyField';
 import { createStarField } from './sky/starField';
-import { createTwinkle } from './sky/twinkle';
 import { vantageAt } from './sky/place';
 
 // a leap: further in a frame than any flying goes, so a jump, a portal or a rift
@@ -84,8 +80,6 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
   sky.group.add(band.mesh);
   sky.group.add(galaxies.mesh);
   sky.group.add(stars.points);
-  const twinkle = createTwinkle();
-  sky.group.add(twinkle.points);
   // (its stars sized in the pixels the post draws at, which the quality
   // softens over a canvas that keeps its size; told again when that moves:
   // the galaxy's drawnAt.js does the same, kept here rather than reached
@@ -97,7 +91,6 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
       drawnWas = r;
       sky.setRatio(r);
       stars.setRatio(r);
-      twinkle.setRatio(r);
     }
     return r;
   };
@@ -165,7 +158,7 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
   return {
     sky,
     followDrawn,
-    update(camLocal, dt = 0, { reduced = false, still = false, twinkle: light = null } = {}) {
+    update(camLocal, dt = 0, { reduced = false } = {}) {
       if (gone) return;
       const cam = [camLocal.x, camLocal.y, camLocal.z];
       if (!cam.every(Number.isFinite)) return;
@@ -177,8 +170,6 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
       stars.setPlace(cam, jump ? jump.point : cam);
       galaxies.setTime(clock, !reduced);
       galaxies.setPlace(cam);
-      // (on the stars' clock, so it throbs with the beat of a star of the sky it sits on)
-      twinkle.update(cam, light, dt, { t: clock, live: !reduced && !still });
       if (!ready) return;
       const at = jump ? jump.point : cam;
       const want = vantageAt(at);
@@ -260,7 +251,6 @@ export function createMapSky(parent, { renderer = null, small = false, level = n
       gas.dispose();
       stars.dispose();
       galaxies.dispose();
-      twinkle.dispose();
       sky.dispose();
     },
   };
