@@ -234,6 +234,18 @@ describe('a bloom of glowing things', () => {
     expect(jellyAt(plan, 0, BLOOM.life / 2, out).size).toBeGreaterThan(0);
   });
 
+  it('pulses each to its own beat, or all in step as they’re drawn to you (sync)', () => {
+    const plan = bloomPlan(SHIPS[2], seeded(3), []);
+    const swellOf = (i, s, sync) => jellyAt(plan, i, s, { at: [0, 0, 0], size: 0 }, false, sync).size / plan.jellies[i].size;
+    const s = BLOOM.life / 2;
+    const own = [0, 1, 2, 3].map((i) => swellOf(i, s, 0));
+    expect(Math.max(...own) - Math.min(...own)).toBeGreaterThan(1e-3);
+    const together = [0, 1, 2, 3].map((i) => swellOf(i, s, 1));
+    expect(Math.max(...together) - Math.min(...together)).toBeLessThan(1e-9);
+    // (and a sync of 0 is the pulse it always had)
+    expect(jellyAt(plan, 1, s, { at: [0, 0, 0], size: 0 }).size).toBe(jellyAt(plan, 1, s, { at: [0, 0, 0], size: 0 }, false, 0).size);
+  });
+
   it('never inside a solid passed, or none at all', () => {
     let fitted = 0;
     SHIPS.slice(0, 100).forEach((ship, i) => {
