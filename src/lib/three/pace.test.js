@@ -240,6 +240,42 @@ describe('pace with a target (a world that softens through its own passes)', () 
     expect(pace.level).toBe(0);
   });
 
+  it('takes a calibrated step as where it starts, not a ceiling, and climbs past it with room', () => {
+    // (the owner: “a lot of planets are like blurry”: one slow measure behind the loading screen held the map soft all visit)
+    const pace = createPace({ ...SIXTY, climb: true, wait: 100 });
+    pace.set(2);
+    expect(pace.level).toBe(2);
+    run(pace, 1000, 600, 16.7);
+    expect(pace.level).toBe(0);
+  });
+
+  it('climbs on runs with a hitch or two in them, as many as its mean leaves out, but not more', () => {
+    const pace = createPace({ ...SIXTY, climb: true });
+    let { t } = run(pace, 1000, 121, 16.7);
+    ({ t } = run(pace, t, 40, 33.4));
+    expect(pace.level).toBe(1);
+    // (a picture going up now and then: two long frames a run)
+    ({ t } = run(pace, t, 600, (i) => (i % 20 === 3 || i % 20 === 11 ? 40 : 16.7)));
+    expect(pace.level).toBe(0);
+    const busy = createPace({ ...SIXTY, climb: true });
+    ({ t } = run(busy, 1000, 121, 16.7));
+    ({ t } = run(busy, t, 40, 33.4));
+    // (three late frames a run, each only just late: never slow on the mean, but no clean run to climb on)
+    run(busy, t, 600, (i) => (i % 20 === 3 || i % 20 === 7 || i % 20 === 11 ? 22 : 16.7));
+    expect(busy.level).toBe(1);
+  });
+
+  it('lets go of a ceiling at a reset, for the scene that follows', () => {
+    const pace = createPace({ wait: 100 });
+    pace.set(2);
+    pace.reset();
+    let { t } = run(pace, 1000, 121, 16.7);
+    ({ t } = run(pace, t, 40, 33.4));
+    expect(pace.level).toBeGreaterThan(0);
+    run(pace, t, 3000, 16.7);
+    expect(pace.level).toBe(0);
+  });
+
   it('takes a 30 Hz screen’s beat as the frame time to hold in time, as without one', () => {
     const pace = createPace(SIXTY);
     run(pace, 1000, 1800, 33.4); // a minute

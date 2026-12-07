@@ -141,6 +141,12 @@ describe('what’s round the ship', () => {
     for (let i = 1; i < 50; i++) expect(len(stars[i].at, cam)).toBeGreaterThanOrEqual(len(stars[i - 1].at, cam));
     expect(stars[0]).toEqual({ id: s.systems[0].id, at: s.systems[0].at, reach: placeReach('system', s.systems[0]), gen: true, color: s.systems[0].star.color });
     expect(stars[0].color).toMatch(/^#[0-9a-f]{6}$/i);
+    // (a system's row kept with it from call to call, the list a new one; from elsewhere, the same rows in another order)
+    const again = aimStars(sectors, cam, { max: 50 });
+    expect(again).not.toBe(stars);
+    again.forEach((row, i) => expect(row).toBe(stars[i]));
+    const there = aimStars(sectors, s.systems[1].at, { max: 50 });
+    expect(there.find((r) => r.id === s.systems[0].id) ?? stars[0]).toBe(stars[0]);
   });
 });
 
