@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAchievements } from '../components/Achievements';
 import WorldSwitcher from '../components/worlds/WorldSwitcher';
@@ -63,13 +63,6 @@ export default function Invincible() {
     },
     [],
   );
-
-  // the page's own look (invincible.css), and its corners (themes.js)
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    root.dataset.world = 'invincible';
-    return () => delete root.dataset.world;
-  }, []);
 
   const state = standing(hits);
   const broken = state === 'broken';
