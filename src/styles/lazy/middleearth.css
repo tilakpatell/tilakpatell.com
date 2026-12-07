@@ -169,11 +169,12 @@ html[data-mode='dark'] .me-atlas:not([data-hub]) canvas[data-layer='flat'] { fil
 .me-hub-head { width: 100%; }
 @media (min-width: 1024px) {
   .me-hub-head { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
-  .me-hub-head::before { inset: -4rem -6rem -3rem auto; }
   .me-hub-lead { max-width: 30ch; }
 }
 .me-hub-head::before, .me-hub-foot::before { content: ''; position: absolute; z-index: -1; pointer-events: none; inset: -3rem -2rem; background: radial-gradient(closest-side, var(--me-veil), transparent); }
 .me-hub-head::before { inset: -4rem auto -3rem -6rem; width: min(46rem, 100%); }
+/* the wide screen sets its head on the right, so its wash goes with it: after the rule above, which would otherwise win and leave the words on bare map */
+@media (min-width: 1024px) { .me-hub-head::before { inset: -4rem -6rem -3rem auto; } }
 .me-hub { --me-veil: rgba(246, 236, 210, 0.82); --me-ink: #2c1d0e; --me-ink-soft: #5d4426; --me-wax: #8e1b10; }
 html[data-mode='dark'] .me-hub { --me-veil: rgba(10, 7, 5, 0.78); --me-ink: #f1e3c0; --me-ink-soft: #cdb68a; --me-wax: #c2321e; }
 .me-hub .eyebrow { color: var(--me-ink-soft); }
@@ -275,6 +276,23 @@ html[data-mode='dark'] .me-hub { --me-veil: rgba(10, 7, 5, 0.78); --me-ink: #f1e
 
 .me-bar { position: sticky; top: calc(var(--nav-h) + 10px); display: flex; align-items: center; gap: 0.75rem; margin-top: calc(var(--nav-h) + 18px); }
 .me-bar > * { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+/* (the site's bar put away, the view switch has the corner, styles/extras.css:
+   the chapter's bar starts clear of where it ends, on its line) */
+html[data-world] .me-bar { padding-left: max(var(--gutter-l), calc(var(--world-switch-r, 0px) + 12px - max(0px, (100vw - var(--shell-w)) / 2))); }
+/* (and over a chapter's town in 3D, the bar floats on the world beside the
+   switch, on its line and as tall, and the town is the screen from its top:
+   its HUD starts under the line. No blur on the bar's things over the live
+   world, which would be redrawn every frame: a firmer parchment instead) */
+html[data-world] .me-bar:has(+ .shire-world[data-mode='3d']) {
+  top: calc(env(safe-area-inset-top, 0px) + 14px);
+  height: var(--world-switch-h);
+  margin-top: calc(env(safe-area-inset-top, 0px) + 14px);
+  margin-bottom: calc(-1 * (env(safe-area-inset-top, 0px) + 14px + var(--world-switch-h)));
+}
+html[data-world] .me-bar:has(+ .shire-world[data-mode='3d']) > * { backdrop-filter: none; -webkit-backdrop-filter: none; }
+html[data-world] .me-bar:has(+ .shire-world[data-mode='3d']) :is(.btn, .me-bar-where) { background: color-mix(in srgb, var(--bg) 90%, transparent); }
+html[data-world] .me-bar + .shire-world[data-mode='3d'] { --shire-bar-clear: var(--world-row); }
+html[data-world] .me-bar + .shire-world[data-mode='3d'] .shire-stage { height: clamp(30rem, 100svh, 66rem); border-top: 0; }
 .me-bar-where { display: flex; align-items: baseline; gap: 0.6rem; margin: 0 auto 0 0.25rem; padding: 0.35rem 0.8rem; border-radius: var(--r-chip); background: color-mix(in srgb, var(--bg) 70%, transparent); }
 .me-bar-where b { font: 700 1rem/1 'Cinzel', Georgia, serif; letter-spacing: 0.04em; color: var(--text); }
 .me-bar .btn { background: color-mix(in srgb, var(--bg) 78%, transparent); }
@@ -292,16 +310,29 @@ html[data-mode='dark'] .me-hub { --me-veil: rgba(10, 7, 5, 0.78); --me-ink: #f1e
   .me-hub-foot { gap: 0.55rem 1.5rem; }
   .me-hub-foot::before { inset: -1.5rem -2rem -1rem; }
   .me-hint { order: 3; width: auto; flex: 1 1 18rem; margin: 0; text-align: right; font-size: 0.74rem; }
-  .me-route { order: 1; width: 100%; flex-wrap: nowrap; gap: 0.3rem; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 94%, transparent); }
+  .me-route { order: 1; width: 100%; flex-wrap: nowrap; gap: 0.2rem; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 94%, transparent); }
   .me-route::-webkit-scrollbar { display: none; }
-  .me-route li { gap: 0.3rem; }
-  .me-route li + li::before { width: 0.5rem; }
-  .me-route button { min-height: 34px; padding: 0 0.6rem; font-size: 0.74rem; white-space: nowrap; }
+  .me-route li { gap: 0.2rem; }
+  .me-route li + li::before { width: 0.35rem; }
+  .me-route button { min-height: 34px; padding: 0 0.45rem; font-size: 0.74rem; letter-spacing: 0.02em; white-space: nowrap; }
   .me-hub-links { order: 2; gap: 0.5rem; }
   .me-hub-title { font-size: clamp(2.2rem, 1.2rem + 2.4vw, 3.25rem); }
 }
 /* a finger needs the house’s 44 px whatever the screen */
 @media (min-width: 640px) and (pointer: coarse) { .me-route button { min-height: 44px; } }
+/* So snug, all eleven chapters fit one row from a 1280 px screen up. Narrower
+   (a tablet, a small window) they would hide past the fade, so the road may
+   take a second row instead: every chapter one touch away, none behind a
+   scroll. Its dashes go, as one would start the second row from nowhere; the
+   chapters keep their order without them. */
+@media (min-width: 640px) and (max-width: 1239px) {
+  .me-route { flex-wrap: wrap; gap: 0.35rem; overflow: visible; mask-image: none; }
+  .me-route li + li::before { display: none; }
+  .me-route button { font-size: 0.7rem; }
+}
+/* The guide’s round button keeps the corner, so the hint’s last words stop
+   short of it until the screen leaves a margin wider than the button. */
+@media (min-width: 640px) and (max-width: 1319px) { .me-hint { padding-right: 1.25rem; } }
 @media (max-width: 639px) {
   .me-pin-label b { font-size: 0.86rem; }
   .me-route { flex-wrap: nowrap; width: calc(100% + 2.5rem); margin: 0 -1.25rem; padding: 0.2rem 1.25rem; overflow-x: auto; scrollbar-width: none; }

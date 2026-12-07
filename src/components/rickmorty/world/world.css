@@ -61,6 +61,8 @@
 /* ── the HUD: it sits over the street, and only its controls take the pointer ── */
 .rm-hud { position: absolute; left: 0; right: 0; z-index: 3; display: flex; justify-content: space-between; gap: 1rem; padding: var(--rm-pad) var(--rm-pad-r) var(--rm-pad) var(--rm-pad-l); pointer-events: none; }
 .rm-hud-top { top: 0; align-items: flex-start; }
+/* (the dimension's name under the view switch, the site's bar put away: styles/extras.css) */
+html[data-world] .rm-brand { margin-top: max(0px, calc(var(--world-row) - var(--rm-pad))); }
 .rm-hud-bottom { bottom: 0; align-items: flex-end; padding-bottom: var(--rm-pad-b); padding-right: var(--guide-reserve); } /* clear of the site's guide button */
 .rm-brand { display: grid; justify-items: start; gap: 0.55rem; max-width: min(33rem, 60%); }
 .rm-title {

@@ -52,8 +52,8 @@ import { stepOf } from './riders.rules';
 import { LINES } from './voicelines';
 import { ease as easePose } from './director';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
-import { nextFrame, revealAll } from '../../../lib/three/gpuWork';
-import { guardOf as pipelinesOf } from '../../../lib/three/pipelineGuard';
+import { nextFrame } from '../../../lib/three/gpuWork';
+import { warmUntilQuiet } from '../../../lib/three/warmNodes';
 import { BOOT_WAIT, QUIET, loadShare, settled, shaderShare } from './boot';
 
 const TOTAL = total(STAGES);
@@ -484,34 +484,11 @@ export default {
     relight();
     frame();
 
-    // everything in the scene drawn once out of sight, hidden things and
-    // things off screen too, through the chain (one pixel of it on the
-    // canvas, which in a handover is still the old world's): what the
-    // pipeline guard held back to build, with what it is still linking
-    const pipes = pipelinesOf(renderer);
-    const warm = () => {
-      const was = pipes?.held() ?? 0;
-      const undo = revealAll(scene);
-      try {
-        renderer?.setScissor?.(0, 0, 1, 1);
-        renderer?.setScissorTest?.(true);
-        // (held back as a frame's draw is, on WebGL 2 too: the next warm draws it again)
-        if (pipes) pipes.holding(() => world.draw());
-        else world.draw();
-      } catch (err) {
-        if (import.meta.env?.DEV) console.warn('[road] warm draw failed', err);
-      } finally {
-        undo();
-        renderer?.setScissorTest?.(false);
-      }
-      return pipes ? Math.max(0, pipes.held() - was) + pipes.pending() : 0;
-    };
-
     // the boot's two parts, for prepare below
     const boot = async (onProgress, alive) => {
       const here = lineAt(STAGES, clock.s).index;
       const parts = [() => scenes.built(here), ...[...cast.values()].map((w) => settled(w.ready))];
-      let t0 = Date.now();
+      const t0 = Date.now();
       for (;;) {
         const got = parts.filter((f) => f()).length;
         onProgress(loadShare(got, parts.length), 'load');
@@ -523,18 +500,11 @@ export default {
       if (!alive()) return;
       // (the scene put where a frame puts it, its figures posed)
       frame();
-      let most = 0;
-      let quiet = 0;
-      t0 = Date.now();
-      while (alive() && quiet < QUIET && Date.now() - t0 < BOOT_WAIT) {
-        const left = warm();
-        most = Math.max(most, left);
-        onProgress(shaderShare(left, most), 'shaders');
-        quiet = left ? 0 : quiet + 1;
-        if (!pipes) break;
-        lands.step();
-        await nextFrame();
-      }
+      // everything in the scene drawn once out of sight, hidden things and
+      // things off screen too, through the chain (one pixel of it on the
+      // canvas, which in a handover is still the old world's), again each
+      // frame until the pipeline guard holds nothing back (lib/three/warmNodes)
+      await warmUntilQuiet({ renderer, draw: () => world.draw(), roots: [scene], quiet: QUIET, wait: BOOT_WAIT, alive, between: () => lands.step(), onLeft: (left, most) => onProgress(shaderShare(left, most), 'shaders') });
     };
 
     const world = {
