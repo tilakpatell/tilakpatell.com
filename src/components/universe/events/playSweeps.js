@@ -1,5 +1,5 @@
 // The sweeps played (sweeps.js's rules): an ion storm front, a wall of
-// streaked blue gas the size of a system's inner planets, sweeping across
+// blue gas lit by lightning, the size of a system's inner planets, sweeping across
 // your path and draining the shields while you're in it; a comet passing
 // close (the set pieces' own) and shedding a shower of ice as it goes by;
 // and a black hole's tide, pulling you in (the scene's pulls take it, as
@@ -17,8 +17,8 @@
 //     (dragLanes: rocks along a lane that ends in it, one of the side's
 //     ordinary ships shrinking away at its end); forced with none near, a
 //     note (EVENT.noHole) and false,
-//   update(dt, t, live) → moving: the front on its way, its streaks
-//     scrolling and flashing (held still with reduced motion), and inside it
+//   update(dt, t, live) → moving: the front on its way, its gas
+//     moving and now and then struck by lightning (held still with reduced motion), and inside it
 //     the shields drained by lane 4a's stormDrain with the regen waiting
 //     (state.hitAt, as after a hit, but no hit: no laser, no shake, no line
 //     of a hit) and the HUD scrambled (state.static, but with reduced
@@ -37,8 +37,8 @@
 //     (the comet ended with it, if it's this one's), dispose(),
 // }
 // Its look, made when first wanted (and made ready then, `prepare`): the
-// front, one box of an added-light basic material wearing streaks painted
-// once (kit.js's paint), its offset scrolled: no shader. Hidden at rest.
+// front, ./stormLook.js's sheets of gas lit by its strikes, one draw.
+// Hidden at rest.
 // The comet is the set pieces' (setpieces.js), the ice and the debris the
 // meteors' (meteors.js), the ship dragged in the traffic's (traffic.js).
 //
@@ -49,22 +49,15 @@
 // lines), `note(text)` (the HUD's), `prepare(o)` (the scene's warm),
 // `solids()` (the frame's).
 
-import * as THREE from 'three';
-import { hot } from '../../../lib/three/canvasTexture';
 import { EVENTS } from '../director';
-import { paint, rng } from '../kit';
-import { PALETTE } from '../palette';
 import { SOLIDS } from '../ship';
 import { stormDrain } from '../things/rules';
 import { EVENT } from '../words';
+import { createStormLook } from './stormLook';
 import { COMETPASS, STORM, SWEEPS, TIDAL, cometPass, dragLanes, holeFor, iceLane, inStorm, stormAt, stormFront, stormPast, tidalPull } from './sweeps';
 
-// the front's look: how bright its veil is, how fast its streaks run, how
-// often it flashes (a second) and for how long, and how much its flash is
-// lifted past the bloom's threshold; how hard the tide shakes the ship
-export const FRONT = Object.freeze({ opacity: 0.3, scroll: 0.04, flashes: 0.6, flash: 0.14, glow: 2.4, tiles: Object.freeze([3, 9]) });
+// how hard the tide shakes the ship
 export const SHAKE = 0.3;
-const STREAKS = 140; // (how many streaks a tile's painted with)
 
 const posOf = (s) => [s.x, s.y ?? 0, s.z];
 const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -77,66 +70,21 @@ export function createSweepsPlay(deps) {
   const on = new Map(); // kind → { id, kind, name, at, big, from, age, … }
   let n = 0;
 
-  // ── the front's look ──
-  let wall = null;
-  let streaks = null;
-  const base = new THREE.Color(PALETTE.engine.hex);
-  const flashed = hot(PALETTE.star.hex, FRONT.glow);
-  const wallOf = () => {
-    if (wall) return wall;
-    // (long soft streaks along it, brighter and dimmer, painted once from a
-    // seeded random: each a glow drawn out long and thin, and drawn again a
-    // tile over where it runs off the edge, so the tiles meet unseen)
-    streaks = paint(
-      (g, w, h) => {
-        const r = rng('ion storm front');
-        g.fillStyle = 'rgba(255,255,255,0.06)';
-        g.fillRect(0, 0, w, h);
-        for (let i = 0; i < STREAKS; i++) {
-          const [x, y, long, thin, a] = [r() * w, r() * h, w * (0.08 + r() * 0.3), 2 + r() * 7, 0.12 + r() * 0.5];
-          for (const [dx, dy] of [[0, 0], [-w, 0], [w, 0], [0, -h], [0, h]]) {
-            g.save();
-            g.translate(x + dx, y + dy);
-            g.scale(long, thin);
-            const glow = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-            glow.addColorStop(0, `rgba(255,255,255,${a.toFixed(2)})`);
-            glow.addColorStop(1, 'rgba(255,255,255,0)');
-            g.fillStyle = glow;
-            g.fillRect(-1, -1, 2, 2);
-            g.restore();
-          }
-        }
-      },
-      512,
-      256,
-    );
-    streaks.wrapS = streaks.wrapT = THREE.RepeatWrapping;
-    streaks.repeat.set(...FRONT.tiles); // (long along it, thin across: more of them across)
-    const mat = new THREE.MeshBasicMaterial({ map: streaks, color: base.clone(), transparent: true, opacity: FRONT.opacity, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    wall = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), mat);
-    wall.name = 'ion storm front';
-    wall.visible = false;
-    group.add(wall);
-    prepare(wall);
-    return wall;
-  };
-  const basis = new THREE.Matrix4();
+  // ── the front's look (./stormLook.js): added to the map and warmed the first time it's wanted ──
+  const look = createStormLook({ reduced });
   const showWall = (front) => {
-    const m = wallOf();
-    const [x, y, z] = [front.along, cross(front.n, front.along), front.n].map((v) => new THREE.Vector3(...v));
-    m.quaternion.setFromRotationMatrix(basis.makeBasis(x, y, z));
-    m.scale.set(front.width, front.width, front.depth);
-    m.position.set(...front.at);
-    m.material.color.copy(base); // (not left mid-flash by the last one)
-    m.material.opacity = FRONT.opacity;
-    m.visible = true;
+    look.show(front);
+    if (look.mesh.parent !== group) {
+      group.add(look.mesh);
+      prepare(look.mesh);
+    }
   };
 
   const end = (kind) => {
     const s = on.get(kind);
     if (!s) return;
     on.delete(kind);
-    if (kind === 'stormfront' && wall) wall.visible = false;
+    if (kind === 'stormfront') look.hide();
     if (kind === 'cometpass') s.comet?.end();
   };
   const register = (id, ship, at, more = {}) => {
@@ -148,15 +96,8 @@ export function createSweepsPlay(deps) {
   const stepStorm = (s, dt, t, live) => {
     s.age += dt;
     s.at = stormAt(s.front, s.age);
-    wall.position.set(...s.at);
-    // (its streaks running along it, and now and then a flash; held still for a visitor who asks for less motion)
-    if (!reduced) {
-      streaks.offset.x = (t * FRONT.scroll) % 1;
-      if (s.flash > 0) s.flash -= dt;
-      else if (Math.random() < FRONT.flashes * dt) s.flash = FRONT.flash;
-      wall.material.color.copy(s.flash > 0 ? flashed : base);
-      wall.material.opacity = s.flash > 0 ? FRONT.opacity * 2.5 : FRONT.opacity;
-    }
+    look.place(s.at);
+    look.step(dt, t); // (its gas moving and now and then a strike; held still for a visitor who asks for less motion)
     const p = live && posOf(live);
     if (p && inStorm(s.front, s.age, p)) {
       const st = state();
@@ -196,7 +137,7 @@ export function createSweepsPlay(deps) {
   const startStorm = (ship, rand) => {
     const front = stormFront(ship, rand);
     showWall(front);
-    register('stormfront', ship, front.at, { front, said: false, flash: 0 });
+    register('stormfront', ship, front.at, { front, said: false });
     return true;
   };
   const startComet = (ship, rand, round) => {
@@ -259,15 +200,7 @@ export function createSweepsPlay(deps) {
       for (const kind of [...on.keys()]) end(kind);
     },
     dispose() {
-      if (!wall) return;
-      wall.removeFromParent();
-      wall.geometry.dispose();
-      wall.material.dispose();
-      streaks.dispose();
+      look.dispose();
     },
   };
-}
-
-function cross(a, b) {
-  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 }
