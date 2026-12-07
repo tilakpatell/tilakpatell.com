@@ -311,7 +311,7 @@ try {
         d.market().hold('rv', d.state.core.hold).add('coils', 1, { sector: [0, 0, 0], pocket: null });
       });
       const systems = await openSystems(page);
-      const wants = systems.locator('.hangar-lines > li[data-system="engines"] .hangar-wants li[data-good="coils"]');
+      const wants = systems.locator('.hangar-system-list > li[data-system="engines"] .hangar-wants li[data-good="coils"]');
       const said = await wants.innerText().catch(() => '');
       check(/2 drive coils/.test(said) && /1 aboard, 1 short/.test(said) && /made at industry, military or research stations’ works/.test(said), `${size.name}: the Hangar says what Mk III engines take: ${said.replace(/\s+/g, ' ')}`);
       await wants.scrollIntoViewIfNeeded().catch(() => {});

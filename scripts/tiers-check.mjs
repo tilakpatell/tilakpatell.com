@@ -127,7 +127,8 @@ try {
     else fail(`the Systems tab lists ${rows} systems`);
     await page.screenshot({ path: join(OUT, 'desk.png') });
     const buy = dialog.locator('li[data-system="pulse"] button');
-    const label = await buy.innerText();
+    // (its words as read aloud, the system's name among them, on one line)
+    const label = (await buy.innerText()).replace(/\s+/g, ' ').trim();
     if (/Pulse drive Mk II · 600 ¢/.test(label)) pass(`its pulse drive offers "${label}"`);
     else fail(`its pulse drive's button reads "${label}"`);
     await buy.click();
@@ -142,7 +143,7 @@ try {
     const owned = await page.evaluate(() => JSON.parse(localStorage.getItem('tp-pilot') ?? '{}').data?.owned ?? []);
     if (owned.includes('tier:xwing:pulse:2')) pass('tp-pilot owns tier:xwing:pulse:2');
     else fail(`tp-pilot owns ${JSON.stringify(owned)}`);
-    const mk4 = await dialog.locator('li[data-system="engines"] button').innerText();
+    const mk4 = (await dialog.locator('li[data-system="engines"] button').innerText()).replace(/\s+/g, ' ').trim();
     report.engines = mk4;
     if (errors.length) fail(`page errors: ${errors.join(' | ')}`);
     else pass('no page errors');
