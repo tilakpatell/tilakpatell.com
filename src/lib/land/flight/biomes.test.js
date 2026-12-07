@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { biomeWeights, climateOf, weightsAt } from './biomes';
-import { planetSpecOf } from './planetSpec';
+import { planetSpecOf, planetsOf } from './planetSpec';
 
 describe('biomeWeights', () => {
   const hoth = planetSpecOf('hoth');
@@ -36,5 +36,39 @@ describe('weightsAt', () => {
       const [x, z] = [Math.sin(i * 3.1) * 30000, Math.cos(i * 7.7) * 30000];
       expect(weightsAt(hoth.biomes, ...climateOf(hoth)(x, z))).toEqual(biomeWeights(hoth, x, z));
     }
+  });
+
+  // (the land's heights are made from these: made faster, they must be the same to the bit,
+  // or every leaf and orbit map cached by TERRAIN_VERSION would be out)
+  it('gives every roster planet the same bits as the arrays-and-maps way it was', () => {
+    const smoothstep = (a, b, x) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    const asItWas = (biomes, t, m) => {
+      const w = biomes.map((b) => 1 - smoothstep(b.reach * 0.6, b.reach, Math.hypot(t - b.at[0], m - b.at[1])));
+      let sum = 0;
+      for (const v of w) sum += v;
+      if (sum < 1) {
+        w[0] += 1 - sum;
+        sum = 1;
+      }
+      return w.map((v) => v / sum);
+    };
+    let points = 0;
+    for (const { id } of planetsOf()) {
+      const { biomes } = planetSpecOf(id);
+      for (let i = 0; i <= 60; i++) {
+        for (let j = 0; j <= 60; j++) {
+          const [t, m] = [i / 60 + Math.sin(i * j) * 1e-3, j / 60 + Math.cos(i + j) * 1e-3];
+          const got = weightsAt(biomes, t, m);
+          const want = asItWas(biomes, t, m);
+          expect(got).toHaveLength(want.length);
+          for (let k = 0; k < want.length; k++) if (!Object.is(got[k], want[k])) expect([id, t, m, k, got[k]]).toEqual([id, t, m, k, want[k]]);
+          points++;
+        }
+      }
+    }
+    expect(points).toBeGreaterThan(3000);
   });
 });
