@@ -214,11 +214,15 @@ export function spoonMesh(kit) {
   return m;
 }
 
-// a ladle: a round bowl (its rim at y = 0) and a long handle rising away
+// a ladle: a round bowl (its rim at y = 0) and a long handle rising away along +x from
+// its rim (the handle leans out from upright by its angle, its foot on the bowl's edge)
+const HANDLE = Math.PI / 2 - 0.55;
 export function ladleMesh(kit) {
   const geo = kit.get('geo:ladle', () => {
     const bowl = new THREE.SphereGeometry(0.032, 24, 8, 0, TAU, Math.PI / 2, Math.PI / 2);
-    const handle = new THREE.CylinderGeometry(0.004, 0.005, 0.3, 8).rotateZ(Math.PI / 2 - 0.55).translate(0.13, 0.08, 0);
+    const handle = new THREE.CylinderGeometry(0.004, 0.005, 0.3, 8)
+      .rotateZ(-HANDLE)
+      .translate(0.03 + 0.15 * Math.sin(HANDLE), 0.15 * Math.cos(HANDLE), 0);
     return mergeGeometries([bowl.toNonIndexed(), handle.toNonIndexed()]);
   });
   const m = new THREE.Mesh(geo, steel2(kit));

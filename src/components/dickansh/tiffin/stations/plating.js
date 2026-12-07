@@ -6,7 +6,8 @@
 // create(dish, { sides }) → a station (./kit.js's), its steps 'base' then
 //   'side:<id>' for each side (`sides`, the ticket's, else the dish's own).
 // view() → { base (null, 'plate', 'leaf' or 'tumbler'), sides ({ id: amount,
-//   0–1.5, a ladle's worth is 1 }), active (the side being ladled, or null) }.
+//   0–1.5, a ladle's worth is 1 }), active (the side being ladled, or null),
+//   pouring (the ladle held over it, pouring) }.
 
 import { SIDES } from '../menu';
 import { station } from './kit';
@@ -43,6 +44,6 @@ export function create(dish, { sides } = {}) {
     });
     return { ...step, start: (s) => (s.active = id), end: (s) => (s.active = null) };
   });
-  const view = (s) => ({ base: s.base, sides: { ...s.sides }, active: s.active });
+  const view = (s) => ({ base: s.base, sides: { ...s.sides }, active: s.active, pouring: Boolean(s.holding && s.active) });
   return station({ kind: 'plating', dish, steps: [base, ...ladles], state, view });
 }

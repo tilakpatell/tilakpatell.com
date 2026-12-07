@@ -22,6 +22,7 @@ import { bubbles, ironDisc, ladleMesh, latheOf, puffs, spoonMesh, trackOf } from
 import { makeDosa, makeUttapam } from './dosasheet';
 import { clamp01, discGeo, foodMat, lumpy, metal, smooth, sprinkle, VESSELS, vesselGeo } from './foodkit';
 import { piece } from './pieces';
+import { SIDES } from './menu';
 import { STATIONS } from './plan';
 import { drinkGeo, sideTex } from './sides';
 
@@ -532,8 +533,9 @@ export function createCloseups(food) {
         // the ladle goes round with the stirring
         const a = v.stir ?? 0;
         ladle.visible = !v.lid && added.length > 0;
-        ladle.position.set(Math.cos(a) * r * 0.55, y + 0.012, Math.sin(a) * r * 0.55);
-        ladle.rotation.set(0, -a, 0.1);
+        // (its bowl in what's cooking, never through the pot's floor)
+        ladle.position.set(Math.cos(a) * r * 0.55, Math.max(y + 0.012, 0.038), Math.sin(a) * r * 0.55);
+        ladle.rotation.set(0, -a, 0.3);
         const boil = !v.lid && s.wet > 0 && v.level > 0 ? cooked * 30 + 6 : 0;
         bub.update(dt, boil, () => {
           const q = Math.random() * TAU;
@@ -560,14 +562,24 @@ export function createCloseups(food) {
 
   // ── the plating table ──
   function plating(dishId) {
-    const { dispose } = trackOf(kit);
+    const { track, dispose } = trackOf(kit);
     const group = new THREE.Group();
     const bases = {};
     const katoris = new Map();
     let dish = null;
     const ladle = ladleMesh(kit);
     ladle.visible = false;
+    ladle.rotation.order = 'YXZ'; // (it tips about its own handle, then turns to face the katori)
     group.add(ladle);
+    // what's in the ladle, and the stream it pours, in the side's colour
+    const sideMat = track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 }));
+    const scoop = new THREE.Mesh(track(new THREE.CircleGeometry(0.029, 24).rotateX(-Math.PI / 2)), sideMat);
+    scoop.position.y = -0.005;
+    ladle.add(scoop);
+    const pour = new THREE.Mesh(track(new THREE.CylinderGeometry(0.004, 0.006, 1, 10, 1, true)), sideMat);
+    pour.visible = false;
+    group.add(pour);
+    const lad = { tip: 0, full: 1, id: null };
     const place = (base, i, n) => {
       if (base === 'leaf') return i < 5 ? [-0.19 + i * 0.093, food.top('leaf'), -0.115] : [0.215, food.top('leaf'), -0.02 + (i - 5) * 0.09];
       if (base === 'tumbler') return [0.1 + i * 0.09, 0, 0];
@@ -604,12 +616,33 @@ export function createCloseups(food) {
           if (id === 'appadam') k.visible = !!v.base && v.sides[id] > 0.05;
           else food.fill(k, v.sides[id]);
         });
-        // the ladle over the side being ladled, tipping
-        const k = v.active && katoris.get(v.active);
+        // the ladle over the side being ladled: full and level while it waits, tipped over
+        // the katori while it's held, its stream running down into it; a fresh scoop each side
+        const k = v.active && v.active !== 'appadam' && katoris.get(v.active);
         ladle.visible = !!k && k.visible;
+        pour.visible = false;
         if (ladle.visible) {
-          ladle.position.set(k.position.x - 0.02, k.position.y + 0.075, k.position.z);
-          ladle.rotation.set(0.35 + Math.sin(t * 3) * 0.05, Math.PI / 2 + 0.3, 0);
+          if (lad.id !== v.active) {
+            lad.id = v.active;
+            lad.full = 1;
+            sideMat.color.setHex(SIDES[v.active]?.colour ?? 0xd8c8a0);
+          }
+          lad.tip += ((v.pouring ? 1 : 0) - lad.tip) * (1 - Math.exp(-dt * 10));
+          if (v.pouring) lad.full = Math.max(0.15, lad.full - dt * 0.6);
+          else lad.full = Math.min(1, lad.full + dt * 0.8);
+          const tip = lad.tip * 1.25;
+          ladle.position.set(k.position.x + 0.03, k.position.y + 0.07 + lad.tip * 0.01 + Math.sin(t * 2) * 0.002 * (1 - lad.tip), k.position.z);
+          ladle.rotation.set(-tip, Math.PI / 2 + 0.3, 0); // (its handle away from the eye; tipped, its mouth turns to the katori)
+          scoop.visible = lad.tip < 0.6;
+          scoop.scale.setScalar(0.6 + 0.4 * lad.full);
+          if (lad.tip > 0.5) {
+            // (from the bowl's lip, tipped toward the katori, down to its middle)
+            const top = k.position.y + 0.07 - 0.02;
+            const bottom = k.position.y + 0.012;
+            pour.visible = true;
+            pour.position.set(k.position.x + 0.004, (top + bottom) / 2, k.position.z);
+            pour.scale.set(1, top - bottom, 1);
+          }
         }
       },
       dispose() {
@@ -727,14 +760,17 @@ export function createCloseups(food) {
         s.sweet = Math.max(0, s.sweet - dt * 0.8);
         sugar.visible = s.sweet > 0 && fill > 0.02;
         sugar.position.y = y + 0.001 - (1 - s.sweet) * 0.006;
+        // (each pull keeps it up: held high and tipped while you circle, settling back once
+        // you stop; it rises and dips a little with each pull, the stream stretching with it)
         if ((v.poured ?? 0) !== s.poured) {
           s.poured = v.poured ?? 0;
-          s.pour = 1;
+          s.since = 0;
         }
-        s.pour = Math.max(0, s.pour - dt / 1.1);
-        const k = Math.sin(s.pour * Math.PI);
+        s.since = (s.since ?? 9) + dt;
+        s.pour += ((s.since < 0.35 ? 1 : 0) - s.pour) * (1 - Math.exp(-dt * (s.since < 0.35 ? 6 : 3)));
+        const k = s.pour * (0.88 + 0.12 * Math.sin(t * 7));
         cup.position.set(-k * 0.05, lift + k * 0.3, 0);
-        cup.rotation.z = k * 1.5;
+        cup.rotation.z = Math.min(1, s.pour * 1.4) * 1.5;
         stream.visible = k > 0.25 && fill > 0.02;
         if (stream.visible) {
           const top = lift + k * 0.3 + 0.02;

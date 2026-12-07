@@ -53,15 +53,16 @@ describe('the plating table', () => {
 
   it('draws the base and what each katori holds', () => {
     const st = make('poori');
-    expect(st.view()).toEqual({ base: null, sides: { aloo_curry: 0 }, active: null });
+    expect(st.view()).toEqual({ base: null, sides: { aloo_curry: 0 }, active: null, pouring: false });
     st.act('tap', 'plate');
     expect(st.view()).toMatchObject({ base: 'plate', active: 'aloo_curry' });
     st.act('hold-start');
     st.tick(1);
     expect(st.view().sides.aloo_curry).toBeCloseTo(0.6);
+    expect(st.view().pouring).toBe(true); // (the ladle tips while it's held)
     st.tick(0.7);
     st.act('hold-end');
-    expect(st.view()).toMatchObject({ active: null, sides: { aloo_curry: expect.closeTo(1.02, 1) } });
+    expect(st.view()).toMatchObject({ active: null, pouring: false, sides: { aloo_curry: expect.closeTo(1.02, 1) } });
     expect(st.score().total).toBe(100);
   });
 });
