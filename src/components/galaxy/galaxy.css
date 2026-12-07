@@ -42,7 +42,7 @@
   justify-items: center;
   gap: 2px;
   padding: 2px 8px;
-  border-radius: 8px;
+  border-radius: var(--r-chip);
   color: rgb(214 232 255 / 0.62);
   font-family: var(--font-mono);
   font-size: 0.6rem;
@@ -74,7 +74,7 @@
 .galaxy-star[data-lock]::before { opacity: 1; scale: 1; }
 .galaxy-star-more { display: none; color: var(--star); font-size: 0.58rem; letter-spacing: 0.06em; text-transform: none; }
 .galaxy-star[data-lock] .galaxy-star-more { display: block; }
-.galaxy-star kbd { padding: 0 0.3em; border: 1px solid currentColor; border-radius: 4px; font-family: inherit; }
+.galaxy-star kbd { padding: 0 0.3em; border: 1px solid currentColor; border-radius: min(4px, var(--r-chip)); font-family: inherit; }
 @media (pointer: coarse) {
   .galaxy-star { min-height: 36px; align-content: center; }
   .galaxy-star kbd { display: none; }
@@ -96,7 +96,7 @@
   gap: 0.6rem;
   padding: 0.45rem 1.05rem;
   border: 1px solid color-mix(in srgb, var(--star) 70%, transparent);
-  border-radius: 999px;
+  border-radius: var(--r-btn);
   background: rgb(3 8 20 / 0.8);
   box-shadow: 0 0 26px color-mix(in srgb, var(--star) 28%, transparent);
   color: #fff;
@@ -112,7 +112,7 @@
 @keyframes galaxy-jump-in { from { opacity: 0; scale: 0.92; } }
 /* (the line on how to fly wraps, clear of the corners; and gives way to the jump) */
 @media (min-width: 768px) {
-  .galaxy-page .universe-hint { left: 184px; right: calc(var(--panel-w) + 36px); max-width: 620px; margin-inline: auto; translate: none; border-radius: 14px; white-space: normal; text-align: center; line-height: 1.75; }
+  .galaxy-page .universe-hint { left: 184px; right: calc(var(--panel-w) + 36px); max-width: 620px; margin-inline: auto; translate: none; border-radius: var(--r-panel); white-space: normal; text-align: center; line-height: 1.75; }
 }
 .galaxy-jumpbtn ~ .universe-hint { display: none; }
 @media (max-width: 767px) {
@@ -129,7 +129,7 @@
   top: calc(var(--nav-h) + 16px);
   padding: 0.45rem 0.8rem;
   border: 1px solid rgb(127 214 255 / 0.45);
-  border-radius: 999px;
+  border-radius: var(--r-btn);
   background: rgb(3 8 20 / 0.8);
   color: #bfeaff;
   font-family: var(--font-mono);
@@ -164,7 +164,7 @@
   margin: 0.75rem 0 0;
   padding: 0.5rem 0.7rem;
   border: 1px solid rgb(127 214 255 / 0.4);
-  border-radius: 10px;
+  border-radius: var(--r-panel);
   background: rgb(30 80 140 / 0.18);
   color: #bfeaff;
   font-size: 0.82rem;
@@ -184,7 +184,7 @@
 .galaxy-era {
   padding: 0.18rem 0.55rem;
   border: 1px solid color-mix(in srgb, var(--era) 60%, transparent);
-  border-radius: 999px;
+  border-radius: var(--r-chip);
   color: var(--era);
   font-family: var(--font-mono);
   font-size: 0.66rem;
@@ -195,7 +195,7 @@
   min-width: 1.9rem;
   padding: 0.18rem 0.45rem;
   border: 1px solid var(--border);
-  border-radius: 999px;
+  border-radius: var(--r-chip);
   color: var(--muted);
   font-family: var(--font-mono);
   font-size: 0.66rem;
@@ -206,7 +206,7 @@
   margin-top: 1.1rem;
   padding: 0.8rem 0.9rem;
   border-left: 2px solid var(--accent-text);
-  border-radius: 0 12px 12px 0;
+  border-radius: 0 var(--r-panel) var(--r-panel) 0;
   background: color-mix(in srgb, var(--text) 3%, transparent);
 }
 .galaxy-moment-film { margin: 0; color: var(--muted); font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.08em; text-transform: uppercase; }
@@ -232,11 +232,11 @@
   margin-top: 1.2rem;
   padding: 0.95rem 1rem 1rem;
   border: 1px solid color-mix(in srgb, var(--accent-text) 40%, var(--border));
-  border-radius: 14px;
+  border-radius: var(--r-panel);
   background: linear-gradient(160deg, color-mix(in srgb, var(--accent-text) 9%, transparent), transparent 60%);
 }
 .galaxy-mission-kicker { display: flex; align-items: center; justify-content: space-between; margin: 0; color: var(--muted); font-family: var(--font-mono); font-size: 0.64rem; letter-spacing: 0.1em; text-transform: uppercase; }
-.galaxy-badge { padding: 0.1rem 0.45rem; border: 1px dashed var(--border); border-radius: 6px; color: var(--muted); }
+.galaxy-badge { padding: 0.1rem 0.45rem; border: 1px dashed var(--border); border-radius: var(--r-chip); color: var(--muted); }
 .galaxy-badge[data-live] { border: 1px solid #7dff9a; color: #7dff9a; }
 .galaxy-mission-title { margin: 0.35rem 0 0; color: var(--text); font-size: 1.15rem; font-weight: 650; }
 .galaxy-mission-role { margin: 0.15rem 0 0; color: var(--accent-text); font-size: 0.8rem; }
@@ -249,7 +249,7 @@
   gap: 0.5rem;
   width: 100%;
   padding: 0.4rem 0.55rem;
-  border-radius: 8px;
+  border-radius: var(--r-btn);
   color: var(--text);
   font-size: 0.85rem;
   text-align: left;
@@ -262,11 +262,11 @@
 /* the galaxy map: a holotable's blue over the stars */
 .holomap {
   position: fixed;
-  z-index: 90;
+  z-index: var(--z-cover); /* (a cover: all four safe areas, decisions/2026-12-07-corners-are-the-colours.md) */
   inset: 0;
   display: grid;
   place-items: center;
-  padding: max(12px, env(safe-area-inset-top)) 12px 12px;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
   background: rgb(1 3 10 / 0.72);
   animation: holomap-in 0.25s ease-out;
 }
@@ -279,7 +279,7 @@
   height: 100%;
   padding: 1rem 1.1rem 1.1rem;
   border: 1px solid rgb(127 214 255 / 0.35);
-  border-radius: 18px;
+  border-radius: var(--r-card);
   background: radial-gradient(120% 90% at 30% 0%, rgb(20 60 110 / 0.35), transparent 60%), rgb(2 6 16 / 0.96);
   box-shadow: 0 0 60px rgb(60 160 255 / 0.15), inset 0 0 40px rgb(60 160 255 / 0.06);
   color: #d9f3ff;
@@ -304,12 +304,12 @@
 }
 /* the find (HoloMap.jsx, mapKeys.js): a field between the title and the close button, its matches under it */
 .holomap-find { position: relative; margin-left: auto; }
-.holomap-find input { width: min(260px, 42vw); padding: 0.4rem 0.75rem; border: 1px solid rgb(127 214 255 / 0.35); border-radius: 999px; background: rgb(2 8 20 / 0.9); color: #fff; font-size: 0.82rem; }
+.holomap-find input { width: min(260px, 42vw); padding: 0.4rem 0.75rem; border: 1px solid rgb(127 214 255 / 0.35); border-radius: var(--r-btn); background: rgb(2 8 20 / 0.9); color: #fff; font-size: 0.82rem; }
 .holomap-find input:focus-visible { outline: 2px solid #7fd6ff; outline-offset: 1px; }
-.holomap-find-list { position: absolute; z-index: 6; top: calc(100% + 4px); left: 0; right: 0; padding: 0.3rem; border: 1px solid rgb(127 214 255 / 0.3); border-radius: 12px; background: rgb(2 6 16 / 0.97); }
+.holomap-find-list { position: absolute; z-index: 6; top: calc(100% + 4px); left: 0; right: 0; max-height: min(22rem, 50dvh); overflow-y: auto; overscroll-behavior: contain; padding: 0.3rem; border: 1px solid rgb(127 214 255 / 0.3); border-radius: var(--r-panel); background: rgb(2 6 16 / 0.97); }
 .holomap-find-list ul { margin: 0; padding: 0; list-style: none; }
 .holomap-find-none { margin: 0; padding: 0.35rem 0.5rem; color: rgb(217 243 255 / 0.75); font-size: 0.78rem; }
-.holomap-find-list button { display: flex; justify-content: space-between; gap: 0.5rem; width: 100%; padding: 0.35rem 0.5rem; border-radius: 8px; color: var(--c); font-size: 0.82rem; text-align: left; }
+.holomap-find-list button { display: flex; justify-content: space-between; gap: 0.5rem; width: 100%; padding: 0.35rem 0.5rem; border-radius: var(--r-row); color: var(--c); font-size: 0.82rem; text-align: left; }
 .holomap-find-list button span { color: rgb(217 243 255 / 0.6); font-size: 0.72rem; }
 .holomap-find-list button:hover, .holomap-find-list button:focus-visible { background: rgb(127 214 255 / 0.12); }
 .holomap-kicker { margin: 0; color: #7fd6ff; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; }
@@ -325,7 +325,7 @@
 .holomap-films button {
   padding: 0.25rem 0.65rem;
   border: 1px solid rgb(127 214 255 / 0.25);
-  border-radius: 999px;
+  border-radius: var(--r-btn);
   color: #bfeaff;
   font-size: 0.74rem;
 }
@@ -335,11 +335,11 @@
 .holomap-films button { min-width: 2.4rem; font-family: var(--font-mono); font-size: 0.7rem; }
 .holomap-films button span { margin-left: 0.3rem; opacity: 0.7; font-family: var(--font-sans); font-size: 0.7rem; }
 /* the films, folded into one chip after the eras: it opens a panel under the row (over the map) to pick one */
-.holomap-filmpick > summary { list-style: none; cursor: pointer; padding: 0.25rem 0.65rem; border: 1px dashed rgb(127 214 255 / 0.35); border-radius: 999px; color: #bfeaff; font-size: 0.74rem; }
+.holomap-filmpick > summary { list-style: none; cursor: pointer; padding: 0.25rem 0.65rem; border: 1px dashed rgb(127 214 255 / 0.35); border-radius: var(--r-btn); color: #bfeaff; font-size: 0.74rem; }
 .holomap-filmpick > summary::-webkit-details-marker { display: none; }
 .holomap-filmpick[data-active] > summary { border-style: solid; border-color: var(--era, #7fd6ff); background: color-mix(in srgb, var(--era, #7fd6ff) 18%, transparent); color: #fff; }
-.holomap-filmpick[open] .holomap-films { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; display: grid; grid-template-columns: repeat(3, minmax(0, auto)); width: max-content; max-width: 100%; gap: 0.35rem; padding: 0.6rem; border: 1px solid rgb(127 214 255 / 0.3); border-radius: 12px; background: rgb(2 6 16 / 0.97); }
-.holomap-filmpick .holomap-films button { border-radius: 12px; text-align: left; }
+.holomap-filmpick[open] .holomap-films { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; display: grid; grid-template-columns: repeat(3, minmax(0, auto)); width: max-content; max-width: 100%; max-height: min(26rem, 60dvh); overflow-y: auto; overscroll-behavior: contain; gap: 0.35rem; padding: 0.6rem; border: 1px solid rgb(127 214 255 / 0.3); border-radius: var(--r-panel); background: rgb(2 6 16 / 0.97); }
+.holomap-filmpick .holomap-films button { border-radius: var(--r-row); text-align: left; }
 .holomap-body { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 1rem; min-height: 0; }
 .holomap-map {
   position: relative;
@@ -347,13 +347,13 @@
   justify-self: center;
   width: min(100%, 100cqh); /* the biggest square the space has (.holomap-body's a container) */
   aspect-ratio: 1;
-  border-radius: 12px;
+  border-radius: var(--r-panel);
   overflow: hidden;
   overflow: clip; /* (not hidden: a hidden box can be scrolled, by focus, and the zoomed stage would carry its overlays off with it) */
   user-select: none; /* (a drag pans; it doesn't select the names and the grid's letters) */
 }
 @supports not (width: 1cqh) {
-  .holomap-map { width: min(100%, 64vh); }
+  .holomap-map { width: min(100%, 64dvh); }
 }
 /* a tall window wider than a phone's (a tablet held upright): the map over the panel, as on a phone, no taller than two thirds
    of the window so the panel under it has room (beside it, the map was the column's width, a third of its height, in the middle) */
@@ -397,7 +397,7 @@
   width: 34px;
   height: 34px;
   border: 1px solid rgb(127 214 255 / 0.35);
-  border-radius: 10px;
+  border-radius: var(--r-btn);
   background: rgb(2 8 20 / 0.86);
   color: #d9f3ff;
   font-size: 1.1rem;
@@ -458,14 +458,14 @@
 .holomap-course-glow { fill: none; stroke: var(--accent); stroke-width: calc(0.32 * var(--u)); stroke-opacity: 0.28; stroke-linejoin: round; filter: blur(calc(0.06 * var(--u))); }
 /* the course's tag and a system's hover card are in the stage, which is scaled by k: each is scaled by 1/k to keep its size, and its offset is
    worked out so it stays the same on screen (a translate is in the element's own px, which the stage then scales by k, hence the divisions) */
-.holomap-course-tag { position: absolute; z-index: 2; translate: -50% calc(-50% - 90% / var(--holomap-k, 1)); scale: calc(1 / var(--holomap-k, 1)); padding: 0.15rem 0.45rem; border: 1px solid var(--accent); border-radius: 999px; background: rgb(2 6 16 / 0.9); color: #fff; font-family: var(--font-mono); font-size: 0.72rem; white-space: nowrap; pointer-events: none; }
-.holomap-hover { position: absolute; z-index: 4; translate: calc(14px / var(--holomap-k, 1)) -50%; scale: calc(1 / var(--holomap-k, 1)); transform-origin: 0 50%; display: grid; gap: 0.1rem; padding: 0.4rem 0.6rem; border: 1px solid var(--c); border-radius: 10px; background: rgb(2 6 16 / 0.94); font-size: 0.74rem; white-space: nowrap; pointer-events: none; }
+.holomap-course-tag { position: absolute; z-index: 2; translate: -50% calc(-50% - 90% / var(--holomap-k, 1)); scale: calc(1 / var(--holomap-k, 1)); padding: 0.15rem 0.45rem; border: 1px solid var(--accent); border-radius: var(--r-chip); background: rgb(2 6 16 / 0.9); color: #fff; font-family: var(--font-mono); font-size: 0.72rem; white-space: nowrap; pointer-events: none; }
+.holomap-hover { position: absolute; z-index: 4; translate: calc(14px / var(--holomap-k, 1)) -50%; scale: calc(1 / var(--holomap-k, 1)); transform-origin: 0 50%; display: grid; gap: 0.1rem; padding: 0.4rem 0.6rem; border: 1px solid var(--c); border-radius: var(--r-panel); background: rgb(2 6 16 / 0.94); font-size: 0.74rem; white-space: nowrap; pointer-events: none; }
 .holomap-hover[data-flip] { translate: calc(-100% - 14px / var(--holomap-k, 1)) -50%; transform-origin: 100% 50%; } /* (to the dot's left: HoloMap.jsx, where the right runs out of the map) */
 .holomap-hover b { color: var(--c); font-size: 0.82rem; }
 .holomap-hover span { color: rgb(217 243 255 / 0.8); }
 .holomap-hover span:empty { display: none; }
 @media (hover: none) { .holomap-hover { display: none; } }
-.holomap-youtag { padding: 0 0.3rem; border-radius: 4px; background: #fff; color: #03040a; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-shadow: none; }
+.holomap-youtag { padding: 0 0.3rem; border-radius: min(4px, var(--r-chip)); background: #fff; color: #03040a; font-family: var(--font-mono); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.06em; text-shadow: none; }
 .holomap-axis { position: absolute; pointer-events: none; color: rgb(127 214 255 / 0.45); font-family: var(--font-mono); font-size: 0.7rem; }
 .holomap-axis span { position: absolute; translate: -50% -50%; }
 .holomap-axis-x { left: 0; right: 0; top: 7px; }
@@ -524,7 +524,7 @@
   align-items: center;
   gap: 0.2rem;
   padding: 0.05rem 0.3rem;
-  border-radius: 6px;
+  border-radius: min(6px, var(--r-chip));
   line-height: 1.25;
   text-shadow: 0 0 6px #000, 0 0 2px #000;
 }
@@ -559,7 +559,7 @@
   min-width: 18px;
   height: 18px;
   padding: 0 4px;
-  border-radius: 999px;
+  border-radius: var(--r-chip);
   background: #7dff9a;
   color: #04120a;
   font-family: var(--font-mono);
@@ -575,7 +575,7 @@
   overscroll-behavior: contain; /* (a wheel at its end isn't the page's) */
   padding: 0.9rem;
   border: 1px solid rgb(127 214 255 / 0.2);
-  border-radius: 12px;
+  border-radius: var(--r-panel);
   background: rgb(4 12 26 / 0.7);
 }
 .holomap-sys { margin: 0.3rem 0 0; font-size: 1.4rem; font-weight: 650; }
@@ -644,7 +644,7 @@
   gap: 0.55rem;
   padding: 0.45rem 1.05rem 0.45rem 0.5rem;
   border: 1px solid color-mix(in srgb, var(--accent) 70%, transparent);
-  border-radius: 999px;
+  border-radius: var(--r-btn);
   background: rgb(3 8 20 / 0.8);
   box-shadow: 0 0 26px color-mix(in srgb, var(--accent) 28%, transparent);
   color: #fff;
@@ -726,7 +726,7 @@
 /* the galaxy's wars: the oath, the areas (WarCard.jsx), and the battle on in a line (WarHud.jsx); the holotable's war is warmap.css's */
 .galaxy-oath { display: grid; gap: 0.45rem; }
 .galaxy-oath-sides { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-.galaxy-oath-sides button { padding: 0.32rem 0.6rem; border-radius: 999px; border: 1px solid rgb(217 243 255 / 0.22); background: rgb(255 255 255 / 0.04); color: #d9f3ff; font-size: 0.74rem; }
+.galaxy-oath-sides button { padding: 0.32rem 0.6rem; border-radius: var(--r-btn); border: 1px solid rgb(217 243 255 / 0.22); background: rgb(255 255 255 / 0.04); color: #d9f3ff; font-size: 0.74rem; }
 .galaxy-oath-sides button { border-color: color-mix(in srgb, var(--side, #7fd6ff) 45%, transparent); }
 .galaxy-oath-sides button[data-suggested] { box-shadow: 0 0 0 1px var(--side, #7fd6ff); }
 .galaxy-oath-sides button[aria-pressed='true'] { background: color-mix(in srgb, var(--side, #7fd6ff) 26%, transparent); color: #fff; font-weight: 600; }
@@ -747,7 +747,7 @@
 .galaxy-warhud p { max-width: 100%; margin: 0; white-space: nowrap; }
 /* the line in the face of the objective bar's Timer Text (Univers620BoldCondensed22px, the same tree as the stage row below), at the
    line's own size: the two rows must keep clear of the crew's line under them; glass at 0.78, RULES.md's floor for text over the 3D */
-.galaxy-warhud-line { overflow: hidden; padding: 0.26rem 0.8rem; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--side) 55%, transparent); background: rgb(2 6 16 / 0.78); font-family: var(--font-bf-hud, var(--font-mono)); font-weight: 700; text-overflow: ellipsis; }
+.galaxy-warhud-line { overflow: hidden; padding: 0.26rem 0.8rem; border-radius: var(--r-btn); border: 1px solid color-mix(in srgb, var(--side) 55%, transparent); background: rgb(2 6 16 / 0.78); font-family: var(--font-bf-hud, var(--font-mono)); font-weight: 700; text-overflow: ellipsis; }
 /* the stage row as the game's objective bar (WarHud.jsx; _source: the Starfighter Assault widgets, src/data/bf2017/ui.json's
    HUD_ObjectivesScreen_AttackBar_V03 and the objectives screen's GameModeTextWidget, as surface/missions/starfighterHud.js reads them):
    the words in Univers 520 condensed at the game's 18 px of a 1,080 screen (1.67 vmin, never under 0.7 rem) in its palette's 54
@@ -757,7 +757,7 @@
    .universe-comms, nav-h + 56 px; it slid in from 6 px higher when this was measured, and slides in from the side now). Measured in Chromium (lab's shot script, the page's 76 px nav):
    the foot at 125 px against the slide-in's 126 and the line's 132, at 1,600 × 900, 1,920 × 1,080 and 2,560 × 1,440 alike (the
    words reach their stop above 850 px high). Glass at 0.78, RULES.md's floor */
-.galaxy-warhud-stage { display: flex; align-items: center; gap: 0.5rem; padding: 0.1rem 0.65rem; border-radius: 999px; background: rgb(2 6 16 / 0.78); color: rgb(252 252 255); font-family: var(--font-bf-hud, var(--font-mono)); font-weight: 500; font-size: clamp(0.7rem, 1.67vmin, 0.85rem); line-height: 1.2; letter-spacing: 0.05em; text-transform: uppercase; }
+.galaxy-warhud-stage { display: flex; align-items: center; gap: 0.5rem; padding: 0.1rem 0.65rem; border-radius: var(--r-btn); background: rgb(2 6 16 / 0.78); color: rgb(252 252 255); font-family: var(--font-bf-hud, var(--font-mono)); font-weight: 500; font-size: clamp(0.7rem, 1.67vmin, 0.85rem); line-height: 1.2; letter-spacing: 0.05em; text-transform: uppercase; }
 .galaxy-warhud-mark { flex: none; width: 1.2em; height: 1.2em; fill: currentColor; }
 /* (the game's defend and lock shapes draw their ink 49 % and 42 % of their box high against the attack shape's 68 %, measured
    rasterised: scaled up so each mark reads as large as the words, its box, and so the row, unchanged) */
@@ -785,7 +785,7 @@ html:not([data-mode='dark']) :is(.galaxy-warhud-line, .galaxy-warhud-stage) { ba
 
 /* the battle's end (BattleEnd.jsx): Victory or Defeat a few seconds, why, and your part
    (under the crew's line, which says its own word on it) */
-.galaxy-battleend { --tone: #9fb0d0; position: absolute; top: max(30%, calc(var(--nav-h, 68px) + 150px)); left: 50%; z-index: 4; width: min(22rem, calc(100% - 2rem)); padding: 0.9rem 1.1rem 1rem; transform: translateX(-50%); border-radius: 0.8rem; border: 1px solid color-mix(in srgb, var(--tone) 60%, transparent); background: rgb(2 6 16 / 0.84); box-shadow: 0 0 2.4rem color-mix(in srgb, var(--tone) 22%, transparent); color: #fff; text-align: center; pointer-events: none; }
+.galaxy-battleend { --tone: #9fb0d0; position: absolute; top: max(30%, calc(var(--nav-h, 68px) + 150px)); left: 50%; z-index: 4; width: min(22rem, calc(100% - 2rem)); padding: 0.9rem 1.1rem 1rem; transform: translateX(-50%); border-radius: var(--r-card); border: 1px solid color-mix(in srgb, var(--tone) 60%, transparent); background: rgb(2 6 16 / 0.84); box-shadow: 0 0 2.4rem color-mix(in srgb, var(--tone) 22%, transparent); color: #fff; text-align: center; pointer-events: none; }
 .galaxy-battleend[data-tone='won'] { --tone: #ffd36b; }
 .galaxy-battleend[data-tone='lost'] { --tone: #ff7a6b; }
 .galaxy-battleend-title { margin: 0; color: var(--tone); font-family: var(--font-mono); font-size: clamp(1.5rem, 7vw, 2.2rem); font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; }
@@ -805,7 +805,7 @@ html:not([data-mode='dark']) :is(.galaxy-warhud-line, .galaxy-warhud-stage) { ba
 .galaxy-film-card {
   aspect-ratio: 16 / 9;
   margin: 0.6rem 0 0.4rem;
-  border-radius: 10px;
+  border-radius: var(--r-panel);
   border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
 }
 
@@ -814,7 +814,7 @@ html:not([data-mode='dark']) :is(.galaxy-warhud-line, .galaxy-warhud-stage) { ba
   position: relative;
   display: block;
   margin-top: 0.75rem;
-  border-radius: 10px;
+  border-radius: var(--r-panel);
   overflow: hidden;
   border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
   color: #fff;

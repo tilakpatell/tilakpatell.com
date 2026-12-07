@@ -37,14 +37,14 @@
 /* the pickups' effects, a chip each over the row (cluster.js's buffs): the bar along its foot is the time left, or the bubble's points */
 .fc-buffs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .fc-buffs:empty { display: none; }
-.fc-buff { --c: #6fe7ff; position: relative; display: inline-flex; white-space: nowrap; align-items: baseline; gap: 6px; padding: 4px 9px 6px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); border-radius: 999px; background: rgb(3 6 14 / 0.82); font-size: 0.72rem; }
+.fc-buff { --c: #6fe7ff; position: relative; display: inline-flex; white-space: nowrap; align-items: baseline; gap: 6px; padding: 4px 9px 6px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); border-radius: var(--r-chip); background: rgb(3 6 14 / 0.82); font-size: 0.72rem; }
 .fc-buff::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--c); transform-origin: left; scale: var(--v, 1) 1; }
 .fc-buff i { font-style: normal; opacity: 0.8; font-variant-numeric: tabular-nums; }
 .fc-buff[data-kind='overcharge'] { --c: #ffb347; }
 .fc-buff[data-kind='rapid'] { --c: #ff6a5c; }
 .fc-buff[data-kind='bubble'] { --c: #7fd6ff; }
 /* what a pickup gave, for two seconds, in the middle of the open part of the map, over the ship (Galaxy.jsx) */
-.galaxy-pickup-note { position: absolute; z-index: 3; left: calc(var(--fc-left) + (100% - var(--fc-left) - var(--fc-right)) / 2); bottom: calc(var(--hud-pad-b, 12px) + 330px); translate: -50% 0; max-width: calc(100% - var(--fc-left) - var(--fc-right)); margin: 0; padding: 0.35rem 0.8rem; border: 1px solid rgb(127 214 255 / 0.4); border-radius: 999px; background: rgb(3 6 14 / 0.86); color: #e8f4ff; font-family: var(--font-mono); font-size: 0.8rem; text-align: center; pointer-events: none; }
+.galaxy-pickup-note { position: absolute; z-index: 3; left: calc(var(--fc-left) + (100% - var(--fc-left) - var(--fc-right)) / 2); bottom: calc(var(--hud-pad-b, 12px) + 330px); translate: -50% 0; max-width: calc(100% - var(--fc-left) - var(--fc-right)); margin: 0; padding: 0.35rem 0.8rem; border: 1px solid rgb(127 214 255 / 0.4); border-radius: var(--r-btn); background: rgb(3 6 14 / 0.86); color: #e8f4ff; font-family: var(--font-mono); font-size: 0.8rem; text-align: center; pointer-events: none; }
 @media (pointer: coarse), (max-width: 767px) {
   /* (a phone's left column is full: the effects are a strip of short chips along the top, right of the Galaxy map button, over the comms' line) */
   .fc-buffs { position: absolute; top: calc(var(--nav-h, 68px) + 17px); left: 132px; right: var(--hud-edge, 12px); flex-wrap: wrap; justify-content: flex-start; gap: 4px; }
@@ -133,7 +133,7 @@
   gap: 6px 18px;
   padding: 12px 40px 12px 16px;
   border: 1px solid rgb(127 214 255 / 0.3);
-  border-radius: 14px;
+  border-radius: var(--r-card);
   background: rgb(3 6 14 / 0.88);
   color: #e8f4ff;
   pointer-events: auto;
@@ -155,7 +155,7 @@
   bottom: 120px;
   padding: 0.45rem 0.8rem;
   border: 1px solid rgb(127 214 255 / 0.45);
-  border-radius: 999px;
+  border-radius: var(--r-btn);
   background: rgb(3 8 20 / 0.8);
   color: #bfeaff;
   font-family: var(--font-mono);

@@ -110,7 +110,7 @@ html[data-mode='dark'] .cy-hero-copy { background: color-mix(in srgb, var(--bg) 
 .gbr-strikes { display: inline-flex; gap: 0.3rem; }
 .gbr-strikes i { width: 10px; height: 10px; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, 0.7); }
 .gbr-strikes i[data-on] { background: #ff4d6d; border-color: #ff4d6d; box-shadow: 0 0 8px #ff4d6d; }
-.gbr-card { position: absolute; left: 50%; top: 50%; width: min(92%, 380px); translate: -50% -50%; padding: 1rem 1.15rem 1.1rem; border-radius: calc(var(--r-card) * 0.8); background: rgba(12, 10, 26, 0.84); border: 1px solid rgba(141, 255, 207, 0.35); color: #f4f1ff; text-align: center; backdrop-filter: blur(4px); }
+.gbr-card { position: absolute; left: 50%; top: 50%; width: min(92%, 380px); max-height: calc(100% - 2 * max(var(--hud-under, 4.5rem), var(--guide-clear, 5.5rem))); overflow-y: auto; translate: -50% -50%; padding: 1rem 1.15rem 1.1rem; border-radius: calc(var(--r-card) * 0.8); background: rgba(12, 10, 26, 0.84); border: 1px solid rgba(141, 255, 207, 0.35); color: #f4f1ff; text-align: center; backdrop-filter: blur(4px); }
 .gbr-card-title { font-weight: 700; font-size: 1.05rem; }
 .gbr-card-text { margin-top: 0.35rem; font-size: 0.88rem; line-height: 1.45; color: #d9d2ee; }
 .gbr-hold { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; min-width: 15rem; }

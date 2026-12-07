@@ -40,7 +40,7 @@
 
 .minas-chain { position: absolute; left: 50%; bottom: clamp(1rem, 4vw, 2.2rem); transform: translateX(-50%); margin: 0; padding: 0.55rem 1rem; border-radius: 999px; background: rgba(8, 10, 18, 0.6); color: #fff2dc; font-family: 'Cinzel', serif; letter-spacing: 0.04em; text-align: center; animation: minas-fade-in 1.2s ease both; }
 @keyframes minas-fade-in { from { opacity: 0; transform: translate(-50%, 8px); } }
-.minas-end { left: 50%; transform: translateX(-50%); width: min(32rem, calc(100% - 1.4rem)); text-align: center; justify-items: center; }
+.minas-end { left: 50%; transform: translateX(-50%); width: min(32rem, calc(100% - 2 * var(--guide-reserve, 4.5rem))); text-align: center; justify-items: center; }
 
 @media (max-width: 639px) {
   .minas-stage[data-game] .shire-hud-top { display: none; }

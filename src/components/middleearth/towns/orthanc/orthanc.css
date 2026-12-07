@@ -26,7 +26,7 @@
 .orthanc-line-hand { width: 2.4rem; height: 0.5rem; background: rgba(200, 214, 255, 0.35); border: 1px solid rgba(200, 214, 255, 0.7); }
 .orthanc-line-moth { width: 0.7rem; height: 0.7rem; background: #f4eee0; box-shadow: 0 0 10px #dfe6ff; }
 
-.orthanc-end { left: 50%; transform: translateX(-50%); width: min(32rem, calc(100% - 1.4rem)); text-align: center; justify-items: center; }
+.orthanc-end { left: 50%; transform: translateX(-50%); width: min(32rem, calc(100% - 2 * var(--guide-reserve, 4.5rem))); text-align: center; justify-items: center; }
 
 @media (max-width: 639px) {
   .orthanc-stage[data-game] .shire-hud-top { display: none; }

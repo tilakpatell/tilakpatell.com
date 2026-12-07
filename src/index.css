@@ -34,6 +34,12 @@
   --r-btn: 999px;
   --r-chip: 6px;
   --r-photo: 24px;
+  /* a row inside a panel (a list's line, a menu's item, a field): two thirds
+     of the panel's corner, so it nests inside it and a square colour stays
+     square. Every theme sets the four above; this follows them (they are all
+     on <html>, so it is worked out against the colour in force). The roles,
+     and where each is read: decisions/2026-12-07-corners-are-the-colours.md */
+  --r-row: calc(var(--r-panel) * 2 / 3);
   --eyebrow-tracking: 0.12em;
   --shadow-card: 0 1px 2px rgba(15, 17, 17, 0.05), 0 6px 20px -12px rgba(15, 17, 17, 0.18);
   /* a thing floating over the page (a notice, the guide's ?) and a thing
@@ -837,8 +843,9 @@ html:not([data-mode='dark'])[data-theme='bose'] .dark-scope { --accent: #ffffff;
    own. Weighs (0,0,1), like the kit's own rules, so a world's class still
    wins. A world skins it through variables, never a cap rule of its own:
    --hud-key-face, --hud-key-weight, --hud-key-border, --hud-key-radius (its
-   ink is the colour it sits in). */
-:where(.hud kbd, kbd.hud-prompt-key, kbd.hud-cap):not(hud-none) { display: inline-block; min-width: 1.4em; padding: 0.05rem 0.35rem; border: var(--hud-key-border, 1px) solid currentColor; border-radius: var(--hud-key-radius, 4px); font: var(--hud-key-weight, 600) 0.7rem/1.4 var(--hud-key-face, var(--font-mono)); text-align: center; }
+   ink is the colour it sits in). Its corner is the HUD's, at most 4px, so a
+   square colour squares it. */
+:where(.hud kbd, kbd.hud-prompt-key, kbd.hud-cap):not(hud-none) { display: inline-block; min-width: 1.4em; padding: 0.05rem 0.35rem; border: var(--hud-key-border, 1px) solid currentColor; border-radius: var(--hud-key-radius, min(4px, var(--hud-radius, var(--r-chip)))); font: var(--hud-key-weight, 600) 0.7rem/1.4 var(--hud-key-face, var(--font-mono)); text-align: center; }
 
 /* A pill of two to four choices in a track: the view switch, the guide's
    tabs and its keyboard/touch toggle. The one you're on is lifted out of the

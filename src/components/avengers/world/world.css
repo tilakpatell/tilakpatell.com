@@ -39,7 +39,6 @@
   --hud-line: var(--cw-line);
   --hud-accent: var(--cw-cyan);
   --hud-accent-ink: #06121c;
-  --hud-radius: 6px;
   --hud-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
 }
 .cw-hud .hud-brand { max-width: min(34rem, 60%); }
@@ -56,11 +55,11 @@
   filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.55));
 }
 /* (on glass, never blurred: a blur over the compound redrawn every frame costs a frame) */
-.cw-objective { display: inline-flex; align-items: flex-start; gap: 0.5rem; justify-self: start; margin: 0; padding: 0.5rem 0.8rem; border: 1px solid var(--cw-line); border-radius: 6px; background: var(--cw-glass); color: var(--cw-ink); font: 500 clamp(0.8rem, 0.75rem + 0.25vw, 0.95rem)/1.4 var(--font-sans); }
+.cw-objective { display: inline-flex; align-items: flex-start; gap: 0.5rem; justify-self: start; margin: 0; padding: 0.5rem 0.8rem; border: 1px solid var(--cw-line); border-radius: var(--hud-radius); background: var(--cw-glass); color: var(--cw-ink); font: 500 clamp(0.8rem, 0.75rem + 0.25vw, 0.95rem)/1.4 var(--font-sans); }
 .cw-objective .hud-objective-glyph { color: var(--cw-cyan); font-size: 0.7em; line-height: 2; }
 .cw-side { display: grid; justify-items: end; gap: 0.5rem; }
 .cw-map { width: 150px; height: 150px; border-radius: 50%; box-shadow: 0 6px 22px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(160, 210, 255, 0.25); }
-.cw-chip, .cw-menu .hud-btn { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; padding: 0.42rem 0.75rem; border: 1px solid var(--cw-line); border-radius: 6px; background: var(--cw-glass); color: var(--cw-ink); font: 600 0.82rem/1.2 var(--font-sans); white-space: nowrap; }
+.cw-chip, .cw-menu .hud-btn { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; padding: 0.42rem 0.75rem; border: 1px solid var(--cw-line); border-radius: var(--hud-radius); background: var(--cw-glass); color: var(--cw-ink); font: 600 0.82rem/1.2 var(--font-sans); white-space: nowrap; }
 .cw-menu .hud-btn { cursor: pointer; transition: background 0.15s ease, border-color 0.15s ease; }
 .cw-menu .hud-btn:hover, .cw-menu .hud-btn:focus-visible { background: var(--cw-glass-hi); border-color: var(--cw-cyan); }
 .cw-menu .hud-menu-list { animation: cw-in 0.18s ease-out both; }
@@ -71,16 +70,16 @@
 .cw-stones[data-pulse] { animation: cw-pulse 0.7s ease-in-out 3; }
 @keyframes cw-pulse { 50% { transform: scale(1.06); border-color: var(--cw-cyan); box-shadow: 0 0 18px color-mix(in srgb, var(--cw-cyan) 55%, transparent); } }
 /* (a key cap in the HUD is the kit's; the game's page, over the site, keeps its own) */
-.cw-place kbd { margin-left: 0.4rem; padding: 0.05rem 0.35rem; border: 1px solid currentColor; border-radius: 4px; font: 600 0.68rem/1.4 var(--font-mono); opacity: 0.75; }
+.cw-place kbd { margin-left: 0.4rem; padding: 0.05rem 0.35rem; border: 1px solid currentColor; border-radius: min(4px, var(--r-chip)); font: 600 0.68rem/1.4 var(--font-mono); opacity: 0.75; }
 
 /* who's talking: a bubble over their head */
 .cw-bubble { position: absolute; left: 0; top: 0; z-index: 2; width: 0; height: 0; opacity: 0; transition: opacity 0.2s ease; pointer-events: none; }
-.cw-bubble > div { position: absolute; left: 0; bottom: 10px; display: grid; gap: 0.2rem; width: max-content; max-width: min(18rem, 70vw); padding: 0.55rem 0.75rem; border: 1px solid var(--cw-line); border-radius: 10px; background: var(--cw-glass-hi); color: var(--cw-ink); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); transform: translateX(-50%); font: 500 0.88rem/1.35 var(--font-sans); }
+.cw-bubble > div { position: absolute; left: 0; bottom: 10px; display: grid; gap: 0.2rem; width: max-content; max-width: min(18rem, 70vw); padding: 0.55rem 0.75rem; border: 1px solid var(--cw-line); border-radius: calc(var(--hud-radius) * 4 / 3); background: var(--cw-glass-hi); color: var(--cw-ink); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); transform: translateX(-50%); font: 500 0.88rem/1.35 var(--font-sans); }
 .cw-bubble > div::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 12px; height: 12px; background: var(--cw-glass-hi); border-right: 1px solid var(--cw-line); border-bottom: 1px solid var(--cw-line); transform: translateX(-50%) rotate(45deg); }
 .cw-bubble b { color: var(--cw-cyan); font: 600 0.7rem/1.1 var(--font-sans); font-stretch: 125%; letter-spacing: 0.12em; text-transform: uppercase; }
 
 /* at a door: what it is, its stone, and the way in */
-.cw-door { --cw-accent: var(--cw-cyan); position: absolute; pointer-events: auto; left: 50%; bottom: clamp(1.2rem, 6%, 2.5rem); z-index: 2; display: grid; justify-items: center; gap: 0.3rem; width: min(24rem, calc(100% - 2rem)); padding: 0.85rem 1rem 1rem; border: 1px solid color-mix(in srgb, var(--cw-accent) 60%, transparent); border-radius: 10px; background: var(--cw-glass-hi); color: var(--cw-ink); text-align: center; transform: translateX(-50%); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4), 0 0 24px color-mix(in srgb, var(--cw-accent) 22%, transparent); animation: cw-up 0.2s ease-out both; }
+.cw-door { --cw-accent: var(--cw-cyan); position: absolute; pointer-events: auto; left: 50%; bottom: clamp(1.2rem, 6%, 2.5rem); z-index: 2; display: grid; justify-items: center; gap: 0.3rem; width: min(24rem, calc(100% - 2rem)); padding: 0.85rem 1rem 1rem; border: 1px solid color-mix(in srgb, var(--cw-accent) 60%, transparent); border-radius: var(--hud-radius); background: var(--cw-glass-hi); color: var(--cw-ink); text-align: center; transform: translateX(-50%); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4), 0 0 24px color-mix(in srgb, var(--cw-accent) 22%, transparent); animation: cw-up 0.2s ease-out both; }
 .cw-door-sub { margin: 0; color: var(--cw-accent); font: 600 0.7rem/1.2 var(--font-sans); font-stretch: 125%; letter-spacing: 0.14em; text-transform: uppercase; }
 .cw-door-name { margin: 0; font: 400 clamp(1.5rem, 1.2rem + 1vw, 2rem)/1 'Bebas Neue', Impact, sans-serif; letter-spacing: 0.03em; }
 .cw-door-stone { display: inline-flex; align-items: center; gap: 0.45rem; margin: 0; color: #c9d4e0; font-size: 0.86rem; line-height: 1.35; }
@@ -93,7 +92,7 @@
 .cw-cards-wrap .btn-primary { background: var(--btn-bg); color: var(--btn-ink); }
 /* on touch, over the thumbs, however tall they stand (the kit's measured foot) */
 .cw-hud[data-touch] :is(.cw-door, .cw-hint) { bottom: var(--hud-foot); }
-.cw-hint { position: absolute; left: 50%; bottom: clamp(1.2rem, 6%, 2.5rem); max-width: calc(100% - 2rem); margin: 0; padding: 0.5rem 0.85rem; border-radius: 6px; background: var(--cw-glass); color: var(--cw-ink); font: 500 0.84rem/1.35 var(--font-sans); text-align: center; transform: translateX(-50%); pointer-events: none; }
+.cw-hint { position: absolute; left: 50%; bottom: clamp(1.2rem, 6%, 2.5rem); max-width: calc(100% - 2rem); margin: 0; padding: 0.5rem 0.85rem; border-radius: var(--hud-radius); background: var(--cw-glass); color: var(--cw-ink); font: 500 0.84rem/1.35 var(--font-sans); text-align: center; transform: translateX(-50%); pointer-events: none; }
 @keyframes cw-up { from { opacity: 0; transform: translate(-50%, 8px); } }
 
 /* touch: the stick and the jump (the kit's, in the compound's glass) */
@@ -140,7 +139,7 @@
 .cw-tour-on:empty { display: none; }
 .cw-tour-on { justify-self: start; color: #ffb3ad; font-variant-numeric: tabular-nums; }
 /* (the kit's toast: top centre, under the top row) */
-.cw-tour-msg { max-width: min(32rem, calc(100% - 2rem)); margin: 0; padding: 0.5rem 0.9rem; border: 1px solid rgba(255, 90, 79, 0.5); border-radius: 8px; background: var(--cw-glass-hi); color: var(--cw-ink); font: 600 0.9rem/1.3 var(--font-sans); transform: translateX(-50%); pointer-events: none; animation: cw-up 0.2s ease-out both; }
+.cw-tour-msg { max-width: min(32rem, calc(100% - 2rem)); margin: 0; padding: 0.5rem 0.9rem; border: 1px solid rgba(255, 90, 79, 0.5); border-radius: var(--hud-radius); background: var(--cw-glass-hi); color: var(--cw-ink); font: 600 0.9rem/1.3 var(--font-sans); transform: translateX(-50%); pointer-events: none; animation: cw-up 0.2s ease-out both; }
 @keyframes cw-trick {
   0% { opacity: 0; transform: translate(-50%, 10px) scale(0.9); }
   12% { opacity: 1; transform: translate(-50%, 0) scale(1.06); }
@@ -151,14 +150,14 @@
 
 /* style: the flight's points while they're in the air, and the bank when he lands */
 .cw-style:empty { display: none; }
-.cw-style { position: absolute; left: 50%; bottom: clamp(4.4rem, 14%, 6.4rem); z-index: 2; margin: 0; padding: 0.35rem 0.7rem; border: 1px solid rgba(255, 200, 90, 0.5); border-radius: 6px; background: var(--cw-glass); color: #ffd98a; font: 600 0.84rem/1.2 var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; transform: translateX(-50%); pointer-events: none; }
+.cw-style { position: absolute; left: 50%; bottom: clamp(4.4rem, 14%, 6.4rem); z-index: 2; margin: 0; padding: 0.35rem 0.7rem; border: 1px solid rgba(255, 200, 90, 0.5); border-radius: var(--hud-radius); background: var(--cw-glass); color: #ffd98a; font: 600 0.84rem/1.2 var(--font-sans); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; transform: translateX(-50%); pointer-events: none; }
 .cw-stage[data-touch] .cw-style { bottom: 12.4rem; }
 .cw-bank { color: #ffd98a; text-shadow: 0 2px 0 #7a4a00, 0 4px 18px rgba(0, 0, 0, 0.45); }
 .cw-bank b { color: #fff; text-shadow: 0 2px 0 #7a4a00, 0 4px 18px rgba(0, 0, 0, 0.45); }
 .cw-bail { color: #c9d4e0; text-shadow: 0 2px 0 #1d2f5c, 0 4px 18px rgba(0, 0, 0, 0.45); }
 
 /* a backpack found: what was in it, and a word from Peter */
-.cw-pack { position: absolute; left: 50%; top: 22%; z-index: 2; display: grid; gap: 0.25rem; width: min(26rem, calc(100% - 2rem)); margin: 0; padding: 0.75rem 1rem 0.85rem; border: 1px solid rgba(160, 210, 255, 0.5); border-radius: 10px; background: var(--cw-glass-hi); color: var(--cw-ink); text-align: center; transform: translateX(-50%); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4); pointer-events: none; animation: cw-up 0.2s ease-out both; }
+.cw-pack { position: absolute; left: 50%; top: 22%; z-index: 2; display: grid; gap: 0.25rem; width: min(26rem, calc(100% - 2rem)); margin: 0; padding: 0.75rem 1rem 0.85rem; border: 1px solid rgba(160, 210, 255, 0.5); border-radius: var(--hud-radius); background: var(--cw-glass-hi); color: var(--cw-ink); text-align: center; transform: translateX(-50%); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4); pointer-events: none; animation: cw-up 0.2s ease-out both; }
 .cw-pack-n { margin: 0; color: var(--cw-cyan); font: 600 0.7rem/1.3 var(--font-sans); font-stretch: 125%; letter-spacing: 0.14em; text-transform: uppercase; }
 .cw-pack-what { margin: 0; font: 400 clamp(1.4rem, 1.1rem + 1vw, 1.9rem)/1 'Bebas Neue', Impact, sans-serif; letter-spacing: 0.03em; }
 .cw-pack-line { margin: 0; color: #c9d4e0; font-size: 0.88rem; font-style: italic; line-height: 1.35; }
@@ -167,7 +166,7 @@
 /* the things to do (the buildings, as a list to go to) and the settings:
    top right, under the top row (the kit's measured --hud-under), clear of
    the site's "?" at the foot */
-.cw-list { position: absolute; right: var(--hud-pad-r); top: var(--hud-under); z-index: 4; display: flex; flex-direction: column; width: min(26rem, calc(100% - 2 * var(--hud-pad))); max-height: calc(100% - var(--hud-under) - var(--guide-clear)); border: 1px solid var(--cw-line); border-radius: 12px; background: var(--cw-glass-hi); color: var(--cw-ink); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); overflow: hidden; pointer-events: auto; animation: cw-in 0.18s ease-out both; }
+.cw-list { position: absolute; right: var(--hud-pad-r); top: var(--hud-under); z-index: 4; display: flex; flex-direction: column; width: min(26rem, calc(100% - 2 * var(--hud-pad))); max-height: calc(100% - var(--hud-under) - var(--guide-clear)); border: 1px solid var(--cw-line); border-radius: calc(var(--hud-radius) * 4 / 3); background: var(--cw-glass-hi); color: var(--cw-ink); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); overflow: hidden; pointer-events: auto; animation: cw-in 0.18s ease-out both; }
 .cw-list-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.8rem 1rem; border-bottom: 1px solid var(--cw-line); }
 .cw-list-head p { margin: 0; font: 400 1.4rem/1 'Bebas Neue', Impact, sans-serif; letter-spacing: 0.04em; }
 .cw-list-flavour { margin: 0; padding: 0.5rem 1rem 0; color: #a9b8c8; font-size: 0.82rem; }
@@ -183,7 +182,7 @@
 
 /* photo mode: the HUD away, and a bar of its own */
 .cw-stage[data-photo] :is(.hud-row, .cw-hint, .cw-door, .cw-bubble, .cw-trick, .cw-pack, .cw-style, .cw-tour-msg, .cw-speed, .cw-list) { display: none; }
-.cw-photo { position: absolute; left: 50%; pointer-events: auto; bottom: clamp(0.8rem, 3%, 1.4rem); z-index: 4; display: grid; gap: 0.5rem; width: min(30rem, calc(100% - 2rem)); padding: 0.75rem 1rem 0.85rem; border: 1px solid var(--cw-line); border-radius: 10px; background: var(--cw-glass-hi); color: var(--cw-ink); transform: translateX(-50%); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4); }
+.cw-photo { position: absolute; left: 50%; pointer-events: auto; bottom: clamp(0.8rem, 3%, 1.4rem); z-index: 4; display: grid; gap: 0.5rem; width: min(30rem, calc(100% - 2rem)); padding: 0.75rem 1rem 0.85rem; border: 1px solid var(--cw-line); border-radius: var(--hud-radius); background: var(--cw-glass-hi); color: var(--cw-ink); transform: translateX(-50%); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4); }
 .cw-photo-title { margin: 0; font: 400 1.3rem/1 'Bebas Neue', Impact, sans-serif; letter-spacing: 0.05em; }
 .cw-photo-hint { margin: 0; color: #a9b8c8; font-size: 0.8rem; line-height: 1.35; }
 .cw-photo-row { display: grid; grid-template-columns: 5rem minmax(0, 1fr) 4rem; align-items: center; gap: 0.6rem; margin: 0; font-size: 0.84rem; }

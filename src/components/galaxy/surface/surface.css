@@ -79,7 +79,7 @@
   text-shadow: 0 1px 12px rgba(0, 0, 0, 0.55), 0 0 2px rgba(0, 0, 0, 0.8); /* (the tight layer holds its edge over snow) */
 }
 /* (the count on the page's glass, as a chip: over snow its shadow alone went) */
-.surface-count { display: inline-block; margin: 0.3rem 0 0; padding: 0.15rem 0.5rem; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: 4px; background: var(--glass); font-size: 0.78rem; color: rgba(242, 239, 232, 0.86); }
+.surface-count { display: inline-block; margin: 0.3rem 0 0; padding: 0.15rem 0.5rem; border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); border-radius: var(--r-chip); background: var(--glass); font-size: 0.78rem; color: rgba(242, 239, 232, 0.86); }
 
 /* Quiet (the page's data-quiet, while the 3D draws: the site's nav put away
    as over a flight, html[data-flight], and the corner's buttons the ground
@@ -143,7 +143,7 @@
   margin: 0;
   padding: 0.5rem 0.9rem;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--r-btn);
   background: var(--glass);
   font-size: 0.86rem;
   white-space: nowrap;
@@ -156,7 +156,7 @@
   padding: 0 0.35em;
   margin-right: 0.25em;
   border: 1px solid rgba(255, 255, 255, 0.35);
-  border-radius: 4px;
+  border-radius: min(4px, var(--r-chip));
   font: 600 0.75rem/1.5 ui-monospace, monospace;
   color: var(--accent);
 }
@@ -172,7 +172,7 @@
   margin: 0;
   padding: 0.8rem 1rem;
   border-left: 3px solid var(--accent);
-  border-radius: 6px;
+  border-radius: var(--r-panel);
   background: var(--glass);
   font-size: 0.95rem;
   line-height: 1.45;
@@ -190,7 +190,7 @@
   padding: 0.85rem 1rem 0.95rem;
   border: 1px solid var(--line);
   border-top: 2px solid var(--accent);
-  border-radius: 8px;
+  border-radius: var(--r-panel);
   background: var(--glass);
   animation: surface-found 0.5s var(--ease-smooth);
 }
@@ -204,7 +204,7 @@
   z-index: 2;
   left: 0;
   right: 0;
-  bottom: 14vh;
+  bottom: 14dvh;
   text-align: center;
   pointer-events: none;
   animation: surface-title 7.5s ease-out both;
@@ -226,7 +226,7 @@
 .surface-help-btn {
   padding: 0.4rem 0.75rem;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--r-btn);
   background: var(--glass);
   color: inherit;
   font-size: 0.78rem;
@@ -234,7 +234,7 @@
 }
 .surface-help-btn:hover { border-color: var(--accent); color: var(--accent); }
 .surface-help-k { margin-right: 0.3em; color: rgba(242, 239, 232, 0.6); }
-/* the world's one Menu, its look prompt and its reticle (runtime/hud's; the game's crosshair shape for a blaster, reticleFor.js, drawn at the game's size), in the corner's own pills and glass */
+/* the world's one Menu, its look prompt and its reticle (runtime/hud's; the game's crosshair shape for a blaster, reticleFor.js, drawn at the game's size), in the corner's own glass, at the colour's corners (the kit's --hud-radius and --hud-pill) */
 .surface-reticle { --reticle-size: 34px; }
 .surface-menu, .surface-look, .surface-reticle {
   --hud-ink: #f2efe8;
@@ -243,18 +243,17 @@
   --hud-glass-hi: rgba(6, 8, 14, 0.92);
   --hud-line: var(--line);
   --hud-border: 1px solid var(--line);
-  --hud-radius: 10px;
   --hud-accent: var(--accent);
   --hud-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
   --hud-face: var(--font-sans);
 }
-.surface-menu .hud-btn { padding: 0.4rem 0.75rem; border: 1px solid var(--line); border-radius: 999px; background: var(--glass); color: inherit; font: inherit; font-size: 0.78rem; cursor: pointer; }
+.surface-menu .hud-btn { padding: 0.4rem 0.75rem; border: 1px solid var(--line); border-radius: var(--hud-pill); background: var(--glass); color: inherit; font: inherit; font-size: 0.78rem; cursor: pointer; }
 .surface-menu .hud-btn:hover, .surface-menu .hud-btn[aria-expanded='true'] { border-color: var(--accent); color: var(--accent); background: var(--glass); }
 .surface-menu .hud-menu-list > * { font-size: 0.82rem; }
 /* the models' credits, under the corner's buttons */
 .surface-corner { flex-wrap: wrap; justify-content: flex-end; max-width: min(380px, calc(100vw - 32px)); }
 .surface-credits-corner { flex-basis: 100%; font-size: 0.7rem; line-height: 1.5; color: rgba(242, 239, 232, 0.6); text-align: right; }
-.surface-credits-corner[open] { padding: 0.6rem 0.8rem; border: 1px solid var(--line); border-radius: 10px; background: rgba(6, 8, 14, 0.82); text-align: left; }
+.surface-credits-corner[open] { padding: 0.6rem 0.8rem; border: 1px solid var(--line); border-radius: var(--r-panel); background: rgba(6, 8, 14, 0.82); text-align: left; }
 .surface-credits-corner ul { margin: 0.4rem 0 0; padding: 0; list-style: none; display: grid; gap: 0.3rem; }
 .surface-credits-corner a { color: inherit; }
 
@@ -427,7 +426,7 @@
 .surface-quest-open {
   padding: 0.4rem 0.75rem;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--r-btn);
   background: var(--glass);
   color: inherit;
   font-size: 0.8rem;
@@ -446,7 +445,7 @@
   overflow: auto;
   padding: 0.9rem 1rem;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: var(--r-card);
   background: rgba(6, 8, 14, 0.86);
 }
 .surface-list-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 0 0 0.6rem; }
@@ -459,7 +458,7 @@
   width: 100%;
   padding: 0.55rem 0.7rem;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-row);
   background: rgba(255, 255, 255, 0.04);
   color: inherit;
   text-align: left;
@@ -520,7 +519,7 @@
   padding: 0.75rem 0.9rem 0.8rem;
   border: 1px solid var(--line);
   border-left: 3px solid var(--accent);
-  border-radius: 8px;
+  border-radius: var(--r-panel);
   background: var(--glass);
 }
 .chase-name { margin: 0; font-size: var(--hud-min); font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: var(--accent); }
@@ -539,7 +538,7 @@
 .surface-quest-on { top: calc(var(--nav-h, 64px) + 92px); } /* (a tracked quest's lines, clear of the corner's credits) */
 /* (a tracked quest's lines on the page's glass, an accent hairline down
    its side: over snow or a sunlit sky their shadow alone went) */
-.surface-quest-on { padding: 0.55rem 0.75rem 0.6rem; border: 1px solid var(--line); border-left: 1px solid var(--accent); border-radius: 6px; background: var(--glass); }
+.surface-quest-on { padding: 0.55rem 0.75rem 0.6rem; border: 1px solid var(--line); border-left: 1px solid var(--accent); border-radius: var(--r-panel); background: var(--glass); }
 /* (on a phone it keeps the untracked chip's place, under the compass: the
    rule above came after the phone's, and put the panel over the count) */
 @media (max-width: 640px) { .surface-quest-on { top: calc(var(--nav-h, 64px) + 118px); } }
@@ -568,10 +567,12 @@
   top: 50%;
   transform: translate(-50%, -50%);
   width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - var(--nav-h, 64px) - 32px);
+  overflow: auto;
   padding: 1.3rem 1.4rem 1.2rem;
   border: 1px solid var(--line);
   border-top: 3px solid #ff6a4a;
-  border-radius: 10px;
+  border-radius: var(--r-card);
   background: var(--glass);
   text-align: center;
   animation: surface-found 0.5s var(--ease-smooth);
@@ -600,12 +601,12 @@
   top: 50%;
   transform: translate(-50%, -50%);
   width: min(520px, calc(100vw - 32px));
-  max-height: calc(100vh - var(--nav-h, 64px) - 32px);
+  max-height: calc(100dvh - var(--nav-h, 64px) - 32px);
   overflow: auto;
   padding: 1.3rem 1.4rem 1.2rem;
   border: 1px solid var(--line);
   border-top: 3px solid var(--accent);
-  border-radius: 10px;
+  border-radius: var(--r-card);
   background: var(--glass);
   text-align: center;
   animation: surface-found 0.5s var(--ease-smooth);
@@ -617,7 +618,7 @@
   padding: 1rem 0.9rem;
   border: 1px solid color-mix(in srgb, var(--side) 55%, transparent);
   border-top: 3px solid var(--side);
-  border-radius: 8px;
+  border-radius: var(--r-row);
   background: color-mix(in srgb, var(--side) 10%, rgba(0, 0, 0, 0.35));
   color: var(--text);
   cursor: pointer;
@@ -638,14 +639,14 @@
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--line);
   border-left: 3px solid var(--side);
-  border-radius: 8px;
+  border-radius: var(--r-row);
   background: rgba(0, 0, 0, 0.3);
   color: var(--text);
   cursor: pointer;
 }
 .assault-post:hover:not(:disabled), .assault-post:focus-visible { border-color: var(--side); background: color-mix(in srgb, var(--side) 14%, rgba(0, 0, 0, 0.3)); }
 .assault-post:disabled { opacity: 0.45; cursor: default; }
-.assault-post i { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 6px; background: var(--side); color: #03040a; font-style: normal; font-weight: 700; }
+.assault-post i { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: var(--r-chip); background: var(--side); color: #03040a; font-style: normal; font-weight: 700; }
 .assault-post b { font-weight: 600; }
 .assault-post span { font-size: 0.72rem; color: rgba(242, 239, 232, 0.65); }
 .assault-side-emblem { width: 2.5rem; height: 2.5rem; }
@@ -669,7 +670,7 @@
   width: 30px;
   height: 36px;
   border: 1.5px solid color-mix(in srgb, var(--side) 70%, transparent);
-  border-radius: 6px;
+  border-radius: var(--r-chip);
   background: rgba(0, 0, 0, 0.45);
   overflow: hidden;
   opacity: 0.45;
@@ -687,7 +688,7 @@
   gap: 0.3rem;
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-panel);
   background: var(--glass);
   pointer-events: none;
 }
@@ -753,7 +754,7 @@
   width: min(460px, calc(100vw - 32px));
   padding: 0.5rem 0.8rem;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-panel);
   background: var(--glass);
   pointer-events: none;
 }
@@ -777,7 +778,7 @@
   width: min(240px, 46vw);
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-panel);
   background: var(--glass);
   pointer-events: none;
 }
@@ -799,7 +800,7 @@
   transform: translateX(-50%);
   padding: 0.6rem 1.1rem;
   border: 1px solid rgba(255, 120, 90, 0.6);
-  border-radius: 8px;
+  border-radius: var(--r-panel);
   background: var(--glass);
   text-align: center;
   pointer-events: none;
@@ -834,14 +835,14 @@
 .surface-heroes-head { flex: none; padding: 0.85rem 1rem 0.65rem; border-bottom: 1px solid var(--line); }
 .surface-heroes-head .surface-list-title { margin: 0 0 0.55rem; }
 .surface-heroes-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.1rem 1rem 0.9rem; }
-.surface-heroes .surface-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, 0.03); }
+.surface-heroes .surface-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 3px; border: 1px solid var(--line); border-radius: var(--r-panel); background: rgba(255, 255, 255, 0.03); }
 .surface-heroes .surface-tabs button {
   display: block;
   width: 100%;
   min-height: 34px;
   padding: 0.35rem 0.5rem;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--r-row);
   background: none;
   font-size: 0.74rem;
   font-weight: 600;
@@ -862,7 +863,7 @@
   padding: 0.6rem 0.7rem;
   text-align: left;
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-row);
   background: rgba(255, 255, 255, 0.04);
   color: inherit;
   cursor: pointer;
@@ -871,7 +872,7 @@
 .surface-heroes .surface-hero.is-picked, .surface-heroes .surface-hilt.is-picked { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
 .surface-heroes .surface-hero-top { display: flex; align-items: baseline; justify-content: space-between; gap: 0.4rem; }
 .surface-heroes .surface-hero-name { font-size: 0.84rem; font-weight: 700; line-height: 1.25; color: #f2efe8; }
-.surface-heroes .surface-hero-on { flex: none; padding: 0.1rem 0.35rem; border-radius: 4px; background: var(--accent); color: var(--btn-ink); font-size: 0.6rem; font-weight: 700; line-height: 1.2; letter-spacing: 0.08em; text-transform: uppercase; }
+.surface-heroes .surface-hero-on { flex: none; padding: 0.1rem 0.35rem; border-radius: var(--r-chip); background: var(--accent); color: var(--btn-ink); font-size: 0.6rem; font-weight: 700; line-height: 1.2; letter-spacing: 0.08em; text-transform: uppercase; }
 .surface-heroes .surface-hero-arm { font-size: 0.72rem; font-weight: 600; line-height: 1.3; color: var(--accent); }
 .surface-heroes .surface-hero-powers { display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; font-size: 0.7rem; line-height: 1.4; color: rgba(242, 239, 232, 0.85); }
 .surface-heroes .surface-hero-powers span { font-size: inherit; color: inherit; white-space: nowrap; }
@@ -913,7 +914,7 @@
 .surface-heroes .surface-hero-summary { display: grid; min-width: 0; margin: 0; line-height: 1.3; }
 .surface-heroes .surface-hero-summary b { overflow: hidden; font-size: 0.8rem; white-space: nowrap; text-overflow: ellipsis; }
 .surface-heroes .surface-hero-summary span { overflow: hidden; font-size: 0.68rem; line-height: 1.35; white-space: nowrap; text-overflow: ellipsis; color: rgba(242, 239, 232, 0.65); }
-.surface-heroes .surface-hero-actions button { display: inline-block; width: auto; min-height: 36px; padding: 0.4rem 0.85rem; border-radius: 8px; font-size: 0.78rem; font-weight: 600; text-align: center; }
+.surface-heroes .surface-hero-actions button { display: inline-block; width: auto; min-height: 36px; padding: 0.4rem 0.85rem; border-radius: var(--r-btn); font-size: 0.78rem; font-weight: 600; text-align: center; }
 .surface-heroes .surface-hero-play:not(:disabled) { border-color: var(--accent); background: var(--btn-bg); color: var(--btn-ink); }
 .surface-heroes .surface-hero-play:not(:disabled):hover { filter: brightness(1.12); }
 .surface-heroes .surface-hero-play:disabled { opacity: 0.5; cursor: default; }
@@ -934,8 +935,8 @@
 .surface-lock-bar { position: relative; display: block; width: 60%; height: 5px; border-radius: 3px; background: rgba(0, 0, 0, 0.55); overflow: hidden; }
 .surface-lock-bar span { display: block; height: 100%; background: #ff4a3d; transition: width 0.15s; }
 .surface-lock-bar i { position: absolute; left: 0; top: 0; height: 2px; background: #7fd0ff; }
-.surface-meter { position: relative; display: block; height: 8px; border-radius: 4px; background: rgba(0, 0, 0, 0.55); overflow: visible; }
-.surface-meter > span { display: block; height: 100%; border-radius: 4px; transition: width 0.12s; }
+.surface-meter { position: relative; display: block; height: 8px; border-radius: min(4px, var(--r-btn)); background: rgba(0, 0, 0, 0.55); overflow: visible; }
+.surface-meter > span { display: block; height: 100%; border-radius: min(4px, var(--r-btn)); transition: width 0.12s; }
 .surface-guard > span { background: linear-gradient(90deg, #7fd0ff, #cfe6ff); }
 .surface-meter-block { min-width: 150px; }
 /* (the guard and the abilities: in the cluster's row on a desktop; on a touch
@@ -1032,7 +1033,7 @@
   min-height: 44px;
   padding: 0 0.95rem;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: var(--r-btn);
   background: var(--glass);
   color: #f2efe8;
   font-size: 0.72rem;
@@ -1086,4 +1087,4 @@
 .surface-cluster .hud-ability-name { font-family: var(--font-bf-hud, inherit); letter-spacing: 0.08em; }
 .surface-cluster .hud-ability-left { font-family: var(--font-bf-numerals, inherit); font-variant-numeric: tabular-nums; }
 /* the hero on the game's hero-select stage, in the Outfit tab (HeroStage.jsx) */
-.surface-hero-stage { display: block; width: 100%; aspect-ratio: 4 / 3; max-height: 42vh; margin: 0 0 0.6rem; border-radius: 8px; background: #05070c; touch-action: pan-y; cursor: grab; }
+.surface-hero-stage { display: block; width: 100%; aspect-ratio: 4 / 3; max-height: 42dvh; margin: 0 0 0.6rem; border-radius: var(--r-panel); background: #05070c; touch-action: pan-y; cursor: grab; }

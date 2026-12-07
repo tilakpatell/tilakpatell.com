@@ -349,6 +349,8 @@
   top: 50%;
   transform: translate(-50%, -50%);
   width: min(92vw, 30rem);
+  max-height: calc(100% - 2 * max(var(--hud-under, 4.5rem), var(--guide-clear, 5.5rem)));
+  overflow-y: auto;
   padding: 1.4rem 1.4rem 1.2rem;
   gap: 0.8rem;
   border-radius: 22px;

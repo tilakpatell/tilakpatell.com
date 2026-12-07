@@ -7,7 +7,7 @@
 .cyw-spinner { width: 42px; height: 42px; border-radius: 50%; border: 3px solid rgba(63, 210, 255, 0.2); border-top-color: #3fd2ff; animation: cyw-spin 0.9s linear infinite; }
 @keyframes cyw-spin { to { transform: rotate(360deg); } }
 
-.cyw-start { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); width: min(92%, 640px); padding: 26px 28px 22px; border: 1px solid rgba(127, 216, 255, 0.25); border-radius: 18px; background: linear-gradient(180deg, rgba(8, 14, 26, 0.86), rgba(4, 7, 13, 0.92)); /* (no blur: over a world redrawn every frame, it costs a frame) */ text-align: center; box-shadow: 0 20px 80px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
+.cyw-start { position: absolute; left: 50%; bottom: 8%; transform: translateX(-50%); width: min(92%, 640px); padding: 26px 28px 22px; border: 1px solid rgba(127, 216, 255, 0.25); border-radius: var(--r-card); background: linear-gradient(180deg, rgba(8, 14, 26, 0.86), rgba(4, 7, 13, 0.92)); /* (no blur: over a world redrawn every frame, it costs a frame) */ text-align: center; box-shadow: 0 20px 80px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.05); }
 .cyw-kicker { font-size: 0.72rem; letter-spacing: 0.24em; text-transform: uppercase; color: #ffb36a; }
 .cyw-title { margin-top: 6px; color: #f2f7ff; font-size: clamp(1.6rem, 1rem + 2.4vw, 2.6rem); font-weight: 800; letter-spacing: 0.04em; text-shadow: 0 0 24px rgba(63, 210, 255, 0.45); }
 .cyw-lede { margin: 10px auto 18px; max-width: 46ch; font-family: var(--font-sans); font-size: 0.95rem; line-height: 1.55; color: #c8d6ea; }
@@ -20,7 +20,7 @@
 .cyw-keys .guide-or { color: #8aa0bd; font-size: 0.7rem; font-weight: 400; }
 .cyw-keys dd { margin: 0; color: #c8d6ea; font-family: var(--font-sans); }
 .cyw-sides { display: flex; justify-content: center; gap: 8px; margin: 0 0 16px; flex-wrap: wrap; }
-.cyw-side { padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(127, 216, 255, 0.3); background: rgba(5, 9, 18, 0.5); color: #c8d6ea; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.cyw-side { padding: 7px 14px; border-radius: var(--r-btn); border: 1px solid rgba(127, 216, 255, 0.3); background: rgba(5, 9, 18, 0.5); color: #c8d6ea; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
 .cyw-side span { color: #8aa0bd; text-transform: none; letter-spacing: 0; }
 .cyw-side[aria-pressed='true'][data-side='autobot'] { border-color: #ff5a4a; color: #fff; background: rgba(160, 30, 30, 0.45); }
 .cyw-side[aria-pressed='true'][data-side='decepticon'] { border-color: #b06bff; color: #fff; background: rgba(90, 40, 150, 0.45); }
@@ -34,7 +34,7 @@
    its own (--cyw-under: under the plate, and under the map where the map is
    in the way: GameHud.jsx). Numbers are in the sans face: Orbitron's zero is
    a box with a stroke through it, which read as a missing glyph. */
-.cyw-hud { --hud-ink: #e9f1ff; --hud-muted: #a9bad3; --hud-glass: rgba(5, 9, 18, 0.82); --hud-glass-hi: rgba(5, 9, 18, 0.93); --hud-line: rgba(127, 216, 255, 0.35); --hud-accent: #ffb03a; --hud-accent-ink: #05070c; --hud-bad: #ff6b6b; --hud-radius: 12px; --hud-border: 1px solid var(--hud-line); --hud-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); --hud-face: 'Orbitron', ui-sans-serif, system-ui, sans-serif; --hud-title-face: var(--hud-face); --hud-num-face: var(--font-sans); --hud-cluster-glass: var(--hud-glass); --hud-cluster-line: var(--hud-line); --hud-cluster-label: #a9bad3; --hud-vitals-fill: linear-gradient(90deg, #ff4b4b, #ff9a4b); --hud-vitals-glow: rgba(255, 110, 70, 0.5); --cyw-edge: #7fd8ff; }
+.cyw-hud { --hud-ink: #e9f1ff; --hud-muted: #a9bad3; --hud-glass: rgba(5, 9, 18, 0.82); --hud-glass-hi: rgba(5, 9, 18, 0.93); --hud-line: rgba(127, 216, 255, 0.35); --hud-accent: #ffb03a; --hud-accent-ink: #05070c; --hud-bad: #ff6b6b; --hud-border: 1px solid var(--hud-line); --hud-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); --hud-face: 'Orbitron', ui-sans-serif, system-ui, sans-serif; --hud-title-face: var(--hud-face); --hud-num-face: var(--font-sans); --hud-cluster-glass: var(--hud-glass); --hud-cluster-line: var(--hud-line); --hud-cluster-label: #a9bad3; --hud-vitals-fill: linear-gradient(90deg, #ff4b4b, #ff9a4b); --hud-vitals-glow: rgba(255, 110, 70, 0.5); --cyw-edge: #7fd8ff; }
 .cyw-hud[data-side='decepticon'] { --hud-line: rgba(210, 123, 255, 0.42); --cyw-edge: #d27bff; }
 /* (the start card is under the frame: only the Menu, the way out and the map take a press) */
 .cyw-hud .hud-brand, .cyw-hud .hud-foot > * { pointer-events: none; }
@@ -58,10 +58,10 @@
 .cyw-boss .hud-bar { height: 8px; }
 .cyw-boss .hud-bar > span { background: linear-gradient(90deg, #8a3fd8, #d27bff); }
 /* top right: the way out (on touch) and the one Menu; the map under them */
-.cyw-menu .hud-btn, .cyw-leave { padding: 8px 14px; border: 1px solid var(--hud-line); border-radius: 999px; background: var(--hud-glass); color: #c8d6ea; font: 600 0.78rem/1.2 var(--hud-face); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
+.cyw-menu .hud-btn, .cyw-leave { padding: 8px 14px; border: 1px solid var(--hud-line); border-radius: var(--hud-pill); background: var(--hud-glass); color: #c8d6ea; font: 600 0.78rem/1.2 var(--hud-face); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; }
 .cyw-menu .hud-btn:hover, .cyw-menu .hud-btn:focus-visible, .cyw-leave:focus-visible { border-color: var(--cyw-edge); color: #fff; }
 .cyw-menu .hud-btn:focus-visible, .cyw-leave:focus-visible { outline: 2px solid var(--cyw-edge); outline-offset: 2px; }
-.cyw-menu .hud-menu-list { border-radius: 14px; }
+.cyw-menu .hud-menu-list { border-radius: calc(var(--hud-radius) * 4 / 3); }
 .cyw-menu .hud-menu-list > * { font: 600 0.78rem/1.2 var(--hud-face); letter-spacing: 0.06em; text-transform: uppercase; color: #c8d6ea; }
 .cyw-menu .hud-menu-list > :is(button, a):hover, .cyw-menu .hud-menu-list > :is(button, a):focus-visible { background: rgba(127, 216, 255, 0.14); color: #fff; }
 /* Leave: a thumb's whole 64 px to hit, round a chip that stays small */
@@ -83,10 +83,10 @@
 .cyw-energon b { color: var(--cyw-edge); }
 .cyw-say { display: grid; justify-items: center; gap: 8px; max-width: min(560px, 100%); }
 .cyw-say:empty { display: none; }
-.cyw-talk { padding: 12px 16px; border-radius: 12px; background: var(--hud-glass); border: 1px solid var(--hud-line); font: 400 0.95rem/1.5 var(--font-sans); }
+.cyw-talk { padding: 12px 16px; border-radius: var(--hud-radius); background: var(--hud-glass); border: 1px solid var(--hud-line); font: 400 0.95rem/1.5 var(--font-sans); }
 .cyw-talk p { margin: 0; }
 .cyw-talk-name { font: 700 0.72rem/1.2 var(--hud-face); letter-spacing: 0.18em; text-transform: uppercase; color: var(--cyw-edge); margin-bottom: 3px; }
-.cyw-prompt { gap: 8px; padding: 7px 14px; border-radius: 8px; background: var(--hud-glass); font: 400 0.82rem/1.3 var(--font-sans); color: #ffd9a0; border: 1px solid rgba(255, 176, 58, 0.35); box-shadow: none; white-space: nowrap; } /* (not pressed: the frame lets touches through, and on touch the Use button does it) */
+.cyw-prompt { gap: 8px; padding: 7px 14px; border-radius: var(--hud-pill); background: var(--hud-glass); font: 400 0.82rem/1.3 var(--font-sans); color: #ffd9a0; border: 1px solid rgba(255, 176, 58, 0.35); box-shadow: none; white-space: nowrap; } /* (not pressed: the frame lets touches through, and on touch the Use button does it) */
 .cyw-prompt .hud-prompt-key { color: #ffb03a; } /* (the house HUD cap, src/index.css, in amber) */
 /* over the middle */
 .cyw-cross { position: absolute; left: 50%; top: 46%; /* (rules.js's CROSS says where this is to the guns) */ width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 2px solid rgba(159, 216, 255, 0.8); box-shadow: 0 0 8px rgba(63, 210, 255, 0.7); }
@@ -95,7 +95,7 @@
 .cyw-hurt { position: absolute; inset: 0; pointer-events: none; opacity: 0; box-shadow: inset 0 0 120px 30px rgba(255, 40, 30, 0.75); }
 .cyw-hurt.cyw-hurt-on { animation: cyw-hurt 0.45s ease-out; }
 @keyframes cyw-hurt { 0% { opacity: 1; } 100% { opacity: 0; } }
-.cyw-toast { top: var(--cyw-under, var(--hud-under)); padding: 12px 16px; border: 1px solid rgba(255, 176, 58, 0.35); border-radius: 12px; background: var(--hud-glass-hi); font: 400 0.85rem/1.45 var(--font-sans); animation-duration: 3.2s; }
+.cyw-toast { top: var(--cyw-under, var(--hud-under)); padding: 12px 16px; border: 1px solid rgba(255, 176, 58, 0.35); border-radius: var(--hud-radius); background: var(--hud-glass-hi); font: 400 0.85rem/1.45 var(--font-sans); animation-duration: 3.2s; }
 .cyw-toast-long { animation-duration: 5.2s; } /* (a mission done stays up longer) */
 .cyw-toast > span { display: block; }
 .cyw-toast-title { font: 700 0.8rem/1.3 var(--hud-face); letter-spacing: 0.12em; text-transform: uppercase; color: #ffb03a; }

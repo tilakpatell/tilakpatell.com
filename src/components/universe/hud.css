@@ -80,7 +80,7 @@
   min-width: 1.5em;
   padding: 0 0.35em;
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: min(5px, var(--r-chip));
   color: var(--text);
   font-family: var(--font-mono);
   font-size: 0.72rem;
@@ -131,14 +131,14 @@
    the online corner’s glass instead, the colour’s, as the pill it rises
    over: online/online.css.) */
 .universe-hint {
-  border-radius: 14px;
+  border-radius: var(--r-panel);
   background: rgb(3 4 10 / 0.85);
 }
 
 /* A warning in a sheet: the hangar's dropped part. (The nav map keeps its
    own style, its amber included: it is the reference, not restyled.) */
 .universe-hangar-dropped {
-  border-radius: 8px;
+  border-radius: var(--r-row);
   background: rgb(255 179 92 / 0.1);
   color: var(--hud-warn-tint);
 }
@@ -170,7 +170,7 @@
 .universe-settings-close { border-radius: var(--r-btn); }
 
 /* a generated place's name tag (places/placeTags.js): the pilots' tag's
-   pill and face, in the nav map's blue, its top-left set by transform */
+   face and a tag's corners, in the nav map's blue, its top-left set by transform */
 .universe-place-tag {
   position: absolute;
   left: 0;
@@ -179,7 +179,7 @@
   flex-direction: column;
   gap: 1px;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-chip);
   background: rgb(3 4 10 / 0.6);
   color: #9fd8ff;
   font-family: var(--font-mono);
@@ -230,7 +230,7 @@
   margin-top: 2px;
   padding: 3px 8px;
   border: 1px solid rgb(255 255 255 / 0.22);
-  border-radius: 999px;
+  border-radius: var(--r-btn);
   background: rgb(255 255 255 / 0.06);
   color: var(--hud-cluster-ink, #e8f4ff);
   font: inherit;

@@ -84,7 +84,7 @@
 @keyframes road-card { from { opacity: 0; transform: translateY(6px); } }
 
 /* coming back: carry on, or start again */
-.road-resume { position: absolute; left: 50%; top: 45%; z-index: 6; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; padding: 1rem; border-radius: var(--hud-radius); background: var(--hud-glass-hi); transform: translate(-50%, -50%); pointer-events: auto; }
+.road-resume { position: absolute; left: 50%; top: 45%; z-index: 6; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; max-height: calc(100% - 2 * max(var(--hud-under, 4.5rem), var(--guide-clear, 5.5rem))); overflow-y: auto; padding: 1rem; border-radius: var(--hud-radius); background: var(--hud-glass-hi); transform: translate(-50%, -50%); pointer-events: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   .road-title, .road-lore { animation: none; }
