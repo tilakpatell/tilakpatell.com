@@ -9,7 +9,9 @@
    Multiplayer pill goes (the Online tab has all of it; its feed stays, and
    its card for a click on a pilot's tag) */
 html[data-flight] { --nav-h: 56px; }
-html[data-flight] .site-nav { visibility: hidden; transform: translateY(calc(-100% - 16px)); }
+/* (it goes as the bar does for reading, index.css, on the same times: it fades where it stands, then moves away
+   unseen; coming back it drops in and fades, the bar's own. It went and came in one frame) */
+html[data-flight] .site-nav { visibility: hidden; opacity: 0; transform: translateY(calc(-100% - 16px)); transition: opacity 0.12s ease, transform 0.2s var(--ease-smooth) 0.12s, visibility 0s linear 0.32s; }
 html[data-flight] .universe-online-pill { display: none; }
 /* and the map's corner tools (the flight settings, the Shipyard's door, the
    nav map's button): their keys open the menu's tabs, or are still heard (H,

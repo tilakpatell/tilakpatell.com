@@ -24,6 +24,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { createStage, hot } from '../hq/stage';
 import { pbr, preload } from '../hq/assets';
 import { antiTile } from '../../../lib/three/surface';
+import { roomGlass } from '../../../lib/three/roomGlass';
 import { lumpy } from '../../../lib/three/grain';
 import { buildHumanoid, poseHumanoid } from '../hq/kit/humanoid';
 import { logoTexture } from '../hq/kit/world';
@@ -38,7 +39,7 @@ import { meterBox } from '../smash/models';
 import { buildShield } from '../ricochet/models';
 import { buildCape, buildMjolnir, craterTexture } from '../lawn/models';
 import { APRON, BERM, BRIDGE, CRES, GATE, HANGAR, LAB, PROW, STALLS, TRAINING, arcPt, rng } from '../compound/plan';
-import { apronMarks, buildQuinjet, curtainTexture, panelNormal, prismTop, prismWalls, solarTexture } from '../compound/models';
+import { apronMarks, buildQuinjet, panelNormal, prismSides, prismTop, prismWalls, solarTexture } from '../compound/models';
 import { POSES, figure, loadFigure } from '../../../lib/three/rig';
 import { AVENGERS_MODELS } from '../people/models';
 import { clipsFor, loadClips, loadPerson, person } from './people';
@@ -71,7 +72,11 @@ export async function createCompoundWorld(rt, { calm = false } = {}) {
   await preload({ sets, skies: ['airfield'], models: ['lamp', 'shrub'], impostors: ['fir-a', 'fir-b', 'fir-c', 'broadleaf'], small, renderer: engine.renderer });
 
   // ── light: the airfield's late-afternoon sky, the sun a little higher than it has it ──
-  await engine.setSky('airfield', { background: true, envIntensity: 0.8, bgIntensity: 0.95, sunDir: [0.79, 0.66, 0.57], sunIntensity: 3.1, sunColor: [1, 0.9, 0.76], fill: 0.1 });
+  // Its own shade: the house's from this bright sky came out near white, so
+  // shade was the lit ground's own colour and no shadow showed on the lawn;
+  // a slate blue a quarter of full light, and the sunlit lawn (half of full
+  // light, the sun this low) counted lit, as the Star Wars surfaces have it.
+  await engine.setSky('airfield', { background: true, envIntensity: 0.8, bgIntensity: 0.95, sunDir: [0.79, 0.66, 0.57], sunIntensity: 3.1, sunColor: [1, 0.9, 0.76], fill: 0.1, shade: { shadow: 0x868ba2, edge: [0.1, 0.5] } });
   // the haze the colour of the sky photo's horizon (as it's drawn, at its
   // 0.95), so the far ground melts into the sky: a paler haze made the
   // ground out to the fog a flat bright band, its edge a straight line
@@ -79,7 +84,13 @@ export async function createCompoundWorld(rt, { calm = false } = {}) {
   scene.fog = new THREE.Fog(new THREE.Color(0x8c9698).multiplyScalar(0.95), 200, 1000);
   const env = scene.environment;
   const sunDir = sun.userData.dir.clone();
-  const SHADOW = small ? 48 : 80;
+  // On high the sun keeps its own shadow pass near him as well as the floor's
+  // baked light (lib/three/groundwork's sunPass): the buildings', the trees'
+  // and his own shadows crisp on the ground, on each other and on the walls
+  // he runs up, the bake's soft ones past the pass's square. Lower, the bake
+  // alone (a whole second draw of the compound is a tablet's frame).
+  const sunPass = engine.tier === 'high';
+  const SHADOW = small ? 48 : sunPass ? 60 : 80;
   sun.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
   sun.shadow.bias = -0.0005;
   sun.shadow.normalBias = 0.05;
@@ -117,16 +128,26 @@ export async function createCompoundWorld(rt, { calm = false } = {}) {
   const darkMetal = cloudy(new THREE.MeshStandardMaterial({ color: 0x2f3640, roughness: 0.45, metalness: 0.8 }), 'dark');
   const red = cloudy(new THREE.MeshStandardMaterial({ color: 0xb8332c, roughness: 0.55, metalness: 0.2 }), 'red');
   const earth = cloudy(await pbr('rock', { repeat: [1 / 4, 1 / 4], small: true, roughness: 1, metalness: 0, color: 0x9a8a66 }), 'earth');
-  // glass: panes 1.6 m across, a floor (3 m) tall
-  const glassOf = (cols, rows, seed, lit, w, h) => {
-    const c = curtainTexture({ cols, rows, seed, lit });
-    for (const t of [c.map, c.emissiveMap]) t.repeat.set(1 / w, 1 / h);
+  // glass with rooms behind it (lib/three/roomGlass): panes 1.6 m across,
+  // storeys from the ground, the rooms seen through each pane as you move;
+  // over them the sky, by fresnel, each pane a hair off true. Coated, as an
+  // office's glass is, and the rooms dim behind it by day: the sky's
+  // reflection is what reads as glass from across the lawn, and rooms as
+  // bright as it were a grey patchwork. (Its colour tints the coat, a deep
+  // blue so the hazy sky it mirrors comes back blue, as the painted windows
+  // were; the glass sets its own metalness.)
+  const glassOf = (rooms, { reflect = 0.85 } = {}) =>
     // (the sky it reflects is brighter than white, the low sun most of all:
     // kept under the bloom's threshold, so a pane catching it doesn't flare)
-    return cloudy(new THREE.MeshPhysicalMaterial({ envMap: env, map: c.map, emissiveMap: c.emissiveMap, emissive: 0xfff0d8, emissiveIntensity: 0.18, color: 0xa9c2dc, roughness: 0.12, metalness: 0.1, clearcoat: 0.35, clearcoatRoughness: 0.12, envMapIntensity: 0.42 }), 'glass');
-  };
-  const glass = glassOf(8, 4, 5, 0.12, 12.8, 12);
-  const glassBand = glassOf(12, 1, 9, 0.1, 19.2, 3);
+    roomGlass(cloudy(new THREE.MeshPhysicalMaterial({ envMap: env, color: 0x5f86a8, roughness: 0.07, clearcoat: 0.3, clearcoatRoughness: 0.08, envMapIntensity: reflect }), 'glass'), { coat: 0.16, day: 0.15, lamp: 0.32, ...rooms });
+  // (the wing and the hangar's front: offices, a slab behind each 3.6 m
+  // storey; the bands: one row of windows each, shallower rooms, and
+  // darker: a strip of windows in a pale wall reads as windows only darker
+  // than the wall, and at the wing's coat it mirrored the bright sky by the
+  // sun as a cream stripe)
+  const glass = glassOf({ pane: 1.6, floor: 3.6, spandrel: 0.75, depth: 7.5, room: 3, lit: 0.3, seed: 5 });
+  const BAND = { reflect: 0.55 };
+  const glassBand = glassOf({ pane: 1.6, floor: 4.2, spandrel: 0, depth: 5.5, room: 2, lit: 0.22, coat: 0.1, seed: 9 }, BAND);
 
   // the buildings stand still: their parts are merged into one mesh per material
   const statics = [];
@@ -192,6 +213,12 @@ export async function createCompoundWorld(rt, { calm = false } = {}) {
   add(top(PROW, 13), roofMat);
   for (let f = 1; f <= 10; f++) add(prismWalls(grow(PROW, 0.05), f * 1.25 - 0.04, f * 1.25 + 0.04, 1, SC), white, { cast: false });
   add(prismWalls(grow(PROW, 0.08), 12.7, 13.4, 1, SC), white);
+  // a ribbon of windows along each storey (it was blank grey on every side
+  // but the A's): on the A's face (side 2) only the floors under the sign
+  {
+    const ribbon = glassOf({ pane: 1.5, floor: 1.25 * V, spandrel: 0, depth: 7, room: 3, lit: 0.28, coat: 0.1, seed: 13 }, BAND);
+    for (let f = 0; f < 10; f++) add(prismSides(grow(PROW, 0.03), f < 4 ? [0, 1, 2, 3] : [0, 1, 3], f * 1.25 + 0.12, f * 1.25 + 0.95, 1, SC), ribbon, { cast: false });
+  }
   {
     const [a, b] = [PROW[3], PROW[2]];
     const mid = P3((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 8.2);
@@ -382,7 +409,7 @@ export async function createCompoundWorld(rt, { calm = false } = {}) {
     }
   }
 
-  await buildWoods({ scene, small, sunDir });
+  await buildWoods({ scene, small, sunDir, shadows: sunPass });
   const v3 = new THREE.Vector3();
   const v3b = new THREE.Vector3();
 
@@ -1338,8 +1365,8 @@ export async function createCompoundWorld(rt, { calm = false } = {}) {
   // Simon's folio: lib/three/groundwork): every building's, tree's and
   // mast's soft shadow and the sky's occlusion on the ground, the lawn and
   // the roads, their feet darkened, a bounce off the grass on everything, a
-  // soft blob under whoever walks it, and no shadow pass (which was a whole
-  // second render of the compound round the hero, at 16 pixels a metre) ──
+  // soft blob under whoever walks it; and on high the sun's own pass near
+  // him over it (sunPass, above) ──
   scene.traverse((o) => o.isMesh && o.material === apronMat && flats.push(o));
   ground = groundWorld({
     renderer,
@@ -1354,6 +1381,9 @@ export async function createCompoundWorld(rt, { calm = false } = {}) {
     height: floorAt,
     tier: engine.tier,
     auto: true,
+    sunPass,
+    // (with his own shadow cast, the blob is only the dark where he touches)
+    blobOpacity: sunPass ? 0.4 : 0.75,
   });
 
 
