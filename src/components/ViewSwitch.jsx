@@ -68,15 +68,16 @@ const PHONE_TITLE = { universe: `${WORDS.universeSwitch}: on a laptop, a desktop
 // `size` 'bar' sits in the nav, where the words go when room is short:
 // `labels` 'all', then 'active' (only the view you're in, or the way back
 // that leads, is named), then 'none' (icons, named for screen readers).
-// 'menu' is the phone menu's full-width version; 'hud' the map's, on glass
-// beside the Esc Menu chip where the nav is put away (universe/hud.css).
+// 'menu' is the phone menu's full-width version; 'hud' the one on the HUD's
+// glass where the nav is put away, beside the Esc Menu chip on the map and in
+// the corner of every world (styles/extras.css), its own .dark-scope.
 // `arrow`: false where the bar has no room for a world's back arrow (navFit).
 export default function ViewSwitch({ size = 'bar', labels = 'all', className = '', dress, arrow = true }) {
   const { view, home, switchTo } = useView();
   const phone = handheld();
   const away = view === 'world';
   return (
-    <div className={`view-switch switch ${className}`} data-size={size} data-dress={dress} data-away={away ? '' : undefined} data-tour="view" role="group" aria-label={away ? 'Back to the site' : 'View the site as'}>
+    <div className={`view-switch switch ${size === 'hud' ? 'dark-scope ' : ''}${className}`} data-size={size} data-dress={dress} data-away={away ? '' : undefined} data-tour="view" role="group" aria-label={away ? 'Back to the site' : 'View the site as'}>
       {away && arrow && <IconBack className="view-switch-back h-4 w-4 flex-none" aria-hidden="true" />}
       {switchFaces(view, home).map(({ id, label, pressed, back, lead, title }) => {
         const Icon = ICONS[id];

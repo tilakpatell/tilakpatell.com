@@ -150,7 +150,8 @@ export default function Caribbean() {
     <div className="relative cb-page" data-tipsy={tipsy || undefined}>
       <div className="cb-chart" aria-hidden="true" />
 
-      <section id="tide" className="shell relative z-10 scroll-mt-24 pb-14 pt-[calc(var(--nav-h)+28px)] md:pb-20" aria-labelledby="cb-title">
+      {/* (a page with its game in it: the heading stays clear of the view switch in the corner even with the game drawing, styles/extras.css) */}
+      <section id="tide" className="shell relative z-10 scroll-mt-24 pb-14 pt-[calc(max(var(--nav-h),var(--world-row,0px))+28px)] md:pb-20" aria-labelledby="cb-title">
         <div className="cb-hero-head">
           <div>
             <p className="eyebrow">Pirates of the Caribbean · aboard the Black Pearl</p>

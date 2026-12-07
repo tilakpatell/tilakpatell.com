@@ -23,7 +23,7 @@ const LINKS = [
   { to: '/contact', label: 'Contact' },
 ];
 
-export default function Nav() {
+export default function Nav({ world = false }) {
   const location = useLocation();
   const navType = useNavigationType();
   const { pathname } = location;
@@ -172,9 +172,43 @@ export default function Nav() {
     };
   }, [open]);
 
+  // (in a world: where the switch ends, for a world's own row along the top
+  // to start clear of it, the Middle-earth chapters' bar: --world-switch-r)
+  const worldSwitch = useRef(null);
+  useLayoutEffect(() => {
+    const el = worldSwitch.current;
+    if (!world || !el) return undefined;
+    const html = document.documentElement;
+    const mark = () => html.style.setProperty('--world-switch-r', `${Math.ceil(el.getBoundingClientRect().right)}px`);
+    mark();
+    const seen = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(mark);
+    seen?.observe(el);
+    return () => {
+      seen?.disconnect();
+      html.style.removeProperty('--world-switch-r');
+    };
+  }, [world]);
+
   const linkClass = ({ isActive }) =>
     `nav-link whitespace-nowrap rounded-full px-2 py-1.5 text-ui font-medium transition-colors lg:px-3.5 ${isActive ? 'is-active' : ''}`;
   const iconBtn = 'nav-icon grid h-9 w-9 place-items-center rounded-full transition-colors';
+
+  // In a world (App.jsx's html[data-world]) the bar is put away and the world
+  // has the whole screen: what is left of it is the view switch, on the HUD's
+  // glass in the corner as on the map (ViewSwitch's 'hud', extras.css). The
+  // pages, the résumé and search are the world's Menu's (its Site tab) and
+  // ⌘K's. It goes as you read down a world's page and comes back, as the bar does.
+  if (world)
+    return (
+      <header ref={header} className="site-nav world-nav fixed inset-x-0 top-0 z-[var(--z-nav)]" data-hidden={hidden ? 'true' : 'false'} onFocusCapture={() => setHidden(false)}>
+        <a href="#main" className="skip-link" onClick={(e) => jumpTo(e, 'main', { focus: true })}>
+          Skip to content
+        </a>
+        <div ref={worldSwitch} className="world-switch">
+          <ViewSwitch size="hud" />
+        </div>
+      </header>
+    );
 
   return (
     <header
