@@ -16,8 +16,8 @@ const TALL = 0.3;
 const WIDE = 0.06;
 const LEAN = -0.95; // (back, toward the eye over the work)
 // (where on the top: to the cook's left, near the front edge, in the close-up's view and clear of the main ticket)
-const SIDE = -0.42;
-const BACK = -0.32;
+const SIDE = -0.32;
+const BACK = -0.42;
 const INK = 0x3b1d10;
 const RAMP = [
   [0, [0.96, 0.9, 0.72]],

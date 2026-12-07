@@ -17,8 +17,9 @@ const W = 512;
 const H = 256;
 const SIZE = [0.84, 0.42]; // metres
 const RISE = 1.12; // over the station's top
-// (the plating table stands in front of the stove: its sign hangs low, under the stove's)
-const RISES = { plating: 0.62 };
+// (the plating table stands in front of the stove: its sign hangs low, under the stove’s;
+// the back-wall stations’ signs hang under the hood)
+const RISES = { plating: 0.62, tawa: 0.92, stove: 0.92, fryer: 0.92 };
 const NAMES = { tawa: 'TAWA', steamer: 'IDLI', fryer: 'FRYER', stove: 'STOVE', plating: 'PLATE', coffee: 'COFFEE' };
 const COLOURS = { tawa: '#f28a1c', steamer: '#1fa3a8', fryer: '#e0412f', stove: '#8c4fd0', plating: '#2f78e0', coffee: '#9a5a2c' };
 const PHASE = {
