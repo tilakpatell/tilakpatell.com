@@ -17,6 +17,7 @@ import ViewSwitch, { useView } from '../../ViewSwitch';
 import { WORDS } from '../../../lib/words';
 import Face from '../Faces';
 import { MENU_KEYS, MENU_OPEN_KEYS, MENU_TABS, dressFor } from './dress';
+import { WORLD_SKINS } from '../hudSkin';
 import ShipTab from './ShipTab';
 import CargoTab from './CargoTab';
 import { sectorAt } from '../../../lib/space/address.js';
@@ -45,9 +46,10 @@ import './dresses.css';
 // and a pick shuts the menu so the ship's seen coming in.
 // The design: docs/superpowers/specs/2026-11-18-quiet-hud-design.md.
 //
-//   <FlightMenu open tab onTab onOpen onClose enabled ship shipName loadout build picks carry fx route where map
+//   <FlightMenu skin open tab onTab onOpen onClose enabled ship shipName loadout build picks carry fx route where map
 //     controls onControls page onPage hangarTab onHangarTab live lastBuild saves dropped onApply onSell
 //     onShip online hold />
+//   skin: the universe's HUD skin (universe/hudSkin.js), worn by the chip, the menu and the view switch; else the crew's dress
 //   page, onPage(p): the Ship tab's page ('overview' or a Hangar tab); hangarTab, onHangarTab(t): the Hangar's tab last used (kept by the page);
 //   live … onSell: the shipyard's (useShipyardPage's), as HangarPanel takes them; onShip(id) | null: change ship;
 //   online: useOnline()'s, for the head's count and the Online tab; hold: the ships session's sheet's hold, or null;
@@ -66,9 +68,10 @@ const PAGES = ['overview', ...HANGAR_TABS];
 const PAGE_LABEL = { overview: 'Overview', ...TAB_LABEL };
 const typingIn = (el) => el instanceof HTMLElement && (el.isContentEditable || (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && el.type !== 'range' && el.type !== 'checkbox'));
 
-export default function FlightMenu({ onAid = null, here = null, open, tab, onTab, onOpen, onClose, enabled = true, ship, shipName = '', loadout = null, build = null, picks = null, carry = null, fx = null, route, where = 'universe', map = null, controls = null, onControls = null, page = 'overview', onPage, hangarTab = 'shipyard', onHangarTab, live = null, lastBuild = null, saves = null, dropped = null, onApply, onSell, onShip = null, online = null, hold = null, acts = null, onFly = null, mapKey = false, paused = true }) {
+export default function FlightMenu({ skin = null, onAid = null, here = null, open, tab, onTab, onOpen, onClose, enabled = true, ship, shipName = '', loadout = null, build = null, picks = null, carry = null, fx = null, route, where = 'universe', map = null, controls = null, onControls = null, page = 'overview', onPage, hangarTab = 'shipyard', onHangarTab, live = null, lastBuild = null, saves = null, dropped = null, onApply, onSell, onShip = null, online = null, hold = null, acts = null, onFly = null, mapKey = false, paused = true }) {
   const settings = useMenuSettings(enabled, onOpen);
   const crew = crewById(ship);
+  const dress = skin ?? dressFor(ship); // (the universe's HUD skin when it has one: a world's whose region you're in, universe/hudSkin.js)
   const { economy, market, record, version } = useEconomy({ ask: open });
   const { unlocked } = useAchievements();
   const { points } = useSkills();
@@ -191,9 +194,9 @@ export default function FlightMenu({ onAid = null, here = null, open, tab, onTab
       onClose={onClose}
       enabled={enabled}
       keys={open && mapKey ? MENU_OPEN_KEYS : MENU_KEYS}
-      dress={dressFor(ship)}
+      dress={dress}
       resume={crew ? 'Back to flying' : where === 'galaxy' ? 'Back to the galaxy' : 'Back to the map'}
-      className="fm"
+      className={WORLD_SKINS.includes(dress) ? 'fm fm-skinned' : 'fm'}
       ownEscape=".yard-record"
       head={
         <>
@@ -244,7 +247,7 @@ export default function FlightMenu({ onAid = null, here = null, open, tab, onTab
   return (
     <div className="universe-toprow">
       {menuNode}
-      {!open && enabled && <ViewSwitch size="hud" dress={dressFor(ship)} />}
+      {!open && enabled && <ViewSwitch size="hud" dress={dress} />}
     </div>
   );
 }
