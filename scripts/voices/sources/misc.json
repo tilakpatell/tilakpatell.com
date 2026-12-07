@@ -1,4 +1,24 @@
 {
+  "mark": {
+    "show": "invincible",
+    "clips": [],
+    "quotes": [
+      "I'd still have you, Dad",
+      "It's me, Mark. It's just me",
+      "You don't understand. All this? This is my fault",
+      "I'm scared, Dad. What if I can't do this?",
+      "How could you say that about Mom?",
+      "I will never work for you again"
+    ],
+    "search": [
+      "Invincible season 1 episode 8 Mark I'd still have you Dad scene",
+      "Invincible season 3 Mark tells Cecil I will never work for you again scene",
+      "Invincible season 2 Mark and Debbie talk in the kitchen scene",
+      "Invincible season 1 Mark and Eve rooftop conversation scene",
+      "Invincible season 2 Mark and Amber breakup scene"
+    ],
+    "avoid": ["walking dead", "glenn", "nope", "beef", "minari", "burning", "okja", "mortal kombat", "fan animation", "motion comic", "comic dub", "fan dub"]
+  },
   "jack": {
     "show": "pirates-of-the-caribbean",
     "clips": [
