@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { seeded } from '../seeded';
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
+const TWO_PI = Math.PI * 2;
 
 // bright in the middle with a long tail, and nothing at all at the edge (a
 // glow cut off where its quad ends is a square)
@@ -49,12 +50,17 @@ export function flareProfile(x, y, spokes = []) {
   let rays = 0;
   if (r > 1e-4) {
     const a = Math.atan2(y, x);
-    for (const s of spokes) {
-      let d = Math.abs(a - s.angle) % (Math.PI * 2);
-      if (d > Math.PI) d = Math.PI * 2 - d;
+    for (let k = 0; k < spokes.length; k++) {
+      const s = spokes[k];
+      if (r > s.reach) continue;
+      // (a − angle is within −3π…π, so taking 2π off once is the remainder,
+      // exactly: the float remainder it was took half a map's time)
+      let d = Math.abs(a - s.angle);
+      if (d >= TWO_PI) d -= TWO_PI;
+      if (d > Math.PI) d = TWO_PI - d;
       // (as wide across at any distance: an angle would fan it out)
       const off = (d * r) / s.width;
-      if (off > 6 || r > s.reach) continue;
+      if (off > 6) continue;
       const along = 1 - r / s.reach;
       rays += Math.exp(-off * off) * along * along * s.light * 0.55;
     }

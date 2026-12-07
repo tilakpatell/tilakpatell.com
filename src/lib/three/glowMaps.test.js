@@ -50,4 +50,41 @@ describe('the glow maps', () => {
     expect(t.image.width).toBe(64);
     t.dispose();
   });
+
+  // (made faster, the flare must be the same map: every pixel of the 512 one the same float as
+  // the float-remainder way it was, so the same half floats)
+  it('a flare is the same to the bit as the float-remainder way it was', () => {
+    const asItWas = (x, y, spokes) => {
+      const r = Math.hypot(x, y);
+      if (!(r < 1)) return 0;
+      const edge = (1 - r) * (1 - r);
+      const heart = 1 / (1 + (r / 0.022) ** 2) + 0.16 / (1 + (r / 0.09) ** 2);
+      const across = (Math.exp(-Math.abs(y) / 0.0045) * (1 - Math.abs(x)) ** 2) / (1 + (x / 0.42) ** 2);
+      const down = (Math.exp(-Math.abs(x) / 0.004) * (1 - Math.abs(y)) ** 2 * 0.4) / (1 + (y / 0.1) ** 2);
+      let rays = 0;
+      if (r > 1e-4) {
+        const a = Math.atan2(y, x);
+        for (const s of spokes) {
+          let d = Math.abs(a - s.angle) % (Math.PI * 2);
+          if (d > Math.PI) d = Math.PI * 2 - d;
+          const off = (d * r) / s.width;
+          if (off > 6 || r > s.reach) continue;
+          const along = 1 - r / s.reach;
+          rays += Math.exp(-off * off) * along * along * s.light * 0.55;
+        }
+      }
+      const ring = Math.exp(-(((r - 0.3) / 0.01) ** 2)) * 0.035;
+      return (Math.min(1.5, heart) + across * 0.9 + down + rays + ring) * edge;
+    };
+    for (const seed of [0x51ab, 7]) {
+      const spokes = flareSpokes(14, seeded(seed));
+      const size = 512;
+      for (let j = 0; j < size; j++)
+        for (let i = 0; i < size; i++) {
+          const [x, y] = [((i + 0.5) / size) * 2 - 1, ((j + 0.5) / size) * 2 - 1];
+          const got = flareProfile(x, y, spokes);
+          if (!Object.is(got, asItWas(x, y, spokes))) expect([seed, i, j, got]).toEqual([seed, i, j, asItWas(x, y, spokes)]);
+        }
+    }
+  });
 });
