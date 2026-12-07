@@ -17,6 +17,8 @@ const W = 512;
 const H = 256;
 const SIZE = [0.84, 0.42]; // metres
 const RISE = 1.12; // over the station's top
+// (the plating table stands in front of the stove: its sign hangs low, under the stove's)
+const RISES = { plating: 0.62 };
 const NAMES = { tawa: 'TAWA', steamer: 'IDLI', fryer: 'FRYER', stove: 'STOVE', plating: 'PLATE', coffee: 'COFFEE' };
 const COLOURS = { tawa: '#f28a1c', steamer: '#1fa3a8', fryer: '#e0412f', stove: '#8c4fd0', plating: '#2f78e0', coffee: '#9a5a2c' };
 const PHASE = {
@@ -86,10 +88,10 @@ function paint(g, kind, s, img) {
   if (img?.complete && img.naturalWidth) g.drawImage(img, 36, 88, 132, 132);
   g.textAlign = 'left';
   g.fillStyle = INK;
-  g.font = `34px ${FONT}`;
+  g.font = `40px ${FONT}`;
   const name = lines(g, s.dish ?? '', W - 60 - 150 - 10);
-  name.forEach((l, i) => g.fillText(l, 176, 122 + i * 34 - (name.length - 1) * 8));
-  g.font = `28px ${FONT}`;
+  name.forEach((l, i) => g.fillText(l, 176, 124 + i * 40 - (name.length - 1) * 10));
+  g.font = `32px ${FONT}`;
   g.fillStyle = s.phase === 'burning' ? '#b3261e' : INK;
   g.fillText(ph.word, 176, 196);
   if (s.ticket != null) {
@@ -118,7 +120,7 @@ export function createStationSigns(anchors, { thumb = () => '' } = {}) {
     // over the station, turned to where the cook comes from
     const cx = (at.box[0] + at.box[1]) / 2;
     const cz = (at.box[2] + at.box[3]) / 2;
-    mesh.position.set(0, RISE, 0);
+    mesh.position.set(0, RISES[kind] ?? RISE, 0);
     mesh.rotation.y = Math.atan2(at.stand[0] - cx, at.stand[1] - cz);
     anchor.add(mesh);
     signs[kind] = { mesh, g, tex, key: null, img: null, imgId: null };
@@ -150,8 +152,8 @@ export function createStationSigns(anchors, { thumb = () => '' } = {}) {
         }
         // (a lit sign bobs, and a burning one shakes)
         const bob = !lit ? 0 : s.phase === 'burning' ? Math.sin(t * 40) * 0.01 : Math.sin(t * 3) * 0.025;
-        sg.mesh.position.y = RISE + bob;
-        sg.mesh.scale.setScalar(lit ? 1.08 : 0.86);
+        sg.mesh.position.y = (RISES[kind] ?? RISE) + bob;
+        sg.mesh.scale.setScalar(kind === 'plating' ? (lit ? 0.9 : 0.7) : lit ? 1.3 : 0.86);
       }
     },
     dispose() {

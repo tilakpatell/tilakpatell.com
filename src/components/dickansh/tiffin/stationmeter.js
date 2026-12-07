@@ -12,12 +12,12 @@
 import * as THREE from 'three';
 import { STATIONS } from './plan';
 
-const TALL = 0.44;
-const WIDE = 0.07;
-const LEAN = -0.55; // (back, toward the eye over the work)
-// (where on the top: to the cook's right, a little back)
-const SIDE = 0.6;
-const BACK = 0.18;
+const TALL = 0.3;
+const WIDE = 0.06;
+const LEAN = -0.95; // (back, toward the eye over the work)
+// (where on the top: to the cook's right, at the front edge, in the close-up's view)
+const SIDE = 0.42;
+const BACK = -0.2;
 const INK = 0x3b1d10;
 const RAMP = [
   [0, [0.96, 0.9, 0.72]],
