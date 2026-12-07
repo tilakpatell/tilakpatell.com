@@ -38,9 +38,12 @@
 //   between them. The Wanderer, a rogue planet: dark and ice-crusted, lit by
 //   the auroras over its poles, with a faint ring. The Graveyard: a white
 //   dwarf with a field of dead hulls turning slowly round it.
-// - Names: each wonder's in spaced capitals over a thin line, with what it is
+// - Names: a portal's in spaced capitals over a thin line, with what it is
 //   under it, at the same size on screen however far off. They show only out
-//   of the home system and well clear of the wonder, and fade in and out.
+//   of the home system and well clear of it, and fade in and out. Every other
+//   wonder is named as a generated place is, by a tag over the flight
+//   (wonderTags.js), since 2026-12-07: the owner's one way of naming things
+//   on the sky, the portals and the hand-made worlds' own excepted.
 // - Two thin streams of tumbling rocks between the wonders. (The galaxies
 //   further off are not here: they were eight pictures that rode with the
 //   camera and never came closer; a galaxy is a place now, sky/galaxyField.js.)
@@ -89,23 +92,9 @@ const giantShare = (id) => (systemOf(id)?.share ?? WORLD_LIGHT.least) / WORLD_LI
 // (the world shader has no ambient of its own, so the light of space is all a rogue has: a little over its plain strength)
 const ROGUE_LIFT = 2.3;
 
+// (the kinds of wonder named here, in the sky; every other is a tag's, wonderTags.js)
+const NAMED_HERE = new Set(['portal']);
 const SUBTITLE = {
-  lantern: 'pulsar',
-  twins: 'binary star',
-  wanderer: 'caught rogue planet',
-  graveyard: 'white dwarf · wreck field',
-  aurelia: 'ringed gas giant',
-  glacia: 'ice giant',
-  ember: 'orange star · two worlds',
-  halcyon: 'blue star · two worlds',
-  vesper: 'young violet star',
-  chorus: 'newborn star',
-  schism: 'green sun',
-  maw: 'black hole',
-  veil: 'nebula',
-  cradle: 'stellar nursery',
-  citadel: 'citadel of ricks',
-  curvesun: 'the curve’s own star',
   rmportal: 'portal · to the citadel',
   'rmportal-back': 'portal · home',
 };
@@ -1038,8 +1027,8 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
     else if (w.kind === 'graveyard') graveyard(w);
   }
 
-  // ── names ──
-  const named = WONDERS.map((w) => ({ w, name: w.name, sub: SUBTITLE[w.id] ?? w.kind.replace('-', ' '), color: w.color ?? w.colors?.[0] ?? '#9fb0d0' }));
+  // ── names ── (the portals' alone: wonderTags.js names the rest)
+  const named = WONDERS.filter((w) => NAMED_HERE.has(w.kind)).map((w) => ({ w, name: w.name, sub: SUBTITLE[w.id] ?? w.kind.replace('-', ' '), color: w.color ?? w.colors?.[0] ?? '#9fb0d0' }));
   const labelTex = own(labelAtlas(named));
   const labelGeo = new THREE.InstancedBufferGeometry();
   {
@@ -1067,13 +1056,15 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
   // (the wonders that are worlds going round the home sun, Aurelia, Glacia and the Wanderer: worldsNow.js moves
   // each one's own `at`; its group and its name follow it here, a draw at a time. They go a tenth of a unit a
   // second or less, so the names' buffer is sent again only once one has gone a unit)
-  const movingWonders = named.map(({ w }, i) => ({ w, i, sent: [w.at[0], w.at[1], w.at[2]] })).filter(({ w }) => systemOf(w.id)?.round && wonderGroups[w.id]);
+  // (every wonder going round, named here or not; `i` its name's row, or -1)
+  const rowOf = new Map(named.map(({ w }, i) => [w.id, i]));
+  const movingWonders = WONDERS.filter((w) => systemOf(w.id)?.round && wonderGroups[w.id]).map((w) => ({ w, i: rowOf.get(w.id) ?? -1, sent: [w.at[0], w.at[1], w.at[2]] }));
   const followWonders = () => {
     let resend = false;
     for (const m of movingWonders) {
       const { w, i, sent } = m;
       wonderGroups[w.id].position.set(w.at[0], w.at[1], w.at[2]);
-      if (Math.abs(w.at[0] - sent[0]) + Math.abs(w.at[1] - sent[1]) + Math.abs(w.at[2] - sent[2]) < 1) continue;
+      if (i < 0 || Math.abs(w.at[0] - sent[0]) + Math.abs(w.at[1] - sent[1]) + Math.abs(w.at[2] - sent[2]) < 1) continue;
       const a = labelGeo.attributes.aAt;
       a.setXYZ(i, w.at[0], w.at[1] + lift(w), w.at[2]);
       sent[0] = w.at[0];

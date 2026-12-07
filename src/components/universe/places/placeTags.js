@@ -8,7 +8,9 @@
 //
 // createPlaceTags(box, { onPick, doc = box.ownerDocument }) → { show(list,
 //   frame) → the places whose tags were shown, dispose() }
-//   list: [{ id, name, dist, x, y }] in screen pixels, most important first;
+//   list: [{ id, name, dist, x, y, r? }] in screen pixels, most important first
+//   (r: how far round its point no tag may cover, the highlight's ring round
+//   the one aimed at, sky/twinkle.js's RING_CLEAR; its own point's 4 else);
 //   frame: { w, h, rect?, obstacles? }, the scene's size in CSS pixels,
 //   its open part and any visible signs and names
 // tagSize(name, distText) → [w, h], in the mono face at 12 px
@@ -67,7 +69,7 @@ export function createPlaceTags(box, { onPick = () => {}, doc = box?.ownerDocume
       const items = list.map((p) => {
         const far = shortDistance(p.dist);
         const [w, h] = tagSize(p.name, far, metrics);
-        return { id: p.id, x: p.x, y: p.y, w, h, r: DOT, far };
+        return { id: p.id, x: p.x, y: p.y, w, h, r: p.r ?? DOT, far };
       });
       const { x = 0, y = 0, w = frame.w, h = frame.h } = frame.rect ?? {};
       const spots = placeLabels(items, { box: { x0: x, y0: y, x1: x + w, y1: y + h }, obstacles: frame.obstacles });

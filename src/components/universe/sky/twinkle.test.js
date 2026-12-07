@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { FAR_STARS, brightness, realAt, starK } from '../farStars';
 import { LANDMARK_IDS } from '../landmarks';
-import { TWINKLE, createTwinkle, lightNow, lightOf, ringAt, twinkleLook } from './twinkle';
+import { RING_CLEAR, TWINKLE, createTwinkle, goAt, leaveAt, lightNow, lightOf, lockAt, pingAt, ringAt, twinkleLook } from './twinkle';
 
 const world = FAR_STARS.find((p) => !p.station && !LANDMARK_IDS.has(p.id));
 const station = FAR_STARS.find((p) => p.station);
@@ -161,3 +161,156 @@ describe('the twinkle, drawn', () => {
 });
 
 const u0 = (tw) => tw.points.material.uniforms.uDir.value.toArray();
+
+describe('the highlight’s motion: landing, let go, a jump coming round and going', () => {
+  it('sends a ripple out of the light as the aim lands, past the ring and gone in half a second; none held still', () => {
+    const { to, time } = TWINKLE.ping;
+    expect(pingAt(0)).toEqual({ scale: 1, alpha: 1 });
+    let was = pingAt(0);
+    for (let a = time / 10; a < time; a += time / 10) {
+      const p = pingAt(a);
+      expect(p.scale).toBeGreaterThan(was.scale);
+      expect(p.alpha).toBeLessThan(was.alpha);
+      was = p;
+    }
+    expect(was.scale).toBeLessThanOrEqual(to);
+    expect(pingAt(time).alpha).toBe(0);
+    expect(pingAt(0.1, false).alpha).toBe(0);
+    expect(pingAt(-1).alpha).toBe(0);
+  });
+
+  it('fades one let go where it was, opening out a little; gone at once held still', () => {
+    const { grow, fade } = TWINKLE.leave;
+    expect(leaveAt(0)).toEqual({ scale: 1, alpha: 1 });
+    expect(leaveAt(fade / 2).alpha).toBeCloseTo(0.5);
+    expect(leaveAt(fade)).toEqual({ scale: grow, alpha: 0 });
+    expect(leaveAt(0.01, false).alpha).toBe(0);
+  });
+
+  it('tightens a jump’s ring as it comes round, quickens its beat, and holds the whole ring strong once locked', () => {
+    const { tight, rest, arc, quick } = TWINKLE.lock;
+    expect(lockAt(0)).toEqual({ scale: 1, rest, arc, quick: 1 });
+    expect(lockAt(1)).toEqual({ scale: tight, rest: 1, arc, quick });
+    expect(lockAt(0.5).scale).toBeCloseTo(1 - (1 - tight) / 2);
+    expect(lockAt(0.5).rest).toBe(rest);
+    expect(lockAt(7)).toEqual(lockAt(1));
+    expect(lockAt(NaN)).toEqual(lockAt(0));
+    expect(arc).toBeGreaterThan(1);
+    expect(rest).toBeLessThan(1);
+  });
+
+  it('flares the light as its jump goes and closes the ring into it, then is gone; held still, there till then', () => {
+    const { time, grow, gain } = TWINKLE.go;
+    expect(goAt(0)).toEqual({ size: 1, gain: 1, scale: 1, alpha: 1, k: 1 });
+    const top = goAt(time * 0.4);
+    expect(top.size).toBeCloseTo(grow);
+    expect(top.gain).toBeCloseTo(gain);
+    expect(goAt(time * 0.7).scale).toBeLessThan(0.3);
+    expect(goAt(time * 0.99).k).toBeLessThan(0.05);
+    expect(goAt(time).k).toBe(0);
+    expect(goAt(time * 0.5, false)).toEqual({ size: 1, gain: 1, scale: 1, alpha: 1, k: 1 });
+    expect(goAt(time, false).k).toBe(0);
+  });
+
+  it('keeps a name clear of the whole ring and its glow', () => {
+    expect(RING_CLEAR).toBeGreaterThanOrEqual(TWINKLE.ring.r + TWINKLE.ring.line);
+    expect(RING_CLEAR).toBeLessThan(TWINKLE.ring.r * 2);
+  });
+});
+
+describe('the highlight’s motion, drawn', () => {
+  const light = { id: 'E:2,2:1', at: [0, 0, -1e5], color: '#88aaff', tint: null, reach: 200, seen: null };
+  const other = { ...light, id: 'E:2,2:2', at: [1e5, 0, 0] };
+
+  it('ripples as it lands, the ripple run out by the time the ring has closed and a little more', () => {
+    const tw = createTwinkle();
+    const u = tw.points.material.uniforms;
+    tw.update([0, 0, 0], light, 0);
+    expect(u.uPingA.value).toBeCloseTo(TWINKLE.ping.strength);
+    tw.update([0, 0, 0], light, TWINKLE.ping.time);
+    expect(u.uPingA.value).toBe(0);
+    tw.update([0, 0, 0], light, 0, { live: false });
+    expect(u.uPingA.value).toBe(0);
+    tw.dispose();
+  });
+
+  it('fades the one let go where it was, by a second point drawn only while it fades, and not one its jump took', () => {
+    const tw = createTwinkle();
+    const lu = tw.leaving.material.uniforms;
+    expect(tw.leaving.name).toBe('sky-twinkle-leaving');
+    expect(tw.leaving.material.fragmentShader).toBe(tw.points.material.fragmentShader);
+    tw.update([0, 0, 0], light, 1);
+    expect(tw.leaving.visible).toBe(false);
+    // (left for another: the new one closes in, the old one fades where it was)
+    tw.update([0, 0, 0], other, 0.02);
+    expect(tw.points.visible).toBe(true);
+    expect(tw.leaving.visible).toBe(true);
+    expect(lu.uDir.value.toArray()).toEqual([0, 0, -1]);
+    expect(lu.uScale.value).toBeGreaterThan(1);
+    expect(lu.uK.value).toBeLessThan(1);
+    tw.update([0, 0, 0], other, TWINKLE.leave.fade);
+    expect(tw.leaving.visible).toBe(false);
+    // (let go for none: hidden at once, and faded beside)
+    tw.update([0, 0, 0], null, 0.01);
+    expect(tw.points.visible).toBe(false);
+    expect(tw.leaving.visible).toBe(true);
+    expect(lu.uDir.value.toArray()).toEqual([1, 0, 0]);
+    tw.update([0, 0, 0], null, 1);
+    expect(tw.leaving.visible).toBe(false);
+    // (held still, nothing fades)
+    tw.update([0, 0, 0], light, 1, { live: false });
+    tw.update([0, 0, 0], null, 0.01, { live: false });
+    expect(tw.leaving.visible).toBe(false);
+    // (taken by its jump: it flares out, and nothing fades after it)
+    tw.update([0, 0, 0], light, 1);
+    tw.update([0, 0, 0], light, 0.01, { go: true });
+    tw.update([0, 0, 0], light, TWINKLE.go.time, { go: true });
+    expect(tw.points.visible).toBe(false);
+    tw.update([0, 0, 0], null, 0.01);
+    expect(tw.leaving.visible).toBe(false);
+    tw.setRatio(2);
+    expect(lu.uDpr.value).toBe(2);
+    tw.dispose();
+  });
+
+  it('tightens and fills its ring as a jump comes round onto it, eased, and flares it as the jump goes', () => {
+    const tw = createTwinkle();
+    const u = tw.points.material.uniforms;
+    tw.update([0, 0, 0], light, 0);
+    tw.update([0, 0, 0], light, 1);
+    expect([u.uLockOn.value, u.uLock.value, u.uScale.value]).toEqual([0, 0, 1]);
+    for (let i = 0; i < 60; i++) tw.update([0, 0, 0], light, 1 / 60, { lock: 0.5 });
+    expect(u.uLockOn.value).toBeCloseTo(1, 3);
+    expect(u.uLock.value).toBeCloseTo(0.5, 3);
+    expect(u.uScale.value).toBeCloseTo(lockAt(0.5).scale, 3);
+    expect(u.uRest.value).toBe(TWINKLE.lock.rest);
+    // (a frame's step in the angle eased, not shown at once)
+    tw.update([0, 0, 0], light, 1 / 60, { lock: 1 });
+    expect(u.uLock.value).toBeLessThan(0.75);
+    for (let i = 0; i < 60; i++) tw.update([0, 0, 0], light, 1 / 60, { lock: 1 });
+    expect(u.uScale.value).toBeCloseTo(TWINKLE.lock.tight, 3);
+    expect(u.uRest.value).toBe(1);
+    // (away: bigger, brighter, its ring closing into it, then gone)
+    const size = u.uSize.value;
+    tw.update([0, 0, 0], light, 0, { go: true });
+    tw.update([0, 0, 0], light, TWINKLE.go.time * 0.4, { go: true });
+    expect(u.uSize.value).toBeGreaterThan(size * 2);
+    expect(u.uScale.value).toBeLessThan(TWINKLE.lock.tight);
+    tw.update([0, 0, 0], light, TWINKLE.go.time, { go: true });
+    expect(tw.points.visible).toBe(false);
+    // (a new light starts clean: no lock, a fresh close)
+    tw.update([0, 0, 0], other, 0);
+    expect([u.uLockOn.value, u.uLock.value]).toEqual([0, 0]);
+    expect(u.uScale.value).toBeCloseTo(TWINKLE.ring.from);
+    tw.dispose();
+  });
+
+  it('locks at once held still, its beat not quickened', () => {
+    const tw = createTwinkle();
+    const u = tw.points.material.uniforms;
+    tw.update([0, 0, 0], light, 0.1, { t: 2, live: false, lock: 0.6 });
+    expect([u.uLockOn.value, u.uLock.value]).toEqual([1, 0.6]);
+    expect(u.uBeat.value).toBe(0.5);
+    tw.dispose();
+  });
+});

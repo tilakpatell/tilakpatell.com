@@ -184,7 +184,8 @@ import { createMapSky } from './mapSky';
 import { spaceLightAt } from './sky/place';
 import { lightOf } from './sky/twinkle';
 import { expanseNebulae } from './nebula/expanse';
-import { aimFrom, jumpCoversFlight, jumpPhase, nameShows } from './aim';
+import { aimFrom, jumpCoversFlight, jumpLock, jumpPhase, nameShows } from './aim';
+import { wonderTags } from './wonderTags';
 import { aligned, steerToward } from '../galaxy/space';
 import { createSectorPortals } from './sectorPortals';
 import { createOddityScene } from './oddityScene';
@@ -906,13 +907,54 @@ export async function create(canvas, ctx) {
   // the light the nose is on, or a jump's coming round to, twinkles as a planet picked in the Star Wars galaxy
   // does (sky/twinkle.js, drawn by mapSky): found by its id when that changes and its place kept, so a sky made
   // again or a sector let go doesn't move it; looked for again each second while nothing knows it yet
+  // (a jump's star keeps it as the jump comes round, its ring filling as it does, aim.js's jumpLock, and flares as
+  // the jump goes: sky/twinkle.js's lock and go, the owner's “improve the universe star animation for jumps and aim”)
   let lit = { id: null, light: null, at: 0 };
+  const twinkleNow = { twinkle: null, lock: null, go: false, reduced, still: false };
   const twinkleLight = () => {
     const shown = flying() && !onFoot() && !state.crash && !state.dive && state.view !== 'map' && !props.frozen;
-    const id = !shown ? null : state.jump ? (state.jump.phase === 'align' ? state.jump.id : null) : (state.aim ?? null);
+    const j = state.jump;
+    const id = !shown ? null : j ? j.id : (state.aim ?? null);
     const now = performance.now() / 1000;
     if (id !== lit.id || (id && !lit.light && now - lit.at > 1)) lit = { id, light: id ? lightOf(id, { lists: [aimAll], mark: places.mark, tint: mapSky.tintOf }) : null, at: now };
-    return lit.light;
+    twinkleNow.twinkle = lit.light;
+    twinkleNow.lock = shown && j?.phase === 'align' ? jumpLock(j, aligned(state.ship, j.dir)) : null;
+    twinkleNow.go = Boolean(shown && j && j.phase !== 'align');
+    twinkleNow.still = state.low;
+    return twinkleNow;
+  };
+  // the wonders, and the star of the sky the nose is on, named as the generated places are: a tag each, its
+  // name and how far (wonderTags.js, places/placeTags.js), handed to the places' tags with their own rows. One
+  // list written over each frame; the star's row made once for it (its place, from the aim's own list)
+  const tagsAlso = [];
+  const tagFocus = [null, null, null];
+  const tagCam = [0, 0, 0];
+  let skyTag = { id: null, row: null, at: 0 };
+  const skyRowOf = (id) => {
+    for (const t of aimAll) {
+      if (t.id !== id) continue;
+      if (!t.gen) return null; // (a hand-made world or a wonder: its own name, its button or its tag)
+      const name = destinationById(id, places.look)?.name ?? skyName(id);
+      return name ? { id, name, at: [t.at[0], t.at[1], t.at[2]], reach: t.reach ?? 0 } : null;
+    }
+    return null;
+  };
+  const alsoTags = (going) => {
+    tagsAlso.length = 0;
+    const s = state.ship;
+    if (!s || !flying() || onFoot()) return tagsAlso;
+    tagFocus[0] = going;
+    tagFocus[1] = state.aim ?? null;
+    tagFocus[2] = state.sel ?? null;
+    tagCam[0] = camLocal.x;
+    tagCam[1] = camLocal.y;
+    tagCam[2] = camLocal.z;
+    wonderTags(tagsAlso, { sector: mapSectorOf(s.x, s.y, s.z), cam: tagCam, focus: tagFocus, named });
+    const id = state.jump?.id ?? state.aim ?? null;
+    const now = performance.now() / 1000;
+    if (id !== skyTag.id || (id && !skyTag.row && now - skyTag.at > 1)) skyTag = { id, row: id ? skyRowOf(id) : null, at: now };
+    if (skyTag.row) tagsAlso.push(skyTag.row);
+    return tagsAlso;
   };
   // whose name shows (aim.js's nameShows): while flying, a place's only
   // where you look (within NAME_CONE of the nose), where it's real, picked
@@ -5691,7 +5733,8 @@ export async function create(canvas, ctx) {
       if (dockedNow) (sellData(dockedNow), checkHold(dockedNow), law?.arrive(props.wallet ?? null)); // (and a bounty known here paid off, as at a hand-made place)
     }
     continueHops();
-    places.update({ ship: state.ship, camera, t: state.spaceT, flying: flying() && !onFoot() && !state.dive && !props.frozen, nose: state.ship ? noseOf(state.ship) : null, going: state.jump?.id ?? state.auto?.id ?? state.pending?.id ?? null, arrived: state.arrived, held: state.held, aim: state.aim, picked: state.sel });
+    const going = state.jump?.id ?? state.auto?.id ?? state.pending?.id ?? null;
+    places.update({ ship: state.ship, camera, t: state.spaceT, flying: flying() && !onFoot() && !state.dive && !props.frozen, nose: state.ship ? noseOf(state.ship) : null, going, arrived: state.arrived, held: state.held, aim: state.aim, picked: state.sel, also: alsoTags(going), ringed: lit.light ? lit.id : null });
     first.update(dt, state);
     sectorPortals.update(t, camera);
     oddities.update(t, camera, flying() && !onFoot() && !state.crash && !state.dive && !props.frozen ? state.ship : null);
@@ -5727,7 +5770,7 @@ export async function create(canvas, ctx) {
     }
     bend();
     sky.group.position.copy(camLocal);
-    mapSky.update(camLocal, dt, { reduced, still: state.low, twinkle: twinkleLight() }); // (the band, the heart and the regions' gas as they lie from here, and the light highlighted twinkling)
+    mapSky.update(camLocal, dt, twinkleLight()); // (the band, the heart and the regions' gas as they lie from here, and the light highlighted twinkling)
     const dustWant = !reduced && flying() && !onFoot() && state.view !== 'map' ? 0.35 + 0.65 * clamp01(Math.abs(state.ship.speed) / SHIP.cruise) : 0;
     dustAmount += (dustWant - dustAmount) * clamp01(dt * 3);
     dust.update(camLocal, dustAmount, drawnAt);

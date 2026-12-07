@@ -81,10 +81,10 @@ describe('the map’s sky', () => {
     expect(SKY_DEEP).toBe(0);
     expect(parent.children).toContain(stub.group);
     expect(stub.group.children).toContain(band.mesh);
-    // (the far galaxies over the band, the stars over them, and the twinkle over a star highlighted)
+    // (the far galaxies over the band, the stars over them, and the twinkle over a star highlighted, and the one let go as it fades)
     expect(stub.group.children.slice(0, 3)).toEqual([band.mesh, galaxies.mesh, stars.points]);
-    expect(stub.group.children.map((c) => c.name)[3]).toBe('sky-twinkle');
-    expect(stub.group.children).toHaveLength(4);
+    expect(stub.group.children.map((c) => c.name).slice(3)).toEqual(['sky-twinkle', 'sky-twinkle-leaving']);
+    expect(stub.group.children).toHaveLength(5);
     expect(band.bake).not.toHaveBeenCalled();
     await settle();
     expect(prepFrame).toHaveBeenCalled();
