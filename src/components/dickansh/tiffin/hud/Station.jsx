@@ -298,14 +298,7 @@ function Cooking({ c }) {
 
 // what's on the worktop to drag: what to do in a word, its key, and for a count a dot for each asked for
 function Drag({ c }) {
-  if (c.finish)
-    return (
-      <div className="tf-count tf-drag">
-        <p className="tf-btn tf-big" role="note">
-          Drag it onto the tray <kbd>Enter</kbd>
-        </p>
-      </div>
-    );
+  if (c.finish) return null; // (its button says it: To the tray)
   const hold = c.type === 'hold';
   const n = c.options?.length ?? 0;
   return (

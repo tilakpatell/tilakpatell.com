@@ -161,7 +161,7 @@ export default function TiffinHud({ party, onBusy }) {
   const modal = p.mode === 'seat' && (p.guest?.phase === 'menu' || p.guest?.phase === 'bill');
   const nearKind = p.near?.id === 'window' ? 'window' : p.near?.id?.startsWith('station:') ? p.near.id.slice(8) : null;
   return (
-    <div className="tf-hud hud" data-busy={busy || undefined} data-job={(j && !j.summary) || undefined}>
+    <div className="tf-hud hud" data-busy={busy || undefined} data-job={(j && !j.summary) || undefined} data-sign={(sign && j && !j.summary) || undefined}>
       {p.toast && (
         <p key={p.toast} className="tf-toast" role="status" aria-live="polite">
           {p.toast}

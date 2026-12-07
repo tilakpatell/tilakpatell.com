@@ -463,7 +463,7 @@ export function createCloseups(food) {
     const ladle = ladleMesh(kit);
     pot.add(ladle);
     // (what's caught on the bottom while it's stirred: a dark bit, darker as it heats)
-    const spotGeo = track(new THREE.CircleGeometry(0.016, 14));
+    const spotGeo = track(new THREE.CircleGeometry(0.024, 16));
     const spots = Array.from({ length: 8 }, () => {
       const m = new THREE.Mesh(spotGeo, track(new THREE.MeshStandardMaterial({ color: 0x8a5a2a, roughness: 0.9 })));
       m.rotation.x = -Math.PI / 2;
