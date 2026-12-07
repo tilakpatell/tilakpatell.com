@@ -37,7 +37,7 @@
   pointer-events: none;
   font: 600 0.9rem / 1.35 var(--font-sans, sans-serif);
 }
-.tf-hud :is(.tf-prompt, .tf-opt, .tf-hold, .tf-pad, .tf-big, .tf-btn, .tf-piece) kbd { color: var(--tf-ink); }
+.tf-hud :is(.tf-prompt, .tf-btn) kbd { color: var(--tf-ink); }
 .tf-hud > * { pointer-events: auto; }
 .tf-hud [lang='te'] { font-family: 'Noto Sans Telugu', var(--font-sans, sans-serif); }
 .tf-ic { flex: none; }
@@ -95,8 +95,8 @@
   user-select: none;
 }
 .tf-btn:hover { background: var(--tf-paper-2); }
-:is(.tf-btn, .tf-icon, .tf-opt, .tf-dish, .tf-tab, .tf-chip-btn, .tf-prompt, .tf-hold, .tf-pad):active { box-shadow: 0 1px 0 var(--tf-outline); transform: translateY(2px); }
-:is(.tf-btn, .tf-icon, .tf-opt, .tf-dish, .tf-tab, .tf-slot, .tf-chip-btn, .tf-prompt):focus-visible { outline: 3px solid var(--tf-chilli); outline-offset: 2px; }
+:is(.tf-btn, .tf-icon, .tf-dish, .tf-tab, .tf-chip-btn, .tf-prompt):active { box-shadow: 0 1px 0 var(--tf-outline); transform: translateY(2px); }
+:is(.tf-btn, .tf-icon, .tf-dish, .tf-tab, .tf-slot, .tf-chip-btn, .tf-prompt):focus-visible { outline: 3px solid var(--tf-chilli); outline-offset: 2px; }
 .tf-btn:disabled { opacity: 0.45; cursor: default; }
 .tf-next { background: linear-gradient(180deg, #ffe066, #ffb81c); font: 400 1.05rem / 1 var(--tf-display); letter-spacing: 0.03em; }
 .tf-next:hover { background: linear-gradient(180deg, #ffe98a, #ffc63d); }
@@ -405,141 +405,31 @@
 .tf-station { position: relative; display: grid; justify-items: center; gap: 0.6rem; padding: 0.7rem 3.6rem 0.8rem; }
 .tf-close { position: absolute; top: 0.5rem; right: 0.5rem; }
 .tf-now { justify-self: center; margin: 0; padding: 0.3rem 0.9rem; border: 2px solid var(--tf-outline); border-radius: 999px; background: var(--tf-sun); color: var(--tf-ink); font: 400 1.05rem / 1 var(--tf-display); }
-.tf-tag { margin: 0; padding: 0.1rem 0.5rem; border: 2px solid var(--tf-outline); border-radius: 8px; background: var(--tf-chilli); color: #fff; font-weight: 800; }
-.tf-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.6rem; }
-.tf-hold { min-width: 168px; min-height: 64px; border-radius: 999px; background: linear-gradient(180deg, #fff, #ffe9bd); font: 400 1.3rem / 1 var(--tf-display); }
-.tf-hold:active { background: var(--tf-sun); }
-.tf-big { min-height: 56px; padding: 0 1.3rem; font-size: 1.1rem; }
-.tf-pad {
-  position: relative;
-  display: grid;
-  width: 132px;
-  height: 132px;
-  place-items: center;
-  align-content: center;
-  gap: 0.2rem;
-  border: 3px solid var(--tf-outline);
-  border-radius: 50%;
-  background: radial-gradient(circle, #fff, #ffe9bd);
-  box-shadow: 0 4px 0 var(--tf-outline);
-  color: var(--tf-ink);
-  font-weight: 800;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-.tf-pad-ring { position: absolute; inset: 14px; border: 3px dashed var(--tf-gold); border-radius: 50%; animation: tf-spin 3s linear infinite; }
-.tf-pad-arrow { color: var(--tf-gold); font-size: 2.1rem; }
+/* (the free kitchen's station card: its name, what's under the pointer, your tray, and at the plating table the slot and the bell) */
+.tf-free { gap: 0.35rem; padding: 0.55rem 3.4rem 0.6rem; }
+.tf-now .tf-ic { vertical-align: -0.15em; }
+.tf-hover { min-height: 1.3em; margin: 0; color: var(--tf-ink); font-weight: 800; }
+.tf-tray { margin: 0; padding: 0.15rem 0.7rem; border: 2px solid var(--tf-outline); border-radius: 999px; background: #fff; color: var(--tf-ink); font-weight: 800; }
+.tf-slot-zone[data-full] { border-style: solid; background: #e9f8e4; }
+.tf-bell { display: inline-flex; min-height: 48px; align-items: center; gap: 0.4rem; padding: 0 1.1rem; border: 3px solid var(--tf-outline); border-radius: 999px; background: var(--tf-sun); box-shadow: 0 3px 0 var(--tf-outline); color: var(--tf-ink); font: 400 1.15rem / 1 var(--tf-display); cursor: pointer; }
+.tf-bell:disabled { cursor: default; opacity: 0.5; }
+.tf-bell:not(:disabled):active { box-shadow: 0 1px 0 var(--tf-outline); transform: translateY(2px); }
+.tf-bell:focus-visible { outline: 3px solid var(--tf-chilli); outline-offset: 2px; }
 /* (the pace: the ring green when steady, red when too fast or too slow, and its word) */
-.tf-pad[data-pace='in'] .tf-pad-ring { border-color: var(--tf-leaf); }
-.tf-pad:is([data-pace='fast'], [data-pace='slow']) .tf-pad-ring { border-color: var(--tf-chilli); }
-.tf-pad-pace { position: absolute; bottom: -1.5rem; left: 50%; transform: translateX(-50%); padding: 0 0.45rem; border: 2px solid var(--tf-outline); border-radius: 8px; background: var(--tf-paper); color: var(--tf-ink); font: 400 0.85rem / 1.4 var(--tf-display); white-space: nowrap; }
-.tf-pad[data-pace='in'] .tf-pad-pace { background: #c9f0c2; }
-.tf-pad:is([data-pace='fast'], [data-pace='slow']) .tf-pad-pace { background: #ffd2c8; }
 /* the moment: lit and bobbing while it's time */
-.tf-moment[data-now] { background: var(--tf-sun); animation: tf-bob 0.6s ease-in-out infinite alternate; }
-.tf-moment:disabled { opacity: 0.7; }
 @keyframes tf-bob { to { transform: translateY(-3px); } }
 /* each piece in the oil, its browning its colour, a star ring when it's golden */
-.tf-pieces { display: flex; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
-.tf-piece { display: grid; width: 52px; height: 52px; place-items: center; border: 3px solid var(--tf-outline); border-radius: 50%; background: var(--b); box-shadow: 0 3px 0 var(--tf-outline); cursor: pointer; }
-.tf-piece[data-in] { outline: 4px solid var(--tf-leaf); outline-offset: 2px; }
-.tf-piece:disabled { cursor: default; opacity: 0.55; }
 /* the beat: a ring closing on each beat, green while it's near */
-.tf-beat { display: flex; align-items: center; gap: 0.8rem; }
-.tf-beat-ring { width: 44px; height: 44px; border: 4px solid var(--tf-gold); border-radius: 50%; transform: scale(calc(0.45 + 0.55 * (1 - var(--p)))); }
-.tf-beat-ring[data-on] { border-color: var(--tf-leaf); background: #c9f0c2; }
-.tf-beat-count { color: var(--tf-leaf); letter-spacing: 2px; }
-.tf-beat-count i { color: var(--tf-chilli); font-style: normal; }
 @keyframes tf-spin { to { transform: rotate(360deg); } }
-.tf-options { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.45rem; max-width: 580px; }
-.tf-opt {
-  display: inline-flex;
-  min-height: 48px;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0 0.65rem 0 0.5rem;
-  border: 3px solid var(--tf-outline);
-  border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 3px 0 var(--tf-outline);
-  color: var(--tf-ink);
-  font: 800 0.88rem / 1.1 var(--font-sans, sans-serif);
-  cursor: pointer;
-}
-.tf-opt .tf-ic { color: var(--tf-gold); font-size: 1.6rem; }
 /* (a thing to put in, drawn: its picture, its key under it, no word) */
-.tf-opt[data-drawn] { position: relative; width: 64px; height: 64px; justify-content: center; padding: 0; }
-.tf-opt-key { position: absolute; right: -6px; bottom: -8px; border-radius: 5px; background: var(--tf-paper); line-height: 1; }
 .tf-food { display: block; flex: none; overflow: visible; }
-.tf-opt:hover { background: var(--tf-paper-2); }
-.tf-opt[aria-pressed='true'] { background: #c9f0c2; }
-.tf-options[data-step='fold'] .tf-opt, .tf-options[data-step='base'] .tf-opt { flex-direction: column; min-width: 92px; padding: 0.4rem 0.6rem; gap: 0.2rem; }
-.tf-options[data-step='fold'] .tf-ic, .tf-options[data-step='base'] .tf-ic { font-size: 2.2rem; }
 .tf-swatch { width: 22px; height: 22px; flex: none; border: 2px solid var(--tf-outline); border-radius: 50%; background: var(--c); }
-.tf-count { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
-.tf-drag .tf-btn { margin: 0; cursor: default; }
-.tf-count-dots { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.tf-count-dots li { width: 16px; height: 16px; border: 2px solid var(--tf-outline); border-radius: 50%; background: #fff; }
-.tf-count-dots li[data-on] { background: var(--tf-leaf); }
-.tf-count-dots li[data-over] { background: var(--tf-chilli); }
 /* the board, as a strip: dashed where to cut, a line where you did, the knife riding over it */
-.tf-cut { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.7rem; }
-.tf-cut-board {
-  position: relative;
-  width: min(340px, 70vw);
-  height: 48px;
-  border: 3px solid var(--tf-outline);
-  border-radius: 10px;
-  background: repeating-linear-gradient(90deg, #d9a066 0 14px, #cf965c 14px 26px);
-  box-shadow: 0 3px 0 var(--tf-outline);
-  cursor: pointer;
-  touch-action: manipulation;
-}
-.tf-cut-mark { position: absolute; top: 5px; bottom: 5px; width: 0; border-left: 3px dashed var(--tf-outline); transform: translateX(-1.5px); }
-.tf-cut-mark[data-hit] { border-left-color: var(--tf-leaf); border-left-style: solid; }
-.tf-cut-at { position: absolute; top: 2px; bottom: 2px; width: 3px; background: #fff; box-shadow: 0 0 0 1px var(--tf-outline); transform: translateX(-1.5px); }
-.tf-cut-knife { position: absolute; top: -24px; color: var(--tf-ink); font-size: 1.7rem; transform: translateX(-50%) rotate(-90deg); pointer-events: none; }
-.tf-recipe { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem; margin: 0; padding: 0; counter-reset: r; list-style: none; }
-.tf-recipe li { position: relative; display: grid; width: 40px; height: 40px; place-items: center; border: 2px solid rgb(59 29 16 / 0.3); border-radius: 12px; background: #fff; }
-.tf-recipe li[data-on] { border-color: var(--tf-leaf); background: #c9f0c2; }
-.tf-recipe li[data-on] .tf-food { opacity: 0.6; }
-.tf-recipe li[data-next] { border: 3px solid var(--tf-outline); background: var(--tf-sun); transform: translateY(-3px); }
-.tf-recipe-tick { position: absolute; right: -6px; bottom: -6px; width: 18px; height: 18px; padding: 1px; border: 2px solid var(--tf-outline); border-radius: 50%; background: var(--tf-leaf); color: #fff; }
 
 /* ─── over the work: the stamp ─── */
 /* a browning: the track itself runs pale to burnt, and a line marks where it's got to */
 
-.tf-stamp {
-  position: absolute;
-  top: 38%;
-  left: 50%;
-  display: grid;
-  justify-items: center;
-  gap: 0.25rem;
-  padding: 0.9rem 1.6rem 1rem;
-  border: 3px solid var(--tf-outline);
-  border-radius: 20px;
-  background: var(--tf-paper);
-  box-shadow: var(--tf-shadow);
-  transform: translate(-50%, -50%) rotate(-3deg);
-  animation: tf-stamp 360ms cubic-bezier(0.2, 1.6, 0.4, 1);
-  pointer-events: none;
-}
-@keyframes tf-stamp { from { opacity: 0; transform: translate(-50%, -50%) rotate(-3deg) scale(1.6); } }
-.tf-stamp-word { color: var(--tf-gold); font: 400 2.6rem / 1 var(--tf-display); -webkit-text-stroke: 2px var(--tf-outline); paint-order: stroke fill; text-shadow: 0 3px 0 var(--tf-outline); }
-.tf-stamp[data-tone='top'] { background: radial-gradient(circle at 50% 30%, #fffbe6, #ffe08a); }
-.tf-stamp[data-tone='good'] .tf-stamp-word { color: var(--tf-leaf); }
-.tf-stamp[data-tone='fair'] .tf-stamp-word { color: #f2a51b; }
-.tf-stamp[data-tone='bad'] .tf-stamp-word { color: var(--tf-chilli); }
-.tf-stamp-score { color: var(--tf-ink); font: 400 1.3rem / 1 var(--tf-display); }
-.tf-stamp-note { margin: 0.1rem 0 0; color: var(--tf-muted); font-weight: 700; }
 .tf-stars { display: inline-flex; gap: 2px; color: var(--tf-sun); font-size: 1.6rem; filter: drop-shadow(0 2px 0 var(--tf-outline)); }
-.tf-parts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem; margin: 0.2rem 0 0; padding: 0; list-style: none; }
-.tf-parts li { padding: 0.1rem 0.5rem; border: 2px solid var(--tf-outline); border-radius: 999px; background: #fff; font-size: 0.75rem; font-weight: 800; }
-.tf-parts li[data-tone='top'], .tf-parts li[data-tone='good'] { background: #c9f0c2; }
-.tf-parts li[data-tone='fair'] { background: #ffe9a6; }
-.tf-parts li[data-tone='bad'] { background: #ffc9c0; }
 
 /* ─── sat at a table ─── */
 .tf-guest { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.75rem; padding: 0.55rem 0.6rem 0.55rem 0.8rem; }
@@ -645,14 +535,10 @@ button.tf-slot:hover { border-color: var(--tf-chilli); }
   .tf-main { width: 160px; }
   .tf-logo-room { font-size: 1.45rem; }
   .tf-station { padding-inline: 0.8rem 3.4rem; }
-  .tf-pad { width: 116px; height: 116px; }
 }
 /* ─── the plating table's slot, the final cook's word, what went out ─── */
 .tf-slot-zone { display: grid; min-width: 300px; justify-items: center; gap: 0.4rem; padding: 0.7rem 1rem; border: 3px dashed var(--tf-outline); border-radius: 14px; background: #e6f0ff; }
 .tf-slot-hint { margin: 0; color: var(--tf-ink); font-weight: 800; }
-.tf-cooking { margin: 0; padding: 0.3rem 0.8rem; border: 2px solid var(--tf-outline); border-radius: 999px; background: #d9f2d4; color: var(--tf-ink); font-weight: 800; }
-.tf-cooking[data-state='ready'] { background: #7ed957; }
-.tf-cooking[data-state='burning'] { background: var(--tf-chilli); color: #fff; animation: tf-shake 500ms ease-in-out infinite; }
 .tf-slip {
   position: absolute;
   top: calc(var(--tf-top) + 170px);
@@ -673,5 +559,5 @@ button.tf-slot:hover { border-color: var(--tf-chilli); }
 .tf-slip-stars [data-on] { color: var(--tf-gold); }
 
 @media (prefers-reduced-motion: reduce) {
-  .tf-toast, .tf-ticket, .tf-chip, .tf-slip, .tf-cooking, .tf-stamp, .tf-grade, .tf-logo, .tf-pad-ring, .tf-moment, .tf-asks, .tf-jar-coins i, .tf-way li[data-on] svg, .tf-ticket[data-mood='leaving'] .tf-face { animation: none; }
+  .tf-toast, .tf-ticket, .tf-chip, .tf-slip, .tf-grade, .tf-logo, .tf-asks, .tf-jar-coins i, .tf-way li[data-on] svg, .tf-ticket[data-mood='leaving'] .tf-face { animation: none; }
 }
