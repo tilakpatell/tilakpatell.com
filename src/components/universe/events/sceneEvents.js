@@ -15,8 +15,8 @@
 //   step(dt, live): what's round the ship (once a second of the scene's
 //     clock, or after REFRESH.moved of flight), then, while there are hunters
 //     (none with reduced motion): a check's soon, a held event, the director,
-//   happen(id, ship, { force, hold, at, side }) → whether it started (or was
-//     kept): unforced, as the director would allow it and only while nothing
+//   happen(id, ship, { force, hold, at, side, species }) → whether it started
+//     (or was kept; `species` a check's kind for a migration: species.js's): unforced, as the director would allow it and only while nothing
 //     holds the director; forced, at once; forced and held (the law's bounty),
 //     past the zone and the calm but after the arrival's minute, a big one
 //     (for a big one) and a full budget, kept (one at most) till then,
@@ -191,6 +191,7 @@ export function createSceneEvents(deps) {
     rand,
     budget,
     at: o.at ?? null,
+    species: o.species ?? null,
   });
   // the ctx every player's update is handed: one, set to how things are now
   // each frame (nothing read here: the scene's state isn't made yet)
@@ -234,11 +235,11 @@ export function createSceneEvents(deps) {
     return c;
   };
 
-  const happen = (id, ship, { force = false, hold = false, at = null, side = null } = {}) => {
+  const happen = (id, ship, { force = false, hold = false, at = null, side = null, species = null } = {}) => {
     if (!ship || !playerOf(id)) return false;
     fresh(ship);
     const p = posOf(ship);
-    const o = { force, at, side };
+    const o = { force, at, side, species };
     if (force) {
       if (!hold || !waits(id)) return startOn(id, ship, o);
       held = { id, o, from: p };
