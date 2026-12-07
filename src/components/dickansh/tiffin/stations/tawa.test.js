@@ -15,10 +15,24 @@ function holdTo(st, v) {
 const circle = (st, turns) => {
   for (let i = 0; i < Math.ceil(turns * 20) + 1; i++) st.act('circle', Math.PI / 10);
 };
-function waitTo(st, v) {
+// (and the moment while it browns, at `moment` on the meter: its window's middle, or never)
+function waitTo(st, v, moment = 'mid') {
   const at = st.step;
-  while (st.step === at && st.controls().value < v) st.tick(DT);
+  while (st.step === at && st.controls().value < v) {
+    const m = st.controls().moment;
+    const when = moment === 'mid' ? m && (m.window[0] + m.window[1]) / 2 : moment;
+    if (m && !m.done && when != null && st.controls().value >= when) st.act('tap', m.id);
+    st.tick(DT);
+  }
   if (st.step === at) st.act('next');
+}
+// circling at `rate` turns a second, the frames ticking by
+function circleAt(st, rate, secs) {
+  const at = st.step;
+  for (let t = 0; t < secs && st.step === at; t += DT) {
+    st.act('circle', rate * Math.PI * 2 * DT);
+    st.tick(DT);
+  }
 }
 const tapAll = (st, ids) => ids.forEach((id) => st.act('tap', id));
 
@@ -57,7 +71,7 @@ describe('the tawa', () => {
     const st = make('podi_dosa');
     holdTo(st, 1);
     circle(st, 3);
-    waitTo(st, 1);
+    waitTo(st, 1, null);
     tapAll(st, ['cheese', 'karam']);
     st.act('next');
     st.act('tap', 'roll');
@@ -65,6 +79,35 @@ describe('the tawa', () => {
     expect(st.done).toBe(true);
     expect(s.total).toBeLessThanOrEqual(50);
     expect(s.notes).toEqual(expect.arrayContaining(['Too much batter', 'Burnt', 'Wrong topping', 'Wrong fold']));
+  });
+
+  it('spreads evenly at a steady pace; too fast tears it, too slow leaves it thick', () => {
+    const run = (rate) => {
+      const st = make('plain_dosa');
+      holdTo(st, 0.72);
+      circleAt(st, rate, 30);
+      expect(st.step).toBe('cook');
+      return st.score();
+    };
+    expect(run(1).parts.spread).toBe(100);
+    expect(run(4).parts.spread).toBeLessThanOrEqual(60);
+    expect(run(4).notes).toContain('Torn: spread it slower');
+    expect(run(0.25).notes).toContain('Thick: spread it quicker');
+  });
+
+  it('oils a dosa’s edge as it lifts: in time is worth the most, too soon or never costs', () => {
+    const at = (moment) => {
+      const st = make('plain_dosa');
+      holdTo(st, 0.72);
+      circle(st, 3);
+      expect(st.controls().moment).toMatchObject({ id: 'oil', done: false });
+      waitTo(st, 0.6, moment);
+      return { cook: st.score().parts.cook, notes: st.score().notes, oiled: st.view().oiled };
+    };
+    expect(at('mid')).toMatchObject({ cook: 100, oiled: true });
+    expect(at(0.05)).toMatchObject({ oiled: true, notes: expect.arrayContaining(['Oiled too soon']) });
+    expect(at(0.05).cook).toBeLessThan(85);
+    expect(at(null)).toMatchObject({ oiled: false, notes: expect.arrayContaining(['Edge not oiled']) });
   });
 
   it('keeps browning until it comes off, and pale or dark costs', () => {
@@ -157,6 +200,10 @@ describe('the tawa', () => {
     tapAll(st, ['onion', 'chilli', 'coriander']);
     st.act('next');
     expect(st.view().flipped).toBe(false);
+    expect(st.controls().moment).toMatchObject({ id: 'flip', label: 'Turn it' });
+    // (its bubbles rise as it browns, set by the moment to turn it)
+    st.tick(1);
+    expect(st.view().bubbles).toBeGreaterThan(0);
     waitTo(st, 0.6);
     expect(st.done).toBe(true);
     expect(st.view()).toMatchObject({ flipped: true, folded: null, toppings: ['onion', 'chilli', 'coriander'] });

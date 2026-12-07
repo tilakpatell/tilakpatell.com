@@ -9,7 +9,8 @@
 // tumbler and pulled to a froth. Steam and bubbles from ./closefx.js.
 //
 // createCloseups(food) → { tawa, steamer, fryer, stove, plating, coffee },
-//   each (dishId) → { group, update(view, dt, t), dispose() }.
+//   each (dishId) → { group, update(view, dt, t), pick?(ray) (the fryer's: a
+//   piece's id under the pointer), dispose() }.
 // A group's origin is its station's worktop, at the middle; the house's
 // burner (./house.js) stands BURNER high under the tawa, the steamer, the
 // kadai and the stove's pot, so each of those sits on it.
@@ -22,11 +23,10 @@ import { bubbles, ironDisc, ladleMesh, latheOf, puffs, spoonMesh, trackOf } from
 import { makeDosa, makeUttapam } from './dosasheet';
 import { clamp01, discGeo, foodMat, lumpy, metal, smooth, sprinkle, VESSELS, vesselGeo } from './foodkit';
 import { piece } from './pieces';
-import { SIDES } from './menu';
-import { STATIONS } from './plan';
+import { BURNER, boardAt, place as laid } from './spots';
 import { drinkGeo, sideTex } from './sides';
 
-export const BURNER = 0.07; // (the top of the house's burner stand over the worktop: the flames stay under it)
+export { BURNER };
 
 const TAU = Math.PI * 2;
 const ease = (from, to, dt, k = 6) => from + (to - from) * (1 - Math.exp(-k * dt));
@@ -67,7 +67,10 @@ export function createCloseups(food) {
     };
     const steam = puffs(kit, 60, { size: 0.07, rise: 0.12, life: 2.2, alpha: 0.18 });
     group.add(steam.points);
-    const s = { fold: null, p: 0, flip: 0 };
+    // (an uttapam's bubbles, rising through it until they set and it's turned)
+    const bub = bubbles(kit, 40, { color: 0xf6ead0, size: 0.004 });
+    top.add(bub.mesh);
+    const s = { fold: null, p: 0, flip: 0, oil: 0 };
     return {
       group,
       update(v, dt, t) {
@@ -107,8 +110,17 @@ export function createCloseups(food) {
         made.group.position.y = Math.sin(s.flip * Math.PI) * 0.06 + (s.flip > 0.5 ? (uttapam ? 0.012 * made.group.scale.y : 0.0015) : 0);
         oil.visible = on;
         oil.scale.setScalar(Math.min(1.2, (r * 1.15) / 0.2));
+        // oiled round its edge: the oil runs gold and sizzles up
+        s.oil = ease(s.oil, v.oiled ? 1 : 0, dt, 3);
+        oil.material.opacity = 0.06 + 0.3 * s.oil;
+        bub.mesh.position.y = 0.012 * made.group.scale.y;
+        bub.update(dt, uttapam && !v.flipped ? (v.bubbles ?? 0) * 30 : 0, () => {
+          const a = Math.random() * TAU;
+          const d = Math.sqrt(Math.random()) * r * 0.85;
+          return [Math.cos(a) * d, Math.sin(a) * d];
+        });
         const hot = on && !v.folded ? 1 - clamp01((v.brown ?? 0) - 0.6) : 0;
-        steam.emit(dt, hot * 10, () => {
+        steam.emit(dt, hot * 10 + (v.oiled ? (1 - s.oil) * 40 : 0), () => {
           const a = Math.random() * TAU;
           const d = Math.sqrt(Math.random()) * r * 0.8;
           return [Math.cos(a) * d, BURNER + T + 0.01, Math.sin(a) * d];
@@ -118,6 +130,7 @@ export function createCloseups(food) {
       dispose() {
         made?.dispose();
         steam.dispose();
+        bub.dispose();
         dispose();
       },
     };
@@ -296,10 +309,18 @@ export function createCloseups(food) {
     const s = { lift: 0, flips: [] };
     return {
       group,
+      // the piece under the pointer, to be taken (turned or lifted) by a click
+      pick(ray) {
+        for (const h of ray.intersectObjects(pieces.map((p) => p.group).filter((g) => g.visible), true)) {
+          for (let o = h.object; o; o = o.parent) if (o.userData.piece) return o.userData.piece;
+        }
+        return null;
+      },
       update(v, dt, t) {
         const list = v.pieces ?? [];
         while (pieces.length < list.length) {
           const p = piece(kit, dishId, { live: true, seed: pieces.length + 1, brown: [0, 0] });
+          p.group.userData.piece = `p${pieces.length}`; // (clicked, it's taken: turned or lifted, ./run.js)
           pan.add(p.group);
           pieces.push(p);
           s.flips.push(Math.PI);
@@ -311,8 +332,9 @@ export function createCloseups(food) {
         const emitters = [];
         pieces.forEach((p, i) => {
           const pv = list[i];
-          p.group.visible = !!pv;
-          if (!pv) return;
+          // (one lifted out on its own is gone to the plate)
+          p.group.visible = !!pv && !(pv.out && !v.lifted);
+          if (!pv || !p.group.visible) return;
           p.set({ brown: pv.brown });
           s.flips[i] = ease(s.flips[i], pv.up ? Math.PI : 0, dt, 7);
           const a = (i / Math.max(1, n)) * TAU + 0.3;
@@ -450,11 +472,9 @@ export function createCloseups(food) {
     // the chopping board, at the worktop's front between the cook and the pot (./board.js)
     const board = createBoard(kit);
     {
-      const S = STATIONS.stove;
-      const [ux, uz] = [S.stand[0] - (S.box[0] + S.box[1]) / 2, S.stand[1] - (S.box[2] + S.box[3]) / 2];
-      const d = Math.hypot(ux, uz) || 1;
-      board.group.position.set((ux / d) * 0.32, 0, (uz / d) * 0.32);
-      board.group.rotation.y = Math.atan2(ux / d, uz / d);
+      const b = boardAt();
+      board.group.position.set(b.x, 0, b.z);
+      board.group.rotation.y = b.yaw;
     }
     group.add(board.group);
     return {
@@ -520,8 +540,10 @@ export function createCloseups(food) {
         for (const g of bitsOf.values()) g.scale.set(r / innerR(H * 0.5), 1, r / innerR(H * 0.5));
         // lid and seal
         s.lid = ease(s.lid, v.lid ? 0 : 1, dt, 5);
-        lid.position.set(s.lid * 0.24, H + 0.003 + s.lid * 0.1, 0);
-        lid.rotation.z = -s.lid * 0.5;
+        // (rising under it, the lid rattles and lifts on the froth)
+        const rattle = v.rising ? Math.sin(t * 38) * 0.004 + 0.004 : 0;
+        lid.position.set(s.lid * 0.24, H + 0.003 + s.lid * 0.1 + rattle, 0);
+        lid.rotation.z = -s.lid * 0.5 + (v.rising ? Math.sin(t * 31) * 0.03 : 0);
         lid.visible = s.lid < 0.98;
         const seal = Math.round(clamp01(v.seal ?? 0) * 24) / 24;
         if (seal !== sealed) {
@@ -562,36 +584,15 @@ export function createCloseups(food) {
 
   // ── the plating table ──
   function plating(dishId) {
-    const { track, dispose } = trackOf(kit);
+    const { dispose } = trackOf(kit);
     const group = new THREE.Group();
     const bases = {};
     const katoris = new Map();
     let dish = null;
-    const ladle = ladleMesh(kit);
-    ladle.visible = false;
-    ladle.rotation.order = 'YXZ'; // (it tips about its own handle, then turns to face the katori)
-    group.add(ladle);
-    // what's in the ladle, and the stream it pours, in the side's colour
-    const sideMat = track(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 }));
-    const scoop = new THREE.Mesh(track(new THREE.CircleGeometry(0.029, 24).rotateX(-Math.PI / 2)), sideMat);
-    scoop.position.y = -0.005;
-    ladle.add(scoop);
-    const pour = new THREE.Mesh(track(new THREE.CylinderGeometry(0.004, 0.006, 1, 10, 1, true)), sideMat);
-    pour.visible = false;
-    group.add(pour);
-    const lad = { tip: 0, full: 1, id: null };
-    const place = (base, i, n) => {
-      if (base === 'leaf') return i < 5 ? [-0.19 + i * 0.093, food.top('leaf'), -0.115] : [0.215, food.top('leaf'), -0.02 + (i - 5) * 0.09];
-      if (base === 'tumbler') return [0.1 + i * 0.09, 0, 0];
-      if (i < 2 && n <= 2) {
-        const a = n === 1 ? -Math.PI / 2 : -Math.PI / 2 + (i ? 0.62 : -0.62);
-        return [Math.cos(a) * 0.088, food.top('plate'), Math.sin(a) * 0.088];
-      }
-      return [0.19, 0, -0.092 + (i - (n <= 2 ? 2 : 0)) * 0.092];
-    };
+    const place = (base, i, n) => laid(base, i, n, food.top);
     return {
       group,
-      update(v, dt, t) {
+      update(v) {
         for (const [b, g] of Object.entries(bases)) g.visible = b === v.base;
         if (v.base && !bases[v.base]) {
           bases[v.base] = food.serve(v.base);
@@ -616,34 +617,6 @@ export function createCloseups(food) {
           if (id === 'appadam') k.visible = !!v.base && v.sides[id] > 0.05;
           else food.fill(k, v.sides[id]);
         });
-        // the ladle over the side being ladled: full and level while it waits, tipped over
-        // the katori while it's held, its stream running down into it; a fresh scoop each side
-        const k = v.active && v.active !== 'appadam' && katoris.get(v.active);
-        ladle.visible = !!k && k.visible;
-        pour.visible = false;
-        if (ladle.visible) {
-          if (lad.id !== v.active) {
-            lad.id = v.active;
-            lad.full = 1;
-            sideMat.color.setHex(SIDES[v.active]?.colour ?? 0xd8c8a0);
-          }
-          lad.tip += ((v.pouring ? 1 : 0) - lad.tip) * (1 - Math.exp(-dt * 10));
-          if (v.pouring) lad.full = Math.max(0.15, lad.full - dt * 0.6);
-          else lad.full = Math.min(1, lad.full + dt * 0.8);
-          const tip = lad.tip * 1.25;
-          ladle.position.set(k.position.x + 0.03, k.position.y + 0.07 + lad.tip * 0.01 + Math.sin(t * 2) * 0.002 * (1 - lad.tip), k.position.z);
-          ladle.rotation.set(-tip, Math.PI / 2 + 0.3, 0); // (its handle away from the eye; tipped, its mouth turns to the katori)
-          scoop.visible = lad.tip < 0.6;
-          scoop.scale.setScalar(0.6 + 0.4 * lad.full);
-          if (lad.tip > 0.5) {
-            // (from the bowl's lip, tipped toward the katori, down to its middle)
-            const top = k.position.y + 0.07 - 0.02;
-            const bottom = k.position.y + 0.012;
-            pour.visible = true;
-            pour.position.set(k.position.x + 0.004, (top + bottom) / 2, k.position.z);
-            pour.scale.set(1, top - bottom, 1);
-          }
-        }
       },
       dispose() {
         for (const g of [...Object.values(bases), ...katoris.values(), dish].filter(Boolean)) food.release(g);

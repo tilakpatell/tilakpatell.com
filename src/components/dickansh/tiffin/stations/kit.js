@@ -8,12 +8,14 @@
 //   controls(), act(type, value), tick(dt), view(), score(), ideal(),
 //   holding }. step: the current step's id ('done' once finished); steps:
 //   the ids in order; holding: whether a hold is down. controls() → { type:
-//   'hold' | 'circle' | 'choose' | 'wait' | 'tap' | 'cut', label, hint?, value
+//   'hold' | 'circle' | 'choose' | 'wait' | 'tap' | 'cut' | 'beat', label, hint?, value
 //   (0–1), target? ([lo, hi] on the meter), options? ([{ id, label }]),
 //   picked? (the option ids chosen so far), want? and got? (a count step's
 //   asked number and how many so far), next? (the label of the button
 //   that finishes the step), marks? and cuts? (a cut step's marks and where
-//   the knife has cut, 0–1 along the board), done }. act takes
+//   the knife has cut, 0–1 along the board), pace? (a circle's: { rate, band,
+//   even }), moment? (a wait's: { id, label, window, done, now }), pieces?
+//   ([{ id, value, done }]), beat? ({ phase, every, slack, hits, misses }), done }. act takes
 //   'hold-start', 'hold-end', 'circle' (radians, sign ignored), 'tap' (an
 //   option id), 'cut' (where the knife is now) and 'next'
 //   (finish the step now), and says whether it was taken. tick(dt) lets dt
@@ -188,9 +190,13 @@ export function autoplay(st, { skill = 1, seed = 1, turnRate = 1.25, tapGap = 0 
           if (a >= Math.min(was, now) && a <= Math.max(was, now)) st.act('cut');
         }
         return;
-      } else if (c.type === 'wait') {
+      } else if (c.type === 'wait' || c.type === 'beat') {
+        // (a moment, a piece ready or a beat: taken as it comes)
         st.tick(dt);
-        if (st.step === step && st.controls().value >= aim(want.at)) st.act('next');
+        if (st.step !== step) return;
+        const now = st.ideal();
+        if (now.taps?.length) for (const id of now.taps) st.act('tap', id);
+        if (st.step === step && !st.controls().pieces && st.controls().value >= aim(want.at)) st.act('next');
         return;
       }
       st.tick(dt);

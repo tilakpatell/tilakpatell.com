@@ -20,7 +20,8 @@
 //   the brinjals; 'seal' and 'dum' for the biryani).
 // view() → { pot ('kadai' | 'handi'), added ([ids] in the order they went
 //   in), level (0–1), stir (radians turned), cooked (0–1, done [0.6, 0.8]),
-//   lid, seal (0–1, the biryani's dough), board (while there's board work:
+//   lid, seal (0–1, the biryani's dough), rising (a simmering pot rising
+//   under its lid, to be stirred down), board (while there's board work:
 //   { what, knife (0–1 along it), cuts, marks, done (how many stuffed or
 //   cleaned), of }, else null) }.
 
@@ -146,6 +147,7 @@ export function create(dish, { seed = 1 } = {}) {
     label: 'Circle to stir',
     hint: 'Keep it moving, no lumps',
     turns: 3,
+    pace: { band: [0.5, 1.8], fast: 'Splashed it: stir slower', slow: 'Caught: stir quicker' },
     onTurn: (s, n, d) => (s.stir += d * TURN),
     weight: 20,
     low: 'Lumpy',
@@ -160,7 +162,9 @@ export function create(dish, { seed = 1 } = {}) {
     low: 'Steam escaping',
   });
   seal.start = (s) => (s.lid = true);
-  const cookStep = (id, label, next, rate, [low, high], weight) => ({
+  // (a simmering pot rises under its lid: stir it down then, or it boils over)
+  const RISE = [0.42, 0.58];
+  const cookStep = (id, label, next, rate, [low, high], weight, rises = false) => ({
     ...watchStep({
       id,
       label,
@@ -169,11 +173,14 @@ export function create(dish, { seed = 1 } = {}) {
       advance: (s, dt) => {
         s.cooked = Math.min(1, s.cooked + rate * dt);
         if (id === 'simmer') s.level = Math.max(0, s.level - 0.03 * dt);
+        // (rising under the lid from a little before the moment, until it's stirred down)
+        if (rises) s.rising = !s.stirred && s.cooked >= RISE[0] - 0.06;
       },
       start: (s) => (s.lid = id !== 'temper'),
       next,
       weight,
       judge: (s) => ({ v: bandScore(s.cooked, DONE), note: s.cooked < DONE[0] - 0.04 ? low : s.cooked > DONE[1] + 0.03 ? high : null }),
+      moment: rises ? { id: 'down', label: 'Stir it down', window: RISE, then: (s) => ((s.stirred = true), (s.rising = false)), early: 'Lid off too soon', late: 'It boiled over', missed: 'It boiled over' } : undefined,
     }),
     end: (s) => (s.lid = false),
   });
@@ -217,7 +224,7 @@ export function create(dish, { seed = 1 } = {}) {
   if (biryani) steps = [add, seal, cookStep('dum', 'Leave it on dum; open it when the rice is done', 'Break the seal', 0.12, ['Rice undercooked', 'Caught at the bottom'], 50)];
   else if (how.then === 'temper') steps = [add, stir, cookStep('temper', 'Let the mustard pop, then pour the tempering', 'Pour it in', 0.18, ['Raw tempering', 'Burnt tempering'], 45)];
   else {
-    const simmer = cookStep('simmer', how.label ?? 'Let it simmer; take it off when done', 'Off the heat', how.rate ?? COOK_RATE, [how.low ?? 'Undercooked', how.high ?? 'Stuck to the pot'], 45);
+    const simmer = cookStep('simmer', how.label ?? 'Let it simmer; take it off when done', 'Off the heat', how.rate ?? COOK_RATE, [how.low ?? 'Undercooked', how.high ?? 'Stuck to the pot'], 45, how.stir !== false);
     steps = how.stir === false ? [add, simmer] : [add, stir, simmer];
   }
   steps = [...prep, ...steps];
@@ -230,6 +237,7 @@ export function create(dish, { seed = 1 } = {}) {
     cooked: s.cooked,
     lid: s.lid,
     seal: s.seal,
+    rising: Boolean(s.rising),
     board: s.board ? { what: s.board, knife: s.knife, cuts: [...s.cuts], marks: [...s.marks], done: s.done, of: s.of ?? 0 } : null,
   });
   return station({ kind: 'stove', dish, steps, state, view });

@@ -5,9 +5,15 @@
 // start?(s), end?(s) }, `s` being the station's state.
 //
 // holdStep: fill a meter while held, let go in the band (overshoot costs
-//   more than falling short). circleStep: turn enough, as fast as you like;
-//   or turn a meter up into its band. watchStep: a meter that rises by
-//   itself (browning, steaming): stop it in the window. pickStep: tap the
+//   more than falling short). circleStep: turn enough, as fast as you like
+//   (or, with a `pace`, at an even pace: too fast tears, too slow leaves it
+//   thick); or turn a meter up into its band. watchStep: a meter that rises
+//   by itself (browning, steaming): stop it in the window; with a `moment`,
+//   one thing to do at the right time while it does (turn the uttapam as its
+//   bubbles set, oil a dosa's edge as it lifts, stir the pot down as it
+//   rises). pieceStep: each piece its own meter, rising at its own pace,
+//   each taken (turned, lifted) on its own in its band. beatStep: tap on the
+//   beat, each on it worth more than one off it. pickStep: tap the
 //   right options on, none other. countStep: tap one option a number of
 //   times. chooseStep: one tap, one answer. orderStep: tap options in the
 //   right order. cutStep: a knife sweeps to and fro over the board; cut on
@@ -66,44 +72,192 @@ export function holdStep({ id, label, hint, rate, target, max = 1, slots = 1, ge
 // turn the ladle round. Without a meter: `turns` full turns finish it (as
 // fast as you like). With a meter ({ get, target }): each turn raises it,
 // and you stop it in its band with next (a meter run to 1 ends itself).
-export function circleStep({ id, label, hint, turns = 3, weight = 1, onTurn, meter, next, low = 'Not enough', high = 'Too much' }) {
+// `pace`: { band: [lo, hi] turns a second, fast: its note, slow: its note }:
+// how fast you go is read over each moment you're turning, and the share of
+// the turning done in the band counts for half the step.
+export function circleStep({ id, label, hint, turns = 3, weight = 1, onTurn, meter, next, pace, low = 'Not enough', high = 'Too much' }) {
   let n = 0;
+  let since = 0; // (turned since the last tick)
+  let rate = 0; // (turns a second, smoothed)
+  const done = { in: 0, fast: 0, slow: 0 }; // (turning done at each pace)
   const value = (s) => (meter ? clamp01(meter.get(s)) : clamp01(n / turns));
+  const even = () => {
+    const all = done.in + done.fast + done.slow;
+    return all ? done.in / all : 1;
+  };
   return {
     id,
     weight,
-    controls: (s) => ({ type: 'circle', label, hint, value: value(s), ...(meter ? { target: meter.target, next } : {}) }),
+    controls: (s) => ({
+      type: 'circle',
+      label,
+      hint,
+      value: value(s),
+      ...(meter ? { target: meter.target, next } : {}),
+      ...(pace ? { pace: { rate, band: pace.band, even: even() } } : {}),
+    }),
     act(s, type, radians) {
       if (type === 'next') return true;
       if (type !== 'circle') return null;
       const d = Math.abs(Number(radians) || 0) / TURN;
       n += d;
+      since += d;
       onTurn?.(s, n, d);
       return meter ? meter.get(s) >= 1 : n >= turns;
     },
+    tick(s, dt) {
+      if (!pace || !(dt > 0)) return false;
+      const now = since / dt;
+      // (from the first moment's own pace, then smoothed)
+      rate = rate ? rate + (now - rate) * Math.min(1, dt * 8) : now;
+      if (since > 0) done[rate > pace.band[1] ? 'fast' : rate < pace.band[0] ? 'slow' : 'in'] += since;
+      since = 0;
+      return false;
+    },
     score(s) {
+      if (!meter && pace) {
+        const v = clamp01(n / turns) * (0.5 + 0.5 * even());
+        return { v, note: n / turns < 0.9 ? low : even() >= 0.75 ? null : done.fast >= done.slow ? pace.fast : pace.slow };
+      }
       if (!meter) return { v: clamp01(n / turns), note: n / turns >= 0.9 ? null : low };
       return { v: bandScore(meter.get(s), meter.target), note: bandNote(meter.get(s), meter.target, low, high) };
     },
-    ideal: () => (meter ? { at: mid(meter.target) } : {}),
+    ideal: () => ({ ...(meter ? { at: mid(meter.target) } : {}), ...(pace ? { pace: mid(pace.band) } : {}) }),
   };
 }
 
 // a meter that rises by itself (`advance` moves it on): stop it in the
-// window with next. Run to 1 (black, dry) it stops itself.
-export function watchStep({ id, label, hint, target = GOLDEN, get, advance, weight = 1, next = 'Stop', judge, start }) {
+// window with next. Run to 1 (black, dry) it stops itself. `moment`: { id,
+// label, window: [lo, hi] on the meter, then(s) (what doing it does), early,
+// late, missed (their notes) }: done in its window it's worth the most;
+// it counts for a third of the step.
+export function watchStep({ id, label, hint, target = GOLDEN, get, advance, weight = 1, next = 'Stop', judge, start, moment }) {
+  let at = null; // (the meter when the moment was done)
+  const timing = () => (at == null ? 0 : at >= moment.window[0] && at <= moment.window[1] ? 1 : 0.4);
   return {
     id,
     weight,
     start,
-    controls: (s) => ({ type: 'wait', label, hint, value: clamp01(get(s)), target, next }),
-    act: (s, type) => (type === 'next' ? true : null),
+    controls: (s) => ({
+      type: 'wait',
+      label,
+      hint,
+      value: clamp01(get(s)),
+      target,
+      next,
+      ...(moment ? { moment: { id: moment.id, label: moment.label, window: moment.window, done: at != null, now: at == null && get(s) >= moment.window[0] && get(s) <= moment.window[1] } } : {}),
+    }),
+    act(s, type, choice) {
+      if (type === 'next') return true;
+      if (!moment || type !== 'tap' || choice !== moment.id || at != null) return null;
+      at = get(s);
+      moment.then?.(s);
+      return false;
+    },
     tick(s, dt) {
       advance(s, dt);
       return get(s) >= 1;
     },
-    score: (s) => (judge ? judge(s) : { v: bandScore(get(s), target), note: TONE_NOTE[tone(get(s))] ?? null }),
-    ideal: () => ({ at: mid(target) }),
+    score(s) {
+      const base = judge ? judge(s) : { v: bandScore(get(s), target), note: TONE_NOTE[tone(get(s))] ?? null };
+      if (!moment) return base;
+      const said = at == null ? moment.missed : at < moment.window[0] ? moment.early : at > moment.window[1] ? moment.late : null;
+      return { v: base.v * (2 / 3) + timing() / 3, note: base.note ?? said };
+    },
+    ideal: (s) => (moment && at == null && get(s) >= mid(moment.window) ? { at: mid(target), taps: [moment.id] } : { at: mid(target) }),
+  };
+}
+
+// each piece its own meter, each rising at its own pace (`advance(s, dt, i)`
+// moves the ones not yet taken on): tap one (its id, 'p<i>') to take it at
+// its meter's reading; next takes all the rest. Scored piece by piece.
+export function pieceStep({ id, label, hint, target = GOLDEN, count, get, advance, take, weight = 1, next = 'All of them', judge = (v) => TONE_NOTE[tone(v)] ?? null }) {
+  const took = new Map(); // (piece → its meter when it was taken)
+  const left = (s) => Array.from({ length: count(s) }, (_, i) => i).filter((i) => !took.has(i));
+  const takeOne = (s, i) => {
+    took.set(i, get(s, i));
+    take?.(s, i);
+  };
+  return {
+    id,
+    weight,
+    controls: (s) => {
+      const n = count(s);
+      const vals = Array.from({ length: n }, (_, i) => (took.has(i) ? took.get(i) : get(s, i)));
+      return {
+        type: 'wait',
+        label,
+        hint,
+        value: clamp01(mean(vals)),
+        target,
+        next,
+        options: Array.from({ length: n }, (_, i) => ({ id: `p${i}`, label: `${i + 1}` })),
+        pieces: vals.map((v, i) => ({ id: `p${i}`, value: clamp01(v), done: took.has(i) })),
+      };
+    },
+    act(s, type, choice) {
+      if (type === 'next') {
+        for (const i of left(s)) takeOne(s, i);
+        return true;
+      }
+      const i = type === 'tap' && /^p\d+$/.test(choice ?? '') ? Number(choice.slice(1)) : -1;
+      if (i < 0 || i >= count(s) || took.has(i)) return null;
+      takeOne(s, i);
+      return left(s).length === 0;
+    },
+    tick(s, dt) {
+      for (const i of left(s)) advance(s, dt, i);
+      // (one run to 1 is taken as it is: burnt)
+      for (const i of left(s)) if (get(s, i) >= 1) takeOne(s, i);
+      return count(s) > 0 && left(s).length === 0;
+    },
+    score() {
+      const vals = [...took.values()];
+      const worst = vals.reduce((w, v) => (bandScore(v, target) < bandScore(w, target) ? v : w), vals[0] ?? 0);
+      return { v: vals.length ? mean(vals.map((v) => bandScore(v, target))) : 0, note: vals.length ? (bandScore(worst, target) >= 0.9 ? null : judge(worst)) : 'Not done' };
+    },
+    ideal: (s) => {
+      const ready = left(s).filter((i) => get(s, i) >= mid(target));
+      return ready.length ? { at: mid(target), taps: ready.map((i) => `p${i}`) } : { at: mid(target) };
+    },
+  };
+}
+
+// tap on the beat (`every` seconds, the first a beat in): one on it raises
+// the meter by `on`, one off it by `off` and costs `miss`; stop it in the
+// band with next. The beat's phase (0 on the beat) is in controls.
+export function beatStep({ id, label, hint, every = 0.9, slack = 0.13, on, off, miss = 0.12, get, set, onBeat, target, weight = 1, next = 'Done', low = 'Not enough', high = 'Too much', missNote = 'Off the beat' }) {
+  let t = 0;
+  let misses = 0;
+  let hits = 0;
+  const phase = () => (t / every) % 1;
+  const offBy = () => Math.min(phase(), 1 - phase()); // (beats away from the nearest)
+  return {
+    id,
+    weight,
+    start: () => {
+      t = 0;
+    },
+    controls: (s) => ({ type: 'beat', label, hint, value: clamp01(get(s)), target, next, beat: { phase: phase(), every, slack, hits, misses } }),
+    act(s, type) {
+      if (type === 'next') return true;
+      if (type !== 'tap') return null;
+      const good = offBy() <= slack;
+      if (good) hits += 1;
+      else misses += 1;
+      set(s, Math.min(1, get(s) + (good ? on : off)));
+      onBeat?.(s, good);
+      return get(s) >= 1;
+    },
+    tick(s, dt) {
+      t += dt;
+      return false;
+    },
+    score(s) {
+      const v = bandScore(get(s), target) * clamp01(1 - misses * miss);
+      return { v, note: bandNote(get(s), target, low, high) ?? (misses ? missNote : null) };
+    },
+    ideal: (s) => (get(s) < target[0] && offBy() <= slack * 0.5 ? { at: mid(target), taps: ['pull'] } : { at: mid(target) }),
   };
 }
 

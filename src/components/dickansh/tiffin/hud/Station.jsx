@@ -3,6 +3,7 @@ import { RiCheckLine, RiCloseLine, RiKnifeLine, RiLoopRightLine, RiStarFill, RiS
 import { TOPPINGS } from '../menu';
 import { INGREDIENTS } from '../stations/stove';
 import { gauge, onShelf, pictured, stepWord, tier } from '../cues';
+import { onWorktop } from '../tools';
 import { hasFoodIcon } from './foodart';
 import FoodIcon from './foodicons';
 import { BaseIcon, FoldIcon } from './icons';
@@ -12,9 +13,14 @@ import { BaseIcon, FoldIcon } from './icons';
 // step wants: a big Hold, the pad to circle, a choice to tap, or the
 // button that ends it, or the board to cut on. What's cooked with (the
 // stove's ingredients, the tawa's toppings) isn't here but out on the
-// worktop in 3D, clicked there or by its number (../bins.js, ../cues.js onShelf). Beside the work, a tall gauge drawn as what it
+// worktop in 3D, dragged there or taken by its number (../bins.js, ../cues.js onShelf), and so is
+// every pour, count and choice (../worktop.js, ../tools.js): here only the
+// word to drag it and its key. Beside the work, a tall gauge drawn as what it
 // measures (a level filling, a browning from pale to burnt, a time running
-// on) with the band to stop in and its star, lit when you're in it. When
+// on) with the band to stop in and its star, lit when you're in it. A step
+// with a skill to it says how you're doing it: the pad's ring steady or not,
+// the moment's button lit while it's time, each piece in the oil its own
+// browning to take, the beat to pull on. When
 // the dish is done, a stamp over the work: its tier, its stars and each
 // step's mark.
 
@@ -53,8 +59,14 @@ function Gauge({ g, label }) {
   );
 }
 
-// the stirring pad: round and round with a finger or the mouse (or hold Space)
-function CirclePad({ onTurn }) {
+// how fast you're going against an even pace: its word, or none while you're not turning
+const paceOf = (p) => (!p || p.rate < 0.05 ? null : p.rate > p.band[1] ? 'fast' : p.rate < p.band[0] ? 'slow' : 'in');
+const PACE_WORD = { fast: 'Slower', slow: 'Quicker', in: 'Steady' };
+
+// the stirring pad: round and round with a finger or the mouse (or hold Space);
+// with a pace, the ring says whether you're going steady, too fast or too slow
+function CirclePad({ onTurn, pace }) {
+  const at = paceOf(pace);
   const last = useRef(null);
   const angle = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -63,6 +75,7 @@ function CirclePad({ onTurn }) {
   return (
     <div
       className="tf-pad"
+      data-pace={at ?? undefined}
       role="button"
       tabIndex={-1}
       aria-label="Circle here (or hold Space)"
@@ -85,6 +98,77 @@ function CirclePad({ onTurn }) {
       <span className="tf-pad-ring" aria-hidden="true" />
       <RiLoopRightLine className="tf-pad-arrow" aria-hidden="true" />
       <kbd>Space</kbd>
+      {at && (
+        <b className="tf-pad-pace" role="status">
+          {PACE_WORD[at]}
+        </b>
+      )}
+    </div>
+  );
+}
+
+// the one thing to do while it cooks, at the right moment: lit while it's time
+function Moment({ m, act }) {
+  return (
+    <button type="button" className="tf-btn tf-big tf-moment" data-now={m.now || undefined} disabled={m.done} onClick={() => act('tap', m.id)}>
+      {m.done ? <RiCheckLine aria-hidden="true" /> : null} {m.label} <kbd>Space</kbd>
+    </button>
+  );
+}
+
+// a browning, pale to golden to burnt, as a colour
+const RAMP = [
+  [0, [246, 226, 178]],
+  [0.5, [222, 150, 52]],
+  [0.7, [176, 96, 26]],
+  [1, [52, 28, 12]],
+];
+function brownHex(v) {
+  const k = RAMP.findIndex(([at]) => at >= v);
+  if (k <= 0) return `rgb(${RAMP[0][1].join(',')})`;
+  const [a, ca] = RAMP[k - 1];
+  const [b, cb] = RAMP[k];
+  const t = (v - a) / (b - a);
+  return `rgb(${ca.map((x, i) => Math.round(x + (cb[i] - x) * t)).join(',')})`;
+}
+
+// the pieces in the oil, each its own browning: take each (tap it, or its number) as it goes golden
+function Pieces({ c, act }) {
+  return (
+    <ol className="tf-pieces" aria-label="Each piece">
+      {c.pieces.map((p, i) => (
+        <li key={p.id}>
+          <button
+            type="button"
+            className="tf-piece"
+            style={{ '--b': brownHex(p.value) }}
+            data-in={(!p.done && c.target && p.value >= c.target[0] && p.value <= c.target[1]) || undefined}
+            disabled={p.done}
+            aria-label={`Piece ${i + 1}`}
+            onClick={() => act('tap', p.id)}
+          >
+            {p.done ? <RiCheckLine aria-hidden="true" /> : <kbd>{i + 1}</kbd>}
+          </button>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// the pull on the beat: a ring that closes on each beat, and the pull
+function Beat({ c, act }) {
+  const b = c.beat;
+  const near = Math.min(b.phase, 1 - b.phase) <= b.slack;
+  return (
+    <div className="tf-beat">
+      <span className="tf-beat-ring" style={{ '--p': b.phase }} data-on={near || undefined} aria-hidden="true" />
+      <button type="button" className="tf-btn tf-big" onClick={() => act('tap', 'pull')}>
+        Pull <kbd>Space</kbd>
+      </button>
+      <span className="tf-beat-count" aria-label={`${b.hits} on the beat, ${b.misses} off it`}>
+        {'●'.repeat(b.hits)}
+        <i>{'●'.repeat(b.misses)}</i>
+      </span>
     </div>
   );
 }
@@ -223,6 +307,27 @@ export function Over({ st }) {
   return g ? <Gauge g={g} label={stepWord(st.step)} /> : null;
 }
 
+// what's on the worktop to drag: what to do in a word, its key, and for a count a dot for each asked for
+function Drag({ c }) {
+  const hold = c.type === 'hold';
+  const n = c.options?.length ?? 0;
+  return (
+    <div className="tf-count tf-drag">
+      <p className="tf-btn tf-big" role="note">
+        {hold ? 'Drag it on and hold it there' : n > 1 ? 'Drag the one you want on' : 'Drag one on'}{' '}
+        <kbd>{hold ? 'Space' : n > 1 ? `1–${Math.min(9, n)}` : '1'}</kbd>
+      </p>
+      {c.want != null && n === 1 && (
+        <ol className="tf-count-dots" aria-label={`${c.got} of ${c.want}`}>
+          {Array.from({ length: Math.max(c.want, c.got) }, (_, i) => (
+            <li key={i} data-on={i < c.got || undefined} data-over={i >= c.want || undefined} />
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
 // the panel at the foot: the steps, and the step's control
 export default function Station({ st, act }) {
   if (st.result) return null;
@@ -241,7 +346,8 @@ export default function Station({ st, act }) {
       {st.note && <p className="tf-tag">{st.note}</p>}
       {st.step === 'add' && st.recipe.length > 0 && <Recipe ids={st.recipe} picked={c.picked} />}
       <div className="tf-act">
-        {c.type === 'hold' && (
+        {onWorktop(c) && <Drag c={c} />}
+        {c.type === 'hold' && !onWorktop(c) && (
           <button
             type="button"
             className="tf-btn tf-hold"
@@ -256,9 +362,12 @@ export default function Station({ st, act }) {
             Hold <kbd>Space</kbd>
           </button>
         )}
-        {c.type === 'circle' && <CirclePad onTurn={(d) => act('circle', d)} />}
+        {c.type === 'circle' && <CirclePad onTurn={(d) => act('circle', d)} pace={c.pace} />}
+        {c.moment && <Moment m={c.moment} act={act} />}
+        {c.pieces?.length > 0 && <Pieces c={c} act={act} />}
+        {c.type === 'beat' && <Beat c={c} act={act} />}
         {c.type === 'cut' && <CutBar c={c} act={act} />}
-        {(c.type === 'tap' || c.type === 'choose') && c.options?.length > 0 && !onShelf(c) && <Options c={c} step={st.step} act={act} />}
+        {(c.type === 'tap' || c.type === 'choose') && c.options?.length > 0 && !onShelf(c) && !onWorktop(c) && <Options c={c} step={st.step} act={act} />}
         {c.next && (
           <button type="button" className="tf-btn tf-next" onClick={() => act('next')}>
             {c.next} <kbd>Enter</kbd>

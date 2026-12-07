@@ -3,7 +3,7 @@ import { DISHES } from '../menu';
 import { STATION_KINDS, autoplay, createStation, stationOf } from './index';
 
 const DT = 1 / 60;
-const TYPES = ['hold', 'circle', 'choose', 'wait', 'tap', 'cut'];
+const TYPES = ['hold', 'circle', 'choose', 'wait', 'tap', 'cut', 'beat'];
 
 // what the HUD can always draw
 function expectValid(c) {

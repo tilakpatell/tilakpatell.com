@@ -117,6 +117,8 @@ export default function TiffinHud({ party, onBusy }) {
         if (!e.repeat) {
           if (c.type === 'hold') act('hold-start');
           if (c.type === 'cut') act('cut');
+          if (c.type === 'beat') act('tap', 'pull');
+          if (c.moment && !c.moment.done) act('tap', c.moment.id);
           space.current = true;
         }
       } else if (e.code === 'Enter' && c?.next) act('next');

@@ -11,9 +11,16 @@ function holdTo(st, v) {
   while (st.step === at && st.controls().value < v) st.tick(DT);
   if (st.step === at) st.act('hold-end');
 }
-const pull = (st, turns) => {
-  for (let i = 0; i < Math.round(turns * 20); i++) st.act('circle', -Math.PI / 10);
-};
+// `n` pulls, each on the beat (or `off` it by that much of a beat)
+function pull(st, n, off = 0) {
+  for (let k = 0; k < n && st.step === 'pour'; k++) {
+    // (on to the next beat, then that far past it)
+    const { phase } = st.controls().beat;
+    st.tick(((1 - phase) % 1) * st.controls().beat.every + off * st.controls().beat.every + 1e-6);
+    st.act('tap', 'pull');
+    st.tick(0.05);
+  }
+}
 
 describe('the coffee counter', () => {
   it('pours the decoction and the milk, sweetens it and pulls it', () => {
@@ -31,8 +38,8 @@ describe('the coffee counter', () => {
     expect(st.controls()).toMatchObject({ type: 'tap', hint: '1 spoon', options: [{ id: 'spoon', label: 'A spoon of sugar' }] });
     st.act('tap', 'spoon');
     st.act('next');
-    expect(st.controls()).toMatchObject({ type: 'circle', target: [0.6, 0.8], next: 'Serve' });
-    pull(st, 2.8);
+    expect(st.controls()).toMatchObject({ type: 'beat', target: [0.6, 0.8], next: 'Serve', beat: { every: 0.9 } });
+    pull(st, 3);
     st.act('next');
     expect(st.done).toBe(true);
     expect(st.score().total).toBeGreaterThanOrEqual(90);
@@ -77,10 +84,35 @@ describe('the coffee counter', () => {
     expect(st.view().sugar).toBe(2);
     st.act('next');
     pull(st, 1);
-    expect(st.view().poured).toBeCloseTo(1);
+    expect(st.view().poured).toBe(1);
     expect(st.view().froth).toBeCloseTo(0.25);
     pull(st, 1);
     expect(st.view().froth).toBeCloseTo(0.5);
+  });
+
+  it('pulls on the beat: one off it hardly froths, and splashes', () => {
+    const at = (off) => {
+      const st = make('filter_coffee');
+      holdTo(st, 0.72);
+      holdTo(st, 0.72);
+      st.act('tap', 'spoon');
+      st.act('next');
+      pull(st, 1, off);
+      return { froth: st.view().froth, misses: st.controls().beat.misses, hits: st.controls().beat.hits };
+    };
+    expect(at(0)).toEqual({ froth: 0.25, misses: 0, hits: 1 });
+    expect(at(0.08)).toMatchObject({ hits: 1 });
+    expect(at(0.4).froth).toBeCloseTo(0.25 / 3);
+    expect(at(0.4).misses).toBe(1);
+    const sloppy = make('filter_coffee');
+    holdTo(sloppy, 0.72);
+    holdTo(sloppy, 0.72);
+    sloppy.act('tap', 'spoon');
+    sloppy.act('next');
+    pull(sloppy, 9, 0.4);
+    sloppy.act('next');
+    expect(sloppy.score().notes).toContain('Off the beat');
+    expect(sloppy.score().parts.pour).toBeLessThan(70);
   });
 
   it('serves a flat one if it isn’t pulled', () => {
