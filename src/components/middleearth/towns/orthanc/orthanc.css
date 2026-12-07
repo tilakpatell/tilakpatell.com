@@ -21,12 +21,12 @@
 .orthanc-meter-settle span { background: linear-gradient(90deg, #6a6458, #f0e8d8); }
 
 /* the moth over the front of the pinnacle, and your hand under it */
-.orthanc-line { position: relative; height: 1.4rem; border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
-.orthanc-line-hand, .orthanc-line-moth { position: absolute; top: 50%; transform: translate(-50%, -50%); border-radius: 999px; transition: left 0.08s linear; }
+.orthanc-line { position: relative; height: 1.4rem; border-radius: var(--r-btn); background: rgba(255, 255, 255, 0.08); }
+.orthanc-line-hand, .orthanc-line-moth { position: absolute; top: 50%; transform: translate(-50%, -50%); border-radius: var(--r-btn); transition: left 0.08s linear; }
 .orthanc-line-hand { width: 2.4rem; height: 0.5rem; background: rgba(200, 214, 255, 0.35); border: 1px solid rgba(200, 214, 255, 0.7); }
-.orthanc-line-moth { width: 0.7rem; height: 0.7rem; background: #f4eee0; box-shadow: 0 0 10px #dfe6ff; }
+.orthanc-line-moth { width: 0.7rem; height: 0.7rem; border-radius: 50%; background: #f4eee0; box-shadow: 0 0 10px #dfe6ff; }
 
-.orthanc-end { left: 50%; transform: translateX(-50%); width: min(32rem, calc(100% - 1.4rem)); text-align: center; justify-items: center; }
+.orthanc-end { left: 50%; transform: translateX(-50%); width: min(32rem, calc(100% - 2 * var(--guide-reserve, 4.5rem))); text-align: center; justify-items: center; }
 
 @media (max-width: 639px) {
   .orthanc-stage[data-game] .shire-hud-top { display: none; }

@@ -22,7 +22,6 @@
   --hud-accent: var(--earth-gold);
   --hud-accent-ink: #1d160a;
   --hud-border: 1px solid var(--earth-line);
-  --hud-radius: 14px;
   --hud-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
   --hud-face: var(--font-sans);
   position: relative;
@@ -45,7 +44,7 @@
 
 /* the places' names, over their beacons */
 .earth-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.earth-label { position: absolute; left: 0; top: 0; opacity: 0; padding: 0.2rem 0.5rem; border: 1px solid var(--earth-line); border-radius: 99px; background: var(--earth-glass); color: var(--earth-ink); font: 600 0.72rem/1.2 var(--font-sans); white-space: nowrap; cursor: pointer; transition: opacity 0.25s ease; will-change: transform; }
+.earth-label { position: absolute; left: 0; top: 0; opacity: 0; padding: 0.2rem 0.5rem; border: 1px solid var(--earth-line); border-radius: var(--r-chip); background: var(--earth-glass); color: var(--earth-ink); font: 600 0.72rem/1.2 var(--font-sans); white-space: nowrap; cursor: pointer; transition: opacity 0.25s ease; will-change: transform; }
 .earth-label::before { content: ''; display: inline-block; width: 0.45rem; height: 0.45rem; margin-right: 0.35rem; border-radius: 50%; background: var(--earth-blue); box-shadow: 0 0 8px var(--earth-blue); vertical-align: 0.05rem; }
 .earth-label[data-got]::before { background: var(--earth-gold); box-shadow: 0 0 8px var(--earth-gold); }
 .earth-label[data-home]::before { background: #ffe6a8; }
@@ -58,24 +57,24 @@
 .earth-brand { pointer-events: none; }
 .earth-title { margin: 0; color: var(--earth-ink); font: 700 clamp(2rem, 1.2rem + 3vw, 3.6rem)/0.95 var(--earth-display); letter-spacing: -0.02em; text-shadow: 0 2px 24px rgba(0, 0, 0, 0.6); }
 /* (on the chips' glass: over a white cloud a shadow alone loses it) */
-.earth-sub { display: inline-block; margin: 0.45rem 0 0; padding: 0.25rem 0.65rem; border: 1px solid var(--earth-line); border-radius: 99px; background: var(--earth-glass); color: rgba(238, 246, 255, 0.85); font: 500 0.95rem/1.3 var(--font-sans); }
+.earth-sub { display: inline-block; margin: 0.45rem 0 0; padding: 0.25rem 0.65rem; border: 1px solid var(--earth-line); border-radius: var(--r-chip); background: var(--earth-glass); color: rgba(238, 246, 255, 0.85); font: 500 0.95rem/1.3 var(--font-sans); }
 .earth-chips { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.45rem; max-width: 60%; }
-.earth-chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 0.75rem; border: 1px solid var(--earth-line); border-radius: 99px; background: var(--earth-glass); color: var(--earth-ink); font: 600 0.8rem/1.2 var(--font-sans); white-space: nowrap; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
+.earth-chip { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.1rem; padding: 0.45rem 0.75rem; border: 1px solid var(--earth-line); border-radius: var(--hud-pill); background: var(--earth-glass); color: var(--earth-ink); font: 600 0.8rem/1.2 var(--font-sans); white-space: nowrap; cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease; }
 .earth-chip:hover, .earth-chip:focus-visible { border-color: var(--earth-blue); background: var(--earth-glass-hi); }
-/* the Menu's button, one of the chips */
-.earth-menu .hud-btn { padding: 0.45rem 0.75rem; border-radius: 99px; font: 600 0.8rem/1.2 var(--font-sans); }
+/* the Menu's button, one of the chips (as tall as a chip with its key) */
+.earth-menu .hud-btn { min-height: 2.1rem; padding: 0.45rem 0.75rem; border-radius: var(--hud-pill); font: 600 0.8rem/1.2 var(--font-sans); }
 .earth-menu .hud-btn:hover, .earth-menu .hud-btn:focus-visible { border-color: var(--earth-blue); }
 .earth-chip b { color: var(--earth-gold); font-variant-numeric: tabular-nums; }
 .earth-chip-online { border-style: dashed; }
 .earth-chip-online b { color: #c9dcff; }
 .earth-chip[aria-pressed='true'] { border-color: var(--earth-gold); }
-.earth-chip kbd, .earth-hint kbd { padding: 0 0.3rem; border: 1px solid currentColor; border-radius: 4px; font: 600 0.7rem/1.4 var(--font-mono); opacity: 0.6; }
+.earth-chip kbd, .earth-hint kbd { padding: 0 0.3rem; border: 1px solid currentColor; border-radius: min(4px, var(--r-chip)); font: 600 0.7rem/1.4 var(--font-mono); opacity: 0.6; }
 .earth-chip-sm { padding: 0.3rem 0.6rem; font-size: 0.74rem; }
 
-.earth-orbit-card { position: absolute; left: 50%; bottom: clamp(1.4rem, 7%, 3rem); display: grid; justify-items: center; gap: 0.75rem; width: min(26rem, calc(100% - 2rem)); padding: 1rem 1.2rem 1.1rem; border: 1px solid var(--earth-line); border-radius: 16px; background: var(--earth-glass); color: var(--earth-ink); text-align: center; transform: translateX(-50%); }
+.earth-orbit-card { position: absolute; left: 50%; bottom: clamp(1.4rem, 7%, 3rem); display: grid; justify-items: center; gap: 0.75rem; width: min(26rem, calc(100% - 2rem)); padding: 1rem 1.2rem 1.1rem; border: 1px solid var(--earth-line); border-radius: var(--r-card); background: var(--earth-glass); color: var(--earth-ink); text-align: center; transform: translateX(-50%); }
 .earth-orbit-card p { margin: 0; font: 500 0.92rem/1.45 var(--font-sans); }
 
-.earth-instruments { position: absolute; left: 50%; bottom: clamp(1rem, 5%, 2.2rem); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.5rem 1rem; max-width: calc(100% - 2rem); padding: 0.55rem 1rem; border: 1px solid var(--earth-line); border-radius: 14px; background: var(--earth-glass); color: var(--earth-ink); font: 500 0.88rem/1.3 var(--font-sans); transform: translateX(-50%); }
+.earth-instruments { position: absolute; left: 50%; bottom: clamp(1rem, 5%, 2.2rem); display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.5rem 1rem; max-width: calc(100% - 2rem); padding: 0.55rem 1rem; border: 1px solid var(--earth-line); border-radius: var(--hud-radius); background: var(--earth-glass); color: var(--earth-ink); font: 500 0.88rem/1.3 var(--font-sans); transform: translateX(-50%); }
 .earth-heading { font: 600 0.82rem/1 var(--font-mono); letter-spacing: 0.06em; color: rgba(238, 246, 255, 0.8); }
 .earth-heading b { color: var(--earth-ink); }
 .earth-next { display: inline-flex; align-items: center; gap: 0.45rem; white-space: nowrap; }
@@ -83,7 +82,7 @@
 .earth-flown { color: rgba(238, 246, 255, 0.7); font: 500 0.78rem/1 var(--font-mono); white-space: nowrap; }
 .earth-arrow { width: 1.2rem; height: 1.2rem; fill: var(--earth-gold); filter: drop-shadow(0 0 6px rgba(255, 210, 122, 0.6)); }
 /* (wraps in a narrow window rather than running off both sides) */
-.earth-hint { position: absolute; left: 50%; bottom: clamp(4.6rem, 13%, 6.4rem); width: max-content; max-width: calc(100% - 2rem); margin: 0; padding: 0.3rem 0.7rem; border-radius: 8px; background: var(--earth-glass); color: rgba(238, 246, 255, 0.8); font: 500 0.78rem/1.3 var(--font-sans); text-align: center; transform: translateX(-50%); pointer-events: none; }
+.earth-hint { position: absolute; left: 50%; bottom: clamp(4.6rem, 13%, 6.4rem); width: max-content; max-width: calc(100% - 2rem); margin: 0; padding: 0.3rem 0.7rem; border-radius: var(--hud-radius); background: var(--earth-glass); color: rgba(238, 246, 255, 0.8); font: 500 0.78rem/1.3 var(--font-sans); text-align: center; transform: translateX(-50%); pointer-events: none; }
 
 /* touch: the kit's stick on the left; on the right one column, Roll over
    Faster on the same axis, the whole set on one bottom (Earth's own sizes,
@@ -99,27 +98,27 @@
 
 /* the passport: under the chips however they wrap (--earth-under, measured
    by EarthWorld), clear of the guide's "?" at the foot */
-.earth-passport { position: absolute; right: var(--hud-pad-r); top: var(--earth-under, calc(var(--nav-h, 64px) + 3.8rem)); z-index: 3; width: min(22rem, calc(100% - 1.6rem)); max-height: calc(100% - var(--earth-under, calc(var(--nav-h, 64px) + 3.8rem)) - var(--guide-clear)); overflow: auto; overscroll-behavior: contain; padding: 0.9rem 1rem; border-radius: 12px; background: var(--earth-paper); color: #2a2418; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
+.earth-passport { position: absolute; right: var(--hud-pad-r); top: var(--earth-under, calc(var(--nav-h, 64px) + 3.8rem)); z-index: 3; width: min(22rem, calc(100% - 1.6rem)); max-height: calc(100% - var(--earth-under, calc(var(--nav-h, 64px) + 3.8rem)) - var(--guide-clear)); overflow: auto; overscroll-behavior: contain; padding: 0.9rem 1rem; border-radius: calc(var(--hud-radius) * 4 / 3); background: var(--earth-paper); color: #2a2418; box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
 .earth-passport-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.6rem; }
 .earth-passport-head p { margin: 0; font: 700 0.8rem/1 var(--font-sans); letter-spacing: 0.18em; text-transform: uppercase; color: var(--earth-stamp); }
 .earth-passport-head b { color: #2a2418; letter-spacing: 0; }
 /* (a 44 px hit area round the small ×) */
 .earth-x { display: inline-flex; align-items: center; justify-content: flex-end; min-width: 44px; min-height: 44px; margin: -0.6rem -0.5rem -0.6rem 0; padding: 0 0.5rem; border: 0; background: none; color: #2a2418; font: 400 1.4rem/1 var(--font-sans); cursor: pointer; }
-.earth-log { display: grid; gap: 0.35rem; margin: 0 0 0.75rem; padding: 0.5rem 0.6rem; border-radius: 8px; background: rgba(31, 95, 153, 0.08); color: rgba(42, 36, 24, 0.75); font: 500 0.74rem/1.3 var(--font-sans); }
+.earth-log { display: grid; gap: 0.35rem; margin: 0 0 0.75rem; padding: 0.5rem 0.6rem; border-radius: calc(var(--hud-radius) * 2 / 3); background: rgba(31, 95, 153, 0.08); color: rgba(42, 36, 24, 0.75); font: 500 0.74rem/1.3 var(--font-sans); }
 .earth-log b { color: var(--earth-stamp); font: 700 0.9rem/1 var(--font-mono); }
-.earth-log-bar { display: block; height: 6px; border-radius: 99px; background: rgba(42, 36, 24, 0.12); overflow: hidden; }
-.earth-log-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--earth-stamp), var(--earth-blue)); transition: width 0.4s ease; }
+.earth-log-bar { display: block; height: 6px; border-radius: var(--hud-pill); background: rgba(42, 36, 24, 0.12); overflow: hidden; }
+.earth-log-bar i { display: block; height: 100%; border-radius: var(--hud-pill); background: linear-gradient(90deg, var(--earth-stamp), var(--earth-blue)); transition: width 0.4s ease; }
 .earth-pages { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
-.earth-pages li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.6rem; padding: 0.35rem 0.45rem; border-radius: 8px; border: 1px dashed rgba(42, 36, 24, 0.2); }
+.earth-pages li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 0.6rem; padding: 0.35rem 0.45rem; border-radius: calc(var(--hud-radius) * 2 / 3); border: 1px dashed rgba(42, 36, 24, 0.2); }
 .earth-pages li[data-got] { border-style: solid; border-color: rgba(31, 95, 153, 0.45); background: rgba(31, 95, 153, 0.06); }
 .earth-pname { font: 600 0.88rem/1.2 var(--font-sans); }
 .earth-pdate { color: var(--earth-stamp); font: 700 0.7rem/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; }
 .earth-pkm { color: rgba(42, 36, 24, 0.6); font: 500 0.74rem/1 var(--font-mono); }
-.earth-fly { padding: 0.25rem 0.5rem; border: 1px solid rgba(31, 95, 153, 0.5); border-radius: 99px; background: transparent; color: var(--earth-stamp); font: 600 0.72rem/1.2 var(--font-sans); cursor: pointer; }
+.earth-fly { padding: 0.25rem 0.5rem; border: 1px solid rgba(31, 95, 153, 0.5); border-radius: var(--hud-pill); background: transparent; color: var(--earth-stamp); font: 600 0.72rem/1.2 var(--font-sans); cursor: pointer; }
 .earth-fly:hover, .earth-fly:focus-visible { background: var(--earth-stamp); color: #fff; }
 
 /* a postcard from each place */
-.earth-postcard { position: absolute; left: 50%; top: 50%; z-index: 4; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); width: min(46rem, calc(100% - 2rem)); overflow: hidden; border-radius: 10px; background: var(--earth-paper); color: #2a2418; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); transform: translate(-50%, -50%) rotate(-1.2deg); animation: earth-card 0.6s var(--ease-out) both; }
+.earth-postcard { position: absolute; left: 50%; top: 50%; z-index: 4; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); width: min(46rem, calc(100% - 2rem)); max-height: calc(100% - 2 * max(var(--hud-under, 4.5rem), var(--guide-clear, 5.5rem))); overflow: hidden auto; border-radius: var(--r-card); background: var(--earth-paper); color: #2a2418; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); transform: translate(-50%, -50%) rotate(-1.2deg); animation: earth-card 0.6s var(--ease-out) both; }
 @keyframes earth-card { from { opacity: 0; transform: translate(-50%, -42%) rotate(-4deg) scale(0.96); } }
 .earth-postcard-photo { position: relative; min-height: 15rem; border-right: 1px dashed rgba(42, 36, 24, 0.25); }
 .earth-stamp { position: absolute; right: 0.9rem; bottom: 0.9rem; display: grid; place-items: center; align-content: center; width: 6.6rem; height: 6.6rem; border: 3px double rgba(31, 95, 153, 0.9); border-radius: 50%; color: rgba(31, 95, 153, 0.95); background: rgba(246, 239, 224, 0.82); text-align: center; transform: rotate(-14deg); animation: earth-stamp 0.5s 0.9s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
@@ -138,7 +137,7 @@
 /* without 3D */
 .earth-cards-wrap { padding-block: calc(var(--nav-h, 64px) + 2rem) 1rem; }
 .earth-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1rem; margin: 2rem 0 0; padding: 0; list-style: none; }
-.earth-cards a { display: grid; gap: 0.35rem; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); color: var(--text); padding-bottom: 0.8rem; }
+.earth-cards a { display: grid; gap: 0.35rem; overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-card); background: var(--surface); color: var(--text); padding-bottom: 0.8rem; }
 .earth-cards a > :not(img) { padding-inline: 0.8rem; }
 .earth-cards-name { font-weight: 700; }
 .earth-cards-km { color: var(--muted); font: 500 0.78rem/1.3 var(--font-mono); }
@@ -160,9 +159,9 @@
 /* the page under the world: the passport's postcards, and how the globe is made */
 .earth-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 1rem; margin-inline: 0; margin-bottom: 0; padding: 0; list-style: none; }
 .earth-shelf a { display: grid; gap: 0.3rem; color: var(--text); }
-.earth-shelf-photo { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 10px; background: var(--surface-2, #ddd); filter: saturate(0.55) brightness(0.92); transition: filter 0.3s ease; }
+.earth-shelf-photo { position: relative; display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: var(--r-panel); background: var(--surface-2, #ddd); filter: saturate(0.55) brightness(0.92); transition: filter 0.3s ease; }
 .earth-shelf li[data-got] .earth-shelf-photo, .earth-shelf a:hover .earth-shelf-photo { filter: none; }
-.earth-shelf-stamp { position: absolute; right: 0.5rem; bottom: 0.5rem; padding: 0.3rem 0.45rem; border: 2px double #1f5f99; border-radius: 6px; background: rgba(246, 239, 224, 0.9); color: #1f5f99; font: 700 0.64rem/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; transform: rotate(-8deg); }
+.earth-shelf-stamp { position: absolute; right: 0.5rem; bottom: 0.5rem; padding: 0.3rem 0.45rem; border: 2px double #1f5f99; border-radius: var(--r-chip); background: rgba(246, 239, 224, 0.9); color: #1f5f99; font: 700 0.64rem/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase; transform: rotate(-8deg); }
 .earth-shelf-name { margin-top: 0.3rem; font-weight: 700; }
 .earth-shelf-km { color: var(--muted); font: 500 0.78rem/1.3 var(--font-mono); }
 .earth-facts { display: grid; gap: 1rem; margin: 0; padding: 0; list-style: none; }
@@ -170,4 +169,4 @@
 .earth-facts b { color: var(--text); }
 
 /* the controls, on the page */
-.earth-keys kbd { display: inline-block; padding: 0.1rem 0.4rem; border: 1px solid var(--border); border-radius: 4px; background: var(--surface-2); font: 500 0.78rem/1.4 var(--font-mono); color: var(--text); }
+.earth-keys kbd { display: inline-block; padding: 0.1rem 0.4rem; border: 1px solid var(--border); border-radius: min(4px, var(--r-chip)); background: var(--surface-2); font: 500 0.78rem/1.4 var(--font-mono); color: var(--text); }

@@ -43,7 +43,7 @@
   margin: 0.35rem 0 0;
   padding: 0.3rem 0.6rem;
   border: 1px solid color-mix(in srgb, #ffd36a 60%, transparent);
-  border-radius: 4px;
+  border-radius: var(--r-chip);
   background: var(--glass);
   color: #f6f3ea;
   font-size: 0.8rem;
@@ -62,7 +62,7 @@
 .surface-board li button:disabled :is(b, span, small) { color: rgba(242, 239, 232, 0.6); } /* (dimmed by colour, never by fading the row) */
 /* (a row's number is the house cap in the row's own ink, set off by the name's gap: no cap of this file's own) */
 .surface-board li b { display: inline-flex; align-items: center; gap: 0.45rem; }
-.surface-list-on { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 0 0 0.6rem; padding: 0.4rem 0.4rem 0.4rem 0.7rem; border: 1px solid var(--line); border-left: 1px solid var(--accent); border-radius: 6px; font-size: 0.82rem; }
+.surface-list-on { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin: 0 0 0.6rem; padding: 0.4rem 0.4rem 0.4rem 0.7rem; border: 1px solid var(--line); border-left: 1px solid var(--accent); border-radius: var(--r-row); font-size: 0.82rem; }
 .surface-list .surface-list-on span { font-size: 0.82rem; color: rgba(242, 239, 232, 0.86); }
 .surface-list-standing { margin: 0 0 0.55rem; font-size: 0.78rem; line-height: 1.4; color: rgba(242, 239, 232, 0.8); }
 .surface-list-standing b { font-size: 0.78rem; color: #ffd36a; }

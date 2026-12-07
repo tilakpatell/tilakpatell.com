@@ -141,7 +141,7 @@
 }
 .loading-veil.has-backdrop .loading-veil-card {
   padding: 1rem 1.2rem;
-  border-radius: 10px;
+  border-radius: var(--r-card);
   background: rgb(2 3 8 / 0.55);
   backdrop-filter: blur(6px);
 }

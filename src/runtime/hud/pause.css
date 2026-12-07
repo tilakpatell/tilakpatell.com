@@ -2,6 +2,10 @@
    shut, and, open, the tabs over one panel (its head, the tab's body, its
    foot) on a scrim over the world. Every look is a token, so a world's dress
    ([data-dress], its own sheet) changes the material and never the layout.
+   Undressed (on foot, or with no ship) its corners are the place's: the
+   panel a card's, a slot a panel's, the chip and the buttons the look's
+   buttons, a tag its tags (decisions/2026-12-07-corners-by-character.md);
+   a dress sets all four as its own.
    No blur behind it: the world under it may still be drawn every frame. */
 
 :where(.hud-pause, .hud-pause-chip):not(hud-none) {
@@ -13,8 +17,10 @@
   --pause-accent: var(--hud-accent, #f0c040);
   --pause-accent-ink: var(--hud-accent-ink, #1d160a);
   --pause-slot: rgba(255, 255, 255, 0.045);
-  --pause-radius: 12px;
-  --pause-slot-radius: 10px;
+  --pause-radius: var(--r-card);
+  --pause-slot-radius: var(--r-panel);
+  --pause-btn-radius: var(--r-btn);
+  --pause-tag-radius: var(--r-chip);
   --pause-body: var(--font-sans);
   --pause-display: var(--font-sans);
   --pause-face: var(--font-sans); /* the tabs' */
@@ -35,7 +41,7 @@
   min-height: 36px;
   padding: 0.35rem 0.65rem;
   border: 1px solid var(--pause-line);
-  border-radius: 999px;
+  border-radius: var(--pause-btn-radius);
   background: rgba(8, 12, 20, 0.78);
   color: var(--pause-ink);
   font: 600 0.84rem/1.2 var(--pause-body);
@@ -157,7 +163,7 @@
   min-height: 40px;
   padding: 0.55rem 1rem;
   border: 1px solid var(--pause-accent);
-  border-radius: var(--pause-radius);
+  border-radius: var(--pause-btn-radius);
   background: var(--pause-accent);
   color: var(--pause-accent-ink);
   font: 700 0.95rem/1.2 var(--pause-body);
@@ -196,7 +202,7 @@
     margin: 0;
     padding: 6px 2px;
     border: 1px solid var(--pause-line);
-    border-radius: var(--pause-radius);
+    border-radius: var(--pause-slot-radius);
     font-size: 0.7rem;
     letter-spacing: 0;
   }
@@ -219,7 +225,7 @@
     width: 44px;
     height: 44px;
     border: 1px solid var(--pause-line);
-    border-radius: var(--pause-radius);
+    border-radius: var(--pause-btn-radius);
     background: var(--pause-slot);
     color: var(--pause-ink);
     cursor: pointer;

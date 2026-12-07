@@ -18,29 +18,29 @@
 
 /* the seven gates, as seven pips */
 .minas-gates { display: flex; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
-.minas-gates li { flex: 1; height: 0.45rem; border-radius: 999px; background: rgba(255, 255, 255, 0.14); }
+.minas-gates li { flex: 1; height: 0.45rem; border-radius: var(--r-btn); background: rgba(255, 255, 255, 0.14); }
 .minas-gates li[data-passed] { background: linear-gradient(90deg, #d8d4c8, #fffaf0); box-shadow: 0 0 8px rgba(255, 250, 230, 0.6); }
 
 /* the ledge: the rocks, the pile, the guard at the end, and you */
-.minas-ledge { position: relative; height: 2.6rem; border-radius: 0.5rem; background: linear-gradient(180deg, transparent 62%, rgba(255, 255, 255, 0.12) 62%); }
+.minas-ledge { position: relative; height: 2.6rem; border-radius: var(--r-row); background: linear-gradient(180deg, transparent 62%, rgba(255, 255, 255, 0.12) 62%); }
 .minas-ledge > span { position: absolute; transform: translateX(-50%); }
-.minas-ledge-rock { bottom: 38%; width: 0.9rem; height: 0.8rem; border-radius: 40% 50% 20% 30%; background: #8a8478; }
+.minas-ledge-rock { bottom: 38%; width: 0.9rem; height: 0.8rem; border-radius: 40% 50% 20% 30%; /* a drawn rock */ background: #8a8478; }
 .minas-ledge-pile { bottom: 38%; width: 1.1rem; height: 1.8rem; clip-path: polygon(50% 0, 100% 100%, 0 100%); background: #8a5a32; }
-.minas-ledge-guard { right: 0; bottom: 38%; width: 0.6rem; height: 1.1rem; border-radius: 0.3rem 0.3rem 0 0; background: #2a2a30; transform: none; }
+.minas-ledge-guard { right: 0; bottom: 38%; width: 0.6rem; height: 1.1rem; border-radius: 0.3rem 0.3rem 0 0; /* a drawn guard */ background: #2a2a30; transform: none; }
 .minas-ledge-guard[data-look] { box-shadow: -14px 0 18px rgba(255, 150, 60, 0.6); background: #ff9a48; }
-.minas-ledge-you { width: 0.55rem; height: 0.8rem; margin-bottom: 1rem; border-radius: 0.3rem 0.3rem 0 0; background: #f4f0e6; box-shadow: 0 0 8px rgba(255, 255, 255, 0.6); transition: left 0.08s linear; }
+.minas-ledge-you { width: 0.55rem; height: 0.8rem; margin-bottom: 1rem; border-radius: 0.3rem 0.3rem 0 0; /* a drawn climber */ background: #f4f0e6; box-shadow: 0 0 8px rgba(255, 255, 255, 0.6); transition: left 0.08s linear; }
 
 /* the range across the field: the towers coming on, and where the engines are laid */
-.minas-range { position: relative; height: 1.6rem; border-radius: 999px; background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(120, 30, 10, 0.3)); overflow: hidden; }
+.minas-range { position: relative; height: 1.6rem; border-radius: var(--r-btn); background: linear-gradient(90deg, rgba(255, 255, 255, 0.16), rgba(120, 30, 10, 0.3)); overflow: hidden; }
 .minas-range > span { position: absolute; top: 50%; transform: translate(-50%, -50%); }
 .minas-range-tower { width: 0.55rem; height: 1.1rem; border-radius: 0.15rem; background: #3a2416; border: 1px solid #c86a2a; transition: left 0.1s linear; }
 .minas-range-aim { width: 3px; height: 1.6rem; background: rgba(255, 255, 255, 0.4); }
 .minas-range-aim[data-loaded] { background: #ffd27a; box-shadow: 0 0 10px #ffc860; }
 .minas-range-wall { left: 0.4rem; transform: translateY(-50%) !important; font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; }
 
-.minas-chain { position: absolute; left: 50%; bottom: clamp(1rem, 4vw, 2.2rem); transform: translateX(-50%); margin: 0; padding: 0.55rem 1rem; border-radius: 999px; background: rgba(8, 10, 18, 0.6); color: #fff2dc; font-family: 'Cinzel', serif; letter-spacing: 0.04em; text-align: center; animation: minas-fade-in 1.2s ease both; }
+.minas-chain { position: absolute; left: 50%; bottom: clamp(1rem, 4vw, 2.2rem); transform: translateX(-50%); margin: 0; padding: 0.55rem 1rem; border-radius: var(--r-panel); background: rgba(8, 10, 18, 0.6); color: #fff2dc; font-family: 'Cinzel', serif; letter-spacing: 0.04em; text-align: center; animation: minas-fade-in 1.2s ease both; }
 @keyframes minas-fade-in { from { opacity: 0; transform: translate(-50%, 8px); } }
-.minas-end { left: 50%; transform: translateX(-50%); width: min(32rem, calc(100% - 1.4rem)); text-align: center; justify-items: center; }
+.minas-end { left: 50%; transform: translateX(-50%); width: min(32rem, calc(100% - 2 * var(--guide-reserve, 4.5rem))); text-align: center; justify-items: center; }
 
 @media (max-width: 639px) {
   .minas-stage[data-game] .shire-hud-top { display: none; }
@@ -50,10 +50,10 @@
 
 /* On the side: Gondor calls for aid. The mountains as a strip, the seven beacons catching along it, then their names to give back. */
 .minas-beacons[data-wrong] { border-color: rgba(255, 120, 40, 0.85); }
-.minas-beacon-row { position: relative; display: flex; justify-content: space-between; align-items: flex-end; height: 4.6rem; margin: 0.5rem 0 0.6rem; padding: 0 0.4rem; background: linear-gradient(to top, rgba(40, 36, 44, 0.9), rgba(20, 18, 28, 0.2)); border-radius: 0.5rem; }
+.minas-beacon-row { position: relative; display: flex; justify-content: space-between; align-items: flex-end; height: 4.6rem; margin: 0.5rem 0 0.6rem; padding: 0 0.4rem; background: linear-gradient(to top, rgba(40, 36, 44, 0.9), rgba(20, 18, 28, 0.2)); border-radius: var(--r-row); }
 .minas-beacon { position: relative; display: flex; flex-direction: column; align-items: center; width: 13%; }
 .minas-beacon i { display: block; width: 0; height: 0; border-left: 0.9rem solid transparent; border-right: 0.9rem solid transparent; border-bottom: 2.4rem solid #4a4652; }
-.minas-beacon i::after { content: ''; position: absolute; left: 50%; top: -0.45rem; width: 0.55rem; height: 0.7rem; margin-left: -0.28rem; border-radius: 50% 50% 40% 40%; background: transparent; }
+.minas-beacon i::after { content: ''; position: absolute; left: 50%; top: -0.45rem; width: 0.55rem; height: 0.7rem; margin-left: -0.28rem; border-radius: 50% 50% 40% 40%; /* a drawn flame */ background: transparent; }
 .minas-beacon[data-lit] i::after { background: radial-gradient(circle at 50% 70%, #fff2b0, #ff9a2a 55%, rgba(255, 90, 20, 0)); box-shadow: 0 0 0.9rem 0.3rem rgba(255, 150, 50, 0.55); }
 .minas-beacon[data-new] i::after { animation: minas-catch 0.5s ease-out both; }
 .minas-beacon b { position: absolute; top: -1.3rem; white-space: nowrap; color: #ffe8c0; font: 600 0.62rem/1 var(--font-sans); }
