@@ -235,11 +235,11 @@ export function createSceneEvents(deps) {
     return c;
   };
 
-  const happen = (id, ship, { force = false, hold = false, at = null, side = null } = {}) => {
+  const happen = (id, ship, { force = false, hold = false, at = null, side = null, species = null } = {}) => {
     if (!ship || !playerOf(id)) return false;
     fresh(ship);
     const p = posOf(ship);
-    const o = { force, at, side };
+    const o = { force, at, side, species };
     if (force) {
       if (!hold || !waits(id)) return startOn(id, ship, o);
       held = { id, o, from: p };
