@@ -175,12 +175,11 @@ export default function FlightMenu({ onAid = null, here = null, open, tab, onTab
     site: <SiteTab where={where} onLeave={away} />,
   };
   const names = crew ? Object.keys(crew.speakers).slice(0, 2) : [];
-  // The map's top row (universe/hud.css): the chip, and beside it the site's
+  // The top row (styles/extras.css): the chip, and beside it the site's
   // view switch, which the nav (put away here) has everywhere else, so the
-  // classic site is one press from the map as the map is from it. Not in the
-  // galaxy (a world: its Menu has the way out), and not while something is
-  // over the map (a dive, the nav map, the front door's choice).
-  const row = where === 'universe';
+  // classic site is one press from the map as the map is from it; in the
+  // galaxy too, as in every world. Not while something is over the map (a
+  // dive, the nav map, the front door's choice).
   const menuNode = (
     <PauseMenu
       open={open}
@@ -242,7 +241,6 @@ export default function FlightMenu({ onAid = null, here = null, open, tab, onTab
       {body[tab] ?? body.ship}
     </PauseMenu>
   );
-  if (!row) return menuNode;
   return (
     <div className="universe-toprow">
       {menuNode}

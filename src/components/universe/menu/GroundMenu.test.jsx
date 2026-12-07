@@ -26,6 +26,12 @@ describe('the ground menu', () => {
     expect(await menu({ open: false, enabled: false })).toBe('');
   });
 
+  it('shut, draws the view switch beside its chip, the site’s bar being put away', async () => {
+    const html = await menu({ open: false });
+    expect(html).toMatch(/class="universe-toprow"><button[^>]*class="hud-pause-chip/);
+    expect(html).toContain('data-size="hud"');
+  });
+
   it('opens on the World, with your crew and the cargo, then the four tabs every menu has after it', async () => {
     const html = await menu();
     expect(html).toContain('role="dialog"');
