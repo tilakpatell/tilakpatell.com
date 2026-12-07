@@ -79,6 +79,9 @@ await check('the classic site to the map, by the nav’s switch, and back by the
   const { ctx, page, errors } = await visit();
   await page.goto(`${base}/#/home`, navigation);
   await page.locator('.site-nav .view-switch button', { hasText: 'Universe' }).waitFor();
+  // (once the page has settled, as the press back does: a press inside /home's
+  // own load, a task of up to a second here, waits on that and not on the way)
+  await page.waitForTimeout(1500);
   await watch(page);
   await page.locator('.site-nav .view-switch button', { hasText: 'Universe' }).click();
   await arrive(page, /^#\/universe\/home$/);

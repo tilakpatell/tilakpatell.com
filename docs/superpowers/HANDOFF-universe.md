@@ -90,7 +90,7 @@ What has landed here is recorded in [`landed/universe.md`](landed/universe.md), 
 Run `node scripts/phone-entry-check.mjs` against the running site to check phone entry and tablet access.
 
 - `node scripts/perf-probe.mjs universeStress`: the map at its busiest, a phase each (bots, a jump, a teleport, a respawn); [the 60 fps lane’s evidence](evidence/universe-60fps/README.md) says how to read it.
-- `BASE=<the running site> node scripts/view-way-check.mjs`: the way between the pages and the map, both ways by the switch, a link across, less motion and a phone; it fails on a cut, a slow answer to the press, a switch that doesn’t glide or a toast before the way has gone.
+- `BASE=<the running site> node scripts/view-way-check.mjs`: the way between the pages and the map, both ways by the switch, a link across, less motion and a phone; it fails on a cut, a slow answer to a press on a settled page (150 ms; 28 to 77 measured), a switch that doesn’t glide or a toast before the way has gone.
 
 ## The owner’s rules
 
