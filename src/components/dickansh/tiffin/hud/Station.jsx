@@ -2,13 +2,17 @@ import { useRef } from 'react';
 import { RiCheckLine, RiCloseLine, RiKnifeLine, RiLoopRightLine, RiStarFill, RiStarLine } from 'react-icons/ri';
 import { TOPPINGS } from '../menu';
 import { INGREDIENTS } from '../stations/stove';
-import { gauge, pictured, stepWord, tier } from '../cues';
+import { gauge, onShelf, pictured, stepWord, tier } from '../cues';
+import { hasFoodIcon } from './foodart';
+import FoodIcon from './foodicons';
 import { BaseIcon, FoldIcon } from './icons';
 
 // A station as Papa's games run one: no sentences. Along the foot, the
 // dish's steps in a word each (done, now, to come) and the one control the
-// step wants: a big Hold, the pad to circle, the shelf to tap, or the
-// button that ends it, or the board to cut on. Beside the work, a tall gauge drawn as what it
+// step wants: a big Hold, the pad to circle, a choice to tap, or the
+// button that ends it, or the board to cut on. What's cooked with (the
+// stove's ingredients, the tawa's toppings) isn't here but out on the
+// worktop in 3D, clicked there or by its number (../bins.js, ../cues.js onShelf). Beside the work, a tall gauge drawn as what it
 // measures (a level filling, a browning from pale to burnt, a time running
 // on) with the band to stop in and its star, lit when you're in it. When
 // the dish is done, a stamp over the work: its tier, its stars and each
@@ -85,9 +89,12 @@ function CirclePad({ onTurn }) {
   );
 }
 
-// an option's face: a fold's or a base's picture, a topping's or an ingredient's colour
+// an option's face: a fold's or a base's picture, an ingredient's, a
+// topping's or a side's (./foodicons.jsx); with one, no word beside it
+const drawn = (o) => pictured(o.id) || hasFoodIcon(o.id);
 function Face({ o, step }) {
   if (pictured(o.id)) return step === 'fold' ? <FoldIcon id={o.id} /> : <BaseIcon id={o.id} />;
+  if (hasFoodIcon(o.id)) return <FoodIcon id={o.id} size={40} />;
   const c = TOPPINGS[o.id]?.colour ?? (step === 'add' ? INGREDIENTS[o.id]?.colour : null);
   return c != null ? <i className="tf-swatch" style={{ '--c': hex(c) }} aria-hidden="true" /> : null;
 }
@@ -113,10 +120,26 @@ function Options({ c, step, act }) {
   return (
     <div className="tf-options" data-step={step}>
       {c.options.map((o, i) => (
-        <button key={o.id} type="button" className="tf-opt" aria-pressed={c.picked?.includes(o.id) || undefined} onClick={() => act('tap', o.id)}>
+        <button
+          key={o.id}
+          type="button"
+          className="tf-opt"
+          data-drawn={drawn(o) || undefined}
+          aria-label={drawn(o) ? o.label : undefined}
+          title={drawn(o) ? o.label : undefined}
+          aria-pressed={c.picked?.includes(o.id) || undefined}
+          onClick={() => act('tap', o.id)}
+        >
           <Face o={o} step={step} />
-          <span>{short(o)}</span>
-          {i < 9 && <kbd>{i + 1}</kbd>}
+          {!drawn(o) && <span>{short(o)}</span>}
+          {i < 9 &&
+            (drawn(o) ? (
+              <span className="tf-opt-key">
+                <kbd>{i + 1}</kbd>
+              </span>
+            ) : (
+              <kbd>{i + 1}</kbd>
+            ))}
         </button>
       ))}
     </div>
@@ -130,9 +153,9 @@ function Recipe({ ids, picked = [] }) {
       {ids.map((id, i) => {
         const it = INGREDIENTS[id];
         return (
-          <li key={i} data-on={picked[i] === id || undefined} data-next={picked.length === i || undefined}>
-            <i className="tf-swatch" style={{ '--c': hex(it?.colour ?? 0x888888) }} aria-hidden="true" />
-            {it?.name ?? id}
+          <li key={i} data-on={picked[i] === id || undefined} data-next={picked.length === i || undefined} title={it?.name ?? id}>
+            <FoodIcon id={id} size={28} colour={it?.colour} title={`${i + 1}. ${it?.name ?? id}`} />
+            {picked[i] === id && <RiCheckLine className="tf-recipe-tick" aria-hidden="true" />}
           </li>
         );
       })}
@@ -235,7 +258,7 @@ export default function Station({ st, act }) {
         )}
         {c.type === 'circle' && <CirclePad onTurn={(d) => act('circle', d)} />}
         {c.type === 'cut' && <CutBar c={c} act={act} />}
-        {(c.type === 'tap' || c.type === 'choose') && c.options?.length > 0 && <Options c={c} step={st.step} act={act} />}
+        {(c.type === 'tap' || c.type === 'choose') && c.options?.length > 0 && !onShelf(c) && <Options c={c} step={st.step} act={act} />}
         {c.next && (
           <button type="button" className="tf-btn tf-next" onClick={() => act('next')}>
             {c.next} <kbd>Enter</kbd>

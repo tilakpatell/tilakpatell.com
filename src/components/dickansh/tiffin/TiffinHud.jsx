@@ -2,23 +2,27 @@ import { useEffect, useRef, useState } from 'react';
 import { RiVipCrownFill } from 'react-icons/ri';
 import { useFrameLoop } from '../../../lib/hooks';
 import { typing } from '../../games/pad';
-import { DayBar, Dock, Rail } from './hud/Job';
+import { Asks, DayBar, Dock, Logo, Rail, TipsJar } from './hud/Job';
 import Seat from './hud/Seat';
 import Station, { Over } from './hud/Station';
 import Summary from './hud/Summary';
 import { StationIcon } from './hud/icons';
 import { LAST_RANK } from './menu';
+import '../../../lib/faces/luckiest-guy.css';
 import './tiffin.css';
 
-// What goes over the 3D at the Tiffin House (./run.js runs it; this reads
-// its peek() every frame and sends what you do to its act()), drawn as
-// Papa's games guide a cook: pictures, marks and gauges, a word where a
-// word is needed and no sentences (./cues.js says what each mark means).
+// What goes over the 3D at the Tiffin Room (./run.js runs it; this reads
+// its peek() every frame and sends what you do to its act()), drawn as a
+// counter-service cooking game guides a cook, in the Tiffin Room's painted
+// style (./tiffin.css): pictures, marks and gauges, a word where a word is
+// needed and no sentences (./cues.js says what each mark means).
 // - on foot, what's within reach and its key (F);
 // - sat at a table (./hud/Seat.jsx): the menu, the order on its way, the
 //   plate going down, the bill;
-// - on the job (./hud/Job.jsx): the day's bar, the ticket rail and the dock
-//   of stations along the foot (a click opens one); at a station
+// - on the job (./hud/Job.jsx): its name as the day opens (for a few
+//   seconds) and the day's card at the top left, the tickets down the right, the tips jar, the order of the guest
+//   at the window in a bubble, and the stations along the foot (a click
+//   opens one); at a station
 //   (./hud/Station.jsx) its steps, its gauge and its one control; the
 //   day's end (./hud/Summary.jsx).
 // Keys: F (what's in reach, or a bite), Space (hold, stir or cut), Enter (the
@@ -30,6 +34,7 @@ import './tiffin.css';
 // the job, sat, at a station), so the party's own plate can step aside.
 
 const TURN = Math.PI * 2;
+const SIGN_MS = 4500; // (how long the Tiffin Room's sign stays up as a day opens)
 // (a station's verb, and what it's called: the dock's word, ./hud/Job.jsx)
 const STATION_REACH = {
   tawa: ['Cook', 'Tawa'],
@@ -82,6 +87,16 @@ export default function TiffinHud({ party, onBusy }) {
   }, Boolean(party));
 
   const busy = Boolean(p && (p.job || p.mode !== 'walk'));
+
+  // the Tiffin Room's sign: up as a day opens, gone after a few seconds
+  const dayOn = p?.job && !p.job.summary ? p.job.day : null;
+  const [sign, setSign] = useState(false);
+  useEffect(() => {
+    if (dayOn == null) return undefined;
+    setSign(true);
+    const off = setTimeout(() => setSign(false), SIGN_MS);
+    return () => clearTimeout(off);
+  }, [dayOn]);
   useEffect(() => {
     onBusy?.(busy);
   }, [busy, onBusy]);
@@ -142,10 +157,15 @@ export default function TiffinHud({ party, onBusy }) {
       )}
 
       {j && !j.summary && (
-        <div className="tf-side">
-          <DayBar j={j} act={act} />
+        <>
+          <div className="tf-side">
+            {sign && <Logo />}
+            <DayBar j={j} act={act} />
+          </div>
           <Rail tickets={j.tickets} pic={pic} />
-        </div>
+          <TipsJar tips={j.tips} />
+          {nearKind === 'window' && p.mode === 'walk' && <Asks ids={j.asks} pic={pic} />}
+        </>
       )}
 
       {p.mode === 'station' && j?.station && <Over st={j.station} />}

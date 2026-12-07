@@ -33,7 +33,7 @@ function MenuCard({ act, pic }) {
     <div className="tf-card tf-menu" role="dialog" aria-labelledby="tf-menu-title">
       <header className="tf-menu-top">
         <h2 id="tf-menu-title" className="tf-title">
-          Menu <span lang="te">{nameOf('houseTe')} టిఫిన్ హౌస్</span>
+          Menu <span lang="te">{nameOf('houseTe')} టిఫిన్ రూమ్</span>
         </h2>
         <button type="button" className="tf-icon" aria-label="Get up from the table" onClick={() => act('stand')}>
           <RiCloseLine aria-hidden="true" />

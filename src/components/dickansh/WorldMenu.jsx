@@ -72,7 +72,7 @@ export default function WorldMenu({ open, tab, onTab, onOpen, onClose, enabled =
                 </button>
               </li>
             ))}
-            {stop('tiffin', 'The Tiffin House', 'Eat there, or cook a day in its kitchen')}
+            {stop('tiffin', 'The Tiffin Room', 'Eat there, or cook a day in its kitchen')}
           </ul>
         </section>
         <section aria-labelledby="dk-menu-exhibits">

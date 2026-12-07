@@ -230,7 +230,7 @@ export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, mete
                 </li>
                 <li>
                   <button type="button" onClick={then(() => onAct('tiffin'))}>
-                    <RiRestaurantLine aria-hidden="true" /> The Tiffin House: eat, or cook a day
+                    <RiRestaurantLine aria-hidden="true" /> The Tiffin Room: eat, or cook a day
                   </button>
                 </li>
                 <li>

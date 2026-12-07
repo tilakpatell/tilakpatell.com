@@ -145,7 +145,7 @@ const ROWS = [
   ['The picture hall', [['talkies', 'talkies'], ['seat', 'talkies'], ['party', 'talkies']]],
   ['The net centre', [['pc', 'net'], ['crash', 'net']]],
   ['Granby Ct', [['granby', 'party'], ['afoot', 'party:walk'], ['rounds', 'party'], ['mass', 'party:floor'], ['mela', 'party:mela']]],
-  ['The Tiffin House', [['tiffin', 'tiffin'], ['cook', 'tiffin'], ['dosa', 'tiffin'], ['owner', 'tiffin']]],
+  ['The Tiffin Room', [['tiffin', 'tiffin'], ['cook', 'tiffin'], ['dosa', 'tiffin'], ['owner', 'tiffin']]],
 ];
 const BY_ID = new Map(ACHIEVEMENTS.map((a) => [a.id, a]));
 export const THINGS = ROWS.map(([where, rows]) => ({ where, rows: rows.map(([id, to]) => ({ id, to, name: BY_ID.get(id).name, how: BY_ID.get(id).how })) }));

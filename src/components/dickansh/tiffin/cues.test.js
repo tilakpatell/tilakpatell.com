@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { STATION_KINDS } from './stations';
 import { createStation } from './stations';
 import { DISHES } from './menu';
-import { gauge, mood, pictured, stepWord, tier, waiting, work } from './cues';
+import { gauge, mood, onShelf, pictured, stepWord, tier, waiting, work } from './cues';
 
 describe('the HUD’s cues', () => {
   it('names every step of every station in a word or two', () => {
@@ -80,4 +80,17 @@ describe('the HUD’s cues', () => {
     expect(pictured('leaf')).toBe(true);
     expect(pictured('onion')).toBe(false);
   });
+
+  it('sets the stove’s ingredients and the tawa’s toppings out on the worktop, and nothing else', () => {
+    const stove = createStation('stove', 'pulihora');
+    for (let i = 0; i < 20 && stove.step !== 'add'; i++) stove.act('next');
+    expect(stove.step).toBe('add');
+    expect(onShelf(stove.controls())).toBe(true);
+    expect(onShelf({ type: 'tap', options: [{ id: 'ghee' }, { id: 'karam' }, { id: 'masala' }] })).toBe(true);
+    expect(onShelf({ type: 'choose', options: [{ id: 'triangle' }, { id: 'roll' }] })).toBe(false);
+    expect(onShelf({ type: 'tap', options: [{ id: 'drop' }] })).toBe(false);
+    expect(onShelf({ type: 'hold' })).toBe(false);
+    expect(onShelf(null)).toBe(false);
+  });
 });
+

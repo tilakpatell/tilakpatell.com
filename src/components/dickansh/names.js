@@ -20,8 +20,8 @@ export const DEFAULTS = {
   playlistBy: 'a friend', // whose playlist it is
   speech: 'His graduation speech', // the speech that comes in over the music: its player's title
   speechNote: 'at graduation', // the line beside “His speech” on its card
-  house: 'Dickansh’s', // the Tiffin House's name on its board, before TIFFIN HOUSE
-  houseTe: 'డికాంశ్', // the same in Telugu, before టిఫిన్ హౌస్
+  house: 'Dickansh’s', // the Tiffin Room's name on its board and its logo, before TIFFIN ROOM
+  houseTe: 'డికాంశ్', // the same in Telugu, before టిఫిన్ రూమ్
   family: 'Dickansh', // whose own the Tiffin House is: the Owner rank's achievement
 };
 
