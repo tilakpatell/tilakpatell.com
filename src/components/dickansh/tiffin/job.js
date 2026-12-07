@@ -275,6 +275,7 @@ export function createJob(ctx) {
     },
     peek() {
       if (!day) return summary ? { summary } : null;
+      const asks = (g) => (g ? [...g.g.order.items.map((it) => it.dish), ...(g.g.order.drink ? [g.g.order.drink] : [])] : []);
       const save = ctx.save.get();
       const rank = rankOf(save.points);
       const st = active && {
@@ -301,6 +302,8 @@ export function createJob(ctx) {
         points: day.points,
         tips: day.tips,
         line: line().map((g) => g.g.name),
+        // (what the guest at the head of the line wants, for the bubble over them: dishes, then the drink)
+        asks: asks(line()[0]),
         left: day.guests.filter((g) => g.phase === 'due').length,
         // (each of the day's guests, in the order they come: due, queue, seated, eating, served or walked)
         guests: day.guests.map((g) => (g.phase === 'gone' ? (g.walked ? 'walked' : 'served') : g.phase)),
@@ -311,7 +314,7 @@ export function createJob(ctx) {
           wait: Math.min(1, t.guest.waited / t.guest.g.patience),
           ready: t.ready,
           open: active?.ticket === t,
-          items: t.items.map((i) => ({ id: i.dish, open: active?.item === i, wants: DISHES[i.dish]?.extras ?? [], recipe: RECIPES[i.dish] ?? [], dish: nameOf(i.dish), te: DISHES[i.dish]?.te ?? '', station: i.station, note: i.note, sides: i.sides.map((s) => SIDES[s]?.name ?? s), cook: i.cook?.total ?? null, plate: i.plate?.total ?? null, drink: Boolean(i.drink) })),
+          items: t.items.map((i) => ({ id: i.dish, open: active?.item === i, wants: DISHES[i.dish]?.extras ?? [], recipe: RECIPES[i.dish] ?? [], dish: nameOf(i.dish), te: DISHES[i.dish]?.te ?? '', station: i.station, note: i.note, sides: i.sides.map((s) => SIDES[s]?.name ?? s), sideIds: i.sides, cook: i.cook?.total ?? null, plate: i.plate?.total ?? null, drink: Boolean(i.drink) })),
         })),
         station: st,
       };

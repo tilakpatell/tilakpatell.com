@@ -12,14 +12,15 @@
 // - ask the manager for a job: a day in the kitchen, Papa's way (./job.js),
 //   at each station in a close-up, the HUD's controls on what's in front
 //   of you (./closeups.js draws it, the station's view(); ./stations the
-//   rules); or start straight in as the Owner, every dish and decor open
+//   rules), the ingredients and toppings out on the worktop to be clicked
+//   (./bins.js); or start straight in as the Owner, every dish and decor open
 //   (act 'owner', ./day.js asOwner).
 //
 // Sat down or at a station the house has the camera (`holds`): the walk is
 // stood still and the camera eases to the seat's eye or over the station.
 //
 // createTiffin({ house, scene, camera, detail, renderer, reduced, earn })
-//   → { update(dt, t, walker), holds, view(camera, dt), look(dx, dy),
+//   → { update(dt, t, walker), holds, working (a day's on), view(camera, dt), look(dx, dy),
 //   click(ray) → bool, act(id, value) → bool, back() → bool, peek() → the
 //   HUD's view (./TiffinHud.jsx), thumb(dishId) → its picture, dispose }
 // `walker`: the party's (./granbywalk.js), stopped while you're sat or at
@@ -35,6 +36,7 @@ import { createJob } from './job';
 import { createCloseups } from './closeups';
 import { createThumbs } from './thumbs';
 import { paintMenu } from './menuboard';
+import { createBins } from './bins';
 import { DISHES, LAST_RANK, RANKS, billOf, rankOf, unlockedAt } from './menu';
 import { SAVE_KEY, asOwner, load } from './day';
 import { FLOOR, NODES, SEATS, STATIONS, TIFFIN, inside, nearTo, route } from './plan';
@@ -81,6 +83,8 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
   // (the dishes' pictures for the HUD's tickets and menu, each drawn the first time it's asked for)
   const thumbs = createThumbs(renderer, food);
   const closeups = showing(createCloseups(food));
+  // (what the station's step cooks with, out on its worktop to be clicked: ./bins.js)
+  const bins = createBins(food);
   let props = null;
   dressTiffin(house, { detail, renderer }).then((p) => (gone ? p.dispose() : (props = p)));
   let gone = false;
@@ -388,6 +392,10 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
     get holds() {
       return mode !== 'walk';
     },
+    // (a day on: the party dresses you in the kitchen's whites, ../herostage.js)
+    get working() {
+      return job.on;
+    },
     update(dt, time, w) {
       t += dt;
       walker = w ?? walker;
@@ -407,6 +415,9 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
       staff.update(dt, time);
       props?.update(dt);
       if (job.station) closeups.update(job.station.st.view(), dt, time);
+      const open = job.station;
+      bins.show(open && !open.result && mode === 'station' ? { kind: open.kind, anchor: house.anchors.stations[open.kind], controls: open.st.controls() } : null);
+      bins.update(dt);
       // what's within reach, on foot
       const at = mode === 'walk' && walker?.on ? walker.state() : null;
       const was = near?.id ?? null;
@@ -456,8 +467,12 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
       off.yaw = Math.max(-reach, Math.min(reach, off.yaw - dx * 0.004));
       off.pitch = Math.max(-0.5, Math.min(0.6, off.pitch - dy * 0.003));
     },
-    // a click on the 3D: a bite of what was clicked on, while you're eating
+    // a click on the 3D: at a station, what's on its worktop (./bins.js); at the table, a bite of what was clicked on
     click(ray) {
+      if (mode === 'station') {
+        const id = bins.pick(ray);
+        return id ? tiffin.act('tap', id) : false;
+      }
       if (mode !== 'seat' || me?.phase !== 'eating' || !me.plate) return false;
       const hit = ray.intersectObject(me.plate, true).find((h) => {
         let o = h.object;
@@ -501,6 +516,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
       if (id === 'order') return order(value);
       if (id === 'bite') return bite(null);
       if (id === 'pay') return pay(value ?? 0);
+      if (id === 'tap') bins.hop(value);
       const done = job.act(id, value);
       rev++;
       return done;
@@ -534,6 +550,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
       gone = true;
       job.dispose();
       closeups.dispose();
+      bins.dispose();
       thumbs.dispose();
       props?.dispose();
       sfx.dispose();

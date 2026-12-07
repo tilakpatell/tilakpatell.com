@@ -9,7 +9,9 @@
 // you to the island as a click on it does. And the Tiffin House on the
 // court at work (./tiffin/run.js, fetched the first time you walk near it):
 // sat at a table or at a kitchen station it has the camera, the drag and
-// the click; it tells the page 'earn' { id } as you earn its achievements.
+// the click; it tells the page 'earn' { id } as you earn its achievements;
+// and on a day's work there you're dressed as one of the site's own people in
+// the kitchen's whites (the walker's dress), yourself again when it's done.
 //
 // createHeroStage({ renderer, camera, env, detail, reduced, tell, onMode })
 //   → { on, start({ skip, clip }), release() (on from the real entry, its
@@ -42,6 +44,7 @@ import BEATS from './beats.json';
 export const AWAY = 30000;
 const BLOOM = 0.32;
 const WARP = 2.2;
+const COOK = { shirt: 'white', legs: 'black' }; // the Tiffin Room's whites, worn on the job (./granbywalk.js dress)
 const TIFFIN_AT = [31.5, 78]; // the Tiffin House's middle (./tiffin/plan.js)
 const TIFFIN_NEAR = 45; // metres
 const angleTo = (from, to) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from));
@@ -78,6 +81,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
   let walkerLoading = null;
   let tiffin = null; // the Tiffin House at work (./tiffin/run.js), fetched as you walk near it
   let tiffinLoading = null;
+  let dressed = false; // (you're in the Tiffin Room's whites: on the job)
   const SWIRL = 1.4; // metres from the gazebo's middle: stepped into its swirl
   // the music, as the page last said, kept going between its words
   const song = { map: null, t: 0, playing: false };
@@ -240,6 +244,12 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       venue.setView(renderer.getDrawingBufferSize(drawn).y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
       tiffinNear();
       tiffin?.update(dt, partyT, walker);
+      // (a day on in the Tiffin Room: you work it as one of the site's own people, in the kitchen's whites)
+      const whites = Boolean(tiffin?.working);
+      if (whites !== dressed && walker?.dress) {
+        dressed = whites;
+        walker.dress(whites ? COOK : null);
+      }
       let bloom = BLOOM + 0.18;
       // (the glow kicks with the beat, hardest through a drop)
       if (!calm) bloom += beat.hit * (beat.section === 'drop' ? 0.45 : beat.section === 'build' ? 0.12 + beat.u * 0.2 : 0.08);
@@ -438,6 +448,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       walkerLoading ??= Promise.all([import('./granbywalk'), import('./partywalk')]).then(([g, p]) => {
         if (gone || !venue) return null;
         walker = g.createGranbyWalk({ scene: venue.scene, camera, walk: p.partyWalk(detail, venue.standing ?? []), reduced });
+        dressed = false; // (a new walker is in its own clothes)
         return walker;
       });
       return walkerLoading.then(

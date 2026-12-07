@@ -12,6 +12,12 @@
 // work(ticketItem) → { at: the station it waits at, or null, done }
 // waiting(job) → { window: the line, <station>: dishes waiting there }
 // pictured(optionId) → whether ./hud/icons.jsx draws it (a fold, a base)
+// onShelf(controls) → whether a step's choices are things to cook with (the
+//   stove's ingredients, the tawa's toppings), set out on the worktop in 3D
+//   to be clicked (./bins.js) rather than as the HUD's buttons
+
+import { TOPPINGS } from './menu';
+import { INGREDIENTS } from './stations/stove';
 
 const WORDS = {
   pour: 'Pour',
@@ -120,3 +126,5 @@ export function waiting(j) {
 
 const PICTURED = new Set(['roll', 'triangle', 'half', 'plate', 'leaf', 'tumbler']);
 export const pictured = (id) => PICTURED.has(id);
+
+export const onShelf = (c) => Boolean((c?.type === 'tap' || c?.type === 'choose') && c.options?.length > 1 && c.options.every((o) => INGREDIENTS[o.id] || TOPPINGS[o.id]));
