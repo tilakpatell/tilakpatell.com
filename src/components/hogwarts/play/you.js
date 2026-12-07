@@ -64,6 +64,7 @@ export function createYou({ rt, scene, camera, house = () => null, seed = ownSee
   scene.add(group);
   let dressed = house?.() ?? null;
   let drop = null; // (how far under the broom's seat your feet are, while you ride)
+  let boom = null; // (how far back the camera stands, m: in at once to clear a wall, out again over a moment)
   let fig = figure(body, { rt, seed: 3, house: dressed });
   group.add(fig.group);
   const redress = () => {
@@ -103,6 +104,7 @@ export function createYou({ rt, scene, camera, house = () => null, seed = ownSee
       redress();
       if (k >= 1) {
         group.visible = false;
+        boom = null;
         return NOTHING;
       }
       eye.copy(camera.position);
@@ -110,12 +112,15 @@ export function createYou({ rt, scene, camera, house = () => null, seed = ownSee
       f.set(0, 0, -1).applyQuaternion(was);
       u.set(0, 1, 0).applyQuaternion(was);
       const v = behindOf(eye.toArray(), f.toArray(), u.toArray(), on?.world ?? null, on?.seat ? BEHIND.ride : BEHIND.foot);
-      const s = 1 - k * k * (3 - 2 * k);
+      // (a post or a doorway’s edge passing behind you pulled the camera in, and it was thrown back out the frame
+      // after: it comes in at once, never through a thing, and lets out again over a moment)
+      boom = boom == null || v.room < boom ? v.room : boom + (v.room - boom) * (1 - Math.exp(-dt * 4));
+      const s = (1 - k * k * (3 - 2 * k)) * (v.room > 1e-6 ? Math.min(1, boom / v.room) : 0);
       camera.position.set(eye.x + (v.pos[0] - eye.x) * s, eye.y + (v.pos[1] - eye.y) * s, eye.z + (v.pos[2] - eye.z) * s);
       camera.up.copy(u);
       camera.lookAt(v.look[0], v.look[1], v.look[2]);
       camera.up.set(0, 1, 0);
-      const show = Boolean(on) && !hidden(k) && v.room > NEAR;
+      const show = Boolean(on) && !hidden(k) && boom > NEAR;
       group.visible = show;
       if (show) {
         if (on.seat) {

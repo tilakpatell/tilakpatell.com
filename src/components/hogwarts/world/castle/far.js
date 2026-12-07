@@ -10,12 +10,20 @@
 //
 //   FAR: { low, mid, high, ultra }: metres from the castle past which only this is drawn (0: always)
 //   buildFarGeometry({ ground }) → BufferGeometry (its `aLit` 2 where nothing shines)
-//   createFarCastle({ house, ground, night }) → { mesh, group (the same: Lane A’s name), material, set(night), dispose }
+//   buildFarParts({ ground, apart }) → { main, pieces: { kind: BufferGeometry } }: the kinds in `apart` each a geometry
+//     of its own, the rest in `main`, the windows the same draws of one sequence as in buildFarGeometry
+//   createFarCastle({ house, ground, night, apart }) → { mesh, group (the same: Lane A’s name), pieces: { kind: Mesh },
+//     full (the whole castle in one geometry, for the lake’s mirror), material, set(night), dispose }
+//     apart: the kinds that stand as models where the grounds are (castle.js’s MODELLED): each a mesh under
+//     `mesh`, to be put away while its model is drawn in its place. Built into the one mesh, the greenhouses
+//     stood inside the greenhouse models at every distance on low, their glass fighting the models’ and
+//     their ridge bars standing out over the roofs as black slots in the sky.
 //     night: a uniform node to share (the near castle’s uNight), else its own;
 //     set takes the windows’ 0…1, or a light with its `windows` (rules/clock.js’s light())
 
 import * as THREE from 'three';
 import { MeshLambertNodeMaterial } from 'three/webgpu';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { attribute, float, fwidth, max, min, mix, sin, smoothstep, step, texture, uniform, uv, vec3 } from 'three/tsl';
 import { onColor } from '../../../../lib/three/hookNodes';
 import { loadTexture } from '../../../../lib/three/textures';
@@ -27,15 +35,29 @@ import { seeded } from '../../../../lib/seeded';
 
 export const FAR = { low: 0, mid: 150, high: 300, ultra: 420 };
 
-export function buildFarGeometry({ ground = heightAt } = {}) {
-  const mesh = createMesh({ unitUV: 'glass' });
-  const ctx = { mesh, ground, far: true, rng: seeded(11) };
-  for (const p of PLAN) PARTS[p.kind](ctx, p);
-  return mesh.merged({ glass: ['glass'], surfaces: { ashlar: 1, dressed: 1, rubble: 2, slate: 3 } });
+const SURFACES = { ashlar: 1, dressed: 1, rubble: 2, slate: 3 };
+
+export function buildFarParts({ ground = heightAt, apart = [] } = {}) {
+  const main = createMesh({ unitUV: 'glass' });
+  const pieces = new Map(apart.map((kind) => [kind, createMesh({ unitUV: 'glass' })]));
+  // (one pass in the plan’s order whichever mesh a part goes to, so each window’s threshold is the draw it
+  // always was: the boathouse’s windows take theirs from the same sequence as every part after it)
+  const rng = seeded(11);
+  for (const p of PLAN) PARTS[p.kind]({ mesh: pieces.get(p.kind) ?? main, ground, far: true, rng }, p);
+  const merge = (m) => m.merged({ glass: ['glass'], surfaces: SURFACES });
+  return { main: merge(main), pieces: Object.fromEntries([...pieces].map(([kind, m]) => [kind, merge(m)])) };
 }
 
-export function createFarCastle({ house = null, ground = heightAt, night = null } = {}) {
-  const geometry = buildFarGeometry({ ground });
+export function buildFarGeometry({ ground = heightAt } = {}) {
+  return buildFarParts({ ground }).main;
+}
+
+export function createFarCastle({ house = null, ground = heightAt, night = null, apart = [] } = {}) {
+  const built = buildFarParts({ ground, apart });
+  const geometry = built.main;
+  const parts = Object.values(built.pieces);
+  // (the lake mirrors the whole castle, the pieces with it: their models are not all mirrored)
+  const full = parts.length ? mergeGeometries([geometry, ...parts]) : geometry;
   const uNight = night ?? uniform(0);
   const material = house ? house.material({ vertexColors: true }) : new MeshLambertNodeMaterial({ vertexColors: true });
   // (the stone a touch darker than its tone: the near castle’s scans and its weathering darken it about so much)
@@ -74,9 +96,18 @@ export function createFarCastle({ house = null, ground = heightAt, night = null 
   material.emissiveNode = hue.mul(on).mul(glow).mul(edge.x).mul(edge.y);
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'hogwarts:castle:far';
+  const pieces = {};
+  for (const [kind, g] of Object.entries(built.pieces)) {
+    const piece = new THREE.Mesh(g, material);
+    piece.name = `hogwarts:castle:far:${kind}`;
+    mesh.add(piece);
+    pieces[kind] = piece;
+  }
   return {
     mesh,
     group: mesh,
+    pieces,
+    full,
     material,
     uNight,
     set(n) {
@@ -86,6 +117,8 @@ export function createFarCastle({ house = null, ground = heightAt, night = null 
       disposed = true;
       neutral.dispose();
       geometry.dispose();
+      for (const g of parts) g.dispose();
+      if (full !== geometry) full.dispose();
       material.dispose();
     },
   };
