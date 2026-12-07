@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { KINDS, UNIVERSE, fullSector, gargantuanKeeps, traitsOf } from '../../expanse/shared/gen';
+import { HERD_PARTS, SKITTERS, herdSpecies } from './creatures';
 import { createThingDrawers } from './drawers';
 import { GIANT_KINDS, QUASAR, holeOf } from './gargantuans';
 
@@ -15,6 +16,29 @@ const meshes = (g) => {
 };
 
 describe('lane 4a’s drawers', () => {
+  it('draws a herd in its kind’s part alone, a swarm with its skitters, and a lattice derelict’s hull', () => {
+    const { drawers } = createThingDrawers({ budget, tier: 'low' });
+    const herds = s.extras.herd.slice(0, 1);
+    const g = new THREE.Group();
+    const d = drawers.herd(g, {});
+    d.update(herds.map((r) => entry(r)), cam, 1000);
+    const shown = meshes(g);
+    expect(shown.map((m) => m.name)).toEqual([`things:herd:${HERD_PARTS[herdSpecies(herds[0])]}`]);
+    expect(shown[0].count).toBe(Math.min(herds[0].bodies, 4));
+    const sg = new THREE.Group();
+    const sw = drawers.swarm(sg, {});
+    const swarm = s.extras.swarm[0] ?? { id: 'E:1,0,0:s0', kind: 'swarm', at: [0, 0, 0], size: 120, seed: 3n };
+    sw.update([entry(swarm)], cam, 1000);
+    const skitters = meshes(sg).find((m) => m.name === 'things:swarm:skitters');
+    expect(skitters.count).toBe(Math.min(SKITTERS, 4));
+    const dg = new THREE.Group();
+    const dd = drawers.derelict(dg, {});
+    const hulk = { id: 'E:1,0,0:d0', kind: 'derelict', at: [100, 0, 0], size: 90, seed: 5n };
+    dd.update([entry(hulk)], cam, 1000);
+    expect(meshes(dg).map((m) => [m.name, m.count])).toEqual([['things:derelict:hull', 1]]);
+    for (const x of [d, sw, dd]) x.dispose();
+  });
+
   it('draws every kind it knows near, prepares each mesh once, and shows nothing for no entries', () => {
     const { drawers, drawn } = createThingDrawers({ budget });
     const lists = Object.values(s.extras).flat();

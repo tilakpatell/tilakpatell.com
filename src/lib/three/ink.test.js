@@ -79,6 +79,28 @@ describe('inkHull', () => {
     expect(plain.shader.fragmentShader).not.toMatch(/vInkZ < [\d.]+\) discard/);
     expect(near.mat.customProgramCacheKey()).not.toBe(plain.mat.customProgramCacheKey());
   });
+
+  it('sets the line `sink` further from the eye along its line of sight, when asked, so it shows past the outline and not through the front', () => {
+    const compiled = (opts) => {
+      const root = new THREE.Group();
+      root.add(new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial()));
+      const mat = inkHull(root, 0.01, opts);
+      const shader = { vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader, uniforms: {} };
+      mat.onBeforeCompile(shader);
+      return { mat, shader };
+    };
+    const sunk = compiled({ sink: 0.04 });
+    // (along the view ray, after the push out: the same place on screen, only deeper)
+    const v = sunk.shader.vertexShader;
+    expect(v).toMatch(/mvPosition\.xyz \+= normalize\(mvPosition\.xyz\) \* 0\.0400;/);
+    expect(v.indexOf('normalize(mvPosition.xyz)')).toBeGreaterThan(v.indexOf('mvPosition.xyz += inkN'));
+    expect(v.indexOf('normalize(mvPosition.xyz)')).toBeLessThan(v.indexOf('gl_Position = projectionMatrix * mvPosition;', v.indexOf('mvPosition.xyz += inkN')));
+    // (by default none: every other line stays where it was)
+    const plain = compiled();
+    expect(plain.shader.vertexShader).not.toMatch(/normalize\(mvPosition\.xyz\)/);
+    expect(sunk.mat.customProgramCacheKey()).toContain('sink-0.0400');
+    expect(plain.mat.customProgramCacheKey()).not.toContain('sink');
+  });
 });
 
 describe('rimToon', () => {

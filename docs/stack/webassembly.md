@@ -31,7 +31,7 @@ A Rust crate under `wasm/<name>/` stands behind the same interface as the JavaSc
 | --- | --- | --- | --- | --- |
 | navsearch (20 KB) | the navgrid’s A*, `searchJs` in the site’s own Battlefront game | its `navWasm.js`’s `loadNavSearch()` | 153.6 → 51.2 µs a search, the same cells for all 2,946 of a minute’s searches | gone, 2026-10-29, with the game it served (`docs/superpowers/plans/2026-10-29-battlefront-engine-only.md`) |
 
-Nothing else in that game’s step came near the plan’s threshold (1.5 ms a frame): the whole step was about 0.5 ms a frame on the lane’s container. No crate is in the site today. A new port follows the same shape: a crate under `wasm/<name>/` with its own `cargo test`, built by `node scripts/wasm-build.mjs <name>` into `src/lib/wasm/<name>/` (the glue and the `.wasm` committed: CI has no Rust), loaded through `lib/wasm/load`, swapped in behind the JavaScript’s interface, and a test file that runs the JavaScript’s tests again through it.
+Nothing else in that game’s step came near the plan’s threshold (1.5 ms a frame): the whole step was about 0.5 ms a frame on the lane’s container. No crate is in the site today. What else was measured and left in JavaScript, and why (the flight’s noise at 1.15×, Minecraft’s light at 2.05×, the page’s own code at load): `docs/research/2026-12-07-rust-for-speed.md`. A new port follows the same shape: a crate under `wasm/<name>/` with its own `cargo test`, built by `node scripts/wasm-build.mjs <name>` into `src/lib/wasm/<name>/` (the glue and the `.wasm` committed: CI has no Rust), loaded through `lib/wasm/load`, swapped in behind the JavaScript’s interface, and a test file that runs the JavaScript’s tests again through it.
 
 ## What the site does not use, and why
 

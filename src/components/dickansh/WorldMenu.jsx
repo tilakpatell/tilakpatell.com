@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { PauseMenu } from '../../runtime/hud';
 import ModelCredits from '../ModelCredits';
+import ViewSwitch from '../ViewSwitch';
 import { ACHIEVEMENTS } from './achievements';
 import { KEY_ROWS, MENU_TABS, PARTY_PLACES, THINGS, wayTo } from './ways';
 
@@ -175,7 +176,7 @@ export default function WorldMenu({ open, tab, onTab, onOpen, onClose, enabled =
       </section>
     ),
   };
-  return (
+  const frame = (
     <PauseMenu
       open={open}
       tab={tab}
@@ -200,5 +201,14 @@ export default function WorldMenu({ open, tab, onTab, onOpen, onClose, enabled =
     >
       {body[tab] ?? body.places}
     </PauseMenu>
+  );
+  if (open || !enabled || !chip) return frame;
+  // (shut, the chip's row, as every world's: the view switch beside it, the
+  // site's bar's one thing left while the world has the screen, styles/extras.css)
+  return (
+    <div className="universe-toprow">
+      {frame}
+      <ViewSwitch size="hud" />
+    </div>
   );
 }
