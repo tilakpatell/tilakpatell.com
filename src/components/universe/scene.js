@@ -178,11 +178,12 @@ import { createFarPlay, createFightsPlay, createHerdsPlay, createSignalsPlay, cr
 import { createSceneEvents } from './events/sceneEvents';
 import { DEBRIS_DRIFT, SKY_FAR, buildDeepSpace } from './deepspace';
 import { FAR_SLOTS, FAR_STARS, createFarStars } from './farStars';
+import { tonesOf } from './planetTone';
 import { universeBudget } from './budget';
 import { createLandmarks } from './landmarks';
 import { createMapSky } from './mapSky';
 import { spaceLightAt } from './sky/place';
-import { lightOf } from './sky/twinkle';
+import { createTwinkle, lightOf } from './sky/twinkle';
 import { expanseNebulae } from './nebula/expanse';
 import { aimFrom, jumpCoversFlight, jumpLock, jumpPhase, nameShows } from './aim';
 import { wonderTags } from './wonderTags';
@@ -458,15 +459,19 @@ export async function create(canvas, ctx) {
 
   // the planets' maps first (half size on a phone or anything below a
   // desktop, lib/device), so nothing pops in; a weak device starts with the
-  // nearer stars thinned out
+  // nearer stars thinned out. The maps go by the device, not the window: a
+  // desktop window under 600 tall as the map loaded (the browser's tools
+  // docked under it) wore the half-size maps, and never a near set, all visit
+  // (the owner: “a lot of planets are like blurry”)
   const { tier, phone: isPhone } = device();
   const compact = Math.min(window.innerWidth, window.innerHeight) < 600;
   const small = tier !== 'high' || compact;
+  const smallMaps = tier !== 'high' || isPhone;
   // how far it's got, for the map's loading screen, from the first map in
   // (./loadSteps.js; the runtime's 'prepare' events, which the runtime only
   // starts to pass on at the prepare, after the shaders made before it)
   const steps = loadSteps((value, step) => !disposed && ctx.rt?.events?.emit?.('prepare', { module: 'universe', value, step }));
-  const T = await loadTextures({ small, onStep: steps.maps });
+  const T = await loadTextures({ small: smallMaps, onStep: steps.maps });
   // The making below in parts, the page given a turn between them once a
   // part has run 12 ms (lib/breathe): made all at once it was one task of
   // 1.5 s in software GL as the front door's welcome came up (the spare
@@ -599,7 +604,12 @@ export async function create(canvas, ctx) {
   // way (farStars.js): from anywhere, the other worlds are stars; and the
   // endless space's stars and discs in the same draw (its slots and discs)
   const spaceBudget = universeBudget(device(), 0);
-  const farStars = createFarStars(map, { places: FAR_STARS.map((p) => ({ ...p, group: planetOf[p.id]?.group ?? deep.groupOf(p.id) ?? null })), skyFar: SKY_FAR, slots: FAR_SLOTS, slotSize: spaceBudget.slotSize, discs: spaceBudget.discs });
+  // (a world's body, r, its colours and the way to its star, for its ball past where it's real: farStars.js's WORLD_HOLD)
+  const bodyOf = (id) => {
+    const p = planetOf[id];
+    return p && sunInMap[id] && !p.sign ? { r: p.radius, tones: tonesOf(p.body?.material), light: sunInMap[id] } : null;
+  };
+  const farStars = createFarStars(map, { places: FAR_STARS.map((p) => ({ ...p, ...bodyOf(p.id), group: planetOf[p.id]?.group ?? deep.groupOf(p.id) ?? null })), skyFar: SKY_FAR, slots: FAR_SLOTS, slotSize: spaceBudget.slotSize, discs: spaceBudget.discs });
   // the endless space (expanse/scene/expanse.js) round the camera, the site's own places kept clear; lane 4a's things drawn near
   const universe = typeof ctx.universe === 'bigint' ? ctx.universe : UNIVERSE;
   const thingDrawers = createThingDrawers({ budget: () => spaceBudget, tier }); // (lane 4a's things drawn near; its black hole's lens: bend)
@@ -905,23 +915,31 @@ export async function create(canvas, ctx) {
     if (id !== was) emit({ type: 'aim', id, name: id ? (destinationById(id, places.look)?.name ?? skyName(id)) : null });
   };
   // the light the nose is on, or a jump's coming round to, twinkles as a planet picked in the Star Wars galaxy
-  // does (sky/twinkle.js, drawn by mapSky): found by its id when that changes and its place kept, so a sky made
-  // again or a sector let go doesn't move it; looked for again each second while nothing knows it yet
+  // does (sky/twinkle.js): found by its id when that changes and its place kept, so a sky made again or a sector
+  // let go doesn't move it; looked for again each second while nothing knows it yet
   // (a jump's star keeps it as the jump comes round, its ring filling as it does, aim.js's jumpLock, and flares as
   // the jump goes: sky/twinkle.js's lock and go, the owner's “improve the universe star animation for jumps and aim”)
+  // Drawn on the page, in the tags' layer and at the screen's own pixels, never through the post: the owner's
+  // “not blurry and not massive it should be a twinkle and look very hd”, 2026-12-07. A world or a wonder nearer
+  // than the light, over its point, hides it, as a name is hidden (coveredAt)
   let lit = { id: null, light: null, at: 0 };
-  const twinkleNow = { twinkle: null, lock: null, go: false, reduced, still: false };
-  const twinkleLight = () => {
+  const twinkle = createTwinkle({ box: () => props.tags?.current ?? null, toScreen: (...a) => toScreen(...a), frame: () => size, behind: (...a) => coveredAt(...a) });
+  const twinkleCam = [0, 0, 0];
+  const twinkleNow = { t: null, live: true, lock: null, go: false };
+  const twinkleLight = (dt) => {
     const shown = flying() && !onFoot() && !state.crash && !state.dive && state.view !== 'map' && !props.frozen;
     const j = state.jump;
     const id = !shown ? null : j ? j.id : (state.aim ?? null);
     const now = performance.now() / 1000;
     if (id !== lit.id || (id && !lit.light && now - lit.at > 1)) lit = { id, light: id ? lightOf(id, { lists: [aimAll], mark: places.mark, tint: mapSky.tintOf }) : null, at: now };
-    twinkleNow.twinkle = lit.light;
+    twinkleCam[0] = camLocal.x;
+    twinkleCam[1] = camLocal.y;
+    twinkleCam[2] = camLocal.z;
+    // (held still for reduced motion, and at the quality floor, where the map is drawn only when asked)
+    twinkleNow.live = !reduced && !state.low;
     twinkleNow.lock = shown && j?.phase === 'align' ? jumpLock(j, aligned(state.ship, j.dir)) : null;
     twinkleNow.go = Boolean(shown && j && j.phase !== 'align');
-    twinkleNow.still = state.low;
-    return twinkleNow;
+    twinkle.update(twinkleCam, lit.light, dt, twinkleNow);
   };
   // the wonders, and the star of the sky the nose is on, named as the generated places are: a tag each, its
   // name and how far (wonderTags.js, places/placeTags.js), handed to the places' tags with their own rows. One
@@ -996,7 +1014,7 @@ export async function create(canvas, ctx) {
   };
   // A mid-tier desktop can stream the sharper maps for one nearby planet
   // while keeping its lower-resolution maps across the rest of the sky.
-  const near = createNearMaps({ small: compact || isPhone, resident: tier === 'mid' ? 1 : 2, upload: (ts) => uploadSlices(renderer, ts, { sliceMB: 8 }) });
+  const near = createNearMaps({ small: isPhone, resident: tier === 'mid' ? 1 : 2, upload: (ts) => uploadSlices(renderer, ts, { sliceMB: 8 }) });
   const crashFx = createCrash(map, { tier });
   // out of the ship and on foot on a planet (footScene.js): its code
   // fetched as a planet you could land on comes near (nearby.js), and
@@ -1884,6 +1902,14 @@ export async function create(canvas, ctx) {
     return (dx * h.up.x + dy * h.up.y + dz * h.up.z) / (Math.hypot(dx, dy, dz) || 1) < -0.03;
   };
   const behindBody = (s) => screen.some((o) => o !== s && o.z > 0 && o.z < s.z && (o.x - s.x) ** 2 + (o.y - s.y) ** 2 < o.r ** 2 * 0.81);
+  // (a point on the canvas `z` deep, under a world or a wonder of this sector nearer than it: the highlight's, as a
+  // name's, since a mark on the page has no depth of its own)
+  const covers = (o, x, y, z, id) => o.id !== id && o.z > 0 && o.z < z && (o.x - x) ** 2 + (o.y - y) ** 2 < o.r ** 2 * 0.81;
+  const coveredAt = (x, y, z, id) => {
+    const sector = state.ship ? mapSectorOf(state.ship.x, state.ship.y, state.ship.z) : 'main';
+    if (screen.some((o) => SECTOR_OF[o.id] === sector && covers(o, x, y, z, id))) return true;
+    return flying() && wscreen.some((o, i) => (WONDERS[i].sector ?? 'main') === sector && covers(o, x, y, z, id));
+  };
   const placeLabels = () => {
     const els = props.labels?.current;
     labelBoxes.length = 0;
@@ -5734,6 +5760,7 @@ export async function create(canvas, ctx) {
     }
     continueHops();
     const going = state.jump?.id ?? state.auto?.id ?? state.pending?.id ?? null;
+    twinkleLight(dt); // (the highlight where its light is on the screen, from the frame the tags are placed by)
     places.update({ ship: state.ship, camera, t: state.spaceT, flying: flying() && !onFoot() && !state.dive && !props.frozen, nose: state.ship ? noseOf(state.ship) : null, going, arrived: state.arrived, held: state.held, aim: state.aim, picked: state.sel, also: alsoTags(going), ringed: lit.light ? lit.id : null });
     first.update(dt, state);
     sectorPortals.update(t, camera);
@@ -5770,7 +5797,7 @@ export async function create(canvas, ctx) {
     }
     bend();
     sky.group.position.copy(camLocal);
-    mapSky.update(camLocal, dt, twinkleLight()); // (the band, the heart and the regions' gas as they lie from here, and the light highlighted twinkling)
+    mapSky.update(camLocal, dt, { reduced }); // (the band, the heart and the regions' gas as they lie from here)
     const dustWant = !reduced && flying() && !onFoot() && state.view !== 'map' ? 0.35 + 0.65 * clamp01(Math.abs(state.ship.speed) / SHIP.cruise) : 0;
     dustAmount += (dustWant - dustAmount) * clamp01(dt * 3);
     dust.update(camLocal, dustAmount, drawnAt);
@@ -6945,6 +6972,7 @@ export async function create(canvas, ctx) {
       phone.dispose();
       // (its cube's target: on the runtime's renderer, which outlives the map)
       mapSky.dispose();
+      twinkle.dispose();
       belt.dispose();
       rim.dispose();
       novae.dispose();

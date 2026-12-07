@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { FAR_STARS, SPECK_LOOK, brightness, createFarStars, realAt, speckLook, starK, starPx } from './farStars';
+import { FAR_STARS, SPECK_LOOK, WORLD_HOLD, brightness, createFarStars, realAt, speckLook, starK, starPx } from './farStars';
 import { MOONS, UNIVERSES } from './universes';
 import { SUN } from './layout';
 
@@ -70,6 +70,45 @@ describe('drawn', () => {
     stars.dispose();
     expect(g.visible).toBe(true);
     expect(parent.children).toHaveLength(0);
+  });
+
+  it('holds a world real past where it’s a star, then draws the ball it is, at its true distance, lit from its star', () => {
+    // (the owner: “a lot of planets are like blurry or not rendering sometimes”: a world 93 pixels across went to a star)
+    const g = group();
+    const tones = { a: [0.02, 0.05, 0.3], b: [0.8, 0.3, 0.05], share: 0.25 };
+    const stars = createFarStars(new THREE.Group(), { places: [{ id: 'w', at: [0, 0, -10000], reach: 100, color: '#88aaff', sector: 'main', group: g, r: 50, tones, light: [3, 0, 4] }], skyFar: 24000 });
+    const A = stars.points.geometry.attributes;
+    const round = (xs) => xs.map((v) => Math.round(v * 1e6) / 1e6);
+    expect(A.aR.getX(0)).toBe(50);
+    expect(round([A.aBall.getX(0), A.aBall.getY(0), A.aBall.getZ(0)])).toEqual(tones.a);
+    expect(round([A.aBall2.getX(0), A.aBall2.getY(0), A.aBall2.getZ(0), A.aBall2.getW(0)])).toEqual([...tones.b, tones.share]);
+    const real = realAt({ reach: 100 });
+    // (past where it's a star, inside the hold: the star's, and still real)
+    stars.update(camAt(0, 0, -10000 + real * (WORLD_HOLD - 0.1)), 1 / 60, { sector: 'main' });
+    expect(stars.kOf('w')).toBe(1);
+    expect(g.visible).toBe(true);
+    // (past the hold: the ball alone, written at its true distance, its light's way a unit)
+    const d = real * (WORLD_HOLD + 0.1);
+    stars.update(camAt(0, 0, -10000 + d), 1 / 60, { sector: 'main' });
+    expect(g.visible).toBe(false);
+    expect(A.position.getZ(0)).toBeCloseTo(-d, 3);
+    expect([A.aLight.getX(0), A.aLight.getY(0), A.aLight.getZ(0)].map((v) => Math.round(v * 1e6) / 1e6)).toEqual([0.6, 0, 0.8]);
+    // (and on the sky's sphere again once past the far plane)
+    stars.update(camAt(0, 0, 50000), 1 / 60, { sector: 'main' });
+    expect(Math.hypot(A.position.getX(0), A.position.getY(0), A.position.getZ(0))).toBeCloseTo(24000, 3);
+    stars.dispose();
+    expect(g.visible).toBe(true);
+  });
+
+  it('draws no ball for a place with no body, nor a station, and hides those where it always did', () => {
+    const g = group();
+    const stars = createFarStars(new THREE.Group(), { places: [{ id: 'p', at: [0, 0, -10000], reach: 100, color: '#88aaff', sector: 'main', group: g }], skyFar: 24000 });
+    const A = stars.points.geometry.attributes;
+    expect(A.aR.getX(0)).toBe(0);
+    stars.update(camAt(0, 0, -10000 + realAt({ reach: 100 }) * (WORLD_HOLD - 0.1)), 1 / 60, { sector: 'main' });
+    expect(g.visible).toBe(false);
+    const st = createFarStars(new THREE.Group(), { places: [{ id: 's', at: [SUN.at[0] + 140, 0, SUN.at[2]], reach: 25, color: '#ffffff', sector: 'main', station: true, r: 20, tones: { a: [1, 1, 1], b: [1, 1, 1], share: 0 } }], skyFar: 24000 });
+    expect(st.points.geometry.attributes.aR.getX(0)).toBe(0);
   });
 
   it('hides the other sector: no star, nothing real, its name off', () => {
