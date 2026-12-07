@@ -48,7 +48,9 @@
 // of a world shown a zone at a time: blobs only while its floor is shown, and
 // only for movers inside its area. `keepShadows`: a world too big or too
 // fast for one sun's mask (a city flown over) keeps its own shadow pass, and
-// the bake is the sky's occlusion alone, with the bounce.
+// the bake is the sky's occlusion alone, with the bounce. `sunPass`: the sun
+// baked too and the world's own pass kept over it near the camera
+// (groundwork.js's, the same)
 
 import * as THREE from 'three';
 import { BAKE_TIERS, bakeFloorTexture, heightFromPixels } from './groundingBakeNodes';
@@ -110,7 +112,7 @@ function blankMask() {
   return t;
 }
 
-export function groundWorld({ renderer, scene, floor = [], area = null, sun = null, casters = null, skip = [], movers = [], shade = 0x3a2c22, sunFloor = 0, bounce = {}, height = null, tier = 'mid', matcap = [], lights = null, blobOpacity = 0.75, auto = false, follow = true, clip = false, keepShadows = false } = {}) {
+export function groundWorld({ renderer, scene, floor = [], area = null, sun = null, casters = null, skip = [], movers = [], shade = 0x3a2c22, sunFloor = 0, bounce = {}, height = null, tier = 'mid', matcap = [], lights = null, blobOpacity = 0.75, auto = false, follow = true, clip = false, keepShadows = false, sunPass = false } = {}) {
   const box = floorBox(floor);
   if (!area) {
     // the floor's own extent, at most 240 m a side about its middle
@@ -137,7 +139,7 @@ export function groundWorld({ renderer, scene, floor = [], area = null, sun = nu
   const canBake = typeof renderer.readRenderTargetPixelsAsync === 'function';
   // (every material a node one before the hooks go on, so they change what's drawn)
   twinScene(scene);
-  if (!keepShadows && canBake) {
+  if (!keepShadows && !sunPass && canBake) {
     if (renderer.shadowMap) renderer.shadowMap.enabled = false;
     scene.traverse((o) => {
       if (o.isLight && o.castShadow) o.castShadow = false;
@@ -195,8 +197,10 @@ export function groundWorld({ renderer, scene, floor = [], area = null, sun = nu
   for (const m of staticMats) bounceMat(m);
   const groundMover = (root) => {
     for (const o of meshesUnder([root], new Set())) {
-      o.castShadow = false;
-      o.receiveShadow = false;
+      if (!sunPass) {
+        o.castShadow = false;
+        o.receiveShadow = false;
+      }
       for (const m of materialsOf(o)) {
         bounceMat(m);
         // (a material a static shares would read its own footprint: left lit)

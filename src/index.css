@@ -912,6 +912,11 @@ html:not([data-mode='dark'])[data-theme='bose'] .dark-scope { --accent: #ffffff;
    never drawn on their way through a notch, either way. A tour brings the bar
    back, tour/tour.css, so not then) */
 html:not([data-touring]) .site-nav[data-hidden='true'] { opacity: 0; transition: opacity 0.12s ease, transform 0.2s var(--ease-smooth) 0.12s; }
+/* (across the two views, components/ViewWay.jsx: it fades where it stands, both ways and over one time, never
+   dropping or lifting, so the switch can glide out of it to the map's corner, or into it from there; put away
+   for the map's flight, it's unseen only once it has faded) */
+html[data-way] .site-nav:not([data-hidden='true']) { transform: none; transition: opacity var(--t-base) ease; }
+html[data-way][data-flight] .site-nav:not([data-hidden='true']) { transition: opacity var(--t-base) ease, visibility 0s linear var(--t-base); }
 .site-nav .nav-bar { pointer-events: auto; }
 /* The bar lines up with the content column, clear of the scroll line in the left gutter */
 .nav-shell {
