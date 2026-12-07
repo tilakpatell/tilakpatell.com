@@ -5,9 +5,10 @@
 // storm's puffs, a beacon's lamp, a pulsar's beams, a wormhole's swirl) glow
 // over 1 so the bloom takes them; the rest are lit by the scene's suns.
 //
-// partsOf(kind, tier) → [{ name, geometry, material, additive, billboard, many, tint, prop }]: made once a
-//   kind. prop: the model Meshy made in the built part's place (../meshyProps.js), which the drawer
-//   puts in from mid up when it comes; the shapes here are what's drawn till then, and on low.
+// partsOf(kind, tier) → [{ name, geometry, material, additive, billboard, many, tint, prop, lazy }]: made
+//   once a kind. prop: the model Meshy made in the built part's place (../meshyProps.js), which the
+//   drawer puts in from mid up when it comes (`lazy`: asked for only once the part is first drawn: a
+//   herd's three kinds, of which one is near); the shapes here are what's drawn till then, and on low.
 //   billboard: a soft glow on a quad the drawer turns to the camera; many: drawn many an entry (a field's rocks); tint: the instances' colour (a rock material reads it)
 // softDot() → the round glow's texture; emberBands() → a brown dwarf's bands (each made once, in code)
 // PALETTE colours are the catalogue's (KINDS[kind].color), the four lattice kinds lane 2's own.
@@ -17,6 +18,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { hot } from '../../../lib/three/canvasTexture';
 import { grained, rockMaterial, stone } from '../../../lib/three/rock';
 import { KINDS } from '../../expanse/shared/gen';
+import { creatureMaterial, paint } from '../creatureLook';
 
 // (each part keeps its own normals: a box's faces flat, a mast or a dish round. Worked out again
 // over the merge, every face was lit flat and a mast read as a hexagon)
@@ -149,16 +151,40 @@ const SHAPES = {
   ],
   // (its body is lane 1's nebula volume, the storm's own cloud: here only the lightning inside it)
   storm: () => [{ name: 'sparks', geometry: PLANE(), material: puff('#e8f4ff', 3, 0.9), additive: true, many: 'sparks', billboard: true }],
+  // (a lattice derelict: lane 2's broken hull, drawn here so Meshy's wreck stands in it from mid up, when one's first near)
+  derelict: () => [{ name: 'hull', prop: 'derelict', lazy: true, geometry: new THREE.CylinderGeometry(0.22, 0.32, 1.6, 7, 1).rotateZ(Math.PI / 2), material: lit('derelict', { roughness: 0.55, metalness: 0.6 }) }],
+  // (a herd is one of three kinds, by where it lives (creatures.js): each its own part, the one its
+  // herd is drawn in; built here nose −z, back up, as their models are turned to)
   herd: () => [
     {
-      name: 'bodies',
+      name: 'whales',
       prop: 'creature',
-      geometry: merged([new THREE.SphereGeometry(0.5, 14, 10).scale(0.55, 0.45, 1.6), new THREE.ConeGeometry(0.3, 0.9, 8).rotateX(-Math.PI / 2).translate(0, 0, -1.2)]),
+      lazy: true,
+      geometry: merged([new THREE.SphereGeometry(0.5, 14, 10).scale(0.55, 0.45, 1.6), new THREE.ConeGeometry(0.3, 0.9, 8).rotateX(-Math.PI / 2).translate(0, 0, -1.2)]).rotateY(Math.PI),
       material: lit('herd', { roughness: 0.5, metalness: 0.1, flatShading: false, emissive: KINDS.herd.color, emissiveIntensity: 0.25 }),
       many: 'bodies',
     },
+    {
+      name: 'rays',
+      prop: 'ray',
+      lazy: true,
+      geometry: paint(merged([new THREE.OctahedronGeometry(0.5, 1).scale(1.5, 0.14, 0.9), new THREE.ConeGeometry(0.04, 1.1, 5).rotateX(Math.PI / 2).translate(0, 0, 0.9)]), 'ray'),
+      material: creatureMaterial('ray'),
+      many: 'bodies',
+    },
+    {
+      name: 'grazers',
+      prop: 'grazer',
+      lazy: true,
+      geometry: merged([new THREE.SphereGeometry(0.5, 12, 8).scale(0.9, 0.7, 1.3), new THREE.SphereGeometry(0.22, 8, 6).translate(0, -0.05, -0.68), ...[-1, 1].map((x) => box(0.12, 0.1, 0.9, x * 0.3, 0.32, 0.05))]),
+      material: lit('herd', { color: '#7d7363', roughness: 0.85, metalness: 0.05 }),
+      many: 'bodies',
+    },
   ],
-  swarm: () => [{ name: 'motes', geometry: PLANE(), material: puff(KINDS.swarm.color, 3, 0.9), additive: true, many: 'motes', billboard: true }],
+  swarm: () => [
+    { name: 'motes', geometry: PLANE(), material: puff(KINDS.swarm.color, 3, 0.9), additive: true, many: 'motes', billboard: true },
+    { name: 'skitters', prop: 'skitter', lazy: true, geometry: paint(new THREE.SphereGeometry(0.5, 10, 6).scale(0.6, 0.35, 1), 'skitter'), material: creatureMaterial('skitter'), many: 'skitters' },
+  ],
   pulsar: () => [
     { name: 'star', geometry: new THREE.SphereGeometry(0.25, 16, 12), material: glow(KINDS.pulsar.color, 4) },
     { name: 'halo', geometry: PLANE(), material: puff(KINDS.pulsar.color, 2.5, 0.8), additive: true, billboard: true },
