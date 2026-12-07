@@ -1,6 +1,7 @@
 // The rigged characters downloaded from Sketchfab (CC Attribution), brought
-// to web size with their skeletons whole: the Invincible page's Omni-Man and
-// Thragg, and Avengers HQ's Spider-Man. Each keeps its skin and bones (the
+// to web size with their skeletons whole: Avengers HQ's Spider-Man (the
+// Invincible page's Omni-Man and Thragg are the site's own Meshy models
+// now, scripts/meshy-invincible.mjs). Each keeps its skin and bones (the
 // games pose them), loses what came along with the download (empty lights
 // and cameras, a stray mesh of one point, an invisible helper), and has its
 // textures turned to WebP: the colour at full size, so they stay sharp up
@@ -10,9 +11,8 @@
 //
 //   node scripts/sketchfab-characters.mjs <folder of downloads> [name …]
 //
-// The folder holds each download as <name>.glb (omni-man.glb, thragg.glb,
-// spiderman.glb). Nothing here talks to Sketchfab: the downloads are the
-// site owner's.
+// The folder holds each download as <name>.glb (spiderman.glb). Nothing
+// here talks to Sketchfab: the downloads are the site owner's.
 
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
@@ -28,11 +28,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CREDITS = join(ROOT, 'src', 'data', 'modelCredits.json');
 
 // out: under public/; color, maps: texture sizes; clip: keep the first
-// animation (Omni-Man's idle), else every clip goes; where, as: for the
+// animation (a figure's idle), else every clip goes; where, as: for the
 // credits (the page, and what the model is there)
 export const CHARACTERS = {
-  'omni-man': { out: 'models/invincible/omni-man.glb', color: 2048, maps: 1024, clip: true, where: 'invincible', as: 'Omni-Man' },
-  thragg: { out: 'models/invincible/thragg.glb', color: 2048, maps: 1024, clip: false, where: 'invincible', as: 'Thragg' },
   spiderman: { out: 'models/marvel/spiderman.glb', color: 2048, maps: 1024, clip: false, where: 'avengers', as: 'Spider-Man' },
 };
 

@@ -1,5 +1,5 @@
-// What a device can afford in an HQ game (the compound, its games, Titan and
-// Invincible), and how it steps down. Phones and small GPUs start lower.
+// What a device can afford in an HQ game (the compound, its games and
+// Titan), and how it steps down. Phones and small GPUs start lower.
 // The runtime (src/runtime/quality.js) governs it: the canvas starts at the
 // tier's sharpness (the module's `ratio`) and the governor softens it a
 // pace step a level, while each level puts the game one tier further down
