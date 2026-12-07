@@ -85,7 +85,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
   const thumbs = createThumbs(renderer, food);
   const closeups = showing(createCloseups(food));
   // (what the station's step cooks with, out on its worktop to be clicked: ./bins.js)
-  const bins = createBins(food);
+  const bins = createBins(food, { shadows: detail !== 'low' });
   let props = null;
   dressTiffin(house, { detail, renderer }).then((p) => (gone ? p.dispose() : (props = p)));
   let gone = false;
