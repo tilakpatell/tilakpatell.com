@@ -234,7 +234,7 @@
 }
 .surface-help-btn:hover { border-color: var(--accent); color: var(--accent); }
 .surface-help-k { margin-right: 0.3em; color: rgba(242, 239, 232, 0.6); }
-/* the world's one Menu, its look prompt and its reticle (runtime/hud's; the game's crosshair shape for a blaster, reticleFor.js, drawn at the game's size), in the corner's own glass, at the colour's corners (the kit's --hud-radius and --hud-pill) */
+/* the world's one Menu, its look prompt and its reticle (runtime/hud's; the game's crosshair shape for a blaster, reticleFor.js, drawn at the game's size), in the corner's own glass, at the galaxy's corners (the kit's --hud-radius and --hud-pill) */
 .surface-reticle { --reticle-size: 34px; }
 .surface-menu, .surface-look, .surface-reticle {
   --hud-ink: #f2efe8;

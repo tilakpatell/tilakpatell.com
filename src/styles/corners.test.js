@@ -1,16 +1,23 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-// Corners are the colour’s (decisions/2026-12-07-corners-are-the-colours.md):
+// Corners are the place’s (decisions/2026-12-07-corners-by-character.md):
 // every corner is a role (--r-card, --r-panel, --r-row, --r-btn, --r-chip),
 // a world’s HUD reads the same through the kit (--hud-radius, --hud-pill),
-// and the colour in force sets each, so a square colour squares all of it.
+// and the look in force (a game’s address’s, else the colour’s) sets each,
+// so a square look squares all of it.
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
-// The kit’s sheets and the map’s and the galaxy’s shared ones: no corner of
-// their own over 3 px. A world’s own sheet is not counted here
-// (superpowers/HANDOFF-worlds.md lists what is left in them), nor a ship’s
-// dress (universe/menu/dresses.css), which is the ship’s on purpose.
+function walk(dir) {
+  return readdirSync(new URL(`../${dir}`, import.meta.url), { withFileTypes: true }).flatMap((e) =>
+    e.isDirectory() ? walk(`${dir}/${e.name}`) : e.name.endsWith('.css') ? [`${dir}/${e.name}`] : [],
+  );
+}
+
+// The kit’s sheets, the map’s and the galaxy’s, and each world’s once moved
+// to the roles: no corner of their own over 3 px. A world’s sheet not yet
+// moved is not counted (superpowers/HANDOFF-worlds.md lists them), nor a
+// ship’s dress (universe/menu/dresses.css), which is the ship’s on purpose.
 const SHEETS = [
   'runtime/hud/hud.css',
   'runtime/hud/pause.css',
@@ -38,6 +45,44 @@ const SHEETS = [
   'components/worlds/worldgate.css',
   'components/worlds/loadingVeil.css',
   'components/worlds/installed.css',
+  'components/office/office.css',
+  'components/office/world/world.css',
+  'styles/lazy/office.css',
+  'styles/lazy/deathstar.css',
+  'components/caribbean/tide/tide.css',
+  'components/expanse/flight/flight.css', // planet flight
+  'components/expanse/flight/map.css', // planet flight
+  'components/hogwarts/hud/binder.css',
+  'components/hogwarts/hud/cards.css',
+  'components/hogwarts/hud/map.css',
+  'components/hogwarts/hud/night.css',
+  'components/hogwarts/hud/spellbook.css',
+  'components/hogwarts/hud/term.css',
+  'components/invincible/world/world.css',
+  'components/invincible/thinkmark/thinkmark.css',
+  'components/earth/earth.css',
+  'components/albuquerque/world/world.css',
+  'components/cybertron/game/game.css',
+  'components/cybertron/rollout/rollout.css',
+  'styles/lazy/redbook.css',
+  'styles/lazy/avengers.css',
+  'styles/lazy/cybertron.css',
+  'styles/lazy/albuquerque.css',
+  'styles/lazy/middleearth.css',
+  'components/avengers/world/world.css',
+  'components/avengers/hq/hq.css',
+  'components/avengers/lawn/lawn.css',
+  'components/avengers/repulsor/repulsor.css',
+  'components/avengers/ricochet/ricochet.css',
+  'components/avengers/smash/smash.css',
+  'components/avengers/tesseract/tesseract.css',
+  'components/avengers/thwip/thwip.css',
+  'components/avengers/trickshot/trickshot.css',
+  'components/avengers/widow/widow.css',
+  'components/middleearth/rush/rush.css',
+  'components/middleearth/smokeRings.css',
+  'components/games/games.css',
+  ...walk('components/middleearth/towns'),
 ];
 
 // A corner written as a number: fine at 3 px or less (a hairline’s), and
@@ -60,12 +105,6 @@ function ownCorners(text) {
   return out;
 }
 
-function walk(dir) {
-  return readdirSync(new URL(`../${dir}`, import.meta.url), { withFileTypes: true }).flatMap((e) =>
-    e.isDirectory() ? walk(`${dir}/${e.name}`) : e.name.endsWith('.css') ? [`${dir}/${e.name}`] : [],
-  );
-}
-
 // The worlds that set the kit’s corners themselves, each for a reason the
 // decision names: the hardware tributes square, and Dickansh’s hall its own.
 const OWN_HUD_CORNERS = ['components/dotmatrix/dotmatrix.css', 'components/minecraft/minecraft.css', 'components/dickansh/picturehall.css'];
@@ -83,11 +122,11 @@ describe('corners', () => {
     expect(ownCorners('.a { border-radius: 999px; /* a dot, round by nature */ }')).toHaveLength(0);
   });
 
-  it.each(SHEETS)('%s draws its corners from the colour', (sheet) => {
+  it.each(SHEETS)('%s draws its corners from the roles', (sheet) => {
     expect(ownCorners(read(sheet))).toEqual([]);
   });
 
-  it('the kit’s corners are the colour’s, on :root', () => {
+  it('the kit’s corners are the roles’, on :root', () => {
     const hud = read('runtime/hud/hud.css');
     expect(hud).toMatch(/:root\s*{[^}]*--hud-radius:\s*var\(--r-panel\);[^}]*}/);
     expect(hud).toMatch(/:root\s*{[^}]*--hud-pill:\s*var\(--r-btn\);[^}]*}/);
@@ -96,7 +135,7 @@ describe('corners', () => {
     expect(root).toMatch(/--r-row:\s*calc\(var\(--r-panel\) \* 2 \/ 3\);/);
   });
 
-  it('the Esc menu with no ship on is the colour’s', () => {
+  it('the Esc menu with no ship on is the place’s', () => {
     const pause = read('runtime/hud/pause.css');
     for (const [token, role] of [['--pause-radius', '--r-card'], ['--pause-slot-radius', '--r-panel'], ['--pause-btn-radius', '--r-btn'], ['--pause-tag-radius', '--r-chip']]) {
       expect(pause).toContain(`${token}: var(${role});`);

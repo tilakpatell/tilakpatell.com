@@ -4,7 +4,7 @@
   position: fixed;
   z-index: var(--z-sheet);
   /* a notice, so a corner: the one its pill folds into, beside the guide's ?
-     (decisions/2026-12-07-corners-are-the-colours.md); on a narrow window,
+     (decisions/2026-12-07-corners-by-character.md); on a narrow window,
      the width above the ? */
   right: calc(68px + env(safe-area-inset-right));
   bottom: calc(23px + env(safe-area-inset-bottom));

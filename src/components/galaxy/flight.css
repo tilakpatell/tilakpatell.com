@@ -144,7 +144,7 @@
 .galaxy-keys dt { display: flex; gap: 3px; }
 .galaxy-keys dd { margin: 0; font-size: 0.78rem; }
 .galaxy-keys-more { grid-column: 1 / -1; margin: 0; color: rgb(217 243 255 / 0.85); font-size: 0.78rem; }
-.galaxy-keys-close { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: #bfeaff; }
+.galaxy-keys-close { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--r-btn); color: #bfeaff; }
 .galaxy-keys-close:hover { background: rgb(255 255 255 / 0.1); }
 .galaxy-keys-close:focus-visible { outline: 2px solid #7fd6ff; outline-offset: 2px; }
 /* the Keys chip, over the flight settings' button (in the corner's column: the war's lines are over the top of the map) */

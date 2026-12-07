@@ -232,3 +232,14 @@
   :where(.hud-powers):not(hud-none) { left: auto; top: auto; right: 104px; bottom: calc(var(--sheet-h, 0px) + 162px); flex-direction: row-reverse; }
   :where(.hud-power):not(hud-none) { width: 54px; height: 54px; }
 }
+
+/* The quiet strip's corners are the place's, as every other corner is (decisions/2026-12-07-corners-by-character.md):
+   flight/quiet.css draws the strip, the jump's mark and the way home as pills. Set here while pull request #1753 holds
+   quiet.css; once it lands they move into quiet.css and these go. (:root for the weight over quiet.css's own rules.) */
+@media (pointer: fine) and (min-width: 768px) {
+  :root .fc-quiet:not(.fc-foot) .hud-cluster-row { border-radius: var(--hud-radius); }
+  :root .fc-quiet .fc-jump { border-radius: var(--hud-pill); }
+}
+@media (pointer: coarse), (max-width: 767px) {
+  :root .fc-home-touch { border-radius: var(--hud-pill); }
+}

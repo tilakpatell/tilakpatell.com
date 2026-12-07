@@ -78,7 +78,7 @@
 :where(.hud-objective:empty):not(hud-none), :where(.hud-objective:has(.hud-objective-text:empty)):not(hud-none) { display: none; }
 :where(.hud-objective-glyph):not(hud-none) { color: var(--hud-accent); }
 
-/* the prompt: the colour's control, a pill in a pill colour, the key first */
+/* the prompt: the place's control, a pill only in a pill look, the key first */
 :where(.hud-prompt):not(hud-none) { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.55rem 1rem; border: var(--hud-border); border-radius: var(--hud-pill); background: var(--hud-glass-hi); color: var(--hud-ink); font: 600 0.95rem/1.1 var(--hud-face); box-shadow: var(--hud-shadow); cursor: pointer; touch-action: manipulation; }
 :where(.hud-prompt:disabled):not(hud-none) { cursor: default; color: var(--hud-muted); }
 :where(.hud-prompt-dot):not(hud-none) { color: var(--hud-muted); }
@@ -179,12 +179,12 @@
   --touch-secondary: 52px;
   /* the smallest text a player reads while playing */
   --hud-min: 0.7rem;
-  /* the corners, the colour's (decisions/2026-12-07-corners-are-the-colours.md):
+  /* the corners, the place's (decisions/2026-12-07-corners-by-character.md):
      a block (a chip, the objective, the toast, the menu) is its panel's, a
-     control that is a pill in a pill colour (the prompt) its button's. Every
-     part works its own from these: a sheet (the list, the bubble) four thirds
-     of a block, a row inside one two thirds, so a square colour squares the
-     lot. On :root, so a world that sets them on its own class (a tribute to
+     control (the prompt) its button's, from the look in force (the world's
+     address's, else the colour's). Every part works its own from these: a
+     sheet (the list, the bubble) four thirds of a block, a row inside one
+     two thirds, so a square look squares the lot. On :root, so a world that sets them on its own class (a tribute to
      hardware draws square) is heard by every part under it. Circles stay
      circles: the stick, a touch button, the minimap's disc, a seal. */
   --hud-radius: var(--r-panel);

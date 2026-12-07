@@ -221,7 +221,7 @@
   width: 26px;
   height: 26px;
   border: 1px solid var(--border);
-  border-radius: 50%;
+  border-radius: var(--r-btn);
   color: var(--accent-text);
 }
 .galaxy-play:hover { border-color: var(--accent-text); }
@@ -262,7 +262,7 @@
 /* the galaxy map: a holotable's blue over the stars */
 .holomap {
   position: fixed;
-  z-index: var(--z-cover); /* (a cover: all four safe areas, decisions/2026-12-07-corners-are-the-colours.md) */
+  z-index: var(--z-cover); /* (a cover: all four safe areas, decisions/2026-12-07-corners-by-character.md) */
   inset: 0;
   display: grid;
   place-items: center;
@@ -314,7 +314,7 @@
 .holomap-find-list button:hover, .holomap-find-list button:focus-visible { background: rgb(127 214 255 / 0.12); }
 .holomap-kicker { margin: 0; color: #7fd6ff; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; opacity: 0.85; }
 .holomap-title { margin: 0.15rem 0 0; color: #fff; font-size: 1.35rem; font-weight: 650; }
-.holomap-close { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid rgb(127 214 255 / 0.35); border-radius: 50%; color: #bfeaff; }
+.holomap-close { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid rgb(127 214 255 / 0.35); border-radius: var(--r-btn); color: #bfeaff; }
 .holomap-close:hover { background: rgb(127 214 255 / 0.12); }
 .holomap-close:focus-visible,
 .holomap button:focus-visible { outline: 2px solid #7fd6ff; outline-offset: 2px; }
@@ -658,7 +658,7 @@
   place-items: center;
   width: 1.65rem;
   height: 1.65rem;
-  border-radius: 50%;
+  border-radius: min(4px, var(--r-chip));
   background: var(--accent);
   color: var(--btn-ink);
   font: 700 0.76rem var(--font-mono);

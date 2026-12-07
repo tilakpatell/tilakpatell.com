@@ -10,7 +10,7 @@
   padding: clamp(1rem, 0.6rem + 2vw, 2.5rem);
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--r-card);
   color: var(--text-body);
   background:
     radial-gradient(70% 60% at 50% 0%, color-mix(in srgb, var(--muted) 18%, transparent), transparent 70%),
@@ -22,7 +22,7 @@
    otherwise make the box wider than a phone) */
 @media (max-width: 639px) { .gate { aspect-ratio: auto; min-height: 420px; max-width: 100%; } }
 .gate-card { width: min(100%, 40rem); }
-.gate-icon { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); font-size: 22px; color: var(--saber); }
+.gate-icon { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r-panel); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--border); font-size: 22px; color: var(--saber); }
 .gate-title { margin-top: 1rem; font-size: clamp(1.25rem, 1rem + 1.1vw, 1.75rem); font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; color: var(--text); text-wrap: balance; }
 .gate-lede { margin-top: 0.6rem; max-width: 60ch; font-size: 0.95rem; line-height: 1.6; color: var(--text-body); }
 .gate-how { margin-top: 1rem; font: 600 0.72rem/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
@@ -30,8 +30,8 @@
 .gate-list li + li { margin-top: 0.25rem; }
 .gate-list li::marker { color: var(--saber); font-weight: 600; }
 .gate-addr { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.8rem; font-size: 0.85rem; color: var(--muted); }
-.gate-addr code { padding: 0.15rem 0.4rem; border-radius: 6px; background: var(--surface-2); font: 500 0.8rem/1.4 var(--font-mono); color: var(--text); }
-.gate-copy { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 32px; padding: 0 0.6rem; border-radius: 999px; border: 1px solid var(--border-strong); font: 500 0.75rem/1 var(--font-mono); color: var(--text); }
+.gate-addr code { padding: 0.15rem 0.4rem; border-radius: var(--r-chip); background: var(--surface-2); font: 500 0.8rem/1.4 var(--font-mono); color: var(--text); }
+.gate-copy { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 32px; padding: 0 0.6rem; border-radius: var(--r-btn); border: 1px solid var(--border-strong); font: 500 0.75rem/1 var(--font-mono); color: var(--text); }
 .gate-copy:hover { background: var(--surface-2); }
 .gate-copy:focus-visible, .gate-more summary:focus-visible { outline: 2px solid var(--saber); outline-offset: 2px; }
 .gate-more { margin-top: 0.9rem; font-size: 0.85rem; color: var(--muted); }
@@ -46,7 +46,7 @@
 .gate-note { min-height: 1.4em; margin-top: 0.6rem; font-size: 0.85rem; color: var(--warn); }
 
 /* ─── A game screen: the WebGL canvas with the HUD laid over it ─── */
-.g3 { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: #05060a; outline: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.g3 { position: relative; overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-card); background: #05060a; outline: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 .g3:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
 .g3-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .g3-canvas[data-hidden] { opacity: 0; }
@@ -56,24 +56,24 @@
 .g3-overlay { position: absolute; z-index: 4; inset: 0; display: grid; place-content: center; justify-items: center; padding: 1.25rem; text-align: center; color: #fff; background: radial-gradient(80% 70% at 50% 50%, rgba(4, 6, 12, 0.55), rgba(4, 6, 12, 0.82)); overflow-y: auto; }
 .g3-overlay[data-soft] { background: rgba(4, 6, 12, 0.45); }
 .g3-loading { position: absolute; z-index: 3; inset: 0; display: grid; place-items: center; color: rgba(255, 255, 255, 0.85); font: 500 0.85rem/1.4 var(--font-mono); background: #05060a; }
-.g3-loading-bar { width: min(240px, 60%); height: 3px; margin-top: 0.8rem; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
+.g3-loading-bar { width: min(240px, 60%); height: 3px; margin-top: 0.8rem; overflow: hidden; border-radius: var(--r-btn); background: rgba(255, 255, 255, 0.12); }
 .g3-loading-bar::after { content: ''; display: block; width: 40%; height: 100%; border-radius: inherit; background: var(--saber); animation: g3-load 1s ease-in-out infinite; }
 @keyframes g3-load { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
-.g3-seg { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem; padding: 0.25rem; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 999px; background: rgba(5, 6, 11, 0.5); }
-.g3-seg button { display: grid; min-height: 40px; min-width: 5.5rem; padding: 0.3rem 0.9rem; border-radius: 999px; color: rgba(255, 255, 255, 0.82); font: 600 0.8rem/1.1 var(--font-mono); }
+.g3-seg { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem; padding: 0.25rem; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: var(--r-btn); background: rgba(5, 6, 11, 0.5); }
+.g3-seg button { display: grid; min-height: 40px; min-width: 5.5rem; padding: 0.3rem 0.9rem; border-radius: var(--r-btn); color: rgba(255, 255, 255, 0.82); font: 600 0.8rem/1.1 var(--font-mono); }
 .g3-seg button[aria-pressed='true'] { background: var(--g3-pick, #ffd28c); color: #12100a; }
 .g3-seg button:disabled { opacity: 0.38; cursor: not-allowed; }
 .g3-seg button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .g3-seg small { font-size: 0.65rem; opacity: 0.75; }
 .g3-touch { position: absolute; z-index: 3; bottom: 12px; display: flex; gap: 10px; }
-.g3-touch-btn { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.4); background: rgba(10, 12, 20, 0.5); color: #fff; font: 700 0.7rem/1.1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; touch-action: none; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.g3-touch-btn { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 999px; /* a touch button, round by nature */ border: 1px solid rgba(255, 255, 255, 0.4); background: rgba(10, 12, 20, 0.5); color: #fff; font: 700 0.7rem/1.1 var(--font-mono); text-transform: uppercase; letter-spacing: 0.04em; touch-action: none; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
 .g3-touch-btn[aria-pressed='true'], .g3-touch-btn[data-on] { border-color: var(--g3-pick, #ffd28c); color: var(--g3-pick, #ffd28c); }
 .g3-touch-btn:disabled { opacity: 0.4; }
 .g3-tools { position: absolute; z-index: 5; top: 10px; right: 10px; display: flex; gap: 6px; }
-.g3-tool { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(6, 8, 14, 0.55); color: #fff; font-size: 18px; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+.g3-tool { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-btn); border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(6, 8, 14, 0.55); color: #fff; font-size: 18px; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
 .g3-tool:hover { background: rgba(255, 255, 255, 0.12); }
 .g3-tool:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-.g3-meter { position: relative; height: 8px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, 0.16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
+.g3-meter { position: relative; height: 8px; overflow: hidden; border-radius: var(--r-btn); background: rgba(255, 255, 255, 0.16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12); }
 .g3-meter > i { position: absolute; inset: 0 auto 0 0; width: 100%; border-radius: inherit; background: var(--meter, #4fd8ff); transform-origin: left; transition: transform 0.12s linear; }
 .g3-callout { position: absolute; left: 50%; top: 28%; translate: -50% 0; font: 800 clamp(1.1rem, 0.8rem + 2vw, 2.2rem)/1 var(--font-sans); letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35), 0 0 24px var(--callout, rgba(255, 210, 140, 0.8)); animation: g3-callout 1.3s var(--ease-smooth) forwards; }
 /* a phone: a long callout wraps, balanced, inside the screen; a short one
@@ -86,5 +86,5 @@
 @keyframes g3-flash { from { opacity: 1; } to { opacity: 0; } }
 .g3-below { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 0.9rem; margin-top: 1rem; }
 .g3-keys { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; font-size: 0.8rem; color: var(--muted); }
-.g3-keys kbd { display: inline-block; min-width: 1.6em; margin-right: 0.15rem; padding: 0.05rem 0.35rem; border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 5px; font: 600 0.72rem/1.4 var(--font-mono); text-align: center; color: var(--text); background: var(--surface); }
+.g3-keys kbd { display: inline-block; min-width: 1.6em; margin-right: 0.15rem; padding: 0.05rem 0.35rem; border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: min(5px, var(--r-chip)); font: 600 0.72rem/1.4 var(--font-mono); text-align: center; color: var(--text); background: var(--surface); }
 @media (prefers-reduced-motion: reduce) { .g3-callout { animation-duration: 1.6s; } .g3-loading-bar::after { animation: none; width: 100%; } .g3-flash[data-on] { animation: none; } }

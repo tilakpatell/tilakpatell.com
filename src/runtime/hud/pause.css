@@ -2,9 +2,9 @@
    shut, and, open, the tabs over one panel (its head, the tab's body, its
    foot) on a scrim over the world. Every look is a token, so a world's dress
    ([data-dress], its own sheet) changes the material and never the layout.
-   Undressed (on foot, or with no ship) its corners are the colour's: the
-   panel a card's, a slot a panel's, the chip and the buttons the colour's
-   buttons, a tag its tags (decisions/2026-12-07-corners-are-the-colours.md);
+   Undressed (on foot, or with no ship) its corners are the place's: the
+   panel a card's, a slot a panel's, the chip and the buttons the look's
+   buttons, a tag its tags (decisions/2026-12-07-corners-by-character.md);
    a dress sets all four as its own.
    No blur behind it: the world under it may still be drawn every frame. */
 

@@ -104,7 +104,7 @@
 .cockpit-chip:hover { border-color: rgb(255 255 255 / 0.45); color: #fff; }
 .cockpit-chip[aria-checked='true'] { border-color: #f4f1ea; background: #f4f1ea; color: #0b0c10; }
 .cockpit-chip:disabled { cursor: default; }
-.cockpit-chip kbd { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: rgb(255 255 255 / 0.12); font-family: var(--font-mono); font-size: 0.66rem; }
+.cockpit-chip kbd { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: min(4px, var(--r-chip)); background: rgb(255 255 255 / 0.12); font-family: var(--font-mono); font-size: 0.66rem; }
 .cockpit-chip[aria-checked='true'] kbd { background: rgb(0 0 0 / 0.12); }
 
 .cockpit-go {

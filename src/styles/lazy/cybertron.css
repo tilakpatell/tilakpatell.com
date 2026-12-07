@@ -20,7 +20,7 @@ html[data-mode='dark'] .cy-hero-copy { background: color-mix(in srgb, var(--bg) 
 .cy-member { position: relative; display: flex; flex-direction: column; padding: 1.25rem; border-top: 4px solid var(--bot); }
 .cy-member-mark { display: block; width: 44px; height: 44px; color: var(--bot); }
 .cy-member-mark svg { width: 100%; height: 100%; }
-.cy-visor { display: block; width: 100%; height: 54px; border-radius: 6px; background: linear-gradient(#0b1730, #0f2244); box-shadow: inset 0 0 0 1px rgba(127, 232, 255, 0.3); }
+.cy-visor { display: block; width: 100%; height: 54px; border-radius: var(--r-panel); background: linear-gradient(#0b1730, #0f2244); box-shadow: inset 0 0 0 1px rgba(127, 232, 255, 0.3); }
 @media (prefers-reduced-motion: reduce) { .tf-insignia .tf-slat { animation: none !important; } }
 
 /* Cybertron: the planet, and the transforming bot */
@@ -108,7 +108,7 @@ html[data-mode='dark'] .cy-hero-copy { background: color-mix(in srgb, var(--bg) 
 .gbr-hud { position: absolute; left: 0.75rem; top: 0.75rem; right: 0.75rem; display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; align-items: center; font-family: var(--font-mono); font-size: 0.78rem; color: #f3e9ff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); pointer-events: none; }
 .gbr-hud b { color: #8dffcf; font-weight: 700; }
 .gbr-strikes { display: inline-flex; gap: 0.3rem; }
-.gbr-strikes i { width: 10px; height: 10px; border-radius: 999px; border: 1.5px solid rgba(255, 255, 255, 0.7); }
+.gbr-strikes i { width: 10px; height: 10px; border-radius: 999px; /* a strike pip, round by nature */ border: 1.5px solid rgba(255, 255, 255, 0.7); }
 .gbr-strikes i[data-on] { background: #ff4d6d; border-color: #ff4d6d; box-shadow: 0 0 8px #ff4d6d; }
 .gbr-card { position: absolute; left: 50%; top: 50%; width: min(92%, 380px); max-height: calc(100% - 2 * max(var(--hud-under, 4.5rem), var(--guide-clear, 5.5rem))); overflow-y: auto; translate: -50% -50%; padding: 1rem 1.15rem 1.1rem; border-radius: calc(var(--r-card) * 0.8); background: rgba(12, 10, 26, 0.84); border: 1px solid rgba(141, 255, 207, 0.35); color: #f4f1ff; text-align: center; backdrop-filter: blur(4px); }
 .gbr-card-title { font-weight: 700; font-size: 1.05rem; }
@@ -129,7 +129,7 @@ html[data-mode='dark'] .cy-hero-copy { background: color-mix(in srgb, var(--bg) 
 .iacon-bar { display: flex; justify-content: space-between; gap: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border); }
 .iacon-body { padding-top: 1.25rem; }
 .iacon-glyphs { min-height: 1.3em; font-family: 'Cybertron Script', var(--font-mono); font-size: clamp(1.9rem, 1.2rem + 2.6vw, 3rem); line-height: 1.25; letter-spacing: 0.04em; color: var(--accent-text); overflow-wrap: anywhere; }
-.iacon-decrypt { height: 6px; margin-top: 1rem; overflow: hidden; border-radius: 999px; background: color-mix(in srgb, var(--text) 10%, transparent); }
+.iacon-decrypt { height: 6px; margin-top: 1rem; overflow: hidden; border-radius: var(--r-btn); background: color-mix(in srgb, var(--text) 10%, transparent); }
 .iacon-decrypt span { display: block; height: 100%; background: var(--iacon-rival); transform-origin: left; transition: transform 0.1s linear; }
 .iacon-options { display: grid; gap: 0.6rem; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .iacon-option { min-height: 2.9rem; padding: 0.55rem 0.8rem; border: 1px solid var(--border-strong); border-radius: var(--r-btn, 10px); background: var(--surface); color: var(--text); font-size: 0.9rem; font-weight: 600; text-align: left; line-height: 1.25; transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease; }
@@ -141,14 +141,14 @@ html[data-mode='dark'] .cy-hero-copy { background: color-mix(in srgb, var(--bg) 
 @keyframes iacon-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .iacon-result { min-height: 3.5rem; margin-top: 1rem; }
 .iacon-found { display: flex; gap: 0.85rem; align-items: flex-start; }
-.iacon-found-icon { flex: none; width: 40px; height: 40px; padding: 7px; border-radius: 10px; color: var(--iacon-ok); background: color-mix(in srgb, var(--iacon-ok) 14%, transparent); }
+.iacon-found-icon { flex: none; width: 40px; height: 40px; padding: 7px; border-radius: var(--r-panel); color: var(--iacon-ok); background: color-mix(in srgb, var(--iacon-ok) 14%, transparent); }
 .iacon-keybar { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--border); }
 .iacon-key { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 0.4rem; margin-top: 0.85rem; }
-.iacon-key li { display: grid; place-items: center; gap: 0.1rem; padding: 0.35rem 0.2rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+.iacon-key li { display: grid; place-items: center; gap: 0.1rem; padding: 0.35rem 0.2rem; border: 1px solid var(--border); border-radius: var(--r-row); background: var(--surface-2); }
 .iacon-key-glyph { font-family: 'Cybertron Script', var(--font-mono); font-size: 1.35rem; line-height: 1; color: var(--accent-text); }
 .iacon-key-letter { font-family: var(--font-mono); font-size: 0.72rem; color: var(--muted); }
 .iacon-relics { display: grid; gap: 0.5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); }
-.iacon-relic { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.7rem; border: 1px dashed var(--border-strong); border-radius: 10px; color: var(--muted); font-size: 0.85rem; line-height: 1.25; }
+.iacon-relic { display: flex; align-items: center; gap: 0.6rem; padding: 0.6rem 0.7rem; border: 1px dashed var(--border-strong); border-radius: var(--r-panel); color: var(--muted); font-size: 0.85rem; line-height: 1.25; }
 .iacon-relic[data-have] { border-style: solid; border-color: color-mix(in srgb, var(--iacon-ok) 55%, var(--border)); color: var(--text); background: color-mix(in srgb, var(--iacon-ok) 8%, var(--surface)); }
 .iacon-relic-icon { flex: none; width: 26px; height: 26px; }
 .iacon-relic[data-have] .iacon-relic-icon { color: var(--iacon-ok); }
@@ -160,7 +160,7 @@ html[data-mode='dark'] .cy-hero-copy { background: color-mix(in srgb, var(--bg) 
 .cy-planet-cap { position: absolute; left: 4%; bottom: 5%; max-width: 72%; padding: 0.3rem 0.65rem; border-radius: var(--r-chip); background: rgba(4, 6, 12, 0.8); /* glass over the globe, whatever the theme: the planet's sky is always dark */ border: 1px solid rgba(255, 255, 255, 0.16); color: #eef3f8; font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.35; }
 .cy-war { padding: clamp(1.1rem, 0.9rem + 1vw, 1.75rem); }
 .cy-war-meter { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; height: 8px; }
-.cy-war-meter i { border-radius: 999px; background: color-mix(in srgb, var(--text) 12%, transparent); transition: background var(--t-slow) var(--ease-smooth); }
+.cy-war-meter i { border-radius: var(--r-btn); background: color-mix(in srgb, var(--text) 12%, transparent); transition: background var(--t-slow) var(--ease-smooth); }
 .cy-war-meter i[data-state='done'] { background: var(--accent); }
 .cy-war-meter i[data-state='next'] { background: color-mix(in srgb, var(--accent) 40%, transparent); }
 .cy-war-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 232px), 1fr)); gap: 0.6rem; margin-top: 1.25rem; }
@@ -168,7 +168,7 @@ html[data-mode='dark'] .cy-hero-copy { background: color-mix(in srgb, var(--bg) 
 .cy-war-item[data-state='done'] { border-color: color-mix(in srgb, var(--accent) 50%, var(--border)); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); }
 .cy-war-item[data-state='next'] { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
 .cy-war-item[data-state='locked'] { border-style: dashed; }
-.cy-war-mark { grid-row: span 3; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 1px solid var(--border-strong); border-radius: 999px; font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--muted); }
+.cy-war-mark { grid-row: span 3; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; border: 1px solid var(--border-strong); border-radius: 999px; /* a numbered disc, round by nature */ font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--muted); }
 .cy-war-item[data-state='done'] .cy-war-mark { border-color: var(--btn-bg); background: var(--btn-bg); color: var(--btn-ink); }
 .cy-war-item[data-state='next'] .cy-war-mark { border-color: var(--accent); color: var(--text); }
 .cy-war-title { font-weight: 600; line-height: 1.3; color: var(--text); }

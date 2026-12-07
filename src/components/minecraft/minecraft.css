@@ -169,7 +169,7 @@
 }
 /* Esc beside a way out: the house HUD cap (src/index.css) in the game's
    own face, square, with a 2 px edge, through its variables */
-/* (square as the block game is, whatever the colour: its kit parts too, decisions/2026-12-07-corners-are-the-colours.md) */
+/* (square as the block game is, whatever the colour: its kit parts too, decisions/2026-12-07-corners-by-character.md) */
 .mc { --hud-key-face: var(--mc-font); --hud-key-weight: 400; --hud-key-border: 2px; --hud-key-radius: 0; --hud-radius: 0; --hud-pill: 0; }
 .mc .hud-exit .hud-cap { margin-left: 0.4em; text-shadow: none; }
 .mc-btn-half {

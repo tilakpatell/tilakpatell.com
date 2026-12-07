@@ -120,7 +120,7 @@
    the thumb rests, the rest round it, each as wide as its word needs (no
    label under 0.7 rem) */
 .cyw-buttons { display: grid; grid-template-areas: 'tr us ju' '. bo fi'; align-items: end; justify-items: end; gap: 8px; }
-.cyw-buttons .hud-touch-btn { width: auto; min-width: var(--touch-secondary); height: var(--touch-secondary); padding: 0 12px; border-radius: 14px; border: 1px solid var(--hud-line); background: rgba(5, 9, 18, 0.78); color: #e9f1ff; font: 700 0.7rem/1 var(--hud-face); letter-spacing: 0.04em; white-space: nowrap; }
+.cyw-buttons .hud-touch-btn { width: auto; min-width: var(--touch-secondary); height: var(--touch-secondary); padding: 0 12px; border-radius: 14px; /* a touch button, a thumb's */ border: 1px solid var(--hud-line); background: rgba(5, 9, 18, 0.78); color: #e9f1ff; font: 700 0.7rem/1 var(--hud-face); letter-spacing: 0.04em; white-space: nowrap; }
 .cyw-buttons .hud-touch-btn:active { border-color: var(--cyw-edge); background: rgba(63, 210, 255, 0.3); color: #fff; }
 .cyw-buttons .cyw-fire { grid-area: fi; min-width: var(--touch-action); height: var(--touch-action); border-color: rgba(255, 90, 74, 0.6); font-size: 0.78rem; }
 .cyw-transform { grid-area: tr; }

@@ -96,7 +96,7 @@
   min-height: 40px;
   padding: 0 0.95rem 0 0.8rem;
   border: 1px solid var(--border);
-  border-radius: var(--r-btn); /* (a square colour squares it, as its other pills: styles/dialogs.css) */
+  border-radius: var(--r-btn); /* (a square look squares it, as its other pills: styles/dialogs.css) */
   /* the colour’s own dark glass, the universe panel’s beside it, so the
      corner and the panel are one glass in every colour (styles/dialogs.css);
      no blur behind it: over the universe map, redrawn every frame, a blur is

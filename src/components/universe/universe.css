@@ -996,7 +996,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
   padding: 0.65rem 0.95rem 0.7rem 0.65rem;
   border: 1px solid color-mix(in srgb, var(--who) 35%, transparent);
   border-left: 3px solid var(--who);
-  border-radius: var(--r-card); /* (the colour's corners, as the panel's) */
+  border-radius: var(--r-card); /* (the place's corners, as the panel's) */
   background: var(--hud-sheet-bg);
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
 }
@@ -1140,7 +1140,7 @@ body:has(.universe-panel) .guide-btn { display: none; }
   top: 3px;
   width: 13px;
   height: 13px;
-  border-radius: max(0px, calc(var(--r-btn) - 3px)); /* (the track's, 3px in: round in a pill colour, square in a square one) */
+  border-radius: max(0px, calc(var(--r-btn) - 3px)); /* (the track's, 3px in: round in a pill look, square in a square one) */
   background: var(--muted);
   transition: translate 0.15s, background-color 0.15s;
 }
