@@ -18,7 +18,8 @@
 //   clip played), stop(), frame(dt, wall, pace) → { own, scene, bloom,
 //   island }, shake(camera), drag(dx, dy), zoom(k), click(e, el), hover(e,
 //   el), grab(e, el) → bool, carry(e, el, last) (a drag from the Tiffin
-//   Room's worktop onto its pan), go(spot), fire(what), quad(w, h), island(scene), islandFrame(dt, t),
+//   Room's worktop onto its pan), go(spot), fire(what), quad(w, h), hole(on) (the video wall a hole the
+//   page's player shows through, or its own picture), island(scene), islandFrame(dt, t),
 //   walk(on, at) → Promise<bool> (at: { x, z, yaw }, inside the gate if
 //   none), walking, walker (its stick, jump, first and state), music({ id,
 //   synth, time, playing }) (where the music is: the page says, from
@@ -393,6 +394,12 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     fire(what) {
       venue?.fire(what, partyT);
       isle?.fire?.(what);
+    },
+    // the video wall a hole while the page's player is laid under it, its own picture else
+    hole(on) {
+      if (!venue) return;
+      const { mesh, shown, hole } = venue.screen;
+      mesh.material = on ? hole : shown;
     },
     // the video wall’s four corners on the page, or null when it’s out of sight
     quad(cw, ch) {

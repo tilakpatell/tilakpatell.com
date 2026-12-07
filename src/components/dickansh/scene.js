@@ -594,11 +594,12 @@ export async function create(canvas, ctx) {
       idle += dt;
       const party = stage.frame(dt, wall, pace);
       if (party.island) arriveInUniverse();
-      if (partyScreen) {
-        const q = party.own ? stage.quad(el.clientWidth, el.clientHeight) : null;
-        if (q || seenWall) partyScreen(q);
-        seenWall = Boolean(q);
-      }
+      // (the page's player is under the canvas: where it's laid, the wall is a hole it shows
+      // through, so whoever stands in front of the wall is in front of the video)
+      const q = partyScreen && party.own ? stage.quad(el.clientWidth, el.clientHeight) : null;
+      stage.hole(Boolean(q));
+      if (partyScreen && (q || seenWall)) partyScreen(q);
+      seenWall = Boolean(q);
       if (party.own) {
         pass.scene = party.scene;
         bloom.strength = party.bloom;

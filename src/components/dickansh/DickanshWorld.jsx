@@ -360,7 +360,7 @@ export default function DickanshWorld({ museum, photos = [] }) {
           Lighting the lamps…
         </div>
       )}
-      {live && <HeroEntry ref={hero} view={view} mode={mode} cue={cue} walking={partyWalk} exhibits={exhibits} onEarn={mark} onMenu={(t) => setMenu(t ?? MENU_TABS[0].id)} menu={Boolean(menu)} />}
+      {live && <HeroEntry ref={hero} view={view} mode={mode} cue={cue} walking={partyWalk} exhibits={exhibits} onEarn={mark} onMenu={(t) => setMenu(t ?? MENU_TABS[0].id)} menu={Boolean(menu)} under={under} />}
       {/* (at the party only its toast: what's earned there is said as it's earned) */}
       {live && partying && (
         <Hud className="dk-hud dk-hud-party" touch={touch}>
