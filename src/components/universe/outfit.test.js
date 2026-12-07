@@ -4,6 +4,7 @@ import { CREWS } from './crews';
 import { STOCK_BUILD, rollBuild, statsOfBuild, statsOfTune } from './shipyard/build';
 import {
   FASTEST,
+  bestOf,
   PARTS,
   PARTS_SLOTS,
   PLANT,
@@ -169,6 +170,19 @@ describe('what a loadout does', () => {
     expect(fast.find((r) => r.id === 'speed').change).toBe(55);
     expect(fast.find((r) => r.id === 'speed').bar).toBe(1); // (the fastest there is)
     expect(fast.find((r) => r.id === 'agility').change).toBeLessThan(0);
+  });
+
+  // the best of each bar is every fit's (90,000 of them), worked out when the
+  // shipyard first asks, not as this module is imported: the front door and
+  // the portfolio import it for the achievements and never draw a bar
+  // (docs/research/2026-12-07-rust-for-speed.md); the numbers are as they were
+  it('takes each bar’s best from every fit, once, the same to the bit', () => {
+    const best = bestOf();
+    expect(bestOf()).toBe(best);
+    expect(best).toEqual({ speed: 1.55, accel: 1.7, agility: 1.3588516746411483, firepower: 1.5, shields: 1.6666666666666667, recharge: 5, ordnance: 1.3541666666666667 });
+    const bars = (kind, l) => readout(kind, l).map((r) => [r.id, r.bar]);
+    expect(bars('xwing', STOCK_LOADOUT)).toEqual([['speed', 0.6451612903225806], ['accel', 0.5882352941176471], ['agility', 0.7359154929577465], ['firepower', 0.6666666666666666], ['shields', 0.6], ['recharge', 0.2], ['ordnance', 0.7384615384615384]]);
+    expect(bars('falcon', { ...STOCK_LOADOUT, booster: 'portal', ordnance: 'missiles' })).toEqual([['speed', 1], ['accel', 0.7647058823529412], ['agility', 0.5585072937625754], ['firepower', 0.6666666666666666], ['shields', 0.6], ['recharge', 0.2], ['ordnance', 1]]);
   });
 });
 
