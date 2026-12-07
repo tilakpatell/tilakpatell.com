@@ -2,22 +2,22 @@ import { useRef } from 'react';
 import { RiCheckLine, RiCloseLine, RiKnifeLine, RiLoopRightLine, RiStarFill, RiStarLine } from 'react-icons/ri';
 import { TOPPINGS } from '../menu';
 import { INGREDIENTS } from '../stations/stove';
-import { gauge, onShelf, pictured, stepWord, tier } from '../cues';
+import { onShelf, pictured, stepWord, tier } from '../cues';
 import { onWorktop } from '../tools';
 import { hasFoodIcon } from './foodart';
 import FoodIcon from './foodicons';
 import { BaseIcon, FoldIcon } from './icons';
 
 // A station as Papa's games run one: no sentences. Along the foot, the
-// dish's steps in a word each (done, now, to come) and the one control the
-// step wants: a big Hold, the pad to circle, a choice to tap, or the
+// step to do now in a word, and the one control it wants: a big Hold, the pad to circle, a choice to tap, or the
 // button that ends it, or the board to cut on. What's cooked with (the
 // stove's ingredients, the tawa's toppings) isn't here but out on the
 // worktop in 3D, dragged there or taken by its number (../bins.js, ../cues.js onShelf), and so is
 // every pour, count and choice (../worktop.js, ../tools.js): here only the
-// word to drag it and its key. Beside the work, a tall gauge drawn as what it
-// measures (a level filling, a browning from pale to burnt, a time running
-// on) with the band to stop in and its star, lit when you're in it. A step
+// word to drag it and its key. The gauge of what's at the work (a level
+// filling, a browning from pale to burnt, a time running on) stands on the
+// station itself (../stationmeter.js), not here. The final cook says only
+// how it's going: cooking (go and make something else), ready, burning. A step
 // with a skill to it says how you're doing it: the pad's ring steady or not,
 // the moment's button lit while it's time, each piece in the oil its own
 // browning to take, the beat to pull on. When
@@ -37,27 +37,6 @@ const SHORT = {
   tumbler: 'Tumbler',
 };
 const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
-
-function Gauge({ g, label }) {
-  return (
-    <div className="tf-gauge" data-kind={g.kind} data-in={g.inBand || undefined} role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(g.value * 100)}>
-      <span className="tf-gauge-track">
-        {g.target && (
-          <span
-            className="tf-gauge-band"
-            style={{
-              bottom: `${g.target[0] * 100}%`,
-              height: `${(g.target[1] - g.target[0]) * 100}%`,
-            }}
-          >
-            <RiStarFill aria-hidden="true" />
-          </span>
-        )}
-        <span className="tf-gauge-fill" style={{ height: `${g.value * 100}%` }} />
-      </span>
-    </div>
-  );
-}
 
 // how fast you're going against an even pace: its word, or none while you're not turning
 const paceOf = (p) => (!p || p.rate < 0.05 ? null : p.rate > p.band[1] ? 'fast' : p.rate < p.band[0] ? 'slow' : 'in');
@@ -301,14 +280,32 @@ function CutBar({ c, act }) {
 }
 
 // over the work: the gauge while a step wants one, the stamp when the dish is done
+// (over the work: the stamp, once it's done; its gauge is on the station, ../stationmeter.js)
 export function Over({ st }) {
-  if (st.result) return <Stamp st={st} />;
-  const g = gauge(st.controls, st.step);
-  return g ? <Gauge g={g} label={stepWord(st.step)} /> : null;
+  return st.result ? <Stamp st={st} /> : null;
+}
+
+// the final cook: on its own now, to be left and come back to
+function Cooking({ c }) {
+  const state = c.burning ? 'burning' : c.ready ? 'ready' : 'cooking';
+  const word = { cooking: 'Cooking: go and make something else', ready: 'Ready: take it off', burning: 'Burning! Take it off' }[state];
+  return (
+    <p className="tf-cooking" data-state={state} role="status">
+      {word}
+    </p>
+  );
 }
 
 // what's on the worktop to drag: what to do in a word, its key, and for a count a dot for each asked for
 function Drag({ c }) {
+  if (c.finish)
+    return (
+      <div className="tf-count tf-drag">
+        <p className="tf-btn tf-big" role="note">
+          Drag it onto the tray <kbd>Enter</kbd>
+        </p>
+      </div>
+    );
   const hold = c.type === 'hold';
   const n = c.options?.length ?? 0;
   return (
@@ -328,22 +325,18 @@ function Drag({ c }) {
   );
 }
 
-// the panel at the foot: the steps, and the step's control
+// the panel at the foot: only the step to do now, and its control
 export default function Station({ st, act }) {
   if (st.result) return null;
   const c = st.controls;
   const at = st.steps.indexOf(st.step);
   return (
     <div className="tf-card tf-station" aria-label={`${st.dish} at ${st.name}`}>
-      <ol className="tf-track" aria-label="Steps">
-        {st.steps.map((s, i) => (
-          <li key={s} data-on={i === at || undefined} data-done={i < at || st.step === 'done' || undefined}>
-            {i < at ? <RiCheckLine aria-hidden="true" /> : <b>{i + 1}</b>}
-            {stepWord(s)}
-          </li>
-        ))}
-      </ol>
+      <p className="tf-now" aria-label={`Step ${at + 1} of ${st.steps.length}: ${stepWord(st.step)}`}>
+        {stepWord(st.step)}
+      </p>
       {st.note && <p className="tf-tag">{st.note}</p>}
+      {c.finish && <Cooking c={c} />}
       {st.step === 'add' && st.recipe.length > 0 && <Recipe ids={st.recipe} picked={c.picked} />}
       <div className="tf-act">
         {onWorktop(c) && <Drag c={c} />}

@@ -15,15 +15,23 @@ function holdTo(st, v) {
 const circle = (st, turns) => {
   for (let i = 0; i < Math.ceil(turns * 20) + 1; i++) st.act('circle', Math.PI / 10);
 };
-// (and the moment while it browns, at `moment` on the meter: its window's middle, or never)
-function waitTo(st, v, moment = 'mid') {
+// the moment (oil the edge, turn it) at `when` on its meter: its window's middle, or never
+function momentAt(st, when = 'mid') {
   const at = st.step;
-  while (st.step === at && st.controls().value < v) {
+  while (st.step === at) {
     const m = st.controls().moment;
-    const when = moment === 'mid' ? m && (m.window[0] + m.window[1]) / 2 : moment;
-    if (m && !m.done && when != null && st.controls().value >= when) st.act('tap', m.id);
+    const w = when === 'mid' ? (m.window[0] + m.window[1]) / 2 : when;
+    if (w != null && st.controls().value >= w) {
+      st.act('tap', m.id);
+      break;
+    }
     st.tick(DT);
   }
+}
+// the final cook, on its own: taken off at `v` on its meter
+function cookTo(st, v) {
+  const at = st.step;
+  while (st.step === at && st.controls().value < v) st.tick(DT);
   if (st.step === at) st.act('next');
 }
 // circling at `rate` turns a second, the frames ticking by
@@ -37,11 +45,11 @@ function circleAt(st, rate, secs) {
 const tapAll = (st, ids) => ids.forEach((id) => st.act('tap', id));
 
 describe('the tawa', () => {
-  it('pours, spreads, cooks, tops and folds a dosa, in that order', () => {
-    expect(make('plain_dosa').steps).toEqual(['pour', 'spread', 'cook', 'toppings', 'fold']);
-    expect(make('ghee_karam_dosa').steps).toEqual(['pour', 'spread', 'cook', 'toppings', 'fold']);
-    // an uttapam's toppings go on the wet batter, and it isn't folded
-    expect(make('onion_uttapam').steps).toEqual(['pour', 'spread', 'toppings', 'cook']);
+  it('pours, spreads, oils, tops and folds a dosa, then it crisps on its own', () => {
+    expect(make('plain_dosa').steps).toEqual(['pour', 'spread', 'oil', 'toppings', 'fold', 'cook']);
+    expect(make('ghee_karam_dosa').steps).toEqual(['pour', 'spread', 'oil', 'toppings', 'fold', 'cook']);
+    // an uttapam's toppings go on the wet batter, it's turned, and it isn't folded
+    expect(make('onion_uttapam').steps).toEqual(['pour', 'spread', 'toppings', 'flip', 'cook']);
   });
 
   it('scores a careful masala dosa 90 or more, step by step', () => {
@@ -51,9 +59,9 @@ describe('the tawa', () => {
     expect(st.step).toBe('spread');
     expect(st.controls().type).toBe('circle');
     circle(st, 3);
-    expect(st.step).toBe('cook');
-    expect(st.controls()).toMatchObject({ type: 'wait', target: [0.5, 0.7] });
-    waitTo(st, 0.6);
+    expect(st.step).toBe('oil');
+    expect(st.controls()).toMatchObject({ type: 'wait', moment: { id: 'oil', done: false } });
+    momentAt(st);
     expect(st.step).toBe('toppings');
     expect(st.controls().type).toBe('tap');
     tapAll(st, ['masala', 'ghee']);
@@ -61,24 +69,28 @@ describe('the tawa', () => {
     st.act('next');
     expect(st.controls()).toMatchObject({ type: 'choose' });
     st.act('tap', 'half');
+    expect(st.step).toBe('cook');
+    expect(st.controls()).toMatchObject({ type: 'wait', finish: true, next: 'To the tray' });
+    cookTo(st, 0.6);
     expect(st.done).toBe(true);
     const s = st.score();
     expect(s.total).toBeGreaterThanOrEqual(90);
     expect(s.notes).toEqual(['Perfect']);
   });
 
-  it('scores an overpoured, burnt, wrongly topped and folded dosa 50 or less', () => {
+  it('scores an overpoured, unoiled, wrongly topped and folded, burnt dosa 50 or less', () => {
     const st = make('podi_dosa');
     holdTo(st, 1);
     circle(st, 3);
-    waitTo(st, 1, null);
+    momentAt(st, null);
     tapAll(st, ['cheese', 'karam']);
     st.act('next');
     st.act('tap', 'roll');
+    cookTo(st, 1);
     const s = st.score();
     expect(st.done).toBe(true);
     expect(s.total).toBeLessThanOrEqual(50);
-    expect(s.notes).toEqual(expect.arrayContaining(['Too much batter', 'Burnt', 'Wrong topping', 'Wrong fold']));
+    expect(s.notes).toEqual(expect.arrayContaining(['Too much batter', 'Edge not oiled', 'Burnt', 'Wrong topping', 'Wrong fold']));
   });
 
   it('spreads evenly at a steady pace; too fast tears it, too slow leaves it thick', () => {
@@ -86,7 +98,7 @@ describe('the tawa', () => {
       const st = make('plain_dosa');
       holdTo(st, 0.72);
       circleAt(st, rate, 30);
-      expect(st.step).toBe('cook');
+      expect(st.step).toBe('oil');
       return st.score();
     };
     expect(run(1).parts.spread).toBe(100);
@@ -101,45 +113,63 @@ describe('the tawa', () => {
       holdTo(st, 0.72);
       circle(st, 3);
       expect(st.controls().moment).toMatchObject({ id: 'oil', done: false });
-      waitTo(st, 0.6, moment);
-      return { cook: st.score().parts.cook, notes: st.score().notes, oiled: st.view().oiled };
+      momentAt(st, moment);
+      expect(st.step).toBe('toppings');
+      return { oil: st.score().parts.oil, notes: st.score().notes, oiled: st.view().oiled };
     };
-    expect(at('mid')).toMatchObject({ cook: 100, oiled: true });
-    expect(at(0.05)).toMatchObject({ oiled: true, notes: expect.arrayContaining(['Oiled too soon']) });
-    expect(at(0.05).cook).toBeLessThan(85);
-    expect(at(null)).toMatchObject({ oiled: false, notes: expect.arrayContaining(['Edge not oiled']) });
+    expect(at('mid')).toMatchObject({ oil: 100, oiled: true });
+    expect(at(0.05)).toMatchObject({ oil: 40, oiled: true, notes: expect.arrayContaining(['Oiled too soon']) });
+    expect(at(null)).toMatchObject({ oil: 0, oiled: false, notes: expect.arrayContaining(['Edge not oiled']) });
   });
 
-  it('keeps browning until it comes off, and pale or dark costs', () => {
-    const pale = make('plain_dosa');
-    holdTo(pale, 0.72);
-    circle(pale, 3);
-    waitTo(pale, 0.3);
-    expect(pale.view().brown).toBeLessThan(0.32);
-    pale.tick(3);
-    expect(pale.view().brown).toBeLessThan(0.32);
+  it('crisps on its own once folded, golden in about half a minute, and burns if it’s left', () => {
+    const fold = () => {
+      const st = make('plain_dosa');
+      holdTo(st, 0.72);
+      circle(st, 3);
+      momentAt(st);
+      st.act('next');
+      st.act('tap', 'roll');
+      expect(st.step).toBe('cook');
+      return st;
+    };
+    const t = (st, secs) => {
+      for (let i = 0; i < secs * 60; i++) st.tick(DT);
+    };
+    const golden = fold();
+    const b0 = golden.view().brown;
+    t(golden, 15);
+    expect(golden.view().brown).toBeGreaterThan(b0);
+    expect(golden.controls().ready).toBe(false);
+    t(golden, 15);
+    expect(golden.controls()).toMatchObject({ ready: true, burning: false });
+    expect(golden.view().brown).toBeGreaterThanOrEqual(0.5);
+    expect(golden.view().brown).toBeLessThanOrEqual(0.7);
+    golden.act('next');
+    expect(golden.score().parts.cook).toBe(100);
+
+    const pale = fold();
+    t(pale, 10);
     pale.act('next');
-    pale.act('tap', 'roll');
     expect(pale.score().parts.cook).toBeLessThan(60);
     expect(pale.score().notes).toContain('Pale');
 
-    const left = make('plain_dosa');
-    holdTo(left, 0.72);
-    circle(left, 3);
-    const b = left.view().brown;
-    for (let i = 0; i < 60; i++) left.tick(DT);
-    expect(left.view().brown).toBeGreaterThan(b);
-    // left alone it goes black and comes off by itself
-    for (let i = 0; i < 20 * 60 && left.step === 'cook'; i++) left.tick(DT);
+    // left alone it goes black, and waits to be taken off
+    const left = fold();
+    t(left, 80);
     expect(left.view().brown).toBe(1);
-    expect(left.step).toBe('toppings');
+    expect(left.step).toBe('cook');
+    expect(left.controls().burning).toBe(true);
+    left.act('next');
+    expect(left.score().parts.cook).toBe(0);
+    expect(left.score().notes).toContain('Burnt');
   });
 
   it('marks missing toppings down, and lets a plain dosa take ghee or not', () => {
     const missing = make('mla_pesarattu');
     holdTo(missing, 0.72);
     circle(missing, 3);
-    waitTo(missing, 0.6);
+    momentAt(missing);
     missing.act('tap', 'onion');
     missing.act('next');
     expect(missing.score().parts.toppings).toBe(33);
@@ -149,7 +179,7 @@ describe('the tawa', () => {
       const plain = make('plain_dosa');
       holdTo(plain, 0.72);
       circle(plain, 3);
-      waitTo(plain, 0.6);
+      momentAt(plain);
       tapAll(plain, extra);
       plain.act('next');
       expect(plain.score().parts.toppings).toBe(100);
@@ -160,7 +190,7 @@ describe('the tawa', () => {
     const st = make('ghee_karam_dosa');
     holdTo(st, 0.72);
     circle(st, 3);
-    waitTo(st, 0.6);
+    momentAt(st);
     tapAll(st, ['ghee', 'cheese', 'karam', 'cheese']);
     expect(st.controls().picked).toEqual(['ghee', 'karam']);
     expect(st.ideal()).toEqual({ taps: [] });
@@ -181,7 +211,8 @@ describe('the tawa', () => {
     expect(st.view().spread).toBe(1);
     expect(st.view().radius).toBeGreaterThan(r0 * 2);
     expect(st.view().radius).toBeLessThan(0.2);
-    waitTo(st, 0.6);
+    momentAt(st);
+    expect(st.view().brown).toBeGreaterThan(0.3);
     tapAll(st, ['upma', 'onion', 'chilli']);
     expect(st.view().filling).toBe('upma');
     expect(st.view().toppings).toEqual(['onion', 'chilli']);
@@ -192,19 +223,22 @@ describe('the tawa', () => {
     expect(make('plain_dosa').view().mix).toBe('rice');
   });
 
-  it('turns an uttapam as it comes off, small and thick and unfolded', () => {
+  it('turns an uttapam as its bubbles set, small and thick and unfolded', () => {
     const st = make('onion_uttapam');
     holdTo(st, 0.72);
     circle(st, 1.5);
     expect(st.step).toBe('toppings');
     tapAll(st, ['onion', 'chilli', 'coriander']);
     st.act('next');
+    expect(st.step).toBe('flip');
     expect(st.view().flipped).toBe(false);
     expect(st.controls().moment).toMatchObject({ id: 'flip', label: 'Turn it' });
     // (its bubbles rise as it browns, set by the moment to turn it)
     st.tick(1);
     expect(st.view().bubbles).toBeGreaterThan(0);
-    waitTo(st, 0.6);
+    momentAt(st);
+    expect(st.step).toBe('cook');
+    cookTo(st, 0.6);
     expect(st.done).toBe(true);
     expect(st.view()).toMatchObject({ flipped: true, folded: null, toppings: ['onion', 'chilli', 'coriander'] });
     expect(st.view().radius).toBeLessThan(0.12);

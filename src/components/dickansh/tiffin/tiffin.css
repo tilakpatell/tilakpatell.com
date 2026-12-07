@@ -7,10 +7,10 @@
    under them is drawn afresh every frame, docs/health/RULES.md), every
    control at least 44 px, nothing read under 0.7 rem. Laid out as such a
    game lays out its kitchen: the name (as a day opens) and the day at the
-   top left, the tickets down the right (beside the party's rail), the work
-   in the middle with its gauge beside it, the tips jar in the corner, and
-   one column at the foot for what's in reach, the row of stations, or the
-   step's control. Pictures and marks do the explaining; the words are one
+   top left, the line of tickets across the top and the main one down the
+   right (beside the party's rail), the work in the middle (its gauge on
+   the station, in 3D), the tips jar in the corner, and one column at the
+   foot for what's in reach or the step's control. Pictures and marks do the explaining; the words are one
    or two. */
 
 .tf-hud {
@@ -53,10 +53,10 @@
 .tf-title [lang='te'] { margin-left: 0.4rem; color: var(--tf-muted); font-size: 0.6em; font-weight: 700; }
 .tf-word { color: var(--tf-ink); font-weight: 800; }
 
-/* ─── a word at the top ─── */
+/* ─── a word at the top (under the line of tickets) ─── */
 .tf-toast {
   position: absolute;
-  top: var(--tf-top);
+  top: calc(var(--tf-top) + 124px);
   left: 50%;
   max-width: min(460px, calc(100% - 32px));
   margin: 0;
@@ -94,8 +94,8 @@
   user-select: none;
 }
 .tf-btn:hover { background: var(--tf-paper-2); }
-:is(.tf-btn, .tf-icon, .tf-opt, .tf-dish, .tf-tab, .tf-dock-btn, .tf-prompt, .tf-hold, .tf-pad):active { box-shadow: 0 1px 0 var(--tf-outline); transform: translateY(2px); }
-:is(.tf-btn, .tf-icon, .tf-opt, .tf-dish, .tf-tab, .tf-slot, .tf-dock-btn, .tf-prompt):focus-visible { outline: 3px solid var(--tf-chilli); outline-offset: 2px; }
+:is(.tf-btn, .tf-icon, .tf-opt, .tf-dish, .tf-tab, .tf-chip-btn, .tf-prompt, .tf-hold, .tf-pad):active { box-shadow: 0 1px 0 var(--tf-outline); transform: translateY(2px); }
+:is(.tf-btn, .tf-icon, .tf-opt, .tf-dish, .tf-tab, .tf-slot, .tf-chip-btn, .tf-prompt):focus-visible { outline: 3px solid var(--tf-chilli); outline-offset: 2px; }
 .tf-btn:disabled { opacity: 0.45; cursor: default; }
 .tf-next { background: linear-gradient(180deg, #ffe066, #ffb81c); font: 400 1.05rem / 1 var(--tf-display); letter-spacing: 0.03em; }
 .tf-next:hover { background: linear-gradient(180deg, #ffe98a, #ffc63d); }
@@ -229,21 +229,76 @@
 .tf-stat { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--tf-ink); font: 400 1.1rem / 1 var(--tf-display); }
 .tf-stat svg { color: var(--tf-gold); }
 
-/* ─── the tickets, pinned down the right ─── */
-.tf-rail {
+/* ─── the tickets: the line across the top, the main one down the right ─── */
+.tf-line {
   position: absolute;
   top: var(--tf-top);
   right: calc(var(--hud-pad-r, 12px) + 84px); /* (beside the party's rail) */
-  display: grid;
-  width: 188px;
-  max-height: calc(100% - var(--tf-top) - 150px);
-  gap: 0.6rem;
+  left: calc(var(--hud-pad-l, 12px) + 212px); /* (past the day's card) */
+  display: flex;
+  min-height: 104px;
+  gap: 0.5rem;
   margin: 0;
-  padding: 0 4px 10px;
-  overflow: auto;
+  padding: 4px 4px 10px;
+  overflow-x: auto;
+  border-radius: 14px;
   list-style: none;
-  scrollbar-width: none; /* (a scrollbar would cut the tickets' edge: they scroll by wheel and touch) */
+  scrollbar-width: none;
 }
+.tf-line[data-over] { background: rgb(255 205 50 / 0.35); }
+.tf-line-empty { align-self: center; padding: 0.3rem 0.8rem; border: 2px dashed rgb(255 248 231 / 0.8); border-radius: 999px; color: #fff8e7; font-weight: 800; text-shadow: 0 1px 2px rgb(0 0 0 / 0.6); }
+.tf-chip { flex: none; width: 132px; animation: tf-hang 340ms cubic-bezier(0.2, 1.5, 0.4, 1); }
+.tf-chip-btn {
+  position: relative;
+  display: grid;
+  width: 100%;
+  gap: 4px;
+  padding: 5px 7px 6px;
+  border: 3px solid var(--tf-outline);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #fde4e1 0 28px, #fffdf6 28px);
+  box-shadow: var(--tf-shadow);
+  color: var(--tf-ink);
+  font: inherit;
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+}
+.tf-chip[data-main] .tf-chip-btn { background: linear-gradient(180deg, var(--tf-sun) 0 28px, #fffdf6 28px); outline: 3px solid var(--tf-sun); outline-offset: 2px; }
+.tf-chip[data-plate] .tf-chip-btn { background: linear-gradient(180deg, #cfe2ff 0 28px, #fffdf6 28px); }
+.tf-chip[data-ready] .tf-chip-btn { background: linear-gradient(180deg, #d9f2d4 0 28px, #fffdf6 28px); }
+.tf-chip[data-lifted] { opacity: 0.4; }
+.tf-chip-top { display: flex; align-items: center; gap: 0.3rem; min-width: 0; height: 20px; }
+.tf-chip-top b { color: var(--tf-chilli); font: 400 1.15rem / 1 var(--tf-display); }
+.tf-chip-name { flex: 1; min-width: 0; overflow: hidden; font-weight: 800; font-size: 0.78rem; text-overflow: ellipsis; white-space: nowrap; }
+.tf-chip-name svg { color: #b8860b; }
+.tf-chip-dishes { display: flex; flex-wrap: wrap; gap: 2px; }
+.tf-chip-dish { display: inline-grid; border-radius: 50%; }
+.tf-chip-dish[data-at='cooking'] { box-shadow: 0 0 0 2px var(--tf-sun); }
+.tf-chip-dish[data-at='pass'] { box-shadow: 0 0 0 2px #2f78e0; }
+.tf-chip-dish[data-done] { opacity: 0.45; }
+.tf-chip .tf-mood { margin: 0; padding: 0; border: 0; }
+.tf-chip .tf-face { width: 20px; height: 20px; font-size: 0.9rem; }
+.tf-chip .tf-bars { height: 12px; }
+.tf-chip[data-mood='fine'] .tf-bars i[data-on] { background: #f2b61b; }
+.tf-chip[data-mood='cross'] .tf-bars i[data-on] { background: #f07a1a; }
+.tf-chip[data-mood='leaving'] .tf-bars i[data-on] { background: var(--tf-chilli); }
+.tf-chip-ghost { position: fixed; z-index: 10; transform: translate(-50%, -30%) rotate(-4deg); pointer-events: none; }
+.tf-main {
+  position: absolute;
+  top: calc(var(--tf-top) + 118px);
+  right: calc(var(--hud-pad-r, 12px) + 84px);
+  width: 196px;
+  max-height: calc(100% - var(--tf-top) - 270px);
+  padding: 4px;
+  overflow: auto;
+  border-radius: 16px;
+  scrollbar-width: none;
+}
+.tf-main[data-over] { background: rgb(255 205 50 / 0.45); outline: 3px dashed var(--tf-outline); }
+.tf-main[data-empty] { min-height: 120px; }
+.tf-main-empty { display: grid; min-height: 110px; margin: 0; padding: 0.6rem; place-items: center; border: 3px dashed var(--tf-paper); border-radius: 14px; background: rgb(59 29 16 / 0.45); color: var(--tf-paper); font: 400 1rem / 1.2 var(--tf-display); text-align: center; }
+.tf-ticket-back { width: 34px; min-width: 34px; height: 34px; min-height: 34px; margin-left: auto; font-size: 1.1rem; }
 .tf-ticket {
   position: relative;
   padding: 0 0.55rem 0.5rem;
@@ -255,11 +310,10 @@
   animation: tf-hang 340ms cubic-bezier(0.2, 1.5, 0.4, 1);
 }
 /* (the hole it hangs by) */
-.tf-ticket::before { position: absolute; top: 12px; right: 14px; width: 14px; height: 14px; border-radius: 50%; background: var(--tf-outline); content: ''; }
 @keyframes tf-hang { from { opacity: 0; transform: translateY(-14px) rotate(-3deg); } }
 .tf-ticket[data-open] { outline: 4px solid var(--tf-sun); outline-offset: 2px; }
 .tf-ticket[data-ready] { background: linear-gradient(180deg, #d9f2d4 0 46px, #fffdf6 46px); }
-.tf-ticket header { display: flex; height: 46px; align-items: center; gap: 0.45rem; padding-right: 22px; border-bottom: 2px dashed rgb(59 29 16 / 0.35); }
+.tf-ticket header { display: flex; height: 46px; align-items: center; gap: 0.45rem; border-bottom: 2px dashed rgb(59 29 16 / 0.35); }
 .tf-ticket-n { color: var(--tf-chilli); font: 400 1.7rem / 1 var(--tf-display); }
 .tf-ticket-name { display: inline-flex; min-width: 0; align-items: center; gap: 0.2rem; overflow: hidden; font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
 .tf-ticket-name svg { flex: none; color: #b8860b; }
@@ -269,7 +323,12 @@
 .tf-item[data-done] .tf-thumb { opacity: 0.55; }
 .tf-item-at { display: grid; width: 30px; height: 30px; place-items: center; border: 2px solid var(--tf-outline); border-radius: 50%; background: #fff; color: var(--tf-gold); font-size: 1.05rem; }
 .tf-item[data-done] .tf-item-at { background: var(--tf-leaf); color: #fff; }
-.tf-item-wants { display: flex; grid-column: 1 / -1; flex-wrap: wrap; align-items: center; gap: 1px; }
+.tf-item-wants { display: grid; grid-column: 1 / -1; justify-items: start; gap: 2px; }
+.tf-want { display: flex; flex-wrap: wrap; align-items: center; gap: 1px; width: 100%; padding: 2px 3px; border-radius: 7px; }
+.tf-want + .tf-want { border-top: 2px dashed color-mix(in srgb, var(--tf-outline) 45%, transparent); }
+.tf-want small { flex-basis: 100%; color: var(--tf-muted); font: 800 0.68rem / 1.2 var(--font-sans, sans-serif); letter-spacing: 0.04em; text-transform: uppercase; }
+.tf-want[data-g='top'] { background: color-mix(in srgb, var(--tf-sun) 22%, transparent); }
+.tf-want[data-g='side'] { background: color-mix(in srgb, var(--tf-leaf) 16%, transparent); }
 .tf-item-wants i { width: 14px; height: 14px; border: 2px solid var(--tf-outline); border-radius: 50%; background: var(--c); }
 .tf-item-wants em { padding: 0 0.35rem; border: 2px solid var(--tf-outline); border-radius: 6px; background: var(--tf-chilli); color: #fff; font: 800 0.72rem / 1.4 var(--font-sans, sans-serif); font-style: normal; }
 /* the guest's face over the patience they've left */
@@ -340,45 +399,11 @@
 @keyframes tf-pop { from { opacity: 0; transform: translateX(-50%) scale(0.6); } }
 
 /* ─── the stations along the foot, each its colour ─── */
-.tf-dock { display: flex; gap: 0.45rem; padding: 0.5rem; border: 3px solid var(--tf-outline); border-radius: 22px; background: #2c2420; box-shadow: var(--tf-shadow); }
-.tf-dock-btn {
-  --c: #3aa845;
-  position: relative;
-  display: grid;
-  width: 88px;
-  min-height: 66px;
-  place-items: center;
-  align-content: center;
-  gap: 3px;
-  border: 3px solid var(--tf-outline);
-  border-radius: 16px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 70%, #fff) 0 12%, var(--c) 46%, color-mix(in srgb, var(--c) 80%, #000));
-  box-shadow: 0 4px 0 #120a06, inset 0 2px 0 rgb(255 255 255 / 0.35);
-  color: #fff;
-  cursor: pointer;
-  filter: saturate(0.8) brightness(0.92);
-}
-.tf-dock-btn[data-kind='tawa'] { --c: #f28a1c; }
-.tf-dock-btn[data-kind='steamer'] { --c: #1fa3a8; }
-.tf-dock-btn[data-kind='fryer'] { --c: #e0412f; }
-.tf-dock-btn[data-kind='stove'] { --c: #8c4fd0; }
-.tf-dock-btn[data-kind='plating'] { --c: #2f78e0; }
-.tf-dock-btn[data-kind='coffee'] { --c: #9a5a2c; }
-.tf-dock-btn:hover, .tf-dock-btn[data-busy] { filter: none; }
-.tf-dock-btn[data-near] { outline: 3px solid #fff; outline-offset: 2px; filter: none; }
-.tf-dock-ic { display: grid; width: 32px; height: 32px; place-items: center; border: 2px solid var(--tf-outline); border-radius: 50%; background: #fff; color: var(--c); font-size: 1.25rem; }
-.tf-dock-word { font: 400 0.95rem / 1 var(--tf-display); letter-spacing: 0.03em; text-shadow: 0 2px 0 rgb(0 0 0 / 0.45); text-transform: uppercase; }
-.tf-dock-btn .tf-badge { position: absolute; top: -9px; right: -7px; }
 
 /* ─── a station: the panel at the foot ─── */
 .tf-station { position: relative; display: grid; justify-items: center; gap: 0.6rem; padding: 0.7rem 3.6rem 0.8rem; }
 .tf-close { position: absolute; top: 0.5rem; right: 0.5rem; }
-.tf-track { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem; margin: 0; padding: 0; list-style: none; }
-.tf-track li { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.25rem 0.65rem 0.25rem 0.3rem; border: 2px solid transparent; border-radius: 999px; color: var(--tf-muted); font-weight: 800; font-size: 0.85rem; }
-.tf-track li b, .tf-track li svg { display: grid; width: 1.35rem; height: 1.35rem; place-items: center; border: 2px solid currentColor; border-radius: 50%; font-size: 0.72rem; }
-.tf-track li[data-done] { color: var(--tf-leaf); }
-.tf-track li[data-done] svg { padding: 1px; border-color: var(--tf-outline); background: var(--tf-leaf); color: #fff; }
-.tf-track li[data-on] { border-color: var(--tf-outline); background: var(--tf-sun); color: var(--tf-ink); font: 400 1rem / 1 var(--tf-display); }
+.tf-now { justify-self: center; margin: 0; padding: 0.3rem 0.9rem; border: 2px solid var(--tf-outline); border-radius: 999px; background: var(--tf-sun); color: var(--tf-ink); font: 400 1.05rem / 1 var(--tf-display); }
 .tf-tag { margin: 0; padding: 0.1rem 0.5rem; border: 2px solid var(--tf-outline); border-radius: 8px; background: var(--tf-chilli); color: #fff; font-weight: 800; }
 .tf-act { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.6rem; }
 .tf-hold { min-width: 168px; min-height: 64px; border-radius: 999px; background: linear-gradient(180deg, #fff, #ffe9bd); font: 400 1.3rem / 1 var(--tf-display); }
@@ -481,30 +506,8 @@
 .tf-recipe li[data-next] { border: 3px solid var(--tf-outline); background: var(--tf-sun); transform: translateY(-3px); }
 .tf-recipe-tick { position: absolute; right: -6px; bottom: -6px; width: 18px; height: 18px; padding: 1px; border: 2px solid var(--tf-outline); border-radius: 50%; background: var(--tf-leaf); color: #fff; }
 
-/* ─── over the work: the gauge, and the stamp ─── */
-.tf-gauge {
-  position: absolute;
-  top: 46%;
-  left: calc(50% + clamp(170px, 24vw, 340px));
-  height: clamp(170px, 36vh, 300px);
-  padding: 5px;
-  border: 3px solid var(--tf-outline);
-  border-radius: 999px;
-  background: var(--tf-paper);
-  box-shadow: var(--tf-shadow);
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-.tf-gauge-track { position: relative; display: block; width: 26px; height: 100%; overflow: hidden; border: 2px solid var(--tf-outline); border-radius: 999px; background: #efe3cc; }
-.tf-gauge-fill { position: absolute; right: 0; bottom: 0; left: 0; border-top: 3px solid var(--tf-outline); background: linear-gradient(0deg, #f2a51b, #ffe066); transition: height 80ms linear; }
-.tf-gauge-band { position: absolute; right: 0; left: 0; z-index: 1; display: grid; place-items: center; border-block: 3px solid var(--tf-leaf); background: color-mix(in srgb, var(--tf-leaf) 28%, transparent); color: var(--tf-leaf); font-size: 0.95rem; }
-.tf-gauge[data-in] .tf-gauge-band { background: color-mix(in srgb, var(--tf-leaf) 70%, transparent); color: #fff; }
-.tf-gauge[data-in] { background: #c9f0c2; }
+/* ─── over the work: the stamp ─── */
 /* a browning: the track itself runs pale to burnt, and a line marks where it's got to */
-.tf-gauge[data-kind='brown'] .tf-gauge-track { background: linear-gradient(0deg, #f3e6c4 0%, #e8c27a 30%, #c98a2c 50%, #8a4a1a 72%, #2a1406 100%); }
-.tf-gauge[data-kind='brown'] .tf-gauge-fill { background: transparent; border-top-width: 4px; }
-.tf-gauge[data-kind='brown'] .tf-gauge-band { background: transparent; border-color: #fff; color: #fff; }
-.tf-gauge[data-kind='time'] .tf-gauge-fill { background: linear-gradient(0deg, #4fb3ff, #c9e8ff); }
 
 .tf-stamp {
   position: absolute;
@@ -635,20 +638,38 @@ button.tf-slot:hover { border-color: var(--tf-chilli); }
 .tf-new { display: flex; align-items: center; gap: 0.4rem; margin-top: 0.7rem; }
 .tf-new small { color: var(--tf-chilli); font: 400 0.85rem / 1 var(--tf-display); letter-spacing: 0.05em; text-transform: uppercase; }
 
-@media (max-width: 1100px) {
-  .tf-dock-btn { width: 66px; }
-  .tf-dock-word { font-size: 0.78rem; }
-}
 @media (max-width: 760px) {
   .tf-side { width: 150px; }
+  .tf-line { left: calc(var(--hud-pad-l, 12px) + 162px); }
+  .tf-main { width: 160px; }
   .tf-logo-room { font-size: 1.45rem; }
-  .tf-rail { width: 156px; }
-  .tf-dock-btn { width: 52px; }
-  .tf-dock-word { display: none; }
-  .tf-gauge { left: auto; right: var(--hud-pad-r, 12px); }
   .tf-station { padding-inline: 0.8rem 3.4rem; }
   .tf-pad { width: 116px; height: 116px; }
 }
+/* ─── the plating table's slot, the final cook's word, what went out ─── */
+.tf-slot-zone { display: grid; min-width: 300px; justify-items: center; gap: 0.4rem; padding: 0.7rem 1rem; border: 3px dashed var(--tf-outline); border-radius: 14px; background: #e6f0ff; }
+.tf-slot-hint { margin: 0; color: var(--tf-ink); font-weight: 800; }
+.tf-cooking { margin: 0; padding: 0.3rem 0.8rem; border: 2px solid var(--tf-outline); border-radius: 999px; background: #d9f2d4; color: var(--tf-ink); font-weight: 800; }
+.tf-cooking[data-state='ready'] { background: #7ed957; }
+.tf-cooking[data-state='burning'] { background: var(--tf-chilli); color: #fff; animation: tf-shake 500ms ease-in-out infinite; }
+.tf-slip {
+  position: absolute;
+  top: calc(var(--tf-top) + 170px);
+  left: 50%;
+  width: min(320px, calc(100% - 32px));
+  padding: 0.6rem 0.8rem;
+  transform: translateX(-50%) rotate(-1.5deg);
+  animation: tf-drop 260ms cubic-bezier(0.2, 1.5, 0.4, 1);
+  pointer-events: none;
+}
+.tf-slip-head { margin: 0 0 0.35rem; color: var(--tf-ink); font: 400 1.05rem / 1.2 var(--tf-display); }
+.tf-slip-head b { color: var(--tf-chilli); }
+.tf-slip ul { display: grid; gap: 0.25rem; margin: 0; padding: 0; list-style: none; }
+.tf-slip li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.45rem; }
+.tf-slip-dish { font-weight: 800; }
+.tf-slip-stars { display: flex; color: #d8c7a8; }
+.tf-slip-stars [data-on] { color: var(--tf-gold); }
+
 @media (prefers-reduced-motion: reduce) {
-  .tf-toast, .tf-ticket, .tf-stamp, .tf-grade, .tf-logo, .tf-pad-ring, .tf-moment, .tf-asks, .tf-jar-coins i, .tf-way li[data-on] svg, .tf-ticket[data-mood='leaving'] .tf-face { animation: none; }
+  .tf-toast, .tf-ticket, .tf-chip, .tf-slip, .tf-cooking, .tf-stamp, .tf-grade, .tf-logo, .tf-pad-ring, .tf-moment, .tf-asks, .tf-jar-coins i, .tf-way li[data-on] svg, .tf-ticket[data-mood='leaving'] .tf-face { animation: none; }
 }

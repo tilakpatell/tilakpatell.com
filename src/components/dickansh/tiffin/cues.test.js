@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { STATION_KINDS } from './stations';
 import { createStation } from './stations';
 import { DISHES } from './menu';
-import { gauge, mood, onShelf, pictured, stepWord, tier, waiting, work } from './cues';
+import { gauge, mood, onShelf, pictured, stepWord, tier, work } from './cues';
 
 describe('the HUD’s cues', () => {
   it('names every step of every station in a word or two', () => {
@@ -62,17 +62,6 @@ describe('the HUD’s cues', () => {
     expect(work({ cook: 90, plate: null, drink: false, station: 'tawa' })).toEqual({ at: 'plating', done: false });
     expect(work({ cook: 90, plate: 80, drink: false, station: 'tawa' })).toEqual({ at: null, done: true });
     expect(work({ cook: 70, plate: null, drink: true, station: 'coffee' })).toEqual({ at: null, done: true });
-  });
-
-  it('counts what waits at the window and at each station', () => {
-    const j = {
-      line: ['a', 'b'],
-      tickets: [
-        { items: [{ station: 'tawa', cook: null, plate: null }, { station: 'coffee', cook: null, plate: null, drink: true }] },
-        { items: [{ station: 'tawa', cook: 80, plate: null }, { station: 'steamer', cook: 90, plate: 70 }] },
-      ],
-    };
-    expect(waiting(j)).toEqual({ window: 2, tawa: 1, coffee: 1, plating: 1 });
   });
 
   it('knows which options have a picture', () => {

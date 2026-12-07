@@ -163,7 +163,8 @@ export function planDay(save, seed = 1) {
     const who = vip ? KING : regulars.length && r() < 0.15 ? regulars.pop() : { name: names[i % names.length], temper: 0.9 + r() * 0.25 };
     const order = orderFor(r, open, rank, vip ? Math.min(3, open.length) : 0);
     const asks = order.items.length + (order.drink ? 0.5 : 0);
-    const patience = Math.round(Math.max(45, Math.min(320, (75 + 30 * asks) * hurry * who.temper)));
+    // (long enough for the final cooks: a dish cooks on its own for half a minute or more)
+    const patience = Math.round(Math.max(90, Math.min(420, (110 + 45 * asks) * hurry * who.temper)));
     guests.push({ id: `d${s.day}g${i + 1}`, name: who.name, look: Math.floor(r() * 2 ** 31), vip, arrive: Math.round(at * 10) / 10, patience, order });
     at += gap * (0.75 + r() * 0.5);
   }

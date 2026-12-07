@@ -3,11 +3,13 @@
 // them to hand, to be dragged with the pointer or a finger: the batter's
 // ladle stood in its bucket, a side's ladle in its pot, the decoction's jug
 // and the milk pan, a spoon in a katori of sugar or masala, the knife, a
-// raw vada on its plate, a plate, a leaf and a tumbler, and the dosa folded
-// each way. Drag a pourer over the work and it tips and pours for as long
-// as it's there (./run.js sends the step 'hold-start' and 'hold-end');
-// drag anything else over it and let go, and the step takes it ('tap');
-// let go anywhere else and it goes back. Each takes its step's key too.
+// raw vada on its plate, a plate, a leaf and a tumbler, the dosa folded
+// each way, the ready tray and the pass's tray with a dish on it. Drag a
+// pourer over the work and it tips and pours for as long as it's there
+// (./run.js sends the step 'hold-start' and 'hold-end'); drag anything else
+// over it and let go, and the step takes it ('tap'); let go anywhere else
+// and it goes back. A dish done is dragged the other way: off the work onto
+// the ready tray ('next'). Each takes its step's key too.
 //
 // createWorktop(food) → { show(at | null), update(dt, t), pick(ray) → id | null,
 //   lift(id | null), hold(id) → bool, carry(ray) → over the work?, drop(ray)
@@ -31,6 +33,7 @@ const GAP = 0.17; // between things in the row
 const CARRY = 0.12; // how high what's carried goes over the worktop
 const OVER = 0.08; // a pourer over the spot: how high over what it fills
 const BASE_SCALE = { plate: 0.45, leaf: 0.28, tumbler: 0.9 }; // (each small enough to sit in the row, big enough to know)
+const TRAY_SCALE = 0.5; // (a dish on a tray: half its size, to sit on it)
 const BATTER = 0xf1e4c2;
 const DECOCTION = 0x2a1406;
 const MILK = 0xf7f2e6;
@@ -129,6 +132,7 @@ export function createWorktop(food) {
     const home = new THREE.Group();
     let carried;
     let tip = 0; // (how far it tips to pour)
+    let off = false; // (taken off the work, to its home: the ready tray's dish)
     if (look === 'batter' || look.startsWith('ladle:')) {
       home.add(pot(0.07, 0.09, colourOf(look)));
       carried = ladleWith(colourOf(look));
@@ -159,6 +163,20 @@ export function createWorktop(food) {
       carried = food.serve(look.slice(5));
       carried.scale.setScalar(BASE_SCALE[look.slice(5)] ?? 0.4);
       disposeOwn.push(() => food.release(carried));
+    } else if (look.startsWith('tray:') || look.startsWith('food:')) {
+      // a steel tray: the ready tray (a dish done is dragged off the work onto
+      // it), or the pass's with the dish on it (dragged onto the plate)
+      const tray = new THREE.Mesh(mine(new THREE.BoxGeometry(0.16, 0.008, 0.12)), metal(kit, 'steel'));
+      tray.position.y = 0.004;
+      tray.receiveShadow = true;
+      home.add(tray);
+      const d = food.dish(look.slice(5));
+      disposeOwn.push(() => food.release?.(d));
+      d.scale.setScalar(TRAY_SCALE);
+      carried = new THREE.Group();
+      carried.add(d);
+      carried.position.y = 0.009;
+      off = look.startsWith('tray:');
     } else {
       const d = makeDosa(kit, { R: 0.075, fold: look.slice(5), p: 1, brown: 0.55 });
       disposeOwn.push(() => d.dispose?.());
@@ -167,11 +185,13 @@ export function createWorktop(food) {
     }
     carried.traverse((m) => m.isMesh && (m.castShadow = true));
     // (a box round it, so a small thing is easy to take)
-    const hit = new THREE.Mesh(mine(new THREE.BoxGeometry(0.13, 0.12, 0.13).translate(0, 0.06, 0)), hitMat);
+    // (a box round it, so a small thing is easy to take; for a dish done, round the work itself)
+    const hit = new THREE.Mesh(mine(off ? new THREE.BoxGeometry(0.26, 0.12, 0.26).translate(0, 0.06, 0) : new THREE.BoxGeometry(0.13, 0.12, 0.13).translate(0, 0.06, 0)), hitMat);
     hit.userData.tool = it.id;
     const group = new THREE.Group();
     group.add(home, carried, hit);
-    return { ...it, group, home, carried, rest: carried.position.clone(), restRot: carried.rotation.clone(), restScale: carried.scale.x, tip, tipped: 0, up: 0 };
+    if (off) carried.visible = false;
+    return { ...it, group, home, carried, hit, off, rest: carried.position.clone(), restRot: carried.rotation.clone(), restScale: carried.scale.x, tip, tipped: 0, up: 0 };
   }
 
   const clear = () => {
@@ -250,8 +270,14 @@ export function createWorktop(food) {
       root.parent.worldToLocal(v);
       const g = held.item.group;
       const { spot } = at;
-      held.over = Math.hypot(v.x - spot.x, v.z - spot.z) < spot.r;
-      held.at = held.over && pours ? new THREE.Vector3(spot.x, spot.y + OVER, spot.z) : new THREE.Vector3(v.x, CARRY, v.z);
+      if (held.item.off) {
+        // (a dish done: over its tray, it settles onto it)
+        held.over = Math.hypot(v.x - g.position.x, v.z - g.position.z) < 0.11;
+        held.at = held.over ? new THREE.Vector3(g.position.x, 0.03, g.position.z) : new THREE.Vector3(v.x, CARRY, v.z);
+      } else {
+        held.over = Math.hypot(v.x - spot.x, v.z - spot.z) < spot.r;
+        held.at = held.over && pours ? new THREE.Vector3(spot.x, spot.y + OVER, spot.z) : new THREE.Vector3(v.x, CARRY, v.z);
+      }
       // (in the thing's own frame: its group stands at home)
       held.at.sub(g.position).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -g.rotation.y);
       return held.over;
@@ -269,12 +295,21 @@ export function createWorktop(food) {
       for (const i of items) {
         const c = i.carried;
         const inHand = held?.item === i && held.at;
+        if (i.off) {
+          // (the dish done is on the work, under the hit box, until it's taken; only then is it seen in hand)
+          c.visible = Boolean(inHand);
+          if (at?.spot) {
+            v.set(at.spot.x, at.spot.y, at.spot.z).sub(i.group.position).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -i.group.rotation.y);
+            i.hit.position.copy(v);
+            if (!inHand) c.position.set(v.x, v.y + 0.01, v.z);
+          }
+        }
         i.up += ((i.id === lifted && !held ? 1 : 0) - i.up) * k(12);
         if (inHand) {
           c.position.lerp(held.at, k(18));
           const s = i.restScale * (held.over && !pours ? 1.25 : 1.1);
           c.scale.setScalar(c.scale.x + (s - c.scale.x) * k(12));
-        } else {
+        } else if (!i.off) {
           v.copy(i.rest);
           v.y += i.up * 0.012;
           c.position.lerp(v, k(10));

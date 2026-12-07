@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { RiVipCrownFill } from 'react-icons/ri';
 import { useFrameLoop } from '../../../lib/hooks';
 import { typing } from '../../games/pad';
-import { Asks, DayBar, Dock, Logo, Rail, TipsJar } from './hud/Job';
+import { Asks, DayBar, Logo, TipsJar } from './hud/Job';
+import { Line, PlateSlot, Slip } from './hud/Tickets';
 import Seat from './hud/Seat';
 import Station, { Over } from './hud/Station';
 import Summary from './hud/Summary';
@@ -20,13 +21,17 @@ import './tiffin.css';
 // - sat at a table (./hud/Seat.jsx): the menu, the order on its way, the
 //   plate going down, the bill;
 // - on the job (./hud/Job.jsx): its name as the day opens (for a few
-//   seconds) and the day's card at the top left, the tickets down the right, the tips jar, the order of the guest
-//   at the window in a bubble, and the stations along the foot (a click
-//   opens one); at a station
-//   (./hud/Station.jsx) its steps, its gauge and its one control; the
-//   day's end (./hud/Summary.jsx).
+//   seconds) and the day's card at the top left, the tips jar, the order of
+//   the guest at the window in a bubble; the tickets (./hud/Tickets.jsx):
+//   the line of them across the top, one dragged down to be the main ticket
+//   (cooked from), dragged into the plating table's slot to plate it, and
+//   the slip of what went out. The stations have no buttons: each is a sign
+//   in 3D (./stationsigns.js), lit with the dish it wants, walked to; at a
+//   station (./hud/Station.jsx) the step to do now and its one control (its
+//   gauge is on the station, ./stationmeter.js); the day's end
+//   (./hud/Summary.jsx).
 // Keys: F (what's in reach, or a bite), Space (hold, stir or cut), Enter (the
-// step's end), 1–9 (an option). Esc is the party's (../HeroEntry.jsx): up
+// step's end), 1–9 (an option; off a station, a ticket off the line). Esc is the party's (../HeroEntry.jsx): up
 // from the table, out of the station.
 //
 // <TiffinHud party onBusy /> — `party`: the scene's party api (its tiffin's
@@ -35,7 +40,7 @@ import './tiffin.css';
 
 const TURN = Math.PI * 2;
 const SIGN_MS = 4500; // (how long the Tiffin Room's sign stays up as a day opens)
-// (a station's verb, and what it's called: the dock's word, ./hud/Job.jsx)
+// (a station's verb, and what it's called)
 const STATION_REACH = {
   tawa: ['Cook', 'Tawa'],
   steamer: ['Steam', 'Idli'],
@@ -126,6 +131,11 @@ export default function TiffinHud({ party, onBusy }) {
         const o = c.options[Number(e.code.slice(5)) - 1];
         if (!o) return;
         act('tap', o.id);
+      } else if (/^Digit[1-9]$/.test(e.code) && v.job && !v.job.summary && !c) {
+        // (a ticket off the line by its number: the main one, or into the plating table's slot)
+        const t = v.job.tickets[Number(e.code.slice(5)) - 1];
+        if (!t) return;
+        act(st?.empty ? 'plate' : 'main', t.n);
       } else return;
       e.preventDefault();
       e.stopPropagation();
@@ -164,7 +174,8 @@ export default function TiffinHud({ party, onBusy }) {
             {sign && <Logo />}
             <DayBar j={j} act={act} />
           </div>
-          <Rail tickets={j.tickets} pic={pic} />
+          <Line j={j} act={act} pic={pic} at={p.mode === 'station' && j.station?.empty ? 'plating' : null} />
+          <Slip slip={j.slip} pic={pic} />
           <TipsJar tips={j.tips} />
           {nearKind === 'window' && p.mode === 'walk' && <Asks ids={j.asks} pic={pic} />}
         </>
@@ -192,9 +203,8 @@ export default function TiffinHud({ party, onBusy }) {
             )}
           </div>
         )}
-        {j && !j.summary && p.mode === 'walk' && <Dock j={j} act={act} near={nearKind} />}
         {p.mode === 'seat' && p.guest && !modal && <Seat g={p.guest} act={act} pic={pic} />}
-        {p.mode === 'station' && j?.station && <Station st={j.station} act={act} />}
+        {p.mode === 'station' && j?.station && (j.station.empty ? <PlateSlot j={j} act={act} /> : <Station st={j.station} act={act} />)}
       </div>
       {j?.summary && <Summary s={j.summary} act={act} pic={pic} />}
     </div>

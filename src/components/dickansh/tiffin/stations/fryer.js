@@ -1,23 +1,25 @@
 // The fryer's kadai: medu vada, punugulu, mirchi bajji and poori. Drop the
 // plate's number of pieces into the oil (tap, one at a time), fry the
-// underside golden and turn each as it gets there, fry the other side and
-// lift each out. Each piece browns at its own pace (seeded, a quarter
-// either way), so they're ready one by one, not together; the meter is
-// their mean. A poori fries fast and puffs up as its first side cooks.
+// underside golden and turn each as it gets there, then the other side
+// fries on its own for half a minute (the final cook: come back and lift
+// them out at golden, or they burn). Each piece browns at its own pace
+// (seeded, a quarter either way), so they're ready one by one, not
+// together; the meter is their mean. A poori fries fast and puffs up.
 //
 // create(dish, { seed }) → a station (./kit.js's), its steps 'drop',
 //   'side1' (tap a piece, 'p<i>', to turn it; next turns the rest) and
-//   'side2' (tap one to lift it; next lifts the rest).
+//   'side2' (the final cook; next lifts them all out).
 // view() → { pieces: [{ brown: [side0, side1] (0–1, golden [0.5, 0.7]), up
 //   (the side facing up: 1 while side 0 fries, 0 once turned), puff (0–1),
 //   out (lifted out) }],
 //   inOil, lifted, count (the plate's number) }.
 
-import { GOLDEN, rng, station, tone } from './kit';
-import { countStep, pieceStep } from './steps';
+import { GOLDEN, mid, rng, station, tone } from './kit';
+import { countStep, finishStep, pieceStep } from './steps';
 
 // browning a second, by dish: golden after about 4 s a side, a poori's in 2.5
 const RATE = { medu_vada: 0.13, punugulu: 0.16, mirchi_bajji: 0.14, poori: 0.22 };
+const FRY = { secs: 24, band: 9, burn: 15 }; // the final cook: golden after 24 s, for 9 s, burnt 15 s on
 const NOTE = { raw: 'Raw inside', pale: 'Pale', crisp: 'Too dark', burnt: 'Burnt' };
 
 export function create(dish, { seed = 1 } = {}) {
@@ -61,7 +63,27 @@ export function create(dish, { seed = 1 } = {}) {
       judge: (v) => NOTE[tone(v)] ?? null,
     });
   const side1 = side('side1', 'Turn each one at golden', 'Turn the rest', (s, i) => (s.pieces[i].up = 0), 40);
-  const side2 = { ...side('side2', 'Lift each one out at golden', 'Lift the rest', (s, i) => (s.pieces[i].out = true), 40), end: (s) => (s.lifted = true) };
+  // (then the other side fries on its own: golden in about half a minute, each at its own pace)
+  const side2 = finishStep({
+    id: 'side2',
+    label: 'Frying the other side',
+    hint: 'Go and cook something else; come back at golden',
+    ...FRY,
+    set: (s, t, k) => {
+      const v = k(0, mid(GOLDEN));
+      for (const p of s.pieces) {
+        p.brown[1] = Math.min(1, v * (p.rate / rate));
+        if (dish.id === 'poori') p.puff = Math.max(p.puff, 1);
+      }
+    },
+    end: (s) => {
+      for (const p of s.pieces) p.out = true;
+      s.lifted = true;
+    },
+    weight: 40,
+    low: 'Pale',
+    high: 'Burnt',
+  });
 
   const view = (s) => ({
     pieces: s.pieces.map((p) => ({ brown: [...p.brown], up: p.up, puff: p.puff, out: p.out })),

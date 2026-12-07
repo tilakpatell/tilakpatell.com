@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DISHES } from '../menu';
 import { autoplay } from './kit';
-import { INGREDIENTS, PREP, RECIPES, create } from './stove';
+import { INGREDIENTS, PREP, RECIPES, STICK, create } from './stove';
 
 const DT = 1 / 60;
 const make = (id, seed = 1) => create(DISHES[id], { seed });
@@ -9,14 +9,11 @@ const make = (id, seed = 1) => create(DISHES[id], { seed });
 const circle = (st, turns) => {
   for (let i = 0; i < Math.ceil(turns * 20) + 1; i++) st.act('circle', Math.PI / 10);
 };
-// (and stirs it down as it rises, at its window's middle; `down: false` never)
-function waitTo(st, v, { down = true } = {}) {
+// (the final cook, on its own: taken off at v on its meter, or 'mid', its band's middle)
+function waitTo(st, v) {
   const at = st.step;
-  while (st.step === at && st.controls().value < v) {
-    const m = st.controls().moment;
-    if (down && m && !m.done && st.controls().value >= (m.window[0] + m.window[1]) / 2) st.act('tap', m.id);
-    st.tick(DT);
-  }
+  const to = v === 'mid' ? st.ideal().at : v;
+  while (st.step === at && st.controls().value < to) st.tick(DT);
   if (st.step === at) st.act('next');
 }
 const add = (st, ids) => ids.forEach((id) => st.act('tap', id));
@@ -117,33 +114,35 @@ describe('the stove', () => {
     expect(st.step).toBe('stir');
     expect(st.controls().type).toBe('circle');
     circle(st, 3);
-    expect(st.controls()).toMatchObject({ type: 'wait', target: [0.6, 0.8], next: 'Off the heat' });
-    expect(st.controls().moment).toMatchObject({ id: 'down', label: 'Stir it down', done: false });
-    waitTo(st, 0.7);
+    expect(st.controls()).toMatchObject({ type: 'wait', finish: true, next: 'To the tray' });
+    waitTo(st, 'mid');
     expect(st.done).toBe(true);
     expect(st.score().total).toBeGreaterThanOrEqual(90);
   });
 
-  it('boils over if the simmering pot isn’t stirred down as it rises', () => {
-    const play = (down) => {
-      const st = make('upma');
-      add(st, RECIPES.upma);
-      circle(st, 3);
-      waitTo(st, 0.7, { down });
-      return st.score();
+  it('simmers on its own for half a minute or more, longer for meat, and catches if it’s left', () => {
+    const secs = (id) => {
+      const st = toShelf(make(id));
+      const cook = autoplay(st, { tapGap: 0 });
+      for (let t = 0; !st.controls().finish && t < 60; t += DT) cook.tick(DT);
+      let t = 0;
+      while (!st.controls().ready) {
+        st.tick(DT);
+        t += DT;
+      }
+      return t;
     };
-    expect(play(true).parts.simmer).toBe(100);
-    // (it rises under the lid as the moment comes, and settles once stirred down)
-    const st = make('upma');
-    add(st, RECIPES.upma);
-    circle(st, 3);
-    while (st.controls().value < 0.45) st.tick(DT);
-    expect(st.view().rising).toBe(true);
-    st.act('tap', 'down');
-    st.tick(DT);
-    expect(st.view().rising).toBe(false);
-    expect(play(false).parts.simmer).toBeLessThan(70);
-    expect(play(false).notes).toContain('It boiled over');
+    expect(secs('upma')).toBeGreaterThan(30);
+    expect(secs('gongura_mutton')).toBeGreaterThan(secs('upma'));
+    expect(secs('royyala_iguru')).toBeGreaterThanOrEqual(23);
+    const left = make('upma');
+    add(left, RECIPES.upma);
+    circle(left, 3);
+    for (let i = 0; i < 120 * 60; i++) left.tick(DT);
+    expect(left.step).toBe('simmer');
+    expect(left.controls().burning).toBe(true);
+    left.act('next');
+    expect(left.score().notes).toContain('Stuck to the pot');
   });
 
   it('scores a jumbled pongal, barely stirred and stuck to the pot, 50 or less', () => {
@@ -168,9 +167,40 @@ describe('the stove', () => {
     expect(st.score().notes).toContain('Wrong order');
   });
 
+  it('catches on the bottom while it’s stirred: the ladle coming round scrapes each bit off, one left too long burns', () => {
+    // (stirred steadily, a turn a second: every bit is scraped before it burns)
+    const good = make('upma');
+    add(good, RECIPES.upma);
+    expect(good.step).toBe('stir');
+    let most = 0;
+    for (let i = 0; i < 2000 && good.step === 'stir'; i++) {
+      good.act('circle', Math.PI * 2 * DT);
+      good.tick(DT);
+      most = Math.max(most, good.view().spots.length);
+    }
+    expect(most).toBeGreaterThan(0);
+    expect(good.step).toBe('simmer');
+    expect(good.score().parts.stir).toBeGreaterThanOrEqual(90);
+    // (stopped half-way: the bits catch and burn on, and it's marked down)
+    const bad = make('upma');
+    add(bad, RECIPES.upma);
+    circle(bad, 1.5);
+    for (let t = 0; t < STICK.burn * 3; t += DT) bad.tick(DT);
+    expect(bad.controls().caught).toBeGreaterThan(0);
+    expect(bad.view().spots.every(([, heat]) => heat < 1)).toBe(true);
+    circle(bad, 3);
+    for (let i = 0; i < 200 && bad.step === 'stir'; i++) {
+      bad.act('circle', Math.PI * 2 * DT);
+      bad.tick(DT);
+    }
+    expect(bad.step).toBe('simmer');
+    expect(bad.score().notes).toContain('Caught at the bottom');
+    expect(bad.score().parts.stir).toBeLessThan(good.score().parts.stir);
+  });
+
   it('draws what went in, the pot filling, the stirring, the lid and the cooking', () => {
     const st = make('upma');
-    expect(st.view()).toEqual({ pot: 'kadai', added: [], level: 0, stir: 0, cooked: 0, lid: false, seal: 0, rising: false, board: null });
+    expect(st.view()).toEqual({ pot: 'kadai', added: [], level: 0, stir: 0, spots: [], cooked: 0, lid: false, seal: 0, board: null });
     add(st, ['oil', 'mustard']);
     expect(st.view().added).toEqual(['oil', 'mustard']);
     const low = st.view().level;
@@ -181,8 +211,8 @@ describe('the stove', () => {
     circle(st, 3);
     expect(st.view().lid).toBe(true);
     const level = st.view().level;
-    st.tick(2);
-    expect(st.view().cooked).toBeCloseTo(0.28);
+    st.tick(8);
+    expect(st.view().cooked).toBeGreaterThan(0.1);
     expect(st.view().level).toBeLessThan(level);
     st.act('next');
     expect(st.view().lid).toBe(false);
@@ -199,8 +229,8 @@ describe('the stove', () => {
     circle(st, 1);
     expect(st.view().seal).toBe(1);
     expect(st.step).toBe('dum');
-    expect(st.controls().next).toBe('Break the seal');
-    waitTo(st, 0.7);
+    expect(st.controls()).toMatchObject({ finish: true, next: 'To the tray' });
+    waitTo(st, 'mid');
     expect(st.view().lid).toBe(false);
     expect(st.score().total).toBeGreaterThanOrEqual(90);
   });
@@ -209,7 +239,7 @@ describe('the stove', () => {
     const st = make('curd_rice');
     add(st, RECIPES.curd_rice);
     circle(st, 3);
-    expect(st.controls()).toMatchObject({ next: 'Pour it in' });
+    expect(st.controls()).toMatchObject({ finish: true, next: 'To the tray' });
     expect(st.view().lid).toBe(false);
     waitTo(st, 0.3);
     expect(st.score().notes).toEqual(['Raw tempering']);
