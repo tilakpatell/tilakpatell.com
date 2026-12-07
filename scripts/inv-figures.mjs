@@ -5,7 +5,11 @@
 // three.js. Each picture is the model in one frame of one of its own clips,
 // lit like a comic panel (a hard white key, a rim in the file's colour),
 // on a clear ground, three-quarters on and facing right; the page turns the
-// blue corner round with CSS.
+// blue corner round with CSS. The standing shots are the rigs' own idle:
+// their hover bends the knees and pushes the pelvis forward, which the
+// auto-rig's hip weights show as a bulge at the crotch and thighs. Idle
+// turns the body as it breathes, so a stance is turned back, by its hips
+// and shoulders, to the bind pose's three-quarters.
 //
 //   public/models/invincible/figures/<id>-<pose>.webp   (stand, win, lose; fly)
 //
@@ -27,18 +31,21 @@ const OUT = join(ROOT, 'public/models/invincible/figures');
 // [clip, how far through it (0 to 1)]; the caped lose on their feet (a cape
 // upside down hides who it is); Mark has a fourth, flying, for the top of
 // the page
+const STAND = ['idle', 0.45];
 export const FIGURES = {
-  mark: { model: 'mark', rim: '#3d8bff', stand: ['hover', 0.3], win: ['land', 0.3], lose: ['land', 0.85], fly: ['fly', 0.3] },
-  nolan: { model: 'omni-man', rim: '#ff3344', stand: ['hover', 0.3], win: ['land', 0.3], lose: ['hit', 0.3] },
-  eve: { model: 'eve', rim: '#ff5fb0', stand: ['hover', 0.3], win: ['land', 0.3], lose: ['land', 0.85] },
-  allen: { model: 'allen', rim: '#42d67a', stand: ['hover', 0.3], win: ['cheer', 0.45], lose: ['look', 0.3] },
-  thragg: { model: 'thragg', rim: '#9b5cff', stand: ['hover', 0.3], win: ['land', 0.3], lose: ['hit', 0.3] },
-  cecil: { model: 'cecil', rim: '#8aa4bf', stand: ['phone', 0.6], win: ['talk', 0.45], lose: ['look', 0.6] },
-  mauler: { model: 'mauler', rim: '#3fa9ff', stand: ['charge', 0.3], win: ['throw', 0.6], lose: ['down', 0.3] },
-  seismic: { model: 'seismic', rim: '#ffb02e', stand: ['hover', 0.3], win: ['quake', 0.6], lose: ['down', 0.3] },
-  debbie: { model: 'debbie', rim: '#ff7a59', stand: ['idle', 0.3], win: ['cheer', 0.45], lose: ['look', 0.6] },
-  flaxan: { model: 'flaxan', rim: '#b8ff3c', stand: ['idle', 0.3], win: ['hit', 0.45], lose: ['down', 0.3] },
+  mark: { model: 'mark', rim: '#3d8bff', stand: STAND, win: ['land', 0.3], lose: ['land', 0.85], fly: ['fly', 0.3] },
+  nolan: { model: 'omni-man', rim: '#ff3344', stand: STAND, win: ['land', 0.3], lose: ['hit', 0.3] },
+  eve: { model: 'eve', rim: '#ff5fb0', stand: STAND, win: ['land', 0.3], lose: ['land', 0.85] },
+  allen: { model: 'allen', rim: '#42d67a', stand: STAND, win: ['cheer', 0.45], lose: ['look', 0.3] },
+  thragg: { model: 'thragg', rim: '#9b5cff', stand: STAND, win: ['land', 0.3], lose: ['hit', 0.3] },
+  cecil: { model: 'cecil', rim: '#8aa4bf', stand: STAND, win: ['talk', 0.45], lose: ['look', 0.6] },
+  mauler: { model: 'mauler', rim: '#3fa9ff', stand: STAND, win: ['throw', 0.6], lose: ['down', 0.3] },
+  seismic: { model: 'seismic', rim: '#ffb02e', stand: STAND, win: ['quake', 0.6], lose: ['down', 0.3] },
+  debbie: { model: 'debbie', rim: '#ff7a59', stand: STAND, win: ['cheer', 0.45], lose: ['look', 0.6] },
+  flaxan: { model: 'flaxan', rim: '#b8ff3c', stand: STAND, win: ['hit', 0.45], lose: ['down', 0.3] },
 };
+// how far each shot is turned to the viewer's right, in radians
+const TURN = 0.55;
 const POSES = ['stand', 'win', 'lose', 'fly'];
 // [width, height] shipped; rendered at twice this and scaled down
 const SIZE = { stand: [400, 500], win: [400, 500], lose: [400, 500], fly: [640, 320] };
@@ -57,7 +64,15 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.02).texture;
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const toB64 = (buf) => { let s = ''; const CH = 0x8000; for (let i = 0; i < buf.length; i += CH) s += String.fromCharCode.apply(null, buf.subarray(i, i + CH)); return btoa(s); };
-window.shoot = async (url, clipName, at, rim, w, h) => {
+// the body's facing: the angle of the line from its left hip (or shoulder)
+// to its right, seen from above; the bind pose turned by TURN measures
+// TURN - PI
+const across = (root, a, b) => {
+  const l = root.getObjectByName(b).getWorldPosition(new THREE.Vector3()).sub(root.getObjectByName(a).getWorldPosition(new THREE.Vector3()));
+  return Math.atan2(-l.z, l.x);
+};
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+window.shoot = async (url, clipName, at, rim, w, h, turn, square) => {
   const gltf = await loader.loadAsync(url);
   const root = gltf.scene;
   const clip = gltf.animations.find((c) => c.name === clipName);
@@ -66,8 +81,17 @@ window.shoot = async (url, clipName, at, rim, w, h) => {
   mixer.clipAction(clip).play();
   mixer.setTime(clip.duration * at);
   // three-quarters on, facing the viewer's right
-  root.rotation.y = 0.55;
+  root.rotation.y = turn;
   root.updateMatrixWorld(true);
+  if (square) {
+    // a stance squared up: hips and shoulders, averaged, back to the bind
+    // pose's facing
+    const hips = across(root, 'LeftUpLeg', 'RightUpLeg');
+    const chest = across(root, 'LeftArm', 'RightArm');
+    const now = Math.atan2(Math.sin(hips) + Math.sin(chest), Math.cos(hips) + Math.cos(chest));
+    root.rotation.y += wrap(turn - Math.PI - now);
+    root.updateMatrixWorld(true);
+  }
   const box = new THREE.Box3();
   root.traverse((o) => {
     if (!o.isSkinnedMesh) return;
@@ -146,7 +170,8 @@ for (const [id, f] of Object.entries(FIGURES)) {
   for (const pose of POSES.filter((p) => f[p])) {
     const [clip, at] = f[pose];
     const [W, H] = SIZE[pose];
-    const b64 = await page.evaluate(([u, c, t, r, w, h]) => window.shoot(u, c, t, r, w, h), [`/public/models/invincible/${f.model}.glb`, clip, at, f.rim, W * 2, H * 2]);
+    const square = f[pose] === STAND;
+    const b64 = await page.evaluate(([u, c, t, r, w, h, n, q]) => window.shoot(u, c, t, r, w, h, n, q), [`/public/models/invincible/${f.model}.glb`, clip, at, f.rim, W * 2, H * 2, TURN, square]);
     const rgba = flip(Buffer.from(b64, 'base64'), W * 2, H * 2);
     const file = join(OUT, `${id}-${pose}.webp`);
     await sharp(rgba, { raw: { width: W * 2, height: H * 2, channels: 4 } }).resize(W, H, { kernel: 'lanczos3' }).webp({ quality: 84, alphaQuality: 90, effort: 6 }).toFile(file);

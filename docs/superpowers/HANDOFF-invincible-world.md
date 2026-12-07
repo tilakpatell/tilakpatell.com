@@ -25,7 +25,7 @@ What has landed here is recorded in [`landed/invincible-world.md`](landed/invinc
 - `npx vitest run src/components/invincible`: the rules, the run and the quiz (24 tests in 3 files; the rules’ check that every file has its three figures on disk among them).
 - `node scripts/autopilot-check.mjs --routes /invincible`: the page comes up with no console error.
 - In a browser at `/#/invincible` (with `localStorage` `tp-intro` `1` and `tp-start` `"universe"`): click the sky twelve times and the title breaks (`cracked`), Patch it up mends it; press two files and Fight, or Pick for me (`matchup`); drag the run or press a spine or a mark; answer all eight right (`fullrun`). By touch on a tablet the same; on a phone the bigger-screen card, as for every world.
-- After a figure changes: `node scripts/inv-figures.mjs [ids]` (headless Chromium, about a minute for all ten), then look at the pictures.
+- After a figure changes: `node scripts/inv-figures.mjs [ids]` (headless Chromium, about a minute for all ten), then look at the pictures. A standing figure is its rig’s idle, squared to three-quarters by its hips and shoulders; not hover, whose bent knees and forward pelvis bulge the auto-rig’s hips.
 
 ## The owner’s rules
 
