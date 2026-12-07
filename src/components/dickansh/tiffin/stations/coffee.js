@@ -1,7 +1,8 @@
 // The coffee counter: filter coffee and Irani chai. Pour the decoction (or
 // the tea) and then the hot milk, each a hold to its mark; the spoons of
-// sugar asked for; then the long pour, tumbler to davara and back (circle),
-// until the froth stands up, and serve it before it spills.
+// sugar asked for; then the long pour, tumbler to davara and back, each
+// pull on the beat (a pull on it raises the froth, one off it hardly does
+// and splashes), until the froth stands up, and serve it before it spills.
 //
 // create(dish, { sugar }) → a station (./kit.js's), its steps 'decoction',
 //   'milk', 'sugar' and 'pour'. `sugar`: the spoons the guest asked for
@@ -11,11 +12,12 @@
 //   poured (pulls made) }.
 
 import { station } from './kit';
-import { circleStep, countStep, holdStep } from './steps';
+import { beatStep, countStep, holdStep } from './steps';
 
 const MARK = [0.65, 0.8];
 const FROTH = [0.6, 0.8];
-const FROTH_A_PULL = 0.25;
+const FROTH_A_PULL = 0.25; // (a pull on the beat; one off it, a third of that)
+const BEAT = 0.9; // seconds between pulls
 
 export function create(dish, { sugar } = {}) {
   const chai = dish.id === 'irani_chai';
@@ -60,15 +62,17 @@ export function create(dish, { sugar } = {}) {
     low: 'Not sweet enough',
     high: 'Too sweet',
   });
-  const pour = circleStep({
+  const pour = beatStep({
     id: 'pour',
-    label: 'Circle to pull it, tumbler to davara',
+    label: 'Pull it on the beat, tumbler to davara',
     hint: 'Serve when the froth stands up',
-    meter: { get: (s) => s.froth, target: FROTH },
-    onTurn: (s, n) => {
-      s.poured = n;
-      s.froth = Math.min(1, n * FROTH_A_PULL);
-    },
+    every: BEAT,
+    on: FROTH_A_PULL,
+    off: FROTH_A_PULL / 3,
+    get: (s) => s.froth,
+    set: (s, v) => (s.froth = v),
+    onBeat: (s) => (s.poured += 1),
+    target: FROTH,
     next: 'Serve',
     weight: 30,
     low: 'Flat',

@@ -9,9 +9,14 @@ const make = (id, seed = 1) => create(DISHES[id], { seed });
 const circle = (st, turns) => {
   for (let i = 0; i < Math.ceil(turns * 20) + 1; i++) st.act('circle', Math.PI / 10);
 };
-function waitTo(st, v) {
+// (and stirs it down as it rises, at its window's middle; `down: false` never)
+function waitTo(st, v, { down = true } = {}) {
   const at = st.step;
-  while (st.step === at && st.controls().value < v) st.tick(DT);
+  while (st.step === at && st.controls().value < v) {
+    const m = st.controls().moment;
+    if (down && m && !m.done && st.controls().value >= (m.window[0] + m.window[1]) / 2) st.act('tap', m.id);
+    st.tick(DT);
+  }
   if (st.step === at) st.act('next');
 }
 const add = (st, ids) => ids.forEach((id) => st.act('tap', id));
@@ -113,9 +118,32 @@ describe('the stove', () => {
     expect(st.controls().type).toBe('circle');
     circle(st, 3);
     expect(st.controls()).toMatchObject({ type: 'wait', target: [0.6, 0.8], next: 'Off the heat' });
+    expect(st.controls().moment).toMatchObject({ id: 'down', label: 'Stir it down', done: false });
     waitTo(st, 0.7);
     expect(st.done).toBe(true);
     expect(st.score().total).toBeGreaterThanOrEqual(90);
+  });
+
+  it('boils over if the simmering pot isn’t stirred down as it rises', () => {
+    const play = (down) => {
+      const st = make('upma');
+      add(st, RECIPES.upma);
+      circle(st, 3);
+      waitTo(st, 0.7, { down });
+      return st.score();
+    };
+    expect(play(true).parts.simmer).toBe(100);
+    // (it rises under the lid as the moment comes, and settles once stirred down)
+    const st = make('upma');
+    add(st, RECIPES.upma);
+    circle(st, 3);
+    while (st.controls().value < 0.45) st.tick(DT);
+    expect(st.view().rising).toBe(true);
+    st.act('tap', 'down');
+    st.tick(DT);
+    expect(st.view().rising).toBe(false);
+    expect(play(false).parts.simmer).toBeLessThan(70);
+    expect(play(false).notes).toContain('It boiled over');
   });
 
   it('scores a jumbled pongal, barely stirred and stuck to the pot, 50 or less', () => {
@@ -142,7 +170,7 @@ describe('the stove', () => {
 
   it('draws what went in, the pot filling, the stirring, the lid and the cooking', () => {
     const st = make('upma');
-    expect(st.view()).toEqual({ pot: 'kadai', added: [], level: 0, stir: 0, cooked: 0, lid: false, seal: 0, board: null });
+    expect(st.view()).toEqual({ pot: 'kadai', added: [], level: 0, stir: 0, cooked: 0, lid: false, seal: 0, rising: false, board: null });
     add(st, ['oil', 'mustard']);
     expect(st.view().added).toEqual(['oil', 'mustard']);
     const low = st.view().level;

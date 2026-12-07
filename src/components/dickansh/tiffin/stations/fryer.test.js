@@ -10,6 +10,14 @@ function waitTo(st, v) {
   while (st.step === at && st.controls().value < v) st.tick(DT);
   if (st.step === at) st.act('next');
 }
+// each piece taken (turned, lifted) as it reaches v, one by one
+function eachAt(st, v) {
+  const at = st.step;
+  while (st.step === at) {
+    for (const p of st.controls().pieces) if (!p.done && p.value >= v) st.act('tap', p.id);
+    st.tick(DT);
+  }
+}
 const drop = (st, n) => {
   for (let i = 0; i < n; i++) st.act('tap', 'drop');
   st.act('next');
@@ -21,12 +29,35 @@ describe('the fryer', () => {
     expect(st.steps).toEqual(['drop', 'side1', 'side2']);
     expect(st.controls()).toMatchObject({ type: 'tap', options: [{ id: 'drop', label: 'Drop one in' }], hint: '2 to a plate', next: 'Fry' });
     drop(st, 2);
-    expect(st.controls()).toMatchObject({ type: 'wait', next: 'Turn them', target: [0.5, 0.7] });
-    waitTo(st, 0.6);
-    expect(st.controls()).toMatchObject({ type: 'wait', next: 'Lift them out' });
-    waitTo(st, 0.6);
+    expect(st.controls()).toMatchObject({ type: 'wait', next: 'Turn the rest', target: [0.5, 0.7], options: [{ id: 'p0' }, { id: 'p1' }] });
+    eachAt(st, 0.6);
+    expect(st.controls()).toMatchObject({ type: 'wait', next: 'Lift the rest' });
+    eachAt(st, 0.6);
     expect(st.done).toBe(true);
-    expect(st.score().total).toBeGreaterThanOrEqual(90);
+    expect(st.score().total).toBeGreaterThanOrEqual(95);
+  });
+
+  it('turns and lifts each piece on its own, as it gets there; all at once costs the uneven ones', () => {
+    const st = make('punugulu', 3);
+    drop(st, 6);
+    st.tick(2);
+    const [first] = st.controls().pieces;
+    expect(st.act('tap', first.id)).toBe(true);
+    expect(st.view().pieces[0].up).toBe(0);
+    expect(st.controls().pieces[0]).toMatchObject({ done: true });
+    expect(st.act('tap', first.id)).toBe(false);
+    // the turned one stops browning its underside; the rest go on
+    const was = st.view().pieces.map((p) => p.brown[0]);
+    st.tick(0.5);
+    expect(st.view().pieces[0].brown[0]).toBe(was[0]);
+    expect(st.view().pieces[1].brown[0]).toBeGreaterThan(was[1]);
+    const together = make('punugulu', 3);
+    drop(together, 6);
+    waitTo(together, 0.6);
+    const careful = make('punugulu', 3);
+    drop(careful, 6);
+    eachAt(careful, 0.6);
+    expect(careful.score().parts.side1).toBeGreaterThan(together.score().parts.side1);
   });
 
   it('scores too many, burnt on both sides, 50 or less', () => {

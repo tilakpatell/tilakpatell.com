@@ -75,6 +75,7 @@ function showing(made) {
       on = null;
     },
     update: (view, dt, t) => on?.update(view, dt, t),
+    pick: (ray) => on?.pick?.(ray) ?? null,
     dispose: () => api.hide(),
   };
   return api;
@@ -483,7 +484,11 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
     },
     // a click on the 3D: at a station, what's on its worktop (./bins.js); at the table, a bite of what was clicked on
     click(ray) {
-      if (mode === 'station') return false; // (what's on the worktop is dragged, not clicked: grab, carry, drop)
+      // (what's on the worktop is dragged, not clicked: grab, carry, drop; a piece in the oil is clicked to take it)
+      if (mode === 'station') {
+        const piece = closeups.pick(ray);
+        return piece ? tiffin.act('tap', piece) : false;
+      }
       if (mode !== 'seat' || me?.phase !== 'eating' || !me.plate) return false;
       const hit = ray.intersectObject(me.plate, true).find((h) => {
         let o = h.object;
@@ -498,7 +503,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
       const tool = mode === 'station' && !id ? worktop.pick(ray) : null;
       bins.lift(id);
       worktop.lift(tool);
-      return Boolean(id || tool);
+      return Boolean(id || tool || (mode === 'station' && closeups.pick(ray)));
     },
     // at a station, taking some of what's on the worktop and dragging it onto the pan (./bins.js)
     // (or a pourer: over the work, the step's hold goes down; off it, or let go, it comes up)

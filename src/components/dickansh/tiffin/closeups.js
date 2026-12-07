@@ -9,7 +9,8 @@
 // tumbler and pulled to a froth. Steam and bubbles from ./closefx.js.
 //
 // createCloseups(food) → { tawa, steamer, fryer, stove, plating, coffee },
-//   each (dishId) → { group, update(view, dt, t), dispose() }.
+//   each (dishId) → { group, update(view, dt, t), pick?(ray) (the fryer's: a
+//   piece's id under the pointer), dispose() }.
 // A group's origin is its station's worktop, at the middle; the house's
 // burner (./house.js) stands BURNER high under the tawa, the steamer, the
 // kadai and the stove's pot, so each of those sits on it.
@@ -66,7 +67,10 @@ export function createCloseups(food) {
     };
     const steam = puffs(kit, 60, { size: 0.07, rise: 0.12, life: 2.2, alpha: 0.18 });
     group.add(steam.points);
-    const s = { fold: null, p: 0, flip: 0 };
+    // (an uttapam's bubbles, rising through it until they set and it's turned)
+    const bub = bubbles(kit, 40, { color: 0xf6ead0, size: 0.004 });
+    top.add(bub.mesh);
+    const s = { fold: null, p: 0, flip: 0, oil: 0 };
     return {
       group,
       update(v, dt, t) {
@@ -106,8 +110,17 @@ export function createCloseups(food) {
         made.group.position.y = Math.sin(s.flip * Math.PI) * 0.06 + (s.flip > 0.5 ? (uttapam ? 0.012 * made.group.scale.y : 0.0015) : 0);
         oil.visible = on;
         oil.scale.setScalar(Math.min(1.2, (r * 1.15) / 0.2));
+        // oiled round its edge: the oil runs gold and sizzles up
+        s.oil = ease(s.oil, v.oiled ? 1 : 0, dt, 3);
+        oil.material.opacity = 0.06 + 0.3 * s.oil;
+        bub.mesh.position.y = 0.012 * made.group.scale.y;
+        bub.update(dt, uttapam && !v.flipped ? (v.bubbles ?? 0) * 30 : 0, () => {
+          const a = Math.random() * TAU;
+          const d = Math.sqrt(Math.random()) * r * 0.85;
+          return [Math.cos(a) * d, Math.sin(a) * d];
+        });
         const hot = on && !v.folded ? 1 - clamp01((v.brown ?? 0) - 0.6) : 0;
-        steam.emit(dt, hot * 10, () => {
+        steam.emit(dt, hot * 10 + (v.oiled ? (1 - s.oil) * 40 : 0), () => {
           const a = Math.random() * TAU;
           const d = Math.sqrt(Math.random()) * r * 0.8;
           return [Math.cos(a) * d, BURNER + T + 0.01, Math.sin(a) * d];
@@ -117,6 +130,7 @@ export function createCloseups(food) {
       dispose() {
         made?.dispose();
         steam.dispose();
+        bub.dispose();
         dispose();
       },
     };
@@ -295,10 +309,18 @@ export function createCloseups(food) {
     const s = { lift: 0, flips: [] };
     return {
       group,
+      // the piece under the pointer, to be taken (turned or lifted) by a click
+      pick(ray) {
+        for (const h of ray.intersectObjects(pieces.map((p) => p.group).filter((g) => g.visible), true)) {
+          for (let o = h.object; o; o = o.parent) if (o.userData.piece) return o.userData.piece;
+        }
+        return null;
+      },
       update(v, dt, t) {
         const list = v.pieces ?? [];
         while (pieces.length < list.length) {
           const p = piece(kit, dishId, { live: true, seed: pieces.length + 1, brown: [0, 0] });
+          p.group.userData.piece = `p${pieces.length}`; // (clicked, it's taken: turned or lifted, ./run.js)
           pan.add(p.group);
           pieces.push(p);
           s.flips.push(Math.PI);
@@ -310,8 +332,9 @@ export function createCloseups(food) {
         const emitters = [];
         pieces.forEach((p, i) => {
           const pv = list[i];
-          p.group.visible = !!pv;
-          if (!pv) return;
+          // (one lifted out on its own is gone to the plate)
+          p.group.visible = !!pv && !(pv.out && !v.lifted);
+          if (!pv || !p.group.visible) return;
           p.set({ brown: pv.brown });
           s.flips[i] = ease(s.flips[i], pv.up ? Math.PI : 0, dt, 7);
           const a = (i / Math.max(1, n)) * TAU + 0.3;
@@ -517,8 +540,10 @@ export function createCloseups(food) {
         for (const g of bitsOf.values()) g.scale.set(r / innerR(H * 0.5), 1, r / innerR(H * 0.5));
         // lid and seal
         s.lid = ease(s.lid, v.lid ? 0 : 1, dt, 5);
-        lid.position.set(s.lid * 0.24, H + 0.003 + s.lid * 0.1, 0);
-        lid.rotation.z = -s.lid * 0.5;
+        // (rising under it, the lid rattles and lifts on the froth)
+        const rattle = v.rising ? Math.sin(t * 38) * 0.004 + 0.004 : 0;
+        lid.position.set(s.lid * 0.24, H + 0.003 + s.lid * 0.1 + rattle, 0);
+        lid.rotation.z = -s.lid * 0.5 + (v.rising ? Math.sin(t * 31) * 0.03 : 0);
         lid.visible = s.lid < 0.98;
         const seal = Math.round(clamp01(v.seal ?? 0) * 24) / 24;
         if (seal !== sealed) {
