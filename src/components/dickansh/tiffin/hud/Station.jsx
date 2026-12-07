@@ -3,6 +3,7 @@ import { RiCheckLine, RiCloseLine, RiKnifeLine, RiLoopRightLine, RiStarFill, RiS
 import { TOPPINGS } from '../menu';
 import { INGREDIENTS } from '../stations/stove';
 import { gauge, onShelf, pictured, stepWord, tier } from '../cues';
+import { onWorktop } from '../tools';
 import { hasFoodIcon } from './foodart';
 import FoodIcon from './foodicons';
 import { BaseIcon, FoldIcon } from './icons';
@@ -12,7 +13,9 @@ import { BaseIcon, FoldIcon } from './icons';
 // step wants: a big Hold, the pad to circle, a choice to tap, or the
 // button that ends it, or the board to cut on. What's cooked with (the
 // stove's ingredients, the tawa's toppings) isn't here but out on the
-// worktop in 3D, clicked there or by its number (../bins.js, ../cues.js onShelf). Beside the work, a tall gauge drawn as what it
+// worktop in 3D, dragged there or taken by its number (../bins.js, ../cues.js onShelf), and so is
+// every pour, count and choice (../worktop.js, ../tools.js): here only the
+// word to drag it and its key. Beside the work, a tall gauge drawn as what it
 // measures (a level filling, a browning from pale to burnt, a time running
 // on) with the band to stop in and its star, lit when you're in it. When
 // the dish is done, a stamp over the work: its tier, its stars and each
@@ -223,6 +226,27 @@ export function Over({ st }) {
   return g ? <Gauge g={g} label={stepWord(st.step)} /> : null;
 }
 
+// what's on the worktop to drag: what to do in a word, its key, and for a count a dot for each asked for
+function Drag({ c }) {
+  const hold = c.type === 'hold';
+  const n = c.options?.length ?? 0;
+  return (
+    <div className="tf-count tf-drag">
+      <p className="tf-btn tf-big" role="note">
+        {hold ? 'Drag it on and hold it there' : n > 1 ? 'Drag the one you want on' : 'Drag one on'}{' '}
+        <kbd>{hold ? 'Space' : n > 1 ? `1–${Math.min(9, n)}` : '1'}</kbd>
+      </p>
+      {c.want != null && n === 1 && (
+        <ol className="tf-count-dots" aria-label={`${c.got} of ${c.want}`}>
+          {Array.from({ length: Math.max(c.want, c.got) }, (_, i) => (
+            <li key={i} data-on={i < c.got || undefined} data-over={i >= c.want || undefined} />
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
 // the panel at the foot: the steps, and the step's control
 export default function Station({ st, act }) {
   if (st.result) return null;
@@ -241,7 +265,8 @@ export default function Station({ st, act }) {
       {st.note && <p className="tf-tag">{st.note}</p>}
       {st.step === 'add' && st.recipe.length > 0 && <Recipe ids={st.recipe} picked={c.picked} />}
       <div className="tf-act">
-        {c.type === 'hold' && (
+        {onWorktop(c) && <Drag c={c} />}
+        {c.type === 'hold' && !onWorktop(c) && (
           <button
             type="button"
             className="tf-btn tf-hold"
@@ -258,7 +283,7 @@ export default function Station({ st, act }) {
         )}
         {c.type === 'circle' && <CirclePad onTurn={(d) => act('circle', d)} />}
         {c.type === 'cut' && <CutBar c={c} act={act} />}
-        {(c.type === 'tap' || c.type === 'choose') && c.options?.length > 0 && !onShelf(c) && <Options c={c} step={st.step} act={act} />}
+        {(c.type === 'tap' || c.type === 'choose') && c.options?.length > 0 && !onShelf(c) && !onWorktop(c) && <Options c={c} step={st.step} act={act} />}
         {c.next && (
           <button type="button" className="tf-btn tf-next" onClick={() => act('next')}>
             {c.next} <kbd>Enter</kbd>

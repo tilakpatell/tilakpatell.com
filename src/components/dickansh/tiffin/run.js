@@ -12,8 +12,9 @@
 // - ask the manager for a job: a day in the kitchen, Papa's way (./job.js),
 //   at each station in a close-up, the HUD's controls on what's in front
 //   of you (./closeups.js draws it, the station's view(); ./stations the
-//   rules), the ingredients and toppings out on the worktop to be clicked
-//   (./bins.js); or start straight in as the Owner, every dish and decor open
+//   rules), the ingredients and toppings out on the worktop to be dragged
+//   (./bins.js), and every other step's ladle, jug, spoon, plate or fold
+//   beside them (./worktop.js); or start straight in as the Owner, every dish and decor open
 //   (act 'owner', ./day.js asOwner).
 //
 // Sat down or at a station the house has the camera (`holds`): the walk is
@@ -22,7 +23,7 @@
 // createTiffin({ house, scene, camera, detail, renderer, reduced, earn })
 //   → { update(dt, t, walker), holds, working (a day's on), view(camera, dt), look(dx, dy),
 //   click(ray) → bool, hover(ray) → bool, grab(ray) → bool, carry(ray), drop(ray) → bool
-//   (at a station: what's on the worktop, dragged onto the pan), act(id, value) → bool, back() → bool, peek() → the
+//   (at a station: what's on the worktop, dragged onto the work; a pourer pours while it's over it), act(id, value) → bool, back() → bool, peek() → the
 //   HUD's view (./TiffinHud.jsx), thumb(dishId) → its picture, dispose }
 // `walker`: the party's (./granbywalk.js), stopped while you're sat or at
 // a station and started again where you get up.
@@ -38,6 +39,8 @@ import { createCloseups } from './closeups';
 import { createThumbs } from './thumbs';
 import { paintMenu } from './menuboard';
 import { createBins } from './bins';
+import { createWorktop } from './worktop';
+import { spotOf } from './spots';
 import { DISHES, LAST_RANK, RANKS, billOf, rankOf, unlockedAt } from './menu';
 import { SAVE_KEY, asOwner, load } from './day';
 import { FLOOR, NODES, SEATS, STATIONS, TIFFIN, inside, nearTo, route } from './plan';
@@ -86,6 +89,9 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
   const closeups = showing(createCloseups(food));
   // (what the station's step cooks with, out on its worktop to be clicked: ./bins.js)
   const bins = createBins(food, { shadows: detail !== 'low' });
+  // (and every other step's things to drag: ./worktop.js; pouring: a pourer is over the work, the step's hold down)
+  const worktop = createWorktop(food);
+  let pouring = false;
   let props = null;
   dressTiffin(house, { detail, renderer }).then((p) => (gone ? p.dispose() : (props = p)));
   let gone = false;
@@ -417,8 +423,15 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
       props?.update(dt);
       if (job.station) closeups.update(job.station.st.view(), dt, time);
       const open = job.station;
-      bins.show(open && !open.result && mode === 'station' ? { kind: open.kind, anchor: house.anchors.stations[open.kind], controls: open.st.controls() } : null);
+      const atWork = open && !open.result && mode === 'station';
+      const anchor = atWork ? house.anchors.stations[open.kind] : null;
+      const controls = atWork ? open.st.controls() : null;
+      bins.show(atWork ? { kind: open.kind, anchor, controls } : null);
       bins.update(dt);
+      worktop.show(atWork ? { kind: open.kind, step: open.st.step, dish: open.st.dish?.id, anchor, controls, spot: spotOf(open.kind, open.st.view(), open.st.step, { top: food.top }) } : null);
+      worktop.update(dt, t);
+      // (let go of, or its hold ended by itself: a ladle run over, the step done)
+      if (pouring && (!worktop.holding || !open?.st.holding)) pouring = false;
       // what's within reach, on foot
       const at = mode === 'walk' && walker?.on ? walker.state() : null;
       const was = near?.id ?? null;
@@ -482,16 +495,40 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
     // the pointer over the 3D at a station: what's on the worktop under it, lifted a little
     hover(ray) {
       const id = mode === 'station' ? bins.pick(ray) : null;
+      const tool = mode === 'station' && !id ? worktop.pick(ray) : null;
       bins.lift(id);
-      return Boolean(id);
+      worktop.lift(tool);
+      return Boolean(id || tool);
     },
     // at a station, taking some of what's on the worktop and dragging it onto the pan (./bins.js)
+    // (or a pourer: over the work, the step's hold goes down; off it, or let go, it comes up)
     grab(ray) {
-      const id = mode === 'station' ? bins.pick(ray) : null;
-      return id ? bins.hold(id) : false;
+      if (mode !== 'station') return false;
+      const id = bins.pick(ray);
+      if (id) return bins.hold(id);
+      const tool = worktop.pick(ray);
+      return tool ? worktop.hold(tool) : false;
     },
-    carry: (ray) => bins.carry(ray),
+    carry(ray) {
+      if (!worktop.holding) return bins.carry(ray);
+      const over = worktop.carry(ray);
+      if (worktop.pour && over !== pouring) {
+        pouring = over;
+        tiffin.act(over ? 'hold-start' : 'hold-end');
+      }
+      return over;
+    },
     drop(ray) {
+      if (worktop.holding) {
+        const pours = worktop.pour;
+        const got = worktop.drop(ray);
+        if (pours) {
+          if (!pouring) return false;
+          pouring = false;
+          return tiffin.act('hold-end');
+        }
+        return got ? tiffin.act('tap', got.value) : false;
+      }
       const id = bins.drop(ray);
       return id ? tiffin.act('tap', id) : false;
     },
@@ -565,6 +602,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
       job.dispose();
       closeups.dispose();
       bins.dispose();
+      worktop.dispose();
       thumbs.dispose();
       props?.dispose();
       sfx.dispose();
