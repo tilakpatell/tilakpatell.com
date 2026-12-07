@@ -16,6 +16,9 @@
 //     step(dt, { at: [x, y, z], act, awake }) → { prompt, enter, toast, events, throw, turn }   (a door’s or a
 //       landmark’s prompt, a room to go into, a line to show; what the term counts, a Willow’s throw, the forest’s turn about)
 //     beforeDraw(renderer)   called by the module’s draw before its chain renders (the lake’s mirror)
+//     settle({ alive, wait, frame, onShare }) → once what stands round where you start is in: the near cells
+//       built, every pool the scatter has named and every placed model loaded, in the house’s look (the
+//       module’s prepare, behind the veil; nothing while `after` holds them)
 //     groundAt(x, z, y) → the height a figure stands at there (the ground, or a deck or a stair near y)
 //     colliders() → what can’t be walked through (plan.js’s footprints, the landmarks’, the shut gates)
 //     landmarks, pitch (for play/snitch.js), willow ({ knot, KNOT_R, book })
@@ -57,6 +60,7 @@ import { DOORS, floorAt } from './castle/plan';
 import { createLandmarks } from './landmarks';
 
 const LIGHT_EVERY = 0.1; // s between the light’s updates (a world minute is a real second: no one sees a tenth of it)
+const SETTLE_WAIT = 12000; // ms the veil waits at most on what stands round where you start
 // (the grass close round you: many fine blades, each a tapering three triangles bent over at the tip and standing
 // in tufts, where it was a quarter as many flat triangles nine centimetres wide, which read as a field of spikes.
 // 100,000 blades on high is 300,000 triangles of the 1,400,000 the design gives the grounds)
@@ -370,6 +374,35 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
       return floorAt(castle.floors, x, z, y) ?? g;
     },
     colliders: () => [...castle.colliders, ...placed.colliders, ...landmarks.colliders, ...doors.colliders()],
+    // What stands round where you start, brought in behind the veil (module.js’s prepare): the near cells
+    // built a slice a frame, every pool the scatter has named so far and every placed model loaded, then the
+    // pools sorted round the eye and the house’s look put on what came in. Without it the veil lifted on the
+    // bare grounds and the trees, the rocks and the landmarks’ models arrived round you over the first
+    // seconds, each a shader built after it was seen. At most `wait`; `alive()` false stops it where it is.
+    async settle({ alive = () => true, wait = SETTLE_WAIT, frame = () => new Promise((r) => setTimeout(r, 16)), onShare = null } = {}) {
+      if (waiting) return;
+      // (the cells round the eye asked for first: their items name the pools the scatter waits on)
+      cells.at(camera.position.x, camera.position.z);
+      let loaded = false;
+      Promise.all([scatter.ready, placed.ready]).then(
+        () => (loaded = true),
+        () => (loaded = true),
+      );
+      const t0 = performance.now();
+      for (;;) {
+        cells.at(camera.position.x, camera.position.z);
+        cells.step();
+        const want = cells.wanted;
+        const have = new Set(cells.built);
+        const got = want.filter((k) => have.has(k)).length;
+        onShare?.((got / Math.max(1, want.length) + (loaded ? 1 : 0)) / 2);
+        if ((loaded && got === want.length) || !alive() || performance.now() - t0 > wait) break;
+        await frame();
+      }
+      scatter.update(camera, 0);
+      if (house) house.adopt(scene);
+      adoptIn = 1;
+    },
     // (before the frame’s chain draws: the lake’s mirror, on high)
     beforeDraw(renderer) {
       lake.reflect(renderer ?? rt?.gfx?.renderer, scene, camera);

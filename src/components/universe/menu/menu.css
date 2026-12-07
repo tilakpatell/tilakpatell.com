@@ -37,7 +37,7 @@ body:has(.hud-pause) :is(.guide-btn, .tour-offer) { display: none; }
    sits; its line over the pills on glass too, never bare over the 3D */
 .fm-look { position: fixed; inset: auto 0 0; z-index: var(--z-float); display: flex; justify-content: center; padding: 0 16px calc(env(safe-area-inset-bottom, 0px) + 28px); pointer-events: none; }
 .fm-look :is(.hud-prompt, .hud-prompt-sub) { pointer-events: auto; }
-.fm-look .hud-prompt-sub { padding: 0.4rem 0.85rem; border-radius: 999px; background: var(--hud-glass); color: var(--hud-ink); }
+.fm-look .hud-prompt-sub { padding: 0.4rem 0.85rem; border-radius: var(--hud-pill); background: var(--hud-glass); color: var(--hud-ink); }
 .fm-look .hud-prompt:hover, .fm-look .hud-prompt:focus-visible { border-color: var(--hud-accent); }
 /* (put away while the menu's open: it has all of it) */
 body:has(.hud-pause) .fm-look { display: none; }
@@ -73,7 +73,7 @@ body:has(.hud-pause) .fm-look { display: none; }
 .fm-head-stats b { color: var(--pause-ink); font-weight: 600; }
 
 /* what the world behind the menu is doing: stopped for you (offline), or flying on with the others in it (online) */
-.fm-state { padding: 0.2rem 0.55rem; border: 1px solid var(--pause-line); border-radius: 999px; color: var(--pause-ink); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
+.fm-state { padding: 0.2rem 0.55rem; border: 1px solid var(--pause-line); border-radius: var(--pause-tag-radius); color: var(--pause-ink); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; }
 .fm-state::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-inline-end: 0.4rem; vertical-align: 0.05em; border-radius: 1px; background: var(--pause-muted); }
 .fm-state[data-live] { border-color: color-mix(in srgb, var(--hud-good, #7cff8a) 55%, transparent); }
 .fm-state[data-live]::before { border-radius: 50%; background: var(--hud-good, #7cff8a); }
@@ -97,7 +97,7 @@ body:has(.hud-pause) .fm-look { display: none; }
   min-height: 40px;
   padding: 0.5rem 0.95rem;
   border: 1px solid var(--pause-line);
-  border-radius: var(--pause-radius);
+  border-radius: var(--pause-btn-radius);
   background: transparent;
   color: var(--pause-ink);
   font: 600 0.9rem/1.2 var(--pause-body);
@@ -109,7 +109,7 @@ body:has(.hud-pause) .fm-look { display: none; }
 .fm-btn[aria-pressed='true'] { border-color: var(--pause-accent); color: var(--pause-accent); }
 .fm-primary { border-color: var(--pause-accent); background: var(--pause-accent); color: var(--pause-accent-ink); }
 .fm-primary .fm-muted { color: color-mix(in srgb, var(--pause-accent-ink) 70%, transparent); }
-.fm-chip { min-height: 36px; padding: 0.3rem 0.8rem; border: 1px solid var(--pause-line); border-radius: 999px; background: transparent; color: var(--pause-ink); font: 600 0.82rem/1 var(--pause-body); cursor: pointer; }
+.fm-chip { min-height: 36px; padding: 0.3rem 0.8rem; border: 1px solid var(--pause-line); border-radius: var(--pause-btn-radius); background: transparent; color: var(--pause-ink); font: 600 0.82rem/1 var(--pause-body); cursor: pointer; }
 .fm-chip:hover { border-color: var(--pause-accent); }
 :is(.fm-btn, .fm-chip, .fm-slot, .fm-page, .fm-q > summary, .fm-credits > summary):focus-visible { outline: 2px solid var(--pause-accent); outline-offset: 2px; }
 .fm-bar { position: relative; display: block; height: 6px; margin-top: 0.6rem; overflow: hidden; border-radius: 3px; background: var(--pause-slot); }
@@ -152,8 +152,10 @@ body:has(.hud-pause) .fm-look { display: none; }
 /* Ship, with no ship: the four to fly, as cards (ShipTab.jsx's Pick) */
 .fm-pick { display: grid; gap: 1.2rem; }
 .fm-pick-ships { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.8rem; }
+/* (a button that is a card, a ship, a tour or a way on, takes a block’s corner, not a control’s: decisions/2026-12-07-corners-by-character.md) */
+.fm-btn:is(.fm-pick-ship, .fm-ship-pick, .fm-tour-pick, .fm-way) { border-radius: var(--pause-slot-radius); }
 .fm-pick-ship { display: grid; justify-items: start; align-content: start; gap: 0.15rem; padding: 0.8rem 0.95rem 1rem; }
-.fm-pick-ship .fm-portrait { max-width: 100%; margin: 0 0 0.4rem; }
+.fm-pick-ship .fm-portrait { max-width: 100%; aspect-ratio: 480 / 260; object-fit: contain; margin: 0 0 0.4rem; } /* (one box for every ship, so the names under them line up) */
 .fm-pick-name { color: var(--pause-ink); font: 700 1.05rem/1.15 var(--pause-display); }
 .fm-pick-ship:disabled { cursor: default; color: var(--pause-muted); }
 
@@ -204,7 +206,7 @@ body:has(.hud-pause) .fm-look { display: none; }
 @media (min-width: 821px) and (min-height: 521px) and (max-height: 700px) {
   .fm .hud-pause-panel:has(> .hud-pause-view > .hud-pause-body > .navmap) { grid-template-rows: minmax(0, 1fr); }
   .fm .hud-pause-panel:has(> .hud-pause-view > .hud-pause-body > .navmap) > .hud-pause-foot { display: none; }
-  .fm .hud-pause-panel:has(> .hud-pause-view > .hud-pause-body > .navmap) > .hud-pause-close { position: absolute; z-index: 2; top: 0.7rem; right: 0.8rem; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--pause-line); border-radius: var(--pause-radius); background: var(--pause-bg); color: var(--pause-ink); cursor: pointer; }
+  .fm .hud-pause-panel:has(> .hud-pause-view > .hud-pause-body > .navmap) > .hud-pause-close { position: absolute; z-index: 2; top: 0.7rem; right: 0.8rem; display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--pause-line); border-radius: var(--pause-btn-radius); background: var(--pause-bg); color: var(--pause-ink); cursor: pointer; }
   .fm .hud-pause-panel:has(> .hud-pause-view > .hud-pause-body > .navmap) > .hud-pause-close:hover { border-color: var(--pause-accent); }
   .fm .hud-pause-panel:has(> .hud-pause-view > .hud-pause-body > .navmap) > .hud-pause-close:focus-visible { outline: 2px solid var(--pause-accent); outline-offset: 2px; }
 }
@@ -230,7 +232,7 @@ body:has(.hud-pause) .fm-look { display: none; }
   --accent-text: var(--pause-accent);
   --surface-2: var(--pause-slot);
   --border: var(--pause-line);
-  --r-btn: var(--pause-radius);
+  --r-btn: var(--pause-btn-radius);
   /* (two columns the sections flow down, not a grid of pairs: General is
      tall and the flying controls may be one line, and a grid left a hole
      beside whichever was short) */
@@ -261,7 +263,7 @@ body:has(.hud-pause) .fm-look { display: none; }
 .fm-online[data-off] { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
 .fm-online-side { display: grid; align-content: start; gap: 1.6rem; }
 .fm-field { display: grid; gap: 0.35rem; max-width: 22rem; font-size: 0.82rem; }
-.fm-input { min-height: 40px; padding: 0 0.75rem; border: 1px solid var(--pause-line); border-radius: var(--pause-radius); background: var(--pause-slot); color: var(--pause-ink); font: 500 1rem/1.2 var(--pause-body); }
+.fm-input { min-height: 40px; padding: 0 0.75rem; border: 1px solid var(--pause-line); border-radius: var(--pause-slot-radius); background: var(--pause-slot); color: var(--pause-ink); font: 500 1rem/1.2 var(--pause-body); }
 .fm-input:focus-visible { outline: 2px solid var(--pause-accent); outline-offset: 1px; }
 .fm-fine { margin: 0; max-width: 62ch; color: var(--pause-muted); font-size: 0.8rem; line-height: 1.5; }
 .fm-online-gets { display: grid; gap: 0.9rem; margin: 0; padding: 0; list-style: none; }
@@ -283,11 +285,11 @@ body:has(.hud-pause) .fm-look { display: none; }
 .fm-online .universe-online-allies .universe-online-list { margin-top: 0; }
 .fm-online .universe-online-label { margin-top: 0; font-size: 0.72rem; }
 .fm-online .universe-online-text { margin: 0; color: var(--pause-muted); font-size: 0.92rem; }
-.fm-online .universe-online-pilot { padding: 0.6rem 0.75rem; border-radius: var(--pause-radius); background: var(--pause-slot); }
+.fm-online .universe-online-pilot { padding: 0.6rem 0.75rem; border-radius: var(--pause-slot-radius); background: var(--pause-slot); }
 .fm-online .universe-online-who b { font-size: 0.95rem; }
 .fm-online .universe-online-who span { font-size: 0.8rem; }
 .fm-online .universe-online-lv { font-size: 0.7rem; }
-.fm-online .universe-online-act { min-height: 36px; padding: 0 0.8rem; border-radius: var(--pause-radius); font-size: 0.82rem; }
+.fm-online .universe-online-act { min-height: 36px; padding: 0 0.8rem; border-radius: var(--pause-btn-radius); font-size: 0.82rem; }
 .fm-online .universe-online-act:hover { border-color: var(--pause-accent); }
 /* (a row's buttons go to a line of their own, and wrap there, before they push out of the row: four of them
    are wider than a small phone) */
@@ -302,7 +304,7 @@ body:has(.hud-pause) .fm-look { display: none; }
 /* Help */
 .fm-help { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2rem; }
 .fm-faq { display: grid; align-content: start; gap: 0.55rem; }
-.fm-q { border: 1px solid var(--pause-line); border-radius: var(--pause-radius); background: var(--pause-slot); padding: 0.75rem 1rem; }
+.fm-q { border: 1px solid var(--pause-line); border-radius: var(--pause-slot-radius); background: var(--pause-slot); padding: 0.75rem 1rem; }
 .fm-q > summary { display: flex; justify-content: space-between; gap: 1rem; color: var(--pause-ink); font: 600 0.98rem/1.3 var(--pause-body); list-style: none; cursor: pointer; }
 .fm-q > summary::-webkit-details-marker { display: none; }
 .fm-q > summary::after { content: '+'; color: var(--pause-accent); font-family: var(--pause-num); }
@@ -310,15 +312,15 @@ body:has(.hud-pause) .fm-look { display: none; }
 .fm-help-side { display: grid; align-content: start; gap: 1.5rem; }
 .fm-keys + .fm-keys { margin-top: 0.8rem; }
 .fm-keytable { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
-.fm-keytable td { padding: 0.32rem 0; vertical-align: top; color: var(--pause-ink); }
-.fm-keytable td:first-child { width: 42%; padding-right: 0.8rem; }
+.fm-keytable td { padding: 0.32rem 0; vertical-align: baseline; color: var(--pause-ink); } /* (a key's words on its caps' line) */
+.fm-keytable td:first-child { width: 1%; padding-right: 1.4rem; white-space: nowrap; } /* (as wide as the widest keys, so the words sit near them) */
 .fm-tour { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
 .fm-tour-pick { display: grid; gap: 0.2rem; }
 .fm-tour-pick .fm-muted { font-size: 0.78rem; font-weight: 500; }
 
 /* Site */
 .fm-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 0.7rem; }
-.fm-page { display: grid; gap: 0.3rem; padding: 1rem 1.1rem; border: 1px solid var(--pause-line); border-radius: var(--pause-radius); background: var(--pause-slot); color: var(--pause-ink); text-decoration: none; }
+.fm-page { display: grid; align-content: start; gap: 0.3rem; padding: 1rem 1.1rem; border: 1px solid var(--pause-line); border-radius: var(--pause-slot-radius); background: var(--pause-slot); color: var(--pause-ink); text-decoration: none; }
 .fm-page:hover { border-color: var(--pause-accent); }
 .fm-page .fm-title { font-size: 1.15rem; }
 .fm-page .fm-muted { font-size: 0.84rem; }
@@ -480,7 +482,7 @@ body:has(.hud-pause) .fm-look { display: none; }
 .fm-cargo:has(.fm-jobs) { align-items: start; }
 @media (min-width: 768px) { .fm-cargo:has(.fm-jobs) .fm-money { grid-row: span 2; } }
 .fm-jobs ul { display: grid; gap: 0.4rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
-.fm-job { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; padding: 0.55rem 0.7rem; border: 1px solid var(--pause-line); border-radius: 10px; background: var(--pause-slot); }
+.fm-job { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; padding: 0.55rem 0.7rem; border: 1px solid var(--pause-line); border-radius: var(--pause-slot-radius); background: var(--pause-slot); }
 .fm-job-what { flex: 1; min-width: 12rem; color: var(--pause-ink); }
 .fm-job[data-late] .fm-job-what { color: var(--hud-warn, #ffb35c); }
 .fm-job-go { flex: none; }

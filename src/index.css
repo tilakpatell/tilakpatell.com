@@ -34,6 +34,13 @@
   --r-btn: 999px;
   --r-chip: 6px;
   --r-photo: 24px;
+  /* a row inside a panel (a list's line, a menu's item, a field): two thirds
+     of the panel's corner, so it nests inside it and a square look stays
+     square. Every theme sets the four above, and a game's look
+     (:root[data-corners], below) over them; this follows whichever is in
+     force (they are all on <html>, so it is worked out there). The roles,
+     and where each is read: decisions/2026-12-07-corners-by-character.md */
+  --r-row: calc(var(--r-panel) * 2 / 3);
   --eyebrow-tracking: 0.12em;
   --shadow-card: 0 1px 2px rgba(15, 17, 17, 0.05), 0 6px 20px -12px rgba(15, 17, 17, 0.18);
   /* a thing floating over the page (a notice, the guide's ?) and a thing
@@ -125,6 +132,20 @@
   /* the bar's own height inside --nav-h (which adds its margin round it) */
   --bar-h: 52px;
 }
+
+/* A game's corners are its character's, over the visitor's colour (src/theme/themes.js's
+   ROUTE_CORNERS sets the look by address): round only where the place is round,
+   square where it is forged or drawn in panels, hairlines in the Star Wars galaxy,
+   a ship's instruments on the map. :root and an attribute, so it outweighs a
+   colour's [data-theme]. decisions/2026-12-07-corners-by-character.md */
+:root[data-corners='square'] { --r-card: 0px; --r-panel: 0px; --r-btn: 0px; --r-chip: 0px; }
+:root[data-corners='hairline'] { --r-card: 2px; --r-panel: 2px; --r-btn: 2px; --r-chip: 2px; }
+:root[data-corners='tight'] { --r-card: 6px; --r-panel: 4px; --r-btn: 4px; --r-chip: 2px; }
+:root[data-corners='soft'] { --r-card: 16px; --r-panel: 12px; --r-btn: 10px; --r-chip: 6px; }
+:root[data-corners='round'] { --r-card: 22px; --r-panel: 16px; --r-btn: 999px; --r-chip: 999px; }
+/* (the nav's bar, a pill on the classic pages, is the place's in a game: a pill only where its buttons are) */
+:root[data-corners] .nav-bar { border-radius: max(var(--r-card), var(--r-btn)); }
+:root[data-corners] :is(.nav-link, .nav-icon) { border-radius: var(--r-btn); }
 
 @media (min-width: 768px) {
   :root {
@@ -837,8 +858,9 @@ html:not([data-mode='dark'])[data-theme='bose'] .dark-scope { --accent: #ffffff;
    own. Weighs (0,0,1), like the kit's own rules, so a world's class still
    wins. A world skins it through variables, never a cap rule of its own:
    --hud-key-face, --hud-key-weight, --hud-key-border, --hud-key-radius (its
-   ink is the colour it sits in). */
-:where(.hud kbd, kbd.hud-prompt-key, kbd.hud-cap):not(hud-none) { display: inline-block; min-width: 1.4em; padding: 0.05rem 0.35rem; border: var(--hud-key-border, 1px) solid currentColor; border-radius: var(--hud-key-radius, 4px); font: var(--hud-key-weight, 600) 0.7rem/1.4 var(--hud-key-face, var(--font-mono)); text-align: center; }
+   ink is the colour it sits in). Its corner is the HUD's, at most 4px, so a
+   square look squares it. */
+:where(.hud kbd, kbd.hud-prompt-key, kbd.hud-cap):not(hud-none) { display: inline-block; min-width: 1.4em; padding: 0.05rem 0.35rem; border: var(--hud-key-border, 1px) solid currentColor; border-radius: var(--hud-key-radius, min(4px, var(--hud-radius, var(--r-chip)))); font: var(--hud-key-weight, 600) 0.7rem/1.4 var(--hud-key-face, var(--font-mono)); text-align: center; }
 
 /* A pill of two to four choices in a track: the view switch, the guide's
    tabs and its keyboard/touch toggle. The one you're on is lifted out of the

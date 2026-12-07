@@ -1,6 +1,6 @@
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { DEFAULT_THEME, THEMES, routeTheme } from './themes';
+import { DEFAULT_THEME, THEMES, routeCorners, routeTheme } from './themes';
 import { CUSTOM_DEFAULT, CUSTOM_KEY, customTokens, isHex } from './custom';
 import { usePageActive } from '../lib/page';
 import { MODE_KEY, modeChoice, resolveMode } from './mode';
@@ -112,6 +112,15 @@ export function ThemeProvider({ children }) {
   // a new page's first frame wore the last page's colours.)
   useLayoutEffect(() => {
     setScrollTheme(null);
+  }, [pathname]);
+
+  // A game's corners are its character's, whatever the colour (themes.js's
+  // ROUTE_CORNERS), on before the page is painted as its colours are.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const corners = routeCorners(pathname);
+    if (corners) root.dataset.corners = corners;
+    else delete root.dataset.corners;
   }, [pathname]);
 
   useEffect(() => {

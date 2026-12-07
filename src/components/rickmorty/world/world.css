@@ -185,7 +185,7 @@ html[data-world] .rm-brand { margin-top: max(0px, calc(var(--world-row) - var(--
 .rm-act-shoot[data-idle] { background: rgba(255, 106, 90, 0.55); }
 .rm-act-alt { width: 70px; height: 70px; background: var(--rm-paper); font-size: 0.78rem; }
 .rm-act-alt[data-idle] { background: rgba(253, 251, 245, 0.55); }
-.rm-ending { position: absolute; left: 50%; top: 50%; z-index: 6; display: grid; justify-items: center; gap: 0.5rem; width: min(24rem, calc(100% - 2rem)); padding: 1.2rem 1.3rem 1.3rem; border: 3px solid var(--rm-ink); border-radius: 18px; background: var(--rm-glass); color: #fff; text-align: center; box-shadow: 0 6px 0 rgba(27, 20, 36, 0.6), inset 0 0 0 1px rgba(201, 255, 90, 0.35); transform: translate(-50%, -50%); animation: rm-ending-in 0.25s ease-out both; }
+.rm-ending { position: absolute; left: 50%; top: 50%; z-index: 6; display: grid; justify-items: center; gap: 0.5rem; width: min(24rem, calc(100% - 2rem)); max-height: calc(100% - 2 * max(var(--hud-under, 4.5rem), var(--guide-clear, 5.5rem))); overflow-y: auto; padding: 1.2rem 1.3rem 1.3rem; border: 3px solid var(--rm-ink); border-radius: var(--r-card); background: var(--rm-glass); color: #fff; text-align: center; box-shadow: 0 6px 0 rgba(27, 20, 36, 0.6), inset 0 0 0 1px rgba(201, 255, 90, 0.35); transform: translate(-50%, -50%); animation: rm-ending-in 0.25s ease-out both; }
 .rm-ending p { margin: 0; }
 .rm-ending-where { color: rgba(255, 255, 255, 0.72); font: 700 0.74rem/1 var(--font-sans); letter-spacing: 0.12em; text-transform: uppercase; }
 .rm-ending-title { margin: 0; color: var(--rm-lime); font: 400 clamp(1.8rem, 1.5rem + 1vw, 2.4rem)/1 'Luckiest Guy', var(--font-sans); letter-spacing: 0.03em; text-shadow: 0 3px 0 var(--rm-ink); }
