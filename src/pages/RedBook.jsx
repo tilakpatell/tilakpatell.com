@@ -14,6 +14,10 @@ import { RIDE_HERE, firstSight, playLabel } from '../components/middleearth/ways
 import { LAST } from '../components/middleearth/redbook/book';
 import { VALAR } from '../components/middleearth/redbook/valar';
 import { hush, sauronSays } from '../components/middleearth/redbook/sauronVoice';
+import LoadingVeil from '../components/worlds/LoadingVeil';
+import { usePrepareWait } from '../components/worlds/usePrepareWait';
+import SmokeRings from '../components/middleearth/SmokeRings';
+import '../components/middleearth/veil.css';
 import '@fontsource/cinzel/600.css';
 import '@fontsource/cinzel/700.css';
 import '../styles/lazy/redbook.css';
@@ -34,6 +38,13 @@ const VIEW_LINE = {
   look: 'Bilbo’s study. Drag to look round, and touch anything: the fire, the pipe, Sting, the books, the door.',
   window: 'The night over Hobbiton, Gandalf at the gate, and the Valar in the stars over him. Point at them.',
 };
+// the veil's row under its bar (LoadingVeil's `stages`): the room, its
+// shaders made out of sight (the module's prepare), then the first frame
+const BOOT_ROW = [
+  { id: 'study', label: 'The study', at: 0 },
+  { id: 'shaders', label: 'Its shaders', at: 0.3 },
+  { id: 'light', label: 'Candlelight', at: 0.95 },
+];
 // what the book says to one back from the Road's end, open at the Shire
 const HOME = { name: 'Back at Bag End', say: 'The Road goes ever on. Now play it yourself: Play The Shire opens the first chapter.' };
 const readMusic = () => {
@@ -168,7 +179,12 @@ export default function RedBook() {
     },
     [clip, navigate, note, play, setParams, unlock, toMenu],
   );
-  const { host, status, rt } = useWorld(redbook, { props, onEvent });
+  const { host, status, rt, progress } = useWorld(redbook, { props, onEvent });
+  // (drawn: its first frame is on the canvas, every shader in the room made
+  // behind the veil first; until then the veil, and no HUD over a black box)
+  const drawn = status === 'on';
+  const waiting = !drawn && status !== 'failed';
+  const patience = usePrepareWait(redbook, progress, waiting);
   const api = useCallback(() => (rt?.current?.module === redbook ? rt.current.world : null), [rt]);
 
   // a first visit is shown the three ways once the candles are lit (not one
@@ -215,7 +231,8 @@ export default function RedBook() {
     return [((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1];
   };
   const onPointerDown = (e) => {
-    if (e.target.closest('.hud, button, input, a')) return;
+    // (the HUD's own, and the veil's: its smoke rings are blown by holding the pipe)
+    if (e.target.closest('.hud, .loading-veil, button, input, a')) return;
     audioContext();
     press.current = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false, t: performance.now(), type: e.pointerType };
     try {
@@ -426,7 +443,19 @@ export default function RedBook() {
   return (
     <div className="pt-[var(--nav-h)]">
       <WorldHost world={{ host }} className="redbook-stage" data-worn={ring.worn || undefined} data-stone={stone.held || undefined} data-eye={(stone.held && stone.eye >= 1) || undefined} data-view={view} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => (press.current = null)} onPointerLeave={() => api()?.hover(null)}>
-        {status !== 'on' && <p className="redbook-loading">The candles are being lit…</p>}
+        <LoadingVeil
+          className="me-veil"
+          shown={waiting}
+          progress={drawn ? 1 : progress.value}
+          step={progress.step}
+          kicker="Middle-earth"
+          title={cameBack ? 'Back at Bag End' : 'The Red Book'}
+          line="The candles are being lit"
+          stages={BOOT_ROW}
+          pastime={<SmokeRings active={waiting} />}
+          waiting={patience.waiting}
+          onSkip={patience.onSkip}
+        />
         <div className="redbook-wraith" aria-hidden="true" />
         <div className="redbook-eye-veil" aria-hidden="true" style={{ '--seen': stone.seen }} />
         {dark && (
@@ -442,6 +471,7 @@ export default function RedBook() {
         <Hud
           className="redbook-hud"
           touch={touch}
+          style={waiting ? { visibility: 'hidden' } : undefined}
           brand={
             <p className="redbook-brand">
               <span className="redbook-brand-eyebrow">The Red Book</span>
