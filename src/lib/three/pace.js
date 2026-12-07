@@ -56,7 +56,11 @@
 // that follows (the runtime's, as it starts each world, from the module's `pace`); `tune(null)` puts back the
 // ones it was made with.
 // `set(level)` puts it at a step and holds it there as its ceiling (lib/three/
-// calibrate's answer): it steps down from there if it must, never up past it.
+// calibrate's answer): it steps down from there if it must, never up past it;
+// with a `target` and `climb`, it starts there and may climb past it, a run
+// with room at a time. reset() lets go of the ceiling, as of the rest.
+// With a `target`, a run is clean enough to climb on with as many late frames
+// as its mean leaves out (`trim`).
 // `now` is the frame's timestamp (ms); the scale is one of `steps`, sharpest first.
 
 import { strained } from '../detail';
@@ -87,6 +91,7 @@ export function createPace({ steps = STEPS, window = 20, missed = 0.25, settle =
   // one went straight to wherever that one had got to, the next step past it)
   const reset = () => {
     level = 0;
+    ceiling = 0;
     last = 0;
     n = 0;
     late = 0;
@@ -120,7 +125,10 @@ export function createPace({ steps = STEPS, window = 20, missed = 0.25, settle =
     },
     set(l) {
       level = Math.max(0, Math.min(steps.length - 1, l | 0));
-      ceiling = level;
+      // (a pace that climbs to a target finds its own ceiling, a run with room at
+      // a time: the calibrated step is where it starts, not a lid on it; one
+      // slow measure behind a loading screen held the map soft all visit)
+      ceiling = tuned.climb && tuned.target > 0 ? 0 : level;
       clean = 0;
       n = 0;
       late = 0;
@@ -151,6 +159,7 @@ export function createPace({ steps = STEPS, window = 20, missed = 0.25, settle =
       const quick = Math.min(50, Math.max(4, sorted[Math.floor(sorted.length / 4)]));
       beat = quick < beat ? quick : beat + (quick - beat) * 0.05;
       const share = late / n;
+      const lateN = late;
       const took = now - runStart;
       // (a target's: the run's mean without its slowest frames, and its median)
       let slowMean = false;
@@ -196,7 +205,10 @@ export function createPace({ steps = STEPS, window = 20, missed = 0.25, settle =
       }
       stuck = 0;
       strike = 0;
-      if (share > 0 || !roomy) {
+      // (a target's run is clean with its `trim` slowest frames late, as its mean
+      // leaves them out: a hitch, a picture going up, isn't the pace; with none
+      // allowed, one hitch every few seconds held a map soft for the whole visit)
+      if (lateN > (target > 0 ? tuned.trim : 0) || !roomy) {
         clean = 0;
         return null;
       }

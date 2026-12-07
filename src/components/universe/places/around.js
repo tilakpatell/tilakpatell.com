@@ -62,7 +62,7 @@
 // aimStars(sectors, cam, { max = 2000 } = {}) → [{ id, at (the system's
 //   own), reach (its card's, 2 × its star's size), color (its star's, for
 //   the twinkle once it's aimed at: ../sky/twinkle.js) }], nearest first,
-//   for aim.js's aimFrom
+//   for aim.js's aimFrom; a system's row the same from call to call, read only
 
 import { SECTOR } from '../../../lib/space/address.js';
 import { THING_KINDS, companionAt, companionsOf, lookOf, moonAt, orbitAt, thingRow } from '../../expanse/shared/gen';
@@ -373,6 +373,7 @@ export function orbitingPlace(ship, current, rows, prefer = null) {
 }
 
 const stars = []; // (aimStars' systems, kept between calls)
+const starRows = new WeakMap(); // (a system → its row, read, never written: gone with its sector)
 let starD = new Float64Array(0);
 let starOrder = new Int32Array(0);
 const starNearer = (a, b) => (starD[a] < starD[b] ? -1 : starD[a] > starD[b] ? 1 : a - b);
@@ -395,7 +396,10 @@ export function aimStars(sectors, cam, { max = 2000 } = {}) {
   const out = new Array(k);
   for (let j = 0; j < k; j++) {
     const sys = stars[nearest[j]];
-    out[j] = { id: sys.id, at: sys.at, reach: placeReach('system', sys), gen: true, color: sys.star?.color ?? null };
+    // (each system's row made once and kept with it: two thousand a second were made and thrown away)
+    let row = starRows.get(sys);
+    if (!row) starRows.set(sys, (row = { id: sys.id, at: sys.at, reach: placeReach('system', sys), gen: true, color: sys.star?.color ?? null }));
+    out[j] = row;
   }
   stars.length = 0;
   return out;
