@@ -108,3 +108,48 @@ The first of the note’s follow-ups: `outfit.js`’s bars’ best (`bestOf()`) 
 | `/` | 3,960 → 3,539 ms (runs: 3,702, 3,960, 4,081 → 3,539, 3,429, 3,543) | 680 → 297 ms | 411 to 559 ms → gone |
 
 `bestOf()` itself, first call, through Vite’s SSR loader in Node: 597 to 862 ms with `measures` tuning a fit three times, 538 to 582 ms tuning it once. `node scripts/autopilot-check.mjs --routes /home,/,/universe --only smoke`, and again with `--phone`: everything green.
+
+## After: the JavaScript fixes (2026-12-07)
+
+The backlog’s speed items done in JavaScript, each the same output as before, to the bit or the byte, and held there by a test. The machine, the Chromium and the commands are as above; each “before” is `main` at 4dae2ade, each “after” the branch.
+
+**The flight’s biome weights** (`weightsAt` in one array): `tools/bench-kernels.mjs` from each checkout, three interleaved rounds, medians, ms on one thread.
+
+| job | before | after | |
+| --- | --- | --- | --- |
+| Tatooine, mid · high | 686 · 2,656 | 636 · 2,177 | 1.08× · 1.22× |
+| Hoth | 644 · 2,394 | 544 · 1,984 | 1.18× · 1.21× |
+| Endor | 619 · 2,256 | 527 · 1,781 | 1.17× · 1.27× |
+| a generated rock planet | 1,108 · 4,100 | 966 · 3,555 | 1.15× · 1.15× |
+| a generated forest planet | 960 · 3,270 | 788 · 2,924 | 1.22× · 1.12× |
+| the ten together | 18,693 | 15,882 | 1.18× |
+| the two orbit maps | 2,115 · 1,727 | 2,012 · 1,648 | 1.05× |
+| Minecraft’s 169 chunks (no change: the noise between runs) | 3,227 | 3,058 | 1.06× |
+
+**The build’s packs step**: its `closeBundle` called from each checkout’s `scripts/packs.mjs` over the same `dist/`, three interleaved runs, and `dist/packs/` compared after each (the driver is a few lines: `packs()`, `configResolved({ root, build: { outDir: 'dist' }, env: { VITE_ASSET_BASE } })`, `closeBundle()`).
+
+| | before | after | `dist/packs/` |
+| --- | --- | --- | --- |
+| no asset base | 11.4, 11.9, 11.6 s | 1.8, 1.9, 1.8 s | the same bytes |
+| CI’s base (`https://assets.invalid`) | 13.2, 13.9, 13.6 s | 3.9, 4.4, 4.3 s | the same bytes |
+
+Where the time was (`node --cpu-prof`): `globRe` and the line calling it 47 %, a RegExp made for every file of `public/` tested against every glob of every pack; the hashing 5.5 %. Reading each file once a run alone took it 11.7 → 10.9 s; the globs made once took it to 5.8 s; `public/` walked once and each URL found once, to 1.8 s. What is left with a base: the hashing (0.7 s) and the first look-up of each URL, many of them files only the bucket holds.
+
+**The universe’s textures**: in Node, seven interleaved runs, medians, the same bytes each.
+
+| texture | before | after | |
+| --- | --- | --- | --- |
+| the sky grain (`universe/sky/grain.js`, 256², eight layers) | 77 ms | 20 ms | 3.9× |
+| the planets’ detail tile (`universe/planetShading.js`) | 51 ms | 14 ms | 3.7× |
+| the noise atlas, 256² (Cybertron, Invincible) | 133 ms | 53 ms | 2.5× |
+| the flare, 512² (`glowMaps.js`) | 40 ms | 20 ms | 2.0× |
+
+And in the built site (`tools/page-prof.mjs`, 5 s for `/` and 12 s for `/universe`, three interleaved loads each, medians), the time spent inside each chunk:
+
+| route | the noise’s chunk | the flare’s chunk | main thread busy | worst long task |
+| --- | --- | --- | --- | --- |
+| `/` | 132 → 32 ms | 56 → 36 ms | 2,742 → 2,592 ms | 195 → 162 ms |
+| `/universe` | 134 → 32 ms | 53 → 38 ms | 10,801 → 10,669 ms (SwiftShader’s GL most of it) | 3.1 to 3.8 s either way (GL) |
+
+**Measured and left**: Minecraft’s light in JavaScript, the same bytes, the step made once a fill 1.06× (4.06 → 3.85 ms a chunk), the step written out six times 1.13×; the light is about 18 % of a chunk’s work, in a worker, so 1 to 2.5 % of a chunk. A chunk’s biggest part is `meshSection` (29 %), which makes arrays for every face it draws. On the page, a dev-server profile (unminified, so each function by its file) leaves the shaders compiled ahead (`lib/three/gpuWork.js`, 180 to 210 ms, three.js making programs), the traffic’s models (`trafficKit.js` and `trafficModels.js`, about 100 ms of three’s geometry work: `toNonIndexed`, `mergeGeometries`) and the nav’s fit (`Nav.jsx`, about 50 ms, most of it the layout it reads).
+
