@@ -12,7 +12,7 @@
 
 import * as THREE from 'three';
 import { hot } from '../stage';
-import { LIMO, PEOPLE, present } from './rules';
+import { CRUISER, LIMO, PEOPLE, hardIn, present } from './rules';
 import { newFedShip } from './ship';
 import { fitModel, mergeParts, at } from './kit';
 import { makeRoom } from './interiors/shell';
@@ -62,10 +62,11 @@ export async function buildVisitors(kit, { roadY = 0 } = {}) {
 
   // ── the people ──
   // (the walkers' brains: ./npc.js, the same layer as the dial's places; the
-  // street's box, and in the way only each other, Morty and whoever's
-  // standing on the sidewalks: the motorcade, the agents at their posts)
+  // street's box, steered round each other, Morty and whoever's standing
+  // on the sidewalks: the motorcade, the agents at their posts, the parked
+  // cruiser; and never inside those, nor a house, a tree, a fence or a car)
   const standing = []; // ({ x, z, r }: who's stood on the sidewalks this frame)
-  const N = createNpcs({ id: 'street', area: AREAS.street, solids: [], words: {}, others: () => standing });
+  const N = createNpcs({ id: 'street', area: AREAS.street, solids: [], hard: hardIn('street'), words: {}, others: () => standing });
   const people = PEOPLE.filter((p) => p.area === 'street').map((p) => {
     const kind = p.who ?? p.id;
     const h = TALL[kind] ?? MESHY[kind]?.h ?? 1.8;
@@ -177,6 +178,8 @@ export async function buildVisitors(kit, { roadY = 0 } = {}) {
   return {
     group,
     noInk,
+    // where the walkers are, for Morty to walk into (./npc.js's posts)
+    people: () => N.posts(),
     update(t, dt, state) {
       const done = state?.done ?? [];
       const met = !present({ until: 'president' }, done);
@@ -200,6 +203,7 @@ export async function buildVisitors(kit, { roadY = 0 } = {}) {
       // (in a walker's way: the parked limo, as a row of posts along its length, and whoever stands about)
       standing.length = 0;
       if (gone == null || t < gone) standing.push(...LIMO_POSTS);
+      if (state?.cruiser && !state.flying) standing.push({ x: state.cruiser.x, z: state.cruiser.z, r: CRUISER.radius });
       for (const v of people) if (!v.n && (present(v.p, done) || v.boarding)) standing.push({ x: v.fig.group.position.x, z: v.fig.group.position.z, r: 0.3 });
       for (const v of people) {
         const here = present(v.p, done);

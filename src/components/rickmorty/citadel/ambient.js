@@ -12,8 +12,9 @@
 // shoved and looks round (its making way). They walk by context steering
 // (steer.js), round the core and the kiosks rather than into them, their
 // pace eased up and down and their turns eased round, and pushOut keeps
-// them out of whatever's left. Nothing here is the story's: Rick never
-// bumps into them (they aren't in his walker), so they can do as they like.
+// them out of whatever's left, and out of each other (../world/solid.js's
+// keepApart). Nothing here is the story's: Rick never bumps into them (they
+// aren't in his walker; he shoves them), so they can do as they like.
 // Pure, seeded, no three.js: ./people.js draws what it says.
 //
 //   createConcourse({ kinds, seed, start }) → { people, step(t, dt, { rick, mood }) → people }
@@ -42,6 +43,7 @@ import { avoid, clear, createContext, resolve, seek, separate } from '../../../l
 import { turn } from '../../../lib/three/gait';
 import { seeded } from '../../../lib/seeded';
 import { pushOut } from '../../middleearth/towns/walker';
+import { keepApart } from '../world/solid';
 import { BENCHES, COLLIDERS, CROWD_LOOPS, DOORS, KIOSKS, PEN, WALLS, WORLD, crowdColliders } from './layout';
 import { easeTurn, yawOf } from './bodies';
 
@@ -479,6 +481,16 @@ export function createConcourse({ kinds = [], seed = 1, start = null } = {}) {
           p.look = { x: rick.x, z: rick.z };
         }
       }
+    // and nobody in anybody else: whoever's walking goes round whoever's sat
+    // and round Rick, and two walking into each other give way half each (../world/solid.js)
+    const bodies = people.map((p) => ({ p, x: p.x, z: p.z, fixed: Boolean(p.seated) }));
+    if (rick) bodies.push({ x: rick.x, z: rick.z, r: ROOM - RADIUS, fixed: true });
+    keepApart(bodies, { r: RADIUS, push: (x, z) => pushOut(x, z, RADIUS, world.push, WALLS) });
+    for (const b of bodies) {
+      if (!b.p || b.fixed) continue;
+      b.p.x = b.x;
+      b.p.z = b.z;
+    }
     return people;
   }
 
