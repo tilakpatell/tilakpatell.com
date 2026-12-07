@@ -1,7 +1,8 @@
 // What the Tiffin House's HUD (./TiffinHud.jsx) shows in place of words, as
 // Papa's games guide a cook: a step's name in a word, a score as a tier and
-// its stars, a guest's wait as a face, a meter drawn as what it measures,
-// and where a ticket's dish is waiting. Pure, and tested.
+// its stars, a guest's wait as a face, a meter drawn as what it measures
+// (./stationmeter.js stands it on the station), and where a ticket's dish
+// is waiting. Pure, and tested.
 //
 // stepWord(stepId) → 'Pour', 'Brown', 'Chutney', …
 // tier(score 0–100) → { word, tone: 'top' | 'good' | 'fair' | 'bad', stars 0–5 }
@@ -10,7 +11,6 @@
 //   value, target, inBand }: a level fills (a pour, a ladle, a pull), a
 //   browning runs pale to burnt, a time runs on (the idlis steaming)
 // work(ticketItem) → { at: the station it waits at, or null, done }
-// waiting(job) → { window: the line, <station>: dishes waiting there }
 // pictured(optionId) → whether ./hud/icons.jsx draws it (a fold, a base)
 // onShelf(controls) → whether a step's choices are things to cook with (the
 //   stove's ingredients, the tawa's toppings), set out on the worktop in 3D
@@ -22,14 +22,16 @@ import { INGREDIENTS } from './stations/stove';
 const WORDS = {
   pour: 'Pour',
   spread: 'Spread',
-  cook: 'Brown',
+  cook: 'Crisp',
+  oil: 'Oil',
+  flip: 'Turn',
   toppings: 'Top',
   fold: 'Fold',
   fill: 'Fill',
   steam: 'Steam',
   drop: 'Drop',
   side1: 'Fry',
-  side2: 'Flip',
+  side2: 'Golden',
   add: 'Add',
   stir: 'Stir',
   seal: 'Seal',
@@ -37,6 +39,7 @@ const WORDS = {
   temper: 'Temper',
   dum: 'Dum',
   base: 'Plate',
+  dish: 'Dish',
   decoction: 'Brew',
   milk: 'Milk',
   sugar: 'Sugar',
@@ -110,18 +113,6 @@ export function work(i) {
   if (i.cook == null) return { at: i.station, done: false };
   if (i.plate == null) return { at: 'plating', done: false };
   return { at: null, done: true };
-}
-
-// how much waits at each place: the line at the window, each station's dishes
-export function waiting(j) {
-  const n = { window: j.line.length };
-  for (const t of j.tickets) {
-    for (const i of t.items) {
-      const w = work(i);
-      if (w.at) n[w.at] = (n[w.at] ?? 0) + 1;
-    }
-  }
-  return n;
 }
 
 const PICTURED = new Set(['roll', 'triangle', 'half', 'plate', 'leaf', 'tumbler']);

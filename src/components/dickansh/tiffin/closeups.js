@@ -462,6 +462,15 @@ export function createCloseups(food) {
     let sealed = -1;
     const ladle = ladleMesh(kit);
     pot.add(ladle);
+    // (what's caught on the bottom while it's stirred: a dark bit, darker as it heats)
+    const spotGeo = track(new THREE.CircleGeometry(0.024, 16));
+    const spots = Array.from({ length: 8 }, () => {
+      const m = new THREE.Mesh(spotGeo, track(new THREE.MeshStandardMaterial({ color: 0x8a5a2a, roughness: 0.9 })));
+      m.rotation.x = -Math.PI / 2;
+      m.visible = false;
+      return m;
+    });
+    const caught = [new THREE.Color(0x9a6a32), new THREE.Color(0x140a04)];
     const steam = puffs(kit, 70, { size: 0.09, rise: 0.16, life: 2.4, alpha: 0.2 });
     group.add(steam.points);
     const bub = bubbles(kit, 60, { color: 0xffffff });
@@ -540,10 +549,8 @@ export function createCloseups(food) {
         for (const g of bitsOf.values()) g.scale.set(r / innerR(H * 0.5), 1, r / innerR(H * 0.5));
         // lid and seal
         s.lid = ease(s.lid, v.lid ? 0 : 1, dt, 5);
-        // (rising under it, the lid rattles and lifts on the froth)
-        const rattle = v.rising ? Math.sin(t * 38) * 0.004 + 0.004 : 0;
-        lid.position.set(s.lid * 0.24, H + 0.003 + s.lid * 0.1 + rattle, 0);
-        lid.rotation.z = -s.lid * 0.5 + (v.rising ? Math.sin(t * 31) * 0.03 : 0);
+        lid.position.set(s.lid * 0.24, H + 0.003 + s.lid * 0.1, 0);
+        lid.rotation.z = -s.lid * 0.5;
         lid.visible = s.lid < 0.98;
         const seal = Math.round(clamp01(v.seal ?? 0) * 24) / 24;
         if (seal !== sealed) {
@@ -558,6 +565,16 @@ export function createCloseups(food) {
         // (its bowl in what's cooking, never through the pot's floor)
         ladle.position.set(Math.cos(a) * r * 0.55, Math.max(y + 0.012, 0.038), Math.sin(a) * r * 0.55);
         ladle.rotation.set(0, -a, 0.3);
+        spots.forEach((m, i) => {
+          const p = v.spots?.[i];
+          if (m.parent !== fill) fill.add(m);
+          m.visible = Boolean(p);
+          if (!p) return;
+          const [q, heat] = p;
+          m.position.set(Math.cos(q) * r * 0.55, 0.006, Math.sin(q) * r * 0.55);
+          m.scale.setScalar(0.6 + heat * 0.7);
+          m.material.color.lerpColors(caught[0], caught[1], heat);
+        });
         const boil = !v.lid && s.wet > 0 && v.level > 0 ? cooked * 30 + 6 : 0;
         bub.update(dt, boil, () => {
           const q = Math.random() * TAU;
@@ -598,12 +615,13 @@ export function createCloseups(food) {
           bases[v.base] = food.serve(v.base);
           group.add(bases[v.base]);
         }
-        if (dishId && v.base && !dish && !['filter_coffee', 'irani_chai'].includes(dishId)) {
+        // (the dish itself, once it's been brought off the tray and put on)
+        if (dishId && v.base && v.food && !dish && !['filter_coffee', 'irani_chai'].includes(dishId)) {
           dish = food.dish(dishId);
           dish.position.y = food.top(v.base);
           group.add(dish);
         }
-        if (dish) dish.visible = !!v.base;
+        if (dish) dish.visible = Boolean(v.base && v.food);
         const ids = Object.keys(v.sides ?? {});
         ids.forEach((id, i) => {
           if (!katoris.has(id)) {

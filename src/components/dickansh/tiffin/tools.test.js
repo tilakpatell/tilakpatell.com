@@ -20,6 +20,10 @@ describe('what each step is worked with on the worktop', () => {
     expect(t.items.map((i) => i.look)).toEqual(BASES.map((b) => `base:${b.id}`));
     expect(t.items[0].value).toBe('plate');
     st.act('tap', 'plate');
+    // (the dosa off the pass, dragged onto it)
+    expect(toolsFor(st.controls(), { kind: 'plating', step: st.step, dish: 'plain_dosa' })).toEqual({ pour: false, items: [{ id: 'food', look: 'food:plain_dosa', value: 'food' }] });
+    st.act('tap', 'food');
+    expect(st.view().food).toBe('plain_dosa');
     expect(toolsFor(st.controls(), { kind: 'plating', step: st.step }).items[0].look).toBe('ladle:sambar');
   });
 
@@ -45,8 +49,23 @@ describe('what each step is worked with on the worktop', () => {
 
   it('folds the dosa by dragging on the fold you want', () => {
     const st = tawa(DISHES.plain_dosa);
-    while (st.step !== 'fold') st.act('next');
+    for (let i = 0; i < 2000 && st.step !== 'fold'; i++) {
+      st.act('next');
+      st.tick(1 / 30);
+    }
     expect(toolsFor(st.controls(), { kind: 'tawa', step: 'fold' }).items.map((i) => i.look)).toEqual(['fold:roll', 'fold:triangle', 'fold:half']);
+  });
+
+  it('takes a dish done off the work and onto the ready tray beside it, whenever it’s taken', () => {
+    const st = tawa(DISHES.plain_dosa);
+    for (let i = 0; i < 4000 && st.step !== 'cook'; i++) {
+      if (st.step === 'fold') st.act('tap', 'roll');
+      else st.act('next');
+      st.tick(1 / 30);
+    }
+    expect(st.controls().finish).toBe(true);
+    expect(onWorktop(st.controls())).toBe(true);
+    expect(toolsFor(st.controls(), { kind: 'tawa', step: 'cook', dish: 'plain_dosa' })).toEqual({ pour: false, off: true, items: [{ id: 'tray', look: 'tray:plain_dosa', value: 'next' }] });
   });
 
   it('leaves what the bins hold, and every circle, wait and cut, to them and the HUD', () => {

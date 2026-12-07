@@ -58,8 +58,12 @@ describe('every station, for every dish', () => {
     const seen = [st.step];
     const cook = autoplay(st, { tapGap: 0.4 });
     let t = 0;
-    while (!st.done && t < 60) {
+    let hands = 0; // (the time it needs you, the final cook left out)
+    let finish = 0;
+    while (!st.done && t < 120) {
       expectValid(st.controls());
+      if (st.controls().finish) finish += DT;
+      else hands += DT;
       cook.tick(DT);
       t += DT;
       if (st.step !== seen.at(-1)) seen.push(st.step);
@@ -71,9 +75,13 @@ describe('every station, for every dish', () => {
     const s = st.score();
     expect(s.total).toBeGreaterThanOrEqual(90);
     expect(Object.keys(s.parts)).toEqual(st.steps);
-    // (a decent cook's pace: a few seconds a step, under half a minute an item)
-    if (kind !== 'plating') expect(t).toBeLessThan(30);
-    expect(t / st.steps.length).toBeLessThan(8);
+    // (a decent cook's pace: a few seconds a step, under half a minute's work
+    // an item; then, but for coffee and plating, a final cook of its own of
+    // about half a minute or more, long enough to go and cook something else)
+    if (kind !== 'plating') expect(hands).toBeLessThan(30);
+    expect(hands / st.steps.length).toBeLessThan(8);
+    if (kind === 'plating' || kind === 'coffee') expect(finish).toBe(0);
+    else expect(finish).toBeGreaterThan(24);
     expect(st.act('next')).toBe(false);
   });
 

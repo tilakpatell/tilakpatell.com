@@ -11,7 +11,11 @@
 //   by itself (browning, steaming): stop it in the window; with a `moment`,
 //   one thing to do at the right time while it does (turn the uttapam as its
 //   bubbles set, oil a dosa's edge as it lifts, stir the pot down as it
-//   rises). pieceStep: each piece its own meter, rising at its own pace,
+//   rises). momentStep: a meter rising by itself to one moment (oil the
+//   edge, turn it): do it in the window and the step is done. finishStep: the
+//   dish's last cooking, on its own and long, done for a while and then
+//   burning, taken off (to the ready tray) whenever you come back.
+//   pieceStep: each piece its own meter, rising at its own pace,
 //   each taken (turned, lifted) on its own in its band. beatStep: tap on the
 //   beat, each on it worth more than one off it. pickStep: tap the
 //   right options on, none other. countStep: tap one option a number of
@@ -165,6 +169,72 @@ export function watchStep({ id, label, hint, target = GOLDEN, get, advance, weig
       return { v: base.v * (2 / 3) + timing() / 3, note: base.note ?? said };
     },
     ideal: (s) => (moment && at == null && get(s) >= mid(moment.window) ? { at: mid(target), taps: [moment.id] } : { at: mid(target) }),
+  };
+}
+
+// a meter that rises by itself to one moment (the dosa's edge lifts, the
+// uttapam's bubbles set): do it (tap `moment.id`) in the window and the step
+// is done; early or late is worth less, and the meter run past the window
+// (by `after`) ends it missed. moment: { id, label, window, then(s), early,
+// late, missed }.
+export function momentStep({ id, label, hint, get, advance, moment, after = 0.08, weight = 1 }) {
+  let at = null;
+  const { window: w } = moment;
+  return {
+    id,
+    weight,
+    controls: (s) => ({
+      type: 'wait',
+      label,
+      hint,
+      value: clamp01(get(s)),
+      target: w,
+      moment: { id: moment.id, label: moment.label, window: w, done: at != null, now: at == null && get(s) >= w[0] && get(s) <= w[1] },
+    }),
+    act(s, type, choice) {
+      if (type !== 'tap' || choice !== moment.id || at != null) return null;
+      at = get(s);
+      moment.then?.(s);
+      return true;
+    },
+    tick(s, dt) {
+      advance(s, dt);
+      return get(s) >= w[1] + after;
+    },
+    score: () => (at == null ? { v: 0, note: moment.missed } : at < w[0] ? { v: 0.4, note: moment.early } : at > w[1] ? { v: 0.4, note: moment.late } : { v: 1, note: null }),
+    ideal: (s) => (at == null && get(s) >= mid(w) ? { at: mid(w), taps: [moment.id] } : { at: mid(w) }),
+  };
+}
+
+// the last of a dish's cooking, on its own (on the tawa, under the lid, in
+// the oil): no one has to be there. `secs` till it's done, `band` seconds
+// done, then `burn` seconds to burnt; it waits to be taken (next: dragged
+// to the ready tray) and is scored by when. `set(s, t, k)` shows it: t the
+// seconds it has cooked, k the ramp(from, done) helper (from at 0, done in
+// the band's middle, 1 burnt). The meter (value, target) runs over the whole
+// of secs + band + burn; past it, it stays burnt.
+export function finishStep({ id, label, hint, secs, band, burn, set, start, end, weight = 1, low = 'Underdone', high = 'Burnt', next = 'To the tray' }) {
+  let t = 0;
+  const total = secs + band + burn;
+  const k = (from, done) => (t <= secs + band / 2 ? from + (t / (secs + band / 2)) * (done - from) : done + Math.min(1, (t - secs - band / 2) / (band / 2 + burn)) * (1 - done));
+  return {
+    id,
+    weight,
+    start,
+    end,
+    controls: () => ({ type: 'wait', finish: true, label, hint, value: clamp01(t / total), target: [secs / total, (secs + band) / total], ready: t >= secs, burning: t > secs + band, next }),
+    act: (s, type) => (type === 'next' ? true : null),
+    tick(s, dt) {
+      t += dt;
+      set?.(s, t, k);
+      return false;
+    },
+    score() {
+      if (t < secs) return { v: clamp01(1 - ((secs - t) / secs) * 2), note: low };
+      if (t <= secs + band) return { v: 1, note: null };
+      return { v: clamp01(1 - (t - secs - band) / burn), note: high };
+    },
+    ideal: () => ({ at: (secs + band / 2) / total }),
   };
 }
 

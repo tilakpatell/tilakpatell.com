@@ -21,7 +21,7 @@ import { D, FILL, FULL, H, LOOKS, SMALL, THIN, W, WALL, bedOf, heightOf, outline
 import { metal, paint as canvasPaint, rng } from './foodkit';
 import { STATIONS } from './plan';
 import { onShelf } from './cues';
-import { foodTag } from './hud/foodtag';
+import { paintTag, tagCanvas } from './hud/foodtag';
 import { GLOSSY } from './binskins';
 import { CORNER, holeOf, insetAt, panGeo } from './binpan';
 import SETTLED from './binsettle.json';
@@ -304,21 +304,26 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
     inner.add(inside);
     if (inked) inner.add(new THREE.Mesh(panInk, ink));
     strew(inner, id, n);
-    // its picture on a tag on its front, drawn once the svg's in
-    const mat = new THREE.SpriteMaterial({ transparent: true, opacity: 0 });
-    own.push(mat);
+    // its picture on a tag on its front: the blank tag at once (so its
+    // material never changes once drawn), the picture painted into it as the
+    // svg comes in, and asked for again if it doesn't
+    const face = tagCanvas(128);
+    const map = canvasTex(face);
+    const mat = new THREE.SpriteMaterial({ map, transparent: true });
+    own.push(mat, map);
     const tag = new THREE.Sprite(mat);
     tag.scale.setScalar(0.05);
     tag.position.set(0, H + 0.012, D / 2 + 0.011);
     tag.renderOrder = 2;
     g.add(tag);
-    foodTag(id, INGREDIENTS[id]?.colour ?? TOPPINGS[id]?.colour).then((c) => {
-      if (!c || !own.includes(mat)) return;
-      mat.map = canvasTex(c);
-      own.push(mat.map);
-      mat.opacity = 1;
-      mat.needsUpdate = true;
-    });
+    const colour = INGREDIENTS[id]?.colour ?? TOPPINGS[id]?.colour;
+    const paint = (tries) =>
+      paintTag(id, colour, face).then((drawn) => {
+        if (!own.includes(mat)) return;
+        if (drawn) map.needsUpdate = true;
+        else if (tries > 0) setTimeout(() => paint(tries - 1), 400);
+      });
+    paint(3);
     // the tick it wears while it's on
     const tick = new THREE.Sprite(kit.get('mat:bin-tick', () => new THREE.SpriteMaterial({ map: canvasTex(tickCanvas()) })));
     tick.scale.setScalar(0.024);

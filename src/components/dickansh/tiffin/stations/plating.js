@@ -1,11 +1,14 @@
 // The plating table: every plate, leaf and tumbler goes out from here. Lay
 // the right base (a steel plate, a banana leaf for the meals, the tumbler
-// and davara for a drink), then ladle each side the ticket asks for into
-// its katori: hold, and let go at a ladle's worth.
+// and davara for a drink), put the dish on it from the pass (dragged off the
+// ready tray), then ladle each side the ticket asks for into its katori:
+// hold, and let go at a ladle's worth.
 //
-// create(dish, { sides }) → a station (./kit.js's), its steps 'base' then
-//   'side:<id>' for each side (`sides`, the ticket's, else the dish's own).
-// view() → { base (null, 'plate', 'leaf' or 'tumbler'), sides ({ id: amount,
+// create(dish, { sides }) → a station (./kit.js's), its steps 'base', 'dish'
+//   (tap 'food') then 'side:<id>' for each side (`sides`, the ticket's, else
+//   the dish's own).
+// view() → { base (null, 'plate', 'leaf' or 'tumbler'), food (the dish's id
+//   once it's on, else null), sides ({ id: amount,
 //   0–1.5, a ladle's worth is 1 }), active (the side being ladled, or null),
 //   pouring (the ladle held over it, pouring) }.
 
@@ -25,8 +28,10 @@ const RATE = 0.6; // ladles a second
 
 export function create(dish, { sides } = {}) {
   const list = (sides ?? dish.sides ?? []).filter((id) => SIDES[id]);
-  const state = { base: null, sides: Object.fromEntries(list.map((id) => [id, 0])), active: null };
-  const base = chooseStep({ id: 'base', label: 'Lay the base', options: BASES, want: dish.serve, set: (s, v) => (s.base = v), weight: list.length ? 30 : 100, wrong: 'Wrong plate' });
+  const state = { base: null, food: false, sides: Object.fromEntries(list.map((id) => [id, 0])), active: null };
+  const base = chooseStep({ id: 'base', label: 'Lay the base', options: BASES, want: dish.serve, set: (s, v) => (s.base = v), weight: list.length ? 30 : 90, wrong: 'Wrong plate' });
+  // (the dish itself, off the pass and onto it)
+  const food = chooseStep({ id: 'dish', label: `Put the ${dish.name.toLowerCase()} on`, options: [{ id: 'food', label: dish.name }], want: 'food', set: (s) => (s.food = true), weight: 10 });
   const ladles = list.map((id) => {
     const name = SIDES[id].name.toLowerCase();
     const step = holdStep({
@@ -44,6 +49,6 @@ export function create(dish, { sides } = {}) {
     });
     return { ...step, start: (s) => (s.active = id), end: (s) => (s.active = null) };
   });
-  const view = (s) => ({ base: s.base, sides: { ...s.sides }, active: s.active, pouring: Boolean(s.holding && s.active) });
-  return station({ kind: 'plating', dish, steps: [base, ...ladles], state, view });
+  const view = (s) => ({ base: s.base, food: s.food ? dish.id : null, sides: { ...s.sides }, active: s.active, pouring: Boolean(s.holding && s.active) });
+  return station({ kind: 'plating', dish, steps: [base, food, ...ladles], state, view });
 }

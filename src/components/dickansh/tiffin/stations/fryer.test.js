@@ -24,20 +24,20 @@ const drop = (st, n) => {
 };
 
 describe('the fryer', () => {
-  it('drops, fries one side, turns, fries the other and lifts', () => {
+  it('drops, fries one side, turns each, then the other side fries on its own till it’s lifted', () => {
     const st = make('medu_vada');
     expect(st.steps).toEqual(['drop', 'side1', 'side2']);
     expect(st.controls()).toMatchObject({ type: 'tap', options: [{ id: 'drop', label: 'Drop one in' }], hint: '2 to a plate', next: 'Fry' });
     drop(st, 2);
     expect(st.controls()).toMatchObject({ type: 'wait', next: 'Turn the rest', target: [0.5, 0.7], options: [{ id: 'p0' }, { id: 'p1' }] });
     eachAt(st, 0.6);
-    expect(st.controls()).toMatchObject({ type: 'wait', next: 'Lift the rest' });
-    eachAt(st, 0.6);
+    expect(st.controls()).toMatchObject({ type: 'wait', finish: true, next: 'To the tray' });
+    waitTo(st, 0.6);
     expect(st.done).toBe(true);
     expect(st.score().total).toBeGreaterThanOrEqual(95);
   });
 
-  it('turns and lifts each piece on its own, as it gets there; all at once costs the uneven ones', () => {
+  it('turns each piece on its own, as it gets there; all at once costs the uneven ones', () => {
     const st = make('punugulu', 3);
     drop(st, 6);
     st.tick(2);
@@ -85,10 +85,10 @@ describe('the fryer', () => {
       expect(p.brown[1]).toBe(0);
     }
     st.act('next');
-    st.tick(2);
+    st.tick(8);
     for (const p of st.view().pieces) {
       expect(p.up).toBe(0);
-      expect(p.brown[1]).toBeGreaterThan(0.2);
+      expect(p.brown[1]).toBeGreaterThan(0.1);
     }
     st.act('next');
     expect(st.view()).toMatchObject({ inOil: false, lifted: true });
