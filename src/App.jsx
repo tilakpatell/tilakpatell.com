@@ -24,6 +24,8 @@ import { guideKeyFor } from './components/guide/routes';
 import { jumpFrom, jumpStyle, warmJump } from './components/jumps/styles';
 // (the colour a page left in, held over the next till its world has drawn: small, and with the shell from the start)
 import WayCover from './components/jumps/WayCover.jsx'; // wayCover.js sits beside it
+// (the way between the two views, the pages and the map: lib/viewWay.js)
+import ViewWay from './components/ViewWay';
 import Ambience from './components/ambience/Ambience';
 import { categoryAt, isFeedMove } from './components/feed/feed';
 import SettingsHost from './components/settings/SettingsHost';
@@ -281,6 +283,10 @@ const fetchPages = () => {
 // (at the front door, after this long if nothing's asked for them sooner)
 const PAGES_LATER_MS = 20000;
 
+// a view's code, fetched as the veil between the two views comes (ViewWay.jsx),
+// so the router has less to wait for once it's told: the map's page, or the feed
+const warmView = (view) => ahead(view === 'universe' ? import('./pages/Front') : import('./components/feed/Feed.jsx'));
+
 // A foldable can cross the phone threshold while the site is open.
 function watchScreen(changed) {
   window.addEventListener('resize', changed);
@@ -420,6 +426,7 @@ function Shell() {
       <TourHost />
       <Lightspeed />
       <WayCover />
+      <ViewWay warm={warmView} />
       <PaletteHost />
       <SettingsHost />
       {!phone && <Suspense fallback={null}><Launch /></Suspense>}
