@@ -55,7 +55,9 @@ describe('weightsAt', () => {
       }
       return w.map((v) => v / sum);
     };
+    // (one expect at the end: one a point made it slow on a busy runner)
     let points = 0;
+    const differ = [];
     for (const { id } of planetsOf()) {
       const { biomes } = planetSpecOf(id);
       for (let i = 0; i <= 60; i++) {
@@ -63,12 +65,12 @@ describe('weightsAt', () => {
           const [t, m] = [i / 60 + Math.sin(i * j) * 1e-3, j / 60 + Math.cos(i + j) * 1e-3];
           const got = weightsAt(biomes, t, m);
           const want = asItWas(biomes, t, m);
-          expect(got).toHaveLength(want.length);
-          for (let k = 0; k < want.length; k++) if (!Object.is(got[k], want[k])) expect([id, t, m, k, got[k]]).toEqual([id, t, m, k, want[k]]);
+          if (got.length !== want.length || want.some((v, k) => !Object.is(got[k], v))) differ.push([id, t, m, got, want]);
           points++;
         }
       }
     }
+    expect(differ.slice(0, 3)).toEqual([]);
     expect(points).toBeGreaterThan(3000);
   });
 });
