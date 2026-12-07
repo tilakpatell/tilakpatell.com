@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { IconBack, IconClassic, IconUniverse } from './icons';
 import { useAchievements } from './Achievements';
 import { START_KEY, VIEW_EVENT, classicPathFor, frontOf, homeView, readStart, saveStart, switchFaces, universePathFor, viewOf } from '../lib/view';
 import { WORDS } from '../lib/words';
 import { handheld, openBigScreen } from '../lib/handheld';
+import { afterWay, crossing, onViewWay, takeWay, viewWay, wayView } from '../lib/viewWay';
 
 // The way between the two views of the site, both ways, from anywhere: the
 // universe (the map) and the classic site (the pages). Picking one goes to the
@@ -43,14 +44,22 @@ export function useView() {
         else if (classicPathFor(pathname) !== pathname) navigate(classicPathFor(pathname));
         return;
       }
+      // (one way at a time: a second press while the veil is on is let go)
+      if (viewWay()) return;
       const where = next === 'classic' ? 'home' : 'universe';
       const changed = readStart() !== where;
       saveStart(where);
       const to = next === 'classic' ? classicPathFor(pathname) : universePathFor(pathname);
+      // one sentence: a toast is gone in under four seconds
+      const say = () => changed && notify(next === 'classic' ? WORDS.classicSite : WORDS.universeSwitch, WORDS.opensHere);
+      // across from one view to the other, the way between them plays (lib/viewWay.js, ViewWay.jsx),
+      // and the toast waits for the new view: raised at the press, it jumped from the pages' foot to the map's top
+      if (to !== pathname && crossing(pathname, to) && takeWay({ view: next, to, from: pathname, now: performance.now() })) {
+        afterWay(say);
+        return;
+      }
       if (to !== pathname) navigate(to);
-      if (changed)
-        // one sentence: a toast is gone in under four seconds
-        notify(next === 'classic' ? WORDS.classicSite : WORDS.universeSwitch, WORDS.opensHere);
+      say();
     },
     [phone, pathname, navigate, notify],
   );
@@ -72,7 +81,10 @@ const PHONE_TITLE = { universe: `${WORDS.universeSwitch}: on a laptop, a desktop
 // beside the Esc Menu chip where the nav is put away (universe/hud.css).
 // `arrow`: false where the bar has no room for a world's back arrow (navFit).
 export default function ViewSwitch({ size = 'bar', labels = 'all', className = '', dress, arrow = true }) {
-  const { view, home, switchTo } = useView();
+  const { view: at, home, switchTo } = useView();
+  // (on its way to the other view, that one is pressed from the press: the page under it changes a moment later)
+  const going = useSyncExternalStore(onViewWay, wayView, () => null);
+  const view = going ?? at;
   const phone = handheld();
   const away = view === 'world';
   return (

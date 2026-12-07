@@ -559,6 +559,23 @@ html[data-menu] .aurebesh-pill { visibility: hidden; }
 .way-cover { position: fixed; inset: 0; z-index: var(--z-cover); pointer-events: none; opacity: 0; transition: opacity var(--t-slow) var(--ease-out); }
 .way-cover[data-on] { opacity: 1; transition: none; }
 @media (prefers-reduced-motion: reduce) { .way-cover { transition: none; } }
+/* the veil between the two views, the pages and the map (components/ViewWay.jsx, lib/viewWay.js): in the colour of
+   the view a press goes to, over the page and under the nav, so the switch pressed stays in sight while the page
+   changes under it. It comes over WAY.cover and goes over WAY.lift (set on it by the script, so the two agree), and
+   takes the page's presses till it lifts. Its line shows only where the next view is slow to come (a first visit's
+   map, a slow network). Less motion has no way: the page just changes. */
+/* (both ways an animation: a transition to its lift, begun as the animation that held it whole was taken off, was
+   no fade at all in Chrome, gone in a frame. The cover eases in and out alike: a light page to the map's dark front-
+   loaded half its change into its first 40 ms) */
+.view-veil { position: fixed; inset: 0; z-index: calc(var(--z-nav) - 1); display: grid; place-items: center; padding: 1.5rem; animation: view-veil-in var(--way-cover) ease-in-out both; }
+.view-veil[data-lift] { pointer-events: none; animation: view-veil-out var(--way-lift) var(--ease-smooth) both; }
+@keyframes view-veil-in { from { opacity: 0; } }
+@keyframes view-veil-out { from { opacity: 1; } to { opacity: 0; } }
+/* (0.7 s: past a ready page's whole way, so it is seen only when there is a wait) */
+.view-veil-note { margin: 0; font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0.02em; opacity: 0; animation: view-veil-note var(--t-slow) ease 0.7s forwards; }
+.view-veil[data-view='universe'] .view-veil-note { color: rgb(233 237 242 / 0.78); } /* (the worlds' loading card's ink, loadingVeil.css, which the map's card is) */
+.view-veil[data-view='classic'] .view-veil-note { color: var(--muted); }
+@keyframes view-veil-note { to { opacity: 1; } }
 
 /* ─── Music: the tanpura strings and the listen button ───────────────────── */
 .listen-btn { position: relative; overflow: hidden; }
