@@ -81,10 +81,10 @@ describe('the map’s sky', () => {
     expect(SKY_DEEP).toBe(0);
     expect(parent.children).toContain(stub.group);
     expect(stub.group.children).toContain(band.mesh);
-    // (the far galaxies over the band, the stars over them, and the twinkle over a star highlighted)
-    expect(stub.group.children.slice(0, 3)).toEqual([band.mesh, galaxies.mesh, stars.points]);
-    expect(stub.group.children.map((c) => c.name)[3]).toBe('sky-twinkle');
-    expect(stub.group.children).toHaveLength(4);
+    // (the far galaxies over the band and the stars over them, and nothing else: the highlight is drawn on the page,
+    // over the picture, by the scene, sky/twinkle.js, since 2026-12-07)
+    expect(stub.group.children).toEqual([band.mesh, galaxies.mesh, stars.points]);
+    expect(stub.group.getObjectByName('sky-twinkle')).toBeUndefined();
     expect(band.bake).not.toHaveBeenCalled();
     await settle();
     expect(prepFrame).toHaveBeenCalled();
@@ -114,7 +114,6 @@ describe('the map’s sky', () => {
     followDrawn();
     expect(stub.setRatio.mock.calls).toEqual([[1], [0.75]]);
     expect(stars.setRatio.mock.calls).toEqual([[1], [0.75]]);
-    expect(stub.group.getObjectByName('sky-twinkle').material.uniforms.uDpr.value).toBe(0.75);
   });
 
   it('makes its first sky for where the pilot is, not for home', async () => {
@@ -445,30 +444,17 @@ describe('the map’s sky', () => {
     expect([stars.focus, galaxies.focus].map((f) => f.mock.calls.length)).toEqual([2, 2]);
   });
 
-  it('twinkles the light the scene hands it, in the sky that rides the camera, on its stars’ clock', async () => {
+  it('leaves the light highlighted to the page, and tells a star of the sky’s colour by its book', async () => {
     const sky = await made();
-    const tw = stub.group.getObjectByName('sky-twinkle');
-    const u = tw.material.uniforms;
-    expect(tw.visible).toBe(false);
     const light = { id: 'E:1,0:0', at: [0, 0, -SECTOR], color: '#ffd9a0', tint: null, reach: 200, seen: null };
-    sky.update(cam(), 0.5, { twinkle: light });
-    expect(tw.visible).toBe(true);
-    expect(u.uDir.value.toArray()).toEqual([0, 0, -1]);
-    expect(u.uTime.value).toBe(stars.setTime.mock.calls.at(-1)[0]);
-    expect(u.uLive.value).toBe(1);
+    // (handed one as it was before 2026-12-07, it draws none: the scene draws it, sky/twinkle.js)
     sky.update(cam(), 0.5, { twinkle: light, reduced: true });
-    expect([u.uTime.value, u.uLive.value]).toEqual([1, 0]);
-    // (and held so at the quality floor, where the map is drawn only when asked: never left half-closed)
-    sky.update(cam(), 0.5, { twinkle: { ...light, id: 'E:1,0:1' }, still: true });
-    expect([u.uLive.value, u.uScale.value, u.uAlpha.value]).toEqual([0, 1, 1]);
-    sky.update(cam(), 0.5);
-    expect(tw.visible).toBe(false);
-    // (a star of the sky's colour is its book's)
+    expect(stub.group.children).toEqual([band.mesh, galaxies.mesh, stars.points]);
+    expect(stars.setTime.mock.calls.at(-1)).toEqual([0.5, false]);
     stars.tintOf.mockImplementation((id) => (id === 'S:1' ? [1, 0.5, 0.25] : null));
     expect(sky.tintOf('S:1')).toEqual([1, 0.5, 0.25]);
     expect(sky.tintOf('S:2')).toBe(null);
     sky.dispose();
-    expect(tw.visible).toBe(false);
     expect(sky.tintOf('S:1')).toBe(null);
   });
 

@@ -46,3 +46,19 @@ The same probe on the branch’s last commit, the same settings (`CAP=on VIEW=48
 
 The places round the ship in the respawn: 6.5 → 2.3 ms a frame. The jump’s one long frame is the arrival under the overlay’s dark (a 3 MB map sent, the sky’s faces), where nothing is seen and the pace now judges nothing; its overlay no longer stops the page to link its shaders. The settle’s 21 ms of `hulls.js`’s `build` is gone from the page (the worker’s now).
 
+
+## The aim, its names and a jump’s stars (2026-12-07)
+
+The owner, 2026-12-07: “reduce lag when jumping and aiming at them etc and when they load”. Measured in Node with `node scripts/sky-aim-perf.mjs [checkout]` (a full star book, 29,478 stars at the high tier’s reach; 3,000 of the sky’s stars to aim at, 2,000 systems round the ship, 5,030 targets in all), `main` against the branch in one container, three runs each, medians in ms:
+
+| what | runs | main | after |
+| --- | --- | --- | --- |
+| the sky’s stars to aim at (`sky/stars.js`’s `targets()`) | each 500 units flown, and as each answer comes in after a jump (about ten) | 6.7, 5.8, 7.2 | 2.2, 3.9, 4.1 |
+| the systems round the ship to aim at (`places/around.js`’s `aimStars`) | once a second | 1.3, 1.4, 1.2 | 1.2, 1.5, 1.2 |
+| the star the nose is on (`aim.js`’s `aimFrom`) | every flying frame | 0.07, 0.08, 0.14 | 0.08, 0.06, 0.08 (not changed) |
+
+`targets()` passes over a star too faint at its distance before working out its light: about half the time, or less. `aimStars` takes the same time within the container’s noise, but writes over one row a system where it made 2,000 new ones a second, for the collector. The output is the same: the same ids in the same order, the brightness within 1.2e-15.
+
+Loading: the deep-space names’ atlas falls from 19 rows (1024 × 2432, about 13 MB with its mipmaps) to the portals’ 2 (1024 × 256, about 1.4 MB), 17 fewer names painted as the map loads ([the decision](../../../decisions/2026-12-07-every-name-on-the-sky-is-a-tag.md)).
+
+In the browser (the dev server, low quality, software GL, 1280 × 720), profiled with sampling over 12 teleports that change the aim against 12 that keep it: an aim change costs about 3 ms of React in the dev build, plus about 10 ms of the dev build’s own element checks (`jsxDEV`), which production does not run; finding the highlight’s light, under 0.1 ms. While the nose is on a generated star (or on nothing hand-made), `aimFrom` works through every target each frame, about 0.2 to 0.4 ms a frame there. The jump’s long frames in software GL are the rasteriser’s, not the script’s.
