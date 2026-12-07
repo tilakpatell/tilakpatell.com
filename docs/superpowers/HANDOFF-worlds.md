@@ -36,6 +36,9 @@ What has landed here is recorded in [`landed/worlds.md`](landed/worlds.md), an e
 - Thor, Natasha and the Hulk stand still: a walk, or the Hulk fought or raced.
 - The armour has no weapons: repulsors at Ultron drones over the trees would tie it to Repulsor Range.
 - Photo mode has no filters or poses.
+- The building games still look built in code beside the compound: Thor and the Hulk are blocks where the compound has their credited Sketchfab figures; Thwip’s and Tesseract’s glass is `lib/three/facade.js`’s flat windows, which could wear `lib/three/roomGlass.js` as the compound’s wing does; and every game’s shade is still the house’s from its sky, near white under a bright one (`setSky`’s `shade`, as the compound has it).
+- The compound’s sun pass is on High only (`sunPass` in `world/scene.js`; Medium and Low keep the bake alone): 234 calls and 801,331 triangles at the spawn view against 138 and 510,553 without it. Time it on a real GPU, and on a supported tablet before it goes on at Medium. A High start the governor steps down keeps the pass, at the tier’s 1,024-pixel map, as the games keep theirs; turning it off there would recompile every lit material once.
+- The lawn’s `antiTile` writes `aomap_fragment` whole, so the floor’s sky occlusion (`floorShadow`’s hook there) never reaches the lawn: hook it after the anti-tiled occlusion instead.
 
 ### Dunder Mifflin Scranton
 
