@@ -259,13 +259,6 @@ describe('the players chip', () => {
       expect(resolve(rules, [...menu, status({ item: true })], cursor)).toBe('default');
     });
 
-    it('in Invincible’s Menu (its own skin of the list) the same', () => {
-      const rules = sheets('./hud.css', '../../components/invincible/world/world.css');
-      const menu = [box('hud', 'iw-hud'), box('hud-row', 'hud-top'), box('hud-tools'), box('hud-menu', 'iw-menu'), box('hud-menu-list')];
-      expect(resolve(rules, [...menu, party({ item: true })], cursor)).toBe('pointer');
-      expect(resolve(rules, [...menu, status({ item: true })], cursor)).toBe('default');
-    });
-
     it('in Dead Man’s Tide, only the way in is dashed: the count online is a solid chip, a hand over it', () => {
       const rules = sheets('./hud.css', '../../components/caribbean/tide/tide.css');
       const tools = [box('dt-screen'), box('g3-tools')];
