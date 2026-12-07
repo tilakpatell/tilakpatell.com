@@ -42,6 +42,8 @@ import { worldStore } from '../runtime';
 import FlightBackdrop from '../components/universe/menu/FlightBackdrop';
 import FlightMenu from '../components/universe/menu/FlightMenu';
 import { useFlightMenu, useFlightMode } from '../components/universe/menu/useFlightMenu';
+import HudShift from '../components/universe/HudShift';
+import { useHudSkin } from '../components/universe/useHudSkin';
 import { flightQuiet } from '../components/universe/menu/dress';
 import LookPrompt from '../components/universe/menu/LookPrompt';
 import { useControls } from '../components/universe/useControls';
@@ -189,6 +191,9 @@ export default function Universe({ ask = false }) {
   // the menu: over the flying, not over a dive, the nav map, the Hangar, the phone or the front door's choice
   const menuOk = quiet && !leaving && !diving && !charting && !phone && !yard && !asking;
   const menu = useFlightMenu({ enabled: menuOk });
+  // the HUD's character: the ship's dress, or the world's whose region it's in (universe/hudSkin.js)
+  const readWhere = useCallback(() => map.current.where?.() ?? null, []);
+  const look = useHudSkin({ ship, read: readWhere });
   const menuOn = useRef(false); // (for Escape's listener, made once a change of what it reads)
   menuOn.current = menuOk;
   const { openMenu, closeMenu, openShip } = menu;
@@ -818,8 +823,10 @@ export default function Universe({ ask = false }) {
       )}
       {!asking && !leaving && <Online online={online} ship={ship} />}
       {(menu.open || charting) && !leaving && mapState === 'live' && <FlightBackdrop />}
+      {!leaving && <HudShift skin={look.skin} corners={look.corners} />}
       {quiet && !leaving && (
         <FlightMenu
+          skin={look.skin}
           open={menu.open}
           tab={menu.tab}
           onTab={menu.setTab}

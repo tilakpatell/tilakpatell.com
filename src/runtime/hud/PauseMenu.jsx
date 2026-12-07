@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { focusBack, wrapFocus } from '../../lib/focus';
+import { prefersReducedMotion } from '../../lib/hooks';
 import { PAD_CAPS, onPadInUse, padInUse } from '../../lib/padInUse';
 import { createScrollMemory, menuKey, scrollEdges, scrollSpot, stepTab } from './pause.js';
 
@@ -123,6 +124,17 @@ export default function PauseMenu({ open = false, tab, tabs, onTab, onOpen, onCl
   useEffect(() => {
     if (!open) scrolls.current.clear();
   }, [open]);
+  // a new tab's body fades up in its place (not as the menu opens: the panel rises then, pause.css); nothing moves
+  const showing = tabs.find((t) => t.id === tab)?.id ?? tabs[0]?.id;
+  const was = useRef(null);
+  useLayoutEffect(() => {
+    const el = body.current;
+    const from = was.current;
+    was.current = open ? showing : null;
+    if (!open || !el || from === null || from === showing || typeof el.animate !== 'function') return;
+    if (prefersReducedMotion()) return;
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+  }, [open, showing]);
 
   if (!open) {
     if (!chip) return null;

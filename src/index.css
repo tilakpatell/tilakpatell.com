@@ -143,6 +143,13 @@
 :root[data-corners='tight'] { --r-card: 6px; --r-panel: 4px; --r-btn: 4px; --r-chip: 2px; }
 :root[data-corners='soft'] { --r-card: 16px; --r-panel: 12px; --r-btn: 10px; --r-chip: 6px; }
 :root[data-corners='round'] { --r-card: 22px; --r-panel: 16px; --r-btn: 999px; --r-chip: 999px; }
+/* the universe's HUD in a character: its skin's look over the map's (universe/hudSkin.js, HudShift.jsx sets it).
+   After the five above, so at the same weight it wins. decisions/2026-12-07-the-universe-wears-a-character.md */
+:root[data-hud-corners='square'] { --r-card: 0px; --r-panel: 0px; --r-btn: 0px; --r-chip: 0px; }
+:root[data-hud-corners='hairline'] { --r-card: 2px; --r-panel: 2px; --r-btn: 2px; --r-chip: 2px; }
+:root[data-hud-corners='tight'] { --r-card: 6px; --r-panel: 4px; --r-btn: 4px; --r-chip: 2px; }
+:root[data-hud-corners='soft'] { --r-card: 16px; --r-panel: 12px; --r-btn: 10px; --r-chip: 6px; }
+:root[data-hud-corners='round'] { --r-card: 22px; --r-panel: 16px; --r-btn: 999px; --r-chip: 999px; }
 /* (the nav's bar, a pill on the classic pages, is the place's in a game: a pill only where its buttons are) */
 :root[data-corners] .nav-bar { border-radius: max(var(--r-card), var(--r-btn)); }
 :root[data-corners] :is(.nav-link, .nav-icon) { border-radius: var(--r-btn); }
