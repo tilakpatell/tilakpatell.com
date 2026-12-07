@@ -16,7 +16,10 @@
 //   Euler, before it's fitted), how big beside the built shape (`size`: its
 //   longest side, as a share of the built one's), and what its material
 //   wants (`look`: { color, emissive, roughness, metalness, envMapIntensity }:
-//   a colour multiplies its map; an emissive glows the model's own map, that strong)
+//   a colour multiplies its map; an emissive glows the model's own map, that strong), or
+//   (`paint`, a species: a creature made as a mesh alone) painted in its species' colours
+//   (creatureLook.js). The creatures are stood nose to −z and back to +y (their `turn`), so a
+//   herd, a pod and a migration face their way alike
 // propUrl(name) → its file
 // loadProp(name, { loader }) → Promise<{ geometry, material } | null>: the model's one mesh, its
 //   transforms baked in, centred, a unit across its longest side (made once a name)
@@ -35,6 +38,7 @@
 
 import * as THREE from 'three';
 import { loadGLTF } from '../../lib/three/gltfCache';
+import { creatureMaterial, paint } from './creatureLook';
 
 export const PROPS = {
   ore: {},
@@ -55,7 +59,17 @@ export const PROPS = {
   rig: {},
   hauler: { turn: [0, Math.PI / 2, 0] }, // (made nose to -x: brought round to +z, as the built hull's)
   derelict: {}, // (made along x, as the built hulk it stands in for)
-  creature: { look: { emissive: 0.25 } },
+  // (the drift whale: made nose to +z)
+  creature: { turn: [0, Math.PI, 0], look: { emissive: 0.25 } },
+  // the creatures (events/species.js; scripts/meshy-creatures.mjs): the purrgil and the grazer
+  // made nose to +z, the ray and the skitter lying flat, nose to +y
+  purrgil: { turn: [0, Math.PI, 0], paint: 'purrgil' },
+  grazer: { turn: [0, Math.PI, 0] },
+  ray: { turn: [-Math.PI / 2, 0, 0], paint: 'ray' },
+  skitter: { turn: [-Math.PI / 2, 0, 0], paint: 'skitter' },
+  // (a bell up and its tentacles down: drawn by the bloom in its own added light, its bell as
+  // wide as the dome it stands in for, so its tentacles hang below)
+  jelly: { paint: 'jelly', size: 2.1 },
 };
 
 export const propUrl = (name) => `/models/universe/props/${name}.glb`;
@@ -165,7 +179,10 @@ export async function upgrade(mesh, name, { tier = 'mid', adopt = false, free = 
   const old = mesh.geometry;
   mesh.geometry = fitted(p.geometry, old, spec);
   const was = [mesh.material].flat();
-  if (adopt) mesh.material = adopted(was[0], p.material);
+  if (spec.paint) {
+    paint(mesh.geometry, spec.paint);
+    mesh.material = creatureMaterial(spec.paint);
+  } else if (adopt) mesh.material = adopted(was[0], p.material);
   else mesh.material = looked(p.material, spec.look);
   // (`free`: the built shape was the mesh's alone, so it goes now)
   if (free) {
@@ -183,7 +200,8 @@ export async function upgradePart(part, { tier = 'mid', swapped, loader } = {}) 
   if (!p || part.gone) return false;
   const old = [part.geometry, part.material];
   part.geometry = fitted(p.geometry, old[0], spec);
-  part.material = looked(p.material, spec.look);
+  if (spec.paint) paint(part.geometry, spec.paint);
+  part.material = spec.paint ? creatureMaterial(spec.paint) : looked(p.material, spec.look);
   if (part.tint) part.tint = '#f2f2f2';
   swapped?.(part);
   for (const o of old) o.dispose();
