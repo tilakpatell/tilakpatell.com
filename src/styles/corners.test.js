@@ -58,6 +58,7 @@ const SHEETS = [
   'components/hogwarts/hud/night.css',
   'components/hogwarts/hud/spellbook.css',
   'components/hogwarts/hud/term.css',
+  'components/hogwarts/hud/veil.css',
   'components/invincible/world/world.css',
   'components/invincible/thinkmark/thinkmark.css',
   'components/earth/earth.css',
@@ -81,6 +82,7 @@ const SHEETS = [
   'components/avengers/widow/widow.css',
   'components/middleearth/rush/rush.css',
   'components/middleearth/smokeRings.css',
+  'components/middleearth/veil.css',
   'components/games/games.css',
   ...walk('components/middleearth/towns'),
 ];

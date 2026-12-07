@@ -126,6 +126,8 @@ import { shoreAt } from './world/terrain';
 import { LOCAL as ROOMS_BUILT } from './rooms/host';
 import { snowAt } from './rules/hogsmeade';
 import { frameYaw, fromRoom } from './rules/paths';
+import { warmUntilQuiet } from '../../lib/three/warmNodes';
+import { nextFrame } from '../../lib/three/gpuWork';
 
 export { KEYS, solidsOf };
 
@@ -530,10 +532,32 @@ export default {
     const turnView = () => tell('view', { seen: you.turn() });
     const others = createOthers({ rt, scene, house: () => school.house ?? null, look: house, floorAt, rooms, origin: ROOM_AT, walker: () => walker.state, rider: () => broom.rider, away: () => arrival.active || quidditch.playing, keep: carried }); // (the other students online: play/others.js)
 
-    built(0.92, 'shaders');
+    built(0.9, 'load');
     const world = {
       // (and, on a ride's first shot, the station's figures: the runtime holds its loading veil for both, 4 s at most)
       ready: Promise.all([rt.gfx?.compile?.(scene, camera), arrival.opening]),
+      // The grounds made whole behind the page's veil, before they're shown:
+      // what stands round where you start brought in first (grounds.settle:
+      // the near cells, the trees and rocks in their pools, the landmarks'
+      // models), then everything in the scene drawn out of sight, the hidden
+      // and the far side of the lake too, again each frame until the pipeline
+      // guard has nothing left to build (lib/three/warmNodes). The first frame
+      // seen is whole and builds no shader, and the broom, the wand's light and
+      // the lessons' props don't stop the walk the first time they're shown.
+      // “Go in anyway” (its 'prepare-skip') goes in with what is made.
+      async prepare(onProgress, { alive: live = () => true } = {}) {
+        let skipped = false;
+        const off = rt.events?.on?.('prepare-skip', (e) => e?.module === 'hogwarts' && (skipped = true));
+        const alive = () => live() && !skipped;
+        try {
+          // (what stands round where you start first: the trees, the rocks, the landmarks' models)
+          await grounds.settle({ alive, frame: nextFrame, onShare: (k) => onProgress(0.9 + 0.03 * k, 'load') });
+          if (!alive()) return;
+          await warmUntilQuiet({ renderer, draw: () => world.draw(), roots: [scene], alive, onLeft: (left, most) => onProgress(0.93 + 0.04 * (most > 0 ? 1 - left / most : 1), 'shaders') });
+        } finally {
+          off?.();
+        }
+      },
       resize(w, h) {
         camera.aspect = w / Math.max(1, h);
         camera.updateProjectionMatrix();
