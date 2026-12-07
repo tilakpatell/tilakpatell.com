@@ -91,9 +91,6 @@ describe('the eight games on the game screen', () => {
     expect(s).not.toMatch(/\buse3D\(/);
     expect(s).not.toContain('hq/HQFrame');
   });
-  it('leaves Invincible’s game on HQFrame as it was', () => {
-    expect(src('../invincible/thinkmark/ThinkMark.jsx')).toContain("import HQFrame from '../../avengers/hq/HQFrame'");
-  });
   it('lets Place hand the game its place, with no header of its own', () => {
     const place = src('world/Place.jsx');
     expect(place).toContain('<GameScreen.Provider');

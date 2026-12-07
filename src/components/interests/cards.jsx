@@ -522,9 +522,9 @@ function Caribbean() {
 function InvincibleCard() {
   return (
     <Card title="Invincible" className="fun-invincible" visual={<img src={`${import.meta.env.BASE_URL}models/invincible/card.webp`} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}>
-      <p className="mt-2 text-[0.95rem] leading-relaxed text-body">A half-Viltrumite kid learning to fly, and a father who is something else. There’s a city to fight over here, in 3D: think, Mark.</p>
+      <p className="mt-2 text-[0.95rem] leading-relaxed text-body">A half-Viltrumite kid learning to fly, and a father who is something else. Its page has the files and a fight between any two, all 144 issues, and a quiz.</p>
       <Link to="/invincible" className="btn btn-ghost btn-sm mt-auto self-start">
-        Fly over the city
+        Settle who wins
       </Link>
     </Card>
   );
