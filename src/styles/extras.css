@@ -347,6 +347,77 @@ html[data-script] .toast-host { bottom: calc(88px + env(safe-area-inset-bottom))
 .view-switch[data-away] > button + button { box-shadow: -1px 0 0 var(--border-strong); }
 .view-switch[data-away] > button[data-lead] { color: var(--text); font-weight: 700; }
 .view-switch[data-away] > button:hover { text-decoration: underline; text-underline-offset: 3px; }
+/* The switch's HUD face (size 'hud', a .dark-scope of its own): the house
+   .switch on the Esc chip's glass, never bare over the 3D, as faint as the
+   chip till it's wanted, and as tall. On the map beside the chip, and in
+   every world, where the bar is put away. */
+.view-switch[data-size='hud'] {
+  border-color: rgb(255 255 255 / 0.18); /* (the chip's line and glass: runtime/hud/pause.css) */
+  background: rgb(8 12 20 / 0.78);
+  opacity: 0.72;
+  transition: opacity var(--t-fast) ease, border-color var(--t-fast) ease;
+}
+.view-switch[data-size='hud']:is(:hover, :focus-within) { opacity: 1; }
+/* (the way you aren't on reads over a sun as over the dark: brighter than the page's muted ink) */
+.view-switch[data-size='hud'] > button { color: color-mix(in srgb, var(--text) 82%, transparent); }
+.view-switch[data-size='hud'] > button:hover { color: var(--text); }
+.view-switch[data-size='hud'] > button[aria-pressed='true'] { background: rgb(255 255 255 / 0.14); color: var(--text); box-shadow: none; }
+@media (pointer: coarse) {
+  .view-switch[data-size='hud'] > button { height: 38px; }
+}
+/* (no hover on a touch screen to bring it up: it is at full strength there) */
+@media (hover: none) {
+  .view-switch[data-size='hud'] { opacity: 1; }
+}
+/* The top row where an Esc Menu chip has the corner (the map's, the
+   galaxy's, a world's that draws one: universe/menu/FlightMenu.jsx,
+   GroundMenu.jsx, dickansh/WorldMenu.jsx): the chip (the HUD kit's, fixed in
+   this corner on its own) and, beside it, the view switch, since the bar
+   that carries it everywhere else is put away there. A row, so the switch
+   sits after the chip whatever a dress makes the chip's width; with the menu
+   open it is no box at all. */
+.universe-toprow { display: contents; }
+.universe-toprow:has(> .hud-pause-chip) {
+  position: fixed;
+  z-index: var(--z-float);
+  top: calc(env(safe-area-inset-top, 0px) + 14px);
+  left: calc(env(safe-area-inset-left, 0px) + 14px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.universe-toprow > .hud-pause-chip { position: static; }
+
+/* A world on a bigger screen (html[data-world], App.jsx): the game alone.
+   Of the bar only the view switch is left, in the corner on the HUD's glass
+   (Nav.jsx's world header), going as you read down a world's page and back
+   as the bar does. --world-row is the room it takes, and --nav-h (the room
+   everything under the bar keeps clear) is that much on a world's page of
+   cards; while a world draws (a canvas in the page) the room is the world's,
+   every world's stage being the screen under --nav-h, and its title moves
+   down from under the switch instead (below, and in each world's own sheet).
+   --world-switch-r is where the switch ends, measured (Nav.jsx). A world
+   whose own chip has the corner flies (html[data-flight], the galaxy's and
+   its grounds': universe/menu/menu.css): the room is that row's there. */
+html[data-world] {
+  --world-switch-h: 36px; /* (the switch's height: the house .switch, 38 px buttons by touch) */
+  --world-row: calc(env(safe-area-inset-top, 0px) + 14px + var(--world-switch-h) + 10px);
+}
+html[data-world]:not([data-flight]) { --nav-h: var(--world-row); }
+@media (pointer: coarse) {
+  html[data-world] { --world-switch-h: 44px; }
+}
+html[data-world]:not([data-flight]):has(#main canvas) { --nav-h: 0px; }
+.world-switch { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); left: calc(env(safe-area-inset-left, 0px) + 14px); pointer-events: auto; }
+/* a world's title and its line start under it: the HUD kit's brand
+   (runtime/hud), and the towns' (middleearth/shire/shire.css: the Shire's,
+   the chapters', the office's, the Citadel's) */
+html[data-world]:not([data-flight]) .hud-brand { margin-top: max(0px, calc(var(--world-row) - var(--hud-pad))); }
+html[data-world]:not([data-flight]) .shire-brand { margin-top: max(0px, calc(var(--world-row) - var(--shire-bar-clear, var(--hud-pad)))); }
+/* where a chip has the corner the row has the switch, and a menu open over
+   the world has the screen (the map's switch goes the same) */
+html:has(.universe-toprow > .hud-pause-chip) .world-switch,
+body:has(.hud-pause) .world-switch { display: none; }
 
 /* Home's way into the universe, under the hero's buttons */
 .hero-universe { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; color: var(--muted); font-size: 0.9rem; transition: color 0.15s ease; }

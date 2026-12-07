@@ -373,8 +373,8 @@
 }
 
 /* the menu behind Esc: the kit's pause menu, dressed for the museum */
-.dk-world .hud-pause-chip {
-  position: absolute; /* (the world's corner, not the page's: the catalogue scrolls under it) */
+.dk-world .universe-toprow:has(> .hud-pause-chip) {
+  position: absolute; /* (the chip and the view switch: the world's corner, not the page's: the catalogue scrolls under it) */
 }
 :is(.hud-pause, .hud-pause-chip)[data-dress='dk'] {
   --pause-bg: rgb(24 8 6 / 0.97);
