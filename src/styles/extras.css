@@ -399,10 +399,13 @@ html[data-script] .toast-host { bottom: calc(88px + env(safe-area-inset-bottom))
    --world-switch-r is where the switch ends, measured (Nav.jsx). A world
    whose own chip has the corner flies (html[data-flight], the galaxy's and
    its grounds': universe/menu/menu.css): the room is that row's there. */
-html[data-world] { --world-row: calc(env(safe-area-inset-top, 0px) + 14px + 36px + 10px); }
+html[data-world] {
+  --world-switch-h: 36px; /* (the switch's height: the house .switch, 38 px buttons by touch) */
+  --world-row: calc(env(safe-area-inset-top, 0px) + 14px + var(--world-switch-h) + 10px);
+}
 html[data-world]:not([data-flight]) { --nav-h: var(--world-row); }
 @media (pointer: coarse) {
-  html[data-world] { --world-row: calc(env(safe-area-inset-top, 0px) + 14px + 44px + 10px); }
+  html[data-world] { --world-switch-h: 44px; }
 }
 html[data-world]:not([data-flight]):has(#main canvas) { --nav-h: 0px; }
 .world-switch { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); left: calc(env(safe-area-inset-left, 0px) + 14px); pointer-events: auto; }

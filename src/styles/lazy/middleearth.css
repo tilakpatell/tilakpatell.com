@@ -279,6 +279,20 @@ html[data-mode='dark'] .me-hub { --me-veil: rgba(10, 7, 5, 0.78); --me-ink: #f1e
 /* (the site's bar put away, the view switch has the corner, styles/extras.css:
    the chapter's bar starts clear of where it ends, on its line) */
 html[data-world] .me-bar { padding-left: max(var(--gutter-l), calc(var(--world-switch-r, 0px) + 12px - max(0px, (100vw - var(--shell-w)) / 2))); }
+/* (and over a chapter's town in 3D, the bar floats on the world beside the
+   switch, on its line and as tall, and the town is the screen from its top:
+   its HUD starts under the line. No blur on the bar's things over the live
+   world, which would be redrawn every frame: a firmer parchment instead) */
+html[data-world] .me-bar:has(+ .shire-world[data-mode='3d']) {
+  top: calc(env(safe-area-inset-top, 0px) + 14px);
+  height: var(--world-switch-h);
+  margin-top: calc(env(safe-area-inset-top, 0px) + 14px);
+  margin-bottom: calc(-1 * (env(safe-area-inset-top, 0px) + 14px + var(--world-switch-h)));
+}
+html[data-world] .me-bar:has(+ .shire-world[data-mode='3d']) > * { backdrop-filter: none; -webkit-backdrop-filter: none; }
+html[data-world] .me-bar:has(+ .shire-world[data-mode='3d']) :is(.btn, .me-bar-where) { background: color-mix(in srgb, var(--bg) 90%, transparent); }
+html[data-world] .me-bar + .shire-world[data-mode='3d'] { --shire-bar-clear: var(--world-row); }
+html[data-world] .me-bar + .shire-world[data-mode='3d'] .shire-stage { height: clamp(30rem, 100svh, 66rem); border-top: 0; }
 .me-bar-where { display: flex; align-items: baseline; gap: 0.6rem; margin: 0 auto 0 0.25rem; padding: 0.35rem 0.8rem; border-radius: var(--r-chip); background: color-mix(in srgb, var(--bg) 70%, transparent); }
 .me-bar-where b { font: 700 1rem/1 'Cinzel', Georgia, serif; letter-spacing: 0.04em; color: var(--text); }
 .me-bar .btn { background: color-mix(in srgb, var(--bg) 78%, transparent); }

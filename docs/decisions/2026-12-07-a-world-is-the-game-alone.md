@@ -10,7 +10,7 @@ On a bigger screen, a world’s page (every address a phone is kept from but the
 
 ## Consequences
 
-A world’s title starts under the switch (`--world-row`): the HUD kit’s brand and the towns’ are moved for every world that wears them, and a world with a top of its own moves its own (the music room, C-137, Earth, the Middle-earth chapters’ bar, which starts where the switch ends, `--world-switch-r`). A world’s page of cards (the 3D held, or kept light) keeps the switch’s room at its top, so nothing reads under it. The pages, search, the colours and the Résumé are a press further away in a world: the menu’s Site tab and ⌘K have them. A new world that draws its own title in the top left moves it under the switch itself.
+A world’s title starts under the switch (`--world-row`): the HUD kit’s brand and the towns’ are moved for every world that wears them, and a world with a top of its own moves its own (the music room, C-137, Earth, the Middle-earth chapters’ bar, which starts where the switch ends, `--world-switch-r`, and over a town in 3D floats on the stage in the switch’s line, so the chapter’s town is the screen too). A world’s page of cards (the 3D held, or kept light) keeps the switch’s room at its top, so nothing reads under it. The pages, search, the colours and the Résumé are a press further away in a world: the menu’s Site tab and ⌘K have them. A new world that draws its own title in the top left moves it under the switch itself.
 
 ## Revisit when
 
