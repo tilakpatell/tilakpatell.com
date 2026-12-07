@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { RiCloseLine } from 'react-icons/ri';
 import { soundOn } from '../../lib/audio';
 import { local } from '../../lib/hooks';
@@ -27,8 +28,9 @@ import './party.css';
 // (./herobeat.js), the boom, the real entry (the birthday video’s 2:30 to
 // 3:55, ./HeroReel.jsx), the black bars of the slow motion and its title
 // cards. The party: where to go, what to set off, the birthday video on the
-// stage’s wall (laid over it where the scene says it is, as the picture
-// hall’s is), Dickansh’s playlist (a friend’s for him, ./partymusic.js, first),
+// stage’s wall (laid under the canvas where the scene says it is, the wall a
+// hole it shows through, so whoever stands in front of it is in front of the
+// video, as the picture hall’s is), Dickansh’s playlist (a friend’s for him, ./partymusic.js, first),
 // his speech coming in over it a while after it starts (the music ducked
 // under him, ./SpeechCard.jsx), the interval, and going round it all on
 // foot. The playlist carries on wherever you go in the world, the island too.
@@ -49,7 +51,8 @@ import './party.css';
 // world's menu: 'tiffin' (on foot at its door), 'walk' (on foot) or 'go' (arg: one of ./ways.js's
 // PARTY_PLACES); `walking`: on foot round the party (the scene's
 // 'partywalk'); `exhibits`: the museum as opened, which names the party's
-// room (./useWalkOnline.js); `onMenu()` opens the world's menu, `menu`: it's open.
+// room (./useWalkOnline.js); `onMenu()` opens the world's menu, `menu`: it's open;
+// `under`: the layer under the canvas, where the wall's player goes.
 
 const W = 1280;
 const H = 720;
@@ -95,7 +98,7 @@ const SPECKS = Array.from({ length: 70 }, (_, i) => {
   return { x: Math.cos(a) * r, y: Math.sin(a) * r - 10, d: (i % 7) * 0.04, hue: (i * 47) % 360, s: 4 + (i % 4) * 2 };
 });
 
-export default function HeroEntry({ ref, view, mode, cue, walking = false, exhibits = null, onEarn, onMenu, menu = false }) {
+export default function HeroEntry({ ref, view, mode, cue, walking = false, exhibits = null, onEarn, onMenu, menu = false, under = null }) {
   // (everyone else on foot at the party, while you are and you're online)
   const players = useWalkOnline({
     exhibits,
@@ -408,14 +411,16 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
     setMusic(m);
   };
   const title = phase ? TITLES[cue?.title] : null;
+  // (the wall's player, under the canvas where there's a layer for it)
+  const stage = partying ? (
+    <div className="hx-stage" aria-hidden={mode === 'hero' ? 'true' : undefined}>
+      <PartyWall key={wallSrc} ref={wall} src={wallSrc} pick={onWall} {...wallWords(onWall)} w={W} h={H} />
+    </div>
+  ) : null;
 
   return (
     <>
-      {partying && (
-        <div className="hx-stage" aria-hidden={mode === 'hero' ? 'true' : undefined}>
-          <PartyWall key={wallSrc} ref={wall} src={wallSrc} pick={onWall} {...wallWords(onWall)} w={W} h={H} />
-        </div>
-      )}
+      {stage && (under ? createPortal(stage, under) : stage)}
 
       {phase && (
         <div className="hx-entry" data-phase={phase}>
