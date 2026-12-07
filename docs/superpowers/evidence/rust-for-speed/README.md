@@ -97,3 +97,14 @@ Each against the JavaScript the site runs, the same inputs, interleaved rounds, 
 - **The terrain**, noise in Rust: OpenSimplex2 (about 36 % of the leaf) at 1.15× and cellular (5.6 %) at 2× saves about 7 % of a leaf, and changes its heights. `weightsAt` in JavaScript saves about 8 % with the same bits, about 10 % with `sqrt`.
 - **Minecraft**, the whole chunk in Rust at the light’s 2×: 21 ms a chunk to about 10.5, so a render distance of 10 (about 300 chunks) on three workers fills in about 1 s rather than 2. In a worker: no frame is faster.
 - **The page**: no JavaScript the site runs at load is compute WebAssembly would win at by much; the largest piece, the hangar’s 90,000 fits, need not run at load at all.
+
+## After: the hangar’s best, when the shipyard asks (2026-12-07)
+
+The first of the note’s follow-ups: `outfit.js`’s bars’ best (`bestOf()`) worked out the first time the shipyard asks, not as the module is imported. `main` built against the branch built, both served by `vite preview`, `tools/page-prof.mjs` on each route, three runs a side interleaved, 5 s from the address:
+
+| route | busy, before → after (medians) | the worst long task | the outfit chunk |
+| --- | --- | --- | --- |
+| `/home` | 1,667 → 780 ms (runs: 1,782, 1,667, 1,407 → 706, 780, 929) | 723 → 92 ms | 364 to 534 ms → gone |
+| `/` | 3,960 → 3,539 ms (runs: 3,702, 3,960, 4,081 → 3,539, 3,429, 3,543) | 680 → 297 ms | 411 to 559 ms → gone |
+
+`bestOf()` itself, first call, through Vite’s SSR loader in Node: 597 to 862 ms with `measures` tuning a fit three times, 538 to 582 ms tuning it once. `node scripts/autopilot-check.mjs --routes /home,/,/universe --only smoke`, and again with `--phone`: everything green.
