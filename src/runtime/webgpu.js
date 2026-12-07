@@ -31,6 +31,7 @@ import { NODE_PASSES, temporal } from '../lib/three/light/post';
 import { watchTextures } from './textureWatch';
 import { setMipState } from '../lib/three/mipBias';
 import { guardPipelines } from '../lib/three/pipelineGuard';
+import { flipDepthBias } from '../lib/three/depthBias';
 import { guardShadowNodes } from '../lib/three/shadowGuard';
 import { makeGfx } from './gfx';
 import { createJitter } from '../lib/three/jitter';
@@ -389,6 +390,8 @@ export async function createWebGPU(canvas, { budget, onLost, alpha = true, toneM
     },
   });
   gfx.reversedDepth = (renderer.reversedDepthBuffer ?? asked) === true;
+  // (a decal's polygon offset the right way round for that buffer: three flips the test, not the offset)
+  flipDepthBias(renderer, gfx.reversedDepth);
   gfx.jitter = (i) => (jitter ??= createJitter(renderer)).set(i);
   return gfx;
 }

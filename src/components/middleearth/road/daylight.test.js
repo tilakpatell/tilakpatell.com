@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LIGHTS, REF_LEAST, SHADE, keyLight, light, refFloor, shadeOf } from './daylight';
+import { LIGHTS, REF_LEAST, SHADE, keyLight, light, mixLight, refFloor, shadeOf } from './daylight';
 import { sOf } from './line';
 import { STAGES } from './stages/index';
 
@@ -114,5 +114,19 @@ describe('daylight: the sky, the sun and the air along the Road', () => {
     expect(refFloor({ r: 0, g: 0, b: 0 })).toEqual({ r: REF_LEAST, g: REF_LEAST, b: REF_LEAST });
     const day = { r: 0.9, g: 0.85, b: 0.8 };
     expect(refFloor({ ...day })).toEqual(day);
+  });
+});
+
+describe('a seam crossed over', () => {
+  it('runs from the last stage’s light to the next’s, the sun the short way round', () => {
+    const night = lit('weathertop', STAGES.find((st) => st.id === 'weathertop').length - 0.01);
+    const day = lit('ford', 0.01);
+    expect(mixLight(night, day, 0)).toEqual({ ...night, murk: night.murk ?? 0 });
+    expect(mixLight(night, day, 1).sun.el).toBeCloseTo(day.sun.el);
+    const half = mixLight(night, day, 0.5);
+    expect(half.sun.el).toBeCloseTo((night.sun.el + day.sun.el) / 2);
+    expect(half.fog.density).toBeCloseTo((night.fog.density + day.fog.density) / 2);
+    const az = mixLight({ ...night, sun: { ...night.sun, az: 3 } }, { ...day, sun: { ...day.sun, az: -3 } }, 0.5).sun.az;
+    expect(Math.abs(Math.abs(az) - Math.PI)).toBeLessThan(0.01);
   });
 });

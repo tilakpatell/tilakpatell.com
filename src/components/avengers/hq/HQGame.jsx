@@ -7,7 +7,7 @@ import { hasEarned } from './stones';
 // The game screen (spec 2026-10-18-avengers-hq-fix-and-hub-design, §5): a
 // building's game over the whole window under one slim bar (the place, the
 // game's own 3D switch, Pause while it's playing, and Back with Esc). It wraps
-// HQFrame, which Invincible's game still uses as it is. Outside a building
+// HQFrame. Outside a building
 // (no GameScreen) it is the bare frame.
 
 // (the context a building hands its game, kept in ./screen.js so this file exports only components)

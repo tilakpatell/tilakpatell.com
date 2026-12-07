@@ -25,7 +25,7 @@ import { PACE, newClock, step as stepClock } from './clock';
 import { SAVE, recent, resume, ridden as riddenOf, savedAt, shouldOffer } from './entry';
 import { carryFrom } from './carry';
 import { ABOVE_GROUND, LOOK_LIMIT, fovFor, pose, settleLook } from './director';
-import { keyLight, light as lightAt, refFloor, shadeOf, skyLight } from './daylight';
+import { keyLight, light as lightAt, mixLight, refFloor, shadeOf, skyLight } from './daylight';
 import { at as lineAt, sOf, total } from './line';
 import { createSky } from './sky';
 import { createLands } from './lands';
@@ -64,6 +64,7 @@ const MARKS = [...STAGES.flatMap((st) => (BEATS_OF[st.id] ?? []).map((b) => ({ s
 const nextMark = (s) => MARKS.find((m) => m.s > s + 1e-9)?.s ?? null;
 const holdAt = (s) => MARKS.find((m) => Math.abs(m.s - s) < 1e-9 && m.hold > 0)?.hold ?? 0;
 const BLEND = 1.2; // s a cut that is not a cut eases over
+const SEAM = 2.5; // s the light is crossed over in, walking on into the next stage
 const SAVE_EVERY = 5; // s
 const PROGRESS_EVERY = 0.25; // s
 const LOOK_SPEED = 0.004; // radians a pixel of drag
@@ -213,6 +214,11 @@ export default {
     let lastFrameMs;
     let shot = null; // { key, from (pose), t }: the camera’s blend between rigs
     let lastPose = null;
+    // (the lead and the stage it was last framed on: each stage is its own frame, the lead at its metres along it,
+    // so at a seam the last pose is moved by where the lead now stands, and an ease begun there starts behind the
+    // walkers, not back across the stage before)
+    let lastLead = null;
+    let lastIndex = -1;
     let fxVision = false;
     let shook = 0; // s the frame has been shaken, for the jolt’s phase
     let wasRidden = riddenOf(saved);
@@ -290,8 +296,18 @@ export default {
     let vision = newVision();
     let visionOn = false;
     let sinceAdopt = Infinity;
+    // (walking on into the next stage the light is crossed over to its, where it was cut in a frame: days pass
+    // between some, night to noon; a jump, the first light and reduced motion cut, as before)
+    let seam = null; // { from: the light the seam was crossed in, t: s since }
+    let lightIndex = -1;
     const relight = () => {
-      const l = lightAt(STAGES, clock.s);
+      const want = lightAt(STAGES, clock.s);
+      const index = lineAt(STAGES, clock.s).index;
+      if (index !== lightIndex) {
+        seam = index === lightIndex + 1 && daylight && !jumped && !clock.reduced ? { from: daylight, t: 0 } : null;
+        lightIndex = index;
+      }
+      const l = seam ? mixLight(seam.from, want, THREE.MathUtils.smoothstep(seam.t, 0, SEAM)) : want;
       daylight = l;
       sky.set(l);
       mountains.set(l);
@@ -389,6 +405,14 @@ export default {
       const carried = scenes.floor(here.index, -ABREAST, here.local);
       const leader = { at: [-ABREAST, carried == null ? ground : Math.max(ground, carried), here.local], heading: 0 };
       const want = pose({ rig: b?.rig ?? 'follow', params, lead: leader, tangent: [0, 0, 1], metres: here.local, look, mode: 'walk', reduced: clock.reduced, heightAt: lands.heightAt, t: b ? (beat.since[b.id] ?? 0) : 0 });
+      if (here.index !== lastIndex && lastLead) {
+        const d = [0, 1, 2].map((i) => leader.at[i] - lastLead[i]);
+        const moved = (q) => q && { ...q, at: q.at.map((v, i) => v + d[i]), lookAt: q.lookAt.map((v, i) => v + d[i]) };
+        lastPose = moved(lastPose);
+        if (shot) shot.from = moved(shot.from);
+      }
+      lastIndex = here.index;
+      lastLead = leader.at;
       const key = b?.id ?? 'follow';
       if (shot?.key !== key) shot = { key, from: lastPose, t: b?.cut === 0 || !lastPose ? BLEND : 0 };
       shot.t += dt;
@@ -428,7 +452,7 @@ export default {
       sun.target.position.copy(camera.position);
       cascades?.follow();
       cascades?.update(camera);
-      lamps.update(camera);
+      lamps.update(camera, dt);
       sky.update(camera, dt);
       return here;
     };
@@ -475,6 +499,10 @@ export default {
       doing.jumped(clock.s);
       clear.reset();
       jumped = true;
+      // (a jump is a cut: the next shot from where the ride now is, not eased from where it was)
+      lastPose = null;
+      lastLead = null;
+      shot = null;
       relight();
       // (the page told where the ride now is at once: the ribbon and the stage's name, not a quarter second on)
       sinceProgress = PROGRESS_EVERY;
@@ -564,6 +592,7 @@ export default {
           look.pitch = Math.max(-LOOK_LIMIT.pitch, Math.min(LOOK_LIMIT.pitch, look.pitch - drag.dy * LOOK_SPEED));
           still = 0;
         } else if ((still += dt) > LOOK_REST) Object.assign(look, settleLook(look, dt));
+        if (seam && (seam.t += dt) >= SEAM) seam = null;
         relight();
         const here = frame(dt, elapsed);
         report(here, dt);
