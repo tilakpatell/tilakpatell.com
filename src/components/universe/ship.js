@@ -422,6 +422,8 @@ const cored = (core) => ({
   engines: clamp(Number.isFinite(core?.engines) ? core.engines : 1, ...CORE_CAP.engines),
   agility: clamp(Number.isFinite(core?.agility) ? core.agility : 1, ...CORE_CAP.agility),
 });
+// the cruise, as the step works it out for what's fitted (`tune`, the input's): the HUD's mark of a throttle set (controls.js's setThrottle)
+export const cruiseOf = (tune) => SHIP.cruise * tuned(tune).cruise * cored(tune?.core).engines;
 // The pulse drive a ship's tier gives, `k` times SHIP.pulse (held to
 // PULSE_CAP): a space whose open-space speed is that, and whose brakes and
 // coasting out in the open are k squared as hard, so it stops in about the
