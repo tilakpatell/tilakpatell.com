@@ -153,3 +153,32 @@ And in the built site (`tools/page-prof.mjs`, 5 s for `/` and 12 s for `/univers
 
 **Measured and left**: Minecraft’s light in JavaScript, the same bytes, the step made once a fill 1.06× (4.06 → 3.85 ms a chunk), the step written out six times 1.13×; the light is about 18 % of a chunk’s work, in a worker, so 1 to 2.5 % of a chunk. A chunk’s biggest part is `meshSection` (29 %), which makes arrays for every face it draws. On the page, a dev-server profile (unminified, so each function by its file) leaves the shaders compiled ahead (`lib/three/gpuWork.js`, 180 to 210 ms, three.js making programs), the traffic’s models (`trafficKit.js` and `trafficModels.js`, about 100 ms of three’s geometry work: `toNonIndexed`, `mergeGeometries`) and the nav’s fit (`Nav.jsx`, about 50 ms, most of it the layout it reads).
 
+
+## After: the paper plane and the flat planet (2026-12-07)
+
+Found by profiling the routes’ main threads on the development server (`npx vite`, Chromium at 1440 × 900, software GL, 12 s from the address; `tools/page-prof.mjs` takes the same base and route), each before and after on two servers at once, one from `main` and one from the branch.
+
+**Scranton’s paper plane** (`src/components/office/flight.js`): it sampled its path with `getPointAtLength` every 4 px, which walks the path from its start at each call. `tools/plane-vs-chrome.mjs`, in Chromium:
+
+| box | points (Chromium · flight.js) | Chromium | flight.js | furthest apart |
+| --- | --- | --- | --- | --- |
+| 1,280 × 6,400 | 2,366 · 2,366 | 1,112 ms | 0.95 ms | 0.021 px |
+| 1,440 × 9,800 | 3,939 · 3,939 | 1,850 ms | 0.40 ms | 0.042 px |
+| 390 × 9,000 | 2,325 · 2,325 | 799 ms | 0.24 ms | 0.018 px |
+| 1,920 × 3,000 | 1,718 · 1,718 | 670 ms | 0.27 ms | 0.017 px |
+
+On `/#/scranton` (its box 7,719 px tall): the plane’s setup 1,123 ms → 3 ms, the worst long task 1,123 → 91 ms, the long tasks’ sum 1,432 → 421 ms. With reduced motion, scrolled to 0, 900, 1,800, 3,000 and 4,200 px, the plane’s transform is the same at each to 0.1 px.
+
+**Cybertron’s flat planet** (`src/components/cybertron/flatPlanet.js`): `tools/bench-flat.mjs`, a frame as `Planet.jsx` drew it against the new one, the same bytes checked, three interleaved rounds of 200 frames, medians:
+
+| canvas | pixels in the disc | before | after | |
+| --- | --- | --- | --- | --- |
+| 360 px | 65,101 | 2.36 ms | 1.37 ms | 1.72× |
+| 480 px | 115,781 | 3.84 ms | 2.44 ms | 1.57× |
+| 640 px | 205,861 | 6.91 ms | 3.96 ms | 1.74× |
+
+On `/#/cybertron` (the canvas 526 px, before the globe is made): its drawing 2,879 → 1,369 ms of the main thread over 12 s, both at about 60 frames a second, the same 139,097 pixels lit.
+
+**Measured and left**: the other routes’ own JavaScript is small beside their GL. Over 12 s, on `/#/home` `FindMeOnline.jsx` 13 ms of its own, on `/#/travel` the mist’s `scrolled` 39 ms (a `getBoundingClientRect` a frame), on `/#/projects` the cartridges’ `labelTexture` 12 ms; the nav’s fit 30 to 90 ms on every page, as before. `/#/albuquerque`, `/#/avengers`, `/#/c-137` and `/#/invincible` have no file of theirs over 60 ms in 12 s, three.js and its GL under them included.
+
+**Tests without per-file isolation, tried again**: the whole suite with `--pool=threads --no-isolate` is 179 s against 296 s isolated, and 36 files fail where 16 did. Running isolated the 249 files that mock, stub, spy or set a global, and the 36, and the rest together (a `projects` split in a scratch config): 242, 249 and 257 s in three shuffled runs, and 4, 6 and 2 files failed, different ones each time. What they show is where state outlives its file: `src/lib/detail.js`’s lazy import of `gpu.js` firing after the file’s environment is gone (five files, among them `road/scatter.test.js`, `galaxy/cabs.test.js`, `groundingNodes.test.js`); `src/lib/three/clipLibrary.js`’s cache handing an earlier file’s clip on; `src/lib/three/shadowGuard.js`’s patch on three left in place; `src/runtime/install.js`’s registry. Not landed: a split that still fails one run in one is no gain.
