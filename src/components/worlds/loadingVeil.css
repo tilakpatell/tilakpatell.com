@@ -84,12 +84,13 @@
   }
 }
 
-/* A world's own (LoadingVeil.jsx's art, kicker, stages and hint): what's
-   coming, pictured over the title; the wait's parts in a row under the bar,
-   the one it's in lit; and a word for after. */
+/* A world's own (LoadingVeil.jsx's kicker, stages and hint): a line over the
+   title; the wait's parts in a row under the bar, the one it's in lit (each
+   stage's own segment of the bar is hidden: a world's sheet may draw the
+   bar as them, the map's, loadingChart.css); and a word for after. A brief
+   is the world's sheet's to place. */
 .loading-veil-card.is-full { width: min(440px, 100%); }
-.loading-veil-art { display: grid; justify-items: center; }
-.loading-veil-art > * { display: block; width: min(320px, 82%); height: auto; max-height: 26vh; object-fit: contain; }
+.loading-veil-seg { display: none; }
 .loading-veil-kicker {
   margin: 0;
   color: rgb(233 237 242 / 0.62);

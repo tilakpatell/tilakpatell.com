@@ -12,7 +12,7 @@ import FlatMap from './FlatMap';
 import GuideCue from '../guide/GuideCue';
 import { askBrief } from '../tour/brief';
 import LoadingVeil from '../worlds/LoadingVeil';
-import LoadingChart from './LoadingChart.jsx';
+import LoadingChart, { ChartedCount, ShipBrief } from './LoadingChart.jsx';
 import { crewById } from './crews';
 import { loadStages } from './loadSteps';
 import { forgetMap, mapDrawing, mapLoading, mapProgress, mapReady } from '../../lib/mapReady';
@@ -338,8 +338,9 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
           {/* (drawn, the bar runs on to the end as the veil fades, by its own
               transition: the map comes in a step or two before the last of the
               prepare's, and the bar stood at 32 or 45% as it went) */}
-          {/* (with a ship: whose it is, pictured (the flight menu's portrait, on black: universe.css), the wait's
-              stages, and the keys for the first minute, read while there's nothing else to do) */}
+          {/* (the chart is the page, how far along under it; with a ship, a brief beside them: whose it is,
+              pictured (the flight menu's portrait, on black: universe.css), and the keys for the first
+              minute, read while there's nothing else to do) */}
           <LoadingVeil
             className="universe-loading"
             shown={!on}
@@ -347,20 +348,9 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
             step={progress.step}
             title="Charting the universe"
             backdrop={<LoadingChart k={on ? 1 : progress.value} />}
-            kicker={flier ? `${flier.ship} · ${flier.label}` : ''}
-            art={flier ? <img className="universe-loading-ship" src={`/menu/ships/${ship}.webp`} alt="" width="480" height="260" decoding="async" /> : null}
             stages={loadStages(Boolean(flier))}
-            hint={
-              flier ? (
-                <>
-                  <span className="universe-loading-keys">
-                    {/* (each key with its words, so a line breaks between them) */}
-                    <span><kbd className="hud-cap">W</kbd> <kbd className="hud-cap">S</kbd> throttle</span> · <span>arrows steer</span> · <span><kbd className="hud-cap">M</kbd> the map</span> · <span><kbd className="hud-cap">Esc</kbd> the menu</span>
-                  </span>
-                  <span className="universe-loading-touch">Drag to fly · the map and the rest are in the menu, top left</span>
-                </>
-              ) : null
-            }
+            line={<ChartedCount k={on ? 1 : progress.value} />}
+            brief={flier ? <ShipBrief ship={ship} flier={flier} /> : null}
           />
           <ul className="universe-labels" aria-label="Universes" onKeyDown={onKeyDown}>
             {UNIVERSES.map((u) => (
