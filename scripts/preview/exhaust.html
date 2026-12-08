@@ -1,0 +1,106 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Exhaust</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #000;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- A hero ship's exhaust as the universe map draws it, for a look at its
+         flame (through the dev server): the ship's own model, the map's
+         engines and wake (engines.js, shipExhaust.js) and its post (post.js's
+         chain bloom), one frame from one view. The page sets
+         window.__exhaust = { ready, shot(view, throttle, boost, settle) },
+         shot() drawing the frame and resolving when it's drawn.
+           ?kind=falcon (xwing, rv, cruiser)  &w=640&h=400  &steps=18
+         views: chase (the map's chase seat at cruise), close (behind and
+         above, nearer), near (the flame itself, filling the frame), side, quarter (from behind and above a side), astern
+         (dead astern, low), top. -->
+    <script type="module">
+      import * as THREE from 'three';
+      import { createEngines } from '/src/components/universe/engines.js';
+      import { createShipExhaust } from '/src/components/universe/shipExhaust.js';
+      import { buildShip, LENGTH } from '/src/components/universe/shipModels.js';
+      import { mountHero, dockLights } from '/src/components/universe/shipyard/shipStage.js';
+      import { createPost } from '/src/components/universe/post.js';
+      import { CHASE, FOV } from '/src/components/universe/flight.js';
+
+      const q = new URLSearchParams(location.search);
+      const kind = q.get('kind') ?? 'falcon';
+      const W = Number(q.get('w') ?? 640);
+      const H = Number(q.get('h') ?? 400);
+      const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(1);
+      renderer.setSize(W, H);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      document.body.appendChild(renderer.domElement);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#020308');
+      for (const l of dockLights()) scene.add(l);
+      const camera = new THREE.PerspectiveCamera(FOV, W / H, 0.005, 100);
+      const map = new THREE.Group();
+      scene.add(map);
+      let t = 0;
+      // (the flames' own clock, the lab's: they follow their throttle by it)
+      const engines = createEngines({ parent: map, steps: Number(q.get('steps') ?? 18), clock: () => t });
+      const exhaust = createShipExhaust({ parent: map, engines });
+      const model = buildShip(kind, {}, { build: null });
+      map.add(model.group);
+      exhaust.mount(kind, model);
+      exhaust.paint(null, 1);
+      let ready = false;
+      mountHero(model, kind, null, {
+        still: () => true,
+        mounted: () => {
+          exhaust.mounted(undefined);
+          ready = true;
+        },
+      });
+      const post = createPost(renderer, scene, camera, { chain: true });
+      post.setSize?.(W, H);
+
+      // the views, round a ship whose nose is −z (its stern, where the flames leave, +z)
+      const L = LENGTH;
+      const [up, back] = [Math.sin(CHASE.tilt), Math.cos(CHASE.tilt)];
+      const VIEWS = {
+        // (the map's chase seat at cruise: CHASE.dist back, looking down CHASE.tilt at a point ahead of the ship and above it)
+        chase: [0, CHASE.up + CHASE.dist * up, -CHASE.ahead + CHASE.dist * back, 0, CHASE.up, -CHASE.ahead],
+        close: [0, 0.75 * L, 2.6 * L, 0, 0.1 * L, 0.2 * L],
+        near: [0.35 * L, 0.55 * L, 1.5 * L, 0, 0, 0.45 * L],
+        side: [3 * L, 0.25 * L, 0.6 * L, 0, 0, 0.6 * L],
+        quarter: [1.9 * L, 1.1 * L, 2.4 * L, 0, 0, 0.45 * L],
+        astern: [0, -0.1 * L, 2.6 * L, 0, 0, 0],
+        top: [0, 3 * L, 0.8 * L, 0, 0, 0.6 * L],
+      };
+      async function shot(view = 'chase', throttle = 1, boost = 0, settle = 1.2) {
+        const v = VIEWS[view] ?? VIEWS.chase;
+        camera.position.set(v[0], v[1], v[2]);
+        camera.lookAt(v[3], v[4], v[5]);
+        camera.updateMatrixWorld();
+        // the flames follow their throttle: run the clock on till they're there
+        const steps = Math.ceil(settle / (1 / 30));
+        for (let i = 0; i < steps; i++) {
+          t += 1 / 30;
+          model.setThrottle(throttle);
+          exhaust.set(throttle, boost, 1);
+          model.update(t);
+          exhaust.update(1 / 30, t, camera);
+          engines.update(t, camera, H);
+        }
+        post.render(W, H);
+        await new Promise((r) => requestAnimationFrame(r));
+        return true;
+      }
+      window.__exhaust = { get ready() { return ready; }, shot, engines, exhaust, model, camera, scene };
+    </script>
+  </body>
