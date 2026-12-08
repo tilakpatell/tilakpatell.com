@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { exhaust, meshes, mirror, part, glowMaterial, standard } from './trafficKit';
+import { bake, exhaust, meshes, mirror, part, glowMaterial, standard } from './trafficKit';
 import { BUILT_KINDS, buildModel, buildTraffic, makeKit } from './trafficModels';
 
 // a canvas that takes any drawing and keeps none of it (the builders paint
@@ -65,5 +65,28 @@ describe('a built ship’s exhausts', () => {
       m.dispose();
     }
     expect(withJets).toBeGreaterThanOrEqual(12);
+  });
+});
+
+describe('a bake’s colours', () => {
+  it('every vertex its part’s colour, shaded where the part says, as the float32s they were', () => {
+    const shade = (x, y) => 0.5 + y * 0.25;
+    const list = [part(new THREE.BoxGeometry(1, 1, 1), { color: '#336699' }), part(new THREE.SphereGeometry(0.5, 8, 6), { color: [0.2, 0.45, 0.7], at: [0, 1, 0], shade })];
+    const counts = list.map((p) => (p.g.index ? p.g.index.count : p.g.attributes.position.count));
+    const g = bake(list);
+    const got = g.attributes.color.array;
+    const pos = g.attributes.position;
+    // (the way it was: an array a vertex copied in, then the shade multiplied through)
+    const want = new Float32Array(got.length);
+    let at = 0;
+    for (const [k, c] of [new THREE.Color('#336699'), new THREE.Color(0.2, 0.45, 0.7)].entries()) {
+      for (let i = at; i < at + counts[k]; i++) {
+        want.set([c.r, c.g, c.b], i * 3);
+        if (k === 1) for (let j = 0; j < 3; j++) want[i * 3 + j] *= shade(pos.getX(i), pos.getY(i), pos.getZ(i));
+      }
+      at += counts[k];
+    }
+    expect(at).toBe(pos.count);
+    expect(Array.from(got)).toEqual(Array.from(want));
   });
 });

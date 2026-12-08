@@ -86,7 +86,16 @@ jobs:
           DOCS_TEXT="$text" node scripts/docs-check.mjs --files "$RUNNER_TEMP/changed.txt"
 
       - run: npm ci
-      - run: npm run lint
+      # ESLint's cache, kept between runs under the lint config and the lockfile:
+      # a run lints only the files whose contents changed (every rule reads one
+      # file, docs/stack/build.md). Saved here on main, so every pull request's
+      # first run (ci.yml) starts from it
+      - uses: actions/cache@v4
+        with:
+          path: .eslintcache
+          key: eslint-${{ hashFiles('eslint.config.js', 'package-lock.json') }}-${{ github.sha }}
+          restore-keys: eslint-${{ hashFiles('eslint.config.js', 'package-lock.json') }}-
+      - run: npm run lint -- --cache --cache-strategy content --cache-location .eslintcache
       - run: npm test
       # the public bucket held to its manifests (scripts/assets-check.mjs):
       # a published file there at its size, a year's cache, before a build
