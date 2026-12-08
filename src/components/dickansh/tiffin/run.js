@@ -100,7 +100,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
   const thumbs = createThumbs(renderer, food);
   const closeups = showing(createCloseups(food), house.anchors.stations);
   // (every station's things out on its worktop, your tray, and your hands at the one you're at: ./worksets.js)
-  const worksets = createWorksets(food, { shadows: detail !== 'low' });
+  const worksets = createWorksets(food, { shadows: detail !== 'low', renderer });
   let hovered = null; // (the name of what's under the pointer, at a station)
   // (a sign over each station, lit with the dish wanted or at it, and a meter on each with a dish to watch: ./stationsigns.js, ./stationmeter.js)
   const signs = typeof document === 'undefined' ? null : createStationSigns(house.anchors.stations, { thumb: (id) => thumbs.url(id) });

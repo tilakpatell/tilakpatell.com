@@ -57,6 +57,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { HouseBloomPass } from '../../lib/three/bloomPass';
 import { createRenderer } from '../../lib/three/renderer';
+import { samplesAt } from '../../lib/three/finish';
 import { build as buildGateway } from './gateway';
 import { build as buildUniverse } from './universe';
 import { createHallWalk } from './hallwalk';
@@ -138,7 +139,11 @@ export async function create(canvas, ctx) {
     },
   });
   let partyScreen = null;
-  const composer = new EffectComposer(renderer);
+  // (drawn into a multisampled target: the canvas's own smoothing never reaches a frame drawn
+  // through the passes, and without it every edge was a stair. As many samples as the pixels
+  // drawn need, lib/three/finish: none at 1.75 and over, where a stair is too small to see)
+  const smooth = () => samplesAt(gl.ratio, { cap: budget().samples ?? 0 });
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: smooth() }));
   const pass = new RenderPass(gate.scene, camera);
   const bloom = new WorldBloomPass(new THREE.Vector2(256, 256), BLOOM, 0.4, 1.4);
   const output = new OutputPass();
@@ -150,6 +155,12 @@ export async function create(canvas, ctx) {
   composer.setPixelRatio(1); // size the compositor from the actual drawing buffer
   const drawn = new THREE.Vector2();
   const sizePost = () => {
+    const n = smooth();
+    for (const t of [composer.renderTarget1, composer.renderTarget2]) {
+      if (t.samples === n) continue;
+      t.samples = n;
+      t.dispose(); // (made again with its new samples when next drawn into)
+    }
     const { x, y } = renderer.getDrawingBufferSize(drawn);
     composer.setSize(x, y);
   };
