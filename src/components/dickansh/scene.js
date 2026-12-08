@@ -138,7 +138,11 @@ export async function create(canvas, ctx) {
     },
   });
   let partyScreen = null;
-  const composer = new EffectComposer(renderer);
+  // (drawn into a multisampled target: the canvas's own smoothing never reaches a frame drawn
+  // through the passes, and without it every edge was a stair. Four samples, two where the
+  // pixels drawn are fine (1.75 a screen pixel and over), none on a tier that has none to give)
+  const smooth = () => Math.min(budget().samples ?? 0, gl.ratio >= 1.75 ? 2 : 4);
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: smooth() }));
   const pass = new RenderPass(gate.scene, camera);
   const bloom = new WorldBloomPass(new THREE.Vector2(256, 256), BLOOM, 0.4, 1.4);
   const output = new OutputPass();
@@ -150,6 +154,12 @@ export async function create(canvas, ctx) {
   composer.setPixelRatio(1); // size the compositor from the actual drawing buffer
   const drawn = new THREE.Vector2();
   const sizePost = () => {
+    const n = smooth();
+    for (const t of [composer.renderTarget1, composer.renderTarget2]) {
+      if (t.samples === n) continue;
+      t.samples = n;
+      t.dispose(); // (made again with its new samples when next drawn into)
+    }
     const { x, y } = renderer.getDrawingBufferSize(drawn);
     composer.setSize(x, y);
   };
