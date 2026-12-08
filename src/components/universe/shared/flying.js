@@ -1,7 +1,8 @@
 // The universe's face for flying: how a hunter turns, which ships are
 // code-built, for a world with ships of its own; and, for a world that
 // flies the universe's ships (the galaxy), their arms: the armoury and
-// what each crew calls its guns, the fan of a burst, the heavy rounds, and
+// what each crew calls its guns, the fan of a burst, each shot drawn as
+// what its crew's guns fire (the bolts' pool and the looks), the heavy rounds, and
 // the crews' powers with what charges the big one and the pair each carries,
 // and the skill tree's four ship weapons, and how hard the fight is (the
 // flight setting's numbers, one setting for both maps);
@@ -13,6 +14,8 @@ export { turnToward } from '../hunterRules';
 export { BUILT_KINDS } from '../trafficModels';
 export { armsView, arsenalOf, createArmory, fan, steer } from '../weapons';
 export { createRounds } from '../rounds';
+export { createShots } from '../shotForms';
+export { BOLT_COLOURS, shotLook } from '../shotLooks';
 export { createGalaxyPowers } from '../powers';
 export { createUniqueArms } from '../uniqueArms';
 export { difficultyOf } from '../difficulty';

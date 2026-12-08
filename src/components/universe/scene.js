@@ -129,14 +129,15 @@ import { createFlare, flareWeight, occluded } from '../../lib/three/flare';
 import { exposureFor, sunShareOf } from '../../lib/three/exposure';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
 import { createSpeedFx, rushFrom } from '../../lib/three/speedFx';
-import { boltGeometry, boltMaterials, tintBolt } from '../../lib/three/bolts';
+import { createShots } from './shotForms';
+import { BOLT_COLOURS, shotLook } from './shotLooks';
 import { houseOn } from '../../lib/three/house';
 import { houseGroups } from '../../lib/three/houseTuning';
 import { createFeel, feelGroups } from '../../lib/three/feel';
 import { bloomGroups } from '../../lib/three/bloom';
 import { createImpacts, impactGroups } from '../../lib/impact';
 import { debugOn, debugPanel } from '../../lib/debugPanel';
-import { LEAN, OPEN_SPACE, OVERDRIVE, PLANETS, SHIP, SOLIDS, autopilot, clearPark, crashLoud, forward, headingTo, holdReach, isPlace, noseOf, orbiting, parkAt, pulsedSpace, spawn, step } from './ship';
+import { LEAN, OPEN_SPACE, OVERDRIVE, PLANETS, SHIP, SOLIDS, autopilot, clearPark, crashLoud, cruiseOf, forward, headingTo, holdReach, isPlace, noseOf, orbiting, parkAt, pulsedSpace, spawn, step } from './ship';
 import { coreStats } from './ships/profiles';
 import { SHOWS_FROM, jumpSize } from './ships/looks';
 import { areaOf, regionNote } from './regionOf'; // (the market's areaOf, with the Expanse's regions handed in)
@@ -249,7 +250,7 @@ import { entrySound, lockSound, shipEngine, wellSound } from './sounds';
 import { AIM, nose } from './targeting';
 import { createFlightPath, flightVelocity } from './flightPath';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
-import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointInput, pointStep, stickInput } from './controls';
+import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, PAD_CAPS, padActive, padAxes, padPresses, padSticks, pointBy, pointInput, pointStep, setThrottle, stickInput, throttleMem, throttleOff } from './controls';
 import { readPad } from '../games/pad';
 import { setPadInUse } from '../../lib/padInUse';
 import { byId } from './universes';
@@ -319,7 +320,7 @@ const BOLTS = 40; // shots in flight at once (a spread throws five)
 const MISSILES = 8; // heavy rounds in flight at once (weapons.js)
 const SIEGE_NEAR = 420; // map units from the Citadel's middle: its parts can be locked on to
 // (seconds between shots with the trigger held: lib/combat/flight/guns.js's CADENCE)
-const BOLT_COLOR = { falcon: '#ff4a3d', xwing: '#ff3b30', cruiser: '#9df06b', rv: '#5cc8ff' };
+const BOLT_COLOR = BOLT_COLOURS; // (each crew's guns' colour: shotLooks.js, which the other pilots' shots wear too)
 const IDLE = 40000; // ms sitting still before the crew get bored
 const PARTS_CHANGED = (a, b) => PARTS_SLOTS.some((slot) => a[slot] !== b[slot]);
 const SAFE = 3; // seconds after coming back when other pilots' shots don't count
@@ -435,34 +436,13 @@ export async function create(canvas, ctx) {
   const speedFx = createSpeedFx({ small: device().tier !== 'high' || Math.min(window.innerWidth, window.innerHeight) < 600, rand });
   camera.add(speedFx.group);
 
-  // shots: a few glowing bolts, flown by lib/combat/flight/guns.js
-  const boltGeo = boltGeometry(0.011, 0.8); // (long: they're quick; lib/three/bolts: a white-hot core in its own glow)
-  const boltMat = boltMaterials(new THREE.Color('#ff4a3d').multiplyScalar(6));
-  const boltTint = new THREE.Color();
+  // shots, flown by lib/combat/flight/guns.js and drawn as what each crew's
+  // guns fire (shotForms.js, shotLooks.js: a laser, the Falcon's quad pair,
+  // ion bolts, Rick's plasma, the RV's tracers…); a flak shell that runs out
+  // of flight bursts there (the powers' flashes)
   const guns = createGuns({ count: BOLTS, point: () => new THREE.Vector3() });
-  const bolts = guns.bolts.map((b) => {
-    const m = new THREE.Mesh(boltGeo, boltMat);
-    m.visible = false;
-    m.rotation.order = 'YXZ';
-    m.userData = b; // (its slot: what the checks read off a bolt)
-    map.add(m);
-    return m;
-  });
-  // the meshes put where their slots are (turned and sized once, as they're fired)
-  const showBolts = () => {
-    for (let i = 0; i < bolts.length; i++) {
-      const m = bolts[i];
-      const b = guns.bolts[i];
-      m.visible = b.on;
-      if (!b.on) continue;
-      m.position.copy(b.at);
-      if (b.fresh) {
-        m.rotation.set(b.pitch, b.heading, 0);
-        m.scale.set(b.scale, b.scale, 1 + (b.scale - 1) * 0.4);
-        b.fresh = false;
-      }
-    }
-  };
+  const shots = createShots(map, guns, { burst: (at) => powerFlashes.at(at, { size: 0.32, color: [3.2, 1.7, 0.55], life: 0.3 }) });
+  const showBolts = () => shots.show();
 
   // the planets' maps first (half size on a phone or anything below a
   // desktop, lib/device), so nothing pops in; a weak device starts with the
@@ -2274,7 +2254,6 @@ export async function create(canvas, ctx) {
     if (!state.kind) return;
     const paint = coat();
     state.model?.paint(paint);
-    tintBolt(boltMat, boltTint.set(paint.bolt ?? BOLT_COLOR[state.kind] ?? '#ff4a3d').multiplyScalar(6)); // (as hot as the fleets' bolts: lib/three/bolts' shells are worked out for that)
     const heavy = arsenalOf(state.kind).heavy;
     rounds.setColor(heavy);
     exhaust.paint(paint.glow, state.tiers.engines);
@@ -2640,9 +2619,12 @@ export async function create(canvas, ctx) {
   // (the fine aim, controls.js: the arrows eased in, so a tap nudges the nose; and what a mouse drag has left to turn)
   const keyEase = { turn: 0, climb: 0 };
   const pointOut = { turn: 0, climb: 0 };
+  // (the throttle set, the flight settings' Set it: controls.js's setThrottle; let go of with the stick)
+  const throttleSet = throttleMem();
   const handsOff = () => {
     keyEase.turn = keyEase.climb = 0;
     state.point = null;
+    throttleOff(throttleSet);
   };
   const steering = (dt) => {
     const c = controls();
@@ -2664,8 +2646,12 @@ export async function create(canvas, ctx) {
     // (X does what E does, on the press: cargo/padAct.js; a pad in use, the prompt says X)
     if (pad) (state.padSeen = true), setPadInUse(true);
     if (padAct.pressed(raw) && !onFoot() && !state.at) thingPlay.press(state);
+    const boost = Boolean(state.keys.boost || state.boostBtn || pad?.boost);
+    // (W and S, and the left stick's up and back, set a speed it holds, if the settings say: controls.js's setThrottle)
+    if (c.throttle === 'set') throttle = setThrottle(throttleSet, throttle, pad && raw, boost, dt);
+    else if (throttleSet.set) throttleOff(throttleSet);
     if (pad) {
-      throttle += pad.throttle;
+      if (c.throttle !== 'set') throttle += pad.throttle;
       turn += pad.turn;
       climb += pad.climb;
       roll += pad.roll;
@@ -2685,7 +2671,7 @@ export async function create(canvas, ctx) {
       climb: clamp(climb, -1, 1) * m.turn,
       roll: clamp(roll, -1, 1) * m.turn,
       strafe: clamp(strafe, -1, 1), // (A and D, or the left stick, set to Strafe: handling.js)
-      boost: Boolean(state.keys.boost || state.boostBtn || pad?.boost),
+      boost,
       turnRate: c.turn * m.agility,
       pitchRate: c.pitch * m.agility,
       rollRate: c.roll * m.agility,
@@ -2759,7 +2745,7 @@ export async function create(canvas, ctx) {
   const jitter = () => Math.random() * 2 - 1;
   // a heavy round away, homing on whatever the guns have locked
   const launch = (at, d, speed, w, g) => {
-    rounds.launch(at, d, speed, { life: AIM.life * w.life, punch: shotPunch(w, g, gun), damage: w.damage, homing: w.homing, targetId: state.lockTarget?.id ?? null });
+    rounds.launch(at, d, speed, { life: AIM.life * w.life, punch: shotPunch(w, g, gun), damage: w.damage, homing: w.homing, targetId: state.lockTarget?.id ?? null, look: shotLook(state.kind, arms().id) });
     state.kick = Math.max(state.kick, 0.4);
   };
 
@@ -2806,7 +2792,7 @@ export async function create(canvas, ctx) {
     if (w.unique) v = unique.fire(arm.id, shotAt, dir, speed, w, shotPunch(w, g, gun));
     else if (w.heavy) launch(shotAt, dir, speed, w, g);
     else {
-      guns.fire(shotAt, fan(dir, w.count, w.cone, jitter), speed, { life: AIM.life * w.life, punch: shotPunch(w, g, gun), damage: w.damage, scale: g.bolt * w.scale });
+      guns.fire(shotAt, fan(dir, w.count, w.cone, jitter), speed, { life: AIM.life * w.life, punch: shotPunch(w, g, gun), damage: w.damage, scale: g.bolt * w.scale, look: shotLook(state.kind, arm.id, { guns: state.loadout.guns, paint: coat() }) });
       showBolts(); // (keys and touch fire between frames)
     }
     net?.shot(shotAt, v, w.code);
@@ -3964,7 +3950,7 @@ export async function create(canvas, ctx) {
     wantedPart.stars = wanted.stars;
     wantedPart.bounty = wanted.bounty;
   };
-  const speedPart = { v: 0, top: SHIP.boost, boosting: false };
+  const speedPart = { v: 0, top: SHIP.boost, boosting: false, set: null };
   const fillCluster = () => {
     // (on foot, it's your health: while there's trouble about or you're hurt)
     const c = clusterNow;
@@ -3983,6 +3969,8 @@ export async function create(canvas, ctx) {
     if (s) {
       speedPart.v = Number.isFinite(s.speed) ? s.speed : 0; // (never a NaN on the HUD)
       speedPart.boosting = Boolean(state.keys.boost || state.boostBtn) && s.speed > SHIP.cruise;
+      // (the speed the throttle's set to, its mark on the bar: only with the flight settings' Set it)
+      speedPart.set = controls().throttle === 'set' ? throttleSet.set * cruiseOf(state.stats) : null;
     }
     frame.speed = s ? speedPart : null;
     frame.kills = s ? state.kills : null;
@@ -6477,7 +6465,7 @@ export async function create(canvas, ctx) {
 
   // in development, renderer counts and the ship, for checking from a browser
   if (import.meta.env.DEV) {
-    window.__universeDebug = { burn, blasts, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), market: () => props.market, cargo, thingPlay, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], events.spot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, startFoot: async (o) => (await footCode.want(), startFoot(o)), travel: (id, drive) => travel(id, drive), places: places.debug, charted: charted.debug, first: first.debug, diveAt: landing.debug.diveAt, landing: landing.debug, net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, sectorFleet, hulls: hitHulls, struckOn: (from) => struckOn(from), happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
+    window.__universeDebug = { burn, blasts, throttleSet, fit: (raw) => setLoadout(raw), cores: (raw) => setCores(raw), seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), market: () => props.market, cargo, thingPlay, record: () => props.record, hurt: (n, by = null) => hurt(n, by), core: () => ({ tiers: { ...state.tiers }, core: { ...state.core }, pulse: state.flySpace.pulse ?? SHIP.pulse, stats: { ...state.stats } }), powers, power: (slot) => power(slot), charge: () => powers.fill(), THREE, post, scene, expanse, farStars, teleport: (x, y, z, heading = state.ship?.heading ?? 0, pitch = 0) => state.ship && (state.ship = { ...state.ship, x, y, z, heading, pitch, speed: 0 }), renderer, camera, traffic, hunters, wingmen, skirmishes, npcs, NPCS, meetNpc: (id) => state.ship && npcs?.add(NPCS[id], events.spot(state.ship) ?? { x: state.ship.x, y: state.ship.y + 5, z: state.ship.z - 40 }), director: events.debug.director, events: events.debug, pieces, leviathans, meteors, fleet, novae, pilots, standing, deed, wanted, law, wonders: WONDERS.map((w) => ({ id: w.id, name: w.name, at: w.at, reach: reachOf(w) })), state, foot, planets, startFoot: async (o) => (await footCode.want(), startFoot(o)), travel: (id, drive) => travel(id, drive), places: places.debug, charted: charted.debug, first: first.debug, diveAt: landing.debug.diveAt, landing: landing.debug, net: () => net, siege, citadelGeo, arms, readSiegeState, rockFields, smashed, sectorFleet, hulls: hitHulls, struckOn: (from) => struckOn(from), happen: (id, o) => events.happen(id, state.ship, { force: true, ...o }), mines, escort: () => play.escort, eclipse: () => play.eclipse && { ...play.eclipse, k: play.eclipseK, key: key.intensity }, remover: () => remover, removerView, ram: (gap = 6, kind = 'tie') => {
       // a TIE (or `kind`) put `gap` dead ahead at your height, coming at you, for checking a ram from a browser
       const s = state.ship;
       if (!s || !hunters) return null;
@@ -6971,6 +6959,7 @@ export async function create(canvas, ctx) {
       cargo.dispose();
       unique.dispose();
       powerBolts.dispose();
+      shots.dispose();
       powerFlashes.dispose();
       stopVoiced(); // (anyone down on a planet, mid-line)
       window.removeEventListener('tp:looks', onLooks);

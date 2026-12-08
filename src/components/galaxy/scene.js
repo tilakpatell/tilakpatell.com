@@ -88,7 +88,7 @@ import { bloomGroups } from '../../lib/three/bloom';
 import { LOOK } from './look';
 import { followRatio } from './drawnAt';
 import { houseOn } from '../../lib/three/house';
-import { OVERDRIVE, SHIP, TUNE, autopilot, forward, noseOf, spawn, step } from '../universe/ship';
+import { OVERDRIVE, SHIP, TUNE, autopilot, cruiseOf, forward, noseOf, spawn, step } from '../universe/ship';
 import { REAIM_MS, parkBehind, pilotSpace, reached } from '../universe/pilotGoal';
 import { createHunters } from '../universe/hunters';
 import { createShipHits, solidsWith } from '../universe/shipHits';
@@ -105,7 +105,7 @@ import { loadModel } from '../universe/planets';
 import { lockSound, shieldSound, shipEngine } from '../universe/sounds';
 import { AIM, nose } from '../../lib/combat/flight/targeting';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
-import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, padActive, padAxes, padPresses, padSticks, pointBy, pointInput, pointStep, stickInput } from '../universe/controls';
+import { DEFAULTS as CONTROL_DEFAULTS, STICK, dragAims, dragSteers, easeKeys, keyAxes, keyFlies, padActive, padAxes, padPresses, padSticks, pointBy, pointInput, pointStep, setThrottle, stickInput, throttleMem, throttleOff } from '../universe/controls';
 import { readPad } from '../games/pad';
 import { setPadInUse } from '../../lib/padInUse';
 import { GALAXY_PRESSES } from './pad';
@@ -135,7 +135,7 @@ import { createFlightHud } from '../../runtime/hud/flight/flightHud.js';
 import { createSteady } from '../../runtime/hud/steady';
 import { CREW_JUMP, createJumpDoor, createJumpRun } from '../universe/shared/jump';
 import { alignInput, paceOf } from '../../lib/flight/jump';
-import { armsView, arsenalOf, chargeFor, createArmory, createEngines, createGalaxyPowers, createRounds, createShipExhaust, createUniqueArms, difficultyOf, fan, picksFor } from '../universe/shared/flying';
+import { BOLT_COLOURS, armsView, arsenalOf, chargeFor, createArmory, createEngines, createGalaxyPowers, createRounds, createShipExhaust, createShots, createUniqueArms, difficultyOf, fan, picksFor, shotLook } from '../universe/shared/flying';
 import { shotPunch } from './gunRules';
 import { CADENCE, createGuns, pace } from '../../lib/combat/flight/guns';
 import { effectsFor } from './warEffects';
@@ -170,7 +170,7 @@ import { assetUrl } from '../../lib/assetBase';
 
 const BOLTS = 40; // (a flak burst is seven bolts, with room for the next)
 const ROUNDS = 8; // the heavy rounds in flight at once (the universe map's)
-const BOLT_COLOR = { falcon: '#ff4a3d', xwing: '#ff3b30', cruiser: '#9df06b', rv: '#5cc8ff' };
+const BOLT_COLOR = BOLT_COLOURS; // (each crew's guns' colour, the universe map's: other pilots' shots wear it too)
 const SEAT_KEY = 'tp:universe-seat'; // (the universe map's: one seat, wherever you fly)
 const JUMPS_KEY = 'tp:galaxy-jumps'; // (session) the Empire's count of your jumps
 const FOUND_KEY = 'tp-galaxy-found'; // the places found out in the open, per system (places.js)
@@ -366,33 +366,12 @@ export async function create(canvas, ctx) {
   renderer.localClippingEnabled = true;
   const war = reduced ? null : createWarFront(scene, { models, small, reduced, tier, emit: (e) => emit(e), onSolids: () => respace(), allegiance: () => props.allegiance });
 
-  // your guns (their bolts flown by lib/combat/flight/guns.js)
-  const boltGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.6, 6).rotateX(Math.PI / 2);
-  const boltMat = new THREE.MeshBasicMaterial({ color: '#ff4a3d', toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  // your guns (their bolts flown by lib/combat/flight/guns.js), drawn as what
+  // each crew's guns fire (the universe map's shotForms.js), as bright as the
+  // battle's lasers; a flak shell that runs out of flight bursts there
   const guns = createGuns({ count: BOLTS, point: () => new THREE.Vector3() });
-  const myBolts = guns.bolts.map((b) => {
-    const m = new THREE.Mesh(boltGeo, boltMat);
-    m.visible = false;
-    m.rotation.order = 'YXZ';
-    m.userData = b; // (its slot: what the checks read off a bolt)
-    scene.add(m);
-    return m;
-  });
-  // the meshes put where their slots are (turned and sized once, as they're fired)
-  const showBolts = () => {
-    for (let i = 0; i < myBolts.length; i++) {
-      const m = myBolts[i];
-      const b = guns.bolts[i];
-      m.visible = b.on;
-      if (!b.on) continue;
-      m.position.copy(b.at);
-      if (b.fresh) {
-        m.rotation.set(b.pitch, b.heading, 0);
-        m.scale.set(b.scale, b.scale, 1 + (b.scale - 1) * 0.4);
-        b.fresh = false;
-      }
-    }
-  };
+  const shots = createShots(scene, guns, { heat: (c) => c.fromArray(glowAt(c.toArray(), GLOW.laser)), burst: (at) => flashes.at(at, { size: 0.32, color: [3.2, 1.7, 0.55], life: 0.3 }) });
+  const showBolts = () => shots.show();
   // and the ordnance line's heavy rounds (the universe map's, rounds.js: in the crew's colour, homing on the lock)
   const rounds = createRounds(scene, ROUNDS);
 
@@ -631,7 +610,6 @@ export async function create(canvas, ctx) {
     state.model?.paint?.(paint);
     exhaust.paint(paint.glow ?? null);
     speedFx.setTint(exhaust.colour);
-    boltMat.color.fromArray(glowAt(boltMat.color.set(paint.bolt ?? BOLT_COLOR[state.kind] ?? '#ff4a3d').toArray(), GLOW.laser)); // as bright as the battle's lasers
     rounds.setColor(arsenalOf(state.kind).heavy);
   };
   const refit = () => {
@@ -1074,9 +1052,12 @@ export async function create(canvas, ctx) {
   // (the fine aim, universe/controls.js: the arrows eased in, so a tap nudges the nose; and what a mouse drag has left to turn)
   const keyEase = { turn: 0, climb: 0 };
   const pointOut = { turn: 0, climb: 0 };
+  // (the throttle set, the flight settings' Set it: universe/controls.js's setThrottle; let go of with the stick)
+  const throttleSet = throttleMem();
   const handsOff = () => {
     keyEase.turn = keyEase.climb = 0;
     state.point = null;
+    throttleOff(throttleSet);
   };
   const steering = (dt) => {
     const c = controls();
@@ -1093,9 +1074,13 @@ export async function create(canvas, ctx) {
     climb += state.climbBtn;
     // (a controller, as the keys are: controls.js's padAxes, on the frame's reading, fly()'s; only while it's in use)
     const pad = (state.pad = padActive(padRead) ? padAxes(padRead, c) : null);
+    const boost = Boolean(state.keys.boost || state.boostBtn || pad?.boost);
+    // (W and S, and the left stick's up and back, set a speed it holds, if the settings say: universe/controls.js's setThrottle)
+    if (c.throttle === 'set') throttle = setThrottle(throttleSet, throttle, pad && padRead, boost, dt);
+    else if (throttleSet.set) throttleOff(throttleSet);
     if (pad) {
       setPadInUse(true);
-      throttle += pad.throttle;
+      if (c.throttle !== 'set') throttle += pad.throttle;
       turn += pad.turn;
       climb += pad.climb;
       roll += pad.roll;
@@ -1112,7 +1097,7 @@ export async function create(canvas, ctx) {
       roll += d.roll;
     }
     const m = powers.mods; // (a power's hand on the stick: the death ray's heavy, the corkscrew's quick)
-    return { throttle: clamp(throttle, -1, 1), turn: clamp(turn, -1, 1) * m.turn, climb: clamp(climb, -1, 1) * m.turn, roll: clamp(roll, -1, 1) * m.turn, strafe: clamp(strafe, -1, 1), boost: Boolean(state.keys.boost || state.boostBtn || pad?.boost), turnRate: c.turn * m.agility, pitchRate: c.pitch * m.agility, rollRate: c.roll * m.agility, level: c.level, assist: c.flightAssist, tune: flightStats() };
+    return { throttle: clamp(throttle, -1, 1), turn: clamp(turn, -1, 1) * m.turn, climb: clamp(climb, -1, 1) * m.turn, roll: clamp(roll, -1, 1) * m.turn, strafe: clamp(strafe, -1, 1), boost, turnRate: c.turn * m.agility, pitchRate: c.pitch * m.agility, rollRate: c.roll * m.agility, level: c.level, assist: c.flightAssist, tune: flightStats() };
   };
 
   // ── The guns ──
@@ -1169,10 +1154,10 @@ export async function create(canvas, ctx) {
     let v = [dir[0] * speed, dir[1] * speed, dir[2] * speed];
     if (w.unique) v = unique.fire(arm.id, shotAt, dir, speed, w, punch);
     else if (w.heavy) {
-      rounds.launch(shotAt, dir, speed, { life: AIM.life * w.life, punch, damage: w.damage, homing: w.homing, targetId: state.lockTarget?.id ?? null });
+      rounds.launch(shotAt, dir, speed, { life: AIM.life * w.life, punch, damage: w.damage, homing: w.homing, targetId: state.lockTarget?.id ?? null, look: shotLook(state.kind, arm.id) });
       state.kick = Math.max(state.kick, 0.4);
     } else {
-      guns.fire(shotAt, fan(dir, w.count, w.cone, jitter), speed, { life: AIM.life * w.life, punch, damage: w.damage, scale: g.bolt * w.scale });
+      guns.fire(shotAt, fan(dir, w.count, w.cone, jitter), speed, { life: AIM.life * w.life, punch, damage: w.damage, scale: g.bolt * w.scale, look: shotLook(state.kind, arm.id, { guns: state.loadout.guns, paint: coat() }) });
       showBolts(); // (keys and touch fire between frames)
     }
     net?.shot(shotAt, v, w.code);
@@ -2194,7 +2179,7 @@ export async function create(canvas, ctx) {
   // (the records, made once and filled each frame)
   const vitalsNow = { value: 100, max: 100, low: false };
   const clusterPart = { on: false, vitals: vitalsNow, arms: null, abilities: null };
-  const speedPart = { v: 0, top: 1, boosting: false };
+  const speedPart = { v: 0, top: 1, boosting: false, set: null };
   const armsNow = { name: '', line: 'primary', index: 0, ammo: 0, max: 0, filling: 0 }; // (the record the cluster's arms are written into: armsView fills it each frame)
   const fillShield = () => {
     const on = flying() && !state.crash && !(state.jump && state.jump.phase !== 'align') && !props.frozen;
@@ -2206,6 +2191,7 @@ export async function create(canvas, ctx) {
     speedPart.v = Number.isFinite(s?.speed) ? s.speed : 0; // (never a NaN on the HUD)
     speedPart.top = SHIP.boost * clamp(flightStats().boost ?? 1, TUNE.boost[0], TUNE.boost[1]) * pickups.mods().boost;
     speedPart.boosting = Boolean(state.keys.boost || state.boostBtn) && speedPart.v > SHIP.cruise;
+    speedPart.set = controls().throttle === 'set' ? throttleSet.set * cruiseOf(flightStats()) : null; // (the throttle set's mark: only with Set it)
     frame.cluster = clusterPart;
     frame.speed = speedPart;
     frame.kills = state.kills;
@@ -3010,7 +2996,7 @@ export async function create(canvas, ctx) {
       const [fx, fz] = forward(s.heading);
       return pickups.drop({ x: s.x + fx * gap, y: s.y, z: s.z + fz * gap }, { ace: true, kind, shield: state.shield });
     };
-    window.__galaxyDebug = { seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), pickups, pieces, drop: dropAhead, THREE, scene, camera, renderer, post, state, models, hunters, pilots, arms, startJump, goTo, flyTo, net: () => net, pin, destroy: () => startDestroyed(), interdiction, finds, interdictor, war, wingmen, effects: () => state.effects, skyStreaks: () => skyStreaks, happen: (id) => state.ship && happen(id, state.ship), powers, power: (slot) => power(slot), charge: () => powers.fill(), ram: (gap = 6, kind = null) => {
+    window.__galaxyDebug = { throttleSet, seatAt: (k = null) => ((seatHold = k), ctx.invalidate()), pickups, pieces, drop: dropAhead, THREE, scene, camera, renderer, post, state, models, hunters, pilots, arms, startJump, goTo, flyTo, net: () => net, pin, destroy: () => startDestroyed(), interdiction, finds, interdictor, war, wingmen, effects: () => state.effects, skyStreaks: () => skyStreaks, happen: (id) => state.ship && happen(id, state.ship), powers, power: (slot) => power(slot), charge: () => powers.fill(), ram: (gap = 6, kind = null) => {
       // one of the system's hunters (or `kind`) put `gap` dead ahead at your height, coming at you, for checking a ram from a browser
       const s = state.ship;
       if (!s || !hunters) return null;
@@ -3247,8 +3233,7 @@ export async function create(canvas, ctx) {
       skyStreaks?.dispose();
       exhaust.dispose();
       engines.dispose();
-      boltGeo.dispose();
-      boltMat.dispose();
+      shots.dispose();
       disposeTree(scene);
       post.dispose();
       env?.dispose();
