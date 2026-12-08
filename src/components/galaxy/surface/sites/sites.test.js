@@ -8,7 +8,8 @@ import { FIGURES } from '../figures';
 import { PROPS, SCATTER } from '../props';
 import { RIDES } from '../rides';
 import { LAYER_TYPES, REACH, heightGrid, makeHeight } from '../terrain';
-import { LANDABLE, SITES, districtOf, siteFrom, siteOf, withDistrict } from '.';
+import { LANDABLE, SITES, canLand, districtOf, siteFrom, siteOf, withDistrict } from '.';
+import { MAP_WORLDS, landKind } from '../../gameLevels';
 import { EXTRA } from './quests';
 import { CREW } from '../crew';
 import { talkTree } from '../talk';
@@ -32,10 +33,10 @@ const kitRef = (model) => (typeof model === 'string' ? /^kit:([a-z0-9-]+)\/(\S+)
 const WEATHER = ['sand', 'snow', 'rain', 'ash', 'embers', 'motes', 'spray', 'pollen'];
 
 describe('the worlds you can land on', () => {
-  it('are every one of the galaxy’s systems but Alderaan (it’s gone): each planet has a world to land on', () => {
+  it('are every one of the galaxy’s systems but Alderaan (it’s gone) and the worlds closed until the engine plays them', () => {
     for (const id of Object.keys(SITES)) expect(SYSTEMS.some((s) => s.id === id), id).toBe(true);
     expect(LANDABLE).not.toContain('alderaan');
-    expect(LANDABLE).toEqual(SYSTEMS.filter((s) => s.id !== 'alderaan').map((s) => s.id));
+    expect(LANDABLE).toEqual(SYSTEMS.filter((s) => s.id !== 'alderaan' && landKind(s.id) !== 'closed').map((s) => s.id));
   });
 
   for (const id of Object.keys(SITES)) {
@@ -508,5 +509,18 @@ describe('the worlds without a map, dressed from the drop', () => {
         expect(INDEX.has(name.slice('game:'.length)), `${recipe}: ${name}`).toBe(true);
         expect(Boolean(SURFACE_MODELS[name]), `${recipe}: ${name} is not published`).toBe(true);
       }
+  });
+});
+
+describe('the worlds built on a level', () => {
+  const CLOSED = ['tatooine', 'endor', 'kashyyyk', 'naboo', 'kamino', 'geonosis', 'scarif', 'bespin', 'kessel'];
+  it('are the sites with a level, as gameLevels.js lists them', () => {
+    expect([...MAP_WORLDS].sort()).toEqual(Object.keys(SITES).filter((id) => SITES[id].level).sort());
+  });
+  it('can’t be landed on until the engine plays them; Hoth and every hand-made world can', () => {
+    for (const id of CLOSED) expect(canLand(id), id).toBe(false);
+    for (const id of Object.keys(SITES).filter((k) => !CLOSED.includes(k))) expect(canLand(id), id).toBe(true);
+    expect(canLand('hoth')).toBe(true);
+    expect(LANDABLE.filter((id) => CLOSED.includes(id))).toEqual([]);
   });
 });
