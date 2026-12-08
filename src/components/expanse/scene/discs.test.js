@@ -64,6 +64,24 @@ describe('the discs fed', () => {
     expect(discs.count()).toBe(w.got.length);
   });
 
+  it('draws a disturbed world’s disc where the physics has it, and none for a world gone', () => {
+    const p = HAND.systems[0].planets[0];
+    const cam = [390000, 0, -2000];
+    const moved = [390000, 0, 700];
+    const near = (w, at) => w.got.find((d) => d.at.every((v, i) => Math.abs(v - at[i]) < 1e-6));
+    // (universe/cataclysm/cosmos.js's place: 1, moved, its place written in; 2, gone)
+    let how = 1;
+    const disturb = { place: (row, planet, sys, at) => (row.id !== p.id ? 0 : (how === 1 && (at[0] = moved[0], at[1] = moved[1], at[2] = moved[2]), how)) };
+    const w = writer();
+    const discs = createDiscs(w, { budget: { discs: 100 }, disturb });
+    discs.feed([HAND], cam, 1000);
+    expect(near(w, moved)).toMatchObject({ r: 30 });
+    expect(near(w, orbitAt(p, 1000))).toBeUndefined();
+    how = 2;
+    discs.feed([HAND], cam, 1000);
+    expect(w.got.some((d) => d.r === 30)).toBe(false);
+  });
+
   it('fades a system out over the far plane’s last fifth', () => {
     const w = writer();
     const discs = createDiscs(w, { budget: { discs: 100 } });
