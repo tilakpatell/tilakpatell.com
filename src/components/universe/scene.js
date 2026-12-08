@@ -116,7 +116,7 @@ import { easeOpen, sameOpen } from './openPart';
 import { layoutSceneLabels } from './sceneLabels';
 import { BELT, BODIES, ORDER, POSITIONS, REACH, RIM, RING, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
 import { HOME_SPREAD } from './scale';
-import { MODEL_PLANETS, buildPlanet, growsIn, loadModels, loadTextures } from './planets';
+import { MODEL_PLANETS, buildPlanet, growsIn, loadModels, loadTextures, orbitSolids } from './planets';
 import { createLazy, standIn, wanted as nearEnough } from './nearby';
 import { loadSteps } from './loadSteps';
 import { buildSun } from './sun';
@@ -590,6 +590,7 @@ export async function create(canvas, ctx) {
     await breathe();
   }
   const planetOf = Object.fromEntries(planets.map((p) => [p.id, p]));
+  const goingRound = []; // (what goes round a world near the ship and is met, not flown through: orbitSolids, each frame)
   // every place past where it's real drawn as a star instead, the galaxy's
   // way (farStars.js): from anywhere, the other worlds are stars; and the
   // endless space's stars and discs in the same draw (its slots and discs)
@@ -4747,9 +4748,9 @@ export async function create(canvas, ctx) {
     if (j?.phase === 'spool' && wall() >= j.at) finishJump(j);
     if (!state.jump && pieces.riftAt && pieces.riftInside(state.ship, riftFrom)) riftThrough();
     if (!state.jump) (chasePilot(), followPlace());
-    // the big ships moving through (the capital, the sector fleet, the big traffic): solids for the step, and for the autopilot to steer round
+    // the big ships moving through (the capital, the sector fleet, the big traffic), and what goes round a world (the Stones): solids for the step, and for the autopilot to steer round
     if (!state.held) state.ship = places.carry(state.ship, state.carryT ?? state.spaceT, state.spaceT), (state.carryT = state.spaceT);
-    const moving = solidsWith(NO_SHIPS, pieces.solids, sectorFleet.solids, traffic?.solids(state.ship, 12), expanse.solids(), places.solids());
+    const moving = solidsWith(NO_SHIPS, pieces.solids, sectorFleet.solids, traffic?.solids(state.ship, 12), expanse.solids(), places.solids(), orbitSolids(planets, state.ship, goingRound));
     // a controller, read once a flying frame: the rest of its buttons on their press, as their keys (Start
     // is the poll's, below), on a trip or a jump too (↑ stops a route's hops, → the nav map), and its sticks
     // taking a trip, or a jump still coming round, off the autopilot, as the keys do

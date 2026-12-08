@@ -23,7 +23,8 @@
 // `texture`), fetch (free: the result into the site), look (free: prints
 // each file's size, triangles and bounds). Each task's id is kept in
 // scripts/meshy-creatures-tasks.json, so a step run again never pays twice
-// (delete a name's entry to make it again). MESHY_API_KEY comes from the
+// (delete a name's entry to make it again); a job Meshy fails or lets expire
+// is made again on its own, twice at most (`again`). MESHY_API_KEY comes from the
 // environment and is never printed. Prompts name no film or show (Meshy
 // turns the names down).
 
@@ -68,7 +69,7 @@ export const CREATURES = {
       'Rough weathered stone-grey and rust-brown rocky armour plates dusted with pale mineral grit, small violet crystals growing in the seams between the plates, dark leathery grey skin on the legs and belly, small glowing amber eyes. Realistic, physically based materials.',
     tex: 1024,
   },
-  // the Infinity Stones round Earth-616 (planets.js's marvel, props.js's glowingGems): one cut
+  // the Infinity Stones round Earth-616 (infinityStones.js, props.js's glowingGems): one cut
   // stone, the shape alone, each of the six lit in its own colour by the map's glowing material
   gem: {
     prompt: 'A single large cut gemstone: an oval brilliant cut with a flat table on top, many sharp crisp triangular and kite-shaped facets on the crown, a girdle, and a deep faceted pavilion tapering to a point beneath. Clear and smooth, no setting, no ring, no base, no text.',
@@ -114,7 +115,7 @@ async function again(n, s, kind, make, label) {
       return await wait(s[n][kind], label);
     } catch (e) {
       if (tries >= RETRIES || !/FAILED|EXPIRED|CANCELED/.test(String(e.message))) throw e;
-      console.log(`  ${label}: ${e.message.trim()}, made again`);
+      console.log(`  ${e.message.trim()}, made again`);
       s[n] = { ...s[n], [kind]: await make() };
       await save(s);
     }
@@ -203,15 +204,18 @@ const STEPS = {
     const have = await balance();
     console.log(`texture: ${todo.length} to make (${todo.length * 10} credits), balance ${have}`);
     if (todo.length * 10 > have) throw new Error('not enough credits');
-    for (const n of todo) {
+    const make = async (n) => {
       if (!s[n]?.mesh) throw new Error(`${n}: no mesh yet`);
       const t = await api('POST', '/retexture', { input_task_id: s[n].mesh, texture_model: 'meshy-7', texture_prompt: CREATURES[n].texture, enable_pbr: true, texture_resolution: '2k', target_formats: ['glb'] });
-      s[n] = { ...s[n], texture: t.id ?? t.result };
+      return t.id ?? t.result;
+    };
+    for (const n of todo) {
+      s[n] = { ...s[n], texture: await make(n) };
       await save(s);
       console.log(`texture  ${n.padEnd(8)} ${s[n].texture}`);
     }
     for (const n of names.filter((x) => s[x]?.texture)) {
-      const t = await wait(s[n].texture, `${n} texture`);
+      const t = await again(n, s, 'texture', () => make(n), `${n} texture`);
       console.log(`texture  ${n.padEnd(8)} ${t.consumed_credits ?? '?'} credits`);
     }
   },
