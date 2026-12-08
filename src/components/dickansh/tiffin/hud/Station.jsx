@@ -5,7 +5,8 @@ import { StationIcon } from './icons';
 // row and no buttons for cooking. Everything is out on the worktop in 3D
 // (../worksets.js) and done there by hand: poured, spread, dropped, stirred,
 // clicked; its gauge stands on the station (../stationmeter.js). Here only
-// a small card at the foot: the station's name, what's under the pointer
+// a small card at the foot, one low row (so the front of the worktop stays
+// in sight over it): the station's name, what's under the pointer
 // (`hover`, a word), how full your tray is, and the way out (Esc). At the
 // plating table, the ticket slot a ticket is dragged into and the bell
 // (also in 3D, and Enter) that serves what's plated.
@@ -27,14 +28,14 @@ export default function Station({ j, hover, act }) {
       </p>
       {pl ? (
         <div className="tf-slot-zone" data-drop="slot" data-full={slot ? true : undefined}>
-          <p className="tf-slot-hint">{slot ? `Plating ticket ${slot.n} for ${slot.name}` : 'Drag a ticket here to plate it'}</p>
+          <p className="tf-slot-hint">{slot ? `Ticket ${slot.n} · ${slot.name}` : 'Drag a ticket here'}</p>
           <button type="button" className="tf-bell" onClick={() => act('bell')} disabled={!slot || !pl.plates} aria-label="Ring the bell to serve (Enter)">
             <RiNotification3Line aria-hidden="true" />
             <span>Serve</span>
           </button>
         </div>
       ) : (
-        <p className="tf-tray" aria-label={`${j.hands.length} of 4 on your tray`}>
+        <p className="tf-carry" aria-label={`${j.hands.length} of 4 on your tray`}>
           Tray {j.hands.length}/4
         </p>
       )}

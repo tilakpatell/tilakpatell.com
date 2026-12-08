@@ -94,7 +94,7 @@ export function toolAt(kind, i) {
 // the bins: a grid in front to the cook's left, its front row's middle at
 // binsAt; binGrid(n) → { cols, rows, scale }: four across, more (and each
 // smaller) past five rows deep
-export const binsAt = () => ({ u: 0.45, l: -0.52 });
+export const binsAt = () => ({ u: 0.45, l: -0.45 });
 export function binGrid(n) {
   const cols = Math.max(1, Math.min(n, Math.max(4, Math.ceil(n / 5))));
   return { cols, rows: Math.ceil(n / cols), scale: Math.min(1, 4 / cols) };

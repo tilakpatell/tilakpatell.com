@@ -406,10 +406,12 @@
 .tf-close { position: absolute; top: 0.5rem; right: 0.5rem; }
 .tf-now { justify-self: center; margin: 0; padding: 0.3rem 0.9rem; border: 2px solid var(--tf-outline); border-radius: 999px; background: var(--tf-sun); color: var(--tf-ink); font: 400 1.05rem / 1 var(--tf-display); }
 /* (the free kitchen's station card: its name, what's under the pointer, your tray, and at the plating table the slot and the bell) */
-.tf-free { gap: 0.35rem; padding: 0.55rem 3.4rem 0.6rem; }
+.tf-free { display: flex; align-items: center; gap: 0.7rem; padding: 0.45rem 0.5rem 0.45rem 0.7rem; }
+.tf-free .tf-close { position: static; }
 .tf-now .tf-ic { vertical-align: -0.15em; }
-.tf-hover { min-height: 1.3em; margin: 0; color: var(--tf-ink); font-weight: 800; }
-.tf-tray { margin: 0; padding: 0.15rem 0.7rem; border: 2px solid var(--tf-outline); border-radius: 999px; background: #fff; color: var(--tf-ink); font-weight: 800; }
+.tf-hover { min-width: 8.5em; margin: 0; color: var(--tf-ink); font-weight: 800; text-align: center; }
+.tf-carry { margin: 0; padding: 0.15rem 0.7rem; border: 2px solid var(--tf-outline); border-radius: 999px; background: #fff; color: var(--tf-ink); font-weight: 800; white-space: nowrap; }
+.tf-free .tf-slot-zone { display: flex; min-width: 0; align-items: center; gap: 0.6rem; padding: 0.3rem 0.35rem 0.3rem 0.8rem; }
 .tf-slot-zone[data-full] { border-style: solid; background: #e9f8e4; }
 .tf-bell { display: inline-flex; min-height: 48px; align-items: center; gap: 0.4rem; padding: 0 1.1rem; border: 3px solid var(--tf-outline); border-radius: 999px; background: var(--tf-sun); box-shadow: 0 3px 0 var(--tf-outline); color: var(--tf-ink); font: 400 1.15rem / 1 var(--tf-display); cursor: pointer; }
 .tf-bell:disabled { cursor: default; opacity: 0.5; }
@@ -535,6 +537,7 @@ button.tf-slot:hover { border-color: var(--tf-chilli); }
   .tf-main { width: 160px; }
   .tf-logo-room { font-size: 1.45rem; }
   .tf-station { padding-inline: 0.8rem 3.4rem; }
+  .tf-free { padding-inline: 0.7rem 0.5rem; }
 }
 /* ─── the plating table's slot, the final cook's word, what went out ─── */
 .tf-slot-zone { display: grid; min-width: 300px; justify-items: center; gap: 0.4rem; padding: 0.7rem 1rem; border: 3px dashed var(--tf-outline); border-radius: 14px; background: #e6f0ff; }

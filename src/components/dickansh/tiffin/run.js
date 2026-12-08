@@ -276,6 +276,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
   let walker = null;
   const getUp = (at) => {
     mode = 'walk';
+    hovered = null;
     walker?.start(at);
     rev++;
   };
@@ -321,6 +322,7 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
       rev++;
       if (again) return;
       mode = 'station';
+      hovered = null;
       walker?.stop();
       const s = STATIONS[kind];
       setView(s.eye, s.look);
