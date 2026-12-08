@@ -21,6 +21,22 @@ export function stageAt(stages, value) {
   return i;
 }
 
+// How full each stage's segment of the bar is, 0…1: a stage runs from its
+// own `at` to the next one's, the last to the end (one with no room of its
+// own is full once it's reached). The veil draws the bar as these, a
+// segment a stage, when a world gives its stages ([] with none).
+const clamp01 = (k) => (Number.isFinite(k) ? Math.min(1, Math.max(0, k)) : 0);
+export function stageFills(stages, value) {
+  if (!Array.isArray(stages) || !stages.length) return [];
+  const v = clamp01(value);
+  return stages.map((s, i) => {
+    const from = s.at;
+    const to = i + 1 < stages.length ? stages[i + 1].at : 1;
+    if (to <= from) return v >= from ? 1 : 0;
+    return Math.round(clamp01((v - from) / (to - from)) * 10000) / 10000;
+  });
+}
+
 // A prepare's onProgress that sets React state no more than once a step
 // change or a percent's worth (a prepare reports on every picture sent).
 export function throttled(set) {
