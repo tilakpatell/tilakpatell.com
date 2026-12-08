@@ -307,7 +307,7 @@ if (log) {
   console.log('  the door, both halves after a use:', JSON.stringify(door));
   if (!(door[0] & 4 && door[1] & 4)) errors.push('the door did not open');
   await ticks(140);
-  const flow = await run('const n = (name) => { let c = 0; for (let dx = -7; dx <= 7; dx++) for (let dz = -12; dz <= 1; dz++) if (g.world.get(args[0] + dx, args[1], args[2] + dz) === x.debug.id(name)) c++; return c; }; return { water: n("water"), lava: n("lava"), frames: x.scene.materials.water.uniforms.anim.value.map((v) => v.toArray()) };', at.X, at.Y, at.Z);
+  const flow = await run('const n = (name) => { let c = 0; for (let dx = -7; dx <= 7; dx++) for (let dz = -12; dz <= 1; dz++) if (g.world.get(args[0] + dx, args[1], args[2] + dz) === x.debug.id(name)) c++; return c; }; return { water: n("water"), lava: n("lava"), frames: x.scene.materials.water.u.anim.array.map((v) => v.toArray()) };', at.X, at.Y, at.Z);
   console.log('  flowed:', JSON.stringify(flow));
   if (flow.water < 20 || flow.lava < 5) errors.push('water or lava did not flow');
   await run('g.player.yaw = 0; g.player.pitch = -0.35;');
