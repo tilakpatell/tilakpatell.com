@@ -64,25 +64,25 @@ export function boardAt() {
 // main ticket down the right, the station's card at the foot's middle.
 // your tray, in front to the cook's right (none at the plating table: what
 // you carried is set down on its counter)
-const HANDS = { u: 0.45, l: 0.42 };
+const HANDS = { u: 0.43, l: 0.36 };
 export const handsAt = (kind) => {
   const [x, z] = at(kind, HANDS.u, HANDS.l);
   return [x, 0, z];
 };
 
-// the tools, in the order they're set out: two columns to the right of the
-// work, then in front of it, then in front to the right past your tray,
-// then (a station with more than nine) a row behind the work
+// the tools, in the order they're set out: three columns to the right of
+// the work (your tray in front of them), then in front of the work, then
+// (a station with more than nine) a row behind it
 const TOOL_SLOTS = [
   [-0.16, 0.36],
   [-0.16, 0.54],
+  [-0.16, 0.72],
   [0.02, 0.36],
   [0.02, 0.54],
-  [0.2, 0.36],
+  [0.02, 0.72],
   [0.2, 0.54],
-  [0.42, -0.04],
-  [0.42, 0.14],
-  [0.45, 0.7],
+  [0.2, 0.72],
+  [0.42, -0.08],
   [-0.34, 0.1],
   [-0.34, 0.3],
   [-0.34, -0.1],
@@ -132,7 +132,7 @@ export function sideAt(i) {
   return at('plating', 0.42 - row * 0.16, -0.32 - col * 0.17);
 }
 export const BELL = { u: 0.45, l: -0.15 };
-export const BASES = { u: 0.47, l: 0.3 };
+export const BASES = { u: 0.47, l: 0.2 };
 
 const WORK = {
   tawa: { y: BURNER + 0.013, r: 0.24 },
