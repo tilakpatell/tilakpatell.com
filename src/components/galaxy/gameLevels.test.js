@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAME_MENU, MAP_WORLDS, freeRoamOnly, gameMenuFor, groundBattle, groundOpen, landKind, surfaceTo, wayDown, waysDown } from './gameLevels';
+import { GAME_MENU, MAP_WORLDS, freeRoamOnly, gameMenuFor, groundBattle, groundOpen, landKind, surfaceTo, wayDown } from './gameLevels';
 import { worldsOf } from '../../lib/bf2web/levels.js';
 import BOOK from '../../data/bf2017/modes.json';
 import { systemById } from './systems';
@@ -18,19 +18,15 @@ describe('the worlds that land in the game', () => {
     expect(freeRoamOnly('endor')).toBe(false);
     expect(freeRoamOnly(undefined)).toBe(false);
   });
-  it('two ways down a world the engine plays, the engine and its open world, and one for the rest', () => {
-    expect(waysDown('hoth')).toEqual({ battlefront: '/battlefront/hoth?from=%2Fgalaxy%2Fhoth', world: '/galaxy/hoth/surface?mode=free' });
-    for (const s of Object.keys(GAME_MENU)) expect(Object.keys(waysDown(s))).toEqual(['battlefront', 'world']);
-    expect(waysDown('endor')).toBe(null);
-    expect(waysDown(undefined)).toBe(null);
-  });
-  it('where each way leads: the engine for Hoth whatever the district, its open world in free roam, the surface for the rest', () => {
+  it('one way down every world: the engine for Hoth whatever the district or the ask, the surface for the rest', () => {
     expect(wayDown('hoth')).toEqual({ to: '/battlefront/hoth?from=%2Fgalaxy%2Fhoth', game: true });
-    expect(wayDown('hoth', 'echo base')).toEqual({ to: '/battlefront/hoth?from=%2Fgalaxy%2Fhoth', game: true });
-    expect(wayDown('hoth', null, { free: true })).toEqual({ to: '/galaxy/hoth/surface?mode=free', game: false });
-    expect(wayDown('hoth', 'base', { free: true })).toEqual({ to: '/galaxy/hoth/surface?district=base&mode=free', game: false });
-    expect(wayDown('endor')).toEqual({ to: '/galaxy/endor/surface', game: false });
+    expect(wayDown('hoth', 'base')).toEqual({ to: '/battlefront/hoth?from=%2Fgalaxy%2Fhoth', game: true });
+    expect(wayDown('hoth', null, { free: true })).toEqual({ to: '/battlefront/hoth?from=%2Fgalaxy%2Fhoth', game: true });
     expect(wayDown('coruscant', 'level 1313')).toEqual({ to: '/galaxy/coruscant/surface?district=level%201313', game: false });
+    expect(wayDown('yavin')).toEqual({ to: '/galaxy/yavin/surface', game: false });
+  });
+  it('asks no way down between two: there is one', async () => {
+    expect('waysDown' in (await import('./gameLevels'))).toBe(false);
   });
 });
 

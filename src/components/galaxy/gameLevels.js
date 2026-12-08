@@ -1,24 +1,19 @@
 // The worlds bf2-web's engine plays (docs/decisions/2026-10-29-battlefront-is-
 // bf2-webs-engine.md), as its build lists them (lib/bf2web/levels.js's
-// ENGINE_WORLDS: Hoth's alone today). Such a world has two ways down, and the
-// galaxy asks which, side by side, as you land on it or fly into it
-// (docs/decisions/2026-11-30-the-way-down-asks.md; LandChoice.jsx,
-// landChoice.js): the engine's menu over the game's own level
-// (`/battlefront/<level>`), with nothing of the galaxy's surface fetched or
-// built on the way, or the open world, the galaxy's own surface of it in free
-// roam. The site's own missions there are withheld
-// (surface/missions/index.js's missionOf): the engine's round is its battle.
-// The address is written out here, with the way back to this world in its
-// `from`, because a world does not import another world's files;
+// ENGINE_WORLDS: Hoth's alone today). Every way down such a world is the
+// engine's menu over the game's own level (`/battlefront/<level>`), with
+// nothing of the galaxy's surface fetched or built on the way
+// (docs/decisions/2026-12-08-the-battlefront-worlds-go-to-the-engine.md, which
+// replaced the choice of 2026-11-30). The site's own missions there are
+// withheld (surface/missions/index.js's missionOf): the engine's round is its
+// battle. The address is written out here, with the way back to this world in
+// its `from`, because a world does not import another world's files;
 // src/pages/battlefrontRoutes.test.js holds each row to the Battlefront
 // route. Pure but for the build's record.
 //
 //   gameMenuFor(system) → the engine's address, or null for a world that lands on its surface
-//   freeRoamOnly(system) → true for a world the engine plays: its surface is free roam alone
-//   wayDown(system, district, { free }) → { to, game }: where a way down leads
-//                                          (free: the surface's free roam, an engine world's open world)
-//   waysDown(system) → { battlefront, world }: the two addresses a world the engine plays is asked between,
-//                      or null for a world with the one way down
+//   freeRoamOnly(system) → true for a world the engine plays: none of the site's missions run there
+//   wayDown(system, district) → { to, game }: where the way down leads (the engine's, whatever the district)
 //   groundBattle(systemRow) → where a world's battle is fought on the ground, or null (none on a closed world)
 //
 // Three kinds of world (docs/decisions/2026-12-08-the-battlefront-worlds-go-to-the-engine.md): the engine's,
@@ -38,16 +33,10 @@ export const gameMenuFor = (system) => GAME_MENU[system] ?? null;
 
 export const freeRoamOnly = (system) => Boolean(GAME_MENU[system]);
 
-export function wayDown(system, district = null, { free = false } = {}) {
-  const menu = free ? null : gameMenuFor(system);
+export function wayDown(system, district = null) {
+  const menu = gameMenuFor(system);
   if (menu) return { to: menu, game: true };
-  const query = [district && `district=${encodeURIComponent(district)}`, free && 'mode=free'].filter(Boolean).join('&');
-  return { to: `/galaxy/${system}/surface${query ? `?${query}` : ''}`, game: false };
-}
-
-export function waysDown(system) {
-  const battlefront = gameMenuFor(system);
-  return battlefront ? { battlefront, world: wayDown(system, null, { free: true }).to } : null;
+  return { to: `/galaxy/${system}/surface${district ? `?district=${encodeURIComponent(district)}` : ''}`, game: false };
 }
 
 // Where the battle on a world is fought on the ground (the war card's link):
