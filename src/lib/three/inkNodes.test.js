@@ -37,6 +37,14 @@ describe('inkNodes, the twin of ink', () => {
     expect(mn.customProgramCacheKey()).toContain('ink-0.0500-0.4');
   });
 
+  it('the same sink: its own program, as the GLSL’s', () => {
+    const ma = glsl.inkHull(cast(), 0.01, { sink: 0.04 });
+    const mn = nodes.inkHull(cast(), 0.01, { sink: 0.04 });
+    expect(ma.customProgramCacheKey()).toContain('sink-0.0400');
+    expect(mn.customProgramCacheKey()).toContain('sink-0.0400');
+    expect(nodes.inkHull(cast(), 0.01).customProgramCacheKey()).not.toContain('sink');
+  });
+
   it('a rim of light, the same uniforms', () => {
     const a = glsl.rimToon(new THREE.MeshToonMaterial(), { color: 0xffeecc, power: 2, strength: 0.5 });
     const n = nodes.rimToon(new THREE.MeshToonMaterial(), { color: 0xffeecc, power: 2, strength: 0.5 });

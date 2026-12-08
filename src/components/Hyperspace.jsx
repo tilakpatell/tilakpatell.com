@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { prefersReducedMotion } from '../lib/hooks';
 import { use3D } from '../lib/gpu';
-import { T, atPeak, clampStart, holdStart, jumpHeld, jumpStarted, swirlOn } from './hyperspace3d/timeline';
+import { T, atPeak, clampStart, darkAt, holdStart, joinFade, jumpHeld, jumpStarted, swirlOn } from './hyperspace3d/timeline';
 import { jumpFailed, jumpScene, preloadJump } from './hyperspace3d/load';
 import Hyperspace3D from './hyperspace3d/Hyperspace3D';
 
@@ -21,6 +21,11 @@ import Hyperspace3D from './hyperspace3d/Hyperspace3D';
 //
 // With reduced motion it is a quick dark crossfade instead.
 //
+// `from` (ms along the timeline) starts it part way: a flight map's jump
+// whose launch the ship has already played in the scene joins at the
+// timeline's JOIN, a breath before the flash, and its dark, streaks and
+// glow come up from clear (timeline.js's joinFade) rather than in a frame.
+//
 // `sound` plays the jump (only call it from something the visitor clicked or
 // pressed: browsers block audio before that). `entry` is the version used as
 // the site's intro: it starts already dark (the page is covered from the first
@@ -30,7 +35,7 @@ import Hyperspace3D from './hyperspace3d/Hyperspace3D';
 const ease = (t) => t * t * (3 - 2 * t);
 const clamp = (t) => Math.max(0, Math.min(1, t));
 
-export default function Hyperspace({ onPeak, onDone, sound = false, entry = false }) {
+export default function Hyperspace({ onPeak, onDone, sound = false, entry = false, from = 0 }) {
   const three = use3D();
   // chosen once, as the jump starts: 3D only if its scene is already here
   const [scene, setScene] = useState(() => (three.on && !prefersReducedMotion() ? jumpScene() : null));
@@ -65,13 +70,14 @@ export default function Hyperspace({ onPeak, onDone, sound = false, entry = fals
   useEffect(() => {
     if (!sound) return undefined;
     // the real jump, started 1.17 s in so its boom lands on the flash (later
-    // for the intro, which starts part way through); the synthesised one if
+    // for the intro, and a jump joined part way, which start part way
+    // through: the clip's own place moves on with them); the synthesised one if
     // the clip can't play. Before the visitor has interacted, the browser may
     // hold the sound back: then it is dropped rather than played late.
     let alive = true;
     let clip = null;
     import('../lib/clips').then(async ({ playClip }) => {
-      clip = await playClip('hyperspaceEnter', { offset: entry ? 1.62 : 1.17, keep: true });
+      clip = await playClip('hyperspaceEnter', { offset: entry ? 1.62 : 1.17 + Math.max(0, from) / 1000, keep: true });
       if (!alive) clip?.stop();
       else if (!clip) import('../lib/sfx').then((sfx) => sfx.hyperspace());
     });
@@ -81,14 +87,14 @@ export default function Hyperspace({ onPeak, onDone, sound = false, entry = fals
         if (audioContext()?.state !== 'running') clip?.stop();
       });
     };
-  }, [sound, entry]);
+  }, [sound, entry, from]);
 
-  if (scene) return <Hyperspace3D scene={scene} entry={entry} onPeak={peak} onDone={done} onFail={fail} />;
-  return <Hyperspace2D entry={entry} onPeak={peak} onDone={done} />;
+  if (scene) return <Hyperspace3D scene={scene} entry={entry} from={from} onPeak={peak} onDone={done} onFail={fail} />;
+  return <Hyperspace2D entry={entry} from={from} onPeak={peak} onDone={done} />;
 }
 
 // The 2D canvas version: the fallback, and the reduced-motion crossfade.
-function Hyperspace2D({ onPeak, onDone, entry }) {
+function Hyperspace2D({ onPeak, onDone, entry, from = 0 }) {
   const canvas = useRef(null);
   const peaked = useRef(false);
   const cbs = useRef({ onPeak, onDone });
@@ -187,11 +193,12 @@ function Hyperspace2D({ onPeak, onDone, entry }) {
     const frame = (now) => {
       if (start) start = clampStart(start, last, now); // (a stall: the jump waits where it was)
       else {
-        start = now - (entry ? T.drift : 0);
+        start = now - (entry ? T.drift : from);
         jumpStarted(); // (a page waiting on its dark times its fallback from here)
       }
       start = holdStart(now, start); // (held in the tunnel while the galaxy builds its next system)
       const t = now - start;
+      const join = joinFade(t, entry ? 0 : from); // (joined part way: up from clear)
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
       last = now;
       const speed = speedAt(t);
@@ -201,13 +208,13 @@ function Hyperspace2D({ onPeak, onDone, entry }) {
 
       // Background: darken the page, then the deep blue of the tunnel, then clear.
       ctx.clearRect(0, 0, W, H);
-      const bgAlpha = t < T.drift ? ease(t / T.drift) * 0.92 : t < T.tunnel ? 1 : 1 - ease(clamp((t - T.tunnel) / (T.end - T.tunnel)));
+      const bgAlpha = darkAt(t) * join;
       if (entry) uncover();
       ctx.fillStyle = `rgba(3,7,18,${bgAlpha})`;
       ctx.fillRect(0, 0, W, H);
       if (t > T.jump - 250 && t < T.end - 120) {
         const glow = t < T.flash ? clamp((t - (T.jump - 250)) / 400) : t < T.tunnel ? 1 : 1 - clamp((t - T.tunnel) / (T.end - 120 - T.tunnel));
-        ctx.globalAlpha = glow;
+        ctx.globalAlpha = glow * join;
         ctx.fillStyle = glowFill;
         ctx.fillRect(0, 0, W, H);
         ctx.globalAlpha = 1;
@@ -234,7 +241,7 @@ function Hyperspace2D({ onPeak, onDone, entry }) {
       }
       ctx.globalCompositeOperation = 'lighter';
       ctx.lineCap = 'round';
-      const fade = t > T.tunnel ? 0.6 + 0.4 * bgAlpha : 1;
+      const fade = (t > T.tunnel ? 0.6 + 0.4 * bgAlpha : 1) * join;
       batches.forEach((pts, k) => {
         if (!pts.length) return;
         const band = Math.floor(k / 2);
@@ -273,7 +280,7 @@ function Hyperspace2D({ onPeak, onDone, entry }) {
       events.forEach((e) => window.removeEventListener(e, skip));
       uncover();
     };
-  }, [entry]);
+  }, [entry, from]);
 
   // Rendered at the top of the page, above the nav and everything else.
   return createPortal(<canvas ref={canvas} className="hyperspace-canvas" aria-hidden="true" />, document.body);

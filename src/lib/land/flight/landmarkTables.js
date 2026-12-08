@@ -41,6 +41,15 @@ const JABBA_YARD = [
   { kind: 'barrel', at: [66, -40], yaw: 0, scale: 1 },
 ];
 
+// (a stand round a place's middle, for a site whose own stand is drawn there
+// as scatter rows, which the flight doesn't read: Sorgan's deep woods,
+// Nevarro's lava rocks; galaxy/surface/sites/outerRows.js)
+const stand = (kind, n, r, scale = 1, phase = 0) =>
+  Array.from({ length: n }, (_, i) => {
+    const a = phase + (i / n) * Math.PI * 2;
+    return { kind, at: [Math.round(Math.sin(a) * r), Math.round(Math.cos(a) * r)], yaw: Math.round(a * 100) / 100, scale };
+  });
+
 export const SITE_PLACES = {
   hoth: {
     'echo-base': { site: 'hoth', places: ['echobase', 'shieldgen'] },
@@ -82,7 +91,7 @@ export const SITE_PLACES = {
     pads: { site: 'scarif', places: ['pad9', 'uwing'] },
     outpost: { site: 'scarif', places: ['beach'] },
   },
-  nevarro: { 'lava-flats': { site: 'nevarro', places: ['lava'] } },
+  nevarro: { 'lava-flats': { site: 'nevarro', places: ['lava'], extra: stand('lavarock', 10, 38, 3) } },
   mandalore: { camp: { site: 'mandalore', places: ['covert'] } },
   lothal: {
     factory: { site: 'lothal', places: ['factory'], extra: [{ kind: 'impcrate', at: [40, 24], yaw: 0.3, scale: 1 }, { kind: 'lamp', at: [-36, 20], yaw: 0, scale: 1 }] },
@@ -91,7 +100,7 @@ export const SITE_PLACES = {
   sorgan: {
     village: { site: 'sorgan', places: ['village'] },
     raiders: { site: 'sorgan', places: ['raiders'] },
-    clearing: { site: 'sorgan', places: ['woods'] },
+    clearing: { site: 'sorgan', places: ['woods'], extra: [...stand('sorganfern', 8, 14, 1.5, 0.4), ...stand('sorganfir', 9, 24, 1.2, 0.2), ...stand('sorganbirch', 9, 42, 1.2, 0.7)] },
   },
 };
 

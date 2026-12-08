@@ -229,6 +229,11 @@ export const SIGNS = {
   patrolClean: 'A patrol scanned the hold and found nothing.',
   podTaken: (n, more) => `Cargo pod: ${n} aboard${more ? '; the hold’s full, the rest left in it' : ''}.`,
   podLeft: 'Your cargo’s in a pod where you went down. Fly back to it and press E.',
+  // one of the ships after you, or in someone else's fight, taken by a black hole (wellFall.js)
+  swallowed: (name) => `${name ? `The ${name}` : 'One of them'} went over the edge: the dark has it.`,
+  // breaking free of a black hole's grip, by how (escape.js), and a jump fired in it straining first
+  escaped: { narrow: 'Torn free of it. Just.', pole: 'Up over its pole and out along the jet.', disk: 'Slung round with its disk and out.', open: 'Out of its pull.' },
+  strain: 'The hyperdrive’s fighting the well…',
 };
 // a docked station's market (places/MarketTab.jsx)
 const credits = (n) => `${n.toLocaleString('en-GB')} ¢`;
@@ -241,6 +246,7 @@ export const MARKET = {
   buy: (p) => `Buy · ${credits(p)}`,
   sell: (p) => `Sell · ${credits(p)}`,
   sellAll: 'Sell all',
+  yoursDown: (pct, minutes) => `Down ${pct}% from your selling here · back to full in ~${minutes} min`,
   // (all of a family at once, market/trade.js's sellKind: a delivery's goods kept aboard)
   sellKind: (family, n, got) => `Sell all ${family.toLowerCase()} · ${n} · ${credits(got)}`,
   soldKind: (n, got, kept) => `Sold ${n} ${n === 1 ? 'unit' : 'units'} for ${credits(got)}.${kept ? ` Kept ${kept} aboard for a delivery.` : ''}`,
@@ -261,6 +267,15 @@ export const MARKET = {
   wanted: 'Wanted here',
   order: (o, name) => `Wanted here: ${o.n} ${name.toLowerCase()}, brought in ${o.minutes} min`,
   orderTerms: (o) => `Pays ${credits(o.pay)} on delivery · no deposit, nothing loaded: make or buy them`,
+  // the orders at the stations you know, seen from afar (contracts.js's ordersKnown): the Cargo tab's panel
+  orders: 'Orders at stations you know',
+  ordersMore: (n) => `Show all ${n}`,
+  ordersLess: 'Show fewer',
+  orderFar: (label, o, name) => `${label ?? 'A station you know'} wants ${o.n} ${name.toLowerCase()} within ${o.minutes} min`,
+  orderPays: (o, d) => `Pays ${credits(o.pay)} on delivery${Number.isFinite(d) ? (d === 0 ? ', this sector' : `, ${d} sector${d === 1 ? '' : 's'} off`) : ''}`,
+  orderHave: (have, n, where) => (have >= n ? `All ${n} aboard` : `${have} of ${n} aboard${where ? ` · ${where}` : ''}`),
+  orderGone: 'That order’s gone: the station’s posted another, or it’s taken.',
+  tookOrderFar: (o, name, label) => `Taken on: bring ${o.n} ${name.toLowerCase()} to ${label ?? 'the station'} within ${o.minutes} minutes.`,
   tookOrder: (o, name) => `Taken on: bring ${o.n} ${name.toLowerCase()} here in ${o.minutes} minutes.`,
   flyThere: 'Fly there',
   // the hull's wear and its repair at a dock (ships/repairs.js)

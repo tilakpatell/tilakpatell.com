@@ -27,7 +27,7 @@ export const cardsFor = ({ key = 'Ctrl K' } = {}) => [
       { keys: ['Space'], text: 'boost' },
       { keys: ['F'], text: 'fire' },
     ],
-    touch: 'Drag to fly, and hold Boost and Fire. A phone flies better on its side.',
+    touch: 'Drag to fly, and hold Boost and Fire.', // (a tablet's: phones have the classic site, whichever way they're held)
   },
   {
     id: 'help',

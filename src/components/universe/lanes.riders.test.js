@@ -9,10 +9,12 @@ const HOME = { id: 'home', at: [0, 0, 0], reach: HOME_RADIUS }; // (traffic.js's
 const STATIONS = MOVERS.filter((id) => systemOf(id).kind === 'station');
 
 describe('what a traffic lane rides with', () => {
-  it('rides a lane laid by a world that goes round with that world, and one by a world held still with nothing', () => {
+  it('rides a lane laid by a world that goes round with that world, and one by a place that stands still with nothing', () => {
     const pts = [[1, 2, 3], [4, 5, 6]];
     expect(laneRiders(pts, { id: 'marvel' }, MOVERS)).toEqual(pts.map((at) => ({ id: 'marvel', at, turn: false })));
-    expect(laneRiders(pts, { id: 'gaming' }, MOVERS)).toEqual([]);
+    // (Games was held still till 2026-12-06, when every world went round a sun: the Maw stands still)
+    expect(laneRiders(pts, { id: 'gaming' }, MOVERS)).toEqual(pts.map((at) => ({ id: 'gaming', at, turn: false })));
+    expect(laneRiders(pts, { id: 'maw' }, MOVERS)).toEqual([]);
     expect(laneRiders(null, { id: 'marvel' }, MOVERS)).toEqual([]);
   });
 

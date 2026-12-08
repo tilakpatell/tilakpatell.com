@@ -178,3 +178,24 @@ So neither a one-second tick nor a re-quote at the press would make a figure on 
 **The cost.** `wanted.js`’s `nearestWants` looks out ring by ring on the ship’s level (the Expanse’s regions are the same at every height) for every wanted good at once, stopping when all are found or at its reach. Over 300 sectors near and far out: reach 12, median 0.38 ms, p95 0.84 ms, worst 5.10 ms; reach 30, median 2.19 ms, worst 3.87 ms. Its worst is over 2 ms, so it never runs in a render or a frame: a sector is worked out once and kept (the last 16), and a menu asks for a new one at idle (`menu/useWantsNear.js`, `requestIdleCallback`), the line appearing when it’s ready. The reach is 12: from the Core the forge is 6 off, the reef and the Rime 1, a neighbourhood 2 or 3; far out, a good only a neighbourhood near the Core wants (medicine, alloys) finds none, and the card names the areas without a distance.
 
 **No way there.** A trip goes to a place, and a far sector’s docks aren’t known till it’s made (`trips.js`), so the line has no “Fly there”: it names the area. A station’s own kind can’t be known from afar either, so the line names the kinds of station, not a station. Nothing is stored and no price moves; inside a pocket universe the nearest is never looked for (`wanted.test.js`).
+
+## Round eight: orders seen from afar, and prices that answer you
+
+2026-12-06, the same script (150 of 150 at three sizes: a desktop, a 1024 × 768 laptop, the 744 × 1133 tablet). Two things the market already did, said where a pilot decides what to carry.
+
+**Orders at the stations you know.** A station’s order for a refined or made good it needs (`contracts.js`’s `orderAt`, since round three) was seen only while docked at it. The Cargo tab now lists this hour’s order at every station you know (`ordersKnown`), the nearest three first with a way to see all, each with its pay and distance, what of it is aboard and where it’s made, a Take and the deliveries’ own Fly there. Taken from afar (`takeOrder`), it’s the one shown or nothing: an order seen in an hour’s last second and taken in the next is gone (`contracts.test.js`).
+
+| picture | what it shows |
+| --- | --- |
+| `orders-desktop.jpg`, `orders-laptop.jpg`, `orders-tablet.jpg` | the panel: “The Core’s exchange wants 3 control boards within 60 min · Pays 529 ¢ on delivery, this sector · 0 of 3 aboard · made at industry or research stations’ works”, and the two smugglers’ posts, told apart by their areas |
+| `orders-desktop-taken.jpg` | taken from the panel: off it, and a delivery in the tab’s Deliveries |
+| `orders-desktop-delivered.jpg` | the boards brought and delivered at the exchange: its pay on delivery, the wallet up by it |
+
+**Your selling, answered.** Every unit you sell at a station takes 1.5 % off its price there, fading by half every 15 minutes (`prices.js`). A row now says so once it’s a twentieth or more (`yoursDown`): 20 food sold at the Core in four presses reads “Down 30% from your selling here · back to full in ~74 min”.
+
+| picture | what it shows |
+| --- | --- |
+| `yours-desktop.jpg` | the food’s row before: nothing said |
+| `yours-desktop-sold.jpg`, `yours-laptop-sold.jpg`, `yours-tablet-sold.jpg` | after 20 sold: the line, in view, nothing drawn over it |
+
+**The pacing.** An order’s premium over just selling there is a fifth of its pay. Bounded above (the dearest good any station orders, the most units, one every ten minutes), it adds 13.8 credits a minute to trade: Mk I 64 → 78, Mk II 125 → 139, Mk III 192 → 206, Mk IV 227 → 241, Mk V 201 → 215. The widest gap between kinds of play stays 2.82 (Mk III, exploring against fighting), under the three times; `pacing.test.js` gains that bound as a test. No price, contract, yield or works number moved.

@@ -64,18 +64,17 @@ export function amountsFor({ level = 'high', small = false } = {}) {
 // How dark a blade's root is (lib/three/grassNodes's `root`: the light at
 // its foot, as a share of the light at its tip), by how thick the grass
 // stands. In a meadow the roots are in the shade of the blades round them,
-// and 0.35 is that shade at high's forty blades a square metre. A small
+// and 0.5 is that shade at high's forty blades a square metre (0.35 when
+// the root's shade was in the blade's light, before 2026-12-06: grassNodes'
+// `rootInColour`, which darkens what it touches the more). A small
 // screen and every device short of the best draw seven to the metre, the
 // ground plain between them, and at 0.35 each stood out as a dark spike on
 // pale ground (Dantooine, Lah'mu, Vardos, Lothal at mid, 2026-12-06): thin
 // grass shades its roots little.
-export const ROOT = { thick: 0.35, thin: 0.85, from: 8, to: 36 }; // (blades a square metre)
-// (and thin grass is turned to the light: grassNodes' `faceCamera`. Unturned,
-// a blade shows the camera its back and is lit from below, by the sky
-// light's ground half alone, which the house look reads as full shade
-// whatever its root: thick, that is the meadow's own dark; thin, it was
-// the spike's.)
-export const grassFaces = (grass) => grassRoot(grass) > ROOT.thick;
+export const ROOT = { thick: 0.5, thin: 0.85, from: 8, to: 36 }; // (blades a square metre)
+// (and thin grass is the tapering, curving blade, grassNodes' `blade`:
+// seven to a square metre, one wide triangle a blade read as a field of cones)
+export const grassThin = (grass) => grassRoot(grass) > ROOT.thick;
 export function grassRoot({ side, size }) {
   const per = (side * side) / (size * size);
   const k = Math.min(1, Math.max(0, (per - ROOT.from) / (ROOT.to - ROOT.from)));

@@ -66,6 +66,14 @@ describe('binary and trinary systems', () => {
     }
     expect(systems.filter((s) => companionsReach(s) === 0).every((s) => companionsOf(s).length === 0)).toBe(true);
   });
+  it('keeps only whether a system draws companions: the reach is worked out from the planets each time', () => {
+    const s = systems.find((x) => companionsReach(x) > 0);
+    const first = companionsReach(s, 1.3);
+    expect(companionsReach(s, 1.3)).toBe(first);
+    // (the same seed with its first planet drawn in: the reach follows the planets, not a kept number)
+    const nearer = { ...s, planets: s.planets.map((p, i) => (i === 0 ? { ...p, orbit: p.orbit - 1 } : p)) };
+    expect(companionsReach(nearer, 1.3)).toBeCloseTo(first - 1, 9);
+  });
   it('keys each system by its seed, never its id: a pocket universe’s systems are their own', () => {
     const marble = fullSector(universeOf('marble'), 1, 0, 0, { things: false });
     const shared = sectors[0];

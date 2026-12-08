@@ -1653,7 +1653,8 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
       // (a press made while the screen's fading is let go: he's being put somewhere else)
       if (s.fading) s.press.reset();
       const around = s.area === 'street' ? { cruiser: { x: s.c.x, z: s.c.z }, motorcade: !doneRef.current.includes('president') } : s.rickall?.game ? { crowd: crowdOf(s.rickall) } : {};
-      s.m = stepMorty(s.m, { x: mv.x, z: mv.z, run }, dt, s.area, { ...around, press: s.press });
+      // (and whoever's walking about there: into them, not through them)
+      s.m = stepMorty(s.m, { x: mv.x, z: mv.z, run }, dt, s.area, { ...around, people: api.current?.act?.(s.area, 'people'), press: s.press });
       s.jump = false;
       // a landing harder than his own jump's (off a roof, a counter, the
       // stoop): a knock by the hit law, and the shake it says. His own jump

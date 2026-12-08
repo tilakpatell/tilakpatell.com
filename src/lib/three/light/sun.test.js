@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three/webgpu';
+import { normalWorld } from 'three/tsl';
 import { BLEND, CADENCE, REF_TEXEL, SHADOWS, ULTRA_SHADOW_FAR, biasFor, cadenceFor, cascadeDue, cascadesFor, castCascades, createSun, inCascade, readShadowRecord, splitsFor } from './sun';
 import { sunDir } from './entry';
 import { raysLight } from './post';
@@ -104,6 +105,12 @@ describe('createSun', () => {
     sun.update(camera);
     sun.update(camera);
     expect(refits).toBe(1);
+    // (and the cascades' own class guarded: a node of theirs without its map is passed by)
+    const node = csm._shadowNodes[0];
+    const had = node.shadowMap;
+    node.shadowMap = null;
+    expect(() => node.updateBefore({ renderer: {}, camera, frameId: 1 })).not.toThrow();
+    node.shadowMap = had;
     // the cascades' maps freed with the sun
     const freed = [];
     for (const n of csm._shadowNodes) n.dispose = () => freed.push(n);
@@ -157,6 +164,25 @@ describe('the cascades’ shadow node', () => {
     const again = csm.setup(fakeBuilder(camera));
     expect(first).toBeTruthy();
     expect(again).toBe(first);
+  });
+
+  it('reads the world normal ahead of its branches: three assigns normalWorld where a shader first reads it, and read first inside the cascades’ branch (their normal bias) it was never assigned for a point past the shadow’s far, whose sky light then read nothing (the line across the ground 30 m out on every surface, 2026-12-06)', async () => {
+    const sun = await createSun(hoth.sunny, { tier: 'mid' });
+    const camera = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 1000);
+    camera.updateMatrixWorld();
+    const made = sun.light.shadow.shadowNode.setup(fakeBuilder(camera));
+    const reads = (node) => {
+      let found = false;
+      node.traverse((n) => {
+        if (n === normalWorld) found = true;
+      });
+      return found;
+    };
+    // (an operator builds its first operand first: the read, then the branches)
+    const sum = made.isVarNode ? made.node : made; // (TSL holds an operator's result in a variable)
+    expect(sum.op).toBe('+');
+    expect(reads(sum.aNode)).toBe(true);
+    expect(sum.bNode).toBeTruthy(); // (the shadow, its branches in it)
   });
 });
 

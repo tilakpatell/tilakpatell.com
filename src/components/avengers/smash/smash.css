@@ -7,7 +7,7 @@
 .sr-distance-n small { margin-left: 0.2rem; font-size: 0.85rem; font-weight: 700; opacity: 0.7; }
 .sr-track { position: relative; width: 170px; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.18); }
 .sr-track > span { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #3a9a3a, #8aff6a); }
-.sr-stone { position: absolute; top: 50%; right: -7px; width: 12px; height: 12px; border-radius: 999px; translate: 0 -50%; background: radial-gradient(circle at 35% 35%, #c8ffd8, #2adf6a 55%, #0a6a2a); box-shadow: 0 0 8px rgba(42, 223, 106, 0.8); }
+.sr-stone { position: absolute; top: 50%; right: -7px; width: 12px; height: 12px; border-radius: 999px; /* a stone, round by nature */ translate: 0 -50%; background: radial-gradient(circle at 35% 35%, #c8ffd8, #2adf6a 55%, #0a6a2a); box-shadow: 0 0 8px rgba(42, 223, 106, 0.8); }
 .sr-track[data-done] .sr-stone { animation: sr-glow 0.9s ease-in-out infinite alternate; }
 @keyframes sr-glow { to { box-shadow: 0 0 16px rgba(42, 223, 106, 1); } }
 .sr-section { font-size: 0.7rem; font-weight: 700; font-stretch: 125%; letter-spacing: 0.12em; text-transform: uppercase; color: #b8ff9a; }
@@ -17,7 +17,7 @@
 .sr-hearts span { width: 15px; height: 15px; background: rgba(255, 255, 255, 0.18); clip-path: polygon(50% 100%, 0 38%, 12% 8%, 34% 0, 50% 16%, 66% 0, 88% 8%, 100% 38%); }
 .sr-hearts span[data-on] { background: #ff6b5e; filter: drop-shadow(0 0 4px rgba(255, 80, 60, 0.6)); }
 .sr-rage { position: absolute; left: 16px; bottom: 14px; display: grid; gap: 5px; }
-.sr-rage-bar { width: 150px; height: 8px; overflow: hidden; border-radius: 4px; background: rgba(125, 255, 106, 0.16); box-shadow: inset 0 0 0 1px rgba(125, 255, 106, 0.3); }
+.sr-rage-bar { width: 150px; height: 8px; overflow: hidden; border-radius: var(--r-btn); background: rgba(125, 255, 106, 0.16); box-shadow: inset 0 0 0 1px rgba(125, 255, 106, 0.3); }
 .sr-rage-bar span { display: block; height: 100%; background: linear-gradient(90deg, #2a8a2a, #7dff6a); transition: width 0.15s linear; }
 .sr-rage-label { font-size: 0.68rem; font-weight: 800; font-stretch: 125%; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.85; }
 .sr-rage[data-full] .sr-rage-bar span { background: linear-gradient(90deg, #7dff6a, #e8ffd8); box-shadow: 0 0 10px #7dff6a; }

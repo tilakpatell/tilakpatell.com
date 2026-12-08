@@ -1,0 +1,19 @@
+{
+  "purrgil": {
+    "first": "01a2521c-f8d8-74ec-b349-3a905f7de7f1",
+    "mesh": "01a2521f-364e-739b-8d39-eb2cb9bae540"
+  },
+  "jelly": {
+    "mesh": "01a2521d-f0ef-73e2-9937-564d35a62436"
+  },
+  "ray": {
+    "mesh": "01a2521d-faaf-74bb-95fc-693c5c0098a8"
+  },
+  "grazer": {
+    "mesh": "01a2521e-057e-743b-9474-80f1ae2a6936",
+    "texture": "01a2521f-f5fd-71fa-b6e8-52db6dd8cd35"
+  },
+  "skitter": {
+    "mesh": "01a2521e-0f32-766c-99df-8c0ade5c4a51"
+  }
+}

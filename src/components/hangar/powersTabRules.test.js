@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { choicesOf, lengthsOf } from './powersTabRules';
+import { beatOf, choicesOf, lengthsOf } from './powersTabRules';
 
 describe('the Hangar’s powers', () => {
   it('offer each slot the ship’s own first, then the other crews’, each locked till the node that lends it', () => {
@@ -18,5 +18,18 @@ describe('the Hangar’s powers', () => {
     expect(lengthsOf('focus', {})).toEqual({ dur: 5, cool: 22 });
     expect(lengthsOf('focus', { powerDur: 1.2, powerCool: 0.85 })).toEqual({ dur: 6, cool: 18.7 });
     expect(lengthsOf('salvo', { powerDur: 1.2 }).cool).toBe(null);
+  });
+});
+
+describe('a power’s beat', () => {
+  it('shares its cycle between on and cooling, the skills on both', () => {
+    expect(beatOf('focus', {})).toEqual({ dur: 5, cool: 22, on: 0.19 });
+    expect(beatOf('focus', { powerDur: 1.2, powerCool: 0.85 }).on).toBeCloseTo(6 / 24.7, 2);
+  });
+  it('gives a short power a sliver still to be seen', () => {
+    expect(beatOf('portal', {}).on).toBe(0.04);
+  });
+  it('gives the big one no cooling, only its time on', () => {
+    expect(beatOf('salvo', {})).toEqual({ dur: 3.4, cool: null, on: 1 });
   });
 });

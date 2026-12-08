@@ -73,7 +73,7 @@
   height: auto;
   padding: 0.55rem 1.1rem;
   border: 1px solid var(--accent, #ffd36a);
-  border-radius: 999px;
+  border-radius: var(--r-btn);
   background: rgba(6, 8, 14, 0.82);
   color: var(--accent, #ffd36a);
   font: 650 0.9rem/1.25 var(--font-sans);
@@ -100,7 +100,7 @@
   min-height: 44px;
   padding: 0.4rem 0.9rem;
   border: 1px solid #7fd0ff;
-  border-radius: 999px;
+  border-radius: var(--r-btn);
   background: rgba(6, 8, 14, 0.78);
   color: #d6f0ff;
   font: 600 0.78rem/1.2 var(--font-sans);

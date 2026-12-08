@@ -24,7 +24,7 @@
 
 /* the five fires: each a flame that shrinks as you stamp it out */
 .wt-flames { display: flex; gap: 0.6rem; justify-content: center; }
-.wt-flame { width: 1.1rem; height: 1.6rem; border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%; background: radial-gradient(ellipse at 50% 80%, #fff2b0 0%, #ffb030 35%, #e84a10 70%, transparent 72%); transform-origin: bottom; transition: transform 0.15s, opacity 0.15s; }
+.wt-flame { width: 1.1rem; height: 1.6rem; border-radius: 50% 50% 45% 45% / 65% 65% 35% 35%; /* a drawn flame */ background: radial-gradient(ellipse at 50% 80%, #fff2b0 0%, #ffb030 35%, #e84a10 70%, transparent 72%); transform-origin: bottom; transition: transform 0.15s, opacity 0.15s; }
 .wt-flame[data-out] { opacity: 0.18; filter: grayscale(1); }
 
 /* where the Nazgûl are, round you: the brand points up */
@@ -54,7 +54,7 @@
 /* on the side: the stone's face, to scrape the lichen off */
 .wt-mark { left: 50%; transform: translateX(-50%); width: min(24rem, calc(100% - 1.4rem)); justify-items: center; text-align: center; }
 .wt-mark .shire-meter { width: 100%; box-sizing: border-box; }
-.wt-stone { display: block; width: min(20rem, 100%); height: auto; aspect-ratio: 300 / 180; border-radius: 6px 10px 8px 12px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4), 0 6px 18px rgba(0, 0, 0, 0.4); cursor: grab; touch-action: none; }
+.wt-stone { display: block; width: min(20rem, 100%); height: auto; aspect-ratio: 300 / 180; border-radius: 6px 10px 8px 12px; /* a rough stone face */ box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4), 0 6px 18px rgba(0, 0, 0, 0.4); cursor: grab; touch-action: none; }
 .wt-stone:active { cursor: grabbing; }
 .wt-mark .town-choices { width: 100%; text-align: left; }
 .wt-stage[data-mode='mark'] .shire-canvas { cursor: default; touch-action: none; }

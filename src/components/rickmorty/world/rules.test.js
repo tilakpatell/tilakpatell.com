@@ -54,6 +54,7 @@ import {
   camBlocked,
   canLand,
   collidersIn,
+  hardIn,
   solidIn,
   supportAt,
   CLIMB,
@@ -1100,6 +1101,37 @@ describe('C-137: walking about as Morty', () => {
       expect(Math.hypot(out.x - l.arrive.x, out.z - l.arrive.z), l.id).toBeLessThan(1e-9);
     }
     expect(stepMorty(newMorty(near), { x: 0, z: 0 }, DT, 'street', { cruiser: null }).x).toBeCloseTo(near.x, 6);
+  });
+
+  it('walks into whoever’s walking about, not through them, and is let away from them', () => {
+    const at = { x: 0, z: START.z };
+    const by = { id: 'walker', x: 0, z: START.z - 1.5, r: 0.3 };
+    const m = walk(newMorty(at), { x: 0, z: -1 }, 2, 'street', { people: [by] });
+    expect(Math.hypot(m.x - by.x, m.z - by.z)).toBeGreaterThanOrEqual(MORTY.radius + by.r - 1e-6);
+    // (and slides round them: on the far side of them, or beside them, never inside)
+    const round = walk(newMorty(at), { x: 0.2, z: -1 }, 2, 'street', { people: [by] });
+    expect(Math.hypot(round.x - by.x, round.z - by.z)).toBeGreaterThanOrEqual(MORTY.radius + by.r - 1e-6);
+    // someone who walked into him: he isn't stuck in them, he walks off
+    const off = walk(newMorty(at), { x: 0, z: 1 }, 0.5, 'street', { people: [{ x: 0, z: START.z - 0.3, r: 0.3 }] });
+    expect(off.z).toBeGreaterThan(at.z + 0.5);
+    // the same step as without them, where nobody's near
+    expect(stepMorty(newMorty(at), { x: 1, z: 0 }, DT, 'street', { people: [{ x: 40, z: 40, r: 0.3 }] })).toEqual(stepMorty(newMorty(at), { x: 1, z: 0 }, DT, 'street'));
+    // and over their heads, up on something, they're not in his way
+    const up = stepMorty({ ...newMorty(at), y: 2, vy: 0 }, { x: 0, z: -1 }, DT, 'street', { people: [{ x: 0, z: START.z - 0.05, r: 0.3 }] });
+    expect(up.z).toBeLessThan(at.z);
+  });
+
+  it('keeps the walkers out of what he walks into, but those with a brain, who count themselves', () => {
+    for (const area of Object.keys(AREAS)) {
+      const hard = hardIn(area);
+      expect(hard.walls, area).toBe(WALLS[area]);
+      const ids = new Set(hard.colliders.map((c) => c.id));
+      for (const c of collidersIn(area)) expect(ids.has(c.id), `${area} ${c.id}`).toBe(!c.npc);
+    }
+    // (who stands without one is in the walkers' way: the street's people at their posts, a destination's crowd)
+    const npcs = Object.keys(AREAS).flatMap((area) => collidersIn(area).filter((c) => c.npc));
+    expect(npcs.length).toBeGreaterThan(0);
+    for (const c of npcs) expect(c, c.id).toMatchObject({ kind: 'circle', r: 0.3 });
   });
 
   it('can be walked: from the start to every door in the street, and straight from the road to each', () => {

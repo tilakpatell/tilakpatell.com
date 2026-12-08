@@ -188,7 +188,8 @@ void main() {
     vec4 h = uHits[i];
     if (h.w <= 0.0 || h.w >= 1.0) continue;
     float d = distance(vLocal, h.xyz);
-    float ring = exp(-pow((d - h.w * 0.9) * 9.0, 2.0)) * (1.0 - h.w);
+    float rd = (d - h.w * 0.9) * 9.0; // (squared by a product: GLSL's pow of a negative is undefined)
+    float ring = exp(-rd * rd) * (1.0 - h.w);
     float spot = exp(-d * d * 60.0) * (1.0 - h.w) * 1.5;
     glow += (ring + spot) * 1.4;
   }

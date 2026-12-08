@@ -22,12 +22,17 @@ import { VISITED_KEY, addVisited } from './lib/visited';
 import { isPaletteKey } from './lib/palette';
 import { guideKeyFor } from './components/guide/routes';
 import { jumpFrom, jumpStyle, warmJump } from './components/jumps/styles';
+import JumpCaption from './components/jumps/JumpCaption';
+// (the colour a page left in, held over the next till its world has drawn: small, and with the shell from the start)
+import WayCover from './components/jumps/WayCover.jsx'; // wayCover.js sits beside it
+// (the way between the two views, the pages and the map: lib/viewWay.js)
+import ViewWay from './components/ViewWay';
 import Ambience from './components/ambience/Ambience';
 import { categoryAt, isFeedMove } from './components/feed/feed';
 import SettingsHost from './components/settings/SettingsHost';
 // a phone gets the classic site, and a card for the universe (lib/handheld)
 import Handheld from './components/handheld/Handheld';
-import { bigScreenOnly } from './components/handheld/rules';
+import { bigScreenOnly, worldPage } from './components/handheld/rules';
 import { handheld } from './lib/handheld';
 
 // Feed.jsx, named in full: feed.js sits beside it, and a case-blind disk
@@ -106,7 +111,8 @@ function ScrollToTop() {
   // the top of the feed (the page it started on) and stopped the page's music.
   const now = useRef({ top, feed, hq, away });
   now.current = { top, feed, hq, away };
-  useEffect(() => {
+  // (before the new page is painted: after it, its first frame showed at the old page's scroll)
+  useLayoutEffect(() => {
     if (now.current.top) window.scrollTo(0, 0);
   }, [pathname]);
   // a page's music and lines stop when you leave it
@@ -137,13 +143,16 @@ function ScrollToTop() {
 // A page that changes under the jump says what to do once it's dark (the
 // event's onPeak): it's called at the jump's flash, or at its end, or when
 // another jump takes its place, whichever is first, and the event is marked
-// `taken` so the page knows it will be.
+// `taken` so the page knows it will be. A jump across a flight map names
+// where it's going and how long it's held for its length (`to`, `seconds`):
+// a caption says so over its tunnel (jumps/JumpCaption.jsx).
 function Lightspeed() {
   const { unlock } = useAchievements();
   const [on, setOn] = useState(0);
   const [style, setStyle] = useState('hyper');
   const [from, setFrom] = useState(0); // (ms along its timeline a jump starts at: jumps/styles.js's jumpFrom)
   const [quiet, setQuiet] = useState(false); // (without its own sound: the page plays the moment's)
+  const [caption, setCaption] = useState(null); // ({ to, seconds }: where a flight map's jump is going)
   const seq = useRef([]);
   const waiting = useRef(null); // the page's onPeak, till it's called
   const peak = useCallback(() => {
@@ -163,6 +172,7 @@ function Lightspeed() {
       setStyle(reduced ? 'hyper' : jumpStyle(e?.detail?.style));
       setFrom(reduced ? 0 : jumpFrom(e?.detail?.from));
       setQuiet(Boolean(e?.detail?.quiet));
+      setCaption(!reduced && e?.detail?.to ? { to: e.detail.to, seconds: e.detail.seconds ?? 0 } : null);
       setOn(Date.now());
     };
     const onKey = (e) => {
@@ -182,21 +192,21 @@ function Lightspeed() {
       window.removeEventListener('tp:hyperspace', jump);
     };
   }, [unlock, peak]);
+  const end = useCallback(() => {
+    peak();
+    setOn(0);
+  }, [peak]);
   if (!on) return null;
   const Jump = warmJump(style) ?? JUMPS[style] ?? Hyperspace; // (a crew's overlay fetched ahead draws without suspending)
+  // (a jump whose file won't come, or that fails as it draws, just ends: the page waiting on its
+  // peak, the universe's way out under its dark, goes on, and the site isn't blanked)
   return (
-    <Suspense fallback={null}>
-      <Jump
-        key={on}
-        sound={!quiet}
-        from={from}
-        onPeak={peak}
-        onDone={() => {
-          peak();
-          setOn(0);
-        }}
-      />
-    </Suspense>
+    <ErrorBoundary key={on} fallback={<Shut onClose={end} />}>
+      <Suspense fallback={null}>
+        <Jump sound={!quiet} from={from} onPeak={peak} onDone={end} />
+      </Suspense>
+      {caption && <JumpCaption to={caption.to} seconds={caption.seconds} from={from} />}
+    </ErrorBoundary>
   );
 }
 
@@ -271,12 +281,17 @@ const fetchPages = () => {
   ahead(import('./pages/Resume'));
   ahead(import('./pages/Contact'));
   ahead(import('./pages/Travel'));
+  ahead(import('./pages/ProjectDetail')); // (a project's own page: a card's click opened onto a blank while it came)
   ahead(import('./components/Hyperspace'));
   // so the first ⌘K opens at once, instead of showing nothing while it loads
   ahead(import('./components/CommandPalette'));
 };
 // (at the front door, after this long if nothing's asked for them sooner)
 const PAGES_LATER_MS = 20000;
+
+// a view's code, fetched as the veil between the two views comes (ViewWay.jsx),
+// so the router has less to wait for once it's told: the map's page, or the feed
+const warmView = (view) => ahead(view === 'universe' ? import('./pages/Front') : import('./components/feed/Feed.jsx'));
 
 // A foldable can cross the phone threshold while the site is open.
 function watchScreen(changed) {
@@ -296,6 +311,19 @@ function Shell() {
   // (the pages that are pages wear html[data-pages], from before the first
   // paint: index.html marks the address it opened at, this keeps it true)
   useLayoutEffect(() => markPages(pathname), [pathname]);
+  // (a world on a bigger screen is the game alone: html[data-world] puts the
+  // site's bar away and gives its room to the world, the view switch left on
+  // the HUD's glass in the corner, Nav.jsx; a phone keeps the bar, over the
+  // card that says the world needs a bigger screen)
+  const world = !phone && worldPage(pathname);
+  useLayoutEffect(() => {
+    const html = document.documentElement;
+    if (!world) return undefined;
+    html.dataset.world = '';
+    return () => {
+      delete html.dataset.world;
+    };
+  }, [world]);
 
   useEffect(() => {
     const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 1500));
@@ -340,7 +368,7 @@ function Shell() {
       <div className="backdrop" aria-hidden="true" />
       <Ambience />
       <ScrollToTop />
-      <Nav />
+      <Nav world={world} />
       <main id="main" tabIndex={-1} className="relative z-10 outline-none">
         {/* (every feed page shares a page key, so it's the path that lets the nav's links clear an error) */}
         <ErrorBoundary resetKey={pathname}>
@@ -403,6 +431,8 @@ function Shell() {
       <Guide />
       <TourHost />
       <Lightspeed />
+      <WayCover />
+      <ViewWay warm={warmView} />
       <PaletteHost />
       <SettingsHost />
       {!phone && <Suspense fallback={null}><Launch /></Suspense>}

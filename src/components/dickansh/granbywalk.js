@@ -17,14 +17,16 @@
 //   stop(), look(dx, dy), stick(x, y), jump(down), first() → bool,
 //   update(dt, t), state() → { x, z, y, face, moving, speed, place, inside },
 //   who() → { party, index, id, look } | null, swap() → Promise, rewear() →
-//   Promise, others(list), dispose }
+//   Promise, dress(look | null) → Promise | null, others(list), dispose }
+// dress(look): you're drawn as one of the site's own people in `look`
+// ({ shirt, legs }) until dress(null) (the Tiffin Room's whites on the job).
 // `scene` is the party's (its metres are the plan's); `walk` is partyWalk's.
 // others(list): the room's rows ({ id, name, x, z, y, face, moving, speed,
 // who, look }), face nought along +x as the site's rooms say it.
 
 import { typing } from '../games/pad';
 import { CAM, FOOT, METRE, chaseView, createJump, easeView } from '../universe/shared/foot';
-import { WHO_KEY, createCrew, nextWho } from './crew';
+import { WHO_KEY, YOU, createCrew, nextWho } from './crew';
 import { local } from '../../lib/hooks';
 import { createPeople, nameTag } from './people';
 import { blocked, groundAt } from './granbyplan';
@@ -90,9 +92,14 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
   // (the plain people are whoever has no figure of the universe's yet)
   const plainly = () => people.set(rows.filter((row) => !others.get(row.id)?.s));
 
+  // (a look worn over who you are, while it's asked for: the Tiffin Room's
+  // whites on the job; null: yourself, as you chose)
+  let dressed = null;
   const wear = async () => {
     const n = (asked += 1);
-    const next = await crew.mine().catch(() => null);
+    const own = await crew.mine().catch(() => null);
+    // (dressed: one of the site's own people, in your own body if you walk as yourself)
+    const next = own && dressed ? { ...own, id: YOU.id, look: { body: own.id === YOU.id ? (own.look?.body ?? 'man') : 'man', ...dressed } } : own;
     if (!next || gone || n !== asked) return;
     const made = await crew.make(next.id, next.look).catch(() => null);
     if (!made || gone || n !== asked) return made?.fig.dispose?.();
@@ -203,6 +210,12 @@ export function createGranbyWalk({ scene, camera, walk, reduced = false }) {
       await wear();
     },
     rewear: () => wear(),
+    // wear `look` ({ shirt, legs } by ./crew.js's ids) over who you are, or, null, be yourself again
+    dress(look) {
+      if (JSON.stringify(look ?? null) === JSON.stringify(dressed)) return null;
+      dressed = look ?? null;
+      return wear();
+    },
     others(list) {
       const seen = new Set();
       rows = [];

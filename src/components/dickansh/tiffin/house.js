@@ -1,4 +1,4 @@
-// The Tiffin House (its name on the board ../names.js's `house` and
+// The Tiffin Room (its name on the board ../names.js's `house` and
 // `houseTe`, read as it's painted), built: its front on the
 // court under the lit board (Telugu over English, a row of bulbs round it),
 // the glass doors open, a toran over them, banana plants either side, the
@@ -7,7 +7,9 @@
 // them, the granite-topped tables and their chairs, the cash counter with
 // its till and the Lakshmi picture, the menu boards, the wash basin, the
 // tube lights, the fans), and through the swing door the kitchen (white
-// tiles, granite worktops along the back wall under the hood, the burners,
+// tiles, steel worktops along the back wall under the hood and a painted
+// backsplash over them (./splash.js), the burners, the rail of ladles, the
+// spice shelf and the rest of a working kitchen (./kitchen.js),
 // the plating table, the coffee counter, the sink, the shelves). All from
 // ./plan.js's numbers, on the party's kit (../herokit.js) in its scanned
 // surfaces where they're in (`public/dickansh/tex/`, ../materials.js's way),
@@ -31,6 +33,8 @@ import { banana, garland, kolamMaterial, lamp, toran } from '../housekit';
 import { nameOf, upper } from '../names';
 import { paintSign } from '../signs';
 import { CEILING, FLOOR, SEATS, STATIONS, TIFFIN, WALL } from './plan';
+import { dressKitchen } from './kitchen';
+import { paintOver, splashGeo, splashMaterial } from './splash';
 
 const TEX = '/dickansh/tex';
 const [X0, X1, Z0, Z1] = TIFFIN.box;
@@ -97,6 +101,12 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   const kitchenFloor = k.mat('tf-kfloor', { color: 0x9c8a7a, roughness: 0.6, emissive: 0x080706 });
   const granite = k.mat('tf-granite', { color: 0x2a2a2c, roughness: 0.25, metalness: 0.05 });
   const steel = k.mat('tf-steel', { color: 0xd8dade, roughness: 0.28, metalness: 1 });
+  // (the kitchen's worktops: brushed steel, kept bright under the work, as the HUD's counter is)
+  const counter = k.mat('tf-counter', { color: 0xd4d8de, roughness: 0.4, metalness: 0.45, emissive: 0x24262a });
+  // (the kitchen's walls over the tiles, a warm butter yellow; its tiles and floor painted, ./splash.js)
+  const kpaint = k.mat('tf-kpaint', { color: 0xf8dc8c, roughness: 0.9, emissive: 0x3a2c10 });
+  const painted = { tiles: paintOver(kitchenTile, 'tiles'), floor: paintOver(kitchenFloor, 'floor') };
+  for (const tex of Object.values(painted)) if (tex) keep(tex);
   const wood = k.mat('tf-wood', { color: 0x7a4a26, roughness: 0.55 });
   const frame = k.mat('tf-frame', { color: 0x3b2a1e, roughness: 0.5 });
   const glass = k.mat('tf-glass', new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transmission: 0, transparent: true, opacity: 0.18, depthWrite: false }));
@@ -111,11 +121,12 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     scanInto(outside, 'plaster', { small, renderer }),
     scanInto(mint, 'plaster', { small, renderer, normal: !low }),
     scanInto(hallTile, 'walltile', { small, renderer }),
-    scanInto(kitchenTile, 'walltile', { small, renderer }),
+    painted.tiles ? null : scanInto(kitchenTile, 'walltile', { small, renderer }),
     scanInto(hallFloor, 'hallfloor', { small, renderer }),
-    scanInto(kitchenFloor, 'hallfloor', { small, renderer, normal: !low }),
+    painted.floor ? null : scanInto(kitchenFloor, 'hallfloor', { small, renderer, normal: !low }),
     scanInto(granite, 'granite', { small, renderer }),
     scanInto(steel, 'steel', { small, renderer, arm: !low }),
+    scanInto(counter, 'steel', { small, renderer }),
     scanInto(wood, 'wood', { small, renderer }),
   ]);
 
@@ -127,7 +138,7 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   // ---- the ground: the forecourt's paving, the plinth, the floors, the ceiling ----
   const [lx0] = TIFFIN.lot;
   boxAt(paving, [lx0, X0, Z0 - 1, Z1 + 1], 0, 0.04, 0.6);
-  boxAt(outside, [X0 - 0.35, X1 + 0.1, Z0 - 0.1, Z1 + 0.1], 0, F, 1);
+  boxAt(outside, [X0 - 0.35, X1 + 0.1, Z0 - 0.1, Z1 + 0.1], 0, F - 0.01, 1); // (its top a hair under the floors', so they don't fight)
   boxAt(hallFloor, [X0 + t, MID - t, Z0 + t, Z1 - t], F - 0.02, F, 0.6);
   boxAt(kitchenFloor, [MID + t, X1 - t, Z0 + t, Z1 - t], F - 0.02, F, 0.6);
   boxAt(ceiling, [X0 + t, X1 - t, Z0 + t, Z1 - t], C, C + 0.05, 2);
@@ -146,7 +157,7 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     const dado = inside === 'kitchen' ? KTILE : DADO;
     const tiles = inside === 'kitchen' ? kitchenTile : hallTile;
     if (lo < F + dado) boxAt(tiles, [face - 0.01, face + 0.01, z0, z1], lo, Math.min(hi, F + dado), 0.6);
-    if (hi > F + dado) boxAt(inside === 'kitchen' ? ceiling : mint, [face - 0.01, face + 0.01, z0, z1], Math.max(lo, F + dado), hi, 1.5);
+    if (hi > F + dado) boxAt(inside === 'kitchen' ? kpaint : mint, [face - 0.01, face + 0.01, z0, z1], Math.max(lo, F + dado), hi, 1.5);
   };
   const wallX = (z, x0, x1, y0 = 0, y1 = TOP, inside = null, out = -1) => {
     boxAt(outside, [x0, x1, z - t, z + t], y0, y1, 1.5);
@@ -158,7 +169,7 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     const dado = inside === 'kitchen' ? KTILE : DADO;
     const tiles = inside === 'kitchen' ? kitchenTile : hallTile;
     if (lo < F + dado) boxAt(tiles, [x0, x1, face - 0.01, face + 0.01], lo, Math.min(hi, F + dado), 0.6);
-    if (hi > F + dado) boxAt(inside === 'kitchen' ? ceiling : mint, [x0, x1, face - 0.01, face + 0.01], Math.max(lo, F + dado), hi, 1.5);
+    if (hi > F + dado) boxAt(inside === 'kitchen' ? kpaint : mint, [x0, x1, face - 0.01, face + 0.01], Math.max(lo, F + dado), hi, 1.5);
   };
   // the front: either side of the doors, with the two windows in it (sill to head)
   const [w0, w1] = TIFFIN.windows;
@@ -250,8 +261,8 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     bg: '#8e0f1c',
     edge: '#f2c562',
     lines: [
-      { te: `${nameOf('houseTe')} టిఫిన్ హౌస్`, en: upper('house'), y: 116, size: 128, color: '#ffe680', stroke: '#3a0408' },
-      { text: `${upper('house')} TIFFIN HOUSE  ·  TIFFINS · MEALS · COFFEE`, family: 'Cinzel, Georgia, serif', y: 246, size: 80, color: '#fff3d6', stroke: '#3a0408' },
+      { te: `${nameOf('houseTe')} టిఫిన్ రూమ్`, en: `${upper('house')} TIFFIN ROOM`, y: 116, size: 128, color: '#ffe680', stroke: '#3a0408' },
+      { text: `${upper('house')} TIFFIN ROOM  ·  TIFFINS · MEALS · COFFEE`, family: 'Cinzel, Georgia, serif', y: 246, size: 80, color: '#fff3d6', stroke: '#3a0408' },
     ],
   })
     .then((tex) => {
@@ -470,13 +481,23 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
   }
 
   // ---- the kitchen ----
-  // the back wall's worktop: tiled under, granite over, the burners in it; the hood over them
+  // the back wall's worktop: steel over its cupboards (./kitchen.js), the burners in it
   const back = X1 - t;
-  boxAt(kitchenTile, [back - 1.1, back, Z0 + t, 83.0], F, F + 0.88, 0.6);
-  boxAt(granite, [back - 1.12, back, Z0 + t, 83.0], F + 0.88, F + 0.92, 0.6);
-  boxAt(steel, [back - 1.3, back, 72.2, 82.6], F + 2.2, F + 2.25, 1);
-  k.addGeo(new THREE.CylinderGeometry(0.1, 1, 1, 4, 1, true).rotateY(Math.PI / 4).scale(0.7, 0.6, 5.2), steel, { p: [back - 0.6, F + 2.55, 77.4] });
-  boxAt(steel, [back - 0.4, back, 77.0, 77.8], F + 2.85, C, 1);
+  boxAt(counter, [back - 1.12, back, Z0 + t, 83.0], F + 0.88, F + 0.92, 0.6);
+  // the painted backsplash over the worktops (./splash.js): along the back wall, behind the steamer and the coffee
+  const splash = splashMaterial();
+  if (splash) {
+    keep(splash);
+    keep(splash.map);
+    const SH = 0.62;
+    const sy = F + 0.92 + SH / 2;
+    const off = t + 0.025; // (in front of the walls' tile lining, wallZ's and wallX's)
+    k.addGeo(keep(splashGeo(83.0 - Z0 - t, SH)), splash, { p: [X1 - off, sy, (Z0 + t + 83.0) / 2], r: [0, -Math.PI / 2, 0] });
+    const [s0, s1] = STATIONS.steamer.box;
+    k.addGeo(keep(splashGeo(s1 - s0, SH)), splash, { p: [(s0 + s1) / 2, sy, Z0 + off] });
+    const [c0, c1] = STATIONS.coffee.box;
+    k.addGeo(keep(splashGeo(c1 - c0, SH)), splash, { p: [(c0 + c1) / 2, sy, Z1 - off], r: [0, Math.PI, 0] });
+  }
   // the plating table: steel all over, a shelf under it, steel plates stacked, leaves in a pile
   {
     const [x0, x1, z0, z1] = STATIONS.plating.box;
@@ -492,28 +513,28 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     for (let i = 0; i < 8; i++) k.add('cyl', steel, { p: [x1 - 0.25, F + 0.3 + i * 0.012, z0 + 0.3], s: [0.3, 0.01, 0.3] });
     k.add('cyl', k.mat('tf-leaf', { color: 0x2f8a2a, roughness: 0.5 }), { p: [x1 - 0.25, F + 0.33, z1 - 0.4], s: [0.45, 0.06, 0.3] });
   }
-  // the steamer's and the coffee's counters: tiled bodies, granite tops
+  // the steamer's and the coffee's counters: steel tops over their cupboards (./kitchen.js)
   for (const kind of ['steamer', 'coffee']) {
     const [x0, x1, z0, z1] = STATIONS[kind].box;
-    boxAt(kitchenTile, [x0, x1, z0, z1], F, F + 0.88, 0.6);
-    boxAt(granite, [x0 - 0.02, x1 + 0.02, z0 - 0.02, z1 + 0.02], F + 0.88, F + 0.92, 0.6);
+    boxAt(counter, [x0 - 0.02, x1 + 0.02, z0 - 0.02, z1 + 0.02], F + 0.88, F + 0.92, 0.6);
   }
   // the burners: a ring of blue flame under each station on the back worktop and the steamer
   for (const kind of ['tawa', 'stove', 'fryer', 'steamer']) {
     const [x0, x1, z0, z1] = STATIONS[kind].box;
     const cx = (x0 + x1) / 2;
     const cz = (z0 + z1) / 2;
+    // (the ring, its short flames, and the iron stand over them that the pan sits on: all under BURNER, ./closeups.js)
     k.add('cyl', iron, { p: [cx, F + 0.94, cz], s: [0.36, 0.04, 0.36] });
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2;
-      k.add('cone', flame, { p: [cx + Math.cos(a) * 0.09, F + 0.98, cz + Math.sin(a) * 0.09], s: [0.025, 0.05, 0.025] });
+      k.add('cone', flame, { p: [cx + Math.cos(a) * 0.09, F + 0.9725, cz + Math.sin(a) * 0.09], s: [0.02, 0.025, 0.02] });
     }
+    for (let i = 0; i < 4; i++) k.add('box', iron, { p: [cx, F + 0.975, cz], r: [0, (i * Math.PI) / 4, 0], s: [0.4, 0.03, 0.02] });
   }
   // the sink: steel, its tap, the plates in the rack beside it
   {
     const [x0, x1, z0, z1] = TIFFIN.sink;
     boxAt(steel, [x0, x1, z0, z1], F + 0.85, F + 0.9, 0.5);
-    boxAt(kitchenTile, [x0, x1, z0, z1], F, F + 0.85, 0.6);
     k.add('cyl', steel, { p: [x1 - 0.15, F + 1.1, (z0 + z1) / 2], s: [0.03, 0.4, 0.03] });
     for (let i = 0; i < 6; i++) k.add('cyl', steel, { p: [x0 + 0.2, F + 1.05, z0 + 0.25 + i * 0.12], r: [Math.PI / 2, 0, 0], s: [0.26, 0.01, 0.26] });
   }
@@ -527,6 +548,8 @@ export function buildTiffin(scene, { detail = 'high', renderer = null } = {}) {
     boxAt(wood, [back - 0.55, back - 0.05, z - 0.3, z + 0.3], F, F + 0.3, 1);
     for (let j = 0; j < 9; j++) k.add('sphere', i ? tomato : onion, { p: [back - 0.45 + (j % 3) * 0.15, F + 0.33, z - 0.2 + Math.floor(j / 3) * 0.17], s: 0.09 });
   }
+  // the rest of a working kitchen: the cupboards, the hood, the utensil rail, the spice shelf, the masala dabba, the mats… (./kitchen.js)
+  dressKitchen(k, { steel, counter, brass: k.mat('brass', { color: 0xd9a441, metalness: 1, roughness: 0.25 }), F, C, X1, Z0, Z1, MID, t, ktile: KTILE });
   // the ticket rail over the pass (the kitchen's side), the orders' clips
   boxAt(steel, [MID + 0.15, MID + 0.2, TIFFIN.pass[0], TIFFIN.pass[1]], F + 2.0, F + 2.04, 1);
   // the kitchen's tube lights

@@ -757,6 +757,7 @@ attribute float aAlpha;
 uniform float uSize;
 uniform float uRatio;
 uniform float uRows;
+uniform float uGap; // (clip units between where it stands and the name's foot)
 varying vec2 vUv;
 varying float vAlpha;
 void main() {
@@ -768,7 +769,7 @@ void main() {
   }
   vec4 clip = projectionMatrix * modelViewMatrix * vec4(aAt, 1.0);
   float aspect = projectionMatrix[0][0] / projectionMatrix[1][1];
-  clip.xy += vec2(position.x * uSize * uRatio * aspect, position.y * uSize) * clip.w;
+  clip.xy += vec2(position.x * uSize * uRatio * aspect, position.y * uSize + uGap) * clip.w;
   gl_Position = clip;
 }`;
 export const LABEL_FRAG = `

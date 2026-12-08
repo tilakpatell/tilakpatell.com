@@ -34,17 +34,42 @@
 // and waits for the graphics chip (most of a second when it's busy), so a
 // see-saw costs far more than it saves (the world runtime's).
 //
-// createPace({ steps, window, missed, settle, wait, longest, floorRuns, onFloor, climb }) →
-//   { frame(now) → the new scale when it changes, else null, scale, level, stuck, reset(), set(level) }
+// `target` (ms, 0 for none): a frame time to hold, for a scene that can soften
+// and sharpen again without a cost of its own (a world that draws softer
+// through its own passes, runtime/module.js's `sharpness: 'own'`). With it, a
+// run is slow when it has too many late frames, as ever, or when its mean
+// frame time, its `trim` slowest frames left out (a hitch is a hitch, not a
+// pace), is over `over` × the target or the display's own beat, whichever is
+// longer (a 60 Hz screen's 60; a 120 Hz screen's frames at 50 a second count,
+// where the late frames alone let anything over 45 go); a frame is late past
+// 1.25 × the target on a screen of 50 Hz or more. It steps down after
+// `strikes` slow runs in a row, and climbs back only on a run with room in
+// it: on a screen faster than the target, its median frame well inside the
+// target (`room`), so a climb that would only be stepped back down isn't
+// tried; on a screen at the target, where every frame is the beat, after the
+// wait, as before. Only late frames ever count towards `stuck` and the floor:
+// a mean a little over the target is no reason to shed a scene's effects.
+//
+// createPace({ steps, window, missed, settle, wait, longest, floorRuns, onFloor, climb, target, trim, strikes, over, room }) →
+//   { frame(now) → the new scale when it changes, else null, scale, level, stuck, reset(), set(level), tune(opts) }
+// `tune(opts)` sets `target`, `trim`, `strikes`, `over`, `room`, `climb`, `window` and `missed` for the scene
+// that follows (the runtime's, as it starts each world, from the module's `pace`); `tune(null)` puts back the
+// ones it was made with.
 // `set(level)` puts it at a step and holds it there as its ceiling (lib/three/
-// calibrate's answer): it steps down from there if it must, never up past it.
+// calibrate's answer): it steps down from there if it must, never up past it;
+// with a `target` and `climb`, it starts there and may climb past it, a run
+// with room at a time. reset() lets go of the ceiling, as of the rest.
+// With a `target`, a run is clean enough to climb on with as many late frames
+// as its mean leaves out (`trim`).
 // `now` is the frame's timestamp (ms); the scale is one of `steps`, sharpest first.
 
 import { strained } from '../detail';
 
 export const STEPS = [1, 0.85, 0.72, 0.6, 0.5];
 
-export function createPace({ steps = STEPS, window = 20, missed: tooMany = 0.25, settle = 600, wait = 4000, longest = 60000, floorRuns = 5, onFloor = strained, climb = true } = {}) {
+export function createPace({ steps = STEPS, window = 20, missed = 0.25, settle = 600, wait = 4000, longest = 60000, floorRuns = 5, onFloor = strained, climb = true, target = 0, trim = 2, strikes = 1, over = 1.06, room = 0.85 } = {}) {
+  const made = { window, missed, climb, target, trim, strikes, over, room };
+  let tuned = { ...made };
   let stuck = 0; // runs in a row at the last step with frames still late
   let told = false; // onFloor called (once)
   let level = 0;
@@ -52,6 +77,8 @@ export function createPace({ steps = STEPS, window = 20, missed: tooMany = 0.25,
   let last = 0;
   let beat = 1000 / 60; // the display's own, as read from the frames
   const recent = []; // the latest frame times, for reading the beat
+  let times = new Float64Array(tuned.window); // this run's frame times (a target's mean)
+  let strike = 0; // slow runs in a row
   let n = 0; // frames in this run
   let late = 0; // missed among them
   let runStart = 0;
@@ -64,12 +91,14 @@ export function createPace({ steps = STEPS, window = 20, missed: tooMany = 0.25,
   // one went straight to wherever that one had got to, the next step past it)
   const reset = () => {
     level = 0;
+    ceiling = 0;
     last = 0;
     n = 0;
     late = 0;
     runStart = 0;
     clean = 0;
     stuck = 0;
+    strike = 0;
     recent.length = 0;
     changedAt = -Infinity;
     upAt = -Infinity;
@@ -87,9 +116,19 @@ export function createPace({ steps = STEPS, window = 20, missed: tooMany = 0.25,
       return stuck;
     },
     reset,
+    tune(opts) {
+      tuned = { ...made, ...(opts ?? {}) };
+      if (times.length !== tuned.window) times = new Float64Array(tuned.window);
+      n = 0;
+      late = 0;
+      strike = 0;
+    },
     set(l) {
       level = Math.max(0, Math.min(steps.length - 1, l | 0));
-      ceiling = level;
+      // (a pace that climbs to a target finds its own ceiling, a run with room at
+      // a time: the calibrated step is where it starts, not a lid on it; one
+      // slow measure behind a loading screen held the map soft all visit)
+      ceiling = tuned.climb && tuned.target > 0 ? 0 : level;
       clean = 0;
       n = 0;
       late = 0;
@@ -107,8 +146,11 @@ export function createPace({ steps = STEPS, window = 20, missed: tooMany = 0.25,
       }
       recent.push(dt);
       if (recent.length > 60) recent.shift();
+      const { window, missed: tooMany, target } = tuned;
+      times[n] = dt;
       n += 1;
-      if (dt > Math.max(beat * 1.5, (1000 / 60) * 1.25) + 1) late += 1;
+      const lateAt = target > 0 && beat <= 20 ? target * 1.25 : Math.max(beat * 1.5, (1000 / 60) * 1.25);
+      if (dt > lateAt + 1) late += 1;
       if (n < window) return null;
 
       // the end of a run: what the beat is (a quick quarter of the latest
@@ -117,15 +159,33 @@ export function createPace({ steps = STEPS, window = 20, missed: tooMany = 0.25,
       const quick = Math.min(50, Math.max(4, sorted[Math.floor(sorted.length / 4)]));
       beat = quick < beat ? quick : beat + (quick - beat) * 0.05;
       const share = late / n;
+      const lateN = late;
       const took = now - runStart;
+      // (a target's: the run's mean without its slowest frames, and its median)
+      let slowMean = false;
+      let roomy = true;
+      if (target > 0) {
+        const run = times.subarray(0, n).sort();
+        const kept = Math.max(1, n - tuned.trim);
+        let sum = 0;
+        for (let i = 0; i < kept; i++) sum += run[i];
+        const ref = Math.max(target, beat);
+        slowMean = sum / kept > ref * tuned.over;
+        // (a screen faster than the target shows what the frame has left)
+        if (beat < ref * 0.9) roomy = run[n >> 1] <= ref * tuned.room;
+      }
       n = 0;
       late = 0;
       runStart = now;
-      if (share >= tooMany) {
+      if (share >= tooMany || slowMean) {
         clean = 0;
         if (level >= steps.length - 1) {
           // as soft as it goes and still late: say so, once (lib/detail
           // holds a strong graphics card back at high next time)
+          if (share < tooMany) {
+            stuck = 0;
+            return null;
+          }
           stuck += 1;
           if (stuck >= floorRuns && !told) {
             told = true;
@@ -133,7 +193,10 @@ export function createPace({ steps = STEPS, window = 20, missed: tooMany = 0.25,
           }
           return null;
         }
+        strike += 1;
+        if (strike < tuned.strikes) return null;
         if (now - changedAt < settle) return null;
+        strike = 0;
         // straight back down after going up: wait longer next time
         if (now - upAt < 5000) hold = Math.min(longest, hold * 2);
         level += 1;
@@ -141,12 +204,16 @@ export function createPace({ steps = STEPS, window = 20, missed: tooMany = 0.25,
         return steps[level];
       }
       stuck = 0;
-      if (share > 0) {
+      strike = 0;
+      // (a target's run is clean with its `trim` slowest frames late, as its mean
+      // leaves them out: a hitch, a picture going up, isn't the pace; with none
+      // allowed, one hitch every few seconds held a map soft for the whole visit)
+      if (lateN > (target > 0 ? tuned.trim : 0) || !roomy) {
         clean = 0;
         return null;
       }
       clean += took;
-      if (!climb || level <= ceiling || clean < hold) return null;
+      if (!tuned.climb || level <= ceiling || clean < hold) return null;
       level -= 1;
       clean = 0;
       changedAt = upAt = now;

@@ -44,12 +44,13 @@
 // Its looks, made when first wanted (and made ready then, `prepare`): a
 // beacon for each kind (a sprite of a glow painted once, a fixed size on
 // screen, its colour lifted past the bloom's threshold by hot(), blinking)
-// and the cache (a small crate in the palette's grey). Each is hidden at rest.
+// and the cache (a small crate in the palette's grey; from mid up Meshy's
+// canister in its place, when it comes). Each is hidden at rest.
 //
 // deps: values `group` (the map), `hunters`, `traffic` and `npcs` (the
 // named characters; each null with reduced motion), `pieces` (the set
 // pieces: the rift), `universe` (the seed: a pocket's own), `burn(at, size)`
-// (a burst), `reduced` (no blink); and, read when wanted, `side()` (the
+// (a burst), `reduced` (no blink), `tier` (lib/device's, unless given); and, read when wanted, `side()` (the
 // scene's holder-aware side), `emit` (the crew's lines), `deed(what)`,
 // `pay(what, n)`, `note(text)` (the HUD's), `prepare(o)` (the scene's warm),
 // `stowCache(at, key)` → the hold's line for the cache's goods, or null (the
@@ -60,10 +61,12 @@
 // `setCameFrom(o)` (the events', sceneEvents.js's).
 
 import * as THREE from 'three';
+import { device } from '../../../lib/device';
 import { hot } from '../../../lib/three/canvasTexture';
 import { UNIVERSE, wormholeExit } from '../../expanse/shared/gen';
 import { EVENTS } from '../director';
 import { paint, parts } from '../kit';
+import { upgrade } from '../meshyProps';
 import { noseFrame } from '../lanes';
 import { NPCS } from '../npcs/index';
 import { PALETTE } from '../palette';
@@ -123,6 +126,7 @@ export function createSignalsPlay(deps) {
     const crate = parts([[new THREE.BoxGeometry(3, 1.9, 1.9)], [new THREE.BoxGeometry(3.2, 0.28, 2.06), [0, 0.55, 0]], [new THREE.BoxGeometry(3.2, 0.28, 2.06), [0, -0.55, 0]]]);
     cache = new THREE.Mesh(crate, new THREE.MeshStandardMaterial({ color: PALETTE.grey.hex, roughness: 0.7, metalness: 0.3 }));
     cache.name = 'cache';
+    upgrade(cache, 'canister', { tier: deps.tier ?? device().tier, free: true }); // (Meshy's canister in the crate's place, from mid up: ../meshyProps.js)
     return made(cache);
   };
   const show = (o, at) => {

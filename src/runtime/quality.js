@@ -27,7 +27,10 @@
 // createQuality({ tier, detail, pace, floorAfter, dpr, minRatio, sharp }) → { tier,
 //   budget, level, scale, ratio, ratioUnder(cap, { unscaled, screen }), on(fn) → undo,
 //   frame(now) → the new level or null, reset(), hold(ms), retune(level),
-//   setSharpness(k), setLevel(step) }
+//   setSharpness(k), setLevel(step), tune(pace) }
+// (`tune`: the pace's own settings for the world that follows, a module's
+// `pace` (lib/three/pace's tune: a frame time to hold, and climbing back),
+// or null for the ones it was made with)
 // (`setLevel`: a calibrated step of the pace, held as its ceiling:
 // lib/three/calibrate)
 //
@@ -106,6 +109,7 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
   let floored = false;
   let holdFor = 0; // ms of frames to let go by unjudged (hold)
   let heldTill = null; // till when: from the first frame after the hold was asked for
+  let seenAt = 0; // the last frame's time (a hold's end against another's)
   // the GPU clock's controller (lane N2), made for the world that asks for it
   let clock = null;
   let dyn = null;
@@ -185,6 +189,7 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
       return () => listeners.delete(fn);
     },
     frame(now) {
+      seenAt = now;
       if (holdFor) {
         heldTill ??= now + holdFor;
         // (none of it goes to the pace: its first frame after this starts its count)
@@ -247,8 +252,15 @@ export function createQuality({ tier, detail, pace = createPace(), floorAfter = 
       bias();
     },
     hold(ms) {
+      // (a hold asked for while a longer one is going keeps the longer: a
+      // frame under a cover over the page asks for a short one, which never
+      // cuts a new world's warm-up short)
+      if (holdFor && (heldTill === null ? holdFor >= ms : heldTill >= seenAt + ms)) return;
       holdFor = ms;
       heldTill = null;
+    },
+    tune(opts) {
+      pace.tune?.(opts ?? null);
     },
   };
 }

@@ -4,7 +4,7 @@
 
 .cockpit {
   position: fixed;
-  z-index: 95;
+  z-index: calc(var(--z-cover) + 5); /* a cover, over the map's others (the nav map, the holomap) as the jump is */
   inset: 0;
   overflow: hidden;
   background: #000;
@@ -48,7 +48,7 @@
   min-height: 40px;
   padding: 0 14px;
   border: 1px solid rgb(255 255 255 / 0.22);
-  border-radius: 999px;
+  border-radius: var(--r-btn);
   background: rgb(8 9 14 / 0.45);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
@@ -69,7 +69,7 @@
   align-items: center;
   gap: 10px;
   padding: 8px 14px 8px 8px;
-  border-radius: 14px;
+  border-radius: var(--r-panel);
   background: rgb(6 7 12 / 0.62);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
@@ -91,7 +91,7 @@
   min-height: 40px;
   padding: 0 12px 0 8px;
   border: 1px solid rgb(255 255 255 / 0.2);
-  border-radius: 999px;
+  border-radius: var(--r-btn);
   background: rgb(8 9 14 / 0.5);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
@@ -104,7 +104,7 @@
 .cockpit-chip:hover { border-color: rgb(255 255 255 / 0.45); color: #fff; }
 .cockpit-chip[aria-checked='true'] { border-color: #f4f1ea; background: #f4f1ea; color: #0b0c10; }
 .cockpit-chip:disabled { cursor: default; }
-.cockpit-chip kbd { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: rgb(255 255 255 / 0.12); font-family: var(--font-mono); font-size: 0.66rem; }
+.cockpit-chip kbd { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: min(4px, var(--r-chip)); background: rgb(255 255 255 / 0.12); font-family: var(--font-mono); font-size: 0.66rem; }
 .cockpit-chip[aria-checked='true'] kbd { background: rgb(0 0 0 / 0.12); }
 
 .cockpit-go {
@@ -117,7 +117,7 @@
   min-height: 58px;
   padding: 0 26px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--r-btn);
   background: linear-gradient(180deg, #fffaf0, #e9e1d0);
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.4), 0 10px 40px rgb(0 0 0 / 0.45), 0 0 40px rgb(255 236 200 / 0.25);
   color: #0b0c10;
@@ -132,8 +132,8 @@
 /* boarding: dim, and still a press (Cockpit.jsx queues it: the launch goes once you're sat down) */
 .cockpit-go[aria-disabled='true'] { opacity: 0.55; cursor: progress; }
 .cockpit-go[data-queued] { opacity: 0.8; }
-.cockpit-go kbd { padding: 3px 7px; border-radius: 6px; background: rgb(0 0 0 / 0.1); font-family: var(--font-mono); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
-.cockpit-go-ring { position: absolute; inset: -6px; border: 1.5px solid rgb(255 244 222 / 0.55); border-radius: 999px; pointer-events: none; animation: cockpit-ring 2.4s ease-out infinite; }
+.cockpit-go kbd { padding: 3px 7px; border-radius: min(6px, var(--r-chip)); background: rgb(0 0 0 / 0.1); font-family: var(--font-mono); font-size: 0.66rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
+.cockpit-go-ring { position: absolute; inset: -6px; border: 1.5px solid rgb(255 244 222 / 0.55); border-radius: calc(var(--r-btn) + 6px); pointer-events: none; animation: cockpit-ring 2.4s ease-out infinite; }
 .cockpit-go[aria-disabled='true']:not([data-queued]) .cockpit-go-ring { display: none; }
 @keyframes cockpit-ring { 0% { opacity: 0.9; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(1.18, 1.5); } }
 

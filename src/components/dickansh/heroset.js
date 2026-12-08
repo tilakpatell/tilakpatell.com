@@ -279,6 +279,10 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   );
   const wallMat = kit.keep(new THREE.MeshBasicMaterial({ map: wallTex, toneMapped: false }));
   wallMat.color.setScalar(1.5);
+  // (while the page's player is laid on it, the wall is a hole in the picture instead: it writes
+  // nothing but a see-through black, so the player under the canvas shows there, behind
+  // whoever stands in front of it, as the hall's screen does, ./talkies.js)
+  const holeMat = kit.keep(new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, blending: THREE.NoBlending, toneMapped: false, fog: false }));
   const wall = new THREE.Mesh(kit.keep(new THREE.PlaneGeometry(WALL.w, WALL.h)), wallMat);
   wall.position.set(WALL.x, WALL.y, WALL.z);
   wall.rotation.y = Math.PI / 2;
@@ -711,7 +715,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   return {
     scene,
     setCalm: (on) => (calm = Boolean(on) || reduced),
-    screen: { mesh: wall, w: WALL.w, h: WALL.h },
+    screen: { mesh: wall, w: WALL.w, h: WALL.h, shown: wallMat, hole: holeMat },
     spots: {
       ...mansion.spots,
       party: { target: new THREE.Vector3(...PARTY_VIEW.target), dist: PARTY_VIEW.dist, yaw: 0, pitch: PARTY_VIEW.pitch },

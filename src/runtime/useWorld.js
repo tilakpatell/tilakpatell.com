@@ -88,6 +88,19 @@ export function sameProps(a, b) {
 }
 export const adoptable = (current, module, rebuild) => Boolean(current && current.module === module && (!madeFor.has(current.world) || madeFor.get(current.world) === rebuild));
 
+// A page's status before it has heard the runtime: the runtime's own while the
+// world up, or being made, is this page's, or none is. Another world's read as
+// this one's, a page's first frames went wrong: the world going as this page
+// came was 'on', so its loading veil waited a frame and its HUD showed over
+// nothing; an earlier world's failure showed this one's fallback first
+// (GalaxyView reads the runtime as it is for that). 'loading' instead, which
+// is what this page's mount will say
+export function firstStatus(rt, module) {
+  const up = rt.current?.module ?? rt.loading ?? null;
+  if (up) return up === module ? rt.status : 'loading';
+  return rt.status === 'failed' && rt.failure?.world !== module?.id ? 'loading' : rt.status;
+}
+
 // How far a module's prepare has got (the runtime's 'prepare' events), for a
 // page's loading screen: { value 0…1, step }. A page landing on another
 // world (a dive) listens for that world's.
@@ -111,7 +124,7 @@ export function useWorld(module, { props, enabled = true, onEvent = null, attemp
   const host = useRef(null);
   const world = useRef(null);
   const three = use3D();
-  const [status, setStatus] = useState(() => (typeof window === 'undefined' ? 'idle' : runtime().status));
+  const [status, setStatus] = useState(() => (typeof window === 'undefined' ? 'idle' : firstStatus(runtime(), module)));
   const progress = usePrepareProgress(module);
   const propsRef = useRef(props);
   propsRef.current = props;

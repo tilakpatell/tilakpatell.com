@@ -208,8 +208,9 @@ function lushLook(v, rnd, base, cloud, atmo, ch) {
     // (a settled world's towns lit on its night side: the galaxy's lush shader's LIGHTS)
     flags: [...(islands ? ['ISLANDS'] : rain ? ['RIVERS'] : []), ...(v.settled ? ['LIGHTS'] : [])],
     pal: {
-      deep: scale(water, 0.55),
-      shallow: turn(water, -6, 0, 0.08),
+      // (a world's own sea, lib/space/variety.js's `sea`: its deep and shallows, its kind's)
+      deep: v.sea?.deep ?? scale(water, 0.55),
+      shallow: v.sea?.shallow ?? turn(water, -6, 0, 0.08),
       forest: ocean ? P.rock : P.low,
       grass: P.high,
       rock: P.rock,
@@ -222,7 +223,8 @@ function lushLook(v, rnd, base, cloud, atmo, ch) {
       forest: v.flora ? Math.min(1.3, v.flora.density) : 0.2,
       mountains: Math.min(1, ch.peaks / 900),
       // (caps by how cold the world runs: none on most, broad on a few)
-      caps: rnd() < 0.35 ? between(rnd, 0.08, 0.28) : between(rnd, 0, 0.05),
+      // (a cold sea's caps at least its own: no draw, so the rest stand as they were)
+      caps: Math.max(rnd() < 0.35 ? between(rnd, 0.08, 0.28) : between(rnd, 0, 0.05), v.sea?.caps ?? 0),
       islands: islands ? between(rnd, 0.2, 0.5) : 0,
       swamp: 0,
       rivers: rain && !islands ? between(rnd, 0.3, 1) : 0,

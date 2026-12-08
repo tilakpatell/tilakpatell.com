@@ -21,9 +21,9 @@
 .doom-meter-reach span { background: linear-gradient(90deg, #6a8aa8, #e8f0ff); }
 
 /* your place in the column: the band you should be in, and you */
-.doom-line { flex: 1; min-width: 6rem; position: relative; height: 0.6rem; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.doom-line { flex: 1; min-width: 6rem; position: relative; height: 0.6rem; border-radius: var(--r-btn); background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 .doom-line-ok { position: absolute; top: 0; bottom: 0; background: rgba(255, 210, 140, 0.25); }
-.doom-line-you { position: absolute; top: -0.1rem; bottom: -0.1rem; width: 0.5rem; margin-left: -0.25rem; border-radius: 999px; background: #ffd890; box-shadow: 0 0 8px #ff9a40; }
+.doom-line-you { position: absolute; top: -0.1rem; bottom: -0.1rem; width: 0.5rem; margin-left: -0.25rem; border-radius: var(--r-btn); background: #ffd890; box-shadow: 0 0 8px #ff9a40; }
 
 .doom-end { left: 50%; transform: translateX(-50%); width: min(30rem, calc(100% - 1.4rem)); text-align: center; justify-items: center; }
 

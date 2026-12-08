@@ -25,8 +25,18 @@ export function exposureAt(t) {
   return s * 0.016;
 }
 
-// How dark the view is: the page darkens, the tunnel is fully dark, then it clears.
-export const darkAt = (t) => (t < T.drift ? ease(t / T.drift) * 0.92 : t < T.tunnel ? 1 : 1 - ease(clamp((t - T.tunnel) / (T.end - T.tunnel))));
+// How dark the view is: the page darkens, the tunnel is fully dark, then it
+// clears. The last of the dark comes on over the acceleration: from 0.92 to 1
+// at the drift's end in a frame, the page under it went out in a step. The 2D
+// jump (../Hyperspace.jsx) darkens by it too.
+export const darkAt = (t) =>
+  t < T.drift ? ease(t / T.drift) * 0.92 : t < T.jump ? 0.92 + 0.08 * ease((t - T.drift) / (T.jump - T.drift)) : t < T.tunnel ? 1 : 1 - ease(clamp((t - T.tunnel) / (T.end - T.tunnel)));
+
+// Whether the page is under the jump's dark: from the drift's end (92 %
+// dark, then all of it) till the tunnel opens. What a world draws then is
+// hardly seen, so its frames say nothing of how it runs: the overlay says so
+// (lib/screenCover.js) and the world runtime's quality lets them go by.
+export const coveredAt = (t) => t >= T.drift && t < T.tunnel;
 
 // The white flash on entry: up fast, then away by the end of the flash.
 export function flashAt(t) {
@@ -118,3 +128,43 @@ export const clampStart = (start, lastNow, now, most = 50) => (now - lastNow > S
 // whole frames up to a stall can't step over it. Not at the tunnel's end,
 // where the intro skips to.
 export const atPeak = (t) => t >= T.jump + 20 && t < T.tunnel;
+
+// A jump whose launch the scene has played already (the ship gone up the
+// line, lib/flight/jump.js): the overlay joins it at JOIN, a breath before
+// its flash, so the boom and the white land as the ship goes. Started part
+// way, its dark, its streaks and its glow come up over JOIN_FADE ms from
+// its first frame (joinFade), rather than the page going black in a frame
+// before the flash had risen over it.
+export const JOIN = T.jump - 120;
+export const JOIN_FADE = 110;
+export const joinFade = (t, from = 0) => (from > 0 ? clamp((t - from) / JOIN_FADE) : 1);
+
+// How long a page holds the tunnel, from the jump's start at `from` ms
+// along it, so the tunnel lasts `seconds` past its own (a far jump's
+// length, lib/flight/jump.js's lengthOf): to the hold point, then that.
+// 0 for none: holdJump's `most`, it lets itself go.
+export const holdFor = (seconds, from = 0) => (seconds > 0 ? Math.max(0, HOLD_AT - Math.max(0, from)) + seconds * 1000 : 0);
+
+// When its tunnel starts to clear, in seconds from the jump's start at
+// `from` ms along it, held `seconds` for its length: the scene's ship drops
+// out then, seen through the clearing (universe/jumpRun.js). A hold let go
+// late (the sky still being made) clears it from the hold point: clearAfter(0, HOLD_AT).
+export const clearAfter = (seconds, from = 0) => Math.max(0, T.tunnel - Math.max(0, from)) / 1000 + (seconds > 0 ? seconds : 0);
+
+// The seconds past its own a tunnel runs that's held `seconds` from the
+// jump's peak (the galaxy's: its tunnel lasts the route's time from the
+// flash, then the page lets it go, and it opens from the hold point), for
+// the caption's bar
+export const pastOwn = (seconds) => Math.max(0, (seconds > 0 ? seconds : 0) - (HOLD_AT - (T.jump + 20)) / 1000);
+
+// The caption under a jump (jumps/JumpCaption.jsx: where to, and a bar
+// running the jump's length), in ms from the overlay's first frame, for a
+// jump started `from` ms along its timeline and held `seconds` past its
+// tunnel: in as the flash goes over, its bar full as the tunnel opens,
+// and gone a moment after. On the wall's clock: a jump held longer than
+// it said (the sky still being made) keeps the bar full till it opens.
+export function captionTimes(from = 0, seconds = 0) {
+  const at = Math.max(0, T.flash - Math.max(0, from));
+  const run = T.tunnel - T.flash + Math.max(0, seconds) * 1000;
+  return { at, run, out: at + run, total: (run / 1000).toFixed(1) };
+}

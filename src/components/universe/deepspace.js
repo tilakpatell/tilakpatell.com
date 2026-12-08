@@ -22,7 +22,8 @@
 //   embers at its rim, far brighter on the side coming toward you; jets run
 //   out of the poles, a bright spine with knots along it. It lights what's
 //   near it (lighting.js's HOLES). lens() is where it is, for the post's
-//   bending of the light round it.
+//   trace of the light round it (holeLens.js), which draws it close in:
+//   traced(k) fades the meshes as it does.
 // - The Veil and the Cradle, nebulae: places fixed in the world, drawn by
 //   the nebula renderer (./nebula/, one for the whole map, `nebulae` here):
 //   far, a volume of gas with its true angle on the sky; near, marched
@@ -38,9 +39,12 @@
 //   between them. The Wanderer, a rogue planet: dark and ice-crusted, lit by
 //   the auroras over its poles, with a faint ring. The Graveyard: a white
 //   dwarf with a field of dead hulls turning slowly round it.
-// - Names: each wonder's in spaced capitals over a thin line, with what it is
+// - Names: a portal's in spaced capitals over a thin line, with what it is
 //   under it, at the same size on screen however far off. They show only out
-//   of the home system and well clear of the wonder, and fade in and out.
+//   of the home system and well clear of it, and fade in and out. Every other
+//   wonder is named as a generated place is, by a tag over the flight
+//   (wonderTags.js), since 2026-12-07: the owner's one way of naming things
+//   on the sky, the portals and the hand-made worlds' own excepted.
 // - Two thin streams of tumbling rocks between the wonders. (The galaxies
 //   further off are not here: they were eight pictures that rode with the
 //   camera and never came closer; a galaxy is a place now, sky/galaxyField.js.)
@@ -48,7 +52,7 @@
 // Lit things are lit in world space from where their light is (the home sun
 // at the map's middle, or their own star), so the map can turn under them.
 //
-// buildDeepSpace({ small, tier }) → { group, update(t, camera, cam, { names, plasmaTime, orbitT }), lens(), dispose() }
+// buildDeepSpace({ small, tier }) → { group, update(t, camera, cam, { names, plasmaTime, orbitT }), lens(), traced(take), dispose() }
 //   (orbitT: the worlds' clock the suns' planets and the Twins go round on, deep.js's; t the page's, for the rest)
 // cam is the camera's position in the map's space (the group's own).
 
@@ -59,7 +63,7 @@ import { systemOf } from './systems';
 import { WORLD_LIGHT } from './lighting';
 import { spaceSuns } from '../../lib/space/starlight';
 import { TILT } from './maw';
-import { blackHoleParts } from './blackHole';
+import { blackHoleParts, fadeLight } from './blackHole';
 import { rng } from './kit';
 import { NOISE_GLSL } from './sun';
 import { PULSAR_FRAG } from './supernova';
@@ -79,6 +83,7 @@ const TAU = PI * 2;
 
 export const SKY_FAR = 24000; // how far off the far places' stars and the landmarks ride (inside the camera's far plane)
 const LABEL_H = 0.15; // a name's height on screen, in clip units (about a thirteenth of the screen)
+const LABEL_GAP = 0.04; // and its foot this far over where it stands: clear of the ring a highlighted star twinkles in (sky/twinkle.js)
 const LABEL_W = 1024; // a name's row in the atlas, in px
 const LABEL_RH = 128;
 const HOME_LIGHT = new THREE.Color(1.0, 0.96, 0.9).multiplyScalar(1.55); // the home sun, far out here
@@ -88,23 +93,9 @@ const giantShare = (id) => (systemOf(id)?.share ?? WORLD_LIGHT.least) / WORLD_LI
 // (the world shader has no ambient of its own, so the light of space is all a rogue has: a little over its plain strength)
 const ROGUE_LIFT = 2.3;
 
+// (the kinds of wonder named here, in the sky; every other is a tag's, wonderTags.js)
+const NAMED_HERE = new Set(['portal']);
 const SUBTITLE = {
-  lantern: 'pulsar',
-  twins: 'binary star',
-  wanderer: 'rogue planet',
-  graveyard: 'white dwarf · wreck field',
-  aurelia: 'ringed gas giant',
-  glacia: 'ice giant',
-  ember: 'orange star · two worlds',
-  halcyon: 'blue star · two worlds',
-  vesper: 'young violet star',
-  chorus: 'newborn star',
-  schism: 'green sun',
-  maw: 'black hole',
-  veil: 'nebula',
-  cradle: 'stellar nursery',
-  citadel: 'citadel of ricks',
-  curvesun: 'the curve’s own star',
   rmportal: 'portal · to the citadel',
   'rmportal-back': 'portal · home',
 };
@@ -622,21 +613,47 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
 
   // ── the black hole ──
   const maw = WONDERS.find((w) => w.kind === 'black-hole');
-  const lensAt = { at: new THREE.Vector3(...(maw?.at ?? [0, 0, 0])), r: maw?.r ?? 0 };
+  const lensAt = { at: new THREE.Vector3(...(maw?.at ?? [0, 0, 0])), r: maw?.r ?? 0, disk: maw?.disk ?? 0 };
+  let mawHole = null;
+  let mawShown = -1;
+  // how much of it the meshes draw, 1 … 0, as the trace takes it over close in (holeLens.js): their light by
+  // its blend, and its disk where it is in depth only when it's whole; the shadow's sphere gone once the trace has it
+  const showHole = (k) => {
+    if (!mawHole || k === mawShown) return;
+    mawShown = k;
+    for (const m of mawHole.traced) {
+      fadeLight(m, k);
+      if (m.userData.depthWhole) m.depthWrite = k >= 1;
+    }
+    mawHole.shadow.visible = k > 0.5;
+  };
   const blackHole = (w) => {
     const g = place(w);
-    // (one drawing, the generated universe's black holes too: blackHole.js)
-    const hole = blackHoleParts({ r: w.r, disk: w.disk, uTime, segments: seg(192, 112) });
+    // (one drawing, the generated universe's black holes too: blackHole.js; its light by a constant
+    // blend, whole till the trace takes it over)
+    const hole = blackHoleParts({ r: w.r, disk: w.disk, uTime, segments: seg(192, 112), fade: true });
+    for (const m of hole.lit) fadeLight(m, 1);
     hole.tilt.rotation.set(...TILT); // (maw.js: its pull goes round the way the disk does)
     hole.aim();
     g.add(hole.tilt);
     for (const p of hole.parts) mesh(p.geometry, p.material, p.tilted ? hole.tilt : g, p.order);
+    mawHole = hole;
+    showHole(1);
   };
 
   // ── the nebulae: one renderer for the map (./nebula/), every one a place ──
   const nebulae = createNebulae({ renderer, tier });
   group.add(nebulae.group);
-  for (const s of SPIRALS) nebulae.add(s); // (the spirals round the two great portals: pull.js)
+  // (the spirals round the two great portals, pull.js: each goes round its sun with its portal)
+  const spirals = SPIRALS.map((s) => ({ handle: nebulae.add(s), follows: s.at, sent: [...s.at] }));
+  const followSpirals = () => {
+    for (const s of spirals) {
+      const { follows: f, sent } = s;
+      if (Math.abs(f[0] - sent[0]) + Math.abs(f[1] - sent[1]) + Math.abs(f[2] - sent[2]) < 1) continue;
+      nebulae.move(s.handle, f);
+      s.sent = [f[0], f[1], f[2]];
+    }
+  };
   const nebula = (w) => {
     place(w); // (its group: the place its name, aim and far star read)
     const d = NEBULAE.find((x) => x.id === w.id);
@@ -948,9 +965,12 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
     const tilt = new THREE.Group();
     tilt.rotation.set(0.42, 0, 0.3);
     g.add(tilt);
-    // (no star, so no day side: the light of space alone, lib/space/starlight.js, from the way
-    // the home sun lies as good as any; it was lit as a sun's world before, at the giants' strength)
-    const mat = world('ROCK', { light: homeW, lightColor: new THREE.Color(...spaceSuns().key).multiplyScalar(ROGUE_LIFT), radius: w.r, base: w.colors[0], accent: w.colors[1], tex: rockTex, rim: w.colors[2], rimStrength: 1.2, dusk: '#2a3a60', seed: 5.5 });
+    // (a rogue the home sun caught, the Wanderer since 2026-12-06: its day side toward the home sun, in the home
+    // sun's light by the square of its distance, as the giants are. One of no star's would have no day side: the
+    // light of space alone, lib/space/starlight.js, from the way the home sun lies as good as any)
+    const caught = Boolean(systemOf(w.id)?.star);
+    const lightColor = caught ? HOME_LIGHT.clone().multiplyScalar(giantShare(w.id)) : new THREE.Color(...spaceSuns().key).multiplyScalar(ROGUE_LIFT);
+    const mat = world('ROCK', { light: homeW, lightColor, radius: w.r, base: w.colors[0], accent: w.colors[1], tex: rockTex, rim: w.colors[2], rimStrength: 1.2, dusk: '#2a3a60', seed: 5.5 });
     const body = mesh(new THREE.SphereGeometry(w.r, seg(96, 56), seg(64, 36)), mat, tilt);
     halo(tilt, w.r, w.colors[2], homeW, { reach: 1.06, strength: 0.5 });
     // (an auroral oval over each pole, hanging just off the cap, as one reads from orbit)
@@ -1025,8 +1045,8 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
     else if (w.kind === 'graveyard') graveyard(w);
   }
 
-  // ── names ──
-  const named = WONDERS.map((w) => ({ w, name: w.name, sub: SUBTITLE[w.id] ?? w.kind.replace('-', ' '), color: w.color ?? w.colors?.[0] ?? '#9fb0d0' }));
+  // ── names ── (the portals' alone: wonderTags.js names the rest)
+  const named = WONDERS.filter((w) => NAMED_HERE.has(w.kind)).map((w) => ({ w, name: w.name, sub: SUBTITLE[w.id] ?? w.kind.replace('-', ' '), color: w.color ?? w.colors?.[0] ?? '#9fb0d0' }));
   const labelTex = own(labelAtlas(named));
   const labelGeo = new THREE.InstancedBufferGeometry();
   {
@@ -1051,7 +1071,28 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
   alphaAttr.setUsage(THREE.DynamicDrawUsage);
   labelGeo.setAttribute('aAlpha', alphaAttr);
   labelGeo.instanceCount = named.length;
-  const labelMesh = mesh(labelGeo, shader(LABEL_VERT, LABEL_FRAG, { uMap: { value: labelTex }, uSize: { value: LABEL_H }, uRatio: { value: LABEL_W / LABEL_RH }, uRows: { value: named.length } }, { transparent: true, depthWrite: false }), group, 10);
+  // (the wonders that are worlds going round the home sun, Aurelia, Glacia and the Wanderer: worldsNow.js moves
+  // each one's own `at`; its group and its name follow it here, a draw at a time. They go a tenth of a unit a
+  // second or less, so the names' buffer is sent again only once one has gone a unit)
+  // (every wonder going round, named here or not; `i` its name's row, or -1)
+  const rowOf = new Map(named.map(({ w }, i) => [w.id, i]));
+  const movingWonders = WONDERS.filter((w) => systemOf(w.id)?.round && wonderGroups[w.id]).map((w) => ({ w, i: rowOf.get(w.id) ?? -1, sent: [w.at[0], w.at[1], w.at[2]] }));
+  const followWonders = () => {
+    let resend = false;
+    for (const m of movingWonders) {
+      const { w, i, sent } = m;
+      wonderGroups[w.id].position.set(w.at[0], w.at[1], w.at[2]);
+      if (i < 0 || Math.abs(w.at[0] - sent[0]) + Math.abs(w.at[1] - sent[1]) + Math.abs(w.at[2] - sent[2]) < 1) continue;
+      const a = labelGeo.attributes.aAt;
+      a.setXYZ(i, w.at[0], w.at[1] + lift(w), w.at[2]);
+      sent[0] = w.at[0];
+      sent[1] = w.at[1];
+      sent[2] = w.at[2];
+      resend = true;
+    }
+    if (resend) labelGeo.attributes.aAt.needsUpdate = true;
+  };
+  const labelMesh = mesh(labelGeo, shader(LABEL_VERT, LABEL_FRAG, { uMap: { value: labelTex }, uSize: { value: LABEL_H }, uGap: { value: LABEL_GAP }, uRatio: { value: LABEL_W / LABEL_RH }, uRows: { value: named.length } }, { transparent: true, depthWrite: false }), group, 10);
   labelMesh.name = 'deep-labels';
   labelMesh.frustumCulled = false;
   const shown = named.map(() => 0);
@@ -1149,6 +1190,8 @@ mat3 tumble(float id) {
       lastT = t;
       uTime.value = t;
       uPlasmaTime.value = plasmaTime;
+      followWonders();
+      followSpirals();
       group.updateWorldMatrix(true, false);
       homeW.value.setFromMatrixPosition(group.matrixWorld);
       for (const [id, light] of lightOf) light.value.copy(wonderGroups[id].position).applyMatrix4(group.matrixWorld);
@@ -1172,10 +1215,13 @@ mat3 tumble(float id) {
     groupOf(id) {
       return wonderGroups[id] ?? null;
     },
-    // where the black hole is (map space) and its shadow's radius, for the
-    // post's bending of the light round it
+    // where the black hole is (map space), its shadow's radius and its disk's, for the post's trace of the
+    // light round it (scene.js's bend), and how much of it the trace has taken over, 0 … 1
     lens() {
       return lensAt;
+    },
+    traced(take) {
+      showHole(1 - take);
     },
     dispose() {
       nebulae.dispose();

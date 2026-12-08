@@ -20,9 +20,12 @@
 //   pixels, and its depth (scene.js's toScreen, over map-frame points). A
 //   row's radius on screen is reach / (z · tanHalf) · height / 2. A row's
 //   `also` points ([{ at, reach }], a system's companions) pick it as its own.
-// tagsFor(rows, { ship, nose, focus = [], here = null, max, cone, far }) → Row[],
+// tagsFor(rows, { ship, nose, focus = [], here = null, also = [], max, cone, far }) → Row[],
 //   each once, at most max: the rows whose ids are in focus, in its order;
-//   the row whose id is here; then those within cone (radians) of the nose,
+//   the row whose id is here; then `also`, the scene's own places it names
+//   as these are named ([{ id, name, at, reach }]: a wonder, a star of the
+//   sky the nose is on), in its order and at any distance (one asked for in
+//   focus is found among them too, a row's own first); then those within cone (radians) of the nose,
 //   ahead of the ship and within far of it, nearest first (from the ship,
 //   past their reach: a field of far names is never shown unasked). An
 //   id with no row, or a null, is skipped. ship: { x, y, z }; nose: [x, y,
@@ -51,11 +54,12 @@ export function pickPlace(rows, project, px, py, { tanHalf, height }) {
   return best;
 }
 
-export function tagsFor(rows, { ship, nose, focus = [], here = null, max, cone, far = Infinity }) {
+export function tagsFor(rows, { ship, nose, focus = [], here = null, also = [], max, cone, far = Infinity }) {
   const room = Math.max(0, Math.floor(max ?? 0));
   if (room === 0) return [];
   const byId = new Map();
   for (const row of rows) byId.set(row.id, row);
+  for (const row of also) if (!byId.has(row.id)) byId.set(row.id, row);
   const out = [];
   const taken = new Set();
   const take = (id) => {
@@ -67,6 +71,7 @@ export function tagsFor(rows, { ship, nose, focus = [], here = null, max, cone, 
   };
   for (const id of focus) take(id);
   take(here);
+  for (const row of also) take(row.id);
   const left = room - out.length;
   if (left <= 0 || !Number.isFinite(cone)) return out;
   // (the nearest `left` within the cone, kept in order as they're found)

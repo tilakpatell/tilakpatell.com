@@ -26,6 +26,7 @@ describe('a sky’s stars, drawn', () => {
     expect([d.STAR_B0, d.STAR_B1, d.STAR_B2].map(Number)).toEqual([...SKY_STAR.bright]);
     expect([d.STAR_S0, d.STAR_S1, d.STAR_S2].map(Number)).toEqual([...SKY_STAR.size]);
     expect([d.STAR_BIG0, d.STAR_BIG1].map(Number)).toEqual([...SKY_STAR.big]);
+    expect([d.STAR_SAT0, d.STAR_SAT1].map(Number)).toEqual([...SKY_STAR.sat]);
     expect(Number(d.STAR_AMP)).toBe(SHIMMER.amp);
     expect([d.STAR_W0, d.STAR_W1].map(Number)).toEqual([...SHIMMER.rate]);
     expect(Number(d.STAR_HUE)).toBe(SHIMMER.hue);
@@ -33,6 +34,10 @@ describe('a sky’s stars, drawn', () => {
     expect(STAR_OUT).toContain('clamp(STAR_B0 + STAR_B1 * stops, 0.0, STAR_B2)');
     expect(STAR_OUT).toContain('clamp(STAR_S0 + STAR_S1 * max(stops, 0.0), STAR_S0, STAR_S2)');
     expect(STAR_OUT).toContain('smoothstep(STAR_BIG0, STAR_BIG1, size)');
+    // (starHue’s: toward the mean of its channels by how faint it is, from bright before the focus lifts it)
+    expect(STAR_OUT).toContain('mix(vec3((tint.r + tint.g + tint.b) / 3.0), tint, mix(STAR_SAT0, STAR_SAT1, smoothstep(0.0, STAR_B2, bright)))');
+    expect(STAR_OUT.indexOf('vec3 hue')).toBeLessThan(STAR_OUT.indexOf('float focus'));
+    expect(STAR_OUT).toContain('vec3 c = hue *');
     // (and shimmerAt’s: the two sines of a star’s own)
     for (const sum of ['fract(seed * 7.31 + 0.17)', 'fract(seed * 13.7 + 0.61)', 'mix(STAR_W0, STAR_W1, a)', '(1.618 + 0.4 * b)', 'seed * 40.0', 'b * 40.0']) expect(STAR_OUT).toContain(sum);
   });
