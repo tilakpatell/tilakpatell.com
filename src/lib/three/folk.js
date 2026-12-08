@@ -142,7 +142,10 @@ export function outfit(material, { shirt = 'white', legs = 'navy', band = [0, 0.
 // where a body's ankles, waist and neck are, as fractions of its height (an A-pose)
 export const BAND = [0.045, 0.555, 0.865];
 
-const CLIPS = { idle: 'idle.calm', walk: 'walk', run: 'run' };
+// (the Universal Animation Library's calm idle, plain walk and jog, every one
+// made on a person's build: Rick's walk and run, the library's first, are a
+// cartoon's)
+const CLIPS = { idle: 'idle.calm', walk: 'walk.ual', run: 'jog' };
 
 export function createPerson({ who = 'man', look = null, clips = CLIPS, seed = 0, shadow = true } = {}) {
   const spec = Object.hasOwn(FOLK, who) ? FOLK[who] : FOLK.man;

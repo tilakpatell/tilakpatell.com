@@ -30,8 +30,8 @@ const merge = (...gs) => mergeGeometries(gs.map(plain));
 
 // a body swept along a gentle curve, fat near its stalk end, pointed at its tip
 function pod(len, r, bend = 0.25) {
-  const T = 56;
-  const R = 24;
+  const T = 28;
+  const R = 12;
   const curve = new THREE.CatmullRomCurve3([0, 0.25, 0.5, 0.75, 1].map((u) => new THREE.Vector3((u - 0.5) * len, 0, Math.sin(u * PI) * bend * len * 0.3)));
   const g = new THREE.TubeGeometry(curve, T, r, R, false);
   const p = g.attributes.position;
@@ -46,7 +46,7 @@ function pod(len, r, bend = 0.25) {
     }
   }
   // (its stalk end closed with a cap)
-  const cap = sphere(r * 0.7, 1, 1, 1, 16).translate(-len / 2, 0, 0);
+  const cap = sphere(r * 0.7, 1, 1, 1, 10).translate(-len / 2, 0, 0);
   return merge(g, cap).translate(0, r, 0);
 }
 
@@ -70,7 +70,7 @@ function twoSided(g, gap = 0.0005) {
 // a leaf: a pointed oval, cupped along its midrib and arched, fine enough across
 // for its veins (./binskins.js), its stalk
 function leafShape(len, w) {
-  const g = new THREE.PlaneGeometry(len, 2 * w, 26, 12).rotateX(-PI / 2);
+  const g = new THREE.PlaneGeometry(len, 2 * w, 16, 8).rotateX(-PI / 2);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const u = p.getX(i) / len + 0.5;
@@ -83,7 +83,7 @@ function leafShape(len, w) {
 
 // a coriander leaflet: round, its edge in lobes, a little domed
 function lobed(r) {
-  const g = new THREE.CircleGeometry(r, 36, 0, PI * 2).rotateX(-PI / 2);
+  const g = new THREE.CircleGeometry(r, 24, 0, PI * 2).rotateX(-PI / 2);
   const p = g.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const [x, z] = [p.getX(i), p.getZ(i)];
@@ -97,7 +97,7 @@ function lobed(r) {
 // the fish, lying on its side: a smooth body narrowing to its tail, the tail
 // fanned, a fin along its back (−z)
 function fishShape() {
-  const body = new THREE.SphereGeometry(0.012, 64, 36);
+  const body = new THREE.SphereGeometry(0.012, 32, 18);
   const p = body.attributes.position;
   for (let i = 0; i < p.count; i++) {
     const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
@@ -150,15 +150,15 @@ export const heightOf =
 // each maker: its parts, [geo, slot]
 const MAKERS = {
   ring: () => [[new THREE.TorusGeometry(0.013, 0.0042, 16, 48).rotateX(PI / 2).translate(0, 0.004, 0), 0]],
-  cube: () => [[new RoundedBoxGeometry(0.014, 0.012, 0.014, 4, 0.003).translate(0, 0.006, 0), 0]],
+  cube: () => [[new RoundedBoxGeometry(0.014, 0.012, 0.014, 2, 0.003).translate(0, 0.006, 0), 0]],
   slab: () => [
-    [new RoundedBoxGeometry(0.022, 0.014, 0.018, 8, 0.004).translate(0, 0.007, 0), 0],
+    [new RoundedBoxGeometry(0.022, 0.014, 0.018, 4, 0.004).translate(0, 0.007, 0), 0],
     // (its fat along one side)
-    [new RoundedBoxGeometry(0.0226, 0.0125, 0.0045, 3, 0.0015).translate(0, 0.0068, 0.0075), 1],
+    [new RoundedBoxGeometry(0.0226, 0.0125, 0.0045, 2, 0.0015).translate(0, 0.0068, 0.0075), 1],
   ],
   chilli: () => [
     [pod(0.06, 0.0055), 0],
-    [new THREE.CylinderGeometry(0.0018, 0.0026, 0.012, 12).rotateZ(PI / 2).translate(-0.035, 0.004, 0), 1],
+    [new THREE.CylinderGeometry(0.0018, 0.0026, 0.012, 8).rotateZ(PI / 2).translate(-0.035, 0.004, 0), 1],
   ],
   leaf: () => [[leafShape(0.03, 0.011), 0]],
   sprig: () => [
@@ -166,28 +166,28 @@ const MAKERS = {
     [new THREE.CylinderGeometry(0.0008, 0.0008, 0.018, 8).rotateZ(PI / 2).translate(-0.012, 0.0015, 0), 0],
   ],
   drumstick: () => [
-    [sphere(0.016, 1.35, 0.85, 0.95, 48).translate(0.004, 0.012, 0), 0],
-    [merge(new THREE.CylinderGeometry(0.003, 0.0034, 0.022, 16).rotateZ(PI / 2).translate(-0.026, 0.009, 0), sphere(0.0042).translate(-0.038, 0.009, 0.003), sphere(0.0042).translate(-0.038, 0.009, -0.003)), 1],
+    [sphere(0.016, 1.35, 0.85, 0.95, 24).translate(0.004, 0.012, 0), 0],
+    [merge(new THREE.CylinderGeometry(0.003, 0.0034, 0.022, 10).rotateZ(PI / 2).translate(-0.026, 0.009, 0), sphere(0.0042, 1, 1, 1, 10).translate(-0.038, 0.009, 0.003), sphere(0.0042, 1, 1, 1, 10).translate(-0.038, 0.009, -0.003)), 1],
   ],
   prawn: () => [
-    [new THREE.TorusGeometry(0.011, 0.0055, 20, 56, PI * 1.35).rotateX(PI / 2).translate(0, 0.0055, 0), 0],
+    [new THREE.TorusGeometry(0.011, 0.0055, 10, 28, PI * 1.35).rotateX(PI / 2).translate(0, 0.0055, 0), 0],
     [new THREE.ConeGeometry(0.006, 0.01, 12).scale(1, 1, 0.35).rotateZ(PI / 2).translate(0.014, 0.0055, -0.004), 1],
   ],
   fish: () => [
     [fishShape(), 0],
-    [sphere(0.0018, 1, 0.5, 1, 12).translate(-0.02, 0.0098, -0.002), 1],
+    [sphere(0.0018, 1, 0.5, 1, 8).translate(-0.02, 0.0098, -0.002), 1],
   ],
   tomato: () => [
-    [sphere(0.016, 1, 0.85, 1, 48).translate(0, 0.0135, 0), 0],
+    [sphere(0.016, 1, 0.85, 1, 24).translate(0, 0.0135, 0), 0],
     [merge(...[0, 1, 2, 3, 4].map((i) => new THREE.ConeGeometry(0.0016, 0.0065, 6).rotateZ(PI / 2).translate(0.0034, 0, 0).rotateY((i * 2 * PI) / 5).scale(1, 0.4, 1).translate(0, 0.0265, 0)), new THREE.CylinderGeometry(0.0012, 0.0014, 0.005, 8).translate(0, 0.029, 0)), 1],
   ],
   brinjal: () => [
-    [sphere(0.016, 1.6, 1, 1, 56).translate(0.004, 0.016, 0), 0],
+    [sphere(0.016, 1.6, 1, 1, 28).translate(0.004, 0.016, 0), 0],
     [merge(new THREE.ConeGeometry(0.0095, 0.012, 16).rotateZ(-PI / 2).translate(-0.022, 0.016, 0), new THREE.CylinderGeometry(0.0018, 0.0022, 0.012, 10).rotateZ(PI / 2).translate(-0.033, 0.016, 0)), 1],
   ],
   // a pod tapering to its tip, five ridges along it, its cap and stalk
   okra: () => {
-    const g = new THREE.CylinderGeometry(0.0016, 0.0066, 0.05, 50, 20);
+    const g = new THREE.CylinderGeometry(0.0016, 0.0066, 0.05, 30, 10);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const [x, y, z] = [p.getX(i), p.getY(i), p.getZ(i)];
@@ -197,7 +197,7 @@ const MAKERS = {
     g.computeVertexNormals();
     return [
       [g.rotateZ(PI / 2).translate(0, 0.0066, 0), 0],
-      [merge(new THREE.CylinderGeometry(0.0062, 0.0045, 0.006, 32).rotateZ(PI / 2).translate(0.028, 0.0066, 0), new THREE.CylinderGeometry(0.0016, 0.0016, 0.007, 6).rotateZ(PI / 2).translate(0.034, 0.0066, 0)), 1],
+      [merge(new THREE.CylinderGeometry(0.0062, 0.0045, 0.006, 16).rotateZ(PI / 2).translate(0.028, 0.0066, 0), new THREE.CylinderGeometry(0.0016, 0.0016, 0.007, 6).rotateZ(PI / 2).translate(0.034, 0.0066, 0)), 1],
     ];
   },
   // a garlic clove: a plump crescent to a point, on its side
@@ -207,26 +207,26 @@ const MAKERS = {
       const t = i / 12;
       pts.push(new THREE.Vector2(Math.max(0.0002, 0.0072 * Math.pow(Math.sin(PI * Math.min(1, t * 1.15)), 0.75) * (1 - 0.35 * t)), t * 0.02 - 0.01));
     }
-    return [[new THREE.LatheGeometry(pts, 24).scale(1, 1, 0.8).rotateZ(PI / 2 - 0.25).translate(0, 0.006, 0), 0]];
+    return [[new THREE.LatheGeometry(pts, 14).scale(1, 1, 0.8).rotateZ(PI / 2 - 0.25).translate(0, 0.006, 0), 0]];
   },
   // a root (ginger, turmeric): a body and two fingers off it, lying flat, ringed (./binskins.js),
   // its end cut to show the colour inside
   root: () => {
-    const finger = (r, len, x, z, yaw) => new THREE.CapsuleGeometry(r, len, 8, 20).rotateZ(PI / 2).scale(1, 0.85, 1).rotateY(yaw).translate(x, 0, z);
+    const finger = (r, len, x, z, yaw) => new THREE.CapsuleGeometry(r, len, 4, 12).rotateZ(PI / 2).scale(1, 0.85, 1).rotateY(yaw).translate(x, 0, z);
     return [
       [merge(finger(0.0048, 0.024, 0, 0, 0), finger(0.0038, 0.012, 0.004, 0.006, -0.85), finger(0.0034, 0.01, -0.007, -0.005, 0.9)).translate(0, 0.0046, 0), 0],
-      [new THREE.CylinderGeometry(0.0043, 0.0043, 0.0008, 24).scale(1, 1, 0.85).rotateZ(PI / 2).translate(0.0169, 0.0046, 0), 1],
+      [new THREE.CylinderGeometry(0.0043, 0.0043, 0.0008, 14).scale(1, 1, 0.85).rotateZ(PI / 2).translate(0.0169, 0.0046, 0), 1],
     ];
   },
   // a pressed block of tamarind, its fibres along it
-  tblock: () => [[new RoundedBoxGeometry(0.042, 0.013, 0.03, 8, 0.004).translate(0, 0.0065, 0), 0]],
+  tblock: () => [[new RoundedBoxGeometry(0.042, 0.013, 0.03, 4, 0.004).translate(0, 0.0065, 0), 0]],
   // a crisp of fried onion: a thin curl of a slice, browned
   crisp: () => {
     const sh = new THREE.Shape();
     const [a0, a1, R, w] = [0.15 * PI, 0.85 * PI, 0.009, 0.0016];
     sh.absarc(0, 0, R, a0, a1, false);
     sh.absarc(0, 0, R - w, a1, a0, true);
-    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.0011, bevelEnabled: false, curveSegments: 28 }).rotateX(-PI / 2);
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.0011, bevelEnabled: false, curveSegments: 14 }).rotateX(-PI / 2);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + 18 * p.getX(i) * p.getX(i));
     g.computeVertexNormals();
@@ -234,7 +234,7 @@ const MAKERS = {
   },
   // a peanut kernel in its red skin: an oval, blunt at one end, a little flat where it split
   peanut: () => {
-    const g = sphere(0.0052, 1.55, 0.85, 1, 20);
+    const g = sphere(0.0052, 1.55, 0.85, 1, 14);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) * (p.getX(i) > 0 ? 0.88 : 1.06));
     g.computeVertexNormals();
@@ -253,17 +253,17 @@ const MAKERS = {
     const [a0, a1, R, w] = [0.12 * PI, 0.92 * PI, 0.016, 0.0026];
     sh.absarc(0, 0, R, a0, a1, false);
     sh.absarc(0, 0, R - w, a1, a0, true);
-    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.0026, bevelEnabled: true, bevelSize: 0.0005, bevelThickness: 0.0005, bevelSegments: 2, curveSegments: 40 });
+    const g = new THREE.ExtrudeGeometry(sh, { depth: 0.0026, bevelEnabled: true, bevelSize: 0.0005, bevelThickness: 0.0005, bevelSegments: 1, curveSegments: 14 });
     return [[g.rotateX(-PI / 2).translate(0, 0.0005, 0.011), 0]];
   },
 
   // faceted: jaggery breaks off its block in flat planes, so a crumb of it is facets
   crumb: () => [[new THREE.IcosahedronGeometry(0.006, 0).scale(1, 0.7, 1).translate(0, 0.004, 0), 0]],
   sugarcube: () => [[new RoundedBoxGeometry(0.011, 0.011, 0.011, 2, 0.0015).translate(0, 0.0055, 0), 0]],
-  block: () => [[new RoundedBoxGeometry(0.03, 0.018, 0.024, 8, 0.004).translate(0, 0.009, 0), 0]],
+  block: () => [[new RoundedBoxGeometry(0.03, 0.018, 0.024, 4, 0.004).translate(0, 0.009, 0), 0]],
   shell: () => [
-    [sphere(0.022, 1, 0.6, 1, 32).translate(0, 0.004, 0), 0],
-    [new THREE.CylinderGeometry(0.019, 0.019, 0.002, 32).translate(0, 0.012, 0), 1],
+    [sphere(0.022, 1, 0.6, 1, 20).translate(0, 0.004, 0), 0],
+    [new THREE.CylinderGeometry(0.019, 0.019, 0.002, 20).translate(0, 0.012, 0), 1],
   ],
   // a steel ladle resting in it: its cup sunk in, its handle up over the bin's side
   spoon: () => [
@@ -284,9 +284,45 @@ const MAKERS = {
   strand: () => [[new THREE.CylinderGeometry(0.0007, 0.0007, 0.014, 4).rotateZ(PI / 2).translate(0, 0.001, 0), 0]],
 };
 
+// how much bigger than life each piece is drawn: at a station a pan is a few centimetres across
+// on the screen, and a pan of a few big pieces reads as what it is where a pan of hundreds of
+// small ones reads as noise (a counter-service game's bins are drawn so)
+const BIG = {
+  cube: 2,
+  slab: 1.8,
+  chilli: 1.3,
+  leaf: 1.5,
+  sprig: 1.6,
+  drumstick: 1.15,
+  prawn: 1.6,
+  fish: 1.3,
+  tomato: 1.5,
+  brinjal: 1.2,
+  okra: 1.4,
+  clove: 1.6,
+  root: 1.4,
+  tblock: 1.2,
+  crisp: 1.8,
+  peanut: 1.8,
+  cashew: 1.8,
+  seed: 1.6,
+  peppercorn: 1.5,
+  grain: 1.5,
+  split: 1.5,
+  shred: 1.5,
+  petal: 1.6,
+  sugarcube: 1.8,
+  block: 1.6,
+  ice: 1.8,
+  crystal: 2,
+  strand: 1.5,
+};
+
 // cols: the colour of each slot (one, for a piece all of one colour), painted into its surface
 export function pieceGeo(maker, cols = [0xffffff]) {
-  return MAKERS[maker]().map(([geo, slot]) => ({ geo: skin(plain(geo), maker, slot, cols[slot] ?? cols[0]), slot }));
+  const k = BIG[maker] ?? 1;
+  // (painted at its life size, so its pattern grows with it, then drawn bigger)
+  return MAKERS[maker]().map(([geo, slot]) => ({ geo: skin(plain(geo), maker, slot, cols[slot] ?? cols[0]).scale(k, k, k), slot }));
 }
 
 // a pan's fingerprint: its look, the pan, and each piece's size and detail; the bake
@@ -320,7 +356,7 @@ export function outlineGeo(geo, w) {
 }
 
 // the colours, by name, bright as the HUD's
-const DUST = (c) => ['seed', [c], 120]; // (a powder's grain: specks of its own colour, lighter and darker)
+const DUST = (c) => ['seed', [c], 45]; // (a powder's grain: specks of its own colour, lighter and darker)
 const C = {
   onion: [0xb0408c, 0xffffff],
   red: [0xd8261a, 0x2a5a1a],
@@ -342,25 +378,25 @@ export const LOOKS = {
   water: { fill: { c: 0x5ab8f6, dome: 0, wet: true }, parts: [] },
   milk: { fill: { c: 0xfffcf2, dome: 0, wet: true }, parts: [['spoon', [0xd9dee5, 0xfffcf2], 1]] },
   curd: { fill: { c: 0xffffff, dome: 0.016, wet: true }, parts: [['spoon', [0xd9dee5, 0xffffff], 1]] },
-  saffron_milk: { fill: { c: 0xf6a83a, dome: 0, wet: true }, parts: [['strand', [0xc81e10, 0xe0301a], 26]] },
+  saffron_milk: { fill: { c: 0xf6a83a, dome: 0, wet: true }, parts: [['strand', [0xc81e10, 0xe0301a], 12]] },
   tamarind: { fill: { c: 0x5a2410, dome: 0.006, wet: true }, parts: [['tblock', [0x84401c, 0x763818], 2]] },
-  ginger_garlic: { fill: { c: 0xe8d29a, dome: 0.016 }, parts: [['clove', [0xfbf6ea], 5], ['root', [0xc8a070, 0xf4e6a8], 2], DUST(0xd8bc80)] },
+  ginger_garlic: { fill: { c: 0xe8d29a, dome: 0.016 }, parts: [['clove', [0xfbf6ea], 3], ['root', [0xc8a070, 0xf4e6a8], 1], DUST(0xd8bc80)] },
   // ── powders: a heap, what it's made from on it ──
   karam: { fill: { c: 0xd02a1a, dome: 0.026 }, parts: [DUST(0xa81a10), ['chilli', C.dried, 3]] },
   chilli_powder: { fill: { c: 0xe8361e, dome: 0.026 }, parts: [DUST(0xf0603a), ['chilli', C.dried, 2]] },
-  podi: { fill: { c: 0x9a5a2a, dome: 0.026 }, parts: [DUST(0x7a4220), ['split', [0xf2c440, 0xfbf4e0], 16], ['chilli', C.dried, 1]] },
+  podi: { fill: { c: 0x9a5a2a, dome: 0.026 }, parts: [DUST(0x7a4220), ['split', [0xf2c440, 0xfbf4e0], 7], ['chilli', C.dried, 1]] },
   turmeric: { fill: { c: 0xf6b81a, dome: 0.026 }, parts: [DUST(0xe8a010), ['root', [0xc87a34, 0xff9a10], 3]] },
-  rava: { fill: { c: 0xf2dc9a, dome: 0.022 }, parts: [['seed', [0xe6cc84, 0xf8e8b8, 0xead290], 150]] },
-  sugar: { fill: { c: 0xffffff, dome: 0.022 }, parts: [['crystal', [0xffffff, 0xeef6ff], 150], ['sugarcube', [0xffffff], 6]] },
+  rava: { fill: { c: 0xf2dc9a, dome: 0.022 }, parts: [['seed', [0xe6cc84, 0xf8e8b8, 0xead290], 60]] },
+  sugar: { fill: { c: 0xffffff, dome: 0.022 }, parts: [['crystal', [0xffffff, 0xeef6ff], 50], ['sugarcube', [0xffffff], 4]] },
   // ── seeds and grains: a bed of them, heaped ──
-  mustard: { fill: { c: 0x3a2216, dome: 0.012 }, parts: [['seed', [0x2a1810, 0x4a2c1a], 140]] },
-  pepper: { fill: { c: 0x1e1814, dome: 0.012 }, parts: [['peppercorn', [0x161210, 0x2a201a], 70]] },
-  cumin: { fill: { c: 0x8a6a3a, dome: 0.012 }, parts: [['grain', [0x7a5a2a, 0x9a7a44], 90]] },
-  rice: { fill: { c: 0xfbf8ef, dome: 0.014 }, parts: [['grain', [0xffffff, 0xf2eee0], 110]] },
-  rice_dal: { fill: { c: 0xf6efda, dome: 0.014 }, parts: [['grain', [0xffffff], 60], ['split', [0x9ac43a], 30]] },
-  toor_dal: { fill: { c: 0xf2c430, dome: 0.014 }, parts: [['split', [0xf6c832, 0xe8b020], 80]] },
+  mustard: { fill: { c: 0x3a2216, dome: 0.012 }, parts: [['seed', [0x2a1810, 0x4a2c1a], 55]] },
+  pepper: { fill: { c: 0x1e1814, dome: 0.012 }, parts: [['peppercorn', [0x161210, 0x2a201a], 30]] },
+  cumin: { fill: { c: 0x8a6a3a, dome: 0.012 }, parts: [['grain', [0x7a5a2a, 0x9a7a44], 36]] },
+  rice: { fill: { c: 0xfbf8ef, dome: 0.014 }, parts: [['grain', [0xffffff, 0xf2eee0], 45]] },
+  rice_dal: { fill: { c: 0xf6efda, dome: 0.014 }, parts: [['grain', [0xffffff], 25], ['split', [0x9ac43a], 14]] },
+  toor_dal: { fill: { c: 0xf2c430, dome: 0.014 }, parts: [['split', [0xf6c832, 0xe8b020], 34]] },
   peanuts: { pile: 'peanut', fill: { c: 0xb88850, dome: 0, level: H - 0.024 }, parts: [['peanut', [0xa8523a, 0xb8643f, 0x96462e], 26]] },
-  tempering: { fill: { c: 0x3a2216, dome: 0.006 }, parts: [['seed', [0x2a1810], 60], ['leaf', C.leaf, 4], ['chilli', C.dried, 2], ['split', [0xfbf4e0], 14]] },
+  tempering: { fill: { c: 0x3a2216, dome: 0.006 }, parts: [['seed', [0x2a1810], 25], ['leaf', C.leaf, 3], ['chilli', C.dried, 2], ['split', [0xfbf4e0], 6]] },
   // ── vegetables, whole or cut ──
   onion: { pile: 'petal', fill: { c: 0xe8c8d8, dome: 0, level: H - 0.02 }, parts: [['petal', [0x9a2a6e, 0xa83a7a, 0x8a2462], 30]] },
   tomato: { pile: 'tomato', parts: [['tomato', C.red, 9]] },
@@ -371,17 +407,17 @@ export const LOOKS = {
   gongura: { pile: 'leaf', fill: { c: 0x1a3a10, dome: 0, level: H - 0.016 }, parts: [['leaf', C.darkleaf, 28]] },
   brinjal: { pile: 'brinjal', parts: [['brinjal', [0x5a2a6a, 0x3a8a2a], 11]] },
   okra: { pile: 'okra', parts: [['okra', C.green, 16]] },
-  coconut: { fill: { c: 0xfffcf4, dome: 0.018 }, parts: [['shred', [0xffffff, 0xf4eee0], 50], ['shell', [0x6a3a1a, 0xffffff], 1]] },
+  coconut: { fill: { c: 0xfffcf4, dome: 0.018 }, parts: [['shred', [0xffffff, 0xf4eee0], 22], ['shell', [0x6a3a1a, 0xffffff], 1]] },
   jaggery: { pile: 'block', parts: [['block', [0x9a5a1a, 0xb06a22, 0x8a4a14], 13]] },
   fried_onion: { pile: 'crisp', fill: { c: 0xa86424, dome: 0, level: H - 0.016 }, parts: [['crisp', [0xd08a34, 0xe0a044, 0xb87028], 40]] },
   // ── meat and fish ──
   chicken: { pile: 'drumstick', parts: [['drumstick', C.drum, 8]] },
   kodi: { pile: 'drumstick', parts: [['drumstick', C.golden, 9]] },
   mutton: { pile: 'slab', parts: [['slab', [0xa82a1e, 0xfff0e0], 20]] },
-  fish: { pile: 'fish', parts: [['ice', [0xffffff, 0xd8eef8], 30], ['fish', C.fish, 7]] },
-  prawns: { pile: 'prawn', parts: [['ice', [0xffffff, 0xd8eef8], 26], ['prawn', C.prawn, 22]] },
+  fish: { pile: 'fish', parts: [['ice', [0xffffff, 0xd8eef8], 12], ['fish', C.fish, 7]] },
+  prawns: { pile: 'prawn', parts: [['ice', [0xffffff, 0xd8eef8], 10], ['prawn', C.prawn, 22]] },
   // ── the tawa's toppings and fillings ──
-  masala: { pile: 'cube', fill: { c: 0xd8a828, dome: 0, level: H - 0.022 }, parts: [['cube', [0xf6cc3a, 0xe8b42e], 14], ['seed', [0x2a1810], 20], ['leaf', C.leaf, 3]] },
-  upma: { fill: { c: 0xf2e2b2, dome: 0.008 }, parts: [['seed', [0xead290, 0xf8e8b8], 90], ['cashew', [0xf0c878], 5], ['leaf', C.leaf, 3], ['seed', [0x2a1810], 16]] },
-  cheese: { fill: { c: 0xffdc4a, dome: 0.008 }, parts: [['shred', [0xffd432, 0xffe470], 40]] },
+  masala: { pile: 'cube', fill: { c: 0xd8a828, dome: 0, level: H - 0.022 }, parts: [['cube', [0xf6cc3a, 0xe8b42e], 14], ['seed', [0x2a1810], 8], ['leaf', C.leaf, 3]] },
+  upma: { fill: { c: 0xf2e2b2, dome: 0.008 }, parts: [['seed', [0xead290, 0xf8e8b8], 36], ['cashew', [0xf0c878], 4], ['leaf', C.leaf, 2], ['seed', [0x2a1810], 7]] },
+  cheese: { fill: { c: 0xffdc4a, dome: 0.008 }, parts: [['shred', [0xffd432, 0xffe470], 18]] },
 };

@@ -90,7 +90,7 @@ async function settle(id, log) {
   const T = 0.02; // (a wall's thickness)
   const HH = 2 * H;
   const wall = (x, z, hx, hz) => ({ shape: 'cuboid', args: [hx * S, HH * S, hz * S], position: [x * S, HH * S, z * S] });
-  p.add({
+  const fixed = p.add({
     type: 'fixed',
     position: [0, 0, 0],
     friction: 0.9,
@@ -266,22 +266,73 @@ async function settle(id, log) {
   }
   rest();
 
-  // what's at rest, heaped no higher than the rim allows and inside the pan
+  // what's at rest, heaped no higher than the rim allows and inside the pan, and seen: a
+  // piece buried under the rest, that no eye looking down into the pan can reach, is left
+  // out (drawn, it'd cost as much as one on top, for nothing)
   const parts = look.parts.map(() => null);
+  const shown = pieces.filter((x) => {
+    const t = x.body.body.translation();
+    const inside = Math.abs(t.x / S) < IW / 2 && Math.abs(t.z / S) < ID / 2 && t.y > -0.01;
+    return inside && over(x) <= 0;
+  });
+  const out = new Set(pieces.filter((x) => !shown.includes(x)));
+  for (const x of pieces) if (out.has(x)) p.remove(x.body);
+  // (the four tall walls that hold a pour aren't there to the eye: only the pan's own)
+  const walls = new Set(fixed.colliders.slice(2).map((c) => c.handle));
+  const seenOf = seen(p, walls);
   let kept = 0;
-  for (const x of pieces) {
+  let hid = 0;
+  for (const x of shown) {
+    if (!seenOf(x)) {
+      hid++;
+      continue;
+    }
     const t = x.body.body.translation();
     const o = x.body.body.rotation();
     q.set(o.x, o.y, o.z, o.w);
-    const inside = Math.abs(t.x / S) < IW / 2 && Math.abs(t.z / S) < ID / 2 && t.y > -0.01;
-    if (over(x) > 0 || !inside) continue;
     const list = (parts[x.part] ??= []);
     list.push(...[t.x / S, t.y / S, t.z / S].map((u) => Math.round(u * 1e5)), ...[q.x, q.y, q.z, q.w].map((u) => Math.round(u * 1e4)), x.v);
     kept++;
   }
   p.dispose();
-  log(`${id}: ${kept} of ${pieces.length} pieces at rest`);
+  log(`${id}: ${kept} of ${pieces.length} pieces at rest and seen (${hid} buried)`);
   return { sig: sigOf(id), parts };
+}
+
+// whether a piece can be seen: a ray from any of a few dozen points on it, toward any of a
+// cone of eyes looking down into the pan (straight down, and from every side at two slants),
+// that gets out over the pieces and the pan's rim without meeting anything else
+const EYES = (() => {
+  const out = [new THREE.Vector3(0, 1, 0)];
+  for (const tilt of [0.45, 0.9]) for (let k = 0; k < 8; k++) out.push(new THREE.Vector3(Math.sin(tilt) * Math.cos((k * Math.PI) / 4), Math.cos(tilt), Math.sin(tilt) * Math.sin((k * Math.PI) / 4)));
+  return out;
+})();
+const SAMPLES = 48;
+const CLEAR = H + 0.07; // (over everything heaped in a pan: a ray up to here met nothing)
+function seen(p, walls) {
+  const { RAPIER, world } = p;
+  const q = new THREE.Quaternion();
+  const v = new THREE.Vector3();
+  const ray = new RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 1, z: 0 });
+  return (x) => {
+    const t = x.body.body.translation();
+    const o = x.body.body.rotation();
+    q.set(o.x, o.y, o.z, o.w);
+    const pts = x.shape.pts;
+    const step = Math.max(1, Math.floor(pts.length / SAMPLES));
+    for (let i = 0; i < pts.length; i += step) {
+      v.copy(pts[i]).multiplyScalar(S).applyQuaternion(q).add(t);
+      for (const d of EYES) {
+        const reach = ((CLEAR - v.y / S) / d.y) * S;
+        if (reach <= 0) return true;
+        ray.origin = { x: v.x + d.x * 0.002, y: v.y + d.y * 0.002, z: v.z + d.z * 0.002 };
+        ray.dir = { x: d.x, y: d.y, z: d.z };
+        const hit = world.castRay(ray, reach, true, undefined, undefined, undefined, x.body.body, (c) => !walls.has(c.handle));
+        if (!hit) return true;
+      }
+    }
+    return false;
+  };
 }
 
 export async function bake(ids = Object.keys(LOOKS).filter(baked), log = () => {}) {
