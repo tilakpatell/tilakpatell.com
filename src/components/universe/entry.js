@@ -21,6 +21,7 @@ import { facingAlong, rotate as about, vec } from './foot';
 import { NOSE, fromAngles, rotate } from './orient';
 import { PLANETS } from './ship';
 import { byId } from './universes';
+import { AIR } from './scale';
 
 const { dot, cross, add, scale, len, unit } = vec;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -30,7 +31,8 @@ const smooth = (a, b, x) => {
   return k * k * (3 - 2 * k);
 };
 
-export const AIR = 1.2; // the air's top as a share of a planet's radius (planets.js's halo reaches exactly as far and will import this)
+// the air's top as a share of a planet's radius (scale.js's; planets.js's halo reaches exactly as far)
+export { AIR };
 
 export const ENTRY = {
   fast: 10, // map units/s: any faster through the air is no landing; the ship carries on and crashes (SHIP.cruise 3.3, SHIP.boost 12)

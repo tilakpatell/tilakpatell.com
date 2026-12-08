@@ -64,6 +64,7 @@ import { BODIES, HOME_RADIUS, POSITIONS, REACH, SECTORS, SECTOR_RADIUS, SUN, sec
 import { MAW } from './maw';
 import { NOSE, RIGHT, UP, axisAngle, conj, forward, fromAngles, mul, normalize, rotate, toAngles, turnToward } from './orient';
 import { byId } from './universes';
+import { AIR } from './scale';
 import { sunFor } from './lighting';
 import { springStep } from '../../lib/spring';
 import { GLANCE, STEP, STRAFE, assistOf, coastOf, easeRate, glance, slide, strafeStep, slideOff, stepsFor, stopOf } from './handling';
@@ -159,7 +160,7 @@ export const PLANETS = BODIES.map((id) => {
 const PLANET = Object.fromEntries(PLANETS.map((p) => [p.id, p]));
 
 // How much of the approach speed (SHIP.approach) its cruise has at (x, y, z),
-// 0 … 1: all of it from where it parks at a world with air to land in, on
+// 0 … 1 (and past it, below): all of it from where it parks at a world with air to land in, on
 // in, fading out a little further off. The worlds are drawn big (scale.js)
 // and parked at past their moons, so at its cruise the last of the way in
 // took eleven seconds; at the approach it's under six, and flying into the air is
@@ -168,12 +169,27 @@ const LANDS = PLANETS.filter((p) => {
   const u = byId(p.id);
   return u.kind !== 'core' && !u.portal && !u.airless;
 });
+//
+// And it brakes in, as a ship would: from where it parks it may come
+// faster than the approach, at most the boost, so long as braking at
+// APPROACH_BRAKE (under SHIP.brake, so the drive keeps to it) brings it to
+// the approach by the top of the air, v = √(approach² + 2 · brake · height).
+// The way in from the park grows with the world (0.7 of its radius and 4),
+// so a bigger world is flown in faster, not for longer: with the worlds
+// grown half again (scale.js's WORLD_SCALE, 2026-12-08) the slowest, Music,
+// took 7.1 s at the approach alone. The share it returns is of the approach
+// over the cruise, so past 1 where it may go faster.
+const APPROACH_BRAKE = 6;
 function approachAt(x, y, z) {
   let k = 0;
   for (const p of LANDS) {
     const d = Math.sqrt((x - p.at[0]) ** 2 + (y - p.at[1]) ** 2 + (z - p.at[2]) ** 2);
     const t = clamp((d - (p.reach + PARK + 6)) / 30, 0, 1);
-    k = Math.max(k, 1 - t * t * (3 - 2 * t));
+    const share = 1 - t * t * (3 - 2 * t);
+    if (!(share > 0)) continue;
+    const high = Math.max(0, d - p.r * AIR);
+    const braked = Math.min(SHIP.boost, Math.sqrt(SHIP.approach ** 2 + 2 * APPROACH_BRAKE * high));
+    k = Math.max(k, share * Math.max(1, (braked - SHIP.cruise) / (SHIP.approach - SHIP.cruise)));
   }
   return k;
 }
@@ -540,7 +556,7 @@ function stepOnce(s, input, dt, solids, space) {
     // start, all of it once it's a third of the way open: a hop between two
     // stations gets going straight away. Boosters fitted push the boost, not
     // the pulse drive, which is the same for everyone)
-    accel = input.boost ? (SHIP.accel * 1.8 * (1 + space.homeAt(s.x, s.z, s.y)) * accelK + (want > boost + 1 ? SHIP.pulseAccel * (pulse / SHIP.pulse) * Math.min(1, open * 3) : 0)) * odK : SHIP.accel * (1 + near) * accelK; // (and up to the approach quicker)
+    accel = input.boost ? (SHIP.accel * 1.8 * (1 + space.homeAt(s.x, s.z, s.y)) * accelK + (want > boost + 1 ? SHIP.pulseAccel * (pulse / SHIP.pulse) * Math.min(1, open * 3) : 0)) * odK : SHIP.accel * (1 + Math.min(1, near)) * accelK; // (and up to the approach quicker: no harder past it, where it may brake in from faster)
   } else {
     // slowing. What the drive takes off, past what it allows the way it's
     // going (coming up on a place at pulse speed, turning toward one, held
