@@ -1,26 +1,25 @@
-// What a station's cook works with, set out on its worktop in 3D as a
-// counter-service cooking game has its topping bar: when a step's choices
-// are things to cook with (./cues.js onShelf: the stove's ingredients, the
-// tawa's toppings), a steel pan of each is set into a rail in front of the
-// pan, in a row or two, rims flush, as a restaurant's make-line has them,
-// heaped with the thing itself drawn big, bright and outlined,
+// What a station cooks with, set out on its worktop in 3D as a
+// counter-service cooking game has its topping bar, all the time (seen from
+// across the kitchen, not only while you're at it): a steel pan of each
+// (the stove's ingredients, the tawa's toppings) set in a grid in front to
+// the cook's left (./spots.js binsAt, binGrid: smaller when there are
+// many), rims flush, as a restaurant's make-line
+// has them, heaped with the thing itself drawn big, bright and outlined,
 // each its own shape (./binlooks.js), its picture on a tag on the bin's
 // front (./hud/foodtag.jsx). You take some with the pointer or a finger and
-// drag it onto the pan; let go over it and the step takes it (./run.js),
-// anywhere else and it goes back. A topping that's on wears a green tick.
-// The keys 1–9 take them too, in order, the back row first.
+// carry it; where it's let go is ./worksets.js's to say (the pan, the
+// board), anywhere else and it goes back. A topping that's on wears a green
+// tick. Each station has its own set.
 //
 // createBins(food, { shadows, ink }) → { show(at | null), update(dt), pick(ray) → id | null,
 //   lift(id | null) (the one under the pointer, up a little), hold(id) → bool,
-//   carry(ray) → over the pan?, drop(ray) → the id let go over the pan, or null,
+//   carry(ray, near) → the point it's carried to, drop() → the id let go,
 //   hop(id), dispose() }
-//   at: { kind, anchor (the station's worktop, ./house.js anchors), controls }
 
 import * as THREE from 'three';
 import { D, FILL, FULL, H, LOOKS, SMALL, THIN, W, WALL, bedOf, heightOf, outlineGeo, pieceGeo } from './binlooks';
 import { metal, paint as canvasPaint, rng } from './foodkit';
-import { STATIONS } from './plan';
-import { onShelf } from './cues';
+import { binGrid, binsAt, frameOf } from './spots';
 import { paintTag, tagCanvas } from './hud/foodtag';
 import { GLOSSY } from './binskins';
 import { CORNER, holeOf, insetAt, panGeo } from './binpan';
@@ -29,11 +28,7 @@ import { TOPPINGS } from './menu';
 import { INGREDIENTS } from './stations/stove';
 
 const GAP = [0.014, 0.03]; // between bins in a row, and between the rows (a back bin's tag seen over the front one)
-const COLS = 5;
-const NEAR = 0.48; // metres out from the work's middle to the front row's middle
-const LEFT = 0.1; // the bar sits to the cook's left, clear of the HUD's tickets down the right
 const LINE = 0.0013; // the outline's width
-const PAN = { tawa: 0.25, stove: 0.17 }; // where letting go puts it in
 const CARRY = 0.1; // how high what you carry goes over the worktop
 const LAMP = { power: 4, high: 0.85, back: 0.3, reach: 2.2, cone: 0.85 }; // the lamp over the bins: how bright, how high over them, how far behind
 const RIM = 0.002; // the rail's top over a pan's rim
@@ -87,7 +82,6 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
   const root = new THREE.Group();
   root.name = 'tiffin-bins';
   let key = null;
-  let kind = null;
   let bins = []; // { id, group, inner, tick, hop, up }
   let lifted = null;
   let held = null; // { id, group }
@@ -291,7 +285,7 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
   }
 
   // a bin: its walls and floor, what's in it, its tag
-  function bin(id, n) {
+  function bin(id, n, look = id) {
     const g = new THREE.Group();
     g.userData.bin = id;
     const inner = new THREE.Group();
@@ -303,7 +297,7 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
     inside.castShadow = inside.receiveShadow = true;
     inner.add(inside);
     if (inked) inner.add(new THREE.Mesh(panInk, ink));
-    strew(inner, id, n);
+    strew(inner, look, n);
     // its picture on a tag on its front: the blank tag at once (so its
     // material never changes once drawn), the picture painted into it as the
     // svg comes in, and asked for again if it doesn't
@@ -316,9 +310,9 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
     tag.position.set(0, H + 0.012, D / 2 + 0.011);
     tag.renderOrder = 2;
     g.add(tag);
-    const colour = INGREDIENTS[id]?.colour ?? TOPPINGS[id]?.colour;
+    const colour = INGREDIENTS[look]?.colour ?? TOPPINGS[look]?.colour;
     const paint = (tries) =>
-      paintTag(id, colour, face).then((drawn) => {
+      paintTag(look, colour, face).then((drawn) => {
         if (!own.includes(mat)) return;
         if (drawn) map.needsUpdate = true;
         else if (tries > 0) setTimeout(() => paint(tries - 1), 400);
@@ -331,7 +325,7 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
     tick.renderOrder = 3;
     tick.visible = false;
     g.add(tick);
-    return { id, group: g, inner, tick, hop: 0, up: 0 };
+    return { id, look, group: g, inner, tick, hop: 0, up: 0 };
   }
 
   const clear = () => {
@@ -344,9 +338,10 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
 
   const api = {
     group: root,
+    // at: { kind, anchor (the station's worktop), items ([{ id, look }]: a pan of each, in order),
+    //   picked (the ids that are on: a green tick), lit (you're at it: the lamp over them) }
     show(at) {
-      const c = at?.controls;
-      if (!at || !onShelf(c)) {
+      if (!at?.items?.length) {
         if (key) {
           clear();
           root.removeFromParent();
@@ -356,29 +351,26 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
         }
         return;
       }
-      const next = `${at.kind}:${c.options.map((o) => o.id).join(',')}`;
+      const next = `${at.kind}:${at.items.map((o) => `${o.id}=${o.look}`).join(',')}`;
       if (next !== key) {
         clear();
         key = next;
-        kind = at.kind;
-        const s = STATIONS[at.kind];
-        // toward the cook (u) and to their right (l), from the work's middle
-        const cx = (s.box[0] + s.box[1]) / 2;
-        const cz = (s.box[2] + s.box[3]) / 2;
-        const u = new THREE.Vector2(s.stand[0] - cx, s.stand[1] - cz).normalize();
-        const l = new THREE.Vector2(u.y, -u.x);
-        const n = c.options.length;
-        const rows = Math.ceil(n / COLS);
-        const yaw = Math.atan2(-l.y, l.x); // (a bin's x along the row, its z toward the cook)
-        c.options.forEach((o, i) => {
-          const row = Math.floor(i / COLS); // (the back row first)
-          const inRow = row < rows - 1 ? COLS : n - COLS * (rows - 1);
-          const col = i % COLS;
-          const side = (col - (inRow - 1) / 2) * (W + GAP[0]) - LEFT;
-          const along = NEAR - (rows - 1 - row) * (D + GAP[1]);
-          const b = bin(o.id, i + 1);
+        const f = frameOf(at.kind);
+        const u = new THREE.Vector2(...f.u);
+        const l = new THREE.Vector2(...f.l);
+        const home = binsAt(at.kind);
+        const n = at.items.length;
+        const { cols, rows, scale } = binGrid(n);
+        at.items.forEach((o, i) => {
+          const row = Math.floor(i / cols); // (the front row first)
+          const inRow = row < rows - 1 ? cols : n - cols * (rows - 1);
+          const col = i % cols;
+          const side = home.l + (col - (inRow - 1) / 2) * (W + GAP[0]) * scale;
+          const along = home.u - row * (D + GAP[1]) * scale;
+          const b = bin(o.id, i + 1, o.look);
           b.group.position.set(u.x * along + l.x * side, 0, u.y * along + l.y * side);
-          b.group.rotation.y = yaw;
+          b.group.rotation.y = f.yaw;
+          b.group.scale.setScalar(scale);
           root.add(b.group);
           bins.push(b);
         });
@@ -390,10 +382,10 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
         lamp.position.set(mid.x - u.x * LAMP.back, LAMP.high, mid.z - u.y * LAMP.back);
       }
       if (root.parent !== at.anchor) at.anchor.add(root);
-      if (lamp.parent !== at.anchor) at.anchor.add(lamp, lamp.target);
-      lamp.intensity = LAMP.power;
-      lamp.shadow.autoUpdate = shadows;
-      const on = new Set(c.type === 'tap' ? (c.picked ?? []) : []);
+      if (at.lit && lamp.parent !== at.anchor) at.anchor.add(lamp, lamp.target);
+      lamp.intensity = at.lit ? LAMP.power : 0;
+      lamp.shadow.autoUpdate = Boolean(at.lit && shadows);
+      const on = at.picked ?? new Set();
       for (const b of bins) b.tick.visible = on.has(b.id);
     },
     lift(id) {
@@ -425,7 +417,7 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
       if (!b) return false;
       api.drop(null);
       const g = new THREE.Group();
-      strew(g, id, 99, true);
+      strew(g, b.look, 99, true);
       // (a scoop of it: the bin's contents, without the bin, smaller)
       g.scale.setScalar(0.6);
       g.position.copy(b.group.position);
@@ -435,24 +427,24 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
       held = { id, group: g };
       return true;
     },
-    carry(ray) {
-      if (!held || !root.parent) return false;
+    // the point over the worktop it's carried to (in the station's frame), or null
+    carry(ray, near = () => false) {
+      if (!held || !root.parent) return null;
       root.parent.getWorldPosition(v);
       plane.constant = -(v.y + CARRY);
-      if (!ray.ray.intersectPlane(plane, v)) return false;
+      if (!ray.ray.intersectPlane(plane, v)) return null;
       root.worldToLocal(v);
       held.group.position.set(v.x, CARRY, v.z);
-      const over = Math.hypot(v.x, v.z) < (PAN[kind] ?? 0.2);
-      held.group.scale.setScalar(over ? 0.72 : 0.6);
-      return over;
+      held.group.scale.setScalar(near(v.x, v.z) ? 0.72 : 0.6);
+      return { x: v.x, z: v.z };
     },
-    drop(ray) {
+    // let go: the id of what was held (where it lands is the caller's to say)
+    drop() {
       if (!held) return null;
-      const over = ray ? api.carry(ray) : false;
       const id = held.id;
       held.group.removeFromParent();
       held = null;
-      return over ? id : null;
+      return id;
     },
     dispose() {
       clear();

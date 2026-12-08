@@ -1,81 +1,101 @@
 import { describe, expect, it } from 'vitest';
 import { DISHES } from '../menu';
-import { BASES, create } from './plating';
+import { judgeFood } from './index';
+import { madeRight } from './fixtures/cook';
+import { LADLE, MAX_PLATES, create, judgePlate, matchOrder } from './plating';
 
-const DT = 1 / 60;
-const make = (id, opts) => create(DISHES[id], opts);
-
-function holdTo(st, v) {
-  if (st.step === 'dish') st.act('tap', 'food'); // (the dish off the tray and on, first)
-  const at = st.step;
-  st.act('hold-start');
-  while (st.step === at && st.controls().value < v) st.tick(DT);
-  if (st.step === at) st.act('hold-end');
+const DT = 1 / 30;
+const open = Object.keys(DISHES);
+const ids = (st) => st.tools().map((t) => t.id);
+// a side ladled onto plate i, for as long as it takes to get to v ladles
+function ladle(st, side, i, v = (LADLE[0] + LADLE[1]) / 2) {
+  st.act(`side:${side}`, 'pour-start', i);
+  for (let k = 0; k < 600 && st.view().plates[i].sides[side] < v; k++) st.tick(DT);
+  st.act(`side:${side}`, 'pour-end', i);
+}
+// a dish plated right: its base, the food off the counter, every side
+function plate(st, food) {
+  const d = DISHES[food.as];
+  st.act(`base:${d.serve}`, 'drop');
+  const i = st.plates.length - 1;
+  st.act(`food:${st.counter.indexOf(food)}`, 'drop', i);
+  for (const s of d.sides ?? []) (s === 'appadam' ? st.act('side:appadam', 'drop', i) : ladle(st, s, i));
+  return i;
 }
 
-describe('the plating table', () => {
-  it('lays the base, then ladles each side in turn', () => {
-    expect(make('idli').steps).toEqual(['base', 'dish', 'side:coconut_chutney', 'side:sambar', 'side:podi_ghee']);
-    expect(make('filter_coffee').steps).toEqual(['base', 'dish']);
-    expect(make('andhra_meals').steps).toHaveLength(9);
-    // the ticket's sides, where it changes them
-    expect(make('idli', { sides: ['sambar', 'gongura'] }).steps).toEqual(['base', 'dish', 'side:sambar', 'side:gongura']);
-    expect(make('idli', { sides: ['nonsense'] }).steps).toEqual(['base', 'dish']);
+describe('the plating table, free', () => {
+  it('sets out the bases, a pot for every side the day’s dishes take, and the bell; the counter’s food once it’s carried over', () => {
+    const st = create({ open });
+    const t = ids(st);
+    expect(t).toEqual(expect.arrayContaining(['base:plate', 'base:leaf', 'base:tumbler', 'bell', 'side:sambar', 'side:coconut_chutney']));
+    expect(t.some((x) => x.startsWith('food:'))).toBe(false);
+    st.put([madeRight('idli')]);
+    expect(ids(st)).toContain('food:0');
+    expect(st.view().counter).toEqual([{ as: 'idli', kind: 'steamer', name: expect.any(String) }]);
   });
 
-  it('offers the three bases and wants the dish’s own', () => {
-    const st = make('andhra_meals');
-    expect(st.controls()).toMatchObject({ type: 'choose', options: BASES });
-    expect(st.ideal()).toEqual({ taps: ['leaf'] });
-    expect(make('biryani').ideal()).toEqual({ taps: ['plate'] });
-    expect(make('irani_chai').ideal()).toEqual({ taps: ['tumbler'] });
+  it('only puts out the sides the open dishes take', () => {
+    const st = create({ open: ['idli'] });
+    const sides = ids(st).filter((x) => x.startsWith('side:'));
+    expect(sides.sort()).toEqual(DISHES.idli.sides.map((s) => `side:${s}`).sort());
   });
 
-  it('scores a careful plate 90 or more', () => {
-    const st = make('masala_dosa');
-    st.act('tap', 'plate');
-    st.act('tap', 'food');
-    expect(st.controls()).toMatchObject({ type: 'hold', label: 'Hold to ladle the coconut chutney' });
-    const [lo, hi] = st.controls().target;
-    holdTo(st, (lo + hi) / 2);
-    holdTo(st, (lo + hi) / 2);
-    expect(st.done).toBe(true);
-    expect(st.score().total).toBeGreaterThanOrEqual(90);
+  it('lays up to four plates, puts a food on one plate only, and ladles as long as it is held', () => {
+    const st = create({ open });
+    for (let i = 0; i < MAX_PLATES; i++) expect(st.act('base:plate', 'drop')).toBe(true);
+    expect(st.act('base:plate', 'drop')).toBe(false);
+    st.put([madeRight('idli'), madeRight('medu_vada')]);
+    expect(st.act('food:0', 'drop', 0)).toBe(true);
+    expect(st.act('food:0', 'drop', 0)).toBe(false);
+    expect(st.view().plates[0].food.as).toBe('idli');
+    expect(st.counter.length).toBe(1);
+    st.act('side:sambar', 'pour-start', 1);
+    for (let k = 0; k < 30; k++) st.tick(DT);
+    st.act('side:sambar', 'pour-end', 1);
+    const a = st.view().plates[1].sides.sambar;
+    expect(a).toBeGreaterThan(0.5);
+    for (let k = 0; k < 30; k++) st.tick(DT);
+    expect(st.view().plates[1].sides.sambar).toBe(a);
   });
 
-  it('scores the wrong base, sides slopped over, 50 or less', () => {
-    const st = make('medu_vada');
-    st.act('tap', 'leaf');
-    holdTo(st, 1);
-    holdTo(st, 1);
-    const s = st.score();
-    expect(s.total).toBeLessThanOrEqual(50);
-    expect(s.notes).toEqual(['Wrong plate', 'Too much coconut chutney', 'Too much sambar']);
+  it('judges a plate on its base and each side, a ladle’s worth being right', () => {
+    const d = DISHES.idli;
+    const full = { base: d.serve, sides: Object.fromEntries(d.sides.map((s) => [s, 1])) };
+    expect(judgePlate(full, d).total).toBeGreaterThanOrEqual(95);
+    const short = { ...full, sides: { ...full.sides, [d.sides[0]]: 0.3 } };
+    expect(judgePlate(short, d).notes[0]).toMatch(/^Short on/);
+    expect(judgePlate({ ...full, base: 'tumbler' }, d).notes).toContain('Wrong plate');
+    expect(judgePlate({ base: d.serve, sides: {} }, d).notes[0]).toMatch(/^No /);
   });
 
-  it('puts the dish on from the pass, after the base and before the sides', () => {
-    const st = make('masala_dosa');
-    st.act('tap', 'plate');
-    expect(st.controls()).toMatchObject({ type: 'choose', options: [{ id: 'food' }] });
-    expect(st.ideal()).toEqual({ taps: ['food'] });
-    st.act('tap', 'food');
-    expect(st.step).toBe('side:coconut_chutney');
+  it('matches each of a ticket’s asks to the plate that suits it best, whatever the order they were laid', () => {
+    const st = create({ open });
+    const idli = madeRight('idli');
+    const vada = madeRight('medu_vada');
+    st.put([vada, idli]);
+    plate(st, idli);
+    plate(st, vada);
+    const items = [{ dish: 'medu_vada' }, { dish: 'idli' }];
+    const out = matchOrder(items, st.takeAll(), judgeFood);
+    expect(out.map((o) => o.plate)).toEqual([1, 0]);
+    for (const o of out) {
+      expect(o.cook.total).toBeGreaterThanOrEqual(90);
+      expect(o.plated.total).toBeGreaterThanOrEqual(90);
+    }
+    expect(st.plates).toEqual([]);
   });
 
-  it('draws the base and what each katori holds', () => {
-    const st = make('poori');
-    expect(st.view()).toEqual({ base: null, food: null, sides: { aloo_curry: 0 }, active: null, pouring: false });
-    st.act('tap', 'plate');
-    expect(st.view()).toMatchObject({ base: 'plate', food: null, active: null });
-    st.act('tap', 'food');
-    expect(st.view()).toMatchObject({ base: 'plate', food: 'poori', active: 'aloo_curry' });
-    st.act('hold-start');
-    st.tick(1);
-    expect(st.view().sides.aloo_curry).toBeCloseTo(0.6);
-    expect(st.view().pouring).toBe(true); // (the ladle tips while it's held)
-    st.tick(0.7);
-    st.act('hold-end');
-    expect(st.view()).toMatchObject({ active: null, pouring: false, sides: { aloo_curry: expect.closeTo(1.02, 1) } });
-    expect(st.score().total).toBe(100);
+  it('marks an ask nothing was plated for as missing', () => {
+    const out = matchOrder([{ dish: 'idli' }], [], judgeFood);
+    expect(out[0].plate).toBeNull();
+    expect(out[0].cook.total).toBe(0);
+  });
+
+  it('gives back what was left on it as the day ends', () => {
+    const st = create({ open });
+    st.put([madeRight('idli')]);
+    st.act('base:leaf', 'drop');
+    expect(st.clear().length).toBe(1);
+    expect(st.empty).toBe(true);
   });
 });

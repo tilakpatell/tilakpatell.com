@@ -4,8 +4,8 @@
 // moulds under the steamer's lid; the vadas, punugulu, bajjis and pooris
 // bobbing and browning in the kadai's shimmering oil, turned and lifted on
 // the slotted spoon; the stove's pot filling as the recipe goes in, stirred
-// and simmering (the biryani's handi sealed with dough); the katoris filling
-// on the plating table; the coffee poured from the brass filter into the
+// and simmering (the biryani's handi sealed with dough); the plates on
+// the plating table's serving tray (./servingtray.js); the coffee poured from the brass filter into the
 // tumbler and pulled to a froth. Steam and bubbles from ./closefx.js.
 //
 // createCloseups(food) → { tawa, steamer, fryer, stove, plating, coffee },
@@ -23,7 +23,8 @@ import { bubbles, ironDisc, ladleMesh, latheOf, puffs, spoonMesh, trackOf } from
 import { makeDosa, makeUttapam } from './dosasheet';
 import { clamp01, discGeo, foodMat, lumpy, metal, smooth, sprinkle, VESSELS, vesselGeo } from './foodkit';
 import { piece } from './pieces';
-import { BURNER, boardAt, place as laid } from './spots';
+import { BURNER, boardAt } from './spots';
+import { createServingTray } from './servingtray';
 import { drinkGeo, sideTex } from './sides';
 
 export { BURNER };
@@ -318,13 +319,21 @@ export function createCloseups(food) {
       },
       update(v, dt, t) {
         const list = v.pieces ?? [];
-        while (pieces.length < list.length) {
-          const p = piece(kit, dishId, { live: true, seed: pieces.length + 1, brown: [0, 0] });
-          p.group.userData.piece = `p${pieces.length}`; // (clicked, it's taken: turned or lifted, ./run.js)
+        // (each piece drawn as its own dish: a new one, or one of another kind in its place, is made afresh)
+        list.forEach((pv, i) => {
+          const kind = pv.kind ?? dishId;
+          if (pieces[i]?.kind === kind) return;
+          if (pieces[i]) {
+            pan.remove(pieces[i].group);
+            pieces[i].dispose();
+          }
+          const p = piece(kit, kind, { live: true, seed: i + 1, brown: [0, 0] });
+          p.kind = kind;
+          p.group.userData.piece = `p${i}`; // (clicked, it's turned, ./worksets.js)
           pan.add(p.group);
-          pieces.push(p);
-          s.flips.push(Math.PI);
-        }
+          pieces[i] = p;
+          s.flips[i] = Math.PI;
+        });
         s.lift = ease(s.lift, v.lifted ? 1 : 0, dt, 4);
         spoon.visible = s.lift > 0.02;
         const n = list.length;
@@ -344,7 +353,7 @@ export function createCloseups(food) {
           const onSpoon = [spoon.position.x + Math.cos(a) * ring * 0.45, spoon.position.y + h * 0.5 + 0.004, spoon.position.z + Math.sin(a) * ring * 0.45];
           p.group.position.set(...inOil.map((x, k) => x + (onSpoon[k] - x) * s.lift));
           p.group.rotation.set(s.flips[i] + Math.sin(t * 1.3 + i) * 0.04, a * 0.7, Math.sin(t * 1.7 + i) * 0.04);
-          const puff = dishId === 'poori' ? 0.45 + 0.55 * clamp01(pv.puff ?? 0) : 1;
+          const puff = p.kind === 'poori' ? 0.45 + 0.55 * clamp01(pv.puff ?? 0) : 1;
           p.group.scale.set(1, puff, 1);
           emitters.push([inOil[0], inOil[2], Math.max(p.size[0], p.size[2]) * 0.5]);
         });
@@ -600,48 +609,8 @@ export function createCloseups(food) {
   }
 
   // ── the plating table ──
-  function plating(dishId) {
-    const { dispose } = trackOf(kit);
-    const group = new THREE.Group();
-    const bases = {};
-    const katoris = new Map();
-    let dish = null;
-    const place = (base, i, n) => laid(base, i, n, food.top);
-    return {
-      group,
-      update(v) {
-        for (const [b, g] of Object.entries(bases)) g.visible = b === v.base;
-        if (v.base && !bases[v.base]) {
-          bases[v.base] = food.serve(v.base);
-          group.add(bases[v.base]);
-        }
-        // (the dish itself, once it's been brought off the tray and put on)
-        if (dishId && v.base && v.food && !dish && !['filter_coffee', 'irani_chai'].includes(dishId)) {
-          dish = food.dish(dishId);
-          dish.position.y = food.top(v.base);
-          group.add(dish);
-        }
-        if (dish) dish.visible = Boolean(v.base && v.food);
-        const ids = Object.keys(v.sides ?? {});
-        ids.forEach((id, i) => {
-          if (!katoris.has(id)) {
-            const k = food.side(id);
-            group.add(k);
-            katoris.set(id, k);
-          }
-          const k = katoris.get(id);
-          k.position.set(...place(v.base, i, ids.length));
-          k.visible = !!v.base;
-          if (id === 'appadam') k.visible = !!v.base && v.sides[id] > 0.05;
-          else food.fill(k, v.sides[id]);
-        });
-      },
-      dispose() {
-        for (const g of [...Object.values(bases), ...katoris.values(), dish].filter(Boolean)) food.release(g);
-        dispose();
-      },
-    };
-  }
+  // ── the plating table: ./servingtray.js ──
+  const plating = () => createServingTray(kit, food);
 
   // ── the coffee counter ──
   function coffee(dishId) {

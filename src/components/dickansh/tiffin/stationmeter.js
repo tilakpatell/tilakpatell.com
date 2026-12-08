@@ -6,7 +6,7 @@
 // flashes red once it's past the band (burning, run over).
 //
 // createStationMeters(anchors) → { update(gauges, t), dispose }. anchors:
-//   ./house.js's station anchors; gauges: kind → ./cues.js gauge() ({ kind,
+//   ./house.js's station anchors; gauges: kind → a station's gauge(), ./stations/free.js ({ kind,
 //   value, target, inBand }) or null for none.
 
 import * as THREE from 'three';

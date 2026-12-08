@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { RiArrowUpLine, RiCloseLine, RiCheckLine, RiEmotionHappyLine, RiEmotionLaughLine, RiEmotionNormalLine, RiEmotionUnhappyLine, RiStarFill, RiVipCrownFill } from 'react-icons/ri';
+import { RiArrowUpLine, RiCheckLine, RiEmotionHappyLine, RiEmotionLaughLine, RiEmotionNormalLine, RiEmotionUnhappyLine, RiStarFill, RiVipCrownFill } from 'react-icons/ri';
 import { TOPPINGS } from '../menu';
 import { SIDE_SPECS } from '../sides';
 import { INGREDIENTS } from '../stations/stove';
@@ -16,10 +16,8 @@ import Thumb from './Thumb';
 // what was on it and how each dish did.
 //
 // <Line j act at /> — the line and the main ticket; `at`: 'plating' when
-//   you're at the plating table with its slot empty (a ticket's click
-//   plates it there, else it's made the main one).
-// <PlateSlot j act /> — the plating table's slot, for the foot, while it's
-//   empty (a ticket in it, its plating is ./Station.jsx's).
+//   you're at the plating table (a ticket's click puts it in the slot,
+//   ./Station.jsx's, else it's made the main one).
 // <Slip slip pic /> — what went out.
 // Drops: a ticket let go over [data-drop='main'] is the main one, over
 // [data-drop='slot'] it's plated, and the main one let go over
@@ -78,12 +76,12 @@ function Item({ i, pic }) {
   const extras = i.wants.length ? i.wants.map((t) => TOPPINGS[t]).filter(Boolean) : [];
   const recipe = i.recipe.filter((r) => INGREDIENTS[r]).map((r) => ({ ...INGREDIENTS[r], id: r }));
   const sides = (i.sideIds ?? []).map((s, k) => ({ id: s, name: i.sides[k], c: SIDE_SPECS[s]?.c })).filter((s) => s.c);
-  const where = w.done ? 'ready' : i.at === 'cooking' ? `cooking at the ${i.station}` : i.at === 'pass' ? 'at the pass, to plate' : `to cook at the ${w.at}`;
+  const where = i.at === 'tray' ? 'on your tray, to plate' : i.at === 'made' ? 'made, to plate' : `to make at the ${w.at}`;
   return (
     <li className="tf-item" data-open={i.open || undefined} data-done={w.done || undefined} data-at={i.at || undefined}>
       <Thumb id={i.id} pic={pic} size={52} />
       <span className="tf-item-at" aria-label={where} title={where}>
-        {w.done ? <RiCheckLine aria-hidden="true" /> : <StationIcon kind={i.at === 'pass' ? 'plating' : i.station} />}
+        {w.done ? <RiCheckLine aria-hidden="true" /> : <StationIcon kind={i.station} />}
       </span>
       {(extras.length > 0 || recipe.length > 0 || sides.length > 0 || i.note) && (
         <span className="tf-item-wants">
@@ -137,8 +135,8 @@ function Mood({ t }) {
 }
 
 const num = (n) => String(n).padStart(2, '0');
-// (every dish at the pass, waiting to be plated)
-const toPlate = (t) => !t.ready && t.items.some((i) => !i.drink && i.plate == null) && t.items.every((i) => i.cook != null);
+// (a ticket whose every dish is made, waiting to be plated)
+const toPlate = (t) => !t.ready && t.items.every((i) => i.at);
 
 // a slip on the line: small, to be picked up
 function Chip({ t, k, pic, start, pick, dragging }) {
@@ -161,7 +159,7 @@ function Chip({ t, k, pic, start, pick, dragging }) {
         </span>
         <span className="tf-chip-dishes" aria-hidden="true">
           {t.items.map((i, x) => (
-            <span key={x} className="tf-chip-dish" data-at={i.at || undefined} data-done={(i.drink ? i.cook != null : i.plate != null) || undefined}>
+            <span key={x} className="tf-chip-dish" data-at={i.at || undefined} data-done={Boolean(i.at) || undefined}>
               <Thumb id={i.id} pic={pic} size={30} />
             </span>
           ))}
@@ -246,22 +244,6 @@ export function Line({ j, act, pic, at = null }) {
         </div>
       )}
     </>
-  );
-}
-
-// the plating table's ticket slot: empty (a ticket to drag in), or the ticket being plated
-export function PlateSlot({ j, act }) {
-  const ready = j.tickets.filter(toPlate);
-  return (
-    <div className="tf-card tf-station" aria-label="The plating table">
-      <div className="tf-slot-zone" data-drop="slot">
-        <p className="tf-now">Ticket slot</p>
-        <p className="tf-slot-hint">{ready.length ? `Drag ticket ${ready.map((x) => num(x.n)).join(' or ')} here to plate it` : 'Nothing at the pass yet'}</p>
-      </div>
-      <button type="button" className="tf-icon tf-close" aria-label="Step away from the plating table (Esc)" onClick={() => act('leave')}>
-        <RiCloseLine aria-hidden="true" />
-      </button>
-    </div>
   );
 }
 
