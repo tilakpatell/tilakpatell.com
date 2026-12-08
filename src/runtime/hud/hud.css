@@ -2,7 +2,8 @@
    tokens every world's HUD is laid out by, and the parts' look, drawn from
    variables a world sets on its own class (its skin): its colours, its title
    face and its big-number face stay its own. Defaults are the towns' look,
-   the HUD fourteen worlds already shared. Text over the 3D sits on glass,
+   the HUD fourteen worlds already shared; its corners are the colour's
+   (--hud-radius, --hud-pill, on :root below). Text over the 3D sits on glass,
    never blurred (a blur over a canvas redrawn every frame costs a frame).
    Every rule weighs what one element does (:where() for nothing, and
    :not(hud-none), an element no page has, for (0,0,1)): enough to beat
@@ -19,7 +20,6 @@
   --hud-accent: #f0c040;
   --hud-accent-ink: #1d160a;
   --hud-bad: #ff7a5a;
-  --hud-radius: 8px;
   --hud-border: 1px solid var(--hud-line);
   --hud-shadow: 0 6px 22px rgba(0, 0, 0, 0.32);
   --hud-face: var(--font-sans);
@@ -64,7 +64,7 @@
 /* the one Menu */
 :where(.hud-menu):not(hud-none) { position: relative; }
 :where(.hud-menu-list):not(hud-none) { position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 6; display: grid; min-width: 13rem; padding: 0.3rem; border: var(--hud-border); border-radius: var(--hud-radius); background: var(--hud-glass-hi); box-shadow: var(--hud-shadow); }
-:where(.hud-menu-list > *):not(hud-none) { display: block; padding: 0.55rem 0.7rem; border: 0; border-radius: 5px; background: none; color: var(--hud-ink); font: 600 0.82rem/1.2 var(--hud-face); text-align: left; text-decoration: none; cursor: pointer; }
+:where(.hud-menu-list > *):not(hud-none) { display: block; padding: 0.55rem 0.7rem; border: 0; border-radius: calc(var(--hud-radius) * 2 / 3); background: none; color: var(--hud-ink); font: 600 0.82rem/1.2 var(--hud-face); text-align: left; text-decoration: none; cursor: pointer; }
 :where(.hud-menu-list > :is(button, a):hover, .hud-menu-list > :is(button, a):focus-visible):not(hud-none) { background: color-mix(in srgb, var(--hud-accent) 18%, transparent); outline: none; }
 :where(.hud-menu-list b):not(hud-none) { color: var(--hud-accent); }
 /* the count as a plain status: an arrow (the span alone: once it opens your party, the count is a button and keeps the hand) */
@@ -78,8 +78,8 @@
 :where(.hud-objective:empty):not(hud-none), :where(.hud-objective:has(.hud-objective-text:empty)):not(hud-none) { display: none; }
 :where(.hud-objective-glyph):not(hud-none) { color: var(--hud-accent); }
 
-/* the prompt: a pill, the key first (a world's own shape on its own class) */
-:where(.hud-prompt):not(hud-none) { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.55rem 1rem; border: var(--hud-border); border-radius: 999px; background: var(--hud-glass-hi); color: var(--hud-ink); font: 600 0.95rem/1.1 var(--hud-face); box-shadow: var(--hud-shadow); cursor: pointer; touch-action: manipulation; }
+/* the prompt: the place's control, a pill only in a pill look, the key first */
+:where(.hud-prompt):not(hud-none) { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.55rem 1rem; border: var(--hud-border); border-radius: var(--hud-pill); background: var(--hud-glass-hi); color: var(--hud-ink); font: 600 0.95rem/1.1 var(--hud-face); box-shadow: var(--hud-shadow); cursor: pointer; touch-action: manipulation; }
 :where(.hud-prompt:disabled):not(hud-none) { cursor: default; color: var(--hud-muted); }
 :where(.hud-prompt-dot):not(hud-none) { color: var(--hud-muted); }
 :where(.hud-prompt-card):not(hud-none) { display: grid; justify-items: center; gap: 0.45rem; }
@@ -93,18 +93,18 @@
 
 /* who's talking: a bubble over their head (moved by the frame loop) */
 :where(.hud-bubble):not(hud-none) { position: absolute; left: 0; top: 0; z-index: 2; width: 0; height: 0; opacity: 0; transition: opacity 0.2s ease; pointer-events: none; }
-:where(.hud-bubble > div):not(hud-none) { position: absolute; left: 0; bottom: 10px; display: grid; gap: 0.2rem; width: max-content; max-width: min(17rem, 70vw); padding: 0.55rem 0.75rem; border-radius: 12px; background: var(--hud-bubble, #fbf4e2); color: var(--hud-bubble-ink, #2a1d10); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); transform: translateX(-50%); font: 500 0.88rem/1.35 var(--hud-face); }
+:where(.hud-bubble > div):not(hud-none) { position: absolute; left: 0; bottom: 10px; display: grid; gap: 0.2rem; width: max-content; max-width: min(17rem, 70vw); padding: 0.55rem 0.75rem; border-radius: calc(var(--hud-radius) * 4 / 3); background: var(--hud-bubble, #fbf4e2); color: var(--hud-bubble-ink, #2a1d10); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3); transform: translateX(-50%); font: 500 0.88rem/1.35 var(--hud-face); }
 :where(.hud-bubble > div):not(hud-none)::after { content: ''; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; background: var(--hud-bubble, #fbf4e2); transform: translateX(-50%) rotate(45deg); }
 :where(.hud-bubble b):not(hud-none) { color: var(--hud-bubble-name, var(--hud-accent-ink)); font: 600 0.74rem/1.1 var(--hud-title-face); letter-spacing: 0.05em; }
 
 /* the list of things to do: on the right, under the top row */
-:where(.hud-list):not(hud-none) { position: absolute; right: var(--hud-pad-r); top: var(--hud-under); z-index: 4; width: min(25rem, calc(100% - 2 * var(--hud-pad))); max-height: calc(100% - var(--hud-under) - var(--guide-clear)); overflow-y: auto; pointer-events: auto; padding: 0.75rem; border: var(--hud-border); border-radius: 12px; background: var(--hud-glass-hi); color: var(--hud-ink); box-shadow: var(--hud-shadow); }
+:where(.hud-list):not(hud-none) { position: absolute; right: var(--hud-pad-r); top: var(--hud-under); z-index: 4; width: min(25rem, calc(100% - 2 * var(--hud-pad))); max-height: calc(100% - var(--hud-under) - var(--guide-clear)); overflow-y: auto; pointer-events: auto; padding: 0.75rem; border: var(--hud-border); border-radius: calc(var(--hud-radius) * 4 / 3); background: var(--hud-glass-hi); color: var(--hud-ink); box-shadow: var(--hud-shadow); }
 :where(.hud-list-head):not(hud-none) { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; font: 600 1.05rem/1 var(--hud-title-face); }
 :where(.hud-list-head p):not(hud-none), :where(.hud-list-flavour):not(hud-none) { margin: 0; }
 :where(.hud-list-flavour):not(hud-none) { margin: -0.2rem 0 0.6rem; color: var(--hud-muted); font-size: 0.82rem; }
 :where(.hud-list ul):not(hud-none) { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
 /* (each row a wash of the world’s ink, so it shows on a light skin’s glass too; white where a list sits in no skin) */
-:where(.hud-list li):not(hud-none) { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.7rem; border-radius: 9px; background: color-mix(in srgb, var(--hud-ink, #fff) 5%, transparent); }
+:where(.hud-list li):not(hud-none) { display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 0.7rem; border-radius: calc(var(--hud-radius) * 2 / 3); background: color-mix(in srgb, var(--hud-ink, #fff) 5%, transparent); }
 :where(.hud-list li[data-next]):not(hud-none) { box-shadow: inset 0 0 0 1px var(--hud-accent); }
 :where(.hud-list li:not([data-open])):not(hud-none) { color: var(--hud-muted); }
 :where(.hud-list li > div):not(hud-none) { flex: 1; min-width: 0; }
@@ -179,6 +179,16 @@
   --touch-secondary: 52px;
   /* the smallest text a player reads while playing */
   --hud-min: 0.7rem;
+  /* the corners, the place's (decisions/2026-12-07-corners-by-character.md):
+     a block (a chip, the objective, the toast, the menu) is its panel's, a
+     control (the prompt) its button's, from the look in force (the world's
+     address's, else the colour's). Every part works its own from these: a
+     sheet (the list, the bubble) four thirds of a block, a row inside one
+     two thirds, so a square look squares the lot. On :root, so a world that sets them on its own class (a tribute to
+     hardware draws square) is heard by every part under it. Circles stay
+     circles: the stick, a touch button, the minimap's disc, a seal. */
+  --hud-radius: var(--r-panel);
+  --hud-pill: var(--r-btn);
 }
 
 /* a world's inner place (a shop, a game over the page): one height for all,

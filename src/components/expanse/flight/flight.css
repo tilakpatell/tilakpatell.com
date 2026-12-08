@@ -19,7 +19,7 @@
 @media (prefers-reduced-motion: reduce) { .fly-cover { transition: none; } }
 /* (dark ink on the snow, so the glass is light: the kit's dark glass under it read as nothing) */
 .fly-hud { --hud-ink: #1a1f2b; --hud-muted: #2b3d55; --hud-glass: rgb(255 255 255 / 0.8); --hud-glass-hi: rgb(255 255 255 / 0.9); --hud-line: rgb(43 61 85 / 0.25); color: #1a1f2b; }
-.fly-brand { padding: 0.5rem 0.75rem; border-radius: 0.75rem; background: rgb(255 255 255 / 0.8); }
+.fly-brand { padding: 0.5rem 0.75rem; border-radius: var(--r-panel); background: rgb(255 255 255 / 0.8); }
 .fly-eyebrow { margin: 0; font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; color: #2b3d55; }
 .fly-title { margin: 0; font-size: var(--fs-lg); font-weight: 700; }
 .fly-gauge {
@@ -28,7 +28,7 @@
   gap: 0.35rem;
   margin: 0;
   padding: 0.4rem 0.75rem;
-  border-radius: 0.75rem;
+  border-radius: var(--r-panel);
   background: rgb(255 255 255 / 0.8);
   font-variant-numeric: tabular-nums;
   font-size: var(--fs-base);
@@ -37,9 +37,9 @@
 .fly-thumbs { display: flex; align-items: flex-end; justify-content: space-between; width: 100%; }
 .fly-throttle { display: flex; flex-direction: column; gap: 0.75rem; pointer-events: auto; }
 /* the ship's mode, hovering or burning, and the way up to orbit (./hudNumbers.js paints them) */
-.fly-mode { align-self: center; padding: 0.1rem 0.45rem; border-radius: 0.4rem; font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: #fff; background: #2b6cb0; }
+.fly-mode { align-self: center; padding: 0.1rem 0.45rem; border-radius: var(--r-chip); font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: #fff; background: #2b6cb0; }
 .fly-mode[data-mode='burn'] { background: #c2410c; }
-.fly-orbit { align-self: center; position: relative; display: inline-block; width: 4.5rem; height: 0.4rem; border-radius: 0.2rem; background: rgb(43 61 85 / 0.2); overflow: hidden; }
+.fly-orbit { align-self: center; position: relative; display: inline-block; width: 4.5rem; height: 0.4rem; border-radius: var(--r-btn); background: rgb(43 61 85 / 0.2); overflow: hidden; }
 .fly-orbit i { position: absolute; inset: 0 auto 0 0; width: 0; background: #2b6cb0; transition: width 0.2s linear; }
 @media (max-width: 560px) { .fly-gauge small:nth-of-type(n + 3), .fly-gauge span:nth-of-type(n + 3):not(.fly-orbit) { display: none; } }
 @media (prefers-reduced-motion: reduce) { .fly-orbit i { transition: none; } }

@@ -44,7 +44,6 @@ html[data-mode='dark'] .abq-page { --abq-desert: 10%; }
   --hud-line: rgba(255, 255, 255, 0.35);
   --hud-accent: var(--abq-gold);
   --hud-accent-ink: #16130a;
-  --hud-radius: 6px;
 }
 .abq-hud .hud-brand { gap: 0.6rem; max-width: min(34rem, 62%); }
 .abq-hud .hud-brand { min-width: 0; }
@@ -54,7 +53,7 @@ html[data-mode='dark'] .abq-page { --abq-desert: 10%; }
 .abq-cards-wrap .abq-world-title { color: var(--text); text-shadow: none; }
 .abq-world-tile { position: relative; display: inline-grid; place-items: center; min-width: 1.25em; height: 1.2em; margin: 0 0.04em; padding: 0 0.08em; background: linear-gradient(160deg, #2f8a45, #1a5c2c); color: #fff; border: 2px solid #cfeccf; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); vertical-align: -0.08em; }
 .abq-world-tile small { position: absolute; top: 0.12em; left: 0.18em; font: 600 0.26em/1 var(--font-mono); }
-.abq-hud-objective { display: inline-flex; align-items: flex-start; gap: 0.5rem; justify-self: start; margin: 0; padding: 0.5rem 0.8rem; border: 0; border-radius: 6px; background: var(--abq-glass); color: var(--abq-ink); font: 600 clamp(0.8rem, 0.75rem + 0.25vw, 0.95rem)/1.35 var(--font-sans); } /* (no blur behind it: it re-blurred the moving town every frame) */
+.abq-hud-objective { display: inline-flex; align-items: flex-start; gap: 0.5rem; justify-self: start; margin: 0; padding: 0.5rem 0.8rem; border: 0; border-radius: var(--hud-radius); background: var(--abq-glass); color: var(--abq-ink); font: 600 clamp(0.8rem, 0.75rem + 0.25vw, 0.95rem)/1.35 var(--font-sans); } /* (no blur behind it: it re-blurred the moving town every frame) */
 .abq-hud-objective .hud-objective-glyph { color: var(--abq-gold); }
 /* the time of day and the Menu: the town's glass buttons */
 .abq-menu .hud-btn { min-height: 44px; padding: 0 1.2rem; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: var(--r-btn); background: var(--abq-glass); color: var(--abq-ink); font: 600 var(--fs-md)/1 var(--font-sans); }
@@ -64,26 +63,26 @@ html[data-mode='dark'] .abq-page { --abq-desert: 10%; }
 /* under the time and the Menu, on the right: the chips, the map, Hank's meter */
 .abq-hud-side { position: absolute; top: var(--hud-under); right: var(--hud-pad-r); display: grid; justify-items: end; gap: 0.5rem; pointer-events: none; }
 /* a chip keeps its number whole and, short of room, cuts its words */
-.abq-hud-chip { display: inline-flex; align-items: baseline; gap: 1ch; max-width: 100%; margin: 0; padding: 0.4rem 0.7rem; border-radius: 6px; background: var(--abq-glass); color: var(--abq-ink); font: 600 0.82rem/1.2 var(--font-mono); white-space: nowrap; }
+.abq-hud-chip { display: inline-flex; align-items: baseline; gap: 1ch; max-width: 100%; margin: 0; padding: 0.4rem 0.7rem; border-radius: var(--hud-radius); background: var(--abq-glass); color: var(--abq-ink); font: 600 0.82rem/1.2 var(--font-mono); white-space: nowrap; }
 .abq-hud-chip > * { flex: none; }
 .abq-hud-chip > .abq-chip-words { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .abq-hud-chip b { color: #7ef0a0; }
 .abq-hud-blue .abq-chip-glyph, .abq-hud-blue .abq-chip-words, .abq-hud-blue b { color: #6fd6ff; }
 .abq-map { width: 150px; height: 150px; border-radius: 50%; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3); }
-.abq-heat { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.6rem; border-radius: 6px; background: rgba(30, 10, 10, 0.78); color: #ffd7d0; font: 800 0.72rem/1 var(--font-mono); animation: abq-pulse 0.8s ease-in-out infinite alternate; }
-.abq-heat-bar { display: block; width: 7rem; height: 0.45rem; border-radius: 99px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
+.abq-heat { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.6rem; border-radius: var(--hud-radius); background: rgba(30, 10, 10, 0.78); color: #ffd7d0; font: 800 0.72rem/1 var(--font-mono); animation: abq-pulse 0.8s ease-in-out infinite alternate; }
+.abq-heat-bar { display: block; width: 7rem; height: 0.45rem; border-radius: var(--hud-pill); background: rgba(255, 255, 255, 0.18); overflow: hidden; }
 .abq-heat-bar span { display: block; height: 100%; background: linear-gradient(90deg, #4a7bff, #ff4a4a); transform-origin: left; transition: transform 0.2s linear; }
 @keyframes abq-pulse { to { box-shadow: 0 0 0 3px rgba(255, 74, 74, 0.35); } }
 
-.abq-toast { position: absolute; top: clamp(6.5rem, 18%, 9rem); left: 50%; z-index: 3; max-width: min(30rem, calc(100% - 2rem)); margin: 0; padding: 0.7rem 1rem; border-left: 4px solid var(--abq-gold); border-radius: 6px; background: var(--abq-glass); color: var(--abq-ink); font: 600 0.95rem/1.35 var(--font-sans); text-align: center; transform: translateX(-50%); animation: abq-toast 4.5s ease both; } /* (the kit's toast, where the town has always had it) */
+.abq-toast { position: absolute; top: clamp(6.5rem, 18%, 9rem); left: 50%; z-index: 3; max-width: min(30rem, calc(100% - 2rem)); margin: 0; padding: 0.7rem 1rem; border-left: 4px solid var(--abq-gold); border-radius: var(--hud-radius); background: var(--abq-glass); color: var(--abq-ink); font: 600 0.95rem/1.35 var(--font-sans); text-align: center; transform: translateX(-50%); animation: abq-toast 4.5s ease both; } /* (the kit's toast, where the town has always had it) */
 .abq-toast[data-bad] { border-left-color: #ff6b5a; }
-.abq-run { position: absolute; top: clamp(4.2rem, 11%, 5.4rem); left: 50%; z-index: 3; margin: 0; padding: 0.45rem 0.9rem; border-radius: 999px; background: rgba(8, 30, 16, 0.86); color: #d8ffe4; font: 600 0.86rem/1.2 var(--font-mono); white-space: nowrap; transform: translateX(-50%); box-shadow: 0 0 0 1px rgba(88, 255, 138, 0.45); }
+.abq-run { position: absolute; top: clamp(4.2rem, 11%, 5.4rem); left: 50%; z-index: 3; margin: 0; padding: 0.45rem 0.9rem; border-radius: var(--hud-pill); background: rgba(8, 30, 16, 0.86); color: #d8ffe4; font: 600 0.86rem/1.2 var(--font-mono); white-space: nowrap; transform: translateX(-50%); box-shadow: 0 0 0 1px rgba(88, 255, 138, 0.45); }
 .abq-run span, .abq-run b { color: #58ff8a; }
 .abq-door-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
 .abq-door-alt { background: rgba(255, 255, 255, 0.08) !important; color: var(--abq-ink) !important; border-color: rgba(255, 255, 255, 0.35) !important; }
 @keyframes abq-toast { 0% { opacity: 0; transform: translate(-50%, -8px); } 8%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
 
-.abq-door { position: absolute; left: 50%; bottom: clamp(5.5rem, 14%, 7.5rem); z-index: 2; display: grid; justify-items: center; gap: 0.35rem; width: min(26rem, calc(100% - 2rem)); padding: 0.9rem 1.1rem 1rem; border: 1px solid rgba(240, 195, 48, 0.55); border-radius: 10px; background: rgba(16, 20, 15, 0.84); color: var(--abq-ink); text-align: center; transform: translateX(-50%); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35); }
+.abq-door { position: absolute; left: 50%; bottom: clamp(5.5rem, 14%, 7.5rem); z-index: 2; display: grid; justify-items: center; gap: 0.35rem; width: min(26rem, calc(100% - 2rem)); padding: 0.9rem 1.1rem 1rem; border: 1px solid rgba(240, 195, 48, 0.55); border-radius: var(--hud-radius); background: rgba(16, 20, 15, 0.84); color: var(--abq-ink); text-align: center; transform: translateX(-50%); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.35); }
 /* (the HUD frame takes no pointer but its rows': the door card's buttons do, the only way in on a phone) */
 .abq-door { pointer-events: auto; }
 .abq-door:not([data-open]) { border-color: rgba(255, 255, 255, 0.2); }
@@ -92,8 +91,8 @@ html[data-mode='dark'] .abq-page { --abq-desert: 10%; }
 .abq-door .btn { margin-top: 0.4rem; }
 .abq-world .btn-primary { background: var(--abq-gold); color: #16130a; }
 /* (a key in the HUD is the kit's cap, runtime/hud/hud.css; the place's own way out keeps its look) */
-.abq-place kbd { margin-left: 0.4rem; padding: 0.05rem 0.35rem; border: 1px solid currentColor; border-radius: 4px; font: 600 0.68rem/1.4 var(--font-mono); opacity: 0.75; }
-.abq-hint { position: absolute; left: 50%; bottom: clamp(5.5rem, 12%, 6.5rem); width: max-content; max-width: min(46rem, calc(100% - 1.5rem)); margin: 0; padding: 0.45rem 0.8rem; border-radius: 6px; background: var(--abq-glass); color: var(--abq-ink); font: 600 0.82rem/1.45 var(--font-mono); text-align: center; transform: translateX(-50%); pointer-events: none; }
+.abq-place kbd { margin-left: 0.4rem; padding: 0.05rem 0.35rem; border: 1px solid currentColor; border-radius: min(4px, var(--r-chip)); font: 600 0.68rem/1.4 var(--font-mono); opacity: 0.75; }
+.abq-hint { position: absolute; left: 50%; bottom: clamp(5.5rem, 12%, 6.5rem); width: max-content; max-width: min(46rem, calc(100% - 1.5rem)); margin: 0; padding: 0.45rem 0.8rem; border-radius: var(--hud-radius); background: var(--abq-glass); color: var(--abq-ink); font: 600 0.82rem/1.45 var(--font-mono); text-align: center; transform: translateX(-50%); pointer-events: none; }
 .abq-places-btn:disabled { opacity: 0.7; }
 .abq-places-btn { background: var(--abq-glass) !important; color: var(--abq-ink) !important; border-color: rgba(255, 255, 255, 0.35) !important; }
 
@@ -102,19 +101,19 @@ html[data-mode='dark'] .abq-page { --abq-desert: 10%; }
 
 /* the things to do (the kit's list) and the Driving panel: on the right,
    under the Menu they're opened from, stopping above the site's "?" */
-.abq-list { position: absolute; right: var(--hud-pad-r); top: var(--hud-under); z-index: 4; width: min(24rem, calc(100% - 1.5rem)); max-height: calc(100% - var(--hud-under) - var(--guide-clear)); overflow-y: auto; padding: 0.75rem; border: 0; border-radius: 10px; background: rgba(16, 20, 15, 0.92); color: var(--abq-ink); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4); pointer-events: auto; }
+.abq-list { position: absolute; right: var(--hud-pad-r); top: var(--hud-under); z-index: 4; width: min(24rem, calc(100% - 1.5rem)); max-height: calc(100% - var(--hud-under) - var(--guide-clear)); overflow-y: auto; padding: 0.75rem; border: 0; border-radius: calc(var(--hud-radius) * 4 / 3); background: rgba(16, 20, 15, 0.92); color: var(--abq-ink); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4); pointer-events: auto; }
 .abq-list-head, .abq-list .hud-list-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; font: 700 1rem/1 Georgia, serif; }
 .abq-list-head p { margin: 0; }
 .abq-list ul { display: grid; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
-.abq-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.6rem 0.7rem; border-radius: 8px; background: rgba(255, 255, 255, 0.05); }
+.abq-list li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.6rem 0.7rem; border-radius: calc(var(--hud-radius) * 2 / 3); background: rgba(255, 255, 255, 0.05); }
 .abq-list li[data-next] { box-shadow: inset 0 0 0 1px var(--abq-gold); }
 .abq-list li .btn { flex: none; background: var(--abq-gold); color: #16130a; border-color: transparent; } /* (the way there, in the town's gold) */
 .abq-list-name, .abq-list .hud-list-name { margin: 0; font-weight: 700; }
 .abq-list-sub, .abq-list .hud-list-sub { margin: 0.15rem 0 0; color: #b9c2b4; font-size: 0.82rem; line-height: 1.35; }
-.abq-lock { flex: none; padding: 0.2rem 0.5rem; border-radius: 4px; background: rgba(255, 138, 122, 0.15); color: #ffb0a4; font: 700 0.7rem/1.2 var(--font-mono); text-transform: uppercase; }
+.abq-lock { flex: none; padding: 0.2rem 0.5rem; border-radius: var(--r-chip); background: rgba(255, 138, 122, 0.15); color: #ffb0a4; font: 700 0.7rem/1.2 var(--font-mono); text-transform: uppercase; }
 
 /* a place, over the page */
-.abq-place { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; background: var(--bg); animation: abq-in 0.25s ease-out both; }
+.abq-place { position: fixed; inset: 0; z-index: var(--z-place, 70); display: flex; flex-direction: column; background: var(--bg); animation: abq-in 0.25s ease-out both; }
 .abq-place-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem clamp(1rem, 3vw, 2rem); background: #13361f; color: #f6f1e6; box-shadow: 0 4px 18px rgba(0, 0, 0, 0.2); }
 .abq-place-head .btn { background: rgba(255, 255, 255, 0.1); color: #f6f1e6; border-color: rgba(255, 255, 255, 0.4); }
 .abq-place-sub { margin: 0; color: var(--abq-gold, #f0c330); font: 600 0.75rem/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: 0.06em; }
@@ -123,13 +122,13 @@ html[data-mode='dark'] .abq-page { --abq-desert: 10%; }
 @keyframes abq-in { from { opacity: 0; transform: translateY(10px); } }
 
 .abq-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 0.75rem; margin: 0; }
-.abq-stats div { padding: 0.8rem 1rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+.abq-stats div { padding: 0.8rem 1rem; border: 1px solid var(--border); border-radius: calc(var(--hud-radius) * 2 / 3); background: var(--surface); }
 .abq-stats dt { color: var(--muted); font: 600 0.72rem/1.2 var(--font-mono); text-transform: uppercase; }
 .abq-stats dd { margin: 0.3rem 0 0; font: 700 1.25rem/1.2 Georgia, serif; color: var(--text); }
 .abq-cash { font: 600 1rem/1.3 var(--font-mono); }
 .abq-cash b { color: var(--accent-text); }
 .abq-shop { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
-.abq-shop li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.8rem 1rem; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+.abq-shop li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.8rem 1rem; border: 1px solid var(--border); border-radius: calc(var(--hud-radius) * 2 / 3); background: var(--surface); }
 .abq-shop li[data-owned] { opacity: 0.7; }
 .abq-shop-name { margin: 0; font-weight: 700; }
 .abq-shop-text { margin: 0.2rem 0 0; color: var(--muted); font-size: 0.88rem; line-height: 1.4; }
@@ -159,13 +158,13 @@ html[data-mode='dark'] .abq-page { --abq-desert: 10%; }
 .abq-drive input[type='range']::-moz-range-progress { height: 4px; border-radius: 2px; background: var(--abq-gold); }
 .abq-drive input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin-top: -6px; border: 2px solid #10140f; border-radius: 50%; background: var(--abq-gold); }
 .abq-drive input[type='range']::-moz-range-thumb { width: 12px; height: 12px; border: 2px solid #10140f; border-radius: 50%; background: var(--abq-gold); }
-.abq-drive input[type='range']:focus-visible { outline: 2px solid var(--abq-gold); outline-offset: 3px; border-radius: 4px; }
+.abq-drive input[type='range']:focus-visible { outline: 2px solid var(--abq-gold); outline-offset: 3px; border-radius: 4px; /* a focus ring */ }
 .abq-drive .abq-drive-moves { display: grid; gap: 0.35rem; margin: 0; padding: 0.7rem 0 0; border-top: 1px solid rgba(255, 255, 255, 0.12); list-style: none; color: #b9c2b4; font-size: 0.8rem; line-height: 1.4; }
 .abq-drive .abq-drive-moves li { display: block; padding: 0; background: none; }
 .abq-drive-moves b { margin-right: 0.3rem; color: var(--abq-ink); }
 .abq-drive > .btn { justify-self: start; }
 
-.abq-cards li { display: flex; flex-direction: column; align-items: flex-start; padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.abq-cards li { display: flex; flex-direction: column; align-items: flex-start; padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: var(--hud-radius); background: var(--surface); }
 .abq-cards .abq-list-sub { color: var(--muted); }
 .abq-cards li:not([data-open]) { opacity: 0.75; }
 

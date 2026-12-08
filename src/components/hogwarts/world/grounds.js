@@ -16,6 +16,9 @@
 //     step(dt, { at: [x, y, z], act, awake }) → { prompt, enter, toast, events, throw, turn }   (a door’s or a
 //       landmark’s prompt, a room to go into, a line to show; what the term counts, a Willow’s throw, the forest’s turn about)
 //     beforeDraw(renderer)   called by the module’s draw before its chain renders (the lake’s mirror)
+//     settle({ alive, wait, frame, onShare }) → once what stands round where you start is in: the near cells
+//       built, every pool the scatter has named and every placed model loaded, in the house’s look (the
+//       module’s prepare, behind the veil; nothing while `after` holds them)
 //     groundAt(x, z, y) → the height a figure stands at there (the ground, or a deck or a stair near y)
 //     colliders() → what can’t be walked through (plan.js’s footprints, the landmarks’, the shut gates)
 //     landmarks, pitch (for play/snitch.js), willow ({ knot, KNOT_R, book })
@@ -34,7 +37,7 @@ import { loadGltf } from '../../../lib/three/gltf';
 import { createWind } from '../../../lib/three/windNodes';
 import { createGrass } from '../../../lib/three/grassNodes';
 import { onColor } from '../../../lib/three/hookNodes';
-import { dot, mix, positionWorld, smoothstep, vec3 } from 'three/tsl';
+import { dot, mix, positionWorld, smoothstep, vec2, vec3 } from 'three/tsl';
 import { ARRIVE, hourOf, light as lightAt, newClock, setHour, step as stepClock, strikes } from '../rules/clock';
 import { weatherAt } from '../rules/weather';
 import { PLACES, placeById } from '../rules/places';
@@ -55,12 +58,31 @@ import { createPlaced } from './placed';
 import { createDoors } from './castle/doors';
 import { DOORS, floorAt } from './castle/plan';
 import { createLandmarks } from './landmarks';
+import { createGroundBirds } from './grounds/birds';
+import { PITCH_AT, TURF } from './grounds/pitch';
 
 const LIGHT_EVERY = 0.1; // s between the light’s updates (a world minute is a real second: no one sees a tenth of it)
-// (the grass close round you: many fine blades, each a tapering three triangles bent over at the tip and standing
-// in tufts, where it was a quarter as many flat triangles nine centimetres wide, which read as a field of spikes.
-// 100,000 blades on high is 300,000 triangles of the 1,400,000 the design gives the grounds)
-const BLADES = { mid: { side: 200, size: 28 }, high: { side: 316, size: 34 }, ultra: { side: 380, size: 38 } };
+const SETTLE_WAIT = 12000; // ms the veil waits at most on what stands round where you start
+// (the grass close round you: blades each a tapering three triangles bent over at the tip and standing in tufts,
+// where it was a quarter as many flat triangles nine centimetres wide, which read as a field of spikes. They were
+// then a hundred thousand a quarter of the Road’s height and half its breadth, which from eye height was a grain
+// over the lawn, not grass; now the Road’s blades, over its patch, and a light patch of them on low, which had
+// none. 62,500 blades on high is 190,000 triangles of the 1,400,000 the design gives the grounds; 22,500 on low,
+// 68,000 of its 450,000)
+const BLADES = { low: { side: 150, size: 34 }, mid: { side: 180, size: 36 }, high: { side: 250, size: 44 }, ultra: { side: 280, size: 48 } };
+const BLADE = { height: 0.42, width: 0.046, root: 0.84, near: 2.6 }; // m: and no blades nearer the eye than near
+// (and none on the pitch’s mown turf, which grounds/pitch.js lays over the lawn: the grass stood up through it, a
+// field of it on the pitch; given the blades as the Road gives its tracks, 1 where they lie down)
+const offTurf = {
+  tracksAt(xz) {
+    const c = Math.cos(PITCH_AT.yaw);
+    const s = Math.sin(PITCH_AT.yaw);
+    const d = xz.sub(vec2(PITCH_AT.at[0], PITCH_AT.at[2]));
+    const u = d.x.mul(c).sub(d.y.mul(s)).div(TURF.a);
+    const v = d.x.mul(s).add(d.y.mul(c)).div(TURF.b);
+    return vec3(smoothstep(1.03, 0.98, vec2(u, v).length()));
+  },
+};
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
 // the pace’s steps at which a part of the grounds is let go of (grounds.lower)
 export const SHED = { mirror: 2, blades: 3 };
@@ -212,11 +234,11 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
   const ambience = createAmbience(rt);
   for (const [name, things] of Object.entries({ ground: [farMesh, cells.group], scatter: [scatter.group], canopy: [canopy.mesh], castle: [castle.group, castle.far], lake: [lake.mesh], sky: [sky.mesh] })) if (off.has(name)) for (const o of things) o.visible = false;
 
-  // the grass close round you, on mid and up
+  // the grass close round you, a light patch of it on low
   let blades = null;
   if (T.blades && BLADES[tier]) {
     const patch = BLADES[tier];
-    const grass = createGrass({ ground: maps.groundMap, wind, side: patch.side, size: patch.size, height: 0.24, width: 0.028, root: 0.6, near: 1.2, faceCamera: true, shape: 'blade', tufts: true });
+    const grass = createGrass({ ground: maps.groundMap, wind, tracks: offTurf, side: patch.side, size: patch.size, ...BLADE, faceCamera: true, shape: 'blade', tufts: true });
     grass.mesh.name = 'hogwarts:blades';
     const noise = wind.uniforms.uWindNoise;
     // (a little greyed, in slow lighter and darker patches, here and there gone dry, as the Road’s are)
@@ -236,6 +258,10 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
     const centre = new THREE.Vector3();
     blades = { grass, update: (x, z) => grass.update(centre.set(x, 0, z)) };
   }
+
+  // birds over the grounds by day (grounds/birds.js)
+  const birds = createGroundBirds({ ground: heightAt });
+  for (const m of birds.meshes) scene.add(m);
 
   // the sun’s soft shadows through cascades round the camera, on mid and up (the Road’s, lib/three/light/sun.js)
   const shadowWas = renderer?.shadowMap ? { enabled: renderer.shadowMap.enabled, type: renderer.shadowMap.type } : null;
@@ -370,6 +396,35 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
       return floorAt(castle.floors, x, z, y) ?? g;
     },
     colliders: () => [...castle.colliders, ...placed.colliders, ...landmarks.colliders, ...doors.colliders()],
+    // What stands round where you start, brought in behind the veil (module.js’s prepare): the near cells
+    // built a slice a frame, every pool the scatter has named so far and every placed model loaded, then the
+    // pools sorted round the eye and the house’s look put on what came in. Without it the veil lifted on the
+    // bare grounds and the trees, the rocks and the landmarks’ models arrived round you over the first
+    // seconds, each a shader built after it was seen. At most `wait`; `alive()` false stops it where it is.
+    async settle({ alive = () => true, wait = SETTLE_WAIT, frame = () => new Promise((r) => setTimeout(r, 16)), onShare = null } = {}) {
+      if (waiting) return;
+      // (the cells round the eye asked for first: their items name the pools the scatter waits on)
+      cells.at(camera.position.x, camera.position.z);
+      let loaded = false;
+      Promise.all([scatter.ready, placed.ready]).then(
+        () => (loaded = true),
+        () => (loaded = true),
+      );
+      const t0 = performance.now();
+      for (;;) {
+        cells.at(camera.position.x, camera.position.z);
+        cells.step();
+        const want = cells.wanted;
+        const have = new Set(cells.built);
+        const got = want.filter((k) => have.has(k)).length;
+        onShare?.((got / Math.max(1, want.length) + (loaded ? 1 : 0)) / 2);
+        if ((loaded && got === want.length) || !alive() || performance.now() - t0 > wait) break;
+        await frame();
+      }
+      scatter.update(camera, 0);
+      if (house) house.adopt(scene);
+      adoptIn = 1;
+    },
     // (before the frame’s chain draws: the lake’s mirror, on high)
     beforeDraw(renderer) {
       lake.reflect(renderer ?? rt?.gfx?.renderer, scene, camera);
@@ -408,6 +463,7 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
       wind.update(dt);
       if (!waiting) scatter.update(camera, dt);
       blades?.update(camera.position.x, camera.position.z);
+      birds.update(dt, { day: l.sun.el, rain: w.rain });
       lake.update(dt);
       weather.update(dt, camera, { wind: null });
       sky.update(camera, dt);
@@ -421,6 +477,8 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
       }
       // the landmarks, then the doors: a door’s prompt before a landmark’s, one E for whichever is nearer
       if (at) placed.near(at[0], at[2]);
+      // (the far castle’s greenhouses and boathouse away while their models stand in their place)
+      for (const piece of castle.farPieces ?? []) piece.mesh.visible = !placed.standing(piece.model);
       const marks = landmarks.step(dt, { at, act, camera, speed: at ? Math.hypot(at[0] - (lastAt?.[0] ?? at[0]), at[2] - (lastAt?.[2] ?? at[2])) / Math.max(dt, 1e-3) : 0, wind: w.wind });
       lastAt = at;
       if (Math.abs(marks.fog - forestFog) > 0.01) {
@@ -458,6 +516,7 @@ export async function createGrounds(rt, { scene, camera, tier = 'high', house = 
       ambience.dispose();
       wind.dispose();
       blades?.grass.dispose();
+      birds.dispose();
     },
   };
 }

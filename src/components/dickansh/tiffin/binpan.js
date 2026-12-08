@@ -14,7 +14,7 @@ import { D, FLOOR, H, W, WALL } from './binlooks';
 export const CORNER = 0.018; // the inside's corners at the rim, round
 export const TAPER = 0.0025; // how far the walls come in by the floor
 export const COVE = 0.008; // the round where wall meets floor
-const ARC = 6; // a corner's quarter in this many steps
+const ARC = 3; // a corner's quarter in this many steps (a pan is a few centimetres on the screen)
 const TOP = H - 0.0008; // where the rim's round sits
 const OUT = -WALL - 0.0012; // the rim's outer edge, past the pan's wall, under the rail's
 const LIP = -OUT / 2; // the rolled rim's round

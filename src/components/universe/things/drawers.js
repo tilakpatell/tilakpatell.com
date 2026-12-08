@@ -9,11 +9,14 @@
 // so a storm or a herd with no far-layer disc never pops in, and a thing with
 // a disc grows in as its disc fades. Each mesh sits at an anchor near what it
 // draws (layout.js's anchorOf of its first entry), its instances written from
-// there, so a rock millions out keeps its place within a pixel.
+// there, so a rock millions out keeps its place within a pixel. A herd is
+// drawn in its kind's part alone, and its creatures and a swarm's skitters
+// where creatures.js has them for the camera near (its moves its speed).
 //
 // createThingDrawers({ budget, tier }) → { drawers: { [kind]: (group, { prepare }) → { update(entries,
 //   camera, t), dispose() } }, drawn() → { [kind]: instances shown }, lens() → the generated black hole
-//   nearest the camera (gargantuans.js's) | null, holes() → every one drawn near (one list, written afresh) }
+//   nearest the camera (gargantuans.js's) | null, traced(id, take) → its meshes giving way to the trace,
+//   holes() → every one drawn near (one list, written afresh) }
 //   budget: a thunk giving universe/budget.js's row (thingKinds' counts cap a field's rocks, a
 //   debris field's pieces and a herd's or swarm's creatures)
 // The gargantuans' meshes are gargantuans.js's, added to the same map.
@@ -24,6 +27,7 @@ import { levelWeights } from '../../expanse/shared/levels';
 import { anchorOf, beamDirs, blink, cometParts, fieldRocks, herdBodies, rigHaulers, seededRng } from './layout';
 import { DRAWN, partsOf } from './shapes';
 import { upgradePart } from '../meshyProps';
+import { HERD_PARTS, SKITTERS, createLife } from './creatures';
 import { GIANT_KINDS, createGiantDrawer } from './gargantuans';
 import { prefersReducedMotion } from '../../../lib/hooks';
 
@@ -44,12 +48,21 @@ function perOf(many, budget, row) {
   if (many === 'pieces') return k.pieces ?? 32;
   if (many === 'bodies') return Math.min(row?.bodies ?? 8, k.bodies ?? 8);
   if (many === 'motes') return Math.min(24, (k.bodies ?? 8) * 3);
+  if (many === 'skitters') return Math.min(SKITTERS, k.bodies ?? 8);
   return PER[many] ?? 1;
 }
 
 // what each entry puts in each part: calls put(partName, x, y, z, quaternion, sx, sy, sz, glow)
 const q = new THREE.Quaternion();
 const e3 = new THREE.Euler();
+const facingM = new THREE.Matrix4();
+const O = new THREE.Vector3();
+const lookV = new THREE.Vector3();
+// (a creature's turn: facing where its mood has it look, or its nose (−z) along its heading)
+const creatureTurn = (m) => {
+  if (m.look) return q.setFromRotationMatrix(facingM.lookAt(O, lookV.set(m.look[0], m.look[1], m.look[2]), Y));
+  return q.setFromAxisAngle(Y, m.heading + Math.PI);
+};
 const v = new THREE.Vector3();
 const spin = (seed, t, rate = 0.02) => {
   const r = seededRng(seed);
@@ -57,7 +70,7 @@ const spin = (seed, t, rate = 0.02) => {
   return e3.set(a * TAU, r() * TAU + TAU * frac((t * rate * (r() - 0.5)) / TAU), r() * TAU);
 };
 
-function place(kind, e, t, w, budget, put, names) {
+function place(kind, e, t, w, budget, put, names, life, view) {
   const { at, size } = e;
   // (a middle-layer wonder's entry has no row but the wonder itself, nearThings.js's: its kind and its seed, so a
   // pulsar of theirs has its traits. Without it the first one come near threw, every frame)
@@ -81,6 +94,12 @@ function place(kind, e, t, w, budget, put, names) {
       q.setFromEuler(e3.set(r.x, r.y + t * 0.01 * (r.shape - 1), r.z));
       put(kind === 'field' ? 'rocks' : 'shards', [at[0] + r.x, at[1] + r.y, at[2] + r.z], q, r.r * k * w, r.r * k * w, r.r * k * w);
     }
+    return;
+  }
+  if (kind === 'derelict') {
+    // (turning slowly, its own way, as lane 2's did)
+    q.setFromEuler(spin(seed, t, 0.02));
+    put('hull', at, q, s, s, s);
     return;
   }
   if (kind === 'rig') {
@@ -124,9 +143,12 @@ function place(kind, e, t, w, budget, put, names) {
     return;
   }
   if (kind === 'herd') {
-    for (const b of herdBodies(row, perOf('bodies', budget, row), t)) {
-      q.setFromAxisAngle(Y, b.heading);
-      put('bodies', b.at, q, size * b.k * w, size * b.k * w, size * b.k * w);
+    // (its kind's own part, each where its mood has it: creatures.js)
+    const list = life.herd(e, herdBodies(row, perOf('bodies', budget, row), t), view, t);
+    const part = HERD_PARTS[life.species(e.id)];
+    for (const m of list) {
+      const k = m.size * w;
+      put(part, m.at, creatureTurn(m), k, k, k);
     }
     return;
   }
@@ -137,6 +159,11 @@ function place(kind, e, t, w, budget, put, names) {
       const d = size * (0.5 + r());
       const k = size * 0.05;
       put('motes', [at[0] + Math.cos(a) * d, at[1] + (r() - 0.5) * size, at[2] + Math.sin(a) * d], q, k, k, k, w);
+    }
+    // (and its ember skitters, round it, or round a drive that boosted through)
+    for (const m of life.swarm(e, perOf('skitters', budget), view, t)) {
+      const k = m.size * w;
+      put('skitters', m.at, creatureTurn(m), k, k, k);
     }
     return;
   }
@@ -181,18 +208,24 @@ function createKindDrawer(kind, group, { prepare, tier, budget }) {
   const parts = partsOf(kind, tier);
   const names = parts.map((p) => p.name);
   const meshes = new Map(); // part name → { mesh, part, cap, n }
-  // (from mid up, each part Meshy made in its place, when it comes: ../meshyProps.js)
-  for (const part of parts)
-    if (part.prop)
-      upgradePart(part, {
-        tier,
-        swapped: (p) => {
-          const m = meshes.get(p.name);
-          if (!m) return;
-          m.mesh.geometry = p.geometry;
-          m.mesh.material = p.material;
-        },
-      });
+  // (from mid up, each part Meshy made in its place, when it comes: ../meshyProps.js; a `lazy` one
+  // only once it's first drawn)
+  const upgrade = (part) => {
+    part.asked = true;
+    upgradePart(part, {
+      tier,
+      swapped: (p) => {
+        const m = meshes.get(p.name);
+        if (!m) return;
+        m.mesh.geometry = p.geometry;
+        m.mesh.material = p.material;
+      },
+    });
+  };
+  for (const part of parts) if (part.prop && !part.lazy) upgrade(part);
+  // (a herd's or a swarm's creatures take a ship near as their kinds do: creatures.js)
+  const life = kind === 'herd' || kind === 'swarm' ? createLife() : null;
+  const eye = new THREE.Vector3();
   const colour = new THREE.Color();
   const m4 = new THREE.Matrix4();
   const pos = new THREE.Vector3();
@@ -227,6 +260,7 @@ function createKindDrawer(kind, group, { prepare, tier, budget }) {
   const put = (name, at, quat, sx, sy, sz, glow = 1, roll = 0) => {
     const m = meshOf(name, 1);
     if (m.n >= m.cap) return;
+    if (m.part.lazy && !m.part.asked) upgrade(m.part);
     pos.set(at[0] - anchor[0], at[1] - anchor[1], at[2] - anchor[2]);
     const turn = m.part.billboard ? (roll ? rollQ.setFromAxisAngle(Z, roll).premultiply(facing) : facing) : quat;
     m4.compose(pos, turn, sc.set(sx, sy, sz));
@@ -247,10 +281,12 @@ function createKindDrawer(kind, group, { prepare, tier, budget }) {
       // (as this group has it: the scene turns the whole map by the ship's yaw, so the camera's turn alone would lay a glow flat)
       if (camera?.getWorldQuaternion) camera.getWorldQuaternion(facing).premultiply(group.getWorldQuaternion(under).invert());
       shown = 0;
+      // (where the one looking is, in the map's own units: what a herd or a swarm senses)
+      const view = life ? life.see(camera?.getWorldPosition ? group.worldToLocal(camera.getWorldPosition(eye)).toArray() : null, t) : null;
       for (const e of list) {
         const w = weightOf(e);
         if (!(w > 0.001)) continue;
-        place(kind, e, t, w, budget, put, names);
+        place(kind, e, t, w, budget, put, names, life, view);
         shown++;
       }
       for (const m of meshes.values()) {
@@ -305,6 +341,10 @@ export function createThingDrawers({ budget = () => null, tier = 'mid' } = {}) {
       const a = made.get('hole')?.lens?.() ?? null;
       const b = made.get('quasar')?.lens?.() ?? null;
       return a && b ? (a.d <= b.d ? a : b) : (a ?? b);
+    },
+    // how much of a generated black hole the trace draws, 0 … 1 (its drawer's: gargantuans.js)
+    traced(id, take) {
+      for (const kind of HOLEY) made.get(kind)?.traced?.(id, take);
     },
     // every one drawn near, [{ id, at, r, disk, axis, k }]: what pulls a ship (the scene's wells) reads them,
     // and what lights what's near them (the scene's lights)

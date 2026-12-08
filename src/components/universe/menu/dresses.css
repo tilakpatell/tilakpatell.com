@@ -8,7 +8,10 @@
      xwing    Artoo's readout: a blue display, scanlines, corner ticks, Aurebesh
      cruiser  the garage: portal green, wobbly edges, masking tape, Morty's sticky notes
      rv       the lab: graph paper, element tiles, trays, the crystal's blue, a typewriter
-     house    the HUD's glass and the site's gold (on foot, or with no ship) */
+     house    the HUD's glass and the site's gold (on foot, or with no ship)
+   A dress sets its four corners (the panel, a slot, the chip and the buttons,
+   a tag) and the house takes the colour's (runtime/hud/pause.css), so the chip
+   in the corner and every button in the menu are one shape. */
 @import '../../../lib/bf2017/fonts.css';
 @import '../../../lib/faces/luckiest-guy.css';
 @import '@fontsource/courier-prime/400.css';
@@ -26,6 +29,8 @@
   --pause-slot: #131518;
   --pause-radius: 3px;
   --pause-slot-radius: 2px;
+  --pause-btn-radius: 3px;
+  --pause-tag-radius: 2px;
   --pause-body: 'BF Univers', 'Archivo Variable', var(--font-sans);
   --pause-display: 'BF Univers Condensed', 'Archivo Variable', var(--font-sans);
   --pause-face: 'BF Univers Condensed', 'Archivo Variable', var(--font-sans);
@@ -96,7 +101,7 @@
   box-shadow: inset 0 3px 8px rgb(0 0 0 / 0.75), 0 1px 0 rgb(255 255 255 / 0.05);
 }
 .fm[data-dress='falcon'] .fm-slot-key { left: 14px; top: 10px; color: var(--pause-accent); }
-.fm[data-dress='falcon'] :is(.hud-pause-resume, .fm-primary) { border-radius: 2px; box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.3); text-transform: uppercase; letter-spacing: 0.06em; font-family: 'BF Univers Condensed', var(--font-sans); }
+.fm[data-dress='falcon'] :is(.hud-pause-resume, .fm-primary) { box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.3); text-transform: uppercase; letter-spacing: 0.06em; font-family: 'BF Univers Condensed', var(--font-sans); }
 .fm[data-dress='falcon'] .fm-big { font: 900 3.1rem/1 'BF Univers Condensed', var(--font-sans); letter-spacing: 0.02em; text-shadow: 0 0 14px rgb(255 179 71 / 0.35); }
 
 /* ── the X-wing: Artoo's readout ──────────────────────────────────── */
@@ -111,6 +116,8 @@
   --pause-slot: rgb(127 178 255 / 0.05);
   --pause-radius: 0px;
   --pause-slot-radius: 0px;
+  --pause-btn-radius: 0px;
+  --pause-tag-radius: 0px;
   --pause-body: 'BF Univers', 'Archivo Variable', var(--font-sans);
   --pause-display: 'BF Univers Condensed', 'Archivo Variable', var(--font-sans);
   --pause-face: 'BF Univers Condensed', 'Archivo Variable', var(--font-sans);
@@ -184,6 +191,8 @@
   --pause-slot: rgb(151 206 76 / 0.07);
   --pause-radius: 14px;
   --pause-slot-radius: 20px 9px 17px 12px / 12px 18px 9px 20px;
+  --pause-btn-radius: 999px;
+  --pause-tag-radius: 6px;
   --pause-display: 'Luckiest Guy', 'Archivo Variable', var(--font-sans);
   --pause-face: 'Luckiest Guy', 'Archivo Variable', var(--font-sans);
   --hud-key-radius: 6px;
@@ -254,7 +263,7 @@
 .fm[data-dress='cruiser'] .fm-q > summary { color: #2b2716; font-family: 'Luckiest Guy', var(--font-sans); font-weight: 400; font-size: 1.05rem; letter-spacing: 0.02em; }
 .fm[data-dress='cruiser'] .fm-q > summary::after { color: #6d5600; }
 .fm[data-dress='cruiser'] .fm-q .fm-text { color: #2b2716; }
-.fm[data-dress='cruiser'] :is(.hud-pause-resume, .fm-primary) { border-radius: 999px; font-family: 'Luckiest Guy', var(--font-sans); font-weight: 400; letter-spacing: 0.04em; }
+.fm[data-dress='cruiser'] :is(.hud-pause-resume, .fm-primary) { font-family: 'Luckiest Guy', var(--font-sans); font-weight: 400; letter-spacing: 0.04em; }
 
 /* ── the RV: the lab ──────────────────────────────────────────────── */
 .fm[data-dress='rv'] {
@@ -268,6 +277,8 @@
   --pause-slot: #0b140f;
   --pause-radius: 6px;
   --pause-slot-radius: 12px;
+  --pause-btn-radius: 4px;
+  --pause-tag-radius: 3px;
   --pause-body: 'Courier Prime', var(--font-mono);
   --pause-display: 'Archivo Variable', var(--font-sans);
   --pause-face: 'Archivo Variable', var(--font-sans);
@@ -330,10 +341,10 @@
 .fm[data-dress='house'] { --pause-accent: #f0c040; }
 
 /* the chip in each dress */
-.hud-pause-chip.fm[data-dress='falcon'] { border-radius: 3px; border-color: rgb(255 179 71 / 0.4); font-family: 'BF Univers Condensed', var(--font-sans); letter-spacing: 0.08em; text-transform: uppercase; }
-.hud-pause-chip.fm[data-dress='xwing'] { border-radius: 0; border-color: rgb(127 178 255 / 0.45); font-family: 'BF Univers Condensed', var(--font-sans); letter-spacing: 0.18em; text-transform: uppercase; }
+.hud-pause-chip.fm[data-dress='falcon'] { border-color: rgb(255 179 71 / 0.4); font-family: 'BF Univers Condensed', var(--font-sans); letter-spacing: 0.08em; text-transform: uppercase; }
+.hud-pause-chip.fm[data-dress='xwing'] { border-color: rgb(127 178 255 / 0.45); font-family: 'BF Univers Condensed', var(--font-sans); letter-spacing: 0.18em; text-transform: uppercase; }
 .hud-pause-chip.fm[data-dress='cruiser'] { border-color: rgb(151 206 76 / 0.6); font-family: 'Luckiest Guy', var(--font-sans); font-weight: 400; letter-spacing: 0.03em; }
-.hud-pause-chip.fm[data-dress='rv'] { border-radius: 4px; border-color: rgb(127 214 255 / 0.4); font-family: 'Courier Prime', var(--font-mono); }
+.hud-pause-chip.fm[data-dress='rv'] { border-color: rgb(127 214 255 / 0.4); font-family: 'Courier Prime', var(--font-mono); }
 /* (and the view switch beside it, universe/hud.css: its corners and line, the house's type) */
 .view-switch[data-dress='falcon'] { border-radius: 3px; border-color: rgb(255 179 71 / 0.4); }
 .view-switch[data-dress='xwing'] { border-radius: 0; border-color: rgb(127 178 255 / 0.45); }

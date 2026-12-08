@@ -1,97 +1,169 @@
 import { describe, expect, it } from 'vitest';
 import { DISHES } from '../menu';
-import { create } from './coffee';
+import { BEAT, FROTH, FROTH_A_PULL, MARK, create, judge } from './coffee';
 
-const DT = 1 / 60;
-const make = (id, opts) => create(DISHES[id], opts);
+const DT = 1 / 30;
+const ALL = Object.keys(DISHES);
 
-function holdTo(st, v) {
-  const at = st.step;
-  st.act('hold-start');
-  while (st.step === at && st.controls().value < v) st.tick(DT);
-  if (st.step === at) st.act('hold-end');
-}
-const pull = (st, turns) => {
-  for (let i = 0; i < Math.round(turns * 20); i++) st.act('circle', -Math.PI / 10);
+// a hand at the counter: the frames ticking by while it's done
+const until = (st, test) => {
+  for (let i = 0; i < 6000 && !test(); i++) st.tick(DT);
 };
+function pour(st, id, to = 0.72) {
+  const into = id === 'pour:milk' ? 'milk' : 'decoction';
+  st.act(id, 'pour-start');
+  until(st, () => st.view()[into] >= to);
+  st.act(id, 'pour-end');
+}
+const spoons = (st, n) => {
+  for (let i = 0; i < n; i++) st.act('sugar', 'drop');
+};
+// `n` pulls, each just past the beat (or, `off`, nearly half a beat from it)
+function pull(st, n, off = false) {
+  for (let i = 0; i < n; i++) {
+    st.tick(DT);
+    until(st, () => {
+      const b = st.gauge().beat;
+      return off ? b >= 0.4 && b < 0.5 : b < DT / BEAT;
+    });
+    st.act('pull', 'click');
+  }
+}
+const ids = (st) => st.tools().map((t) => t.id);
 
-describe('the coffee counter', () => {
-  it('pours the decoction and the milk, sweetens it and pulls it', () => {
-    const st = make('filter_coffee');
-    expect(st.steps).toEqual(['decoction', 'milk', 'sugar', 'pour']);
-    expect(st.controls()).toMatchObject({ type: 'hold', label: 'Hold to pour the decoction', target: [0.65, 0.8] });
-    expect(make('irani_chai').controls().label).toBe('Hold to pour the tea');
+// a drink made as it should be, start to finish
+function makeRight(st, id) {
+  pour(st, id === 'irani_chai' ? 'pour:tea' : 'pour:decoction');
+  pour(st, 'pour:milk');
+  spoons(st, id === 'irani_chai' ? 2 : 1);
+  pull(st, 3);
+  return st.take();
+}
+
+describe('the coffee counter, free', () => {
+  it('puts everything out at once: the decoction, the tea (when the chai’s open), the milk, the sugar and the davara', () => {
+    expect(ids(create({ open: ALL }))).toEqual(['pour:decoction', 'pour:tea', 'pour:milk', 'sugar', 'pull']);
+    // (no tea till the chai's open)
+    expect(ids(create({ open: ['filter_coffee', 'plain_dosa'] }))).toEqual(['pour:decoction', 'pour:milk', 'sugar', 'pull']);
+    expect(create({ open: ['filter_coffee'] }).act('pour:tea', 'pour-start')).toBe(false);
+    // (something to take once anything's in, and not while it's pouring)
+    const st = create({ open: ALL });
+    st.act('pour:decoction', 'pour-start');
+    st.tick(0.5);
+    expect(ids(st)).not.toContain('take');
+    st.act('pour:decoction', 'pour-end');
+    expect(st.tools().at(-1)).toMatchObject({ id: 'take', look: 'take:coffee', how: 'take', to: 'tray' });
   });
 
-  it('scores a careful coffee 90 or more', () => {
-    const st = make('filter_coffee');
-    holdTo(st, 0.72);
-    expect(st.controls().label).toBe('Hold to pour the hot milk');
-    holdTo(st, 0.72);
-    expect(st.controls()).toMatchObject({ type: 'tap', hint: '1 spoon', options: [{ id: 'spoon', label: 'A spoon of sugar' }] });
-    st.act('tap', 'spoon');
-    st.act('next');
-    expect(st.controls()).toMatchObject({ type: 'circle', target: [0.6, 0.8], next: 'Serve' });
-    pull(st, 2.8);
-    st.act('next');
-    expect(st.done).toBe(true);
-    expect(st.score().total).toBeGreaterThanOrEqual(90);
+  it('makes each drink right, from nothing, and takes it for that drink, near full marks', () => {
+    for (const id of ['filter_coffee', 'irani_chai']) {
+      const food = makeRight(create({ open: ALL }), id);
+      expect(food).toMatchObject({ kind: 'coffee', as: id, name: DISHES[id].name });
+      expect(judge(food.facts, DISHES[id]).total, id).toBeGreaterThanOrEqual(90);
+    }
   });
 
-  it('scores a strong, milky, oversweet, spilt chai 50 or less', () => {
-    const st = make('irani_chai');
-    holdTo(st, 1);
-    holdTo(st, 1);
-    for (let i = 0; i < 5; i++) st.act('tap', 'spoon');
-    st.act('next');
-    pull(st, 6);
-    expect(st.done).toBe(true);
-    const s = st.score();
-    expect(s.total).toBeLessThanOrEqual(50);
-    expect(s.notes).toEqual(['Too strong', 'Too milky', 'Too sweet', 'Spilt']);
+  it('lets the first of the decoction or the tea poured be the drink, and says the wrong one', () => {
+    const st = create({ open: ALL });
+    pour(st, 'pour:decoction');
+    expect(st.act('pour:tea', 'pour-start')).toBe(false);
+    // (more of the same goes in)
+    expect(st.act('pour:decoction', 'pour-start')).toBe(true);
+    st.act('pour:decoction', 'pour-end');
+    pour(st, 'pour:milk');
+    spoons(st, 2);
+    pull(st, 3);
+    expect(st.view().drink).toBe('filter_coffee');
+    const f = st.take().facts;
+    expect(f).toMatchObject({ drink: 'coffee', sugar: 2, pulls: 3 });
+    const r = judge(f, DISHES.irani_chai);
+    expect(r.notes).toContain('Wrong drink');
+    expect(r.total).toBeLessThan(80);
   });
 
-  it('takes two spoons for a chai, one for a coffee, or what the guest asks', () => {
-    expect(make('irani_chai').ideal().at).toBeCloseTo(0.725);
-    const sugar = (id, opts) => {
-      const st = make(id, opts);
-      holdTo(st, 0.72);
-      holdTo(st, 0.72);
-      return st.ideal().taps.length;
+  it('sweetens a spoon a drop, up to five, and says too sweet', () => {
+    const st = create({ open: ALL });
+    pour(st, 'pour:decoction');
+    pour(st, 'pour:milk');
+    spoons(st, 5);
+    expect(st.act('sugar', 'drop')).toBe(false);
+    pull(st, 3);
+    const r = judge(st.take().facts, DISHES.filter_coffee);
+    expect(r.notes).toEqual(['Too sweet']);
+    expect(r.total).toBeLessThan(90);
+    expect(r.parts.sugar).toBe(0);
+  });
+
+  it('serves a flat one if it isn’t pulled, and a spilt one if it’s pulled on too long', () => {
+    const flat = create({ open: ALL });
+    pour(flat, 'pour:decoction');
+    pour(flat, 'pour:milk');
+    spoons(flat, 1);
+    expect(flat.phase).toBe('cooking');
+    const r = judge(flat.take().facts, DISHES.filter_coffee);
+    expect(r.notes).toEqual(['Flat']);
+    expect(r.parts.froth).toBe(0);
+    expect(r.total).toBeLessThan(90);
+    const spilt = create({ open: ALL });
+    pour(spilt, 'pour:decoction');
+    pour(spilt, 'pour:milk');
+    spoons(spilt, 1);
+    pull(spilt, 3);
+    expect(spilt.phase).toBe('ready');
+    pull(spilt, 2);
+    expect(spilt.phase).toBe('burning');
+    expect(spilt.gauge().inBand).toBe(false);
+    const s = judge(spilt.take().facts, DISHES.filter_coffee);
+    expect(s.notes).toEqual(['Spilt']);
+    expect(s.total).toBeLessThan(90);
+  });
+
+  it('froths on the beat: a pull on it raises the froth more than one off it, and none till the milk’s in', () => {
+    const at = (off) => {
+      const st = create({ open: ALL });
+      pour(st, 'pour:decoction');
+      expect(st.act('pull', 'click')).toBe(false);
+      expect(st.gauge().beat).toBe(null);
+      pour(st, 'pour:milk');
+      pull(st, 1, off);
+      return st.view();
     };
-    expect(sugar('filter_coffee')).toBe(1);
-    expect(sugar('irani_chai')).toBe(2);
-    expect(sugar('filter_coffee', { sugar: 0 })).toBe(0);
-    expect(sugar('filter_coffee', { sugar: 3 })).toBe(3);
+    expect(at(false)).toMatchObject({ froth: FROTH_A_PULL, poured: 1 });
+    expect(at(true).froth).toBeCloseTo(FROTH_A_PULL / 3);
+    expect(at(true).poured).toBe(1);
   });
 
-  it('draws the tumbler filling, the sugar and the froth rising with each pull', () => {
-    const st = make('filter_coffee');
+  it('pours as long as the jug is held over it, and judges the level it was let go at', () => {
+    const st = create({ open: ALL });
+    st.act('pour:decoction', 'pour-start');
+    st.tick(1);
+    expect(st.view().decoction).toBeCloseTo(0.35);
+    // (one pour at a time)
+    expect(st.act('pour:milk', 'pour-start')).toBe(false);
+    st.act('pour:decoction', 'pour-end');
+    st.tick(1);
+    expect(st.view().decoction).toBeCloseTo(0.35);
+    pour(st, 'pour:decoction', 1.2);
+    pour(st, 'pour:milk', 1.2);
+    const r = judge(st.facts(), DISHES.filter_coffee);
+    expect(r.notes).toEqual(expect.arrayContaining(['Too strong', 'Too milky']));
+  });
+
+  it('is empty again once it’s taken off, and the view and gauge say what’s in it', () => {
+    const st = create({ open: ALL });
+    expect(st.phase).toBe('empty');
+    expect(st.gauge()).toBe(null);
     expect(st.view()).toEqual({ drink: 'filter_coffee', decoction: 0, milk: 0, sugar: 0, froth: 0, poured: 0 });
-    holdTo(st, 0.72);
-    expect(st.view().decoction).toBeGreaterThan(0.7);
-    holdTo(st, 0.72);
-    expect(st.view().milk).toBeGreaterThan(0.7);
-    st.act('tap', 'spoon');
-    st.act('tap', 'spoon');
-    expect(st.view().sugar).toBe(2);
-    st.act('next');
-    pull(st, 1);
-    expect(st.view().poured).toBeCloseTo(1);
-    expect(st.view().froth).toBeCloseTo(0.25);
-    pull(st, 1);
-    expect(st.view().froth).toBeCloseTo(0.5);
-  });
-
-  it('serves a flat one if it isn’t pulled', () => {
-    const st = make('filter_coffee');
-    holdTo(st, 0.72);
-    holdTo(st, 0.72);
-    st.act('tap', 'spoon');
-    st.act('next');
-    st.act('next');
-    expect(st.done).toBe(true);
-    expect(st.score().notes).toEqual(['Flat']);
-    expect(st.score().parts.pour).toBe(0);
+    pour(st, 'pour:tea');
+    expect(st.look).toBe('irani_chai');
+    expect(st.gauge()).toMatchObject({ kind: 'level', target: MARK, inBand: true });
+    pour(st, 'pour:milk');
+    expect(st.gauge()).toMatchObject({ kind: 'level', value: 0, target: FROTH, inBand: false });
+    spoons(st, 2);
+    expect(st.view()).toMatchObject({ drink: 'irani_chai', sugar: 2 });
+    expect(st.take()).toMatchObject({ kind: 'coffee' });
+    expect(st.phase).toBe('empty');
+    expect(st.take()).toBe(null);
+    expect(st.facts()).toEqual({ drink: null, decoction: 0, milk: 0, sugar: 0, froth: 0, pulls: 0 });
   });
 });

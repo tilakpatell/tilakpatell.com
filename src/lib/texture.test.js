@@ -58,6 +58,38 @@ describe('tileable noise', () => {
     expect(tileFbm(4)(0.37, 0.62)).not.toBe(tileFbm(5)(0.37, 0.62));
   });
 
+  // (made faster, every texture it paints must be the same bytes: the same to the bit as the
+  // four float remainders a read it was, odd periods, negatives and past 2³¹ among them)
+  it('reads the same as the float-remainder way it was, to the bit', async () => {
+    const { rng, tileNoise } = await import('./texture');
+    const asItWas = (seed, period) => {
+      const r = rng(seed);
+      const lattice = new Float32Array(period * period);
+      for (let i = 0; i < period * period; i++) lattice[i] = r();
+      const at = (x, y) => lattice[(((y % period) + period) % period) * period + (((x % period) + period) % period)];
+      const ease = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+      return (x, y) => {
+        const x0 = Math.floor(x);
+        const y0 = Math.floor(y);
+        const fx = ease(x - x0);
+        const fy = ease(y - y0);
+        const a = at(x0, y0);
+        const b = at(x0 + 1, y0);
+        const c = at(x0, y0 + 1);
+        const d = at(x0 + 1, y0 + 1);
+        return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+      };
+    };
+    const far = [-(2 ** 31) - 0.5, -(2 ** 31), 2 ** 31 - 1.5, 2 ** 31 - 1, 2 ** 31 - 0.25, 2 ** 40 + 0.5, -1e12 - 0.3];
+    for (const [seed, period] of [[5, 8], [43, 6], [73, 46], [71, 512], [11, 1]]) {
+      const now = tileNoise(seed, period);
+      const was = asItWas(seed, period);
+      const pts = [...far.flatMap((x) => [[x, 0.5], [0.5, x], [x, x]])];
+      for (let i = 0; i < 4000; i++) pts.push([Math.sin(i * 0.37) * 900 - 300, Math.cos(i * 0.11) * period * 3]);
+      for (const [x, y] of pts) if (!Object.is(now(x, y), was(x, y))) expect([seed, period, x, y, now(x, y)]).toEqual([seed, period, x, y, was(x, y)]);
+    }
+  });
+
   it('cells tile, and are zero-distance nowhere but at a point', async () => {
     const { tileCells } = await import('./texture');
     const c = tileCells(9, 6);

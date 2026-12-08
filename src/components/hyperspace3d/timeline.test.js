@@ -181,3 +181,66 @@ describe('when the page is under the dark', () => {
     for (let t = T.drift; t < T.tunnel; t += 10) expect(darkAt(t)).toBeGreaterThanOrEqual(0.92);
   });
 });
+
+describe('a jump joined at its flash', () => {
+  it('joins a breath before the flash, and comes up from clear rather than going black in a frame', async () => {
+    const { JOIN, JOIN_FADE, joinFade, flashAt } = await import('./timeline');
+    expect(JOIN).toBeLessThan(T.jump);
+    expect(JOIN).toBeGreaterThan(T.drift);
+    expect(flashAt(JOIN)).toBe(0); // (the flash rises after it joins)
+    expect(joinFade(JOIN, JOIN)).toBe(0);
+    expect(joinFade(JOIN + JOIN_FADE / 2, JOIN)).toBeCloseTo(0.5, 9);
+    expect(joinFade(JOIN + JOIN_FADE, JOIN)).toBe(1);
+    // the flash is well up by the time the dark is all there
+    expect(flashAt(JOIN + JOIN_FADE)).toBeGreaterThan(0.3);
+    // a jump from the start is as it was
+    expect(joinFade(0, 0)).toBe(1);
+  });
+});
+
+describe('a jump held for its length', () => {
+  it('holds from the start to the hold point, then for the seconds asked', async () => {
+    const { JOIN, holdFor } = await import('./timeline');
+    expect(holdFor(0)).toBe(0);
+    expect(holdFor(-1, JOIN)).toBe(0);
+    expect(holdFor(2, 0)).toBe(HOLD_AT + 2000);
+    expect(holdFor(2, JOIN)).toBe(HOLD_AT - JOIN + 2000);
+    expect(holdFor(1, 5000)).toBe(1000);
+  });
+});
+
+describe('a jump’s tunnel clearing', () => {
+  it('clears at the tunnel’s end from where it joined, later by its length, and a held one from the hold point', async () => {
+    const { JOIN, clearAfter } = await import('./timeline');
+    expect(clearAfter(0)).toBeCloseTo(T.tunnel / 1000, 9);
+    expect(clearAfter(2, JOIN)).toBeCloseTo((T.tunnel - JOIN) / 1000 + 2, 9);
+    expect(clearAfter(Number.NaN, JOIN)).toBeCloseTo((T.tunnel - JOIN) / 1000, 9);
+    expect(clearAfter(0, HOLD_AT)).toBeCloseTo((T.tunnel - HOLD_AT) / 1000, 9);
+    expect(clearAfter(0, T.end)).toBe(0);
+  });
+});
+
+describe('a galaxy tunnel held from its peak', () => {
+  it('runs past its own by what’s held beyond the hold point', async () => {
+    const { pastOwn } = await import('./timeline');
+    const own = (HOLD_AT - (T.jump + 20)) / 1000;
+    expect(pastOwn(0)).toBe(0);
+    expect(pastOwn(own / 2)).toBe(0);
+    expect(pastOwn(own + 2)).toBeCloseTo(2, 9);
+    expect(pastOwn(Number.NaN)).toBe(0);
+  });
+});
+
+describe('a jump’s caption', () => {
+  it('comes in with the flash and runs to the tunnel’s end, longer by the seconds held', async () => {
+    const { JOIN, captionTimes } = await import('./timeline');
+    const own = captionTimes(0, 0);
+    expect(own.at).toBe(T.flash);
+    expect(own.run).toBe(T.tunnel - T.flash);
+    expect(own.out).toBe(T.tunnel);
+    const joined = captionTimes(JOIN, 2);
+    expect(joined.at).toBe(T.flash - JOIN);
+    expect(joined.run).toBe(T.tunnel - T.flash + 2000);
+    expect(joined.total).toBe(((T.tunnel - T.flash + 2000) / 1000).toFixed(1));
+  });
+});

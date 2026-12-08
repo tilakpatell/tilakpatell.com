@@ -15,7 +15,7 @@
 .edoras-game[data-down] { border-color: rgba(255, 170, 90, 0.7); }
 
 /* a meter: Gandalf's work, the ride, how far it's gone to your head */
-.edoras-bar { position: relative; height: 0.6rem; border-radius: 999px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.edoras-bar { position: relative; height: 0.6rem; border-radius: var(--r-btn); background: rgba(255, 255, 255, 0.12); overflow: hidden; }
 .edoras-bar-thin { height: 0.3rem; }
 .edoras-bar-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; }
 .edoras-work { width: calc(var(--work, 0) * 100%); background: linear-gradient(90deg, #c8d0e0, #ffffff); box-shadow: 0 0 10px rgba(230, 240, 255, 0.7); }
@@ -23,9 +23,9 @@
 .edoras-head { width: calc(var(--head, 0) * 100%); background: linear-gradient(90deg, #d8a040, #c0402a); }
 
 /* the swing of the tankard: your lips are the gold at the right */
-.edoras-swing { position: relative; height: 1.7rem; border-radius: 999px; background: linear-gradient(90deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.16)); overflow: hidden; }
+.edoras-swing { position: relative; height: 1.7rem; border-radius: var(--r-btn); background: linear-gradient(90deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.16)); overflow: hidden; }
 .edoras-swing-lips { position: absolute; inset: 0 0 0 auto; width: calc(var(--lips, 0.12) * 100%); background: linear-gradient(90deg, rgba(240, 200, 100, 0.35), rgba(255, 220, 130, 0.75)); box-shadow: inset 2px 0 0 #ffd88a; }
-.edoras-swing-mug { position: absolute; top: 50%; left: calc(var(--k, 0) * 100%); width: 0.95rem; height: 1.2rem; border-radius: 0.2rem 0.2rem 0.3rem 0.3rem; transform: translate(-50%, -50%); background: linear-gradient(180deg, #fff6dc 0 26%, #8a5a2a 26%); box-shadow: 0 0 8px rgba(255, 230, 170, 0.6); }
+.edoras-swing-mug { position: absolute; top: 50%; left: calc(var(--k, 0) * 100%); width: 0.95rem; height: 1.2rem; border-radius: 0.2rem 0.2rem 0.3rem 0.3rem; /* a drawn mug */ transform: translate(-50%, -50%); background: linear-gradient(180deg, #fff6dc 0 26%, #8a5a2a 26%); box-shadow: 0 0 8px rgba(255, 230, 170, 0.6); }
 
 .edoras-flowers { margin: 0; }
 .edoras-flowers span { color: #fffaf0; }

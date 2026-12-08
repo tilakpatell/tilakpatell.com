@@ -1,0 +1,526 @@
+/* The skin's shapes (skins.css has its colours and type): each skin draws its
+   frames in the stuff its world is made of, one shape language for every
+   part of the HUD, so a part says where you are before its words do.
+     xwing       Artoo's targeting computer: hairline squares, a bracket at
+                 each corner, scanlines; a reticle radar with its sweep
+     falcon      the hull's plating: every corner cut, brushed metal, a rivet
+                 in each corner, an amber stencil bar; a sensor sweep
+     cruiser     portal goo: a blob that glows; a swirl for a radar
+     rv          the lab: an element's tile, its green bar and inner rule,
+                 graph paper; a benzene ring for a radar
+     shire       the Red Book: a gilt double rule, a stud at each corner;
+                 a compass rose
+     hogwarts    a house plaque: its corners notched, gold on crimson; an
+                 astrolabe
+     stark       Stark's heads-up display: two corners cut, a red tick
+                 scale, a stripe of heat; an arc reactor
+     invincible  a comic's panel: inked thick, a hard yellow shadow, the
+                 printer's dots; the radar inked too
+     cybertron   Autobot plating: heavy chamfers, a glowing edge, amber
+                 notches; a hexagon
+     office      a memo after hours: a margin line, ruled, its corner
+                 folded; a wall clock
+     tortuga     tarred wood bound in rope; a pirate's compass
+     earth       a postage stamp: perforated, a dashed frame, a postmark;
+                 a globe
+     stage       gota trim: soft corners, a row of gold dots top and
+                 bottom, a footlight's glow; a mandala
+     arcade      the handheld's pixels: stepped corners, a solid pixel
+                 rule; a grid
+   A skin sets its frame as tokens on <html> (--fr-*, --radar-*: the radar
+   reads its own, runtime/hud/flight/radarDraw.js), and the rules at the
+   foot put them on every part. Nothing here moves a part or changes its
+   size: a frame is its background, its clip, its mask and its shadow.
+   (--fr-img is background layers, each with its place and size, so it goes
+   in the background shorthand, over the part's glass, --fr-fill.)
+   decisions/2026-12-07-the-universe-wears-a-character.md */
+
+/* ── the pieces a frame is made of (worked out on <html>, with the skin's
+   own --fr-cut, --fr-px and colours) ── */
+:root[data-hud-skin] {
+  --fr-r: 4px;
+  --fr-btn-r: 3px;
+  --fr-clip: none;
+  --fr-mask: none;
+  --fr-img: none;
+  --fr-bimg: none;
+  --fr-shadow: none;
+  --fr-radar-r: 50%;
+  --fr-radar-clip: none;
+  --fr-radar-shadow: none;
+  --fr-cut: 8px;
+  --fr-px: 3px;
+  --fr-ink: var(--skin-accent);
+  --fr-cut-line: var(--skin-line);
+  /* the mark under the menu's open tab: a bar of the accent, unless the skin has its own */
+  --fr-mark: linear-gradient(var(--skin-accent) 0 0);
+  --fr-mark-h: 2px;
+  --fr-mark-clip: none;
+  --fr-mark-shadow: none;
+  /* a corner bracket each corner, in --fr-ink */
+  --fr-brackets:
+    linear-gradient(var(--fr-ink) 0 0) left top / 9px 2px no-repeat, linear-gradient(var(--fr-ink) 0 0) left top / 2px 9px no-repeat,
+    linear-gradient(var(--fr-ink) 0 0) right top / 9px 2px no-repeat, linear-gradient(var(--fr-ink) 0 0) right top / 2px 9px no-repeat,
+    linear-gradient(var(--fr-ink) 0 0) left bottom / 9px 2px no-repeat, linear-gradient(var(--fr-ink) 0 0) left bottom / 2px 9px no-repeat,
+    linear-gradient(var(--fr-ink) 0 0) right bottom / 9px 2px no-repeat, linear-gradient(var(--fr-ink) 0 0) right bottom / 2px 9px no-repeat;
+  /* cut corners: the clip, and a stroke along each cut (the border's cut off there) */
+  --fr-diag-a: linear-gradient(to bottom right, transparent calc(50% - 0.75px), var(--fr-cut-line) 0 calc(50% + 0.75px), transparent 0);
+  --fr-diag-b: linear-gradient(to bottom left, transparent calc(50% - 0.75px), var(--fr-cut-line) 0 calc(50% + 0.75px), transparent 0);
+  --fr-clip-4: polygon(var(--fr-cut) 0, calc(100% - var(--fr-cut)) 0, 100% var(--fr-cut), 100% calc(100% - var(--fr-cut)), calc(100% - var(--fr-cut)) 100%, var(--fr-cut) 100%, 0 calc(100% - var(--fr-cut)), 0 var(--fr-cut));
+  --fr-lines-4:
+    var(--fr-diag-a) left top / var(--fr-cut) var(--fr-cut) no-repeat border-box, var(--fr-diag-b) right top / var(--fr-cut) var(--fr-cut) no-repeat border-box,
+    var(--fr-diag-b) left bottom / var(--fr-cut) var(--fr-cut) no-repeat border-box, var(--fr-diag-a) right bottom / var(--fr-cut) var(--fr-cut) no-repeat border-box;
+  /* (the top left and the bottom right cut) */
+  --fr-clip-tlbr: polygon(var(--fr-cut) 0, 100% 0, 100% calc(100% - var(--fr-cut)), calc(100% - var(--fr-cut)) 100%, 0 100%, 0 var(--fr-cut));
+  --fr-lines-tlbr: var(--fr-diag-a) left top / var(--fr-cut) var(--fr-cut) no-repeat border-box, var(--fr-diag-a) right bottom / var(--fr-cut) var(--fr-cut) no-repeat border-box;
+  /* (the top right and the bottom left cut) */
+  --fr-clip-trbl: polygon(0 0, calc(100% - var(--fr-cut)) 0, 100% var(--fr-cut), 100% 100%, var(--fr-cut) 100%, 0 calc(100% - var(--fr-cut)));
+  --fr-lines-trbl: var(--fr-diag-b) right top / var(--fr-cut) var(--fr-cut) no-repeat border-box, var(--fr-diag-b) left bottom / var(--fr-cut) var(--fr-cut) no-repeat border-box;
+  /* a pixel's step out of each corner */
+  --fr-clip-px: polygon(0 var(--fr-px), var(--fr-px) var(--fr-px), var(--fr-px) 0, calc(100% - var(--fr-px)) 0, calc(100% - var(--fr-px)) var(--fr-px), 100% var(--fr-px), 100% calc(100% - var(--fr-px)), calc(100% - var(--fr-px)) calc(100% - var(--fr-px)), calc(100% - var(--fr-px)) 100%, var(--fr-px) 100%, var(--fr-px) calc(100% - var(--fr-px)), 0 calc(100% - var(--fr-px)));
+}
+
+/* ── the ships' ── */
+:root[data-hud-skin='xwing'] {
+  --fr-r: 0;
+  --fr-btn-r: 0;
+  --fr-ink: #cfe3ff;
+  --fr-img:
+    var(--fr-brackets),
+    linear-gradient(#ff9f4a 0 0) center top / 18px 2px no-repeat border-box,
+    linear-gradient(#ff9f4a 0 0) center bottom / 6px 2px no-repeat border-box,
+    repeating-linear-gradient(0deg, rgb(127 178 255 / 0.07) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, rgb(127 178 255 / 0.1), transparent 60%);
+  --fr-shadow: 0 0 18px rgb(127 178 255 / 0.16);
+  --fr-radar-shadow: 0 0 12px rgb(127 178 255 / 0.35);
+  --radar-face: reticle;
+  --radar-sweep: 1;
+  --radar-ring: rgb(127 178 255 / 0.4);
+  --radar-wedge: rgb(127 178 255 / 0.1);
+  --radar-ship: #d9eaff;
+  --radar-ink: #8eb0d8;
+  --radar-mark: #ff9f4a;
+}
+:root[data-hud-skin='falcon'] {
+  --fr-r: 0;
+  --fr-btn-r: 2px;
+  --fr-cut: 10px;
+  --fr-clip: var(--fr-clip-4);
+  --fr-rivet: radial-gradient(circle, #b5ab9a 1.6px, #4a4540 2px, transparent 2.6px);
+  --fr-img:
+    var(--fr-lines-4),
+    var(--fr-rivet) left 6px top 4px / 6px 6px no-repeat, var(--fr-rivet) right 6px top 4px / 6px 6px no-repeat,
+    var(--fr-rivet) left 6px bottom 4px / 6px 6px no-repeat, var(--fr-rivet) right 6px bottom 4px / 6px 6px no-repeat,
+    repeating-linear-gradient(135deg, #ffb347 0 4px, #1c1e21 4px 8px) left 0 top 12px / 4px calc(100% - 24px) no-repeat border-box,
+    linear-gradient(var(--skin-accent) 0 0) left 18px top 0 / 30px 2px no-repeat border-box,
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.03) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, rgb(255 255 255 / 0.05), transparent 40%, rgb(0 0 0 / 0.2));
+  --fr-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), inset 0 -2px 0 rgb(0 0 0 / 0.35);
+  --fr-radar-shadow: inset 0 0 0 2px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(255 179 71 / 0.35);
+  --radar-face: rings;
+  --radar-sweep: 1;
+  --radar-ring: rgb(255 179 71 / 0.38);
+  --radar-wedge: rgb(255 179 71 / 0.12);
+  --radar-ship: #efe6d4;
+  --radar-ink: #b6ab96;
+  --radar-mark: #ffb347;
+}
+:root[data-hud-skin='cruiser'] {
+  --fr-r: 24px 34px 22px 30px / 30px 22px 34px 24px;
+  --fr-btn-r: 999px;
+  --fr-img: radial-gradient(120% 90% at 18% 0%, rgb(151 206 76 / 0.22), transparent 55%), radial-gradient(60% 80% at 100% 100%, rgb(48 220 220 / 0.12), transparent 70%);
+  --fr-shadow: 0 0 0 1px rgb(151 206 76 / 0.3), 0 0 18px rgb(151 206 76 / 0.26), inset 0 0 12px rgb(151 206 76 / 0.14);
+  --fr-radar-shadow: 0 0 14px rgb(151 206 76 / 0.45), inset 0 0 10px rgb(151 206 76 / 0.3);
+  --radar-face: spiral;
+  --radar-ring: rgb(151 206 76 / 0.45);
+  --radar-wedge: rgb(151 206 76 / 0.1);
+  --radar-ship: #ecffd9;
+  --radar-ink: #afca94;
+  --radar-mark: #97ce4c;
+}
+:root[data-hud-skin='rv'] {
+  --fr-r: 2px;
+  --fr-btn-r: 2px;
+  --fr-img:
+    linear-gradient(90deg, #4fb373, #1f5b37) left top / 100% 4px no-repeat border-box,
+    repeating-linear-gradient(135deg, #f2c230 0 5px, #111 5px 10px) left bottom / 100% 4px no-repeat border-box,
+    linear-gradient(rgb(127 214 255 / 0.07) 1px, transparent 1px) 0 0 / 10px 10px,
+    linear-gradient(90deg, rgb(127 214 255 / 0.07) 1px, transparent 1px) 0 0 / 10px 10px;
+  --fr-shadow: 0 4px 12px rgb(0 0 0 / 0.35);
+  --fr-radar-shadow: 0 0 0 2px var(--skin-glass), 0 0 0 3px rgb(234 245 236 / 0.25);
+  --radar-face: molecule;
+  --radar-ring: rgb(127 214 255 / 0.36);
+  --radar-wedge: rgb(127 214 255 / 0.1);
+  --radar-ship: #eaf5ec;
+  --radar-ink: #a2c0ac;
+  --radar-mark: #7fd6ff;
+}
+
+/* ── the worlds' ── */
+:root[data-hud-skin='shire'] {
+  --fr-r: 6px;
+  --fr-btn-r: 4px;
+  --fr-stud: radial-gradient(circle, #f1d68e 1.6px, var(--skin-accent) 2.2px, transparent 2.8px);
+  --fr-img:
+    var(--fr-stud) left 1px top 1px / 7px 7px no-repeat, var(--fr-stud) right 1px top 1px / 7px 7px no-repeat,
+    var(--fr-stud) left 1px bottom 1px / 7px 7px no-repeat, var(--fr-stud) right 1px bottom 1px / 7px 7px no-repeat,
+    radial-gradient(130% 100% at 50% -20%, rgb(217 180 90 / 0.16), transparent 60%);
+  --fr-shadow: inset 0 0 0 3px var(--skin-glass), inset 0 0 0 4px rgb(217 180 90 / 0.55), 0 0 0 1px rgb(0 0 0 / 0.4), 0 6px 18px rgb(0 0 0 / 0.35);
+  --fr-radar-shadow: 0 0 0 2px var(--skin-glass), 0 0 0 3px rgb(217 180 90 / 0.6);
+  --fr-mark: linear-gradient(var(--skin-accent) 0 0) top / 100% 1px no-repeat, linear-gradient(var(--skin-accent) 0 0) bottom / 100% 1px no-repeat;
+  --fr-mark-h: 4px;
+  --radar-face: compass;
+  --radar-ring: rgb(217 180 90 / 0.4);
+  --radar-wedge: rgb(217 180 90 / 0.1);
+  --radar-ship: #f3ead2;
+  --radar-ink: #cbbd97;
+  --radar-mark: #d9b45a;
+}
+:root[data-hud-skin='hogwarts'] {
+  --fr-r: 0;
+  --fr-btn-r: 2px;
+  --fr-notch: 8px;
+  --fr-mask:
+    radial-gradient(circle at 0 0, #0000 var(--fr-notch), #000 calc(var(--fr-notch) + 0.5px)) left top / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 0, #0000 var(--fr-notch), #000 calc(var(--fr-notch) + 0.5px)) right top / 51% 51% no-repeat,
+    radial-gradient(circle at 0 100%, #0000 var(--fr-notch), #000 calc(var(--fr-notch) + 0.5px)) left bottom / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 100%, #0000 var(--fr-notch), #000 calc(var(--fr-notch) + 0.5px)) right bottom / 51% 51% no-repeat;
+  --fr-arc: transparent var(--fr-notch), var(--skin-accent) var(--fr-notch) calc(var(--fr-notch) + 1.5px), transparent calc(var(--fr-notch) + 2px);
+  --fr-img:
+    radial-gradient(circle at 0 0, var(--fr-arc)) left top / 16px 16px no-repeat border-box, radial-gradient(circle at 100% 0, var(--fr-arc)) right top / 16px 16px no-repeat border-box,
+    radial-gradient(circle at 0 100%, var(--fr-arc)) left bottom / 16px 16px no-repeat border-box, radial-gradient(circle at 100% 100%, var(--fr-arc)) right bottom / 16px 16px no-repeat border-box,
+    linear-gradient(#ae0001 0 0) center top 4px / calc(100% - 28px) 2px no-repeat, linear-gradient(var(--skin-accent) 0 0) center top 6px / calc(100% - 28px) 1px no-repeat,
+    radial-gradient(100% 120% at 50% 0%, rgb(200 16 46 / 0.28), transparent 70%);
+  --fr-shadow: inset 0 0 0 1px rgb(246 195 67 / 0.4);
+  --fr-radar-shadow: 0 0 0 2px var(--skin-glass), 0 0 0 3px rgb(246 195 67 / 0.55), 0 0 0 5px rgb(174 0 1 / 0.5);
+  --fr-mark: linear-gradient(#ae0001 0 0) top / 100% 2px no-repeat, linear-gradient(var(--skin-accent) 0 0) bottom / 100% 1px no-repeat;
+  --fr-mark-h: 4px;
+  --radar-face: astrolabe;
+  --radar-ring: rgb(246 195 67 / 0.38);
+  --radar-wedge: rgb(246 195 67 / 0.1);
+  --radar-ship: #f4ead6;
+  --radar-ink: #c9b99a;
+  --radar-mark: #f6c343;
+}
+:root[data-hud-skin='stark'] {
+  --fr-r: 0;
+  --fr-btn-r: 0;
+  --fr-cut: 14px;
+  --fr-clip: var(--fr-clip-trbl);
+  --fr-cut-line: rgb(255 90 90 / 0.7);
+  --fr-img:
+    var(--fr-lines-trbl),
+    linear-gradient(var(--skin-accent) 0 0) left top / 34px 3px no-repeat border-box,
+    linear-gradient(var(--skin-accent) 0 0) left top / 3px 12px no-repeat border-box,
+    repeating-linear-gradient(90deg, rgb(255 90 90 / 0.55) 0 1px, transparent 1px 6px) left 18px bottom 2px / calc(100% - 36px) 4px no-repeat,
+    radial-gradient(90% 140% at 100% 100%, rgb(143 227 255 / 0.12), transparent 60%),
+    linear-gradient(180deg, rgb(255 90 90 / 0.1), transparent 45%);
+  --fr-radar-shadow: 0 0 0 3px rgb(255 90 90 / 0.16), 0 0 16px rgb(143 227 255 / 0.32);
+  --fr-mark-h: 3px;
+  --fr-mark-clip: polygon(0 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+  --radar-face: reactor;
+  --radar-ring: rgb(255 90 90 / 0.4);
+  --radar-wedge: rgb(143 227 255 / 0.1);
+  --radar-ship: #f2f4f7;
+  --radar-ink: #a9b3c2;
+  --radar-mark: #8fe3ff;
+}
+:root[data-hud-skin='invincible'] {
+  --fr-r: 0;
+  --fr-btn-r: 0;
+  --fr-img: radial-gradient(rgb(255 210 58 / 0.16) 1px, transparent 1.5px) 0 0 / 6px 6px;
+  --fr-shadow: 0 0 0 2px #050916, 4px 4px 0 2px var(--skin-accent);
+  --fr-radar-shadow: 0 0 0 2px #050916, 3px 3px 0 2px var(--skin-accent);
+  --fr-mark-h: 4px;
+  --fr-mark-shadow: 0 0 0 1.5px #050916;
+  --radar-face: comic;
+  --radar-ring: rgb(255 251 232 / 0.6);
+  --radar-wedge: rgb(255 210 58 / 0.12);
+  --radar-ship: #fffbe8;
+  --radar-ink: #fffbe8;
+  --radar-mark: #ffd23a;
+}
+:root[data-hud-skin='cybertron'] {
+  --fr-r: 0;
+  --fr-btn-r: 0;
+  --fr-cut: 10px;
+  --fr-clip: var(--fr-clip-tlbr);
+  --fr-img:
+    var(--fr-lines-tlbr),
+    linear-gradient(var(--skin-accent) 0 0) right 14px top 0 / 18px 2px no-repeat border-box,
+    linear-gradient(var(--skin-accent) 0 0) left 14px bottom 0 / 10px 2px no-repeat border-box,
+    repeating-linear-gradient(135deg, rgb(127 216 255 / 0.045) 0 2px, transparent 2px 9px);
+  --fr-shadow: inset 0 0 14px rgb(127 216 255 / 0.1);
+  --fr-radar-r: 0;
+  --fr-radar-clip: polygon(50% 0, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%);
+  --fr-mark-h: 3px;
+  --fr-mark-clip: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+  --radar-face: hex;
+  --radar-ring: rgb(127 216 255 / 0.4);
+  --radar-wedge: rgb(127 216 255 / 0.1);
+  --radar-ship: #e9f1ff;
+  --radar-ink: #a9bad3;
+  --radar-mark: #ffb03a;
+}
+:root[data-hud-skin='office'] {
+  --fr-r: 2px;
+  --fr-btn-r: 2px;
+  --fr-cut: 9px;
+  --fr-clip: polygon(0 0, calc(100% - var(--fr-cut)) 0, 100% var(--fr-cut), 100% 100%, 0 100%);
+  --fr-img:
+    linear-gradient(to bottom left, transparent 50%, rgb(238 240 242 / 0.24) 50%) right top / var(--fr-cut) var(--fr-cut) no-repeat border-box,
+    linear-gradient(90deg, transparent 5px, rgb(255 110 110 / 0.5) 5px 6px, transparent 6px),
+    repeating-linear-gradient(180deg, transparent 0 15px, rgb(127 168 232 / 0.1) 15px 16px);
+  --fr-mark: linear-gradient(rgb(255 110 110 / 0.85) 0 0);
+  --radar-face: clock;
+  --radar-ring: rgb(127 168 232 / 0.38);
+  --radar-wedge: rgb(127 168 232 / 0.09);
+  --radar-ship: #eef0f2;
+  --radar-ink: #a8b0bc;
+  --radar-mark: #7fa8e8;
+}
+:root[data-hud-skin='tortuga'] {
+  --fr-r: 0;
+  --fr-btn-r: 2px;
+  --fr-bimg: repeating-linear-gradient(45deg, #d9a54e 0 2.5px, #5a3b17 2.5px 5px) 3 / 3px / 0 stretch;
+  --fr-img: repeating-linear-gradient(180deg, rgb(255 220 160 / 0.035) 0 2px, transparent 2px 7px), radial-gradient(120% 100% at 50% 0%, rgb(242 196 90 / 0.1), transparent 65%);
+  --fr-shadow: 0 4px 14px rgb(0 0 0 / 0.4);
+  --fr-radar-shadow: 0 0 0 2px #5a3b17, 0 0 0 3px #d9a54e;
+  --fr-mark: repeating-linear-gradient(45deg, #d9a54e 0 2.5px, #5a3b17 2.5px 5px);
+  --fr-mark-h: 3px;
+  --radar-face: compass;
+  --radar-ring: rgb(242 196 90 / 0.36);
+  --radar-wedge: rgb(242 196 90 / 0.1);
+  --radar-ship: #f6e7c4;
+  --radar-ink: #cdb98a;
+  --radar-mark: #f2c45a;
+}
+:root[data-hud-skin='earth'] {
+  --fr-r: 0;
+  --fr-btn-r: 2px;
+  --fr-mask: linear-gradient(#000 0 0) center / calc(100% - 6px) calc(100% - 6px) no-repeat, radial-gradient(circle, #000 2.4px, #0000 2.9px) 0 0 / 6px 6px round;
+  --fr-dash: rgb(92 184 255 / 0.45);
+  --fr-img:
+    repeating-linear-gradient(90deg, var(--fr-dash) 0 4px, transparent 4px 7px) left 5px top 5px / calc(100% - 10px) 1px no-repeat border-box,
+    repeating-linear-gradient(90deg, var(--fr-dash) 0 4px, transparent 4px 7px) left 5px bottom 5px / calc(100% - 10px) 1px no-repeat border-box,
+    repeating-linear-gradient(180deg, var(--fr-dash) 0 4px, transparent 4px 7px) left 5px top 5px / 1px calc(100% - 10px) no-repeat border-box,
+    repeating-linear-gradient(180deg, var(--fr-dash) 0 4px, transparent 4px 7px) right 5px top 5px / 1px calc(100% - 10px) no-repeat border-box,
+    radial-gradient(circle at 100% 0, transparent 11px, rgb(92 184 255 / 0.22) 11px 12px, transparent 12.5px);
+  --fr-radar-shadow: 0 0 0 2px var(--skin-glass), 0 0 0 3px rgb(92 184 255 / 0.45);
+  --fr-mark: repeating-linear-gradient(90deg, var(--skin-accent) 0 5px, transparent 5px 8px);
+  --radar-face: globe;
+  --radar-ring: rgb(92 184 255 / 0.4);
+  --radar-wedge: rgb(92 184 255 / 0.1);
+  --radar-ship: #eef6ff;
+  --radar-ink: #a9c2da;
+  --radar-mark: #5cb8ff;
+}
+:root[data-hud-skin='stage'] {
+  --fr-r: 12px;
+  --fr-btn-r: 999px;
+  --fr-dot: radial-gradient(circle, rgb(255 153 51 / 0.75) 1px, transparent 1.5px);
+  --fr-img: var(--fr-dot) left 0 top 2px / 6px 3px repeat-x, var(--fr-dot) left 0 bottom 2px / 6px 3px repeat-x, radial-gradient(130% 90% at 50% 130%, rgb(255 153 51 / 0.24), transparent 60%);
+  --fr-shadow: inset 0 0 0 1px rgb(255 204 120 / 0.12), 0 6px 18px rgb(0 0 0 / 0.35);
+  --fr-radar-shadow: 0 0 0 2px var(--skin-glass), 0 0 0 3px rgb(255 153 51 / 0.55);
+  --fr-mark: radial-gradient(circle, var(--skin-accent) 1.3px, transparent 1.8px) 0 0 / 6px 4px repeat-x;
+  --fr-mark-h: 4px;
+  --radar-face: petals;
+  --radar-ring: rgb(255 153 51 / 0.42);
+  --radar-wedge: rgb(255 153 51 / 0.1);
+  --radar-ship: #fff1e4;
+  --radar-ink: #d6b9a2;
+  --radar-mark: #ffcc66;
+}
+:root[data-hud-skin='arcade'] {
+  --fr-r: 0;
+  --fr-btn-r: 0;
+  --fr-clip: var(--fr-clip-px);
+  --fr-bimg: linear-gradient(#9bbc0f 0 0) 1 / var(--fr-px) / 0 stretch;
+  --fr-img:
+    linear-gradient(#9bbc0f 0 0) left var(--fr-px) top var(--fr-px) / var(--fr-px) var(--fr-px) no-repeat border-box,
+    linear-gradient(#9bbc0f 0 0) right var(--fr-px) top var(--fr-px) / var(--fr-px) var(--fr-px) no-repeat border-box,
+    linear-gradient(#9bbc0f 0 0) left var(--fr-px) bottom var(--fr-px) / var(--fr-px) var(--fr-px) no-repeat border-box,
+    linear-gradient(#9bbc0f 0 0) right var(--fr-px) bottom var(--fr-px) / var(--fr-px) var(--fr-px) no-repeat border-box,
+    repeating-linear-gradient(0deg, rgb(155 188 15 / 0.07) 0 2px, transparent 2px 4px);
+  --fr-radar-r: 0;
+  --fr-radar-clip: var(--fr-clip-px);
+  --fr-radar-shadow: inset 0 0 0 var(--fr-px) #9bbc0f;
+  --fr-mark: repeating-linear-gradient(90deg, #9bbc0f 0 6px, transparent 6px 8px);
+  --fr-mark-h: 4px;
+  --radar-face: grid;
+  --radar-ring: rgb(155 188 15 / 0.6);
+  --radar-wedge: rgb(155 188 15 / 0.14);
+  --radar-ship: #e0f8d0;
+  --radar-ink: #e0f8d0;
+  --radar-mark: #e0f8d0;
+}
+
+/* ── every part in its frame ── */
+/* the panels over the 3D: the chip and the switch, the crew's line, the
+   hold, the prompts (the strip of instruments, and its blocks, below) */
+:root[data-hud-skin] :is(.universe-toprow > .hud-pause-chip, .view-switch[data-size='hud'], .universe-line, .universe-cargo, .universe-prompt, .universe-hint, .universe-earn, .universe-wanted),
+:root[data-hud-skin] .universe-place-label::after {
+  border-radius: var(--fr-r);
+  background: var(--fr-img), var(--fr-fill, var(--skin-glass));
+  border-image: var(--fr-bimg);
+  box-shadow: var(--fr-shadow);
+  clip-path: var(--fr-clip);
+  mask: var(--fr-mask);
+}
+/* the instruments: one strip on a desk (runtime/hud/flight/quiet.css), its blocks apart on a touch screen */
+@media (pointer: fine) and (min-width: 768px) {
+  :root[data-hud-skin] .fc-quiet:not(.fc-foot) .hud-cluster-row {
+    border-radius: var(--fr-r);
+    background: var(--fr-img), var(--fr-fill, var(--skin-glass));
+    border-image: var(--fr-bimg);
+    box-shadow: var(--fr-shadow);
+    clip-path: var(--fr-clip);
+    mask: var(--fr-mask);
+  }
+}
+@media not all and (pointer: fine) and (min-width: 768px) {
+  :root[data-hud-skin] .universe-cluster .hud-glass {
+    border-radius: var(--fr-r);
+    background: var(--fr-img), var(--fr-fill, var(--skin-glass));
+    border-image: var(--fr-bimg);
+    box-shadow: var(--fr-shadow);
+    clip-path: var(--fr-clip);
+    mask: var(--fr-mask);
+  }
+}
+/* (the crew's line is a sheet: the higher glass) */
+:root[data-hud-skin] :is(.universe-line, .universe-place-label) { --fr-fill: var(--skin-glass-hi); }
+/* the buttons in them: the jump's, the way home's, the switch's two ways */
+:root[data-hud-skin] :is(.universe-cluster .fc-jump, .view-switch[data-size='hud'] > button) { border-radius: var(--fr-btn-r); }
+/* the radar: its rim and the glass behind its face (the face is drawn: radarDraw.js) */
+:root[data-hud-skin] .universe-cluster .fc-radar {
+  border-color: var(--skin-line);
+  border-radius: var(--fr-radar-r);
+  background: radial-gradient(circle, color-mix(in srgb, var(--skin-accent) 12%, var(--skin-glass)), var(--skin-glass) 72%);
+  box-shadow: var(--fr-radar-shadow);
+  clip-path: var(--fr-radar-clip);
+}
+/* the shields' bar: the skin's corners, its pixels on the handheld */
+:root[data-hud-skin] .universe-page .hud-bar { border-radius: min(var(--fr-btn-r), 3px); }
+
+/* the Esc menu's panel and the nav map in it, in a world's skin (a ship's
+   dress draws its own: menu/dresses.css) */
+:root[data-hud-skin] .fm-skinned .hud-pause-panel {
+  border-radius: var(--fr-r);
+  background: var(--fr-img), var(--pause-bg);
+  border-image: var(--fr-bimg);
+  box-shadow: var(--fr-shadow), var(--pause-shadow);
+  clip-path: var(--fr-clip);
+  mask: var(--fr-mask);
+}
+/* its tabs: words over the panel, not folders; the open one in the ink and
+   marked under its word in the skin's mark (--fr-mark: a rope, a row of dots,
+   the handheld's blocks), which draws out from the middle as it's picked */
+:root[data-hud-skin] .fm-skinned .hud-pause-tab {
+  margin: 0;
+  border: 0;
+  border-radius: var(--fr-btn-r);
+  background: transparent;
+  color: var(--pause-muted);
+}
+:root[data-hud-skin] .fm-skinned .hud-pause-tab:is(:hover, [aria-selected='true']) { background: transparent; color: var(--pause-ink); }
+:root[data-hud-skin] .fm-skinned .hud-pause-tab-n { opacity: 0.55; }
+:root[data-hud-skin] .fm-skinned .hud-pause-tab::after {
+  content: '';
+  position: absolute;
+  right: 1.1rem;
+  bottom: 0.35rem;
+  left: 1.1rem;
+  height: var(--fr-mark-h);
+  background: var(--fr-mark);
+  box-shadow: var(--fr-mark-shadow);
+  clip-path: var(--fr-mark-clip);
+  scale: 0 1;
+  transition: scale 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+:root[data-hud-skin] .fm-skinned .hud-pause-tab[aria-selected='true']::after { scale: 1 1; }
+/* (a short screen's bar of tabs keeps the kit's boxes, pause.css: each a thumb's target, the open one outlined) */
+@media (max-width: 640px), (max-height: 520px) {
+  :root[data-hud-skin] .fm-skinned .hud-pause-tab { border: 1px solid var(--pause-line); background: var(--pause-tab); }
+  :root[data-hud-skin] .fm-skinned .hud-pause-tab[aria-selected='true'] { border-color: var(--pause-accent); }
+  :root[data-hud-skin] .fm-skinned .hud-pause-tab::after { content: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-hud-skin] .fm .hud-pause-tab::after { transition: none; }
+}
+/* (the menu's own buttons and slots take the skin's corners) */
+:root[data-hud-skin] .fm-skinned {
+  --pause-btn-radius: var(--fr-btn-r);
+  --pause-slot-radius: min(var(--fr-r), 6px);
+}
+
+/* (the loading page, “Charting the universe”, wears its skin's frame and colours in its own sheet: loadingChart.css) */
+
+/* ── the nav map (NavMap.jsx). The chart keeps space's own dark and its
+   places' colours: it's the map. What floats over it is the HUD's: in the
+   Esc menu's Map tab (which wears the menu's --pause-* already, navmap.css)
+   the side panel and the bar take the skin's frame, as the panels over the
+   3D do; the dialog of its own, with no ship, takes the skin's glass, line
+   and accent for navigation's blue. ── */
+:root[data-hud-skin] .fm .navmap[data-embedded] .navmap-side {
+  border-radius: var(--fr-r);
+  background: var(--fr-img), color-mix(in srgb, var(--pause-bg) 96%, transparent);
+  border-image: var(--fr-bimg);
+  box-shadow: var(--fr-shadow), 0 14px 34px rgb(0 0 0 / 0.4);
+  clip-path: var(--fr-clip);
+  mask: var(--fr-mask);
+}
+:root[data-hud-skin] .fm .navmap[data-embedded] .navmap-readout {
+  border-radius: var(--fr-r);
+  background: var(--fr-img), var(--nm-glass);
+  border-image: var(--fr-bimg);
+  box-shadow: var(--fr-shadow);
+  clip-path: var(--fr-clip);
+  mask: var(--fr-mask);
+}
+/* (the dialog of its own) */
+:root[data-hud-skin] .navmap:not([data-embedded]) {
+  --nm-line: color-mix(in srgb, var(--skin-line) 80%, transparent);
+  --nm-lit: color-mix(in srgb, var(--skin-accent) 22%, var(--skin-glass-hi));
+}
+:root[data-hud-skin] .navmap:not([data-embedded]) .navmap-frame { border-color: var(--skin-line); }
+:root[data-hud-skin] .navmap:not([data-embedded]) :is(.navmap-kicker, .navmap-group-name, .navmap-stats dt, .navmap-back, .navmap-copy) { color: var(--skin-accent); }
+:root[data-hud-skin] .navmap:not([data-embedded]) .navmap-title { color: var(--skin-ink); font-family: var(--skin-title); }
+:root[data-hud-skin] .navmap:not([data-embedded]) :is(.navmap-tool, .navmap-close, .navmap-views button, .navmap-kinds button, .navmap-modes, .navmap-search, .navmap-out) {
+  border-color: var(--nm-line);
+  border-radius: var(--fr-btn-r);
+  background-color: var(--skin-glass);
+  color: var(--skin-ink);
+}
+:root[data-hud-skin] .navmap:not([data-embedded]) .navmap-modes button { border-radius: var(--fr-btn-r); color: var(--skin-muted); }
+:root[data-hud-skin] .navmap:not([data-embedded]) :is(.navmap-tool, .navmap-close, .navmap-views button, .navmap-kinds button):hover { border-color: var(--skin-accent); }
+:root[data-hud-skin] .navmap:not([data-embedded]) :is(.navmap-views button, .navmap-kinds button, .navmap-modes button)[aria-pressed='true'] { border-color: var(--skin-accent); background: var(--nm-lit); color: var(--skin-ink); }
+:root[data-hud-skin] .navmap:not([data-embedded]) :is(button, input):focus-visible,
+:root[data-hud-skin] .navmap:not([data-embedded]) .navmap-chart:focus-visible { outline-color: var(--skin-accent); }
+:root[data-hud-skin] .navmap:not([data-embedded]) .navmap-search:focus-within { border-color: var(--skin-accent); }
+:root[data-hud-skin] .navmap:not([data-embedded]) .navmap-side {
+  border-color: var(--skin-line);
+  border-radius: var(--fr-r);
+  background: var(--fr-img), var(--skin-glass-hi);
+  border-image: var(--fr-bimg);
+  box-shadow: var(--fr-shadow);
+  clip-path: var(--fr-clip);
+  mask: var(--fr-mask);
+}
+:root[data-hud-skin] .navmap:not([data-embedded]) .navmap-readout {
+  border-color: var(--nm-line);
+  border-radius: var(--fr-r);
+  background: var(--fr-img), var(--skin-glass);
+  border-image: var(--fr-bimg);
+  box-shadow: var(--fr-shadow);
+  clip-path: var(--fr-clip);
+  mask: var(--fr-mask);
+  color: var(--skin-ink);
+  font-family: var(--skin-num);
+}
+/* (the side panel's rules, its sticky headings on its glass made whole, and its tiles) */
+:root[data-hud-skin] .navmap:not([data-embedded]) :is(.navmap-status, .navmap-group-name) { border-bottom-color: var(--nm-line); }
+:root[data-hud-skin] .navmap:not([data-embedded]) .navmap-group-name { background: linear-gradient(var(--skin-glass-hi) 0 0), #000; }
+:root[data-hud-skin] .navmap:not([data-embedded]) :is(.navmap-drive, .navmap-list button) { border-color: var(--nm-line); border-radius: min(var(--fr-btn-r), 10px); }
+:root[data-hud-skin] .navmap:not([data-embedded]) :is(.navmap-drive, .navmap-list button):hover { background: color-mix(in srgb, var(--skin-accent) 9%, transparent); }
+:root[data-hud-skin] .navmap:not([data-embedded]) .navmap-drive[aria-checked='true'] { border-color: var(--skin-accent); background: color-mix(in srgb, var(--skin-accent) 16%, transparent); box-shadow: inset 0 -2px 0 var(--skin-accent); }

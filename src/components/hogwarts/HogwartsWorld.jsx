@@ -23,6 +23,8 @@ import { useAchievements } from '../Achievements';
 import { parseWeek } from './rules/term';
 import { openParty } from '../../lib/palette';
 import LoadingVeil from '../worlds/LoadingVeil';
+import { usePrepareWait } from '../worlds/usePrepareWait';
+import './hud/veil.css';
 import { WorldMenu, WorldMenuItem, useWorldMenu } from '../universe/shared/menu';
 // the spellbook: the spells found, the duels, the unlocks (loaded when it’s first opened)
 const Spellbook = lazy(() => import('./hud/Spellbook'));
@@ -78,6 +80,13 @@ const CARRIED_KEYS = ['lumos', 'leviosa', 'alohomora'];
 // (the lessons whose “Go there” is their classroom: module.js's goTo)
 const IN_CLASSROOM = new Set(['charms', 'potions', 'boggart']);
 const LESSON_FOR = { flying: 'flying', feather: 'charms', potion: 'potions', mandrakes: 'herbology', buckbeak: 'buckbeak', duel: 'duel', boggart: 'boggart' };
+// the veil's row under its bar (LoadingVeil's `stages`): the grounds built (module.js's create), what stands
+// round where you start brought in, then every shader made out of sight (its prepare)
+const BOOT_ROW = [
+  { id: 'grounds', label: 'The grounds', at: 0 },
+  { id: 'near', label: 'Trees and stones', at: 0.9 },
+  { id: 'shaders', label: 'Its shaders', at: 0.93 },
+];
 export default function HogwartsWorld() {
   const { pathname } = useLocation();
   const [params] = useSearchParams();
@@ -256,6 +265,11 @@ export default function HogwartsWorld() {
     }
   }, [toMenu]);
   const { host, status, rt, progress } = useWorld(hogwartsModule, { props, onEvent });
+  // (shown once the world has said what it held and its first frame is drawn, every shader made behind the
+  // veil first: until both, the veil, and no HUD over the grounds still coming in)
+  const drawn = heard && status === 'on';
+  const waiting = !drawn && status !== 'failed';
+  const patience = usePrepareWait(hogwartsModule, progress, waiting);
   const api = useCallback(() => (rt?.current?.module === hogwartsModule ? rt.current.world : null), [rt]);
   const night = useCallback(() => api()?.map?.() ?? null, [api]);
   // the other students online: the room is held here, and the world says
@@ -370,12 +384,23 @@ export default function HogwartsWorld() {
 
   return (
     <WorldHost world={{ host }} className="hogwarts-stage">
-      <LoadingVeil shown={status !== 'failed' && !heard} progress={progress.value} step={progress.step} title="Hogwarts" line="The lamps are being lit along the shore" />
-      <Letterbox on={heard && letterbox({ holding: onRide && ask == null && !sorted, portrait, reduced })} />
+      <LoadingVeil
+        className="hp-veil"
+        shown={waiting}
+        progress={drawn ? 1 : progress.value}
+        step={progress.step}
+        kicker="The shore of the Black Lake"
+        title="Hogwarts"
+        line="The lamps are being lit along the shore"
+        stages={BOOT_ROW}
+        waiting={patience.waiting}
+        onSkip={patience.onSkip}
+      />
+      <Letterbox on={drawn && letterbox({ holding: onRide && ask == null && !sorted, portrait, reduced })} />
       <Hud
         className="hogwarts-hud"
         touch={touch}
-        style={heard ? houseColours(house) : { ...houseColours(house), visibility: 'hidden' }}
+        style={drawn ? houseColours(house) : { ...houseColours(house), visibility: 'hidden' }}
         data-house={house ?? undefined}
         brand={
           // (none on the arrival’s rails: the letterbox is the frame there)

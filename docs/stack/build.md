@@ -23,6 +23,7 @@ These are tools, so the census counts few importing files; the rows are in [READ
 - **Before every build**, `scripts/github-snapshot.mjs` saves the public GitHub numbers to `public/github.json` (`prebuild` in `package.json`).
 - **Tailwind reads `src/`** (`tailwind.config.js`’s `content`), and the theme’s numbers come from tokens in `src/index.css` (`docs/health/RULES.md`, UI rule 1).
 - **Lint is two configs in one file.** Browser globals and the React rules for `src/`; Node globals and the recommended rules for `scripts/**/*.mjs`; `*.config.js` gets Node globals.
+- **CI and the deploy lint with ESLint’s cache** (`--cache --cache-strategy content`, `.eslintcache`, kept by `actions/cache` under `eslint.config.js` and `package-lock.json`): a run lints only the files whose contents changed. The deploy saves it on `main`, so a pull request’s first run starts from it. Warm, the 7,253 files lint in 1.8 s against 103 s cold ([the numbers](../superpowers/evidence/rust-for-speed/README.md)). `npm run lint` on its own still lints everything.
 
 ## What the site does not use, and why
 
@@ -35,6 +36,7 @@ These are tools, so the census counts few importing files; the rows are in [READ
 
 - `npm run lint`, `npm test` and `npm run build` pass on every pull request (`.github/workflows/ci.yml`).
 - A lint rule is turned off in a file only with a reason; the measure’s `lint-disables` counts them and only lets the number fall.
+- Every lint rule reads only the file it lints, which is what makes the cache right: a cached file’s result holds until its own contents change. A plugin whose rules read other files (an import resolver, a boundary rule) makes a cached result stale when those files change, so adding one drops `--cache` from `ci.yml` and `deploy.yml` in the same change.
 - A number in CSS is a token from `src/index.css`, or carries a comment saying why (`docs/health/RULES.md`, UI rule 1; `src/styles/tokens.test.js` checks the depths).
 
 ## Upgrading

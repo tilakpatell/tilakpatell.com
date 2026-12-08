@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
 import PauseMenu from '../../../runtime/hud/PauseMenu.jsx';
 import '../../../runtime/hud/pause.css'; // (the kit's parts by their files, as FlightMenu.jsx takes them)
+import ViewSwitch from '../../ViewSwitch';
 import { crewById } from '../crews';
 import Face from '../Faces';
 import { GROUND_TABS, dressFor } from './dress';
@@ -87,7 +88,7 @@ export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled 
     help: <HelpTab route={route} onLeave={away} />,
     site: <SiteTab where={where} only={only} onLeave={away} />,
   };
-  return (
+  const frame = (
     <PauseMenu
       open={open}
       tab={tab}
@@ -128,5 +129,14 @@ export default function GroundMenu({ open, tab, onTab, onOpen, onClose, enabled 
     >
       {body[tab] ?? body.world}
     </PauseMenu>
+  );
+  if (open || !enabled) return frame;
+  // (shut, the chip's row, as on the map: the view switch beside it, the
+  // bar's one thing left while the world has the screen, styles/extras.css)
+  return (
+    <div className="universe-toprow">
+      {frame}
+      <ViewSwitch size="hud" dress={dressFor(ship)} />
+    </div>
   );
 }

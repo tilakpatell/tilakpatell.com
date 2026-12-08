@@ -27,13 +27,13 @@
 .gauntlet-stage { aspect-ratio: 4 / 3; height: auto; border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: var(--shadow-card); }
 .stone-list { display: grid; gap: 0.2rem; }
 .stone-list li { display: block; }
-.stone-pick { display: flex; gap: 0.75rem; align-items: flex-start; width: calc(100% + 1.2rem); margin: 0 -0.6rem; padding: 0.45rem 0.6rem; border: 1px solid transparent; border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; }
+.stone-pick { display: flex; gap: 0.75rem; align-items: flex-start; width: calc(100% + 1.2rem); margin: 0 -0.6rem; padding: 0.45rem 0.6rem; border: 1px solid transparent; border-radius: var(--r-row); background: none; color: inherit; font: inherit; text-align: left; }
 .stone-list li[data-on] .stone-pick { border-color: color-mix(in srgb, var(--glow) 55%, transparent); background: color-mix(in srgb, var(--glow) 12%, transparent); }
-.stone-pick-state { margin-left: auto; align-self: center; padding: 0.15rem 0.5rem; border: 1px solid color-mix(in srgb, var(--glow) 50%, transparent); border-radius: 999px; font: 600 0.68rem/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; color: var(--glow); }
+.stone-pick-state { margin-left: auto; align-self: center; padding: 0.15rem 0.5rem; border: 1px solid color-mix(in srgb, var(--glow) 50%, transparent); border-radius: var(--r-chip); font: 600 0.68rem/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; color: var(--glow); }
 .stone-list li[data-on] .stone-pick-state { background: var(--glow); color: #0b0812; }
 .stone-list .stone-dot { opacity: 0.4; transition: opacity 0.3s ease, box-shadow 0.3s ease; }
 .stone-list li[data-on] .stone-dot { opacity: 1; }
-.stone-dot { width: 12px; height: 12px; margin-top: 0.35rem; flex: none; border-radius: 999px; background: var(--glow); box-shadow: 0 0 0 3px color-mix(in srgb, var(--glow) 25%, transparent); }
+.stone-dot { width: 12px; height: 12px; margin-top: 0.35rem; flex: none; border-radius: 999px; /* a dot, round by nature */ background: var(--glow); box-shadow: 0 0 0 3px color-mix(in srgb, var(--glow) 25%, transparent); }
 .stone-list li[data-on] .stone-dot { box-shadow: 0 0 10px var(--glow), 0 0 0 3px color-mix(in srgb, var(--glow) 35%, transparent); }
 @media (prefers-reduced-motion: reduce) { .ar-ring-a, .ar-ring-b, .reactor[data-power='3'] .ar-core, .mjolnir-stage[data-state='straining'] .mj-hammer { animation: none; } }
 
@@ -41,7 +41,7 @@
 .floor-stage { overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-card); box-shadow: var(--shadow-card); }
 .range-arrow { animation: arrow-in 0.18s ease-out; }
 @keyframes arrow-in { from { transform: translate(-60px, 26px); opacity: 0; } }
-.dossier { padding: 1.5rem; border: 1px solid #c9b88f; border-radius: 4px; background: #f4ecd8; color: #2b2418; box-shadow: var(--shadow-card); font-family: 'Courier Prime', var(--font-mono); }
+.dossier { padding: 1.5rem; border: 1px solid #c9b88f; border-radius: var(--r-card); background: #f4ecd8; color: #2b2418; box-shadow: var(--shadow-card); font-family: 'Courier Prime', var(--font-mono); }
 .dossier-head { font-weight: 700; font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; color: #8a1c1c; }
 .dossier-label { font-weight: 700; font-size: 0.85rem; color: #5a4c33; }
 .dossier dd { font-size: 0.95rem; line-height: 1.5; }
@@ -166,5 +166,5 @@
 .hq-archive > summary::-webkit-details-marker { display: none; }
 .hq-archive > summary::before { content: ''; flex: none; width: 0.5rem; height: 0.5rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 0.2s ease; }
 .hq-archive[open] > summary::before { transform: rotate(45deg); }
-.hq-archive > summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 4px; border-radius: 4px; }
+.hq-archive > summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 4px; border-radius: 4px; /* a focus ring */ }
 @media (prefers-reduced-motion: reduce) { .hq-archive > summary::before { transition: none; } }

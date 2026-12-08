@@ -117,7 +117,12 @@ export function bake(list, density = 4) {
     if (!p.uv) boxUV(g, density);
     const c = col(p.color);
     const colors = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) colors.set([c.r, c.g, c.b], i * 3);
+    // (written straight in: an array a vertex to copy from was most of the bake's own time)
+    for (let i = 0; i < n * 3; i += 3) {
+      colors[i] = c.r;
+      colors[i + 1] = c.g;
+      colors[i + 2] = c.b;
+    }
     if (typeof p.shade === 'function') {
       const pos = g.attributes.position;
       for (let i = 0; i < n; i++) {

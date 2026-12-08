@@ -111,10 +111,27 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
     building = made;
     return made;
   };
+  // at a station in the Tiffin House the close-up looks down at its worktop: the party's own
+  // things outside (its buildings, crowd, elephants, hero, strings, sparks) are put away till
+  // you're up again, not drawn for nothing behind the kitchen's walls. The lights stay (a light
+  // gone and back would have every material built again), and the house and its staff
+  let indoors = null; // what was put away: [Object3D]
+  const keepIndoors = (o) => o.isLight || o.name.startsWith('tiffin') || o.isCamera;
+  const toIndoors = (inside) => {
+    if (inside === Boolean(indoors) || !venue) return;
+    if (inside) {
+      indoors = venue.scene.children.filter((o) => o.visible && !keepIndoors(o));
+      for (const o of indoors) o.visible = false;
+    } else {
+      for (const o of indoors) o.visible = true;
+      indoors = null;
+    }
+  };
   // the party let go, to be made afresh if it's wanted again
   const forget = () => {
     away = null;
     if (on) return;
+    toIndoors(false);
     tiffin?.dispose();
     tiffin = null;
     tiffinLoading = null;
@@ -246,6 +263,7 @@ export function createHeroStage({ renderer, camera, env, detail = 'high', reduce
       venue.setView(renderer.getDrawingBufferSize(drawn).y / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
       tiffinNear();
       tiffin?.update(dt, partyT, walker);
+      toIndoors(Boolean(tiffin?.inside));
       // (a day on in the Tiffin Room: you work it as one of the site's own people, in the kitchen's whites)
       const whites = Boolean(tiffin?.working);
       if (whites !== dressed && walker?.dress) {

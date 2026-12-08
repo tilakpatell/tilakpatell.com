@@ -1,54 +1,12 @@
 import { createContext, lazy, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { DEFAULT_THEME, THEMES, routeTheme } from './themes';
+import { DEFAULT_THEME, THEMES, routeCorners, routeTheme } from './themes';
 import { CUSTOM_DEFAULT, CUSTOM_KEY, customTokens, isHex } from './custom';
 import { usePageActive } from '../lib/page';
 import { MODE_KEY, modeChoice, resolveMode } from './mode';
+import { loadThemeFonts } from './themeFonts';
 
 const ThemeTransition = lazy(() => import('../components/ThemeTransition'));
-
-// Fan themes bring their own type (see the end of styles/extras.css, and the
-// Caribbean’s and Middle-earth’s own sheets beside it). The fonts load the
-// first time their theme is on, not before.
-const both = (...loaders) => () => Promise.all(loaders.map((l) => l()));
-// (News Cycle on the house's vertical metrics, so its words sit in the
-// middle of a button as Archivo's do: src/lib/faces/news-cycle.css)
-const newsCycle = () => import('../lib/faces/news-cycle.css');
-const cinzel = both(
-  () => import('@fontsource/cinzel/600.css'),
-  () => import('@fontsource/cinzel/700.css'),
-  () => import('@fontsource/cinzel-decorative/700.css'),
-);
-const pirate = () => import('../components/caribbean/fonts.css');
-const orbitron = both(
-  () => import('@fontsource/orbitron/600.css'),
-  () => import('@fontsource/orbitron/800.css'),
-);
-const THEME_FONTS = {
-  jedi: newsCycle,
-  sith: newsCycle,
-  stark: () => import('@fontsource/bebas-neue/400.css'),
-  dunder: both(
-    () => import('@fontsource/courier-prime/400.css'),
-    () => import('@fontsource/courier-prime/700.css'),
-  ),
-  arcade: () => import('@fontsource/press-start-2p/400.css'),
-  raga: () => import('@fontsource/yatra-one/400.css'),
-  tortuga: pirate,
-  pearl: pirate,
-  dutchman: pirate,
-  shire: cinzel,
-  mordor: cinzel,
-  optimus: orbitron,
-  megatron: orbitron,
-  bumblebee: orbitron,
-  shockwave: orbitron,
-  soundwave: orbitron,
-  portal: () => import('../lib/faces/luckiest-guy.css'),
-  morty: () => import('../lib/faces/luckiest-guy.css'),
-  summer: () => import('../lib/faces/luckiest-guy.css'),
-  beth: () => import('../lib/faces/luckiest-guy.css'),
-};
 
 // One active theme re-skins the whole site. It flows on its own — AWS by
 // default, the company whose chapter is on screen on the Experience page, and
@@ -114,8 +72,17 @@ export function ThemeProvider({ children }) {
     setScrollTheme(null);
   }, [pathname]);
 
+  // A game's corners are its character's, whatever the colour (themes.js's
+  // ROUTE_CORNERS), on before the page is painted as its colours are.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const corners = routeCorners(pathname);
+    if (corners) root.dataset.corners = corners;
+    else delete root.dataset.corners;
+  }, [pathname]);
+
   useEffect(() => {
-    THEME_FONTS[active]?.().catch(() => {});
+    loadThemeFonts(active);
   }, [active]);
 
   useLayoutEffect(() => {

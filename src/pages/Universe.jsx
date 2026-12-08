@@ -16,7 +16,7 @@ import { useAchievements } from '../components/Achievements';
 import { VIEW_EVENT, saveStart } from '../lib/view';
 import { useView } from '../components/ViewSwitch';
 import { portalSound } from '../components/universe/sounds';
-import { holdJump } from '../components/hyperspace3d/timeline';
+import { holdFor, holdJump } from '../components/hyperspace3d/timeline';
 import { jumpEvent, warmCrewJump } from '../components/jumps/styles';
 import { jumpOut } from '../components/jumps/jumpOut';
 import { coverWay } from '../components/jumps/wayCover';
@@ -42,6 +42,8 @@ import { worldStore } from '../runtime';
 import FlightBackdrop from '../components/universe/menu/FlightBackdrop';
 import FlightMenu from '../components/universe/menu/FlightMenu';
 import { useFlightMenu, useFlightMode } from '../components/universe/menu/useFlightMenu';
+import HudShift from '../components/universe/HudShift';
+import { useHudSkin } from '../components/universe/useHudSkin';
 import { flightQuiet } from '../components/universe/menu/dress';
 import LookPrompt from '../components/universe/menu/LookPrompt';
 import { useControls } from '../components/universe/useControls';
@@ -163,6 +165,7 @@ export default function Universe({ ask = false }) {
   };
   const jumped = useRef(false); // the crew's had their say about a jump this visit
   const skyHold = useRef(null); // a jump held in its tunnel while the sky of where it comes out is made (universe/mapSky.js)
+  const lengthHold = useRef(null); // and for its length (it lets itself go)
   const [leaving, setLeaving] = useState(null); // { id, mode } once Enter is pressed
   const [diving, setDiving] = useState(null); // a generated planet the scene dives into, till its hand-off or a give-up (flight.js's divingNow)
   // the front door's choice, on a first arrival; never under the intro (the
@@ -189,6 +192,9 @@ export default function Universe({ ask = false }) {
   // the menu: over the flying, not over a dive, the nav map, the Hangar, the phone or the front door's choice
   const menuOk = quiet && !leaving && !diving && !charting && !phone && !yard && !asking;
   const menu = useFlightMenu({ enabled: menuOk });
+  // the HUD's character: the ship's dress, or the world's whose region it's in (universe/hudSkin.js)
+  const readWhere = useCallback(() => map.current.where?.() ?? null, []);
+  const look = useHudSkin({ ship, read: readWhere });
   const menuOn = useRef(false); // (for Escape's listener, made once a change of what it reads)
   menuOn.current = menuOk;
   const { openMenu, closeMenu, openShip } = menu;
@@ -561,11 +567,14 @@ export default function Universe({ ask = false }) {
     } else if (e.type === 'jumpShot') {
       warmCrewJump(crewById(e.kind)?.jump);
     } else if (e.type === 'jump') {
-      window.dispatchEvent(jumpEvent(crewById(e.kind)?.jump, { from: e.from, onPeak: e.onPeak }));
+      window.dispatchEvent(jumpEvent(crewById(e.kind)?.jump, { from: e.from, onPeak: e.onPeak, to: e.to, seconds: e.seconds }));
       // (held in its tunnel until the scene says the sky there is made, or two
-      // and a half seconds whatever happens: it clears onto the finished sky)
+      // and a half seconds whatever happens: it clears onto the finished sky;
+      // and for the jump's length, how far it goes: lib/flight/jump.js)
       skyHold.current?.();
       skyHold.current = holdJump(2500);
+      lengthHold.current?.();
+      lengthHold.current = e.seconds > 0 ? holdJump(holdFor(e.seconds, e.from)) : null;
       if (!jumped.current) {
         jumped.current = true;
         comms.current?.handle({ type: 'event', id: 'hyperspeed' });
@@ -818,8 +827,10 @@ export default function Universe({ ask = false }) {
       )}
       {!asking && !leaving && <Online online={online} ship={ship} />}
       {(menu.open || charting) && !leaving && mapState === 'live' && <FlightBackdrop />}
+      {!leaving && <HudShift skin={look.skin} corners={look.corners} />}
       {quiet && !leaving && (
         <FlightMenu
+          skin={look.skin}
           open={menu.open}
           tab={menu.tab}
           onTab={menu.setTab}

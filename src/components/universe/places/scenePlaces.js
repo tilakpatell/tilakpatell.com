@@ -16,7 +16,7 @@
 //   named, label }) → {   (label(row) → the name a tag shows: its own, unless the
 //   scene says more, cargo/oreLabel.js's “· rich”; made once, not each frame)
 //   setStep(step, floor), update({ ship, camera, t, flying, nose, going,
-//   arrived, held, aim, picked }), pick(px, py, { tanHalf, height }),
+//   arrived, held, aim, picked, also, ringed }), pick(px, py, { tanHalf, height }),
 //   screen(id), around(), carry(ship, t0, t1), solids(), here(),
 //   docked(), resolve(id), fetch(id), find(id), missing(id), park(id, from),
 //   look, mark(id, dest), name(id), nearby(max), aimTargets(sector, at),
@@ -33,6 +33,9 @@
 // is null when there's nothing there).
 // The names: tags (a thunk, the scene's tag box) shows at most budget.tags
 // of them, the gone-to, aimed and picked places first, then the one it's at,
+// then `also`, the scene's own places named the same way (the wonders, a star
+// of the sky the nose is on: [{ id, name, at, reach }], read, never kept),
+// the tag of `ringed`, the light highlighted, clear of its ring,
 // then those near the nose within 45,000 ship-lengths (pick.js's tagsFor),
 // none while held or not flying. frame() is the scene's { w, h }; onPick(id)
 // is a tag's click. named(ids), if given, hears the ids newly among the names
@@ -54,6 +57,7 @@ import { followPark, parkPlace } from './park';
 import { PICK, pickPlace, tagsFor } from './pick';
 import { LENGTH } from '../scale';
 import { createPlaceTags } from './placeTags';
+import { RING_CLEAR } from '../sky/twinkle';
 import { resolvePlace } from './resolve';
 import { createStationLook } from './stationLook';
 
@@ -61,6 +65,7 @@ const REFRESH = 0.25; // (seconds of the wall clock between lists of what's near
 const MOVED = 500; // (or the camera this far since the last)
 const STARS_EVERY = 1; // (seconds between the generated stars the aim takes)
 const FETCHED = 4; // (sectors fetched from the pool kept beside the loaded ones)
+const NONE = Object.freeze([]);
 const smoothstep = (e0, e1, x) => {
   const u = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
   return u * u * (3 - 2 * u);
@@ -129,7 +134,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
     tagged = list.map((r) => r.id);
     if (fresh.length) named?.(fresh);
   };
-  const showTags = (ship, nose, focus) => {
+  const showTags = (ship, nose, focus, also = NONE, ringed = null) => {
     const view = tagsNow();
     if (!view) return;
     if (!ship) {
@@ -137,10 +142,10 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
       return view.show([], frame());
     }
     const list = [];
-    for (const r of tagsFor(rows, { ship, nose: nose ?? [0, 0, -1], focus, here, max: budget.tags, cone: NAME_CONE, far: TAG_FAR })) {
+    for (const r of tagsFor(rows, { ship, nose: nose ?? [0, 0, -1], focus, here, also, max: budget.tags, cone: NAME_CONE, far: TAG_FAR })) {
       const p = toScreen(r.at[0], r.at[1], r.at[2], pt);
       if (!(p.z > PICK.near)) continue; // (behind the camera, or at it)
-      list.push({ id: r.id, name: label(r), dist: Math.max(0, Math.hypot(ship.x - r.at[0], ship.y - r.at[1], ship.z - r.at[2]) - (r.reach ?? 0)), x: p.x, y: p.y });
+      list.push({ id: r.id, name: label(r), dist: Math.max(0, Math.hypot(ship.x - r.at[0], ship.y - r.at[1], ship.z - r.at[2]) - (r.reach ?? 0)), x: p.x, y: p.y, r: r.id === ringed ? RING_CLEAR : undefined });
     }
     tell(view.show(list, frame()));
   };
@@ -247,7 +252,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
     get budget() {
       return budget;
     },
-    update({ ship, camera, t: now, flying, nose = null, going = null, arrived = null, held = false, aim = null, picked = null }) {
+    update({ ship, camera, t: now, flying, nose = null, going = null, arrived = null, held = false, aim = null, picked = null, also = NONE, ringed = null }) {
       sectorsMemo = null;
       if (!started) {
         started = true;
@@ -330,7 +335,7 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
         }
       }
       frames = carryFrames(frames, frameOf(rows, { here, going }), dt);
-      if (!held) showTags(ship, nose, [going, aim, picked]);
+      if (!held) showTags(ship, nose, [going, aim, picked], also, ringed);
     },
     // a click on the flight: the place under it, where it shows (a far thing as much as a near one)
     pick: (px, py, opts) => (flyingNow && toScreen ? pickPlace(rows, toScreen, px, py, opts) : null),

@@ -1,14 +1,17 @@
 // The heavy rounds (weapons.js's ordnance line), for any scene that flies
 // the universe's ships (the universe map; the galaxy, through
-// shared/flying.js): a glowing slug with a halo and a tail of fire, homing
-// on what the guns had locked when it went (roundRules.js), in the crew's
-// own colour. The pool is drawn in the scene's world; what a round meets is
-// the scene's to say (its targets differ), so `fly` hands each step to it.
+// shared/flying.js): each drawn as what its crew's rack fires (ordnance.js,
+// shotLooks.js: a proton torpedo, a concussion missile, a portal grenade, a
+// crystal of fulminated mercury), homing on what the guns had locked when it
+// went (roundRules.js). The pool is drawn in the scene's world; what a round
+// meets is the scene's to say (its targets differ), so `fly` hands each step
+// to it.
 //
 // createRounds(parent, count) → {
-//   list,                         the meshes (each its userData: { life, v, punch, damage, heavy, homing, target, age })
-//   setColor(hex),                the crew's (arsenalOf(kind).heavy)
-//   launch(at, dir, speed, { life, punch, damage, homing, targetId }) → mesh,
+//   list,                         the rounds, a group each (its userData: { life, v, punch, damage, heavy, homing, target, age })
+//   setColor(hex),                the colour of a round launched with no look (a torpedo)
+//   launch(at, dir, speed, { life, punch, damage, homing, targetId, look }) → the round,
+//                                 drawn as `look` (shotLooks.js's)
 //   fly(dt, hit, expire, find) → bool,  each round on a step, homing on find(its target's id) (homeOn): hit(m, from, to) → true when it's spent (the scene drew
 //                                 the bang); expire(m) when its life runs out; true while any's in flight
 //   clear(),                      every round put away (hidden, homing on nothing): you're shot down or crashed
@@ -17,38 +20,35 @@
 import * as THREE from 'three';
 import { aimAngles } from './targeting';
 import { homeOn, nearTarget, steerRound } from './roundRules';
+import { createOrdnance } from './ordnance';
 
 export function createRounds(parent, count) {
-  const glowTex = (() => {
-    const c = document.createElement('canvas');
-    c.width = c.height = 64;
-    const g2 = c.getContext('2d');
-    const grad = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
-    grad.addColorStop(0, 'rgba(255,255,255,1)');
-    grad.addColorStop(0.3, 'rgba(255,255,255,0.45)');
-    grad.addColorStop(1, 'rgba(255,255,255,0)');
-    g2.fillStyle = grad;
-    g2.fillRect(0, 0, 64, 64);
-    return new THREE.CanvasTexture(c);
-  })();
-  const mat = new THREE.MeshBasicMaterial({ color: '#ffb347', toneMapped: false });
-  const glowMat = new THREE.SpriteMaterial({ map: glowTex, color: '#ffb347', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
-  const tailMat = new THREE.MeshBasicMaterial({ color: '#ffb347', transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
-  // faceted: a tracer, a streak drawn unlit
-  const geo = new THREE.OctahedronGeometry(0.035, 0).scale(1, 1, 2.6);
-  const tailGeo = new THREE.ConeGeometry(0.03, 0.5, 8, 1, true).rotateX(-Math.PI / 2).translate(0, 0, 0.3); // (out behind it, along +z)
+  const kit = createOrdnance();
+  // (one of each, hidden, so the scene's warm-up links their shaders before the first goes)
+  const spares = kit.spares();
+  parent.add(spares);
+  let plain = { form: 'torpedo', colour: '#ffb347', size: 1 };
   const list = Array.from({ length: count }, () => {
-    const m = new THREE.Mesh(geo, mat);
-    const halo = new THREE.Sprite(glowMat);
-    halo.scale.setScalar(0.42);
-    const tail = new THREE.Mesh(tailGeo, tailMat);
-    m.add(halo, tail);
+    const m = new THREE.Group();
     m.visible = false;
     m.rotation.order = 'YXZ';
     m.userData = { life: 0, v: [0, 0, 0], target: null };
     parent.add(m);
     return m;
   });
+  // each round's bodies, by look, and the one it wears
+  const worn = new Map(list.map((m) => [m, { bodies: new Map(), body: null }]));
+  const dress = (m, look) => {
+    const w = worn.get(m);
+    const key = `${look.form}|${look.colour}|${look.size ?? 1}`;
+    if (!w.bodies.has(key)) {
+      const b = kit.body(look);
+      m.add(b);
+      w.bodies.set(key, b);
+    }
+    for (const [k, b] of w.bodies) b.visible = k === key;
+    w.body = w.bodies.get(key);
+  };
   const from = new THREE.Vector3();
   const toNear = new THREE.Vector3();
   const scratch = [0, 0, 0];
@@ -57,12 +57,11 @@ export function createRounds(parent, count) {
   return {
     list,
     setColor(hex) {
-      mat.color.set(hex).multiplyScalar(3);
-      glowMat.color.set(hex).multiplyScalar(2.2);
-      tailMat.color.set(hex).multiplyScalar(2);
+      plain = { ...plain, colour: hex };
     },
-    launch(at, d, speed, { life, punch, damage, homing, targetId }) {
+    launch(at, d, speed, { life, punch, damage, homing, targetId, look }) {
       const m = list.find((x) => !x.visible) ?? list[0];
+      dress(m, look ?? plain);
       m.position.copy(at);
       const { heading, pitch } = aimAngles(d);
       m.rotation.set(pitch, heading, 0);
@@ -72,6 +71,7 @@ export function createRounds(parent, count) {
     },
     fly(dt, hit, expire, find) {
       let any = false;
+      kit.step(dt);
       for (const m of list) {
         if (!m.visible) continue;
         const d = m.userData;
@@ -93,6 +93,7 @@ export function createRounds(parent, count) {
         dir[2] = d.v[2];
         const { heading, pitch } = aimAngles(dir);
         m.rotation.set(pitch, heading, 0);
+        kit.animate(worn.get(m).body, dt);
         // (right by its target: straight into its middle; a hunter's `at` is a plain { x, y, z }, copied into a Vector3 for the tests after)
         const to = nearTarget(d, m.position) ? toNear.set(d.target.at.x, d.target.at.y, d.target.at.z) : m.position;
         hit(m, from, to);
@@ -108,12 +109,8 @@ export function createRounds(parent, count) {
     },
     dispose() {
       for (const m of list) parent.remove(m);
-      geo.dispose();
-      tailGeo.dispose();
-      mat.dispose();
-      glowMat.dispose();
-      tailMat.dispose();
-      glowTex.dispose();
+      parent.remove(spares);
+      kit.dispose();
     },
   };
 }
