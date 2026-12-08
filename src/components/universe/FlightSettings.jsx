@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
-import { AD, CONTROLS, DEFAULTS, DIFFICULTIES, DRAG_UP, LONG_JUMPS } from './controls';
+import { AD, CONTROLS, DEFAULTS, DIFFICULTIES, DRAG_UP, LONG_JUMPS, THROTTLES } from './controls';
 import { DIFFICULTY } from './difficulty';
 
 // The flying settings (controls.js), from the button in the map's corner
@@ -16,6 +16,8 @@ const ORDER = ['flightAssist', 'turn', 'pitch', 'roll', 'ease', 'level', 'drag',
 const DRAG_LABEL = { auto: 'Auto', pitch: 'Nose', speed: 'Throttle' };
 const DRAG_HINT = { auto: 'Mouse tips the nose, touch works the throttle', pitch: 'Up and down tips the nose', speed: 'Up and down works the throttle' };
 const AD_LABEL = { roll: 'Roll', turn: 'Turn', strafe: 'Strafe' };
+const THROTTLE_LABEL = { hold: 'Hold W', set: 'Set it' };
+const THROTTLE_HINT = { hold: 'Hold W to go, let go to coast to a stop', set: 'Tap W and S to set a speed the ship holds; hold S at nothing to back off. A controller’s left stick nudges it' };
 const AD_HINT = { roll: 'As in Battlefront: roll over, then pull the nose round', turn: 'Swing the nose left and right, like the arrows', strafe: 'Slide sideways, the nose held where it is' };
 const pct = (k, v) => ((k === 'flightAssist' || k === 'assist' || k === 'track' || k === 'level' || k === 'ease') && v === 0 ? 'Off' : `${Math.round(v * 100)}%`);
 
@@ -163,6 +165,17 @@ export function FlightControls({ controls, onChange, longJumps = false }) {
         ))}
       </span>
       <span className="universe-setting-hint">{AD_HINT[controls.ad]}</span>
+    </fieldset>
+    <fieldset className="universe-setting">
+      <legend className="universe-setting-name">Throttle</legend>
+      <span className="universe-seg">
+        {THROTTLES.map((m) => (
+          <button key={m} type="button" aria-pressed={controls.throttle === m} onClick={() => set({ throttle: m })}>
+            {THROTTLE_LABEL[m]}
+          </button>
+        ))}
+      </span>
+      <span className="universe-setting-hint">{THROTTLE_HINT[controls.throttle]}</span>
     </fieldset>
     <fieldset className="universe-setting">
       <legend className="universe-setting-name">Drag up and down</legend>

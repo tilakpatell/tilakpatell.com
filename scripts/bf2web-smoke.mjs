@@ -10,7 +10,7 @@
 // Exit 1 on a failure: the menu not reached, the page not isolated, a request answered 4xx or 5xx that isn't one of
 // the two the page asks for and does without (the player's /profile/ files, the front end's backdrop stills).
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,10 +59,26 @@ const binding = {
   },
 };
 const manifests = new Map();
+// The site's own top-level static files (public/), which a Battlefront page imports from the site root: the entry page's
+// phone gate imports /phone.js (docs/decisions/2026-12-05-phones-stay-on-the-classic-site.md). On the real site the
+// site's files answer these; without them here the entry module fails and the front end never starts.
+const PUBLIC = join(ROOT, 'public');
+function siteFile(url) {
+  const path = new URL(url, 'http://127.0.0.1').pathname;
+  if (!/^\/[A-Za-z0-9_-]+\.m?js$/.test(path)) return null;
+  const full = join(PUBLIC, path.slice(1));
+  return existsSync(full) ? readFileSync(full) : null;
+}
 const server = createServer(async (req, res) => {
   const request = new Request(`http://127.0.0.1:${port}${req.url}`, { method: req.method, headers: req.headers });
   const out = await servePlay(request, { PLAY: binding }, config, manifests).catch((e) => new Response(String(e), { status: 500 }));
   if (!out) {
+    const body = siteFile(req.url);
+    if (body) {
+      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cross-origin-resource-policy': 'same-origin', 'cache-control': 'no-store' });
+      res.end(req.method === 'HEAD' ? undefined : body);
+      return;
+    }
     res.writeHead(404);
     res.end();
     return;
