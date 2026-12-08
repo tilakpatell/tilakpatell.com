@@ -22,7 +22,8 @@
 //   embers at its rim, far brighter on the side coming toward you; jets run
 //   out of the poles, a bright spine with knots along it. It lights what's
 //   near it (lighting.js's HOLES). lens() is where it is, for the post's
-//   bending of the light round it.
+//   trace of the light round it (holeLens.js), which draws it close in:
+//   traced(k) fades the meshes as it does.
 // - The Veil and the Cradle, nebulae: places fixed in the world, drawn by
 //   the nebula renderer (./nebula/, one for the whole map, `nebulae` here):
 //   far, a volume of gas with its true angle on the sky; near, marched
@@ -51,7 +52,7 @@
 // Lit things are lit in world space from where their light is (the home sun
 // at the map's middle, or their own star), so the map can turn under them.
 //
-// buildDeepSpace({ small, tier }) → { group, update(t, camera, cam, { names, plasmaTime, orbitT }), lens(), dispose() }
+// buildDeepSpace({ small, tier }) → { group, update(t, camera, cam, { names, plasmaTime, orbitT }), lens(), traced(take), dispose() }
 //   (orbitT: the worlds' clock the suns' planets and the Twins go round on, deep.js's; t the page's, for the rest)
 // cam is the camera's position in the map's space (the group's own).
 
@@ -62,7 +63,7 @@ import { systemOf } from './systems';
 import { WORLD_LIGHT } from './lighting';
 import { spaceSuns } from '../../lib/space/starlight';
 import { TILT } from './maw';
-import { blackHoleParts } from './blackHole';
+import { blackHoleParts, fadeLight } from './blackHole';
 import { rng } from './kit';
 import { NOISE_GLSL } from './sun';
 import { PULSAR_FRAG } from './supernova';
@@ -612,15 +613,32 @@ export function buildDeepSpace({ small = false, tier = 'high', renderer = null }
 
   // ── the black hole ──
   const maw = WONDERS.find((w) => w.kind === 'black-hole');
-  const lensAt = { at: new THREE.Vector3(...(maw?.at ?? [0, 0, 0])), r: maw?.r ?? 0 };
+  const lensAt = { at: new THREE.Vector3(...(maw?.at ?? [0, 0, 0])), r: maw?.r ?? 0, disk: maw?.disk ?? 0 };
+  let mawHole = null;
+  let mawShown = -1;
+  // how much of it the meshes draw, 1 … 0, as the trace takes it over close in (holeLens.js): their light by
+  // its blend, and its disk where it is in depth only when it's whole; the shadow's sphere gone once the trace has it
+  const showHole = (k) => {
+    if (!mawHole || k === mawShown) return;
+    mawShown = k;
+    for (const m of mawHole.traced) {
+      fadeLight(m, k);
+      if (m.userData.depthWhole) m.depthWrite = k >= 1;
+    }
+    mawHole.shadow.visible = k > 0.5;
+  };
   const blackHole = (w) => {
     const g = place(w);
-    // (one drawing, the generated universe's black holes too: blackHole.js)
-    const hole = blackHoleParts({ r: w.r, disk: w.disk, uTime, segments: seg(192, 112) });
+    // (one drawing, the generated universe's black holes too: blackHole.js; its light by a constant
+    // blend, whole till the trace takes it over)
+    const hole = blackHoleParts({ r: w.r, disk: w.disk, uTime, segments: seg(192, 112), fade: true });
+    for (const m of hole.lit) fadeLight(m, 1);
     hole.tilt.rotation.set(...TILT); // (maw.js: its pull goes round the way the disk does)
     hole.aim();
     g.add(hole.tilt);
     for (const p of hole.parts) mesh(p.geometry, p.material, p.tilted ? hole.tilt : g, p.order);
+    mawHole = hole;
+    showHole(1);
   };
 
   // ── the nebulae: one renderer for the map (./nebula/), every one a place ──
@@ -1197,10 +1215,13 @@ mat3 tumble(float id) {
     groupOf(id) {
       return wonderGroups[id] ?? null;
     },
-    // where the black hole is (map space) and its shadow's radius, for the
-    // post's bending of the light round it
+    // where the black hole is (map space), its shadow's radius and its disk's, for the post's trace of the
+    // light round it (scene.js's bend), and how much of it the trace has taken over, 0 … 1
     lens() {
       return lensAt;
+    },
+    traced(take) {
+      showHole(1 - take);
     },
     dispose() {
       nebulae.dispose();
