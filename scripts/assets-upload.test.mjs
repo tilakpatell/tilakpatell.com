@@ -186,14 +186,18 @@ describe('the asset upload', () => {
 
   it('no tracked file or workflow holds a secret key or its role', () => {
     // (spelt in halves, so this file is not its own match; git grep reads the
-    // tracked text files, binaries skipped, fast enough for the full run)
+    // tracked text files, binaries skipped. It reads a whole file to find it's
+    // binary, so the models, pictures, sounds and fonts, 1.5 of the 1.7 GB
+    // tracked, are left out by name: 0.25 s → 0.08 s warm, and a minute
+    // or more cold on a busy machine before)
     const words = ['sb_' + 'secret_', 'service' + '_role'];
-    const run = spawnSync('git', ['grep', '-l', '-I', '-F', ...words.flatMap((w) => ['-e', w])], { cwd: ROOT, encoding: 'utf8' });
+    const BINARY = ['glb', 'webp', 'mp3', 'ktx2', 'jpg', 'bin', 'ttf', 'png', 'hdr', 'gz', 'exr', 'woff2'];
+    const run = spawnSync('git', ['grep', '-l', '-I', '-F', ...words.flatMap((w) => ['-e', w]), '--', ...BINARY.map((e) => `:!*.${e}`)], { cwd: ROOT, encoding: 'utf8' });
     // (exit 1: nothing found; 0: found; anything else: git itself failed)
     expect(run.status, run.stderr).not.toBe(128);
     expect(run.stdout.split('\n').filter(Boolean)).toEqual([]);
     expect(execFileSync('git', ['ls-files', '.github/workflows'], { cwd: ROOT, encoding: 'utf8' })).toMatch(/deploy\.yml/);
-    // (a git grep over every tracked file: well under a second alone, past
+    // (a git grep over the tracked text: well under a second alone, past
     // vitest's 5 s default when the full run has the machine busy)
   }, 30000);
 });
