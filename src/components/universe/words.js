@@ -68,11 +68,14 @@ export const PICK_A_SHIP = 'Pick a ship to fly out to it.';
 // label, and the prompt to get back in.
 export const SHIP_NAMES = { rv: 'The RV', cruiser: 'The cruiser', xwing: 'The X-wing', falcon: 'The Falcon' };
 
-// Landing: flying into a planet's air too fast, and the generated planets
+// Landing: E's run in at a planet (slowly down into its air, or in too fast
+// for one), flying into a planet's air too fast, and the generated planets
 // that won't take you (a giant has no ground; nothing in a pocket universe
 // lands), then on the planet flight's page, climbing out of the air and
 // finding somewhere flat to set down.
 export const LAND_WORDS = {
+  approach: (name) => `Taking the ship down into ${name}`,
+  plunge: (name) => `Too fast to land: going into ${name} hard`,
   hot: (name) => `Too fast to fly into ${name}: ease off the boost`,
   gas: (name) => `${name} is a gas giant: there’s no ground under its clouds to come down on.`,
   pocket: 'Nothing lands in a pocket universe. Its planets are there to look at.',
