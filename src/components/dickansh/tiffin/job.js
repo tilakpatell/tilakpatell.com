@@ -1,53 +1,62 @@
-// A day's work in the Tiffin House's kitchen, as Papa's games have it: the
-// guests come in from the court and line up at the order counter, you take
-// each one's order there (its ticket goes up on the rail), drag a ticket
-// down to be the main one and cook its dishes, each at its own station
-// (./stations: a close-up and the HUD's controls). A station keeps its dish
-// when you walk off, and once its hands-on part is done the dish cooks on
-// its own for a good while (the final cook: done for a while, then
-// burning), so two or three can be on at once. Done, it's dragged to the
-// ready tray and waits at the pass; at the plating table you drag its
-// ticket into the slot and plate each of its dishes, and the server carries
-// it out to the guest's table with a slip of what was on it. They eat, they
-// rate it (./day.js rate: how good, how long they waited) and they go; a
-// guest kept waiting past their patience walks out. When the last has gone
-// the day is added up (endDay): points, tips, a grade, a rank and what it
-// unlocks, saved on this device. The rules are ./day.js's and
-// ./stations's; this runs them in the house.
+// A day's work in the Tiffin House's kitchen, as Papa's games have it, on
+// foot: the guests come in from the court and line up at the order
+// counter, you take each one's order there (its ticket goes up on the
+// line), and drag a ticket down to read while you cook. The stations are
+// yours: each has everything it cooks with out on it, and you make what you
+// like there, in the order you like (./stations, each free: nothing asked
+// of it, nothing in order). What's on a station goes on cooking while you're
+// away, so two or three can be on at once. Taken off, a food goes on the
+// tray you carry (four at most); at the plating table it's set down on the
+// counter, you drag a ticket into the slot, lay plates, put the food on,
+// ladle the sides, and ring the bell: the tray goes out for the slot's
+// ticket, each of its asks judged against the plate that suits it best
+// (./stations/plating.js matchOrder), and the server carries it to the
+// guest's table with a slip of what was on it. They eat, they rate it
+// (./day.js rate: how good, how long they waited) and they go; a guest kept
+// waiting past their patience walks out. When the last has gone the day is
+// added up (endDay): points, tips, a grade, a rank and what it unlocks,
+// saved on this device.
 //
-// createJob(ctx) → { on, start(), quit(), update(dt), act(id, value) → bool,
-//   station (the open one's work, or null), work(kind) (a station's work,
-//   open or not), peek() → the HUD's view of the day, dispose }
+// createJob(ctx) → { on, start(), quit(), update(dt), act(id, value, how) →
+//   bool, station (the open one: { kind, st }, or null), work(kind) (a
+//   station's: { kind, st }), hands (the foods you carry), signs() (each
+//   station as its sign shows it), peek() → the HUD's view of the day,
+//   dismiss(), dispose }
 // acts: 'window' (take the order at the counter), 'main' (value: a ticket's
-//   number, or null), 'station:<kind>' (step up to a station: its work, or
-//   the main ticket's dish for it), 'plate' (value: a ticket's number, into
-//   the plating table's slot), 'leave' (step away; its work stays), and the
-//   open station's own (./stations/kit.js).
+//   number, or null), 'station:<kind>' (step up to a station), 'plate'
+//   (value: a ticket's number, into the plating table's slot), 'leave'
+//   (step away; its food stays), and at a station its tools' (id, with the
+//   value and how: 'pour-start', 'pour-end', 'drop', 'circle', 'click');
+//   'take' puts what's on it on your tray, 'bell' at the plating table
+//   sends the tray out.
 // ctx (./run.js's): { staff, sfx, save: { get, set }, slots: { take, free },
 //   seats: { take, free }, bring(seat, order) → Promise<group>,
-//   clear(seat, group) → Promise, cooks(off), decor(rank), open(kind, work),
+//   clear(seat, group) → Promise, cooks(off), decor(rank), open(kind),
 //   close(), toast(text), earn(id) }
 
-import { DISHES, LAST_RANK, RANKS, SIDES, rankOf } from './menu';
+import { DISHES, LAST_RANK, RANKS, SIDES, dishesFor, rankOf } from './menu';
 import { endDay, planDay, rate } from './day';
-import { STATION_KINDS, createStation } from './stations';
+import { JUDGES, STATION_KINDS, createStation, judgeFood } from './stations';
+import { bestOf } from './stations/free';
+import { matchOrder } from './stations/plating';
 import { RECIPES } from './stations/stove';
 import { STATION_NAMES, queueSpot, route } from './plan';
 import { nameOf as sealedName } from '../names';
 
 const EAT = 9; // seconds a guest takes over what's brought
-const SHOWN = 1.6; // seconds a station's result stays up before the close-up goes
 const SLIP = 6; // seconds the slip of what went out stays up
+export const HANDS = 4; // what your tray holds
 
 const nameOf = (id) => DISHES[id]?.name ?? id;
 
 export function createJob(ctx) {
   const { staff } = ctx;
   let day = null;
-  let work = {}; // each station's dish: kind → { kind, ticket, item, st, result, left }
+  let stations = {}; // kind → the station (./stations), for the day
   let open = null; // the station you're at (its kind), or null
-  let main = null; // the main ticket, dragged down off the rail
+  let main = null; // the main ticket, dragged down off the line
   let slot = null; // the ticket in the plating table's slot
+  let hands = []; // the foods on your tray
   let slip = null; // what went out last: { n, name, items: [{ id, dish, score }], at }
   let summary = null;
   let seq = 0;
@@ -83,7 +92,7 @@ export function createJob(ctx) {
     shuffleUp();
   };
 
-  // the order taken at the window: a ticket on the rail, and the guest to a table
+  // the order taken at the window: a ticket on the line, and the guest to a table
   const takeOrder = () => {
     const g = line()[0];
     if (!g) return false;
@@ -109,57 +118,23 @@ export function createJob(ctx) {
     return true;
   };
 
-  // a ticket gone (its guest walked out): off the rail, its stations' work thrown away
+  // a ticket gone (its guest walked out): off the line, out of the slot
   const drop = (ticket) => {
     day.tickets = day.tickets.filter((t) => t !== ticket);
-    for (const [kind, w] of Object.entries(work)) {
-      if (w.ticket !== ticket) continue;
-      delete work[kind];
-      if (open === kind) closeStation();
-    }
     if (main === ticket) main = null;
     if (slot === ticket) slot = null;
   };
 
-  const started = (item) => Object.values(work).some((w) => w.item === item);
-  // what the main ticket wants from a station: its first dish for it not yet cooked or on
-  const wantFrom = (kind) => main?.items.find((i) => i.station === kind && i.cook == null && !started(i)) ?? null;
-  // the slot's ticket's next dish to plate: cooked, at the pass, not plated
-  const toPlate = (ticket) => ticket?.items.find((i) => !i.drink && i.cook != null && i.plate == null) ?? null;
-
-  const begin = (kind, ticket, item) => {
-    const opts = kind === 'plating' ? { sides: item.sides } : { seed: (day.seed + seq * 31 + item.dish.length) >>> 0 };
-    work[kind] = { kind, ticket, item, st: createStation(kind, item.dish, opts), result: null, left: 0 };
-    return work[kind];
-  };
   const openStation = (kind) => {
+    if (!stations[kind]) return false;
     if (open && open !== kind) closeStation();
-    // (a station's own dish, left cooking: back to it)
-    if (work[kind]) {
-      open = kind;
-      ctx.open(kind, work[kind]);
-      return true;
-    }
-    if (kind === 'plating') {
-      // (the table, its ticket slot empty or its ticket's next dish)
-      const item = toPlate(slot);
-      if (item) begin('plating', slot, item);
-      open = kind;
-      ctx.open(kind, work.plating ?? null);
-      return true;
-    }
-    if (!main) {
-      ctx.toast('Drag a ticket down to cook from it');
-      return false;
-    }
-    const item = wantFrom(kind);
-    if (!item) {
-      ctx.toast(`Nothing on ${main.guest.g.name}’s ticket for ${STATION_NAMES[kind]}`);
-      return false;
-    }
-    begin(kind, main, item);
     open = kind;
-    ctx.open(kind, work[kind]);
+    // (at the plating table, what you carried is set down on its counter)
+    if (kind === 'plating' && hands.length) {
+      stations.plating.put(hands);
+      hands = [];
+    }
+    ctx.open(kind);
     return true;
   };
   function closeStation() {
@@ -167,44 +142,64 @@ export function createJob(ctx) {
     ctx.close();
   }
 
-  // a dish done at its station: cooked (to the pass) or plated
-  const finished = (w) => {
-    const score = w.st.score();
-    if (w.kind === 'plating') w.item.plate = score;
-    else w.item.cook = score;
-    ctx.sfx.play(w.kind === 'plating' ? 'clatter' : 'ladle', { gain: 0.5 });
-    if (w.kind !== 'plating') ctx.toast(`${nameOf(w.item.dish)} to the pass`);
-    return score;
-  };
-  // the plating table's ticket: its next dish, or out it goes once all of it's ready
-  const plateNext = () => {
-    if (!slot) return;
-    const ready = slot.items.every((i) => i.cook != null && (i.plate != null || i.drink));
-    if (ready && !slot.ready) {
-      const t = slot;
-      slot = null;
-      serve(t);
-      return;
+  // off the station, onto your tray
+  const takeOff = () => {
+    const st = stations[open];
+    if (!st?.canTake) return false;
+    if (hands.length >= HANDS) {
+      ctx.toast('Your tray’s full: take it to the plating table');
+      return false;
     }
-    const item = toPlate(slot);
-    if (item && !work.plating) {
-      begin('plating', slot, item);
-      if (open === 'plating') ctx.open('plating', work.plating);
-    }
+    const food = st.take();
+    if (!food) return false;
+    hands.push(food);
+    ctx.sfx.play('ladle', { gain: 0.5 });
+    return true;
   };
 
-  const serve = (ticket) => {
+  // the bell: the serving tray out for the slot's ticket, judged
+  const ring = () => {
+    const plating = stations.plating;
+    if (!slot) {
+      ctx.toast('Drag a ticket into the slot first');
+      return false;
+    }
+    if (!plating.plates.some((p) => p.food)) {
+      ctx.toast('Nothing plated yet');
+      return false;
+    }
+    const plates = plating.takeAll();
+    const matched = matchOrder(slot.items, plates, judgeFood);
+    for (const m of matched) {
+      m.item.cook = m.cook;
+      m.item.plate = m.item.drink ? null : m.plated;
+      m.item.served = m.plate != null ? plates[m.plate] : null;
+    }
+    const t = slot;
+    slot = null;
+    serve(t, plates);
+    return true;
+  };
+
+  const scoreOf = (i) => Math.round(i.drink ? (i.cook?.total ?? 0) : ((i.cook?.total ?? 0) + (i.plate?.total ?? 0)) / 2);
+  const serve = (ticket, plates) => {
     ticket.ready = true;
     const g = ticket.guest;
     if (main === ticket) main = null;
     // (the slip: what was on the order, and how each came out)
-    slip = { n: ticket.n, name: g.g.name, items: ticket.items.map((i) => ({ id: i.dish, dish: nameOf(i.dish), score: Math.round(i.drink ? (i.cook?.total ?? 0) : ((i.cook?.total ?? 0) + (i.plate?.total ?? 0)) / 2) })), at: day.t };
+    slip = { n: ticket.n, name: g.g.name, items: ticket.items.map((i) => ({ id: i.dish, dish: nameOf(i.dish), score: scoreOf(i) })), at: day.t };
     ctx.toast(`Order up: ${g.g.name}`);
     ctx.sfx.play('bell', { gain: 0.6 });
-    const order = { items: ticket.items.filter((i) => !i.drink).map((i) => ({ dish: i.dish, sides: i.sides })), drink: ticket.items.find((i) => i.drink)?.dish ?? null };
-    const at = g.seat;
+    // (what's carried out is what went on the tray)
+    const out = plates.filter((p) => p.food?.as);
+    const drink = out.find((p) => p.food.kind === 'coffee');
+    const order = {
+      items: out.filter((p) => p !== drink).map((p) => ({ dish: p.food.as, sides: Object.keys(p.sides).filter((id) => p.sides[id] > 0.04 && SIDES[id]) })),
+      drink: drink?.food.as ?? null,
+    };
+    if (!order.items.length && !order.drink) order.items.push({ dish: ticket.items[0].dish, sides: [] });
     // (still waiting standing up: a table now, if one's free)
-    if (at == null) g.seat = ctx.seats.take();
+    if (g.seat == null) g.seat = ctx.seats.take();
     ctx.bring(g.seat, order).then((plate) => {
       if (!day || g.phase === 'gone') return ctx.clear(g.seat, plate);
       ticket.served = true;
@@ -258,10 +253,11 @@ export function createJob(ctx) {
 
   const stopDay = () => {
     if (open) closeStation();
-    work = {};
+    stations = {};
     main = null;
     slot = null;
     slip = null;
+    hands = [];
     for (const g of day?.guests ?? []) {
       if (g.plate) ctx.clear(g.seat, g.plate);
       if (g.phase !== 'gone' && g.phase !== 'due') leave(g);
@@ -270,14 +266,36 @@ export function createJob(ctx) {
     ctx.cooks(false);
   };
 
+  // what a station's food is most like, as it is now
+  const likeOf = (kind) => {
+    const st = stations[kind];
+    if (!st || st.phase === 'empty' || !JUDGES[kind]) return null;
+    return bestOf(kind, st.facts(), JUDGES[kind], day.open).as;
+  };
+  // what's made or being made, by dish: on a station, on your tray, on the plating table
+  const made = () => {
+    const n = {};
+    const add = (id) => id && (n[id] = (n[id] ?? 0) + 1);
+    for (const kind of STATION_KINDS) add(likeOf(kind));
+    for (const f of hands) add(f.as);
+    for (const f of stations.plating?.counter ?? []) add(f.as);
+    for (const p of stations.plating?.plates ?? []) add(p.food?.as);
+    return n;
+  };
+  // the tickets still wanting dishes, the main one first
+  const waiting = () => [...(main ? [main] : []), ...day.tickets.filter((t) => t !== main && !t.ready)];
+
   const job = {
     get on() {
       return Boolean(day);
     },
     get station() {
-      return (open && work[open]) || null;
+      return open ? { kind: open, st: stations[open] } : null;
     },
-    work: (kind) => work[kind] ?? null,
+    work: (kind) => (stations[kind] ? { kind, st: stations[kind] } : null),
+    get hands() {
+      return hands;
+    },
     get summary() {
       return summary;
     },
@@ -287,7 +305,10 @@ export function createJob(ctx) {
       const save = ctx.save.get();
       const seed = (Date.now() & 0xffffff) ^ 0x9e37;
       const plan = planDay(save, seed);
-      day = { plan, seed, t: 0, points: 0, tips: 0, rated: [], tickets: [], guests: plan.guests.map((g) => ({ g, id: null, phase: 'due', waited: 0, seat: null, spot: null, queued: 0, ticket: null, plate: null })) };
+      const openDishes = dishesFor(rankOf(save.points));
+      day = { plan, seed, open: openDishes, t: 0, points: 0, tips: 0, rated: [], tickets: [], guests: plan.guests.map((g) => ({ g, id: null, phase: 'due', waited: 0, seat: null, spot: null, queued: 0, ticket: null, plate: null })) };
+      stations = Object.fromEntries(STATION_KINDS.map((kind, i) => [kind, createStation(kind, { open: openDishes, seed: (seed + i * 977) >>> 0 })]));
+      hands = [];
       seq = 0;
       ctx.cooks(true);
       ctx.toast(`Day ${plan.day}: ${plan.guests.length} guests`);
@@ -300,26 +321,8 @@ export function createJob(ctx) {
     update(dt) {
       if (!day) return;
       day.t += dt;
-      // every station's own clock, open or not (the final cooks go on while
-      // you're away); a dish done held up a moment where you are, then gone
-      for (const [kind, w] of Object.entries(work)) {
-        if (!w.result) {
-          w.st.tick(dt);
-          if (!w.st.done) continue;
-          w.result = finished(w);
-          w.left = open === kind ? SHOWN : 0;
-        }
-        if ((w.left -= dt) > 0) continue;
-        delete work[kind];
-        if (open === kind) {
-          if (kind === 'plating') {
-            plateNext();
-            if (!work.plating) ctx.open('plating', null);
-          } else closeStation();
-        } else if (kind === 'plating') plateNext();
-      }
-      // (a drink done after its dishes were plated: out it goes)
-      if (slot && !work.plating) plateNext();
+      // (every station cooks on, open or not)
+      for (const st of Object.values(stations)) st.tick(dt);
       for (const g of day.guests) {
         if (g.phase === 'due' && day.t >= g.g.arrive) {
           const id = ctx.slots.take();
@@ -338,9 +341,9 @@ export function createJob(ctx) {
       }
       if (day.guests.every((g) => g.phase === 'gone')) finishDay();
     },
-    // the HUD's and the keys' acts on the job
-    act(id, value) {
-      if (!day) return false;
+    // the HUD's, the keys' and the 3D's acts on the job
+    act(id, value, how) {
+      if (!day || !id) return false;
       if (id === 'window') return takeOrder() || (ctx.toast('Nobody at the counter'), false);
       if (id.startsWith('station:')) return openStation(id.slice(8));
       if (id === 'main') {
@@ -352,13 +355,7 @@ export function createJob(ctx) {
       if (id === 'plate') {
         const t = day.tickets.find((x) => x.n === value && !x.ready);
         if (!t || open !== 'plating') return false;
-        if (work.plating && work.plating.ticket !== t) {
-          ctx.toast('Finish this plate first');
-          return false;
-        }
         slot = t;
-        if (!toPlate(t) && !t.items.every((i) => i.cook != null)) ctx.toast(`Nothing of ${t.guest.g.name}’s at the pass yet`);
-        plateNext();
         return true;
       }
       if (id === 'leave') {
@@ -366,60 +363,61 @@ export function createJob(ctx) {
         closeStation();
         return true;
       }
-      const w = open && work[open];
-      if (!w || w.result) return false;
-      const ok = w.st.act(id, value);
-      if (ok && (id === 'tap' || id === 'cut')) ctx.sfx.play('chop', { gain: id === 'cut' ? 0.45 : 0.25 });
+      if (!open) return false;
+      if (id === 'take') return takeOff();
+      if (id === 'bell') return open === 'plating' && ring();
+      const ok = stations[open].act(id, how ?? 'drop', value);
+      if (ok && how === 'drop') ctx.sfx.play('chop', { gain: 0.25 });
       return ok;
     },
     dismiss() {
       summary = null;
+    },
+    // each station as its sign shows it: what it's making and how it's going,
+    // or else the dish the tickets want made there next
+    signs() {
+      if (!day) return {};
+      const have = made();
+      const want = {};
+      for (const t of waiting())
+        for (const i of t.items) {
+          if (i.station === 'plating' || want[i.station] || i.cook) continue;
+          if (have[i.dish] > 0) {
+            have[i.dish] -= 1;
+            continue;
+          }
+          want[i.station] = { phase: 'wanted', id: i.dish, dish: nameOf(i.dish), ticket: t.n };
+        }
+      const out = {};
+      for (const kind of STATION_KINDS) {
+        const st = stations[kind];
+        if (kind === 'plating') {
+          const n = st.counter.length + st.plates.length;
+          out.plating = n ? { phase: 'working', id: st.counter[0]?.as ?? st.plates[0]?.food?.as ?? null, dish: `${n} waiting`, ticket: slot?.n ?? null } : { phase: 'idle' };
+          continue;
+        }
+        if (st.phase !== 'empty') {
+          const as = likeOf(kind);
+          out[kind] = { phase: st.phase, id: as, dish: as ? nameOf(as) : '', ticket: null };
+        } else out[kind] = want[kind] ?? { phase: 'idle' };
+      }
+      return out;
     },
     peek() {
       if (!day) return summary ? { summary } : null;
       const asks = (g) => (g ? [...g.g.order.items.map((it) => it.dish), ...(g.g.order.drink ? [g.g.order.drink] : [])] : []);
       const save = ctx.save.get();
       const rank = rankOf(save.points);
-      const active = open ? (work[open] ?? null) : null;
-      const st = active
-        ? {
-            kind: active.kind,
-            id: active.item.dish,
-            ticket: active.ticket.n,
-            recipe: active.kind === 'stove' ? (RECIPES[active.item.dish] ?? []) : [],
-            wants: active.kind === 'tawa' ? (DISHES[active.item.dish]?.extras ?? []) : [],
-            name: STATION_NAMES[active.kind],
-            dish: nameOf(active.item.dish),
-            te: DISHES[active.item.dish]?.te ?? '',
-            guest: active.ticket.guest.g.name,
-            note: active.item.note,
-            sides: active.kind === 'plating' ? active.item.sides.map((s) => SIDES[s]?.name ?? s) : [],
-            steps: active.st.steps,
-            step: active.st.step,
-            controls: active.st.controls(),
-            result: active.result && { total: active.result.total, notes: active.result.notes, parts: active.result.parts ?? {} },
-            slot: active.kind === 'plating' ? active.ticket.n : null,
-          }
-        : // (the plating table with nothing on it: its ticket slot, waiting)
-          open === 'plating'
-          ? { kind: 'plating', empty: true, name: STATION_NAMES.plating, slot: slot?.n ?? null, steps: [], step: null, controls: null, result: null }
-          : null;
-      // each station as its sign shows it: the main ticket's dish wanted there,
-      // its own dish being made, cooking on its own, done, or burning
-      const stations = {};
-      for (const kind of STATION_KINDS) {
-        const w = work[kind];
-        if (w && !w.result) {
-          const c = w.st.controls();
-          const phase = c.finish ? (c.burning ? 'burning' : c.ready ? 'ready' : 'cooking') : 'working';
-          stations[kind] = { phase, id: w.item.dish, dish: nameOf(w.item.dish), ticket: w.ticket.n, value: c.value ?? 0, target: c.target ?? null, finish: Boolean(c.finish), step: w.st.step };
-          continue;
+      const plating = stations.plating;
+      const have = made();
+      const at = (i) => {
+        if (i.cook) return null;
+        if (have[i.dish] > 0) {
+          have[i.dish] -= 1;
+          return hands.some((f) => f.as === i.dish) ? 'tray' : 'made';
         }
-        const want = kind === 'plating' ? (day.tickets.find((t) => !t.ready && toPlate(t)) ?? null) : null;
-        const item = kind === 'plating' ? (want && toPlate(want)) : wantFrom(kind);
-        stations[kind] = item ? { phase: 'wanted', id: item.dish, dish: nameOf(item.dish), ticket: (want ?? main).n } : { phase: 'idle' };
-      }
-      const at = (i) => (Object.values(work).some((w) => w.item === i && w.kind !== 'plating') ? 'cooking' : i.cook != null && i.plate == null && !i.drink ? 'pass' : null);
+        return null;
+      };
       return {
         day: day.plan.day,
         rank: { i: rank, name: RANKS[rank].name, te: RANKS[rank].te },
@@ -434,6 +432,7 @@ export function createJob(ctx) {
         guests: day.guests.map((g) => (g.phase === 'gone' ? (g.walked ? 'walked' : 'served') : g.phase)),
         main: main?.n ?? null,
         slot: slot?.n ?? null,
+        hands: hands.map((f) => ({ id: f.as, kind: f.kind, name: f.name })),
         tickets: day.tickets.map((t) => ({
           n: t.n,
           name: t.guest.g.name,
@@ -441,13 +440,11 @@ export function createJob(ctx) {
           wait: Math.min(1, t.guest.waited / t.guest.g.patience),
           ready: t.ready,
           main: main === t,
-          open: active?.ticket === t,
-          items: t.items.map((i) => ({ id: i.dish, open: active?.item === i, at: at(i), wants: DISHES[i.dish]?.extras ?? [], recipe: RECIPES[i.dish] ?? [], dish: nameOf(i.dish), te: DISHES[i.dish]?.te ?? '', station: i.station, note: i.note, sides: i.sides.map((s) => SIDES[s]?.name ?? s), sideIds: i.sides, cook: i.cook?.total ?? null, plate: i.plate?.total ?? null, drink: Boolean(i.drink) })),
+          items: t.items.map((i) => ({ id: i.dish, at: at(i), wants: DISHES[i.dish]?.extras ?? [], recipe: RECIPES[i.dish] ?? [], dish: nameOf(i.dish), te: DISHES[i.dish]?.te ?? '', station: i.station, note: i.note, sides: i.sides.map((s) => SIDES[s]?.name ?? s), sideIds: i.sides, drink: Boolean(i.drink) })),
         })),
-        stations,
         // (what went out last, for a few seconds)
         slip: slip && day.t - slip.at < SLIP ? slip : null,
-        station: st,
+        station: open ? { kind: open, name: STATION_NAMES[open], plating: open === 'plating' ? { slot: slot?.n ?? null, plates: plating.plates.length, counter: plating.counter.length } : null } : null,
       };
     },
     dispose() {
