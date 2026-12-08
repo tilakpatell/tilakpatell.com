@@ -79,6 +79,11 @@
   }
   :root .universe-map .universe-thumbs .hud-power[data-slot='primary'] { grid-area: p1; }
   :root .universe-map .universe-thumbs .hud-power[data-slot='ultimate'] { grid-area: p2; }
+  /* (the planet power, B: the first cell of the last row, left of Fire, which is free in every grid here and in the quiet
+     one, runtime/hud/flight/quiet.css's. The quiet thumbs keep the powers faded out of a fight; this one shows while a
+     world is under the nose and in range, or while it is on: the tile is marked data-aim then, cataclysm/tile.js) */
+  :root .universe-map .universe-thumbs .hud-power[data-slot='planet'] { grid-row: -2; grid-column: 1; }
+  :root .universe-map .universe-thumbs[data-quiet] .hud-powers[data-on] > .hud-power[data-slot='planet'][data-aim] { opacity: 1; pointer-events: auto; }
   :root .universe-map .universe-thumbs .hud-powers:not([data-on]) > .hud-power { opacity: 0; pointer-events: none; }
   :root .universe-map .universe-thumbs .hud-power small {
     top: -5px;
