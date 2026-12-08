@@ -15,8 +15,12 @@
 //   all the way round, and gone.
 //
 // createInfall(parent, { color, shadow, at }) → { start(), update(dt, s,
-// cam, camera), clear(), dispose() }, in the parent's space (the map's).
-// s is maw.js's fallAt(), or null; cam the camera's position in that space.
+// cam, camera), clear(), dispose(), glint, ringShown(on) }, in the parent's
+// space (the map's). s is maw.js's fallAt(), or null; cam the camera's
+// position in that space. Close in, the post's trace draws the hole
+// (holeLens.js), and the ring's last light with it: `glint` is that light
+// ({ color, glow, angle, spread }, the angle round the hole as the camera
+// sees it), and ringShown(false) takes this ring off while the trace has it.
 
 import * as THREE from 'three';
 
@@ -160,6 +164,8 @@ export function createInfall(parent, { color, shadow, at }) {
   const hole = new THREE.Vector3();
   let clock = 0;
   let heldFor = 0;
+  let ringOn = true;
+  const glint = { color: new THREE.Color(), glow: 0, angle: 0, spread: 0.3 };
 
   return {
     start() {
@@ -225,9 +231,12 @@ export function createInfall(parent, { color, shadow, at }) {
       // its last light round the ring, once it's held at the horizon
       if (s?.held || !s) heldFor += dt;
       const flash = heldFor > 0 ? Math.min(1, heldFor / 0.18) * Math.exp(-Math.max(0, heldFor - 0.18) * 1.9) : 0;
-      ringMat.uniforms.uGlow.value = flash;
+      ringMat.uniforms.uGlow.value = ringOn ? flash : 0;
       ringMat.uniforms.uSpread.value = 0.35 + Math.min(3.2, heldFor * 2.6);
       ringMat.uniforms.uColor.value.copy(tint).multiplyScalar(3.2);
+      glint.color.copy(ringMat.uniforms.uColor.value);
+      glint.glow = flash;
+      glint.spread = ringMat.uniforms.uSpread.value;
       ringMat.uniforms.uTime.value = clock;
       if (s && camera) {
         // where it went in, round the hole as seen from here
@@ -235,12 +244,21 @@ export function createInfall(parent, { color, shadow, at }) {
         head.set(...s.at).applyMatrix4(group.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
         hole.copy(ring.position).applyMatrix4(group.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
         ringMat.uniforms.uAngle.value = Math.atan2(head.y - hole.y, head.x - hole.x);
+        glint.angle = ringMat.uniforms.uAngle.value;
       }
       return true;
     },
     clear() {
       group.visible = false;
       hist.length = 0;
+      glint.glow = 0;
+    },
+    get glint() {
+      return group.visible ? glint : null;
+    },
+    ringShown(on) {
+      ringOn = on;
+      ring.visible = on;
     },
     dispose() {
       parent.remove(group);
