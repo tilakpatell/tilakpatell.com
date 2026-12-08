@@ -23,7 +23,7 @@
 // stood still and the camera eases to the seat's eye or over the station.
 //
 // createTiffin({ house, scene, camera, detail, renderer, reduced, earn })
-//   → { update(dt, t, walker), holds, working (a day's on), view(camera, dt), look(dx, dy),
+//   → { update(dt, t, walker), holds, inside (at a station: nothing outdoors in view), working (a day's on), view(camera, dt), look(dx, dy),
 //   click(ray) → bool, hover(ray) → bool, grab(ray) → bool, carry(ray), drop(ray) → bool
 //   (at a station: what's on the worktop, dragged onto the work, a mould, a plate or your tray; a pourer pours while it's over its target; hover names it), act(id, value, how) → bool, back() → bool, peek() → the
 //   HUD's view (./TiffinHud.jsx), thumb(dishId) → its picture, dispose }
@@ -419,6 +419,10 @@ export function createTiffin({ house, scene, camera, detail = 'high', renderer =
   const tiffin = {
     get holds() {
       return mode !== 'walk';
+    },
+    // (at a station: the close-up looks down at its worktop, and nothing outdoors is in it)
+    get inside() {
+      return mode === 'station';
     },
     // (a day on: the party dresses you in the kitchen's whites, ../herostage.js)
     get working() {
