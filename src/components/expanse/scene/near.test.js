@@ -338,4 +338,49 @@ describe('the nearest systems, built whole', () => {
     near.dispose();
     expect(near.built().size).toBe(0);
   });
+
+  it('puts a disturbed world where the physics has it, carries its ring, and draws a gone one nowhere', async () => {
+    const group = new THREE.Group();
+    const { build, made } = fakeBuild();
+    // (universe/cataclysm/cosmos.js's place: 0 on its orbit, 1 moved (written in), 2 gone)
+    const ringed = A.planets[0];
+    const plan = { how: 0, at: [390000, 300, 0] };
+    const disturb = {
+      place: vi.fn((row, planet, sys, at) => {
+        if (row.id !== ringed.id) return 0;
+        if (plan.how === 1) [at[0], at[1], at[2]] = plan.at;
+        return plan.how;
+      }),
+    };
+    const near = createNear(group, { budget: { systemsBuilt: 1 }, build, prepare: () => Promise.resolve(), perFrame: Infinity, disturb });
+    const cam = [A.at[0] - 200, 0, 0];
+    near.update(SECTOR.systems, cam, 0, null);
+    await Promise.resolve();
+    near.update(SECTOR.systems, cam, 0, null);
+    const body = made.find((b) => b.opts.of.id === ringed.id);
+    const ring = named(group, 'ring:')[0];
+    expect(body.group.position.toArray()).toEqual(orbitAt(ringed, 0));
+    expect(disturb.place).toHaveBeenCalledWith(ringed, null, A, expect.any(Array), 0);
+    // (a moon is asked with its planet)
+    const moon = ringed.moonList[0];
+    expect(disturb.place).toHaveBeenCalledWith(moon, ringed, A, expect.any(Array), 0);
+    plan.how = 1;
+    near.update(SECTOR.systems, cam, 5, null);
+    expect(body.group.position.toArray()).toEqual(plan.at);
+    expect(ring.position.toArray()).toEqual(plan.at);
+    expect(near.solids().find((s) => s.id === ringed.id).at).toEqual(plan.at);
+    expect(near.bodies().map((b) => b.row.id)).toContain(ringed.id);
+    expect(near.bodies().find((b) => b.row.id === ringed.id).system).toBe(A);
+    plan.how = 2;
+    near.update(SECTOR.systems, cam, 6, null);
+    expect(body.group.visible).toBe(false);
+    expect(ring.visible).toBe(false);
+    expect(near.solids().some((s) => s.id === ringed.id)).toBe(false);
+    // (and back, should the physics let it go: shown as it was, solid again)
+    plan.how = 0;
+    near.update(SECTOR.systems, cam, 7, null);
+    expect(body.group.visible).toBe(true);
+    expect(ring.visible).toBe(true);
+    expect(near.solids().some((s) => s.id === ringed.id)).toBe(true);
+  });
 });
