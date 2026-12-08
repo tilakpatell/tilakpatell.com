@@ -211,6 +211,25 @@ describe('the exhausts', () => {
     engines.dispose();
   });
 
+  it('the Falcon’s band burns a tongue of light: its middle longest, its ends shorter, alike either side', () => {
+    const scene = new THREE.Scene();
+    const engines = createEngines({ clock: settled(), parent: scene });
+    const ship = new THREE.Group();
+    scene.add(ship);
+    const h = engines.add('falcon', ship, { list: MOUNTED_ENGINES.falcon, aft: [0, 0, 1], size: { z: 1 } });
+    engines.set(h, { throttle: 1 });
+    engines.update(0, new THREE.PerspectiveCamera());
+    const long = MOUNTED_ENGINES.falcon.map((_, i) => flameOf(engines, i).s.z);
+    const mid = (long.length - 1) / 2;
+    for (let i = 1; i <= mid; i++) {
+      expect(long[i]).toBeGreaterThan(long[i - 1]); // (longer toward the middle)
+      expect(long[long.length - 1 - i]).toBeCloseTo(long[i], 9);
+    }
+    expect(long[0] / long[mid]).toBeGreaterThan(0.5);
+    expect(long[0] / long[mid]).toBeLessThan(0.75);
+    engines.dispose();
+  });
+
   it('moves all four X-wing jets to the smaller mouths at the stern of the mounted model', () => {
     const parent = new THREE.Scene();
     const pivot = new THREE.Group();
