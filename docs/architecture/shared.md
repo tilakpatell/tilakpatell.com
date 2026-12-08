@@ -1,6 +1,6 @@
 # Architecture: what every part shares
 
-The libraries under `src/lib/` that more than one area reads; the models the site is made of, and whose they are; the durable world; the hosting; and the tests, the docs’ own among them. One of the map’s six parts: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
+The libraries under `src/lib/` that more than one area reads; the models the site is made of, and whose they are; the durable world; the hosting; and the tests, the docs’ own among them. One of the map’s seven parts: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
 
 ## Where things live
 

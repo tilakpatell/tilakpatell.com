@@ -437,6 +437,8 @@ export async function buildStreet(kit) {
     },
     // (the stone's: E at the pond, and the bar for the HUD's meter)
     actions: {
+      // (who's walking about, for Morty to walk into: ./visitors.js)
+      people: visitors.people,
       skip: () => (pressed = true),
       meter: () => skipReadout(skip),
       // (where the stone's got to, for the checks; and in development, a way for them to set it)

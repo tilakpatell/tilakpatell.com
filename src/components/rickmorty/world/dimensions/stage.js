@@ -23,6 +23,7 @@ import { RIGGED } from '../../portal/meshyCast';
 import { destinationById } from './destinations';
 import { nameOf } from './names';
 import { createNpcs } from '../npc';
+import { hardIn } from '../rules';
 import { attend } from '../living';
 import { TUNING as POWER, newPower, powerNews, powerReadout, stepPower } from '../games/power';
 import { curse, dealNews, dealReadout, newDeal, stepDeal } from '../games/deal';
@@ -110,7 +111,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
     return fetched.get(key);
   };
   // ── the people who do something (../npc.js): the place's brains ──
-  const N = createNpcs({ id, area: A, solids: d.solids, words: { caught: d.caught, spotted: d.spotted } });
+  const N = createNpcs({ id, area: A, solids: d.solids, hard: hardIn(id), words: { caught: d.caught, spotted: d.spotted } });
 
   // what a place's game says has happened, said through the render state as
   // the hunters say it (won: its task done, with its achievement if it has
@@ -480,7 +481,7 @@ export function stage(kit, id, { ground, groundTile = 4, floor, floorTile = 2, w
     // (a place run on power, a deal, a freeze, a find, a sequence or a climb: its spots, where its game is for the
     // checks, its meter for the HUD, and, in development, a way for the
     // checks to set it)
-    area.actions = { calm, npcs: N.list, fire: N.fire, bodies: N.bodies, hit: N.hit };
+    area.actions = { calm, npcs: N.list, people: N.posts, fire: N.fire, bodies: N.bodies, hit: N.hit };
     // (the sky the house look fogs it into: its own, not Blips and Chitz's; a room's outside's)
     if (d.kind === 'outdoor') area.skyLook = d.sky ?? STREET_SKY;
     else if (world?.outside === 'ground') area.skyLook = world.sky ?? STREET_SKY;

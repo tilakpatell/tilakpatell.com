@@ -19,7 +19,7 @@ import { BOOTH, CAST, COLLIDERS, COUNCIL_DOOR, CORE, ESCAPE_START, FACTORY_DOOR,
 import { CONVOS, COPS, QUESTS, SEAL, SPEAKERS, citadelProgress, moodOf } from './story';
 import { SHOUTS } from './shouts';
 import { HUNT, leaveHunt, newHunt, stepHunt } from './locos';
-import { BLOCKS as TOWN_BLOCKS, CAST as TOWN_CAST, COLLIDERS as TOWN_COLLIDERS, COP, EXIT as TOWN_EXIT, MORTYTOWN, START as TOWN_START, WALKS as TOWN_WALKS, WALLS as TOWN_WALLS, validTownAt } from './mortytown';
+import { BLOCKS as TOWN_BLOCKS, CAST as TOWN_CAST, COLLIDERS as TOWN_COLLIDERS, COP, EXIT as TOWN_EXIT, MORTYTOWN, POSTS as TOWN_POSTS, START as TOWN_START, WALKS as TOWN_WALKS, WALLS as TOWN_WALLS, validTownAt } from './mortytown';
 import { LINE, dropLayer, newLine, stepLine } from './wafers';
 import { voiceFor } from './voicelines';
 import { sayVoiced } from '../../../lib/voiced';
@@ -73,10 +73,10 @@ const walkerFor = (mood) => walkers[mood] ?? walkers.day;
 const pushCop = (x, z) => walkers.red.push(x, z, 0.45);
 const MAP_SCALE = 150 / (WORLD.radius * 2 + 6);
 const VOTERS = CAST.filter((c) => c.vote);
-// Mortytown: its own walker (walled all round), its map, and where the lift
+// Mortytown: its own walker (walled all round, its cast in his way), its map, and where the lift
 // leaves you on the concourse when you come back up (a step in from its
 // doors, facing the core)
-const townWalker = makeWalker({ radius: 500, colliders: TOWN_COLLIDERS, walls: TOWN_WALLS, body: RICK });
+const townWalker = makeWalker({ radius: 500, colliders: [...TOWN_COLLIDERS, ...TOWN_POSTS], walls: TOWN_WALLS, body: RICK });
 const TOWN_MAP = 150 / (MORTYTOWN.x1 - MORTYTOWN.x0 + 6);
 const LIFT_AT = (() => {
   const sp = spot('mortytown');
