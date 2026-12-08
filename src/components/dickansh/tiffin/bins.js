@@ -175,7 +175,7 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
     });
   // a piece in its colours (one each slot, or one for a piece all of one colour), and its outline
   const parts = (maker, cols = [0xffffff]) => kit.get(`geo:bin-piece:${maker}:${cols.join(',')}`, () => ({ list: pieceGeo(maker, cols), dispose() { for (const x of this.list) x.geo.dispose(); } })).list;
-  const partInk = (maker, i) => geo(`piece-ink:${maker}:${i}`, () => outlineGeo(parts(maker)[i].geo, LINE));
+  const partInk = (maker, i, w = LINE) => geo(`piece-ink:${maker}:${i}:${w}`, () => outlineGeo(parts(maker)[i].geo, w));
   // a piece's half-size across (x) and along (z), so it's set down whole inside the walls
   const extent = (maker) =>
     kit.get(`size:bin-piece:${maker}`, () => {
@@ -185,7 +185,7 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
     });
 
   // pieces strewn over a bin: an instanced draw for each part of each kind (and its outline behind)
-  function strew(into, id, n0, handful = false, inking = inked) {
+  function strew(into, id, n0, handful = false, inking = inked, line = LINE) {
     const look = LOOKS[id] ?? { fill: { c: INGREDIENTS[id]?.colour ?? TOPPINGS[id]?.colour ?? 0xcccccc, dome: 0.012 }, parts: [] };
     const r = rng(n0 * 131 + id.length * 7);
     const h = bedOf(look);
@@ -194,7 +194,7 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
     if (look.fill && handful) {
       const blob = new THREE.Mesh(geo('blob', () => new THREE.SphereGeometry(0.04, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.55, 1).translate(0, FILL - 0.004, 0)), paint(look.fill.c));
       into.add(blob);
-      if (inking) into.add(new THREE.Mesh(geo('blob-ink', () => outlineGeo(geo('blob', () => null), LINE * 1.6)), ink));
+      if (inking) into.add(new THREE.Mesh(geo('blob-ink', () => outlineGeo(geo('blob', () => null), line * 1.6)), ink));
     }
     // what's in the bin so far, as a height over each cell: each piece lands on it, never through
     // what's there already, and then stands on it in turn
@@ -283,7 +283,7 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
           own.push(im);
           into.add(im);
           if (inking && !THIN.has(maker)) {
-            const out = kit.keep(new THREE.InstancedMesh(partInk(maker, slot), ink, mine.length));
+            const out = kit.keep(new THREE.InstancedMesh(partInk(maker, slot, line), ink, mine.length));
             mine.forEach((m, i) => out.setMatrixAt(i, m));
             own.push(out);
             into.add(out);
@@ -308,7 +308,8 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
     else {
       // (its heap, outlined, drawn into the set's picture once they're all made: the picture laid in the pan)
       heap = new THREE.Group();
-      strew(heap, look, n, false, true);
+      // (its outline as wide on the screen however small the bins are drawn, so it stays a line)
+      strew(heap, look, n, false, true, Math.round((LINE * 0.95 * 1e5) / scale) / 1e5);
       pic = new THREE.Mesh(new THREE.PlaneGeometry(W - 2 * WALL, D - 2 * WALL).rotateX(-Math.PI / 2), null);
       pic.position.y = H - 0.004;
       pic.visible = false;
