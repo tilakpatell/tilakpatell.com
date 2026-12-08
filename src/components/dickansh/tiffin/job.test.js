@@ -252,6 +252,32 @@ describe('a day in the Tiffin House’s free kitchen', () => {
     job.quit();
   });
 
+  it('takes no order from a guest still walking up to the counter', async () => {
+    const h = house();
+    // (the guests' walks end only when let go)
+    const walks = [];
+    h.ctx.staff.go = () => new Promise((done) => walks.push(done));
+    const job = createJob(h.ctx);
+    job.start();
+    for (let k = 0; k < 4000 && !job.peek().line.length; k++) job.update(0.1);
+    await flush();
+    expect(job.peek().line.length).toBe(1);
+    expect(job.peek().counter).toBe(null);
+    expect(job.peek().asks).toEqual([]);
+    expect(job.act('window')).toBe(false);
+    expect(h.said.at(-1)).toMatch(/isn’t at the counter yet/);
+    expect(job.peek().tickets).toHaveLength(0);
+    for (const done of walks) done(true);
+    await flush();
+    expect(job.peek().counter).toBe(job.peek().line[0]);
+    expect(job.peek().asks.length).toBeGreaterThan(0);
+    expect(job.act('window')).toBe(true);
+    expect(job.peek().tickets).toHaveLength(1);
+    // (the first ticket is down as the main one, with none down yet)
+    expect(job.peek().main).toBe(job.peek().tickets[0].n);
+    job.quit();
+  });
+
   it('takes no order from an empty window, and a day quit isn’t counted', () => {
     const h = house();
     const job = createJob(h.ctx);
