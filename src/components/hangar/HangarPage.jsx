@@ -27,6 +27,7 @@ export default function HangarPage({ tab, onTab, ship, shipName = '', live, last
           onTab('shipyard');
         }}
         onSkills={() => onTab('skills')}
+        onCrew={() => onTab('crew')}
       />
     );
   if (tab === 'systems') return <SystemsTab ship={ship} build={live?.build ?? null} />;

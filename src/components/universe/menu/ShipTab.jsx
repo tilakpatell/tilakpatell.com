@@ -6,6 +6,7 @@ import { POWER_ICONS } from '../powerIcons';
 import { paintById } from '../paint';
 import { PARTS_SLOTS, STOCK, partById } from '../outfit';
 import Face from '../Faces';
+import { LINE_ICONS, SYSTEM_ICONS } from '../../hangar/shared/icons';
 
 // The flight menu's Ship tab: the ship and its crew, and what it carries as
 // a row of slots each (an inventory's): its three guns (the armoury's names
@@ -21,32 +22,8 @@ import Face from '../Faces';
 
 // (the guide's words for the three lines: blaster, secondary, heavy ordnance)
 const LINE_WORD = ['Blaster', 'Secondary', 'Heavy ordnance'];
-const GUN_ICON = [
-  <path key="0" d="M3 9h12M3 12h17M3 15h12" />,
-  <g key="1">
-    <circle cx="5" cy="12" r="1.7" />
-    <circle cx="12" cy="7" r="1.5" />
-    <circle cx="13" cy="12" r="1.5" />
-    <circle cx="12" cy="17" r="1.5" />
-    <circle cx="19" cy="4.5" r="1.2" />
-    <circle cx="20" cy="12" r="1.2" />
-    <circle cx="19" cy="19.5" r="1.2" />
-  </g>,
-  <path key="2" d="M5 17 15 7c1.6-1.6 3.6-2.2 4.3-1.5s.1 2.7-1.5 4.3L8 19.8zM6.5 15.5l-3 .6 2.4 3M9 18l-.6 3 3-2.4" />,
-];
-// (each system's mark: ships/profiles.js's SYSTEMS that are live)
-const SYSTEM_ICON = {
-  engines: <path d="M12 3c3.5 4.5 6 8 6 12a6 6 0 0 1-12 0c0-2.6 1.3-4.4 2.6-6 .4 2.6 1.7 3.5 2.6 3.5-.9-3.5 0-7 .8-9.5z" />,
-  pulse: <path d="M3 12h4l2-5 4 10 2-5h6" />,
-  hyperdrive: <path d="M3 12h7M5 7.5l6 2.5M5 16.5l6-2.5M13 12h8M17.5 8l3.5 4-3.5 4" />,
-  shields: <path d="M12 3 5 6v6c0 4.6 3 7.8 7 9 4-1.2 7-4.4 7-9V6z" />,
-  reactor: (
-    <g>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.2 2.2M16.2 16.2l2.2 2.2M5.6 18.4l2.2-2.2M16.2 7.8l2.2-2.2" />
-    </g>
-  ),
-};
+// (the lines' and the systems' marks are the Hangar's, one drawing each)
+const GUN_ICON = [LINE_ICONS.primary, LINE_ICONS.secondary, LINE_ICONS.ordnance];
 const and = (names) => (names.length < 2 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 
 function Slot({ slot, picked, onPick, onOpen }) {
@@ -137,7 +114,7 @@ export default function ShipTab({ ship, loadout = null, picks = null, carry = nu
     title: `${r.label} · ${r.mk}`,
     line: `Tier ${r.tier} of 5`,
     tier: r.tier, // (its pips say the tier; the corner is for a key, and a system has none)
-    icon: SYSTEM_ICON[r.id] ?? SYSTEM_ICON.reactor,
+    icon: SYSTEM_ICONS[r.id] ?? SYSTEM_ICONS.reactor,
     page: 'Systems',
     tab: 'systems',
     about: r.nextValue ? `${r.value} now; ${r.nextValue} at the next tier.` : `${r.value}: as good as it gets.`,
