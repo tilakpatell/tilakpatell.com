@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SECTOR } from './address';
-import { GALAXY_CELL, GALAXY_KINDS, galaxiesNear, galaxyById, galaxyCell, galaxyIn, nearestGalaxy } from './galaxies';
+import { GALAXY_CELL, GALAXY_KINDS, galaxiesNear, galaxyById, galaxyCell, galaxyIn, galaxyShown, nearestGalaxy } from './galaxies';
 
 const CELL = GALAXY_CELL * SECTOR;
 const HALF = 8;
@@ -145,6 +145,19 @@ describe('the galaxies round a place', () => {
     const home = homeAt([40 * SECTOR, 0, 0], 12 * SECTOR);
     expect(nearestGalaxy([38 * SECTOR, 0, 0], { home }).id).toBe('G:home');
     expect(nearestGalaxy(all[7].at, { home }).id).toBe(all[7].id);
+  });
+
+  it('says what a cell shows: its galaxy, but none in home’s cell or near enough to touch home', () => {
+    for (const g of block()) expect(galaxyShown(...g.cell)).toBe(galaxyIn(...g.cell));
+    const empty = cells.find((c) => !galaxyIn(...c));
+    expect(galaxyShown(...empty)).toBeNull();
+    const g = block()[0];
+    expect(galaxyShown(...g.cell, { home: homeAt(g.cell.map((c) => c * CELL), SECTOR) })).toBeNull();
+    expect(galaxyShown(...g.cell, { home: homeAt([g.at[0] + CELL, g.at[1], g.at[2]], SECTOR) })).toBe(g);
+    expect(galaxyShown(...g.cell, { home: homeAt([g.at[0] + CELL, g.at[1], g.at[2]], CELL / 2) })).toBeNull();
+    // (and galaxiesNear walks it: every row but home’s is a cell’s shown galaxy)
+    const home = homeAt([g.at[0] + CELL, g.at[1], g.at[2]], CELL / 2);
+    for (const r of galaxiesNear(point, { home, most: Infinity })) if (r.id !== 'G:home') expect(galaxyShown(...r.cell, { home })).toBe(galaxyIn(...r.cell));
   });
 
   it('finds a galaxy by its id, home by home’s, and nothing by anything else', () => {

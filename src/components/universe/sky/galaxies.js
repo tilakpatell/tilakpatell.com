@@ -14,7 +14,8 @@
 // galaxyFade(over) → 0 inside a galaxy's disc (it is the band), 1 from outside it (`over`: ./place.js's discOver)
 // galaxyDrawn(span) → how big it is drawn (radians, its disc's radius on the sky): its span from GALAXY_SKY.near
 //   on, bigger than it is further off, so a far galaxy is still many times a star's size
-// galaxyLight(span) → how bright its picture is, 0.45 … 1: the farther the fainter
+// galaxyLight(span) → how bright its picture is, GALAXY_LIGHT_LEAST (0.45) … 1: the farther the fainter
+// discWays(axis) → { u, v }: a disc's own two ways (unit), the same for a galaxy wherever it is seen from
 // galaxySky([x, y, z], { most }) → [{ id, name, at, dir: unit [x, y, z], dist, span (radians, its disc's radius
 //   on the sky), drawn, light (galaxyDrawn's and galaxyLight's of its span), over, fade (0 … 1: how much of its picture shows), u, v: unit [x, y, z] (its disc's own two ways),
 //   face (0 edge on … 1 face on), kind, arms, wind, seed, old, young }], the biggest on the sky first
@@ -42,7 +43,8 @@ export const GALAXY_SKY = Object.freeze({
 });
 
 export const galaxyDrawn = (span) => (span >= GALAXY_SKY.near ? span : GALAXY_SKY.near * (Math.max(span, 0) / GALAXY_SKY.near) ** GALAXY_SKY.grow);
-const LIGHT_LEAST = 0.45;
+export const GALAXY_LIGHT_LEAST = 0.45;
+const LIGHT_LEAST = GALAXY_LIGHT_LEAST;
 export const galaxyLight = (span) => LIGHT_LEAST + (1 - LIGHT_LEAST) * Math.min(1, Math.max(0, Math.log(Math.max(span, 1e-12) / GALAXY_SKY.least) / Math.log(GALAXY_SKY.near / GALAXY_SKY.least)));
 
 const MOST = { ultra: 48, high: 48, mid: 32, low: 20 };
@@ -60,12 +62,15 @@ const unit = (v) => {
   return [v[0] / l, v[1] / l, v[2] / l];
 };
 // a disc's own two ways, from its axis (the same two for a galaxy, wherever it is seen from)
+export function discWays(axis) {
+  const u = unit(cross(axis, Math.abs(axis[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
+  return { u, v: unit(cross(axis, u)) };
+}
 const frames = new Map();
 function frameOf(g) {
   let f = frames.get(g.id);
   if (!f) {
-    const u = unit(cross(g.axis, Math.abs(g.axis[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]));
-    f = { u, v: unit(cross(g.axis, u)) };
+    f = discWays(g.axis);
     if (frames.size > 2000) frames.clear();
     frames.set(g.id, f);
   }
