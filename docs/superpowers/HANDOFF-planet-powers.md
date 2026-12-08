@@ -16,12 +16,11 @@ What has landed here is recorded in the universe’s record, [`landed/universe.m
 - **Online.** Another pilot sees the shared clock: a world you moved or broke is so for you alone. Sharing a disturbed world needs the online layer to carry `cosmos.js`’s records (`save()` is already a plain, small object).
 - **A landing on a moved world.** A world knocked loose is drawn and solid where the physics has it, and the landing dives into it there; its surface page is the world’s own, as if it were still on its orbit. A world gone has no landing.
 - **The far discs of a moved world** follow `disturb.place` (`discs.js`); a world’s orbit line on the nav map does not yet show a loose world’s path.
-- **Touch.** The tile sits in the thumbs grid’s free cell (`thumbs.css`); the vaporiser asks the nose to stay on the world, which on a tablet is a drag. Check it on a supported tablet.
 
 ## Checks
 
-- `npx vitest run src/components/universe/cataclysm src/components/expanse/scene`: the powers’ uses and clocks, the physics (orbits, knocks, the star, the tides, collisions, shards, heat, moons, saves), the aim, the tile, the lines, and the expanse’s hook.
-- `OUT=<dir> node scripts/cataclysm-check.mjs [--ship falcon|cruiser|xwing|rv]` with the dev server up: each crew’s power used on a generated world in E:1,0, the use spent, the refusal when none are left, and a world sent into its star; its pictures looked at.
+- `npx vitest run src/components/universe/cataclysm src/components/expanse/scene`: the powers’ uses and clocks, the physics (orbits, knocks, the star, the tides, collisions, shards, heat, moons, saves), the aim, the tile and its aimed mark, the lines, a power played (`play.test.js`: the payload flown in and set off, the beam’s heat, a press with no world), and the expanse’s hook.
+- `OUT=<dir> node scripts/cataclysm-check.mjs [--ship falcon|cruiser|xwing|rv] [--touch]` with the dev server up: each crew’s power used on a generated world in E:1,0, the use spent, the refusal when none are left, and a world sent into its star; its pictures looked at. `--touch` is a tablet (1180 × 820, touch): the tile shown in the thumbs once a world is aimed at, clear of the other buttons, and tapped for every press.
 
 ## The owner’s rules
 

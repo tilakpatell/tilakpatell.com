@@ -3,8 +3,10 @@
 // its word, written only when what it shows has changed. play.js calls it
 // every frame with arms.js's view.
 //
-//   createPlanetTile() → { place(root, on, view, { act, denied, now }) }
-//   view: arms.js's armsView(), or null; act: how far through the act (0…1), while one is on
+//   createPlanetTile() → { place(root, on, view, { act, denied, now, aim }) }
+//   view: arms.js's armsView(), or null; act: how far through the act (0…1), while one is on;
+//   aim: a world is under the nose and in range. The tile is marked data-aim while it is, or a power is
+//   on: a touch screen's quiet thumbs show it then, out of a fight (thumbs.css)
 //   denied: { why, until (performance.now() ms) } | null
 //   PLANET_WHY: a refusal's word, by its why
 
@@ -24,13 +26,19 @@ export function tileText(v, act = 0, no = '') {
 export function createPlanetTile() {
   let bar = { root: null };
   return {
-    place(root, on, v, { act = 0, denied = null, now = performance.now() } = {}) {
+    place(root, on, v, { act = 0, denied = null, now = performance.now(), aim = false } = {}) {
       if (root !== bar.root) {
         const el = root?.querySelector('[data-slot="planet"]') ?? null;
-        bar = { root, el, small: el?.querySelector('small') ?? null, state: el?.querySelector('.hud-power-state') ?? null, sig: '', phase: null };
+        bar = { root, el, small: el?.querySelector('small') ?? null, state: el?.querySelector('.hud-power-state') ?? null, sig: '', phase: null, aim: false };
       }
       const el = bar.el;
-      if (!el || !on || !v) return;
+      if (!el) return;
+      const aimed = Boolean(on && v && (aim || v.phase === 'active'));
+      if (aimed !== bar.aim) {
+        bar.aim = aimed;
+        el.toggleAttribute('data-aim', aimed);
+      }
+      if (!on || !v) return;
       const no = denied && now < denied.until ? (PLANET_WHY[denied.why] ?? '') : '';
       const t = tileText(v, act, no);
       const sig = `${v.phase}|${t.k}|${t.small}|${t.words}`;

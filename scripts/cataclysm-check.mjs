@@ -98,7 +98,10 @@ async function run(ship, first) {
   const aimed = await page.evaluate(() => window.__universeDebug.planets.target());
   ok(aimed === target.id, `${ship}: the nose is on it (${aimed})`);
   if (touch) {
-    // the tile in the thumbs' grid: shown, on the screen, over none of the other buttons
+    // the tile in the thumbs' grid: shown (the quiet thumbs show it once a world is under the nose: data-aim), on the
+    // screen, over none of the other buttons
+    await until((sel) => document.querySelector(sel)?.hasAttribute('data-aim'), TILE, 20000);
+    await page.waitForTimeout(400);
     const fit = await page.evaluate((sel) => {
       const el = document.querySelector(sel);
       if (!el) return null;

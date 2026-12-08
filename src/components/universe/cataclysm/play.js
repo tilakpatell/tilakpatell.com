@@ -356,7 +356,9 @@ export function createPlanetPlay({ parent, universe, tier = 'mid', reduced = fal
       craters.sync(bodies(), cosmos, sunWay);
       const busyRays = rays.update(dt, camera, sunAt);
       const busyBursts = bursts.update(dt, camera, sunAt);
-      if (arms) tile.place(root, on, armsView(arms, Date.now()), { act: act ? act.age / act.total : 0, denied });
+      // (whether a world is under the nose and in range, for the tile: a touch screen shows it then)
+      const aim = Boolean(on && arms && !act && last.ship && pickTarget(bodies(), shipAt(last.ship), last.nose, PLANET_POWERS[arms.id].range));
+      if (arms) tile.place(root, on, armsView(arms, Date.now()), { act: act ? act.age / act.total : 0, denied, aim });
       let moving = false;
       for (const rec of cosmos.records()) if (rec.mode === 'loose' || rec.mode === 'held') moving = true;
       if (moving) dirty = true;
