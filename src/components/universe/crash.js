@@ -16,14 +16,18 @@
 // Everything is made once and reused, so a crash costs a few draws while it
 // plays and nothing after.
 //
-// createCrash(parent, { tier }) → { hit(info), arrive(info), update(dt, camera) → busy, dispose() }
+// createCrash(parent, { tier, flakes }) → { hit(info), arrive(info), spray(info), carry(d), update(dt, camera) → busy, prime(), dispose() }
+//   flakes: it throws up what the place it hit is made of (crashFlavour.js: hit's `flavour`), its
+//   Meshy models fetched on prime() (the scene's own crash has them; its pops none), each readied
+//   by warm(mesh) as it comes
 // Points are in `parent`'s space (the map's, where the ship flies).
 
 import * as THREE from 'three';
 import { SWIRL_GLSL } from '../rickmorty/swirl';
 import { sharpen } from '../../lib/three/textures';
-import { createPlates, createPuffs, plateGeometry, puffTexture, softRing } from './crashBits';
-import { upgrade } from './meshyProps';
+import { createFlakes, createPlates, createPuffs, flakeMeshes, plateGeometry, puffTexture, softRing } from './crashBits';
+import { flakeAtlas } from './flakeAtlas';
+import { PROPS, upgrade } from './meshyProps';
 
 const SPARKS = 90;
 const SHARDS = 18;
@@ -86,7 +90,14 @@ void main() {
 
 const UV_VERT = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 
-export function createCrash(parent, { tier = 'mid' } = {}) {
+// the flakes' materials on this renderer: lit and cut out of the sheet, light added over the bloom, a model's
+const FLAKE_MATS = {
+  flat: (map) => new THREE.MeshStandardMaterial({ map, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.55, metalness: 0.15 }),
+  light: (map) => new THREE.MeshBasicMaterial({ map, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, toneMapped: false }),
+  chunk: () => new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.4, metalness: 0.35 }),
+};
+
+export function createCrash(parent, { tier = 'mid', flakes: withFlakes = false, warm = null } = {}) {
   const tex = spot();
   const made = [tex];
   const keep = (...things) => {
@@ -153,6 +164,10 @@ export function createCrash(parent, { tier = 'mid' } = {}) {
   const fire = createPuffs(fireMesh, { kind: 'fire' });
   const dust = createPuffs(dustMesh, { kind: 'dust' });
 
+  // what the place throws up that is its own: paper, notes, coins, embers (crashFlavour.js)
+  const flakeSet = withFlakes ? flakeMeshes(parent, { make: FLAKE_MATS, tier, upgrade, props: PROPS, map: flakeAtlas(), warm }) : null;
+  const flakes = flakeSet ? createFlakes({ ...flakeSet }) : null;
+
   // coming back: the cruiser's portal, the others' ring of light
   const portalMat = keep(
     new THREE.ShaderMaterial({
@@ -195,8 +210,9 @@ export function createCrash(parent, { tier = 'mid' } = {}) {
   return {
     // info: { point, normal (unit, out of the surface), body (the planet's
     // surface mesh, for the shockwave; none for a station), radius, sun,
-    // colour (a giant's), gas (a giant's clouds: the wave in its colour, no crater) }
-    hit({ point, normal, body = null, radius = 1, sun = false, colour = null, gas = false }) {
+    // colour (a giant's), gas (a giant's clouds: the wave in its colour, no crater), flavour
+    // (what it throws up that is its own: crashFlavour.js) }
+    hit({ point, normal, body = null, radius = 1, sun = false, colour = null, gas = false, flavour = null }) {
       fx.hit = clock;
       fx.flashAt = clock;
       fx.flashSize = sun ? 2.4 : 0.55 + Math.min(radius, 12) * 0.25;
@@ -209,6 +225,7 @@ export function createCrash(parent, { tier = 'mid' } = {}) {
       fire.emit({ point, normal, scale: sun ? scale * 1.4 : scale, heat: sun ? 1.4 : 1 });
       if (!sun) dust.emit({ point, normal, scale: gas ? scale * 1.5 : scale, colour: colour ? dustTint.set(colour) : null });
       else dust.clear();
+      if (flakes && !sun && flavour) flakes.emit({ point, normal, scale, flavour });
       fx.body = body && !sun ? body : null;
       if (fx.body) {
         fx.body.worldToLocal(parent.localToWorld(fx.spot.copy(point)));
@@ -286,12 +303,14 @@ export function createCrash(parent, { tier = 'mid' } = {}) {
           plates.shift(moved);
           fire.shift(moved);
           dust.shift(moved);
+          flakes?.shift(moved);
         }
       }
       // (the billows face the camera: the parent's turn undone, then the camera's)
       if (camera) faceQ.copy(parent.getWorldQuaternion(q).invert().multiply(camera.quaternion));
       if (fireMesh.visible) busy = fire.step(dt, faceQ) || busy;
       if (dustMesh.visible) busy = dust.step(dt, faceQ) || busy;
+      if (flakes) busy = flakes.step(dt, faceQ) || busy;
 
       // the flash: up fast, then gone
       if (flash.visible) {
@@ -365,7 +384,25 @@ export function createCrash(parent, { tier = 'mid' } = {}) {
       return busy;
     },
 
+    // (the flakes' models fetched: once the map's come, so they don't hold it up)
+    prime() {
+      flakeSet?.prime();
+    },
+
+    // a ring flown through (ringScene.js): its ice, grit or notes knocked off the hull (flavour,
+    // share: how much of it), and a breath of its dust in `colour`
+    spray({ point, normal, scale = 0.3, flavour = null, share = 1, colour = null }) {
+      if (flakes && flavour) flakes.emit({ point, normal, scale, flavour, share });
+      if (colour) dust.emit({ point, normal, scale: scale * 0.5, colour: dustTint.set(colour) });
+    },
+    // and carried on with the ring as it goes round (d: how far it went this frame)
+    carry(d) {
+      flakes?.shift(d);
+      dust.shift(d);
+    },
+
     dispose() {
+      flakeSet?.dispose();
       shell.removeFromParent();
       for (const o of [flash, sparks, shards, fireMesh, dustMesh, portal, ring]) o.removeFromParent();
       shards.userData.propGone = true;

@@ -212,6 +212,7 @@ import { rampOf } from './waypoints';
 import { claimWorlds, setWorldsTime } from './worldsNow';
 import { createWorldCarry } from './worldCarry';
 import { createCrash } from './crash';
+import { bodyFlavour, flavourOf } from './crashFlavour';
 import { createExplosions } from '../../lib/three/explosions';
 import { createInfall } from './infall';
 import { DISK_N, MAW, captured, fallAt, plungeAt, startFall, wellOf } from './maw';
@@ -239,7 +240,8 @@ import { createLaw } from './law';
 import { readBuildWire, readTune, tuneKey, writeBuild } from './shipyard/build';
 import { readLooks } from '../rickmorty/wardrobe/looks';
 import { BUILT_KINDS, buildTraffic } from './trafficModels';
-import { entrySound, lockSound, shipEngine, wellSound } from './sounds';
+import { entrySound, lockSound, ringSound, shipEngine, wellSound } from './sounds';
+import { createRingPasses } from './ringScene';
 import { AIM, nose } from './targeting';
 import { createFlightPath, flightVelocity } from './flightPath';
 import { TRACK_AFTER_SHOT, createSight, shotReach } from '../../lib/combat/flight/sight';
@@ -1016,7 +1018,9 @@ export async function create(canvas, ctx) {
   // A mid-tier desktop can stream the sharper maps for one nearby planet
   // while keeping its lower-resolution maps across the rest of the sky.
   const near = createNearMaps({ small: isPhone, resident: tier === 'mid' ? 1 : 2, upload: (ts) => uploadSlices(renderer, ts, { sliceMB: 8 }) });
-  const crashFx = createCrash(map, { tier });
+  const crashFx = createCrash(map, { tier, flakes: true, warm: (o) => sendAndWarm(o) }); // (what a place throws up that is its own: crashFlavour.js)
+  // through a planet's rings (ringScene.js): its ice, grit or notes off the hull, carried on round with it; the rattle, the shake and the drag of as much as was met
+  const ringPasses = createRingPasses({ map, planets: () => planets, generated: () => expanse.rings(), spray: (i) => crashFx.spray({ ...i, point: new THREE.Vector3(...i.point), normal: new THREE.Vector3(...i.normal) }), carry: (d) => crashFx.carry(new THREE.Vector3(...d)), sound: (f, o) => ringSound(f, o), note: (text) => (state.note = { text, until: wall() + 3 }), nameOf: (id) => byId(id)?.label ?? null }); // (expanse, state and wall are declared further down, and making it calls none of its thunks)
   // out of the ship and on foot on a planet (footScene.js): its code
   // fetched as a planet you could land on comes near (nearby.js), and
   // until it's here nobody's on foot
@@ -3344,6 +3348,8 @@ export async function create(canvas, ctx) {
       world: wonder?.world ?? null,
       page: wonder?.page ?? null, // (the Citadel: its own world, inside)
       colour: kind === 'giant' ? (wonder?.color ?? wonder?.colors?.[0] ?? gen?.colour ?? null) : null, // (the rogue's: its auroras, not its near-black rock)
+      // what it throws up that is its own (crashFlavour.js): the Office's paper, Mount Doom's embers, a generated body's rock or ice
+      flavour: swallow || wonder ? null : (flavourOf(e.id) ?? (gen ? bodyFlavour({ giant: gen.giant, colour: gen.colour }) : null)),
       solid, // what it went into, its place kept moving (a generated body's goes on round its star): where it comes back out from
       gen: Boolean(gen),
       surface: planetOf[e.id]?.surface ?? gen?.surface ?? null, // (the mesh the shockwave and the crater are laid over)
@@ -4426,7 +4432,7 @@ export async function create(canvas, ctx) {
       c.impact = true;
       m.group.visible = false;
       const hitAt = crashMoved(c).clone().add(c.point);
-      crashFx.hit({ point: hitAt, normal: c.normal, body: c.surface ?? null, radius: c.radius, sun: c.sun, colour: c.colour, gas: c.kind === 'giant' });
+      crashFx.hit({ point: hitAt, normal: c.normal, body: c.surface ?? null, radius: c.radius, sun: c.sun, colour: c.colour, gas: c.kind === 'giant', flavour: c.ship ? null : c.flavour });
       // (and your ship goes up as theirs do, into the shockwave)
       if (!c.sun) burn(hitAt, LENGTH * 2);
       state.shake = reduced ? 0 : c.kind === 'giant' ? 1.4 : 1;
@@ -4796,6 +4802,14 @@ export async function create(canvas, ctx) {
     // into another ship (shipHits.js): a glance, or a ram; a ghost (a power's) goes through, as in the galaxy
     if (!state.jump && !state.held && !state.dive && !gunTake && state.view !== 'map' && !powers.mods.ghost) shipsHit(before, state.ship, dt);
     if (state.crash) return true;
+    // through a planet's rings (ringScene.js): the share of it met shakes the camera and drags the ship as much
+    if (!state.jump && !state.held && !gunTake) {
+      const ring = ringPasses.step([before.x, before.y, before.z], [state.ship.x, state.ship.y, state.ship.z], { dt: dt * state.catchUp, clock: state.clock });
+      if (ring) {
+        if (!reduced) state.shake = Math.max(state.shake, ring.pass.shake);
+        if (!state.auto) state.ship = { ...state.ship, speed: state.ship.speed * (1 - ring.pass.drag) };
+      }
+    }
     // Rick's portal open ahead, and the ship heading in: it takes the ship
     // (gunPull.js), and the page's jump starts as its goo fills the view
     if (gunTake && !crossing && gunTake.t >= pullHand(gunTake.path)) cross(gunThrough);
@@ -6354,6 +6368,7 @@ export async function create(canvas, ctx) {
     for (const [k, model] of stock) fleet.stock(k, model);
     warmed = true;
     stockUp();
+    crashFx.prime(); // (the crash's own Meshy models, after the map's: crashBits.js's flakeMeshes)
   });
 
   // (development: the ship and the camera put at one of poses.js's fixed

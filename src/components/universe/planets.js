@@ -46,6 +46,7 @@ import { mapSwapper, mapsOf, nearSet } from './planetMaps';
 import { LIGHT, RIM, airGlow, celShade, ditherShade, groundHooks, halo, styleFor } from './planetShading';
 import { potter } from './planetSkins';
 import { upgrade } from './meshyProps';
+import { BANDS, DUST_OPACITY } from './ringPass';
 
 // (the planets' shading, moved out to keep this file under the size the
 // health check allows: planetShading.js; its exports are this file's as before)
@@ -293,9 +294,8 @@ const BUILDERS = {
         g.clearRect(0, 0, w, h);
         for (let x = 0; x < w; x++) {
           const k = x / w;
-          // dense in the middle, thin toward the edges, with gaps
-          const body = Math.sin(k * Math.PI) ** 0.6 * (0.55 + 0.45 * Math.sin(k * 41 + Math.sin(k * 13) * 2)) * (k > 0.62 && k < 0.66 ? 0.1 : 1);
-          const a = Math.max(0, Math.min(1, body * (0.7 + ring() * 0.3)));
+          // dense in the middle, thin toward the edges, with gaps (ringPass.js's band: what's drawn is what a pass meets)
+          const a = Math.max(0, Math.min(1, BANDS.music(k) * (0.7 + ring() * 0.3)));
           const tone = 150 + Math.sin(k * 23) * 50 + ring() * 30;
           g.fillStyle = `rgba(${Math.min(255, tone + 70)}, ${tone * 0.72}, ${tone * 0.32}, ${a.toFixed(3)})`;
           g.fillRect(x, 0, 1, h);
@@ -318,8 +318,12 @@ const BUILDERS = {
       lines.push(line);
     }
     let pluckAt = -1;
+    let now = 0;
     p.onSelect = (t) => (pluckAt = t);
+    // (flown through, its strings are plucked as when it's picked: ringScene.js)
+    p.rings = [{ mesh: ringDisc, inner: IN, outer: OUT, band: 'music', colours: ['#e9c27c', '#c98b2e'], onCross: () => (pluckAt = now) }];
     p.tick.push((t) => {
+      now = t;
       const age = pluckAt < 0 ? 99 : t - pluckAt;
       lines.forEach((line, i) => {
         const a = age < 3 ? 0.06 * Math.exp(-age * 2.2) * Math.sin(age * 28 + i * 1.3) : 0;
@@ -1023,8 +1027,8 @@ const BUILDERS = {
           g.clearRect(0, 0, w, h);
           for (let x = 0; x < w; x++) {
             const k = x / w;
-            const a = Math.sin(k * Math.PI) ** 1.4 * (0.45 + 0.55 * Math.abs(Math.sin(k * 23 + Math.sin(k * 7) * 2)));
-            g.fillStyle = `rgba(220, 150, 110, ${(a * 0.55).toFixed(3)})`;
+            // (ringPass.js's band, its alpha with its 0.55 in it)
+            g.fillStyle = `rgba(220, 150, 110, ${BANDS.dust(k).toFixed(3)})`;
             g.fillRect(x, 0, 1, h);
           }
         },
@@ -1035,9 +1039,11 @@ const BUILDERS = {
       const dp = disc.attributes.position;
       const uv = disc.attributes.uv;
       for (let i = 0; i < dp.count; i++) uv.setXY(i, (Math.hypot(dp.getX(i), dp.getY(i)) - IN) / (OUT - IN), 0.5);
-      const dust = new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ map: bands, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }));
+      const dust = new THREE.Mesh(disc, new THREE.MeshBasicMaterial({ map: bands, transparent: true, opacity: DUST_OPACITY, depthWrite: false, side: THREE.DoubleSide }));
       dust.rotation.x = -Math.PI / 2;
       belt.add(dust);
+      // (flown through, its grit rattles off the hull: ringScene.js)
+      p.rings = [...(p.rings ?? []), { mesh: dust, inner: IN, outer: OUT, band: 'dust', colours: ['#dc966e', '#9a6a50'] }];
     }
 
     // ── a moon, broken: cracks of light through it, and pieces drifting off its side ──
@@ -1258,7 +1264,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
     group.add(shell.mesh);
     haloMesh.visible = false;
   }
-  const p = { group, body, orbits: [], tick: [], focus: [], slot: null, onSelect: null, sun: sunW };
+  const p = { group, body, orbits: [], tick: [], focus: [], slot: null, onSelect: null, sun: sunW, rings: [] };
   const sphere = body.geometry;
   BUILDERS[u.id]?.(p, { u, T, tier });
 
@@ -1322,6 +1328,9 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
     sign,
     // what a crash lays its shockwave on (a station's is hidden: none)
     surface: core ? null : body,
+    // its rings a ship can fly through: { mesh (a ring in its own xy plane), inner, outer, band (ringPass.js's BANDS),
+    // colours, onCross } (ringScene.js)
+    rings: p.rings,
     body,
     swapMaps,
     nearSet: (level) => (core ? [] : nearSet(u.id, level)),

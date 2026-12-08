@@ -97,6 +97,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
   const ids = new Set(); // (the systems whole and shown: their discs give way)
   const starList = [];
   const solidList = [];
+  const ringList = [];
   let step = 0;
 
   // a mesh shown once it's readied; the system counts it till then
@@ -167,7 +168,7 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
           ring.quaternion.setFromUnitVectors(Z, axisOf(p));
           g.add(ring);
           show(ring, sys);
-          sys.rings.push({ planet: p, ring, geo, mat });
+          sys.rings.push({ planet: p, ring, geo, mat, normal: axisOf(p).toArray(), colours: ringColours(look), inner, outer });
         }
       });
       for (const m of p.moonList ?? []) {
@@ -308,6 +309,19 @@ export function createNear(group, { budget, tier = 'mid', build = buildBody, pre
     make,
     stars: () => starList,
     solids: () => solidList,
+    // the built systems' rings a ship can fly through, in the group's frame, where update last put
+    // them: [{ id, at, normal, inner, outer, colours }] (universe/ringScene.js)
+    rings() {
+      ringList.length = 0;
+      for (const sys of built.values()) {
+        for (const r of sys.rings) {
+          if (!r.ring.visible) continue;
+          const at = r.ring.position;
+          ringList.push({ id: `ring:${r.planet.id}`, at: [at.x, at.y, at.z], normal: r.normal, inner: r.inner, outer: r.outer, colours: r.colours });
+        }
+      }
+      return ringList;
+    },
     setStep(k) {
       step = Math.max(0, Math.min(3, k | 0));
       for (const sys of built.values()) for (const b of sys.bodies) b.body.setDetail?.(1 - step * 0.25);

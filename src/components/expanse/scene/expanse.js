@@ -27,7 +27,7 @@
 //   space(at) → { colour, k } | null: the light of space at a point (the universe map's sky/place.js),
 //   which a world with no star shows by (rogues.js; none: the plain night sky's)
 //   → { root, update({ camera, ship, t, dt, now, hidden }), loaded(), sector(), sectors(),
-//       nearestSystem(at), things(), stars(), solids(), setStep(step, floor), pops(), workMs(), reload(key), dispose() }
+//       nearestSystem(at), things(), stars(), solids(), rings(), setStep(step, floor), pops(), workMs(), reload(key), dispose() }
 //   things() → [{ id, kind, at, size, row, … }]: the near things drawn this frame, the rows pickNear
 //     handed nearThings.js (the same array; empty while hidden), so a landing can read a rogue world
 // sectorPools(workers, budget) → the runtime's pool with the two sector pools defined
@@ -406,6 +406,7 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
     things: () => nearRows,
     stars: () => starList,
     solids: () => solidList,
+    rings: () => near.rings(), // (the built systems' rings, for a ship to fly through: universe/ringScene.js)
     built: () => near.built(),
     // (the pace's quality step: the built bodies' ground; the floor is the scene's to apply)
     setStep(s) {

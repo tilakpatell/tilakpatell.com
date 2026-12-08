@@ -71,3 +71,19 @@ export const BUILDINGS = named({
 // the field's rocks and shards, a hundred a field, and the home belt's
 BUILDINGS['u-asteroidlo'] = light(BUILDINGS['u-asteroid'], 600);
 BUILDINGS['u-icelo'] = light(BUILDINGS['u-ice'], 500);
+
+// what a crash throws up that is its planet's own, and a ring's ice (universe/crashFlavour.js's
+// chunk kinds, flown out by the score in a crash: so few triangles, small maps). Each is made in
+// white or in its own colour so the map's tint (the Stones' six, the crystal's blue) colours it
+const flake = (prompt, tris) => [prompt, tris, { tex: 512 }];
+Object.assign(
+  BUILDINGS,
+  named({
+    note: flake('A musical eighth note sculpted as a solid ornament in polished brass: a fat oval note head tilted on its side, a straight upright stem and one curved flag at its top, thick and chunky like a trophy figure, gleaming warm gold metal with fine scratches and darker tarnish in its corners.', 1200),
+    doubloon: flake('An old Spanish gold doubloon coin: a thick, slightly uneven hand-struck round coin with a cross and a shield stamped into its face, a worn milled rim, gleaming gold with darker tarnish in the recesses, seen at an angle so its thickness shows.', 700),
+    energon: flake('A broken shard of glowing energy crystal: one long six-sided crystal prism with a sharp pointed tip and a snapped jagged base, translucent pale cyan glass lit from inside, crisp faceted faces with bright edges, sci-fi.', 900),
+    shard: flake('A single jagged shard of pale sky-blue crystal: a translucent fragment with sharp fractured faces and clear glassy edges like broken rock candy, light passing through it, a few cloudy inclusions inside.', 800),
+    gem: flake('A large cut gemstone: a brilliant-cut faceted jewel with a flat octagonal top table and many sharp crown and pavilion facets, clear colourless crystal sparkling, polished, no setting.', 900),
+    concrete: flake('A broken chunk of city concrete rubble: a fist-sized slab of grey reinforced concrete with rough fractured edges, two bent rusty steel rebar rods sticking out of it, a strip of old painted surface on one face, dusty and chipped.', 1400),
+  }),
+);
