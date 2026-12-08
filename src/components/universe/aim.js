@@ -154,8 +154,9 @@ function handMade(from, nose, targets, keep) {
 }
 
 // The sight and motion cues belong to free flight while the ship comes
-// round. From spool onwards the jump draws its own picture.
-export const jumpCoversFlight = (jump) => Boolean(jump && jump.phase !== 'align');
+// round, and while its drive strains against a black hole's grip (it is
+// still flying, held). From spool onwards the jump draws its own picture.
+export const jumpCoversFlight = (jump) => Boolean(jump && jump.phase !== 'align' && jump.phase !== 'strain');
 
 export function jumpPhase(jump, { aligned, age, input }) {
   if (jump.phase !== 'align') return jump.phase;
