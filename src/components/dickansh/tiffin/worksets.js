@@ -21,7 +21,7 @@
 import * as THREE from 'three';
 import { createBins } from './bins';
 import { createWorktop } from './worktop';
-import { boardAt, handsAt, handsTarget, targets } from './spots';
+import { boardAt, frameOf, handsAt, handsTarget, targets } from './spots';
 import { STATION_KINDS } from './stations';
 import { DISHES } from './menu';
 
@@ -203,9 +203,9 @@ function createHands(food) {
         if (group.parent !== where.anchor) where.anchor.add(group);
         const [x, y, z] = handsAt(where.kind);
         group.position.set(x, y, z);
-        group.quaternion.identity();
+        group.rotation.set(0, frameOf(where.kind).yaw, 0);
         group.scale.setScalar(1);
-        group.visible = true;
+        group.visible = where.kind !== 'plating';
         return;
       }
       // (walking: in front of you, low and to the right, only while there's something on it)

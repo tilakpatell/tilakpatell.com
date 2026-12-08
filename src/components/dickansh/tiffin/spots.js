@@ -1,8 +1,8 @@
 // Where things are on a station's worktop, now that everything it cooks
 // with is out on it at once: the work in the middle (the tawa, the idli
 // pot, the kadai's oil, the stove's pot, the serving tray, the tumbler),
-// the bins in their rail to the cook's left, the tools in rows to the
-// cook's right, and your tray in front, a little to the right. And where
+// the bins in a grid in front to the cook's left, the tools in a row behind
+// the work and beside it to the right, and your tray in front to the right. And where
 // what's dragged acts: the work, the stove's board, one of the idli moulds,
 // one of the plates on the serving tray, the serving tray itself. In the
 // station's frame (./house.js anchors: its top's middle, y up, the world's
@@ -14,12 +14,14 @@
 // place(base, i, n, top) → [x, y, z]: the i-th of n katoris on a base
 //   ('plate', 'leaf' or 'tumbler'), top(base) its top's height.
 // boardAt() → { x, z, yaw }: the stove's chopping board, toward the cook.
-// handsAt(kind) → [x, y, z]: where your tray is set down.
-// toolAt(kind, i, n) → [x, z]: the i-th of n tools in their rows.
-// binsAt(kind) → { u, l }: the middle of the bins' rail's front row.
+// handsAt(kind) → [x, y, z]: where your tray is set down (but at the
+//   plating table).
+// toolAt(kind, i) → [x, z]: the i-th tool's place.
+// binsAt(kind) → { u, l }: the middle of the bins' front row; binGrid(n) →
+//   { cols, rows, scale }: how n bins are laid.
 // plateAt(i) → [x, y, z]: the i-th plate on the plating table's serving tray.
-// counterAt(i, n) → [x, y, z]: the i-th food set down on its counter.
-// sideAt(i, n) → [x, z]: the i-th side's pot on it; BELL, BASES: theirs.
+// counterAt(i) → [x, y, z]: the i-th food set down on its counter.
+// sideAt(i) → [x, z]: the i-th side's pot on it; BELL, BASES: theirs.
 // targets(kind, to, view, { top }) → [{ x, y, z, r }]: where it acts, by
 //   what it's for ('work', 'board', 'mould', 'plate', 'tray'), each with how
 //   near counts as there; the index is the act's value.
@@ -57,42 +59,80 @@ export function boardAt() {
   return { x, z, yaw: Math.atan2(u[0], u[1]) };
 }
 
-// your tray, in front and a little to the cook's right (the stove's board is in front)
-const HANDS = { u: 0.36, l: 0.4 };
+// Everything is set where the station's camera (./plan.js eye) sees it and
+// the HUD doesn't cover it: the tickets and the day's card along the top, the
+// main ticket down the right, the station's card at the foot's middle.
+// your tray, in front to the cook's right (none at the plating table: what
+// you carried is set down on its counter)
+const HANDS = { u: 0.45, l: 0.42 };
 export const handsAt = (kind) => {
-  const [x, z] = at(kind, HANDS.u, kind === 'plating' ? 1.05 : HANDS.l);
+  const [x, z] = at(kind, HANDS.u, HANDS.l);
   return [x, 0, z];
 };
 
-// the tools: rows of three to the cook's right, from the front
-const TOOLS = { l: 0.72, du: 0.24, dl: 0.2, u: 0.38 };
+// the tools, in the order they're set out: two columns to the right of the
+// work, then in front of it, then in front to the right past your tray,
+// then (a station with more than nine) a row behind the work
+const TOOL_SLOTS = [
+  [-0.16, 0.36],
+  [-0.16, 0.54],
+  [0.02, 0.36],
+  [0.02, 0.54],
+  [0.2, 0.36],
+  [0.2, 0.54],
+  [0.42, -0.04],
+  [0.42, 0.14],
+  [0.45, 0.7],
+  [-0.34, 0.1],
+  [-0.34, 0.3],
+  [-0.34, -0.1],
+];
 export function toolAt(kind, i) {
-  const row = Math.floor(i / 3);
-  const col = i % 3;
-  return at(kind, TOOLS.u - row * TOOLS.du, TOOLS.l + col * TOOLS.dl);
+  const [u, l] = TOOL_SLOTS[i] ?? [-0.34, -0.1 - (i - TOOL_SLOTS.length + 1) * 0.2];
+  return at(kind, u, l);
 }
-// the bins' rail: to the cook's left, the front row's middle
-export const binsAt = () => ({ u: 0.4, l: -0.62 });
+// the bins: a grid in front to the cook's left, its front row's middle at
+// binsAt; binGrid(n) → { cols, rows, scale }: four across, more (and each
+// smaller) past five rows deep
+export const binsAt = () => ({ u: 0.45, l: -0.52 });
+export function binGrid(n) {
+  const cols = Math.max(1, Math.min(n, Math.max(4, Math.ceil(n / 5))));
+  return { cols, rows: Math.ceil(n / cols), scale: Math.min(1, 4 / cols) };
+}
 
 // ── the plating table ──
-const PLATE_L = [-0.51, -0.17, 0.17, 0.51];
+// the plates on the serving tray two by two in the middle, what you carried
+// set down in a column to their right, the sides' pots in a grid to the left
+// (the front row first), the bases in front to the right, the bell in front
+// of the middle
+const PLATES = [
+  [-0.05, -0.02],
+  [-0.05, 0.26],
+  [0.2, -0.02],
+  [0.2, 0.26],
+];
 export const plateAt = (i) => {
-  const [x, z] = at('plating', 0.05, PLATE_L[i] ?? 0);
+  const [x, z] = at('plating', ...(PLATES[i] ?? PLATES[0]));
   return [x, 0.004, z];
 };
-export function counterAt(i, n) {
-  const span = Math.min(1.1, 0.26 * Math.max(1, n - 1));
-  const [x, z] = at('plating', -0.32, n > 1 ? -span / 2 + (span * i) / (n - 1) : 0);
+const COUNTER = [
+  [-0.2, 0.48],
+  [-0.03, 0.48],
+  [0.14, 0.48],
+  [-0.26, 0.3],
+];
+export function counterAt(i) {
+  const [u, l] = COUNTER[i] ?? [-0.24, 0.33 - (i - COUNTER.length + 1) * 0.18];
+  const [x, z] = at('plating', u, l);
   return [x, 0, z];
 }
-export function sideAt(i, n) {
-  const cols = Math.ceil(n / 2);
-  const row = i % 2;
-  const col = Math.floor(i / 2);
-  return at('plating', 0.32 - row * 0.26, -0.95 - (cols - 1 - col) * 0.2 + (cols - 1) * 0.1);
+export function sideAt(i) {
+  const col = i % 3;
+  const row = Math.floor(i / 3);
+  return at('plating', 0.42 - row * 0.16, -0.32 - col * 0.17);
 }
-export const BELL = { u: 0.36, l: 0.7 };
-export const BASES = { u: 0.05, l: 0.95 };
+export const BELL = { u: 0.45, l: -0.15 };
+export const BASES = { u: 0.47, l: 0.3 };
 
 const WORK = {
   tawa: { y: BURNER + 0.013, r: 0.24 },

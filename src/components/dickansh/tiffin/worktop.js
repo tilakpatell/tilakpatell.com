@@ -251,15 +251,15 @@ export function createWorktop(food, kind) {
     if (kind === 'plating') {
       if (look.startsWith('base:')) {
         const k = ['plate', 'leaf', 'tumbler'].indexOf(look.slice(5));
-        return at(kind, BASES.u - k * 0.22 + 0.2, BASES.l + 0.25);
+        return at(kind, BASES.u, BASES.l + k * 0.18);
       }
       if (look === 'bell') return at(kind, BELL.u, BELL.l);
       if (look.startsWith('food:')) {
         const foods = all.filter((t) => t.look.startsWith('food:'));
-        return counterAt(foods.indexOf(tool), foods.length).filter((_, k) => k !== 1);
+        return counterAt(foods.indexOf(tool)).filter((_, k) => k !== 1);
       }
       const sides = all.filter((t) => t.look.startsWith('ladle:') || t.look === 'appadam');
-      return sideAt(sides.indexOf(tool), sides.length);
+      return sideAt(sides.indexOf(tool));
     }
     return toolAt(kind, i);
   }

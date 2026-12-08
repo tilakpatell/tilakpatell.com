@@ -1,8 +1,9 @@
 // What a station cooks with, set out on its worktop in 3D as a
 // counter-service cooking game has its topping bar, all the time (seen from
 // across the kitchen, not only while you're at it): a steel pan of each
-// (the stove's ingredients, the tawa's toppings) set into a rail to the
-// cook's left (./spots.js binsAt), rims flush, as a restaurant's make-line
+// (the stove's ingredients, the tawa's toppings) set in a grid in front to
+// the cook's left (./spots.js binsAt, binGrid: smaller when there are
+// many), rims flush, as a restaurant's make-line
 // has them, heaped with the thing itself drawn big, bright and outlined,
 // each its own shape (./binlooks.js), its picture on a tag on the bin's
 // front (./hud/foodtag.jsx). You take some with the pointer or a finger and
@@ -18,7 +19,7 @@
 import * as THREE from 'three';
 import { D, FILL, FULL, H, LOOKS, SMALL, THIN, W, WALL, bedOf, heightOf, outlineGeo, pieceGeo } from './binlooks';
 import { metal, paint as canvasPaint, rng } from './foodkit';
-import { binsAt, frameOf } from './spots';
+import { binGrid, binsAt, frameOf } from './spots';
 import { paintTag, tagCanvas } from './hud/foodtag';
 import { GLOSSY } from './binskins';
 import { CORNER, holeOf, insetAt, panGeo } from './binpan';
@@ -27,7 +28,6 @@ import { TOPPINGS } from './menu';
 import { INGREDIENTS } from './stations/stove';
 
 const GAP = [0.014, 0.03]; // between bins in a row, and between the rows (a back bin's tag seen over the front one)
-const COLS = 5;
 const LINE = 0.0013; // the outline's width
 const CARRY = 0.1; // how high what you carry goes over the worktop
 const LAMP = { power: 4, high: 0.85, back: 0.3, reach: 2.2, cone: 0.85 }; // the lamp over the bins: how bright, how high over them, how far behind
@@ -360,16 +360,17 @@ export function createBins(food, { ink: inked = false, shadows = true, toon = tr
         const l = new THREE.Vector2(...f.l);
         const home = binsAt(at.kind);
         const n = at.items.length;
-        const rows = Math.ceil(n / COLS);
+        const { cols, rows, scale } = binGrid(n);
         at.items.forEach((o, i) => {
-          const row = Math.floor(i / COLS); // (the front row first)
-          const inRow = row < rows - 1 ? COLS : n - COLS * (rows - 1);
-          const col = i % COLS;
-          const side = home.l + (col - (inRow - 1) / 2) * (W + GAP[0]);
-          const along = home.u - row * (D + GAP[1]);
+          const row = Math.floor(i / cols); // (the front row first)
+          const inRow = row < rows - 1 ? cols : n - cols * (rows - 1);
+          const col = i % cols;
+          const side = home.l + (col - (inRow - 1) / 2) * (W + GAP[0]) * scale;
+          const along = home.u - row * (D + GAP[1]) * scale;
           const b = bin(o.id, i + 1, o.look);
           b.group.position.set(u.x * along + l.x * side, 0, u.y * along + l.y * side);
           b.group.rotation.y = f.yaw;
+          b.group.scale.setScalar(scale);
           root.add(b.group);
           bins.push(b);
         });

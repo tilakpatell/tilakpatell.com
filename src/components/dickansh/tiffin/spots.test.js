@@ -1,24 +1,38 @@
 import { describe, expect, it } from 'vitest';
 import { STATION_KINDS } from './stations';
-import { binsAt, boardAt, frameOf, handsAt, handsTarget, plateAt, targets, toolAt } from './spots';
+import { binGrid, binsAt, boardAt, frameOf, handsAt, handsTarget, plateAt, targets, toolAt } from './spots';
 
 const flat = (x, z) => Math.hypot(x, z);
 
 describe('where things are on a station’s worktop', () => {
-  it('sets the work in the middle, the bins to the cook’s left and the tools to their right', () => {
+  it('sets the work in the middle, the bins in front to the cook’s left and the tools clear of both', () => {
     for (const kind of STATION_KINDS) {
       const f = frameOf(kind);
       expect(Math.hypot(...f.u)).toBeCloseTo(1);
       expect(f.u[0] * f.l[0] + f.u[1] * f.l[1]).toBeCloseTo(0);
       expect(targets(kind, 'work')[0]).toMatchObject({ x: 0, z: 0 });
       expect(binsAt(kind).l).toBeLessThan(0);
-      const [tx, tz] = toolAt(kind, 0);
-      expect(tx * f.l[0] + tz * f.l[1]).toBeGreaterThan(0.5);
+      for (let i = 0; i < 10; i++) {
+        const [tx, tz] = toolAt(kind, i);
+        const u = tx * f.u[0] + tz * f.u[1];
+        const l = tx * f.l[0] + tz * f.l[1];
+        // (clear of the work in the middle and of the bins to the left)
+        expect(Math.hypot(u, l), `${kind} ${i}`).toBeGreaterThan(0.3);
+        expect(l, `${kind} ${i}`).toBeGreaterThan(-0.2);
+      }
     }
   });
 
+  it('lays a few bins four across at full size, and many smaller', () => {
+    expect(binGrid(9)).toEqual({ cols: 4, rows: 3, scale: 1 });
+    expect(binGrid(3)).toEqual({ cols: 3, rows: 1, scale: 1 });
+    const many = binGrid(35);
+    expect(many.rows).toBeLessThanOrEqual(5);
+    expect(many.scale).toBeLessThan(1);
+  });
+
   it('keeps the tools apart, row by row', () => {
-    const at = [0, 1, 2, 3, 4, 5].map((i) => toolAt('tawa', i));
+    const at = Array.from({ length: 12 }, (_, i) => toolAt('tawa', i));
     for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++) expect(flat(at[i][0] - at[j][0], at[i][1] - at[j][1])).toBeGreaterThan(0.15);
   });
 
