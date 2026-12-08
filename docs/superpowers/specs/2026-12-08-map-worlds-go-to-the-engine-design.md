@@ -43,8 +43,8 @@ When a `bf2-web` build lists another planet’s level, the adopt step writes it 
 Nothing on the site points at a `closed` world’s ground:
 
 - the war card’s ground battle (`gameLevels.js`’s `groundBattle`) is null on it;
-- a system’s `game.also` rows whose `to` is its surface (`src/components/galaxy/systems.js`: Tatooine’s canyon run, Endor’s chase and assault, the assaults on Bespin, Kashyyyk, Geonosis and Scarif) are not drawn, by the readers asking one helper, `groundOpen(to)`; the rows stay, for when the engine or the owner brings them back;
-- the to-do list’s “Walk the sands of Tatooine” (`src/data/todo.js`) goes, and the look check’s route for the surfaces’ folder (`src/components/worlds/looks.js`) moves from Endor to Yavin 4;
+- a system’s mission links whose `to` is its surface (`src/components/galaxy/systems.js`: the main missions of Geonosis and Scarif, and the `game.also` rows: Tatooine’s canyon run, Endor’s chase and assault, the assaults on Bespin and Kashyyyk) are not drawn, by the readers asking one helper, `groundOpen(to)`, which is false for the surface of any world that is not a `world`; the rows stay, for when the engine or the owner brings them back;
+- the to-do list’s two rows on Tatooine’s ground (`src/data/todo.js`): “Walk the sands of Tatooine” stands on Yavin 4 instead, so the list keeps a world to stand on, and “Don’t let Greedo shoot first” goes; the look check’s route for the surfaces’ folder (`src/components/worlds/looks.js`) moves from Endor to Yavin 4;
 - the nightly Worlds run’s default list (`.github/workflows/worlds.yml`) keeps the eight worlds still landed on. The pull request’s three (Dagobah, Coruscant, Mustafar in `.github/workflows/ci.yml`) are unchanged.
 
 ### 4. Kept, not deleted
