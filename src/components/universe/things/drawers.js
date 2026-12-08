@@ -15,7 +15,8 @@
 //
 // createThingDrawers({ budget, tier }) → { drawers: { [kind]: (group, { prepare }) → { update(entries,
 //   camera, t), dispose() } }, drawn() → { [kind]: instances shown }, lens() → the generated black hole
-//   nearest the camera (gargantuans.js's) | null, holes() → every one drawn near (one list, written afresh) }
+//   nearest the camera (gargantuans.js's) | null, traced(id, take) → its meshes giving way to the trace,
+//   holes() → every one drawn near (one list, written afresh) }
 //   budget: a thunk giving universe/budget.js's row (thingKinds' counts cap a field's rocks, a
 //   debris field's pieces and a herd's or swarm's creatures)
 // The gargantuans' meshes are gargantuans.js's, added to the same map.
@@ -340,6 +341,10 @@ export function createThingDrawers({ budget = () => null, tier = 'mid' } = {}) {
       const a = made.get('hole')?.lens?.() ?? null;
       const b = made.get('quasar')?.lens?.() ?? null;
       return a && b ? (a.d <= b.d ? a : b) : (a ?? b);
+    },
+    // how much of a generated black hole the trace draws, 0 … 1 (its drawer's: gargantuans.js)
+    traced(id, take) {
+      for (const kind of HOLEY) made.get(kind)?.traced?.(id, take);
     },
     // every one drawn near, [{ id, at, r, disk, axis, k }]: what pulls a ship (the scene's wells) reads them,
     // and what lights what's near them (the scene's lights)

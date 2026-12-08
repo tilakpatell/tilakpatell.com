@@ -18,7 +18,9 @@ afterEach(() => worldsLaid());
 // what moved so every world goes round a sun on 2026-12-06, Hero Reach,
 // Glacia, the Veil, Chorus and the Rift's beacon, the ramps that face a
 // moved beacon turned with it, and a ramp added for Lodestar, the gate's
-// sun), ids and all, since online the far fights are shared by these ids
+// sun; and with the Maw made supermassive on 2026-12-08, its beacon and
+// its ramp moved out past its wider disk, maw.js), ids and all, since
+// online the far fights are shared by these ids
 describe('the waypoints', () => {
   it('are the lane nodes as they were', () => {
     expect(NODES.map((n) => n.id)).toEqual(FIXTURE.map((n) => n.id));

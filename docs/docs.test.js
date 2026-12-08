@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { COMMANDS, POINTS, ROOT, decisionRows, describeProblems, inOrder, outOfOrder, partsOf, problems } from '../scripts/docs-tree.mjs';
+import { ONE_READ } from '../scripts/health/doc-size.mjs';
 
 const DIR = fileURLToPath(new URL('.', import.meta.url));
 
@@ -88,7 +89,7 @@ describe('the rules, each on a tree made for it', () => {
   });
 
   it('a living page fits one read, a record of what landed need not', async () => {
-    const long = 'x'.repeat(60_001);
+    const long = 'x'.repeat(ONE_READ + 1);
     expect(await checks({ 'docs/SESSION.md': `${COMMANDS.join('\n')}\n${long}` })).toEqual(['doc-size']);
     expect(await checks({ 'docs/superpowers/landed/pages.md': long, 'docs/superpowers/specs/2026-01-01-long-design.md': long })).toEqual([]);
   });
@@ -101,7 +102,7 @@ describe('the rules, each on a tree made for it', () => {
   it('Battlefront is left out: its decisions, its pages, its group’s order, its folders', async () => {
     expect(await own(tree({
       'docs/decisions/2026-01-03-bf2-cache.md': '# No sections, no row',
-      'docs/superpowers/HANDOFF-battlefront.md': `\`src/gone.js\` ${'x'.repeat(60_001)}`,
+      'docs/superpowers/HANDOFF-battlefront.md': `\`src/gone.js\` ${'x'.repeat(ONE_READ + 1)}`,
       'src/components/battlefront/engine.js': '',
       'src/lib/bf2017/x.js': '',
     }))).toEqual([]);
