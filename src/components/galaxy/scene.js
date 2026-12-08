@@ -88,7 +88,7 @@ import { bloomGroups } from '../../lib/three/bloom';
 import { LOOK } from './look';
 import { followRatio } from './drawnAt';
 import { houseOn } from '../../lib/three/house';
-import { OVERDRIVE, SHIP, TUNE, autopilot, forward, spawn, step } from '../universe/ship';
+import { OVERDRIVE, SHIP, TUNE, autopilot, forward, noseOf, spawn, step } from '../universe/ship';
 import { REAIM_MS, parkBehind, pilotSpace, reached } from '../universe/pilotGoal';
 import { createHunters } from '../universe/hunters';
 import { createShipHits, solidsWith } from '../universe/shipHits';
@@ -100,7 +100,7 @@ import { createFleet } from '../universe/glbFleet';
 import { createSetPieces } from '../universe/setpieces';
 import { createCrash } from '../universe/crash';
 import { createDust } from '../universe/belt';
-import { SHIP_MODELS, buildShip, BUILT } from '../universe/shipModels';
+import { LENGTH, SHIP_MODELS, buildShip, BUILT } from '../universe/shipModels';
 import { loadModel } from '../universe/planets';
 import { lockSound, shieldSound, shipEngine } from '../universe/sounds';
 import { AIM, nose } from '../../lib/combat/flight/targeting';
@@ -121,7 +121,7 @@ import { wildsSeen } from './skyBeacons';
 import { allWilds, wildsNear } from './wilds';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
 import { createSpeedFx, rushFrom } from '../../lib/three/speedFx';
-import { T as JUMP_T, jumpHeld } from '../hyperspace3d/timeline';
+import { HOLD_AT, JOIN, T as JUMP_T, clearAfter, jumpHeld, pastOwn } from '../hyperspace3d/timeline';
 import { DIVE, LAUNCH_KEY, diveAt, planDive } from './travel';
 import { INTERDICTION, createInterdiction, cutAt, dropPoint, holdLifts, inWell, interdictorPlace } from './interdiction';
 import { createInterdictor } from './interdictor';
@@ -133,7 +133,8 @@ import { createRadar } from '../../lib/combat/flight/radar';
 import { createFrame, distText, fillFlight } from '../../runtime/hud/flight/frame.js';
 import { createFlightHud } from '../../runtime/hud/flight/flightHud.js';
 import { createSteady } from '../../runtime/hud/steady';
-import { CREW_JUMP, createJumpDoor } from '../universe/shared/jump';
+import { CREW_JUMP, createJumpDoor, createJumpRun } from '../universe/shared/jump';
+import { alignInput, paceOf } from '../../lib/flight/jump';
 import { armsView, arsenalOf, chargeFor, createArmory, createEngines, createGalaxyPowers, createRounds, createShipExhaust, createUniqueArms, difficultyOf, fan, picksFor } from '../universe/shared/flying';
 import { shotPunch } from './gunRules';
 import { CADENCE, createGuns, pace } from '../../lib/combat/flight/guns';
@@ -185,6 +186,8 @@ const CRASH = { impact: 0.32, back: 2.6, done: 3.2 };
 // components/Hyperspace.jsx, which the page plays over the scene: the
 // system changes behind it); to drop out
 const JUMP = { align: 4.5, spool: (JUMP_T.jump + 50) / 1000, exit: 1.1 };
+// a launch's wait for the page's flash, past its end, before the system goes anyway (the peak's 140 ms, and a slow frame or two)
+const COVER_WAIT = 400;
 const IDLE = 40000;
 const KEYS = { w: 'up', s: 'down', a: 'a', d: 'd', arrowleft: 'left', arrowright: 'right', arrowup: 'pitchUp', arrowdown: 'pitchDown', ' ': 'boost', shift: 'boost', f: 'fire' };
 const DRAG = 6;
@@ -310,6 +313,7 @@ export async function create(canvas, ctx) {
   const homeGate = createHomeGate({ small });
   scene.add(homeGate.group, homeGate.light);
   const jumpDoor = createJumpDoor(scene);
+  const jumpRun = createJumpRun({ length: LENGTH }); // a hyperspace ship's launch before the page's flash, and its drop out (universe/jumpRun.js)
   const syncJumpPause = () => jumpDoor.setPaused(props.frozen || !state.shown || document.hidden);
   // ships jumping in and out along the lanes, streaks in the sky (skyStreaks.js): none on a low tier, nor with reduced motion
   const skyStreaks = tier === 'low' || reduced ? null : createSkyStreaks({ renderer });
@@ -1656,6 +1660,7 @@ export async function create(canvas, ctx) {
   function cancelJump(why) {
     if (state.jump?.phase !== 'align' && state.jump?.phase !== 'spool') return;
     jumpDoor.clear();
+    jumpRun.clear();
     state.jump = null;
     emit({ type: 'jump', phase: 'cancel', why });
   }
@@ -1679,8 +1684,8 @@ export async function create(canvas, ctx) {
     j.age = j.phaseAt === undefined ? j.age + dt : jumpDoor.age - j.phaseAt;
     const s = state.ship;
     if (j.phase === 'align') {
-      // come round onto the course, easing off to cruise
-      const input = { throttle: s.speed > SHIP.cruise ? 0 : 0.35, ...steerToward(s, j.dir) };
+      // come round onto the course: a fast ship near it keeps its way, else easing off to cruise (lib/flight/jump.js)
+      const input = { ...alignInput({ speed: s.speed, cruise: SHIP.cruise, aligned: aligned(s, j.dir) }), ...steerToward(s, j.dir) };
       state.ship = step(s, input, dt, state.space.solids, state.space).ship;
       if (aligned(state.ship, j.dir) > 0.996 || j.age > JUMP.align) {
         j.phase = 'spool';
@@ -1689,7 +1694,12 @@ export async function create(canvas, ctx) {
         // (the page plays the site's jump over the scene from here, its
         // sound with it, the same as the universe map's: Galaxy.jsx)
         j.flight = !reduced && jumpDoor.fire(state.kind, state.ship, solidsWith(state.space.solids, pieces?.solids, interdictor?.solids));
-        emit({ type: 'jump', phase: 'spool', to: j.to.id, kind: state.kind, shot: j.flight });
+        // (a hyperspace ship plays its launch first, from the seat you're in,
+        // shorter the faster it's going, and the page's jump joins at its
+        // flash: below; with motion reduced, the page's jump from here)
+        j.launch = !reduced && !j.flight;
+        if (j.launch) jumpRun.start(state.ship, noseOf(state.ship), { pace: paceOf({ speed: state.ship.speed, cruise: SHIP.cruise, boost: SHIP.boost, top: PULSE * OVERDRIVE }), first: state.cabK >= 0.5 });
+        emit({ type: 'jump', phase: 'spool', to: j.to.id, kind: state.kind, shot: j.flight, launch: j.launch });
       }
       return input;
     }
@@ -1711,12 +1721,22 @@ export async function create(canvas, ctx) {
         const from = CREW_JUMP.from(j.age);
         if (from !== null && !j.coverBy) {
           j.coverBy = performance.now() + CREW_JUMP.wait * 1000;
-          emit({ type: 'jumpCover', kind: state.kind, from, onPeak: () => { j.covered = true; } });
+          emit({ type: 'jumpCover', kind: state.kind, from, onPeak: () => { j.covered = true; }, to: j.to.name, seconds: pastOwn(j.dur) });
         }
         // Loading the next system hides the whole current world. Wait for
         // the rendered flash even when the overlay's first frame is late.
         if (!j.covered && !(j.coverBy && performance.now() >= j.coverBy)) return;
         jumpDoor.clear();
+      } else if (j.launch) {
+        // up the line and gone (jumpRun.js); the page's jump joins a breath
+        // before its flash, and the system goes under it (or a moment on, if the page never says)
+        state.ship = jumpRun.step(dt);
+        if (jumpRun.done && !j.coverBy) {
+          j.coverBy = performance.now() + COVER_WAIT;
+          j.clears = performance.now() / 1000 + clearAfter(0, JOIN);
+          emit({ type: 'jumpCover', kind: state.kind, from: JOIN, onPeak: () => { j.covered = true; }, to: j.to.name, seconds: pastOwn(j.dur) });
+        }
+        if (!j.covered && !(j.coverBy && performance.now() >= j.coverBy)) return;
       } else {
         // pointing true, and away: faster and faster, the stars drawn out
         const q = orientOf(s, headQ);
@@ -1730,7 +1750,7 @@ export async function create(canvas, ctx) {
         state.ship.z += fz * cp * state.ship.speed * dt;
         state.ship.y += Math.sin(state.ship.pitch) * state.ship.speed * dt;
       }
-      if (j.flight || k >= 1) {
+      if (j.flight || j.launch || k >= 1) {
         j.phase = 'tunnel';
         if (j.flight) j.phaseAt = jumpDoor.age;
         j.age = 0;
@@ -1772,6 +1792,9 @@ export async function create(canvas, ctx) {
         state.world.group.visible = true;
         j.phase = 'exit';
         if (j.flight) j.phaseAt = jumpDoor.age;
+        // (out drawn long as the tunnel opens, snapping to size: from the hold point once let go, or the tunnel's end)
+        if (j.launch) jumpRun.dropIn(Math.max(clearAfter(0, HOLD_AT), (j.clears ?? 0) - performance.now() / 1000));
+        else jumpRun.clear();
         j.age = 0;
         import('../../lib/clips').then((c) => c.playClip('hyperspaceExit', { keep: true }));
         props.onArrive?.(j.to.id, j.from.id);
@@ -1995,6 +2018,9 @@ export async function create(canvas, ctx) {
     m.group.position.set(ship.x, ship.y + (reduced ? 0 : Math.sin(t * 2.1) * 0.012), ship.z);
     m.group.rotation.set(ship.pitch || 0, ship.heading, -(ship.bank || 0), 'YXZ');
     m.pivot.rotation.set(reduced ? 0 : clamp(-(input.throttle || 0) * 0.06, -0.08, 0.08), 0, -(ship.lean || 0) - powers.roll);
+    jumpRun.stepDrop(dt);
+    jumpRun.shape(m.group, noseOf(ship)); // (drawn out going into the jump and coming out of it: universe/jumpRun.js)
+    if (jumpRun.look.shake > 0 && !reduced) state.shake = Math.max(state.shake, jumpRun.look.shake);
     const spooling = state.jump && state.jump.phase !== 'align' ? 1 : 0;
     const throttle = Math.max(spooling, clamp01(input.throttle || 0));
     const boost = Math.max(spooling, input.boost ? throttle : 0);
@@ -2422,7 +2448,7 @@ export async function create(canvas, ctx) {
 
     // the camera: behind the ship or in it, or watching a crash
     if (flying()) {
-      const to = state.crash && !state.crash.back ? crashView() : seatView();
+      const to = state.crash && !state.crash.back ? crashView() : jumpRun.view(seatView(), { first: state.cabK >= 0.5 }); // (a launch from behind: the camera stays, universe/jumpRun.js)
       let v = to;
       if (blendTo.k < 1) {
         blendTo.k = Math.min(1, blendTo.k + dt / blendTo.dur);
@@ -2470,7 +2496,7 @@ export async function create(canvas, ctx) {
     const baseWant = flying() && state.cabWant ? cabFov() : FOV;
     state.fovBase += (baseWant - state.fovBase) * (reduced ? 1 : 1 - Math.exp(-dt * 5));
     const spool = state.jump && state.jump.phase !== 'align' ? 1 : 0;
-    const fov = state.fovBase + (state.dive ? 34 * diveAt(state.dive, state.dive.age).k ** 2 : 0) + (reduced || !flying() ? 0 : speedFeel.look.fov + 4 * state.kick * (1 - state.kick * 0.5) + 14 * spool * (state.jump?.phase === 'spool' ? clamp01(state.jump.age / JUMP.spool) : state.jump?.phase === 'tunnel' ? 1 : 1 - clamp01((state.jump?.age ?? 0) / JUMP.exit)));
+    const fov = state.fovBase + (state.dive ? 34 * diveAt(state.dive, state.dive.age).k ** 2 : 0) + (reduced || !flying() ? 0 : speedFeel.look.fov + 4 * state.kick * (1 - state.kick * 0.5) + 14 * spool * (jumpRun.launching && state.jump?.phase === 'spool' ? jumpRun.look.fov / 14 : state.jump?.phase === 'spool' ? clamp01(state.jump.age / JUMP.spool) : state.jump?.phase === 'tunnel' ? 1 : 1 - clamp01((state.jump?.age ?? 0) / JUMP.exit)));
     if (Math.abs(camera.fov - fov) > 0.005) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
@@ -2554,7 +2580,7 @@ export async function create(canvas, ctx) {
     dustAmount += (dustWant - dustAmount) * clamp01(dt * 3);
     dust.update(camera.position, dustAmount, post.ratio);
     const blur = speedFeel.look.blur;
-    const rush = !reduced && flying() ? Math.max(blur, state.jump?.phase === 'spool' ? clamp01(state.jump.age / JUMP.spool) : 0) : 0;
+    const rush = !reduced && flying() ? Math.max(blur, state.jump?.phase === 'spool' ? (jumpRun.launching ? jumpRun.k : clamp01(state.jump.age / JUMP.spool)) : 0) : 0;
     rushFrom(post, rush, { seat: seat.inside, ship: state.model?.group, camera, least: !reduced && flying() ? seat.rush : 0 });
     // (dimmed between the seats: the galaxy sets no exposure of its own)
     if (seatLight !== seatLit) post.exposure((seatLit = seatLight));
