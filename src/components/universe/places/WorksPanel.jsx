@@ -12,7 +12,8 @@ import { MARKET } from '../words';
 // what the goods and the credits run to) and a button that makes that many,
 // and one that makes them all. A recipe it can't feed is shown dimmed with
 // what one batch still wants aboard. `args` is the Market tab's own
-// { market, economy, station, crew, room }.
+// { market, economy, station, crew, room }; onSaid(text, recipeId) says what a
+// press did, at its recipe.
 export default function WorksPanel({ args, onSaid }) {
   const [counts, setCounts] = useState({});
   const { market, economy, station, crew, room } = args;
@@ -24,7 +25,7 @@ export default function WorksPanel({ args, onSaid }) {
   const run = (r, n) => {
     const done = runWork({ ...args, recipe: r, n });
     setCounts((c) => ({ ...c, [r.id]: 1 }));
-    onSaid(done.ok ? MARKET.ran(done.n, goodName(r.out, done.n), done.paid) : MARKET.worksWhy[done.why]);
+    onSaid(done.ok ? MARKET.ran(done.n, goodName(r.out, done.n), done.paid) : MARKET.worksWhy[done.why], r.id);
   };
   return (
     <div className="universe-market-works">

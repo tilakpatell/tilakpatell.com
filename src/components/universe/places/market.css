@@ -45,4 +45,6 @@
 .universe-market-jobs li[data-order] .good-icon { display: inline-block; vertical-align: -3px; }
 .universe-market-kinds { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.6rem 0 0; }
 .universe-market-kinds .chip { border-color: color-mix(in srgb, var(--c, var(--accent)) 60%, transparent); }
-.universe-market-said[data-said] { position: sticky; bottom: 3.25rem; /* (above the panel’s exits, universe.css’s .universe-exits, pinned at its foot) */ z-index: 1; margin-inline: -0.25rem; padding: 0.45rem 0.6rem; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius: 0.5rem; background: linear-gradient(var(--glass), var(--glass)), #04060c; color: var(--text); }
+/* a press's answer, laid over a line of text at its place (MarketAnswer.jsx): its own box, opaque, clipped to it */
+.universe-market { position: relative; }
+.universe-market-answer { position: absolute; z-index: 2; display: flex; align-items: center; box-sizing: border-box; margin: 0; padding: 0 0.4rem; overflow: hidden; border-left: 2px solid var(--accent); border-radius: 4px; background: linear-gradient(var(--glass), var(--glass)), #04060c; color: var(--text); font-size: 0.75rem; line-height: 1.25; pointer-events: none; }
