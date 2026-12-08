@@ -9,10 +9,11 @@ import { createOrigin } from '../../../runtime/origin';
 import { createEvents } from '../../../runtime/runtime';
 import DOME from './fixtures/skyDome.json';
 
-// Xieequu, a forest under spores and broken cloud (lane 5a's contact sheet, its third)
-const XIEEQUU = 'e:-13,-19:0:1';
+// Vaeselil, a forest under spores (Xieequu, e:-13,-19:0:1, lane 5a's contact sheet's third, was, till its planets
+// formed by their star's light)
+const VAESELIL = 'e:1,0:6:0';
 const generated = (over = {}) => {
-  const spec = planetSpecOf(XIEEQUU);
+  const spec = planetSpecOf(VAESELIL);
   return { ...spec, ...over, sky: { ...spec.sky, ...over.sky }, weather: over.weather ?? spec.weather };
 };
 

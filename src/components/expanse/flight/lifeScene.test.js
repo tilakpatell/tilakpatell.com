@@ -33,7 +33,7 @@ describe('lifeScene', () => {
 
   it('makes nothing for a dead world: no draw, no brain', () => {
     const scene = new THREE.Scene();
-    const dead = createLifeLayer(scene, { spec: planetSpecOf('e:1,0:4:3'), field: flat });
+    const dead = createLifeLayer(scene, { spec: planetSpecOf('e:1,0:4:2'), field: flat });
     dead.step({ x: 0, y: 300, z: 0, yaw: 0, pitch: 0, roll: 0 }, [0, 0, 0], 1 / 30);
     expect(dead.stats().dead).toBe(true);
     expect(scene.children).toHaveLength(0);
