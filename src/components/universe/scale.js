@@ -54,4 +54,4 @@ export const SPREAD = 6;
 // (deep.js). The nebulae, the gas and ice giants and the Star Wars gate
 // already are.
 export const STAR_SCALE = 2;
-export const HOLE_SCALE = 2.5;
+export const HOLE_SCALE = 6;
