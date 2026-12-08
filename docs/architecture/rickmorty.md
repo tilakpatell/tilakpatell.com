@@ -1,6 +1,6 @@
 # Architecture: Rick and Morty
 
-The Rick and Morty worlds: Dimension C-137 and the multiverse through its portal, the Citadel of Ricks with Mortytown beneath it, the sector’s big planets on the galaxy’s surface engine, and the adventure that runs one story through them all. Portal panic, the game on the walkway’s cabinet, is with [the WebGL-only games](worlds.md#the-webgl-only-games). Open work is in [the worlds’ hand-off](../superpowers/HANDOFF-worlds.md) (what landed, in [its record](../superpowers/landed/worlds.md)). One of the map’s seven parts, split from [the worlds](worlds.md) when that page reached one read: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
+The Rick and Morty worlds: Dimension C-137 and the multiverse through its portal, the Citadel of Ricks with Mortytown beneath it, the sector’s big planets on the galaxy’s surface engine, and the adventure that runs one story through them all. Portal panic, the game on the walkway’s cabinet, is with [the WebGL-only games](worlds.md#the-webgl-only-games). Open work is in [the worlds’ hand-off](../superpowers/HANDOFF-worlds.md) (what landed, in [its record](../superpowers/landed/worlds.md)). One of the map’s eight parts, split from [the worlds](worlds.md) when that page reached one read: [the index](../architecture.md) names them all, and [`DOCUMENTING.md`](../DOCUMENTING.md#an-architecture-entry) says how an entry is written.
 
 ## Where things live
 

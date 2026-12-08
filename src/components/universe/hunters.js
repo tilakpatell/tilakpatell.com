@@ -21,7 +21,7 @@
 // pirates on a freighter), and it shoots at that instead until you deal with
 // it, or turns on you if you shoot at it.
 //
-// createHunters(parent, { small, fleet, factions, kinds, solids, engines }) → { pack(faction, ship, { prey, size, ace, from, ahead, interdict, heat, first }) → points,
+// createHunters(parent, { small, fleet, factions, kinds, solids, engines, wells }) → { pack(faction, ship, { prey, size, ace, from, ahead, interdict, heat, first }) → points,
 //   update(dt, t, ship) → events,
 //   hit(from, to, damage) → hit or null, damage(id, n) → hit or null (a hit
 //   another pilot's shot made, told to you), pull(at, r, speed, secs, daze),
@@ -57,14 +57,15 @@ import { knock } from '../../lib/combat/contact';
 import { packSkill } from './difficulty';
 import { createFleet } from './glbFleet';
 import { FACTIONS, HUNTER_KINDS, LASER, NAMES, createHunt, hasTrait } from './hunterRules';
+import { fallShape } from './wellFall';
 
 export { FACTIONS, HUNTER_KINDS, NAMES };
 
 // (`factions` and `kinds` are these, unless another map brings its own: the
 // galaxy's Separatists and the Imperial remnant, galaxy/hunted.js)
-export function createHunters(parent, { small = false, fleet = createFleet(), factions = FACTIONS, kinds = HUNTER_KINDS, solids = [], engines = null, hulls = null, graze = false, zones = false } = {}) {
+export function createHunters(parent, { small = false, fleet = createFleet(), factions = FACTIONS, kinds = HUNTER_KINDS, solids = [], engines = null, hulls = null, graze = false, zones = false, wells = null } = {}) {
   // (`hulls`: galaxy/hulls.js's, the hunters' hit shapes for your shots: asked for as a pack comes)
-  const hunt = createHunt({ factions, kinds, solids, lasers: small ? 16 : 28, hulls, graze, zones });
+  const hunt = createHunt({ factions, kinds, solids, lasers: small ? 16 : 28, hulls, graze, zones, wells });
   const pool = {}; // kind → models not in use
   let difficulty = null; // (set: the `difficulty` below)
   const shown = new Set(); // the hunters with a model out
@@ -186,6 +187,9 @@ export function createHunters(parent, { small = false, fleet = createFleet(), fa
         if (x * x + y * y + z * z > 1e-6) g.lookAt(parent.localToWorld(look.set(h.pos.x + x, h.pos.y + y, h.pos.z + z)));
         g.rotateZ(-h.bank);
         g.scale.setScalar(h.type.size * h.view.fit * Math.max(0.001, h.grow));
+        // (falling into a black hole: drawn out along its nose, and smaller as it fades at the horizon, wellFall.js)
+        const fall = fallShape(h.falling);
+        if (fall) g.scale.multiplyScalar(fall.shrink).multiply(look.set(1, 1, fall.stretch));
         g.visible = !(h.hidden > 0); // (a flicker, hit: gone from sight a moment)
         // its engines with how fast it's going, flaring past its cruising pace
         if (h.view.engine) {

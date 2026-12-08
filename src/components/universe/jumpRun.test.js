@@ -1,0 +1,122 @@
+import * as THREE from 'three';
+import { describe, expect, it } from 'vitest';
+import { DROP, LAUNCH, launchTime } from '../../lib/flight/jump';
+import { createJumpRun } from './jumpRun';
+
+const LEN = 0.26; // (the map's ship, shipModels.js's LENGTH)
+const ship = { x: 10, y: 2, z: -4, heading: 0, pitch: 0, bank: 0, speed: 3, rate: 0.4 };
+const NOSE = [0, 0, -1];
+
+describe('the universe map’s jump: the launch', () => {
+  it('flies the ship up its nose, faster and faster, as far as the launch reaches', () => {
+    const run = createJumpRun({ length: LEN });
+    run.start(ship, NOSE, { pace: 0 });
+    expect(run.launching).toBe(true);
+    let last = run.step(0);
+    expect(last.z).toBeCloseTo(ship.z, 9);
+    expect(last.rate).toBe(0); // (no turn left in it: it goes straight)
+    const d = launchTime(0);
+    for (let t = 0; t < d; t += 1 / 60) {
+      const s = run.step(1 / 60);
+      expect(s.z).toBeLessThanOrEqual(last.z);
+      expect(s.x).toBe(ship.x);
+      last = s;
+    }
+    run.step(1 / 60);
+    expect(run.done).toBe(true);
+    // (at its end it's gone the launch's reach; past it, on at its last speed, never stopped under the flash)
+    const exact = createJumpRun({ length: LEN });
+    exact.start(ship, NOSE, { pace: 0 });
+    const at = exact.step(d);
+    expect(ship.z - at.z).toBeCloseTo(LAUNCH.reach * LEN + ship.speed * d, 6);
+    const on = exact.step(0.1);
+    expect(at.z - on.z).toBeCloseTo(at.speed * 0.1, 6);
+    expect(on.speed).toBeCloseTo(at.speed, 9);
+    // (drawn out at the end, and the lens opened a little from behind)
+    expect(run.look.stretch).toBeCloseTo(LAUNCH.stretch, 6);
+    expect(run.look.fov).toBeCloseTo(LAUNCH.fov.behind, 6);
+  });
+
+  it('never slows a ship already going fast into it: the launch is on top of its way', () => {
+    const run = createJumpRun({ length: LEN });
+    const fast = { ...ship, speed: 300 };
+    run.start(fast, NOSE, { pace: 1 });
+    let v = fast.speed;
+    for (let i = 0; i < 40; i++) {
+      const s = run.step(1 / 60);
+      expect(s.speed).toBeGreaterThanOrEqual(v);
+      v = s.speed;
+    }
+  });
+
+  it('holds the camera where it was from behind, and lets it ride along from the seat', () => {
+    const run = createJumpRun({ length: LEN });
+    run.start(ship, NOSE, { pace: 0 });
+    const quat = new THREE.Quaternion();
+    const at = (s) => ({ target: new THREE.Vector3(s.x, s.y, s.z), quat, dist: 1.5 });
+    const eye = (v) => v.target.clone().addScaledVector(new THREE.Vector3(0, 0, -1).applyQuaternion(v.quat), -v.dist);
+    const first = eye(run.view(at(run.step(0))));
+    let s = null;
+    for (let i = 0; i < 60; i++) s = run.step(1 / 60);
+    const held = eye(run.view(at(s)));
+    expect(held.distanceTo(first)).toBeLessThan(1e-6);
+    // (the ship has gone on a long way from it)
+    expect(new THREE.Vector3(s.x, s.y, s.z).distanceTo(held)).toBeGreaterThan(20);
+    // from the seat, the view is the ship's own
+    const v = at(s);
+    expect(run.view(v, { first: true })).toBe(v);
+  });
+
+  it('draws the model out behind its nose, and puts it back to size once it’s over', () => {
+    const run = createJumpRun({ length: LEN });
+    const group = new THREE.Group();
+    run.start(ship, NOSE, { pace: 1 });
+    for (let i = 0; i < 60; i++) run.step(1 / 60);
+    group.position.set(0, 0, 0);
+    run.shape(group, NOSE);
+    expect(group.scale.z).toBeGreaterThan(5);
+    expect(group.scale.x).toBeLessThan(1);
+    expect(group.position.z).toBeGreaterThan(0); // (moved back along the nose: the streak trails)
+    run.clear();
+    run.shape(group, NOSE);
+    expect(group.scale.toArray()).toEqual([1, 1, 1]);
+  });
+});
+
+describe('the universe map’s jump: coming out', () => {
+  it('comes in drawn long and snaps to size, then leaves the model alone', () => {
+    const run = createJumpRun({ length: LEN });
+    const group = new THREE.Group();
+    run.dropIn();
+    expect(run.dropping).toBe(true);
+    expect(run.look.stretch).toBeCloseTo(DROP.stretch, 6);
+    run.shape(group, NOSE);
+    expect(group.scale.z).toBeCloseTo(DROP.stretch, 6);
+    for (let t = 0; t <= DROP.time + 0.05; t += 1 / 60) run.stepDrop(1 / 60);
+    expect(run.dropping).toBe(false);
+    expect(run.look.fov).toBe(0);
+    run.shape(group, NOSE);
+    expect(group.scale.toArray()).toEqual([1, 1, 1]);
+    group.scale.set(2, 2, 2); // (someone else's scale, after: not touched)
+    run.shape(group, NOSE);
+    expect(group.scale.x).toBe(2);
+  });
+});
+
+describe('the universe map’s jump: coming out as the tunnel opens', () => {
+  it('stays drawn long till its wait is over, and waits on when the tunnel is held', () => {
+    const run = createJumpRun({ length: LEN });
+    run.dropIn(0.5);
+    run.stepDrop(0.4);
+    expect(run.look.stretch).toBeCloseTo(DROP.stretch, 9);
+    run.dropAfter(0.3); // (the sky still being made: on for 0.3 s more)
+    run.stepDrop(0.25);
+    expect(run.look.stretch).toBeCloseTo(DROP.stretch, 9);
+    run.stepDrop(0.05 + DROP.time / 2);
+    expect(run.look.stretch).toBeLessThan(DROP.stretch);
+    expect(run.look.stretch).toBeGreaterThan(1);
+    run.stepDrop(DROP.time);
+    expect(run.dropping).toBe(false);
+    expect(run.look.stretch).toBe(1);
+  });
+});

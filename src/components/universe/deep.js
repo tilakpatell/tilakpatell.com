@@ -110,7 +110,7 @@ export const WONDERS = [
     name: 'The Maw',
     at: [4320, 200, -3510],
     r: 30,
-    disk: 200,
+    disk: 360, // (twelve shadows out: a supermassive one's disk, wide enough to fill the sky round it close in)
     // on its far side: Shreyaan Pathak's portfolio, the Matrix (where Rick and Morty come out)
     beyond: { name: 'Shreyaan Pathak', what: 'the Matrix', url: 'https://shreyaanpathak.github.io/portfolio' },
   },
@@ -398,15 +398,22 @@ export function openness(x, y, z) {
 export const DRIVE = { ramp: 600, wide: 4 };
 // What it slows for: each planet and wonder by its reach, but a sun with
 // planets of its own, and a binary, by each of its bodies (so between them,
-// inside the system, it's open); and not a nebula, where there's nothing to
-// hit: fly straight through on the drive. Each { at, reach } (a binary's are
-// DEEP_SOLIDS' own, moved as its suns go round).
+// inside the system, it's open); not a nebula, where there's nothing to
+// hit: fly straight through on the drive; and a black hole by its point of
+// no return, not its disk (light, nothing to hit, and wider than its pull:
+// the autopilot parks in its pull, maw.js's parkNear, and crawling the disk
+// in at the boost would take a minute), HOLE_DRIVE shadows out, a little
+// past maw.js's capture (4.65): the drive is down before it has you. Each
+// { at, reach } (a binary's are DEEP_SOLIDS' own, moved as its suns go
+// round).
 const BODIED = new Set(['star', 'binary']);
+export const HOLE_DRIVE = 5.5;
 const MARKS = [
   ...far.filter((p) => p.kind === 'planet'),
   ...WONDERS.flatMap((w) => {
     if (w.solid === false) return [];
     if (BODIED.has(w.kind)) return DEEP_SOLIDS.filter((o) => o.id === w.id || o.id.startsWith(`${w.id}-`));
+    if (w.kind === 'black-hole') return [{ at: w.at, reach: w.r * HOLE_DRIVE }];
     return [{ at: w.at, reach: reachOf(w) }];
   }),
 ];

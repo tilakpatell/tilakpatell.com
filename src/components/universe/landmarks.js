@@ -57,6 +57,11 @@ export function landK(dist, real) {
 }
 // where the true size meets the least
 const meets = (r, least) => r / Math.tan(least / 2);
+// The Maw's disk is so wide that's past the camera's far plane (scene.js's
+// 45000): the real thing would be cut off before the landmark took over. It
+// hands over nearer, where the landmark's drawn at its true size anyway
+// (drawnAngle), so all through the crossfade it's whole and the two agree
+const HOLE_REAL_MOST = 34000;
 
 const wonder = (id) => WONDERS.find((w) => w.id === id);
 const star = (w) => ({ id: w.id, kind: 'star', group: w.id, r: w.r, least: LEAST.star, real: w.r * STAR_REAL, colors: [w.color], sector: w.sector ?? 'main' });
@@ -64,7 +69,7 @@ const twins = wonder('twins');
 const maw = wonder('maw');
 const lantern = wonder('lantern');
 export const LANDMARKS = [
-  { id: 'maw', kind: 'hole', group: 'maw', r: maw.disk, least: LEAST.hole, real: meets(maw.disk, LEAST.hole), colors: ['#fff3e0', '#ff6a2a'], sector: 'main' },
+  { id: 'maw', kind: 'hole', group: 'maw', r: maw.disk, least: LEAST.hole, real: Math.min(meets(maw.disk, LEAST.hole), HOLE_REAL_MOST), colors: ['#fff3e0', '#ff6a2a'], sector: 'main' },
   ...['ember', 'halcyon', 'curvesun', 'vesper', 'chorus', 'schism'].map((id) => star(wonder(id))),
   { id: 'sun', kind: 'star', group: 'sun', r: SUN.r, least: LEAST.star, real: SUN.r * STAR_REAL, colors: ['#ffcf6a'], sector: 'main' },
   { id: 'twins', kind: 'star', group: 'twins', part: 0, r: twins.r, least: LEAST.star, real: twins.r * STAR_REAL, colors: [twins.color], sector: 'main' },
