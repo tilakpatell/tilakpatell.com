@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useEconomy } from '../EconomyProvider';
 import { STATION_TYPES } from '../market/stations';
 import { KIND_SALE, PLACE_MARKETS, boardOf, buyGood, jettison, placeMarket, quoteKind, sellGood, sellKind, stationFor } from '../market/trade';
@@ -14,6 +14,7 @@ import { PRICE, yoursDown } from '../market/prices';
 import { usesOf } from '../market/works';
 import GoodIcon from '../menu/GoodIcon';
 import WorksPanel from './WorksPanel';
+import MarketAnswer from './MarketAnswer';
 import { useWantsNear } from '../menu/useWantsNear';
 import { wantedOf } from '../market/wanted';
 import { AREAS } from '../market/areas';
@@ -45,9 +46,21 @@ import './market.css';
 // area that wants it, worked out at idle, and the kinds of station that need it).
 // Where your own selling has a good's price here down a twentieth or more, its
 // row says by how much and when it's back to full (prices.js's yoursDown).
+// (how long a press's answer is said for)
+const ANSWER_MS = 4000;
+
 export default function MarketTab({ dest = null, station: given = null, crew, onFly = null }) {
   const { economy, market, version } = useEconomy();
-  const [said, setSaid] = useState(null);
+  // (what a press did, and where: MarketAnswer.jsx lays it over a line at that place for ANSWER_MS, a newer one
+  // in its stead and its time again; `n` tells a new answer from the same words said twice)
+  const [said, setSaidNow] = useState(null);
+  const frame = useRef(null);
+  const setSaid = (text, ...at) => setSaidNow((was) => (text ? { text, at: [...at, 'wants', 'head'], n: (was?.n ?? 0) + 1 } : null));
+  useEffect(() => {
+    if (!said) return undefined;
+    const gone = setTimeout(() => setSaidNow(null), ANSWER_MS);
+    return () => clearTimeout(gone);
+  }, [said]);
   // (a look again every few seconds while it's open: a job's minutes, the prices' drift)
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -70,7 +83,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
     lapse(market, t);
     const room = economy && crew ? coreOf(economy, crew).hold : 0;
     const done = deliverAt({ market, economy, crew, room, station, t });
-    if (done.length) setSaid(MARKET.delivered(done.reduce((n, d) => n + d.paid, 0)));
+    if (done.length) setSaid(MARKET.delivered(done.reduce((n, d) => n + d.paid, 0)), 'head');
   }, [market, economy, crew, station]);
   const room = useMemo(() => (version >= 0 && crew ? coreOf(economy, crew).hold : 0), [economy, crew, version]);
   const rows = useMemo(() => (version >= 0 && market && crew ? boardOf({ market, economy, station, crew, room, t: Date.now() }) : []), [market, economy, station, crew, room, version]);
@@ -85,21 +98,26 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   const places = [...market.known(), ...Object.keys(PLACE_MARKETS).map(placeMarket)].filter((p, i, all) => p && all.findIndex((q) => q?.stationId === p.stationId) === i);
   const hold = market.hold(crew, room);
   const args = { market, economy, station, crew, room, t: Date.now() };
+  // (a row's place, then the rows now either side of it, where it's sold empty and goes)
+  const rowAt = (r) => {
+    const i = rows.findIndex((x) => x.id === r.id);
+    return [r.id, rows[i + 1]?.id, rows[i - 1]?.id].filter(Boolean).map((id) => `row:${id}`);
+  };
   const buy = (r) => {
     const b = buyGood({ ...args, good: r.id, n: 1 });
-    setSaid(b.ok ? MARKET.bought(goodName(r.id, 1), b.paid) : MARKET.why[b.why]);
+    setSaid(b.ok ? MARKET.bought(goodName(r.id, 1), b.paid) : MARKET.why[b.why], ...rowAt(r));
   };
   const sell = (r, n) => {
     const s = sellGood({ ...args, good: r.id, n });
-    setSaid(s.ok ? MARKET.sold(s.n, goodName(r.id, s.n), s.got) : MARKET.why[s.why]);
+    setSaid(s.ok ? MARKET.sold(s.n, goodName(r.id, s.n), s.got) : MARKET.why[s.why], ...rowAt(r));
   };
   const take = (o) => {
     const r = accept({ ...args, offer: o, station });
-    setSaid(r.ok ? (o.kind === 'order' ? MARKET.tookOrder(o, goodName(o.good, o.n)) : MARKET.took(o, goodName(o.good, o.n))) : MARKET.jobWhy[r.why]);
+    setSaid(r.ok ? (o.kind === 'order' ? MARKET.tookOrder(o, goodName(o.good, o.n)) : MARKET.took(o, goodName(o.good, o.n))) : MARKET.jobWhy[r.why], `job:${o.id}`);
   };
-  const deliver = () => {
+  const deliver = (j) => {
     const done = deliverAt({ ...args, station });
-    setSaid(done.length ? MARKET.delivered(done.reduce((n, d) => n + d.paid, 0)) : MARKET.jobWhy.short);
+    setSaid(done.length ? MARKET.delivered(done.reduce((n, d) => n + d.paid, 0)) : MARKET.jobWhy.short, `job:${j.id}`);
   };
   const jobs = market.jobs();
   // the hull's wear (ships/repairs.js): repaired here for credits, by the ship's tiers
@@ -110,14 +128,14 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   const cover = market.insuredOf(crew);
   const premium = worth > cover ? insureFee(worth - cover) : 0;
   const insure = () => {
-    if (!premium || !economy.spend(premium)) return setSaid(MARKET.jobWhy.credits);
+    if (!premium || !economy.spend(premium)) return setSaid(MARKET.jobWhy.credits, 'insure');
     market.insure(crew, worth);
-    setSaid(MARKET.insured(worth, premium));
+    setSaid(MARKET.insured(worth, premium), 'insure');
   };
   const repair = () => {
-    if (!fix || !economy.spend(fix)) return setSaid(MARKET.jobWhy.credits);
+    if (!fix || !economy.spend(fix)) return setSaid(MARKET.jobWhy.credits, 'repair');
     market.setWear(crew, 0);
-    setSaid(MARKET.repaired(fix));
+    setSaid(MARKET.repaired(fix), 'repair');
   };
   const offers = offersAt({ market, station, places, t: args.t });
   const order = orderAt({ market, station, t: args.t });
@@ -128,7 +146,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   const kinds = KIND_SALE.map((family) => ({ family, t: args.t, ...quoteKind({ ...args, family }) })).filter((k) => k.n > 0);
   const sellAll = (k) => {
     const s = sellKind({ ...args, family: k.family, t: k.t });
-    setSaid(s.ok ? MARKET.soldKind(s.n, s.got, s.kept) : MARKET.why[s.why]);
+    setSaid(s.ok ? MARKET.soldKind(s.n, s.got, s.kept) : MARKET.why[s.why], 'wants');
   };
   // (where your own selling has a good's price here down a twentieth or more: by how much, and when it's back, prices.js)
   const downs = Object.fromEntries(rows.map((r) => [r.id, yoursDown(market.yours(station.stationId, r.id, args.t))]).filter(([, d]) => d && d.down >= 0.05));
@@ -136,10 +154,10 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
   const paysMore = (good) => wants.includes(good) || (AREAS[station.area?.id]?.wants ?? []).includes(good);
   const dump = (r) => {
     const n = jettison({ ...args, good: r.id, n: 1 });
-    setSaid(n ? MARKET.dumped(goodName(r.id, 1)) : null);
+    setSaid(n ? MARKET.dumped(goodName(r.id, 1)) : null, ...rowAt(r));
   };
   return (
-    <section className="universe-market mt-5" aria-label={MARKET.title}>
+    <section ref={frame} className="universe-market mt-5" aria-label={MARKET.title}>
       <div className="universe-market-head">
         <h3>{MARKET.title}</h3>
         <span>{station.label ?? MARKET.type(STATION_TYPES[station.type].name)}</span>
@@ -156,7 +174,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
         </p>
       )}
       {worn > 0 && (
-        <p className="universe-market-repair">
+        <p className="universe-market-repair" data-repair="">
           <span>{MARKET.worn(Math.round(worn * 100), Math.round(WEAR.slows * worn * 100))}</span>
           <button type="button" className="chip" disabled={economy.credits < fix} onClick={repair}>
             {MARKET.repair(fix)}
@@ -229,7 +247,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
           </li>
         ))}
       </ul>
-      <WorksPanel args={args} onSaid={setSaid} />
+      <WorksPanel args={args} onSaid={(text, id) => setSaid(text, `recipe:${id}`)} />
       {(jobs.length > 0 || offers.length > 0 || order) && (
         <div className="universe-market-jobs">
           <h4>{MARKET.jobs}</h4>
@@ -238,7 +256,7 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
               <li key={j.id} data-job={j.id}>
                 <span>{MARKET.onJob(j, goodName(j.good, j.n), Math.max(0, Math.ceil((j.until - args.t) / 60000)))}</span>
                 {j.to === station.stationId ? (
-                  <button type="button" className="chip" disabled={hold.count(j.good) < j.n} onClick={deliver}>
+                  <button type="button" className="chip" disabled={hold.count(j.good) < j.n} onClick={() => deliver(j)}>
                     {MARKET.deliver(j.deposit + j.pay)}
                   </button>
                 ) : (
@@ -271,9 +289,10 @@ export default function MarketTab({ dest = null, station: given = null, crew, on
           </ul>
         </div>
       )}
-      {/* (what a press did, pinned to the foot of the panel's view while the market's in it: seen wherever the press was) */}
-      <p className="universe-market-said mt-2 text-sm text-muted" role="status" aria-live="polite" data-said={said ? '' : undefined}>
-        {said ?? ''}
+      {/* (what a press did: said over a line where it was pressed, MarketAnswer.jsx; and to a screen reader here, unseen) */}
+      <MarketAnswer said={said} root={frame} />
+      <p className="sr-only" role="status" aria-live="polite">
+        {said?.text ?? ''}
       </p>
     </section>
   );
