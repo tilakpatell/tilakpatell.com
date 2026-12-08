@@ -11,6 +11,11 @@
 //     the menu opened and shut, → the nav map on an autopilot trip, a stick
 //     taking a trip off the autopilot, the menu's chip saying Start
 //   A and D set to Strafe: the left stick slides it sideways, its nose held
+//   the Throttle at Set it: two taps of W set half the cruise (or a little
+//     more: software GL's frames), held hands
+//     off, the HUD's bar marked there; the left stick up nudges it on, its
+//     centre holds it; and on a tablet (touch, 1180 × 820) the bar and its
+//     mark show under the deflectors, clear of the radar
 //   into a station slantwise, the throttle held: it meets it, and glances
 //     off it rather than sticking to it
 // With the dev server up (npx vite --port 5173):
@@ -32,8 +37,8 @@ const ok = (good, what) => {
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const deg = (r) => (r * 180) / Math.PI;
 
-async function visitor(controls) {
-  const ctx = await browser.newContext({ viewport: VIEW });
+async function visitor(controls, { viewport = VIEW, touch = false } = {}) {
+  const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
   await ctx.addInitScript((c) => {
     window.localStorage.setItem('tp-intro', '1');
     window.localStorage.setItem('tp-start', '"universe"');
@@ -68,7 +73,7 @@ async function visitor(controls) {
 const ship = (page) => page.evaluate(() => ({ ...window.__universeDebug.state.ship }));
 const axes = (page, a) => page.evaluate((v) => (window.__pad.axes = v), a);
 // wait for the ship to have flown `secs` of its own time (software GL draws a few frames a second)
-const flown = async (page, test, timeout = 60000) => page.waitForFunction(test, null, { timeout, polling: 100 });
+const flown = async (page, test, timeout = 60000, arg = null) => page.waitForFunction(test, arg, { timeout, polling: 100 });
 
 try {
   const page = await visitor({});
@@ -161,6 +166,60 @@ try {
   await axes(strafe, [0, 0, 0, 0]);
   ok(slid && Math.abs(wrap(st.heading - h0)) < 0.01, `with A and D on Strafe, the left stick slides it sideways, nose held (${(st.side ?? 0).toFixed(2)} a second, nose ${deg(Math.abs(wrap(st.heading - h0))).toFixed(2)}°)`);
   await strafe.context().close();
+
+  // the Throttle at Set it: W tapped twice sets half the cruise, which it holds with the keys let go
+  const setIt = async (pg) => {
+    const tapW = async () => {
+      await pg.keyboard.down('w');
+      await pg.waitForTimeout(250);
+      await pg.keyboard.up('w');
+      await pg.waitForTimeout(250);
+    };
+    await pg.locator('canvas').first().click({ position: { x: 10, y: 10 }, force: true }).catch(() => {});
+    await tapW();
+    await tapW();
+    // (software GL's frames are far apart, so a tap can run on past its wait: the share set is read back, and held to)
+    // (the cruise as what's fitted makes it: ship.js's cruiseOf, which the HUD's mark reads too)
+    const [share, fit, engines] = await pg.evaluate(() => {
+      const st = window.__universeDebug.core().stats;
+      return [window.__universeDebug.throttleSet.set, st.cruise ?? 1, st.core?.engines ?? 1];
+    });
+    const cruise = 3.3 * Math.min(1.2, Math.max(0.9, fit)) * engines;
+    const half = share * cruise;
+    const got = share >= 0.5 && (await flown(pg, (v) => window.__universeDebug.state.ship.speed > 0.97 * v, 60000, half).then(() => true, () => false));
+    await pg.waitForTimeout(4000);
+    const held = (await ship(pg)).speed;
+    const mark = await pg.evaluate(() => {
+      const bar = document.querySelector('.fc-speed');
+      const r = bar?.getBoundingClientRect();
+      return bar && { set: bar.hasAttribute('data-set'), at: bar.style.getPropertyValue('--set'), shown: Boolean(r && r.width > 0 && r.height > 0), box: r && { x: r.x, y: r.y, w: r.width, h: r.height } };
+    });
+    return { got, held, half, mark, share };
+  };
+  const set = await visitor({ throttle: 'set' });
+  const sr = await setIt(set);
+  ok(sr.got && Math.abs(sr.held / sr.half - 1) < 0.03, `with the Throttle at Set it, two taps of W set ${sr.share.toFixed(2)} of the cruise, held hands off (${sr.held.toFixed(3)} against ${sr.half.toFixed(3)})`);
+  ok(sr.mark?.set && sr.mark.at === String(Math.round((sr.half / 12) * 50) / 50) && sr.mark.shown, `the HUD’s speed bar is marked there (${JSON.stringify(sr.mark)})`);
+  await axes(set, [0, -1, 0, 0]);
+  await set.waitForTimeout(1500);
+  await axes(set, [0, 0, 0, 0]);
+  const nudged = await set.evaluate(() => window.__universeDebug.state.ship.speed);
+  await set.waitForTimeout(3000);
+  const kept = await set.evaluate(() => window.__universeDebug.state.ship.speed);
+  ok(nudged > sr.held * 1.05 && Math.abs(kept / nudged - 1) < 0.05, `the left stick up nudges it on, and its centre holds it (${sr.held.toFixed(2)} → ${nudged.toFixed(2)} → ${kept.toFixed(2)})`);
+  if (out) await set.screenshot({ path: `${out}/set.png` });
+  await set.context().close();
+  // and on a tablet (touch): the bar and its mark show, clear of the radar
+  const tab = await visitor({ throttle: 'set' }, { viewport: { width: 1180, height: 820 }, touch: true });
+  const tr = await setIt(tab);
+  const clear = await tab.evaluate(() => {
+    const a = document.querySelector('.fc-speed')?.getBoundingClientRect();
+    const b = document.querySelector('.fc-radar-place, .fc-radar')?.getBoundingClientRect();
+    return !a || !b || a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top;
+  });
+  ok(tr.got && tr.mark?.set && tr.mark.shown && clear, `on a tablet, the bar and its mark show under the deflectors, clear of the radar (${JSON.stringify(tr.mark?.box)})`);
+  if (out) await tab.screenshot({ path: `${out}/set-tablet.png` });
+  await tab.context().close();
 
   // into a station slantwise, the throttle held: it glances off it, not sticks
   const bump = await visitor({});
