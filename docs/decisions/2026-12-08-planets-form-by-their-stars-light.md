@@ -27,7 +27,13 @@ Measured over the same eight sectors, main then this (`gen/` with a scratch test
 - Kinds go with warmth, by the share of its star’s warm orbit each goes round at (the median): lava 0.51, desert 1.04, oceans and forests 1.09, rock 1.24, gas giants 3.11, ringed 3.5, ice 4.46; on main every kind stood between 1.25 and 1.97. Round O and B stars it is lava, rock and desert (411 of their 452 planets), the rest hot giants; round a red dwarf the temperate band is close in, and three in four of its planets are giants or ice. Giants are at most 0.6 of their star, from 1.7.
 - In nine sectors 6,284 of 9,606 generated planets are another kind, and there are 19,938 moons where there were 17,727: 5,781 of main’s moon ids are gone, so a link to one finds nothing (`resolvePlace` gives null), and 7,992 are new. A link to a planet opens it further out from its star on the same line; a link to a system, a station, a thing, a wonder, a comet or a gargantuan opens where it did.
 - Systems overlap more as spheres: 91 pairs of the 6,540 within 20,000 of each other, from 62. About 20 of a sector’s 7,950 lattice things lie where a planet passes, as before, and more lie inside a system’s reach (186 to 221 a sector, from 129 to 173). Eight of 425 fields lie inside a neighbour’s reach, from five.
-- A sector is about a quarter slower to make (the eight, 497 ms to 623): some planets are laid more than once (2.5 times a system on average), and a tenth of the old law’s planets are made whole for a station’s pole. Sectors are made in the worker pool (`gen/job.js`).
+- A sector costs about a tenth more to make. Some planets are laid more than once (2.6 times a system on average), and a tenth of the old law’s planets are measured whole for a station’s pole. As first written it was 40% more, and CI’s budget for ten middle-layer sectors (600 ms of CPU) read 706. Four cuts bring it back without changing a number the generator gives:
+  - a kind a planet is only tried as is measured from its ring’s and moons’ draws, not made (`systems.js`’s `drawsFor`, `reachOf`);
+  - its moons are made once, from the same draws, for the kind it ends up;
+  - a laying out that will be thrown away stops once it is past `LAW.reach`;
+  - `seed.js`’s `rngOf` draws in 32-bit halves, as `hash64` does, held draw for draw to the BigInt loop by a test.
+
+  Over ten middle-layer sectors, best of ten, CPU: main 206 to 217 ms, this 223 to 247. A whole-output hash of 195 sectors, 190,497 planets, is the same before and after the cuts. Sectors are made in the worker pool (`gen/job.js`).
 - Companions have more room inside the first planet, so nearly all those drawn fit: 29 systems in a hundred have one, from 21, and 7.6 have two, from 4.1.
 
 ## Revisit when

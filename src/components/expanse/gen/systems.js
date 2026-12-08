@@ -35,7 +35,6 @@
 
 import { SEEDED_EXPANSE } from "../../../lib/space/worldTables.js";
 import { inStep } from "./moonLanes";
-import { extentOf } from "./extent";
 import { designation, nameOf } from "./names";
 import { revsFor } from "./orbits";
 import {
@@ -48,7 +47,7 @@ import {
   rngOf,
   weighted,
 } from "./seed";
-import { kindsAt, radiusAt, zoneOf } from "./starlight";
+import { kindsIn, radiusAt, zoneOf } from "./starlight";
 import { STATION_SIZE } from "./stations";
 import {
   FACTION_KINDS,
@@ -138,24 +137,24 @@ export function planetsOf(sysId, sysSeed, at, star, culture) {
     lastR = wasRadius;
   }
   // Then the body each one is: of the kind that forms where it goes round (starlight.js), made once a kind
-  // however often the system is laid out
-  const bodies = new Map();
+  // however often the system is laid out. A kind tried needs only how far it reaches, which its ring's and its
+  // moons' draws give (drawsFor, made once a planet whatever kind it is tried as); the moons themselves are made
+  // once, for the kind it ends up
+  const bodies = drawn.map(() => new Map());
+  const draws = drawn.map((d) => drawsFor(d.seed));
   const bodyOf = (j, kind) => {
-    const key = `${j}:${kind.type}`;
-    let b = bodies.get(key);
+    let b = bodies[j].get(kind.type);
     if (!b) {
       const { id, seed, v, name, c, m, ringDraw } = drawn[j];
       const radius = keep ? drawn[j].wasRadius : radiusAt(kind, star, v);
       const body = { id, name, type: kind.type, radius, moons: int(() => m, ...kind.moons), rings: ringDraw < kind.rings, seed };
-      const moonList = moonsOf(body);
-      const ringBand = ringBandOf(body);
-      b = { ...body, color: pick(() => c, kind.colors), moonList, ringBand, out: extentOf({ radius, moonList, ringBand }) };
-      bodies.set(key, b);
+      b = { ...body, color: pick(() => c, kind.colors), ...reachOf(body, draws[j]) };
+      bodies[j].set(kind.type, b);
     }
     return b;
   };
   let laid;
-  if (keep) laid = drawn.map((d, j) => ({ ...bodyOf(j, d.was), orbit: d.slot }));
+  if (keep) laid = drawn.map((d, j) => placed(bodyOf(j, d.was), d.slot));
   else {
     // and where it goes round, by the law (LAW): a system that would reach past LAW.reach is laid again with the
     // largest step that keeps it inside, found by halving, so every planet's kind is the one where it ends up;
@@ -167,30 +166,32 @@ export function planetsOf(sysId, sysSeed, at, star, culture) {
     const n = drawn.length;
     const last = Math.min(LAW.most * star.size, LAW.edge);
     const step = n > 1 ? clamp(Math.pow(last / first, 1 / (n - 1)), LAW.least, spread) : spread;
-    const lay = (k) => layOut(drawn, star, first, k, bodyOf);
+    // (a laying out that is kept only if it stays inside LAW.reach stops as soon as it has passed it: `lay`
+    // gives null then. The tightest, kept whatever its reach, is laid whole)
+    const lay = (k, cap = LAW.reach) => layOut(drawn, star, first, k, bodyOf, cap);
     laid = lay(step);
-    if (endOf(laid) > LAW.reach) {
+    if (!laid) {
       let lo = LAW.tight;
       let hi = step;
-      let best = lay(lo);
+      let best = lay(lo, Infinity);
       if (endOf(best) <= LAW.reach) {
         for (let i = 0; i < LAW.halvings; i++) {
           const mid = (lo + hi) / 2;
           const tried = lay(mid);
-          if (endOf(tried) <= LAW.reach) [lo, best] = [mid, tried];
+          if (tried) [lo, best] = [mid, tried];
           else hi = mid;
         }
       }
       laid = best;
       const end = endOf(laid);
       if (end > WIDE_MAX) {
-        const near = endOf(laid.map((p, j) => ({ ...p, orbit: drawn[j].slot })));
+        const near = endOf(laid.map((p, j) => placed(p.body, drawn[j].slot)));
         const k = Math.max(0, (WIDE_MAX - near) / (end - near));
-        laid = laid.map((p, j) => ({ ...p, orbit: drawn[j].slot + (p.orbit - drawn[j].slot) * k }));
+        laid = laid.map((p, j) => placed(p.body, drawn[j].slot + (p.orbit - drawn[j].slot) * k));
       }
     }
   }
-  return laid.map((p, j) => {
+  return laid.map(({ body: p, orbit }, j) => {
     const d = drawn[j];
     const planet = {
       id: d.id,
@@ -198,82 +199,158 @@ export function planetsOf(sysId, sysSeed, at, star, culture) {
       type: p.type,
       radius: p.radius,
       color: p.color,
-      at: [at[0] + Math.cos(d.a) * p.orbit, at[1] + d.y, at[2] + Math.sin(d.a) * p.orbit],
-      orbit: p.orbit,
+      at: [at[0] + Math.cos(d.a) * orbit, at[1] + d.y, at[2] + Math.sin(d.a) * orbit],
+      orbit,
       moons: p.moons,
       rings: p.rings,
       seed: d.seed,
-      ...(keep ? {} : slotOf({ id: d.id, type: d.was.type, radius: d.wasRadius, moons: int(() => d.m, ...d.was.moons), rings: d.ringDraw < d.was.rings, seed: d.seed }, d.slot)),
+      ...(keep ? {} : slotOf({ id: d.id, type: d.was.type, radius: d.wasRadius, moons: int(() => d.m, ...d.was.moons), rings: d.ringDraw < d.was.rings, seed: d.seed }, d.slot, draws[j])),
     };
-    MADE.set(planet, { moonList: p.moonList, ringBand: p.ringBand });
+    MADE.set(planet, { moonList: moonsOf(p, draws[j]), ringBand: p.ringBand });
     return planet;
   });
 }
 
-// (how far out a laid system reaches: its furthest planet's orbit and whole extent)
+// (a body where it goes round, and how far out a laid system reaches: its furthest planet's orbit and whole extent)
+const placed = (body, orbit) => ({ body, orbit, out: body.out });
 const endOf = (laid) => laid.reduce((e, p) => Math.max(e, p.orbit + p.out), 0);
 
 // (one laying out of a system's planets by a step: the first at `first`, each next `step` times the one inside it,
 // one share of `jitter` either way by its gap draw, and never closer than its whole reach and its neighbour's and
 // its gap clear of it, the first LAW.clear off its star. A planet's kind is the one that forms where it stands, and
-// once more if its own moons push it out of that zone)
-function layOut(drawn, star, first, step, bodyOf) {
+// once more if its own moons push it out of that zone. Null, and laid no further, once it reaches past `cap`)
+function layOut(drawn, star, first, step, bodyOf, cap) {
   const laid = [];
+  let end = 0;
   for (let j = 0; j < drawn.length; j++) {
     const { u, gap } = drawn[j];
     const inner = laid[j - 1];
     const nominal = inner ? inner.orbit * step * (1 + LAW.jitter * ((2 * (gap - 40)) / 360 - 1)) : first;
     let here = inner ? Math.max(nominal, inner.orbit + inner.out + gap) : nominal;
+    let zone = zoneOf(star, here);
     let body;
     for (let pass = 0; pass < 2; pass++) {
-      body = bodyOf(j, weighted(() => u, kindsAt(star, here)));
+      body = bodyOf(j, weightedAt(u, kindsIn(star, zone)));
       const next = Math.max(here, inner ? inner.orbit + inner.out + body.out + gap : star.size + body.out + LAW.clear);
-      const moved = zoneOf(star, next) !== zoneOf(star, here);
+      const was = zone;
+      zone = zoneOf(star, next);
       here = next;
-      if (!moved) break;
+      if (zone === was) break;
     }
-    laid.push({ ...body, orbit: here });
+    const p = placed(body, here);
+    end = Math.max(end, p.orbit + p.out);
+    if (end > cap) return null;
+    laid.push(p);
   }
   return laid;
+}
+
+// (weighted(() => u, list), its sum of weights taken once a list: the kinds' lists are made once a zone)
+const SUMS = new WeakMap();
+function weightedAt(u, list) {
+  let sum = SUMS.get(list);
+  if (sum === undefined) SUMS.set(list, (sum = list.reduce((s, x) => s + x.weight, 0)));
+  let r = u * sum;
+  for (const x of list) if ((r -= x.weight) <= 0) return x;
+  return list[list.length - 1];
 }
 
 // (what the old law's planet left for the claim and the pole: its slot; how far its body reached past it, as
 // reachBy measures, from its last moon's three draws rather than all its moons made; and, where that body could
 // come within a station's three sizes of the pole, its whole extent)
-function slotOf(old, slot) {
+function slotOf(old, slot, draws) {
   const r = old.radius;
   const bound = GIANTS.has(old.type) ? OUTER.to * r + Math.max(3, 0.14 * r) : 4.65 * r;
   return {
     slot,
-    slotReach: lastReach(old),
-    ...(slot < bound + 3 * STATION_SIZE[1] ? { slotExtent: extentOf({ radius: r, moonList: moonsOf(old), ringBand: ringBandOf(old) }) } : {}),
+    slotReach: lastReach(old, draws),
+    ...(slot < bound + 3 * STATION_SIZE[1] ? { slotExtent: reachOf(old, draws).out } : {}),
   };
 }
 
+// (a planet's draws for its ring, its outer moons' count and each moon's five (its orbit, kind, size, phase and
+// tilt) and seed: the draws ringBandOf, moonsOf and lastReach make, made once however many kinds the planet is
+// tried as and however often its moons are asked for)
+function drawsFor(seed) {
+  const moons = [];
+  let ring, more;
+  return {
+    ring() {
+      if (!ring) {
+        const rng = rngOf(hash64(seed, "rings"));
+        ring = [rng(), rng()];
+      }
+      return ring;
+    },
+    more() {
+      if (more === undefined) more = int(rngOf(hash64(seed, "outer moons")), 0, OUTER.most);
+      return more;
+    },
+    moon(k) {
+      if (!moons[k]) {
+        const at = moonSeed(seed, k);
+        const rng = rngOf(at);
+        moons[k] = [rng(), rng(), rng(), rng(), rng(), at];
+      }
+      return moons[k];
+    },
+  };
+}
+
+// (a body's ring band, as ringBandOf gives it, and its whole extent, as extentOf measures moonsOf's moons,
+// from its draws and making none of its moons: moonsOf's sums in its order, so the numbers are the same to
+// the bit; inStep moves a moon's phase and pace, never its orbit or size)
+function ringFrom(body, draws) {
+  if (!body.rings) return null;
+  const [a, b] = draws.ring();
+  const r = body.radius;
+  const inner = range(() => a, 1.3, 1.6) * r;
+  return { inner, outer: inner + range(() => b, 0.2 * r, 2.4 * r - inner) };
+}
+
+function reachOf(body, draws) {
+  const r = body.radius;
+  const ringBand = ringFrom(body, draws);
+  let out = Math.max(r, ringBand?.outer ?? 0);
+  const lo = Math.max(1.8 * r, ringBand ? ringBand.outer : 0);
+  const slot = (4.4 * r - lo) / (body.moons || 1);
+  for (let k = 0; k < body.moons; k++) {
+    const [o, , s] = draws.moon(k);
+    out = Math.max(out, lo + (k + range(() => o, 0.2, 1)) * slot + Math.max(3, range(() => s, 0.08, 0.25) * r));
+  }
+  if (GIANTS.has(body.type) && !held(body)) {
+    const more = draws.more();
+    const span = (OUTER.to - OUTER.from) * r;
+    for (let j = 0; j < more; j++) {
+      const [o, , s] = draws.moon(body.moons + j);
+      out = Math.max(out, OUTER.from * r + (j + range(() => o, 0.25, 0.85)) * (span / more) + Math.max(3, range(() => s, 0.05, 0.14) * r));
+    }
+  }
+  return { ringBand, out };
+}
+
 // (moonsOf's last moon, its orbit and radius alone: the outer moons' last where a giant draws any, else the rest's)
-export function lastReach(planet) {
+export function lastReach(planet, draws = drawsFor(planet.seed)) {
   const r = planet.radius;
-  const ring = ringBandOf(planet);
+  const ring = ringFrom(planet, draws);
   const out = Math.max(r, ring ? ring.outer : 0);
   if (GIANTS.has(planet.type) && !held(planet)) {
-    const more = int(rngOf(hash64(planet.seed, "outer moons")), 0, OUTER.most);
+    const more = draws.more();
     if (more) {
       const j = more - 1;
-      const rng = rngOf(moonSeed(planet.seed, planet.moons + j));
+      const [o, , s] = draws.moon(planet.moons + j);
       const span = (OUTER.to - OUTER.from) * r;
-      const orbit = OUTER.from * r + (j + range(rng, 0.25, 0.85)) * (span / more);
-      rng();
-      return Math.max(out, orbit + Math.max(3, range(rng, 0.05, 0.14) * r));
+      const orbit = OUTER.from * r + (j + range(() => o, 0.25, 0.85)) * (span / more);
+      return Math.max(out, orbit + Math.max(3, range(() => s, 0.05, 0.14) * r));
     }
   }
   if (!planet.moons) return out;
   const k = planet.moons - 1;
   const lo = Math.max(1.8 * r, ring ? ring.outer : 0);
   const slot = (4.4 * r - lo) / (planet.moons || 1);
-  const rng = rngOf(moonSeed(planet.seed, k));
-  const orbit = lo + (k + range(rng, 0.2, 1)) * slot;
-  rng();
-  return Math.max(out, orbit + Math.max(3, range(rng, 0.08, 0.25) * r));
+  const [o, , s] = draws.moon(k);
+  const orbit = lo + (k + range(() => o, 0.2, 1)) * slot;
+  return Math.max(out, orbit + Math.max(3, range(() => s, 0.08, 0.25) * r));
 }
 
 // (a system's first draws: its culture, then its star; systemAt goes on from here)
@@ -325,52 +402,50 @@ export function ringBandOf(planet) {
 
 // the moons share the span between the rings (or 1.8 r) and 4.4 r, one slot
 // each, so their orbits can only rise
-export function moonsOf(planet) {
+// (`draws`, drawsFor's, where the generator has them already: the same draws, so the same moons)
+export function moonsOf(planet, draws = drawsFor(planet.seed)) {
   const r = planet.radius;
-  const ring = ringBandOf(planet);
+  const ring = ringFrom(planet, draws);
   const lo = Math.max(1.8 * r, ring ? ring.outer : 0);
   const slot = (4.4 * r - lo) / (planet.moons || 1);
   const moons = [];
   for (let k = 0; k < planet.moons; k++) {
-    const seed = moonSeed(planet.seed, k);
-    const rng = rngOf(seed);
-    const orbit = lo + (k + range(rng, 0.2, 1)) * slot;
+    const [o, t, s, ph, ti, seed] = draws.moon(k);
+    const orbit = lo + (k + range(() => o, 0.2, 1)) * slot;
     moons.push({
       id: `${planet.id}:${k}`,
       k,
       name: `${planet.name} ${NUMERALS[k]}`,
-      type: rng() < (ICY[planet.type] ?? 0.15) ? "icy" : "rocky",
+      type: t < (ICY[planet.type] ?? 0.15) ? "icy" : "rocky",
       seed,
-      radius: Math.max(3, range(rng, 0.08, 0.25) * r),
+      radius: Math.max(3, range(() => s, 0.08, 0.25) * r),
       orbit,
-      phase: rng() * Math.PI * 2,
+      phase: ph * Math.PI * 2,
       revs: revsFor(orbit),
-      tilt: range(rng, -0.35, 0.35),
+      tilt: range(() => ti, -0.35, 0.35),
       ...(held(planet) ? {} : minedOf(seed)),
     });
   }
   // (a giant's outer moons, from a stream of their own, so the moons before them are as they were:
   // 0 to 3 more, each a slot of the span past 4.4 r out to 6.4 r)
   if (GIANTS.has(planet.type) && !held(planet)) {
-    const orng = rngOf(hash64(planet.seed, "outer moons"));
-    const more = int(orng, 0, OUTER.most);
+    const more = draws.more();
     const span = (OUTER.to - OUTER.from) * r;
     for (let j = 0; j < more; j++) {
       const k = planet.moons + j;
-      const seed = moonSeed(planet.seed, k);
-      const rng = rngOf(seed);
-      const orbit = OUTER.from * r + (j + range(rng, 0.25, 0.85)) * (span / more);
+      const [o, t, s, ph, ti, seed] = draws.moon(k);
+      const orbit = OUTER.from * r + (j + range(() => o, 0.25, 0.85)) * (span / more);
       moons.push({
         id: `${planet.id}:${k}`,
         k,
         name: `${planet.name} ${NUMERALS[k] ?? k + 1}`,
-        type: rng() < (ICY[planet.type] ?? 0.15) ? "icy" : "rocky",
+        type: t < (ICY[planet.type] ?? 0.15) ? "icy" : "rocky",
         seed,
-        radius: Math.max(3, range(rng, 0.05, 0.14) * r),
+        radius: Math.max(3, range(() => s, 0.05, 0.14) * r),
         orbit,
-        phase: rng() * Math.PI * 2,
+        phase: ph * Math.PI * 2,
         revs: revsFor(orbit),
-        tilt: range(rng, -0.5, 0.5),
+        tilt: range(() => ti, -0.5, 0.5),
         ...minedOf(seed),
       });
     }

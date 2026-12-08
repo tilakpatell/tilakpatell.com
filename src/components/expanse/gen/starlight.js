@@ -12,7 +12,7 @@
 // GIANT: a giant planet's radius is at most `most` of its star's size, and its least at most `least` of it
 // zoneOf(star, orbit) → that row of ZONES
 // kindsAt(star, orbit) → PLANET_TYPES as they form there: each row with the zone's weight, a dead star's
-//   oceans and forests at none
+//   oceans and forests at none; kindsIn(star, zone), the same for a row of ZONES
 // radiusAt(kind, star, v) → a planet's radius for its size draw v in [0, 1): its kind's range, a giant's
 //   kept smaller than its star
 
@@ -46,22 +46,23 @@ const GIANTS = new Set(["gas", "ringed"]);
 
 export const zoneOf = (star, orbit) => {
   const x = orbit / (star.size * (WARM[star.class] ?? WARM.G));
-  return ZONES.find((z) => x < z.upTo);
+  for (const z of ZONES) if (x < z.upTo) return z;
+  return undefined;
 };
 
 // (one list a zone and a kind of star, made once: weighted reads it every planet)
-const KINDS = new Map();
-export function kindsAt(star, orbit) {
-  const { zone, weights } = zoneOf(star, orbit);
+const KINDS = { live: new Map(), dead: new Map() };
+export function kindsIn(star, zone) {
   const dead = DEAD.has(star.class);
-  const key = `${zone}:${dead}`;
-  let list = KINDS.get(key);
+  const lists = dead ? KINDS.dead : KINDS.live;
+  let list = lists.get(zone);
   if (!list) {
-    list = PLANET_TYPES.map((k) => ({ ...k, weight: dead && (k.type === "ocean" || k.type === "forest") ? 0 : (weights[k.type] ?? 0) }));
-    KINDS.set(key, list);
+    list = PLANET_TYPES.map((k) => ({ ...k, weight: dead && (k.type === "ocean" || k.type === "forest") ? 0 : (zone.weights[k.type] ?? 0) }));
+    lists.set(zone, list);
   }
   return list;
 }
+export const kindsAt = (star, orbit) => kindsIn(star, zoneOf(star, orbit));
 
 export function radiusAt(kind, star, v) {
   const lo = Math.min(kind.radius[0], GIANT.least * star.size);
