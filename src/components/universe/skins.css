@@ -102,37 +102,22 @@
 .fm[data-dress='arcade'] { --pause-display: var(--font-mono); }
 .fm[data-dress='arcade'] :is(.hud-pause-tab, .fm-title) { font-family: var(--skin-title); font-size: 0.72rem; letter-spacing: 0; }
 
-/* ── the shift (HudShift.jsx): as the skin changes, the HUD glitches, code
-   rains over it, and the new skin is there as it clears. A cut, not a
-   slide: each step of the glitch holds (steps), slices of the parts
-   showing (clip-path), their colours split (filter). Nothing moves its box,
-   so nothing under a finger shifts. ── */
-@keyframes hud-glitch {
-  0% { clip-path: inset(0 0 0 0); filter: none; }
-  12% { clip-path: inset(8% 0 58% 0); filter: drop-shadow(3px 0 0 rgb(0 255 140 / 0.85)) drop-shadow(-3px 0 0 rgb(255 40 110 / 0.7)); }
-  24% { clip-path: inset(52% 0 14% 0); filter: drop-shadow(-4px 0 0 rgb(0 255 140 / 0.85)) hue-rotate(70deg); }
-  36% { clip-path: inset(28% 0 34% 0); filter: opacity(0.55); }
-  48% { clip-path: inset(0 0 0 0); filter: drop-shadow(2px 0 0 rgb(0 255 140 / 0.9)) brightness(1.6) opacity(0.35); }
-  60% { clip-path: inset(66% 0 4% 0); filter: drop-shadow(-2px 0 0 rgb(255 40 110 / 0.7)); }
-  74% { clip-path: inset(14% 0 46% 0); filter: hue-rotate(-50deg); }
-  88% { clip-path: inset(0 0 0 0); filter: drop-shadow(1px 0 0 rgb(0 255 140 / 0.6)); }
-  100% { clip-path: inset(0 0 0 0); filter: none; }
-}
-/* (the parts: the kit's HUD, the top row, the labels, the cluster and the
-   hold, the comms, the prompts, and the menu if it's up. Its fades are
-   filter: opacity(), never opacity, which multiplies with a part's own: a
-   prompt that is hidden stays hidden through it.) */
-@media (prefers-reduced-motion: no-preference) {
-  :root[data-hud-glitch] :is(.hud, .universe-toprow, .universe-labels, .universe-cluster, .universe-cargo, .universe-comms, .universe-prompt, .universe-hint, .hud-pause-tabs, .hud-pause-panel) { animation: hud-glitch var(--hud-shift-ms, 640ms) steps(1, end) both; }
-}
-/* (reduced motion: the parts dim for a moment while the colours change; no glitch, no rain) */
-@media (prefers-reduced-motion: reduce) {
-  :root[data-hud-glitch] :is(.hud, .universe-toprow, .universe-labels, .universe-cluster, .universe-cargo, .universe-comms, .hud-pause-panel) { filter: opacity(0.6); transition: filter 0.2s ease; }
-}
+/* ── the shift (HudShift.jsx; its timing and parts hudSkin.js's SHIFT and
+   PARTS): as the skin changes, the HUD's parts ease down to a glimmer through
+   a fall of code (data-hud-glitch='out'), take the new skin once faint, and
+   come back up in it ('in'), its colours easing over. A dissolve, not a cut
+   (the owner: “smooth not abrupt”). The parts' fades are the component's
+   own animations (filter: opacity(), never opacity, which multiplies with a
+   part's own: a prompt that is hidden stays hidden through it). Nothing
+   moves its box, so nothing under a finger shifts. With reduced motion
+   there's no shift: the new skin goes straight on. ── */
+/* (the new skin's colours ease in as the parts come back up: a colour, a fill, a line; the same parts as PARTS) */
+:root[data-hud-glitch] :is(.hud, .universe-toprow, .universe-labels, .universe-cluster, .universe-cargo, .universe-comms, .universe-prompt, .universe-hint, .universe-earn, .hud-pause-tabs, .hud-pause-panel, .navmap:not([data-embedded])) :is(*, *::before, *::after) { transition: color 0.5s ease, background-color 0.5s ease, border-color 0.5s ease, fill 0.5s ease, stroke 0.5s ease; }
 
-/* the rain: columns of code over the screen for the shift, the new skin's
-   accent at each head, gone as it ends. Over the 3D and the HUD, under the
-   guide and anything the page puts over them; never in the way of a click. */
+/* the rain: columns of code falling soft over the screen for the shift, in
+   as the HUD goes down and out as it comes back, the new skin's accent at
+   each head. Over the 3D and the HUD, under the guide and anything the page
+   puts over them; never in the way of a click. */
 .hud-rain {
   position: fixed;
   z-index: calc(var(--z-float) + 1);
@@ -143,22 +128,25 @@
   justify-content: space-between;
   padding-inline: 1vw;
   font: 600 15px/1.05 var(--font-mono);
-  color: rgb(70 255 140 / 0.82);
-  text-shadow: 0 0 8px rgb(70 255 140 / 0.65);
+  color: rgb(70 255 140 / 0.5);
+  text-shadow: 0 0 8px rgb(70 255 140 / 0.45);
   mix-blend-mode: screen;
-  animation: hud-rain-out var(--hud-shift-ms, 640ms) ease-in both;
+  mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
+  animation: hud-rain-in var(--hud-out-ms, 560ms) ease-out both;
 }
+:root[data-hud-glitch='in'] .hud-rain { animation: hud-rain-out var(--hud-in-ms, 760ms) ease-in both; }
 .hud-rain > span {
   display: block;
   width: 1ch;
   white-space: pre;
   word-break: break-all;
   translate: 0 -110%;
-  animation: hud-rain-fall calc(var(--hud-shift-ms, 640ms) * var(--fall, 1)) linear var(--delay, 0ms) both;
+  animation: hud-rain-fall calc((var(--hud-out-ms, 560ms) + var(--hud-in-ms, 760ms)) * var(--fall, 1)) cubic-bezier(0.3, 0, 0.7, 1) var(--delay, 0ms) both;
 }
-.hud-rain > span::after { content: attr(data-head); display: block; color: var(--skin-accent, #e9fff0); text-shadow: 0 0 10px var(--skin-accent, #fff); }
+.hud-rain > span::after { content: attr(data-head); display: block; color: var(--skin-accent, #e9fff0); text-shadow: 0 0 10px var(--skin-accent, #fff); transition: color 0.5s ease, text-shadow 0.5s ease; }
 @keyframes hud-rain-fall { to { translate: 0 110vh; } }
-@keyframes hud-rain-out { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes hud-rain-in { from { opacity: 0; } }
+@keyframes hud-rain-out { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
   .hud-rain { display: none; }
 }

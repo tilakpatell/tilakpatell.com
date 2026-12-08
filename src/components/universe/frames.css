@@ -454,34 +454,7 @@
   --pause-slot-radius: min(var(--fr-r), 6px);
 }
 
-/* ── the loading page, “Charting the universe” (LoadingVeil, with the ship
-   you'll fly): a chart's rings round the card in the skin's line, the card
-   in its frame, its title in the skin's letters, the bar and the stage
-   it's at in its accent ── */
-:root[data-hud-skin] .loading-veil.universe-loading {
-  --accent: var(--skin-accent);
-  --hud-accent: var(--skin-accent);
-  --fr-ring: color-mix(in srgb, var(--skin-line) 55%, transparent);
-  background:
-    radial-gradient(circle at var(--veil-at, center), transparent 259px, var(--fr-ring) 260px, transparent 261px 379px, color-mix(in srgb, var(--fr-ring) 60%, transparent) 380px, transparent 381px 539px, color-mix(in srgb, var(--fr-ring) 30%, transparent) 540px, transparent 541px),
-    radial-gradient(ellipse at var(--veil-at, center), color-mix(in srgb, var(--skin-bg, var(--glass-solid)) 78%, transparent), color-mix(in srgb, var(--scrim-ink) 94%, transparent));
-}
-:root[data-hud-skin] .universe-loading .loading-veil-card {
-  padding: 1.4rem 1.8rem 1.25rem;
-  border: 1px solid var(--skin-line);
-  border-radius: var(--fr-r);
-  background: var(--fr-img), var(--skin-glass);
-  border-image: var(--fr-bimg);
-  box-shadow: var(--fr-shadow);
-  clip-path: var(--fr-clip);
-  mask: var(--fr-mask);
-}
-:root[data-hud-skin] .universe-loading .loading-veil-kicker { color: var(--skin-accent); font-family: var(--skin-face); }
-:root[data-hud-skin] .universe-loading .loading-veil-title { color: var(--skin-ink); font-family: var(--skin-title); font-size: 1.5rem; }
-:root[data-hud-skin] .universe-loading :is(.loading-veil-step, .loading-veil-stages) { font-family: var(--skin-num); }
-:root[data-hud-skin] .universe-loading .loading-veil-bar { height: 4px; border-radius: min(var(--fr-btn-r), 2px); background-color: color-mix(in srgb, var(--skin-line) 60%, transparent); }
-/* (the handheld's bar fills a block at a time) */
-:root[data-hud-skin='arcade'] .universe-loading .loading-veil-bar { height: 8px; mask: repeating-linear-gradient(90deg, #000 0 10px, #0000 10px 12px); }
+/* (the loading page, “Charting the universe”, wears its skin's frame and colours in its own sheet: loadingChart.css) */
 
 /* ── the nav map (NavMap.jsx). The chart keeps space's own dark and its
    places' colours: it's the map. What floats over it is the HUD's: in the
