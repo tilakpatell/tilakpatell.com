@@ -27,7 +27,10 @@
 // length of it.
 //
 // Coming out (`dropAt`): the ship comes in drawn long and snaps to its
-// size, most of the snap early, as a ship drops out of hyperspace.
+// size, most of the snap early, as a ship drops out of hyperspace. Out of
+// a crew's door (`glideAt`: Rick's portal, Blue Sky), it comes out of the
+// far mouth with the way it went in and coasts to rest where it parks:
+// parked dead still as the mouth opened, it had stopped in the goo.
 //
 //   paceOf({ speed, cruise, boost, top }) → 0…1
 //   alignInput({ speed, cruise, boost, aligned }) → { throttle, boost }
@@ -36,6 +39,7 @@
 //   launchAt(t, duration, { pace, first }) → { k, go, speed, stretch, thin, hold, fov, shake }
 //     go and speed in ship lengths (and a second): the scene scales them by its own ship
 //   dropAt(t) → { k, stretch, thin, fov, done }
+//   glideAt(t) → { k, back, fov, done }: back in ship lengths short of its park
 
 import { levelsAt } from './speedFeel';
 
@@ -46,6 +50,9 @@ import { levelsAt } from './speedFeel';
 export const LAUNCH = { most: 0.95, least: 0.4, reach: 260, stretch: 9, thin: 0.55, fov: { first: 20, behind: 6 }, shake: { first: 0.35, behind: 0.1 }, hold: 0.25 };
 // coming out: its seconds, how long and thin it's drawn as it appears, and the lens it closes from
 export const DROP = { time: 0.6, stretch: 6, thin: 0.45, fov: 12 };
+// out of a crew's door: its seconds, how many lengths short of its park it
+// comes out (from behind, still well clear of the camera's 1.1), the lens it closes from
+export const GLIDE = { time: 0.9, back: 2.2, fov: 5 };
 // the length: the distances (the universe map's units) a jump is a breath at
 // and longest at, and the seconds past the tunnel's own at each. Measured
 // over the map's 29 places: 140 to 800,000 apart, half of them over 260,000
@@ -106,4 +113,13 @@ export function dropAt(t) {
   const k = clamp01(num(t) / DROP.time);
   const left = (1 - k) ** 3; // (what's left of the stretch: most of the snap is early)
   return { k, stretch: 1 + (DROP.stretch - 1) * left, thin: 1 - DROP.thin * left, fov: DROP.fov * left, done: k >= 1 };
+}
+
+// out of a crew's door, t s after its mouth starts to open: on at the way
+// it went in, easing to rest (a cubic: its speed at the mouth three times
+// the mean, none at its park)
+export function glideAt(t) {
+  const k = clamp01(num(t) / GLIDE.time);
+  const left = (1 - k) ** 3;
+  return { k, back: GLIDE.back * left, fov: GLIDE.fov * left, done: k >= 1 };
 }

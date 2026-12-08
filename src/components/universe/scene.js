@@ -344,6 +344,9 @@ const DIVE = { impact: 0.55, through: 1.7, back: 2.8, done: 3.4 };
 // curve, its turn at most 1.5 times its mean; easeOut's set off at 3 times it, a whip-pan). The
 // lens's widening at speed (speedFeel's) comes in over its first `lens` ms, not in a frame
 const CRASH_CAM = { out: 1000, back: 1100, lens: 400 };
+// out of a jump, the ship comes out as the overlay says its tunnel or its far mouth opens
+// (jumps/styles.js's onExit), or this many seconds after it should have if it never does (jumpRun.js)
+const OUT_LATE = 0.75;
 const gently = (k) => k * k * (3 - 2 * k);
 const INTERDICT = 40; // seconds, at most, that a pack holds the pulse drive down
 const INTERDICT_IN = 2; // seconds it takes them to hold it all the way down (eased in: a pull, not a wall)
@@ -4642,13 +4645,16 @@ export async function create(canvas, ctx) {
     emit({ type: 'event', id: 'gunThrough', sub: out.sector });
   };
 
-  // what the page is told of a hyperspace jump: where to, and how long its
-  // tunnel holds for how far it goes (lib/flight/jump.js's lengthOf)
+  // what the page is told of a hyperspace jump: how long its tunnel holds
+  // for how far it goes (lib/flight/jump.js's lengthOf)
   const jumpSaid = (j) => {
     const s = state.ship;
     const far = Math.hypot(j.park.x - s.x, (j.park.y ?? 0) - s.y, j.park.z - s.z);
-    return { type: 'jump', id: j.id, kind: state.kind, to: destinationById(j.id, places.look)?.name ?? j.name ?? skyName(j.id) ?? null, seconds: lengthOf(far) };
+    return { type: 'jump', id: j.id, kind: state.kind, seconds: lengthOf(far) };
   };
+
+  // the overlay's way out begun: the ship out of it now (jumpRun.js's drop), not on a guess at its clock
+  const comeOut = () => state.jump === null && jumpRun.dropNow();
 
   const finishJump = (j) => {
     if (disposed || state.jump !== j) return;
@@ -4668,7 +4674,8 @@ export async function create(canvas, ctx) {
     state.interdicted = false;
     state.safeUntil = state.clock + SAFE;
     if (!j.flight) crashFx.arrive({ point: new THREE.Vector3(park.x, park.y, park.z), kind: state.kind, heading: park.heading, size: jumpSize(state.tiers.hyperdrive ?? 1) });
-    if (j.clears) jumpRun.dropIn(j.clears - wall()); // (out drawn long as the tunnel opens, snapping to size: jumpRun.js)
+    // (out drawn long as the tunnel opens, snapping to size; out of a crew's door, coasting onto its park: jumpRun.js)
+    if (j.clears) jumpRun.dropIn(j.clears - wall(), { glide: Boolean(j.flight), first: state.cabK >= 0.5 });
     else jumpRun.clear();
     emit(events.afterJump(j, park)); // (the jump's, or a waylay's: the pirates in after the clears, and the trip cut short)
     ctx.invalidate();
@@ -4718,8 +4725,8 @@ export async function create(canvas, ctx) {
       const said = jumpSaid(j);
       j.phase = 'spool';
       j.at = wall() + HYPER.flash;
-      j.clears = wall() + clearAfter(said.seconds, JOIN); // (when the page's tunnel opens on the far end: the ship drops out then)
-      emit({ ...said, from: JOIN, onPeak: () => finishJump(j) });
+      j.clears = wall() + clearAfter(said.seconds, JOIN) + OUT_LATE; // (when the page's tunnel opens on the far end: the ship drops out then, as it says)
+      emit({ ...said, from: JOIN, onPeak: () => finishJump(j), onExit: comeOut });
     }
     const j = state.jump;
     if (j?.flight) {
@@ -4728,8 +4735,12 @@ export async function create(canvas, ctx) {
       if (from !== null && j.at === Infinity) {
         // Fly into the opening as the overlay takes over. Change the scene
         // only when its flash covers the destination.
+        // (the ship comes out of the far mouth as the overlay says it opens,
+        // or a moment after it should have, if it never does)
+        const said = jumpSaid(j);
         j.at = wall() + CREW_JUMP.wait;
-        emit({ ...jumpSaid(j), from, onPeak: () => finishJump(j) });
+        if (!reduced) j.clears = wall() + clearAfter(said.seconds, from) + OUT_LATE;
+        emit({ ...said, from, onPeak: () => finishJump(j), onExit: comeOut });
       }
     }
     if (j?.phase === 'spool' && wall() >= j.at) finishJump(j);

@@ -121,7 +121,7 @@ import { wildsSeen } from './skyBeacons';
 import { allWilds, wildsNear } from './wilds';
 import { createSpeedFeel, feltBy } from '../../lib/flight/speedFeel';
 import { createSpeedFx, rushFrom } from '../../lib/three/speedFx';
-import { HOLD_AT, JOIN, T as JUMP_T, clearAfter, jumpHeld, pastOwn } from '../hyperspace3d/timeline';
+import { HOLD_AT, JOIN, T as JUMP_T, clearAfter, jumpHeld } from '../hyperspace3d/timeline';
 import { DIVE, LAUNCH_KEY, diveAt, planDive } from './travel';
 import { INTERDICTION, createInterdiction, cutAt, dropPoint, holdLifts, inWell, interdictorPlace } from './interdiction';
 import { createInterdictor } from './interdictor';
@@ -1706,7 +1706,7 @@ export async function create(canvas, ctx) {
         const from = CREW_JUMP.from(j.age);
         if (from !== null && !j.coverBy) {
           j.coverBy = performance.now() + CREW_JUMP.wait * 1000;
-          emit({ type: 'jumpCover', kind: state.kind, from, onPeak: () => { j.covered = true; }, to: j.to.name, seconds: pastOwn(j.dur) });
+          emit({ type: 'jumpCover', kind: state.kind, from, onPeak: () => { j.covered = true; } });
         }
         // Loading the next system hides the whole current world. Wait for
         // the rendered flash even when the overlay's first frame is late.
@@ -1719,7 +1719,7 @@ export async function create(canvas, ctx) {
         if (jumpRun.done && !j.coverBy) {
           j.coverBy = performance.now() + COVER_WAIT;
           j.clears = performance.now() / 1000 + clearAfter(0, JOIN);
-          emit({ type: 'jumpCover', kind: state.kind, from: JOIN, onPeak: () => { j.covered = true; }, to: j.to.name, seconds: pastOwn(j.dur) });
+          emit({ type: 'jumpCover', kind: state.kind, from: JOIN, onPeak: () => { j.covered = true; } });
         }
         if (!j.covered && !(j.coverBy && performance.now() >= j.coverBy)) return;
       } else {
