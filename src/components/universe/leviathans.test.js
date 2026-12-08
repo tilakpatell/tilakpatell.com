@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearGLTFCache } from '../../lib/three/gltfCache';
-import { TEMPER } from './events/temper';
+import { GIVE, TEMPER } from './events/temper';
 import { ARRIVE, arrived, createLeviathans, pastShip, purrgilBody } from './leviathans';
 import { clearProps } from './meshyProps';
 
@@ -173,6 +173,27 @@ describe('a pod of purrgil, shot at', () => {
     for (let k = 0; k < 40; k++) l.update(0.05, (t += 0.05));
     expect(lead.scale.z / lead.scale.x).toBeCloseTo(1, 5); // (arrived: its own shape)
     expect(Math.min(...l.pod().arrived.filter((a) => a > 0))).toBeGreaterThan(0);
+    l.dispose();
+  });
+
+  it('parts round the camera, and the ship just ahead of it, rather than letting it through', () => {
+    const parent = new THREE.Group();
+    const l = createLeviathans(parent, { tier: 'low' });
+    l.pass(ship, { leviathan: 'purrgil' }, seeded(3), []);
+    let t = 0;
+    while (!shown(parent).length && t < 120) l.update(0.05, (t += 0.05));
+    for (let k = 0; k < 40; k++) l.update(0.05, (t += 0.05));
+    const [lead] = shown(parent);
+    const was = lead.position.clone();
+    // (the camera flown right into the lead: a frame of no time, so only the giving way moves it)
+    const camera = new THREE.PerspectiveCamera();
+    camera.position.copy(was);
+    camera.updateMatrixWorld();
+    l.update(0, t, camera);
+    expect(lead.position.distanceTo(was)).toBeGreaterThanOrEqual(lead.scale.x * GIVE.reach + GIVE.pad - 1e-6);
+    // and with the camera gone again it's back on its own way
+    l.update(0, t);
+    expect(lead.position.distanceTo(was)).toBeLessThan(1e-6);
     l.dispose();
   });
 });

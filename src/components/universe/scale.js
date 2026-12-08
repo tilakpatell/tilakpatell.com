@@ -55,3 +55,14 @@ export const SPREAD = 6;
 // already are.
 export const STAR_SCALE = 2;
 export const HOLE_SCALE = 6;
+// ROCK_SCALE: the home belt's rocks, against the ship. They were drawn
+// about the ship's own size (the belt's middling rock 0.27, one ship
+// length), and the owner, 2026-12-08: “asteroids … need
+// to make it so they are much larger than the ship”. At 3 the middling rock
+// is three ship lengths and a boulder up to 47. The belt holds the square
+// of it fewer (layout.js's BELT.grow, belt.js), so the share of the sky
+// they cover, and how often a way across the belt meets one (the autopilot's
+// way out of home among them), stay as they were: the ship reads as if it
+// were a third the size. Every rock it grows is bigger than the ship, so the
+// ship glances off it rather than breaking it (rockHits.js's ROCK_HIT.breaks).
+export const ROCK_SCALE = 3;

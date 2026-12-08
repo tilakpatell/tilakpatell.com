@@ -22,7 +22,7 @@
 
 import { MOONS, UNIVERSES, byId } from './universes';
 import { memberAt } from './neighbourhoods';
-import { HOME_SPREAD, SPREAD } from './scale';
+import { HOME_SPREAD, ROCK_SCALE, SPREAD } from './scale';
 import { parseSectorKey, sectorAt, sectorCentre, sectorKey } from '../../lib/space/address';
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5)); // ≈ 137.5°
@@ -92,8 +92,10 @@ export function sectorOut(x, z) {
 // the sun in the middle: something to fly round, not somewhere to go
 export const SUN = { at: [0, 0, 0], r: 75 };
 
-// the asteroid belt, round the outside of the stations
-export const BELT = { inner: 130 * HOME_SPREAD, outer: 185 * HOME_SPREAD, height: 16 * HOME_SPREAD };
+// the asteroid belt, round the outside of the stations; `grow`, how much
+// bigger its rocks are drawn than a band's are (scale.js's ROCK_SCALE: belt.js
+// sows the square of it fewer)
+export const BELT = { inner: 130 * HOME_SPREAD, outer: 185 * HOME_SPREAD, height: 16 * HOME_SPREAD, grow: ROCK_SCALE };
 // the home system: the sun, the stations and the belt (what the overview shows)
 export const HOME_RADIUS = 230 * HOME_SPREAD;
 // the rim: a wide, thin ring of ice rocks right round the outside of the
