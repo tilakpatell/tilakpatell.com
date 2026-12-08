@@ -22,6 +22,8 @@
 // hudSkin({ ship, world }) → { skin, corners, world }
 //   skin: one of SKINS; corners: index.css's look (decisions/2026-12-07-corners-by-character.md)
 // rainColumns(width, rand?) → the shift's rain, [{ key, text, head, delay, fall }] (HudShift.jsx draws it)
+// SHIFT: the shift, { outMs, inMs, lit, faint }; PARTS: what it fades (HudShift.jsx plays it)
+// shiftFor({ busy, settling, same }) → what a new skin asked for does: 'none', 'now', 'shift' or 'wait'
 
 import { POSITIONS, REACH, mapSectorOf } from './layout';
 import { LINK } from './regions';
@@ -125,6 +127,30 @@ const GLYPHS = '0123456789ABCDEFΞΣΛΔΨΩ=+*<>:|';
 
 // the rain's columns, one every 36 px: a string of glyphs falling, a bright
 // glyph at its head, each at its own pace and start
+// The shift is a dissolve, not a cut (the owner: “make the transition to the
+// new region theme smooth, not abrupt”): the HUD's parts (PARTS) ease down
+// to a glimmer (lit to faint, outMs) through a fall of code, the new skin is
+// put on, and they come back up in it (inMs). Each step waits for the one
+// before: the swap for the parts to be faint, the way back for the swap, so
+// a page busy loading a world holds the HUD faint longer, never swaps it
+// lit. With reduced motion there's no shift: the new skin goes straight on.
+export const SHIFT = Object.freeze({ outMs: 560, inMs: 760, lit: 'opacity(1) blur(0px) brightness(1)', faint: 'opacity(0.06) blur(3px) brightness(1.5)' });
+// (the kit's HUD, the top row, the labels, the cluster and the hold, the
+// comms, the prompts, the notes, the menu if it's up, and the nav map on its
+// own; skins.css eases their colours over with the same list)
+export const PARTS = Object.freeze(['.hud', '.universe-toprow', '.universe-labels', '.universe-cluster', '.universe-cargo', '.universe-comms', '.universe-prompt', '.universe-hint', '.universe-earn', '.hud-pause-tabs', '.hud-pause-panel', '.navmap:not([data-embedded])']);
+
+// A new skin asked for: the one shown already ('none'); on at once while the
+// map is coming up ('now'); a shift ('shift'); or, with one under way, it
+// waits ('wait'): the swap ahead takes the newest, or, past it, another
+// shift follows once this one is done. So a ship crossing two regions at
+// speed never cuts a shift short or swaps with the HUD lit.
+export function shiftFor({ busy = false, settling = false, same = false }) {
+  if (busy) return 'wait';
+  if (same) return 'none';
+  return settling ? 'now' : 'shift';
+}
+
 export function rainColumns(width, rand = Math.random) {
   const n = Math.max(8, Math.round(width / 36));
   const glyph = () => GLYPHS[Math.floor(rand() * GLYPHS.length)];
@@ -132,7 +158,7 @@ export function rainColumns(width, rand = Math.random) {
     key: i,
     text: Array.from({ length: 10 + Math.floor(rand() * 16) }, glyph).join('\n'),
     head: glyph(),
-    delay: Math.round(rand() * 180),
-    fall: 0.7 + rand() * 0.45,
+    delay: Math.round(rand() * 320),
+    fall: 0.75 + rand() * 0.4,
   }));
 }
