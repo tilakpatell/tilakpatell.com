@@ -182,3 +182,22 @@ On `/#/cybertron` (the canvas 526 px, before the globe is made): its drawing 2,8
 **Measured and left**: the other routes’ own JavaScript is small beside their GL. Over 12 s, on `/#/home` `FindMeOnline.jsx` 13 ms of its own, on `/#/travel` the mist’s `scrolled` 39 ms (a `getBoundingClientRect` a frame), on `/#/projects` the cartridges’ `labelTexture` 12 ms; the nav’s fit 30 to 90 ms on every page, as before. `/#/albuquerque`, `/#/avengers`, `/#/c-137` and `/#/invincible` have no file of theirs over 60 ms in 12 s, three.js and its GL under them included.
 
 **Tests without per-file isolation, tried again**: the whole suite with `--pool=threads --no-isolate` is 179 s against 296 s isolated, and 36 files fail where 16 did. Running isolated the 249 files that mock, stub, spy or set a global, and the 36, and the rest together (a `projects` split in a scratch config): 242, 249 and 257 s in three shuffled runs, and 4, 6 and 2 files failed, different ones each time. What they show is where state outlives its file: `src/lib/detail.js`’s lazy import of `gpu.js` firing after the file’s environment is gone (five files, among them `road/scatter.test.js`, `galaxy/cabs.test.js`, `groundingNodes.test.js`); `src/lib/three/clipLibrary.js`’s cache handing an earlier file’s clip on; `src/lib/three/shadowGuard.js`’s patch on three left in place; `src/runtime/install.js`’s registry. Not landed: a split that still fails one run in one is no gain.
+
+
+## After: Minecraft’s mesher (2026-12-08)
+
+The biggest part of a chunk’s work (`meshSection`, `src/components/minecraft/rules/mesher.js`) made a grid of three arrays a section, an object for each face’s look, and arrays for each face’s corners, shades, light and the four cells round each corner; it read the light, the shade and a corner’s neighbours through `pad()` each time. Now one grid and the three passes’ buffers are kept from section to section (it runs in the worker, a section at a time, and what it returns is copied out), the corners’ neighbours are steps worked out once a face, each face’s texture layer is looked up once a section, and a liquid’s corners go into a four-number array. The same bytes: `mesher.same.test.js` holds the mesher as it was and compares every section of generated terrain, of chunks of every block at random (every state, any light, a neighbour missing or unlit) and of seas of water and lava at random levels, and fails when any of thirteen small changes is made to the new one.
+
+`tools/bench-mesh.mjs` (the mesher now against `07faed9e`’s, the same bytes checked on 112 sections and 557,756 vertices, seven interleaved rounds, medians; a chunk job from each checkout, 9 × 9 patches):
+
+| what | before | after | |
+| --- | --- | --- | --- |
+| a generated chunk’s 16 sections meshed | 7.01 ms | 2.62 ms | 2.68× |
+| a chunk of every block at random | 58.8 ms | 21.6 ms | 2.73× |
+| a chunk job, made, lit and meshed (`jobs.js`’s `makeCore`) | 21.5 ms | 15.2 ms | 1.42× |
+
+A render distance of 10 (about 300 chunks) on three workers fills in about 1.5 s rather than 2.1; Rust for the whole chunk was costed at 2× (21 → 10.5 ms) and is now 1.45× over this. In the worker, so no frame is faster: the world fills in sooner.
+
+**The suite’s secret scan** (`scripts/assets-upload.test.mjs`, one of the two tests past their time in the first full run above): `git grep -I` reads each file whole before it finds it binary, and 1.5 of the 1.7 GB tracked is models, pictures, sounds and fonts. Those types are left out by name now: 0.23 to 0.45 s → 0.08 s with the files in memory, against 63 s from a cold disk with the machine busy before; it still fails on a key put in a tracked page.
+
+**Measured and left**: the traffic’s models at load, again, in the built site: 380 to 490 ms inside `buildTraffic` on `/#/universe` (50 kinds, 161 ms warm in a page that has built them once, 322 to 355 ms on the first pass, about 200 on the second), spread over the builders, their canvas textures and three’s geometry, no part of it more than a few percent. They are built in `scene.js`’s `prepare`, a breath between ships, before the map’s shaders are made and while the launch is read, so that every kind’s shaders are among them and the fleet has one of each ready (the universe lane’s design). Building only one ship for each shader and the rest after the first frame would take most of it off the launch; it needs a count of three’s programs before and after to show none is made in flight, and is the universe lane’s to decide.
