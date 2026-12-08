@@ -134,7 +134,7 @@ import { createFrame, distText, fillFlight } from '../../runtime/hud/flight/fram
 import { createFlightHud } from '../../runtime/hud/flight/flightHud.js';
 import { createSteady } from '../../runtime/hud/steady';
 import { CREW_JUMP, createJumpDoor } from '../universe/shared/jump';
-import { armsView, arsenalOf, chargeFor, createArmory, createEngines, createGalaxyPowers, createRounds, createShipExhaust, createUniqueArms, difficultyOf, fan, picksFor } from '../universe/shared/flying';
+import { BOLT_COLOURS, armsView, arsenalOf, chargeFor, createArmory, createEngines, createGalaxyPowers, createRounds, createShipExhaust, createShots, createUniqueArms, difficultyOf, fan, picksFor, shotLook } from '../universe/shared/flying';
 import { shotPunch } from './gunRules';
 import { CADENCE, createGuns, pace } from '../../lib/combat/flight/guns';
 import { effectsFor } from './warEffects';
@@ -169,7 +169,7 @@ import { assetUrl } from '../../lib/assetBase';
 
 const BOLTS = 40; // (a flak burst is seven bolts, with room for the next)
 const ROUNDS = 8; // the heavy rounds in flight at once (the universe map's)
-const BOLT_COLOR = { falcon: '#ff4a3d', xwing: '#ff3b30', cruiser: '#9df06b', rv: '#5cc8ff' };
+const BOLT_COLOR = BOLT_COLOURS; // (each crew's guns' colour, the universe map's: other pilots' shots wear it too)
 const SEAT_KEY = 'tp:universe-seat'; // (the universe map's: one seat, wherever you fly)
 const JUMPS_KEY = 'tp:galaxy-jumps'; // (session) the Empire's count of your jumps
 const FOUND_KEY = 'tp-galaxy-found'; // the places found out in the open, per system (places.js)
@@ -362,33 +362,12 @@ export async function create(canvas, ctx) {
   renderer.localClippingEnabled = true;
   const war = reduced ? null : createWarFront(scene, { models, small, reduced, tier, emit: (e) => emit(e), onSolids: () => respace(), allegiance: () => props.allegiance });
 
-  // your guns (their bolts flown by lib/combat/flight/guns.js)
-  const boltGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.6, 6).rotateX(Math.PI / 2);
-  const boltMat = new THREE.MeshBasicMaterial({ color: '#ff4a3d', toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  // your guns (their bolts flown by lib/combat/flight/guns.js), drawn as what
+  // each crew's guns fire (the universe map's shotForms.js), as bright as the
+  // battle's lasers; a flak shell that runs out of flight bursts there
   const guns = createGuns({ count: BOLTS, point: () => new THREE.Vector3() });
-  const myBolts = guns.bolts.map((b) => {
-    const m = new THREE.Mesh(boltGeo, boltMat);
-    m.visible = false;
-    m.rotation.order = 'YXZ';
-    m.userData = b; // (its slot: what the checks read off a bolt)
-    scene.add(m);
-    return m;
-  });
-  // the meshes put where their slots are (turned and sized once, as they're fired)
-  const showBolts = () => {
-    for (let i = 0; i < myBolts.length; i++) {
-      const m = myBolts[i];
-      const b = guns.bolts[i];
-      m.visible = b.on;
-      if (!b.on) continue;
-      m.position.copy(b.at);
-      if (b.fresh) {
-        m.rotation.set(b.pitch, b.heading, 0);
-        m.scale.set(b.scale, b.scale, 1 + (b.scale - 1) * 0.4);
-        b.fresh = false;
-      }
-    }
-  };
+  const shots = createShots(scene, guns, { heat: (c) => c.fromArray(glowAt(c.toArray(), GLOW.laser)), burst: (at) => flashes.at(at, { size: 0.32, color: [3.2, 1.7, 0.55], life: 0.3 }) });
+  const showBolts = () => shots.show();
   // and the ordnance line's heavy rounds (the universe map's, rounds.js: in the crew's colour, homing on the lock)
   const rounds = createRounds(scene, ROUNDS);
 
@@ -627,7 +606,6 @@ export async function create(canvas, ctx) {
     state.model?.paint?.(paint);
     exhaust.paint(paint.glow ?? null);
     speedFx.setTint(exhaust.colour);
-    boltMat.color.fromArray(glowAt(boltMat.color.set(paint.bolt ?? BOLT_COLOR[state.kind] ?? '#ff4a3d').toArray(), GLOW.laser)); // as bright as the battle's lasers
     rounds.setColor(arsenalOf(state.kind).heavy);
   };
   const refit = () => {
@@ -1165,10 +1143,10 @@ export async function create(canvas, ctx) {
     let v = [dir[0] * speed, dir[1] * speed, dir[2] * speed];
     if (w.unique) v = unique.fire(arm.id, shotAt, dir, speed, w, punch);
     else if (w.heavy) {
-      rounds.launch(shotAt, dir, speed, { life: AIM.life * w.life, punch, damage: w.damage, homing: w.homing, targetId: state.lockTarget?.id ?? null });
+      rounds.launch(shotAt, dir, speed, { life: AIM.life * w.life, punch, damage: w.damage, homing: w.homing, targetId: state.lockTarget?.id ?? null, look: shotLook(state.kind, arm.id) });
       state.kick = Math.max(state.kick, 0.4);
     } else {
-      guns.fire(shotAt, fan(dir, w.count, w.cone, jitter), speed, { life: AIM.life * w.life, punch, damage: w.damage, scale: g.bolt * w.scale });
+      guns.fire(shotAt, fan(dir, w.count, w.cone, jitter), speed, { life: AIM.life * w.life, punch, damage: w.damage, scale: g.bolt * w.scale, look: shotLook(state.kind, arm.id, { guns: state.loadout.guns, paint: coat() }) });
       showBolts(); // (keys and touch fire between frames)
     }
     net?.shot(shotAt, v, w.code);
@@ -3221,8 +3199,7 @@ export async function create(canvas, ctx) {
       skyStreaks?.dispose();
       exhaust.dispose();
       engines.dispose();
-      boltGeo.dispose();
-      boltMat.dispose();
+      shots.dispose();
       disposeTree(scene);
       post.dispose();
       env?.dispose();
