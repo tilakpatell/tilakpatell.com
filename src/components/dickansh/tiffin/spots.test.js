@@ -23,12 +23,16 @@ describe('where things are on a station’s worktop', () => {
     }
   });
 
-  it('lays a few bins four across at full size, and many smaller', () => {
-    expect(binGrid(9)).toEqual({ cols: 4, rows: 3, scale: 1 });
-    expect(binGrid(3)).toEqual({ cols: 3, rows: 1, scale: 1 });
+  it('lays a few bins three across, and many smaller, never wider', () => {
+    expect(binGrid(9)).toEqual({ cols: 3, rows: 3, scale: 0.95 });
+    expect(binGrid(3)).toEqual({ cols: 3, rows: 1, scale: 0.95 });
     const many = binGrid(35);
-    expect(many.rows).toBeLessThanOrEqual(5);
-    expect(many.scale).toBeLessThan(1);
+    expect(many.rows).toBeLessThanOrEqual(6);
+    expect(many.scale).toBeLessThan(0.6);
+    for (const n of [3, 9, 20, 35, 48]) {
+      const g = binGrid(n);
+      expect(g.cols * g.scale).toBeLessThanOrEqual(3.2);
+    }
   });
 
   it('keeps the tools apart, row by row', () => {

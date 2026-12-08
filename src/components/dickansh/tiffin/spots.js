@@ -92,12 +92,13 @@ export function toolAt(kind, i) {
   return at(kind, u, l);
 }
 // the bins: a grid in front to the cook's left, its front row's middle at
-// binsAt; binGrid(n) → { cols, rows, scale }: four across, more (and each
-// smaller) past five rows deep
-export const binsAt = () => ({ u: 0.45, l: -0.45 });
+// binsAt; binGrid(n) → { cols, rows, scale }: three across, more (and each
+// smaller) past six rows deep, never wider than the screen's left keeps in
+// sight beside the work
+export const binsAt = () => ({ u: 0.45, l: -0.44 });
 export function binGrid(n) {
-  const cols = Math.max(1, Math.min(n, Math.max(4, Math.ceil(n / 5))));
-  return { cols, rows: Math.ceil(n / cols), scale: Math.min(1, 4 / cols) };
+  const cols = Math.max(1, Math.min(n, Math.max(3, Math.ceil(n / 6))));
+  return { cols, rows: Math.ceil(n / cols), scale: Math.min(0.95, 3.2 / cols) };
 }
 
 // ── the plating table ──

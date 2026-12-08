@@ -121,9 +121,10 @@ export function createWorktop(food, kind) {
   };
   const lid = (r) => {
     const g = new THREE.Group();
-    g.add(new THREE.Mesh(mine(latheOf([[0, 0.03], [r * 0.5, 0.026], [r, 0.004], [r * 1.02, 0], [0, 0]])), steel()));
+    // (its rim a little off the worktop, not on it: two faces at one height fight)
+    g.add(new THREE.Mesh(mine(latheOf([[0, 0.033], [r * 0.5, 0.029], [r, 0.007], [r * 1.02, 0.003], [0, 0.003]])), steel()));
     const knob = new THREE.Mesh(mine(new THREE.SphereGeometry(0.012, 12, 8)), flat(0x2a2018, 0.5));
-    knob.position.y = 0.036;
+    knob.position.y = 0.039;
     g.add(knob);
     return g;
   };
