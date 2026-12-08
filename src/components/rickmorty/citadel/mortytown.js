@@ -111,6 +111,11 @@ export const CAST = [
   { id: 'coprick', name: 'Cop Rick', kind: 'cop', x: 40.6, z: 7.9, face: NORTH - 0.4, lines: ['My partner does the talking. I do the disintegrating.', 'Mortytown. Every shift, Mortytown.'] },
 ];
 
+// Where the cast stand, as posts: in Rick's way and the walkers' (his walker,
+// ./townsfolk.js), though not among the district's colliders, which say what's
+// ground: their spots are stood on, walked up to and talked at
+export const POSTS = CAST.map((c) => circle(c.id, c.x, c.z, 0.3, { low: true, top: 1.8 }));
+
 // Who walks, and where: Evil Rick up and down the middle of the road, and
 // the street's Mortys round the rest of it.
 export const WALKS = [{ id: 'evilrick', name: 'Evil Rick', kind: 'evilrick', loop: 0, lines: ['(He stares through you, and keeps walking.)', '(He doesn’t blink. He doesn’t seem to need to.)'] }];

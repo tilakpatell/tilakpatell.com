@@ -40,18 +40,79 @@
   .hangar-head .yard-ship { display: none; }
 }
 
-/* a tab's own page: a column of sections, each a heading and its rows */
-.hangar-page { display: grid; gap: 1.25rem; max-width: 1100px; margin: 0 auto; padding: 1rem 1rem 2rem; }
-.hangar-page h3 { margin: 0 0 0.5rem; color: var(--muted); font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
-.hangar-note { margin: 0; color: var(--muted); font-size: 0.82rem; }
+/* a tab's own page (the Arms, the Systems, the Powers, the Skills): a
+   column of sections, each a head over a rule and then its cards. The
+   pages lay themselves out by the room their box has (the body is a
+   container, `hangar`: the full-page panel, the flight menu's Ship tab and
+   the ground menu's Crew tab give each a different width), never by the
+   window's. One spacing through them: 2rem between sections, 0.75rem from a
+   head to its cards and between cards, 1rem inside a card. */
+.hangar-body:is([data-tab='arms'], [data-tab='systems'], [data-tab='powers'], [data-tab='skills']) { container: hangar / inline-size; }
+.hangar-page { display: grid; align-content: start; gap: 2rem; max-width: 1200px; margin: 0 auto; padding: 1.25rem 1rem 2rem; }
+.hangar-page h3 { margin: 0 0 0.5rem; color: var(--muted); font-family: var(--font-mono); font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em; line-height: 1.3; text-transform: uppercase; }
+/* (the four pages space by their gaps alone; the Crew keeps its own margins) */
+:is(.hangar-arms, .hangar-systems, .hangar-powers-page, .hangar-skills) :is(h3, h4, p) { margin: 0; }
+.hangar-note { margin: 0; color: var(--muted); font-size: 0.82rem; line-height: 1.5; }
 .hangar-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .hangar-chips button { min-height: 36px; padding: 0 0.8rem; border: 1px solid var(--yard-line); border-radius: var(--r-btn); color: var(--text); font-size: 0.8rem; }
+.hangar-chips button:hover:not(:disabled) { border-color: var(--engine, #e8eefc); }
 .hangar-chips button[aria-pressed='true'] { border-color: var(--engine, #e8eefc); background: color-mix(in srgb, var(--engine, #e8eefc) 18%, transparent); }
 .hangar-chips button:disabled { color: var(--muted); }
 @media (pointer: coarse) {
   .hangar-chips button { min-height: 44px; }
 }
 .hangar .hangar-page button:focus-visible { outline: 2px solid var(--engine, #e8eefc); outline-offset: 1px; }
+
+/* a section's head: its name, marked in the accent, and what it says on the right, over a rule */
+.hangar-sec { display: grid; gap: 0.75rem; min-width: 0; }
+.hangar-sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 1.5rem; min-height: 2rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--yard-line); }
+.hangar-sec-head h3 { display: flex; align-items: center; gap: 0.55rem; color: var(--text); }
+.hangar-sec-head h3::before { content: ''; flex: none; width: 3px; height: 0.95em; background: var(--engine, #e8eefc); }
+.hangar-sec-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; color: var(--muted); font-size: 0.78rem; }
+.hangar-sec-meta b { color: var(--text); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.hangar-sec-meta > .hangar-go { min-height: 34px; margin-left: 0.6rem; padding: 0.3rem 0.85rem; font-size: 0.76rem; }
+/* (a group of cards inside a section, under a smaller head) */
+.hangar-group { display: grid; gap: 0.6rem; min-width: 0; }
+.hangar-group + .hangar-group { margin-top: 0.5rem; }
+.hangar-group-head { color: var(--muted); font: 600 0.68rem/1.3 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; }
+
+/* a card: the pages' one box; --tone is its colour, the crew's accent unless it says otherwise */
+:is(.hangar-gun, .hangar-unique, .hangar-crewgun, .hangar-sign, .hangar-system, .hangar-power, .skill-purse, .skill-branch-tab, .skill-card) { --tone: var(--engine, #e8eefc); min-width: 0; border: 1px solid var(--yard-line); border-radius: var(--r-panel); background: var(--yard-pane); }
+.hangar-tag { color: var(--muted); font: 600 0.66rem/1.3 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; }
+.hangar-glyph { flex: none; }
+/* (a mark in its tinted square) */
+.hangar-emblem { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 1px solid color-mix(in srgb, var(--tone, var(--engine, #e8eefc)) 45%, transparent); border-radius: var(--r-row); background: color-mix(in srgb, var(--tone, var(--engine, #e8eefc)) 12%, transparent); color: var(--tone, var(--engine, #e8eefc)); }
+
+/* a reading (Meter.jsx): its name and value on a line, and a bar of ten under them, lit to --v */
+.hangar-meters { display: grid; align-content: start; gap: 0.7rem; }
+.hangar-meter { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0.35rem 0.75rem; }
+.hangar-meter-label { color: var(--muted); font: 600 0.66rem/1.3 var(--font-mono); letter-spacing: 0.12em; text-transform: uppercase; }
+.hangar-meter-value { color: var(--text); font: 600 0.8rem/1.3 var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.hangar-meter-bar {
+  --seg: repeating-linear-gradient(90deg, #000 0 calc(10% - 2px), transparent 0 10%);
+  grid-column: 1 / -1;
+  position: relative;
+  display: block;
+  height: 6px;
+  background: color-mix(in srgb, var(--text) 13%, transparent);
+  -webkit-mask: var(--seg);
+  mask: var(--seg);
+}
+.hangar-meter-bar::after { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--v, 0) * 100%); background: var(--meter, var(--tone, var(--engine, #e8eefc))); }
+/* pips (Meter.jsx's Pips): a rack's rounds, a burst's shots, a tier, the kills that charge the big one */
+.hangar-pips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.hangar-pips > i { width: 14px; height: 6px; border-radius: 1px; background: color-mix(in srgb, var(--text) 14%, transparent); }
+.hangar-pips > i[data-on] { background: var(--tone, var(--engine, #e8eefc)); box-shadow: 0 0 6px color-mix(in srgb, var(--tone, var(--engine, #e8eefc)) 50%, transparent); }
+.hangar-pips > i[data-next] { background: transparent; box-shadow: inset 0 0 0 1px var(--tone, var(--engine, #e8eefc)); }
+/* the way on from a card (to the Shipyard, the tree, the Crew, a tier bought): lit where it's the one thing to do */
+.hangar-go { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 40px; padding: 0.45rem 0.9rem; border: 1px solid var(--yard-line); border-radius: var(--r-btn); background: color-mix(in srgb, var(--text) 4%, transparent); color: var(--text); font-size: 0.8rem; font-weight: 600; line-height: 1.25; text-align: center; cursor: pointer; }
+.hangar-go:hover:not(:disabled) { border-color: var(--tone, var(--engine, #e8eefc)); background: color-mix(in srgb, var(--tone, var(--engine, #e8eefc)) 14%, transparent); }
+.hangar-go[data-lit] { border-color: var(--tone, var(--engine, #e8eefc)); background: color-mix(in srgb, var(--tone, var(--engine, #e8eefc)) 22%, transparent); }
+.hangar-go:disabled { color: var(--muted); cursor: default; }
+.hangar-go-says { align-self: center; color: var(--muted); font-size: 0.78rem; }
+@media (pointer: coarse) {
+  .hangar-go { min-height: 44px; }
+}
 
 /* the Crew: the Wardrobe's turntable and controls for the cruiser's and
    the RV's (its inked look, its tokens here since the dialog's root isn't),
@@ -92,172 +153,376 @@
   .hangar-chips .hangar-swatch { width: 44px; min-height: 44px; }
 }
 
-/* the Arms: the ship's three lines, a row each */
-.hangar-lines { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
-.hangar-lines li { display: grid; grid-template-columns: 9rem minmax(0, 1fr) auto; grid-template-areas: 'key name go' 'key does go'; align-items: center; gap: 0.15rem 0.9rem; padding: 0.7rem 0.9rem; border: 1px solid var(--yard-line); border-radius: var(--r-panel); background: var(--yard-pane); }
-.hangar-line-key { grid-area: key; color: var(--muted); font-size: 0.8rem; }
-.hangar-line-name { grid-area: name; font-size: 0.95rem; }
-.hangar-lines li[data-line='secondary'] .hangar-line-name { color: #9fd8ff; }
-.hangar-lines li[data-line='ordnance'] .hangar-line-name { color: #ffc070; }
-.hangar-line-does { grid-area: does; color: var(--muted); font-size: 0.8rem; }
-.hangar-lines button { grid-area: go; min-height: 36px; padding: 0 0.8rem; border: 1px solid var(--yard-line); border-radius: var(--r-btn); color: var(--text); font-size: 0.78rem; }
-@media (pointer: coarse) {
-  .hangar-lines button { min-height: 44px; }
+
+/* the Arms: the ship's three lines a card each side by side, its rows (the
+   line, the gun, its meters, what's its own, the way on) level across the
+   three (a subgrid); the unique weapons four to a row, the ship's and the
+   hand's; the crew's guns, the one in the hand read out beside the others.
+   Each line its colour, as the flight HUD's arms block has it
+   (runtime/hud/cluster.css): the primary its white ink, the secondary ice,
+   the ordnance amber; a gun for the hand green. */
+.hangar-arms [data-line='primary'] { --tone: #e8f4ff; }
+.hangar-arms [data-line='secondary'] { --tone: #9fd8ff; }
+.hangar-arms [data-line='ordnance'] { --tone: #ffc070; }
+.hangar-guns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.hangar-gun { display: grid; grid-row: span 6; grid-template-rows: subgrid; row-gap: 1rem; padding: 1rem; box-shadow: inset 0 2px 0 var(--tone); }
+.hangar-gun-head { display: flex; align-items: center; gap: 0.55rem; }
+.hangar-gun-head .hangar-tag { color: var(--tone); }
+.hangar-gun-id { display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
+.hangar-gun-words { display: grid; gap: 0.2rem; min-width: 0; }
+.hangar-gun-name { font-size: 1.05rem; line-height: 1.25; overflow-wrap: anywhere; }
+.hangar-gun-role { color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
+/* (how a line fires, drawn: a lane a bolt from the muzzle, over range marks; still where motion's turned down) */
+.hangar-trace {
+  position: relative;
+  height: 54px;
+  overflow: hidden;
+  border: 1px solid var(--yard-line);
+  border-radius: var(--r-row);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), color-mix(in srgb, var(--text) 7%, transparent) calc(10% - 1px) 10%),
+    linear-gradient(90deg, color-mix(in srgb, var(--tone) 12%, transparent), transparent 55%);
 }
-/* the Systems: a tier short of credits or locked reads dimmed; its button says why */
-.hangar-systems .hangar-note + h3 { margin-top: 1.25rem; } /* (the signature's line, then the core systems: a gap between) */
-.hangar-systems .hangar-lines button:disabled { color: var(--muted); }
-.hangar-systems .hangar-lines button[data-pill='buy'] { border-color: var(--engine, #e8eefc); }
-/* (under a system, what its next tier takes: the parts and rares, each with its icon, how many aboard, where it comes from) */
-.hangar-systems .hangar-lines > li { grid-template-areas: 'key name go' 'key does go' 'key wants wants'; }
-.hangar-wants { grid-area: wants; display: grid; gap: 0.25rem; margin: 0.35rem 0 0; padding: 0; list-style: none; }
-.hangar-lines .hangar-wants li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.45rem; padding: 0; border: 0; border-radius: 0; background: none; color: var(--text); font-size: 0.78rem; }
+.hangar-trace::before { content: ''; position: absolute; left: 4%; top: 50%; z-index: 1; width: 8px; height: 8px; translate: -50% -50%; border-radius: 1px; background: var(--tone); box-shadow: 0 0 10px var(--tone); }
+.hangar-trace-lane { position: absolute; left: 4%; top: 50%; width: 94%; height: 10px; margin-top: -5px; overflow: hidden; rotate: var(--a, 0deg); transform-origin: 0 50%; }
+.hangar-trace-lane > i { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, transparent 2%, var(--tone) 9.5%, transparent 10%) center / 100% 2px no-repeat; filter: drop-shadow(0 0 3px var(--tone)); translate: var(--x, 50%) 0; }
+.hangar-trace[data-line='ordnance'] .hangar-trace-lane > i { background-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--tone) 45%, transparent) 6%, var(--tone) 9.5%, transparent 10%); background-size: 100% 5px; }
+.hangar-trace-burst { position: absolute; right: 3%; top: 50%; width: 28px; height: 28px; translate: 50% -50%; border: 2px solid var(--tone); border-radius: 50%; /* (a blast's ring, round by nature) */ box-shadow: 0 0 14px var(--tone), inset 0 0 10px var(--tone); opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .hangar-trace-lane > i { animation: hangar-shot 1.2s linear infinite; animation-delay: var(--d, 0s); }
+  .hangar-trace[data-line='secondary'] .hangar-trace-lane > i { animation: hangar-shot 1.5s cubic-bezier(0.2, 0.6, 0.4, 1) infinite; }
+  .hangar-trace[data-line='ordnance'] .hangar-trace-lane > i { animation: hangar-round 2.4s cubic-bezier(0.45, 0, 0.8, 0.6) infinite; }
+  .hangar-trace-burst { animation: hangar-burst 2.4s linear infinite; }
+}
+@keyframes hangar-shot {
+  from { translate: -10% 0; }
+  to { translate: 100% 0; }
+}
+@keyframes hangar-round {
+  0% { translate: -10% 0; opacity: 1; }
+  80% { translate: 88% 0; opacity: 1; }
+  81%,
+  100% { translate: 88% 0; opacity: 0; }
+}
+@keyframes hangar-burst {
+  0%,
+  79% { opacity: 0; scale: 0.2; }
+  82% { opacity: 1; scale: 0.45; }
+  100% { opacity: 0; scale: 1.6; }
+}
+.hangar-extra { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; align-content: start; gap: 0.4rem 0.75rem; padding-top: 0.85rem; border-top: 1px dashed var(--yard-line); }
+.hangar-extra-says { grid-column: 1 / -1; color: var(--muted); font-size: 0.78rem; line-height: 1.4; }
+.hangar-gun .hangar-go { align-self: end; }
+
+.hangar-uniques { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.hangar-unique { display: grid; grid-row: span 5; grid-template-rows: subgrid; row-gap: 0.75rem; padding: 0.9rem; }
+.hangar-unique[data-where='hand'] { --tone: #c9ff9a; }
+.hangar-unique[data-open='false'] { --tone: var(--muted); }
+.hangar-unique-top { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.hangar-state { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.45rem; border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent); border-radius: var(--r-chip); color: var(--tone); font: 600 0.64rem/1.2 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
+.hangar-unique-id { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+/* (its node's mark on a hexagon, as the tree draws it: lit when it's open) */
+.hangar-hex { display: grid; place-items: center; flex: none; width: 44px; height: 44px; clip-path: polygon(27% 4%, 73% 4%, 96% 50%, 73% 96%, 27% 96%, 4% 50%); background: color-mix(in srgb, var(--tone) 16%, transparent); color: var(--tone); }
+.hangar-unique[data-open='true'] .hangar-hex { background: color-mix(in srgb, var(--tone) 28%, transparent); }
+.hangar-unique-name { display: block; font-size: 0.92rem; line-height: 1.3; }
+.hangar-unique-fits { display: block; margin-top: 0.15rem; color: var(--tone); font: 600 0.64rem/1.3 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
+.hangar-unique[data-open='false'] .hangar-unique-fits { color: var(--muted); }
+.hangar-unique-line { color: var(--muted); font-size: 0.8rem; line-height: 1.45; }
+.hangar-unique .hangar-go { align-self: end; width: 100%; font-size: 0.76rem; }
+/* (what opening it takes, a step a line: ticked in its colour when done, locked and dim when not) */
+.hangar-steps { display: grid; align-content: start; gap: 0.3rem; margin: 0; padding: 0.55rem 0.65rem; border: 1px dashed var(--yard-line); border-radius: var(--r-row); list-style: none; }
+.hangar-steps li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 0.45rem; color: var(--muted); font-size: 0.74rem; line-height: 1.35; }
+.hangar-steps .hangar-glyph { margin-top: 0.1em; }
+.hangar-steps li[data-done] { color: var(--text); }
+.hangar-steps li[data-done] .hangar-glyph { color: var(--engine, #e8eefc); }
+.hangar-unique[data-open='true'] .hangar-steps { border-style: solid; border-color: color-mix(in srgb, var(--tone) 35%, transparent); }
+.hangar-unique .hangar-go-says { align-self: end; }
+
+.hangar-crewguns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+.hangar-crewgun { display: grid; align-content: start; gap: 0.75rem; padding: 1rem; }
+.hangar-crewgun:not([data-none]) { grid-column: 1 / -1; }
+.hangar-crewgun[data-none] { --tone: var(--muted); }
+.hangar-crewgun h4 { font-size: 1rem; line-height: 1.3; }
+.hangar-crewgun[data-none] .hangar-go { justify-self: start; }
+.hangar-crewgun-body { display: grid; grid-template-columns: minmax(15rem, 21rem) minmax(0, 1fr); align-items: start; gap: 1rem 1.25rem; }
+.hangar-crewgun-now { --tone: var(--engine, #e8eefc); display: grid; gap: 0.75rem; padding: 0.9rem; border: 1px solid color-mix(in srgb, var(--tone) 40%, transparent); border-radius: var(--r-row); background: color-mix(in srgb, var(--tone) 7%, transparent); }
+.hangar-crewgun-now[data-unique] { --tone: #c9ff9a; }
+.hangar-crewgun-name { color: var(--tone); font-size: 1.05rem; line-height: 1.25; }
+.hangar-chips button[data-unique] { border-color: #c9ff9a; }
+
+/* the Systems: the role at the head; then a row each system, read across
+   like a table (every row the same five columns, so they line up):
+   the mark, the name and what it does, the tier as a track of five
+   numerals (those fitted lit, the one fitted now solid, the next dashed and
+   breathing), now and at the next tier, and its button with why it can't
+   be pressed under it; what a tier takes runs under its row. */
+.hangar-sign { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(13rem, 17rem); align-items: center; gap: 1rem 1.5rem; padding: 1.1rem 1.25rem; box-shadow: inset 3px 0 0 var(--tone); }
+.hangar-sign-mark { width: 56px; height: 56px; }
+.hangar-sign-words { display: grid; gap: 0.25rem; min-width: 0; }
+.hangar-page .hangar-sign-role { color: var(--text); font: 700 1.3rem/1.2 var(--font-sans, inherit); letter-spacing: 0; text-transform: none; }
+.hangar-sign-line { color: var(--muted); font-size: 0.86rem; line-height: 1.45; }
+.hangar-sign-total { display: grid; gap: 0.7rem; }
+.hangar-sign-purse { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; padding-top: 0.6rem; border-top: 1px solid var(--yard-line); }
+.hangar-sign-purse b { color: var(--text); font: 700 1rem/1.2 var(--font-mono); font-variant-numeric: tabular-nums; }
+.hangar-system-list { --cols: 44px minmax(0, 1fr) 12rem minmax(0, 1fr) 11rem; display: grid; gap: 0.55rem; margin: 0; padding: 0; list-style: none; }
+.hangar-system { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 0.75rem 1.1rem; padding: 0.8rem 1rem; transition: border-color 0.15s; }
+.hangar-system:hover { border-color: color-mix(in srgb, var(--tone) 45%, var(--yard-line)); }
+.hangar-system[data-top] { box-shadow: inset 3px 0 0 var(--tone); }
+.hangar-system-id { display: grid; gap: 0.2rem; min-width: 0; }
+.hangar-system-name { font-size: 0.98rem; line-height: 1.25; }
+.hangar-system-about { color: var(--muted); font-size: 0.78rem; line-height: 1.35; }
+.hangar-system-track { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+.hangar-system-track > span { display: grid; place-items: center; height: 26px; border: 1px solid color-mix(in srgb, var(--text) 14%, transparent); border-radius: var(--r-chip); color: var(--muted); font: 700 0.62rem/1 var(--font-mono); letter-spacing: 0.04em; }
+.hangar-system-track > [data-on] { border-color: color-mix(in srgb, var(--tone) 70%, transparent); background: color-mix(in srgb, var(--tone) 20%, transparent); color: var(--text); }
+.hangar-system-track > [data-now] { border-color: var(--tone); background: var(--tone); color: var(--skill-ink, #0a0d15); box-shadow: 0 0 10px color-mix(in srgb, var(--tone) 45%, transparent); }
+.hangar-system-track > [data-next] { border-style: dashed; border-color: var(--tone); color: var(--tone); }
+@media (prefers-reduced-motion: no-preference) {
+  .hangar-system-track > [data-next] { animation: hangar-next 2.4s ease-in-out infinite; }
+}
+@keyframes hangar-next {
+  50% { background: color-mix(in srgb, var(--tone) 18%, transparent); }
+}
+.hangar-system-values { display: grid; gap: 0.3rem; margin: 0; min-width: 0; }
+.hangar-system-values > div { display: grid; grid-template-columns: 3.4rem minmax(0, 1fr); align-items: baseline; gap: 0.5rem; }
+.hangar-system-values dt { color: var(--muted); font: 600 0.62rem/1.3 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
+.hangar-system-values dd { margin: 0; font-size: 0.84rem; font-variant-numeric: tabular-nums; line-height: 1.35; }
+.hangar-system-values [data-next] :is(dt, dd) { color: var(--tone); }
+.hangar-system[data-top] .hangar-system-values [data-next] :is(dt, dd) { color: var(--muted); }
+.hangar-system-act { display: grid; gap: 0.3rem; min-width: 0; }
+.hangar-system-act .hangar-go { width: 100%; }
+.hangar-system-why { color: var(--muted); font-size: 0.72rem; line-height: 1.3; text-align: center; }
+.hangar-system-act [data-pill='short'] + .hangar-system-why { color: var(--hud-warn, #ffb35c); }
+.hangar-system-done { display: grid; place-items: center; min-height: 40px; border: 1px solid color-mix(in srgb, var(--tone) 50%, transparent); border-radius: var(--r-btn); color: var(--tone); font: 600 0.7rem/1.3 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; }
+/* (what a tier takes, under its row: each good with its icon, how many aboard, where it comes from) */
+.hangar-wants { grid-column: 2 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.4rem 1rem; margin: 0; padding: 0.6rem 0.75rem; border: 1px dashed var(--yard-line); border-radius: var(--r-row); list-style: none; }
+.hangar-wants li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.45rem; color: var(--text); font-size: 0.78rem; }
 .hangar-wants b { font-weight: 600; }
 .hangar-wants li > span { color: var(--muted); }
 .hangar-wants li[data-short] > span:first-of-type { color: var(--hud-warn, #ffb35c); }
 .hangar-wants .hangar-wants-where { flex-basis: 100%; padding-left: calc(18px + 0.45rem); font-size: 0.74rem; }
-/* the unique weapons: the hand's in green, a locked one's name dimmed, its button the way to the skill tree */
-.hangar-unique li[data-line='hand'] .hangar-line-name { color: #c9ff9a; }
-.hangar-unique li[data-open='false'] .hangar-line-name { color: var(--muted); }
-.hangar-unique .hangar-unique-lock { color: var(--muted); }
-.hangar-unique-open { grid-area: go; color: var(--muted); font-size: 0.78rem; }
-.hangar-chips button[data-unique] { border-color: #c9ff9a; }
-@media (max-width: 719px) {
-  .hangar-lines li { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'key' 'name' 'does' 'go'; }
-  .hangar-lines button { justify-self: start; }
-  .hangar-systems .hangar-lines > li { grid-template-areas: 'key' 'name' 'does' 'go' 'wants'; }
-}
-/* the Powers: the crew's two, a card each, the mark in the crew's colour */
-.hangar-powers { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
-.hangar-power { display: flex; gap: 0.9rem; padding: 1rem; border: 1px solid var(--yard-line); border-radius: var(--r-panel); background: var(--yard-pane); }
-.hangar-power-icon { flex: none; color: var(--engine, #e8eefc); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--engine, #e8eefc) 50%, transparent)); }
-.hangar-power h3 { display: flex; align-items: center; gap: 0.45rem; }
-.hangar-power b { display: block; margin-bottom: 0.25rem; font-size: 1rem; }
-.hangar-power p { margin: 0 0 0.4rem; font-size: 0.86rem; }
 
-.hangar-power-picks { margin-top: 0.6rem; }
-.hangar-lock { color: var(--muted); font-size: 0.72rem; }
-
-/* the Skills: a circuit board a branch (SkillTree.jsx), hexagons wired row
-   to row on a faint grid, the readout beside them (below them on a narrower
-   window, and one board at a time on a phone, picked above it). A wire is
-   lit in the crew's colour along the path taken, runs dashed where it's
-   powered, and is faint where it isn't. A node: lit when taken, bright when
-   it can be taken, dim when it needs something, dashed when it's to come. */
-.hangar-skills { --skill-ink: #0a0d15; --skill-dead: rgb(255 255 255 / 0.1); --skill-live: color-mix(in srgb, var(--engine, #e8eefc) 55%, transparent); max-width: 1440px; }
-.skill-head { display: grid; gap: 0.25rem; }
-.skill-free { margin: 0; font-size: 0.95rem; }
-.skill-free b { color: var(--engine, #e8eefc); font-family: var(--font-mono); font-size: 1.5rem; font-variant-numeric: tabular-nums; text-shadow: 0 0 12px color-mix(in srgb, var(--engine, #e8eefc) 60%, transparent); }
-
-.skill-switch { display: none; gap: 0.35rem; overflow-x: auto; scrollbar-width: none; }
-.skill-switch button { flex: none; min-height: 44px; padding: 0 0.9rem; border: 1px solid var(--yard-line); clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); color: var(--muted); font-family: var(--font-mono); font-size: 0.74rem; letter-spacing: 0.1em; text-transform: uppercase; }
-.skill-switch button[aria-pressed='true'] { border-color: var(--engine, #e8eefc); color: var(--text); background: color-mix(in srgb, var(--engine, #e8eefc) 18%, transparent); }
-
-.skill-deck { display: grid; grid-template-columns: minmax(0, 1fr) 280px; align-items: start; gap: 1.25rem; }
-.skill-boards { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.75rem; }
-.skill-board {
-  padding: 0.5rem 0.5rem 0.75rem;
-  border: 1px solid var(--yard-line);
-  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
-  background:
-    linear-gradient(rgb(255 255 255 / 0.03) 1px, transparent 1px) 0 0 / 16px 16px,
-    linear-gradient(90deg, rgb(255 255 255 / 0.03) 1px, transparent 1px) 0 0 / 16px 16px,
-    rgb(6 8 14 / 0.85);
-}
-.skill-board-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0.15rem 0.35rem 0.4rem; border-bottom: 1px solid var(--yard-line); font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; }
-.skill-board-tag { color: var(--engine, #e8eefc); }
-.skill-board-count { color: var(--muted); font-variant-numeric: tabular-nums; }
-.skill-board-plate { position: relative; margin: 0.25rem auto 0; }
-.skill-wires { position: absolute; inset: 0; overflow: visible; }
-.skill-wires path { fill: none; stroke: var(--skill-dead); stroke-width: 2; stroke-linecap: square; }
-.skill-wires rect { fill: var(--skill-dead); }
-.skill-wires [data-state='live'] { stroke: var(--skill-live); stroke-dasharray: 3 5; }
-.skill-wires rect[data-state='live'] { fill: var(--skill-live); }
-.skill-wires [data-state='taken'] { stroke: var(--engine, #e8eefc); filter: drop-shadow(0 0 3px var(--engine, #e8eefc)); }
-.skill-wires rect[data-state='taken'] { fill: var(--engine, #e8eefc); }
-@media (prefers-reduced-motion: no-preference) {
-  .skill-wires path[data-state='live'] { animation: skill-flow 1.4s linear infinite; }
-}
-@keyframes skill-flow {
-  to { stroke-dashoffset: -16; }
-}
-
-.skill-node { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0; border: 0; background: none; color: var(--muted); cursor: pointer; translate: -50% 0; }
-.skill-hexbox { position: relative; display: grid; place-items: center; width: 48px; height: 48px; }
-.skill-hex { position: absolute; inset: 0; overflow: visible; }
-.skill-hex polygon { fill: var(--skill-ink); stroke: rgb(255 255 255 / 0.22); stroke-width: 1.5; }
-.skill-icon { position: relative; color: var(--muted); }
-.skill-cost { position: absolute; top: -5px; right: -7px; min-width: 15px; padding: 0 3px; border: 1px solid currentColor; background: var(--skill-ink); color: var(--muted); font-family: var(--font-mono); font-size: 0.6rem; line-height: 13px; text-align: center; }
-.skill-name { display: -webkit-box; overflow: hidden; color: inherit; font-size: 0.66rem; line-height: 1.2; text-align: center; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.skill-node[data-state='open'] { color: var(--text); }
-.skill-node[data-state='open'] .skill-hex polygon { stroke: var(--engine, #e8eefc); }
-.skill-node[data-state='open'] .skill-icon,
-.skill-node[data-state='open'] .skill-cost { color: var(--engine, #e8eefc); }
-.skill-node[data-state='taken'] { color: var(--text); }
-.skill-node[data-state='taken'] .skill-hex { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--engine, #e8eefc) 70%, transparent)); }
-.skill-node[data-state='taken'] .skill-hex polygon { fill: color-mix(in srgb, var(--engine, #e8eefc) 34%, var(--skill-ink)); stroke: var(--engine, #e8eefc); }
-.skill-node[data-state='taken'] .skill-icon { color: #fff; }
-.skill-node[data-state='taken'] .skill-cost { border-color: var(--engine, #e8eefc); background: var(--engine, #e8eefc); color: var(--skill-ink); }
-.skill-node:is([data-state='parent'], [data-state='key'], [data-state='points']) { opacity: 0.62; }
-.skill-node[data-state='soon'] { opacity: 0.45; }
-.skill-node[data-state='soon'] .skill-hex polygon { stroke-dasharray: 3 3; }
-/* the node picked: corner brackets round its hexagon */
-.skill-node[aria-pressed='true'] .skill-hexbox::after {
-  --c: var(--engine, #e8eefc);
-  content: '';
-  position: absolute;
-  inset: -6px;
-  background:
-    linear-gradient(var(--c), var(--c)) 0 0 / 9px 1.5px no-repeat,
-    linear-gradient(var(--c), var(--c)) 0 0 / 1.5px 9px no-repeat,
-    linear-gradient(var(--c), var(--c)) 100% 0 / 9px 1.5px no-repeat,
-    linear-gradient(var(--c), var(--c)) 100% 0 / 1.5px 9px no-repeat,
-    linear-gradient(var(--c), var(--c)) 0 100% / 9px 1.5px no-repeat,
-    linear-gradient(var(--c), var(--c)) 0 100% / 1.5px 9px no-repeat,
-    linear-gradient(var(--c), var(--c)) 100% 100% / 9px 1.5px no-repeat,
-    linear-gradient(var(--c), var(--c)) 100% 100% / 1.5px 9px no-repeat;
-}
-.skill-node[aria-pressed='true'] { opacity: 1; }
-.skill-node:hover .skill-hex polygon { stroke-width: 2.25; }
-.hangar .skill-node:focus-visible { outline: none; }
-.hangar .skill-node:focus-visible .skill-hexbox { outline: 2px solid var(--engine, #e8eefc); outline-offset: 4px; }
-
-.skill-readout {
-  position: sticky;
-  top: 0;
+/* the Powers: the crew's two, a card each side by side, its rows level
+   across the two (a subgrid): the key and slot, the mark in a ring with its
+   name and words, its beat (a bar of its cycle, on and then cooling; the
+   big one's kills as pips), and the others it may carry, a tile each. */
+.hangar-powers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.hangar-power { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 1.1rem; padding: 1.1rem; }
+.hangar-power-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.55rem; }
+.hangar-power-head h3 { color: var(--text); }
+.hangar-power-head .hangar-tag { margin-left: auto; }
+.hangar-power-id { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1.1rem; }
+.hangar-power-ring {
   display: grid;
-  gap: 0.4rem;
-  padding: 0.9rem 1rem 1rem;
-  border: 1px solid var(--yard-line);
-  border-left: 3px solid var(--engine, #e8eefc);
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
-  background: rgb(6 8 14 / 0.92);
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent);
+  border-radius: 50%; /* (a ring: round by nature) */
+  background: radial-gradient(circle, color-mix(in srgb, var(--tone) 24%, transparent), transparent 72%);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--tone) 8%, transparent), inset 0 0 18px color-mix(in srgb, var(--tone) 22%, transparent);
+  color: var(--tone);
 }
-.skill-readout-tag { margin: 0; color: var(--engine, #e8eefc); font-family: var(--font-mono); font-size: 0.66rem; letter-spacing: 0.14em; text-transform: uppercase; }
-.skill-readout h3 { margin: 0; color: var(--text); font-family: inherit; font-size: 1.2rem; letter-spacing: 0; text-transform: none; }
-.skill-readout-line { margin: 0; font-size: 0.86rem; }
-.skill-readout-says { margin: 0; color: var(--muted); font-family: var(--font-mono); font-size: 0.68rem; letter-spacing: 0.08em; text-transform: uppercase; }
-.skill-readout[data-state='open'] .skill-readout-says { color: var(--engine, #e8eefc); }
-.skill-take { min-height: 44px; margin-top: 0.35rem; padding: 0 1rem; border: 1px solid var(--engine, #e8eefc); clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); background: var(--engine, #e8eefc); color: var(--skill-ink); font-family: var(--font-mono); font-size: 0.74rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.skill-take:disabled { border-color: var(--yard-line); background: transparent; color: var(--muted); }
+.hangar-power-icon { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tone) 55%, transparent)); }
+.hangar-power-name { display: block; margin-bottom: 0.3rem; font-size: 1.15rem; line-height: 1.25; }
+.hangar-power-about { font-size: 0.86rem; line-height: 1.5; }
+.hangar-beat { display: grid; align-content: start; gap: 0.55rem; padding: 0.8rem 0.9rem; border: 1px solid var(--yard-line); border-radius: var(--r-row); background: color-mix(in srgb, var(--text) 3%, transparent); }
+.hangar-beat-words { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 0.75rem; }
+.hangar-beat-bar { position: relative; display: block; height: 10px; overflow: hidden; border-radius: 1px; background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text) 16%, transparent) 0 3px, transparent 0 7px); }
+.hangar-beat-bar > i { position: absolute; inset: 0 auto 0 0; width: calc(var(--on, 0) * 100%); background: var(--tone); box-shadow: 0 0 10px color-mix(in srgb, var(--tone) 60%, transparent); }
+.hangar-beat .hangar-pips { flex-wrap: nowrap; }
+.hangar-beat .hangar-pips > i { flex: 1; width: auto; height: 10px; }
+/* (the big one's five kills are slots to fill, not a charge: the menu doesn't know how full it is) */
+.hangar-beat[data-slot='ultimate'] .hangar-pips > i { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tone) 70%, transparent); }
+.hangar-beat-key { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 1rem; color: var(--muted); font-size: 0.76rem; line-height: 1.4; }
+.hangar-beat-key [data-k]::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 0.4rem; border-radius: 1px; vertical-align: -0.05em; }
+.hangar-beat-key [data-k='on']::before { background: var(--tone); }
+.hangar-beat-key [data-k='cool']::before { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--text) 40%, transparent) 0 2px, transparent 0 4px); }
+.hangar-power-choose { display: grid; align-content: start; gap: 0.55rem; }
+.hangar-power-picks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.hangar-power-pick { display: flex; align-items: center; gap: 0.7rem; min-width: 0; min-height: 52px; padding: 0.5rem 0.75rem; border: 1px solid var(--yard-line); border-radius: var(--r-row); background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+.hangar-power-pick .hangar-glyph { color: var(--tone); }
+.hangar-power-pick:hover:not(:disabled) { border-color: var(--tone); }
+.hangar-power-pick[aria-pressed='true'] { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 16%, transparent); box-shadow: inset 0 0 0 1px var(--tone); }
+.hangar-power-pick:disabled { cursor: default; }
+.hangar-power-pick:disabled :is(.hangar-glyph, b) { color: var(--muted); }
+.hangar-power-pick-words { display: grid; gap: 0.15rem; min-width: 0; }
+.hangar-power-pick-words b { font-size: 0.84rem; font-weight: 600; line-height: 1.25; }
+.hangar-power-pick-words span { color: var(--muted); font-size: 0.72rem; line-height: 1.3; }
 
-.hangar-skills-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+/* the Skills: the points and the four branches as tabs at the head; then
+   the branch picked, its four tiers down a rail (a number each, lit once
+   the tier is open, the rail under it lit and running once one of its
+   skills is taken), a card a skill, as many to a row as there's room for.
+   A card says it all without a press: lit when taken, outlined and
+   breathing when it can be taken, dimmed when it needs something first;
+   a skill just taken flashes as it lands. */
+.hangar-skills { --skill-ink: #0a0d15; --tone: var(--engine, #e8eefc); gap: 1.25rem; }
+.skill-top { display: grid; grid-template-columns: minmax(13rem, 17rem) minmax(0, 1fr); gap: 0.75rem; }
+.skill-purse { display: grid; align-content: center; gap: 0.75rem; padding: 0.9rem 1.1rem; }
+.skill-free { display: flex; align-items: baseline; gap: 0.55rem; font-size: 0.92rem; }
+.skill-free b { color: var(--text); font: 700 2.2rem/1 var(--font-mono); font-variant-numeric: tabular-nums; }
+.skill-purse[data-free] .skill-free b { color: var(--tone); text-shadow: 0 0 14px color-mix(in srgb, var(--tone) 60%, transparent); }
+
+.skill-branches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+.skill-branch-tab { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.7rem; min-height: 68px; padding: 0.75rem 0.85rem 0.9rem; overflow: hidden; color: var(--text); text-align: left; cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
+.skill-branch-icon { display: grid; place-items: center; width: 38px; height: 38px; border: 1px solid color-mix(in srgb, var(--tone) 35%, transparent); border-radius: var(--r-row); color: var(--tone); transition: background-color 0.15s, color 0.15s; }
+.skill-branch-words { display: grid; gap: 0.2rem; min-width: 0; }
+.skill-branch-words b { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; font-size: 0.95rem; line-height: 1.2; }
+.skill-branch-words > span { color: var(--muted); font: 600 0.68rem/1.3 var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
+.skill-branch-ready { padding: 0.15rem 0.4rem; border-radius: var(--r-chip); background: var(--tone); color: var(--skill-ink); font: 700 0.6rem/1.3 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+.skill-branch-bar { position: absolute; inset: auto 0 0 0; height: 3px; background: color-mix(in srgb, var(--text) 10%, transparent); }
+.skill-branch-bar::after { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(var(--v, 0) * 100%); background: var(--tone); box-shadow: 0 0 8px var(--tone); }
+.skill-branch-tab:hover { border-color: color-mix(in srgb, var(--tone) 60%, transparent); }
+.skill-branch-tab[aria-pressed='true'] { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 12%, var(--yard-pane)); box-shadow: inset 0 0 0 1px var(--tone); }
+.skill-branch-tab[aria-pressed='true'] .skill-branch-icon { background: var(--tone); color: var(--skill-ink); }
+
+.skill-branch { display: grid; gap: 1.1rem; min-width: 0; }
+.skill-branch-head { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(11rem, 15rem); align-items: center; gap: 0.75rem 1.1rem; padding-bottom: 1rem; border-bottom: 1px solid var(--yard-line); }
+.skill-branch-title { display: grid; gap: 0.25rem; min-width: 0; }
+.hangar-page .skill-branch-title h3 { color: var(--text); font: 700 1.25rem/1.2 var(--font-sans, inherit); letter-spacing: 0; text-transform: none; }
+.skill-branch-title p { color: var(--muted); font-size: 0.86rem; line-height: 1.4; }
+
+.skill-tiers { --rail: 2.25rem; --tier-gap: 1rem; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--tier-gap); margin: 0; padding: 0; list-style: none; }
+.skill-tier { position: relative; display: grid; align-content: start; gap: 0.75rem; min-width: 0; }
+.skill-tier-head { display: flex; align-items: center; gap: 0.55rem; min-height: var(--rail); color: var(--muted); font-size: 0.8rem; line-height: 1.3; white-space: nowrap; }
+.skill-tier-num { display: grid; place-items: center; flex: none; width: var(--rail); height: var(--rail); border: 1px solid var(--yard-line); border-radius: var(--r-row); background: var(--pause-bg, var(--glass-solid, rgb(8 11 18))); color: var(--muted); font: 700 0.9rem/1 var(--font-mono); }
+.skill-tier-says { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.skill-tier[data-open] .skill-tier-num { border-color: var(--tone); color: var(--tone); }
+.skill-tier[data-open] .skill-tier-head .hangar-tag { color: var(--tone); }
+.skill-tier[data-done] .skill-tier-num { background: var(--tone); color: var(--skill-ink); box-shadow: 0 0 14px color-mix(in srgb, var(--tone) 55%, transparent); }
+/* (the track from a tier's head on into the next: lit, a light running along it, once this tier opens the next) */
+.skill-tier:not(:last-child) .skill-tier-head::after { content: ''; flex: 1 0 1.25rem; height: 2px; margin-right: calc(-1 * var(--tier-gap)); background: color-mix(in srgb, var(--text) 12%, transparent); }
+.skill-tier[data-done]:not(:last-child) .skill-tier-head::after { background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.9), transparent) -100% 0 / 30% 100% no-repeat, var(--tone); box-shadow: 0 0 8px color-mix(in srgb, var(--tone) 60%, transparent); }
+
+.skill-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.skill-card { display: flex; flex-direction: column; gap: 0.65rem; padding: 0.9rem; transition: border-color 0.2s, background-color 0.2s, opacity 0.2s; }
+.skill-card-head { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.skill-mark { position: relative; display: grid; place-items: center; flex: none; width: 44px; height: 44px; color: var(--muted); }
+.skill-hex { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.skill-hex polygon { fill: var(--skill-ink); stroke: color-mix(in srgb, var(--text) 24%, transparent); stroke-width: 1.5; }
+.skill-mark .skill-icon { position: relative; }
+.skill-card-id { display: grid; gap: 0.2rem; min-width: 0; }
+.skill-card-name { font-size: 0.95rem; line-height: 1.25; }
+.skill-card-cost { color: var(--muted); font: 600 0.64rem/1.3 var(--font-mono); letter-spacing: 0.1em; text-transform: uppercase; }
+.skill-card-line { color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
+.skill-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.skill-chips li { display: inline-flex; align-items: baseline; gap: 0.3rem; padding: 0.2rem 0.5rem; border: 1px solid color-mix(in srgb, var(--tone) 28%, transparent); border-radius: var(--r-chip); background: color-mix(in srgb, var(--tone) 7%, transparent); font-size: 0.72rem; line-height: 1.3; }
+.skill-chips b { color: var(--tone); font-family: var(--font-mono); font-weight: 700; font-variant-numeric: tabular-nums; }
+.skill-card-foot { margin-top: auto; }
+.skill-take { width: 100%; min-height: 40px; padding: 0.4rem 0.8rem; border: 1px solid var(--tone); border-radius: var(--r-btn); background: var(--tone); color: var(--skill-ink); font: 700 0.72rem/1.25 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: box-shadow 0.15s, filter 0.15s; }
+.skill-take:hover { filter: brightness(1.12); box-shadow: 0 0 16px color-mix(in srgb, var(--tone) 55%, transparent); }
+.skill-card-says { display: flex; align-items: center; gap: 0.45rem; min-height: 40px; padding: 0.35rem 0.7rem; border: 1px dashed var(--yard-line); border-radius: var(--r-btn); color: var(--muted); font-size: 0.75rem; line-height: 1.3; }
+@media (pointer: coarse) {
+  .skill-take,
+  .skill-card-says { min-height: 44px; }
+}
+.skill-card[data-state='open'] { border-color: color-mix(in srgb, var(--tone) 65%, transparent); }
+.skill-card[data-state='open'] .skill-mark { color: var(--tone); }
+.skill-card[data-state='open'] .skill-hex polygon { stroke: var(--tone); }
+.skill-card[data-state='taken'] { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 9%, var(--yard-pane)); }
+.skill-card[data-state='taken'] .skill-mark { color: var(--skill-ink); }
+.skill-card[data-state='taken'] .skill-hex { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--tone) 60%, transparent)); }
+.skill-card[data-state='taken'] .skill-hex polygon { fill: var(--tone); stroke: var(--tone); }
+.skill-card[data-state='taken'] .skill-card-says { border-style: solid; border-color: color-mix(in srgb, var(--tone) 50%, transparent); color: var(--tone); }
+.skill-card[data-state='points'] .skill-card-says { color: var(--hud-warn, #ffb35c); }
+.skill-card:is([data-state='parent'], [data-state='key'], [data-state='soon']) { opacity: 0.6; }
+.skill-card:is([data-state='parent'], [data-state='key'], [data-state='soon']):hover { opacity: 0.85; }
+@media (prefers-reduced-motion: no-preference) {
+  .skill-card[data-state='open'] { animation: skill-ready 2.8s ease-in-out infinite; }
+  .skill-card[data-fresh] { animation: skill-landed 1.4s ease-out; }
+  .skill-tier[data-done]:not(:last-child) .skill-tier-head::after { animation: skill-track 2.4s linear infinite; }
+  .skill-tier[data-done]:not(:last-child)::before { animation: skill-rail 2.4s linear infinite; }
+}
+@keyframes skill-ready {
+  50% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--tone) 35%, transparent), 0 0 20px color-mix(in srgb, var(--tone) 20%, transparent); }
+}
+@keyframes skill-landed {
+  0% { box-shadow: 0 0 0 2px var(--tone), 0 0 36px var(--tone); transform: scale(1.02); }
+  100% { box-shadow: 0 0 0 0 transparent; transform: none; }
+}
+@keyframes skill-track {
+  to { background-position: 200% 0, 0 0; }
+}
+@keyframes skill-rail {
+  to { background-position: 0 200%, 0 0; }
+}
+
+.hangar-skills-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; padding-top: 1rem; border-top: 1px solid var(--yard-line); }
+.hangar-skills-foot > .hangar-note { flex: 1 1 22rem; max-width: 44rem; }
+.hangar-skills-reset { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem 0.9rem; flex: 1 1 22rem; }
+.hangar-skills-reset .hangar-note { text-align: right; }
 .hangar-reset { min-height: 36px; padding: 0 1rem; border: 1px solid var(--yard-line); border-radius: var(--r-btn); color: var(--text); font-size: 0.8rem; }
+.hangar-reset:hover:not(:disabled) { border-color: var(--engine, #e8eefc); }
 .hangar-reset:disabled { color: var(--muted); }
 @media (pointer: coarse) {
   .hangar-reset { min-height: 44px; }
 }
-/* narrower: the readout under the boards, held at the foot of the view */
-@media (max-width: 1439px) {
-  .skill-deck { grid-template-columns: minmax(0, 1fr); }
-  .skill-readout { top: auto; bottom: 0; z-index: 1; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 1rem; }
-  .skill-readout > :not(.skill-take) { grid-column: 1; }
-  .skill-take { grid-column: 2; grid-row: 1 / span 4; margin: 0; }
+
+/* motion turned down (the system's setting, or the site's: the build copies
+   this block under it): the pictures still, the bolts where --x puts them,
+   rather than cut short and left on a last frame with nothing in it */
+@media (prefers-reduced-motion: reduce) {
+  .hangar-trace .hangar-trace-lane > i,
+  .hangar-trace[data-line] .hangar-trace-lane > i,
+  .hangar-trace .hangar-trace-burst,
+  .hangar-system-track > [data-next],
+  .skill-card[data-state],
+  .skill-tier[data-done]:not(:last-child) .skill-tier-head::after,
+  .skill-tier[data-done]:not(:last-child)::before { animation: none; }
 }
-/* a phone: one board at a time, picked above */
-@media (max-width: 719px) {
-  .skill-switch { display: flex; }
-  .skill-board:not([data-active]) { display: none; }
-  .skill-readout { grid-template-columns: minmax(0, 1fr); }
-  .skill-take { grid-column: 1; grid-row: auto; }
+
+/* by the room the page has: the cards fewer to a row, and stacked */
+@container hangar (max-width: 1099px) {
+  .hangar-uniques { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hangar-system-list { --cols: 44px minmax(0, 1fr) 11.5rem 10.5rem; }
+  .hangar-system-values { grid-column: 2 / 4; }
+  .hangar-system-act { grid-column: 4; grid-row: 1 / span 2; }
+}
+@container hangar (max-width: 959px) {
+  /* (the tiers down a rail: each head's number on it, the cards beside it, the rail lit down to the next once a tier's taken) */
+  .skill-tiers { --tier-gap: 1.4rem; --inset: calc(var(--rail) + 0.9rem); grid-template-columns: minmax(0, 1fr); }
+  .skill-tier { padding-left: var(--inset); }
+  .skill-tier > .skill-tier-head { margin-left: calc(-1 * var(--inset)); }
+  .skill-tier:not(:last-child) .skill-tier-head::after { content: none; }
+  .skill-tier:not(:last-child)::before { content: ''; position: absolute; top: var(--rail); bottom: calc(-1 * var(--tier-gap)); left: calc(var(--rail) / 2 - 1px); width: 2px; background: color-mix(in srgb, var(--text) 12%, transparent); }
+  .skill-tier[data-done]:not(:last-child)::before { background: linear-gradient(transparent, rgb(255 255 255 / 0.9), transparent) 0 -100% / 100% 30% no-repeat, var(--tone); box-shadow: 0 0 8px color-mix(in srgb, var(--tone) 60%, transparent); }
+  .skill-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container hangar (max-width: 899px) {
+  .hangar-guns { grid-template-columns: minmax(0, 1fr); }
+  .hangar-gun { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-row: auto; grid-template-rows: none; column-gap: 1.25rem; }
+  .hangar-gun > :is(.hangar-gun-head, .hangar-gun-id, .hangar-trace, .hangar-extra) { grid-column: 1; }
+  .hangar-gun > .hangar-meters { grid-column: 2; grid-row: 1 / span 3; }
+  .hangar-gun > .hangar-go { grid-column: 2; grid-row: 4; justify-self: stretch; }
+  .hangar-sign { grid-template-columns: auto minmax(0, 1fr); }
+  .hangar-sign-total { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.75rem 1.5rem; }
+  .hangar-sign-purse { padding-top: 0; border-top: 0; }
+  .hangar-crewgun-body { grid-template-columns: minmax(0, 1fr); }
+  /* (the points a row of their own, over the branches) */
+  .skill-top { grid-template-columns: minmax(0, 1fr); }
+  .skill-purse { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.75rem 1.5rem; }
+}
+@container hangar (max-width: 799px) {
+  .hangar-powers { grid-template-columns: minmax(0, 1fr); }
+  .hangar-power { grid-row: auto; grid-template-rows: none; }
+}
+@container hangar (max-width: 719px) {
+  .hangar-crewguns { grid-template-columns: minmax(0, 1fr); }
+  .hangar-system-list { --cols: 44px minmax(0, 1fr) 10.5rem; }
+  .hangar-system-track { grid-column: 2 / -1; }
+  .hangar-system-values { grid-column: 2; grid-row: auto; }
+  .hangar-system-act { grid-column: 3; grid-row: auto; }
+  .skill-branches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .skill-branch-head { grid-template-columns: auto minmax(0, 1fr); }
+  .skill-branch-head > .hangar-meter { grid-column: 1 / -1; }
+}
+@container hangar (max-width: 579px) {
+  .hangar-gun { grid-template-columns: minmax(0, 1fr); }
+  .hangar-gun > :is(.hangar-gun-head, .hangar-gun-id, .hangar-trace, .hangar-meters, .hangar-extra, .hangar-go) { grid-column: 1; grid-row: auto; }
+  .hangar-uniques { grid-template-columns: minmax(0, 1fr); }
+  .hangar-power-picks { grid-template-columns: minmax(0, 1fr); }
+  .hangar-system-list { --cols: 44px minmax(0, 1fr); }
+  .hangar-system > :is(.hangar-system-track, .hangar-system-values, .hangar-system-act, .hangar-wants) { grid-column: 1 / -1; grid-row: auto; }
+  .skill-cards { grid-template-columns: minmax(0, 1fr); }
+  .skill-tiers { --rail: 1.9rem; --inset: calc(var(--rail) + 0.6rem); }
 }

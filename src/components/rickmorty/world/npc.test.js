@@ -380,3 +380,109 @@ describe('a lookout (the vat’s buyers, turned by ./games/freeze.js)', () => {
     expect(barks(after.events).length).toBeGreaterThan(0);
   });
 });
+
+describe('nobody walks through anything', () => {
+  const at = (c) => c.group.position;
+  // (how far into a box { x, z, w, d } a body of radius r is: > 0 inside)
+  const into = (p, b, r) => Math.min(b.w / 2 + r - Math.abs(p.x - b.x), b.d / 2 + r - Math.abs(p.z - b.z));
+
+  it('a walker whose way runs through a crate goes round it, never into it', () => {
+    const crate = { id: 'crate', x: 5, z: 0, w: 2, d: 2 };
+    const N = createNpcs({ id: 'x', area: AREA, hard: { colliders: [{ kind: 'box', ...crate, turn: 0 }], walls: [] } });
+    const c = figure();
+    const n = N.add(c, { x: 0, z: 0, face: 0, ai: { wander: [[10, 0], [0, 0]], speed: 1.5, pause: 0.1 } });
+    let worst = -Infinity;
+    for (let s = 0; s < 20; s++) {
+      run(N, [n], 0.5, () => ({ x: 40, z: 40 }), { t0: s * 0.5 });
+      worst = Math.max(worst, into(at(c), crate, 0.3));
+    }
+    expect(worst).toBeLessThanOrEqual(1e-6);
+  });
+
+  it('nor through the place’s own solids when it has no others', () => {
+    const N = createNpcs({ id: 'x', area: AREA, solids: [{ id: 'pillar', x: 3, z: 0, r: 0.5 }] });
+    const c = figure();
+    const n = N.add(c, { x: 0, z: 0, face: 0, ai: { wander: [[6, 0], [0, 0]], speed: 1.5, pause: 0.1 } });
+    let nearest = Infinity;
+    for (let s = 0; s < 20; s++) {
+      run(N, [n], 0.25, () => ({ x: 40, z: 40 }), { t0: s * 0.25 });
+      nearest = Math.min(nearest, Math.hypot(at(c).x - 3, at(c).z));
+    }
+    expect(nearest).toBeGreaterThanOrEqual(0.8 - 1e-6);
+  });
+
+  it('nor through a wall: stopped at a fence across its way, and on to its next stop', () => {
+    // (a fence along z = 0; its stop on the far side of it)
+    const N = createNpcs({ id: 'x', area: AREA, hard: { colliders: [], walls: [[-3, 0, 3, 0, 0.2]] } });
+    const c = figure();
+    c.group.position.set(0, 0, -2);
+    const n = N.add(c, { x: 0, z: -2, face: 0, ai: { wander: [[0, 2], [0, -2]], speed: 1.5, pause: 0.1 } });
+    let nearest = Infinity;
+    for (let s = 0; s < 40; s++) {
+      run(N, [n], 0.25, () => ({ x: 40, z: 40 }), { t0: s * 0.25 });
+      expect(at(c).z, 'this side of it').toBeLessThan(0);
+      nearest = Math.min(nearest, -at(c).z);
+    }
+    // (a wall's thickness is how far its line keeps a body off: 0.2, and the body's 0.3)
+    expect(nearest).toBeGreaterThanOrEqual(0.2 + 0.3 - 1e-6);
+    expect(nearest).toBeLessThan(0.55);
+    expect(n.i, 'gave the stop up').toBeGreaterThan(0);
+  });
+
+  it('goes into what its own route goes into: its couch', () => {
+    const couch = { id: 'couch', x: 4, z: 0, w: 2, d: 1 };
+    const N = createNpcs({ id: 'x', area: AREA, solids: [couch] });
+    const c = figure();
+    const n = N.add(c, { x: 0, z: 0, face: 0, ai: { wander: [[4, 0], [0, 0]], speed: 1.5, pause: 3 } });
+    run(N, [n], 4, () => ({ x: 40, z: 40 }));
+    expect(Math.hypot(at(c).x - 4, at(c).z)).toBeLessThan(0.35);
+  });
+
+  it('walks into Morty no further than his edge, and into no one else', () => {
+    const N = createNpcs({ id: 'x', area: AREA });
+    const a = figure();
+    const b = figure();
+    const na = N.add(a, { x: 0, z: 0, face: 0, ai: { wander: [[6, 0], [0, 0]], speed: 1.5, pause: 0.1 } });
+    const nb = N.add(b, { x: 6, z: 0, face: 0, ai: { wander: [[0, 0], [6, 0]], speed: 1.5, pause: 0.1 } });
+    let apart = Infinity;
+    let fromMorty = Infinity;
+    for (let s = 0; s < 40; s++) {
+      run(N, [na, nb], 0.1, () => ({ x: 3, z: 0.2 }), { t0: s * 0.1 });
+      apart = Math.min(apart, Math.hypot(at(a).x - at(b).x, at(a).z - at(b).z));
+      for (const c of [a, b]) fromMorty = Math.min(fromMorty, Math.hypot(at(c).x - 3, at(c).z - 0.2));
+    }
+    expect(fromMorty).toBeGreaterThanOrEqual(0.7 - 1e-3);
+    expect(apart).toBeGreaterThanOrEqual(0.6 - 0.05);
+  });
+
+  it('isn’t kept from Morty while he’s up in the cruiser', () => {
+    const N = createNpcs({ id: 'x', area: AREA });
+    const c = figure();
+    const n = N.add(c, { x: 0, z: 0, face: 0, ai: { wander: [[3, 0], [0, 0]], speed: 1.5, pause: 5 } });
+    for (let i = 0; i < 240; i++) N.step(n, i / 60, 1 / 60, { morty: { x: 3, z: 0, face: 0, speed: 0 }, flying: true, done: [], emit: () => {} });
+    expect(Math.hypot(at(c).x - 3, at(c).z)).toBeLessThan(0.35);
+  });
+
+  it('passes a stop it can get no nearer to, rather than pressing at it for ever', () => {
+    const wall = { kind: 'box', id: 'wall', x: 5, z: 0, w: 1, d: 30, turn: 0 };
+    const N = createNpcs({ id: 'x', area: AREA, hard: { colliders: [wall], walls: [] } });
+    const c = figure();
+    // (its second stop is past the wall, and it doesn't start in it: not its own)
+    const n = N.add(c, { x: 0, z: 0, face: 0, ai: { wander: [[2, 0], [8, 0], [0, 3]], speed: 1.5, pause: 0.1 } });
+    run(N, [n], 12, () => ({ x: -40, z: -40 }));
+    expect(n.i).toBeGreaterThanOrEqual(2);
+    expect(at(c).x).toBeLessThan(5 - 0.5 - 0.3 + 1e-6);
+  });
+
+  it('says where its walkers are, for Morty to walk into', () => {
+    const N = createNpcs({ id: 'x', area: AREA });
+    const placed = (x, z) => {
+      const c = figure();
+      c.group.position.set(x, 0, z);
+      return c;
+    };
+    N.add(placed(1, 2), { x: 1, z: 2, face: 0, ai: { wander: [[1, 2]], speed: 1 } });
+    N.add(placed(5, 5), { x: 5, z: 5, face: 0, ai: { watch: 4 } });
+    expect(N.posts()).toEqual([{ id: 'gromflomite', x: 1, z: 2, r: 0.3 }]);
+  });
+});

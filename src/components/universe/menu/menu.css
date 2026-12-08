@@ -380,6 +380,13 @@ body:has(.hud-pause) .fm-look { display: none; }
   .fm-hangar .yz { height: auto; min-height: 0; overflow: visible; }
 }
 .fm-hangar .hangar-page { max-width: none; padding: 0; }
+/* (the Hangar's pages wear the dress's corners, as the rest of the menu does: a card a slot's, a control a button's, a tag a tag's) */
+.fm-hangar .hangar-page {
+  --r-panel: var(--pause-slot-radius);
+  --r-row: var(--pause-slot-radius);
+  --r-btn: var(--pause-btn-radius);
+  --r-chip: var(--pause-tag-radius);
+}
 .fm-hangar :is(button, input):focus-visible { outline: 2px solid var(--pause-accent); outline-offset: 1px; }
 
 /* the Map tab holds the page's side panel: in the menu, not beside the map */

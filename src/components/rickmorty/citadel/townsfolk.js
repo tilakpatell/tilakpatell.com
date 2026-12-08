@@ -23,8 +23,10 @@
 import * as THREE from 'three';
 import { createMeshyCast } from '../portal/meshyCast';
 import { pushOut } from '../../middleearth/towns/walker';
+import { keepApart } from '../world/solid';
 import { turn } from '../../../lib/three/gait';
-import { CAST, COLLIDERS, LOOPS, WALKS, WALLS } from './mortytown';
+import { CAST, COLLIDERS, LOOPS, POSTS, WALKS, WALLS } from './mortytown';
+import { RICK } from './layout';
 import { along, lookAt, yawOf } from './people';
 import { CAST_INK } from './look';
 import { catchUp, easeTurn, moveFor, regard, sayFor, stepBody } from './bodies';
@@ -54,7 +56,8 @@ const NOTICE = 5.5; // the cast look round at Rick this near
 const WAY = { ahead: 3.2, wide: 0.9, off: 1.15, rate: 2.2 }; // a street Morty stepping out of Rick's way
 const SLINK = 1.5; // a lost Loco's pace home (m/s)
 const KEEP = 4.6; // and a found one's, catching up with his rules' place
-const push = (x, z) => pushOut(x, z, 0.3, COLLIDERS, WALLS);
+const BODY_R = 0.3; // a walker's room
+const push = (x, z) => pushOut(x, z, BODY_R, COLLIDERS, WALLS);
 
 export async function createTownsfolk({ parent, tier = 'high', loader = null }) {
   const meshy = createMeshyCast({ kinds: KINDS, rigged: RIGGED, cull: true, ink: tier === 'low' ? 0 : CAST_INK, ...(loader ? { loader } : {}) });
@@ -170,7 +173,7 @@ export async function createTownsfolk({ parent, tier = 'high', loader = null }) 
       if (sayNew && saying.id === `town:${f.home.id}`) f.react('say', { t, target: rickHead, hold: sayFor(saying.line) });
       animate(f, t);
     }
-    for (const f of walkers) {
+    const going = walkers.map((f) => {
       const [x0, z0, heading] = along(f.loop.loop, f.loop.lengths, f.loop.total, f.s0 + f.dir * f.pace * t);
       const face = f.dir > 0 ? heading : heading + Math.PI;
       // out of Rick's way: a step to the side while he's ahead and coming on
@@ -182,6 +185,13 @@ export async function createTownsfolk({ parent, tier = 'high', loader = null }) 
       f.aside += Math.max(-WAY.rate * dt, Math.min(WAY.rate * dt, want - f.aside));
       let [x, z] = [x0 - fz * f.aside, z0 + fx * f.aside];
       if (f.aside) [x, z] = push(x, z);
+      return { f, x, z, face };
+    });
+    // nobody walks through anybody (../world/solid.js): round Rick and round
+    // whoever stands, and two who meet give way half each; this frame's only,
+    // so each is back on its round as soon as it's by
+    keepApart([...going, ...POSTS.map((p) => ({ x: p.x, z: p.z, r: p.r, fixed: true })), { x: h.x, z: h.z, r: RICK.radius, fixed: true }], { r: BODY_R, push });
+    for (const { f, x, z, face } of going) {
       const body = stepTo(f, x, z, yawOf(face), dt, 6);
       // Evil Rick stares through you as he passes
       lookAt(f, f.home?.id === 'evilrick' && Math.hypot(h.x - x, h.z - z) < 6 ? rickHead : null);

@@ -18,6 +18,7 @@
 import { seeded } from '../../../lib/seeded';
 import { springStep } from '../../../lib/spring';
 import { makeWalker, pushOut } from '../../middleearth/towns/walker';
+import { pastPeople } from './solid';
 import { DESTINATIONS, DIAL, GARAGE_BACK, isBigPlanet, isPlanet } from './dimensions/destinations';
 import { CROSS, LANE, TOWN, TOWN_PEOPLE, TOWN_ROOFS, TOWN_SOLIDS, TOWN_SPOTS, TOWN_STANDING, TOWN_STEPS, TOWN_TASKS, TOWN_TREES, onRoad } from './town/plan';
 
@@ -596,6 +597,8 @@ export const FURNITURE = [
 // `who` is the model, where it isn't the id. `until`: there till that thing's
 // done (the President's visit to the street, and his Secret Service agent).
 const PERSON = 0.3;
+// (as high as anyone who walks stands: a Morty up on something higher walks over them)
+const PERSON_TALL = 1.5;
 const S = -Math.PI / 2; // facing south
 export const PEOPLE = [
   { id: 'jerry', area: 'house', x: -301.6, z: -3.5, face: 0, sits: true },
@@ -684,13 +687,16 @@ export const HOUSE_SPOTS = [
 const box = (id, x, z, w, d, turn = 0, top = null) => ({ id, kind: 'box', x, z, w, d, turn, ...(top != null && { top }) });
 const slab = (id, x0, x1, z0, z1) => box(id, (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0);
 const circle = (id, x, z, r) => ({ id, kind: 'circle', x, z, r });
+// someone standing where they were put, in Morty's way. One with a brain
+// (`ai`: ./npc.js's) is marked: it may go off, and the walkers count it where it is
+const person = (id, x, z, ai = null) => ({ ...circle(id, x, z, PERSON), ...(ai && { npc: true }) });
 const furnished = (area) => [
   ...FURNITURE.filter((f) => f.area === area).map((f) => box(f.id, f.x, f.z, f.w, f.d, f.turn, f.h)),
   // (someone who roams, stage.js's NPC behaviour, is nowhere in particular: not in the way)
-  ...PEOPLE.filter((p) => p.area === area && !p.sits && !p.holo && !p.roams).map((p) => circle(p.id, p.x, p.z, PERSON)),
+  ...PEOPLE.filter((p) => p.area === area && !p.sits && !p.holo && !p.roams).map((p) => person(p.id, p.x, p.z, p.ai)),
 ];
 // the President's motorcade: the limo and the two beside it, in the way till he's met
-export const MOTORCADE = [box('limo', LIMO.x, LIMO.z, LIMO.w, LIMO.d, LIMO.turn), ...PEOPLE.filter((p) => p.until === 'president').map((p) => circle(p.id, p.x, p.z, PERSON))];
+export const MOTORCADE = [box('limo', LIMO.x, LIMO.z, LIMO.w, LIMO.d, LIMO.turn), ...PEOPLE.filter((p) => p.until === 'president').map((p) => person(p.id, p.x, p.z, p.ai))];
 
 export const COLLIDERS = {
   street: [
@@ -703,7 +709,7 @@ export const COLLIDERS = {
     ...TREES.map((t, i) => circle(`tree${i}`, t.x, t.z, trunk(t))),
     ...DECOR.map(decorCollider),
     ...VEHICLES.map((v) => box(v.id, v.x, v.z, v.w, v.d, v.turn)),
-    ...PEOPLE.filter((p) => p.area === 'street' && !p.until && !p.roams).map((p) => circle(p.id, p.x, p.z, PERSON)),
+    ...PEOPLE.filter((p) => p.area === 'street' && !p.until && !p.roams).map((p) => person(p.id, p.x, p.z, p.ai)),
     // the town round the street (./town/plan.js): its houses, shops, pond and
     // the rest, the bandstand's floor a step up, and its trees
     ...TOWN_SOLIDS.map((c) => (c.kind === 'box' ? box(c.id, c.x, c.z, c.w, c.d, c.turn) : circle(c.id, c.x, c.z, c.r))),
@@ -725,7 +731,7 @@ export const COLLIDERS = {
   wong: furnished('wong'),
   // each destination's buildings and fittings, and its people (but those who
   // roam, people or crowd: they're never where they started for long)
-  ...Object.fromEntries(DESTINATIONS.map((d) => [d.id, [...d.solids.map((o) => ({ ...(o.r ? circle(o.id, o.x, o.z, o.r) : box(o.id, o.x, o.z, o.w, o.d, o.turn)), ...(o.top != null && { top: o.top }), ...(o.ledge && { ledge: true }) })), ...d.people.filter((o) => !o.roams).map((o) => circle(o.id, o.x, o.z, PERSON)), ...d.extras.flatMap((o, n) => (o.roams ? [] : [circle(`${d.id}-extra-${n}`, o.x, o.z, PERSON)]))]])),
+  ...Object.fromEntries(DESTINATIONS.map((d) => [d.id, [...d.solids.map((o) => ({ ...(o.r ? circle(o.id, o.x, o.z, o.r) : box(o.id, o.x, o.z, o.w, o.d, o.turn)), ...(o.top != null && { top: o.top }), ...(o.ledge && { ledge: true }) })), ...d.people.filter((o) => !o.roams).map((o) => person(o.id, o.x, o.z, o.ai)), ...d.extras.flatMap((o, n) => (o.roams ? [] : [person(`${d.id}-extra-${n}`, o.x, o.z, o.ai)]))]])),
 };
 // Walls: the street's fences, the house's inner walls and the low banister up
 // the stairs' open side, and the balcony's low railing on its south edge. A
@@ -749,6 +755,9 @@ export const WALLS = {
 // Nor is the motorcade (`motorcade`: with it, as it stands till the President's met).
 export const collidersIn = (area, { motorcade = false } = {}) => (motorcade && area === 'street' ? [...COLLIDERS.street, ...MOTORCADE] : COLLIDERS[area]);
 export const wallsIn = (area) => WALLS[area];
+// What no one who walks there is ever inside (./solid.js, ./npc.js's `hard`):
+// what Morty walks into, but those with a brain, whom the walkers count where they are
+export const hardIn = (area) => ({ colliders: (COLLIDERS[area] ?? []).filter((c) => !c.npc), walls: WALLS[area] ?? [] });
 
 // What's in the walking camera's way at an outdoor place (scene.js's
 // clearance asks, and swings round it): its solids, not its people, each a
@@ -928,15 +937,29 @@ function walkerAt(area, y, cruiser, motorcade, pen, crowd) {
 // `jump` (on his feet, he jumps). `cruiser` is where the cruiser is parked, if
 // it is: it stands in the street; `motorcade`, whether the President's limo
 // and his people stand there too; `crowd`, others standing about ({ id, x, z,
-// r }: Total Rickall's); `press`, his jump's (lib/press.js), read in place of
+// r }: Total Rickall's); `people`, who's walking about ({ id, x, z, r }:
+// ./npc.js's posts), walked into, not through, while his feet are under their
+// heads; `press`, his jump's (lib/press.js), read in place of
 // `move.jump`. He walks up what's a step high, falls off edges,
 // lands on what's under him, and a ceiling stops his head. His mode keeps him
 // in its pen (brought in to its nearest point, if he's outside it).
-export function stepMorty(m, move, dt, area, { cruiser, motorcade = false, crowd = null, press = null } = {}) {
+export function stepMorty(m, move, dt, area, { cruiser, motorcade = false, crowd = null, people = null, press = null } = {}) {
   const pen = PENS[m.mode]?.area === area ? PENS[m.mode] : null;
   if (pen && !inPen(pen, m.x, m.z)) m = { ...m, x: clamp(m.x, pen.x0, pen.x1), z: clamp(m.z, pen.z0, pen.z1) };
   const y0 = m.y ?? 0;
-  const n = walkerAt(area, y0, cruiser, motorcade, pen, crowd).step(m, move, dt);
+  const w = walkerAt(area, y0, cruiser, motorcade, pen, crowd);
+  let n = w.step(m, move, dt);
+  // (they move every frame, so they're not in the walker: he's let off them after it, ./solid.js)
+  if (people?.length && y0 < PERSON_TALL) {
+    const p = pastPeople(w.push, m, n, people, MORTY.radius);
+    if (p.x !== n.x || p.z !== n.z) {
+      const ok = inArea(area, p.x, p.z, -MORTY.radius) && (pen == null || inPen(pen, p.x, p.z));
+      const [x, z] = ok ? [p.x, p.z] : [m.x, m.z];
+      const step = Math.max(dt, 1e-6);
+      const speed = Math.hypot(x - m.x, z - m.z) / step;
+      n = { ...n, x, z, vx: (x - m.x) / step, vz: (z - m.z) / step, speed, running: n.running && speed > MORTY.walk + 0.3 };
+    }
+  }
   let y = y0;
   let vy = m.vy ?? 0;
   const ground = supportAt(area, n.x, n.z, y0);
