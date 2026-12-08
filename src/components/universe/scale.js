@@ -70,8 +70,3 @@ export const HOLE_SCALE = 6;
 // were a third the size. Every rock it grows is bigger than the ship, so the
 // ship glances off it rather than breaking it (rockHits.js's ROCK_HIT.breaks).
 export const ROCK_SCALE = 3;
-// AIR: a world's air reaches this share of its radius above its middle
-// (entry.js, which says it as it always has, and planets.js's halo); here
-// so the ship's way in (ship.js's approachAt) can read it without an import
-// that goes round.
-export const AIR = 1.2;
