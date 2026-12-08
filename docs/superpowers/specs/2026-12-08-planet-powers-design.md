@@ -17,7 +17,7 @@ One a crew, in flight on the universe map only (B is free in flight: on foot it 
 | crew | power | what it does |
 | --- | --- | --- |
 | Luke and Artoo (X-wing) | Force lift | the world in front of the nose taken in the Force, carried ahead of the ship where you point, thrown along the nose (B again, or when the hold runs out) |
-| Han and Chewie (Falcon) | Baradium payload | a payload flown in to the world and set off: a crater, and the world knocked off its orbit; a small one (under 24 across) breaks |
+| Han and Chewie (Falcon) | Baradium payload | a payload flown in to the world and set off: a crater, and the world knocked off its orbit; a small one (under 24 in radius: the moons and the smallest rock worlds) breaks |
 | Rick (cruiser) | Planet vaporiser | a beam held on the world; it heats, glows and cracks, and at full heat boils away into gas and molten shards. A big one takes longer; let go early, it cools |
 | Walt and Jesse (RV) | Planet magnet | the world towed after the RV, held off its back (never pulled through it), let go where you leave it, on whatever path it is on |
 

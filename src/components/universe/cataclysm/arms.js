@@ -84,7 +84,7 @@ export const PLANET_POWERS = {
     dur: 14,
     gap: 50, // (held this far off the RV past its own radius: never pulled through it)
     stiff: 0.35,
-    most: 6,
+    most: 10, // (u/s² at most, for a world 40 across)
   },
 };
 const BY_CREW = Object.fromEntries(Object.entries(PLANET_POWERS).map(([id, p]) => [p.crew, id]));
