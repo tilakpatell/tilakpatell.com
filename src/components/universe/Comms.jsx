@@ -8,6 +8,7 @@ import { afterFirstFrame } from '../../lib/afterFirstFrame';
 import { soundOn, voicesOn } from '../../lib/audio';
 import { retold } from './callers';
 import { shipSound } from './uniqueSounds';
+import { planetLinesFor } from './cataclysm/lines';
 import { abilitySound, alarmSound, arrivalSound, boomSound, boostSound, bumpSound, crashSound, drySound, enemyFireSound, fallSound, fireSound, flareSound, flybySound, gadgetSound, gunSound, hitSound, impactSound, interdictSound, jumpSound, launchSound, popSound, portalSound, powerSound, respawnSound, riftSound, shieldSound, speak, switchSound } from './sounds';
 import { RiBroadcastLine } from 'react-icons/ri';
 import Face from './Faces';
@@ -329,6 +330,10 @@ export default function Comms({ crew, reduced, control }) {
           } else if (e.what === 'ready' && e.slot === 'ultimate') say(linesFor(crew, 'power', e.id, 'ready'));
           else if (e.what === 'big') say(linesFor(crew, 'power', e.id, 'big'), { urgent: true });
           else if (e.what === 'denied' && e.why && often('refuse', now)) say(linesFor(crew, 'power', e.id, 'refuse', e.why), { urgent: true });
+        } else if (e.type === 'cataclysm') {
+          // the planet power's word (cataclysm/play.js plays its own sounds): on it, back, refused, or on what it set off
+          const lines = planetLinesFor(e.crew ?? crew?.id, e.what, e.why);
+          if (lines && (e.what !== 'refuse' || often('refuse', now))) say(lines, { urgent: e.what !== 'ready' });
         } else if (e.type === 'wonder') {
           const key = `wonder:${e.id}`;
           if (said.current.has(key)) return;

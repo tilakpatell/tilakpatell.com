@@ -79,6 +79,7 @@
   }
   :root .universe-map .universe-thumbs .hud-power[data-slot='primary'] { grid-area: p1; }
   :root .universe-map .universe-thumbs .hud-power[data-slot='ultimate'] { grid-area: p2; }
+  :root .universe-map .universe-thumbs .hud-power[data-slot='planet'] { grid-row: 1; grid-column: 3; } /* (the planet power, B: the free cell beside them) */
   :root .universe-map .universe-thumbs .hud-powers:not([data-on]) > .hud-power { opacity: 0; pointer-events: none; }
   :root .universe-map .universe-thumbs .hud-power small {
     top: -5px;

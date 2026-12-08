@@ -429,7 +429,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                   <SurveyRadar pulse={scanPulse} cooling={scannerCooling} onScan={() => view.current?.scan?.()} onCourse={(id) => view.current?.travel?.(id)} onDismiss={() => setScanPulse(null)} />
                 )}
                 // (a touch screen's powers and abilities are round buttons in the thumbs' grid)
-                powers={!onFoot && !touch && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={(slot) => view.current?.power?.(slot)} placement="cluster" picks={powerPicks} carry={skillFx?.carry} />}
+                powers={!onFoot && !touch && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={(slot) => view.current?.power?.(slot)} placement="cluster" picks={powerPicks} carry={skillFx?.carry} planet />}
                 // (on foot: your crew member's two abilities, G and V; the scene writes their names and cooldowns)
                 row={onFoot && !touch && <Abilities slots={FOOT_ABILITIES} />}
                 overlay={
@@ -467,7 +467,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
                 onThumbsFit={refit}
                 thumbs={
                   <>
-                    {!onFoot && touch && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={(slot) => view.current?.power?.(slot)} picks={powerPicks} carry={skillFx?.carry} />}
+                    {!onFoot && touch && <PowerBar ship={ship} reduced={reduced} barRef={powers} onPress={(slot) => view.current?.power?.(slot)} picks={powerPicks} carry={skillFx?.carry} planet />}
                     {onFoot && touch && <Abilities slots={FOOT_ABILITIES} rootRef={abilitiesEl} onPress={(slot, down) => view.current?.ability?.(slot, down)} />}
                     {onFoot && (
                       <button type="button" className="universe-out" onPointerDown={(e) => (e.preventDefault(), view.current?.out?.())} onContextMenu={(e) => e.preventDefault()}>

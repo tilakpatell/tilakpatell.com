@@ -386,6 +386,7 @@ export function createPlanetPlay({ parent, universe, tier = 'mid', reduced = fal
       },
       craters: () => craters.count(),
       power: (kind) => planetPowerOf(kind),
+      nose: () => [...last.nose],
     },
     dispose() {
       if (act) this.cancel();
