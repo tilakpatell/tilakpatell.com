@@ -20,6 +20,7 @@
 
 import * as THREE from 'three';
 import { createBins } from './bins';
+import { createSaid } from './said';
 import { createWorktop } from './worktop';
 import { boardAt, frameOf, handsAt, handsTarget, targets } from './spots';
 import { STATION_KINDS } from './stations';
@@ -31,6 +32,7 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 export function createWorksets(food, { shadows = true } = {}) {
   const sets = Object.fromEntries(STATION_KINDS.map((kind) => [kind, { kind, worktop: createWorktop(food, kind), bins: null }]));
   const hands = createHands(food);
+  const said = createSaid();
   let now = null; // the last update's `at`
   let held = null; // { kind, tool, bin?, targets, over, angle, from, moved }
   let tools = {}; // kind → its tools, as last shown
@@ -66,6 +68,7 @@ export function createWorksets(food, { shadows = true } = {}) {
         set.bins?.update(dt);
         set.worktop.update(dt, t);
       }
+      said.update(dt);
       hands.update(at.hands ?? [], at.open && at.anchors[at.open] ? { anchor: at.anchors[at.open], kind: at.open } : { holder: at.holder, camera: at.camera }, dt);
     },
     hover(ray) {
@@ -137,7 +140,11 @@ export function createWorksets(food, { shadows = true } = {}) {
       if (tool.look?.startsWith('board:') && h.over < 0 && h.moved < CLICK) return act('cut', null, 'click');
       if (h.over < 0) return false;
       if (tool.how === 'take') return act('take', null, 'take');
-      return act(tool.id, h.targets[h.over].value, 'drop');
+      const at = h.targets[h.over];
+      const done = act(tool.id, at.value, 'drop');
+      // (a handful from a bin, gone in: its name, for a moment, beside where it went)
+      if (done && h.bin) said.say(`+ ${tool.name}`, now?.anchors?.[h.kind], at.x, at.z);
+      return done;
     },
     dispose() {
       for (const s of Object.values(sets)) {
@@ -145,6 +152,7 @@ export function createWorksets(food, { shadows = true } = {}) {
         s.bins?.dispose();
       }
       hands.dispose();
+      said.dispose();
     },
   };
   return api;

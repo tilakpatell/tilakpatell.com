@@ -247,6 +247,19 @@
   scrollbar-width: none;
 }
 .tf-line[data-over] { background: rgb(255 205 50 / 0.35); }
+/* (a guest stood at the order window, first on the line, swinging a little to be seen) */
+.tf-waiting { display: grid; flex: none; align-self: center; justify-items: center; gap: 0.1rem; padding: 0.45rem 0.8rem; border: 3px solid var(--tf-outline); border-radius: 14px; background: var(--tf-sun); box-shadow: 0 3px 0 var(--tf-outline); color: var(--tf-ink); text-align: center; animation: tf-hang 340ms cubic-bezier(0.2, 1.5, 0.4, 1), tf-ring 2.4s ease-in-out 0.4s infinite; transform-origin: 50% 0; }
+.tf-waiting .tf-ic { font-size: 1.3rem; }
+.tf-waiting b { font: 400 1rem / 1 var(--tf-display); }
+.tf-waiting span { font-size: 0.75rem; font-weight: 800; }
+@keyframes tf-ring { 0%, 70%, 100% { rotate: 0deg; } 76% { rotate: -5deg; } 84% { rotate: 4deg; } 92% { rotate: -2deg; } }
+/* (each thing where it's wanted: at a station the party's rail steps aside, and the tickets take its room) */
+.tf-hud[data-at='station'] :is(.tf-line, .tf-main) { right: var(--hud-pad-r, 12px); }
+/* (without the day's card the line starts at the left, a word under it; on foot the main ticket waits for the station, the signs there say what's wanted) */
+.tf-hud:not([data-day]) .tf-line { left: var(--hud-pad-l, 12px); }
+.tf-hud:not([data-day]) .tf-toast { top: calc(var(--tf-top) + 118px); }
+.tf-hud:not([data-at='station']) .tf-main { display: none; }
+.tf-prompt[data-wait] { cursor: default; opacity: 0.85; }
 .tf-line-empty { align-self: center; padding: 0.3rem 0.8rem; border: 2px dashed rgb(255 248 231 / 0.8); border-radius: 999px; color: #fff8e7; font-weight: 800; text-shadow: 0 1px 2px rgb(0 0 0 / 0.6); }
 .tf-chip { flex: none; width: 132px; animation: tf-hang 340ms cubic-bezier(0.2, 1.5, 0.4, 1); }
 .tf-chip-btn {
@@ -562,5 +575,5 @@ button.tf-slot:hover { border-color: var(--tf-chilli); }
 .tf-slip-stars [data-on] { color: var(--tf-gold); }
 
 @media (prefers-reduced-motion: reduce) {
-  .tf-toast, .tf-ticket, .tf-chip, .tf-slip, .tf-grade, .tf-logo, .tf-asks, .tf-jar-coins i, .tf-way li[data-on] svg, .tf-ticket[data-mood='leaving'] .tf-face { animation: none; }
+  .tf-toast, .tf-ticket, .tf-chip, .tf-waiting, .tf-slip, .tf-grade, .tf-logo, .tf-asks, .tf-jar-coins i, .tf-way li[data-on] svg, .tf-ticket[data-mood='leaving'] .tf-face { animation: none; }
 }

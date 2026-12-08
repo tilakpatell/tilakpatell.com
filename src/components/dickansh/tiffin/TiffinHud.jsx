@@ -20,11 +20,14 @@ import './tiffin.css';
 // - on foot, what's within reach and its key (F);
 // - sat at a table (./hud/Seat.jsx): the menu, the order on its way, the
 //   plate going down, the bill;
-// - on the job (./hud/Job.jsx): its name as the day opens (for a few
-//   seconds) and the day's card at the top left, the tips jar, the order of
-//   the guest at the window in a bubble; the tickets (./hud/Tickets.jsx):
-//   the line of them across the top, one dragged down to be the main ticket
-//   (cooked from), dragged into the plating table's slot to plate it, and
+// - on the job (./hud/Job.jsx), each thing only where it's wanted: its name
+//   as the day opens (for a few seconds); the day's card at the top left and
+//   the tips jar at the order window (and by the manager), the jar popping
+//   up a moment wherever you are as a tip lands; the order of the guest at
+//   the window in a bubble, once they're stood there; the tickets (./hud/Tickets.jsx):
+//   the line of them across the top (first on it, a guest stood at the
+//   window to order), one down as the main ticket (cooked from, read in
+//   full at a station), dragged into the plating table's slot to plate it, and
 //   the slip of what went out. The stations have no buttons: each is a sign
 //   in 3D (./stationsigns.js), lit with the dish it wants, walked to; at a
 //   station everything is done by hand in 3D (./worksets.js), and here only
@@ -38,9 +41,11 @@ import './tiffin.css';
 //
 // <TiffinHud party onBusy /> — `party`: the scene's party api (its tiffin's
 // peek, act, back and thumb); `onBusy(on)`: whether the house has you (on
-// the job, sat, at a station), so the party's own plate can step aside.
+// the job, sat, at a station): false, true, or 'station' at a station, where
+// the party's own rail steps aside too.
 
 const SIGN_MS = 4500; // (how long the Tiffin Room's sign stays up as a day opens)
+const JAR_MS = 3500; // (how long the tips jar pops up as a tip lands, away from the window)
 // (a station's verb, and what it's called)
 const STATION_REACH = {
   tawa: ['Cook', 'Tawa'],
@@ -62,7 +67,12 @@ function reach(near, p) {
           verb: p.save.day > 1 ? `Work day ${p.save.day}` : 'Ask for a job',
           thing: 'Manager',
         };
-  if (id === 'window') return { verb: 'Take the order', icon: 'window' };
+  if (id === 'window') {
+    // (an order is taken only from a guest stood at the counter)
+    const j = p.job;
+    if (!j || j.counter) return { verb: 'Take the order', icon: 'window' };
+    return { verb: j.line.length ? `${j.line[0]} is on the way` : 'Nobody at the window', icon: 'window', wait: true };
+  }
   if (id.startsWith('station:')) {
     const k = id.slice(8);
     const [verb, thing] = STATION_REACH[k] ?? ['Cook', k];
@@ -89,7 +99,7 @@ export default function TiffinHud({ party, onBusy }) {
     }
   }, Boolean(party));
 
-  const busy = Boolean(p && (p.job || p.mode !== 'walk'));
+  const busy = Boolean(p && (p.job || p.mode !== 'walk')) && (p.mode === 'station' ? 'station' : true);
 
   // the Tiffin Room's sign: up as a day opens, gone after a few seconds
   const dayOn = p?.job && !p.job.summary ? p.job.day : null;
@@ -100,6 +110,18 @@ export default function TiffinHud({ party, onBusy }) {
     const off = setTimeout(() => setSign(false), SIGN_MS);
     return () => clearTimeout(off);
   }, [dayOn]);
+  // the tips jar: up a moment as a tip lands
+  const tips = p?.job?.tips ?? 0;
+  const lastTips = useRef(tips);
+  const [jar, setJar] = useState(false);
+  useEffect(() => {
+    const more = tips > lastTips.current;
+    lastTips.current = tips;
+    if (!more) return undefined;
+    setJar(true);
+    const off = setTimeout(() => setJar(false), JAR_MS);
+    return () => clearTimeout(off);
+  }, [tips]);
   useEffect(() => {
     onBusy?.(busy);
   }, [busy, onBusy]);
@@ -134,8 +156,12 @@ export default function TiffinHud({ party, onBusy }) {
   const r = p.mode === 'walk' && p.near ? reach(p.near, p) : null;
   const modal = p.mode === 'seat' && (p.guest?.phase === 'menu' || p.guest?.phase === 'bill');
   const nearKind = p.near?.id === 'window' ? 'window' : p.near?.id?.startsWith('station:') ? p.near.id.slice(8) : null;
+  // (where you are, for what's shown: the order window and the manager have
+  // the day's card and the tips jar; a station has only its work and the tickets)
+  const at = p.mode === 'station' ? 'station' : p.mode === 'walk' && (nearKind === 'window' || p.near?.id === 'manager') ? 'window' : p.mode;
+  const day = sign || at === 'window';
   return (
-    <div className="tf-hud hud" data-busy={busy || undefined} data-job={(j && !j.summary) || undefined} data-sign={(sign && j && !j.summary) || undefined}>
+    <div className="tf-hud hud" data-busy={busy || undefined} data-at={at} data-day={(j && !j.summary && day) || undefined} data-job={(j && !j.summary) || undefined} data-sign={(sign && j && !j.summary) || undefined}>
       {p.toast && (
         <p key={p.toast} className="tf-toast" role="status" aria-live="polite">
           {p.toast}
@@ -144,13 +170,15 @@ export default function TiffinHud({ party, onBusy }) {
 
       {j && !j.summary && (
         <>
-          <div className="tf-side">
-            {sign && <Logo />}
-            <DayBar j={j} act={act} />
-          </div>
-          <Line j={j} act={act} pic={pic} at={p.mode === 'station' && j.station?.plating ? 'plating' : null} />
+          {day && (
+            <div className="tf-side">
+              {sign && <Logo />}
+              <DayBar j={j} act={act} />
+            </div>
+          )}
+          <Line j={j} act={act} pic={pic} at={p.mode === 'station' && j.station?.plating ? 'plating' : null} waiting={nearKind === 'window' && p.mode === 'walk' ? null : j.counter} />
           <Slip slip={j.slip} pic={pic} />
-          <TipsJar tips={j.tips} />
+          {(at === 'window' || jar) && <TipsJar tips={j.tips} />}
           {nearKind === 'window' && p.mode === 'walk' && <Asks ids={j.asks} pic={pic} />}
         </>
       )}
@@ -161,8 +189,8 @@ export default function TiffinHud({ party, onBusy }) {
       <div className="tf-foot">
         {r && (
           <div className="tf-reach">
-            <button type="button" className="tf-prompt" onClick={() => act('near')}>
-              <kbd>F</kbd>
+            <button type="button" className="tf-prompt" data-wait={r.wait || undefined} aria-disabled={r.wait || undefined} onClick={() => !r.wait && act('near')}>
+              {!r.wait && <kbd>F</kbd>}
               {r.icon && <StationIcon kind={r.icon} />}
               <span>{r.verb}</span>
               {r.thing && <span className="tf-prompt-thing">{r.thing}</span>}

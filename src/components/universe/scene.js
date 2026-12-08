@@ -264,6 +264,7 @@ import { createRadar, radarHz } from '../../lib/combat/flight/radar';
 import { createFrame, distText, fillFlight } from '../../runtime/hud/flight/frame.js';
 import { createFlightHud } from '../../runtime/hud/flight/flightHud.js';
 import { clusterView } from './clusterView';
+import { createRiftFeed } from './riftFeed';
 import { createRounds } from './rounds';
 import { createGalaxyPowers } from './powers';
 import { createUniqueArms } from './uniqueArms';
@@ -1086,6 +1087,7 @@ export async function create(canvas, ctx) {
   const siegeView = citadelGeo ? createCitadelSiege({ parent: map, model: deep.groupOf('citadel'), geo: citadelGeo, small }) : null;
   const SOLIDS_OPEN = SOLIDS.filter((o) => o.id !== 'citadel' && !o.id.startsWith('citadel-')); // (with it gone, there's nothing there to hit)
   let solidsNow = SOLIDS; // (the frame's, handed to step: the map's and the big ships moving through it, shipHits.js's solidsWith)
+  let riftFrom = null; // (where the ship was before its last step: a rift takes a ship whose way went through it, riftRules.js)
   // The big ships' hulls: each as its own shapes at the pose it's drawn at
   // ({ id, prefix, hull, pose, reach }), and the ship kept out of them after
   // the step (lib/combat/keepOut.js): it slides along a Star Destroyer's
@@ -1346,6 +1348,8 @@ export async function create(canvas, ctx) {
   const leviathans = createLeviathans(map, { small }); // (purrgil, or a Cromulon)
   const meteors = createMeteors(map, { small, tier }); // (a stream of rocks across your path)
   const mines = createMines(map, { small, tier }); // (a minefield across your way)
+  // an open rift as a black hole: what it brings and what's near, drawn in (riftFeed.js; riftAte has what it ate)
+  const riftFeed = createRiftFeed({ meteors, hunters, traffic, side: () => sideHere() ?? undefined, reduced });
   // what the director sets going, played (events/playExisting.js, with the escort, the eclipse and what's due a moment on, `play.later`; the far fights and the battle, playFar.js; the signals, playSignals.js; the waylay, the smuggler and the derelict, playFights.js; the storm front, the comet's pass and the tide, playSweeps.js), and every event with the director, what's round the ship and whose space it is (events/sceneEvents.js)
   const play = createExistingPlay({ group: map, hunters, traffic, pieces, leviathans, meteors, mines, novae, fleet, camera, burn, small, reduced, state: () => state, side: sideHere, emit: (e) => emit(e), hurt: (n) => hurt(n), deed, wall: () => wall(), travelling: (s) => travelling(s), leadOf: (s) => leadOf(s), hunts: () => hunts, hunted: () => (hunts += 1), litKey: () => litBy.key, onRemover: (s) => startRemover(s), onDestroyer: (ambush) => (capFight = { interdict: Boolean(ambush.interdict), said: new Set(), hurt: false }), remover: () => remover, places, stars: () => expanse.stars() });
   const far = createFarPlay({ skirmishes, group: map, fleet, hulls: hitHulls, spark: shipSpark, note: (text) => (state.note = { text, until: wall() + 4 }), hunters, pieces, leviathans, meteors, pops, burn, crashFx, deed, camLocal, expanse, side: sideHere, later: play.later, look: places.look, reduced, state: () => state, emit: (e) => emit(e), solids: () => solidsNow, spaceT: () => state.spaceT });
@@ -4166,6 +4170,7 @@ export async function create(canvas, ctx) {
     if (capitalKind !== state.capitalWarm) pieces.warm((state.capitalWarm = capitalKind));
     let busy = pieces.update(dt, t, camera, live);
     for (const e of pieces.drain()) capitalEvent(e, live);
+    for (const e of riftFeed.update(dt, pieces.riftNow, live)) riftAte(e, live);
     // the NX-5: charging, firing on its planet, going up, leaving; and the
     // planets it's removed, back when their minute's up
     if (remover) {
@@ -4488,6 +4493,19 @@ export async function create(canvas, ctx) {
     return true;
   };
 
+  // what an open rift took (riftFeed.js): a flare across its mouth, and for
+  // one torn apart at its lip a fireball there (its pieces are the meteors')
+  const riftAte = (e, live) => {
+    pieces.riftGulp(e.type === 'torn' ? 1 : Math.min(1, 0.3 + e.size * 0.4));
+    if (e.type !== 'torn') return;
+    const at = new THREE.Vector3(...e.at);
+    burn(at, e.size * (e.what === 'moon' ? 3 : 2.2));
+    pops.hit({ point: at, normal: popDir.set(0, 1, 0), radius: e.size * 2 });
+    emit({ type: 'boom', big: e.size > 1 });
+    state.flare = Math.max(state.flare, 1.3);
+    if (!reduced && live && Math.hypot(live.x - e.at[0], live.y - e.at[1], live.z - e.at[2]) < 90) state.shake = Math.max(state.shake, 0.35);
+  };
+
   // into the rift: out of it somewhere else on the map (as a jump comes
   // out: parked there, the hunters left behind, a flash where it comes out)
   const riftThrough = () => {
@@ -4496,6 +4514,7 @@ export async function create(canvas, ctx) {
     const exit = ours ? ours.exit : riftExit(state.at, Math.random, mapSectorOf(s.x, s.y, s.z), state.saw); // (out in the sector it opened in, somewhere you haven't been)
     const park = ours ? ours.park : parkFor(exit, [s.x, s.z]);
     pieces.closeRift();
+    riftFrom = null;
     if (!park) return;
     dropAuto();
     arriveAt(park);
@@ -4662,7 +4681,7 @@ export async function create(canvas, ctx) {
       }
     }
     if (j?.phase === 'spool' && wall() >= j.at) finishJump(j);
-    if (!state.jump && pieces.riftAt && pieces.riftInside(state.ship)) riftThrough();
+    if (!state.jump && pieces.riftAt && pieces.riftInside(state.ship, riftFrom)) riftThrough();
     if (!state.jump) (chasePilot(), followPlace());
     // the big ships moving through (the capital, the sector fleet, the big traffic): solids for the step, and for the autopilot to steer round
     if (!state.held) state.ship = places.carry(state.ship, state.carryT ?? state.spaceT, state.spaceT), (state.carryT = state.spaceT);
@@ -4725,6 +4744,10 @@ export async function create(canvas, ctx) {
     // what pulls it (pullScene.js: the Maw, the Maelstrom's beam, the Rift's grab); held at a pose, nothing: every frame measured the same
     const ship = pulls.step(stepped, { boost: Boolean(input.boost), dt, now: state.clock, off: state.held || Boolean(state.jump || crossing || gunTake), trip: state.auto?.id ?? null });
     if (!state.held) state.ship = ship;
+    // an open rift draws a ship flown near it toward its mouth, gently (riftRules.js: the boost gets away); not on a trip
+    const drawn = state.held || state.jump || state.auto || crossing || gunTake ? null : pieces.riftDrift(state.ship, dt);
+    if (drawn && (drawn[0] || drawn[1] || drawn[2])) state.ship = { ...state.ship, x: state.ship.x + drawn[0], y: state.ship.y + drawn[1], z: state.ship.z + drawn[2] };
+    riftFrom = before;
     state.pull = pulls.k;
     burning(pulls.heat, dt);
     // into a rock (rockHits.js): a bump at the boost or under, the shields
