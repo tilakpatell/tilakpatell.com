@@ -31,7 +31,7 @@ import WalkAs from './WalkAs';
 // the scene. `here`: the place the camera's at (an id of PARTY_PLACES, or
 // 'party'), `onGo(id)` to go to one, `onAt(name)` where your feet are, named
 // as the walk names it; `meter`: a ref for the meter's bar, which the page
-// fills. `walk`: whether going on foot is offered; `walking`: whether you are. `quiet`: the Tiffin House has you (its own bar takes the plate's place). `players`: useWalkOnline's { on,
+// fills. `walk`: whether going on foot is offered; `walking`: whether you are. `quiet`: the Tiffin House has you (its own bar takes the plate's place; 'station' at one of its stations, where the rail steps aside too). `players`: useWalkOnline's { on,
 // count, allies, join, available }, shown while walking.
 
 const FIRE = [
@@ -114,7 +114,7 @@ export default function PartyHud({ view, onAct, here = 'party', onGo, onAt, mete
   const TITLES = { places: 'Go to', fire: 'Set off', more: 'The party' };
 
   return (
-    <div className="px-hud" data-walking={walking || undefined} data-quiet={quiet || undefined}>
+    <div className="px-hud" data-walking={walking || undefined} data-quiet={quiet ? String(quiet) : undefined}>
       <p className="px-where">
         <span className="px-kicker">Granby Ct</span>
         <span className="px-where-name">
