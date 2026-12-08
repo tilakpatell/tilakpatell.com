@@ -4,6 +4,7 @@
 //
 //   PACKS[to] → { id, pages, src, urls, globs }
 //   packFor(pathname) → the pack of the world the address is in, or null
+//   STREAMED: the worlds that stream and are never installed
 
 import { PACK as caribbean } from '../caribbean/pack.js';
 import { PACK as invincible } from '../invincible/pack.js';
@@ -13,7 +14,6 @@ import { PACK as avengers } from '../avengers/pack.js';
 import { PACK as c137 } from '../rickmorty/pack.js';
 import { PACK as albuquerque } from '../albuquerque/pack.js';
 import { PACK as scranton } from '../office/pack.js';
-import { PACK as galaxy } from '../galaxy/pack.js';
 import { PACK as deathstar } from '../deathstar/pack.js';
 import { PACK as deathstarInside } from '../deathstar/inside/pack.js';
 import { PACK as middleEarth } from '../middleearth/pack.js';
@@ -27,10 +27,16 @@ import { PACK as fly } from '../expanse/flight/pack.js'; // planet flight (scrip
 
 export const PACKS = Object.fromEntries(
   [
-    ...[caribbean, invincible, hogwarts, cybertron, avengers, c137, albuquerque, scranton, galaxy, deathstar, deathstarInside, middleEarth, road, music, dotMatrix, mario64, earth, minecraft],
+    ...[caribbean, invincible, hogwarts, cybertron, avengers, c137, albuquerque, scranton, deathstar, deathstarInside, middleEarth, road, music, dotMatrix, mario64, earth, minecraft],
     fly, // planet flight
   ].map((p) => [p.id, p]),
 );
+
+// A world too big to keep whole streams instead, and has no pack: the
+// galaxy, whose pack took every Battlefront map at every quality, 11 GB
+// (docs/decisions/2026-12-08-the-battlefront-worlds-go-to-the-engine.md).
+// An install of it made before is cleared (runtime/install.js's list).
+export const STREAMED = ['/galaxy'];
 
 // The longest match wins, as worlds.js's worldAt: '/dot-matrix/64' is its own
 // world, not Dot Matrix's.
