@@ -37,8 +37,10 @@
 // of them, the gone-to, aimed and picked places first, then the one it's at,
 // then `also`, the scene's own places named the same way (the wonders, a star
 // of the sky the nose is on: [{ id, name, at, reach }], read, never kept),
-// the tag of `ringed`, the light highlighted, clear of its ring,
-// then those near the nose within 45,000 ship-lengths (pick.js's tagsFor),
+// the tag of `ringed`, the light highlighted, clear of its ring and marked as
+// the aim (that one, or the aimed place with no light),
+// then those near the nose within 45,000 ship-lengths (pick.js's tagsFor) while
+// the nose is on none,
 // none while held or not flying. frame() is the scene's { w, h }; onPick(id)
 // is a tag's click. named(ids), if given, hears the ids newly among the names
 // shown (those not shown the time before), once a change and never none: the
@@ -150,10 +152,12 @@ export function createScenePlaces({ group, universe = UNIVERSE, expanse, workers
       return view.show([], frame());
     }
     const list = [];
-    for (const r of tagsFor(rows, { ship, nose: nose ?? [0, 0, -1], focus, here, also, max: budget.tags, cone: NAME_CONE, far: TAG_FAR })) {
+    // (the nose on one, only it is named by the nose, as the scene names its worlds then: aim.js's nameShows)
+    const aimed = ringed ?? focus[1] ?? null;
+    for (const r of tagsFor(rows, { ship, nose: nose ?? [0, 0, -1], focus, here, also, max: budget.tags, cone: aimed === null ? NAME_CONE : undefined, far: TAG_FAR })) {
       const p = toScreen(r.at[0], r.at[1], r.at[2], pt);
       if (!(p.z > PICK.near)) continue; // (behind the camera, or at it)
-      list.push({ id: r.id, name: label(r), dist: Math.max(0, Math.hypot(ship.x - r.at[0], ship.y - r.at[1], ship.z - r.at[2]) - (r.reach ?? 0)), x: p.x, y: p.y, r: r.id === ringed ? RING_CLEAR : undefined });
+      list.push({ id: r.id, name: label(r), dist: Math.max(0, Math.hypot(ship.x - r.at[0], ship.y - r.at[1], ship.z - r.at[2]) - (r.reach ?? 0)), x: p.x, y: p.y, r: r.id === ringed ? RING_CLEAR : undefined, aim: r.id === aimed });
     }
     tell(view.show(list, frame()));
   };
