@@ -1,9 +1,9 @@
 // The living docs too long to read in one go. A session learns a page by
 // reading it, and one read hands back so much and no more (Claude Code’s
 // Read stops at 25,000 tokens); a page past that is read in pieces, or half
-// read and taken for whole. ONE_READ is 60,000 bytes: about 20,000 tokens at
-// a cautious three bytes a token, with room for what a session reads beside
-// it. The pages counted are the living ones (./doc-paths.mjs’s list) and the
+// read and taken for whole. ONE_READ is 64,000 bytes: these pages run about
+// 2.65 bytes a token (landed/worlds.md, 170,955 bytes, read as 64,576 tokens
+// on 2026-12-08), so about 24,000 tokens, just inside one read. The pages counted are the living ones (./doc-paths.mjs’s list) and the
 // stack pages; the records (decisions, specs, plans, research, evidence, and
 // what landed, docs/superpowers/landed/) are searched, not read whole, and
 // are left out. Battlefront is left out (../docs-scope.mjs). A page over is
@@ -14,7 +14,7 @@ import { isBattlefront } from '../docs-scope.mjs';
 import { metric } from './context.mjs';
 import { living } from './doc-paths.mjs';
 
-export const ONE_READ = 60_000;
+export const ONE_READ = 64_000;
 const STACK = 'docs/stack';
 
 export async function pages(root) {
