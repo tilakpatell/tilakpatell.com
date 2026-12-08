@@ -471,7 +471,7 @@ const BIT_GEO = {
   ring: () => new THREE.TorusGeometry(1, 0.32, 6, 14),
   // a ring lying flat, a slice of okra seen from above
   disc: () => new THREE.TorusGeometry(1, 0.42, 6, 14).rotateX(Math.PI / 2),
-  grain: () => new THREE.CapsuleGeometry(0.5, 1, 3, 6).rotateZ(Math.PI / 2),
+  grain: () => new THREE.CapsuleGeometry(0.5, 1, 1, 5).rotateZ(Math.PI / 2), // (a grain of rice is a few pixels: hundreds to a plate, each kept light)
   flake: () => new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2),
 };
 
