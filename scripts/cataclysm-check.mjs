@@ -1,7 +1,7 @@
 /* global window, document */
 // A browser check of the planet powers and the space physics they set off
 // (universe/cataclysm/). With the dev server up (npx vite --port 5173):
-//   OUT=/tmp/shots node scripts/cataclysm-check.mjs [--ship falcon] [--quality mid|low]
+//   OUT=/tmp/shots node scripts/cataclysm-check.mjs [--ship falcon] [--quality mid|low] [--touch]
 // For each crew (or the one asked for), in generated space (E:1,0), inside
 // the nearest system with a rock world:
 // 1. the ship put off a world, its nose on it; B, and the power plays:
@@ -11,6 +11,9 @@
 // 2. the use spent and the tile saying so, and B again refused when the uses
 //    are gone;
 // 3. once (the first ship): a world sent at its star, which takes it.
+// With --touch, a tablet (1180 × 820, touch): the power's tile is in the
+// thumbs' grid, on the screen and clear of the other buttons, and every press
+// is a tap on it, not B.
 // Pictures of each go to OUT. Headless Chromium draws in software, slowly,
 // and the physics steps on the frame's time: a picture is the frame nearest
 // the moment asked for.
@@ -24,6 +27,7 @@ const flag = (name, dflt) => {
 };
 const only = flag('--ship', null);
 const quality = flag('--quality', 'mid');
+const touch = args.includes('--touch');
 const out = process.env.OUT ?? '.';
 const base = process.env.BASE ?? 'http://localhost:5173';
 const SHIPS = only ? [only] : ['falcon', 'cruiser', 'xwing', 'rv'];
@@ -37,7 +41,7 @@ const ok = (good, what) => {
 };
 
 async function run(ship, first) {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const ctx = await browser.newContext(touch ? { viewport: { width: 1180, height: 820 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true } : { viewport: { width: 1280, height: 800 } });
   await ctx.addInitScript((ship) => {
     window.localStorage.setItem('tp-intro', '1');
     window.localStorage.setItem('tp-start', '"universe"');
@@ -47,7 +51,15 @@ async function run(ship, first) {
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${ship}: ${e}`));
   page.on('console', (m) => m.type() === 'error' && errors.push(`${ship}: ${m.text()}`));
-  const shot = (name) => page.screenshot({ path: `${out}/cataclysm-${ship}-${name}.png`, timeout: 180000 }).catch((e) => errors.push(`shot ${name}: ${e.message}`));
+  const shot = (name) => page.screenshot({ path: `${out}/cataclysm-${ship}${touch ? '-touch' : ''}-${name}.png`, timeout: 180000 }).catch((e) => errors.push(`shot ${name}: ${e.message}`));
+  // (the power: B, or on a tablet a tap on its tile in the thumbs' grid)
+  const TILE = touch ? '.universe-thumbs .hud-power[data-slot="planet"]' : '.hud-power[data-slot="planet"]';
+  const press = async () => {
+    if (!touch) return page.keyboard.press('b');
+    const tile = await page.$(TILE);
+    if (!tile) return errors.push(`${ship}: no planet tile in the thumbs`);
+    await tile.tap({ timeout: 20000 }).catch((e) => errors.push(`${ship}: the tile's tap: ${e.message}`));
+  };
   const until = (fn, arg, timeout = 300000) =>
     page
       .waitForFunction(fn, arg, { timeout, polling: 50 })
@@ -85,11 +97,29 @@ async function run(ship, first) {
   await until((id) => window.__universeDebug.planets.target() === id, target.id, 60000);
   const aimed = await page.evaluate(() => window.__universeDebug.planets.target());
   ok(aimed === target.id, `${ship}: the nose is on it (${aimed})`);
+  if (touch) {
+    // the tile in the thumbs' grid: shown, on the screen, over none of the other buttons
+    const fit = await page.evaluate((sel) => {
+      const el = document.querySelector(sel);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      const box = { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) };
+      const over = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const hits = [...document.querySelectorAll('.universe-thumbs button, .universe-thumbs .hud-power')]
+        .filter((o) => o !== el && !el.contains(o) && !o.contains(el) && o.getClientRects().length && window.getComputedStyle(o).visibility !== 'hidden' && Number(window.getComputedStyle(o).opacity) > 0 && over(r, o.getBoundingClientRect()))
+        .map((o) => o.dataset.slot ?? o.className);
+      const shown = Number(window.getComputedStyle(el).opacity) > 0 && window.getComputedStyle(el).pointerEvents !== 'none';
+      return { box, shown, inside: r.left >= 0 && r.top >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight, hits };
+    }, TILE);
+    ok(fit && fit.shown && fit.inside && !fit.hits.length, `${ship}: the tile is in the thumbs, on the screen, clear of the rest (${JSON.stringify(fit)})`);
+  }
   await shot('0-aimed');
-  await page.keyboard.press('b');
+  await press();
   ok(await until(() => Boolean(window.__universeDebug.planets.act()), null, 20000), `${ship}: B plays the power`);
-  const tile = await page.evaluate(() => document.querySelector('.hud-power[data-slot="planet"]')?.dataset.phase ?? null);
-  ok(tile === 'active', `${ship}: the tile says it's on (${tile})`);
+  // (the tile is written on the next frame drawn, which in software can be a while after the press)
+  const tileOn = await until((sel) => document.querySelector(sel)?.dataset.phase === 'active', TILE, 20000);
+  const tile = await page.evaluate((sel) => document.querySelector(sel)?.dataset.phase ?? null, TILE);
+  ok(tileOn, `${ship}: the tile says it's on (${tileOn ? 'active' : tile})`);
   const rec = (id) => page.evaluate((id) => {
     const r = window.__universeDebug.planets.cosmos.record(id);
     return r ? { mode: r.mode, heat: r.heat, craters: r.craters.length, why: r.why ?? null } : null;
@@ -121,7 +151,7 @@ async function run(ship, first) {
     await shot('1-hold');
     const held = await rec(target.id);
     ok(held?.mode === 'held', `${ship}: held in the Force (${JSON.stringify(held)})`);
-    await page.keyboard.press('b');
+    await press();
     ok(await until(() => !window.__universeDebug.planets.act(), null, 20000), `${ship}: B again throws it`);
     const r = await rec(target.id);
     ok(r && (r.mode === 'loose' || r.mode === 'gone'), `${ship}: thrown loose (${JSON.stringify(r)})`);
@@ -132,7 +162,7 @@ async function run(ship, first) {
     await shot('1-magnet');
     const held = await rec(target.id);
     ok(held?.mode === 'held', `${ship}: on the magnet (${JSON.stringify(held)})`);
-    await page.keyboard.press('b');
+    await press();
     ok(await until(() => !window.__universeDebug.planets.act(), null, 20000), `${ship}: B again lets it go`);
   }
   // the use spent: the tile counts it, and when none are left B is refused
@@ -142,9 +172,9 @@ async function run(ship, first) {
     const a = window.__universeDebug.planets.arms();
     a.uses = 0;
   });
-  await page.keyboard.press('b');
+  await press();
   await page.waitForTimeout(500);
-  const words = await page.evaluate(() => document.querySelector('.hud-power[data-slot="planet"] .hud-power-state')?.textContent ?? null);
+  const words = await page.evaluate((sel) => document.querySelector(`${sel} .hud-power-state`)?.textContent ?? null, TILE);
   ok(!(await page.evaluate(() => window.__universeDebug.planets.act())) && words === 'Recharging', `${ship}: none left, B is refused (${words})`);
   await shot('4-tile');
   // 3. once: a world sent at its star, which takes it

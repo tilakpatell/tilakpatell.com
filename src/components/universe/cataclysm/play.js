@@ -181,6 +181,8 @@ export function createPlanetPlay({ parent, universe, tier = 'mid', reduced = fal
       const d0 = len(sub(b.solid.at, from));
       const pos = [from[0] + last.nose[0] * NOSE_OUT, from[1] + last.nose[1] * NOSE_OUT, from[2] + last.nose[2] * NOSE_OUT];
       act = { ...base, total: 60, pos, speed: Math.max(p.speed, d0 / 4), trail: [[...pos]] };
+      // (the world gets its record now, as the beam's does: the payload homes on where the record has it)
+      cosmos.touch(row, planet, b.system, last.t);
       sounds.launch();
     }
     say('use');
