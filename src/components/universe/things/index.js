@@ -5,7 +5,8 @@
 // sectors the Expanse has loaded and the ship, and says what happened. It
 // stores only the planets you've surveyed: what's been paid is for the visit.
 //
-// createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown, trap, store, reap, noteHeld, shown })
+// createThingPlay({ sectors, pay, say, travelling, universe, reduced, stow, follow, thrown, trap, store, reap, noteHeld, shown, cap })
+//   (cap() → the key the line said as a thing comes in reach names: the scene's keyCap, X or E, or null for none)
 //   → { update(state, dt, t), press(state) → boolean, work(target, ship) → the line said, or null,
 //   near() → { id, kind, verb, name, grade } | null (grade: a field’s or lone rock’s ore grade, market/yields.js’s gradeOf, else null), band() → { id, at, r } | null (the mined-out moon whose band of
 //   tailings the ship is in, looked for with the rest), surveys() → the planets surveyed (ids, newest last), ledger }
@@ -52,7 +53,7 @@ const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 export function createThingPlay({
   sectors, pay, say = () => {}, travelling = () => false, universe, reduced = false, stow = null,
-  follow = null, thrown = null, trap = null, store = null, reap = null, noteHeld = () => false, shown = undefined,
+  follow = null, thrown = null, trap = null, store = null, reap = null, noteHeld = () => false, shown = undefined, cap = () => 'E',
 } = {}) {
   const ledger = createLedger();
   // (the planets round the ship: their traits, made when one is first in orbit range)
@@ -237,7 +238,7 @@ export function createThingPlay({
         if (near?.id !== owed) owed = null;
         if (owed !== null && !noteHeld()) {
           owed = null;
-          say(THINGS.prompt(verbOf(near), near.row.name, gradeAt(near)));
+          say(THINGS.prompt(verbOf(near), near.row.name, gradeAt(near), cap()));
         }
       }
       let draining = false;
