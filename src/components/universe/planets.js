@@ -433,7 +433,7 @@ const BUILDERS = {
     p.slots = { rival: { holder: rival, size: r * 0.58, turn: [0, Math.atan2(-dx, -dz), 0], sway: 0.12 } };
   },
 
-  marvel(p, { u, T }) {
+  marvel(p, { u, T, tier }) {
     const r = u.size;
     // Earth-616 as the comics draw it (scripts/planets/marvel.mjs): the real
     // coasts inked, flat fills laid in Ben-Day dots, the Savage Land and
@@ -450,9 +450,15 @@ const BUILDERS = {
     celShade(p.body.material);
     p.night = T['marvel-night'] ?? null;
     // the six Stones in a ring round it, cut as they're set in the
-    // gauntlet and lit from within: Space, Mind, Reality, Power, Time, Soul
+    // gauntlet and lit from within: Space, Mind, Reality, Power, Time, Soul.
+    // A fifth of the world across each (they were 0.13: the owner,
+    // 2026-12-08, “infinity stones and stuff are larger”), so each is
+    // hundreds of ship lengths, and from mid up Meshy's cut stone in place
+    // of the one built here (meshyProps.js's gem), lit by the same glow
     const STONES = ['#3d7bff', '#ffd23d', '#ff2e2e', '#a34dff', '#3dff8a', '#ff8a3d'];
-    const stones = glowingGems(STONES, r * 0.13);
+    const STONE = r * 0.2;
+    const stones = glowingGems(STONES, STONE);
+    upgrade(stones, 'gem', { tier, adopt: true, free: true });
     const ring = new THREE.Group();
     ring.rotation.set(0.3, 0, -0.18);
     ring.add(stones);
@@ -472,7 +478,7 @@ const BUILDERS = {
     );
     const glows = STONES.map((hex) => {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo, color: hex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
-      sp.scale.setScalar(r * 0.3);
+      sp.scale.setScalar(STONE * 2.3);
       ring.add(sp);
       return sp;
     });

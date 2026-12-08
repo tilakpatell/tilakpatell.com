@@ -1,5 +1,6 @@
-// The universe map's creatures, made with Meshy (meshy.ai, the site owner's
-// account) in place of the shapes built in code that stood for them: the
+// The universe map's creatures (and the Infinity Stones' cut gem), made with
+// Meshy (meshy.ai, the site owner's account) in place of the shapes built in
+// code that stood for them: the
 // purrgil (a migration's and a Star Wars crew's pod, leviathans.js), the
 // lantern jellies of a bloom, and three kinds of the Expanse's own wildlife
 // that its herds and swarms now are (universe/events/species.js): rime rays,
@@ -67,6 +68,12 @@ export const CREATURES = {
       'Rough weathered stone-grey and rust-brown rocky armour plates dusted with pale mineral grit, small violet crystals growing in the seams between the plates, dark leathery grey skin on the legs and belly, small glowing amber eyes. Realistic, physically based materials.',
     tex: 1024,
   },
+  // the Infinity Stones round Earth-616 (planets.js's marvel, props.js's glowingGems): one cut
+  // stone, the shape alone, each of the six lit in its own colour by the map's glowing material
+  gem: {
+    prompt: 'A single large cut gemstone: an oval brilliant cut with a flat table on top, many sharp crisp triangular and kite-shaped facets on the crown, a girdle, and a deep faceted pavilion tapering to a point beneath. Clear and smooth, no setting, no ring, no base, no text.',
+    tris: 1500,
+  },
   skitter: {
     prompt: `A small alien flying insect creature: a slim segmented body like a dragonfly crossed with a moth, two pairs of broad veined wings spread wide, long thin curved antennae, a bulbous tail tip. Wings spread, seen from above at an angle. ${POSE}`,
     tris: 700,
@@ -97,6 +104,21 @@ async function download(url, file) {
   if (!r.ok) throw new Error(`download ${r.status}`);
   await mkdir(dirname(file), { recursive: true });
   await writeFile(file, Buffer.from(await r.arrayBuffer()));
+}
+// (a job Meshy failed or let expire is made again, up to RETRIES times, its new id kept, so a
+// run left going finishes on its own: a failure Meshy charges nothing for)
+const RETRIES = 2;
+async function again(n, s, kind, make, label) {
+  for (let tries = 0; ; tries++) {
+    try {
+      return await wait(s[n][kind], label);
+    } catch (e) {
+      if (tries >= RETRIES || !/FAILED|EXPIRED|CANCELED/.test(String(e.message))) throw e;
+      console.log(`  ${label}: ${e.message.trim()}, made again`);
+      s[n] = { ...s[n], [kind]: await make() };
+      await save(s);
+    }
+  }
 }
 const load = async () => (existsSync(TASKS) ? JSON.parse(await readFile(TASKS, 'utf8')) : {});
 const save = (s) => writeFile(TASKS, `${JSON.stringify(s, null, 2)}\n`);
@@ -160,15 +182,18 @@ const STEPS = {
     const have = await balance();
     console.log(`mesh: ${todo.length} to make (${todo.length * 5} credits), balance ${have}`);
     if (todo.length * 5 > have) throw new Error('not enough credits');
-    for (const n of todo) {
+    const make = async (n) => {
       const a = CREATURES[n];
       const t = await api('POST', '/text-to-3d', { prompt: a.prompt, ai_model: 'meshy-t2.5', target_polycount: a.tris, should_texture: false, target_formats: ['glb'] });
-      s[n] = { ...s[n], mesh: t.id ?? t.result };
+      return t.id ?? t.result;
+    };
+    for (const n of todo) {
+      s[n] = { ...s[n], mesh: await make(n) };
       await save(s);
       console.log(`mesh     ${n.padEnd(8)} ${s[n].mesh}`);
     }
     for (const n of names) {
-      const t = await wait(s[n].mesh, `${n} mesh`);
+      const t = await again(n, s, 'mesh', () => make(n), `${n} mesh`);
       console.log(`mesh     ${n.padEnd(8)} ${t.consumed_credits ?? '?'} credits`);
       if (t.thumbnail_url ?? t.output?.thumbnail_url) await download(t.thumbnail_url ?? t.output.thumbnail_url, join(RAW, `${n}-mesh.png`));
     }
