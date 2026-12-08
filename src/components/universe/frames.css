@@ -357,8 +357,9 @@
 
 /* ── every part in its frame ── */
 /* the panels over the 3D: the chip and the switch, the crew's line, the
-   hold, the prompts (the strip of instruments, and its blocks, below) */
-:root[data-hud-skin] :is(.universe-toprow > .hud-pause-chip, .view-switch[data-size='hud'], .universe-line, .universe-cargo, .universe-prompt, .universe-hint, .universe-earn, .universe-wanted),
+   hold, the prompts and the jump's button among them (the strip of
+   instruments, and its blocks, below) */
+:root[data-hud-skin] :is(.universe-toprow > .hud-pause-chip, .view-switch[data-size='hud'], .universe-line, .universe-cargo, .universe-prompt, .universe-hint, .universe-earn, .universe-wanted, .universe-jump),
 :root[data-hud-skin] .universe-place-label::after {
   border-radius: var(--fr-r);
   background: var(--fr-img), var(--fr-fill, var(--skin-glass));

@@ -851,7 +851,8 @@ body:has(.universe-panel) .guide-btn { display: none; }
 }
 
 /* the star the nose is on (aim.js): a jump to it, for a touch screen (a
-   keyboard has J, which the prompt shows); in the hyperspace jump's blue */
+   keyboard has J, which the prompt shows); in the hyperspace jump's blue,
+   or a skin's line and frame (skins.css, frames.css) */
 .universe-jump {
   position: absolute;
   z-index: 1;
