@@ -194,6 +194,9 @@ import { CROSS, GUN, gunHit, gunTransit } from './gunPortal';
 import { gunCatch, gunPull, gunPullAt, pullHand } from './gunPull';
 import { createGunPortal } from './gunPortalFx';
 import { CREW_JUMP, createJumpDoor } from './shared/jump';
+import { createJumpRun } from './jumpRun';
+import { alignInput, lengthOf, paceOf } from '../../lib/flight/jump';
+import { HOLD_AT, JOIN, clearAfter } from '../hyperspace3d/timeline';
 import { createCurve } from './curve';
 import { createSectorFleet } from './sectorFleetView';
 import { portalHit, transit } from './portals';
@@ -562,6 +565,7 @@ export async function create(canvas, ctx) {
   // and Rick's portal gun's, fired from the cruiser in flight (gunPortal.js; flown through below: gunThrough)
   const gunPortal = createGunPortal(map);
   const jumpDoor = createJumpDoor(map); // the crew’s departure, independent of a portal opened with P
+  const jumpRun = createJumpRun({ length: LENGTH }); // a hyperspace ship’s launch before the page’s flash, and its drop out (jumpRun.js)
   const syncJumpPause = () => jumpDoor.setPaused(props.frozen || !state.shown || document.hidden);
   let gunAt = -Infinity;
   let gunTake = null; // the open portal drawing the ship in (gunPull.js): { path, t }
@@ -2435,6 +2439,7 @@ export async function create(canvas, ctx) {
     const { id } = state.jump;
     state.jump = state.then = null;
     jumpDoor.clear();
+    jumpRun.clear();
     emit({ type: 'arrived', id, done: false });
   };
   // (force: the same crew, built again: its garage build changed)
@@ -4649,6 +4654,14 @@ export async function create(canvas, ctx) {
     emit({ type: 'event', id: 'gunThrough', sub: out.sector });
   };
 
+  // what the page is told of a hyperspace jump: where to, and how long its
+  // tunnel holds for how far it goes (lib/flight/jump.js's lengthOf)
+  const jumpSaid = (j) => {
+    const s = state.ship;
+    const far = Math.hypot(j.park.x - s.x, (j.park.y ?? 0) - s.y, j.park.z - s.z);
+    return { type: 'jump', id: j.id, kind: state.kind, to: destinationById(j.id, places.look)?.name ?? j.name ?? skyName(j.id) ?? null, seconds: lengthOf(far) };
+  };
+
   const finishJump = (j) => {
     if (disposed || state.jump !== j) return;
     jumpDoor.clear();
@@ -4656,7 +4669,7 @@ export async function create(canvas, ctx) {
     const park = events.outOfJump(j, outOfJump(j)); // (behind a pilot as they are now, at a place where it is now; a waylaid jump short of it, events/playFights.js)
     arriveAt(park);
     // Make the destination sky behind the jump, then let the tunnel clear.
-    mapSky.jumpTo([park.x, park.y, park.z], { done: () => emit({ type: 'sky' }) });
+    mapSky.jumpTo([park.x, park.y, park.z], { done: () => (jumpRun.dropAfter(clearAfter(0, HOLD_AT)), emit({ type: 'sky' })) }); // (the tunnel's held for it: the drop waits on)
     hunters?.clear();
     meteors.clear();
     mines.clear();
@@ -4667,6 +4680,8 @@ export async function create(canvas, ctx) {
     state.interdicted = false;
     state.safeUntil = state.clock + SAFE;
     if (!j.flight) crashFx.arrive({ point: new THREE.Vector3(park.x, park.y, park.z), kind: state.kind, heading: park.heading, size: jumpSize(state.tiers.hyperdrive ?? 1) });
+    if (j.clears) jumpRun.dropIn(j.clears - wall()); // (out drawn long as the tunnel opens, snapping to size: jumpRun.js)
+    else jumpRun.clear();
     emit(events.afterJump(j, park)); // (the jump's, or a waylay's: the pirates in after the clears, and the trip cut short)
     ctx.invalidate();
   };
@@ -4695,13 +4710,29 @@ export async function create(canvas, ctx) {
         if (j.flight) {
           j.age = 0;
           emit({ type: 'jumpShot', kind: state.kind });
-        } else {
+        } else if (reduced) {
           j.at = wall() + HYPER.flash;
-          emit({ type: 'jump', id: j.id, kind: state.kind });
+          emit(jumpSaid(j));
+        } else {
+          // the launch, from the seat you're in, shorter the faster it's
+          // going already (lib/flight/jump.js); the page's jump joins at
+          // its flash once it's played, below
+          j.phase = 'launch';
+          jumpRun.start(state.ship, noseOf(state.ship), { pace: paceOf({ speed: state.ship.speed, cruise: SHIP.cruise, boost: SHIP.boost, top: (state.flySpace.pulse ?? SHIP.pulse) * OVERDRIVE }), first: state.cabK >= 0.5 });
         }
       }
     }
     if (state.jump?.phase === 'strain' && (state.jump.age += dt) >= strainFor(state.jump.k)) state.jump.phase = 'align';
+    if (state.jump?.phase === 'launch' && jumpRun.done) {
+      // gone up the line: the page's jump joins a breath before its flash,
+      // and the ship's out at the far end under it (or a moment on, if the page never says)
+      const j = state.jump;
+      const said = jumpSaid(j);
+      j.phase = 'spool';
+      j.at = wall() + HYPER.flash;
+      j.clears = wall() + clearAfter(said.seconds, JOIN); // (when the page's tunnel opens on the far end: the ship drops out then)
+      emit({ ...said, from: JOIN, onPeak: () => finishJump(j) });
+    }
     const j = state.jump;
     if (j?.flight) {
       j.age = jumpDoor.age;
@@ -4710,7 +4741,7 @@ export async function create(canvas, ctx) {
         // Fly into the opening as the overlay takes over. Change the scene
         // only when its flash covers the destination.
         j.at = wall() + CREW_JUMP.wait;
-        emit({ type: 'jump', id: j.id, kind: state.kind, from, onPeak: () => finishJump(j) });
+        emit({ ...jumpSaid(j), from, onPeak: () => finishJump(j) });
       }
     }
     if (j?.phase === 'spool' && wall() >= j.at) finishJump(j);
@@ -4728,7 +4759,7 @@ export async function create(canvas, ctx) {
     padBefore = padRead;
     if ((state.auto || state.jump?.phase === 'align') && padSticks(padRead)) takeover();
     if (state.jump || state.auto || gunTake) handsOff(); // (not the hand's flying: the keys start again after it, and no drag is left over)
-    if (state.jump?.phase === 'align') input = { throttle: state.ship.speed > SHIP.cruise ? 0 : 0.35, ...steerToward(state.ship, state.jump.dir) }; // (coming round onto it, easing off to cruise)
+    if (state.jump?.phase === 'align') input = { ...alignInput({ speed: state.ship.speed, cruise: SHIP.cruise, aligned: aligned(state.ship, state.jump.dir) }), ...steerToward(state.ship, state.jump.dir) }; // (coming round onto it: a fast ship near the line keeps its way, lib/flight/jump.js)
     else if (state.jump) input = { throttle: 1, boost: true }; // (spooling up: straight on, flat out)
     else if (state.auto) {
       const od = state.interdicted ? 1 : (state.auto.od ?? 1);
@@ -4765,9 +4796,11 @@ export async function create(canvas, ctx) {
     solidsNow = solidsWith(siegeSt.down ? SOLIDS_OPEN : SOLIDS, moving);
     // (a big ship with shapes of its own is met on them, after the step: the balls it keeps for the autopilot and the hunters to steer round are left out of the step)
     const flight = state.jump?.flight;
-    const held = flight || gunTake || state.dive || state.crash || powers.mods.ghost ? NO_HULLS : bigHulls();
+    const held = flight || jumpRun.launching || gunTake || state.dive || state.crash || powers.mods.ghost ? NO_HULLS : bigHulls();
     const { ship: steppedFree, events: stepEvents } = flight
       ? { ship: jumpDoor.pose(state.jump.age), events: [] }
+      : jumpRun.launching
+      ? { ship: jumpRun.step(dt * state.catchUp), events: [] } // (on the wall clock, as the page's jump it hands over to is)
       : gunTake
       ? { ship: gunPullAt(gunTake.path, (gunTake.t += dt)), events: [] }
       : step(state.ship, input, dt * state.catchUp, held.length ? solidsNow.filter(notHeld) : solidsNow, state.flySpace); // (the wall clock's time on a slow device: handling.js)
@@ -4907,6 +4940,9 @@ export async function create(canvas, ctx) {
     // that, the lean into a turn and a dip of the nose with the throttle
     m.group.rotation.set(ship.pitch || 0, ship.heading, -(ship.bank || 0), 'YXZ');
     m.pivot.rotation.set(reduced ? 0 : clamp(-input.throttle * 0.06, -0.08, 0.08), 0, -(ship.lean || 0) - powers.roll);
+    jumpRun.stepDrop(dt * state.catchUp);
+    jumpRun.shape(m.group, noseOf(ship)); // (drawn out going into the jump and coming out of it: jumpRun.js)
+    if (jumpRun.look.shake > 0 && !reduced) state.shake = Math.max(state.shake, jumpRun.look.shake);
     const drive = state.held ? 0 : clamp01(input.throttle ?? 0);
     const afterburner = input.boost ? drive : 0;
     m.setThrottle(drive);
@@ -5613,7 +5649,7 @@ export async function create(canvas, ctx) {
         const o = state.overview;
         state.blend = { from: viewOfPose({ target: [...o.target], dist: o.dist * 1.35, pitch: o.pitch + 0.12 }), start: now, dur: 1800 };
       }
-      const to = flightView();
+      const to = jumpRun.view(flightView(), { first: state.cabK >= 0.5 }); // (a launch from behind: the camera stays, jumpRun.js)
       let view = to;
       if (state.blend) {
         const k = clamp01((now - state.blend.start) / state.blend.dur);
@@ -5669,7 +5705,7 @@ export async function create(canvas, ctx) {
     state.fovBase += (baseWant - state.fovBase) * (reduced ? 1 : 1 - Math.exp(-dt * 5));
     const plunging = state.crash?.swallow ? plungeAt(state.crash.age) : 0;
     const letGo = state.crash?.lens ? state.crash.lens * (1 - gently(clamp01((state.crash.age * 1000) / CRASH_CAM.lens))) : 0; // (a crash's lens, let go)
-    const fov = state.fovBase + (reduced || !flying() || onFoot() || state.view === 'map' ? 0 : speedFeel.look.fov + letGo + (state.escFov ?? 0) + 4 * state.kick * (1 - state.kick * 0.5) + 18 * plunging ** 2);
+    const fov = state.fovBase + (reduced || !flying() || onFoot() || state.view === 'map' ? 0 : speedFeel.look.fov + letGo + jumpRun.look.fov + (state.escFov ?? 0) + 4 * state.kick * (1 - state.kick * 0.5) + 18 * plunging ** 2);
     if (Math.abs(camera.fov - fov) > 0.005) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
@@ -5724,7 +5760,7 @@ export async function create(canvas, ctx) {
     const adventuring = adventure(dt, t);
 
     // (none in the map view, which isn't the ship's)
-    speedFx.update(dt, speedFeel.look, { shown: state.view !== 'map' && flying() && !onFoot() && !jumpCoversFlight(state.jump), velocity: travelVelocity, space: map, camera });
+    speedFx.update(dt, speedFeel.look, { shown: state.view !== 'map' && flying() && !onFoot() && (!jumpCoversFlight(state.jump) || jumpRun.launching), velocity: travelVelocity, space: map, camera });
     // a supernova going: its flash lights the whole sky a moment
     const novaBusy = novae.update(t, dt, camera);
     const nova = novaBusy ? novae.nova() : null;

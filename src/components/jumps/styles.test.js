@@ -4,6 +4,7 @@ import { JUMP_STYLES, jumpEvent, jumpFrom, jumpStyle, warmCrewJump, warmJump } f
 
 vi.mock('./PortalJump', () => ({ default: function PortalJump() {} }));
 vi.mock('./BlueSkyJump', () => ({ default: function BlueSkyJump() {} }));
+vi.mock('../Hyperspace', () => ({ default: function Hyperspace() {} }));
 
 describe('the jump styles', () => {
   it('fall back to the site’s own jump', () => {
@@ -42,17 +43,30 @@ describe('the jump styles', () => {
     expect(jumpEvent('portal').detail).not.toHaveProperty('quiet');
   });
 
+  it('names where a flight map’s jump is going and its length, for the caption, and nothing else', () => {
+    const d = jumpEvent('hyper', { to: 'Marvel', seconds: 1.8 }).detail;
+    expect(d.to).toBe('Marvel');
+    expect(d.seconds).toBe(1.8);
+    expect(jumpEvent('hyper', { to: 'Marvel' }).detail.seconds).toBe(0);
+    expect(jumpEvent('hyper', { to: 'Marvel', seconds: Number.NaN }).detail.seconds).toBe(0);
+    expect(jumpEvent('hyper', { seconds: 2 }).detail).not.toHaveProperty('to');
+    expect(jumpEvent('hyper', { to: '' }).detail).not.toHaveProperty('to');
+    expect(jumpEvent('hyper').detail).not.toHaveProperty('seconds');
+  });
+
   it('keep a crew’s overlay once fetched, so App draws it without suspending', async () => {
     expect(warmJump('portal')).toBeUndefined();
     await warmCrewJump('portal');
     await warmCrewJump('bluesky');
     expect(warmJump('portal')?.name).toBe('PortalJump');
     expect(warmJump('bluesky')?.name).toBe('BlueSkyJump');
-    expect(warmJump('hyper')).toBeUndefined();
   });
 
-  it('fetch nothing for a ship whose jump is the site’s own (a page warms its crew’s as it opens)', () => {
-    expect(warmCrewJump('hyper')).toBeNull();
-    expect(warmCrewJump(undefined)).toBeNull();
+  it('fetch the site’s own for a ship whose jump it is: its launch is the scene’s, and the overlay joins at the flash', async () => {
+    expect(warmJump('hyper')).toBeUndefined();
+    await warmCrewJump(undefined);
+    expect(warmJump('hyper')?.name).toBe('Hyperspace');
+    await warmCrewJump('warp');
+    expect(warmJump('warp')).toBeUndefined();
   });
 });

@@ -22,6 +22,7 @@ import { VISITED_KEY, addVisited } from './lib/visited';
 import { isPaletteKey } from './lib/palette';
 import { guideKeyFor } from './components/guide/routes';
 import { jumpFrom, jumpStyle, warmJump } from './components/jumps/styles';
+import JumpCaption from './components/jumps/JumpCaption';
 // (the colour a page left in, held over the next till its world has drawn: small, and with the shell from the start)
 import WayCover from './components/jumps/WayCover.jsx'; // wayCover.js sits beside it
 // (the way between the two views, the pages and the map: lib/viewWay.js)
@@ -142,13 +143,16 @@ function ScrollToTop() {
 // A page that changes under the jump says what to do once it's dark (the
 // event's onPeak): it's called at the jump's flash, or at its end, or when
 // another jump takes its place, whichever is first, and the event is marked
-// `taken` so the page knows it will be.
+// `taken` so the page knows it will be. A jump across a flight map names
+// where it's going and how long it's held for its length (`to`, `seconds`):
+// a caption says so over its tunnel (jumps/JumpCaption.jsx).
 function Lightspeed() {
   const { unlock } = useAchievements();
   const [on, setOn] = useState(0);
   const [style, setStyle] = useState('hyper');
   const [from, setFrom] = useState(0); // (ms along its timeline a jump starts at: jumps/styles.js's jumpFrom)
   const [quiet, setQuiet] = useState(false); // (without its own sound: the page plays the moment's)
+  const [caption, setCaption] = useState(null); // ({ to, seconds }: where a flight map's jump is going)
   const seq = useRef([]);
   const waiting = useRef(null); // the page's onPeak, till it's called
   const peak = useCallback(() => {
@@ -168,6 +172,7 @@ function Lightspeed() {
       setStyle(reduced ? 'hyper' : jumpStyle(e?.detail?.style));
       setFrom(reduced ? 0 : jumpFrom(e?.detail?.from));
       setQuiet(Boolean(e?.detail?.quiet));
+      setCaption(!reduced && e?.detail?.to ? { to: e.detail.to, seconds: e.detail.seconds ?? 0 } : null);
       setOn(Date.now());
     };
     const onKey = (e) => {
@@ -200,6 +205,7 @@ function Lightspeed() {
       <Suspense fallback={null}>
         <Jump sound={!quiet} from={from} onPeak={peak} onDone={end} />
       </Suspense>
+      {caption && <JumpCaption to={caption.to} seconds={caption.seconds} from={from} />}
     </ErrorBoundary>
   );
 }
