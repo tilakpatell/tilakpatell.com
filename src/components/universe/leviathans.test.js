@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { clearGLTFCache } from '../../lib/three/gltfCache';
 import { TEMPER } from './events/temper';
-import { createLeviathans, pastShip, purrgilBody } from './leviathans';
+import { ARRIVE, arrived, createLeviathans, pastShip, purrgilBody } from './leviathans';
 import { clearProps } from './meshyProps';
 
 afterEach(() => {
@@ -120,29 +120,59 @@ describe('a pod of purrgil, shot at', () => {
     l.dispose();
   });
 
-  it('from mid up, is Meshy’s purrgil in each one’s place, the built parts hidden; the built one on low', async () => {
+  it('from mid up, asks for Meshy’s purrgil as it’s made, shows none till it’s in, then it in each one’s place, skinned and swimming; the built one on low', async () => {
     const loader = {
       loadAsync: vi.fn(async () => {
+        await new Promise((done) => setTimeout(done, 5));
         const scene = new THREE.Group();
-        scene.add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 1), new THREE.MeshStandardMaterial()));
+        scene.add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 1, 1, 1, 8), new THREE.MeshStandardMaterial()));
         return { scene };
       }),
     };
     const parent = new THREE.Group();
     const l = createLeviathans(parent, { tier: 'mid', loader });
-    expect(loader.loadAsync).not.toHaveBeenCalled(); // (nothing asked for till a pod passes)
+    await Promise.resolve();
+    expect(loader.loadAsync).toHaveBeenCalledTimes(1); // (asked for now, not at the first pass)
     l.pass(ship, { leviathan: 'purrgil' }, seeded(3), []);
-    for (let k = 0; k < 10; k++) await new Promise((done) => setTimeout(done, 0));
+    // (its model not in yet: however long the pod has been passing, none of it is drawn)
+    for (let k = 0; k < 40; k++) l.update(0.25, k * 0.25);
+    expect(shown(parent)).toHaveLength(0);
+    for (let k = 0; k < 20 && !l.pod().model; k++) await new Promise((done) => setTimeout(done, 5));
     expect(l.pod().model).toBe(true);
-    const one = parent.children[0].children[0];
+    let t = 10;
+    while (!shown(parent).length && t < 200) l.update(0.1, (t += 0.1));
+    const [one] = shown(parent);
     const drawn = one.children.filter((o) => o.isMesh && o.visible);
     expect(drawn).toHaveLength(1);
     expect(drawn[0].geometry.getAttribute('color')).toBeTruthy();
+    expect(drawn[0].geometry.getAttribute('uv')).toBeTruthy(); // (its skin)
     expect(drawn[0].material.vertexColors).toBe(true);
+    expect(drawn[0].material.map).toBeTruthy();
+    expect(drawn[0].geometry.morphAttributes.position).toHaveLength(2); // (its swim)
+    const before = [...drawn[0].morphTargetInfluences];
+    l.update(0.5, (t += 0.5));
+    expect(drawn[0].morphTargetInfluences).not.toEqual(before);
     l.dispose();
     const low = createLeviathans(new THREE.Group(), { tier: 'low', loader });
     low.pass(ship, { leviathan: 'purrgil' }, seeded(3), []);
     expect(loader.loadAsync).toHaveBeenCalledTimes(1);
     low.dispose();
+  });
+
+  it('brings each one in out of hyperspace: long and thin at first, easing to its size', () => {
+    expect(arrived(0)).toBe(0);
+    expect(arrived(ARRIVE.time / 2)).toBeGreaterThan(0.5);
+    expect(arrived(ARRIVE.time)).toBe(1);
+    const parent = new THREE.Group();
+    const l = createLeviathans(parent, { tier: 'low' });
+    l.pass(ship, { leviathan: 'purrgil' }, seeded(3), []);
+    let t = 0;
+    while (!shown(parent).length && t < 120) l.update(0.05, (t += 0.05));
+    const [lead] = shown(parent);
+    expect(lead.scale.z / lead.scale.x).toBeGreaterThan(2); // (just out: drawn long)
+    for (let k = 0; k < 40; k++) l.update(0.05, (t += 0.05));
+    expect(lead.scale.z / lead.scale.x).toBeCloseTo(1, 5); // (arrived: its own shape)
+    expect(Math.min(...l.pod().arrived.filter((a) => a > 0))).toBeGreaterThan(0);
+    l.dispose();
   });
 });

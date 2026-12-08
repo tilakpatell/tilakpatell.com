@@ -1,0 +1,81 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Creature shot</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #05070c;
+      }
+      canvas {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- One of the universe's creatures as the map draws it (meshyProps.js's
+         model, fitted nose to −z and painted by creatureLook.js: its skin and
+         its swim), from views round it, side by side in one canvas, under a
+         key light as the map's sun:
+         ?kind=purrgil|ray|skitter|jelly|grazer|creature&t=<seconds into its swim>&views=three,side,top,front&w=480&h=360&sun=3&dist=1.5
+         &swim=off draws it at rest; &skin=off as it was before it had one -->
+    <script type="module">
+      import * as THREE from 'three';
+      import { PROPS, fitted, loadProp } from '/src/components/universe/meshyProps.js';
+      import { creatureMaterial, paint, skin, swim, swimAt } from '/src/components/universe/creatureLook.js';
+
+      const q = new URLSearchParams(location.search);
+      const kind = q.get('kind') ?? 'purrgil';
+      const views = (q.get('views') ?? 'three,side,top,front').split(',');
+      const W = Number(q.get('w') ?? 480);
+      const H = Number(q.get('h') ?? 360);
+      const t = Number(q.get('t') ?? 0);
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.setSize(W * views.length, H);
+      renderer.setScissorTest(true);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      document.body.appendChild(renderer.domElement);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color('#05070c');
+      const sun = new THREE.DirectionalLight('#fff1dc', Number(q.get('sun') ?? 3));
+      sun.position.set(3, 4, 2);
+      scene.add(sun, new THREE.HemisphereLight('#6f86b8', '#120c10', 0.6));
+
+      const p = await loadProp(kind);
+      const spec = PROPS[kind] ?? {};
+      const g = fitted(p.geometry, new THREE.BoxGeometry(0.3, 0.3, 1), spec);
+      const species = spec.paint ?? (kind === 'creature' ? 'whale' : kind);
+      let material;
+      if (spec.paint) {
+        paint(g, spec.paint);
+        material = creatureMaterial(spec.paint, { skin: q.get('skin') !== 'off' });
+        if (q.get('skin') !== 'off') skin(g, spec.paint);
+      } else {
+        material = p.material.clone();
+      }
+      if (q.get('swim') !== 'off') swim(g, species);
+      const mesh = new THREE.Mesh(g, material);
+      if (g.morphAttributes.position) {
+        mesh.updateMorphTargets();
+        swimAt(species, t, 0, mesh.morphTargetInfluences);
+      }
+      scene.add(mesh);
+      const R = 1.1;
+      const cam = new THREE.PerspectiveCamera(30, W / H, 0.01, 50);
+      const at = { three: [-1.2, 0.7, -1.3], side: [-2, 0.05, 0], top: [0, 2.2, 0.001], front: [0, 0.1, -2.2], back: [0, 0.3, 2.2], under: [0, -2.2, 0.001] };
+      views.forEach((v, i) => {
+        const d = new THREE.Vector3(...(at[v] ?? at.three)).normalize().multiplyScalar(R * Number(q.get('dist') ?? 1.5));
+        cam.position.copy(d);
+        cam.lookAt(0, 0, 0);
+        renderer.setViewport(i * W, 0, W, H);
+        renderer.setScissor(i * W, 0, W, H);
+        renderer.render(scene, cam);
+      });
+      const tris = (g.index?.count ?? g.attributes.position.count) / 3;
+      document.title = JSON.stringify({ kind, tris, morphs: g.morphAttributes.position?.length ?? 0, uv: Boolean(g.getAttribute('uv')) });
+      window.__shot = true;
+    </script>
+  </body>
+</html>
