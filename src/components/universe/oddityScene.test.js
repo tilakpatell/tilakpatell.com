@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { THROWN, createOddityScene } from './oddityScene';
 import { ODD, ZONES } from './sectorOddities';
 import { SHIPS, THINGS } from './portalSpillPlan';
+import { SHOWS, surgeAt } from './portalShow';
 
 const [RIFT, GATE] = ZONES;
 const setup = () => {
@@ -79,6 +80,19 @@ describe('the odd things near the gates, made to happen', () => {
     expect(events.length).toBe(1 + GATE.kinds.length);
     expect(opened).toHaveLength(0);
     expect(burps()).toBe(0); // (the portal is across the map: nothing comes out unseen)
+  });
+
+  it('spits one of somebody’s things out of the rift as each of its surges ends, flown past or not', () => {
+    const { scene, camera, near } = setup();
+    near(RIFT, 2000);
+    let end = 0;
+    while (surgeAt(SHOWS.rift, end) === 0) end += 0.01;
+    while (surgeAt(SHOWS.rift, end) > 0) end += 0.01;
+    const asked = () => scene.spill.group.children.filter((o) => o.isMesh).slice(-3).filter((m) => m.visible).length;
+    for (let t = 0; t < end - 0.1; t += 0.05) scene.update(t, camera, null);
+    expect(asked()).toBe(0);
+    for (let t = end - 0.1; t < end + 1; t += 0.05) scene.update(t, camera, null);
+    expect(asked()).toBe(1);
   });
 
   it('does nothing with nobody flying, and takes its spill with it when it goes', () => {
