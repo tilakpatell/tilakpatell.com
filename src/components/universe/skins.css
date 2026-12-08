@@ -78,7 +78,7 @@
 :root[data-hud-skin] .universe-place-label { color: var(--skin-ink); font-family: var(--skin-face); }
 :root[data-hud-skin] .universe-place-label::after { border-color: var(--skin-line); background: var(--skin-glass-hi); }
 :root[data-hud-skin] .universe-place-label[aria-pressed='true'] { color: var(--swatch); }
-:root[data-hud-skin] .universe-place-label:is([data-hover], [aria-pressed='true'], :focus-visible)::after { border-color: var(--swatch); }
+:root[data-hud-skin] .universe-place-label:is([data-hover], [data-aim], [aria-pressed='true'], :focus-visible)::after { border-color: var(--swatch); }
 
 /* the Esc menu and the nav map in it, in a world's skin: the kit's tokens
    from the palette (a ship's dress sets its own: menu/dresses.css) */
