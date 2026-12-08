@@ -160,6 +160,7 @@ describe('a migration, played', () => {
     r.p.start('migration', r.ship, r.ctx({ species: 'purrgil' }));
     const [back, belly] = r.meshes();
     const built = back.geometry;
+    expect(r.shown()).toHaveLength(0); // (its model not in yet: not drawn as the built body first)
     await settle();
     expect(back.geometry).not.toBe(built);
     expect(back.geometry.getAttribute('color')).toBeTruthy();
@@ -168,6 +169,10 @@ describe('a migration, played', () => {
     expect(back.visible).toBe(true);
     expect(belly.visible).toBe(false);
     expect(r.shown()).toHaveLength(1);
+    // (swimming, each a beat apart)
+    expect(back.geometry.morphAttributes.position).toHaveLength(2);
+    const w = back.morphTexture.source.data.data;
+    expect([w[1], w[2]]).not.toEqual([w[4], w[5]]);
     // (on the low tier, the built body: nothing fetched)
     const low = rig({ loader: modelLoader() });
     low.p.start('migration', low.ship, low.ctx({ species: 'purrgil' }));
@@ -413,10 +418,17 @@ describe('a bloom, played', () => {
     const r = rig({ tier: 'mid', loader: modelLoader() });
     r.p.start('bloom', r.ship, r.ctx());
     const [mesh] = r.meshes();
+    expect(r.shown()).toHaveLength(0); // (not drawn as the domes first)
     await settle();
+    r.run(1);
     expect(mesh.geometry.getAttribute('color')).toBeTruthy();
+    expect(mesh.geometry.getAttribute('uv')).toBeTruthy(); // (its ribs)
     expect(mesh.material.vertexColors).toBe(true);
     expect(mesh.material.blending).toBe(THREE.AdditiveBlending);
     expect(r.shown()).toHaveLength(1);
+    // (each pulsing on its own beat: the instanced morph weights differ jelly to jelly)
+    expect(mesh.geometry.morphAttributes.position).toHaveLength(2);
+    const w = mesh.morphTexture.source.data.data;
+    expect([w[1], w[2]]).not.toEqual([w[4], w[5]]);
   });
 });
