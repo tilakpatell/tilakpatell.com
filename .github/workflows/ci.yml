@@ -37,7 +37,16 @@ jobs:
       # Docs check's (docs.yml), which reads the pull request's body
       - name: Docs, every page in its shape
         run: node scripts/docs-check.mjs --tree
-      - run: npm run lint
+      # ESLint's cache, kept between runs under the lint config and the lockfile:
+      # a run lints only the files whose contents changed (every rule reads one
+      # file, docs/stack/build.md). A pull request reads main's (deploy.yml saves it)
+      # and its own earlier runs'
+      - uses: actions/cache@v4
+        with:
+          path: .eslintcache
+          key: eslint-${{ hashFiles('eslint.config.js', 'package-lock.json') }}-${{ github.sha }}
+          restore-keys: eslint-${{ hashFiles('eslint.config.js', 'package-lock.json') }}-
+      - run: npm run lint -- --cache --cache-strategy content --cache-location .eslintcache
       - run: npm test
       - run: npm run coverage:bf2017
       - run: npm run maps:bf2017

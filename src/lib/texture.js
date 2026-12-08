@@ -60,18 +60,40 @@ export function tileNoise(seed = 1, period = 8) {
   const n = period * period;
   const lattice = new Float32Array(n);
   for (let i = 0; i < n; i++) lattice[i] = r();
-  const at = (x, y) => lattice[(((y % period) + period) % period) * period + (((x % period) + period) % period)];
+  // (a lattice corner into 0..period−1 the floats' way, which any number takes)
+  const wrapF = (k) => ((k % period) + period) % period;
   const ease = (t) => t * t * t * (t * (t * 6 - 15) + 10);
   // x and y in cells; the result is 0 to 1
+  // (a corner that's a 32-bit integer is wrapped as one, which divides as
+  // integers, and its neighbour is the next one round: the four float
+  // remainders a corner were most of a texture's time. Past that range, the
+  // floats' way. Either way the same corners, so the same noise to the bit.)
   return (x, y) => {
     const x0 = Math.floor(x);
     const y0 = Math.floor(y);
     const fx = ease(x - x0);
     const fy = ease(y - y0);
-    const a = at(x0, y0);
-    const b = at(x0 + 1, y0);
-    const c = at(x0, y0 + 1);
-    const d = at(x0 + 1, y0 + 1);
+    let i0, i1, j0, j1;
+    if (x0 === (x0 | 0) && x0 < 0x7fffffff) {
+      i0 = (x0 | 0) % period;
+      if (i0 < 0) i0 += period;
+      i1 = i0 + 1 === period ? 0 : i0 + 1;
+    } else {
+      i0 = wrapF(x0);
+      i1 = wrapF(x0 + 1);
+    }
+    if (y0 === (y0 | 0) && y0 < 0x7fffffff) {
+      j0 = (y0 | 0) % period;
+      if (j0 < 0) j0 += period;
+      j1 = j0 + 1 === period ? 0 : j0 + 1;
+    } else {
+      j0 = wrapF(y0);
+      j1 = wrapF(y0 + 1);
+    }
+    const a = lattice[j0 * period + i0];
+    const b = lattice[j0 * period + i1];
+    const c = lattice[j1 * period + i0];
+    const d = lattice[j1 * period + i1];
     return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
   };
 }
@@ -86,7 +108,8 @@ export function tileFbm(seed = 1, { base = 4, octaves = 5, gain = 0.5, ridged = 
   return (u, v) => {
     let sum = 0;
     let amp = 1;
-    for (const l of layers) {
+    for (let o = 0; o < layers.length; o++) {
+      const l = layers[o];
       let s = l.n(u * l.f, v * l.f);
       if (ridged) s = 1 - Math.abs(s * 2 - 1);
       sum += s * amp;
