@@ -120,6 +120,7 @@ describe('the jump', () => {
   it('keeps the flight view through alignment and gives it to the jump at spool', () => {
     expect(jumpCoversFlight(null)).toBe(false);
     expect(jumpCoversFlight({ phase: 'align' })).toBe(false);
+    expect(jumpCoversFlight({ phase: 'strain' })).toBe(false);
     expect(jumpCoversFlight({ phase: 'spool' })).toBe(true);
   });
 
