@@ -25,7 +25,7 @@ const ARMS = [
   ['X', 'The big one, once your kills have charged it: a torpedo salvo, Chewie on the guns, the death ray or Say my name'],
 ];
 const fly = () => [
-  ['W S', 'Throttle'],
+  ['W S', 'Throttle (or tap to set a speed it holds: flight settings)'],
   ['A D', 'Roll (or turn, or strafe: flight settings)'],
   ['← →', 'Swing the nose (a tap nudges it)'],
   ['↑ ↓', 'Nose up and down (all the way over, if you hold it)'],
@@ -116,7 +116,7 @@ export const PAGES = {
     pad: [
       {
         rows: [
-          [PAD_CAPS.throttle, 'Left stick: throttle (up and down), and roll (side to side; or turn, or strafe: flight settings)'],
+          [PAD_CAPS.throttle, 'Left stick: throttle (up and down; or nudge a set speed: flight settings), and roll (side to side; or turn, or strafe: flight settings)'],
           [PAD_CAPS.nose, 'Right stick: the nose'],
           [PAD_CAPS.boost, 'Boost'],
           [PAD_CAPS.fire, 'Fire'],
@@ -169,7 +169,7 @@ export const PAGES = {
     pad: [
       {
         rows: [
-          [PAD_CAPS.throttle, 'Left stick: throttle (up and down), and roll (side to side; or turn, or strafe: flight settings)'],
+          [PAD_CAPS.throttle, 'Left stick: throttle (up and down; or nudge a set speed: flight settings), and roll (side to side; or turn, or strafe: flight settings)'],
           [PAD_CAPS.nose, 'Right stick: the nose'],
           [PAD_CAPS.boost, 'Boost'],
           [PAD_CAPS.fire, 'Fire'],
