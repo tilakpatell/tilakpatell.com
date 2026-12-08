@@ -2,12 +2,35 @@ import { describe, expect, it } from 'vitest';
 import { beltRocks } from './belt';
 import { DEBRIS_DRIFT, debrisRocks } from './deepspace';
 import { BELT, RIM } from './layout';
+import { ROCK_SCALE } from './scale';
+import { ROCK_HIT } from './rockHits';
+
+// (a band of the belt's place whose rocks haven't grown: what the belt was)
+const UNGROWN = { ...BELT, grow: 1 };
 
 describe('beltRocks', () => {
   it('places as many rocks as the belt draws, fewer on a small screen', () => {
-    expect(beltRocks()).toHaveLength(3200);
-    expect(beltRocks({ small: true })).toHaveLength(1200);
+    // (the home belt's grown rocks, the square of ROCK_SCALE fewer; the rim's haven't grown)
+    // (within a rock or two: each of the three shapes' shares is rounded up)
+    expect(Math.abs(beltRocks().length - 3200 / ROCK_SCALE ** 2)).toBeLessThan(2);
+    expect(Math.abs(beltRocks({ small: true }).length - 1200 / ROCK_SCALE ** 2)).toBeLessThan(2);
+    expect(beltRocks({ band: UNGROWN })).toHaveLength(3200);
     expect(beltRocks({ band: RIM, seed: 2049, scale: 14, count: 700 })).toHaveLength(700);
+  });
+
+  it('draws the home belt’s rocks much bigger than the ship, and as much of the sky as before', () => {
+    const grown = beltRocks();
+    const was = beltRocks({ band: UNGROWN });
+    const middling = (rocks) => rocks.map((r) => r.sx).sort((a, b) => a - b)[rocks.length >> 1];
+    // (the middling rock about three ship lengths, 0.26 each; it was one)
+    expect(middling(was)).toBeLessThan(0.35);
+    expect(middling(grown)).toBeGreaterThan(0.7);
+    // (the sky they cover, and so how often a way across meets one, within a tenth of what it was)
+    const cover = (rocks) => rocks.reduce((n, r) => n + r.r * r.r, 0);
+    expect(cover(grown) / cover(was)).toBeGreaterThan(0.9);
+    expect(cover(grown) / cover(was)).toBeLessThan(1.1);
+    // and every rock is one the ship glances off, none it flies through or breaks at the boost
+    for (const r of grown) expect(r.r).toBeGreaterThanOrEqual(ROCK_HIT.breaks);
   });
 
   it('places the same rocks every time for a seed', () => {
@@ -34,7 +57,7 @@ describe('beltRocks', () => {
 
 describe('the belt’s boulders', () => {
   it('one rock in forty is a boulder', () => {
-    const rocks = beltRocks({ count: 400 });
+    const rocks = beltRocks({ band: UNGROWN, count: 400 });
     const boulders = rocks.filter((r) => r.shape === 3);
     expect(boulders.length).toBeGreaterThanOrEqual(8);
     expect(boulders.length).toBeLessThanOrEqual(12);
@@ -43,7 +66,7 @@ describe('the belt’s boulders', () => {
   });
 
   it('leaves every other rock where it always was', () => {
-    const rocks = beltRocks({ count: 400 });
+    const rocks = beltRocks({ band: UNGROWN, count: 400 });
     const plain = rocks.filter((r) => r.shape !== 3);
     expect(plain.length).toBe(390);
     // (the first rock of the belt, drawn before any boulder was picked, is unchanged by the picking)

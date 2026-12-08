@@ -27,7 +27,9 @@
 //   update(dt, t, camera) → busy, hit(from, to) → boolean, busy, pod() → { n, mood, model } | null, dispose() }
 //   (`tier` lib/device's unless given; `loader` a test's stand-in for the models' loader)
 // Everything is in `parent`'s space (the map's). A pod's or the bear's lane
-// keeps clear of `solids`: the map's, unless it's handed the frame's.
+// keeps clear of `solids`: the map's, unless it's handed the frame's. Handed
+// the `camera`, a pod parts round it (and the ship just ahead of it) rather
+// than letting it through (temper.js's GIVE).
 //
 // PURRGIL: what a purrgil is made of, 1 unit long along −z (its nose at
 // −0.5), the pod's and a migration's (events/playHerds.js) alike: each part
@@ -258,6 +260,10 @@ export function createLeviathans(parent, { small = false, tier = device().tier, 
   const dir = new THREE.Vector3();
   const right = new THREE.Vector3();
   const up = new THREE.Vector3(0, 1, 0);
+  // (the camera's place in `parent`'s space: the pod gives way round it, and
+  // so round the ship just ahead of it, temper.js's bend)
+  const camAt = new THREE.Vector3();
+  const camArr = [0, 0, 0];
   const look = new THREE.Vector3();
   const a3 = new THREE.Vector3();
   const bent = { at: [0, 0, 0], size: 1, glow: 1, look: null, sync: 0 };
@@ -342,10 +348,11 @@ export function createLeviathans(parent, { small = false, tier = device().tier, 
       return going(pod) || going(bear);
     },
 
-    update(dt, t) {
+    update(dt, t, camera) {
       let busy = false;
       if (pod.on) {
         busy = true;
+        const seen = camera ? parent.worldToLocal(camera.getWorldPosition(camAt)).toArray(camArr) : null;
         // (shot at since the last frame: they jump, one after another)
         sense(pod.mood, { dt, shot: pod.shot });
         pod.shot = false;
@@ -383,7 +390,7 @@ export function createLeviathans(parent, { small = false, tier = device().tier, 
           member.size = m.scale;
           member.i = i;
           member.ahead = dir.toArray(member.ahead);
-          bend(pod.mood, member, null, bent);
+          bend(pod.mood, member, seen, bent);
           if (!(bent.size > 0)) {
             m.group.visible = false;
             continue;
