@@ -64,6 +64,19 @@ async function phone(id) {
     await card(page).getByRole('button', { name: 'Keep reading' }).click();
     assert.equal(new URL(page.url()).hash, '#/worlds');
     assert.equal(await page.getByRole('button', { name: 'Install', exact: true }).count(), 0);
+    // A world asked for in code (the terminal's command, as ⌘K's): the card,
+    // the page under it kept, not swapped for the gate's redirect and back
+    await page.goto(`${base}/#/terminal`, navigation);
+    const prompt = page.locator('main input').first();
+    await prompt.fill('whoami');
+    await prompt.press('Enter');
+    await page.getByText('whoami', { exact: false }).first().waitFor();
+    await prompt.fill('moria');
+    await prompt.press('Enter');
+    await card(page).waitFor();
+    assert.equal(new URL(page.url()).hash, '#/terminal');
+    assert.ok(await page.getByText('Speak, friend', { exact: false }).count(), `${id}: the terminal kept its lines`);
+    await card(page).getByRole('button', { name: 'Keep reading' }).click();
     assert.deepEqual([...leaked], [], `${id} requested a world entry or asset`);
     console.log(`ok   ${id}: Classic, bigger-screen card, no world entry or asset requested`);
   } finally {

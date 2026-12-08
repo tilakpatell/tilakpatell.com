@@ -15,7 +15,7 @@
 // when the freighter's gone the hunters do, each removed once it's well
 // away from you.
 //
-// createSkirmish({ rand, factions, kinds, solids, firstId, hulls, graze, zones }) → { start({ at, heading,
+// createSkirmish({ rand, factions, kinds, solids, firstId, hulls, graze, zones, wells }) → { start({ at, heading,
 //   faction, escort, ship }), update(dt) → events, hit(from, to, damage),
 //   targets, hunt, wing, freighter, shots, sparks, active, clear() }
 // `sparks`: this frame's hits that didn't finish a ship, each on the hull it
@@ -116,8 +116,8 @@ function sparkOn(out, hull, pose, from, to, size) {
   out.push(on ? { at: { x: on.point[0], y: on.point[1], z: on.point[2] }, normal: on.normal, size } : { at: { x: to.x, y: to.y, z: to.z }, normal: null, size });
 }
 
-export function createSkirmish({ rand = Math.random, factions = FACTIONS, kinds = HUNTER_KINDS, solids = [], firstId = 1e6, hulls = null, graze = false, zones = false } = {}) {
-  const hunt = createHunt({ rand, factions: lineOnly(factions, kinds), kinds, solids, lasers: 20, firstId, nerve: false, hulls, graze, zones }); // (hulls: the hunters' hit shapes for your shots, as hunters.js's) // (numbered apart from your own hunters, and a battle's second fight from the first: the lock follows a number; and fought to the end: the freighter is their quarry, not you)
+export function createSkirmish({ rand = Math.random, factions = FACTIONS, kinds = HUNTER_KINDS, solids = [], firstId = 1e6, hulls = null, graze = false, zones = false, wells = null } = {}) {
+  const hunt = createHunt({ rand, factions: lineOnly(factions, kinds), kinds, solids, lasers: 20, firstId, nerve: false, hulls, graze, zones, wells }); // (hulls: the hunters' hit shapes for your shots, as hunters.js's) // (numbered apart from your own hunters, and a battle's second fight from the first: the lock follows a number; and fought to the end: the freighter is their quarry, not you)
   const wing = createWing({ rand, bolts: 12, solids });
   const shots = Array.from({ length: 10 }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, faction: null }));
   // the freighter, as the hunt sees "you": where it is and the way it goes

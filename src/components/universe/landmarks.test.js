@@ -31,12 +31,17 @@ describe('the rules', () => {
   });
 
   it('hands over where the true size meets the least', () => {
-    expect(byId('maw').real).toBeCloseTo(500 / Math.tan(deg(2)), -1);
+    // (the Maw's disk is wider than its true size meets the least inside the
+    // camera's far plane: it hands over nearer, and bigger than the least)
+    const maw = WONDERS.find((w) => w.id === 'maw');
+    expect(byId('maw').real).toBe(Math.min(maw.disk / Math.tan(deg(2)), 34000));
+    expect(byId('maw').real * 1.2 + maw.disk).toBeLessThan(45000);
+    expect(drawnAngle(byId('maw').r, byId('maw').real, byId('maw').least)).toBeGreaterThanOrEqual(byId('maw').least);
     expect(byId('veil').real).toBeCloseTo(700 / Math.tan(deg(7)), -1);
     expect(byId('cradle').real).toBeCloseTo(600 / Math.tan(deg(7)), -1);
     expect(byId('ember').real).toBe(180 * 40);
     expect(byId('lantern').real).toBeCloseTo(168 * 20, 0);
-    for (const l of LANDMARKS.filter((x) => x.kind === 'hole' || x.kind === 'nebula')) expect(drawnAngle(l.r, l.real, l.least), l.id).toBeCloseTo(l.least, 6);
+    for (const l of LANDMARKS.filter((x) => x.kind === 'nebula')) expect(drawnAngle(l.r, l.real, l.least), l.id).toBeCloseTo(l.least, 6);
   });
 
   it('crossfades over a fifth either side', () => {
@@ -72,14 +77,14 @@ describe('drawn', () => {
     const lm = createLandmarks(parent, { skyFar: 24000 });
     const maw = WONDERS.find((w) => w.id === 'maw');
     const i = LANDMARKS.findIndex((l) => l.id === 'maw');
-    lm.update(camAt(maw.at[0] + 30000, maw.at[1], maw.at[2]), 0, { sector: 'main', groups: g.of });
+    lm.update(camAt(maw.at[0] + 42000, maw.at[1], maw.at[2]), 0, { sector: 'main', groups: g.of });
     expect(at(lm).aK.getX(i)).toBe(1);
     expect(g.made.maw.visible).toBe(false);
-    expect(at(lm).aSize.getX(i)).toBeCloseTo(deg(4));
+    expect(at(lm).aSize.getX(i)).toBeCloseTo(drawnAngle(maw.disk, 42000, deg(4))); // (its true size, this near: wider than the least)
     lm.update(camAt(maw.at[0] + 3000, maw.at[1], maw.at[2]), 0, { sector: 'main', groups: g.of });
     expect(at(lm).aK.getX(i)).toBe(0);
     expect(g.made.maw.visible).toBe(true);
-    lm.update(camAt(maw.at[0] + 30000, maw.at[1], maw.at[2]), 0, { sector: 'main', groups: g.of });
+    lm.update(camAt(maw.at[0] + 42000, maw.at[1], maw.at[2]), 0, { sector: 'main', groups: g.of });
     lm.dispose();
     expect(g.made.maw.visible).toBe(true);
     expect(parent.children).toHaveLength(0);

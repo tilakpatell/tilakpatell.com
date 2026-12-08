@@ -36,6 +36,8 @@ import { placeById } from '../../rules/places';
 
 const AT = placeById('pitch').at;
 export const PITCH_AT = { at: [AT[0], 8, AT[1]], yaw: -Math.PI / 2 };
+// the turf’s oval, its half-length and half-width (m): the pitch and a margin round it (grounds.js keeps the grass off it)
+export const TURF = { a: PITCH.length / 2 + 9, b: PITCH.width / 2 + 7 };
 // (play/stands.js’s six, so the crowd and the commentator’s box land where these stand)
 export const STANDS = [
   { a: Math.PI * 0.5 - 0.42, house: 'gryffindor', box: true },
@@ -134,7 +136,7 @@ export function createPitch({ house = null, materials, ground, tier = 'high' } =
   const uTime = uniform(0);
 
   // the turf: an oval of grass laid on the levelled lawn, a hair above it
-  const turfGeo = new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2).scale(PITCH.length / 2 + 9, 1, PITCH.width / 2 + 7).translate(0, 0.04, 0);
+  const turfGeo = new THREE.CircleGeometry(1, 72).rotateX(-Math.PI / 2).scale(TURF.a, 1, TURF.b).translate(0, 0.04, 0);
   const turfMat = turfMaterial(house);
   // (mid and up: the lawns' own grass scan over the mown stripes, so the pitch at your feet is turf and not one
   // painted green; the scan the ground already fetched, so nothing more is downloaded)

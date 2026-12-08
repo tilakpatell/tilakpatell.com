@@ -1,107 +1,188 @@
-// The tawa: the dosas, the pesarattus and the uttapam. Pour the batter
-// (hold, and let go with a ladle's worth), spread it (circle), cook it
-// (watch it brown and take it off at golden: it keeps browning until you
-// do), the toppings and fillings (tap the right ones), then the fold.
-// An uttapam is poured thick and small, its onions go on before it cooks,
-// it is turned once as it comes off, and it is not folded.
+// The tawa: the dosas, the pesarattus and the uttapam, made as you like.
+// Out on its worktop: a bucket of each batter open (rice, pesara, rava),
+// the ladle's back to spread it, the oil, the turner, the three folds and
+// every topping in its pan (../bins.js). Pour a batter (hold the ladle over
+// the tawa), spread it round (circle it: too fast tears it, too slow leaves
+// it thick), and from the pour it browns on its own: its edge lifts after
+// about a quarter of a minute (oil it then), it's golden after about half a
+// minute and burnt after three quarters. Top it, fold it, take it off onto
+// your tray whenever you like. An uttapam is poured and only rounded off,
+// topped on the batter and turned as its bubbles set (the turner), not
+// folded. Nothing is asked: what it is is judged when it's served.
 //
-// create(dish, opts) → a station (./kit.js's), its steps 'pour', 'spread',
-//   'cook', 'toppings' (left out for a dish that takes none) and 'fold'.
-// view() → { mix ('rice' | 'pesara' | 'rava', the batter's colour: as
-//   ../../dosa/rules.js's BATTERS), batter (0–1, the ladle's share poured),
-//   spread (0–1), radius (m), brown (0–1, golden [0.5, 0.7]), flipped,
-//   toppings ([ids] over the top), filling (an id or null), folded (null,
-//   'roll', 'triangle' or 'half') }.
+// create({ open }) → a station (./free.js's). `open`: the dish ids open.
+// judge(facts, dish) → { total, parts, notes }.
+// view() → { mix ('rice' | 'pesara' | 'rava', as ../../dosa/rules.js's
+//   BATTERS), batter (0–1.4, the ladle's share poured), spread (0–1),
+//   radius (m), brown (0–1, golden [0.5, 0.7]), flipped, oiled, bubbles
+//   (0–1: rising to setting, once it's poured thick), toppings ([ids] over
+//   the top), filling (an id or null), folded (null, 'roll', 'triangle' or
+//   'half') }.
 
 import { TOPPINGS } from '../menu';
-import { clamp01, station } from './kit';
-import { chooseStep, circleStep, holdStep, pickStep, watchStep } from './steps';
+import { GOLDEN, bandScore, clamp01, tone, TONE_NOTE } from './kit';
+import { TAU, dishesAt, foodOf, pacer, picks, scored } from './free';
 
-export const FOLDS = [
-  { id: 'roll', label: 'Roll it' },
-  { id: 'triangle', label: 'Fold to a triangle' },
-  { id: 'half', label: 'Fold in half' },
-];
+export const FOLDS = ['roll', 'triangle', 'half'];
+export const MIXES = ['rice', 'pesara', 'rava'];
+export const MIX = { pesarattu: 'pesara', mla_pesarattu: 'pesara', onion_rava_dosa: 'rava' };
+export const mixOf = (dish) => MIX[dish.id] ?? 'rice';
+const MIX_NAME = { rice: 'Dosa batter', pesara: 'Pesara batter', rava: 'Rava batter' };
 
-const SHELF = Object.values(TOPPINGS).map((t) => ({ id: t.id, label: t.name }));
-const MIX = { pesarattu: 'pesara', mla_pesarattu: 'pesara', onion_rava_dosa: 'rava' };
-// the widest it goes on the tawa, in metres
-const REACH = { onion_uttapam: 0.11, pesarattu: 0.17, mla_pesarattu: 0.17 };
-
-const POUR = [0.65, 0.8];
+export const POUR = [0.65, 0.8];
 const POUR_RATE = 0.35; // of the ladle, a second
-const BROWN_RATE = 0.13; // a second: golden from about 4 s to 5.4 s
+const MAX = 1.4;
+export const RATE = 0.0193; // browning a second from the pour: the edge lifts at 16–24 s, golden 26–36 s, burnt past 44 s
+export const LIFT = [0.3, 0.46];
+const PACE = [0.5, 1.6]; // turns a second the batter spreads evenly at
+export const TURNS = 3; // a dosa's spreading, thin
+export const ROUND = [0.8, 2]; // an uttapam's: rounded off, still thick
 
-export function create(dish) {
+export function judge(f, dish) {
   const uttapam = !dish.fold;
-  const reach = REACH[dish.id] ?? 0.19;
-  const state = { batter: 0, spread: 0, brown: 0, flipped: false, picked: [], folded: null };
+  const mixOk = f.mix === mixOf(dish);
+  const parts = [];
+  parts.push({ id: 'pour', weight: 15, v: mixOk ? bandScore(f.batter, POUR) : 0, note: !mixOk ? 'Wrong batter' : f.batter < POUR[0] ? 'Too little batter' : 'Too much batter' });
+  if (uttapam) {
+    const v = f.turns < ROUND[0] ? clamp01(f.turns / ROUND[0]) : f.turns > ROUND[1] ? clamp01(1 - (f.turns - ROUND[1]) / 1.5) : 1;
+    parts.push({ id: 'spread', weight: 15, v, note: f.turns < ROUND[0] ? 'Not rounded off' : 'Spread too thin' });
+  } else {
+    const k = clamp01(f.turns / TURNS);
+    parts.push({ id: 'spread', weight: 15, v: k * (0.5 + 0.5 * f.even), note: k < 0.9 ? 'Thick in the middle' : f.fast ? 'Torn: spread it slower' : 'Thick: spread it quicker' });
+  }
+  // (the moment: a dosa's edge oiled as it lifts, an uttapam turned as its bubbles set)
+  const at = uttapam ? f.turnedAt : f.oiledAt;
+  const [early, late, missed] = uttapam ? ['Turned too soon', 'Turned too late', 'Never turned'] : ['Oiled too soon', 'Oiled too late', 'Edge not oiled'];
+  let moment = at == null ? 0 : at < LIFT[0] || at > LIFT[1] ? 0.4 : 1;
+  if (!uttapam && f.turnedAt != null) moment *= 0.5;
+  parts.push({ id: 'moment', weight: 10, v: moment, note: at == null ? missed : at < LIFT[0] ? early : at > LIFT[1] ? late : 'Turned a dosa over' });
+  const p = picks(f.toppings, dish.extras ?? [], dish.optional ?? []);
+  const lateOn = uttapam && f.lateToppings;
+  parts.push({ id: 'toppings', weight: 20, v: p.v * (lateOn ? 0.7 : 1), note: p.extra ? 'Wrong topping' : p.short ? 'Missed a topping' : 'Toppings on after turning' });
+  if (uttapam) parts.push({ id: 'fold', weight: 15, v: f.folded ? 0 : 1, note: 'An uttapam isn’t folded' });
+  else parts.push({ id: 'fold', weight: 15, v: f.folded === dish.fold ? 1 : 0, note: f.folded ? 'Wrong fold' : 'Not folded' });
+  parts.push({ id: 'cook', weight: 30, v: bandScore(f.brown, GOLDEN), note: TONE_NOTE[tone(f.brown)] ?? null });
+  return scored(parts);
+}
 
-  const pour = holdStep({
-    id: 'pour',
-    label: 'Hold to pour the batter',
-    hint: uttapam ? 'A thick pour, let go at the mark' : 'Let go at the mark',
-    rate: POUR_RATE,
-    target: POUR,
-    get: (s) => s.batter,
-    set: (s, k, v) => (s.batter = v),
-    weight: 15,
-    low: 'Too little batter',
-    high: 'Too much batter',
-  });
-  const turns = uttapam ? 1.5 : 3;
-  const spread = circleStep({
-    id: 'spread',
-    label: uttapam ? 'Circle to round it off' : 'Circle to spread it thin',
-    hint: 'Round and round with the ladle',
-    turns,
-    onTurn: (s, n) => (s.spread = clamp01(n / turns)),
-    weight: 15,
-    low: 'Thick in the middle',
-  });
-  const cook = {
-    ...watchStep({
-      id: 'cook',
-      label: 'Let it brown; take it off at golden',
-      hint: 'It keeps browning until you stop it',
-      get: (s) => s.brown,
-      advance: (s, dt) => (s.brown = Math.min(1, s.brown + BROWN_RATE * (uttapam ? 0.85 : 1) * dt)),
-      weight: 35,
-      next: uttapam ? 'Turn it and lift' : 'Off the heat',
-    }),
-    end: (s) => (s.flipped = uttapam),
+export function create({ open } = {}) {
+  const dishes = dishesAt('tawa', open);
+  const mixes = MIXES.filter((m) => dishes.some((id) => (MIX[id] ?? 'rice') === m));
+  let s;
+  let pace;
+  const reset = () => {
+    s = { mix: null, batter: 0, pouring: false, turns: 0, brown: 0, oiledAt: null, turnedAt: null, toppings: [], lateToppings: false, folded: null };
+    pace = pacer(PACE);
   };
-  const wants = [...(dish.extras ?? [])];
-  const toppings =
-    wants.length || dish.optional?.length
-      ? pickStep({
-          id: 'toppings',
-          label: uttapam ? 'Tap the toppings onto the batter' : 'Tap the toppings and filling',
-          hint: dish.optional?.length ? `${dish.optional.map((t) => TOPPINGS[t].name).join(', ')} if you like` : undefined,
-          options: SHELF,
-          want: wants,
-          optional: dish.optional ?? [],
-          get: (s) => s.picked,
-          set: (s, v) => (s.picked = v),
-          weight: 20,
-        })
-      : null;
-  const fold = dish.fold ? chooseStep({ id: 'fold', label: 'Fold it', options: FOLDS, want: dish.fold, set: (s, v) => (s.folded = v), weight: 15, wrong: 'Wrong fold' }) : null;
+  reset();
+  const on = () => s.batter > 0.04;
+  const facts = () => ({ mix: s.mix, batter: s.batter, turns: s.turns, even: pace.even(), fast: pace.fast(), brown: s.brown, oiledAt: s.oiledAt, turnedAt: s.turnedAt, toppings: [...s.toppings], lateToppings: s.lateToppings, folded: s.folded });
+  const thick = () => on() && s.turns < ROUND[1];
 
-  const steps = (uttapam ? [pour, spread, toppings, cook] : [pour, spread, cook, toppings, fold]).filter(Boolean);
-  const view = (s) => {
-    const fill = s.picked.find((t) => TOPPINGS[t]?.fill) ?? null;
-    return {
-      mix: MIX[dish.id] ?? 'rice',
-      batter: s.batter,
-      spread: s.spread,
-      radius: s.batter ? reach * (0.3 + 0.7 * s.spread) * Math.sqrt(Math.min(1.4, Math.max(0.2, s.batter / 0.72))) : 0,
-      brown: s.brown,
-      flipped: s.flipped,
-      toppings: s.picked.filter((t) => t !== fill),
-      filling: fill,
-      folded: s.folded,
-    };
+  const api = {
+    kind: 'tawa',
+    get phase() {
+      if (!on()) return 'empty';
+      return s.brown > GOLDEN[1] ? 'burning' : s.brown >= GOLDEN[0] ? 'ready' : 'cooking';
+    },
+    // (drawn as an uttapam once it's turned: thick, on its other side)
+    get look() {
+      return s.turnedAt != null ? 'onion_uttapam' : 'plain_dosa';
+    },
+    tools() {
+      const list = mixes.map((m) => ({ id: `batter:${m}`, look: `batter:${m}`, how: 'pour', to: 'work', name: MIX_NAME[m] }));
+      list.push({ id: 'spread', look: 'spreader', how: 'circle', to: 'work', name: 'Spread it' });
+      list.push({ id: 'oil', look: 'oil', how: 'drop', to: 'work', name: 'Oil' });
+      list.push({ id: 'turn', look: 'turner', how: 'drop', to: 'work', name: 'Turn it over' });
+      for (const f of FOLDS) list.push({ id: `fold:${f}`, look: `fold:${f}`, how: 'drop', to: 'work', name: { roll: 'Roll it', triangle: 'Fold to a triangle', half: 'Fold in half' }[f] });
+      for (const t of Object.values(TOPPINGS)) list.push({ id: `top:${t.id}`, look: t.id, how: 'drop', to: 'work', bin: true, name: t.name });
+      if (on()) list.push({ id: 'take', look: 'take:tawa', how: 'take', to: 'tray', name: 'Take it off' });
+      return list;
+    },
+    act(id, type, value) {
+      if (id.startsWith('batter:')) {
+        const m = id.slice(7);
+        if (type === 'pour-end') return (s.pouring = false), true;
+        if (type !== 'pour-start' || !mixes.includes(m)) return false;
+        // (onto a bare tawa, or more of the same before it's spread)
+        if (on() && (s.mix !== m || s.turns > 0.3 || s.folded)) return false;
+        s.mix = m;
+        s.pouring = true;
+        return true;
+      }
+      if (!on() || s.pouring) return false;
+      if (id === 'spread') {
+        if (type !== 'circle' || s.folded) return false;
+        const d = Math.abs(Number(value) || 0) / TAU;
+        s.turns += d;
+        pace.turn(d);
+        return true;
+      }
+      if (type !== 'drop') return false;
+      if (id === 'oil') {
+        if (s.oiledAt == null) s.oiledAt = s.brown;
+        return true;
+      }
+      if (id === 'turn') {
+        if (s.turnedAt != null || s.folded) return false;
+        s.turnedAt = s.brown;
+        return true;
+      }
+      if (id.startsWith('fold:')) {
+        const f = id.slice(5);
+        if (!FOLDS.includes(f) || s.folded) return false;
+        s.folded = f;
+        return true;
+      }
+      if (id.startsWith('top:')) {
+        const t = id.slice(4);
+        if (!TOPPINGS[t] || s.folded || s.toppings.includes(t)) return false;
+        s.toppings.push(t);
+        if (s.turnedAt != null) s.lateToppings = true;
+        return true;
+      }
+      return false;
+    },
+    tick(dt) {
+      if (!(dt > 0)) return;
+      pace.tick(dt);
+      if (s.pouring) {
+        s.batter = Math.min(MAX, s.batter + POUR_RATE * dt);
+        if (s.batter >= MAX) s.pouring = false;
+      }
+      if (on()) s.brown = Math.min(1, s.brown + RATE * dt);
+    },
+    view() {
+      const spread = clamp01(s.turns / TURNS);
+      const fill = s.toppings.find((t) => TOPPINGS[t]?.fill) ?? null;
+      return {
+        mix: s.mix ?? 'rice',
+        batter: s.batter,
+        spread,
+        radius: s.batter ? 0.19 * (0.3 + 0.7 * spread) * Math.sqrt(Math.min(1.4, Math.max(0.2, s.batter / 0.72))) : 0,
+        brown: s.brown,
+        flipped: s.turnedAt != null,
+        oiled: s.oiledAt != null,
+        bubbles: thick() ? clamp01((s.brown - 0.05) / (LIFT[1] - 0.05)) : 0,
+        toppings: s.toppings.filter((t) => t !== fill),
+        filling: fill,
+        folded: s.folded,
+      };
+    },
+    gauge() {
+      if (!on()) return null;
+      return { kind: 'brown', value: s.brown, target: GOLDEN, inBand: s.brown >= GOLDEN[0] && s.brown <= GOLDEN[1] };
+    },
+    get canTake() {
+      return on() && !s.pouring;
+    },
+    facts,
+    take() {
+      if (!api.canTake) return null;
+      const food = foodOf('tawa', facts(), judge, open);
+      reset();
+      return food;
+    },
   };
-  return station({ kind: 'tawa', dish, steps, state, view });
+  return api;
 }

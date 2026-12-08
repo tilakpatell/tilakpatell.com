@@ -49,4 +49,18 @@ describe('which places are named', () => {
     expect(tagsFor(rows, { ship, nose: [1, 0, 0], max: 6, cone }).map((r) => r.id)).toEqual(['side', 'picked']);
     expect(tagsFor(rows, { ship, nose, focus: [null, 'gone', 'picked', 'picked'], here: 'picked', max: 6, cone }).map((r) => r.id)).toEqual(['picked', 'ahead', 'aheadFar']);
   });
+  it('names the scene’s own (a wonder, a star of the sky) as a place: found for what’s asked for, then after where you are, before the nose’s', () => {
+    const cone = NAME_CONE;
+    const wonder = { id: 'wanderer', name: 'The Wanderer', at: [0, 0, -90000], reach: 120 };
+    const star = { id: 'E:4,1:7', name: 'Sieselul', at: [50000, 0, 0], reach: 0 };
+    // (the aim on a star of the sky: named first, as a row would be)
+    expect(tagsFor(rows, { ship, nose, focus: ['E:4,1:7'], also: [star], max: 6, cone, far: 3000 }).map((r) => r.id)).toEqual(['E:4,1:7', 'ahead']);
+    // (a wonder the scene names: after the place you're at, before the nearest on the nose, at any distance)
+    expect(tagsFor(rows, { ship, nose, focus: ['picked'], here: 'behind', also: [wonder], max: 6, cone, far: 3000 }).map((r) => r.id)).toEqual(['picked', 'behind', 'wanderer', 'ahead']);
+    // (each once, however it is asked for, and never past the room)
+    expect(tagsFor(rows, { ship, nose, focus: ['wanderer'], also: [wonder, wonder], max: 6, cone, far: 3000 }).map((r) => r.id)).toEqual(['wanderer', 'ahead']);
+    expect(tagsFor(rows, { ship, nose, focus: ['picked'], also: [wonder, star], max: 2, cone }).map((r) => r.id)).toEqual(['picked', 'wanderer']);
+    // (a row of the places' own keeps its place over the scene's of the same id)
+    expect(tagsFor(rows, { ship, nose, focus: ['ahead'], also: [{ id: 'ahead', at: [9, 9, 9] }], max: 6, cone, far: 3000 })[0]).toBe(rows[0]);
+  });
 });

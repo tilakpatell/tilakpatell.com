@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { pushOut, sightClear } from '../../middleearth/towns/walker';
-import { BLOCKS, CAST, COLLIDERS, COP, EXIT, HIDES, LOOPS, MORTYTOWN, START, WALLS, inMortytown, validTownAt } from './mortytown';
+import { BLOCKS, CAST, COLLIDERS, COP, EXIT, HIDES, LOOPS, MORTYTOWN, POSTS, START, WALLS, inMortytown, validTownAt } from './mortytown';
 import { DOORS, SPOTS, START as CONCOURSE_START, WORLD } from './layout';
 
-const clear = (x, z, rad = 0.45) => {
-  const [px, pz] = pushOut(x, z, rad, COLLIDERS, WALLS);
+const clear = (x, z, rad = 0.45, extra = []) => {
+  const [px, pz] = pushOut(x, z, rad, extra.length ? [...COLLIDERS, ...extra] : COLLIDERS, WALLS);
   return Math.hypot(px - x, pz - z) < 1e-6;
 };
 const legClear = (a, b, rad = 0.45) => {
@@ -14,7 +14,7 @@ const legClear = (a, b, rad = 0.45) => {
 };
 
 // can Rick walk from a to b? A search over half-metre squares, inside the district.
-function reachable(a, b) {
+function reachable(a, b, extra = []) {
   const S = 0.5;
   const key = (i, j) => `${i},${j}`;
   const cell = (x, z) => [Math.round(x / S), Math.round(z / S)];
@@ -33,7 +33,7 @@ function reachable(a, b) {
       seen.add(k);
       const x = ni * S;
       const z = nj * S;
-      if (!inMortytown(x, z) || !clear(x, z, 0.42)) continue;
+      if (!inMortytown(x, z) || !clear(x, z, 0.42, extra)) continue;
       queue.push([ni, nj]);
     }
   }
@@ -97,6 +97,14 @@ describe('Mortytown', () => {
     }
     for (const c of CAST) expect(c.lines.length, c.id).toBeGreaterThan(0);
     expect(CAST.find((c) => c.id === 'copmorty')).toMatchObject({ x: COP.x, z: COP.z });
+  });
+  it('stands its cast in Rick’s way, each still walked up to near enough to talk to', () => {
+    expect(POSTS.map((p) => p.id)).toEqual(CAST.map((c) => c.id));
+    for (const p of POSTS) expect(p, p.id).toMatchObject({ kind: 'circle', r: 0.3, low: true });
+    // (where he comes down in the lift, and the hides: none of them in anybody)
+    for (const p of [START, EXIT, ...HIDES]) expect(clear(p.x, p.z, 0.45, POSTS), p.id ?? `${p.x},${p.z}`).toBe(true);
+    // (talked to within 3 m: CitadelWorld's nearest)
+    for (const c of CAST) expect(reachable(START, { x: c.x, z: c.z, r: 1.5 }, POSTS), c.id).toBe(true);
   });
   it('keeps a saved spot in Mortytown only if it’s a fair one', () => {
     expect(validTownAt(null)).toEqual(START);

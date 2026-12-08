@@ -41,7 +41,7 @@
 
   /* the ships: a slim row each */
   .universe-page:not(.galaxy-page) .universe-ships { gap: 0.4rem; margin-top: 0.75rem; }
-  .universe-page:not(.galaxy-page) .universe-ship { gap: 0.65rem; padding: 0.4rem 0.6rem; border-radius: 10px; }
+  .universe-page:not(.galaxy-page) .universe-ship { gap: 0.65rem; padding: 0.4rem 0.6rem; border-radius: var(--r-panel); }
   .universe-page:not(.galaxy-page) .universe-ship-face { width: 30px; height: 30px; }
   .universe-page:not(.galaxy-page) .universe-ship-face + .universe-ship-face { margin-left: -8px; }
   .universe-page:not(.galaxy-page) .universe-ship-name { font-size: var(--fs-sm); line-height: 1.3; }
@@ -50,7 +50,7 @@
   /* the place's card: a shorter picture, the panel's padding and no shadow
      of its own (it's in the panel's glass, not on a page) */
   .universe-page:not(.galaxy-page) .universe-card { margin-top: 0.75rem; }
-  .universe-page:not(.galaxy-page) .universe-card .fun-card { border-radius: 12px; box-shadow: none; }
+  .universe-page:not(.galaxy-page) .universe-card .fun-card { border-radius: var(--r-panel); box-shadow: none; }
   .universe-page:not(.galaxy-page) .universe-card .fun-visual { height: 132px; }
   .universe-page:not(.galaxy-page) .universe-card .fun-card > div:not(.fun-visual) { padding: 0.9rem 1rem 1rem; }
   .universe-page:not(.galaxy-page) .universe-card .fun-card > div:not(.fun-visual) h3 { font-size: 1.05rem; }
@@ -58,7 +58,7 @@
 
   /* the corner's buttons (the flight settings, the Shipyard's, the nav
      map's): 38px, a pixel's edge, closer together */
-  .universe-page:not(.galaxy-page) :is(.universe-settings-btn, .universe-hangar-btn, .universe-navmap-btn) { bottom: 62px; width: 38px; height: 38px; border-width: 1px; border-radius: 10px; }
+  .universe-page:not(.galaxy-page) :is(.universe-settings-btn, .universe-hangar-btn, .universe-navmap-btn) { bottom: 62px; width: 38px; height: 38px; border-width: 1px; border-radius: var(--r-btn); }
   .universe-page:not(.galaxy-page) .universe-hangar-btn { left: calc(var(--hud-edge) + 46px); }
   .universe-page:not(.galaxy-page) .universe-navmap-btn[data-ship] { left: calc(var(--hud-edge) + 92px); }
   .universe-page:not(.galaxy-page) .universe-stick { border-width: 1px; }

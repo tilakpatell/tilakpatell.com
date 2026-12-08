@@ -7,8 +7,10 @@
 import { metric } from './context.mjs';
 
 // one folder a world (the towns of Middle-earth, Scranton and the Citadel
-// share TownHud, so they move as one; the galaxy's surface is the galaxy's)
-const WORLD_DIRS = ['albuquerque', 'avengers', 'caribbean', 'cybertron', 'deathstar', 'dotmatrix', 'earth', 'galaxy', 'invincible', 'mario64', 'middleearth', 'minecraft', 'music', 'office', 'rickmorty'];
+// share TownHud, so they move as one; the galaxy's surface is the galaxy's).
+// Invincible is a scrolling page with no HUD since 2026-12-07
+// (docs/decisions/2026-12-07-invincible-is-a-page.md), so it is not here.
+const WORLD_DIRS = ['albuquerque', 'avengers', 'caribbean', 'cybertron', 'deathstar', 'dotmatrix', 'earth', 'galaxy', 'mario64', 'middleearth', 'minecraft', 'music', 'office', 'rickmorty'];
 
 // a world's own page, where its HUD lives there rather than in its folder
 // (the galaxy's surface: src/pages/GalaxySurface.jsx)

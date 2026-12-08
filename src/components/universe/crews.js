@@ -728,6 +728,7 @@ export const CREWS = [
       vesper: [['morty', 'It’s purple, Rick.'], ['rick', 'It’s young, Morty. Give it a billion years, it’ll be boring like the rest.']],
       chorus: [['rick', 'A baby star, Morty. Loud, bright and nobody asked for it.']],
       schism: [['morty', 'Is that sun green?'], ['rick', 'It’s been sitting next to a rift, Morty. You’d be green too.']],
+      lodestar: [['morty', 'The gate’s got a sun now, Rick.'], ['rick', 'Lodestar, Morty. A hyperspace gate going round a star. Somebody here likes things tidy.']],
       veil: [
         ['morty', 'It’s beautiful, Rick.'],
         ['rick', 'It’s a gas cloud, Morty. Stars get born in there. Gross.'],
@@ -1445,6 +1446,7 @@ export const CREWS = [
       vesper: [['luke', 'A violet sun, in all that cloud. Quiet out here.']],
       chorus: [['luke', 'A new star. The cloud’s still falling into it.']],
       schism: [['luke', 'A green sun. I’ve got a strange feeling about this one.']],
+      lodestar: [['luke', 'A white sun, right by the gate. Like it’s guiding us in.']],
       veil: [
         ['luke', 'A nebula. It’s beautiful, Artoo.'],
         ['r2', '[a soft whistle]'],
@@ -2123,6 +2125,7 @@ export const CREWS = [
       vesper: [['han', 'Purple sun. Seen stranger. Not many.']],
       chorus: [['han', 'Newborn star. Keep clear of the gas, Chewie.']],
       schism: [['han', 'Green. Suns aren’t supposed to be green.']],
+      lodestar: [['han', 'White star by the gate. Nice of somebody to leave the lights on.']],
       veil: [
         ['han', 'A nebula. Good place to lose the Empire.'],
         ['chewie', '[an agreeing growl]'],
@@ -2904,6 +2907,7 @@ export const CREWS = [
       vesper: [['walt', 'Violet. Ionised hydrogen, Jesse. That colour is chemistry.']],
       chorus: [['jesse', 'Yo, is that thing new?'], ['walt', 'A few million years. For a star, yesterday.']],
       schism: [['jesse', 'Green sun, Mr. White.'], ['walt', 'That is not a colour a star can be. And yet.']],
+      lodestar: [['jesse', 'Yo, the gate’s got its own sun?'], ['walt', 'Lodestar, Jesse. The star sailors steered by.']],
       veil: [
         ['jesse', 'Whoa. It’s like, pretty, yo.'],
         ['walt', 'A stellar nursery, Jesse. Show some respect.'],

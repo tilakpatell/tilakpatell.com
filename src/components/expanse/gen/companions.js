@@ -55,10 +55,26 @@ function make(system) {
   return drawn.map((c) => ({ ...c, revs: revsFor(c.orbit) }));
 }
 
+// (whether a system's seed draws any companion: the hash is nearly all of companionsReach's cost, and the places
+// round the ship ask it of every system in reach four times a second, scenePlaces.js: some 7,000 with 27 sectors
+// loaded. Kept on the system itself, for as long as its sector is held, so no count of them can push one out)
+const draws = new WeakMap();
+const drawsAny = (system) => {
+  let d = draws.get(system);
+  if (d === undefined) {
+    d = rngOf(hash64(system.seed, 'companions'))() < COMPANIONS.one + COMPANIONS.two;
+    draws.set(system, d);
+  }
+  return d;
+};
+
 export function companionsReach(system, k = 1) {
-  if (rngOf(hash64(system.seed, 'companions'))() >= COMPANIONS.one + COMPANIONS.two) return 0;
+  if (!drawsAny(system)) return 0;
   // (make's hi, each planet's extent at least its radius: a companion's whole sphere is inside it)
-  const hi = (system.planets.length ? Math.min(...system.planets.map((p) => p.orbit - p.radius)) : 3 * system.star.size) - COMPANIONS.gap;
+  const { planets } = system;
+  let hi = planets.length ? Infinity : 3 * system.star.size;
+  for (let i = 0; i < planets.length; i++) hi = Math.min(hi, planets[i].orbit - planets[i].radius);
+  hi -= COMPANIONS.gap;
   return hi + (k - 1) * COMPANIONS.size[1] * system.star.size;
 }
 

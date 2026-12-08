@@ -16,7 +16,8 @@
 
 import * as THREE from 'three';
 import { createRenderer, precompile } from '../../lib/three/renderer';
-import { T, atPeak, clamp, clampStart, darkAt, ease, exposureAt, flashAt, holdStart, jumpStarted, speedAt, swirlOn } from './timeline';
+import { setScreenCover } from '../../lib/screenCover';
+import { T, atPeak, clamp, clampStart, coveredAt, darkAt, ease, exposureAt, flashAt, holdStart, joinFade, jumpStarted, speedAt, swirlOn } from './timeline';
 
 const SEG = 10; // segments along a streak, so the swirl can bend it
 const DEPTH = 80; // how deep the field is (world units)
@@ -268,9 +269,10 @@ function screenPass(frag, uniforms, blend, order) {
   return mesh;
 }
 
-// Runs the jump on `canvas` (a full-screen fixed canvas). Returns { stop }.
+// Runs the jump on `canvas` (a full-screen fixed canvas), from `from` ms
+// along its timeline (Hyperspace.jsx). Returns { stop }.
 // Throws if WebGL can't start; calls onFail if the context is lost mid-jump.
-export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) {
+export function run(canvas, { entry = false, from = 0, onPeak, onDone, onFail, uncover }) {
   let failed = false;
   const fail = () => {
     if (failed) return;
@@ -328,16 +330,19 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
   fit();
   window.addEventListener('resize', fit);
   renderer.setClearColor(new THREE.Color().setRGB(...SPACE, THREE.SRGBColorSpace), 0);
-  // draw one empty frame now: it compiles the shaders (so the first real
-  // frame doesn't stall) and shows up a shader that won't build, in which
-  // case the 2D version takes over
+  // where shaders are checked (development: lib/three/renderer's quiet),
+  // draw one empty frame now, which shows up a shader that won't build, in
+  // which case the 2D version takes over. The built site checks nothing, so
+  // there that frame only linked the four shaders on the spot, stopping the
+  // page for a tenth of a second or so as each jump began: precompile (below)
+  // links them in the background before the first frame
   let broken = false;
   renderer.debug.onShaderError = (glc, program, vs, fs) => {
     broken = true;
     if (import.meta.env.DEV) console.error('[hyperspace] shader failed', glc.getShaderInfoLog(vs), glc.getShaderInfoLog(fs), glc.getProgramInfoLog(program));
   };
   starU.uFade.value = 0;
-  renderer.render(scene, camera);
+  if (renderer.debug.checkShaderErrors) renderer.render(scene, camera);
   if (broken) {
     scene.traverse((o) => {
       o.geometry?.dispose();
@@ -357,6 +362,7 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
   let peaked = false;
   let done = false;
   let covered = entry;
+  const cover = {}; // (this jump's say in lib/screenCover.js)
   const peak = () => {
     if (peaked) return;
     peaked = true;
@@ -379,7 +385,7 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
     // timed from the first frame actually drawn, so a slow start skips
     // nothing (and a page waiting on its dark times its fallback from there)
     if (!start) {
-      start = now - (entry ? T.drift : 0);
+      start = now - (entry ? T.drift : from);
       jumpStarted();
     }
     // (and a stall moves it on 50 ms only: starved, it waits where it was, timeline.js)
@@ -392,14 +398,15 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
     const v = speedAt(t) * PACE;
     travel += v * dt;
     swirl = swirlOn(swirl, t, dt); // (not while held: timeline.js)
-    const dark = darkAt(t);
+    const join = joinFade(t, entry ? 0 : from); // (joined part way: up from clear)
+    const dark = darkAt(t) * join;
     starU.uTravel.value = travel % DEPTH;
     starU.uLen.value = Math.min(MAX_LEN, v * exposureAt(t));
     starU.uSwirl.value = swirl;
     // blue-white from the flash (which hides the change) until the exit
     starU.uTunnel.value = t < T.tunnel ? clamp((t - (T.jump - 80)) / 200) : 1 - ease(clamp((t - T.tunnel) / 260));
-    starU.uFade.value = t > T.tunnel ? dark : 1;
-    glowU.uGlow.value = t > T.jump - 250 && t < T.end - 120 ? (t < T.flash ? clamp((t - (T.jump - 250)) / 400) : t < T.tunnel ? 1 : 1 - clamp((t - T.tunnel) / (T.end - 120 - T.tunnel))) : 0;
+    starU.uFade.value = t > T.tunnel ? dark : join;
+    glowU.uGlow.value = join * (t > T.jump - 250 && t < T.end - 120 ? (t < T.flash ? clamp((t - (T.jump - 250)) / 400) : t < T.tunnel ? 1 : 1 - clamp((t - T.tunnel) / (T.end - 120 - T.tunnel))) : 0);
     flashU.uFlash.value = flashAt(t);
     // the tunnel, in under the flash; and out of it through its far end,
     // which opens to past the view's corners (so the dark under it goes at
@@ -411,6 +418,7 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
     tunnelU.uHole.value = out > 0 ? 0.02 + 2.9 * out ** 1.6 * Math.max(1, camera.aspect / 1.78) : 0;
     renderer.setClearAlpha(out > 0 ? 0 : dark);
     renderer.render(scene, camera);
+    setScreenCover(cover, coveredAt(t)); // (the world under it drawn unjudged: lib/screenCover.js)
     if (covered) {
       covered = false;
       uncover?.();
@@ -433,6 +441,7 @@ export function run(canvas, { entry = false, onPeak, onDone, onFail, uncover }) 
   function stop() {
     cancelAnimationFrame(raf);
     raf = 0;
+    setScreenCover(cover, false);
     window.removeEventListener('resize', fit);
     events.forEach((e) => window.removeEventListener(e, skip));
     scene.traverse((o) => {

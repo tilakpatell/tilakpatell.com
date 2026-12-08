@@ -102,7 +102,11 @@ export function createBatches(root, { countOf = () => 64 } = {}) {
       );
       mesh.name = `batch:${band}`;
       mesh.userData = { band };
-      mesh.castShadow = true;
+      // (the horizon stands past any cascade of the sun, 140 m and its 120 m
+      // margin at most, lib/three/light/sun.js: cast, it was a draw a batch
+      // into every cascade that nothing in the cascade could ever show;
+      // levelScene.js's SHADOW_REACH says the same of its InstancedMeshes)
+      mesh.castShadow = band !== 'horizon';
       mesh.receiveShadow = true;
       // (a batch spans the arena: its own sphere culls nothing, each instance is culled alone)
       mesh.frustumCulled = false;

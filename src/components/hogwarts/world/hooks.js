@@ -23,7 +23,7 @@ import { BLOOM } from '../../../lib/three/bloom';
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
 
 export const TIERS = {
-  low: { shadows: 0, reflection: false, ink: false, blades: false, scans: false },
+  low: { shadows: 0, reflection: false, ink: false, blades: true, scans: false },
   mid: { shadows: 40, reflection: false, ink: false, blades: true, scans: true },
   high: { shadows: 60, reflection: true, ink: true, blades: true, scans: true },
   ultra: { shadows: 60, reflection: true, ink: true, blades: true, scans: true },

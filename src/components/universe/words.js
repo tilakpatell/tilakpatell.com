@@ -232,6 +232,11 @@ export const SIGNS = {
   patrolClean: 'A patrol scanned the hold and found nothing.',
   podTaken: (n, more) => `Cargo pod: ${n} aboard${more ? '; the hold’s full, the rest left in it' : ''}.`,
   podLeft: 'Your cargo’s in a pod where you went down. Fly back to it and press E.',
+  // one of the ships after you, or in someone else's fight, taken by a black hole (wellFall.js)
+  swallowed: (name) => `${name ? `The ${name}` : 'One of them'} went over the edge: the dark has it.`,
+  // breaking free of a black hole's grip, by how (escape.js), and a jump fired in it straining first
+  escaped: { narrow: 'Torn free of it. Just.', pole: 'Up over its pole and out along the jet.', disk: 'Slung round with its disk and out.', open: 'Out of its pull.' },
+  strain: 'The hyperdrive’s fighting the well…',
 };
 // a docked station's market (places/MarketTab.jsx)
 const credits = (n) => `${n.toLocaleString('en-GB')} ¢`;

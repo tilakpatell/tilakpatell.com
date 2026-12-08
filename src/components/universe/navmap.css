@@ -14,7 +14,7 @@
   inset: 0;
   display: grid;
   place-items: center;
-  padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); /* (a cover: inside every safe area, a tablet's on its side too) */
   background: color-mix(in srgb, var(--scrim-ink) 74%, transparent); /* (the colour's own dark: styles/dialogs.css) */
   animation: navmap-in 0.22s ease-out;
 }
@@ -300,7 +300,7 @@
   top: calc(50% + var(--ly, -9px));
   height: 20px; /* (NavChart.jsx's NAME_H, and NAME_PAD the total horizontal padding) */
   padding: 0 5px;
-  border-radius: 6px;
+  border-radius: min(6px, var(--r-chip)); /* (a tag: the colour's, as small as a name on a chart wants) */
   line-height: 20px;
   white-space: nowrap;
   background: rgb(2 5 14 / 0.84);
@@ -322,7 +322,7 @@
   top: 0;
   translate: -50% 4px;
   padding: 0.1rem 0.45rem;
-  border-radius: 7px;
+  border-radius: min(6px, var(--r-chip));
   color: #ffd9a0;
   font-family: var(--font-mono);
   font-size: 0.6rem;
@@ -338,7 +338,7 @@
   top: var(--ly);
   width: max-content;
   height: auto;
-  border-radius: 6px;
+  border-radius: min(6px, var(--r-chip));
   color: #ffd9a0;
   font-weight: 600;
 }
@@ -353,7 +353,7 @@ span.navmap-area { pointer-events: none; }
 /* a place of the portfolio's: on a plate, its own colour at its edge (and along its leader, when it has one) */
 .navmap-places > li[data-class='place'] .navmap-name {
   padding: 0 7px;
-  border-radius: 2px 6px 6px 2px;
+  border-radius: 2px min(6px, var(--r-chip)) min(6px, var(--r-chip)) 2px;
   background: rgb(4 9 22 / 0.82);
   box-shadow: inset 2px 0 0 var(--c), 0 0 0 1px rgb(150 190 255 / 0.13);
   font-weight: 550;
@@ -386,7 +386,7 @@ span.navmap-area { pointer-events: none; }
   gap: 0.3rem;
   padding: 0.3rem 0.7rem;
   border: 1px solid rgb(159 216 255 / 0.3);
-  border-radius: 999px;
+  border-radius: var(--r-btn);
   background: rgb(3 6 16 / 0.8);
   color: #cfe9ff;
   font-size: 0.72rem;
@@ -482,7 +482,7 @@ span.navmap-area { pointer-events: none; }
 .navmap-list-meta { flex: none; color: rgb(220 233 255 / 0.55); font-family: var(--font-mono); font-size: 0.64rem; }
 .navmap-list button[aria-current='location'] .navmap-list-meta { color: #7dff9a; }
 .navmap-keys { margin: auto 0 0; padding-top: 0.5rem; color: rgb(220 233 255 / 0.5); font-size: 0.68rem; }
-.navmap-keys kbd { padding: 0 0.3rem; border: 1px solid rgb(159 216 255 / 0.3); border-radius: 4px; font-family: var(--font-mono); font-size: 0.62rem; }
+.navmap-keys kbd { padding: 0 0.3rem; border: 1px solid rgb(159 216 255 / 0.3); border-radius: min(4px, var(--r-chip)); font-family: var(--font-mono); font-size: 0.62rem; }
 
 /* A phone: the list or the chart (NavMap.jsx's mode, the list first), the
    kinds or the charts in a row that scrolls under the search, and the go
@@ -629,7 +629,7 @@ span.navmap-area { pointer-events: none; }
 .fm .navmap[data-embedded] .navmap-head > div:first-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .fm .navmap[data-embedded] :is(button, input):focus-visible { outline-color: var(--pause-accent); }
 /* the chips and the tools over the chart */
-.fm .navmap[data-embedded] :is(.navmap-views button, .navmap-kinds button, .navmap-tool, .navmap-modes, .navmap-out) { border: 1px solid var(--pause-line); border-radius: var(--pause-radius); background: var(--nm-glass); color: var(--pause-ink); font: 600 0.78rem/1 var(--pause-body); }
+.fm .navmap[data-embedded] :is(.navmap-views button, .navmap-kinds button, .navmap-tool, .navmap-modes, .navmap-out) { border: 1px solid var(--pause-line); border-radius: var(--pause-btn-radius); background: var(--nm-glass); color: var(--pause-ink); font: 600 0.78rem/1 var(--pause-body); }
 .fm .navmap[data-embedded] :is(.navmap-views, .navmap-kinds) button { height: 34px; padding: 0 0.8rem; }
 .fm .navmap[data-embedded] :is(.navmap-views button, .navmap-kinds button, .navmap-tool, .navmap-out):hover { border-color: var(--pause-accent); background: var(--nm-glass); }
 .fm .navmap[data-embedded] :is(.navmap-views, .navmap-kinds) button[aria-pressed='true'] { border-color: var(--pause-accent); background: var(--nm-lit); color: var(--pause-ink); }
@@ -641,23 +641,23 @@ span.navmap-area { pointer-events: none; }
 .fm .navmap[data-embedded] .navmap-side .navmap-kinds { flex-wrap: wrap; gap: 3px; overflow: visible; }
 .fm .navmap[data-embedded] .navmap-side .navmap-kinds button { flex: 1 1 auto; min-height: 30px; padding: 0 0.2rem; font-size: 0.7rem; white-space: nowrap; }
 .fm .navmap[data-embedded] .navmap-tools .navmap-tool[aria-disabled='true'] { color: var(--pause-muted); }
-.fm .navmap[data-embedded] .navmap-modes button { border-radius: var(--pause-slot-radius); color: var(--pause-muted); font: inherit; }
+.fm .navmap[data-embedded] .navmap-modes button { border-radius: var(--pause-btn-radius); color: var(--pause-muted); font: inherit; }
 .fm .navmap[data-embedded] .navmap-modes button[aria-pressed='true'] { background: var(--nm-lit); color: var(--pause-ink); }
-.fm .navmap[data-embedded] .navmap-search { border-color: var(--pause-line); border-radius: var(--pause-radius); background: var(--nm-glass); color: var(--pause-muted); }
+.fm .navmap[data-embedded] .navmap-search { border-color: var(--pause-line); border-radius: var(--pause-btn-radius); background: var(--nm-glass); color: var(--pause-muted); }
 .fm .navmap[data-embedded] .navmap-search input { color: var(--pause-ink); font-family: var(--pause-body); }
 .fm .navmap[data-embedded] .navmap-search input::placeholder { color: color-mix(in srgb, var(--pause-muted) 75%, transparent); }
 .fm .navmap[data-embedded] .navmap-search:focus-within { border-color: var(--pause-accent); }
 /* the side panel: a plate of the menu's */
-.fm .navmap[data-embedded] .navmap-side { gap: 0.85rem; padding: 1rem; border: 1px solid var(--pause-line); border-radius: var(--pause-radius); background: color-mix(in srgb, var(--pause-bg) 96%, transparent); color: var(--pause-ink); box-shadow: 0 14px 34px rgb(0 0 0 / 0.4); scrollbar-width: thin; scrollbar-color: var(--pause-line) transparent; }
+.fm .navmap[data-embedded] .navmap-side { gap: 0.85rem; padding: 1rem; border: 1px solid var(--pause-line); border-radius: var(--pause-slot-radius); background: color-mix(in srgb, var(--pause-bg) 96%, transparent); color: var(--pause-ink); box-shadow: 0 14px 34px rgb(0 0 0 / 0.4); scrollbar-width: thin; scrollbar-color: var(--pause-line) transparent; }
 .fm .navmap[data-embedded] .navmap-kicker { color: var(--pause-accent); font: 700 0.7rem/1.2 var(--pause-display); letter-spacing: 0.18em; opacity: 1; }
 .fm .navmap[data-embedded] .navmap-status { padding-bottom: 0.85rem; border-bottom-color: var(--pause-line); }
 .fm .navmap[data-embedded] .navmap-where { margin-top: 0.35rem; color: var(--pause-ink); font: 700 1.1rem/1.2 var(--pause-display); }
 .fm .navmap[data-embedded] :is(.navmap-meta, .navmap-tap) { color: var(--pause-muted); font-size: 0.82rem; }
 .fm .navmap[data-embedded] .navmap-meta[data-warn] { color: var(--pause-accent); }
-.fm .navmap[data-embedded] .navmap-home { border: 1px solid var(--pause-line); border-radius: var(--pause-radius); background: transparent; box-shadow: none; color: var(--pause-ink); font: 600 0.86rem/1.3 var(--pause-body); }
+.fm .navmap[data-embedded] .navmap-home { border: 1px solid var(--pause-line); border-radius: var(--pause-btn-radius); background: transparent; box-shadow: none; color: var(--pause-ink); font: 600 0.86rem/1.3 var(--pause-body); }
 .fm .navmap[data-embedded] .navmap-home:hover { border-color: var(--pause-accent); }
 /* the drives: one segmented row, the one in use lit and underlined, what it is in a line under them */
-.fm .navmap[data-embedded] .navmap-drives { gap: 0; overflow: hidden; border: 1px solid var(--pause-line); border-radius: var(--pause-radius); background: var(--pause-slot); }
+.fm .navmap[data-embedded] .navmap-drives { gap: 0; overflow: hidden; border: 1px solid var(--pause-line); border-radius: var(--pause-slot-radius); background: var(--pause-slot); }
 .fm .navmap[data-embedded] .navmap-drive { align-content: center; gap: 0.28rem; min-height: 68px; padding: 0.55rem 0.3rem; border: 0; border-radius: 0; box-shadow: none; color: var(--pause-muted); }
 .fm .navmap[data-embedded] .navmap-drive + .navmap-drive { border-left: 1px solid var(--pause-line); }
 .fm .navmap[data-embedded] .navmap-drive:hover { background: color-mix(in srgb, var(--pause-accent) 9%, transparent); color: var(--pause-ink); }
@@ -673,10 +673,10 @@ span.navmap-area { pointer-events: none; }
 .fm .navmap[data-embedded] .navmap-back:hover { color: var(--pause-accent); }
 .fm .navmap[data-embedded] .navmap-place-name { font: 700 1.5rem/1.1 var(--pause-display); }
 .fm .navmap[data-embedded] .navmap-about { color: color-mix(in srgb, var(--pause-ink) 86%, transparent); font-size: 0.88rem; }
-.fm .navmap[data-embedded] .navmap-stats { margin: 0.6rem 0 0.5rem; padding: 0.6rem 0.7rem; border: 1px solid var(--pause-line); border-radius: var(--pause-radius); background: var(--pause-slot); }
+.fm .navmap[data-embedded] .navmap-stats { margin: 0.6rem 0 0.5rem; padding: 0.6rem 0.7rem; border: 1px solid var(--pause-line); border-radius: var(--pause-slot-radius); background: var(--pause-slot); }
 .fm .navmap[data-embedded] .navmap-stats dt { color: var(--pause-muted); font: 600 0.68rem/1.2 var(--pause-display); letter-spacing: 0.12em; }
 .fm .navmap[data-embedded] .navmap-stats dd { margin-top: 0.2rem; color: var(--pause-ink); font: 600 0.95rem/1.2 var(--pause-num); }
-.fm .navmap[data-embedded] .navmap-side :is(.navmap-go, .navmap-enter) { min-height: 46px; border-radius: var(--pause-radius); box-shadow: none; font: 700 0.92rem/1.2 var(--pause-body); }
+.fm .navmap[data-embedded] .navmap-side :is(.navmap-go, .navmap-enter) { min-height: 46px; border-radius: var(--pause-btn-radius); box-shadow: none; font: 700 0.92rem/1.2 var(--pause-body); }
 .fm .navmap[data-embedded] .navmap-side .navmap-go { position: sticky; z-index: 1; bottom: 0; border: 1px solid var(--pause-accent); background: var(--pause-accent); color: var(--pause-accent-ink); letter-spacing: 0.05em; text-transform: uppercase; box-shadow: 0 0 0 5px var(--pause-bg); }
 .fm .navmap[data-embedded] .navmap-side .navmap-go::after { content: none; }
 .fm .navmap[data-embedded] .navmap-side .navmap-enter { border: 1px solid var(--pause-line); background: transparent; color: var(--pause-ink); }
@@ -692,7 +692,7 @@ span.navmap-area { pointer-events: none; }
 .fm .navmap[data-embedded] .navmap-list button[aria-current='location'] .navmap-list-meta { color: var(--hud-good, #7cff8a); }
 .fm .navmap[data-embedded] .navmap-keys { display: none; } /* (the menu's foot and its Help tab have the keys) */
 /* the bar along the chart's foot */
-.fm .navmap[data-embedded] .navmap-readout { border-color: var(--pause-line); border-radius: var(--pause-radius); background: var(--nm-glass); color: var(--pause-ink); font: 500 0.8rem/1.35 var(--pause-num); letter-spacing: 0.02em; }
+.fm .navmap[data-embedded] .navmap-readout { border-color: var(--pause-line); border-radius: var(--pause-slot-radius); background: var(--nm-glass); color: var(--pause-ink); font: 500 0.8rem/1.35 var(--pause-num); letter-spacing: 0.02em; }
 .fm .navmap[data-embedded] :is(.navmap-scale, .navmap-helm) { color: var(--pause-muted); }
 .fm .navmap[data-embedded] .navmap-helm[data-driving] { border-color: var(--pause-accent); color: var(--pause-accent); }
 /* a desktop's or a laptop's tab: one row over the chart (the charts and the two tools on the left, the search over
@@ -742,5 +742,5 @@ span.navmap-area { pointer-events: none; }
   .fm .navmap[data-embedded][data-mode='list'] .navmap-head { display: none; }
   .fm .navmap[data-embedded] .navmap-out { bottom: 0.5rem; white-space: nowrap; }
   .fm .navmap[data-embedded] .navmap-frame { background: none; }
-  .fm .navmap[data-embedded] .navmap-chart { border-radius: var(--pause-radius); box-shadow: 0 0 0 1px var(--pause-line); }
+  .fm .navmap[data-embedded] .navmap-chart { border-radius: var(--pause-slot-radius); box-shadow: 0 0 0 1px var(--pause-line); }
 }

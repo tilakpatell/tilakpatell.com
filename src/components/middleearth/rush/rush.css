@@ -24,7 +24,7 @@
 
 /* the orders, across the top */
 .rush-orders { position: absolute; top: clamp(0.6rem, 1.6vw, 1rem); left: clamp(0.6rem, 1.6vw, 1rem); right: 9rem; z-index: 2; display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; pointer-events: none; }
-.rush-ticket { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto; column-gap: 0.5rem; width: 8.6rem; padding: 0.45rem 0.55rem 0.5rem; border: 1px solid var(--shire-line); border-radius: 9px; background: #f6ecd2; color: #2a1a0c; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); animation: rush-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.rush-ticket { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto; column-gap: 0.5rem; width: 8.6rem; padding: 0.45rem 0.55rem 0.5rem; border: 1px solid var(--shire-line); border-radius: var(--r-panel); background: #f6ecd2; color: #2a1a0c; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35); animation: rush-in 0.35s cubic-bezier(0.2, 1.4, 0.4, 1); }
 .rush-ticket[data-late] { animation: rush-shake 0.5s ease-in-out infinite; }
 .rush-ticket-icon { grid-row: 1 / span 2; font-size: 1.7rem; line-height: 1; }
 .rush-ticket-name { font: 700 0.86rem/1.15 var(--font-sans); }
@@ -36,20 +36,20 @@
 
 /* coins and the clock, top right */
 .rush-score { position: absolute; top: clamp(0.6rem, 1.6vw, 1rem); right: clamp(0.6rem, 1.6vw, 1rem); z-index: 2; display: grid; justify-items: end; gap: 0.35rem; pointer-events: none; }
-.rush-coins, .rush-clock { padding: 0.35rem 0.7rem; border: 1px solid var(--shire-line); border-radius: 9px; background: var(--shire-glass); color: var(--shire-ink); font: 700 1.05rem/1.1 var(--font-sans); font-variant-numeric: tabular-nums; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.rush-coins, .rush-clock { padding: 0.35rem 0.7rem; border: 1px solid var(--shire-line); border-radius: var(--r-panel); background: var(--shire-glass); color: var(--shire-ink); font: 700 1.05rem/1.1 var(--font-sans); font-variant-numeric: tabular-nums; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .rush-coins b { color: var(--shire-gold); }
 .rush-clock { font-size: 1.4rem; }
 .rush-clock[data-low] { color: #ff8a6a; border-color: rgba(255, 120, 90, 0.7); animation: rush-pulse 1s ease-in-out infinite; }
 @keyframes rush-pulse { 50% { transform: scale(1.06); } }
 
 /* Butterbur, through the hatch */
-.rush-line { position: absolute; left: 50%; bottom: clamp(0.7rem, 2vw, 1.2rem); z-index: 3; transform: translateX(-50%); width: min(34rem, calc(100% - 1.4rem)); margin: 0; padding: 0.55rem 0.85rem; border: 1px solid var(--shire-line); border-radius: 10px; background: var(--shire-glass-hi); color: var(--shire-ink); font: 500 0.92rem/1.4 var(--font-sans); text-align: center; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); animation: rush-in 0.3s ease-out; pointer-events: none; }
+.rush-line { position: absolute; left: 50%; bottom: clamp(0.7rem, 2vw, 1.2rem); z-index: 3; transform: translateX(-50%); width: min(34rem, calc(100% - 1.4rem)); margin: 0; padding: 0.55rem 0.85rem; border: 1px solid var(--shire-line); border-radius: var(--r-panel); background: var(--shire-glass-hi); color: var(--shire-ink); font: 500 0.92rem/1.4 var(--font-sans); text-align: center; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); animation: rush-in 0.3s ease-out; pointer-events: none; }
 .rush-line b { color: var(--shire-gold); font-family: 'Cinzel', Georgia, serif; }
 
 .rush-count { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; margin: 0; color: var(--shire-ink); font: 700 clamp(4rem, 3rem + 6vw, 8rem)/1 'Cinzel', Georgia, serif; text-shadow: 0 6px 30px rgba(0, 0, 0, 0.6); pointer-events: none; }
 
 /* the lobby and the results */
-.rush-card { position: absolute; left: 50%; top: 50%; z-index: 4; transform: translate(-50%, -50%); display: grid; gap: 0.7rem; width: min(26rem, calc(100% - 1.4rem)); padding: 1.1rem 1.2rem; border: 1px solid var(--shire-line); border-radius: 14px; background: var(--shire-glass-hi); color: var(--shire-ink); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.rush-card { position: absolute; left: 50%; top: 50%; z-index: 4; transform: translate(-50%, -50%); display: grid; gap: 0.7rem; width: min(26rem, calc(100% - 1.4rem)); max-height: calc(100% - 2 * max(var(--hud-under, 4.5rem), var(--guide-clear, 5.5rem))); overflow-y: auto; padding: 1.1rem 1.2rem; border: 1px solid var(--shire-line); border-radius: var(--r-card); background: var(--shire-glass-hi); color: var(--shire-ink); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 .rush-card-title { margin: 0; color: var(--shire-gold); font: 600 1.35rem/1.15 'Cinzel', Georgia, serif; letter-spacing: 0.03em; }
 .rush-card-say { margin: 0; font: 400 0.95rem/1.45 var(--font-sans); }
 .rush-card-say b { color: var(--shire-gold); }
@@ -88,12 +88,12 @@
 }
 
 /* online: the room's code, its seats, names over heads */
-.rush-code { padding: 0.05rem 0.4rem; border-radius: 6px; background: rgba(240, 192, 64, 0.16); color: var(--shire-ink); font-family: var(--font-mono, ui-monospace, monospace); letter-spacing: 0.18em; }
-.rush-code-input { width: 8.5rem; padding: 0.5rem 0.7rem; border: 1px solid var(--shire-line); border-radius: 8px; background: rgba(0, 0, 0, 0.3); color: var(--shire-ink); font: 700 1.4rem/1 var(--font-mono, ui-monospace, monospace); letter-spacing: 0.3em; text-transform: uppercase; }
+.rush-code { padding: 0.05rem 0.4rem; border-radius: var(--r-chip); background: rgba(240, 192, 64, 0.16); color: var(--shire-ink); font-family: var(--font-mono, ui-monospace, monospace); letter-spacing: 0.18em; }
+.rush-code-input { width: 8.5rem; padding: 0.5rem 0.7rem; border: 1px solid var(--shire-line); border-radius: var(--r-row); background: rgba(0, 0, 0, 0.3); color: var(--shire-ink); font: 700 1.4rem/1 var(--font-mono, ui-monospace, monospace); letter-spacing: 0.3em; text-transform: uppercase; }
 .rush-code-input:focus-visible { outline: 2px solid var(--shire-gold); outline-offset: 2px; }
 .rush-seats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem; margin: 0; padding: 0; list-style: none; font: 400 0.84rem/1.3 var(--font-sans); }
-.rush-seats li { padding: 0.35rem 0.55rem; border: 1px dashed rgba(255, 255, 255, 0.25); border-radius: 8px; color: #cbbd9a; }
+.rush-seats li { padding: 0.35rem 0.55rem; border: 1px dashed rgba(255, 255, 255, 0.25); border-radius: var(--r-row); color: #cbbd9a; }
 .rush-seats li[data-on] { border: 1px solid var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--shire-ink); }
 .rush-seats b { color: var(--c); }
 .rush-tags { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
-.rush-tags span { position: absolute; left: 0; top: 0; padding: 0.12rem 0.4rem; border-radius: 6px; background: var(--c); color: #1a120c; font: 700 0.72rem/1.2 var(--font-sans); white-space: nowrap; opacity: 0; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+.rush-tags span { position: absolute; left: 0; top: 0; padding: 0.12rem 0.4rem; border-radius: var(--r-chip); background: var(--c); color: #1a120c; font: 700 0.72rem/1.2 var(--font-sans); white-space: nowrap; opacity: 0; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }

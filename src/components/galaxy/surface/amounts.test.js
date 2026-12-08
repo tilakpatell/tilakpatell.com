@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ROOT, amountsFor, grassFaces, grassRoot } from './amounts';
+import { ROOT, amountsFor, grassRoot, grassThin } from './amounts';
 import { discRings } from './ocean';
 
 const verts = ({ radii, around }) => radii.length * around;
@@ -76,9 +76,9 @@ describe('the grass’s root shade', () => {
     const small = amountsFor({ level: 'mid', small: true }).grass;
     expect((small.side * small.side) / (small.size * small.size)).toBeLessThan(ROOT.from);
     expect(grassRoot(small)).toBe(ROOT.thin);
-    // (thin grass is turned to the light; the meadow keeps its back to the camera, as it was drawn)
-    expect(grassFaces(small)).toBe(true);
-    expect(grassFaces(amountsFor({ level: 'high' }).grass)).toBe(false);
+    // (thin grass is the tapering blade; the meadow's the one triangle, as it was drawn)
+    expect(grassThin(small)).toBe(true);
+    expect(grassThin(amountsFor({ level: 'high' }).grass)).toBe(false);
     // (and between the two, between)
     const between = grassRoot({ side: 210, size: 44 });
     expect(between).toBeGreaterThan(ROOT.thick);

@@ -562,7 +562,7 @@ export default function Galaxy() {
         return;
       }
       if (e.type === 'jumpCover') {
-        window.dispatchEvent(jumpEvent(crewById(e.kind)?.jump, { from: e.from, onPeak: e.onPeak }));
+        window.dispatchEvent(jumpEvent(crewById(e.kind)?.jump, { from: e.from, onPeak: e.onPeak, to: e.to, seconds: e.seconds }));
         return;
       }
       if (e.type === 'jump') {
@@ -578,7 +578,8 @@ export default function Galaxy() {
         if (e.phase === 'spool') {
           letGo();
           jumpHold.current = holdJump();
-          if (e.shot) warmCrewJump(crewById(e.kind)?.jump);
+          // (a crew door's, or a hyperspace ship's launch, covered at its flash: jumpCover, above)
+          if (e.shot || e.launch) warmCrewJump(crewById(e.kind)?.jump);
           else window.dispatchEvent(new Event('tp:hyperspace'));
           comms.current?.handle({ type: 'event', id: 'jump' });
         } else if (e.phase === 'out' || e.phase === 'cancel') letGo();

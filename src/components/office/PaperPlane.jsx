@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { prefersReducedMotion } from '../../lib/hooks';
 import '../../styles/lazy/office.css';
+import { flightPath, flightSamples } from './flight';
 
 // A Dunder Mifflin paper airplane that glides down the page with you: it stays
 // at the middle of the screen while it swoops from side to side, turning to
@@ -12,30 +13,8 @@ import '../../styles/lazy/office.css';
 // while its contents slide up by the same amount: no repaint of the page-tall
 // trail, which is what made phones stutter.
 
-function flightPath(w, h) {
-  // it keeps near the middle of the page, swinging out either side
-  const reach = w < 640 ? 0.3 : 0.24;
-  const left = w * (0.5 - reach);
-  const right = w * (0.5 + reach);
-  const step = Math.max(380, Math.min(560, h / 8));
-  let x = w * 0.5;
-  let y = 40;
-  let d = `M ${x} ${y}`;
-  let i = 0;
-  while (y + step < h - 40) {
-    const nx = i % 2 ? left : right;
-    const ny = y + step;
-    d += ` C ${x} ${y + step * 0.5}, ${nx} ${ny - step * 0.5}, ${nx} ${ny}`;
-    x = nx;
-    y = ny;
-    i += 1;
-  }
-  return d;
-}
-
 export default function PaperPlane() {
   const box = useRef(null);
-  const path = useRef(null);
   const win = useRef(null);
   const inner = useRef(null);
   const plane = useRef(null);
@@ -52,18 +31,10 @@ export default function PaperPlane() {
   }, []);
 
   useEffect(() => {
-    const p = path.current;
     const el = box.current;
-    if (!p || !el || !geo) return undefined;
-    // sample the path once: x and y every few pixels along it (y only ever increases)
-    const total = p.getTotalLength();
-    const X = [];
-    const Y = [];
-    for (let l = 0; l <= total; l += 4) {
-      const pt = p.getPointAtLength(l);
-      X.push(pt.x);
-      Y.push(pt.y);
-    }
+    if (!el || !geo) return undefined;
+    // the path once as points: x and y every few pixels along it (y only ever increases)
+    const { X, Y } = flightSamples(geo.w, geo.h, 4);
     const n = Y.length;
     const still = prefersReducedMotion();
     const H = geo.h;
@@ -125,7 +96,6 @@ export default function PaperPlane() {
         {geo && (
           <div ref={win} className="paper-trail-window" style={{ height: geo.h, transform: `translate3d(0, ${-geo.h}px, 0)` }}>
             <svg ref={inner} className="paper-trail-inner" width={geo.w} height={geo.h} viewBox={`0 0 ${geo.w} ${geo.h}`} style={{ transform: `translate3d(0, ${geo.h}px, 0)` }}>
-              <path ref={path} d={d} fill="none" stroke="none" />
               <path d={d} className="paper-trail-line" />
             </svg>
           </div>

@@ -70,13 +70,14 @@ export function overlay() {
 }
 
 // heavy rounds and bolts in flight (shown): rounds.js's and the scene's pools
+// (a round is a group, its body the parts ordnance.js draws it as; a bolt a mesh)
 export function inFlight(hook = '__universeDebug') {
   let rounds = 0;
   let bolts = 0;
   window[hook].scene.traverse((o) => {
-    if (!o.isMesh || !o.visible) return;
+    if (!o.visible) return;
     if (o.userData?.heavy === true) rounds++;
-    else if (o.userData?.heavy === false) bolts++;
+    else if (o.isMesh && o.userData?.heavy === false) bolts++;
   });
   return { rounds, bolts };
 }

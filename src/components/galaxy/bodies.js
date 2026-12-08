@@ -34,11 +34,12 @@
 //   Without `orbit`, the shader and uniforms are exactly what they were
 
 import * as THREE from 'three';
+import { sphereGeometry } from '../../lib/three/sphere';
 import { SHIELD_FRAG, SHIELD_VERT, SURFACE_VERT, surfaceFrag } from './bodyShaders';
 import { createAtmosphere, stepsFor } from '../../lib/three/atmosphere';
 import { detailLevel } from '../../lib/detail';
 import { loadScan, scanOf } from './surface/kit';
-import { forgetTexture, loadTexture } from '../../lib/three/textures';
+import { anisotropyFor, forgetTexture, loadTexture } from '../../lib/three/textures';
 import PLANET_SKINS from '../../data/planetSkins.json';
 import { ORBIT_SKIN, skinBytes, skinFile, skinMixAt, skinRelief } from './bodySkin';
 import { CHARTED_LOOKS } from './charted/looks';
@@ -298,11 +299,14 @@ const blanks = () => {
   return blank;
 };
 // an orbit map's colour or relief as a texture: round the planet, not over
-// the poles, mipmapped, as the painted skins' are
+// the poles, mipmapped, as the painted skins' are, and filtered across as the
+// tier's maps are (anisotropy: toward its limb, where a sphere's ground is seen
+// edge-on, it went soft at one)
 const orbitTexture = (bytes, { width, height }, colorSpace) => {
   const t = new THREE.DataTexture(bytes, width, height);
   t.colorSpace = colorSpace;
   t.wrapS = THREE.RepeatWrapping;
+  t.anisotropy = anisotropyFor(16);
   t.generateMipmaps = true;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
@@ -541,7 +545,8 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
       .catch(() => {}); // (a bake that failed: the procedural look stands)
   }
 
-  const geo = new THREE.SphereGeometry(r, ws, hs);
+  // (three's sphere to the byte, made in typed arrays: lib/three/sphere.js, a tenth of the time as a system comes into view)
+  const geo = sphereGeometry(r, ws, hs);
   const frag = surfaceFrag(L.family, FAMILIES[L.family].slots, { skin: painted || Boolean(orbit), glow: orbit?.glow ? ORBIT_SKIN.glow : null, fine: Boolean(orbit) });
   const mat = new THREE.ShaderMaterial({ vertexShader: SURFACE_VERT, fragmentShader: frag, uniforms, defines });
   const surface = new THREE.Mesh(geo, mat);
@@ -600,7 +605,7 @@ export function buildBody(look, { r = 40, small = false, tier = typeof document 
   let shield = null;
   let lastT = null; // (update's last clock, for how long since)
   if (L.shield) {
-    const shieldGeo = new THREE.SphereGeometry(r * SHIELD_R, small ? 64 : 96, small ? 48 : 64);
+    const shieldGeo = sphereGeometry(r * SHIELD_R, small ? 64 : 96, small ? 48 : 64);
     const shieldMat = new THREE.ShaderMaterial({ vertexShader: SHIELD_VERT, fragmentShader: SHIELD_FRAG, uniforms: { uShield: { value: 0 }, uTime: shared.uTime, uHit: { value: 0 }, uHitAt: { value: new THREE.Vector3(0, 1, 0) } }, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
     shield = new THREE.Mesh(shieldGeo, shieldMat);
     shield.visible = false;

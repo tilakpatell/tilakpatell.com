@@ -1,6 +1,6 @@
 // A broom, as plain numbers (docs/superpowers/specs/2026-10-21-hogwarts-
-// world-design.md §4.6), in the Invincible world’s shape (invincible/world/
-// flight.js) but slower and gentler: a broom is a stick with a charm on it,
+// world-design.md §4.6), in the shape the Invincible world’s flight had
+// (gone with that world, 2026-12-07) but slower and gentler: a broom is a stick with a charm on it,
 // not a Viltrumite. W leans you forward and you go, S brakes to a hover,
 // A and D bank you round (the turn is the bank’s: tighter slow than fast),
 // Space climbs, C sinks, Shift is flat out at 90 km/h, and a dive gathers

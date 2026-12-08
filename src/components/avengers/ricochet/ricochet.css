@@ -9,16 +9,16 @@
 .cap-throws-n { font-weight: 700; font-size: 1.6rem; line-height: 1; }
 .cap-throws-par { font-size: 0.68rem; font-weight: 600; font-stretch: 125%; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.75; }
 .cap-left { font-size: 0.74rem; color: #c9e6ff; }
-.cap-tip { position: absolute; left: 50%; bottom: 14px; width: min(90%, 44ch); translate: -50% 0; padding: 0.35rem 0.75rem; border-radius: 8px; background: rgba(8, 12, 22, 0.55); font-size: 0.8rem; line-height: 1.35; text-align: center; }
+.cap-tip { position: absolute; left: 50%; bottom: 14px; width: min(90%, 44ch); translate: -50% 0; padding: 0.35rem 0.75rem; border-radius: var(--r-panel); background: rgba(8, 12, 22, 0.55); font-size: 0.8rem; line-height: 1.35; text-align: center; }
 .cap-angle { position: absolute; left: 16px; bottom: 16px; font-size: 0.72rem; font-weight: 600; opacity: 0.7; }
 .cap-touch { position: absolute; z-index: 4; right: 12px; bottom: 56px; display: flex; gap: 8px; }
-.cap-touch-btn { display: grid; place-items: center; min-width: 48px; height: 48px; padding: 0 0.9rem; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 999px; background: rgba(8, 12, 22, 0.55); color: #fff; font: 700 0.9rem/1 var(--font-sans); -webkit-tap-highlight-color: transparent; }
+.cap-touch-btn { display: grid; place-items: center; min-width: 48px; height: 48px; padding: 0 0.9rem; border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 999px; /* a touch button, round by nature */ background: rgba(8, 12, 22, 0.55); color: #fff; font: 700 0.9rem/1 var(--font-sans); -webkit-tap-highlight-color: transparent; }
 .cap-touch-throw { border-color: rgba(255, 140, 130, 0.85); background: rgba(160, 30, 30, 0.7); font-stretch: 112%; letter-spacing: 0.04em; text-transform: uppercase; }
 .cap-touch-throw:disabled { opacity: 0.4; }
 @media (hover: hover) and (pointer: fine) { .cap-touch { display: none; } }
 .cap-overlay .btn-ghost.cap-ghost { color: #fff; border-color: rgba(255, 255, 255, 0.4); }
 .cap-rooms { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.4rem; width: min(100%, 560px); margin-top: 1rem; }
-.cap-room-btn { display: grid; gap: 0.15rem; min-height: 54px; padding: 0.4rem 0.3rem; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 8px; background: rgba(8, 12, 22, 0.5); color: #fff; text-align: center; }
+.cap-room-btn { display: grid; gap: 0.15rem; min-height: 54px; padding: 0.4rem 0.3rem; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: var(--r-btn); background: rgba(8, 12, 22, 0.5); color: #fff; text-align: center; }
 .cap-room-btn span { font: 700 1rem/1 var(--font-sans); }
 .cap-room-btn small { overflow: hidden; font-size: 0.58rem; line-height: 1.2; color: #ffd04a; white-space: nowrap; text-overflow: ellipsis; }
 .cap-room-btn:not(:disabled):hover { border-color: #ff8a7e; }

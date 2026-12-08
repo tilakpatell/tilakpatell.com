@@ -240,6 +240,17 @@ describe('the star field', () => {
     g.dispose();
   });
 
+  it('says a star’s tint, as the book holds it, for the twinkle over one highlighted (./twinkle.js)', async () => {
+    const f = await fill(field(asker()));
+    const [id] = f.targets(P, { least: 0.3 }).map((t) => t.id);
+    const v = f.book.vertexOf(id);
+    expect(f.tintOf(id)).toEqual(Array.from(f.book.look.subarray(v * 4, v * 4 + 3)));
+    expect(Math.max(...f.tintOf(id))).toBeCloseTo(1); // (starSky.js's starTint: its brightest channel at one)
+    for (const none of ['E:999,999,9:0', null, undefined]) expect(f.tintOf(none)).toBe(null);
+    f.dispose();
+    expect(f.tintOf(id)).toBe(null);
+  });
+
   it('does nothing once disposed, and can be disposed twice', async () => {
     const ask = asker(100);
     const f = field(ask);

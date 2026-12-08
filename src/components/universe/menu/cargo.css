@@ -2,7 +2,7 @@
 .good-icon { flex: none; display: block; }
 /* (pinned at the body's top as the cards scroll: over the kit's edge fade, pause.css's .hud-pause-view::before at z-index 1) */
 .fm-hold-top { position: sticky; z-index: 2; top: -1.4rem; /* (the body's own padding, pause.css: flush with its edge, no cards showing over the head) */ margin: 0 0 0.9rem; padding: 0.15rem 0 0.6rem; background: var(--pause-bg); }
-.fm-hold-fill { display: flex; height: 8px; margin: 0; overflow: hidden; border-radius: 4px; background: var(--pause-slot); }
+.fm-hold-fill { display: flex; height: 8px; margin: 0; overflow: hidden; border-radius: min(4px, var(--pause-btn-radius)); background: var(--pause-slot); }
 .fm-hold-fill > span { flex: none; width: calc(var(--w, 0) * 100%); background: var(--c, var(--pause-accent)); }
 .fm-hold-fill > span + span { box-shadow: inset 1px 0 0 rgb(0 0 0 / 0.35); }
 .fm-goods { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
@@ -14,7 +14,7 @@
   padding: 0.7rem 0.8rem;
   border: 1px solid var(--pause-line);
   border-left: 3px solid var(--c, var(--pause-line));
-  border-radius: 10px;
+  border-radius: var(--pause-slot-radius);
   background: linear-gradient(90deg, color-mix(in srgb, var(--c, transparent) 12%, transparent), transparent 60%), var(--pause-slot);
 }
 .fm-good-icon { margin-top: 0.1rem; }
@@ -22,7 +22,7 @@
 .fm-good-body > p { margin: 0; }
 .fm-good-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 0.45rem; color: var(--pause-ink); font-weight: 600; }
 .fm-good-name b { color: var(--pause-muted); font: 600 0.82rem/1 var(--pause-num); font-variant-numeric: tabular-nums; }
-.fm-good-name em { padding: 0.1rem 0.4rem; border: 1px solid currentcolor; border-radius: 999px; color: var(--c, var(--pause-accent)); font: 600 0.7rem/1 var(--pause-body); font-style: normal; letter-spacing: 0.04em; text-transform: uppercase; }
+.fm-good-name em { padding: 0.1rem 0.4rem; border: 1px solid currentcolor; border-radius: var(--pause-tag-radius); color: var(--c, var(--pause-accent)); font: 600 0.7rem/1 var(--pause-body); font-style: normal; letter-spacing: 0.04em; text-transform: uppercase; }
 .fm-good-name em[data-grade='Contraband'] { color: var(--hud-warn, #ffb35c); }
 .fm-good-story { color: var(--pause-muted); font-size: 0.78rem; font-style: italic; }
 .fm-good-worth { color: var(--pause-ink); font: 500 0.78rem/1.3 var(--pause-num); font-variant-numeric: tabular-nums; }
@@ -50,7 +50,7 @@
   .fm-cargo:has(.fm-orders):has(.fm-jobs) .fm-money { grid-row: span 3; }
 }
 .fm-orders ul { display: grid; gap: 0.4rem; margin: 0.5rem 0 0; padding: 0; list-style: none; }
-.fm-order { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; padding: 0.55rem 0.7rem; border: 1px solid var(--pause-line); border-radius: 10px; background: var(--pause-slot); }
+.fm-order { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.8rem; padding: 0.55rem 0.7rem; border: 1px solid var(--pause-line); border-radius: var(--pause-slot-radius); background: var(--pause-slot); }
 .fm-order .good-icon { flex: none; }
 .fm-order-what { display: grid; flex: 1; gap: 0.1rem; min-width: 12rem; color: var(--pause-ink); }
 .fm-order-what small { color: var(--pause-muted); font-size: 0.76rem; }

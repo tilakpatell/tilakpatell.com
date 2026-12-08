@@ -24,7 +24,7 @@
 
 import * as THREE from 'three';
 import { loadSky } from './assets';
-import { houseOn } from '../../../lib/three/house';
+import { LOOK as HOUSE, houseOn } from '../../../lib/three/house';
 import { prepareScene } from '../../../lib/three/gpuWork';
 import { stageBloomGroups } from '../../../lib/stage3d';
 import { LOOK } from './look';
@@ -198,11 +198,14 @@ export function createStage(rt, opts = {}) {
   };
 
   // Light the scene from a sky. `sun` scales the key light (the sky's own sun
-  // direction and colour, if it has one); `fill` the hemisphere fill.
+  // direction and colour, if it has one); `fill` the hemisphere fill;
+  // `shade` a world's own shade for the house look ({ shadow, edge }: its
+  // shadow colour, and where shade turns to light, as a share of full
+  // light), where the sky's own would be too pale to show a shadow.
   let skyAssets = null;
   const pmrem = new THREE.PMREMGenerator(renderer);
   let gone = false;
-  async function setSky(name, { background = true, envIntensity = 1, bgIntensity = 1, sunIntensity = 2.5, sunColor, sunDir, fill = 0.15, fog, blur = 0, rotate = 0 } = {}) {
+  async function setSky(name, { background = true, envIntensity = 1, bgIntensity = 1, sunIntensity = 2.5, sunColor, sunDir, fill = 0.15, fog, blur = 0, rotate = 0, shade = null } = {}) {
     const sky = await loadSky(name, { background });
     if (gone || rt.gfx?.lost) return sky;
     skyAssets?.env?.dispose();
@@ -227,6 +230,9 @@ export function createStage(rt, opts = {}) {
     sun.color.setRGB(...(sunColor ?? meta.sun?.color ?? [1, 0.97, 0.92]));
     sun.intensity = sunIntensity;
     hemi.intensity = fill;
+    // (a sky without a shade of the world's own: the house's, from the sky)
+    house.shade(shade?.shadow ?? null);
+    house.set({ edge: shade?.edge ?? HOUSE.edge });
     if (fog) {
       const h = meta.horizon ?? [0.5, 0.5, 0.5];
       const c = fog.color ? new THREE.Color(fog.color) : new THREE.Color(h[0], h[1], h[2]).multiplyScalar(fog.tint ?? 0.85);

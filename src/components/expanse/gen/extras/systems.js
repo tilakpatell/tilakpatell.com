@@ -7,13 +7,15 @@
 // FIELDS, COMETS, RIGS: the lists (w20000 +, w30000 +, w40000 +)
 // tailOf(row, t) → { dir, length }: a comet's tail, pointing from its star, longest at
 //   perihelion (its full `tail` within 2 q, a share 0.15 of it at most past 13.3 q)
-// A comet keeps off a gargantuan's solid parts (ctx.keeps) by the sphere round its star that its
-//   whole path and tail fit in, and off a clearing (ctx.clearings, the arrival's sight in the shared
-//   core: space.js's fullSector) by its path itself, its size and tail on: a comet turned away
-//   renumbers every comet after it in the sector, so one goes only where its path meets the clearing
+// A comet keeps off a gargantuan's solid parts (ctx.keeps) and a hand-made place's sphere
+//   (keepOuts.js) by the sphere round its star that its whole path and tail fit in, and off a
+//   clearing (ctx.clearings, the arrival's sight in the shared core: space.js's fullSector) and the
+//   band a hand-made world sweeps going round its star by its path itself, its size and tail on: a
+//   comet turned away renumbers every comet after it in the sector, so one goes only where its path
+//   meets the clearing or the band
 
 import { SECTOR } from '../../../../lib/space/address.js';
-import { KEEP_OUTS, clearOfKeepOuts } from '../keepOuts';
+import { KEEP_OUTS, clearOfKeepOuts, keepGap } from '../keepOuts';
 import { COMET_PERIOD, pathAt, pathSpeed, rowAt } from '../paths';
 import { range } from '../seed';
 import { THING_NAMES, cometName } from '../tables';
@@ -82,6 +84,27 @@ function crowded(systems, sys, span) {
   return false;
 }
 
+// (the keep-outs a comet's star is kept from by its whole path's sphere, and the bands, which its path is kept from)
+const SPHERES = KEEP_OUTS.filter((k) => !k.ring);
+const RINGS = KEEP_OUTS.filter((k) => k.ring);
+
+// (every point of the ellipse clear of the band k by r, as pathClear is of a sphere: keepOuts.js's keepGap, the
+// distance from the band's edge)
+function ringPathClear(path, k, r, n = 64) {
+  const { focus, q, e, peri, normal } = path;
+  const a = q / (1 - e);
+  const b = a * Math.sqrt(1 - e * e);
+  const side = [normal[1] * peri[2] - normal[2] * peri[1], normal[2] * peri[0] - normal[0] * peri[2], normal[0] * peri[1] - normal[1] * peri[0]];
+  const min = r + (a * Math.PI) / n;
+  for (let i = 0; i < n; i++) {
+    const E = (2 * Math.PI * i) / n;
+    const x = a * (Math.cos(E) - e);
+    const y = b * Math.sin(E);
+    if (keepGap(k, [focus[0] + x * peri[0] + y * side[0], focus[1] + x * peri[1] + y * side[1], focus[2] + x * peri[2] + y * side[2]]) < min) return false;
+  }
+  return true;
+}
+
 // (every point of the ellipse clear of the sphere k by r: n points even in eccentric anomaly E, kept a·π/n further
 // off, since a point on the ellipse moves at most a for a radian of E, so none is further than that from one of them)
 function pathClear(path, k, r, n = 64) {
@@ -125,7 +148,11 @@ function cometsOf(ctx) {
     const path = { type: 'kepler', focus: [...sys.at], q, e, peri, normal, period: COMET_PERIOD, phase };
     if (!(pathSpeed(path) < COMET.fast)) continue;
     const span = Q + tail;
-    if (!clearOfKeepOuts(sys.at, span + 9 * size, KEEP_OUTS)) continue;
+    if (!clearOfKeepOuts(sys.at, span + 9 * size, SPHERES)) continue;
+    // (a band a hand-made world sweeps round its star by the path itself, its size and tail on, as a clearing is:
+    // the sphere its whole path fits in would turn away a comet that never comes near the band, and renumber
+    // every comet after it in the sector)
+    if (RINGS.some((k) => !clearOfKeepOuts(sys.at, span + 9 * size, [k]) && !ringPathClear(path, k, 9 * size + tail))) continue;
     if (!inCube(sys.at, ctx.origin, span)) continue;
     if (crowded(ctx.systems, sys, span)) continue;
     if ((ctx.keeps ?? []).some((g) => Math.hypot(g.at[0] - sys.at[0], g.at[1] - sys.at[1], g.at[2] - sys.at[2]) < g.r + span + size)) continue;

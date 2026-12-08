@@ -21,17 +21,21 @@ export const jumpStyle = (v) => (JUMP_STYLES.includes(v) ? v : 'hyper');
 // The pages warm their crew's as they open (and the universe map Rick's
 // portal, which any ship can fly into): fetched only at the shot, it was
 // still loading seconds after the ship reached the mouth on a slow line, the
-// ship sat in a door gone still, and the overlay came late, over it. Null
-// for the site's own jump, which needs no fetching.
+// ship sat in a door gone still, and the overlay came late, over it. The
+// site's own too (any style but a crew's): a flight map's hyperspace ship
+// plays its launch in the scene and the overlay joins at its flash
+// (lib/flight/jump.js), with no drift of its own to load under, and a
+// first jump fetched then came in seconds after the ship had gone.
 const warm = {};
-export const warmCrewJump = (style) =>
-  style !== 'portal' && style !== 'bluesky'
-    ? null
-    : (style === 'bluesky' ? import('./BlueSkyJump') : import('./PortalJump'))
-        .then((m) => {
-          warm[style] = m.default;
-        })
-        .catch(() => {});
+const fetchers = { portal: () => import('./PortalJump'), bluesky: () => import('./BlueSkyJump'), hyper: () => import('../Hyperspace') };
+export const warmCrewJump = (style) => {
+  const s = jumpStyle(style);
+  return fetchers[s]()
+    .then((m) => {
+      warm[s] = m.default;
+    })
+    .catch(() => {});
+};
 // the crew's overlay if it's been fetched, or undefined
 export const warmJump = (style) => warm[style];
 
@@ -44,6 +48,17 @@ export const warmJump = (style) => warm[style];
 // already happened in the scene (the universe map's ship flown into a Rick
 // portal drawn in 3D: the goo filling the view is where its jump begins);
 // up to the flash at most, so a page waiting on the dark still gets it.
+// `to` and `seconds`: where a flight map's jump is going and the seconds
+// it's held past its tunnel for its length (lib/flight/jump.js), for the
+// caption over it (JumpCaption.jsx); none, no caption.
 export const jumpFrom = (ms) => (Number.isFinite(ms) && ms > 0 ? Math.min(ms, T.jump) : 0);
-export const jumpEvent = (style = 'hyper', { onPeak, from, quiet = false } = {}) =>
-  new CustomEvent('tp:hyperspace', { detail: { style: jumpStyle(style), ...(onPeak ? { onPeak } : {}), ...(jumpFrom(from) ? { from: jumpFrom(from) } : {}), ...(quiet ? { quiet: true } : {}) } });
+export const jumpEvent = (style = 'hyper', { onPeak, from, quiet = false, to = null, seconds = 0 } = {}) =>
+  new CustomEvent('tp:hyperspace', {
+    detail: {
+      style: jumpStyle(style),
+      ...(onPeak ? { onPeak } : {}),
+      ...(jumpFrom(from) ? { from: jumpFrom(from) } : {}),
+      ...(quiet ? { quiet: true } : {}),
+      ...(typeof to === 'string' && to ? { to, seconds: Number.isFinite(seconds) && seconds > 0 ? seconds : 0 } : {}),
+    },
+  });

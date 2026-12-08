@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHIMMER, SKY_STAR, STAR_LUM, lumOf, pickSeen, shimmerAt, starSeen, starStops, starTint } from './starSky';
+import { SHIMMER, SKY_STAR, STAR_LUM, lumOf, pickSeen, shimmerAt, starHue, starSeen, starStops, starTint } from './starSky';
 
 describe('a star that is a place, as a sky shows it', () => {
   it('gives a hot star more light than a cool one, and a big one of a class more than a small', () => {
@@ -45,6 +45,25 @@ describe('a star that is a place, as a sky shows it', () => {
     expect(gold[0]).toBe(1);
     expect(gold[2]).toBeLessThan(0.15);
     expect(starTint('#9bb0ff')).toBe(blue);
+  });
+
+  it('shows a faint star near white and a bright one in its own colour, never as strong as its tint', () => {
+    const gold = starTint('#ffb56c');
+    const blue = starTint('#9bb0ff');
+    const spread = (c) => Math.max(...c) - Math.min(...c);
+    const faint = starHue(gold, 0.05);
+    const bright = starHue(gold, SKY_STAR.bright[2]);
+    expect(spread(faint)).toBeLessThan(spread(bright));
+    expect(spread(bright)).toBeLessThan(spread(gold));
+    // (a faint one only a hint of its colour; the brightest about two thirds of it)
+    expect(spread(faint)).toBeLessThan(0.4 * spread(gold));
+    expect(spread(bright)).toBeGreaterThan(0.6 * spread(gold));
+    // (its hue kept: the gold still warmest in red, the blue in blue; and its light, the mean of its channels)
+    expect(faint[0]).toBeGreaterThan(faint[2]);
+    expect(starHue(blue, 1)[2]).toBeGreaterThan(starHue(blue, 1)[0]);
+    const mean = (c) => (c[0] + c[1] + c[2]) / 3;
+    expect(mean(bright)).toBeCloseTo(mean(gold), 9);
+    expect(starHue([1, 1, 1], 0.5)).toEqual([1, 1, 1]);
   });
 
   it('shimmers a little, each star in its own time, the same at the same moment on every machine', () => {

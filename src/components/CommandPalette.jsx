@@ -50,6 +50,7 @@ import { byId as universeById } from './universe/universes';
 import { EXPANSIONS } from './universe/shared/online';
 import { IconDownload, IconSound, IconUniverse } from './icons';
 import { HQ_PALETTE } from './avengers/world/links';
+import { goOrAsk } from './handheld/go';
 import '../styles/lazy/commandpalette.css';
 
 // ⌘K / Ctrl+K: jump anywhere on the site, or run one of its tricks.
@@ -99,7 +100,8 @@ export default function CommandPalette({ onClose }) {
   }, [unlock]);
 
   const items = useMemo(() => {
-    const go = (to) => () => navigate(to);
+    // (a place only a bigger screen has, on a phone: asked for through its card, the page under it kept)
+    const go = (to) => () => goOrAsk(navigate, to);
     const all = [
       { id: 'p-home', group: 'Go to', label: 'Home', keywords: 'about me intro', icon: RiArrowRightLine, run: go('/home') },
       // the way to each view you aren't in: the other one, or from a world (in neither) the way back to both
@@ -163,7 +165,7 @@ export default function CommandPalette({ onClose }) {
       { id: 'w-minas', group: 'Easter eggs', label: 'Minas Tirith: the city of the kings', keywords: 'lord of the rings lotr tolkien gondor minas tirith pippin gandalf shadowfax denethor steward beacon beacons lit rohan siege trebuchet white tree aragorn king return world walk 3d', icon: RiSparkling2Line, run: go('/middle-earth/minas-tirith') },
       { id: 'w-edoras', group: 'Easter eggs', label: 'Edoras: the court of Rohan', keywords: 'lord of the rings lotr tolkien rohan edoras meduseld golden hall theoden gimli legolas gandalf wormtongue grima eowyn barrows simbelmyne drinking game feast beacon beacons lit rohirrim muster world walk 3d', icon: RiSparkling2Line, run: go('/middle-earth/edoras') },
       { id: 'w-cb', group: 'Easter eggs', label: 'The Caribbean: Dead man’s tide', keywords: 'pirates of the caribbean pirate ship black pearl jack sparrow kraken davy jones tortuga navy cannon broadside treasure compass sea sail game world', icon: RiSparkling2Line, run: go('/caribbean') },
-      { id: 'w-inv', group: 'Easter eggs', label: 'Invincible: Think, Mark!', keywords: 'invincible mark grayson omni-man omniman nolan viltrum viltrumite thragg flaxans atom eve cecil gda think mark title card fly punch game world', icon: RiSparkling2Line, run: go('/invincible') },
+      { id: 'w-inv', group: 'Easter eggs', label: 'Invincible: who wins?', keywords: 'invincible mark grayson omni-man omniman nolan viltrum viltrumite thragg atom eve cecil gda battle beast allen title card punch versus comic page', icon: RiSparkling2Line, run: go('/invincible') },
       { id: 'w-sc', group: 'Easter eggs', label: 'Scranton: Dunder Mifflin', keywords: 'the office dunder mifflin michael jim pam dwight kevin floor plan paper airplane dundies world walk 3d jello stapler chili fire drill reception', icon: RiSparkling2Line, run: go('/scranton') },
       { id: 'w-cy', group: 'Easter eggs', label: 'Cybertron', keywords: 'transformers prime optimus megatron autobots decepticons bumblebee arcee ratchet ground bridge iacon relics cybertronian world', icon: RiSparkling2Line, run: go('/cybertron') },
       { id: 'w-abq', group: 'Easter eggs', label: 'Albuquerque: Breaking Bad', keywords: 'breaking bad walter white heisenberg jesse pinkman gus fring los pollos hermanos saul goodman mike lalo hector superlab world', icon: RiSparkling2Line, run: go('/albuquerque') },

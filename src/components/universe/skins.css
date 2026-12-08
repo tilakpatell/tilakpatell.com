@@ -1,0 +1,152 @@
+/* The universe's HUD in a character (hudSkin.js says which; HudShift.jsx
+   puts it on <html> as data-hud-skin, its corners as data-hud-corners, and
+   plays the shift). A skin is a palette and its faces, --skin-*, and the
+   rules under it hand them to every part: the kit's HUD (the flight cluster,
+   the prompts, the look's prompt), the menu's chip and the view switch, the
+   places' labels and, for a world's skin, the Esc menu and the nav map in it
+   (the kit's --pause-* tokens; a ship's own dress keeps its detail in
+   menu/dresses.css). The house look (no ship, nowhere) sets nothing.
+   decisions/2026-12-07-the-universe-wears-a-character.md */
+
+/* ── the ships' (their dresses' colours and faces: menu/dresses.css) ── */
+:root[data-hud-skin='falcon'] { --skin-ink: #efe6d4; --skin-muted: #b6ab96; --skin-glass: rgb(33 36 40 / 0.86); --skin-glass-hi: rgb(33 36 40 / 0.94); --skin-line: rgb(255 179 71 / 0.32); --skin-accent: #ffb347; --skin-accent-ink: #1e1408; --skin-face: 'BF Univers', 'Archivo Variable', var(--font-sans); --skin-title: 'BF Univers Condensed', 'Archivo Variable', var(--font-sans); --skin-num: 'BF Univers Condensed', var(--font-mono); }
+:root[data-hud-skin='xwing'] { --skin-ink: #d9eaff; --skin-muted: #8eb0d8; --skin-glass: rgb(3 13 28 / 0.84); --skin-glass-hi: rgb(3 13 28 / 0.94); --skin-line: rgb(127 178 255 / 0.36); --skin-accent: #7fb2ff; --skin-accent-ink: #03101f; --skin-face: 'BF Univers', 'Archivo Variable', var(--font-sans); --skin-title: 'BF Univers Condensed', 'Archivo Variable', var(--font-sans); --skin-num: 'BF Univers Condensed', var(--font-mono); }
+:root[data-hud-skin='cruiser'] { --skin-ink: #ecffd9; --skin-muted: #afca94; --skin-glass: rgb(16 24 15 / 0.86); --skin-glass-hi: rgb(16 24 15 / 0.95); --skin-line: rgb(151 206 76 / 0.5); --skin-accent: #97ce4c; --skin-accent-ink: #0b1406; --skin-face: var(--font-sans); --skin-title: 'Luckiest Guy', var(--font-sans); --skin-num: 'Luckiest Guy', var(--font-mono); }
+:root[data-hud-skin='rv'] { --skin-ink: #eaf5ec; --skin-muted: #a2c0ac; --skin-glass: rgb(18 32 26 / 0.86); --skin-glass-hi: rgb(18 32 26 / 0.95); --skin-line: rgb(127 214 255 / 0.3); --skin-accent: #7fd6ff; --skin-accent-ink: #05202e; --skin-face: 'Courier Prime', var(--font-mono); --skin-title: 'Archivo Variable', var(--font-sans); --skin-num: 'Courier Prime', var(--font-mono); }
+
+/* ── the worlds' (each its own page's colours and type) ── */
+/* Middle-earth: the Red Book's parchment and gold, Cinzel */
+:root[data-hud-skin='shire'] { --skin-ink: #f3ead2; --skin-muted: #cbbd97; --skin-glass: rgb(28 22 12 / 0.84); --skin-glass-hi: rgb(30 24 14 / 0.94); --skin-bg: #1b160d; --skin-tab: #241d11; --skin-slot: rgb(217 180 90 / 0.07); --skin-line: rgb(217 180 90 / 0.36); --skin-accent: #d9b45a; --skin-accent-ink: #1f1606; --skin-face: var(--font-sans); --skin-title: 'Cinzel', Georgia, serif; --skin-num: 'Cinzel', Georgia, serif; }
+/* Hogwarts: Gryffindor's red under the house gold */
+:root[data-hud-skin='hogwarts'] { --skin-ink: #f4ead6; --skin-muted: #c9b99a; --skin-glass: rgb(30 10 14 / 0.84); --skin-glass-hi: rgb(32 11 15 / 0.94); --skin-bg: #1d0a0e; --skin-tab: #2a0f15; --skin-slot: rgb(200 16 46 / 0.1); --skin-line: rgb(246 195 67 / 0.34); --skin-accent: #f6c343; --skin-accent-ink: #2a1205; --skin-face: var(--font-sans); --skin-title: 'Cinzel', Georgia, serif; --skin-num: 'Cinzel', Georgia, serif; }
+/* Avengers HQ: Stark's heads-up red on gunmetal */
+:root[data-hud-skin='stark'] { --skin-ink: #f2f4f7; --skin-muted: #a9b3c2; --skin-glass: rgb(12 14 20 / 0.84); --skin-glass-hi: rgb(13 15 21 / 0.94); --skin-bg: #0d0f15; --skin-tab: #141720; --skin-slot: rgb(255 90 90 / 0.06); --skin-line: rgb(255 90 90 / 0.38); --skin-accent: #ff5a5a; --skin-accent-ink: #1a0505; --skin-face: var(--font-sans); --skin-title: 'Bebas Neue', var(--font-sans); --skin-num: 'Bebas Neue', var(--font-mono); }
+/* Invincible: the comic's blue and yellow, in square panels */
+:root[data-hud-skin='invincible'] { --skin-ink: #fffbe8; --skin-muted: #d8d1b0; --skin-glass: rgb(14 24 58 / 0.88); --skin-glass-hi: rgb(15 26 61 / 0.96); --skin-bg: #0f1a3d; --skin-tab: #16234f; --skin-slot: rgb(255 210 58 / 0.07); --skin-line: rgb(255 210 58 / 0.5); --skin-accent: #ffd23a; --skin-accent-ink: #10183a; --skin-face: var(--font-sans); --skin-title: 'Bebas Neue', var(--font-sans); --skin-num: 'Bebas Neue', var(--font-mono); }
+/* Cybertron: the game's own HUD (cybertron/game/game.css's .cyw-hud) */
+:root[data-hud-skin='cybertron'] { --skin-ink: #e9f1ff; --skin-muted: #a9bad3; --skin-glass: rgb(5 9 18 / 0.84); --skin-glass-hi: rgb(5 9 18 / 0.94); --skin-bg: #05091a; --skin-tab: #0a1226; --skin-slot: rgb(127 216 255 / 0.06); --skin-line: rgb(127 216 255 / 0.38); --skin-accent: #ffb03a; --skin-accent-ink: #05070c; --skin-face: var(--font-sans); --skin-title: 'Orbitron', var(--font-sans); --skin-num: 'Orbitron', var(--font-mono); }
+/* Scranton: the office after hours, typed on the Courier of its memos */
+:root[data-hud-skin='office'] { --skin-ink: #eef0f2; --skin-muted: #a8b0bc; --skin-glass: rgb(16 22 34 / 0.86); --skin-glass-hi: rgb(17 24 36 / 0.95); --skin-bg: #121a28; --skin-tab: #182233; --skin-slot: rgb(127 168 232 / 0.06); --skin-line: rgb(127 168 232 / 0.32); --skin-accent: #7fa8e8; --skin-accent-ink: #06142b; --skin-face: 'Courier Prime', var(--font-mono); --skin-title: 'Courier Prime', var(--font-mono); --skin-num: 'Courier Prime', var(--font-mono); }
+/* the Caribbean: Tortuga's gold on tarred wood, the pirates' letters */
+:root[data-hud-skin='tortuga'] { --skin-ink: #f6e7c4; --skin-muted: #cdb98a; --skin-glass: rgb(24 16 8 / 0.86); --skin-glass-hi: rgb(26 18 9 / 0.95); --skin-bg: #1a1209; --skin-tab: #24190d; --skin-slot: rgb(242 196 90 / 0.07); --skin-line: rgb(242 196 90 / 0.36); --skin-accent: #f2c45a; --skin-accent-ink: #2a1a05; --skin-face: var(--font-sans); --skin-title: 'Pirata One', var(--font-sans); --skin-num: 'Pirata One', var(--font-mono); }
+/* Earth: the postcards' sky blue */
+:root[data-hud-skin='earth'] { --skin-ink: #eef6ff; --skin-muted: #a9c2da; --skin-glass: rgb(6 20 36 / 0.84); --skin-glass-hi: rgb(7 22 39 / 0.94); --skin-bg: #071a2e; --skin-tab: #0b233d; --skin-slot: rgb(92 184 255 / 0.07); --skin-line: rgb(92 184 255 / 0.34); --skin-accent: #5cb8ff; --skin-accent-ink: #02121f; --skin-face: var(--font-sans); --skin-title: var(--font-sans); --skin-num: var(--font-mono); }
+/* the music room: saffron on a dark stage, its own letters */
+:root[data-hud-skin='stage'] { --skin-ink: #fff1e4; --skin-muted: #d6b9a2; --skin-glass: rgb(30 12 6 / 0.84); --skin-glass-hi: rgb(32 13 7 / 0.94); --skin-bg: #1f0d06; --skin-tab: #2a1209; --skin-slot: rgb(255 153 51 / 0.07); --skin-line: rgb(255 153 51 / 0.38); --skin-accent: #ff9933; --skin-accent-ink: #2a1300; --skin-face: var(--font-sans); --skin-title: 'Yatra One', var(--font-sans); --skin-num: var(--font-mono); }
+/* Dot Matrix: the handheld's four greens, its pixels */
+:root[data-hud-skin='arcade'] { --skin-ink: #e0f8d0; --skin-muted: #9bbc0f; --skin-glass: rgb(15 56 15 / 0.88); --skin-glass-hi: rgb(15 56 15 / 0.96); --skin-bg: #0f380f; --skin-tab: #164416; --skin-slot: rgb(155 188 15 / 0.1); --skin-line: rgb(155 188 15 / 0.5); --skin-accent: #9bbc0f; --skin-accent-ink: #0f380f; --skin-face: var(--font-mono); --skin-title: 'Press Start 2P', var(--font-mono); --skin-num: var(--font-mono); }
+
+/* ── every part, in the skin in force ── */
+/* the kit's HUD: its skin tokens (runtime/hud/hud.css sets them on .hud at no
+   weight) and the cluster's, set on the page so they reach the flight
+   cluster, the hold and the sheets in the map as well as the kit's own
+   parts (each of which sets its defaults on itself, so is named too) */
+:root[data-hud-skin] :is(.universe-page, .hud, .universe-look) {
+  --hud-ink: var(--skin-ink);
+  --hud-muted: var(--skin-muted);
+  --hud-glass: var(--skin-glass);
+  --hud-glass-hi: var(--skin-glass-hi);
+  --hud-line: var(--skin-line);
+  --hud-accent: var(--skin-accent);
+  --hud-accent-ink: var(--skin-accent-ink);
+  --hud-border: 1px solid var(--skin-line);
+  --hud-face: var(--skin-face);
+  --hud-title-face: var(--skin-title);
+  --hud-num-face: var(--skin-num);
+  --hud-cluster-glass: var(--skin-glass);
+  --hud-cluster-line: var(--skin-line);
+  --hud-cluster-ink: var(--skin-ink);
+  --hud-cluster-label: var(--skin-muted);
+  --hud-vitals-fill: linear-gradient(90deg, var(--skin-accent), color-mix(in srgb, var(--skin-accent) 55%, #fff));
+  --hud-vitals-glow: color-mix(in srgb, var(--skin-accent) 60%, transparent);
+  /* (a sheet over the map: the comms' line, the keys, the settings) */
+  --hud-sheet-bg: var(--skin-glass-hi);
+}
+/* the map's own pills over the 3D (universe.css draws them on a neutral dark
+   glass): the skin's glass, and its type for the words. (Not the touch
+   buttons: their pressed glass is their feedback, and would lose to this.) */
+:root[data-hud-skin] :is(.universe-prompt, .universe-earn, .universe-wanted, .universe-hint) { background-color: var(--skin-glass); }
+:root[data-hud-skin] :is(.universe-prompt, .universe-hint, .universe-said) { font-family: var(--skin-face); }
+/* the menu's chip, shut (a ship's dress draws its own over this: menu/dresses.css weighs more) */
+:root[data-hud-skin] .hud-pause-chip { --pause-ink: var(--skin-ink); --pause-line: var(--skin-line); --pause-accent: var(--skin-accent); background: var(--skin-glass); font-family: var(--skin-title); }
+/* the view switch beside it, on the same glass */
+:root[data-hud-skin] .view-switch[data-size='hud'] { border-color: var(--skin-line); background: var(--skin-glass); font-family: var(--skin-face); }
+:root[data-hud-skin] .view-switch[data-size='hud'] > button { color: color-mix(in srgb, var(--skin-ink) 80%, transparent); }
+:root[data-hud-skin] .view-switch[data-size='hud'] > button:hover { color: var(--skin-ink); }
+:root[data-hud-skin] .view-switch[data-size='hud'] > button[aria-pressed='true'] { background: color-mix(in srgb, var(--skin-accent) 22%, transparent); color: var(--skin-ink); }
+/* the places' labels: the skin's glass and type, each place's own dot */
+:root[data-hud-skin] .universe-place-label { color: var(--skin-ink); font-family: var(--skin-face); }
+:root[data-hud-skin] .universe-place-label::after { border-color: var(--skin-line); background: var(--skin-glass-hi); }
+:root[data-hud-skin] .universe-place-label[aria-pressed='true'] { color: var(--swatch); }
+:root[data-hud-skin] .universe-place-label:is([data-hover], [aria-pressed='true'], :focus-visible)::after { border-color: var(--swatch); }
+
+/* the Esc menu and the nav map in it, in a world's skin: the kit's tokens
+   from the palette (a ship's dress sets its own: menu/dresses.css) */
+.fm-skinned {
+  --pause-bg: var(--skin-bg, rgb(10 14 22 / 0.96));
+  --pause-tab: var(--skin-tab, rgb(10 14 22 / 0.82));
+  --pause-ink: var(--skin-ink);
+  --pause-muted: var(--skin-muted);
+  --pause-line: var(--skin-line);
+  --pause-accent: var(--skin-accent);
+  --pause-accent-ink: var(--skin-accent-ink);
+  --pause-slot: var(--skin-slot, rgb(255 255 255 / 0.045));
+  --pause-body: var(--skin-face);
+  --pause-display: var(--skin-title);
+  --pause-face: var(--skin-title);
+  --pause-num: var(--skin-num);
+}
+/* (the handheld's pixel face is wide: its tabs and title alone, small enough
+   to fit; the menu's headings and numbers in its mono, or a place's name and
+   its distance won't fit a row) */
+.fm[data-dress='arcade'] { --pause-display: var(--font-mono); }
+.fm[data-dress='arcade'] :is(.hud-pause-tab, .fm-title) { font-family: var(--skin-title); font-size: 0.72rem; letter-spacing: 0; }
+
+/* ── the shift (HudShift.jsx; its timing and parts hudSkin.js's SHIFT and
+   PARTS): as the skin changes, the HUD's parts ease down to a glimmer through
+   a fall of code (data-hud-glitch='out'), take the new skin once faint, and
+   come back up in it ('in'), its colours easing over. A dissolve, not a cut
+   (the owner: “smooth not abrupt”). The parts' fades are the component's
+   own animations (filter: opacity(), never opacity, which multiplies with a
+   part's own: a prompt that is hidden stays hidden through it). Nothing
+   moves its box, so nothing under a finger shifts. With reduced motion
+   there's no shift: the new skin goes straight on. ── */
+/* (the new skin's colours ease in as the parts come back up: a colour, a fill, a line; the same parts as PARTS) */
+:root[data-hud-glitch] :is(.hud, .universe-toprow, .universe-labels, .universe-cluster, .universe-cargo, .universe-comms, .universe-prompt, .universe-hint, .universe-earn, .hud-pause-tabs, .hud-pause-panel, .navmap:not([data-embedded])) :is(*, *::before, *::after) { transition: color 0.5s ease, background-color 0.5s ease, border-color 0.5s ease, fill 0.5s ease, stroke 0.5s ease; }
+
+/* the rain: columns of code falling soft over the screen for the shift, in
+   as the HUD goes down and out as it comes back, the new skin's accent at
+   each head. Over the 3D and the HUD, under the guide and anything the page
+   puts over them; never in the way of a click. */
+.hud-rain {
+  position: fixed;
+  z-index: calc(var(--z-float) + 1);
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  display: flex;
+  justify-content: space-between;
+  padding-inline: 1vw;
+  font: 600 15px/1.05 var(--font-mono);
+  color: rgb(70 255 140 / 0.5);
+  text-shadow: 0 0 8px rgb(70 255 140 / 0.45);
+  mix-blend-mode: screen;
+  mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
+  animation: hud-rain-in var(--hud-out-ms, 560ms) ease-out both;
+}
+:root[data-hud-glitch='in'] .hud-rain { animation: hud-rain-out var(--hud-in-ms, 760ms) ease-in both; }
+.hud-rain > span {
+  display: block;
+  width: 1ch;
+  white-space: pre;
+  word-break: break-all;
+  translate: 0 -110%;
+  animation: hud-rain-fall calc((var(--hud-out-ms, 560ms) + var(--hud-in-ms, 760ms)) * var(--fall, 1)) cubic-bezier(0.3, 0, 0.7, 1) var(--delay, 0ms) both;
+}
+.hud-rain > span::after { content: attr(data-head); display: block; color: var(--skin-accent, #e9fff0); text-shadow: 0 0 10px var(--skin-accent, #fff); transition: color 0.5s ease, text-shadow 0.5s ease; }
+@keyframes hud-rain-fall { to { translate: 0 110vh; } }
+@keyframes hud-rain-in { from { opacity: 0; } }
+@keyframes hud-rain-out { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .hud-rain { display: none; }
+}

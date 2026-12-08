@@ -24,48 +24,15 @@
   .galaxy-page { --hud-edge: max(12px, env(safe-area-inset-left), env(safe-area-inset-right)); }
 }
 
-/* The map's top row (menu/FlightMenu.jsx): the Esc Menu chip (the HUD kit's,
-   fixed in this corner on its own) and, beside it, the site's view switch,
-   since the nav that carries it everywhere else is put away here. A row, so
-   the switch sits after the chip whatever a ship's dress makes the chip's
-   width; with the menu open it is no box at all. */
-.universe-toprow { display: contents; }
-.universe-toprow:has(> .hud-pause-chip) {
-  position: fixed;
-  z-index: var(--z-float);
-  top: calc(env(safe-area-inset-top, 0px) + 14px);
-  left: calc(env(safe-area-inset-left, 0px) + 14px);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.universe-toprow > .hud-pause-chip { position: static; }
-/* The switch's HUD face: the house .switch on the chip's glass (never bare
-   over the 3D), as faint as the chip till it's wanted, and as tall. */
-.view-switch[data-size='hud'] {
-  border-color: rgb(255 255 255 / 0.18); /* (the chip's line and glass: runtime/hud/pause.css) */
-  background: rgb(8 12 20 / 0.78);
-  opacity: 0.72;
-  transition: opacity var(--t-fast) ease, border-color var(--t-fast) ease;
-}
-.view-switch[data-size='hud']:is(:hover, :focus-within) { opacity: 1; }
-/* (the way you aren't on reads over a sun as over the dark: brighter than the page's muted ink) */
-.view-switch[data-size='hud'] > button { color: color-mix(in srgb, var(--text) 82%, transparent); }
-.view-switch[data-size='hud'] > button:hover { color: var(--text); }
-.view-switch[data-size='hud'] > button[aria-pressed='true'] { background: rgb(255 255 255 / 0.14); color: var(--text); box-shadow: none; }
-@media (pointer: coarse) {
-  .view-switch[data-size='hud'] > button { height: 38px; }
-}
+/* The map's top row (menu/FlightMenu.jsx: the Esc Menu chip and the view
+   switch beside it) and the switch's HUD face are every world's too, so they
+   are the site's: styles/extras.css. */
 /* A short touch screen flying a ship (a small tablet on its side): the ship's
    shields have the chip's line there, from 134 px in (thumbs.css), which is
    where this would start. They stay; this goes, and the Esc menu keeps
    “Classic site”. With no ship there are no shields, and it stays. */
 @media (pointer: coarse) and (max-height: 500px) {
   .universe-page:has(.universe-map[data-ship]) .view-switch[data-size='hud'] { display: none; }
-}
-/* (no hover on a touch screen to bring it up: it is at full strength there) */
-@media (hover: none) {
-  .view-switch[data-size='hud'] { opacity: 1; }
 }
 
 /* A key cap on the HUD: flat, the keymap's and the hint's. (The site's raised
@@ -80,7 +47,7 @@
   min-width: 1.5em;
   padding: 0 0.35em;
   border: 1px solid var(--border);
-  border-radius: 5px;
+  border-radius: min(5px, var(--r-chip));
   color: var(--text);
   font-family: var(--font-mono);
   font-size: 0.72rem;
@@ -131,14 +98,14 @@
    the online corner’s glass instead, the colour’s, as the pill it rises
    over: online/online.css.) */
 .universe-hint {
-  border-radius: 14px;
+  border-radius: var(--r-panel);
   background: rgb(3 4 10 / 0.85);
 }
 
 /* A warning in a sheet: the hangar's dropped part. (The nav map keeps its
    own style, its amber included: it is the reference, not restyled.) */
 .universe-hangar-dropped {
-  border-radius: 8px;
+  border-radius: var(--r-row);
   background: rgb(255 179 92 / 0.1);
   color: var(--hud-warn-tint);
 }
@@ -169,8 +136,31 @@
 /* The X on a sheet: the colour's pill, as multiplayer's card has it. */
 .universe-settings-close { border-radius: var(--r-btn); }
 
+/* the light highlighted (sky/twinkle.js): a small sharp star in a thin ring of its colour, drawn over the
+   picture at the screen's own pixels, never through the post; placed and moved by the scene each frame (its
+   transform and opacity, its parts' attributes), under the tags */
+.universe-twinkle {
+  --tw: #fff;
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: none;
+  width: 52px;
+  height: 52px;
+  pointer-events: none;
+  filter: drop-shadow(0 0 1.5px color-mix(in srgb, var(--tw) 70%, transparent));
+}
+.universe-twinkle[data-on] { display: block; }
+.universe-twinkle svg { display: block; overflow: visible; shape-rendering: geometricPrecision; }
+.universe-twinkle-line,
+.universe-twinkle-ping { fill: none; stroke: var(--tw); stroke-width: 1.25px; vector-effect: non-scaling-stroke; }
+.universe-twinkle-arc { fill: none; stroke: color-mix(in srgb, var(--tw) 45%, #fff); stroke-width: 2px; stroke-linecap: round; }
+.universe-twinkle-rays,
+.universe-twinkle-glint { fill: var(--tw); }
+.universe-twinkle-core { fill: #fff; }
+
 /* a generated place's name tag (places/placeTags.js): the pilots' tag's
-   pill and face, in the nav map's blue, its top-left set by transform */
+   face and a tag's corners, in the nav map's blue, its top-left set by transform */
 .universe-place-tag {
   position: absolute;
   left: 0;
@@ -179,7 +169,7 @@
   flex-direction: column;
   gap: 1px;
   padding: 2px 8px;
-  border-radius: 999px;
+  border-radius: var(--r-chip);
   background: rgb(3 4 10 / 0.6);
   color: #9fd8ff;
   font-family: var(--font-mono);
@@ -230,7 +220,7 @@
   margin-top: 2px;
   padding: 3px 8px;
   border: 1px solid rgb(255 255 255 / 0.22);
-  border-radius: 999px;
+  border-radius: var(--r-btn);
   background: rgb(255 255 255 / 0.06);
   color: var(--hud-cluster-ink, #e8f4ff);
   font: inherit;

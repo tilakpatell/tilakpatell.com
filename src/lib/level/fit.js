@@ -15,6 +15,13 @@
 //
 //   costAt(inst, meshes, [x, z], tier, K, skip) → { tris, calls }
 //   fitCull(inst, meshes, row, tier, { positions, share = 0.9, kMin = 4, kMax = 1000 }) → { K, dropped, worst }
+//   reachAt(inst, meshes, [x, z], tier, { K, max, skip, kMin = 4 }) → K' ≤ K: the
+//     farthest reach, in whole radii, whose cost where you stand is within `max`
+//     ({ tris, calls }); the pack's own K where it already is. The builder fits
+//     a pack's K with the level taking 90% of the row, which leaves the people,
+//     the things and the ground war a tenth; on the small tiers the scene asks
+//     this for the level's own share where the visitor is (levelScene.js's
+//     LEVEL_SHARE), the small things going first as they do in fitCull.
 //
 // inst: { x, z, r, mesh, mirrored } typed arrays; meshes[m]: { lods (each
 // LOD's triangles), mats, weight, keep?, last?, group? (the parts of one
@@ -84,4 +91,23 @@ export function fitCull(inst, meshes, row, tier, { positions, share = 0.9, kMin 
   }
   const w = worstAt(K);
   return { K, dropped: [...skip].filter((m) => !meshes[m].skip), worst: { tris: w.tris, calls: w.calls } };
+}
+
+export function reachAt(inst, meshes, at, tier, { K, max, skip = null, kMin = 4 } = {}) {
+  const fits = (k) => {
+    const c = costAt(inst, meshes, at, tier, k, skip);
+    return c.tris <= max.tris && c.calls <= max.calls;
+  };
+  // (a pack with no reach of its own is held at fitCull's farthest)
+  const top = Number.isFinite(K) ? K : 1000;
+  if (fits(top)) return K;
+  let lo = kMin;
+  let hi = top;
+  if (!fits(lo)) return kMin;
+  while (hi - lo > 1) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (fits(mid)) lo = mid;
+    else hi = mid;
+  }
+  return lo;
 }

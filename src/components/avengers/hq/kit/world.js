@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import { instanceModel, loadImpostor, pbr } from '../assets';
-import { impostorForest } from './impostor';
+import { impostorForest, impostorShadows } from './impostor';
 import { canvasTexture, rbox } from './shapes';
 
 // smooth value noise, for ground height and colour
@@ -74,8 +74,10 @@ export async function buildGround({ size = 900, seg = 180, texture = 'grass', ti
 // Trees along a set of points [x, z, height, kind, seed]: kind 0–2 are
 // Poly Haven's firs, 3 the broadleaf. Each is a card with a picture of the
 // real model (scripts/hq-impostors.mjs), lit by the scene through its normals.
+// With `sun` (the direction to it), each casts its silhouette into the sun's
+// shadow map too (impostorShadows).
 const TREE_KINDS = ['fir-a', 'fir-b', 'fir-c', 'broadleaf'];
-export async function trees(points, { heightAt = () => 0 } = {}) {
+export async function trees(points, { heightAt = () => 0, sun = null } = {}) {
   const group = new THREE.Group();
   const lists = TREE_KINDS.map(() => []);
   for (const [x, z, h, kind = 0, seed = 0] of points) {
@@ -86,6 +88,7 @@ export async function trees(points, { heightAt = () => 0 } = {}) {
     if (!lists[k].length) continue;
     const imp = await loadImpostor(TREE_KINDS[k]);
     if (imp) group.add(impostorForest(imp, lists[k]));
+    if (imp && sun) group.add(impostorShadows(imp, lists[k], sun));
   }
   return group;
 }

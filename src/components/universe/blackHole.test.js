@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { HOLE, blackHoleParts } from './blackHole';
+import { HOLE, blackHoleParts, fadeLight } from './blackHole';
 
 describe('one black hole, at any size', () => {
   it('is a shadow, a plate of bent light, a disk and two jets, each by the shadow’s size', () => {
@@ -44,7 +44,19 @@ describe('one black hole, at any size', () => {
     const plain = blackHoleParts({ r: 10, disk: 60, uTime: { value: 0 } });
     for (const m of plain.lit) expect(m).toMatchObject({ blending: THREE.AdditiveBlending, transparent: true });
     const faded = blackHoleParts({ r: 10, disk: 60, uTime: { value: 0 }, fade: true });
-    for (const m of faded.lit) expect(m).toMatchObject({ blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneFactor, blendAlpha: 0, depthWrite: false });
+    for (const m of faded.lit) expect(m).toMatchObject({ blending: THREE.CustomBlending, blendSrc: THREE.ConstantAlphaFactor, blendDst: THREE.OneFactor, blendAlpha: 0, depthWrite: false, visible: false });
+  });
+
+  // (three.js forgets the blend's constant as 0 when another blending draws, without telling the GPU: a material
+  // left at blendAlpha 0 but drawn would come out whole)
+  it('is not drawn at all faded right out, and drawn by its blend in between', () => {
+    const [m] = blackHoleParts({ r: 10, disk: 60, uTime: { value: 0 }, fade: true }).lit;
+    fadeLight(m, 0.4);
+    expect(m).toMatchObject({ blendAlpha: 0.4, visible: true });
+    fadeLight(m, 0);
+    expect(m).toMatchObject({ blendAlpha: 0, visible: false });
+    fadeLight(m, 1);
+    expect(m.visible).toBe(true);
   });
 
   it('its disk is where it is in depth, so its near side crosses the shadow: always plain, once whole faded', () => {

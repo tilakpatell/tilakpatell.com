@@ -12,13 +12,15 @@
 // - The torpedo salvo: four, launched off alternate wingtips a moment apart,
 //   each homing on its own target (the ones coming at you in the cone
 //   first), and through the scene's own hit test as they go (strike), with
-//   the cut damage on a battle's objectives.
+//   the cut damage on a battle's objectives. Each is the X-wing's own proton
+//   torpedo (ordnance.js, shotLooks.js's powerShot).
 // - Never tell me the odds: a corkscrew and a sidestep the way the stick
 //   rolls, the ship a ghost to the lasers (hunterRules.js's), and everyone on
 //   a run or your tail broken off.
 // - Chewie on the quad guns: a shot every so often from the dorsal and the
 //   ventral turret in turn, at whoever's nearest coming at you, all the way
-//   round; seven in ten land, the rest go wide.
+//   round; seven in ten land, the rest go wide. A pair of bolts, as the
+//   Falcon's quad lasers fire (the one beside lands nothing of its own).
 // - The portal gun: in at a swirl ahead of the nose (the lasers near it
 //   swallowed), and out of another behind the lock, facing the way it's
 //   going, or a long hop on. Not through Scarif's shield, nor out of the
@@ -29,7 +31,7 @@
 //   their guns jammed, sparks crawling to it.
 // - Say my name: a crystal thrown along the nose (onto the lock's lead), going
 //   off at its fuse or when it's near anything, the blast hardest in its
-//   middle.
+//   middle: the RV's own fulminated mercury, big (ordnance.js).
 // Only the game's own ships are touched (the hunters, and the war's battle:
 // its time and its ghost through warfront.js's update, Walt's magnet through
 // its pull, and every hit as a shot through its own hit()); never another
@@ -49,9 +51,11 @@
 import * as THREE from 'three';
 import { KEPT_KEY, POWERS, aimHelp, beamOf, blastPunch, cancel as cancelAll, clearOfSolids, createPowers, crossesShell, finish, firstAlong, gain as charge, hasten, isObjective, isOn, jinkStep, mods as modsOf, pickTargets, portalExit, press as pressSlot, readCooling, readKept, retune, shotAt, step, turretPick, view as viewOf, writeKept } from './shipPowers';
 import { createPowerFx } from './powerFx';
+import { createOrdnance } from './ordnance';
+import { powerShot } from './shotLooks';
 import { DENIED_FOR, createPowerTiles } from './powerTiles';
 import { steer } from './weapons';
-import { assist, dirTo, intercept, nose } from './targeting';
+import { aimAngles, assist, dirTo, intercept, nose } from './targeting';
 
 // Chewie's bolts off the quad guns: the Rebellion's red, hot enough to bloom (galaxy/fx.js's LASER.rebel; a scene may hand its own as `laser`)
 const REBEL_LASER = [5.8, 0.75, 0.55];
@@ -61,6 +65,7 @@ const SPARKS = 0.07; // seconds between the magnet's sparks
 const FOCUS_EASE = 0.25; // seconds Force Focus's look takes to come and go
 const CRYSTAL_OUT = 1.8; // how far ahead of the ship's middle Walt's crystal is thrown from
 const CRYSTAL_GROW = 0.1; // seconds it takes to grow to its size
+const QUAD_GAP = 0.07; // how far apart the quad guns' pair of bolts fly
 const NONE = Object.freeze(modsOf(null));
 
 const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -89,6 +94,46 @@ const session = {
 export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flashes, crashFx, pops, post, state, emit, strike, scored, teleport, controls, laser = REBEL_LASER }) {
   // (with motion reduced there are no hunters or battles to use them on: no powers)
   const fx = reduced || !hunters ? null : createPowerFx(parent);
+  // the salvo's torpedoes and Walt's crystal, as the crews' own rounds: a
+  // body each, made the first time it's wanted, hidden while it isn't
+  const kit = fx ? createOrdnance() : null;
+  const torps = [];
+  let gem = null;
+  const fly = (body, p, v, dt) => {
+    body.visible = true;
+    body.position.set(p.x, p.y, p.z);
+    const { heading, pitch } = aimAngles(v);
+    body.rotation.set(pitch, heading, 0);
+    kit.animate(body, dt);
+  };
+  const made = (look) => {
+    const b = kit.body(look);
+    b.rotation.order = 'YXZ';
+    b.visible = false;
+    parent.add(b);
+    return b;
+  };
+  const drawTorps = (list, dt) => {
+    for (let i = 0; i < Math.max(list.length, torps.length); i++) {
+      if (i >= list.length) {
+        torps[i].visible = false;
+        continue;
+      }
+      torps[i] ??= made(powerShot('salvo'));
+      fly(torps[i], list[i], list[i].v, dt);
+    }
+  };
+  // (`k`, 0…1, how far it's grown: it comes out of the hatch small rather
+  // than a bright ball over the middle of the picture; null: away)
+  const drawCrystal = (c, k, dt) => {
+    if (!c) {
+      if (gem) gem.visible = false;
+      return;
+    }
+    gem ??= made(powerShot('heisenberg'));
+    fly(gem, c, [c.vx, c.vy, c.vz], dt);
+    gem.scale.setScalar(powerShot('heisenberg').size * Math.max(0.05, Math.min(1, k)));
+  };
   let st = null;
   let m = NONE;
   let hold = false; // a set piece holding the ship, as of the war's last frame
@@ -99,6 +144,8 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
   const run = { kills: 0, torps: [], queue: [], salvo: 0, jink: null, hop: null, beam: null, turret: null, magnet: null, crystal: null };
   const v1 = new THREE.Vector3();
   const v2 = new THREE.Vector3();
+  const v3 = new THREE.Vector3();
+  const v4 = new THREE.Vector3();
 
   const say = (what, slot, id, more = {}) => emit({ type: 'power', what, id, slot, crew: st?.crew ?? null, ...more });
 
@@ -229,7 +276,7 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
         run.torps.splice(i, 1);
       }
     }
-    fx.torpedoes(run.torps);
+    drawTorps(run.torps, dt);
     if (!run.torps.length && !run.queue.length) done('ultimate');
   };
 
@@ -282,6 +329,11 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
             }
           : null,
       });
+      // (the pair's other bolt, a little to the side across its way: it lands nothing; fired after the one that does, so a full pool never takes that one's place)
+      const gap = Math.hypot(v2.x - from.x, v2.z - from.z) || 1;
+      const gx = (-(v2.z - from.z) / gap) * QUAD_GAP;
+      const gz = ((v2.x - from.x) / gap) * QUAD_GAP;
+      bolts.fire(v3.set(from.x + gx, from.y, from.z + gz), v4.set(v2.x + gx, v2.y, v2.z + gz), { color: laser, speed: P.speed, width: 0.045, length: 2.2 });
       say('shot', 'ultimate', 'quad');
     }
   };
@@ -336,7 +388,7 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
 
   const blast = (at) => {
     const P = POWERS.heisenberg;
-    fx.crystal(null);
+    drawCrystal(null);
     // (the shell and the flash drawn well short of the blast's whole reach:
     // with the magnet's ball six units ahead, the bang is close, and its
     // whole size would be all you saw)
@@ -372,7 +424,7 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
     c.z += c.vz * dt;
     const near = [...huntersNow(), ...warNow()].some((t) => apart(t.at, c) < P.near);
     if (near || c.age >= P.fuse) blast({ x: c.x, y: c.y, z: c.z });
-    else fx.crystal(c, c.age / CRYSTAL_GROW);
+    else drawCrystal(c, c.age / CRYSTAL_GROW, dt);
   };
 
   // Force Focus's look: the edges pulled apart a little and the light
@@ -393,6 +445,8 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
     run.jink = run.hop = run.beam = run.turret = run.magnet = run.crystal = null;
     run.kills = 0;
     fx?.clear();
+    if (kit) drawTorps([], 0);
+    drawCrystal(null);
   };
 
   const tiles = createPowerTiles(); // (the cluster's tiles: powerTiles.js)
@@ -540,6 +594,7 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
       }
       focusLook(dt);
       fx.update(dt);
+      kit.step(dt);
       keptFor += dt;
       if (keptFor >= KEEP_EVERY) this.keep();
     },
@@ -588,6 +643,8 @@ export function createGalaxyPowers({ parent, reduced, hunters, war, bolts, flash
         post.exposure(1);
       }
       fx?.dispose();
+      for (const b of [...torps, gem]) b?.removeFromParent();
+      kit?.dispose();
     },
   };
 }

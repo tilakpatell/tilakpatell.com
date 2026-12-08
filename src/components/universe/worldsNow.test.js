@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { claimWorlds, ride, setWorldsTime, unride, showWorldsAt, worldMoved, worldNow, worldsLaid, worldsTime } from './worldsNow';
+import { RIDES_WITH, claimWorlds, ride, setWorldsTime, unride, showWorldsAt, worldMoved, worldNow, worldsLaid, worldsTime } from './worldsNow';
 import { BODIES, LAID, POSITIONS } from './layout';
 import { MOVERS, ringAt, systemOf, worldAt } from './systems';
 import { DEEP_SOLIDS, PLACES, WONDERS, binaryAt, planetAt } from './deep';
@@ -93,7 +93,44 @@ describe('where the hand-made worlds are now', () => {
     expect(worldMoved('nowhere', 0, 9)).toEqual([0, 0, 0]);
     setWorldsTime(T);
     for (const id of BODIES) expect(POSITIONS[id], id).toEqual(worldAt(id, T));
-    for (const id of MOVERS) expect(POSITIONS[id], id).not.toEqual([...LAID[id]]);
+    for (const id of MOVERS) expect(worldNow(id), id).not.toEqual([...systemOf(id).at]);
+  });
+
+  it('moves a wonder that is a world in its own `at`: what holds it, its solid, its goal and its place, holds where it is now', () => {
+    for (const id of ['aurelia', 'glacia', 'wanderer']) {
+      const w = WONDERS.find((x) => x.id === id);
+      const held = w.at;
+      const solid = DEEP_SOLIDS.find((o) => o.id === id);
+      expect(MOVERS, id).toContain(id);
+      expect(worldNow(id), id).toBe(held);
+      expect(solid.at, id).toBe(held);
+      setWorldsTime(T);
+      const at = worldAt(id, T);
+      expect(held, id).toEqual(at);
+      expect(Math.hypot(at[0] - systemOf(id).at[0], at[2] - systemOf(id).at[2]), id).toBeGreaterThan(100);
+      expect(GOALS[id].at, id).toEqual(at);
+      expect(PLACES.find((p) => p.id === id).at, id).toEqual(at);
+      // (its row keeps where it was laid)
+      expect(systemOf(id).at, id).not.toEqual(at);
+      worldsLaid();
+      expect(held, id).toEqual([...systemOf(id).at]);
+    }
+  });
+
+  it('takes the portal into the Curve round with Rick and Morty’s world, on its side, and whatever rides with the portal too', () => {
+    expect(RIDES_WITH).toEqual({ rmportal: 'rickmorty' });
+    const portal = WONDERS.find((w) => w.id === 'rmportal');
+    const off = portal.at.map((v, k) => v - LAID.rickmorty[k]);
+    const near = [portal.at[0] + 5, portal.at[1], portal.at[2]];
+    ride('rmportal', near);
+    setWorldsTime(T);
+    const world = worldAt('rickmorty', T);
+    expect(Math.hypot(world[0] - LAID.rickmorty[0], world[2] - LAID.rickmorty[2])).toBeGreaterThan(100);
+    portal.at.forEach((v, k) => expect(v).toBeCloseTo(world[k] + off[k], 6));
+    near.forEach((v, k) => expect(v).toBeCloseTo(portal.at[k] + (k === 0 ? 5 : 0), 6));
+    unride(near);
+    worldsLaid();
+    portal.at.forEach((v, k) => expect(v).toBeCloseTo(LAID.rickmorty[k] + off[k], 6));
   });
 
   it('lets a page that only draws the worlds set the clock, but not while a scene has it', () => {

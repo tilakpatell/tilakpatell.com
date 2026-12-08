@@ -1,8 +1,8 @@
 // The tiffin house's food as it is served, drawn in code at its real size
 // (metres): the dosas folded each its own way (./dosasheet.js), the idlis,
 // vadas, punugulu, bajjis and pooris (./pieces.js), the mounds of upma,
-// pongal, curd rice and biryani grain by grain, the Andhra meals on a
-// banana leaf, the sides in steel katoris (each its own colour, its seeds and
+// pongal, curd rice, pulihora and biryani grain by grain, the curries beside
+// their rice (./curries.js), the Andhra meals on a banana leaf, the sides in steel katoris (each its own colour, its seeds and
 // leaves floating in it), and the coffee in its tumbler and davara and the
 // Irani chai in its glass. A group's origin is the middle of what it stands
 // on, y up; a dish lies at y = 0 on whatever it is put on.
@@ -22,6 +22,7 @@
 import * as THREE from 'three';
 import { BATTER_OF, makeDosa, makeUttapam } from './dosasheet';
 import { createKit, crumb, discGeo, fbm, foodMat, metal, moundGeo, moundHeight, rng, shadows, sprinkle, tint, VESSELS, vesselGeo } from './foodkit';
+import { CURRIES, makeCurry } from './curries';
 import { piece } from './pieces';
 import { SIDE_SPECS, drinkGeo, leafGeo, leafMat, sideTex } from './sides';
 
@@ -44,6 +45,14 @@ export const DISH_IDS = [
   'andhra_meals',
   'curd_rice',
   'biryani',
+  'tomato_pappu',
+  'pulihora',
+  'bendakaya_fry',
+  'gutti_vankaya',
+  'kodi_kura',
+  'chepala_pulusu',
+  'gongura_mutton',
+  'royyala_iguru',
   'filter_coffee',
   'irani_chai',
 ];
@@ -76,7 +85,7 @@ const DOSA_SIDES = ['coconut_chutney', 'sambar'];
 
 const PIECES = { idli: 2, medu_vada: 2, punugulu: 8, mirchi_bajji: 3, poori: 2 };
 // the dishes that leave the plate's back half free for katoris
-const COMPACT = ['idli', 'medu_vada', 'punugulu', 'mirchi_bajji', 'upma', 'pongal', 'curd_rice'];
+const COMPACT = ['idli', 'medu_vada', 'punugulu', 'mirchi_bajji', 'upma', 'pongal', 'curd_rice', 'pulihora'];
 
 export function createFood() {
   const kit = createKit();
@@ -329,6 +338,27 @@ export function createFood() {
         ),
       );
     }
+    if (id === 'pulihora') {
+      const [rad, ht] = [0.068, 0.044];
+      add(mound('pulihora', { rad, ht, lump: 0.005, seed: 8, base: 0xe2b448, vary: 0.06, rough: 0.5, gloss: 0.3, bumpRep: 8 }));
+      add(riceGrains('sona', 1100, rad, ht, 0.005, 8, (r) => (r() < 0.6 ? 0xf0c850 : r() < 0.6 ? 0xe8b038 : 0xf6dc80)));
+      add(
+        sprinkle(
+          kit,
+          [
+            ['peanut', 22],
+            ['mustard', 50],
+            ['curry', 7],
+            ['chilliRed', 2],
+            ['greenChilli', 2],
+            ['chana', 16],
+            ['urad', 12],
+          ],
+          { rad: rad * 0.88, h: moundHeight(rad, ht, 0.005, 8), seed: 81, tilt: 0.8 },
+        ),
+      );
+    }
+    if (CURRIES[id]) add(makeCurry(kit, id, { mound, riceGrains }));
     if (id === 'andhra_meals') {
       // the rice, ghee on it; a dry curry beside it
       const [rad, ht] = [0.075, 0.045];
@@ -552,7 +582,7 @@ export function createFood() {
       });
     }
     if (PIECES[id]) return pieces(id, o);
-    if (['upma', 'pongal', 'curd_rice', 'biryani', 'andhra_meals'].includes(id)) return mounded(id);
+    if (['upma', 'pongal', 'curd_rice', 'biryani', 'andhra_meals', 'pulihora'].includes(id) || CURRIES[id]) return mounded(id);
     if (DRINKS.includes(id)) return drink(id);
     throw new Error(`no dish ${id}`);
   };

@@ -18,6 +18,8 @@ import { roles, fmtShortRange, fmtMonth } from '../data/roles';
 import { projects } from '../data/projects';
 import { local, prefersReducedMotion, useDocumentTitle } from '../lib/hooks';
 import { restartSite } from '../lib/restart';
+// (a command's way to a place only a bigger screen has, on a phone: asked for through its card, these lines kept)
+import { goOrAsk } from '../components/handheld/go';
 import { TOUR_NAMES, openTour } from '../lib/tour';
 import { THINGS_TO_DO, isDone } from '../data/todo';
 import { VISITED_KEY, storedKey } from '../lib/visited';
@@ -258,7 +260,7 @@ export default function Terminal() {
           unlock('resume');
           return [L('  Transmitting résumé…', 'ok')];
         }
-        setTimeout(() => navigate('/resume'), 250);
+        setTimeout(() => goOrAsk(navigate, '/resume'), 250);
         return [L('  Opening the résumé…', 'ok')];
       },
       places: () => [
@@ -269,7 +271,7 @@ export default function Terminal() {
         L("  The globe: 'open travel'", 'dim'),
       ],
       travel: () => {
-        setTimeout(() => navigate('/travel'), 250);
+        setTimeout(() => goOrAsk(navigate, '/travel'), 250);
         return [L('  Opening the travel page…', 'ok')];
       },
       aurebesh: () => {
@@ -303,7 +305,7 @@ export default function Terminal() {
         return [L('  You’re right.', 'ok')];
       },
       snap: () => {
-        setTimeout(() => navigate('/'), 0);
+        setTimeout(() => goOrAsk(navigate, '/'), 0);
         setTimeout(fun.snap, 700);
         return [L('  I am inevitable.', 'ok')];
       },
@@ -314,12 +316,12 @@ export default function Terminal() {
       bears: () => [L('  Bears. Beets. Battlestar Galactica.'), L('  - Jim Halpert', 'dim')],
       dwight: () => [L('  Fact: this terminal is the most secure part of the site.'), L('  Question: did you try order66?', 'dim')],
       parkour: () => {
-        setTimeout(() => navigate('/'), 0);
+        setTimeout(() => goOrAsk(navigate, '/'), 0);
         setTimeout(fun.parkour, 700);
         return [L('  Parkour! Hardcore parkour.', 'ok')];
       },
       sitar: () => {
-        setTimeout(() => navigate('/music'), 250);
+        setTimeout(() => goOrAsk(navigate, '/music'), 250);
         return [L('  Tuning the tanpura… opening the music room.', 'ok')];
       },
       rollout: () => {
@@ -362,11 +364,11 @@ export default function Terminal() {
         return [L('  Soundwave superior. Autobots inferior.', 'ok')];
       },
       music: () => {
-        setTimeout(() => navigate('/music'), 250);
+        setTimeout(() => goOrAsk(navigate, '/music'), 250);
         return [L('  Sitar, tanpura, harmonium and tabla, all tuned to one Sa.', 'ok')];
       },
       tabla: () => {
-        setTimeout(() => navigate('/music'), 250);
+        setTimeout(() => goOrAsk(navigate, '/music'), 250);
         return [L('  Dha Dhin Dhin Dha. Opening the music room.', 'ok')];
       },
       peace: () => [
@@ -411,7 +413,7 @@ export default function Terminal() {
         return [L(`  Sound ${on ? 'on' : 'off'}.`, 'ok')];
       },
       trench: () => {
-        setTimeout(() => navigate('/deathstar#trench'), 250);
+        setTimeout(() => goOrAsk(navigate, '/deathstar#trench'), 250);
         return [L('  Stay on target…', 'ok')];
       },
       github: githubReport,
@@ -446,16 +448,16 @@ export default function Terminal() {
       sudo: () => [L('  visitor is not in the sudoers file. This incident will be reported to Lord Vader.', 'err')],
       rm: () => [L('  Permission denied. Dark side clearance required.', 'err')],
       deathstar: () => {
-        setTimeout(() => navigate('/deathstar'), 500);
+        setTimeout(() => goOrAsk(navigate, '/deathstar'), 500);
         return [L('  Retrieving the Death Star plans…', 'ok')];
       },
       // aboard both battle stations, room by room (pages/DeathStarInside.jsx)
       aboard: () => {
-        setTimeout(() => navigate('/deathstar/inside'), 500);
+        setTimeout(() => goOrAsk(navigate, '/deathstar/inside'), 500);
         return [L('  Caught in a tractor beam. Docking Bay 327…', 'ok')];
       },
       board: () => {
-        setTimeout(() => navigate('/deathstar/inside'), 500);
+        setTimeout(() => goOrAsk(navigate, '/deathstar/inside'), 500);
         return [L('  Caught in a tractor beam. Docking Bay 327…', 'ok')];
       },
       universe: () => [
@@ -466,7 +468,7 @@ export default function Terminal() {
         L("  Go: 'fly <place>' (by id or name), or 'map' for the whole thing", 'dim'),
       ],
       map: () => {
-        setTimeout(() => navigate('/universe'), 400);
+        setTimeout(() => goOrAsk(navigate, '/universe'), 400);
         return [L('  Opening the universe map…', 'ok')];
       },
       fly: (arg) => {
@@ -474,49 +476,49 @@ export default function Terminal() {
         // (a generated place's id is made here, its one sector, on this page alone: nav.js never carries the generator)
         const d = findDestination(arg, { place: (id) => resolvePlace(id) });
         if (!d) return [L(`  ${arg}: nowhere on the map. Try 'universe' for the list.`, 'err')];
-        setTimeout(() => navigate(d.via ? d.to : `/universe/${d.id}`), 400);
+        setTimeout(() => goOrAsk(navigate, d.via ? d.to : `/universe/${d.id}`), 400);
         return [L(`  ${d.via ? 'Through the gate to' : 'Setting course for'} ${d.name} (${d.type.toLowerCase()})…`, 'ok')];
       },
       galaxy: (arg) => {
         // galaxy hoth: straight there, out of hyperspace
         const at = arg && /^[a-z0-9-]+$/i.test(arg) ? `/galaxy/${arg.toLowerCase()}` : '/galaxy';
-        setTimeout(() => navigate(at), 500);
+        setTimeout(() => goOrAsk(navigate, at), 500);
         return [L('  A long time ago in a galaxy far, far away….', 'ok'), L('  Punch it.', 'dim')];
       },
       moria: () => {
-        setTimeout(() => navigate('/middle-earth'), 400);
+        setTimeout(() => goOrAsk(navigate, '/middle-earth'), 400);
         return [L('  Speak, friend, and enter…', 'ok')];
       },
       avengers: () => {
-        setTimeout(() => navigate('/avengers'), 400);
+        setTimeout(() => goOrAsk(navigate, '/avengers'), 400);
         return [L('  F.R.I.D.A.Y.: Welcome to the compound.', 'ok')];
       },
       scranton: () => {
-        setTimeout(() => navigate('/scranton'), 400);
+        setTimeout(() => goOrAsk(navigate, '/scranton'), 400);
         return [L('  Dunder Mifflin, this is Pam…', 'ok')];
       },
       cybertron: () => {
-        setTimeout(() => navigate('/cybertron'), 400);
+        setTimeout(() => goOrAsk(navigate, '/cybertron'), 400);
         return [L('  Opening a space bridge to Cybertron…', 'ok')];
       },
       albuquerque: () => {
-        setTimeout(() => navigate('/albuquerque'), 400);
+        setTimeout(() => goOrAsk(navigate, '/albuquerque'), 400);
         return [L('  Driving out to the Land of Enchantment…', 'ok')];
       },
       c137: () => {
-        setTimeout(() => navigate('/c-137'), 400);
+        setTimeout(() => goOrAsk(navigate, '/c-137'), 400);
         return [L('  Firing the portal gun at Dimension C-137…', 'ok')];
       },
       'c-137': () => {
-        setTimeout(() => navigate('/c-137'), 400);
+        setTimeout(() => goOrAsk(navigate, '/c-137'), 400);
         return [L('  Firing the portal gun at Dimension C-137…', 'ok')];
       },
       dotmatrix: () => {
-        setTimeout(() => navigate('/dot-matrix'), 400);
+        setTimeout(() => goOrAsk(navigate, '/dot-matrix'), 400);
         return [L('  Inserting cartridge… DOT MATRIX', 'ok')];
       },
       earth: () => {
-        setTimeout(() => navigate('/earth'), 400);
+        setTimeout(() => goOrAsk(navigate, '/earth'), 400);
         return [L('  Cleared for departure from Syracuse…', 'ok')];
       },
       worlds: () => [
@@ -536,7 +538,7 @@ export default function Terminal() {
         L(`  ${pad('music', 13)}The music room: sitar, harmonium, tabla`),
       ],
       exit: () => {
-        setTimeout(() => navigate('/'), 300);
+        setTimeout(() => goOrAsk(navigate, '/'), 300);
         return [L('  Closing channel.', 'sys')];
       },
       tour: (arg) => {
@@ -593,12 +595,12 @@ export default function Terminal() {
       if (cmd === 'open' || cmd === 'cd') {
         const pages = { home: '/', experience: '/experience', projects: '/projects', travel: '/travel', resume: '/resume', contact: '/contact', '~': '/', '..': '/' };
         if (pages[arg]) {
-          setTimeout(() => navigate(pages[arg]), 250);
+          setTimeout(() => goOrAsk(navigate, pages[arg]), 250);
           return print([L(`  Opening ${arg}…`, 'ok')]);
         }
         const id = PROJECT_ALIASES[arg] || arg;
         if (projects.some((p) => p.id === id)) {
-          setTimeout(() => navigate(`/projects/${id}`), 250);
+          setTimeout(() => goOrAsk(navigate, `/projects/${id}`), 250);
           return print([L(`  Opening ${id}…`, 'ok')]);
         }
         return print([L(`  ${cmd}: ${arg || '(nothing)'}: not found. Try 'projects'.`, 'err')]);
