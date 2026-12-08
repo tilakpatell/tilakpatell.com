@@ -13,12 +13,12 @@ function fixture() {
   map.add(group);
   group.add(pivot);
   camera.position.x = 4;
-  const engines = createEngines({ parent: map });
+  let t = 0;
+  const engines = createEngines({ parent: map, clock: () => t }); // (the flames follow on the frames' own time)
   const exhaust = createShipExhaust({ parent: map, engines });
   const at = [0.08, 0.015, 0.13];
   const model = { group, pivot, nozzles: [{ at, r: 0.012, colour: '#ff8040' }] };
   exhaust.mount('xwing', model);
-  let t = 0;
   function frame() {
     t += 1 / 30;
     scene.updateMatrixWorld();

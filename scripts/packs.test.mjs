@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildManifest, chunksFrom, slugOf } from './packs.mjs';
+import { buildManifest, chunksFrom, runCache, slugOf } from './packs.mjs';
 
 const FIX = join(import.meta.dirname, 'fixtures/packs/site');
 const PACK = { id: '/w', urls: ['/models/w/plane.glb'], globs: ['/models/w/*.glb'] };
@@ -28,6 +28,25 @@ describe('the pack manifests', () => {
       const c = await buildManifest(PACK, { dist: tmp, publicDir: tmp, chunksOf });
       expect(c.bytes).toBe(a.bytes);
       expect(c.v).not.toBe(a.v);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('read each file once a run, the packs sharing one cache, and afresh the next run', async () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'packs-'));
+    try {
+      cpSync(FIX, tmp, { recursive: true });
+      const at = { dist: tmp, publicDir: tmp, chunksOf };
+      const cache = runCache();
+      const first = await buildManifest(PACK, { ...at, cache });
+      expect(first).toEqual(await buildManifest(PACK, at));
+      // (changed mid-run, the run keeps what it read: one run is one look at the files)
+      writeFileSync(join(tmp, 'models/w/tree.glb'), 'glb-cc');
+      const again = await buildManifest({ ...PACK, id: '/w2' }, { ...at, cache });
+      expect(again.files).toEqual(first.files);
+      // (the next run reads it again)
+      expect((await buildManifest(PACK, { ...at, cache: runCache() })).v).not.toBe(first.v);
     } finally {
       rmSync(tmp, { recursive: true, force: true });
     }

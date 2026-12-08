@@ -60,7 +60,7 @@ describe('the far galaxies, drawn', () => {
     f.dispose();
   });
 
-  it('writes each galaxy where it lies, as big as it is there, in its own plane and colours', () => {
+  it('writes each galaxy where it lies, as big as it is drawn there, in its own plane and colours', () => {
     const f = field();
     const rows = f.rows();
     expect(rows).toEqual(galaxySky(FAR, { most: galaxyMost({ small: true }) }));
@@ -72,13 +72,14 @@ describe('the far galaxies, drawn', () => {
     const kinds = new Map();
     rows.forEach((g, n) => {
       const [disc, heart] = [n * 2, n * 2 + 1];
-      const size = Math.tan(g.span) * radius;
+      const size = Math.tan(g.drawn) * radius;
+      expect(g.drawn).toBeGreaterThanOrEqual(g.span); // (./galaxies.js's galaxyDrawn: never smaller than it is)
       for (const i of [disc, heart]) {
         read(f, 'aCentre', i).forEach((c, j) => expect(c / radius).toBeCloseTo(g.dir[j], 5));
         expect(read(f, 'aOld', i)).toEqual(f32(g.old));
         expect(read(f, 'aYoung', i)).toEqual(f32(g.young));
         expect(read(f, 'aShape', i).slice(1)).toEqual(f32([g.arms, g.wind, g.seed]));
-        expect(read(f, 'aShow', i)[0]).toBeCloseTo(g.fade, 6);
+        expect(read(f, 'aShow', i)[0]).toBeCloseTo(g.fade * g.light, 6);
         expect(read(f, 'aShow', i)[0]).toBeGreaterThan(0);
         expect(read(f, 'aShow', i)[3]).toBe(0);
       }

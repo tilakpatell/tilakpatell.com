@@ -127,8 +127,8 @@ describe('where you were', () => {
     const oldBack = shipNow(old, T1, opts);
     expect(oldBack.x - now[0]).toBeCloseTo(off[0], 1);
     expect(oldBack.z - now[2]).toBeCloseTo(off[2], 1);
-    // a place that stays put, a generated place (the scene settles it) and no place at all are never moved
-    for (const place of ['gaming', 'E:1,0:3:2', null]) {
+    // a place that stays put (the Maw: every world goes round, 2026-12-06), a generated place (the scene settles it) and no place at all are never moved
+    for (const place of ['maw', 'E:1,0:3:2', null]) {
       const still = whereOf({ x: 500, y: 1, z: 500, heading: 0 }, { place, t: T0 });
       expect(shipNow(still, T1, opts)).toEqual(shipOfWhere(still));
     }
@@ -148,7 +148,7 @@ describe('where you were', () => {
     // (marked as whereOf marks a save beside a place that goes round: with the stations' switch on, this one)
     const w = readWhere({ ...whereOf(ship, { place: 'projects', t: T0 }), round: true });
     expect(whereOf(ship, { place: 'marvel', t: T0 }).round).toBe(true);
-    expect(whereOf(ship, { place: 'gaming', t: T0 }).round).toBeUndefined();
+    expect(whereOf(ship, { place: 'maw', t: T0 }).round).toBeUndefined();
     expect(readWhere(JSON.parse(JSON.stringify(w))).round).toBe(true);
     const T1 = T0 + 200;
     const now = ringAt('projects', T1);

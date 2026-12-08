@@ -86,6 +86,7 @@ export const TIFFIN = {
 };
 
 const H = 0.92; // a worktop's height
+const SIDE = 0.17; // how far to the cook's right the station's camera looks
 const back = X1 - WALL; // the kitchen's back wall's face
 // the stations: where each is, the top it's worked on, where the cook stands
 // and faces, and where the camera comes down to
@@ -93,21 +94,27 @@ const station = (kind, box, stand, face, top = H) => {
   const cx = (box[0] + box[1]) / 2;
   const cz = (box[2] + box[3]) / 2;
   const [sx, sz] = stand;
-  // the eye: where the cook's head leans over the top, looking down at it, so the
-  // work fills the upper half of the screen above the station's panel
+  // the eye: high over the cook's side of the top, looking well down into the
+  // work (into the pot, onto the tawa's face), the work a little over the
+  // screen's middle and the worktop's things under it, above the panel; and
+  // a little to the cook's right (SIDE), so the worktop is in the screen's
+  // left three quarters, the main ticket down the right not over it
   const dx = cx - sx;
   const dz = cz - sz;
   const d = Math.hypot(dx, dz) || 1;
   const ux = dx / d;
   const uz = dz / d;
+  // (the cook's right, as ../spots.js frameOf has it)
+  const rx = -uz * SIDE;
+  const rz = ux * SIDE;
   return {
     kind,
     box,
     top,
     stand,
     face,
-    eye: [sx + ux * 0.45, top + 0.6, sz + uz * 0.45],
-    look: [cx - ux * 0.06, top, cz - uz * 0.06],
+    eye: [sx + ux * 0.3 + rx, top + 1.15, sz + uz * 0.3 + rz],
+    look: [cx - ux * 0.12 + rx, top, cz - uz * 0.12 + rz],
   };
 };
 // (faces: the walk's yaw, ../walk.js forwardOf: 0 looks down −z, −π/2 down +x,

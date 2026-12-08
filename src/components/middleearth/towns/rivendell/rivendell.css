@@ -18,7 +18,7 @@
 
 /* the sword in pieces, laid end to end: tap one, then where it goes */
 .riv-blade { display: flex; gap: 0.25rem; align-items: stretch; }
-.riv-shard { position: relative; flex: 1 1 0; min-width: 0; height: 3rem; padding: 0.35rem 0.2rem; border: 1px solid var(--shire-line); border-radius: 6px; background: rgba(255, 255, 255, 0.04); cursor: pointer; }
+.riv-shard { position: relative; flex: 1 1 0; min-width: 0; height: 3rem; padding: 0.35rem 0.2rem; border: 1px solid var(--shire-line); border-radius: var(--r-btn); background: rgba(255, 255, 255, 0.04); cursor: pointer; }
 .riv-shard svg { width: 100%; height: 100%; display: block; }
 .riv-shard kbd { position: absolute; left: 0.2rem; bottom: 0.1rem; font-size: 0.6rem; opacity: 0.7; }
 .riv-shard[data-held] { border-color: var(--shire-gold); box-shadow: 0 0 0 2px rgba(240, 192, 64, 0.5); transform: translateY(-3px); }

@@ -51,6 +51,7 @@
 import { createLoop } from '../lib/three/loop';
 import { guardOf as pipelinesOf } from '../lib/three/pipelineGuard';
 import { createCadence } from './cadence';
+import { screenCovered } from '../lib/screenCover';
 import { settle } from '../lib/settle';
 import { pickBackend } from './backend';
 import { createHandover } from './handover';
@@ -65,6 +66,7 @@ const HOLD_MAX = 3000; // ms at most a held cover waits for the next page to ado
 const SNAP_WAIT = 250; // ms at most a handover waits for the old world's last frame (none comes off screen)
 const AFTER_MAX = 15000; // ms at most a handover waits on `after` once the new world is made
 const WARM_UP = 3000; // ms of a new world's first frames the quality governor lets go by unjudged
+const UNDER_COVER = 300; // ms after a frame drawn under a cover over the page (lib/screenCover) let go by unjudged too
 
 export function createEvents() {
   const by = new Map();
@@ -182,6 +184,9 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
       // cleared buffer for a frame: the picture blinked out). Not while the
       // next world is made behind this one: these frames carry its making,
       // and its warm-up starts at its own first frame.
+      // (under a cover over the whole page, a jump's dark, the frames carry
+      // the arrival nobody sees: let go by, and the first few after it)
+      if (screenCovered()) quality.hold?.(UNDER_COVER);
       const level = rt.loading ? null : quality.frame(t);
       if (level !== null) {
         // (a module that draws through passes of its own sets its own
@@ -396,6 +401,10 @@ export function createRuntime({ makeBackend, loop: makeLoop = createLoop, input,
     pacer = createCadence({ fps });
     loop.setCadence?.(pacer.every);
     quality.reset?.();
+    // (a module's own pace, a frame time to hold and climbing back, where it
+    // softens without resizing the canvas: module.js's `pace`; not for a
+    // visitor who pins 30, whose every frame is two beats)
+    quality.tune?.(fps === 30 ? null : (module.pace ?? null));
     quality.hold?.(WARM_UP);
     gfx.setRatio?.(ratioFor(module));
   };

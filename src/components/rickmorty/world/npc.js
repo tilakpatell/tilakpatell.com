@@ -13,18 +13,27 @@
 // greeting), its hands going while it says it or while Morty talks to it
 // (lib/ai/react.js's `say`), a sharp look when it spots him and a jab when it
 // catches him, a step aside for Morty walking at a walker, and walkers going
-// round him and whoever else stands about rather than through them.
+// round him and whoever else stands about rather than through them. And
+// whatever the steering does, nobody who walks ends a step inside anything
+// (./solid.js's settle): not in Morty, not in anyone else, not in a wall or
+// a counter or a tree; into only what its own route goes into (its cot, its
+// couch, the ball pit), and a stop it can't get any nearer to is passed by.
 //
-//   createNpcs({ id, area, solids, words, others }) → { add(c, spot) → n, step(n, t, dt, state),
-//     calm(), hunt(on), lookout(mode), fire(shot), list(), npcs, hunting }
+//   createNpcs({ id, area, solids, hard, words, others }) → { add(c, spot) → n, step(n, t, dt, state),
+//     calm(), hunt(on), lookout(mode), fire(shot), list(), posts(), npcs, hunting }
 //
 // id: the area's; area: its box { x0, x1, z0, z1 }, kept to; solids: what's
-// in the way ({ x, z, w, d } boxes and { x, z, r } posts); words: { caught,
+// in the way ({ x, z, w, d } boxes and { x, z, r } posts, each with its id),
+// steered round; hard: what Morty walks into there ({ colliders, walls }, as
+// ./rules.js's collidersIn and wallsIn give them, its people left out),
+// which no walker is ever inside (the solids, if not given); words: { caught,
 // spotted }, the place's lines when a hunter catches or sees him; others:
 // (state) → [{ x, z, r }], who else stands in the way this frame (the
-// street's motorcade and agents). The state: the render state ({ morty,
-// done, emit, fading, talk }: `talk` is Morty's word to someone while it
-// plays, { id, n, hold }, n a new number for each word).
+// street's motorcade and agents, the parked cruiser). The state: the render
+// state ({ morty, flying, done, emit, fading, talk }: `talk` is Morty's word
+// to someone while it plays, { id, n, hold }, n a new number for each word;
+// `flying`, Morty's up in the cruiser, not in anyone's way). posts(): where
+// the walkers are this frame ({ id, x, z, r }), for Morty to walk into.
 
 import * as THREE from 'three';
 import { avoid, createContext, resolve, seek, separate } from '../../../lib/ai/steer';
@@ -32,8 +41,11 @@ import { createSocial } from '../../../lib/ai/social';
 import { seeded } from '../../../lib/seeded';
 import { STRIKE, aimFor, land, newDuel, strike as strikeAt } from './dimensions/duel';
 import { EYES, heard, lineHold, scanAt, stepMotion } from './living';
+import { PERSON_R, ownSolids, settle, solidGrid, solidsOf } from './solid';
 
 const SEARCH = 5; // seconds a hunter who's lost Morty looks about for him
+// a walker no nearer its stop than this for this long goes on to the next
+const STALLED = { by: 0.15, after: 3 };
 const MORTY_R = 0.4; // the room Morty takes up, to a walker going round him (m)
 const UP = new THREE.Vector3(0, 1, 0);
 const hash = (s) => {
@@ -45,7 +57,7 @@ const hash = (s) => {
 // a duel's hunter to a bolt: a person's height and a body's width round him
 const BODY = { tall: 1.8, r: 0.4 };
 
-export function createNpcs({ id, area: A, solids = [], words = {}, others = null }) {
+export function createNpcs({ id, area: A, solids = [], hard = null, words = {}, others = null }) {
   // ── NPC behaviour ──
   // Anyone placed may carry `ai`: what they do while Morty's about.
   //   wander: [[x, z, face?], …]   walks the points in turn (speed m/s, pause s at each;
@@ -81,18 +93,20 @@ export function createNpcs({ id, area: A, solids = [], words = {}, others = null
     o.z = Math.min(A.z1 - ROOM_PAD, Math.max(A.z0 + ROOM_PAD, o.z));
   };
   const headingTo = (dx, dz) => Math.atan2(-dz, dx);
+  // what no walker ends a step inside (./solid.js)
+  const grid = solidGrid(hard?.colliders ?? solidsOf(solids), hard?.walls ?? []);
   // what's in the way of anyone walking here: the place's solids as circles
   // for the steering's avoid (a box as a row of circles along its long side,
   // each as wide as its short one, so a bench doesn't close the aisle)
   const blocks = solids.flatMap((o) => {
-    if (o.r != null) return [{ at: { x: o.x, z: o.z }, r: o.r }];
+    if (o.r != null) return [{ id: o.id, at: { x: o.x, z: o.z }, r: o.r }];
     const long = Math.max(o.w, o.d);
     const short = Math.min(o.w, o.d);
     const n = Math.max(1, Math.ceil(long / short));
     const alongX = o.w >= o.d;
     return Array.from({ length: n }, (_, i) => {
       const u = n === 1 ? 0 : -long / 2 + short / 2 + (i * (long - short)) / (n - 1);
-      return { at: { x: o.x + (alongX ? u : 0), z: o.z + (alongX ? 0 : u) }, r: short / 2 };
+      return { id: o.id, at: { x: o.x + (alongX ? u : 0), z: o.z + (alongX ? 0 : u) }, r: short / 2 };
     });
   });
 
@@ -105,7 +119,7 @@ export function createNpcs({ id, area: A, solids = [], words = {}, others = null
     crowd.t = t;
     const m = state?.morty;
     crowd.posts = (others?.(state) ?? []).map((o) => ({ at: { x: o.x, z: o.z }, r: o.r ?? 0.3 }));
-    crowd.morty = m ? { at: { x: m.x, z: m.z }, r: MORTY_R } : null;
+    crowd.morty = m && !state?.flying ? { at: { x: m.x, z: m.z }, r: MORTY_R } : null;
     const people = [];
     for (const n of npcs) {
       if (!n.c.group.visible || n.dead) continue;
@@ -132,7 +146,8 @@ export function createNpcs({ id, area: A, solids = [], words = {}, others = null
     seek(ctx, from, to, 1);
     const vel = { x: Math.cos(n.heading ?? 0) * speed, z: -Math.sin(n.heading ?? 0) * speed };
     const toT = Math.hypot(to.x - from.x, to.z - from.z);
-    for (const b of blocks) if (round || Math.hypot(b.at.x - from.x, b.at.z - from.z) - b.r < toT) avoid(ctx, from, vel, b, 0.45, 2.5);
+    // (not what its own route goes into: its couch, its cot)
+    for (const b of blocks) if (!(b.id != null && n.own?.has(b.id)) && (round || Math.hypot(b.at.x - from.x, b.at.z - from.z) - b.r < toT)) avoid(ctx, from, vel, b, 0.45, 2.5);
     for (const b of crowd.posts) avoid(ctx, from, vel, b, 0.35, 1.5);
     if (round && crowd.morty) avoid(ctx, from, vel, crowd.morty, 0.35, 1.5);
     separate(
@@ -157,6 +172,30 @@ export function createNpcs({ id, area: A, solids = [], words = {}, others = null
   };
   // a stop with Morty or someone else standing on it: near enough is there
   const taken = (x, z) => [crowd.morty, ...crowd.posts].some((b) => b && Math.hypot(b.at.x - x, b.at.z - z) < b.r + 0.6);
+
+  // a walker no nearer its stop for a while (something in the way it can't
+  // get round, someone standing on it): on to the next
+  const stalled = (n, dist, t) => {
+    if (n.best == null || dist < n.best - STALLED.by) {
+      n.best = dist;
+      n.bestAt = t;
+      return false;
+    }
+    return t - n.bestAt > STALLED.after;
+  };
+  // who's about a walker this frame: Morty (on foot), whoever stands about,
+  // and everyone else in the place
+  const peopleAbout = (n) => {
+    const out = [];
+    if (crowd.morty) out.push({ x: crowd.morty.at.x, z: crowd.morty.at.z, r: crowd.morty.r });
+    for (const b of crowd.posts) out.push({ x: b.at.x, z: b.at.z, r: b.r });
+    for (const o of npcs) {
+      if (o === n || o.dead || !o.c.group.visible) continue;
+      const p = o.c.group.position;
+      out.push({ x: p.x, z: p.z, r: PERSON_R });
+    }
+    return out;
+  };
 
   const stepNpc = (n, t, dt, state) => {
     frameOf(t, state);
@@ -231,6 +270,8 @@ export function createNpcs({ id, area: A, solids = [], words = {}, others = null
       const dist = Math.hypot(tx - g.position.x, tz - g.position.z);
       const sp = ai.speed ?? 1.1;
       const way = say?.mode === 'makeway' ? say : null;
+      // (stood aside or talking, it isn't stuck: its wait for the stop starts again after)
+      if (way || talking || n.waitTill > t) n.best = null;
       if (way) {
         // Morty walking at it: a step aside, still facing the way it was (its hips turn), its eyes on him
         const d = Math.hypot(way.to.x - g.position.x, way.to.z - g.position.z);
@@ -254,8 +295,9 @@ export function createNpcs({ id, area: A, solids = [], words = {}, others = null
           n.cheerAt = null;
           c.react?.('win', {});
         }
-      } else if (dist < 0.3 || (dist < 1.6 && taken(tx, tz))) {
+      } else if (dist < 0.3 || (dist < 1.6 && taken(tx, tz)) || stalled(n, dist, t)) {
         n.i++;
+        n.best = null;
         n.waitTill = t + (ai.pause ?? 1.5) * (0.6 + (0.8 * ((n.i * 7919) % 10)) / 10);
         // (a regular whose game went well)
         if (ai.cheer && (((n.i * 0.618034 + n.seed) % 1) + 1) % 1 < ai.cheer) n.cheerAt = t + 0.8 + ((n.i * 0.37) % 1) * 1.5;
@@ -305,6 +347,12 @@ export function createNpcs({ id, area: A, solids = [], words = {}, others = null
     }
     // (the first time he comes up: a wave, unless it's just started talking to him, which is greeting enough)
     if (say?.wave && !barked && !n.dead && !n.hunting && !turned && eyes) c.react?.('greet', { target: eyes });
+    // whoever walks (or hunts) ends the step out of everything (./solid.js)
+    if (!n.dead && (ai.wander?.length || h)) {
+      const [sx, sz] = settle(g.position.x, g.position.z, PERSON_R, { grid, people: peopleAbout(n), own: n.own, feet: n.y });
+      g.position.x = sx;
+      g.position.z = sz;
+    }
     clampIn(g.position);
     g.position.y = n.y;
     // the feet, by the ground it covered this frame; the bones over the clips, once it's placed
@@ -333,6 +381,7 @@ export function createNpcs({ id, area: A, solids = [], words = {}, others = null
       }
       n.i = 0;
       n.waitTill = 0;
+      n.best = null;
       n.y = n.y0;
       n.c.group.position.set(n.home.x, n.y, n.home.z);
       n.c.group.rotation.y = n.face + Math.PI / 2;
@@ -353,7 +402,9 @@ export function createNpcs({ id, area: A, solids = [], words = {}, others = null
   // so what it says is never captioned with its id)
   const add = (c, { x, z, y = 0, face = 0, ai, id: nid = c.kind, who = null, name = null }) => {
     const seed = ((hash(`${id}:${nid}:${npcs.length}`) >>> 0) % 1000) / 1000;
-    const n = { c, ai, id: nid, who, name, home: { x, z }, y, y0: y, face, i: 0, waitTill: 0, hunting: false, key: npcs.length, seed, phase: seed, prev: null, looking: false, searchUntil: 0, talkUntil: 0, talkN: null, cheerAt: null, frame: { forward: new THREE.Vector3(0, 0, 1), up: UP } };
+    const n = { c, ai, id: nid, who, name, home: { x, z }, y, y0: y, face, i: 0, waitTill: 0, hunting: false, key: npcs.length, seed, phase: seed, prev: null, looking: false, searchUntil: 0, talkUntil: 0, talkN: null, cheerAt: null, best: null, bestAt: 0, frame: { forward: new THREE.Vector3(0, 0, 1), up: UP } };
+    // (what its own route goes into: where it starts, and its stops)
+    n.own = ownSolids(grid.colliders, [[x, z], ...(ai.wander ?? []).map(([sx, sz]) => [sx, sz])], PERSON_R);
     npcs.push(n);
     if (ai.clip) c.play?.(ai.clip, { loop: true });
     return n;
@@ -361,6 +412,9 @@ export function createNpcs({ id, area: A, solids = [], words = {}, others = null
   const step = (n, t, dt, state) => stepNpc(n, t, dt, state);
   // where everyone is, for the QA scripts
   const list = () => npcs.map((n) => ({ id: n.id, x: +n.c.group.position.x.toFixed(1), z: +n.c.group.position.z.toFixed(1), hunting: n.hunting, visible: n.c.group.visible, hp: n.duel?.hp ?? null, dead: Boolean(n.dead) }));
+  // where the walkers are, for Morty to walk into rather than through (one
+  // who stands where it was put is in ./rules.js's colliders already)
+  const posts = () => npcs.filter((n) => !n.dead && n.c.group.visible && (n.ai.wander?.length || n.ai.hunt)).map((n) => ({ id: n.id, x: n.c.group.position.x, z: n.c.group.position.z, r: PERSON_R }));
   // the place's hunters, after Morty (or not; never while its duel's hunter is down: the fight was the thing)
   const hunt = (on = true) => {
     hunting = on && !npcs.some((n) => n.dead);
@@ -414,6 +468,7 @@ export function createNpcs({ id, area: A, solids = [], words = {}, others = null
     bodies,
     hit,
     list,
+    posts,
     npcs,
     get hunting() {
       return hunting;

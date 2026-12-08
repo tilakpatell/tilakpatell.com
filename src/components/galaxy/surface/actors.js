@@ -64,7 +64,7 @@ import { poolFor } from './pools';
 import { PROPS } from './props';
 import { cloneModel, loadGlb, squared } from './placer';
 import { rng } from './noise';
-import { blocked, drops, groundAt, lineClear, tooDeep, turnToward } from './walker';
+import { blocked, drops, firstFrom, footing, lineClear, nearestFloor, overVoid, tooDeep, turnToward } from './walker';
 import { hear, mannerOf, pickWant, placesOf, relate } from './needs';
 import { talkFor } from './talk';
 import { zoneVisibility } from './near';
@@ -604,6 +604,7 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
         company: r2() * 0.45,
         tick: budgetClock(actors.length),
         prev: null,
+        foot: {}, // (the height it stands at, remembered: walker.js's footing)
       };
       actors.push(actor);
       Promise.resolve(figureOf(spec.kind, spec, i))
@@ -634,7 +635,10 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
     // (a wall as much as a tree: they walked through every box-solid building)
     if (blocked(world.solids, x, z, { y: self.holder?.position.y ?? null, from: self.b })) return true;
     // (nor off the edge of a deck: the land under a world of floors is a long way down)
-    if (drops(world, self.b, x, z, { level: self.spec.level ?? Infinity })) return true;
+    const level = Math.min(self.spec.level ?? Infinity, self.foot.y ?? Infinity);
+    if (drops(world, self.b, x, z, { level })) return true;
+    // (nor a step over the void, its own floor not come yet: it waits; what flies or is in a room aside)
+    if (!self.spec.zone && self.spec.y == null && !self.spec.dive && overVoid(world, x, z, level)) return true;
     for (const o of actors) if (o !== self && Math.hypot(x - o.b.x, z - o.b.z) < 0.9 * (o.spec.scale ?? 1) && Math.hypot(self.b.x - o.b.x, self.b.z - o.b.z) > Math.hypot(x - o.b.x, z - o.b.z)) return true;
     // (and not out of the shallows into deep water, unless it's a swimmer)
     if (!self.spec.dive && tooDeep(world, x, z) && !tooDeep(world, self.b.x, self.b.z)) return true;
@@ -852,7 +856,18 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
           think(b, spec, dt, r, w);
         }
         a.near = Boolean(near);
-        const g = groundAt(world, b.x, b.z, spec.level ?? Infinity);
+        // (stood as you would be, by the height it is at: walker.js's footing)
+        let g = footing(world, b.x, b.z, a.foot, spec.level ?? Infinity, firstFrom(world, b.x, b.z, spec.level));
+        // (over the void, its spot a little off its pad: onto the nearest floor in reach)
+        if (world.fall != null && g <= world.fall && !spec.zone && spec.y == null && !spec.dive) {
+          const p = nearestFloor(world, b.x, b.z, { level: spec.level ?? Infinity });
+          if (p) {
+            b.x = p.x;
+            b.z = p.z;
+            g = p.y;
+            Object.assign(a.foot, p, { edge: null });
+          }
+        }
         let y = spec.y != null ? g + spec.y + Math.sin(performance.now() / 700 + a.i) * 0.15 : g;
         let pitch = 0;
         if (spec.dive && water?.height) {
@@ -873,7 +888,7 @@ export function createActors({ parent, world, life = [], wants = [], talk = null
     debug: () =>
       actors
         .filter((a) => !a.hidden)
-        .map((a) => ({ kind: a.spec.kind, id: a.spec.id ?? null, at: [+a.b.x.toFixed(1), +a.b.z.toFixed(1)], want: a.b.want?.id ?? null, last: a.b.last, flee: Boolean(a.b.flee), chase: Boolean(a.b.chase), culled: a.culled, use: a.b.use?.want.id ?? null, with: a.mode, fig: Boolean(a.fig), rigged: Boolean(a.fig?.anim) })),
+        .map((a) => ({ kind: a.spec.kind, id: a.spec.id ?? null, at: [+a.b.x.toFixed(1), +a.b.z.toFixed(1)], y: a.foot.y == null ? null : +a.foot.y.toFixed(2), want: a.b.want?.id ?? null, last: a.b.last, flee: Boolean(a.b.flee), chase: Boolean(a.b.chase), culled: a.culled, use: a.b.use?.want.id ?? null, with: a.mode, fig: Boolean(a.fig), rigged: Boolean(a.fig?.anim) })),
     // one by its id (a quest's), where it is now
     find(id) {
       return actors.find((a) => a.spec.id === id && !a.hidden) ?? null;

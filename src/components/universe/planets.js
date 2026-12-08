@@ -22,6 +22,7 @@
 // buildPlanet(u, T, { sun, tier, key }) → { id, radius, group, sun, air, setAir, update(t, camera), setState, mount, swapMaps(T2 | null), nearSet(level), nearGeometry(on, level), nearShapes(level) }
 
 import * as THREE from 'three';
+import { sphereGeometry } from '../../lib/three/sphere';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { cloneScene, loadGLTF } from '../../lib/three/gltfCache';
 import { gltfLoader } from '../../lib/three/gltf';
@@ -49,7 +50,6 @@ import { upgrade } from './meshyProps';
 // (the planets' shading, moved out to keep this file under the size the
 // health check allows: planetShading.js; its exports are this file's as before)
 export { celShade, ditherShade, styleFor, variants } from './planetShading';
-
 
 // ── Textures ── (planetMaps.js: the maps, their files, and what a planet wears near)
 
@@ -1274,7 +1274,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
   const fine = new Map();
   const make = (mesh, far, level) => {
     const s = nearSegments(level);
-    if (s && !fine.has(mesh)) fine.set(mesh, new THREE.SphereGeometry(far.parameters.radius, s[0], s[1]));
+    if (s && !fine.has(mesh)) fine.set(mesh, sphereGeometry(far.parameters.radius, s[0], s[1])); // (three's to the byte, in a seventh of the time: lib/three/sphere.js)
   };
   const finer = (mesh, far, on, level) => {
     if (on) make(mesh, far, level); // (made ahead, nearShapes, where nearMaps asks: only worn here)

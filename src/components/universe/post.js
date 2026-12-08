@@ -5,15 +5,11 @@
 // encoding and a light grade (a touch of contrast and saturation, a
 // vignette), and, while the ship boosts, a rush: the picture smeared out
 // from the ship toward the edges (the ship itself stays sharp) and the
-// vignette drawn in. A laser hit flashes the edges red. Near the black hole
-// out in deep space the picture bends round it: what's behind it is drawn
-// pulled out round its shadow, as a real one's gravity bends the light
-// (lens: where it is on the canvas and how big its shadow looks there), and
-// twisted a little round with its spin. Only what's behind it: the scene's
-// depth says what's nearer than the hole (the ship, in front of it), and
-// that's drawn as it is. The shadow itself is drawn black over all but
-// that (no glow gets into it, and falling in, the camera can be in past the
-// sphere that draws it). The tone map is the shoulder of Khronos' neutral one without
+// vignette drawn in. A laser hit flashes the edges red. Near a black hole
+// the universe map's picture is traced round it first, before the bloom
+// (hole(): holeLens.js's pass, its shadow, its disk and the sky bent round
+// it, worked out from each pixel's ray, so its light blooms as the rest
+// does). The tone map is the shoulder of Khronos' neutral one without
 // its toe: everything under 0.8 stays exactly as drawn (the faint Milky Way,
 // the planets' night sides, the signs' colours) and only what's brighter is
 // rounded off toward white. While frames run long (lib/three/pace) the scene
@@ -113,6 +109,7 @@ import { blueNoiseTexture } from '../../lib/three/noise';
 import { guardOf } from '../../lib/three/frameGuard';
 import { RCAS_STOPS, drawnRatio, rcasStops, samplesAt, upscaling } from '../../lib/three/finish';
 import { precompile } from '../../lib/three/renderer';
+import { HoleTracePass, aimHole } from './holeLens';
 
 export const LIGHT = new THREE.Vector3(-0.6, 0.62, 0.48).normalize(); // the key light, upper left
 export const FILL = new THREE.Vector3(0.7, -0.4, -0.3).normalize();
@@ -161,6 +158,9 @@ export const toe = (l, lo, hi) => (hi > 0 ? l * smooth(lo, hi, l) : l);
 // wide: by its distance from the centre over the corner's, so a corner is
 // whole and the middle untouched at any shape of screen
 export const edgeWeight = ([u, v], aspect) => smooth(0.55, 1, Math.hypot((u - 0.5) * aspect, v - 0.5) / (0.5 * Math.hypot(aspect, 1)));
+
+// how much of its steps a black hole's trace keeps at each of the pace's steps (lib/three/pace)
+export const TRACE_PACE = [1, 0.85, 0.7, 0.55];
 
 export const aberrationFor = ({ rush = 0, hit = 0, tier = 'high', base = 0.0006 } = {}) => (tier === 'low' ? 0 : base + 0.0054 * rush + 0.0034 * hit);
 
@@ -352,15 +352,6 @@ const FINAL = {
     uRush: { value: 0 },
     uCenter: { value: new THREE.Vector2(0.5, 0.5) },
     uHit: { value: 0 },
-    uLens: { value: new THREE.Vector3(0.5, 0.5, 0) },
-    // nearer than x (along the view) isn't bent; y the twist; z the shadow's
-    // radius on the canvas, where it's to be drawn black itself (0: not)
-    uLensMore: { value: new THREE.Vector3(1e9, 0, 0) },
-    // how bright the photon ring drawn on the shadow's edge is (0: none)
-    uLensRing: { value: 0 },
-    tDepth: { value: null },
-    uNear: { value: 0.1 },
-    uFar: { value: 1000 },
     // the finish (all of it as it was, by default: the galaxy's picture)
     tNoise: { value: null },
     uFrame: { value: new THREE.Vector2() }, // (texels the noise is moved this frame, so the grain moves)
@@ -384,11 +375,6 @@ const FINAL = {
     uniform sampler2D tDiffuse;
     uniform float uContrast, uSat, uVignette, uAspect, uRush, uHit;
     uniform vec2 uCenter;
-    uniform vec3 uLens;
-    uniform vec3 uLensMore;
-    uniform float uLensRing;
-    uniform sampler2D tDepth;
-    uniform float uNear, uFar;
     uniform sampler2D tNoise;
     uniform vec2 uFrame;
     uniform float uNoiseSize, uGrain, uAberration, uExposure;
@@ -433,54 +419,19 @@ const FINAL = {
       return mix(nearRow, farRow, last.y);
     }
     #endif
-    // how far off what's drawn at uv is, along the view
-    float depthAt(vec2 uv) {
-      float d = texture2D(tDepth, uv).x;
-      return uNear * uFar / max(uFar - d * (uFar - uNear), 1e-6);
-    }
     void main() {
       vec2 uv = vUv;
-      float shadow = 1.0;
-      vec3 ring = vec3(0.0);
-      if (uLens.z > 0.0005 && depthAt(vUv) > uLensMore.x) {
-        // bent light round the black hole: each pixel shows what's a little
-        // further out from it, by the shadow's size squared over the distance,
-        // and turned a little round it, more the closer in
-        vec2 d = (uv - uLens.xy) * vec2(uAspect, 1.0);
-        float r = max(length(d), 1e-4);
-        float z = uLens.z;
-        float bend = z * z / r * (1.0 - smoothstep(z * 2.0, z * 9.0, r));
-        float a = uLensMore.y * min(z * z / (r * r), 3.0);
-        vec2 dir = d / r;
-        dir = vec2(dir.x * cos(a) - dir.y * sin(a), dir.x * sin(a) + dir.y * cos(a));
-        vec2 bent = uLens.xy + dir * (r - min(bend, r * 0.95)) / vec2(uAspect, 1.0);
-        // (what lands on something in front of the hole isn't what's behind it)
-        if (depthAt(bent) > uLensMore.x) uv = bent;
-        float e = uLensMore.z;
-        if (e > 0.0) shadow = smoothstep(e * 0.96, e, r);
-        if (e > 0.0 && uLensRing > 0.0) {
-          // the photon ring, where the light that skims the shadow comes
-          // out: a hair of white-hot light on its edge (never thinner than
-          // a pixel, dimmer as it's widened), drawn here and not bent onto
-          // it, so it's crisp, and a glow falling away outside it
-          float w = max(e * 0.01, min(uTexel.y, 0.01) * 1.1);
-          float k = (r - e * 1.004) / w;
-          float past = max(r - e, 0.0);
-          float glow = r > e ? exp(-past / (e * 0.07)) * 0.22 + exp(-past / (e * 0.35)) * 0.05 : 0.0;
-          ring = vec3(1.0, 0.86, 0.66) * uLensRing * (exp(-k * k) * 2.6 * sqrt(e * 0.01 / w) + glow);
-        }
-      }
       #ifdef UNIVERSE_FOLD
-      vec3 lin = (uFoldTexel.x > 0.0 ? foldScene(uv) : scene(uv)) * shadow;
+      vec3 lin = uFoldTexel.x > 0.0 ? foldScene(uv) : scene(uv);
       #else
-      vec3 lin = scene(uv) * shadow;
+      vec3 lin = scene(uv);
       #endif
       if (uAberration > 0.0) {
         // red and blue read a little apart, out from the middle, nothing at it
         vec2 q0 = uv - 0.5;
         vec2 off = q0 * uAberration * smoothstep(0.15, 0.75, length(q0 * vec2(uAspect, 1.0)));
-        lin.r = scene(uv + off).r * shadow;
-        lin.b = scene(uv - off).b * shadow;
+        lin.r = scene(uv + off).r;
+        lin.b = scene(uv - off).b;
       }
       if (uDefocus > 0.0) {
         // the soft edge: four more reads 1.5 px round, only where it shows
@@ -489,7 +440,7 @@ const FINAL = {
         float w = uDefocus * smoothstep(0.55, 1.0, length(qd) / (0.5 * length(vec2(uAspect, 1.0))));
         if (w > 0.0) {
           vec2 o = uTexel * 1.5;
-          vec3 soft = lin + (scene(uv + vec2(o.x, 0.0)) + scene(uv - vec2(o.x, 0.0)) + scene(uv + vec2(0.0, o.y)) + scene(uv - vec2(0.0, o.y))) * shadow;
+          vec3 soft = lin + (scene(uv + vec2(o.x, 0.0)) + scene(uv - vec2(o.x, 0.0)) + scene(uv + vec2(0.0, o.y)) + scene(uv - vec2(0.0, o.y)));
           lin = mix(lin, soft / 5.0, w);
         }
       }
@@ -506,7 +457,6 @@ const FINAL = {
         for (int i = 1; i <= 6; i++) acc += scene(uv - d * (k * 0.0094 * (float(i) - j)));
         lin = acc / 7.0;
       }
-      lin += ring;
       lin *= uExposure;
       // grain: on the light, before the tone map, moving each frame
       if (uGrain > 0.0) lin *= 1.0 + (noise(uFrame) - 0.5) * 2.0 * uGrain;
@@ -556,7 +506,10 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
   const composer = new EffectComposer(renderer, target);
   const main = new RenderPass(scene, camera);
   composer.addPass(main);
-  let eye = camera; // (the camera the depth's read through: the scene's, or a view's)
+  // the black hole traced round, the universe map's (holeLens.js): over the scene, under the cockpit and the bloom
+  const holePass = chain ? new HoleTracePass() : null;
+  if (holePass) composer.addPass(holePass);
+  let viewing = false; // (another scene drawn in the first's place: no hole in it)
   // whatever's drawn over the scene (the cockpit), with a fresh depth
   const over = new RenderPass(scene, camera);
   over.clear = false;
@@ -706,9 +659,6 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
         } else if (upscale) grade.up = null;
       }
       // the scene draws into the composer's read buffer, and the last pass reads it there
-      grade.uniforms.tDepth.value = composer.readBuffer.depthTexture;
-      grade.uniforms.uNear.value = eye.near;
-      grade.uniforms.uFar.value = eye.far;
       // (the grain somewhere else in the tile each frame; the dither keeps its place)
       frame = (frame + 1) % 997;
       grade.uniforms.uFrame.value.set((frame * 37) % noiseSize, (frame * 23) % noiseSize);
@@ -718,7 +668,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     view(s, cam) {
       main.scene = s ?? scene;
       main.camera = cam ?? camera;
-      eye = main.camera;
+      viewing = Boolean(s);
     },
     // a scene drawn over the first, from `cam` (null: nothing)
     overlay(s, cam) {
@@ -836,16 +786,14 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     get flareOn() {
       return level < 2;
     },
-    // the black hole's bending: at (x, y) on the canvas (0…1, y up), its
-    // shadow r high (as a share of the canvas's height); r 0 for none.
-    // front: nearer than this (along the view) is in front of it, and not
-    // bent; twist: radians, at its edge, turned round with its spin; black:
-    // the shadow's radius on the canvas, drawn black (0: left to the scene);
-    // ring: how bright the photon ring drawn on that edge is (0: none)
-    lens(x, y, r, { front = 1e9, twist = 0, black = 0, ring = 0 } = {}) {
-      grade.uniforms.uLens.value.set(x, y, r);
-      grade.uniforms.uLensMore.value.set(front, twist, black);
-      grade.uniforms.uLensRing.value = black > 0 ? ring : 0;
+    // a black hole traced round (holeLens.js's aimHole: { camera, at, n, u,
+    // r, inner, outer, bound, mix, steps, time, disk, glint }), or null for
+    // none. Its steps come down with the pace (TRACE_PACE). True if it's
+    // drawn: the post's on, the map's own scene in view, and the universe's chain
+    hole(o) {
+      if (!holePass) return false;
+      if (!o || !on || viewing) return aimHole(holePass, null);
+      return aimHole(holePass, { ...o, steps: (o.steps ?? 120) * (TRACE_PACE[Math.min(level, TRACE_PACE.length - 1)] ?? 1) });
     },
     off() {
       if (!on) return;
@@ -896,6 +844,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
       quad.deleteAttribute('normal');
       const stage = new THREE.Scene();
       stage.add(new THREE.Mesh(quad, grade.material), new THREE.Mesh(quad, grade.easu));
+      if (holePass) stage.add(new THREE.Mesh(quad, holePass.material)); // (the black hole's trace too, off till one's near: a long shader to make mid-flight)
       return Promise.resolve(precompile(renderer, stage, cam, stage, composer.readBuffer)).finally(() => quad.dispose());
     },
     // (for a check: whether the last frame was brought up, and its samples)
@@ -904,6 +853,7 @@ export function createPost(renderer, scene, camera, { small = false, bloom: look
     },
     dispose() {
       composer.dispose();
+      holePass?.dispose();
       bloom.dispose();
       grade.material.dispose();
       grade.easu?.dispose();

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { RiArrowDownLine, RiArrowUpLine, RiRocketLine, RiTerminalBoxLine } from 'react-icons/ri';
 import { PageContext } from '../../lib/page';
@@ -46,7 +46,8 @@ export default function Feed() {
     current.current = id;
   }, []);
 
-  useEffect(() => {
+  // (started over before the page is painted: after it, the feed that was showed a frame first)
+  useLayoutEffect(() => {
     if (!entry || isFeedMove(location, navType) || entry.id === current.current) return;
     current.current = entry.id;
     setRun((r) => ({ key: r.key + 1, entry: entry.id }));

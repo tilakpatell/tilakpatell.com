@@ -60,8 +60,9 @@
 //   out, unless the ship is under way and a smaller in holds it; else the
 //   smallest in that holds it, or null
 // aimStars(sectors, cam, { max = 2000 } = {}) → [{ id, at (the system's
-//   own), reach (its card's, 2 × its star's size) }], nearest first, for
-//   aim.js's aimFrom
+//   own), reach (its card's, 2 × its star's size), color (its star's, for
+//   the twinkle once it's aimed at: ../sky/twinkle.js) }], nearest first,
+//   for aim.js's aimFrom; a system's row the same from call to call, read only
 
 import { SECTOR } from '../../../lib/space/address.js';
 import { THING_KINDS, companionAt, companionsOf, lookOf, moonAt, orbitAt, thingRow } from '../../expanse/shared/gen';
@@ -359,7 +360,7 @@ export function orbitingPlace(ship, current, rows, prefer = null) {
     if (row.park == null) continue;
     const zone = hereZone(row);
     const c = row.zoneAt ?? row.at;
-    const d = Math.hypot(ship.x - c[0], ship.y - c[1], ship.z - c[2]);
+    const d = Math.sqrt((ship.x - c[0]) ** 2 + (ship.y - c[1]) ** 2 + (ship.z - c[2]) ** 2);
     if (prefer != null && row.id === prefer && d < zone.in) return prefer;
     if (current != null && row.id === current && d < zone.out) stay = zone;
     if (d < zone.in && zone.in < bestIn) {
@@ -372,6 +373,7 @@ export function orbitingPlace(ship, current, rows, prefer = null) {
 }
 
 const stars = []; // (aimStars' systems, kept between calls)
+const starRows = new WeakMap(); // (a system → its row, read, never written: gone with its sector)
 let starD = new Float64Array(0);
 let starOrder = new Int32Array(0);
 const starNearer = (a, b) => (starD[a] < starD[b] ? -1 : starD[a] > starD[b] ? 1 : a - b);
@@ -385,7 +387,7 @@ export function aimStars(sectors, cam, { max = 2000 } = {}) {
   }
   for (let i = 0; i < stars.length; i++) {
     const at = stars[i].at;
-    starD[i] = Math.hypot(at[0] - cam[0], at[1] - cam[1], at[2] - cam[2]);
+    starD[i] = Math.sqrt((at[0] - cam[0]) ** 2 + (at[1] - cam[1]) ** 2 + (at[2] - cam[2]) ** 2);
     starOrder[i] = i;
   }
   const k = Math.min(stars.length, Math.max(0, Math.floor(max)));
@@ -394,7 +396,10 @@ export function aimStars(sectors, cam, { max = 2000 } = {}) {
   const out = new Array(k);
   for (let j = 0; j < k; j++) {
     const sys = stars[nearest[j]];
-    out[j] = { id: sys.id, at: sys.at, reach: placeReach('system', sys), gen: true };
+    // (each system's row made once and kept with it: two thousand a second were made and thrown away)
+    let row = starRows.get(sys);
+    if (!row) starRows.set(sys, (row = { id: sys.id, at: sys.at, reach: placeReach('system', sys), gen: true, color: sys.star?.color ?? null }));
+    out[j] = row;
   }
   stars.length = 0;
   return out;

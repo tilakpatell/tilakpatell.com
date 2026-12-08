@@ -44,6 +44,8 @@ import { WINDOW } from './outside';
 import { createPalantir, createRing, envArt, RADIUS } from './palantir';
 import { createMusic } from './music';
 import { LINES, lineFor } from './sauron';
+import { warmUntilQuiet } from '../../../lib/three/warmNodes';
+import { BOOT, shaderShare } from '../road/boot';
 
 export const KEYS = {
   prev: ['ArrowLeft', 'PageUp'],
@@ -63,6 +65,7 @@ const SIZE = { low: 0.5, mid: 0.75, high: 1 };
 const FIRE_FOR = 7; // s the Ring lies in the fire before it is taken out
 const KEEP_SPREADS = 4; // spreads kept painted; the oldest go
 const HEARTH = new THREE.Vector3(-1.06, -0.6, -0.05); // in the flames
+const BLOOM_WAIT = 4000; // ms the veil waits on the bloom chain's own shaders
 const inHand = new THREE.Vector3();
 
 export default {
@@ -163,6 +166,9 @@ export default {
     const eyeLook = [0, 0];
     const counts = {};
     const look = { yaw: 0, pitch: 0, pan: 0 };
+    // (where the head is being turned, a new view’s straight ahead or round to the hearth: turned there as the
+    // camera goes, where it was cut there in a frame while the camera eased)
+    let lookTo = null;
     let aspect = 1.6;
     const start = poseFor(bk.cover < 1 ? 'room' : 'book', aspect);
     const pose = { at: [...start.at], look: [...start.look], fov: start.fov };
@@ -283,8 +289,7 @@ export default {
       if (v === view) return;
       if (wantStone) holdStone(false);
       view = v;
-      look.yaw = 0;
-      look.pitch = 0;
+      lookTo = [0, 0];
       music.page(v === 'window' ? 'havens' : (PAGES[bk.page]?.id ?? 'met'));
       lit = null;
       if (v !== 'window') study.outside.light(null, false);
@@ -438,6 +443,12 @@ export default {
         pose.at = damp(pose.at, want.at, dt, rate, reduced);
         pose.look = damp(pose.look, want.look, dt, rate, reduced);
         pose.fov += (want.fov - pose.fov) * (reduced ? 1 : 1 - Math.exp(-rate * dt));
+        if (lookTo) {
+          const k = reduced ? 1 : 1 - Math.exp(-rate * 1.5 * dt);
+          look.yaw += (lookTo[0] - look.yaw) * k;
+          look.pitch += (lookTo[1] - look.pitch) * k;
+          if (Math.abs(lookTo[0] - look.yaw) + Math.abs(lookTo[1] - look.pitch) < 1e-3) lookTo = null;
+        }
         // the visitor’s look, settling back once let go where the view settles
         dragging += dt;
         const limits = LOOK_LIMITS[mode] ?? LOOK_LIMITS.book;
@@ -466,6 +477,29 @@ export default {
         else (f?.renderer ?? rt.gfx.renderer).render(scene, camera);
       },
       wants: () => true,
+      // The study made whole behind the page's veil, before it's shown: the
+      // bloom chain first (the first frame draws through it), then the page
+      // the book opens on laid out, and everything in the room drawn out of
+      // sight until no shader is left to build (lib/three/warmNodes). The Eye
+      // in the stone, the Ring's fire-letters and the night through the
+      // window are drawn too, so neither the first frame nor the first look
+      // into the stone or out of the window stops for one. “Go in anyway” on
+      // the veil (its 'prepare-skip') goes in with what is made.
+      async prepare(onProgress, { alive: live = () => true } = {}) {
+        let skipped = false;
+        const off = rt.events?.on?.('prepare-skip', (e) => e?.module === 'redbook' && (skipped = true));
+        const alive = () => live() && !skipped;
+        try {
+          onProgress(BOOT.load[0], 'load');
+          if (post) await Promise.race([Promise.resolve(post.ready).catch(() => {}), new Promise((r) => setTimeout(r, BLOOM_WAIT))]);
+          if (!alive()) return;
+          lay();
+          onProgress(BOOT.load[1], 'shaders');
+          await warmUntilQuiet({ renderer: rt.gfx?.renderer, draw: () => world.draw(), roots: [scene], alive, onLeft: (left, most) => onProgress(shaderShare(left, most), 'shaders') });
+        } finally {
+          off?.();
+        }
+      },
       anchor: () => camera.position.toArray(),
       lowerQuality(level) {
         if (level >= 1) {
@@ -571,6 +605,8 @@ export default {
       // a drag, in pixels: turns the head, or the Eye’s gaze while the stone is held
       drag(dx, dy) {
         dragging = 0;
+        // (the visitor’s hand turns the head from where it is)
+        lookTo = null;
         music.wake();
         if (wantStone) {
           eyeLook[0] = Math.max(-1, Math.min(1, eyeLook[0] + dx / 300));
@@ -609,8 +645,7 @@ export default {
         // (round to the hearth, to watch it)
         if (wantStone) holdStone(false);
         setView('look');
-        look.yaw = 0.95;
-        look.pitch = -0.38;
+        lookTo = [0.95, -0.38];
         ringState();
         tell('room', { id: 'ring-fire', name: 'The One Ring, in the fire', say: 'Letters of fire come up on the band, in the tongue of Mordor. Gandalf will not say them aloud here.', clip: 'oneRing', sound: null, told: [] });
       },

@@ -83,7 +83,7 @@ export function createSectorPortals(parent, { small = false } = {}) {
     g.add(gobs);
 
     group.add(g);
-    faces.push({ id: p.id, g, lopsided: Boolean(p.show), seed: i * 1.7, uBurp, burpAt: -Infinity });
+    faces.push({ id: p.id, g, at: p.at, lopsided: Boolean(p.show), seed: i * 1.7, uBurp, burpAt: -Infinity });
   });
   const eye = new THREE.Vector3();
   return {
@@ -91,6 +91,8 @@ export function createSectorPortals(parent, { small = false } = {}) {
     update(t, camera) {
       uTime.value = t;
       for (const f of faces) {
+        // (a portal that rides with its world goes round with it: its `at` is moved in place, worldsNow.js)
+        f.g.position.set(f.at[0], f.at[1], f.at[2]);
         if (f.burpAt === null) f.burpAt = t; // (asked since the last frame: it starts now)
         f.uBurp.value = Math.min(1, Math.max(0, (t - f.burpAt) / BURP));
       }

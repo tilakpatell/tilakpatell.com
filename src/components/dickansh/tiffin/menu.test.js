@@ -20,13 +20,21 @@ const IDS = [
   'andhra_meals',
   'curd_rice',
   'biryani',
+  'tomato_pappu',
+  'pulihora',
+  'bendakaya_fry',
+  'gutti_vankaya',
+  'kodi_kura',
+  'chepala_pulusu',
+  'gongura_mutton',
+  'royyala_iguru',
   'filter_coffee',
   'irani_chai',
 ];
 const TELUGU = /[ఀ-౿]/;
 
 describe('the menu', () => {
-  it('has exactly the house’s twenty dishes', () => {
+  it('has exactly the house’s twenty-eight dishes', () => {
     expect(Object.keys(DISHES).sort()).toEqual([...IDS].sort());
     for (const [id, d] of Object.entries(DISHES)) expect(d.id).toBe(id);
   });
@@ -37,10 +45,10 @@ describe('the menu', () => {
       expect(d.te).toMatch(TELUGU);
       expect(Number.isInteger(d.price)).toBe(true);
       expect(d.price).toBeGreaterThanOrEqual(40);
-      expect(d.price).toBeLessThanOrEqual(280);
+      expect(d.price).toBeLessThanOrEqual(340);
       expect(d.secs).toBeGreaterThan(0);
     }
-    expect(DISHES.biryani.price).toBe(Math.max(...Object.values(DISHES).map((d) => d.price)));
+    expect(DISHES.gongura_mutton.price).toBe(Math.max(...Object.values(DISHES).map((d) => d.price)));
   });
 
   it('sends each dish to its station and out on its base', () => {
@@ -48,7 +56,7 @@ describe('the menu', () => {
     expect(at('tawa')).toEqual(['ghee_karam_dosa', 'masala_dosa', 'mla_pesarattu', 'onion_rava_dosa', 'onion_uttapam', 'pesarattu', 'plain_dosa', 'podi_dosa']);
     expect(at('steamer')).toEqual(['idli']);
     expect(at('fryer')).toEqual(['medu_vada', 'mirchi_bajji', 'poori', 'punugulu']);
-    expect(at('stove')).toEqual(['andhra_meals', 'biryani', 'curd_rice', 'pongal', 'upma']);
+    expect(at('stove')).toEqual(['andhra_meals', 'bendakaya_fry', 'biryani', 'chepala_pulusu', 'curd_rice', 'gongura_mutton', 'gutti_vankaya', 'kodi_kura', 'pongal', 'pulihora', 'royyala_iguru', 'tomato_pappu', 'upma']);
     expect(at('coffee')).toEqual(['filter_coffee', 'irani_chai']);
     for (const d of Object.values(DISHES)) {
       expect(['tiffin', 'meal', 'drink']).toContain(d.kind);
@@ -109,6 +117,8 @@ describe('the ranks', () => {
     expect(RANKS[0].dishes.sort()).toEqual(['filter_coffee', 'idli', 'masala_dosa', 'medu_vada', 'plain_dosa']);
     expect(DISHES.biryani.rank).toBe(6);
     expect(DISHES.andhra_meals.rank).toBe(5);
+    expect(DISHES.gutti_vankaya.rank).toBe(4);
+    expect(RANKS[LAST_RANK].dishes).toEqual([]);
   });
 
   it('unlock each piece of decor once, from the second rank to the last', () => {

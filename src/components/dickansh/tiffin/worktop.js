@@ -1,0 +1,414 @@
+// A station's things, out on its worktop in 3D all the time (seen from
+// across the kitchen, worked with your hands when you're at it): each
+// batter's bucket with its ladle, the ladle's back to spread with, the oil,
+// the turner, the folds, the stove's ladle and dough, the lids, the raw
+// pieces for the fryer, the coffee's jugs, the sugar and the davara, and at
+// the plating table the plates, leaves and tumblers, each side's pot with
+// its ladle, what you carried over, and the bell. ./stations say which
+// (tools(); the bins' pans are ./bins.js's), ./spots.js where.
+//
+// Picked up, a thing follows the pointer over the worktop: a pourer tips
+// and pours while it's over where it pours; anything else is let go over
+// where it acts. The caller (./worksets.js) says where those are (hold's
+// targets) and acts on what's done.
+//
+// createWorktop(food, kind) → { group, show({ anchor, tools, view, asOf }),
+//   update(dt, t), pick(ray) → tool id | null, lift(id | null), hold(id,
+//   targets) → the tool or null, carry(ray) → { x, z, over } (the point
+//   over the worktop, and the target it's over, or -1), drop() → { tool,
+//   over } | null, holding (the tool in hand, or null), dispose() }
+//   asOf: what the work is most like (a dish id), for the take's food.
+
+import * as THREE from 'three';
+import { ladleMesh, latheOf } from './closefx';
+import { makeDosa } from './dosasheet';
+import { metal } from './foodkit';
+import { DISHES, SIDES } from './menu';
+import { piece } from './pieces';
+import { BASES, BELL, at, counterAt, frameOf, sideAt, toolAt } from './spots';
+import { INGREDIENTS } from './stations/stove';
+
+const CARRY = 0.12; // how high what's carried goes over the worktop
+const OVER = 0.08; // a pourer over where it pours: how high over it
+const BASE_SCALE = { plate: 0.45, leaf: 0.28, tumbler: 0.9 };
+const MINI = 0.5; // a dish on a tray: half its size
+const BATTERS = { rice: 0xf1e4c2, pesara: 0xb9c46a, rava: 0xeadcb0 };
+const COLOUR = { decoction: 0x2a1406, tea: 0x7a3a12, milk: 0xf7f2e6, sugar: 0xffffff, oil: 0xe6c35a, batter: 0xf1e4c2 };
+const BOARD = { tomato: 'tomato', chilli: 'green_chilli', okra: 'okra', brinjal: 'brinjal', chicken: 'kodi', fish: 'fish', mutton: 'mutton', prawn: 'prawns' };
+const colourOf = (look) => {
+  if (look.startsWith('ladle:')) return SIDES[look.slice(6)]?.colour ?? 0xd8c8a0;
+  if (look.startsWith('batter:')) return BATTERS[look.slice(7)] ?? COLOUR.batter;
+  return COLOUR[look] ?? COLOUR.batter;
+};
+const POURS = (look) => look.startsWith('batter') || look.startsWith('ladle:') || ['decoction', 'tea', 'milk'].includes(look);
+// a dish the food module draws, for what's taken off (or set down)
+const drawable = (id) => (id && DISHES[id] ? id : null);
+const FALLBACK = { tawa: 'plain_dosa', steamer: 'idli', fryer: 'medu_vada', stove: 'upma', coffee: 'filter_coffee' };
+
+export function createWorktop(food, kind) {
+  const kit = food.kit;
+  const root = new THREE.Group();
+  root.name = `tiffin-worktop-${kind}`;
+  const frame = frameOf(kind);
+  let own = [];
+  const mine = (x) => (own.push(x), x);
+  let releases = [];
+  const liquid = (c) => mine(new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.25, clearcoat: 0.7 }));
+  const flat = (c, rough = 0.7) => mine(new THREE.MeshStandardMaterial({ color: c, roughness: rough }));
+  const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+  const streamMat = new THREE.MeshPhysicalMaterial({ color: COLOUR.batter, roughness: 0.25, clearcoat: 0.7 });
+  const stream = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.006, 1, 10, 1, true), streamMat);
+  stream.visible = false;
+  root.add(stream);
+  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const v = new THREE.Vector3();
+  let key = null;
+  let items = [];
+  let lifted = null;
+  let held = null; // { item, targets, over, at }
+  let view = {};
+
+  const steel = () => metal(kit, 'steel');
+  const pot = (r, h, c) => {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(
+      mine(
+        latheOf([
+          [0, 0],
+          [r * 0.9, 0],
+          [r, h * 0.12],
+          [r, h],
+          [r * 1.06, h + 0.004],
+          [r * 0.96, h + 0.006],
+          [r * 0.92, h * 0.15],
+          [0, h * 0.15],
+        ]),
+      ),
+      steel(),
+    );
+    body.castShadow = body.receiveShadow = true;
+    g.add(body);
+    if (c != null) {
+      const top = new THREE.Mesh(mine(new THREE.CircleGeometry(r * 0.93, 32).rotateX(-Math.PI / 2)), liquid(c));
+      top.position.y = h * 0.8;
+      g.add(top);
+    }
+    return g;
+  };
+  const ladleWith = (c, k = 1) => {
+    const l = ladleMesh(kit);
+    l.scale.setScalar(k);
+    l.rotation.order = 'YXZ';
+    if (c != null) {
+      const scoop = new THREE.Mesh(mine(new THREE.SphereGeometry(0.03, 20, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.25, 1)), liquid(c));
+      scoop.position.y = -0.006;
+      l.add(scoop);
+    }
+    return l;
+  };
+  const jug = (c, pan) => {
+    const g = new THREE.Group();
+    const r = pan ? 0.06 : 0.04;
+    const h = pan ? 0.06 : 0.1;
+    g.add(pot(r, h, c));
+    if (pan) g.add(new THREE.Mesh(mine(new THREE.BoxGeometry(0.14, 0.008, 0.02).translate(r + 0.07, h * 0.8, 0)), steel()));
+    else {
+      const lip = new THREE.Mesh(mine(new THREE.ConeGeometry(0.014, 0.03, 12, 1, true).rotateZ(Math.PI / 2 + 0.5)), steel());
+      lip.position.set(-r - 0.006, h - 0.004, 0);
+      g.add(lip);
+    }
+    return g;
+  };
+  const lid = (r) => {
+    const g = new THREE.Group();
+    // (its rim a little off the worktop, not on it: two faces at one height fight)
+    g.add(new THREE.Mesh(mine(latheOf([[0, 0.033], [r * 0.5, 0.029], [r, 0.007], [r * 1.02, 0.003], [0, 0.003]])), steel()));
+    const knob = new THREE.Mesh(mine(new THREE.SphereGeometry(0.012, 12, 8)), flat(0x2a2018, 0.5));
+    knob.position.y = 0.039;
+    g.add(knob);
+    return g;
+  };
+  const turner = () => {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(mine(new THREE.BoxGeometry(0.09, 0.003, 0.07).translate(-0.045, 0.004, 0)), steel()));
+    g.add(new THREE.Mesh(mine(new THREE.BoxGeometry(0.13, 0.014, 0.016).translate(0.065, 0.012, 0)), flat(0x5a3418)));
+    return g;
+  };
+  const bell = () => {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(mine(new THREE.CylinderGeometry(0.05, 0.055, 0.012, 24)), flat(0x2a2018, 0.4)));
+    const dome = new THREE.Mesh(mine(new THREE.SphereGeometry(0.042, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2)), metal(kit, 'brass'));
+    dome.position.y = 0.012;
+    const knob = new THREE.Mesh(mine(new THREE.SphereGeometry(0.008, 10, 8)), metal(kit, 'brass'));
+    knob.position.y = 0.058;
+    g.add(dome, knob);
+    return g;
+  };
+  // a dish, small, on a steel tray
+  const onTray = (id, k = MINI) => {
+    const g = new THREE.Group();
+    const tray = new THREE.Mesh(mine(new THREE.BoxGeometry(0.16, 0.008, 0.12)), steel());
+    tray.position.y = 0.004;
+    tray.receiveShadow = true;
+    g.add(tray);
+    const d = food.dish(id);
+    releases.push(() => food.release(d));
+    d.scale.setScalar(k);
+    d.position.y = 0.009;
+    g.add(d);
+    return g;
+  };
+
+  // one thing: its home (what stays: the bucket, the pot, the stack) and what's carried
+  function make(tool) {
+    const look = tool.look;
+    const home = new THREE.Group();
+    let carried = new THREE.Group();
+    let tip = 0;
+    let hit = [0.13, 0.12, 0.13];
+    if (look.startsWith('batter') || look.startsWith('ladle:')) {
+      home.add(pot(0.07, 0.09, colourOf(look)));
+      carried = ladleWith(colourOf(look));
+      carried.position.set(0, 0.08, 0);
+      carried.rotation.z = 0.2;
+      tip = 1.6;
+    } else if (look === 'decoction' || look === 'tea' || look === 'milk') {
+      carried = jug(colourOf(look), look === 'milk');
+      tip = 1.2;
+    } else if (look === 'sugar' || look === 'oil') {
+      home.add(pot(0.045, 0.04, colourOf(look)));
+      carried = ladleWith(colourOf(look), 0.55);
+      carried.position.set(0, 0.04, 0);
+      carried.rotation.z = 0.3;
+    } else if (look === 'spreader' || look === 'ladle') {
+      const plate = new THREE.Mesh(mine(new THREE.CylinderGeometry(0.06, 0.055, 0.006, 32)), steel());
+      plate.position.y = 0.003;
+      home.add(plate);
+      carried = ladleWith(look === 'spreader' ? COLOUR.batter : null, look === 'spreader' ? 0.9 : 1.1);
+      carried.position.set(0, 0.02, 0);
+      carried.rotation.x = -1.2;
+    } else if (look === 'turner') {
+      carried = turner();
+    } else if (look === 'lid') {
+      carried = lid(kind === 'steamer' ? 0.13 : 0.17);
+      hit = [0.3, 0.08, 0.3];
+    } else if (look === 'dough') {
+      carried.add(new THREE.Mesh(mine(new THREE.CapsuleGeometry(0.018, 0.09, 6, 12).rotateZ(Math.PI / 2).translate(0, 0.018, 0)), flat(0xf0dcae)));
+    } else if (look === 'davara') {
+      carried = pot(0.05, 0.035, null);
+    } else if (look === 'bell') {
+      carried = bell();
+    } else if (look.startsWith('raw:') || look === 'appadam') {
+      const plate = new THREE.Mesh(mine(new THREE.CylinderGeometry(0.06, 0.055, 0.006, 32)), steel());
+      plate.position.y = 0.003;
+      home.add(plate);
+      const p = piece(kit, look === 'appadam' ? 'appadam' : look.slice(4), { live: true, seed: 3, brown: [0, 0] });
+      releases.push(() => p.dispose?.());
+      carried.add(p.group);
+      carried.position.y = 0.006;
+    } else if (look.startsWith('base:')) {
+      const b = look.slice(5);
+      for (let k = 0; k < 3; k++) {
+        const s = food.serve(b);
+        releases.push(() => food.release(s));
+        s.scale.setScalar(BASE_SCALE[b] ?? 0.4);
+        s.position.y = k * 0.006;
+        if (k < 2) home.add(s);
+        else carried.add(s);
+      }
+      carried.position.y = 0.012;
+    } else if (look.startsWith('board:')) {
+      const id = BOARD[look.slice(6)] ?? look.slice(6);
+      carried.add(new THREE.Mesh(mine(new THREE.SphereGeometry(0.04, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.5, 1)), flat(INGREDIENTS[id]?.colour ?? 0xcc8844)));
+      hit = [0.3, 0.1, 0.22];
+    } else if (look === 'board') {
+      hit = [0.34, 0.06, 0.24];
+    } else if (look.startsWith('food:')) {
+      carried = onTray(drawable(look.slice(5)) ?? 'plain_dosa');
+    } else if (look.startsWith('take:')) {
+      hit = [0.3, 0.16, 0.3];
+    } else if (look.startsWith('fold:')) {
+      const d = makeDosa(kit, { R: 0.075, fold: look.slice(5), p: 1, brown: 0.55 });
+      releases.push(() => d.dispose?.());
+      carried.add(d.group);
+    }
+    carried.traverse((m) => m.isMesh && (m.castShadow = true));
+    const box = new THREE.Mesh(mine(new THREE.BoxGeometry(...hit).translate(0, hit[1] / 2, 0)), hitMat);
+    box.userData.tool = tool.id;
+    const group = new THREE.Group();
+    group.add(home, carried, box);
+    return { tool, group, home, carried, hit: box, tip, rest: carried.position.clone(), restRot: carried.rotation.clone(), restScale: carried.scale.x, tipped: 0, up: 0, dish: null };
+  }
+
+  // where a thing stands
+  function placeOf(tool, i, n, all) {
+    const { look } = tool;
+    if (look.startsWith('take:') || look === 'board' || look.startsWith('board:') || look === 'lid' || look === 'davara') {
+      if (look.startsWith('take:')) return [0, 0];
+      if (look === 'lid') return toolAt(kind, n);
+      if (look === 'davara') return at(kind, 0.12, 0.2);
+      return null; // (the board's: placed by the board, ./spots.js boardAt)
+    }
+    if (kind === 'plating') {
+      if (look.startsWith('base:')) {
+        const k = ['plate', 'leaf', 'tumbler'].indexOf(look.slice(5));
+        return at(kind, BASES.u, BASES.l + k * 0.18);
+      }
+      if (look === 'bell') return at(kind, BELL.u, BELL.l);
+      if (look.startsWith('food:')) {
+        const foods = all.filter((t) => t.look.startsWith('food:'));
+        return counterAt(foods.indexOf(tool)).filter((_, k) => k !== 1);
+      }
+      const sides = all.filter((t) => t.look.startsWith('ladle:') || t.look === 'appadam');
+      return sideAt(sides.indexOf(tool));
+    }
+    return toolAt(kind, i);
+  }
+
+  const clear = () => {
+    held = null;
+    stream.visible = false;
+    for (const i of items) i.group.removeFromParent();
+    for (const f of releases) f();
+    releases = [];
+    for (const x of own) x.dispose();
+    own = [];
+    items = [];
+  };
+
+  const api = {
+    group: root,
+    get holding() {
+      return held?.item.tool ?? null;
+    },
+    show({ anchor, tools, view: v = {}, asOf = null }) {
+      view = v;
+      const list = (tools ?? []).filter((t) => !t.bin);
+      const k = list.map((t) => `${t.id}=${t.look}`).join(',');
+      if (k !== key) {
+        clear();
+        key = k;
+        const placed = list.filter((t) => placeOf(t, 0, 0, list) !== null || t.look.startsWith('board'));
+        let n = 0;
+        for (const t of placed) {
+          const m = make(t);
+          const special = t.look.startsWith('take:') || t.look === 'lid' || t.look === 'davara' || t.look.startsWith('board');
+          const p = t.look.startsWith('board') ? null : placeOf(t, special ? 0 : n, list.filter((x) => !x.bin && !x.look.startsWith('take:') && !x.look.startsWith('board') && x.look !== 'lid' && x.look !== 'davara').length, list);
+          if (!special) n += 1;
+          if (p) m.group.position.set(p[0], 0, p[1]);
+          m.group.rotation.y = frame.yaw;
+          root.add(m.group);
+          items.push(m);
+        }
+        // (the lid stands after the last tool)
+        const lidItem = items.find((m) => m.tool.look === 'lid');
+        if (lidItem) {
+          const [x, z] = toolAt(kind, n);
+          lidItem.group.position.set(x, 0, z);
+        }
+        for (const m of items) m.restAt = m.group.position.clone();
+      }
+      if (anchor && root.parent !== anchor) anchor.add(root);
+      // (what's taken off: the food that's on the work, picked up from it)
+      const take = items.find((m) => m.tool.look.startsWith('take:'));
+      const want = drawable(asOf) ?? FALLBACK[kind];
+      if (take && take.dish !== want) {
+        take.carried.clear();
+        take.dish = want;
+        if (want) take.carried.add(onTray(want, 0.7));
+      }
+    },
+    lift(id) {
+      lifted = id;
+    },
+    pick(ray) {
+      if (!items.length || !root.parent) return null;
+      for (const h of ray.intersectObject(root, true)) if (h.object.userData.tool) return h.object.userData.tool;
+      return null;
+    },
+    hold(id, targets = []) {
+      const item = items.find((i) => i.tool.id === id);
+      if (!item) return null;
+      held = { item, targets, over: -1, at: null };
+      return item.tool;
+    },
+    carry(ray) {
+      if (!held || !root.parent) return null;
+      root.parent.getWorldPosition(v);
+      plane.constant = -(v.y + CARRY);
+      if (!ray.ray.intersectPlane(plane, v)) return { x: 0, z: 0, over: held.over };
+      root.parent.worldToLocal(v);
+      const { x, z } = v;
+      held.over = held.targets.findIndex((t) => Math.hypot(x - t.x, z - t.z) < t.r);
+      const t = held.targets[held.over];
+      const pours = POURS(held.item.tool.look);
+      held.at = t && pours ? new THREE.Vector3(t.x, t.y + OVER, t.z) : t && held.item.tool.how === 'circle' ? new THREE.Vector3(x, t.y + 0.03, z) : new THREE.Vector3(x, CARRY, z);
+      // (in the thing's own frame: its group stands at home)
+      const g = held.item.group;
+      held.at.sub(g.position).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -g.rotation.y);
+      return { x, z, over: held.over };
+    },
+    drop() {
+      if (!held) return null;
+      const out = { tool: held.item.tool, over: held.over };
+      held = null;
+      return out;
+    },
+    update(dt, t) {
+      const k = (n) => 1 - Math.exp(-dt * n);
+      stream.visible = false;
+      for (const i of items) {
+        const c = i.carried;
+        const inHand = held?.item === i && held.at;
+        const look = i.tool.look;
+        // (the food on the work is seen in hand only once it's picked up; the lid on its pot is the close-up's)
+        if (look.startsWith('take:')) c.visible = Boolean(inHand);
+        // (on its pot, the lid's own place to take it off by is over the pot)
+        if (look === 'lid') {
+          c.visible = Boolean(inHand) || !view.lid;
+          if (!inHand && i.restAt) i.group.position.copy(view.lid ? v.set(0, 0, 0) : i.restAt);
+        }
+        if (look.startsWith('board:')) c.visible = Boolean(inHand);
+        i.up += ((i.tool.id === lifted && !held ? 1 : 0) - i.up) * k(12);
+        if (inHand) {
+          c.position.lerp(held.at, k(18));
+          const s = i.restScale * (held.over >= 0 && !POURS(look) ? 1.2 : 1.08);
+          c.scale.setScalar(c.scale.x + (s - c.scale.x) * k(12));
+        } else {
+          v.copy(i.rest);
+          v.y += i.up * 0.014;
+          c.position.lerp(v, k(10));
+          c.scale.setScalar(c.scale.x + (i.restScale - c.scale.x) * k(10));
+        }
+        // a pourer tips over where it pours, and a stream falls from it
+        const pouring = inHand && POURS(look) && held.over >= 0;
+        i.tipped += ((pouring ? 1 : 0) - i.tipped) * k(10);
+        const side = look === 'decoction' || look === 'tea' || look === 'milk';
+        c.rotation.set(i.restRot.x - i.tip * i.tipped * (side ? 0 : 1), i.restRot.y, i.restRot.z + (side ? i.tip * i.tipped : 0));
+        if (pouring && i.tipped > 0.6) {
+          const tg = held.targets[held.over];
+          c.getWorldPosition(v);
+          root.worldToLocal(v);
+          const top = v.y - 0.01;
+          stream.visible = top > tg.y;
+          streamMat.color.setHex(colourOf(look));
+          stream.position.set(v.x, (top + tg.y) / 2, v.z);
+          stream.scale.set(1 + Math.sin(t * 30) * 0.08, Math.max(0.01, top - tg.y), 1);
+        }
+      }
+    },
+    // the board's things stand on the board (./spots.js boardAt), set by the caller
+    placeAt(id, x, z) {
+      const m = items.find((i) => i.tool.id === id);
+      if (m) m.group.position.set(x, 0, z);
+    },
+    dispose() {
+      clear();
+      root.removeFromParent();
+      stream.geometry.dispose();
+      streamMat.dispose();
+      hitMat.dispose();
+    },
+  };
+  return api;
+}

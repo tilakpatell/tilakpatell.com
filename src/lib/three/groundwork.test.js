@@ -231,6 +231,27 @@ describe('a world too big or too fast for one sun\'s mask (a city flown over)', 
   });
 });
 
+describe('a world that keeps its sun’s pass near the camera over the whole bake', () => {
+  it('keeps every cast and received shadow, the movers’ too, and still bakes the sun into the floor', () => {
+    const w = world();
+    const renderer = stubRenderer(true);
+    const g = groundWorld({ renderer, scene: w.scene, floor: [w.floor], area, sun: w.sun, movers: [{ object: w.walker, size: [0.8, 0.8] }], sunPass: true });
+    expect(renderer.shadowMap.enabled).toBe(true);
+    expect(w.sun.castShadow).toBe(true);
+    expect(w.house.castShadow).toBe(true);
+    expect(w.floor.receiveShadow).toBe(true);
+    expect(w.walker.castShadow).toBe(true);
+    // (the mask's sun cuts the floor everywhere; past the pass's box, it's all there is)
+    expect(g.mask.times).toEqual([{ tod: 0.5, channel: 0 }]);
+    expect(w.floor.material.userData.floorShadow).toBeTruthy();
+    expect(w.walker.material.userData.standIn).toBeTruthy();
+    const fresh = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.8, 0.6), new THREE.MeshStandardMaterial());
+    fresh.castShadow = true;
+    g.track(fresh, [0.8, 0.8]);
+    expect(fresh.castShadow).toBe(true);
+  });
+});
+
 describe('a mover taken out of the world', () => {
   it('has no blob left behind where it was', () => {
     const w = world();

@@ -24,6 +24,9 @@
 //   the cone, `keep` is still the aim out to AIM_HOLD, nearly twice as wide
 //   (the fine aim's design, 2026-12-03: a nudge too many doesn't lose it)
 // jumpPhase(jump, { aligned, age, input }) → 'align' | 'spool' | 'cancel'
+// jumpLock(jump, aligned) → 0 … 1: how far a jump coming round onto its star has come, for the ring that fills
+//   as it does (sky/twinkle.js): the angle closed from where it started (`jump.from`, radians, kept on it the first
+//   time it's asked) to JUMP.aligned's, or its time toward JUMP.align, whichever is further on; 1 once it spools
 // nameShows({ id, k, station, picked, viewAll, onFoot, noseDot }) → whether a
 //   place's name shows: all of them with the whole map in view (or no
 //   ship); else one that's itself (k < 1: farStars.js's kOf), picked, aimed
@@ -69,7 +72,8 @@ export const aimTargets = (sector, at) => {
 const dirs = [];
 const pool = [];
 const realArg = { reach: 0 }; // (realAt's question, kept)
-const nl = (v) => Math.hypot(v[0], v[1], v[2]) || 1;
+// (square roots, not Math.hypot: the aim runs over every target round the ship each frame, a couple of thousand)
+const nl = (v) => Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]) || 1;
 const clamp1 = (v) => (v < -1 ? -1 : v > 1 ? 1 : v);
 export function aimFrom(from, nose, targets, keep = null) {
   return handMade(from, nose, targets, keep) ?? generated(from, nose, targets, keep) ?? held(from, nose, targets, keep);
@@ -83,7 +87,7 @@ function held(from, nose, targets, keep) {
     const dx = t.at[0] - from[0];
     const dy = t.at[1] - from[1];
     const dz = t.at[2] - from[2];
-    const l = Math.hypot(dx, dy, dz) || 1;
+    const l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
     if (t.reach != null) {
       realArg.reach = t.reach;
       if (l < realAt(realArg)) return null;
@@ -108,7 +112,7 @@ function generated(from, nose, targets, keep) {
     const dx = t.at[0] - from[0];
     const dy = t.at[1] - from[1];
     const dz = t.at[2] - from[2];
-    const l = Math.hypot(dx, dy, dz) || 1;
+    const l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
     const c = (dx * nose[0] + dy * nose[1] + dz * nose[2]) / (l * len);
     if (c < cos) continue;
     if (t.reach != null) {
@@ -132,7 +136,7 @@ function handMade(from, nose, targets, keep) {
     const dx = t.at[0] - from[0];
     const dy = t.at[1] - from[1];
     const dz = t.at[2] - from[2];
-    const l = Math.hypot(dx, dy, dz) || 1;
+    const l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
     // (only a star: a place near enough to be itself is somewhere to fly to)
     if (t.reach != null) {
       realArg.reach = t.reach;
@@ -150,13 +154,24 @@ function handMade(from, nose, targets, keep) {
 }
 
 // The sight and motion cues belong to free flight while the ship comes
-// round. From spool onwards the jump draws its own picture.
-export const jumpCoversFlight = (jump) => Boolean(jump && jump.phase !== 'align');
+// round, and while its drive strains against a black hole's grip (it is
+// still flying, held). From spool onwards the jump draws its own picture.
+export const jumpCoversFlight = (jump) => Boolean(jump && jump.phase !== 'align' && jump.phase !== 'strain');
 
 export function jumpPhase(jump, { aligned, age, input }) {
   if (jump.phase !== 'align') return jump.phase;
   if (input) return 'cancel';
   return aligned > JUMP.aligned || age > JUMP.align ? 'spool' : 'align';
+}
+
+export function jumpLock(jump, aligned) {
+  if (!jump) return 0;
+  if (jump.phase !== 'align') return 1;
+  const angle = Math.acos(clamp1(Number.isFinite(aligned) ? aligned : 1));
+  jump.from ??= angle;
+  const true_ = Math.acos(JUMP.aligned);
+  const turned = jump.from > true_ ? (jump.from - angle) / (jump.from - true_) : 1;
+  return Math.min(1, Math.max(0, turned, (jump.age ?? 0) / JUMP.align));
 }
 
 // A neighbourhood far off is a few stars in one spot (neighbourhoods.js):

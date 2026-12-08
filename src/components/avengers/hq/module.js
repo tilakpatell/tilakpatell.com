@@ -1,6 +1,5 @@
 // An HQ game as a world module on the runtime (src/runtime/module.js): the
-// compound, each of its games, Titan, and Invincible’s world, game and
-// viewer, one module each. The runtime makes one world at a time, which is
+// compound, each of its games and Titan, one module each. The runtime makes one world at a time, which is
 // what hq/engine.js’s “one live view on the page” always was (useStage
 // picks which; the runtime’s mount is the handover). The scene draws on
 // the runtime’s renderer through ./stage.js; its page keeps the rules and
@@ -13,7 +12,7 @@
 //   `engine`, the stage); `prepare`: 'warm' (the shaders linked, four
 //   seconds at most, as hq/useStage waited before), 'full' (every picture,
 //   shader and a first draw, with progress: the compound’s world, behind
-//   its loading screen), or the two in turn (Invincible’s world), after the
+//   its loading screen), or the two in turn, after the
 //   page’s own setting up (`props.setup.current(view)`, awaited); `keep`: the world is
 //   kept, not let go, while its page wants it (module.keep(true)) and
 //   another of the page’s worlds draws, so coming back to it is at once (the

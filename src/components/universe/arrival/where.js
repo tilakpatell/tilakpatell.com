@@ -67,7 +67,7 @@ import { canonicalPlace } from '../places/ids';
 import { LAID, mapSectorOf } from '../layout';
 import { MAW } from '../maw';
 import { SHIP, SOLIDS, isGoal } from '../ship';
-import { MOVERS, worldAt } from '../systems';
+import { MOVERS, systemOf, worldAt } from '../systems';
 import { DEEP_LAID, DEEP_MOVERS, deepAt } from '../deep';
 
 export const WHERE = Object.freeze({ key: 'tp-universe-where', version: 1, every: 5, moved: 20, settle: 10, air: 1.25, maw: 20, far: 54000, sectors: 8000 });
@@ -110,7 +110,8 @@ export function shipOfWhere(where) {
 
 const far2 = (p, at) => (p.x - at[0]) ** 2 + (p.y - at[1]) ** 2 + (p.z - at[2]) ** 2;
 const GOING_ROUND = [...MOVERS, ...DEEP_MOVERS];
-const ROUND_LAID = { ...LAID, ...DEEP_LAID };
+// (a wonder going round, Aurelia, Glacia or the Wanderer, has no row in LAID: its system's row keeps where it was laid)
+const ROUND_LAID = { ...LAID, ...Object.fromEntries(MOVERS.filter((id) => !LAID[id]).map((id) => [id, systemOf(id).at])), ...DEEP_LAID };
 const roundAt = (id, t, out) => worldAt(id, t, out) ?? deepAt(id, t, out);
 export const goesRound = (place) => GOING_ROUND.includes(place);
 

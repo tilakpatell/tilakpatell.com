@@ -30,15 +30,15 @@ export const ACHIEVEMENTS = [
   { id: 'pc', name: '₹20 well spent', how: 'Use the net centre’s computer.' },
   { id: 'crash', name: 'Have you tried turning it off', how: 'Shut the net centre’s computer down.' },
   { id: 'friends', name: 'Why you’re here', how: 'Reach the wall over the island.' },
-  { id: 'tiffin', name: 'Tiffin ayyinda?', how: 'Sit down at the Tiffin House, eat everything and pay the bill.' },
-  { id: 'cook', name: 'Apron on', how: 'Work a whole day in the Tiffin House kitchen.' },
-  { id: 'dosa', name: 'Tawa master', how: 'Work a day at the Tiffin House and earn an S or an A.' },
+  { id: 'tiffin', name: 'Tiffin ayyinda?', how: 'Sit down at the Tiffin Room, eat everything and pay the bill.' },
+  { id: 'cook', name: 'Apron on', how: 'Work a whole day in the Tiffin Room kitchen.' },
+  { id: 'dosa', name: 'Tawa master', how: 'Work a day at the Tiffin Room and earn an S or an A.' },
   {
     id: 'owner',
     get name() {
       return `${nameOf('family')}’s own`; // (./names.js's, read when it's shown)
     },
-    how: 'Rise to Owner of the Tiffin House.',
+    how: 'Rise to Owner of the Tiffin Room.',
   },
   { id: 'entry', name: 'Mass entry', how: 'Watch the hero’s entry through to his throne.' },
   { id: 'granby', name: 'On the guest list', how: 'Get to the party at Granby Ct.' },

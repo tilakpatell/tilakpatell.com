@@ -5,7 +5,7 @@
 // would bring its GLSL into a 'nodes' world's closure.
 //
 //   smoothNormals(geometry) → geometry (its `inkNormal`)
-//   inkHull(root, width, { clipY, color }) → the hull's MeshBasicNodeMaterial
+//   inkHull(root, width, { clipY, color, sink }) → the hull's MeshBasicNodeMaterial
 //     (ink.js's `near`, no line right at the eye, isn't here yet: no world on
 //     nodes draws a cast's line where its camera can pass through a figure)
 //   rimToon(material, { color, power, strength }) → the node material
@@ -81,17 +81,28 @@ export function smoothNormals(geometry) {
 // faces drawn flat, pushed out along `inkNormal` once posed, in view space
 // (so `width` is in the scene's units whatever scale the model or its
 // skeleton has). None above `clipY`, in the meshes' own units (the
-// cruiser's glass). Returns the material, for the caller to dispose.
-export function inkHull(root, width, { clipY = null, color = INK } = {}) {
+// cruiser's glass). `sink`: set that much further from the eye along its
+// line of sight, so it shows past the outline and never through the front
+// (ink.js's). Returns the material, for the caller to dispose.
+export function inkHull(root, width, { clipY = null, color = INK, sink = 0 } = {}) {
   const mat = new MeshBasicNodeMaterial({ color, side: THREE.BackSide });
   // (the ink's normals in for the geometry's, before three skins and
   // instances them, so a skinned mesh bends them with its bones)
   onPosition(mat, (p) => {
     normalLocal.assign(attribute('inkNormal', 'vec3'));
     return p;
-  }, `ink-${width.toFixed(4)}-${clipY}`);
-  // pushed out along them in view space, after the projection's view position
-  wrap(mat, 'setupPositionView', (pv) => pv.add(normalize(transformNormalToView(normalLocal)).mul(width)), 'ink:push');
+  }, `ink-${width.toFixed(4)}-${clipY}${sink > 0 ? `-sink-${sink.toFixed(4)}` : ''}`);
+  // pushed out along them in view space, after the projection's view
+  // position, then sunk away from the eye along its line of sight
+  wrap(
+    mat,
+    'setupPositionView',
+    (pv) => {
+      const out = pv.add(normalize(transformNormalToView(normalLocal)).mul(width));
+      return sink > 0 ? out.add(normalize(out).mul(sink)) : out;
+    },
+    'ink:push',
+  );
   if (clipY != null) {
     onColor(mat, () => {
       If(positionGeometry.y.toVarying('vInkY').greaterThan(clipY), () => {

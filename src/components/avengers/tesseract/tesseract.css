@@ -15,7 +15,7 @@
 .tr-gauges { position: absolute; top: 12px; right: 16px; display: grid; justify-items: end; gap: 0.4rem; }
 .tr-fuel { display: flex; align-items: center; gap: 8px; }
 .tr-fuel-label { font-size: 0.66rem; font-weight: 800; font-stretch: 125%; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.8; }
-.tr-fuel-bar { width: 150px; height: 8px; overflow: hidden; border-radius: 4px; background: rgba(108, 200, 255, 0.16); box-shadow: inset 0 0 0 1px rgba(108, 200, 255, 0.35); }
+.tr-fuel-bar { width: 150px; height: 8px; overflow: hidden; border-radius: var(--r-btn); background: rgba(108, 200, 255, 0.16); box-shadow: inset 0 0 0 1px rgba(108, 200, 255, 0.35); }
 .tr-fuel-bar span { display: block; height: 100%; background: linear-gradient(90deg, #2f86d6, #9fe0ff); transition: width 0.12s linear; }
 .tr-fuel-n { min-width: 3ch; font-size: 0.8rem; font-weight: 800; text-align: right; }
 .tr-fuel[data-low] .tr-fuel-bar span { background: linear-gradient(90deg, #d64a2f, #ffb36e); }
@@ -29,10 +29,10 @@
 /* touch: lean on the left, thrust on the right */
 .tr-touch { position: absolute; z-index: 4; inset: auto 12px 12px 12px; display: flex; align-items: flex-end; justify-content: space-between; pointer-events: none; }
 .tr-touch-lean { display: flex; gap: 10px; }
-.tr-touch-btn { display: grid; place-items: center; width: 62px; height: 62px; border: 1px solid rgba(160, 220, 255, 0.55); border-radius: 18px; background: rgba(6, 12, 20, 0.5); color: #eef7ff; font: 800 0.8rem/1 var(--font-sans); font-stretch: 125%; letter-spacing: 0.08em; text-transform: uppercase; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; backdrop-filter: blur(4px); }
+.tr-touch-btn { display: grid; place-items: center; width: 62px; height: 62px; border: 1px solid rgba(160, 220, 255, 0.55); border-radius: 18px; /* a touch button, a thumb's */ background: rgba(6, 12, 20, 0.5); color: #eef7ff; font: 800 0.8rem/1 var(--font-sans); font-stretch: 125%; letter-spacing: 0.08em; text-transform: uppercase; pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; backdrop-filter: blur(4px); }
 .tr-touch-btn svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .tr-touch-btn:active { background: rgba(108, 200, 255, 0.32); }
-.tr-touch-thrust { width: 92px; height: 92px; border-radius: 999px; border-color: rgba(190, 236, 255, 0.85); box-shadow: 0 0 18px rgba(108, 200, 255, 0.25) inset; }
+.tr-touch-thrust { width: 92px; height: 92px; border-radius: 999px; /* a touch button, round by nature */ border-color: rgba(190, 236, 255, 0.85); box-shadow: 0 0 18px rgba(108, 200, 255, 0.25) inset; }
 @media (hover: hover) and (pointer: fine) { .tr-touch { display: none; } }
 @media (hover: none), (pointer: coarse) { .tr-message { bottom: 118px; } }
 
@@ -40,7 +40,7 @@
 .tr-menu { gap: 0.25rem; }
 .tr-menu .hq-overlay-text { margin-top: 0.15rem; }
 .tr-legs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 0.7rem; }
-.tr-leg-pick { width: 38px; height: 38px; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 10px; background: rgba(6, 12, 20, 0.5); color: #fff; font: 800 1rem/1 var(--font-sans); font-stretch: 112%; cursor: pointer; }
+.tr-leg-pick { width: 38px; height: 38px; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: var(--r-btn); background: rgba(6, 12, 20, 0.5); color: #fff; font: 800 1rem/1 var(--font-sans); font-stretch: 112%; cursor: pointer; }
 .tr-leg-pick:hover:not(:disabled) { border-color: rgba(108, 200, 255, 0.7); }
 .tr-leg-pick[aria-pressed='true'] { border-color: var(--tr-blue); background: rgba(108, 200, 255, 0.22); box-shadow: 0 0 0 1px var(--tr-blue) inset, 0 0 14px rgba(108, 200, 255, 0.35); }
 .tr-leg-pick:disabled { opacity: 0.35; cursor: not-allowed; }
@@ -49,7 +49,7 @@
 @media (max-height: 560px), (max-width: 760px) { .tr-menu .hq-keys { display: none; } .tr-menu .hq-overlay-title { font-size: 1.7rem; } .tr-menu .hq-overlay-text { font-size: 0.8rem; } }
 
 .tr-score { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; width: min(100%, 26rem); margin: 0.35rem 0 0.1rem; }
-.tr-score div { display: grid; gap: 1px; padding: 0.25rem 0.2rem; border-radius: 8px; background: rgba(255, 255, 255, 0.06); }
+.tr-score div { display: grid; gap: 1px; padding: 0.25rem 0.2rem; border-radius: var(--r-row); background: rgba(255, 255, 255, 0.06); }
 .tr-score dt { font-size: 0.62rem; font-weight: 700; font-stretch: 125%; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.6); }
 .tr-score dd { margin: 0; font-size: 0.95rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .tr-overlay .btn-ghost { background: rgba(255, 255, 255, 0.06); color: #fff; border-color: rgba(255, 255, 255, 0.4); }

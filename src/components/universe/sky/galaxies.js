@@ -12,8 +12,11 @@
 // GALAXY_SKY → the numbers the drawing and the aim share
 // galaxyMost({ small, level }) → how many are drawn a tier
 // galaxyFade(over) → 0 inside a galaxy's disc (it is the band), 1 from outside it (`over`: ./place.js's discOver)
+// galaxyDrawn(span) → how big it is drawn (radians, its disc's radius on the sky): its span from GALAXY_SKY.near
+//   on, bigger than it is further off, so a far galaxy is still many times a star's size
+// galaxyLight(span) → how bright its picture is, 0.45 … 1: the farther the fainter
 // galaxySky([x, y, z], { most }) → [{ id, name, at, dir: unit [x, y, z], dist, span (radians, its disc's radius
-//   on the sky), over, fade (0 … 1: how much of its picture shows), u, v: unit [x, y, z] (its disc's own two ways),
+//   on the sky), drawn, light (galaxyDrawn's and galaxyLight's of its span), over, fade (0 … 1: how much of its picture shows), u, v: unit [x, y, z] (its disc's own two ways),
 //   face (0 edge on … 1 face on), kind, arms, wind, seed, old, young }], the biggest on the sky first
 // galaxyPort(galaxy, universe = UNIVERSE) → the id of the system a jump at it comes out by (the first of the
 //   sector its heart is in, or of one beside it) | null
@@ -30,7 +33,17 @@ export const GALAXY_SKY = Object.freeze({
   least: 0.004,
   // how much of one there must be to aim at
   aim: 0.35,
+  // from this (radians across its half) a galaxy is drawn as big as it is; under it, bigger than it is, by the
+  // `grow` power of its size. At its true size a far galaxy was a smudge no bigger than a bright star, its light
+  // all in its heart; a galaxy is far bigger than a star, so it is drawn so till it is very far off, and still
+  // smaller the farther, so how far it is reads
+  near: 0.1,
+  grow: 0.7,
 });
+
+export const galaxyDrawn = (span) => (span >= GALAXY_SKY.near ? span : GALAXY_SKY.near * (Math.max(span, 0) / GALAXY_SKY.near) ** GALAXY_SKY.grow);
+const LIGHT_LEAST = 0.45;
+export const galaxyLight = (span) => LIGHT_LEAST + (1 - LIGHT_LEAST) * Math.min(1, Math.max(0, Math.log(Math.max(span, 1e-12) / GALAXY_SKY.least) / Math.log(GALAXY_SKY.near / GALAXY_SKY.least)));
 
 const MOST = { ultra: 48, high: 48, mid: 32, low: 20 };
 export const galaxyMost = ({ small = false, level = null } = {}) => (small ? MOST.low : (MOST[level] ?? MOST.mid));
@@ -67,7 +80,7 @@ export function galaxySky(point, { most = MOST.mid } = {}) {
     if (fade <= 0) continue;
     const dir = unit([g.at[0] - p[0], g.at[1] - p[1], g.at[2] - p[2]]);
     const { u, v } = frameOf(g);
-    out.push({ id: g.id, name: g.name, at: g.at, dir, dist: g.dist, span: g.span, over: g.over, fade, u, v, face: Math.abs(dir[0] * g.axis[0] + dir[1] * g.axis[1] + dir[2] * g.axis[2]), kind: g.kind, arms: g.arms, wind: g.wind, seed: g.seed, old: g.old, young: g.young });
+    out.push({ id: g.id, name: g.name, at: g.at, dir, dist: g.dist, span: g.span, drawn: galaxyDrawn(g.span), light: galaxyLight(g.span), over: g.over, fade, u, v, face: Math.abs(dir[0] * g.axis[0] + dir[1] * g.axis[1] + dir[2] * g.axis[2]), kind: g.kind, arms: g.arms, wind: g.wind, seed: g.seed, old: g.old, young: g.young });
   }
   return out;
 }

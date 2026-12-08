@@ -183,7 +183,7 @@ describe('deep space', () => {
     expect(reachOf(wonderById('graveyard'))).toBe(wonderById('graveyard').field);
     expect(DEEP_SOLIDS.filter((s) => s.id.startsWith('graveyard'))).toHaveLength(1);
     // and none of them is a star a flare comes from
-    expect(STARS.map((s) => s.id)).toEqual(['sun', 'ember', 'halcyon', 'curvesun', 'vesper', 'chorus', 'schism']);
+    expect(STARS.map((s) => s.id)).toEqual(['sun', 'ember', 'halcyon', 'curvesun', 'vesper', 'chorus', 'schism', 'lodestar']);
   });
 
   it('reads a wonder from a link, and nothing else', () => {
@@ -193,7 +193,7 @@ describe('deep space', () => {
   });
 
   it('knows its stars, and which is nearest', () => {
-    expect(STARS.map((s) => s.id)).toEqual(['sun', 'ember', 'halcyon', 'curvesun', 'vesper', 'chorus', 'schism']);
+    expect(STARS.map((s) => s.id)).toEqual(['sun', 'ember', 'halcyon', 'curvesun', 'vesper', 'chorus', 'schism', 'lodestar']);
     expect(nearestStar(10, 0, 0).star.id).toBe('sun');
     const ember = WONDERS.find((w) => w.id === 'ember');
     expect(nearestStar(ember.at[0] + 200, ember.at[1], ember.at[2]).star.id).toBe('ember');

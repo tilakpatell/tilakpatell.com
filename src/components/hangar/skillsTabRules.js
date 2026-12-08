@@ -1,91 +1,121 @@
-// The Skills tab's words (SkillsTab.jsx shows them): the tree laid out in a
-// column a branch, rows 1 to 4, and each node's card, what it costs and
-// what it needs (or that it's taken). Pure, tested.
+// The Skills tab's words (SkillsTab.jsx shows them): the tree a branch at a
+// time, in four tiers (the rules' rows 1 to 4), and each skill as a card:
+// what it costs, what it does in words and in numbers, and what it needs
+// (or that it's taken). Pure, tested.
 //
-//   columnsOf() → [{ branch, label, rows: [[id, …] × 4] }]
-//   nodeCard(id, nodes, can) → { id, name, line, cost, state, says }
+//   columnsOf() → [{ branch, label, about, rows: [[id, …] × 4] }]
+//   nodeCard(id, nodes, can, free?) → { id, name, line, cost, points, state, says, chips, from }
 //     state: 'taken' | 'open' | 'parent' | 'key' | 'points' | 'soon'
-//     (`can`: useSkills().can(id), the rules' canTake)
+//     (`can`: useSkills().can(id), the rules' canTake; `free`: the points
+//     to spend, which says how many more a skill out of reach wants)
+//   effectChips(id) → [{ amount, what }]: what a skill changes, in the
+//     Shipyard's words for the same numbers ("+10%", "Boost"); a unique
+//     weapon's and a lent pair of powers' say what they open
+//   tiersOf(column, nodes, can, free?) → [{ row, open, done, says, cards }]: a
+//     tier is open from the start (the first) or once any one of the tier
+//     above is taken; done once one of its own is
+//   branchSum(column, nodes, can) → { spent, total, ready (skills to take now) }
 //   resetLabel(cost) → the reset button's words
-//   TREE, treeOf(column, nodes, can) → one branch drawn as a circuit board:
-//     { width, height, nodes: [{ ...nodeCard, x (its middle), y (its top), row }],
-//       wires: [{ key, d (an SVG path), state }], vias: [{ x, y, state }] }
-//     A wire is 'taken' (lit: the path the nodes taken make), 'live' (powered:
-//     a node at its end could be taken, so far as the row above goes) or
-//     'dead'. The root feeds the first row; under each row a bus joins it to
-//     the next, which is how "any one from the row above" reads.
+//   HEX: a skill's hexagon, its points in a 48 px box
 
+import { ADDERS } from './skills/rules';
 import { BRANCHES, BRANCH_LABEL, KEY_LABEL, NODES } from './skills/tree';
 
 const ROWS = [1, 2, 3, 4];
+const BRANCH_ABOUT = {
+  flight: 'Speed, turning and staying alive in the ship',
+  guns: 'The ship’s three lines, and its unique weapons',
+  ground: 'On foot: health, aim, and the hand’s unique weapons',
+  powers: 'The crew’s two powers, and other crews’ to borrow',
+};
 
 export function columnsOf() {
   const ids = Object.keys(NODES);
   return BRANCHES.map((branch) => ({
     branch,
     label: BRANCH_LABEL[branch],
+    about: BRANCH_ABOUT[branch],
     rows: ROWS.map((row) => ids.filter((id) => NODES[id].branch === branch && NODES[id].row === row)),
   }));
 }
 
+// each effect's name, and how its number reads: an adder's share as a
+// percentage, a count as more of a thing, a multiplier as its change, and a
+// cadence (seconds between shots) as the fire rate it makes
+const EFFECT = {
+  boost: 'Boost',
+  accel: 'Acceleration',
+  cruise: 'Cruise',
+  agility: 'Agility',
+  level: 'Self-levelling',
+  ammo: 'Ordnance round',
+  shots: 'Secondary shot',
+  regen: 'Shield recharge',
+  armor: 'Damage taken',
+  jump: 'Jump charge time',
+  cadence: 'Primary fire rate',
+  reload: 'Ordnance reload time',
+  homing: 'Homing',
+  life: 'Heavy round reach',
+  health: 'Health',
+  spread: 'Scatter',
+  heat: 'Heat build-up',
+  cool: 'Cooling',
+  heal: 'Healing',
+  damage: 'Damage to troops',
+  charge: 'Big one’s charge rate',
+  powerCool: 'Power cooldown',
+  powerDur: 'Power length',
+  pickup: 'Charge from pickups',
+  bigPunch: 'Big one’s damage',
+};
+const COUNTS = ['ammo', 'shots'];
+const pct = (v) => `${v > 0 ? '+' : '−'}${Math.round(Math.abs(v) * 100)}%`;
+const amountOf = (key, v) => (COUNTS.includes(key) ? `+${v}` : ADDERS.includes(key) ? pct(v) : key === 'cadence' ? pct(1 / v - 1) : pct(v - 1));
+
+export function effectChips(id) {
+  const n = NODES[id];
+  if (!n) return [];
+  if (n.arms) return [{ amount: 'Opens', what: 'a unique weapon' }];
+  if (n.borrows) return [{ amount: 'Lends', what: 'two powers to any ship' }];
+  return Object.entries(n.does ?? {}).map(([key, v]) => ({ amount: amountOf(key, v), what: EFFECT[key] ?? key }));
+}
+
+const plural = (n, one) => `${n} ${n === 1 ? one : `${one}s`}`;
 const SAYS = {
   taken: () => 'Taken',
   open: () => 'Take it',
-  parent: () => 'Needs one from the row above',
+  parent: (n) => `Take one from tier ${n.row - 1} first`,
   key: (n) => `Needs an achievement from ${KEY_LABEL[n.key] ?? 'another universe'}`,
-  points: () => 'Short of points',
+  points: (n, free) => (Number.isFinite(free) && free < n.cost ? `Needs ${plural(n.cost - Math.max(0, free), 'more point')}` : 'Short of points'),
   soon: () => 'Not here yet',
 };
 
-export function nodeCard(id, nodes, can) {
+const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+export function nodeCard(id, nodes, can, free = undefined) {
   const n = NODES[id];
   const state = nodes.includes(id) ? 'taken' : can?.ok ? 'open' : SAYS[can?.why] ? can.why : 'parent';
-  return { id, name: n.name, line: n.line, cost: `${n.cost} ${n.cost === 1 ? 'point' : 'points'}`, state, says: SAYS[state](n) };
+  return { id, name: n.name, line: n.line, cost: plural(n.cost, 'point'), points: n.cost, state, says: SAYS[state](n, free), chips: effectChips(id), from: n.key ? cap(KEY_LABEL[n.key]) : null };
+}
+
+export function tiersOf(column, nodes, can, free = undefined) {
+  const taken = new Set(nodes);
+  return column.rows.map((ids, i) => {
+    const row = i + 1;
+    const open = row === 1 || column.rows[i - 1].some((id) => taken.has(id));
+    const done = ids.some((id) => taken.has(id));
+    const says = row === 1 ? 'Open from the start' : open ? 'Open' : `Needs one from tier ${row - 1}`;
+    return { row, open, done, says, cards: ids.map((id) => nodeCard(id, nodes, can(id), free)) };
+  });
+}
+
+export function branchSum(column, nodes, can) {
+  const ids = column.rows.flat();
+  const spent = ids.filter((id) => nodes.includes(id)).reduce((s, id) => s + NODES[id].cost, 0);
+  const total = ids.reduce((s, id) => s + NODES[id].cost, 0);
+  return { spent, total, ready: ids.filter((id) => can(id)?.ok).length };
 }
 
 export const resetLabel = (cost) => (cost > 0 ? `Reset the tree · ${cost.toLocaleString('en-GB')} ¢` : 'Reset the tree (free this once)');
 
-// The board's measures (px): a node's block is its hexagon and its name
-// under it; a row's pitch leaves room for the bus between rows.
-export const TREE = { width: 248, block: 82, top: 40, pitch: 120, rootY: 16 };
-const busUnder = (y) => y + TREE.block + (TREE.pitch - TREE.block) / 2;
-const r1 = (v) => Math.round(v * 10) / 10;
-
-export function treeOf(column, nodes, can) {
-  const { width, top, pitch, rootY, block } = TREE;
-  const taken = new Set(nodes);
-  const rows = column.rows.map((ids, i) => {
-    const y = top + i * pitch;
-    return ids.map((id, k) => ({ ...nodeCard(id, nodes, can(id)), x: r1((width * (k + 0.5)) / ids.length), y, row: i + 1 }));
-  });
-  const rowTaken = rows.map((row) => row.some((n) => taken.has(n.id)));
-  const wires = [];
-  const vias = [];
-  const span = (xs) => [Math.min(...xs), Math.max(...xs)];
-  // the root: a trunk into the first row's bus
-  const mid = width / 2;
-  const rootState = rowTaken[0] ? 'taken' : 'live';
-  wires.push({ key: 'root', d: `M${mid} 0 L${mid} ${rootY}`, state: rootState });
-  const [a0, b0] = span([mid, ...rows[0].map((n) => n.x)]);
-  wires.push({ key: 'bus:0', d: `M${a0} ${rootY} H${b0}`, state: rootState });
-  rows.forEach((row, i) => {
-    const above = i === 0 ? rootY : busUnder(rows[i - 1][0].y);
-    const powered = i === 0 || rowTaken[i - 1];
-    for (const n of row) {
-      const state = taken.has(n.id) ? 'taken' : powered ? 'live' : 'dead';
-      wires.push({ key: `in:${n.id}`, d: `M${n.x} ${above} L${n.x} ${n.y}`, state });
-      vias.push({ x: n.x, y: above, state });
-    }
-    if (i === rows.length - 1) return;
-    const bus = busUnder(row[0].y);
-    for (const n of row) {
-      const state = taken.has(n.id) ? 'taken' : 'dead';
-      wires.push({ key: `out:${n.id}`, d: `M${n.x} ${n.y + block} L${n.x} ${bus}`, state });
-      vias.push({ x: n.x, y: bus, state });
-    }
-    const [a, b] = span([...row, ...rows[i + 1]].map((n) => n.x));
-    wires.push({ key: `bus:${i + 1}`, d: `M${a} ${bus} H${b}`, state: rowTaken[i] && rowTaken[i + 1] ? 'taken' : rowTaken[i] ? 'live' : 'dead' });
-  });
-  const last = rows[rows.length - 1][0].y;
-  return { width, height: last + block + 12, nodes: rows.flat(), wires, vias };
-}
+export const HEX = '13,2 35,2 46,24 35,46 13,46 2,24';

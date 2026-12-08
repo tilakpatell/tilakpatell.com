@@ -37,7 +37,7 @@
 // your ship's two and yourself, and yourself in a new look: ./crew.js),
 // party.music({ id, synth, time, playing }) (where the music is, for the
 // party's beat clock), party.beat() (that clock now), party.tiffin's peek(),
-// act(id, value) and back() (the Tiffin House, ./tiffin/run.js) and party.calm(on)
+// act(id, value), back() and thumb(dishId) (the Tiffin House, ./tiffin/run.js) and party.calm(on)
 // (no flashing), and
 // partyScreen(fn) for the video wall, as onScreen does for the hall’s.
 //
@@ -348,7 +348,8 @@ export async function create(canvas, ctx) {
   const onDown = (e) => {
     if (skip()) return;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (pointers.size === 1) down = { x: e.clientX, y: e.clientY, moved: 0 };
+    if (pointers.size === 1) down = { x: e.clientX, y: e.clientY, moved: 0, carrying: Boolean(stage.on && stage.grab?.(e, el)) };
+    if (down?.carrying) el.style.cursor = 'grabbing';
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       pinch = Math.hypot(a.x - b.x, a.y - b.y);
@@ -362,7 +363,8 @@ export async function create(canvas, ctx) {
       const dx = e.clientX - prev.x;
       const dy = e.clientY - prev.y;
       down.moved += Math.abs(dx) + Math.abs(dy);
-      if (walk.on) walk.look(dx, dy);
+      if (down.carrying) stage.carry(e, el);
+      else if (walk.on) walk.look(dx, dy);
       else if (stage.on) stage.drag(dx, dy);
       else {
         goal.yaw -= dx * 0.0055;
@@ -380,7 +382,10 @@ export async function create(canvas, ctx) {
       return;
     }
     if (prev) pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (!pointers.size && e.pointerType === 'mouse' && stage.on) el.style.cursor = stage.pick(e, el) ? 'pointer' : '';
+    if (!pointers.size && e.pointerType === 'mouse' && stage.on) {
+      const k = stage.pick(e, el);
+      el.style.cursor = k === 'bin' ? 'grab' : k ? 'pointer' : '';
+    }
     else if (!pointers.size && e.pointerType === 'mouse' && !walk.on) {
       const h = pick(e);
       if (!same(h, hover)) {
@@ -401,7 +406,11 @@ export async function create(canvas, ctx) {
     pointers.delete(e.pointerId);
     if (pointers.size < 2) pinch = 0;
     if (down && pointers.size === 0) {
-      if (down.moved < 8 && stage.on) stage.click(e, el);
+      if (down.carrying) {
+        stage.carry(e, el, e.type === 'pointercancel' ? 'cancel' : true);
+        el.style.cursor = '';
+      }
+      else if (down.moved < 8 && stage.on) stage.click(e, el);
       else if (down.moved < 8 && walk.on) {
         // a click with a mouse takes it for looking round; after that, and for a finger, a tap is a handful
         if (e.pointerType === 'mouse' && !taken() && el.requestPointerLock) Promise.resolve(el.requestPointerLock()).catch(() => {});
@@ -476,6 +485,7 @@ export async function create(canvas, ctx) {
         peek: () => stage.tiffin?.peek() ?? null,
         act: (id, value) => stage.tiffin?.act(id, value) ?? false,
         back: () => stage.tiffin?.back() ?? false,
+        thumb: (id) => stage.tiffin?.thumb(id) ?? '',
       },
     },
     partyScreen(fn) {
@@ -584,11 +594,12 @@ export async function create(canvas, ctx) {
       idle += dt;
       const party = stage.frame(dt, wall, pace);
       if (party.island) arriveInUniverse();
-      if (partyScreen) {
-        const q = party.own ? stage.quad(el.clientWidth, el.clientHeight) : null;
-        if (q || seenWall) partyScreen(q);
-        seenWall = Boolean(q);
-      }
+      // (the page's player is under the canvas: where it's laid, the wall is a hole it shows
+      // through, so whoever stands in front of the wall is in front of the video)
+      const q = partyScreen && party.own ? stage.quad(el.clientWidth, el.clientHeight) : null;
+      stage.hole(Boolean(q));
+      if (partyScreen && (q || seenWall)) partyScreen(q);
+      seenWall = Boolean(q);
       if (party.own) {
         pass.scene = party.scene;
         bloom.strength = party.bloom;

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { AIM_HOLD, JUMP, aimFrom, aimTargets, crowded, jumpCoversFlight, jumpPhase, nameShows } from './aim';
+import { AIM_HOLD, JUMP, aimFrom, aimTargets, crowded, jumpCoversFlight, jumpLock, jumpPhase, nameShows } from './aim';
 import { NEIGHBOURHOODS } from './neighbourhoods';
 import { HYPER, hyperState } from './nav';
 import { POSITIONS, SUN } from './layout';
 import { isGoal } from './ship';
+import { WONDERS } from './deep';
 
 const unit = (v) => {
   const l = Math.hypot(...v);
@@ -18,10 +19,12 @@ describe('the aim', () => {
   const main = aimTargets('main', null);
 
   it('aims at the place nearest the nose within the cone', () => {
-    // (the Star Wars gate, alone in the Maelstrom: in a neighbourhood a little off one world is its neighbour)
+    // (the Star Wars gate, alone in the Maelstrom but for Lodestar, its sun, 0.012 rad off it from here the
+    // other way: in a neighbourhood a little off one world is its neighbour)
     const nose = toward(from, POSITIONS.starwars);
     expect(aimFrom(from, nose, main)?.id).toBe('starwars');
-    expect(aimFrom(from, turned(nose, 0.02), main)?.id).toBe('starwars');
+    expect(aimFrom(from, turned(nose, -0.02), main)?.id).toBe('starwars');
+    expect(aimFrom(from, toward(from, WONDERS.find((w) => w.id === 'lodestar').at), main)?.id).toBe('lodestar');
     expect(aimFrom(from, toward(from, POSITIONS.middleearth), main)?.id).toBe('middleearth');
   });
 
@@ -117,6 +120,7 @@ describe('the jump', () => {
   it('keeps the flight view through alignment and gives it to the jump at spool', () => {
     expect(jumpCoversFlight(null)).toBe(false);
     expect(jumpCoversFlight({ phase: 'align' })).toBe(false);
+    expect(jumpCoversFlight({ phase: 'strain' })).toBe(false);
     expect(jumpCoversFlight({ phase: 'spool' })).toBe(true);
   });
 
@@ -128,6 +132,27 @@ describe('the jump', () => {
     expect(jumpPhase({ phase: 'align' }, { aligned: 0.9, age: 1, input: true })).toBe('cancel');
     // (past the align, it's the jump's own)
     expect(jumpPhase({ phase: 'spool' }, { aligned: 0.2, age: 9, input: true })).toBe('spool');
+  });
+
+  it('says how far a jump has come round onto its star: the angle closed, or its time, whichever is further', () => {
+    const cos = (a) => Math.cos(a);
+    const true_ = Math.acos(JUMP.aligned);
+    const j = { phase: 'align', age: 0 };
+    expect(jumpLock(j, cos(1))).toBe(0);
+    expect(j.from).toBeCloseTo(1);
+    expect(jumpLock(j, cos((1 + true_) / 2))).toBeCloseTo(0.5);
+    expect(jumpLock(j, cos(true_))).toBeCloseTo(1);
+    expect(jumpLock(j, JUMP.aligned + 0.003)).toBe(1);
+    // (turned away again: none of it, never under)
+    expect(jumpLock(j, cos(1.4))).toBe(0);
+    // (its time toward the most it's given, where the angle is slower)
+    expect(jumpLock({ ...j, age: JUMP.align / 2 }, cos(1))).toBeCloseTo(0.5);
+    expect(jumpLock({ phase: 'align', age: 9 }, cos(2))).toBe(1);
+    // (started true: locked at once; spooling, or gone: whole; no jump: none)
+    expect(jumpLock({ phase: 'align', age: 0 }, 1)).toBe(1);
+    expect(jumpLock({ phase: 'spool', age: 0 }, 0)).toBe(1);
+    expect(jumpLock(null, 1)).toBe(0);
+    expect(jumpLock({ phase: 'align', age: 0 }, NaN)).toBe(1);
   });
 
   it('recharges in five seconds', () => {

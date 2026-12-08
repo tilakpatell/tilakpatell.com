@@ -4,7 +4,7 @@ import { SECTOR } from '../../lib/space/address';
 
 const stub = vi.hoisted(() => ({ setSystem: vi.fn(), setRatio: vi.fn(), setDeep: vi.fn(), prepare: vi.fn(() => Promise.resolve()), bake: vi.fn(), dispose: vi.fn(), seed: 17.5, noise: 'NOISE' }));
 const band = vi.hoisted(() => ({ parts: 2, prepare: vi.fn(() => Promise.resolve()), bake: vi.fn(), bakeFace: vi.fn(), setVantage: vi.fn(), setGas: vi.fn(), setDeep: vi.fn(), dispose: vi.fn() }));
-const stars = vi.hoisted(() => ({ setRatio: vi.fn(), setPlace: vi.fn(), setTime: vi.fn(), settled: vi.fn(), version: vi.fn(), targets: vi.fn(), focus: vi.fn(), dispose: vi.fn() }));
+const stars = vi.hoisted(() => ({ setRatio: vi.fn(), setPlace: vi.fn(), setTime: vi.fn(), settled: vi.fn(), version: vi.fn(), targets: vi.fn(), tintOf: vi.fn(), focus: vi.fn(), dispose: vi.fn() }));
 const galaxies = vi.hoisted(() => ({ setPlace: vi.fn(), setTime: vi.fn(), targets: vi.fn(), nameOf: vi.fn(), focus: vi.fn(), dispose: vi.fn() }));
 const gas = vi.hoisted(() => ({ key: null, drew: vi.fn(() => false), setSlow: vi.fn(), prepare: vi.fn(() => Promise.resolve()), want: vi.fn(), step: vi.fn(), finish: vi.fn(), shown: vi.fn(), textures: vi.fn(() => ({ a: 'A', b: 'B', mix: 0.5 })), dispose: vi.fn() }));
 vi.mock('../galaxy/sky', () => ({ createSky: vi.fn(() => stub) }));
@@ -81,8 +81,10 @@ describe('the map’s sky', () => {
     expect(SKY_DEEP).toBe(0);
     expect(parent.children).toContain(stub.group);
     expect(stub.group.children).toContain(band.mesh);
-    // (the far galaxies over the band, the stars over them)
+    // (the far galaxies over the band and the stars over them, and nothing else: the highlight is drawn on the page,
+    // over the picture, by the scene, sky/twinkle.js, since 2026-12-07)
     expect(stub.group.children).toEqual([band.mesh, galaxies.mesh, stars.points]);
+    expect(stub.group.getObjectByName('sky-twinkle')).toBeUndefined();
     expect(band.bake).not.toHaveBeenCalled();
     await settle();
     expect(prepFrame).toHaveBeenCalled();
@@ -440,6 +442,20 @@ describe('the map’s sky', () => {
     sky.dispose();
     sky.focus('S:2');
     expect([stars.focus, galaxies.focus].map((f) => f.mock.calls.length)).toEqual([2, 2]);
+  });
+
+  it('leaves the light highlighted to the page, and tells a star of the sky’s colour by its book', async () => {
+    const sky = await made();
+    const light = { id: 'E:1,0:0', at: [0, 0, -SECTOR], color: '#ffd9a0', tint: null, reach: 200, seen: null };
+    // (handed one as it was before 2026-12-07, it draws none: the scene draws it, sky/twinkle.js)
+    sky.update(cam(), 0.5, { twinkle: light, reduced: true });
+    expect(stub.group.children).toEqual([band.mesh, galaxies.mesh, stars.points]);
+    expect(stars.setTime.mock.calls.at(-1)).toEqual([0.5, false]);
+    stars.tintOf.mockImplementation((id) => (id === 'S:1' ? [1, 0.5, 0.25] : null));
+    expect(sky.tintOf('S:1')).toEqual([1, 0.5, 0.25]);
+    expect(sky.tintOf('S:2')).toBe(null);
+    sky.dispose();
+    expect(sky.tintOf('S:1')).toBe(null);
   });
 
   it('names a galaxy by the way into it, and says which galaxy the ship is in', async () => {

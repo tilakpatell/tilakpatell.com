@@ -102,7 +102,7 @@ Fly far enough and the map never ends. Space goes on in every direction, generat
 | [Albuquerque](https://tilakpatell.com/albuquerque) | Breaking Bad | Walt’s Aztek, a handbrake that drifts, a town that grows with him |
 | [Scranton](https://tilakpatell.com/scranton) | The Office | A week at Dunder Mifflin as Jim, in seven jobs |
 | [Dimension C-137](https://tilakpatell.com/c-137) | Rick and Morty | The Smiths’ street, and a story in thirteen episodes that opens the portal gun’s thirty-two places, [the Citadel](https://tilakpatell.com/c-137/citadel) among them |
-| [Invincible](https://tilakpatell.com/invincible) | Invincible | The Graysons’ whole city to fly as Mark, up to the Moon and Mars |
+| [Invincible](https://tilakpatell.com/invincible) | Invincible | A comic-book page for the comic: hit it until the title breaks, settle who wins between its people, scrub all 144 issues and take the quiz |
 | [The Caribbean](https://tilakpatell.com/caribbean) | Pirates of the Caribbean | *Dead Man’s Tide* at the Black Pearl’s helm |
 | [Dot Matrix](https://tilakpatell.com/dot-matrix) | Gaming | A Game Boy island, a [Super Mario 64](https://tilakpatell.com/dot-matrix/64) tribute and a [Minecraft](https://tilakpatell.com/dot-matrix/minecraft) one |
 | [Earth](https://tilakpatell.com/earth) | Travel | The real globe, and a little plane to every place I’ve been |
@@ -113,7 +113,7 @@ Fly far enough and the map never ends. Space goes on in every direction, generat
 <td width="25%"><img src="docs/readme/surface-tatooine.webp" alt="Han and Chewie in the Jundland Wastes on Tatooine, a landspeeder beside them"></td>
 <td width="25%"><img src="docs/readme/world-cybertron.webp" alt="Optimus Prime in a neon-lit street of Iacon at night"></td>
 <td width="25%"><img src="docs/readme/world-citadel.webp" alt="Rick on the Citadel of Ricks’ concourse, with crowds of Ricks and Mortys"></td>
-<td width="25%"><img src="docs/readme/world-invincible.webp" alt="Mark Grayson flying over a sprawling city, with his speed and height on the HUD"></td>
+<td width="25%"><img src="docs/readme/world-invincible.webp" alt="The Invincible page’s title cracked in two over a night sky, sound words where it was hit and Mark flying past"></td>
 </tr>
 </table>
 

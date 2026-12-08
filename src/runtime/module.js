@@ -2,7 +2,7 @@
 // written for lib/three/useScene (create(canvas, ctx) → { render(ms, now)
 // → bool, ... }) into a world module without changing it.
 //
-// A world module: { id, shading: 'glsl' | 'nodes', mb, label?, ratio?, sharpness?, canvas?, calibrateAs?, antialias?, create(rt, props) }
+// A world module: { id, shading: 'glsl' | 'nodes', mb, label?, ratio?, sharpness?, canvas?, calibrateAs?, antialias?, pace?, create(rt, props) }
 // (`label` says what the canvas shows, for a screen reader; `ratio` caps its
 // pixel ratio; `sharpness: 'own'`: when frames run late its world draws
 // softer through its own passes, told the level by lowerQuality, and the
@@ -16,7 +16,10 @@
 // `calibrateAs`: the name its calibration is kept under, where not its id
 // (a new one when its picture is drawn another way, lib/three/calibrate);
 // `antialias`: the classic canvas multisampled or not, whatever the
-// budget's, for a module whose pictures drew on canvases of their own).
+// budget's, for a module whose pictures drew on canvases of their own;
+// `pace`: the runtime pace's own settings for its worlds, lib/three/pace's
+// tune, for a module with `sharpness: 'own'`, whose steps cost no canvas
+// resize: a frame time to hold, `target`, and climbing back, `climb`).
 // A world: { ready?, resize(w, h), step?(dt, input, now), draw(frame),
 //   wants?(), update?(props), setVisible?(on), setColors?(colors),
 //   lowerQuality?(level), warmUp?(timeLeft), prepare?(onProgress, { alive }),

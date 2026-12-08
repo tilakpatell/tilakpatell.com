@@ -79,6 +79,57 @@ export function prismWalls(foot, z0, z1, tile = 1, { s = U, v = U } = {}) {
   return g;
 }
 
+// The walls on only some sides of a footprint (`sides`: i for the side from
+// foot[i] to the next corner), from z0 to z1 (units), each facing away from
+// the footprint's middle, uv in metres along and up it as prismWalls lays
+// them: a band of windows on the faces of a block but the one with its sign.
+export function prismSides(foot, sides, z0, z1, tile = 1, { s = U, v = U } = {}) {
+  const pos = [];
+  const nor = [];
+  const uv = [];
+  const cx = foot.reduce((t, p) => t + p[0], 0) / foot.length;
+  const cy = foot.reduce((t, p) => t + p[1], 0) / foot.length;
+  const y0 = z0 * v;
+  const y1 = z1 * v;
+  for (const i of sides) {
+    if (!(i >= 0 && i < foot.length)) continue;
+    let a = foot[i];
+    let b = foot[(i + 1) % foot.length];
+    // outward: away from the middle
+    let nx = b[1] - a[1];
+    let ny = -(b[0] - a[0]);
+    if (nx * ((a[0] + b[0]) / 2 - cx) + ny * ((a[1] + b[1]) / 2 - cy) < 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    const nl = Math.hypot(nx, ny) || 1;
+    const n = [nx / nl, 0, ny / nl];
+    // wound so the quad faces its normal (a → b along the wall, then up:
+    // the face's normal is (−Δy, 0, Δx) in the world's x and z)
+    if ((b[0] - a[0]) * n[2] - (b[1] - a[1]) * n[0] < 0) [a, b] = [b, a];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) * s;
+    const A = [a[0] * s, a[1] * s];
+    const B = [b[0] * s, b[1] * s];
+    for (const [x, y, z, uu, vv] of [
+      [A[0], y0, A[1], 0, y0],
+      [B[0], y0, B[1], len, y0],
+      [B[0], y1, B[1], len, y1],
+      [A[0], y0, A[1], 0, y0],
+      [B[0], y1, B[1], len, y1],
+      [A[0], y1, A[1], 0, y1],
+    ]) {
+      pos.push(x, y, z);
+      nor.push(...n);
+      uv.push(uu / tile, vv / tile);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  return g;
+}
+
 // A flat cap over a footprint at height z (units), uv in metres over `tile`.
 export function prismTop(foot, z, tile = 1, { s = U, v = U } = {}) {
   const shape = new THREE.Shape(foot.map(([x, y]) => new THREE.Vector2(x * s, -y * s)));
@@ -125,41 +176,6 @@ export function panelNormal({ pw = 2, ph = 1 } = {}) {
     },
     { srgb: false, repeat: [1, 1] },
   );
-}
-
-// Curtain-wall glass: mullions and transoms over a sky-and-room gradient, the
-// odd lit or blinded pane; one tile is `cols` × `rows` panes.
-export function curtainTexture({ cols = 8, rows = 4, seed = 3, lit = 0.12 } = {}) {
-  let s = seed;
-  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  const draw = (emissive) => (x, w, h) => {
-    const cw = w / cols;
-    const ch = h / rows;
-    for (let j = 0; j < rows; j++)
-      for (let i = 0; i < cols; i++) {
-        const k = r();
-        if (emissive) {
-          x.fillStyle = k < lit ? 'rgba(255,236,200,0.55)' : '#000';
-        } else {
-          const g = x.createLinearGradient(0, j * ch, 0, (j + 1) * ch);
-          const t = 0.85 + k * 0.3;
-          g.addColorStop(0, `rgb(${Math.round(150 * t)},${Math.round(178 * t)},${Math.round(205 * t)})`);
-          g.addColorStop(1, `rgb(${Math.round(60 * t)},${Math.round(84 * t)},${Math.round(112 * t)})`);
-          x.fillStyle = k < 0.15 ? '#c9cdd0' : g; // blinds down in some
-        }
-        x.fillRect(i * cw, j * ch, cw, ch);
-      }
-    if (emissive) return;
-    x.fillStyle = '#d9dee3';
-    for (let i = 0; i <= cols; i++) x.fillRect(i * cw - 1.5, 0, 3, h);
-    for (let j = 0; j <= rows; j++) x.fillRect(0, j * ch - 2, w, 4);
-  };
-  const seed0 = s;
-  const map = canvasTexture(512, 256, draw(false), { repeat: [1, 1] });
-  s = seed0;
-  const emissiveMap = canvasTexture(512, 256, draw(true), { repeat: [1, 1] });
-  for (const t of [map, emissiveMap]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  return { map, emissiveMap };
 }
 
 // Solar panels: dark blue cells in a silver frame.

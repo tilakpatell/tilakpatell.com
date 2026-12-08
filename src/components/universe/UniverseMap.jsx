@@ -12,6 +12,7 @@ import FlatMap from './FlatMap';
 import GuideCue from '../guide/GuideCue';
 import { askBrief } from '../tour/brief';
 import LoadingVeil from '../worlds/LoadingVeil';
+import LoadingChart from './LoadingChart.jsx';
 import { crewById } from './crews';
 import { loadStages } from './loadSteps';
 import { forgetMap, mapDrawing, mapLoading, mapProgress, mapReady } from '../../lib/mapReady';
@@ -345,6 +346,7 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
             progress={on ? 1 : progress.value}
             step={progress.step}
             title="Charting the universe"
+            backdrop={<LoadingChart k={on ? 1 : progress.value} />}
             kicker={flier ? `${flier.ship} · ${flier.label}` : ''}
             art={flier ? <img className="universe-loading-ship" src={`/menu/ships/${ship}.webp`} alt="" width="480" height="260" decoding="async" /> : null}
             stages={loadStages(Boolean(flier))}
@@ -352,7 +354,8 @@ export default function UniverseMap({ selected, onSelect, onOpen, handle, frozen
               flier ? (
                 <>
                   <span className="universe-loading-keys">
-                    <kbd className="hud-cap">W</kbd> <kbd className="hud-cap">S</kbd> throttle · arrows steer · <kbd className="hud-cap">M</kbd> the map · <kbd className="hud-cap">Esc</kbd> the menu
+                    {/* (each key with its words, so a line breaks between them) */}
+                    <span><kbd className="hud-cap">W</kbd> <kbd className="hud-cap">S</kbd> throttle</span> · <span>arrows steer</span> · <span><kbd className="hud-cap">M</kbd> the map</span> · <span><kbd className="hud-cap">Esc</kbd> the menu</span>
                   </span>
                   <span className="universe-loading-touch">Drag to fly · the map and the rest are in the menu, top left</span>
                 </>

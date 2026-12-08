@@ -102,7 +102,7 @@ html[data-mode='dark'] .cb-poster-act:hover { background: #ffffff; }
 
 /* the jar of dirt */
 .cb-jar { display: block; width: min(100%, 132px); margin: 0 auto; }
-.cb-jar:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 4px; border-radius: 8px; }
+.cb-jar:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 4px; border-radius: 8px; /* a focus ring */ }
 .cb-jar svg { display: block; width: 100%; height: auto; overflow: visible; }
 .cb-jar-lid { fill: #b98a4a; stroke: #5a3c0c; stroke-width: 2; }
 .cb-jar-glass { fill: rgba(170, 215, 220, 0.3); stroke: #4d6b74; stroke-width: 2.5; }
