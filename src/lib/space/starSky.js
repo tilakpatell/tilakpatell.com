@@ -15,6 +15,8 @@
 //   exposure, in its own units of distance squared (a doubling of it is a stop on every star)
 // starSeen(stops) → { bright (0 … SKY_STAR.bright[2]), size (pixels), big (0 … 1: how much of a halo and spikes) }
 // starTint(hex) → linear [r, g, b], its brightest channel 1, its tint told apart (a blue star bluer, a gold one more gold)
+// starHue(tint, bright) → the colour a star is drawn in: its tint toward white by how faint it is (SKY_STAR.sat), as
+//   the eye sees a faint star white and a bright one coloured; never the whole of the told-apart tint
 // SHIMMER → { amp, rate, hue }: how far a star's light wavers, how fast, and how far its colour leans as it does
 // shimmerAt(seed, t) → { light: 1 ± amp, lean: −1 … 1 }: a star's waver at a time (the shader's own sums; seed 0 … 1)
 // pickSeen(nose, stars, { within, keep, stick, hold }) → { id, angle } | null: the star the nose is on, of
@@ -34,6 +36,9 @@ export const SKY_STAR = Object.freeze({
   big: [2.3, 3.4],
   // the least light worked with (under it a star is not there)
   least: 1e-4,
+  // how much of its tint a star shows: the faintest, and the brightest (at bright[2]). The told-apart tints, whole,
+  // made a sky of saturated orange and blue pinpoints, most stars being the cool ones
+  sat: [0.22, 0.68],
 });
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -64,6 +69,13 @@ export function starTint(hex) {
   c = Object.freeze(told.map((n) => n / top));
   tints.set(hex, c);
   return c;
+}
+
+export function starHue(tint, bright) {
+  const k = smooth(0, SKY_STAR.bright[2], bright);
+  const sat = SKY_STAR.sat[0] + (SKY_STAR.sat[1] - SKY_STAR.sat[0]) * k;
+  const grey = (tint[0] + tint[1] + tint[2]) / 3;
+  return [0, 1, 2].map((i) => grey + (tint[i] - grey) * sat);
 }
 
 // (a waver of an eighth either way at most, two slow sines of the star's own so no two keep time and none

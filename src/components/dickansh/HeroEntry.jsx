@@ -114,7 +114,7 @@ export default function HeroEntry({ ref, view, mode, cue, walking = false, exhib
   const [interval, setIntervalOn] = useState(false);
   const [glitter, setGlitter] = useState(0);
   const [watching, setWatching] = useState(false);
-  const [cooking, setCooking] = useState(false); // the Tiffin House has the player: the party's plate steps aside
+  const [cooking, setCooking] = useState(false); // the Tiffin House has the player (true, or 'station' at one of its stations): the party's plate steps aside, and at a station its rail
   const [calm, setCalm] = useState(() => local.get(CALM, false) === true); // No flashing, kept
   const [finding, setFinding] = useState(false);
   const [pick, setPick] = useState(null); // what's played from a link: { kind: 'video' | 'list', id }

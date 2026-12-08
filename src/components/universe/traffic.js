@@ -43,7 +43,7 @@
 //   near(p, r) → ships, bodies(p, r) → shipHits.js's bodies (the small
 //   ships), solids(p, r) → ship.js's solids (the big ones), shapes(p, r, out) → those as their hulls (keepOut.js's), convoy(ship, side, { ports, solids }) → boolean,
 //   convoyAt() → [x, y, z] | null, distress(ship, side) → the one in distress (an Object3D) or null,
-//   pulled(path, speed, side) → boolean (one dragged in by a black hole's tide), clear(), dispose(),
+//   pulled(path, speed, side) → its group's id or false (one dragged in by a black hole's tide, or a rift), clear(), dispose(),
 //   chart → [{ id, kind, x, y, z }] (each group by its lead, for the nav map),
 //   cross(pts, { kinds, speed, event }) → group id | null (a column on the lane it's given: the arrival's),
 //   progress(id) → 0 to 1 | null (how far a group is: its run in, its lane and its run out), end(id) → boolean }
@@ -894,12 +894,12 @@ export function createTraffic(parent, { small = false, fleet = createFleet(), en
     // one of your universe's ordinary ships dragged in along `path` at
     // `speed` (a black hole's tide: events/playSweeps.js), fading into sight
     // where it starts and shrinking away at its end, as one landing does;
-    // false with no side
+    // its group's id (progress(id), end(id)), false with no side
     pulled(path, speed, side = sideFor(crew)) {
       if (!side) return false;
       const g = spawn(side.distress.civil, path, false, { kinds: [side.distress.civil], speed, event: 'tidal', dock: 'in' });
       Object.assign(g, { runIn: 0, runOut: 0, total: g.len, fadeIn: true, fadeOut: false });
-      return true;
+      return g.id;
     },
 
     clear() {

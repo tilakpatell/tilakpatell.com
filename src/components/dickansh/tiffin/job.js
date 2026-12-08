@@ -1,7 +1,8 @@
 // A day's work in the Tiffin House's kitchen, as Papa's games have it, on
 // foot: the guests come in from the court and line up at the order
-// counter, you take each one's order there (its ticket goes up on the
-// line), and drag a ticket down to read while you cook. The stations are
+// counter, you take each one's order there once they're stood at it (its
+// ticket goes up on the line, the oldest down as the main one while none
+// is), and drag another down to read while you cook. The stations are
 // yours: each has everything it cooks with out on it, and you make what you
 // like there, in the order you like (./stations, each free: nothing asked
 // of it, nothing in order). What's on a station goes on cooking while you're
@@ -22,9 +23,10 @@
 //   station's: { kind, st }), hands (the foods you carry), signs() (each
 //   station as its sign shows it), peek() → the HUD's view of the day,
 //   dismiss(), dispose }
-// acts: 'window' (take the order at the counter), 'main' (value: a ticket's
-//   number, or null), 'station:<kind>' (step up to a station), 'plate'
-//   (value: a ticket's number, into the plating table's slot), 'leave'
+// acts: 'window' (take the order of the guest stood at the counter, not of
+//   one still walking up to it), 'main' (value: a ticket's number, or
+//   null), 'station:<kind>' (step up to a station), 'plate' (value: a
+//   ticket's number, into the plating table's slot), 'leave'
 //   (step away; its food stays), and at a station its tools' (id, with the
 //   value and how: 'pour-start', 'pour-end', 'drop', 'circle', 'click');
 //   'take' puts what's on it on your tray, 'bell' at the plating table
@@ -62,12 +64,27 @@ export function createJob(ctx) {
   let seq = 0;
 
   const line = () => day.guests.filter((g) => g.phase === 'queue').sort((a, b) => a.queued - b.queued);
+  // (a guest in the line walks to their place in it; `at` is the place they've
+  // reached, null while they walk, so an order is taken only once they're there)
+  const toSpot = (g, i, way) => {
+    g.spot = i;
+    g.at = null;
+    staff.go(g.id, way, { then: 'stand', face: Math.PI / 2 }).then((there) => {
+      if (!there || g.phase !== 'queue' || g.spot !== i) return;
+      g.at = i;
+      // (the counter's bell as they step up to order, heard from the stations too)
+      if (i === 0) ctx.sfx.play('bell', { gain: 0.3 });
+    });
+  };
+  // (the first in the line, once they're stood at the counter)
+  const atCounter = () => {
+    const g = line()[0];
+    return g && g.at === 0 ? g : null;
+  };
   // (the line shuffles up: each to their place in it)
   const shuffleUp = () =>
     line().forEach((g, i) => {
-      if (g.spot === i) return;
-      g.spot = i;
-      staff.go(g.id, [queueSpot(i)], { then: 'stand', face: Math.PI / 2 });
+      if (g.spot !== i) toSpot(g, i, [queueSpot(i)]);
     });
 
   const whereIs = (g) => (g.seat != null ? `seat:${g.seat}` : g.spot != null ? `queue:${g.spot}` : 'cash');
@@ -94,7 +111,7 @@ export function createJob(ctx) {
 
   // the order taken at the window: a ticket on the line, and the guest to a table
   const takeOrder = () => {
-    const g = line()[0];
+    const g = atCounter();
     if (!g) return false;
     const { order } = g.g;
     const items = order.items.map((it) => ({ dish: it.dish, sides: it.sides ?? DISHES[it.dish]?.sides ?? [], note: it.note ?? null, station: DISHES[it.dish]?.station, cook: null, plate: null }));
@@ -102,6 +119,7 @@ export function createJob(ctx) {
     const ticket = { n: (seq += 1), guest: g, items, ready: false, served: false };
     g.ticket = ticket;
     day.tickets.push(ticket);
+    mainOn();
     ctx.sfx.play('bell', { gain: 0.45 });
     const from = `queue:${g.spot ?? 0}`;
     g.seat = ctx.seats.take();
@@ -118,11 +136,18 @@ export function createJob(ctx) {
     return true;
   };
 
+  // (with no main ticket, the oldest one still to make is down as it: you
+  // drag another down to cook from that instead)
+  const mainOn = () => {
+    if (!main || main.ready) main = day.tickets.find((t) => !t.ready) ?? null;
+  };
+
   // a ticket gone (its guest walked out): off the line, out of the slot
   const drop = (ticket) => {
     day.tickets = day.tickets.filter((t) => t !== ticket);
     if (main === ticket) main = null;
     if (slot === ticket) slot = null;
+    mainOn();
   };
 
   const openStation = (kind) => {
@@ -186,6 +211,7 @@ export function createJob(ctx) {
     ticket.ready = true;
     const g = ticket.guest;
     if (main === ticket) main = null;
+    mainOn();
     // (the slip: what was on the order, and how each came out)
     slip = { n: ticket.n, name: g.g.name, items: ticket.items.map((i) => ({ id: i.dish, dish: nameOf(i.dish), score: scoreOf(i) })), at: day.t };
     ctx.toast(`Order up: ${g.g.name}`);
@@ -306,7 +332,7 @@ export function createJob(ctx) {
       const seed = (Date.now() & 0xffffff) ^ 0x9e37;
       const plan = planDay(save, seed);
       const openDishes = dishesFor(rankOf(save.points));
-      day = { plan, seed, open: openDishes, t: 0, points: 0, tips: 0, rated: [], tickets: [], guests: plan.guests.map((g) => ({ g, id: null, phase: 'due', waited: 0, seat: null, spot: null, queued: 0, ticket: null, plate: null })) };
+      day = { plan, seed, open: openDishes, t: 0, points: 0, tips: 0, rated: [], tickets: [], guests: plan.guests.map((g) => ({ g, id: null, phase: 'due', waited: 0, seat: null, spot: null, at: null, queued: 0, ticket: null, plate: null })) };
       stations = Object.fromEntries(STATION_KINDS.map((kind, i) => [kind, createStation(kind, { open: openDishes, seed: (seed + i * 977) >>> 0 })]));
       hands = [];
       seq = 0;
@@ -330,8 +356,8 @@ export function createJob(ctx) {
           g.id = id;
           g.phase = 'queue';
           g.queued = day.t;
-          g.spot = line().length - 1;
-          staff.go(id, route('street', `queue:${g.spot}`) ?? [], { then: 'stand', face: Math.PI / 2 });
+          const spot = line().length - 1;
+          toSpot(g, spot, route('street', `queue:${spot}`) ?? []);
           if (g.g.vip) ctx.toast(`${sealedName('king')} is here. Don’t keep him waiting`);
         }
         if (g.phase === 'queue' || g.phase === 'seated') {
@@ -344,7 +370,7 @@ export function createJob(ctx) {
     // the HUD's, the keys' and the 3D's acts on the job
     act(id, value, how) {
       if (!day || !id) return false;
-      if (id === 'window') return takeOrder() || (ctx.toast('Nobody at the counter'), false);
+      if (id === 'window') return takeOrder() || (ctx.toast(line().length ? `${line()[0].g.name} isn’t at the counter yet` : 'Nobody at the counter'), false);
       if (id.startsWith('station:')) return openStation(id.slice(8));
       if (id === 'main') {
         const t = day.tickets.find((x) => x.n === value && !x.ready) ?? null;
@@ -425,8 +451,10 @@ export function createJob(ctx) {
         points: day.points,
         tips: day.tips,
         line: line().map((g) => g.g.name),
-        // (what the guest at the counter wants, for the bubble over them: dishes, then the drink)
-        asks: asks(line()[0]),
+        // (who's stood at the counter to order, once they've got there, and what
+        // they want, for the bubble over them: dishes, then the drink)
+        counter: atCounter()?.g.name ?? null,
+        asks: asks(atCounter()),
         left: day.guests.filter((g) => g.phase === 'due').length,
         // (each of the day's guests, in the order they come: due, queue, seated, eating, served or walked)
         guests: day.guests.map((g) => (g.phase === 'gone' ? (g.walked ? 'walked' : 'served') : g.phase)),

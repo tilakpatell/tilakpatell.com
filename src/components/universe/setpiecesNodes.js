@@ -23,7 +23,7 @@
 //   destroyerHere, targets, solids (its hull: capitalRules.js's), hit(from, to, punch) → hit | null, drain() → events (capitalRules.js's),
 //   roadblock(ship, lead) → boolean, chopperHere,
 //   portals(points), comet(ship) (from mid up its nucleus Meshy's, as setpieces.js's), flare(star, ship) → { arrives } | null,
-//   rift(ship) → boolean, riftAt, riftInside(ship), closeRift(),
+//   rift(ship) → boolean, riftAt, riftInside(ship, from), riftDrift(ship, dt), closeRift(), riftNow, riftGulp(k),
 //   update(dt, t, camera, ship) → busy, dispose() }
 // Everything is in `parent`'s space (the map's).
 
@@ -37,6 +37,9 @@ import { flareMap, glowMap } from '../../lib/three/glowMaps';
 import { boltGeometry, boltMaterials } from '../../lib/three/bolts';
 import { SOLIDS, forward } from './ship';
 import { RIFT_R, riftSpot } from './nav';
+import { RIFT_QUAD } from './riftLook';
+import { riftMaterial } from './riftLookNodes';
+import { RIFT_GULP, RIFT_TIME, riftCrossed, riftDrift, riftPhase } from './riftRules';
 import { createEjection } from './cmeNodes';
 import { JUMP, LENGTH, arrival, arrivalSpot, createCapital, jumpSmear } from './capitalRules';
 import { pieceCapitalPose } from '../../lib/combat/pose';
@@ -60,13 +63,12 @@ const BOLT_COLOR = { destroyer: [0.6, 5.5, 1.0], fedcruiser: [0.6, 2.2, 6.5], ma
 const CHOPPER = { len: 1.6, ahead: 22, above: 0.4, stay: 45, climb: 6 }; // map units long; where it hangs; seconds it stays, and climbing away
 const FLARE_RISE = 3; // seconds the star swells before the shell leaves it
 const FLARE_SPEED = 150; // map units a second the shell runs out at
-const RIFT = { r: RIFT_R, open: 0.6, life: 20 }; // its radius (nav.js picks where it opens), how long it takes to open (and close), and how long it holds
+const RIFT = { r: RIFT_R, life: 20 }; // its radius (nav.js picks where it opens) and how long it holds (riftRules.js times its opening and closing)
 
 // (the flags a ShaderMaterial has without being asked: no fog, one pass)
 const shaderLike = (opts) => new MeshBasicNodeMaterial({ fog: false, forceSinglePass: true, ...opts });
 
-// the portal (PORTAL_FRAG, as nodes) and the rift (RIFT_FRAG: the portal's
-// swirl, its greens turned blue-white and hotter)
+// the portal (PORTAL_FRAG, as nodes); the rift's is riftLookNodes.js's
 function swirlMaterial(u, seed, tint) {
   const material = shaderLike({ transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide });
   const c = swirl(uv().mul(2.0).sub(1.0).mul(1.22), u.uT, u.uOpen, float(seed));
@@ -77,7 +79,6 @@ function swirlMaterial(u, seed, tint) {
   return material;
 }
 const portalMaterial = () => swirlMaterial({ uT: uniform(0), uOpen: uniform(0) }, 7.0, (c) => c.rgb.mul(1.6));
-const riftMaterial = () => swirlMaterial({ uT: uniform(0), uOpen: uniform(0) }, 11.0, (c) => vec3(c.g.mul(0.55).add(c.r.mul(0.3)), c.g.mul(0.8), c.g.mul(1.25).add(c.b.mul(0.4))).mul(1.5));
 
 // the comet's tails (TAIL_VERT and TAIL_FRAG, as nodes): a long strip that
 // turns to face the camera about its own length, bright at the head, fading
@@ -281,13 +282,14 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
   // out from it (cme.js)
   const ejection = createEjection(parent, { small, glow });
 
-  // the rift
+  // the rift (riftLookNodes.js), on a quad wider than it is for its haze
   const riftMat = keep(riftMaterial());
-  const rift = new THREE.Mesh(portalGeo, riftMat);
+  const rift = new THREE.Mesh(keep(new THREE.PlaneGeometry(RIFT_QUAD, RIFT_QUAD)), riftMat);
   rift.visible = false;
-  rift.userData.age = -1;
+  rift.userData = { age: -1, seed: 0.5 };
   parent.add(rift);
-  const riftOpen = (age) => (age < RIFT.open ? age / RIFT.open : age < RIFT.life - RIFT.open ? 1 : Math.max(0, (RIFT.life - age) / RIFT.open));
+  const riftOpen = (age) => riftPhase(age, RIFT.life).open;
+  const riftHere = [0, 0, 0];
 
   const q = new THREE.Quaternion();
   const cam = new THREE.Vector3();
@@ -421,8 +423,8 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
       const spot = riftSpot(ship);
       if (!spot) return false;
       rift.position.set(...spot);
-      rift.userData.age = 0;
-      rift.scale.setScalar(0.01);
+      rift.userData = { age: 0, seed: Math.random() };
+      rift.scale.setScalar(RIFT.r * 2);
       rift.visible = true;
       return true;
     },
@@ -430,14 +432,29 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
     get riftAt() {
       return rift.visible && rift.userData.age >= 0 ? rift.position : null;
     },
-    // the ship's in it (it's open enough, and the ship's inside its ring)
-    riftInside(ship) {
+    // the ship's in it (it's open enough, and the ship's inside its ring, or its way this frame from `from`
+    // went through it)
+    riftInside(ship, from = null) {
       if (!rift.visible || riftOpen(rift.userData.age) < 0.9) return false;
-      return Math.hypot(ship.x - rift.position.x, ship.y - rift.position.y, ship.z - rift.position.z) < RIFT.r * 0.8;
+      return riftCrossed(from && [from.x, from.y, from.z], [ship.x, ship.y, ship.z], rift.position.toArray(riftHere), RIFT.r * 0.8);
+    },
+    // how it draws a ship near it in dt, as it opens (null with none open)
+    riftDrift(ship, dt) {
+      if (!rift.visible || rift.userData.age < 0) return null;
+      return riftDrift(ship, rift.position.toArray(riftHere), RIFT.r, riftOpen(rift.userData.age), dt);
     },
     // close it now (the ship's been through)
     closeRift() {
-      if (rift.visible) rift.userData.age = Math.max(rift.userData.age, RIFT.life - RIFT.open);
+      if (rift.visible) rift.userData.age = Math.max(rift.userData.age, RIFT.life - RIFT_TIME.close);
+    },
+    // the rift as riftFeed.js reads it, while it's there: where, how big, how open, and which (its seed); else null
+    get riftNow() {
+      if (!rift.visible || rift.userData.age < 0) return null;
+      return { at: rift.position.toArray(), r: RIFT.r, open: riftOpen(rift.userData.age), seed: rift.userData.seed };
+    },
+    // a flare across its mouth (0 … 1): something swallowed
+    riftGulp(k) {
+      if (rift.visible) rift.userData.gulp = Math.min(1, Math.max(rift.userData.gulp ?? 0, k));
     },
 
     // a comet across the sky, well away from you, crossing your view
@@ -617,10 +634,15 @@ export function createSetPieces(parent, { small = false, fleet = createFleet(), 
         busy = true;
         rift.userData.age += dt;
         const age = rift.userData.age;
-        const open = riftOpen(age);
-        riftMat.uniforms.uOpen.value = open;
-        riftMat.uniforms.uT.value = t;
-        rift.scale.setScalar(RIFT.r * 2 * (0.3 + 0.7 * open));
+        const phase = riftPhase(age, RIFT.life);
+        const u = riftMat.uniforms;
+        u.uSeam.value = phase.seam;
+        u.uWidth.value = phase.width;
+        u.uFlash.value = Math.min(1, phase.flash + (rift.userData.gulp ?? 0) * RIFT_GULP.flash);
+        rift.userData.gulp = Math.max(0, (rift.userData.gulp ?? 0) - dt * RIFT_GULP.fade);
+        u.uSeed.value = rift.userData.seed ?? 0.5;
+        u.uT.value = t;
+        rift.scale.setScalar(RIFT.r * 2);
         face(rift, camera);
         if (age > RIFT.life) {
           rift.visible = false;

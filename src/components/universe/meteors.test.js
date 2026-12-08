@@ -147,3 +147,62 @@ describe('the ice at rest', () => {
     m.dispose();
   });
 });
+
+describe('rocks near an open rift', () => {
+  const mouth = [0, 0, 0];
+  const axis = [0, 0, 1];
+  const fly = (m, secs, open = 1) => {
+    const gone = [];
+    for (let i = 0; i < secs * 60; i++) {
+      gone.push(...m.well(mouth, axis, 4, open, 1 / 60));
+      m.update(1 / 60, null);
+    }
+    return gone;
+  };
+
+  it('puts the rocks it’s handed where it’s told, as many as it holds', () => {
+    const m = createMeteors(new THREE.Group(), { small: true });
+    const ids = m.add(Array.from({ length: 30 }, (_, i) => ({ at: [i, 0, 20], vel: [0, 0, 0], size: 0.5 })), { damage: 3 });
+    expect(ids).toHaveLength(16);
+    expect(m.count).toBe(16);
+    expect(m.targets[3].at.toArray()).toEqual([3, 0, 20]);
+    expect(m.targets[3].damage).toBe(3);
+  });
+
+  it('draws them in and swallows them, drawn out along their fall as they speed', () => {
+    const m = createMeteors(new THREE.Group());
+    m.add([
+      { at: [20, 0, 0], vel: [0, 0, 0], size: 0.5 },
+      { at: [-12, 9, 0], vel: [0, 6, 0], size: 0.3 },
+      { at: [500, 0, 0], vel: [0, 0, 0], size: 0.5 },
+    ]);
+    let stretched = 0;
+    for (let i = 0; i < 6 * 60; i++) {
+      m.well(mouth, axis, 4, 1, 1 / 60);
+      for (const r of m.targets) stretched = Math.max(stretched, r.stretch ?? 0);
+      m.update(1 / 60, null);
+    }
+    expect(stretched).toBeGreaterThan(1);
+    // (the one out of its reach is left alone, and not drawn out)
+    expect(m.count).toBe(1);
+    expect(m.targets[0].at.x).toBe(500);
+    expect(m.targets[0].stretch).toBe(0);
+  });
+
+  it('says which it swallowed, and where, and leaves them be while it is shut', () => {
+    const m = createMeteors(new THREE.Group());
+    const [id] = m.add([{ at: [10, 0, 0], vel: [0, 0, 0], size: 0.4 }]);
+    expect(fly(m, 2, 0)).toHaveLength(0);
+    const gone = fly(m, 6);
+    expect(gone.map((g) => g.id)).toEqual([id]);
+    expect(Math.hypot(...gone[0].at.toArray())).toBeLessThan(2);
+  });
+
+  it('gives up one it’s asked for, once', () => {
+    const m = createMeteors(new THREE.Group());
+    const [id] = m.add([{ at: [10, 2, 0], vel: [0, 0, 0], size: 2 }]);
+    expect(m.take(id)).toEqual({ at: new THREE.Vector3(10, 2, 0), size: 2 });
+    expect(m.take(id)).toBeNull();
+    expect(m.count).toBe(0);
+  });
+});

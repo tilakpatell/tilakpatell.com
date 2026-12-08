@@ -8,6 +8,11 @@
 // stormPlan(lane, rand, n) → [{ at, vel, size }] is pure (tested): where
 // each rock starts and how it goes.
 // createMeteors(parent, { small, tier }) → { storm(ship, rand, solids, { lane, look, damage, n }) → boolean,
+//   add(rocks, { damage }) → their ids (rocks [{ at, vel, size }] put where they're told: a rift's own, or
+//   what's left of something torn apart at its lip; as many as there's room for),
+//   well(at, axis, r, open, dt) → [{ id, at, size }] (an open rift's pull on every rock, riftRules.js's
+//   riftFall, each drawn out along its fall as it speeds; the ones it swallowed this frame, gone),
+//   take(id) → { at, size } | null (one gone from the stream: the scene's to break),
 //   update(dt, ship) → events, hit(from, to) → { at, size } | null, targets,
 //   count, clear(), dispose() }
 // Events: { type: 'meteor', damage }. Points are in `parent`'s space.
@@ -23,6 +28,7 @@ import { meteorLane } from './lanes';
 import { SOLIDS } from './ship';
 import { rockHook, stone } from '../../lib/three/rock';
 import { upgrade } from './meshyProps';
+import { RIFT_WELL, riftFall, riftStretch } from './riftRules';
 
 const METEOR = { count: 24, speed: [12, 16], size: [0.25, 0.7], spread: 40, across: 4, up: 3, damage: 8, life: 30 };
 const ICE = { count: 36, small: 24, color: '#d6ecf7', roughness: 0.35, metalness: 0.05 }; // (a comet's shower: more and smaller to the eye, pale)
@@ -93,6 +99,11 @@ export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
   const q = new THREE.Quaternion();
   const e = new THREE.Euler();
   const sc = new THREE.Vector3();
+  const along = new THREE.Vector3();
+  const Z = new THREE.Vector3(0, 0, 1);
+  const spun = new THREE.Quaternion();
+  const fell = [0, 0, 0];
+  const here = [0, 0, 0];
   const live = []; // { id, at: Vector3, vel: Vector3, size, spin: [x, y, z], age, hp, hpMax, kind, faction, threat }
   let made = 0;
   let clock = 0;
@@ -107,6 +118,12 @@ export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
     for (const r of live) {
       q.setFromEuler(e.set(r.spin[0] * clock, r.spin[1] * clock, r.spin[2] * clock));
       sc.setScalar(r.size);
+      if (r.stretch > 0.01) {
+        // (falling into a rift: drawn out along its fall and thinned, still turning about it)
+        const l = Math.sqrt(1 + r.stretch);
+        q.setFromUnitVectors(Z, along.copy(r.vel).normalize()).multiply(spun.setFromAxisAngle(Z, r.spin[2] * clock * 3));
+        sc.set(r.size / l, r.size / l, r.size * (1 + r.stretch));
+      }
       if (r.ice) ice.setMatrixAt(shards++, m.compose(r.at, q, sc));
       else mesh.setMatrixAt(rocks++, m.compose(r.at, q, sc));
     }
@@ -137,6 +154,44 @@ export function createMeteors(parent, { small = false, tier = 'high' } = {}) {
       }
       draw();
       return live.length > 0;
+    },
+
+    add(rocks, { damage = METEOR.damage } = {}) {
+      const ids = [];
+      for (const r of rocks) {
+        if (live.filter((x) => !x.ice).length >= MAX) break;
+        made += 1;
+        const id = `meteor-${made}`;
+        const spin = [Math.sin(made * 12.9898) * 2, Math.sin(made * 78.233) * 2, Math.sin(made * 37.719) * 2];
+        live.push({ id, at: new THREE.Vector3(...r.at), vel: new THREE.Vector3(...r.vel), size: r.size, spin, age: 0, hp: 1, hpMax: 1, kind: 'meteor', faction: 'rocks', threat: 0, ice: false, damage });
+        ids.push(id);
+      }
+      draw();
+      return ids;
+    },
+
+    well(at, axis, r, open, dt) {
+      const gone = [];
+      for (const rock of [...live]) {
+        rock.at.toArray(here);
+        const v = riftFall(rock.vel.toArray(fell), here, at, axis, r, open, dt, Math.max(1, rock.size / 0.8));
+        rock.vel.set(v[0], v[1], v[2]);
+        rock.stretch = v === fell ? 0 : riftStretch(rock.vel.length());
+        if (rock.at.distanceTo(along.set(at[0], at[1], at[2])) < RIFT_WELL.gulp * r + rock.size * 0.5) {
+          drop(rock);
+          gone.push({ id: rock.id, at: rock.at.clone(), size: rock.size });
+        }
+      }
+      if (gone.length) draw();
+      return gone;
+    },
+
+    take(id) {
+      const rock = live.find((x) => x.id === id);
+      if (!rock) return null;
+      drop(rock);
+      draw();
+      return { at: rock.at.clone(), size: rock.size };
     },
 
     update(dt, ship) {

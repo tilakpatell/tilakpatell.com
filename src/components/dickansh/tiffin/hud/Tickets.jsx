@@ -15,9 +15,11 @@ import Thumb from './Thumb';
 // dragged into its slot to plate it; and, as a ticket goes out, a slip of
 // what was on it and how each dish did.
 //
-// <Line j act at /> — the line and the main ticket; `at`: 'plating' when
-//   you're at the plating table (a ticket's click puts it in the slot,
-//   ./Station.jsx's, else it's made the main one).
+// <Line j act at waiting /> — the line and the main ticket; `at`: 'plating'
+//   when you're at the plating table (a ticket's click puts it in the slot,
+//   ./Station.jsx's, else it's made the main one); `waiting`: the name of a
+//   guest stood at the order window to order, shown first on the line (so a
+//   cook at a station knows to go), or null.
 // <Slip slip pic /> — what went out.
 // Drops: a ticket let go over [data-drop='main'] is the main one, over
 // [data-drop='slot'] it's plated, and the main one let go over
@@ -202,7 +204,7 @@ function Ticket({ t, pic, act }) {
   );
 }
 
-export function Line({ j, act, pic, at = null }) {
+export function Line({ j, act, pic, at = null, waiting = null }) {
   const drop = (where, n) => {
     if (where === 'slot' || (where === 'click' && at === 'plating')) act('plate', n);
     else if (where === 'main' || where === 'click') act('main', n);
@@ -214,10 +216,17 @@ export function Line({ j, act, pic, at = null }) {
   return (
     <>
       <ol className="tf-line" data-drop="line" aria-label="The orders on the line: drag one down to cook from it" data-over={drag?.over === 'line' || undefined}>
+        {waiting && (
+          <li key={`w:${waiting}`} className="tf-waiting" role="status" aria-label={`${waiting} is at the window to order`}>
+            <StationIcon kind="window" />
+            <b>{waiting}</b>
+            <span>at the window</span>
+          </li>
+        )}
         {j.tickets.map((t, k) => (
           <Chip key={t.n} t={t} k={k} pic={pic} start={start} pick={(n) => drop('click', n)} dragging={drag?.n === t.n} />
         ))}
-        {j.tickets.length === 0 && <li className="tf-line-empty">No orders yet</li>}
+        {j.tickets.length === 0 && !waiting && <li className="tf-line-empty">No orders yet</li>}
       </ol>
       <div className="tf-main" data-drop="main" data-over={drag?.over === 'main' || undefined} data-empty={!main || undefined}>
         {main ? (

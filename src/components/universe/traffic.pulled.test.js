@@ -48,10 +48,12 @@ describe('a ship dragged in', () => {
       [1e5 + 200, 0, 0],
       [1e5 + 400, 0, 0],
     ];
-    expect(traffic.pulled(lane, 10, SIDES.starwars)).toBe(true);
+    const id = traffic.pulled(lane, 10, SIDES.starwars);
+    expect(id).toBeGreaterThan(0); // (its group's id: a rift's feed follows it, riftFeed.js)
     const ship = { x: 1e5, y: 0, z: 30, heading: 0, speed: 0 };
     traffic.update(0.1, 0.1, ship);
     const [g] = traffic.groups.filter((x) => x.event === 'tidal');
+    expect(g.id).toBe(id);
     expect(g).toMatchObject({ kind: SIDES.starwars.distress.civil, dock: 'in', alive: 1 });
     expect(g.lead[0]).toBeCloseTo(1e5 + 1, 0);
     // (half its way in 20 s, full size; near its end, small; then gone)

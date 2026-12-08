@@ -4,7 +4,10 @@
 // of arms, edge on a line), and a round light for its heart that faces the
 // ship (so an edge-on one is still there). Its arms wind as its own numbers
 // say, its two colours are its own, and the nearer it is the more of it
-// there is to see. No picture is stored: the look is worked out a pixel.
+// there is to see. It is drawn at ./galaxies.js's `drawn` size, bigger than
+// it is when far off, and its light spread out over its disc, so it reads as
+// a galaxy and not as a star; the farther, the fainter (`light`). No picture
+// is stored: the look is worked out a pixel.
 //
 // They follow the ship: the rows are made again every STEP it flies (a
 // galaxy is far, and a short flight moves none of them a pixel), and at
@@ -97,7 +100,7 @@ void main() {
     float n = fbm2(s * 5.0);
     float n2 = fbm2(s * 8.0 + 5.3);
     float edge = 1.0 - smoothstep(0.7, 1.0, r);
-    float disc = exp(-r * 3.6);
+    float disc = exp(-r * 2.7);
     if (kind > 2.5) {
       // a ring: its young stars in one bright round, a gap inside it
       float rr = (r - 0.58) / 0.1; // (squared by a product: GLSL's pow of a negative is undefined)
@@ -105,7 +108,7 @@ void main() {
       col = vOld * disc * 0.2 + vYoung * ring * 0.55 + vec3(1.0, 0.45, 0.55) * ring * smoothstep(0.6, 0.8, n) * 0.3;
     } else if (kind > 1.5) {
       // a cloud of old stars: no arms, no dust
-      col = vOld * exp(-r * 4.6) * 0.3;
+      col = vOld * exp(-r * 3.4) * 0.3;
     } else {
       float bar = 0.0;
       float turn = seed * 6.2832;
@@ -122,7 +125,7 @@ void main() {
       // (its dust rides the inside of each arm)
       float lane = pow(0.5 + 0.5 * cos(phase + 0.95), 4.0);
       col = vOld * (disc * 0.3 * (1.0 - 0.45 * inner) + bar * 0.5);
-      col += vYoung * arm * inner * exp(-r * 2.2) * (0.45 + 1.0 * n2) * 0.8;
+      col += vYoung * arm * inner * exp(-r * 1.6) * (0.45 + 1.0 * n2) * 0.8;
       // (and its red knots, where stars are being made)
       col += vec3(1.0, 0.42, 0.52) * pow(arm, 3.0) * inner * smoothstep(0.62, 0.82, n2) * exp(-r * 1.8) * 0.35;
       col *= 1.0 - 0.62 * lane * inner * exp(-r * 1.4);
@@ -172,7 +175,7 @@ export function createGalaxyField({ small = false, level = null } = {}) {
     show.array.fill(0);
     const hit = focused ? (aims ??= galaxyTargets(list)).find((t) => t.id === focused)?.galaxy : null;
     list.forEach((g, n) => {
-      const size = Math.tan(g.span) * SKY_R;
+      const size = Math.tan(g.drawn ?? g.span) * SKY_R;
       for (const heart of [0, 1]) {
         const i = n * 2 + heart;
         for (let j = 0; j < 3; j++) {
@@ -184,7 +187,7 @@ export function createGalaxyField({ small = false, level = null } = {}) {
         }
         shape.array.set([KIND[g.kind] ?? 0, g.arms, g.wind, g.seed], i * 4);
         // (a disc seen edge on is as much light in less sky: lifted, to a point)
-        show.array.set([g.fade, heart, heart ? 1 : 1 / Math.max(g.face, 0.45), g.id === hit ? 1 : 0], i * 4);
+        show.array.set([g.fade * (g.light ?? 1), heart, heart ? 1 : 1 / Math.max(g.face, 0.45), g.id === hit ? 1 : 0], i * 4);
       }
     });
     for (const a of Object.values(attrs)) a.needsUpdate = true;
