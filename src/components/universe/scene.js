@@ -273,6 +273,8 @@ import { clusterView } from './clusterView';
 import { createRiftFeed } from './riftFeed';
 import { createRounds } from './rounds';
 import { createGalaxyPowers } from './powers';
+import { createPlanetPlay } from './cataclysm/play';
+import { PLANET_KEY } from './cataclysm/arms';
 import { createUniqueArms } from './uniqueArms';
 import { chargeFor, picksFor } from './shipPowers';
 import { canPower, mixPost } from './powerSeams';
@@ -638,7 +640,10 @@ export async function create(canvas, ctx) {
   const spacePools = sectorPools(ctx.rt?.workers, spaceBudget);
   skyLead = leadAsk(spacePools);
   leadThunk.chunk = skyLead.chunk;
+  // the planet powers (B in flight) and the space physics they set off: the expanse's worlds go where it has them (cataclysm/play.js; state and wall are declared further down)
+  const planetPlay = createPlanetPlay({ parent: map, universe, tier, reduced, bodies: () => expanse.bodies(), emit: (e) => emit(e), note: (text, s = 3) => (state.note = { text, until: wall() + s }), shake: (k) => { if (!reduced) state.shake = Math.max(state.shake, k); } });
   const expanse = createExpanse(map, {
+    disturb: planetPlay.cosmos,
     drawers: thingDrawers.drawers,
     universe,
     tier,
@@ -2724,6 +2729,13 @@ export async function create(canvas, ctx) {
   const power = (slot) => {
     if (!canPower({ flying: flying(), onFoot: onFoot(), crash: state.crash, dive: state.dive, jump: state.jump, frozen: props.frozen, view: state.view, phoneNear: state.phoneNear && !state.landable && !state.at })) return false;
     const r = powers.press(slot);
+    if (r.ok) takeover();
+    return r.ok;
+  };
+  // the planet power (B, or its tile): the same moments as the crew's own
+  const planetPower = () => {
+    if (!canPower({ flying: flying(), onFoot: onFoot(), crash: state.crash, dive: state.dive, jump: state.jump, frozen: props.frozen, view: state.view, phoneNear: false })) return false;
+    const r = planetPlay.press();
     if (r.ok) takeover();
     return r.ok;
   };
@@ -5824,7 +5836,13 @@ export async function create(canvas, ctx) {
     aimAt();
     const nowMs = state.held || reduced ? 0 : Date.now();
     state.spaceT = spaceTime(nowMs);
+    // the planet power and the worlds it moved: stepped before the expanse puts them, drawn after (stopped out of flight)
+    const planetOn = flying() && !onFoot() && !state.crash && !state.dive && !state.jump && !props.frozen && state.view !== 'map';
+    planetPlay.setCrew(state.kind);
+    if (!planetOn) planetPlay.cancel();
+    planetPlay.step(dt, state.spaceT, state.ship, state.ship ? noseOf(state.ship) : null, Boolean(state.held));
     expanse.update({ camera, ship: state.ship, t, dt, now: nowMs, hidden: onFoot() || Boolean(state.dive && !state.dive.generated) || skySector === 'rickmorty' });
+    if (planetPlay.draw(dt, camera, props.powers?.current ?? null, planetOn)) ctx.invalidate();
     // docked at a station: the data bank sold (explore/record.js; half as much again at a research station)
     const dockedNow = places.docked();
     if (dockedNow !== state.dockedAt) {
@@ -5939,6 +5957,11 @@ export async function create(canvas, ctx) {
     if (key === 'g' || key === 'x') {
       e.preventDefault();
       if (!e.repeat) power(key === 'g' ? 'primary' : 'ultimate');
+      return;
+    }
+    if (key === PLANET_KEY) {
+      e.preventDefault();
+      if (!e.repeat) planetPower();
       return;
     }
     if (key === 'p') {
@@ -6491,6 +6514,7 @@ export async function create(canvas, ctx) {
       Object.assign(b.vel, { x: -fx * 8, y: 0, z: -fz * 8 });
       return b.key;
     } };
+    window.__universeDebug.planets = planetPlay.debug; // (the planet powers: cataclysm/play.js)
     window.__universe = () => ({
       diving: landing.diving(), t: state.spaceT, place: places.here()?.id ?? null, docked: places.docked(),
       start: first.debug.plan()?.kind ?? null, // (where the ship started: arrival/start.js's plan)
@@ -6804,7 +6828,7 @@ export async function create(canvas, ctx) {
     // the crew's power ('primary', G) or the big one ('ultimate', X), from its tile: whether it went
     power(slot) {
       heard();
-      return power(slot);
+      return slot === 'planet' ? planetPower() : power(slot);
     },
     fire(down = true) {
       heard();
@@ -6969,6 +6993,7 @@ export async function create(canvas, ctx) {
       first.dispose(); // (it saves first)
       powers.keep(); // (the big one's charge, kept in the session for the next take-off)
       powers.dispose();
+      planetPlay.dispose(); // (it saves the worlds first)
       holdOff?.();
       cargo.dispose();
       unique.dispose();

@@ -18,7 +18,7 @@
 //   ones drawing till then; a place with nothing before it (the first, or
 //   after a jump) fades in over half a second.
 //
-// createExpanse(parent, { universe, tier, workers, far, budget, prepare, onSector, keyed, drawNebula, drawers, stars, dress, space })
+// createExpanse(parent, { universe, tier, workers, far, budget, prepare, onSector, keyed, drawNebula, drawers, stars, dress, space, disturb })
 //   budget: universe/budget.js's row; stars: the hand-made stars (lighting.js's), lit beside the built ones
 //   drawNebula(w) → { object?, dispose() }: a middle-layer nebula drawn while its sector holds a
 //   slot, dispose()d when it gives it back (the universe's one nebula renderer:
@@ -26,8 +26,10 @@
 //   dress: near.js's, each built planet and moon handed through it (null: built as they are)
 //   space(at) → { colour, k } | null: the light of space at a point (the universe map's sky/place.js),
 //   which a world with no star shows by (rogues.js; none: the plain night sky's)
+//   disturb: where a world something has disturbed is, near.js's and discs.js's (universe/cataclysm/cosmos.js; null, none)
 //   → { root, update({ camera, ship, t, dt, now, hidden }), loaded(), sector(), sectors(),
-//       nearestSystem(at), things(), stars(), solids(), setStep(step, floor), pops(), workMs(), reload(key), dispose() }
+//       nearestSystem(at), things(), stars(), solids(), bodies(), setStep(step, floor), pops(), workMs(), reload(key), dispose() }
+//   bodies() → near.js's: the built planets and moons, each with its body, row and system
 //   things() → [{ id, kind, at, size, row, … }]: the near things drawn this frame, the rows pickNear
 //     handed nearThings.js (the same array; empty while hidden), so a landing can read a rogue world
 // sectorPools(workers, budget) → the runtime's pool with the two sector pools defined
@@ -112,14 +114,14 @@ export function localPool() {
   };
 }
 
-export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', workers = null, far = null, budget, prepare = null, onSector = null, keyed = false, drawNebula = null, drawers = {}, stars: baseStars = [], dress = null, space = () => null } = {}) {
+export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', workers = null, far = null, budget, prepare = null, onSector = null, keyed = false, drawNebula = null, drawers = {}, stars: baseStars = [], dress = null, space = () => null, disturb = null } = {}) {
   const root = new THREE.Group();
   root.name = 'expanse';
   parent.add(root);
   const pool = workers ?? localPool();
   const grid = createChunkGrid3({ size: SECTOR, radius: 1, inFlight: Math.max(1, budget.workers) });
-  const discs = far ? createDiscs(far.discs, { budget, keyed }) : null;
-  const near = createNear(root, { budget, tier, prepare, dress });
+  const discs = far ? createDiscs(far.discs, { budget, keyed, disturb }) : null;
+  const near = createNear(root, { budget, tier, prepare, dress, disturb });
   let paceStep = 0;
   // what lights a point out between the systems: of the stars lit now (the hand-made, and the
   // built systems'), the one that reaches it strongest, its strength falling off past its reach
@@ -406,6 +408,7 @@ export function createExpanse(parent, { universe = UNIVERSE, tier = 'mid', worke
     things: () => nearRows,
     stars: () => starList,
     solids: () => solidList,
+    bodies: () => near.bodies(),
     built: () => near.built(),
     // (the pace's quality step: the built bodies' ground; the floor is the scene's to apply)
     setStep(s) {
