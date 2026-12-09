@@ -39,6 +39,7 @@ import { PLANET_KEPT, PLANET_POWERS, armsView, clockWords, createArms, endArms, 
 import { createBursts } from './bursts';
 import { createCosmos } from './cosmos';
 import { createCraters } from './craters';
+import { warmRocks } from './glow';
 import { createNovae } from './novae';
 import { createRays } from './rays';
 import { createSight, farWords, kindWords, markBox, reachOf, sightPress, verdict } from './sight';
@@ -428,6 +429,8 @@ export function createPlanetPlay({ parent, universe, tier = 'mid', reduced = fal
   const openSight = () => {
     sightOpen = true;
     sounds.sight();
+    // (what a broken world throws, fetched as the pilot aims: in before it's wanted)
+    warmRocks({ tier });
     if (clock - aimSaid > AIM_SAID) {
       aimSaid = clock;
       say('aim');

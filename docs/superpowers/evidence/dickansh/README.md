@@ -19,6 +19,7 @@ It seals a made-up museum of thirteen exhibits (one of each prop) under a made-u
 - `cost-rerun-low.json`: `main` at `c2762c92`, later the same day, low only (“The re-run”).
 - `loading.md`, `cost-loading-before.json`, `cost-loading-after.json`: the loading screen (2026-12-09), its stages as seen on a desktop and a tablet both ways up, and the cost before and after at the gate and the island.
 - `cost-gate-main.json`, `cost-gate.json`: the gate and the island at low, mid and high, `main` at `2b9209bc` and the gate’s lighter pass (“The gate, lighter”, 2026-12-09).
+- `frames-2026-12-09.md`: how sharp and how steady each place draws, before and after the image-quality lane (`scripts/dickansh-frames.mjs`).
 
 ## Before and after
 

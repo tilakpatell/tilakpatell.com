@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { budget } from '../../lib/device';
 import { CORE, loadCore } from '../../lib/three/core';
-import { anisotropyFor } from '../../lib/three/textures';
+import { anisoFor } from './filtering';
 import { bench, box, cyl, rbox } from './craft';
 import { FLAGS_M, GRANITE_M, flags, frieze, granite, panels } from './carving';
 import { flames } from './flames';
@@ -70,7 +70,7 @@ export function temple({ keep, wicks = [] }) {
 
   const carved = panels();
   const band = frieze();
-  for (const t of [carved.map, carved.normalMap, band.map, band.normalMap]) keep(t).anisotropy = anisotropyFor(8);
+  for (const t of [carved.map, carved.normalMap, band.map, band.normalMap]) keep(t).anisotropy = anisoFor('ground');
   const low = budget().tier === 'low';
   const mats = {
     granite: keep(new THREE.MeshStandardMaterial({ vertexColors: true, map: keep(granite()), roughness: 0.66 })),
@@ -103,7 +103,7 @@ export function temple({ keep, wicks = [] }) {
 
   // the paving: one plane, its slabs a picture with their joints in relief
   const paving = flags();
-  for (const t of [paving.map, paving.normalMap]) keep(t).anisotropy = anisotropyFor(16);
+  for (const t of [paving.map, paving.normalMap]) keep(t).anisotropy = anisoFor('ground', undefined, 16);
   const pave = keep(new THREE.PlaneGeometry(F.x1 - F.x0, F.z1 - F.z0));
   const pu = pave.attributes.uv;
   for (let i = 0; i < pu.count; i++) pu.setXY(i, (pu.getX(i) * (F.x1 - F.x0)) / FLAGS_M, (pu.getY(i) * (F.z1 - F.z0)) / FLAGS_M);
