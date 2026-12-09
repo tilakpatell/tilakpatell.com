@@ -1,0 +1,32 @@
+/* The walkway’s canvas cabinets (Arcade.jsx: Space Mortyball, Cronenberg
+   Crush), on Plumbus Smash’s bezel and cards (cabinet.css). Each cabinet is
+   its own lit screen, so its colours are its marquee’s, not the site’s. */
+.arcade[data-game='cabinet1'] .cabinet-screen {
+  box-shadow: 0 0 0 2px #9dff5a, 0 0 28px rgba(157, 255, 90, 0.35), inset 0 0 40px rgba(0, 0, 0, 0.6);
+}
+.arcade[data-game='cabinet3'] .cabinet-screen {
+  box-shadow: 0 0 0 2px #e8879a, 0 0 28px rgba(232, 135, 154, 0.35), inset 0 0 40px rgba(0, 0, 0, 0.6);
+}
+.arcade[data-game='cabinet1'] .cabinet-card h2 {
+  color: #9dff5a;
+}
+.arcade[data-game='cabinet3'] .cabinet-card h2 {
+  color: #e8879a;
+}
+.arcade-canvas {
+  flex: 1;
+  display: block;
+  width: 100%;
+  min-height: 0;
+  touch-action: none;
+  cursor: crosshair;
+  -webkit-tap-highlight-color: transparent;
+}
+.arcade-mult {
+  font-family: 'Luckiest Guy', var(--rm-font, system-ui, sans-serif);
+  font-size: 1.1rem;
+  color: rgba(255, 255, 255, 0.4);
+}
+.arcade-mult[data-on] {
+  color: #ffd23a;
+}
