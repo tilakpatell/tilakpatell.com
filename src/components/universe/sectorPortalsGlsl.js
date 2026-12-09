@@ -8,7 +8,10 @@
 // Colours are written as they look (sRGB) and turned to light before they are
 // mixed, so the greens come out the show's and not a wash of lime. Each
 // shader that reads noise wants an OCTAVES define, and the face a DROPS one
-// (how many drops of goo it flings off).
+// (how many drops of goo it flings off). What each portal does over time is
+// its show (portalShow.js), handed in worked out: how far it has turned
+// (uSpin), how much it is surging (uSurge), its lightning (uArc, uBolt) and
+// its goo's own clock (uGoo).
 
 const NOISE = /* glsl */ `
 float rf_hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -48,6 +51,10 @@ uniform float uTime;
 uniform float uSeed;
 uniform float uReach;
 uniform float uBurp;
+uniform float uSpin;
+uniform float uSurge;
+uniform float uArc;
+uniform float uBolt;
 varying vec2 vUv;
 ${NOISE}
 void main() {
@@ -58,19 +65,21 @@ void main() {
   vec2 ring = vec2(cos(a), sin(a));
 
   // the lip: slow lumps wandering round it, splashes thrown out of it, a quick ripple over both
-  float lump = (rf_fbm(ring * 1.35 + vec2(uSeed * 3.1, t * 0.2)) - 0.5) * 0.2;
+  // (a surge heaves it: the lumps grow and the whole lip swells)
+  float lump = (rf_fbm(ring * 1.35 + vec2(uSeed * 3.1, t * 0.2)) - 0.5) * 0.2 * (1.0 + uSurge * 0.7);
   float splash = pow(rf_noise(ring * 3.4 + vec2(uSeed, t * 0.16)), 4.0) * 0.17;
   float ripple = 0.011 * sin(a * 17.0 + t * 2.3) + 0.006 * sin(a * 29.0 - t * 3.4);
   // (uBurp: 0 as something comes out of it, 1 once it has settled: the lip swells for it)
-  float swell = sin(uBurp * 3.14159) * 0.06;
+  float swell = sin(uBurp * 3.14159) * 0.06 + uSurge * 0.045;
   float d = r / (1.0 + lump + splash + ripple + swell); // 0 at the eye, 1 at the lip
 
   // the swirl: goo going down a plughole. Three arms on a spiral that winds
   // tighter the nearer the eye (a turn of the log of the way in, so it keeps
-  // one pitch all the way down), turning as one; the goo's own grain is read
-  // in the frame that turns with it, so the winding draws it out along the arms
+  // one pitch all the way down), turning as one (and faster in a surge); the
+  // goo's own grain is read in the frame that turns with it, so the winding
+  // draws it out along the arms
   float wind = -3.5 * log(d + 0.085);
-  float spin = t * 0.5;
+  float spin = uSpin;
   vec2 w = rf_rot(o, wind + spin);
   vec2 warp = vec2(rf_fbm(w * 1.7 + uSeed + t * 0.05), rf_fbm(w * 1.7 - uSeed - t * 0.04)) - 0.5;
   float n1 = rf_fbm((w + warp * 0.22) * 2.2 + uSeed);
@@ -96,7 +105,8 @@ void main() {
   // deeper down it the goo is in shade, till the light at the bottom
   c *= 0.56 + 0.44 * smoothstep(0.1, 0.8, d);
   // (the light too in flat steps, the arms' crests reaching into it: a pale pool, a paler one in it, the hot middle)
-  float pool = d - (arm - 0.5) * 0.11 - (n1 - 0.5) * 0.08;
+  // (in a surge the light at the bottom opens up)
+  float pool = d * (1.0 - uSurge * 0.24) - (arm - 0.5) * 0.11 - (n1 - 0.5) * 0.08;
   c = mix(c, rf_paint(RF_LIME), smoothstep(0.27, 0.255, pool) * 0.75);
   c = mix(c, rf_paint(RF_PALE), smoothstep(0.18, 0.165, pool) * 0.9);
   c = mix(c, rf_paint(RF_CORE), smoothstep(0.105, 0.09, pool));
@@ -110,6 +120,26 @@ void main() {
   f = rf_rot(f, -along);
   float fleck = smoothstep(0.2, 0.08, length(f * vec2(0.4, 1.7))) * step(0.78, rf_hash(id + uSeed)) * smoothstep(0.34, 0.9, d) * smoothstep(1.0, 0.94, d);
   c = mix(c, rf_paint(RF_CORE) * 1.3, fleck);
+
+  // lightning (uArc: how bright; uBolt: which bolt, a new one each strike):
+  // three forked threads from near the eye out toward the lip, jagged, leaning
+  // along the arms, each reaching its own way out, in a halo of their own light
+  float bolt = 0.0;
+  float halo = 0.0;
+  if (uArc > 0.0) {
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i);
+      float b0 = rf_hash1(uBolt * 91.7 + fi * 5.3) * 6.2832;
+      float jag = (rf_noise(vec2(d * 9.0 + fi * 3.1, uBolt * 40.0 + fi)) - 0.5) * 0.9 + (rf_noise(vec2(d * 23.0 + fi, uBolt * 17.0 + fi * 2.0)) - 0.5) * 0.35;
+      float da = abs(mod(a + wind * 0.3 - b0 - jag + 3.14159, 6.2832) - 3.14159) * d; // (how far off its line, round the face)
+      float reach = 0.55 + 0.45 * rf_hash1(uBolt * 13.1 + fi);
+      float on = smoothstep(0.08, 0.16, d) * smoothstep(reach, reach - 0.1, d);
+      bolt = max(bolt, exp(-da * da * 9000.0) * on);
+      halo = max(halo, exp(-da * da * 500.0) * on);
+    }
+    c = mix(c, rf_paint(RF_LIME) * 1.2, halo * 0.35 * uArc);
+    c = mix(c, rf_paint(RF_CORE) * 1.9, bolt * uArc);
+  }
 
   // and a ring of light runs out from the eye with whatever came out, over the lip and off through the glow
   float sd = (d - uBurp * 1.7) * 13.0; // (squared by a product: GLSL's pow of a negative is undefined)
@@ -146,7 +176,7 @@ void main() {
   // and the glow it stands in: close, torn into soft rays, never a fog
   float out_ = max(d - 1.0, 0.0);
   float rays = rf_fbm(ring * 5.0 + vec2(t * 0.06, uSeed));
-  float glow = (exp(-out_ * 7.5) * 0.46 + exp(-out_ * 2.6) * 0.1 * (0.4 + 1.2 * rays) + shock * 0.7) * smoothstep(uReach, uReach * 0.78, r);
+  float glow = (exp(-out_ * 7.5) * 0.46 + exp(-out_ * 2.6) * 0.1 * (0.4 + 1.2 * rays) + shock * 0.7) * smoothstep(uReach, uReach * 0.78, r) * (1.0 + uSurge * 0.9 + uArc * 0.4);
 
   float solid = max(inside, max(drop, line));
   vec3 col = c;
@@ -161,6 +191,7 @@ void main() {
 export const HAZE_FRAG = /* glsl */ `
 uniform float uTime;
 uniform float uSeed;
+uniform float uSurge;
 varying vec2 vUv;
 ${NOISE}
 void main() {
@@ -168,7 +199,7 @@ void main() {
   float r = length(o);
   float a = atan(o.y, o.x) + uTime * 0.02;
   float rays = rf_fbm(vec2(cos(a), sin(a)) * 3.0 + uSeed);
-  float k = (exp(-r * r * 8.0) * 0.22 + exp(-r * r * 2.8) * 0.07 * (0.5 + rays)) * (0.9 + 0.1 * sin(uTime * 1.3)) * smoothstep(1.0, 0.7, r);
+  float k = (exp(-r * r * 8.0) * 0.22 + exp(-r * r * 2.8) * 0.07 * (0.5 + rays)) * (0.9 + 0.1 * sin(uTime * 1.3)) * smoothstep(1.0, 0.7, r) * (1.0 + uSurge * 0.8);
   gl_FragColor = vec4(rf_paint(vec3(0.3, 0.9, 0.34)) * k, 1.0);
   #include <colorspace_fragment>
 }`;
@@ -177,16 +208,16 @@ void main() {
 // drop with its tail behind it, drawn out as it speeds up, and gone at the lip. Each is one instance of a
 // ball; where it is comes from its seed and the clock, so nothing is moved
 // from the script. aSeed: [its start in the cycle, its angle, how far it
-// stands off the portal's plane, its size].
+// stands off the portal's plane, its size]. uGoo: its clock, quicker in a surge.
 export const GOB_VERT = /* glsl */ `
 attribute vec4 aSeed;
-uniform float uTime;
+uniform float uGoo;
 varying vec3 vNormal;
 void main() {
-  float k = fract(aSeed.x + uTime * (0.016 + 0.02 * fract(aSeed.y * 7.3)));
+  float k = fract(aSeed.x + uGoo * (0.016 + 0.02 * fract(aSeed.y * 7.3)));
   float fall = pow(k, 1.6);
   float rad = mix(1.9, 0.88, fall);
-  float ang = aSeed.y * 6.2832 + fall * 6.5 + uTime * 0.03;
+  float ang = aSeed.y * 6.2832 + fall * 6.5 + uGoo * 0.03;
   float size = aSeed.w * smoothstep(0.0, 0.12, k) * (1.0 - smoothstep(0.9, 1.0, k));
   // drawn out along the way it goes (round, and in), more the faster it
   // falls: a drop far out, a streak at the lip. Its back half is its tail:

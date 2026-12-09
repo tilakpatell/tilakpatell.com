@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { createSectorPortals } from './sectorPortals';
 import { PORTALS } from './portals';
+import { SHOWS, gooAt, sinceSurge, spinAt, surgeAt } from './portalShow';
 
 const make = (o) => {
   const parent = new THREE.Group();
@@ -112,6 +113,41 @@ describe('the sector portals, drawn', () => {
     expect(face('rmportal').value).toBeGreaterThan(half);
     portals.update(12, null);
     expect(face('rmportal').value).toBe(1);
+    portals.dispose();
+  });
+
+  it('plays each portal’s show: turning all the time, surging, and spitting by itself as a surge ends', () => {
+    const parent = new THREE.Group();
+    const portals = createSectorPortals(parent);
+    const uniform = (id, name) => {
+      let u = null;
+      portals.group.getObjectByName(`portal-${id}`).traverse((o) => (u ??= o.material?.uniforms?.[name] ?? null));
+      return u;
+    };
+    // (the rift's first surge at its height, and the moment it ends)
+    let height = 0;
+    while (surgeAt(SHOWS.rift, height) < 0.99) height += 0.01;
+    let end = height;
+    while (surgeAt(SHOWS.rift, end) > 0) end += 0.01;
+    portals.update(1, null);
+    const calm = uniform('rmportal', 'uSpin').value;
+    expect(uniform('rmportal', 'uSurge').value).toBe(0);
+    portals.update(height, null);
+    expect(uniform('rmportal', 'uSpin').value).toBeCloseTo(spinAt(SHOWS.rift, height), 6);
+    expect(uniform('rmportal', 'uSpin').value).toBeGreaterThan(calm);
+    expect(uniform('rmportal', 'uSurge').value).toBeGreaterThan(0.99);
+    expect(uniform('rmportal', 'uGoo').value).toBeCloseTo(gooAt(SHOWS.rift, height), 6);
+    // (the way home keeps its own: not surging with it)
+    expect(uniform('rmportal-back', 'uSurge').value).toBe(surgeAt(SHOWS.back, height));
+    expect(uniform('rmportal', 'uBurp').value).toBe(1);
+    portals.update(end + 0.3, null);
+    const spit = uniform('rmportal', 'uBurp').value;
+    expect(spit).toBeGreaterThan(0.2);
+    expect(spit).toBeLessThan(0.6);
+    expect(sinceSurge(SHOWS.back, end + 0.3)).toBe(Infinity);
+    expect(uniform('rmportal-back', 'uBurp').value).toBe(1);
+    portals.update(end + 2, null);
+    expect(uniform('rmportal', 'uBurp').value).toBe(1);
     portals.dispose();
   });
 });

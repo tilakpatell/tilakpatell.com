@@ -7,15 +7,20 @@
 // off; round it a close glow and a wide faint haze so it's found from far
 // off; and gobs of goo falling into it on a tightening spiral, each a drop
 // with its tail behind it, in front of the face and behind, so it has depth
-// as you come round it.
+// as you come round it. Each has a show of its own (portalShow.js): it
+// turns all the time, and every so often surges, its swirl spinning up, its
+// goo falling in faster, lightning over its face, and spits as it settles.
 // Space scenery, so it's all shaders: no model.
 //
 // createSectorPortals(parent, { small }) → { group, update(t, camera), burp(id), dispose() }
+// t: the portals' own clock (scene.js: the quality floor never parks it).
 // burp(id): something has come out of that portal this moment (portalSpill.js):
-// its lip swells and a ring of light runs out of it.
+// its lip swells and a ring of light runs out of it (as it does by itself
+// as each surge ends).
 
 import * as THREE from 'three';
 import { PORTALS } from './portals';
+import { SHOWS, crackleAt, gooAt, sinceSurge, spinAt, surgeAt } from './portalShow';
 import { FACE_FRAG, GOB_FRAG, GOB_VERT, HAZE_FRAG, VERT } from './sectorPortalsGlsl';
 
 const LIP = 0.92; // the lip's radius, in the portal's own (the face's lumps and splashes stand out past it)
@@ -23,6 +28,8 @@ const REACH = 1.95; // the face's quad, in lip radii: room for the drops it flin
 const GOBS = 46;
 const GOBS_SMALL = 18;
 const BURP = 0.9; // seconds a burp takes, from the eye out through the glow
+// each portal's show (portalShow.js): the Curve Rift's, and the way home's by the Citadel
+const SHOW_OF = { rmportal: SHOWS.rift, 'rmportal-back': SHOWS.back };
 
 // a gob's seed: [where in its fall it starts, its angle, how far off the plane, its size (lip radii)]
 function gobSeeds(n, seed) {
@@ -64,9 +71,15 @@ export function createSectorPortals(parent, { small = false } = {}) {
       return m;
     };
     const r = p.show ?? p.r; // (the Curve Rift's is drawn far bigger than it takes you: deep.js)
-    layer(shader({ fragmentShader: HAZE_FRAG, uniforms: { uSeed }, ...additive }), r * (p.show ? 5 : 8), 1); // (a big one's kept close: it sits in the dark, not lights it)
+    // (its show, worked out each frame: how far it has turned, how much it is surging, its lightning, its goo's own clock)
+    const uSpin = { value: 0 };
+    const uSurge = { value: 0 };
+    const uArc = { value: 0 };
+    const uBolt = { value: 0 };
+    const uGoo = { value: 0 };
+    layer(shader({ fragmentShader: HAZE_FRAG, uniforms: { uSeed, uSurge }, ...additive }), r * (p.show ? 5 : 8), 1); // (a big one's kept close: it sits in the dark, not lights it)
     const uBurp = { value: 1 }; // (settled)
-    layer(shader({ fragmentShader: FACE_FRAG, uniforms: { uSeed, uReach: { value: REACH }, uBurp }, defines: { DROPS: small ? 7 : 12 }, ...premultiplied }), r * 2 * LIP * REACH, 3);
+    layer(shader({ fragmentShader: FACE_FRAG, uniforms: { uSeed, uReach: { value: REACH }, uBurp, uSpin, uSurge, uArc, uBolt }, defines: { DROPS: small ? 7 : 12 }, ...premultiplied }), r * 2 * LIP * REACH, 3);
 
     // the goo falling in: one ball, drawn once for every gob, each placed by the shader from its seed
     const n = small ? GOBS_SMALL : GOBS;
@@ -76,14 +89,14 @@ export function createSectorPortals(parent, { small = false } = {}) {
     geo.setAttribute('normal', ball.getAttribute('normal'));
     geo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(gobSeeds(n, i + 1), 4));
     geo.instanceCount = n;
-    const gobs = new THREE.Mesh(geo, shader({ vertexShader: GOB_VERT, fragmentShader: GOB_FRAG, side: THREE.FrontSide }));
+    const gobs = new THREE.Mesh(geo, shader({ vertexShader: GOB_VERT, fragmentShader: GOB_FRAG, uniforms: { uGoo }, side: THREE.FrontSide }));
     gobs.scale.setScalar(r * LIP); // (the shader works in lip radii)
     gobs.frustumCulled = false; // (its instances are placed in the shader: the ball's own bounds say nothing)
     gobs.renderOrder = 2;
     g.add(gobs);
 
     group.add(g);
-    faces.push({ id: p.id, g, at: p.at, lopsided: Boolean(p.show), seed: i * 1.7, uBurp, burpAt: -Infinity });
+    faces.push({ id: p.id, g, at: p.at, lopsided: Boolean(p.show), seed: i * 1.7, show: SHOW_OF[p.id] ?? SHOWS.back, uBurp, uSpin, uSurge, uArc, uBolt, uGoo, burpAt: -Infinity });
   });
   const eye = new THREE.Vector3();
   return {
@@ -94,7 +107,14 @@ export function createSectorPortals(parent, { small = false } = {}) {
         // (a portal that rides with its world goes round with it: its `at` is moved in place, worldsNow.js)
         f.g.position.set(f.at[0], f.at[1], f.at[2]);
         if (f.burpAt === null) f.burpAt = t; // (asked since the last frame: it starts now)
-        f.uBurp.value = Math.min(1, Math.max(0, (t - f.burpAt) / BURP));
+        // (asked for, or its own as a surge ends: whichever is nearer its start)
+        f.uBurp.value = Math.min(1, Math.max(0, (t - f.burpAt) / BURP), sinceSurge(f.show, t) / BURP);
+        f.uSpin.value = spinAt(f.show, t);
+        f.uSurge.value = surgeAt(f.show, t);
+        const arc = crackleAt(f.show, t);
+        f.uArc.value = arc.k;
+        f.uBolt.value = arc.bolt;
+        f.uGoo.value = gooAt(f.show, t);
       }
       if (!camera) return;
       camera.getWorldPosition(eye);

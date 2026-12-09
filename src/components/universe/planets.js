@@ -19,7 +19,7 @@
 // loadTextures({ small }) → the textures (any that fail are just missing)
 // mapFile(name, level) → the file for a planet map at lib/detail's level
 // mapsOf(id), nearSet(id, level) → a planet's maps, and the finer ones it wears near (nearMaps.js)
-// buildPlanet(u, T, { sun, tier, key }) → { id, radius, group, sun, air, setAir, update(t, camera), setState, mount, swapMaps(T2 | null), nearSet(level), nearGeometry(on, level), nearShapes(level), solids(out) | null }
+// buildPlanet(u, T, { sun, tier, key }) → { id, radius, group, sun, air, setAir, update(t, camera, live, clock, flow), setState, mount, swapMaps(T2 | null), nearSet(level), nearGeometry(on, level), nearShapes(level), solids(out) | null }
 // orbitSolids(planets, ship, out) → what goes round the worlds near the ship that it meets, as the step's solids
 
 import * as THREE from 'three';
@@ -258,10 +258,10 @@ const BUILDERS = {
     const gate = buildGateway(r, { small: T.small, face });
     const fleet = buildGateFleet(r, { small: T.small });
     p.group.add(gate.group, stand(fleet.group, face));
-    // (the mouth flares for each ship that drops out of it)
-    p.tick.push((t, camera) => {
-      fleet.update(t);
-      gate.update(t, camera, fleet.flash());
+    // (the mouth flares for each ship that drops out of it; both on the portals' clock, `flow`, which the floor never parks)
+    p.tick.push((t, camera, flow = t) => {
+      fleet.update(flow);
+      gate.update(flow, camera, fleet.flash());
     });
 
     // a Republic attack cruiser further out (the site owner's Meshy model,
@@ -1367,8 +1367,8 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
     },
     // (`live`: it's in view and big enough to see, so its own motion, which
     // can be a lot, is worth working out; all of it goes by `t`, so it's
-    // where it should be the moment it's back in view)
-    update(t, camera, live = true, clock = t) {
+    // where it should be the moment it's back in view; `flow`: the gate's)
+    update(t, camera, live = true, clock = t, flow = t) {
       t0 = t;
       c0 = clock;
       body.rotation.y = held ?? turn0 + turned(t, clock);
@@ -1377,7 +1377,7 @@ export function buildPlanet(u, T = {}, { sun = null, tier = 'high', key = null, 
       // (where the clouds have turned to over the ground: on the ground, or turning on their own)
       if (ground && cloudMesh) ground.uCloudTurn.value = (cloudMesh.rotation.y - (cloudMesh.parent === body ? 0 : body.rotation.y)) / (Math.PI * 2);
       for (const o of p.orbits) o.set(t);
-      if (live) for (const fn of p.tick) fn(t, camera);
+      if (live) for (const fn of p.tick) fn(t, camera, flow);
     },
     // `dim`: somewhere else is picked, so this station's sign steps back
     setState({ hover, selected: sel, dim = false }) {
