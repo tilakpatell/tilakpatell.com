@@ -113,7 +113,7 @@ import { createChaseFollow } from './chaseFollow';
 import { GLANCE, catchUp, glanceShip } from './handling';
 import { scrapeK, scrapeSound } from './scrapeSound';
 import { easeOpen, sameOpen } from './openPart';
-import { layoutSceneLabels } from './sceneLabels';
+import { layoutSceneLabels, noseClear } from './sceneLabels';
 import { BELT, BODIES, ORDER, POSITIONS, REACH, RIM, RING, SECTORS, SECTOR_OF, SUN, inExpanse, mapSectorOf, sectorOf } from './layout';
 import { HOME_SPREAD } from './scale';
 import { MODEL_PLANETS, buildPlanet, growsIn, loadModels, loadTextures } from './planets';
@@ -184,7 +184,7 @@ import { universeBudget } from './budget';
 import { createLandmarks } from './landmarks';
 import { createMapSky } from './mapSky';
 import { spaceLightAt } from './sky/place';
-import { createTwinkle, lightOf } from './sky/twinkle';
+import { RING_CLEAR, createTwinkle, lightOf } from './sky/twinkle';
 import { expanseNebulae } from './nebula/expanse';
 import { aimFrom, jumpCoversFlight, jumpLock, jumpPhase, nameShows } from './aim';
 import { wonderTags } from './wonderTags';
@@ -347,6 +347,9 @@ const DIVE = { impact: 0.55, through: 1.7, back: 2.8, done: 3.4 };
 // curve, its turn at most 1.5 times its mean; easeOut's set off at 3 times it, a whip-pan). The
 // lens's widening at speed (speedFeel's) comes in over its first `lens` ms, not in a frame
 const CRASH_CAM = { out: 1000, back: 1100, lens: 400 };
+// out of a jump, the ship comes out as the overlay says its tunnel or its far mouth opens
+// (jumps/styles.js's onExit), or this many seconds after it should have if it never does (jumpRun.js)
+const OUT_LATE = 0.75;
 const gently = (k) => k * k * (3 - 2 * k);
 const INTERDICT = 40; // seconds, at most, that a pack holds the pulse drive down
 const INTERDICT_IN = 2; // seconds it takes them to hold it all the way down (eased in: a pull, not a wall)
@@ -976,7 +979,7 @@ export async function create(canvas, ctx) {
   // the whole map in view), all
   // (asked for every name, every frame: the nose worked out once for the way it
   // points, and one record handed to nameShows, not one made for each name)
-  const nameIn = { id: null, k: 1, station: false, picked: false, viewAll: false, onFoot: false, noseDot: -1 };
+  const nameIn = { id: null, k: 1, station: false, picked: false, viewAll: false, onFoot: false, noseDot: -1, aimed: null };
   const nameNose = { h: NaN, p: NaN, b: NaN, at: null };
   const namedNose = (s) => {
     const p = s.pitch || 0;
@@ -1006,6 +1009,7 @@ export async function create(canvas, ctx) {
     nameIn.viewAll = (!flying() && !onFoot()) || state.view === 'map';
     nameIn.onFoot = onFoot();
     nameIn.noseDot = noseDot;
+    nameIn.aimed = state.jump?.id ?? state.aim ?? null; // (the nose on one: only it is named by the nose)
     return nameShows(nameIn);
   };
   // A mid-tier desktop can stream the sharper maps for one nearby planet
@@ -1843,6 +1847,18 @@ export async function create(canvas, ctx) {
   const sunLabelSpace = { x: 0, y: 0, z: 0, r: 0 };
   const labelSides = new Map();
   const labelBoxes = []; // signs and names that generated destinations must clear
+  // the nose's reticle, where frame.js's fillFlight puts it (six units out along the nose), as a box no name may
+  // cover (sceneLabels.js's noseClear): only while it's drawn, flying and not held by the autopilot
+  const noseAt = [0, 0, 0];
+  const noseSpot = { x: 0, y: 0, z: 0 };
+  const noseBox = { x0: 0, y0: 0, x1: 0, y1: 0 };
+  const noseKept = () => {
+    const s = state.ship;
+    if (!s || !flying() || onFoot() || state.view === 'map' || state.crash || state.dive || state.auto || props.frozen) return null;
+    nose(s, noseAt);
+    toScreen(s.x + noseAt[0] * 6, s.y + noseAt[1] * 6, s.z + noseAt[2] * 6, noseSpot);
+    return noseSpot.z > 0 ? noseClear(noseSpot.x, noseSpot.y, noseBox) : null;
+  };
   const v = new THREE.Vector3();
   const w = new THREE.Vector3();
   let tanHalf = Math.tan((FOV * Math.PI) / 360); // follows the lens (it widens boosting)
@@ -1918,6 +1934,10 @@ export async function create(canvas, ctx) {
     const walking = onFoot();
     const hide = state.crash?.swallow || (walking && foot.entry());
     const sector = state.ship ? mapSectorOf(state.ship.x, state.ship.y, state.ship.z) : 'main';
+    // (the world the nose is on, or a jump's coming round to: its name marked, and clear of the highlight's ring
+    // where the light twinkles, as a tag is: sky/twinkle.js's RING_CLEAR)
+    const aimed = state.jump?.id ?? state.aim ?? null;
+    const ringed = lit.light ? lit.id : null;
     const items = [];
     for (const s of screen) {
       const el = els[s.id];
@@ -1934,7 +1954,7 @@ export async function create(canvas, ctx) {
         labelObserver?.observe(el);
       }
       const priority = focused ? 4 : hot ? 3 : picked ? 2 : sign ? 1 : 0;
-      items.push({ id: s.id, x: s.x, y: s.y, r: s.r, w: dimensions?.w ?? 0, h: dimensions?.h ?? 0, station: Boolean(sign), label, priority, force: focused });
+      items.push({ id: s.id, x: s.x, y: s.y, r: s.id === ringed ? Math.max(s.r, RING_CLEAR) : s.r, w: dimensions?.w ?? 0, h: dimensions?.h ?? 0, station: Boolean(sign), label, priority, force: focused });
     }
     let sun = null;
     if (sector === 'main' && ((!flying() && !walking) || state.view === 'map')) {
@@ -1945,8 +1965,10 @@ export async function create(canvas, ctx) {
       }
     }
     const visibleSigns = signs.filter((s) => s.p.sign.visible && s.z > 0.3);
-    const placed = layoutSceneLabels(items, { rect: state.rectTo ?? state.rect, signs: visibleSigns, sun, previous: labelSides });
+    const noseOn = noseKept();
+    const placed = layoutSceneLabels(items, { rect: state.rectTo ?? state.rect, signs: noseOn ? [...visibleSigns, noseOn] : visibleSigns, sun, previous: labelSides });
     labelBoxes.push(...visibleSigns);
+    if (noseOn) labelBoxes.push(noseOn); // (and the tags keep off it too)
     labelSides.clear();
     for (const s of screen) {
       const el = els[s.id];
@@ -1961,15 +1983,18 @@ export async function create(canvas, ctx) {
         tf = `translate3d(${x0.toFixed(1)}px, ${y0.toFixed(1)}px, 0)`;
       }
       const flag = !position ? 'off' : position.off ? 'packed' : '';
+      const aim = s.id === aimed && !walking;
       const was = shown.get(el);
-      if (was && was.tf === tf && was.flag === flag) continue;
+      if (was && was.tf === tf && was.flag === flag && was.aim === aim) continue;
       if (was) {
         was.tf = tf;
         was.flag = flag;
-      } else shown.set(el, { tf, flag });
+        was.aim = aim;
+      } else shown.set(el, { tf, flag, aim });
       if (tf) el.style.transform = tf;
       el.toggleAttribute('data-off', flag === 'off');
       el.toggleAttribute('data-packed', flag === 'packed');
+      el.toggleAttribute('data-aim', aim);
     }
   };
 
@@ -4678,13 +4703,16 @@ export async function create(canvas, ctx) {
     emit({ type: 'event', id: 'gunThrough', sub: out.sector });
   };
 
-  // what the page is told of a hyperspace jump: where to, and how long its
-  // tunnel holds for how far it goes (lib/flight/jump.js's lengthOf)
+  // what the page is told of a hyperspace jump: how long its tunnel holds
+  // for how far it goes (lib/flight/jump.js's lengthOf)
   const jumpSaid = (j) => {
     const s = state.ship;
     const far = Math.hypot(j.park.x - s.x, (j.park.y ?? 0) - s.y, j.park.z - s.z);
-    return { type: 'jump', id: j.id, kind: state.kind, to: destinationById(j.id, places.look)?.name ?? j.name ?? skyName(j.id) ?? null, seconds: lengthOf(far) };
+    return { type: 'jump', id: j.id, kind: state.kind, seconds: lengthOf(far) };
   };
+
+  // the overlay's way out begun: the ship out of it now (jumpRun.js's drop), not on a guess at its clock
+  const comeOut = () => state.jump === null && jumpRun.dropNow();
 
   const finishJump = (j) => {
     if (disposed || state.jump !== j) return;
@@ -4704,7 +4732,8 @@ export async function create(canvas, ctx) {
     state.interdicted = false;
     state.safeUntil = state.clock + SAFE;
     if (!j.flight) crashFx.arrive({ point: new THREE.Vector3(park.x, park.y, park.z), kind: state.kind, heading: park.heading, size: jumpSize(state.tiers.hyperdrive ?? 1) });
-    if (j.clears) jumpRun.dropIn(j.clears - wall()); // (out drawn long as the tunnel opens, snapping to size: jumpRun.js)
+    // (out drawn long as the tunnel opens, snapping to size; out of a crew's door, coasting onto its park: jumpRun.js)
+    if (j.clears) jumpRun.dropIn(j.clears - wall(), { glide: Boolean(j.flight), first: state.cabK >= 0.5 });
     else jumpRun.clear();
     emit(events.afterJump(j, park)); // (the jump's, or a waylay's: the pirates in after the clears, and the trip cut short)
     ctx.invalidate();
@@ -4755,8 +4784,8 @@ export async function create(canvas, ctx) {
       const said = jumpSaid(j);
       j.phase = 'spool';
       j.at = wall() + HYPER.flash;
-      j.clears = wall() + clearAfter(said.seconds, JOIN); // (when the page's tunnel opens on the far end: the ship drops out then)
-      emit({ ...said, from: JOIN, onPeak: () => finishJump(j) });
+      j.clears = wall() + clearAfter(said.seconds, JOIN) + OUT_LATE; // (when the page's tunnel opens on the far end: the ship drops out then, as it says)
+      emit({ ...said, from: JOIN, onPeak: () => finishJump(j), onExit: comeOut });
     }
     const j = state.jump;
     if (j?.flight) {
@@ -4765,8 +4794,12 @@ export async function create(canvas, ctx) {
       if (from !== null && j.at === Infinity) {
         // Fly into the opening as the overlay takes over. Change the scene
         // only when its flash covers the destination.
+        // (the ship comes out of the far mouth as the overlay says it opens,
+        // or a moment after it should have, if it never does)
+        const said = jumpSaid(j);
         j.at = wall() + CREW_JUMP.wait;
-        emit({ ...jumpSaid(j), from, onPeak: () => finishJump(j) });
+        if (!reduced) j.clears = wall() + clearAfter(said.seconds, from) + OUT_LATE;
+        emit({ ...said, from, onPeak: () => finishJump(j), onExit: comeOut });
       }
     }
     if (j?.phase === 'spool' && wall() >= j.at) finishJump(j);

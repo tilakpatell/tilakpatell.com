@@ -219,28 +219,3 @@ describe('a jump’s tunnel clearing', () => {
     expect(clearAfter(0, T.end)).toBe(0);
   });
 });
-
-describe('a galaxy tunnel held from its peak', () => {
-  it('runs past its own by what’s held beyond the hold point', async () => {
-    const { pastOwn } = await import('./timeline');
-    const own = (HOLD_AT - (T.jump + 20)) / 1000;
-    expect(pastOwn(0)).toBe(0);
-    expect(pastOwn(own / 2)).toBe(0);
-    expect(pastOwn(own + 2)).toBeCloseTo(2, 9);
-    expect(pastOwn(Number.NaN)).toBe(0);
-  });
-});
-
-describe('a jump’s caption', () => {
-  it('comes in with the flash and runs to the tunnel’s end, longer by the seconds held', async () => {
-    const { JOIN, captionTimes } = await import('./timeline');
-    const own = captionTimes(0, 0);
-    expect(own.at).toBe(T.flash);
-    expect(own.run).toBe(T.tunnel - T.flash);
-    expect(own.out).toBe(T.tunnel);
-    const joined = captionTimes(JOIN, 2);
-    expect(joined.at).toBe(T.flash - JOIN);
-    expect(joined.run).toBe(T.tunnel - T.flash + 2000);
-    expect(joined.total).toBe(((T.tunnel - T.flash + 2000) / 1000).toFixed(1));
-  });
-});

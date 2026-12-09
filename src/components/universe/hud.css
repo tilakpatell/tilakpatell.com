@@ -159,31 +159,39 @@
 .universe-twinkle-glint { fill: var(--tw); }
 .universe-twinkle-core { fill: #fff; }
 
-/* a generated place's name tag (places/placeTags.js): the pilots' tag's
-   face and a tag's corners, in the nav map's blue, its top-left set by transform */
+/* a generated place's name tag (places/placeTags.js): one line 20 px tall,
+   its name and how far in the pilots' mono, in the nav map's blue, on the chip
+   a hand-made world's name wears (universe.css's .universe-place-label); the
+   one the nose is on (data-aim) edged and brighter. Its sizes are placeTags.js's
+   TAG: a change here is a change there. Its top-left set by transform */
 .universe-place-tag {
   position: absolute;
   left: 0;
   top: 0;
   display: none;
-  flex-direction: column;
-  gap: 1px;
-  padding: 2px 8px;
+  align-items: center;
+  gap: 5px;
+  box-sizing: border-box;
+  height: 20px;
+  padding: 0 6px;
+  border: 1px solid rgb(159 216 255 / 0.16);
   border-radius: var(--r-chip);
-  background: rgb(3 4 10 / 0.6);
-  color: #9fd8ff;
+  background: rgb(6 10 20 / 0.72);
+  color: #bfe4ff;
   font-family: var(--font-mono);
-  font-size: max(0.8rem, 12px);
-  line-height: 1.2;
-  letter-spacing: 0.02em;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: 0;
   white-space: nowrap;
   pointer-events: auto;
   cursor: pointer;
+  transition: border-color var(--t-fast), color var(--t-fast);
 }
 .universe-place-tag[data-on] { display: flex; }
+.universe-place-tag[data-aim] { border-color: rgb(159 216 255 / 0.62); color: #e6f4ff; }
 .universe-place-tag-measure { display: flex; width: max-content; visibility: hidden; pointer-events: none; }
-.universe-place-tag b { font-weight: 500; }
-.universe-place-tag small { font-size: 1em; opacity: 0.8; }
+.universe-place-tag b { font-weight: 600; }
+.universe-place-tag small { font-size: 1em; color: #9fd8ff; opacity: 0.7; }
 
 /* The hold's gauge (cargo/gauge.js, written by the scene): the kit's glass
    block, label and bar, bottom left while you fly, so the cluster's row
