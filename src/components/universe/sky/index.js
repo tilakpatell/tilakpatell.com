@@ -32,8 +32,10 @@ const back = new THREE.Quaternion();
 // fbm, as a bake big enough would hold it, where 2.5 broke a lane's edge into
 // spots a few pixels across), how sharply the
 // gas's thin edge is cut and how far the grain wears it, and how much of its
-// blaze the heart keeps from close to (at home's distance, all of it)
-export const LOOK = Object.freeze({ fineEdge: 1, gasEdge: 6, gasWear: 1.4, coreDeep: 0.55 });
+// blaze the heart keeps from close to (at home's distance, all of it), and
+// how bright the thin scatter of stars over the dark is (galaxy/sky.js's
+// LOOK_FRAG's own: the Star Wars galaxy's dark, with depth to it)
+export const LOOK = Object.freeze({ fineEdge: 1, gasEdge: 6, gasWear: 1.4, coreDeep: 0.55, scatter: 0.16 });
 // the fine octaves' scales a unit, across the disc and through it (./shaders.js's
 // fieldsFrag: A's three fields' lattices and B's four, each an average)
 export const FINE_SCALE = Object.freeze({ a: Object.freeze([6, 11.5]), b: Object.freeze([20, 23]) });
@@ -47,7 +49,7 @@ export function createBand({ renderer = null, small = false, level = null, seed 
   const held = fine ? fineCuts(size) : null;
   const fields = createFields({ size, seed, noise, held });
   const geometry = new THREE.SphereGeometry(SKY_R, 64, 32);
-  const defines = { GAS_EDGE: glsl(LOOK.gasEdge), GAS_WEAR: glsl(LOOK.gasWear), CORE_DEEP: glsl(LOOK.coreDeep) };
+  const defines = { GAS_EDGE: glsl(LOOK.gasEdge), GAS_WEAR: glsl(LOOK.gasWear), CORE_DEEP: glsl(LOOK.coreDeep), SCATTER: glsl(LOOK.scatter) };
   if (fine) {
     Object.assign(defines, { SKY_FINE: 1, HELD_A: held.a, HELD_B: held.b, FINE_EDGE: glsl(LOOK.fineEdge), FINE_P: glsl(FINE.period) });
     Object.assign(defines, { FINE_XZ: glsl(FINE_SCALE.a[0]), FINE_Y: glsl(FINE_SCALE.a[1]), FINE_BXZ: glsl(FINE_SCALE.b[0]), FINE_BY: glsl(FINE_SCALE.b[1]) });
