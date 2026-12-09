@@ -36,7 +36,7 @@ import { buildHorizon } from './granbyhorizon';
 import { foodStalls } from './herostalls';
 import { partyLights } from './herolights';
 import { beamGeometry, beamMaterial, searchlight } from './herobeams';
-import { makeFx } from './herofx';
+import { createFxPool } from './herofx';
 import { THRONE, buildThrone } from './herothrone';
 import { buildRave } from './herorave';
 import { createWants } from './fxlight';
@@ -147,7 +147,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   const low = detail === 'low';
   const fxScale = low ? 0.35 : detail === 'mid' ? 0.65 : 1;
-  const kit = createKit({ bead: low ? -1 : 1, few: low, coarse: low });
+  const kit = createKit({ bead: low ? -1 : 1, few: true, exact: !low, coarse: low }); // (the plain materials in a few draws on every tier: ./herokit.js flatten())
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0x07030c, 0.0065);
   const movers = [];
@@ -248,7 +248,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
   scene.add(floor);
   kit.add('box', kit.mat('floorEdge', { color: 0x111111, roughness: 0.4 }), { p: [FLOOR.x, 0.07, FLOOR.z], s: [FLOOR.w + 0.6, 0.14, FLOOR.d + 0.6] });
   // (the dais, ivory marble in a gold rim, in materials of its own: they're what takes his shadow)
-  const dais = [kit.mat('daisRim', { color: 0xe6b04a, metalness: 1, roughness: 0.22 }), kit.mat('daisTop', { color: 0xe4d6bf, roughness: 0.38, metalness: 0 })];
+  const dais = [kit.mat('daisRim', { color: 0xe6b04a, metalness: 1, roughness: 0.22 }), kit.mat('daisTop', { color: 0xe4d6bf, roughness: 0.38, metalness: 0 })].map(kit.live);
   move(P.discoBall(kit, scene, [FLOOR.x, 12.5, FLOOR.z], 1.7));
   move(P.mirrorCeiling(kit, scene, [FLOOR.x, 11, FLOOR.z], 12, low ? 14 : 28)); // (its posts stand off the floor, either side)
 
@@ -435,8 +435,10 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
 
   // the sparks, the paper, the petals, the rain
   const n = (k) => Math.round(2 * k * fxScale); // (twice what it was: the owner wants it everywhere)
-  const fx = [];
-  const fxOf = (o) => (fx.push(o), scene.add(o.points), o);
+  // (every system one of the pool's, two draws between them: ./herofx.js)
+  const fxPool = createFxPool();
+  const fxOf = (spec) => fxPool.add(spec);
+  const makeFx = (spec) => spec;
   move(buildThrone(kit, scene, { dais, fx: fxOf, detail }));
   // (the one light for the party's moments: the boom's, the flames', the
   // strobe's, whichever wants it most this frame, ./fxlight.js; none on low,
@@ -499,6 +501,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       return { sp, next: Math.random() * 2, on: 0 };
     });
 
+  fxPool.build(scene);
   kit.build(scene);
   scene.traverse((o) => o.isMesh && dais.includes(o.material) && (o.receiveShadow = !low));
   const ready = Promise.all([mansion.ready, crowdOf.ready]).catch(() => {});
@@ -597,7 +600,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       fu.u.value = beat.u;
       rave.update(dt, t, beat, calm);
     }
-    for (const f of fx) f.uniforms.time.value = t;
+    fxPool.update(t);
     // the hero: in from the gate in slow motion, the hand under the chin, then up onto his dais
     if (cue && cue.phase !== 'party') {
       const u = cue.phase === 'slowmo' ? cue.u : cue.phase === 'reveal' ? 1 : 0;
@@ -739,7 +742,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
     // (what's strung near the eye, rounder: herokit's near())
     near: (eye) => kit.near(eye),
     setView(px) {
-      for (const f of fx) f.uniforms.px.value = px;
+      fxPool.setView(px);
       lights.setView(px);
     },
     dispose() {
@@ -755,7 +758,7 @@ export async function buildVenue({ detail = 'high', reduced = false } = {}) {
       lights.dispose();
       tiffin.dispose();
       for (const s of search) s.dispose();
-      for (const f of fx) f.dispose();
+      fxPool.dispose();
       rave.dispose();
       elephants.dispose();
       desi.dispose();
