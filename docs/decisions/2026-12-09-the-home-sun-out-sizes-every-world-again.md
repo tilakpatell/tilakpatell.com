@@ -23,6 +23,7 @@ Every rule the sun was held by is a ratio to something else in the home system: 
 - Super speed still kicks in by eight seconds weaving out to Invincible, as before.
 - The arrival park is about 1,350 off on a desktop and 2,230 on a phone held upright (920 and 1,520 before).
 - The four home beacons sit past the wider edge, 727 out (572 before), and the express ramps that face them (the gate’s, the Curve’s portal’s, the Maw’s) turned a little with them (`__fixtures__/nodes.json`, ids kept). The generated core sector’s four beacons are those same four, so its fingerprint was taken again (`expanse/gen/fixtures/fingerprint.json`); every generated system and its id is as it was. The lanes laid about the stations and the three level ships parked inside the home system were taken again (`fixtures/lanes-level.json`), and so was the home traffic’s recording (`fixtures/traffic-core.json`): the same ships drawn in the same order, flying further out.
+- What the growth keeps is proved in Lean (`proofs/Proofs/Home.lean`: every share and past-so-many rule, the ceiling’s room, the crossing’s way off the ship, the belt’s thickness, and the slower year by the same law), and the debris ring’s frame round-trips exactly (`proofs/Proofs/Rocks.lean`), by `docs/health/RULES.md`’s “Maths is proved in Lean”.
 - Nothing past the home system moved: the worlds stand round their own stars in deep space, 238,000 or more away, and every deep-space rule held without a change.
 
 ## Revisit when
