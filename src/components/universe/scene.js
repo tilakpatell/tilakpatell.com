@@ -4658,7 +4658,7 @@ export async function create(canvas, ctx) {
     camQOn = false;
     crashFx.arrive({ point: new THREE.Vector3(out.ship.x, out.ship.y, out.ship.z), kind: 'cruiser', heading: out.ship.heading }); // (a portal, whatever the ship)
     state.note = { text: `Through the portal: ${SECTORS[out.sector].name}`, until: wall() + 3.5 };
-    emit({ type: 'sector', id: out.sector, through: id });
+    emit({ type: 'sector', id: out.sector, through: id, ...(then ? { then: then.id } : {}) }); // (`then`: where a trip through it goes on to, for the Curve's way in, curve/wayIn.js)
     // (on to where the trip was going: the jump's charging now, so at super speed)
     if (then && !travel(then.id, then.drive === 'hyper' ? 'super' : then.drive) && pilotId(then.id)) pilotGone(then.id, then.name); // (a pilot gone while it went through)
   };

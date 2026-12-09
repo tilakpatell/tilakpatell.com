@@ -16,11 +16,13 @@ import { useAchievements } from '../components/Achievements';
 import { VIEW_EVENT, saveStart } from '../lib/view';
 import { useView } from '../components/ViewSwitch';
 import { portalSound } from '../components/universe/sounds';
-import { JOIN, holdFor, holdJump } from '../components/hyperspace3d/timeline';
+import { JOIN, handJumpTill, holdFor, holdJump } from '../components/hyperspace3d/timeline';
 import { canRide } from '../components/hyperspace3d/load';
 import { jumpEvent, warmCrewJump } from '../components/jumps/styles';
 import { jumpOut } from '../components/jumps/jumpOut';
 import { coverWay } from '../components/jumps/wayCover';
+import { intoCurve, wayIn } from '../components/curve/wayIn';
+import { onCurveReady } from '../components/curve/ready';
 import UniverseMap from '../components/universe/UniverseMap';
 import UniversePanel from '../components/universe/UniversePanel';
 import Comms from '../components/universe/Comms';
@@ -74,6 +76,9 @@ const FROM_MAP = { state: { from: 'universe' } };
 // draw, the tunnel held (past 4 s with the galaxy's loading line in it,
 // hyperspace3d/timeline.js): the crawl that used to cover a slow load is gone
 const GATE_HOLD = 20000;
+// and the Curve's portal ride, held in its vortex for the Curve to draw
+// (curve/ready.js): the ride is its loading
+const CURVE_HOLD = 20000;
 
 // The galaxy's page and its scene, fetched once its gate is picked or
 // flown into, so the jump into it isn't waiting on them (App.jsx loads the
@@ -81,6 +86,9 @@ const GATE_HOLD = 20000;
 // world's surface on the way down to it.
 let galaxyFetched = null;
 const prefetchGalaxy = () => (galaxyFetched ??= Promise.all([import('./Galaxy'), import('../components/galaxy/scene')]).catch(() => (galaxyFetched = null)));
+// and the Curve's, as a crossing into it begins
+let curveFetched = null;
+const prefetchCurve = () => (curveFetched ??= Promise.all([import('./Curve'), import('../components/curve/scene')]).catch(() => (curveFetched = null)));
 
 // The universe map: every fandom on the site is a planet, and you travel
 // between them, flying a ship of your choice (remembered between visits,
@@ -407,6 +415,24 @@ export default function Universe({ ask = false }) {
     }, plan.delay);
   };
   const enter = () => go(universe);
+  // Into the Curve, its own universe now (pages/Curve.jsx): a Rick portal
+  // whose ship would come out in the map's old pocket (the Curve Rift, or
+  // the gun fired at home) takes the page to /curve instead, at the
+  // crossing's peak, where the scene says so ('sector'). The crossing's
+  // portal ride holds in its vortex till the Curve has drawn (curve/ready.js),
+  // CURVE_HOLD at most, so the ride is the Curve's loading. It opens where a
+  // trip through it was going, the gun's world, or the Citadel (curve/wayIn.js)
+  const curveBound = useRef(false);
+  const toCurve = (e) => {
+    if (curveBound.current || leaving || trip.current) return;
+    curveBound.current = true;
+    onward.current = null;
+    stopTour();
+    setCharting(false);
+    prefetchCurve();
+    handJumpTill(onCurveReady, CURVE_HOLD);
+    navigate(wayIn({ ship: map.current.where?.()?.ship, then: e.then }), FROM_MAP);
+  };
   // the phone unlocked: the Dickansh and Deekbeggers Universe (its page keeps
   // the password the lock screen kept for it)
   const unlockPhone = () => {
@@ -529,8 +555,9 @@ export default function Universe({ ask = false }) {
     if (e.type === 'launch' && !tucked && window.matchMedia?.(PANEL_COVERS_CONTROLS).matches) tuck(true);
     // (the hello says what you are to the others: useOnline.js reads it again)
     if (e.type === 'event' && e.id === 'standing') window.dispatchEvent(new Event('tp:standing'));
-    // (a portal open ahead: its jump's code fetched now, so flying in doesn't wait on it)
+    // (a portal open ahead: its jump's code fetched now, so flying in doesn't wait on it; and, at home, the Curve it goes into)
     if (e.type === 'event' && e.id === 'portalgun') warmCrewJump('portal');
+    if (e.type === 'event' && e.id === 'portalgun' && e.sub === 'out') prefetchCurve();
     if (e.type === 'event' && e.id === 'standing' && goodStanding(e.sub) && stood.once(`${e.side}:${e.sub}`)) pay('standingUp', 1, e.side);
     // a trip to a pilot over (with them, gone, or the stick taken back): the follow's done
     if ((e.type === 'arrived' || e.type === 'jumped' || e.type === 'lost') && followRef.current && e.id === `pilot:${followRef.current}`) follow(null);
@@ -579,6 +606,7 @@ export default function Universe({ ask = false }) {
       // riding it, joined at its flash as the ship goes into the goo (where it
       // can't play, no 3D or less motion, its 2D portal as before)
       const ride = e.ride && canRide() ? { look: e.ride } : null;
+      prefetchCurve(); // (a Rick portal goes into the Curve, its own page now: below, on 'sector')
       window.dispatchEvent(ride ? jumpEvent('hyper', { from: JOIN, ride, quiet: true, onPeak: () => map.current.crossNow?.() }) : jumpEvent('portal', { from: e.from, quiet: true, onPeak: () => map.current.crossNow?.() }));
     } else if (e.type === 'jumpShot') {
       warmCrewJump(crewById(e.kind)?.jump);
@@ -611,6 +639,7 @@ export default function Universe({ ask = false }) {
       unlock('citadelfall'); // (you helped bring it down)
       comms.current?.handle(e);
     } else if (e.type === 'rifted') unlock('rifted'); // (the crew's line comes as an event of its own)
+    else if (e.type === 'sector' && intoCurve(e.id)) toCurve(e);
     else if (e.type === 'sector') {
       // through a portal into the other sector of the map: a place picked on
       // this side is let go (a trip on through it picked where it's going)
