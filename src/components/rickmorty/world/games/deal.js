@@ -15,8 +15,12 @@
 //   dealNews(game, { done, fading }) → 'done' | 'caught' | null   what the place says
 //   dealReadout(snapshot, words) → { on, vitals, line }   for the HUD's meter
 //
-// `perks` (the shop's, P13) are taken and, until the shop decides what they
-// do here, none is read.
+// `perks` (../../adventure/perks.js's perksOf): a spare heart a tier
+// (withHits), each forgiving a cursed take (it's put back, seen cursed, and
+// the deal goes on: a `spared` event); none, or none owned, and it's as it
+// always was.
+
+import { withHits } from '../../adventure/perks';
 
 export const TUNING = Object.freeze({
   need: 1, // clean things to take
@@ -31,9 +35,9 @@ export const WORDS = Object.freeze({
   taken: (n, need) => `Taken ${n} of ${need}`,
 });
 
-// (the options may carry `perks`; none is read yet)
-export function newDeal({ items, bad = [], need = TUNING.need, looks = TUNING.looks } = {}) {
-  return { phase: 'idle', items, bad, need, looks, left: looks, seen: {}, taken: [], last: null, told: false, events: [] };
+export function newDeal({ items, bad = [], need = TUNING.need, looks = TUNING.looks, perks = null } = {}) {
+  const spare = withHits(0, perks);
+  return { phase: 'idle', items, bad, need, looks, left: looks, seen: {}, taken: [], last: null, told: false, events: [], ...(spare && { spare }) };
 }
 
 export function stepDeal(prev, { use = null } = {}) {
@@ -54,6 +58,12 @@ export function stepDeal(prev, { use = null } = {}) {
   }
   // taken: a curse unseen is the end of it
   if (g.bad.includes(use)) {
+    // (a spare heart: put back, known cursed now, and on with the deal)
+    if (g.spare > 0) {
+      Object.assign(g, { spare: g.spare - 1, seen: { ...g.seen, [use]: 'bad' }, last: 'bad' });
+      g.events.push({ type: 'spared', id: use });
+      return g;
+    }
     g.phase = 'lost';
     g.events.push({ type: 'lost', id: use });
     return g;
