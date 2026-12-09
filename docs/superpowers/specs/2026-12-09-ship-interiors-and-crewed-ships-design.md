@@ -111,7 +111,7 @@ The gunner’s client sends its pose as the ridden pose with the hidden flag set
 
 `src/lib/flight/turret.js` (pure, tested, proved) is a turret’s whole law:
 
-- **Its arc.** Each station has a mount (`MOUNTS`): where it sits on the ship, the yaw it turns through (the Falcon’s well and the cruiser’s belly turret all the way round; the RV’s ring 300°, not through the cab; Artoo’s dome all round), and the pitch it reaches. The aim wanted is clamped into the arc (`clampAim`); a wanted aim outside it holds at the edge, and the sight says “Blocked” (the ship’s own hull is there).
+- **Its arc.** Each station has a mount (`MOUNTS`): where it sits on the ship, the yaw it turns through (the Falcon’s well and the cruiser’s belly turret all the way round; the RV’s ring 300°, not back through its exhaust stacks; Artoo’s dome all round), and the pitch it reaches. The aim wanted is clamped into the arc (`clampAim`); a wanted aim outside it holds at the edge, and the sight says “Blocked” (the ship’s own hull is there).
 - **Its slew.** It turns toward the aim wanted at no more than its slew (`stepAim`: at most `slew × dt` radians a frame, shortest way round where it turns all the way), so a flick of the mouse swings the guns as heavy guns swing.
 - **Its heat.** Each shot adds heat, it cools at a rate, and at the top it locks until it falls under the vent mark (`stepHeat`: a latch, so it can’t chatter at the line).
 - **Its lead.** The lead pip is `targeting.js`’s `intercept`, from the muzzle, with the bolt’s speed and the ship’s velocity added; a shot within the assist cone bends onto it as the pilot’s guns do (`assist`).
