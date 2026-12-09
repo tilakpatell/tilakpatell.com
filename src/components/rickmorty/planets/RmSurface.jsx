@@ -40,6 +40,10 @@ const KIT = {
   figures: (cast) => createRmFigures(cast).figure,
 };
 
+// a tablet's right thumb on the planets: the jump alone (none of the galaxy's
+// fight: nothing here is fought on foot), and what E does as its own button
+const BUTTONS = { core: ['jump'], fight: [] };
+
 const CLIMB = 700; // ms after the cruiser's away before the page goes back to space (the end of the climb, as the galaxy's)
 
 // A big planet of the Rick and Morty sector, landed on (#/c-137/<id>,
@@ -98,6 +102,10 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
   const [best, setBest] = useState(() => readBests()[id] ?? null);
   const [fresh, setFresh] = useState(false);
   const view = useRef({ live: false });
+  // where who's talking stands on the screen (the scene writes it: SurfaceView's
+  // talkAt), and the bubble hung over them there while their line is up
+  const talkAt = useRef(null);
+  const bubble = useRef(null);
   const compass = useRef(null);
   const left = useRef(false);
   const lines = useRef([]);
@@ -145,7 +153,7 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
       else if (e.type === 'here') setHere(e.id);
       else if (e.type === 'zone') setZone(e.id ? { id: e.id, name: e.name } : null);
       else if (e.type === 'talk') {
-        setTalk((t) => ({ who: e.who, text: e.text, voice: e.voice ?? null, n: (t?.n ?? 0) + 1 }));
+        setTalk((t) => ({ who: e.who, text: e.text, voice: e.voice ?? null, n: (t?.n ?? 0) + 1, near: true }));
         later('talk', 3500 + e.text.length * 45, () => setTalk(null));
       } else if (e.type === 'say') {
         // lines in turn, each up long enough to read
@@ -200,6 +208,34 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
     [site, id, mission, leave, later, say, earn, feed],
   );
 
+  // (a line said to you by someone stood there: its bubble over their head,
+  // each frame, while it's up and they're in view; a crew's or a quest's line
+  // stays over the foot, the middle)
+  const near = Boolean(talk?.near);
+  useEffect(() => {
+    if (!near) return undefined;
+    let raf = 0;
+    const place = () => {
+      const el = bubble.current;
+      const spot = talkAt.current;
+      const host = view.current?.host?.();
+      if (el) {
+        const box = spot && host && el.offsetParent ? [host.getBoundingClientRect(), el.offsetParent.getBoundingClientRect()] : null;
+        if (box) {
+          el.style.left = `${Math.round(spot.x + box[0].left - box[1].left)}px`;
+          el.style.top = `${Math.round(spot.y + box[0].top - box[1].top)}px`;
+          el.dataset.at = '';
+        } else {
+          el.style.left = el.style.top = '';
+          delete el.dataset.at;
+        }
+      }
+      raf = requestAnimationFrame(place);
+    };
+    place();
+    return () => cancelAnimationFrame(raf);
+  }, [near, talk?.n]);
+
   // M for the things to do, Esc to shut the list, or else the menu (quiet;
   // with no 3D, and so no menu, back to the cruiser and up as it was). H is
   // the Hangar's, and the controls are the site's guide, on ?
@@ -238,7 +274,7 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
       <h1 className="sr-only">
         {site.name}: {site.place}
       </h1>
-      <SurfaceView site={site} missionSpec={mission} {...KIT} ship="cruiser" loadout={null} found={found} done={done} compass={compass} net={online?.client ?? null} handle={view} onEvent={onEvent} onLive={setDrawn} frozen={frozen || (menu.open && !online?.on)} skillFx={mission?.kind === 'assault' ? null : skillFx} />
+      <SurfaceView site={site} missionSpec={mission} {...KIT} ship="cruiser" loadout={null} found={found} done={done} compass={compass} talkAt={talkAt} buttons={BUTTONS} net={online?.client ?? null} handle={view} onEvent={onEvent} onLive={setDrawn} frozen={frozen || (menu.open && !online?.on)} skillFx={mission?.kind === 'assault' ? null : skillFx} />
 
       {/* the compass: the way to each place, the quest and the cruiser (the scene slides each mark by its data-id) */}
       <div className="surface-compass" ref={compass} aria-hidden="true">
@@ -291,7 +327,7 @@ export default function RmSurface({ id, onLeave, frozen = false, onHangar = null
         foot={prompt && !coarse && phase !== 'landing' && phase !== 'leaving' ? <Prompt verb={prompt} className="rm-prompt" /> : null}
       >
         <Toast toast={toast} className="rm-toast" />
-        {talk && <Bubble key={talk.n} className="rm-talk" name={talk.who} line={talk.text} voice={talk.voice ?? voiceFor(talk.who)} />}
+        {talk && <Bubble key={talk.n} ref={bubble} className="rm-talk" name={talk.who} line={talk.text} voice={talk.voice ?? voiceFor(talk.who)} />}
         {list && (
           <QuestList className="rm-planet-list" title={`Things to do on ${site.name}`} quests={site.quests.map((q) => ({ id: q.id, name: q.name, done: done.includes(q.id), open: true, blurb: q.about }))} next={quest?.id} onClose={() => setList(false)} onGo={(q) => (view.current?.input?.('track', q.id), setList(false))} canGo={(q) => !q.done}>
             <JobRows jobs={jobs} busy={quest?.name ?? null} onTake={(jid) => (view.current?.input?.('track', jid), setList(false))} />
