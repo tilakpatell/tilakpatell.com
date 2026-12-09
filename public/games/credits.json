@@ -5776,5 +5776,53 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner",
     "size": "1K, and 512 (-sm)"
+  },
+  "meshy/dickansh/gate/cart": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b57-ff49-7301-953f-8c0df2f20b01",
+    "file": "public/models/dickansh/gate/cart.glb",
+    "name": "A South Indian street-food pushcart with a striped awning, its tawa and steel tins, in the temple gate's courtyard, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-gate.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "where": "dickansh",
+    "use": "the tiffin cart in the courtyard (src/components/dickansh/festival.js)"
+  },
+  "meshy/dickansh/gate/banana": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b58-05c3-721a-92a9-ee8d6196ad04",
+    "file": "public/models/dickansh/gate/banana.glb",
+    "name": "A young banana plant with its bunch and flower, either side of the temple gate's door, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-gate.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "where": "dickansh",
+    "use": "the banana plants at the gate's door (src/components/dickansh/festival.js)"
+  },
+  "meshy/dickansh/gate/mast": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b58-0da9-72a3-992e-ce8774d31c32",
+    "file": "public/models/dickansh/gate/mast.glb",
+    "name": "A brass temple flag mast (dhwajastambham) on a carved granite base, by the temple gate's path, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-gate.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "where": "dickansh",
+    "use": "the flag mast by the gate's path (src/components/dickansh/festival.js)"
+  },
+  "meshy/dickansh/gate/bell": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b58-14a1-75e7-9664-7b03769f8ab9",
+    "file": "public/models/dickansh/gate/bell.glb",
+    "name": "A cast-brass temple bell on its chain, hung in the temple gate's porch, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-gate.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner",
+    "where": "dickansh",
+    "use": "the bell in the porch (src/components/dickansh/mandapam.js)"
   }
 }
