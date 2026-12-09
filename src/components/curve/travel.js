@@ -6,25 +6,29 @@
 // a world on the map). Pure; the opening's curve is proved never to jump in
 // proofs/Proofs/Curve.lean.
 //
-// PORTAL: its timings (seconds), how far ahead it opens, its radius, and
-//   how far off a place it lets you out (in the place's radii)
-// openPortal(ship, to, now) → { to, at: [x, y, z], heading, born }
+// PORTAL: its timings (seconds), how far ahead it opens (at least `near`, a
+//   lead of `lead` seconds at the ship's speed, at most `far`), its radius
+//   and how far out of its rim it still takes a ship (`catch`, in radii), as
+//   universe/gunPortal.js's GUN has them for the same ship; and how far off
+//   a place it lets you out (`shown`, in the place's radii)
+// openPortal(ship, to, now) → { to, at: [x, y, z], normal: [x, y, z], heading, born }
 // portalOpen(portal, now) → 0 … 1; portalGone(portal, now) → bool
 // throughPortal(a, b, portal, now) → bool (the step a → b went through it)
 // arrival(place, sun) → { x, y, z, heading }
 
-import { forward, headingTo } from '../universe/ship';
+import { headingTo, noseOf } from '../universe/ship';
 import { smooth } from './rules';
 import { SUN } from './places';
 
-export const PORTAL = Object.freeze({ open: 0.6, held: 8, shut: 0.5, ahead: 160, r: 24, shown: 5 });
+export const PORTAL = Object.freeze({ open: 0.45, held: 8.6, shut: 0.35, near: 6, lead: 1.6, far: 420, r: 1.1, catch: 1.3, shown: 5 });
 const HALF = 0.5; // how open a portal has to be to take a ship
 const SIDE = 0.6; // how far round from the sun's side it lets you out (radians)
 const LEVEL = 0.35; // and how much of its height that keeps: nearer level with the place
 
 export function openPortal(ship, to, now) {
-  const [fx, fz] = forward(ship.heading);
-  return { to, at: [ship.x + fx * PORTAL.ahead, ship.y, ship.z + fz * PORTAL.ahead], heading: ship.heading, born: now };
+  const n = noseOf(ship);
+  const d = Math.min(PORTAL.far, Math.max(PORTAL.near, Math.abs(ship.speed || 0) * PORTAL.lead));
+  return { to, at: [ship.x + n[0] * d, ship.y + n[1] * d, ship.z + n[2] * d], normal: n, heading: ship.heading, born: now };
 }
 
 export function portalOpen(portal, now) {
@@ -42,7 +46,7 @@ export function throughPortal(a, b, portal, now) {
   const dz = b.z - a.z;
   const l2 = dx * dx + dy * dy + dz * dz;
   const k = l2 > 1e-12 ? Math.max(0, Math.min(1, ((cx - a.x) * dx + (cy - a.y) * dy + (cz - a.z) * dz) / l2)) : 1;
-  return Math.hypot(a.x + dx * k - cx, a.y + dy * k - cy, a.z + dz * k - cz) < PORTAL.r;
+  return Math.hypot(a.x + dx * k - cx, a.y + dy * k - cy, a.z + dz * k - cz) < PORTAL.r * PORTAL.catch;
 }
 
 const unit = (v) => {

@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { PORTAL, arrival, openPortal, portalGone, portalOpen, throughPortal } from './travel';
 import { SUN, placeById } from './places';
-import { forward } from '../universe/ship';
+import { forward, noseOf } from '../universe/ship';
 
 const ship = { x: 0, y: 0, z: 0, heading: 0, pitch: 0, bank: 0, speed: 30 };
 
 describe('a portal from the gun', () => {
   const p = openPortal(ship, 'birdworld', 10);
-  it('opens ahead of the nose, level', () => {
-    const [fx, fz] = forward(0);
-    expect(p.at[0]).toBeCloseTo(fx * PORTAL.ahead, 6);
-    expect(p.at[2]).toBeCloseTo(fz * PORTAL.ahead, 6);
-    expect(p.at[1]).toBe(0);
+  it('opens ahead of the nose, as far as a little more than a second and a half of flying', () => {
+    const n = noseOf(ship);
+    const d = Math.max(PORTAL.near, ship.speed * PORTAL.lead);
+    p.at.forEach((v, i) => expect(v).toBeCloseTo(n[i] * d, 6));
     expect(p.to).toBe('birdworld');
+  });
+  it('opens near a ship standing still and no further than far off a fast one', () => {
+    expect(Math.hypot(...openPortal({ ...ship, speed: 0 }, 'x', 0).at)).toBeCloseTo(PORTAL.near, 6);
+    expect(Math.hypot(...openPortal({ ...ship, speed: 900 }, 'x', 0).at)).toBeCloseTo(PORTAL.far, 6);
   });
   it('opens, holds, then shuts', () => {
     expect(portalOpen(p, 10)).toBe(0);
@@ -36,7 +39,7 @@ describe('a portal from the gun', () => {
     const a = { x: p.at[0], y: 0, z: p.at[2] + 20 };
     const b = { x: p.at[0], y: 0, z: p.at[2] - 20 };
     expect(throughPortal(a, b, p, now)).toBe(true);
-    expect(throughPortal({ ...a, x: a.x + PORTAL.r * 2 }, { ...b, x: b.x + PORTAL.r * 2 }, p, now)).toBe(false);
+    expect(throughPortal({ ...a, x: a.x + PORTAL.r * PORTAL.catch * 1.1 }, { ...b, x: b.x + PORTAL.r * PORTAL.catch * 1.1 }, p, now)).toBe(false);
     expect(throughPortal(a, b, p, 10.05)).toBe(false);
   });
 });

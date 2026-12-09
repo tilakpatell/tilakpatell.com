@@ -31,7 +31,7 @@ describe('the Curve’s look', () => {
     ['sky', (g) => createSky(g), (d) => d.update(camera, 1)],
     ['wall', (g) => createWall(g, bubbles()), (d) => d.update(1, ship, 0.8, [0, 0, -6000], 0.5)],
     ['sun', (g) => createSun(g), (d) => d.update(1, camera)],
-    ['portal', (g) => createPortalDraw(g), (d) => (d.show({ at: [0, 0, -160], heading: 0 }, 0.7, 1), d.hide())],
+    ['portal', (g) => createPortalDraw(g), (d) => (d.show({ at: [0, 0, -10], normal: [0, 0, -1], heading: 0 }, 0.7, 1), d.hide())],
   ])
     it(`builds the ${name}, draws a frame, and lets everything go`, () => {
       const g = new THREE.Group();

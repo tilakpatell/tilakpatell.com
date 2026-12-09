@@ -1,11 +1,14 @@
 // Rick's portal, drawn: the show's green goo, a disc swirling in two flat
 // greens with a bright lip, its edge wobbling, grown from nothing as it
-// opens (travel.js's portalOpen) and turned to face the way it was shot.
+// opens (travel.js's portalOpen) and turned to face the way it was shot (its normal, the ship's nose).
 //
 // createPortalDraw(parent) → { show(portal, k, t), hide(), dispose() }
 
 import * as THREE from 'three';
 import { PORTAL } from './travel';
+
+const FACE = new THREE.Vector3(0, 0, 1);
+const AXIS = new THREE.Vector3();
 
 const VERT = 'varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 const FRAG = `
@@ -49,7 +52,7 @@ export function createPortalDraw(parent) {
     show(portal, k, t) {
       disc.visible = k > 0.001;
       disc.position.set(...portal.at);
-      disc.rotation.set(0, portal.heading, 0);
+      disc.quaternion.setFromUnitVectors(FACE, AXIS.set(...portal.normal));
       disc.scale.setScalar(Math.max(k, 0.001));
       mat.uniforms.uTime.value = t;
     },
