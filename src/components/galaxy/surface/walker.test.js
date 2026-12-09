@@ -285,6 +285,18 @@ describe('riding', () => {
     expect(v.y).toBeGreaterThanOrEqual(0);
   });
 
+  it('flies over deep water, never down to the bed under it (a flyer with no floor of its own)', () => {
+    const GLIDER = { ...BIKE, hover: 0, fly: { alt: 14, climb: 7, floor: 0 } };
+    const lake = flat(-30, { water: -2 });
+    const s = rider(0, 0, 10);
+    run(s, { x: 0, y: 1 }, 20, lake, (st, i, dt, w) => ride(st, i, dt, w, { ...GLIDER, fly: { alt: 14, climb: 7 } }));
+    expect(s.y).toBeGreaterThanOrEqual(-2 - 1e-6);
+    // (and over dry ground, its height and its sink as they were)
+    const d = rider(0, 0, 10);
+    run(d, { x: 0, y: 1 }, 20, flat(-30), (st, i, dt, w) => ride(st, i, dt, w, { ...GLIDER, fly: { alt: 14, climb: 7 } }));
+    expect(d.y).toBeCloseTo(-30, 1);
+  });
+
   it('hits a tree: stopped short, slowed, thrown back', () => {
     const solids = createSolids();
     solids.circle(0, 30, 1.5);
