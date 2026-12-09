@@ -6,13 +6,21 @@
 // catches the ship (an alarm, a blue cone from the gate) and hauls it in,
 // harder the nearer. Holding the boost for BEAM.breakFree seconds while it
 // only has you breaks free (the beam rests BEAM.rest seconds before it will
-// catch again); inside BEAM.lock it's locked: no breaking free, dragged in
-// faster and faster, the nose turned onto the gate, and into it (the gate's
-// own way through to /galaxy: the scene's 'portal').
+// catch again); inside BEAM.lock it's locked: no breaking free, the nose
+// turned onto the gate, the haul slowed to a glide while the camera stands
+// back to take in the whole gate (portalShot.js), then quicker and quicker
+// into the eye, and through at its middle (the gate's own way through to
+// /galaxy: the scene's 'portal').
 //
 // The Rift's grab: closing in on the portal within RIFT.reach, it takes the
-// ship: carried round it on a tightening spiral, faster and faster, squashed
-// and stretched as it goes, and through (the scene's portalThrough).
+// ship: carried round it on a tightening spiral, round faster the nearer (goo
+// down a plughole), squashed and stretched as it goes, and through at its
+// middle (the scene's portalThrough).
+//
+// Both hauls keep a speed, `st.v`, come round toward the one they want
+// (portalShot.js's haulTarget and toward), so the ship never lurches: a
+// glide out past the pull's `park` (about where the shot's camera stops),
+// then a dip and a dive into the middle.
 //
 // Neither catches a ship that isn't closing in (one parked beside, or come
 // out of the far end and going on away): only one whose way is on toward it.
@@ -24,22 +32,29 @@
 // somewhere else (`trip`: the autopilot's), going past it.
 //
 // SPIRALS: [{ id, at, r, colors, seed, form }]: the nebula renderer's own (nebula/); `at` is its portal's place, live
-// PULLS: [{ id, kind: 'beam' | 'rift', at, reach, ... }]
-// freshPull() → the state: { phase: 'free', id: null, held: 0, restUntil: 0, k: 0, t: 0, spared: [], seen: null }
+// PULLS: [{ id, kind: 'beam' | 'rift', at, reach, gate, lane, frame, park }]
+//   frame: the radius the shot keeps in view; park: where the haul's dive begins
+// freshPull() → the state: { phase: 'free', id: null, held: 0, restUntil: 0, k: 0, t: 0, v: 0, spared: [], seen: null }
 //   (spared: the pulls the ship came to be inside without flying in; seen: where and when it was last stepped)
 // pullStep(st, ship, { boost, dt, now, trip }) → { st, ship, events: [{ type: 'caught' | 'locked' | 'broke' | 'through', id }] }
 //   trip: where the autopilot's taking it (a place id), or null: a pull catches it only on a trip to that pull
 //   st.k, 0 … 1: how hard it has you (the beam's cone, the alarm, the squash)
 // squashOf(st) → [across, along]: the ship's scale in the Rift's grab (1, 1 outside it)
 
+import { FOV } from './flight';
 import { POSITIONS, REACH } from './layout';
+import { SHOT, fitDistance, haulTarget, toward } from './portalShot';
 import { portalById } from './portals';
 
 export const BEAM = Object.freeze({
   reach: 4500, // where it catches you
   lock: 1400, // and where there's no getting away
   least: 150, // how fast it hauls at its reach (a second)
-  most: 1400, // and at the gate
+  most: 900, // and at the lock
+  glide: 220, // locked, how fast it hauls you while the whole gate's in view
+  dip: 220, // where the dive begins (its park)
+  dive: 1400, // and at the gate's middle
+  settle: 0.4, // seconds the haul's speed takes to come most of the way round to the one it wants
   breakFree: 1.6, // seconds of boost to break free
   rest: 20, // seconds after that before it'll catch again
   closing: 0.5, // the least the ship's way must be onto it (a cosine), moving, to be caught
@@ -47,11 +62,14 @@ export const BEAM = Object.freeze({
 
 export const RIFT = Object.freeze({
   reach: 1600,
-  through: 1.4, // the portal's radii from its middle where you're through
-  turn: 1.2, // radians a second round it at its reach
-  turnIn: 7, // and at its middle
-  least: 60, // units a second in, at its reach
-  most: 700, // and at the middle
+  through: 0.3, // the portal's radii from its middle where you're through
+  swirl: 260, // how fast it carries you round it (units a second, across): round faster the nearer
+  turnIn: 6, // and at most, radians a second
+  level: 2.5, // how quickly it brings you level with it (a second)
+  glide: 420, // how fast it draws you in (units a second), the camera riding along
+  dip: 80, // where the dive begins (its park): slow, round the portal's face
+  dive: 460, // and at its middle
+  settle: 0.4,
   closing: 0.5,
 });
 
@@ -69,12 +87,14 @@ export const SPIRALS = Object.freeze([
 ]);
 
 const rift = portalById('rmportal');
+// (the Rift's goo is drawn past its lip, sectorPortals.js: its splashes reach about 1.3 of its drawn radius)
+const pull = (o) => Object.freeze({ ...o, park: fitDistance(o.frame, FOV, 1) - SHOT.back }); // (a landscape view's)
 export const PULLS = Object.freeze([
-  Object.freeze({ id: 'starwars', kind: 'beam', at: POSITIONS.starwars, gate: REACH.starwars, reach: BEAM.reach, lane: REACH.starwars * 2 }),
-  Object.freeze({ id: 'rmportal', kind: 'rift', at: rift.at, gate: rift.r, reach: RIFT.reach, lane: (rift.show ?? rift.r) * 2 }),
+  pull({ id: 'starwars', kind: 'beam', at: POSITIONS.starwars, gate: REACH.starwars, reach: BEAM.reach, lane: REACH.starwars * 2, frame: REACH.starwars }),
+  pull({ id: 'rmportal', kind: 'rift', at: rift.at, gate: rift.r, reach: RIFT.reach, lane: (rift.show ?? rift.r) * 2, frame: (rift.show ?? rift.r) * 1.3 }),
 ]);
 
-export const freshPull = () => ({ phase: 'free', id: null, held: 0, restUntil: 0, k: 0, t: 0, spared: [], seen: null });
+export const freshPull = () => ({ phase: 'free', id: null, held: 0, restUntil: 0, k: 0, t: 0, v: 0, spared: [], seen: null });
 
 // How a ship that didn't fly where it is is told: a step longer than its
 // speed could take it (out of a portal, a jump, a respawn), or the first in
@@ -137,7 +157,7 @@ export function pullStep(st, ship, { boost = false, dt = 1 / 60, now = 0, trip =
   if (st.phase === 'free' || st.phase === 'through') {
     const p = st.phase === 'free' ? catchable(st, ship, now, trip) : null;
     if (!p) return { st: st.phase === 'through' ? st : { ...st, k: 0 }, ship, events };
-    st = { ...st, phase: p.kind === 'beam' ? 'caught' : 'grabbed', id: p.id, held: 0, t: 0 };
+    st = { ...st, phase: p.kind === 'beam' ? 'caught' : 'grabbed', id: p.id, held: 0, t: 0, v: p.kind === 'beam' ? 0 : Math.min(Math.abs(ship.speed ?? 0), RIFT.glide) };
     events.push({ type: 'caught', id: p.id });
   }
   const p = PULLS.find((q) => q.id === st.id);
@@ -164,41 +184,49 @@ export function pullStep(st, ship, { boost = false, dt = 1 / 60, now = 0, trip =
     // how hard: by how far in it's hauled you (and wound up over the first second, so it takes hold)
     const near = clamp01((BEAM.reach - d) / (BEAM.reach - p.gate));
     const k = phase === 'locked' ? 1 : Math.min(1, t) * (0.35 + 0.65 * ease(near));
-    const v = BEAM.least + (BEAM.most - BEAM.least) * ease(near);
-    const step = Math.min(v * dt, Math.max(0, d - p.gate * 0.5));
-    let moved = { ...ship, x: ship.x + u[0] * step, y: ship.y + u[1] * step, z: ship.z + u[2] * step };
+    // caught, harder the nearer the lock; locked, the glide and the dive, come round to from what it had
+    // (the step it locks, the caught haul's speed there)
+    const hauled = BEAM.least + (BEAM.most - BEAM.least) * ease(clamp01((BEAM.reach - d) / (BEAM.reach - BEAM.lock)));
+    const v = phase === 'locked' ? toward(st.phase === 'locked' ? st.v : hauled, haulTarget(d, { park: p.park, glide: BEAM.glide, dip: BEAM.dip, dive: BEAM.dive }), dt, BEAM.settle) : hauled;
+    const there = phase === 'locked' && v * dt >= d;
+    const step = there || phase === 'locked' ? Math.min(v * dt, d) : Math.min(v * dt, Math.max(0, d - p.gate * 0.5));
+    let moved = there ? { ...ship, x: p.at[0], y: p.at[1], z: p.at[2] } : { ...ship, x: ship.x + u[0] * step, y: ship.y + u[1] * step, z: ship.z + u[2] * step };
     if (phase === 'locked') {
       // the nose onto the gate, its own drive cut
       const n = aim(to);
       moved = { ...moved, heading: n.heading, pitch: n.pitch, speed: Math.min(Math.abs(moved.speed ?? 0), 5), bank: (moved.bank ?? 0) * 0.9 };
     }
-    if (len(sub(p.at, [moved.x, moved.y, moved.z])) <= p.gate * 1.05) {
+    if (there) {
       events.push({ type: 'through', id: p.id });
-      return { st: { ...st, phase: 'through', k: 1, t, held }, ship: moved, events };
+      return { st: { ...st, phase: 'through', k: 1, t, held, v }, ship: moved, events };
     }
-    return { st: { ...st, phase, held, k, t }, ship: moved, events };
+    return { st: { ...st, phase, held, k, t, v }, ship: moved, events };
   }
 
-  // the Rift: round and in on a tightening spiral, level with it, nose along the way
+  // the Rift: round and in on a tightening spiral, brought level with it,
+  // nose along the way. Where the ship is: `d` out from the middle, at a
+  // bearing round it and an angle above its level; each step the bearing
+  // turns, the angle above eases down and `d` closes at the haul's speed
   const near = clamp01((RIFT.reach - d) / (RIFT.reach - p.gate));
-  const w = RIFT.turn + (RIFT.turnIn - RIFT.turn) * near * near;
-  const inward = RIFT.least + (RIFT.most - RIFT.least) * ease(near);
-  const flat = [-to[0], 0, -to[2]];
-  const r = Math.hypot(flat[0], flat[2]) || 1e-6;
-  const a = Math.atan2(flat[2], flat[0]) + w * dt;
-  const r2 = Math.max(0, r - inward * dt);
-  const y = ship.y + (p.at[1] - ship.y) * Math.min(1, dt * 2.5);
+  const w = Math.min(RIFT.turnIn, RIFT.swirl / Math.max(d, 1));
+  const v = toward(st.v, haulTarget(d, { park: p.park, glide: RIFT.glide, dip: RIFT.dip, dive: RIFT.dive }), dt, RIFT.settle);
+  const d2 = Math.max(0, d - v * dt);
+  const r = Math.hypot(to[0], to[2]);
+  const a = Math.atan2(-to[2], -to[0]) + w * dt;
+  const above = Math.atan2(-to[1], r) * Math.exp(-RIFT.level * dt);
+  const r2 = d2 * Math.cos(above);
   const nx = p.at[0] + Math.cos(a) * r2;
+  const ny = p.at[1] + d2 * Math.sin(above);
   const nz = p.at[2] + Math.sin(a) * r2;
   // (the nose part along the way round, part onto the portal, so it's in view the whole way in)
   const n = aim([nx - ship.x + (p.at[0] - nx) * 0.04 * dt * 60, 0, nz - ship.z + (p.at[2] - nz) * 0.04 * dt * 60]);
-  const moved = { ...ship, x: nx, y, z: nz, heading: n.heading, pitch: 0, speed: Math.min(Math.abs(ship.speed ?? 0), 5), bank: -0.6 * near };
+  const moved = { ...ship, x: nx, y: ny, z: nz, heading: n.heading, pitch: 0, speed: Math.min(Math.abs(ship.speed ?? 0), 5), bank: -0.6 * near };
   const k = Math.min(1, t * 1.5) * (0.4 + 0.6 * near);
-  if (Math.hypot(r2, y - p.at[1]) <= p.gate * RIFT.through) {
+  if (d2 <= p.gate * RIFT.through) {
     events.push({ type: 'through', id: p.id });
-    return { st: { ...st, phase: 'through', k: 1, t }, ship: moved, events };
+    return { st: { ...st, phase: 'through', k: 1, t, v }, ship: moved, events };
   }
-  return { st: { ...st, k, t }, ship: moved, events };
+  return { st: { ...st, k, t, v }, ship: moved, events };
 }
 
 // the ship's scale in the Rift's grab: stretched along its way and thinned
