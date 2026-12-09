@@ -11,7 +11,7 @@
 // The patterns themselves are ./raveplan.js's (pure, tested).
 //
 // buildRave(kit, scene, { detail, fx, fire, light, time }) → { sign, update(dt, t, beat, calm), dispose }
-//   `fx(o)` adds a spark draw (heroset's), `fire(what)` sets off heroset's
+//   `fx(spec)` adds a spark system to heroset's pool, `fire(what)` sets off heroset's
 //   own (confetti, glitter, boom), `light(id, want)` asks for heroset's one
 //   light for the party's moments (./fxlight.js) for the flames and the
 //   strobe, which have no light of their own, `time` the beams' shared clock
@@ -19,7 +19,6 @@
 import * as THREE from 'three';
 import { neonSign } from './herokit';
 import { beamGeometry, beamMaterial, movingHeads } from './herobeams';
-import { makeFx } from './herofx';
 import { THRONE } from './partywalk';
 import { HEADS, LASERS, aimFor, colourFor, lasersFor, patternFor } from './raveplan';
 import { nameOf, upper } from './names';
@@ -94,7 +93,7 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, light = () =>
   ];
   const gulal = gulalAt.map(([x, y, z], k) => {
     kit.add('cyl', kit.mat('gulalCannon', { color: 0x2a2a30, metalness: 0.7, roughness: 0.3 }), { p: [x, 0.35, z], s: [0.5, 0.7, 0.5] });
-    return fx(makeFx({ count: n(260), kind: 'burst', shape: 'glow', size: 1.05, from: () => [x, y + 0.5, z], color: (i) => GULAL[k][i % 2], dir: [-x * 0.05, 1.2, (8 - z) * 0.05], additive: false, rate: 9, life: 4.5, glow: 0.7, seed: 60 + k }));
+    return fx({ count: n(260), kind: 'burst', shape: 'glow', size: 1.05, from: () => [x, y + 0.5, z], color: (i) => GULAL[k][i % 2], dir: [-x * 0.05, 1.2, (8 - z) * 0.05], additive: false, rate: 9, life: 4.5, glow: 0.7, seed: 60 + k });
   });
 
   // flame jets along the front of the floor and the stage's edge
@@ -109,7 +108,7 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, light = () =>
     [-17.6, 1.5, 16],
   ];
   for (const [x, , z] of flameAt) kit.add('cyl', kit.mat('flameJet', { color: 0x30302e, metalness: 0.8, roughness: 0.3 }), { p: [x, 0.25, z], s: [0.36, 0.5, 0.36] });
-  const flames = fx(makeFx({ count: n(flameAt.length * 70), kind: 'fountain', shape: 'glow', size: 1.1, from: (i) => flameAt[i % flameAt.length], color: (i) => (i % 3 ? 0xff5a12 : 0xffc23a), additive: true, life: 0.75, rate: 9, glow: 0, seed: 70 }));
+  const flames = fx({ count: n(flameAt.length * 70), kind: 'fountain', shape: 'glow', size: 1.1, from: (i) => flameAt[i % flameAt.length], color: (i) => (i % 3 ? 0xff5a12 : 0xffc23a), additive: true, life: 0.75, rate: 9, glow: 0, seed: 70 });
   const flameLight = { intensity: 0, hex: 0xff7a20, at: [0, 2.5, 17], distance: 30, decay: 1.5 };
 
   // chakri: spinning wheels of sparks at the floor's corners, through a drop
@@ -119,7 +118,7 @@ export function buildRave(kit, scene, { detail = 'high', fx, fire, light = () =>
     [-9, 0.15, 16],
     [9, 0.15, 16],
   ];
-  const chakri = fx(makeFx({ count: n(4 * 90), kind: 'fountain', shape: 'sparkle', size: 0.22, from: (i) => chakriAt[i % 4], color: (i) => (i % 2 ? 0xffe27a : 0xff9a2a), additive: true, life: 0.5, rate: 4, glow: 0, seed: 71 }));
+  const chakri = fx({ count: n(4 * 90), kind: 'fountain', shape: 'sparkle', size: 0.22, from: (i) => chakriAt[i % 4], color: (i) => (i % 2 ? 0xffe27a : 0xff9a2a), additive: true, life: 0.5, rate: 4, glow: 0, seed: 71 });
 
   // the strobe, and the light of the drop
   const strobe = { intensity: 0, hex: 0xffffff, at: [0, 9, 8], distance: 45, decay: 1.2 };
