@@ -40,7 +40,7 @@ export const color = (rgb, target = new THREE.Color()) => target.setRGB(rgb[0] /
 // { invalidate } to be asked for a frame when something held back is ready
 // (for a scene that stops drawing once it's still). Off by default: a page
 // scene that draws once and rests would never show what was held back.
-export function createRenderer(canvas, { alpha = true, antialias = true, ratio = 2, toneMapping = THREE.NoToneMapping, exposure = 1, onLost, onSlow, guard = false } = {}) {
+export function createRenderer(canvas, { alpha = true, antialias = true, ratio = 2, toneMapping = THREE.NoToneMapping, exposure = 1, onLost, onSlow, shed, guard = false } = {}) {
   // (in development, window.__tpKeepFrames keeps the last frame readable for
   // automated screenshots of scenes that have stopped drawing)
   const preserveDrawingBuffer = import.meta.env.DEV && typeof window !== 'undefined' && !!window.__tpKeepFrames;
@@ -88,6 +88,7 @@ export function createRenderer(canvas, { alpha = true, antialias = true, ratio =
       fit();
     },
     onSlow: () => onSlow?.(),
+    shed: shed ? () => shed() : undefined,
   });
 
   return {
@@ -134,8 +135,11 @@ export function createRenderer(canvas, { alpha = true, antialias = true, ratio =
 // doesn't reach). At the floor the scene is told once, so it can lower its own
 // effects.
 // `set(ratio)` applies a new sharpness; `watch(now)` is called once per
-// drawn frame.
-export function watchdog({ ratio, set, onSlow, floor = 0.75, slow = 22 }) {
+// drawn frame. `shed()`, where a scene gives one, is asked first each time
+// the frames are found slow: it gives back something dearer than sharpness
+// (a glow's size, a shadow) and says true, and the sharpness stays; once it
+// has nothing left to give (false), the steps go on as above.
+export function watchdog({ ratio, set, onSlow, shed, floor = 0.75, slow = 22 }) {
   const gaps = [];
   let window0 = 0;
   let lastAt = 0;
@@ -182,6 +186,7 @@ export function watchdog({ ratio, set, onSlow, floor = 0.75, slow = 22 }) {
     slowRuns = typical < slow ? 0 : slowRuns + 1;
     if (slowRuns < 2 || settled) return;
     slowRuns = 0;
+    if (shed?.() === true) return;
     if (pixelRatio > floor) {
       tried = { from: pixelRatio, before: typical, steps: 1 };
       down();

@@ -16,6 +16,7 @@
 // catenary(a, b, sag, n) → n + 1 points of a rope hung from a to b
 
 import * as THREE from 'three';
+import { anisoFor } from './filtering';
 
 const TELUGU = "'Noto Sans Telugu', 'Kohinoor Telugu', 'Telugu Sangam MN', 'Nirmala UI', Gautami, 'Lohit Telugu', sans-serif";
 const LATIN = 'Cinzel, Georgia, serif';
@@ -111,7 +112,7 @@ function fit(g, text, max, size, weight, family) {
 function finish(c, repeat = null) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 8;
+  t.anisotropy = anisoFor('text');
   if (repeat) {
     t.wrapS = THREE.RepeatWrapping;
     t.repeat.set(repeat, 1);

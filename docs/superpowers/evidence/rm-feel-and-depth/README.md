@@ -59,3 +59,15 @@ C-137’s load had 13 shaders compiled mid-frame at low (the arcade’s toon mat
 - **The phone:** both stop at the Classic site’s message, light and dark. Nothing found.
 - **The tablets, both ways up:** `no canvas: the 3D never started` on both routes. This is the software browser, not the tablet: with no graphics chip the site asks before the 3D downloads (“Install · 176 MB”, “Open without installing”, “Keep it light”), and the check presses none of them, so C-137 stays on its cards. On a tablet’s graphics chip the ask isn’t made. Left: the check could answer the ask the way the shot scripts do (`tp-worlds` and `tp-software` set before the page opens).
 - **C-137’s cards on the tablets:** Portal panic’s steps (`.rm-pf-step`, “Start with a dinglebop”) are 339 × 37 to the touch, under the 44 px floor (`docs/health/RULES.md`, rule 2). Not lane R2’s files (`rickmorty.css`); left in the hand-off.
+
+## Boot on the street (task 2)
+
+The first frame waits for the street, its five models (`boot.js`’s `STREET_MODELS`; the arcade’s and Roy’s cabinet follow) and Morty; the nine rooms of `AREA_BUILDERS` are built the first time they’re wanted, as `LAZY`’s places were, with their casts; one compile round, the street’s. Measured the same way as above, on the branch’s own dev server (2026-12-09, after `main` at `41bfbc4d`).
+
+| quality | boot, s (before) | boot, s (after) | assets before the first frame, MB | street’s geometries | street’s textures |
+| --- | --- | --- | --- | --- | --- |
+| low | 17.2, 18.9 | 14.0, 11.1 | 14.2 → 11.3 | 246 → 99 | 136 → 64 |
+| mid | 24.0, 17.1 | 11.6, 13.9 | 14.2 → 11.3 | 246 → 99 | 147 → 75 |
+
+The frame is the same (the street 63 calls and 282,835 triangles at low, 76 and 338,468 at mid; the garage 27 and 40; Squanch 57 and 71), and the pictures are the same scene, Morty’s pose and the clock aside. The garage is now built on the way in: sent there by the hook (which teleports, so the walk-up fetch isn’t tried) it was ready in 2 s at low and 4 and 10 s at mid, against 2 to 5 s when it was built at the boot; walking up, its room is fetched and made from 8 m out, at least 1.4 s before the fade ends (`proofs/Proofs/Doors.lean`), and only its shaders are left for the fade. Squanch, lazy before and after, was ready in 2 to 3 s at low and 7 to 9 at mid, against 5 and 8 to 10.
+
