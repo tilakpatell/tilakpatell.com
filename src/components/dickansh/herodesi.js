@@ -17,7 +17,8 @@
 //
 // buildDesi(kit, scene, { detail, fx }) → { update(dt, t, cue, beat), dispose }
 //   (call it before kit.build(scene); `fx(spec)` is ./heroset.js's (its spark pool), `beat` ./beatclock.js's)
-//   (on low detail its pieces in about half the segments: ./heroshapes.js pieces({ coarse }))
+//   (on low detail its pieces in about half the segments, ./heroshapes.js pieces({ coarse }), but the
+//   bulls, round on every tier: they stand by the carpet, seen close as you walk in)
 // Its places are ./partywalk.js's DESI, so the walk goes round the same things.
 
 import * as THREE from 'three';
@@ -182,7 +183,8 @@ export function buildDesi(kit, scene, { detail = 'high', fx } = {}) {
   // ---- the gangireddu ----
   const heads = DESI.bulls.map((b) => {
     const W = frameAt(b.x, b.z, b.face);
-    const P = pieces({ coarse: low });
+    kit.shade(b.x + Math.sin(b.face) * 0.2, b.z + Math.cos(b.face) * 0.2, 1.5, 2.9, b.face); // (its shadow on the lawn)
+    const P = pieces(); // (round on every tier: they stand beside the carpet, seen close as you walk in)
     const at = bullBody(P, M);
     bake(kit, P.done(), W);
     // pompoms along its quilt's hem, a garland of marigolds round its neck
@@ -198,7 +200,7 @@ export function buildDesi(kit, scene, { detail = 'high', fx } = {}) {
     node.rotation.y = b.face;
     return node;
   });
-  const headParts = pieces({ coarse: low });
+  const headParts = pieces(); // (and their heads)
   bullHead(headParts, M);
   // (their plain materials in a few draws, as the kit's are: ./herokit.js flatten())
   const headMeshes = flatten(headParts.done(), { exact: !low, keep: kit.keep }).map(([mat, geo]) => {

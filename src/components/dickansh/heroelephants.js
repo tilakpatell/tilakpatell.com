@@ -29,7 +29,7 @@ import * as THREE from 'three';
 import { makeFx } from './herofx';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { packRows } from '../../lib/three/crowd';
-import { flatten } from './herokit';
+import { flatten, shadeMesh } from './herokit';
 import { along, drapeGeometry, drapeProfile, onCloth, painted, pieces, rod, taperTube } from './heroshapes';
 import { LEG, LEGS, STRIDE, elephantAt, footAt, heroZ as HERO_Z, herd, legPose } from './elephantplan';
 
@@ -642,6 +642,15 @@ export function buildElephants(scene, { detail = 'high', fx, heroZ = HERO_Z } = 
     meshes.push(im);
   }
 
+  // (a soft shadow under each, on the ground, going where it goes: ./herokit.js shadeMesh)
+  const shades = shadeMesh(n, { opacity: 0.7 });
+  shades.frustumCulled = false;
+  group.add(shades);
+  const sm = new THREE.Matrix4();
+  const sq = new THREE.Quaternion();
+  const sp = new THREE.Vector3();
+  const ss = new THREE.Vector3(2.7, 1, 4.6);
+
   // the petals: a burst from each trunk on the drop, and a spray while it's up
   const own = [];
   const addFx = fx ?? ((spec) => {
@@ -685,6 +694,7 @@ export function buildElephants(scene, { detail = 'high', fx, heroZ = HERO_Z } = 
       const sway = party ? Math.sin(Math.PI * b.beat + i * 0.9) * (0.5 + 0.5 * level) : 0;
       R.root.position.set(p.x, 0, p.z);
       R.root.rotation.y = p.face;
+      shades.setMatrixAt(i, sm.compose(sp.set(p.x, 0.025, p.z), sq.setFromAxisAngle(UP, p.face), ss));
       const bob = 0.035 * Math.sin(TAU * 2 * ph) * go - 0.03 * hit * level;
       R.body.position.y = bob;
       R.body.rotation.set(-0.05 * lift, 0, 0.03 * Math.sin(TAU * ph) * go + 0.045 * sway);
@@ -730,6 +740,7 @@ export function buildElephants(scene, { detail = 'high', fx, heroZ = HERO_Z } = 
       }
     }
     rigs.forEach((r, e) => nodesOf(r).forEach((node, j) => packRows(node.matrixWorld, nodeData, (e * per + j) * 12)));
+    shades.instanceMatrix.needsUpdate = true;
     nodeTex.needsUpdate = true;
     // the mirrors catch the light on the beat
     M.mirror.emissiveIntensity = 0.35 + (party ? 1.3 * hit : 0.2 * (1 + Math.sin(t * 3)));
@@ -749,6 +760,10 @@ export function buildElephants(scene, { detail = 'high', fx, heroZ = HERO_Z } = 
     dispose() {
       scene.remove(group);
       nodeTex.dispose();
+      shades.geometry.dispose();
+      shades.material.alphaMap.dispose();
+      shades.material.dispose();
+      shades.dispose();
       for (const im of meshes) {
         im.geometry.dispose();
         im.dispose();
