@@ -1,0 +1,194 @@
+import * as THREE from 'three';
+import { describe, expect, it, vi } from 'vitest';
+import { copyShip, ownMaterial, rideShip } from './rideShip';
+import { HOLD_AT, T } from './timeline';
+
+// a stand-in for the map’s ship: a pivot (scaled and banked, as the map
+// flies it) round a hull 0.36 long, a part painted as the map paints it (a
+// node twin of a classic material), a glass dome, a hidden stand-in, a line
+// round the hull pushed out in its shader, and a spark of points
+function mapShip() {
+  const picture = new THREE.Texture();
+  const hull = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 0.36), new THREE.MeshStandardMaterial({ color: '#ff0000', map: picture, metalness: 0.9 }));
+  const painted = new THREE.MeshStandardMaterial({ color: '#00ff00', map: picture });
+  painted.isNodeMaterial = true;
+  painted.type = 'MeshStandardNodeMaterial';
+  const wing = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.02, 0.1), painted);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), new THREE.MeshLambertMaterial({ color: '#bfe8ff', transparent: true, opacity: 0.6 }));
+  const standIn = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial());
+  standIn.visible = false;
+  const inked = new THREE.MeshBasicMaterial({ side: THREE.BackSide });
+  inked.isNodeMaterial = true;
+  inked.type = 'MeshBasicNodeMaterial';
+  inked.setupPositionView = () => {};
+  const ink = new THREE.Mesh(hull.geometry, inked);
+  const spark = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial());
+  const group = new THREE.Group();
+  group.add(hull, wing, dome, standIn, ink, spark);
+  const pivot = new THREE.Group();
+  pivot.add(group);
+  pivot.scale.setScalar(0.26 / 0.36);
+  pivot.rotation.set(0.1, 0, -0.3);
+  pivot.position.set(40, 2, -7);
+  return { pivot, hull, wing, dome, picture };
+}
+
+const meshes = (root) => {
+  const out = [];
+  root.traverse((o) => o.isMesh && out.push(o));
+  return out;
+};
+
+describe('the copy of the map’s ship', () => {
+  it('keeps what it shows, and drops what it hides, its lines pushed out in a shader and its points', () => {
+    const { pivot } = mapShip();
+    const copy = copyShip(pivot);
+    expect(meshes(copy.root)).toHaveLength(3);
+    let points = 0;
+    copy.root.traverse((o) => (points += o.isPoints ? 1 : 0));
+    expect(points).toBe(0);
+    copy.dispose();
+  });
+
+  it('is at rest and measured along its nose', () => {
+    const { pivot } = mapShip();
+    const copy = copyShip(pivot);
+    expect(copy.root.position.length()).toBe(0);
+    expect(copy.root.scale.x).toBe(1);
+    expect(copy.root.quaternion.angleTo(new THREE.Quaternion())).toBe(0);
+    expect(copy.length).toBeCloseTo(0.36, 6);
+    copy.dispose();
+  });
+
+  it('draws with materials of its own, classic ones, see-through from the start and writing depth', () => {
+    const { pivot, hull, wing, dome } = mapShip();
+    const copy = copyShip(pivot);
+    const [h, w, d] = meshes(copy.root);
+    expect(d.material).not.toBe(dome.material);
+    expect(h.material).not.toBe(hull.material);
+    expect(w.material).not.toBe(wing.material);
+    expect(w.material.type).toBe('MeshStandardMaterial');
+    expect(w.material.isNodeMaterial).toBeUndefined();
+    expect(w.material.color.getHexString()).toBe('00ff00');
+    expect(h.material.color.getHexString()).toBe('ff0000');
+    for (const m of [h.material, w.material, d.material]) {
+      expect(m.transparent).toBe(true);
+      expect(m.depthWrite).toBe(true);
+    }
+    expect(h.material.metalness).toBeLessThan(0.9); // (nothing round it to reflect)
+    expect(copy.materials.find(([m]) => m === d.material)[1]).toBe(0.6); // (its glass as see-through as it was)
+    copy.dispose();
+  });
+
+  it('wraps the map’s geometries and pictures, sharing their data, so neither’s freeing reaches the other', () => {
+    const { pivot, hull, picture } = mapShip();
+    const freed = vi.fn();
+    hull.geometry.addEventListener('dispose', freed);
+    hull.material.addEventListener('dispose', freed);
+    picture.addEventListener('dispose', freed);
+    const copy = copyShip(pivot);
+    const [h, w] = meshes(copy.root);
+    expect(h.geometry).not.toBe(hull.geometry);
+    expect(h.geometry.attributes.position).toBe(hull.geometry.attributes.position);
+    expect(h.geometry.index).toBe(hull.geometry.index);
+    expect(h.material.map).not.toBe(picture);
+    expect(h.material.map.source).toBe(picture.source);
+    expect(w.material.map).toBe(h.material.map); // (one picture, sent once)
+    copy.dispose();
+    expect(freed).not.toHaveBeenCalled();
+    expect(copy.root.parent).toBeNull();
+  });
+
+  it('is none for nothing to show', () => {
+    expect(copyShip(null)).toBeNull();
+    expect(copyShip(new THREE.Group())).toBeNull();
+    const odd = new THREE.Group();
+    odd.add(new THREE.Mesh(new THREE.BoxGeometry(), new THREE.ShaderMaterial()));
+    expect(copyShip(odd)).toBeNull();
+  });
+
+  it('copies no material it can’t draw as it should', () => {
+    expect(ownMaterial(new THREE.ShaderMaterial())).toBeNull();
+    expect(ownMaterial(null)).toBeNull();
+    const physical = ownMaterial(new THREE.MeshPhysicalMaterial({ transmission: 1 }));
+    expect(physical.type).toBe('MeshStandardMaterial'); // (no second pass for glass a tunnel hides)
+  });
+});
+
+describe('the ship riding the tunnel', () => {
+  const look = { pale: [0.7, 0.85, 1], deep: [0, 0.05, 0.15], engine: [0.7, 0.85, 1] };
+
+  it('is none without a ship, so a jump rides on without one', () => {
+    expect(rideShip(null, look)).toBeNull();
+    expect(rideShip({ object: null, engines: [] }, look)).toBeNull();
+  });
+
+  it('is a length long, lit three ways, its engines alight where its exhaust leaves', () => {
+    const { pivot } = mapShip();
+    const ride = rideShip({ object: pivot, engines: [[-0.05, 0, 0.18], [0.05, 0, 0.18], ['not', 'a', 'place']] }, look);
+    const box = new THREE.Box3();
+    ride.holder.updateMatrixWorld(true);
+    ride.holder.traverse((o) => o.isMesh && box.union(new THREE.Box3().setFromObject(o)));
+    const size = box.getSize(new THREE.Vector3());
+    expect(size.z).toBeCloseTo(1, 1);
+    expect(ride.lights.map((l) => l.type)).toEqual(['HemisphereLight', 'DirectionalLight', 'DirectionalLight']);
+    let sprites = 0;
+    ride.holder.traverse((o) => (sprites += o.isSprite ? 1 : 0));
+    expect(sprites).toBe(2);
+    expect(ride.pictures().length).toBeGreaterThanOrEqual(2);
+    ride.dispose();
+  });
+
+  it('brings a narrow ship up to a fifth of the view across, but never so long its tail reaches the lens', () => {
+    const narrow = (w) => {
+      const pivot = new THREE.Group();
+      pivot.add(new THREE.Mesh(new THREE.BoxGeometry(w, 0.1, 1), new THREE.MeshStandardMaterial()));
+      const ride = rideShip({ object: pivot, engines: [] }, look);
+      ride.holder.updateMatrixWorld(true);
+      const size = new THREE.Box3().setFromObject(ride.holder).getSize(new THREE.Vector3());
+      ride.dispose();
+      return size;
+    };
+    expect(narrow(0.5).x).toBeCloseTo(0.8, 6); // (an RV from behind: 0.8 across, 1.6 long)
+    expect(narrow(0.5).z).toBeCloseTo(1.6, 6);
+    expect(narrow(0.2).z).toBeCloseTo(1.8, 6); // (no longer than that)
+    expect(narrow(1.2).z).toBeCloseTo(1, 6); // (a wide one is a length long)
+  });
+
+  it('comes in with the tunnel, rides it, then flies on into the way out and is gone by 60 % of it', () => {
+    const { pivot, dome } = mapShip();
+    const ride = rideShip({ object: pivot, engines: [] }, look);
+    const glass = () => {
+      let m = null;
+      ride.holder.traverse((o) => {
+        if (o.isMesh && o.material.color.getHexString() === dome.material.color.getHexString()) m = o.material;
+      });
+      return m;
+    };
+    ride.update(0, 0, 0);
+    expect(ride.holder.visible).toBe(false);
+    ride.update(HOLD_AT, 3, 1);
+    expect(ride.holder.visible).toBe(true);
+    expect(glass().opacity).toBeCloseTo(0.6, 6);
+    const z = ride.holder.position.z;
+    ride.update(T.tunnel + 0.3 * (T.end - T.tunnel), 3.2, 1);
+    expect(ride.holder.position.z).toBeLessThan(z); // (further on, so smaller)
+    expect(glass().opacity).toBeGreaterThan(0);
+    ride.update(T.tunnel + 0.6 * (T.end - T.tunnel), 3.4, 1);
+    expect(ride.holder.visible).toBe(false);
+    ride.dispose();
+  });
+
+  it('banks gently either way as it rides', () => {
+    const { pivot } = mapShip();
+    const ride = rideShip({ object: pivot, engines: [] }, look);
+    let most = 0;
+    for (let c = 0; c < 20; c += 0.1) {
+      ride.update(HOLD_AT, c, 1);
+      most = Math.max(most, Math.abs(ride.holder.rotation.z));
+    }
+    expect(most).toBeGreaterThan(0.05);
+    expect(most).toBeLessThanOrEqual(0.08 + 1e-9);
+    ride.dispose();
+  });
+});
