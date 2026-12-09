@@ -3,9 +3,13 @@
 // where it's real (realAt: twenty of its reaches, never under 1,500) is a
 // star on the sky along its true direction, at skyFar (deepspace.js's
 // SKY_FAR, where the background galaxies ride): a tight white-hot core in a
-// soft halo of its own colour (its swatch, a quarter of the way to white),
-// thin spikes on only the very brightest, as a lens sees a star; no pulsing,
-// no twinkle (there's no air out there). Nearer is brighter and bigger
+// glare of its own colour (its swatch, a quarter of the way to white) with a
+// cross of spikes, the Star Wars galaxy's beacon (lib/three/beaconLook.js), and
+// twinkling as that galaxy's stars do: its light wavers in two slow sines of
+// its own, its colour leaning a little as it does (lib/space/starSky.js's
+// SHIMMER, lib/three/starLook.js's waver; held still under reduced motion,
+// `live`). A generated speck wavers too, its thin spikes on only the very
+// brightest. Nearer is brighter and bigger
 // (brightness: 7 to 20 px sprites), and the one you're aimed at or going to
 // (`focus`) steadily brighter, sky/twinkle.js twinkling over it as the
 // galaxy's picked beacon does. Its real mesh is hidden
@@ -33,7 +37,7 @@
 //   share }, linear), `light` the way to its star from it, in the map's axes (lighting.js's
 //   sunFor, read each frame); with r and tones it's held real out to WORLD_HOLD and is a
 //   ball past it, its two colours mottled)
-//   → { points, update(camera, dt, { focus, sector }), kOf(id) → 0 (real) … 1 (far), dispose(),
+//   → { points, update(camera, dt, { focus, sector, live }), kOf(id) → 0 (real) … 1 (far), dispose(),
 //       setSlot, showSlots, hideSlots, fadeSlot, discs, pops }
 // `at` is in the parent's space (the map's), and the points are added to it.
 //
@@ -65,6 +69,8 @@ import { POSITIONS, REACH, SUN } from './layout';
 import { MOONS, UNIVERSES } from './universes';
 import { LANDMARK_IDS } from './landmarks';
 import { NIGHT_GLSL, nightLight } from '../../lib/three/nightSide';
+import { SHIMMER } from '../../lib/space/starSky';
+import { BEACON_GLSL } from '../../lib/three/beaconLook';
 
 const REAL_REACHES = 20; // a place is real within this many of its reaches
 const REAL_LEAST = 1500; // and never less
@@ -81,6 +87,13 @@ const WHITE = new THREE.Color('#ffffff');
 export const FAR_SLOTS = 64; // sectors' specks the far layer can hold (universe/budget.js's nearSlots)
 const SPECK_DIM = '0.06'; // the dimmest a generated speck goes (expanse/scene/levels.js's speckBright)
 const FAR_NIGHT = nightLight(1).map((v) => v.toFixed(4)).join(', '); // a world's night side far off: its full sun here is 1
+
+// each light's own seed for its twinkle, from where it is in the draw (0 … 1): the shader's, so a test can
+// say how one wavers (lib/space/starSky.js's shimmerAt, by this seed)
+export const twinkleSeed = (i) => {
+  const v = i * 0.6180339 + 0.17;
+  return v - Math.floor(v);
+};
 
 export const realAt = ({ reach, r }) => Math.max(REAL_LEAST, (reach ?? r) * REAL_REACHES);
 
@@ -133,6 +146,7 @@ const VERT = /* glsl */ `
   attribute vec4 aBall2; // and its other, and how much of it there is
   uniform float uDpr;
   uniform float uTime;
+  uniform float uLive; // 1 twinkling, 0 held still (reduced motion)
   uniform float uHeight; // the frame's pixels tall, as drawn
   uniform float uSkyFar;
   uniform float uFar;
@@ -153,6 +167,8 @@ const VERT = /* glsl */ `
   varying vec3 vTone;
   varying vec4 vTone2;
   varying float vSeed;
+  varying float vTw;
+  varying float vBeacon;
   void main() {
     vec3 p = position;
     vBall = 0.0;
@@ -215,6 +231,16 @@ const VERT = /* glsl */ `
       vHalo = 1.0 + 1.6 * sun * (1.0 - smoothstep(90.0, 240.0, size * uDpr));
       size *= vHalo;
     }
+    // its twinkle, as the Star Wars galaxy's stars waver (lib/three/starLook.js's: two slow sines of its own,
+    // its colour leaning red and blue by turns), on a place or a speck; a disc is a body, and keeps still
+    float sd = fract(float(gl_VertexID) * 0.6180339 + 0.17);
+    float ta = fract(sd * 7.31 + 0.17);
+    float tb = fract(sd * 13.7 + 0.61);
+    float tw = mix(${SHIMMER.rate[0].toFixed(2)}, ${SHIMMER.rate[1].toFixed(2)}, ta);
+    float lean = (0.6 * sin(uTime * tw + sd * 40.0) + 0.4 * sin(uTime * tw * (1.618 + 0.4 * tb) + tb * 40.0)) * uLive * (1.0 - vDisc);
+    vTw = 1.0 + ${SHIMMER.amp.toFixed(2)} * lean;
+    color *= 1.0 + ${SHIMMER.hue.toFixed(2)} * lean * vec3(1.0, 0.0, -1.0);
+    vBeacon = aKind < 0.5 ? 1.0 : 0.0; // (a place: the galaxy's beacon, its cross of spikes)
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
     // (never cut by the far plane: on foot it's at the landing's sky,
     // footScene's far(), which the stars are well past)
@@ -237,6 +263,7 @@ const FRAG = /* glsl */ `
   // (a world's night side lit by the sky, as it is up close: lib/three/nightSide.js; its full sun here is 1)
   ${NIGHT_GLSL}
   const vec3 NIGHT_LIGHT = vec3(${FAR_NIGHT});
+  ${BEACON_GLSL}
   float hsh(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p) {
     vec2 i = floor(p);
@@ -260,16 +287,22 @@ const FRAG = /* glsl */ `
   varying vec3 vTone;
   varying vec4 vTone2;
   varying float vSeed;
-  // a star as a lens sees one: a tight white-hot core, a soft halo of its
-  // colour falling off fast, and only the very brightest with faint, thin
-  // spikes (the aimed-at one brighter, never a cross drawn on it)
+  varying float vTw;
+  varying float vBeacon;
+  // a place as the Star Wars galaxy draws another system: its beacon, a hot
+  // point in a glare with a cross of spikes (lib/three/beaconLook.js), its
+  // light twinkling; the aimed-at one brighter, its spikes not turned up
+  // (sky/twinkle.js draws its ring and its star over it). A speck as a lens
+  // sees a star: a tight white-hot core, a soft halo of its colour falling
+  // off fast, and only the very brightest with faint, thin spikes
   vec3 starOf(vec2 q) {
     float r = length(q);
     if (r > 1.0) return vec3(0.0);
+    if (vBeacon > 0.5) return beaconLight(q, vColor, 0.0) * vLum * vTw * (1.0 + vFocus * 0.3);
     float core = smoothstep(0.12, 0.0, r);
     float glow = exp(-r * 8.0) * 0.55 + exp(-r * 3.0) * 0.08;
     float spikes = (exp(-abs(q.x) * 90.0) + exp(-abs(q.y) * 90.0)) * (1.0 - r) * (1.0 - r) * smoothstep(0.85, 1.0, vBright) * 0.3;
-    vec3 c = (vColor * (glow + spikes) + vec3(1.5 + vFocus * 0.6) * core) * vLum * (1.0 + vFocus * 0.3);
+    vec3 c = (vColor * (glow + spikes) + vec3(1.5 + vFocus * 0.6) * core) * vLum * vTw * (1.0 + vFocus * 0.3);
     return c * smoothstep(1.0, 0.75, r);
   }
   void main() {
@@ -400,7 +433,7 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
   const mat = new THREE.ShaderMaterial({
     vertexShader: VERT,
     fragmentShader: FRAG,
-    uniforms: { uDpr: { value: 1 }, uTime: { value: 0 }, uHeight: { value: 1080 }, uSkyFar: { value: skyFar }, uFar: { value: farPlane }, uSlot: { value: slotU } },
+    uniforms: { uDpr: { value: 1 }, uTime: { value: 0 }, uLive: { value: 1 }, uHeight: { value: 1080 }, uSkyFar: { value: skyFar }, uFar: { value: farPlane }, uSlot: { value: slotU } },
     blending: THREE.CustomBlending,
     blendEquation: THREE.AddEquation,
     blendSrc: THREE.OneFactor,
@@ -565,9 +598,10 @@ export function createFarStars(parent, { places, skyFar, slots = 0, slotSize = 4
 
   return {
     points,
-    update(camera, dt = 1 / 60, { focus = null, sector = null } = {}) {
+    update(camera, dt = 1 / 60, { focus = null, sector = null, live = true } = {}) {
       clock += dt;
       mat.uniforms.uTime.value = clock;
+      mat.uniforms.uLive.value = live ? 1 : 0;
       parent.updateWorldMatrix(true, false);
       parent.worldToLocal(camera.getWorldPosition(camAt));
       // (sat at the camera: what's in the buffers is from it, never bigger than the sky)

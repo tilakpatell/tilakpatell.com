@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { FAR_STARS, SPECK_LOOK, WORLD_HOLD, brightness, createFarStars, realAt, speckLook, starK, starPx } from './farStars';
+import { FAR_STARS, SPECK_LOOK, WORLD_HOLD, brightness, createFarStars, realAt, speckLook, starK, starPx, twinkleSeed } from './farStars';
+import { SHIMMER, shimmerAt } from '../../lib/space/starSky';
+import { BEACON_GLSL } from '../../lib/three/beaconLook';
 import { MOONS, UNIVERSES } from './universes';
 import { SUN } from './layout';
 
@@ -150,6 +152,40 @@ describe('drawn', () => {
     stars.update(camAt(0, 0, 0), 1 / 60, { sector: 'main', focus: 'b' });
     const f = stars.points.geometry.attributes.aFocus;
     expect([f.getX(0), f.getX(1)]).toEqual([0, 1]);
+    stars.dispose();
+  });
+});
+
+describe('the twinkle', () => {
+  it('draws a far place as the Star Wars galaxy draws another system: its beacon, a cross of spikes in a glare', () => {
+    const stars = createFarStars(new THREE.Group(), { places: [], skyFar: 24000 });
+    const m = stars.points.material;
+    expect(m.fragmentShader).toContain(BEACON_GLSL);
+    // (a place's light is the beacon's, twinkling; the aimed-at one brighter, its spikes not turned up: the page's twinkle is over it)
+    expect(m.fragmentShader).toContain('if (vBeacon > 0.5) return beaconLight(q, vColor, 0.0) * vLum * vTw * (1.0 + vFocus * 0.3);');
+    expect(m.vertexShader).toContain('vBeacon = aKind < 0.5 ? 1.0 : 0.0;');
+    stars.dispose();
+  });
+
+  it('wavers each light in its own time, by the sky’s shimmer, never a disc, and holds still under reduced motion', () => {
+    const stars = createFarStars(new THREE.Group(), { places: [{ id: 'a', at: [0, 0, -9000], reach: 10, color: '#ffffff' }], skyFar: 24000 });
+    const m = stars.points.material;
+    // (lib/space/starSky.js's numbers, as lib/three/starLook.js wavers a star)
+    expect(m.vertexShader).toContain(`mix(${SHIMMER.rate[0].toFixed(2)}, ${SHIMMER.rate[1].toFixed(2)}, ta)`);
+    expect(m.vertexShader).toContain(`vTw = 1.0 + ${SHIMMER.amp.toFixed(2)} * lean;`);
+    expect(m.vertexShader).toContain(`color *= 1.0 + ${SHIMMER.hue.toFixed(2)} * lean * vec3(1.0, 0.0, -1.0);`);
+    expect(m.vertexShader).toContain('* uLive * (1.0 - vDisc);');
+    expect(m.vertexShader).toContain('float sd = fract(float(gl_VertexID) * 0.6180339 + 0.17);');
+    // (each its own: neighbours in the draw seeded apart, so the sky doesn't pulse as one)
+    const seeds = [0, 1, 2, 3, 4].map(twinkleSeed);
+    expect(new Set(seeds.map((v) => v.toFixed(3))).size).toBe(5);
+    expect(Math.abs(shimmerAt(seeds[0], 3).light - shimmerAt(seeds[1], 3).light)).toBeGreaterThan(0.01);
+    // (its light within the shimmer's swing)
+    for (let t = 0; t < 20; t += 0.7) expect(Math.abs(shimmerAt(seeds[2], t).light - 1)).toBeLessThanOrEqual(SHIMMER.amp + 1e-9);
+    stars.update(camAt(0, 0, 0), 1 / 60, {});
+    expect(m.uniforms.uLive.value).toBe(1);
+    stars.update(camAt(0, 0, 0), 1 / 60, { live: false });
+    expect(m.uniforms.uLive.value).toBe(0);
     stars.dispose();
   });
 });

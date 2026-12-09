@@ -20,6 +20,7 @@ import * as cast from './cast';
 import * as ship from './ship';
 import * as paints from './paints';
 import * as market from './market';
+import * as holes from './holes';
 
 // The universe's face: exactly these names and nothing else
 const FACE = [
@@ -37,6 +38,7 @@ const FACE = [
   [menu, ['GroundMenu', 'WorldMenu', 'WorldMenuItem', 'readGroundTab', 'useFlightMode', 'useWorldMenu']],
   [paints, ['paintsFor']],
   [market, ['MarketTab', 'galaxyPort']],
+  [holes, ['HOLE_DRIVE', 'TRACE', 'blackHoleParts', 'captured', 'createEscape', 'diskNormal', 'fadeLight', 'fallAt', 'fallWatch', 'plungeAt', 'pullAt', 'startFall', 'traceDisk', 'traceTake', 'wellOf', 'wellSound']],
 ];
 
 describe('universe/shared', () => {
