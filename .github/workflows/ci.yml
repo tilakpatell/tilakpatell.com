@@ -7,6 +7,13 @@ name: CI
 # tests, the multiplayer's two-browser check (evidence, not a gate), and
 # three of the Star Wars worlds booted on the node renderer (a gate: each
 # world up, no error; the rows reported; all seventeen nightly, worlds.yml).
+#
+# A pull request that changes pages alone (scripts/ci-scope.mjs says which
+# files are pages) runs only the pages' half: the CI job keeps the docs'
+# shapes, the tests that read the pages, the Battlefront ledgers and the
+# measure, and leaves out lint, the whole suite and the builds; the AI, Worlds
+# and Multiplayer jobs are skipped. No page can break what is left out, and
+# the deploy runs it all again on main (docs/decisions/2026-12-09-ci-for-pages-alone.md).
 on:
   pull_request:
     branches: [main]
@@ -20,16 +27,52 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Whether the pull request changes pages alone (scripts/ci-scope.mjs), for
+  # the jobs below that wait on it: the AI, Worlds and Multiplayer jobs run
+  # unless it says pages alone, and run as well if it fails to answer. The CI
+  # job asks the same script itself, so it starts at once. The checkout is the
+  # script alone and git's trees two commits deep, without the files'
+  # contents: seconds, where the whole checkout (public/ is 1.4 GB) takes
+  # most of a minute.
+  scope:
+    name: Scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.scope.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          filter: blob:none
+          sparse-checkout: scripts/ci-scope.mjs
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - id: scope
+        run: node scripts/ci-scope.mjs
+
   ci:
     name: CI
     runs-on: ubuntu-latest
     steps:
+      # two deep: the scope step diffs the merge commit against main
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
+
+      # pages alone or not (scripts/ci-scope.mjs, the Scope job's answer):
+      # the steps that ask `code != 'false'` are left out for pages alone
+      - id: scope
+        run: node scripts/ci-scope.mjs
 
       - run: npm ci
       # the documentation's own step: every page in its shape and its order
@@ -41,28 +84,43 @@ jobs:
       # a run lints only the files whose contents changed (every rule reads one
       # file, docs/stack/build.md). A pull request reads main's (deploy.yml saves it)
       # and its own earlier runs'
-      - uses: actions/cache@v4
+      - if: steps.scope.outputs.code != 'false'
+        uses: actions/cache@v4
         with:
           path: .eslintcache
           key: eslint-${{ hashFiles('eslint.config.js', 'package-lock.json') }}-${{ github.sha }}
           restore-keys: eslint-${{ hashFiles('eslint.config.js', 'package-lock.json') }}-
-      - run: npm run lint -- --cache --cache-strategy content --cache-location .eslintcache
-      - run: npm test
+      - if: steps.scope.outputs.code != 'false'
+        run: npm run lint -- --cache --cache-strategy content --cache-location .eslintcache
+      - if: steps.scope.outputs.code != 'false'
+        run: npm test
+      # pages alone: in place of the whole suite, the tests that read the
+      # pages as they are (ci-scope.mjs's PAGE_TESTS: the docs' own and the
+      # private words')
+      - if: steps.scope.outputs.code == 'false'
+        name: The tests that read the pages
+        run: npx vitest run $(node scripts/ci-scope.mjs --page-tests)
+      # (these two read the Battlefront ledgers under docs/superpowers/evidence/,
+      # so they run for pages too; each takes under a second)
       - run: npm run coverage:bf2017
       - run: npm run maps:bf2017
       # the build as the deploy makes it with the asset bucket set (a stand-in
       # URL: nothing is fetched), then as it is without, which the checks read
-      - run: npm run build
+      - if: steps.scope.outputs.code != 'false'
+        run: npm run build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VITE_ASSET_BASE: https://assets.invalid
-      - run: npm run build
+      - if: steps.scope.outputs.code != 'false'
+        run: npm run build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # the build's WebAssembly binaries valid and all there, as the deploy checks
-      - run: node scripts/wasm-check.mjs dist
+      - if: steps.scope.outputs.code != 'false'
+        run: node scripts/wasm-check.mjs dist
       # the codebase's health against docs/health/budgets.json: a number over
-      # its budget is a red check, the same as a failing test (docs/health)
+      # its budget is a red check, the same as a failing test (docs/health);
+      # for pages too, as doc-map, doc-paths, doc-size and doc-binaries count them
       - run: node scripts/health.mjs --check --skip build
 
   # The Star Wars worlds on the node renderer, as worlds.yml boots them (its
@@ -73,11 +131,14 @@ jobs:
   # seventeen took CI past twenty minutes; the worlds with a level pack are
   # the slow ones (Hoth did not come up in 150 minutes on 2026-10-15, its
   # ground now the game's nine layers), so they are the nightly's. The
-  # steps are worlds.yml's: keep the two alike.
+  # steps are worlds.yml's: keep the two alike. Skipped for pages alone (the
+  # Scope job), when GitHub shows the three as one skipped row.
   worlds:
     name: Worlds on the node renderer (${{ matrix.world }})
     runs-on: ubuntu-24.04  # Playwright has no chromium for ubuntu-latest (26.04) yet: run 41052884531, as bf2web.yml
     timeout-minutes: 150
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
     strategy:
       fail-fast: false
       matrix:
@@ -127,10 +188,13 @@ jobs:
   # The AI and the models (scripts/ai-e2e/README.md): the pipelines with
   # fake engines, the shipped assets, the brains, the agent's guards. A job
   # of its own so a slow contract test never holds up the first one's answer.
+  # Skipped for pages alone (the Scope job).
   ai:
     name: AI
     runs-on: ubuntu-24.04  # Playwright has no chromium for ubuntu-latest (26.04) yet: run 41052884531, as bf2web.yml
     timeout-minutes: 30
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
     steps:
       # two deep: the render step diffs the merge commit against main
       - uses: actions/checkout@v7
@@ -185,12 +249,15 @@ jobs:
   # request on, scripts/squad-check.mjs runs the same way. Evidence, not a
   # gate: a red run is read, then fixed or explained in the pull request.
   # (Each check runs in `shell: bash`, which has pipefail, so a check that
-  # fails fails its step through the tee that keeps its lines.)
+  # fails fails its step through the tee that keeps its lines.) Skipped for
+  # pages alone (the Scope job).
   online:
     name: Multiplayer
     runs-on: ubuntu-24.04  # Playwright has no chromium for ubuntu-latest (26.04) yet: run 41052884531, as bf2web.yml
     timeout-minutes: 30 # (four checks in two browsers drawing in software)
     continue-on-error: true
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.code != 'false' }}
     steps:
       - uses: actions/checkout@v7
 

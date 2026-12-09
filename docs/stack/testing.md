@@ -21,7 +21,7 @@ Vitest runs the unit tests beside every file; `playwright-core` drives headless 
 
 - **Tests go beside the file**: `x.js` has `x.test.js`, under a second, no network; a fixture lives in a `fixtures/` folder beside the test (`docs/health/RULES.md`).
 - **Pure logic is tested in Node**: `rules.js`, `budget.js` and anything under `src/lib` or `src/runtime` that imports neither React nor three (`docs/health/RULES.md`, “Logic apart from drawing”).
-- **Three runs, three speeds.** `npm test` stays fast; `npm run test:ai` holds the slower contract, asset, simulation and agent tiers; `npm run test:ai:render` needs a browser. CI runs the first on every pull request and the AI job runs the second and, where a model changed, the third (`.github/workflows/ci.yml`).
+- **Three runs, three speeds.** `npm test` stays fast; `npm run test:ai` holds the slower contract, asset, simulation and agent tiers; `npm run test:ai:render` needs a browser. CI runs the first on every pull request and the AI job runs the second and, where a model changed, the third (`.github/workflows/ci.yml`). A pull request of pages alone runs none of the three, only the tests that read the pages (`scripts/ci-scope.mjs`’s `PAGE_TESTS`; [the decision](../decisions/2026-12-09-ci-for-pages-alone.md)).
 - **`playwright-core`, not `@playwright/test`.** The scripts launch Chromium themselves (`chromium.launch` with an `executablePath`), with SwiftShader so WebGL draws without a graphics chip.
 - **Docs are tested too.** `docs/stack/stack.test.js` fails a stack page that names a file that no longer exists.
 
@@ -35,7 +35,8 @@ Vitest runs the unit tests beside every file; `playwright-core` drives headless 
 
 - Skip, quieten or delete a test to get green: never (`docs/health/RULES.md`, Never).
 - A change that touches a route runs `node scripts/autopilot-check.mjs` with that route before it merges (the owner’s standing rules, `docs/health/RULES.md`).
-- `npm test` passes on every pull request (`.github/workflows/ci.yml`).
+- `npm test` passes on every pull request that changes more than pages (`.github/workflows/ci.yml`), and before every deploy.
+- A test that reads a page as it is joins `PAGE_TESTS` in `scripts/ci-scope.mjs`, or a pull request of pages alone will not run it; `scripts/ci-scope.test.mjs` holds every test under `docs/` to that list.
 
 ## Upgrading
 
