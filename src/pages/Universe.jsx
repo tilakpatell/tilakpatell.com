@@ -567,7 +567,7 @@ export default function Universe({ ask = false }) {
     } else if (e.type === 'jumpShot') {
       warmCrewJump(crewById(e.kind)?.jump);
     } else if (e.type === 'jump') {
-      window.dispatchEvent(jumpEvent(crewById(e.kind)?.jump, { from: e.from, onPeak: e.onPeak, to: e.to, seconds: e.seconds }));
+      window.dispatchEvent(jumpEvent(crewById(e.kind)?.jump, { from: e.from, onPeak: e.onPeak, onExit: e.onExit }));
       // (held in its tunnel until the scene says the sky there is made, or two
       // and a half seconds whatever happens: it clears onto the finished sky;
       // and for the jump's length, how far it goes: lib/flight/jump.js)

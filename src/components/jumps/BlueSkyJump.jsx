@@ -1,5 +1,5 @@
-import { useEffect, useMemo } from 'react';
-import { T, clamp, ease } from '../hyperspace3d/timeline';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { clamp, ease } from '../hyperspace3d/timeline';
 import JumpCanvas from './JumpCanvas';
 import { blueSkyAt } from './timing';
 
@@ -182,23 +182,35 @@ function fallback(ctx, t, clock, { W, H }, u) {
   }
 }
 
-export default function BlueSkyJump({ onPeak, onDone, sound = false, from = 0 }) {
+export default function BlueSkyJump({ onPeak, onDone, onExit: onOut, sound = false, from = 0 }) {
   const seed = useMemo(() => Math.random() * 10, []);
   const uniforms = useMemo(() => (t) => ({ ...blueSkyAt(t), seed }), [seed]);
+  const sfx = useRef(null);
+  const outRef = useRef(onOut);
+  outRef.current = onOut;
 
   useEffect(() => {
     if (!sound) return undefined;
-    // the cook: a sizzle as the crystals form, and the sheet shattering on the way out
+    // the cook: a sizzle as the crystals form, and the sheet shattering on
+    // the way out (onExit: as it begins, after a tunnel held for the jump's length)
     let alive = true;
     import('../../lib/sfx').then((s) => {
       if (!alive) return;
+      sfx.current = s;
       if (!from) s.sizzle();
-      s.shatter(undefined, undefined, (T.tunnel - from) / 1000);
     });
     return () => {
       alive = false;
+      sfx.current = null;
     };
   }, [sound, from]);
+  // (and the page told, for its ship to come out from behind the sheet now: jumps/styles.js's onExit)
+  const onExit = useCallback(() => {
+    sfx.current?.shatter();
+    outRef.current?.();
+  }, []);
 
-  return <JumpCanvas frag={FRAG} uniforms={uniforms} fallback={fallback} onPeak={onPeak} onDone={onDone} from={from} />;
+  return <JumpCanvas frag={FRAG} uniforms={uniforms} fallback={fallback} onPeak={onPeak} onDone={onDone} onExit={onExit} from={from} />;
 }
+// (linked ahead, as the page warms its crew's jump: styles.js's warmCrewJump, jumpGL.js)
+BlueSkyJump.shader = FRAG;
