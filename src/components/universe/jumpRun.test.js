@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { DROP, LAUNCH, launchTime } from '../../lib/flight/jump';
+import { DROP, GLIDE, LAUNCH, launchTime } from '../../lib/flight/jump';
 import { createJumpRun } from './jumpRun';
 
 const LEN = 0.26; // (the map's ship, shipModels.js's LENGTH)
@@ -118,5 +118,63 @@ describe('the universe map’s jump: coming out as the tunnel opens', () => {
     run.stepDrop(DROP.time);
     expect(run.dropping).toBe(false);
     expect(run.look.stretch).toBe(1);
+  });
+});
+
+describe('the universe map’s jump: out of a crew’s door', () => {
+  it('comes out of the far mouth short of its park, at its size, and coasts onto it as the mouth opens', () => {
+    const run = createJumpRun({ length: LEN });
+    const group = new THREE.Group();
+    const at = () => (group.position.set(0, 0, 0), run.shape(group, NOSE), group.position.z);
+    run.dropIn(0.3, { glide: true });
+    // under the tunnel: held short of its park (behind it, along its nose), never drawn long
+    run.stepDrop(0.2);
+    expect(at()).toBeCloseTo(GLIDE.back * LEN, 9);
+    expect(group.scale.toArray()).toEqual([1, 1, 1]);
+    expect(run.look.fov).toBeCloseTo(GLIDE.fov, 9);
+    // the mouth opening: on toward its park every frame, never past it
+    run.stepDrop(0.1);
+    let was = at();
+    for (let t = 0; t < GLIDE.time; t += 1 / 60) {
+      run.stepDrop(1 / 60);
+      const z = at();
+      expect(z).toBeLessThanOrEqual(was);
+      expect(z).toBeGreaterThanOrEqual(0);
+      was = z;
+    }
+    run.stepDrop(0.05);
+    expect(run.dropping).toBe(false);
+    expect(at()).toBe(0);
+    expect(run.look.fov).toBe(0);
+  });
+
+  it('from the seat moves no model, only the lens', () => {
+    const run = createJumpRun({ length: LEN });
+    const group = new THREE.Group();
+    run.dropIn(0, { glide: true, first: true });
+    run.stepDrop(0.1);
+    run.shape(group, NOSE);
+    expect(group.position.toArray()).toEqual([0, 0, 0]);
+    expect(run.look.fov).toBeGreaterThan(0);
+  });
+});
+
+describe('the universe map’s jump: coming out when the overlay says', () => {
+  it('starts as its way out begins, and a sky made late doesn’t start it again', () => {
+    const run = createJumpRun({ length: LEN });
+    run.dropIn(5); // (its own guess at the clearing: late, as the scene's is)
+    run.stepDrop(0.5);
+    expect(run.look.stretch).toBeCloseTo(DROP.stretch, 9);
+    run.dropNow(); // (the overlay: out now)
+    run.stepDrop(DROP.time / 2);
+    const half = run.look.stretch;
+    expect(half).toBeLessThan(DROP.stretch);
+    run.dropAfter(0.15); // (the map's sky, made after the tunnel let go on its own)
+    run.stepDrop(1 / 60);
+    expect(run.look.stretch).toBeLessThanOrEqual(half);
+    run.stepDrop(DROP.time);
+    expect(run.dropping).toBe(false);
+    run.dropNow(); // (harmless with none)
+    expect(run.dropping).toBe(false);
   });
 });

@@ -12,27 +12,41 @@
 // `look.fov`). Either way it goes along its nose, through nothing (a jump
 // meets no rock: fly()'s steps leave the solids out while it's on).
 // Coming out (`dropIn`): drawn long and snapping to its size, the lens
-// closing back.
+// closing back; or, out of a crew's door (`glide`), out of the far mouth
+// short of its park, coasting onto it (lib/flight/jump.js's glideAt): from
+// behind it's the model that's moved, the camera on the park; from the seat
+// only the lens.
 //
 //   createJumpRun({ length }) → {
 //     start(ship, nose, { pace, first }), launching, done, k (how far through the launch),
 //     step(dt) → the ship where the launch has it, on top of the way it had (its speed, for the speed feel; on at it once done)
 //     view(v, { first }) → the camera held where the launch found it (from behind), else v
-//     dropIn(wait), dropAfter(wait), stepDrop(dt), shape(group, nose) (the model's stretch and thinness),
-//     look ({ stretch, thin, fov, shake }), clear() }
+//     dropIn(wait, { glide, first }), dropAfter(wait), dropNow(), stepDrop(dt), shape(group, nose) (the model's stretch, thinness and glide),
+//     look ({ stretch, thin, fov, shake, back }), clear() }
 
 import * as THREE from 'three';
-import { dropAt, launchAt, launchTime } from '../../lib/flight/jump';
+import { dropAt, glideAt, launchAt, launchTime } from '../../lib/flight/jump';
 
 const _fwd = new THREE.Vector3();
 const _eye = new THREE.Vector3();
 
 export function createJumpRun({ length = 1 } = {}) {
   let launch = null; // { t, dur, pace, first, from, nose, eye, dist, k }
-  let drop = null; // { t }
+  let drop = null; // { t, glide, first, told }
   let shaped = false; // (the model last drawn stretched: put back to size once it isn't)
-  const look = { stretch: 1, thin: 1, fov: 0, shake: 0 };
-  const rest = () => Object.assign(look, { stretch: 1, thin: 1, fov: 0, shake: 0 });
+  const look = { stretch: 1, thin: 1, fov: 0, shake: 0, back: 0 };
+  const rest = () => Object.assign(look, { stretch: 1, thin: 1, fov: 0, shake: 0, back: 0 });
+  // the drop's look, t s after the tunnel's opening (under it, as it begins)
+  const dropLook = (t) => {
+    if (drop.glide) {
+      const g = glideAt(t);
+      Object.assign(look, { stretch: 1, thin: 1, fov: g.fov, shake: 0, back: drop.first ? 0 : g.back });
+      return g.done;
+    }
+    const d = dropAt(t);
+    Object.assign(look, { stretch: d.stretch, thin: d.thin, fov: d.fov, shake: 0, back: 0 });
+    return d.done;
+  };
 
   return {
     look,
@@ -81,34 +95,40 @@ export function createJumpRun({ length = 1 } = {}) {
       return { ...v, target: _eye.clone().addScaledVector(_fwd, l.dist), dist: l.dist };
     },
     // out, `wait` s on (the page's tunnel clearing: timeline.js's clearAfter),
-    // drawn long under it till then
-    dropIn(wait = 0) {
+    // drawn long under it till then (or, gliding, short of its park)
+    dropIn(wait = 0, { glide = false, first = false } = {}) {
       launch = null;
-      drop = { t: -Math.max(0, wait || 0) };
-      const d = dropAt(0);
-      Object.assign(look, { stretch: d.stretch, thin: d.thin, fov: d.fov, shake: 0 });
+      drop = { t: -Math.max(0, wait || 0), glide, first };
+      dropLook(0);
     },
-    // not before `wait` s from now (a tunnel held on: begun under it, it starts again)
+    // not before `wait` s from now (a tunnel held on: begun under it, it
+    // starts again), unless the overlay's said it's out already
     dropAfter(wait = 0) {
-      if (drop) drop.t = Math.min(drop.t, -Math.max(0, wait || 0));
+      if (drop && !drop.told) drop.t = Math.min(drop.t, -Math.max(0, wait || 0));
+    },
+    // now: the overlay's said its way out has begun (jumps/styles.js's
+    // onExit), and a sky made late doesn't start it again
+    dropNow() {
+      if (!drop) return;
+      drop.t = Math.max(drop.t, 0);
+      drop.told = true;
     },
     stepDrop(dt) {
       if (!drop) return;
       drop.t += Math.max(0, dt) || 0;
-      const d = dropAt(Math.max(0, drop.t));
-      Object.assign(look, { stretch: d.stretch, thin: d.thin, fov: d.fov, shake: 0 });
-      if (d.done) {
+      if (dropLook(Math.max(0, drop.t))) {
         drop = null;
         rest();
       }
     },
     // the model drawn out along its nose (its local z), the nose kept where
-    // it is so the streak trails behind; back to size once it's over
+    // it is so the streak trails behind, and set back along it as it glides
+    // out; back to size, and on its place, once it's over
     shape(group, nose) {
-      const on = Boolean(launch || drop) && (look.stretch !== 1 || look.thin !== 1);
+      const on = Boolean(launch || drop) && (look.stretch !== 1 || look.thin !== 1 || look.back > 0);
       if (on) {
         group.scale.set(look.thin, look.thin, look.stretch);
-        const back = ((look.stretch - 1) * length) / 2;
+        const back = ((look.stretch - 1) * length) / 2 + look.back * length;
         group.position.x -= nose[0] * back;
         group.position.y -= nose[1] * back;
         group.position.z -= nose[2] * back;

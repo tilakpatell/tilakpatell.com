@@ -1,5 +1,4 @@
-import { useEffect, useMemo } from 'react';
-import { T } from '../hyperspace3d/timeline';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { SWIRL_GLSL } from '../rickmorty/swirl';
 import JumpCanvas from './JumpCanvas';
 import { portalAt } from './timing';
@@ -242,13 +241,18 @@ function fallback(ctx, t, clock, { W, H }, u) {
   }
 }
 
-export default function PortalJump({ onPeak, onDone, sound = false, from = 0 }) {
+export default function PortalJump({ onPeak, onDone, onExit: onOut, sound = false, from = 0 }) {
   const seed = useMemo(() => Math.random() * 10, []);
   const uniforms = useMemo(() => (t, clock, view) => ({ ...portalAt(t, view, from > 0), seed }), [seed, from]);
+  const fireRef = useRef(null);
+  const outRef = useRef(onOut);
+  outRef.current = onOut;
 
   useEffect(() => {
     if (!sound) return undefined;
     // the portal gun firing, and again, softer, as the portal closes behind
+    // (as its way out begins: onExit, after a tunnel held for the jump's
+    // length; on a timer, it went off seconds early)
     let alive = true;
     const shots = [];
     const fire = (gain) =>
@@ -258,19 +262,27 @@ export default function PortalJump({ onPeak, onDone, sound = false, from = 0 }) 
         else if (c) shots.push(c);
       });
     if (!from) fire(1);
-    const again = setTimeout(() => fire(0.45), Math.max(0, T.tunnel - from));
+    fireRef.current = () => fire(0.45);
     return () => {
       alive = false;
-      clearTimeout(again);
+      fireRef.current = null;
       // (as the jump to lightspeed does: a shot still going is let finish unless the sound's held back)
       import('../../lib/audio').then(({ audioContext }) => {
         if (audioContext()?.state !== 'running') shots.forEach((c) => c.stop());
       });
     };
   }, [sound, from]);
+  // (and the page told, for its ship to come out of the far mouth now: jumps/styles.js's onExit)
+  const onExit = useCallback(() => {
+    fireRef.current?.();
+    outRef.current?.();
+  }, []);
 
   // The flight scene already drew the goo in 3D. Its tunnel is the shader's
-  // too, linked in the background (`soft`): the painted one stands in for
-  // the frames that takes, so a crossing never stops the flight to link.
-  return <JumpCanvas frag={FRAG} uniforms={uniforms} fallback={fallback} onPeak={onPeak} onDone={onDone} from={from} soft={from > 0} />;
+  // too, linked ahead (warmShader), or else in the background (`soft`): the
+  // painted one stands in for the frames that takes, so a crossing never
+  // stops the flight to link.
+  return <JumpCanvas frag={FRAG} uniforms={uniforms} fallback={fallback} onPeak={onPeak} onDone={onDone} onExit={onExit} from={from} soft={from > 0} />;
 }
+// (linked ahead, as the page warms its crew's jump: styles.js's warmCrewJump, jumpGL.js)
+PortalJump.shader = FRAG;

@@ -150,21 +150,3 @@ export const holdFor = (seconds, from = 0) => (seconds > 0 ? Math.max(0, HOLD_AT
 // out then, seen through the clearing (universe/jumpRun.js). A hold let go
 // late (the sky still being made) clears it from the hold point: clearAfter(0, HOLD_AT).
 export const clearAfter = (seconds, from = 0) => Math.max(0, T.tunnel - Math.max(0, from)) / 1000 + (seconds > 0 ? seconds : 0);
-
-// The seconds past its own a tunnel runs that's held `seconds` from the
-// jump's peak (the galaxy's: its tunnel lasts the route's time from the
-// flash, then the page lets it go, and it opens from the hold point), for
-// the caption's bar
-export const pastOwn = (seconds) => Math.max(0, (seconds > 0 ? seconds : 0) - (HOLD_AT - (T.jump + 20)) / 1000);
-
-// The caption under a jump (jumps/JumpCaption.jsx: where to, and a bar
-// running the jump's length), in ms from the overlay's first frame, for a
-// jump started `from` ms along its timeline and held `seconds` past its
-// tunnel: in as the flash goes over, its bar full as the tunnel opens,
-// and gone a moment after. On the wall's clock: a jump held longer than
-// it said (the sky still being made) keeps the bar full till it opens.
-export function captionTimes(from = 0, seconds = 0) {
-  const at = Math.max(0, T.flash - Math.max(0, from));
-  const run = T.tunnel - T.flash + Math.max(0, seconds) * 1000;
-  return { at, run, out: at + run, total: (run / 1000).toFixed(1) };
-}
