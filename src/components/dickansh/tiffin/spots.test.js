@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { STATION_KINDS } from './stations';
-import { binGrid, binsAt, boardAt, frameOf, handsAt, handsTarget, plateAt, targets, toolAt } from './spots';
+import { binGrid, binsAt, boardAt, frameOf, handsAt, handsTarget, plateAt, targets, toolAt, toolRows } from './spots';
+import { createStation } from './stations';
+import { DISHES } from './menu';
 
 const flat = (x, z) => Math.hypot(x, z);
 
@@ -38,6 +40,44 @@ describe('where things are on a station’s worktop', () => {
   it('keeps the tools apart, row by row', () => {
     const at = Array.from({ length: 12 }, (_, i) => toolAt('tawa', i));
     for (let i = 0; i < at.length; i++) for (let j = i + 1; j < at.length; j++) expect(flat(at[i][0] - at[j][0], at[i][1] - at[j][1])).toBeGreaterThan(0.15);
+  });
+
+  it('sets each station’s tools out in two rows in the order of its steps: the pourers on a shelf at the back, the hand tools on a board in front', () => {
+    const open = Object.keys(DISHES);
+    for (const kind of STATION_KINDS.filter((k) => k !== 'plating')) {
+      const looks = createStation(kind, { open })
+        .tools()
+        .filter((t) => !t.bin && !t.look.startsWith('take:') && !t.look.startsWith('board') && t.look !== 'davara')
+        .map((t) => t.look);
+      const { places, mats } = toolRows(kind, looks);
+      const f = frameOf(kind);
+      const ul = ([x, z]) => [x * f.u[0] + z * f.u[1], x * f.l[0] + z * f.l[1]];
+      const pour = (look) => look.startsWith('batter') || ['decoction', 'tea', 'milk'].includes(look);
+      const rows = looks.map((look, i) => ({ look, at: ul(places[i]) }));
+      for (const group of [true, false]) {
+        const row = rows.filter((r) => pour(r.look) === group).slice(0, 4);
+        // (one line across, outward from the work in the order given)
+        for (let i = 1; i < row.length; i++) {
+          expect(row[i].at[0]).toBeCloseTo(row[0].at[0]);
+          expect(row[i].at[1], `${kind} ${row[i].look}`).toBeGreaterThan(row[i - 1].at[1] + 0.14);
+        }
+      }
+      const back = rows.find((r) => pour(r.look));
+      const front = rows.find((r) => !pour(r.look));
+      if (back && front) expect(back.at[0]).toBeLessThan(front.at[0]);
+      // (clear of the work in the middle, to the cook's right)
+      for (const r of rows) {
+        expect(Math.hypot(...r.at), `${kind} ${r.look}`).toBeGreaterThan(0.3);
+        expect(r.at[1]).toBeGreaterThan(0.2);
+      }
+      expect(mats.map((m) => m.kind).sort()).toEqual([...new Set([...(back ? ['shelf'] : []), ...(front ? ['board'] : [])])].sort());
+    }
+    // (the tawa's: three batters behind, the spreader, the oil and the turner in front, in that order)
+    const tawa = toolRows('tawa', ['batter:rice', 'batter:pesara', 'batter:rava', 'spreader', 'oil', 'turner']);
+    expect(tawa.places).toHaveLength(6);
+    // (a row past four goes on behind the shelf)
+    const many = toolRows('fryer', ['raw:a', 'raw:b', 'raw:c', 'raw:d', 'raw:e']).mats;
+    expect(many).toHaveLength(2);
   });
 
   it('puts the stove’s board toward the cook, and your tray in front to the right', () => {
