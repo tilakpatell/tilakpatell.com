@@ -5477,6 +5477,36 @@
     ],
     "license": "Meshy paid-plan output, owned by the site owner"
   },
+  "meshy/universe/chunk": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b49-f226-7746-a266-d4099b049257",
+    "file": "public/models/universe/props/chunk.glb",
+    "name": "A great chunk of a broken world, thrown as the planet powers break one on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/shard": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b49-fb9b-7710-9326-284ab3e1f988",
+    "file": "public/models/universe/props/shard.glb",
+    "name": "A shard of a broken world’s rock, thrown as the planet powers break one on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
+  "meshy/universe/slab": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25b4a-0383-75e9-a1ba-3672d3efd0fe",
+    "file": "public/models/universe/props/slab.glb",
+    "name": "A slab of a broken world’s crust, thrown as the planet powers break one on the universe map, generated for this site with Meshy AI from a concept image it drew from a description written for the site (scripts/meshy-universe.mjs)",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
+  },
   "meshy/universe/icelo": {
     "source": "https://www.meshy.ai",
     "id": "01a2499f-1eca-7301-9620-3737013f561e",
@@ -5747,6 +5777,15 @@
     ],
     "license": "CC0 1.0",
     "size": "the model’s far copy: its geometry only, 548 of its 2765 triangles"
+  },
+  "meshy/rm/megaseed": {
+    "source": "https://www.meshy.ai",
+    "id": "01a25a22-3096-7588-815f-e25054fb8b03",
+    "name": "megaseed, generated for this site with Meshy AI",
+    "authors": [
+      "Tilak Patel, with Meshy AI"
+    ],
+    "license": "Meshy paid-plan output, owned by the site owner"
   },
   "tex/nova-remnant": {
     "source": "https://www.meshy.ai",

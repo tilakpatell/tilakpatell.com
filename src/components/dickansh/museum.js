@@ -21,6 +21,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { budget } from '../../lib/device';
 import { exhibitSpot, underFloor } from './island';
 import { discTexture, plaqueSheet } from './textures';
+import { anisoFor } from './filtering';
 import { lathe as turned } from './props/kit';
 
 export const PH = 1.15; // a plinth's height, to scale: its velvet's top
@@ -175,7 +176,7 @@ export function build({ exhibits, mats, renderer, beam }) {
     { cell, cols },
   ).then((tex) => {
     keep(tex);
-    tex.anisotropy = Math.min(B.aniso, renderer.capabilities.getMaxAnisotropy());
+    tex.anisotropy = anisoFor('text', B.aniso, renderer.capabilities.getMaxAnisotropy());
     plaqueMat.map = plaqueMat.emissiveMap = tex;
     plaqueMat.needsUpdate = true;
   });

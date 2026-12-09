@@ -65,6 +65,7 @@ export const MAP_GAMES = [
   { id: 'seedrush', name: 'Mega Seed rush', kind: '3D', spot: 'seedrush', task: 'seedrush', icon: 'seed' },
   { id: 'pond', name: 'Skip a stone', kind: '3D', spot: 'pond', task: 'pond', icon: 'stone' },
   { id: 'posters', name: 'The missing-cat posters', kind: '3D', spot: 'poster1', task: 'posters', icon: 'poster' },
+  { id: 'sauce', name: 'The Szechuan sauce rush', kind: '3D', spot: 'sz-guard', task: 'sauce', icon: 'sauce' },
   { id: 'chase', name: 'The cruiser’s chase', kind: '3D', spot: null, task: 'fly', icon: 'ship' },
   { id: 'rickall', name: 'Total Rickall', kind: '3D', spot: 'egg', task: 'rickall', icon: 'egg' },
   { id: 'portalpanic', name: 'Portal panic', kind: '3D', spot: 'portalpanic', task: 'portalpanic', icon: 'cabinet' },
@@ -77,6 +78,7 @@ export const MAP_GAMES = [
 
 export const WHERE = Object.freeze({
   street: 'Round town',
+  szechuan: 'Szechuan Palace, on the shop row',
   house: 'The Smith house',
   garage: 'Rick’s garage',
   school: 'Harry Herpson High',

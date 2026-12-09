@@ -7,7 +7,7 @@ import { fakeGl, fakeRenderer } from './gpuFake.fixture';
 // frameMs(ratio) at the ratio it's at then; the screen shows a frame on its
 // next beat (`beat` ms apart), as a display with vsync does, or (beat 0) as
 // soon as it's done.
-function run({ ratio = 2, seconds = 30, beat = 1000 / 60, frameMs, hitchEvery = 0 }) {
+function run({ ratio = 2, seconds = 30, beat = 1000 / 60, frameMs, hitchEvery = 0, shed }) {
   const seen = { ratio, slow: 0, steps: [] };
   const dog = watchdog({
     ratio,
@@ -16,6 +16,7 @@ function run({ ratio = 2, seconds = 30, beat = 1000 / 60, frameMs, hitchEvery = 
       seen.steps.push(r);
     },
     onSlow: () => (seen.slow += 1),
+    shed: shed ? () => shed(seen) : undefined,
   });
   let now = 1000;
   let n = 0;
@@ -46,6 +47,21 @@ describe('watchdog', () => {
     expect(seen.ratio).toBeLessThan(2);
     expect(7 * seen.ratio * seen.ratio).toBeLessThan(22);
     expect(seen.slow).toBe(0);
+  });
+
+  it('asks the scene to give something back before it takes sharpness', () => {
+    // (two things to give, neither enough; then nothing left, and the steps)
+    const order = [];
+    const seen = run({ frameMs: () => 30, seconds: 60, shed: (s) => (order.push(`shed ${s.steps.length}`), order.length <= 2) });
+    expect(order.slice(0, 3)).toEqual(['shed 0', 'shed 0', 'shed 0']);
+    expect(seen.steps[0]).toBe(1.75);
+  });
+
+  it('keeps the sharpness when what the scene gave back was enough', () => {
+    let given = 0;
+    const seen = run({ frameMs: () => (given ? 9 : 30), shed: () => (given ? false : ((given = 1), true)) });
+    expect(given).toBe(1);
+    expect(seen.steps).toEqual([]);
   });
 
   it('keeps going when one step is too small to show on the screen', () => {

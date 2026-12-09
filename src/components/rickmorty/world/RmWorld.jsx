@@ -1,30 +1,19 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { createPortal } from 'react-dom';
 import '../../../lib/faces/luckiest-guy.css';
 import { useAchievements } from '../../Achievements';
 import { WorldHost, useWorld } from '../../../runtime';
 import { audioContext } from '../../../lib/audio';
 import { use3D } from '../../../lib/gpu';
 import { local, useInView, useMediaQuery, usePageVisible } from '../../../lib/hooks';
-import GpuGate from '../../games/GpuGate';
-import { readPad, typing } from '../../games/pad';
-import { keyDown, keyUp } from '../../middleearth/towns/keys';
-import ButterRobot from '../ButterRobot';
-import Cable from '../Cable';
-import MeeseeksBox from '../MeeseeksBox';
-import PlumbusFactory from '../PlumbusFactory';
-import PortalPanic from '../portal/PortalPanic'; // (the page has it already, so not lazy)
-import Quiz from './Quiz';
+import { readPad } from '../../games/pad';
 import {
   AREAS,
   CRUISER,
   cruiserOf,
-  HOTSPOTS,
   LINKS,
   MEMORIES,
   PEOPLE,
-  PLAN,
   PLANET_TASKS,
   START,
   TASKS,
@@ -38,20 +27,19 @@ import {
   inArea,
   nearHotspot,
   nearLink,
-  newCruiser,
   newMorty,
   progress,
   stepCruiser,
   stepMorty,
 } from './rules';
-import { newFedShip, newShipVoice, onTail, shipSays, stepFedShip } from './ship';
-import { DESTINATIONS, DIAL, DUEL_PLACES, PICKS, destinationById, isPlanet, isWayHome, linkTarget, portalTarget, readDial, writeDial } from './dimensions/destinations';
+import { onTail, shipSays, stepFedShip } from './ship';
+import { DIAL, DUEL_PLACES, PICKS, destinationById, isWayHome, linkTarget, portalTarget, readDial, writeDial } from './dimensions/destinations';
 import { useAdventure } from '../adventure/useAdventure';
 import { EPISODES } from '../adventure/episodes';
 import { dialItems, dialLead, leaveHold, markedTask, newsOf, objectiveLine, showNews } from '../adventure/hud';
 import { arriveAt } from '../adventure/ways';
 import { backLink, boundOf, inLine, planetOf, planetProgress, playOf, relabel } from './planetMode';
-import { dialFirst, dialledNote, isGunKey, portalName, rickAside } from './portalGun';
+import { dialledNote, portalName, rickAside } from './portalGun';
 import Cards from './WorldCards';
 import RmHud from './RmHud';
 import { useRmEarn } from '../useRmEarn';
@@ -59,7 +47,6 @@ import { seedsOf } from '../earn';
 import { ROOMS, newTrial, pick as pickRoom, retry as retryRooms } from './dimensions/vindicatorsRules';
 import { speak, stopSpeaking } from './shipVoice';
 import { ROOMS_SAY, SAY } from './say';
-import { gameGoal } from './dimensions/gameGoal';
 import { POSTERS } from './town/plan';
 import { useRmToast } from './useRmToast';
 import { stopVoiced } from '../../../lib/voiced';
@@ -67,17 +54,15 @@ import { useLooks } from '../wardrobe/useLooks';
 import './world.css';
 import { useTravellers } from '../../middleearth/towns/useTravellers';
 import { createEmoteWheel, emotePacket, keepEmote, readEmote } from '../../../lib/emote';
-import { createPress, pressGroups } from '../../../lib/press';
+import { pressGroups } from '../../../lib/press';
 import { lineHold } from './living';
 import LoadingVeil from '../../worlds/LoadingVeil';
 import { rmWorldModule } from './module';
-import { createLook } from '../../../runtime/look';
 import { createFlightCluster } from '../../../runtime/hud';
 import { METER_OFF } from './games/meter';
-import { chaseCalls, chaseGoal, chaseReadout, chaseStart, newChase, shaken, stepChase } from './games/chase';
-import { FRICTION, coneFor } from '../../../lib/combat/aim';
+import { chaseCalls, chaseGoal, chaseReadout, chaseStart, shaken, stepChase } from './games/chase';
 import { createLockOn } from '../../../lib/combat/lockOn';
-import { SEAT_WORDS, VIEW_CODE, VIEW_WORDS } from '../../../lib/viewMode';
+import { SEAT_WORDS, VIEW_WORDS } from '../../../lib/viewMode';
 import { stepRmLockOn } from './rmLockOn';
 import { MORTY_BEST } from './roy/rules';
 import { POSTERS_READ, saved } from './saved';
@@ -86,6 +71,14 @@ import { dialPad } from './dimensions/dialKey';
 import { madeIt } from './escape';
 import { newsHeard } from './news';
 import { MAP_H, MAP_PX, MAP_W, drawMap } from './mapDraw';
+import { ACTS, AREA_NAME, COLLECT, ESCAPES, FREEZE_SPOTS, PLACES, PROMPT, TALK_DONE, TALK_TO, TALK_UNLOCK, CANT_LAND, FIGHT_SAYS, LATE, goalOf, roomAt } from './goals';
+import { BOARD_R, CHAIR_R, CLIMB_MS, FADE_MS, LIFT, MEMORY_S, PITCH, RECALL_MS, SHIP_WAIT, TALK_MS, clamp1, crowdOf, newSim } from './sim';
+import { useRmHands } from './hands';
+import { installDevHook } from './devHook';
+import { rmKeys } from './keys';
+import Place from './Place';
+import { useRickall } from './useRickall';
+import { sound } from './sound';
 
 // Dimension C-137, the world: walk about the Smiths' street as Morty, go into
 // the house, Rick's garage and Harry Herpson High, fly Rick's space cruiser
@@ -104,223 +97,14 @@ import { MAP_H, MAP_PX, MAP_W, drawMap } from './mapDraw';
 // Started on a planet of the universe map's Rick and Morty sector (`start`),
 // it's that planet alone, its portal the way back to space (./planetMode.js).
 
-// (each says what didn't load, and its way back to the room it was opened from)
-const Roy = lazy(() => import('./roy/Roy').catch(() => ({ default: placeDown('Roy’s headset', 'Back to the arcade') })));
-const Sewer = lazy(() => import('./sewer/Sewer').catch(() => ({ default: placeDown('The sewer', 'Back to the agency') })));
-const Cabinet = lazy(() => import('./games/Cabinet.jsx').catch(() => ({ default: placeDown('The cabinet', 'Back to the arcade') })));
-const Arcade = lazy(() => import('./games/Arcade.jsx').catch(() => ({ default: placeDown('The cabinet', 'Back to the arcade') })));
 // (the town map, N or a tap on the corner map: nothing to show if it won't load)
 const TownMap = lazy(() => import('./TownMap.jsx').catch(() => ({ default: () => null })));
-const Schwifty = lazy(() => import('./games/Schwifty.jsx').catch(() => ({ default: placeDown('The show', 'Back to the stage') })));
-const sound = (name) =>
-  import('../../games/gameAudio')
-    .then((g) => g[name]?.())
-    .catch(() => {});
-
-// what's said when a place's clock runs out before he's back through its portal
-const LATE = 'Out of time. Back to where you came in, and try it again.';
 
 // what C-137 keeps between visits (./saved.js): the things done, kept over
 // what another tab's kept since; Roy's; the missing-cat posters read
 const POSTER_IDS = new Set(POSTERS.map((p) => p.id));
 const TASK_IDS = new Set(TASKS.map((t) => t.id));
 const { addDone, startDone, royDone, readBest, postersRead } = saved(local);
-const CANT_LAND = 'Can’t land here. Slow right down over open ground, clear of the doors: the road or a front lawn.';
-
-// what opens over the page, and the task playing it ticks off (each toy's onUsed)
-const PLACES = {
-  cable: { title: 'Interdimensional cable', where: 'The Smiths’ living room', task: 'cable' },
-  butter: { title: 'The butter robot', where: 'The breakfast table', task: 'butter' },
-  meeseeks: { title: 'Mr. Meeseeks box', where: 'Rick’s worktable', task: 'meeseeks' },
-  plumbus: { title: 'The plumbus factory', where: 'Rick’s garage', task: 'plumbus' },
-  portalpanic: { title: 'Portal panic', where: 'The cabinet in Rick’s garage', task: 'portalpanic' },
-  quiz: { title: 'Mr. Goldenfold’s pop quiz', where: 'Harry Herpson High' },
-  roy: { title: 'Roy: A Life Well Lived', where: 'Blips and Chitz', full: true },
-  sewer: { title: 'Pickle Rick’s sewer run', where: 'The agency', full: true, wait: 'Down the drain…' },
-  cabinet1: { title: 'Space Mortyball', where: 'Blips and Chitz', full: true, wait: 'Switching the cabinet on…' },
-  cabinet2: { title: 'Plumbus Smash', where: 'Blips and Chitz', full: true, wait: 'Switching the cabinet on…' },
-  cabinet3: { title: 'Cronenberg Crush', where: 'Blips and Chitz', full: true, wait: 'Switching the cabinet on…' },
-  mic: { title: 'Get Schwifty', where: 'The Get Schwifty show', task: 'schwifty', full: true, wait: 'The heads are tuning in…' },
-};
-const AREA_NAME = {
-  street: 'The Smiths’ street',
-  house: 'The Smith house',
-  upstairs: 'Upstairs',
-  garage: 'Rick’s garage',
-  school: 'Mr. Goldenfold’s classroom',
-  annex: 'The alien street',
-  arcade: 'Blips and Chitz',
-  basement: 'Rick’s clone lab',
-  mindblowers: 'Morty’s Mind Blowers',
-  oval: 'The Oval Office',
-  diner: 'Shoney’s',
-  wong: 'Dr. Wong’s office',
-  ...Object.fromEntries(DESTINATIONS.map((d) => [d.id, d.name])),
-};
-// what talking to someone does, beyond what they say: a thing to do, done
-const TALK_DONE = { president: 'president', dineragent: 'diner', therapy: 'wong', ...Object.assign({}, ...DESTINATIONS.map((d) => d.done)) };
-// whom a talk is to, where its hotspot isn't named for them (rules.js's PEOPLE)
-const TALK_TO = { therapy: 'drwong' };
-// and the achievements a talk earns
-const TALK_UNLOCK = { therapy: 'wong', ...Object.assign({}, ...DESTINATIONS.map((d) => d.unlock)) };
-// the places left in a hurry (./dimensions/destinations.js's `escape`), by
-// the hotspot that starts the clock: the Purge Planet's siren, Customs'
-// scanner, the wedding's toast
-const FREEZE_SPOTS = new Set(DESTINATIONS.filter((d) => d.freeze).map((d) => d.freeze.spot));
-const ESCAPES = Object.fromEntries(DESTINATIONS.filter((d) => d.escape).map((d) => [d.escape.spot, { ...d.escape, area: d.id }]));
-// and what using a hotspot tells its place's builder
-// (and the street's own: the Meeseeks at the park's gate starts the Mega Seed rush, ./town/seeds.js)
-const ACTS = Object.assign({ seedrush: ['street', 'seeds'] }, ...DESTINATIONS.map((d) => Object.fromEntries(Object.entries(d.acts).map(([spot, name]) => [spot, [d.id, name]]))));
-// and the things done by using every one of a set of hotspots (the simulation's slips), by each hotspot
-const COLLECT = Object.assign({}, ...DESTINATIONS.filter((d) => d.collect).map((d) => Object.fromEntries(d.collect.spots.map((spot) => [spot, { ...d.collect, area: d.id }]))));
-// a memory's run in the Mind Blowers chair, and how far Morty can stray from the chair before it stops
-const MEMORY_S = 5.5;
-// Total Rickall: how long a memory of someone stays up over them, and how
-// little a click may drag the view and still be a shot (px, ms)
-const RECALL_MS = 9000;
-const CLICK = { px: 6, ms: 400 };
-const NO_HATCH = 'The egg won’t hatch. Give it a moment, then try again.';
-const TALK_MS = 3200; // how long someone talks before what they've said counts
-const SHIP_WAIT = 6; // how long the cruiser keeps a line it was about to say, in seconds
-const CHAIR_R = 1.2;
-
-// the prompt for each thing Morty can be next to
-const linkVerb = (l) =>
-  l.kind === 'portal' ? 'Step through' : l.kind === 'exit' ? 'Go out' : l.kind === 'stairs' ? (l.to === 'upstairs' ? 'Go up' : 'Go down') : l.kind === 'hatch' ? (l.to === 'basement' ? 'Go down' : 'Climb up') : 'Go in';
-const PROMPT = {
-  ...Object.fromEntries(LINKS.map((l) => [`link:${l.id}`, { kind: 'link', id: l.id, name: l.label, verb: linkVerb(l), link: l }])),
-  ...Object.fromEntries(HOTSPOTS.map((h) => [`spot:${h.id}`, { kind: 'spot', id: h.id, name: h.label, verb: h.verb, spot: h }])),
-  cruiser: { kind: 'cruiser', id: 'cruiser', name: 'Rick’s space cruiser', verb: 'Board' },
-  land: { kind: 'land', id: 'land', name: 'Open ground', verb: 'Land' },
-};
-const BOARD_R = 2.7; // how near the cruiser's middle Morty can get in from
-// the emote wheel: how far the mouse goes from the view's middle to point at
-// one (px), and what each is called
-const WHEEL_R = 110;
-
-// Where the next thing to do is, for the map's marker: the area and the spot
-// in it, and from anywhere else, the way towards it.
-const GOAL = { cable: ['house', 'spot:cable'], butter: ['house', 'spot:butter'], meeseeks: ['garage', 'spot:meeseeks'], plumbus: ['garage', 'spot:plumbus'], portalpanic: ['garage', 'spot:portalpanic'], quiz: ['school', 'spot:quiz'], fly: ['street', 'cruiser'], portal: ['garage', 'link:garage-portal'], dial: ['garage', 'spot:dial'], basement: ['garage', 'link:garage-hatch'], roy: ['arcade', 'spot:roy'], roy55: ['arcade', 'spot:roy'], president: ['street', 'spot:president'], oval: ['garage', 'link:garage-oval'], diner: ['diner', 'spot:dineragent'], mindblowers: ['mindblowers', 'spot:chair'], rickall: ['house', 'spot:egg'], wong: ['wong', 'spot:therapy'], ...Object.fromEntries(DESTINATIONS.flatMap((d) => d.tasks.map((t) => [t.id, [d.id, `spot:${Object.keys(d.done).find((k) => d.done[k] === t.id) ?? d.escape?.after ?? d.escape?.spot ?? d.goal}`]]))), sewer: ['agency', 'spot:sewer'], cabinet: ['arcade', 'spot:cabinet2'], chase: ['street', 'cruiser'], pond: ['street', 'spot:pond'], posters: ['street', 'spot:poster1'], mortyball: ['arcade', 'spot:cabinet1'], crush: ['arcade', 'spot:cabinet3'], seedrush: ['street', 'spot:seedrush'] };
-// (every destination on the dial is through the garage's portal; the other planets are landed on from the universe map)
-const DIALLED = new Set(DIAL.map((d) => d.id));
-const toDest = (via) => Object.fromEntries(DESTINATIONS.filter((d) => !isPlanet(d.id) || DIALLED.has(d.id)).map((d) => [d.id, via]));
-const WAY = {
-  street: { house: 'house-door', upstairs: 'house-door', garage: 'garage-door', basement: 'garage-door', mindblowers: 'garage-door', oval: 'garage-door', school: 'school-door', diner: 'diner-door', wong: 'wong-door', annex: 'garage-door', arcade: 'garage-door', ...toDest('garage-door') },
-  house: { street: 'front', upstairs: 'stairs-up', garage: 'kitchen-garage', basement: 'kitchen-garage', mindblowers: 'kitchen-garage', oval: 'kitchen-garage', school: 'front', diner: 'front', wong: 'front', annex: 'kitchen-garage', arcade: 'kitchen-garage', ...toDest('kitchen-garage') },
-  garage: { street: 'garage-exit', house: 'garage-kitchen', upstairs: 'garage-kitchen', basement: 'garage-hatch', mindblowers: 'garage-hatch', oval: 'garage-oval', school: 'garage-exit', diner: 'garage-exit', wong: 'garage-exit', annex: 'garage-portal', arcade: 'garage-portal', ...toDest('garage-portal') },
-  basement: { mindblowers: 'basement-mind' },
-  annex: { arcade: 'arcade-door' },
-};
-const OUT = { upstairs: 'stairs-down', school: 'school-exit', annex: 'annex-portal', arcade: 'arcade-exit', basement: 'basement-ladder', mindblowers: 'mind-door', oval: 'oval-portal', diner: 'diner-exit', wong: 'wong-exit', ...Object.fromEntries(DESTINATIONS.map((d) => [d.id, `${d.id}-portal`])) };
-// (`act`: the world's api.act, for where a place's game has got to, `done`
-// the tasks done: ./dimensions/gameGoal.js; `dialled` where the gun's set)
-function goalOf(next, s, planet = null, act = null, done = [], dialled = null) {
-  if (s.flying) return null;
-  // (a Mega Seed rush under way in the street: the nearest seed, whatever's next, or if nothing is)
-  const seed = !planet && s.area === 'street' && act?.('street', 'seedGoal');
-  if (seed) return seed;
-  // (on a planet with everything there done, or a clock running to get back out: its portal home; from C-137, a planet's not pointed at)
-  if (!next || (planet && s.escape?.area === planet.id)) return planet ? PROMPT[`link:${planet.id}-portal`].link : null;
-  // (a place's clock running: its portal home, whatever's next)
-  if (s.escape?.area === s.area && PROMPT[`link:${s.area}-portal`]) return PROMPT[`link:${s.area}-portal`].link;
-  if (s.duel) return null; // (in a fight: it comes to him)
-  if (!GOAL[next.id]) return null; // (a game the map has no spot for)
-  const [to, key] = GOAL[next.id];
-  if (isPlanet(to) && to !== s.area && !DIALLED.has(to)) return null;
-  if (to === s.area) {
-    if (key === 'cruiser') return { x: s.c.x, z: s.c.z };
-    // (the posters: the nearest one not yet read)
-    if (next.id === 'posters') {
-      const read = postersRead();
-      const left = POSTERS.filter((p) => !read.includes(p.id));
-      const near = left.reduce((a, p) => (!a || Math.hypot(p.x - s.m.x, p.z - s.m.z) < Math.hypot(a.x - s.m.x, a.z - s.m.z) ? p : a), null);
-      if (near) return PROMPT[`spot:${near.id}`].spot;
-    }
-    // (a game under way: where it's got to, not where it began)
-    const d = destinationById(to);
-    const play = d && act && gameGoal(d, { used: s.used, done, task: next.id, power: d.power && act(to, 'power'), find: d.find && act(to, 'find'), deal: d.deal && act(to, 'deal'), sequence: d.sequence && act(to, 'sequence'), climb: d.climb && act(to, 'climb') });
-    const p = (play && PROMPT[`spot:${play}`]) || PROMPT[key];
-    return p.link ?? p.spot;
-  }
-  const id = WAY[s.area]?.[to] ?? OUT[s.area];
-  // (the garage portal goes where the gun's set: set elsewhere, the gun on the bench first)
-  if (id === 'garage-portal' && dialled && dialFirst(to, dialled)) return PROMPT['spot:dial'].spot;
-  return PROMPT[`link:${id}`]?.link ?? null;
-}
-
-// who's standing in Total Rickall, for Morty to walk round (made again when someone's shot)
-const crowdOf = (run) => {
-  if (run.crowdN !== run.game.shot.length) {
-    run.crowdN = run.game.shot.length;
-    run.crowd = run.game.people.filter((p) => !run.game.shot.includes(p.id)).map(({ id, x, z, r }) => ({ id, x, z, r }));
-  }
-  return run.crowd;
-};
-
-const PITCH = 0.17; // the walking camera's lift, as the scene has it
-// (hand: how far the lift goes, behind him and out of his eyes (V), where below its rest is a look up)
-const LIFT = { low: -0.1, eyes: -1, high: 0.95 };
-const FADE_MS = 260;
-const CLIMB_MS = 480; // down the hatch or up the ladder: a slower fade
-const clamp1 = (v) => Math.max(-1, Math.min(1, v));
-// what's said of the street's fight
-const FIGHT_SAYS = {
-  provoked: 'You shot a Federation patrol, Morty. Now it’s shooting back.',
-  down: 'Patrol down. Another one’ll be round in a minute.',
-  grounded: 'The deflectors are gone: the engines are out for ten seconds.',
-};
-const roomAt = (area, x, z) => PLAN.find((r) => r.area === area && x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1)?.name ?? null;
-// (at a planet's way in, out of its portal: the camera off to one side, as go() has it)
-const newSim = (at = START, portal = false) => ({
-  area: at.area,
-  m: newMorty(at),
-  c: newCruiser(),
-  flying: false,
-  landing: false,
-  landT: 0,
-  chase: newChase(), // (the cruiser's, through the rings: ./games/chase.js)
-  yaw: behindYaw(at.face) + (portal ? 0.85 : 0),
-  pitch: PITCH,
-  dragAt: portal ? 0 : -1e9,
-  t: 0,
-  keys: new Set(),
-  stick: { x: 0, y: 0 },
-  lift: 0,
-  jump: false, // asked to jump (Space, or the jump button), till the next step takes it
-  press: createPress(), // the jump's: a moment early on landing, or a moment late off an edge, still jumps
-  near: null,
-  moved: false,
-  fading: false,
-  events: [],
-  emit: null,
-  duel: null, // a fight on (hearts in the HUD; F fires)
-  frame: 0,
-  padBefore: {},
-  view: { link: null, hotspot: null },
-  // the cruiser's voice and what it's noticed; the Federation's ship; a memory playing
-  voice: newShipVoice(),
-  tookOff: false,
-  fastT: 0,
-  landedAt: -1e9,
-  leftFrom: null,
-  shipNext: null,
-  fed: newFedShip(),
-  mind: null,
-  // Total Rickall, while it's on: { phase ('hatching', 'on', 'over'), seed,
-  // game (./interiors/rickall.js's), aim (who's in the sights), hide (who's
-  // right at his shoulder, out of the picture), told (the memory up over
-  // someone), end (how it ended), crowd (who's standing, for Morty to walk
-  // round) }
-  rickall: null,
-  // Morty's word to someone, while it plays ({ id, n, hold, x, z, at }: n a
-  // new number for each, so they know it's a new one), how many he's said,
-  // the emote he's struck ({ id, at }), and whether he's done something
-  // since the last frame (which ends it)
-  talk: null,
-  talkN: 0,
-  emote: null,
-  acted: false,
-});
 
 // `start`: a planet of the universe map's Rick and Morty sector, played on its
 // own (./planetMode.js), its portal home calling `onLeave`; else C-137
@@ -725,148 +509,9 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     };
   }, []);
 
-  // ── Total Rickall ──
-  // The egg picked up: the rules fetched (the first time), the room chosen
-  // and everyone in it loaded, Morty kept in the living room meanwhile; one
-  // whose model won't load is left out and the room chosen again without
-  // them, and Morty is never in it (he's the one looking). Then the crosshair,
-  // E for a memory of whoever's in it, F or a click to shoot them, till it
-  // ends (a card) or he stops (Esc, or the button).
-  const rkRules = useRef(null);
-  // Morty's shots as bolts (./rmShots.js), loaded with Total Rickall's rules or a duel's start: { mod, shots, area }
-  const shots = useRef(null);
-  // the lock-on (./rmLockOn.js): the Lock button and Tab; shown on the button
-  const lockOn = useRef(null);
-  const [locked, setLocked] = useState(false);
-  const toggleLock = useCallback(() => {
-    lockOn.current?.toggle();
-    audioContext();
-  }, []);
-  const loadShots = useCallback(async () => {
-    if (!shots.current) {
-      const mod = await import('./rmShots');
-      shots.current ??= { mod, shots: mod.createShots(), area: null };
-    }
-    return shots.current;
-  }, []);
-  const [game, setGame] = useState(null); // what the HUD shows of it: { phase, left, secs, aim, told, end }
-  const gameKey = useRef('');
-  const recall = useRef(null); // the memory card, moved over whoever it's about each frame
-  const stopRickall = useCallback(() => {
-    const s = sim.current;
-    if (!s.rickall) return;
-    s.rickall = null;
-    s.m = { ...s.m, mode: null };
-    s.pitch = PITCH;
-    s.keys.clear();
-    gameKey.current = '';
-    setGame(null);
-  }, []);
-  const startRickall = useCallback(
-    async (seed = Math.floor(Math.random() * 1e9) + 1) => {
-      const s = sim.current;
-      const w = api.current;
-      if (!w || s.area !== 'house' || s.rickall?.phase === 'hatching') return false;
-      const run = { phase: 'hatching', seed, game: null, aim: null, hide: [], told: null, end: null, crowd: [], crowdN: -1 };
-      s.rickall = run;
-      s.m = { ...s.m, mode: 'rickall' };
-      s.keys.clear();
-      sound('splat');
-      try {
-        rkRules.current ??= await import('./interiors/rickall');
-        await loadShots();
-        const { newRickall } = rkRules.current;
-        let absent = ['morty'];
-        let g = null;
-        for (let i = 0; i < 8 && !g; i++) {
-          const next = newRickall(seed, { absent });
-          const ids = next.people.map((p) => p.id);
-          const ok = (await w.act('house', 'rickall', ids)) ?? [];
-          if (s.rickall !== run || api.current !== w) return false; // (stopped, or the world gone, meanwhile)
-          const missing = ids.filter((id) => !ok.includes(id));
-          if (missing.length) absent = [...absent, ...missing];
-          else g = next;
-        }
-        if (!g?.people.some((p) => p.parasite)) throw new Error('nobody to play with');
-        run.game = g;
-        run.phase = 'on';
-        // Morty back at the egg, turned to the room, the camera behind him:
-        // nobody's put where he's standing, and the crowd's in front of him
-        const at = rkRules.current.MORTY_AT;
-        s.m = newMorty(at, 'rickall');
-        s.yaw = behindYaw(at.face);
-        s.pitch = PITCH;
-        s.dragAt = -1e9;
-        sound('portalHop');
-        return true;
-      } catch (err) {
-        if (import.meta.env.DEV) console.warn('C-137: Total Rickall', err);
-        if (s.rickall === run) {
-          stopRickall();
-          say({ kind: 'note', bad: true, text: NO_HATCH });
-        }
-        return false;
-      }
-    },
-    [api, say, stopRickall, loadShots],
-  );
-  // how it ended: a card, and if it's won, the thing to do done
-  const endRickall = useCallback(
-    (run) => {
-      run.phase = 'over';
-      run.told = null;
-      run.end = rkRules.current.ending(run.game);
-      if (run.end.kind === 'won') {
-        complete('rickall');
-        unlock('rickall');
-      } else sound(run.end.kind === 'out' ? 'powerDown' : 'ouch');
-    },
-    [complete, unlock],
-  );
-  // F, or a click: a bolt at whoever's in the sights, or down the line to
-  // whatever it meets (./rmShots.js); what it does is landRickall's, when it gets there
-  const shootRickall = useCallback(() => {
-    const s = sim.current;
-    const run = s.rickall;
-    if (run?.phase !== 'on' || !shots.current) return;
-    audioContext();
-    sound('zap');
-    // (Morty's arm comes up with the shot, his feet left as they are)
-    s.acted = true;
-    api.current?.play('shoot', { layer: 'upper' });
-    const R = rkRules.current;
-    // (a tap on touch snaps onto someone just off the line: aim.js's cone for the input)
-    const cone = coneFor({ coarse: touchRef.current, mode: looker.current?.mode });
-    shots.current.shots.rickall({ m: s.m, sight: R.sight(s.m, s.yaw, s.pitch), aim: run.aim, game: run.game, solids: shots.current.mod.roomSolids('house'), cone, bodies: shots.current.mod.rickallBodies(run.game, run.hide) });
-  }, [api]);
-  // a bolt of his has hit someone in the crowd
-  const landRickall = useCallback(
-    (id) => {
-      const run = sim.current.rickall;
-      if (run?.phase !== 'on') return;
-      const p = run.game.people.find((o) => o.id === id);
-      const hit = p ? rkRules.current.shoot(run.game, p.id) : null;
-      if (!hit) return;
-      api.current?.fx('shot', { x: p.x, y: p.h * 0.6, z: p.z, parasite: p.parasite });
-      if (run.told?.id === p.id) run.told = null;
-      if (hit === 'parasite') {
-        sound('splat');
-        earn('parasite');
-      } else endRickall(run);
-    },
-    [api, endRickall, earn],
-  );
-  // E: what Morty remembers of whoever's in the sights, the next memory of them each time
-  const tellRickall = useCallback(() => {
-    const run = sim.current.rickall;
-    if (run?.phase !== 'on' || !run.aim) return;
-    sim.current.acted = true;
-    const r = rkRules.current.tell(run.game, run.aim);
-    if (!r) return;
-    const p = run.game.people.find((o) => o.id === run.aim);
-    run.told = { id: p.id, name: p.name, text: r.memory.text, n: (run.told?.n ?? 0) + 1, at: performance.now() };
-    sound('seed');
-  }, []);
+  // ── Total Rickall (./useRickall.js) ──
+  const looker = useRef(null); // (the look: ./hands.js sets it up; the shot reads its mode)
+  const { rkRules, shots, lockOn, locked, setLocked, toggleLock, loadShots, game, setGame, gameKey, recall, stopRickall, startRickall, shootRickall, landRickall, tellRickall, endRickall } = useRickall({ sim, api, say, complete, unlock, earn, touchRef, looker });
 
   // ── what E does ──
   // through a door, up the stairs or through the portal: a fade to black (or
@@ -1227,7 +872,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     sound('zap');
     const r = api.current?.act(s.area, 'fire', { x: s.m.x, z: s.m.z, face: s.m.face });
     shots.current.shots.duel({ m: s.m, at: r?.at ?? null });
-  }, [api]);
+  }, [api, shots]);
   const landDuel = useCallback(
     (r) => {
       const s = sim.current;
@@ -1284,101 +929,11 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     a.tune?.(pressGroups(sim.current.press)); // (behind ?debug: the feel's numbers and the jump's)
     a.act?.('arcade', 'setBoard', readBest());
     a.setLooks?.(looksRef.current); // (a look picked while it loaded)
-    if (import.meta.env.DEV) {
-      // for the QA scripts (scripts/c137-shots.mjs): where everyone is, E,
-      // a jump to anywhere, and a trip anywhere the way a door makes it
-      const s = sim.current;
-      const land = () => {
-        if (s.flying) s.c = { ...s.c, y: CRUISER.hover, vy: 0, speed: 0, bank: 0, bankV: 0 };
-        s.flying = false;
-        s.landing = false;
-      };
-      const warp = (area, x, z, face = Math.PI / 2) => {
-        land();
-        s.area = area;
-        s.m = newMorty({ x, z, face }, s.m.mode); // (in Total Rickall, still in the living room)
-        s.yaw = behindYaw(face);
-        s.keys.clear();
-      };
-      window.__C137__ = Object.assign(window.__C137__ ?? {}, {
-        api: a,
-        sim: s,
-        act: () => fns.current.act(),
-        complete,
-        warp,
-        // into the cruiser, and the street's fight (./streetFight.js)
-        board: () => boardRef.current(),
-        fight: () => fightRef.current,
-        // whether Morty's bolts have loaded (a duel's place loads them as he gets there)
-        shotsReady: () => Boolean(shots.current),
-        // the portal gun's dial, set as the stand in the garage sets it
-        dial(id) {
-          writeDial(id);
-          dialRef.current = portalTarget(id, dialOpen);
-          return dialRef.current;
-        },
-        // Total Rickall, with `seed` (by the egg first, if he isn't in the
-        // house): resolves true once it's on. Then lookAt(id) stands Morty
-        // in front of someone with them in the sights, as a player would,
-        // and shoot() is F. (sim.rickall has the game.)
-        rickall(seed = 1) {
-          if (s.area !== 'house') warp('house', -305.1, -6.5, 0);
-          return fns.current.start(seed);
-        },
-        // (from the room's middle side of them first, then round either
-        // way, the first place he can stand with them in the sights)
-        lookAt(id, back = 1.3) {
-          const R = rkRules.current;
-          const run = s.rickall;
-          const p = run?.game?.people.find((o) => o.id === id);
-          if (!p || !R) return false;
-          const mid = { x: -301.8, z: -4.95 }; // (the living room's middle)
-          const toward = Math.atan2(mid.z - p.z, mid.x - p.x);
-          for (const turn of [0, 0.4, -0.4, 0.8, -0.8, 1.2, -1.2, 1.6, -1.6, 2.2, -2.2, Math.PI]) {
-            const a = toward + turn;
-            const at = { x: p.x + Math.cos(a) * (p.r + back), z: p.z + Math.sin(a) * (p.r + back) };
-            const m = newMorty({ ...at, face: Math.atan2(-(p.z - at.z), p.x - at.x) }, 'rickall');
-            const stood = stepMorty(m, { x: 0, z: 0 }, 1 / 60, 'house', { crowd: crowdOf(run) });
-            if (Math.hypot(stood.x - at.x, stood.z - at.z) > 0.01) continue;
-            let yaw = s.yaw;
-            for (let i = 0; i < 4; i++) {
-              const o = R.sight(m, yaw);
-              yaw = Math.atan2(-(p.x - o.x), -(p.z - o.z));
-            }
-            const o = R.sight(m, yaw);
-            const pitch = Math.atan2(o.y - p.h * 0.6, Math.hypot(p.x - o.x, p.z - o.z)) + R.SIGHT.level - R.SIGHT.tip;
-            if (R.aimAt(run.game, R.sight(m, yaw, pitch)) !== id) continue;
-            s.m = m;
-            s.yaw = yaw;
-            s.pitch = pitch;
-            s.dragAt = s.t;
-            s.keys.clear();
-            return true;
-          }
-          return false;
-        },
-        shoot: () => fns.current.shoot(),
-        stopRickall: () => fns.current.stop(),
-        // through a door that isn't there: the fade, a place that loads
-        // when it's entered built first, and Morty out at (x, z) facing
-        // `face`, the camera behind him. False if he's already on his way
-        // somewhere.
-        goto(area, x, z, face = Math.PI / 2) {
-          if (!AREAS[area]) throw new Error(`C-137: no area ${area}`);
-          if (s.fading) return false;
-          land();
-          fns.current.go({ id: 'goto', area: s.area, kind: 'door', to: area, label: '', arrive: { x, z, face } });
-          return true;
-        },
-        // true once he's there and nothing's still loading: the place, and
-        // whoever's in it
-        ready: () => api.current === a && !a.lost && !s.fading && a.hasArea(s.area) && a.loading() === 0,
-      });
-    }
+    if (import.meta.env.DEV) installDevHook({ a, s: sim.current, api, fns, complete, boardRef, fightRef, shots, rkRules, dialRef, dialOpen });
     // a planet's portal, opened behind him as the world was made (./module.js)
     if (planet) sound('portalHop');
     setGl('on');
-  }, [made, status, api, setGl, complete, planet, view.rt, dialOpen]);
+  }, [made, status, api, setGl, complete, planet, view.rt, dialOpen, rkRules, shots]);
   // (another landing: its own world, loading until it's up)
   useEffect(
     () => () => {
@@ -1400,134 +955,7 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
   useEffect(() => {
     if (!live) return undefined;
     const s = sim.current;
-    const down = (e) => {
-      if (typing(e.target) || wardrobeRef.current) return; // (the wardrobe's open over him: he stands still)
-      const onButton = e.target instanceof HTMLButtonElement || e.target instanceof HTMLAnchorElement;
-      // C: the wardrobe, on foot, where the page has no Hangar (where it has, C is
-      // the Hangar's, on the crew: HangarPanel.jsx hears it)
-      if (e.code === 'KeyC' && !hasHangar && !s.flying && !e.metaKey && !e.ctrlKey && !e.altKey && !e.repeat) {
-        e.preventDefault();
-        s.keys.clear();
-        setWardrobe(true);
-        return;
-      }
-      // B, held: the emote wheel (let go over one to strike it; a tap, the last again)
-      if (e.code === 'KeyB' && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault();
-        if (!e.repeat && !s.flying && !s.rickall) wheel.current.down(s.t);
-        return;
-      }
-      // (the wheel open: 1 to 5 strike one, Esc puts it away)
-      if (wheel.current.open && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        const i = /^Digit[1-5]$/.test(e.code) ? Number(e.code.slice(5)) - 1 : -1;
-        if (i >= 0) {
-          e.preventDefault();
-          strike(wheel.current.choose(i));
-          return;
-        }
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          wheel.current.cancel();
-          return;
-        }
-      }
-      // P: the portal gun's dial, from anywhere in C-137 (not on a planet; openDial says when else not)
-      if (!planet && isGunKey(e)) {
-        e.preventDefault();
-        fns.current.gun();
-        return;
-      }
-      // V: out of his eyes, or from the cruiser's seat, and back
-      if (e.code === VIEW_CODE && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault();
-        if (!e.repeat) fns.current.view();
-        return;
-      }
-      // Tab, in a fight: the lock-on (./rmLockOn.js), as the Lock button
-      if ((s.duel || s.rickall) && e.key === 'Tab' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault();
-        if (!e.repeat) toggleLock();
-        return;
-      }
-      // a duel (Evil Rick's lair): F fires
-      if (s.duel && !s.rickall && e.code === 'KeyF' && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        e.preventDefault();
-        if (!e.repeat) fns.current.fire();
-        return;
-      }
-      // Total Rickall: F shoots; Esc stops it (once the list's shut)
-      if (s.rickall && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        if (e.code === 'KeyF') {
-          e.preventDefault();
-          if (!e.repeat) fns.current.shoot();
-          return;
-        }
-        if (e.key === 'Escape' && !listRef.current) {
-          e.preventDefault();
-          fns.current.stop();
-          return;
-        }
-      }
-      // in the cruiser: F fires (held, it keeps firing), R and Shift+R go along
-      // the lines, 1 2 3 pick one, G and X are its powers (./streetFight.js)
-      if (s.flying && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        const line = /^Digit[1-3]$/.test(e.code) ? Number(e.code.slice(5)) - 1 : -1;
-        const power = e.code === 'KeyG' ? 'primary' : e.code === 'KeyX' ? 'ultimate' : null;
-        if (power) {
-          e.preventDefault();
-          if (!e.repeat) playPowerRef.current(power);
-          return;
-        }
-        if (e.code === 'KeyF' || e.code === 'KeyR' || line >= 0) {
-          e.preventDefault();
-          if (e.code === 'KeyF') s.firing = true;
-          else if (!e.repeat && e.code === 'KeyR') fightRef.current?.cycle(e.shiftKey ? -1 : 1);
-          else if (!e.repeat) fightRef.current?.pick(line);
-          return;
-        }
-      }
-      const m = keyDown(s.keys, e);
-      if (m) {
-        // (Space is the cruiser's climb and Shift its way down; walking, Morty's jump and run)
-        if (m !== 'run' && !(m === 'space' && onButton)) e.preventDefault();
-        if (m === 'space' && !onButton && !s.flying && !e.repeat) {
-          s.jump = true;
-          s.press.press();
-        }
-        audioContext();
-        return;
-      }
-      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-      if (e.key === 'e' || e.key === 'E' || (e.key === 'Enter' && !onButton)) {
-        e.preventDefault();
-        fns.current.act();
-      } else if (e.key === 'm' || e.key === 'M') {
-        if (listRef.current) closeList();
-        else setList(true);
-      } else if ((e.key === 'n' || e.key === 'N') && !listRef.current && !planet) {
-        s.keys.clear();
-        setTownMap(true);
-      } else if (e.key === 'Escape') {
-        if (listRef.current) closeList();
-        else if (cardRef.current == null && !wardrobeRef.current) menuRef.current?.(e);
-      }
-    };
-    const up = (e) => {
-      if (e.code === 'KeyB') strike(wheel.current.up(s.t));
-      keyUp(s.keys, e);
-      if (e.code === 'KeyF') s.firing = false;
-    };
-    const blur = () => {
-      s.keys.clear();
-      s.firing = false;
-      wheel.current.cancel();
-    };
-    // the mouse, while the wheel's open: which one it's over (from the middle of the view)
-    const aim = (e) => {
-      if (!wheel.current.open) return;
-      const r = canvas.current?.getBoundingClientRect();
-      if (r) wheel.current.aim((e.clientX - (r.left + r.width / 2)) / WHEEL_R, (e.clientY - (r.top + r.height / 2)) / WHEEL_R);
-    };
+    const { down, up, blur, aim } = rmKeys({ s, wardrobeRef, hasHangar, setWardrobe, wheel, strike, planet, fns, toggleLock, listRef, playPowerRef, fightRef, closeList, setList, setTownMap, cardRef, menuRef, canvas });
     window.addEventListener('pointermove', aim);
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
@@ -1932,92 +1360,8 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
     knob?.style.removeProperty('--sy');
   }, [open, canvas]);
 
-  // ── the pointer. A mouse or a trackpad looks through runtime/look.js: a
-  // click locks the pointer and its movement turns the view (and in Total
-  // Rickall a click is a shot), Esc lets go; a drag where the lock's refused
-  // or Drag was picked (the galaxy's Menu keeps the pick for every world).
-  // A finger drags the view round, as it always did. ──
-  const looker = useRef(null);
-  useEffect(() => {
-    const host = canvas.current;
-    if (!host) return undefined;
-    const sense = () => setLooking({ mode: l.mode, locked: l.locked });
-    const l = createLook({
-      host,
-      drag: { yaw: 0.0065, pitch: 0.004 },
-      onTurn: (dx, dy) => {
-        const s = sim.current;
-        s.yaw -= dx;
-        s.pitch = Math.max(s.eyes ? LIFT.eyes : LIFT.low, Math.min(LIFT.high, s.pitch + dy));
-        s.dragAt = s.t;
-      },
-      onButton: (which, down) => {
-        if (which === 0 && down && sim.current.rickall) fns.current.shoot();
-      },
-      onLock: sense,
-    });
-    l.attach();
-    looker.current = l;
-    sense();
-    return () => {
-      l.detach();
-      looker.current = null;
-    };
-  }, [canvas]);
-  // the page's Hangar over the world: the pointer let go, so its tabs can be
-  // clicked (else Esc only takes the pointer back, and a second shuts it)
-  useEffect(() => {
-    if (frozen) looker.current?.release();
-  }, [frozen]);
-  const drag = useRef(null);
-  const onPointer = (e) => {
-    const s = sim.current;
-    if (e.type === 'pointerdown') audioContext();
-    // (a mouse's the look's, unless the look is touch's)
-    if (e.pointerType !== 'touch' && looker.current && looker.current.mode !== 'touch') return;
-    if (e.type === 'pointerdown') {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      drag.current = { x: e.clientX, y: e.clientY, id: e.pointerId, x0: e.clientX, y0: e.clientY, at: performance.now() };
-      e.currentTarget.setPointerCapture?.(e.pointerId);
-      return;
-    }
-    const d = drag.current;
-    if (!d || d.id !== e.pointerId) return;
-    if (e.type === 'pointermove') {
-      if (e.pointerType === 'mouse' && e.buttons === 0) {
-        drag.current = null;
-        return;
-      }
-      // (slower over someone in Total Rickall's sights: aim.js's friction)
-      const k = s.rickall?.aim ? FRICTION : 1;
-      s.yaw -= (e.clientX - d.x) * 0.0065 * k;
-      s.pitch = Math.max(s.eyes ? LIFT.eyes : LIFT.low, Math.min(LIFT.high, s.pitch + (e.clientY - d.y) * (e.pointerType === 'mouse' || s.rickall || s.eyes ? 0.004 : 0) * k));
-      d.x = e.clientX;
-      d.y = e.clientY;
-      s.dragAt = s.t;
-      return;
-    }
-    drag.current = null;
-    if (e.type === 'pointerup' && s.rickall && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < CLICK.px && performance.now() - d.at < CLICK.ms) fns.current.shoot();
-  };
-
-  // the touch stick (the kit's, in RmHud): drag from where the thumb goes
-  // down; the sound wakes on the touch itself, as iOS wants
-  const onStick = (x, y) => {
-    sim.current.stick = { x, y };
-  };
-  const onStickStart = () => audioContext();
-  const onJump = () => {
-    sim.current.jump = true;
-    sim.current.press.press();
-    audioContext();
-  };
-  // up and down, held, while flying (the kit's button lets go once, on the
-  // lift, a lost touch or the window going)
-  const onLift = (dir) => {
-    sim.current.lift = dir;
-    if (dir) audioContext();
-  };
+  // ── the pointer, the touch stick, jump and lift (./hands.js) ──
+  const { onPointer, onStick, onStickStart, onJump, onLift } = useRmHands({ sim, canvas, looker, fns, frozen, setLooking });
 
   // (the garage portal says where it's dialled; a planet's own portal is the way back to space; a game's thing what its press does now)
   const here = relabel(hud.near ? PROMPT[hud.near] : null, { planet, portal: planet ? null : portalName(portalTarget(dialRef.current, dialOpen)), bench: !planet && markRef.current?.id === 'dial', done, ...hud.play });
@@ -2138,118 +1482,5 @@ function World({ api, done, open, openPlace, complete, unlock, gl, setGl, toast,
         closeList={closeList}
       />
     </div>
-  );
-}
-
-// An overlay, if its code won't load (offline, or a deploy since the page opened)
-function placeDown(what, back) {
-  return function PlaceDown({ onLeave }) {
-    return (
-      <div className="rm-place-down" role="alert">
-        <p>{what} didn’t load. Check the connection, then reload the page to try again.</p>
-        <button type="button" className="rm-btn" onClick={() => onLeave?.(null, null)}>
-          {back}
-        </button>
-      </div>
-    );
-  };
-}
-
-// ── what opens over the page ──
-// Its component, and the way back to the room (Esc, the button, or B on a
-// controller). Roy, the sewer, the cabinet and the show fill the screen and have their own ways out.
-function Place({ id, onClose, onQuiz, onRoy, onSewer, onWin, onTask }) {
-  const p = PLACES[id];
-  const used = () => p.task && onTask(p.task);
-  const back = useRef(null);
-  const shell = useRef(null);
-  // where the focus was before this opened (read while rendering, before the toy takes it)
-  const before = useRef(typeof document === 'undefined' ? null : document.activeElement);
-  useEffect(() => {
-    const from = before.current;
-    if (!shell.current?.contains(document.activeElement)) (back.current ?? shell.current)?.focus({ preventScroll: true });
-    const html = document.documentElement;
-    const was = html.style.overflow;
-    html.style.overflow = 'hidden';
-    // (a game that marks itself [data-owns-escape] takes Esc for itself: Roy
-    // and Portal panic pause what's being played, and Esc on the pause card,
-    // or its own way out, leaves; Roy also leaves on Esc from its intro or
-    // end card, or while it's loading)
-    const esc = (e) => e.key === 'Escape' && !e.defaultPrevented && !shell.current?.querySelector('[data-owns-escape]') && onClose();
-    window.addEventListener('keydown', esc);
-    // B on a controller, for the ones that aren't games with their own buttons
-    let raf = 0;
-    let held = true;
-    const poll = () => {
-      const b = Boolean(readPad()?.b);
-      if (b && !held) onClose();
-      held = b;
-      raf = requestAnimationFrame(poll);
-    };
-    if (!p.full && id !== 'portalpanic') raf = requestAnimationFrame(poll);
-    return () => {
-      html.style.overflow = was;
-      window.removeEventListener('keydown', esc);
-      cancelAnimationFrame(raf);
-      if (from instanceof HTMLElement) from.focus({ preventScroll: true });
-    };
-  }, [id, p.full, onClose]);
-  const body = {
-    cable: <Cable onUsed={used} />,
-    butter: <ButterRobot onUsed={used} />,
-    meeseeks: <MeeseeksBox onUsed={used} />,
-    plumbus: <PlumbusFactory onUsed={used} />,
-    portalpanic: <PortalPanic onUsed={used} />,
-    quiz: <Quiz onDone={onQuiz} />,
-    // (behind the site's 3D gate, as Portal panic is, with a way back from its cards)
-    roy: (
-      <GpuGate
-        className="rm-roy-gate"
-        extra={
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onRoy(null, null)}>
-            Back to the arcade
-          </button>
-        }
-      >
-        {() => <Roy onLeave={onRoy} />}
-      </GpuGate>
-    ),
-    sewer: (
-      <GpuGate
-        className="rm-roy-gate"
-        extra={
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => onSewer(false)}>
-            Back up the hole
-          </button>
-        }
-      >
-        {() => <Sewer onLeave={onSewer} onWin={() => onTask('sewer')} />}
-      </GpuGate>
-    ),
-    cabinet1: <Arcade game="cabinet1" onWin={() => onTask('mortyball')} onLeave={onClose} />,
-    cabinet2: <Cabinet game="cabinet2" onWin={onWin} onLeave={onClose} />,
-    cabinet3: <Arcade game="cabinet3" onWin={() => onTask('crush')} onLeave={onClose} />,
-    mic: <Schwifty onWin={used} onLeave={onClose} />,
-  }[id];
-  return createPortal(
-    <div ref={shell} className="rm-place" data-full={p.full || undefined} data-place={id} role="dialog" aria-modal="true" aria-label={p.full ? p.title : undefined} aria-labelledby={p.full ? undefined : 'rm-place-title'} tabIndex={-1}>
-      {!p.full && (
-        <header className="rm-place-head">
-          <div>
-            <p className="rm-place-where">{p.where}</p>
-            <h2 id="rm-place-title" className="rm-place-title">
-              {p.title}
-            </h2>
-          </div>
-          <button ref={back} type="button" className="rm-btn rm-btn-ghost" onClick={onClose}>
-            Back to the room <kbd>Esc</kbd>
-          </button>
-        </header>
-      )}
-      <div className="rm-place-body">
-        <Suspense fallback={<p className="rm-place-wait">{p.wait ?? (p.full ? 'Putting the headset on…' : 'Opening it up…')}</p>}>{p.full ? body : <div className="shell py-6 md:py-10">{body}</div>}</Suspense>
-      </div>
-    </div>,
-    document.body,
   );
 }

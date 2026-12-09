@@ -654,5 +654,9 @@
   "gearcog": {
     "status": "done",
     "by": "local"
+  },
+  "megaseed": {
+    "status": "done",
+    "by": "local"
   }
 }
